@@ -3,7 +3,7 @@
 // ============================================
 // Version actuelle : v233
 //
-// v233 - 2026-10-02 - safe-modify - LOGOS DE THEME RECALBOX : commande UDP "CMD=theme ARG=<dossier du theme>" (ARG vide = desactive, caracteres [A-Za-z0-9._-] seulement, 31 max). Quand un theme est defini, le logo d'un systeme est d'abord cherche dans /systems/_defaults/_themes/<theme>/<sys>.raw565 (8192 o, genere par le toolkit a partir des logos du theme) ; absent -> logo par defaut /systems/_defaults/<sys>.raw565 (comportement inchange). Aucun buffer ajoute (1 String <=31 car.). Journal serie [THEME] <chemin> OK|absent a chaque recherche. FW_VERSION_NUM 232 -> 233.
+// v233 - 2026-10-02 - safe-modify - LOGOS DE THEME RECALBOX : commande UDP "CMD=theme ARG=<dossier du theme>" (ARG vide = desactive, caracteres [A-Za-z0-9._-] seulement, 31 max). Quand un theme est defini, le logo d'un systeme est d'abord cherche dans /systems/_defaults/_themes/<theme>/<sys>.raw565 (8192 o, genere par le toolkit a partir des logos du theme) ; absent -> logo par defaut /systems/_defaults/<sys>.raw565 (comportement inchange). Aucun buffer ajoute (1 String <=31 car.). Journal serie [THEME] <chemin> OK|absent a chaque recherche. VITESSE (mesure DMD1 : logo absent d'un dossier de 488 fichiers = 1055 ms, la SD FAT relisant tout le dossier, 2 fois) : (1) drawRaw565() n'ouvre plus 2 fois le MEME chemin quand alphaSubdirPath() le renvoie inchange (_defaults) ; (2) INDEX optionnel _themes/<theme>/_index.bin (hash FNV-1a 32 bits tries des noms, genere par l'outil PC) charge une fois au changement de theme -> un logo absent de l'index n'ouvre aucun fichier (retour au niveau du logo par defaut, ~150 ms) ; (3) dossier de theme absent de la SD -> theme ignore (log). Sans index : ancien comportement. FW_VERSION_NUM 232 -> 233.
 // v232 - 2026-09-27 - safe-modify - BUG REEL (crash remonte par un utilisateur, reboot en boucle des le demarrage,
 //   firmware v231 identifie par le SHA ELF 4217fe95a) : "task_wdt: IDLE0 (CPU 0) ... CPU 0: loopTask ... Aborting"
 //   pendant rebuildPlaylistCache() au boot. Avec LoopCore=0 (compile.ps1), loopTask tourne sur le coeur 0 et le
@@ -5897,8 +5897,9 @@ static bool drawRaw565(const String &rawPath)
   String subPath = alphaSubdirPath(rawPath);
   File f = SD.open(subPath.c_str(), FILE_READ);
 
+  // v233 -- ne retente pas le MEME chemin (alphaSubdirPath() renvoie le chemin inchange pour _defaults : un echec coutait 2 lectures complete du dossier).
   // Si le sous-dossier n'existe pas, essayer le chemin plat (compatibilitÃ© ascendante)
-  if (!f) {
+  if (!f && subPath != rawPath) {
     f = SD.open(rawPath.c_str(), FILE_READ);
   }
   if (!f) return false;
@@ -6703,7 +6704,52 @@ bool openGif(const String &path, bool clearBefore=true, bool skipProbe=false, bo
 // --------------------------------------------------
 // v233 -- theme Recalbox actif pour les logos systeme (commande UDP "CMD=theme"). Vide = logos par defaut.
 String g_logoTheme = "";
+// v233 -- index optionnel des logos du theme (_themes/<theme>/_index.bin : hash FNV-1a 32 bits tries, 4 o par logo) charge UNE FOIS au changement de theme.
+static uint32_t *g_themeIdx = nullptr;
+static uint16_t g_themeIdxCount = 0;
+static String g_themeRequested = "";   // dernier nom demande (evite de recharger l'index a chaque HELLO)
 
+static uint32_t themeHash(const String &s)
+{
+  uint32_t h = 2166136261u;
+  for (unsigned i = 0; i < s.length(); i++) { h ^= (uint8_t)tolower((unsigned char)s[i]); h *= 16777619u; }
+  return h;
+}
+
+// true = le logo peut exister (pas d'index => on ne sait pas => on essaie)
+static bool themeMayHaveLogo(const String &sys)
+{
+  if (!g_themeIdx) return true;
+  const uint32_t h = themeHash(sys);
+  int lo = 0, hi = (int)g_themeIdxCount - 1;
+  while (lo <= hi) { const int mid = (lo + hi) / 2; if (g_themeIdx[mid] == h) return true; if (g_themeIdx[mid] < h) lo = mid + 1; else hi = mid - 1; }
+  return false;
+}
+
+static void themeSelect(const String &clean)
+{
+  if (clean == g_themeRequested) return;       // HELLO/PING repetes : rien a refaire
+  g_themeRequested = clean;
+  if (g_themeIdx) { free(g_themeIdx); g_themeIdx = nullptr; g_themeIdxCount = 0; }
+  g_logoTheme = clean;
+  if (clean.length() == 0) { Serial.println("[THEME] logos systeme : (defaut)"); return; }
+  const String dir = "/systems/_defaults/_themes/" + clean;
+  File d = SD.open(dir.c_str());
+  const bool dirOk = d && d.isDirectory();
+  if (d) d.close();
+  if (!dirOk) { Serial.println("[THEME] dossier " + dir + " absent de la SD -> logos par defaut"); g_logoTheme = ""; return; }
+  File f = SD.open((dir + "/_index.bin").c_str(), FILE_READ);
+  if (!f) { Serial.println("[THEME] " + clean + " : pas d'index -> recherche directe (lente pour un logo absent)"); return; }
+  const size_t sz = f.size();
+  if (sz >= 4 && sz <= 8192 && (sz % 4) == 0 && ESP.getMaxAllocHeap() > sz + 8192)
+  {
+    uint32_t *buf = (uint32_t*)malloc(sz);
+    if (buf && f.read((uint8_t*)buf, sz) == sz) { g_themeIdx = buf; g_themeIdxCount = (uint16_t)(sz / 4); }
+    else if (buf) free(buf);
+  }
+  f.close();
+  Serial.println("[THEME] logos systeme : " + clean + (g_themeIdx ? String(" (index ") + String(g_themeIdxCount) + " logos)" : String(" (index illisible -> recherche directe)")));
+}
 DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
 {
   auto getSysName=[](const String &path)->String{
@@ -6737,7 +6783,7 @@ DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
     // Systemes _defaults : raw565 obligatoire, pas de raw565pack
     // drawPng() tente drawRaw565() puis fallback. Pas de openGif ici.
     // v233 -- logo du THEME Recalbox d'abord (fichier .raw565 seul : drawRaw565() renvoie false s'il est absent, SANS repli sur default.raw565, contrairement a drawPng()).
-    if(g_logoTheme.length()>0)
+    if(g_logoTheme.length()>0 && themeMayHaveLogo(sysName))
     {
       const String themeRaw="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".raw565";
       display->clearScreen();
@@ -9356,8 +9402,7 @@ void handleUdpCommand()
       if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') clean += c;
     }
     if (clean == ".." || clean == ".") clean = "";
-    if (clean != g_logoTheme) Serial.println("[THEME] logos systeme : " + (clean.length() ? clean : String("(defaut)")));
-    g_logoTheme = clean;
+    themeSelect(clean);   // journalise, charge l'index, ignore un dossier absent
     return;
   }
 
