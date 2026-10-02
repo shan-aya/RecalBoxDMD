@@ -140,10 +140,89 @@ class DirSource:
             return f.read()
 
 
+class RangeFile(io.RawIOBase):
+    """Fichier distant en lecture seule via requetes HTTP Range (blocs mis en cache) : permet a zipfile de lire l'index
+    d'un ZIP de plusieurs centaines de Mo et seulement les entrees voulues, sans tout telecharger."""
+
+    def __init__(self, urls, block=512 * 1024, max_blocks=64):
+        super().__init__()
+        self.urls = [urls] if isinstance(urls, str) else list(urls)
+        self.url = None
+        self.block, self.max_blocks = block, max_blocks
+        self.cache, self.order = {}, []
+        self.pos = 0
+        self.fetched = 0
+        self.requests = 0
+        err = None
+        for u in self.urls:        # 1er miroir qui repond (taille via Content-Range)
+            try:
+                req = urllib.request.Request(u, headers={"Range": "bytes=-1", "User-Agent": USER_AGENT})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    cr = r.headers.get("Content-Range", "")
+                    self.size = int(cr.rsplit("/", 1)[1]) if "/" in cr else int(r.headers.get("Content-Length", 0))
+                    self.url = u
+                    break
+            except Exception as e:
+                err = e
+        if not self.url:
+            raise RuntimeError(f"archive inaccessible : {err}")
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, offset, whence=0):
+        self.pos = offset if whence == 0 else self.pos + offset if whence == 1 else self.size + offset
+        self.pos = max(0, min(self.pos, self.size))
+        return self.pos
+
+    def _block(self, i):
+        if i in self.cache:
+            return self.cache[i]
+        start = i * self.block
+        end = min(start + self.block, self.size) - 1
+        req = urllib.request.Request(self.url, headers={"Range": f"bytes={start}-{end}", "User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = r.read()
+        self.requests += 1
+        self.fetched += len(data)
+        self.cache[i] = data
+        self.order.append(i)
+        if len(self.order) > self.max_blocks:
+            self.cache.pop(self.order.pop(0), None)
+        return data
+
+    def read(self, n=-1):
+        if n is None or n < 0:
+            n = self.size - self.pos
+        n = min(n, self.size - self.pos)
+        out = []
+        while n > 0:
+            i, off = divmod(self.pos, self.block)
+            chunk = self._block(i)[off: off + n]
+            if not chunk:
+                break
+            out.append(chunk)
+            self.pos += len(chunk)
+            n -= len(chunk)
+        return b"".join(out)
+
+    def readinto(self, b):
+        data = self.read(len(b))
+        b[: len(data)] = data
+        return len(data)
+
+
 class ZipSource:
     kind = "zip"
 
     def __init__(self, path):
+        """`path` : chemin d'un ZIP local ou objet fichier (ex. RangeFile pour un ZIP distant)."""
         self.zf = zipfile.ZipFile(path)
         names = [n for n in self.zf.namelist() if not n.endswith("/")]
         # un dossier racine unique contenant theme.xml : on le traite comme la racine du theme
@@ -209,7 +288,7 @@ def _xml_logo_templates(src):
     """Modeles de chemin 'name="logo"' ... path="...$system..." du theme.xml (attributs path dupliques tolere : regex)."""
     names = [f for f in src.files() if f.lower() == "theme.xml"]
     if not names:
-        return []
+        return [], {}
     try:
         xml = src.read(names[0]).decode("utf-8", errors="replace")
     except Exception:
@@ -299,6 +378,28 @@ def find_logos(src, known=None, prefer=()):
                     break
         if len(cur) > best_score:
             best, best_score = cur, len(cur)
+    # motif "un dossier par systeme" : <systeme>/<nom commun>.svg|png (ex. Mukashi : logo.svg ; Haigenco : system.png).
+    # Le nom du systeme est celui du dossier ; on retient le nom de fichier commun couvrant le plus de systemes, a condition
+    # que les images soient larges (logos) ; 'logo' est prefere.
+    groups = {}
+    for f in files:
+        if "/" not in f:
+            continue
+        sid = f.rsplit("/", 2)[-2].lower()
+        if sid not in known:
+            continue
+        stem = os.path.splitext(f.rsplit("/", 1)[-1])[0].lower()
+        cur = groups.setdefault(stem, {})
+        if sid not in cur or (f.lower().endswith(".svg") and not cur[sid].lower().endswith(".svg")):
+            cur[sid] = f
+    per_system, per_stem, per_score = {}, "", 0
+    for stem, cur in groups.items():
+        if len(cur) >= 25 and _looks_like_logos(src, list(cur.values())):
+            score = len(cur) + (1000 if stem == "logo" else 0)
+            if score > per_score:
+                per_system, per_stem, per_score = cur, stem, score
+    if len(per_system) >= 25 and len(per_system) > best_score:
+        return per_system, f"dossier-par-systeme({per_stem})"
     if best_score >= 25:
         return best, "heuristique"
     return found, "modele" if found else "aucune"
@@ -392,6 +493,12 @@ def hub_catalog(log=print):
             row["error"] = str(e)[:80]
         out.append(row)
     return out
+
+
+def hub_zip_urls(folder, zipname):
+    """Adresses du ZIP d'un theme du hub : GitLab d'abord, miroir media.recalbox.com en secours."""
+    q = urllib.request.quote(zipname)
+    return [f"{HUB_BASE}/{folder}/{q}", f"{HUB_ZIP_MIRROR}/{folder}/{q}"]
 
 
 def hub_download(folder, zipname, cache_dir, log=print):
@@ -521,6 +628,8 @@ def _cli():
             p.add_argument("theme")
             p.add_argument("--source", choices=("auto", "hub", "rb", "dir"), default="auto")
             p.add_argument("--cache", default=default_cache_dir())
+            p.add_argument("--full-download", action="store_true",
+                           help="telecharge le ZIP du hub en entier au lieu de ne lire que les logos (Range)")
     a = ap.parse_args()
     known = known_systems_from_dir(a.known)
     prefer = prefer_keys(a.lang or read_rb_language(a.rb))
@@ -547,10 +656,15 @@ def _cli():
         h = cat.get(folder)
         if not h or not h.get("zips"):
             print(f"theme '{folder}' absent du hub"); return 2
-        z = hub_download(folder, h["zips"][0], a.cache)
-        src = ZipSource(z)
         hub_info = {"hub_version": h.get("version"), "zip": h["zips"][0]}
+        if a.full_download:
+            src = ZipSource(hub_download(folder, h["zips"][0], a.cache))
+        else:   # lecture partielle : seuls l'index du ZIP et les logos sont telecharges
+            rf = RangeFile(hub_zip_urls(folder, h["zips"][0]))
+            src = ZipSource(rf)
     convert_theme(src, out_dir, known, hub_info=hub_info, source_label=source, prefer=prefer)
+    if source == "hub" and not a.full_download:
+        print(f"telecharge : {rf.fetched / 1e6:.1f} Mo sur {rf.size / 1e6:.0f} Mo ({rf.requests} requetes)")
     print("->", out_dir)
     return 0
 
