@@ -85,6 +85,13 @@ if %ERRORLEVEL%==0 (
     echo [OK] Markdown installe.
 )
 
+REM v81 : fenetre Logos de theme Recalbox (non bloquant : sans ces bibliotheques, le GUI affiche un message)
+%PYTHON_CMD% -c "import resvg_py, numpy" >nul 2>nul
+if %ERRORLEVEL% NEQ 0 (
+    echo [INFO] Installation de resvg-py et numpy ^(logos de theme Recalbox^)...
+    %PYTHON_CMD% -m pip install resvg-py numpy
+)
+
 REM ------------------------------------------------------------
 REM 3) Lancer l'outil
 REM ------------------------------------------------------------

@@ -121,6 +121,44 @@ def convert_bytes(data, is_svg):
     return v.astype("<u2").tobytes()
 
 
+# --------------------------------------------------------------------------- apercu
+PREVIEW_SYSTEMS = ["snes", "megadrive", "mame", "fbneo", "neogeo", "psx", "n64", "dreamcast", "arcade",
+                   "lastplayed", "favorites", "atari2600", "amiga600", "gba", "pcengine", "mastersystem"]
+
+
+def raw565_to_image(data):
+    """8192 octets RGB565 little-endian (ou chemin) -> image PIL RGB 128x32."""
+    np, Image = _imports()
+    if isinstance(data, (str, os.PathLike)):
+        with open(data, "rb") as f:
+            data = f.read()
+    v = np.frombuffer(data, dtype="<u2").reshape(H, W)
+    r, g, b = (v >> 11) & 31, (v >> 5) & 63, v & 31
+    return Image.fromarray(np.stack([r * 255 // 31, g * 255 // 63, b * 255 // 31], -1).astype(np.uint8))
+
+
+def preview_sheet(theme_dir, default_dir, names=None, scale=3):
+    """Planche comparative : logo par defaut (gauche) / logo du theme (droite), pour les systemes presents dans le theme.
+    Retourne (image PIL, liste des systemes montres)."""
+    np, Image = _imports()
+    from PIL import ImageDraw
+    names = [n for n in (names or PREVIEW_SYSTEMS) if os.path.exists(os.path.join(theme_dir, n + ".raw565"))]
+    if not names:   # aucun des systemes habituels : les premiers du theme
+        names = sorted(os.path.splitext(f)[0] for f in os.listdir(theme_dir) if f.endswith(".raw565"))[:12]
+    cw, row = W * scale + 10, H * scale + 6
+    sheet = Image.new("RGB", (cw * 2 + 4, 18 + row * max(1, len(names))), (45, 45, 45))
+    d = ImageDraw.Draw(sheet)
+    d.text((6, 3), "defaut", fill=(255, 220, 90))
+    d.text((cw + 6, 3), "theme", fill=(255, 220, 90))
+    for i, n in enumerate(names):
+        y = 18 + i * row
+        dp = os.path.join(default_dir, n + ".raw565")
+        if os.path.exists(dp):
+            sheet.paste(raw565_to_image(dp).resize((W * scale, H * scale), Image.NEAREST), (4, y))
+        sheet.paste(raw565_to_image(os.path.join(theme_dir, n + ".raw565")).resize((W * scale, H * scale), Image.NEAREST), (cw + 4, y))
+        d.text((8, y + 1), n, fill=(120, 255, 120))
+    return sheet, names
+
 # --------------------------------------------------------------------------- sources (dossier / ZIP)
 class DirSource:
     kind = "dir"

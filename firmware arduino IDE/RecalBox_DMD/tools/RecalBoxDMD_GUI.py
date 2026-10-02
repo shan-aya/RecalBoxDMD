@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v80
+# Version actuelle : v81
+#
+# v81 — 2026-10-03 — safe-modify — Fenetre "Logos de theme Recalbox" (bouton de l'onglet avance, module RecalBoxDMD_theme_logos_gui.py + moteur theme_logos.py) : verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour le DMD (lecture partielle des ZIP du hub, sans installer les themes sur la Recalbox), planche de controle, copie vers la SD. Modification minimale du GUI : 1 bouton, 1 methode (_open_theme_logos_window), 1 ligne dans _on_language_changed. Dependances en plus : resvg-py, numpy.
 #
 # v80 — 2026-09-24 — safe-modify — Build toolkit 8051 (GUI v80 + tool v51), demande utilisateur :
 #      (1) modes 2, 3 et 11 : le dossier temporaire (self.sd_dir) s'ouvre dans l'Explorateur a la fin du
@@ -6004,6 +6006,20 @@ class RetroBoxLEDGui:
             wraplength=_dpi_px(350),
             justify="left",
         ).pack(anchor="w", pady=(8, 0))
+        # v81 -- logos de theme Recalbox (fenetre dediee, voir RecalBoxDMD_theme_logos_gui.py)
+        self.btn_theme_logos_adv = tk.Button(
+            left,
+            text=self._theme_logos_btn_text(),
+            command=self._open_theme_logos_window,
+            bg="#FFFFFF",
+            fg="black",
+            bd=2,
+            relief="solid",
+            padx=10,
+            pady=6,
+            font=("TkDefaultFont", 10, "bold"),
+        )
+        self.btn_theme_logos_adv.pack(fill="x", pady=(12, 0))
         self.btn_start_adv = tk.Button(
             left,
             text=ui["start_btn"],
@@ -6331,6 +6347,23 @@ class RetroBoxLEDGui:
         except Exception:
             return
 
+    def _theme_logos_btn_text(self) -> str:
+        # v81 -- libelle du bouton Logos de theme (textes propres au module, pas dans UI_TRANSLATIONS)
+        labels = {"fr": "Logos de thème Recalbox…", "en": "Recalbox theme logos…", "es": "Logos de tema Recalbox…"}
+        try:
+            return labels.get(self.lang_var.get(), labels["fr"])
+        except Exception:
+            return labels["fr"]
+
+    def _open_theme_logos_window(self) -> None:
+        # v81 -- fenetre dediee ; import paresseux (dependances resvg-py/numpy absentes => message, jamais de plantage du GUI)
+        try:
+            import RecalBoxDMD_theme_logos_gui as tlg
+            self._theme_logos_win = tlg.open_window(self)
+        except Exception as e:
+            from tkinter import messagebox
+            messagebox.showerror("Logos de thème Recalbox", f"{type(e).__name__}: {e}", parent=self.root)
+
     def _on_language_changed(self) -> None:
         lang = self.lang_var.get()
         if lang not in ("fr", "en", "es"):
@@ -6423,6 +6456,8 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["9"].config(text=ui["mode9_short_title"])
             self._mode_radios_adv["10"].config(text=ui["mode10_short_title"])
             self._mode_radios_adv["11"].config(text=ui["mode11_short_title"])
+            if hasattr(self, "btn_theme_logos_adv"):
+                self.btn_theme_logos_adv.config(text=self._theme_logos_btn_text())
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
