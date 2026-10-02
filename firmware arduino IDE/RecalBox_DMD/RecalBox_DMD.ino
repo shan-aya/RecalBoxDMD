@@ -1,8 +1,9 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v232
+// Version actuelle : v233
 //
+// v233 - 2026-10-02 - safe-modify - LOGOS DE THEME RECALBOX : commande UDP "CMD=theme ARG=<dossier du theme>" (ARG vide = desactive, caracteres [A-Za-z0-9._-] seulement, 31 max). Quand un theme est defini, le logo d'un systeme est d'abord cherche dans /systems/_defaults/_themes/<theme>/<sys>.raw565 (8192 o, genere par le toolkit a partir des logos du theme) ; absent -> logo par defaut /systems/_defaults/<sys>.raw565 (comportement inchange). Aucun buffer ajoute (1 String <=31 car.). FW_VERSION_NUM 232 -> 233.
 // v232 - 2026-09-27 - safe-modify - BUG REEL (crash remonte par un utilisateur, reboot en boucle des le demarrage,
 //   firmware v231 identifie par le SHA ELF 4217fe95a) : "task_wdt: IDLE0 (CPU 0) ... CPU 0: loopTask ... Aborting"
 //   pendant rebuildPlaylistCache() au boot. Avec LoopCore=0 (compile.ps1), loopTask tourne sur le coeur 0 et le
@@ -6700,6 +6701,9 @@ bool openGif(const String &path, bool clearBefore=true, bool skipProbe=false, bo
 // --------------------------------------------------
 // openBestMedia
 // --------------------------------------------------
+// v233 -- theme Recalbox actif pour les logos systeme (commande UDP "CMD=theme"). Vide = logos par defaut.
+String g_logoTheme = "";
+
 DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
 {
   auto getSysName=[](const String &path)->String{
@@ -6732,6 +6736,13 @@ DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
 
     // Systemes _defaults : raw565 obligatoire, pas de raw565pack
     // drawPng() tente drawRaw565() puis fallback. Pas de openGif ici.
+    // v233 -- logo du THEME Recalbox d'abord (fichier .raw565 seul : drawRaw565() renvoie false s'il est absent, SANS repli sur default.raw565, contrairement a drawPng()).
+    if(g_logoTheme.length()>0)
+    {
+      const String themeRaw="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".raw565";
+      display->clearScreen();
+      if(drawRaw565(themeRaw)){currentPngPath="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".png";pngDrawn=true;return MODE_PNG;}
+    }
     if(drawPng(getDP(sysName)+".png")){currentPngPath=getDP(sysName)+".png";pngDrawn=true;return MODE_PNG;}
   }
 
@@ -9332,6 +9343,22 @@ void handleUdpCommand()
   // reste pendant une table).
   if (cmd == "vpinball_end") { vpinballExitFromRecalbox(); return; }
 
+  // v233 -- theme Recalbox pour les logos systeme : "CMD=theme ARG=<dossier>" (vide = desactive). Nom assaini : [A-Za-z0-9._-], 31 max.
+  if (cmd == "theme")
+  {
+    String t = arg; t.trim();
+    String clean = "";
+    for (unsigned i = 0; i < t.length() && clean.length() < 31; i++)
+    {
+      const char c = t[i];
+      if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') clean += c;
+    }
+    if (clean == ".." || clean == ".") clean = "";
+    if (clean != g_logoTheme) Serial.println("[THEME] logos systeme : " + (clean.length() ? clean : String("(defaut)")));
+    g_logoTheme = clean;
+    return;
+  }
+
   // v217 -- mode Pinball actif (sans reboot) : le pipeline GIF/playlist est
   // suspendu et l'ecran appartient au flux ZeDMD. Toute commande d'AFFICHAGE
   // de la Recalbox (game/system/default/score/...) est ignoree -- elle
@@ -10670,7 +10697,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 232
+#define FW_VERSION_NUM 233
 
 void showSplashScreen()
 {
