@@ -3,7 +3,7 @@
 // ============================================
 // Version actuelle : v233
 //
-// v233 - 2026-10-02 - safe-modify - LOGOS DE THEME RECALBOX : commande UDP "CMD=theme ARG=<dossier du theme>" (ARG vide = desactive, caracteres [A-Za-z0-9._-] seulement, 31 max). Quand un theme est defini, le logo d'un systeme est d'abord cherche dans /systems/_defaults/_themes/<theme>/<sys>.raw565 (8192 o, genere par le toolkit a partir des logos du theme) ; absent -> logo par defaut /systems/_defaults/<sys>.raw565 (comportement inchange). Aucun buffer ajoute (1 String <=31 car.). FW_VERSION_NUM 232 -> 233.
+// v233 - 2026-10-02 - safe-modify - LOGOS DE THEME RECALBOX : commande UDP "CMD=theme ARG=<dossier du theme>" (ARG vide = desactive, caracteres [A-Za-z0-9._-] seulement, 31 max). Quand un theme est defini, le logo d'un systeme est d'abord cherche dans /systems/_defaults/_themes/<theme>/<sys>.raw565 (8192 o, genere par le toolkit a partir des logos du theme) ; absent -> logo par defaut /systems/_defaults/<sys>.raw565 (comportement inchange). Aucun buffer ajoute (1 String <=31 car.). Journal serie [THEME] <chemin> OK|absent a chaque recherche. FW_VERSION_NUM 232 -> 233.
 // v232 - 2026-09-27 - safe-modify - BUG REEL (crash remonte par un utilisateur, reboot en boucle des le demarrage,
 //   firmware v231 identifie par le SHA ELF 4217fe95a) : "task_wdt: IDLE0 (CPU 0) ... CPU 0: loopTask ... Aborting"
 //   pendant rebuildPlaylistCache() au boot. Avec LoopCore=0 (compile.ps1), loopTask tourne sur le coeur 0 et le
@@ -6741,7 +6741,9 @@ DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
     {
       const String themeRaw="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".raw565";
       display->clearScreen();
-      if(drawRaw565(themeRaw)){currentPngPath="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".png";pngDrawn=true;return MODE_PNG;}
+      const bool themeOk = drawRaw565(themeRaw);
+      Serial.println("[THEME] " + themeRaw + (themeOk ? " OK" : " absent -> logo par defaut"));
+      if(themeOk){currentPngPath="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".png";pngDrawn=true;return MODE_PNG;}
     }
     if(drawPng(getDP(sysName)+".png")){currentPngPath=getDP(sysName)+".png";pngDrawn=true;return MODE_PNG;}
   }
