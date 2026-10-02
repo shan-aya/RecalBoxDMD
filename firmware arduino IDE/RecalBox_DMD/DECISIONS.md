@@ -2772,6 +2772,16 @@ Demande utilisateur ("oui") apres la fusion de `dev/vpinball-integration` dans m
 
 **Confirmation utilisateur (2026-09-30, après installation du build 8056)** : « ca a fonctionné, sd détectée ». Le correctif est donc validé en conditions réelles chez le testeur ; l'hypothèse du libellé accentué (décodage cp1252/OEM) reste la plus probable mais n'a pas été vérifiée explicitement (libellé de sa carte non demandé).
 
+## Logos systeme _defaults regeneres depuis les SVG Recalbox (2026-10-02, branche dev/logos-vector)
+
+**Pourquoi** : comparer le pipeline vectoriel (resvg-py) aux .raw565 existants avant d'exploiter les logos de THEME Recalbox (projet "logos du theme", plan valide). Resultat sur 278 SVG de `gitlab.com/recalbox/recalbox/.../system/resources/logos` : rendu plus net et plus lisible (couleurs sombres relevees, petits textes), et 2 defauts de l'existant corriges -- `zmachine.raw565` ETAIT ENTIEREMENT NOIR (0 pixel allume) et `zxspectrum` n'avait que sa barre coloree (texte noir invisible). Plusieurs logos actuels etaient aussi d'un ancien artwork (LightGun, NAOMI, Wii, SEGA ST-V, Vectrex).
+
+**Pipeline retenu** : voir l'en-tete de `tools/svg_logos_to_raw565.py`. Filtre de reduction **BOX** (choix utilisateur) ; variantes testees : LANCZOS (A), BOX (B), LANCZOS+nettete (C), bords durs sans anti-aliasing (D, rejete en global : perd les petits textes -- sous-titres MAME / NEO-GEO). Le "pixel-perfect" a echelle entiere du toolkit ne s'applique pas aux SVG (pas de grille native).
+
+**Remplacement** : 271 des 274 `.raw565` de `sd_card/systems/_defaults/` regeneres (memes noms, 8192 o). Les fichiers sans SVG Recalbox correspondant restent inchanges ; les 7 variantes `-fr` de Recalbox ne sont pas ajoutees (la localisation FR/ES passe par `_defaults/fr|es/`). Un SVG (`arcade-manufacturer-data east`) non telecharge (accent mal encode dans la liste API).
+
+**Pas encore valide sur la dalle LED** (jugement sur ecran uniquement). Licence : le dossier source porte un `LICENSE.md` reservant ces visuels a Recalbox -- ne pas publier sur le GitHub du projet sans accord ; non pousse.
+
 ## Logos de THEME Recalbox sur le DMD (firmware v233, branche dev/theme-logos) -- 2026-10-03
 
 **Objectif** : afficher sur le DMD le logo systeme du THEME actif de la Recalbox (ex. bounitos-midnight) a la place du logo par defaut, quand un theme est choisi dans ES. Choix utilisateur : activation AUTOMATIQUE selon le theme de RB (pas d'option web).
