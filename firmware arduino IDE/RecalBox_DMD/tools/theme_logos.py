@@ -668,6 +668,14 @@ def read_rb_region(rb_themes):
     return read_rb_setting(rb_themes, "emulationstation.theme.region", "us")
 
 
+def _has_converted_logos(out_root, folder):
+    """True si le dossier du theme contient des logos .raw565 (meme sans _source.json : copie manuelle)."""
+    try:
+        return any(n.endswith(".raw565") for n in os.listdir(os.path.join(out_root, theme_dir_name(folder))))
+    except OSError:
+        return False
+
+
 def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, prefer=()):
     """Etat de chaque theme : NOUVEAU (jamais converti), MAJ (version du hub / logos du theme installe / rendu), A JOUR."""
     rows = []
@@ -694,6 +702,8 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
                     st, why = "MAJ", f"langue/region des logos {local.get('prefer')} -> {list(prefer)}"
                 else:
                     st, why = "A JOUR", f"converti {local.get('converted')} (source {local.get('source')})"
+        if not local and _has_converted_logos(out_root, h["folder"]):
+            st, why = "MAJ", "version inconnue (copie manuelle)"
         rows.append((h["folder"], st, why, h.get("version"), "hub"))
     # themes installes sur la Recalbox (copie utilisee par ES) : comparaison de l'empreinte des logos
     if rb_themes and os.path.isdir(rb_themes):
@@ -711,6 +721,8 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
                 continue
             if not logos:
                 rows.append((name, "SANS LOGOS", "aucun logo de systeme detecte", None, "rb"))
+            elif not local and _has_converted_logos(out_root, name):
+                rows.append((name, "MAJ", "version inconnue (copie manuelle)", None, "rb"))
             elif not local:
                 rows.append((name, "NOUVEAU", "installe sur la Recalbox, jamais converti", None, "rb"))
             elif local.get("pipeline", 0) < PIPELINE_VERSION:

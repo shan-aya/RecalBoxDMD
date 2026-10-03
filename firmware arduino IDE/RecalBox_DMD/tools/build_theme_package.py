@@ -11,7 +11,7 @@ Le toolkit (Mode 1) telecharge manifest.json puis les fichiers de la langue choi
 Les mises a jour / ajouts ulterieurs se font par la fenetre "Logos de theme Recalbox" (theme_logos.py).
 
 Usage : python build_theme_package.py <dossier de sortie _themes> [--known <dossier _defaults>] [--only theme1,theme2]
-Dependances : resvg-py, numpy, pillow.   safe-modify -- v3 - manifest : champ variants (langues/regions proposees par theme). v2 - 2026-10-03 - fr/es utilisent la region eu (consoles europeennes), base = us. v1 : creation. Sauvegarde : _backups/build_theme_package.py.v1_20261003.bak
+Dependances : resvg-py, numpy, pillow.   safe-modify -- v4 - manifest : champ rev (revision du contenu de chaque theme, comparee par le toolkit avec la SD). v3 : champ variants (langues/regions proposees par theme). v2 - 2026-10-03 - fr/es utilisent la region eu (consoles europeennes), base = us. v1 : creation. Sauvegarde : _backups/build_theme_package.py.v1_20261003.bak
 """
 import argparse
 import hashlib
@@ -45,6 +45,20 @@ def _alias_name(sid, base_ids):
     """'auto-X' -> 'X' (SystemId envoye par ES) quand X n'est pas un vrai logo de base (meme regle que convert_theme)."""
     return sid[5:] if sid.startswith("auto-") and len(sid) > 5 and sid[5:] not in base_ids else None
 
+
+def theme_rev(theme_dir):
+    """Revision du contenu publie d'un theme (12 car.) : hash des logos de base + surcharges fr/es + _index.bin.
+    Stockee dans le manifeste (entry["rev"]) ; le toolkit la recopie dans <theme>/_source.json sur la SD pour savoir si la SD est a jour."""
+    h = hashlib.sha1()
+    for root, dirs, files in os.walk(theme_dir):
+        dirs.sort()
+        for name in sorted(files):
+            if name.endswith(".raw565") or name == "_index.bin":
+                p = os.path.join(root, name)
+                h.update(os.path.relpath(p, theme_dir).replace(os.sep, "/").encode("utf-8"))
+                with open(p, "rb") as f:
+                    h.update(hashlib.sha1(f.read()).digest())
+    return h.hexdigest()[:12]
 
 def build(out_root, known_dir, only=None, rb_root=None, log=print):
     known = tl.known_systems_from_dir(known_dir)
@@ -97,6 +111,7 @@ def build(out_root, known_dir, only=None, rb_root=None, log=print):
             entry["bytes"] += sum(os.path.getsize(os.path.join(odir, w)) for w in written)
         if rf is not None:
             log(f"[{folder}] telecharge : {rf.fetched / 1e6:.1f} Mo")
+        entry["rev"] = theme_rev(out)
         manifest["themes"][name] = entry
         log(f"[{folder}] base {len(base_files)} fichiers ; surcharges : " + (", ".join(f"{k}={len(v)}" for k, v in entry["overlays"].items()) or "aucune"))
     with open(os.path.join(out_root, "manifest.json"), "w", encoding="utf-8") as f:

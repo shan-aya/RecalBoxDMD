@@ -1,5 +1,5 @@
-"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v8, 2026-10-03).
-Historique : v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. safe-modify, sauvegardes dans _backups/.
+"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v12, 2026-10-03).
+Historique : v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. safe-modify, sauvegardes dans _backups/.
 
 
 Verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour la
@@ -30,6 +30,14 @@ T = {
         "hub_hint": "Coché : la liste vient du catalogue officiel en ligne (nouveaux thèmes, mises à jour) et les logos sont téléchargés depuis le hub. Décoché : seuls les thèmes installés sur la Recalbox sont listés.",
         "check": "Vérifier les thèmes",
         "refresh": "Actualiser",
+        "target_sd": "Cible : carte SD {drive}",
+        "target_work": "Cible : dossier de travail du toolkit (aucune carte SD du DMD détectée)",
+        "sd_update_prompt": "La carte SD ({drive}) contient {n} thème(s) à mettre à jour d'après le paquet du projet sur GitHub :\n{lines}\n\nMettre à jour la carte SD maintenant ?",
+        "sd_updating": "Mise à jour de la carte SD ({drive})…",
+        "sd_updated": "Carte SD mise à jour : {n} fichier(s) téléchargé(s).",
+        "sd_none": "Carte SD du DMD non détectée : comparaison avec le paquet GitHub ignorée.",
+        "sd_nopkg": "Paquet de logos GitHub injoignable : comparaison avec la carte SD ignorée.",
+        "sd_log": "Carte SD {drive} : {n} thème(s) du paquet présent(s), {m} à mettre à jour.",
         "update": "Mettre à jour les périmés",
         "col_hub": "Hub", "col_rb": "Recalbox",
         "propose_new": "{n} thème(s) installé(s) sur la Recalbox n'ont pas encore été convertis pour le DMD :\n{names}\n\nLes convertir maintenant ?",
@@ -53,7 +61,7 @@ T = {
         "copy_confirm": "Copier {n} thème(s) ({size} Mo) vers {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copie de {name} vers {drive}…",
         "copy_done": "Copie terminée ({n} thème(s)). Éjectez la carte avant de la retirer.",
-        "check_hint": "La liste réunit le hub (catalogue officiel en ligne), les thèmes installés sur la Recalbox et l'état de leur conversion dans le dossier de travail du toolkit (copié ensuite sur la SD). Orange = plus ancien que le hub, ou langue/région modifiée (à mettre à jour) ; bleu = jamais converti.",
+        "check_hint": "La liste réunit le hub (catalogue officiel en ligne), les thèmes installés sur la Recalbox et ce que contient la carte SD du DMD (versions lues dans chaque dossier de thème). Les conversions sont écrites sur la carte SD ; sans carte détectée, le dossier de travail du toolkit sert de transit (il peut être vidé par Windows). Orange = plus ancien que le hub ou le paquet, version inconnue, ou langue/région modifiée (à mettre à jour) ; bleu = jamais converti.",
         "ok": "OK", "close": "Fermer", "sample": "Planche de contrôle — {name}",
         "states": {"NOUVEAU": "NOUVEAU", "MAJ": "MISE À JOUR", "A JOUR": "À JOUR", "SANS LOGOS": "SANS LOGOS",
                    "DIFFERENT": "DIFFÉRENT", "ERREUR": "ERREUR"},
@@ -72,6 +80,14 @@ T = {
         "hub_hint": "Ticked: the list comes from the official online catalogue (new themes, updates) and logos are downloaded from the hub. Unticked: only themes installed on the Recalbox are listed.",
         "check": "Check themes",
         "refresh": "Refresh",
+        "target_sd": "Target: SD card {drive}",
+        "target_work": "Target: toolkit working folder (no DMD SD card detected)",
+        "sd_update_prompt": "The SD card ({drive}) has {n} theme(s) to update according to the project package on GitHub:\n{lines}\n\nUpdate the SD card now?",
+        "sd_updating": "Updating the SD card ({drive})…",
+        "sd_updated": "SD card updated: {n} file(s) downloaded.",
+        "sd_none": "DMD SD card not detected: comparison with the GitHub package skipped.",
+        "sd_nopkg": "GitHub logo package unreachable: comparison with the SD card skipped.",
+        "sd_log": "SD card {drive}: {n} package theme(s) present, {m} to update.",
         "update": "Update outdated",
         "col_hub": "Hub", "col_rb": "Recalbox",
         "propose_new": "{n} theme(s) installed on the Recalbox have not been converted for the DMD yet:\n{names}\n\nConvert them now?",
@@ -95,7 +111,7 @@ T = {
         "copy_confirm": "Copy {n} theme(s) ({size} MB) to {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copying {name} to {drive}…",
         "copy_done": "Copy finished ({n} theme(s)). Eject the card before removing it.",
-        "check_hint": "The list combines the hub (official online catalogue), the themes installed on the Recalbox and the state of their conversion in the toolkit working folder (copied to the SD card afterwards). Orange = older than the hub, or language/region changed (to update); blue = never converted.",
+        "check_hint": "The list combines the hub (official online catalogue), the themes installed on the Recalbox and what the DMD SD card contains (versions read from each theme folder). Conversions are written to the SD card; with no card detected, the toolkit working folder is used as a staging area (Windows may clear it). Orange = older than the hub or the package, unknown version, or language/region changed (to update); blue = never converted.",
         "ok": "OK", "close": "Close", "sample": "Check sheet — {name}",
         "states": {"NOUVEAU": "NEW", "MAJ": "UPDATE", "A JOUR": "UP TO DATE", "SANS LOGOS": "NO LOGOS",
                    "DIFFERENT": "DIFFERENT", "ERREUR": "ERROR"},
@@ -114,6 +130,14 @@ T = {
         "hub_hint": "Marcado: la lista viene del catálogo oficial en línea (temas nuevos, actualizaciones) y los logos se descargan del hub. Desmarcado: solo se listan los temas instalados en la Recalbox.",
         "check": "Comprobar temas",
         "refresh": "Actualizar",
+        "target_sd": "Destino: tarjeta SD {drive}",
+        "target_work": "Destino: carpeta de trabajo del toolkit (ninguna tarjeta SD del DMD detectada)",
+        "sd_update_prompt": "La tarjeta SD ({drive}) tiene {n} tema(s) por actualizar según el paquete del proyecto en GitHub:\n{lines}\n\n¿Actualizar la tarjeta SD ahora?",
+        "sd_updating": "Actualizando la tarjeta SD ({drive})…",
+        "sd_updated": "Tarjeta SD actualizada: {n} archivo(s) descargado(s).",
+        "sd_none": "Tarjeta SD del DMD no detectada: comparación con el paquete de GitHub omitida.",
+        "sd_nopkg": "Paquete de logos de GitHub inaccesible: comparación con la tarjeta SD omitida.",
+        "sd_log": "Tarjeta SD {drive}: {n} tema(s) del paquete presente(s), {m} por actualizar.",
         "update": "Actualizar los obsoletos",
         "col_hub": "Hub", "col_rb": "Recalbox",
         "propose_new": "{n} tema(s) instalado(s) en la Recalbox aún no se han convertido para el DMD:\n{names}\n\n¿Convertirlos ahora?",
@@ -137,7 +161,7 @@ T = {
         "copy_confirm": "¿Copiar {n} tema(s) ({size} MB) a {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copiando {name} a {drive}…",
         "copy_done": "Copia terminada ({n} tema(s)). Expulse la tarjeta antes de retirarla.",
-        "check_hint": "La lista reúne el hub (catálogo oficial en línea), los temas instalados en la Recalbox y el estado de su conversión en la carpeta de trabajo del toolkit (copiada después a la tarjeta SD). Naranja = más antiguo que el hub, o idioma/región modificados (a actualizar); azul = nunca convertido.",
+        "check_hint": "La lista reúne el hub (catálogo oficial en línea), los temas instalados en la Recalbox y lo que contiene la tarjeta SD del DMD (versiones leídas en cada carpeta de tema). Las conversiones se escriben en la tarjeta SD; sin tarjeta detectada, la carpeta de trabajo del toolkit sirve de tránsito (Windows puede vaciarla). Naranja = más antiguo que el hub o el paquete, versión desconocida, o idioma/región modificados (a actualizar); azul = nunca convertido.",
         "ok": "OK", "close": "Cerrar", "sample": "Hoja de control — {name}",
         "states": {"NOUVEAU": "NUEVO", "MAJ": "ACTUALIZAR", "A JOUR": "AL DÍA", "SANS LOGOS": "SIN LOGOS",
                    "DIFFERENT": "DISTINTO", "ERREUR": "ERROR"},
@@ -170,7 +194,11 @@ class ThemeLogosWindow:
         self.tl, self.gui, self.tr = tl, gui, tr
         self.tkmod = gui.tkmod
         self.sd_dir = Path(gui.sd_dir)
-        self.out_root = self.sd_dir / "systems" / "_defaults" / "_themes"
+        self.work_root = self.sd_dir / "systems" / "_defaults" / "_themes"   # dossier de travail du toolkit : transit seulement (Windows peut le vider)
+        self.out_root = self.work_root                                       # reference reelle des etats : carte SD du DMD (voir _resolve_target)
+        self.work_default = self.sd_dir / "systems" / "_defaults"
+        self.sd_root = None
+        self.on_sd = False
         self.default_dir = self.sd_dir / "systems" / "_defaults"
         self.known = tl.known_systems_from_dir(str(self.default_dir))
         self.q: "queue.Queue" = queue.Queue()
@@ -252,7 +280,7 @@ class ThemeLogosWindow:
         self._asked = set()      # themes Recalbox deja proposes a la conversion (pas de relance a chaque actualisation)
         self._post("busy", True)
         self._post("status", tr["detecting"])
-        threading.Thread(target=self._detect_rb, daemon=True).start()
+        threading.Thread(target=self._detect_rb, args=(self._pkg_lang(),), daemon=True).start()
 
     # ------------------------------------------------------------------ utilitaires
     def _btn(self, parent, text, cmd, action=False):
@@ -275,6 +303,8 @@ class ThemeLogosWindow:
                     self.log.config(state="disabled")
                 elif kind == "status":
                     self.status.set(a[0])
+                elif kind == "sd_updates":
+                    self.win.after(300, self._propose_sd_update)
                 elif kind == "rows":
                     self._fill_rows()
                     self.win.after(300, self._propose_new_rb)
@@ -327,7 +357,7 @@ class ThemeLogosWindow:
         except Exception:
             pass
 
-    def _detect_rb(self):
+    def _detect_rb(self, lang="en"):
         """Detecte le partage de la Recalbox (hors thread principal : la resolution reseau peut etre lente)."""
         try:
             host = self.tkmod.detect_recalbox_share()
@@ -337,8 +367,87 @@ class ThemeLogosWindow:
             path = rf"\\{host}\share\themes"
             self._post("rb", path)
             self._log(f"Recalbox détectée : {path}")
+        self._resolve_target()
+        self._sd_check(lang)       # 1) carte SD <-> paquet GitHub (propose la MAJ de la SD)
         self._post("busy", False)
-        self._post("recheck")      # actualisation automatique a l'ouverture (hub + Recalbox + etat des conversions)
+        self._post("recheck")      # 2) actualisation automatique a l'ouverture (hub + Recalbox + etat des conversions)
+
+    def _find_sd_root(self):
+        """Racine ('I:\\') de la carte SD du DMD : lecteur amovible contenant systems/_defaults, sinon None."""
+        try:
+            drives = self.tkmod._list_removable_drives_ex()
+        except Exception:
+            drives = []
+        for d in drives:
+            letter = d[0].rstrip("\\") + "\\"
+            if os.path.isdir(os.path.join(letter, "systems", "_defaults")):
+                return letter
+        return None
+
+    def _resolve_target(self):
+        """Fixe la reference des etats et la cible des conversions : carte SD du DMD si detectee, sinon dossier de travail. Appele a chaque actualisation."""
+        root = self._find_sd_root()
+        self.sd_root, self.on_sd = root, bool(root)
+        if root:
+            self.default_dir = Path(root) / "systems" / "_defaults"
+            self.out_root = self.default_dir / "_themes"
+        else:
+            self.default_dir = self.work_default
+            self.out_root = self.work_root
+        self.known = self.tl.known_systems_from_dir(str(self.default_dir))
+
+    def _target_text(self):
+        return self.tr["target_sd"].format(drive=self.sd_root.rstrip("\\")) if self.on_sd else self.tr["target_work"]
+
+    def _pkg_lang(self):
+        """Code de langue du paquet GitHub (en / fr / es) d'apres la liste de langue de la fenetre."""
+        lg = str(self.lang_var.get())[:2].lower()
+        return lg if lg in ("fr", "es") else "en"
+
+    def _sd_check(self, lang):
+        """Compare les themes de la carte SD du DMD (si detectee) au paquet GitHub ; prepare la proposition de MAJ (fenetre dans le thread principal)."""
+        tr = self.tr
+        root = self.sd_root
+        if not root:
+            self._log(tr["sd_none"])
+            return
+        manifest = self.tkmod.fetch_theme_package_manifest()
+        if manifest is None:
+            self._log(tr["sd_nopkg"])
+            return
+        rows = self.tkmod.compare_sd_with_theme_package(root, manifest, lang)
+        todo = [r for r in rows if r["state"] in ("MAJ", "INCONNU")]
+        self._log(tr["sd_log"].format(drive=root.rstrip("\\"), n=len(rows), m=len(todo)))
+        if todo:
+            self._sd_todo = (root, todo)
+            self._post("sd_updates")
+
+    def _propose_sd_update(self):
+        if self.busy:
+            self.win.after(500, self._propose_sd_update)
+            return
+        todo = getattr(self, "_sd_todo", None)
+        if not todo:
+            return
+        root, rows = todo
+        self._sd_todo = None
+        lines = "\n".join(f"• {r['theme']} — {r['detail']}" for r in rows)
+        if messagebox.askyesno(self.tr["title"], self.tr["sd_update_prompt"].format(drive=root.rstrip("\\"), n=len(rows), lines=lines), parent=self.win):
+            self._post("busy", True)
+            threading.Thread(target=self._sd_update_worker, args=(root, [r["theme"] for r in rows], self._pkg_lang()), daemon=True).start()
+
+    def _sd_update_worker(self, root, names, lang):
+        drive = root.rstrip("\\")
+        self._post("status", self.tr["sd_updating"].format(drive=drive))
+        try:
+            n = self.tkmod.download_theme_logos(Path(root), progress_cb=None, listen_keyboard=False, lang=lang, themes=names, force=True)
+            self._post("status", self.tr["sd_updated"].format(n=n))
+            self._log(self.tr["sd_updated"].format(n=n))
+        except Exception as e:
+            self._post("error", f"{type(e).__name__}: {e}")
+        finally:
+            self._post("busy", False)
+            self._post("recheck")
 
     def _lang_from_gui(self):
         """Langue de l'interface du toolkit -> code de variante de logos (meme choix que les logos par defaut : en/fr/es)."""
@@ -366,6 +475,20 @@ class ThemeLogosWindow:
         if not v:
             return "?"
         return (", ".join(v.get("lang", [])) or "—") + "  |  " + (", ".join(v.get("region", [])) or "—")
+
+    def _apply_package_state(self, merged, lang):
+        """Themes de la carte SD plus anciens que le paquet GitHub (ou de version inconnue) : etat MAJ dans le tableau."""
+        if not self.on_sd:
+            return
+        self.pkg_manifest = self.tkmod.fetch_theme_package_manifest()
+        if not self.pkg_manifest:
+            return
+        by_dir = {self.tl.theme_dir_name(f): f for f in merged}
+        for r in self.tkmod.compare_sd_with_theme_package(self.sd_root, self.pkg_manifest, lang):
+            folder = by_dir.get(r["theme"])
+            m = merged.get(folder) if folder else None
+            if m and r["state"] in ("MAJ", "INCONNU") and m["state"] in ("A JOUR", "DIFFERENT", "SANS LOGOS", "NOUVEAU", None):
+                m["state"], m["detail"] = "MAJ", "paquet GitHub : " + r["detail"]
 
     def _collect_variants(self, merged, rb, rb_ok):
         """Variantes (langues/regions) de chaque theme : conversion locale (_source.json), sinon manifeste du paquet GitHub, sinon calcul sur la copie de la Recalbox."""
@@ -406,7 +529,7 @@ class ThemeLogosWindow:
 
     def _propose_new_rb(self):
         """Themes installes sur la Recalbox (par l'utilisateur) et jamais convertis : propose de les convertir (une seule fois par theme)."""
-        if self.busy:
+        if self.busy or getattr(self, "_sd_todo", None):      # la proposition de MAJ de la SD passe en premier
             self.win.after(500, self._propose_new_rb)
             return
         new = sorted(f for f, r in self.rows.items() if r["rb"] and r["state"] == "NOUVEAU" and f not in self._asked)
@@ -425,8 +548,26 @@ class ThemeLogosWindow:
         if not todo:
             messagebox.showinfo(self.tr["title"], self.tr["all_uptodate"], parent=self.win)
             return
+        pkg = [f for f in todo if str(self.rows[f]["detail"]).startswith("paquet GitHub")] if self.on_sd else []
+        conv = [f for f in todo if f not in pkg]
         self._post("busy", True)
-        threading.Thread(target=self._convert_worker, args=(todo, self.rb_var.get().strip(), self._prefer(), True, False), daemon=True).start()
+        threading.Thread(target=self._update_worker, args=(pkg, conv, self.rb_var.get().strip(), self._prefer(), self._pkg_lang()), daemon=True).start()
+
+    def _update_worker(self, pkg, conv, rb, prefer, lang):
+        """1) themes en retard sur le paquet GitHub : telechargement du paquet directement sur la SD ; 2) les autres : conversion."""
+        if pkg:
+            names = [self.tl.theme_dir_name(f) for f in pkg]
+            self._post("status", self.tr["sd_updating"].format(drive=self.sd_root.rstrip(chr(92))))
+            try:
+                n = self.tkmod.download_theme_logos(Path(self.sd_root), progress_cb=None, listen_keyboard=False, lang=lang, themes=names, force=True)
+                self._log(self.tr["sd_updated"].format(n=n))
+            except Exception as e:
+                self._log(f"ÉCHEC mise à jour depuis le paquet : {type(e).__name__}: {e}")
+        if conv:
+            self._convert_worker(conv, rb, prefer, True, False)      # termine par busy False + actualisation
+        else:
+            self._post("busy", False)
+            self._post("recheck")
 
     def _selected(self):
         sel = list(self.tree.selection())
@@ -440,11 +581,12 @@ class ThemeLogosWindow:
             return
         self._post("busy", True)
         self._post("status", self.tr["checking"])
-        threading.Thread(target=self._check_worker, args=(self.rb_var.get().strip(), True, self._prefer()), daemon=True).start()
+        threading.Thread(target=self._check_worker, args=(self.rb_var.get().strip(), True, self._prefer(), self._pkg_lang()), daemon=True).start()
 
-    def _check_worker(self, rb, use_hub, prefer):
+    def _check_worker(self, rb, use_hub, prefer, lang="en"):
         tl = self.tl
         try:
+            self._resolve_target()      # la carte SD a pu etre inseree / retiree depuis la derniere actualisation
             rb_ok = bool(rb) and os.path.isdir(rb)
             if not rb_ok:
                 self._log(f"Thèmes de la Recalbox inaccessibles ({rb}) : seul le hub sera interrogé.")
@@ -461,6 +603,7 @@ class ThemeLogosWindow:
                     m["state"], m["detail"] = st, why
             for folder, m in merged.items():
                 m["source"] = "both" if (m["rb"] and m["hub"]) else "rb" if m["rb"] else "hub"
+            self._apply_package_state(merged, lang)
             self._collect_variants(merged, rb, rb_ok)
             self.rows = merged
             if use_hub:
@@ -469,7 +612,7 @@ class ThemeLogosWindow:
                 except Exception as e:
                     self._log(f"theme-hub injoignable : {e}")
             self._post("rows")
-            self._post("status", self.tr["check_done"].format(n=len(merged)))
+            self._post("status", self.tr["check_done"].format(n=len(merged)) + "   " + self._target_text())
         except Exception as e:
             self._post("error", f"{type(e).__name__}: {e}")
         finally:
@@ -493,7 +636,7 @@ class ThemeLogosWindow:
             self._post("status", self.tr["converting"].format(name=folder))
             self._log(f"=== {folder}")
             try:
-                out = str(self.out_root / tl.theme_dir_name(folder))
+                out = str(self.work_root / tl.theme_dir_name(folder))
                 rb_dir = os.path.join(rb, folder) if rb else ""
                 hub_info, src, label, rf = None, None, "hub", None
                 # reference = theme-hub (stable/public) ; copie de la Recalbox seulement si le theme n est pas dans le hub
@@ -512,6 +655,13 @@ class ThemeLogosWindow:
                 else:
                     raise RuntimeError("thème absent du hub et non installé sur la Recalbox")
                 tl.convert_theme(src, out, self.known, log=self._log, hub_info=hub_info, source_label=label, prefer=prefer)
+                if self.on_sd:      # recopie immediate sur la carte SD du DMD (reference des etats)
+                    dst = os.path.join(self.sd_root, "systems", "_defaults", "_themes", tl.theme_dir_name(folder))
+                    os.makedirs(dst, exist_ok=True)
+                    copied, failed, interrupted = self.tkmod._copy_to_drive(Path(out), dst, True)
+                    self._log(f"→ carte SD {self.sd_root.rstrip(chr(92))} : {copied} fichier(s) copié(s), {len(failed)} échec(s)")
+                    if failed or interrupted:
+                        raise RuntimeError("copie vers la carte SD incomplète")
                 if rf is not None:
                     self._log(f"téléchargé : {rf.fetched / 1e6:.1f} Mo sur {rf.size / 1e6:.0f} Mo")
                 ok += 1
@@ -535,6 +685,8 @@ class ThemeLogosWindow:
     def _show_preview(self, folder):
         tl = self.tl
         d = self.out_root / tl.theme_dir_name(folder)
+        if not d.is_dir():
+            d = self.work_root / tl.theme_dir_name(folder)
         if not d.is_dir() or not any(f.endswith(".raw565") for f in os.listdir(d)):
             messagebox.showinfo(self.tr["title"], self.tr["no_conv"], parent=self.win)
             return
@@ -564,7 +716,7 @@ class ThemeLogosWindow:
         if not sel:
             return
         names = [self.tl.theme_dir_name(f) for f in sel]
-        missing = [n for n in names if not (self.out_root / n).is_dir()]
+        missing = [n for n in names if not (self.work_root / n).is_dir()]
         if missing:
             messagebox.showinfo(self.tr["title"], self.tr["no_conv"] + "\n" + ", ".join(missing), parent=self.win)
             return
@@ -578,7 +730,7 @@ class ThemeLogosWindow:
         letter = self._pick_drive(drives)
         if not letter:
             return
-        size = sum(f.stat().st_size for n in names for f in (self.out_root / n).rglob("*") if f.is_file()) / 1e6
+        size = sum(f.stat().st_size for n in names for f in (self.work_root / n).rglob("*") if f.is_file()) / 1e6
         if not messagebox.askyesno(self.tr["title"], self.tr["copy_confirm"].format(n=len(names), size=f"{size:.1f}", drive=letter), parent=self.win):
             return
         self._post("busy", True)
@@ -612,7 +764,7 @@ class ThemeLogosWindow:
             try:
                 dst = f"{letter}\\systems\\_defaults\\_themes\\{name}"
                 os.makedirs(dst, exist_ok=True)
-                copied, failed, interrupted = self.tkmod._copy_to_drive(self.out_root / name, dst, True)
+                copied, failed, interrupted = self.tkmod._copy_to_drive(self.work_root / name, dst, True)
                 self._log(f"{name} : {copied} fichier(s) copié(s), {len(failed)} échec(s)" + (" — INTERROMPU" if interrupted else ""))
                 if not failed and not interrupted:
                     n_ok += 1

@@ -1,7 +1,13 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v57
+# Version actuelle : v58
+#
+# v58 - 2026-10-03 - safe-modify - logos de theme : revision par theme + comparaison SD / paquet GitHub (demande utilisateur).
+#      Le manifeste du paquet porte une revision (entry["rev"]) par theme ; download_theme_logos() la recopie dans
+#      <theme>/_source.json (package_rev) et dans le marqueur _package.json (le marqueur ne depend plus de la date globale du
+#      manifeste : un theme inchange n'est plus retelecharge quand un autre theme change). Nouvelles fonctions
+#      fetch_theme_package_manifest() et compare_sd_with_theme_package() (fenetre Logos de theme : propose la MAJ de la SD).
 #
 # v57 - 2026-10-03 - safe-modify - LOGOS DE THEME RECALBOX (demande utilisateur, a ajouter au Mode 1) : download_theme_logos() telecharge le paquet publie sur GitHub (carte SD/systems/_defaults/_themes/ : manifest.json + logos de base US + surcharges fr/es a plat, generes par build_theme_package.py) dans systems/_defaults/_themes/<theme>/, DANS LA MEME LANGUE que les logos par defaut (parametre lang de download_defaults). Un seul fichier manifest.json (pas de listing API : quota 60/h). Telechargement parallele (_parallel_download_batch), marqueur _package.json par theme (generated+langue : theme deja a jour = saute), best-effort comme la surcharge de langue des defauts. Appele par le GUI (Mode 1, juste apres download_defaults).
 #
@@ -4349,7 +4355,7 @@ def download_theme_logos(
             continue
         tdir = themes_dir / name
         marker = tdir / "_package.json"
-        key = {"generated": gen, "lang": lang, "n": len(entry.get("files", []))}
+        key = {"rev": entry.get("rev") or gen, "lang": lang, "n": len(entry.get("files", []))}
         if not force and marker.exists() and (tdir / "_index.bin").exists():
             try:
                 if json.loads(marker.read_text(encoding="utf-8")) == key:
@@ -4387,12 +4393,65 @@ def download_theme_logos(
             (tdir / "_source.json").write_text(json.dumps({
                 "pipeline": manifest.get("pipeline"), "source": "package", "hub_version": entry.get("version"),
                 "packaged_from": entry.get("packaged_from"), "prefer": prefer, "converted": gen,
-                "logo_count": len(entry.get("files", [])),
+                "logo_count": len(entry.get("files", [])), "package_rev": entry.get("rev"), "lang": lang,
             }, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception:
             pass
     print(tr("theme_pkg_done")(done, len(planned) - len(bad_themes), lang.upper()))
     return done
+
+def fetch_theme_package_manifest(timeout: int = 20):
+    """Manifeste du paquet de logos de themes publie sur GitHub (dict) ou None si injoignable."""
+    import json
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"{GITHUB_THEMES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:
+    """Compare les themes presents dans <root>/systems/_defaults/_themes/ (carte SD ou dossier de travail) avec le paquet GitHub.
+
+    Retourne une liste de dicts {theme, state, detail, sd_version, pkg_version} pour les themes DU PAQUET deja presents :
+      MAJ      : le paquet a une revision plus recente (ou une autre langue) que la copie de la SD
+      INCONNU  : la version de la copie n'est pas connue (copie manuelle, ancien format de marqueur) -> a verifier / mettre a jour
+      A JOUR   : meme revision et meme langue
+      LOCAL    : theme converti localement par la fenetre (source hub/rb) : pas compare au paquet
+    Les themes du paquet absents de la SD ne sont pas listes (rien a mettre a jour)."""
+    import json
+    themes_dir = Path(root) / "systems" / "_defaults" / "_themes"
+    out = []
+    for name, entry in sorted((manifest or {}).get("themes", {}).items()):
+        tdir = themes_dir / name
+        if not tdir.is_dir():
+            continue
+        try:
+            src = json.loads((tdir / "_source.json").read_text(encoding="utf-8"))
+        except Exception:
+            src = None
+        try:
+            marker = json.loads((tdir / "_package.json").read_text(encoding="utf-8"))
+        except Exception:
+            marker = None
+        pkg_v = entry.get("version")
+        sd_v = (src or {}).get("hub_version")
+        row = {"theme": name, "sd_version": sd_v, "pkg_version": pkg_v}
+        if src and src.get("source") in ("hub", "rb"):
+            row.update(state="LOCAL", detail="converti localement (non comparé au paquet)")
+        elif not src or not src.get("package_rev"):
+            row.update(state="INCONNU", detail="version inconnue (copie manuelle ou ancien format)")
+        elif src.get("package_rev") != entry.get("rev"):
+            row.update(state="MAJ", detail=f"v{sd_v} → v{pkg_v}" if str(sd_v) != str(pkg_v) else "paquet régénéré")
+        elif marker and marker.get("lang") not in (None, lang):
+            row.update(state="MAJ", detail=f"langue du paquet {marker.get('lang')} → {lang}")
+        else:
+            row.update(state="A JOUR", detail=f"v{sd_v}")
+        out.append(row)
+    return out
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 #  BANQUE DE GIFS (pack gratuit GitHub) -- plan Mode 1 / banque de GIFs
