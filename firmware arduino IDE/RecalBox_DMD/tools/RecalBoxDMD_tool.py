@@ -1,7 +1,11 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v58
+# Version actuelle : v59
+#
+# v59 - 2026-10-03 - safe-modify - Mode 1 : choix des themes Recalbox a installer (demande utilisateur). write_dmd_theme_follow()
+#      (cle feat_theme_follow= de config.ini, option du firmware v234), list_recalbox_themes() (dossiers de themes installes sur la
+#      Recalbox, SMB puis SSH/SFTP), list_package_themes() (themes disponibles dans le paquet GitHub), match_recalbox_themes_to_package().
 #
 # v58 - 2026-10-03 - safe-modify - logos de theme : revision par theme + comparaison SD / paquet GitHub (demande utilisateur).
 #      Le manifeste du paquet porte une revision (entry["rev"]) par theme ; download_theme_logos() la recopie dans
@@ -2035,6 +2039,28 @@ def write_dmd_recalbox_ip(sd_dir: Path, ip: str) -> None:
                 break
     if not found:
         lines.append(f"recalbox_ip={ip}")
+    cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_dmd_theme_follow(sd_dir: Path, enabled: bool) -> None:
+    """
+    Ecrit/patch la cle "feat_theme_follow=" (1/0) dans sd_dir/config.ini (meme logique lecture-modification-ecriture que
+    write_dmd_language()). Option "suivi du theme Recalbox" du firmware (v234+) : 1 = le DMD affiche les logos du theme actif
+    dans Recalbox quand ils sont sur la SD ; 0 = logos par defaut uniquement. Absente = actif (comportement v233).
+    """
+    cfg_path = sd_dir / "config.ini"
+    value = "1" if enabled else "0"
+    lines: list[str] = []
+    found = False
+    if cfg_path.exists():
+        lines = cfg_path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if line.startswith("feat_theme_follow="):
+                lines[i] = f"feat_theme_follow={value}"
+                found = True
+                break
+    if not found:
+        lines.append(f"feat_theme_follow={value}")
     cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -4451,6 +4477,79 @@ def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> lis
             row.update(state="A JOUR", detail=f"v{sd_v}")
         out.append(row)
     return out
+
+
+RECALBOX_THEMES_SSH_PATH = "/recalbox/share/themes"
+
+
+def _package_theme_name(folder: str) -> str:
+    """Meme assainissement que theme_logos.theme_dir_name() / le firmware : [A-Za-z0-9._-], 31 car. max."""
+    import re
+    clean = re.sub(r"[^A-Za-z0-9._-]", "", folder or "")[:31]
+    return "" if clean in ("", ".", "..") else clean
+
+
+def list_recalbox_themes(recalbox_host: str) -> tuple:
+    r"""
+    Themes installes sur la Recalbox (dossiers de /recalbox/share/themes contenant theme.xml). SMB (\\<host>\share\themes) en
+    priorite, repli SSH/SFTP (identifiants par defaut Recalbox). Retourne (noms tries, methode) ; ([], None) si la Recalbox est
+    injoignable ou si aucune des deux methodes n'aboutit (le Mode 1 propose alors la liste du depot).
+    """
+    if not recalbox_host:
+        return ([], None)
+    try:
+        base = Path(rf"\\{recalbox_host}\share\themes")
+        if base.is_dir():
+            return (sorted(p.name for p in base.iterdir() if p.is_dir() and (p / "theme.xml").is_file()), "smb")
+    except OSError:
+        pass
+    client = _ssh_connect_recalbox(recalbox_host)
+    if client is None:
+        return ([], None)
+    try:
+        import stat as stat_module
+        sftp = client.open_sftp()
+        try:
+            names = []
+            for attr in sftp.listdir_attr(RECALBOX_THEMES_SSH_PATH):
+                if stat_module.S_ISDIR(attr.st_mode):
+                    try:
+                        sftp.stat(f"{RECALBOX_THEMES_SSH_PATH}/{attr.filename}/theme.xml")
+                        names.append(attr.filename)
+                    except IOError:
+                        pass
+            return (sorted(names), "ssh")
+        finally:
+            sftp.close()
+    except Exception:
+        return ([], None)
+    finally:
+        client.close()
+
+
+def list_package_themes(manifest: Optional[dict] = None) -> list:
+    """Themes du paquet GitHub : liste de dicts {name, version, size_mb, variants} triee par nom ([] si le depot est injoignable)."""
+    if manifest is None:
+        manifest = fetch_theme_package_manifest()
+    out = []
+    for name, e in sorted((manifest or {}).get("themes", {}).items(), key=lambda kv: kv[0].lower()):
+        out.append({"name": name, "version": e.get("version"), "size_mb": (e.get("bytes") or 0) / 1e6, "variants": e.get("variants") or {}})
+    return out
+
+
+def match_recalbox_themes_to_package(rb_names: list, package_names: list) -> tuple:
+    """Rapproche les themes de la Recalbox de ceux du depot (nom assaini, insensible a la casse).
+    Retourne (themes_du_depot_installes_sur_la_Recalbox, themes_de_la_Recalbox_absents_du_depot)."""
+    by_lower = {n.lower(): n for n in package_names}
+    found, missing = [], []
+    for rb in rb_names:
+        hit = by_lower.get(_package_theme_name(rb).lower())
+        if hit:
+            if hit not in found:
+                found.append(hit)
+        else:
+            missing.append(rb)
+    return (found, missing)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

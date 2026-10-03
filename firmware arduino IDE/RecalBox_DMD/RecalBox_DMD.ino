@@ -1,7 +1,14 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v233
+// Version actuelle : v234
+//
+// v234 - 2026-10-03 - safe-modify - OPTION "SUIVI DU THEME RECALBOX" (demande utilisateur) : feat_theme_follow (defaut 1 = comportement v233).
+//   1 = quand la Recalbox annonce son theme (CMD=theme), le DMD affiche les logos systeme de ce theme presents sur la SD ;
+//   0 = le theme est ignore, logos par defaut uniquement. Le theme annonce par la Recalbox est TOUJOURS memorise (g_themeWanted) :
+//   recocher l'option l'applique aussitot (themeApplyWanted()), sans attendre un nouvel envoi par le script. Persiste dans config.ini,
+//   exposee par GET /load et reglable dans la page web "Affichage" (web_config.h v66, nouvelle section "Theme Recalbox").
+//   N'est PAS ajoutee au message FEATURES (la decision est prise cote firmware). FW_VERSION_NUM 233 -> 234.
 //
 // v233 - 2026-10-02 - safe-modify - LOGOS DE THEME RECALBOX : commande UDP "CMD=theme ARG=<dossier du theme>" (ARG vide = desactive, caracteres [A-Za-z0-9._-] seulement, 31 max). Quand un theme est defini, le logo d'un systeme est d'abord cherche dans /systems/_defaults/_themes/<theme>/<sys>.raw565 (8192 o, genere par le toolkit a partir des logos du theme) ; absent -> logo par defaut /systems/_defaults/<sys>.raw565 (comportement inchange). Aucun buffer ajoute (1 String <=31 car.). Journal serie [THEME] <chemin> OK|absent a chaque recherche. VITESSE (mesure DMD1 : logo absent d'un dossier de 488 fichiers = 1055 ms, la SD FAT relisant tout le dossier, 2 fois) : (1) drawRaw565() n'ouvre plus 2 fois le MEME chemin quand alphaSubdirPath() le renvoie inchange (_defaults) ; (2) INDEX optionnel _themes/<theme>/_index.bin (hash FNV-1a 32 bits tries des noms, genere par l'outil PC) charge une fois au changement de theme -> un logo absent de l'index n'ouvre aucun fichier (retour au niveau du logo par defaut, ~150 ms) ; (3) dossier de theme absent de la SD -> theme ignore (log). Sans index : ancien comportement. FW_VERSION_NUM 232 -> 233.
 // v232 - 2026-09-27 - safe-modify - BUG REEL (crash remonte par un utilisateur, reboot en boucle des le demarrage,
@@ -5065,6 +5072,8 @@ int featDwellSeconds = 5;
 // le firmware ne fait que stocker/diffuser le reglage.
 bool featDemoFollow = true;
 bool featClipFollow = true;
+// v234 -- suivi du theme Recalbox pour les logos systeme (voir themeApplyWanted()) : true (defaut) = logos du theme de la SD ; false = logos par defaut.
+bool featThemeFollow = true;
 
 // --------------------------------------------------
 // Horloge (Clock) - variables
@@ -6749,6 +6758,14 @@ static void themeSelect(const String &clean)
   }
   f.close();
   Serial.println("[THEME] logos systeme : " + clean + (g_themeIdx ? String(" (index ") + String(g_themeIdxCount) + " logos)" : String(" (index illisible -> recherche directe)")));
+}
+// v234 -- theme demande par la Recalbox (CMD=theme), memorise meme quand l'option feat_theme_follow est desactivee.
+static String g_themeWanted = "";
+// Applique le theme voulu selon l'option : suivi actif -> theme de la Recalbox ; sinon -> logos par defaut (themeSelect("")).
+// Appelee a chaque CMD=theme et quand l'option change (page web). Non static : declaree extern dans web_config.h.
+void themeApplyWanted()
+{
+  themeSelect(featThemeFollow ? g_themeWanted : String(""));
 }
 DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
 {
@@ -9402,7 +9419,8 @@ void handleUdpCommand()
       if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') clean += c;
     }
     if (clean == ".." || clean == ".") clean = "";
-    themeSelect(clean);   // journalise, charge l'index, ignore un dossier absent
+    g_themeWanted = clean;
+    themeApplyWanted();   // v234 : theme applique seulement si feat_theme_follow ; journalise, charge l'index, ignore un dossier absent
     return;
   }
 
@@ -10553,6 +10571,7 @@ void loadConfig()
     else if(key=="feat_dwell_seconds")                   featDwellSeconds     =constrain(value.toInt(),3,30);
     else if(key=="feat_demo_follow")                     featDemoFollow       =(value!="0");
     else if(key=="feat_clip_follow")                     featClipFollow       =(value!="0");
+    else if(key=="feat_theme_follow")                    featThemeFollow      =(value!="0");
     else if(key=="brightness")                            screenBrightness =map(constrain(value.toInt(),0,100),0,100,0,255);
     else if(key=="mqtt_event_topic"   &&value.length())  mqttEventTopic   =value;
     else if(key=="first_boot")                           g_firstBoot      =(value!="0");
@@ -10744,7 +10763,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 233
+#define FW_VERSION_NUM 234
 
 void showSplashScreen()
 {

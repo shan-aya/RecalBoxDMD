@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v82
+# Version actuelle : v83
+#
+# v83 — 2026-10-03 — safe-modify — MODE 1 : choix des themes Recalbox. (1) Question « activer le suivi des themes Recalbox ? » (ecrit feat_theme_follow= dans config.ini, option du firmware v234) ; Non = aucun theme installe. (2) Si oui : liste des themes installes sur la Recalbox confirmee (SMB puis SSH), rapprochee de ceux du depot GitHub ; case a cocher (installes sur la Recalbox pre-coches) ; SEULS les themes coches sont copies depuis le depot (au lieu de tout le paquet). (3) Repli (Recalbox injoignable / aucun theme / liste impossible) : liste des themes du depot, rien de pre-coche. Depot injoignable : aucun theme, message. Pose dans _on_start_clicked apres le choix de langue ; _pipeline_mode_1 n'utilise plus le telechargement inconditionnel.
 #
 # v82 — 2026-10-03 — safe-modify — MODE 1 : installation des logos de theme Recalbox (paquet GitHub _defaults/_themes/, toolkit.download_theme_logos() v57) juste apres download_defaults(), DANS LA MEME LANGUE (fr/es/en) que les logos par defaut. Best-effort (une erreur n'interrompt pas le pipeline). Les mises a jour/ajouts de themes se font par la fenetre "Logos de theme Recalbox" (v81). Mode 2 inchange.
 #
@@ -1683,6 +1685,18 @@ UI_TRANSLATIONS = {
         ),
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Annuler",
+        "mode1_theme_follow_title": "Thèmes Recalbox",
+        "mode1_theme_follow_msg": "Le DMD peut afficher les logos système du thème que vous utilisez dans Recalbox (à la place des logos par défaut).\n\nActiver le suivi des thèmes Recalbox ?\n\n• Oui : vous choisirez ensuite les thèmes à installer sur la carte SD (seuls ceux-là seront copiés depuis le dépôt GitHub).\n• Non : aucun thème n'est installé et l'option est désactivée dans le DMD (modifiable plus tard dans la page web du DMD).",
+        "mode1_theme_pick_title": "Thèmes à installer",
+        "mode1_theme_pick_intro_rb": "Thèmes installés sur votre Recalbox ({n}) : ceux qui existent dans le dépôt sont cochés. Seuls les thèmes cochés seront copiés sur la carte SD.",
+        "mode1_theme_pick_intro_repo": "Recalbox non joignable, ou aucun thème détecté. Voici les thèmes disponibles dans le dépôt : cochez ceux que vous voulez installer sur la carte SD.",
+        "mode1_theme_pick_missing": "Installés sur votre Recalbox mais absents du dépôt (à convertir ensuite avec la fenêtre « Logos de thème Recalbox ») :\n{names}",
+        "mode1_theme_pick_on_rb": "installé sur la Recalbox",
+        "mode1_theme_pick_all": "Tout cocher",
+        "mode1_theme_pick_none": "Tout décocher",
+        "mode1_theme_pick_ok": "Installer la sélection",
+        "mode1_theme_pick_cancel": "Aucun thème",
+        "mode1_theme_repo_unreachable": "Le dépôt GitHub des logos de thèmes est injoignable : aucun thème ne sera installé pour l'instant.\n\nVous pourrez le faire plus tard avec la fenêtre « Logos de thème Recalbox ».",
         "mode1_rb_unreachable_title": "Recalbox injoignable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
             f"Recalbox injoignable ({ip}) — vérifiez qu'elle est bien "
@@ -2175,6 +2189,18 @@ UI_TRANSLATIONS = {
         ),
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Cancel",
+        "mode1_theme_follow_title": "Recalbox themes",
+        "mode1_theme_follow_msg": "The DMD can show the system logos of the theme you use in Recalbox (instead of the default logos).\n\nEnable Recalbox theme following?\n\n• Yes: you will then choose the themes to install on the SD card (only those will be copied from the GitHub repository).\n• No: no theme is installed and the option is turned off in the DMD (can be changed later in the DMD web page).",
+        "mode1_theme_pick_title": "Themes to install",
+        "mode1_theme_pick_intro_rb": "Themes installed on your Recalbox ({n}): those that exist in the repository are ticked. Only ticked themes will be copied to the SD card.",
+        "mode1_theme_pick_intro_repo": "Recalbox unreachable, or no theme detected. Here are the themes available in the repository: tick the ones you want on the SD card.",
+        "mode1_theme_pick_missing": "Installed on your Recalbox but missing from the repository (convert them afterwards with the \u201cRecalbox theme logos\u201d window):\n{names}",
+        "mode1_theme_pick_on_rb": "installed on the Recalbox",
+        "mode1_theme_pick_all": "Tick all",
+        "mode1_theme_pick_none": "Untick all",
+        "mode1_theme_pick_ok": "Install selection",
+        "mode1_theme_pick_cancel": "No theme",
+        "mode1_theme_repo_unreachable": "The GitHub theme-logo repository is unreachable: no theme will be installed for now.\n\nYou can do it later with the \u201cRecalbox theme logos\u201d window.",
         "mode1_rb_unreachable_title": "Recalbox unreachable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
             f"Recalbox unreachable ({ip}) — check that it's turned on and "
@@ -2663,6 +2689,18 @@ UI_TRANSLATIONS = {
         ),
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Cancelar",
+        "mode1_theme_follow_title": "Temas de Recalbox",
+        "mode1_theme_follow_msg": "El DMD puede mostrar los logos de sistema del tema que usa en Recalbox (en lugar de los logos por defecto).\n\n¿Activar el seguimiento de los temas de Recalbox?\n\n• Sí: luego elegirá los temas que instalar en la tarjeta SD (solo se copiarán esos desde el repositorio de GitHub).\n• No: no se instala ningún tema y la opción queda desactivada en el DMD (se puede cambiar después en la página web del DMD).",
+        "mode1_theme_pick_title": "Temas que instalar",
+        "mode1_theme_pick_intro_rb": "Temas instalados en su Recalbox ({n}): los que existen en el repositorio están marcados. Solo se copiarán a la tarjeta SD los temas marcados.",
+        "mode1_theme_pick_intro_repo": "Recalbox inaccesible, o ningún tema detectado. Estos son los temas disponibles en el repositorio: marque los que quiera en la tarjeta SD.",
+        "mode1_theme_pick_missing": "Instalados en su Recalbox pero ausentes del repositorio (conviértalos después con la ventana \u00abLogos de tema Recalbox\u00bb):\n{names}",
+        "mode1_theme_pick_on_rb": "instalado en la Recalbox",
+        "mode1_theme_pick_all": "Marcar todo",
+        "mode1_theme_pick_none": "Desmarcar todo",
+        "mode1_theme_pick_ok": "Instalar la selección",
+        "mode1_theme_pick_cancel": "Ningún tema",
+        "mode1_theme_repo_unreachable": "El repositorio de GitHub con los logos de temas es inaccesible: por ahora no se instalará ningún tema.\n\nPodrá hacerlo más tarde con la ventana \u00abLogos de tema Recalbox\u00bb.",
         "mode1_rb_unreachable_title": "Recalbox inalcanzable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
             f"Recalbox inalcanzable ({ip}) — comprueba que esté encendida "
@@ -8740,6 +8778,113 @@ class RetroBoxLEDGui:
         self.root.wait_window(dlg)
         return result["value"]
 
+    def _pick_themes_dialog(self, intro: str, items: list, preselected: set, extra: str = "") -> Optional[list]:
+        """Popup themee avec une case a cocher par theme (defilante). items = [(nom, libelle)] ; preselected = noms coches au depart.
+        Retourne la liste des noms coches, [] si « Aucun theme », None si la fenetre est fermee."""
+        ui = self._get_ui_t()
+        c = self._theme_colors()
+        bg = c.get("bg_main", "#F3F3F3")
+        fg = c.get("fg_text", "#000000")
+        bg_action = c.get("bg_button_action", "#FFD400")
+        bg_normal = c.get("bg_button_normal", "#FFFFFF")
+        result = {"value": None}
+        dlg = tk.Toplevel(self.root)
+        dlg.title(ui["mode1_theme_pick_title"])
+        dlg.configure(bg=bg)
+        dlg.transient(self.root)
+        body = tk.Frame(dlg, bg=bg, padx=16, pady=14)
+        body.pack(fill="both", expand=True)
+        tk.Label(body, text=intro, bg=bg, fg=fg, font=("TkDefaultFont", 9), wraplength=_dpi_px(470), justify="left").pack(anchor="w", pady=(0, 8))
+        box = tk.Frame(body, bg=bg)
+        box.pack(fill="both", expand=True)
+        canvas = tk.Canvas(box, bg=bg, highlightthickness=0, width=_dpi_px(470), height=_dpi_px(min(300, 28 * max(len(items), 3) + 8)))
+        sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
+        inner = tk.Frame(canvas, bg=bg)
+        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.configure(yscrollcommand=sb.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        vars_ = {}
+        for name, label in items:
+            v = tk.BooleanVar(value=name in preselected)
+            vars_[name] = v
+            # selectcolor = fond du theme : sinon, en theme sombre, la coche (couleur du texte) est invisible sur le fond blanc par defaut
+            tk.Checkbutton(inner, text=label, variable=v, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
+                           selectcolor=bg, anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
+        if extra:
+            tk.Label(body, text=extra, bg=bg, fg=fg, font=("TkDefaultFont", 9), wraplength=_dpi_px(470), justify="left").pack(anchor="w", pady=(8, 0))
+        tools_row = tk.Frame(body, bg=bg)
+        tools_row.pack(fill="x", pady=(8, 8))
+        tk.Button(tools_row, text=ui["mode1_theme_pick_all"], command=lambda: [v.set(True) for v in vars_.values()],
+                  bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=3).pack(side="left", padx=(0, 6))
+        tk.Button(tools_row, text=ui["mode1_theme_pick_none"], command=lambda: [v.set(False) for v in vars_.values()],
+                  bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=3).pack(side="left")
+
+        def _ok():
+            result["value"] = [n for n, v in vars_.items() if v.get()]
+            dlg.destroy()
+
+        def _none():
+            result["value"] = []
+            dlg.destroy()
+
+        btns = tk.Frame(body, bg=bg)
+        btns.pack(fill="x")
+        tk.Button(btns, text=ui["mode1_theme_pick_ok"], command=_ok, bg=bg_action, fg="#000000", bd=2, relief="solid",
+                  padx=10, pady=6, font=("TkDefaultFont", 10, "bold")).pack(side="left", expand=True, fill="x", padx=(0, 4))
+        tk.Button(btns, text=ui["mode1_theme_pick_cancel"], command=_none, bg=bg_normal, fg=fg, bd=2, relief="solid",
+                  padx=10, pady=6, font=("TkDefaultFont", 10, "bold")).pack(side="right", expand=True, fill="x", padx=(4, 0))
+        dlg.protocol("WM_DELETE_WINDOW", _none)
+        dlg.update_idletasks()
+        self._center_toplevel(dlg)
+        dlg.grab_set()
+        self.root.wait_window(dlg)
+        return result["value"]
+
+    def _prompt_mode1_themes(self) -> None:
+        """Mode 1 : suivi des themes Recalbox + choix des themes a installer (depuis le depot GitHub, pas tout le paquet).
+        Positionne self._mode1_theme_follow (bool) et self._mode1_theme_selection (liste des themes a copier ; [] = aucun)."""
+        ui = self._get_ui_t()
+        self._mode1_theme_follow = True
+        self._mode1_theme_selection = []
+        if not self._themed_yesno(ui["mode1_theme_follow_title"], ui["mode1_theme_follow_msg"]):
+            self._mode1_theme_follow = False
+            return
+        manifest = self.tkmod.fetch_theme_package_manifest()
+        if not manifest or not manifest.get("themes"):
+            self._themed_info(ui["mode1_theme_follow_title"], ui["mode1_theme_repo_unreachable"])
+            return
+        pkg = self.tkmod.list_package_themes(manifest)
+        pkg_names = [p["name"] for p in pkg]
+        rb_names, found, missing = [], [], []
+        target = getattr(self, "_mode1_scripts_target", None)
+        if target:
+            try:
+                rb_names, _method = self.tkmod.list_recalbox_themes(target)
+            except Exception:
+                rb_names = []
+            found, missing = self.tkmod.match_recalbox_themes_to_package(rb_names, pkg_names)
+        on_rb = set(found)
+        items = []
+        for p in pkg:
+            _lg = getattr(getattr(self, "lang_var", None), "get", lambda: "fr")()
+            _unit = "Mo" if _lg == "fr" else "MB"
+            label = f"{p['name']}   v{p['version']}   {p['size_mb']:.1f} {_unit}"
+            if p["name"] in on_rb:
+                label += f"   — {ui['mode1_theme_pick_on_rb']}"
+            items.append((p["name"], label))
+        if rb_names:
+            intro = ui["mode1_theme_pick_intro_rb"].format(n=len(rb_names))
+            extra = ui["mode1_theme_pick_missing"].format(names=", ".join(missing)) if missing else ""
+            pre = on_rb
+        else:
+            intro = ui["mode1_theme_pick_intro_repo"]
+            extra = ""
+            pre = set()
+        picked = self._pick_themes_dialog(intro, items, pre, extra)
+        self._mode1_theme_selection = list(picked or [])
+
     def _prompt_sd_card_dialog(self, min_gb: float = 8.0) -> Optional[str]:
         """Popup themee : liste les lecteurs amovibles (via
         _list_removable_drives_ex()), valide FAT32 + taille minimale au
@@ -9165,6 +9310,13 @@ class RetroBoxLEDGui:
             # qu'en Mode 2 (onglet Avance), posee ici pour le Mode 1 auto.
             self._systems_image_lang = self._prompt_systems_image_lang_dialog()
 
+            # v83 -- suivi des themes Recalbox + choix des themes a installer (depuis le depot GitHub). Pose AVANT tout worker.
+            try:
+                self._prompt_mode1_themes()
+            except Exception as e:
+                print(f"[GUI] Themes Recalbox : {type(e).__name__}: {e}")
+                self._mode1_theme_follow, self._mode1_theme_selection = True, None   # repli : comportement v82 (tout le paquet)
+
             # Banque de GIFs (pack GitHub + GIFs perso via l'onglet
             # Playlist) : question posee ICI (thread principal, avant
             # tout worker), pendant que l'utilisateur est encore devant
@@ -9376,6 +9528,9 @@ class RetroBoxLEDGui:
         # fraichement construite par le Mode 1.
         toolkit.write_dmd_first_boot(sd_dir)
 
+        # v83 -- option firmware « suivi des themes Recalbox » (choix de l'utilisateur au lancement du Mode 1)
+        toolkit.write_dmd_theme_follow(sd_dir, bool(getattr(self, "_mode1_theme_follow", True)))
+
         # Installation/mise a jour des scripts Recalbox (Mode 9) : deplacee
         # ICI, en tout premier (avant extraction/conversion/etc.), au lieu
         # d'etre enterree en fin de pipeline. Le script marquee est
@@ -9526,16 +9681,22 @@ class RetroBoxLEDGui:
 
         # v82 -- logos de theme Recalbox (paquet GitHub), meme langue que les logos par defaut. Best-effort : une erreur
         # ici (reseau, paquet absent) ne doit jamais interrompre la suite du pipeline (cache, systems_cache.dat...).
-        if not toolkit.PAUSE.should_stop():
+        # v83 -- seulement les themes choisis (None = repli : tout le paquet) ; suivi desactive ou aucun theme coche : rien
+        _follow = bool(getattr(self, "_mode1_theme_follow", True))
+        _sel = getattr(self, "_mode1_theme_selection", None)
+        if _follow and _sel != [] and not toolkit.PAUSE.should_stop():
             try:
                 toolkit.download_theme_logos(
                     sd_dir,
                     progress_cb=self._progress_cb,
                     listen_keyboard=False,
                     lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
+                    themes=_sel,
                 )
             except Exception as e:
                 print(f"[GUI] Logos de theme : {type(e).__name__}: {e}")
+        else:
+            print("[GUI] Logos de theme : aucun theme a installer (suivi desactive ou aucune selection).")
 
         if toolkit.PAUSE.should_stop():
             print("[GUI] Stop demandé.")
