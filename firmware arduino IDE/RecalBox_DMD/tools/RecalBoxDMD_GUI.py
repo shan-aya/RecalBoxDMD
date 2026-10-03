@@ -2,7 +2,17 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v86
+# Version actuelle : v91
+#
+# v91 — 2026-10-03 — safe-modify — Menu de l'onglet Avance : l'ajout de la categorie THEMES RECALBOX et du Mode 13 faisait deborder la colonne gauche (hauteur demandee 530 px pour 503 disponibles quand la categorie GitHub est ouverte : le bouton QUITTER etait coupe ; 464 px avant les themes). Espacements verticaux resserres (en-tetes de categorie, radios, chemin ROMs) pour revenir sous 503 px avec de la marge.
+#
+# v90 — 2026-10-03 — safe-modify — Titre du Mode 13 raccourci : « (GitHub) » retire (ligne trop longue ; la categorie DOWNLOAD FROM GITHUB le dit deja).
+#
+# v89 — 2026-10-03 — safe-modify — MODE 13 reprend le fonctionnement du Mode 1 pour les themes (demande utilisateur) : detection de la Recalbox + CONFIRMATION par l'utilisateur de son IP (saisie manuelle possible), liste de ses themes installes rapprochee du depot, liste des themes telechargeables a cocher (ceux de la Recalbox pre-coches), repli = liste du depot. _choose_repo_themes(trace, target) ne detecte plus rien lui-meme (la cible est confirmee en amont, comme au Mode 1).
+#
+# v88 — 2026-10-03 — safe-modify — MODE 12 lance par le bouton « Demarrer » (demande utilisateur), plus de panneau/bouton « Ouvrir la gestion des themes » : _on_start_clicked ouvre la fenetre des themes quand le Mode 12 est selectionne ; « Demarrer » reste actif ; description du mode adaptee.
+#
+# v87 — 2026-10-03 — safe-modify — MODE 13 « Thèmes Recalbox (GitHub) » dans la categorie DOWNLOAD FROM GITHUB, juste apres le Mode 2 (demande utilisateur) : telecharge depuis le depot GitHub les logos des themes Recalbox choisis (case a cocher ; ceux installes sur la Recalbox pre-coches si elle est joignable) dans le dossier de travail, puis copie vers la SD par le panneau habituel (comme les Modes 2/11). Langue EN/FR/ES demandee comme au Mode 2. Selecteur de themes factorise (_choose_repo_themes) et partage avec le Mode 1 ; traces dans le journal.
 #
 # v86 — 2026-10-03 — safe-modify — MODE 12 « Gestion des themes Recalbox » (demande utilisateur : le bouton de la fenetre des themes devient un MODE du menu, coherence de l'interface). Categorie PROPRE de l'accordeon (« THEMES RECALBOX »), panneau a bouton unique comme les Modes 9/10 (« Ouvrir la gestion des themes ») ; « Demarrer » desactive (action autonome, pas de pipeline). Le bouton independant au-dessus de « Demarrer » disparait. Titre de la fenetre aligne.
 #
@@ -1888,7 +1898,14 @@ UI_TRANSLATIONS = {
         "mode10_short_title": "MODE 10 — Image de secours",
         "mode11_short_title": "MODE 11 — Pack 600 GIFs (GitHub)",
         "mode12_short_title": "MODE 12 — Gestion des thèmes Recalbox",
-        "theme_mgmt_btn": "Ouvrir la gestion des thèmes…",
+        "mode13_short_title": "MODE 13 — Thèmes Recalbox",
+        "mode13_nothing": "Aucun thème sélectionné : rien à télécharger.",
+        "mode13_rb_confirm_msg": lambda target: (
+            f"Recalbox détectée : {target}\n\n"
+            "Si plusieurs Recalbox sont allumées sur le réseau, vérifiez "
+            "qu'il s'agit bien de la bonne.\n\n"
+            "Lister ses thèmes installés pour les proposer au téléchargement ?"
+        ),
         "accordion_cat_themes": "THÈMES RECALBOX",
         # En-tetes de categorie de l'accordeon (2026-08-11, v43) -- noms
         # techniques donnes par l'utilisateur, gardes identiques dans les
@@ -2386,7 +2403,14 @@ UI_TRANSLATIONS = {
         "mode10_short_title": "MODE 10 — Fallback image",
         "mode11_short_title": "MODE 11 — 600 GIFs pack (GitHub)",
         "mode12_short_title": "MODE 12 — Recalbox themes management",
-        "theme_mgmt_btn": "Open themes management…",
+        "mode13_short_title": "MODE 13 — Recalbox themes",
+        "mode13_nothing": "No theme selected: nothing to download.",
+        "mode13_rb_confirm_msg": lambda target: (
+            f"Recalbox detected: {target}\n\n"
+            "If several Recalbox units are powered on on the network, make "
+            "sure this is the right one.\n\n"
+            "List its installed themes to offer them for download?"
+        ),
         "accordion_cat_themes": "RECALBOX THEMES",
         "accordion_cat_github": "DOWNLOAD FROM GITHUB",
         "accordion_cat_gamelist": "GAMELIST.XML",
@@ -2895,7 +2919,14 @@ UI_TRANSLATIONS = {
         "mode10_short_title": "MODO 10 — Imagen de respaldo",
         "mode11_short_title": "MODO 11 — Pack 600 GIFs (GitHub)",
         "mode12_short_title": "MODO 12 — Gestión de temas Recalbox",
-        "theme_mgmt_btn": "Abrir la gestión de temas…",
+        "mode13_short_title": "MODO 13 — Temas Recalbox",
+        "mode13_nothing": "Ningún tema seleccionado: nada que descargar.",
+        "mode13_rb_confirm_msg": lambda target: (
+            f"Recalbox detectada: {target}\n\n"
+            "Si hay varias Recalbox encendidas en la red, compruebe "
+            "que es la correcta.\n\n"
+            "¿Listar sus temas instalados para ofrecerlos en la descarga?"
+        ),
         "accordion_cat_themes": "TEMAS RECALBOX",
         "accordion_cat_github": "DOWNLOAD FROM GITHUB",
         "accordion_cat_gamelist": "GAMELIST.XML",
@@ -5633,7 +5664,8 @@ class RetroBoxLEDGui:
                 "8": "Le mode 8 vérifie les images manquantes en parcourant les gamelist.xml du dossier ROMs. Le rapport liste les images absentes avec le chemin attendu selon le profil Recalbox sélectionné.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. « Lancer la vérification »\n4. « Ouvrir le rapport »\nOptionnel : « Comparer avec le support final » puis « Ouvrir le rapport final ».",
                 "9": "Installe/met à jour les scripts Recalbox du DMD et copie les hi-scores (.hi) manquants — un .hi déjà présent n'est jamais écrasé. Directement sur la Recalbox (partage réseau, ou SSH), sans passer par le DMD.\n\nMarche à suivre :\n1. Vérifiez l'IP ou le nom de la Recalbox, puis « Installer / Mettre à jour ».\n2. Redémarrez la Recalbox : les scripts ne sont pris en compte qu'au démarrage.",
                 "10": "Choisissez l'image de secours (default.raw565) affichée quand aucune image spécifique n'est disponible pour un jeu ou un système. Action autonome et immédiate, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. « Choisir son image de secours »\n2. Sélectionnez une image de la galerie ou importez la vôtre.\nLe choix s'applique immédiatement au dossier de travail.",
-                "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. « Ouvrir la gestion des thèmes ».\n3. La fenêtre compare tout à l'ouverture (« Actualiser » pour relancer), puis « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
+                "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
+                "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
                 "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
             },
             "en": {
@@ -5647,7 +5679,8 @@ class RetroBoxLEDGui:
                 "8": "Mode 8: checks missing images by scanning gamelist.xml in the ROMs folder. The report lists missing images with the expected path according to the selected Recalbox profile.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. « Start check »\n4. « Open report »\nOptional: « Compare with final media » then « Open final report ».",
                 "9": "Installs/updates the DMD's Recalbox scripts and copies the missing hi-scores (.hi) — a .hi already present is never overwritten. Straight to the Recalbox (network share, or SSH), without going through the DMD.\n\nSteps:\n1. Check the Recalbox IP or name, then « Install / Update ».\n2. Reboot the Recalbox: the scripts are only picked up at startup.",
                 "10": "Choose the fallback image (default.raw565) shown when no specific image is available for a game or system. Standalone, immediate action, no ROMs folder or pipeline involved.\n\nSteps:\n1. « Choose your fallback image »\n2. Pick an image from the gallery or import your own.\nThe choice is applied immediately to the working folder.",
-                "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. « Open themes management ».\n3. The window compares everything on opening (« Refresh » to rerun), then « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
+                "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
+                "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
                 "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).",
             },
             "es": {
@@ -5661,7 +5694,8 @@ class RetroBoxLEDGui:
                 "8": "Modo 8: verifica las imagenes faltantes escaneando los gamelist.xml en la carpeta ROMs. El informe enumera las imagenes faltantes con la ruta esperada segun el perfil de Recalbox seleccionado.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. « Iniciar verificación »\n4. « Abrir informe »\nOpcional: « Comparar con el soporte final » luego « Abrir informe final ».",
                 "9": "Instala/actualiza los scripts de Recalbox del DMD y copia los récords (.hi) que faltan — un .hi ya presente nunca se sobrescribe. Directamente en la Recalbox (recurso de red, o SSH), sin pasar por el DMD.\n\nPasos:\n1. Compruebe la IP o el nombre de la Recalbox y pulse « Instalar / Actualizar ».\n2. Reinicie la Recalbox: los scripts solo se tienen en cuenta al arrancar.",
                 "10": "Elija la imagen de respaldo (default.raw565) que se muestra cuando no hay una imagen especifica disponible para un juego o sistema. Accion autonoma e inmediata, sin carpeta ROMs ni proceso.\n\nPasos:\n1. « Elegir su imagen de respaldo »\n2. Seleccione una imagen de la galeria o importe la suya.\nLa eleccion se aplica de inmediato a la carpeta de trabajo.",
-                "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. « Abrir la gestión de temas ».\n3. La ventana lo compara todo al abrirse (« Actualizar » para repetir), luego « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
+                "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
+                "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
                 "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
             },
         }
@@ -5691,7 +5725,7 @@ class RetroBoxLEDGui:
             self._mode_radios[m] = rb
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -5954,7 +5988,7 @@ class RetroBoxLEDGui:
         # mode, voir _on_mode_changed) -- risque le plus faible vis-a-vis
         # du decoupage d'image de fond par theme.
         self._accordion_categories: list[tuple[str, str, list[str]]] = [
-            ("github", "accordion_cat_github", ["2", "11"]),
+            ("github", "accordion_cat_github", ["2", "13", "11"]),
             ("gamelist", "accordion_cat_gamelist", ["3", "8"]),
             ("images", "accordion_cat_images", ["4", "5", "10"]),
             ("caches", "accordion_cat_caches", ["6", "7"]),
@@ -5973,6 +6007,7 @@ class RetroBoxLEDGui:
             "10": ui["mode10_short_title"],
             "11": ui["mode11_short_title"],
             "12": ui["mode12_short_title"],
+            "13": ui["mode13_short_title"],
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -6006,9 +6041,9 @@ class RetroBoxLEDGui:
                 anchor="w",
                 cursor="hand2",
                 padx=6,
-                pady=4,
+                pady=2,
             )
-            header.pack(anchor="w", fill="x", pady=(4, 0))
+            header.pack(anchor="w", fill="x", pady=(2, 0))
             header.bind("<Button-1>", lambda e, k=cat_key: self._on_accordion_toggle(k))
             self._accordion_headers[cat_key] = header
 
@@ -6034,15 +6069,15 @@ class RetroBoxLEDGui:
                 # fill="x"/anchor="w" : meme raisonnement que l'ancienne
                 # liste plate (voir historique v-- ci-dessus) -- padx=(14,0)
                 # indente les radios sous leur en-tete de categorie.
-                rb.pack(anchor="w", fill="x", pady=2, padx=(14, 0))
+                rb.pack(anchor="w", fill="x", pady=1, padx=(14, 0))
                 self._mode_radios_adv[m] = rb
             if cat_key == self._accordion_open_category:
                 body.pack(anchor="w", fill="x")
         # Espaceur qui pousse les boutons en bas
         spacer = tk.Frame(left, bg="#F3F3F3")
         spacer.pack(fill="both", expand=True)
-        path_box = tk.Frame(left, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=8)
-        path_box.pack(fill="x", pady=(12, 0))
+        path_box = tk.Frame(left, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=6)
+        path_box.pack(fill="x", pady=(8, 0))
         self.roms_path_var_adv = tk.StringVar(value=str(self.sd_dir / "systems"))
         self.btn_pick_roms_adv = tk.Button(
             path_box,
@@ -6065,7 +6100,7 @@ class RetroBoxLEDGui:
             font=("TkDefaultFont", 9),
             wraplength=_dpi_px(350),
             justify="left",
-        ).pack(anchor="w", pady=(8, 0))
+        ).pack(anchor="w", pady=(4, 0))
         self.btn_start_adv = tk.Button(
             left,
             text=ui["start_btn"],
@@ -6291,24 +6326,6 @@ class RetroBoxLEDGui:
         self._default_image_frame_adv.pack(fill="x", pady=(12, 0))
         self._default_image_frame_adv.pack_forget()
 
-        # -- Mode 12 : gestion des themes Recalbox (bouton unique qui ouvre la fenetre, RecalBoxDMD_theme_logos_gui.py) --
-        self._theme_mgmt_frame_adv = tk.Frame(self.right_adv, bg="#F3F3F3")
-        self._theme_mgmt_btn_adv = tk.Button(
-            self._theme_mgmt_frame_adv,
-            text=self._get_ui_t()["theme_mgmt_btn"],
-            command=self._open_theme_logos_window,
-            bg="#FFFFFF",
-            fg="black",
-            bd=2,
-            relief="solid",
-            padx=8,
-            pady=4,
-            font=("TkDefaultFont", 9, "bold"),
-        )
-        self._theme_mgmt_btn_adv.pack(fill="x")
-        self._theme_mgmt_frame_adv.pack(fill="x", pady=(12, 0))
-        self._theme_mgmt_frame_adv.pack_forget()
-
         # -- Copier sur la carte SD (meme panneau que l'onglet Main) --
         # Cache par defaut, revele par _start_mode6_blinking() une fois un
         # traitement termine -- pas lie a un mode particulier (peut suivre
@@ -6513,6 +6530,7 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["10"].config(text=ui["mode10_short_title"])
             self._mode_radios_adv["11"].config(text=ui["mode11_short_title"])
             self._mode_radios_adv["12"].config(text=ui["mode12_short_title"])
+            self._mode_radios_adv["13"].config(text=ui["mode13_short_title"])
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -6701,8 +6719,6 @@ class RetroBoxLEDGui:
             self._default_image_btn.config(text=ui["default_image_btn"])
         if getattr(self, "_default_image_btn_adv", None):
             self._default_image_btn_adv.config(text=ui["default_image_btn"])
-        if getattr(self, "_theme_mgmt_btn_adv", None):
-            self._theme_mgmt_btn_adv.config(text=ui["theme_mgmt_btn"])
 
         # ── Bouton "Ouvrir dans le navigateur" (onglet AIDE) ──
         if getattr(self, "help_open_browser_btn", None):
@@ -6913,7 +6929,7 @@ class RetroBoxLEDGui:
         # Mode 1 : visible, label normal
         if hasattr(self, "btn_pick_roms_adv"):
             # Modes 2/9/10/11 : bouton désactivé (mais gardé visible pour la stabilité du fond)
-            if mode in ("2", "9", "10", "11", "12"):
+            if mode in ("2", "9", "10", "11", "12", "13"):
                 try:
                     self.btn_pick_roms_adv.config(state="disabled")
                 except Exception:
@@ -7085,7 +7101,7 @@ class RetroBoxLEDGui:
             # n'en fait PLUS partie depuis l'unification avec Mode 2
             # (2026-08-11, demande utilisateur) : passe desormais par
             # btn_start_adv comme tous les autres modes "pipeline".
-            if mode in ("10", "12") and hasattr(self, "btn_start_adv"):      # v86 : Mode 12 = action autonome (bouton propre du panneau)
+            if mode == "10" and hasattr(self, "btn_start_adv"):
                 self.btn_start_adv.config(state="disabled", text=ui["start_btn"])
 
         # Mode 3 : afficher le panneau "Version Recalbox" (partage avec le
@@ -7129,14 +7145,6 @@ class RetroBoxLEDGui:
         else:
             if hasattr(self, "_default_image_frame_adv"):
                 self._default_image_frame_adv.pack_forget()
-
-        # Mode 12 (v86) : panneau « Gestion des themes Recalbox », meme emplacement que celui du Mode 10.
-        if mode == "12":
-            if hasattr(self, "_theme_mgmt_frame_adv"):
-                self._theme_mgmt_frame_adv.pack(fill="x", pady=(12, 0))
-        else:
-            if hasattr(self, "_theme_mgmt_frame_adv"):
-                self._theme_mgmt_frame_adv.pack_forget()
 
 
         self._update_mode_desc()
@@ -8867,30 +8875,40 @@ class RetroBoxLEDGui:
         self.root.wait_window(dlg)
         return result["value"]
 
-    def _prompt_mode1_themes(self) -> None:
-        """Mode 1 : suivi des themes Recalbox + choix des themes a installer (depuis le depot GitHub, pas tout le paquet).
-        Positionne self._mode1_theme_follow (bool) et self._mode1_theme_selection (liste des themes a copier ; [] = aucun).
-        self._mode1_theme_trace : lignes de journal decrivant le choix (rejouees par _pipeline_mode_1 dans le journal du GUI)."""
+    def _confirm_recalbox_for_themes(self, trace: list) -> Optional[str]:
+        """Mode 13 : meme enchainement que le Mode 1 pour la cible Recalbox -- detection automatique (ou derniere IP memorisee) puis
+        CONFIRMATION par l'utilisateur de l'IP detectee ; refus/rien detecte -> saisie manuelle de l'IP avec test de joignabilite.
+        Retourne la cible confirmee, ou None (repli sur la liste du depot). Pas de boucle de ressaisie : annuler = repli."""
         ui = self._get_ui_t()
-        self._mode1_theme_follow = True
-        self._mode1_theme_selection = []
-        self._mode1_theme_trace = []
-        trace = self._mode1_theme_trace
-        if not self._themed_yesno(ui["mode1_theme_follow_title"], ui["mode1_theme_follow_msg"]):
-            self._mode1_theme_follow = False
-            trace.append("suivi des themes Recalbox : DESACTIVE (feat_theme_follow=0) -- aucun theme installe")
-            return
-        trace.append("suivi des themes Recalbox : ACTIVE (feat_theme_follow=1)")
+        target = self.tkmod.detect_recalbox_share() or prefs.get("recalbox_ip")
+        if target and self.tkmod.is_recalbox_reachable(target):
+            display_ip = self.tkmod.resolve_recalbox_ip(target)
+            if self._themed_yesno(ui["mode1_rb_confirm_title"], ui["mode13_rb_confirm_msg"](display_ip)):
+                trace.append(f"Recalbox confirmee par l'utilisateur : {display_ip}")
+                return target
+        manual = self._prompt_recalbox_ip_dialog(default=target or "")
+        if manual and self.tkmod.is_recalbox_reachable(manual):
+            prefs.set("recalbox_ip", manual)
+            trace.append(f"Recalbox saisie par l'utilisateur : {manual}")
+            return manual
+        trace.append("Recalbox non confirmee" + (f" ({manual} injoignable)" if manual else " (saisie annulee)"))
+        return None
+
+    def _choose_repo_themes(self, trace: list, target: Optional[str] = None) -> Optional[list]:
+        """Choix des themes a telecharger depuis le depot GitHub (Mode 1 apres « suivi des themes », et Mode 13).
+        Liste des themes de la Recalbox confirmee (SMB puis SSH) rapprochee du depot, cases a cocher (ceux de la Recalbox presents dans le
+        depot pre-coches) ; repli = liste du depot, rien de pre-coche. Retourne la liste des themes coches ([] = aucun), ou None si le depot
+        est injoignable (message deja affiche). `trace` recoit les lignes de journal decrivant le choix."""
+        ui = self._get_ui_t()
         manifest = self.tkmod.fetch_theme_package_manifest()
         if not manifest or not manifest.get("themes"):
             self._themed_info(ui["mode1_theme_follow_title"], ui["mode1_theme_repo_unreachable"])
-            trace.append("depot GitHub des logos de themes INJOIGNABLE -- aucun theme installe (a faire plus tard avec la fenetre « Logos de theme Recalbox »)")
-            return
+            trace.append("depot GitHub des logos de themes INJOIGNABLE -- aucun theme installe (a faire plus tard avec la fenetre « Gestion des themes Recalbox »)")
+            return None
         pkg = self.tkmod.list_package_themes(manifest)
         pkg_names = [p["name"] for p in pkg]
         trace.append(f"themes disponibles dans le depot ({len(pkg_names)}) : " + ", ".join(pkg_names))
         rb_names, found, missing, method = [], [], [], None
-        target = getattr(self, "_mode1_scripts_target", None)
         if target:
             try:
                 rb_names, method = self.tkmod.list_recalbox_themes(target)
@@ -8901,7 +8919,7 @@ class RetroBoxLEDGui:
                 trace.append(f"themes installes sur la Recalbox {target} (via {method}, {len(rb_names)}) : " + ", ".join(rb_names))
                 trace.append("  -> presents dans le depot : " + (", ".join(found) or "(aucun)"))
                 if missing:
-                    trace.append("  -> absents du depot (a convertir avec la fenetre « Logos de theme Recalbox ») : " + ", ".join(missing))
+                    trace.append("  -> absents du depot (a convertir avec la fenetre « Gestion des themes Recalbox ») : " + ", ".join(missing))
             else:
                 trace.append(f"themes de la Recalbox {target} : liste impossible ou aucun theme detecte -> repli sur la liste du depot")
         else:
@@ -8923,9 +8941,25 @@ class RetroBoxLEDGui:
             intro = ui["mode1_theme_pick_intro_repo"]
             extra = ""
             pre = set()
-        picked = self._pick_themes_dialog(intro, items, pre, extra)
-        self._mode1_theme_selection = list(picked or [])
-        trace.append("themes choisis par l'utilisateur (copies depuis le depot) : " + (", ".join(self._mode1_theme_selection) or "aucun"))
+        picked = list(self._pick_themes_dialog(intro, items, pre, extra) or [])
+        trace.append("themes choisis par l'utilisateur (copies depuis le depot) : " + (", ".join(picked) or "aucun"))
+        return picked
+
+    def _prompt_mode1_themes(self) -> None:
+        """Mode 1 : suivi des themes Recalbox + choix des themes a installer (depuis le depot GitHub, pas tout le paquet).
+        Positionne self._mode1_theme_follow (bool) et self._mode1_theme_selection (liste des themes a copier ; [] = aucun).
+        self._mode1_theme_trace : lignes de journal decrivant le choix (rejouees par _pipeline_mode_1 dans le journal du GUI)."""
+        ui = self._get_ui_t()
+        self._mode1_theme_follow = True
+        self._mode1_theme_selection = []
+        self._mode1_theme_trace = []
+        trace = self._mode1_theme_trace
+        if not self._themed_yesno(ui["mode1_theme_follow_title"], ui["mode1_theme_follow_msg"]):
+            self._mode1_theme_follow = False
+            trace.append("suivi des themes Recalbox : DESACTIVE (feat_theme_follow=0) -- aucun theme installe")
+            return
+        trace.append("suivi des themes Recalbox : ACTIVE (feat_theme_follow=1)")
+        self._mode1_theme_selection = list(self._choose_repo_themes(trace, getattr(self, "_mode1_scripts_target", None)) or [])
 
     def _prompt_sd_card_dialog(self, min_gb: float = 8.0) -> Optional[str]:
         """Popup themee : liste les lecteurs amovibles (via
@@ -9046,6 +9080,11 @@ class RetroBoxLEDGui:
 
         mode = self.mode_var.get()
 
+        # v88 -- Mode 12 « Gestion des themes Recalbox » : action autonome, lancee par « Demarrer » (pas de pipeline) -> ouvre la fenetre.
+        if mode == "12":
+            self._open_theme_logos_window()
+            return
+
         # Nouveau run : reaffiche le descriptif complet (avec "Marche a
         # suivre") si un run precedent l'avait tronque une fois la copie
         # SD atteinte (voir _start_mode6_blinking/_update_mode_desc).
@@ -9055,7 +9094,7 @@ class RetroBoxLEDGui:
 
         # Mode 2/11 : pas besoin de dossier ROMs (telechargements GitHub
         # uniquement -- _defaults pour Mode 2, pack ~600 GIFs pour Mode 11).
-        if mode in ("2", "11"):
+        if mode in ("2", "11", "13"):
             roms_root = self.sd_dir / "systems"
             is_unc = False
 
@@ -9098,6 +9137,19 @@ class RetroBoxLEDGui:
                 # telechargement soit un premier remplissage ou une mise a
                 # jour, dans les deux cas download_defaults() est appele.
                 self._systems_image_lang = self._prompt_systems_image_lang_dialog()
+            if mode == "13":
+                # v87 -- Mode 13 : langue des logos, puis choix des themes dans le depot (aucun worker avant : dialogues sur le thread principal)
+                self._systems_image_lang = self._prompt_systems_image_lang_dialog()
+                self._mode13_trace = []
+                _target13 = self._confirm_recalbox_for_themes(self._mode13_trace)
+                _sel13 = self._choose_repo_themes(self._mode13_trace, _target13)
+                if _sel13 is None:
+                    return                      # depot injoignable : message deja affiche
+                if not _sel13:
+                    _ui13 = self._get_ui_t()
+                    self._themed_info(_ui13["mode1_theme_pick_title"], _ui13["mode13_nothing"])
+                    return
+                self._mode13_selection = list(_sel13)
         else:
             # Verifie/alerte sur le dossier ROMs AVANT tout prompt Mode 1
             # (RB/image de secours, ci-dessous) : si aucun dossier n'est
@@ -9528,6 +9580,8 @@ class RetroBoxLEDGui:
                     self._pipeline_mode_8(toolkit, cfg)
                 elif mode == "11":
                     self._pipeline_mode_11(toolkit, cfg)
+                elif mode == "13":
+                    self._pipeline_mode_13(toolkit, cfg)
                 else:
                     print(f"Mode inconnu: {mode}")
             except Exception:
@@ -9741,14 +9795,7 @@ class RetroBoxLEDGui:
                 print(f"[GUI] Logos de theme : {type(e).__name__}: {e}")
         else:
             print("[GUI] Logos de theme : aucun theme a installer (suivi desactive ou aucune selection).")
-        try:
-            _td = sd_dir / "systems" / "_defaults" / "_themes"
-            if _td.is_dir():
-                _rows = [f"{p.name} ({sum(1 for _ in p.rglob('*.raw565'))} logos)" for p in sorted(_td.iterdir()) if p.is_dir()]
-                if _rows:
-                    print(f"[GUI] Logos de theme dans le dossier de travail ({_td}) : " + ", ".join(_rows) + " -- copies vers la carte SD en fin de Mode 1")
-        except Exception:
-            pass
+        self._print_theme_workdir_summary(sd_dir, "copies vers la carte SD en fin de Mode 1")
 
         if toolkit.PAUSE.should_stop():
             print("[GUI] Stop demandé.")
@@ -9880,6 +9927,37 @@ class RetroBoxLEDGui:
         self._apply_custom_default_fallback(sd_dir)
 
         print("[GUI] DONE mode 2 (extract + download _defaults)")
+
+    def _print_theme_workdir_summary(self, sd_dir: Path, suffix: str) -> None:
+        """Trace dans le journal : themes presents dans le dossier de travail (nombre de logos), avec la suite prevue."""
+        try:
+            _td = sd_dir / "systems" / "_defaults" / "_themes"
+            if _td.is_dir():
+                _rows = [f"{p.name} ({sum(1 for _ in p.rglob('*.raw565'))} logos)" for p in sorted(_td.iterdir()) if p.is_dir()]
+                if _rows:
+                    print(f"[GUI] Logos de theme dans le dossier de travail ({_td}) : " + ", ".join(_rows) + f" -- {suffix}")
+        except Exception:
+            pass
+
+    def _pipeline_mode_13(self, toolkit, cfg: GuiConfig) -> None:
+        """Mode 13 : logos des themes Recalbox choisis, depuis le depot GitHub vers le dossier de travail (copie vers la SD ensuite, panneau habituel)."""
+        sd_dir = self.sd_dir
+        sd_dir.mkdir(parents=True, exist_ok=True)
+        for _line in getattr(self, "_mode13_trace", None) or []:
+            print(f"[GUI] Themes Recalbox : {_line}")
+        sel = list(getattr(self, "_mode13_selection", None) or [])
+        if not sel:
+            print("[GUI] Mode 13 : aucun theme selectionne.")
+            return
+        toolkit.download_theme_logos(
+            sd_dir,
+            progress_cb=self._progress_cb,
+            listen_keyboard=False,
+            lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
+            themes=sel,
+        )
+        self._print_theme_workdir_summary(sd_dir, "a copier sur la carte SD (panneau « Copier sur la carte SD »)")
+        print("[GUI] DONE mode 13 (themes Recalbox depuis GitHub)")
 
     def _pipeline_mode_11(self, toolkit, cfg: GuiConfig) -> None:
         # Pack GitHub (~600 GIFs) -- unifie sur le meme fonctionnement que
@@ -11610,7 +11688,7 @@ class RetroBoxLEDGui:
         # (demande utilisateur) -- les fichiers produits y sont (systems/,
         # gifs/). Pas appele apres un Stop (_worker_main ne planifie
         # _on_pipeline_finished que sans Stop).
-        if current_mode in ("2", "3", "11"):
+        if current_mode in ("2", "3", "11", "13"):
             try:
                 os.startfile(str(self.sd_dir))  # type: ignore[attr-defined]
             except Exception as e:
