@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v59
+# Version actuelle : v60
+#
+# v60 - 2026-10-03 - safe-modify - download_theme_logos() : trace dans le journal des themes telecharges (nom + nombre de fichiers) et des themes deja a jour.
 #
 # v59 - 2026-10-03 - safe-modify - Mode 1 : choix des themes Recalbox a installer (demande utilisateur). write_dmd_theme_follow()
 #      (cle feat_theme_follow= de config.ini, option du firmware v234), list_recalbox_themes() (dossiers de themes installes sur la
@@ -4376,6 +4378,7 @@ def download_theme_logos(
     q = urllib.request.quote
     tasks: list = []
     planned: list = []
+    uptodate_names: list = []
     for name, entry in sorted(manifest.get("themes", {}).items()):
         if themes and name not in themes:
             continue
@@ -4385,6 +4388,7 @@ def download_theme_logos(
         if not force and marker.exists() and (tdir / "_index.bin").exists():
             try:
                 if json.loads(marker.read_text(encoding="utf-8")) == key:
+                    uptodate_names.append(name)
                     continue            # deja a jour, meme langue
             except Exception:
                 pass
@@ -4396,11 +4400,16 @@ def download_theme_logos(
         for fname, url in plan.items():
             tasks.append((url, tdir / fname, f"{name}/{fname}"))
         planned.append((name, tdir, key, entry))
+    if uptodate_names:
+        print(f"   = deja a jour (non retelecharges) : {', '.join(uptodate_names)}")
     if not tasks:
         print(tr("theme_pkg_uptodate"))
         return 0
 
     print(tr("theme_pkg_starting")(len(planned), len(tasks)))
+    for _name, _tdir, _key, _entry in planned:
+        _n = sum(1 for _t in tasks if _t[2].startswith(_name + "/"))
+        print(f"   • {_name} — {_n} fichier(s) vers {_tdir}")
     PAUSE.start(listen_keyboard=listen_keyboard)
     try:
         done, failed = _parallel_download_batch(tasks, progress_cb, "download_theme_logos", skip_aborts=True)

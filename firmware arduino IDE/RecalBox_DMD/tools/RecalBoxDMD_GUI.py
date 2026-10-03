@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v83
+# Version actuelle : v84
+#
+# v84 — 2026-10-03 — safe-modify — MODE 1 : traces dans le journal pour les themes Recalbox (demande utilisateur) : choix de l'utilisateur (suivi oui/non, themes de la Recalbox, absents du depot, themes retenus) rejoues au debut du pipeline ; resume du dossier de travail apres le telechargement depuis le depot ; resume « themes presents sur la carte SD (copies/attendus) » apres la copie finale vers la SD.
 #
 # v83 — 2026-10-03 — safe-modify — MODE 1 : choix des themes Recalbox. (1) Question « activer le suivi des themes Recalbox ? » (ecrit feat_theme_follow= dans config.ini, option du firmware v234) ; Non = aucun theme installe. (2) Si oui : liste des themes installes sur la Recalbox confirmee (SMB puis SSH), rapprochee de ceux du depot GitHub ; case a cocher (installes sur la Recalbox pre-coches) ; SEULS les themes coches sont copies depuis le depot (au lieu de tout le paquet). (3) Repli (Recalbox injoignable / aucun theme / liste impossible) : liste des themes du depot, rien de pre-coche. Depot injoignable : aucun theme, message. Pose dans _on_start_clicked apres le choix de langue ; _pipeline_mode_1 n'utilise plus le telechargement inconditionnel.
 #
@@ -8844,27 +8846,43 @@ class RetroBoxLEDGui:
 
     def _prompt_mode1_themes(self) -> None:
         """Mode 1 : suivi des themes Recalbox + choix des themes a installer (depuis le depot GitHub, pas tout le paquet).
-        Positionne self._mode1_theme_follow (bool) et self._mode1_theme_selection (liste des themes a copier ; [] = aucun)."""
+        Positionne self._mode1_theme_follow (bool) et self._mode1_theme_selection (liste des themes a copier ; [] = aucun).
+        self._mode1_theme_trace : lignes de journal decrivant le choix (rejouees par _pipeline_mode_1 dans le journal du GUI)."""
         ui = self._get_ui_t()
         self._mode1_theme_follow = True
         self._mode1_theme_selection = []
+        self._mode1_theme_trace = []
+        trace = self._mode1_theme_trace
         if not self._themed_yesno(ui["mode1_theme_follow_title"], ui["mode1_theme_follow_msg"]):
             self._mode1_theme_follow = False
+            trace.append("suivi des themes Recalbox : DESACTIVE (feat_theme_follow=0) -- aucun theme installe")
             return
+        trace.append("suivi des themes Recalbox : ACTIVE (feat_theme_follow=1)")
         manifest = self.tkmod.fetch_theme_package_manifest()
         if not manifest or not manifest.get("themes"):
             self._themed_info(ui["mode1_theme_follow_title"], ui["mode1_theme_repo_unreachable"])
+            trace.append("depot GitHub des logos de themes INJOIGNABLE -- aucun theme installe (a faire plus tard avec la fenetre « Logos de theme Recalbox »)")
             return
         pkg = self.tkmod.list_package_themes(manifest)
         pkg_names = [p["name"] for p in pkg]
-        rb_names, found, missing = [], [], []
+        trace.append(f"themes disponibles dans le depot ({len(pkg_names)}) : " + ", ".join(pkg_names))
+        rb_names, found, missing, method = [], [], [], None
         target = getattr(self, "_mode1_scripts_target", None)
         if target:
             try:
-                rb_names, _method = self.tkmod.list_recalbox_themes(target)
+                rb_names, method = self.tkmod.list_recalbox_themes(target)
             except Exception:
                 rb_names = []
             found, missing = self.tkmod.match_recalbox_themes_to_package(rb_names, pkg_names)
+            if rb_names:
+                trace.append(f"themes installes sur la Recalbox {target} (via {method}, {len(rb_names)}) : " + ", ".join(rb_names))
+                trace.append("  -> presents dans le depot : " + (", ".join(found) or "(aucun)"))
+                if missing:
+                    trace.append("  -> absents du depot (a convertir avec la fenetre « Logos de theme Recalbox ») : " + ", ".join(missing))
+            else:
+                trace.append(f"themes de la Recalbox {target} : liste impossible ou aucun theme detecte -> repli sur la liste du depot")
+        else:
+            trace.append("Recalbox non confirmee -> repli sur la liste du depot")
         on_rb = set(found)
         items = []
         for p in pkg:
@@ -8884,6 +8902,7 @@ class RetroBoxLEDGui:
             pre = set()
         picked = self._pick_themes_dialog(intro, items, pre, extra)
         self._mode1_theme_selection = list(picked or [])
+        trace.append("themes choisis par l'utilisateur (copies depuis le depot) : " + (", ".join(self._mode1_theme_selection) or "aucun"))
 
     def _prompt_sd_card_dialog(self, min_gb: float = 8.0) -> Optional[str]:
         """Popup themee : liste les lecteurs amovibles (via
@@ -9530,6 +9549,8 @@ class RetroBoxLEDGui:
 
         # v83 -- option firmware « suivi des themes Recalbox » (choix de l'utilisateur au lancement du Mode 1)
         toolkit.write_dmd_theme_follow(sd_dir, bool(getattr(self, "_mode1_theme_follow", True)))
+        for _line in getattr(self, "_mode1_theme_trace", None) or ["themes Recalbox : choix non demande (repli : tout le paquet)"]:
+            print(f"[GUI] Themes Recalbox : {_line}")
 
         # Installation/mise a jour des scripts Recalbox (Mode 9) : deplacee
         # ICI, en tout premier (avant extraction/conversion/etc.), au lieu
@@ -9697,6 +9718,14 @@ class RetroBoxLEDGui:
                 print(f"[GUI] Logos de theme : {type(e).__name__}: {e}")
         else:
             print("[GUI] Logos de theme : aucun theme a installer (suivi desactive ou aucune selection).")
+        try:
+            _td = sd_dir / "systems" / "_defaults" / "_themes"
+            if _td.is_dir():
+                _rows = [f"{p.name} ({sum(1 for _ in p.rglob('*.raw565'))} logos)" for p in sorted(_td.iterdir()) if p.is_dir()]
+                if _rows:
+                    print(f"[GUI] Logos de theme dans le dossier de travail ({_td}) : " + ", ".join(_rows) + " -- copies vers la carte SD en fin de Mode 1")
+        except Exception:
+            pass
 
         if toolkit.PAUSE.should_stop():
             print("[GUI] Stop demandé.")
@@ -11709,6 +11738,19 @@ class RetroBoxLEDGui:
             self._mode6_last_dst_drive = dst_drive
             self._mode6_selected_drive = dst_drive
             self._mode6_last_failed = list(failed)
+            try:      # v84 -- trace : themes de logos presents sur la carte apres la copie (sur la carte / dans le dossier de travail)
+                _td = self.sd_dir / "systems" / "_defaults" / "_themes"
+                if _td.is_dir():
+                    _rows = []
+                    for _p in sorted(_td.iterdir()):
+                        if _p.is_dir():
+                            _src_n = sum(1 for _ in _p.rglob("*.raw565"))
+                            _dst_n = sum(1 for _ in (Path(dst_drive) / "systems" / "_defaults" / "_themes" / _p.name).rglob("*.raw565"))
+                            _rows.append(f"{_p.name} ({_dst_n}/{_src_n})")
+                    if _rows:
+                        print("[GUI] Themes de logos sur la carte SD (sur la carte / dans le dossier de travail) : " + ", ".join(_rows))
+            except Exception as _e:
+                print(f"[GUI] Themes de logos : verification de la copie impossible ({_e})")
 
             self.root.after(
                 0,
