@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v92
+# Version actuelle : v93
+#
+# v93 — 2026-10-03 — safe-modify — BUG REEL (Mode 13, signale par l'utilisateur) : une fois le panneau « Copier sur la carte SD » revele, le descriptif long du Mode 13 (« Marche a suivre » en 4 etapes) le poussait hors de la zone visible : le bouton de lancement de la copie n'etait plus visible. Le descriptif n'etait raccourci que pour le Mode 1 (_update_mode_desc) ; il l'est desormais pour le mode qui vient de s'executer (self._sd_copy_mode, memorise dans _start_mode6_blinking), donc aussi pour les Modes 2/3/11/13, et seulement tant que ce mode reste selectionne.
 #
 # v92 — 2026-10-03 — safe-modify — « (GitHub) » retire des titres des Modes 2 et 11 (comme le Mode 13) : la categorie DOWNLOAD FROM GITHUB le dit deja, lignes trop longues.
 #
@@ -6807,7 +6809,7 @@ class RetroBoxLEDGui:
         # l'interface vers le bas -- les boutons du cadre progress
         # disparaissent de la vue. Bug remonte : on retire cette section
         # pour liberer la place, seulement une fois arrive a cette etape.
-        if mode == "1" and getattr(self, "_mode1_sd_copy_active", False):
+        if getattr(self, "_mode1_sd_copy_active", False) and mode == getattr(self, "_sd_copy_mode", "1"):
             for marker in self._STEPS_SECTION_MARKERS:
                 idx = text.find(marker)
                 if idx != -1:
@@ -10456,6 +10458,7 @@ class RetroBoxLEDGui:
         # boutons du cadre progress disparaissaient de la vue, voir
         # _update_mode_desc).
         self._mode1_sd_copy_active = True
+        self._sd_copy_mode = self.mode_var.get()      # v93 : mode dont le descriptif est raccourci (plus seulement le Mode 1)
         self._update_mode_desc()
         newly_shown = False
         for inst in instances:
