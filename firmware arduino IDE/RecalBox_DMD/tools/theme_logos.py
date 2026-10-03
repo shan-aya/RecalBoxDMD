@@ -395,17 +395,20 @@ def _xml_logo_templates(src):
                     base.append(rx)
     return base, variants
 
-def prefer_keys(language):
-    """Ordre de preference des variantes pour une langue Recalbox : [langue, 'us'].
-    VERIFIE sur la Recalbox (journal d'ES, theme midnight, 2026-10-03) : en en_US ES prend les variantes `-us` ; en fr_FR
-    il prend `-fr` pour les systemes virtuels (favorites, lastplayed, arcade...) mais TOUJOURS `-us` pour les consoles
-    (megadrive, snes, dreamcast...), jamais `-eu` : la region ne suit pas la langue (defaut US). Autres langues (ja, de,
-    es...) : non verifie."""
+def prefer_keys(language, region="us"):
+    """Ordre de preference des variantes d'un logo : [langue_PAYS, langue, region] (ex. fr_FR + us -> ['fr_fr', 'fr', 'us']).
+    SOURCE = ES de la Recalbox STABLE (gitlab.com/recalbox/recalbox, projects/frontend/es-core/src/themes/ThemeData.cpp) :
+    un element de theme est retenu s'il est neutre ou s'il correspond a la LANGUE de `system.language` (code 2 lettres ou
+    langue+pays) ou a la REGION `emulationstation.theme.region` (jp / eu, sinon US) -- la region est un reglage a part,
+    PAS deduite de la langue, defaut us (recalbox.conf : RecalboxConf.h sThemeRegion = "us"). Confirme sur une Recalbox de
+    test (midnight, en_US et fr_FR : `-fr` pour les systemes virtuels, `-us` pour les consoles). L'ordre de priorite quand
+    plusieurs variantes correspondent n'est pas lu dans le code (hypothese : langue avant region)."""
     m = re.match(r"^([a-z]{2})_([A-Z]{2})$", language or "")
     if not m:
         return []
-    return [m.group(1), "us"]
-
+    region = (region or "us").lower()
+    region = region if region in ("us", "eu", "jp") else "us"
+    return [f"{m.group(1)}_{m.group(2)}".lower(), m.group(1), region]
 
 def find_logos(src, known=None, prefer=()):
     """Retourne ({systeme: chemin relatif}, methode). Methode 'modele' (theme.xml) ou 'heuristique' (dossier).
@@ -624,18 +627,28 @@ def _read_source_json(out_root, folder):
         return None
 
 
-def read_rb_language(rb_themes):
-    """system.language de la Recalbox (ex. en_US) lu a cote du dossier des themes ; en_US par defaut."""
+def read_rb_setting(rb_themes, key, default):
+    """Reglage de recalbox.conf lu a cote du dossier des themes (<share>/system/recalbox.conf) ; `default` si absent."""
     try:
         conf = os.path.join(os.path.dirname(os.path.normpath(rb_themes)), "system", "recalbox.conf")
         with open(conf, encoding="utf-8", errors="replace") as f:
             for line in f:
                 line = line.strip()
-                if line.startswith("system.language="):
-                    return line.split("=", 1)[1].strip()
+                if line.startswith(key + "="):
+                    return line.split("=", 1)[1].strip() or default
     except Exception:
         pass
-    return "en_US"
+    return default
+
+
+def read_rb_language(rb_themes):
+    """system.language de la Recalbox (ex. en_US) ; en_US par defaut."""
+    return read_rb_setting(rb_themes, "system.language", "en_US")
+
+
+def read_rb_region(rb_themes):
+    """emulationstation.theme.region de la Recalbox (us / eu / jp) ; us par defaut (valeur par defaut d ES)."""
+    return read_rb_setting(rb_themes, "emulationstation.theme.region", "us")
 
 
 def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, prefer=()):
@@ -707,6 +720,7 @@ def _cli():
         p.add_argument("--known", default=os.path.join("sd_card", "systems", "_defaults"),
                        help="dossier des logos par defaut (noms de systemes connus)")
         p.add_argument("--lang", default=None, help="langue de la Recalbox (ex. en_US) ; defaut : lue dans recalbox.conf")
+        p.add_argument("--region", default=None, help="region des themes us/eu/jp ; defaut : lue dans recalbox.conf (emulationstation.theme.region), sinon us")
         if name == "check":
             p.add_argument("--no-hub", action="store_true")
         else:
@@ -717,7 +731,7 @@ def _cli():
                            help="telecharge le ZIP du hub en entier au lieu de ne lire que les logos (Range)")
     a = ap.parse_args()
     known = known_systems_from_dir(a.known)
-    prefer = prefer_keys(a.lang or read_rb_language(a.rb))
+    prefer = prefer_keys(a.lang or read_rb_language(a.rb), a.region or read_rb_region(a.rb))
     if a.cmd == "check":
         for folder, st, why, ver, src in check_status(a.out, a.rb, not a.no_hub, known, prefer=prefer):
             print(f"{st:10s} {folder:34s} [{src}] {why}")
@@ -729,8 +743,15 @@ def _cli():
     out_dir = os.path.join(a.out, theme_dir_name(folder))
     rb_dir = os.path.join(a.rb, folder)
     source = a.source
-    if source == "auto":
-        source = "dir" if is_path else ("rb" if os.path.isdir(rb_dir) else "hub")
+    if source == "auto":   # reference = theme-hub (stable/public) ; copie de la Recalbox seulement si le theme n y est pas
+        if is_path:
+            source = "dir"
+        else:
+            try:
+                in_hub = any(h["folder"] == folder and h.get("zips") for h in hub_catalog())
+            except Exception:
+                in_hub = False
+            source = "hub" if in_hub else ("rb" if os.path.isdir(rb_dir) else "hub")
     hub_info = None
     if source == "dir":
         src = DirSource(theme if is_path else rb_dir)

@@ -171,6 +171,9 @@ class ThemeLogosWindow:
         tk.Label(top, text=tr["lang"], bg=self.bg, fg=self.fg).grid(row=1, column=0, sticky="w", pady=(4, 0))
         self.lang_var = tk.StringVar(value="en_US")
         tk.Entry(top, textvariable=self.lang_var, width=10).grid(row=1, column=1, sticky="w", padx=6, pady=(4, 0))
+        self.region_var = tk.StringVar(value="us")      # emulationstation.theme.region (us par defaut, comme ES)
+        tk.Label(top, text="région :", bg=self.bg, fg=self.fg).grid(row=1, column=1, sticky="w", padx=(90, 0), pady=(4, 0))
+        ttk.Combobox(top, textvariable=self.region_var, values=("us", "eu", "jp"), width=4, state="readonly").grid(row=1, column=1, sticky="w", padx=(140, 0), pady=(4, 0))
         self.hub_var = tk.BooleanVar(value=True)
         tk.Checkbutton(top, text=tr["use_hub"], variable=self.hub_var, bg=self.bg, fg=self.fg, selectcolor="white").grid(row=1, column=1, sticky="e", pady=(4, 0))
         top.columnconfigure(1, weight=1)
@@ -233,6 +236,8 @@ class ThemeLogosWindow:
                     self.rb_var.set(a[0])
                 elif kind == "lang":
                     self.lang_var.set(a[0])
+                elif kind == "region":
+                    self.region_var.set(a[0] if a[0] in ("us", "eu", "jp") else "us")
                 elif kind == "busy":
                     self._set_busy(a[0])
                 elif kind == "info":
@@ -281,10 +286,11 @@ class ThemeLogosWindow:
             path = rf"\\{host}\share\themes"
             self._post("rb", path)
             self._post("lang", self.tl.read_rb_language(path))
+            self._post("region", self.tl.read_rb_region(path))
             self._log(f"Recalbox détectée : {path}")
 
     def _prefer(self):
-        return self.tl.prefer_keys(self.lang_var.get().strip())
+        return self.tl.prefer_keys(self.lang_var.get().strip(), self.region_var.get())
 
     def _fill_rows(self):
         for i in self.tree.get_children():
@@ -360,17 +366,21 @@ class ThemeLogosWindow:
                 out = str(self.out_root / tl.theme_dir_name(folder))
                 rb_dir = os.path.join(rb, folder) if rb else ""
                 hub_info, src, label, rf = None, None, "hub", None
-                if rb_dir and os.path.isdir(rb_dir) and os.path.exists(os.path.join(rb_dir, "theme.xml")):
-                    src, label = tl.DirSource(rb_dir), "rb"
-                else:
-                    h = self.hub.get(folder)
-                    if not h:
+                # reference = theme-hub (stable/public) ; copie de la Recalbox seulement si le theme n est pas dans le hub
+                h = self.hub.get(folder)
+                if not h and self.hub_var.get():
+                    try:
                         h = {x["folder"]: x for x in tl.hub_catalog()}.get(folder)
-                    if not h or not h.get("zips"):
-                        raise RuntimeError("thème absent du hub et non installé sur la Recalbox")
+                    except Exception:
+                        h = None
+                if h and h.get("zips"):
                     rf = tl.RangeFile(tl.hub_zip_urls(folder, h["zips"][0]))
                     src = tl.ZipSource(rf)
                     hub_info = {"hub_version": h.get("version"), "zip": h["zips"][0]}
+                elif rb_dir and os.path.isdir(rb_dir) and os.path.exists(os.path.join(rb_dir, "theme.xml")):
+                    src, label = tl.DirSource(rb_dir), "rb"
+                else:
+                    raise RuntimeError("thème absent du hub et non installé sur la Recalbox")
                 tl.convert_theme(src, out, self.known, log=self._log, hub_info=hub_info, source_label=label, prefer=prefer)
                 if rf is not None:
                     self._log(f"téléchargé : {rf.fetched / 1e6:.1f} Mo sur {rf.size / 1e6:.0f} Mo")

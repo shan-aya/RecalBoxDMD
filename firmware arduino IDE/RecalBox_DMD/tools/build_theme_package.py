@@ -28,14 +28,15 @@ PACKAGE_FORMAT = 1
 
 
 def _open_source(folder, hub, rb_root):
-    """Copie installee sur la Recalbox en priorite (celle qu'ES utilise, souvent plus recente que le hub), sinon ZIP du hub."""
-    rb_dir = os.path.join(rb_root, folder) if rb_root else ""
-    if rb_dir and os.path.exists(os.path.join(rb_dir, "theme.xml")):
-        return tl.DirSource(rb_dir), "rb", None
+    """ZIP du THEME-HUB en priorite (reference publique/stable : decision utilisateur 2026-10-03, les copies installees sur une
+    Recalbox de test sont trop variables) ; copie de la Recalbox seulement si le theme n est pas dans le hub ET que rb_root est fourni."""
     h = hub.get(folder)
     if h and h.get("zips"):
         rf = tl.RangeFile(tl.hub_zip_urls(folder, h["zips"][0]))
         return tl.ZipSource(rf), "hub", rf
+    rb_dir = os.path.join(rb_root, folder) if rb_root else ""
+    if rb_dir and os.path.exists(os.path.join(rb_dir, "theme.xml")):
+        return tl.DirSource(rb_dir), "rb", None
     return None, None, None
 
 
@@ -44,7 +45,7 @@ def _alias_name(sid, base_ids):
     return sid[5:] if sid.startswith("auto-") and len(sid) > 5 and sid[5:] not in base_ids else None
 
 
-def build(out_root, known_dir, only=None, rb_root=tl.DEFAULT_RB_THEMES, log=print):
+def build(out_root, known_dir, only=None, rb_root=None, log=print):
     known = tl.known_systems_from_dir(known_dir)
     hub = {h["folder"]: h for h in tl.hub_catalog() if h.get("active", True)}
     rb_names = []
@@ -52,7 +53,7 @@ def build(out_root, known_dir, only=None, rb_root=tl.DEFAULT_RB_THEMES, log=prin
         rb_names = [n for n in sorted(os.listdir(rb_root)) if os.path.exists(os.path.join(rb_root, n, "theme.xml"))]
     folders = [f for f in dict.fromkeys(list(hub) + rb_names) if not only or f in only]
     os.makedirs(out_root, exist_ok=True)
-    manifest = {"format": PACKAGE_FORMAT, "pipeline": tl.PIPELINE_VERSION, "generated": time.strftime("%Y-%m-%d"), "themes": {}}
+    manifest = {"format": PACKAGE_FORMAT, "pipeline": tl.PIPELINE_VERSION, "generated": time.strftime("%Y-%m-%d %H:%M"), "themes": {}}   # heure incluse : le toolkit compare cette valeur pour savoir si un theme est a jour
     for folder in folders:
         src, origin, rf = _open_source(folder, hub, rb_root)
         if not src:
@@ -109,7 +110,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--known", default=os.path.join("sd_card", "systems", "_defaults"))
     ap.add_argument("--only", default="")
-    ap.add_argument("--rb", default=tl.DEFAULT_RB_THEMES)
+    ap.add_argument("--rb", default=None, help="themes installes sur une Recalbox (hors hub) a ajouter ; par defaut : hub uniquement")
     a = ap.parse_args()
     only = {x for x in a.only.split(",") if x} or None
     build(a.out, a.known, only, a.rb)
