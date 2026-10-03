@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v60
+# Version actuelle : v61
+#
+# v61 - 2026-10-03 - safe-modify - check_for_updates() : verification discrete (6 s, silencieuse hors ligne) de la derniere version publiee. Boite a outils = derniere release GitHub (tag RecalBoxDMD_tool_vNNNN), firmware = docs/install/manifest.json (version lue dans le binaire par le workflow sync-installer-version.yml). Utilisee par le GUI v99 au demarrage.
 #
 # v60 - 2026-10-03 - safe-modify - download_theme_logos() : trace dans le journal des themes telecharges (nom + nombre de fichiers) et des themes deja a jour.
 #
@@ -4445,6 +4447,49 @@ def fetch_theme_package_manifest(timeout: int = 20):
             return json.loads(resp.read().decode("utf-8"))
     except Exception:
         return None
+
+
+UPDATE_MANIFEST_URL = "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json"
+UPDATE_RELEASES_API = "https://api.github.com/repos/shan-aya/RecalBoxDMD/releases/latest"
+UPDATE_INSTALLER_URL = "https://shan-aya.github.io/RecalBoxDMD/install/"
+UPDATE_RELEASES_PAGE = "https://github.com/shan-aya/RecalBoxDMD/releases/latest"
+
+
+def check_for_updates(current_build, timeout: int = 6) -> dict:
+    """Derniere version publiee, sans jamais lever d'exception (hors ligne => champs None).
+
+    Retourne {toolkit_latest: "9860"|None, toolkit_newer: bool, toolkit_url: str, firmware_latest: "2.36"|None, installer_url: str}.
+    toolkit_newer : le numero de build de la derniere release est strictement superieur a current_build."""
+    import json
+    import re
+    import urllib.request
+    out = {"toolkit_latest": None, "toolkit_newer": False, "toolkit_url": UPDATE_RELEASES_PAGE,
+           "firmware_latest": None, "installer_url": UPDATE_INSTALLER_URL}
+
+    def _get(url):
+        req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    try:
+        v = str(_get(UPDATE_MANIFEST_URL).get("version", "")).strip()
+        if re.fullmatch(r"\d+\.\d{2}", v):
+            out["firmware_latest"] = v
+    except Exception:
+        pass
+    try:
+        rel = _get(UPDATE_RELEASES_API)
+        m = re.search(r"_v(\d+)$", str(rel.get("tag_name", "")))
+        if m:
+            out["toolkit_latest"] = m.group(1)
+            out["toolkit_url"] = rel.get("html_url") or UPDATE_RELEASES_PAGE
+            try:
+                out["toolkit_newer"] = int(m.group(1)) > int(str(current_build))
+            except ValueError:
+                pass
+    except Exception:
+        pass
+    return out
 
 
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:

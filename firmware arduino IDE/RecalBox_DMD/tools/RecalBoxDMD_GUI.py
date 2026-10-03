@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v98
+# Version actuelle : v99
+#
+# v99 - 2026-10-03 - safe-modify - Avertissement de mise a jour (demande utilisateur : prevenir ceux qui ont deja telecharge). 2,5 s apres l'ouverture (apres mainloop, thread d'arriere-plan, silencieux hors ligne) : _start_update_check() interroge tool.check_for_updates(). Une boite de dialogue propose d'ouvrir la page de telechargement si une release plus recente de la boite a outils existe (une seule fois par version, memorise dans prefs "update_notified_toolkit"), et signale un nouveau firmware publie (une seule fois par version, prefs "update_fw_seen" ; le toolkit ne connait pas la version flashee dans le DMD, donc simple information). Desactivable : prefs "update_check": false dans RecalBoxDMD_prefs.json. Ligne [UPDATE] dans le journal a chaque lancement.
 #
 # v98 — 2026-10-03 — safe-modify — Build toolkit 9860 (GUI v98 + tool v60) : TOOLKIT_RELEASE_VERSION 8056 -> 9860. Contenu : Modes 12 (Gestion des themes Recalbox) et 13 (Themes Recalbox), choix des themes en Mode 1 (suivi des themes Recalbox + selection depuis le depot, carte SD testee), menu compacte, lecteur RECALBOXDMD preselectionne.
 #
@@ -6440,6 +6442,8 @@ class RetroBoxLEDGui:
         # fois la boucle d'evenements Tcl reellement active -- le thread
         # d'arriere-plan ne peut alors plus demarrer trop tot.
         self.root.after(0, self._start_mode9_autodetect)
+        # v99 -- verification de mise a jour : meme precaution que ci-dessus (after, jamais un thread avant mainloop)
+        self.root.after(2500, self._start_update_check)
 
     # language + mode logic
     # ---------------------------------------------------------
@@ -10846,6 +10850,70 @@ class RetroBoxLEDGui:
                     pass
 
         threading.Thread(target=_worker, daemon=True).start()
+
+    # ------------------------------------------------------------------
+    # v99 -- avertissement de mise a jour (boite a outils / firmware)
+    # ------------------------------------------------------------------
+    def _start_update_check(self) -> None:
+        if prefs.get("update_check") is False:
+            return
+
+        def _worker() -> None:
+            try:
+                res = self.tkmod.check_for_updates(TOOLKIT_RELEASE_VERSION)
+            except Exception:
+                return
+            if not self._app_closing:
+                try:
+                    self.root.after(0, self._on_update_check_result, res)
+                except (RuntimeError, tk.TclError):
+                    pass
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _on_update_check_result(self, res: dict) -> None:
+        import webbrowser
+        from tkinter import messagebox
+        tk_latest = res.get("toolkit_latest")
+        fw_latest = res.get("firmware_latest")
+        if not tk_latest and not fw_latest:
+            return  # hors ligne : silence total
+        print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'}")
+        want_tk = bool(res.get("toolkit_newer")) and prefs.get("update_notified_toolkit") != tk_latest
+        want_fw = bool(fw_latest) and prefs.get("update_fw_seen") != fw_latest
+        if not (want_tk or want_fw):
+            return
+        lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
+        S = {
+            "fr": ("Mise à jour disponible",
+                   "Une nouvelle version de la boîte à outils est disponible : build {tk} (vous avez le build {cur}).",
+                   "Dernier firmware publié : v{fw}. Pensez à vérifier celui de votre DMD (Web Installer : il affiche la version qu'il installe).",
+                   "Ouvrir la page de téléchargement ?", "Ouvrir la page du Web Installer ?"),
+            "en": ("Update available",
+                   "A new version of the toolkit is available: build {tk} (you have build {cur}).",
+                   "Latest published firmware: v{fw}. Remember to check your DMD's (the Web Installer shows the version it installs).",
+                   "Open the download page?", "Open the Web Installer page?"),
+            "es": ("Actualización disponible",
+                   "Hay una nueva versión de la caja de herramientas: build {tk} (tienes el build {cur}).",
+                   "Último firmware publicado: v{fw}. Recuerda comprobar el de tu DMD (el Web Installer muestra la versión que instala).",
+                   "¿Abrir la página de descarga?", "¿Abrir la página del Web Installer?"),
+        }[lang]
+        lines = []
+        if want_tk:
+            lines.append(S[1].format(tk=tk_latest, cur=TOOLKIT_RELEASE_VERSION))
+        if want_fw:
+            lines.append(S[2].format(fw=fw_latest))
+        lines.append(S[3] if want_tk else S[4])
+        # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
+        if want_tk:
+            prefs.set("update_notified_toolkit", tk_latest)
+        if want_fw:
+            prefs.set("update_fw_seen", fw_latest)
+        try:
+            if messagebox.askyesno(S[0], "\n\n".join(lines), parent=self.root):
+                webbrowser.open(res.get("toolkit_url") if want_tk else res.get("installer_url"))
+        except Exception:
+            pass
 
     def _on_mode9_autodetect_result(self, host: str) -> None:
         if not getattr(self, "mode9_host_var", None):
