@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v94
+# Version actuelle : v95
+#
+# v95 — 2026-10-03 — safe-modify — Textes de la fenetre « Themes a installer » (Mode 1 / Mode 13) : le commentaire sur les themes absents du depot (et le message « depot injoignable ») renvoyait vers l'ancienne « fenetre Logos de theme Recalbox » ; ils indiquent maintenant le Mode 12 « Gestion des themes Recalbox » (onglet Avance). Traces du journal alignees.
 #
 # v94 — 2026-10-03 — safe-modify — Liste des lecteurs du panneau « Copier sur la carte SD » : le lecteur nomme RECALBOXDMD (etiquette de la SD du DMD) est pre-selectionne par defaut (avant : le 1er lecteur, souvent un lecteur de cartes vide). Priorite : le lecteur valide en debut de Mode 1 (_mode1_verified_sd_letter) s'il est encore present ; sinon RECALBOXDMD ; sinon le 1er.
 #
@@ -1712,13 +1714,13 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_title": "Thèmes à installer",
         "mode1_theme_pick_intro_rb": "Thèmes installés sur votre Recalbox ({n}) : ceux qui existent dans le dépôt sont cochés. Seuls les thèmes cochés seront copiés sur la carte SD.",
         "mode1_theme_pick_intro_repo": "Recalbox non joignable, ou aucun thème détecté. Voici les thèmes disponibles dans le dépôt : cochez ceux que vous voulez installer sur la carte SD.",
-        "mode1_theme_pick_missing": "Installés sur votre Recalbox mais absents du dépôt (à convertir ensuite avec la fenêtre « Logos de thème Recalbox ») :\n{names}",
+        "mode1_theme_pick_missing": "Installés sur votre Recalbox mais absents du dépôt (à convertir ensuite avec le Mode 12 « Gestion des thèmes Recalbox », onglet Avancé) :\n{names}",
         "mode1_theme_pick_on_rb": "installé sur la Recalbox",
         "mode1_theme_pick_all": "Tout cocher",
         "mode1_theme_pick_none": "Tout décocher",
         "mode1_theme_pick_ok": "Installer la sélection",
         "mode1_theme_pick_cancel": "Aucun thème",
-        "mode1_theme_repo_unreachable": "Le dépôt GitHub des logos de thèmes est injoignable : aucun thème ne sera installé pour l'instant.\n\nVous pourrez le faire plus tard avec la fenêtre « Logos de thème Recalbox ».",
+        "mode1_theme_repo_unreachable": "Le dépôt GitHub des logos de thèmes est injoignable : aucun thème ne sera installé pour l'instant.\n\nVous pourrez le faire plus tard avec le Mode 12 « Gestion des thèmes Recalbox » (onglet Avancé).",
         "mode1_rb_unreachable_title": "Recalbox injoignable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
             f"Recalbox injoignable ({ip}) — vérifiez qu'elle est bien "
@@ -2226,13 +2228,13 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_title": "Themes to install",
         "mode1_theme_pick_intro_rb": "Themes installed on your Recalbox ({n}): those that exist in the repository are ticked. Only ticked themes will be copied to the SD card.",
         "mode1_theme_pick_intro_repo": "Recalbox unreachable, or no theme detected. Here are the themes available in the repository: tick the ones you want on the SD card.",
-        "mode1_theme_pick_missing": "Installed on your Recalbox but missing from the repository (convert them afterwards with the \u201cRecalbox theme logos\u201d window):\n{names}",
+        "mode1_theme_pick_missing": "Installed on your Recalbox but missing from the repository (convert them afterwards with Mode 12 \u201cRecalbox themes management\u201d, Advanced tab):\n{names}",
         "mode1_theme_pick_on_rb": "installed on the Recalbox",
         "mode1_theme_pick_all": "Tick all",
         "mode1_theme_pick_none": "Untick all",
         "mode1_theme_pick_ok": "Install selection",
         "mode1_theme_pick_cancel": "No theme",
-        "mode1_theme_repo_unreachable": "The GitHub theme-logo repository is unreachable: no theme will be installed for now.\n\nYou can do it later with the \u201cRecalbox theme logos\u201d window.",
+        "mode1_theme_repo_unreachable": "The GitHub theme-logo repository is unreachable: no theme will be installed for now.\n\nYou can do it later with Mode 12 \u201cRecalbox themes management\u201d (Advanced tab).",
         "mode1_rb_unreachable_title": "Recalbox unreachable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
             f"Recalbox unreachable ({ip}) — check that it's turned on and "
@@ -2736,13 +2738,13 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_title": "Temas que instalar",
         "mode1_theme_pick_intro_rb": "Temas instalados en su Recalbox ({n}): los que existen en el repositorio están marcados. Solo se copiarán a la tarjeta SD los temas marcados.",
         "mode1_theme_pick_intro_repo": "Recalbox inaccesible, o ningún tema detectado. Estos son los temas disponibles en el repositorio: marque los que quiera en la tarjeta SD.",
-        "mode1_theme_pick_missing": "Instalados en su Recalbox pero ausentes del repositorio (conviértalos después con la ventana \u00abLogos de tema Recalbox\u00bb):\n{names}",
+        "mode1_theme_pick_missing": "Instalados en su Recalbox pero ausentes del repositorio (conviértalos después con el Modo 12 \u00abGestión de temas Recalbox\u00bb, pestaña Avanzado):\n{names}",
         "mode1_theme_pick_on_rb": "instalado en la Recalbox",
         "mode1_theme_pick_all": "Marcar todo",
         "mode1_theme_pick_none": "Desmarcar todo",
         "mode1_theme_pick_ok": "Instalar la selección",
         "mode1_theme_pick_cancel": "Ningún tema",
-        "mode1_theme_repo_unreachable": "El repositorio de GitHub con los logos de temas es inaccesible: por ahora no se instalará ningún tema.\n\nPodrá hacerlo más tarde con la ventana \u00abLogos de tema Recalbox\u00bb.",
+        "mode1_theme_repo_unreachable": "El repositorio de GitHub con los logos de temas es inaccesible: por ahora no se instalará ningún tema.\n\nPodrá hacerlo más tarde con el Modo 12 \u00abGestión de temas Recalbox\u00bb (pestaña Avanzado).",
         "mode1_rb_unreachable_title": "Recalbox inalcanzable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
             f"Recalbox inalcanzable ({ip}) — comprueba que esté encendida "
@@ -6441,7 +6443,7 @@ class RetroBoxLEDGui:
             self._theme_logos_win = tlg.open_window(self)
         except Exception as e:
             from tkinter import messagebox
-            messagebox.showerror("Logos de thème Recalbox", f"{type(e).__name__}: {e}", parent=self.root)
+            messagebox.showerror("Gestion des thèmes Recalbox", f"{type(e).__name__}: {e}", parent=self.root)
 
     def _on_language_changed(self) -> None:
         lang = self.lang_var.get()
@@ -8909,7 +8911,7 @@ class RetroBoxLEDGui:
         manifest = self.tkmod.fetch_theme_package_manifest()
         if not manifest or not manifest.get("themes"):
             self._themed_info(ui["mode1_theme_follow_title"], ui["mode1_theme_repo_unreachable"])
-            trace.append("depot GitHub des logos de themes INJOIGNABLE -- aucun theme installe (a faire plus tard avec la fenetre « Gestion des themes Recalbox »)")
+            trace.append("depot GitHub des logos de themes INJOIGNABLE -- aucun theme installe (a faire plus tard avec le Mode 12 « Gestion des themes Recalbox », onglet Avance)")
             return None
         pkg = self.tkmod.list_package_themes(manifest)
         pkg_names = [p["name"] for p in pkg]
@@ -8925,7 +8927,7 @@ class RetroBoxLEDGui:
                 trace.append(f"themes installes sur la Recalbox {target} (via {method}, {len(rb_names)}) : " + ", ".join(rb_names))
                 trace.append("  -> presents dans le depot : " + (", ".join(found) or "(aucun)"))
                 if missing:
-                    trace.append("  -> absents du depot (a convertir avec la fenetre « Gestion des themes Recalbox ») : " + ", ".join(missing))
+                    trace.append("  -> absents du depot (a convertir avec le Mode 12 « Gestion des themes Recalbox », onglet Avance) : " + ", ".join(missing))
             else:
                 trace.append(f"themes de la Recalbox {target} : liste impossible ou aucun theme detecte -> repli sur la liste du depot")
         else:
