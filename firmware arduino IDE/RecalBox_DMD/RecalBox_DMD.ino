@@ -1,7 +1,14 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v237
+// Version actuelle : v238
+//
+// v238 - 2026-10-03 - safe-modify - LANGUE ET REGION A LA VOLEE pour les logos : nouvelle commande UDP "CMD=themeopt ARG=<langue>,<region>" (ex. "fr,eu", envoyee par
+//   dmd_udp_resync.py v8 depuis system.language et emulationstation.theme.region de la Recalbox). (1) THEMES : en plus des logos de base (US / anglais), la SD porte des
+//   sous-dossiers <theme>/l_<langue>/ et <theme>/r_<region>/ (seulement les logos qui different, chacun avec son _index.bin). Ordre de recherche d'un logo : langue, region,
+//   base (meme priorite que le paquet). (2) IMAGES PAR DEFAUT : /systems/_defaults/<langue>/ (fr, es) cherche en premier pour tout /systems/_defaults/<nom>.raw565 (hook central
+//   dans drawRaw565(), index _index.bin du sous-dossier pour ne pas ouvrir un fichier absent). Plus aucune reinstallation pour changer de langue ou de region dans la Recalbox ;
+//   sans themeopt (ancien script) ou sans sous-dossiers : comportement v237 inchange. FW_VERSION_NUM 237 -> 238.
 //
 // v237 - 2026-10-03 - safe-modify - CONFIG WEB (web_config.h v67) : la page d'accueil affiche la version du firmware (champ fw_version de GET /load, lu dans le marqueur
 //   FW_VERSION_MARKER) et un avis "Nouvelle version disponible" quand le manifeste du Web Installer annonce une version plus recente (verification faite par le NAVIGATEUR,
@@ -5898,6 +5905,78 @@ static bool drawDefaultRaw565Cached()
   return true;
 }
 
+// v233/v238 -- index de logos (_index.bin : hash FNV-1a 32 bits tries, 4 o par logo) : hash, recherche, chargement.
+static uint32_t themeHash(const String &s)
+{
+  uint32_t h = 2166136261u;
+  for (unsigned i = 0; i < s.length(); i++) { h ^= (uint8_t)tolower((unsigned char)s[i]); h *= 16777619u; }
+  return h;
+}
+
+// true = le logo peut exister (pas d'index => on ne sait pas => on essaie)
+static bool idxHas(const uint32_t *idx, uint16_t n, const String &sys)
+{
+  if (!idx) return true;
+  const uint32_t h = themeHash(sys);
+  int lo = 0, hi = (int)n - 1;
+  while (lo <= hi) { const int mid = (lo + hi) / 2; if (idx[mid] == h) return true; if (idx[mid] < h) lo = mid + 1; else hi = mid - 1; }
+  return false;
+}
+
+// Charge un _index.bin (allocation ponctuelle, froide) ; nullptr si absent / illisible / tas insuffisant (v235 : seuil taille + 2048).
+static uint32_t *loadIdxFile(const String &path, uint16_t &count)
+{
+  count = 0;
+  File f = SD.open(path.c_str(), FILE_READ);
+  if (!f) return nullptr;
+  const size_t sz = f.size();
+  uint32_t *buf = nullptr;
+  if (sz >= 4 && sz <= 8192 && (sz % 4) == 0 && ESP.getMaxAllocHeap() >= sz + 2048)
+  {
+    buf = (uint32_t*)malloc(sz);
+    if (buf && f.read((uint8_t*)buf, sz) == sz) count = (uint16_t)(sz / 4);
+    else if (buf) { free(buf); buf = nullptr; }
+  }
+  f.close();
+  return buf;
+}
+
+// v238 -- LANGUE des images par defaut : /systems/_defaults/<langue>/<nom>.raw565 (fr, es...) cherche AVANT /systems/_defaults/<nom>.raw565.
+static String g_defLang = "";                 // "" = base (anglais)
+static bool g_defLangDirOk = false;
+static uint32_t *g_defLangIdx = nullptr;
+static uint16_t g_defLangIdxCount = 0;
+static String g_defLangRequested = "";
+
+static void defaultsLangSelect(const String &lang)
+{
+  if (lang == g_defLangRequested) return;
+  g_defLangRequested = lang;
+  if (g_defLangIdx) { free(g_defLangIdx); g_defLangIdx = nullptr; g_defLangIdxCount = 0; }
+  g_defLang = ""; g_defLangDirOk = false;
+  if (lang.length() != 2 || lang == "en") { Serial.println("[LANG] images par defaut : base (anglais)"); return; }
+  const String dir = "/systems/_defaults/" + lang;
+  File d = SD.open(dir.c_str());
+  const bool ok = d && d.isDirectory();
+  if (d) d.close();
+  if (!ok) { Serial.println("[LANG] " + dir + " absent de la SD -> images par defaut en anglais"); return; }
+  g_defLang = lang; g_defLangDirOk = true;
+  g_defLangIdx = loadIdxFile(dir + "/_index.bin", g_defLangIdxCount);
+  Serial.println("[LANG] images par defaut : " + lang + (g_defLangIdx ? String(" (index ") + String(g_defLangIdxCount) + ")" : String(" (sans index)")));
+}
+
+// Chemin langue d'un /systems/_defaults/<nom>.raw565 ("" = non applicable / absent de l'index). default.raw565 et les fichiers "_*" ne sont jamais traduits.
+static String defaultsLangPath(const String &rawPath)
+{
+  if (!g_defLangDirOk) return "";
+  static const char *P = "/systems/_defaults/";
+  if (!rawPath.startsWith(P) || !rawPath.endsWith(".raw565")) return "";
+  const String name = rawPath.substring(strlen(P));
+  if (name.length() == 0 || name.indexOf('/') >= 0 || name.charAt(0) == '_' || name == "default.raw565") return "";
+  if (!idxHas(g_defLangIdx, g_defLangIdxCount, name.substring(0, name.length() - 7))) return "";
+  return String(P) + g_defLang + "/" + name;
+}
+
 static bool drawRaw565(const String &rawPath)
 {
   // Garde-fou heap bas (2026-08-09, v62) -- CENTRALISE ici plutot qu'au
@@ -5920,7 +5999,10 @@ static bool drawRaw565(const String &rawPath)
   }
   // Essayer d'abord le chemin avec sous-dossier alphabÃ©tique
   String subPath = alphaSubdirPath(rawPath);
-  File f = SD.open(subPath.c_str(), FILE_READ);
+  File f;
+  const String langPath = defaultsLangPath(rawPath);          // v238 : traduction de l'image par defaut (langue de la Recalbox)
+  if (langPath.length()) f = SD.open(langPath.c_str(), FILE_READ);
+  if (!f) f = SD.open(subPath.c_str(), FILE_READ);
 
   // v233 -- ne retente pas le MEME chemin (alphaSubdirPath() renvoie le chemin inchange pour _defaults : un echec coutait 2 lectures complete du dossier).
   // Si le sous-dossier n'existe pas, essayer le chemin plat (compatibilitÃ© ascendante)
@@ -6729,33 +6811,43 @@ bool openGif(const String &path, bool clearBefore=true, bool skipProbe=false, bo
 // --------------------------------------------------
 // v233 -- theme Recalbox actif pour les logos systeme (commande UDP "CMD=theme"). Vide = logos par defaut.
 String g_logoTheme = "";
-// v233 -- index optionnel des logos du theme (_themes/<theme>/_index.bin : hash FNV-1a 32 bits tries, 4 o par logo) charge UNE FOIS au changement de theme.
+// v233 -- index optionnel des logos du theme (_themes/<theme>/_index.bin) charge UNE FOIS au changement de theme (themeHash / idxHas / loadIdxFile : plus haut).
 static uint32_t *g_themeIdx = nullptr;
 static uint16_t g_themeIdxCount = 0;
-static String g_themeRequested = "";   // dernier nom demande (evite de recharger l'index a chaque HELLO)
+static String g_themeRequested = "";   // derniere selection (theme|langue|region) : evite de recharger les index a chaque HELLO
+// v238 -- variantes : <theme>/l_<langue>/ et <theme>/r_<region>/ (logos qui different de la base, chacun avec son index)
+// (pas de struct : le prototype automatique de l'IDE Arduino precede sa definition)
+static String g_themeLangDir = "", g_themeRegionDir = "";
+static uint32_t *g_themeLangIdx = nullptr, *g_themeRegionIdx = nullptr;
+static uint16_t g_themeLangN = 0, g_themeRegionN = 0;
+static String g_themeLangWanted = "", g_themeRegionWanted = "";   // CMD=themeopt (langue, region de la Recalbox)
 
-static uint32_t themeHash(const String &s)
+static bool themeMayHaveLogo(const String &sys) { return idxHas(g_themeIdx, g_themeIdxCount, sys); }
+
+static void themeFreeVariant(String &vdir, uint32_t *&vidx, uint16_t &vn)
 {
-  uint32_t h = 2166136261u;
-  for (unsigned i = 0; i < s.length(); i++) { h ^= (uint8_t)tolower((unsigned char)s[i]); h *= 16777619u; }
-  return h;
+  if (vidx) free(vidx);
+  vidx = nullptr; vn = 0; vdir = "";
 }
 
-// true = le logo peut exister (pas d'index => on ne sait pas => on essaie)
-static bool themeMayHaveLogo(const String &sys)
+static void themeLoadVariant(const String &themeDir, const String &code, String &vdir, uint32_t *&vidx, uint16_t &vn)
 {
-  if (!g_themeIdx) return true;
-  const uint32_t h = themeHash(sys);
-  int lo = 0, hi = (int)g_themeIdxCount - 1;
-  while (lo <= hi) { const int mid = (lo + hi) / 2; if (g_themeIdx[mid] == h) return true; if (g_themeIdx[mid] < h) lo = mid + 1; else hi = mid - 1; }
-  return false;
+  const String dir = themeDir + "/" + code;
+  File d = SD.open(dir.c_str());
+  const bool ok = d && d.isDirectory();
+  if (d) d.close();
+  if (!ok) return;
+  vdir = dir;
+  vidx = loadIdxFile(dir + "/_index.bin", vn);
 }
 
-static void themeSelect(const String &clean)
+static void themeSelect(const String &clean, const String &lang = "", const String &region = "")
 {
-  if (clean == g_themeRequested) return;       // HELLO/PING repetes : rien a refaire
-  g_themeRequested = clean;
+  const String key = clean + "|" + lang + "|" + region;
+  if (key == g_themeRequested) return;         // HELLO/PING repetes : rien a refaire
+  g_themeRequested = key;
   if (g_themeIdx) { free(g_themeIdx); g_themeIdx = nullptr; g_themeIdxCount = 0; }
+  themeFreeVariant(g_themeLangDir, g_themeLangIdx, g_themeLangN); themeFreeVariant(g_themeRegionDir, g_themeRegionIdx, g_themeRegionN);
   g_logoTheme = clean;
   if (clean.length() == 0) { Serial.println("[THEME] logos systeme : (defaut)"); return; }
   const String dir = "/systems/_defaults/_themes/" + clean;
@@ -6763,27 +6855,21 @@ static void themeSelect(const String &clean)
   const bool dirOk = d && d.isDirectory();
   if (d) d.close();
   if (!dirOk) { Serial.println("[THEME] dossier " + dir + " absent de la SD -> logos par defaut"); g_logoTheme = ""; return; }
-  File f = SD.open((dir + "/_index.bin").c_str(), FILE_READ);
-  if (!f) { Serial.println("[THEME] " + clean + " : pas d'index -> recherche directe (lente pour un logo absent)"); return; }
-  const size_t sz = f.size();
   const uint32_t heapBefore = ESP.getFreeHeap(), maxBefore = ESP.getMaxAllocHeap();   // v235 : diagnostic de l'effet sur le tas
-  if (sz >= 4 && sz <= 8192 && (sz % 4) == 0 && maxBefore >= sz + 2048)               // v235 : etait > sz + 8192 (jamais satisfait pendant une animation)
-  {
-    uint32_t *buf = (uint32_t*)malloc(sz);
-    if (buf && f.read((uint8_t*)buf, sz) == sz) { g_themeIdx = buf; g_themeIdxCount = (uint16_t)(sz / 4); }
-    else if (buf) free(buf);
-  }
-  f.close();
-  Serial.println("[THEME] logos systeme : " + clean + (g_themeIdx ? String(" (index ") + String(g_themeIdxCount) + " logos)" : String(" (index illisible -> recherche directe)"))
+  g_themeIdx = loadIdxFile(dir + "/_index.bin", g_themeIdxCount);
+  if (lang.length() == 2 && lang != "en") themeLoadVariant(dir, "l_" + lang, g_themeLangDir, g_themeLangIdx, g_themeLangN);          // v238
+  if (region.length() == 2 && region != "us") themeLoadVariant(dir, "r_" + region, g_themeRegionDir, g_themeRegionIdx, g_themeRegionN);   // v238
+  Serial.println("[THEME] logos systeme : " + clean + (g_themeIdx ? String(" (index ") + String(g_themeIdxCount) + " logos)" : String(" (sans index -> recherche directe)"))
+                 + " variantes : langue=" + (g_themeLangDir.length() ? "l_" + lang : String("-")) + " region=" + (g_themeRegionDir.length() ? "r_" + region : String("-"))
                  + " tas libre=" + String(ESP.getFreeHeap()) + " (avant " + String(heapBefore) + ") maxalloc=" + String(ESP.getMaxAllocHeap()) + " (avant " + String(maxBefore) + ")");
 }
 // v234 -- theme demande par la Recalbox (CMD=theme), memorise meme quand l'option feat_theme_follow est desactivee.
 static String g_themeWanted = "";
-// Applique le theme voulu selon l'option : suivi actif -> theme de la Recalbox ; sinon -> logos par defaut (themeSelect("")).
-// Appelee a chaque CMD=theme et quand l'option change (page web). Non static : declaree extern dans web_config.h.
+// Applique le theme voulu selon l'option : suivi actif -> theme de la Recalbox (+ langue / region annoncees) ; sinon -> logos par defaut (themeSelect("")).
+// Appelee a chaque CMD=theme / CMD=themeopt et quand l'option change (page web). Non static : declaree extern dans web_config.h.
 void themeApplyWanted()
 {
-  themeSelect(featThemeFollow ? g_themeWanted : String(""));
+  themeSelect(featThemeFollow ? g_themeWanted : String(""), g_themeLangWanted, g_themeRegionWanted);
 }
 DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
 {
@@ -6818,13 +6904,20 @@ DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
     // Systemes _defaults : raw565 obligatoire, pas de raw565pack
     // drawPng() tente drawRaw565() puis fallback. Pas de openGif ici.
     // v233 -- logo du THEME Recalbox d'abord (fichier .raw565 seul : drawRaw565() renvoie false s'il est absent, SANS repli sur default.raw565, contrairement a drawPng()).
-    if(g_logoTheme.length()>0 && themeMayHaveLogo(sysName))
+    // v238 -- ordre : variante de LANGUE, variante de REGION, base (meme priorite que le paquet) ; un index absent = on essaie.
+    if(g_logoTheme.length()>0)
     {
-      const String themeRaw="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".raw565";
-      display->clearScreen();
-      const bool themeOk = drawRaw565(themeRaw);
-      Serial.println("[THEME] " + themeRaw + (themeOk ? " OK" : " absent -> logo par defaut"));
-      if(themeOk){currentPngPath="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".png";pngDrawn=true;return MODE_PNG;}
+      String cand[3]; int nc=0;
+      if(g_themeLangDir.length()>0 && idxHas(g_themeLangIdx,g_themeLangN,sysName)) cand[nc++]=g_themeLangDir+"/"+sysName+".raw565";
+      if(g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,sysName)) cand[nc++]=g_themeRegionDir+"/"+sysName+".raw565";
+      if(themeMayHaveLogo(sysName)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".raw565";
+      for(int ci=0;ci<nc;ci++)
+      {
+        display->clearScreen();
+        const bool themeOk = drawRaw565(cand[ci]);
+        Serial.println("[THEME] " + cand[ci] + (themeOk ? " OK" : " absent"));
+        if(themeOk){String png=cand[ci];png.replace(".raw565",".png");currentPngPath=png;pngDrawn=true;return MODE_PNG;}
+      }
     }
     if(drawPng(getDP(sysName)+".png")){currentPngPath=getDP(sysName)+".png";pngDrawn=true;return MODE_PNG;}
   }
@@ -9426,6 +9519,22 @@ void handleUdpCommand()
   // reste pendant une table).
   if (cmd == "vpinball_end") { vpinballExitFromRecalbox(); return; }
 
+  // v238 -- langue et region de la Recalbox : "CMD=themeopt ARG=<langue>,<region>" (ex. "fr,eu" ; 2 lettres minuscules chacune, sinon ignore). Choisit les
+  // variantes l_<langue>/ r_<region>/ des logos de theme ET _defaults/<langue>/ des images par defaut ; effet immediat, sans redemarrage ni reinstallation.
+  if (cmd == "themeopt")
+  {
+    String a = arg; a.trim(); a.toLowerCase();
+    const int comma = a.indexOf(',');
+    const String l = (comma >= 0) ? a.substring(0, comma) : a;
+    const String r = (comma >= 0) ? a.substring(comma + 1) : String("");
+    auto two = [](const String &s) { return s.length() == 2 && s[0] >= 'a' && s[0] <= 'z' && s[1] >= 'a' && s[1] <= 'z'; };
+    g_themeLangWanted = two(l) ? l : String("");
+    g_themeRegionWanted = two(r) ? r : String("");
+    defaultsLangSelect(g_themeLangWanted);
+    themeApplyWanted();
+    return;
+  }
+
   // v233 -- theme Recalbox pour les logos systeme : "CMD=theme ARG=<dossier>" (vide = desactive). Nom assaini : [A-Za-z0-9._-], 31 max.
   if (cmd == "theme")
   {
@@ -10781,7 +10890,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 237
+#define FW_VERSION_NUM 238
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
 // (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter

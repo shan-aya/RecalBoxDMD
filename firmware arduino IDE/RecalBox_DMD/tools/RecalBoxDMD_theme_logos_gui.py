@@ -1,5 +1,5 @@
-"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v16, 2026-10-03).
-Historique : v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
+"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v17, 2026-10-03).
+Historique : v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
 
 
 Verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour la
@@ -27,7 +27,7 @@ T = {
         "use_hub": "Interroger le theme-hub (catalogue en ligne)",
         "region": "Région d'origine des consoles :",
         "region_help": "Région d'origine des consoles\n\nCertains thèmes dessinent le logo d'une même console différemment selon sa région de commercialisation : États-Unis (us), Europe (eu) ou Japon (jp). Exemples : Genesis (us) / Mega Drive (eu et jp), Super Nintendo / Super Famicom (jp), Saturn (jp).\n\nCe choix ne concerne QUE les logos des consoles. Il ne change pas la langue des textes des logos (Favoris, Dernier joué, collections...) : c'est le rôle de la liste « Langue ».\n\nPar défaut la région suit la langue (fr_FR et es_ES → eu, en_US → us), mais tu peux la changer. Exemple : fr_FR + jp = textes en français, consoles japonaises. Un thème qui n'a pas de variante pour un système utilise son logo de base.",
-        "lang_hint": "Langue = textes des logos (Favoris, Dernier joué...). Région d'origine = logos des consoles (us / eu / jp). Elles suivent la langue de l'interface mais sont indépendantes : tu peux les changer séparément (bouton ?).",
+        "lang_hint": "Langue et région : plus rien à choisir. Toutes les variantes (langues des textes, régions des consoles) sont installées sur la carte SD et le DMD prend celles de la Recalbox (réglages Langue et Région du thème), même si vous les changez plus tard.",
         "hub_hint": "Coché : la liste vient du catalogue officiel en ligne (nouveaux thèmes, mises à jour) et les logos sont téléchargés depuis le hub. Décoché : seuls les thèmes installés sur la Recalbox sont listés.",
         "check": "Vérifier les thèmes",
         "refresh": "Actualiser",
@@ -77,7 +77,7 @@ T = {
         "use_hub": "Query the theme-hub (online catalogue)",
         "region": "Console origin region:",
         "region_help": "Console origin region\n\nSome themes draw the same console's logo differently depending on the region it was sold in: United States (us), Europe (eu) or Japan (jp). Examples: Genesis (us) / Mega Drive (eu and jp), Super Nintendo / Super Famicom (jp), Saturn (jp).\n\nThis only affects CONSOLE logos. It does not change the language of the logo texts (Favorites, Last played, collections...): that is the job of the Language list.\n\nBy default the region follows the language (fr_FR and es_ES → eu, en_US → us), but you can change it. Example: fr_FR + jp = French texts, Japanese consoles. A theme with no variant for a system uses its base logo.",
-        "lang_hint": "Language = logo texts (Favorites, Last played...). Console origin region = console logos (us / eu / jp). They follow the interface language but are independent: change them separately (? button).",
+        "lang_hint": "Language and region: nothing to choose. All variants (text languages, console regions) are installed on the SD card and the DMD uses those of the Recalbox (Language and the theme's Region settings), even if you change them later.",
         "hub_hint": "Ticked: the list comes from the official online catalogue (new themes, updates) and logos are downloaded from the hub. Unticked: only themes installed on the Recalbox are listed.",
         "check": "Check themes",
         "refresh": "Refresh",
@@ -127,7 +127,7 @@ T = {
         "use_hub": "Consultar el theme-hub (catálogo en línea)",
         "region": "Región de origen de las consolas:",
         "region_help": "Región de origen de las consolas\n\nAlgunos temas dibujan el logo de una misma consola de forma distinta según la región donde se vendió: Estados Unidos (us), Europa (eu) o Japón (jp). Ejemplos: Genesis (us) / Mega Drive (eu y jp), Super Nintendo / Super Famicom (jp), Saturn (jp).\n\nEsto solo afecta a los logos de las CONSOLAS. No cambia el idioma de los textos de los logos (Favoritos, Último jugado, colecciones...): eso lo decide la lista Idioma.\n\nPor defecto la región sigue al idioma (fr_FR y es_ES → eu, en_US → us), pero puedes cambiarla. Ejemplo: fr_FR + jp = textos en francés, consolas japonesas. Si un tema no tiene variante para un sistema, se usa su logo base.",
-        "lang_hint": "Idioma = textos de los logos (Favoritos, Último jugado...). Región de origen = logos de las consolas (us / eu / jp). Siguen el idioma de la interfaz pero son independientes: puedes cambiarlas por separado (botón ?).",
+        "lang_hint": "Idioma y región: nada que elegir. Todas las variantes (idiomas de los textos, regiones de las consolas) se instalan en la tarjeta SD y el DMD usa las de la Recalbox (ajustes Idioma y Región del tema), aunque las cambies después.",
         "hub_hint": "Marcado: la lista viene del catálogo oficial en línea (temas nuevos, actualizaciones) y los logos se descargan del hub. Desmarcado: solo se listan los temas instalados en la Recalbox.",
         "check": "Comprobar temas",
         "refresh": "Actualizar",
@@ -230,21 +230,10 @@ class ThemeLogosWindow:
         self.rb_var = tk.StringVar(value=tl.DEFAULT_RB_THEMES)
         tk.Entry(top, textvariable=self.rb_var, width=52).grid(row=0, column=1, padx=6, sticky="we")
         tk.Button(top, text=tr["browse"], command=self._browse_rb).grid(row=0, column=2)
-        self.lang_var = tk.StringVar(value=self._lang_from_gui())   # v2 : suit la langue de l'interface (fr -> fr_FR...)
-        self.region_var = tk.StringVar(value=self._region_from_lang(self.lang_var.get()))   # v3 : suit la langue (en -> us, fr/es -> eu)
-        opts = tk.Frame(top, bg=self.bg)   # v4 : une ligne propre, widgets cote a cote (avant : tous superposes dans la meme cellule)
-        opts.grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 0))
-        tk.Label(opts, text=tr["lang"], bg=self.bg, fg=self.fg).pack(side="left")
-        ttk.Combobox(opts, textvariable=self.lang_var, values=("en_US", "fr_FR", "es_ES"), width=7, state="readonly").pack(side="left", padx=(4, 14))
-        tk.Label(opts, text=tr["region"], bg=self.bg, fg=self.fg).pack(side="left")
-        ttk.Combobox(opts, textvariable=self.region_var, values=("us", "eu", "jp"), width=4, state="readonly").pack(side="left", padx=(4, 0))
-        tk.Button(opts, text="?", width=2, command=lambda: messagebox.showinfo(tr["region"].rstrip(" :"), tr["region_help"], parent=self.win)).pack(side="left", padx=(6, 0))
-        try:   # changement de langue de l'interface => meme langue pour les variantes de logos
-            self._gui_lang_trace = gui.lang_var.trace_add("write", lambda *_: self._follow_gui_lang())
-        except Exception:
-            self._gui_lang_trace = None
-        self.lang_var.trace_add("write", lambda *_: self.region_var.set(self._region_from_lang(self.lang_var.get())))   # liste de langue modifiee a la main => region associee
-        tk.Label(top, text=tr["lang_hint"], bg=self.bg, fg="#555555", wraplength=880, justify="left").grid(row=2, column=0, columnspan=3, sticky="w", pady=(2, 0))
+        self.lang_var = tk.StringVar(value="en_US")      # v17 : variables conservees (anciennes detections) mais plus affichees ni utilisees
+        self.region_var = tk.StringVar(value="us")
+        self._gui_lang_trace = None
+        tk.Label(top, text=tr["lang_hint"], bg=self.bg, fg="#555555", wraplength=880, justify="left").grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 0))
         top.columnconfigure(1, weight=1)
 
         bar = tk.Frame(w, bg=self.bg)
@@ -402,9 +391,8 @@ class ThemeLogosWindow:
         return self.tr["target_sd"].format(drive=self.sd_root.rstrip("\\")) if self.on_sd else self.tr["target_work"]
 
     def _pkg_lang(self):
-        """Code de langue du paquet GitHub (en / fr / es) d'apres la liste de langue de la fenetre."""
-        lg = str(self.lang_var.get())[:2].lower()
-        return lg if lg in ("fr", "es") else "en"
+        """v17 : plus de langue a choisir (toutes les variantes sont installees) -- valeur conservee pour les appels existants."""
+        return "en"
 
     def _sd_check(self, lang):
         """Compare les themes de la carte SD du DMD (si detectee) au paquet GitHub ; prepare la proposition de MAJ (fenetre dans le thread principal)."""
@@ -469,7 +457,7 @@ class ThemeLogosWindow:
         self.region_var.set(self._region_from_lang(lang))
 
     def _prefer(self):
-        return self.tl.prefer_keys(self.lang_var.get().strip(), self.region_var.get())
+        return ()      # v17 : base US / anglais + variantes (theme_logos v3), plus de langue / region fixees a la conversion
 
     @staticmethod
     def _variants_text(v):

@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v102
+# Version actuelle : v103
+#
+# v103 - 2026-10-03 - safe-modify - LANGUE ET REGION A LA VOLEE (firmware v238 + script dmd_udp_resync v8, tool v64) : la question « langue des images » (Modes 1, 2, 13) disparait. Le toolkit installe TOUJOURS la base (anglais / US) + toutes les variantes (images par defaut _defaults/fr/ es/, logos de theme l_<langue>/ r_<region>/) ; le DMD prend celles de la langue et de la region de la Recalbox, y compris apres un changement dans la Recalbox. _prompt_systems_image_lang_dialog() est conservee (appels inchanges) mais retourne "en" sans fenetre.
 #
 # v102 - 2026-10-03 - safe-modify - BUG REEL corrige (retour utilisateur : « apres un Mode 13 je n'ai pas eu la proposition de copie sur SD ») : _on_mode_changed() masquait le panneau « copie SD » de l'onglet Avance (_mode6_ui_frame_adv.pack_forget()) pour tout mode hors 1/6/7. Or _on_pipeline_finished() l'affiche apres les Modes 2/11/13 (fichiers prets a copier), puis _poll_processing_done() restaure l'onglet d'origine → _on_tab_changed → _on_mode_changed, qui le masquait aussitot : panneau jamais visible apres un Mode 13 lance depuis l'onglet Avance. Le masquage est maintenant sauté tant que le panneau a ete ouvert PAR le mode courant (_mode1_sd_copy_active et _sd_copy_mode == mode) ; changer de mode le masque toujours (comportement v59 conserve). Reproduit puis verifie dans un vrai mainloop (Mode 13 complet).
 #
@@ -8450,73 +8452,10 @@ class RetroBoxLEDGui:
         return result["value"]
 
     def _prompt_systems_image_lang_dialog(self) -> str:
-        """Popup themee : choix de la langue des images systemes/genres
-        (_defaults/) telechargees depuis GitHub -- "en"/"fr"/"es". Affiche
-        une miniature comparative bundlee (tools/assets/lang_preview/) a
-        titre d'exemple. Pre-selectionne le dernier choix sauvegarde
-        (prefs "systems_image_lang") ; le choix fait ici est aussitot
-        persiste, quel que soit le bouton clique. Fermer le dialogue (X)
-        conserve le dernier choix sans le changer."""
-        ui = self._get_ui_t()
-        c = self._theme_colors()
-        bg = c.get("bg_main", "#F3F3F3")
-        fg = c.get("fg_text", "#000000")
-        bg_action = c.get("bg_button_action", "#FFD400")
-        bg_normal = c.get("bg_button_normal", "#FFFFFF")
-        current = prefs.get("systems_image_lang") or "en"
-        result = {"value": current}
-
-        dlg = tk.Toplevel(self.root)
-        dlg.title(ui["lang_images_title"])
-        dlg.configure(bg=bg)
-        dlg.transient(self.root)
-        dlg.resizable(False, False)
-        body = tk.Frame(dlg, bg=bg, padx=16, pady=16)
-        body.pack(fill="both", expand=True)
-        tk.Label(
-            body, text=ui["lang_images_msg"], bg=bg, fg=fg,
-            font=("TkDefaultFont", 9), wraplength=_dpi_px(460), justify="left",
-        ).pack(anchor="w", pady=(0, 10))
-
-        img_path = Path(__file__).resolve().parent / "assets" / "lang_preview" / "compare_systems_lang.png"
-        if img_path.exists():
-            try:
-                from PIL import Image, ImageTk
-
-                img = Image.open(img_path)
-                max_w = 460
-                if img.width > max_w:
-                    ratio = max_w / img.width
-                    img = img.resize((max_w, int(img.height * ratio)))
-                photo = ImageTk.PhotoImage(img)
-                lbl_img = tk.Label(body, image=photo, bg=bg, bd=2, relief="solid")
-                lbl_img.image = photo  # garder une reference (evite le garbage collect)
-                lbl_img.pack(pady=(0, 12))
-            except Exception:
-                pass
-
-        btns = tk.Frame(body, bg=bg)
-        btns.pack(fill="x")
-
-        def _pick(value: str):
-            result["value"] = value
-            prefs.set("systems_image_lang", value)
-            dlg.destroy()
-
-        for value, key in (("en", "lang_images_en"), ("fr", "lang_images_fr"), ("es", "lang_images_es")):
-            is_current = value == current
-            tk.Button(
-                btns, text=ui[key], command=lambda v=value: _pick(v),
-                bg=bg_action if is_current else bg_normal, fg="#000000" if is_current else fg,
-                bd=2, relief="solid", padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
-            ).pack(side="left", expand=True, fill="x", padx=2)
-
-        dlg.protocol("WM_DELETE_WINDOW", dlg.destroy)
-        dlg.update_idletasks()
-        self._center_toplevel(dlg)
-        dlg.grab_set()
-        self.root.wait_window(dlg)
-        return result["value"]
+        """v103 : plus de choix de langue -- le toolkit installe toutes les variantes (langues et regions) et le DMD suit la Recalbox
+        (firmware v238). Conserve pour ne pas toucher aux appelants (Modes 1, 2, 13) ; retourne toujours "en" (la valeur n'est plus utilisee
+        par download_defaults() / download_theme_logos(), seulement affichee dans leurs journaux)."""
+        return "en"
 
     def _prompt_wifi_dialog(self) -> Optional[dict]:
         """Popup themee, en tete du Mode 1 (avant la question IP Recalbox,

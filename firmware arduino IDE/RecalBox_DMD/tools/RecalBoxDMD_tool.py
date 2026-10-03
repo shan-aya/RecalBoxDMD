@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v63
+# Version actuelle : v64
+#
+# v64 - 2026-10-03 - safe-modify - LANGUE ET REGION A LA VOLEE (firmware v238 + script dmd_udp_resync v8) : plus de choix de langue pour les images. (1) download_defaults() telecharge TOUJOURS le jeu EN a plat PUIS les surcharges fr/ et es/ dans des SOUS-DOSSIERS _defaults/fr/ et _defaults/es/ (plus aplaties par-dessus la base) avec un _index.bin chacune ; le parametre lang est conserve mais ignore. (2) download_theme_logos() installe la base US + TOUTES les variantes du paquet (sous-dossiers l_<langue>/ et r_<region>/ avec leur _index.bin) ; marqueur sans langue. (3) compare_sd_with_theme_package() ne compare plus la langue. Le DMD choisit selon la langue et la region ANNONCEES par la Recalbox.
 #
 # v63 - 2026-10-03 - safe-modify - THEME PAR DEFAUT DE RECALBOX (recalbox-next, absent du hub et du dossier share/themes) : system_theme_names(), read_recalbox_active_theme() (emulationstation.theme.folder via SMB, "recalbox-next" si la cle est absente = defaut d'ES), convert_system_themes() (archive GitLab du depot recalbox/recalbox-themes, conversion EN LOCAL par theme_logos v2, deja a jour = ignore). Licence CC BY-NC-ND 4.0 : jamais dans le paquet GitHub.
 #
@@ -4273,8 +4275,9 @@ def download_defaults(
 
     print(tr("dl_done")(done))
 
-    if lang in ("fr", "es"):
-        _download_defaults_lang_overlay(defaults_dir, lang, progress_cb, listen_keyboard)
+    # v64 -- langue a la volee : les surcharges fr/ et es/ sont TOUJOURS installees (sous-dossiers), le DMD choisit selon la langue de la Recalbox
+    for _lg in ("fr", "es"):
+        _download_defaults_lang_overlay(defaults_dir, _lg, progress_cb, listen_keyboard)
 
 
 def _download_defaults_lang_overlay(
@@ -4317,8 +4320,11 @@ def _download_defaults_lang_overlay(
         and Path(f["name"]).suffix.lower() in (".png", ".gif", ".raw565")
     ]
 
+    # v64 : sous-dossier _defaults/<lang>/ (plus aplati sur la base) + _index.bin pour que le firmware n'ouvre pas un fichier absent
+    lang_dir = defaults_dir / lang
+    lang_dir.mkdir(parents=True, exist_ok=True)
     tasks = [
-        (f"{raw_base}/{urllib.request.quote(f['name'])}", defaults_dir / f["name"], f["name"])
+        (f"{raw_base}/{urllib.request.quote(f['name'])}", lang_dir / f["name"], f["name"])
         for f in media_files
     ]
 
@@ -4332,6 +4338,11 @@ def _download_defaults_lang_overlay(
     finally:
         PAUSE.stop()
 
+    try:
+        import theme_logos as _tl
+        _tl.write_index(str(lang_dir))
+    except Exception as e:
+        print(f"   ⚠️  index {lang}/ non ecrit ({type(e).__name__}: {e}) -- le DMD cherchera les fichiers directement")
     print(tr("dl_lang_done")(done, lang.upper()))
 
 
@@ -4390,7 +4401,7 @@ def download_theme_logos(
             continue
         tdir = themes_dir / name
         marker = tdir / "_package.json"
-        key = {"rev": entry.get("rev") or gen, "lang": lang, "n": len(entry.get("files", []))}
+        key = {"rev": entry.get("rev") or gen, "n": len(entry.get("files", [])) + sum(len(v) for v in (entry.get("overlays") or {}).values())}
         if not force and marker.exists() and (tdir / "_index.bin").exists():
             try:
                 if json.loads(marker.read_text(encoding="utf-8")) == key:
@@ -4399,11 +4410,15 @@ def download_theme_logos(
             except Exception:
                 pass
         plan = {f: f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{q(f)}" for f in entry.get("files", []) + ["_index.bin"]}
-        if lang in _THEME_LANG_FOLDERS:
-            for f in entry.get("overlays", {}).get(lang, []):
-                plan[f] = f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{lang}/{q(f)}"   # remplace le logo de base (meme nom)
+        # v64 : toutes les variantes (l_<langue>/ et r_<region>/), chacune avec son index -- le DMD choisit selon la Recalbox
+        for code, files in (entry.get("overlays") or {}).items():
+            if not re.fullmatch(r"[lr]_[a-z]{2}", code):
+                continue            # ancien format (fr / es a plat) : ignore, la base US suffit
+            for f in list(files) + ["_index.bin"]:
+                plan[f"{code}/{f}"] = f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{code}/{q(f)}"
         tdir.mkdir(parents=True, exist_ok=True)
         for fname, url in plan.items():
+            (tdir / fname).parent.mkdir(parents=True, exist_ok=True)
             tasks.append((url, tdir / fname, f"{name}/{fname}"))
         planned.append((name, tdir, key, entry))
     if uptodate_names:
@@ -4425,7 +4440,6 @@ def download_theme_logos(
         PAUSE.stop()
 
     bad_themes = {lbl.split("/", 1)[0] for lbl in failed}
-    prefer = {"en": ["en", "us"], "fr": ["fr", "us"], "es": ["es", "us"]}.get(lang, ["en", "us"])
     for name, tdir, key, entry in planned:
         if name in bad_themes:
             continue                    # pas de marqueur : sera retente au prochain lancement
@@ -4433,8 +4447,9 @@ def download_theme_logos(
             (tdir / "_package.json").write_text(json.dumps(key), encoding="utf-8")
             (tdir / "_source.json").write_text(json.dumps({
                 "pipeline": manifest.get("pipeline"), "source": "package", "hub_version": entry.get("version"),
-                "packaged_from": entry.get("packaged_from"), "prefer": prefer, "converted": gen,
-                "logo_count": len(entry.get("files", [])), "package_rev": entry.get("rev"), "lang": lang,
+                "packaged_from": entry.get("packaged_from"), "converted": gen,
+                "logo_count": len(entry.get("files", [])), "package_rev": entry.get("rev"),
+                "overlays": {k: len(v) for k, v in (entry.get("overlays") or {}).items()},
             }, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception:
             pass
@@ -4600,8 +4615,6 @@ def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> lis
             row.update(state="INCONNU", detail="version inconnue (copie manuelle ou ancien format)")
         elif src.get("package_rev") != entry.get("rev"):
             row.update(state="MAJ", detail=f"v{sd_v} → v{pkg_v}" if str(sd_v) != str(pkg_v) else "paquet régénéré")
-        elif marker and marker.get("lang") not in (None, lang):
-            row.update(state="MAJ", detail=f"langue du paquet {marker.get('lang')} → {lang}")
         else:
             row.update(state="A JOUR", detail=f"v{sd_v}")
         out.append(row)
