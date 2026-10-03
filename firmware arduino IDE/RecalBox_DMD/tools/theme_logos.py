@@ -177,6 +177,12 @@ class DirSource:
         with open(os.path.join(self.root, rel), "rb") as f:
             return f.read()
 
+    def size(self, rel):
+        try:
+            return os.path.getsize(os.path.join(self.root, rel))
+        except OSError:
+            return 0
+
 
 class RangeFile(io.RawIOBase):
     """Fichier distant en lecture seule via requetes HTTP Range (blocs mis en cache) : permet a zipfile de lire l'index
@@ -277,9 +283,17 @@ class ZipSource:
     def read(self, rel):
         return self.zf.read(self.prefix + rel)
 
+    def size(self, rel):
+        try:
+            return self.zf.getinfo(self.prefix + rel).file_size
+        except KeyError:
+            return 0
+
 
 # --------------------------------------------------------------------------- detection des logos
 IMG_EXT = (".svg", ".png")
+# noms qui ne sont pas des systemes (images de manettes, copies...) meme s'ils tombent dans le modele de chemin
+_NOISE = re.compile(r"[()\s]|_(controller|console|consolegame|game|bg|background)$", re.I)
 # suffixes de decoration courants autour du nom de systeme dans les themes
 _STRIP = [r"\s*-\s*whlogo$", r"[-_ ]?logo$", r"^logo[-_ ]?"]
 
@@ -322,46 +336,75 @@ def _looks_like_logos(src, files, sample=12, min_ratio=1.6):
     return bool(ratios) and ratios[len(ratios) // 2] >= min_ratio
 
 
+XML_BUDGET = 4 * 1024 * 1024   # octets de XML lus au plus par theme (les gros ZIP du hub sont lus a distance)
+XML_MAX_FILES = 40             # et 40 fichiers au plus : des centaines de petits XML disperses dans un ZIP distant = trop de requetes
+
+
 def _xml_logo_templates(src):
-    """Modeles de chemin 'name="logo"' ... path="...$system..." du theme.xml (attributs path dupliques tolere : regex)."""
-    names = [f for f in src.files() if f.lower() == "theme.xml"]
-    if not names:
+    """Modeles de chemin des images `name="logo"` contenant $system, dans theme.xml PUIS les autres XML du theme (budget
+    XML_BUDGET). Trois syntaxes de variantes sont reconnues : attributs `path.EU` / `path.fr` dans la balise, balises
+    separees `<image name="logo" region="eu" path="...">` (ou lang=/language=), chemin en element enfant `<path>`.
+    Retourne (modeles de base, {cle de variante: [modeles]}). Attributs `path` dupliques tolere (regex)."""
+    xml_files = [f for f in src.files() if f.lower().endswith(".xml")]
+    if not xml_files:
         return [], {}
-    try:
-        xml = src.read(names[0]).decode("utf-8", errors="replace")
-    except Exception:
-        return [], {}
+    xml_files.sort(key=lambda f: (f.lower() != "theme.xml", f.count("/") > 0, src.size(f), f))
+    xml_files = xml_files[:XML_MAX_FILES]   # theme.xml, puis les XML de la racine (theme-crt.xml...), puis les plus petits
 
     def compile_tpl(p):
-        rel = re.sub(r"^\$\{root\}/|^\./", "", p)
+        rel = re.sub(r"^\$\{root\}/|^\./", "", p.strip())
         rx = re.escape(rel).replace(re.escape("$system"), r"(?P<sid>[^/]+?)")
         try:
             return re.compile("^" + rx + "$", re.I)
         except re.error:
             return None
 
-    base, variants = [], {}
-    for tag in re.findall(r"<image\b[^>]*\bname=\"logo\"[^>]*>", xml, flags=re.S | re.I):
-        for p in re.findall(r"(?<![\w.])path=\"([^\"]*\$system(?![\w.{])[^\"]*)\"", tag):
-            rx = compile_tpl(p)
-            if rx:
-                base.append(rx)
-        # variantes de region/langue : path.EU / path.JP / path.US / path.fr ...
-        for key, p in re.findall(r"\bpath\.([A-Za-z]{2})=\"([^\"]*\$system(?![\w.{])[^\"]*)\"", tag):
-            rx = compile_tpl(p)
-            if rx:
-                variants.setdefault(key.lower(), []).append(rx)
+    has_system = re.compile(r"\$system(?!\w)")
+    base, variants, budget = [], {}, XML_BUDGET
+    for f in xml_files:
+        sz = src.size(f)
+        if sz > budget:
+            continue
+        try:
+            xml = src.read(f).decode("utf-8", errors="replace")
+        except Exception:
+            continue
+        budget -= sz
+        for m in re.finditer(r"<image\b(?P<attrs>[^>]*?)(?:/>|>(?P<body>.*?)</image>)", xml, flags=re.S | re.I):
+            attrs = m.group("attrs")
+            if not re.search(r"\bname=\"logo\"", attrs, re.I):
+                continue
+            pairs = re.findall(r"([\w.]+)=\"([^\"]*)\"", attrs)
+            key = next((v.lower() for k, v in pairs if k.lower() in ("region", "lang", "language")), None)
+            paths = [(None, v) for k, v in pairs if k == "path"]                       # attribut path (peut etre duplique)
+            paths += [(k[5:].lower(), v) for k, v in pairs if k.lower().startswith("path.")]   # path.EU / path.fr
+            body = m.group("body") or ""
+            child = re.search(r"<path>\s*([^<]*?)\s*</path>", body, re.I)
+            if child:
+                paths.append((None, child.group(1)))
+            for vkey, p in paths:
+                if not has_system.search(p):
+                    continue
+                rx = compile_tpl(p)
+                if not rx:
+                    continue
+                k2 = vkey or key
+                if k2:
+                    variants.setdefault(k2, []).append(rx)
+                else:
+                    base.append(rx)
     return base, variants
 
-
 def prefer_keys(language):
-    """Ordre de preference des variantes pour une langue Recalbox (ex. 'en_US' -> ['en','us'], 'fr_FR' -> ['fr','eu'])."""
+    """Ordre de preference des variantes pour une langue Recalbox : [langue, 'us'].
+    VERIFIE sur la Recalbox (journal d'ES, theme midnight, 2026-10-03) : en en_US ES prend les variantes `-us` ; en fr_FR
+    il prend `-fr` pour les systemes virtuels (favorites, lastplayed, arcade...) mais TOUJOURS `-us` pour les consoles
+    (megadrive, snes, dreamcast...), jamais `-eu` : la region ne suit pas la langue (defaut US). Autres langues (ja, de,
+    es...) : non verifie."""
     m = re.match(r"^([a-z]{2})_([A-Z]{2})$", language or "")
     if not m:
         return []
-    lang, cc = m.group(1), m.group(2)
-    region = "us" if cc == "US" else "jp" if cc == "JP" else "eu"
-    return [lang, region]
+    return [m.group(1), "us"]
 
 
 def find_logos(src, known=None, prefer=()):
@@ -378,6 +421,7 @@ def find_logos(src, known=None, prefer=()):
                 sid = m.group("sid").lower()
                 if sid not in found or (f.lower().endswith(".svg") and not found[sid].lower().endswith(".svg")):
                     found[sid] = f
+    found = {k: v for k, v in found.items() if not _NOISE.search(k)}
     if len(found) >= 20:
         chosen = {}   # systeme -> (rang de preference, fichier) ; rang le plus bas = prefere
         for rank, key in enumerate(prefer):
