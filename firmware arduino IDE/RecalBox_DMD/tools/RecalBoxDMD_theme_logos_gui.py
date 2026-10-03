@@ -1,5 +1,5 @@
-"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v6, 2026-10-03).
-Historique : v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox). safe-modify, sauvegardes dans _backups/.
+"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v8, 2026-10-03).
+Historique : v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. safe-modify, sauvegardes dans _backups/.
 
 
 Verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour la
@@ -29,6 +29,12 @@ T = {
         "lang_hint": "Langue = textes des logos (Favoris, Dernier joué...). Région d'origine = logos des consoles (us / eu / jp). Elles suivent la langue de l'interface mais sont indépendantes : tu peux les changer séparément (bouton ?).",
         "hub_hint": "Coché : la liste vient du catalogue officiel en ligne (nouveaux thèmes, mises à jour) et les logos sont téléchargés depuis le hub. Décoché : seuls les thèmes installés sur la Recalbox sont listés.",
         "check": "Vérifier les thèmes",
+        "refresh": "Actualiser",
+        "update": "Mettre à jour les périmés",
+        "col_hub": "Hub", "col_rb": "Recalbox",
+        "propose_new": "{n} thème(s) installé(s) sur la Recalbox n'ont pas encore été convertis pour le DMD :\n{names}\n\nLes convertir maintenant ?",
+        "all_uptodate": "Aucun thème à mettre à jour.",
+        "detecting": "Recherche de la Recalbox et du hub…",
         "convert": "Convertir la sélection",
         "preview": "Aperçu",
         "copy": "Copier vers la SD…",
@@ -47,7 +53,7 @@ T = {
         "copy_confirm": "Copier {n} thème(s) ({size} Mo) vers {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copie de {name} vers {drive}…",
         "copy_done": "Copie terminée ({n} thème(s)). Éjectez la carte avant de la retirer.",
-        "check_hint": "Source de conversion : la copie installée sur la Recalbox si elle existe (c'est celle qu'ES utilise), sinon l'archive du hub (seuls les logos sont téléchargés).",
+        "check_hint": "La liste réunit le hub (catalogue officiel en ligne), les thèmes installés sur la Recalbox et l'état de leur conversion dans le dossier de travail du toolkit (copié ensuite sur la SD). Orange = plus ancien que le hub, ou langue/région modifiée (à mettre à jour) ; bleu = jamais converti.",
         "ok": "OK", "close": "Fermer", "sample": "Planche de contrôle — {name}",
         "states": {"NOUVEAU": "NOUVEAU", "MAJ": "MISE À JOUR", "A JOUR": "À JOUR", "SANS LOGOS": "SANS LOGOS",
                    "DIFFERENT": "DIFFÉRENT", "ERREUR": "ERREUR"},
@@ -65,6 +71,12 @@ T = {
         "lang_hint": "Language = logo texts (Favorites, Last played...). Console origin region = console logos (us / eu / jp). They follow the interface language but are independent: change them separately (? button).",
         "hub_hint": "Ticked: the list comes from the official online catalogue (new themes, updates) and logos are downloaded from the hub. Unticked: only themes installed on the Recalbox are listed.",
         "check": "Check themes",
+        "refresh": "Refresh",
+        "update": "Update outdated",
+        "col_hub": "Hub", "col_rb": "Recalbox",
+        "propose_new": "{n} theme(s) installed on the Recalbox have not been converted for the DMD yet:\n{names}\n\nConvert them now?",
+        "all_uptodate": "No theme to update.",
+        "detecting": "Looking for the Recalbox and the hub…",
         "convert": "Convert selection",
         "preview": "Preview",
         "copy": "Copy to SD…",
@@ -83,7 +95,7 @@ T = {
         "copy_confirm": "Copy {n} theme(s) ({size} MB) to {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copying {name} to {drive}…",
         "copy_done": "Copy finished ({n} theme(s)). Eject the card before removing it.",
-        "check_hint": "Conversion source: the copy installed on the Recalbox when present (the one ES uses), otherwise the hub archive (only the logos are downloaded).",
+        "check_hint": "The list combines the hub (official online catalogue), the themes installed on the Recalbox and the state of their conversion in the toolkit working folder (copied to the SD card afterwards). Orange = older than the hub, or language/region changed (to update); blue = never converted.",
         "ok": "OK", "close": "Close", "sample": "Check sheet — {name}",
         "states": {"NOUVEAU": "NEW", "MAJ": "UPDATE", "A JOUR": "UP TO DATE", "SANS LOGOS": "NO LOGOS",
                    "DIFFERENT": "DIFFERENT", "ERREUR": "ERROR"},
@@ -101,6 +113,12 @@ T = {
         "lang_hint": "Idioma = textos de los logos (Favoritos, Último jugado...). Región de origen = logos de las consolas (us / eu / jp). Siguen el idioma de la interfaz pero son independientes: puedes cambiarlas por separado (botón ?).",
         "hub_hint": "Marcado: la lista viene del catálogo oficial en línea (temas nuevos, actualizaciones) y los logos se descargan del hub. Desmarcado: solo se listan los temas instalados en la Recalbox.",
         "check": "Comprobar temas",
+        "refresh": "Actualizar",
+        "update": "Actualizar los obsoletos",
+        "col_hub": "Hub", "col_rb": "Recalbox",
+        "propose_new": "{n} tema(s) instalado(s) en la Recalbox aún no se han convertido para el DMD:\n{names}\n\n¿Convertirlos ahora?",
+        "all_uptodate": "Ningún tema que actualizar.",
+        "detecting": "Buscando la Recalbox y el hub…",
         "convert": "Convertir selección",
         "preview": "Vista previa",
         "copy": "Copiar a la SD…",
@@ -119,7 +137,7 @@ T = {
         "copy_confirm": "¿Copiar {n} tema(s) ({size} MB) a {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copiando {name} a {drive}…",
         "copy_done": "Copia terminada ({n} tema(s)). Expulse la tarjeta antes de retirarla.",
-        "check_hint": "Origen de la conversión: la copia instalada en la Recalbox si existe (la que usa ES); si no, el archivo del hub (solo se descargan los logos).",
+        "check_hint": "La lista reúne el hub (catálogo oficial en línea), los temas instalados en la Recalbox y el estado de su conversión en la carpeta de trabajo del toolkit (copiada después a la tarjeta SD). Naranja = más antiguo que el hub, o idioma/región modificados (a actualizar); azul = nunca convertido.",
         "ok": "OK", "close": "Cerrar", "sample": "Hoja de control — {name}",
         "states": {"NOUVEAU": "NUEVO", "MAJ": "ACTUALIZAR", "A JOUR": "AL DÍA", "SANS LOGOS": "SIN LOGOS",
                    "DIFFERENT": "DISTINTO", "ERREUR": "ERROR"},
@@ -197,14 +215,12 @@ class ThemeLogosWindow:
             self._gui_lang_trace = None
         self.lang_var.trace_add("write", lambda *_: self.region_var.set(self._region_from_lang(self.lang_var.get())))   # liste de langue modifiee a la main => region associee
         tk.Label(top, text=tr["lang_hint"], bg=self.bg, fg="#555555", wraplength=880, justify="left").grid(row=2, column=0, columnspan=3, sticky="w", pady=(2, 0))
-        self.hub_var = tk.BooleanVar(value=True)
-        tk.Checkbutton(top, text=tr["use_hub"], variable=self.hub_var, bg=self.bg, fg=self.fg, activebackground=self.bg, selectcolor="white").grid(row=3, column=0, columnspan=3, sticky="w", pady=(6, 0))
-        tk.Label(top, text=tr["hub_hint"], bg=self.bg, fg="#555555", wraplength=880, justify="left").grid(row=4, column=0, columnspan=3, sticky="w", padx=(22, 0))
         top.columnconfigure(1, weight=1)
 
         bar = tk.Frame(w, bg=self.bg)
         bar.pack(fill="x", padx=12, pady=(6, 4))
-        self.btn_check = self._btn(bar, tr["check"], self._on_check, action=True)
+        self.btn_check = self._btn(bar, tr["refresh"], self._on_check, action=True)
+        self.btn_update = self._btn(bar, tr["update"], self._on_update_outdated, action=True)
         self.btn_convert = self._btn(bar, tr["convert"], self._on_convert, action=True)
         self.btn_preview = self._btn(bar, tr["preview"], self._on_preview)
         self.btn_copy = self._btn(bar, tr["copy"], self._on_copy)
@@ -214,11 +230,13 @@ class ThemeLogosWindow:
 
         frame = tk.Frame(w, bg=self.bg)
         frame.pack(fill="both", expand=True, padx=12, pady=6)
-        cols = ("theme", "source", "state", "variants", "detail")
+        cols = ("theme", "hub", "rb", "state", "variants", "detail")
         self.tree = ttk.Treeview(frame, columns=cols, show="headings", selectmode="extended", height=11)
-        for c, key, wd in (("theme", "col_theme", 210), ("source", "col_source", 90), ("state", "col_state", 100), ("variants", "col_variants", 200), ("detail", "col_detail", 300)):
+        for c, key, wd in (("theme", "col_theme", 190), ("hub", "col_hub", 60), ("rb", "col_rb", 80), ("state", "col_state", 100), ("variants", "col_variants", 190), ("detail", "col_detail", 240)):
             self.tree.heading(c, text=tr[key])
             self.tree.column(c, width=wd, anchor="w")
+        self.tree.tag_configure("maj", foreground="#E08A00")   # plus ancien que le hub / langue-region modifiee
+        self.tree.tag_configure("new", foreground="#3A8DFF")   # jamais converti
         sb = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         self.tree.pack(side="left", fill="both", expand=True)
@@ -231,6 +249,9 @@ class ThemeLogosWindow:
 
         w.protocol("WM_DELETE_WINDOW", self._on_close)
         self.win.after(100, self._drain)
+        self._asked = set()      # themes Recalbox deja proposes a la conversion (pas de relance a chaque actualisation)
+        self._post("busy", True)
+        self._post("status", tr["detecting"])
         threading.Thread(target=self._detect_rb, daemon=True).start()
 
     # ------------------------------------------------------------------ utilitaires
@@ -256,6 +277,7 @@ class ThemeLogosWindow:
                     self.status.set(a[0])
                 elif kind == "rows":
                     self._fill_rows()
+                    self.win.after(300, self._propose_new_rb)
                 elif kind == "rb":
                     self.rb_var.set(a[0])
                 elif kind == "lang":
@@ -279,7 +301,7 @@ class ThemeLogosWindow:
 
     def _set_busy(self, on):
         self.busy = on
-        for b in (self.btn_check, self.btn_convert, self.btn_copy):
+        for b in (self.btn_check, self.btn_update, self.btn_convert, self.btn_copy):
             b.config(state="disabled" if on else "normal")
 
     def _log(self, s):
@@ -315,6 +337,8 @@ class ThemeLogosWindow:
             path = rf"\\{host}\share\themes"
             self._post("rb", path)
             self._log(f"Recalbox détectée : {path}")
+        self._post("busy", False)
+        self._post("recheck")      # actualisation automatique a l'ouverture (hub + Recalbox + etat des conversions)
 
     def _lang_from_gui(self):
         """Langue de l'interface du toolkit -> code de variante de logos (meme choix que les logos par defaut : en/fr/es)."""
@@ -367,12 +391,42 @@ class ThemeLogosWindow:
             except Exception:
                 v = None
             m["variants_txt"] = self._variants_text(v)
+
     def _fill_rows(self):
         for i in self.tree.get_children():
             self.tree.delete(i)
-        for folder, r in sorted(self.rows.items(), key=lambda kv: ({"NOUVEAU": 0, "MAJ": 1}.get(kv[1]["state"], 2), kv[0])):
-            src = {"rb": self.tr["src_rb"], "hub": self.tr["src_hub"], "both": self.tr["src_both"]}[r["source"]]
-            self.tree.insert("", "end", iid=folder, values=(folder, src, self.tr["states"].get(r["state"], r["state"]), r.get("variants_txt", "?"), r["detail"]))
+        order = {"MAJ": 0, "NOUVEAU": 1}
+        for folder, r in sorted(self.rows.items(), key=lambda kv: (order.get(kv[1]["state"], 2), not kv[1]["rb"], kv[0])):
+            hubc = (f"v{r['hub_version']}" if r["hub_version"] is not None else "✓") if r["hub"] else "—"
+            tag = {"MAJ": "maj", "NOUVEAU": "new"}.get(r["state"])
+            self.tree.insert("", "end", iid=folder, tags=(tag,) if tag else (),
+                             values=(folder, hubc, "✓" if r["rb"] else "—", self.tr["states"].get(r["state"], r["state"]), r.get("variants_txt", "?"), r["detail"]))
+        n = sum(1 for r in self.rows.values() if r["state"] == "MAJ")
+        self.btn_update.config(text=f"{self.tr['update']} ({n})")
+
+    def _propose_new_rb(self):
+        """Themes installes sur la Recalbox (par l'utilisateur) et jamais convertis : propose de les convertir (une seule fois par theme)."""
+        if self.busy:
+            self.win.after(500, self._propose_new_rb)
+            return
+        new = sorted(f for f, r in self.rows.items() if r["rb"] and r["state"] == "NOUVEAU" and f not in self._asked)
+        if not new:
+            return
+        self._asked.update(new)
+        if messagebox.askyesno(self.tr["title"], self.tr["propose_new"].format(n=len(new), names=", ".join(new)), parent=self.win):
+            self._post("busy", True)
+            threading.Thread(target=self._convert_worker, args=(new, self.rb_var.get().strip(), self._prefer(), True, False), daemon=True).start()
+
+    def _on_update_outdated(self):
+        """Met a jour (reconvertit) tous les themes perimes : plus anciens que le hub, ou langue/region modifiee."""
+        if self.busy:
+            return
+        todo = sorted(f for f, r in self.rows.items() if r["state"] == "MAJ")
+        if not todo:
+            messagebox.showinfo(self.tr["title"], self.tr["all_uptodate"], parent=self.win)
+            return
+        self._post("busy", True)
+        threading.Thread(target=self._convert_worker, args=(todo, self.rb_var.get().strip(), self._prefer(), True, False), daemon=True).start()
 
     def _selected(self):
         sel = list(self.tree.selection())
@@ -386,7 +440,7 @@ class ThemeLogosWindow:
             return
         self._post("busy", True)
         self._post("status", self.tr["checking"])
-        threading.Thread(target=self._check_worker, args=(self.rb_var.get().strip(), self.hub_var.get(), self._prefer()), daemon=True).start()
+        threading.Thread(target=self._check_worker, args=(self.rb_var.get().strip(), True, self._prefer()), daemon=True).start()
 
     def _check_worker(self, rb, use_hub, prefer):
         tl = self.tl
@@ -395,18 +449,18 @@ class ThemeLogosWindow:
             if not rb_ok:
                 self._log(f"Thèmes de la Recalbox inaccessibles ({rb}) : seul le hub sera interrogé.")
             raw = tl.check_status(str(self.out_root), rb if rb_ok else None, use_hub, self.known, log=self._log, prefer=prefer)
+            prio = {"ERREUR": 5, "MAJ": 4, "NOUVEAU": 3, "DIFFERENT": 2, "A JOUR": 1, "SANS LOGOS": 0}
             merged = {}
             for folder, st, why, ver, src in raw:
-                m = merged.setdefault(folder, {"state": st, "detail": why, "rb": False, "hub": False, "hub_version": None})
+                m = merged.setdefault(folder, {"state": None, "detail": "", "rb": False, "hub": False, "hub_version": None})
                 m["rb" if src == "rb" else "hub"] = True
                 if src == "hub":
                     m["hub_version"] = ver
-                if src == "rb" or (not m["rb"] and src == "hub"):
-                    m["state"], m["detail"] = st, why        # l'etat de la copie Recalbox prime
+                # l'etat le plus urgent prime (MAJ > NOUVEAU > ...) ; a egalite celui de la copie Recalbox
+                if m["state"] is None or prio.get(st, 0) > prio.get(m["state"], 0) or (prio.get(st, 0) == prio.get(m["state"], 0) and src == "rb"):
+                    m["state"], m["detail"] = st, why
             for folder, m in merged.items():
                 m["source"] = "both" if (m["rb"] and m["hub"]) else "rb" if m["rb"] else "hub"
-                if m["hub_version"] is not None and m["source"] == "both":
-                    m["detail"] += f"  (hub v{m['hub_version']})"
             self._collect_variants(merged, rb, rb_ok)
             self.rows = merged
             if use_hub:
@@ -429,9 +483,9 @@ class ThemeLogosWindow:
         if not sel:
             return
         self._post("busy", True)
-        threading.Thread(target=self._convert_worker, args=(sel, self.rb_var.get().strip(), self._prefer(), self.hub_var.get()), daemon=True).start()
+        threading.Thread(target=self._convert_worker, args=(sel, self.rb_var.get().strip(), self._prefer(), True), daemon=True).start()
 
-    def _convert_worker(self, folders, rb, prefer, use_hub=True):
+    def _convert_worker(self, folders, rb, prefer, use_hub=True, show_preview=True):
         tl = self.tl
         ok = ko = 0
         last_ok = None
@@ -468,7 +522,7 @@ class ThemeLogosWindow:
         self._post("status", self.tr["convert_done"].format(ok=ok, ko=ko))
         self._post("busy", False)
         # planche de controle du dernier theme converti, puis rafraichit l'etat (les themes convertis passent en "A JOUR")
-        if last_ok:
+        if last_ok and show_preview:
             self._post("preview", last_ok)
         self._post("recheck")
 

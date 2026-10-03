@@ -690,7 +690,10 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
             elif local.get("source") in ("hub", "package") and local.get("hub_version") is not None and str(local.get("hub_version")) != str(h.get("version")):
                 st, why = "MAJ", f"hub {local.get('hub_version')} -> {h.get('version')}"
             else:
-                st, why = "A JOUR", f"converti {local.get('converted')} (source {local.get('source')})"
+                if local.get("source") == "hub" and prefer and local.get("prefer") and list(local["prefer"]) != list(prefer):
+                    st, why = "MAJ", f"langue/region des logos {local.get('prefer')} -> {list(prefer)}"
+                else:
+                    st, why = "A JOUR", f"converti {local.get('converted')} (source {local.get('source')})"
         rows.append((h["folder"], st, why, h.get("version"), "hub"))
     # themes installes sur la Recalbox (copie utilisee par ES) : comparaison de l'empreinte des logos
     if rb_themes and os.path.isdir(rb_themes):
