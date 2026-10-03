@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v101
+# Version actuelle : v102
+#
+# v102 - 2026-10-03 - safe-modify - BUG REEL corrige (retour utilisateur : « apres un Mode 13 je n'ai pas eu la proposition de copie sur SD ») : _on_mode_changed() masquait le panneau « copie SD » de l'onglet Avance (_mode6_ui_frame_adv.pack_forget()) pour tout mode hors 1/6/7. Or _on_pipeline_finished() l'affiche apres les Modes 2/11/13 (fichiers prets a copier), puis _poll_processing_done() restaure l'onglet d'origine → _on_tab_changed → _on_mode_changed, qui le masquait aussitot : panneau jamais visible apres un Mode 13 lance depuis l'onglet Avance. Le masquage est maintenant sauté tant que le panneau a ete ouvert PAR le mode courant (_mode1_sd_copy_active et _sd_copy_mode == mode) ; changer de mode le masque toujours (comportement v59 conserve). Reproduit puis verifie dans un vrai mainloop (Mode 13 complet).
 #
 # v101 - 2026-10-03 - safe-modify - THEME PAR DEFAUT DE RECALBOX (recalbox-next) : propose dans le choix des themes des Modes 1 et 13 (ligne « theme par defaut de Recalbox, converti sur votre PC », pre-cochee si c'est le theme actif de la Recalbox et s'il n'est pas deja sur la SD) ; coche => toolkit.convert_system_themes() apres download_theme_logos() (telechargement GitLab ~26 Mo + conversion locale ; absent du paquet GitHub : licence CC BY-NC-ND). Aussi disponible dans le Mode 12 (theme_logos v2 / fenetre v15).
 #
@@ -7161,7 +7163,10 @@ class RetroBoxLEDGui:
         # elargie a TOUT mode hors 1/6/7 (les seuls qui produisent une
         # sortie prete a copier), plutot qu'une liste explicite a
         # completer a chaque nouveau mode.
-        if mode not in ("1", "6", "7"):
+        # v102 : ... sauf si c'est CE mode qui vient d'ouvrir le panneau (Modes 2/11/13 : l'onglet est restaure apres le traitement
+        # et _on_mode_changed() s'executait alors, masquant le panneau que _on_pipeline_finished() venait d'afficher).
+        _sd_panel_owner = bool(getattr(self, "_mode1_sd_copy_active", False)) and mode == getattr(self, "_sd_copy_mode", None)
+        if mode not in ("1", "6", "7") and not _sd_panel_owner:
             if hasattr(self, "_mode6_ui_frame_adv"):
                 self._mode6_ui_frame_adv.pack_forget()
 
