@@ -657,7 +657,7 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
         if local:
             if local.get("pipeline", 0) < PIPELINE_VERSION:
                 st, why = "MAJ", f"rendu v{local.get('pipeline')} -> v{PIPELINE_VERSION}"
-            elif local.get("source") == "hub" and str(local.get("hub_version")) != str(h.get("version")):
+            elif local.get("source") in ("hub", "package") and local.get("hub_version") is not None and str(local.get("hub_version")) != str(h.get("version")):
                 st, why = "MAJ", f"hub {local.get('hub_version')} -> {h.get('version')}"
             else:
                 st, why = "A JOUR", f"converti {local.get('converted')} (source {local.get('source')})"
@@ -682,6 +682,9 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
                 rows.append((name, "NOUVEAU", "installe sur la Recalbox, jamais converti", None, "rb"))
             elif local.get("pipeline", 0) < PIPELINE_VERSION:
                 rows.append((name, "MAJ", f"rendu v{local.get('pipeline')} -> v{PIPELINE_VERSION}", None, "rb"))
+            elif local.get("source") == "package":
+                # installe depuis le paquet GitHub (toutes langues, pas d'empreinte) : a jour tant que le paquet n'a pas change
+                rows.append((name, "A JOUR", f"paquet GitHub ({local.get('converted')})", None, "rb"))
             elif list(local.get("prefer", [])) != list(prefer):
                 rows.append((name, "MAJ", f"langue/region des logos {local.get('prefer')} -> {list(prefer)}", None, "rb"))
             elif local.get("signature") != sig and local.get("source") == "rb":

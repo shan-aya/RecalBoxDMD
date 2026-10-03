@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v81
+# Version actuelle : v82
+#
+# v82 — 2026-10-03 — safe-modify — MODE 1 : installation des logos de theme Recalbox (paquet GitHub _defaults/_themes/, toolkit.download_theme_logos() v57) juste apres download_defaults(), DANS LA MEME LANGUE (fr/es/en) que les logos par defaut. Best-effort (une erreur n'interrompt pas le pipeline). Les mises a jour/ajouts de themes se font par la fenetre "Logos de theme Recalbox" (v81). Mode 2 inchange.
 #
 # v81 — 2026-10-03 — safe-modify — Fenetre "Logos de theme Recalbox" (bouton de l'onglet avance, module RecalBoxDMD_theme_logos_gui.py + moteur theme_logos.py) : verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour le DMD (lecture partielle des ZIP du hub, sans installer les themes sur la Recalbox), planche de controle, copie vers la SD. Modification minimale du GUI : 1 bouton, 1 methode (_open_theme_logos_window), 1 ligne dans _on_language_changed. Dependances en plus : resvg-py, numpy.
 #
@@ -7794,6 +7796,8 @@ class RetroBoxLEDGui:
             title = f"Cache {idx}/{total}"
         elif kind == "download_defaults":
             title = f"Download defaults {idx}/{total}"
+        elif kind == "download_theme_logos":
+            title = f"Theme logos {idx}/{total}"
         elif kind == "systems_cache":
             title = f"systems_cache {idx}/{total}"
         elif kind == "mode8_check":
@@ -9519,6 +9523,19 @@ class RetroBoxLEDGui:
             lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
         )
         self._apply_custom_default_fallback(sd_dir)
+
+        # v82 -- logos de theme Recalbox (paquet GitHub), meme langue que les logos par defaut. Best-effort : une erreur
+        # ici (reseau, paquet absent) ne doit jamais interrompre la suite du pipeline (cache, systems_cache.dat...).
+        if not toolkit.PAUSE.should_stop():
+            try:
+                toolkit.download_theme_logos(
+                    sd_dir,
+                    progress_cb=self._progress_cb,
+                    listen_keyboard=False,
+                    lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
+                )
+            except Exception as e:
+                print(f"[GUI] Logos de theme : {type(e).__name__}: {e}")
 
         if toolkit.PAUSE.should_stop():
             print("[GUI] Stop demandé.")

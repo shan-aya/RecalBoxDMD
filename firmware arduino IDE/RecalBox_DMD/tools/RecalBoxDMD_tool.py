@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v56
+# Version actuelle : v57
+#
+# v57 - 2026-10-03 - safe-modify - LOGOS DE THEME RECALBOX (demande utilisateur, a ajouter au Mode 1) : download_theme_logos() telecharge le paquet publie sur GitHub (carte SD/systems/_defaults/_themes/ : manifest.json + logos de base US + surcharges fr/es a plat, generes par build_theme_package.py) dans systems/_defaults/_themes/<theme>/, DANS LA MEME LANGUE que les logos par defaut (parametre lang de download_defaults). Un seul fichier manifest.json (pas de listing API : quota 60/h). Telechargement parallele (_parallel_download_batch), marqueur _package.json par theme (generated+langue : theme deja a jour = saute), best-effort comme la surcharge de langue des defauts. Appele par le GUI (Mode 1, juste apres download_defaults).
 #
 # v56 - 2026-09-30 - safe-modify - BUG UTILISATEUR (toolkit build 8055 : carte SD 16 Go FAT32 reconnue par
 #      Windows (lettre F:, DriveType=2, FAT32) mais pas listee par le toolkit). Cause NON reproduite ; le filtre
@@ -947,6 +949,11 @@ TRANSLATIONS = {
         "dl_lang_title": lambda lang: f"🌐  Téléchargement des images systèmes traduites ({lang})",
         "dl_lang_fail": lambda lang: f"⚠️  Échec du téléchargement des images {lang} — les visuels EN restent en place.",
         "dl_lang_done": lambda n, lang: f"✅ {n} fichiers {lang} téléchargés (les genres non traduits restent en EN)",
+        "theme_pkg_title": lambda lang: f"🎨  Logos des thèmes Recalbox ({lang})",
+        "theme_pkg_fail": "⚠️  Paquet de logos de thèmes indisponible — les logos par défaut restent en place.",
+        "theme_pkg_uptodate": "✅ Logos de thèmes déjà à jour.",
+        "theme_pkg_starting": lambda n, f: f"   ⬇️  {n} thème(s), {f} fichier(s) à télécharger…",
+        "theme_pkg_done": lambda n, t, lang: f"✅ {n} fichiers téléchargés pour {t} thème(s) ({lang})",
         "dl_fail_api": "❌ API GitHub inaccessible. Vérifiez votre connexion internet.",
         "github_rate_limit_msg": lambda reset_time: (
             f"⏳ Limite de requêtes GitHub atteinte (quota horaire de l'API, "
@@ -1201,6 +1208,11 @@ TRANSLATIONS = {
         "dl_lang_title": lambda lang: f"🌐  Downloading translated system images ({lang})",
         "dl_lang_fail": lambda lang: f"⚠️  Failed to download {lang} images — EN visuals remain in place.",
         "dl_lang_done": lambda n, lang: f"✅ {n} {lang} files downloaded (untranslated genres stay EN)",
+        "theme_pkg_title": lambda lang: f"🎨  Recalbox theme logos ({lang})",
+        "theme_pkg_fail": "⚠️  Theme logo package unavailable — default logos stay in place.",
+        "theme_pkg_uptodate": "✅ Theme logos already up to date.",
+        "theme_pkg_starting": lambda n, f: f"   ⬇️  {n} theme(s), {f} file(s) to download…",
+        "theme_pkg_done": lambda n, t, lang: f"✅ {n} files downloaded for {t} theme(s) ({lang})",
         "dl_fail_api": "❌ GitHub API unreachable. Check your internet connection.",
         "github_rate_limit_msg": lambda reset_time: (
             f"⏳ GitHub API rate limit reached (hourly quota, 60 requests/hour "
@@ -1455,6 +1467,11 @@ TRANSLATIONS = {
         "dl_lang_title": lambda lang: f"🌐  Descargando imágenes de sistemas traducidas ({lang})",
         "dl_lang_fail": lambda lang: f"⚠️  Error al descargar las imágenes {lang} — se mantienen los visuales EN.",
         "dl_lang_done": lambda n, lang: f"✅ {n} archivos {lang} descargados (los géneros sin traducir quedan en EN)",
+        "theme_pkg_title": lambda lang: f"🎨  Logos de los temas de Recalbox ({lang})",
+        "theme_pkg_fail": "⚠️  Paquete de logos de temas no disponible — se mantienen los logos por defecto.",
+        "theme_pkg_uptodate": "✅ Logos de temas ya actualizados.",
+        "theme_pkg_starting": lambda n, f: f"   ⬇️  {n} tema(s), {f} archivo(s) por descargar…",
+        "theme_pkg_done": lambda n, t, lang: f"✅ {n} archivos descargados para {t} tema(s) ({lang})",
         "dl_fail_api": "❌ API de GitHub inaccesible. Verifica tu conexión a internet.",
         "github_rate_limit_msg": lambda reset_time: (
             f"⏳ Límite de solicitudes de GitHub alcanzado (cuota horaria de la "
@@ -4277,6 +4294,105 @@ def _download_defaults_lang_overlay(
 
     print(tr("dl_lang_done")(done, lang.upper()))
 
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  LOGOS DE THEME RECALBOX (paquet GitHub) -- Mode 1
+# ─────────────────────────────────────────────────────────────────────────────
+GITHUB_THEMES_RAW_BASE = GITHUB_RAW_BASE + "/_themes"
+_THEME_LANG_FOLDERS = ("fr", "es")
+
+
+def download_theme_logos(
+    sd_dir: Path,
+    progress_cb=None,
+    listen_keyboard: bool = False,
+    lang: str = "en",
+    themes=None,
+    force: bool = False,
+) -> int:
+    """
+    Telecharge le paquet de logos de themes Recalbox (GitHub, dossier _defaults/_themes/) dans
+    <sd_dir>/systems/_defaults/_themes/<theme>/ -- logos que le DMD affiche a la place des logos par defaut quand ce
+    theme est actif dans Recalbox (firmware v233, commande CMD=theme envoyee par dmd_udp_resync.py).
+
+    lang : "en" / "fr" / "es", LA MEME valeur que download_defaults(lang=...) -- les logos de base (variante US) sont
+    telecharges puis, si lang != "en", la surcharge <lang>/ du theme (seulement les logos qui different) les remplace
+    a plat, comme pour _defaults/<lang>/. themes : liste de dossiers de themes a installer (defaut : tous).
+    force : retelecharge meme si le marqueur _package.json indique un theme deja a jour.
+
+    Un seul fichier manifest.json decrit le paquet (aucun listing par l'API GitHub : quota 60 requetes/heure).
+    Best-effort : toute erreur est affichee, jamais levee -- les logos par defaut restent utilisables.
+    Retourne le nombre de fichiers telecharges.
+    """
+    import json
+    import urllib.request
+
+    themes_dir = sd_dir / "systems" / "_defaults" / "_themes"
+    sep("─")
+    print(f"\n{tr('theme_pkg_title')(lang.upper())}")
+    sep("─")
+    try:
+        req = urllib.request.Request(f"{GITHUB_THEMES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            manifest = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(tr("theme_pkg_fail"))
+        print(f"   {e}")
+        return 0
+
+    gen = manifest.get("generated")
+    q = urllib.request.quote
+    tasks: list = []
+    planned: list = []
+    for name, entry in sorted(manifest.get("themes", {}).items()):
+        if themes and name not in themes:
+            continue
+        tdir = themes_dir / name
+        marker = tdir / "_package.json"
+        key = {"generated": gen, "lang": lang, "n": len(entry.get("files", []))}
+        if not force and marker.exists() and (tdir / "_index.bin").exists():
+            try:
+                if json.loads(marker.read_text(encoding="utf-8")) == key:
+                    continue            # deja a jour, meme langue
+            except Exception:
+                pass
+        plan = {f: f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{q(f)}" for f in entry.get("files", []) + ["_index.bin"]}
+        if lang in _THEME_LANG_FOLDERS:
+            for f in entry.get("overlays", {}).get(lang, []):
+                plan[f] = f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{lang}/{q(f)}"   # remplace le logo de base (meme nom)
+        tdir.mkdir(parents=True, exist_ok=True)
+        for fname, url in plan.items():
+            tasks.append((url, tdir / fname, f"{name}/{fname}"))
+        planned.append((name, tdir, key, entry))
+    if not tasks:
+        print(tr("theme_pkg_uptodate"))
+        return 0
+
+    print(tr("theme_pkg_starting")(len(planned), len(tasks)))
+    PAUSE.start(listen_keyboard=listen_keyboard)
+    try:
+        done, failed = _parallel_download_batch(tasks, progress_cb, "download_theme_logos", skip_aborts=True)
+        for label in failed[:20]:
+            print(tr("dl_file_err")(label, "échec téléchargement"))
+    finally:
+        PAUSE.stop()
+
+    bad_themes = {lbl.split("/", 1)[0] for lbl in failed}
+    prefer = {"en": ["en", "us"], "fr": ["fr", "us"], "es": ["es", "us"]}.get(lang, ["en", "us"])
+    for name, tdir, key, entry in planned:
+        if name in bad_themes:
+            continue                    # pas de marqueur : sera retente au prochain lancement
+        try:
+            (tdir / "_package.json").write_text(json.dumps(key), encoding="utf-8")
+            (tdir / "_source.json").write_text(json.dumps({
+                "pipeline": manifest.get("pipeline"), "source": "package", "hub_version": entry.get("version"),
+                "packaged_from": entry.get("packaged_from"), "prefer": prefer, "converted": gen,
+                "logo_count": len(entry.get("files", [])),
+            }, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    print(tr("theme_pkg_done")(done, len(planned) - len(bad_themes), lang.upper()))
+    return done
 
 # ─────────────────────────────────────────────────────────────────────────────
 #  BANQUE DE GIFS (pack gratuit GitHub) -- plan Mode 1 / banque de GIFs
