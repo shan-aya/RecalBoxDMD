@@ -1,7 +1,29 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v56
+# Version actuelle : v64
+#
+# v64 - 2026-10-03 - safe-modify - LANGUE ET REGION A LA VOLEE (firmware v238 + script dmd_udp_resync v8) : plus de choix de langue pour les images. (1) download_defaults() telecharge TOUJOURS le jeu EN a plat PUIS les surcharges fr/ et es/ dans des SOUS-DOSSIERS _defaults/fr/ et _defaults/es/ (plus aplaties par-dessus la base) avec un _index.bin chacune ; le parametre lang est conserve mais ignore. (2) download_theme_logos() installe la base US + TOUTES les variantes du paquet (sous-dossiers l_<langue>/ et r_<region>/ avec leur _index.bin) ; marqueur sans langue. (3) compare_sd_with_theme_package() ne compare plus la langue. Le DMD choisit selon la langue et la region ANNONCEES par la Recalbox.
+#
+# v63 - 2026-10-03 - safe-modify - THEME PAR DEFAUT DE RECALBOX (recalbox-next, absent du hub et du dossier share/themes) : system_theme_names(), read_recalbox_active_theme() (emulationstation.theme.folder via SMB, "recalbox-next" si la cle est absente = defaut d'ES), convert_system_themes() (archive GitLab du depot recalbox/recalbox-themes, conversion EN LOCAL par theme_logos v2, deja a jour = ignore). Licence CC BY-NC-ND 4.0 : jamais dans le paquet GitHub.
+#
+# v62 - 2026-10-03 - safe-modify - find_dmd() / fw_version_num() : le toolkit lit la VERSION DU FIRMWARE FLASHE dans le DMD (champ fw_version de GET /load, firmware >= 2.37). Le DMD est cherche dans l'ordre : IP memorisee (prefs dmd_ip), 192.168.0.51/.52 (adresses constatees), puis balayage du /24 local (connexion TCP port 80 en parallele, 0,35 s, puis GET /load sur les seuls hotes qui repondent ; signature = champ "brightness"). Firmware < 2.37 : DMD reconnu mais version None (= anterieure a 2.37). Utilise par le GUI v100 pour comparer avec le dernier firmware publie.
+#
+# v61 - 2026-10-03 - safe-modify - check_for_updates() : verification discrete (6 s, silencieuse hors ligne) de la derniere version publiee. Boite a outils = derniere release GitHub (tag RecalBoxDMD_tool_vNNNN), firmware = docs/install/manifest.json (version lue dans le binaire par le workflow sync-installer-version.yml). Utilisee par le GUI v99 au demarrage.
+#
+# v60 - 2026-10-03 - safe-modify - download_theme_logos() : trace dans le journal des themes telecharges (nom + nombre de fichiers) et des themes deja a jour.
+#
+# v59 - 2026-10-03 - safe-modify - Mode 1 : choix des themes Recalbox a installer (demande utilisateur). write_dmd_theme_follow()
+#      (cle feat_theme_follow= de config.ini, option du firmware v234), list_recalbox_themes() (dossiers de themes installes sur la
+#      Recalbox, SMB puis SSH/SFTP), list_package_themes() (themes disponibles dans le paquet GitHub), match_recalbox_themes_to_package().
+#
+# v58 - 2026-10-03 - safe-modify - logos de theme : revision par theme + comparaison SD / paquet GitHub (demande utilisateur).
+#      Le manifeste du paquet porte une revision (entry["rev"]) par theme ; download_theme_logos() la recopie dans
+#      <theme>/_source.json (package_rev) et dans le marqueur _package.json (le marqueur ne depend plus de la date globale du
+#      manifeste : un theme inchange n'est plus retelecharge quand un autre theme change). Nouvelles fonctions
+#      fetch_theme_package_manifest() et compare_sd_with_theme_package() (fenetre Logos de theme : propose la MAJ de la SD).
+#
+# v57 - 2026-10-03 - safe-modify - LOGOS DE THEME RECALBOX (demande utilisateur, a ajouter au Mode 1) : download_theme_logos() telecharge le paquet publie sur GitHub (carte SD/systems/_defaults/_themes/ : manifest.json + logos de base US + surcharges fr/es a plat, generes par build_theme_package.py) dans systems/_defaults/_themes/<theme>/, DANS LA MEME LANGUE que les logos par defaut (parametre lang de download_defaults). Un seul fichier manifest.json (pas de listing API : quota 60/h). Telechargement parallele (_parallel_download_batch), marqueur _package.json par theme (generated+langue : theme deja a jour = saute), best-effort comme la surcharge de langue des defauts. Appele par le GUI (Mode 1, juste apres download_defaults).
 #
 # v56 - 2026-09-30 - safe-modify - BUG UTILISATEUR (toolkit build 8055 : carte SD 16 Go FAT32 reconnue par
 #      Windows (lettre F:, DriveType=2, FAT32) mais pas listee par le toolkit). Cause NON reproduite ; le filtre
@@ -947,6 +969,11 @@ TRANSLATIONS = {
         "dl_lang_title": lambda lang: f"🌐  Téléchargement des images systèmes traduites ({lang})",
         "dl_lang_fail": lambda lang: f"⚠️  Échec du téléchargement des images {lang} — les visuels EN restent en place.",
         "dl_lang_done": lambda n, lang: f"✅ {n} fichiers {lang} téléchargés (les genres non traduits restent en EN)",
+        "theme_pkg_title": lambda lang: f"🎨  Logos des thèmes Recalbox ({lang})",
+        "theme_pkg_fail": "⚠️  Paquet de logos de thèmes indisponible — les logos par défaut restent en place.",
+        "theme_pkg_uptodate": "✅ Logos de thèmes déjà à jour.",
+        "theme_pkg_starting": lambda n, f: f"   ⬇️  {n} thème(s), {f} fichier(s) à télécharger…",
+        "theme_pkg_done": lambda n, t, lang: f"✅ {n} fichiers téléchargés pour {t} thème(s) ({lang})",
         "dl_fail_api": "❌ API GitHub inaccessible. Vérifiez votre connexion internet.",
         "github_rate_limit_msg": lambda reset_time: (
             f"⏳ Limite de requêtes GitHub atteinte (quota horaire de l'API, "
@@ -1201,6 +1228,11 @@ TRANSLATIONS = {
         "dl_lang_title": lambda lang: f"🌐  Downloading translated system images ({lang})",
         "dl_lang_fail": lambda lang: f"⚠️  Failed to download {lang} images — EN visuals remain in place.",
         "dl_lang_done": lambda n, lang: f"✅ {n} {lang} files downloaded (untranslated genres stay EN)",
+        "theme_pkg_title": lambda lang: f"🎨  Recalbox theme logos ({lang})",
+        "theme_pkg_fail": "⚠️  Theme logo package unavailable — default logos stay in place.",
+        "theme_pkg_uptodate": "✅ Theme logos already up to date.",
+        "theme_pkg_starting": lambda n, f: f"   ⬇️  {n} theme(s), {f} file(s) to download…",
+        "theme_pkg_done": lambda n, t, lang: f"✅ {n} files downloaded for {t} theme(s) ({lang})",
         "dl_fail_api": "❌ GitHub API unreachable. Check your internet connection.",
         "github_rate_limit_msg": lambda reset_time: (
             f"⏳ GitHub API rate limit reached (hourly quota, 60 requests/hour "
@@ -1455,6 +1487,11 @@ TRANSLATIONS = {
         "dl_lang_title": lambda lang: f"🌐  Descargando imágenes de sistemas traducidas ({lang})",
         "dl_lang_fail": lambda lang: f"⚠️  Error al descargar las imágenes {lang} — se mantienen los visuales EN.",
         "dl_lang_done": lambda n, lang: f"✅ {n} archivos {lang} descargados (los géneros sin traducir quedan en EN)",
+        "theme_pkg_title": lambda lang: f"🎨  Logos de los temas de Recalbox ({lang})",
+        "theme_pkg_fail": "⚠️  Paquete de logos de temas no disponible — se mantienen los logos por defecto.",
+        "theme_pkg_uptodate": "✅ Logos de temas ya actualizados.",
+        "theme_pkg_starting": lambda n, f: f"   ⬇️  {n} tema(s), {f} archivo(s) por descargar…",
+        "theme_pkg_done": lambda n, t, lang: f"✅ {n} archivos descargados para {t} tema(s) ({lang})",
         "dl_fail_api": "❌ API de GitHub inaccesible. Verifica tu conexión a internet.",
         "github_rate_limit_msg": lambda reset_time: (
             f"⏳ Límite de solicitudes de GitHub alcanzado (cuota horaria de la "
@@ -2012,6 +2049,28 @@ def write_dmd_recalbox_ip(sd_dir: Path, ip: str) -> None:
                 break
     if not found:
         lines.append(f"recalbox_ip={ip}")
+    cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_dmd_theme_follow(sd_dir: Path, enabled: bool) -> None:
+    """
+    Ecrit/patch la cle "feat_theme_follow=" (1/0) dans sd_dir/config.ini (meme logique lecture-modification-ecriture que
+    write_dmd_language()). Option "suivi du theme Recalbox" du firmware (v234+) : 1 = le DMD affiche les logos du theme actif
+    dans Recalbox quand ils sont sur la SD ; 0 = logos par defaut uniquement. Absente = actif (comportement v233).
+    """
+    cfg_path = sd_dir / "config.ini"
+    value = "1" if enabled else "0"
+    lines: list[str] = []
+    found = False
+    if cfg_path.exists():
+        lines = cfg_path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if line.startswith("feat_theme_follow="):
+                lines[i] = f"feat_theme_follow={value}"
+                found = True
+                break
+    if not found:
+        lines.append(f"feat_theme_follow={value}")
     cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -4216,8 +4275,9 @@ def download_defaults(
 
     print(tr("dl_done")(done))
 
-    if lang in ("fr", "es"):
-        _download_defaults_lang_overlay(defaults_dir, lang, progress_cb, listen_keyboard)
+    # v64 -- langue a la volee : les surcharges fr/ et es/ sont TOUJOURS installees (sous-dossiers), le DMD choisit selon la langue de la Recalbox
+    for _lg in ("fr", "es"):
+        _download_defaults_lang_overlay(defaults_dir, _lg, progress_cb, listen_keyboard)
 
 
 def _download_defaults_lang_overlay(
@@ -4260,8 +4320,11 @@ def _download_defaults_lang_overlay(
         and Path(f["name"]).suffix.lower() in (".png", ".gif", ".raw565")
     ]
 
+    # v64 : sous-dossier _defaults/<lang>/ (plus aplati sur la base) + _index.bin pour que le firmware n'ouvre pas un fichier absent
+    lang_dir = defaults_dir / lang
+    lang_dir.mkdir(parents=True, exist_ok=True)
     tasks = [
-        (f"{raw_base}/{urllib.request.quote(f['name'])}", defaults_dir / f["name"], f["name"])
+        (f"{raw_base}/{urllib.request.quote(f['name'])}", lang_dir / f["name"], f["name"])
         for f in media_files
     ]
 
@@ -4275,7 +4338,429 @@ def _download_defaults_lang_overlay(
     finally:
         PAUSE.stop()
 
+    try:
+        import theme_logos as _tl
+        _tl.write_index(str(lang_dir))
+    except Exception as e:
+        print(f"   ⚠️  index {lang}/ non ecrit ({type(e).__name__}: {e}) -- le DMD cherchera les fichiers directement")
     print(tr("dl_lang_done")(done, lang.upper()))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  LOGOS DE THEME RECALBOX (paquet GitHub) -- Mode 1
+# ─────────────────────────────────────────────────────────────────────────────
+GITHUB_THEMES_RAW_BASE = GITHUB_RAW_BASE + "/_themes"
+_THEME_LANG_FOLDERS = ("fr", "es")
+
+
+def download_theme_logos(
+    sd_dir: Path,
+    progress_cb=None,
+    listen_keyboard: bool = False,
+    lang: str = "en",
+    themes=None,
+    force: bool = False,
+) -> int:
+    """
+    Telecharge le paquet de logos de themes Recalbox (GitHub, dossier _defaults/_themes/) dans
+    <sd_dir>/systems/_defaults/_themes/<theme>/ -- logos que le DMD affiche a la place des logos par defaut quand ce
+    theme est actif dans Recalbox (firmware v233, commande CMD=theme envoyee par dmd_udp_resync.py).
+
+    lang : "en" / "fr" / "es", LA MEME valeur que download_defaults(lang=...) -- les logos de base (variante US) sont
+    telecharges puis, si lang != "en", la surcharge <lang>/ du theme (seulement les logos qui different) les remplace
+    a plat, comme pour _defaults/<lang>/. themes : liste de dossiers de themes a installer (defaut : tous).
+    force : retelecharge meme si le marqueur _package.json indique un theme deja a jour.
+
+    Un seul fichier manifest.json decrit le paquet (aucun listing par l'API GitHub : quota 60 requetes/heure).
+    Best-effort : toute erreur est affichee, jamais levee -- les logos par defaut restent utilisables.
+    Retourne le nombre de fichiers telecharges.
+    """
+    import json
+    import urllib.request
+
+    themes_dir = sd_dir / "systems" / "_defaults" / "_themes"
+    sep("─")
+    print(f"\n{tr('theme_pkg_title')(lang.upper())}")
+    sep("─")
+    try:
+        req = urllib.request.Request(f"{GITHUB_THEMES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            manifest = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(tr("theme_pkg_fail"))
+        print(f"   {e}")
+        return 0
+
+    gen = manifest.get("generated")
+    q = urllib.request.quote
+    tasks: list = []
+    planned: list = []
+    uptodate_names: list = []
+    for name, entry in sorted(manifest.get("themes", {}).items()):
+        if themes and name not in themes:
+            continue
+        tdir = themes_dir / name
+        marker = tdir / "_package.json"
+        key = {"rev": entry.get("rev") or gen, "n": len(entry.get("files", [])) + sum(len(v) for v in (entry.get("overlays") or {}).values())}
+        if not force and marker.exists() and (tdir / "_index.bin").exists():
+            try:
+                if json.loads(marker.read_text(encoding="utf-8")) == key:
+                    uptodate_names.append(name)
+                    continue            # deja a jour, meme langue
+            except Exception:
+                pass
+        plan = {f: f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{q(f)}" for f in entry.get("files", []) + ["_index.bin"]}
+        # v64 : toutes les variantes (l_<langue>/ et r_<region>/), chacune avec son index -- le DMD choisit selon la Recalbox
+        for code, files in (entry.get("overlays") or {}).items():
+            if not re.fullmatch(r"[lr]_[a-z]{2}", code):
+                continue            # ancien format (fr / es a plat) : ignore, la base US suffit
+            for f in list(files) + ["_index.bin"]:
+                plan[f"{code}/{f}"] = f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{code}/{q(f)}"
+        tdir.mkdir(parents=True, exist_ok=True)
+        for fname, url in plan.items():
+            (tdir / fname).parent.mkdir(parents=True, exist_ok=True)
+            tasks.append((url, tdir / fname, f"{name}/{fname}"))
+        planned.append((name, tdir, key, entry))
+    if uptodate_names:
+        print(f"   = deja a jour (non retelecharges) : {', '.join(uptodate_names)}")
+    if not tasks:
+        print(tr("theme_pkg_uptodate"))
+        return 0
+
+    print(tr("theme_pkg_starting")(len(planned), len(tasks)))
+    for _name, _tdir, _key, _entry in planned:
+        _n = sum(1 for _t in tasks if _t[2].startswith(_name + "/"))
+        print(f"   • {_name} — {_n} fichier(s) vers {_tdir}")
+    PAUSE.start(listen_keyboard=listen_keyboard)
+    try:
+        done, failed = _parallel_download_batch(tasks, progress_cb, "download_theme_logos", skip_aborts=True)
+        for label in failed[:20]:
+            print(tr("dl_file_err")(label, "échec téléchargement"))
+    finally:
+        PAUSE.stop()
+
+    bad_themes = {lbl.split("/", 1)[0] for lbl in failed}
+    for name, tdir, key, entry in planned:
+        if name in bad_themes:
+            continue                    # pas de marqueur : sera retente au prochain lancement
+        try:
+            (tdir / "_package.json").write_text(json.dumps(key), encoding="utf-8")
+            (tdir / "_source.json").write_text(json.dumps({
+                "pipeline": manifest.get("pipeline"), "source": "package", "hub_version": entry.get("version"),
+                "packaged_from": entry.get("packaged_from"), "converted": gen,
+                "logo_count": len(entry.get("files", [])), "package_rev": entry.get("rev"),
+                "overlays": {k: len(v) for k, v in (entry.get("overlays") or {}).items()},
+            }, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    print(tr("theme_pkg_done")(done, len(planned) - len(bad_themes), lang.upper()))
+    return done
+
+def fetch_theme_package_manifest(timeout: int = 20):
+    """Manifeste du paquet de logos de themes publie sur GitHub (dict) ou None si injoignable."""
+    import json
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"{GITHUB_THEMES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+UPDATE_MANIFEST_URL = "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json"
+UPDATE_RELEASES_API = "https://api.github.com/repos/shan-aya/RecalBoxDMD/releases/latest"
+UPDATE_INSTALLER_URL = "https://shan-aya.github.io/RecalBoxDMD/install/"
+UPDATE_RELEASES_PAGE = "https://github.com/shan-aya/RecalBoxDMD/releases/latest"
+
+
+def check_for_updates(current_build, timeout: int = 6) -> dict:
+    """Derniere version publiee, sans jamais lever d'exception (hors ligne => champs None).
+
+    Retourne {toolkit_latest: "9860"|None, toolkit_newer: bool, toolkit_url: str, firmware_latest: "2.36"|None, installer_url: str}.
+    toolkit_newer : le numero de build de la derniere release est strictement superieur a current_build."""
+    import json
+    import re
+    import urllib.request
+    out = {"toolkit_latest": None, "toolkit_newer": False, "toolkit_url": UPDATE_RELEASES_PAGE,
+           "firmware_latest": None, "installer_url": UPDATE_INSTALLER_URL}
+
+    def _get(url):
+        req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    try:
+        v = str(_get(UPDATE_MANIFEST_URL).get("version", "")).strip()
+        if re.fullmatch(r"\d+\.\d{2}", v):
+            out["firmware_latest"] = v
+    except Exception:
+        pass
+    try:
+        rel = _get(UPDATE_RELEASES_API)
+        m = re.search(r"_v(\d+)$", str(rel.get("tag_name", "")))
+        if m:
+            out["toolkit_latest"] = m.group(1)
+            out["toolkit_url"] = rel.get("html_url") or UPDATE_RELEASES_PAGE
+            try:
+                out["toolkit_newer"] = int(m.group(1)) > int(str(current_build))
+            except ValueError:
+                pass
+    except Exception:
+        pass
+    return out
+
+
+def fw_version_num(v) -> int:
+    """"2.37" -> 237 ; 0 si absent ou invalide."""
+    import re
+    m = re.fullmatch(r"(\d+)\.(\d{2})", str(v or "").strip())
+    return int(m.group(1)) * 100 + int(m.group(2)) if m else 0
+
+
+def _dmd_port_open(ip: str, timeout: float) -> bool:
+    import socket
+    try:
+        with socket.create_connection((ip, 80), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def _dmd_probe(ip: str, timeout: float = 8.0):
+    """GET /load : {ip, version} si l'hote est un DMD (signature : champ brightness), sinon None."""
+    import json
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"http://{ip}/load", headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            d = json.loads(resp.read(200000).decode("utf-8", "replace"))
+        if isinstance(d, dict) and "brightness" in d:
+            v = str(d.get("fw_version") or "").strip()
+            return {"ip": ip, "version": v or None}
+    except Exception:
+        pass
+    return None
+
+
+def find_dmd(known_ip=None, scan_timeout: float = 0.35):
+    """Trouve le DMD sur le reseau local et lit sa version de firmware (None si introuvable, jamais d'exception).
+
+    Ordre : IP memorisee, 192.168.0.51 / .52, puis balayage du /24 de la carte reseau principale (connexion TCP seule puis
+    GET /load sur les hotes qui repondent). Lecture par le RESEAU (Wi-Fi), jamais par le port serie : le toolkit n'est pas
+    branche au DMD en usage normal. Cas courant (IP memorisee) = une seule requete HTTP."""
+    import socket
+    from concurrent.futures import ThreadPoolExecutor
+    try:
+        tried = []
+        # UNE seule requete par adresse candidate (pas de test de port separe) : le serveur web du DMD est mono-tache et fragile
+        # sous rafale de connexions (constate le 03/10 : plusieurs sondages rapproches pendant la lecture d'un GIF ont retarde
+        # la reception du DMD d'environ 18 s pendant quelques minutes, retabli seul ensuite).
+        for ip in [known_ip, "192.168.0.51", "192.168.0.52"]:
+            if ip and ip not in tried:
+                tried.append(ip)
+                r = _dmd_probe(ip, 6.0)
+                if r:
+                    return r
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("10.255.255.255", 1))   # aucun paquet envoye : sert a connaitre l'interface principale
+            local = s.getsockname()[0]
+            s.close()
+        except OSError:
+            return None
+        prefix = local.rsplit(".", 1)[0]
+        hosts = [f"{prefix}.{i}" for i in range(1, 255) if f"{prefix}.{i}" not in tried]
+        with ThreadPoolExecutor(max_workers=64) as ex:
+            opened = [h for h, ok in zip(hosts, ex.map(lambda h: _dmd_port_open(h, scan_timeout), hosts)) if ok]
+        for h in opened:
+            r = _dmd_probe(h, 5.0)
+            if r:
+                return r
+    except Exception:
+        pass
+    return None
+
+
+def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:
+    """Compare les themes presents dans <root>/systems/_defaults/_themes/ (carte SD ou dossier de travail) avec le paquet GitHub.
+
+    Retourne une liste de dicts {theme, state, detail, sd_version, pkg_version} pour les themes DU PAQUET deja presents :
+      MAJ      : le paquet a une revision plus recente (ou une autre langue) que la copie de la SD
+      INCONNU  : la version de la copie n'est pas connue (copie manuelle, ancien format de marqueur) -> a verifier / mettre a jour
+      A JOUR   : meme revision et meme langue
+      LOCAL    : theme converti localement par la fenetre (source hub/rb) : pas compare au paquet
+    Les themes du paquet absents de la SD ne sont pas listes (rien a mettre a jour)."""
+    import json
+    themes_dir = Path(root) / "systems" / "_defaults" / "_themes"
+    out = []
+    for name, entry in sorted((manifest or {}).get("themes", {}).items()):
+        tdir = themes_dir / name
+        if not tdir.is_dir():
+            continue
+        try:
+            src = json.loads((tdir / "_source.json").read_text(encoding="utf-8"))
+        except Exception:
+            src = None
+        try:
+            marker = json.loads((tdir / "_package.json").read_text(encoding="utf-8"))
+        except Exception:
+            marker = None
+        pkg_v = entry.get("version")
+        sd_v = (src or {}).get("hub_version")
+        row = {"theme": name, "sd_version": sd_v, "pkg_version": pkg_v}
+        if src and src.get("source") in ("hub", "rb"):
+            row.update(state="LOCAL", detail="converti localement (non comparé au paquet)")
+        elif not src or not src.get("package_rev"):
+            row.update(state="INCONNU", detail="version inconnue (copie manuelle ou ancien format)")
+        elif src.get("package_rev") != entry.get("rev"):
+            row.update(state="MAJ", detail=f"v{sd_v} → v{pkg_v}" if str(sd_v) != str(pkg_v) else "paquet régénéré")
+        else:
+            row.update(state="A JOUR", detail=f"v{sd_v}")
+        out.append(row)
+    return out
+
+
+RECALBOX_THEMES_SSH_PATH = "/recalbox/share/themes"
+
+
+def _package_theme_name(folder: str) -> str:
+    """Meme assainissement que theme_logos.theme_dir_name() / le firmware : [A-Za-z0-9._-], 31 car. max."""
+    import re
+    clean = re.sub(r"[^A-Za-z0-9._-]", "", folder or "")[:31]
+    return "" if clean in ("", ".", "..") else clean
+
+
+def list_recalbox_themes(recalbox_host: str) -> tuple:
+    r"""
+    Themes installes sur la Recalbox (dossiers de /recalbox/share/themes contenant theme.xml). SMB (\\<host>\share\themes) en
+    priorite, repli SSH/SFTP (identifiants par defaut Recalbox). Retourne (noms tries, methode) ; ([], None) si la Recalbox est
+    injoignable ou si aucune des deux methodes n'aboutit (le Mode 1 propose alors la liste du depot).
+    """
+    if not recalbox_host:
+        return ([], None)
+    try:
+        base = Path(rf"\\{recalbox_host}\share\themes")
+        if base.is_dir():
+            return (sorted(p.name for p in base.iterdir() if p.is_dir() and (p / "theme.xml").is_file()), "smb")
+    except OSError:
+        pass
+    client = _ssh_connect_recalbox(recalbox_host)
+    if client is None:
+        return ([], None)
+    try:
+        import stat as stat_module
+        sftp = client.open_sftp()
+        try:
+            names = []
+            for attr in sftp.listdir_attr(RECALBOX_THEMES_SSH_PATH):
+                if stat_module.S_ISDIR(attr.st_mode):
+                    try:
+                        sftp.stat(f"{RECALBOX_THEMES_SSH_PATH}/{attr.filename}/theme.xml")
+                        names.append(attr.filename)
+                    except IOError:
+                        pass
+            return (sorted(names), "ssh")
+        finally:
+            sftp.close()
+    except Exception:
+        return ([], None)
+    finally:
+        client.close()
+
+
+def list_package_themes(manifest: Optional[dict] = None) -> list:
+    """Themes du paquet GitHub : liste de dicts {name, version, size_mb, variants} triee par nom ([] si le depot est injoignable)."""
+    if manifest is None:
+        manifest = fetch_theme_package_manifest()
+    out = []
+    for name, e in sorted((manifest or {}).get("themes", {}).items(), key=lambda kv: kv[0].lower()):
+        out.append({"name": name, "version": e.get("version"), "size_mb": (e.get("bytes") or 0) / 1e6, "variants": e.get("variants") or {}})
+    return out
+
+
+def system_theme_names() -> list:
+    """Themes fournis avec Recalbox, absents du hub (ex. recalbox-next) : convertis en local depuis GitLab."""
+    try:
+        import theme_logos as tl
+        return list(tl.SYSTEM_THEMES)
+    except Exception:
+        return []
+
+
+def read_recalbox_active_theme(recalbox_host: str):
+    r"""emulationstation.theme.folder de la Recalbox (SMB \\<host>\share\system\recalbox.conf). Cle absente = theme par defaut d'ES
+    ("recalbox-next") ; None si le fichier est illisible."""
+    try:
+        p = Path(rf"\\{recalbox_host}\share\system\recalbox.conf")
+        if not p.is_file():
+            return None
+        val = None
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if line.startswith("emulationstation.theme.folder="):
+                val = line.split("=", 1)[1].strip()
+        return val if val is not None else "recalbox-next"
+    except OSError:
+        return None
+
+
+def convert_system_themes(sd_dir: Path, names: list, log=print) -> int:
+    """Convertit en local (logos du theme -> .raw565) les themes SYSTEME demandes dans <sd_dir>/systems/_defaults/_themes/<theme>/.
+    Telecharge l'archive GitLab du theme (~26 Mo, cache). Deja a jour (meme version + meme rendu) = ignore. Best-effort : erreur
+    affichee, jamais levee. Retourne le nombre de themes convertis. Licence CC BY-NC-ND : usage personnel, ne pas redistribuer."""
+    import json
+    done = 0
+    try:
+        import theme_logos as tl
+    except Exception as e:
+        log(f"[THEMES] conversion des themes systeme impossible ({type(e).__name__}: {e})")
+        return 0
+    wanted = [n for n in names if n in tl.SYSTEM_THEMES]
+    if not wanted:
+        return 0
+    try:
+        cat = {h["folder"]: h for h in tl.system_catalog(log)}
+    except Exception as e:
+        log(f"[THEMES] catalogue des themes systeme injoignable : {e}")
+        return 0
+    known = tl.known_systems_from_dir(str(sd_dir / "systems" / "_defaults"))
+    for name in wanted:
+        h = cat.get(name)
+        if not h:
+            log(f"[THEMES] theme systeme {name} : GitLab injoignable")
+            continue
+        out = sd_dir / "systems" / "_defaults" / "_themes" / tl.theme_dir_name(name)
+        try:
+            src_json = json.loads((out / "_source.json").read_text(encoding="utf-8"))
+        except Exception:
+            src_json = {}
+        if src_json.get("pipeline", 0) >= tl.PIPELINE_VERSION and str(src_json.get("hub_version")) == str(h["version"]) and (out / "_index.bin").exists():
+            log(f"[THEMES] {name} : deja converti et a jour ({h['version']})")
+            continue
+        try:
+            log(f"[THEMES] {name} : telechargement depuis GitLab et conversion locale (licence {h['license']} : usage personnel, ne pas redistribuer)")
+            src, _rf = tl.open_hub_source(h, log=log)
+            tl.convert_theme(src, str(out), known, log=log, hub_info={"hub_version": h["version"], "zip": h["zips"][0]}, source_label="hub")
+            done += 1
+        except Exception as e:
+            log(f"[THEMES] {name} : ECHEC ({type(e).__name__}: {e})")
+    return done
+
+
+def match_recalbox_themes_to_package(rb_names: list, package_names: list) -> tuple:
+    """Rapproche les themes de la Recalbox de ceux du depot (nom assaini, insensible a la casse).
+    Retourne (themes_du_depot_installes_sur_la_Recalbox, themes_de_la_Recalbox_absents_du_depot)."""
+    by_lower = {n.lower(): n for n in package_names}
+    found, missing = [], []
+    for rb in rb_names:
+        hit = by_lower.get(_package_theme_name(rb).lower())
+        if hit:
+            if hit not in found:
+                found.append(hit)
+        else:
+            missing.append(rb)
+    return (found, missing)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

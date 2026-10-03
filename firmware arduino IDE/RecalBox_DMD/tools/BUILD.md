@@ -30,7 +30,7 @@ same `.spec` with a 3.12 interpreter (`py -3.12 -m PyInstaller ...`) works
 with no changes.
 
 Both `Pillow` and `Markdown` must be installed in the interpreter you build
-with (`pip install Pillow Markdown`) — `Markdown` in particular is easy to
+with (`pip install Pillow Markdown resvg-py numpy` -- `resvg-py` and `numpy` are needed since GUI v81 for the "Recalbox theme logos" window; if the exe lacks them, add `--collect-all resvg_py` to the PyInstaller command) — `Markdown` in particular is easy to
 miss since it's only imported by `RecalBoxDMD_md_renderer.py` (renders the
 HELP tab / README).
 
