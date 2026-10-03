@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v84
+# Version actuelle : v85
+#
+# v85 — 2026-10-03 — safe-modify — Libelle du bouton de la fenetre des themes : « Logos de theme Recalbox… » -> « Gestion des themes Recalbox… » (EN : Recalbox themes management…, ES : Gestion de temas Recalbox…). Aucun autre changement.
 #
 # v84 — 2026-10-03 — safe-modify — MODE 1 : traces dans le journal pour les themes Recalbox (demande utilisateur) : choix de l'utilisateur (suivi oui/non, themes de la Recalbox, absents du depot, themes retenus) rejoues au debut du pipeline ; resume du dossier de travail apres le telechargement depuis le depot ; resume « themes presents sur la carte SD (copies/attendus) » apres la copie finale vers la SD.
 #
@@ -6391,7 +6393,7 @@ class RetroBoxLEDGui:
 
     def _theme_logos_btn_text(self) -> str:
         # v81 -- libelle du bouton Logos de theme (textes propres au module, pas dans UI_TRANSLATIONS)
-        labels = {"fr": "Logos de thème Recalbox…", "en": "Recalbox theme logos…", "es": "Logos de tema Recalbox…"}
+        labels = {"fr": "Gestion des thèmes Recalbox…", "en": "Recalbox themes management…", "es": "Gestión de temas Recalbox…"}
         try:
             return labels.get(self.lang_var.get(), labels["fr"])
         except Exception:
