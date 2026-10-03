@@ -1,5 +1,5 @@
-"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v12, 2026-10-03).
-Historique : v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. safe-modify, sauvegardes dans _backups/.
+"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v13, 2026-10-03).
+Historique : v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. safe-modify, sauvegardes dans _backups/.
 
 
 Verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour la
@@ -199,6 +199,7 @@ class ThemeLogosWindow:
         self.work_default = self.sd_dir / "systems" / "_defaults"
         self.sd_root = None
         self.on_sd = False
+        self._no_logos = {}      # themes dont la conversion a echoue faute de logo de systeme (cette session)
         self.default_dir = self.sd_dir / "systems" / "_defaults"
         self.known = tl.known_systems_from_dir(str(self.default_dir))
         self.q: "queue.Queue" = queue.Queue()
@@ -478,10 +479,15 @@ class ThemeLogosWindow:
 
     def _apply_package_state(self, merged, lang):
         """Themes de la carte SD plus anciens que le paquet GitHub (ou de version inconnue) : etat MAJ dans le tableau."""
-        if not self.on_sd:
-            return
         self.pkg_manifest = self.tkmod.fetch_theme_package_manifest()
-        if not self.pkg_manifest:
+        # themes sans logo de systeme exploitable (liste du paquet + echecs de conversion de cette session) : SANS LOGOS, pas "jamais converti"
+        skipped = dict((self.pkg_manifest or {}).get("skipped", {}))
+        skipped.update(getattr(self, "_no_logos", {}))
+        for folder, why in skipped.items():
+            m = merged.get(folder)
+            if m and m["state"] == "NOUVEAU":
+                m["state"], m["detail"] = "SANS LOGOS", why
+        if not self.on_sd or not self.pkg_manifest:
             return
         by_dir = {self.tl.theme_dir_name(f): f for f in merged}
         for r in self.tkmod.compare_sd_with_theme_package(self.sd_root, self.pkg_manifest, lang):
@@ -669,6 +675,8 @@ class ThemeLogosWindow:
             except Exception as e:
                 ko += 1
                 self._log(f"ÉCHEC {folder} : {e}")
+                if "aucun logo" in str(e):
+                    self._no_logos[folder] = "aucun logo de système exploitable"
         self._post("status", self.tr["convert_done"].format(ok=ok, ko=ko))
         self._post("busy", False)
         # planche de controle du dernier theme converti, puis rafraichit l'etat (les themes convertis passent en "A JOUR")

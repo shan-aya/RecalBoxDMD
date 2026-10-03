@@ -11,7 +11,7 @@ Le toolkit (Mode 1) telecharge manifest.json puis les fichiers de la langue choi
 Les mises a jour / ajouts ulterieurs se font par la fenetre "Logos de theme Recalbox" (theme_logos.py).
 
 Usage : python build_theme_package.py <dossier de sortie _themes> [--known <dossier _defaults>] [--only theme1,theme2]
-Dependances : resvg-py, numpy, pillow.   safe-modify -- v4 - manifest : champ rev (revision du contenu de chaque theme, comparee par le toolkit avec la SD). v3 : champ variants (langues/regions proposees par theme). v2 - 2026-10-03 - fr/es utilisent la region eu (consoles europeennes), base = us. v1 : creation. Sauvegarde : _backups/build_theme_package.py.v1_20261003.bak
+Dependances : resvg-py, numpy, pillow.   safe-modify -- v5 - manifest : skipped (themes du hub sans logo de systeme). v4 - manifest : champ rev (revision du contenu de chaque theme, comparee par le toolkit avec la SD). v3 : champ variants (langues/regions proposees par theme). v2 - 2026-10-03 - fr/es utilisent la region eu (consoles europeennes), base = us. v1 : creation. Sauvegarde : _backups/build_theme_package.py.v1_20261003.bak
 """
 import argparse
 import hashlib
@@ -80,6 +80,7 @@ def build(out_root, known_dir, only=None, rb_root=None, log=print):
         base = by_lang["en"]
         if not base:
             log(f"[{folder}] aucun logo de systeme : ignore")
+            manifest.setdefault("skipped", {})[folder] = "aucun logo de système exploitable"   # affiche par le toolkit (SANS LOGOS)
             continue
         name = tl.theme_dir_name(folder)
         out = os.path.join(out_root, name)
