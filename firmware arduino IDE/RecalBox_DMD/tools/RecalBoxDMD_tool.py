@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v62
+# Version actuelle : v63
+#
+# v63 - 2026-10-03 - safe-modify - THEME PAR DEFAUT DE RECALBOX (recalbox-next, absent du hub et du dossier share/themes) : system_theme_names(), read_recalbox_active_theme() (emulationstation.theme.folder via SMB, "recalbox-next" si la cle est absente = defaut d'ES), convert_system_themes() (archive GitLab du depot recalbox/recalbox-themes, conversion EN LOCAL par theme_logos v2, deja a jour = ignore). Licence CC BY-NC-ND 4.0 : jamais dans le paquet GitHub.
 #
 # v62 - 2026-10-03 - safe-modify - find_dmd() / fw_version_num() : le toolkit lit la VERSION DU FIRMWARE FLASHE dans le DMD (champ fw_version de GET /load, firmware >= 2.37). Le DMD est cherche dans l'ordre : IP memorisee (prefs dmd_ip), 192.168.0.51/.52 (adresses constatees), puis balayage du /24 local (connexion TCP port 80 en parallele, 0,35 s, puis GET /load sur les seuls hotes qui repondent ; signature = champ "brightness"). Firmware < 2.37 : DMD reconnu mais version None (= anterieure a 2.37). Utilise par le GUI v100 pour comparer avec le dernier firmware publie.
 #
@@ -4662,6 +4664,75 @@ def list_package_themes(manifest: Optional[dict] = None) -> list:
     for name, e in sorted((manifest or {}).get("themes", {}).items(), key=lambda kv: kv[0].lower()):
         out.append({"name": name, "version": e.get("version"), "size_mb": (e.get("bytes") or 0) / 1e6, "variants": e.get("variants") or {}})
     return out
+
+
+def system_theme_names() -> list:
+    """Themes fournis avec Recalbox, absents du hub (ex. recalbox-next) : convertis en local depuis GitLab."""
+    try:
+        import theme_logos as tl
+        return list(tl.SYSTEM_THEMES)
+    except Exception:
+        return []
+
+
+def read_recalbox_active_theme(recalbox_host: str):
+    r"""emulationstation.theme.folder de la Recalbox (SMB \\<host>\share\system\recalbox.conf). Cle absente = theme par defaut d'ES
+    ("recalbox-next") ; None si le fichier est illisible."""
+    try:
+        p = Path(rf"\\{recalbox_host}\share\system\recalbox.conf")
+        if not p.is_file():
+            return None
+        val = None
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if line.startswith("emulationstation.theme.folder="):
+                val = line.split("=", 1)[1].strip()
+        return val if val is not None else "recalbox-next"
+    except OSError:
+        return None
+
+
+def convert_system_themes(sd_dir: Path, names: list, log=print) -> int:
+    """Convertit en local (logos du theme -> .raw565) les themes SYSTEME demandes dans <sd_dir>/systems/_defaults/_themes/<theme>/.
+    Telecharge l'archive GitLab du theme (~26 Mo, cache). Deja a jour (meme version + meme rendu) = ignore. Best-effort : erreur
+    affichee, jamais levee. Retourne le nombre de themes convertis. Licence CC BY-NC-ND : usage personnel, ne pas redistribuer."""
+    import json
+    done = 0
+    try:
+        import theme_logos as tl
+    except Exception as e:
+        log(f"[THEMES] conversion des themes systeme impossible ({type(e).__name__}: {e})")
+        return 0
+    wanted = [n for n in names if n in tl.SYSTEM_THEMES]
+    if not wanted:
+        return 0
+    try:
+        cat = {h["folder"]: h for h in tl.system_catalog(log)}
+    except Exception as e:
+        log(f"[THEMES] catalogue des themes systeme injoignable : {e}")
+        return 0
+    known = tl.known_systems_from_dir(str(sd_dir / "systems" / "_defaults"))
+    for name in wanted:
+        h = cat.get(name)
+        if not h:
+            log(f"[THEMES] theme systeme {name} : GitLab injoignable")
+            continue
+        out = sd_dir / "systems" / "_defaults" / "_themes" / tl.theme_dir_name(name)
+        try:
+            src_json = json.loads((out / "_source.json").read_text(encoding="utf-8"))
+        except Exception:
+            src_json = {}
+        if src_json.get("pipeline", 0) >= tl.PIPELINE_VERSION and str(src_json.get("hub_version")) == str(h["version"]) and (out / "_index.bin").exists():
+            log(f"[THEMES] {name} : deja converti et a jour ({h['version']})")
+            continue
+        try:
+            log(f"[THEMES] {name} : telechargement depuis GitLab et conversion locale (licence {h['license']} : usage personnel, ne pas redistribuer)")
+            src, _rf = tl.open_hub_source(h, log=log)
+            tl.convert_theme(src, str(out), known, log=log, hub_info={"hub_version": h["version"], "zip": h["zips"][0]}, source_label="hub")
+            done += 1
+        except Exception as e:
+            log(f"[THEMES] {name} : ECHEC ({type(e).__name__}: {e})")
+    return done
 
 
 def match_recalbox_themes_to_package(rb_names: list, package_names: list) -> tuple:

@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v100
+# Version actuelle : v101
+#
+# v101 - 2026-10-03 - safe-modify - THEME PAR DEFAUT DE RECALBOX (recalbox-next) : propose dans le choix des themes des Modes 1 et 13 (ligne « theme par defaut de Recalbox, converti sur votre PC », pre-cochee si c'est le theme actif de la Recalbox et s'il n'est pas deja sur la SD) ; coche => toolkit.convert_system_themes() apres download_theme_logos() (telechargement GitLab ~26 Mo + conversion locale ; absent du paquet GitHub : licence CC BY-NC-ND). Aussi disponible dans le Mode 12 (theme_logos v2 / fenetre v15).
 #
 # v100 - 2026-10-03 - safe-modify - L'avertissement de mise a jour lit maintenant la version du firmware FLASHE dans le DMD (tool v62 find_dmd : GET /load, champ fw_version, firmware >= 2.37 ; IP memorisee dans prefs "dmd_ip"). DMD trouve : avis seulement s'il est plus ancien que le dernier firmware publie (une fois par version publiee, prefs "update_fw_seen"), avec son IP et sa version ("anterieur a 2.37" pour un firmware sans le champ). DMD introuvable (eteint, autre reseau) : avis informatif comme en v99. Ligne [UPDATE] du journal complete.
 #
@@ -9004,14 +9006,39 @@ class RetroBoxLEDGui:
             elif sd_state.get(p["name"]) in ("MAJ", "INCONNU"):
                 label += f"   — {ui['mode1_theme_pick_sd_old']}"
             items.append((p["name"], label))
+        # v101 -- themes SYSTEME (recalbox-next : theme par defaut de Recalbox, absent du depot GitHub et de share/themes) : convertis ici
+        _lg2 = getattr(getattr(self, "lang_var", None), "get", lambda: "fr")()
+        _sys_txt = {"fr": "thème fourni avec Recalbox{d} — converti sur votre PC (téléchargement GitLab, usage personnel : licence du thème)",
+                    "es": "tema incluido en Recalbox{d} — convertido en su PC (descarga de GitLab, uso personal: licencia del tema)"}.get(
+            _lg2, "theme shipped with Recalbox{d} — converted on your PC (GitLab download, personal use: the theme's license)")
+        _sys_default = {"fr": " (thème par défaut)", "es": " (tema por defecto)"}.get(_lg2, " (default theme)")
+        sys_names = [n for n in self.tkmod.system_theme_names() if n not in pkg_names]
+        active_theme = None
+        if target and sys_names:
+            try:
+                active_theme = self.tkmod.read_recalbox_active_theme(target)
+            except Exception:
+                active_theme = None
+            trace.append(f"theme actif de la Recalbox (emulationstation.theme.folder) : {active_theme or 'illisible'}")
+        sys_pre = set()
+        for n in sys_names:
+            label = f"{n}   " + _sys_txt.format(d=_sys_default if n == "recalbox-next" else "")
+            _on_sd = bool(sd_root) and os.path.exists(os.path.join(sd_root, "systems", "_defaults", "_themes", n, "_index.bin"))
+            if n == active_theme:
+                label += f"   — {ui['mode1_theme_pick_on_rb']}"
+                if not _on_sd:
+                    sys_pre.add(n)
+            if _on_sd:
+                label += f"   — {ui['mode1_theme_pick_sd_ok']}"
+            items.append((n, label))
         if rb_names:
             intro = ui["mode1_theme_pick_intro_rb"].format(n=len(rb_names))
             extra = ui["mode1_theme_pick_missing"].format(names=", ".join(missing)) if missing else ""
-            pre = {n for n in on_rb if sd_state.get(n) != "A JOUR"}
+            pre = {n for n in on_rb if sd_state.get(n) != "A JOUR"} | sys_pre
         else:
             intro = ui["mode1_theme_pick_intro_repo"]
             extra = ""
-            pre = set()
+            pre = set(sys_pre)
         if sd_root and any(s == "A JOUR" for s in sd_state.values()):
             note = ui["mode1_theme_pick_sd_note"].format(drive=sd_root.rstrip(chr(92)))
             extra = (extra + "\n\n" + note) if extra else note
@@ -9869,6 +9896,10 @@ class RetroBoxLEDGui:
                 )
             except Exception as e:
                 print(f"[GUI] Logos de theme : {type(e).__name__}: {e}")
+            try:   # v101 -- themes systeme coches (recalbox-next) : telechargement GitLab + conversion locale
+                toolkit.convert_system_themes(sd_dir, [n for n in (_sel or []) if n in toolkit.system_theme_names()])
+            except Exception as e:
+                print(f"[GUI] Themes systeme : {type(e).__name__}: {e}")
         else:
             print("[GUI] Logos de theme : aucun theme a installer (suivi desactive ou aucune selection).")
         self._print_theme_workdir_summary(sd_dir, "copies vers la carte SD en fin de Mode 1")
@@ -10032,6 +10063,10 @@ class RetroBoxLEDGui:
             lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
             themes=sel,
         )
+        try:   # v101 -- themes systeme coches (recalbox-next)
+            toolkit.convert_system_themes(sd_dir, [n for n in sel if n in toolkit.system_theme_names()])
+        except Exception as e:
+            print(f"[GUI] Themes systeme : {type(e).__name__}: {e}")
         self._print_theme_workdir_summary(sd_dir, "a copier sur la carte SD (panneau « Copier sur la carte SD »)")
         print("[GUI] DONE mode 13 (themes Recalbox depuis GitHub)")
 
