@@ -1,7 +1,11 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v236
+// Version actuelle : v237
+//
+// v237 - 2026-10-03 - safe-modify - CONFIG WEB (web_config.h v67) : la page d'accueil affiche la version du firmware (champ fw_version de GET /load, lu dans le marqueur
+//   FW_VERSION_MARKER) et un avis "Nouvelle version disponible" quand le manifeste du Web Installer annonce une version plus recente (verification faite par le NAVIGATEUR,
+//   le DMD n'a besoin d'aucun acces Internet). FW_VERSION_NUM 236 -> 237.
 //
 // v236 - 2026-10-03 - safe-modify - MARQUEUR DE VERSION LISIBLE DANS LE BINAIRE : chaine constante "RBDMD_FWVER=2.36;" (generee a la compilation a partir de
 //   FW_VERSION_NUM, donc jamais desynchronisee) placee en flash (0 octet de RAM). Un workflow GitHub (sync-installer-version.yml) la lit dans
@@ -10777,7 +10781,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 236
+#define FW_VERSION_NUM 237
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
 // (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter
