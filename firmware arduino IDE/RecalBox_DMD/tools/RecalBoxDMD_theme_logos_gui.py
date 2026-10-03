@@ -1,4 +1,6 @@
-"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v1, 2026-10-03).
+"""Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v6, 2026-10-03).
+Historique : v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox). safe-modify, sauvegardes dans _backups/.
+
 
 Verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour la
 SD du DMD (staging : <sd_card>/systems/_defaults/_themes/<theme>/), affiche une planche de controle, copie vers la SD.
@@ -21,13 +23,17 @@ T = {
         "rb_path": "Thèmes installés sur la Recalbox :",
         "browse": "Parcourir…",
         "lang": "Langue des logos (variantes) :",
-        "use_hub": "Interroger le theme-hub",
+        "use_hub": "Interroger le theme-hub (catalogue en ligne)",
+        "region": "Région d'origine des consoles :",
+        "region_help": "Région d'origine des consoles\n\nCertains thèmes dessinent le logo d'une même console différemment selon sa région de commercialisation : États-Unis (us), Europe (eu) ou Japon (jp). Exemples : Genesis (us) / Mega Drive (eu et jp), Super Nintendo / Super Famicom (jp), Saturn (jp).\n\nCe choix ne concerne QUE les logos des consoles. Il ne change pas la langue des textes des logos (Favoris, Dernier joué, collections...) : c'est le rôle de la liste « Langue ».\n\nPar défaut la région suit la langue (fr_FR et es_ES → eu, en_US → us), mais tu peux la changer. Exemple : fr_FR + jp = textes en français, consoles japonaises. Un thème qui n'a pas de variante pour un système utilise son logo de base.",
+        "lang_hint": "Langue = textes des logos (Favoris, Dernier joué...). Région d'origine = logos des consoles (us / eu / jp). Elles suivent la langue de l'interface mais sont indépendantes : tu peux les changer séparément (bouton ?).",
+        "hub_hint": "Coché : la liste vient du catalogue officiel en ligne (nouveaux thèmes, mises à jour) et les logos sont téléchargés depuis le hub. Décoché : seuls les thèmes installés sur la Recalbox sont listés.",
         "check": "Vérifier les thèmes",
         "convert": "Convertir la sélection",
         "preview": "Aperçu",
         "copy": "Copier vers la SD…",
         "open_out": "Ouvrir le dossier",
-        "col_theme": "Thème", "col_source": "Source", "col_state": "État", "col_detail": "Détail",
+        "col_theme": "Thème", "col_source": "Source", "col_state": "État", "col_variants": "Variantes (langues | consoles)", "col_detail": "Détail",
         "src_rb": "Recalbox", "src_hub": "hub", "src_both": "Recalbox + hub",
         "deps_missing": "Dépendances manquantes pour la conversion des logos de thème :\n{err}\n\nInstallez-les avec :\npip install resvg-py numpy pillow",
         "no_sel": "Sélectionnez au moins un thème dans la liste.",
@@ -53,13 +59,17 @@ T = {
         "rb_path": "Themes installed on the Recalbox:",
         "browse": "Browse…",
         "lang": "Logo language (variants):",
-        "use_hub": "Query the theme-hub",
+        "use_hub": "Query the theme-hub (online catalogue)",
+        "region": "Console origin region:",
+        "region_help": "Console origin region\n\nSome themes draw the same console's logo differently depending on the region it was sold in: United States (us), Europe (eu) or Japan (jp). Examples: Genesis (us) / Mega Drive (eu and jp), Super Nintendo / Super Famicom (jp), Saturn (jp).\n\nThis only affects CONSOLE logos. It does not change the language of the logo texts (Favorites, Last played, collections...): that is the job of the Language list.\n\nBy default the region follows the language (fr_FR and es_ES → eu, en_US → us), but you can change it. Example: fr_FR + jp = French texts, Japanese consoles. A theme with no variant for a system uses its base logo.",
+        "lang_hint": "Language = logo texts (Favorites, Last played...). Console origin region = console logos (us / eu / jp). They follow the interface language but are independent: change them separately (? button).",
+        "hub_hint": "Ticked: the list comes from the official online catalogue (new themes, updates) and logos are downloaded from the hub. Unticked: only themes installed on the Recalbox are listed.",
         "check": "Check themes",
         "convert": "Convert selection",
         "preview": "Preview",
         "copy": "Copy to SD…",
         "open_out": "Open folder",
-        "col_theme": "Theme", "col_source": "Source", "col_state": "Status", "col_detail": "Details",
+        "col_theme": "Theme", "col_source": "Source", "col_state": "Status", "col_variants": "Variants (languages | consoles)", "col_detail": "Details",
         "src_rb": "Recalbox", "src_hub": "hub", "src_both": "Recalbox + hub",
         "deps_missing": "Missing dependencies for theme logo conversion:\n{err}\n\nInstall them with:\npip install resvg-py numpy pillow",
         "no_sel": "Select at least one theme in the list.",
@@ -85,13 +95,17 @@ T = {
         "rb_path": "Temas instalados en la Recalbox:",
         "browse": "Examinar…",
         "lang": "Idioma de los logos (variantes):",
-        "use_hub": "Consultar el theme-hub",
+        "use_hub": "Consultar el theme-hub (catálogo en línea)",
+        "region": "Región de origen de las consolas:",
+        "region_help": "Región de origen de las consolas\n\nAlgunos temas dibujan el logo de una misma consola de forma distinta según la región donde se vendió: Estados Unidos (us), Europa (eu) o Japón (jp). Ejemplos: Genesis (us) / Mega Drive (eu y jp), Super Nintendo / Super Famicom (jp), Saturn (jp).\n\nEsto solo afecta a los logos de las CONSOLAS. No cambia el idioma de los textos de los logos (Favoritos, Último jugado, colecciones...): eso lo decide la lista Idioma.\n\nPor defecto la región sigue al idioma (fr_FR y es_ES → eu, en_US → us), pero puedes cambiarla. Ejemplo: fr_FR + jp = textos en francés, consolas japonesas. Si un tema no tiene variante para un sistema, se usa su logo base.",
+        "lang_hint": "Idioma = textos de los logos (Favoritos, Último jugado...). Región de origen = logos de las consolas (us / eu / jp). Siguen el idioma de la interfaz pero son independientes: puedes cambiarlas por separado (botón ?).",
+        "hub_hint": "Marcado: la lista viene del catálogo oficial en línea (temas nuevos, actualizaciones) y los logos se descargan del hub. Desmarcado: solo se listan los temas instalados en la Recalbox.",
         "check": "Comprobar temas",
         "convert": "Convertir selección",
         "preview": "Vista previa",
         "copy": "Copiar a la SD…",
         "open_out": "Abrir carpeta",
-        "col_theme": "Tema", "col_source": "Origen", "col_state": "Estado", "col_detail": "Detalle",
+        "col_theme": "Tema", "col_source": "Origen", "col_state": "Estado", "col_variants": "Variantes (idiomas | consolas)", "col_detail": "Detalle",
         "src_rb": "Recalbox", "src_hub": "hub", "src_both": "Recalbox + hub",
         "deps_missing": "Faltan dependencias para convertir los logos de tema:\n{err}\n\nInstálelas con:\npip install resvg-py numpy pillow",
         "no_sel": "Seleccione al menos un tema de la lista.",
@@ -168,14 +182,24 @@ class ThemeLogosWindow:
         self.rb_var = tk.StringVar(value=tl.DEFAULT_RB_THEMES)
         tk.Entry(top, textvariable=self.rb_var, width=52).grid(row=0, column=1, padx=6, sticky="we")
         tk.Button(top, text=tr["browse"], command=self._browse_rb).grid(row=0, column=2)
-        tk.Label(top, text=tr["lang"], bg=self.bg, fg=self.fg).grid(row=1, column=0, sticky="w", pady=(4, 0))
-        self.lang_var = tk.StringVar(value="en_US")
-        tk.Entry(top, textvariable=self.lang_var, width=10).grid(row=1, column=1, sticky="w", padx=6, pady=(4, 0))
-        self.region_var = tk.StringVar(value="us")      # emulationstation.theme.region (us par defaut, comme ES)
-        tk.Label(top, text="région :", bg=self.bg, fg=self.fg).grid(row=1, column=1, sticky="w", padx=(90, 0), pady=(4, 0))
-        ttk.Combobox(top, textvariable=self.region_var, values=("us", "eu", "jp"), width=4, state="readonly").grid(row=1, column=1, sticky="w", padx=(140, 0), pady=(4, 0))
+        self.lang_var = tk.StringVar(value=self._lang_from_gui())   # v2 : suit la langue de l'interface (fr -> fr_FR...)
+        self.region_var = tk.StringVar(value=self._region_from_lang(self.lang_var.get()))   # v3 : suit la langue (en -> us, fr/es -> eu)
+        opts = tk.Frame(top, bg=self.bg)   # v4 : une ligne propre, widgets cote a cote (avant : tous superposes dans la meme cellule)
+        opts.grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 0))
+        tk.Label(opts, text=tr["lang"], bg=self.bg, fg=self.fg).pack(side="left")
+        ttk.Combobox(opts, textvariable=self.lang_var, values=("en_US", "fr_FR", "es_ES"), width=7, state="readonly").pack(side="left", padx=(4, 14))
+        tk.Label(opts, text=tr["region"], bg=self.bg, fg=self.fg).pack(side="left")
+        ttk.Combobox(opts, textvariable=self.region_var, values=("us", "eu", "jp"), width=4, state="readonly").pack(side="left", padx=(4, 0))
+        tk.Button(opts, text="?", width=2, command=lambda: messagebox.showinfo(tr["region"].rstrip(" :"), tr["region_help"], parent=self.win)).pack(side="left", padx=(6, 0))
+        try:   # changement de langue de l'interface => meme langue pour les variantes de logos
+            self._gui_lang_trace = gui.lang_var.trace_add("write", lambda *_: self._follow_gui_lang())
+        except Exception:
+            self._gui_lang_trace = None
+        self.lang_var.trace_add("write", lambda *_: self.region_var.set(self._region_from_lang(self.lang_var.get())))   # liste de langue modifiee a la main => region associee
+        tk.Label(top, text=tr["lang_hint"], bg=self.bg, fg="#555555", wraplength=880, justify="left").grid(row=2, column=0, columnspan=3, sticky="w", pady=(2, 0))
         self.hub_var = tk.BooleanVar(value=True)
-        tk.Checkbutton(top, text=tr["use_hub"], variable=self.hub_var, bg=self.bg, fg=self.fg, selectcolor="white").grid(row=1, column=1, sticky="e", pady=(4, 0))
+        tk.Checkbutton(top, text=tr["use_hub"], variable=self.hub_var, bg=self.bg, fg=self.fg, activebackground=self.bg, selectcolor="white").grid(row=3, column=0, columnspan=3, sticky="w", pady=(6, 0))
+        tk.Label(top, text=tr["hub_hint"], bg=self.bg, fg="#555555", wraplength=880, justify="left").grid(row=4, column=0, columnspan=3, sticky="w", padx=(22, 0))
         top.columnconfigure(1, weight=1)
 
         bar = tk.Frame(w, bg=self.bg)
@@ -190,9 +214,9 @@ class ThemeLogosWindow:
 
         frame = tk.Frame(w, bg=self.bg)
         frame.pack(fill="both", expand=True, padx=12, pady=6)
-        cols = ("theme", "source", "state", "detail")
+        cols = ("theme", "source", "state", "variants", "detail")
         self.tree = ttk.Treeview(frame, columns=cols, show="headings", selectmode="extended", height=11)
-        for c, key, wd in (("theme", "col_theme", 250), ("source", "col_source", 110), ("state", "col_state", 120), ("detail", "col_detail", 380)):
+        for c, key, wd in (("theme", "col_theme", 210), ("source", "col_source", 90), ("state", "col_state", 100), ("variants", "col_variants", 200), ("detail", "col_detail", 300)):
             self.tree.heading(c, text=tr[key])
             self.tree.column(c, width=wd, anchor="w")
         sb = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
@@ -262,6 +286,11 @@ class ThemeLogosWindow:
         self._post("log", str(s))
 
     def _on_close(self):
+        try:
+            if getattr(self, "_gui_lang_trace", None):
+                self.gui.lang_var.trace_remove("write", self._gui_lang_trace)
+        except Exception:
+            pass
         self.win.destroy()
 
     def _browse_rb(self):
@@ -285,19 +314,65 @@ class ThemeLogosWindow:
         if host:
             path = rf"\\{host}\share\themes"
             self._post("rb", path)
-            self._post("lang", self.tl.read_rb_language(path))
-            self._post("region", self.tl.read_rb_region(path))
             self._log(f"Recalbox détectée : {path}")
+
+    def _lang_from_gui(self):
+        """Langue de l'interface du toolkit -> code de variante de logos (meme choix que les logos par defaut : en/fr/es)."""
+        try:
+            return {"fr": "fr_FR", "es": "es_ES"}.get(self.gui.lang_var.get(), "en_US")
+        except Exception:
+            return "en_US"
+
+    @staticmethod
+    def _region_from_lang(lang):
+        """Region de logos associee a la langue : anglais -> us, francais/espagnol -> eu (modifiable a la main)."""
+        return "us" if str(lang).lower().startswith("en") else "eu"
+
+    def _follow_gui_lang(self):
+        lang = self._lang_from_gui()
+        self.lang_var.set(lang)
+        self.region_var.set(self._region_from_lang(lang))
 
     def _prefer(self):
         return self.tl.prefer_keys(self.lang_var.get().strip(), self.region_var.get())
 
+    @staticmethod
+    def _variants_text(v):
+        """{"lang": ["fr"], "region": ["eu", "jp"]} -> 'fr  |  eu, jp' ('?' = inconnu, '—' = aucune)."""
+        if not v:
+            return "?"
+        return (", ".join(v.get("lang", [])) or "—") + "  |  " + (", ".join(v.get("region", [])) or "—")
+
+    def _collect_variants(self, merged, rb, rb_ok):
+        """Variantes (langues/regions) de chaque theme : conversion locale (_source.json), sinon manifeste du paquet GitHub, sinon calcul sur la copie de la Recalbox."""
+        tl = self.tl
+        pkg = {}
+        try:
+            import json
+            import urllib.request
+            req = urllib.request.Request(f"{self.tkmod.GITHUB_THEMES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                pkg = json.loads(resp.read().decode("utf-8")).get("themes", {})
+        except Exception as e:
+            self._log(f"manifeste du paquet de logos indisponible ({type(e).__name__}) : variantes inconnues pour les thèmes non convertis.")
+        for folder, m in merged.items():
+            v = None
+            try:
+                loc = tl._read_source_json(str(self.out_root), folder)
+                v = (loc or {}).get("variants")
+                if v is None:
+                    v = (pkg.get(tl.theme_dir_name(folder)) or {}).get("variants")
+                if v is None and rb_ok and m.get("rb"):
+                    v = tl.detect_variants(tl.DirSource(os.path.join(rb, folder)), self.known)
+            except Exception:
+                v = None
+            m["variants_txt"] = self._variants_text(v)
     def _fill_rows(self):
         for i in self.tree.get_children():
             self.tree.delete(i)
         for folder, r in sorted(self.rows.items(), key=lambda kv: ({"NOUVEAU": 0, "MAJ": 1}.get(kv[1]["state"], 2), kv[0])):
             src = {"rb": self.tr["src_rb"], "hub": self.tr["src_hub"], "both": self.tr["src_both"]}[r["source"]]
-            self.tree.insert("", "end", iid=folder, values=(folder, src, self.tr["states"].get(r["state"], r["state"]), r["detail"]))
+            self.tree.insert("", "end", iid=folder, values=(folder, src, self.tr["states"].get(r["state"], r["state"]), r.get("variants_txt", "?"), r["detail"]))
 
     def _selected(self):
         sel = list(self.tree.selection())
@@ -332,6 +407,7 @@ class ThemeLogosWindow:
                 m["source"] = "both" if (m["rb"] and m["hub"]) else "rb" if m["rb"] else "hub"
                 if m["hub_version"] is not None and m["source"] == "both":
                     m["detail"] += f"  (hub v{m['hub_version']})"
+            self._collect_variants(merged, rb, rb_ok)
             self.rows = merged
             if use_hub:
                 try:
@@ -353,9 +429,9 @@ class ThemeLogosWindow:
         if not sel:
             return
         self._post("busy", True)
-        threading.Thread(target=self._convert_worker, args=(sel, self.rb_var.get().strip(), self._prefer()), daemon=True).start()
+        threading.Thread(target=self._convert_worker, args=(sel, self.rb_var.get().strip(), self._prefer(), self.hub_var.get()), daemon=True).start()
 
-    def _convert_worker(self, folders, rb, prefer):
+    def _convert_worker(self, folders, rb, prefer, use_hub=True):
         tl = self.tl
         ok = ko = 0
         last_ok = None
@@ -367,8 +443,8 @@ class ThemeLogosWindow:
                 rb_dir = os.path.join(rb, folder) if rb else ""
                 hub_info, src, label, rf = None, None, "hub", None
                 # reference = theme-hub (stable/public) ; copie de la Recalbox seulement si le theme n est pas dans le hub
-                h = self.hub.get(folder)
-                if not h and self.hub_var.get():
+                h = self.hub.get(folder) if use_hub else None
+                if not h and use_hub:
                     try:
                         h = {x["folder"]: x for x in tl.hub_catalog()}.get(folder)
                     except Exception:

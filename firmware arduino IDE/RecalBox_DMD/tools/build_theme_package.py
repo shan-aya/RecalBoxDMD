@@ -11,7 +11,7 @@ Le toolkit (Mode 1) telecharge manifest.json puis les fichiers de la langue choi
 Les mises a jour / ajouts ulterieurs se font par la fenetre "Logos de theme Recalbox" (theme_logos.py).
 
 Usage : python build_theme_package.py <dossier de sortie _themes> [--known <dossier _defaults>] [--only theme1,theme2]
-Dependances : resvg-py, numpy, pillow.   safe-modify -- v1 - 2026-10-03 - creation.
+Dependances : resvg-py, numpy, pillow.   safe-modify -- v3 - manifest : champ variants (langues/regions proposees par theme). v2 - 2026-10-03 - fr/es utilisent la region eu (consoles europeennes), base = us. v1 : creation. Sauvegarde : _backups/build_theme_package.py.v1_20261003.bak
 """
 import argparse
 import hashlib
@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import theme_logos as tl   # noqa: E402
 
 LANGS = {"en": "en_US", "fr": "fr_FR", "es": "es_ES"}
+REGIONS = {"en": "us", "fr": "eu", "es": "eu"}   # v2 : region d origine des consoles associee a chaque langue (fr/es -> logos de consoles europeens)
 PACKAGE_FORMAT = 1
 
 
@@ -61,7 +62,7 @@ def build(out_root, known_dir, only=None, rb_root=None, log=print):
             continue
         by_lang = {}
         for code, lang in LANGS.items():
-            by_lang[code] = tl.find_logos(src, known, tl.prefer_keys(lang))[0]
+            by_lang[code] = tl.find_logos(src, known, tl.prefer_keys(lang, REGIONS[code]))[0]
         base = by_lang["en"]
         if not base:
             log(f"[{folder}] aucun logo de systeme : ignore")
@@ -73,7 +74,7 @@ def build(out_root, known_dir, only=None, rb_root=None, log=print):
         info = tl.convert_theme(src, out, known, log=lambda s, f=folder: log(f"[{f}] {s}"), hub_info=hub_info,
                                 source_label="package", prefer=tl.prefer_keys(LANGS["en"]))
         base_files = sorted(f for f in os.listdir(out) if f.endswith(".raw565"))
-        entry = {"version": hub[folder].get("version") if folder in hub else None, "packaged_from": origin,
+        entry = {"version": hub[folder].get("version") if folder in hub else None, "packaged_from": origin, "variants": tl.detect_variants(src, known),
                  "files": base_files, "overlays": {}, "bytes": sum(os.path.getsize(os.path.join(out, f)) for f in base_files)}
         for code in ("fr", "es"):
             diff = {sid: f for sid, f in by_lang[code].items() if base.get(sid) != f}

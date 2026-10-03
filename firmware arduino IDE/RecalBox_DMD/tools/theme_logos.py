@@ -491,6 +491,19 @@ def find_logos(src, known=None, prefer=()):
 
 
 # --------------------------------------------------------------------------- conversion d'un theme
+def detect_variants(src, known=None):
+    """Variantes proposees par un theme, parmi celles que le toolkit sait choisir : {"lang": ["fr", "es"], "region": ["eu", "jp"]}.
+    lang = textes des logos (Favoris, Dernier joue...) qui different de la base en_US/us ; region = logos de consoles (eu/jp) qui different de us."""
+    base = find_logos(src, known, prefer_keys("en_US", "us"))[0]
+    out = {"lang": [], "region": []}
+    for code, lang in (("fr", "fr_FR"), ("es", "es_ES")):
+        if find_logos(src, known, prefer_keys(lang, "us"))[0] != base:
+            out["lang"].append(code)
+    for reg in ("eu", "jp"):
+        if find_logos(src, known, prefer_keys("en_US", reg))[0] != base:
+            out["region"].append(reg)
+    return out
+
 def convert_theme(src, out_dir, known=None, log=print, hub_info=None, source_label="dir", prefer=()):
     """Convertit les logos de `src` dans out_dir. Retourne le dict _source.json ecrit."""
     logos, method = find_logos(src, known, prefer)
@@ -529,6 +542,10 @@ def convert_theme(src, out_dir, known=None, log=print, hub_info=None, source_lab
         "signature": sig,
         "converted": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
+    try:   # v2 : variantes langue/region proposees par le theme (colonne "Variantes" de la fenetre du toolkit)
+        info["variants"] = detect_variants(src, known)
+    except Exception:
+        pass
     if hub_info:
         info.update(hub_info)
     with open(os.path.join(out_dir, "_source.json"), "w", encoding="utf-8") as f:
