@@ -2,7 +2,11 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v95
+# Version actuelle : v97
+#
+# v97 — 2026-10-03 — safe-modify — Fenetre « Themes a installer » : texte d'introduction precise (themes deja a jour sur la SD non coches) ; elargie (470 -> 600 px) et etiquettes SD raccourcies (« a jour sur la SD ») : la ligne d'un theme installe sur la Recalbox ET a jour sur la SD etait tronquee.
+#
+# v96 — 2026-10-03 — safe-modify — Fenetre « Themes a installer » (Modes 1 et 13) : teste aussi la CARTE SD du DMD (demande utilisateur : inutile de telecharger et d'ecrire un theme deja present ET a jour sur la SD). Chaque theme du depot est compare a la SD (revision du paquet + langue, tool.compare_sd_with_theme_package) : « deja a jour sur la carte SD » = non coche (jamais pre-coche, meme s'il est installe sur la Recalbox), « a mettre a jour sur la carte SD » = pre-coche s'il est installe sur la Recalbox. Un theme a jour que l'utilisateur coche quand meme reste telecharge (choix explicite). Lecteur de la SD : valide en Mode 1, sinon etiquette RECALBOXDMD, sinon lecteur amovible contenant systems/_defaults ; SD absente = comportement inchange. Traces dans le journal.
 #
 # v95 — 2026-10-03 — safe-modify — Textes de la fenetre « Themes a installer » (Mode 1 / Mode 13) : le commentaire sur les themes absents du depot (et le message « depot injoignable ») renvoyait vers l'ancienne « fenetre Logos de theme Recalbox » ; ils indiquent maintenant le Mode 12 « Gestion des themes Recalbox » (onglet Avance). Traces du journal alignees.
 #
@@ -1712,10 +1716,13 @@ UI_TRANSLATIONS = {
         "mode1_theme_follow_title": "Thèmes Recalbox",
         "mode1_theme_follow_msg": "Le DMD peut afficher les logos système du thème que vous utilisez dans Recalbox (à la place des logos par défaut).\n\nActiver le suivi des thèmes Recalbox ?\n\n• Oui : vous choisirez ensuite les thèmes à installer sur la carte SD (seuls ceux-là seront copiés depuis le dépôt GitHub).\n• Non : aucun thème n'est installé et l'option est désactivée dans le DMD (modifiable plus tard dans la page web du DMD).",
         "mode1_theme_pick_title": "Thèmes à installer",
-        "mode1_theme_pick_intro_rb": "Thèmes installés sur votre Recalbox ({n}) : ceux qui existent dans le dépôt sont cochés. Seuls les thèmes cochés seront copiés sur la carte SD.",
+        "mode1_theme_pick_intro_rb": "Thèmes installés sur votre Recalbox ({n}) : ceux qui existent dans le dépôt et ne sont pas déjà à jour sur la carte SD sont cochés. Seuls les thèmes cochés seront copiés sur la carte SD.",
         "mode1_theme_pick_intro_repo": "Recalbox non joignable, ou aucun thème détecté. Voici les thèmes disponibles dans le dépôt : cochez ceux que vous voulez installer sur la carte SD.",
         "mode1_theme_pick_missing": "Installés sur votre Recalbox mais absents du dépôt (à convertir ensuite avec le Mode 12 « Gestion des thèmes Recalbox », onglet Avancé) :\n{names}",
         "mode1_theme_pick_on_rb": "installé sur la Recalbox",
+        "mode1_theme_pick_sd_ok": "à jour sur la SD",
+        "mode1_theme_pick_sd_old": "à mettre à jour sur la SD",
+        "mode1_theme_pick_sd_note": "Les thèmes déjà à jour sur la carte SD ({drive}) ne sont pas cochés : inutile de les retélécharger ni de les réécrire.",
         "mode1_theme_pick_all": "Tout cocher",
         "mode1_theme_pick_none": "Tout décocher",
         "mode1_theme_pick_ok": "Installer la sélection",
@@ -2226,10 +2233,13 @@ UI_TRANSLATIONS = {
         "mode1_theme_follow_title": "Recalbox themes",
         "mode1_theme_follow_msg": "The DMD can show the system logos of the theme you use in Recalbox (instead of the default logos).\n\nEnable Recalbox theme following?\n\n• Yes: you will then choose the themes to install on the SD card (only those will be copied from the GitHub repository).\n• No: no theme is installed and the option is turned off in the DMD (can be changed later in the DMD web page).",
         "mode1_theme_pick_title": "Themes to install",
-        "mode1_theme_pick_intro_rb": "Themes installed on your Recalbox ({n}): those that exist in the repository are ticked. Only ticked themes will be copied to the SD card.",
+        "mode1_theme_pick_intro_rb": "Themes installed on your Recalbox ({n}): those that exist in the repository and are not already up to date on the SD card are ticked. Only ticked themes will be copied to the SD card.",
         "mode1_theme_pick_intro_repo": "Recalbox unreachable, or no theme detected. Here are the themes available in the repository: tick the ones you want on the SD card.",
         "mode1_theme_pick_missing": "Installed on your Recalbox but missing from the repository (convert them afterwards with Mode 12 \u201cRecalbox themes management\u201d, Advanced tab):\n{names}",
         "mode1_theme_pick_on_rb": "installed on the Recalbox",
+        "mode1_theme_pick_sd_ok": "up to date on the SD",
+        "mode1_theme_pick_sd_old": "to update on the SD",
+        "mode1_theme_pick_sd_note": "Themes already up to date on the SD card ({drive}) are not ticked: no need to download or write them again.",
         "mode1_theme_pick_all": "Tick all",
         "mode1_theme_pick_none": "Untick all",
         "mode1_theme_pick_ok": "Install selection",
@@ -2736,10 +2746,13 @@ UI_TRANSLATIONS = {
         "mode1_theme_follow_title": "Temas de Recalbox",
         "mode1_theme_follow_msg": "El DMD puede mostrar los logos de sistema del tema que usa en Recalbox (en lugar de los logos por defecto).\n\n¿Activar el seguimiento de los temas de Recalbox?\n\n• Sí: luego elegirá los temas que instalar en la tarjeta SD (solo se copiarán esos desde el repositorio de GitHub).\n• No: no se instala ningún tema y la opción queda desactivada en el DMD (se puede cambiar después en la página web del DMD).",
         "mode1_theme_pick_title": "Temas que instalar",
-        "mode1_theme_pick_intro_rb": "Temas instalados en su Recalbox ({n}): los que existen en el repositorio están marcados. Solo se copiarán a la tarjeta SD los temas marcados.",
+        "mode1_theme_pick_intro_rb": "Temas instalados en su Recalbox ({n}): los que existen en el repositorio y no están ya actualizados en la tarjeta SD están marcados. Solo se copiarán a la tarjeta SD los temas marcados.",
         "mode1_theme_pick_intro_repo": "Recalbox inaccesible, o ningún tema detectado. Estos son los temas disponibles en el repositorio: marque los que quiera en la tarjeta SD.",
         "mode1_theme_pick_missing": "Instalados en su Recalbox pero ausentes del repositorio (conviértalos después con el Modo 12 \u00abGestión de temas Recalbox\u00bb, pestaña Avanzado):\n{names}",
         "mode1_theme_pick_on_rb": "instalado en la Recalbox",
+        "mode1_theme_pick_sd_ok": "al día en la SD",
+        "mode1_theme_pick_sd_old": "por actualizar en la SD",
+        "mode1_theme_pick_sd_note": "Los temas ya actualizados en la tarjeta SD ({drive}) no están marcados: no hace falta descargarlos ni escribirlos de nuevo.",
         "mode1_theme_pick_all": "Marcar todo",
         "mode1_theme_pick_none": "Desmarcar todo",
         "mode1_theme_pick_ok": "Instalar la selección",
@@ -8835,10 +8848,10 @@ class RetroBoxLEDGui:
         dlg.transient(self.root)
         body = tk.Frame(dlg, bg=bg, padx=16, pady=14)
         body.pack(fill="both", expand=True)
-        tk.Label(body, text=intro, bg=bg, fg=fg, font=("TkDefaultFont", 9), wraplength=_dpi_px(470), justify="left").pack(anchor="w", pady=(0, 8))
+        tk.Label(body, text=intro, bg=bg, fg=fg, font=("TkDefaultFont", 9), wraplength=_dpi_px(600), justify="left").pack(anchor="w", pady=(0, 8))
         box = tk.Frame(body, bg=bg)
         box.pack(fill="both", expand=True)
-        canvas = tk.Canvas(box, bg=bg, highlightthickness=0, width=_dpi_px(470), height=_dpi_px(min(300, 28 * max(len(items), 3) + 8)))
+        canvas = tk.Canvas(box, bg=bg, highlightthickness=0, width=_dpi_px(600), height=_dpi_px(min(300, 28 * max(len(items), 3) + 8)))
         sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
         inner = tk.Frame(canvas, bg=bg)
         inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
@@ -8854,7 +8867,7 @@ class RetroBoxLEDGui:
             tk.Checkbutton(inner, text=label, variable=v, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
                            selectcolor=bg, anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
         if extra:
-            tk.Label(body, text=extra, bg=bg, fg=fg, font=("TkDefaultFont", 9), wraplength=_dpi_px(470), justify="left").pack(anchor="w", pady=(8, 0))
+            tk.Label(body, text=extra, bg=bg, fg=fg, font=("TkDefaultFont", 9), wraplength=_dpi_px(600), justify="left").pack(anchor="w", pady=(8, 0))
         tools_row = tk.Frame(body, bg=bg)
         tools_row.pack(fill="x", pady=(8, 8))
         tk.Button(tools_row, text=ui["mode1_theme_pick_all"], command=lambda: [v.set(True) for v in vars_.values()],
@@ -8902,11 +8915,32 @@ class RetroBoxLEDGui:
         trace.append("Recalbox non confirmee" + (f" ({manual} injoignable)" if manual else " (saisie annulee)"))
         return None
 
+    def _find_dmd_sd_root(self) -> Optional[str]:
+        """Racine ('I:\\') de la carte SD du DMD : lecteur valide en debut de Mode 1 (s'il est encore present), sinon celui nomme
+        RECALBOXDMD, sinon un lecteur amovible contenant systems/_defaults. None si aucune carte n'est trouvee."""
+        try:
+            drives = self.tkmod._list_removable_drives()
+        except Exception:
+            drives = []
+        verified = getattr(self, "_mode1_verified_sd_letter", None)
+        for letter, _label, _size in drives:
+            if verified and letter == verified:
+                return letter.rstrip("\\") + "\\"
+        for letter, label, _size in drives:
+            if str(label).strip().upper() == "RECALBOXDMD":
+                return letter.rstrip("\\") + "\\"
+        for letter, _label, _size in drives:
+            root = letter.rstrip("\\") + "\\"
+            if os.path.isdir(os.path.join(root, "systems", "_defaults")):
+                return root
+        return None
+
     def _choose_repo_themes(self, trace: list, target: Optional[str] = None) -> Optional[list]:
         """Choix des themes a telecharger depuis le depot GitHub (Mode 1 apres « suivi des themes », et Mode 13).
-        Liste des themes de la Recalbox confirmee (SMB puis SSH) rapprochee du depot, cases a cocher (ceux de la Recalbox presents dans le
-        depot pre-coches) ; repli = liste du depot, rien de pre-coche. Retourne la liste des themes coches ([] = aucun), ou None si le depot
-        est injoignable (message deja affiche). `trace` recoit les lignes de journal decrivant le choix."""
+        Liste des themes de la Recalbox confirmee (SMB puis SSH) rapprochee du depot ET etat de chaque theme sur la carte SD du DMD
+        (deja a jour = non coche, pas de telechargement ni d'ecriture inutiles) ; cases a cocher (themes de la Recalbox presents dans le
+        depot et pas deja a jour sur la SD pre-coches) ; repli = liste du depot, rien de pre-coche. Retourne la liste des themes coches
+        ([] = aucun), ou None si le depot est injoignable (message deja affiche). `trace` recoit les lignes de journal."""
         ui = self._get_ui_t()
         manifest = self.tkmod.fetch_theme_package_manifest()
         if not manifest or not manifest.get("themes"):
@@ -8932,6 +8966,23 @@ class RetroBoxLEDGui:
                 trace.append(f"themes de la Recalbox {target} : liste impossible ou aucun theme detecte -> repli sur la liste du depot")
         else:
             trace.append("Recalbox non confirmee -> repli sur la liste du depot")
+        # --- carte SD du DMD : themes deja presents et a jour (revision du paquet + langue) -> pas de telechargement ni d'ecriture
+        sd_root, sd_state = None, {}
+        try:
+            sd_root = self._find_dmd_sd_root()
+            if sd_root:
+                _lang = getattr(self, "_systems_image_lang", None) or "en"
+                for r in self.tkmod.compare_sd_with_theme_package(sd_root, manifest, _lang):
+                    sd_state[r["theme"]] = r["state"]
+        except Exception as e:
+            trace.append(f"carte SD : comparaison impossible ({type(e).__name__}: {e})")
+        if sd_root:
+            ok_names = sorted(n for n, s in sd_state.items() if s == "A JOUR")
+            old_names = sorted(n for n, s in sd_state.items() if s in ("MAJ", "INCONNU"))
+            trace.append(f"carte SD {sd_root.rstrip(chr(92))} : deja a jour = " + (", ".join(ok_names) or "(aucun)")
+                         + " ; a mettre a jour = " + (", ".join(old_names) or "(aucun)"))
+        else:
+            trace.append("carte SD du DMD non detectee : etat des themes sur la SD ignore")
         on_rb = set(found)
         items = []
         for p in pkg:
@@ -8940,17 +8991,26 @@ class RetroBoxLEDGui:
             label = f"{p['name']}   v{p['version']}   {p['size_mb']:.1f} {_unit}"
             if p["name"] in on_rb:
                 label += f"   — {ui['mode1_theme_pick_on_rb']}"
+            if sd_state.get(p["name"]) == "A JOUR":
+                label += f"   — {ui['mode1_theme_pick_sd_ok']}"
+            elif sd_state.get(p["name"]) in ("MAJ", "INCONNU"):
+                label += f"   — {ui['mode1_theme_pick_sd_old']}"
             items.append((p["name"], label))
         if rb_names:
             intro = ui["mode1_theme_pick_intro_rb"].format(n=len(rb_names))
             extra = ui["mode1_theme_pick_missing"].format(names=", ".join(missing)) if missing else ""
-            pre = on_rb
+            pre = {n for n in on_rb if sd_state.get(n) != "A JOUR"}
         else:
             intro = ui["mode1_theme_pick_intro_repo"]
             extra = ""
             pre = set()
+        if sd_root and any(s == "A JOUR" for s in sd_state.values()):
+            note = ui["mode1_theme_pick_sd_note"].format(drive=sd_root.rstrip(chr(92)))
+            extra = (extra + "\n\n" + note) if extra else note
         picked = list(self._pick_themes_dialog(intro, items, pre, extra) or [])
-        trace.append("themes choisis par l'utilisateur (copies depuis le depot) : " + (", ".join(picked) or "aucun"))
+        forced = [n for n in picked if sd_state.get(n) == "A JOUR"]
+        trace.append("themes choisis par l'utilisateur (copies depuis le depot) : " + (", ".join(picked) or "aucun")
+                     + (f" -- dont deja a jour sur la SD, retelecharges a la demande : {', '.join(forced)}" if forced else ""))
         return picked
 
     def _prompt_mode1_themes(self) -> None:
