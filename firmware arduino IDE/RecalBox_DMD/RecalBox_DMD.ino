@@ -1,7 +1,14 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v234
+// Version actuelle : v235
+//
+// v235 - 2026-10-03 - safe-modify - INDEX DES LOGOS DE THEME : seuil de chargement realiste. Constat (DMD1, v234) : a chaque CHANGEMENT de theme pendant une
+//   animation, l'index (_index.bin, 1,4 a 2,2 Ko) n'etait pas charge ("index illisible -> recherche directe") parce que le seuil exigeait
+//   ESP.getMaxAllocHeap() > taille + 8192 (~10 Ko) alors que le plus grand bloc libre est ~4,6 Ko pendant un GIF. Au demarrage (tas libre) il se chargeait.
+//   Fix 1/2 : seuil ramene a taille + 2048 (allocation ponctuelle, froide, a chaque changement de theme seulement). Diagnostic ajoute a la ligne
+//   [THEME] : tas libre et plus grand bloc avant/apres l'allocation (pour verifier l'effet sur le tas). Fix 2/2 (cache des logos absents) : version suivante.
+//   FW_VERSION_NUM 234 -> 235.
 //
 // v234 - 2026-10-03 - safe-modify - OPTION "SUIVI DU THEME RECALBOX" (demande utilisateur) : feat_theme_follow (defaut 1 = comportement v233).
 //   1 = quand la Recalbox annonce son theme (CMD=theme), le DMD affiche les logos systeme de ce theme presents sur la SD ;
@@ -6750,14 +6757,16 @@ static void themeSelect(const String &clean)
   File f = SD.open((dir + "/_index.bin").c_str(), FILE_READ);
   if (!f) { Serial.println("[THEME] " + clean + " : pas d'index -> recherche directe (lente pour un logo absent)"); return; }
   const size_t sz = f.size();
-  if (sz >= 4 && sz <= 8192 && (sz % 4) == 0 && ESP.getMaxAllocHeap() > sz + 8192)
+  const uint32_t heapBefore = ESP.getFreeHeap(), maxBefore = ESP.getMaxAllocHeap();   // v235 : diagnostic de l'effet sur le tas
+  if (sz >= 4 && sz <= 8192 && (sz % 4) == 0 && maxBefore >= sz + 2048)               // v235 : etait > sz + 8192 (jamais satisfait pendant une animation)
   {
     uint32_t *buf = (uint32_t*)malloc(sz);
     if (buf && f.read((uint8_t*)buf, sz) == sz) { g_themeIdx = buf; g_themeIdxCount = (uint16_t)(sz / 4); }
     else if (buf) free(buf);
   }
   f.close();
-  Serial.println("[THEME] logos systeme : " + clean + (g_themeIdx ? String(" (index ") + String(g_themeIdxCount) + " logos)" : String(" (index illisible -> recherche directe)")));
+  Serial.println("[THEME] logos systeme : " + clean + (g_themeIdx ? String(" (index ") + String(g_themeIdxCount) + " logos)" : String(" (index illisible -> recherche directe)"))
+                 + " tas libre=" + String(ESP.getFreeHeap()) + " (avant " + String(heapBefore) + ") maxalloc=" + String(ESP.getMaxAllocHeap()) + " (avant " + String(maxBefore) + ")");
 }
 // v234 -- theme demande par la Recalbox (CMD=theme), memorise meme quand l'option feat_theme_follow est desactivee.
 static String g_themeWanted = "";
@@ -10763,7 +10772,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 234
+#define FW_VERSION_NUM 235
 
 void showSplashScreen()
 {
