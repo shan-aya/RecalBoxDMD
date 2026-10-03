@@ -1,7 +1,12 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v235
+// Version actuelle : v236
+//
+// v236 - 2026-10-03 - safe-modify - MARQUEUR DE VERSION LISIBLE DANS LE BINAIRE : chaine constante "RBDMD_FWVER=2.36;" (generee a la compilation a partir de
+//   FW_VERSION_NUM, donc jamais desynchronisee) placee en flash (0 octet de RAM). Un workflow GitHub (sync-installer-version.yml) la lit dans
+//   binaries/RecalBoxDMD_v2.0_merged.bin a chaque publication et met a jour la version du manifeste du Web Installer (page d'installation + page d'accueil).
+//   Aucun changement de comportement. FW_VERSION_NUM 235 -> 236.
 //
 // v235 - 2026-10-03 - safe-modify - INDEX DES LOGOS DE THEME : seuil de chargement realiste. Constat (DMD1, v234) : a chaque CHANGEMENT de theme pendant une
 //   animation, l'index (_index.bin, 1,4 a 2,2 Ko) n'etait pas charge ("index illisible -> recherche directe") parce que le seuil exigeait
@@ -10772,7 +10777,17 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 235
+#define FW_VERSION_NUM 236
+
+// v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
+// (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter
+// le workflow .github/workflows/sync-installer-version.yml qui le lit.
+static_assert(FW_VERSION_NUM >= 100 && FW_VERSION_NUM < 1000, "FW_VERSION_NUM : un chiffre de majeur + deux de mineur");
+extern const char FW_VERSION_MARKER[] __attribute__((used, retain));
+const char FW_VERSION_MARKER[] __attribute__((used, retain)) = {
+  'R','B','D','M','D','_','F','W','V','E','R','=',
+  char('0' + FW_VERSION_NUM / 100), '.', char('0' + (FW_VERSION_NUM / 10) % 10), char('0' + FW_VERSION_NUM % 10), ';', 0
+};
 
 void showSplashScreen()
 {
@@ -10799,7 +10814,7 @@ void showSplashScreen()
   // Ligne 2 : "RawEdition vM.NN", centree (6 px par caractere)
   char verLine[24];
   snprintf(verLine, sizeof(verLine), "RawEdition v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);
-  Serial.printf("[BOOT] firmware %s (build interne v%d)\n", verLine, FW_VERSION_NUM);
+  Serial.printf("[BOOT] firmware %s (build interne v%d, marqueur binaire %.4s)\n", verLine, FW_VERSION_NUM, FW_VERSION_MARKER + 12);  // la reference garde aussi le marqueur dans le binaire (l'editeur de liens le supprimerait sinon)
   display->setCursor((128 - (int)strlen(verLine) * 6) / 2, 21);
   display->setTextColor(white);
   display->print(verLine);
