@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v91
+# Version actuelle : v92
+#
+# v92 — 2026-10-03 — safe-modify — « (GitHub) » retire des titres des Modes 2 et 11 (comme le Mode 13) : la categorie DOWNLOAD FROM GITHUB le dit deja, lignes trop longues.
 #
 # v91 — 2026-10-03 — safe-modify — Menu de l'onglet Avance : l'ajout de la categorie THEMES RECALBOX et du Mode 13 faisait deborder la colonne gauche (hauteur demandee 530 px pour 503 disponibles quand la categorie GitHub est ouverte : le bouton QUITTER etait coupe ; 464 px avant les themes). Espacements verticaux resserres (en-tetes de categorie, radios, chemin ROMs) pour revenir sous 503 px avec de la marge.
 #
@@ -1887,7 +1889,7 @@ UI_TRANSLATIONS = {
         # Titres courts (1 ligne) pour les 7 radios de mode de l'onglet
         # Avance : mode2_title etc. (toolkit.tr) sont trop longs et cassent
         # sur 2 lignes de facon inegale d'une option a l'autre.
-        "mode2_short_title": "MODE 2 — _defaults (GitHub)",
+        "mode2_short_title": "MODE 2 — _defaults",
         "mode3_short_title": "MODE 3 — Extraction (gamelist)",
         "mode4_short_title": "MODE 4 — PNG/GIF → raw565",
         "mode5_short_title": "MODE 5 — 128x32",
@@ -1896,7 +1898,7 @@ UI_TRANSLATIONS = {
         "mode8_short_title": "MODE 8 — Images manquantes",
         "mode9_short_title": "MODE 9 — Installer les scripts Recalbox",
         "mode10_short_title": "MODE 10 — Image de secours",
-        "mode11_short_title": "MODE 11 — Pack 600 GIFs (GitHub)",
+        "mode11_short_title": "MODE 11 — Pack 600 GIFs",
         "mode12_short_title": "MODE 12 — Gestion des thèmes Recalbox",
         "mode13_short_title": "MODE 13 — Thèmes Recalbox",
         "mode13_nothing": "Aucun thème sélectionné : rien à télécharger.",
@@ -2392,7 +2394,7 @@ UI_TRANSLATIONS = {
         ),
         "mode8_open_final_report": "Open final report",
         "mode8_final_done": "Final comparison completed.",
-        "mode2_short_title": "MODE 2 — _defaults (GitHub)",
+        "mode2_short_title": "MODE 2 — _defaults",
         "mode3_short_title": "MODE 3 — Extraction (gamelist)",
         "mode4_short_title": "MODE 4 — PNG/GIF → raw565",
         "mode5_short_title": "MODE 5 — 128x32",
@@ -2401,7 +2403,7 @@ UI_TRANSLATIONS = {
         "mode8_short_title": "MODE 8 — Missing images",
         "mode9_short_title": "MODE 9 — Install Recalbox scripts",
         "mode10_short_title": "MODE 10 — Fallback image",
-        "mode11_short_title": "MODE 11 — 600 GIFs pack (GitHub)",
+        "mode11_short_title": "MODE 11 — 600 GIFs pack",
         "mode12_short_title": "MODE 12 — Recalbox themes management",
         "mode13_short_title": "MODE 13 — Recalbox themes",
         "mode13_nothing": "No theme selected: nothing to download.",
@@ -2908,7 +2910,7 @@ UI_TRANSLATIONS = {
         ),
         "mode8_open_final_report": "Abrir informe final",
         "mode8_final_done": "Comparacion final completada.",
-        "mode2_short_title": "MODO 2 — _defaults (GitHub)",
+        "mode2_short_title": "MODO 2 — _defaults",
         "mode3_short_title": "MODO 3 — Extracción (gamelist)",
         "mode4_short_title": "MODO 4 — PNG/GIF → raw565",
         "mode5_short_title": "MODO 5 — 128x32",
@@ -2917,7 +2919,7 @@ UI_TRANSLATIONS = {
         "mode8_short_title": "MODO 8 — Imágenes faltantes",
         "mode9_short_title": "MODO 9 — Instalar scripts de Recalbox",
         "mode10_short_title": "MODO 10 — Imagen de respaldo",
-        "mode11_short_title": "MODO 11 — Pack 600 GIFs (GitHub)",
+        "mode11_short_title": "MODO 11 — Pack 600 GIFs",
         "mode12_short_title": "MODO 12 — Gestión de temas Recalbox",
         "mode13_short_title": "MODO 13 — Temas Recalbox",
         "mode13_nothing": "Ningún tema seleccionado: nada que descargar.",
