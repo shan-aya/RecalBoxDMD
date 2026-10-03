@@ -13,7 +13,7 @@
 3. [La fenêtre en un coup d'œil](#3-la-fenêtre-en-un-coup-dœil)
 4. [Première utilisation — la méthode simple (Mode 1)](#4-première-utilisation--la-méthode-simple-mode-1)
 5. [Le Mode 1 en détail](#5-le-mode-1-en-détail)
-6. [L'onglet Avancé — Modes 2 à 11](#6-longlet-avancé--modes-2-à-11)
+6. [L'onglet Avancé — Modes 2 à 13](#6-longlet-avancé--modes-2-à-13)
 7. [L'onglet Playlist](#7-longlet-playlist)
 8. [Les onglets Paramètres, Logs et Aide](#8-les-onglets-paramètres-logs-et-aide)
 9. [Scripts Recalbox (Mode 9)](#9-scripts-recalbox-mode-9)
@@ -65,7 +65,7 @@ La fenêtre comporte **six onglets** :
 |---|---|
 | **Main** | Le **Mode 1** automatique : choisir le dossier de ROMs, les systèmes, la version Recalbox, et appuyer sur **DÉMARRER**. |
 | **Playlist** | Construire vos propres playlists de veille à partir des GIFs de la carte SD ou de dossiers de GIFs de votre PC. |
-| **Avancé** | Les modes 2 à 11 séparément, regroupés par thème (téléchargements GitHub, gamelist, outils d'images, caches, scripts). |
+| **Avancé** | Les modes 2 à 13 séparément, regroupés par thème (téléchargements GitHub, gamelist, outils d'images, caches, scripts, thèmes Recalbox). |
 | **Logs** | Toute la sortie texte de ce que fait la boîte à outils, avec un filtre de niveau. |
 | **Paramètres** | Langue (français / anglais / espagnol), thème de couleurs, profil de version Recalbox, seuil flag L (systèmes lents). |
 | **Aide** | Cette page. |
@@ -98,9 +98,10 @@ Dans cet ordre :
 2. **Recalbox** — la boîte à outils cherche votre Recalbox sur le réseau et affiche son **adresse IP** pour confirmation (important si plusieurs Recalbox sont allumées). *Non* / rien trouvé → saisissez son IP ou son nom à la main ; si elle est injoignable, vous pouvez **ressaisir l'IP** ou choisir **Mode 9 plus tard**.
 3. **Image de secours** — l'image affichée sur le panneau quand un jeu n'en a pas. Oui → choisissez une des propositions ou importez la vôtre (elle est redimensionnée automatiquement). Non → garde l'actuelle.
 4. **Langue des images système** — français, anglais ou espagnol pour les badges de systèmes/genres (Favoris, Derniers joués, …).
-5. **Carte SD** — choisissez le lecteur (**Actualiser** s'il n'apparaît pas). FAT32 et 8 Go minimum.
-6. **Pack de GIFs gratuit** — télécharge les ~600 GIFs (arcade, consoles, ordinateurs, flipper, Halloween, Noël, …) depuis GitHub pour les playlists de veille. Le téléchargement démarre tout de suite en arrière-plan.
-7. **GIFs personnalisés** — *Oui* vous emmène dans l'onglet **Playlist** en mode temporaire : **Ajouter un dossier PC…**, **Copier la sélection**, éventuellement **Construire la playlist**, puis appuyez sur le bouton orange clignotant **Continuer** pour reprendre.
+5. **Thèmes Recalbox** — *Activer le suivi des thèmes Recalbox ?* Non : aucun thème n'est installé et l'option est désactivée dans le DMD. Oui : la boîte à outils liste les thèmes installés sur votre Recalbox, les compare à ceux de GitHub et les présente avec des cases à cocher (ceux de votre Recalbox sont pré-cochés) — **seuls les thèmes cochés sont copiés**. Un thème déjà **à jour sur la carte SD** n'est pas coché. Si la Recalbox est injoignable, vous obtenez la liste de tous les thèmes disponibles, sans rien de coché ; les thèmes de votre Recalbox que GitHub ne propose pas se convertissent ensuite avec le [Mode 12](#6-longlet-avancé--modes-2-à-13).
+6. **Carte SD** — choisissez le lecteur (**Actualiser** s'il n'apparaît pas). FAT32 et 8 Go minimum.
+7. **Pack de GIFs gratuit** — télécharge les ~600 GIFs (arcade, consoles, ordinateurs, flipper, Halloween, Noël, …) depuis GitHub pour les playlists de veille. Le téléchargement démarre tout de suite en arrière-plan.
+8. **GIFs personnalisés** — *Oui* vous emmène dans l'onglet **Playlist** en mode temporaire : **Ajouter un dossier PC…**, **Copier la sélection**, éventuellement **Construire la playlist**, puis appuyez sur le bouton orange clignotant **Continuer** pour reprendre.
 
 ### Ce que fait ensuite le pipeline automatique
 
@@ -108,20 +109,21 @@ Dans cet ordre :
 2. **Installe les scripts Recalbox** (voir [Mode 9](#9-scripts-recalbox-mode-9)) — d'abord une copie locale dans `recalbox_userscripts`, puis sur la Recalbox elle-même si elle a été confirmée. L'IP de la Recalbox est écrite dans le `config.ini` pour que la page web du DMD soit pré-remplie. Il copie ensuite les fichiers de hi-score (voir [Mode 9](#9-scripts-recalbox-mode-9)).
 3. **Extrait** l'image marquee de chaque jeu depuis les `gamelist.xml` (la liste des images manquantes est enregistrée dans `images_manquantes.txt`).
 4. **Convertit** au format brut 128 × 32, puis supprime les `.png`/`.gif` d'origine qui ont été convertis.
-5. **Construit `games_cache.bin`**, télécharge les images **`_defaults`** (avec votre langue et l'image de secours), le **pack de GIFs** et les **playlists** (une playlist par défaut plus `ALL.txt`), puis construit **`systems_cache.dat`**.
+5. **Construit `games_cache.bin`**, télécharge les images **`_defaults`** (avec votre langue et l'image de secours), les **logos de thèmes** cochés, le **pack de GIFs** et les **playlists** (une playlist par défaut plus `ALL.txt`), puis construit **`systems_cache.dat`**.
 6. **Copie sur la carte SD.** Si des fichiers existent déjà, on vous demande de les *écraser* ou de les *ignorer* ; une copie interrompue peut être **reprise** la fois suivante.
 
 Selon la taille de votre collection, cela va de quelques minutes à un long moment (un set MAME de 30 000 jeux est le cas lent). Vous pouvez **mettre en pause**, **passer** une étape ou **arrêter** à tout moment.
 
 ---
 
-## 6. L'onglet Avancé — Modes 2 à 11
+## 6. L'onglet Avancé — Modes 2 à 13
 
-La colonne de gauche regroupe les modes en cinq catégories dépliables ; le centre montre les options du mode choisi ; **Détails du mode selectionné** l'explique. Servez-vous-en pour refaire une seule partie du travail.
+La colonne de gauche regroupe les modes en six catégories dépliables ; le centre montre les options du mode choisi ; **Détails du mode selectionné** l'explique. Servez-vous-en pour refaire une seule partie du travail.
 
 | Catégorie | Mode | Ce qu'il fait |
 |---|---|---|
 | **DOWNLOAD FROM GITHUB** | **2 — `_defaults`** | Extrait les marquees *et* télécharge les images par défaut (`systems/_defaults`) depuis GitHub. Demande s'il faut écraser les fichiers existants. |
+| | **13 — Thèmes Recalbox** | Télécharge depuis GitHub les logos des thèmes Recalbox que vous choisissez, dans le dossier de travail (voir plus bas). |
 | | **11 — Pack 600 GIFs** | Télécharge le pack de GIFs gratuit dans `gifs/`. |
 | **GAMELIST.XML** | **3 — Extraction** | Extrait seulement les images marquee depuis les `gamelist.xml` (choix du dossier de ROMs et des systèmes). |
 | | **8 — Images manquantes** | Vérifie quels jeux n'ont **aucune** image et écrit un rapport (`mode8_report_*.txt`) ; un second bouton compare ce rapport au dossier de travail et à la carte SD (`mode8_final_report_*.csv/.txt`). |
@@ -131,8 +133,11 @@ La colonne de gauche regroupe les modes en cinq catégories dépliables ; le cen
 | **CACHES** | **6 — `games_cache.bin`** | Reconstruit l'index des jeux depuis le dossier `systems`. |
 | | **7 — `systems_cache.dat`** | Reconstruit l'index des systèmes (demande le dossier `systems` qui contient `_defaults`). |
 | **SCRIPTS RECALBOX** | **9 — Installer les scripts** | Installe / met à jour les scripts Recalbox (voir plus bas). |
+| **THÈMES RECALBOX** | **12 — Gestion des thèmes** | Cliquez sur **DÉMARRER** pour ouvrir la fenêtre des thèmes (voir plus bas). |
 
 Chaque mode a son propre bouton **Choisir le dossier …** et son propre bouton **DÉMARRER**. Les modes 3, 4, 5, 6 et 7 travaillent sur le dossier de travail courant sauf si vous les dirigez ailleurs.
+
+**Thèmes Recalbox (Modes 12 et 13).** Le DMD peut afficher les logos système du thème que vous utilisez dans Recalbox (firmware 2.33 ou plus récent). Le **Mode 13** télécharge depuis GitHub les thèmes que vous choisissez dans le dossier de travail — mêmes questions qu'au Mode 1 (langue, confirmation de la Recalbox, liste de thèmes à cocher) — puis vous les copiez sur la carte SD comme d'habitude. Le **Mode 12** ouvre la fenêtre de *gestion des thèmes* : elle compare GitHub, les thèmes installés sur votre Recalbox et le contenu de la **carte SD du DMD** (la référence), signale les thèmes plus anciens que GitHub ou jamais convertis, et permet de les mettre à jour (**Mettre à jour les périmés**) ou de convertir ceux que GitHub ne propose pas (**Convertir la sélection**). Un thème déjà à jour sur la carte SD n'est jamais retéléchargé ni réécrit.
 
 **Seuil flag L (systèmes lents)** (onglet Paramètres) : les systèmes qui ont plus de fichiers convertis que ce nombre sont marqués *lents* ; le panneau affiche alors une image par défaut pendant que la vraie se charge. Augmentez-le si votre carte SD est rapide, baissez-le si elle est lente.
 

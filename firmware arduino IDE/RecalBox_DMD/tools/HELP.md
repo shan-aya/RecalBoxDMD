@@ -13,7 +13,7 @@
 3. [The window at a glance](#3-the-window-at-a-glance)
 4. [First run — the easy way (Mode 1)](#4-first-run--the-easy-way-mode-1)
 5. [Mode 1 in detail](#5-mode-1-in-detail)
-6. [The Advanced tab — Modes 2 to 11](#6-the-advanced-tab--modes-2-to-11)
+6. [The Advanced tab — Modes 2 to 13](#6-the-advanced-tab--modes-2-to-13)
 7. [The Playlist tab](#7-the-playlist-tab)
 8. [Settings, Logs and Help tabs](#8-settings-logs-and-help-tabs)
 9. [Recalbox scripts (Mode 9)](#9-recalbox-scripts-mode-9)
@@ -65,7 +65,7 @@ The window has **six tabs**:
 |---|---|
 | **Main** | The automatic **Mode 1**: choose the ROM folder, the systems, the Recalbox version, and press **START**. |
 | **Playlist** | Build your own idle playlists from the GIFs on the SD card or from GIF folders on your PC. |
-| **Advanced** | The individual modes 2 to 11, grouped by theme (GitHub downloads, gamelist, image tools, caches, scripts). |
+| **Advanced** | The individual modes 2 to 13, grouped by theme (GitHub downloads, gamelist, image tools, caches, scripts, Recalbox themes). |
 | **Logs** | The full text output of what the Toolkit is doing, with a level filter. |
 | **Settings** | Language (French / English / Spanish), colour theme, Recalbox version profile, "slow" threshold. |
 | **Help** | This page. |
@@ -98,9 +98,10 @@ In this order:
 2. **Recalbox** — the Toolkit looks for your Recalbox on the network and shows its **IP address** for confirmation (important if several Recalbox units are switched on). *No* / nothing found → type its IP or name by hand; if it cannot be reached you can **re-enter the IP** or choose **Mode 9 later**.
 3. **Fallback image** — the picture shown on the panel when a game has none. Yes → choose one of the proposals or import your own (it is resized automatically). No → keeps the current one.
 4. **System images language** — French, English or Spanish for the system/genre badges (Favorites, Last played, …).
-5. **SD card** — pick the drive (**Refresh** if it does not show up). It must be FAT32 and at least 8 GB.
-6. **Free GIF pack** — download the ~600 GIFs (arcade, consoles, computers, pinball, Halloween, Xmas, …) from GitHub for the idle playlists. The download starts immediately in the background.
-7. **Custom GIFs** — *Yes* takes you to the **Playlist** tab in a temporary mode: **Add a PC folder…**, **Copy selection**, optionally **Build playlist**, then press the blinking orange **Continue** button to resume.
+5. **Recalbox themes** — *Enable Recalbox theme following?* No: no theme is installed and the option is switched off in the DMD. Yes: the Toolkit lists the themes installed on your Recalbox, compares them with those on GitHub and shows them with check boxes (those of your Recalbox are pre-ticked) — **only the ticked ones are copied**. A theme already **up to date on the SD card** is not ticked. If the Recalbox cannot be reached, you get the list of every available theme with nothing ticked; the themes of your Recalbox that GitHub does not offer can be converted afterwards with [Mode 12](#6-the-advanced-tab--modes-2-to-13).
+6. **SD card** — pick the drive (**Refresh** if it does not show up). It must be FAT32 and at least 8 GB.
+7. **Free GIF pack** — download the ~600 GIFs (arcade, consoles, computers, pinball, Halloween, Xmas, …) from GitHub for the idle playlists. The download starts immediately in the background.
+8. **Custom GIFs** — *Yes* takes you to the **Playlist** tab in a temporary mode: **Add a PC folder…**, **Copy selection**, optionally **Build playlist**, then press the blinking orange **Continue** button to resume.
 
 ### What the automatic pipeline then does
 
@@ -108,20 +109,21 @@ In this order:
 2. **Installs the Recalbox scripts** (see [Mode 9](#9-recalbox-scripts-mode-9)) — first a local copy in `recalbox_userscripts`, then onto the Recalbox itself if it was confirmed. The Recalbox IP is written to `config.ini` so the DMD web page is pre-filled. It then copies the hi-score files (see [Mode 9](#9-recalbox-scripts-mode-9)).
 3. **Extracts** each game's marquee picture from the `gamelist.xml` files (a list of missing pictures is saved as `images_manquantes.txt`).
 4. **Converts** to 128 × 32 raw format, then removes the original `.png`/`.gif` that were converted.
-5. **Builds `games_cache.bin`**, downloads the **`_defaults`** pictures (with your language and fallback image), the **GIF pack** and the **playlists** (a default playlist plus `ALL.txt`), then builds **`systems_cache.dat`**.
+5. **Builds `games_cache.bin`**, downloads the **`_defaults`** pictures (with your language and fallback image), the **theme logos** you ticked, the **GIF pack** and the **playlists** (a default playlist plus `ALL.txt`), then builds **`systems_cache.dat`**.
 6. **Copies to the SD card.** If files already exist you are asked to *overwrite* or *skip*; an interrupted copy can be **resumed** the next time.
 
 Depending on the size of your collection this can take from a few minutes to a long while (a 30,000-game MAME set is the slow case). You can **Pause**, **Skip** a step or **Stop** at any time.
 
 ---
 
-## 6. The Advanced tab — Modes 2 to 11
+## 6. The Advanced tab — Modes 2 to 13
 
-The left column groups the modes in five collapsible categories; the centre shows the options of the chosen mode; **Mode details** explains it. Use these to redo only one part of the job.
+The left column groups the modes in six collapsible categories; the centre shows the options of the chosen mode; **Mode details** explains it. Use these to redo only one part of the job.
 
 | Category | Mode | What it does |
 |---|---|---|
 | **DOWNLOAD FROM GITHUB** | **2 — `_defaults`** | Extracts the marquees *and* downloads the default pictures (`systems/_defaults`) from GitHub. Asks whether to overwrite existing files. |
+| | **13 — Recalbox themes** | Downloads the logos of the Recalbox themes you choose from GitHub into the working folder (see below). |
 | | **11 — 600 GIFs pack** | Downloads the free GIF pack into `gifs/`. |
 | **GAMELIST.XML** | **3 — Extraction** | Only extracts the marquee pictures from `gamelist.xml` (choose the ROM folder and the systems). |
 | | **8 — Missing images** | Checks which games have **no** picture and writes a report (`mode8_report_*.txt`); a second button compares that report with the working folder and the SD card (`mode8_final_report_*.csv/.txt`). |
@@ -131,8 +133,11 @@ The left column groups the modes in five collapsible categories; the centre show
 | **CACHES** | **6 — `games_cache.bin`** | Rebuilds the game index from the `systems` folder. |
 | | **7 — `systems_cache.dat`** | Rebuilds the system index (needs the `systems` folder that contains `_defaults`). |
 | **SCRIPTS RECALBOX** | **9 — Install scripts** | Installs / updates the Recalbox scripts (see below). |
+| **RECALBOX THEMES** | **12 — Themes management** | Click **START** to open the themes window (see below). |
 
 Each mode has its own **Choose … folder** button and its own **START** button. Modes 3, 4, 5, 6 and 7 work on the current working folder unless you point them elsewhere.
+
+**Recalbox themes (Modes 12 and 13).** The DMD can show the system logos of the theme you use in Recalbox (firmware 2.33 or later). **Mode 13** downloads the themes you choose from GitHub into the working folder — same questions as in Mode 1 (language, Recalbox confirmation, list of themes to tick) — then copy them to the SD card as usual. **Mode 12** opens the *themes management* window: it compares GitHub, the themes installed on your Recalbox and the content of the **DMD SD card** (the reference), flags the themes that are older than GitHub or never converted, and lets you refresh them (**Update outdated**) or convert the ones GitHub does not offer (**Convert selection**). A theme already up to date on the SD card is never downloaded or written again.
 
 **Slow-flag threshold** (Settings tab): systems with more converted files than this number are marked *slow*, so the panel shows a default picture while the real one loads. Raise it if your SD card is fast, lower it if it is slow.
 
