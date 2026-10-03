@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v99
+# Version actuelle : v100
+#
+# v100 - 2026-10-03 - safe-modify - L'avertissement de mise a jour lit maintenant la version du firmware FLASHE dans le DMD (tool v62 find_dmd : GET /load, champ fw_version, firmware >= 2.37 ; IP memorisee dans prefs "dmd_ip"). DMD trouve : avis seulement s'il est plus ancien que le dernier firmware publie (une fois par version publiee, prefs "update_fw_seen"), avec son IP et sa version ("anterieur a 2.37" pour un firmware sans le champ). DMD introuvable (eteint, autre reseau) : avis informatif comme en v99. Ligne [UPDATE] du journal complete.
 #
 # v99 - 2026-10-03 - safe-modify - Avertissement de mise a jour (demande utilisateur : prevenir ceux qui ont deja telecharge). 2,5 s apres l'ouverture (apres mainloop, thread d'arriere-plan, silencieux hors ligne) : _start_update_check() interroge tool.check_for_updates(). Une boite de dialogue propose d'ouvrir la page de telechargement si une release plus recente de la boite a outils existe (une seule fois par version, memorise dans prefs "update_notified_toolkit"), et signale un nouveau firmware publie (une seule fois par version, prefs "update_fw_seen" ; le toolkit ne connait pas la version flashee dans le DMD, donc simple information). Desactivable : prefs "update_check": false dans RecalBoxDMD_prefs.json. Ligne [UPDATE] dans le journal a chaque lancement.
 #
@@ -10863,6 +10865,10 @@ class RetroBoxLEDGui:
                 res = self.tkmod.check_for_updates(TOOLKIT_RELEASE_VERSION)
             except Exception:
                 return
+            try:
+                res["dmd"] = self.tkmod.find_dmd(prefs.get("dmd_ip"))   # v100 : version flashee dans le DMD
+            except Exception:
+                res["dmd"] = None
             if not self._app_closing:
                 try:
                     self.root.after(0, self._on_update_check_result, res)
@@ -10876,33 +10882,49 @@ class RetroBoxLEDGui:
         from tkinter import messagebox
         tk_latest = res.get("toolkit_latest")
         fw_latest = res.get("firmware_latest")
+        dmd = res.get("dmd")
+        if dmd:
+            prefs.set("dmd_ip", dmd["ip"])
         if not tk_latest and not fw_latest:
             return  # hors ligne : silence total
-        print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'}")
+        num = self.tkmod.fw_version_num
+        dmd_txt = "non trouve" if not dmd else f"{dmd['ip']} firmware {dmd['version'] or 'anterieur a 2.37'}"
+        print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'} - DMD : {dmd_txt}")
         want_tk = bool(res.get("toolkit_newer")) and prefs.get("update_notified_toolkit") != tk_latest
-        want_fw = bool(fw_latest) and prefs.get("update_fw_seen") != fw_latest
+        if dmd:
+            # version flashee connue : avis seulement si le DMD est en retard (une fois par version publiee)
+            want_fw = bool(fw_latest) and num(fw_latest) > num(dmd["version"]) and prefs.get("update_fw_seen") != fw_latest
+        else:
+            want_fw = bool(fw_latest) and prefs.get("update_fw_seen") != fw_latest
         if not (want_tk or want_fw):
             return
         lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
         S = {
             "fr": ("Mise à jour disponible",
                    "Une nouvelle version de la boîte à outils est disponible : build {tk} (vous avez le build {cur}).",
-                   "Dernier firmware publié : v{fw}. Pensez à vérifier celui de votre DMD (Web Installer : il affiche la version qu'il installe).",
-                   "Ouvrir la page de téléchargement ?", "Ouvrir la page du Web Installer ?"),
+                   "Dernier firmware publié : v{fw}. DMD introuvable sur le réseau : vérifiez la version de votre firmware sur sa page web (le Web Installer affiche celle qu'il installe).",
+                   "Ouvrir la page de téléchargement ?", "Ouvrir la page du Web Installer ?",
+                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée.", "firmware antérieur à la v2.37", "firmware v{x}"),
             "en": ("Update available",
                    "A new version of the toolkit is available: build {tk} (you have build {cur}).",
-                   "Latest published firmware: v{fw}. Remember to check your DMD's (the Web Installer shows the version it installs).",
-                   "Open the download page?", "Open the Web Installer page?"),
+                   "Latest published firmware: v{fw}. DMD not found on the network: check your firmware version on its web page (the Web Installer shows the version it installs).",
+                   "Open the download page?", "Open the Web Installer page?",
+                   "Your DMD ({ip}): {cur}. v{fw} is published.", "firmware older than v2.37", "firmware v{x}"),
             "es": ("Actualización disponible",
                    "Hay una nueva versión de la caja de herramientas: build {tk} (tienes el build {cur}).",
-                   "Último firmware publicado: v{fw}. Recuerda comprobar el de tu DMD (el Web Installer muestra la versión que instala).",
-                   "¿Abrir la página de descarga?", "¿Abrir la página del Web Installer?"),
+                   "Último firmware publicado: v{fw}. DMD no encontrado en la red: comprueba la versión de tu firmware en su página web (el Web Installer muestra la versión que instala).",
+                   "¿Abrir la página de descarga?", "¿Abrir la página del Web Installer?",
+                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada.", "firmware anterior a la v2.37", "firmware v{x}"),
         }[lang]
         lines = []
         if want_tk:
             lines.append(S[1].format(tk=tk_latest, cur=TOOLKIT_RELEASE_VERSION))
         if want_fw:
-            lines.append(S[2].format(fw=fw_latest))
+            if dmd:
+                cur = S[7].format(x=dmd["version"]) if dmd["version"] else S[6]
+                lines.append(S[5].format(ip=dmd["ip"], cur=cur, fw=fw_latest))
+            else:
+                lines.append(S[2].format(fw=fw_latest))
         lines.append(S[3] if want_tk else S[4])
         # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
         if want_tk:

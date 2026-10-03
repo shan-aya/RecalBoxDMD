@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v61
+# Version actuelle : v62
+#
+# v62 - 2026-10-03 - safe-modify - find_dmd() / fw_version_num() : le toolkit lit la VERSION DU FIRMWARE FLASHE dans le DMD (champ fw_version de GET /load, firmware >= 2.37). Le DMD est cherche dans l'ordre : IP memorisee (prefs dmd_ip), 192.168.0.51/.52 (adresses constatees), puis balayage du /24 local (connexion TCP port 80 en parallele, 0,35 s, puis GET /load sur les seuls hotes qui repondent ; signature = champ "brightness"). Firmware < 2.37 : DMD reconnu mais version None (= anterieure a 2.37). Utilise par le GUI v100 pour comparer avec le dernier firmware publie.
 #
 # v61 - 2026-10-03 - safe-modify - check_for_updates() : verification discrete (6 s, silencieuse hors ligne) de la derniere version publiee. Boite a outils = derniere release GitHub (tag RecalBoxDMD_tool_vNNNN), firmware = docs/install/manifest.json (version lue dans le binaire par le workflow sync-installer-version.yml). Utilisee par le GUI v99 au demarrage.
 #
@@ -4490,6 +4492,77 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     except Exception:
         pass
     return out
+
+
+def fw_version_num(v) -> int:
+    """"2.37" -> 237 ; 0 si absent ou invalide."""
+    import re
+    m = re.fullmatch(r"(\d+)\.(\d{2})", str(v or "").strip())
+    return int(m.group(1)) * 100 + int(m.group(2)) if m else 0
+
+
+def _dmd_port_open(ip: str, timeout: float) -> bool:
+    import socket
+    try:
+        with socket.create_connection((ip, 80), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def _dmd_probe(ip: str, timeout: float = 8.0):
+    """GET /load : {ip, version} si l'hote est un DMD (signature : champ brightness), sinon None."""
+    import json
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"http://{ip}/load", headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            d = json.loads(resp.read(200000).decode("utf-8", "replace"))
+        if isinstance(d, dict) and "brightness" in d:
+            v = str(d.get("fw_version") or "").strip()
+            return {"ip": ip, "version": v or None}
+    except Exception:
+        pass
+    return None
+
+
+def find_dmd(known_ip=None, scan_timeout: float = 0.35):
+    """Trouve le DMD sur le reseau local et lit sa version de firmware (None si introuvable, jamais d'exception).
+
+    Ordre : IP memorisee, 192.168.0.51 / .52, puis balayage du /24 de la carte reseau principale (connexion TCP seule puis
+    GET /load sur les hotes qui repondent). Lecture par le RESEAU (Wi-Fi), jamais par le port serie : le toolkit n'est pas
+    branche au DMD en usage normal. Cas courant (IP memorisee) = une seule requete HTTP."""
+    import socket
+    from concurrent.futures import ThreadPoolExecutor
+    try:
+        tried = []
+        # UNE seule requete par adresse candidate (pas de test de port separe) : le serveur web du DMD est mono-tache et fragile
+        # sous rafale de connexions (constate le 03/10 : plusieurs sondages rapproches pendant la lecture d'un GIF ont retarde
+        # la reception du DMD d'environ 18 s pendant quelques minutes, retabli seul ensuite).
+        for ip in [known_ip, "192.168.0.51", "192.168.0.52"]:
+            if ip and ip not in tried:
+                tried.append(ip)
+                r = _dmd_probe(ip, 6.0)
+                if r:
+                    return r
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("10.255.255.255", 1))   # aucun paquet envoye : sert a connaitre l'interface principale
+            local = s.getsockname()[0]
+            s.close()
+        except OSError:
+            return None
+        prefix = local.rsplit(".", 1)[0]
+        hosts = [f"{prefix}.{i}" for i in range(1, 255) if f"{prefix}.{i}" not in tried]
+        with ThreadPoolExecutor(max_workers=64) as ex:
+            opened = [h for h, ok in zip(hosts, ex.map(lambda h: _dmd_port_open(h, scan_timeout), hosts)) if ok]
+        for h in opened:
+            r = _dmd_probe(h, 5.0)
+            if r:
+                return r
+    except Exception:
+        pass
+    return None
 
 
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:
