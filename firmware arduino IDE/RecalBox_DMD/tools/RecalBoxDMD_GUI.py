@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v93
+# Version actuelle : v94
+#
+# v94 — 2026-10-03 — safe-modify — Liste des lecteurs du panneau « Copier sur la carte SD » : le lecteur nomme RECALBOXDMD (etiquette de la SD du DMD) est pre-selectionne par defaut (avant : le 1er lecteur, souvent un lecteur de cartes vide). Priorite : le lecteur valide en debut de Mode 1 (_mode1_verified_sd_letter) s'il est encore present ; sinon RECALBOXDMD ; sinon le 1er.
 #
 # v93 — 2026-10-03 — safe-modify — BUG REEL (Mode 13, signale par l'utilisateur) : une fois le panneau « Copier sur la carte SD » revele, le descriptif long du Mode 13 (« Marche a suivre » en 4 etapes) le poussait hors de la zone visible : le bouton de lancement de la copie n'etait plus visible. Le descriptif n'etait raccourci que pour le Mode 1 (_update_mode_desc) ; il l'est desormais pour le mode qui vient de s'executer (self._sd_copy_mode, memorise dans _start_mode6_blinking), donc aussi pour les Modes 2/3/11/13, et seulement tant que ce mode reste selectionne.
 #
@@ -10389,10 +10391,18 @@ class RetroBoxLEDGui:
         # "playlist_last_drive"). Retombe sur l'index 0 si absent/introuvable
         # (comportement inchange pour tout lancement hors Mode 1).
         sel_idx = 0
+        verified_found = False
         verified_letter = getattr(self, "_mode1_verified_sd_letter", None)
         if verified_letter:
             for i, (letter, _label, _size) in enumerate(self._mode6_drives):
                 if letter == verified_letter:
+                    sel_idx = i
+                    verified_found = True
+                    break
+        if not verified_found:
+            # v94 -- pas de lecteur valide (ou retire) : prefere celui dont l'etiquette est RECALBOXDMD (SD du DMD)
+            for i, (_letter, label, _size) in enumerate(self._mode6_drives):
+                if str(label).strip().upper() == "RECALBOXDMD":
                     sel_idx = i
                     break
         for inst in self._mode6_instances():
