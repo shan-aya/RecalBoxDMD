@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v97
+# Version actuelle : v98
+#
+# v98 — 2026-10-03 — safe-modify — Build toolkit 9860 (GUI v98 + tool v60) : TOOLKIT_RELEASE_VERSION 8056 -> 9860. Contenu : Modes 12 (Gestion des themes Recalbox) et 13 (Themes Recalbox), choix des themes en Mode 1 (suivi des themes Recalbox + selection depuis le depot, carte SD testee), menu compacte, lecteur RECALBOXDMD preselectionne.
 #
 # v97 — 2026-10-03 — safe-modify — Fenetre « Themes a installer » : texte d'introduction precise (themes deja a jour sur la SD non coches) ; elargie (470 -> 600 px) et etiquettes SD raccourcies (« a jour sur la SD ») : la ligne d'un theme installe sur la Recalbox ET a jour sur la SD etait tronquee.
 #
@@ -1371,7 +1373,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "8056"
+TOOLKIT_RELEASE_VERSION = "9860"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
