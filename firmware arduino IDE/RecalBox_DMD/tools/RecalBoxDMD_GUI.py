@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v104
+# Version actuelle : v105
+#
+# v105 - 2026-10-04 - safe-modify - MODE 14 « Firmware du DMD (Wi-Fi) » (tool v67, firmware 2.44) : categorie d'accordeon « FIRMWARE DU DMD », action autonome lancee par Demarrer (comme le Mode 12) -> fenetre : trouve le DMD, compare a la derniere version publiee, bouton « Mettre a jour maintenant », suit la mise a jour (6 min max) ; pour un firmware < 2.44, propose le Web Installer (reinstallation USB unique). L'avis de mise a jour du demarrage mentionne le Mode 14. Aide x3 mise a jour. TOOLKIT_RELEASE_VERSION 10466 -> 10567.
 #
 # v104 - 2026-10-04 - safe-modify - Avis de mise a jour : couvre aussi les SCRIPTS RECALBOX (tool v66) et dit quoi faire : « faites un Mode 9 dans la boite a outils, puis redemarrez la Recalbox ». L'avis firmware
 #   rappelle aussi le Mode 9. Les scripts sont compares au numero lu sur le DMD (annonce par dmd_udp_resync v11) ; avis une seule fois par numero publie. Aucun SSH, aucune connexion a la Recalbox pour cette verification.
@@ -1386,7 +1388,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "10466"
+TOOLKIT_RELEASE_VERSION = "10567"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,

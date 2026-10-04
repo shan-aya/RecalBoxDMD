@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v66
+# Version actuelle : v67
+#
+# v67 - 2026-10-04 - safe-modify - MISE A JOUR DU FIRMWARE PAR WI-FI (firmware 2.44) : dmd_supports_ota() (seuil OTA_MIN_FW_NUM=244), dmd_ota_start() (POST /ota/start), dmd_ota_wait() (interroge GET /load jusqu'a ota_last : en-cours -> ok:<v> | ok:deja-a-jour | echec:<cause>, delai 6 min, tolere les redemarrages du DMD). Le DMD telecharge lui-meme depuis GitHub ; la boite a outils ne fait que declencher et suivre. Utilise par le Mode 14 du GUI (v105).
 #
 # v66 - 2026-10-04 - safe-modify - La verification de mise a jour couvre aussi les SCRIPTS RECALBOX : check_for_updates() lit « scripts » dans manifest.json (numero d'ensemble publie) ; _dmd_probe() lit
 #   scripts_bundle / rb_age dans GET /load du DMD (numero annonce par dmd_udp_resync v11 via « CMD=scriptver ») ; scripts_state() compare. Le GUI (v104) dit alors de faire un Mode 9. Numero de build : GUI v104 + tool v66 = 10466.
