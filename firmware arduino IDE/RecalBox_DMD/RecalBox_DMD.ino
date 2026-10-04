@@ -1,7 +1,16 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v243
+// Version actuelle : v244
+//
+// v244 (suite, 2026-10-04) -- OTA : le panneau est LIBERE (otaReleaseDisplay) avant la poignee de main TLS (+43 Ko de DRAM : sans cela le TLS manquait de memoire) ; resultat conserve en memoire RTC et affiche par
+//   otaShowPendingResult() au demarrage suivant ; showMessage() sans effet si display==nullptr ; ota_last='en-cours' non termine (coupure) -> 'echec:interrompu' au demarrage normal.
+//
+// v244 - 2026-10-04 - safe-modify - MISE A JOUR OTA DEPUIS GITHUB (branche dev/ota-github, plan valide par l'utilisateur) : (1) Bluetooth classique RETIRE (662 Ko, inutile : SerialBT n'etait qu'un begin(nom)) ->
+//   firmware 1,42 Mo ; (2) schema de partitions min_spiffs (2 emplacements OTA de 1,875 Mo) dans compile.ps1 / build_release.ps1 -> MIGRATION UNIQUE PAR USB (Web Installer) pour les DMD existants ;
+//   (3) ota_update.h : POST /ota/start -> config.ini force_ota_boot -> redemarrage en MODE MISE A JOUR (setup() : WiFi + NTP + HTTPS GitHub, ni caches ni thème ni serveur web) -> manifeste
+//   (version, app_sha256, app_size) puis app.bin ecrit dans l'emplacement inactif, SHA-256 verifie AVANT la bascule ; (4) retour arriere automatique (verifyRollbackLater + otaHealthTick, 60 s) ;
+//   (5) GET /load expose ota_last (ok:<version> | a-jour | echec:<cause>). FW_VERSION_NUM 243 -> 244. NON TESTE SUR MATERIEL.
 //
 // v243 - 2026-10-04 - safe-modify - BUG REEL (retour utilisateur : « le DMD ne suit pas le theme » sur les systemes de GENRE, Recalbox stable 10.1.1) : ES nomme un systeme virtuel de genre « genre-<x> » (SystemId, donc notre
 //   commande system) mais cherche son logo de THEME sous le dossier « auto-<x> » (SystemManager.cpp, CreateGenreSystem : SetDescriptorInformation(..., "auto-" + shortName)) ; c'est pourquoi Midnight (et les autres themes)
@@ -3938,8 +3947,7 @@ typedef uint8_t BitOrder; // Workaround: Adafruit_BusIO attend BitOrder (AVR) ma
 #include "esp_wifi.h"
 #include <ESPmDNS.h>
 #include <PubSubClient.h>
-#include "BluetoothSerial.h"
-#include "esp_bt.h"
+// v244 : BluetoothSerial / esp_bt retires (OTA : le firmware doit tenir dans un emplacement de 1,875 Mo ; le Bluetooth classique pesait 662 Ko et ne servait qu'a annoncer un nom)
 #include "esp_heap_caps.h"
 #include "pngle.h"
 #include <time.h>
@@ -4896,7 +4904,6 @@ AnimatedGIF gif;
 SPIClass spiSD(VSPI);
 File gifFile;
 File nextGifFile;
-BluetoothSerial SerialBT;
 
 // v110 -- MODE_SCORE ajoute : ecran plein temporaire (score hi-score), ne
 // touche JAMAIS gifOpened/currentPngPath/pngDrawn -- le jeu reste ouvert et
@@ -4994,6 +5001,7 @@ bool     g_skipPlaylistForConfig = false; // force_config_boot (config.ini) : ce
 // au lieu du mode config. Voir vpinball_dmd.h pour le detail complet
 // (triggerVpinballBootReboot() declenche ce boot depuis le mode normal).
 bool     g_bootForVpinball = false;
+extern bool g_bootForOta;   // v244, defini dans ota_update.h (inclus plus loin)
 bool     g_playlistStartedThisBoot = false; // true des que la playlist/le 1er GIF a reellement
   // demarre ce boot -- sert a triggerWebConfigMode() (web_config.h) pour savoir si un reboot
   // "propre" (sans playlist) apporterait un vrai gain de heap avant d'entrer en mode config.
@@ -5570,8 +5578,19 @@ String extractField(const String &msg, const String &key)
 // --------------------------------------------------
 // Affichage
 // --------------------------------------------------
+// v244 -- mode mise a jour OTA : libere les tampons DMA du panneau (~35-40 Ko de DRAM) AVANT la poignee de main TLS (comme RetroPixelLED-Lite, dont l'OTA
+// s'execute avant la creation de `display`). Le DMD n'affiche plus rien jusqu'au redemarrage, qui ne tarde jamais.
+void otaReleaseDisplay()
+{
+  if (!display) return;
+  display->stopDMAoutput();
+  delete display;
+  display = nullptr;
+}
+
 void showMessage(const String &line1, const String &line2, uint16_t color = 0xFFE0)
 {
+  if (!display) return;   // v244 -- panneau libere par otaReleaseDisplay()
   display->clearScreen(); display->setTextWrap(false); display->setTextSize(1);
   display->setTextColor(color);
   display->setCursor(1, 6);  display->print(line1);
@@ -5688,17 +5707,8 @@ void showLoadingHourglass(int count)
 // --------------------------------------------------
 // Bluetooth
 // --------------------------------------------------
-void setupBluetoothFromConfig()
-{
-  // v1 - 2026-09-17 - safe-modify - ecran + delai (ci-dessous) SAUTES sur le
-  // boot cible mode vpinball : personne ne regarde cet ecran intermediaire
-  // pendant une reconnexion automatique en cours de partie, voir le message
-  // "VPINBALL - Connexion..." affiche a la place (RecalBox_DMD.ino, setup()).
-  if (showInfo && !g_bootForVpinball) showBluetoothStatusScreen(bluetoothEnabled);
-  if (!g_bootForVpinball) delay(1200);
-  if (!bluetoothEnabled) { btStop(); esp_bt_mem_release(ESP_BT_MODE_BTDM); return; }
-  SerialBT.begin(bluetoothName);
-}
+// v244 -- Bluetooth classique RETIRE (OTA). Les cles bluetooth_enabled / bluetooth_name restent lues et reecrites (config.ini) mais n'ont plus aucun effet.
+// La memoire du controleur BT (~60 Ko de DRAM) est rendue par le core Arduino quand aucun code Bluetooth n'est lie (verifie par la mesure du tas au boot).
 
 // --------------------------------------------------
 // PNG â€” libere le cache bigramme avant de decoder
@@ -10794,6 +10804,7 @@ void loadConfig()
     else if(key=="wifi_subnet")                          wifiSubnet       =value;
     else if(key=="wifi_dns1")                            wifiDNS1         =value;
     else if(key=="wifi_dns2")                            wifiDNS2         =value;
+    else if(key=="ota_last")                             g_otaLast        =(value=="en-cours" && !g_bootForOta) ? String("echec:interrompu") : value;   // v244 : « en-cours » jamais termine = coupure pendant la mise a jour
     else if(key=="bluetooth_enabled")                    bluetoothEnabled =(value=="1");
     else if(key=="bluetooth_name"     &&value.length())  bluetoothName    =value;
     else if(key=="recalbox_ip"        &&value.length())  recalboxIP       =value;
@@ -11021,7 +11032,8 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 243
+#define FW_VERSION_NUM 244
+#include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
 // (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter
@@ -11474,6 +11486,16 @@ void setup()
     }
     Serial.printf("[BOOT] cause du dernier reset : %s (code=%d)\n", rrName, (int)rr);
   }
+  {
+    // v244 -- emplacement OTA en cours et son etat (0=nouveau 1=a verifier 2=valide 3=invalide 4=abandonne 5=indefini)
+    const esp_partition_t *rp = esp_ota_get_running_partition();
+    esp_ota_img_states_t ost = ESP_OTA_IMG_UNDEFINED;
+    if (rp) esp_ota_get_state_partition(rp, &ost);
+    Serial.printf("[BOOT] partition=%s etat=%d firmware=%d\n", rp ? rp->label : "?", (int)ost, (int)FW_VERSION_NUM);
+  }
+#ifdef OTA_CRASH_TEST
+  Serial.println("[OTA-TEST] image de test qui plante volontairement 3 s apres le demarrage"); delay(3000); abort();
+#endif
 
   // NVS doit etre explicitement (re)initialisee: apres un flash du merged.bin
   // (bootloader+partitions+app en un bloc), la zone NVS est ecrasee en 0xFF brut
@@ -11522,6 +11544,7 @@ void setup()
 
   display=new MatrixPanel_I2S_DMA(mxconfig);
   display->begin(); display->setBrightness8(screenBrightness); display->clearScreen();
+  otaShowPendingResult();   // v244 -- resultat de la mise a jour OTA qui vient de redemarrer le DMD (memoire RTC)
 
   spiSD.begin(VSPI_SCLK,VSPI_MISO,VSPI_MOSI,SD_CS_PIN);
   if(!SD.begin(SD_CS_PIN,spiSD)){
@@ -11620,6 +11643,8 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
         // voir vpinball_dmd.h) puisque le mode vpinball a besoin EXACTEMENT du
         // meme heap maximal, juste pour un usage different apres.
         else if(line.startsWith("force_vpinball_boot=")){g_bootForVpinball=(line.substring(line.indexOf('=')+1).toInt()!=0);if(g_bootForVpinball)g_skipPlaylistForConfig=true;}
+        // v244 -- mise a jour OTA : meme principe (lecture EARLY, caches sautes pour garder un maximum de tas pour TLS) ; 2 = reinstalle meme si la version publiee n'est pas plus recente.
+        else if(line.startsWith("force_ota_boot=")){g_otaForce=line.substring(line.indexOf('=')+1).toInt();g_bootForOta=(g_otaForce!=0);if(g_bootForOta)g_skipPlaylistForConfig=true;}
       }
       cfg.close();
     }
@@ -11642,6 +11667,7 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
   // g_forceApRecovery/g_skipPlaylistForConfig) -- garantit qu'il ne reste
   // jamais bloque, quel que soit le chemin de boot emprunte ensuite.
   if (g_bootForVpinball) writeConfigFlag("force_vpinball_boot", "0");
+  if (g_bootForOta) writeConfigFlag("force_ota_boot", "0");   // v244 -- consomme AVANT toute branche : une mise a jour qui echoue ne doit jamais boucler
 
   showSplashScreen();  // Toujours affichÃ©, indÃ©pendamment de info=
   // v1 - 2026-09-17 - safe-modify - retour utilisateur : aucun affichage
@@ -11650,6 +11676,7 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
   // precis, voir leurs sites d'appel) par UN SEUL message persistant, visible
   // pendant toute la duree de la connexion (~10-12s).
   if (g_bootForVpinball) showMessage("VPINBALL", "Connexion...", display->color565(255, 165, 0));
+  if (g_bootForOta) showMessage("MISE A JOUR", "Connexion...", display->color565(255, 165, 0));   // v244
   
 
   // Charge le cache systÃ¨mes (systems_cache.dat). Si absent, on ne rescanner
@@ -11697,8 +11724,6 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
   // ~60 Ko de DRAM reserves au controleur BT. Fait apres le WiFi, ce heap
   // manquait pendant la connexion (ESP_ERR_NO_MEM dans esp_timer_create,
   // ppTask/wifi_sta_connect_internal) et provoquait un abort().
-  setupBluetoothFromConfig();
-
   setupWiFiFromConfig();
   Serial.println("[BOOT] apres setupWiFiFromConfig, heap libre=" + String(ESP.getFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()));
   // Attente connexion WiFi puis synchro NTP (ecran masque si info=0, cf initNTP())
@@ -11713,6 +11738,7 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
   
   initNTP();
   Serial.println("[BOOT] apres initNTP, heap libre=" + String(ESP.getFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()));
+  if (g_bootForOta) runOtaUpdate();   // v244 -- ne revient jamais (redemarre toujours) ; voir ota_update.h
 
   // Entree en mode web config : condition unique (bug corrige 2026-08-05,
   // demande utilisateur -- logique cible en 3 etapes) combinant les 3
@@ -12140,6 +12166,7 @@ void loop()
   // tout risque de blocage plus bas type handleWebConfig()).
   handleUdpCommand();
   pollVpinballUdp(); // Phase 2 vpinball/libdmdutil -- no-op si featVpinballDmd desactive
+  otaHealthTick();   // v244 -- valide la nouvelle image apres 60 s de fonctionnement sain (sinon retour arriere automatique)
   // v4 -- resync UDP (voir sendUdpHello()) : detecte la transition
   // deconnecte->connecte (couvre AUSSI le tout 1er boot, s_wifiWasConnected
   // demarre a false -- voir changelog v182, le hello dedie de
