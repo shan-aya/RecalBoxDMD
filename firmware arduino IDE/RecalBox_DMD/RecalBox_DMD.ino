@@ -1,7 +1,7 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v244 (prototype v3 : socket UDP 3333 et tampons de reception ouverts seulement pendant la fenetre, voir vpinball_dmd.h v14b/v14c)
+// Version actuelle : v244 (prototype v4 : fenetre RA + mode Pinball cohabitent, socket UDP 3333 ouverte seulement pendant une fenetre ou une partie vpinball annoncee, voir vpinball_dmd.h v14b-d)
 //
 // v244 - 2026-10-04 - safe-modify - PROTOTYPE « FENETRE RETROACHIEVEMENTS » (branche dev/recalbox-native-mode ; objectif utilisateur : afficher les messages RA rendus par ES via libdmdutil/ZeDMD en mode NORMAL,
 //   pas seulement en mode natif exclusif -- voir DECISIONS.md) : option feat_ra_window (config.ini, case de la page d'accueil, redemarrage requis) ; commande UDP « CMD=ra_window ARG=<ms> » (500-15000, defaut 8000) traitee
@@ -6959,6 +6959,7 @@ static bool applyThemeUdp(const String &cmd, const String &arg)
   {
     // v244 : « CMD=ra_window ARG=<ms> » -- ouvre la fenetre pendant laquelle les trames d'ES (UDP 3333) sont affichees (succes RetroAchievements)
     if (!featRaWindow) { Serial.println("[RAWIN] ra_window ignore (option desactivee)"); return true; }
+    if (g_pinballContext) { Serial.println("[RAWIN] ra_window ignore (partie vpinball en cours : pas de RetroAchievements)"); return true; }
     long ms = arg.toInt();
     if (ms < 500) ms = (ms <= 0) ? 8000 : 500;
     if (ms > 15000) ms = 15000;
@@ -9625,6 +9626,7 @@ void handleUdpCommand()
       continue;
     }
     // v239 -- theme / themeopt appliques ICI, des la reception (voir applyThemeUdp) : ne participent pas a la selection « un paquet par passage ».
+    if (strncmp(scratch, "CMD=game", 8) == 0 || strncmp(scratch, "CMD=system", 10) == 0 || strncmp(scratch, "CMD=default", 11) == 0) raNoteGameCommand(scratch);   // v244 : contexte vpinball (ne retient PAS le paquet, il suit son chemin normal)
     if (strncmp(scratch, "CMD=theme", 9) == 0 || strncmp(scratch, "CMD=scriptver", 13) == 0 || strncmp(scratch, "CMD=ra_window", 13) == 0)
     {
       String tmsg = String(scratch); tmsg.trim();
