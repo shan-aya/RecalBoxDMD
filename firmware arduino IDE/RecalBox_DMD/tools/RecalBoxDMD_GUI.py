@@ -1930,6 +1930,22 @@ UI_TRANSLATIONS = {
         "mode12_short_title": "MODE 12 — Gestion des thèmes Recalbox",
         "mode13_short_title": "MODE 13 — Thèmes Recalbox",
         "mode13_nothing": "Aucun thème sélectionné : rien à télécharger.",
+        "mode14_short_title": "MODE 14 — Firmware du DMD (Wi-Fi)",
+        "mode14_win_title": "Mise à jour du firmware du DMD",
+        "mode14_checking": "Recherche du DMD sur le réseau et de la dernière version publiée…",
+        "mode14_not_found": "DMD introuvable sur le réseau. Vérifiez qu'il est allumé et connecté au même réseau que ce PC, puis relancez ce mode.",
+        "mode14_offline": "DMD {ip} trouvé (firmware {cur}), mais la dernière version publiée est introuvable (PC hors ligne ?).",
+        "mode14_too_old": "DMD {ip} : firmware {cur}. Cette version ne peut pas se mettre à jour par Wi-Fi (sa mémoire n'a pas d'emplacement de mise à jour). Il faut une réinstallation par USB, une seule fois, avec le Web Installer ; ensuite les mises à jour se feront par Wi-Fi.",
+        "mode14_uptodate": "DMD {ip} : firmware {cur}. Aucune version plus récente n'est publiée (dernière : {new}) : rien à faire.",
+        "mode14_available": "DMD {ip} : firmware {cur}. La version {new} est publiée.\n\nLa mise à jour dure environ 2 minutes ; l'écran du DMD s'éteint un moment et il redémarre plusieurs fois. Ne coupez pas son alimentation.",
+        "mode14_btn_update": "Mettre à jour maintenant",
+        "mode14_btn_usb": "Ouvrir le Web Installer",
+        "mode14_start_failed": "Le DMD {ip} n'a pas accepté la demande (il ne répond pas ou son firmware est trop ancien).",
+        "mode14_running": "Mise à jour en cours… {s} s\n\nL'écran du DMD est éteint pendant le téléchargement et le DMD redémarre plusieurs fois : c'est normal. Ne coupez pas son alimentation.",
+        "mode14_ok": "Mise à jour terminée : le DMD est maintenant en firmware {ver}.\n\nSi une nouvelle version des scripts Recalbox est annoncée, faites aussi un Mode 9, puis redémarrez la Recalbox.",
+        "mode14_same": "Le DMD est déjà à jour ({detail}).",
+        "mode14_fail": "Échec de la mise à jour : {detail}\n\nLe DMD a gardé son ancien firmware.",
+        "mode14_timeout": "Le DMD ne répond plus après 6 minutes. Vérifiez son alimentation et son Wi-Fi, puis relancez ce mode.",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox détectée : {target}\n\n"
             "Si plusieurs Recalbox sont allumées sur le réseau, vérifiez "
@@ -1945,6 +1961,7 @@ UI_TRANSLATIONS = {
         "accordion_cat_images": "IMAGES TOOLS",
         "accordion_cat_caches": "CACHES",
         "accordion_cat_scripts": "SCRIPTS RECALBOX",
+        "accordion_cat_firmware": "FIRMWARE DU DMD",
     },
     "en": {
         "sys_all_selected": "No system selected — all systems will be processed.",
@@ -2438,6 +2455,22 @@ UI_TRANSLATIONS = {
         "mode12_short_title": "MODE 12 — Recalbox themes management",
         "mode13_short_title": "MODE 13 — Recalbox themes",
         "mode13_nothing": "No theme selected: nothing to download.",
+        "mode14_short_title": "MODE 14 — DMD firmware (Wi-Fi)",
+        "mode14_win_title": "DMD firmware update",
+        "mode14_checking": "Looking for the DMD on the network and for the latest published version…",
+        "mode14_not_found": "DMD not found on the network. Check that it is on and connected to the same network as this PC, then run this mode again.",
+        "mode14_offline": "DMD {ip} found (firmware {cur}), but the latest published version cannot be reached (PC offline?).",
+        "mode14_too_old": "DMD {ip}: firmware {cur}. This version cannot update over Wi-Fi (its flash has no update slot). A one-time USB reinstall with the Web Installer is needed; after that, updates will go over Wi-Fi.",
+        "mode14_uptodate": "DMD {ip}: firmware {cur}. No newer version is published (latest: {new}): nothing to do.",
+        "mode14_available": "DMD {ip}: firmware {cur}. Version {new} is published.\n\nThe update takes about 2 minutes; the DMD screen goes dark for a while and it restarts several times. Do not unplug its power.",
+        "mode14_btn_update": "Update now",
+        "mode14_btn_usb": "Open the Web Installer",
+        "mode14_start_failed": "The DMD {ip} did not accept the request (it does not answer, or its firmware is too old).",
+        "mode14_running": "Update in progress… {s} s\n\nThe DMD screen is dark during the download and the DMD restarts several times: this is normal. Do not unplug its power.",
+        "mode14_ok": "Update complete: the DMD now runs firmware {ver}.\n\nIf a new version of the Recalbox scripts is announced, also run a Mode 9, then restart the Recalbox.",
+        "mode14_same": "The DMD is already up to date ({detail}).",
+        "mode14_fail": "Update failed: {detail}\n\nThe DMD kept its previous firmware.",
+        "mode14_timeout": "The DMD has not answered for 6 minutes. Check its power and Wi-Fi, then run this mode again.",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detected: {target}\n\n"
             "If several Recalbox units are powered on on the network, make "
@@ -2450,6 +2483,7 @@ UI_TRANSLATIONS = {
         "accordion_cat_images": "IMAGES TOOLS",
         "accordion_cat_caches": "CACHES",
         "accordion_cat_scripts": "SCRIPTS RECALBOX",
+        "accordion_cat_firmware": "DMD FIRMWARE",
     },
     "es": {
         "sys_all_selected": "No se seleccionó ningún sistema — se procesarán todos los sistemas.",
@@ -2957,6 +2991,22 @@ UI_TRANSLATIONS = {
         "mode12_short_title": "MODO 12 — Gestión de temas Recalbox",
         "mode13_short_title": "MODO 13 — Temas Recalbox",
         "mode13_nothing": "Ningún tema seleccionado: nada que descargar.",
+        "mode14_short_title": "MODO 14 — Firmware del DMD (Wi-Fi)",
+        "mode14_win_title": "Actualización del firmware del DMD",
+        "mode14_checking": "Buscando el DMD en la red y la última versión publicada…",
+        "mode14_not_found": "DMD no encontrado en la red. Compruebe que está encendido y conectado a la misma red que este PC, y vuelva a lanzar este modo.",
+        "mode14_offline": "DMD {ip} encontrado (firmware {cur}), pero no se alcanza la última versión publicada (¿PC sin conexión?).",
+        "mode14_too_old": "DMD {ip}: firmware {cur}. Esta versión no puede actualizarse por Wi-Fi (su memoria no tiene espacio de actualización). Hace falta una reinstalación por USB, una sola vez, con el Web Installer; después las actualizaciones serán por Wi-Fi.",
+        "mode14_uptodate": "DMD {ip}: firmware {cur}. No hay ninguna versión más reciente publicada (última: {new}): nada que hacer.",
+        "mode14_available": "DMD {ip}: firmware {cur}. La versión {new} está publicada.\n\nLa actualización dura unos 2 minutos; la pantalla del DMD se apaga un rato y se reinicia varias veces. No corte su alimentación.",
+        "mode14_btn_update": "Actualizar ahora",
+        "mode14_btn_usb": "Abrir el Web Installer",
+        "mode14_start_failed": "El DMD {ip} no aceptó la petición (no responde o su firmware es demasiado antiguo).",
+        "mode14_running": "Actualización en curso… {s} s\n\nLa pantalla del DMD está apagada durante la descarga y el DMD se reinicia varias veces: es normal. No corte su alimentación.",
+        "mode14_ok": "Actualización terminada: el DMD ahora tiene el firmware {ver}.\n\nSi se anuncia una nueva versión de los scripts de Recalbox, haga también un Modo 9 y reinicie la Recalbox.",
+        "mode14_same": "El DMD ya está actualizado ({detail}).",
+        "mode14_fail": "Error en la actualización: {detail}\n\nEl DMD conserva su firmware anterior.",
+        "mode14_timeout": "El DMD no responde desde hace 6 minutos. Compruebe su alimentación y su Wi-Fi, y vuelva a lanzar este modo.",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detectada: {target}\n\n"
             "Si hay varias Recalbox encendidas en la red, compruebe "
@@ -2969,6 +3019,7 @@ UI_TRANSLATIONS = {
         "accordion_cat_images": "IMAGES TOOLS",
         "accordion_cat_caches": "CACHES",
         "accordion_cat_scripts": "SCRIPTS RECALBOX",
+        "accordion_cat_firmware": "FIRMWARE DEL DMD",
     },
 }
 
@@ -5700,6 +5751,7 @@ class RetroBoxLEDGui:
                 "8": "Le mode 8 vérifie les images manquantes en parcourant les gamelist.xml du dossier ROMs. Le rapport liste les images absentes avec le chemin attendu selon le profil Recalbox sélectionné.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. « Lancer la vérification »\n4. « Ouvrir le rapport »\nOptionnel : « Comparer avec le support final » puis « Ouvrir le rapport final ».",
                 "9": "Installe/met à jour les scripts Recalbox du DMD et copie les hi-scores (.hi) manquants — un .hi déjà présent n'est jamais écrasé. Directement sur la Recalbox (partage réseau, ou SSH), sans passer par le DMD.\n\nMarche à suivre :\n1. Vérifiez l'IP ou le nom de la Recalbox, puis « Installer / Mettre à jour ».\n2. Redémarrez la Recalbox : les scripts ne sont pris en compte qu'au démarrage.",
                 "10": "Choisissez l'image de secours (default.raw565) affichée quand aucune image spécifique n'est disponible pour un jeu ou un système. Action autonome et immédiate, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. « Choisir son image de secours »\n2. Sélectionnez une image de la galerie ou importez la vôtre.\nLe choix s'applique immédiatement au dossier de travail.",
+                "14": "Met à jour le firmware du DMD par Wi-Fi, directement depuis GitHub : le DMD télécharge lui-même la dernière version publiée, la vérifie (taille + SHA-256) et redémarre dessus. Si la nouvelle version ne démarre pas, il revient seul à l'ancienne. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Le DMD doit être allumé et sur le même réseau que ce PC.\n2. Cliquez sur « Démarrer » : la fenêtre cherche le DMD et compare sa version à la dernière publiée.\n3. « Mettre à jour maintenant » (environ 2 minutes, l'écran du DMD s'éteint un moment).\nPour un DMD en firmware 2.43 ou antérieur, une réinstallation USB unique avec le Web Installer est d'abord nécessaire.",
                 "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
                 "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
                 "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
@@ -5715,6 +5767,7 @@ class RetroBoxLEDGui:
                 "8": "Mode 8: checks missing images by scanning gamelist.xml in the ROMs folder. The report lists missing images with the expected path according to the selected Recalbox profile.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. « Start check »\n4. « Open report »\nOptional: « Compare with final media » then « Open final report ».",
                 "9": "Installs/updates the DMD's Recalbox scripts and copies the missing hi-scores (.hi) — a .hi already present is never overwritten. Straight to the Recalbox (network share, or SSH), without going through the DMD.\n\nSteps:\n1. Check the Recalbox IP or name, then « Install / Update ».\n2. Reboot the Recalbox: the scripts are only picked up at startup.",
                 "10": "Choose the fallback image (default.raw565) shown when no specific image is available for a game or system. Standalone, immediate action, no ROMs folder or pipeline involved.\n\nSteps:\n1. « Choose your fallback image »\n2. Pick an image from the gallery or import your own.\nThe choice is applied immediately to the working folder.",
+                "14": "Updates the DMD firmware over Wi-Fi, straight from GitHub: the DMD downloads the latest published version itself, verifies it (size + SHA-256) and restarts on it. If the new version does not start, it automatically goes back to the old one. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. The DMD must be on and on the same network as this PC.\n2. Click « Start »: the window looks for the DMD and compares its version with the latest published one.\n3. « Update now » (about 2 minutes, the DMD screen goes dark for a while).\nA DMD running firmware 2.43 or older first needs a one-time USB reinstall with the Web Installer.",
                 "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
                 "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
                 "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).",
@@ -5730,6 +5783,7 @@ class RetroBoxLEDGui:
                 "8": "Modo 8: verifica las imagenes faltantes escaneando los gamelist.xml en la carpeta ROMs. El informe enumera las imagenes faltantes con la ruta esperada segun el perfil de Recalbox seleccionado.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. « Iniciar verificación »\n4. « Abrir informe »\nOpcional: « Comparar con el soporte final » luego « Abrir informe final ».",
                 "9": "Instala/actualiza los scripts de Recalbox del DMD y copia los récords (.hi) que faltan — un .hi ya presente nunca se sobrescribe. Directamente en la Recalbox (recurso de red, o SSH), sin pasar por el DMD.\n\nPasos:\n1. Compruebe la IP o el nombre de la Recalbox y pulse « Instalar / Actualizar ».\n2. Reinicie la Recalbox: los scripts solo se tienen en cuenta al arrancar.",
                 "10": "Elija la imagen de respaldo (default.raw565) que se muestra cuando no hay una imagen especifica disponible para un juego o sistema. Accion autonoma e inmediata, sin carpeta ROMs ni proceso.\n\nPasos:\n1. « Elegir su imagen de respaldo »\n2. Seleccione una imagen de la galeria o importe la suya.\nLa eleccion se aplica de inmediato a la carpeta de trabajo.",
+                "14": "Actualiza el firmware del DMD por Wi-Fi, directamente desde GitHub: el DMD descarga él mismo la última versión publicada, la verifica (tamaño + SHA-256) y se reinicia con ella. Si la nueva versión no arranca, vuelve sola a la anterior. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC.\n2. Haga clic en « Iniciar »: la ventana busca el DMD y compara su versión con la última publicada.\n3. « Actualizar ahora » (unos 2 minutos, la pantalla del DMD se apaga un rato).\nUn DMD con firmware 2.43 o anterior necesita antes una reinstalación única por USB con el Web Installer.",
                 "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
                 "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
                 "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
@@ -5761,7 +5815,7 @@ class RetroBoxLEDGui:
             self._mode_radios[m] = rb
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -6030,6 +6084,7 @@ class RetroBoxLEDGui:
             ("caches", "accordion_cat_caches", ["6", "7"]),
             ("scripts", "accordion_cat_scripts", ["9"]),
             ("themes", "accordion_cat_themes", ["12"]),
+            ("firmware", "accordion_cat_firmware", ["14"]),
         ]
         mode_short_titles = {
             "2": ui["mode2_short_title"],
@@ -6044,6 +6099,7 @@ class RetroBoxLEDGui:
             "11": ui["mode11_short_title"],
             "12": ui["mode12_short_title"],
             "13": ui["mode13_short_title"],
+            "14": ui["mode14_short_title"],
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -6475,6 +6531,123 @@ class RetroBoxLEDGui:
             from tkinter import messagebox
             messagebox.showerror("Gestion des thèmes Recalbox", f"{type(e).__name__}: {e}", parent=self.root)
 
+    def _open_dmd_update_window(self) -> None:
+        """Mode 14 : fenetre de mise a jour du firmware du DMD par Wi-Fi (le DMD telecharge lui-meme depuis GitHub)."""
+        import webbrowser
+        ui = self._get_ui_t()
+        c = self._theme_colors()
+        bg = c.get("bg_main", "#F3F3F3")
+        fg = c.get("fg_text", "#000000")
+        bg_action = c.get("bg_button_action", "#FFD400")
+        bg_normal = c.get("bg_button", "#FFFFFF")
+        tkmod = self.tkmod
+        win = tk.Toplevel(self.root)
+        win.title(ui["mode14_win_title"])
+        win.configure(bg=bg)
+        win.transient(self.root)
+        win.resizable(False, False)
+        body = tk.Frame(win, bg=bg, padx=16, pady=16)
+        body.pack(fill="both", expand=True)
+        status = tk.Label(body, text=ui["mode14_checking"], bg=bg, fg=fg, font=("TkDefaultFont", 10),
+                          wraplength=_dpi_px(460), justify="left", anchor="w")
+        status.pack(anchor="w", fill="x", pady=(0, 12))
+        btn_update = tk.Button(body, text=ui["mode14_btn_update"], bg=bg_action, fg="#000000", bd=2, relief="solid",
+                               padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), state="disabled")
+        btn_usb = tk.Button(body, text=ui["mode14_btn_usb"], bg=bg_normal, fg=fg, bd=2, relief="solid",
+                            padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
+                            command=lambda: webbrowser.open(tkmod.UPDATE_INSTALLER_URL))
+        btn_close = tk.Button(body, text=ui["btn_close"], bg=bg_normal, fg=fg, bd=2, relief="solid",
+                              padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), command=win.destroy)
+        btn_update.pack(fill="x", pady=(0, 6))
+        btn_close.pack(fill="x")
+        state = {"closed": False, "busy": False, "dmd": None, "latest": None}
+
+        def _on_destroy(e=None) -> None:
+            if e is None or e.widget is win:   # <Destroy> remonte aussi des widgets enfants
+                state["closed"] = True
+        win.bind("<Destroy>", _on_destroy, add="+")
+
+        def _post(fn, *args) -> None:
+            if state["closed"] or self._app_closing:
+                return
+            try:
+                self.root.after(0, lambda: None if state["closed"] else fn(*args))
+            except (RuntimeError, tk.TclError):
+                pass
+
+        def _set(text: str) -> None:
+            try:
+                status.config(text=text)
+            except tk.TclError:
+                pass
+
+        def _apply_check(msg: str, can_update: bool, show_usb: bool) -> None:
+            _set(msg)
+            try:
+                if can_update:
+                    btn_update.config(state="normal")
+                if show_usb:
+                    btn_usb.pack(fill="x", pady=(0, 6), before=btn_close)
+            except tk.TclError:
+                pass
+
+        def _check_worker() -> None:
+            try:
+                res = tkmod.check_for_updates(TOOLKIT_RELEASE_VERSION)
+                dmd = tkmod.find_dmd(prefs.get("dmd_ip"))
+            except Exception:
+                res, dmd = {}, None
+            if not dmd:
+                _post(_apply_check, ui["mode14_not_found"], False, False)
+                return
+            prefs.set("dmd_ip", dmd["ip"])
+            state["dmd"] = dmd
+            cur = f"v{dmd['version']}" if dmd.get("version") else "< v2.37"
+            latest = res.get("firmware_latest")
+            state["latest"] = latest
+            if not tkmod.dmd_supports_ota(dmd.get("version")):
+                _post(_apply_check, ui["mode14_too_old"].format(ip=dmd["ip"], cur=cur), False, True)
+            elif not latest:
+                _post(_apply_check, ui["mode14_offline"].format(ip=dmd["ip"], cur=cur), False, False)
+            elif tkmod.fw_version_num(latest) <= tkmod.fw_version_num(dmd.get("version")):
+                _post(_apply_check, ui["mode14_uptodate"].format(ip=dmd["ip"], cur=cur, new=f"v{latest}"), False, False)
+            else:
+                _post(_apply_check, ui["mode14_available"].format(ip=dmd["ip"], cur=cur, new=f"v{latest}"), True, False)
+
+        def _finish(msg: str) -> None:
+            state["busy"] = False
+            _set(msg)
+
+        def _update_worker() -> None:
+            dmd = state["dmd"]
+            if not tkmod.dmd_ota_start(dmd["ip"]):
+                _post(_finish, ui["mode14_start_failed"].format(ip=dmd["ip"]))
+                return
+            res = tkmod.dmd_ota_wait(dmd["ip"], progress_cb=lambda s: _post(_set, ui["mode14_running"].format(s=s)))
+            if res["state"] == "ok":
+                msg = ui["mode14_ok"].format(ver=res.get("version") or res["detail"])
+            elif res["state"] == "uptodate":
+                msg = ui["mode14_same"].format(detail=res["detail"])
+            elif res["state"] == "fail":
+                msg = ui["mode14_fail"].format(detail=res["detail"])
+            else:
+                msg = ui["mode14_timeout"]
+            _post(_finish, msg)
+
+        def _update_clicked() -> None:
+            if state["busy"] or not state["dmd"]:
+                return
+            state["busy"] = True
+            btn_update.config(state="disabled")
+            _set(ui["mode14_running"].format(s=0))
+            threading.Thread(target=_update_worker, daemon=True).start()
+        btn_update.config(command=_update_clicked)
+
+        win.update_idletasks()
+        self._center_toplevel(win)
+        self._dmd_update_win = win
+        threading.Thread(target=_check_worker, daemon=True).start()
+
     def _on_language_changed(self) -> None:
         lang = self.lang_var.get()
         if lang not in ("fr", "en", "es"):
@@ -6569,6 +6742,7 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["11"].config(text=ui["mode11_short_title"])
             self._mode_radios_adv["12"].config(text=ui["mode12_short_title"])
             self._mode_radios_adv["13"].config(text=ui["mode13_short_title"])
+            self._mode_radios_adv["14"].config(text=ui["mode14_short_title"])
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -6967,7 +7141,7 @@ class RetroBoxLEDGui:
         # Mode 1 : visible, label normal
         if hasattr(self, "btn_pick_roms_adv"):
             # Modes 2/9/10/11 : bouton désactivé (mais gardé visible pour la stabilité du fond)
-            if mode in ("2", "9", "10", "11", "12", "13"):
+            if mode in ("2", "9", "10", "11", "12", "13", "14"):
                 try:
                     self.btn_pick_roms_adv.config(state="disabled")
                 except Exception:
@@ -9135,6 +9309,11 @@ class RetroBoxLEDGui:
             self._open_theme_logos_window()
             return
 
+        # v102 -- Mode 14 « Firmware du DMD (Wi-Fi) » : action autonome, lancee par « Demarrer » -> ouvre la fenetre de mise a jour.
+        if mode == "14":
+            self._open_dmd_update_window()
+            return
+
         # Nouveau run : reaffiche le descriptif complet (avec "Marche a
         # suivre") si un run precedent l'avait tronque une fois la copie
         # SD atteinte (voir _start_mode6_blinking/_update_mode_desc).
@@ -10889,7 +11068,7 @@ class RetroBoxLEDGui:
                    "Une nouvelle version de la boîte à outils est disponible : build {tk} (vous avez le build {cur}).",
                    "Dernier firmware publié : v{fw}. DMD introuvable sur le réseau : vérifiez la version de votre firmware sur sa page web (le Web Installer affiche celle qu'il installe).",
                    "Ouvrir la page de téléchargement ?", "Ouvrir la page du Web Installer ?",
-                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée.", "firmware antérieur à la v2.37", "firmware v{x}",
+                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Si son firmware est la v2.44 ou plus, le Mode 14 la met à jour par Wi-Fi ; sinon, passez par le Web Installer (USB).", "firmware antérieur à la v2.37", "firmware v{x}",
                    "Les scripts Recalbox ne sont pas à jour (installés : {cur}, publiés : n° {latest}). Faites un Mode 9 dans la boîte à outils (installation des scripts Recalbox), puis redémarrez la Recalbox.",
                    "Après la mise à jour du firmware, faites aussi un Mode 9 dans la boîte à outils (scripts Recalbox), puis redémarrez la Recalbox.",
                    "anciens (numéro non annoncé)", "n° {x}"),
@@ -10897,7 +11076,7 @@ class RetroBoxLEDGui:
                    "A new version of the toolkit is available: build {tk} (you have build {cur}).",
                    "Latest published firmware: v{fw}. DMD not found on the network: check your firmware version on its web page (the Web Installer shows the version it installs).",
                    "Open the download page?", "Open the Web Installer page?",
-                   "Your DMD ({ip}): {cur}. v{fw} is published.", "firmware older than v2.37", "firmware v{x}",
+                   "Your DMD ({ip}): {cur}. v{fw} is published. If its firmware is v2.44 or newer, Mode 14 updates it over Wi-Fi; otherwise use the Web Installer (USB).", "firmware older than v2.37", "firmware v{x}",
                    "The Recalbox scripts are out of date (installed: {cur}, published: no. {latest}). Run a Mode 9 in the toolkit (Recalbox scripts installation), then restart the Recalbox.",
                    "After the firmware update, also run a Mode 9 in the toolkit (Recalbox scripts), then restart the Recalbox.",
                    "old (no number announced)", "no. {x}"),
@@ -10905,7 +11084,7 @@ class RetroBoxLEDGui:
                    "Hay una nueva versión de la caja de herramientas: build {tk} (tienes el build {cur}).",
                    "Último firmware publicado: v{fw}. DMD no encontrado en la red: comprueba la versión de tu firmware en su página web (el Web Installer muestra la versión que instala).",
                    "¿Abrir la página de descarga?", "¿Abrir la página del Web Installer?",
-                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada.", "firmware anterior a la v2.37", "firmware v{x}",
+                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Si su firmware es la v2.44 o posterior, el Modo 14 la actualiza por Wi-Fi; si no, usa el Web Installer (USB).", "firmware anterior a la v2.37", "firmware v{x}",
                    "Los scripts de Recalbox no están al día (instalados: {cur}, publicados: n.º {latest}). Haz un Modo 9 en la caja de herramientas (instalación de los scripts de Recalbox) y reinicia la Recalbox.",
                    "Tras la actualización del firmware, haz también un Modo 9 en la caja de herramientas (scripts de Recalbox) y reinicia la Recalbox.",
                    "antiguos (número no anunciado)", "n.º {x}"),

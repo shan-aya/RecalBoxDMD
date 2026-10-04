@@ -4615,6 +4615,72 @@ def find_dmd(known_ip=None, scan_timeout: float = 0.35):
     return None
 
 
+OTA_MIN_FW_NUM = 244   # 2.44 : premier firmware avec deux emplacements de mise a jour (table de partitions min_spiffs) et la route POST /ota/start
+
+
+def dmd_supports_ota(version) -> bool:
+    """Le firmware flashe peut-il se mettre a jour par Wi-Fi ? (False pour 2.43 et avant : reinstallation USB unique necessaire.)"""
+    return fw_version_num(version) >= OTA_MIN_FW_NUM
+
+
+def _dmd_http(ip: str, path: str, method: str = "GET", timeout: float = 8.0) -> str:
+    import urllib.request
+    req = urllib.request.Request(f"http://{ip}{path}", data=(b"" if method == "POST" else None), method=method,
+                                 headers={"User-Agent": "recalbox-toolkit"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read(200000).decode("utf-8", "replace")
+
+
+def dmd_ota_start(ip: str, force: bool = False) -> bool:
+    """Demande au DMD de se mettre a jour depuis GitHub (POST /ota/start). Il redemarre en mode mise a jour ; True si la demande est acceptee."""
+    try:
+        return "OK" in _dmd_http(ip, "/ota/start" + ("?force=1" if force else ""), "POST", 10.0)
+    except Exception:
+        return False
+
+
+def _dmd_ota_read(ip: str):
+    """(version, ota_last) lus sur GET /load, ou None si le DMD ne repond pas (redemarrage en cours)."""
+    import json
+    import time
+    try:
+        d = json.loads(_dmd_http(ip, f"/load?_={int(time.time())}", "GET", 4.0))
+        return str(d.get("fw_version") or ""), str(d.get("ota_last") or "")
+    except Exception:
+        return None
+
+
+def dmd_ota_wait(ip: str, progress_cb=None, timeout: float = 360.0, poll: float = 3.0, _read=None, _sleep=None, _now=None) -> dict:
+    """Attend la fin de la mise a jour demandee par dmd_ota_start().
+
+    Le firmware ecrit ota_last="en-cours" avant de redemarrer, puis "ok:<version>" | "ok:deja-a-jour(...)" | "echec:<cause>" ;
+    le DMD ne repond pas pendant ses redemarrages. Retourne {"state": "ok"|"uptodate"|"fail"|"timeout", "detail": str, "version": str}.
+    progress_cb(secondes_ecoulees) est appele a chaque interrogation. _read/_sleep/_now : injection pour les tests."""
+    import time
+    read = _read or (lambda: _dmd_ota_read(ip))
+    sleep = _sleep or time.sleep
+    now = _now or time.monotonic
+    t0 = now()
+    while True:
+        sleep(poll)
+        elapsed = now() - t0
+        if elapsed > timeout:
+            return {"state": "timeout", "detail": "", "version": ""}
+        if progress_cb:
+            progress_cb(int(elapsed))
+        r = read()
+        if not r:
+            continue
+        ver, last = r
+        if last in ("", "en-cours"):
+            continue
+        if last.startswith("ok:deja"):
+            return {"state": "uptodate", "detail": last[3:], "version": ver}
+        if last.startswith("ok:"):
+            return {"state": "ok", "detail": last[3:], "version": ver}
+        return {"state": "fail", "detail": last[6:] if last.startswith("echec:") else last, "version": ver}
+
+
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:
     """Compare les themes presents dans <root>/systems/_defaults/_themes/ (carte SD ou dossier de travail) avec le paquet GitHub.
 
