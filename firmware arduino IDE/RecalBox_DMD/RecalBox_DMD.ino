@@ -1,7 +1,12 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v242
+// Version actuelle : v243
+//
+// v243 - 2026-10-04 - safe-modify - BUG REEL (retour utilisateur : « le DMD ne suit pas le theme » sur les systemes de GENRE, Recalbox stable 10.1.1) : ES nomme un systeme virtuel de genre « genre-<x> » (SystemId, donc notre
+//   commande system) mais cherche son logo de THEME sous le dossier « auto-<x> » (SystemManager.cpp, CreateGenreSystem : SetDescriptorInformation(..., "auto-" + shortName)) ; c'est pourquoi Midnight (et les autres themes)
+//   fournissent « auto-sports », pas « genre-sports ». Meme decalage pour lastplayed / allgames / ... (logo « auto-lastplayed »). Le firmware cherchait le nom brut -> logo absent -> image par defaut. Corrige : si le theme n'a
+//   pas le logo sous le nom recu (aucun des 3 index : langue, region, base), on essaie « auto-<x> » (genre-<x> -> auto-<x>). Aucun nouveau logo a produire, aucun changement de paquet : seul le firmware change. FW_VERSION_NUM 242 -> 243.
 //
 // v242 - 2026-10-04 - safe-modify - VERSION DES SCRIPTS RECALBOX connue du DMD : nouvelle commande UDP « CMD=scriptver ARG=<numero> » (annoncee par dmd_udp_resync v11 a chaque hello), traitee a la reception comme
 //   theme/themeopt ; exposee dans GET /load (scripts_bundle, rb_age = secondes depuis le 1er paquet de la Recalbox). La page d'accueil (web_config.h v70) la compare au numero publie dans manifest.json
@@ -6852,6 +6857,12 @@ static uint16_t g_themeLangN = 0, g_themeRegionN = 0;
 String g_themeLangWanted = "", g_themeRegionWanted = "";   // CMD=themeopt (langue, region de la Recalbox) -- non static : memorises dans config.ini (web_config.h)
 
 static bool themeMayHaveLogo(const String &sys) { return idxHas(g_themeIdx, g_themeIdxCount, sys); }
+// v243 -- nom du logo dans le theme pour un systeme virtuel : ES envoie « genre-<x> » mais le theme dit « auto-<x> » (voir l'en-tete v243). "" = pas d'alias possible.
+static String themeAutoAlias(const String &sys) { if (sys.startsWith("genre-")) return "auto-" + sys.substring(6); if (!sys.startsWith("auto-")) return "auto-" + sys; return String(""); }
+static bool themeHasAnyLogo(const String &n)
+{
+  return (g_themeLangDir.length() > 0 && idxHas(g_themeLangIdx, g_themeLangN, n)) || (g_themeRegionDir.length() > 0 && idxHas(g_themeRegionIdx, g_themeRegionN, n)) || themeMayHaveLogo(n);
+}
 
 static void themeFreeVariant(String &vdir, uint32_t *&vidx, uint16_t &vn)
 {
@@ -7016,9 +7027,11 @@ DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
     if(g_logoTheme.length()>0)
     {
       String cand[3]; int nc=0;
-      if(g_themeLangDir.length()>0 && idxHas(g_themeLangIdx,g_themeLangN,sysName)) cand[nc++]=g_themeLangDir+"/"+sysName+".raw565";
-      if(g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,sysName)) cand[nc++]=g_themeRegionDir+"/"+sysName+".raw565";
-      if(themeMayHaveLogo(sysName)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+sysName+".raw565";
+      String tn=sysName;   // v243 -- nom cherche dans le theme (alias auto-<x> si le theme n'a pas le nom recu)
+      if(!themeHasAnyLogo(tn)) { const String alt=themeAutoAlias(sysName); if(alt.length()>0 && themeHasAnyLogo(alt)) tn=alt; }
+      if(g_themeLangDir.length()>0 && idxHas(g_themeLangIdx,g_themeLangN,tn)) cand[nc++]=g_themeLangDir+"/"+tn+".raw565";
+      if(g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,tn)) cand[nc++]=g_themeRegionDir+"/"+tn+".raw565";
+      if(themeMayHaveLogo(tn)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+tn+".raw565";
       for(int ci=0;ci<nc;ci++)
       {
         display->clearScreen();
@@ -11008,7 +11021,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 242
+#define FW_VERSION_NUM 243
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
 // (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter
