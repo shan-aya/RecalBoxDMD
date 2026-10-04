@@ -2,7 +2,10 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v103
+# Version actuelle : v104
+#
+# v104 - 2026-10-04 - safe-modify - Avis de mise a jour : couvre aussi les SCRIPTS RECALBOX (tool v66) et dit quoi faire : « faites un Mode 9 dans la boite a outils, puis redemarrez la Recalbox ». L'avis firmware
+#   rappelle aussi le Mode 9. Les scripts sont compares au numero lu sur le DMD (annonce par dmd_udp_resync v11) ; avis une seule fois par numero publie. Aucun SSH, aucune connexion a la Recalbox pour cette verification.
 #
 # v103 - 2026-10-03 - safe-modify - LANGUE ET REGION A LA VOLEE (firmware v238 + script dmd_udp_resync v8, tool v64) : la question « langue des images » (Modes 1, 2, 13) disparait. Le toolkit installe TOUJOURS la base (anglais / US) + toutes les variantes (images par defaut _defaults/fr/ es/, logos de theme l_<langue>/ r_<region>/) ; le DMD prend celles de la langue et de la region de la Recalbox, y compris apres un changement dans la Recalbox. _prompt_systems_image_lang_dialog() est conservee (appels inchanges) mais retourne "en" sans fenetre.
 #
@@ -1383,7 +1386,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "10263"
+TOOLKIT_RELEASE_VERSION = "10466"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -10864,18 +10867,21 @@ class RetroBoxLEDGui:
         dmd = res.get("dmd")
         if dmd:
             prefs.set("dmd_ip", dmd["ip"])
-        if not tk_latest and not fw_latest:
+        sc_latest = res.get("scripts_latest")
+        if not tk_latest and not fw_latest and not sc_latest:
             return  # hors ligne : silence total
         num = self.tkmod.fw_version_num
         dmd_txt = "non trouve" if not dmd else f"{dmd['ip']} firmware {dmd['version'] or 'anterieur a 2.37'}"
-        print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'} - DMD : {dmd_txt}")
+        sc_state = self.tkmod.scripts_state(dmd.get("scripts"), dmd.get("rb_age"), sc_latest) if dmd else "unknown"
+        print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'} - DMD : {dmd_txt} - scripts Recalbox : publies {sc_latest or '?'}, DMD annonce '{(dmd or {}).get('scripts') or '-'}' ({sc_state})")
         want_tk = bool(res.get("toolkit_newer")) and prefs.get("update_notified_toolkit") != tk_latest
         if dmd:
             # version flashee connue : avis seulement si le DMD est en retard (une fois par version publiee)
             want_fw = bool(fw_latest) and num(fw_latest) > num(dmd["version"]) and prefs.get("update_fw_seen") != fw_latest
         else:
             want_fw = bool(fw_latest) and prefs.get("update_fw_seen") != fw_latest
-        if not (want_tk or want_fw):
+        want_sc = sc_state == "outdated" and bool(sc_latest) and prefs.get("update_scripts_seen") != sc_latest
+        if not (want_tk or want_fw or want_sc):
             return
         lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
         S = {
@@ -10883,17 +10889,26 @@ class RetroBoxLEDGui:
                    "Une nouvelle version de la boîte à outils est disponible : build {tk} (vous avez le build {cur}).",
                    "Dernier firmware publié : v{fw}. DMD introuvable sur le réseau : vérifiez la version de votre firmware sur sa page web (le Web Installer affiche celle qu'il installe).",
                    "Ouvrir la page de téléchargement ?", "Ouvrir la page du Web Installer ?",
-                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée.", "firmware antérieur à la v2.37", "firmware v{x}"),
+                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée.", "firmware antérieur à la v2.37", "firmware v{x}",
+                   "Les scripts Recalbox ne sont pas à jour (installés : {cur}, publiés : n° {latest}). Faites un Mode 9 dans la boîte à outils (installation des scripts Recalbox), puis redémarrez la Recalbox.",
+                   "Après la mise à jour du firmware, faites aussi un Mode 9 dans la boîte à outils (scripts Recalbox), puis redémarrez la Recalbox.",
+                   "anciens (numéro non annoncé)", "n° {x}"),
             "en": ("Update available",
                    "A new version of the toolkit is available: build {tk} (you have build {cur}).",
                    "Latest published firmware: v{fw}. DMD not found on the network: check your firmware version on its web page (the Web Installer shows the version it installs).",
                    "Open the download page?", "Open the Web Installer page?",
-                   "Your DMD ({ip}): {cur}. v{fw} is published.", "firmware older than v2.37", "firmware v{x}"),
+                   "Your DMD ({ip}): {cur}. v{fw} is published.", "firmware older than v2.37", "firmware v{x}",
+                   "The Recalbox scripts are out of date (installed: {cur}, published: no. {latest}). Run a Mode 9 in the toolkit (Recalbox scripts installation), then restart the Recalbox.",
+                   "After the firmware update, also run a Mode 9 in the toolkit (Recalbox scripts), then restart the Recalbox.",
+                   "old (no number announced)", "no. {x}"),
             "es": ("Actualización disponible",
                    "Hay una nueva versión de la caja de herramientas: build {tk} (tienes el build {cur}).",
                    "Último firmware publicado: v{fw}. DMD no encontrado en la red: comprueba la versión de tu firmware en su página web (el Web Installer muestra la versión que instala).",
                    "¿Abrir la página de descarga?", "¿Abrir la página del Web Installer?",
-                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada.", "firmware anterior a la v2.37", "firmware v{x}"),
+                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada.", "firmware anterior a la v2.37", "firmware v{x}",
+                   "Los scripts de Recalbox no están al día (instalados: {cur}, publicados: n.º {latest}). Haz un Modo 9 en la caja de herramientas (instalación de los scripts de Recalbox) y reinicia la Recalbox.",
+                   "Tras la actualización del firmware, haz también un Modo 9 en la caja de herramientas (scripts de Recalbox) y reinicia la Recalbox.",
+                   "antiguos (número no anunciado)", "n.º {x}"),
         }[lang]
         lines = []
         if want_tk:
@@ -10904,15 +10919,25 @@ class RetroBoxLEDGui:
                 lines.append(S[5].format(ip=dmd["ip"], cur=cur, fw=fw_latest))
             else:
                 lines.append(S[2].format(fw=fw_latest))
-        lines.append(S[3] if want_tk else S[4])
+            lines.append(S[9])
+        if want_sc:
+            inst = (dmd.get("scripts") or "").strip()
+            lines.append(S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest))
+        if want_tk or want_fw:
+            lines.append(S[3] if want_tk else S[4])
         # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
         if want_tk:
             prefs.set("update_notified_toolkit", tk_latest)
         if want_fw:
             prefs.set("update_fw_seen", fw_latest)
+        if want_sc:
+            prefs.set("update_scripts_seen", sc_latest)
         try:
-            if messagebox.askyesno(S[0], "\n\n".join(lines), parent=self.root):
-                webbrowser.open(res.get("toolkit_url") if want_tk else res.get("installer_url"))
+            if want_tk or want_fw:
+                if messagebox.askyesno(S[0], "\n\n".join(lines), parent=self.root):
+                    webbrowser.open(res.get("toolkit_url") if want_tk else res.get("installer_url"))
+            else:
+                messagebox.showinfo(S[0], "\n\n".join(lines), parent=self.root)   # scripts seuls : information, rien a telecharger
         except Exception:
             pass
 
