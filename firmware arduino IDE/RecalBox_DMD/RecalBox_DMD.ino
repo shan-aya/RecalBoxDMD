@@ -1,7 +1,11 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v241
+// Version actuelle : v242
+//
+// v242 - 2026-10-04 - safe-modify - VERSION DES SCRIPTS RECALBOX connue du DMD : nouvelle commande UDP « CMD=scriptver ARG=<numero> » (annoncee par dmd_udp_resync v11 a chaque hello), traitee a la reception comme
+//   theme/themeopt ; exposee dans GET /load (scripts_bundle, rb_age = secondes depuis le 1er paquet de la Recalbox). La page d'accueil (web_config.h v70) la compare au numero publie dans manifest.json
+//   et invite a lancer la boite a outils PC puis un Mode 9. FW_VERSION_NUM 241 -> 242.
 //
 // v241 - 2026-10-04 - safe-modify - BUG REEL (retour utilisateur : « quand je fais Reprendre DMD et que je ferme le navigateur, le DMD passe sur un ecran vide ; il faut renvoyer une commande de
 //   navigation pour qu'il affiche le logo ») : la page Horloge envoie « theme=stop » (sendBeacon pagehide/beforeunload) a CHAQUE fermeture de la page, y compris APRES « Reprendre DMD ».
@@ -4919,6 +4923,9 @@ volatile bool g_clockPreviewAbort = false;
 // v241 : vrai tant qu'un apercu de theme horloge (CMD_CLOCK_PREVIEW) est a l'ecran. Permet au « stop » de savoir s'il doit rendre l'ecran quand le mode config est DEJA quitte
 // (apercu lance apres « Reprendre DMD » : sans cela l'horloge restait figee a l'ecran).
 bool g_clockPreviewShown = false;
+// v242 : version des scripts Recalbox annoncee par dmd_udp_resync (« CMD=scriptver ») ; premiere reception UDP (age de la Recalbox pour la page web).
+String g_scriptBundle = "";
+unsigned long g_firstUdpSeenMs = 0;
 
 String   g_sdOpMsg       = "";
 String   g_sdOpSubMsg    = "";
@@ -6938,6 +6945,15 @@ void themeApplyWanted()
 // retenu par passage » (v7) : deux datagrammes arrivant ensemble (themeopt puis theme, envoyes coup sur coup par la Recalbox) perdaient le second. Retourne true si traitee.
 static bool applyThemeUdp(const String &cmd, const String &arg)
 {
+  if (cmd == "scriptver")
+  {
+    // v242 : « CMD=scriptver ARG=<numero> » -- chiffres seulement, 6 max
+    String v = "";
+    for (unsigned i = 0; i < arg.length() && v.length() < 6; i++) if (arg[i] >= '0' && arg[i] <= '9') v += arg[i];
+    g_scriptBundle = v;
+    Serial.println("[SCRIPTS] version des scripts Recalbox : " + (v.length() ? v : String("?")));
+    return true;
+  }
   if (cmd == "themeopt")
   {
     // « CMD=themeopt ARG=<langue>,<region> » (ex. « fr,eu » ; 2 lettres minuscules chacune, sinon ignore). Choisit les variantes l_<langue>/ r_<region>/ des logos de theme
@@ -9498,6 +9514,7 @@ void handleUdpCommand()
     g_sdBlockedMaxMs = 0;
     g_frameRenderMaxMs = 0;
     g_lastUdpSeenMs = millis();  // v8
+    if (g_firstUdpSeenMs == 0) g_firstUdpSeenMs = g_lastUdpSeenMs;   // v242
     char scratch[1024]; // v12 -- 256 -> 1024, voir commentaire complet plus haut
     int l = dmdUdp.read(scratch, sizeof(scratch) - 1);
     // v12 -- garde-fou defensif : si malgre le buffer agrandi un paquet
@@ -9587,7 +9604,7 @@ void handleUdpCommand()
       continue;
     }
     // v239 -- theme / themeopt appliques ICI, des la reception (voir applyThemeUdp) : ne participent pas a la selection « un paquet par passage ».
-    if (strncmp(scratch, "CMD=theme", 9) == 0)
+    if (strncmp(scratch, "CMD=theme", 9) == 0 || strncmp(scratch, "CMD=scriptver", 13) == 0)
     {
       String tmsg = String(scratch); tmsg.trim();
       Serial.println("[UDP] " + dmdUdp.remoteIP().toString() + " -> " + tmsg);
@@ -10991,7 +11008,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 241
+#define FW_VERSION_NUM 242
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
 // (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter

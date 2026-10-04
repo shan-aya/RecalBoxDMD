@@ -1,7 +1,10 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v65
+# Version actuelle : v66
+#
+# v66 - 2026-10-04 - safe-modify - La verification de mise a jour couvre aussi les SCRIPTS RECALBOX : check_for_updates() lit « scripts » dans manifest.json (numero d'ensemble publie) ; _dmd_probe() lit
+#   scripts_bundle / rb_age dans GET /load du DMD (numero annonce par dmd_udp_resync v11 via « CMD=scriptver ») ; scripts_state() compare. Le GUI (v104) dit alors de faire un Mode 9. Numero de build : GUI v104 + tool v66 = 10466.
 #
 # v65 - 2026-10-04 - safe-modify - BUG REEL corrige via theme_logos v4 (embarque dans le build) : en mode variantes, les logos de BASE etaient convertis avec le chemin NEUTRE du theme au lieu de la variante US / anglais (midnight : la Super Nintendo de base etait la version japonaise « Super Famicom », region US comprise). Les conversions locales du Mode 12 et le paquet GitHub (PIPELINE_VERSION 3) sont corriges. Aucun changement de code dans ce fichier : numero de version releve pour produire un nouveau numero de build (GUI v103 + tool v65 = 10365).
 #
@@ -4485,7 +4488,7 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     import re
     import urllib.request
     out = {"toolkit_latest": None, "toolkit_newer": False, "toolkit_url": UPDATE_RELEASES_PAGE,
-           "firmware_latest": None, "installer_url": UPDATE_INSTALLER_URL}
+           "firmware_latest": None, "scripts_latest": None, "installer_url": UPDATE_INSTALLER_URL}
 
     def _get(url):
         req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
@@ -4493,9 +4496,13 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
             return json.loads(resp.read().decode("utf-8"))
 
     try:
-        v = str(_get(UPDATE_MANIFEST_URL).get("version", "")).strip()
+        man = _get(UPDATE_MANIFEST_URL)
+        v = str(man.get("version", "")).strip()
         if re.fullmatch(r"\d+\.\d{2}", v):
             out["firmware_latest"] = v
+        s = str(man.get("scripts", "")).strip()          # v66 : numero d'ensemble des scripts Recalbox publies
+        if re.fullmatch(r"\d+", s):
+            out["scripts_latest"] = s
     except Exception:
         pass
     try:
@@ -4511,6 +4518,26 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     except Exception:
         pass
     return out
+
+
+def scripts_state(installed, rb_age, latest) -> str:
+    """Etat des scripts Recalbox vu par le DMD : "outdated" | "ok" | "unknown".
+
+    installed : numero annonce par dmd_udp_resync (chaine, vide si rien annonce) ; rb_age : secondes depuis le 1er paquet de la
+    Recalbox. Rien annonce alors que la Recalbox parle depuis >= 90 s = scripts anciens (avant v11) -> "outdated". Recalbox absente
+    ou trop recente pour conclure -> "unknown" (aucun avis)."""
+    try:
+        lat = int(str(latest or "").strip())
+    except ValueError:
+        return "unknown"
+    inst = str(installed or "").strip()
+    if inst.isdigit():
+        return "outdated" if int(inst) < lat else "ok"
+    try:
+        age = int(rb_age or 0)
+    except (TypeError, ValueError):
+        age = 0
+    return "outdated" if age >= 90 else "unknown"
 
 
 def fw_version_num(v) -> int:
@@ -4539,7 +4566,11 @@ def _dmd_probe(ip: str, timeout: float = 8.0):
             d = json.loads(resp.read(200000).decode("utf-8", "replace"))
         if isinstance(d, dict) and "brightness" in d:
             v = str(d.get("fw_version") or "").strip()
-            return {"ip": ip, "version": v or None}
+            try:
+                age = int(str(d.get("rb_age") or "0"))
+            except ValueError:
+                age = 0
+            return {"ip": ip, "version": v or None, "scripts": str(d.get("scripts_bundle") or "").strip(), "rb_age": age}
     except Exception:
         pass
     return None
