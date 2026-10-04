@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v64
+# Version actuelle : v65
+#
+# v65 - 2026-10-04 - safe-modify - BUG REEL corrige via theme_logos v4 (embarque dans le build) : en mode variantes, les logos de BASE etaient convertis avec le chemin NEUTRE du theme au lieu de la variante US / anglais (midnight : la Super Nintendo de base etait la version japonaise « Super Famicom », region US comprise). Les conversions locales du Mode 12 et le paquet GitHub (PIPELINE_VERSION 3) sont corriges. Aucun changement de code dans ce fichier : numero de version releve pour produire un nouveau numero de build (GUI v103 + tool v65 = 10365).
 #
 # v64 - 2026-10-03 - safe-modify - LANGUE ET REGION A LA VOLEE (firmware v238 + script dmd_udp_resync v8) : plus de choix de langue pour les images. (1) download_defaults() telecharge TOUJOURS le jeu EN a plat PUIS les surcharges fr/ et es/ dans des SOUS-DOSSIERS _defaults/fr/ et _defaults/es/ (plus aplaties par-dessus la base) avec un _index.bin chacune ; le parametre lang est conserve mais ignore. (2) download_theme_logos() installe la base US + TOUTES les variantes du paquet (sous-dossiers l_<langue>/ et r_<region>/ avec leur _index.bin) ; marqueur sans langue. (3) compare_sd_with_theme_package() ne compare plus la langue. Le DMD choisit selon la langue et la region ANNONCEES par la Recalbox.
 #
