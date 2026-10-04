@@ -1,7 +1,14 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v244
+// Version actuelle : v245
+//
+// v245 - 2026-10-04 - safe-modify - BUG REEL corrige (retour utilisateur : « langue ES mais les logos Favoris / Dernier joue du theme next n'etaient pas ceux en espagnol ») : pour un systeme virtuel ou un genre
+//   (favorites, lastplayed, genre-*...), le logo du theme (variante de langue, puis region, puis BASE anglaise) passait AVANT l'image par defaut traduite /systems/_defaults/<langue>/<nom>.raw565 ; un theme
+//   sans variante l_<langue> pour ce nom (ex. Midnight / next en espagnol : seul l_fr existe) affichait donc son logo anglais alors que la traduction existait sur la SD. Desormais, si la langue de la Recalbox
+//   a une image par defaut traduite pour ce nom (index _defaults/<langue>/_index.bin charge) ET que le theme n'a pas de variante de langue pour lui, les logos de BASE et de REGION du theme sont ignores :
+//   l'image traduite est affichee (les consoles n'ont pas de traduction, elles gardent le logo du theme). Variante l_<langue> du theme presente : inchangee (prioritaire). Sans index : comportement v244.
+//   FW_VERSION_NUM 244 -> 245.
 //
 // v244 (suite, 2026-10-04) -- OTA : le panneau est LIBERE (otaReleaseDisplay) avant la poignee de main TLS (+43 Ko de DRAM : sans cela le TLS manquait de memoire) ; resultat conserve en memoire RTC et affiche par
 //   otaShowPendingResult() au demarrage suivant ; showMessage() sans effet si display==nullptr ; ota_last='en-cours' non termine (coupure) -> 'echec:interrompu' au demarrage normal.
@@ -7039,9 +7046,12 @@ DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
       String cand[3]; int nc=0;
       String tn=sysName;   // v243 -- nom cherche dans le theme (alias auto-<x> si le theme n'a pas le nom recu)
       if(!themeHasAnyLogo(tn)) { const String alt=themeAutoAlias(sysName); if(alt.length()>0 && themeHasAnyLogo(alt)) tn=alt; }
-      if(g_themeLangDir.length()>0 && idxHas(g_themeLangIdx,g_themeLangN,tn)) cand[nc++]=g_themeLangDir+"/"+tn+".raw565";
-      if(g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,tn)) cand[nc++]=g_themeRegionDir+"/"+tn+".raw565";
-      if(themeMayHaveLogo(tn)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+tn+".raw565";
+      const bool themeLangHas = g_themeLangDir.length()>0 && idxHas(g_themeLangIdx,g_themeLangN,tn);
+      // v245 -- image par defaut TRADUITE disponible (index charge) et pas de variante de langue dans le theme : elle passe avant les logos de base / region du theme (qui sont en anglais).
+      const bool langDefaultWins = !themeLangHas && g_defLangDirOk && g_defLangIdx && idxHas(g_defLangIdx,g_defLangIdxCount,sysName);
+      if(themeLangHas) cand[nc++]=g_themeLangDir+"/"+tn+".raw565";
+      if(!langDefaultWins && g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,tn)) cand[nc++]=g_themeRegionDir+"/"+tn+".raw565";
+      if(!langDefaultWins && themeMayHaveLogo(tn)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+tn+".raw565";
       for(int ci=0;ci<nc;ci++)
       {
         display->clearScreen();
@@ -11032,7 +11042,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 244
+#define FW_VERSION_NUM 245
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
