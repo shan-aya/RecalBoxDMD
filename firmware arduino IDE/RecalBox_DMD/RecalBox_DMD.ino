@@ -1,7 +1,14 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v240
+// Version actuelle : v241
+//
+// v241 - 2026-10-04 - safe-modify - BUG REEL (retour utilisateur : « quand je fais Reprendre DMD et que je ferme le navigateur, le DMD passe sur un ecran vide ; il faut renvoyer une commande de
+//   navigation pour qu'il affiche le logo ») : la page Horloge envoie « theme=stop » (sendBeacon pagehide/beforeunload) a CHAQUE fermeture de la page, y compris APRES « Reprendre DMD ».
+//   Le gestionnaire CMD_CLOCK_PREVIEW « stop » (v73) forcait alors TOUJOURS MODE_CONFIG + redessin de l'ecran de pause, en supposant le mode config encore actif (g_sdOpInProgress vrai) --
+//   faux apres la reprise : le DMD retombait sur l'ecran de config vide jusqu'a la commande suivante. Corrige : « stop » ne force l'ecran de config que si g_sdOpInProgress (mode config reellement
+//   actif) ; sinon no-op, SAUF si un apercu horloge etait a l'ecran (g_clockPreviewShown, lance apres la reprise) : alors webDmdResume() rend l'ecran a la Recalbox (l'horloge ne reste pas figee).
+//   Passer de l'onglet Horloge (apercu actif) a un autre onglet, mode config actif : inchange (ecran de config). FW_VERSION_NUM 240 -> 241.
 //
 // v240 - 2026-10-04 - safe-modify - WEB CONFIG (web_config.h v69) : brouillon partage entre toutes les pages + un seul Enregistrer pour l'ensemble + alerte a la sortie (retour utilisateur :
 //   la case Pinball cochee sur l'accueil etait perdue si l'on enregistrait depuis une autre page). Aucun changement de comportement cote firmware. FW_VERSION_NUM 239 -> 240.
@@ -4909,6 +4916,9 @@ bool g_sdOpInProgress = false;
 // chevauchement : showClock() le consomme lui-meme (return immediat, sans
 // toucher currentMode -- deja fixe par resumePlaylist() entre-temps).
 volatile bool g_clockPreviewAbort = false;
+// v241 : vrai tant qu'un apercu de theme horloge (CMD_CLOCK_PREVIEW) est a l'ecran. Permet au « stop » de savoir s'il doit rendre l'ecran quand le mode config est DEJA quitte
+// (apercu lance apres « Reprendre DMD » : sans cela l'horloge restait figee a l'ecran).
+bool g_clockPreviewShown = false;
 
 String   g_sdOpMsg       = "";
 String   g_sdOpSubMsg    = "";
@@ -7367,6 +7377,7 @@ void webDmdResume()
   // "Reprendre DMD" clique pendant un apercu actif, le DMD reste bloque sur
   // l'horloge alors que le GIF est bien ouvert en memoire.
   g_clockPreviewAbort = true;
+  g_clockPreviewShown = false;   // v241 : la reprise ci-dessous rend l'ecran
   g_sdOpInProgress = false;
   // Demande explicite utilisateur (2026-08-03) : si la Recalbox est deja
   // connectee (MQTT actif), lui laisser reprendre la main plutot que de
@@ -9061,6 +9072,21 @@ void processPendingMqttCommand()
       // (/dmd-resume, voir webDmdResume()). On se contente de reafficher
       // l'ecran de pause config deja pose (g_sdOpMsg/g_sdOpSubMsg encore a
       // jour depuis le dernier triggerWebConfigModeSoft()).
+      if (!g_sdOpInProgress) {
+        // v241 : mode config deja quitte (« Reprendre DMD »), l'ecran appartient a la Recalbox / la playlist -- NE PAS forcer l'ecran de config (DMD vide).
+        if (g_clockPreviewShown) {
+          // ...mais un apercu horloge etait a l'ecran (lance apres la reprise) : il faut rendre l'ecran, sinon l'horloge reste figee -> meme reprise que « Reprendre DMD »
+          // (resync de l'etat reel de la Recalbox). webDmdResume() leve g_clockPreviewAbort pour un apercu qui tournerait encore : on le rebaisse, il n'y en a plus.
+          Serial.println("[CLOCK] preview stop apres reprise -> retour a l'etat de la Recalbox");
+          webDmdResume();
+          g_clockPreviewAbort = false;
+        } else {
+          Serial.println("[CLOCK] preview stop ignore (mode config deja quitte, aucun apercu)");
+        }
+        g_clockPreviewShown = false;
+        break;
+      }
+      g_clockPreviewShown = false;
       Serial.println("[CLOCK] preview stop");
       currentMode = MODE_CONFIG;
       display->clearScreen();
@@ -9081,6 +9107,7 @@ void processPendingMqttCommand()
     // cours avant de basculer sur l'apercu.
     gif.close(); gifOpened=false; currentPngPath=""; pngDrawn=false;
     currentMode=MODE_BLACK; display->clearScreen();
+    g_clockPreviewShown = true;   // v241
     Serial.println("[CLOCK] preview theme=" + cmd.arg);
     showClock(previewTheme); // bloquant, sans limite de duree -- voir showClock()
     break;
@@ -10964,7 +10991,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 240
+#define FW_VERSION_NUM 241
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
 // (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter
