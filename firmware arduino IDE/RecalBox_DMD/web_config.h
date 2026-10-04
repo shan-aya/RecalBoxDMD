@@ -8,8 +8,8 @@
 // v69 — 2026-10-04 — safe-modify — BUG REEL (retour utilisateur : « j'avais active Pinball et a la reouverture la case est decochee ») : chaque page n'envoyait QUE ses propres champs, et la page d'accueil
 //   (luminosite / demarrage silencieux / Pinball) n'avait AUCUN brouillon -> un reglage fait sur une page puis « Enregistrer » clique sur une autre etait perdu en silence. Regle voulue : on passe d'une
 //   page a l'autre en reglant ce qu'on veut, PUIS un seul Enregistrer / Enreg. & Redemarrer (de n'importe quelle page) enregistre l'ensemble. Corrige : brouillon localStorage partage (dmd_draft_home / basic /
-//   playlist / network / clock) fusionne par allBody() dans CHAQUE enregistrement (accueil compris) et efface en bloc apres un succes ; boite NON bloquante « Modifications non enregistrees » (Enregistrer / Abandonner) sur toutes les pages
-//   tant qu'un brouillon existe ; AUCUNE confirmation imposee : on peut toujours quitter sans enregistrer (Redemarrer / Reprendre DMD abandonnent les brouillons) ; Redemarrer / Reprendre DMD avertissent aussi pour les brouillons des AUTRES pages.
+//   playlist / network / clock) fusionne par allBody() dans CHAQUE enregistrement (accueil compris) et efface en bloc apres un succes ; A la SORTIE (Reprendre DMD / Redemarrer), s'il reste des reglages non enregistres (de n'importe quelle page), une BOITE DE DIALOGUE du site (pas le confirm()/beforeunload du navigateur)
+//   l'indique et propose Enregistrer / Quitter quand meme (+ Annuler) ; rien d'autre ne s'affiche : naviguer entre les pages, fermer l'onglet ou actualiser reste libre, les reglages restent en attente.
 //
 // v68 — 2026-10-04 — safe-modify — La reecriture COMPLETE de config.ini (sauvegarde depuis les pages BASIC/NETWORK/CLOCK/MEDIA) re-emet theme_last / lang_last / region_last
 //   (dernier theme, langue et region recus de la Recalbox, memorises par RecalBox_DMD.ino v239) -- sinon ces cles seraient perdues a la 1re sauvegarde web (meme piege que feat_*).
@@ -1093,14 +1093,31 @@ function setLang(code){
   fetch('/save-language',{method:'POST',body:'language='+code,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});
 }
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
-// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Tant que des modifications ne sont pas enregistrees, une boite NON bloquante le signale
-// sur toutes les pages, avec Enregistrer / Abandonner. Quitter sans enregistrer reste toujours possible (aucune confirmation imposee).
+// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
+// propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
 const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
 function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
-// Boite NON bloquante (Enregistrer / Abandonner ; on peut toujours quitter sans enregistrer) : visible tant qu'au moins un reglage attend d'etre enregistre, sur toutes les pages.
-(function(){const T={fr:{m:"Modifications non enregistrées",s:"Enregistrer",d:"Abandonner"},en:{m:"Unsaved changes",s:"Save",d:"Discard"},es:{m:"Cambios sin guardar",s:"Guardar",d:"Descartar"}};let b=null,sb=null,mt=null,db=null;function mk(){b=document.createElement('div');b.id='unsavedBox';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;background:#b45309;color:#fff;padding:8px 12px;font-size:13px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.5);display:none;align-items:center;gap:10px;max-width:calc(100vw - 20px);flex-wrap:wrap';mt=document.createElement('span');b.appendChild(mt);sb=document.createElement('button');sb.type='button';sb.style.cssText='cursor:pointer;border:0;border-radius:5px;padding:4px 10px;background:#fff;color:#7c2d12;font-weight:bold';sb.onclick=function(){if(typeof saveConfig==='function')saveConfig();else if(typeof saveDisplay==='function')saveDisplay(false);};db=document.createElement('button');db.type='button';db.style.cssText='cursor:pointer;border:1px solid #fff;border-radius:5px;padding:4px 10px;background:transparent;color:#fff';db.onclick=function(){clearAllDrafts();_formDirty=false;location.reload();};b.appendChild(sb);b.appendChild(db);document.body.appendChild(b);}function upd(){try{if(!b)mk();const on=anyDraft();b.style.display=on?'flex':'none';if(on){const L=T[document.documentElement.lang]||T.fr;mt.textContent=L.m;sb.textContent=L.s;sb.style.display=(typeof saveConfig==='function'||typeof saveDisplay==='function')?'':'none';db.textContent=L.d;}}catch(e){}}setInterval(upd,700);window.addEventListener('load',upd);})();
+// Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
+let _leaveBox=null;
+function saveAllNow(){if(typeof saveConfig==='function')return Promise.resolve(saveConfig());const f=(typeof queuedFetch==='function')?queuedFetch:fetch;return f('/save',{method:'POST',body:allBody(null),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(function(r){return r.text();}).then(function(x){if(x.includes('OK'))clearAllDrafts();}).catch(function(){});}
+function confirmLeave(proceed){
+  if(!anyDraft()){proceed(false);return;}
+  const T={fr:{m:"Des modifications ne sont pas enregistrées.",s:"Enregistrer",q:"Quitter quand même",c:"Annuler"},en:{m:"Some changes are not saved.",s:"Save",q:"Leave anyway",c:"Cancel"},es:{m:"Hay cambios sin guardar.",s:"Guardar",q:"Salir de todos modos",c:"Cancelar"}};
+  const L=T[document.documentElement.lang]||T.fr;
+  if(_leaveBox){_leaveBox.remove();_leaveBox=null;}
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+  const bx=document.createElement('div');bx.style.cssText='background:#1a1a2e;color:#fff;border:2px solid #ffd146;border-radius:10px;padding:18px 20px;max-width:420px;width:100%;text-align:center;font-size:15px';
+  const mt=document.createElement('div');mt.textContent=L.m;mt.style.cssText='margin-bottom:14px;font-weight:bold';bx.appendChild(mt);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+  const close=function(){ov.remove();_leaveBox=null;};
+  const mk=function(txt,css,fn){const x=document.createElement('button');x.type='button';x.textContent=txt;x.style.cssText='cursor:pointer;border-radius:6px;padding:8px 14px;font-size:14px;'+css;x.onclick=fn;row.appendChild(x);return x;};
+  mk(L.s,'border:0;background:#ffd146;color:#1a1a2e;font-weight:bold',function(){close();saveAllNow().then(function(){if(!anyDraft())proceed(false);});});
+  mk(L.q,'border:1px solid #fff;background:transparent;color:#fff',function(){close();clearAllDrafts();if(typeof _formDirty!=='undefined')_formDirty=false;proceed(true);});
+  mk(L.c,'border:0;background:transparent;color:#aaa;text-decoration:underline',close);
+  bx.appendChild(row);ov.appendChild(bx);document.body.appendChild(ov);_leaveBox=ov;
+}
 const HOME_DRAFT_KEY='dmd_draft_home';
 function saveHomeDraft(){try{localStorage.setItem(HOME_DRAFT_KEY,JSON.stringify({brightness:document.getElementById('brightness').value,info:document.getElementById('silent_boot').checked?'0':'1',feat_vpinball_dmd:document.getElementById('feat_vpinball_dmd').checked?'1':'0'}));}catch(e){}}
 function loadHomeDraft(){try{const raw=localStorage.getItem(HOME_DRAFT_KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}
@@ -1480,14 +1497,31 @@ function setLang(code){
 }
 let _formDirty=false;
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
-// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Tant que des modifications ne sont pas enregistrees, une boite NON bloquante le signale
-// sur toutes les pages, avec Enregistrer / Abandonner. Quitter sans enregistrer reste toujours possible (aucune confirmation imposee).
+// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
+// propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
 const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
 function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
-// Boite NON bloquante (Enregistrer / Abandonner ; on peut toujours quitter sans enregistrer) : visible tant qu'au moins un reglage attend d'etre enregistre, sur toutes les pages.
-(function(){const T={fr:{m:"Modifications non enregistrées",s:"Enregistrer",d:"Abandonner"},en:{m:"Unsaved changes",s:"Save",d:"Discard"},es:{m:"Cambios sin guardar",s:"Guardar",d:"Descartar"}};let b=null,sb=null,mt=null,db=null;function mk(){b=document.createElement('div');b.id='unsavedBox';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;background:#b45309;color:#fff;padding:8px 12px;font-size:13px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.5);display:none;align-items:center;gap:10px;max-width:calc(100vw - 20px);flex-wrap:wrap';mt=document.createElement('span');b.appendChild(mt);sb=document.createElement('button');sb.type='button';sb.style.cssText='cursor:pointer;border:0;border-radius:5px;padding:4px 10px;background:#fff;color:#7c2d12;font-weight:bold';sb.onclick=function(){if(typeof saveConfig==='function')saveConfig();else if(typeof saveDisplay==='function')saveDisplay(false);};db=document.createElement('button');db.type='button';db.style.cssText='cursor:pointer;border:1px solid #fff;border-radius:5px;padding:4px 10px;background:transparent;color:#fff';db.onclick=function(){clearAllDrafts();_formDirty=false;location.reload();};b.appendChild(sb);b.appendChild(db);document.body.appendChild(b);}function upd(){try{if(!b)mk();const on=anyDraft();b.style.display=on?'flex':'none';if(on){const L=T[document.documentElement.lang]||T.fr;mt.textContent=L.m;sb.textContent=L.s;sb.style.display=(typeof saveConfig==='function'||typeof saveDisplay==='function')?'':'none';db.textContent=L.d;}}catch(e){}}setInterval(upd,700);window.addEventListener('load',upd);})();
+// Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
+let _leaveBox=null;
+function saveAllNow(){if(typeof saveConfig==='function')return Promise.resolve(saveConfig());const f=(typeof queuedFetch==='function')?queuedFetch:fetch;return f('/save',{method:'POST',body:allBody(null),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(function(r){return r.text();}).then(function(x){if(x.includes('OK'))clearAllDrafts();}).catch(function(){});}
+function confirmLeave(proceed){
+  if(!anyDraft()){proceed(false);return;}
+  const T={fr:{m:"Des modifications ne sont pas enregistrées.",s:"Enregistrer",q:"Quitter quand même",c:"Annuler"},en:{m:"Some changes are not saved.",s:"Save",q:"Leave anyway",c:"Cancel"},es:{m:"Hay cambios sin guardar.",s:"Guardar",q:"Salir de todos modos",c:"Cancelar"}};
+  const L=T[document.documentElement.lang]||T.fr;
+  if(_leaveBox){_leaveBox.remove();_leaveBox=null;}
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+  const bx=document.createElement('div');bx.style.cssText='background:#1a1a2e;color:#fff;border:2px solid #ffd146;border-radius:10px;padding:18px 20px;max-width:420px;width:100%;text-align:center;font-size:15px';
+  const mt=document.createElement('div');mt.textContent=L.m;mt.style.cssText='margin-bottom:14px;font-weight:bold';bx.appendChild(mt);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+  const close=function(){ov.remove();_leaveBox=null;};
+  const mk=function(txt,css,fn){const x=document.createElement('button');x.type='button';x.textContent=txt;x.style.cssText='cursor:pointer;border-radius:6px;padding:8px 14px;font-size:14px;'+css;x.onclick=fn;row.appendChild(x);return x;};
+  mk(L.s,'border:0;background:#ffd146;color:#1a1a2e;font-weight:bold',function(){close();saveAllNow().then(function(){if(!anyDraft())proceed(false);});});
+  mk(L.q,'border:1px solid #fff;background:transparent;color:#fff',function(){close();clearAllDrafts();if(typeof _formDirty!=='undefined')_formDirty=false;proceed(true);});
+  mk(L.c,'border:0;background:transparent;color:#aaa;text-decoration:underline',close);
+  bx.appendChild(row);ov.appendChild(bx);document.body.appendChild(ov);_leaveBox=ov;
+}
 function stripAccents(s){return s.normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/[^ -~]/g,'?');}
 function showMsg(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(txt),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
 // showMsg() sans miroir DMD : necessaire pour la confirmation de reprise
@@ -1506,12 +1540,12 @@ function saveDraft(){const o={};DRAFT_FIELDS.forEach(id=>{const el=document.getE
 function clearDraft(){localStorage.removeItem(DRAFT_KEY);}
 function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
 function saveConfig(e){if(e&&e.preventDefault)e.preventDefault();showMsg(tr('msg_saving'),true);return fetch('/save',{method:'POST',body:allBody(serialize()),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(t=>{showMsg(t.includes('OK')?tr('msg_saving'):t,t.includes('OK'));if(t.includes('OK')){_formDirty=false;clearAllDrafts();}}).catch(()=>showMsg(tr('msg_net_error'),false));}
-function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;clearAllDrafts();_formDirty=false;showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});}
+function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});});}
 // skipConfirm=true (2026-07-29) : "Enreg. & Redemarrer" a deja un intitule
 // explicite -- redemander confirmation juste apres la sauvegarde est
 // redondant, contrairement au bouton "Redemarrer" seul.
 function saveAndReboot(){saveConfig().then(()=>setTimeout(()=>doReboot(true),400));}
-function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;const hadDraft=anyDraft();clearAllDrafts();_formDirty=false;fetch('/dmd-resume',{method:'POST'}).then(()=>{showMsgLocal(tr('msg_dmd_resumed'),true);if(hadDraft)setTimeout(()=>location.reload(),1200);}).catch(()=>showMsg(tr('msg_net_error'),false));});}
+function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave(function(discarded){fetch('/dmd-resume',{method:'POST'}).then(()=>{showMsgLocal(tr('msg_dmd_resumed'),true);if(discarded)setTimeout(()=>location.reload(),1200);}).catch(()=>showMsg(tr('msg_net_error'),false));});});}
 // Reprise auto a la fermeture -- ESSAYEE puis RETIREE (2026-07-29) : aucun
 // moyen fiable de distinguer une vraie fermeture d'onglet/navigateur d'un
 // simple rafraichissement de page (habitude trop ancree pour l'utilisateur,
@@ -1738,14 +1772,31 @@ function setLang(code){
 }
 let _formDirty=false;
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
-// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Tant que des modifications ne sont pas enregistrees, une boite NON bloquante le signale
-// sur toutes les pages, avec Enregistrer / Abandonner. Quitter sans enregistrer reste toujours possible (aucune confirmation imposee).
+// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
+// propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
 const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
 function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
-// Boite NON bloquante (Enregistrer / Abandonner ; on peut toujours quitter sans enregistrer) : visible tant qu'au moins un reglage attend d'etre enregistre, sur toutes les pages.
-(function(){const T={fr:{m:"Modifications non enregistrées",s:"Enregistrer",d:"Abandonner"},en:{m:"Unsaved changes",s:"Save",d:"Discard"},es:{m:"Cambios sin guardar",s:"Guardar",d:"Descartar"}};let b=null,sb=null,mt=null,db=null;function mk(){b=document.createElement('div');b.id='unsavedBox';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;background:#b45309;color:#fff;padding:8px 12px;font-size:13px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.5);display:none;align-items:center;gap:10px;max-width:calc(100vw - 20px);flex-wrap:wrap';mt=document.createElement('span');b.appendChild(mt);sb=document.createElement('button');sb.type='button';sb.style.cssText='cursor:pointer;border:0;border-radius:5px;padding:4px 10px;background:#fff;color:#7c2d12;font-weight:bold';sb.onclick=function(){if(typeof saveConfig==='function')saveConfig();else if(typeof saveDisplay==='function')saveDisplay(false);};db=document.createElement('button');db.type='button';db.style.cssText='cursor:pointer;border:1px solid #fff;border-radius:5px;padding:4px 10px;background:transparent;color:#fff';db.onclick=function(){clearAllDrafts();_formDirty=false;location.reload();};b.appendChild(sb);b.appendChild(db);document.body.appendChild(b);}function upd(){try{if(!b)mk();const on=anyDraft();b.style.display=on?'flex':'none';if(on){const L=T[document.documentElement.lang]||T.fr;mt.textContent=L.m;sb.textContent=L.s;sb.style.display=(typeof saveConfig==='function'||typeof saveDisplay==='function')?'':'none';db.textContent=L.d;}}catch(e){}}setInterval(upd,700);window.addEventListener('load',upd);})();
+// Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
+let _leaveBox=null;
+function saveAllNow(){if(typeof saveConfig==='function')return Promise.resolve(saveConfig());const f=(typeof queuedFetch==='function')?queuedFetch:fetch;return f('/save',{method:'POST',body:allBody(null),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(function(r){return r.text();}).then(function(x){if(x.includes('OK'))clearAllDrafts();}).catch(function(){});}
+function confirmLeave(proceed){
+  if(!anyDraft()){proceed(false);return;}
+  const T={fr:{m:"Des modifications ne sont pas enregistrées.",s:"Enregistrer",q:"Quitter quand même",c:"Annuler"},en:{m:"Some changes are not saved.",s:"Save",q:"Leave anyway",c:"Cancel"},es:{m:"Hay cambios sin guardar.",s:"Guardar",q:"Salir de todos modos",c:"Cancelar"}};
+  const L=T[document.documentElement.lang]||T.fr;
+  if(_leaveBox){_leaveBox.remove();_leaveBox=null;}
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+  const bx=document.createElement('div');bx.style.cssText='background:#1a1a2e;color:#fff;border:2px solid #ffd146;border-radius:10px;padding:18px 20px;max-width:420px;width:100%;text-align:center;font-size:15px';
+  const mt=document.createElement('div');mt.textContent=L.m;mt.style.cssText='margin-bottom:14px;font-weight:bold';bx.appendChild(mt);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+  const close=function(){ov.remove();_leaveBox=null;};
+  const mk=function(txt,css,fn){const x=document.createElement('button');x.type='button';x.textContent=txt;x.style.cssText='cursor:pointer;border-radius:6px;padding:8px 14px;font-size:14px;'+css;x.onclick=fn;row.appendChild(x);return x;};
+  mk(L.s,'border:0;background:#ffd146;color:#1a1a2e;font-weight:bold',function(){close();saveAllNow().then(function(){if(!anyDraft())proceed(false);});});
+  mk(L.q,'border:1px solid #fff;background:transparent;color:#fff',function(){close();clearAllDrafts();if(typeof _formDirty!=='undefined')_formDirty=false;proceed(true);});
+  mk(L.c,'border:0;background:transparent;color:#aaa;text-decoration:underline',close);
+  bx.appendChild(row);ov.appendChild(bx);document.body.appendChild(ov);_leaveBox=ov;
+}
 function stripAccents(s){return s.normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/[^ -~]/g,'?');}
 function showMsg(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(txt),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
 function showMsgLocal(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);}
@@ -1757,9 +1808,9 @@ function saveDraft(){const o={};DRAFT_FIELDS.forEach(id=>{const el=document.getE
 function clearDraft(){localStorage.removeItem(DRAFT_KEY);}
 function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
 function saveConfig(e){if(e&&e.preventDefault)e.preventDefault();showMsg(tr('msg_saving'),true);return fetch('/save',{method:'POST',body:allBody(serialize()),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(t=>{showMsg(t.includes('OK')?tr('msg_saving'):t,t.includes('OK'));if(t.includes('OK')){_formDirty=false;clearAllDrafts();}}).catch(()=>showMsg(tr('msg_net_error'),false));}
-function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;clearAllDrafts();_formDirty=false;showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});}
+function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});});}
 function saveAndReboot(){saveConfig().then(()=>setTimeout(()=>doReboot(true),400));}
-function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;const hadDraft=anyDraft();clearAllDrafts();_formDirty=false;fetch('/dmd-resume',{method:'POST'}).then(()=>{showMsgLocal(tr('msg_dmd_resumed'),true);if(hadDraft)setTimeout(()=>location.reload(),1200);}).catch(()=>showMsg(tr('msg_net_error'),false));});}
+function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave(function(discarded){fetch('/dmd-resume',{method:'POST'}).then(()=>{showMsgLocal(tr('msg_dmd_resumed'),true);if(discarded)setTimeout(()=>location.reload(),1200);}).catch(()=>showMsg(tr('msg_net_error'),false));});});}
 async function fillPlaylists(selVal){
   for(let attempt=0;attempt<5;attempt++){
     try{
@@ -2156,14 +2207,31 @@ function setLang(code){
 let savedSsid='';
 let _formDirty=false;
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
-// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Tant que des modifications ne sont pas enregistrees, une boite NON bloquante le signale
-// sur toutes les pages, avec Enregistrer / Abandonner. Quitter sans enregistrer reste toujours possible (aucune confirmation imposee).
+// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
+// propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
 const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
 function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
-// Boite NON bloquante (Enregistrer / Abandonner ; on peut toujours quitter sans enregistrer) : visible tant qu'au moins un reglage attend d'etre enregistre, sur toutes les pages.
-(function(){const T={fr:{m:"Modifications non enregistrées",s:"Enregistrer",d:"Abandonner"},en:{m:"Unsaved changes",s:"Save",d:"Discard"},es:{m:"Cambios sin guardar",s:"Guardar",d:"Descartar"}};let b=null,sb=null,mt=null,db=null;function mk(){b=document.createElement('div');b.id='unsavedBox';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;background:#b45309;color:#fff;padding:8px 12px;font-size:13px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.5);display:none;align-items:center;gap:10px;max-width:calc(100vw - 20px);flex-wrap:wrap';mt=document.createElement('span');b.appendChild(mt);sb=document.createElement('button');sb.type='button';sb.style.cssText='cursor:pointer;border:0;border-radius:5px;padding:4px 10px;background:#fff;color:#7c2d12;font-weight:bold';sb.onclick=function(){if(typeof saveConfig==='function')saveConfig();else if(typeof saveDisplay==='function')saveDisplay(false);};db=document.createElement('button');db.type='button';db.style.cssText='cursor:pointer;border:1px solid #fff;border-radius:5px;padding:4px 10px;background:transparent;color:#fff';db.onclick=function(){clearAllDrafts();_formDirty=false;location.reload();};b.appendChild(sb);b.appendChild(db);document.body.appendChild(b);}function upd(){try{if(!b)mk();const on=anyDraft();b.style.display=on?'flex':'none';if(on){const L=T[document.documentElement.lang]||T.fr;mt.textContent=L.m;sb.textContent=L.s;sb.style.display=(typeof saveConfig==='function'||typeof saveDisplay==='function')?'':'none';db.textContent=L.d;}}catch(e){}}setInterval(upd,700);window.addEventListener('load',upd);})();
+// Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
+let _leaveBox=null;
+function saveAllNow(){if(typeof saveConfig==='function')return Promise.resolve(saveConfig());const f=(typeof queuedFetch==='function')?queuedFetch:fetch;return f('/save',{method:'POST',body:allBody(null),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(function(r){return r.text();}).then(function(x){if(x.includes('OK'))clearAllDrafts();}).catch(function(){});}
+function confirmLeave(proceed){
+  if(!anyDraft()){proceed(false);return;}
+  const T={fr:{m:"Des modifications ne sont pas enregistrées.",s:"Enregistrer",q:"Quitter quand même",c:"Annuler"},en:{m:"Some changes are not saved.",s:"Save",q:"Leave anyway",c:"Cancel"},es:{m:"Hay cambios sin guardar.",s:"Guardar",q:"Salir de todos modos",c:"Cancelar"}};
+  const L=T[document.documentElement.lang]||T.fr;
+  if(_leaveBox){_leaveBox.remove();_leaveBox=null;}
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+  const bx=document.createElement('div');bx.style.cssText='background:#1a1a2e;color:#fff;border:2px solid #ffd146;border-radius:10px;padding:18px 20px;max-width:420px;width:100%;text-align:center;font-size:15px';
+  const mt=document.createElement('div');mt.textContent=L.m;mt.style.cssText='margin-bottom:14px;font-weight:bold';bx.appendChild(mt);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+  const close=function(){ov.remove();_leaveBox=null;};
+  const mk=function(txt,css,fn){const x=document.createElement('button');x.type='button';x.textContent=txt;x.style.cssText='cursor:pointer;border-radius:6px;padding:8px 14px;font-size:14px;'+css;x.onclick=fn;row.appendChild(x);return x;};
+  mk(L.s,'border:0;background:#ffd146;color:#1a1a2e;font-weight:bold',function(){close();saveAllNow().then(function(){if(!anyDraft())proceed(false);});});
+  mk(L.q,'border:1px solid #fff;background:transparent;color:#fff',function(){close();clearAllDrafts();if(typeof _formDirty!=='undefined')_formDirty=false;proceed(true);});
+  mk(L.c,'border:0;background:transparent;color:#aaa;text-decoration:underline',close);
+  bx.appendChild(row);ov.appendChild(bx);document.body.appendChild(ov);_leaveBox=ov;
+}
 function stripAccents(s){return s.normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/[^ -~]/g,'?');}
 function showMsg(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(txt),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
 function showMsgLocal(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);}
@@ -2177,12 +2245,12 @@ function saveDraft(){const o={};DRAFT_FIELDS.forEach(id=>{const el=document.getE
 function clearDraft(){localStorage.removeItem(DRAFT_KEY);}
 function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
 function saveConfig(e){if(e&&e.preventDefault)e.preventDefault();showMsg(tr('msg_saving'),true);return fetch('/save',{method:'POST',body:allBody(serialize()),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(t=>{showMsg(t.includes('OK')?tr('msg_saving'):t,t.includes('OK'));if(t.includes('OK')){_formDirty=false;clearAllDrafts();}}).catch(()=>showMsg(tr('msg_net_error'),false));}
-function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;clearAllDrafts();_formDirty=false;showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});}
+function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});});}
 // skipConfirm=true (2026-07-29) : "Enreg. & Redemarrer" a deja un intitule
 // explicite -- redemander confirmation juste apres la sauvegarde est
 // redondant, contrairement au bouton "Redemarrer" seul.
 function saveAndReboot(){saveConfig().then(()=>setTimeout(()=>doReboot(true),400));}
-function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;const hadDraft=anyDraft();clearAllDrafts();_formDirty=false;fetch('/dmd-resume',{method:'POST'}).then(()=>{showMsgLocal(tr('msg_dmd_resumed'),true);if(hadDraft)setTimeout(()=>location.reload(),1200);}).catch(()=>showMsg(tr('msg_net_error'),false));});}
+function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave(function(discarded){fetch('/dmd-resume',{method:'POST'}).then(()=>{showMsgLocal(tr('msg_dmd_resumed'),true);if(discarded)setTimeout(()=>location.reload(),1200);}).catch(()=>showMsg(tr('msg_net_error'),false));});});}
 // Reprise auto a la fermeture -- ESSAYEE puis RETIREE (2026-07-29) : aucun
 // moyen fiable de distinguer une vraie fermeture d'onglet/navigateur d'un
 // simple rafraichissement de page (habitude trop ancree pour l'utilisateur,
@@ -2413,14 +2481,31 @@ function setLang(code){
 }
 let _formDirty=false;
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
-// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Tant que des modifications ne sont pas enregistrees, une boite NON bloquante le signale
-// sur toutes les pages, avec Enregistrer / Abandonner. Quitter sans enregistrer reste toujours possible (aucune confirmation imposee).
+// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
+// propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
 const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
 function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
-// Boite NON bloquante (Enregistrer / Abandonner ; on peut toujours quitter sans enregistrer) : visible tant qu'au moins un reglage attend d'etre enregistre, sur toutes les pages.
-(function(){const T={fr:{m:"Modifications non enregistrées",s:"Enregistrer",d:"Abandonner"},en:{m:"Unsaved changes",s:"Save",d:"Discard"},es:{m:"Cambios sin guardar",s:"Guardar",d:"Descartar"}};let b=null,sb=null,mt=null,db=null;function mk(){b=document.createElement('div');b.id='unsavedBox';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;background:#b45309;color:#fff;padding:8px 12px;font-size:13px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.5);display:none;align-items:center;gap:10px;max-width:calc(100vw - 20px);flex-wrap:wrap';mt=document.createElement('span');b.appendChild(mt);sb=document.createElement('button');sb.type='button';sb.style.cssText='cursor:pointer;border:0;border-radius:5px;padding:4px 10px;background:#fff;color:#7c2d12;font-weight:bold';sb.onclick=function(){if(typeof saveConfig==='function')saveConfig();else if(typeof saveDisplay==='function')saveDisplay(false);};db=document.createElement('button');db.type='button';db.style.cssText='cursor:pointer;border:1px solid #fff;border-radius:5px;padding:4px 10px;background:transparent;color:#fff';db.onclick=function(){clearAllDrafts();_formDirty=false;location.reload();};b.appendChild(sb);b.appendChild(db);document.body.appendChild(b);}function upd(){try{if(!b)mk();const on=anyDraft();b.style.display=on?'flex':'none';if(on){const L=T[document.documentElement.lang]||T.fr;mt.textContent=L.m;sb.textContent=L.s;sb.style.display=(typeof saveConfig==='function'||typeof saveDisplay==='function')?'':'none';db.textContent=L.d;}}catch(e){}}setInterval(upd,700);window.addEventListener('load',upd);})();
+// Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
+let _leaveBox=null;
+function saveAllNow(){if(typeof saveConfig==='function')return Promise.resolve(saveConfig());const f=(typeof queuedFetch==='function')?queuedFetch:fetch;return f('/save',{method:'POST',body:allBody(null),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(function(r){return r.text();}).then(function(x){if(x.includes('OK'))clearAllDrafts();}).catch(function(){});}
+function confirmLeave(proceed){
+  if(!anyDraft()){proceed(false);return;}
+  const T={fr:{m:"Des modifications ne sont pas enregistrées.",s:"Enregistrer",q:"Quitter quand même",c:"Annuler"},en:{m:"Some changes are not saved.",s:"Save",q:"Leave anyway",c:"Cancel"},es:{m:"Hay cambios sin guardar.",s:"Guardar",q:"Salir de todos modos",c:"Cancelar"}};
+  const L=T[document.documentElement.lang]||T.fr;
+  if(_leaveBox){_leaveBox.remove();_leaveBox=null;}
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+  const bx=document.createElement('div');bx.style.cssText='background:#1a1a2e;color:#fff;border:2px solid #ffd146;border-radius:10px;padding:18px 20px;max-width:420px;width:100%;text-align:center;font-size:15px';
+  const mt=document.createElement('div');mt.textContent=L.m;mt.style.cssText='margin-bottom:14px;font-weight:bold';bx.appendChild(mt);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+  const close=function(){ov.remove();_leaveBox=null;};
+  const mk=function(txt,css,fn){const x=document.createElement('button');x.type='button';x.textContent=txt;x.style.cssText='cursor:pointer;border-radius:6px;padding:8px 14px;font-size:14px;'+css;x.onclick=fn;row.appendChild(x);return x;};
+  mk(L.s,'border:0;background:#ffd146;color:#1a1a2e;font-weight:bold',function(){close();saveAllNow().then(function(){if(!anyDraft())proceed(false);});});
+  mk(L.q,'border:1px solid #fff;background:transparent;color:#fff',function(){close();clearAllDrafts();if(typeof _formDirty!=='undefined')_formDirty=false;proceed(true);});
+  mk(L.c,'border:0;background:transparent;color:#aaa;text-decoration:underline',close);
+  bx.appendChild(row);ov.appendChild(bx);document.body.appendChild(ov);_leaveBox=ov;
+}
 function stripAccents(s){return s.normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/[^ -~]/g,'?');}
 function showMsg(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(txt),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
 function showMsgLocal(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);}
@@ -2482,12 +2567,12 @@ function enforceClockDefaults(){
   if(!durationEl.value||Number(durationEl.value)<=0)durationEl.value='60';
 }
 function saveConfig(e){if(e&&e.preventDefault)e.preventDefault();enforceClockDefaults();showMsg(tr('msg_saving'),true);return fetch('/save',{method:'POST',body:allBody(serialize()),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(t=>{showMsg(t.includes('OK')?tr('msg_saving'):t,t.includes('OK'));if(t.includes('OK')){_formDirty=false;clearAllDrafts();}}).catch(()=>showMsg(tr('msg_net_error'),false));}
-function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;clearAllDrafts();_formDirty=false;showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});}
+function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});});}
 // skipConfirm=true (2026-07-29) : "Enreg. & Redemarrer" a deja un intitule
 // explicite -- redemander confirmation juste apres la sauvegarde est
 // redondant, contrairement au bouton "Redemarrer" seul.
 function saveAndReboot(){saveConfig().then(()=>setTimeout(()=>doReboot(true),400));}
-function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;const hadDraft=anyDraft();clearAllDrafts();_formDirty=false;fetch('/dmd-resume',{method:'POST'}).then(()=>{showMsgLocal(tr('msg_dmd_resumed'),true);if(hadDraft)setTimeout(()=>location.reload(),1200);}).catch(()=>showMsg(tr('msg_net_error'),false));});}
+function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave(function(discarded){fetch('/dmd-resume',{method:'POST'}).then(()=>{showMsgLocal(tr('msg_dmd_resumed'),true);if(discarded)setTimeout(()=>location.reload(),1200);}).catch(()=>showMsg(tr('msg_net_error'),false));});});}
 // Reprise auto a la fermeture -- ESSAYEE puis RETIREE (2026-07-29) : aucun
 // moyen fiable de distinguer une vraie fermeture d'onglet/navigateur d'un
 // simple rafraichissement de page (habitude trop ancree pour l'utilisateur,
@@ -2699,14 +2784,31 @@ let currentLang='fr';
 // temps -- masque via hidePageLoadingOverlay(), appelee en toute fin de
 // la chaine de bootstrap (succes ET echec, voir .finally() plus bas).
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
-// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Tant que des modifications ne sont pas enregistrees, une boite NON bloquante le signale
-// sur toutes les pages, avec Enregistrer / Abandonner. Quitter sans enregistrer reste toujours possible (aucune confirmation imposee).
+// Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
+// propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
 const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
 function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
-// Boite NON bloquante (Enregistrer / Abandonner ; on peut toujours quitter sans enregistrer) : visible tant qu'au moins un reglage attend d'etre enregistre, sur toutes les pages.
-(function(){const T={fr:{m:"Modifications non enregistrées",s:"Enregistrer",d:"Abandonner"},en:{m:"Unsaved changes",s:"Save",d:"Discard"},es:{m:"Cambios sin guardar",s:"Guardar",d:"Descartar"}};let b=null,sb=null,mt=null,db=null;function mk(){b=document.createElement('div');b.id='unsavedBox';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;background:#b45309;color:#fff;padding:8px 12px;font-size:13px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.5);display:none;align-items:center;gap:10px;max-width:calc(100vw - 20px);flex-wrap:wrap';mt=document.createElement('span');b.appendChild(mt);sb=document.createElement('button');sb.type='button';sb.style.cssText='cursor:pointer;border:0;border-radius:5px;padding:4px 10px;background:#fff;color:#7c2d12;font-weight:bold';sb.onclick=function(){if(typeof saveConfig==='function')saveConfig();else if(typeof saveDisplay==='function')saveDisplay(false);};db=document.createElement('button');db.type='button';db.style.cssText='cursor:pointer;border:1px solid #fff;border-radius:5px;padding:4px 10px;background:transparent;color:#fff';db.onclick=function(){clearAllDrafts();_formDirty=false;location.reload();};b.appendChild(sb);b.appendChild(db);document.body.appendChild(b);}function upd(){try{if(!b)mk();const on=anyDraft();b.style.display=on?'flex':'none';if(on){const L=T[document.documentElement.lang]||T.fr;mt.textContent=L.m;sb.textContent=L.s;sb.style.display=(typeof saveConfig==='function'||typeof saveDisplay==='function')?'':'none';db.textContent=L.d;}}catch(e){}}setInterval(upd,700);window.addEventListener('load',upd);})();
+// Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
+let _leaveBox=null;
+function saveAllNow(){if(typeof saveConfig==='function')return Promise.resolve(saveConfig());const f=(typeof queuedFetch==='function')?queuedFetch:fetch;return f('/save',{method:'POST',body:allBody(null),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(function(r){return r.text();}).then(function(x){if(x.includes('OK'))clearAllDrafts();}).catch(function(){});}
+function confirmLeave(proceed){
+  if(!anyDraft()){proceed(false);return;}
+  const T={fr:{m:"Des modifications ne sont pas enregistrées.",s:"Enregistrer",q:"Quitter quand même",c:"Annuler"},en:{m:"Some changes are not saved.",s:"Save",q:"Leave anyway",c:"Cancel"},es:{m:"Hay cambios sin guardar.",s:"Guardar",q:"Salir de todos modos",c:"Cancelar"}};
+  const L=T[document.documentElement.lang]||T.fr;
+  if(_leaveBox){_leaveBox.remove();_leaveBox=null;}
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+  const bx=document.createElement('div');bx.style.cssText='background:#1a1a2e;color:#fff;border:2px solid #ffd146;border-radius:10px;padding:18px 20px;max-width:420px;width:100%;text-align:center;font-size:15px';
+  const mt=document.createElement('div');mt.textContent=L.m;mt.style.cssText='margin-bottom:14px;font-weight:bold';bx.appendChild(mt);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+  const close=function(){ov.remove();_leaveBox=null;};
+  const mk=function(txt,css,fn){const x=document.createElement('button');x.type='button';x.textContent=txt;x.style.cssText='cursor:pointer;border-radius:6px;padding:8px 14px;font-size:14px;'+css;x.onclick=fn;row.appendChild(x);return x;};
+  mk(L.s,'border:0;background:#ffd146;color:#1a1a2e;font-weight:bold',function(){close();saveAllNow().then(function(){if(!anyDraft())proceed(false);});});
+  mk(L.q,'border:1px solid #fff;background:transparent;color:#fff',function(){close();clearAllDrafts();if(typeof _formDirty!=='undefined')_formDirty=false;proceed(true);});
+  mk(L.c,'border:0;background:transparent;color:#aaa;text-decoration:underline',close);
+  bx.appendChild(row);ov.appendChild(bx);document.body.appendChild(ov);_leaveBox=ov;
+}
 function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
 function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
 function tr(k){return (PAGE_I18N[currentLang]&&PAGE_I18N[currentLang][k])||PAGE_I18N.fr[k]||k;}
@@ -2744,8 +2846,8 @@ function queuedFetch(url,opts){
 function showMsg(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);queuedFetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(txt),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
 function showMsgLocal(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);}
 function checkEssentialFields(){return queuedFetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
-function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;showMsg(tr('msg_rebooting'),true);queuedFetch('/reboot').catch(()=>{});});}
-function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;queuedFetch('/dmd-resume',{method:'POST'}).then(()=>showMsgLocal(tr('msg_dmd_resumed'),true)).catch(()=>showMsg(tr('net_error'),false));});}
+function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);queuedFetch('/reboot').catch(()=>{});});});}
+function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave(function(discarded){queuedFetch('/dmd-resume',{method:'POST'}).then(()=>showMsgLocal(tr('msg_dmd_resumed'),true)).catch(()=>showMsg(tr('net_error'),false));});});}
 // Reprise auto a la fermeture -- ESSAYEE puis RETIREE (2026-07-29, voir
 // page Affichage pour le detail) : aucun moyen fiable de distinguer une
 // vraie fermeture d'un simple rafraichissement de page.
