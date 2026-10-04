@@ -1,7 +1,10 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v239
+// Version actuelle : v240
+//
+// v240 - 2026-10-04 - safe-modify - WEB CONFIG (web_config.h v69) : brouillon partage entre toutes les pages + un seul Enregistrer pour l'ensemble + alerte a la sortie (retour utilisateur :
+//   la case Pinball cochee sur l'accueil etait perdue si l'on enregistrait depuis une autre page). Aucun changement de comportement cote firmware. FW_VERSION_NUM 239 -> 240.
 //
 // v239 - 2026-10-04 - safe-modify - DERNIER THEME / LANGUE / REGION MEMORISES (retour utilisateur : apres une extinction complete, le DMD (pret en ~30 s) affichait les logos par
 //   defaut pendant ~1 min, le temps que la Recalbox demarre ses scripts, car il ne connaissait rien). Les valeurs recues (CMD=theme, CMD=themeopt) sont ecrites dans config.ini
@@ -10961,7 +10964,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 239
+#define FW_VERSION_NUM 240
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
 // (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter
