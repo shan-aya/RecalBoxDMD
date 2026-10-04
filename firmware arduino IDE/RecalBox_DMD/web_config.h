@@ -3,7 +3,10 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v67
+// Version actuelle : v68
+//
+// v68 — 2026-10-04 — safe-modify — La reecriture COMPLETE de config.ini (sauvegarde depuis les pages BASIC/NETWORK/CLOCK/MEDIA) re-emet theme_last / lang_last / region_last
+//   (dernier theme, langue et region recus de la Recalbox, memorises par RecalBox_DMD.ino v239) -- sinon ces cles seraient perdues a la 1re sauvegarde web (meme piege que feat_*).
 //
 // v67 — 2026-10-03 — safe-modify — Page d'accueil de la config web : affiche la VERSION DU FIRMWARE ("Firmware v2.37", champ fw_version ajoute a GET /load,
 //   lu dans le marqueur binaire FW_VERSION_MARKER) et, si une version plus recente est publiee, un avis "Nouvelle version disponible : vX.YY - Mettre a jour"
@@ -862,6 +865,7 @@ extern bool   featDemoFollow;         // v215, RecalBox_DMD.ino
 extern bool   featClipFollow;         // v215, RecalBox_DMD.ino
 extern bool   featThemeFollow;        // v234, RecalBox_DMD.ino
 extern void   themeApplyWanted();     // v234, RecalBox_DMD.ino (applique le theme voulu selon featThemeFollow)
+extern String g_themeWanted, g_themeLangWanted, g_themeRegionWanted;   // v239, RecalBox_DMD.ino (derniers theme / langue / region recus, memorises dans config.ini)
 extern void   broadcastFeatureStatus(); // v110, RecalBox_DMD.ino
 extern String playlistName;
 extern bool   playlistRandom;
@@ -4616,6 +4620,10 @@ static void handleWebConfigSave()
   f.println("feat_demo_follow=" + String(featDemoFollow ? "1" : "0"));
   f.println("feat_clip_follow=" + String(featClipFollow ? "1" : "0"));
   f.println("feat_theme_follow=" + String(featThemeFollow ? "1" : "0"));
+  // v239 -- dernier theme / langue / region recus de la Recalbox (reappliques au demarrage) : DOIVENT figurer ici, sinon perdus a chaque sauvegarde web.
+  f.println("theme_last=" + g_themeWanted);
+  f.println("lang_last=" + g_themeLangWanted);
+  f.println("region_last=" + g_themeRegionWanted);
   // v1 - 2026-09-17 - safe-modify - meme bug que le commentaire pres du
   // handler /save juste au-dessus (webServer->arg) : cette liste EXPLICITE
   // est TOUT ce qui survit a une sauvegarde depuis BASIC/NETWORK/CLOCK/MEDIA

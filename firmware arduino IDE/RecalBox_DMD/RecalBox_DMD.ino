@@ -1,7 +1,16 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v238
+// Version actuelle : v239
+//
+// v239 - 2026-10-04 - safe-modify - DERNIER THEME / LANGUE / REGION MEMORISES (retour utilisateur : apres une extinction complete, le DMD (pret en ~30 s) affichait les logos par
+//   defaut pendant ~1 min, le temps que la Recalbox demarre ses scripts, car il ne connaissait rien). Les valeurs recues (CMD=theme, CMD=themeopt) sont ecrites dans config.ini
+//   (theme_last, lang_last, region_last -- UNIQUEMENT quand elles changent, donc tres rarement) et REAPPLIQUEES des loadConfig() au demarrage (themeApplyWanted() +
+//   defaultsLangSelect()) ; la Recalbox les corrige ensuite si elles ont change. Ecrites aussi par la reecriture complete de config.ini de la page web (web_config.h v70), sinon
+//   perdues a la 1re sauvegarde web. FW_VERSION_NUM 238 -> 239.
+//   + RAFRAICHISSEMENT IMMEDIAT (retour utilisateur : theme change dans ES, le DMD gardait les logos de l'ancien theme) : quand la selection theme|langue|region CHANGE
+//   alors que le DMD affiche un logo de SYSTEME (currentPngPath sous /systems/_defaults/), ce logo est redessine aussitot (meme mecanisme que CMD=system :
+//   g_pendingSystem sur lastSysName). Avant, il fallait changer de systeme pour voir le nouveau theme / la nouvelle langue / la nouvelle region.
 //
 // v238 - 2026-10-03 - safe-modify - LANGUE ET REGION A LA VOLEE pour les logos : nouvelle commande UDP "CMD=themeopt ARG=<langue>,<region>" (ex. "fr,eu", envoyee par
 //   dmd_udp_resync.py v8 depuis system.language et emulationstation.theme.region de la Recalbox). (1) THEMES : en plus des logos de base (US / anglais), la SD porte des
@@ -6820,7 +6829,7 @@ static String g_themeRequested = "";   // derniere selection (theme|langue|regio
 static String g_themeLangDir = "", g_themeRegionDir = "";
 static uint32_t *g_themeLangIdx = nullptr, *g_themeRegionIdx = nullptr;
 static uint16_t g_themeLangN = 0, g_themeRegionN = 0;
-static String g_themeLangWanted = "", g_themeRegionWanted = "";   // CMD=themeopt (langue, region de la Recalbox)
+String g_themeLangWanted = "", g_themeRegionWanted = "";   // CMD=themeopt (langue, region de la Recalbox) -- non static : memorises dans config.ini (web_config.h)
 
 static bool themeMayHaveLogo(const String &sys) { return idxHas(g_themeIdx, g_themeIdxCount, sys); }
 
@@ -6864,12 +6873,82 @@ static void themeSelect(const String &clean, const String &lang = "", const Stri
                  + " tas libre=" + String(ESP.getFreeHeap()) + " (avant " + String(heapBefore) + ") maxalloc=" + String(ESP.getMaxAllocHeap()) + " (avant " + String(maxBefore) + ")");
 }
 // v234 -- theme demande par la Recalbox (CMD=theme), memorise meme quand l'option feat_theme_follow est desactivee.
-static String g_themeWanted = "";
+String g_themeWanted = "";   // non static : memorise dans config.ini (web_config.h)
+// v239 -- derniere valeur ECRITE dans config.ini (theme_last / lang_last / region_last) : on n'ecrit que si quelque chose change.
+static String g_themePersisted = "", g_langPersisted = "", g_regionPersisted = "";
+
+// Nom de dossier de theme assaini : [A-Za-z0-9._-], 31 max, ni "." ni ".." (meme regle pour CMD=theme et config.ini).
+static String themeCleanName(const String &raw)
+{
+  String t = raw; t.trim();
+  String clean = "";
+  for (unsigned i = 0; i < t.length() && clean.length() < 31; i++)
+  {
+    const char c = t[i];
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') clean += c;
+  }
+  if (clean == ".." || clean == ".") clean = "";
+  return clean;
+}
+
+// Deux lettres minuscules (langue ou region) ou chaine vide.
+static String themeTwoLetters(const String &raw)
+{
+  String s = raw; s.trim(); s.toLowerCase();
+  return (s.length() == 2 && s[0] >= 'a' && s[0] <= 'z' && s[1] >= 'a' && s[1] <= 'z') ? s : String("");
+}
+
+// Memorise dans config.ini le dernier theme / langue / region recus, SEULEMENT s'ils different de ce qui y est deja (une lecture + une ecriture).
+static void themePersistIfChanged()
+{
+  if (g_themeWanted == g_themePersisted && g_themeLangWanted == g_langPersisted && g_themeRegionWanted == g_regionPersisted) return;
+  String keys[3] = { "theme_last", "lang_last", "region_last" };
+  String values[3] = { g_themeWanted, g_themeLangWanted, g_themeRegionWanted };
+  writeConfigFlags(keys, values, 3);
+  g_themePersisted = g_themeWanted; g_langPersisted = g_themeLangWanted; g_regionPersisted = g_themeRegionWanted;
+  Serial.println("[THEME] derniere selection memorisee (config.ini) : theme=" + g_themeWanted + " langue=" + g_themeLangWanted + " region=" + g_themeRegionWanted);
+}
 // Applique le theme voulu selon l'option : suivi actif -> theme de la Recalbox (+ langue / region annoncees) ; sinon -> logos par defaut (themeSelect("")).
 // Appelee a chaque CMD=theme / CMD=themeopt et quand l'option change (page web). Non static : declaree extern dans web_config.h.
 void themeApplyWanted()
 {
+  const String before = g_themeRequested;
   themeSelect(featThemeFollow ? g_themeWanted : String(""), g_themeLangWanted, g_themeRegionWanted);
+  // v239 : la selection a change et un logo de systeme est a l'ecran -> le redessiner avec le nouveau theme / langue / region (sinon visible seulement au systeme suivant).
+  if (g_themeRequested != before && lastSysName.length() > 0 && currentMode == MODE_PNG && currentPngPath.startsWith("/systems/_defaults/"))
+  {
+    g_pendingSystemArg = lastSysName; g_pendingSystem = true;
+    Serial.println("[THEME] logo systeme a l'ecran redessine : " + lastSysName);
+  }
+}
+// v239 : commandes UDP de theme (CMD=themeopt / CMD=theme), traitees DIRECTEMENT a la reception dans la boucle de vidage UDP -- jamais soumises a la regle « un seul paquet
+// retenu par passage » (v7) : deux datagrammes arrivant ensemble (themeopt puis theme, envoyes coup sur coup par la Recalbox) perdaient le second. Retourne true si traitee.
+static bool applyThemeUdp(const String &cmd, const String &arg)
+{
+  if (cmd == "themeopt")
+  {
+    // « CMD=themeopt ARG=<langue>,<region> » (ex. « fr,eu » ; 2 lettres minuscules chacune, sinon ignore). Choisit les variantes l_<langue>/ r_<region>/ des logos de theme
+    // ET _defaults/<langue>/ des images par defaut ; effet immediat, sans redemarrage ni reinstallation.
+    String a = arg; a.trim(); a.toLowerCase();
+    const int comma = a.indexOf(',');
+    const String l = (comma >= 0) ? a.substring(0, comma) : a;
+    const String r = (comma >= 0) ? a.substring(comma + 1) : String("");
+    g_themeLangWanted = themeTwoLetters(l);
+    g_themeRegionWanted = themeTwoLetters(r);
+    defaultsLangSelect(g_themeLangWanted);
+    themeApplyWanted();
+    themePersistIfChanged();
+    return true;
+  }
+  if (cmd == "theme")
+  {
+    // « CMD=theme ARG=<dossier> » (vide = desactive). Nom assaini : [A-Za-z0-9._-], 31 max. Applique seulement si feat_theme_follow.
+    g_themeWanted = themeCleanName(arg);
+    themeApplyWanted();
+    themePersistIfChanged();
+    return true;
+  }
+  return false;
 }
 DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
 {
@@ -9477,6 +9556,15 @@ void handleUdpCommand()
       }
       continue;
     }
+    // v239 -- theme / themeopt appliques ICI, des la reception (voir applyThemeUdp) : ne participent pas a la selection « un paquet par passage ».
+    if (strncmp(scratch, "CMD=theme", 9) == 0)
+    {
+      String tmsg = String(scratch); tmsg.trim();
+      Serial.println("[UDP] " + dmdUdp.remoteIP().toString() + " -> " + tmsg);
+      mqttLogAdd("udp/cmd", tmsg);
+      const int tArgIdx = tmsg.indexOf("ARG=");
+      if (applyThemeUdp(extractField(tmsg, "CMD"), (tArgIdx >= 0) ? tmsg.substring(tArgIdx + 4) : String(""))) continue;
+    }
     if (strstr(scratch, "ARG=!SHUFFLE") != nullptr)
     {
       memcpy(shuffleBuf, scratch, l);
@@ -9519,37 +9607,8 @@ void handleUdpCommand()
   // reste pendant une table).
   if (cmd == "vpinball_end") { vpinballExitFromRecalbox(); return; }
 
-  // v238 -- langue et region de la Recalbox : "CMD=themeopt ARG=<langue>,<region>" (ex. "fr,eu" ; 2 lettres minuscules chacune, sinon ignore). Choisit les
-  // variantes l_<langue>/ r_<region>/ des logos de theme ET _defaults/<langue>/ des images par defaut ; effet immediat, sans redemarrage ni reinstallation.
-  if (cmd == "themeopt")
-  {
-    String a = arg; a.trim(); a.toLowerCase();
-    const int comma = a.indexOf(',');
-    const String l = (comma >= 0) ? a.substring(0, comma) : a;
-    const String r = (comma >= 0) ? a.substring(comma + 1) : String("");
-    auto two = [](const String &s) { return s.length() == 2 && s[0] >= 'a' && s[0] <= 'z' && s[1] >= 'a' && s[1] <= 'z'; };
-    g_themeLangWanted = two(l) ? l : String("");
-    g_themeRegionWanted = two(r) ? r : String("");
-    defaultsLangSelect(g_themeLangWanted);
-    themeApplyWanted();
-    return;
-  }
-
-  // v233 -- theme Recalbox pour les logos systeme : "CMD=theme ARG=<dossier>" (vide = desactive). Nom assaini : [A-Za-z0-9._-], 31 max.
-  if (cmd == "theme")
-  {
-    String t = arg; t.trim();
-    String clean = "";
-    for (unsigned i = 0; i < t.length() && clean.length() < 31; i++)
-    {
-      const char c = t[i];
-      if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') clean += c;
-    }
-    if (clean == ".." || clean == ".") clean = "";
-    g_themeWanted = clean;
-    themeApplyWanted();   // v234 : theme applique seulement si feat_theme_follow ; journalise, charge l'index, ignore un dossier absent
-    return;
-  }
+  // v238/v239 -- « CMD=themeopt » et « CMD=theme » : normalement deja traites a la reception (boucle de vidage ci-dessus) ; filet pour un paquet arrive par un autre chemin.
+  if (applyThemeUdp(cmd, arg)) return;
 
   // v217 -- mode Pinball actif (sans reboot) : le pipeline GIF/playlist est
   // suspendu et l'ecran appartient au flux ZeDMD. Toute commande d'AFFICHAGE
@@ -10699,6 +10758,9 @@ void loadConfig()
     else if(key=="feat_demo_follow")                     featDemoFollow       =(value!="0");
     else if(key=="feat_clip_follow")                     featClipFollow       =(value!="0");
     else if(key=="feat_theme_follow")                    featThemeFollow      =(value!="0");
+    else if(key=="theme_last")                           g_themeWanted        =themeCleanName(value);     // v239
+    else if(key=="lang_last")                            g_themeLangWanted    =themeTwoLetters(value);    // v239
+    else if(key=="region_last")                          g_themeRegionWanted  =themeTwoLetters(value);    // v239
     else if(key=="brightness")                            screenBrightness =map(constrain(value.toInt(),0,100),0,100,0,255);
     else if(key=="mqtt_event_topic"   &&value.length())  mqttEventTopic   =value;
     else if(key=="first_boot")                           g_firstBoot      =(value!="0");
@@ -10707,6 +10769,15 @@ void loadConfig()
     else if(key=="language" && (value=="fr"||value=="en"||value=="es")) uiLanguage=value;
   }
   cfg.close();
+
+  // v239 -- dernier theme / langue / region connus : reappliques IMMEDIATEMENT (la Recalbox, plus lente a demarrer, les corrigera si besoin).
+  g_themePersisted = g_themeWanted; g_langPersisted = g_themeLangWanted; g_regionPersisted = g_themeRegionWanted;
+  if (g_themeWanted.length() || g_themeLangWanted.length() || g_themeRegionWanted.length())
+  {
+    Serial.println("[THEME] derniere selection restauree depuis config.ini : theme=" + g_themeWanted + " langue=" + g_themeLangWanted + " region=" + g_themeRegionWanted);
+    defaultsLangSelect(g_themeLangWanted);
+    themeApplyWanted();
+  }
 
   // Images directement dans systems/<sys>/, pas de sous-dossier
   gamesCacheFile = "/games_cache.bin";
@@ -10890,7 +10961,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 238
+#define FW_VERSION_NUM 239
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
 // (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter
