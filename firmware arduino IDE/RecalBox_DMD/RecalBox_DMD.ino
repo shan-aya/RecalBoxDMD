@@ -1,7 +1,11 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v243
+// Version actuelle : v244 (prototype v3 : socket UDP 3333 et tampons de reception ouverts seulement pendant la fenetre, voir vpinball_dmd.h v14b/v14c)
+//
+// v244 - 2026-10-04 - safe-modify - PROTOTYPE « FENETRE RETROACHIEVEMENTS » (branche dev/recalbox-native-mode ; objectif utilisateur : afficher les messages RA rendus par ES via libdmdutil/ZeDMD en mode NORMAL,
+//   pas seulement en mode natif exclusif -- voir DECISIONS.md) : option feat_ra_window (config.ini, case de la page d'accueil, redemarrage requis) ; commande UDP « CMD=ra_window ARG=<ms> » (500-15000, defaut 8000) traitee
+//   a la reception ; FEATURES + ra_window=0|1 ; /handshake et ecoute UDP 3333 actifs si l'option est cochee (vpinball_dmd.h v14). NON TESTE SUR MATERIEL. FW_VERSION_NUM 243 -> 244.
 //
 // v243 - 2026-10-04 - safe-modify - MODE RECALBOX NATIF (branche dev/recalbox-native-mode ; ce texte etait la v233 puis la v239 avant la fusion de master v242) (option du menu web, config.ini recalbox_native_mode) : le DMD n'execute AUCUNE de ses fonctions propres (playlist, hi-scores, infos, RA, horloge, commandes scripts) et devient un afficheur ZeDMD-WiFi pilote uniquement par la Recalbox (ES + libdmdutil). Reutilise le boot cible vpinball (g_bootForVpinball, saut playlist) rendu PERMANENT : mode Pinball actif des la connexion WiFi, sans sortie sur silence (vpinball_dmd.h v12). Web config + WiFi + mise a jour restent actifs. Redemarrage requis apres changement. Splash : la 2e ligne affiche "ZeDMD compatible" au lieu de "RawEdition vX.YY" (retour utilisateur) ; la version reste dans la ligne serie [BOOT]. Mode natif : initNTP() SAUTE (ecran "SYNC NTP... UTC+x" bloquant jusqu'a 10 s inutile -- l'horloge est desactivee dans ce mode) -> le DMD passe directement a l'ecran du mode natif.
 //   FW_VERSION_NUM 242 -> 243.
@@ -5082,6 +5086,7 @@ bool featRaBrowse          = false;
 bool featVpinballDmd       = false;
 // v233 -- MODE RECALBOX NATIF (config.ini recalbox_native_mode, menu web). Voir l'en-tete v233.
 bool recalboxNativeMode      = false;
+bool featRaWindow            = false;   // v244 -- fenetre RA (prototype), config.ini feat_ra_window
 
 // v1 - 2026-09-17 - safe-modify - #include "vpinball_dmd.h" DEPLACE plus
 // loin dans ce fichier (voir pres de gifRawFrameBuf/gifRawDelayCache/
@@ -6950,6 +6955,17 @@ void themeApplyWanted()
 // retenu par passage » (v7) : deux datagrammes arrivant ensemble (themeopt puis theme, envoyes coup sur coup par la Recalbox) perdaient le second. Retourne true si traitee.
 static bool applyThemeUdp(const String &cmd, const String &arg)
 {
+  if (cmd == "ra_window")
+  {
+    // v244 : « CMD=ra_window ARG=<ms> » -- ouvre la fenetre pendant laquelle les trames d'ES (UDP 3333) sont affichees (succes RetroAchievements)
+    if (!featRaWindow) { Serial.println("[RAWIN] ra_window ignore (option desactivee)"); return true; }
+    long ms = arg.toInt();
+    if (ms < 500) ms = (ms <= 0) ? 8000 : 500;
+    if (ms > 15000) ms = 15000;
+    raWindowUntilMs = millis() + (unsigned long)ms;
+    Serial.println("[RAWIN] fenetre RA ouverte pour " + String(ms) + " ms");
+    return true;
+  }
   if (cmd == "scriptver")
   {
     // v242 : « CMD=scriptver ARG=<numero> » -- chiffres seulement, 6 max
@@ -9609,7 +9625,7 @@ void handleUdpCommand()
       continue;
     }
     // v239 -- theme / themeopt appliques ICI, des la reception (voir applyThemeUdp) : ne participent pas a la selection « un paquet par passage ».
-    if (strncmp(scratch, "CMD=theme", 9) == 0 || strncmp(scratch, "CMD=scriptver", 13) == 0)
+    if (strncmp(scratch, "CMD=theme", 9) == 0 || strncmp(scratch, "CMD=scriptver", 13) == 0 || strncmp(scratch, "CMD=ra_window", 13) == 0)
     {
       String tmsg = String(scratch); tmsg.trim();
       Serial.println("[UDP] " + dmdUdp.remoteIP().toString() + " -> " + tmsg);
@@ -10802,6 +10818,7 @@ void loadConfig()
     else if(key=="feat_ra_browse")                       featRaBrowse         =(value!="0");
     else if(key=="feat_vpinball_dmd")                    featVpinballDmd      =(value!="0");
     else if(key=="recalbox_native_mode")                recalboxNativeMode   =(value!="0"); // v233
+    else if(key=="feat_ra_window")                      featRaWindow         =(value!="0"); // v244
     else if(key=="feat_repeat_cycles")                   featRepeatCycles     =constrain(value.toInt(),0,20);
     // v111 -- voir declaration (featRepeatBrowseCycles/featDwellSeconds).
     // Plancher de securite 3s IMPOSE ICI (pas seulement cote script) pour
@@ -10895,13 +10912,13 @@ void broadcastFeatureStatus()
     "hiscore_ingame=%d;hiscore_browse=%d;info_ingame=%d;info_browse=%d;"
     "description_ingame=%d;description_browse=%d;ra_ingame=%d;ra_browse=%d;"
     "repeat_cycles=%d;repeat_browse_cycles=%d;dwell_seconds=%d;"
-    "demo_follow=%d;clip_follow=%d;vpinball_dmd=%d",
+    "demo_follow=%d;clip_follow=%d;vpinball_dmd=%d;ra_window=%d",
     featHiscoreIngame ? 1 : 0, featHiscoreBrowse ? 1 : 0,
     featInfoIngame ? 1 : 0, featInfoBrowse ? 1 : 0,
     featDescriptionIngame ? 1 : 0, featDescriptionBrowse ? 1 : 0,
     featRaIngame ? 1 : 0, featRaBrowse ? 1 : 0,
     featRepeatCycles, featRepeatBrowseCycles, featDwellSeconds,
-    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, featVpinballDmd ? 1 : 0);
+    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, featVpinballDmd ? 1 : 0, featRaWindow ? 1 : 0);
   // v126 -- garde de sanite CONSERVEE en filet de securite complementaire
   // (defense en profondeur, cout negligeable) : n<0 = erreur snprintf,
   // n>=sizeof(buf) = aurait ete tronque par la taille du buffer (jamais
@@ -11014,7 +11031,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 243
+#define FW_VERSION_NUM 244
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
 // (M = centaines, mm = deux derniers chiffres de FW_VERSION_NUM). Ne pas changer le format sans adapter
