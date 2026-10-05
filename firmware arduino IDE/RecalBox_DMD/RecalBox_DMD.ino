@@ -1,7 +1,12 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v245
+// Version actuelle : v246
+//
+// v246 - 2026-10-05 - safe-modify - DEMANDE UTILISATEUR (« je voudrais que le DMD et la Recalbox affichent la meme chose ») : la priorite de l'image par defaut traduite sur le logo du theme (v245, langDefaultWins) est SUPPRIMEE.
+//   Ordre d'affichage d'un systeme qui a un logo dans le theme : variante de langue du theme (l_<langue>), puis variante de region, puis logo de BASE du theme -- c'est ce que la Recalbox affiche. L'image par defaut
+//   /systems/_defaults/<langue>/<nom> ne sert plus que lorsque le theme n'a AUCUN logo pour ce systeme (drawPng() sur _defaults, inchange). Consequence : un theme sans variante de langue s'affiche en anglais sur le DMD
+//   comme sur la Recalbox ; les variantes l_fr / l_es / l_en proposees aux auteurs de themes les feront apparaitre sur les deux. FW_VERSION_NUM 245 -> 246. NON TESTE SUR MATERIEL, NON FLASHE.
 //
 // v245 - 2026-10-04 - safe-modify - BUG REEL corrige (retour utilisateur : « langue ES mais les logos Favoris / Dernier joue du theme next n'etaient pas ceux en espagnol ») : pour un systeme virtuel ou un genre
 //   (favorites, lastplayed, genre-*...), le logo du theme (variante de langue, puis region, puis BASE anglaise) passait AVANT l'image par defaut traduite /systems/_defaults/<langue>/<nom>.raw565 ; un theme
@@ -7047,11 +7052,10 @@ DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
       String tn=sysName;   // v243 -- nom cherche dans le theme (alias auto-<x> si le theme n'a pas le nom recu)
       if(!themeHasAnyLogo(tn)) { const String alt=themeAutoAlias(sysName); if(alt.length()>0 && themeHasAnyLogo(alt)) tn=alt; }
       const bool themeLangHas = g_themeLangDir.length()>0 && idxHas(g_themeLangIdx,g_themeLangN,tn);
-      // v245 -- image par defaut TRADUITE disponible (index charge) et pas de variante de langue dans le theme : elle passe avant les logos de base / region du theme (qui sont en anglais).
-      const bool langDefaultWins = !themeLangHas && g_defLangDirOk && g_defLangIdx && idxHas(g_defLangIdx,g_defLangIdxCount,sysName);
+      // v246 -- le DMD affiche ce que la Recalbox affiche : logo du theme (langue, region, base) AVANT toute image par defaut. (v245 faisait passer l'image par defaut traduite avant la base du theme : supprime.)
       if(themeLangHas) cand[nc++]=g_themeLangDir+"/"+tn+".raw565";
-      if(!langDefaultWins && g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,tn)) cand[nc++]=g_themeRegionDir+"/"+tn+".raw565";
-      if(!langDefaultWins && themeMayHaveLogo(tn)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+tn+".raw565";
+      if(g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,tn)) cand[nc++]=g_themeRegionDir+"/"+tn+".raw565";
+      if(themeMayHaveLogo(tn)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+tn+".raw565";
       for(int ci=0;ci<nc;ci++)
       {
         display->clearScreen();
@@ -11042,7 +11046,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 245
+#define FW_VERSION_NUM 246
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
