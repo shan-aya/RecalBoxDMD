@@ -311,7 +311,7 @@ class ZipSource:
 # --------------------------------------------------------------------------- detection des logos
 IMG_EXT = (".svg", ".png")
 # noms qui ne sont pas des systemes (images de manettes, copies...) meme s'ils tombent dans le modele de chemin
-_NOISE = re.compile(r"[()\s]|_(controller|console|consolegame|game|bg|background)$", re.I)
+_NOISE = re.compile(r"[()\s@]|_(controller|console|consolegame|game|bg|background)$", re.I)   # v18 : « @ » exclu (Dashboard-X 1.5 : genre-x@fr.svg = variante de langue que la Recalbox 10.1.1 n'utilise pas, pas un systeme)
 # suffixes de decoration courants autour du nom de systeme dans les themes
 _STRIP = [r"\s*-\s*whlogo$", r"[-_ ]?logo$", r"^logo[-_ ]?"]
 
@@ -860,14 +860,15 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
             elif local.get("pipeline", 0) < PIPELINE_VERSION:
                 rows.append((name, "MAJ", f"rendu v{local.get('pipeline')} -> v{PIPELINE_VERSION}", None, "rb"))
             elif local.get("source") == "package":
-                # installe depuis le paquet GitHub (toutes langues, pas d'empreinte) : a jour tant que le paquet n'a pas change
-                rows.append((name, "A JOUR", f"paquet GitHub ({local.get('converted')})", None, "rb"))
+                # v18 : la Recalbox est la REFERENCE (le hub / le paquet GitHub peuvent etre en retard : ex. Dashboard-X 1.4 publie, 1.5 installee) ;
+                # une copie venue du paquet n'a pas d'empreinte : on ne peut pas savoir qu'elle correspond a la Recalbox -> a refaire depuis la Recalbox
+                rows.append((name, "MAJ", "installé depuis le paquet GitHub : la Recalbox est la référence", None, "rb"))
             elif list(local.get("prefer", [])) != list(prefer):
                 rows.append((name, "MAJ", f"langue/region des logos {local.get('prefer')} -> {list(prefer)}", None, "rb"))
             elif local.get("signature") != sig and local.get("source") == "rb":
                 rows.append((name, "MAJ", "logos modifies sur la Recalbox depuis la conversion", None, "rb"))
             elif local.get("source") == "hub" and local.get("signature") != sig:
-                rows.append((name, "DIFFERENT", "converti depuis le hub, la copie de la Recalbox a d'autres logos", None, "rb"))
+                rows.append((name, "MAJ", "converti depuis le hub : la Recalbox a d'autres logos (la Recalbox est la référence)", None, "rb"))
             else:
                 rows.append((name, "A JOUR", f"converti {local.get('converted')} (source {local.get('source')})", None, "rb"))
     return rows

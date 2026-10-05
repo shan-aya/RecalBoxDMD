@@ -1,5 +1,5 @@
 """Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v17, 2026-10-03).
-Historique : v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
+Historique : v18 (2026-10-05) : LA RECALBOX EST LA REFERENCE (le hub et le paquet GitHub peuvent etre en retard : Dashboard-X 1.4 publie, 1.5 installee, avec des logos francais renommes en @fr) : un theme installe sur la Recalbox est converti DEPUIS SA COPIE (le hub ne sert que de repli, theme absent de la Recalbox) ; son etat vient de la Recalbox (empreinte des logos), jamais du paquet GitHub ; la comparaison SD <-> paquet GitHub ne s applique plus qu aux themes non installes sur la Recalbox ; a l ouverture, proposition de mettre a jour depuis la Recalbox les themes dont la copie de la SD differe. v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
 
 
 Verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour la
@@ -42,6 +42,7 @@ T = {
         "update": "Mettre à jour les périmés",
         "col_hub": "Hub", "col_rb": "Recalbox", "col_sd": "SD",
         "propose_new": "{n} thème(s) installé(s) sur la Recalbox n'ont pas encore été convertis pour le DMD :\n{names}\n\nLes convertir maintenant ?",
+        "propose_maj": "{n} thème(s) installé(s) sur la Recalbox diffèrent de la carte SD du DMD (la Recalbox sert de référence) :\n{lines}\n\nMettre la carte SD à jour depuis la Recalbox ?",
         "all_uptodate": "Aucun thème à mettre à jour.",
         "detecting": "Recherche de la Recalbox et du hub…",
         "convert": "Convertir la sélection",
@@ -92,6 +93,7 @@ T = {
         "update": "Update outdated",
         "col_hub": "Hub", "col_rb": "Recalbox", "col_sd": "SD",
         "propose_new": "{n} theme(s) installed on the Recalbox have not been converted for the DMD yet:\n{names}\n\nConvert them now?",
+        "propose_maj": "{n} theme(s) installed on the Recalbox differ from the DMD SD card (the Recalbox is the reference):\n{lines}\n\nUpdate the SD card from the Recalbox?",
         "all_uptodate": "No theme to update.",
         "detecting": "Looking for the Recalbox and the hub…",
         "convert": "Convert selection",
@@ -142,6 +144,7 @@ T = {
         "update": "Actualizar los obsoletos",
         "col_hub": "Hub", "col_rb": "Recalbox", "col_sd": "SD",
         "propose_new": "{n} tema(s) instalado(s) en la Recalbox aún no se han convertido para el DMD:\n{names}\n\n¿Convertirlos ahora?",
+        "propose_maj": "{n} tema(s) instalado(s) en la Recalbox difieren de la tarjeta SD del DMD (la Recalbox es la referencia):\n{lines}\n\n¿Actualizar la tarjeta SD desde la Recalbox?",
         "all_uptodate": "Ningún tema que actualizar.",
         "detecting": "Buscando la Recalbox y el hub…",
         "convert": "Convertir selección",
@@ -356,6 +359,7 @@ class ThemeLogosWindow:
             host = None
         if host:
             path = rf"\\{host}\share\themes"
+            self._rb_path_detected = path
             self._post("rb", path)
             self._log(f"Recalbox détectée : {path}")
         self._resolve_target()
@@ -406,6 +410,14 @@ class ThemeLogosWindow:
             self._log(tr["sd_nopkg"])
             return
         rows = self.tkmod.compare_sd_with_theme_package(root, manifest, lang)
+        rb_dirs = set()                 # v18 : themes installes sur la Recalbox = reference = jamais compares au paquet GitHub
+        rb = getattr(self, "_rb_path_detected", "") or self.rb_var.get().strip()
+        try:
+            if rb and os.path.isdir(rb):
+                rb_dirs = {self.tl.theme_dir_name(n) for n in os.listdir(rb) if os.path.exists(os.path.join(rb, n, "theme.xml"))}
+        except OSError:
+            rb_dirs = set()
+        rows = [r for r in rows if r["theme"] not in rb_dirs]
         todo = [r for r in rows if r["state"] in ("MAJ", "INCONNU")]
         self._log(tr["sd_log"].format(drive=root.rstrip("\\"), n=len(rows), m=len(todo)))
         if todo:
@@ -482,6 +494,8 @@ class ThemeLogosWindow:
         for r in self.tkmod.compare_sd_with_theme_package(self.sd_root, self.pkg_manifest, lang):
             folder = by_dir.get(r["theme"])
             m = merged.get(folder) if folder else None
+            if m and m.get("rb"):
+                continue                # v18 : la Recalbox est la reference, pas le paquet GitHub
             if m and r["state"] in ("MAJ", "INCONNU") and m["state"] in ("A JOUR", "DIFFERENT", "SANS LOGOS", "NOUVEAU", None):
                 m["state"], m["detail"] = "MAJ", "paquet GitHub : " + r["detail"]
 
@@ -529,11 +543,31 @@ class ThemeLogosWindow:
             return
         new = sorted(f for f, r in self.rows.items() if r["rb"] and r["state"] == "NOUVEAU" and f not in self._asked)
         if not new:
+            self.win.after(300, self._propose_rb_maj)
             return
         self._asked.update(new)
         if messagebox.askyesno(self.tr["title"], self.tr["propose_new"].format(n=len(new), names=", ".join(new)), parent=self.win):
             self._post("busy", True)
             threading.Thread(target=self._convert_worker, args=(new, self.rb_var.get().strip(), self._prefer(), True, False), daemon=True).start()
+        else:
+            self.win.after(300, self._propose_rb_maj)
+
+    def _propose_rb_maj(self):
+        """v18 : themes installes sur la Recalbox dont la copie de la SD differe (RECALBOX = REFERENCE) : propose de les mettre a jour depuis la Recalbox (une fois par theme et par ouverture)."""
+        if self.busy:
+            self.win.after(500, self._propose_rb_maj)
+            return
+        asked = getattr(self, "_asked_maj", None)
+        if asked is None:
+            asked = self._asked_maj = set()
+        maj = sorted(f for f, r in self.rows.items() if r["rb"] and r["state"] == "MAJ" and f not in asked)
+        if not maj:
+            return
+        asked.update(maj)
+        lines = "\n".join(f"• {f} — {self.rows[f]['detail']}" for f in maj)
+        if messagebox.askyesno(self.tr["title"], self.tr["propose_maj"].format(n=len(maj), lines=lines), parent=self.win):
+            self._post("busy", True)
+            threading.Thread(target=self._convert_worker, args=(maj, self.rb_var.get().strip(), self._prefer(), True, False), daemon=True).start()
 
     def _on_update_outdated(self):
         """Met a jour (reconvertit) tous les themes perimes : plus anciens que le hub, ou langue/region modifiee."""
@@ -593,8 +627,10 @@ class ThemeLogosWindow:
                 m["rb" if src == "rb" else "hub"] = True
                 if src == "hub":
                     m["hub_version"] = ver
-                # l'etat le plus urgent prime (MAJ > NOUVEAU > ...) ; a egalite celui de la copie Recalbox
-                if m["state"] is None or prio.get(st, 0) > prio.get(m["state"], 0) or (prio.get(st, 0) == prio.get(m["state"], 0) and src == "rb"):
+                # v18 : la RECALBOX est la reference : son etat prime sur celui du hub ; sans copie Recalbox, l'etat le plus urgent (hub)
+                if src == "rb":
+                    m["state"], m["detail"], m["_rbstate"] = st, why, True
+                elif not m.get("_rbstate") and (m["state"] is None or prio.get(st, 0) > prio.get(m["state"], 0)):
                     m["state"], m["detail"] = st, why
             for folder, m in merged.items():
                 m["source"] = "both" if (m["rb"] and m["hub"]) else "rb" if m["rb"] else "hub"
@@ -636,22 +672,25 @@ class ThemeLogosWindow:
                 out = str(self.work_root / tl.theme_dir_name(folder))
                 rb_dir = os.path.join(rb, folder) if rb else ""
                 hub_info, src, label, rf = None, None, "hub", None
-                # reference = theme-hub (stable/public) ; copie de la Recalbox seulement si le theme n est pas dans le hub
-                h = self.hub.get(folder) if use_hub else None
-                if not h and use_hub:
-                    try:
-                        h = {x["folder"]: x for x in tl.hub_catalog()}.get(folder)
-                    except Exception:
-                        h = None
-                if h and h.get("zips"):
-                    if h.get("license"):
-                        self._log(f"licence {h['license']} : logos convertis pour votre usage personnel, ne les redistribuez pas")
-                    src, rf = tl.open_hub_source(h, log=self._log)
-                    hub_info = {"hub_version": h.get("version"), "zip": h["zips"][0]}
-                elif rb_dir and os.path.isdir(rb_dir) and os.path.exists(os.path.join(rb_dir, "theme.xml")):
+                # v18 : reference = copie INSTALLEE SUR LA RECALBOX (c'est ce que la Recalbox affiche) ; le hub ne sert que de repli (theme absent de la Recalbox)
+                if rb_dir and os.path.isdir(rb_dir) and os.path.exists(os.path.join(rb_dir, "theme.xml")):
                     src, label = tl.DirSource(rb_dir), "rb"
+                    self._log("référence : copie installée sur la Recalbox")
                 else:
-                    raise RuntimeError("thème absent du hub et non installé sur la Recalbox")
+                    h = self.hub.get(folder) if use_hub else None
+                    if not h and use_hub:
+                        try:
+                            h = {x["folder"]: x for x in tl.hub_catalog()}.get(folder)
+                        except Exception:
+                            h = None
+                    if h and h.get("zips"):
+                        if h.get("license"):
+                            self._log(f"licence {h['license']} : logos convertis pour votre usage personnel, ne les redistribuez pas")
+                        self._log("thème absent de la Recalbox : repli sur le hub")
+                        src, rf = tl.open_hub_source(h, log=self._log)
+                        hub_info = {"hub_version": h.get("version"), "zip": h["zips"][0]}
+                    else:
+                        raise RuntimeError("thème absent du hub et non installé sur la Recalbox")
                 tl.convert_theme(src, out, self.known, log=self._log, hub_info=hub_info, source_label=label, prefer=prefer)
                 if self.on_sd:      # recopie immediate sur la carte SD du DMD (reference des etats)
                     dst = os.path.join(self.sd_root, "systems", "_defaults", "_themes", tl.theme_dir_name(folder))
