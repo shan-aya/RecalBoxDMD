@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v105
+# Version actuelle : v106
+#
+# v106 - 2026-10-05 - safe-modify - AVIS DE MISE A JOUR DU DEMARRAGE : quand le DMD est trouve avec un firmware >= 2.44 (capable de se mettre a jour par Wi-Fi) et qu'une version plus recente est publiee, l'avis LAISSE LE CHOIX (nouvelle fenetre a boutons nommes, _ask_update_choice) entre la mise a jour par Wi-Fi (Mode 14 : _open_dmd_update_window), le Web Installer (USB) et « Plus tard » ; la nouvelle boite a outils, si elle est aussi disponible, est un bouton de plus. Quand une seule action existe (firmware < 2.44 ou DMD introuvable = Web Installer seul ; boite a outils seule), la question oui/non d'avant est conservee. TOOLKIT_RELEASE_VERSION 10567 -> 10667 (GUI v106 + tool v67). Retour utilisateur : « le toolkit renvoie l'update 2.45 -> 2.46 sur le Web Installer alors qu'il devrait le gerer en OTA ».
 #
 # v105 - 2026-10-04 - safe-modify - MODE 14 « Firmware du DMD (Wi-Fi) » (tool v67, firmware 2.44) : categorie d'accordeon « FIRMWARE DU DMD », action autonome lancee par Demarrer (comme le Mode 12) -> fenetre : trouve le DMD, compare a la derniere version publiee, bouton « Mettre a jour maintenant », suit la mise a jour (6 min max) ; pour un firmware < 2.44, propose le Web Installer (reinstallation USB unique). L'avis de mise a jour du demarrage mentionne le Mode 14. Aide x3 mise a jour. TOOLKIT_RELEASE_VERSION 10466 -> 10567.
 #
@@ -1388,7 +1390,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "10567"
+TOOLKIT_RELEASE_VERSION = "10667"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -11073,7 +11075,9 @@ class RetroBoxLEDGui:
                    "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Si son firmware est la v2.44 ou plus, le Mode 14 la met à jour par Wi-Fi ; sinon, passez par le Web Installer (USB).", "firmware antérieur à la v2.37", "firmware v{x}",
                    "Les scripts Recalbox ne sont pas à jour (installés : {cur}, publiés : n° {latest}). Faites un Mode 9 dans la boîte à outils (installation des scripts Recalbox), puis redémarrez la Recalbox.",
                    "Après la mise à jour du firmware, faites aussi un Mode 9 dans la boîte à outils (scripts Recalbox), puis redémarrez la Recalbox.",
-                   "anciens (numéro non annoncé)", "n° {x}"),
+                   "anciens (numéro non annoncé)", "n° {x}",
+                   "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Deux façons de l'installer : par Wi-Fi (Mode 14, sans câble) ou par le Web Installer (câble USB). Choisissez.",
+                   "Mettre à jour par Wi-Fi (Mode 14)", "Ouvrir le Web Installer (USB)", "Ouvrir la page de téléchargement", "Plus tard"),
             "en": ("Update available",
                    "A new version of the toolkit is available: build {tk} (you have build {cur}).",
                    "Latest published firmware: v{fw}. DMD not found on the network: check your firmware version on its web page (the Web Installer shows the version it installs).",
@@ -11081,7 +11085,9 @@ class RetroBoxLEDGui:
                    "Your DMD ({ip}): {cur}. v{fw} is published. If its firmware is v2.44 or newer, Mode 14 updates it over Wi-Fi; otherwise use the Web Installer (USB).", "firmware older than v2.37", "firmware v{x}",
                    "The Recalbox scripts are out of date (installed: {cur}, published: no. {latest}). Run a Mode 9 in the toolkit (Recalbox scripts installation), then restart the Recalbox.",
                    "After the firmware update, also run a Mode 9 in the toolkit (Recalbox scripts), then restart the Recalbox.",
-                   "old (no number announced)", "no. {x}"),
+                   "old (no number announced)", "no. {x}",
+                   "Your DMD ({ip}): {cur}. v{fw} is published. Two ways to install it: over Wi-Fi (Mode 14, no cable) or with the Web Installer (USB cable). Choose.",
+                   "Update over Wi-Fi (Mode 14)", "Open the Web Installer (USB)", "Open the download page", "Later"),
             "es": ("Actualización disponible",
                    "Hay una nueva versión de la caja de herramientas: build {tk} (tienes el build {cur}).",
                    "Último firmware publicado: v{fw}. DMD no encontrado en la red: comprueba la versión de tu firmware en su página web (el Web Installer muestra la versión que instala).",
@@ -11089,23 +11095,38 @@ class RetroBoxLEDGui:
                    "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Si su firmware es la v2.44 o posterior, el Modo 14 la actualiza por Wi-Fi; si no, usa el Web Installer (USB).", "firmware anterior a la v2.37", "firmware v{x}",
                    "Los scripts de Recalbox no están al día (instalados: {cur}, publicados: n.º {latest}). Haz un Modo 9 en la caja de herramientas (instalación de los scripts de Recalbox) y reinicia la Recalbox.",
                    "Tras la actualización del firmware, haz también un Modo 9 en la caja de herramientas (scripts de Recalbox) y reinicia la Recalbox.",
-                   "antiguos (número no anunciado)", "n.º {x}"),
+                   "antiguos (número no anunciado)", "n.º {x}",
+                   "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Dos formas de instalarla: por Wi-Fi (Modo 14, sin cable) o con el Web Installer (cable USB). Elige.",
+                   "Actualizar por Wi-Fi (Modo 14)", "Abrir el Web Installer (USB)", "Abrir la página de descarga", "Más tarde"),
         }[lang]
         lines = []
+        ota_ok = False          # v106 : DMD trouve avec un firmware >= 2.44 = capable de se mettre a jour par Wi-Fi (Mode 14)
+        if want_fw and dmd and dmd.get("version"):
+            try:
+                ota_ok = num(dmd["version"]) >= num("2.44")
+            except Exception:
+                ota_ok = False
         if want_tk:
             lines.append(S[1].format(tk=tk_latest, cur=TOOLKIT_RELEASE_VERSION))
         if want_fw:
             if dmd:
                 cur = S[7].format(x=dmd["version"]) if dmd["version"] else S[6]
-                lines.append(S[5].format(ip=dmd["ip"], cur=cur, fw=fw_latest))
+                lines.append((S[12] if ota_ok else S[5]).format(ip=dmd["ip"], cur=cur, fw=fw_latest))
             else:
                 lines.append(S[2].format(fw=fw_latest))
             lines.append(S[9])
         if want_sc:
             inst = (dmd.get("scripts") or "").strip()
             lines.append(S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest))
-        if want_tk or want_fw:
-            lines.append(S[3] if want_tk else S[4])
+        actions = []            # (libelle, action) : v106 - quand plusieurs actions sont possibles, l'utilisateur choisit
+        if want_tk:
+            actions.append((S[15], lambda: webbrowser.open(res.get("toolkit_url"))))
+        if want_fw and ota_ok:
+            actions.append((S[13], self._open_dmd_update_window))
+        if want_fw:
+            actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
+        if len(actions) == 1:
+            lines.append(S[3] if want_tk else S[4])         # une seule action : question oui/non comme avant
         # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
         if want_tk:
             prefs.set("update_notified_toolkit", tk_latest)
@@ -11114,13 +11135,48 @@ class RetroBoxLEDGui:
         if want_sc:
             prefs.set("update_scripts_seen", sc_latest)
         try:
-            if want_tk or want_fw:
+            if len(actions) > 1:
+                k = self._ask_update_choice(S[0], "\n\n".join(lines), [a[0] for a in actions], S[16])
+                if k is not None:
+                    actions[k][1]()
+            elif actions:
                 if messagebox.askyesno(S[0], "\n\n".join(lines), parent=self.root):
-                    webbrowser.open(res.get("toolkit_url") if want_tk else res.get("installer_url"))
+                    actions[0][1]()
             else:
                 messagebox.showinfo(S[0], "\n\n".join(lines), parent=self.root)   # scripts seuls : information, rien a telecharger
         except Exception:
             pass
+
+    def _ask_update_choice(self, title: str, text: str, labels: list, later: str):
+        """v106 : fenetre modale a boutons NOMMES (un par action) + « Plus tard ». Retourne l'indice du bouton choisi, ou None (Plus tard / fermeture)."""
+        c = self._theme_colors()
+        bg = c.get("bg_main", "#F3F3F3"); fg = c.get("fg_text", "#000000")
+        bg_action = c.get("bg_button_action", "#FFD400"); bg_normal = c.get("bg_button", "#FFFFFF")
+        win = tk.Toplevel(self.root)
+        win.title(title); win.configure(bg=bg); win.transient(self.root); win.resizable(False, False)
+        body = tk.Frame(win, bg=bg, padx=16, pady=16); body.pack(fill="both", expand=True)
+        tk.Label(body, text=text, bg=bg, fg=fg, font=("TkDefaultFont", 10), wraplength=_dpi_px(520), justify="left", anchor="w").pack(anchor="w", fill="x", pady=(0, 12))
+        choice = {"k": None}
+
+        def _pick(k):
+            choice["k"] = k
+            win.destroy()
+        for i, lab in enumerate(labels):
+            tk.Button(body, text=lab, bg=(bg_action if i == 0 else bg_normal), fg=("#000000" if i == 0 else fg), bd=2, relief="solid", padx=10, pady=6,
+                      font=("TkDefaultFont", 10, "bold"), command=lambda k=i: _pick(k)).pack(fill="x", pady=(0, 6))
+        tk.Button(body, text=later, bg=bg_normal, fg=fg, bd=2, relief="solid", padx=10, pady=6, font=("TkDefaultFont", 10),
+                  command=lambda: _pick(None)).pack(fill="x")
+        win.protocol("WM_DELETE_WINDOW", lambda: _pick(None))
+        try:
+            win.update_idletasks()
+            x = self.root.winfo_rootx() + max(0, (self.root.winfo_width() - win.winfo_width()) // 2)
+            y = self.root.winfo_rooty() + max(0, (self.root.winfo_height() - win.winfo_height()) // 3)
+            win.geometry(f"+{x}+{y}")
+            win.grab_set()
+        except tk.TclError:
+            pass
+        self.root.wait_window(win)
+        return choice["k"]
 
     def _on_mode9_autodetect_result(self, host: str) -> None:
         if not getattr(self, "mode9_host_var", None):
