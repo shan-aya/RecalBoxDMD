@@ -1,7 +1,12 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v246
+// Version actuelle : v247
+//
+// v247 - 2026-10-05 - safe-modify - OPTION « LANGUE PRIORITAIRE (suivi du theme) » (demande utilisateur) : feat_lang_priority (config.ini, defaut 0 = comportement v246 : le DMD affiche ce que la Recalbox affiche).
+//   A 1 : quand le theme n'a PAS de variante pour la langue de la Recalbox, l'image par defaut TRADUITE (/systems/_defaults/<langue>/, index charge) passe avant les logos de region et de BASE du theme (comportement de la v245).
+//   Le DMD peut alors differer de l'ecran de la Recalbox (theme sans variante de langue) ; la variante de langue du theme (l_<langue>) reste toujours prioritaire. Case ajoutee a la page web (section « Theme Recalbox »).
+//   S'applique au prochain changement de systeme. FW_VERSION_NUM 246 -> 247. NON TESTE SUR MATERIEL, NON FLASHE.
 //
 // v246 - 2026-10-05 - safe-modify - DEMANDE UTILISATEUR (« je voudrais que le DMD et la Recalbox affichent la meme chose ») : la priorite de l'image par defaut traduite sur le logo du theme (v245, langDefaultWins) est SUPPRIMEE.
 //   Ordre d'affichage d'un systeme qui a un logo dans le theme : variante de langue du theme (l_<langue>), puis variante de region, puis logo de BASE du theme -- c'est ce que la Recalbox affiche. L'image par defaut
@@ -5151,6 +5156,7 @@ bool featDemoFollow = true;
 bool featClipFollow = true;
 // v234 -- suivi du theme Recalbox pour les logos systeme (voir themeApplyWanted()) : true (defaut) = logos du theme de la SD ; false = logos par defaut.
 bool featThemeFollow = true;
+bool featLangPriority = false;      // v247 : true = image par defaut traduite AVANT les logos de base/region du theme quand il n'a pas de variante de langue (defaut false = DMD = Recalbox)
 
 // --------------------------------------------------
 // Horloge (Clock) - variables
@@ -7052,10 +7058,12 @@ DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
       String tn=sysName;   // v243 -- nom cherche dans le theme (alias auto-<x> si le theme n'a pas le nom recu)
       if(!themeHasAnyLogo(tn)) { const String alt=themeAutoAlias(sysName); if(alt.length()>0 && themeHasAnyLogo(alt)) tn=alt; }
       const bool themeLangHas = g_themeLangDir.length()>0 && idxHas(g_themeLangIdx,g_themeLangN,tn);
-      // v246 -- le DMD affiche ce que la Recalbox affiche : logo du theme (langue, region, base) AVANT toute image par defaut. (v245 faisait passer l'image par defaut traduite avant la base du theme : supprime.)
+      // v246 -- le DMD affiche ce que la Recalbox affiche : logo du theme (langue, region, base) AVANT toute image par defaut.
+      // v247 -- sauf si l'option feat_lang_priority est activee : image par defaut TRADUITE disponible (index charge) et pas de variante de langue dans le theme = elle passe avant les logos de region / base du theme (v245).
+      const bool langDefaultWins = featLangPriority && !themeLangHas && g_defLangDirOk && g_defLangIdx && idxHas(g_defLangIdx,g_defLangIdxCount,sysName);
       if(themeLangHas) cand[nc++]=g_themeLangDir+"/"+tn+".raw565";
-      if(g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,tn)) cand[nc++]=g_themeRegionDir+"/"+tn+".raw565";
-      if(themeMayHaveLogo(tn)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+tn+".raw565";
+      if(!langDefaultWins && g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,tn)) cand[nc++]=g_themeRegionDir+"/"+tn+".raw565";
+      if(!langDefaultWins && themeMayHaveLogo(tn)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+tn+".raw565";
       for(int ci=0;ci<nc;ci++)
       {
         display->clearScreen();
@@ -10843,6 +10851,7 @@ void loadConfig()
     else if(key=="feat_demo_follow")                     featDemoFollow       =(value!="0");
     else if(key=="feat_clip_follow")                     featClipFollow       =(value!="0");
     else if(key=="feat_theme_follow")                    featThemeFollow      =(value!="0");
+    else if(key=="feat_lang_priority")                   featLangPriority     =(value=="1");        // v247
     else if(key=="theme_last")                           g_themeWanted        =themeCleanName(value);     // v239
     else if(key=="lang_last")                            g_themeLangWanted    =themeTwoLetters(value);    // v239
     else if(key=="region_last")                          g_themeRegionWanted  =themeTwoLetters(value);    // v239
@@ -11046,7 +11055,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 246
+#define FW_VERSION_NUM 247
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
