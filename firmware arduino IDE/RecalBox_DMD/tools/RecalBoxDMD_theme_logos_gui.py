@@ -1,5 +1,5 @@
 """Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v17, 2026-10-03).
-Historique : v18 (2026-10-05) : LA RECALBOX EST LA REFERENCE (le hub et le paquet GitHub peuvent etre en retard : Dashboard-X 1.4 publie, 1.5 installee, avec des logos francais renommes en @fr) : un theme installe sur la Recalbox est converti DEPUIS SA COPIE (le hub ne sert que de repli, theme absent de la Recalbox) ; son etat vient de la Recalbox (empreinte des logos), jamais du paquet GitHub ; la comparaison SD <-> paquet GitHub ne s applique plus qu aux themes non installes sur la Recalbox ; a l ouverture, proposition de mettre a jour depuis la Recalbox les themes dont la copie de la SD differe. v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
+Historique : v19 (2026-10-06) : le JOURNAL du bas etait ecrase (2 lignes visibles sur 8 a la taille d ouverture 940x640, constate par l utilisateur) : il est maintenant empile EN BAS AVANT le tableau (il garde sa hauteur, c est le tableau qui se reduit), 10 lignes + barre de defilement, fenetre ouverte en 940x760 avec taille minimale 820x620. v18 (2026-10-05) : LA RECALBOX EST LA REFERENCE (le hub et le paquet GitHub peuvent etre en retard : Dashboard-X 1.4 publie, 1.5 installee, avec des logos francais renommes en @fr) : un theme installe sur la Recalbox est converti DEPUIS SA COPIE (le hub ne sert que de repli, theme absent de la Recalbox) ; son etat vient de la Recalbox (empreinte des logos), jamais du paquet GitHub ; la comparaison SD <-> paquet GitHub ne s applique plus qu aux themes non installes sur la Recalbox ; a l ouverture, proposition de mettre a jour depuis la Recalbox les themes dont la copie de la SD differe. v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
 
 
 Verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour la
@@ -222,7 +222,8 @@ class ThemeLogosWindow:
         w = self.win = tk.Toplevel(gui.root)
         w.title(tr["title"])
         w.configure(bg=self.bg)
-        w.geometry("940x640")
+        w.geometry("940x760")
+        w.minsize(820, 620)
         w.transient(gui.root)
 
         tk.Label(w, text=tr["intro"], bg=self.bg, fg=self.fg, wraplength=900, justify="left").pack(anchor="w", padx=12, pady=(10, 4))
@@ -250,10 +251,21 @@ class ThemeLogosWindow:
 
         tk.Label(w, text=tr["check_hint"], bg=self.bg, fg="#555555", wraplength=900, justify="left").pack(anchor="w", padx=12)
 
+        # v19 : le journal et la ligne d'etat sont empiles EN BAS d'abord (side="bottom") : ils gardent leur hauteur, c'est le tableau (expand) qui se reduit
+        logbox = tk.Frame(w, bg=self.bg)
+        logbox.pack(side="bottom", fill="x", padx=12, pady=(2, 10))
+        self.log = tk.Text(logbox, height=10, state="disabled", bg="#101010", fg="#d0d0d0")
+        lsb = ttk.Scrollbar(logbox, orient="vertical", command=self.log.yview)
+        self.log.configure(yscrollcommand=lsb.set)
+        self.log.pack(side="left", fill="x", expand=True)
+        lsb.pack(side="left", fill="y")
+        self.status = tk.StringVar(value=f"{self.out_root}")
+        tk.Label(w, textvariable=self.status, bg=self.bg, fg=self.fg, anchor="w").pack(side="bottom", fill="x", padx=12)
+
         frame = tk.Frame(w, bg=self.bg)
         frame.pack(fill="both", expand=True, padx=12, pady=6)
         cols = ("theme", "hub", "rb", "sd", "state", "variants", "detail")
-        self.tree = ttk.Treeview(frame, columns=cols, show="headings", selectmode="extended", height=11)
+        self.tree = ttk.Treeview(frame, columns=cols, show="headings", selectmode="extended", height=6)
         for c, key, wd in (("theme", "col_theme", 190), ("hub", "col_hub", 60), ("rb", "col_rb", 80), ("sd", "col_sd", 50), ("state", "col_state", 100), ("variants", "col_variants", 190), ("detail", "col_detail", 240)):
             self.tree.heading(c, text=tr[key])
             self.tree.column(c, width=wd, anchor="w")
@@ -263,11 +275,6 @@ class ThemeLogosWindow:
         self.tree.configure(yscrollcommand=sb.set)
         self.tree.pack(side="left", fill="both", expand=True)
         sb.pack(side="left", fill="y")
-
-        self.status = tk.StringVar(value=f"{self.out_root}")
-        tk.Label(w, textvariable=self.status, bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12)
-        self.log = tk.Text(w, height=8, state="disabled", bg="#101010", fg="#d0d0d0")
-        self.log.pack(fill="x", padx=12, pady=(2, 10))
 
         w.protocol("WM_DELETE_WINDOW", self._on_close)
         self.win.after(100, self._drain)
