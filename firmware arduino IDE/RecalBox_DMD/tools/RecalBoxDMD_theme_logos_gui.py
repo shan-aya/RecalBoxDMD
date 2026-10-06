@@ -1,5 +1,5 @@
 """Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v17, 2026-10-03).
-Historique : v20 (2026-10-06) : la proposition « mettre la carte SD a jour depuis la Recalbox » n etait faite que sur le papier : SANS carte SD detectee la fenetre compare la Recalbox au DOSSIER DE TRAVAIL du toolkit (%LOCALAPPDATA%\\Temp\\RecalBoxDMD, copies du paquet GitHub du 04/10) et parlait de « carte SD » (constate par l utilisateur : « comment il peut savoir ce qu il y a sur la SD vu qu elle est dans le DMD ? »). Elle n est plus proposee que si la carte SD du DMD est detectee ; sinon un message du journal l explique. v19 (2026-10-06) : le JOURNAL du bas etait ecrase (2 lignes visibles sur 8 a la taille d ouverture 940x640, constate par l utilisateur) : il est maintenant empile EN BAS AVANT le tableau (il garde sa hauteur, c est le tableau qui se reduit), 10 lignes + barre de defilement, fenetre ouverte en 940x760 avec taille minimale 820x620. v18 (2026-10-05) : LA RECALBOX EST LA REFERENCE (le hub et le paquet GitHub peuvent etre en retard : Dashboard-X 1.4 publie, 1.5 installee, avec des logos francais renommes en @fr) : un theme installe sur la Recalbox est converti DEPUIS SA COPIE (le hub ne sert que de repli, theme absent de la Recalbox) ; son etat vient de la Recalbox (empreinte des logos), jamais du paquet GitHub ; la comparaison SD <-> paquet GitHub ne s applique plus qu aux themes non installes sur la Recalbox ; a l ouverture, proposition de mettre a jour depuis la Recalbox les themes dont la copie de la SD differe. v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
+Historique : v21 (2026-10-06) : les propositions de mise a jour (carte SD / themes nouveaux / MAJ depuis la Recalbox) s'ouvraient EN MEME TEMPS (boite modale = boucle Tk active, les rappels after() des autres propositions se declenchaient) : une seule boite a la fois (_ask_exclusive, _dlg_open), ordre SD puis nouveaux puis MAJ Recalbox. v20 (2026-10-06) : la proposition « mettre la carte SD a jour depuis la Recalbox » n etait faite que sur le papier : SANS carte SD detectee la fenetre compare la Recalbox au DOSSIER DE TRAVAIL du toolkit (%LOCALAPPDATA%\\Temp\\RecalBoxDMD, copies du paquet GitHub du 04/10) et parlait de « carte SD » (constate par l utilisateur : « comment il peut savoir ce qu il y a sur la SD vu qu elle est dans le DMD ? »). Elle n est plus proposee que si la carte SD du DMD est detectee ; sinon un message du journal l explique. v19 (2026-10-06) : le JOURNAL du bas etait ecrase (2 lignes visibles sur 8 a la taille d ouverture 940x640, constate par l utilisateur) : il est maintenant empile EN BAS AVANT le tableau (il garde sa hauteur, c est le tableau qui se reduit), 10 lignes + barre de defilement, fenetre ouverte en 940x760 avec taille minimale 820x620. v18 (2026-10-05) : LA RECALBOX EST LA REFERENCE (le hub et le paquet GitHub peuvent etre en retard : Dashboard-X 1.4 publie, 1.5 installee, avec des logos francais renommes en @fr) : un theme installe sur la Recalbox est converti DEPUIS SA COPIE (le hub ne sert que de repli, theme absent de la Recalbox) ; son etat vient de la Recalbox (empreinte des logos), jamais du paquet GitHub ; la comparaison SD <-> paquet GitHub ne s applique plus qu aux themes non installes sur la Recalbox ; a l ouverture, proposition de mettre a jour depuis la Recalbox les themes dont la copie de la SD differe. v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
 
 
 Verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour la
@@ -282,6 +282,7 @@ class ThemeLogosWindow:
         w.protocol("WM_DELETE_WINDOW", self._on_close)
         self.win.after(100, self._drain)
         self._asked = set()      # themes Recalbox deja proposes a la conversion (pas de relance a chaque actualisation)
+        self._dlg_open = False   # v21 : une boite de proposition de MAJ est affichee (les autres attendent sa reponse)
         self._post("busy", True)
         self._post("status", tr["detecting"])
         threading.Thread(target=self._detect_rb, args=(self._pkg_lang(),), daemon=True).start()
@@ -434,8 +435,17 @@ class ThemeLogosWindow:
             self._sd_todo = (root, todo)
             self._post("sd_updates")
 
+    def _ask_exclusive(self, text):
+        """v21 : pose UNE question oui/non a la fois. messagebox.askyesno est modale mais fait tourner la boucle Tk : pendant qu'elle est ouverte les rappels after() des
+        autres propositions (SD / themes nouveaux / MAJ depuis la Recalbox) se declenchaient et ouvraient leur propre boite en meme temps (constate au test du 06/10)."""
+        self._dlg_open = True
+        try:
+            return messagebox.askyesno(self.tr["title"], text, parent=self.win)
+        finally:
+            self._dlg_open = False
+
     def _propose_sd_update(self):
-        if self.busy:
+        if self.busy or self._dlg_open:
             self.win.after(500, self._propose_sd_update)
             return
         todo = getattr(self, "_sd_todo", None)
@@ -444,7 +454,7 @@ class ThemeLogosWindow:
         root, rows = todo
         self._sd_todo = None
         lines = "\n".join(f"• {r['theme']} — {r['detail']}" for r in rows)
-        if messagebox.askyesno(self.tr["title"], self.tr["sd_update_prompt"].format(drive=root.rstrip("\\"), n=len(rows), lines=lines), parent=self.win):
+        if self._ask_exclusive(self.tr["sd_update_prompt"].format(drive=root.rstrip("\\"), n=len(rows), lines=lines)):
             self._post("busy", True)
             threading.Thread(target=self._sd_update_worker, args=(root, [r["theme"] for r in rows], self._pkg_lang()), daemon=True).start()
 
@@ -548,7 +558,7 @@ class ThemeLogosWindow:
 
     def _propose_new_rb(self):
         """Themes installes sur la Recalbox (par l'utilisateur) et jamais convertis : propose de les convertir (une seule fois par theme)."""
-        if self.busy or getattr(self, "_sd_todo", None):      # la proposition de MAJ de la SD passe en premier
+        if self.busy or self._dlg_open or getattr(self, "_sd_todo", None):      # la proposition de MAJ de la SD passe en premier ; jamais 2 boites a la fois (v21)
             self.win.after(500, self._propose_new_rb)
             return
         new = sorted(f for f, r in self.rows.items() if r["rb"] and r["state"] == "NOUVEAU" and f not in self._asked)
@@ -556,7 +566,7 @@ class ThemeLogosWindow:
             self.win.after(300, self._propose_rb_maj)
             return
         self._asked.update(new)
-        if messagebox.askyesno(self.tr["title"], self.tr["propose_new"].format(n=len(new), names=", ".join(new)), parent=self.win):
+        if self._ask_exclusive(self.tr["propose_new"].format(n=len(new), names=", ".join(new))):
             self._post("busy", True)
             threading.Thread(target=self._convert_worker, args=(new, self.rb_var.get().strip(), self._prefer(), True, False), daemon=True).start()
         else:
@@ -564,7 +574,7 @@ class ThemeLogosWindow:
 
     def _propose_rb_maj(self):
         """v18 : themes installes sur la Recalbox dont la copie de la SD differe (RECALBOX = REFERENCE) : propose de les mettre a jour depuis la Recalbox (une fois par theme et par ouverture)."""
-        if self.busy:
+        if self.busy or self._dlg_open or getattr(self, "_sd_todo", None):      # v21 : apres la proposition de la SD, jamais en meme temps
             self.win.after(500, self._propose_rb_maj)
             return
         asked = getattr(self, "_asked_maj", None)
@@ -578,7 +588,7 @@ class ThemeLogosWindow:
             self._log(self.tr["maj_no_sd"].format(n=len(maj)))
             return
         lines = "\n".join(f"• {f} — {self.rows[f]['detail']}" for f in maj)
-        if messagebox.askyesno(self.tr["title"], self.tr["propose_maj"].format(n=len(maj), lines=lines), parent=self.win):
+        if self._ask_exclusive(self.tr["propose_maj"].format(n=len(maj), lines=lines)):
             self._post("busy", True)
             threading.Thread(target=self._convert_worker, args=(maj, self.rb_var.get().strip(), self._prefer(), True, False), daemon=True).start()
 
