@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v106
+# Version actuelle : v107
+#
+# v107 - 2026-10-06 - safe-modify - MODE 9 : apres une installation COMPLETE des scripts, propose de redemarrer la Recalbox (boite Oui/Non, « Non » par defaut : une partie en cours serait interrompue) ; redemarrage par SSH (tool v68 reboot_recalbox). Numero de build : GUI v107 + tool v68 = 10768 (TOOLKIT_RELEASE_VERSION mis a jour). MODE 13 / choix des themes (_choose_repo_themes) : un theme deja converti sur la SD par le Mode 12 (etat LOCAL) n'est plus pre-coche (tout l'etait apres un Mode 12 reussi ; le retelecharger aurait remplace la copie de la Recalbox par celle du paquet GitHub) et porte la mention « deja converti sur la SD ».
 #
 # v106 - 2026-10-05 - safe-modify - AVIS DE MISE A JOUR DU DEMARRAGE : quand le DMD est trouve avec un firmware >= 2.44 (capable de se mettre a jour par Wi-Fi) et qu'une version plus recente est publiee, l'avis LAISSE LE CHOIX (nouvelle fenetre a boutons nommes, _ask_update_choice) entre la mise a jour par Wi-Fi (Mode 14 : _open_dmd_update_window), le Web Installer (USB) et « Plus tard » ; la nouvelle boite a outils, si elle est aussi disponible, est un bouton de plus. Quand une seule action existe (firmware < 2.44 ou DMD introuvable = Web Installer seul ; boite a outils seule), la question oui/non d'avant est conservee. TOOLKIT_RELEASE_VERSION 10567 -> 10667 (GUI v106 + tool v67). Retour utilisateur : « le toolkit renvoie l'update 2.45 -> 2.46 sur le Web Installer alors qu'il devrait le gerer en OTA ».
 #
@@ -1390,7 +1392,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "10667"
+TOOLKIT_RELEASE_VERSION = "10768"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -1500,6 +1502,14 @@ UI_TRANSLATIONS = {
             if ok == total
             else f"⚠️ {ok}/{total} fichier(s) installé(s)"
         ),
+        "mode9_reboot_ask": lambda host: (
+            f"Les scripts sont installés sur la Recalbox ({host}).\n\n"
+            "Ils ne sont pris en compte qu'au démarrage : redémarrer la Recalbox maintenant ?\n\n"
+            "(Une partie en cours sera interrompue.)"
+        ),
+        "mode9_reboot_running": "Redémarrage de la Recalbox en cours...",
+        "mode9_reboot_done": "✅ Redémarrage de la Recalbox demandé — elle sera de nouveau disponible dans environ une minute.",
+        "mode9_reboot_fail": "❌ Impossible de redémarrer la Recalbox (SSH) — redémarrez-la depuis son menu.",
         "mode1_profile_label": "Version Recalbox (scrape marquee/logo)",
         "slow_threshold_label": "Seuil flag L (systèmes lents)",
         "slow_threshold_hint": (
@@ -1741,6 +1751,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_on_rb": "installé sur la Recalbox",
         "mode1_theme_pick_sd_ok": "à jour sur la SD",
         "mode1_theme_pick_sd_old": "à mettre à jour sur la SD",
+        "mode1_theme_pick_sd_local": "déjà converti sur la SD (Mode 12, depuis la Recalbox)",
         "mode1_theme_pick_sd_note": "Les thèmes déjà à jour sur la carte SD ({drive}) ne sont pas cochés : inutile de les retélécharger ni de les réécrire.",
         "mode1_theme_pick_all": "Tout cocher",
         "mode1_theme_pick_none": "Tout décocher",
@@ -2040,6 +2051,14 @@ UI_TRANSLATIONS = {
             if ok == total
             else f"⚠️ {ok}/{total} file(s) installed"
         ),
+        "mode9_reboot_ask": lambda host: (
+            f"The scripts are installed on the Recalbox ({host}).\n\n"
+            "They are only picked up at startup: restart the Recalbox now?\n\n"
+            "(A game in progress will be interrupted.)"
+        ),
+        "mode9_reboot_running": "Restarting the Recalbox...",
+        "mode9_reboot_done": "✅ Recalbox restart requested — it will be available again in about a minute.",
+        "mode9_reboot_fail": "❌ Could not restart the Recalbox (SSH) — restart it from its menu.",
         "mode1_profile_label": "Recalbox version (marquee/logo scrape)",
         "slow_threshold_label": "Slow-flag threshold (slow systems)",
         "slow_threshold_hint": (
@@ -2275,6 +2294,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_on_rb": "installed on the Recalbox",
         "mode1_theme_pick_sd_ok": "up to date on the SD",
         "mode1_theme_pick_sd_old": "to update on the SD",
+        "mode1_theme_pick_sd_local": "already converted on the SD (Mode 12, from the Recalbox)",
         "mode1_theme_pick_sd_note": "Themes already up to date on the SD card ({drive}) are not ticked: no need to download or write them again.",
         "mode1_theme_pick_all": "Tick all",
         "mode1_theme_pick_none": "Untick all",
@@ -2560,6 +2580,14 @@ UI_TRANSLATIONS = {
             if ok == total
             else f"⚠️ {ok}/{total} archivo(s) instalado(s)"
         ),
+        "mode9_reboot_ask": lambda host: (
+            f"Los scripts están instalados en la Recalbox ({host}).\n\n"
+            "Solo se tienen en cuenta al arrancar: ¿reiniciar la Recalbox ahora?\n\n"
+            "(Una partida en curso se interrumpirá.)"
+        ),
+        "mode9_reboot_running": "Reiniciando la Recalbox...",
+        "mode9_reboot_done": "✅ Reinicio de la Recalbox solicitado — volverá a estar disponible en aproximadamente un minuto.",
+        "mode9_reboot_fail": "❌ No se pudo reiniciar la Recalbox (SSH) — reiníciela desde su menú.",
         "mode1_profile_label": "Version de Recalbox (scrape de marquee/logo)",
         "slow_threshold_label": "Umbral flag L (sistemas lentos)",
         "slow_threshold_hint": (
@@ -2805,6 +2833,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_on_rb": "instalado en la Recalbox",
         "mode1_theme_pick_sd_ok": "al día en la SD",
         "mode1_theme_pick_sd_old": "por actualizar en la SD",
+        "mode1_theme_pick_sd_local": "ya convertido en la SD (Modo 12, desde la Recalbox)",
         "mode1_theme_pick_sd_note": "Los temas ya actualizados en la tarjeta SD ({drive}) no están marcados: no hace falta descargarlos ni escribirlos de nuevo.",
         "mode1_theme_pick_all": "Marcar todo",
         "mode1_theme_pick_none": "Desmarcar todo",
@@ -9130,6 +9159,8 @@ class RetroBoxLEDGui:
                 label += f"   — {ui['mode1_theme_pick_sd_ok']}"
             elif sd_state.get(p["name"]) in ("MAJ", "INCONNU"):
                 label += f"   — {ui['mode1_theme_pick_sd_old']}"
+            elif sd_state.get(p["name"]) == "LOCAL":
+                label += f"   — {ui['mode1_theme_pick_sd_local']}"
             items.append((p["name"], label))
         # v101 -- themes SYSTEME (recalbox-next : theme par defaut de Recalbox, absent du depot GitHub et de share/themes) : convertis ici
         _lg2 = getattr(getattr(self, "lang_var", None), "get", lambda: "fr")()
@@ -9159,7 +9190,9 @@ class RetroBoxLEDGui:
         if rb_names:
             intro = ui["mode1_theme_pick_intro_rb"].format(n=len(rb_names))
             extra = ui["mode1_theme_pick_missing"].format(names=", ".join(missing)) if missing else ""
-            pre = {n for n in on_rb if sd_state.get(n) != "A JOUR"} | sys_pre
+            # v107 : un theme deja converti sur la SD par le Mode 12 (etat LOCAL, copie issue de la Recalbox = reference) n'est PAS pre-coche :
+            # le retelecharger depuis GitHub remplacerait la copie de la Recalbox par celle du paquet (constate au test du 06/10 : tout etait coche)
+            pre = {n for n in on_rb if sd_state.get(n) not in ("A JOUR", "LOCAL")} | sys_pre
         else:
             intro = ui["mode1_theme_pick_intro_repo"]
             extra = ""
@@ -11280,6 +11313,36 @@ class RetroBoxLEDGui:
             if hi_summary:
                 self.progress_var.set(hi_summary)
                 self.progress_sub_var.set("")
+            if ok == total and not self._app_closing:
+                # v107 -- installation complete : propose de redemarrer la Recalbox (les scripts ne sont pris en compte qu'au demarrage)
+                self.root.after(300, self._mode9_offer_reboot, self.mode9_host_var.get().strip())
+        self._reslice_mode9_frame()
+
+    def _mode9_offer_reboot(self, host: str) -> None:
+        if self._app_closing or not host:
+            return
+        ui = self._get_ui_t()
+        if not messagebox.askyesno(ui["mode9_panel_title"], ui["mode9_reboot_ask"](host), default="no"):
+            return
+        self.mode9_result_var.set(ui["mode9_reboot_running"])
+        self._reslice_mode9_frame()
+        threading.Thread(target=self._mode9_reboot_worker, args=(host,), daemon=True).start()
+
+    def _mode9_reboot_worker(self, host: str) -> None:
+        ok = False
+        try:
+            ok = bool(self.tkmod.reboot_recalbox(host))
+        except Exception as e:
+            print(f"❌ [GUI] Redémarrage Recalbox : {e}")
+        if not self._app_closing:
+            try:
+                self.root.after(0, self._on_mode9_reboot_done, ok)
+            except (RuntimeError, tk.TclError):
+                pass
+
+    def _on_mode9_reboot_done(self, ok: bool) -> None:
+        ui = self._get_ui_t()
+        self.mode9_result_var.set(ui["mode9_reboot_done"] if ok else ui["mode9_reboot_fail"])
         self._reslice_mode9_frame()
 
     def _reslice_mode9_frame(self) -> None:

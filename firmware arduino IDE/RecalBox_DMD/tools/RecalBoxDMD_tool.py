@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v67
+# Version actuelle : v68
+#
+# v68 - 2026-10-06 - safe-modify - reboot_recalbox() : redemarre la Recalbox par SSH (propose par le GUI v107 apres un Mode 9, les scripts utilisateur ne sont pris en compte qu'au demarrage). Numero de build : GUI v107 + tool v68 = 10768.
 #
 # v67 - 2026-10-04 - safe-modify - MISE A JOUR DU FIRMWARE PAR WI-FI (firmware 2.44) : dmd_supports_ota() (seuil OTA_MIN_FW_NUM=244), dmd_ota_start() (POST /ota/start), dmd_ota_wait() (interroge GET /load jusqu'a ota_last : en-cours -> ok:<v> | ok:deja-a-jour | echec:<cause>, delai 6 min, tolere les redemarrages du DMD). Le DMD telecharge lui-meme depuis GitHub ; la boite a outils ne fait que declencher et suivre. Utilise par le Mode 14 du GUI (v105).
 #
@@ -5597,6 +5599,27 @@ def _ssh_connect_recalbox(recalbox_host: str):
     except Exception as e:
         print(tr("ssh_connect_fail")(recalbox_host, e))
         return None
+
+
+def reboot_recalbox(recalbox_host: str) -> bool:
+    """v68 -- Redemarre la Recalbox par SSH (commande « reboot », memes identifiants que l'installation des scripts).
+    Propose par le GUI apres un Mode 9 : les scripts utilisateur ne sont pris en compte qu'au demarrage. La connexion tombe
+    pendant le redemarrage : on n'attend pas la fin de la commande. True si la commande a ete envoyee."""
+    client = _ssh_connect_recalbox(recalbox_host)
+    if client is None:
+        return False
+    try:
+        client.exec_command("reboot", timeout=5)
+        time.sleep(1.0)     # laisse partir la requete avant de fermer le canal
+        return True
+    except Exception as e:
+        print(f"❌ Redémarrage de la Recalbox impossible : {e}")
+        return False
+    finally:
+        try:
+            client.close()
+        except Exception:
+            pass
 
 
 def _sftp_ensure_userscripts_dirs(sftp) -> tuple:
