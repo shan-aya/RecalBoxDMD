@@ -3014,3 +3014,7 @@ otes_9860.md). Vérifié après publication : portable téléchargé identique (
 4. **Mode 9 : redémarrage de la Recalbox proposé** après une installation complète (ok == total) : boîte Oui/Non (Non par défaut, une partie en cours serait interrompue), `reboot_recalbox()` par SSH (mêmes identifiants que l'installation des scripts). Validé sur matériel par l'utilisateur le 2026-10-06.
 
 Le numéro de build devient GUI + tool = 107 + 68 = **10768** (TOOLKIT_RELEASE_VERSION). Build 10667 non publié, abandonné. Moteur de logos pixel-perfect (PIPELINE 4) livré dans ce même build : voir l'entrée précédente.
+
+## 2026-10-06 — PUBLIÉ : boîte à outils build 10768 (GUI v107 + tool v68)
+
+Release GitHub `RecalBoxDMD_tool_v10768` (Latest), 3 fichiers (Setup, portable, source.zip) dont le SHA-256 téléchargé est identique aux fichiers locaux, auto-test du portable téléchargé OK. `main` : commit 6b46307 (dossier `tools/RecalBoxDMD_tool_v10768`, 10567 archivé dans `history/`, badge README x3), précédé du paquet de logos + images par défaut régénérés (pipeline 4, commit c40df96). Contenu : voir les deux entrées du 2026-10-06 ci-dessus (logos pixel-perfect Kopf ; boîtes de MAJ séquentielles, empreinte Midnight, Mode 13 LOCAL, redémarrage Recalbox après Mode 9) + vérification du Mode 12 à l'ouverture 39 s -> 9 s (themes analysés en parallèle, tailles prises à l'énumération du dossier, `theme_logos` v5) + avis de MAJ au choix Wi-Fi/Web Installer (v106). Le build 10667 n'a jamais été publié. Notes : `_gif_public_work\notes_10768.md`.
