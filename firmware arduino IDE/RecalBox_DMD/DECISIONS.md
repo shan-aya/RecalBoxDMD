@@ -3028,3 +3028,15 @@ Release GitHub `RecalBoxDMD_tool_v10768` (Latest), 3 fichiers (Setup, portable, 
 **Correctif** : lecture des éléments enfants `<path.xxx>` (variante = suffixe en minuscules). Le `<path>` de base est traité comme avant (premier seulement) : non-régression vérifiée sur les 11 thèmes installés (variantes détectées strictement identiques, Midnight toujours fr / eu+jp).
 
 **Limite** : le thème de test est fabriqué d'après la lecture du code du Studio, pas exporté par le Studio lui-même ; à confirmer sur un vrai thème exporté (ex. la version intégrée par Serviettzky). Ce changement n'est PAS dans le build 10768 publié : à embarquer dans le prochain build.
+
+## 2026-10-06 (soir) — Extinction propre de la Recalbox : le DMD mettait ~1 min à revenir à la playlist (script marquee v54, NON déployé, NON testé sur matériel)
+
+**Constat utilisateur** : « détection de l'extinction de RB1 très longue (affichage hors ligne), retour playlist > 1 min après la coupure » ; confirmé : extinction PROPRE (menu), pas une coupure de courant.
+
+**Cause (journal `marquee_mqtt.log` de RB1, lu après son redémarrage)** : à l'extinction ES émet `EVENT=shutdown` (19:09:12) puis `EVENT=configurationchanged`, JAMAIS `EVENT=stop`. Le script `marquee[…](permanent).sh` ne traitait pas `shutdown` (branche `*)` vide) : rien n'était envoyé au DMD. Le seul `stop` -> « default » (retour playlist immédiat) n'est donc jamais déclenché par une extinction depuis le menu.
+
+**Ce que fait alors le DMD (code, `RecalBox_DMD.ino`)** : ping toutes les 15 s (`UDP_PING_INTERVAL_MS`) ; alerte « RecalBox hors ligne » après 2 pings ratés d'affilée (30 à 45 s) ; retour playlist par le filet `MQTT_OFFLINE_FALLBACK_MS` = 60 s sans AUCUN paquet reçu (dernier paquet = dernier pong, 0 à 15 s avant la coupure) -> 45 à 60 s. D'où le « > 1 min ». Cette chaîne reste le seul recours pour une coupure BRUTALE (aucun signal possible) ; non modifiée.
+
+**Correctif (script marquee v54)** : branche `shutdown|reboot)` -> `ingame 0` + `default 1` (même action que `stop`). `reboot` : nom d'événement non vérifié (ajouté par prudence). Syntaxe validée par `sh -n` sur la Recalbox.
+
+**Reste à faire** : (1) déployer sur RB1 et tester (redémarrage de RB1 nécessaire : le script est permanent) ; (2) à la publication : incrémenter `SCRIPTS_BUNDLE` (`dmd_udp_resync.py`, 1 -> 2), `scripts` du manifeste et la copie `tools/recalbox_scripts` de `main` ; (3) pistes non faites pour la coupure brutale : lier le retour playlist à l'alerte (2 pings ratés) au lieu des 60 s, ou pinguer plus souvent (risque de fausses alertes, cf. v200 : à ne faire qu'après relecture de DECISIONS.md et avec accord).
