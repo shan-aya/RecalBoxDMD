@@ -2993,3 +2993,15 @@ otes_9860.md). Vérifié après publication : portable téléchargé identique (
 σ0 : plage 0,01–0,02 recommandée par l'étude du papier ; 0,02 retenu (à réévaluer si des aplats paraissent trop découpés).
 
 **Conséquences** : `PIPELINE_VERSION = 4` -> tout thème converti auparavant est vu « à mettre à jour » par le toolkit (Mode 12) ; le paquet GitHub (11 thèmes) et les 124 images par défaut `_defaults/es|fr` ont été régénérés. Gain visible surtout sur les traits fins et les images par défaut ; modeste sur les gros logos épais (déjà nets). Les deux copies de `theme_logos.py` (toolkit et `tools/theme_package/`) doivent rester identiques.
+
+## 2026-10-06 — Le DMD démarrait sur la page de configuration et ne revenait pas à la playlist à la fermeture de RB1 : `first_boot=1` resté dans config.ini (CAUSE D'ORIGINE INCONNUE)
+
+**Symptômes (DMD1, firmware 2.47, après plusieurs démarrages en 2.44–2.47)** : page de configuration affichée au démarrage sans client ouvert ; à la fermeture de RB1 le DMD ne repassait pas en playlist (écran noir).
+
+**Diagnostic (lecture seule, par `GET /lang` et `/load`)** : config complète (playlist, recalbox_ip, wifi) mais `first_boot:"1"`. `setup()` : `needWebConfigMode = playlist vide || recalboxIP vide || g_firstBoot` -> `goto start_mqtt_task` AVANT le chargement de l'index playlist : `gifCount` reste 0, donc `resumePlaylist()` (`gifCount>0 ? playlist : MODE_BLACK`) ne relance jamais la playlist. Un seul état explique les deux symptômes.
+
+**Correction** : un « Enregistrer » depuis la page web (écrit `first_boot=0` si playlist et IP sont renseignées, `web_config.h` handleWebConfigSave). Après redémarrage : playlist repart seule, retour à la playlist à la fermeture de RB1 validés par l'utilisateur, `first_boot` reste à 0.
+
+**Cause d'origine : NON ÉLUCIDÉE.** Le Mode 1 du toolkit (seul écrivain de `first_boot=1`, `write_dmd_first_boot`) n'a pas été lancé sur cette SD (confirmé par l'utilisateur). Dans le firmware, `g_firstBoot` ne devient vrai qu'au défaut de déclaration et via `first_boot=<non 0>` lu par loadConfig() ; aucun code ne le remet à vrai en cours d'exécution (recherche exhaustive). `writeConfigFlags()` ne perd pas de lignes (garde `readOk`). Le fichier n'a pas pu être lu (SD dans le DMD, pas de téléchargement de config.ini). Pistes si cela se reproduit : ligne `first_boot=` absente ou à 1 dans la SD (la lire), ou lecture de loadConfig() interrompue avant la dernière ligne -> journal série du démarrage ([BOOT] Mode web config) nécessaire.
+
+**Décision** : ne PAS changer `write_dmd_first_boot` pour « ne pas remettre à 1 si config complète » : une SD déjà configurée et une carte neuve en phase 2 ont le même config.ini complet, le toolkit ne peut pas les distinguer ; ça casserait le parcours « premier démarrage » des cartes neuves et ne corrigerait pas ce cas.
