@@ -148,7 +148,19 @@ def _dilate_square(mask, r):
     return b
 
 
-def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, reach=0.035):
+OUTLINE_GRAY = 0      # v10 : luminance (0-255) donnee aux contours sombres CONSERVES : 0 = noir pur (LED eteinte), ~46-70 = gris sombre visible sur la dalle (idee de l'utilisateur, 07/10)
+
+
+def _dark_outline(a, mask, gray):
+    """Ramene la luminance des pixels de `mask` a `gray` (0-255) en gardant leur teinte (additif) : un contour noir devient gris sombre, visible sur la dalle."""
+    if not gray or not mask.any():
+        return
+    np, _Image = _imports()
+    l255 = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+    a[mask, 0:3] = np.clip(a[mask, 0:3] + (gray - l255[mask])[:, None], 0, 255)
+
+
+def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, reach=0.035, outline_gray=None):
     np, Image = _imports()
     a = np.asarray(img, dtype=np.float32).copy()
     lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
@@ -156,14 +168,22 @@ def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, 
     if ((a[..., 3] > 200) & (lum > 0.80)).mean() >= bigfrac:
         return img
     nb = (lum < thr) & op
+    outline = np.zeros_like(nb)
     if op.sum() and nb.sum() / op.sum() >= darkdom:
-        whiten, near = nb, np.zeros_like(nb)                                   # le logo EST sombre : tout passe en blanc
+        whiten = nb                                                            # le logo EST sombre : tout passe en blanc
     else:
         near = _dilate_square(op & (lum >= lit), max(2, round(reach * a.shape[0])))   # a portee d'une zone claire / coloree
-        whiten = nb & ~near                                                    # noir ISOLE seulement
+        keep = nb & near                                                       # graines : noir colle a une zone de couleur
+        for _i in range(150):                                                  # v10 : croissance GEODESIQUE -> toute la composante noire (un contour epais n'est plus blanchi a l'exterieur)
+            grown = _dilate_square(keep, 1) & nb
+            if int(grown.sum()) == int(keep.sum()):
+                break
+            keep = grown
+        outline, whiten = keep, nb & ~keep                                     # contour / ombre = conserve ; noir ISOLE = eclairci
     a[whiten, 0:3] = 255.0
+    _dark_outline(a, outline, OUTLINE_GRAY if outline_gray is None else outline_gray)
     lum2 = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
-    dk = op & (lum2 >= thr) & (lum2 < lift)                                    # relevement des teintes sombres : IDENTIQUE a la methode d'origine (seul le sort du noir pur change)
+    dk = op & (lum2 >= thr) & (lum2 < lift) & ~outline                         # relevement des teintes sombres : IDENTIQUE a la methode d'origine (seul le sort du noir pur change) ; le contour gris choisi n'est pas re-releve
     f = np.minimum(lift / np.maximum(lum2[dk], 1e-3), 3.0)
     a[dk, 0:3] = np.minimum(a[dk, 0:3] * f[:, None], 255.0)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
@@ -175,7 +195,7 @@ _lighten_dark = _lighten_v3          # eclaircissement par defaut des themes (le
 # --------------------------------------------------------------------------- v8 : eclaircissements « logos embarques » (ceux des images par defaut validees le 05-07/10)
 # Le quasi-noir -> blanc d'origine (_lighten_dark) rend BLANC un simple contour sombre autour de lettres colorees (detourage blanc de tous les genres). _lighten_v2 ne le fait que
 # si le quasi-noir DOMINE le logo (>= 45 %) ; quelques logos ont leur traitement propre. Utilises pour les logos embarques de Recalbox (EMBEDDED_LIGHTEN) ; les autres themes gardent _lighten_dark.
-def _lighten_v2(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45):
+def _lighten_v2(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, outline_gray=None):
     np, Image = _imports()
     a = np.asarray(img, dtype=np.float32).copy()
     lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
@@ -185,8 +205,10 @@ def _lighten_v2(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45):
     near_black = (lum < thr) & op
     if op.sum() and near_black.sum() / op.sum() >= darkdom:           # le logo EST sombre : on le passe en blanc
         a[near_black, 0:3] = 255.0
+    else:
+        _dark_outline(a, near_black, OUTLINE_GRAY if outline_gray is None else outline_gray)      # v10 : le noir conserve (contour) peut devenir un gris sombre visible
     lum2 = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
-    dk = op & (lum2 >= 0.14) & (lum2 < lift)                           # releve seulement les teintes sombres (pas le liseré noir)
+    dk = op & (lum2 >= 0.14) & (lum2 < lift) & ~near_black             # releve seulement les teintes sombres (pas le liseré noir, ni le gris de contour choisi)
     f = np.minimum(lift / np.maximum(lum2[dk], 1e-3), 3.0)
     a[dk, 0:3] = np.minimum(a[dk, 0:3] * f[:, None], 255.0)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
