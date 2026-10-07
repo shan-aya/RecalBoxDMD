@@ -172,8 +172,12 @@ def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, 
     if dominance and op.sum() and nb.sum() / op.sum() >= darkdom and (op & (lum >= lit)).sum() / op.sum() < litdom:   # v11 : pas de grande zone claire/coloree (sinon le noir est un contour, ex. multiplayer)
         whiten = nb                                                            # le logo EST sombre : tout passe en blanc
         if plates:                                                             # v12 : une PLAQUE noire n'est pas blanchie : elle porte du texte BLANC (« CLASSICS » Midway/Sammy, « 32 » de Dragon) ou elle est grande dans un logo colore (Dragon, Lynx)
-            plate = _black_plates(nb, op & (a[..., 3] > 200) & (lum >= 0.80), op.sum(), (op & (lum >= lit)).sum() / max(1, op.sum()))
-            outline, whiten = plate, nb & ~plate
+            kept, solid = _black_plates(nb, op & (a[..., 3] > 200) & (lum >= 0.80), op & ((a[..., :3].max(axis=2) - a[..., :3].min(axis=2)) <= 0.20 * np.maximum(a[..., :3].max(axis=2), 1.0)), op.sum(), (op & (lum >= lit)).sum() / max(1, op.sum()))
+            a[solid, 0:3] = 0.0                                                # vraie plaque = NOIR PUR (LED eteintes, comme l'original), pas le gris 46 reserve aux contours fins
+            outline, whiten = kept & ~solid, nb & ~kept
+            enclosed = _enclosed_black(nb, op & (lum >= lit))                                 # noir ENFERME dans la couleur (contre-formes du « 3 » de F3, de DRAGON...) : n'est pas du texte isole
+            a[enclosed & whiten, 0:3] = 0.0
+            whiten = whiten & ~enclosed
     else:
         near = _dilate_square(op & (lum >= lit), max(2, round(reach * a.shape[0])))   # a portee d'une zone claire / coloree
         keep = nb & near                                                       # graines : noir colle a une zone de couleur
@@ -253,33 +257,67 @@ def _label(mask):
     return roots[lab]
 
 
-def _black_plates(nb, white, n_op, colored_share, reach=0.006, big=0.15, min_colored=0.15, fill=0.55):
-    """Composantes du quasi-noir `nb` a GARDER sombres : celles qui touchent du texte blanc epais, ou qui couvrent >= `big` de la surface opaque quand le logo a de la couleur."""
+def _black_plates(nb, white, achro, n_op, colored_share, open_frac=0.07, big=0.15, min_colored=0.15, fill=0.7, text_share=0.05, black_share=0.2):
+    """Vraies PLAQUES noires du logo, a garder en NOIR PUR : (conserve, plein) ; les deux masques sont identiques.
+    Une plaque est une zone EPAISSE (ouverture morphologique : ni lettres noires, ni queue de lettre collee comme le « y » de Sammy) de noir + texte blanc, qui
+    - porte du texte blanc epais (pilule « CLASSICS » de Midway/Sammy, « 32 » de Dragon) ou
+    - est grande dans un logo colore (Dragon, Lynx),
+    et qui est pleine (aire / boite >= `fill`) et surtout noire. Le noir enferme dans sa boite (interieur des lettres de DRAGON 32) la suit."""
     np, _Image = _imports()
+    empty = np.zeros_like(nb)
+    h, w = nb.shape
     wh = _big_components(white, 0.002)
-    r = max(1, round(reach * nb.shape[0]))
-    lab = np.where(nb, _label(_dilate_square(nb, r)), 0)       # interstices fins (trait colore) refermes pour l'etiquetage
-    keep = set()
-    if wh.any():
-        keep |= set(np.unique(lab[_dilate_square(wh, max(1, round(0.02 * nb.shape[0]))) & nb]).tolist())
-    if colored_share >= min_colored:
-        cnt = np.bincount(lab[nb].ravel())
-        for i in np.nonzero(cnt >= big * n_op)[0].tolist():       # grande ET « pleine » (plaque : aire / boite englobante >= fill) : des lettres noires connectees (PSIKYO) ne sont PAS une plaque
-            if i:
-                ys, xs = np.nonzero(lab == i)
-                if cnt[i] >= fill * (ys.max() - ys.min() + 1) * (xs.max() - xs.min() + 1):
-                    keep.add(i)
-    keep.discard(0)
-    if not keep:
-        return np.zeros_like(nb)
-    plate = np.isin(lab, sorted(keep)) & nb
-    h, w = plate.shape                                           # ilots noirs ENFERMES dans la plaque (interieur des lettres D, R, A, O de « DRAGON 32 ») : meme sort que la plaque
-    xs, ys = np.arange(w)[None, :], np.arange(h)[:, None]
-    r_any, c_any = plate.any(axis=1), plate.any(axis=0)
-    r0, r1 = plate.argmax(axis=1), w - 1 - plate[:, ::-1].argmax(axis=1)
-    c0, c1 = plate.argmax(axis=0), h - 1 - plate[::-1, :].argmax(axis=0)
-    inside = (xs >= r0[:, None]) & (xs <= r1[:, None]) & r_any[:, None] & (ys >= c0[None, :]) & (ys <= c1[None, :]) & c_any[None, :]
-    return plate | (nb & inside)
+    R = max(3, round(open_frac * h))
+    pw = nb | wh | achro                                              # noir + blanc + tout ce qui est achromatique (pixels d'anti-crenelage entre le noir et le blanc des lettres)
+    core = _dilate_square(~_dilate_square(~pw, R), R) & pw             # coeur epais (ouverture) de noir + blanc
+    if not core.any():
+        return empty, empty
+    lab = _label(core)
+    plein = empty.copy()
+    for i in range(1, int(lab.max()) + 1):
+        m = lab == i
+        n = int(m.sum())
+        if n == 0:
+            continue
+        ys, xs = np.nonzero(m)
+        box = (ys.max() - ys.min() + 1) * (xs.max() - xs.min() + 1)
+        n_black, n_white = int((m & nb).sum()), int((m & wh).sum())
+        if n_black < black_share * n:
+            continue
+        with_text = n_white >= text_share * n and n_white > 0
+        large = colored_share >= min_colored and n_black >= big * n_op
+        if not (with_text or large):
+            continue
+        y0, y1, x0, x1 = max(0, ys.min() - R), ys.max() + 1 + R, max(0, xs.min() - R), xs.max() + 1 + R
+        zone = np.zeros_like(nb)
+        zone[y0:y1, x0:x1] = True
+        plein |= nb & zone                                                # noir de la plaque + ilots enfermes dans sa boite
+    return plein, plein
+
+
+def _enclosed_black(nb, lit):
+    """Quasi-noir ENTOURE de couleur dans les 4 directions : le premier pixel non noir rencontre (a gauche, a droite, en haut, en bas) est une zone claire/coloree, jamais du vide.
+    Contre-formes et glyphes noirs poses SUR de la couleur (le « 3 » de F3, l'interieur de DRAGON) ; un contour exterieur a toujours du vide d'un cote, un texte noir sur le vide aussi."""
+    np, _Image = _imports()
+    h, w = nb.shape
+
+    def scan(mask_nb, mask_lit, axis, reverse):
+        a_nb = np.moveaxis(mask_nb, axis, 0)
+        a_lit = np.moveaxis(mask_lit, axis, 0)
+        n = a_nb.shape[0]
+        out = np.zeros_like(a_nb)
+        nxt = np.zeros(a_nb.shape[1], dtype=bool)                  # etat du premier pixel non noir deja rencontre dans le sens du balayage
+        order = range(n - 1, -1, -1) if reverse else range(n)
+        for k in order:
+            out[k] = np.where(a_nb[k], nxt, False)
+            nxt = np.where(a_nb[k], nxt, a_lit[k])
+        return np.moveaxis(out, 0, axis)
+
+    ok = np.ones_like(nb)
+    for axis in (0, 1):
+        for rev in (False, True):
+            ok &= scan(nb, lit, axis, rev)
+    return nb & ok
 
 
 def _big_components(mask, min_frac):
