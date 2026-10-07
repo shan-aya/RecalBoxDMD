@@ -3126,3 +3126,12 @@ Release GitHub `RecalBoxDMD_tool_v10768` (Latest), 3 fichiers (Setup, portable, 
 ## 2026-10-07 - PUBLICATION toolkit 10969 (ordre utilisateur « Publié »)
 - main d7e5cf1 poussee (paquet de logos rendu 11 + defaults fr/es, sources tools/RecalBoxDMD_tool_v10969, 10868 archive dans history/, badges README x3) ; release `RecalBoxDMD_tool_v10969` (Latest), SHA des 3 fichiers verifies apres telechargement.
 - Incident evite : `git add tools/theme_package` avait embarque des dossiers `_backups`/.bak ; retire par `reset --soft` AVANT le push (rien de parasite publie).
+
+## 2026-10-07 - theme_logos PIPELINE 12 : retouches de lisibilite, plaques noires a texte blanc, degrade Dashboard-X (NON publie)
+- Retours utilisateur : « Dashboard : le degrade a disparu » (sombre -> clair, gauche -> droite) ; « Williams Classics : CLASSICS tout blanc donc invisible » ; « Dragon 32 : du blanc en fond a gauche ».
+- Causes : (1) le releve des teintes sombres (`f = lift / lum`) aplatit toute plaque coloree sombre a la MEME luminance 0.38 (defaut ancien, present depuis le pipeline 4) ; (2) la dominance du noir blanchissait aussi les PLAQUES noires portant du texte blanc (pilule CLASSICS, « 32 » de Dragon).
+- Corrections dans `_lighten_v3` : `_black_plates` (composantes de noir gardees sombres si elles touchent du texte blanc epais, ou si grandes ET pleines (aire/boite >= 0.55) dans un logo colore : Dragon, Lynx) ; `_is_gradient_plate` (plaque sombre a degrade horizontal : part >= 0.6, ecart-type >= 0.04, correlation luminance/colonne >= 0.9 ; Dashboard-X = 0.97-0.99) -> remappage monotone [0.14, 0.50] au lieu de l'aplatissement. Aucune dependance nouvelle (etiquetage de composantes en numpy/Python, pas d'OpenCV).
+- Retouches par logo (`LIGHTEN_OVERRIDE`) : exl100 et arcade-manufacturer-mitchell = texte sombre peu sature -> blanc ; scummvm = gris peu satures eclaircis ; palm laisse tel quel (blanchir la boule bleu nuit la detruirait) ; arcade-manufacturer-psikyo = sans la regle des plaques (lettres noires a reflets blancs, plus lisibles blanchies).
+- Limite connue : le « y » de « Sammy » (crt-color) touche la pilule CLASSICS : il reste gris au lieu de blanc.
+- Constate : les images `_defaults/fr|es` sont IDENTIQUES avec le moteur v12 (aucune modification a copier).
+- A faire avant publication : Recalbox rallumee (partage \\RECALBOX\share\themes indispensable : myst-next-pixel n'est pas sur le miroir public), refresh_package_from_recalbox.ps1, rebuild toolkit, planche finale a valider par l'utilisateur.

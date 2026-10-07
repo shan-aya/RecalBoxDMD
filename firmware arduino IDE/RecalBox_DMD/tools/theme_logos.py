@@ -40,7 +40,7 @@ import urllib.request
 import zipfile
 
 W, H, SS = 128, 32, 8
-PIPELINE_VERSION = 11         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3
+PIPELINE_VERSION = 12         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve
 # v5 -- logos dont les lettres sont separees par un trait sombre PLUS FIN qu'une LED (police pochoir de « 240p TEST SUITE » : sans ce traitement
 # « 2 », « P », « S », « E » deviennent des blocs pleins). Valeur = rayon d'elargissement en FRACTION DE LED (independant de la resolution de la
 # source) ; ne s'applique QU'AUX systemes listes ici : un filtre general abimerait les logos a traits fins.
@@ -160,7 +160,7 @@ def _dark_outline(a, mask, gray):
     a[mask, 0:3] = np.clip(a[mask, 0:3] + (gray - l255[mask])[:, None], 0, 255)
 
 
-def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, reach=0.035, outline_gray=None, dominance=True, litdom=0.45):
+def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, reach=0.035, outline_gray=None, dominance=True, litdom=0.45, plates=True, plate_range=(0.14, 0.50), plate_share=0.6):
     np, Image = _imports()
     a = np.asarray(img, dtype=np.float32).copy()
     lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
@@ -171,6 +171,9 @@ def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, 
     outline = np.zeros_like(nb)
     if dominance and op.sum() and nb.sum() / op.sum() >= darkdom and (op & (lum >= lit)).sum() / op.sum() < litdom:   # v11 : pas de grande zone claire/coloree (sinon le noir est un contour, ex. multiplayer)
         whiten = nb                                                            # le logo EST sombre : tout passe en blanc
+        if plates:                                                             # v12 : une PLAQUE noire n'est pas blanchie : elle porte du texte BLANC (« CLASSICS » Midway/Sammy, « 32 » de Dragon) ou elle est grande dans un logo colore (Dragon, Lynx)
+            plate = _black_plates(nb, op & (a[..., 3] > 200) & (lum >= 0.80), op.sum(), (op & (lum >= lit)).sum() / max(1, op.sum()))
+            outline, whiten = plate, nb & ~plate
     else:
         near = _dilate_square(op & (lum >= lit), max(2, round(reach * a.shape[0])))   # a portee d'une zone claire / coloree
         keep = nb & near                                                       # graines : noir colle a une zone de couleur
@@ -184,12 +187,143 @@ def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, 
     _dark_outline(a, outline, OUTLINE_GRAY if outline_gray is None else outline_gray)
     lum2 = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
     dk = op & (lum2 >= thr) & (lum2 < lift) & ~outline                         # relevement des teintes sombres : IDENTIQUE a la methode d'origine (seul le sort du noir pur change) ; le contour gris choisi n'est pas re-releve
-    f = np.minimum(lift / np.maximum(lum2[dk], 1e-3), 3.0)
+    mxx = a[..., :3].max(axis=2); mnn = a[..., :3].min(axis=2)
+    satt = (mxx - mnn) / np.maximum(mxx, 1.0)
+    if plates and op.sum() and _is_gradient_plate(dk & (satt >= 0.30), lum2, op.sum(), plate_share):        # v12 : plaque coloree sombre a DEGRADE (Dashboard-X) : remappage MONOTONE (le releve d'origine aplatit tout a `lift` -> degrade perdu)
+        newl = plate_range[0] + (lum2[dk] - thr) / (lift - thr) * (plate_range[1] - plate_range[0])
+        f = np.minimum(newl / np.maximum(lum2[dk], 1e-3), 3.0)
+    else:
+        f = np.minimum(lift / np.maximum(lum2[dk], 1e-3), 3.0)
     a[dk, 0:3] = np.minimum(a[dk, 0:3] * f[:, None], 255.0)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
+def _is_gradient_plate(m, lum2, n_op, share, min_std=0.04, min_corr=0.90):
+    """Plaque coloree sombre a DEGRADE HORIZONTAL (Dashboard-X : correlation luminance/colonne >= 0.97) : couvre >= `share` du logo, assez de dynamique, degrade net."""
+    np, _Image = _imports()
+    if m.sum() < share * n_op or m.sum() < 50:
+        return False
+    ys, xs = np.nonzero(m)
+    v = lum2[m]
+    if float(v.std()) < min_std or float(xs.std()) < 1.0:
+        return False
+    return abs(float(np.corrcoef(xs, v)[0, 1])) >= min_corr
+
+
+def _label(mask):
+    """Etiquettes de composantes connexes d'un masque booleen (segments par ligne + union-find ; numpy/Python, pas d'OpenCV). 0 = fond."""
+    np, _Image = _imports()
+    h, w = mask.shape
+    lab = np.zeros((h, w), dtype=np.int32)
+    parent = [0]
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    prev = []                                    # segments de la ligne precedente : (x0, x1, etiquette)
+    for y in range(h):
+        d = np.diff(np.concatenate(([0], mask[y].astype(np.int8), [0])))
+        starts, ends = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]
+        cur = []
+        k = 0
+        for x0, x1 in zip(starts.tolist(), ends.tolist()):
+            lbl = 0
+            while k < len(prev) and prev[k][1] <= x0:
+                k += 1
+            kk = k
+            while kk < len(prev) and prev[kk][0] < x1:
+                pl = prev[kk][2]
+                if lbl == 0:
+                    lbl = pl
+                else:
+                    ra, rb = find(lbl), find(pl)
+                    if ra != rb:
+                        parent[rb] = ra
+                kk += 1
+            if lbl == 0:
+                lbl = len(parent)
+                parent.append(lbl)
+            lab[y, x0:x1] = lbl
+            cur.append((x0, x1, lbl))
+        prev = cur
+    roots = np.array([find(i) for i in range(len(parent))], dtype=np.int32)
+    return roots[lab]
+
+
+def _black_plates(nb, white, n_op, colored_share, reach=0.006, big=0.15, min_colored=0.15, fill=0.55):
+    """Composantes du quasi-noir `nb` a GARDER sombres : celles qui touchent du texte blanc epais, ou qui couvrent >= `big` de la surface opaque quand le logo a de la couleur."""
+    np, _Image = _imports()
+    wh = _big_components(white, 0.002)
+    r = max(1, round(reach * nb.shape[0]))
+    lab = np.where(nb, _label(_dilate_square(nb, r)), 0)       # interstices fins (trait colore) refermes pour l'etiquetage
+    keep = set()
+    if wh.any():
+        keep |= set(np.unique(lab[_dilate_square(wh, max(1, round(0.02 * nb.shape[0]))) & nb]).tolist())
+    if colored_share >= min_colored:
+        cnt = np.bincount(lab[nb].ravel())
+        for i in np.nonzero(cnt >= big * n_op)[0].tolist():       # grande ET « pleine » (plaque : aire / boite englobante >= fill) : des lettres noires connectees (PSIKYO) ne sont PAS une plaque
+            if i:
+                ys, xs = np.nonzero(lab == i)
+                if cnt[i] >= fill * (ys.max() - ys.min() + 1) * (xs.max() - xs.min() + 1):
+                    keep.add(i)
+    keep.discard(0)
+    return np.isin(lab, sorted(keep)) & nb if keep else np.zeros_like(nb)
+
+
+def _big_components(mask, min_frac):
+    """Parties EPAISSES de `mask` (ouverture morphologique : ecarte halos d'anti-crenelage et pixels isoles) ; vide si elles couvrent moins de `min_frac` de l'image. numpy seul (pas d'OpenCV)."""
+    np, _Image = _imports()
+    r = max(1, round(0.008 * mask.shape[0]))
+    core = ~_dilate_square(~mask, r)                  # erosion
+    opened = _dilate_square(core, r) & mask           # puis dilatation
+    return opened if opened.sum() >= min_frac * mask.size else np.zeros_like(mask)
+
 _lighten_dark = _lighten_v3          # eclaircissement par defaut des themes (les logos embarques ont leur table EMBEDDED_LIGHTEN)
+
+# --------------------------------------------------------------------------- v12 : retouches de LISIBILITE par logo (valide a l'oeil le 07/10 sur la planche lisib_proposition2)
+# Texte noir/gris fonce COLLE a une zone coloree : v3 le prend pour un contour et le garde sombre (Mitchell), ou le garde-fou « grande zone claire » laisse noir sur noir (« exelvision » de EXL100).
+def _lighten_textwhite(img, lmax=0.32, smax=0.30):
+    """Texte sombre peu sature (noir, gris fonce) -> blanc, puis eclaircissement par defaut (_lighten_v3)."""
+    np, Image = _imports()
+    a = np.asarray(img, dtype=np.float32).copy()
+    rgb = a[..., :3]
+    mx = rgb.max(axis=2); mn = rgb.min(axis=2)
+    lum = (0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]) / 255.0
+    sat = (mx - mn) / np.maximum(mx, 1.0)
+    m = (a[..., 3] > 0) & (lum < lmax) & (sat < smax)
+    a[m, 0:3] = 255.0
+    return _lighten_v3(Image.fromarray(a.astype(np.uint8), "RGBA"))
+
+
+def _lighten_graybost(img, lmin=0.10, lmax=0.60, smax=0.25, target=0.78):
+    """Gris peu satures (lum 0.10-0.60) eclaircis en gardant leur teinte (le « VM » de ScummVM), puis eclaircissement par defaut ; le noir (< 0.10 : contour) n'est pas touche."""
+    np, Image = _imports()
+    a = np.asarray(img, dtype=np.float32).copy()
+    rgb = a[..., :3]
+    mx = rgb.max(axis=2); mn = rgb.min(axis=2)
+    lum = (0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]) / 255.0
+    sat = (mx - mn) / np.maximum(mx, 1.0)
+    m = (a[..., 3] > 0) & (lum >= lmin) & (lum < lmax) & (sat < smax)
+    f = np.minimum(target / np.maximum(lum[m], 1e-3), 4.0)
+    a[m, 0:3] = np.minimum(rgb[m] * f[:, None], 255.0)
+    return _lighten_v3(Image.fromarray(a.astype(np.uint8), "RGBA"))
+
+
+def _lighten_noplate(img):
+    """Sans la regle des plaques noires (PSIKYO : lettres noires a reflets blancs, plus lisibles blanchies)."""
+    return _lighten_v3(img, plates=False)
+
+
+LIGHTEN_OVERRIDE = {"exl100": _lighten_textwhite, "arcade-manufacturer-mitchell": _lighten_textwhite, "scummvm": _lighten_graybost, "arcade-manufacturer-psikyo": _lighten_noplate}
+
+
+def _lighten_for(sid):
+    """Eclaircissement propre a ce systeme (LIGHTEN_OVERRIDE) ou None = defaut ; « auto-<x> » suit « <x> »."""
+    s = str(sid or "").lower()
+    return LIGHTEN_OVERRIDE.get(s) or (LIGHTEN_OVERRIDE.get(s[5:]) if s.startswith("auto-") else None)
 
 
 # --------------------------------------------------------------------------- v8 : eclaircissements « logos embarques » (ceux des images par defaut validees le 05-07/10)
@@ -262,6 +396,8 @@ EMBEDDED_LIGHTEN = {"genre-adventuretext": "terminal", "genre-strategyautobattle
 
 
 def _embedded_lighten(sid):
+    if sid not in EMBEDDED_LIGHTEN and _lighten_for(sid):
+        return _lighten_for(sid)
     k = EMBEDDED_LIGHTEN.get(sid, "v3")
     return {"v2": _lighten_v2, "v3": _lighten_v3, "terminal": _lighten_terminal, "boost": _lighten_boost, "sim": _lighten_sim, "none": _lighten_none, "orig": _lighten_dark_orig}[k]
 
@@ -964,7 +1100,7 @@ def write_overlay(src, diff, base_ids, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     written = []
     for sid, rel in sorted(diff.items()):
-        data = convert_bytes(src.read(rel), rel.lower().endswith(".svg"), _widen_for(sid), _cut_for(sid))
+        data = convert_bytes(src.read(rel), rel.lower().endswith(".svg"), _widen_for(sid), _cut_for(sid), _lighten_for(sid))
         names = [sid]
         if sid.startswith("auto-") and len(sid) > 5 and sid[5:] not in base_ids:
             names.append(sid[5:])
@@ -1009,7 +1145,7 @@ def convert_theme(src, out_dir, known=None, log=print, hub_info=None, source_lab
             raws[sid] = src.read(rel)
         except Exception as e:
             errors.append((sid, str(e)[:80]))
-    for sid, res in zip([s for s, _ in items if s in raws], _convert_many([(raws[s], logos[s].lower().endswith(".svg"), _widen_for(s), _cut_for(s)) for s, _ in items if s in raws])):
+    for sid, res in zip([s for s, _ in items if s in raws], _convert_many([(raws[s], logos[s].lower().endswith(".svg"), _widen_for(s), _cut_for(s), _lighten_for(s)) for s, _ in items if s in raws])):
         if isinstance(res, Exception):      # un logo defectueux ne bloque pas le theme
             errors.append((sid, str(res)[:80]))
             continue
