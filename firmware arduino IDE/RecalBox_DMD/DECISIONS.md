@@ -3061,3 +3061,19 @@ Release GitHub `RecalBoxDMD_tool_v10768` (Latest), 3 fichiers (Setup, portable, 
 **Correctif (v13)** : le script annonce aussi `scriptver` (1) en réponse à `FEATURES`, que le DMD renvoie dès que ses pings reviennent après une coupure de la Recalbox (`g_resendFeaturesOnNextPong`), et (2) au 1er PING reçu par DMD depuis son démarrage (ensemble `_scriptver_announced`, après le PONG). Sûr pour le DMD : `CMD=scriptver` est appliqué à la réception (`RecalBox_DMD.ino:9652`), hors de la sélection « un paquet par passage ». Test local en UDP bouclé (DMD simulé) : v12 = aucun `scriptver` sur PING/FEATURES (défaut reproduit) ; v13 = 1er PING -> PONG, theme, scriptver 3 ; 2e PING -> PONG seul ; FEATURES -> scriptver 3 ; HELLO inchangé.
 
 **Reste** : test sur matériel (déployer sur RB1, redémarrer RB1 sans toucher au DMD : `scripts_bundle` doit passer à 3 sous ~15 s) ; publier = copier dans `main/tools/recalbox_scripts/dmd_helpers/` (le workflow met `scripts` = 3 dans le manifeste). Conséquence à la publication : tous les utilisateurs reverront l'avis une fois et devront refaire un Mode 9 + redémarrage de la Recalbox.
+
+## 2026-10-07 (soir) — « 240p TEST SUITE » illisible (lettres pleines) : élargissement des traits sombres fins, par logo + garde-fou (theme_logos v6, PIPELINE_VERSION 5), NON publié
+
+**Constat utilisateur** : sur la dalle les lettres « 2 », « P », « S », « E » du logo `240ptestsuite` paraissent pleines.
+
+**Cause** : police pochoir, chaque lettre est faite de barres épaisses séparées par un trait sombre plus fin qu'une LED (même dessin dans 8 thèmes : bleu dans recalbox-next / crt-color / galisteo / défaut, blanc dans artbook-crt et crt-vision). La réduction dilue ces traits dans la couleur voisine.
+
+**Correctif** : `GAP_WIDEN = {"240ptestsuite": 0.13}` (fraction de LED, donc indépendant de la résolution de la source) : avant la réduction, filtre « minimum » (`_widen_dark_lines`) sur l'image posée sur noir et sur la transparence, rayon `round(0.13 / sc)` px (1 px pour les rendus à ~8 px/LED). Uniquement pour les systèmes listés (un filtre général abîmerait les logos fins). Chaîne : `_widen_for(sid)` -> `convert_bytes(..., widen)` -> `_fit(big, widen)` ; appels : `convert_theme`, `write_overlay`, `_convert_many`.
+
+**Garde-fou** (`_thin_light_fraction`, seuil `GAP_WIDEN_MAX_THIN` = 0,03) : sans lui, Midnight (autre dessin, texte « Test suite » à traits fins) et Dashboard-X (texte fin) perdaient leurs traits clairs. Part de traits lumineux plus fins qu'environ 1 LED, mesurée : 0,00 pour crt-color / artbook / crt-vision / galisteo ; 0,06 à 0,09 pour Midnight / Dashboard-X (la « matière lumineuse conservée » ne séparait pas ces cas : 0,86 pour Midnight comme pour galisteo). Avec le garde-fou, Midnight et Dashboard-X sortent identiques à avant.
+
+**Essais écartés** : érosion de la seule transparence (sans effet sur lastplayed ; ici les traits sont des tons sombres, pas des trous alpha) ; réglage 5 px (plus net sur les gros caractères mais « By Artemio's » s'estompe).
+
+**Vérifié** : mukashi (100 logos) et neoretro (297) convertis identiques à la version précédente ; planche avant/après `_logo_proto\theme_variants\qa\cmp_240p_avant_apres.png`.
+
+**Conséquences / reste** : `PIPELINE_VERSION` 4 -> 5 : tout thème déjà converti repasse « à mettre à jour » (Mode 12) et le paquet GitHub (11 thèmes, ~15 min) doit être régénéré pour que le changement parte (sinon l'incrémental le saute). Les 2 copies de `theme_logos.py` (toolkit, `tools/theme_package/`) restent identiques. Pas de nouveau build du toolkit ni de publication tant que l'utilisateur n'a pas validé la planche. Le fichier plat `_defaults/240ptestsuite.raw565` (image IA d'origine, du 16/09) n'est pas touché.
