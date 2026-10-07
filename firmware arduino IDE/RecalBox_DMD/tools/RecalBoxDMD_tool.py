@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v68
+# Version actuelle : v69
+#
+# v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
 #
 # v68 - 2026-10-06 - safe-modify - reboot_recalbox() : redemarre la Recalbox par SSH (propose par le GUI v107 apres un Mode 9, les scripts utilisateur ne sont pris en compte qu'au demarrage). Numero de build : GUI v107 + tool v68 = 10768.
 #
@@ -4844,7 +4846,7 @@ def convert_system_themes(sd_dir: Path, names: list, log=print) -> int:
         try:
             log(f"[THEMES] {name} : telechargement depuis GitLab et conversion locale (licence {h['license']} : usage personnel, ne pas redistribuer)")
             src, _rf = tl.open_hub_source(h, log=log)
-            tl.convert_theme(src, str(out), known, log=log, hub_info={"hub_version": h["version"], "zip": h["zips"][0]}, source_label="hub")
+            tl.convert_theme(src, str(out), known, log=log, hub_info={"hub_version": h["version"], "zip": h["zips"][0]}, source_label="hub", embedded=True)   # v69 : + logos embarques de la Recalbox
             done += 1
         except Exception as e:
             log(f"[THEMES] {name} : ECHEC ({type(e).__name__}: {e})")

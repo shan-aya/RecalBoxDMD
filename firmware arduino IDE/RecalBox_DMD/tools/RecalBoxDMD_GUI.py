@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v108
+# Version actuelle : v109
+#
+# v109 - 2026-10-07 - safe-modify - BUILD 10969 (GUI v109 + tool v69) : moteur de logos theme_logos v7 / PIPELINE_VERSION 7 -- (1) logos EMBARQUES de la Recalbox ajoutes aux themes SYSTEME (recalbox-next, recalbox-240p) : le DMD affiche les memes logos que l'ecran (« Multiplayer »), l'option firmware « langue prioritaire » prend alors son sens pour ces themes ; (2) « 240p TEST SUITE » : separations bleu fonce ramenees vers le noir (GAP_CUT) en plus de l'elargissement ; (3) fenetre des themes v23 (embedded pour les themes systeme). TOOLKIT_RELEASE_VERSION 10868 -> 10969.
 #
 # v108 - 2026-10-07 - safe-modify - BUILD 10868 (GUI v108 + tool v68) : moteur de logos theme_logos v6 / PIPELINE_VERSION 5 -- logo « 240p TEST SUITE » lisible (traits sombres fins elargis pour ce seul systeme, avec garde-fou pour les logos a traits lumineux fins), lecture des variantes en elements enfants <path.fr> / <path.EU> (forme ecrite par le Theme Studio). Aucune autre modification du GUI ; TOOLKIT_RELEASE_VERSION 10768 -> 10868 : tous les themes deja convertis repassent « a mettre a jour » dans le Mode 12.
 #
@@ -1394,7 +1396,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "10868"
+TOOLKIT_RELEASE_VERSION = "10969"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
