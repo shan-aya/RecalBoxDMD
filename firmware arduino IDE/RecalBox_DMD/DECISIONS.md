@@ -3045,3 +3045,6 @@ Release GitHub `RecalBoxDMD_tool_v10768` (Latest), 3 fichiers (Setup, portable, 
 
 
 **PUBLIÉ le 2026-10-06 (soir)** : main commit 1b6cd2f (	ools/recalbox_scripts : marquee v54 + dmd_udp_resync.py v12, SCRIPTS_BUNDLE 1 -> 2) ; le workflow sync-installer-version.yml a mis scripts = 2 dans le manifeste (vérifié sur raw.githubusercontent.com), le script servi par GitHub est identique (SHA-256) à celui du dépôt de travail. Pas de nouveau build du toolkit : le Mode 9 télécharge les scripts depuis GitHub. La Recalbox de l'utilisateur (RB1) a déjà marquee v54 mais encore l'ancien dmd_udp_resync.py (bundle 1) : elle annoncera « scripts à mettre à jour » jusqu'à un Mode 9.
+
+
+**Événements à l'extinction / au redémarrage de la Recalbox, relevés dans marquee_mqtt.log (2026-10-06 et 2026-10-07)** : extinction depuis le menu = shutdown puis configurationchanged (jamais stop) ; REDÉMARRAGE depuis le menu (2026-10-07 16:11) = stop puis quit puis configurationchanged : le handler stop existant envoie déjà « retour playlist » (STOP -> playlist, default = 1 à 16:11:51), donc un redémarrage était déjà couvert. Il n'existe PAS d'événement eboot : le nom ajouté dans la branche shutdown|reboot) du marquee v54 ne sert à rien (inoffensif ; à retirer à la prochaine modification du script, sans incrément de numéro d'ensemble dédié).
