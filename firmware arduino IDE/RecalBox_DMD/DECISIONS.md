@@ -3122,3 +3122,7 @@ Release GitHub `RecalBoxDMD_tool_v10768` (Latest), 3 fichiers (Setup, portable, 
 - Regenerees (script scratch `_logo_proto\defaults_gen.py`, `_lighten_v3` du moteur + gris 46) puis copiees dans `main/carte SD/systems/_defaults/{fr,es}` : 95 fichiers modifies sur 124 (non commites/non pousses dans main).
 - Exception : `genre-simulationfishandhunt`, `genre-strategyartillery`, `multiplayer` restent en `_lighten_v2` + gris 46 (v3 blanchissait des miettes d'ombre isolees : points blancs dans PESCA/ARTILLERIA).
 - Constat : le `ju` de `es/multiplayer` (« Multijugador ») est un defaut de la source SVG, present aussi avant.
+
+## 2026-10-07 - PUBLICATION toolkit 10969 (ordre utilisateur « Publié »)
+- main d7e5cf1 poussee (paquet de logos rendu 11 + defaults fr/es, sources tools/RecalBoxDMD_tool_v10969, 10868 archive dans history/, badges README x3) ; release `RecalBoxDMD_tool_v10969` (Latest), SHA des 3 fichiers verifies apres telechargement.
+- Incident evite : `git add tools/theme_package` avait embarque des dossiers `_backups`/.bak ; retire par `reset --soft` AVANT le push (rien de parasite publie).
