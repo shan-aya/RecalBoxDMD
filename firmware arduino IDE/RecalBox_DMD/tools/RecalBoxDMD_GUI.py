@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v107
+# Version actuelle : v108
+#
+# v108 - 2026-10-07 - safe-modify - BUILD 10868 (GUI v108 + tool v68) : moteur de logos theme_logos v6 / PIPELINE_VERSION 5 -- logo « 240p TEST SUITE » lisible (traits sombres fins elargis pour ce seul systeme, avec garde-fou pour les logos a traits lumineux fins), lecture des variantes en elements enfants <path.fr> / <path.EU> (forme ecrite par le Theme Studio). Aucune autre modification du GUI ; TOOLKIT_RELEASE_VERSION 10768 -> 10868 : tous les themes deja convertis repassent « a mettre a jour » dans le Mode 12.
 #
 # v107 - 2026-10-06 - safe-modify - MODE 9 : apres une installation COMPLETE des scripts, propose de redemarrer la Recalbox (boite Oui/Non, « Non » par defaut : une partie en cours serait interrompue) ; redemarrage par SSH (tool v68 reboot_recalbox). Numero de build : GUI v107 + tool v68 = 10768 (TOOLKIT_RELEASE_VERSION mis a jour). MODE 13 / choix des themes (_choose_repo_themes) : un theme deja converti sur la SD par le Mode 12 (etat LOCAL) n'est plus pre-coche (tout l'etait apres un Mode 12 reussi ; le retelecharger aurait remplace la copie de la Recalbox par celle du paquet GitHub) et porte la mention « deja converti sur la SD ».
 #
@@ -1392,7 +1394,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "10768"
+TOOLKIT_RELEASE_VERSION = "10868"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
