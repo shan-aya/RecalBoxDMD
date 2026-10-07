@@ -167,12 +167,14 @@ def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, 
     op = a[..., 3] > 0
     if ((a[..., 3] > 200) & (lum > 0.80)).mean() >= bigfrac:
         return img
-    nb = (lum < thr) & op
+    mxc, mnc = a[..., :3].max(axis=2), a[..., :3].min(axis=2)
+    chrom_dark = op & (mxc >= 90) & ((mxc - mnc) >= 0.6 * mxc)                 # v12 : bleu / rouge pur sombre (VECTREX) : lum < 0.10 mais c'est de la COULEUR, pas du noir
+    nb = (lum < thr) & op & ~chrom_dark
     outline = np.zeros_like(nb)
     if dominance and op.sum() and nb.sum() / op.sum() >= darkdom and (op & (lum >= lit)).sum() / op.sum() < litdom:   # v11 : pas de grande zone claire/coloree (sinon le noir est un contour, ex. multiplayer)
         whiten = nb                                                            # le logo EST sombre : tout passe en blanc
         if plates:                                                             # v12 : une PLAQUE noire n'est pas blanchie : elle porte du texte BLANC (« CLASSICS » Midway/Sammy, « 32 » de Dragon) ou elle est grande dans un logo colore (Dragon, Lynx)
-            kept, solid = _black_plates(nb, op & (a[..., 3] > 200) & (lum >= 0.80), op & ((a[..., :3].max(axis=2) - a[..., :3].min(axis=2)) <= 0.20 * np.maximum(a[..., :3].max(axis=2), 1.0)), op.sum(), (op & (lum >= lit)).sum() / max(1, op.sum()))
+            kept, solid = _black_plates(nb, op & (a[..., 3] > 200) & (lum >= 0.80), op & ((a[..., :3].max(axis=2) - a[..., :3].min(axis=2)) <= 0.20 * np.maximum(a[..., :3].max(axis=2), 1.0)), op.sum(), (op & (lum >= lit)).sum() / max(1, op.sum()), op)
             a[solid, 0:3] = 0.0                                                # vraie plaque = NOIR PUR (LED eteintes, comme l'original), pas le gris 46 reserve aux contours fins
             outline, whiten = kept & ~solid, nb & ~kept
             enclosed = _enclosed_black(nb, op & (lum >= lit))                                 # noir ENFERME dans la couleur (contre-formes du « 3 » de F3, de DRAGON...) : n'est pas du texte isole
@@ -190,7 +192,7 @@ def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, 
     a[whiten, 0:3] = 255.0
     _dark_outline(a, outline, OUTLINE_GRAY if outline_gray is None else outline_gray)
     lum2 = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
-    dk = op & (lum2 >= thr) & (lum2 < lift) & ~outline                         # relevement des teintes sombres : IDENTIQUE a la methode d'origine (seul le sort du noir pur change) ; le contour gris choisi n'est pas re-releve
+    dk = op & ((lum2 >= thr) | chrom_dark) & (lum2 < lift) & ~outline                         # relevement des teintes sombres : IDENTIQUE a la methode d'origine (seul le sort du noir pur change) ; le contour gris choisi n'est pas re-releve
     mxx = a[..., :3].max(axis=2); mnn = a[..., :3].min(axis=2)
     satt = (mxx - mnn) / np.maximum(mxx, 1.0)
     if plates and op.sum() and _is_gradient_plate(dk & (satt >= 0.30), lum2, op.sum(), plate_share):        # v12 : plaque coloree sombre a DEGRADE (Dashboard-X) : remappage MONOTONE (le releve d'origine aplatit tout a `lift` -> degrade perdu)
@@ -257,7 +259,7 @@ def _label(mask):
     return roots[lab]
 
 
-def _black_plates(nb, white, achro, n_op, colored_share, open_frac=0.07, big=0.15, min_colored=0.15, fill=0.7, text_share=0.05, black_share=0.2):
+def _black_plates(nb, white, achro, n_op, colored_share, op_mask=None, open_frac=0.07, big=0.15, min_colored=0.15, fill=0.7, text_share=0.05, black_share=0.2):
     """Vraies PLAQUES noires du logo, a garder en NOIR PUR : (conserve, plein) ; les deux masques sont identiques.
     Une plaque est une zone EPAISSE (ouverture morphologique : ni lettres noires, ni queue de lettre collee comme le « y » de Sammy) de noir + texte blanc, qui
     - porte du texte blanc epais (pilule « CLASSICS » de Midway/Sammy, « 32 » de Dragon) ou
@@ -297,6 +299,9 @@ def _black_plates(nb, white, achro, n_op, colored_share, open_frac=0.07, big=0.1
     if plein.any():                                                       # poches noires entre les lettres colorees (entre le N et le X de LYNX) : fermeture morphologique de la plaque
         closed = ~_dilate_square(~_dilate_square(plein, 2 * R), 2 * R)
         plein |= nb & closed
+        rest = nb & ~plein
+        opaque = np.asarray(op_mask) if op_mask is not None else plein
+        plein |= _enclosed_black(rest, opaque & ~rest)                     # poche noire bornee par de l'opaque (plaque ou texte colore) dans les 4 directions : grand bloc au milieu de « TEXTUAL ADVENTURE »
     # plaques noires a POINTS blancs (hibou de BBC Micro) : l'ouverture les perfore ; on les trouve par connexite du noir + blanc, sans recouvrir une plaque deja trouvee
     full = nb | white
     lab2 = _label(_dilate_square(full, 2))
@@ -306,7 +311,10 @@ def _black_plates(nb, white, achro, n_op, colored_share, open_frac=0.07, big=0.1
         if n2 < 0.05 * n_op:
             continue
         if int((m2 & white).sum()) >= 0.25 * n2 and int((m2 & nb).sum()) >= 0.3 * n2 and colored_share >= min_colored and len(np.unique(_label(m2 & white))) - 1 >= 12:      # et au moins 12 points distincts (les lettres blanches de RAIZING ne sont que 7)      # >= 25 % de blanc : dalle de POINTS (Sammy / Midway : ~13 %, texte seul, non concernes)
-            plein |= m2 & nb
+            wy, wx = np.nonzero(m2 & white)
+            zb = np.zeros_like(nb)
+            zb[max(0, wy.min() - R):wy.max() + 1 + R, max(0, wx.min() - R):wx.max() + 1 + R] = True    # le cadre noir du hibou, pas « ACORN » colle a gauche
+            plein |= m2 & nb & zb
     return plein, plein
 
 
