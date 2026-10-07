@@ -4,7 +4,7 @@
 # ============================================
 # Version actuelle : v109
 #
-# v109 - 2026-10-07 - safe-modify - BUILD 10969 (GUI v109 + tool v69) : moteur de logos theme_logos v7 / PIPELINE_VERSION 7 -- (1) logos EMBARQUES de la Recalbox ajoutes aux themes SYSTEME (recalbox-next, recalbox-240p) : le DMD affiche les memes logos que l'ecran (« Multiplayer »), l'option firmware « langue prioritaire » prend alors son sens pour ces themes ; (2) « 240p TEST SUITE » : separations bleu fonce ramenees vers le noir (GAP_CUT) en plus de l'elargissement ; (3) fenetre des themes v23 (embedded pour les themes systeme). TOOLKIT_RELEASE_VERSION 10868 -> 10969.
+# v109 - 2026-10-07 - safe-modify - BUILD 10969 (GUI v109 + tool v69) : moteur de logos theme_logos v7 / PIPELINE_VERSION 7 -- (1) logos EMBARQUES de la Recalbox ajoutes aux themes SYSTEME (recalbox-next, recalbox-240p) : le DMD affiche les memes logos que l'ecran (« Multiplayer »), l'option firmware « langue prioritaire » prend alors son sens pour ces themes ; (2) « 240p TEST SUITE » : separations bleu fonce ramenees vers le noir (GAP_CUT) en plus de l'elargissement ; (3) fenetre des themes v23 (embedded pour les themes systeme) ; (4) BUG corrige : le THEME ACTIF de la Recalbox (emulationstation.theme.folder, ex. recalbox-next) n'etait plus pre-coche dans le choix des themes des Modes 1/13 depuis que le paquet contient recalbox-next / recalbox-240p (non installes sur share/themes) -> absent de la SD, le DMD retombait sur les images par defaut (genres en francais, Super Nintendo sans suivi de region) ; il est maintenant lu systematiquement, signale « theme actif de la Recalbox » et pre-coche. TOOLKIT_RELEASE_VERSION 10868 -> 10969.
 #
 # v108 - 2026-10-07 - safe-modify - BUILD 10868 (GUI v108 + tool v68) : moteur de logos theme_logos v6 / PIPELINE_VERSION 5 -- logo « 240p TEST SUITE » lisible (traits sombres fins elargis pour ce seul systeme, avec garde-fou pour les logos a traits lumineux fins), lecture des variantes en elements enfants <path.fr> / <path.EU> (forme ecrite par le Theme Studio). Aucune autre modification du GUI ; TOOLKIT_RELEASE_VERSION 10768 -> 10868 : tous les themes deja convertis repassent « a mettre a jour » dans le Mode 12.
 #
@@ -1756,6 +1756,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_sd_ok": "à jour sur la SD",
         "mode1_theme_pick_sd_old": "à mettre à jour sur la SD",
         "mode1_theme_pick_sd_local": "déjà converti sur la SD (Mode 12, depuis la Recalbox)",
+        "mode1_theme_pick_active": "thème actif de la Recalbox",
         "mode1_theme_pick_sd_note": "Les thèmes déjà à jour sur la carte SD ({drive}) ne sont pas cochés : inutile de les retélécharger ni de les réécrire.",
         "mode1_theme_pick_all": "Tout cocher",
         "mode1_theme_pick_none": "Tout décocher",
@@ -2299,6 +2300,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_sd_ok": "up to date on the SD",
         "mode1_theme_pick_sd_old": "to update on the SD",
         "mode1_theme_pick_sd_local": "already converted on the SD (Mode 12, from the Recalbox)",
+        "mode1_theme_pick_active": "active theme on the Recalbox",
         "mode1_theme_pick_sd_note": "Themes already up to date on the SD card ({drive}) are not ticked: no need to download or write them again.",
         "mode1_theme_pick_all": "Tick all",
         "mode1_theme_pick_none": "Untick all",
@@ -2838,6 +2840,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_sd_ok": "al día en la SD",
         "mode1_theme_pick_sd_old": "por actualizar en la SD",
         "mode1_theme_pick_sd_local": "ya convertido en la SD (Modo 12, desde la Recalbox)",
+        "mode1_theme_pick_active": "tema activo en la Recalbox",
         "mode1_theme_pick_sd_note": "Los temas ya actualizados en la tarjeta SD ({drive}) no están marcados: no hace falta descargarlos ni escribirlos de nuevo.",
         "mode1_theme_pick_all": "Marcar todo",
         "mode1_theme_pick_none": "Desmarcar todo",
@@ -9152,6 +9155,16 @@ class RetroBoxLEDGui:
         else:
             trace.append("carte SD du DMD non detectee : etat des themes sur la SD ignore")
         on_rb = set(found)
+        # v109 -- THEME ACTIF de la Recalbox (emulationstation.theme.folder) : lu systematiquement. Avant, il ne l'etait que pour les themes systeme ABSENTS du paquet ;
+        # depuis que le paquet contient recalbox-next / recalbox-240p (non installes sur share/themes), recalbox-next n'etait plus pre-coche : il manquait sur la SD
+        # et le DMD retombait sur les images par defaut (genres traduits, Super Nintendo sans suivi de region) -- constate le 07/10.
+        active_theme = None
+        if target:
+            try:
+                active_theme = self.tkmod.read_recalbox_active_theme(target)
+            except Exception:
+                active_theme = None
+            trace.append(f"theme actif de la Recalbox (emulationstation.theme.folder) : {active_theme or 'illisible'}")
         items = []
         for p in pkg:
             _lg = getattr(getattr(self, "lang_var", None), "get", lambda: "fr")()
@@ -9159,6 +9172,8 @@ class RetroBoxLEDGui:
             label = f"{p['name']}   v{p['version']}   {p['size_mb']:.1f} {_unit}"
             if p["name"] in on_rb:
                 label += f"   — {ui['mode1_theme_pick_on_rb']}"
+            elif p["name"] == active_theme:
+                label += f"   — {ui['mode1_theme_pick_active']}"
             if sd_state.get(p["name"]) == "A JOUR":
                 label += f"   — {ui['mode1_theme_pick_sd_ok']}"
             elif sd_state.get(p["name"]) in ("MAJ", "INCONNU"):
@@ -9173,13 +9188,6 @@ class RetroBoxLEDGui:
             _lg2, "theme shipped with Recalbox{d} — converted on your PC (GitLab download, personal use: the theme's license)")
         _sys_default = {"fr": " (thème par défaut)", "es": " (tema por defecto)"}.get(_lg2, " (default theme)")
         sys_names = [n for n in self.tkmod.system_theme_names() if n not in pkg_names]
-        active_theme = None
-        if target and sys_names:
-            try:
-                active_theme = self.tkmod.read_recalbox_active_theme(target)
-            except Exception:
-                active_theme = None
-            trace.append(f"theme actif de la Recalbox (emulationstation.theme.folder) : {active_theme or 'illisible'}")
         sys_pre = set()
         for n in sys_names:
             label = f"{n}   " + _sys_txt.format(d=_sys_default if n == "recalbox-next" else "")
@@ -9201,6 +9209,8 @@ class RetroBoxLEDGui:
             intro = ui["mode1_theme_pick_intro_repo"]
             extra = ""
             pre = set(sys_pre)
+        if active_theme and active_theme in {p["name"] for p in pkg} and sd_state.get(active_theme) not in ("A JOUR", "LOCAL"):
+            pre.add(active_theme)       # v109 : le theme actif de la Recalbox est TOUJOURS propose (pre-coche) tant qu'il n'est pas a jour sur la SD
         if sd_root and any(s == "A JOUR" for s in sd_state.values()):
             note = ui["mode1_theme_pick_sd_note"].format(drive=sd_root.rstrip(chr(92)))
             extra = (extra + "\n\n" + note) if extra else note
