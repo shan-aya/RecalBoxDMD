@@ -40,7 +40,7 @@ import urllib.request
 import zipfile
 
 W, H, SS = 128, 32, 8
-PIPELINE_VERSION = 7          # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS)
+PIPELINE_VERSION = 8          # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc)
 # v5 -- logos dont les lettres sont separees par un trait sombre PLUS FIN qu'une LED (police pochoir de « 240p TEST SUITE » : sans ce traitement
 # « 2 », « P », « S », « E » deviennent des blocs pleins). Valeur = rayon d'elargissement en FRACTION DE LED (independant de la resolution de la
 # source) ; ne s'applique QU'AUX systemes listes ici : un filtre general abimerait les logos a traits fins.
@@ -130,6 +130,78 @@ def _lighten_dark(img, thr=0.10, bigfrac=0.18, lift=0.38):
     f = np.minimum(lift / np.maximum(lum2[dk], 1e-3), 3.0)
     a[dk, 0:3] = np.minimum(a[dk, 0:3] * f[:, None], 255.0)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+# --------------------------------------------------------------------------- v8 : eclaircissements « logos embarques » (ceux des images par defaut validees le 05-07/10)
+# Le quasi-noir -> blanc d'origine (_lighten_dark) rend BLANC un simple contour sombre autour de lettres colorees (detourage blanc de tous les genres). _lighten_v2 ne le fait que
+# si le quasi-noir DOMINE le logo (>= 45 %) ; quelques logos ont leur traitement propre. Utilises pour les logos embarques de Recalbox (EMBEDDED_LIGHTEN) ; les autres themes gardent _lighten_dark.
+def _lighten_v2(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45):
+    np, Image = _imports()
+    a = np.asarray(img, dtype=np.float32).copy()
+    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    op = a[..., 3] > 0
+    if ((a[..., 3] > 200) & (lum > 0.80)).mean() >= bigfrac:
+        return img
+    near_black = (lum < thr) & op
+    if op.sum() and near_black.sum() / op.sum() >= darkdom:           # le logo EST sombre : on le passe en blanc
+        a[near_black, 0:3] = 255.0
+    lum2 = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    dk = op & (lum2 >= 0.14) & (lum2 < lift)                           # releve seulement les teintes sombres (pas le liseré noir)
+    f = np.minimum(lift / np.maximum(lum2[dk], 1e-3), 3.0)
+    a[dk, 0:3] = np.minimum(a[dk, 0:3] * f[:, None], 255.0)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+def _lighten_none(img):
+    return img
+
+
+def _lighten_terminal(img, black=0.16, gmin=0.20, target=215.0):
+    """Ecran de terminal (plaque quasi noire + texte vert, genre-adventuretext) : plaque noire, vert eclairci (meme teinte)."""
+    np, Image = _imports()
+    a = np.asarray(img, dtype=np.float32).copy()
+    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    green = (a[..., 1] > a[..., 0] + 25) & (a[..., 1] > a[..., 2] + 25) & (lum >= gmin) & (a[..., 3] > 0)
+    a[green, 0:3] = np.minimum(a[green, 0:3] * (target / np.maximum(a[green, 1], 1.0))[:, None], 255.0)
+    plaque = (lum < black) & (a[..., 3] > 0) & ~green
+    a[plaque, 0:3] = 0.0
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+def _lighten_boost(img, lim=0.30, target=0.85, cap=6.0):
+    """Texte tres sombre sur dalle noire (genre-strategyautobattler) : eclairci fortement en gardant la teinte."""
+    np, Image = _imports()
+    a = np.asarray(img, dtype=np.float32).copy()
+    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    dk = (a[..., 3] > 0) & (lum < lim)
+    f = np.minimum(target / np.maximum(lum[dk], 1e-3), cap)
+    a[dk, 0:3] = np.minimum(a[dk, 0:3] * f[:, None], 255.0)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+def _lighten_sim(img, icon_frac=0.19, target=0.50, cap=4.0):
+    """genre-simulation : couleurs d'origine (marine + rouge) eclaircies (teinte gardee), liseré exterieur sombre et icone inchanges. Sans OpenCV (filtres PIL)."""
+    np, Image = _imports()
+    from PIL import ImageFilter
+    a = np.asarray(img, dtype=np.float32).copy()
+    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    mask = Image.fromarray(((a[..., 3] > 60) * 255).astype(np.uint8), "L")
+    solid = mask.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))        # fermeture 9x9 : comble les trous entre les chemins du logo de base
+    m = np.asarray(solid.filter(ImageFilter.MinFilter(5))) > 0                              # erosion 5x5
+    m[:, :int(icon_frac * a.shape[1])] = False
+    f = np.clip(target / np.maximum(lum[m], 0.02), 1.0, cap)
+    a[m, 0:3] = np.minimum(a[m, 0:3] * f[:, None] + 18, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+# logos embarques dont le traitement n'est pas _lighten_v2 (valide a l'oeil sur les images par defaut, 05-07/10) :
+#   terminal = _lighten_terminal, boost = _lighten_boost, sim = _lighten_sim, orig = _lighten_dark d'origine (texte noir sur noir), none = aucun (lastplayed : coupure seule)
+EMBEDDED_LIGHTEN = {"genre-adventuretext": "terminal", "genre-strategyautobattler": "boost", "genre-simulation": "sim", "genre-digitalcard": "orig", "lastplayed": "none"}
+
+
+def _embedded_lighten(sid):
+    k = EMBEDDED_LIGHTEN.get(sid, "v2")
+    return {"v2": _lighten_v2, "terminal": _lighten_terminal, "boost": _lighten_boost, "sim": _lighten_sim, "none": _lighten_none, "orig": _lighten_dark}[k]
 
 
 # --------------------------------------------------------------------------- v4 : reduction « 1 pixel = 1 LED » (pixel-art a partir du vectoriel)
@@ -324,10 +396,11 @@ def _widen_dark_lines(big, k):
     return out
 
 
-def _fit(big, widen=0.0, cut=None):
+def _fit(big, widen=0.0, cut=None, lighten=None):
     """RGBA grande taille -> canvas RGB 128x32 (rognage des marges, ajustement proportionnel centre, filtre BOX).
     widen = fraction de LED (voir GAP_WIDEN) : elargissement des traits sombres fins, applique apres le rognage.
-    cut = (bas, haut) (voir GAP_CUT) : tons fonces ramenes vers le noir, meme garde-fou que widen."""
+    cut = (bas, haut) (voir GAP_CUT) : tons fonces ramenes vers le noir, meme garde-fou que widen.
+    lighten = fonction d'eclaircissement (defaut : _lighten_dark d'origine ; logos embarques : voir _embedded_lighten)."""
     np, Image = _imports()
     bb = big.split()[3].point(lambda v: 255 if v > 8 else 0).getbbox()
     if bb:
@@ -341,7 +414,7 @@ def _fit(big, widen=0.0, cut=None):
             if widen and widen > 0:
                 big = _widen_dark_lines(big, max(1, round(widen / sc0)))
             do_cut = cut
-    big = _lighten_dark(big)
+    big = (lighten or _lighten_dark)(big)
     if cut and len(cut) > 2 and cut[2]:
         do_cut = cut        # (bas, haut, True) = coupure FORCEE, sans garde-fou (logo valide a l'oeil, ex. lastplayed embarque)
     if do_cut:      # APRES _lighten_dark : sinon le quasi-noir obtenu est remonte en clair (« quasi-noir -> blanc » de la conversion d'origine)
@@ -358,14 +431,14 @@ def _fit(big, widen=0.0, cut=None):
     return canvas
 
 
-def convert_bytes(data, is_svg, widen=0.0, cut=None):
-    """Octets d'un logo (SVG ou PNG) -> 8192 octets RGB565 little-endian. widen / cut : voir GAP_WIDEN, GAP_CUT / _fit."""
+def convert_bytes(data, is_svg, widen=0.0, cut=None, lighten=None):
+    """Octets d'un logo (SVG ou PNG) -> 8192 octets RGB565 little-endian. widen / cut / lighten : voir GAP_WIDEN, GAP_CUT, _fit."""
     np, Image = _imports()
     if is_svg:
         big = _render_svg(data, H * SS)
     else:
         big = Image.open(io.BytesIO(data)).convert("RGBA")
-    a = np.asarray(_fit(big, widen, cut), dtype=np.uint16)
+    a = np.asarray(_fit(big, widen, cut, lighten), dtype=np.uint16)
     v = ((a[..., 0] & 0xF8) << 8) | ((a[..., 1] & 0xFC) << 3) | (a[..., 2] >> 3)
     return v.astype("<u2").tobytes()
 
@@ -846,7 +919,7 @@ def _convert_many(jobs, workers=None):
     from concurrent.futures import ThreadPoolExecutor
     def one(j):
         try:
-            return convert_bytes(j[0], j[1], j[2] if len(j) > 2 else 0.0, j[3] if len(j) > 3 else None)
+            return convert_bytes(j[0], j[1], j[2] if len(j) > 2 else 0.0, j[3] if len(j) > 3 else None, j[4] if len(j) > 4 else None)
         except Exception as e:
             return e
     n = workers or max(1, min(6, (os.cpu_count() or 2) - 1))
@@ -997,11 +1070,12 @@ def load_embedded_logos(cache_dir=None, log=print):
 EMBEDDED_CUT = {"lastplayed": (70.0, 110.0, True)}    # logos 3D embarques dont l'extrusion fonce fondait les lettres (lastplayed, base ET -fr) : meme traitement que l'image par defaut validee le 07/10 ; ne vaut QUE pour les logos embarques (pas pour le « lastplayed » d'un autre theme)
 
 
-def _write_logo_set(out_dir, items, cuts=None):
-    """Convertit {id: octets SVG} en <id>.raw565 dans out_dir (fils d'execution) ; retourne (nombre ecrit, erreurs)."""
+def _write_logo_set(out_dir, items, cuts=None, lighten_for=None):
+    """Convertit {id: octets SVG} en <id>.raw565 dans out_dir (fils d'execution) ; retourne (nombre ecrit, erreurs).
+    lighten_for(id) = fonction d'eclaircissement du logo (None = _lighten_dark d'origine)."""
     os.makedirs(out_dir, exist_ok=True)
     ids = sorted(items)
-    res = _convert_many([(items[i], True, _widen_for(i), (cuts or {}).get(i) or _cut_for(i)) for i in ids])
+    res = _convert_many([(items[i], True, _widen_for(i), (cuts or {}).get(i) or _cut_for(i), lighten_for(i) if lighten_for else None) for i in ids])
     n, errs = 0, []
     for i, r in zip(ids, res):
         if isinstance(r, Exception):
@@ -1017,12 +1091,12 @@ def apply_embedded_logos(out_dir, cache_dir=None, log=print):
     """Ajoute au theme converti (out_dir) les logos embarques : base (ils PRIMENT sur le PNG du theme, comme sur la Recalbox) et surcharges l_<langue>/.
     Retourne {"ref", "base", "lang": {langue: nombre}, "errors"}."""
     base, var = load_embedded_logos(cache_dir, log)
-    n, errs = _write_logo_set(out_dir, base, EMBEDDED_CUT)
+    n, errs = _write_logo_set(out_dir, base, EMBEDDED_CUT, _embedded_lighten)
     write_index(out_dir)
     langs = {}
     for lang, items in sorted(var.items()):
         ldir = os.path.join(out_dir, f"l_{lang}")
-        k, e = _write_logo_set(ldir, items, EMBEDDED_CUT)
+        k, e = _write_logo_set(ldir, items, EMBEDDED_CUT, _embedded_lighten)
         write_index(ldir)
         langs[lang] = k
         errs += e
