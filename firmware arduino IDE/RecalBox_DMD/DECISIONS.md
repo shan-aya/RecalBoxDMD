@@ -3048,3 +3048,16 @@ Release GitHub `RecalBoxDMD_tool_v10768` (Latest), 3 fichiers (Setup, portable, 
 
 
 **Événements à l'extinction / au redémarrage de la Recalbox, relevés dans marquee_mqtt.log (2026-10-06 et 2026-10-07)** : extinction depuis le menu = shutdown puis configurationchanged (jamais stop) ; REDÉMARRAGE depuis le menu (2026-10-07 16:11) = stop puis quit puis configurationchanged : le handler stop existant envoie déjà « retour playlist » (STOP -> playlist, default = 1 à 16:11:51), donc un redémarrage était déjà couvert. Il n'existe PAS d'événement reboot : le nom ajouté dans la branche shutdown|reboot) du marquee v54 ne sert à rien (inoffensif ; à retirer à la prochaine modification du script, sans incrément de numéro d'ensemble dédié).
+
+
+## 2026-10-07 — Fausse alerte « scripts Recalbox à mettre à jour » après un Mode 9 + redémarrage de la Recalbox : `dmd_udp_resync.py` v13 (SCRIPTS_BUNDLE 3), NON déployé, NON publié
+
+**Constat utilisateur** : page web du DMD -> alerte scripts -> toolkit, Mode 9, redémarrage de la Recalbox, rafraîchissement de la page : l'alerte reste. Un redémarrage du DMD la fait disparaître.
+
+**Cause (vérifiée sur matériel puis dans le code)** : `GET /load` du DMD donnait `scripts_bundle=''` alors que la Recalbox avait bien `SCRIPTS_BUNDLE = 2` (scripts v54/v12 lancés à 16:12) et que le manifeste publiait `scripts = 2`. Le script n'annonçait `CMD=scriptver` que sur un HELLO (démarrage ou reconnexion Wi-Fi du DMD), jamais quand seule la Recalbox redémarre. Sans numéro, la page (`web_config.h:1227`, `have = _scrCur!=='' ? … : (_rbAge>=90 ? 0 : -1)`) considère « Recalbox qui parle depuis >= 90 s sans rien annoncer = scripts anciens » et affiche l'alerte.
+
+**Piste écartée** : demander le numéro à l'ouverture de la page web (demande de l'utilisateur) : le seul message compris par le script est HELLO, qui renvoie aussi l'état de navigation (effet sur l'écran), la page lit `/load` une seule fois (il faudrait relire après la réponse) et il faudrait modifier firmware + script + page. Retenue : variante script seul.
+
+**Correctif (v13)** : le script annonce aussi `scriptver` (1) en réponse à `FEATURES`, que le DMD renvoie dès que ses pings reviennent après une coupure de la Recalbox (`g_resendFeaturesOnNextPong`), et (2) au 1er PING reçu par DMD depuis son démarrage (ensemble `_scriptver_announced`, après le PONG). Sûr pour le DMD : `CMD=scriptver` est appliqué à la réception (`RecalBox_DMD.ino:9652`), hors de la sélection « un paquet par passage ». Test local en UDP bouclé (DMD simulé) : v12 = aucun `scriptver` sur PING/FEATURES (défaut reproduit) ; v13 = 1er PING -> PONG, theme, scriptver 3 ; 2e PING -> PONG seul ; FEATURES -> scriptver 3 ; HELLO inchangé.
+
+**Reste** : test sur matériel (déployer sur RB1, redémarrer RB1 sans toucher au DMD : `scripts_bundle` doit passer à 3 sous ~15 s) ; publier = copier dans `main/tools/recalbox_scripts/dmd_helpers/` (le workflow met `scripts` = 3 dans le manifeste). Conséquence à la publication : tous les utilisateurs reverront l'avis une fois et devront refaire un Mode 9 + redémarrage de la Recalbox.
