@@ -40,7 +40,7 @@ import urllib.request
 import zipfile
 
 W, H, SS = 128, 32, 8
-PIPELINE_VERSION = 9          # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci)
+PIPELINE_VERSION = 10         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes
 # v5 -- logos dont les lettres sont separees par un trait sombre PLUS FIN qu'une LED (police pochoir de « 240p TEST SUITE » : sans ce traitement
 # « 2 », « P », « S », « E » deviennent des blocs pleins). Valeur = rayon d'elargissement en FRACTION DE LED (independant de la resolution de la
 # source) ; ne s'applique QU'AUX systemes listes ici : un filtre general abimerait les logos a traits fins.
@@ -148,7 +148,7 @@ def _dilate_square(mask, r):
     return b
 
 
-OUTLINE_GRAY = 0      # v10 : luminance (0-255) donnee aux contours sombres CONSERVES : 0 = noir pur (LED eteinte), ~46-70 = gris sombre visible sur la dalle (idee de l'utilisateur, 07/10)
+OUTLINE_GRAY = 46     # v10 (valeur choisie par l'utilisateur le 07/10 ; 0 = noir pur) : luminance (0-255) donnee aux contours sombres CONSERVES : 0 = noir pur (LED eteinte), ~46-70 = gris sombre visible sur la dalle (idee de l'utilisateur, 07/10)
 
 
 def _dark_outline(a, mask, gray):
