@@ -3117,3 +3117,8 @@ Release GitHub `RecalBoxDMD_tool_v10768` (Latest), 3 fichiers (Setup, portable, 
 - Decision : `_lighten_v3(litdom=0.45)` : la dominance ne s'applique que si moins de 45 % de pixels clairs (lum >= 0.30) ; sinon regle des composantes (contour = gris 46). Seuls 3 logos de themes changent sur 18 dependants de la dominance. Embarques : defaut passe de v2 a v3.
 - Principe utilisateur : fidelite a l'image Recalbox d'abord, retouche ensuite pour les logos peu lisibles.
 - Paquet regenere (11 themes, 0 echec), toolkit 10969 reconstruit ; NON publie (publication sur ordre explicite).
+
+## 2026-10-07 - Images par defaut _defaults/fr|es alignees sur le contour gris 46 (accord utilisateur)
+- Regenerees (script scratch `_logo_proto\defaults_gen.py`, `_lighten_v3` du moteur + gris 46) puis copiees dans `main/carte SD/systems/_defaults/{fr,es}` : 95 fichiers modifies sur 124 (non commites/non pousses dans main).
+- Exception : `genre-simulationfishandhunt`, `genre-strategyartillery`, `multiplayer` restent en `_lighten_v2` + gris 46 (v3 blanchissait des miettes d'ombre isolees : points blancs dans PESCA/ARTILLERIA).
+- Constat : le `ju` de `es/multiplayer` (« Multijugador ») est un defaut de la source SVG, present aussi avant.
