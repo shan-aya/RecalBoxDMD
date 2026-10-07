@@ -281,17 +281,32 @@ def _black_plates(nb, white, achro, n_op, colored_share, open_frac=0.07, big=0.1
             continue
         ys, xs = np.nonzero(m)
         box = (ys.max() - ys.min() + 1) * (xs.max() - xs.min() + 1)
-        n_black, n_white = int((m & nb).sum()), int((m & wh).sum())
+        n_black, n_white = int((m & nb).sum()), int((m & white).sum())      # blanc BRUT : les points blancs du hibou BBC sont de la « matiere » blanche sur plaque noire
         if n_black < black_share * n:
             continue
         with_text = n_white >= text_share * n and n_white > 0
         large = colored_share >= min_colored and n_black >= big * n_op
         if not (with_text or large):
             continue
-        y0, y1, x0, x1 = max(0, ys.min() - R), ys.max() + 1 + R, max(0, xs.min() - R), xs.max() + 1 + R
-        zone = np.zeros_like(nb)
-        zone[y0:y1, x0:x1] = True
-        plein |= nb & zone                                                # noir de la plaque + ilots enfermes dans sa boite
+        xs_, ys_ = np.arange(w)[None, :], np.arange(h)[:, None]           # EMPRISE du coeur : pour chaque ligne / colonne, de son premier a son dernier pixel (interstices entre lettres colorees inclus ; « ACORN » a gauche du hibou et la queue du « y » de Sammy hors emprise)
+        r_any, c_any = m.any(axis=1), m.any(axis=0)
+        r0, r1 = m.argmax(axis=1), w - 1 - m[:, ::-1].argmax(axis=1)
+        c0, c1 = m.argmax(axis=0), h - 1 - m[::-1, :].argmax(axis=0)
+        span = (xs_ >= r0[:, None] - R) & (xs_ <= r1[:, None] + R) & r_any[:, None] & (ys_ >= c0[None, :] - R) & (ys_ <= c1[None, :] + R) & c_any[None, :]
+        plein |= nb & ((span & _dilate_square(m, 3 * R)) | _dilate_square(m, R))      # noir de la plaque (+ coins arrondis rendus par l'ouverture)
+    if plein.any():                                                       # poches noires entre les lettres colorees (entre le N et le X de LYNX) : fermeture morphologique de la plaque
+        closed = ~_dilate_square(~_dilate_square(plein, 2 * R), 2 * R)
+        plein |= nb & closed
+    # plaques noires a POINTS blancs (hibou de BBC Micro) : l'ouverture les perfore ; on les trouve par connexite du noir + blanc, sans recouvrir une plaque deja trouvee
+    full = nb | white
+    lab2 = _label(_dilate_square(full, 2))
+    for i in range(1, int(lab2.max()) + 1):
+        m2 = (lab2 == i) & full
+        n2 = int(m2.sum())
+        if n2 < 0.05 * n_op:
+            continue
+        if int((m2 & white).sum()) >= 0.25 * n2 and int((m2 & nb).sum()) >= 0.3 * n2 and colored_share >= min_colored and len(np.unique(_label(m2 & white))) - 1 >= 12:      # et au moins 12 points distincts (les lettres blanches de RAIZING ne sont que 7)      # >= 25 % de blanc : dalle de POINTS (Sammy / Midway : ~13 %, texte seul, non concernes)
+            plein |= m2 & nb
     return plein, plein
 
 
@@ -359,12 +374,17 @@ def _lighten_graybost(img, lmin=0.10, lmax=0.60, smax=0.25, target=0.78):
     return _lighten_v3(Image.fromarray(a.astype(np.uint8), "RGBA"))
 
 
+def _lighten_f3(img):
+    """Taito F3 : contour noir autour du F rouge et du 3 vert -> gris 46 (le rouge pur a une luminance < 0.30 : seuil de « clair » abaisse) ; le texte isole est eclairci."""
+    return _lighten_v3(img, plates=False, dominance=False, lit=0.20)
+
+
 def _lighten_noplate(img):
     """Sans la regle des plaques noires (PSIKYO : lettres noires a reflets blancs, plus lisibles blanchies)."""
     return _lighten_v3(img, plates=False)
 
 
-LIGHTEN_OVERRIDE = {"exl100": _lighten_textwhite, "arcade-manufacturer-mitchell": _lighten_textwhite, "scummvm": _lighten_graybost, "arcade-manufacturer-psikyo": _lighten_noplate}
+LIGHTEN_OVERRIDE = {"exl100": _lighten_textwhite, "arcade-manufacturer-mitchell": _lighten_textwhite, "scummvm": _lighten_graybost, "arcade-manufacturer-psikyo": _lighten_noplate, "arcade-manufacturer-taito-f3": _lighten_f3}
 
 
 def _lighten_for(sid):
