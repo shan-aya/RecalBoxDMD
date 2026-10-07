@@ -270,7 +270,16 @@ def _black_plates(nb, white, n_op, colored_share, reach=0.006, big=0.15, min_col
                 if cnt[i] >= fill * (ys.max() - ys.min() + 1) * (xs.max() - xs.min() + 1):
                     keep.add(i)
     keep.discard(0)
-    return np.isin(lab, sorted(keep)) & nb if keep else np.zeros_like(nb)
+    if not keep:
+        return np.zeros_like(nb)
+    plate = np.isin(lab, sorted(keep)) & nb
+    h, w = plate.shape                                           # ilots noirs ENFERMES dans la plaque (interieur des lettres D, R, A, O de « DRAGON 32 ») : meme sort que la plaque
+    xs, ys = np.arange(w)[None, :], np.arange(h)[:, None]
+    r_any, c_any = plate.any(axis=1), plate.any(axis=0)
+    r0, r1 = plate.argmax(axis=1), w - 1 - plate[:, ::-1].argmax(axis=1)
+    c0, c1 = plate.argmax(axis=0), h - 1 - plate[::-1, :].argmax(axis=0)
+    inside = (xs >= r0[:, None]) & (xs <= r1[:, None]) & r_any[:, None] & (ys >= c0[None, :]) & (ys <= c1[None, :]) & c_any[None, :]
+    return plate | (nb & inside)
 
 
 def _big_components(mask, min_frac):

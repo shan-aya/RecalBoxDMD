@@ -3135,3 +3135,4 @@ Release GitHub `RecalBoxDMD_tool_v10768` (Latest), 3 fichiers (Setup, portable, 
 - Limite connue : le « y » de « Sammy » (crt-color) touche la pilule CLASSICS : il reste gris au lieu de blanc.
 - Constate : les images `_defaults/fr|es` sont IDENTIQUES avec le moteur v12 (aucune modification a copier).
 - A faire avant publication : Recalbox rallumee (partage \\RECALBOX\share\themes indispensable : myst-next-pixel n'est pas sur le miroir public), refresh_package_from_recalbox.ps1, rebuild toolkit, planche finale a valider par l'utilisateur.
+- 2026-10-07 (suite) : « Dragon 32 : l'interieur des lettres reste blanc » -> les contre-formes noires de D/R/A/O (ilots enfermes dans les lettres colorees) n'etaient pas rattachees a la plaque par connexite ; `_black_plates` garde maintenant tout noir situe dans l'emprise (portee ligne x colonne) de la plaque. Verifie a l'agrandi : plaque grise, lettres colorees, contre-formes sombres.
