@@ -40,7 +40,7 @@ import urllib.request
 import zipfile
 
 W, H, SS = 128, 32, 8
-PIPELINE_VERSION = 8          # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc)
+PIPELINE_VERSION = 9          # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci)
 # v5 -- logos dont les lettres sont separees par un trait sombre PLUS FIN qu'une LED (police pochoir de « 240p TEST SUITE » : sans ce traitement
 # « 2 », « P », « S », « E » deviennent des blocs pleins). Valeur = rayon d'elargissement en FRACTION DE LED (independant de la resolution de la
 # source) ; ne s'applique QU'AUX systemes listes ici : un filtre general abimerait les logos a traits fins.
@@ -116,8 +116,8 @@ def _render_svg(svg_bytes, height):
     return Image.open(io.BytesIO(bytes(png))).convert("RGBA")
 
 
-def _lighten_dark(img, thr=0.10, bigfrac=0.18, lift=0.38):
-    """Quasi-noir -> blanc (sauf grand aplat clair, ex. cadre blanc 3DO) puis releve les couleurs sombres (teinte gardee)."""
+def _lighten_dark_orig(img, thr=0.10, bigfrac=0.18, lift=0.38):
+    """Quasi-noir -> blanc (sauf grand aplat clair, ex. cadre blanc 3DO) puis releve les couleurs sombres (teinte gardee). METHODE D'ORIGINE (conservee : logos embarques « orig »)."""
     np, Image = _imports()
     a = np.asarray(img, dtype=np.float32).copy()
     lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
@@ -130,6 +130,46 @@ def _lighten_dark(img, thr=0.10, bigfrac=0.18, lift=0.38):
     f = np.minimum(lift / np.maximum(lum2[dk], 1e-3), 3.0)
     a[dk, 0:3] = np.minimum(a[dk, 0:3] * f[:, None], 255.0)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+# --------------------------------------------------------------------------- v9 : eclaircissement par defaut des themes = FIDELITE d'abord (decision utilisateur 07/10)
+# La Recalbox dessine le SVG du theme tel quel. Le quasi-noir est donc traite selon son ROLE : colle a une zone de couleur (contour, ombre, texte pose sur une forme) = CONSERVE ;
+# isole (texte ou forme noire seule sur fond transparent, illisible sur une dalle noire) = eclairci (blanc). Un logo dont le quasi-noir DOMINE (>= 45 %) est entierement passe en blanc, comme avant.
+def _dilate_square(mask, r):
+    """Dilatation d'un masque booleen par un carre de rayon r (separable, numpy seul)."""
+    a = mask.copy()
+    for k in range(1, r + 1):
+        a[k:, :] |= mask[:-k, :]
+        a[:-k, :] |= mask[k:, :]
+    b = a.copy()
+    for k in range(1, r + 1):
+        b[:, k:] |= a[:, :-k]
+        b[:, :-k] |= a[:, k:]
+    return b
+
+
+def _lighten_v3(img, thr=0.10, bigfrac=0.18, lift=0.38, darkdom=0.45, lit=0.30, reach=0.035):
+    np, Image = _imports()
+    a = np.asarray(img, dtype=np.float32).copy()
+    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    op = a[..., 3] > 0
+    if ((a[..., 3] > 200) & (lum > 0.80)).mean() >= bigfrac:
+        return img
+    nb = (lum < thr) & op
+    if op.sum() and nb.sum() / op.sum() >= darkdom:
+        whiten, near = nb, np.zeros_like(nb)                                   # le logo EST sombre : tout passe en blanc
+    else:
+        near = _dilate_square(op & (lum >= lit), max(2, round(reach * a.shape[0])))   # a portee d'une zone claire / coloree
+        whiten = nb & ~near                                                    # noir ISOLE seulement
+    a[whiten, 0:3] = 255.0
+    lum2 = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    dk = op & (lum2 >= thr) & (lum2 < lift)                                    # relevement des teintes sombres : IDENTIQUE a la methode d'origine (seul le sort du noir pur change)
+    f = np.minimum(lift / np.maximum(lum2[dk], 1e-3), 3.0)
+    a[dk, 0:3] = np.minimum(a[dk, 0:3] * f[:, None], 255.0)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+_lighten_dark = _lighten_v3          # eclaircissement par defaut des themes (les logos embarques ont leur table EMBEDDED_LIGHTEN)
 
 
 # --------------------------------------------------------------------------- v8 : eclaircissements « logos embarques » (ceux des images par defaut validees le 05-07/10)
@@ -201,7 +241,7 @@ EMBEDDED_LIGHTEN = {"genre-adventuretext": "terminal", "genre-strategyautobattle
 
 def _embedded_lighten(sid):
     k = EMBEDDED_LIGHTEN.get(sid, "v2")
-    return {"v2": _lighten_v2, "terminal": _lighten_terminal, "boost": _lighten_boost, "sim": _lighten_sim, "none": _lighten_none, "orig": _lighten_dark}[k]
+    return {"v2": _lighten_v2, "terminal": _lighten_terminal, "boost": _lighten_boost, "sim": _lighten_sim, "none": _lighten_none, "orig": _lighten_dark_orig}[k]
 
 
 # --------------------------------------------------------------------------- v4 : reduction « 1 pixel = 1 LED » (pixel-art a partir du vectoriel)
