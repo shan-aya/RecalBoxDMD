@@ -287,7 +287,10 @@ def _black_plates(nb, white, achro, n_op, colored_share, op_mask=None, open_frac
         if n_black < black_share * n:
             continue
         with_text = n_white >= text_share * n and n_white > 0
-        large = colored_share >= min_colored and n_black >= big * n_op
+        inner = float((op_mask & ~nb)[ys.min():ys.max() + 1, xs.min():xs.max() + 1].mean()) if op_mask is not None else 1.0   # matiere NON noire dans la boite du coeur : une plaque en porte beaucoup (lettres de DRAGON, LYNX), un gros texte noir (Acclaim, « ing ») presque pas
+        large = colored_share >= min_colored and n_black >= big * n_op and inner >= 0.25
+        if with_text and inner < 0.12:
+            with_text = False
         if not (with_text or large):
             continue
         xs_, ys_ = np.arange(w)[None, :], np.arange(h)[:, None]           # EMPRISE du coeur : pour chaque ligne / colonne, de son premier a son dernier pixel (interstices entre lettres colorees inclus ; « ACORN » a gauche du hibou et la queue du « y » de Sammy hors emprise)
