@@ -40,7 +40,7 @@ import urllib.request
 import zipfile
 
 W, H, SS = 128, 32, 8
-PIPELINE_VERSION = 12         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve
+PIPELINE_VERSION = 14         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve ; v13 : une plaque noire doit contenir de la matiere non noire (Acclaim, Raizing embarques) ; v14 : emprise de la plaque, texte blanc sur plaque pleine, points blancs seulement en haute resolution (Raizing PNG)
 # v5 -- logos dont les lettres sont separees par un trait sombre PLUS FIN qu'une LED (police pochoir de « 240p TEST SUITE » : sans ce traitement
 # « 2 », « P », « S », « E » deviennent des blocs pleins). Valeur = rayon d'elargissement en FRACTION DE LED (independant de la resolution de la
 # source) ; ne s'applique QU'AUX systemes listes ici : un filtre general abimerait les logos a traits fins.
@@ -287,9 +287,14 @@ def _black_plates(nb, white, achro, n_op, colored_share, op_mask=None, open_frac
         if n_black < black_share * n:
             continue
         with_text = n_white >= text_share * n and n_white > 0
-        inner = float((op_mask & ~nb)[ys.min():ys.max() + 1, xs.min():xs.max() + 1].mean()) if op_mask is not None else 1.0   # matiere NON noire dans la boite du coeur : une plaque en porte beaucoup (lettres de DRAGON, LYNX), un gros texte noir (Acclaim, « ing ») presque pas
+        xs0, ys0 = np.arange(w)[None, :], np.arange(h)[:, None]                       # emprise ligne/colonne du coeur (sans marge)
+        ra, ca = m.any(axis=1), m.any(axis=0)
+        q0, q1 = m.argmax(axis=1), w - 1 - m[:, ::-1].argmax(axis=1)
+        k0, k1 = m.argmax(axis=0), h - 1 - m[::-1, :].argmax(axis=0)
+        emp = (xs0 >= q0[:, None]) & (xs0 <= q1[:, None]) & ra[:, None] & (ys0 >= k0[None, :]) & (ys0 <= k1[None, :]) & ca[None, :]
+        inner = float(((op_mask & ~nb) & emp).sum()) / max(1, int(emp.sum())) if op_mask is not None else 1.0   # matiere NON noire DANS l'emprise : une plaque en porte beaucoup (lettres de DRAGON, LYNX), un gros texte noir (Acclaim, « ing ») presque pas
         large = colored_share >= min_colored and n_black >= big * n_op and inner >= 0.25
-        if with_text and inner < 0.12:
+        if with_text and (inner < 0.12 or n < 0.6 * box):       # texte blanc SUR une plaque pleine (pilule CLASSICS) ; pas du texte blanc voisin d'un texte noir (RAIZING / « ing »)
             with_text = False
         if not (with_text or large):
             continue
@@ -307,13 +312,13 @@ def _black_plates(nb, white, achro, n_op, colored_share, op_mask=None, open_frac
         plein |= _enclosed_black(rest, opaque & ~rest)                     # poche noire bornee par de l'opaque (plaque ou texte colore) dans les 4 directions : grand bloc au milieu de « TEXTUAL ADVENTURE »
     # plaques noires a POINTS blancs (hibou de BBC Micro) : l'ouverture les perfore ; on les trouve par connexite du noir + blanc, sans recouvrir une plaque deja trouvee
     full = nb | white
-    lab2 = _label(_dilate_square(full, 2))
+    lab2 = _label(_dilate_square(full, 2)) if h >= 180 else np.zeros(nb.shape, dtype=np.int32)      # detection de points fiable seulement sur un rendu haute resolution (SVG : 256 px) ; un petit PNG anti-crenele donne des miettes blanches
     for i in range(1, int(lab2.max()) + 1):
         m2 = (lab2 == i) & full
         n2 = int(m2.sum())
         if n2 < 0.05 * n_op:
             continue
-        if int((m2 & white).sum()) >= 0.25 * n2 and int((m2 & nb).sum()) >= 0.3 * n2 and colored_share >= min_colored and len(np.unique(_label(m2 & white))) - 1 >= 12:      # et au moins 12 points distincts (les lettres blanches de RAIZING ne sont que 7)      # >= 25 % de blanc : dalle de POINTS (Sammy / Midway : ~13 %, texte seul, non concernes)
+        if int((m2 & white).sum()) >= 0.25 * n2 and int((m2 & nb).sum()) >= 0.3 * n2 and colored_share >= min_colored and len(np.unique(_label(m2 & white))) - 1 >= 30:      # et au moins 30 points distincts (hibou BBC : ~80 ; les lettres blanches de RAIZING : moins de 20 meme en petit PNG)      # >= 25 % de blanc : dalle de POINTS (Sammy / Midway : ~13 %, texte seul, non concernes)
             wy, wx = np.nonzero(m2 & white)
             zb = np.zeros_like(nb)
             zb[max(0, wy.min() - R):wy.max() + 1 + R, max(0, wx.min() - R):wx.max() + 1 + R] = True    # le cadre noir du hibou, pas « ACORN » colle a gauche
