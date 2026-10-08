@@ -2,7 +2,13 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v109
+# Version actuelle : v112
+#
+# v112 - 2026-10-09 - safe-modify - BUILD 11269 (GUI v112 + tool v69) : fenetre des themes -- (1) colonne « Langues | zones » (toutes les langues et zones presentes, base EN / US comprise, sans le mot « variantes ») ; (2) themes PREPARES dans le dossier de travail puis COPIES sur la carte SD avec reprise (journal _pending, marqueurs de version copies en dernier, ancien marqueur retire avant) ; (3) bouton « Copier vers la SD (n) » = themes en attente, grise s'il n'y en a pas ; (4) HELP FR/EN/ES. Aucun autre changement.
+#
+# v111 - 2026-10-08 - safe-modify - BUILD 11169 (GUI v111 + tool v69) : Mode 12 -- (1) mise a jour / installation d'un theme par TELECHARGEMENT du paquet GitHub quand sa version est celle du theme installe sur la Recalbox (secondes au lieu de minutes de conversion) ; (2) barre de progression (animation + pourcentage) ; (3) lignes du tableau mises a jour theme par theme ; (4) message de verification de la SD clarifie ; (5) HELP FR/EN/ES mis a jour. Aucun autre changement.
+#
+# v110 - 2026-10-08 - safe-modify - BUILD 11069 (GUI v110 + tool v69) : moteur de logos theme_logos PIPELINE 15 (retouches de lisibilite exl100/Mitchell/ScummVM, plaques noires conservees : Midway/Sammy/Dragon 32/Lynx/VIC-20/TEXTUAL ADVENTURE, hibou BBC Micro, tour gris 46 de F3, degrade de Dashboard-X, bleus purs fideles). Aucun autre changement de code ; nouveau numero car 10969 etait deja publie.
 #
 # v109 - 2026-10-07 - safe-modify - BUILD 10969 (GUI v109 + tool v69) : moteur de logos theme_logos v7 / PIPELINE_VERSION 7 -- (1) logos EMBARQUES de la Recalbox ajoutes aux themes SYSTEME (recalbox-next, recalbox-240p) : le DMD affiche les memes logos que l'ecran (« Multiplayer »), l'option firmware « langue prioritaire » prend alors son sens pour ces themes ; (2) « 240p TEST SUITE » : separations bleu fonce ramenees vers le noir (GAP_CUT) en plus de l'elargissement ; (3) fenetre des themes v23 (embedded pour les themes systeme) ; (4) BUG corrige : le THEME ACTIF de la Recalbox (emulationstation.theme.folder, ex. recalbox-next) n'etait plus pre-coche dans le choix des themes des Modes 1/13 depuis que le paquet contient recalbox-next / recalbox-240p (non installes sur share/themes) -> absent de la SD, le DMD retombait sur les images par defaut (genres en francais, Super Nintendo sans suivi de region) ; il est maintenant lu systematiquement, signale « theme actif de la Recalbox » et pre-coche. TOOLKIT_RELEASE_VERSION 10868 -> 10969.
 #
@@ -1396,7 +1402,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "10969"
+TOOLKIT_RELEASE_VERSION = "11269"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,

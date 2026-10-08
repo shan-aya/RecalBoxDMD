@@ -1,5 +1,5 @@
 """Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v17, 2026-10-03).
-Historique : v27 (2026-10-08) : le tableau est mis a jour theme par theme pendant la conversion / le telechargement (statut « A JOUR » des qu'un theme est termine et copie), plus seulement a la fin. v26 (2026-10-08) : mise a jour / installation par TELECHARGEMENT du paquet GitHub quand la version du theme installe sur la Recalbox (ou du hub) est celle du paquet et que son rendu est au moins celui du toolkit (secondes au lieu de minutes de conversion). v25 (2026-10-08) : barre de progression (animation pendant les attentes, pourcentage pendant la conversion d'un ou plusieurs themes). v24 (2026-10-08) : message de verification de la carte SD clarifie (les themes installes sur la Recalbox sont compares a la Recalbox, pas au paquet : l'ancien « 0 theme du paquet present » faisait croire que la carte etait vide). v23 (2026-10-07) : themes SYSTEME de Recalbox (recalbox-next, recalbox-240p) convertis avec embedded=True : ajoute les logos embarques de la Recalbox (voir theme_logos EMBEDDED_LOGOS) ; ET proposes a la conversion quand ils ne sont pas sur la SD (jusqu'ici seuls les themes installes sur share/themes l'etaient : recalbox-next / recalbox-240p manquaient sur la SD). v22 (2026-10-06) : la verification a l'ouverture (jusqu'a ~40 s : lecture des themes sur le partage reseau de la Recalbox) ressemblait a un plantage : themes analyses en parallele (theme_logos v5, liste de fichiers memorisee) et avancement « Verification en cours… n/N — theme » dans la barre d'etat. v21 (2026-10-06) : les propositions de mise a jour (carte SD / themes nouveaux / MAJ depuis la Recalbox) s'ouvraient EN MEME TEMPS (boite modale = boucle Tk active, les rappels after() des autres propositions se declenchaient) : une seule boite a la fois (_ask_exclusive, _dlg_open), ordre SD puis nouveaux puis MAJ Recalbox. v20 (2026-10-06) : la proposition « mettre la carte SD a jour depuis la Recalbox » n etait faite que sur le papier : SANS carte SD detectee la fenetre compare la Recalbox au DOSSIER DE TRAVAIL du toolkit (%LOCALAPPDATA%\\Temp\\RecalBoxDMD, copies du paquet GitHub du 04/10) et parlait de « carte SD » (constate par l utilisateur : « comment il peut savoir ce qu il y a sur la SD vu qu elle est dans le DMD ? »). Elle n est plus proposee que si la carte SD du DMD est detectee ; sinon un message du journal l explique. v19 (2026-10-06) : le JOURNAL du bas etait ecrase (2 lignes visibles sur 8 a la taille d ouverture 940x640, constate par l utilisateur) : il est maintenant empile EN BAS AVANT le tableau (il garde sa hauteur, c est le tableau qui se reduit), 10 lignes + barre de defilement, fenetre ouverte en 940x760 avec taille minimale 820x620. v18 (2026-10-05) : LA RECALBOX EST LA REFERENCE (le hub et le paquet GitHub peuvent etre en retard : Dashboard-X 1.4 publie, 1.5 installee, avec des logos francais renommes en @fr) : un theme installe sur la Recalbox est converti DEPUIS SA COPIE (le hub ne sert que de repli, theme absent de la Recalbox) ; son etat vient de la Recalbox (empreinte des logos), jamais du paquet GitHub ; la comparaison SD <-> paquet GitHub ne s applique plus qu aux themes non installes sur la Recalbox ; a l ouverture, proposition de mettre a jour depuis la Recalbox les themes dont la copie de la SD differe. v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
+Historique : v28 (2026-10-09) : (1) colonne « Langues | zones » : toutes les langues et zones presentes, base EN / US comprise ; (2) tout theme est PREPARE dans le dossier de travail (conversion ou telechargement) puis copie sur la carte SD avec REPRISE (journal _pending, marqueurs de version copies EN DERNIER, ancien marqueur retire avant la copie : une carte debranchee en cours de route laisse un theme « a mettre a jour », jamais un theme a moitie ecrit declare a jour) ; bouton « Copier vers la SD (n) » = themes en attente de copie, grise s'il n'y en a pas. v27 (2026-10-08) : le tableau est mis a jour theme par theme pendant la conversion / le telechargement (statut « A JOUR » des qu'un theme est termine et copie), plus seulement a la fin. v26 (2026-10-08) : mise a jour / installation par TELECHARGEMENT du paquet GitHub quand la version du theme installe sur la Recalbox (ou du hub) est celle du paquet et que son rendu est au moins celui du toolkit (secondes au lieu de minutes de conversion). v25 (2026-10-08) : barre de progression (animation pendant les attentes, pourcentage pendant la conversion d'un ou plusieurs themes). v24 (2026-10-08) : message de verification de la carte SD clarifie (les themes installes sur la Recalbox sont compares a la Recalbox, pas au paquet : l'ancien « 0 theme du paquet present » faisait croire que la carte etait vide). v23 (2026-10-07) : themes SYSTEME de Recalbox (recalbox-next, recalbox-240p) convertis avec embedded=True : ajoute les logos embarques de la Recalbox (voir theme_logos EMBEDDED_LOGOS) ; ET proposes a la conversion quand ils ne sont pas sur la SD (jusqu'ici seuls les themes installes sur share/themes l'etaient : recalbox-next / recalbox-240p manquaient sur la SD). v22 (2026-10-06) : la verification a l'ouverture (jusqu'a ~40 s : lecture des themes sur le partage reseau de la Recalbox) ressemblait a un plantage : themes analyses en parallele (theme_logos v5, liste de fichiers memorisee) et avancement « Verification en cours… n/N — theme » dans la barre d'etat. v21 (2026-10-06) : les propositions de mise a jour (carte SD / themes nouveaux / MAJ depuis la Recalbox) s'ouvraient EN MEME TEMPS (boite modale = boucle Tk active, les rappels after() des autres propositions se declenchaient) : une seule boite a la fois (_ask_exclusive, _dlg_open), ordre SD puis nouveaux puis MAJ Recalbox. v20 (2026-10-06) : la proposition « mettre la carte SD a jour depuis la Recalbox » n etait faite que sur le papier : SANS carte SD detectee la fenetre compare la Recalbox au DOSSIER DE TRAVAIL du toolkit (%LOCALAPPDATA%\\Temp\\RecalBoxDMD, copies du paquet GitHub du 04/10) et parlait de « carte SD » (constate par l utilisateur : « comment il peut savoir ce qu il y a sur la SD vu qu elle est dans le DMD ? »). Elle n est plus proposee que si la carte SD du DMD est detectee ; sinon un message du journal l explique. v19 (2026-10-06) : le JOURNAL du bas etait ecrase (2 lignes visibles sur 8 a la taille d ouverture 940x640, constate par l utilisateur) : il est maintenant empile EN BAS AVANT le tableau (il garde sa hauteur, c est le tableau qui se reduit), 10 lignes + barre de defilement, fenetre ouverte en 940x760 avec taille minimale 820x620. v18 (2026-10-05) : LA RECALBOX EST LA REFERENCE (le hub et le paquet GitHub peuvent etre en retard : Dashboard-X 1.4 publie, 1.5 installee, avec des logos francais renommes en @fr) : un theme installe sur la Recalbox est converti DEPUIS SA COPIE (le hub ne sert que de repli, theme absent de la Recalbox) ; son etat vient de la Recalbox (empreinte des logos), jamais du paquet GitHub ; la comparaison SD <-> paquet GitHub ne s applique plus qu aux themes non installes sur la Recalbox ; a l ouverture, proposition de mettre a jour depuis la Recalbox les themes dont la copie de la SD differe. v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
 
 
 Verifie les themes (theme-hub + themes installes sur la Recalbox), convertit leurs logos de systeme en .raw565 pour la
@@ -9,6 +9,8 @@ Moteur : theme_logos.py (aucune logique ici, seulement l'interface). Ouverte par
 Dependances (en plus du toolkit) : resvg-py, numpy, pillow. Si absentes : message explicite, rien d'autre ne casse.
 """
 import os
+import shutil
+import time
 import queue
 import re
 import threading
@@ -49,9 +51,9 @@ T = {
         "detecting": "Recherche de la Recalbox et du hub…",
         "convert": "Convertir la sélection",
         "preview": "Aperçu",
-        "copy": "Copier vers la SD…",
+        "copy": "Copier vers la SD",
         "open_out": "Ouvrir le dossier",
-        "col_theme": "Thème", "col_source": "Source", "col_state": "État", "col_variants": "Variantes (langues | consoles)", "col_detail": "Détail",
+        "col_theme": "Thème", "col_source": "Source", "col_state": "État", "col_variants": "Langues | zones", "col_detail": "Détail",
         "src_rb": "Recalbox", "src_hub": "hub", "src_both": "Recalbox + hub",
         "deps_missing": "Dépendances manquantes pour la conversion des logos de thème :\n{err}\n\nInstallez-les avec :\npip install resvg-py numpy pillow",
         "no_sel": "Sélectionnez au moins un thème dans la liste.",
@@ -65,6 +67,8 @@ T = {
         "copy_confirm": "Copier {n} thème(s) ({size} Mo) vers {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copie de {name} vers {drive}…",
         "copy_done": "Copie terminée ({n} thème(s)). Éjectez la carte avant de la retirer.",
+        "pending_log": "{n} thème(s) préparé(s) en attente de copie vers la SD : {names}. Insérez la carte puis utilisez « Copier vers la SD » (la copie reprend là où elle s'est arrêtée).",
+        "copy_resume": "Copie vers la SD interrompue pour {name} : elle reprendra au prochain « Copier vers la SD ».",
         "check_hint": "La liste réunit le hub (catalogue officiel en ligne), les thèmes installés sur la Recalbox et ce que contient la carte SD du DMD (versions lues dans chaque dossier de thème). Les conversions sont écrites sur la carte SD ; sans carte détectée, le dossier de travail du toolkit sert de transit (il peut être vidé par Windows). Orange = plus ancien que le hub ou le paquet, version inconnue, ou langue/région modifiée (à mettre à jour) ; bleu = jamais converti.",
         "ok": "OK", "close": "Fermer", "sample": "Planche de contrôle — {name}",
         "states": {"NOUVEAU": "NOUVEAU", "MAJ": "MISE À JOUR", "A JOUR": "À JOUR", "SANS LOGOS": "SANS LOGOS",
@@ -102,9 +106,9 @@ T = {
         "detecting": "Looking for the Recalbox and the hub…",
         "convert": "Convert selection",
         "preview": "Preview",
-        "copy": "Copy to SD…",
+        "copy": "Copy to SD",
         "open_out": "Open folder",
-        "col_theme": "Theme", "col_source": "Source", "col_state": "Status", "col_variants": "Variants (languages | consoles)", "col_detail": "Details",
+        "col_theme": "Theme", "col_source": "Source", "col_state": "Status", "col_variants": "Languages | regions", "col_detail": "Details",
         "src_rb": "Recalbox", "src_hub": "hub", "src_both": "Recalbox + hub",
         "deps_missing": "Missing dependencies for theme logo conversion:\n{err}\n\nInstall them with:\npip install resvg-py numpy pillow",
         "no_sel": "Select at least one theme in the list.",
@@ -118,6 +122,8 @@ T = {
         "copy_confirm": "Copy {n} theme(s) ({size} MB) to {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copying {name} to {drive}…",
         "copy_done": "Copy finished ({n} theme(s)). Eject the card before removing it.",
+        "pending_log": "{n} prepared theme(s) waiting to be copied to the SD card: {names}. Insert the card, then use \"Copy to SD\" (the copy resumes where it stopped).",
+        "copy_resume": "Copy to the SD card interrupted for {name}: it will resume at the next \"Copy to SD\".",
         "check_hint": "The list combines the hub (official online catalogue), the themes installed on the Recalbox and what the DMD SD card contains (versions read from each theme folder). Conversions are written to the SD card; with no card detected, the toolkit working folder is used as a staging area (Windows may clear it). Orange = older than the hub or the package, unknown version, or language/region changed (to update); blue = never converted.",
         "ok": "OK", "close": "Close", "sample": "Check sheet — {name}",
         "states": {"NOUVEAU": "NEW", "MAJ": "UPDATE", "A JOUR": "UP TO DATE", "SANS LOGOS": "NO LOGOS",
@@ -155,9 +161,9 @@ T = {
         "detecting": "Buscando la Recalbox y el hub…",
         "convert": "Convertir selección",
         "preview": "Vista previa",
-        "copy": "Copiar a la SD…",
+        "copy": "Copiar a la SD",
         "open_out": "Abrir carpeta",
-        "col_theme": "Tema", "col_source": "Origen", "col_state": "Estado", "col_variants": "Variantes (idiomas | consolas)", "col_detail": "Detalle",
+        "col_theme": "Tema", "col_source": "Origen", "col_state": "Estado", "col_variants": "Idiomas | zonas", "col_detail": "Detalle",
         "src_rb": "Recalbox", "src_hub": "hub", "src_both": "Recalbox + hub",
         "deps_missing": "Faltan dependencias para convertir los logos de tema:\n{err}\n\nInstálelas con:\npip install resvg-py numpy pillow",
         "no_sel": "Seleccione al menos un tema de la lista.",
@@ -171,6 +177,8 @@ T = {
         "copy_confirm": "¿Copiar {n} tema(s) ({size} MB) a {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copiando {name} a {drive}…",
         "copy_done": "Copia terminada ({n} tema(s)). Expulse la tarjeta antes de retirarla.",
+        "pending_log": "{n} tema(s) preparado(s) pendiente(s) de copiar a la SD: {names}. Inserta la tarjeta y usa \"Copiar a la SD\" (la copia continúa donde se detuvo).",
+        "copy_resume": "Copia a la SD interrumpida para {name}: continuará en el próximo \"Copiar a la SD\".",
         "check_hint": "La lista reúne el hub (catálogo oficial en línea), los temas instalados en la Recalbox y lo que contiene la tarjeta SD del DMD (versiones leídas en cada carpeta de tema). Las conversiones se escriben en la tarjeta SD; sin tarjeta detectada, la carpeta de trabajo del toolkit sirve de tránsito (Windows puede vaciarla). Naranja = más antiguo que el hub o el paquete, versión desconocida, o idioma/región modificados (a actualizar); azul = nunca convertido.",
         "ok": "OK", "close": "Cerrar", "sample": "Hoja de control — {name}",
         "states": {"NOUVEAU": "NUEVO", "MAJ": "ACTUALIZAR", "A JOUR": "AL DÍA", "SANS LOGOS": "SIN LOGOS",
@@ -253,6 +261,7 @@ class ThemeLogosWindow:
         self.btn_convert = self._btn(bar, tr["convert"], self._on_convert, action=True)
         self.btn_preview = self._btn(bar, tr["preview"], self._on_preview)
         self.btn_copy = self._btn(bar, tr["copy"], self._on_copy)
+        self._refresh_copy_button()
         self._btn(bar, tr["open_out"], self._on_open_out)
 
         tk.Label(w, text=tr["check_hint"], bg=self.bg, fg="#555555", wraplength=900, justify="left").pack(anchor="w", padx=12)
@@ -318,6 +327,8 @@ class ThemeLogosWindow:
                     self._set_pct(a[0])
                 elif kind == "rowdone":
                     self._row_done(a[0], a[1])
+                elif kind == "rowcopyfail":
+                    self._row_copyfail(a[0])
                 elif kind == "sd_updates":
                     self.win.after(300, self._propose_sd_update)
                 elif kind == "rows":
@@ -346,8 +357,9 @@ class ThemeLogosWindow:
 
     def _set_busy(self, on):
         self.busy = on
-        for b in (self.btn_check, self.btn_update, self.btn_convert, self.btn_copy):
+        for b in (self.btn_check, self.btn_update, self.btn_convert):
             b.config(state="disabled" if on else "normal")
+        self._refresh_copy_button()
         try:
             if on:
                 if not self._pbar_anim:       # attente sans avancement connu : barre qui defile
@@ -374,6 +386,73 @@ class ThemeLogosWindow:
 
     def _log(self, s):
         self._post("log", str(s))
+
+    # ------------------------------------------------------------------ v28 : preparation puis copie avec reprise
+    # Un theme est TOUJOURS prepare dans le dossier de travail (conversion ou telechargement du paquet), puis copie sur la carte SD.
+    # _pending/<theme>.json = « prepare, pas encore (entierement) copie » ; _pending/<theme>_markers/ = _source.json / _package.json mis de cote : ils sont copies EN DERNIER
+    # (et l'ancien marqueur de la carte est retire AVANT) -> une copie interrompue (carte retiree, plantage, erreur) laisse un theme « version inconnue » donc a mettre a jour,
+    # jamais un theme a moitie ecrit declare a jour. La copie sait reprendre : fichiers ecrits de facon atomique, deja copies = sautes (meme taille).
+    MARKERS = ("_source.json", "_package.json")
+
+    def _pending_dir(self):
+        return self.work_root / "_pending"
+
+    def _pending_names(self):
+        d = self._pending_dir()
+        try:
+            return sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json") and (self.work_root / f[:-5]).is_dir())
+        except OSError:
+            return []
+
+    def _refresh_copy_button(self):
+        try:
+            n = len(self._pending_names())
+            self.btn_copy.config(text=f"{self.tr['copy']} ({n})", state="normal" if (n and not self.busy) else "disabled")
+        except (tk.TclError, AttributeError):
+            pass
+
+    def _stage_done(self, name):
+        """Theme pret dans le dossier de travail : marqueurs mis de cote, journal « en attente de copie » ecrit."""
+        import json
+        theme = self.work_root / name
+        mk = self._pending_dir() / (name + "_markers")
+        shutil.rmtree(mk, ignore_errors=True)
+        mk.mkdir(parents=True, exist_ok=True)
+        for m in self.MARKERS:
+            if (theme / m).exists():
+                shutil.move(str(theme / m), str(mk / m))
+        (self._pending_dir() / (name + ".json")).write_text(json.dumps({"theme": name, "staged": time.strftime("%Y-%m-%d %H:%M:%S")}), encoding="utf-8")
+
+    def _publish_to_sd(self, name, root, progress=None):
+        """Copie le theme prepare vers <root>/systems/_defaults/_themes/<name> (reprise possible), marqueurs en dernier, puis efface le journal. Leve RuntimeError si incomplet."""
+        dst = Path(root) / "systems" / "_defaults" / "_themes" / name
+        dst.mkdir(parents=True, exist_ok=True)
+        for m in self.MARKERS:                     # ancien marqueur retire : tant que la copie n'est pas finie, la carte ne pretend pas etre a jour
+            try:
+                (dst / m).unlink()
+            except FileNotFoundError:
+                pass
+        copied, failed, interrupted = self.tkmod._copy_to_drive(self.work_root / name, str(dst), True, progress_cb=progress)
+        if failed or interrupted:
+            raise RuntimeError(f"copie incomplète ({copied} fichier(s) copié(s), {len(failed)} échec(s)" + (", carte inaccessible" if interrupted else "") + ")")
+        mk = self._pending_dir() / (name + "_markers")
+        for m in self.MARKERS:
+            if (mk / m).exists():
+                tmp = dst / (m + ".part")
+                shutil.copyfile(str(mk / m), str(tmp))
+                os.replace(str(tmp), str(dst / m))
+        try:
+            (self._pending_dir() / (name + ".json")).unlink()
+        except FileNotFoundError:
+            pass
+        shutil.rmtree(mk, ignore_errors=True)
+        return copied
+
+    def _publish_progress(self, label, i, n):
+        def cb(_kind, done, total, _name, _i=i, _n=n):
+            frac = (done / total) if total else 1.0
+            self._post("pct", 100.0 * (_i + frac) / _n)
+        return cb
 
     def _on_close(self):
         try:
@@ -407,6 +486,9 @@ class ThemeLogosWindow:
             self._post("rb", path)
             self._log(f"Recalbox détectée : {path}")
         self._resolve_target()
+        pend = self._pending_names()
+        if pend:      # v28 : themes prepares lors d'une session precedente (plantage, carte retiree...) : pas perdus, a copier
+            self._log(self.tr["pending_log"].format(n=len(pend), names=", ".join(pend)))
         self._sd_check(lang)       # 1) carte SD <-> paquet GitHub (propose la MAJ de la SD)
         self._post("busy", False)
         self._post("recheck")      # 2) actualisation automatique a l'ouverture (hub + Recalbox + etat des conversions)
@@ -534,7 +616,10 @@ class ThemeLogosWindow:
         """{"lang": ["fr"], "region": ["eu", "jp"]} -> 'fr  |  eu, jp' ('?' = inconnu, '—' = aucune)."""
         if not v:
             return "?"
-        return (", ".join(v.get("lang", [])) or "—") + "  |  " + (", ".join(v.get("region", [])) or "—")
+        # v28 : TOUTES les langues et zones presentes, base comprise (la base d'un theme converti est EN / US : voir theme_logos prefer_keys)
+        langs = ["en"] + [x for x in v.get("lang", []) if x != "en"]
+        zones = ["us"] + [x for x in v.get("region", []) if x != "us"]
+        return ", ".join(langs) + "  |  " + ", ".join(zones)
 
     def _apply_package_state(self, merged, lang):
         """Themes de la carte SD plus anciens que le paquet GitHub (ou de version inconnue) : etat MAJ dans le tableau."""
@@ -618,6 +703,7 @@ class ThemeLogosWindow:
             tag = {"MAJ": "maj", "NOUVEAU": "new"}.get(r["state"])
             self.tree.insert("", "end", iid=folder, tags=(tag,) if tag else (), values=self._row_values(folder, r))
         self._refresh_update_count()
+        self._refresh_copy_button()
 
     def _row_values(self, folder, r):
         hubc = (f"v{r['hub_version']}" if re.fullmatch(r"[\d.]+", str(r["hub_version"])) else "✓") if r["hub"] and r["hub_version"] is not None else ("✓" if r["hub"] else "—")
@@ -626,6 +712,18 @@ class ThemeLogosWindow:
     def _refresh_update_count(self):
         n = sum(1 for r in self.rows.values() if r["state"] == "MAJ")
         self.btn_update.config(text=f"{self.tr['update']} ({n})")
+
+    def _row_copyfail(self, folder):
+        """v28 : theme prepare mais copie interrompue : la ligne le dit (il reste a mettre a jour) ; le bouton « Copier vers la SD (n) » reprend."""
+        r = self.rows.get(folder)
+        if r:
+            r["detail"] = "préparé, copie vers la SD à reprendre"
+            try:
+                if self.tree.exists(folder):
+                    self.tree.item(folder, values=self._row_values(folder, r))
+            except tk.TclError:
+                pass
+        self._refresh_copy_button()
 
     def _row_done(self, folder, detail):
         """v27 : theme termine (converti / telecharge, et copie sur la SD) : sa ligne passe tout de suite a « A JOUR » sans attendre la fin du lot."""
@@ -642,6 +740,7 @@ class ThemeLogosWindow:
         except tk.TclError:
             pass
         self._refresh_update_count()
+        self._refresh_copy_button()
 
     def _propose_new_rb(self):
         """Themes installes sur la Recalbox (par l'utilisateur) et jamais convertis : propose de les convertir (une seule fois par theme)."""
@@ -708,12 +807,20 @@ class ThemeLogosWindow:
                 self._post("status", self.tr["sd_updating"].format(drive=self.sd_root.rstrip(chr(92))) + f" — {f} ({i + 1}/{total_n})")
                 self._post("pct", 100.0 * i / total_n)
                 try:
-                    n = self.tkmod.download_theme_logos(Path(self.sd_root), progress_cb=None, listen_keyboard=False, lang=lang, themes=[name], force=True)
+                    shutil.rmtree(self.work_root / name, ignore_errors=True)      # v28 : telechargement d'abord dans le dossier de travail (jamais directement sur la carte)
+                    n = self.tkmod.download_theme_logos(Path(self.sd_dir), progress_cb=None, listen_keyboard=False, lang=lang, themes=[name], force=True)
+                    if n <= 0 or not (self.work_root / name / "_package.json").exists():
+                        raise RuntimeError("téléchargement incomplet (relancez la mise à jour)")
                     self._log(f"{f} : {self.tr['sd_updated'].format(n=n)}")
-                    if n > 0:
-                        self._post("rowdone", f, "téléchargé depuis le paquet GitHub")
+                    self._stage_done(name)
+                    copied = self._publish_to_sd(name, self.sd_root, self._publish_progress("copy", i, total_n))
+                    self._log(f"→ carte SD {self.sd_root.rstrip(chr(92))} : {copied} fichier(s) copié(s)")
+                    self._post("rowdone", f, "téléchargé depuis le paquet GitHub et copié sur la carte SD")
                 except Exception as e:
                     self._log(f"ÉCHEC mise à jour de {f} depuis le paquet : {type(e).__name__}: {e}")
+                    if (self._pending_dir() / (name + ".json")).exists():
+                        self._log(self.tr["copy_resume"].format(name=f))
+                        self._post("rowcopyfail", f)
         if conv:
             self._convert_worker(conv, rb, prefer, True, False)      # termine par busy False + actualisation
         else:
@@ -826,18 +933,24 @@ class ThemeLogosWindow:
                     self._post("status", self.tr["converting"].format(name=_name) + (f"  ({_idx + 1}/{_n})" if _n > 1 else "") + f" — {phase} {pct:.0f} %")
                 tl.convert_theme(src, out, self.known, log=self._log, hub_info=hub_info, source_label=label, prefer=prefer,
                                  embedded=bool(label == "hub" and folder in tl.SYSTEM_THEMES), progress=_prog)     # v23 : themes systeme Recalbox -> + logos embarques (comme sur la Recalbox)
-                if self.on_sd:      # recopie immediate sur la carte SD du DMD (reference des etats)
-                    dst = os.path.join(self.sd_root, "systems", "_defaults", "_themes", tl.theme_dir_name(folder))
-                    os.makedirs(dst, exist_ok=True)
-                    copied, failed, interrupted = self.tkmod._copy_to_drive(Path(out), dst, True)
-                    self._log(f"→ carte SD {self.sd_root.rstrip(chr(92))} : {copied} fichier(s) copié(s), {len(failed)} échec(s)")
-                    if failed or interrupted:
-                        raise RuntimeError("copie vers la carte SD incomplète")
                 if rf is not None:
                     self._log(f"téléchargé : {rf.fetched / 1e6:.1f} Mo sur {rf.size / 1e6:.0f} Mo")
+                tdir = tl.theme_dir_name(folder)
+                self._stage_done(tdir)       # v28 : prepare dans le dossier de travail ; la copie sur la carte (reprenable) vient ensuite
+                if self.on_sd:
+                    self._post("status", self.tr["copying"].format(name=folder, drive=self.sd_root.rstrip(chr(92))))
+                    try:
+                        copied = self._publish_to_sd(tdir, self.sd_root, self._publish_progress("copy", idx, len(folders)))
+                        self._log(f"→ carte SD {self.sd_root.rstrip(chr(92))} : {copied} fichier(s) copié(s)")
+                    except Exception as e:
+                        self._log(f"ÉCHEC copie {folder} : {e}")
+                        self._log(self.tr["copy_resume"].format(name=folder))
+                        ko += 1
+                        self._post("rowcopyfail", folder)
+                        continue
                 ok += 1
                 last_ok = folder
-                self._post("rowdone", folder, "converti à l'instant" + (" (copié sur la carte SD)" if self.on_sd else ""))
+                self._post("rowdone", folder, "converti à l'instant" + (" (copié sur la carte SD)" if self.on_sd else " (à copier sur la carte SD)"))
             except Exception as e:
                 ko += 1
                 self._log(f"ÉCHEC {folder} : {e}")
@@ -887,13 +1000,9 @@ class ThemeLogosWindow:
     def _on_copy(self):
         if self.busy:
             return
-        sel = self._selected()
-        if not sel:
-            return
-        names = [self.tl.theme_dir_name(f) for f in sel]
-        missing = [n for n in names if not (self.work_root / n).is_dir()]
-        if missing:
-            messagebox.showinfo(self.tr["title"], self.tr["no_conv"] + "\n" + ", ".join(missing), parent=self.win)
+        names = self._pending_names()
+        if not names:
+            self._refresh_copy_button()
             return
         try:
             drives = self.tkmod._list_removable_drives_ex()
@@ -902,11 +1011,11 @@ class ThemeLogosWindow:
         if not drives:
             messagebox.showinfo(self.tr["title"], self.tr["no_drive"], parent=self.win)
             return
-        letter = self._pick_drive(drives)
+        letter = self._pick_drive(drives) if not self.on_sd else self.sd_root
         if not letter:
             return
         size = sum(f.stat().st_size for n in names for f in (self.work_root / n).rglob("*") if f.is_file()) / 1e6
-        if not messagebox.askyesno(self.tr["title"], self.tr["copy_confirm"].format(n=len(names), size=f"{size:.1f}", drive=letter), parent=self.win):
+        if not messagebox.askyesno(self.tr["title"], self.tr["copy_confirm"].format(n=len(names), size=f"{size:.1f}", drive=letter.rstrip("\\")), parent=self.win):
             return
         self._post("busy", True)
         threading.Thread(target=self._copy_worker, args=(names, letter), daemon=True).start()
@@ -934,16 +1043,20 @@ class ThemeLogosWindow:
 
     def _copy_worker(self, names, letter):
         n_ok = 0
-        for name in names:
-            self._post("status", self.tr["copying"].format(name=name, drive=letter))
+        for k, name in enumerate(names):
+            self._post("status", self.tr["copying"].format(name=name, drive=letter.rstrip("\\")) + (f"  ({k + 1}/{len(names)})" if len(names) > 1 else ""))
+            self._post("pct", 100.0 * k / len(names))
             try:
-                dst = f"{letter}\\systems\\_defaults\\_themes\\{name}"
-                os.makedirs(dst, exist_ok=True)
-                copied, failed, interrupted = self.tkmod._copy_to_drive(self.work_root / name, dst, True)
-                self._log(f"{name} : {copied} fichier(s) copié(s), {len(failed)} échec(s)" + (" — INTERROMPU" if interrupted else ""))
-                if not failed and not interrupted:
-                    n_ok += 1
+                copied = self._publish_to_sd(name, letter, self._publish_progress("copy", k, len(names)))
+                self._log(f"{name} : {copied} fichier(s) copié(s)")
+                n_ok += 1
+                folder = next((f for f in self.rows if self.tl.theme_dir_name(f) == name), None)
+                if folder:
+                    self._post("rowdone", folder, "copié sur la carte SD")
             except Exception as e:
                 self._log(f"ÉCHEC copie {name} : {e}")
+                self._log(self.tr["copy_resume"].format(name=name))
+        self._post("pct", 100.0)
         self._post("status", self.tr["copy_done"].format(n=n_ok))
         self._post("busy", False)
+        self._post("recheck")
