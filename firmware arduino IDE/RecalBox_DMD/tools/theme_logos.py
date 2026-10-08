@@ -40,7 +40,7 @@ import urllib.request
 import zipfile
 
 W, H, SS = 128, 32, 8
-PIPELINE_VERSION = 14         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve ; v13 : une plaque noire doit contenir de la matiere non noire (Acclaim, Raizing embarques) ; v14 : emprise de la plaque, texte blanc sur plaque pleine, points blancs seulement en haute resolution (Raizing PNG)
+PIPELINE_VERSION = 15         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve ; v13 : une plaque noire doit contenir de la matiere non noire (Acclaim, Raizing embarques) ; v14 : emprise de la plaque, texte blanc sur plaque pleine, points blancs seulement en haute resolution (Raizing PNG) ; v15 : plaque « grande » = pourtour surtout de la matiere (rapport >= 3) au lieu de la quantite de matiere dans la boite (terminal de TEXTUAL ADVENTURE)
 # v5 -- logos dont les lettres sont separees par un trait sombre PLUS FIN qu'une LED (police pochoir de « 240p TEST SUITE » : sans ce traitement
 # « 2 », « P », « S », « E » deviennent des blocs pleins). Valeur = rayon d'elargissement en FRACTION DE LED (independant de la resolution de la
 # source) ; ne s'applique QU'AUX systemes listes ici : un filtre general abimerait les logos a traits fins.
@@ -275,6 +275,7 @@ def _black_plates(nb, white, achro, n_op, colored_share, op_mask=None, open_frac
     if not core.any():
         return empty, empty
     lab = _label(core)
+    ring = _dilate_square(nb, 2) & ~nb                                       # pourtour du noir : matiere (opaque) ou vide (transparent)
     plein = empty.copy()
     for i in range(1, int(lab.max()) + 1):
         m = lab == i
@@ -293,7 +294,12 @@ def _black_plates(nb, white, achro, n_op, colored_share, op_mask=None, open_frac
         k0, k1 = m.argmax(axis=0), h - 1 - m[::-1, :].argmax(axis=0)
         emp = (xs0 >= q0[:, None]) & (xs0 <= q1[:, None]) & ra[:, None] & (ys0 >= k0[None, :]) & (ys0 <= k1[None, :]) & ca[None, :]
         inner = float(((op_mask & ~nb) & emp).sum()) / max(1, int(emp.sum())) if op_mask is not None else 1.0   # matiere NON noire DANS l'emprise : une plaque en porte beaucoup (lettres de DRAGON, LYNX), un gros texte noir (Acclaim, « ing ») presque pas
-        large = colored_share >= min_colored and n_black >= big * n_op and inner >= 0.25
+        if op_mask is not None and colored_share >= min_colored and n_black >= big * n_op:       # plaque = bordee surtout par de la MATIERE (lettres, icones) ; un gros texte noir (Acclaim, « ing ») surtout par du VIDE : rapport mesure >= 6.7 (DRAGON, LYNX, VIC-20, terminal) contre <= 0.5
+            sl = (slice(max(0, ys.min() - R), ys.max() + 1 + R), slice(max(0, xs.min() - R), xs.max() + 1 + R))
+            edge_mat, edge_void = int((ring & op_mask)[sl].sum()), int((ring & ~op_mask)[sl].sum())
+            large = edge_mat >= 3.0 * max(1, edge_void)
+        else:
+            large = False
         if with_text and (inner < 0.12 or n < 0.6 * box):       # texte blanc SUR une plaque pleine (pilule CLASSICS) ; pas du texte blanc voisin d'un texte noir (RAIZING / « ing »)
             with_text = False
         if not (with_text or large):
