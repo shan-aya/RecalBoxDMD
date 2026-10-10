@@ -3,9 +3,25 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v11 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
+// Version actuelle : v14 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
 // a leurs emplacements dans le fichier et dans DECISIONS.md)
 //
+// v14e - 2026-10-04 - TAS : a l'ouverture d'une fenetre / partie vpinball le tas libre n'est que de ~12 Ko (mesure) ; 6 Ko de tampons + la file lwIP du flux ont fait planter la playlist (abort dans fopen). Les 3 tampons
+//   EMPRUNTENT desormais raw565FullBuf (8 192 o, deja alloue par le pipeline logos/GIF et RELU depuis la SD a chaque dessin : son contenu n'est jamais conserve) -> 0 octet de tas supplementaire. Le pipeline etant suspendu
+//   des le 1er paquet accepte, personne d'autre n'ecrit dedans pendant l'affichage. Repli : malloc si raw565FullBuf n'existe pas encore.
+// v14d - 2026-10-04 - COHABITATION Pinball + fenetre RA (idee utilisateur : VPX n'a pas de RetroAchievements, donc les deux usages ne se chevauchent jamais) : avec l'option fenetre RA, le flux UDP 3333 n'est accepte que
+//   (a) pendant une fenetre RA (alerte rendue par ES) ou (b) pendant une partie vpinball ANNONCEE par la Recalbox (« CMD=game ARG=vpinball/... » = contexte ouvert ; ferme par vpinball_end ou par toute autre commande
+//   game/system/default). La socket 3333 et les tampons ne sont ouverts que dans ces deux cas (tas). Sans l'option fenetre RA : comportement Pinball d'origine (ecoute permanente, tout paquet valide entre en mode).
+// v14c - 2026-10-04 - 2e cause du plantage (mesure : tas 13,6 Ko -> 5,4 Ko des que le flux d'ES arrive, meme sans tampons) : la FILE D'ATTENTE lwIP de la socket 3333 accumule les datagrammes non lus (~1,4 Ko chacun).
+//   En mode fenetre RA la socket n'est donc ouverte QUE pendant la fenetre (begin() a l'ouverture, stop() a la fermeture) ; hors fenetre ES recoit un « port inaccessible » et le tas reste intact.
+// v14b - 2026-10-04 - BUG REEL (test materiel DMD1 : abort() dans fopen() de la playlist, tas a 5,5 Ko) : les 3 tampons de reception (1500 + 2048 + 2400 octets) etaient alloues en permanence des le boot meme pour la
+//   seule fenetre RA -> le tas, deja tres juste, ne permettait plus d'ouvrir un fichier. En mode fenetre RA les tampons ne sont alloues QU'A L'OUVERTURE de la fenetre (echec = fenetre ignoree, aucun plantage)
+//   et liberes a sa fermeture ; hors fenetre les datagrammes d'ES sont jetes sans tampon (parsePacket + flush).
+// v14 - 2026-10-04 - safe-modify - FENETRE RA (prototype, option feat_ra_window) : en mode NORMAL (ni Pinball ni natif) l'ecoute UDP 3333 est ouverte mais les trames d'ES sont IGNOREES, sauf pendant une fenetre
+//   ouverte par « CMD=ra_window ARG=<ms> » (envoyee par dmd_achievement a chaque succes debloque) : la trame d'ES (badge + titre + points) passe alors par le meme chemin que le mode Pinball, puis le DMD reprend
+//   son affichage normal (webDmdResume) a la fin de la fenetre. Compteur de trames ignorees journalise ([RAWIN]).
+// v13 - 2026-10-02 - safe-modify - CLEAR SCREEN avant de laisser la main au flux ZeDMD (retour utilisateur : des restes de l'affichage de boot restaient en fond du DMD, le flux ZeDMD ne redessinant que les zones modifiees) : (1) enterVpinballModeFromBoot() efface l'ecran ; (2) en mode Recalbox natif, effacement UNIQUE juste avant le 1er paquet ZeDMD valide traite.
+// v12 - 2026-10-02 - safe-modify - MODE RECALBOX NATIF (recalboxNativeMode, config.ini recalbox_native_mode, option du menu web) : ecoute UDP ouverte meme sans feat_vpinball_dmd, PAS de sortie du mode sur silence (VPINBALL_MODE_TIMEOUT_MS ignore) et PAS de sortie sur CMD=vpinball_end -- l'ecran appartient en permanence au flux ZeDMD de la Recalbox (ES/libdmdutil).
 // v11 - 2026-09-20 - safe-modify - BUG REEL CORRIGE : REASSEMBLAGE des messages ZeDMD coupes entre 2 datagrammes (voir vpinballCarryBuf). Cause des fonds
 // colores en surimpression / textes absents sur les tables colorisees (Serum). Stats : recolles / perdus.
 //
@@ -103,6 +119,25 @@ static uint8_t *vpinballRecvBuf = nullptr;
 static uint8_t *vpinballDecompBuf = nullptr;
 
 bool vpinballModeActive = false;
+// v14 -- fenetre RA : voir l'en-tete. raWindowUntilMs = fin de la fenetre ouverte par CMD=ra_window ; raWindowActive = le mode d'affichage ES a ete ouvert PAR la fenetre (donc a refermer avec elle).
+unsigned long raWindowUntilMs = 0;
+bool raWindowActive = false;
+static uint32_t raWindowDropped = 0;            // trames ES ignorees depuis le dernier journal (fenetre fermee)
+static unsigned long raWindowDroppedLogMs = 0;
+static inline bool raWindowGateMode() { return featRaWindow && !recalboxNativeMode; }   // v14d -- n'exclut plus Pinball : voir le contexte vpinball
+bool g_pinballContext = false;   // v14d -- la Recalbox a annonce une partie vpinball (CMD=game ARG=vpinball/...)
+// Appelee a la reception de CMD=game / system / default (RecalBox_DMD.ino, boucle de vidage UDP) : met a jour le contexte vpinball.
+static void raNoteGameCommand(const char *pkt)
+{
+  if (!featRaWindow) return;
+  const bool pin = featVpinballDmd && (strstr(pkt, "ARG=vpinball") != nullptr);
+  if (pin != g_pinballContext)
+  {
+    g_pinballContext = pin;
+    Serial.println(pin ? "[RAWIN] contexte vpinball ouvert (partie annoncee par la Recalbox)" : "[RAWIN] contexte vpinball ferme");
+  }
+}
+static inline bool raWindowOpen() { return (long)(raWindowUntilMs - millis()) > 0; }
 static unsigned long vpinballLastPacketMs = 0;
 static uint32_t vpinballPktTotal = 0; // diagnostic
 #define VPINBALL_MODE_TIMEOUT_MS 5000
@@ -129,6 +164,7 @@ static void enterVpinballModeFromBoot()
   }
   vpinballModeActive = true;
   vpinballLastPacketMs = millis();
+  if (display) display->clearScreen(); // v13 -- plus de restes du boot en fond du flux ZeDMD
   Serial.println("[VPINBALL] mode actif (boot cible)");
 }
 
@@ -150,6 +186,8 @@ static void enterVpinballModeInPlace()
 static unsigned long vpinballNoEnterUntilMs = 0;
 void vpinballExitFromRecalbox()
 {
+  g_pinballContext = false;   // v14d
+  if (recalboxNativeMode) return; // v12 -- mode natif : l'ecran reste au flux Recalbox en permanence
   if (!vpinballModeActive) return;
   vpinballModeActive = false;
   vpinballNoEnterUntilMs = millis() + 3000;
@@ -164,6 +202,7 @@ static void exitVpinballMode()
   if (!vpinballModeActive) return;
   Serial.println("[VPINBALL] timeout -- retour a l'affichage normal (sans reboot)");
   vpinballModeActive = false;
+  raWindowActive = false;   // v14
   if (display) { display->clearScreen(); display->setBrightness8(screenBrightness); } // voir vpinballExitFromRecalbox()
   webDmdResume();
 }
@@ -237,15 +276,19 @@ static const uint8_t VPINBALL_FRAME[5] = {'F', 'R', 'A', 'M', 'E'}; // prefixe d
 // ressource sinon.
 void setupVpinballDmd()
 {
-  if (!featVpinballDmd) return;
+  if (!featVpinballDmd && !recalboxNativeMode && !featRaWindow) return; // v12 -- le mode natif ouvre aussi l'ecoute UDP ; v14 -- et la fenetre RA
   if (vpinballUdpStarted) return;
+  if (raWindowGateMode()) { Serial.println("[RAWIN] option active -- socket UDP 3333 et tampons ouverts seulement pendant les fenetres"); return; }   // v14c
   // v4 -- buffers alloues UNE FOIS ici (heap encore sain au boot) : voir le
   // commentaire "MODE PINBALL SANS REBOOT" plus haut. Echec -> repli reboot.
-  if (!vpinballRecvBuf) vpinballRecvBuf = (uint8_t*)malloc(VPINBALL_DMD_RECV_BUF_SIZE);
-  if (!vpinballDecompBuf) vpinballDecompBuf = (uint8_t*)malloc(VPINBALL_DMD_DECOMP_BUF_SIZE);
-  if (!vpinballCarryBuf) vpinballCarryBuf = (uint8_t*)malloc(VPINBALL_DMD_CARRY_BUF_SIZE); // v11 -- absent = pas de reassemblage (ancien comportement)
-  if (!vpinballRecvBuf || !vpinballDecompBuf)
-    Serial.println("[VPINBALL] echec malloc buffers -- repli reboot cible");
+  if (!raWindowGateMode())   // v14b -- mode fenetre RA : tampons alloues a l'ouverture de la fenetre seulement (voir raBuffersAcquire)
+  {
+    if (!vpinballRecvBuf) vpinballRecvBuf = (uint8_t*)malloc(VPINBALL_DMD_RECV_BUF_SIZE);
+    if (!vpinballDecompBuf) vpinballDecompBuf = (uint8_t*)malloc(VPINBALL_DMD_DECOMP_BUF_SIZE);
+    if (!vpinballCarryBuf) vpinballCarryBuf = (uint8_t*)malloc(VPINBALL_DMD_CARRY_BUF_SIZE); // v11 -- absent = pas de reassemblage (ancien comportement)
+    if (!vpinballRecvBuf || !vpinballDecompBuf)
+      Serial.println("[VPINBALL] echec malloc buffers -- repli reboot cible");
+  }
   if (vpinballUdp.begin(VPINBALL_DMD_UDP_PORT))
   {
     vpinballUdpStarted = true;
@@ -414,6 +457,13 @@ static void vpinballProcessPacket(const uint8_t *buf, int len)
   if (!vpinballModeActive)
   {
     if ((long)(millis() - vpinballNoEnterUntilMs) < 0) return; // paquet retardataire apres vpinball_end
+    if (raWindowGateMode())
+    {
+      // v14 -- mode normal + option fenetre RA : une trame d'ES n'est acceptee que pendant la fenetre
+      if (raWindowOpen() && !g_pinballContext) { raWindowActive = true; Serial.println("[RAWIN] fenetre ouverte -- affichage de la trame d'ES"); }
+      else if (g_pinballContext) { raWindowActive = false; Serial.println("[RAWIN] partie vpinball annoncee -- affichage du flux de la table"); }
+      else { raWindowDropped++; return; }
+    }
     enterVpinballModeInPlace();
   }
   vpinballLastPacketMs = millis();
@@ -471,11 +521,84 @@ static void vpinballProcessPacket(const uint8_t *buf, int len)
   }
 }
 
+// v14b -- tampons de la fenetre RA : alloues a l'ouverture, liberes a la fermeture. false = tas insuffisant (la fenetre est alors abandonnee).
+static bool raBorrowed = false;   // v14e -- les tampons pointent dans raw565FullBuf : ne JAMAIS les free()
+static bool raBuffersAcquire()
+{
+  if (vpinballRecvBuf && vpinballDecompBuf) return true;
+  if (raw565FullBuf && (VPINBALL_DMD_RECV_BUF_SIZE + VPINBALL_DMD_DECOMP_BUF_SIZE + VPINBALL_DMD_CARRY_BUF_SIZE) <= 128 * 32 * 2)
+  {
+    uint8_t *base = (uint8_t*)raw565FullBuf;
+    vpinballRecvBuf = base;
+    vpinballDecompBuf = base + VPINBALL_DMD_RECV_BUF_SIZE;
+    vpinballCarryBuf = base + VPINBALL_DMD_RECV_BUF_SIZE + VPINBALL_DMD_DECOMP_BUF_SIZE;
+    vpinballCarryActive = false;
+    raBorrowed = true;
+    return true;
+  }
+  if (!vpinballRecvBuf) vpinballRecvBuf = (uint8_t*)malloc(VPINBALL_DMD_RECV_BUF_SIZE);
+  if (!vpinballDecompBuf) vpinballDecompBuf = (uint8_t*)malloc(VPINBALL_DMD_DECOMP_BUF_SIZE);
+  if (!vpinballCarryBuf) vpinballCarryBuf = (uint8_t*)malloc(VPINBALL_DMD_CARRY_BUF_SIZE);   // absent = pas de reassemblage des messages coupes
+  if (!vpinballRecvBuf || !vpinballDecompBuf)
+  {
+    Serial.printf("[RAWIN] tas insuffisant pour la fenetre (libre=%u maxalloc=%u) -- fenetre abandonnee\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+    if (vpinballRecvBuf) { free(vpinballRecvBuf); vpinballRecvBuf = nullptr; }
+    if (vpinballDecompBuf) { free(vpinballDecompBuf); vpinballDecompBuf = nullptr; }
+    if (vpinballCarryBuf) { free(vpinballCarryBuf); vpinballCarryBuf = nullptr; }
+    return false;
+  }
+  vpinballCarryActive = false;
+  return true;
+}
+static void raBuffersRelease()
+{
+  if (raBorrowed)   // v14e -- emprunt : on rend simplement la memoire au pipeline (il relit tout depuis la SD au prochain dessin)
+  {
+    vpinballRecvBuf = vpinballDecompBuf = vpinballCarryBuf = nullptr;
+    vpinballCarryActive = false;
+    raBorrowed = false;
+    return;
+  }
+  if (vpinballRecvBuf) { free(vpinballRecvBuf); vpinballRecvBuf = nullptr; }
+  if (vpinballDecompBuf) { free(vpinballDecompBuf); vpinballDecompBuf = nullptr; }
+  if (vpinballCarryBuf) { free(vpinballCarryBuf); vpinballCarryBuf = nullptr; }
+  vpinballCarryActive = false;
+}
+
+// v14c -- machine d'etat de la fenetre RA (mode fenetre uniquement) : a l'ouverture -> tampons + socket ; a la fermeture -> retour a l'affichage normal (resync Recalbox via webDmdResume), socket et tampons liberes.
+static void raWindowService()
+{
+  const bool open = raWindowOpen() || g_pinballContext;   // v14d -- fenetre RA OU partie vpinball annoncee
+  if (open && !vpinballUdpStarted)
+  {
+    if (!raBuffersAcquire()) { raWindowUntilMs = 0; return; }
+    if (vpinballUdp.begin(VPINBALL_DMD_UDP_PORT))
+    {
+      vpinballUdpStarted = true;
+      Serial.printf("[RAWIN] fenetre ouverte : socket 3333 + tampons (libre=%u maxalloc=%u)\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+    }
+    else { Serial.println("[RAWIN] echec ouverture socket 3333 -- fenetre abandonnee"); raBuffersRelease(); raWindowUntilMs = 0; }
+  }
+  else if (!open && vpinballUdpStarted && !(vpinballModeActive && !raWindowActive))   // v14d -- ne coupe pas une table en cours (sortie par vpinball_end / silence)
+  {
+    if (vpinballModeActive && raWindowActive)
+    {
+      Serial.println("[RAWIN] fin de la fenetre -- retour a l'affichage normal");
+      exitVpinballMode();
+    }
+    vpinballUdp.stop();
+    vpinballUdpStarted = false;
+    raBuffersRelease();
+    Serial.printf("[RAWIN] socket 3333 et tampons liberes (libre=%u maxalloc=%u)\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+  }
+}
+
 // v1 -- a appeler depuis loop() a chaque iteration (no-op si le flag est
 // desactive ou si begin() a echoue) -- meme convention que le drainage
 // dmdUdp existant plus haut dans ce fichier.
 void pollVpinballUdp()
 {
+  if (raWindowGateMode()) raWindowService();   // v14c
   if (!vpinballUdpStarted) return;
   if (vpinballModeActive)
   {
@@ -503,9 +626,16 @@ void pollVpinballUdp()
   // v5 -- sortie du mode vpinball apres un silence prolonge (voir
   // enterVpinballMode()/exitVpinballMode() -- protocole ZeDMD sans signal
   // explicite de fin de partie, timeout = seule heuristique disponible).
-  if (vpinballModeActive && (millis() - vpinballLastPacketMs > VPINBALL_MODE_TIMEOUT_MS))
+  if (vpinballModeActive && !recalboxNativeMode && (millis() - vpinballLastPacketMs > VPINBALL_MODE_TIMEOUT_MS)) // v12 -- jamais de sortie sur silence en mode natif
   {
     exitVpinballMode();
+  }
+  if (raWindowGateMode()) raWindowService();   // v14c -- ouvre / ferme la socket et les tampons selon la fenetre
+  if (raWindowDropped > 0 && (millis() - raWindowDroppedLogMs) >= 10000)
+  {
+    raWindowDroppedLogMs = millis();
+    Serial.printf("[RAWIN] %u trames d'ES ignorees (fenetre fermee) heap=%u\n", (unsigned)raWindowDropped, (unsigned)ESP.getFreeHeap());
+    raWindowDropped = 0;
   }
   int packetSize;
   const int MAX_DRAIN_PER_CALL = 10;
@@ -546,6 +676,13 @@ void pollVpinballUdp()
     // 100% des vrais paquets. vpinballProcessPacket() cherche deja la synchro
     // n'importe ou dans le buffer, le prefixe y est saute tout seul.
     if (!vpinballCarryActive && (len < 5 || (memcmp(vpinballRecvBuf, VPINBALL_SYNC, 5) != 0 && memcmp(vpinballRecvBuf, VPINBALL_FRAME, 5) != 0))) continue; // bruit (sauf suite d'un message coupe, v11)
+    // v13 -- mode natif : 1 seul clear juste avant le 1er paquet ZeDMD valide (le mode est actif des le boot, donc pas de bascule en place qui efface).
+    static bool vpinballNativeFirstPktCleared = false;
+    if (recalboxNativeMode && !vpinballNativeFirstPktCleared)
+    {
+      vpinballNativeFirstPktCleared = true;
+      if (display) display->clearScreen();
+    }
     const unsigned long tHandle = millis();
     vpinballProcessPacket(vpinballRecvBuf, len);
     const uint32_t dtHandle = (uint32_t)(millis() - tHandle);

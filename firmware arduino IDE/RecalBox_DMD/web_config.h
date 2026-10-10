@@ -3,7 +3,10 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v73
+// Version actuelle : v74
+//
+// v74 — 2026-10-11 — safe-modify — FUSION de la branche mode natif : case « Mode Recalbox natif » (recalbox_native_mode) et case « Alertes RetroAchievements d'ES » (feat_ra_window), aide d'adresse IP pour dmd.zedmd.wifi, pages grisees en mode natif (/native.js) ; conserves a cote de l'OTA, de la langue prioritaire et du retrait du Bluetooth. Textes FR/EN/ES.
+//
 //
 // v73 — 2026-10-05 — safe-modify — Section « Theme Recalbox » : nouvelle case « Langue prioritaire » (feat_lang_priority, defaut decoche, firmware v247) : coche = quand le theme n'a pas de variante pour la langue de la Recalbox, le DMD prefere l'image par defaut traduite aux logos de base du theme (peut differer de l'ecran de la Recalbox) ; decoche = le DMD affiche ce que la Recalbox affiche. Textes FR/EN/ES, /load, /save, config.ini, brouillon de page.
 //
@@ -13,6 +16,20 @@
 //
 // v71 — 2026-10-04 — safe-modify — MISE A JOUR OTA (firmware v244) : route POST /ota/start (declenche le redemarrage en mode mise a jour, bridge otaRequestFromWeb() de ota_update.h), GET /load expose
 //   ota_last, la reecriture complete de config.ini re-emet ota_last. L'interface (bouton, retrait de la case Bluetooth) vient a la phase 2.
+// --- Entrees de la branche dev/recalbox-native-mode (numerotees v71 / v72 sur cette branche) ---
+// Version actuelle : v72
+//
+// v72 — 2026-10-04 — safe-modify — Case « Alertes RetroAchievements d'ES (experimental) » (config.ini feat_ra_window, /load, /save, brouillon partage de l'accueil, redemarrage requis) : prototype de la fenetre RA,
+//   voir RecalBox_DMD.ino v244 / vpinball_dmd.h v14. /handshake actif aussi avec cette option. Textes FR/EN/ES.
+//
+// v71 — 2026-10-04 — safe-modify — MODE RECALBOX NATIF : sous la case, une aide AFFICHE L'ADRESSE a saisir dans la Recalbox (dmd.zedmd.wifi=<IP de cette page>) et conseille une IP FIXE.
+//   Constat du jour : les noms .local (mDNS) ne se resolvent PAS sur la Recalbox (nsswitch « files dns », sans nss-mdns -- meme recalbox.local echoue) ; le nom court passe par le DNS de la
+//   box (DHCP) mais l'entree peut etre perimee (dmd-marquee -> ancienne IP) ; et le nom par defaut de la Recalbox « zedmd-wifi » designe un VRAI ZeDMD s'il y en a un sur le reseau. Seule une
+//   adresse IP fixe est fiable. Textes FR/EN/ES dans NATIVE_JS.
+//
+// v68 — 2026-10-03 — safe-modify — FUSION de master dans la branche dev/recalbox-native-mode : les deux branches avaient pris les numeros v66 et v67 (ici v66/v67 du 2026-10-02 = mode natif ; les v66/v67 du 2026-10-03 ci-dessous = suivi du theme et version du firmware, issus de master).
+//
+//
 //
 // v70 — 2026-10-04 — safe-modify — Page d'accueil : avis « mettre a jour les scripts Recalbox » et consigne « lancez la boite a outils PC puis un Mode 9 ». GET /load expose scripts_bundle (version annoncee par
 //   dmd_udp_resync v11) et rb_age (secondes depuis le 1er paquet de la Recalbox) ; le navigateur compare scripts_bundle au champ « scripts » de manifest.json (deja lu pour le firmware). Scripts anciens (qui
@@ -36,6 +53,8 @@
 //   Recalbox pour les logos systeme (RecalBox_DMD.ino v234). Exposee par GET /load, ecrite dans config.ini, appliquee aussitot a la sauvegarde
 //   (themeApplyWanted()). Textes FR/EN/ES + aide (?).
 //
+// v67 — 2026-10-02 — safe-modify — MODE RECALBOX NATIF, suite (retour utilisateur) : tout ce qui ne fonctionne plus dans ce mode est GRISE/inactif (tuiles et liens Affichage-avance/Playlist/Horloge/Medias, controles de ces pages avec bandeau, Demarrage silencieux) et la case Mode Pinball est DECOCHEE+grisee (le mode natif la remplace) -- en direct des qu'on coche la case, sans attendre la sauvegarde. Script commun /native.js (route + PROGMEM NATIVE_JS) inclus dans les 6 pages ; /load renvoie feat_vpinball_dmd=0 en mode natif.
+// v66 — 2026-10-02 — safe-modify — MODE RECALBOX NATIF : case a cocher (page BASIC), chargee/enregistree via /load, /save et config.ini (recalbox_native_mode), /handshake actif aussi dans ce mode, confirmation avant activation (toutes les fonctions du firmware sont desactivees, l'ecran est pilote par la Recalbox seule). Textes fr/en/es.
 // v65 — 2026-09-13 — safe-modify — BUG REEL corrige (signale par
 //   l'utilisateur en plein diagnostic de la boucle AP : "dans le champ
 //   selectionner reseau il affiche 3 fois mon reseau 2.4ghz"). Cause :
@@ -877,6 +896,8 @@ extern bool   featDescriptionBrowse;
 extern bool   featRaIngame;
 extern bool   featRaBrowse;
 extern bool   featVpinballDmd; // v211, RecalBox_DMD.ino -- integration vpinball/libdmdutil
+extern bool   recalboxNativeMode; // v233, RecalBox_DMD.ino -- mode Recalbox natif
+extern bool   featRaWindow;       // v72, RecalBox_DMD.ino -- fenetre RA (prototype)
 extern int    featRepeatCycles;
 extern int    featRepeatBrowseCycles; // v111, RecalBox_DMD.ino
 extern int    featDwellSeconds;       // v111, RecalBox_DMD.ino
@@ -1042,6 +1063,10 @@ body{position:relative}
 <div class="row"><label data-i18n="lbl_silent_boot">D&eacute;marrage silencieux</label><span class="featinfo" onmouseenter="showFeatInfo('silent_boot')" onmouseleave="closeFeatInfo()">?</span><input id="silent_boot" type="checkbox"></div>
 <!-- Option Pinball (VPX) : SANS redemarrage du DMD au lancement d'une table (mode en place, depuis firmware v217) ; seul l'activation de l'option demande un redemarrage (setupVpinballDmd() ne s'execute qu'au boot). Sortie : fin de partie (endgame) ou 5 s sans image. v230 : cocher l'option = AUTORISE le script Recalbox dmd_vpx_config a modifier VPinballX-configgen.ini (la bulle "?" l'annonce en FR/EN/ES) ; l'etat est envoye a la Recalbox dans FEATURES (vpinball_dmd=0|1). -->
 <div class="row"><label data-i18n="lbl_vpinball">Mode Pinball (VPX)</label><span class="featinfo" onmouseenter="showFeatInfo('vpinball')" onmouseleave="closeFeatInfo()">?</span><input id="feat_vpinball_dmd" type="checkbox"></div>
+<!-- v66 : Mode Recalbox natif (redemarrage requis). Desactive TOUTES les fonctions du firmware, l'ecran est pilote par la Recalbox seule. -->
+<div class="row"><label data-i18n="lbl_native">Mode Recalbox natif</label><span class="featinfo" onmouseenter="showFeatInfo('native')" onmouseleave="closeFeatInfo()">?</span><input id="recalbox_native_mode" type="checkbox"></div>
+<!-- v72 : fenetre RA (prototype) : les alertes RetroAchievements rendues par EmulationStation (badge + titre) s'affichent sur le DMD en mode normal. Redemarrage requis. -->
+<div class="row"><label data-i18n="lbl_ra_window">Alertes RetroAchievements d'ES</label><span class="featinfo" onmouseenter="showFeatInfo('ra_window')" onmouseleave="closeFeatInfo()">?</span><input id="feat_ra_window" type="checkbox"></div>
 <div class="btn-row">
 <button type="button" class="hbtn btn-save" onclick="saveDisplay(false)" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
 <button type="button" class="hbtn btn-reboot" onclick="saveDisplay(true)" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
@@ -1079,9 +1104,9 @@ function showHelpModal(){
 }
 function closeHelpModal(){document.getElementById('helpBackdrop').classList.remove('show');}
 const MENU_I18N={
-fr:{title:'RecalBox DMD',tagline:'Configuration DMD',menu_basic:'&#x1F4A1; Affichage',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_clock:'&#x23F0; Horloge',menu_media:'&#x1F4BF; Médias',small_hint:'Page fractionnée pour un chargement rapide et fiable sur ESP32.',sec_display:'&#x1F4A1; Affichage',lbl_brightness:'Luminosité (%)',desc_brightness_live:'&#x1F4A1; Aperçu appliqué en direct sur l\'écran DMD.',lbl_silent_boot:'Démarrage silencieux',lbl_vpinball:'Mode Pinball (VPX)',btn_save:'&#x1F4BE; Enregistrer',btn_save_reboot:'&#x1F504; Enreg. &amp; Redémarrer',msg_saving:'Enregistrement...',msg_saved:'Enregistré',msg_net_error:'Erreur réseau',msg_rebooting:'Redémarrage...',cont_basic:'&#x1F4A1; Continuer : Affichage',cont_playlist:'&#x1F4BF; Continuer : Playlist',cont_network:'&#x1F4F6; Continuer : Wi-Fi',cont_clock:'&#x23F0; Continuer : Horloge',cont_media:'&#x1F4BF; Continuer : Médias',essential_wifi:'Wi-Fi',essential_playlist:'Playlist par défaut',essential_ip:'IP Recalbox',msg_essential_missing:'Attention : champ(s) essentiel(s) vide(s) : {fields}. Le DMD risque de ne pas fonctionner correctement. Continuer quand même ?',loading_text:'Chargement en cours...',fw_label:'Firmware',fw_new:'&#x2B06; Nouvelle version disponible : v{v}',fw_upd:'Mettre à jour',fw_usb:'ou par USB (Web Installer)',fw_ota_btn:'Mettre à jour maintenant (Wi-Fi)',ota_running:'Mise à jour en cours (environ 2 min). L\'écran du DMD s\'éteint un moment : ne coupez pas l\'alimentation.',ota_ok:'Mis à jour en v{v}. La page se recharge…',ota_uptodate:'Le DMD est déjà à jour.',ota_fail:'Échec de la mise à jour ({e}). Le DMD a gardé son ancien firmware.',ota_timeout:'Le DMD ne répond plus après 6 minutes. Vérifiez-le (alimentation, Wi-Fi) avant de réessayer.',fw_after:'Ensuite : lancez la boîte à outils PC et faites un Mode 9 (scripts Recalbox), puis redémarrez la Recalbox.',scr_new:'&#x2B06; Scripts Recalbox à mettre à jour : lancez la boîte à outils PC et faites un Mode 9, puis redémarrez la Recalbox.',scr_dl:'Télécharger la boîte à outils',...HELP_I18N.fr},
-en:{title:'RecalBox DMD',tagline:'DMD Configuration',menu_basic:'&#x1F4A1; Display',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_clock:'&#x23F0; Clock',menu_media:'&#x1F4BF; Media',small_hint:'Split page for fast, reliable loading on ESP32.',sec_display:'&#x1F4A1; Display',lbl_brightness:'Brightness (%)',desc_brightness_live:'&#x1F4A1; Live preview applied directly on the DMD screen.',lbl_silent_boot:'Silent boot',lbl_vpinball:'Pinball mode (VPX)',btn_save:'&#x1F4BE; Save',btn_save_reboot:'&#x1F504; Save &amp; Reboot',msg_saving:'Saving...',msg_saved:'Saved',msg_net_error:'Network error',msg_rebooting:'Rebooting...',cont_basic:'&#x1F4A1; Resume: Display',cont_playlist:'&#x1F4BF; Resume: Playlist',cont_network:'&#x1F4F6; Resume: Wi-Fi',cont_clock:'&#x23F0; Resume: Clock',cont_media:'&#x1F4BF; Resume: Media',essential_wifi:'Wi-Fi',essential_playlist:'Default playlist',essential_ip:'Recalbox IP',msg_essential_missing:'Warning: missing essential field(s): {fields}. The DMD may not work correctly. Continue anyway?',loading_text:'Loading...',fw_label:'Firmware',fw_new:'&#x2B06; New version available: v{v}',fw_upd:'Update',fw_usb:'or via USB (Web Installer)',fw_ota_btn:'Update now (Wi-Fi)',ota_running:'Update in progress (about 2 min). The DMD screen goes dark for a while: do not unplug the power.',ota_ok:'Updated to v{v}. Reloading the page…',ota_uptodate:'The DMD is already up to date.',ota_fail:'Update failed ({e}). The DMD kept its previous firmware.',ota_timeout:'The DMD has not answered for 6 minutes. Check it (power, Wi-Fi) before trying again.',fw_after:'Then: run the PC toolkit and do a Mode 9 (Recalbox scripts), then restart the Recalbox.',scr_new:'&#x2B06; Recalbox scripts need updating: run the PC toolkit and do a Mode 9, then restart the Recalbox.',scr_dl:'Download the toolkit',...HELP_I18N.en},
-es:{title:'RecalBox DMD',tagline:'Configuración DMD',menu_basic:'&#x1F4A1; Pantalla',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_clock:'&#x23F0; Reloj',menu_media:'&#x1F4BF; Medios',small_hint:'Página dividida para una carga rápida y fiable en ESP32.',sec_display:'&#x1F4A1; Pantalla',lbl_brightness:'Brillo (%)',desc_brightness_live:'&#x1F4A1; Vista previa aplicada en directo en la pantalla DMD.',lbl_silent_boot:'Arranque silencioso',lbl_vpinball:'Modo Pinball (VPX)',btn_save:'&#x1F4BE; Guardar',btn_save_reboot:'&#x1F504; Guardar y reiniciar',msg_saving:'Guardando...',msg_saved:'Guardado',msg_net_error:'Error de red',msg_rebooting:'Reiniciando...',cont_basic:'&#x1F4A1; Continuar: Pantalla',cont_playlist:'&#x1F4BF; Continuar: Playlist',cont_network:'&#x1F4F6; Continuar: Wi-Fi',cont_clock:'&#x23F0; Continuar: Reloj',cont_media:'&#x1F4BF; Continuar: Medios',essential_wifi:'Wi-Fi',essential_playlist:'Playlist por defecto',essential_ip:'IP de Recalbox',msg_essential_missing:'Atención: falta(n) campo(s) esencial(es): {fields}. Es posible que el DMD no funcione correctamente. ¿Continuar de todos modos?',loading_text:'Cargando...',fw_label:'Firmware',fw_new:'&#x2B06; Nueva versión disponible: v{v}',fw_upd:'Actualizar',fw_usb:'o por USB (Web Installer)',fw_ota_btn:'Actualizar ahora (Wi-Fi)',ota_running:'Actualización en curso (unos 2 min). La pantalla del DMD se apaga un rato: no corte la alimentación.',ota_ok:'Actualizado a v{v}. Recargando la página…',ota_uptodate:'El DMD ya está actualizado.',ota_fail:'Error en la actualización ({e}). El DMD conserva su firmware anterior.',ota_timeout:'El DMD no responde desde hace 6 minutos. Revíselo (alimentación, Wi-Fi) antes de reintentar.',fw_after:'Después: ejecute la caja de herramientas del PC y haga un Modo 9 (scripts de Recalbox), luego reinicie la Recalbox.',scr_new:'&#x2B06; Hay que actualizar los scripts de Recalbox: ejecute la caja de herramientas del PC y haga un Modo 9, luego reinicie la Recalbox.',scr_dl:'Descargar la caja de herramientas',...HELP_I18N.es}
+fr:{title:'RecalBox DMD',tagline:'Configuration DMD',menu_basic:'&#x1F4A1; Affichage',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_clock:'&#x23F0; Horloge',menu_media:'&#x1F4BF; Médias',small_hint:'Page fractionnée pour un chargement rapide et fiable sur ESP32.',sec_display:'&#x1F4A1; Affichage',lbl_brightness:'Luminosité (%)',desc_brightness_live:'&#x1F4A1; Aperçu appliqué en direct sur l\'écran DMD.',lbl_silent_boot:'Démarrage silencieux',lbl_vpinball:'Mode Pinball (VPX)',lbl_ra_window:'Alertes RetroAchievements d\'ES (expérimental)',lbl_native:'Mode Recalbox natif',confirm_native:'Le mode Recalbox natif DESACTIVE toutes les fonctions de ce firmware (playlist, hi-scores, infos, RetroAchievements, horloge, commandes des scripts) : l\'ecran sera pilote uniquement par la Recalbox. Seuls la page web, le WiFi et la mise a jour restent actifs. Redemarrage necessaire pour appliquer. Continuer ?',btn_save:'&#x1F4BE; Enregistrer',btn_save_reboot:'&#x1F504; Enreg. &amp; Redémarrer',msg_saving:'Enregistrement...',msg_saved:'Enregistré',msg_net_error:'Erreur réseau',msg_rebooting:'Redémarrage...',cont_basic:'&#x1F4A1; Continuer : Affichage',cont_playlist:'&#x1F4BF; Continuer : Playlist',cont_network:'&#x1F4F6; Continuer : Wi-Fi',cont_clock:'&#x23F0; Continuer : Horloge',cont_media:'&#x1F4BF; Continuer : Médias',essential_wifi:'Wi-Fi',essential_playlist:'Playlist par défaut',essential_ip:'IP Recalbox',msg_essential_missing:'Attention : champ(s) essentiel(s) vide(s) : {fields}. Le DMD risque de ne pas fonctionner correctement. Continuer quand même ?',loading_text:'Chargement en cours...',fw_label:'Firmware',fw_new:'&#x2B06; Nouvelle version disponible : v{v}',fw_upd:'Mettre à jour',fw_usb:'ou par USB (Web Installer)',fw_ota_btn:'Mettre à jour maintenant (Wi-Fi)',ota_running:'Mise à jour en cours (environ 2 min). L\'écran du DMD s\'éteint un moment : ne coupez pas l\'alimentation.',ota_ok:'Mis à jour en v{v}. La page se recharge…',ota_uptodate:'Le DMD est déjà à jour.',ota_fail:'Échec de la mise à jour ({e}). Le DMD a gardé son ancien firmware.',ota_timeout:'Le DMD ne répond plus après 6 minutes. Vérifiez-le (alimentation, Wi-Fi) avant de réessayer.',fw_after:'Ensuite : lancez la boîte à outils PC et faites un Mode 9 (scripts Recalbox), puis redémarrez la Recalbox.',scr_new:'&#x2B06; Scripts Recalbox à mettre à jour : lancez la boîte à outils PC et faites un Mode 9, puis redémarrez la Recalbox.',scr_dl:'Télécharger la boîte à outils',...HELP_I18N.fr},
+en:{title:'RecalBox DMD',tagline:'DMD Configuration',menu_basic:'&#x1F4A1; Display',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_clock:'&#x23F0; Clock',menu_media:'&#x1F4BF; Media',small_hint:'Split page for fast, reliable loading on ESP32.',sec_display:'&#x1F4A1; Display',lbl_brightness:'Brightness (%)',desc_brightness_live:'&#x1F4A1; Live preview applied directly on the DMD screen.',lbl_silent_boot:'Silent boot',lbl_vpinball:'Pinball mode (VPX)',lbl_ra_window:'ES RetroAchievements alerts (experimental)',lbl_native:'Native Recalbox mode',confirm_native:'Native Recalbox mode DISABLES every feature of this firmware (playlist, high scores, info screens, RetroAchievements, clock, script commands): the screen will be driven by Recalbox only. Only the web page, WiFi and updates stay active. A reboot is needed to apply. Continue?',btn_save:'&#x1F4BE; Save',btn_save_reboot:'&#x1F504; Save &amp; Reboot',msg_saving:'Saving...',msg_saved:'Saved',msg_net_error:'Network error',msg_rebooting:'Rebooting...',cont_basic:'&#x1F4A1; Resume: Display',cont_playlist:'&#x1F4BF; Resume: Playlist',cont_network:'&#x1F4F6; Resume: Wi-Fi',cont_clock:'&#x23F0; Resume: Clock',cont_media:'&#x1F4BF; Resume: Media',essential_wifi:'Wi-Fi',essential_playlist:'Default playlist',essential_ip:'Recalbox IP',msg_essential_missing:'Warning: missing essential field(s): {fields}. The DMD may not work correctly. Continue anyway?',loading_text:'Loading...',fw_label:'Firmware',fw_new:'&#x2B06; New version available: v{v}',fw_upd:'Update',fw_usb:'or via USB (Web Installer)',fw_ota_btn:'Update now (Wi-Fi)',ota_running:'Update in progress (about 2 min). The DMD screen goes dark for a while: do not unplug the power.',ota_ok:'Updated to v{v}. Reloading the page…',ota_uptodate:'The DMD is already up to date.',ota_fail:'Update failed ({e}). The DMD kept its previous firmware.',ota_timeout:'The DMD has not answered for 6 minutes. Check it (power, Wi-Fi) before trying again.',fw_after:'Then: run the PC toolkit and do a Mode 9 (Recalbox scripts), then restart the Recalbox.',scr_new:'&#x2B06; Recalbox scripts need updating: run the PC toolkit and do a Mode 9, then restart the Recalbox.',scr_dl:'Download the toolkit',...HELP_I18N.en},
+es:{title:'RecalBox DMD',tagline:'Configuración DMD',menu_basic:'&#x1F4A1; Pantalla',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_clock:'&#x23F0; Reloj',menu_media:'&#x1F4BF; Medios',small_hint:'Página dividida para una carga rápida y fiable en ESP32.',sec_display:'&#x1F4A1; Pantalla',lbl_brightness:'Brillo (%)',desc_brightness_live:'&#x1F4A1; Vista previa aplicada en directo en la pantalla DMD.',lbl_silent_boot:'Arranque silencioso',lbl_vpinball:'Modo Pinball (VPX)',lbl_ra_window:'Alertas RetroAchievements de ES (experimental)',lbl_native:'Modo Recalbox nativo',confirm_native:'El modo Recalbox nativo DESACTIVA todas las funciones de este firmware (playlist, puntuaciones, informacion, RetroAchievements, reloj, comandos de scripts): la pantalla sera controlada solo por Recalbox. Solo siguen activos la pagina web, el WiFi y las actualizaciones. Hace falta reiniciar. Continuar?',btn_save:'&#x1F4BE; Guardar',btn_save_reboot:'&#x1F504; Guardar y reiniciar',msg_saving:'Guardando...',msg_saved:'Guardado',msg_net_error:'Error de red',msg_rebooting:'Reiniciando...',cont_basic:'&#x1F4A1; Continuar: Pantalla',cont_playlist:'&#x1F4BF; Continuar: Playlist',cont_network:'&#x1F4F6; Continuar: Wi-Fi',cont_clock:'&#x23F0; Continuar: Reloj',cont_media:'&#x1F4BF; Continuar: Medios',essential_wifi:'Wi-Fi',essential_playlist:'Playlist por defecto',essential_ip:'IP de Recalbox',msg_essential_missing:'Atención: falta(n) campo(s) esencial(es): {fields}. Es posible que el DMD no funcione correctamente. ¿Continuar de todos modos?',loading_text:'Cargando...',fw_label:'Firmware',fw_new:'&#x2B06; Nueva versión disponible: v{v}',fw_upd:'Actualizar',fw_usb:'o por USB (Web Installer)',fw_ota_btn:'Actualizar ahora (Wi-Fi)',ota_running:'Actualización en curso (unos 2 min). La pantalla del DMD se apaga un rato: no corte la alimentación.',ota_ok:'Actualizado a v{v}. Recargando la página…',ota_uptodate:'El DMD ya está actualizado.',ota_fail:'Error en la actualización ({e}). El DMD conserva su firmware anterior.',ota_timeout:'El DMD no responde desde hace 6 minutos. Revíselo (alimentación, Wi-Fi) antes de reintentar.',fw_after:'Después: ejecute la caja de herramientas del PC y haga un Modo 9 (scripts de Recalbox), luego reinicie la Recalbox.',scr_new:'&#x2B06; Hay que actualizar los scripts de Recalbox: ejecute la caja de herramientas del PC y haga un Modo 9, luego reinicie la Recalbox.',scr_dl:'Descargar la caja de herramientas',...HELP_I18N.es}
 };
 let currentLang='fr';
 // Overlay "Chargement en cours..." (2026-08-05, demande utilisateur :
@@ -1138,7 +1163,7 @@ function confirmLeave(proceed){
   bx.appendChild(row);ov.appendChild(bx);document.body.appendChild(ov);_leaveBox=ov;
 }
 const HOME_DRAFT_KEY='dmd_draft_home';
-function saveHomeDraft(){try{localStorage.setItem(HOME_DRAFT_KEY,JSON.stringify({brightness:document.getElementById('brightness').value,info:document.getElementById('silent_boot').checked?'0':'1',feat_vpinball_dmd:document.getElementById('feat_vpinball_dmd').checked?'1':'0'}));}catch(e){}}
+function saveHomeDraft(){try{localStorage.setItem(HOME_DRAFT_KEY,JSON.stringify({brightness:document.getElementById('brightness').value,info:document.getElementById('silent_boot').checked?'0':'1',feat_vpinball_dmd:document.getElementById('feat_vpinball_dmd').checked?'1':'0',recalbox_native_mode:(document.getElementById('recalbox_native_mode')||{}).checked?'1':'0',feat_ra_window:(document.getElementById('feat_ra_window')||{}).checked?'1':'0'}));}catch(e){}}
 function loadHomeDraft(){try{const raw=localStorage.getItem(HOME_DRAFT_KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}
 const SECTIONS={basic:{url:'/config/basic',key:'cont_basic'},playlist:{url:'/config/playlist',key:'cont_playlist'},network:{url:'/config/network',key:'cont_network'},clock:{url:'/config/clock',key:'cont_clock'},media:{url:'/config/media',key:'cont_media'}};
 function updateContinueLink(){
@@ -1152,14 +1177,20 @@ function updateContinueLink(){
 const HOME_INFO_I18N={
 fr:{
   silent_boot:{t:'Demarrage silencieux',b:'Active : au demarrage, le DMD affiche uniquement le titre/logo, sans details techniques. Desactive (par defaut) : affiche aussi l\'adresse IP detectee, la synchronisation de l\'heure, etc. -- utile pour diagnostiquer un probleme de connexion au demarrage.'},
+  ra_window:{t:'Alertes RetroAchievements d\'ES',b:'Active : quand un succes RetroAchievements est debloque, l\'alerte rendue par EmulationStation (icone du succes, titre, points) s\'affiche sur ce DMD, pendant que les autres fonctions du DMD (playlist, logos, hi-scores...) continuent de fonctionner. Necessite une Recalbox dont EmulationStation sait piloter un DMD (dmd.zedmd.wifi = IP de ce DMD) et le script dmd_achievement. Le reste du temps, les images d\'EmulationStation sont ignorees. Compatible avec le mode Pinball : le flux n\'est alors accepte que pendant une partie vpinball annoncee par la Recalbox. Redemarrage necessaire. Experimental.'},
+  native:{t:'Mode Recalbox natif',b:'Active : le DMD n\'execute plus AUCUNE de ses fonctions (playlist, hi-scores, infos, RetroAchievements, horloge, scripts) et devient un simple afficheur pilote par la Recalbox elle-meme (EmulationStation / libdmdutil, protocole ZeDMD-WiFi). Seuls la page web, le WiFi et la mise a jour restent actifs. Redemarrage necessaire. Pour revenir au mode normal : decochez puis redemarrez.'},
   vpinball:{t:'Mode Pinball (VPX)',b:'Active : le DMD affiche en direct l\'ecran DMD des tables Visual Pinball (VPX) lancees depuis Recalbox, comme un ZeDMD-WiFi (a declarer cote Recalbox : plugin DMDUtil, ZeDMDWiFiAddr = IP de ce DMD).\n\nAucun redemarrage du DMD au lancement d\'une table : l\'image de la table s\'affiche directement, et le DMD reprend son fonctionnement normal tout seul a la fin de la partie (ou environ 5 s apres l\'arret de l\'image). Pendant la table, la playlist et les ecrans Recalbox sont suspendus. Desactive (par defaut) : aucun changement de comportement. Effet au prochain redemarrage du DMD (bouton Enreg. & Redemarrer).\n\nATTENTION : cocher cette option autorise un script de la Recalbox a MODIFIER automatiquement le fichier de configuration de Visual Pinball (VPinballX-configgen.ini : plugins DMDUtil/ZeDMD WiFi et AlphaDMD), au demarrage de la Recalbox et apres chaque partie. Decochee, le script est inactif et aucun fichier de la Recalbox n\'est touche.'}
 },
 en:{
   silent_boot:{t:'Silent boot',b:'Enabled: on startup, the DMD shows only the title/logo, no technical details. Disabled (default): also shows the detected IP address, time sync, etc. -- useful to diagnose a connection issue at startup.'},
+  ra_window:{t:'ES RetroAchievements alerts',b:'Enabled: when a RetroAchievements achievement is unlocked, the alert rendered by EmulationStation (achievement icon, title, points) is shown on this DMD while the other DMD features (playlist, logos, high scores...) keep working. Needs a Recalbox whose EmulationStation can drive a DMD (dmd.zedmd.wifi = this DMD\'s IP) and the dmd_achievement script. The rest of the time, EmulationStation\'s images are ignored. Works together with Pinball mode: the stream is then only accepted during a vpinball game announced by the Recalbox. A reboot is needed. Experimental.'},
+  native:{t:'Native Recalbox mode',b:'Enabled: the DMD runs NONE of its own features (playlist, high scores, info screens, RetroAchievements, clock, scripts) and becomes a plain display driven by Recalbox itself (EmulationStation / libdmdutil, ZeDMD-WiFi protocol). Only the web page, WiFi and updates stay active. A reboot is needed. To go back to normal mode: untick, then reboot.'},
   vpinball:{t:'Pinball mode (VPX)',b:'Enabled: the DMD shows the live DMD screen of Visual Pinball (VPX) tables launched from Recalbox, like a ZeDMD-WiFi (set up on the Recalbox side: DMDUtil plugin, ZeDMDWiFiAddr = this DMD\'s IP).\n\nNo DMD reboot when a table starts: the table image is shown right away, and the DMD goes back to normal operation by itself when the game ends (or about 5 s after the table stops sending frames). While a table is running, the playlist and Recalbox screens are suspended. Disabled (default): no change in behavior. Takes effect at the next DMD reboot (Save & Reboot button).\n\nWARNING: ticking this option allows a Recalbox script to AUTOMATICALLY MODIFY the Visual Pinball configuration file (VPinballX-configgen.ini: DMDUtil/ZeDMD WiFi and AlphaDMD plugins), at Recalbox startup and after each game. Unticked, the script does nothing and no Recalbox file is touched.'}
 },
 es:{
   silent_boot:{t:'Inicio silencioso',b:'Activado: al arrancar, el DMD muestra solo el titulo/logo, sin detalles tecnicos. Desactivado (por defecto): tambien muestra la IP detectada, la sincronizacion horaria, etc. -- util para diagnosticar un problema de conexion al arrancar.'},
+  ra_window:{t:'Alertas RetroAchievements de ES',b:'Activado: cuando se desbloquea un logro de RetroAchievements, la alerta dibujada por EmulationStation (icono del logro, titulo, puntos) se muestra en este DMD mientras las demas funciones del DMD (playlist, logos, hi-scores...) siguen funcionando. Requiere una Recalbox cuyo EmulationStation sepa controlar un DMD (dmd.zedmd.wifi = IP de este DMD) y el script dmd_achievement. El resto del tiempo se ignoran las imagenes de EmulationStation. Compatible con el modo Pinball: el flujo solo se acepta durante una partida de vpinball anunciada por Recalbox. Hace falta reiniciar. Experimental.'},
+  native:{t:'Modo Recalbox nativo',b:'Activado: el DMD no ejecuta NINGUNA de sus funciones (playlist, puntuaciones, informacion, RetroAchievements, reloj, scripts) y pasa a ser una simple pantalla controlada por la propia Recalbox (EmulationStation / libdmdutil, protocolo ZeDMD-WiFi). Solo siguen activos la pagina web, el WiFi y las actualizaciones. Hace falta reiniciar. Para volver al modo normal: desmarque y reinicie.'},
   vpinball:{t:'Modo Pinball (VPX)',b:'Activado: el DMD muestra en directo la pantalla DMD de las mesas de Visual Pinball (VPX) lanzadas desde Recalbox, como un ZeDMD-WiFi (a configurar en Recalbox: plugin DMDUtil, ZeDMDWiFiAddr = IP de este DMD).\n\nSin reinicio del DMD al lanzar una mesa: la imagen de la mesa se muestra directamente, y el DMD vuelve solo al funcionamiento normal al terminar la partida (o unos 5 s despues de que la mesa deje de enviar imagen). Mientras corre una mesa, la playlist y las pantallas de Recalbox quedan suspendidas. Desactivado (por defecto): sin cambios de comportamiento. Efecto en el proximo reinicio del DMD (boton Guardar y reiniciar).\n\nATENCION: marcar esta opcion permite que un script de la Recalbox MODIFIQUE automaticamente el archivo de configuracion de Visual Pinball (VPinballX-configgen.ini: plugins DMDUtil/ZeDMD WiFi y AlphaDMD), al arrancar la Recalbox y despues de cada partida. Sin marcar, el script no hace nada y no se toca ningun archivo de la Recalbox.'}
 }
 };
@@ -1242,26 +1273,32 @@ function loadDisplay(){
     document.getElementById('bval').textContent=b;
     document.getElementById('silent_boot').checked=(hv('info',d.info)==='0');
     document.getElementById('feat_vpinball_dmd').checked=(hv('feat_vpinball_dmd',d.feat_vpinball_dmd)==='1');
+    document.getElementById('recalbox_native_mode').checked=(hv('recalbox_native_mode',d.recalbox_native_mode)==='1');window._nativeInit=(d.recalbox_native_mode==='1');
+    document.getElementById('feat_ra_window').checked=(hv('feat_ra_window',d.feat_ra_window)==='1');
     _fwCur=String(d.fw_version||'');_scrCur=String(d.scripts_bundle||'');_rbAge=parseInt(d.rb_age||'0',10)||0;renderFw();checkFwOnline();
   }).catch(function(){showMsgLocal(tr('msg_net_error'),false);});
 }
 function saveDisplay(reboot){
+  const nativeEl=document.getElementById('recalbox_native_mode');
+  if(nativeEl.checked&&!window._nativeInit&&!confirm(tr('confirm_native'))){nativeEl.checked=false;return Promise.resolve();}
   showMsg(tr('msg_saving'),true);
-  const body=allBody(new URLSearchParams({brightness:document.getElementById('brightness').value,info:document.getElementById('silent_boot').checked?'0':'1',feat_vpinball_dmd:document.getElementById('feat_vpinball_dmd').checked?'1':'0'}));
+  const body=allBody(new URLSearchParams({brightness:document.getElementById('brightness').value,info:document.getElementById('silent_boot').checked?'0':'1',feat_vpinball_dmd:document.getElementById('feat_vpinball_dmd').checked?'1':'0',recalbox_native_mode:nativeEl.checked?'1':'0',feat_ra_window:document.getElementById('feat_ra_window').checked?'1':'0'}));
   return fetch('/save',{method:'POST',body:body,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(function(r){return r.text();}).then(function(t){
     if(!t.includes('OK')){showMsg(t,false);return;}
     clearAllDrafts();
+    window._nativeInit=nativeEl.checked;
     if(reboot){showMsg(tr('msg_rebooting'),true);setTimeout(function(){fetch('/reboot').catch(function(){});},400);}
     else{showMsg(tr('msg_saved'),true);setTimeout(function(){fetch('/dmd-resume',{method:'POST'}).catch(function(){});},3000);}
   }).catch(function(){showMsg(tr('msg_net_error'),false);});
 }
-['brightness','silent_boot','feat_vpinball_dmd'].forEach(function(id){var el=document.getElementById(id);if(el){el.addEventListener(id==='brightness'?'input':'change',saveHomeDraft);}});
+['brightness','silent_boot','feat_vpinball_dmd','recalbox_native_mode','feat_ra_window'].forEach(function(id){var el=document.getElementById(id);if(el){el.addEventListener(id==='brightness'?'input':'change',saveHomeDraft);}});
 fetch('/lang').then(function(r){return r.json();}).then(function(d){applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}}).catch(function(){applyLang();}).then(loadDisplay).finally(hidePageLoadingOverlay);
 // Reprise auto a la fermeture -- ESSAYEE puis RETIREE (2026-07-29) :
 // aucun moyen fiable de distinguer une vraie fermeture d'un simple
 // rafraichissement de page (habitude trop ancree pour l'utilisateur, faux
 // positifs trop frequents).
 </script>
+<script src="/native.js"></script>
 </body>
 </html>
 )rawliteral";
@@ -1652,6 +1689,7 @@ localStorage.setItem('dmd_last_section','basic');
 fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 document.getElementById('basicForm').addEventListener('input',()=>{_formDirty=true;saveDraft();});
 </script>
+<script src="/native.js"></script>
 </body>
 </html>
 )rawliteral";
@@ -2066,6 +2104,7 @@ localStorage.setItem('dmd_last_section','playlist');
 fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).then(loadGenDirs).finally(hidePageLoadingOverlay);
 document.getElementById('playlistForm').addEventListener('input',()=>{_formDirty=true;saveDraft();});
 </script>
+<script src="/native.js"></script>
 </body>
 </html>
 )rawliteral";
@@ -2348,6 +2387,7 @@ localStorage.setItem('dmd_last_section','network');
 fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}loadConfig();}).catch(()=>{applyLang();loadConfig();}).finally(hidePageLoadingOverlay);
 document.getElementById('networkForm').addEventListener('input',()=>{_formDirty=true;saveDraft();});
 </script>
+<script src="/native.js"></script>
 </body>
 </html>
 )rawliteral";
@@ -2666,6 +2706,7 @@ localStorage.setItem('dmd_last_section','clock');
 fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}loadConfig();}).catch(()=>{applyLang();loadConfig();}).finally(hidePageLoadingOverlay);
 document.getElementById('clockForm').addEventListener('input',()=>{_formDirty=true;saveDraft();});
 </script>
+<script src="/native.js"></script>
 </body>
 </html>
 )rawliteral";
@@ -3167,6 +3208,7 @@ localStorage.setItem('dmd_last_section','media');
 queuedFetch('/lang').then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}}).catch(()=>{applyLang();}).finally(hidePageLoadingOverlay);
 loadDirs();loadUploadDirs();
 </script>
+<script src="/native.js"></script>
 </body>
 </html>
 )rawliteral";
@@ -3320,7 +3362,9 @@ static void handleWebConfigLoad()
   json += ",\"info\":\"" + String(showInfo ? '1' : '0') + "\"";
   json += ",\"playlist\":\"" + jsonEscape(playlistName) + "\"";
   json += ",\"random\":\"" + String(playlistRandom ? '1' : '0') + "\"";
-  json += ",\"feat_vpinball_dmd\":\"" + String(featVpinballDmd ? '1' : '0') + "\"";
+  json += ",\"feat_vpinball_dmd\":\"" + String((featVpinballDmd && !recalboxNativeMode) ? '1' : '0') + "\""; // v67 -- mode natif : Pinball affiche decoche
+  json += ",\"recalbox_native_mode\":\"" + String(recalboxNativeMode ? '1' : '0') + "\""; // v66
+  json += ",\"feat_ra_window\":\"" + String(featRaWindow ? '1' : '0') + "\""; // v72
   json += ",\"feat_hiscore_ingame\":\"" + String(featHiscoreIngame ? '1' : '0') + "\"";
   json += ",\"feat_hiscore_browse\":\"" + String(featHiscoreBrowse ? '1' : '0') + "\"";
   json += ",\"feat_info_ingame\":\"" + String(featInfoIngame ? '1' : '0') + "\"";
@@ -4765,6 +4809,8 @@ static void handleWebConfigSave()
   // disabled`, sans aucune action delibérée de reactivation possible cote
   // web. Fix : meme convention que les feat_* existants juste au-dessus.
   if (webServer->hasArg("feat_vpinball_dmd"))       featVpinballDmd       = webServer->arg("feat_vpinball_dmd") == "1";
+  if (webServer->hasArg("recalbox_native_mode"))    recalboxNativeMode    = webServer->arg("recalbox_native_mode") == "1"; // v66 -- redemarrage requis
+  if (webServer->hasArg("feat_ra_window"))          featRaWindow          = webServer->arg("feat_ra_window") == "1";          // v72 -- redemarrage requis
   if (webServer->hasArg("feat_repeat_cycles"))      featRepeatCycles      = constrain(webServer->arg("feat_repeat_cycles").toInt(), 0, 20);
   // v111 -- voir declaration (featRepeatBrowseCycles/featDwellSeconds,
   // RecalBox_DMD.ino). Plancher de securite 3s impose ICI aussi (pas
@@ -4853,6 +4899,8 @@ static void handleWebConfigSave()
   // "reinitialise tout seul" observe en Phase 3 (RB2/DMD2).
   f.println("feat_vpinball_dmd=" + String(featVpinballDmd ? "1" : "0"));
   f.println("ota_last=" + g_otaLast);   // v71 -- DOIT figurer ici sinon perdu a chaque sauvegarde web
+  f.println("feat_ra_window=" + String(featRaWindow ? "1" : "0")); // v72 -- DOIT figurer ici sinon remis a 0 a chaque sauvegarde web
+  f.println("recalbox_native_mode=" + String(recalboxNativeMode ? "1" : "0")); // v66 -- DOIT figurer ici sinon remis a 0 a chaque sauvegarde web (voir commentaire ci-dessus)
   f.println(); f.println("# Playlist"); f.println("playlist=" + playlistName); f.println("random=" + String(playlistRandom ? "1" : "0"));
   f.println(); f.println("# Wi-Fi");
   f.println("wifi_enabled=" + String(wifiEnabled ? "1" : "0")); f.println("wifi_ssid=" + wifiSSID); f.println("wifi_password=" + wifiPassword);
@@ -5586,6 +5634,63 @@ static void handleWebConfigMediaPage()
   sendGzipHtml(WEB_CONFIG_MEDIA_HTML_GZ, WEB_CONFIG_MEDIA_HTML_GZ_LEN);
 }
 
+// v67 -- script commun inclus dans les pages de config (route /native.js) : grise/desactive
+// ce qui ne fonctionne pas en mode Recalbox natif. Etat lu via /load ; en direct sur la page
+// d'accueil quand on coche/decoche la case. Pas de guillemets doubles echappes necessaires.
+static const char NATIVE_JS[] PROGMEM = R"nativejs(
+(function(){
+var P=location.pathname,L='fr';
+var M={fr:{ban:'Mode Recalbox natif actif : les fonctions de cette page sont desactivees (l\'ecran est pilote par la Recalbox).',tip:'Inactif en mode Recalbox natif',hint:'Dans la Recalbox, renseignez l\'adresse de ce DMD : dmd.zedmd.wifi={ip} (reglage DMD « ZeDMD WiFi »). Cette adresse ne doit pas changer : donnez une IP fixe a ce DMD (page Wi-Fi, ou reservation DHCP dans votre box).'},
+en:{ban:'Native Recalbox mode is on: the features of this page are disabled (the screen is driven by Recalbox).',tip:'Disabled in native Recalbox mode',hint:'In Recalbox, enter this DMD\'s address: dmd.zedmd.wifi={ip} (DMD setting "ZeDMD WiFi"). The address must not change: give this DMD a fixed IP (Wi-Fi page, or a DHCP reservation in your router).'},
+es:{ban:'Modo Recalbox nativo activo: las funciones de esta pagina estan desactivadas (la pantalla la controla Recalbox).',tip:'Inactivo en modo Recalbox nativo',hint:'En Recalbox, indica la direccion de este DMD: dmd.zedmd.wifi={ip} (ajuste DMD "ZeDMD WiFi"). La direccion no debe cambiar: asigna una IP fija a este DMD (pagina Wi-Fi, o una reserva DHCP en tu router).'}};
+function m(){return M[L]||M.fr;}
+function off(el,on){
+ if(!el)return;
+ if(on){ if(!el.hasAttribute('data-nat'))el.setAttribute('data-nat',el.disabled?'d':'e');
+  if('disabled' in el)el.disabled=true; el.style.opacity='.4'; el.style.pointerEvents='none'; el.title=m().tip; }
+ else if(el.hasAttribute('data-nat')){ if(el.getAttribute('data-nat')==='e'&&'disabled' in el)el.disabled=false;
+  el.style.opacity=''; el.style.pointerEvents=''; el.removeAttribute('data-nat'); el.removeAttribute('title'); }
+}
+function row(id){var e=document.getElementById(id);return e?(e.closest('.row')||e):null;}
+function apply(on){
+ var q=document.querySelectorAll('a[href="/config/basic"],a[href="/config/playlist"],a[href="/config/clock"],a[href="/config/media"]');
+ for(var i=0;i<q.length;i++)off(q[i],on);
+ var nat=document.getElementById('recalbox_native_mode');
+ if(nat){ /* page d'accueil (Affichage) */
+  var pb=document.getElementById('feat_vpinball_dmd'); if(pb&&on)pb.checked=false;
+  off(pb,on); off(row('feat_vpinball_dmd'),on);
+  off(document.getElementById('silent_boot'),on); off(row('silent_boot'),on);
+  var hint=document.getElementById('natHint'), nr=row('recalbox_native_mode');
+  if(on&&!hint&&nr){hint=document.createElement('div');hint.id='natHint';hint.style.cssText='font-size:12px;color:#ffedd5;background:#3a2410;border:1px solid #7a4a12;border-radius:6px;padding:8px 10px;margin:6px 0';hint.textContent=m().hint.replace('{ip}',location.hostname);nr.parentNode.insertBefore(hint,nr.nextSibling);}
+  if(!on&&hint)hint.parentNode.removeChild(hint);
+ }
+ if(/^\/config\/(basic|playlist|clock|media)/.test(P)){
+  var b=document.getElementById('nativeBanner');
+  if(on&&!b){b=document.createElement('div');b.id='nativeBanner';b.style.cssText='background:#7c2d12;color:#ffedd5;padding:10px 12px;border-radius:8px;margin:10px 0;font-size:13px;font-weight:600;text-align:center';b.textContent=m().ban;document.body.insertBefore(b,document.body.firstChild);}
+  if(!on&&b)b.parentNode.removeChild(b);
+  var c=document.querySelectorAll('input,select,textarea,button');
+  for(var j=0;j<c.length;j++)off(c[j],on);
+  var s=document.querySelectorAll('.section');
+  for(var k=0;k<s.length;k++){s[k].style.opacity=on?'.45':'';}
+ }
+}
+function init(){
+ var nat=document.getElementById('recalbox_native_mode');
+ if(nat)nat.addEventListener('change',function(){apply(nat.checked);});
+ fetch('/lang').then(function(r){return r.json();}).then(function(d){if(d&&d.language)L=String(d.language).slice(0,2);}).catch(function(){})
+ .then(function(){return fetch('/load');}).then(function(r){return r.json();})
+ .then(function(d){ setTimeout(function(){apply(d.recalbox_native_mode==='1');},300); }).catch(function(){});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+)nativejs";
+
+static void handleNativeJs()
+{
+  webServer->sendHeader("Cache-Control", "no-cache");
+  webServer->send_P(200, "application/javascript", NATIVE_JS);
+}
+
 // v1 - 2026-09-16 - safe-modify - Phase 1 integration vpinball/libdmdutil
 // (voir DECISIONS.md "Nouveau chantier -- integration vpinball", worktree
 // dev/vpinball-integration). Repond au protocole de decouverte HTTP
@@ -5606,7 +5711,7 @@ static void handleWebConfigMediaPage()
 // desactive par defaut) -- voir declaration de featVpinballDmd.
 static void handleVpinballHandshake()
 {
-  if (!featVpinballDmd) { webServer->send(404, "text/plain", "disabled"); return; }
+  if (!featVpinballDmd && !recalboxNativeMode && !featRaWindow) { webServer->send(404, "text/plain", "disabled"); return; } // v66 -- aussi actif en mode Recalbox natif
 
   // VPINBALL_DMD_TOTAL_WIDTH/_HEIGHT (pas PANEL_RES_X/PANEL_CHAIN, definis
   // plus bas dans RecalBox_DMD.ino, apres ce point d'inclusion) -- voir leur
@@ -5680,6 +5785,7 @@ void setupWebConfig()
   webServer->on("/clock-preview", HTTP_POST, handleWebConfigClockPreview);
   webServer->on("/save", HTTP_POST, handleWebConfigSave);
   webServer->on("/reboot", handleWebConfigReboot);
+  webServer->on("/native.js", handleNativeJs); // v67
   webServer->on("/handshake", handleVpinballHandshake); // Phase 1 vpinball/libdmdutil, voir plus haut
   webServer->begin();
   Serial.println("[WEB] Interface config sur http://" + WiFi.localIP().toString());

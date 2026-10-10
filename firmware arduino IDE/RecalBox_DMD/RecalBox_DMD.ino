@@ -1,7 +1,12 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v247
+// Version actuelle : v248
+//
+// v248 - 2026-10-11 - safe-modify - FUSION de la branche dev/recalbox-native-mode (mode Recalbox NATIF + fenetre RetroAchievements) dans le firmware 2.47 : la Recalbox 11.0-patron-1 (RB1) pilote desormais un DMD / ZeDMD en Wi-Fi
+//   (dmd.enabled, dmd.zedmd.wifi, libdmdutil 0.13.3 / libzedmd 0.10.1 constates sur RB1, « [DMD] Display connected »). Option web « Mode Recalbox natif » (recalbox_native_mode) : aucune fonction propre du DMD, ZeDMD-WiFi uniquement. Option « Alertes RA d'ES »
+//   (feat_ra_window). Conflits resolus a la main : FW_VERSION_NUM 248, lecture early de recalbox_native_mode A COTE de force_ota_boot, consommation de force_vpinball_boot sauf en mode natif, message de boot « RECALBOX / Mode natif ». FW_VERSION_NUM 247 -> 248. NON TESTE SUR MATERIEL, NON FLASHE.
+//
 //
 // v247 - 2026-10-05 - safe-modify - OPTION « LANGUE PRIORITAIRE (suivi du theme) » (demande utilisateur) : feat_lang_priority (config.ini, defaut 0 = comportement v246 : le DMD affiche ce que la Recalbox affiche).
 //   A 1 : quand le theme n'a PAS de variante pour la langue de la Recalbox, l'image par defaut TRADUITE (/systems/_defaults/<langue>/, index charge) passe avant les logos de region et de BASE du theme (comportement de la v245).
@@ -33,6 +38,14 @@
 //   commande system) mais cherche son logo de THEME sous le dossier « auto-<x> » (SystemManager.cpp, CreateGenreSystem : SetDescriptorInformation(..., "auto-" + shortName)) ; c'est pourquoi Midnight (et les autres themes)
 //   fournissent « auto-sports », pas « genre-sports ». Meme decalage pour lastplayed / allgames / ... (logo « auto-lastplayed »). Le firmware cherchait le nom brut -> logo absent -> image par defaut. Corrige : si le theme n'a
 //   pas le logo sous le nom recu (aucun des 3 index : langue, region, base), on essaie « auto-<x> » (genre-<x> -> auto-<x>). Aucun nouveau logo a produire, aucun changement de paquet : seul le firmware change. FW_VERSION_NUM 242 -> 243.
+// --- Entrees de la branche dev/recalbox-native-mode (numerotees v243 / v244 sur cette branche ; integrees ici dans la v248) ---
+//
+// v244 - 2026-10-04 - safe-modify - PROTOTYPE « FENETRE RETROACHIEVEMENTS » (branche dev/recalbox-native-mode ; objectif utilisateur : afficher les messages RA rendus par ES via libdmdutil/ZeDMD en mode NORMAL,
+//   pas seulement en mode natif exclusif -- voir DECISIONS.md) : option feat_ra_window (config.ini, case de la page d'accueil, redemarrage requis) ; commande UDP « CMD=ra_window ARG=<ms> » (500-15000, defaut 8000) traitee
+//   a la reception ; FEATURES + ra_window=0|1 ; /handshake et ecoute UDP 3333 actifs si l'option est cochee (vpinball_dmd.h v14). NON TESTE SUR MATERIEL. FW_VERSION_NUM 243 -> 244.
+//
+// v243 - 2026-10-04 - safe-modify - MODE RECALBOX NATIF (branche dev/recalbox-native-mode ; ce texte etait la v233 puis la v239 avant la fusion de master v242) (option du menu web, config.ini recalbox_native_mode) : le DMD n'execute AUCUNE de ses fonctions propres (playlist, hi-scores, infos, RA, horloge, commandes scripts) et devient un afficheur ZeDMD-WiFi pilote uniquement par la Recalbox (ES + libdmdutil). Reutilise le boot cible vpinball (g_bootForVpinball, saut playlist) rendu PERMANENT : mode Pinball actif des la connexion WiFi, sans sortie sur silence (vpinball_dmd.h v12). Web config + WiFi + mise a jour restent actifs. Redemarrage requis apres changement. Splash : la 2e ligne affiche "ZeDMD compatible" au lieu de "RawEdition vX.YY" (retour utilisateur) ; la version reste dans la ligne serie [BOOT]. Mode natif : initNTP() SAUTE (ecran "SYNC NTP... UTC+x" bloquant jusqu'a 10 s inutile -- l'horloge est desactivee dans ce mode) -> le DMD passe directement a l'ecran du mode natif.
+//   FW_VERSION_NUM 242 -> 243.
 //
 // v242 - 2026-10-04 - safe-modify - VERSION DES SCRIPTS RECALBOX connue du DMD : nouvelle commande UDP « CMD=scriptver ARG=<numero> » (annoncee par dmd_udp_resync v11 a chaque hello), traitee a la reception comme
 //   theme/themeopt ; exposee dans GET /load (scripts_bundle, rb_age = secondes depuis le 1er paquet de la Recalbox). La page d'accueil (web_config.h v70) la compare au numero publie dans manifest.json
@@ -5107,6 +5120,9 @@ bool featRaBrowse          = false;
 // defaut. N'affecte RIEN d'autre tant qu'il n'est pas active explicitement
 // dans config.ini.
 bool featVpinballDmd       = false;
+// v233 -- MODE RECALBOX NATIF (config.ini recalbox_native_mode, menu web). Voir l'en-tete v233.
+bool recalboxNativeMode      = false;
+bool featRaWindow            = false;   // v244 -- fenetre RA (prototype), config.ini feat_ra_window
 
 // v1 - 2026-09-17 - safe-modify - #include "vpinball_dmd.h" DEPLACE plus
 // loin dans ce fichier (voir pres de gifRawFrameBuf/gifRawDelayCache/
@@ -6984,6 +7000,18 @@ void themeApplyWanted()
 // retenu par passage » (v7) : deux datagrammes arrivant ensemble (themeopt puis theme, envoyes coup sur coup par la Recalbox) perdaient le second. Retourne true si traitee.
 static bool applyThemeUdp(const String &cmd, const String &arg)
 {
+  if (cmd == "ra_window")
+  {
+    // v244 : « CMD=ra_window ARG=<ms> » -- ouvre la fenetre pendant laquelle les trames d'ES (UDP 3333) sont affichees (succes RetroAchievements)
+    if (!featRaWindow) { Serial.println("[RAWIN] ra_window ignore (option desactivee)"); return true; }
+    if (g_pinballContext) { Serial.println("[RAWIN] ra_window ignore (partie vpinball en cours : pas de RetroAchievements)"); return true; }
+    long ms = arg.toInt();
+    if (ms < 500) ms = (ms <= 0) ? 8000 : 500;
+    if (ms > 15000) ms = 15000;
+    raWindowUntilMs = millis() + (unsigned long)ms;
+    Serial.println("[RAWIN] fenetre RA ouverte pour " + String(ms) + " ms");
+    return true;
+  }
   if (cmd == "scriptver")
   {
     // v242 : « CMD=scriptver ARG=<numero> » -- chiffres seulement, 6 max
@@ -9649,7 +9677,8 @@ void handleUdpCommand()
       continue;
     }
     // v239 -- theme / themeopt appliques ICI, des la reception (voir applyThemeUdp) : ne participent pas a la selection « un paquet par passage ».
-    if (strncmp(scratch, "CMD=theme", 9) == 0 || strncmp(scratch, "CMD=scriptver", 13) == 0)
+    if (strncmp(scratch, "CMD=game", 8) == 0 || strncmp(scratch, "CMD=system", 10) == 0 || strncmp(scratch, "CMD=default", 11) == 0) raNoteGameCommand(scratch);   // v244 : contexte vpinball (ne retient PAS le paquet, il suit son chemin normal)
+    if (strncmp(scratch, "CMD=theme", 9) == 0 || strncmp(scratch, "CMD=scriptver", 13) == 0 || strncmp(scratch, "CMD=ra_window", 13) == 0)
     {
       String tmsg = String(scratch); tmsg.trim();
       Serial.println("[UDP] " + dmdUdp.remoteIP().toString() + " -> " + tmsg);
@@ -10842,6 +10871,8 @@ void loadConfig()
     else if(key=="feat_ra_ingame")                       featRaIngame         =(value!="0");
     else if(key=="feat_ra_browse")                       featRaBrowse         =(value!="0");
     else if(key=="feat_vpinball_dmd")                    featVpinballDmd      =(value!="0");
+    else if(key=="recalbox_native_mode")                recalboxNativeMode   =(value!="0"); // v233
+    else if(key=="feat_ra_window")                      featRaWindow         =(value!="0"); // v244
     else if(key=="feat_repeat_cycles")                   featRepeatCycles     =constrain(value.toInt(),0,20);
     // v111 -- voir declaration (featRepeatBrowseCycles/featDwellSeconds).
     // Plancher de securite 3s IMPOSE ICI (pas seulement cote script) pour
@@ -10936,13 +10967,13 @@ void broadcastFeatureStatus()
     "hiscore_ingame=%d;hiscore_browse=%d;info_ingame=%d;info_browse=%d;"
     "description_ingame=%d;description_browse=%d;ra_ingame=%d;ra_browse=%d;"
     "repeat_cycles=%d;repeat_browse_cycles=%d;dwell_seconds=%d;"
-    "demo_follow=%d;clip_follow=%d;vpinball_dmd=%d",
+    "demo_follow=%d;clip_follow=%d;vpinball_dmd=%d;ra_window=%d",
     featHiscoreIngame ? 1 : 0, featHiscoreBrowse ? 1 : 0,
     featInfoIngame ? 1 : 0, featInfoBrowse ? 1 : 0,
     featDescriptionIngame ? 1 : 0, featDescriptionBrowse ? 1 : 0,
     featRaIngame ? 1 : 0, featRaBrowse ? 1 : 0,
     featRepeatCycles, featRepeatBrowseCycles, featDwellSeconds,
-    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, featVpinballDmd ? 1 : 0);
+    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, featVpinballDmd ? 1 : 0, featRaWindow ? 1 : 0);
   // v126 -- garde de sanite CONSERVEE en filet de securite complementaire
   // (defense en profondeur, cout negligeable) : n<0 = erreur snprintf,
   // n>=sizeof(buf) = aurait ete tronque par la taille du buffer (jamais
@@ -11055,7 +11086,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 247
+#define FW_VERSION_NUM 248
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11093,7 +11124,9 @@ void showSplashScreen()
   // Ligne 2 : "RawEdition vM.NN", centree (6 px par caractere)
   char verLine[24];
   snprintf(verLine, sizeof(verLine), "RawEdition v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);
-  Serial.printf("[BOOT] firmware %s (build interne v%d, marqueur binaire %.4s)\n", verLine, FW_VERSION_NUM, FW_VERSION_MARKER + 12);  // la reference garde aussi le marqueur dans le binaire (l'editeur de liens le supprimerait sinon)
+  Serial.printf("[BOOT] firmware %s (build interne v%d, marqueur binaire %.4s)%s\n", verLine, FW_VERSION_NUM, FW_VERSION_MARKER + 12, recalboxNativeMode ? " -- MODE RECALBOX NATIF" : "");  // la reference garde aussi le marqueur dans le binaire (l'editeur de liens le supprimerait sinon)
+  // v233 -- mode Recalbox natif : autre titre que "RawEdition" pour signaler le mode compatibilite Recalbox.
+  if (recalboxNativeMode) snprintf(verLine, sizeof(verLine), "ZeDMD compatible"); // 16 car. x 6 px = 96 px < 128 (retour utilisateur : "compatible")
   display->setCursor((128 - (int)strlen(verLine) * 6) / 2, 21);
   display->setTextColor(white);
   display->print(verLine);
@@ -11156,6 +11189,12 @@ static String tzFriendlyLabel()
 
 static void initNTP()
 {
+  // v233 -- mode Recalbox natif : l'horloge est desactivee, la synchro NTP (jusqu'a 10 s d'ecran "SYNC NTP... UTC+x") ne sert a rien.
+  if (recalboxNativeMode)
+  {
+    Serial.println("[CLOCK] NTP skip: mode Recalbox natif");
+    return;
+  }
   if (WiFi.status() != WL_CONNECTED)
   {
     Serial.println("[CLOCK] NTP skip: WiFi not connected");
@@ -11668,6 +11707,8 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
         else if(line.startsWith("force_vpinball_boot=")){g_bootForVpinball=(line.substring(line.indexOf('=')+1).toInt()!=0);if(g_bootForVpinball)g_skipPlaylistForConfig=true;}
         // v244 -- mise a jour OTA : meme principe (lecture EARLY, caches sautes pour garder un maximum de tas pour TLS) ; 2 = reinstalle meme si la version publiee n'est pas plus recente.
         else if(line.startsWith("force_ota_boot=")){g_otaForce=line.substring(line.indexOf('=')+1).toInt();g_bootForOta=(g_otaForce!=0);if(g_bootForOta)g_skipPlaylistForConfig=true;}
+        // v233 -- mode Recalbox natif : meme chemin de boot que le boot cible vpinball (saut caches/playlist, heap maximal), mais PERMANENT (le flag n'est jamais consomme).
+        else if(line.startsWith("recalbox_native_mode=")){recalboxNativeMode=(line.substring(line.indexOf('=')+1).toInt()!=0);if(recalboxNativeMode){g_bootForVpinball=true;g_skipPlaylistForConfig=true;}}
       }
       cfg.close();
     }
@@ -11689,7 +11730,7 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
   // suite apres lecture, avant TOUTE branche ulterieure (needWebConfigMode/
   // g_forceApRecovery/g_skipPlaylistForConfig) -- garantit qu'il ne reste
   // jamais bloque, quel que soit le chemin de boot emprunte ensuite.
-  if (g_bootForVpinball) writeConfigFlag("force_vpinball_boot", "0");
+  if (g_bootForVpinball && !recalboxNativeMode) writeConfigFlag("force_vpinball_boot", "0"); // v233 -- en mode natif, g_bootForVpinball vient de recalbox_native_mode (permanent), rien a consommer
   if (g_bootForOta) writeConfigFlag("force_ota_boot", "0");   // v244 -- consomme AVANT toute branche : une mise a jour qui echoue ne doit jamais boucler
 
   showSplashScreen();  // Toujours affichÃ©, indÃ©pendamment de info=
@@ -11698,7 +11739,7 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
   // habituels (bluetooth/WIFI OK/NTP, tous supprimes plus bas pour ce boot
   // precis, voir leurs sites d'appel) par UN SEUL message persistant, visible
   // pendant toute la duree de la connexion (~10-12s).
-  if (g_bootForVpinball) showMessage("VPINBALL", "Connexion...", display->color565(255, 165, 0));
+  if (g_bootForVpinball) showMessage(recalboxNativeMode ? "RECALBOX" : "VPINBALL", recalboxNativeMode ? "Mode natif" : "Connexion...", display->color565(255, 165, 0)); // v233
   if (g_bootForOta) showMessage("MISE A JOUR", "Connexion...", display->color565(255, 165, 0));   // v244
   
 
