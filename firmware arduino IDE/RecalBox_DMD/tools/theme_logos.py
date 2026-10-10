@@ -41,7 +41,7 @@ import urllib.request
 import zipfile
 
 W, H, SS = 128, 32, 8
-PIPELINE_VERSION = 16         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve ; v13 : une plaque noire doit contenir de la matiere non noire (Acclaim, Raizing embarques) ; v14 : emprise de la plaque, texte blanc sur plaque pleine, points blancs seulement en haute resolution (Raizing PNG) ; v16 : logos embarques : variantes de REGION (o2em-eu = Videopac G7000...), contour sombre gris 8 des genres charges, ATARI ST sans marque (R), SNK CLASSICS sans blanc dans le A ; v15 : plaque « grande » = pourtour surtout de la matiere (rapport >= 3) au lieu de la quantite de matiere dans la boite (terminal de TEXTUAL ADVENTURE)
+PIPELINE_VERSION = 18         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve ; v13 : une plaque noire doit contenir de la matiere non noire (Acclaim, Raizing embarques) ; v14 : emprise de la plaque, texte blanc sur plaque pleine, points blancs seulement en haute resolution (Raizing PNG) ; v18 : REDUCTION « bords nets » (sharp_downscale) a la place de Kopf : 10 % de demi-LED au lieu de 34 % ; v17 : ATARI ST : traits blancs epaissis (symbole ronge) ; v16 : logos embarques : variantes de REGION (o2em-eu = Videopac G7000...), contour sombre gris 8 des genres charges, ATARI ST sans marque (R), SNK CLASSICS sans blanc dans le A ; v15 : plaque « grande » = pourtour surtout de la matiere (rapport >= 3) au lieu de la quantite de matiere dans la boite (terminal de TEXTUAL ADVENTURE)
 # v5 -- logos dont les lettres sont separees par un trait sombre PLUS FIN qu'une LED (police pochoir de « 240p TEST SUITE » : sans ce traitement
 # « 2 », « P », « S », « E » deviennent des blocs pleins). Valeur = rayon d'elargissement en FRACTION DE LED (independant de la resolution de la
 # source) ; ne s'applique QU'AUX systemes listes ici : un filtre general abimerait les logos a traits fins.
@@ -418,8 +418,24 @@ def _remove_small_marks(img, max_frac=0.004):
     return Image.fromarray(a, "RGBA")
 
 
+def _thicken_light(img, frac=0.012):
+    """Epaissit les traits BLANCS fins (frac x hauteur, 3 px a 256 px) : sinon la reduction pixel-art ronge les bras fins du symbole Atari (diagonales de 1-2 LED) ; l'ecart entre les barres est conserve (4 px les fusionnaient)."""
+    np, Image = _imports()
+    a = np.asarray(img).copy()
+    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    light = (a[..., 3] > 128) & (lum > 0.8)
+    if not light.any():
+        return img
+    grown = _dilate_square(light, max(1, round(frac * a.shape[0])))
+    add = grown & ~light & ((a[..., 3] < 128) | (lum > 0.8))
+    a[add, 0:3] = 255
+    a[add, 3] = 255
+    return Image.fromarray(a, "RGBA")
+
+
 def _lighten_nomarks(img):
-    return _lighten_v3(_remove_small_marks(img))
+    """ATARI ST : sans marque (R), traits blancs epaissis (symbole Atari « ronge » sinon)."""
+    return _lighten_v3(_thicken_light(_remove_small_marks(img)))
 
 
 def _lighten_allgray(img):
@@ -651,11 +667,40 @@ def kopf_downscale(rgb, wo, ho, iters=KOPF_ITERS, sigma0=KOPF_SIGMA, var_lo=0.05
     return _lab01_to_rgb(out_lab)
 
 
+# --------------------------------------------------------------------------- v18 : reduction « bords nets » (remplace Kopf et al. par defaut)
+# Constat (08/10) : sur 74 logos, 34 % des LED de bord etaient a moitie allumees avec Kopf (29 % avec la moyenne BOX) : traits flous, halos de couleur. Ici : prefiltrage LANCZOS a 8 x 8
+# pixels par LED, puis pour chaque LED -> couleur de la matiere allumee du bloc (pas de melange avec le noir) x COURBE de couverture (smoothstep lo..hi) : les LED de bord d'un corps
+# plein sont tranchees (allumee ou eteinte), tandis que les traits FINS (aucune voisine « solide ») gardent leur couverture (x boost) au lieu de disparaitre.
+# Mesure (74 logos) : 10 % de demi-LED (Kopf : 34 %, BOX : 29 %), matiere allumee 1,02 x BOX (Kopf : 1,03), environ 10 fois plus rapide que Kopf (conversion complete d'un logo : 590 -> 57 ms, mesure du 08/10). Voir DECISIONS.md.
+SHARP_LO, SHARP_HI = 0.45, 0.55
+SHARP_PROTECT, SHARP_BOOST, SHARP_THR = 0.7, 2.0, 28.0      # reglages retenus apres essais (08/10) : protect/boost plus forts = petits textes CONTINUS (MAME, NEO-GEO...), sans epaissir les gros traits
+REDUCER = "sharp"         # "sharp" | "kopf"
+
+
+def sharp_downscale(rgb, nw, nh, lo=SHARP_LO, hi=SHARP_HI, thr=SHARP_THR, protect=SHARP_PROTECT, boost=SHARP_BOOST, r=8):
+    """Image PIL RGB (fond noir) -> image PIL RGB (nw, nh) : voir le commentaire ci-dessus."""
+    np, Image = _imports()
+    a = np.asarray(rgb.resize((nw * r, nh * r), Image.LANCZOS)).astype(np.float32)
+    b = a.reshape(nh, r, nw, r, 3).transpose(0, 2, 1, 3, 4).reshape(nh, nw, r * r, 3)
+    on = b.max(axis=3) > thr
+    cov = on.mean(axis=2)
+    cnt = np.maximum(on.sum(axis=2), 1)
+    col = (b * on[..., None]).sum(axis=2) / cnt[..., None]
+    p = np.pad(cov, 1, mode="edge")
+    near = np.max(np.stack([p[i:i + nh, j:j + nw] for i in range(3) for j in range(3)]), axis=0)
+    t = np.clip((cov - lo) / (hi - lo), 0.0, 1.0)
+    cut = t * t * (3 - 2 * t)
+    scale = np.where(near < protect, np.minimum(1.0, cov * boost), cut)
+    return Image.fromarray(np.clip(col * scale[..., None] + 0.5, 0, 255).astype(np.uint8), "RGB")
+
+
 def _fit_pixel_art(rgb, nw, nh):
     """Image RGB (fond noir) -> (nh, nw) RGB par noyaux adaptatifs ; repli sur la moyenne exacte (BOX) si l'image est trop petite ou en cas d'erreur."""
     np, Image = _imports()
     try:
         if nw >= 2 and nh >= 2 and (rgb.width > nw or rgb.height > nh):
+            if REDUCER == "sharp":
+                return sharp_downscale(rgb, nw, nh)
             big = np.asarray(rgb.resize((nw * KOPF_R, nh * KOPF_R), Image.LANCZOS))
             return Image.fromarray(kopf_downscale(big, nw, nh), "RGB")
         if rgb.width <= nw and rgb.height <= nh:      # source plus petite que la dalle (pixel-art) : facteur ENTIER, reproduction exacte des pixels (regle de DMD GIF Creator)
