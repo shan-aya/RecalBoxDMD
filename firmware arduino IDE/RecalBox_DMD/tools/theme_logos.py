@@ -1583,27 +1583,51 @@ def hub_catalog(log=print):
     return out
 
 
+def _gitlab_head(project):
+    """(date, id) du dernier commit de la branche principale, via branches/master : ce point d'acces n'est PAS derriere le defi anti-robot Cloudflare qui bloque
+    repository/commits depuis le 10/10/2026 (HTTP 403 « Just a moment... »), alors que l'archive zip, le projet, les branches et l'arbre repondent."""
+    for br in ("master", "main"):
+        try:
+            d = json.loads(_http_get(f"https://gitlab.com/api/v4/projects/{project}/repository/branches/{br}").decode("utf-8"))
+            c = d["commit"]
+            return str(c.get("committed_date") or c.get("created_at"))[:10], c["id"]
+        except Exception:
+            continue
+    raise RuntimeError("branches/master et branches/main injoignables")
+
+
 def system_catalog(log=print):
     """Themes fournis avec Recalbox, presentes comme des lignes du hub : {folder, active, name, version, zips, system, license, ref}.
-    version = date + debut du dernier commit touchant le dossier du theme (change quand le theme change)."""
+    version = date + debut du dernier commit touchant le dossier du theme (change quand le theme change).
+    v17 : si repository/commits est refuse (defi Cloudflare), repli 1) sur le dernier commit de la BRANCHE (meme valeur tant que le theme est le dernier a avoir change ; sinon une
+    simple re-telechargement) puis 2) sur la copie deja en cache."""
     out = []
     for folder, s in SYSTEM_THEMES.items():
         try:
             c = json.loads(_http_get(f"https://gitlab.com/api/v4/projects/{s['project']}/repository/commits?path={s['path']}&per_page=1").decode("utf-8"))[0]
             out.append({"folder": folder, "active": True, "name": s["name"], "version": f"{str(c['committed_date'])[:10]}-{c['id'][:7]}",
                         "zips": [f"{folder}.zip"], "system": True, "license": s["license"], "ref": c["id"]})
+            continue
         except Exception as e:
-            # v16 : GitLab injoignable / limite d'appels (HTTP 403 constate le 10/10 apres de nombreuses requetes) : on retombe sur la copie DEJA TELECHARGEE (cache) au lieu de faire
-            # disparaitre le theme de la liste -- et du paquet GitHub (le constructeur de paquet retirait alors recalbox-next / recalbox-240p du manifeste).
-            import glob as _glob
-            cached = sorted(_glob.glob(os.path.join(default_cache_dir(), f"{folder}__*.zip")), key=os.path.getmtime)
-            if cached and os.path.getsize(cached[-1]) > 1 << 20:
-                ver = os.path.basename(cached[-1])[len(folder) + 2:-4]
-                out.append({"folder": folder, "active": True, "name": s["name"], "version": ver, "zips": [f"{folder}.zip"], "system": True,
-                            "license": s["license"], "ref": ver.rsplit("-", 1)[-1]})
-                log(f"theme systeme {folder} : GitLab injoignable ({str(e)[:50]}), copie en cache utilisee (v{ver})")
-            else:
-                log(f"theme systeme {folder} injoignable : {str(e)[:80]}")
+            err = e
+        try:
+            date, cid = _gitlab_head(s["project"])
+            out.append({"folder": folder, "active": True, "name": s["name"], "version": f"{date}-{cid[:7]}",
+                        "zips": [f"{folder}.zip"], "system": True, "license": s["license"], "ref": cid})
+            log(f"theme systeme {folder} : liste des commits refusee ({str(err)[:40]}), version lue sur la branche principale")
+            continue
+        except Exception:
+            pass
+        # dernier recours : copie DEJA TELECHARGEE (cache)
+        import glob as _glob
+        cached = sorted(_glob.glob(os.path.join(default_cache_dir(), f"{folder}__*.zip")), key=os.path.getmtime)
+        if cached and os.path.getsize(cached[-1]) > 1 << 20:
+            ver = os.path.basename(cached[-1])[len(folder) + 2:-4]
+            out.append({"folder": folder, "active": True, "name": s["name"], "version": ver, "zips": [f"{folder}.zip"], "system": True,
+                        "license": s["license"], "ref": ver.rsplit("-", 1)[-1]})
+            log(f"theme systeme {folder} : GitLab injoignable ({str(err)[:50]}), copie en cache utilisee (v{ver})")
+        else:
+            log(f"theme systeme {folder} injoignable : {str(err)[:80]}")
     return out
 
 
