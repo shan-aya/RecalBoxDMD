@@ -4,7 +4,7 @@
 # ============================================
 # Version actuelle : v112
 #
-# v112 - 2026-10-09 - safe-modify - BUILD 11269 (GUI v112 + tool v69) : fenetre des themes -- (1) colonne « Langues | zones » (toutes les langues et zones presentes, base EN / US comprise, sans le mot « variantes ») ; (2) themes PREPARES dans le dossier de travail puis COPIES sur la carte SD avec reprise (journal _pending, marqueurs de version copies en dernier, ancien marqueur retire avant) ; (3) bouton « Copier vers la SD (n) » = themes en attente, grise s'il n'y en a pas ; (4) HELP FR/EN/ES. Aucun autre changement.
+# v112 - 2026-10-09 - safe-modify - BUILD 11269 (GUI v112 + tool v69) : fenetre des themes -- (1) colonne « Langues | zones » (toutes les langues et zones presentes, base EN / US comprise, sans le mot « variantes ») ; (2) themes PREPARES dans le dossier de travail puis COPIES sur la carte SD avec reprise (journal _pending, marqueurs de version copies en dernier, ancien marqueur retire avant) ; (3) bouton « Copier vers la SD (n) » = themes en attente, grise s'il n'y en a pas ; (4) HELP FR/EN/ES ; (5) fermeture : le message « Dossiers temporaires supprimes » s'affiche 2 s puis l'application se ferme seule (plus de bouton OK). Aucun autre changement.
 #
 # v111 - 2026-10-08 - safe-modify - BUILD 11169 (GUI v111 + tool v69) : Mode 12 -- (1) mise a jour / installation d'un theme par TELECHARGEMENT du paquet GitHub quand sa version est celle du theme installe sur la Recalbox (secondes au lieu de minutes de conversion) ; (2) barre de progression (animation + pourcentage) ; (3) lignes du tableau mises a jour theme par theme ; (4) message de verification de la SD clarifie ; (5) HELP FR/EN/ES mis a jour. Aucun autre changement.
 #
@@ -12899,15 +12899,7 @@ class RetroBoxLEDGui:
         )
         lbl.pack(fill="both", expand=True)
 
-        btns = tk.Frame(dlg, bg=bg, padx=10, pady=10)
-        btns.pack()
-
-        def explore_output_dir() -> None:
-            try:
-                os.startfile(str(self.sd_dir))  # type: ignore[attr-defined]
-            except Exception:
-                pass
-
+        # v112 : plus de bouton OK -- le message (« Dossiers temporaires supprimes ») reste affiche 2 s puis l'application se ferme seule.
         def on_ok() -> None:
             try:
                 dlg.destroy()
@@ -12919,16 +12911,8 @@ class RetroBoxLEDGui:
             except Exception:
                 pass
 
-        def on_close() -> None:
-            on_ok()
-
-        dlg.protocol("WM_DELETE_WINDOW", on_close)
-
-        ok_btn = tk.Button(
-            btns, text="OK", width=10, command=on_ok,
-            bg=bg_action, fg="#000000", bd=2, relief="solid",
-        )
-        ok_btn.grid(row=0, column=1, padx=6)
+        dlg.protocol("WM_DELETE_WINDOW", on_ok)
+        dlg.after(2000, on_ok)
 
         # v51 (master), safe-modify : meme bug/meme fix que
         # _on_mode6_flash_done() (voir son commentaire complet) -- appel
