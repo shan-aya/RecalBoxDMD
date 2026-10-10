@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v112
+# Version actuelle : v113
+#
+# v113 - 2026-10-11 - safe-modify - BUILD 11369 (GUI v113 + tool v69) : moteur de logos theme_logos PIPELINE 19 -- traits fins epaissis avant la reduction (texte fin lisible, 88 -> 16 LED isolees sur 311 logos), logos embarques Recalbox 11.0-patron-1 (+32 systemes), repli sur branches/master quand GitLab refuse repository/commits (defi Cloudflare). Aucun autre changement de code.
 #
 # v112 - 2026-10-09 - safe-modify - BUILD 11269 (GUI v112 + tool v69) : fenetre des themes -- (1) colonne « Langues | zones » (toutes les langues et zones presentes, base EN / US comprise, sans le mot « variantes ») ; (2) themes PREPARES dans le dossier de travail puis COPIES sur la carte SD avec reprise (journal _pending, marqueurs de version copies en dernier, ancien marqueur retire avant) ; (3) bouton « Copier vers la SD (n) » = themes en attente, grise s'il n'y en a pas ; (4) HELP FR/EN/ES ; (5) fermeture : le message « Dossiers temporaires supprimes » s'affiche 2 s puis l'application se ferme seule (plus de bouton OK). Aucun autre changement.
 #
@@ -1402,7 +1404,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "11269"
+TOOLKIT_RELEASE_VERSION = "11369"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
