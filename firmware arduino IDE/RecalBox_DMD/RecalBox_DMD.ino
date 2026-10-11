@@ -1,7 +1,11 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v259
+// Version actuelle : v261
+//
+// v261 - 2026-10-11 - safe-modify - Flux ZeDMD du mode natif : socket BSD (recvfrom) a la place de WiFiUDP, qui ne consommait jamais un datagramme vide et bloquait toute la reception (vpinball_dmd.h v21) -> demarrage de table et retour marquee instantanes. FW_VERSION_NUM 260 -> 261. Test.
+//
+// v260 - 2026-10-11 - safe-modify - Flux ZeDMD du mode natif : diagnostic de reception dans /nstat + socket recree apres 12 s sans datagramme (vpinball_dmd.h v20). FW_VERSION_NUM 259 -> 260. Test.
 //
 // v259 - 2026-10-11 - safe-modify - Flux ZeDMD du mode natif : flush() du socket apres chaque lecture (un datagramme plus grand que le tampon bloquait toute la reception, vpinball_dmd.h v19). FW_VERSION_NUM 258 -> 259. Test.
 //
@@ -11137,7 +11141,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 259
+#define FW_VERSION_NUM 261
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"

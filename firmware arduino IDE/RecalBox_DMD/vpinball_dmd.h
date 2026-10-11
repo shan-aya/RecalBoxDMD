@@ -3,8 +3,11 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v19 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
+// Version actuelle : v21 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
 // a leurs emplacements dans le fichier et dans DECISIONS.md)
+//
+// v21 - 2026-10-11 - safe-modify - CAUSE PROBABLE du blocage de reception : WiFiUDP::parsePacket() (ioctl FIONREAD) ne consomme jamais un datagramme VIDE ; il reste en tete de la file lwIP et bloque tous les suivants jusqu'a la recreation du socket (le filet v20 debloquait apres 12 s : demarrage tres lent de la table, retour marquee lent). Remplace par un socket BSD (classe VpUdp : recvfrom non bloquant, datagrammes vides retires et comptes dans /nstat.emptyDropped). Filet de recreation du socket porte de 12 s a 30 s.
+// v20 - 2026-10-11 - safe-modify - Le flush() de la v19 n'a PAS suffi (mesure : truncated=0, et les paquets d'essai envoyes depuis le PC n'etaient toujours pas recus apres les premiers paquets de VPX) : la reception du port 3333 se bloque, cause exacte encore inconnue (le serveur web et loop() tournent). Diagnostic ajoute a /nstat (parseCalls, parseHits, lastParse, rebinds) et FILET : si aucun datagramme n'est lu pendant 12 s en mode natif, le socket est recree (stop + begin) ; la ligne « [VPINBALL] aucun datagramme depuis 12 s : socket recree » dit si cela debloque.
 //
 // v19 - 2026-10-11 - safe-modify - BUG REEL probable du flux ZeDMD fige (test Visual Pinball sur DMD2, mesure par GET /nstat) : apres ~10 paquets d'une table, plus aucun paquet n'etait recu (meme des paquets d'essai envoyes depuis le PC) alors que la pile web repondait. WiFiUDP::parsePacket() renvoie 0 tant que le datagramme precedent n'a pas ete lu EN ENTIER (rx_buffer) : un datagramme plus grand que le tampon de reception (1500 o) laissait un reste et bloquait la reception pour toujours. -> flush() apres chaque lecture (le reste d'un message trop grand est perdu, le flux repart) ; compteur « truncated » dans /nstat ; GET /nstat (etat du flux sans redemarrer le DMD).
 //
@@ -151,6 +154,9 @@ static inline bool raWindowOpen() { return (long)(raWindowUntilMs - millis()) > 
 static unsigned long vpinballLastPacketMs = 0;
 static uint32_t vpinballPktTotal = 0; // diagnostic
 static uint32_t vpinballStatZonesAll = 0; // v19 -- zones dessinees depuis le boot (GET /nstat)
+static uint32_t vpinballParseCalls = 0, vpinballParseHits = 0, vpinballRebinds = 0;   // v20 -- diagnostic de reception (GET /nstat)
+static int vpinballLastParse = 0;
+static unsigned long vpinballParseOkMs = 0, vpinballRebindMs = 0;
 static uint32_t vpinballStatTruncAll = 0; // v19 -- datagrammes plus grands que le tampon de reception depuis le boot (GET /nstat)
 #define VPINBALL_MODE_TIMEOUT_MS 5000
 
@@ -271,7 +277,66 @@ static void exitVpinballMode()
 // la reference elle-meme.
 // (VPINBALL_DMD_DECOMP_BUF_SIZE = 2048, defini plus haut.)
 
-WiFiUDP vpinballUdp;
+// v21 -- SOCKET BSD au lieu de WiFiUDP : WiFiUDP::parsePacket() s'appuie sur ioctl(FIONREAD) et ne consomme JAMAIS un datagramme VIDE (taille 0) -- il reste en tete de la file lwIP et bloque pour toujours
+// tous les suivants (constate le 2026-10-11 : la reception du port 3333 se figeait au demarrage d'un nouveau client ZeDMD, jusqu'a la recreation du socket). recvfrom() retire aussi les datagrammes vides.
+// Meme interface que WiFiUDP pour le code qui suit (begin / stop / parsePacket / read / flush / remoteIP / remotePort).
+#include <lwip/sockets.h>
+#include <fcntl.h>
+class VpUdp
+{
+public:
+  bool begin(uint16_t port)
+  {
+    stop();
+    _fd = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (_fd < 0) return false;
+    int one = 1; ::setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    struct sockaddr_in a; memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET; a.sin_port = htons(port); a.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (::bind(_fd, (struct sockaddr *)&a, sizeof(a)) < 0) { ::close(_fd); _fd = -1; return false; }
+    ::fcntl(_fd, F_SETFL, ::fcntl(_fd, F_GETFL, 0) | O_NONBLOCK);
+    _n = 0; _off = 0; _emptyDropped = 0;
+    return true;
+  }
+  void stop() { if (_fd >= 0) { ::close(_fd); _fd = -1; } _n = 0; _off = 0; }
+  // taille du prochain datagramme NON VIDE (0 = rien a lire) ; les datagrammes vides sont retires de la file et comptes
+  int parsePacket()
+  {
+    if (_fd < 0) return 0;
+    if (_n > 0) return (int)(_n - _off);
+    for (int i = 0; i < 16; i++)
+    {
+      struct sockaddr_in from; socklen_t fl = sizeof(from);
+      const int r = ::recvfrom(_fd, _buf, sizeof(_buf), MSG_DONTWAIT, (struct sockaddr *)&from, &fl);
+      if (r < 0) return 0;                       // EWOULDBLOCK : file vide
+      _rip = (uint32_t)from.sin_addr.s_addr; _rport = ntohs(from.sin_port);
+      if (r == 0) { _emptyDropped++; continue; } // datagramme vide : consomme, on regarde le suivant
+      _n = (size_t)r; _off = 0;
+      return r;
+    }
+    return 0;
+  }
+  int read(uint8_t *dst, size_t len)
+  {
+    if (_n == 0) return 0;
+    const size_t k = (_n - _off) < len ? (_n - _off) : len;
+    memcpy(dst, _buf + _off, k);
+    _off += k;
+    if (_off >= _n) { _n = 0; _off = 0; }
+    return (int)k;
+  }
+  void flush() { _n = 0; _off = 0; }               // jette le reste du datagramme courant
+  IPAddress remoteIP() const { return IPAddress(_rip); }
+  uint16_t remotePort() const { return _rport; }
+  uint32_t emptyDropped() const { return _emptyDropped; }
+private:
+  int _fd = -1;
+  uint8_t _buf[1600];
+  size_t _n = 0, _off = 0;
+  uint32_t _rip = 0; uint16_t _rport = 0;
+  uint32_t _emptyDropped = 0;
+};
+VpUdp vpinballUdp;
 bool    vpinballUdpStarted = false;
 
 // v9 -- mesures du mode Pinball (log toutes les 5 s tant que le mode est actif) :
@@ -438,6 +503,8 @@ String nativeStatusJson()
   j += ",\"shadowSum\":" + String((unsigned long)sum);
   j += ",\"zonesTotal\":" + String((unsigned long)vpinballStatZonesAll);
   j += ",\"truncated\":" + String((unsigned long)vpinballStatTruncAll);
+  j += ",\"emptyDropped\":" + String((unsigned long)vpinballUdp.emptyDropped());
+  j += ",\"parseCalls\":" + String((unsigned long)vpinballParseCalls) + ",\"parseHits\":" + String((unsigned long)vpinballParseHits) + ",\"lastParse\":" + String(vpinballLastParse) + ",\"rebinds\":" + String((unsigned long)vpinballRebinds);
   j += ",\"heap\":" + String((unsigned)ESP.getFreeHeap());
   j += "}";
   return j;
@@ -791,8 +858,23 @@ void pollVpinballUdp()
   int packetSize;
   const int MAX_DRAIN_PER_CALL = 10;
   int drained = 0;
-  while ((packetSize = vpinballUdp.parsePacket()) > 0 && drained < MAX_DRAIN_PER_CALL)
+  // v20 -- diagnostic + filet : /nstat montre parseCalls / parseHits / lastParse ; si AUCUN datagramme n'est lu pendant 12 s en mode natif (ES envoie un keep-alive toutes les ~3 s tant qu'il est connecte,
+  // VPX envoie en continu : un tel silence est suspect), le socket est RECREE (stop + begin) -- constate le 2026-10-11 : la reception du port 3333 pouvait se bloquer apres les premiers paquets d'une table.
+  if (vpinballParseOkMs == 0) vpinballParseOkMs = millis();
+  if (recalboxNativeMode && (millis() - vpinballParseOkMs) > 30000UL && (millis() - vpinballRebindMs) > 30000UL)
   {
+    vpinballRebindMs = millis();
+    vpinballUdp.stop();
+    const bool okb = vpinballUdp.begin(VPINBALL_DMD_UDP_PORT);
+    vpinballRebinds++;
+    Serial.printf("[VPINBALL] aucun datagramme depuis 30 s : socket %u recree (%s)\n", (unsigned)VPINBALL_DMD_UDP_PORT, okb ? "ok" : "ECHEC");
+  }
+  for (;;)
+  {
+    packetSize = vpinballUdp.parsePacket();
+    vpinballParseCalls++; vpinballLastParse = packetSize;
+    if (!(packetSize > 0 && drained < MAX_DRAIN_PER_CALL)) break;
+    vpinballParseHits++; vpinballParseOkMs = millis();
     drained++;
     if (!vpinballRecvBuf || !vpinballDecompBuf)
     {
