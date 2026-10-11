@@ -1,7 +1,9 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v251
+// Version actuelle : v252
+//
+// v252 - 2026-10-11 - safe-modify - ESSAI mode natif : derniere image conservee sur la SD et reaffichee au boot (vpinball_dmd.h v15, /native_last.raw565). A reverter si le test est mauvais. FW_VERSION_NUM 251 -> 252.
 //
 // v251 - 2026-10-11 - safe-modify - Mode natif, retour test : (1) webDmdPause() ne fait plus rien en mode natif (ni « http://ip » dessine sur le flux d'EmulationStation, ni MODE_CONFIG) ; (2) webDmdResume() en mode natif = no-op propre (pas de playlist, pas de resync UDP ni d'ecran d'attente) : le bouton « Reprendre DMD » de la page Wi-Fi ne relance plus rien ; (3) BUG REEL du boot : la playlist (cache 597 GIF, ecran « playlist » 1,3 s, ouverture d'un GIF) demarrait en mode natif parce que force_config_boot=0, lu APRES recalbox_native_mode=1 dans config.ini, remettait g_skipPlaylistForConfig a faux (lecture precoce ET loadConfig) -> corrige + garantie apres la lecture. FW_VERSION_NUM 250 -> 251. Test.
 //
@@ -11105,7 +11107,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 251
+#define FW_VERSION_NUM 252
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"

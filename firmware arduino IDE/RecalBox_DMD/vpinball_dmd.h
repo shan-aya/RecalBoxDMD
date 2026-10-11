@@ -3,8 +3,10 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v14 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
+// Version actuelle : v15 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
 // a leurs emplacements dans le fichier et dans DECISIONS.md)
+//
+// v15 - 2026-10-11 - safe-modify - MODE NATIF : DERNIERE IMAGE CONSERVEE (essai demande par l'utilisateur : « au boot en mode natif l'ecran reste vide tant qu'on ne change pas de systeme ») : copie RGB565 de la dalle (nativeShadow, 8 Ko, tenue a jour par vpinballRenderZone / clear), ecrite dans /native_last.raw565 apres 2 s sans changement ou toutes les 30 s pendant une animation (nativeSnapService, appelee par pollVpinballUdp), relue et affichee au boot natif (nativeSnapRestore) ; le 1er clear « avant le flux » est saute quand une image a ete restauree. A REVERTER si le test est mauvais.
 //
 // v14e - 2026-10-04 - TAS : a l'ouverture d'une fenetre / partie vpinball le tas libre n'est que de ~12 Ko (mesure) ; 6 Ko de tampons + la file lwIP du flux ont fait planter la playlist (abort dans fopen). Les 3 tampons
 //   EMPRUNTENT desormais raw565FullBuf (8 192 o, deja alloue par le pipeline logos/GIF et RELU depuis la SD a chaque dessin : son contenu n'est jamais conserve) -> 0 octet de tas supplementaire. Le pipeline etant suspendu
@@ -142,6 +144,17 @@ static unsigned long vpinballLastPacketMs = 0;
 static uint32_t vpinballPktTotal = 0; // diagnostic
 #define VPINBALL_MODE_TIMEOUT_MS 5000
 
+// v15 -- MODE NATIF : derniere image affichee (retour utilisateur 2026-10-11 : « au boot en mode natif l'ecran reste vide tant qu'on ne change pas de systeme »). EmulationStation n'envoie une
+// image qu'a chaque evenement (et libzedmd n'envoie que les zones modifiees par rapport a SA derniere image) : un DMD qui demarre n'a rien a afficher. On garde donc une copie RGB565 de ce que
+// la dalle montre (8 Ko, allouee une fois au boot natif), sauvegardee sur la SD apres 2 s sans changement (ou toutes les 30 s pendant une animation) et reaffichee au boot suivant.
+#define NATIVE_SNAP_PATH "/native_last.raw565"
+static uint16_t *nativeShadow = nullptr;
+static bool nativeShadowDirty = false;
+static bool nativeSnapRestored = false;
+static unsigned long nativeShadowChangeMs = 0;
+static unsigned long nativeShadowSavedMs = 0;
+static void nativeSnapRestore();
+
 // Repli : 1er paquet en mode NORMAL sans buffers alloues -> reboot cible vers
 // le mode vpinball (mecanisme v7, force_vpinball_boot dans config.ini).
 static void triggerVpinballBootReboot()
@@ -165,6 +178,7 @@ static void enterVpinballModeFromBoot()
   vpinballModeActive = true;
   vpinballLastPacketMs = millis();
   if (display) display->clearScreen(); // v13 -- plus de restes du boot en fond du flux ZeDMD
+  if (recalboxNativeMode) nativeSnapRestore();   // v15 -- reaffiche la derniere image d'ES
   Serial.println("[VPINBALL] mode actif (boot cible)");
 }
 
@@ -300,6 +314,59 @@ void setupVpinballDmd()
   }
 }
 
+// v15 -- derniere image du mode natif : restauration au boot, copie des zones dessinees, sauvegarde SD differee.
+static void nativeSnapRestore()
+{
+  if (!recalboxNativeMode || !display) return;
+  const size_t n = (size_t)VPINBALL_DMD_TOTAL_WIDTH * VPINBALL_DMD_TOTAL_HEIGHT;
+  if (!nativeShadow)
+  {
+    if (ESP.getMaxAllocHeap() < n * 2 + 16000) { Serial.println("[NATSNAP] tas insuffisant : derniere image non conservee"); return; }
+    nativeShadow = (uint16_t *)malloc(n * 2);
+    if (!nativeShadow) { Serial.println("[NATSNAP] allocation impossible : derniere image non conservee"); return; }
+    memset(nativeShadow, 0, n * 2);
+  }
+  File f = SD.open(NATIVE_SNAP_PATH, FILE_READ);
+  if (!f) { Serial.println("[NATSNAP] aucune image sauvegardee"); return; }
+  if ((size_t)f.size() != n * 2) { f.close(); Serial.println("[NATSNAP] image sauvegardee de taille inattendue, ignoree"); return; }
+  const size_t got = f.read((uint8_t *)nativeShadow, n * 2);
+  f.close();
+  if (got != n * 2) { memset(nativeShadow, 0, n * 2); Serial.println("[NATSNAP] lecture incomplete, image ignoree"); return; }
+  for (int y = 0; y < VPINBALL_DMD_TOTAL_HEIGHT; y++)
+    for (int x = 0; x < VPINBALL_DMD_TOTAL_WIDTH; x++)
+      display->drawPixel(x, y, nativeShadow[y * VPINBALL_DMD_TOTAL_WIDTH + x]);
+  nativeSnapRestored = true;
+  nativeShadowSavedMs = millis();
+  Serial.printf("[NATSNAP] derniere image restauree (%u octets)\n", (unsigned)(n * 2));
+}
+
+static void nativeShadowClear()
+{
+  if (!nativeShadow) return;
+  memset(nativeShadow, 0, (size_t)VPINBALL_DMD_TOTAL_WIDTH * VPINBALL_DMD_TOTAL_HEIGHT * 2);
+  nativeShadowDirty = true;
+  nativeShadowChangeMs = millis();
+}
+
+// Appelee a chaque tour de pollVpinballUdp() : ecrit la copie sur la SD quand l'image est stable (2 s) ou, pendant une animation, au plus toutes les 30 s.
+static void nativeSnapService()
+{
+  if (!recalboxNativeMode || !nativeShadow || !nativeShadowDirty) return;
+  const unsigned long now = millis();
+  const bool quiet = (now - nativeShadowChangeMs) >= 2000;
+  const bool stale = (now - nativeShadowSavedMs) >= 30000;
+  if (!quiet && !stale) return;
+  if (g_sdOpInProgress || ESP.getMaxAllocHeap() < 12000) return;
+  File f = SD.open(NATIVE_SNAP_PATH, FILE_WRITE);
+  if (!f) { nativeShadowSavedMs = now; Serial.println("[NATSNAP] ouverture en ecriture impossible"); return; }
+  const size_t want = (size_t)VPINBALL_DMD_TOTAL_WIDTH * VPINBALL_DMD_TOTAL_HEIGHT * 2;
+  const size_t put = f.write((const uint8_t *)nativeShadow, want);
+  f.close();
+  nativeShadowDirty = false;
+  nativeShadowSavedMs = now;
+  Serial.printf("[NATSNAP] image sauvegardee (%u/%u octets)\n", (unsigned)put, (unsigned)want);
+}
+
 // v1 -- remplit ou efface une zone a l'ecran. zoneIdx deja valide (< NUM_ZONES)
 // par l'appelant. pix == nullptr => efface la zone (noir).
 static void vpinballRenderZone(uint8_t zoneIdx, bool isRgb565, const uint8_t *pix)
@@ -308,12 +375,16 @@ static void vpinballRenderZone(uint8_t zoneIdx, bool isRgb565, const uint8_t *pi
   vpinballStatZones++;
   const int xOffset = (zoneIdx % VPINBALL_DMD_ZONES_PER_ROW) * VPINBALL_DMD_ZONE_WIDTH;
   const int yOffset = (zoneIdx / VPINBALL_DMD_ZONES_PER_ROW) * VPINBALL_DMD_ZONE_HEIGHT;
+  if (nativeShadow) { nativeShadowDirty = true; nativeShadowChangeMs = millis(); }   // v15
 
   if (!pix)
   {
     for (int y = 0; y < VPINBALL_DMD_ZONE_HEIGHT; y++)
       for (int x = 0; x < VPINBALL_DMD_ZONE_WIDTH; x++)
+      {
         display->drawPixel(xOffset + x, yOffset + y, 0);
+        if (nativeShadow) nativeShadow[(yOffset + y) * VPINBALL_DMD_TOTAL_WIDTH + xOffset + x] = 0;
+      }
     return;
   }
 
@@ -337,7 +408,9 @@ static void vpinballRenderZone(uint8_t zoneIdx, bool isRgb565, const uint8_t *pi
         r = pix[p]; g = pix[p + 1]; b = pix[p + 2];
         p += 3;
       }
-      display->drawPixel(xOffset + x, yOffset + y, display->color565(r, g, b));
+      const uint16_t c565 = display->color565(r, g, b);
+      display->drawPixel(xOffset + x, yOffset + y, c565);
+      if (nativeShadow) nativeShadow[(yOffset + y) * VPINBALL_DMD_TOTAL_WIDTH + xOffset + x] = c565;   // v15
     }
   }
 }
@@ -411,6 +484,7 @@ static void vpinballHandleCommand(uint8_t command, const uint8_t *payload, uint1
     case 10:  // Clear screen
       vpinballStatClears++;
       if (display) display->clearScreen();
+      nativeShadowClear();   // v15
       break;
     case 11:  // KeepAlive -- rien a faire pour l'instant, pas de timeout
               // de connexion implemente cote firmware (a ajouter si utile).
@@ -681,11 +755,12 @@ void pollVpinballUdp()
     if (recalboxNativeMode && !vpinballNativeFirstPktCleared)
     {
       vpinballNativeFirstPktCleared = true;
-      if (display) display->clearScreen();
+      if (display && !nativeSnapRestored) display->clearScreen();   // v15 -- ne pas effacer la derniere image restauree au boot
     }
     const unsigned long tHandle = millis();
     vpinballProcessPacket(vpinballRecvBuf, len);
     const uint32_t dtHandle = (uint32_t)(millis() - tHandle);
     if (dtHandle > vpinballStatMaxHandleMs) vpinballStatMaxHandleMs = dtHandle;
   }
+  nativeSnapService();   // v15 -- sauvegarde differee de la derniere image (mode natif)
 }
