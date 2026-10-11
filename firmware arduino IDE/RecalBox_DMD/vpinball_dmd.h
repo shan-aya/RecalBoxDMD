@@ -3,8 +3,10 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v15 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
+// Version actuelle : v16 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
 // a leurs emplacements dans le fichier et dans DECISIONS.md)
+//
+// v16 - 2026-10-11 - safe-modify - MODE NATIF : les messages de la page web (« WEB DMD CONFIG » + IP, « Enregistrement »...) s'affichent de nouveau (retour utilisateur apres la v251 qui les supprimait) : webDmdPause() efface la dalle et affiche le message, nativeOverlayActive suspend le DESSIN des trames d'ES (decodees dans nativeShadow), nativeRepaintFromShadow() redessine l'image d'ES a la reprise (webDmdResume) ou apres 120 s.
 //
 // v15 - 2026-10-11 - safe-modify - MODE NATIF : DERNIERE IMAGE CONSERVEE (essai demande par l'utilisateur : « au boot en mode natif l'ecran reste vide tant qu'on ne change pas de systeme ») : copie RGB565 de la dalle (nativeShadow, 8 Ko, tenue a jour par vpinballRenderZone / clear), ecrite dans /native_last.raw565 apres 2 s sans changement ou toutes les 30 s pendant une animation (nativeSnapService, appelee par pollVpinballUdp), relue et affichee au boot natif (nativeSnapRestore) ; le 1er clear « avant le flux » est saute quand une image a ete restauree. A REVERTER si le test est mauvais.
 //
@@ -340,6 +342,19 @@ static void nativeSnapRestore()
   Serial.printf("[NATSNAP] derniere image restauree (%u octets)\n", (unsigned)(n * 2));
 }
 
+// v16 -- messages de la page web (« WEB DMD CONFIG » + adresse IP, « Enregistrement »...) en mode natif : la dalle est effacee et le message affiche (comme en mode normal) ; les trames d'ES
+// continuent d'etre decodees dans la copie nativeShadow mais ne sont plus dessinees ; a la reprise (ou apres 120 s) la copie est redessinee en entier.
+static bool nativeOverlayActive = false;
+static unsigned long nativeOverlayMs = 0;
+static void nativeRepaintFromShadow()
+{
+  nativeOverlayActive = false;
+  if (!nativeShadow || !display) return;
+  for (int y = 0; y < VPINBALL_DMD_TOTAL_HEIGHT; y++)
+    for (int x = 0; x < VPINBALL_DMD_TOTAL_WIDTH; x++)
+      display->drawPixel(x, y, nativeShadow[y * VPINBALL_DMD_TOTAL_WIDTH + x]);
+}
+
 static void nativeShadowClear()
 {
   if (!nativeShadow) return;
@@ -351,6 +366,7 @@ static void nativeShadowClear()
 // Appelee a chaque tour de pollVpinballUdp() : ecrit la copie sur la SD quand l'image est stable (2 s) ou, pendant une animation, au plus toutes les 30 s.
 static void nativeSnapService()
 {
+  if (nativeOverlayActive && (millis() - nativeOverlayMs) > 120000UL) { Serial.println("[NATSNAP] message de la page web expire : retour a l'image d'ES"); nativeRepaintFromShadow(); }   // v16
   if (!recalboxNativeMode || !nativeShadow || !nativeShadowDirty) return;
   const unsigned long now = millis();
   const bool quiet = (now - nativeShadowChangeMs) >= 2000;
@@ -382,7 +398,7 @@ static void vpinballRenderZone(uint8_t zoneIdx, bool isRgb565, const uint8_t *pi
     for (int y = 0; y < VPINBALL_DMD_ZONE_HEIGHT; y++)
       for (int x = 0; x < VPINBALL_DMD_ZONE_WIDTH; x++)
       {
-        display->drawPixel(xOffset + x, yOffset + y, 0);
+        if (!nativeOverlayActive) display->drawPixel(xOffset + x, yOffset + y, 0);
         if (nativeShadow) nativeShadow[(yOffset + y) * VPINBALL_DMD_TOTAL_WIDTH + xOffset + x] = 0;
       }
     return;
@@ -409,7 +425,7 @@ static void vpinballRenderZone(uint8_t zoneIdx, bool isRgb565, const uint8_t *pi
         p += 3;
       }
       const uint16_t c565 = display->color565(r, g, b);
-      display->drawPixel(xOffset + x, yOffset + y, c565);
+      if (!nativeOverlayActive) display->drawPixel(xOffset + x, yOffset + y, c565);
       if (nativeShadow) nativeShadow[(yOffset + y) * VPINBALL_DMD_TOTAL_WIDTH + xOffset + x] = c565;   // v15
     }
   }
@@ -483,7 +499,7 @@ static void vpinballHandleCommand(uint8_t command, const uint8_t *payload, uint1
       break;
     case 10:  // Clear screen
       vpinballStatClears++;
-      if (display) display->clearScreen();
+      if (display && !nativeOverlayActive) display->clearScreen();
       nativeShadowClear();   // v15
       break;
     case 11:  // KeepAlive -- rien a faire pour l'instant, pas de timeout

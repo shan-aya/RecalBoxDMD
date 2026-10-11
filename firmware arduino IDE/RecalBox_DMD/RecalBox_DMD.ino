@@ -1,7 +1,9 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v252
+// Version actuelle : v253
+//
+// v253 - 2026-10-11 - safe-modify - Mode natif : les messages de la page web (config + IP, enregistrement) s'affichent de nouveau, l'image d'ES est redessinee a la reprise (vpinball_dmd.h v16 ; remplace le « ne rien afficher » de la v251). FW_VERSION_NUM 252 -> 253. Test.
 //
 // v252 - 2026-10-11 - safe-modify - ESSAI mode natif : derniere image conservee sur la SD et reaffichee au boot (vpinball_dmd.h v15, /native_last.raw565). A reverter si le test est mauvais. FW_VERSION_NUM 251 -> 252.
 //
@@ -7364,7 +7366,15 @@ void webDmdPause(const String &msg, uint16_t color)
 {
   // v251 -- mode Recalbox natif : l'ecran appartient a EmulationStation (flux ZeDMD) ; ouvrir une page de reglages ne doit ni dessiner « http://ip » ni passer en
   // MODE_CONFIG (ES ne redessine qu'a son prochain evenement : le message resterait, et « Reprendre DMD » ne pouvait rien y changer).
-  if (recalboxNativeMode) { Serial.println("[WEB] DMD pause ignoree (mode natif) : " + msg); return; }
+  // v252 -- retour utilisateur : les messages de la page web (« WEB DMD CONFIG » + IP, « Enregistrement »...) doivent rester visibles en mode natif. On efface la dalle et on affiche le message ; les trames d'ES
+  // continuent d'etre decodees dans la copie nativeShadow (vpinball_dmd.h v16) sans etre dessinees, puis la copie est redessinee a la reprise (webDmdResume) ou apres 120 s. Ni MODE_CONFIG ni playlist.
+  if (recalboxNativeMode)
+  {
+    if (nativeShadow) { nativeOverlayActive = true; nativeOverlayMs = millis(); }
+    showMessage(g_sdOpMsg.length() ? g_sdOpMsg : String("WEB DMD CONFIG"), msg, color);
+    Serial.println("[WEB] DMD pause (mode natif, message affiche) : " + msg);
+    return;
+  }
   g_sdOpSubMsg = msg;
   g_sdOpSubMsgColor = color;
   g_sdOpSubMsgSetAt = millis();
@@ -7474,6 +7484,7 @@ void webDmdResume()
     g_clockPreviewShown = false;
     g_sdOpInProgress = false;
     if (!vpinballModeActive && vpinballRecvBuf && vpinballDecompBuf) enterVpinballModeInPlace();
+    if (nativeOverlayActive) nativeRepaintFromShadow();   // v252 -- redessine la derniere image d'ES a la place du message de la page web
     return;
   }
   // v75 -- si un apercu de theme horloge (CMD_CLOCK_PREVIEW) tourne
@@ -11107,7 +11118,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 252
+#define FW_VERSION_NUM 253
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
