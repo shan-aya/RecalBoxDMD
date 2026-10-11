@@ -3,7 +3,11 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v76
+// Version actuelle : v78
+//
+// v78 — 2026-10-11 — safe-modify — LE DMD N'ENTRE PLUS EN MODE CONFIG SUR UNE REQUETE SPECULATIVE (retour utilisateur : « le DMD rentre en mode config des que je tape 192. ») : le navigateur precharge / prerend l'URL auto-completee des les premiers caracteres ; isSpeculativeRequest() (en-tetes Purpose, Sec-Purpose, X-moz collectes par collectHeaders) fait ignorer triggerWebConfigModeSoft() pour ces requetes ; native.js appelle /dmd-open quand une page prerendue est activee ou quand la page est servie depuis le cache (transferSize 0), pour que l'ouverture reelle declenche bien l'affichage.
+//
+// v77 — 2026-10-11 — safe-modify — Page Wi-Fi, IP STATIQUE (retour utilisateur : cocher la case sans rien d'autre donnait « IP CFG ERR » au redemarrage, rien n'indiquait de remplir les autres champs) : (1) /load renvoie la connexion actuelle (wifi_cur_ip / gw / mask / dns) ; (2) cocher la case PRE-REMPLIT IP, passerelle, masque, DNS depuis cette detection ; (3) la case se decoche toute seule si la detection ne suffit pas ; (4) Enregistrer / Enreg. & Redemarrer sont refuses tant qu'IP, passerelle ou masque manque ; (5) cote firmware, /save n'active JAMAIS une IP statique incomplete.
 //
 // v76 — 2026-10-11 — safe-modify — Retour test : UN SEUL jeu de boutons Enregistrer / Enreg. & Redemarrer (dans la section Mode natif, en bas) au lieu de deux ; « Demarrage silencieux » n'est plus grise en mode natif (il masque les ecrans WiFi/NTP du demarrage, qui existent aussi en mode natif).
 //
@@ -2350,6 +2354,35 @@ function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave
 // faux positifs trop frequents -- ni le JS ni le serveur ne peuvent
 // distinguer les deux cas, une connexion qui se ferme se ressemble dans
 // tous les cas).
+// v77 -- IP statique : cocher la case pre-remplit IP / passerelle / masque / DNS depuis la connexion actuelle (detection), et l'enregistrement est refuse tant que IP, passerelle ou masque manque
+// (sinon le DMD affiche « IP CFG ERR » au redemarrage et retombe en DHCP -- retour utilisateur 2026-10-11 : rien n'indiquait qu'il fallait remplir les autres champs).
+(function(){
+  const M={fr:{static_need:'IP statique : renseignez aussi la passerelle et le masque (ou décochez la case).',static_filled:'Champs pré-remplis avec votre connexion actuelle : choisissez l\'IP fixe voulue (hors plage DHCP de la box) puis enregistrez.'},
+           en:{static_need:'Static IP: also fill in the gateway and the subnet mask (or untick the box).',static_filled:'Fields pre-filled from your current connection: pick the fixed IP you want (outside your router\'s DHCP range), then save.'},
+           es:{static_need:'IP estática: indica también la puerta de enlace y la máscara (o desmarca la casilla).',static_filled:'Campos rellenados con tu conexión actual: elige la IP fija que quieras (fuera del rango DHCP del router) y guarda.'}};
+  for(const l in M){PAGE_I18N[l]=Object.assign(PAGE_I18N[l]||{},M[l]);}
+  const el=id=>document.getElementById(id);
+  window.staticOk=function(){
+    if(!el('wifi_static_enabled').checked)return true;
+    if(el('wifi_static_ip').value.trim()&&el('wifi_gateway').value.trim()&&el('wifi_subnet').value.trim())return true;
+    showMsg(tr('static_need'),false);return false;
+  };
+  window.staticPrefill=function(notify){
+    if(!el('wifi_static_enabled').checked)return;
+    fetchLoadRetry().then(d=>{
+      let changed=false;
+      const put=(id,v)=>{if(v&&!el(id).value.trim()){el(id).value=v;changed=true;}};
+      put('wifi_static_ip',d.wifi_cur_ip);put('wifi_gateway',d.wifi_cur_gw);put('wifi_subnet',d.wifi_cur_mask);
+      put('wifi_dns1',d.wifi_cur_dns||d.wifi_cur_gw);
+      if(changed){_formDirty=true;saveDraft();if(notify)showMsg(tr('static_filled'),true);}
+      // la case ne reste cochee que si IP + passerelle + masque sont renseignes (detection impossible -> case decochee)
+      if(!(el('wifi_static_ip').value.trim()&&el('wifi_gateway').value.trim()&&el('wifi_subnet').value.trim())){el('wifi_static_enabled').checked=false;saveDraft();showMsg(tr('static_need'),false);}
+    }).catch(function(){el('wifi_static_enabled').checked=false;saveDraft();showMsg(tr('static_need'),false);});
+  };
+  el('wifi_static_enabled').addEventListener('change',function(){if(this.checked)staticPrefill(true);});
+  const _sc=saveConfig;saveConfig=function(e){if(!window.staticOk()){if(e&&e.preventDefault)e.preventDefault();return Promise.resolve();}return _sc(e);};
+  const _sar=saveAndReboot;saveAndReboot=function(){if(!window.staticOk())return;_sar();};
+})();
 function scanWiFi(){
   const sel=document.getElementById('wifi_ssid');
   fetch('/scan-wifi').then(r=>r.json()).then(nets=>{
@@ -2388,6 +2421,7 @@ function loadConfig(){const draft=loadDraft();fetchLoadRetry().then(d=>{
   document.getElementById('wifi_dns2').value=g('wifi_dns2',d.wifi_dns2||'');
   document.getElementById('recalbox_ip').value=g('recalbox_ip',d.recalbox_ip||'');
   scanWiFi();
+  if(document.getElementById('wifi_static_enabled').checked&&(!document.getElementById('wifi_gateway').value||!document.getElementById('wifi_subnet').value))staticPrefill(false);   // v77 -- config incomplete deja enregistree : complete avec la detection
   if(draft)_formDirty=true; // reboot/reprise doivent quand meme avertir : la config.ini reelle n'a pas ce brouillon
 }).catch(()=>showMsg(tr('msg_load_error'),false));}
 localStorage.setItem('dmd_last_section','network');
@@ -3397,6 +3431,14 @@ static void handleWebConfigLoad()
   json += ",\"wifi_static_enabled\":\"" + String(wifiStaticEnabled ? '1' : '0') + "\"";
   json += ",\"wifi_static_ip\":\"" + jsonEscape(wifiStaticIP) + "\"";
   json += ",\"wifi_gateway\":\"" + jsonEscape(wifiGateway) + "\"";
+  // v77 -- parametres de la connexion ACTUELLE (detection) : la page Wi-Fi s'en sert pour pre-remplir l'IP statique (IP, passerelle, masque, DNS)
+  if (WiFi.status() == WL_CONNECTED)
+  {
+    json += ",\"wifi_cur_ip\":\"" + WiFi.localIP().toString() + "\"";
+    json += ",\"wifi_cur_gw\":\"" + WiFi.gatewayIP().toString() + "\"";
+    json += ",\"wifi_cur_mask\":\"" + WiFi.subnetMask().toString() + "\"";
+    json += ",\"wifi_cur_dns\":\"" + WiFi.dnsIP(0).toString() + "\"";
+  }
   json += ",\"wifi_subnet\":\"" + jsonEscape(wifiSubnet) + "\"";
   json += ",\"wifi_dns1\":\"" + jsonEscape(wifiDNS1) + "\"";
   json += ",\"wifi_dns2\":\"" + jsonEscape(wifiDNS2) + "\"";
@@ -4841,6 +4883,8 @@ static void handleWebConfigSave()
   if (webServer->hasArg("wifi_subnet"))     wifiSubnet = webServer->arg("wifi_subnet");
   if (webServer->hasArg("wifi_dns1"))       wifiDNS1 = webServer->arg("wifi_dns1");
   if (webServer->hasArg("wifi_dns2"))       wifiDNS2 = webServer->arg("wifi_dns2");
+  // v77 -- une IP statique incomplete (IP, passerelle ou masque vide) n'est JAMAIS enregistree comme active : au demarrage le DMD affichait « IP CFG ERR » et retombait en DHCP
+  if (wifiStaticEnabled && (wifiStaticIP.length() == 0 || wifiGateway.length() == 0 || wifiSubnet.length() == 0)) { wifiStaticEnabled = false; Serial.println("[WEB] IP statique incomplete : desactivee a l'enregistrement"); }
   if (webServer->hasArg("bluetooth_enabled")) bluetoothEnabled = webServer->arg("bluetooth_enabled") == "1";
   if (webServer->hasArg("bluetooth_name"))  bluetoothName = webServer->arg("bluetooth_name");
   if (webServer->hasArg("recalbox_ip"))     recalboxIP = webServer->arg("recalbox_ip");
@@ -5432,8 +5476,23 @@ static void handleWebConfigSaveAP()
 // de lot d'upload par l'utilisateur) souffre du meme plafond heap que
 // l'ecriture GIF volumineuse de l'upload -- perimetre volontairement
 // restreint, a elargir seulement si un echec reel est constate ailleurs.
+// v78 -- requete SPECULATIVE du navigateur (Chrome / Edge : prefetch ou prerender de l'URL auto-completee des les premiers caracteres tapes, p. ex. « 192. » -> 192.168.0.52 ;
+// Firefox : « X-moz: prefetch ») : elle ne doit PAS faire entrer le DMD en mode config (retour utilisateur 2026-10-11). Le mode config n'est declenche que par la vraie demande :
+// requete de navigation normale, ou appel /dmd-open emis par native.js quand la page prerendue est activee / servie depuis le cache.
+static bool isSpeculativeRequest()
+{
+  if (!webServer) return false;
+  String purpose = webServer->header("Purpose");  purpose.toLowerCase();
+  String secPurpose = webServer->header("Sec-Purpose");  secPurpose.toLowerCase();
+  String xmoz = webServer->header("X-moz");  xmoz.toLowerCase();
+  return purpose.indexOf("prefetch") >= 0 || purpose.indexOf("preview") >= 0
+      || secPurpose.indexOf("prefetch") >= 0 || secPurpose.indexOf("prerender") >= 0
+      || xmoz.indexOf("prefetch") >= 0;
+}
+
 static void triggerWebConfigModeSoft(const String &msg)
 {
+  if (isSpeculativeRequest()) { Serial.println("[WEB] requete speculative du navigateur (prefetch/prerender) : DMD laisse en l'etat"); return; }
   // "http://" explicite (2026-07-30, demande utilisateur) : certains
   // navigateurs (Firefox "HTTPS-First", Edge) tentent une connexion HTTPS
   // avant HTTP des qu'une adresse est tapee SANS schema, avec un delai
@@ -5646,6 +5705,10 @@ static void handleWebConfigMediaPage()
 // d'accueil quand on coche/decoche la case. Pas de guillemets doubles echappes necessaires.
 static const char NATIVE_JS[] PROGMEM = R"nativejs(
 (function(){
+/* v78 : une page prerendue (ou servie depuis le cache) n'a PAS fait entrer le DMD en mode config : on l'annonce au DMD quand l'utilisateur l'ouvre vraiment. */
+(function(){var open=function(){fetch('/dmd-open?msg='+encodeURIComponent('WEB DMD CONFIG')).catch(function(){});};
+ if(document.prerendering){document.addEventListener('prerenderingchange',open,{once:true});}
+ else{try{var nv=performance.getEntriesByType('navigation')[0];if(nv&&nv.transferSize===0&&nv.type==='navigate')open();}catch(e){}}})();
 var P=location.pathname,L='fr';
 var M={fr:{ban:'Mode Recalbox natif actif : les fonctions de cette page sont desactivees (l\'ecran est pilote par la Recalbox).',tip:'Inactif en mode Recalbox natif',hint:'Dans la Recalbox, renseignez l\'adresse de ce DMD : dmd.zedmd.wifi={ip} (reglage DMD « ZeDMD WiFi »). Cette adresse ne doit pas changer : donnez une IP fixe a ce DMD (page Wi-Fi, ou reservation DHCP dans votre box).'},
 en:{ban:'Native Recalbox mode is on: the features of this page are disabled (the screen is driven by Recalbox).',tip:'Disabled in native Recalbox mode',hint:'In Recalbox, enter this DMD\'s address: dmd.zedmd.wifi={ip} (DMD setting "ZeDMD WiFi"). The address must not change: give this DMD a fixed IP (Wi-Fi page, or a DHCP reservation in your router).'},
@@ -5794,6 +5857,7 @@ void setupWebConfig()
   webServer->on("/reboot", handleWebConfigReboot);
   webServer->on("/native.js", handleNativeJs); // v67
   webServer->on("/handshake", handleVpinballHandshake); // Phase 1 vpinball/libdmdutil, voir plus haut
+  { static const char *specHdrs[] = { "Purpose", "Sec-Purpose", "X-moz" }; webServer->collectHeaders(specHdrs, 3); }   // v78 -- detection des requetes speculatives
   webServer->begin();
   Serial.println("[WEB] Interface config sur http://" + WiFi.localIP().toString());
   // DIAGNOSTIC TEMPORAIRE (2026-08-02) -- verifie que la redefinition de

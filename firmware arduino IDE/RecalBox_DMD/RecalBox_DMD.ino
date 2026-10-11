@@ -1,7 +1,11 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v253
+// Version actuelle : v255
+//
+// v255 - 2026-10-11 - safe-modify - Le DMD ne passe plus en mode config sur une requete speculative du navigateur (prefetch / prerender) : attend la vraie demande de la page (web_config.h v78). FW_VERSION_NUM 254 -> 255. Test.
+//
+// v254 - 2026-10-11 - safe-modify - Page Wi-Fi : IP statique pre-remplie par la detection, case decochee si incomplete, enregistrement refuse (web_config.h v77). FW_VERSION_NUM 253 -> 254. Test.
 //
 // v253 - 2026-10-11 - safe-modify - Mode natif : les messages de la page web (config + IP, enregistrement) s'affichent de nouveau, l'image d'ES est redessinee a la reprise (vpinball_dmd.h v16 ; remplace le « ne rien afficher » de la v251). FW_VERSION_NUM 252 -> 253. Test.
 //
@@ -11118,7 +11122,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 253
+#define FW_VERSION_NUM 255
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
