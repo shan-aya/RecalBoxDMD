@@ -41,7 +41,7 @@ import urllib.request
 import zipfile
 
 W, H, SS = 128, 32, 8
-PIPELINE_VERSION = 19         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve ; v13 : une plaque noire doit contenir de la matiere non noire (Acclaim, Raizing embarques) ; v14 : emprise de la plaque, texte blanc sur plaque pleine, points blancs seulement en haute resolution (Raizing PNG) ; v19 : traits fins epaissis avant reduction (thicken_thin_strokes) + logos embarques 11.0-patron-1 (32 systemes de plus) ; v18 : REDUCTION « bords nets » (sharp_downscale) a la place de Kopf : 10 % de demi-LED au lieu de 34 % ; v17 : ATARI ST : traits blancs epaissis (symbole ronge) ; v16 : logos embarques : variantes de REGION (o2em-eu = Videopac G7000...), contour sombre gris 8 des genres charges, ATARI ST sans marque (R), SNK CLASSICS sans blanc dans le A ; v15 : plaque « grande » = pourtour surtout de la matiere (rapport >= 3) au lieu de la quantite de matiere dans la boite (terminal de TEXTUAL ADVENTURE)
+PIPELINE_VERSION = 20         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v20 : reduction par AIRE EXACTE (comme EmulationStation en mode DMD natif) a la place de « bords nets » ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve ; v13 : une plaque noire doit contenir de la matiere non noire (Acclaim, Raizing embarques) ; v14 : emprise de la plaque, texte blanc sur plaque pleine, points blancs seulement en haute resolution (Raizing PNG) ; v19 : traits fins epaissis avant reduction (thicken_thin_strokes) + logos embarques 11.0-patron-1 (32 systemes de plus) ; v18 : REDUCTION « bords nets » (sharp_downscale) a la place de Kopf : 10 % de demi-LED au lieu de 34 % ; v17 : ATARI ST : traits blancs epaissis (symbole ronge) ; v16 : logos embarques : variantes de REGION (o2em-eu = Videopac G7000...), contour sombre gris 8 des genres charges, ATARI ST sans marque (R), SNK CLASSICS sans blanc dans le A ; v15 : plaque « grande » = pourtour surtout de la matiere (rapport >= 3) au lieu de la quantite de matiere dans la boite (terminal de TEXTUAL ADVENTURE)
 # v5 -- logos dont les lettres sont separees par un trait sombre PLUS FIN qu'une LED (police pochoir de « 240p TEST SUITE » : sans ce traitement
 # « 2 », « P », « S », « E » deviennent des blocs pleins). Valeur = rayon d'elargissement en FRACTION DE LED (independant de la resolution de la
 # source) ; ne s'applique QU'AUX systemes listes ici : un filtre general abimerait les logos a traits fins.
@@ -674,7 +674,7 @@ def kopf_downscale(rgb, wo, ho, iters=KOPF_ITERS, sigma0=KOPF_SIGMA, var_lo=0.05
 # Mesure (74 logos) : 10 % de demi-LED (Kopf : 34 %, BOX : 29 %), matiere allumee 1,02 x BOX (Kopf : 1,03), environ 10 fois plus rapide que Kopf (conversion complete d'un logo : 590 -> 57 ms, mesure du 08/10). Voir DECISIONS.md.
 SHARP_LO, SHARP_HI = 0.45, 0.55
 SHARP_PROTECT, SHARP_BOOST, SHARP_THR = 0.7, 2.0, 28.0      # reglages retenus apres essais (08/10) : protect/boost plus forts = petits textes CONTINUS (MAME, NEO-GEO...), sans epaissir les gros traits
-REDUCER = "sharp"         # "sharp" | "kopf"
+REDUCER = "area"          # "area" (v20, aire exacte comme ES) | "sharp" (v18/v19) | "kopf"
 
 
 THIN_OPEN, THIN_GROW = 0.40, 0.25      # v19 : rayons (en LED) de detection / d'epaississement des traits plus fins qu'environ une demi-LED ; 0 = desactive
@@ -726,11 +726,21 @@ def sharp_downscale(rgb, nw, nh, lo=SHARP_LO, hi=SHARP_HI, thr=SHARP_THR, protec
     return Image.fromarray(np.clip(col * scale[..., None] + 0.5, 0, 255).astype(np.uint8), "RGB")
 
 
+def area_downscale(rgb, nw, nh):
+    """v20 (2026-10-11) : reduction par AIRE EXACTE (moyenne des pixels de chaque LED, sans seuil) apres epaississement des traits fins. C'est ce que fait EmulationStation en mode DMD natif
+    (nanosvg rastérise a la taille de la dalle, anti-aliasing par couverture) : constat utilisateur sur la dalle = plus beau et plus detaille que le rendu « bords nets » (v18/v19), qui
+    deformait certaines lettres en forcant chaque LED a tout ou rien. Les LED de bord gardent leur niveau de gris (le firmware applique la courbe CIE 1931)."""
+    np, Image = _imports()
+    return thicken_thin_strokes(rgb, nw).resize((nw, nh), Image.BOX)
+
+
 def _fit_pixel_art(rgb, nw, nh):
     """Image RGB (fond noir) -> (nh, nw) RGB par noyaux adaptatifs ; repli sur la moyenne exacte (BOX) si l'image est trop petite ou en cas d'erreur."""
     np, Image = _imports()
     try:
         if nw >= 2 and nh >= 2 and (rgb.width > nw or rgb.height > nh):
+            if REDUCER == "area":
+                return area_downscale(rgb, nw, nh)
             if REDUCER == "sharp":
                 return sharp_downscale(rgb, nw, nh)
             big = np.asarray(rgb.resize((nw * KOPF_R, nh * KOPF_R), Image.LANCZOS))
