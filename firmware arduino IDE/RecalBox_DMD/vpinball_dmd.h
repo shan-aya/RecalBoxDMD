@@ -148,6 +148,7 @@ static void raNoteGameCommand(const char *pkt)
 static inline bool raWindowOpen() { return (long)(raWindowUntilMs - millis()) > 0; }
 static unsigned long vpinballLastPacketMs = 0;
 static uint32_t vpinballPktTotal = 0; // diagnostic
+static uint32_t vpinballStatZonesAll = 0; // v19 -- zones dessinees depuis le boot (GET /nstat)
 #define VPINBALL_MODE_TIMEOUT_MS 5000
 
 // v15 -- MODE NATIF : derniere image affichee (retour utilisateur 2026-10-11 : « au boot en mode natif l'ecran reste vide tant qu'on ne change pas de systeme »). EmulationStation n'envoie une
@@ -407,12 +408,44 @@ static void nativeSnapService()
   Serial.printf("[NATSNAP] image sauvegardee (%u/%u octets)\n", (unsigned)put, (unsigned)want);
 }
 
+// v19 -- diagnostic SANS redemarrer le DMD (ouvrir le port serie le redemarre) : GET /nstat renvoie l'etat du flux ZeDMD du mode natif.
+String nativeStatusJson()
+{
+  uint32_t sum = 0;
+  if (nativeShadow)
+  {
+    const size_t n = (size_t)VPINBALL_DMD_TOTAL_WIDTH * VPINBALL_DMD_TOTAL_HEIGHT;
+    for (size_t i = 0; i < n; i++) sum = sum * 31u + nativeShadow[i];
+  }
+  String j = "{";
+  j += "\"native\":" + String(recalboxNativeMode ? 1 : 0);
+  j += ",\"modeActive\":" + String(vpinballModeActive ? 1 : 0);
+  j += ",\"udpStarted\":" + String(vpinballUdpStarted ? 1 : 0);
+  j += ",\"overlay\":" + String(nativeOverlayActive ? 1 : 0);
+  j += ",\"inGame\":" + String(g_nativeInGame ? 1 : 0);
+  j += ",\"pktTotal\":" + String((unsigned)vpinballPktTotal);
+  j += ",\"lastPktAgoMs\":" + String((unsigned long)(millis() - vpinballLastPacketMs));
+  j += ",\"sessKnown\":" + String(nativeSessKnown ? 1 : 0);
+  j += ",\"sessIp\":\"" + String((unsigned)(nativeSessIp & 255)) + "." + String((unsigned)((nativeSessIp >> 8) & 255)) + "." + String((unsigned)((nativeSessIp >> 16) & 255)) + "." + String((unsigned)(nativeSessIp >> 24)) + "\"";
+  j += ",\"sessPort\":" + String((unsigned)nativeSessPort);
+  j += ",\"sessChanges\":" + String((unsigned)nativeSessChanges);
+  j += ",\"sessDisabled\":" + String(nativeSessDisabled ? 1 : 0);
+  j += ",\"snapRestored\":" + String(nativeSnapRestored ? 1 : 0);
+  j += ",\"shadowDirty\":" + String(nativeShadowDirty ? 1 : 0);
+  j += ",\"shadowSum\":" + String((unsigned long)sum);
+  j += ",\"zonesTotal\":" + String((unsigned long)vpinballStatZonesAll);
+  j += ",\"heap\":" + String((unsigned)ESP.getFreeHeap());
+  j += "}";
+  return j;
+}
+
 // v1 -- remplit ou efface une zone a l'ecran. zoneIdx deja valide (< NUM_ZONES)
 // par l'appelant. pix == nullptr => efface la zone (noir).
 static void vpinballRenderZone(uint8_t zoneIdx, bool isRgb565, const uint8_t *pix)
 {
   if (!display) return;
   vpinballStatZones++;
+  vpinballStatZonesAll++;
   const int xOffset = (zoneIdx % VPINBALL_DMD_ZONES_PER_ROW) * VPINBALL_DMD_ZONE_WIDTH;
   const int yOffset = (zoneIdx / VPINBALL_DMD_ZONES_PER_ROW) * VPINBALL_DMD_ZONE_HEIGHT;
   if (nativeShadow) { nativeShadowDirty = true; nativeShadowChangeMs = millis(); }   // v15

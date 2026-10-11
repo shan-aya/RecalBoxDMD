@@ -3,7 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v78
+// Version actuelle : v79
+//
+// v79 — 2026-10-11 — safe-modify — GET /nstat : etat du flux ZeDMD du mode natif en JSON (diagnostic sans redemarrer le DMD ; vpinball_dmd.h v19).
 //
 // v78 — 2026-10-11 — safe-modify — LE DMD N'ENTRE PLUS EN MODE CONFIG SUR UNE REQUETE SPECULATIVE (retour utilisateur : « le DMD rentre en mode config des que je tape 192. ») : le navigateur precharge / prerend l'URL auto-completee des les premiers caracteres ; isSpeculativeRequest() (en-tetes Purpose, Sec-Purpose, X-moz collectes par collectHeaders) fait ignorer triggerWebConfigModeSoft() pour ces requetes ; native.js appelle /dmd-open quand une page prerendue est activee ou quand la page est servie depuis le cache (transferSize 0), pour que l'ouverture reelle declenche bien l'affichage.
 //
@@ -936,6 +938,7 @@ extern bool   g_playlistStartedThisBoot;
 extern bool   g_firstBoot;
 extern String uiLanguage;
 extern void webDmdPause(const String &msg, uint16_t color = 0xFFFF);
+extern String nativeStatusJson();   // v79 -- vpinball_dmd.h
 extern void webDmdResume();
 extern void webDmdSetMainMsg(const String &msg);
 extern void clearFirstBoot();
@@ -5856,6 +5859,7 @@ void setupWebConfig()
   webServer->on("/save", HTTP_POST, handleWebConfigSave);
   webServer->on("/reboot", handleWebConfigReboot);
   webServer->on("/native.js", handleNativeJs); // v67
+  webServer->on("/nstat", []() { webServer->send(200, "application/json", nativeStatusJson()); });   // v79 -- etat du flux ZeDMD du mode natif (diagnostic sans redemarrer le DMD)
   webServer->on("/handshake", handleVpinballHandshake); // Phase 1 vpinball/libdmdutil, voir plus haut
   { static const char *specHdrs[] = { "Purpose", "Sec-Purpose", "X-moz" }; webServer->collectHeaders(specHdrs, 3); }   // v78 -- detection des requetes speculatives
   webServer->begin();

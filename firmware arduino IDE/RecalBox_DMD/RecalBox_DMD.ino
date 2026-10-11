@@ -1,7 +1,9 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v257
+// Version actuelle : v258
+//
+// v258 - 2026-10-11 - safe-modify - GET /nstat (etat du flux ZeDMD du mode natif, diagnostic sans redemarrer le DMD). FW_VERSION_NUM 257 -> 258. Test.
 //
 // v257 - 2026-10-11 - safe-modify - Mode natif (vpinball_dmd.h v18) : (1) derniere image sauvegardee UNIQUEMENT pendant la navigation (g_nativeInGame, CMD=ingame) ; (2) detection d'un NOUVEAU CLIENT ZeDMD (IP + port source) : l'ecran est efface quand un nouveau client prend la main (VPX apres ES...), la copie restauree au boot n'est gardee que pour le client qui l'a produite ; (3) le message de la page web ne suspend plus le flux d'ES que 15 s. FW_VERSION_NUM 256 -> 257. Test.
 //
@@ -11133,7 +11135,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 257
+#define FW_VERSION_NUM 258
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
