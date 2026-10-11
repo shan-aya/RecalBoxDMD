@@ -41,7 +41,7 @@ import urllib.request
 import zipfile
 
 W, H, SS = 128, 32, 8
-PIPELINE_VERSION = 20         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v20 : l'epaississement des traits fins ne comble plus les petits trous sombres (texte noir sur plaque, regression du rendu 19) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve ; v13 : une plaque noire doit contenir de la matiere non noire (Acclaim, Raizing embarques) ; v14 : emprise de la plaque, texte blanc sur plaque pleine, points blancs seulement en haute resolution (Raizing PNG) ; v19 : traits fins epaissis avant reduction (thicken_thin_strokes) + logos embarques 11.0-patron-1 (32 systemes de plus) ; v18 : REDUCTION « bords nets » (sharp_downscale) a la place de Kopf : 10 % de demi-LED au lieu de 34 % ; v17 : ATARI ST : traits blancs epaissis (symbole ronge) ; v16 : logos embarques : variantes de REGION (o2em-eu = Videopac G7000...), contour sombre gris 8 des genres charges, ATARI ST sans marque (R), SNK CLASSICS sans blanc dans le A ; v15 : plaque « grande » = pourtour surtout de la matiere (rapport >= 3) au lieu de la quantite de matiere dans la boite (terminal de TEXTUAL ADVENTURE)
+PIPELINE_VERSION = 19         # a incrementer quand le rendu change (declenche "a reconvertir" dans check) ; v5 : traits sombres fins elargis pour certains logos (GAP_WIDEN) ; v6 : + tons fonces ramenes vers le noir (GAP_CUT) ; v7 : + logos EMBARQUES Recalbox dans les themes systeme (EMBEDDED_LOGOS) ; v8 : logos embarques eclaircis comme les images par defaut (plus de detourage blanc) ; v9 : eclaircissement par defaut des themes = _lighten_v3 (noir colle a une couleur = contour conserve, noir isole = eclairci) ; v10 : contours sombres en gris 46 (OUTLINE_GRAY) et composantes connexes ; v11 : dominance du noir limitee aux logos sans grande zone coloree + logos embarques en _lighten_v3 ; v12 : retouches de lisibilite par logo (exl100, mitchell : texte sombre -> blanc ; scummvm : gris eclaircis) + plaques noires a texte blanc conservees (Midway/Sammy/Dragon/Lynx) + degrade de Dashboard-X preserve ; v13 : une plaque noire doit contenir de la matiere non noire (Acclaim, Raizing embarques) ; v14 : emprise de la plaque, texte blanc sur plaque pleine, points blancs seulement en haute resolution (Raizing PNG) ; v19 : traits fins epaissis avant reduction (thicken_thin_strokes) + logos embarques 11.0-patron-1 (32 systemes de plus) ; v18 : REDUCTION « bords nets » (sharp_downscale) a la place de Kopf : 10 % de demi-LED au lieu de 34 % ; v17 : ATARI ST : traits blancs epaissis (symbole ronge) ; v16 : logos embarques : variantes de REGION (o2em-eu = Videopac G7000...), contour sombre gris 8 des genres charges, ATARI ST sans marque (R), SNK CLASSICS sans blanc dans le A ; v15 : plaque « grande » = pourtour surtout de la matiere (rapport >= 3) au lieu de la quantite de matiere dans la boite (terminal de TEXTUAL ADVENTURE)
 # v5 -- logos dont les lettres sont separees par un trait sombre PLUS FIN qu'une LED (police pochoir de « 240p TEST SUITE » : sans ce traitement
 # « 2 », « P », « S », « E » deviennent des blocs pleins). Valeur = rayon d'elargissement en FRACTION DE LED (independant de la resolution de la
 # source) ; ne s'applique QU'AUX systemes listes ici : un filtre general abimerait les logos a traits fins.
@@ -677,7 +677,6 @@ SHARP_PROTECT, SHARP_BOOST, SHARP_THR = 0.7, 2.0, 28.0      # reglages retenus a
 REDUCER = "sharp"         # "sharp" | "kopf"
 
 
-THIN_GAP = 0.6      # v20 : largeur (en LED) sous laquelle un trou sombre entre deux zones allumees est protege de l'epaississement (texte noir sur plaque)
 THIN_OPEN, THIN_GROW = 0.40, 0.25      # v19 : rayons (en LED) de detection / d'epaississement des traits plus fins qu'environ une demi-LED ; 0 = desactive
 
 
@@ -701,12 +700,8 @@ def thicken_thin_strokes(rgb, nw, open_r=THIN_OPEN, grow_r=THIN_GROW, thr=40):
     thin = mask & ~opened
     if not thin.any():
         return rgb
-    # v20 : les petits trous sombres ENTRE deux zones allumees (lettres noires sur une plaque : « SEGA » de Naomi, « GD-ROM SYSTEM ») ne doivent pas etre combles
-    gr = max(1, int(round(THIN_GAP * led)))
-    closed = np.asarray(m.filter(ImageFilter.MaxFilter(2 * gr + 1)).filter(ImageFilter.MinFilter(2 * gr + 1))) > 0
-    gaps = closed & ~mask
     tm = np.asarray(Image.fromarray((thin * 255).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(2 * rg + 1))) > 0
-    grow = tm & ~mask & ~gaps
+    grow = tm & ~mask
     src = np.asarray(Image.fromarray(np.where(thin[..., None], a, 0).astype(np.uint8), "RGB").filter(ImageFilter.MaxFilter(2 * rg + 1)))
     out = a.copy()
     out[grow] = src[grow]
