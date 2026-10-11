@@ -1,7 +1,11 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v255
+// Version actuelle : v257
+//
+// v257 - 2026-10-11 - safe-modify - Mode natif (vpinball_dmd.h v18) : (1) derniere image sauvegardee UNIQUEMENT pendant la navigation (g_nativeInGame, CMD=ingame) ; (2) detection d'un NOUVEAU CLIENT ZeDMD (IP + port source) : l'ecran est efface quand un nouveau client prend la main (VPX apres ES...), la copie restauree au boot n'est gardee que pour le client qui l'a produite ; (3) le message de la page web ne suspend plus le flux d'ES que 15 s. FW_VERSION_NUM 256 -> 257. Test.
+//
+// v256 - 2026-10-11 - safe-modify - Mode natif : derniere image sauvegardee seulement quand elle est stable (vpinball_dmd.h v17). FW_VERSION_NUM 255 -> 256. Test.
 //
 // v255 - 2026-10-11 - safe-modify - Le DMD ne passe plus en mode config sur une requete speculative du navigateur (prefetch / prerender) : attend la vraie demande de la page (web_config.h v78). FW_VERSION_NUM 254 -> 255. Test.
 //
@@ -9758,6 +9762,13 @@ void handleUdpCommand()
   int argIdx = msg.indexOf("ARG=");
   String arg = (argIdx >= 0) ? msg.substring(argIdx + 4) : "";
 
+  // v257 -- mode natif : etat « en jeu » (CMD=ingame 1 au lancement, 0 a la fin ; system / default = retour a la navigation) -> la derniere image d'ES n'est sauvegardee que pendant la navigation
+  if (recalboxNativeMode)
+  {
+    if (cmd == "ingame") g_nativeInGame = (arg.toInt() != 0);
+    else if (cmd == "system" || cmd == "default") g_nativeInGame = false;
+  }
+
   // v219 -- fin de partie vpinball annoncee par la Recalbox (endgame, voir
   // marquee.sh v54) : sortie immediate du mode Pinball, sans attendre le
   // silence de 5 s. Traitee AVANT le filtre ci-dessous (qui ignore tout le
@@ -11122,7 +11133,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 255
+#define FW_VERSION_NUM 257
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"

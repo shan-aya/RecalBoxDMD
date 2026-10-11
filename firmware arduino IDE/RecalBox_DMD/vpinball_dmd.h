@@ -3,8 +3,12 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v16 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
+// Version actuelle : v18 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
 // a leurs emplacements dans le fichier et dans DECISIONS.md)
+//
+// v18 - 2026-10-11 - safe-modify - MODE NATIF, retours du test Visual Pinball : (1) la derniere image n'est sauvegardee que pendant la NAVIGATION (g_nativeInGame, pose par CMD=ingame) ; (2) NOUVEAU CLIENT = (IP, port source UDP) different : l'ecran est efface (le nouveau client part d'une base noire et n'envoie que les zones modifiees) ; la copie restauree au boot n'est conservee que si le 1er client est celui qui l'a produite (IP:port ajoutes en pied du fichier, 8 octets) ; coupe-circuit si le port change sans cesse ; (3) le message de la page web ne suspend le flux d'ES que 15 s.
+//
+// v17 - 2026-10-11 - safe-modify - MODE NATIF : la derniere image n'est plus sauvegardee que lorsqu'elle est STABLE (2 s sans changement) ; plus de sauvegarde periodique pendant une animation (retour du test Visual Pinball : un redemarrage laissait des zones perimees sous le score).
 //
 // v16 - 2026-10-11 - safe-modify - MODE NATIF : les messages de la page web (« WEB DMD CONFIG » + IP, « Enregistrement »...) s'affichent de nouveau (retour utilisateur apres la v251 qui les supprimait) : webDmdPause() efface la dalle et affiche le message, nativeOverlayActive suspend le DESSIN des trames d'ES (decodees dans nativeShadow), nativeRepaintFromShadow() redessine l'image d'ES a la reprise (webDmdResume) ou apres 120 s.
 //
@@ -153,6 +157,18 @@ static uint32_t vpinballPktTotal = 0; // diagnostic
 static uint16_t *nativeShadow = nullptr;
 static bool nativeShadowDirty = false;
 static bool nativeSnapRestored = false;
+// v18 -- SESSION cliente : libzedmd n'envoie que les zones modifiees par rapport a SA derniere image. Un NOUVEAU client (VPX qui prend la main quand ES libere l'ecran, ES qui rouvre le DMD)
+// part d'une base noire : l'image precedente (copie restauree ou dessin du client d'avant) doit etre effacee, sinon les zones qu'il ne renvoie pas restent perimees (« disp ver » sous les
+// animations). Un client = (IP, port source UDP) ; la copie restauree au boot n'est conservee que si le 1er client est celui qui l'a produite (meme IP:port, memorise dans le fichier).
+bool g_nativeInGame = false;                     // v18 -- « en jeu » (CMD=ingame 1/0 de la Recalbox) : la derniere image n'est sauvegardee QUE pendant la navigation (retour utilisateur)
+static bool nativeSessKnown = false;
+static uint32_t nativeSessIp = 0;
+static uint16_t nativeSessPort = 0;
+static uint32_t nativeSavedSessIp = 0;
+static uint16_t nativeSavedSessPort = 0;
+static uint8_t nativeSessChanges = 0;            // garde-fou : si le « port source » change a chaque paquet, la detection est coupee (pas de scintillement)
+static unsigned long nativeSessWindowMs = 0;
+static bool nativeSessDisabled = false;
 static unsigned long nativeShadowChangeMs = 0;
 static unsigned long nativeShadowSavedMs = 0;
 static void nativeSnapRestore();
@@ -330,8 +346,14 @@ static void nativeSnapRestore()
   }
   File f = SD.open(NATIVE_SNAP_PATH, FILE_READ);
   if (!f) { Serial.println("[NATSNAP] aucune image sauvegardee"); return; }
-  if ((size_t)f.size() != n * 2) { f.close(); Serial.println("[NATSNAP] image sauvegardee de taille inattendue, ignoree"); return; }
+  const size_t fsz = (size_t)f.size();
+  if (fsz != n * 2 && fsz != n * 2 + 8) { f.close(); Serial.println("[NATSNAP] image sauvegardee de taille inattendue, ignoree"); return; }
   const size_t got = f.read((uint8_t *)nativeShadow, n * 2);
+  if (fsz == n * 2 + 8)   // v18 -- pied : IP (4) + port (2) + 2 octets nuls du client qui a produit l'image
+  {
+    uint8_t tr[8] = {0};
+    if (f.read(tr, 8) == 8) { nativeSavedSessIp = (uint32_t)tr[0] | ((uint32_t)tr[1] << 8) | ((uint32_t)tr[2] << 16) | ((uint32_t)tr[3] << 24); nativeSavedSessPort = (uint16_t)(tr[4] | (tr[5] << 8)); }
+  }
   f.close();
   if (got != n * 2) { memset(nativeShadow, 0, n * 2); Serial.println("[NATSNAP] lecture incomplete, image ignoree"); return; }
   for (int y = 0; y < VPINBALL_DMD_TOTAL_HEIGHT; y++)
@@ -366,17 +388,19 @@ static void nativeShadowClear()
 // Appelee a chaque tour de pollVpinballUdp() : ecrit la copie sur la SD quand l'image est stable (2 s) ou, pendant une animation, au plus toutes les 30 s.
 static void nativeSnapService()
 {
-  if (nativeOverlayActive && (millis() - nativeOverlayMs) > 120000UL) { Serial.println("[NATSNAP] message de la page web expire : retour a l'image d'ES"); nativeRepaintFromShadow(); }   // v16
+  if (nativeOverlayActive && (millis() - nativeOverlayMs) > 15000UL) { Serial.println("[NATSNAP] message de la page web expire : retour a l'image d'ES"); nativeRepaintFromShadow(); }   // v16
   if (!recalboxNativeMode || !nativeShadow || !nativeShadowDirty) return;
   const unsigned long now = millis();
+  // v17 -- SEULES les images STABLES (2 s sans changement : logo de marquee d'ES...) sont sauvegardees. La sauvegarde « toutes les 30 s pendant une animation » (v15) donnait une image en retard
+  // sur ce que le client (libzedmd / VPX, qui n'envoie que les zones modifiees) croit afficher : apres un redemarrage, les zones inchangees depuis restaient perimees (score par-dessus l'ancien texte).
   const bool quiet = (now - nativeShadowChangeMs) >= 2000;
-  const bool stale = (now - nativeShadowSavedMs) >= 30000;
-  if (!quiet && !stale) return;
+  if (!quiet || g_nativeInGame) return;   // v18 -- jamais pendant une partie (marquee de jeu animee, table Visual Pinball...)
   if (g_sdOpInProgress || ESP.getMaxAllocHeap() < 12000) return;
   File f = SD.open(NATIVE_SNAP_PATH, FILE_WRITE);
   if (!f) { nativeShadowSavedMs = now; Serial.println("[NATSNAP] ouverture en ecriture impossible"); return; }
   const size_t want = (size_t)VPINBALL_DMD_TOTAL_WIDTH * VPINBALL_DMD_TOTAL_HEIGHT * 2;
-  const size_t put = f.write((const uint8_t *)nativeShadow, want);
+  size_t put = f.write((const uint8_t *)nativeShadow, want);
+  { const uint8_t tr[8] = { (uint8_t)nativeSessIp, (uint8_t)(nativeSessIp >> 8), (uint8_t)(nativeSessIp >> 16), (uint8_t)(nativeSessIp >> 24), (uint8_t)nativeSessPort, (uint8_t)(nativeSessPort >> 8), 0, 0 }; f.write(tr, 8); }   // v18 -- client producteur
   f.close();
   nativeShadowDirty = false;
   nativeShadowSavedMs = now;
@@ -766,12 +790,31 @@ void pollVpinballUdp()
     // 100% des vrais paquets. vpinballProcessPacket() cherche deja la synchro
     // n'importe ou dans le buffer, le prefixe y est saute tout seul.
     if (!vpinballCarryActive && (len < 5 || (memcmp(vpinballRecvBuf, VPINBALL_SYNC, 5) != 0 && memcmp(vpinballRecvBuf, VPINBALL_FRAME, 5) != 0))) continue; // bruit (sauf suite d'un message coupe, v11)
-    // v13 -- mode natif : 1 seul clear juste avant le 1er paquet ZeDMD valide (le mode est actif des le boot, donc pas de bascule en place qui efface).
-    static bool vpinballNativeFirstPktCleared = false;
-    if (recalboxNativeMode && !vpinballNativeFirstPktCleared)
+    // v13 / v18 -- mode natif : detection d'un NOUVEAU CLIENT (IP + port source). Il part d'une base noire : on efface l'image precedente (reste du boot, copie restauree, dessin du client
+    // d'avant), sauf si c'est le client qui a produit la copie restauree au boot (meme IP:port memorises dans le fichier) -- ES conserve son socket, donc son port, a travers un redemarrage du DMD.
+    if (recalboxNativeMode && !nativeSessDisabled)
     {
-      vpinballNativeFirstPktCleared = true;
-      if (display && !nativeSnapRestored) display->clearScreen();   // v15 -- ne pas effacer la derniere image restauree au boot
+      const uint32_t rip = (uint32_t)vpinballUdp.remoteIP();
+      const uint16_t rport = vpinballUdp.remotePort();
+      if (!nativeSessKnown || rip != nativeSessIp || rport != nativeSessPort)
+      {
+        const bool keep = !nativeSessKnown && nativeSnapRestored && nativeSavedSessPort != 0 && rip == nativeSavedSessIp && rport == nativeSavedSessPort;
+        const unsigned long tn = millis();
+        if (tn - nativeSessWindowMs > 3000UL) { nativeSessWindowMs = tn; nativeSessChanges = 0; }
+        if (++nativeSessChanges > 4) { nativeSessDisabled = true; Serial.println("[NATSNAP] le port source change sans cesse : detection de nouveau client desactivee"); }
+        nativeSessKnown = true; nativeSessIp = rip; nativeSessPort = rport;
+        Serial.printf("[NATSNAP] client ZeDMD %u.%u.%u.%u:%u : %s\n", (unsigned)(rip & 255), (unsigned)((rip >> 8) & 255), (unsigned)((rip >> 16) & 255), (unsigned)(rip >> 24), (unsigned)rport, keep ? "meme client que la copie restauree, image conservee" : "nouveau client, ecran efface");
+        if (!keep)
+        {
+          if (display && !nativeOverlayActive) display->clearScreen();
+          nativeShadowClear();
+        }
+      }
+    }
+    else if (recalboxNativeMode && !nativeSessKnown)   // detection coupee : ancien comportement (1 seul clear au 1er paquet)
+    {
+      nativeSessKnown = true;
+      if (display && !nativeSnapRestored) display->clearScreen();
     }
     const unsigned long tHandle = millis();
     vpinballProcessPacket(vpinballRecvBuf, len);
