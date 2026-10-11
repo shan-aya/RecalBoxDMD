@@ -264,6 +264,7 @@ try {
     }
     Copy-Item (Join-Path $tools "assets") (Join-Path $stageDir "assets") -Recurse -Force
     Copy-Item (Join-Path $tools "themes") (Join-Path $stageDir "themes") -Recurse -Force
+    if (Test-Path (Join-Path $tools "extra_embedded_logos")) { Copy-Item (Join-Path $tools "extra_embedded_logos") (Join-Path $stageDir "extra_embedded_logos") -Recurse -Force }   # v21 : logos recalboxtv / online / wheel (absents de l archive Recalbox 11.0-patron-1)
     Get-ChildItem $stageDir -Recurse -Filter "__pycache__" -Directory | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     $sourceZip = Join-Path $env:TEMP "RecalBoxDMD-${ToolkitBuild}-source.zip"
     if (Test-Path $sourceZip) { Remove-Item $sourceZip -Force }
