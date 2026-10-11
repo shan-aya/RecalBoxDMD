@@ -1,7 +1,13 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v248
+// Version actuelle : v251
+//
+// v251 - 2026-10-11 - safe-modify - Mode natif, retour test : (1) webDmdPause() ne fait plus rien en mode natif (ni « http://ip » dessine sur le flux d'EmulationStation, ni MODE_CONFIG) ; (2) webDmdResume() en mode natif = no-op propre (pas de playlist, pas de resync UDP ni d'ecran d'attente) : le bouton « Reprendre DMD » de la page Wi-Fi ne relance plus rien ; (3) BUG REEL du boot : la playlist (cache 597 GIF, ecran « playlist » 1,3 s, ouverture d'un GIF) demarrait en mode natif parce que force_config_boot=0, lu APRES recalbox_native_mode=1 dans config.ini, remettait g_skipPlaylistForConfig a faux (lecture precoce ET loadConfig) -> corrige + garantie apres la lecture. FW_VERSION_NUM 250 -> 251. Test.
+//
+// v250 - 2026-10-11 - safe-modify - Page web : un seul jeu de boutons Enregistrer, « Demarrage silencieux » non grise en mode natif (web_config.h v76). FW_VERSION_NUM 249 -> 250. Test.
+//
+// v249 - 2026-10-11 - safe-modify - Mode natif : le message FEATURES envoye a la Recalbox annonce vpinball_dmd=0 et ra_window=0 tant que le mode natif est actif (les valeurs enregistrees dans config.ini ne sont plus modifiees : la page web grise ces cases au lieu de les decocher). FW_VERSION_NUM 248 -> 249. Test.
 //
 // v248 - 2026-10-11 - safe-modify - FUSION de la branche dev/recalbox-native-mode (mode Recalbox NATIF + fenetre RetroAchievements) dans le firmware 2.47 : la Recalbox 11.0-patron-1 (RB1) pilote desormais un DMD / ZeDMD en Wi-Fi
 //   (dmd.enabled, dmd.zedmd.wifi, libdmdutil 0.13.3 / libzedmd 0.10.1 constates sur RB1, « [DMD] Display connected »). Option web « Mode Recalbox natif » (recalbox_native_mode) : aucune fonction propre du DMD, ZeDMD-WiFi uniquement. Option « Alertes RA d'ES »
@@ -7354,6 +7360,9 @@ void resumePlaylist()
 // --------------------------------------------------
 void webDmdPause(const String &msg, uint16_t color)
 {
+  // v251 -- mode Recalbox natif : l'ecran appartient a EmulationStation (flux ZeDMD) ; ouvrir une page de reglages ne doit ni dessiner « http://ip » ni passer en
+  // MODE_CONFIG (ES ne redessine qu'a son prochain evenement : le message resterait, et « Reprendre DMD » ne pouvait rien y changer).
+  if (recalboxNativeMode) { Serial.println("[WEB] DMD pause ignoree (mode natif) : " + msg); return; }
   g_sdOpSubMsg = msg;
   g_sdOpSubMsgColor = color;
   g_sdOpSubMsgSetAt = millis();
@@ -7455,6 +7464,16 @@ void webDmdResume()
   // toute commande tant que le mode config est actif, donc l'oublier ici
   // bloquerait ces commandes indefiniment apres un "Reprendre DMD".
   Serial.println("[WEB] DMD resume -> retour a l'affichage normal (sans reboot)");
+  // v251 -- mode Recalbox natif : rien a reprendre (ni playlist, ni attente de resync, ni horloge) ; l'ecran reste au flux d'EmulationStation. On s'assure juste que le
+  // mode « flux ZeDMD » est actif et qu'aucune operation SD n'est marquee en cours.
+  if (recalboxNativeMode)
+  {
+    g_clockPreviewAbort = true;
+    g_clockPreviewShown = false;
+    g_sdOpInProgress = false;
+    if (!vpinballModeActive && vpinballRecvBuf && vpinballDecompBuf) enterVpinballModeInPlace();
+    return;
+  }
   // v75 -- si un apercu de theme horloge (CMD_CLOCK_PREVIEW) tourne
   // actuellement dans sa boucle bloquante (showClock(), previewMode), le
   // signaler pour qu'elle s'arrete AU PROCHAIN TOUR (juste apres son appel
@@ -10890,7 +10909,7 @@ void loadConfig()
     else if(key=="mqtt_event_topic"   &&value.length())  mqttEventTopic   =value;
     else if(key=="first_boot")                           g_firstBoot      =(value!="0");
     else if(key=="force_ap_recovery")                    g_forceApRecovery=(value!="0");
-    else if(key=="force_config_boot")                    g_skipPlaylistForConfig=(value!="0");
+    else if(key=="force_config_boot")                    g_skipPlaylistForConfig=(value!="0")||recalboxNativeMode;   // v251 -- voir la lecture precoce de config.ini (setup)
     else if(key=="language" && (value=="fr"||value=="en"||value=="es")) uiLanguage=value;
   }
   cfg.close();
@@ -10973,7 +10992,7 @@ void broadcastFeatureStatus()
     featDescriptionIngame ? 1 : 0, featDescriptionBrowse ? 1 : 0,
     featRaIngame ? 1 : 0, featRaBrowse ? 1 : 0,
     featRepeatCycles, featRepeatBrowseCycles, featDwellSeconds,
-    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, featVpinballDmd ? 1 : 0, featRaWindow ? 1 : 0);
+    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, (featVpinballDmd && !recalboxNativeMode) ? 1 : 0, (featRaWindow && !recalboxNativeMode) ? 1 : 0);   // v249 -- mode natif : ces deux options n'ont aucun effet
   // v126 -- garde de sanite CONSERVEE en filet de securite complementaire
   // (defense en profondeur, cout negligeable) : n<0 = erreur snprintf,
   // n>=sizeof(buf) = aurait ete tronque par la taille du buffer (jamais
@@ -11086,7 +11105,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 248
+#define FW_VERSION_NUM 251
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11698,7 +11717,7 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
         // charger coute du temps ET de la RAM pour rien. loadConfig() (plus
         // bas) relit aussi cette cle -- lecture redondante mais harmless,
         // aucune ecriture entre les deux.
-        else if(line.startsWith("force_config_boot="))g_skipPlaylistForConfig=(line.substring(line.indexOf('=')+1).toInt()!=0);
+        else if(line.startsWith("force_config_boot="))g_skipPlaylistForConfig=(line.substring(line.indexOf('=')+1).toInt()!=0)||recalboxNativeMode;   // v251 -- || recalboxNativeMode : sinon force_config_boot=0, lu APRES recalbox_native_mode=1, annulait le saut de la playlist
         // v7 - 2026-09-17 - safe-modify - meme lecture EARLY que force_config_boot
         // juste au-dessus (AVANT loadConfig()) -- ce flag pose AUSSI
         // g_skipPlaylistForConfig (meme saut caches jeux/systemes + GIF/playlist,
@@ -11730,6 +11749,7 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
   // suite apres lecture, avant TOUTE branche ulterieure (needWebConfigMode/
   // g_forceApRecovery/g_skipPlaylistForConfig) -- garantit qu'il ne reste
   // jamais bloque, quel que soit le chemin de boot emprunte ensuite.
+  if (recalboxNativeMode) { g_bootForVpinball = true; g_skipPlaylistForConfig = true; }   // v251 -- garantie apres la lecture complete de config.ini, quelle que soit la position des lignes (bug reel : la playlist demarrait au boot en mode natif)
   if (g_bootForVpinball && !recalboxNativeMode) writeConfigFlag("force_vpinball_boot", "0"); // v233 -- en mode natif, g_bootForVpinball vient de recalbox_native_mode (permanent), rien a consommer
   if (g_bootForOta) writeConfigFlag("force_ota_boot", "0");   // v244 -- consomme AVANT toute branche : une mise a jour qui echoue ne doit jamais boucler
 
