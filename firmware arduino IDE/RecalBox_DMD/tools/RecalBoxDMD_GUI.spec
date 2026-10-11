@@ -103,7 +103,7 @@ a = Analysis(
     ['run_gui.py'],
     pathex=[],
     binaries=[],
-    datas=[('themes', 'themes'), ('assets', 'assets'), ('HELP.md', '.'), ('HELP.fr.md', '.'), ('HELP.es.md', '.')] + _extra_tcltk_datas,
+    datas=[('themes', 'themes'), ('assets', 'assets'), ('HELP.md', '.'), ('HELP.fr.md', '.'), ('HELP.es.md', '.'), ('extra_embedded_logos', 'extra_embedded_logos')] + _extra_tcltk_datas,   # v21 : recalboxtv / online / wheel (absents de l'archive des logos Recalbox 11.0-patron-1)
     hiddenimports=['RecalBoxDMD_prefs', 'RecalBoxDMD_themes', 'RecalBoxDMD_md_renderer', 'RecalBoxDMD_tool', 'theme_logos', 'RecalBoxDMD_theme_logos_gui', 'resvg_py', 'numpy'],  # theme_logos* : logos de theme Recalbox (GUI v81) ; resvg_py = binaire a collecter (voir BUILD.md)
     hookspath=[],
     hooksconfig={},

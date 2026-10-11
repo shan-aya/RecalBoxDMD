@@ -1561,7 +1561,7 @@ def _write_logo_set(out_dir, items, cuts=None, lighten_for=None):
     return n, errs
 
 
-EXTRA_EMBEDDED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_embedded_logos")
+EXTRA_EMBEDDED_DIR = os.path.join(getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__)), "extra_embedded_logos")   # exe PyInstaller : dossier embarque (datas du .spec)
 
 
 def load_extra_embedded():
