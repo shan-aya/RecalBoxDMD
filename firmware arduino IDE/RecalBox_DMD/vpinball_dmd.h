@@ -3,8 +3,10 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v18 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
+// Version actuelle : v19 (l'en-tete listait encore v1 ; les v2-v7 sont decrites
 // a leurs emplacements dans le fichier et dans DECISIONS.md)
+//
+// v19 - 2026-10-11 - safe-modify - BUG REEL probable du flux ZeDMD fige (test Visual Pinball sur DMD2, mesure par GET /nstat) : apres ~10 paquets d'une table, plus aucun paquet n'etait recu (meme des paquets d'essai envoyes depuis le PC) alors que la pile web repondait. WiFiUDP::parsePacket() renvoie 0 tant que le datagramme precedent n'a pas ete lu EN ENTIER (rx_buffer) : un datagramme plus grand que le tampon de reception (1500 o) laissait un reste et bloquait la reception pour toujours. -> flush() apres chaque lecture (le reste d'un message trop grand est perdu, le flux repart) ; compteur « truncated » dans /nstat ; GET /nstat (etat du flux sans redemarrer le DMD).
 //
 // v18 - 2026-10-11 - safe-modify - MODE NATIF, retours du test Visual Pinball : (1) la derniere image n'est sauvegardee que pendant la NAVIGATION (g_nativeInGame, pose par CMD=ingame) ; (2) NOUVEAU CLIENT = (IP, port source UDP) different : l'ecran est efface (le nouveau client part d'une base noire et n'envoie que les zones modifiees) ; la copie restauree au boot n'est conservee que si le 1er client est celui qui l'a produite (IP:port ajoutes en pied du fichier, 8 octets) ; coupe-circuit si le port change sans cesse ; (3) le message de la page web ne suspend le flux d'ES que 15 s.
 //
@@ -149,6 +151,7 @@ static inline bool raWindowOpen() { return (long)(raWindowUntilMs - millis()) > 
 static unsigned long vpinballLastPacketMs = 0;
 static uint32_t vpinballPktTotal = 0; // diagnostic
 static uint32_t vpinballStatZonesAll = 0; // v19 -- zones dessinees depuis le boot (GET /nstat)
+static uint32_t vpinballStatTruncAll = 0; // v19 -- datagrammes plus grands que le tampon de reception depuis le boot (GET /nstat)
 #define VPINBALL_MODE_TIMEOUT_MS 5000
 
 // v15 -- MODE NATIF : derniere image affichee (retour utilisateur 2026-10-11 : « au boot en mode natif l'ecran reste vide tant qu'on ne change pas de systeme »). EmulationStation n'envoie une
@@ -434,6 +437,7 @@ String nativeStatusJson()
   j += ",\"shadowDirty\":" + String(nativeShadowDirty ? 1 : 0);
   j += ",\"shadowSum\":" + String((unsigned long)sum);
   j += ",\"zonesTotal\":" + String((unsigned long)vpinballStatZonesAll);
+  j += ",\"truncated\":" + String((unsigned long)vpinballStatTruncAll);
   j += ",\"heap\":" + String((unsigned)ESP.getFreeHeap());
   j += "}";
   return j;
@@ -802,6 +806,11 @@ void pollVpinballUdp()
       continue;
     }
     const int len = vpinballUdp.read(vpinballRecvBuf, VPINBALL_DMD_RECV_BUF_SIZE);
+    // v19 -- BUG REEL probable du flux fige (journal /nstat du 2026-10-11 : ~10 paquets d'une table puis plus rien, meme les paquets d'essai envoyes depuis le PC) : WiFiUDP::parsePacket() renvoie 0 TANT QUE
+    // le datagramme precedent n'a pas ete lu en entier (rx_buffer jamais libere). Un datagramme plus grand que le tampon de reception laissait donc un reste et bloquait la reception pour toujours.
+    // flush() libere le reste (le message coupe est perdu, mais le flux repart).
+    if (packetSize > len) { vpinballStatTruncAll++; }
+    vpinballUdp.flush();
     vpinballStatPkts++;
     if (len > 0) vpinballStatBytes += (uint32_t)len;
     if (packetSize > VPINBALL_DMD_RECV_BUF_SIZE) vpinballStatTruncated++;
