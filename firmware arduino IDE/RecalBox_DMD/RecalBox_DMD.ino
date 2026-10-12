@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v296 - 2026-10-13 - safe-modify - (1) SABLE : l'ecran n'est efface que lorsqu'il est REMPLI a au moins 95 % (3 891 cellules sur 4 096 ; avant : 41 %), avec une securite si le haut est bloque (400 grains perdus d'affilee = plein) ; (2) CITATIONS : themes a COCHER au lieu d'une liste deroulante (WIDGET_QTHEME = liste de noms separes par des virgules, 6 au maximum) : aucun coche = tous, un seul = ce theme, plusieurs = tirage au hasard entre eux (cases dans la ligne du widget, page Widgets). FW_VERSION_NUM 295 -> 296. Test.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
 // v293 - 2026-10-13 - safe-modify - LIQUIDE REFAIT (retour utilisateur : « le DMD a un pivot central, s'incline a gauche, tout le liquide s'ecoule vers la gauche avec remous, rebond et gouttes ; apres un delai aleatoire il s'incline vers la droite... ; le liquide ressemble a de l'huile coloree dans de l'eau transparente ») : equations de SAINT-VENANT 1D (profondeur d[x] >= 0 et debit aux faces, parois etanches a gauche et a droite, fond plat, volume conserve, 4 sous-pas par image) avec une acceleration laterale de bascule +/-0,06 qui s'inverse apres un delai aleatoire de 2,5 a 7 s (rampe de 1,2 s) -> l'huile s'entasse contre la paroi basse (profondeur jusqu'a ~22 px), rebondit en vagues, projette des gouttes d'huile (gravite lente, derive vers le cote bas). Simulation hors ligne : volume 1 152 constant, profondeur max 23. Rendu : fond « eau » bleu nuit transparent, huile d'une couleur tiree au hasard (ambre, magenta, emeraude, azur, corail) avec degrade et crete claire. FW_VERSION_NUM 292 -> 293. Test.
@@ -9313,7 +9314,7 @@ void processPendingMqttCommand()
       int wid = wa.substring(0, c1 < 0 ? wa.length() : c1).toInt();
       int pStyle = -1, pDur = 0; String pTheme; bool pHasTheme = false;   // v275/v283 -- style / duree / theme affiches dans la page (apercu sans enregistrer)
       if (c1 >= 0) { int c2 = wa.indexOf(':', c1 + 1); pStyle = wa.substring(c1 + 1, c2 < 0 ? wa.length() : c2).toInt();
-        if (c2 >= 0) { int c3 = wa.indexOf(':', c2 + 1); pDur = wa.substring(c2 + 1, c3 < 0 ? wa.length() : c3).toInt(); if (c3 >= 0) { pTheme = quoteSlug(wa.substring(c3 + 1)); pHasTheme = true; } } }      if (wid >= 1 && wid < DECO_ITEM_COUNT) {
+        if (c2 >= 0) { int c3 = wa.indexOf(':', c2 + 1); pDur = wa.substring(c2 + 1, c3 < 0 ? wa.length() : c3).toInt(); if (c3 >= 0) { pTheme = quoteSlugList(wa.substring(c3 + 1)); pHasTheme = true; } } }      if (wid >= 1 && wid < DECO_ITEM_COUNT) {
         gif.close(); gifOpened=false; currentPngPath=""; pngDrawn=false;
         currentMode=MODE_BLACK; display->clearScreen();
         Serial.println("[DECO] apercu widget " + String(wid));
@@ -11342,7 +11343,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 295
+#define FW_VERSION_NUM 296
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12164,7 +12165,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("DECO_ADD_MODE=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoAddMode=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_COUNT=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=1&&v<=7)decoAddCount=(uint8_t)v; }
         // v283 -- theme de citations
-        else if(line.startsWith("DECO_QTHEME=")){ decoQuoteTheme = quoteSlug(line.substring(line.indexOf('=')+1)); }
+        else if(line.startsWith("DECO_QTHEME=")){ decoQuoteTheme = quoteSlugList(line.substring(line.indexOf('=')+1)); }
         // v274 -- decor : evenements et style d'ambiance
         else if(line.startsWith("DECO_AMB=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=0&&v<=6)decoAmbStyle=(uint8_t)v; }
         else if(line.startsWith("DECO_EV_")){
@@ -13028,7 +13029,7 @@ static bool decoAmbSand(unsigned long durMs, bool preview)
   const uint16_t col[7] = {0, display->color565(238, 205, 120), display->color565(205, 95, 55), display->color565(240, 232, 205),
                            display->color565(60, 170, 160), display->color565(150, 90, 175), display->color565(140, 98, 60)};
   display->clearScreen();
-  const unsigned long t0 = millis(); unsigned long last = 0; unsigned frame = 0; int count = 0;
+  const unsigned long t0 = millis(); unsigned long last = 0; unsigned frame = 0; int count = 0, blockedRun = 0;   // v296 : blockedRun = grains perdus d'affilee (haut bloque)
   int x0 = 64, colorIdx = 0, remain = 0, rate = 1, idle = 0; float amp = 3, freq = 0.7f, tp = 0;
   auto newPour = [&]() {   // nouvelle coulee : point fixe distinct, couleur differente, amplitude / duree / debit aleatoires
     int nx = x0;
@@ -13045,8 +13046,8 @@ static bool decoAmbSand(unsigned long durMs, bool preview)
     if (remain > 0) {
       for (int k = 0; k < rate && remain > 0; k++) {
         const int sx = x0 + (int)lroundf(amp * sinf(2.0f * (float)M_PI * freq * tp)); tp += 0.012f;
-        if (sx >= 0 && sx < 128 && get(sx, 0) == 0) { put(sx, 0, colorIdx); display->drawPixel(sx, 0, col[colorIdx]); remain--; count++; }
-        else remain--;   // case occupee : le grain est perdu (evite une boucle si la colonne est pleine)
+        if (sx >= 0 && sx < 128 && get(sx, 0) == 0) { put(sx, 0, colorIdx); display->drawPixel(sx, 0, col[colorIdx]); remain--; count++; blockedRun = 0; }
+        else { remain--; blockedRun++; }   // case occupee : le grain est perdu (evite une boucle si la colonne est pleine)
       }
       if (remain == 0) idle = (int)random(4, 30);
     } else if (--idle <= 0) newPour();
@@ -13065,9 +13066,9 @@ static bool decoAmbSand(unsigned long durMs, bool preview)
         put(x, y, 0); display->drawPixel(x, y, 0); put(nx, y + 1, c); display->drawPixel(nx, y + 1, col[c]);
       }
     }
-    if (count > 1700) {   // ecran plein : balayage vers le bas puis nouvelles buttes
+    if (count >= 3891 || blockedRun >= 400) {   // v296 : ecran REMPLI a >= 95 % (ou haut bloque) : balayage vers le bas puis nouvelles buttes
       for (int y = 0; y < 32; y++) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, 0); if (decoStop(preview)) return false; delay(18); }
-      memset(g, 0, 2048); count = 0; newPour();
+      memset(g, 0, 2048); count = 0; blockedRun = 0; newPour();
     }
   }
   return true;
@@ -13388,9 +13389,9 @@ static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn)
   int n = decoQuoteList(lang, names, sizes, 12);
   if (n == 0) { decoQuotesRestore(lang); n = decoQuoteList(lang, names, sizes, 12); }   // 1er lancement : themes d'origine
   if (n == 0) return false;
-  int t = -1;
-  if (decoQuoteTheme.length()) for (int i = 0; i < n; i++) if (decoQuoteTheme == names[i]) { t = i; break; }
-  if (t < 0) t = random(0, n);   // « tous » (ou theme supprime) : un theme au hasard
+  int cand[12], nc = 0;   // v296 : themes coches (liste separee par des virgules) ; aucun valide = tous
+  if (decoQuoteTheme.length()) for (int i = 0; i < n; i++) if (quoteListHas(decoQuoteTheme, names[i])) cand[nc++] = i;
+  const int t = (nc > 0) ? cand[random(0, nc)] : (int)random(0, n);   // plusieurs coches : tirage au hasard entre eux
   g_quoteQuiz = (strstr(names[t], "quiz") != nullptr);   // v285
   const String path = "/widgets/quotes/" + lang + "/" + names[t] + ".txt";
   File f = SD.open(path.c_str());
