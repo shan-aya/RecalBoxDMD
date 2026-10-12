@@ -265,7 +265,7 @@ try {
     Copy-Item (Join-Path $tools "assets") (Join-Path $stageDir "assets") -Recurse -Force
     Copy-Item (Join-Path $tools "themes") (Join-Path $stageDir "themes") -Recurse -Force
     Get-ChildItem $stageDir -Recurse -Filter "__pycache__" -Directory | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-    $sourceZip = Join-Path $env:TEMP "RecalBoxDMD-${ToolkitBuild}-source.zip"
+    $sourceZip = Join-Path $env:TEMP "RecalBoxDMD_Toolkit_${ToolkitBuild}_Source.zip"
     if (Test-Path $sourceZip) { Remove-Item $sourceZip -Force }
     New-ZipFromFolder $stageDir $sourceZip
 } finally {
@@ -303,14 +303,14 @@ Step "9/9 Copie des outils Windows dans la release"
 $wtDst = Join-Path $releaseDir "Windows_Tools"
 New-Item -ItemType Directory -Path $wtDst -Force | Out-Null
 # Retire les artefacts VERSIONNES d'un run precedent avec un autre
-# -ToolkitBuild (ex. RecalBoxDMD-6243-portable.exe qui trainerait a cote
-# d'un nouveau RecalBoxDMD-6300-portable.exe) -- ne touche pas aux fichiers
+# -ToolkitBuild (ex. RecalBoxDMD_Toolkit_6243_Portable.exe qui trainerait a cote
+# d'un nouveau RecalBoxDMD_Toolkit_6300_Portable.exe ; noms harmonises : RecalBoxDMD_Toolkit_<build>_Setup.exe / _Portable.exe / _Source.zip, les anciens noms RecalBoxDMD-<build>-portable.exe / -source.zip sont aussi nettoyes) -- ne touche pas aux fichiers
 # non versionnes de ce dossier (ex. RecalBoxDMD_prefs.json), qui ne sont
 # pas regeneres par ce script et doivent survivre au nettoyage.
-Get-ChildItem (Join-Path $wtDst "*") -File -Include "RecalBoxDMD-*-portable.exe", "RecalBoxDMD_Toolkit_*_Setup.exe", "RecalBoxDMD-*-source.zip", "RecalBoxDMD Toolkit-*-win64.msi" | Remove-Item -Force
-Copy-Item (Join-Path $tools "dist\RecalBoxDMD_GUI.exe")                        (Join-Path $wtDst "RecalBoxDMD-${ToolkitBuild}-portable.exe")      -Force
+Get-ChildItem (Join-Path $wtDst "*") -File -Include "RecalBoxDMD_Toolkit_*_Portable.exe", "RecalBoxDMD_Toolkit_*_Setup.exe", "RecalBoxDMD_Toolkit_*_Source.zip", "RecalBoxDMD-*-portable.exe", "RecalBoxDMD-*-source.zip", "RecalBoxDMD Toolkit-*-win64.msi" | Remove-Item -Force
+Copy-Item (Join-Path $tools "dist\RecalBoxDMD_GUI.exe")                        (Join-Path $wtDst "RecalBoxDMD_Toolkit_${ToolkitBuild}_Portable.exe") -Force
 Copy-Item (Join-Path $tools "dist_installer\RecalBoxDMD_Toolkit_Setup.exe")    (Join-Path $wtDst "RecalBoxDMD_Toolkit_${ToolkitBuild}_Setup.exe") -Force
-Copy-Item $sourceZip                                                          (Join-Path $wtDst "RecalBoxDMD-${ToolkitBuild}-source.zip")        -Force
+Copy-Item $sourceZip                                                          (Join-Path $wtDst "RecalBoxDMD_Toolkit_${ToolkitBuild}_Source.zip")        -Force
 Remove-Item $sourceZip -Force -ErrorAction SilentlyContinue
 if ($msiOk) {
     Copy-Item (Join-Path $tools "dist_msi\RecalBoxDMD Toolkit-1.0.0-win64.msi") (Join-Path $wtDst "RecalBoxDMD Toolkit-${ToolkitBuild}-win64.msi") -Force
