@@ -41,6 +41,7 @@ page_names = [
     "WEB_CONFIG_PLAYLIST_HTML",
     "WEB_CONFIG_NETWORK_HTML",
     "WEB_CONFIG_CLOCK_HTML",
+    "WEB_CONFIG_BUTTON_HTML",   # v265 -- bouton physique
     "WEB_CONFIG_MEDIA_HTML",
     "WEB_CONFIG_AP_HTML",
 ]

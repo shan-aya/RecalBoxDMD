@@ -3,7 +3,8 @@
 // ============================================
 // Version actuelle : v264
 //
-// v264 - 2026-10-12 - safe-modify - HORLOGE ALEATOIRE : « pas deux fois le meme d'affilee » enfin applique d'une session d'horloge a la suivante (pickClockTheme() memorise le dernier theme tire ; avant, seule la rotation interne de showClock() l'evitait, or elle ne se declenche jamais car sa periode = la duree de la session). FW_VERSION_NUM 263 -> 264. Test.
+// v265 - 2026-10-12 - safe-modify - BOUTON PHYSIQUE (optionnel, desactive par defaut) : GPIO 21 (INPUT_PULLUP, bouton vers GND, brochage RetroPixelLED-Lite), 4 gestes (appui court, double appui, appui long >= BTN_LONG_MS, appui tres long >= BTN_VLONG_MS) dont chacun est relie a une action choisie dans config.ini (BTN_ENABLED, BTN_PIN, BTN_ACT_SHORT/DOUBLE/LONG/VLONG, BTN_LONG_MS, BTN_VLONG_MS ; page web /config/button). Automate non bloquant pollPhysicalButton() appele dans loop() a cote de handleWebConfig() ; actions : 1 GIF suivant, 2 pause/reprise, 3 horloge, 4 luminosite (cycle), 5 ecran eteint/allume, 6 ecran info (IP, version, WiFi, heap), 7 URL de config, 8 reprendre DMD, 9 mode AP de secours, 10 redemarrer. FW_VERSION_NUM 264 -> 265. NON TESTE SUR MATERIEL.
+// v264 - 2026-10-12 - safe-modify - HORLOGE ALEATOIRE :« pas deux fois le meme d'affilee » enfin applique d'une session d'horloge a la suivante (pickClockTheme() memorise le dernier theme tire ; avant, seule la rotation interne de showClock() l'evitait, or elle ne se declenche jamais car sa periode = la duree de la session). FW_VERSION_NUM 263 -> 264. Test.
 //
 // v263 - 2026-10-12 - safe-modify - Page Horloge : mise en page des cases de themes corrigee (web_config.h v81). FW_VERSION_NUM 262 -> 263. Test.
 //
@@ -5211,6 +5212,17 @@ bool featLangPriority = false;      // v247 : true = image par defaut traduite A
 // --------------------------------------------------
 bool   clockEnabled       = false;   // CLOCK_ENABLED dans [CLOCK]
 int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme retro
+// v265 -- bouton physique (voir pollPhysicalButton()) : config.ini BTN_*. Desactive par defaut (aucun materiel suppose).
+// BTN_ACT_MAX (= 10, identifiants d'action 0..10, voir btnRunAction()) est defini dans web_config.h
+bool   btnEnabled   = false;
+int    btnPin       = 21;       // brochage RetroPixelLED-Lite : bouton entre GPIO 21 et GND
+int    btnActShort  = 1;        // 1 = GIF suivant
+int    btnActDouble = 3;        // 3 = horloge
+int    btnActLong   = 2;        // 2 = pause / reprise
+int    btnActVLong  = 6;        // 6 = ecran info
+int    btnLongMs    = 1500;
+int    btnVLongMs   = 10000;
+bool   g_btnClockNow = false;   // action « horloge » : consommee dans loop() avant le switch(currentMode)
 int    clockThemeMask     = 0x3FF;   // v262 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 0x3FF = tous ; 0 / hors plage = tous)
 int    clockIntervalGifs  = 10;      // CLOCK_INTERVAL - nb GIFs entre chaque horloge
 int    clockIntervalMin   = 0;       // CLOCK_INTERVAL_MIN (0=desactive, utilise GIFs)
@@ -11148,7 +11160,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 264
+#define FW_VERSION_NUM 265
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11756,6 +11768,15 @@ void setup()
         // (hi-score port supprime, test empirique rc=-4).
 else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<RETRO_THEME_COUNT)clockTheme=s;}
 else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>0&&s<=0x3FF)clockThemeMask=s;}   // v262
+        // v265 -- bouton physique
+        else if(line.startsWith("BTN_ENABLED="))btnEnabled=(line.substring(line.indexOf('=')+1).toInt()!=0);
+        else if(line.startsWith("BTN_PIN=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s==0||s==21||s==2||(s>=34&&s<=39))btnPin=s;}   // pins libres seulement (HUB75/SD exclues)
+        else if(line.startsWith("BTN_ACT_SHORT=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=0&&s<=BTN_ACT_MAX)btnActShort=s;}
+        else if(line.startsWith("BTN_ACT_DOUBLE=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=0&&s<=BTN_ACT_MAX)btnActDouble=s;}
+        else if(line.startsWith("BTN_ACT_LONG=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=0&&s<=BTN_ACT_MAX)btnActLong=s;}
+        else if(line.startsWith("BTN_ACT_VLONG=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=0&&s<=BTN_ACT_MAX)btnActVLong=s;}
+        else if(line.startsWith("BTN_LONG_MS=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=500&&s<=5000)btnLongMs=s;}
+        else if(line.startsWith("BTN_VLONG_MS=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=3000&&s<=30000)btnVLongMs=s;}
         else if(line.startsWith("CLOCK_COLOR=")){
           String v=line.substring(line.indexOf('=')+1);v.trim();
           if(v.startsWith("#")&&v.length()==7){
@@ -12161,6 +12182,144 @@ start_mqtt_task:
 // --------------------------------------------------
 // Loop
 // --------------------------------------------------
+// ==================================================================
+// v265 -- BOUTON PHYSIQUE (optionnel). Automate non bloquant appele a chaque tour de loop() : anti-rebond,
+// appui court / double / long / tres long. Le geste est ensuite relie a une action (config.ini BTN_ACT_*).
+// ==================================================================
+// (parametre int : le prototype auto-genere par l'IDE est place avant la declaration de MqttCommand)
+static void btnPostCmd(int t)
+{
+  if (mqttCmdMutex == nullptr) return;
+  if (xSemaphoreTake(mqttCmdMutex, pdMS_TO_TICKS(50)) == pdTRUE)
+  {
+    pendingCmd = MqttCommand((MqttCommand::Type)t, "");
+    xSemaphoreGive(mqttCmdMutex);
+  }
+}
+
+// Ecran d'information (action 6) : 2 pages de 3 s, bloquant comme showClock() ; un appui sur le bouton l'interrompt.
+static void btnShowInfoScreen()
+{
+  if (!display) return;
+  String ip = WiFi.localIP().toString();
+  if (ip == "0.0.0.0") ip = WiFi.softAPIP().toString();
+  char ver[12];
+  snprintf(ver, sizeof(ver), "v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);
+  String l2 = String(ver) + (WiFi.status() == WL_CONNECTED ? " " + String(WiFi.RSSI()) + "dBm" : String(" WiFi?"));
+  String p2a = "HEAP " + String(ESP.getFreeHeap() / 1024) + "K";
+  String p2b = "UP " + String((unsigned long)(millis() / 60000UL)) + "min";
+  for (int page = 0; page < 2; page++)
+  {
+    if (page == 0) showMessage(ip, l2, 0x07FF);
+    else           showMessage(p2a, p2b, 0x07FF);
+    unsigned long t0 = millis();
+    while (millis() - t0 < 3000)
+    {
+      delay(30);
+      if (digitalRead(btnPin) == LOW) { while (digitalRead(btnPin) == LOW) delay(10); return; }
+    }
+  }
+}
+
+static void btnRunAction(int a)
+{
+  if (a <= 0) return;
+  Serial.println("[BTN] action " + String(a));
+  // Mode Recalbox natif : l'ecran appartient a EmulationStation, seules les actions de maintenance s'appliquent.
+  const bool maint = (a == 7 || a == 9 || a == 10 || a == 6 || a == 4 || a == 5);
+  if (recalboxNativeMode && !maint) { Serial.println("[BTN] ignore (mode natif)"); return; }
+  switch (a)
+  {
+    case 1:   // GIF suivant
+      if (!g_sdOpInProgress) requestNextGif = true;
+      break;
+    case 2:   // pause / reprise
+      if (g_sdOpInProgress) webDmdResume();
+      else { webDmdSetMainMsg("PAUSE"); webDmdPause("BOUTON : REPRISE", 0xFFE0); }
+      break;
+    case 3:   // horloge immediate (consommee dans loop())
+      if (!g_sdOpInProgress) g_btnClockNow = true;
+      break;
+    case 4:   // luminosite : cycle 25 / 50 / 75 / 100 %
+    {
+      int curPct = (int)round(screenBrightness * 100.0 / 255.0);
+      int next = (curPct < 25) ? 25 : (curPct < 50) ? 50 : (curPct < 75) ? 75 : (curPct < 100) ? 100 : 25;
+      screenBrightness = map(next, 0, 100, 0, 255);
+      if (display) display->setBrightness8(screenBrightness);
+      writeConfigFlag("brightness", String(next));
+      Serial.println("[BTN] luminosite -> " + String(next) + "%");
+      break;
+    }
+    case 5:   // ecran eteint / allume (luminosite 0, lecture inchangee, rien n'est ecrit sur la SD)
+    {
+      static bool s_off = false;
+      s_off = !s_off;
+      if (display) display->setBrightness8(s_off ? 0 : screenBrightness);
+      Serial.println(String("[BTN] ecran ") + (s_off ? "eteint" : "allume"));
+      break;
+    }
+    case 6:   // ecran info
+      btnShowInfoScreen();
+      if (!g_sdOpInProgress && !recalboxNativeMode) requestNextGif = true;
+      break;
+    case 7:   // URL de la page de config
+      btnPostCmd(MqttCommand::CMD_SHOW_CONFIG);
+      break;
+    case 8:   // reprendre DMD
+      if (g_sdOpInProgress) webDmdResume();
+      break;
+    case 9:   // mode AP de secours
+      btnPostCmd(MqttCommand::CMD_WIFI_RECOVERY);
+      break;
+    case 10:  // redemarrer
+      btnPostCmd(MqttCommand::CMD_REBOOT);
+      break;
+  }
+}
+
+static void pollPhysicalButton()
+{
+  if (!btnEnabled) return;
+  static bool s_init = false;
+  if (!s_init) { pinMode(btnPin, INPUT_PULLUP); s_init = true; }
+  const unsigned long now = millis();
+  static bool s_stable = false;          // etat anti-rebondi (true = appuye)
+  static bool s_raw = false;
+  static unsigned long s_rawSince = 0, s_pressAt = 0, s_releaseAt = 0;
+  static bool s_vlongFired = false;
+  static uint8_t s_clicks = 0;
+  const bool raw = (digitalRead(btnPin) == LOW);
+  if (raw != s_raw) { s_raw = raw; s_rawSince = now; }
+  if (raw != s_stable && now - s_rawSince >= 30)
+  {
+    s_stable = raw;
+    if (s_stable) { s_pressAt = now; s_vlongFired = false; }
+    else if (!s_vlongFired)
+    {
+      const unsigned long held = now - s_pressAt;
+      if (held >= (unsigned long)btnLongMs) { s_clicks = 0; btnRunAction(btnActLong); }
+      else
+      {
+        s_clicks++;
+        s_releaseAt = now;
+        // Pas d'action « double » configuree : l'appui court part tout de suite, sans delai d'attente.
+        if (btnActDouble == 0) { s_clicks = 0; btnRunAction(btnActShort); }
+        else if (s_clicks >= 2) { s_clicks = 0; btnRunAction(btnActDouble); }
+      }
+    }
+  }
+  if (s_stable && !s_vlongFired && now - s_pressAt >= (unsigned long)btnVLongMs)
+  {
+    s_vlongFired = true; s_clicks = 0;
+    btnRunAction(btnActVLong);
+  }
+  if (!s_stable && s_clicks == 1 && now - s_releaseAt >= 350)
+  {
+    s_clicks = 0;
+    btnRunAction(btnActShort);
+  }
+}
+
 void loop()
 {
   // v111 -- INSTRUMENTATION DIAGNOSTIC TEMPORAIRE (a retirer une fois la
@@ -12581,6 +12740,7 @@ void loop()
   // 2026-07-30).
   playlistGenStep();
   handleWebConfig(); maintainWiFi(); maintainApRecovery();
+  pollPhysicalButton();   // v265 -- bouton physique (sortie immediate si desactive)
   // Alerte "No wifi, No Recalbox" (2026-08-05, demande utilisateur) --
   // repli ici pour le cas ou la demande (g_noWifiRecalboxPending, posee
   // par mqttTask()) survient alors qu'aucune playlist n'est en cours de
@@ -12749,6 +12909,16 @@ void loop()
   // ~700 lignes de logique par-mode deja fragiles/documentees ailleurs.
   if (vpinballModeActive) { return; }
 
+  // v265 -- action « horloge » du bouton : meme enchainement que l'horloge planifiee (showClock() puis GIF frais).
+  if(g_btnClockNow)
+  {
+    g_btnClockNow=false;
+    if(!g_sdOpInProgress&&(currentMode==MODE_GIF||currentMode==MODE_PLAYLIST))
+    {
+      if(!showClock()) currentMode=MODE_BLACK;
+      else if(!g_sdOpInProgress){ if(nextGifFile){nextGifFile.close();nextGifFile=File();} requestNextGif=true; }
+    }
+  }
   if(requestNextGif&&!g_sdOpInProgress){requestNextGif=false;openNextGif();}
 
   switch(currentMode)
