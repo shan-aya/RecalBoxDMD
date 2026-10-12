@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v268 - 2026-10-12 - safe-modify - DECOR : options de sequence (retours utilisateur) : horloge masquable (decoClockShown : le cycle continue pour les widgets ; si rien n'est actif, l'horloge s'affiche quand meme), creneau principal aleatoire (defaut, comportement v267) ou dans l'ordre des identifiants (decoMainOrder), widgets « en plus » tous dans l'ordre (defaut) ou N tires au hasard dans un ordre aleatoire (decoAddMode / decoAddCount). Config.ini DECO_CLOCK, DECO_MAIN_ORDER, DECO_ADD_MODE, DECO_ADD_COUNT. web_config.h v86 (enregistrement de la page Decor annonce aussi « Enregistre » sur le DMD). Pas de redemarrage necessaire : /save met les variables a jour en RAM. FW_VERSION_NUM 267 -> 268. Test.
 // v267 - 2026-10-12 - safe-modify - DECOR, ETAPE 2a : widget DATE (jour, mois, numero de semaine ISO, jours feries francais) + sequence reelle dans runDecoSequence() (creneau principal tire parmi l'horloge et les widgets « a la place » sans repeter le meme deux fois de suite, puis widgets « en plus » dans l'ordre ; sequence interrompue par une commande MQTT / la page web). Config.ini [DECO] DECO_MODE_n (0 off, 1 a la place, 2 en plus) et DECO_DUR_n (secondes) ; apercu d'un widget depuis la page /config/deco (POST /clock-preview theme=w<id>). Sans widget active la sequence reste l'horloge seule (comportement v266). web_config.h v85. FW_VERSION_NUM 266 -> 267. Test.
 // v266 - 2026-10-12 - safe-modify - DECOR, ETAPE 1 (moteur de sequence) : runDecoSequence() remplace les 2 appels planifies a showClock() (rotation de playlist et action « horloge » du bouton) ; pour l'instant la sequence = le seul creneau principal = l'horloge, comportement STRICTEMENT identique a la v265. Prepare l'ajout des widgets (creneau principal tire parmi horloge + widgets « a la place », puis widgets « en plus »). Nouvelle page web /config/deco (coquille : cycle actuel et sequence, aucun widget encore ; web_config.h v84). FW_VERSION_NUM 265 -> 266. Test.
 // v265 - 2026-10-12 - safe-modify - BOUTON PHYSIQUE (optionnel, desactive par defaut) : GPIO 21 (INPUT_PULLUP, bouton vers GND, brochage RetroPixelLED-Lite), 4 gestes (appui court, double appui, appui long >= BTN_LONG_MS, appui tres long >= BTN_VLONG_MS) dont chacun est relie a une action choisie dans config.ini (BTN_ENABLED, BTN_PIN, BTN_ACT_SHORT/DOUBLE/LONG/VLONG, BTN_LONG_MS, BTN_VLONG_MS ; page web /config/button). Automate non bloquant pollPhysicalButton() appele dans loop() a cote de handleWebConfig() ; actions : 1 GIF suivant, 2 pause/reprise, 3 horloge, 4 luminosite (cycle), 5 ecran eteint/allume, 6 ecran info (IP, version, WiFi, heap), 7 URL de config, 8 reprendre DMD, 9 mode AP de secours, 10 redemarrer. FW_VERSION_NUM 264 -> 265. Valide sur DMD2 (2026-10-12).
@@ -5219,6 +5220,10 @@ int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme 
 // v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
 uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
 uint8_t decoDur[DECO_MAX]  = {8, 8, 8, 8, 8, 8, 8, 8};   // secondes
+uint8_t decoClockShown = 1;   // v268 -- 0 = horloge masquee (le cycle continue pour les widgets)
+uint8_t decoMainOrder  = 0;   // v268 -- creneau principal : 0 = aleatoire, 1 = dans l'ordre (tourniquet)
+uint8_t decoAddMode    = 0;   // v268 -- widgets « en plus » : 0 = tous dans l'ordre, 1 = decoAddCount tires au hasard
+uint8_t decoAddCount   = 1;
 bool   btnEnabled   = false;
 int    btnPin       = 21;       // brochage RetroPixelLED-Lite : bouton entre GPIO 21 et GND
 int    btnActShort  = 1;        // 1 = GIF suivant
@@ -11179,7 +11184,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 267
+#define FW_VERSION_NUM 268
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11787,6 +11792,11 @@ void setup()
         // (hi-score port supprime, test empirique rc=-4).
 else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<RETRO_THEME_COUNT)clockTheme=s;}
 else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>0&&s<=0x3FF)clockThemeMask=s;}   // v262
+        // v268 -- decor : options de sequence
+        else if(line.startsWith("DECO_CLOCK=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoClockShown=(v!=0)?1:0; }
+        else if(line.startsWith("DECO_MAIN_ORDER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoMainOrder=(v==1)?1:0; }
+        else if(line.startsWith("DECO_ADD_MODE=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoAddMode=(v==1)?1:0; }
+        else if(line.startsWith("DECO_ADD_COUNT=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=1&&v<=7)decoAddCount=(uint8_t)v; }
         // v267 -- decor : DECO_MODE_n / DECO_DUR_n
         else if(line.startsWith("DECO_MODE_")||line.startsWith("DECO_DUR_")){
           int eq=line.indexOf('='); int us=line.lastIndexOf('_',eq); int id=line.substring(us+1,eq).toInt(); int v=line.substring(eq+1).toInt();
@@ -12327,20 +12337,33 @@ static bool decoRunWidget(int id, bool preview)
 
 static bool runDecoSequence()
 {
-  // Tirage du creneau principal : 0 = horloge, sinon identifiant du widget « a la place ».
+  // Constitution des listes : creneau principal (horloge si affichee + widgets « a la place ») et widgets « en plus ».
   int pool[DECO_MAX]; int n = 0;
-  pool[n++] = 0;
-  for (int i = 1; i < DECO_ITEM_COUNT; i++) if (decoMode[i] == 1) pool[n++] = i;
-  static int s_lastMain = -1;
-  int pick = pool[0];
-  if (n > 1) { do { pick = pool[random(0, n)]; } while (pick == s_lastMain); }
-  s_lastMain = pick;
-  if (pick == 0) { if (!showClock()) return false; }
-  else           { if (!decoRunWidget(pick, false)) return true; }   // interrompu : fin de sequence (l'appelant reprend la lecture)
-  for (int i = 1; i < DECO_ITEM_COUNT; i++) {
-    if (decoMode[i] != 2) continue;
-    if (g_sdOpInProgress || hasPendingMqttCommand()) return true;   // interruption pendant le widget precedent (showClock renvoie true meme interrompue)
-    if (!decoRunWidget(i, false)) return true;
+  int addList[DECO_MAX]; int nAdd = 0;
+  if (decoClockShown) pool[n++] = 0;
+  for (int i = 1; i < DECO_ITEM_COUNT; i++) { if (decoMode[i] == 1) pool[n++] = i; else if (decoMode[i] == 2) addList[nAdd++] = i; }
+  if (n == 0 && nAdd == 0) pool[n++] = 0;   // rien d'actif : l'horloge (jamais de sequence vide)
+  if (n > 0) {
+    int pick = pool[0];
+    if (decoMainOrder == 1) {   // tourniquet : prochain identifiant apres le dernier joue (horloge = 0)
+      static int s_lastId = -1;
+      for (int k = 0; k < n; k++) if (pool[k] > s_lastId) { pick = pool[k]; break; }
+      s_lastId = pick;
+    } else {                    // aleatoire, jamais le meme deux fois de suite
+      static int s_lastMain = -1;
+      if (n > 1) { do { pick = pool[random(0, n)]; } while (pick == s_lastMain); }
+      s_lastMain = pick;
+    }
+    if (pick == 0) { if (!showClock()) return false; }
+    else           { if (!decoRunWidget(pick, false)) return true; }   // interrompu : fin de sequence (l'appelant reprend la lecture)
+  }
+  if (nAdd > 1 && decoAddMode == 1) {   // melange (Fisher-Yates), puis on n'en garde que decoAddCount
+    for (int k = nAdd - 1; k > 0; k--) { int j = random(0, k + 1); int tmp = addList[k]; addList[k] = addList[j]; addList[j] = tmp; }
+  }
+  if (decoAddMode == 1 && nAdd > decoAddCount) nAdd = decoAddCount;
+  for (int k = 0; k < nAdd; k++) {
+    if (g_sdOpInProgress || hasPendingMqttCommand()) return true;   // interruption pendant l'element precedent (showClock renvoie true meme interrompue)
+    if (!decoRunWidget(addList[k], false)) return true;
   }
   return true;
 }

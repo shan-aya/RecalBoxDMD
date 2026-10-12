@@ -939,6 +939,7 @@ extern bool   btnEnabled;
 #define DECO_ITEM_COUNT 2
 extern uint8_t decoMode[DECO_MAX];
 extern uint8_t decoDur[DECO_MAX];
+extern uint8_t decoClockShown, decoMainOrder, decoAddMode, decoAddCount;   // v86
 extern int    btnPin, btnActShort, btnActDouble, btnActLong, btnActVLong, btnLongMs, btnVLongMs;
 // v104 -- extern scoreEnabled/scoreIntervalSec/scoreDuration/gameInfoEnabled/
 // g_gameInfoEveryN/achievementEnabled retires (hi-score port supprime cote
@@ -3111,6 +3112,11 @@ body{position:relative}
 <div class="row"><label data-i18n="seq_main">Créneau principal</label><span id="seq1"></span></div>
 <div class="row"><label data-i18n="seq_add">Puis</label><span id="seq2"></span></div>
 </div>
+<div class="section">
+<div class="row"><label data-i18n="lbl_clock">Horloge</label><select id="deco_clock"></select><div class="hint" data-i18n="hint_clock"></div></div>
+<div class="row"><label data-i18n="lbl_main">Créneau principal</label><select id="deco_main_order"></select><div class="hint" data-i18n="hint_main"></div></div>
+<div class="row"><label data-i18n="lbl_add">Widgets en plus</label><select id="deco_add_mode"></select><input id="deco_add_count" type="number" min="1" max="7" title="" style="flex:0 0 70px;min-width:0"><div class="hint" data-i18n="hint_add"></div></div>
+</div>
 <div class="section" id="wbox"></div>
 <div class="btn-row">
 <button type="button" class="btn btn-save" onclick="saveDeco()" data-i18n="save">Enregistrer</button>
@@ -3120,17 +3126,26 @@ body{position:relative}
 <div id="msg" class="msg"></div>
 <script>
 const PAGE_I18N={
-fr:{nav_home:'&#x1F3E0; Accueil',nav_basic:'&#x1F4A1; Affichage',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Horloge',nav_deco:'&#x2728; Décor',nav_media:'&#x1F4BF; Médias',nav_button:'&#x1F518; Bouton',title:'RecalBox DMD - Décor',h1:'Décor',intro:'À chaque apparition du cycle (réglé dans la page Horloge), le DMD joue une séquence : un créneau principal tiré parmi l\'horloge et les widgets « à la place de l\'horloge », puis les widgets « en plus de l\'horloge », chacun pendant sa durée.',cycle:'Cycle actuel',every_gifs:'tous les {n} GIFs',every_min:'toutes les {n} min',off:'désactivé (horloge désactivée)',seq_main:'Créneau principal',seq_add:'Puis',seq_none:'-',clock:'Horloge',sec:'s',edit:'Cycle et horloge',w1:'Date',w1d:'Jour, mois, numéro de semaine, jours fériés (français).',m0:'Désactivé',m1:'À la place de l\'horloge',m2:'En plus de l\'horloge',dur:'Durée (s)',prev:'Aperçu',save:'&#x1F4BE; Enregistrer',resume:'&#x25B6; Reprendre DMD',saved:'Enregistré',save_err:'Erreur d\'enregistrement',resumed:'DMD repris',load_err:'Impossible de charger la config',loading:'Chargement en cours...'},
-en:{nav_home:'&#x1F3E0; Home',nav_basic:'&#x1F4A1; Display',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Clock',nav_deco:'&#x2728; Decor',nav_media:'&#x1F4BF; Media',nav_button:'&#x1F518; Button',title:'RecalBox DMD - Decor',h1:'Decor',intro:'Each time the cycle fires (set on the Clock page), the DMD plays a sequence: a main slot drawn among the clock and the « instead of the clock » widgets, then the « in addition to the clock » widgets, each for its own duration.',cycle:'Current cycle',every_gifs:'every {n} GIFs',every_min:'every {n} min',off:'disabled (clock disabled)',seq_main:'Main slot',seq_add:'Then',seq_none:'-',clock:'Clock',sec:'s',edit:'Cycle and clock',w1:'Date',w1d:'Day, month, week number, public holidays (French).',m0:'Disabled',m1:'Instead of the clock',m2:'In addition to the clock',dur:'Duration (s)',prev:'Preview',save:'&#x1F4BE; Save',resume:'&#x25B6; Resume DMD',saved:'Saved',save_err:'Save error',resumed:'DMD resumed',load_err:'Unable to load config',loading:'Loading...'},
-es:{nav_home:'&#x1F3E0; Inicio',nav_basic:'&#x1F4A1; Pantalla',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Reloj',nav_deco:'&#x2728; Decoración',nav_media:'&#x1F4BF; Medios',nav_button:'&#x1F518; Botón',title:'RecalBox DMD - Decoración',h1:'Decoración',intro:'Cada vez que se activa el ciclo (ajustado en la página Reloj), el DMD reproduce una secuencia: un espacio principal sorteado entre el reloj y los widgets « en lugar del reloj », y después los widgets « además del reloj », cada uno durante su duración.',cycle:'Ciclo actual',every_gifs:'cada {n} GIFs',every_min:'cada {n} min',off:'desactivado (reloj desactivado)',seq_main:'Espacio principal',seq_add:'Luego',seq_none:'-',clock:'Reloj',sec:'s',edit:'Ciclo y reloj',w1:'Fecha',w1d:'Día, mes, número de semana, festivos (franceses).',m0:'Desactivado',m1:'En lugar del reloj',m2:'Además del reloj',dur:'Duración (s)',prev:'Vista previa',save:'&#x1F4BE; Guardar',resume:'&#x25B6; Reanudar DMD',saved:'Guardado',save_err:'Error al guardar',resumed:'DMD reanudado',load_err:'No se pudo cargar la configuración',loading:'Cargando...'}
+fr:{nav_home:'&#x1F3E0; Accueil',nav_basic:'&#x1F4A1; Affichage',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Horloge',nav_deco:'&#x2728; Décor',nav_media:'&#x1F4BF; Médias',nav_button:'&#x1F518; Bouton',title:'RecalBox DMD - Décor',h1:'Décor',intro:'À chaque apparition du cycle (réglé dans la page Horloge), le DMD joue une séquence : un créneau principal tiré parmi l\'horloge et les widgets « à la place de l\'horloge », puis les widgets « en plus de l\'horloge », chacun pendant sa durée.',cycle:'Cycle actuel',every_gifs:'tous les {n} GIFs',every_min:'toutes les {n} min',off:'désactivé (horloge désactivée)',seq_main:'Créneau principal',seq_add:'Puis',seq_none:'-',clock:'Horloge',sec:'s',edit:'Cycle et horloge',w1:'Date',w1d:'Jour, mois, numéro de semaine, jours fériés (français).',m0:'Désactivé',m1:'À la place de l\'horloge',m2:'En plus de l\'horloge',dur:'Durée (s)',prev:'Aperçu',save:'&#x1F4BE; Enregistrer',resume:'&#x25B6; Reprendre DMD',saved:'Enregistré',save_err:'Erreur d\'enregistrement',resumed:'DMD repris',load_err:'Impossible de charger la config',loading:'Chargement en cours...',lbl_clock:'Horloge',clk0:'Masquée',clk1:'Affichée',hint_clock:'Masquée : l\'horloge n\'est plus affichée, mais le cycle (réglé dans la page Horloge, case « Activée ») continue pour les widgets. Sans widget actif, l\'horloge s\'affiche quand même.',lbl_main:'Créneau principal',mo0:'Aléatoire',mo1:'Dans l\'ordre (tourniquet)',hint_main:'Un seul élément par apparition du cycle, parmi l\'horloge et les widgets « à la place de l\'horloge ».',lbl_add:'Widgets « en plus »',am0:'Tous, dans l\'ordre',am1:'Aléatoire',cnt:'Nombre',hint_add:'En mode aléatoire : nombre de widgets affichés à chaque apparition, tirés parmi ceux réglés « en plus de l\'horloge ».',rr:'dans l\'ordre',rnd:'{n} au hasard parmi',saved_dmd:'Enregistre'},
+en:{nav_home:'&#x1F3E0; Home',nav_basic:'&#x1F4A1; Display',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Clock',nav_deco:'&#x2728; Decor',nav_media:'&#x1F4BF; Media',nav_button:'&#x1F518; Button',title:'RecalBox DMD - Decor',h1:'Decor',intro:'Each time the cycle fires (set on the Clock page), the DMD plays a sequence: a main slot drawn among the clock and the « instead of the clock » widgets, then the « in addition to the clock » widgets, each for its own duration.',cycle:'Current cycle',every_gifs:'every {n} GIFs',every_min:'every {n} min',off:'disabled (clock disabled)',seq_main:'Main slot',seq_add:'Then',seq_none:'-',clock:'Clock',sec:'s',edit:'Cycle and clock',w1:'Date',w1d:'Day, month, week number, public holidays (French).',m0:'Disabled',m1:'Instead of the clock',m2:'In addition to the clock',dur:'Duration (s)',prev:'Preview',save:'&#x1F4BE; Save',resume:'&#x25B6; Resume DMD',saved:'Saved',save_err:'Save error',resumed:'DMD resumed',load_err:'Unable to load config',loading:'Loading...',lbl_clock:'Clock',clk0:'Hidden',clk1:'Shown',hint_clock:'Hidden: the clock is no longer shown, but the cycle (set on the Clock page, « Enabled » box) keeps running for the widgets. With no active widget, the clock is shown anyway.',lbl_main:'Main slot',mo0:'Random',mo1:'In order (round robin)',hint_main:'One item per cycle appearance, among the clock and the « instead of the clock » widgets.',lbl_add:'« In addition » widgets',am0:'All, in order',am1:'Random',cnt:'Count',hint_add:'In random mode: how many widgets are shown each time, drawn among those set « in addition to the clock ».',rr:'in order',rnd:'{n} random among',saved_dmd:'Saved'},
+es:{nav_home:'&#x1F3E0; Inicio',nav_basic:'&#x1F4A1; Pantalla',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Reloj',nav_deco:'&#x2728; Decoración',nav_media:'&#x1F4BF; Medios',nav_button:'&#x1F518; Botón',title:'RecalBox DMD - Decoración',h1:'Decoración',intro:'Cada vez que se activa el ciclo (ajustado en la página Reloj), el DMD reproduce una secuencia: un espacio principal sorteado entre el reloj y los widgets « en lugar del reloj », y después los widgets « además del reloj », cada uno durante su duración.',cycle:'Ciclo actual',every_gifs:'cada {n} GIFs',every_min:'cada {n} min',off:'desactivado (reloj desactivado)',seq_main:'Espacio principal',seq_add:'Luego',seq_none:'-',clock:'Reloj',sec:'s',edit:'Ciclo y reloj',w1:'Fecha',w1d:'Día, mes, número de semana, festivos (franceses).',m0:'Desactivado',m1:'En lugar del reloj',m2:'Además del reloj',dur:'Duración (s)',prev:'Vista previa',save:'&#x1F4BE; Guardar',resume:'&#x25B6; Reanudar DMD',saved:'Guardado',save_err:'Error al guardar',resumed:'DMD reanudado',load_err:'No se pudo cargar la configuración',loading:'Cargando...',lbl_clock:'Reloj',clk0:'Oculto',clk1:'Visible',hint_clock:'Oculto: el reloj ya no se muestra, pero el ciclo (ajustado en la página Reloj, casilla « Activado ») sigue para los widgets. Sin widget activo, el reloj se muestra igualmente.',lbl_main:'Espacio principal',mo0:'Aleatorio',mo1:'En orden (rotación)',hint_main:'Un solo elemento por aparición del ciclo, entre el reloj y los widgets « en lugar del reloj ».',lbl_add:'Widgets « además »',am0:'Todos, en orden',am1:'Aleatorio',cnt:'Número',hint_add:'En modo aleatorio: cuántos widgets se muestran cada vez, sorteados entre los marcados « además del reloj ».',rr:'en orden',rnd:'{n} al azar entre',saved_dmd:'Guardado'}
 };
 const WIDGETS=[1];   // identifiants des widgets (voir DECO_ITEM_COUNT dans le firmware)
+const GKEYS=['deco_clock','deco_main_order','deco_add_mode','deco_add_count'];
 let currentLang='fr',D=null,V={};
 function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
 function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
 function tr(k){return (PAGE_I18N[currentLang]&&PAGE_I18N[currentLang][k])||PAGE_I18N.fr[k]||k;}
-function msg(t,ok){const el=document.getElementById('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';clearTimeout(window._mt);window._mt=setTimeout(()=>{el.style.display='none';},4000);}
+function stripAccents(s){return s.normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/[^ -~]/g,'?');}
+function msg(t,ok){const el=document.getElementById('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';clearTimeout(window._mt);window._mt=setTimeout(()=>{el.style.display='none';},4000);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(t),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
+function msgLocal(t,ok){const el=document.getElementById('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';clearTimeout(window._mt);window._mt=setTimeout(()=>{el.style.display='none';},4000);}
+function fillSel(id,pre,n){const s=document.getElementById(id);s.innerHTML='';for(let k=0;k<n;k++){const o=document.createElement('option');o.value=k;o.textContent=tr(pre+k);s.appendChild(o);}s.value=V[id]||'0';s.onchange=function(){V[id]=s.value;glob();sum();};}
+function glob(){document.getElementById('deco_add_count').style.display=(V.deco_add_mode==='1')?'':'none';}
 function buildRows(){
+  fillSel('deco_clock','clk',2);document.getElementById('deco_clock').value=V.deco_clock||'1';
+  fillSel('deco_main_order','mo',2);fillSel('deco_add_mode','am',2);
+  const c=document.getElementById('deco_add_count');c.value=V.deco_add_count||'1';c.oninput=function(){V.deco_add_count=c.value;sum();};
+  glob();
   const box=document.getElementById('wbox');box.innerHTML='';
   WIDGETS.forEach(function(id){
     const r=document.createElement('div');r.className='row';
@@ -3150,10 +3165,12 @@ function sum(){
   if(!D)return;
   const en=D.clock_enabled==='1',g=Number(D.clock_interval)||0,mn=Number(D.clock_interval_min)||0,cd=D.clock_duration||'0';
   document.getElementById('cyc').textContent=!en?tr('off'):(mn>0?tr('every_min').replace('{n}',mn):tr('every_gifs').replace('{n}',g));
-  const main=[tr('clock')+' ('+cd+tr('sec')+')'],add=[];
+  const main=[],add=[];
+  if(V.deco_clock!=='0')main.push(tr('clock')+' ('+cd+tr('sec')+')');
   WIDGETS.forEach(function(id){const m=V['deco_mode_'+id],d=V['deco_dur_'+id]||'8';const e=tr('w'+id)+' ('+d+tr('sec')+')';if(m==='1')main.push(e);else if(m==='2')add.push(e);});
-  document.getElementById('seq1').textContent=en?main.join(' / '):'-';
-  document.getElementById('seq2').textContent=(en&&add.length)?add.join(' + '):'-';
+  if(!main.length&&!add.length)main.push(tr('clock')+' ('+cd+tr('sec')+')');
+  document.getElementById('seq1').textContent=en?(main.length?main.join(' / ')+(V.deco_main_order==='1'?' ('+tr('rr')+')':''):'-'):'-';
+  document.getElementById('seq2').textContent=(en&&add.length)?((V.deco_add_mode==='1'?tr('rnd').replace('{n}',Math.min(Number(V.deco_add_count)||1,add.length))+' ':'')+add.join(' + ')):'-';
 }
 function render(){
   document.documentElement.lang=currentLang;document.title=tr('title');
@@ -3169,11 +3186,12 @@ function applyLang(backend){
 function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
 function saveDeco(){
   const p=new URLSearchParams();WIDGETS.forEach(function(id){p.set('deco_mode_'+id,V['deco_mode_'+id]||'0');p.set('deco_dur_'+id,V['deco_dur_'+id]||'8');});
-  fetch('/save',{method:'POST',body:p,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>msg(x.includes('OK')?tr('saved'):x,x.includes('OK'))).catch(()=>msg(tr('save_err'),false));
+  GKEYS.forEach(function(k){p.set(k,V[k]||(k==='deco_clock'||k==='deco_add_count'?'1':'0'));});
+  fetch('/save',{method:'POST',body:p,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>msg(x.includes('OK')?tr('saved'):x,x.includes('OK'))).catch(()=>msgLocal(tr('save_err'),false));
 }
-function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msg(tr('resumed'),true)).catch(()=>msg(tr('save_err'),false));}
+function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function loadConfig(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json()).then(d=>{D=d;WIDGETS.forEach(function(id){V['deco_mode_'+id]=d['deco_mode_'+id]||'0';V['deco_dur_'+id]=d['deco_dur_'+id]||'8';});render();}).catch(()=>msg(tr('load_err'),false));}
+function loadConfig(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json()).then(d=>{D=d;WIDGETS.forEach(function(id){V['deco_mode_'+id]=d['deco_mode_'+id]||'0';V['deco_dur_'+id]=d['deco_dur_'+id]||'8';});GKEYS.forEach(function(k){V[k]=d[k]!==undefined?d[k]:(k==='deco_clock'||k==='deco_add_count'?'1':'0');});render();}).catch(()=>msgLocal(tr('load_err'),false));}
 localStorage.setItem('dmd_last_section','deco');
 fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
@@ -3900,6 +3918,7 @@ static void handleWebConfigLoad()
   json += ",\"btn_act_vlong\":\"" + String(btnActVLong) + "\"";
   json += ",\"btn_long_ms\":\"" + String(btnLongMs) + "\"";
   json += ",\"btn_vlong_ms\":\"" + String(btnVLongMs) + "\"";
+  json += ",\"deco_clock\":\"" + String(decoClockShown) + "\""; json += ",\"deco_main_order\":\"" + String(decoMainOrder) + "\""; json += ",\"deco_add_mode\":\"" + String(decoAddMode) + "\""; json += ",\"deco_add_count\":\"" + String(decoAddCount) + "\"";   // v86
   for (int i = 1; i < DECO_ITEM_COUNT; i++) { json += ",\"deco_mode_" + String(i) + "\":\"" + String(decoMode[i]) + "\""; json += ",\"deco_dur_" + String(i) + "\":\"" + String(decoDur[i]) + "\""; }   // v85
   json += "}";
   Serial.println("[WEB] load: " + String(millis() - t0) + "ms"); // DIAGNOSTIC TEMPORAIRE
@@ -5357,6 +5376,10 @@ static void handleWebConfigSave()
   if (webServer->hasArg("btn_long_ms"))     { int v = webServer->arg("btn_long_ms").toInt();    if (v >= 500 && v <= 5000) btnLongMs = v; }
   if (webServer->hasArg("btn_vlong_ms"))    { int v = webServer->arg("btn_vlong_ms").toInt();   if (v >= 3000 && v <= 30000) btnVLongMs = v; }
   // v85 -- decor (page /config/deco)
+  if (webServer->hasArg("deco_clock"))       { int v = webServer->arg("deco_clock").toInt();       decoClockShown = (v != 0) ? 1 : 0; }   // v86
+  if (webServer->hasArg("deco_main_order"))  { int v = webServer->arg("deco_main_order").toInt();  decoMainOrder = (v == 1) ? 1 : 0; }
+  if (webServer->hasArg("deco_add_mode"))    { int v = webServer->arg("deco_add_mode").toInt();    decoAddMode = (v == 1) ? 1 : 0; }
+  if (webServer->hasArg("deco_add_count"))   { int v = webServer->arg("deco_add_count").toInt();   if (v >= 1 && v <= 7) decoAddCount = (uint8_t)v; }
   for (int i = 1; i < DECO_ITEM_COUNT; i++) {
     String km = "deco_mode_" + String(i), kd = "deco_dur_" + String(i);
     if (webServer->hasArg(km)) { int v = webServer->arg(km).toInt(); if (v >= 0 && v <= 2) decoMode[i] = (uint8_t)v; }
@@ -5449,6 +5472,7 @@ static void handleWebConfigSave()
   f.println("BTN_LONG_MS=" + String(btnLongMs)); f.println("BTN_VLONG_MS=" + String(btnVLongMs));
   f.println(); f.println("# Decor (page /config/deco) : DECO_MODE_n 0=off 1=a la place de l'horloge 2=en plus ; DECO_DUR_n en secondes");
   f.println("[DECO]");
+  f.println("DECO_CLOCK=" + String(decoClockShown)); f.println("DECO_MAIN_ORDER=" + String(decoMainOrder)); f.println("DECO_ADD_MODE=" + String(decoAddMode)); f.println("DECO_ADD_COUNT=" + String(decoAddCount));   // v86
   for (int i = 1; i < DECO_ITEM_COUNT; i++) { f.println("DECO_MODE_" + String(i) + "=" + String(decoMode[i])); f.println("DECO_DUR_" + String(i) + "=" + String(decoDur[i])); }
   f.println();
   // first_boot ne passe a 0 QUE si la config est reellement complete
