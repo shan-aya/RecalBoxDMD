@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v287 - 2026-10-13 - safe-modify - QUIZ QCM (inspire des GIFs « Quiz_Fr » : question, 3 choix rouge / blanc / vert, barre de decompte + chiffre, bonne reponse revelee) : format de ligne « question ? | A / B / C | n » (n = numero de la bonne reponse, 2 ou 3 choix de 10 caracteres au plus) ; question en TomThumb sur 3 lignes maximum (pas de 6 px), choix repartis sur la largeur, barre bleue (rouge sur les 3 dernieres secondes) qui se vide en 7 s (+2 s si 3 lignes), chiffre des secondes, puis reponse : les mauvais choix s'eteignent, la bonne clignote en vert et reste soulignee 4,5 s ; sans ecran de repli : une ligne qui n'est pas un QCM valide retombe sur l'affichage « question | reponse » existant. 10 questions FR, 3 EN, 3 ES (themes quiz embarques, a restaurer sur la SD). Mesures du tas v286 (journal serie, DMD2) : voir DECISIONS.md. FW_VERSION_NUM 286 -> 287. Test.
 // v286 - 2026-10-12 - safe-modify - QUIZ : icones inspirees du logo « QUIZ GAMES » du theme Recalbox (bulle avec « ? » puis coche) : en haut a gauche (11x11, fixe, hors defilement), bulle cyan pendant la question, coche verte quand la reponse est revelee ; texte decale de 14 px a droite et centre dans la largeur restante (110 px). Page Citations : le compteur affiche le theme en cours d'edition et un bouton « Enregistrer le theme » est place sous la zone de texte. web_config.h v101. FW_VERSION_NUM 285 -> 286. Test.
 // v285 - 2026-10-12 - safe-modify - CITATIONS : theme QUIZ RETROGAMING (question, pause de reflexion de 6 s + 40 ms par caractere, puis reponse en blanc tenue 5 s ; actif pour tout theme dont le nom contient « quiz ») ; 10 questions FR d'essai (quiz-retrogaming), 3 EN (retro-quiz), 3 ES (quiz-retrogaming) embarquees ; visibles apres « Restaurer les themes d'origine » si les themes existaient deja sur la SD. FW_VERSION_NUM 284 -> 285. Test.
 // v284 - 2026-10-12 - safe-modify - CITATIONS : police et style de l'ecran DESCRIPTION des jeux (TomThumb 3x5, majuscules, or, lignes centrees, pas de 8 px, 32 caracteres par ligne au lieu de 21) ; defilement 1 px / 100 ms (QUOTE_STEP_MS) ; suite (auteur / reponse) en blanc. FW_VERSION_NUM 283 -> 284. Test.
@@ -11329,7 +11330,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 286
+#define FW_VERSION_NUM 287
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12927,25 +12928,24 @@ static const char QT_ES_FORTUNE[] PROGMEM =
   "El mejor momento para empezar es ahora. | Refran\n";
 
 static const char QT_FR_QUIZ[] PROGMEM =
-  "Quel herisson bleu est la mascotte de Sega ? | Sonic\n"
-  "Quelle princesse Mario doit-il sauver dans la serie des Super Mario ? | La princesse Peach\n"
-  "Quel jeu d'arcade de 1980 met en scene un gobeur de pastilles jaune ? | Pac-Man (Namco, 1980)\n"
-  "Quel jeu de tennis d'Atari, sorti en 1972, a rendu le jeu video populaire ? | Pong\n"
-  "Comment s'appellent les pieces du jeu Tetris ? | Des tetrominos (4 carres)\n"
-  "Quel editeur japonais a cree Street Fighter II ? | Capcom\n"
-  "Quelle console portable de Nintendo est sortie en 1989 ? | La Game Boy\n"
-  "Combien de bits possede la Super Nintendo ? | 16 bits\n"
-  "Quel personnage porte l'epee dans The Legend of Zelda ? | Link (et non Zelda)\n"
-  "Quel jeu de Taito de 1978 a fait envahir les salles d'arcade par des extraterrestres ? | Space Invaders\n";
+  "Quel herisson bleu est la mascotte de Sega ? | SONIC / TAILS / KNUCKLES | 1\n"
+  "Quel jeu d'arcade de 1980 met en scene un gobeur de pastilles jaune ? | GALAXIAN / PAC-MAN / DIG DUG | 2\n"
+  "En quelle annee est sorti Space Invaders (Taito) ? | 1976 / 1977 / 1978 | 3\n"
+  "Quel jeu de tennis d'Atari (1972) a popularise le jeu video ? | BREAKOUT / PONG / ASTEROIDS | 2\n"
+  "Comment s'appellent les pieces du jeu Tetris ? | DOMINOS / TETROMINOS / PENTOMINOS | 2\n"
+  "Quel editeur japonais a cree Street Fighter II ? | CAPCOM / SNK / KONAMI | 1\n"
+  "Quelle console portable de Nintendo est sortie en 1989 ? | GAME BOY / GAME GEAR / LYNX | 1\n"
+  "Combien de bits possede la Super Nintendo ? | 8 BITS / 16 BITS / 32 BITS | 2\n"
+  "Quel personnage porte l'epee dans The Legend of Zelda ? | ZELDA / LINK / GANON | 2\n"
+  "Quel studio a cree le jeu Donkey Kong en 1981 ? | NINTENDO / SEGA / ATARI | 1\n";
 static const char QT_EN_QUIZ[] PROGMEM =
-  "Which blue hedgehog is the mascot of Sega? | Sonic\n"
-  "Which 1972 Atari tennis game was a huge arcade hit? | Pong\n"
-  "Which hero wears green and carries the Master Sword? | Link (not Zelda)\n";
+  "Which blue hedgehog is the mascot of Sega? | SONIC / TAILS / MARIO | 1\n"
+  "Which 1972 Atari game made video games popular? | BREAKOUT / PONG / ASTEROIDS | 2\n"
+  "How many bits does the Super Nintendo have? | 8 BITS / 16 BITS / 32 BITS | 2\n";
 static const char QT_ES_QUIZ[] PROGMEM =
-  "Que erizo azul es la mascota de Sega? | Sonic\n"
-  "Cuantos bits tiene la Super Nintendo? | 16 bits\n"
-  "Que juego de Taito de 1978 trajo extraterrestres a los recreativos? | Space Invaders\n";
-static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
+  "Que erizo azul es la mascota de Sega? | SONIC / TAILS / MARIO | 1\n"
+  "Cuantos bits tiene la Super Nintendo? | 8 BITS / 16 BITS / 32 BITS | 2\n"
+  "En que ano salio Space Invaders? | 1976 / 1977 / 1978 | 3\n";static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
 
 struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
 static const DecoQuoteSet DECO_QUOTE_SETS[] = {
@@ -13068,6 +13068,86 @@ static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn)
 // (4 lignes dans 32 px). Le texte est dessine UNE fois dans un GFXcanvas1 (1 bit) puis une fenetre de 32 lignes est recopiee point a
 // point a chaque image (voir v282). La suite (auteur / reponse) est en blanc.
 #define QUOTE_STEP_MS 100   // 1 pixel toutes les 100 ms (~10 px/s, ~1 s par ligne) : a ajuster apres essai sur la dalle
+// ============ v287 -- QCM (quiz a choix multiples) ============
+// Decoupe un texte en <= maxLines lignes de <= maxPx pixels (avances TomThumb), retourne le nombre de lignes, ou -1 si ca ne tient pas.
+static int decoWrapTT(const char *t, char (*lines)[40], uint8_t *widths, int maxLines, int maxPx)
+{
+  const int len = (int)strlen(t); int i = 0, n = 0;
+  while (i < len) {
+    while (i < len && t[i] == ' ') i++;
+    if (i >= len) break;
+    if (n >= maxLines) return -1;
+    int j = i, last = -1, w = 0;
+    for (; j < len && j - i < 38; j++) { const int a = tomThumbCharAdvance(t[j]); if (w + a > maxPx) break; w += a; if (t[j] == ' ') last = j; }
+    int cut = (j >= len) ? len : ((last > i) ? last : j);
+    int l = cut - i; memcpy(lines[n], t + i, l); lines[n][l] = 0;
+    while (l > 0 && lines[n][l - 1] == ' ') lines[n][--l] = 0;
+    int lw = 0; for (int k = 0; k < l; k++) lw += tomThumbCharAdvance(lines[n][k]);
+    widths[n] = (uint8_t)(lw > 255 ? 255 : lw); n++;
+    i = cut;
+  }
+  return n;
+}
+
+static int decoTTWidth(const char *s) { int w = 0; for (; *s; s++) w += tomThumbCharAdvance(*s); return w; }
+
+// Retourne 1 = termine, 0 = interrompu, -1 = pas un QCM valide (l'appelant retombe sur l'affichage « question | reponse »).
+static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
+{
+  static char S[80], Q[240], ql[3][40]; static uint8_t qw[3];
+  strncpy(S, sIn, sizeof(S) - 1); S[sizeof(S) - 1] = 0;
+  char *bar = strstr(S, " | "); if (!bar) return -1;
+  *bar = 0; const int correct = atoi(bar + 3);
+  char *ch[3]; int nc = 0; char *p = S;
+  while (nc < 3) { ch[nc++] = p; char *sep = strstr(p, " / "); if (!sep) break; *sep = 0; p = sep + 3; }
+  if (nc < 2 || correct < 1 || correct > nc) return -1;
+  for (char *c = S; c < S + sizeof(S); c++) *c = (char)toupper((unsigned char)*c);
+  strncpy(Q, qIn, sizeof(Q) - 1); Q[sizeof(Q) - 1] = 0; for (char *c = Q; *c; c++) *c = (char)toupper((unsigned char)*c);
+  const int nql = decoWrapTT(Q, ql, qw, 3, 124);
+  if (nql < 1) return -1;
+
+  const uint16_t white = 0xFFFF, red = display->color565(255, 50, 50), green = display->color565(0, 230, 70), grey = display->color565(55, 55, 55), blueBar = display->color565(0, 110, 255), gold = display->color565(255, 200, 0);
+  const uint16_t cc[3] = {red, white, green}, c2[2] = {red, green};
+  const int zw = 128 / nc, cy = nql * 6 + 3;   // zone de chaque choix ; ordonnee du haut de la ligne des choix
+  int cx[3], cw[3];
+  display->clearScreen(); display->setTextWrap(false); display->setFont(&TomThumb);
+  display->setTextColor(white);
+  for (int i = 0; i < nql; i++) { display->setCursor((128 - qw[i]) / 2, i * 6 + 5); display->print(ql[i]); }
+  for (int k = 0; k < nc; k++) {
+    // choix tronque a la largeur de sa zone
+    while (strlen(ch[k]) > 1 && decoTTWidth(ch[k]) > zw - 2) ch[k][strlen(ch[k]) - 1] = 0;
+    cw[k] = decoTTWidth(ch[k]); cx[k] = k * zw + (zw - cw[k]) / 2;
+    display->setTextColor(nc == 2 ? c2[k] : cc[k]); display->setCursor(cx[k], cy + 5); display->print(ch[k]);
+  }
+  Serial.println("[DECO] qcm : " + String(nql) + " ligne(s), " + String(nc) + " choix, bonne reponse " + String(correct) + ", heap=" + String(ESP.getFreeHeap()));
+  // decompte : barre (118 px) + chiffre des secondes
+  const unsigned long totalMs = (nql >= 3 ? 9000UL : 7000UL), t0 = millis();
+  int lastW = 118, lastSec = -1; bool red3 = false;
+  display->fillRect(0, 28, 118, 3, blueBar);
+  while (millis() - t0 < totalMs) {
+    if (decoStop(preview)) { display->setFont(NULL); return 0; }
+    const unsigned long el = millis() - t0, left = totalMs - el;
+    const int w = (int)(118UL * left / totalMs);
+    if (w < lastW) display->fillRect(w, 28, lastW - w, 3, 0);
+    lastW = w;
+    if (left <= 3000UL && !red3) { red3 = true; display->fillRect(0, 28, w > 0 ? w : 0, 3, red); }
+    const int sec = (int)((left + 999UL) / 1000UL);
+    if (sec != lastSec) { lastSec = sec; display->fillRect(120, 26, 8, 6, 0); display->setTextColor(red3 ? red : gold); display->setCursor(122, 31); display->print(sec); }
+    delay(40);
+  }
+  // reponse : les mauvais choix s'eteignent, le bon clignote puis reste souligne
+  display->fillRect(0, 26, 128, 6, 0);
+  const int a = correct - 1;
+  for (int k = 0; k < nc; k++) if (k != a) { display->fillRect(cx[k], cy, cw[k] + 1, 6, 0); display->setTextColor(grey); display->setCursor(cx[k], cy + 5); display->print(ch[k]); }
+  for (int b = 0; b < 6; b++) {
+    display->fillRect(cx[a], cy, cw[a] + 1, 8, 0);
+    if (b % 2 == 0) { display->setTextColor(green); display->setCursor(cx[a], cy + 5); display->print(ch[a]); display->drawFastHLine(cx[a], cy + 7, cw[a], green); }
+    const unsigned long e = millis() + 250UL; while (millis() < e) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
+  }
+  const unsigned long e2 = millis() + 4500UL; while (millis() < e2) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
+  display->setFont(NULL);
+  return 1;
+}
 // v286 -- icones du quiz (11x11) : bulle « ? » et coche, une chaine de 11 caracteres par ligne ('#' = allume)
 static const char *const QUIZ_ICON_Q[11] = {".#########.", "#.........#", "#...###...#", "#..#...#..#", "#......#..#", "#.....#...#", "#....#....#", "#.........#", "#....#....#", ".#########.", "..##......."};
 static const char *const QUIZ_ICON_OK[11] = {"..........#", ".........##", "........##.", "#......##..", "##....##...", ".##..##....", "..####.....", "...##......", "...........", "...........", "..........."};
@@ -13193,6 +13273,7 @@ static bool decoRunWidget(int id, bool preview)
   if (id == 7) {
     static char qt[240], qs[80];
     if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) { Serial.println("[DECO] citations : aucun theme / aucune citation, widget saute"); return true; }
+    if (qs[0]) { const int r = decoDrawQcm(qt, qs, preview); if (r >= 0) { display->setFont(NULL); display->clearScreen(); return r == 1; } }   // v287 : QCM
     const bool done = decoDrawQuote(qt, qs, preview);
     display->clearScreen();
     return done;
