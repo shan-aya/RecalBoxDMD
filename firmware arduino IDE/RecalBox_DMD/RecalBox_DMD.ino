@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v286 - 2026-10-12 - safe-modify - QUIZ : icones inspirees du logo « QUIZ GAMES » du theme Recalbox (bulle avec « ? » puis coche) : en haut a gauche (11x11, fixe, hors defilement), bulle cyan pendant la question, coche verte quand la reponse est revelee ; texte decale de 14 px a droite et centre dans la largeur restante (110 px). Page Citations : le compteur affiche le theme en cours d'edition et un bouton « Enregistrer le theme » est place sous la zone de texte. web_config.h v101. FW_VERSION_NUM 285 -> 286. Test.
 // v285 - 2026-10-12 - safe-modify - CITATIONS : theme QUIZ RETROGAMING (question, pause de reflexion de 6 s + 40 ms par caractere, puis reponse en blanc tenue 5 s ; actif pour tout theme dont le nom contient « quiz ») ; 10 questions FR d'essai (quiz-retrogaming), 3 EN (retro-quiz), 3 ES (quiz-retrogaming) embarquees ; visibles apres « Restaurer les themes d'origine » si les themes existaient deja sur la SD. FW_VERSION_NUM 284 -> 285. Test.
 // v284 - 2026-10-12 - safe-modify - CITATIONS : police et style de l'ecran DESCRIPTION des jeux (TomThumb 3x5, majuscules, or, lignes centrees, pas de 8 px, 32 caracteres par ligne au lieu de 21) ; defilement 1 px / 100 ms (QUOTE_STEP_MS) ; suite (auteur / reponse) en blanc. FW_VERSION_NUM 283 -> 284. Test.
 // v283 - 2026-10-12 - safe-modify - WIDGET CITATIONS (id 7, remplace le prototype v282) : themes = fichiers /widgets/quotes/<langue>/<theme>.txt (une citation par ligne, « texte | suite » : auteur, ou reponse si le texte finit par « ? » -> revelee apres une pause), tirage d'une ligne par saut aleatoire dans le fichier (rien en RAM), UTF-8 -> ASCII (accents, apostrophes, tirets), theme choisi ou « tous » ; themes d'origine EMBARQUES (flash) copies sur la SD au 1er lancement ou par « Restaurer » (contenu d'ESSAI : 10 + 5 lignes FR, 3 EN, 3 ES) ; page /config/quotes (liste, edition par zone de texte, import .txt, suppression, restauration) ; envoi en flux par /upload (kind=quote, 64 Ko max) ; GET /quotes-list /quotes-get, POST /quotes-delete /quotes-restore. RENOMMAGE visible : la page devient /config/widgets (ancienne adresse /config/deco conservee), config.ini [WIDGETS] / WIDGET_* (anciennes cles DECO_* encore lues). web_config.h v100. FW_VERSION_NUM 282 -> 283. Test.
@@ -11328,7 +11329,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 285
+#define FW_VERSION_NUM 286
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -13067,9 +13068,14 @@ static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn)
 // (4 lignes dans 32 px). Le texte est dessine UNE fois dans un GFXcanvas1 (1 bit) puis une fenetre de 32 lignes est recopiee point a
 // point a chaque image (voir v282). La suite (auteur / reponse) est en blanc.
 #define QUOTE_STEP_MS 100   // 1 pixel toutes les 100 ms (~10 px/s, ~1 s par ligne) : a ajuster apres essai sur la dalle
+// v286 -- icones du quiz (11x11) : bulle « ? » et coche, une chaine de 11 caracteres par ligne ('#' = allume)
+static const char *const QUIZ_ICON_Q[11] = {".#########.", "#.........#", "#...###...#", "#..#...#..#", "#......#..#", "#.....#...#", "#....#....#", "#.........#", "#....#....#", ".#########.", "..##......."};
+static const char *const QUIZ_ICON_OK[11] = {"..........#", ".........##", "........##.", "#......##..", "##....##...", ".##..##....", "..####.....", "...##......", "...........", "...........", "..........."};
 static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
 {
   const int PITCH = 8;
+  const bool quiz = g_quoteQuiz;
+  const int XO = quiz ? 14 : 0, WMAX = quiz ? 110 : 124;   // quiz : 14 px reserves a gauche pour l'icone
   static char Q[240], S[80], lines[16][40]; static uint8_t widths[16]; int n = 0;
   strncpy(Q, qIn, sizeof(Q) - 1); Q[sizeof(Q) - 1] = 0; for (char *c = Q; *c; c++) *c = (char)toupper((unsigned char)*c);
   strncpy(S, suiteIn ? suiteIn : "", sizeof(S) - 1); S[sizeof(S) - 1] = 0; for (char *c = S; *c; c++) *c = (char)toupper((unsigned char)*c);
@@ -13079,7 +13085,7 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
       while (i < len && t[i] == ' ') i++;
       if (i >= len) break;
       int j = i, last = -1, w = 0;
-      for (; j < len && j - i < 38; j++) { const int a = tomThumbCharAdvance(t[j]); if (w + a > 124) break; w += a; if (t[j] == ' ') last = j; }
+      for (; j < len && j - i < 38; j++) { const int a = tomThumbCharAdvance(t[j]); if (w + a > WMAX) break; w += a; if (t[j] == ' ') last = j; }
       int cut = (j >= len) ? len : ((last > i) ? last : j);
       int l = cut - i; memcpy(lines[n], t + i, l); lines[n][l] = 0;
       while (l > 0 && lines[n][l - 1] == ' ') lines[n][--l] = 0;
@@ -13101,7 +13107,7 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
   const uint8_t *buf = cvs.getBuffer();
   if (!buf) { Serial.println("[DECO] citation : canvas non alloue"); return true; }
   cvs.fillScreen(0); cvs.setTextWrap(false); cvs.setFont(&TomThumb); cvs.setTextColor(1);
-  for (int i = 0; i < n; i++) { cvs.setCursor((128 - widths[i]) / 2, i * PITCH + 5); cvs.print(lines[i]); }
+  for (int i = 0; i < n; i++) { cvs.setCursor(XO + ((128 - XO) - widths[i]) / 2, i * PITCH + 5); cvs.print(lines[i]); }
   const int H = n * PITCH;
   const bool scrolls = H > 32;
   const int maxOff = scrolls ? (H - 32) : 0;
@@ -13118,19 +13124,25 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
       for (int x = 0; x < 128; x++) display->drawPixel(x, y, (row[x >> 3] & (0x80 >> (x & 7))) ? col : 0);
     }
   };
+  auto icon = [&]() {
+    if (!quiz) return;
+    const char *const *ic = (shownRows < H) ? QUIZ_ICON_Q : QUIZ_ICON_OK;
+    const uint16_t c = (shownRows < H) ? display->color565(0, 200, 255) : display->color565(0, 255, 120);
+    for (int y = 0; y < 11; y++) for (int x = 0; x < 11; x++) display->drawPixel(x, y, (ic[y][x] == '#') ? c : 0);
+  };
   auto waitMs = [&](unsigned long ms) -> bool { const unsigned long e = millis() + ms; while (millis() < e) { if (decoStop(preview)) return false; delay(20); } return true; };
   int off = 0;
   if (answer) shownRows = nq * PITCH;
-  blit(off);
+  blit(off); icon();
   unsigned long qWait = scrolls ? 3000UL : (4000UL + (unsigned long)strlen(Q) * 40UL);
   if (answer && g_quoteQuiz) qWait = 6000UL + (unsigned long)strlen(Q) * 40UL;   // v285 : temps de reflexion du quiz
   if (!waitMs(qWait)) return false;
-  if (answer) { shownRows = H; blit(off); if (!waitMs(g_quoteQuiz ? 5000UL : (scrolls ? 1500UL : 4000UL))) return false; }
+  if (answer) { shownRows = H; blit(off); icon(); if (!waitMs(g_quoteQuiz ? 5000UL : (scrolls ? 1500UL : 4000UL))) return false; }
   if (scrolls) {
     for (off = 1; off <= maxOff; off++) {
       const unsigned long t0 = millis();
       if (decoStop(preview)) return false;
-      blit(off);
+      blit(off); icon();
       while (millis() - t0 < QUOTE_STEP_MS) { if (decoStop(preview)) return false; delay(2); }
     }
     if (!waitMs(3000UL)) return false;

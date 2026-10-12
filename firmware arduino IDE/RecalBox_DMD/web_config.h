@@ -3,7 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v100
+// Version actuelle : v101
+//
+// v101 — 2026-10-12 — safe-modify — Page Citations : le compteur affiche le theme en cours d'edition ; bouton « Enregistrer » aussi sous la zone de texte (firmware v286).
 //
 // v100 — 2026-10-12 — safe-modify — WIDGET CITATIONS : page /config/quotes (themes par langue : liste, edition en zone de texte, import .txt, suppression, restauration des themes d'origine), envoi en flux par /upload (kind=quote, 64 Ko max), GET /quotes-list /quotes-get, POST /quotes-delete /quotes-restore ; choix du theme dans la page Widgets (deco_qtheme) ; RENOMMAGE : /config/widgets (ancienne adresse /config/deco conservee), config.ini [WIDGETS] / WIDGET_* (firmware v283).
 //
@@ -3549,9 +3551,9 @@ body{position:relative}
 <div class="btn-row" style="margin:10px 0 0"><button type="button" class="btn btn-del" onclick="restore()" data-i18n="btn_restore">Restaurer</button></div>
 </div>
 <div class="section">
-<div class="row"><label for="qname" data-i18n="lbl_name">Nom</label><input id="qname" type="text" maxlength="24"></div>
+<div class="row"><label for="qname" data-i18n="lbl_name">Nom</label><input id="qname" type="text" maxlength="24" oninput="count()"></div>
 <div class="row"><label data-i18n="lbl_text">Citations</label><textarea id="qtext" rows="10" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px;font-family:inherit" oninput="count()"></textarea></div>
-<div class="row"><label></label><span id="qcount" style="font-size:12px;color:#aaa"></span><button type="button" class="btn btn-del" style="margin-left:auto;padding:8px 12px" onclick="$('qfile').click()" data-i18n="btn_import">Importer</button><input id="qfile" type="file" accept=".txt,text/plain" style="display:none" onchange="pickFile(event)"></div>
+<div class="row"><label></label><span id="qcount" style="font-size:12px;color:#aaa"></span><button type="button" class="btn btn-del" style="margin-left:auto;padding:8px 12px" onclick="$('qfile').click()" data-i18n="btn_import">Importer</button><button type="button" class="btn btn-save" style="margin-left:6px;padding:8px 12px" onclick="saveQ()" data-i18n="save">Enregistrer</button><input id="qfile" type="file" accept=".txt,text/plain" style="display:none" onchange="pickFile(event)"></div>
 </div>
 <div class="btn-row">
 <button type="button" class="btn btn-save" onclick="saveQ()" data-i18n="save">Enregistrer</button>
@@ -3575,7 +3577,7 @@ function ascii(s){return stripAccents(s.replace(/[\u2018\u2019]/g,"'").replace(/
 function slug(s){return stripAccents(s).toLowerCase().replace(/[^a-z0-9_ -]/g,'').trim().replace(/ +/g,'-').substring(0,24);}
 function msgLocal(t,ok){const el=$('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';clearTimeout(window._mt);window._mt=setTimeout(()=>{el.style.display='none';},4000);}
 function msg(t,ok){msgLocal(t,ok);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(t),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
-function count(){const n=$('qtext').value.split(/\r?\n/).filter(function(l){const x=l.trim();return x&&x[0]!=='#';}).length;$('qcount').textContent=n+' '+tr('lines');}
+function count(){const nm=slug($('qname').value);const n=$('qtext').value.split(/\r?\n/).filter(function(l){const x=l.trim();return x&&x[0]!=='#';}).length;$('qcount').textContent=n+' '+tr('lines')+(nm?' - '+nm:'');}
 function refresh(){
   fetch('/quotes-list?lang='+currentLang).then(r=>r.json()).then(function(L){
     const box=$('tlist');box.innerHTML='';
