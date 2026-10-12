@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v281 - 2026-10-12 - safe-modify - DECOR : widget STATISTIQUES RECALBOX (id 6) : parties lancees aujourd'hui / au total, jeu et systeme les plus joues. Une partie = transition « ingame » 0 -> 1 recue par UDP, le jeu = dernier « game <systeme>/<rom> » (copie dans un tampon statique de 48 o, aucune allocation dans le chemin de reception). Compteurs en RAM (structure statique ~0,9 Ko : 24 jeux + 12 systemes, le moins joue est remplace quand la table est pleine), ecrits dans /stats.dat 30 s apres le dernier lancement et seulement hors partie / hors page web, garde tas >= 12000 ; charges au demarrage. POST /stats-reset les remet a zero. DECO_ITEM_COUNT 7. web_config.h v98. FW_VERSION_NUM 280 -> 281. Test.
 // v280 - 2026-10-12 - safe-modify - Page d'accueil : boutons Enregistrer / Enreg. & Redemarrer en bas de page (web_config.h v97). FW_VERSION_NUM 279 -> 280. Test.
 // v279 - 2026-10-12 - safe-modify - Bouton « Retour aux widgets » de la page Horloge harmonise (apres Enregistrer ; web_config.h v96). FW_VERSION_NUM 278 -> 279. Test.
 // v278 - 2026-10-12 - safe-modify - COMPTE A REBOURS : la date de l'evenement chevauchait le decompte (nombre de jours en taille 3 jusqu'a y=28, date a y=24) ; la date passe en haut a droite de l'ecran (JJ/MM, MM/JJ en anglais), sur la ligne du nom, et le decompte descend d'un pixel. web_config.h v95 (dates predefinies par pays, bouton de retour aux widgets sur la page Horloge). FW_VERSION_NUM 277 -> 278. Test.
@@ -9492,6 +9493,115 @@ void onMqttMessage(char *topic, byte *payload, unsigned int length)
 }
 #endif // onMqttMessage() -- voir #if 0 ci-dessus
 
+// ==================================================================
+// v281 -- STATISTIQUES RECALBOX (widget id 6) : lancements de parties comptes par le DMD lui-meme.
+// Une partie = transition « ingame » 0 -> 1 (rungame cote Recalbox), le jeu = dernier « game <systeme>/<rom> » recu.
+// Compteurs en RAM (structure statique ~0,9 Ko, aucune allocation dynamique), ecrits sur la SD seulement hors partie,
+// 30 s apres le dernier lancement (jamais dans le chemin chaud de la reception UDP).
+// ==================================================================
+#define STAT_GAMES 24
+#define STAT_SYS   12
+struct StatGame { char name[28]; uint16_t n; };
+struct StatSys  { char name[12]; uint16_t n; };
+struct StatsData { uint32_t magic; uint32_t total; int32_t day; uint16_t today; uint16_t pad; StatGame g[STAT_GAMES]; StatSys s[STAT_SYS]; };
+static const uint32_t STAT_MAGIC = 0x53544131UL;   // 'STA1'
+static StatsData s_st;
+static bool s_stDirty = false; static unsigned long s_stDirtyMs = 0;
+static char g_lastGameArg[48] = {0};
+
+static int decoStatsDayKey()
+{
+  time_t now; time(&now); struct tm t; localtime_r(&now, &t);
+  return (t.tm_year < 100) ? -1 : (int)((t.tm_year + 1900) * 1000 + t.tm_yday);
+}
+
+static void decoStatsLoad()
+{
+  memset(&s_st, 0, sizeof(s_st)); s_st.magic = STAT_MAGIC;
+  if (ESP.getMaxAllocHeap() < 12000) { Serial.println("[STATS] chargement saute (tas)"); return; }
+  File f = SD.open("/stats.dat");
+  if (f) {
+    if ((size_t)f.size() == sizeof(s_st)) { StatsData tmp; if (f.read((uint8_t *)&tmp, sizeof(tmp)) == sizeof(tmp) && tmp.magic == STAT_MAGIC) s_st = tmp; }
+    f.close();
+  }
+  Serial.println("[STATS] charge : total=" + String(s_st.total) + " aujourd'hui=" + String(s_st.today));
+}
+
+static void decoStatsFlush()
+{
+  if (ESP.getMaxAllocHeap() < 12000) return;
+  SD.remove("/stats.dat");
+  File f = SD.open("/stats.dat", FILE_WRITE);
+  if (!f) return;
+  f.write((const uint8_t *)&s_st, sizeof(s_st));
+  f.close();
+  s_stDirty = false;
+  Serial.println("[STATS] ecrit sur la SD (total=" + String(s_st.total) + ")");
+}
+
+void decoStatsReset()   // appelee par POST /stats-reset (web_config.h)
+{
+  memset(&s_st, 0, sizeof(s_st)); s_st.magic = STAT_MAGIC;
+  SD.remove("/stats.dat");
+  s_stDirty = false;
+  Serial.println("[STATS] remises a zero");
+}
+
+// Appel regulier depuis loop() : ecriture differee, jamais pendant une partie ni une page de config.
+static void decoStatsService()
+{
+  if (s_stDirty && !g_recalboxInGame && !g_sdOpInProgress && (millis() - s_stDirtyMs) >= 30000UL) decoStatsFlush();
+}
+
+static void decoStatsBump(char *name, size_t nameLen, uint16_t *cnt, size_t recSize, int nrec, const char *key)
+{
+  // tableau de nrec enregistrements {char name[nameLen]; uint16_t n;} contigus : recSize = taille d'un enregistrement
+  int freeIdx = -1, minIdx = 0; uint16_t minN = 65535;
+  for (int i = 0; i < nrec; i++) {
+    char *nm = name + (size_t)i * recSize; uint16_t *c = (uint16_t *)((char *)cnt + (size_t)i * recSize);
+    if (nm[0] == 0) { if (freeIdx < 0) freeIdx = i; continue; }
+    if (strncmp(nm, key, nameLen - 1) == 0) { if (*c < 65535) (*c)++; return; }
+    if (*c < minN) { minN = *c; minIdx = i; }
+  }
+  const int at = (freeIdx >= 0) ? freeIdx : minIdx;   // table pleine : on remplace le moins joue
+  char *nm = name + (size_t)at * recSize; uint16_t *c = (uint16_t *)((char *)cnt + (size_t)at * recSize);
+  strncpy(nm, key, nameLen - 1); nm[nameLen - 1] = 0; *c = 1;
+}
+
+// « sys/rom » -> noms propres : extension et etiquettes « (USA) » retirees, '_' -> ' ', majuscules.
+static void decoStatsClean(const char *src, char *dst, size_t dstLen)
+{
+  size_t n = 0;
+  for (const char *p = src; *p && n < dstLen - 1; p++) {
+    if (*p == '(' || *p == '[') break;
+    dst[n++] = (*p == '_') ? ' ' : (char)toupper((unsigned char)*p);
+  }
+  while (n > 0 && dst[n - 1] == ' ') n--;
+  dst[n] = 0;
+  // extension (.sfc, .zip...) : dernier '.' suivi de 1 a 4 caracteres alphanumeriques en fin de nom
+  const char *dot = strrchr(dst, '.');
+  if (dot && dot != dst && strlen(dot + 1) >= 1 && strlen(dot + 1) <= 4) { bool ok = true; for (const char *q = dot + 1; *q; q++) if (!isalnum((unsigned char)*q)) ok = false; if (ok) dst[dot - dst] = 0; }
+}
+
+static void decoStatsRecordLaunch()
+{
+  if (!g_lastGameArg[0]) return;
+  const int dk = decoStatsDayKey();
+  if (dk >= 0 && s_st.day != dk) { s_st.day = dk; s_st.today = 0; }
+  if (s_st.total < 4000000000UL) s_st.total++;
+  if (s_st.today < 65535) s_st.today++;
+  char sysRaw[16] = {0}, romRaw[40] = {0};
+  const char *sl = strchr(g_lastGameArg, '/');
+  if (sl) { size_t a = (size_t)(sl - g_lastGameArg); if (a > sizeof(sysRaw) - 1) a = sizeof(sysRaw) - 1; memcpy(sysRaw, g_lastGameArg, a); strncpy(romRaw, sl + 1, sizeof(romRaw) - 1); }
+  else strncpy(romRaw, g_lastGameArg, sizeof(romRaw) - 1);
+  char sys[12], rom[28];
+  decoStatsClean(sysRaw, sys, sizeof(sys)); decoStatsClean(romRaw, rom, sizeof(rom));
+  if (rom[0]) decoStatsBump(s_st.g[0].name, sizeof(s_st.g[0].name), &s_st.g[0].n, sizeof(StatGame), STAT_GAMES, rom);
+  if (sys[0]) decoStatsBump(s_st.s[0].name, sizeof(s_st.s[0].name), &s_st.s[0].n, sizeof(StatSys), STAT_SYS, sys);
+  s_stDirty = true; s_stDirtyMs = millis();
+  Serial.println(String("[STATS] partie : ") + sys + " / " + rom + " (aujourd'hui " + String(s_st.today) + ", total " + String(s_st.total) + ")");
+}
+
 // --------------------------------------------------
 // v1/v2 -- piste UDP (voir TRANSPORT_PLAN_UDP.md)
 // --------------------------------------------------
@@ -9880,7 +9990,7 @@ void handleUdpCommand()
   if      (cmd=="stop")    pendingCmd=MqttCommand(MqttCommand::CMD_STOP,"");
   else if (cmd=="default") g_pendingDefault = true;
   else if (cmd=="system")  { lastSysName=arg; g_pendingSystemArg=arg; g_pendingSystem=true; }
-  else if (cmd=="game")    { g_pendingGameArg=arg; g_pendingGame=true; g_pendingGameRecvMs=millis(); }
+  else if (cmd=="game")    { g_pendingGameArg=arg; g_pendingGame=true; g_pendingGameRecvMs=millis(); strncpy(g_lastGameArg, arg.c_str(), sizeof(g_lastGameArg) - 1); g_lastGameArg[sizeof(g_lastGameArg) - 1] = 0; }   // v281 : pour les statistiques
   else if (cmd=="show_config")     pendingCmd=MqttCommand(MqttCommand::CMD_SHOW_CONFIG,"");
   else if (cmd=="wifi_recovery")   pendingCmd=MqttCommand(MqttCommand::CMD_WIFI_RECOVERY,"");
   else if (cmd=="mem_probe")       pendingCmd=MqttCommand(MqttCommand::CMD_MEM_PROBE,"");
@@ -9889,7 +9999,7 @@ void handleUdpCommand()
   else if (cmd=="brightness_up")   pendingCmd=MqttCommand(MqttCommand::CMD_BRIGHTNESS_UP,"");
   else if (cmd=="brightness_down") pendingCmd=MqttCommand(MqttCommand::CMD_BRIGHTNESS_DOWN,"");
   else if (cmd=="score") { if(arg.length()>0) pendingCmd=MqttCommand(MqttCommand::CMD_SCORE,arg); }
-  else if (cmd=="ingame") g_recalboxInGame = (arg=="1");
+  else if (cmd=="ingame") { const bool wasIn = g_recalboxInGame; g_recalboxInGame = (arg=="1"); if (!wasIn && g_recalboxInGame) decoStatsRecordLaunch(); }   // v281 : une partie vient de demarrer
   g_udpPacketsKept++; // v8 -- voir declaration : le paquet retenu par la vidange a bien ete dispatche
 
   xSemaphoreGive(mqttCmdMutex);
@@ -11211,7 +11321,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 280
+#define FW_VERSION_NUM 281
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12208,6 +12318,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   }
 
 start_mqtt_task:
+  decoStatsLoad();   // v281 -- statistiques Recalbox (/stats.dat)
   // v107 (2026-08-18) -- TEST EMPIRIQUE : mqttTask() deplace temporairement
   // du coeur 0 vers le coeur 1, pour tester l'hypothese d'une contention
   // avec loop() (LoopCore=0) comme cause du rc=-4/timeout observe toute la
@@ -12741,6 +12852,37 @@ static bool decoDrawWeather()
   return true;
 }
 
+// -- Widget STATISTIQUES (id 6) --
+static bool decoDrawStats()
+{
+  if (s_st.total == 0) return false;
+  const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  const int dk = decoStatsDayKey();
+  const uint16_t today = (dk >= 0 && s_st.day == dk) ? s_st.today : 0;
+  int bg = -1, bs = -1; uint16_t gn = 0, sn = 0;
+  for (int i = 0; i < STAT_GAMES; i++) if (s_st.g[i].name[0] && s_st.g[i].n > gn) { gn = s_st.g[i].n; bg = i; }
+  for (int i = 0; i < STAT_SYS; i++)   if (s_st.s[i].name[0] && s_st.s[i].n > sn) { sn = s_st.s[i].n; bs = i; }
+  display->clearScreen(); display->setTextWrap(false); display->setTextSize(1);
+  char ln[32];
+  snprintf(ln, sizeof(ln), "%s : %u", en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI", (unsigned)today);
+  display->setTextColor(0xFFE0);                           display->setCursor(0, 0);  display->print(ln);
+  snprintf(ln, sizeof(ln), "TOTAL : %lu", (unsigned long)s_st.total);
+  display->setTextColor(0x07FF);                           display->setCursor(0, 8);  display->print(ln);
+  const char *lg = en ? "GAME" : es ? "JUEGO" : "JEU";
+  if (bg >= 0) {
+    char cnt[8]; snprintf(cnt, sizeof(cnt), " x%u", (unsigned)gn);
+    int room = 21 - (int)strlen(lg) - 2 - (int)strlen(cnt); if (room < 4) room = 4;
+    char nm[28]; strncpy(nm, s_st.g[bg].name, sizeof(nm) - 1); nm[sizeof(nm) - 1] = 0; if ((int)strlen(nm) > room) nm[room] = 0;
+    snprintf(ln, sizeof(ln), "%s: %s%s", lg, nm, cnt);
+    display->setTextColor(0xFFFF);                         display->setCursor(0, 16); display->print(ln);
+  }
+  if (bs >= 0) {
+    char cnt[8]; snprintf(cnt, sizeof(cnt), " x%u", (unsigned)sn);
+    snprintf(ln, sizeof(ln), "SYS: %s%s", s_st.s[bs].name, cnt);
+    display->setTextColor(display->color565(0, 220, 90));  display->setCursor(0, 24); display->print(ln);
+  }
+  return true;
+}
 // Boucle commune d'un widget : retourne true si la duree est ecoulee ou si le widget a ete interrompu (le cycle s'arrete alors).
 // Memes conditions d'arret que showClock() : commande MQTT en attente, page web ouverte (hors apercu), « Reprendre DMD » pendant un apercu.
 static bool decoWait(unsigned long durMs, bool preview)
@@ -12782,6 +12924,13 @@ static bool decoRunWidget(int id, bool preview)
     return done;
   }
   if (id == 4) return decoRunAmbiance(preview);
+  if (id == 6) {
+    if (!decoDrawStats()) { Serial.println("[DECO] statistiques : aucune partie enregistree, widget saute"); return true; }
+    Serial.println("[DECO] widget statistiques (" + String(decoDur[6]) + " s)");
+    const bool done = decoWait((unsigned long)decoDur[6] * 1000UL, preview);
+    display->clearScreen();
+    return done;
+  }
   if (id == 5) {
     if (decoLat == 0.0f && decoLon == 0.0f) { Serial.println("[DECO] meteo : position non definie (page Lieu), widget saute"); return true; }
     const bool stale = !s_wx.valid || (millis() - s_wx.fetchedMs) > 30UL * 60000UL;
@@ -13393,6 +13542,7 @@ void loop()
   playlistGenStep();
   handleWebConfig(); maintainWiFi(); maintainApRecovery();
   pollPhysicalButton();   // v265 -- bouton physique (sortie immediate si desactive)
+  decoStatsService();     // v281 -- ecriture differee des statistiques (jamais pendant une partie)
   // Alerte "No wifi, No Recalbox" (2026-08-05, demande utilisateur) --
   // repli ici pour le cas ou la demande (g_noWifiRecalboxPending, posee
   // par mqttTask()) survient alors qu'aucune playlist n'est en cours de
