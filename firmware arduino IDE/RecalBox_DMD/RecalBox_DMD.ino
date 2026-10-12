@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v269 - 2026-10-12 - safe-modify - DECOR -> WIDGETS : l'horloge devient l'element 0 du decor (decoMode[0] / decoDur[0] ; clockEnabled et clockDuration en sont derives, anciens config.ini migres : CLOCK_ENABLED -> etat « a la place de », CLOCK_DURATION -> duree). Le cycle tourne des qu'au moins un element est actif ; declencheur au choix : nombre de GIFs (clockIntervalGifs) ou temps ecoule (clockIntervalMin minutes, decoTrigMode=1, mesure entre deux GIFs) -- le declencheur en minutes etait declare mais inoperant jusque-la. decoClockShown retire (DECO_CLOCK ignore). Bouton : action 3 = sequence widgets maintenant, action 11 = horloge seule forcee (g_clockForce outrepasse l'etat desactive). web_config.h v87. FW_VERSION_NUM 268 -> 269. Test.
 // v268 - 2026-10-12 - safe-modify - DECOR : options de sequence (retours utilisateur) : horloge masquable (decoClockShown : le cycle continue pour les widgets ; si rien n'est actif, l'horloge s'affiche quand meme), creneau principal aleatoire (defaut, comportement v267) ou dans l'ordre des identifiants (decoMainOrder), widgets « en plus » tous dans l'ordre (defaut) ou N tires au hasard dans un ordre aleatoire (decoAddMode / decoAddCount). Config.ini DECO_CLOCK, DECO_MAIN_ORDER, DECO_ADD_MODE, DECO_ADD_COUNT. web_config.h v86 (enregistrement de la page Decor annonce aussi « Enregistre » sur le DMD). Pas de redemarrage necessaire : /save met les variables a jour en RAM. FW_VERSION_NUM 267 -> 268. Test.
 // v267 - 2026-10-12 - safe-modify - DECOR, ETAPE 2a : widget DATE (jour, mois, numero de semaine ISO, jours feries francais) + sequence reelle dans runDecoSequence() (creneau principal tire parmi l'horloge et les widgets « a la place » sans repeter le meme deux fois de suite, puis widgets « en plus » dans l'ordre ; sequence interrompue par une commande MQTT / la page web). Config.ini [DECO] DECO_MODE_n (0 off, 1 a la place, 2 en plus) et DECO_DUR_n (secondes) ; apercu d'un widget depuis la page /config/deco (POST /clock-preview theme=w<id>). Sans widget active la sequence reste l'horloge seule (comportement v266). web_config.h v85. FW_VERSION_NUM 266 -> 267. Test.
 // v266 - 2026-10-12 - safe-modify - DECOR, ETAPE 1 (moteur de sequence) : runDecoSequence() remplace les 2 appels planifies a showClock() (rotation de playlist et action « horloge » du bouton) ; pour l'instant la sequence = le seul creneau principal = l'horloge, comportement STRICTEMENT identique a la v265. Prepare l'ajout des widgets (creneau principal tire parmi horloge + widgets « a la place », puis widgets « en plus »). Nouvelle page web /config/deco (coquille : cycle actuel et sequence, aucun widget encore ; web_config.h v84). FW_VERSION_NUM 265 -> 266. Test.
@@ -5220,7 +5221,11 @@ int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme 
 // v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
 uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
 uint8_t decoDur[DECO_MAX]  = {8, 8, 8, 8, 8, 8, 8, 8};   // secondes
-uint8_t decoClockShown = 1;   // v268 -- 0 = horloge masquee (le cycle continue pour les widgets)
+uint8_t decoTrigMode   = 0;   // v269 -- declencheur du cycle : 0 = nombre de GIFs (clockIntervalGifs), 1 = temps ecoule (clockIntervalMin minutes)
+unsigned long g_decoLastMs = 0;      // v269 -- dernier declenchement (mode temps)
+bool   g_decoSeen0 = false, g_decoSeenTrig = false;   // v269 -- migration : DECO_MODE_0/DUR_0 et DECO_TRIGGER vus dans config.ini
+bool   g_clockForce = false;         // v269 -- horloge forcee (action 11 du bouton) : showClock() ignore l'etat « desactive »
+static bool decoAnyActive() { for (int i = 0; i < DECO_ITEM_COUNT; i++) if (decoMode[i]) return true; return false; }
 uint8_t decoMainOrder  = 0;   // v268 -- creneau principal : 0 = aleatoire, 1 = dans l'ordre (tourniquet)
 uint8_t decoAddMode    = 0;   // v268 -- widgets « en plus » : 0 = tous dans l'ordre, 1 = decoAddCount tires au hasard
 uint8_t decoAddCount   = 1;
@@ -5232,7 +5237,7 @@ int    btnActLong   = 2;        // 2 = pause / reprise
 int    btnActVLong  = 6;        // 6 = ecran info
 int    btnLongMs    = 1500;
 int    btnVLongMs   = 10000;
-bool   g_btnClockNow = false;   // action « horloge » : consommee dans loop() avant le switch(currentMode)
+uint8_t g_btnClockNow = 0;      // v269 -- 1 = sequence widgets maintenant, 2 = horloge seule forcee ; consommee dans loop() avant le switch(currentMode)
 int    clockThemeMask     = 0x3FF;   // v262 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 0x3FF = tous ; 0 / hors plage = tous)
 int    clockIntervalGifs  = 10;      // CLOCK_INTERVAL - nb GIFs entre chaque horloge
 int    clockIntervalMin   = 0;       // CLOCK_INTERVAL_MIN (0=desactive, utilise GIFs)
@@ -11184,7 +11189,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 268
+#define FW_VERSION_NUM 269
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11431,7 +11436,7 @@ static bool showClock(int forceTheme)
   const unsigned long UDP_POLL_IN_CLOCK_MS = 75;
   bool previewMode = (forceTheme != -2);
   if (!previewMode) {
-    if (!clockEnabled) return true;
+    if (!clockEnabled && !g_clockForce) return true;   // v269 : g_clockForce = action « horloge seule » du bouton
   } else {
     // v75 -- reset defensif : evite qu'un g_clockPreviewAbort pose par un
     // "Reprendre DMD" precedent (deja consomme ou arrive apres coup, sans
@@ -11786,21 +11791,24 @@ void setup()
           int v=line.substring(line.indexOf('=')+1).toInt();
           if(v>=0&&v<=100)screenBrightness=map(v,0,100,0,255);
         }
-        else if(line.startsWith("CLOCK_ENABLED="))clockEnabled=(line.substring(line.indexOf('=')+1).toInt()!=0);
+        else if(line.startsWith("CLOCK_ENABLED=")){clockEnabled=(line.substring(line.indexOf('=')+1).toInt()!=0); if(!g_decoSeen0)decoMode[0]=clockEnabled?1:0;}   // v269 : migration
         // v104 -- parsing SCORE_ENABLED/SCORE_INTERVAL_SEC/SCORE_DURATION/
         // GAME_INFO_ENABLED/ACHIEVEMENT_ENABLED/GAME_INFO_EVERY_N retire
         // (hi-score port supprime, test empirique rc=-4).
 else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<RETRO_THEME_COUNT)clockTheme=s;}
 else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>0&&s<=0x3FF)clockThemeMask=s;}   // v262
         // v268 -- decor : options de sequence
-        else if(line.startsWith("DECO_CLOCK=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoClockShown=(v!=0)?1:0; }
+        else if(line.startsWith("DECO_TRIGGER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoTrigMode=(v==1)?1:0; g_decoSeenTrig=true; }   // v269
         else if(line.startsWith("DECO_MAIN_ORDER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoMainOrder=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_MODE=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoAddMode=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_COUNT=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=1&&v<=7)decoAddCount=(uint8_t)v; }
         // v267 -- decor : DECO_MODE_n / DECO_DUR_n
         else if(line.startsWith("DECO_MODE_")||line.startsWith("DECO_DUR_")){
           int eq=line.indexOf('='); int us=line.lastIndexOf('_',eq); int id=line.substring(us+1,eq).toInt(); int v=line.substring(eq+1).toInt();
-          if(id>=1&&id<DECO_ITEM_COUNT){ if(line.startsWith("DECO_MODE_")){ if(v>=0&&v<=2)decoMode[id]=(uint8_t)v; } else if(v>=1&&v<=120)decoDur[id]=(uint8_t)v; }
+          if(id>=0&&id<DECO_ITEM_COUNT){
+            if(line.startsWith("DECO_MODE_")){ if(v>=0&&v<=2){ decoMode[id]=(uint8_t)v; if(id==0){ clockEnabled=(v!=0); g_decoSeen0=true; } } }
+            else if(v>=1&&v<=120){ decoDur[id]=(uint8_t)v; if(id==0){ clockDuration=v; g_decoSeen0=true; } }
+          }
         }
         // v265 -- bouton physique
         else if(line.startsWith("BTN_ENABLED="))btnEnabled=(line.substring(line.indexOf('=')+1).toInt()!=0);
@@ -11822,8 +11830,8 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
           }
         }
         else if(line.startsWith("CLOCK_INTERVAL="))clockIntervalGifs=line.substring(line.indexOf('=')+1).toInt();
-        else if(line.startsWith("CLOCK_INTERVAL_MIN="))clockIntervalMin=line.substring(line.indexOf('=')+1).toInt();
-        else if(line.startsWith("CLOCK_DURATION="))clockDuration=line.substring(line.indexOf('=')+1).toInt();
+        else if(line.startsWith("CLOCK_INTERVAL_MIN=")){clockIntervalMin=line.substring(line.indexOf('=')+1).toInt(); if(!g_decoSeenTrig)decoTrigMode=(clockIntervalMin>0)?1:0;}   // v269 : migration
+        else if(line.startsWith("CLOCK_DURATION=")){clockDuration=line.substring(line.indexOf('=')+1).toInt(); if(!g_decoSeen0&&clockDuration>=1&&clockDuration<=120)decoDur[0]=(uint8_t)clockDuration;}   // v269 : migration
         else if(line.startsWith("TZ=")){clockTimeZone=line.substring(line.indexOf('=')+1);clockTimeZone.trim();}
         // Lu ICI (v45, demande explicite utilisateur), AVANT loadConfig() --
         // les 3 caches ci-dessous (systemes, default.raw565, jeux) ne servent
@@ -12340,9 +12348,8 @@ static bool runDecoSequence()
   // Constitution des listes : creneau principal (horloge si affichee + widgets « a la place ») et widgets « en plus ».
   int pool[DECO_MAX]; int n = 0;
   int addList[DECO_MAX]; int nAdd = 0;
-  if (decoClockShown) pool[n++] = 0;
-  for (int i = 1; i < DECO_ITEM_COUNT; i++) { if (decoMode[i] == 1) pool[n++] = i; else if (decoMode[i] == 2) addList[nAdd++] = i; }
-  if (n == 0 && nAdd == 0) pool[n++] = 0;   // rien d'actif : l'horloge (jamais de sequence vide)
+  for (int i = 0; i < DECO_ITEM_COUNT; i++) { if (decoMode[i] == 1) pool[n++] = i; else if (decoMode[i] == 2) addList[nAdd++] = i; }
+  if (n == 0 && nAdd == 0) { g_clockForce = true; bool ok0 = showClock(); g_clockForce = false; return ok0; }   // rien d'actif (appel manuel) : l'horloge, jamais de sequence vide
   if (n > 0) {
     int pick = pool[0];
     if (decoMainOrder == 1) {   // tourniquet : prochain identifiant apres le dernier joue (horloge = 0)
@@ -12363,7 +12370,8 @@ static bool runDecoSequence()
   if (decoAddMode == 1 && nAdd > decoAddCount) nAdd = decoAddCount;
   for (int k = 0; k < nAdd; k++) {
     if (g_sdOpInProgress || hasPendingMqttCommand()) return true;   // interruption pendant l'element precedent (showClock renvoie true meme interrompue)
-    if (!decoRunWidget(addList[k], false)) return true;
+    if (addList[k] == 0) { if (!showClock()) return false; }
+    else if (!decoRunWidget(addList[k], false)) return true;
   }
   return true;
 }
@@ -12422,8 +12430,11 @@ static void btnRunAction(int a)
       if (g_sdOpInProgress) webDmdResume();
       else { webDmdSetMainMsg("PAUSE"); webDmdPause("BOUTON : REPRISE", 0xFFE0); }
       break;
-    case 3:   // horloge immediate (consommee dans loop())
-      if (!g_sdOpInProgress) g_btnClockNow = true;
+    case 3:   // sequence widgets immediate (consommee dans loop())
+      if (!g_sdOpInProgress) g_btnClockNow = 1;
+      break;
+    case 11:  // horloge seule, forcee meme si l'horloge est desactivee (v269)
+      if (!g_sdOpInProgress) g_btnClockNow = 2;
       break;
     case 4:   // luminosite : cycle 25 / 50 / 75 / 100 %
     {
@@ -13097,10 +13108,13 @@ void loop()
   // v265 -- action « horloge » du bouton : meme enchainement que l'horloge planifiee (showClock() puis GIF frais).
   if(g_btnClockNow)
   {
-    g_btnClockNow=false;
+    const uint8_t btnKind=g_btnClockNow; g_btnClockNow=0;
     if(!g_sdOpInProgress&&(currentMode==MODE_GIF||currentMode==MODE_PLAYLIST))
     {
-      if(!runDecoSequence()) currentMode=MODE_BLACK;
+      bool okSeq;
+      if(btnKind==2){ g_clockForce=true; okSeq=showClock(); g_clockForce=false; }   // horloge seule forcee
+      else okSeq=runDecoSequence();
+      if(!okSeq) currentMode=MODE_BLACK;
       else if(!g_sdOpInProgress){ if(nextGifFile){nextGifFile.close();nextGifFile=File();} requestNextGif=true; }
     }
   }
@@ -13139,13 +13153,18 @@ void loop()
           showRecalboxDisconnectedAlert();
           break;
         }
-        if(clockEnabled) clockGifCounter++;
+        // v269 -- cycle du decor : actif des qu'un element l'est ; declencheur = nombre de GIFs OU temps ecoule (entre deux GIFs)
+        const bool decoOn = decoAnyActive();
+        const bool trigTime = (decoTrigMode == 1 && clockIntervalMin > 0);
+        if(decoOn && !trigTime) clockGifCounter++;
         openNextGif();
-        if(clockEnabled && clockIntervalMin <= 0)
+        if(decoOn)
         {
-          if(clockGifCounter >= clockIntervalGifs)
+          const int gifEvery = (clockIntervalGifs < 1) ? 10 : clockIntervalGifs;
+          const bool fire = trigTime ? ((millis() - g_decoLastMs) >= (unsigned long)clockIntervalMin * 60000UL) : (clockGifCounter >= gifEvery);
+          if(fire)
           {
-            clockGifCounter = 0;
+            clockGifCounter = 0; g_decoLastMs = millis();
             if(!runDecoSequence()) { currentMode = MODE_BLACK; break; }
             if(g_sdOpInProgress) { break; }
             if(nextGifFile) { nextGifFile.close(); nextGifFile = File(); }
