@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v266 - 2026-10-12 - safe-modify - DECOR, ETAPE 1 (moteur de sequence) : runDecoSequence() remplace les 2 appels planifies a showClock() (rotation de playlist et action « horloge » du bouton) ; pour l'instant la sequence = le seul creneau principal = l'horloge, comportement STRICTEMENT identique a la v265. Prepare l'ajout des widgets (creneau principal tire parmi horloge + widgets « a la place », puis widgets « en plus »). Nouvelle page web /config/deco (coquille : cycle actuel et sequence, aucun widget encore ; web_config.h v84). FW_VERSION_NUM 265 -> 266. Test.
 // v265 - 2026-10-12 - safe-modify - BOUTON PHYSIQUE (optionnel, desactive par defaut) : GPIO 21 (INPUT_PULLUP, bouton vers GND, brochage RetroPixelLED-Lite), 4 gestes (appui court, double appui, appui long >= BTN_LONG_MS, appui tres long >= BTN_VLONG_MS) dont chacun est relie a une action choisie dans config.ini (BTN_ENABLED, BTN_PIN, BTN_ACT_SHORT/DOUBLE/LONG/VLONG, BTN_LONG_MS, BTN_VLONG_MS ; page web /config/button). Automate non bloquant pollPhysicalButton() appele dans loop() a cote de handleWebConfig() ; actions : 1 GIF suivant, 2 pause/reprise, 3 horloge, 4 luminosite (cycle), 5 ecran eteint/allume, 6 ecran info (IP, version, WiFi, heap), 7 URL de config, 8 reprendre DMD, 9 mode AP de secours, 10 redemarrer. FW_VERSION_NUM 264 -> 265. Valide sur DMD2 (2026-10-12).
 // v264 - 2026-10-12 - safe-modify - HORLOGE ALEATOIRE :« pas deux fois le meme d'affilee » enfin applique d'une session d'horloge a la suivante (pickClockTheme() memorise le dernier theme tire ; avant, seule la rotation interne de showClock() l'evitait, or elle ne se declenche jamais car sa periode = la duree de la session). FW_VERSION_NUM 263 -> 264. Test.
 //
@@ -11160,7 +11161,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 265
+#define FW_VERSION_NUM 266
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12183,6 +12184,16 @@ start_mqtt_task:
 // Loop
 // --------------------------------------------------
 // ==================================================================
+// v266 -- DECOR : sequence jouee a chaque declenchement du cycle (le MEME cycle que l'horloge : tous les N GIFs
+// ou M minutes, voir clockIntervalGifs / clockIntervalMin). Etape 1 : la sequence se reduit a l'horloge.
+// Etapes suivantes : creneau principal tire parmi l'horloge + les widgets « a la place », puis widgets « en plus ».
+// Meme contrat de retour que showClock() : false = interrompu (commande MQTT, page web...), l'appelant repasse en MODE_BLACK.
+// ==================================================================
+static bool runDecoSequence()
+{
+  return showClock();
+}
+// ==================================================================
 // v265 -- BOUTON PHYSIQUE (optionnel). Automate non bloquant appele a chaque tour de loop() : anti-rebond,
 // appui court / double / long / tres long. Le geste est ensuite relie a une action (config.ini BTN_ACT_*).
 // ==================================================================
@@ -12915,7 +12926,7 @@ void loop()
     g_btnClockNow=false;
     if(!g_sdOpInProgress&&(currentMode==MODE_GIF||currentMode==MODE_PLAYLIST))
     {
-      if(!showClock()) currentMode=MODE_BLACK;
+      if(!runDecoSequence()) currentMode=MODE_BLACK;
       else if(!g_sdOpInProgress){ if(nextGifFile){nextGifFile.close();nextGifFile=File();} requestNextGif=true; }
     }
   }
@@ -12961,7 +12972,7 @@ void loop()
           if(clockGifCounter >= clockIntervalGifs)
           {
             clockGifCounter = 0;
-            if(!showClock()) { currentMode = MODE_BLACK; break; }
+            if(!runDecoSequence()) { currentMode = MODE_BLACK; break; }
             if(g_sdOpInProgress) { break; }
             if(nextGifFile) { nextGifFile.close(); nextGifFile = File(); }
             break;

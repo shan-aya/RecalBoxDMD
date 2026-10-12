@@ -35,6 +35,9 @@ def to_c_array(data: bytes, name: str) -> str:
     return "\n".join(lines)
 
 
+# v266 -- budget de poids (gzip) des pages ajoutees : le build echoue au-dela (les pages existantes ne sont pas concernees)
+PAGE_BUDGET_GZ = {"WEB_CONFIG_BUTTON_HTML": 12288, "WEB_CONFIG_DECO_HTML": 12288}
+
 page_names = [
     "WEB_CONFIG_MENU_HTML",
     "WEB_CONFIG_BASIC_HTML",
@@ -42,6 +45,7 @@ page_names = [
     "WEB_CONFIG_NETWORK_HTML",
     "WEB_CONFIG_CLOCK_HTML",
     "WEB_CONFIG_BUTTON_HTML",   # v265 -- bouton physique
+    "WEB_CONFIG_DECO_HTML",     # v266 -- decor (sequence horloge + widgets)
     "WEB_CONFIG_MEDIA_HTML",
     "WEB_CONFIG_AP_HTML",
 ]
@@ -50,6 +54,9 @@ parts = []
 for name in page_names:
     html = extract(name)
     gz = gzip.compress(html.encode("utf-8"), compresslevel=9, mtime=0)
+    budget = PAGE_BUDGET_GZ.get(name)
+    if budget and len(gz) > budget:
+        raise SystemExit(f"ERREUR: {name} = {len(gz)} octets gzip > budget {budget} (poids des pages web, voir DECISIONS.md)")
     parts.append(to_c_array(gz, f"{name}_GZ"))
 
 out = [
@@ -69,5 +76,8 @@ DST.write_text("\n".join(out), encoding="utf-8", newline="\n")
 for name in page_names:
     html = extract(name)
     gz = gzip.compress(html.encode("utf-8"), compresslevel=9, mtime=0)
+    budget = PAGE_BUDGET_GZ.get(name)
+    if budget and len(gz) > budget:
+        raise SystemExit(f"ERREUR: {name} = {len(gz)} octets gzip > budget {budget} (poids des pages web, voir DECISIONS.md)")
     print(f"{name}: {len(html)} octets -> gzip {len(gz)} octets")
 print("Ecrit:", DST)
