@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v276 - 2026-10-12 - safe-modify - DECOR, ETAPE 4 : widget METEO (id 5) : Open-Meteo en HTTP simple (sans cle, sans TLS), requete GET ~740 o au plus toutes les 30 min, faite au debut du widget (bornee a ~3,5 s, ecran « METEO... »), position et nom = page Lieu ; temperature, mini/maxi du jour, etat du ciel en clair (9 classes WMO) et icone dessinee (soleil, lune, nuages, pluie, neige, orage, brume, jour/nuit) ; derniere valeur gardee 3 h en cas d'echec ; garde-fou tas (maxalloc >= 12000) ; journal [WX] (duree, tas avant/apres). DECO_ITEM_COUNT 6. web_config.h v94. FW_VERSION_NUM 275 -> 276. Test.
 // v275 - 2026-10-12 - safe-modify - DECOR : l'apercu d'un widget utilise le style d'ambiance et la duree AFFICHES dans la page (arg « w<id>:<style>:<duree> », valeurs enregistrees restaurees apres l'apercu) ; avant, l'apercu lisait le reglage deja enregistre : l'ambiance restait « aleatoire » tant qu'on n'avait pas clique sur Enregistrer. web_config.h v93. FW_VERSION_NUM 274 -> 275. Test.
 // v274 - 2026-10-12 - safe-modify - DECOR, ETAPE 3 : widget COMPTE A REBOURS (id 3 : evenement le plus proche parmi 5, « 12 JOURS » / DEMAIN / AUJOURD'HUI, annuel ou non, date du jour locale) et widget AMBIANCE (id 4 : plasma, pluie, etoiles, jeu de la vie, style au choix ou aleatoire ; tampons statiques, aucune allocation dynamique). decoStop() factorise les conditions d'interruption. Page /config/events. Config.ini DECO_EV_n / DECO_AMB. DECO_ITEM_COUNT 5. web_config.h v92. FW_VERSION_NUM 273 -> 274. Test.
 // v273 - 2026-10-12 - safe-modify - DECOR, ETAPE 2b : widget EPHEMERIDE (id 2) : lever / coucher du soleil (equation du lever, formules de l'almanach, heure locale via le fuseau TZ), duree du jour, phase et illumination de la lune (disque dessine par geometrie, aucun bitmap), nom du lieu ; jour / nuit polaire gere ; position DECO_LAT / DECO_LON / DECO_PLACE (page /config/place, recherche par le navigateur) ; widget saute si aucune position. DECO_ITEM_COUNT 3. web_config.h v91. FW_VERSION_NUM 272 -> 273. Test.
@@ -11206,7 +11207,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 275
+#define FW_VERSION_NUM 276
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12627,6 +12628,118 @@ static bool decoRunAmbiance(bool preview)
   return ok;
 }
 
+// ============ v276 -- Widget METEO (id 5) : Open-Meteo en HTTP simple (sans cle, sans TLS), position = page Lieu ============
+// Une requete GET d'environ 740 octets (JSON ~580 o) toutes les 30 min au plus, faite au debut du widget (ecran « METEO... »),
+// bornee a ~3,5 s ; echec = on garde la derniere valeur (valable 3 h), sinon le widget est saute. Aucun tampon dynamique.
+struct DecoWx { bool valid; float temp, tmax, tmin; int code; bool day; unsigned long fetchedMs; };
+static DecoWx s_wx = {false, 0, 0, 0, 0, true, 0};
+static unsigned long s_wxLastTry = 0; static bool s_wxTried = false;
+
+static bool decoJsonNum(const char *from, const char *key, double &out)
+{
+  const char *p = strstr(from, key);
+  if (!p) return false;
+  p += strlen(key);
+  while (*p == ' ' || *p == '[') p++;
+  char *e; out = strtod(p, &e);
+  return e != p;
+}
+
+static bool decoWeatherFetch()
+{
+  s_wxTried = true; s_wxLastTry = millis();
+  if (WiFi.status() != WL_CONNECTED) { Serial.println("[WX] pas de Wi-Fi"); return false; }
+  const uint32_t maxA = ESP.getMaxAllocHeap();
+  if (maxA < 12000) { Serial.println("[WX] tas insuffisant maxalloc=" + String(maxA)); return false; }
+  const unsigned long t0 = millis();
+  WiFiClient c;
+  if (!c.connect("api.open-meteo.com", 80, 3000)) { Serial.println("[WX] connexion impossible (" + String(millis() - t0) + " ms)"); return false; }
+  char req[300];
+  snprintf(req, sizeof(req),
+           "GET /v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1 HTTP/1.1\r\n"
+           "Host: api.open-meteo.com\r\nUser-Agent: RecalBoxDMD\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
+           decoLat, decoLon);
+  c.print(req);
+  static char buf[1100]; size_t n = 0;
+  while (millis() - t0 < 3500 && (c.connected() || c.available()) && n < sizeof(buf) - 1) {
+    const int a = c.available();
+    if (a > 0) { const int r = c.read((uint8_t *)buf + n, (a < (int)(sizeof(buf) - 1 - n)) ? a : (int)(sizeof(buf) - 1 - n)); if (r > 0) n += (size_t)r; }
+    else { delay(5); yield(); }
+  }
+  buf[n] = 0; c.stop();
+  const char *cur = strstr(buf, "\"current\":{"), *dai = strstr(buf, "\"daily\":{");
+  double t = 0, wc = 0, id = 1, mx = 0, mn = 0;
+  if (!cur || !dai || !decoJsonNum(cur, "\"temperature_2m\":", t) || !decoJsonNum(cur, "\"weather_code\":", wc) || !decoJsonNum(cur, "\"is_day\":", id)
+      || !decoJsonNum(dai, "\"temperature_2m_max\":", mx) || !decoJsonNum(dai, "\"temperature_2m_min\":", mn)) {
+    Serial.println("[WX] reponse inexploitable (" + String((unsigned)n) + " o, " + String(millis() - t0) + " ms)");
+    return false;
+  }
+  s_wx.temp = (float)t; s_wx.code = (int)wc; s_wx.day = (id != 0); s_wx.tmax = (float)mx; s_wx.tmin = (float)mn; s_wx.fetchedMs = millis(); s_wx.valid = true;
+  Serial.println("[WX] OK " + String(t, 1) + " C code=" + String((int)wc) + " " + String(mn, 0) + "/" + String(mx, 0) + " (" + String((unsigned)n) + " o, " + String(millis() - t0) + " ms, maxalloc avant=" + String(maxA) + " apres=" + String(ESP.getMaxAllocHeap()) + ")");
+  return true;
+}
+
+// classes : 0 clair, 1 eclaircies, 2 couvert, 3 brume, 4 bruine, 5 pluie, 6 neige, 7 averses, 8 orage
+static int decoWxClass(int code)
+{
+  if (code == 0) return 0;
+  if (code == 1 || code == 2) return 1;
+  if (code == 45 || code == 48) return 3;
+  if (code >= 51 && code <= 57) return 4;
+  if (code >= 61 && code <= 67) return 5;
+  if (code >= 71 && code <= 77) return 6;
+  if (code >= 80 && code <= 82) return 7;
+  if (code == 85 || code == 86) return 6;
+  if (code >= 95) return 8;
+  return 2;
+}
+
+static void decoWxCloud(int cx, int cy, uint16_t col)
+{
+  display->fillCircle(cx - 7, cy + 3, 5, col); display->fillCircle(cx, cy - 1, 7, col); display->fillCircle(cx + 8, cy + 3, 5, col);
+  display->fillRect(cx - 7, cy + 3, 16, 6, col);
+}
+
+static void decoWxIcon(int cls, bool day)
+{
+  const int cx = 18, cy = 15;
+  const uint16_t yel = 0xFFE0, lgrey = display->color565(190, 190, 205), dgrey = display->color565(105, 105, 120), blue = display->color565(70, 130, 255), white = 0xFFFF;
+  auto sun = [&](int x, int y, int r) {
+    display->fillCircle(x, y, r, yel);
+    for (int a = 0; a < 8; a++) { const float an = a * M_PI / 4.0f; display->drawLine(x + (int)((r + 2) * cos(an)), y + (int)((r + 2) * sin(an)), x + (int)((r + 5) * cos(an)), y + (int)((r + 5) * sin(an)), yel); }
+  };
+  auto moon = [&](int x, int y) { display->fillCircle(x, y, 8, display->color565(255, 240, 180)); display->fillCircle(x + 4, y - 3, 7, 0); };
+  switch (cls) {
+    case 0: if (day) sun(cx, cy, 7); else moon(cx, cy); break;
+    case 1: if (day) sun(cx - 5, cy - 4, 5); else moon(cx - 5, cy - 4); decoWxCloud(cx + 3, cy + 3, lgrey); break;
+    case 2: decoWxCloud(cx, cy, lgrey); break;
+    case 3: for (int i = 0; i < 4; i++) display->drawFastHLine(cx - 12 + (i & 1) * 3, cy - 8 + i * 5, 22, dgrey); break;
+    case 4: decoWxCloud(cx, cy - 4, dgrey); for (int i = 0; i < 4; i++) display->drawPixel(cx - 8 + i * 6, cy + 8 + (i & 1) * 3, blue); break;
+    case 5: case 7: decoWxCloud(cx, cy - 4, dgrey); for (int i = 0; i < 4; i++) display->drawLine(cx - 8 + i * 6, cy + 7, cx - 10 + i * 6, cy + 12, blue); break;
+    case 6: decoWxCloud(cx, cy - 4, lgrey); for (int i = 0; i < 4; i++) { display->drawPixel(cx - 8 + i * 6, cy + 8 + (i & 1) * 3, white); display->drawPixel(cx - 9 + i * 6, cy + 9 + (i & 1) * 3, white); } break;
+    default: decoWxCloud(cx, cy - 4, dgrey); display->drawLine(cx + 1, cy + 5, cx - 3, cy + 11, yel); display->drawLine(cx - 3, cy + 11, cx + 2, cy + 11, yel); display->drawLine(cx + 2, cy + 11, cx - 2, cy + 17, yel); break;
+  }
+}
+
+static bool decoDrawWeather()
+{
+  if (!s_wx.valid || (millis() - s_wx.fetchedMs) > 3UL * 3600UL * 1000UL) return false;
+  const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  static const char *cFr[] = {"CLAIR", "ECLAIRCIES", "COUVERT", "BRUME", "BRUINE", "PLUIE", "NEIGE", "AVERSES", "ORAGE"};
+  static const char *cEn[] = {"CLEAR", "PARTLY", "CLOUDY", "FOG", "DRIZZLE", "RAIN", "SNOW", "SHOWERS", "STORM"};
+  static const char *cEs[] = {"DESPEJADO", "NUBES", "CUBIERTO", "NIEBLA", "LLOVIZNA", "LLUVIA", "NIEVE", "CHUBASCOS", "TORMENTA"};
+  const int cls = decoWxClass(s_wx.code);
+  display->clearScreen(); display->setTextWrap(false);
+  decoWxIcon(cls, s_wx.day);
+  String pl = decoPlace; if (pl.length() > 15) pl = pl.substring(0, 15); pl.toUpperCase();
+  display->setTextSize(1); display->setTextColor(display->color565(150, 150, 150)); display->setCursor(38, 0); display->print(pl);
+  char tb[12]; snprintf(tb, sizeof(tb), "%d", (int)lroundf(s_wx.temp));
+  display->setTextSize(2); display->setTextColor(0xFFE0); display->setCursor(38, 9); display->print(tb); { const int dx = display->getCursorX(); display->drawCircle(dx + 3, 11, 2, 0xFFE0); display->setCursor(dx + 8, 9); display->print("C"); }   // degre dessine (pas de dependance a la table de caracteres)
+  char ln[28]; snprintf(ln, sizeof(ln), "%s %d/%d", (en ? cEn : es ? cEs : cFr)[cls], (int)lroundf(s_wx.tmin), (int)lroundf(s_wx.tmax));
+  display->setTextSize(1); display->setTextColor(0x07FF); display->setCursor(38, 25); display->print(ln);
+  return true;
+}
+
 // Boucle commune d'un widget : retourne true si la duree est ecoulee ou si le widget a ete interrompu (le cycle s'arrete alors).
 // Memes conditions d'arret que showClock() : commande MQTT en attente, page web ouverte (hors apercu), « Reprendre DMD » pendant un apercu.
 static bool decoWait(unsigned long durMs, bool preview)
@@ -12668,6 +12781,20 @@ static bool decoRunWidget(int id, bool preview)
     return done;
   }
   if (id == 4) return decoRunAmbiance(preview);
+  if (id == 5) {
+    if (decoLat == 0.0f && decoLon == 0.0f) { Serial.println("[DECO] meteo : position non definie (page Lieu), widget saute"); return true; }
+    const bool stale = !s_wx.valid || (millis() - s_wx.fetchedMs) > 30UL * 60000UL;
+    if (stale && (preview || !s_wxTried || (millis() - s_wxLastTry) > 120000UL)) {   // apres un echec : pas de nouvel essai avant 2 min (sauf apercu)
+      display->clearScreen(); display->setTextWrap(false); display->setTextSize(1); display->setTextColor(display->color565(150, 150, 150));
+      display->setCursor(40, 12); display->print("METEO...");
+      decoWeatherFetch();
+    }
+    if (!decoDrawWeather()) { Serial.println("[DECO] meteo : aucune donnee valide, widget saute"); display->clearScreen(); return true; }
+    Serial.println("[DECO] widget meteo (" + String(decoDur[5]) + " s)");
+    const bool done = decoWait((unsigned long)decoDur[5] * 1000UL, preview);
+    display->clearScreen();
+    return done;
+  }
   return true;   // identifiant inconnu : saute
 }
 
