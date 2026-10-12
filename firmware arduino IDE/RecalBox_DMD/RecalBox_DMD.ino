@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v273 - 2026-10-12 - safe-modify - DECOR, ETAPE 2b : widget EPHEMERIDE (id 2) : lever / coucher du soleil (equation du lever, formules de l'almanach, heure locale via le fuseau TZ), duree du jour, phase et illumination de la lune (disque dessine par geometrie, aucun bitmap), nom du lieu ; jour / nuit polaire gere ; position DECO_LAT / DECO_LON / DECO_PLACE (page /config/place, recherche par le navigateur) ; widget saute si aucune position. DECO_ITEM_COUNT 3. web_config.h v91. FW_VERSION_NUM 272 -> 273. Test.
 // v272 - 2026-10-12 - safe-modify - Mise a jour OTA (page d'accueil) : popup plein ecran « ECRAN DU DMD ETEINT - NE PAS DEBRANCHER - mise a jour en cours » pendant la mise a jour (web_config.h v90). Aucun changement cote ESP32 : l'ecran est libere pendant la mise a jour, l'avertissement est donc porte par la page web et par la boite a outils (Mode 14). FW_VERSION_NUM 271 -> 272. Test.
 // v271 - 2026-10-12 - safe-modify - Page Widgets & Horloge : Enregistrer affiche « Enregistrement... » sur le DMD comme les autres pages (web_config.h v89). FW_VERSION_NUM 270 -> 271. Test.
 // v270 - 2026-10-12 - safe-modify - Menu renomme « Widgets & Horloge » ; page Horloge : « Aleatoire » ferme l'apercu en cours (web_config.h v88). FW_VERSION_NUM 269 -> 270. Test.
@@ -5232,6 +5233,8 @@ static bool decoAnyActive() { for (int i = 0; i < DECO_ITEM_COUNT; i++) if (deco
 uint8_t decoMainOrder  = 0;   // v268 -- creneau principal : 0 = aleatoire, 1 = dans l'ordre (tourniquet)
 uint8_t decoAddMode    = 0;   // v268 -- widgets « en plus » : 0 = tous dans l'ordre, 1 = decoAddCount tires au hasard
 uint8_t decoAddCount   = 1;
+float  decoLat = 0.0f, decoLon = 0.0f;   // v273 -- position de l'ephemeride (0,0 = non definie)
+String decoPlace = "";                    // v273 -- nom affiche (ASCII, 24 car. max)
 bool   btnEnabled   = false;
 int    btnPin       = 21;       // brochage RetroPixelLED-Lite : bouton entre GPIO 21 et GND
 int    btnActShort  = 1;        // 1 = GIF suivant
@@ -11192,7 +11195,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 272
+#define FW_VERSION_NUM 273
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11805,6 +11808,10 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("DECO_MAIN_ORDER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoMainOrder=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_MODE=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoAddMode=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_COUNT=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=1&&v<=7)decoAddCount=(uint8_t)v; }
+        // v273 -- decor : position de l'ephemeride
+        else if(line.startsWith("DECO_LAT=")){ decoLat=line.substring(line.indexOf('=')+1).toFloat(); }
+        else if(line.startsWith("DECO_LON=")){ decoLon=line.substring(line.indexOf('=')+1).toFloat(); }
+        else if(line.startsWith("DECO_PLACE=")){ decoPlace=line.substring(line.indexOf('=')+1); decoPlace.trim(); if(decoPlace.length()>24) decoPlace=decoPlace.substring(0,24); }
         // v267 -- decor : DECO_MODE_n / DECO_DUR_n
         else if(line.startsWith("DECO_MODE_")||line.startsWith("DECO_DUR_")){
           int eq=line.indexOf('='); int us=line.lastIndexOf('_',eq); int id=line.substring(us+1,eq).toInt(); int v=line.substring(eq+1).toInt();
@@ -12310,6 +12317,83 @@ static void decoDrawDate(const struct tm &t)
   display->print(line2);
 }
 
+// -- Widget EPHEMERIDE (id 2) : soleil (lever / coucher / duree du jour) et lune (phase, illumination).
+// Equation du lever du soleil (formules de l'almanach, precision ~ 1-2 min) ; longitude positive a l'est.
+// Retourne false si le soleil ne se leve / ne se couche pas ce jour-la (jour ou nuit polaire : *polarDay dit lequel).
+static bool decoSunTimes(double lat, double lon, time_t now, time_t &rise, time_t &set, bool &polarDay)
+{
+  const double R = M_PI / 180.0;
+  const double jd = (double)now / 86400.0 + 2440587.5;
+  const double n  = ceil(jd - 2451545.0 + 0.0008);
+  const double js = n - lon / 360.0;
+  const double M  = fmod(357.5291 + 0.98560028 * js, 360.0);
+  const double C  = 1.9148 * sin(M * R) + 0.0200 * sin(2 * M * R) + 0.0003 * sin(3 * M * R);
+  const double lam = fmod(M + C + 180.0 + 102.9372, 360.0);
+  const double jt  = 2451545.0 + js + 0.0053 * sin(M * R) - 0.0069 * sin(2 * lam * R);
+  const double sd  = sin(lam * R) * sin(23.4397 * R);
+  const double cd  = cos(asin(sd));
+  const double cw  = (sin(-0.833 * R) - sin(lat * R) * sd) / (cos(lat * R) * cd);
+  if (cw <= -1.0) { polarDay = true;  return false; }
+  if (cw >=  1.0) { polarDay = false; return false; }
+  const double w = acos(cw) / R;
+  rise = (time_t)((jt - w / 360.0 - 2440587.5) * 86400.0);
+  set  = (time_t)((jt + w / 360.0 - 2440587.5) * 86400.0);
+  return true;
+}
+
+// Disque lunaire : partie eclairee a droite si la lune croit (hemisphere nord), inversee dans l'hemisphere sud.
+static void decoDrawMoon(int cx, int cy, int rad, double age, bool south)
+{
+  const double SYN = 29.530588853;
+  const double th = 2.0 * M_PI * age / SYN;
+  const bool waxing = age < SYN / 2.0;
+  const uint16_t lit = display->color565(255, 240, 180), dark = display->color565(30, 30, 40);
+  for (int dy = -rad; dy <= rad; dy++) {
+    const int w = (int)(sqrt((double)(rad * rad - dy * dy)) + 0.5);
+    const int t = (int)(w * cos(th) + (cos(th) >= 0 ? 0.5 : -0.5));
+    for (int dx = -w; dx <= w; dx++) {
+      bool on = waxing ? (dx >= t) : (dx <= -t);
+      if (south) on = waxing ? (dx <= -t) : (dx >= t);
+      display->drawPixel(cx + dx, cy + dy, on ? lit : dark);
+    }
+  }
+}
+
+// Dessine l'ephemeride ; retourne false si elle ne peut pas etre calculee (position non definie).
+static bool decoDrawEphemeris()
+{
+  if (decoLat == 0.0f && decoLon == 0.0f) return false;
+  time_t now; time(&now);
+  struct tm tl; localtime_r(&now, &tl);
+  if (tl.tm_year < 100) return false;
+  const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  const char *sRise = en ? "SUNRISE" : es ? "SALIDA" : "LEVER";
+  const char *sSet  = en ? "SUNSET"  : es ? "OCASO"  : "COUCHER";
+  const char *sMoon = en ? "MOON"    : es ? "LUNA"   : "LUNE";
+  time_t rise = 0, set = 0; bool polarDay = false;
+  const bool ok = decoSunTimes(decoLat, decoLon, now, rise, set, polarDay);
+  const double SYN = 29.530588853;
+  double age = fmod((double)now / 86400.0 + 2440587.5 - 2451550.1, SYN); if (age < 0) age += SYN;
+  const int illum = (int)(((1.0 - cos(2.0 * M_PI * age / SYN)) / 2.0) * 100.0 + 0.5);
+  display->clearScreen();
+  display->setTextWrap(false);
+  display->setTextSize(1);
+  decoDrawMoon(15, 16, 13, age, decoLat < 0);
+  char b[28];
+  String pl = decoPlace; if (pl.length() > 15) pl = pl.substring(0, 15); pl.toUpperCase();
+  display->setTextColor(display->color565(150, 150, 150)); display->setCursor(34, 0);  display->print(pl);
+  if (ok) {
+    struct tm a, c; localtime_r(&rise, &a); localtime_r(&set, &c);
+    const int dl = (int)((set - rise) / 60);
+    display->setTextColor(0xFFE0);                              display->setCursor(34, 8);  snprintf(b, sizeof(b), "%s %02d:%02d", sRise, a.tm_hour, a.tm_min); display->print(b);
+    display->setTextColor(display->color565(255, 140, 0));      display->setCursor(34, 16); snprintf(b, sizeof(b), "%s %02d:%02d", sSet, c.tm_hour, c.tm_min);   display->print(b);
+    display->setTextColor(0x07FF);                              display->setCursor(34, 24); snprintf(b, sizeof(b), "%dH%02d %s %d%%", dl / 60, dl % 60, sMoon, illum); display->print(b);
+  } else {
+    display->setTextColor(0xFFE0);                              display->setCursor(34, 8);  display->print(polarDay ? (en ? "POLAR DAY" : es ? "DIA POLAR" : "JOUR POLAIRE") : (en ? "POLAR NIGHT" : es ? "NOCHE POLAR" : "NUIT POLAIRE"));
+    display->setTextColor(0x07FF);                              display->setCursor(34, 24); snprintf(b, sizeof(b), "%s %d%%", sMoon, illum); display->print(b);
+  }
+  return true;
+}
 // Boucle commune d'un widget : retourne true si la duree est ecoulee ou si le widget a ete interrompu (le cycle s'arrete alors).
 // Memes conditions d'arret que showClock() : commande MQTT en attente, page web ouverte (hors apercu), « Reprendre DMD » pendant un apercu.
 static bool decoWait(unsigned long durMs, bool preview)
@@ -12340,6 +12424,13 @@ static bool decoRunWidget(int id, bool preview)
     Serial.println("[DECO] widget date (" + String(decoDur[1]) + " s)");
     decoDrawDate(ti);
     const bool done = decoWait((unsigned long)decoDur[1] * 1000UL, preview);
+    display->clearScreen();
+    return done;
+  }
+  if (id == 2) {
+    if (!decoDrawEphemeris()) { Serial.println("[DECO] ephemeride : position ou heure non definie, widget saute"); return true; }
+    Serial.println("[DECO] widget ephemeride (" + String(decoDur[2]) + " s)");
+    const bool done = decoWait((unsigned long)decoDur[2] * 1000UL, preview);
     display->clearScreen();
     return done;
   }
