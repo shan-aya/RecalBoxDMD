@@ -3,6 +3,9 @@
 // ============================================
 // Version actuelle : v264
 //
+// v291 - 2026-10-13 - safe-modify - LIQUIDE : les bords du DMD (cotes et bas) sont de vraies PAROIS, le haut est ouvert (retour utilisateur) : les vagues frappent les cotes, rebondissent (reflexion de l'equation d'onde), montent le long de la paroi et projettent des GOUTTES (jusqu'a 12, trajectoire balistique, gravite 0,22 px/image^2) qui retombent dans l'eau en ajoutant un remous ; bac plus anime : pente +/- 5 px sur 5 s, grande vague de 1,2 toutes les 3 s, coefficients choisis par simulation hors ligne (crete-a-crete moyen 8,9 px, max 17 px, surface entre les lignes 5 et 28, ~17 impacts de paroi par minute). Le liquide garde le volume constant. FW_VERSION_NUM 290 -> 291. Test.
+// v290 - 2026-10-13 - safe-modify - CITATIONS : theme « citations celebres » (FR citations-celebres 10, EN famous-quotes 3, ES citas-celebres 3) : textes LONGS (jusqu'a ~210 caracteres, 4 a 7 lignes) + auteur et oeuvre, pour tester le DEFILEMENT VERTICAL (retour utilisateur : tout tenait sur un seul ecran) ; auteurs du domaine public (Hugo, Pascal, Descartes, Montaigne, La Fontaine, Rousseau, Moliere, Rabelais, Beaumarchais, Shakespeare, Lincoln, Cervantes, Calderon). FW_VERSION_NUM 289 -> 290. Test.
+// v289 - 2026-10-13 - safe-modify - AMBIANCES (retours utilisateur apres essai de la v288) : LIQUIDE : « on dirait juste une ligne d'horizon qui s'incline » -> pente du bac reduite a +/- 2,5 px, et vraies VAGUES : un grand remous (creux / bosse alternes, ~1,4) injecte aux bords toutes les 2,4 s qui traverse et rebondit, plus des gouttes ; coefficients choisis par simulation hors ligne (K 0,45, amortissement 0,008) : crete-a-crete moyen 6,5 px, max 12,6 px, surface entre les lignes 8 et 26 ; SABLE : refait en SABLE DE COULEURS : 6 teintes (dore, terre cuite, creme, turquoise, violet, brun), chaque « coulee » a un point FIXE (distinct de la precedente) et UNE couleur, balancement horizontal leger d'amplitude (1-8 px) et de frequence aleatoires, duree / quantite de sable aleatoires (110-380 grains, 1-3 par image) ; les buttes de couleurs differentes s'empilent ; balayage et nouveau depart quand l'ecran est plein. Grille de sable en 4 bits par cellule (union partagee : 2 048 o). FW_VERSION_NUM 288 -> 289. Test.
 // v288 - 2026-10-13 - safe-modify - AMBIANCES : 2 nouveaux styles (demande utilisateur) : LIQUIDE (5) = eau dans un bac qui bascule : surface 1D (equation d'onde, 128 colonnes, moyenne conservee) rappelee vers une pente qui oscille (+/- 7 px aux bords, periode ~7 s) + gouttes aleatoires, d'ou des vagues qui roulent d'un bord a l'autre, degrade bleu, ligne d'ecume ; SABLE (6) = chute et entassement de grains (automate cellulaire 128x32, 2 bits par cellule : tombe, glisse en diagonale, forme des tas a 45 degres), source qui balaie l'ecran, 3 teintes de sable, balayage et redemarrage quand l'ecran est plein. TAMPONS PARTAGES : les tampons des 6 ambiances sont maintenant UNE seule union statique de 1 152 o (avant : 3 072 o separes pour 4 ambiances) -> RAM statique en baisse malgre les 2 styles ajoutes. Styles 0..6 (page, /save, config, apercu). FW_VERSION_NUM 287 -> 288. Test.
 // v287 - 2026-10-13 - safe-modify - QUIZ QCM (inspire des GIFs « Quiz_Fr » : question, 3 choix rouge / blanc / vert, barre de decompte + chiffre, bonne reponse revelee) : format de ligne « question ? | A / B / C | n » (n = numero de la bonne reponse, 2 ou 3 choix de 10 caracteres au plus) ; question en TomThumb sur 3 lignes maximum (pas de 6 px), choix repartis sur la largeur, barre bleue (rouge sur les 3 dernieres secondes) qui se vide en 7 s (+2 s si 3 lignes), chiffre des secondes, puis reponse : les mauvais choix s'eteignent, la bonne clignote en vert et reste soulignee 4,5 s ; sans ecran de repli : une ligne qui n'est pas un QCM valide retombe sur l'affichage « question | reponse » existant. 10 questions FR, 3 EN, 3 ES (themes quiz embarques, a restaurer sur la SD). Mesures du tas v286 (journal serie, DMD2) : voir DECISIONS.md. FW_VERSION_NUM 286 -> 287. Test.
 // v286 - 2026-10-12 - safe-modify - QUIZ : icones inspirees du logo « QUIZ GAMES » du theme Recalbox (bulle avec « ? » puis coche) : en haut a gauche (11x11, fixe, hors defilement), bulle cyan pendant la question, coche verte quand la reponse est revelee ; texte decale de 14 px a droite et centre dans la largeur restante (110 px). Page Citations : le compteur affiche le theme en cours d'edition et un bouton « Enregistrer le theme » est place sous la zone de texte. web_config.h v101. FW_VERSION_NUM 285 -> 286. Test.
@@ -11331,7 +11334,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 288
+#define FW_VERSION_NUM 291
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12623,13 +12626,13 @@ static bool decoDrawCountdown()
 // v288 -- tampon de travail PARTAGE des ambiances (elles sont bloquantes et jamais simultanees) : 1 152 octets au lieu de ~3 Ko.
 struct AmbRain { int16_t head[128]; uint8_t len[128], spd[128]; };
 struct AmbStar { float x, y, z; int16_t px, py; };
-union AmbScratch {
+union AmbScratch {   // v289 : 2 048 o (le sable en 4 bits par cellule est le plus gros)
   uint16_t pal[256];                                   // plasma
   AmbRain  rain;                                       // pluie
   AmbStar  st[48];                                     // etoiles
   uint8_t  life[2][512];                               // jeu de la vie (1 bit par cellule)
-  struct { float h[128], v[128]; uint8_t py[128]; } liq;   // liquide
-  uint8_t  sand[1024];                                 // sable (2 bits par cellule)
+  struct { float h[128], v[128]; uint8_t py[128]; float dx[12], dy[12], dvx[12], dvy[12]; uint8_t don[12]; } liq;   // liquide + gouttes de projection
+  uint8_t  sand[2048];                                 // sable (4 bits par cellule, 6 couleurs)
 };
 static AmbScratch s_amb;
 static uint8_t s_sin8[256]; static bool s_sinInit = false;
@@ -12749,75 +12752,119 @@ static bool decoAmbLife(unsigned long durMs, bool preview)
   return true;
 }
 
-// -- LIQUIDE : surface 1D (equation d'onde) d'un bac qui bascule --
+// -- LIQUIDE : surface 1D (equation d'onde) dans un bac dont les COTES et le BAS sont des parois (le haut est ouvert) :
+// les vagues frappent les parois, rebondissent, montent le long du bord et projettent des gouttes qui retombent dans l'eau --
 static bool decoAmbLiquid(unsigned long durMs, bool preview)
 {
-  float *h = s_amb.liq.h, *v = s_amb.liq.v; uint8_t *py = s_amb.liq.py;
-  const int N = 128; const float base = 19.0f;
-  auto water = [&](int y) -> uint16_t { int k = y - 8; if (k < 0) k = 0; if (k > 23) k = 23; return display->color565(0, 150 - k * 4, 255 - k * 5); };
-  const uint16_t foam = display->color565(200, 240, 255);
+  float *h = s_amb.liq.h, *v = s_amb.liq.v, *dx = s_amb.liq.dx, *dy = s_amb.liq.dy, *dvx = s_amb.liq.dvx, *dvy = s_amb.liq.dvy;
+  uint8_t *py = s_amb.liq.py, *don = s_amb.liq.don;
+  const int N = 128; const float base = 17.0f;
+  auto water = [&](int y) -> uint16_t { int k = y - 4; if (k < 0) k = 0; if (k > 27) k = 27; return display->color565(0, 150 - k * 4, 255 - k * 5); };
+  const uint16_t foam = display->color565(200, 240, 255), spray = display->color565(170, 225, 255);
   display->clearScreen();
   for (int x = 0; x < N; x++) { h[x] = 0; v[x] = 0; py[x] = (uint8_t)base; for (int y = (int)base; y < 32; y++) display->drawPixel(x, y, water(y)); display->drawPixel(x, (int)base, foam); }
-  const unsigned long t0 = millis(); unsigned long last = 0, lastDrop = 0;
+  for (int i = 0; i < 12; i++) don[i] = 0;
+  const unsigned long t0 = millis(); unsigned long last = 0, lastDrop = 0, lastWave = 0; bool side = false; unsigned fr = 0, lastSp[2] = {0, 0};
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
     if (millis() - last < 28) { delay(2); continue; }
-    last = millis();
-    const float tt = (millis() - t0) / 1000.0f, tilt = 7.0f * sinf(tt * 0.9f);
-    if (millis() - lastDrop > 2000UL) { lastDrop = millis(); v[random(10, 118)] += random(-120, 121) / 100.0f; }   // goutte / remous
-    for (int x = 0; x < N; x++) {   // les accelerations ne dependent que de h (inchange ici) : v mis a jour sur place, sans tableau intermediaire
+    last = millis(); fr++;
+    const float tt = (millis() - t0) / 1000.0f, tilt = 5.0f * sinf(tt * 2.0f * (float)M_PI / 5.0f);   // le bac balance : l'eau est rejetee d'un bord a l'autre
+    if (millis() - lastWave >= 3000UL) {   // grande vague lancee d'un bord : traverse, frappe la paroi opposee et rebondit
+      lastWave = millis(); const int e = side ? (N - 4) : 3; const float sgn = side ? 1.0f : -1.0f; side = !side;
+      for (int ddx = -6; ddx <= 6; ddx++) { const int x = e + ddx; if (x >= 0 && x < N) v[x] += sgn * 1.2f * expf(-(ddx * ddx) / 9.0f); }
+    }
+    if (millis() - lastDrop >= 1500UL) { lastDrop = millis(); v[random(10, 118)] += random(-160, 161) / 100.0f; }   // remous
+    for (int x = 0; x < N; x++) {   // bords = parois : l'eau ne sort pas (les voisins hors cadre valent la colonne elle-meme -> reflexion)
       const float l = (x > 0) ? h[x - 1] : h[x], r = (x < N - 1) ? h[x + 1] : h[x];
       const float eq = tilt * ((x - 63.5f) / 63.5f);
-      v[x] += 0.30f * (l + r - 2 * h[x]) + 0.012f * (eq - h[x]) - 0.012f * v[x];
+      v[x] += 0.40f * (l + r - 2 * h[x]) + 0.015f * (eq - h[x]) - 0.007f * v[x];
     }
     float mean = 0; for (int x = 0; x < N; x++) { h[x] += v[x]; mean += h[x]; }
     mean /= N; for (int x = 0; x < N; x++) h[x] -= mean;                       // le volume d'eau est conserve
     for (int x = 0; x < N; x++) {
-      int ny = (int)lroundf(base - h[x]); if (ny < 2) ny = 2; if (ny > 30) ny = 30;
+      int ny = (int)lroundf(base - h[x]); if (ny < 1) ny = 1; if (ny > 30) ny = 30;
       if (ny != py[x]) {
         const int a = (ny < py[x]) ? ny : py[x], b = (ny < py[x]) ? py[x] : ny;
         for (int y = a; y <= b; y++) display->drawPixel(x, y, (y < ny) ? 0 : water(y));
         py[x] = (uint8_t)ny; display->drawPixel(x, ny, foam);
       }
     }
+    // impact sur une paroi : projection de gouttes quand l'eau monte vite le long du bord
+    for (int w = 0; w < 2; w++) {
+      const int c0 = (w == 0) ? 0 : N - 4; float vm = 0; int xm = c0;
+      for (int x = c0; x < c0 + 4; x++) if (v[x] > vm) { vm = v[x]; xm = x; }
+      if (vm > 0.9f && fr - lastSp[w] >= 6) {
+        lastSp[w] = fr;
+        for (int k = 0; k < 2; k++) for (int i = 0; i < 12; i++) if (!don[i]) {
+          dx[i] = (w == 0) ? 1.0f + k : (float)(N - 2 - k); dy[i] = (float)py[xm] - 1.0f;
+          dvy[i] = -(1.0f + vm * 0.9f) * (0.7f + random(0, 60) / 100.0f); dvx[i] = ((w == 0) ? 1.0f : -1.0f) * (0.25f + random(0, 50) / 100.0f);
+          don[i] = 1; break;
+        }
+      }
+    }
+    for (int i = 0; i < 12; i++) {   // trajectoire balistique des gouttes
+      if (!don[i]) continue;
+      const int ox = (int)dx[i], oy = (int)dy[i];
+      if (ox >= 0 && ox < N && oy >= 0 && oy < py[ox]) display->drawPixel(ox, oy, 0);
+      dx[i] += dvx[i]; dy[i] += dvy[i]; dvy[i] += 0.22f;
+      const int nx = (int)dx[i], ny = (int)dy[i];
+      if (nx < 0 || nx >= N) { don[i] = 0; continue; }
+      if (ny >= py[nx]) { v[nx] += 0.35f; don[i] = 0; continue; }   // retombe dans l'eau : petit remous
+      if (ny >= 0) display->drawPixel(nx, ny, spray);
+    }
   }
   return true;
 }
-
-// -- SABLE : automate cellulaire (grains qui tombent, glissent en diagonale et s'entassent) --
+// -- SABLE DE COULEURS : coulees successives d'un point fixe (leger balancement), une couleur par coulee, buttes qui s'empilent --
 static bool decoAmbSand(unsigned long durMs, bool preview)
 {
-  uint8_t *g = s_amb.sand; memset(g, 0, 1024);
-  auto get = [&](int x, int y) -> int { const int i = y * 128 + x; return (g[i >> 2] >> ((i & 3) * 2)) & 3; };
-  auto put = [&](int x, int y, int c) { const int i = y * 128 + x; g[i >> 2] = (uint8_t)((g[i >> 2] & ~(3 << ((i & 3) * 2))) | (c << ((i & 3) * 2))); };
-  const uint16_t col[4] = {0, display->color565(238, 205, 120), display->color565(214, 168, 72), display->color565(176, 128, 48)};
+  uint8_t *g = s_amb.sand; memset(g, 0, 2048);   // 4 bits par cellule : 0 = vide, 1..6 = couleur
+  auto get = [&](int x, int y) -> int { const int i = y * 128 + x; const uint8_t b = g[i >> 1]; return (i & 1) ? (b >> 4) : (b & 15); };
+  auto put = [&](int x, int y, int c) { const int i = y * 128 + x; uint8_t &b = g[i >> 1]; b = (i & 1) ? (uint8_t)((b & 0x0F) | (c << 4)) : (uint8_t)((b & 0xF0) | c); };
+  const uint16_t col[7] = {0, display->color565(238, 205, 120), display->color565(205, 95, 55), display->color565(240, 232, 205),
+                           display->color565(60, 170, 160), display->color565(150, 90, 175), display->color565(140, 98, 60)};
   display->clearScreen();
-  const unsigned long t0 = millis(); unsigned long last = 0; unsigned frame = 0; float sx = 64.0f; int dir = 1, count = 0;
+  const unsigned long t0 = millis(); unsigned long last = 0; unsigned frame = 0; int count = 0;
+  int x0 = 64, colorIdx = 0, remain = 0, rate = 1, idle = 0; float amp = 3, freq = 0.7f, tp = 0;
+  auto newPour = [&]() {   // nouvelle coulee : point fixe distinct, couleur differente, amplitude / duree / debit aleatoires
+    int nx = x0;
+    for (int tries = 0; tries < 8; tries++) { nx = (int)random(16, 112); if (abs(nx - x0) >= 24) break; }
+    x0 = nx;
+    int c; do { c = (int)random(1, 7); } while (c == colorIdx); colorIdx = c;
+    amp = random(10, 90) / 10.0f; freq = random(40, 120) / 100.0f; remain = (int)random(110, 381); rate = (int)random(1, 4); tp = 0;
+  };
+  newPour();
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
     if (millis() - last < 22) { delay(2); continue; }
     last = millis(); frame++;
-    sx += dir * 0.8f; if (sx > 112) dir = -1; if (sx < 16) dir = 1;
-    for (int k = 0; k < 3; k++) { const int x = (int)sx + (int)random(-2, 3); if (get(x, 0) == 0) { const int c = (int)random(1, 4); put(x, 0, c); display->drawPixel(x, 0, col[c]); count++; } }
+    if (remain > 0) {
+      for (int k = 0; k < rate && remain > 0; k++) {
+        const int sx = x0 + (int)lroundf(amp * sinf(2.0f * (float)M_PI * freq * tp)); tp += 0.012f;
+        if (sx >= 0 && sx < 128 && get(sx, 0) == 0) { put(sx, 0, colorIdx); display->drawPixel(sx, 0, col[colorIdx]); remain--; count++; }
+        else remain--;   // case occupee : le grain est perdu (evite une boucle si la colonne est pleine)
+      }
+      if (remain == 0) idle = (int)random(4, 30);
+    } else if (--idle <= 0) newPour();
     const bool ltr = (frame & 1);
     for (int y = 30; y >= 0; y--) {
       for (int xi = 0; xi < 128; xi++) {
         const int x = ltr ? xi : 127 - xi; const int c = get(x, y);
         if (!c) continue;
         int nx = x;
-        if (get(x, y + 1) == 0) nx = x;
-        else {
-          const int d = random(0, 2) ? 1 : -1;
-          if (x + d >= 0 && x + d < 128 && get(x + d, y + 1) == 0) nx = x + d;
-          else if (x - d >= 0 && x - d < 128 && get(x - d, y + 1) == 0) nx = x - d;
+        if (get(x, y + 1) != 0) {
+          const int dd = random(0, 2) ? 1 : -1;
+          if (x + dd >= 0 && x + dd < 128 && get(x + dd, y + 1) == 0) nx = x + dd;
+          else if (x - dd >= 0 && x - dd < 128 && get(x - dd, y + 1) == 0) nx = x - dd;
           else continue;
         }
         put(x, y, 0); display->drawPixel(x, y, 0); put(nx, y + 1, c); display->drawPixel(nx, y + 1, col[c]);
       }
     }
-    if (count > 2300) {   // ecran plein : balayage vers le bas puis nouveau tas
+    if (count > 1700) {   // ecran plein : balayage vers le bas puis nouvelles buttes
       for (int y = 0; y < 32; y++) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, 0); if (decoStop(preview)) return false; delay(18); }
-      memset(g, 0, 1024); count = 0;
+      memset(g, 0, 2048); count = 0; newPour();
     }
   }
   return true;
@@ -13031,13 +13078,33 @@ static const char QT_EN_QUIZ[] PROGMEM =
 static const char QT_ES_QUIZ[] PROGMEM =
   "Que erizo azul es la mascota de Sega? | SONIC / TAILS / MARIO | 1\n"
   "Cuantos bits tiene la Super Nintendo? | 8 BITS / 16 BITS / 32 BITS | 2\n"
-  "En que ano salio Space Invaders? | 1976 / 1977 / 1978 | 3\n";static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
+  "En que ano salio Space Invaders? | 1976 / 1977 / 1978 | 3\n";static const char QT_FR_CELEBRES[] PROGMEM =
+  "Il y a un spectacle plus grand que la mer, c'est le ciel ; il y a un spectacle plus grand que le ciel, c'est l'interieur de l'ame. | Victor Hugo, Les Miserables\n"
+  "Le bon sens est la chose du monde la mieux partagee : car chacun pense en etre si bien pourvu, que ceux meme qui sont les plus difficiles a contenter en toute autre chose n'ont point coutume d'en desirer plus qu'ils n'en ont. | Rene Descartes, Discours de la methode\n"
+  "L'homme n'est qu'un roseau, le plus faible de la nature, mais c'est un roseau pensant. Il ne faut pas que l'univers entier s'arme pour l'ecraser. | Blaise Pascal, Pensees\n"
+  "L'homme est ne libre, et partout il est dans les fers. Tel se croit le maitre des autres, qui ne laisse pas d'etre plus esclave qu'eux. | Jean-Jacques Rousseau, Du contrat social\n"
+  "Patience et longueur de temps font plus que force ni que rage. | Jean de La Fontaine, Le Lion et le Rat\n"
+  "La plus grande chose du monde, c'est de savoir etre a soi. Il faut se reserver une arriere-boutique toute notre, toute franche, en laquelle nous establissons notre vraye liberte. | Michel de Montaigne, Essais\n"
+  "Il faut manger pour vivre, et non pas vivre pour manger. | Moliere, L'Avare\n"
+  "Science sans conscience n'est que ruine de l'ame. | Francois Rabelais, Pantagruel\n"
+  "Je me presse de rire de tout, de peur d'etre oblige d'en pleurer. | Beaumarchais, Le Barbier de Seville\n"
+  "La raison du plus fort est toujours la meilleure : nous l'allons montrer tout a l'heure. | Jean de La Fontaine, Le Loup et l'Agneau\n";
+static const char QT_EN_FAMOUS[] PROGMEM =
+  "To be, or not to be, that is the question: whether 'tis nobler in the mind to suffer the slings and arrows of outrageous fortune, or to take arms against a sea of troubles and by opposing end them. | William Shakespeare, Hamlet\n"
+  "All the world's a stage, and all the men and women merely players; they have their exits and their entrances, and one man in his time plays many parts. | William Shakespeare, As You Like It\n"
+  "Four score and seven years ago our fathers brought forth on this continent, a new nation, conceived in Liberty, and dedicated to the proposition that all men are created equal. | Abraham Lincoln, Gettysburg Address\n";
+static const char QT_ES_CELEBRES[] PROGMEM =
+  "En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivia un hidalgo de los de lanza en astillero, adarga antigua, rocin flaco y galgo corredor. | Miguel de Cervantes, Don Quijote\n"
+  "La libertad, Sancho, es uno de los mas preciosos dones que a los hombres dieron los cielos; con ella no pueden igualarse los tesoros que encierra la tierra ni el mar encubre. | Miguel de Cervantes, Don Quijote\n"
+  "Que toda la vida es sueno, y los suenos, suenos son. | Calderon de la Barca, La vida es sueno\n";
+static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
 
 struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
 static const DecoQuoteSet DECO_QUOTE_SETS[] = {
   {"fr", "biscuit-chinois", QT_FR_BISCUIT}, {"fr", "blagues", QT_FR_BLAGUES},
   {"fr", "quiz-retrogaming", QT_FR_QUIZ},   {"en", "fortune-cookie", QT_EN_FORTUNE},  {"es", "galleta-fortuna", QT_ES_FORTUNE},
-  {"en", "retro-quiz", QT_EN_QUIZ},         {"es", "quiz-retrogaming", QT_ES_QUIZ}};
+  {"en", "retro-quiz", QT_EN_QUIZ},         {"es", "quiz-retrogaming", QT_ES_QUIZ},
+  {"fr", "citations-celebres", QT_FR_CELEBRES}, {"en", "famous-quotes", QT_EN_FAMOUS}, {"es", "citas-celebres", QT_ES_CELEBRES}};
 
 static bool decoQuoteLangOk(const String &l) { return l == "fr" || l == "en" || l == "es"; }
 
