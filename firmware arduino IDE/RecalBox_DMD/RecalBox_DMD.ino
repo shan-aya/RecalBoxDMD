@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v274 - 2026-10-12 - safe-modify - DECOR, ETAPE 3 : widget COMPTE A REBOURS (id 3 : evenement le plus proche parmi 5, « 12 JOURS » / DEMAIN / AUJOURD'HUI, annuel ou non, date du jour locale) et widget AMBIANCE (id 4 : plasma, pluie, etoiles, jeu de la vie, style au choix ou aleatoire ; tampons statiques, aucune allocation dynamique). decoStop() factorise les conditions d'interruption. Page /config/events. Config.ini DECO_EV_n / DECO_AMB. DECO_ITEM_COUNT 5. web_config.h v92. FW_VERSION_NUM 273 -> 274. Test.
 // v273 - 2026-10-12 - safe-modify - DECOR, ETAPE 2b : widget EPHEMERIDE (id 2) : lever / coucher du soleil (equation du lever, formules de l'almanach, heure locale via le fuseau TZ), duree du jour, phase et illumination de la lune (disque dessine par geometrie, aucun bitmap), nom du lieu ; jour / nuit polaire gere ; position DECO_LAT / DECO_LON / DECO_PLACE (page /config/place, recherche par le navigateur) ; widget saute si aucune position. DECO_ITEM_COUNT 3. web_config.h v91. FW_VERSION_NUM 272 -> 273. Test.
 // v272 - 2026-10-12 - safe-modify - Mise a jour OTA (page d'accueil) : popup plein ecran « ECRAN DU DMD ETEINT - NE PAS DEBRANCHER - mise a jour en cours » pendant la mise a jour (web_config.h v90). Aucun changement cote ESP32 : l'ecran est libere pendant la mise a jour, l'avertissement est donc porte par la page web et par la boite a outils (Mode 14). FW_VERSION_NUM 271 -> 272. Test.
 // v271 - 2026-10-12 - safe-modify - Page Widgets & Horloge : Enregistrer affiche « Enregistrement... » sur le DMD comme les autres pages (web_config.h v89). FW_VERSION_NUM 270 -> 271. Test.
@@ -5235,6 +5236,10 @@ uint8_t decoAddMode    = 0;   // v268 -- widgets « en plus » : 0 = tous dans l
 uint8_t decoAddCount   = 1;
 float  decoLat = 0.0f, decoLon = 0.0f;   // v273 -- position de l'ephemeride (0,0 = non definie)
 String decoPlace = "";                    // v273 -- nom affiche (ASCII, 24 car. max)
+String   decoEvName[DECO_EV_COUNT];       // v274 -- evenements du compte a rebours (nom ASCII 14 car. max)
+uint32_t decoEvDate[DECO_EV_COUNT] = {0, 0, 0, 0, 0};   // AAAAMMJJ, 0 = vide
+uint8_t  decoEvYearly[DECO_EV_COUNT] = {0, 0, 0, 0, 0};  // 1 = chaque annee
+uint8_t  decoAmbStyle = 0;                // v274 -- 0 = aleatoire, 1 plasma, 2 pluie, 3 etoiles, 4 vie
 bool   btnEnabled   = false;
 int    btnPin       = 21;       // brochage RetroPixelLED-Lite : bouton entre GPIO 21 et GND
 int    btnActShort  = 1;        // 1 = GIF suivant
@@ -11195,7 +11200,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 273
+#define FW_VERSION_NUM 274
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11808,6 +11813,13 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("DECO_MAIN_ORDER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoMainOrder=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_MODE=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoAddMode=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_COUNT=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=1&&v<=7)decoAddCount=(uint8_t)v; }
+        // v274 -- decor : evenements et style d'ambiance
+        else if(line.startsWith("DECO_AMB=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=0&&v<=4)decoAmbStyle=(uint8_t)v; }
+        else if(line.startsWith("DECO_EV_")){
+          int eq=line.indexOf('='); int id=line.substring(8,eq).toInt();
+          if(eq>0&&id>=1&&id<=DECO_EV_COUNT){ String v=line.substring(eq+1); int a=v.indexOf('|'), b=v.indexOf('|',a+1);
+            if(a>0&&b>a){ decoEvName[id-1]=v.substring(0,a); decoEvDate[id-1]=(uint32_t)v.substring(a+1,b).toInt(); decoEvYearly[id-1]=(v.substring(b+1).toInt()!=0)?1:0; } }
+        }
         // v273 -- decor : position de l'ephemeride
         else if(line.startsWith("DECO_LAT=")){ decoLat=line.substring(line.indexOf('=')+1).toFloat(); }
         else if(line.startsWith("DECO_LON=")){ decoLon=line.substring(line.indexOf('=')+1).toFloat(); }
@@ -12394,24 +12406,232 @@ static bool decoDrawEphemeris()
   }
   return true;
 }
-// Boucle commune d'un widget : retourne true si la duree est ecoulee ou si le widget a ete interrompu (le cycle s'arrete alors).
-// Memes conditions d'arret que showClock() : commande MQTT en attente, page web ouverte (hors apercu), « Reprendre DMD » pendant un apercu.
-static bool decoWait(unsigned long durMs, bool preview)
+// ============ v274 -- Widget COMPTE A REBOURS (id 3) et widget AMBIANCE (id 4) ============
+
+// Interruption commune des widgets (meme conditions que showClock() / decoWait()) : true = il faut s'arreter.
+static bool decoStop(bool preview)
 {
-  static unsigned long s_lastUdpMs = 0;
-  const unsigned long t0 = millis();
+  static unsigned long s_lastUdp = 0;
+  handleWebConfig();
+  yield();
+  { unsigned long n = millis(); if (n - s_lastUdp >= 75 && ESP.getFreeHeap() >= UDP_POLL_IN_WAIT_MIN_HEAP) { s_lastUdp = n; handleUdpCommand(); } }
+  if (!preview && g_sdOpInProgress) return true;
+  if (preview && g_clockPreviewAbort) { g_clockPreviewAbort = false; return true; }
+  if (hasPendingMqttCommand()) return true;
+  return false;
+}
+
+// -- Compte a rebours : evenement le plus proche (jusqu'a 5, annuel ou non) --
+static long decoJdn(int y, int m, int d)   // jours depuis 1970-01-01 (Howard Hinnant)
+{
+  y -= (m <= 2);
+  const long era = (y >= 0 ? y : y - 399) / 400;
+  const unsigned yoe = (unsigned)(y - era * 400);
+  const unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097L + (long)doe - 719468L;
+}
+static bool decoLeap(int y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
+
+static bool decoPickEvent(int &idx, long &days, int &ey, int &em, int &ed)
+{
+  time_t now; time(&now); struct tm t; localtime_r(&now, &t);
+  if (t.tm_year < 100) return false;
+  const long today = decoJdn(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
+  long best = -1; idx = -1;
+  for (int i = 0; i < DECO_EV_COUNT; i++) {
+    if (!decoEvDate[i]) continue;
+    int y = (int)(decoEvDate[i] / 10000), m = (int)((decoEvDate[i] / 100) % 100), d = (int)(decoEvDate[i] % 100);
+    if (decoEvYearly[i]) {
+      y = t.tm_year + 1900;
+      int dd = (m == 2 && d == 29 && !decoLeap(y)) ? 28 : d;
+      if (decoJdn(y, m, dd) < today) { y++; dd = (m == 2 && d == 29 && !decoLeap(y)) ? 28 : d; }
+      d = dd;
+    }
+    const long diff = decoJdn(y, m, d) - today;
+    if (diff < 0) continue;
+    if (best < 0 || diff < best) { best = diff; idx = i; days = diff; ey = y; em = m; ed = d; }
+  }
+  return idx >= 0;
+}
+
+static bool decoDrawCountdown()
+{
+  int idx, ey, em, ed; long days;
+  if (!decoPickEvent(idx, days, ey, em, ed)) return false;
+  const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  display->clearScreen();
+  display->setTextWrap(false);
+  String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 21) nm = nm.substring(0, 21);
+  display->setTextSize(1);
+  display->setTextColor(display->color565(210, 210, 210));
+  display->setCursor((128 - (int)nm.length() * 6) / 2 > 0 ? (128 - (int)nm.length() * 6) / 2 : 0, 0);
+  display->print(nm);
+  if (days <= 1) {
+    const char *w = (days == 0) ? (en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI") : (en ? "TOMORROW" : es ? "MANANA" : "DEMAIN");
+    display->setTextSize(2);
+    display->setTextColor(days == 0 ? display->color565(0, 255, 120) : 0xFFE0);
+    int x = (128 - (int)strlen(w) * 12) / 2; if (x < 0) x = 0;
+    display->setCursor(x, 10); display->print(w);
+  } else {
+    char nb[8]; snprintf(nb, sizeof(nb), "%ld", days);
+    const char *lb = en ? "DAYS" : es ? "DIAS" : "JOURS";
+    const int wn = (int)strlen(nb) * 18, wl = (int)strlen(lb) * 12, total = wn + 6 + wl;
+    int x0 = (128 - total) / 2; if (x0 < 0) x0 = 0;
+    display->setTextSize(3); display->setTextColor(0xFFE0); display->setCursor(x0, 8); display->print(nb);
+    display->setTextSize(2); display->setTextColor(0x07FF); display->setCursor(x0 + wn + 6, 14); display->print(lb);
+  }
+  char ds[16];
+  if (en) snprintf(ds, sizeof(ds), "%04d-%02d-%02d", ey, em, ed); else snprintf(ds, sizeof(ds), "%02d/%02d/%04d", ed, em, ey);
+  display->setTextSize(1); display->setTextColor(display->color565(120, 120, 120));
+  display->setCursor((128 - (int)strlen(ds) * 6) / 2, 24); display->print(ds);
+  return true;
+}
+
+// -- Ambiances : plasma, pluie, etoiles, vie (aucune allocation dynamique : tampons statiques) --
+static uint8_t s_sin8[256]; static bool s_sinInit = false;
+static uint16_t decoRainbow(uint8_t h)
+{
+  const uint8_t region = h / 43, rem = (uint8_t)((h - region * 43) * 6);
+  uint8_t r, g, b;
+  switch (region) {
+    case 0:  r = 255;       g = rem;       b = 0;         break;
+    case 1:  r = 255 - rem; g = 255;       b = 0;         break;
+    case 2:  r = 0;         g = 255;       b = rem;       break;
+    case 3:  r = 0;         g = 255 - rem; b = 255;       break;
+    case 4:  r = rem;       g = 0;         b = 255;       break;
+    default: r = 255;       g = 0;         b = 255 - rem; break;
+  }
+  return display->color565(r / 2, g / 2, b / 2);
+}
+
+static bool decoAmbPlasma(unsigned long durMs, bool preview)
+{
+  if (!s_sinInit) { for (int i = 0; i < 256; i++) s_sin8[i] = (uint8_t)(127.5 + 127.5 * sin(i * 2.0 * M_PI / 256.0)); s_sinInit = true; }
+  static uint16_t pal[256];
+  for (int i = 0; i < 256; i++) pal[i] = decoRainbow((uint8_t)i);
+  const unsigned long t0 = millis(); uint16_t ph = 0;
   while (millis() - t0 < durMs) {
-    handleWebConfig();
-    yield();
-    { unsigned long n = millis(); if (n - s_lastUdpMs >= 75 && ESP.getFreeHeap() >= UDP_POLL_IN_WAIT_MIN_HEAP) { s_lastUdpMs = n; handleUdpCommand(); } }
-    if (!preview && g_sdOpInProgress) return false;
-    if (preview && g_clockPreviewAbort) { g_clockPreviewAbort = false; return false; }
-    if (hasPendingMqttCommand()) return false;
-    delay(20);
+    if (decoStop(preview)) return false;
+    for (int y = 0; y < 32; y++)
+      for (int x = 0; x < 128; x++) {
+        const uint8_t v = (uint8_t)(((int)s_sin8[(x * 3 + ph) & 255] + s_sin8[(y * 6 + ph * 2) & 255] + s_sin8[((x + y) * 2 - (int)ph) & 255]) / 3);
+        display->drawPixel(x, y, pal[(uint8_t)(v + ph)]);
+      }
+    ph += 3;
+    delay(1);
   }
   return true;
 }
 
+static bool decoAmbRain(unsigned long durMs, bool preview)
+{
+  static int16_t head[128]; static uint8_t len[128], spd[128];
+  display->clearScreen();
+  for (int x = 0; x < 128; x++) { head[x] = -(int)random(0, 40); len[x] = (uint8_t)random(6, 14); spd[x] = (uint8_t)random(1, 3); }
+  const unsigned long t0 = millis(); unsigned long last = 0; unsigned tick = 0;
+  while (millis() - t0 < durMs) {
+    if (decoStop(preview)) return false;
+    if (millis() - last < 45) { delay(2); continue; }
+    last = millis(); tick++;
+    for (int x = 0; x < 128; x++) {
+      if (spd[x] == 1 && (tick & 1)) continue;   // colonne lente : une image sur deux
+      const int y = ++head[x];
+      if (y >= 0 && y < 32)       display->drawPixel(x, y, display->color565(190, 255, 190));
+      if (y - 1 >= 0 && y - 1 < 32) display->drawPixel(x, y - 1, display->color565(0, 200, 40));
+      if (y - 3 >= 0 && y - 3 < 32) display->drawPixel(x, y - 3, display->color565(0, 110, 25));
+      const int e = y - len[x];
+      if (e >= 0 && e < 32)       display->drawPixel(x, e, 0);
+      if (e > 32) { head[x] = -(int)random(0, 30); len[x] = (uint8_t)random(6, 14); spd[x] = (uint8_t)random(1, 3); }
+    }
+  }
+  return true;
+}
+
+static bool decoAmbStars(unsigned long durMs, bool preview)
+{
+  struct Star { float x, y, z; int16_t px, py; };
+  static Star st[48];
+  display->clearScreen();
+  auto spawn = [](Star &s) { s.x = random(-640, 640) / 10.0f; s.y = random(-160, 160) / 10.0f; s.z = random(30, 100) / 10.0f; s.px = -1; s.py = -1; };
+  for (int i = 0; i < 48; i++) spawn(st[i]);
+  const unsigned long t0 = millis(); unsigned long last = 0;
+  while (millis() - t0 < durMs) {
+    if (decoStop(preview)) return false;
+    if (millis() - last < 35) { delay(2); continue; }
+    last = millis();
+    for (int i = 0; i < 48; i++) {
+      Star &s = st[i];
+      if (s.px >= 0) display->drawPixel(s.px, s.py, 0);
+      s.z -= 0.12f;
+      if (s.z <= 0.4f) { spawn(s); continue; }
+      const int px = 64 + (int)(s.x / s.z * 8.0f), py = 16 + (int)(s.y / s.z * 8.0f);
+      if (px < 0 || px >= 128 || py < 0 || py >= 32) { spawn(s); continue; }
+      int b = (int)(255.0f * (1.0f - s.z / 10.0f)); if (b < 40) b = 40;
+      display->drawPixel(px, py, display->color565(b, b, b));
+      s.px = (int16_t)px; s.py = (int16_t)py;
+    }
+  }
+  return true;
+}
+
+static bool decoAmbLife(unsigned long durMs, bool preview)
+{
+  static uint8_t g[2][512];
+  int cur = 0;
+  auto get = [&](int b, int x, int y) -> int { x &= 127; y &= 31; const int i = y * 128 + x; return (g[b][i >> 3] >> (i & 7)) & 1; };
+  auto put = [&](int b, int x, int y, int v) { const int i = y * 128 + x; if (v) g[b][i >> 3] |= (uint8_t)(1 << (i & 7)); else g[b][i >> 3] &= (uint8_t)~(1 << (i & 7)); };
+  auto reseed = [&]() {
+    display->clearScreen();
+    memset(g[cur], 0, 512);
+    for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (random(0, 100) < 28) { put(cur, x, y, 1); display->drawPixel(x, y, display->color565(0, 190, 60)); }
+  };
+  reseed();
+  const unsigned long t0 = millis(); unsigned long last = 0; int gens = 0;
+  while (millis() - t0 < durMs) {
+    if (decoStop(preview)) return false;
+    if (millis() - last < 90) { delay(2); continue; }
+    last = millis(); gens++;
+    const int nx = 1 - cur; int changes = 0;
+    for (int y = 0; y < 32; y++)
+      for (int x = 0; x < 128; x++) {
+        const int n = get(cur, x - 1, y - 1) + get(cur, x, y - 1) + get(cur, x + 1, y - 1) + get(cur, x - 1, y) + get(cur, x + 1, y) + get(cur, x - 1, y + 1) + get(cur, x, y + 1) + get(cur, x + 1, y + 1);
+        const int old = get(cur, x, y), v = old ? (n == 2 || n == 3) : (n == 3);
+        put(nx, x, y, v);
+        if (v != old) { display->drawPixel(x, y, v ? display->color565(0, 190, 60) : 0); changes++; }
+      }
+    cur = nx;
+    if (changes < 6 || gens >= 300) { gens = 0; reseed(); }   // population figee ou trop ancienne : nouvelle graine
+  }
+  return true;
+}
+
+static const char *decoAmbName(int s) { return s == 1 ? "plasma" : s == 2 ? "pluie" : s == 3 ? "etoiles" : "vie"; }
+
+static bool decoRunAmbiance(bool preview)
+{
+  int s = decoAmbStyle;
+  static int s_lastAmb = 0;
+  if (s < 1 || s > 4) { do { s = random(1, 5); } while (s == s_lastAmb); }
+  s_lastAmb = s;
+  const unsigned long dur = (unsigned long)decoDur[4] * 1000UL;
+  Serial.println(String("[DECO] widget ambiance ") + decoAmbName(s) + " (" + String(decoDur[4]) + " s) heap=" + String(ESP.getFreeHeap()));
+  bool ok = (s == 1) ? decoAmbPlasma(dur, preview) : (s == 2) ? decoAmbRain(dur, preview) : (s == 3) ? decoAmbStars(dur, preview) : decoAmbLife(dur, preview);
+  display->clearScreen();
+  return ok;
+}
+
+// Boucle commune d'un widget : retourne true si la duree est ecoulee ou si le widget a ete interrompu (le cycle s'arrete alors).
+// Memes conditions d'arret que showClock() : commande MQTT en attente, page web ouverte (hors apercu), « Reprendre DMD » pendant un apercu.
+static bool decoWait(unsigned long durMs, bool preview)
+{
+  const unsigned long t0 = millis();
+  while (millis() - t0 < durMs) {
+    if (decoStop(preview)) return false;
+    delay(20);
+  }
+  return true;
+}
 // Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
 static bool decoRunWidget(int id, bool preview)
 {
@@ -12434,6 +12654,14 @@ static bool decoRunWidget(int id, bool preview)
     display->clearScreen();
     return done;
   }
+  if (id == 3) {
+    if (!decoDrawCountdown()) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
+    Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
+    const bool done = decoWait((unsigned long)decoDur[3] * 1000UL, preview);
+    display->clearScreen();
+    return done;
+  }
+  if (id == 4) return decoRunAmbiance(preview);
   return true;   // identifiant inconnu : saute
 }
 
