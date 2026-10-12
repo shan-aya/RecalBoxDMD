@@ -1104,8 +1104,8 @@ body{position:relative}
 <a class="btn" href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="menu_playlist">&#x1F4BF; Playlist</a>
 <a class="btn" href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="menu_network">&#x1F4F6; Wi-Fi</a>
 <a class="btn" href="/config/clock" onclick="showPageLoadingOverlay()" data-i18n="menu_clock">&#x23F0; Horloge</a>
-<a class="btn" href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="menu_button">&#x1F518; Bouton</a>
 <a class="btn" href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="menu_media">&#x1F4BF; M&eacute;dias</a>
+<a class="btn" href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="menu_button">&#x1F518; Bouton</a>
 </div>
 <div class="small" data-i18n="small_hint">Page fractionn&eacute;e pour un chargement rapide et fiable sur ESP32.</div>
 </div>
@@ -1411,8 +1411,8 @@ body{position:relative}
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
 <a href="/config/clock" onclick="showPageLoadingOverlay()" data-i18n="nav_clock">&#x23F0; Horloge</a>
-<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
 <h1 data-i18n="h1">Affichage</h1>
 <form id="basicForm" onsubmit="saveConfig(event)">
@@ -1817,8 +1817,8 @@ body{position:relative}
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
 <a href="/config/clock" onclick="showPageLoadingOverlay()" data-i18n="nav_clock">&#x23F0; Horloge</a>
-<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
 <h1 data-i18n="h1">Playlist</h1>
 <form id="playlistForm" onsubmit="saveConfig(event)">
@@ -2217,8 +2217,8 @@ body{position:relative}
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
 <a href="/config/clock" onclick="showPageLoadingOverlay()" data-i18n="nav_clock">&#x23F0; Horloge</a>
-<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
 <h1 data-i18n="h1">Wi-Fi</h1>
 <form id="networkForm" onsubmit="saveConfig(event)">
@@ -2528,8 +2528,8 @@ body{position:relative}
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
 <a href="/config/clock" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_clock">&#x23F0; Horloge</a>
-<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
 <h1 data-i18n="h1">Horloge</h1>
 <form id="clockForm" onsubmit="saveConfig(event)">
@@ -2885,8 +2885,8 @@ body{position:relative}
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
 <a href="/config/clock" onclick="showPageLoadingOverlay()" data-i18n="nav_clock">&#x23F0; Horloge</a>
-<a href="/config/button" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_button">&#x1F518; Bouton</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
 <h1 data-i18n="h1">Bouton</h1>
 <form id="btnForm" onsubmit="saveConfig(event)">
@@ -3128,8 +3128,8 @@ body{position:relative}
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
 <a href="/config/clock" onclick="showPageLoadingOverlay()" data-i18n="nav_clock">&#x23F0; Horloge</a>
-<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
 <h1 data-i18n="h1">M&eacute;dias</h1>
 <div class="section">
