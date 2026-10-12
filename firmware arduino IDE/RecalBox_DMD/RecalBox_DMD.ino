@@ -1,7 +1,9 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v261
+// Version actuelle : v262
+//
+// v262 - 2026-10-12 - safe-modify - HORLOGE : themes admis au tirage « Aleatoire » (demande utilisateur) : masque clockThemeMask (config.ini CLOCK_THEMES_MASK, bit i = theme i, 1023 = tous), pickClockTheme() utilise a l'affichage et a chaque rotation ; un theme fixe reste inchange. Page Horloge : 10 cases a cocher (web_config.h v80). FW_VERSION_NUM 261 -> 262. Test.
 //
 // v261 - 2026-10-11 - safe-modify - Flux ZeDMD du mode natif : socket BSD (recvfrom) a la place de WiFiUDP, qui ne consommait jamais un datagramme vide et bloquait toute la reception (vpinball_dmd.h v21) -> demarrage de table et retour marquee instantanes. FW_VERSION_NUM 260 -> 261. Test.
 //
@@ -5205,6 +5207,7 @@ bool featLangPriority = false;      // v247 : true = image par defaut traduite A
 // --------------------------------------------------
 bool   clockEnabled       = false;   // CLOCK_ENABLED dans [CLOCK]
 int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme retro
+int    clockThemeMask     = 0x3FF;   // v262 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 0x3FF = tous ; 0 / hors plage = tous)
 int    clockIntervalGifs  = 10;      // CLOCK_INTERVAL - nb GIFs entre chaque horloge
 int    clockIntervalMin   = 0;       // CLOCK_INTERVAL_MIN (0=desactive, utilise GIFs)
 int    clockDuration      = 8;       // CLOCK_DURATION - secondes d'affichage
@@ -11141,7 +11144,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 261
+#define FW_VERSION_NUM 262
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11350,6 +11353,18 @@ static bool getClockTime(int &h, int &m, int &s)
 // pas de rotation periodique -- voir plus bas), et la boucle d'affichage
 // tourne SANS limite de duree (uniquement hasPendingMqttCommand(), deja
 // verifie a chaque iteration, y met fin -- nouvelle selection ou "stop").
+// v262 -- tirage d'un theme d'horloge parmi ceux COCHES (clockThemeMask) ; aucun theme coche (masque nul) = tous ; evite de retirer `prev` s'il y a un autre choix.
+static int pickClockTheme(int prev)
+{
+  int allowed[16]; int n = 0;
+  for (int i = 0; i < RETRO_THEME_COUNT && i < 16; i++) if (clockThemeMask & (1 << i)) allowed[n++] = i;
+  if (n == 0) { for (int i = 0; i < RETRO_THEME_COUNT && i < 16; i++) allowed[n++] = i; }
+  if (n == 1) return allowed[0];
+  int t;
+  do { t = allowed[random(0, n)]; } while (t == prev && n > 1);
+  return t;
+}
+
 static bool showClock(int forceTheme)
 {
   // v179 -- BUG REEL trouve par lecture du code (retour utilisateur : gel
@@ -11397,7 +11412,7 @@ static bool showClock(int forceTheme)
   int themeSource = previewMode ? forceTheme : clockTheme;
   currentTheme = (themeSource >= 0 && themeSource < RETRO_THEME_COUNT)
                   ? themeSource
-                  : random(0, RETRO_THEME_COUNT);
+                  : pickClockTheme(-1);   // v262 -- tirage limite aux themes coches
   themeStartMs = millis();
 
   clockVisible = true;
@@ -11482,7 +11497,7 @@ static bool showClock(int forceTheme)
     if (!previewMode && clockTheme == -1 && (millis() - themeStartMs) >= ((unsigned long)clockDuration * 1000UL)
         && (long)(endMs - millis()) > 800) {
       int prevTheme = currentTheme;
-      do { currentTheme = random(0, RETRO_THEME_COUNT); } while (currentTheme == prevTheme && RETRO_THEME_COUNT > 1);
+      currentTheme = pickClockTheme(prevTheme);   // v262 -- tirage limite aux themes coches
       themeStartMs = millis();
 
       // Afficher le nouveau nom
@@ -11730,6 +11745,7 @@ void setup()
         // GAME_INFO_ENABLED/ACHIEVEMENT_ENABLED/GAME_INFO_EVERY_N retire
         // (hi-score port supprime, test empirique rc=-4).
 else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<RETRO_THEME_COUNT)clockTheme=s;}
+else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>0&&s<=0x3FF)clockThemeMask=s;}   // v262
         else if(line.startsWith("CLOCK_COLOR=")){
           String v=line.substring(line.indexOf('=')+1);v.trim();
           if(v.startsWith("#")&&v.length()==7){
