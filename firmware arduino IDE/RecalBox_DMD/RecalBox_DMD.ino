@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v267 - 2026-10-12 - safe-modify - DECOR, ETAPE 2a : widget DATE (jour, mois, numero de semaine ISO, jours feries francais) + sequence reelle dans runDecoSequence() (creneau principal tire parmi l'horloge et les widgets « a la place » sans repeter le meme deux fois de suite, puis widgets « en plus » dans l'ordre ; sequence interrompue par une commande MQTT / la page web). Config.ini [DECO] DECO_MODE_n (0 off, 1 a la place, 2 en plus) et DECO_DUR_n (secondes) ; apercu d'un widget depuis la page /config/deco (POST /clock-preview theme=w<id>). Sans widget active la sequence reste l'horloge seule (comportement v266). web_config.h v85. FW_VERSION_NUM 266 -> 267. Test.
 // v266 - 2026-10-12 - safe-modify - DECOR, ETAPE 1 (moteur de sequence) : runDecoSequence() remplace les 2 appels planifies a showClock() (rotation de playlist et action « horloge » du bouton) ; pour l'instant la sequence = le seul creneau principal = l'horloge, comportement STRICTEMENT identique a la v265. Prepare l'ajout des widgets (creneau principal tire parmi horloge + widgets « a la place », puis widgets « en plus »). Nouvelle page web /config/deco (coquille : cycle actuel et sequence, aucun widget encore ; web_config.h v84). FW_VERSION_NUM 265 -> 266. Test.
 // v265 - 2026-10-12 - safe-modify - BOUTON PHYSIQUE (optionnel, desactive par defaut) : GPIO 21 (INPUT_PULLUP, bouton vers GND, brochage RetroPixelLED-Lite), 4 gestes (appui court, double appui, appui long >= BTN_LONG_MS, appui tres long >= BTN_VLONG_MS) dont chacun est relie a une action choisie dans config.ini (BTN_ENABLED, BTN_PIN, BTN_ACT_SHORT/DOUBLE/LONG/VLONG, BTN_LONG_MS, BTN_VLONG_MS ; page web /config/button). Automate non bloquant pollPhysicalButton() appele dans loop() a cote de handleWebConfig() ; actions : 1 GIF suivant, 2 pause/reprise, 3 horloge, 4 luminosite (cycle), 5 ecran eteint/allume, 6 ecran info (IP, version, WiFi, heap), 7 URL de config, 8 reprendre DMD, 9 mode AP de secours, 10 redemarrer. FW_VERSION_NUM 264 -> 265. Valide sur DMD2 (2026-10-12).
 // v264 - 2026-10-12 - safe-modify - HORLOGE ALEATOIRE :« pas deux fois le meme d'affilee » enfin applique d'une session d'horloge a la suivante (pickClockTheme() memorise le dernier theme tire ; avant, seule la rotation interne de showClock() l'evitait, or elle ne se declenche jamais car sa periode = la duree de la session). FW_VERSION_NUM 263 -> 264. Test.
@@ -5215,6 +5216,9 @@ bool   clockEnabled       = false;   // CLOCK_ENABLED dans [CLOCK]
 int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme retro
 // v265 -- bouton physique (voir pollPhysicalButton()) : config.ini BTN_*. Desactive par defaut (aucun materiel suppose).
 // BTN_ACT_MAX (= 10, identifiants d'action 0..10, voir btnRunAction()) est defini dans web_config.h
+// v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
+uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
+uint8_t decoDur[DECO_MAX]  = {8, 8, 8, 8, 8, 8, 8, 8};   // secondes
 bool   btnEnabled   = false;
 int    btnPin       = 21;       // brochage RetroPixelLED-Lite : bouton entre GPIO 21 et GND
 int    btnActShort  = 1;        // 1 = GIF suivant
@@ -5597,6 +5601,7 @@ void requestClockPreview(const String &arg)
 // d'Arduino ne gere pas correctement l'argument par defaut ajoute a cette
 // signature, d'ou cette declaration manuelle.
 static bool showClock(int forceTheme = -2);
+static bool decoRunWidget(int id, bool preview);   // v267 -- definie avec runDecoSequence()
 
 #define MQTT_LOG_SIZE 10
 struct MqttLogEntry { String topic; String msg; unsigned long ts; };
@@ -9255,6 +9260,19 @@ void processPendingMqttCommand()
     // justement de la page Horloge, qui vient elle-meme de poser
     // g_sdOpInProgress=true en se chargeant. Aucun conflit SD reel a
     // proteger ici (webServer mono-thread).
+    // v267 -- apercu d'un widget du decor (arg « w<id> ») : une duree, puis retour a l'ecran de config
+    if (cmd.arg.length() > 1 && cmd.arg[0] == 'w') {
+      int wid = cmd.arg.substring(1).toInt();
+      if (wid >= 1 && wid < DECO_ITEM_COUNT) {
+        gif.close(); gifOpened=false; currentPngPath=""; pngDrawn=false;
+        currentMode=MODE_BLACK; display->clearScreen();
+        Serial.println("[DECO] apercu widget " + String(wid));
+        decoRunWidget(wid, true);
+        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
+        g_clockPreviewShown = false;
+      }
+      break;
+    }
     int previewTheme = cmd.arg.toInt();
     if (previewTheme < -1 || previewTheme >= RETRO_THEME_COUNT) {
       Serial.println("[CLOCK] preview ignoree (theme invalide: " + cmd.arg + ")");
@@ -11161,7 +11179,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 266
+#define FW_VERSION_NUM 267
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11769,6 +11787,11 @@ void setup()
         // (hi-score port supprime, test empirique rc=-4).
 else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<RETRO_THEME_COUNT)clockTheme=s;}
 else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>0&&s<=0x3FF)clockThemeMask=s;}   // v262
+        // v267 -- decor : DECO_MODE_n / DECO_DUR_n
+        else if(line.startsWith("DECO_MODE_")||line.startsWith("DECO_DUR_")){
+          int eq=line.indexOf('='); int us=line.lastIndexOf('_',eq); int id=line.substring(us+1,eq).toInt(); int v=line.substring(eq+1).toInt();
+          if(id>=1&&id<DECO_ITEM_COUNT){ if(line.startsWith("DECO_MODE_")){ if(v>=0&&v<=2)decoMode[id]=(uint8_t)v; } else if(v>=1&&v<=120)decoDur[id]=(uint8_t)v; }
+        }
         // v265 -- bouton physique
         else if(line.startsWith("BTN_ENABLED="))btnEnabled=(line.substring(line.indexOf('=')+1).toInt()!=0);
         else if(line.startsWith("BTN_PIN=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s==0||s==21||s==2||(s>=34&&s<=39))btnPin=s;}   // pins libres seulement (HUB75/SD exclues)
@@ -12184,14 +12207,142 @@ start_mqtt_task:
 // Loop
 // --------------------------------------------------
 // ==================================================================
-// v266 -- DECOR : sequence jouee a chaque declenchement du cycle (le MEME cycle que l'horloge : tous les N GIFs
-// ou M minutes, voir clockIntervalGifs / clockIntervalMin). Etape 1 : la sequence se reduit a l'horloge.
-// Etapes suivantes : creneau principal tire parmi l'horloge + les widgets « a la place », puis widgets « en plus ».
-// Meme contrat de retour que showClock() : false = interrompu (commande MQTT, page web...), l'appelant repasse en MODE_BLACK.
+// v266/v267 -- DECOR : sequence jouee a chaque declenchement du cycle (le MEME cycle que l'horloge : tous les N GIFs
+// ou M minutes, voir clockIntervalGifs / clockIntervalMin). Creneau principal tire parmi l'horloge et les widgets
+// « a la place de l'horloge » (decoMode == 1), jamais le meme deux fois de suite ; puis les widgets « en plus » (decoMode == 2)
+// dans l'ordre des identifiants, chacun pendant decoDur[id] secondes. Sans widget active : l'horloge seule (comportement v266).
+// Meme contrat de retour que showClock() : false = anormal, l'appelant repasse en MODE_BLACK ; une interruption (commande MQTT,
+// page web) renvoie true et arrete la sequence.
 // ==================================================================
+
+// -- Widget DATE (id 1) : « MER 12 OCT » en grand, semaine ISO ou jour ferie (francais) dessous.
+static int decoIsoWeek(const struct tm &t)
+{
+  const int y = t.tm_year + 1900;
+  const int wd = (t.tm_wday + 6) % 7;   // lundi = 0
+  int w = (t.tm_yday - wd + 10) / 7;
+  auto weeksIn = [](int yy) {
+    int p  = (yy + yy / 4 - yy / 100 + yy / 400) % 7;
+    int yp = yy - 1;
+    int pp = (yp + yp / 4 - yp / 100 + yp / 400) % 7;
+    return (p == 4 || pp == 3) ? 53 : 52;
+  };
+  if (w < 1) return weeksIn(y - 1);
+  if (w > weeksIn(y)) return 1;
+  return w;
+}
+
+// Jours feries francais (retourne nullptr si le jour n'en est pas un). Paques : algorithme de Meeus/Jones/Butcher.
+static const char *decoHolidayFr(const struct tm &t)
+{
+  const int d = t.tm_mday, mo = t.tm_mon + 1, y = t.tm_year + 1900;
+  if (d == 1  && mo == 1)  return "JOUR DE L'AN";
+  if (d == 1  && mo == 5)  return "FETE DU TRAVAIL";
+  if (d == 8  && mo == 5)  return "VICTOIRE 1945";
+  if (d == 14 && mo == 7)  return "FETE NATIONALE";
+  if (d == 15 && mo == 8)  return "ASSOMPTION";
+  if (d == 1  && mo == 11) return "TOUSSAINT";
+  if (d == 11 && mo == 11) return "ARMISTICE";
+  if (d == 25 && mo == 12) return "NOEL";
+  const int a = y % 19, b = y / 100, c = y % 100, dd = b / 4, e = b % 4, f = (b + 8) / 25, g = (b - f + 1) / 3;
+  const int h = (19 * a + b - dd - g + 15) % 30, i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const int m = (a + 11 * h + 22 * l) / 451;
+  const int em = (h + l - 7 * m + 114) / 31, ed = ((h + l - 7 * m + 114) % 31) + 1;   // Paques
+  static const struct { int off; const char *name; } moving[] = { {1, "LUNDI DE PAQUES"}, {39, "ASCENSION"}, {50, "LUNDI DE PENTECOTE"} };
+  for (unsigned n = 0; n < sizeof(moving) / sizeof(moving[0]); n++) {
+    struct tm x = {};
+    x.tm_year = t.tm_year; x.tm_mon = em - 1; x.tm_mday = ed + moving[n].off; x.tm_hour = 12;
+    mktime(&x);   // normalise le jour (debordement de mois)
+    if (x.tm_mon == t.tm_mon && x.tm_mday == t.tm_mday) return moving[n].name;
+  }
+  return nullptr;
+}
+
+static void decoDrawDate(const struct tm &t)
+{
+  const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  static const char *dFr[] = {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"};
+  static const char *dEn[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+  static const char *dEs[] = {"DOM", "LUN", "MAR", "MIE", "JUE", "VIE", "SAB"};
+  static const char *mFr[] = {"JAN", "FEV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOU", "SEP", "OCT", "NOV", "DEC"};
+  static const char *mEn[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+  static const char *mEs[] = {"ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"};
+  const char *wd = (en ? dEn : es ? dEs : dFr)[t.tm_wday % 7];
+  const char *mo = (en ? mEn : es ? mEs : mFr)[t.tm_mon % 12];
+  char dayBuf[4]; snprintf(dayBuf, sizeof(dayBuf), "%d", t.tm_mday);
+  display->clearScreen();
+  display->setTextWrap(false);
+  display->setTextSize(2);
+  const int w1 = (3 + 1 + (int)strlen(dayBuf) + 1 + 3) * 12;
+  int x = (128 - w1) / 2; if (x < 0) x = 0;
+  display->setCursor(x, 1);
+  display->setTextColor(0xFFE0); display->print(wd); display->print(' ');
+  display->setTextColor(0xFFFF); display->print(dayBuf); display->print(' ');
+  display->setTextColor(0x07FF); display->print(mo);
+  display->setTextSize(1);
+  char line2[28];
+  const char *hol = (!en && !es) ? decoHolidayFr(t) : nullptr;
+  if (hol) { snprintf(line2, sizeof(line2), "%s", hol); display->setTextColor(0x07E0); }
+  else     { snprintf(line2, sizeof(line2), "%s%d - %d", en ? "WK" : "S", decoIsoWeek(t), t.tm_year + 1900); display->setTextColor(display->color565(200, 200, 200)); }
+  int x2 = (128 - (int)strlen(line2) * 6) / 2; if (x2 < 0) x2 = 0;
+  display->setCursor(x2, 22);
+  display->print(line2);
+}
+
+// Boucle commune d'un widget : retourne true si la duree est ecoulee ou si le widget a ete interrompu (le cycle s'arrete alors).
+// Memes conditions d'arret que showClock() : commande MQTT en attente, page web ouverte (hors apercu), « Reprendre DMD » pendant un apercu.
+static bool decoWait(unsigned long durMs, bool preview)
+{
+  static unsigned long s_lastUdpMs = 0;
+  const unsigned long t0 = millis();
+  while (millis() - t0 < durMs) {
+    handleWebConfig();
+    yield();
+    { unsigned long n = millis(); if (n - s_lastUdpMs >= 75 && ESP.getFreeHeap() >= UDP_POLL_IN_WAIT_MIN_HEAP) { s_lastUdpMs = n; handleUdpCommand(); } }
+    if (!preview && g_sdOpInProgress) return false;
+    if (preview && g_clockPreviewAbort) { g_clockPreviewAbort = false; return false; }
+    if (hasPendingMqttCommand()) return false;
+    delay(20);
+  }
+  return true;
+}
+
+// Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
+static bool decoRunWidget(int id, bool preview)
+{
+  if (!display) return true;
+  if (!preview && g_sdOpInProgress) return false;
+  if (id == 1) {
+    time_t now; struct tm ti;
+    time(&now); localtime_r(&now, &ti);
+    if (ti.tm_year < 100) { Serial.println("[DECO] date : heure non synchronisee, widget saute"); return true; }
+    Serial.println("[DECO] widget date (" + String(decoDur[1]) + " s)");
+    decoDrawDate(ti);
+    const bool done = decoWait((unsigned long)decoDur[1] * 1000UL, preview);
+    display->clearScreen();
+    return done;
+  }
+  return true;   // identifiant inconnu : saute
+}
+
 static bool runDecoSequence()
 {
-  return showClock();
+  // Tirage du creneau principal : 0 = horloge, sinon identifiant du widget « a la place ».
+  int pool[DECO_MAX]; int n = 0;
+  pool[n++] = 0;
+  for (int i = 1; i < DECO_ITEM_COUNT; i++) if (decoMode[i] == 1) pool[n++] = i;
+  static int s_lastMain = -1;
+  int pick = pool[0];
+  if (n > 1) { do { pick = pool[random(0, n)]; } while (pick == s_lastMain); }
+  s_lastMain = pick;
+  if (pick == 0) { if (!showClock()) return false; }
+  else           { if (!decoRunWidget(pick, false)) return true; }   // interrompu : fin de sequence (l'appelant reprend la lecture)
+  for (int i = 1; i < DECO_ITEM_COUNT; i++) {
+    if (decoMode[i] != 2) continue;
+    if (g_sdOpInProgress || hasPendingMqttCommand()) return true;   // interruption pendant le widget precedent (showClock renvoie true meme interrompue)
+    if (!decoRunWidget(i, false)) return true;
+  }
+  return true;
 }
 // ==================================================================
 // v265 -- BOUTON PHYSIQUE (optionnel). Automate non bloquant appele a chaque tour de loop() : anti-rebond,
