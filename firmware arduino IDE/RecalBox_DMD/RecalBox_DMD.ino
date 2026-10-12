@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v293 - 2026-10-13 - safe-modify - LIQUIDE REFAIT (retour utilisateur : « le DMD a un pivot central, s'incline a gauche, tout le liquide s'ecoule vers la gauche avec remous, rebond et gouttes ; apres un delai aleatoire il s'incline vers la droite... ; le liquide ressemble a de l'huile coloree dans de l'eau transparente ») : equations de SAINT-VENANT 1D (profondeur d[x] >= 0 et debit aux faces, parois etanches a gauche et a droite, fond plat, volume conserve, 4 sous-pas par image) avec une acceleration laterale de bascule +/-0,06 qui s'inverse apres un delai aleatoire de 2,5 a 7 s (rampe de 1,2 s) -> l'huile s'entasse contre la paroi basse (profondeur jusqu'a ~22 px), rebondit en vagues, projette des gouttes d'huile (gravite lente, derive vers le cote bas). Simulation hors ligne : volume 1 152 constant, profondeur max 23. Rendu : fond « eau » bleu nuit transparent, huile d'une couleur tiree au hasard (ambre, magenta, emeraude, azur, corail) avec degrade et crete claire. FW_VERSION_NUM 292 -> 293. Test.
 // v292 - 2026-10-13 - safe-modify - (1) PLASMA NON REPETITIF (retour utilisateur : « le motif se repete trop vite, on dirait un gif qui boucle ») : 4 termes (x, y, diagonale, distance a un centre MOBILE) dont les phases avancent a des vitesses ALEATOIRES (tirees a chaque lancement) et incommensurables, palette qui tourne a sa vitesse, frequences spatiales aleatoires -> plus de boucle de 256 images ; (2) 4 NOUVEAUX THEMES D'HORLOGE sur fond anime : Plasma, Life (jeu de la vie), Stars (etoiles), Rain (pluie), chiffres blancs 20x28 (meme police que Neon / Matrix) avec halo noir de 1 px pour la lisibilite, masque des chiffres recalcule a chaque minute ; les fonds sont ceux du widget Ambiance, tampon de travail partage (2 048 o, pas de RAM en plus) ; themes 10..13 : RETRO_THEME_COUNT n'est pas modifie (clock_themes.h est genere), CLOCK_THEME_TOTAL = RETRO_THEME_COUNT + 4 ; masque de tirage aleatoire sur 14 bits (0x3FFF). web_config.h v103. FW_VERSION_NUM 291 -> 292. Test.
 // v291 - 2026-10-13 - safe-modify - LIQUIDE : les bords du DMD (cotes et bas) sont de vraies PAROIS, le haut est ouvert (retour utilisateur) : les vagues frappent les cotes, rebondissent (reflexion de l'equation d'onde), montent le long de la paroi et projettent des GOUTTES (jusqu'a 12, trajectoire balistique, gravite 0,22 px/image^2) qui retombent dans l'eau en ajoutant un remous ; bac plus anime : pente +/- 5 px sur 5 s, grande vague de 1,2 toutes les 3 s, coefficients choisis par simulation hors ligne (crete-a-crete moyen 8,9 px, max 17 px, surface entre les lignes 5 et 28, ~17 impacts de paroi par minute). Le liquide garde le volume constant. FW_VERSION_NUM 290 -> 291. Test.
 // v290 - 2026-10-13 - safe-modify - CITATIONS : theme « citations celebres » (FR citations-celebres 10, EN famous-quotes 3, ES citas-celebres 3) : textes LONGS (jusqu'a ~210 caracteres, 4 a 7 lignes) + auteur et oeuvre, pour tester le DEFILEMENT VERTICAL (retour utilisateur : tout tenait sur un seul ecran) ; auteurs du domaine public (Hugo, Pascal, Descartes, Montaigne, La Fontaine, Rousseau, Moliere, Rabelais, Beaumarchais, Shakespeare, Lincoln, Cervantes, Calderon). FW_VERSION_NUM 289 -> 290. Test.
@@ -11336,7 +11337,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 292
+#define FW_VERSION_NUM 293
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11557,7 +11558,7 @@ union AmbScratch {   // 2 048 o au total
   AmbRain  rain;                                       // pluie (ambiance)
   AmbStar  st[48];                                     // etoiles (ambiance)
   uint8_t  life[2][512];                               // jeu de la vie (ambiance, 1 bit par cellule)
-  struct { float h[128], v[128]; uint8_t py[128]; float dx[12], dy[12], dvx[12], dvy[12]; uint8_t don[12]; } liq;   // liquide + gouttes de projection
+  struct { float h[128], v[128]; uint8_t py[128]; float dx[12], dy[12], dvx[12], dvy[12]; uint8_t don[12]; float F[128]; } liq;   // liquide (profondeur d = h, debit aux faces u = v, flux F) + gouttes de projection
   uint8_t  sand[2048];                                 // sable (4 bits par cellule, 6 couleurs)
   ClkScratch clk;                                      // themes d'horloge ambiants
 };
@@ -12899,66 +12900,76 @@ static bool decoAmbLife(unsigned long durMs, bool preview)
   return true;
 }
 
-// -- LIQUIDE : surface 1D (equation d'onde) dans un bac dont les COTES et le BAS sont des parois (le haut est ouvert) :
-// les vagues frappent les parois, rebondissent, montent le long du bord et projettent des gouttes qui retombent dans l'eau --
+// -- LIQUIDE : huile coloree dans de l'eau transparente. Le DMD pivote autour de son centre : une acceleration laterale (gauche / droite,
+// delai aleatoire) pousse l'huile contre la paroi basse ; parois etanches a gauche et a droite, haut ouvert, fond plat, volume conserve.
+// Modele de Saint-Venant 1D (profondeur d[x] >= 0, vitesse u aux faces) : l'huile s'entasse, rebondit en vagues et projette des gouttes. --
 static bool decoAmbLiquid(unsigned long durMs, bool preview)
 {
-  float *h = s_amb.liq.h, *v = s_amb.liq.v, *dx = s_amb.liq.dx, *dy = s_amb.liq.dy, *dvx = s_amb.liq.dvx, *dvy = s_amb.liq.dvy;
+  float *d = s_amb.liq.h, *u = s_amb.liq.v, *F = s_amb.liq.F, *dx = s_amb.liq.dx, *dy = s_amb.liq.dy, *dvx = s_amb.liq.dvx, *dvy = s_amb.liq.dvy;
   uint8_t *py = s_amb.liq.py, *don = s_amb.liq.don;
-  const int N = 128; const float base = 17.0f;
-  auto water = [&](int y) -> uint16_t { int k = y - 4; if (k < 0) k = 0; if (k > 27) k = 27; return display->color565(0, 150 - k * 4, 255 - k * 5); };
-  const uint16_t foam = display->color565(200, 240, 255), spray = display->color565(170, 225, 255);
-  display->clearScreen();
-  for (int x = 0; x < N; x++) { h[x] = 0; v[x] = 0; py[x] = (uint8_t)base; for (int y = (int)base; y < 32; y++) display->drawPixel(x, y, water(y)); display->drawPixel(x, (int)base, foam); }
+  const int N = 128;
+  static const uint8_t OIL[5][3] = {{255, 150, 0}, {235, 40, 150}, {0, 205, 95}, {90, 150, 255}, {255, 75, 55}};   // ambre, magenta, emeraude, azur, corail
+  const uint8_t *oc = OIL[random(0, 5)];
+  const uint16_t bg = display->color565(0, 5, 20);   // eau transparente : bleu nuit tres sombre
+  auto oil = [&](int y) -> uint16_t { float f = 1.0f - (y - 2) * 0.012f; if (f < 0.6f) f = 0.6f; return display->color565((uint8_t)(oc[0] * f), (uint8_t)(oc[1] * f), (uint8_t)(oc[2] * f)); };
+  const uint16_t crest = display->color565((oc[0] + 255) / 2, (oc[1] + 255) / 2, (oc[2] + 255) / 2);
+  display->fillRect(0, 0, 128, 32, bg);
+  for (int x = 0; x < N; x++) { d[x] = 9.0f; u[x] = 0; const int top = 31 - 9; py[x] = (uint8_t)top; for (int y = top; y < 32; y++) display->drawPixel(x, y, oil(y)); display->drawPixel(x, top, crest); }
   for (int i = 0; i < 12; i++) don[i] = 0;
-  const unsigned long t0 = millis(); unsigned long last = 0, lastDrop = 0, lastWave = 0; bool side = false; unsigned fr = 0, lastSp[2] = {0, 0};
+  const float G = 0.30f, FR = 0.03f, A = 0.06f; const int SUB = 4; const float dt = 1.0f / SUB;
+  float a = 0.0f, target = (random(0, 2) ? A : -A);   // > 0 : l'huile coule vers la droite
+  const unsigned long t0 = millis(); unsigned long last = 0, nextFlip = t0 + (unsigned long)random(800, 2000); unsigned fr = 0, lastSp[2] = {0, 0};
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
     if (millis() - last < 28) { delay(2); continue; }
     last = millis(); fr++;
-    const float tt = (millis() - t0) / 1000.0f, tilt = 5.0f * sinf(tt * 2.0f * (float)M_PI / 5.0f);   // le bac balance : l'eau est rejetee d'un bord a l'autre
-    if (millis() - lastWave >= 3000UL) {   // grande vague lancee d'un bord : traverse, frappe la paroi opposee et rebondit
-      lastWave = millis(); const int e = side ? (N - 4) : 3; const float sgn = side ? 1.0f : -1.0f; side = !side;
-      for (int ddx = -6; ddx <= 6; ddx++) { const int x = e + ddx; if (x >= 0 && x < N) v[x] += sgn * 1.2f * expf(-(ddx * ddx) / 9.0f); }
-    }
-    if (millis() - lastDrop >= 1500UL) { lastDrop = millis(); v[random(10, 118)] += random(-160, 161) / 100.0f; }   // remous
-    for (int x = 0; x < N; x++) {   // bords = parois : l'eau ne sort pas (les voisins hors cadre valent la colonne elle-meme -> reflexion)
-      const float l = (x > 0) ? h[x - 1] : h[x], r = (x < N - 1) ? h[x + 1] : h[x];
-      const float eq = tilt * ((x - 63.5f) / 63.5f);
-      v[x] += 0.40f * (l + r - 2 * h[x]) + 0.015f * (eq - h[x]) - 0.007f * v[x];
-    }
-    float mean = 0; for (int x = 0; x < N; x++) { h[x] += v[x]; mean += h[x]; }
-    mean /= N; for (int x = 0; x < N; x++) h[x] -= mean;                       // le volume d'eau est conserve
-    for (int x = 0; x < N; x++) {
-      int ny = (int)lroundf(base - h[x]); if (ny < 1) ny = 1; if (ny > 30) ny = 30;
-      if (ny != py[x]) {
-        const int a = (ny < py[x]) ? ny : py[x], b = (ny < py[x]) ? py[x] : ny;
-        for (int y = a; y <= b; y++) display->drawPixel(x, y, (y < ny) ? 0 : water(y));
-        py[x] = (uint8_t)ny; display->drawPixel(x, ny, foam);
+    if (millis() >= nextFlip) { target = -target; nextFlip = millis() + (unsigned long)random(2500, 7000); }   // le DMD bascule de l'autre cote apres un delai aleatoire
+    if (fabsf(a - target) > 0.0015f) a += (target > a) ? 0.0015f : -0.0015f; else a = target;
+    for (int s = 0; s < SUB; s++) {
+      for (int i = 0; i < N - 1; i++) {
+        u[i] += dt * (a - G * (d[i + 1] - d[i]));
+        u[i] *= (1.0f - FR * dt);
+        if (d[i] < 0.02f && d[i + 1] < 0.02f) u[i] = 0;
+      }
+      for (int i = 0; i < N - 1; i++) {
+        F[i] = ((u[i] > 0) ? d[i] : d[i + 1]) * u[i];
+        if (u[i] > 0 && F[i] * dt > d[i]) F[i] = d[i] / dt;
+        if (u[i] < 0 && -F[i] * dt > d[i + 1]) F[i] = -d[i + 1] / dt;
+      }
+      for (int i = 0; i < N; i++) {
+        d[i] -= dt * (((i < N - 1) ? F[i] : 0.0f) - ((i > 0) ? F[i - 1] : 0.0f));
+        if (d[i] < 0) d[i] = 0;
       }
     }
-    // impact sur une paroi : projection de gouttes quand l'eau monte vite le long du bord
-    for (int w = 0; w < 2; w++) {
-      const int c0 = (w == 0) ? 0 : N - 4; float vm = 0; int xm = c0;
-      for (int x = c0; x < c0 + 4; x++) if (v[x] > vm) { vm = v[x]; xm = x; }
-      if (vm > 0.9f && fr - lastSp[w] >= 6) {
+    for (int x = 0; x < N; x++) {   // rendu incremental : seules les colonnes dont la surface a change sont repeintes
+      int ny = (d[x] < 0.5f) ? 32 : 31 - (int)lroundf(d[x]); if (ny < 1) ny = 1;
+      if (ny != py[x]) {
+        const int lo = (ny < py[x]) ? ny : py[x], hi = (ny < py[x]) ? py[x] : ny;
+        for (int y = lo; y < hi; y++) display->drawPixel(x, y, (y < ny) ? bg : oil(y));
+        py[x] = (uint8_t)ny;
+      }
+      if (ny < 32) display->drawPixel(x, ny, crest);
+    }
+    for (int w = 0; w < 2; w++) {   // impact sur une paroi : gouttes d'huile projetees
+      const float ux = (w == 0) ? -u[0] : u[N - 2];
+      if (ux > 0.55f && fr - lastSp[w] >= 6) {
         lastSp[w] = fr;
-        for (int k = 0; k < 2; k++) for (int i = 0; i < 12; i++) if (!don[i]) {
-          dx[i] = (w == 0) ? 1.0f + k : (float)(N - 2 - k); dy[i] = (float)py[xm] - 1.0f;
-          dvy[i] = -(1.0f + vm * 0.9f) * (0.7f + random(0, 60) / 100.0f); dvx[i] = ((w == 0) ? 1.0f : -1.0f) * (0.25f + random(0, 50) / 100.0f);
+        for (int k = 0; k < 3; k++) for (int i = 0; i < 12; i++) if (!don[i]) {
+          dx[i] = (w == 0) ? 1.0f + k : (float)(N - 2 - k); dy[i] = (float)py[(w == 0) ? 1 : N - 2] - 1.0f; if (dy[i] > 30) dy[i] = 30;
+          dvy[i] = -(0.9f + ux * 1.2f) * (0.7f + random(0, 60) / 100.0f); dvx[i] = ((w == 0) ? 1.0f : -1.0f) * (0.2f + random(0, 50) / 100.0f);
           don[i] = 1; break;
         }
       }
     }
-    for (int i = 0; i < 12; i++) {   // trajectoire balistique des gouttes
+    for (int i = 0; i < 12; i++) {   // gouttes : eau = chute lente (g = 0,12), derive vers le cote bas
       if (!don[i]) continue;
       const int ox = (int)dx[i], oy = (int)dy[i];
-      if (ox >= 0 && ox < N && oy >= 0 && oy < py[ox]) display->drawPixel(ox, oy, 0);
-      dx[i] += dvx[i]; dy[i] += dvy[i]; dvy[i] += 0.22f;
+      if (ox >= 0 && ox < N && oy >= 0 && oy < py[ox]) display->drawPixel(ox, oy, bg);
+      dx[i] += dvx[i]; dy[i] += dvy[i]; dvy[i] += 0.12f; dvx[i] += a * 1.5f;
       const int nx = (int)dx[i], ny = (int)dy[i];
       if (nx < 0 || nx >= N) { don[i] = 0; continue; }
-      if (ny >= py[nx]) { v[nx] += 0.35f; don[i] = 0; continue; }   // retombe dans l'eau : petit remous
-      if (ny >= 0) display->drawPixel(nx, ny, spray);
+      if (ny >= py[nx]) { don[i] = 0; continue; }   // retombe dans l'huile
+      if (ny >= 0) display->drawPixel(nx, ny, crest);
     }
   }
   return true;
