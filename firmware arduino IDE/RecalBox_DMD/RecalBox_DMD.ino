@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v277 - 2026-10-12 - safe-modify - METEO : BUG REEL corrige (journal serie : « [WX] reponse inexploitable (0 o, 3503 ms) ») : la requete HTTP faisait 307 octets et le tampon 300 -> snprintf la tronquait (plus de ligne vide finale), le serveur attendait la fin de la requete et ne repondait jamais. Tampon porte a 420 octets + verification de la troncature (journal [WX] requete tronquee). FW_VERSION_NUM 276 -> 277. Test.
 // v276 - 2026-10-12 - safe-modify - DECOR, ETAPE 4 : widget METEO (id 5) : Open-Meteo en HTTP simple (sans cle, sans TLS), requete GET ~740 o au plus toutes les 30 min, faite au debut du widget (bornee a ~3,5 s, ecran « METEO... »), position et nom = page Lieu ; temperature, mini/maxi du jour, etat du ciel en clair (9 classes WMO) et icone dessinee (soleil, lune, nuages, pluie, neige, orage, brume, jour/nuit) ; derniere valeur gardee 3 h en cas d'echec ; garde-fou tas (maxalloc >= 12000) ; journal [WX] (duree, tas avant/apres). DECO_ITEM_COUNT 6. web_config.h v94. FW_VERSION_NUM 275 -> 276. Test.
 // v275 - 2026-10-12 - safe-modify - DECOR : l'apercu d'un widget utilise le style d'ambiance et la duree AFFICHES dans la page (arg « w<id>:<style>:<duree> », valeurs enregistrees restaurees apres l'apercu) ; avant, l'apercu lisait le reglage deja enregistre : l'ambiance restait « aleatoire » tant qu'on n'avait pas clique sur Enregistrer. web_config.h v93. FW_VERSION_NUM 274 -> 275. Test.
 // v274 - 2026-10-12 - safe-modify - DECOR, ETAPE 3 : widget COMPTE A REBOURS (id 3 : evenement le plus proche parmi 5, « 12 JOURS » / DEMAIN / AUJOURD'HUI, annuel ou non, date du jour locale) et widget AMBIANCE (id 4 : plasma, pluie, etoiles, jeu de la vie, style au choix ou aleatoire ; tampons statiques, aucune allocation dynamique). decoStop() factorise les conditions d'interruption. Page /config/events. Config.ini DECO_EV_n / DECO_AMB. DECO_ITEM_COUNT 5. web_config.h v92. FW_VERSION_NUM 273 -> 274. Test.
@@ -11207,7 +11208,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 276
+#define FW_VERSION_NUM 277
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12654,11 +12655,12 @@ static bool decoWeatherFetch()
   const unsigned long t0 = millis();
   WiFiClient c;
   if (!c.connect("api.open-meteo.com", 80, 3000)) { Serial.println("[WX] connexion impossible (" + String(millis() - t0) + " ms)"); return false; }
-  char req[300];
-  snprintf(req, sizeof(req),
+  char req[420];   // v277 : 300 octets tronquaient la requete (307 o necessaires)
+  const int rl = snprintf(req, sizeof(req),
            "GET /v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1 HTTP/1.1\r\n"
            "Host: api.open-meteo.com\r\nUser-Agent: RecalBoxDMD\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
            decoLat, decoLon);
+  if (rl <= 0 || rl >= (int)sizeof(req)) { Serial.println("[WX] requete tronquee (" + String(rl) + " o)"); c.stop(); return false; }
   c.print(req);
   static char buf[1100]; size_t n = 0;
   while (millis() - t0 < 3500 && (c.connected() || c.available()) && n < sizeof(buf) - 1) {
