@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v285 - 2026-10-12 - safe-modify - CITATIONS : theme QUIZ RETROGAMING (question, pause de reflexion de 6 s + 40 ms par caractere, puis reponse en blanc tenue 5 s ; actif pour tout theme dont le nom contient « quiz ») ; 10 questions FR d'essai (quiz-retrogaming), 3 EN (retro-quiz), 3 ES (quiz-retrogaming) embarquees ; visibles apres « Restaurer les themes d'origine » si les themes existaient deja sur la SD. FW_VERSION_NUM 284 -> 285. Test.
 // v284 - 2026-10-12 - safe-modify - CITATIONS : police et style de l'ecran DESCRIPTION des jeux (TomThumb 3x5, majuscules, or, lignes centrees, pas de 8 px, 32 caracteres par ligne au lieu de 21) ; defilement 1 px / 100 ms (QUOTE_STEP_MS) ; suite (auteur / reponse) en blanc. FW_VERSION_NUM 283 -> 284. Test.
 // v283 - 2026-10-12 - safe-modify - WIDGET CITATIONS (id 7, remplace le prototype v282) : themes = fichiers /widgets/quotes/<langue>/<theme>.txt (une citation par ligne, « texte | suite » : auteur, ou reponse si le texte finit par « ? » -> revelee apres une pause), tirage d'une ligne par saut aleatoire dans le fichier (rien en RAM), UTF-8 -> ASCII (accents, apostrophes, tirets), theme choisi ou « tous » ; themes d'origine EMBARQUES (flash) copies sur la SD au 1er lancement ou par « Restaurer » (contenu d'ESSAI : 10 + 5 lignes FR, 3 EN, 3 ES) ; page /config/quotes (liste, edition par zone de texte, import .txt, suppression, restauration) ; envoi en flux par /upload (kind=quote, 64 Ko max) ; GET /quotes-list /quotes-get, POST /quotes-delete /quotes-restore. RENOMMAGE visible : la page devient /config/widgets (ancienne adresse /config/deco conservee), config.ini [WIDGETS] / WIDGET_* (anciennes cles DECO_* encore lues). web_config.h v100. FW_VERSION_NUM 282 -> 283. Test.
 // v282 - 2026-10-12 - safe-modify - DECOR : widget CITATION (id 7) -- PROTOTYPE JETABLE pour juger le DEFILEMENT VERTICAL sur la dalle avant de cadrer le vrai widget : 3 citations par langue codees en dur ; texte decoupe en lignes de 21 caracteres (retour a la ligne sur les espaces), dessine UNE fois dans un GFXcanvas1 (1 bit, <= 1,8 Ko, alloue puis libere), puis fenetre de 32 lignes recopiee point a point a chaque image (ecrase tous les points : ni effacement ni scintillement, comme le plasma) ; pause de 2,5 s au debut et a la fin, defilement ~18 px/s ; citation courte (<= 4 lignes) centree sans defiler ; auteur dans une autre couleur ; la duree est celle du texte (decoDur[7] ignoree). DECO_ITEM_COUNT 8. web_config.h v99. FW_VERSION_NUM 281 -> 282. Test.
@@ -11327,7 +11328,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 284
+#define FW_VERSION_NUM 285
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12924,10 +12925,32 @@ static const char QT_ES_FORTUNE[] PROGMEM =
   "La paciencia es la llave que abre todas las puertas.\n"
   "El mejor momento para empezar es ahora. | Refran\n";
 
+static const char QT_FR_QUIZ[] PROGMEM =
+  "Quel herisson bleu est la mascotte de Sega ? | Sonic\n"
+  "Quelle princesse Mario doit-il sauver dans la serie des Super Mario ? | La princesse Peach\n"
+  "Quel jeu d'arcade de 1980 met en scene un gobeur de pastilles jaune ? | Pac-Man (Namco, 1980)\n"
+  "Quel jeu de tennis d'Atari, sorti en 1972, a rendu le jeu video populaire ? | Pong\n"
+  "Comment s'appellent les pieces du jeu Tetris ? | Des tetrominos (4 carres)\n"
+  "Quel editeur japonais a cree Street Fighter II ? | Capcom\n"
+  "Quelle console portable de Nintendo est sortie en 1989 ? | La Game Boy\n"
+  "Combien de bits possede la Super Nintendo ? | 16 bits\n"
+  "Quel personnage porte l'epee dans The Legend of Zelda ? | Link (et non Zelda)\n"
+  "Quel jeu de Taito de 1978 a fait envahir les salles d'arcade par des extraterrestres ? | Space Invaders\n";
+static const char QT_EN_QUIZ[] PROGMEM =
+  "Which blue hedgehog is the mascot of Sega? | Sonic\n"
+  "Which 1972 Atari tennis game was a huge arcade hit? | Pong\n"
+  "Which hero wears green and carries the Master Sword? | Link (not Zelda)\n";
+static const char QT_ES_QUIZ[] PROGMEM =
+  "Que erizo azul es la mascota de Sega? | Sonic\n"
+  "Cuantos bits tiene la Super Nintendo? | 16 bits\n"
+  "Que juego de Taito de 1978 trajo extraterrestres a los recreativos? | Space Invaders\n";
+static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
+
 struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
 static const DecoQuoteSet DECO_QUOTE_SETS[] = {
   {"fr", "biscuit-chinois", QT_FR_BISCUIT}, {"fr", "blagues", QT_FR_BLAGUES},
-  {"en", "fortune-cookie", QT_EN_FORTUNE},  {"es", "galleta-fortuna", QT_ES_FORTUNE}};
+  {"fr", "quiz-retrogaming", QT_FR_QUIZ},   {"en", "fortune-cookie", QT_EN_FORTUNE},  {"es", "galleta-fortuna", QT_ES_FORTUNE},
+  {"en", "retro-quiz", QT_EN_QUIZ},         {"es", "quiz-retrogaming", QT_ES_QUIZ}};
 
 static bool decoQuoteLangOk(const String &l) { return l == "fr" || l == "en" || l == "es"; }
 
@@ -13011,6 +13034,7 @@ static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn)
   int t = -1;
   if (decoQuoteTheme.length()) for (int i = 0; i < n; i++) if (decoQuoteTheme == names[i]) { t = i; break; }
   if (t < 0) t = random(0, n);   // « tous » (ou theme supprime) : un theme au hasard
+  g_quoteQuiz = (strstr(names[t], "quiz") != nullptr);   // v285
   const String path = "/widgets/quotes/" + lang + "/" + names[t] + ".txt";
   File f = SD.open(path.c_str());
   if (!f) return false;
@@ -13098,8 +13122,10 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
   int off = 0;
   if (answer) shownRows = nq * PITCH;
   blit(off);
-  if (!waitMs(scrolls ? 3000UL : (4000UL + (unsigned long)strlen(Q) * 40UL))) return false;
-  if (answer) { shownRows = H; blit(off); if (!waitMs(scrolls ? 1500UL : 4000UL)) return false; }
+  unsigned long qWait = scrolls ? 3000UL : (4000UL + (unsigned long)strlen(Q) * 40UL);
+  if (answer && g_quoteQuiz) qWait = 6000UL + (unsigned long)strlen(Q) * 40UL;   // v285 : temps de reflexion du quiz
+  if (!waitMs(qWait)) return false;
+  if (answer) { shownRows = H; blit(off); if (!waitMs(g_quoteQuiz ? 5000UL : (scrolls ? 1500UL : 4000UL))) return false; }
   if (scrolls) {
     for (off = 1; off <= maxOff; off++) {
       const unsigned long t0 = millis();
