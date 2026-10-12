@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v292 - 2026-10-13 - safe-modify - (1) PLASMA NON REPETITIF (retour utilisateur : « le motif se repete trop vite, on dirait un gif qui boucle ») : 4 termes (x, y, diagonale, distance a un centre MOBILE) dont les phases avancent a des vitesses ALEATOIRES (tirees a chaque lancement) et incommensurables, palette qui tourne a sa vitesse, frequences spatiales aleatoires -> plus de boucle de 256 images ; (2) 4 NOUVEAUX THEMES D'HORLOGE sur fond anime : Plasma, Life (jeu de la vie), Stars (etoiles), Rain (pluie), chiffres blancs 20x28 (meme police que Neon / Matrix) avec halo noir de 1 px pour la lisibilite, masque des chiffres recalcule a chaque minute ; les fonds sont ceux du widget Ambiance, tampon de travail partage (2 048 o, pas de RAM en plus) ; themes 10..13 : RETRO_THEME_COUNT n'est pas modifie (clock_themes.h est genere), CLOCK_THEME_TOTAL = RETRO_THEME_COUNT + 4 ; masque de tirage aleatoire sur 14 bits (0x3FFF). web_config.h v103. FW_VERSION_NUM 291 -> 292. Test.
 // v291 - 2026-10-13 - safe-modify - LIQUIDE : les bords du DMD (cotes et bas) sont de vraies PAROIS, le haut est ouvert (retour utilisateur) : les vagues frappent les cotes, rebondissent (reflexion de l'equation d'onde), montent le long de la paroi et projettent des GOUTTES (jusqu'a 12, trajectoire balistique, gravite 0,22 px/image^2) qui retombent dans l'eau en ajoutant un remous ; bac plus anime : pente +/- 5 px sur 5 s, grande vague de 1,2 toutes les 3 s, coefficients choisis par simulation hors ligne (crete-a-crete moyen 8,9 px, max 17 px, surface entre les lignes 5 et 28, ~17 impacts de paroi par minute). Le liquide garde le volume constant. FW_VERSION_NUM 290 -> 291. Test.
 // v290 - 2026-10-13 - safe-modify - CITATIONS : theme « citations celebres » (FR citations-celebres 10, EN famous-quotes 3, ES citas-celebres 3) : textes LONGS (jusqu'a ~210 caracteres, 4 a 7 lignes) + auteur et oeuvre, pour tester le DEFILEMENT VERTICAL (retour utilisateur : tout tenait sur un seul ecran) ; auteurs du domaine public (Hugo, Pascal, Descartes, Montaigne, La Fontaine, Rousseau, Moliere, Rabelais, Beaumarchais, Shakespeare, Lincoln, Cervantes, Calderon). FW_VERSION_NUM 289 -> 290. Test.
 // v289 - 2026-10-13 - safe-modify - AMBIANCES (retours utilisateur apres essai de la v288) : LIQUIDE : « on dirait juste une ligne d'horizon qui s'incline » -> pente du bac reduite a +/- 2,5 px, et vraies VAGUES : un grand remous (creux / bosse alternes, ~1,4) injecte aux bords toutes les 2,4 s qui traverse et rebondit, plus des gouttes ; coefficients choisis par simulation hors ligne (K 0,45, amortissement 0,008) : crete-a-crete moyen 6,5 px, max 12,6 px, surface entre les lignes 8 et 26 ; SABLE : refait en SABLE DE COULEURS : 6 teintes (dore, terre cuite, creme, turquoise, violet, brun), chaque « coulee » a un point FIXE (distinct de la precedente) et UNE couleur, balancement horizontal leger d'amplitude (1-8 px) et de frequence aleatoires, duree / quantite de sable aleatoires (110-380 grains, 1-3 par image) ; les buttes de couleurs differentes s'empilent ; balayage et nouveau depart quand l'ecran est plein. Grille de sable en 4 bits par cellule (union partagee : 2 048 o). FW_VERSION_NUM 288 -> 289. Test.
@@ -4047,6 +4048,7 @@ typedef uint8_t BitOrder; // Workaround: Adafruit_BusIO attend BitOrder (AVR) ma
 #include "ff.h" // Partie C (plan cache_master_gifs) -- f_getlabel()/f_setlabel(), renommage etiquette volume SD au boot
 #include "mini_inflate.h"         // v217 -- inflateur zlib minimal (mode Pinball sans reboot)
 #include "clock_themes.h"
+#define CLOCK_THEME_TOTAL (RETRO_THEME_COUNT + 4)   // v292 -- 10 themes generes + 4 themes d'horloge ambiants (voir decoClockAmbient())
 #include <lwip/sockets.h> // v139 -- select()/send() bas niveau pour mqttSubscribeFast()
 #include <errno.h> // v139 -- EAGAIN/EWOULDBLOCK
 
@@ -5267,7 +5269,7 @@ int    btnActVLong  = 6;        // 6 = ecran info
 int    btnLongMs    = 1500;
 int    btnVLongMs   = 10000;
 uint8_t g_btnClockNow = 0;      // v269 -- 1 = sequence widgets maintenant, 2 = horloge seule forcee ; consommee dans loop() avant le switch(currentMode)
-int    clockThemeMask     = 0x3FF;   // v262 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 0x3FF = tous ; 0 / hors plage = tous)
+int    clockThemeMask     = 0x3FFF;   // v262 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 0x3FF = tous ; 0 / hors plage = tous)
 int    clockIntervalGifs  = 10;      // CLOCK_INTERVAL - nb GIFs entre chaque horloge
 int    clockIntervalMin   = 0;       // CLOCK_INTERVAL_MIN (0=desactive, utilise GIFs)
 int    clockDuration      = 8;       // CLOCK_DURATION - secondes d'affichage
@@ -9320,7 +9322,7 @@ void processPendingMqttCommand()
       break;
     }
     int previewTheme = cmd.arg.toInt();
-    if (previewTheme < -1 || previewTheme >= RETRO_THEME_COUNT) {
+    if (previewTheme < -1 || previewTheme >= CLOCK_THEME_TOTAL) {
       Serial.println("[CLOCK] preview ignoree (theme invalide: " + cmd.arg + ")");
       break;
     }
@@ -11334,7 +11336,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 291
+#define FW_VERSION_NUM 292
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11543,12 +11545,190 @@ static bool getClockTime(int &h, int &m, int &s)
 // pas de rotation periodique -- voir plus bas), et la boucle d'affichage
 // tourne SANS limite de duree (uniquement hasPendingMqttCommand(), deja
 // verifie a chaque iteration, y met fin -- nouvelle selection ou "stop").
+// ==================================================================
+// v292 -- TAMPON PARTAGE (ambiances du widget ET themes d'horloge ambiants : jamais simultanes) + plasma non repetitif
+// + 4 themes d'horloge sur fond anime : Plasma, Life (jeu de la vie), Stars (etoiles), Rain (pluie).
+// ==================================================================
+struct AmbRain { int16_t head[128]; uint8_t len[128], spd[128]; };
+struct AmbStar { float x, y, z; int16_t px, py; };
+struct ClkScratch { uint8_t mask[512]; uint8_t outl[512]; uint8_t state[1024]; };   // masque des chiffres, halo (1 px) et etat du fond
+union AmbScratch {   // 2 048 o au total
+  uint16_t pal[256];                                   // plasma (ambiance)
+  AmbRain  rain;                                       // pluie (ambiance)
+  AmbStar  st[48];                                     // etoiles (ambiance)
+  uint8_t  life[2][512];                               // jeu de la vie (ambiance, 1 bit par cellule)
+  struct { float h[128], v[128]; uint8_t py[128]; float dx[12], dy[12], dvx[12], dvy[12]; uint8_t don[12]; } liq;   // liquide + gouttes de projection
+  uint8_t  sand[2048];                                 // sable (4 bits par cellule, 6 couleurs)
+  ClkScratch clk;                                      // themes d'horloge ambiants
+};
+static AmbScratch s_amb;
+static uint8_t s_sin8[256]; static bool s_sinInit = false;
+static void decoSinInit() { if (!s_sinInit) { for (int i = 0; i < 256; i++) s_sin8[i] = (uint8_t)(127.5 + 127.5 * sin(i * 2.0 * M_PI / 256.0)); s_sinInit = true; } }
+static uint16_t decoRainbow(uint8_t h)
+{
+  const uint8_t region = h / 43, rem = (uint8_t)((h - region * 43) * 6);
+  uint8_t r, g, b;
+  switch (region) {
+    case 0:  r = 255;       g = rem;       b = 0;         break;
+    case 1:  r = 255 - rem; g = 255;       b = 0;         break;
+    case 2:  r = 0;         g = 255;       b = rem;       break;
+    case 3:  r = 0;         g = 255 - rem; b = 255;       break;
+    case 4:  r = rem;       g = 0;         b = 255;       break;
+    default: r = 255;       g = 0;         b = 255 - rem; break;
+  }
+  return display->color565(r / 2, g / 2, b / 2);
+}
+
+// Plasma NON REPETITIF : 4 termes (x, y, diagonale, distance a un centre mobile) dont les phases avancent a des vitesses
+// aleatoires (tirees a chaque lancement) et incommensurables, palette qui tourne a vitesse propre : le motif ne revient jamais
+// a l'identique (avant : 3 termes a vitesses entieres -> boucle exacte de 256 images, « on dirait un gif qui boucle »).
+struct PlasmaSt { uint32_t p[4], inc[4], pc[2], incc[2], pal, incp; int kx, ky, kd, cx, cy; };
+static PlasmaSt s_pl;
+static void decoPlasmaInit(uint16_t *pal)
+{
+  decoSinInit();
+  for (int i = 0; i < 256; i++) pal[i] = decoRainbow((uint8_t)i);
+  for (int i = 0; i < 4; i++) { s_pl.p[i] = (uint32_t)random(0, 65536); s_pl.inc[i] = (uint32_t)random(120, 520); }
+  for (int i = 0; i < 2; i++) { s_pl.pc[i] = (uint32_t)random(0, 65536); s_pl.incc[i] = (uint32_t)random(40, 190); }
+  s_pl.pal = (uint32_t)random(0, 65536); s_pl.incp = (uint32_t)random(30, 110);
+  s_pl.kx = (int)random(2, 5); s_pl.ky = (int)random(4, 8); s_pl.kd = (int)random(1, 4); s_pl.cx = 64; s_pl.cy = 16;
+}
+static void decoPlasmaStep()
+{
+  for (int i = 0; i < 4; i++) s_pl.p[i] += s_pl.inc[i];
+  for (int i = 0; i < 2; i++) s_pl.pc[i] += s_pl.incc[i];
+  s_pl.pal += s_pl.incp;
+  s_pl.cx = 64 + ((int)s_sin8[(s_pl.pc[0] >> 8) & 255] - 128) * 56 / 128;
+  s_pl.cy = 16 + ((int)s_sin8[(s_pl.pc[1] >> 8) & 255] - 128) * 14 / 128;
+}
+static inline uint16_t decoPlasmaAt(int x, int y, const uint16_t *pal)
+{
+  const int v1 = s_sin8[(x * s_pl.kx + (int)(s_pl.p[0] >> 8)) & 255];
+  const int v2 = s_sin8[(y * s_pl.ky + (int)(s_pl.p[1] >> 8)) & 255];
+  const int v3 = s_sin8[((x + y) * s_pl.kd + (int)(s_pl.p[2] >> 8)) & 255];
+  const int ddx = x - s_pl.cx, ddy = (y - s_pl.cy) * 3;
+  const int v4 = s_sin8[((int)sqrtf((float)(ddx * ddx + ddy * ddy)) * 3 + (int)(s_pl.p[3] >> 8)) & 255];
+  return pal[(((v1 + v2 + v3 + v4) >> 2) + (int)(s_pl.pal >> 8)) & 255];
+}
+
+// ---- themes d'horloge ambiants (ids RETRO_THEME_COUNT .. +3) ----
+static inline bool clkBit(const uint8_t *a, int x, int y) { return (a[y * 16 + (x >> 3)] & (0x80 >> (x & 7))) != 0; }
+static void clkSetBit(uint8_t *a, int x, int y) { if (x >= 0 && x < 128 && y >= 0 && y < 32) a[y * 16 + (x >> 3)] |= (uint8_t)(0x80 >> (x & 7)); }
+static void clkBuildMask(int h, int m)
+{
+  uint8_t *mk = s_amb.clk.mask, *ol = s_amb.clk.outl; memset(mk, 0, 512); memset(ol, 0, 512);
+  const uint8_t lx[5] = {6, 30, 54, 78, 102};
+  const char buf[5] = {(char)('0' + h / 10), (char)('0' + h % 10), ':', (char)('0' + m / 10), (char)('0' + m % 10)};
+  for (int ci = 0; ci < 5; ci++) {
+    int idx = -1; for (int i = 0; i < 11; i++) if (font_chars[i] == buf[ci]) { idx = i; break; }
+    if (idx < 0) continue;
+    uint8_t rows[7]; memcpy_P(rows, font5x7[idx], 7);
+    for (int row = 0; row < 7; row++) for (int col = 0; col < 5; col++) if (rows[row] & (0x10 >> col))
+      for (int dy = 0; dy < 4; dy++) for (int dx = 0; dx < 4; dx++) clkSetBit(mk, lx[ci] + col * 4 + dx, 2 + row * 4 + dy);
+  }
+  for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (clkBit(mk, x, y))
+    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) clkSetBit(ol, x + dx, y + dy);   // halo noir de 1 px autour des chiffres
+}
+static uint16_t s_clkDigit = 0xFFFF;   // couleur des chiffres du theme en cours
+static inline void clkPx(int x, int y, uint16_t c)   // ecrit un pixel de fond en respectant les chiffres (blanc) et leur halo (noir)
+{
+  if (x < 0 || x >= 128 || y < 0 || y >= 32) return;
+  display->drawPixel(x, y, clkBit(s_amb.clk.mask, x, y) ? s_clkDigit : (clkBit(s_amb.clk.outl, x, y) ? 0 : c));
+}
+
+static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
+{
+  static unsigned long lastMs = 0xFFFFFFFFUL, lastStep = 0; static int lastKind = -1, lastMin = -1, lastHour = -1;
+  static unsigned gens = 0;
+  uint8_t *st = s_amb.clk.state;
+  uint16_t *pal = (uint16_t *)st;
+  AmbRain *rn = (AmbRain *)st; AmbStar *stars = (AmbStar *)st; uint8_t (*life)[512] = (uint8_t (*)[512])st;
+  static int lifeCur = 0;
+  const uint16_t green = display->color565(0, 190, 60);
+  const bool fresh = (ms < lastMs) || (kind != lastKind);
+  const bool timeChanged = (h != lastHour) || (m != lastMin);
+  lastMs = ms;
+  auto lget = [&](int b, int x, int y) -> int { x &= 127; y &= 31; const int i = y * 128 + x; return (life[b][i >> 3] >> (i & 7)) & 1; };
+  auto lput = [&](int b, int x, int y, int v) { const int i = y * 128 + x; if (v) life[b][i >> 3] |= (uint8_t)(1 << (i & 7)); else life[b][i >> 3] &= (uint8_t)~(1 << (i & 7)); };
+  auto repaint = [&]() {   // fond complet + chiffres (au demarrage et a chaque minute)
+    for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) {
+      uint16_t c = 0; if (kind == 1 && lget(lifeCur, x, y)) c = green;
+      clkPx(x, y, c);
+    }
+  };
+  if (fresh) {
+    lastKind = kind; lastHour = h; lastMin = m; lastStep = 0; gens = 0;
+    clkBuildMask(h, m);
+    s_clkDigit = (kind == 2) ? display->color565(255, 230, 120) : (kind == 3) ? display->color565(200, 255, 200) : 0xFFFF;
+    display->clearScreen();
+    if (kind == 0) decoPlasmaInit(pal);
+    else if (kind == 1) { lifeCur = 0; memset(life[0], 0, 512); for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (random(0, 100) < 28) lput(0, x, y, 1); }
+    else if (kind == 2) { for (int i = 0; i < 48; i++) { stars[i].x = random(-640, 640) / 10.0f; stars[i].y = random(-160, 160) / 10.0f; stars[i].z = random(30, 100) / 10.0f; stars[i].px = -1; stars[i].py = -1; } }
+    else { for (int x = 0; x < 128; x++) { rn->head[x] = -(int)random(0, 40); rn->len[x] = (uint8_t)random(6, 14); rn->spd[x] = (uint8_t)random(1, 3); } }
+    repaint();
+    return;
+  }
+  if (timeChanged) { lastHour = h; lastMin = m; clkBuildMask(h, m); display->clearScreen(); repaint(); }
+  if (kind == 0) {   // plasma : toute l'image est reecrite a chaque image (chiffres et halo compris : un seul ecriture par pixel)
+    if (ms - lastStep < 33) return; lastStep = ms;
+    decoPlasmaStep();
+    for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) clkPx(x, y, decoPlasmaAt(x, y, pal));
+  } else if (kind == 1) {   // jeu de la vie : une generation toutes les 120 ms ; seuls les changements sont dessines
+    if (ms - lastStep < 120) return; lastStep = ms; gens++;
+    const int nx = 1 - lifeCur; int changes = 0;
+    for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) {
+      const int n = lget(lifeCur, x - 1, y - 1) + lget(lifeCur, x, y - 1) + lget(lifeCur, x + 1, y - 1) + lget(lifeCur, x - 1, y) + lget(lifeCur, x + 1, y) + lget(lifeCur, x - 1, y + 1) + lget(lifeCur, x, y + 1) + lget(lifeCur, x + 1, y + 1);
+      const int old = lget(lifeCur, x, y), v = old ? (n == 2 || n == 3) : (n == 3);
+      lput(nx, x, y, v);
+      if (v != old) { clkPx(x, y, v ? green : 0); changes++; }
+    }
+    lifeCur = nx;
+    if (changes < 6 || gens >= 400) { gens = 0; memset(life[lifeCur], 0, 512); for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (random(0, 100) < 28) lput(lifeCur, x, y, 1); display->clearScreen(); repaint(); }
+  } else if (kind == 2) {   // etoiles : filent derriere les chiffres
+    if (ms - lastStep < 35) return; lastStep = ms;
+    for (int i = 0; i < 48; i++) {
+      AmbStar &s = stars[i];
+      if (s.px >= 0) clkPx(s.px, s.py, 0);
+      s.z -= 0.12f;
+      bool respawn = (s.z <= 0.4f);
+      int px = 0, py = 0;
+      if (!respawn) { px = 64 + (int)(s.x / s.z * 8.0f); py = 16 + (int)(s.y / s.z * 8.0f); respawn = (px < 0 || px >= 128 || py < 0 || py >= 32); }
+      if (respawn) { s.x = random(-640, 640) / 10.0f; s.y = random(-160, 160) / 10.0f; s.z = random(30, 100) / 10.0f; s.px = -1; s.py = -1; continue; }
+      int b = (int)(255.0f * (1.0f - s.z / 10.0f)); if (b < 40) b = 40;
+      clkPx(px, py, display->color565(b, b, b)); s.px = (int16_t)px; s.py = (int16_t)py;
+    }
+  } else {   // pluie : traînees vertes derriere les chiffres
+    if (ms - lastStep < 45) return; lastStep = ms; static unsigned tick = 0; tick++;
+    for (int x = 0; x < 128; x++) {
+      if (rn->spd[x] == 1 && (tick & 1)) continue;
+      const int y = ++rn->head[x];
+      if (y >= 0 && y < 32)         clkPx(x, y, display->color565(190, 255, 190));
+      if (y - 1 >= 0 && y - 1 < 32) clkPx(x, y - 1, display->color565(0, 200, 40));
+      if (y - 3 >= 0 && y - 3 < 32) clkPx(x, y - 3, display->color565(0, 110, 25));
+      const int e = y - rn->len[x];
+      if (e >= 0 && e < 32) clkPx(x, e, 0);
+      if (e > 32) { rn->head[x] = -(int)random(0, 30); rn->len[x] = (uint8_t)random(6, 14); rn->spd[x] = (uint8_t)random(1, 3); }
+    }
+  }
+}
+
+static const char *clockThemeName(int i)
+{
+  static const char *extra[4] = {"Plasma", "Life", "Stars", "Rain"};
+  return (i < RETRO_THEME_COUNT) ? retroThemeNames[i] : extra[i - RETRO_THEME_COUNT];
+}
+static void clockDrawTheme(int theme, int h, int m, int s, unsigned long ms)
+{
+  if (theme >= RETRO_THEME_COUNT) decoClockAmbient(theme - RETRO_THEME_COUNT, h, m, ms);
+  else drawRetroClockTheme(theme, h, m, s, ms);
+}
+
 // v262 -- tirage d'un theme d'horloge parmi ceux COCHES (clockThemeMask) ; aucun theme coche (masque nul) = tous ; evite de retirer `prev` s'il y a un autre choix.
 static int pickClockTheme(int prev)
 {
   int allowed[16]; int n = 0;
-  for (int i = 0; i < RETRO_THEME_COUNT && i < 16; i++) if (clockThemeMask & (1 << i)) allowed[n++] = i;
-  if (n == 0) { for (int i = 0; i < RETRO_THEME_COUNT && i < 16; i++) allowed[n++] = i; }
+  for (int i = 0; i < CLOCK_THEME_TOTAL && i < 16; i++) if (clockThemeMask & (1 << i)) allowed[n++] = i;
+  if (n == 0) { for (int i = 0; i < CLOCK_THEME_TOTAL && i < 16; i++) allowed[n++] = i; }
   // v264 -- memoire du dernier theme tire, valable d'une session d'horloge a l'autre : la rotation interne de
   // showClock() ne se declenche jamais (periode = duree de la session), donc le « pas deux fois le meme
   // d'affilee » ne jouait pas entre deux affichages successifs de l'horloge.
@@ -11606,7 +11786,7 @@ static bool showClock(int forceTheme)
 
   // Choisir le theme
   int themeSource = previewMode ? forceTheme : clockTheme;
-  currentTheme = (themeSource >= 0 && themeSource < RETRO_THEME_COUNT)
+  currentTheme = (themeSource >= 0 && themeSource < CLOCK_THEME_TOTAL)
                   ? themeSource
                   : pickClockTheme(-1);   // v262 -- tirage limite aux themes coches
   themeStartMs = millis();
@@ -11619,10 +11799,10 @@ static bool showClock(int forceTheme)
   display->fillRect(0, 0, 128, 32, 0);
   display->setTextSize(1);
   display->setTextColor(display->color565(255,255,255));
-  int tx = (128 - strlen(retroThemeNames[currentTheme]) * 6) / 2;
+  int tx = (128 - strlen(clockThemeName(currentTheme)) * 6) / 2;
   if (tx < 0) tx = 0;
   display->setCursor(tx, 12);
-  display->print(retroThemeNames[currentTheme]);
+  display->print(clockThemeName(currentTheme));
   {
     unsigned long nameEnd = millis() + 800UL;
     while (millis() < nameEnd) {
@@ -11649,7 +11829,7 @@ static bool showClock(int forceTheme)
   }
   display->clearScreen();
 
-  Serial.println("[CLOCK] Start retro theme=" + String(retroThemeNames[currentTheme]) + " id=" + String(currentTheme));
+  Serial.println("[CLOCK] Start retro theme=" + String(clockThemeName(currentTheme)) + " id=" + String(currentTheme));
 
   unsigned long endMs = clockStartMs + ((unsigned long)clockDuration * 1000UL);
   while (previewMode || millis() < endMs) {
@@ -11700,10 +11880,10 @@ static bool showClock(int forceTheme)
       display->fillRect(0, 0, 128, 32, 0);
       display->setTextSize(1);
       display->setTextColor(display->color565(255,255,255));
-      int tx2 = (128 - strlen(retroThemeNames[currentTheme]) * 6) / 2;
+      int tx2 = (128 - strlen(clockThemeName(currentTheme)) * 6) / 2;
       if (tx2 < 0) tx2 = 0;
       display->setCursor(tx2, 12);
-      display->print(retroThemeNames[currentTheme]);
+      display->print(clockThemeName(currentTheme));
       {
         unsigned long nameEnd = millis() + 800UL;
         while (millis() < nameEnd) {
@@ -11731,7 +11911,7 @@ static bool showClock(int forceTheme)
     // global uptime) — lets a theme play a one-time "opening" sequence
     // (e.g. Pac-Man: he appears alone, then the ghosts join the chase)
     // exactly once per display, then loop normally for the rest of it.
-    drawRetroClockTheme(currentTheme, h, m, s, millis() - themeStartMs);
+    clockDrawTheme(currentTheme, h, m, s, millis() - themeStartMs);
 
     delay(10);
     if (hasPendingMqttCommand()) break;
@@ -11941,8 +12121,8 @@ void setup()
         // v104 -- parsing SCORE_ENABLED/SCORE_INTERVAL_SEC/SCORE_DURATION/
         // GAME_INFO_ENABLED/ACHIEVEMENT_ENABLED/GAME_INFO_EVERY_N retire
         // (hi-score port supprime, test empirique rc=-4).
-else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<RETRO_THEME_COUNT)clockTheme=s;}
-else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>0&&s<=0x3FF)clockThemeMask=s;}   // v262
+else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<CLOCK_THEME_TOTAL)clockTheme=s;}
+else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>0&&s<=0x3FFF)clockThemeMask=s;}   // v262
         // v268 -- decor : options de sequence
         else if(line.startsWith("DECO_TRIGGER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoTrigMode=(v==1)?1:0; g_decoSeenTrig=true; }   // v269
         else if(line.startsWith("DECO_MAIN_ORDER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoMainOrder=(v==1)?1:0; }
@@ -12623,53 +12803,20 @@ static bool decoDrawCountdown()
 }
 
 // -- Ambiances : plasma, pluie, etoiles, vie (aucune allocation dynamique : tampons statiques) --
-// v288 -- tampon de travail PARTAGE des ambiances (elles sont bloquantes et jamais simultanees) : 1 152 octets au lieu de ~3 Ko.
-struct AmbRain { int16_t head[128]; uint8_t len[128], spd[128]; };
-struct AmbStar { float x, y, z; int16_t px, py; };
-union AmbScratch {   // v289 : 2 048 o (le sable en 4 bits par cellule est le plus gros)
-  uint16_t pal[256];                                   // plasma
-  AmbRain  rain;                                       // pluie
-  AmbStar  st[48];                                     // etoiles
-  uint8_t  life[2][512];                               // jeu de la vie (1 bit par cellule)
-  struct { float h[128], v[128]; uint8_t py[128]; float dx[12], dy[12], dvx[12], dvy[12]; uint8_t don[12]; } liq;   // liquide + gouttes de projection
-  uint8_t  sand[2048];                                 // sable (4 bits par cellule, 6 couleurs)
-};
-static AmbScratch s_amb;
-static uint8_t s_sin8[256]; static bool s_sinInit = false;
-static uint16_t decoRainbow(uint8_t h)
-{
-  const uint8_t region = h / 43, rem = (uint8_t)((h - region * 43) * 6);
-  uint8_t r, g, b;
-  switch (region) {
-    case 0:  r = 255;       g = rem;       b = 0;         break;
-    case 1:  r = 255 - rem; g = 255;       b = 0;         break;
-    case 2:  r = 0;         g = 255;       b = rem;       break;
-    case 3:  r = 0;         g = 255 - rem; b = 255;       break;
-    case 4:  r = rem;       g = 0;         b = 255;       break;
-    default: r = 255;       g = 0;         b = 255 - rem; break;
-  }
-  return display->color565(r / 2, g / 2, b / 2);
-}
-
 static bool decoAmbPlasma(unsigned long durMs, bool preview)
 {
-  if (!s_sinInit) { for (int i = 0; i < 256; i++) s_sin8[i] = (uint8_t)(127.5 + 127.5 * sin(i * 2.0 * M_PI / 256.0)); s_sinInit = true; }
   uint16_t *pal = s_amb.pal;
-  for (int i = 0; i < 256; i++) pal[i] = decoRainbow((uint8_t)i);
-  const unsigned long t0 = millis(); uint16_t ph = 0;
+  decoPlasmaInit(pal);   // v292 : parametres aleatoires a chaque lancement, motif non repetitif
+  const unsigned long t0 = millis();
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
+    decoPlasmaStep();
     for (int y = 0; y < 32; y++)
-      for (int x = 0; x < 128; x++) {
-        const uint8_t v = (uint8_t)(((int)s_sin8[(x * 3 + ph) & 255] + s_sin8[(y * 6 + ph * 2) & 255] + s_sin8[((x + y) * 2 - (int)ph) & 255]) / 3);
-        display->drawPixel(x, y, pal[(uint8_t)(v + ph)]);
-      }
-    ph += 3;
+      for (int x = 0; x < 128; x++) display->drawPixel(x, y, decoPlasmaAt(x, y, pal));
     delay(1);
   }
   return true;
 }
-
 static bool decoAmbRain(unsigned long durMs, bool preview)
 {
   int16_t *head = s_amb.rain.head; uint8_t *len = s_amb.rain.len, *spd = s_amb.rain.spd;
