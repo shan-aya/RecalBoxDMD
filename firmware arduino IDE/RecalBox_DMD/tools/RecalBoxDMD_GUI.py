@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v113
+# Version actuelle : v114
+#
+# v114 - 2026-10-12 - safe-modify - MODE 14 : popup d'alerte bien visible pendant la mise a jour du firmware (« ECRAN DU DMD ETEINT - NE PAS DEBRANCHER - mise a jour en cours »), fenetre rouge toujours au premier plan, sans bouton de fermeture, fermee automatiquement a la fin (ok / echec / delai) ; texte fr/en/es (cle mode14_alert). Pas de numero de build : non publie.
 #
 # v113 - 2026-10-11 - safe-modify - BUILD 11369 (GUI v113 + tool v69) : moteur de logos theme_logos PIPELINE 19 -- traits fins epaissis avant la reduction (texte fin lisible, 88 -> 16 LED isolees sur 311 logos), logos embarques Recalbox 11.0-patron-1 (+32 systemes), repli sur branches/master quand GitLab refuse repository/commits (defi Cloudflare). Aucun autre changement de code.
 #
@@ -1970,6 +1972,7 @@ UI_TRANSLATIONS = {
         "mode14_btn_usb": "Ouvrir le Web Installer",
         "mode14_start_failed": "Le DMD {ip} n'a pas accepté la demande (il ne répond pas ou son firmware est trop ancien).",
         "mode14_running": "Mise à jour en cours… {s} s\n\nL'écran du DMD est éteint pendant le téléchargement et le DMD redémarre plusieurs fois : c'est normal. Ne coupez pas son alimentation.",
+        "mode14_alert": "ÉCRAN DU DMD ÉTEINT\n\nNE PAS DÉBRANCHER\n\nMise à jour en cours…",
         "mode14_ok": "Mise à jour terminée : le DMD est maintenant en firmware {ver}.\n\nSi une nouvelle version des scripts Recalbox est annoncée, faites aussi un Mode 9, puis redémarrez la Recalbox.",
         "mode14_same": "Le DMD est déjà à jour ({detail}).",
         "mode14_fail": "Échec de la mise à jour : {detail}\n\nLe DMD a gardé son ancien firmware.",
@@ -2505,6 +2508,7 @@ UI_TRANSLATIONS = {
         "mode14_btn_usb": "Open the Web Installer",
         "mode14_start_failed": "The DMD {ip} did not accept the request (it does not answer, or its firmware is too old).",
         "mode14_running": "Update in progress… {s} s\n\nThe DMD screen is dark during the download and the DMD restarts several times: this is normal. Do not unplug its power.",
+        "mode14_alert": "DMD SCREEN OFF\n\nDO NOT UNPLUG\n\nUpdate in progress…",
         "mode14_ok": "Update complete: the DMD now runs firmware {ver}.\n\nIf a new version of the Recalbox scripts is announced, also run a Mode 9, then restart the Recalbox.",
         "mode14_same": "The DMD is already up to date ({detail}).",
         "mode14_fail": "Update failed: {detail}\n\nThe DMD kept its previous firmware.",
@@ -3051,6 +3055,7 @@ UI_TRANSLATIONS = {
         "mode14_btn_usb": "Abrir el Web Installer",
         "mode14_start_failed": "El DMD {ip} no aceptó la petición (no responde o su firmware es demasiado antiguo).",
         "mode14_running": "Actualización en curso… {s} s\n\nLa pantalla del DMD está apagada durante la descarga y el DMD se reinicia varias veces: es normal. No corte su alimentación.",
+        "mode14_alert": "PANTALLA DEL DMD APAGADA\n\nNO DESENCHUFAR\n\nActualización en curso…",
         "mode14_ok": "Actualización terminada: el DMD ahora tiene el firmware {ver}.\n\nSi se anuncia una nueva versión de los scripts de Recalbox, haga también un Modo 9 y reinicie la Recalbox.",
         "mode14_same": "El DMD ya está actualizado ({detail}).",
         "mode14_fail": "Error en la actualización: {detail}\n\nEl DMD conserva su firmware anterior.",
@@ -6662,8 +6667,37 @@ class RetroBoxLEDGui:
             else:
                 _post(_apply_check, ui["mode14_available"].format(ip=dmd["ip"], cur=cur, new=f"v{latest}"), True, False)
 
+        alert = {"win": None}
+
+        def _show_alert() -> None:
+            """Popup rouge toujours au premier plan, sans bouton de fermeture : l'utilisateur ne doit pas debrancher le DMD."""
+            try:
+                a = tk.Toplevel(win)
+                a.title(ui["mode14_win_title"])
+                a.configure(bg="#B00020")
+                a.transient(win)
+                a.resizable(False, False)
+                a.attributes("-topmost", True)
+                a.protocol("WM_DELETE_WINDOW", lambda: None)
+                tk.Label(a, text=ui["mode14_alert"], bg="#B00020", fg="#FFFFFF", font=("TkDefaultFont", 16, "bold"),
+                         padx=_dpi_px(36), pady=_dpi_px(28), justify="center").pack()
+                a.update_idletasks()
+                self._center_toplevel(a)
+                alert["win"] = a
+            except tk.TclError:
+                alert["win"] = None
+
+        def _close_alert() -> None:
+            a, alert["win"] = alert["win"], None
+            if a is not None:
+                try:
+                    a.destroy()
+                except tk.TclError:
+                    pass
+
         def _finish(msg: str) -> None:
             state["busy"] = False
+            _close_alert()
             _set(msg)
 
         def _update_worker() -> None:
@@ -6688,6 +6722,7 @@ class RetroBoxLEDGui:
             state["busy"] = True
             btn_update.config(state="disabled")
             _set(ui["mode14_running"].format(s=0))
+            _show_alert()
             threading.Thread(target=_update_worker, daemon=True).start()
         btn_update.config(command=_update_clicked)
 
