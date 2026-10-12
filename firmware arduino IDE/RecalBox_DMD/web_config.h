@@ -3,7 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v96
+// Version actuelle : v97
+//
+// v97 — 2026-10-12 — safe-modify — Page d'accueil : les boutons « Enregistrer » et « Enreg. & Redemarrer » passent en BAS de page (apres le menu des sections) au lieu du milieu, dans la section Mode natif (firmware v280).
 //
 // v96 — 2026-10-12 — safe-modify — Bouton « Retour aux widgets » de la page Horloge place apres « Enregistrer » (meme ordre que les pages Lieu et Evenements : Enregistrer, Retour, Reprendre DMD) (firmware v279).
 //
@@ -1130,10 +1132,6 @@ body{position:relative}
 <div class="section" id="nativeSection">
 <h2 data-i18n="sec_native">&#x1F5A5; Mode Recalbox natif</h2>
 <div class="row"><label data-i18n="lbl_native">Mode Recalbox natif</label><span class="featinfo" onmouseenter="showFeatInfo('native')" onmouseleave="closeFeatInfo()">?</span><input id="recalbox_native_mode" type="checkbox"></div>
-<div class="btn-row">
-<button type="button" class="hbtn btn-save" onclick="saveDisplay(false)" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
-<button type="button" class="hbtn btn-reboot" onclick="saveDisplay(true)" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
-</div>
 </div>
 <div class="section">
 <a id="continueLink" class="continue" href="#"></a>
@@ -1146,6 +1144,10 @@ body{position:relative}
 <a class="btn" href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="menu_button">&#x1F518; Bouton</a>
 </div>
 <div class="small" data-i18n="small_hint">Page fractionn&eacute;e pour un chargement rapide et fiable sur ESP32.</div>
+</div>
+<div class="btn-row">
+<button type="button" class="hbtn btn-save" onclick="saveDisplay(false)" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
+<button type="button" class="hbtn btn-reboot" onclick="saveDisplay(true)" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
 </div>
 <div id="featInfoBackdrop" class="help-backdrop">
 <div class="help-box" onmouseenter="cancelCloseFeatInfo()" onmouseleave="closeFeatInfo()">
