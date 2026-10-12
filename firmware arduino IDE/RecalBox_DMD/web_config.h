@@ -3,7 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v99
+// Version actuelle : v100
+//
+// v100 — 2026-10-12 — safe-modify — WIDGET CITATIONS : page /config/quotes (themes par langue : liste, edition en zone de texte, import .txt, suppression, restauration des themes d'origine), envoi en flux par /upload (kind=quote, 64 Ko max), GET /quotes-list /quotes-get, POST /quotes-delete /quotes-restore ; choix du theme dans la page Widgets (deco_qtheme) ; RENOMMAGE : /config/widgets (ancienne adresse /config/deco conservee), config.ini [WIDGETS] / WIDGET_* (firmware v283).
 //
 // v99 — 2026-10-12 — safe-modify — Widget Citation (id 7, PROTOTYPE de defilement vertical) dans le tableau de la page Widgets ; DECO_ITEM_COUNT 8 (firmware v282).
 //
@@ -29,7 +31,7 @@
 // v87 — 2026-10-12 — safe-modify — DECOR -> WIDGETS : l'horloge devient le widget 0 (deco_mode_0 / deco_dur_0), onglet Horloge retire de la navigation (page /config/clock ouverte par « Choix d'horloge », sans activation / intervalle / duree), cycle regle dans la page Widgets (deco_trigger GIFs ou temps, clock_interval, clock_interval_min) ; /save n'accepte plus clock_enabled / clock_duration ; page Bouton : actions 3 et 11 (firmware v269).
 // v86 — 2026-10-12 — safe-modify — DECOR : options de sequence (deco_main_order, deco_add_mode, deco_add_count) (firmware v268).
 // v85 — 2026-10-12 — safe-modify — DECOR etape 2a : tableau des widgets (etat, duree, apercu), widget Date (id 1), /load /save deco_mode_N / deco_dur_N, section [DECO] de config.ini (firmware v267).
-// v84 — 2026-10-12 — safe-modify — DECOR etape 1 : nouvelle page /config/deco (coquille) (firmware v266).
+// v84 — 2026-10-12 — safe-modify — DECOR etape 1 : nouvelle page /config/widgets (coquille) (firmware v266).
 // v83 — 2026-10-12 — safe-modify — Lien « Bouton » place apres « Medias » dans la navigation et l'accueil (firmware v265).
 // v90 (suite) : messages « lancez la boite a outils PC ... Mode 9 » remplaces par « lancez l'application RecalBoxDMD_toolkit sur PC ... » (fr/en/es).
 // v90 (suite 2) : bouton « Telecharger la boite a outils » renomme « Telecharger RecalBoxDMD_toolkit » (fr/en/es).
@@ -974,6 +976,20 @@ extern uint8_t decoMainOrder, decoAddMode, decoAddCount, decoTrigMode;   // v86/
 extern float decoLat, decoLon;     // v91 -- position de l'ephemeride (page /config/place)
 extern String decoPlace;
 extern void decoStatsReset();   // v98 -- statistiques Recalbox (RecalBox_DMD.ino)
+extern String decoQuoteTheme;                       // v100 -- theme de citations ("" = tous)
+extern int decoQuotesRestore(const String &lang);   // v100 -- copie les themes d'origine sur la SD
+// v100 -- nom de theme sur : minuscules, [a-z0-9_-], espaces -> '-', 24 caracteres max (sert de nom de fichier)
+static String quoteSlug(const String &in)
+{
+  String o;
+  for (unsigned i = 0; i < in.length() && o.length() < 24; i++) {
+    char c = in[i];
+    if (c >= 'A' && c <= 'Z') c += 32;
+    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_') o += c;
+    else if (c == ' ') o += '-';
+  }
+  return o;
+}
 extern String decoEvName[DECO_EV_COUNT];     // v92
 extern uint32_t decoEvDate[DECO_EV_COUNT];   // YYYYMMDD, 0 = vide
 extern uint8_t decoEvYearly[DECO_EV_COUNT];
@@ -1026,6 +1042,7 @@ static String uploadErrorMsg;
 // courante, lu et remis a zero par handleWebConfigUpload() (appelee une
 // seule fois, apres la derniere part).
 static String uploadCurName;
+static bool uploadIsQuote = false;   // v100 -- envoi d'un theme de citations (/widgets/quotes/<langue>/<theme>.txt, 64 Ko max)
 static String uploadBatchResults;
 static int uploadBatchOkCount = 0;
 
@@ -1144,7 +1161,7 @@ body{position:relative}
 <a class="btn" href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="menu_basic">&#x1F4A1; Affichage</a>
 <a class="btn" href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="menu_playlist">&#x1F4BF; Playlist</a>
 <a class="btn" href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="menu_network">&#x1F4F6; Wi-Fi</a>
-<a class="btn" href="/config/deco" onclick="showPageLoadingOverlay()" data-i18n="menu_deco">&#x2728; Widgets &amp; Horloge</a>
+<a class="btn" href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="menu_deco">&#x2728; Widgets &amp; Horloge</a>
 <a class="btn" href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="menu_media">&#x1F4BF; M&eacute;dias</a>
 <a class="btn" href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="menu_button">&#x1F518; Bouton</a>
 </div>
@@ -1236,7 +1253,7 @@ function confirmLeave(proceed){
 const HOME_DRAFT_KEY='dmd_draft_home';
 function saveHomeDraft(){try{localStorage.setItem(HOME_DRAFT_KEY,JSON.stringify({brightness:document.getElementById('brightness').value,info:document.getElementById('silent_boot').checked?'0':'1',feat_vpinball_dmd:document.getElementById('feat_vpinball_dmd').checked?'1':'0',recalbox_native_mode:(document.getElementById('recalbox_native_mode')||{}).checked?'1':'0',feat_ra_window:(document.getElementById('feat_ra_window')||{}).checked?'1':'0'}));}catch(e){}}
 function loadHomeDraft(){try{const raw=localStorage.getItem(HOME_DRAFT_KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}
-const SECTIONS={basic:{url:'/config/basic',key:'cont_basic'},playlist:{url:'/config/playlist',key:'cont_playlist'},network:{url:'/config/network',key:'cont_network'},deco:{url:'/config/deco',key:'cont_deco'},button:{url:'/config/button',key:'cont_button'},media:{url:'/config/media',key:'cont_media'}};
+const SECTIONS={basic:{url:'/config/basic',key:'cont_basic'},playlist:{url:'/config/playlist',key:'cont_playlist'},network:{url:'/config/network',key:'cont_network'},deco:{url:'/config/widgets',key:'cont_deco'},button:{url:'/config/button',key:'cont_button'},media:{url:'/config/media',key:'cont_media'}};
 function updateContinueLink(){
   const last=localStorage.getItem('dmd_last_section');
   const a=document.getElementById('continueLink');
@@ -1456,7 +1473,7 @@ body{position:relative}
 <a href="/config/basic" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
-<a href="/config/deco" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
 <a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
@@ -1862,7 +1879,7 @@ body{position:relative}
 <a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
-<a href="/config/deco" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
 <a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
@@ -2262,7 +2279,7 @@ body{position:relative}
 <a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
-<a href="/config/deco" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
 <a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
@@ -2573,7 +2590,7 @@ body{position:relative}
 <a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
-<a href="/config/deco" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
 <a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
@@ -2603,7 +2620,7 @@ body{position:relative}
 </div>
 <div class="btn-row">
 <button type="submit" class="btn btn-save" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
-<a class="btn btn-del" href="/config/deco" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back_w">Retour aux widgets</a>
+<a class="btn btn-del" href="/config/widgets" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back_w">Retour aux widgets</a>
 <button type="button" class="btn btn-reboot" onclick="saveAndReboot()" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
 <button type="button" class="btn btn-del" onclick="doReboot()" data-i18n="btn_reboot">&#x1F504; Red&eacute;marrer</button>
 <button type="button" class="btn btn-resume" onclick="dmdResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
@@ -2887,7 +2904,7 @@ body{position:relative}
 <a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
-<a href="/config/deco" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
 <a href="/config/button" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
@@ -3089,7 +3106,7 @@ body{position:relative}
 <a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
-<a href="/config/deco" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
 <a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
@@ -3119,13 +3136,13 @@ body{position:relative}
 <div id="msg" class="msg"></div>
 <script>
 const PAGE_I18N={
-fr:{nav_home:'&#x1F3E0; Accueil',nav_basic:'&#x1F4A1; Affichage',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets &amp; Horloge',nav_media:'&#x1F4BF; Médias',nav_button:'&#x1F518; Bouton',title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'Le DMD joue une séquence à chaque déclenchement du cycle : un créneau principal (un seul élément parmi ceux réglés « à la place de »), puis les éléments réglés « en plus de ». L\'horloge est un widget comme les autres.',lbl_trig:'Déclencheur du cycle',tg0:'Nombre de GIFs',tg1:'Temps écoulé',lbl_every_gifs:'Tous les (GIFs)',lbl_every_min:'Toutes les (minutes)',cyc:'Cycle',every_gifs:'tous les {n} GIFs',every_min:'toutes les {n} min',inactive:'aucun élément actif : le cycle est arrêté',seq_main:'Créneau principal',seq_add:'Puis',clock:'Horloge',sec:'s',w0:'Horloge',w0d:'Thème, tirage aléatoire des thèmes, couleur Neon, fuseau horaire.',w1:'Date',w1d:'Jour, mois, numéro de semaine, jours fériés (français).',w2:'Éphéméride',w2d:'Lever et coucher du soleil, durée du jour, phase de la lune. Demande une position (bouton Lieu).',place_btn:'Lieu',w7:'Citation (prototype)',w7d:'Prototype : 3 citations intégrées en défilement vertical, pour juger la lisibilité. La durée est celle du texte.',w6:'Statistiques Recalbox',w6d:'Parties lancées aujourd\'hui et au total, jeu et système les plus joués (comptés par le DMD depuis son installation).',stats_reset:'Remettre à zéro',stats_confirm:'Effacer toutes les statistiques ?',stats_done:'Statistiques effacées',w3:'Compte à rebours',w3d:'Jours restants avant l\'événement le plus proche (bouton Événements).',w4:'Ambiance',w4d:'Animation décorative : plasma, pluie, étoiles ou jeu de la vie (l\'aperçu utilise le style affiché).',ev_btn:'Événements',amb0:'Aléatoire',amb1:'Plasma',amb2:'Pluie',amb3:'Étoiles',amb4:'Vie',w5:'Météo',w5d:'Température, mini/maxi et ciel (Open-Meteo, Internet requis). Position et nom : bouton Lieu.',m0:'Désactivé',m1:'À la place de',m2:'En plus de',dur:'Durée (s)',prev:'Aperçu',choose_clock:'Choix d\'horloge',lbl_main:'Créneau principal',mo0:'Aléatoire',mo1:'Dans l\'ordre (tourniquet)',hint_main:'Un seul élément par apparition du cycle, parmi ceux réglés « à la place de ».',lbl_add:'Éléments « en plus de »',am0:'Tous, dans l\'ordre',am1:'Aléatoire',hint_add:'En mode aléatoire : nombre d\'éléments affichés à chaque apparition, tirés parmi ceux réglés « en plus de ».',rr:'dans l\'ordre',rnd:'{n} au hasard parmi',save:'&#x1F4BE; Enregistrer',resume:'&#x25B6; Reprendre DMD',saved:'Enregistré',saving:'Enregistrement...',save_err:'Erreur d\'enregistrement',resumed:'DMD repris',load_err:'Impossible de charger la config',loading:'Chargement en cours...'},
-en:{nav_home:'&#x1F3E0; Home',nav_basic:'&#x1F4A1; Display',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets &amp; Clock',nav_media:'&#x1F4BF; Media',nav_button:'&#x1F518; Button',title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'The DMD plays a sequence each time the cycle fires: a main slot (a single item among those set « instead of »), then the items set « in addition to ». The clock is a widget like the others.',lbl_trig:'Cycle trigger',tg0:'Number of GIFs',tg1:'Elapsed time',lbl_every_gifs:'Every (GIFs)',lbl_every_min:'Every (minutes)',cyc:'Cycle',every_gifs:'every {n} GIFs',every_min:'every {n} min',inactive:'no active item: the cycle is stopped',seq_main:'Main slot',seq_add:'Then',clock:'Clock',sec:'s',w0:'Clock',w0d:'Theme, random theme draw, Neon color, time zone.',w1:'Date',w1d:'Day, month, week number, public holidays (French).',w2:'Ephemeris',w2d:'Sunrise and sunset, day length, moon phase. Needs a position (Place button).',place_btn:'Place',w7:'Quote (prototype)',w7d:'Prototype: 3 built-in quotes with vertical scrolling, to judge readability. The duration is that of the text.',w6:'Recalbox stats',w6d:'Games started today and in total, most played game and system (counted by the DMD since its installation).',stats_reset:'Reset',stats_confirm:'Erase all statistics?',stats_done:'Statistics erased',w3:'Countdown',w3d:'Days left before the nearest event (Events button).',w4:'Ambience',w4d:'Decorative animation: plasma, rain, stars or game of life (the preview uses the displayed style).',ev_btn:'Events',amb0:'Random',amb1:'Plasma',amb2:'Rain',amb3:'Stars',amb4:'Life',w5:'Weather',w5d:'Temperature, min/max and sky (Open-Meteo, Internet required). Position and name: Place button.',m0:'Disabled',m1:'Instead of',m2:'In addition to',dur:'Duration (s)',prev:'Preview',choose_clock:'Clock settings',lbl_main:'Main slot',mo0:'Random',mo1:'In order (round robin)',hint_main:'One item per cycle appearance, among those set « instead of ».',lbl_add:'« In addition to » items',am0:'All, in order',am1:'Random',hint_add:'In random mode: how many items are shown each time, drawn among those set « in addition to ».',rr:'in order',rnd:'{n} random among',save:'&#x1F4BE; Save',resume:'&#x25B6; Resume DMD',saved:'Saved',saving:'Saving...',save_err:'Save error',resumed:'DMD resumed',load_err:'Unable to load config',loading:'Loading...'},
-es:{nav_home:'&#x1F3E0; Inicio',nav_basic:'&#x1F4A1; Pantalla',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets y Reloj',nav_media:'&#x1F4BF; Medios',nav_button:'&#x1F518; Botón',title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'El DMD reproduce una secuencia cada vez que se activa el ciclo: un espacio principal (un solo elemento entre los marcados « en lugar de »), y después los marcados « además de ». El reloj es un widget como los demás.',lbl_trig:'Disparador del ciclo',tg0:'Número de GIFs',tg1:'Tiempo transcurrido',lbl_every_gifs:'Cada (GIFs)',lbl_every_min:'Cada (minutos)',cyc:'Ciclo',every_gifs:'cada {n} GIFs',every_min:'cada {n} min',inactive:'ningún elemento activo: el ciclo está parado',seq_main:'Espacio principal',seq_add:'Luego',clock:'Reloj',sec:'s',w0:'Reloj',w0d:'Tema, sorteo aleatorio de temas, color Neon, zona horaria.',w1:'Fecha',w1d:'Día, mes, número de semana, festivos (franceses).',w2:'Efemérides',w2d:'Amanecer y atardecer, duración del día, fase de la luna. Requiere una posición (botón Lugar).',place_btn:'Lugar',w7:'Cita (prototipo)',w7d:'Prototipo: 3 citas integradas con desplazamiento vertical, para juzgar la legibilidad. La duración es la del texto.',w6:'Estadísticas Recalbox',w6d:'Partidas iniciadas hoy y en total, juego y sistema más jugados (contadas por el DMD desde su instalación).',stats_reset:'Poner a cero',stats_confirm:'¿Borrar todas las estadísticas?',stats_done:'Estadísticas borradas',w3:'Cuenta atrás',w3d:'Días que faltan para el evento más próximo (botón Eventos).',w4:'Ambiente',w4d:'Animación decorativa: plasma, lluvia, estrellas o juego de la vida (la vista previa usa el estilo mostrado).',ev_btn:'Eventos',amb0:'Aleatorio',amb1:'Plasma',amb2:'Lluvia',amb3:'Estrellas',amb4:'Vida',w5:'Tiempo',w5d:'Temperatura, mín/máx y cielo (Open-Meteo, requiere Internet). Posición y nombre: botón Lugar.',m0:'Desactivado',m1:'En lugar de',m2:'Además de',dur:'Duración (s)',prev:'Vista previa',choose_clock:'Ajustes del reloj',lbl_main:'Espacio principal',mo0:'Aleatorio',mo1:'En orden (rotación)',hint_main:'Un solo elemento por aparición del ciclo, entre los marcados « en lugar de ».',lbl_add:'Elementos « además de »',am0:'Todos, en orden',am1:'Aleatorio',hint_add:'En modo aleatorio: cuántos elementos se muestran cada vez, sorteados entre los marcados « además de ».',rr:'en orden',rnd:'{n} al azar entre',save:'&#x1F4BE; Guardar',resume:'&#x25B6; Reanudar DMD',saved:'Guardado',saving:'Guardando...',save_err:'Error al guardar',resumed:'DMD reanudado',load_err:'No se pudo cargar la configuración',loading:'Cargando...'}
+fr:{nav_home:'&#x1F3E0; Accueil',nav_basic:'&#x1F4A1; Affichage',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets &amp; Horloge',nav_media:'&#x1F4BF; Médias',nav_button:'&#x1F518; Bouton',title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'Le DMD joue une séquence à chaque déclenchement du cycle : un créneau principal (un seul élément parmi ceux réglés « à la place de »), puis les éléments réglés « en plus de ». L\'horloge est un widget comme les autres.',lbl_trig:'Déclencheur du cycle',tg0:'Nombre de GIFs',tg1:'Temps écoulé',lbl_every_gifs:'Tous les (GIFs)',lbl_every_min:'Toutes les (minutes)',cyc:'Cycle',every_gifs:'tous les {n} GIFs',every_min:'toutes les {n} min',inactive:'aucun élément actif : le cycle est arrêté',seq_main:'Créneau principal',seq_add:'Puis',clock:'Horloge',sec:'s',w0:'Horloge',w0d:'Thème, tirage aléatoire des thèmes, couleur Neon, fuseau horaire.',w1:'Date',w1d:'Jour, mois, numéro de semaine, jours fériés (français).',w2:'Éphéméride',w2d:'Lever et coucher du soleil, durée du jour, phase de la lune. Demande une position (bouton Lieu).',place_btn:'Lieu',w7:'Citations',w7d:'Une citation ou devinette par passage, en défilement vertical, tirée d\'un thème (fichier texte). La durée est celle du texte. Thèmes : bouton Citations.',q_all:'Tous les thèmes',quotes_btn:'Citations',w6:'Statistiques Recalbox',w6d:'Parties lancées aujourd\'hui et au total, jeu et système les plus joués (comptés par le DMD depuis son installation).',stats_reset:'Remettre à zéro',stats_confirm:'Effacer toutes les statistiques ?',stats_done:'Statistiques effacées',w3:'Compte à rebours',w3d:'Jours restants avant l\'événement le plus proche (bouton Événements).',w4:'Ambiance',w4d:'Animation décorative : plasma, pluie, étoiles ou jeu de la vie (l\'aperçu utilise le style affiché).',ev_btn:'Événements',amb0:'Aléatoire',amb1:'Plasma',amb2:'Pluie',amb3:'Étoiles',amb4:'Vie',w5:'Météo',w5d:'Température, mini/maxi et ciel (Open-Meteo, Internet requis). Position et nom : bouton Lieu.',m0:'Désactivé',m1:'À la place de',m2:'En plus de',dur:'Durée (s)',prev:'Aperçu',choose_clock:'Choix d\'horloge',lbl_main:'Créneau principal',mo0:'Aléatoire',mo1:'Dans l\'ordre (tourniquet)',hint_main:'Un seul élément par apparition du cycle, parmi ceux réglés « à la place de ».',lbl_add:'Éléments « en plus de »',am0:'Tous, dans l\'ordre',am1:'Aléatoire',hint_add:'En mode aléatoire : nombre d\'éléments affichés à chaque apparition, tirés parmi ceux réglés « en plus de ».',rr:'dans l\'ordre',rnd:'{n} au hasard parmi',save:'&#x1F4BE; Enregistrer',resume:'&#x25B6; Reprendre DMD',saved:'Enregistré',saving:'Enregistrement...',save_err:'Erreur d\'enregistrement',resumed:'DMD repris',load_err:'Impossible de charger la config',loading:'Chargement en cours...'},
+en:{nav_home:'&#x1F3E0; Home',nav_basic:'&#x1F4A1; Display',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets &amp; Clock',nav_media:'&#x1F4BF; Media',nav_button:'&#x1F518; Button',title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'The DMD plays a sequence each time the cycle fires: a main slot (a single item among those set « instead of »), then the items set « in addition to ». The clock is a widget like the others.',lbl_trig:'Cycle trigger',tg0:'Number of GIFs',tg1:'Elapsed time',lbl_every_gifs:'Every (GIFs)',lbl_every_min:'Every (minutes)',cyc:'Cycle',every_gifs:'every {n} GIFs',every_min:'every {n} min',inactive:'no active item: the cycle is stopped',seq_main:'Main slot',seq_add:'Then',clock:'Clock',sec:'s',w0:'Clock',w0d:'Theme, random theme draw, Neon color, time zone.',w1:'Date',w1d:'Day, month, week number, public holidays (French).',w2:'Ephemeris',w2d:'Sunrise and sunset, day length, moon phase. Needs a position (Place button).',place_btn:'Place',w7:'Quotes',w7d:'One quote or riddle per run, scrolling vertically, drawn from a theme (text file). The duration is that of the text. Themes: Quotes button.',q_all:'All themes',quotes_btn:'Quotes',w6:'Recalbox stats',w6d:'Games started today and in total, most played game and system (counted by the DMD since its installation).',stats_reset:'Reset',stats_confirm:'Erase all statistics?',stats_done:'Statistics erased',w3:'Countdown',w3d:'Days left before the nearest event (Events button).',w4:'Ambience',w4d:'Decorative animation: plasma, rain, stars or game of life (the preview uses the displayed style).',ev_btn:'Events',amb0:'Random',amb1:'Plasma',amb2:'Rain',amb3:'Stars',amb4:'Life',w5:'Weather',w5d:'Temperature, min/max and sky (Open-Meteo, Internet required). Position and name: Place button.',m0:'Disabled',m1:'Instead of',m2:'In addition to',dur:'Duration (s)',prev:'Preview',choose_clock:'Clock settings',lbl_main:'Main slot',mo0:'Random',mo1:'In order (round robin)',hint_main:'One item per cycle appearance, among those set « instead of ».',lbl_add:'« In addition to » items',am0:'All, in order',am1:'Random',hint_add:'In random mode: how many items are shown each time, drawn among those set « in addition to ».',rr:'in order',rnd:'{n} random among',save:'&#x1F4BE; Save',resume:'&#x25B6; Resume DMD',saved:'Saved',saving:'Saving...',save_err:'Save error',resumed:'DMD resumed',load_err:'Unable to load config',loading:'Loading...'},
+es:{nav_home:'&#x1F3E0; Inicio',nav_basic:'&#x1F4A1; Pantalla',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets y Reloj',nav_media:'&#x1F4BF; Medios',nav_button:'&#x1F518; Botón',title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'El DMD reproduce una secuencia cada vez que se activa el ciclo: un espacio principal (un solo elemento entre los marcados « en lugar de »), y después los marcados « además de ». El reloj es un widget como los demás.',lbl_trig:'Disparador del ciclo',tg0:'Número de GIFs',tg1:'Tiempo transcurrido',lbl_every_gifs:'Cada (GIFs)',lbl_every_min:'Cada (minutos)',cyc:'Ciclo',every_gifs:'cada {n} GIFs',every_min:'cada {n} min',inactive:'ningún elemento activo: el ciclo está parado',seq_main:'Espacio principal',seq_add:'Luego',clock:'Reloj',sec:'s',w0:'Reloj',w0d:'Tema, sorteo aleatorio de temas, color Neon, zona horaria.',w1:'Fecha',w1d:'Día, mes, número de semana, festivos (franceses).',w2:'Efemérides',w2d:'Amanecer y atardecer, duración del día, fase de la luna. Requiere una posición (botón Lugar).',place_btn:'Lugar',w7:'Citas',w7d:'Una cita o adivinanza por pasada, con desplazamiento vertical, de un tema (archivo de texto). La duración es la del texto. Temas: botón Citas.',q_all:'Todos los temas',quotes_btn:'Citas',w6:'Estadísticas Recalbox',w6d:'Partidas iniciadas hoy y en total, juego y sistema más jugados (contadas por el DMD desde su instalación).',stats_reset:'Poner a cero',stats_confirm:'¿Borrar todas las estadísticas?',stats_done:'Estadísticas borradas',w3:'Cuenta atrás',w3d:'Días que faltan para el evento más próximo (botón Eventos).',w4:'Ambiente',w4d:'Animación decorativa: plasma, lluvia, estrellas o juego de la vida (la vista previa usa el estilo mostrado).',ev_btn:'Eventos',amb0:'Aleatorio',amb1:'Plasma',amb2:'Lluvia',amb3:'Estrellas',amb4:'Vida',w5:'Tiempo',w5d:'Temperatura, mín/máx y cielo (Open-Meteo, requiere Internet). Posición y nombre: botón Lugar.',m0:'Desactivado',m1:'En lugar de',m2:'Además de',dur:'Duración (s)',prev:'Vista previa',choose_clock:'Ajustes del reloj',lbl_main:'Espacio principal',mo0:'Aleatorio',mo1:'En orden (rotación)',hint_main:'Un solo elemento por aparición del ciclo, entre los marcados « en lugar de ».',lbl_add:'Elementos « además de »',am0:'Todos, en orden',am1:'Aleatorio',hint_add:'En modo aleatorio: cuántos elementos se muestran cada vez, sorteados entre los marcados « además de ».',rr:'en orden',rnd:'{n} al azar entre',save:'&#x1F4BE; Guardar',resume:'&#x25B6; Reanudar DMD',saved:'Guardado',saving:'Guardando...',save_err:'Error al guardar',resumed:'DMD reanudado',load_err:'No se pudo cargar la configuración',loading:'Cargando...'}
 };
 const WIDGETS=[0,1,2,3,4,5,6,7];   // identifiants (0 = horloge ; voir DECO_ITEM_COUNT dans le firmware)
-const GK={deco_amb:'0',deco_trigger:'0',clock_interval:'10',clock_interval_min:'5',deco_main_order:'0',deco_add_mode:'0',deco_add_count:'1'};
-let currentLang='fr',D=null,V={};
+const GK={deco_qtheme:'',deco_amb:'0',deco_trigger:'0',clock_interval:'10',clock_interval_min:'5',deco_main_order:'0',deco_add_mode:'0',deco_add_count:'1'};
+let currentLang='fr',D=null,V={},QT=[];
 function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
 function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
 function tr(k){return (PAGE_I18N[currentLang]&&PAGE_I18N[currentLang][k])||PAGE_I18N.fr[k]||k;}
@@ -3154,9 +3171,14 @@ function buildRows(){
     n.value=V['deco_dur_'+id]||'8';n.oninput=function(){V[n.id]=n.value;sum();};r.appendChild(n);
     const p=document.createElement(id===0?'a':'button');p.className='btn btn-del';p.style.cssText='margin-left:6px;padding:8px 12px;text-decoration:none';
     if(id===0){p.href='/config/clock';p.textContent=tr('choose_clock');p.onclick=showPageLoadingOverlay;}
-    else{p.type='button';p.textContent=tr('prev');p.onclick=function(){fetch('/clock-preview',{method:'POST',body:'theme=w'+id+':'+(V.deco_amb||'0')+':'+(V['deco_dur_'+id]||'8'),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});};}
+    else{p.type='button';p.textContent=tr('prev');p.onclick=function(){fetch('/clock-preview',{method:'POST',body:'theme=w'+id+':'+(V.deco_amb||'0')+':'+(V['deco_dur_'+id]||'8')+':'+(V.deco_qtheme||''),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});};}
     r.appendChild(p);
     if(id===3){const q=document.createElement('a');q.className='btn btn-del';q.style.cssText='margin-left:6px;padding:8px 12px;text-decoration:none';q.href='/config/events';q.textContent=tr('ev_btn');q.onclick=showPageLoadingOverlay;r.appendChild(q);}
+    if(id===7){const qs=document.createElement('select');qs.id='deco_qtheme';qs.style.cssText='margin-left:6px;flex:0 0 130px;min-width:0';
+      const o0=document.createElement('option');o0.value='';o0.textContent=tr('q_all');qs.appendChild(o0);
+      QT.forEach(function(n){const o=document.createElement('option');o.value=n;o.textContent=n;qs.appendChild(o);});
+      qs.value=V.deco_qtheme||'';qs.onchange=function(){V.deco_qtheme=qs.value;};r.appendChild(qs);
+      const q=document.createElement('a');q.className='btn btn-del';q.style.cssText='margin-left:6px;padding:8px 12px;text-decoration:none';q.href='/config/quotes';q.textContent=tr('quotes_btn');q.onclick=showPageLoadingOverlay;r.appendChild(q);}
     if(id===6){const q=document.createElement('button');q.type='button';q.className='btn btn-del';q.style.cssText='margin-left:6px;padding:8px 12px';q.textContent=tr('stats_reset');q.onclick=function(){if(confirm(tr('stats_confirm')))fetch('/stats-reset',{method:'POST'}).then(function(){msgLocal(tr('stats_done'),true);}).catch(function(){msgLocal(tr('save_err'),false);});};r.appendChild(q);}
     if(id===4){const a=document.createElement('select');a.id='deco_amb';a.style.cssText='margin-left:6px;flex:0 0 110px;min-width:0';for(let k=0;k<5;k++){const o=document.createElement('option');o.value=k;o.textContent=tr('amb'+k);a.appendChild(o);}a.value=V.deco_amb||'0';a.onchange=function(){V.deco_amb=a.value;};r.appendChild(a);}
     if(id===2||id===5){const q=document.createElement('a');q.className='btn btn-del';q.style.cssText='margin-left:6px;padding:8px 12px;text-decoration:none';q.href='/config/place';q.textContent=tr('place_btn');q.onclick=showPageLoadingOverlay;r.appendChild(q);}
@@ -3194,11 +3216,12 @@ function saveDeco(){
   fetch('/save',{method:'POST',body:p,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>msg(x.includes('OK')?tr('saving'):x,x.includes('OK'))).catch(()=>msgLocal(tr('save_err'),false));
 }
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
+function loadQT(){fetch('/quotes-list?lang='+currentLang).then(r=>r.json()).then(function(L){QT=L.map(function(x){return x.n;});buildRows();}).catch(function(){});}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
 function loadConfig(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json()).then(d=>{D=d;
   WIDGETS.forEach(function(id){V['deco_mode_'+id]=d['deco_mode_'+id]||'0';V['deco_dur_'+id]=d['deco_dur_'+id]||'8';});
   Object.keys(GK).forEach(function(k){let v=d[k];if(v===undefined||v==='')v=GK[k];if((k==='clock_interval'||k==='clock_interval_min')&&!(Number(v)>=1))v=GK[k];V[k]=v;});
-  render();}).catch(()=>msgLocal(tr('load_err'),false));}
+  render();loadQT();}).catch(()=>msgLocal(tr('load_err'),false));}
 localStorage.setItem('dmd_last_section','deco');
 fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
@@ -3252,7 +3275,7 @@ body{position:relative}
 <a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
-<a href="/config/deco" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
 <a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
@@ -3270,7 +3293,7 @@ body{position:relative}
 </div>
 <div class="btn-row">
 <button type="button" class="btn btn-save" onclick="savePlace()" data-i18n="save">Enregistrer</button>
-<a class="btn btn-del" href="/config/deco" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back">Retour</a>
+<a class="btn btn-del" href="/config/widgets" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back">Retour</a>
 <button type="button" class="btn btn-resume" onclick="resumeDmd()" data-i18n="resume">Reprendre DMD</button>
 </div>
 <div id="msg" class="msg"></div>
@@ -3381,7 +3404,7 @@ body{position:relative}
 <a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
-<a href="/config/deco" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
 <a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
@@ -3392,7 +3415,7 @@ body{position:relative}
 <div class="section" id="evbox"></div>
 <div class="btn-row">
 <button type="button" class="btn btn-save" onclick="saveEv()" data-i18n="save">Enregistrer</button>
-<a class="btn btn-del" href="/config/deco" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back">Retour</a>
+<a class="btn btn-del" href="/config/widgets" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back">Retour</a>
 <button type="button" class="btn btn-resume" onclick="resumeDmd()" data-i18n="resume">Reprendre DMD</button>
 </div>
 <div id="msg" class="msg"></div>
@@ -3468,6 +3491,134 @@ fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);
 </body>
 </html>
 )rawliteral";
+
+static const char WEB_CONFIG_QUOTES_HTML[] PROGMEM = R"rawliteral(
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecalBox DMD - Citations</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
+h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
+.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
+.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
+.topnav a.active{background:#8ab4f8;color:#1a1a2e}
+.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
+.row label{flex:0 0 150px;font-size:14px;color:#aaa}
+.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
+.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
+.row input[type=color]{flex:0 0 60px;padding:2px}
+.hint{flex:0 0 calc(100% - 150px);font-size:11px;color:#666;margin-top:2px;margin-left:150px}
+.btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+.btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
+.btn-save{background:#ffd146;color:#1a1a2e}
+.btn-reboot{background:#e63946;color:#fff}
+.btn-resume{background:#2d6a4f;color:#fff}
+.btn-del{background:#555;color:#fff}
+.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.ok{background:#2d6a4f;color:#d8f3dc}
+.err{background:#6b0f0f;color:#ffcccc}
+#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
+body{position:relative}
+#pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
+#pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
+@keyframes pgspin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="pageLoadingOverlay"><div class="pgspin"></div><div data-i18n="loading">Chargement en cours...</div></div>
+<select id="langSelect" onchange="setLang(this.value)"><option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option></select>
+<div class="topnav">
+<a href="/" onclick="showPageLoadingOverlay()" data-i18n="nav_home">&#x1F3E0; Accueil</a>
+<a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
+<a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
+<a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
+</div>
+<h1 data-i18n="h1">Citations</h1>
+<div class="section"><p style="font-size:14px;line-height:1.5" data-i18n="intro"></p></div>
+<div class="section">
+<div style="font-size:13px;color:#8ab4f8;margin-bottom:6px" data-i18n="lbl_themes">Thèmes</div>
+<div id="tlist"></div>
+<div class="btn-row" style="margin:10px 0 0"><button type="button" class="btn btn-del" onclick="restore()" data-i18n="btn_restore">Restaurer</button></div>
+</div>
+<div class="section">
+<div class="row"><label for="qname" data-i18n="lbl_name">Nom</label><input id="qname" type="text" maxlength="24"></div>
+<div class="row"><label data-i18n="lbl_text">Citations</label><textarea id="qtext" rows="10" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px;font-family:inherit" oninput="count()"></textarea></div>
+<div class="row"><label></label><span id="qcount" style="font-size:12px;color:#aaa"></span><button type="button" class="btn btn-del" style="margin-left:auto;padding:8px 12px" onclick="$('qfile').click()" data-i18n="btn_import">Importer</button><input id="qfile" type="file" accept=".txt,text/plain" style="display:none" onchange="pickFile(event)"></div>
+</div>
+<div class="btn-row">
+<button type="button" class="btn btn-save" onclick="saveQ()" data-i18n="save">Enregistrer</button>
+<a class="btn btn-del" href="/config/widgets" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back">Retour</a>
+<button type="button" class="btn btn-resume" onclick="resumeDmd()" data-i18n="resume">Reprendre DMD</button>
+</div>
+<div id="msg" class="msg"></div>
+<script>
+const PAGE_I18N={
+fr:{nav_home:'&#x1F3E0; Accueil',nav_basic:'&#x1F4A1; Affichage',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets &amp; Horloge',nav_media:'&#x1F4BF; Médias',nav_button:'&#x1F518; Bouton',title:'RecalBox DMD - Citations',h1:'Citations',intro:'Chaque thème est un fichier texte : une citation par ligne. « texte | auteur » affiche l\'auteur ; si le texte finit par « ? », la suite est une réponse révélée après une pause (devinette). Les accents sont convertis (la police n\'en a pas). Vous pouvez aussi déposer des fichiers .txt dans /widgets/quotes/<langue>/ sur la carte SD.',lbl_themes:'Thèmes de la langue',none:'Aucun thème.',edit:'Modifier',delb:'Supprimer',del_confirm:'Supprimer le thème « {n} » ?',lbl_name:'Nom du thème',ph_name:'ex. blagues',lbl_text:'Citations (une par ligne)',lines:'citation(s)',btn_import:'Importer un fichier .txt',btn_restore:'Restaurer les thèmes d\'origine',restore_confirm:'Réécrire les thèmes d\'origine (les fichiers du même nom seront remplacés) ?',need_name:'Donnez un nom au thème.',too_big:'Texte trop long (64 Ko maximum).',empty:'Aucune citation à enregistrer.',saved_ok:'Thème enregistré',back:'Retour aux widgets',save:'&#x1F4BE; Enregistrer',resume:'&#x25B6; Reprendre DMD',saving:'Enregistrement...',save_err:'Erreur d\'enregistrement',resumed:'DMD repris',load_err:'Impossible de charger',loading:'Chargement en cours...'},
+en:{nav_home:'&#x1F3E0; Home',nav_basic:'&#x1F4A1; Display',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets &amp; Clock',nav_media:'&#x1F4BF; Media',nav_button:'&#x1F518; Button',title:'RecalBox DMD - Quotes',h1:'Quotes',intro:'Each theme is a text file: one quote per line. « text | author » shows the author; if the text ends with « ? », the rest is an answer revealed after a pause (riddle). Accents are converted (the font has none). You can also drop .txt files into /widgets/quotes/<language>/ on the SD card.',lbl_themes:'Themes for this language',none:'No theme.',edit:'Edit',delb:'Delete',del_confirm:'Delete theme « {n} »?',lbl_name:'Theme name',ph_name:'e.g. jokes',lbl_text:'Quotes (one per line)',lines:'quote(s)',btn_import:'Import a .txt file',btn_restore:'Restore the original themes',restore_confirm:'Rewrite the original themes (files with the same name will be replaced)?',need_name:'Give the theme a name.',too_big:'Text too long (64 KB maximum).',empty:'No quote to save.',saved_ok:'Theme saved',back:'Back to widgets',save:'&#x1F4BE; Save',resume:'&#x25B6; Resume DMD',saving:'Saving...',save_err:'Save error',resumed:'DMD resumed',load_err:'Unable to load',loading:'Loading...'},
+es:{nav_home:'&#x1F3E0; Inicio',nav_basic:'&#x1F4A1; Pantalla',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets y Reloj',nav_media:'&#x1F4BF; Medios',nav_button:'&#x1F518; Botón',title:'RecalBox DMD - Citas',h1:'Citas',intro:'Cada tema es un archivo de texto: una cita por línea. « texto | autor » muestra el autor; si el texto termina en « ? », lo que sigue es una respuesta revelada tras una pausa (adivinanza). Los acentos se convierten (la fuente no los tiene). También puede copiar archivos .txt en /widgets/quotes/<idioma>/ de la tarjeta SD.',lbl_themes:'Temas del idioma',none:'Ningún tema.',edit:'Editar',delb:'Borrar',del_confirm:'¿Borrar el tema « {n} »?',lbl_name:'Nombre del tema',ph_name:'p. ej. chistes',lbl_text:'Citas (una por línea)',lines:'cita(s)',btn_import:'Importar un archivo .txt',btn_restore:'Restaurar los temas de origen',restore_confirm:'¿Reescribir los temas de origen (se reemplazarán los archivos del mismo nombre)?',need_name:'Dé un nombre al tema.',too_big:'Texto demasiado largo (64 KB máximo).',empty:'Ninguna cita que guardar.',saved_ok:'Tema guardado',back:'Volver a los widgets',save:'&#x1F4BE; Guardar',resume:'&#x25B6; Reanudar DMD',saving:'Guardando...',save_err:'Error al guardar',resumed:'DMD reanudado',load_err:'No se pudo cargar',loading:'Cargando...'}
+};
+let currentLang='fr';
+function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
+function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
+function tr(k){return (PAGE_I18N[currentLang]&&PAGE_I18N[currentLang][k])||PAGE_I18N.fr[k]||k;}
+function $(i){return document.getElementById(i);}
+function stripAccents(s){return s.normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/[^ -~]/g,'?');}
+function ascii(s){return stripAccents(s.replace(/[\u2018\u2019]/g,"'").replace(/[\u2013\u2014]/g,'-').replace(/[\u201C\u201D\u00AB\u00BB]/g,'"').replace(/\u0153/g,'oe').replace(/\u0152/g,'OE'));}
+function slug(s){return stripAccents(s).toLowerCase().replace(/[^a-z0-9_ -]/g,'').trim().replace(/ +/g,'-').substring(0,24);}
+function msgLocal(t,ok){const el=$('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';clearTimeout(window._mt);window._mt=setTimeout(()=>{el.style.display='none';},4000);}
+function msg(t,ok){msgLocal(t,ok);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(t),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
+function count(){const n=$('qtext').value.split(/\r?\n/).filter(function(l){const x=l.trim();return x&&x[0]!=='#';}).length;$('qcount').textContent=n+' '+tr('lines');}
+function refresh(){
+  fetch('/quotes-list?lang='+currentLang).then(r=>r.json()).then(function(L){
+    const box=$('tlist');box.innerHTML='';
+    if(!L.length){box.textContent=tr('none');return;}
+    L.forEach(function(x){
+      const r=document.createElement('div');r.className='row';
+      const s=document.createElement('span');s.style.cssText='flex:1;font-size:14px';s.textContent=x.n+'  ('+Math.max(1,Math.round(x.s/1024))+' Ko)';r.appendChild(s);
+      const e=document.createElement('button');e.type='button';e.className='btn btn-del';e.style.cssText='padding:6px 10px;margin-left:6px';e.textContent=tr('edit');e.onclick=function(){edit(x.n);};r.appendChild(e);
+      const d=document.createElement('button');d.type='button';d.className='btn btn-reboot';d.style.cssText='padding:6px 10px;margin-left:6px';d.textContent=tr('delb');d.onclick=function(){del(x.n);};r.appendChild(d);
+      box.appendChild(r);
+    });
+  }).catch(function(){$('tlist').textContent=tr('load_err');});
+}
+function edit(n){fetch('/quotes-get?lang='+currentLang+'&name='+encodeURIComponent(n)).then(r=>r.text()).then(function(t){$('qname').value=n;$('qtext').value=t;count();window.scrollTo(0,document.body.scrollHeight);}).catch(function(){msgLocal(tr('load_err'),false);});}
+function del(n){if(!confirm(tr('del_confirm').replace('{n}',n)))return;fetch('/quotes-delete',{method:'POST',body:new URLSearchParams({lang:currentLang,name:n}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(refresh).catch(function(){msgLocal(tr('save_err'),false);});}
+function restore(){if(!confirm(tr('restore_confirm')))return;fetch('/quotes-restore',{method:'POST',body:new URLSearchParams({lang:currentLang}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(function(x){msgLocal(x.indexOf('OK')===0?tr('saved_ok'):x,x.indexOf('OK')===0);refresh();}).catch(function(){msgLocal(tr('save_err'),false);});}
+function pickFile(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=function(){$('qtext').value=r.result;if(!$('qname').value)$('qname').value=slug(f.name.replace(/\.txt$/i,''));count();};r.readAsText(f);ev.target.value='';}
+function saveQ(){
+  const name=slug($('qname').value);if(!name){msgLocal(tr('need_name'),false);return;}
+  const lines=$('qtext').value.split(/\r?\n/).map(function(l){return ascii(l).trim().substring(0,300);}).filter(function(l){return l.length>0;});
+  if(!lines.length){msgLocal(tr('empty'),false);return;}
+  const body=lines.join('\n')+'\n';if(body.length>65000){msgLocal(tr('too_big'),false);return;}
+  msg(tr('saving'),true);
+  const fd=new FormData();fd.append('kind','quote');fd.append('lang',currentLang);fd.append('dir',name);fd.append('file',new Blob([body],{type:'text/plain'}),name+'.txt');
+  fetch('/upload',{method:'POST',body:fd}).then(r=>r.json()).then(function(j){const ok=j&&j.ok>0;msg(ok?tr('saved_ok'):tr('save_err'),ok);$('qname').value=name;refresh();}).catch(function(){msgLocal(tr('save_err'),false);});
+}
+function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
+function render(){document.documentElement.lang=currentLang;document.title=tr('title');document.querySelectorAll('[data-i18n]').forEach(function(el){el.innerHTML=tr(el.dataset.i18n);});$('langSelect').value=currentLang;$('qname').placeholder=tr('ph_name');count();refresh();}
+function applyLang(backend){
+  const s=localStorage.getItem('dmd_lang');
+  if(s&&PAGE_I18N[s])currentLang=s;else if(backend&&PAGE_I18N[backend])currentLang=backend;else{const n=(navigator.language||'').substring(0,2);currentLang=PAGE_I18N[n]?n:'fr';}
+  render();
+}
+function setLang(c){localStorage.setItem('dmd_lang',c);$('qname').value='';$('qtext').value='';applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
+function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
+localStorage.setItem('dmd_last_section','deco');
+fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);}).catch(()=>{applyLang();}).finally(hidePageLoadingOverlay);
+</script>
+<script src="/native.js"></script>
+</body>
+</html>
+)rawliteral";
+
 
 
 
@@ -3558,7 +3709,7 @@ body{position:relative}
 <a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
 <a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
 <a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
-<a href="/config/deco" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
 <a href="/config/media" onclick="showPageLoadingOverlay()" class="active" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
 <a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
 </div>
@@ -4188,6 +4339,7 @@ static void handleWebConfigLoad()
   json += ",\"btn_act_vlong\":\"" + String(btnActVLong) + "\"";
   json += ",\"btn_long_ms\":\"" + String(btnLongMs) + "\"";
   json += ",\"btn_vlong_ms\":\"" + String(btnVLongMs) + "\"";
+  json += ",\"deco_qtheme\":\"" + jsonEscape(decoQuoteTheme) + "\"";   // v100
   json += ",\"deco_amb\":\"" + String(decoAmbStyle) + "\"";   // v92
   for (int i = 0; i < DECO_EV_COUNT; i++) {
     String v = "";
@@ -5481,6 +5633,12 @@ static void handleWebConfigUploadFile()
       return;
     }
     if (uploadCurName.length() == 0) { uploadErrorMsg = "ERR: nom fichier invalide"; return; }
+    uploadIsQuote = (webServer->arg("kind") == "quote");   // v100
+    if (uploadIsQuote) {
+      const String lg = webServer->arg("lang"); const String th = quoteSlug(uploadDir);
+      if (!(lg == "fr" || lg == "en" || lg == "es") || th.length() == 0) { uploadErrorMsg = "ERR: theme invalide"; uploadIsQuote = false; return; }
+      uploadDir = th; uploadCurName = th + ".txt";
+    }
     // Garde heap critique (reintroduite v42 -- perdue lors de la refonte
     // multi-fichiers, voir v91 historique + crash reel v41) : sans ce garde,
     // un heap deja au plus bas au moment du SD.open() plus bas peut faire
@@ -5502,6 +5660,12 @@ static void handleWebConfigUploadFile()
     }
     String path = "/gifs/" + uploadDir + "/" + uploadCurName;
     String dirPath = "/gifs/" + uploadDir;
+    if (uploadIsQuote) {   // v100
+      const String lg = webServer->arg("lang");
+      path = "/widgets/quotes/" + lg + "/" + uploadCurName; dirPath = "/widgets/quotes/" + lg;
+      if (!SD.exists("/widgets")) SD.mkdir("/widgets");
+      if (!SD.exists("/widgets/quotes")) SD.mkdir("/widgets/quotes");
+    }
     if (!SD.exists(dirPath.c_str())) {
       // Le JS appelle /create-folder avant le premier fichier -- ce cas ne
       // devrait normalement plus se produire. Filet de securite minimal
@@ -5530,8 +5694,11 @@ static void handleWebConfigUploadFile()
     Serial.println("[WEB] Upload start: " + path);
   } else if (upload.status == UPLOAD_FILE_WRITE) {
     if (uploadFile) {
-      uploadFile.write(upload.buf, upload.currentSize);
-      uploadTotalBytes += upload.currentSize;
+      if (uploadIsQuote && uploadTotalBytes >= 65536) { /* v100 : theme de citations limite a 64 Ko, le reste est ignore */ }
+      else {
+        uploadFile.write(upload.buf, upload.currentSize);
+        uploadTotalBytes += upload.currentSize;
+      }
       delay(1);
     }
   } else if (upload.status == UPLOAD_FILE_END) {
@@ -5650,7 +5817,8 @@ static void handleWebConfigSave()
   if (webServer->hasArg("btn_act_vlong"))   { int v = webServer->arg("btn_act_vlong").toInt();  if (v >= 0 && v <= BTN_ACT_MAX) btnActVLong = v; }
   if (webServer->hasArg("btn_long_ms"))     { int v = webServer->arg("btn_long_ms").toInt();    if (v >= 500 && v <= 5000) btnLongMs = v; }
   if (webServer->hasArg("btn_vlong_ms"))    { int v = webServer->arg("btn_vlong_ms").toInt();   if (v >= 3000 && v <= 30000) btnVLongMs = v; }
-  // v85 -- decor (page /config/deco)
+  // v85 -- decor (page /config/widgets)
+  if (webServer->hasArg("deco_qtheme"))      decoQuoteTheme = quoteSlug(webServer->arg("deco_qtheme"));   // v100
   if (webServer->hasArg("deco_amb"))         { int v = webServer->arg("deco_amb").toInt(); if (v >= 0 && v <= 4) decoAmbStyle = (uint8_t)v; }   // v92
   for (int i = 0; i < DECO_EV_COUNT; i++) {
     String k = "deco_ev_" + String(i + 1);
@@ -5763,13 +5931,14 @@ static void handleWebConfigSave()
   f.println("BTN_ACT_SHORT=" + String(btnActShort)); f.println("BTN_ACT_DOUBLE=" + String(btnActDouble));
   f.println("BTN_ACT_LONG=" + String(btnActLong)); f.println("BTN_ACT_VLONG=" + String(btnActVLong));
   f.println("BTN_LONG_MS=" + String(btnLongMs)); f.println("BTN_VLONG_MS=" + String(btnVLongMs));
-  f.println(); f.println("# Decor (page /config/deco) : DECO_MODE_n 0=off 1=a la place de l'horloge 2=en plus ; DECO_DUR_n en secondes");
-  f.println("[DECO]");
-  f.println("DECO_AMB=" + String(decoAmbStyle));   // v92
-  for (int i = 0; i < DECO_EV_COUNT; i++) if (decoEvDate[i] && decoEvName[i].length()) f.println("DECO_EV_" + String(i + 1) + "=" + decoEvName[i] + "|" + String((unsigned long)decoEvDate[i]) + "|" + String(decoEvYearly[i] ? 1 : 0));
-  f.println("DECO_LAT=" + String(decoLat, 4)); f.println("DECO_LON=" + String(decoLon, 4)); f.println("DECO_PLACE=" + decoPlace);   // v91
-  f.println("DECO_TRIGGER=" + String(decoTrigMode)); f.println("DECO_MAIN_ORDER=" + String(decoMainOrder)); f.println("DECO_ADD_MODE=" + String(decoAddMode)); f.println("DECO_ADD_COUNT=" + String(decoAddCount));   // v86
-  for (int i = 0; i < DECO_ITEM_COUNT; i++) { f.println("DECO_MODE_" + String(i) + "=" + String(decoMode[i])); f.println("DECO_DUR_" + String(i) + "=" + String(decoDur[i])); }
+  f.println(); f.println("# Decor (page /config/widgets) : DECO_MODE_n 0=off 1=a la place de l'horloge 2=en plus ; DECO_DUR_n en secondes");
+  f.println("[WIDGETS]");
+  f.println("WIDGET_QTHEME=" + decoQuoteTheme);   // v100
+  f.println("WIDGET_AMB=" + String(decoAmbStyle));   // v92
+  for (int i = 0; i < DECO_EV_COUNT; i++) if (decoEvDate[i] && decoEvName[i].length()) f.println("WIDGET_EV_" + String(i + 1) + "=" + decoEvName[i] + "|" + String((unsigned long)decoEvDate[i]) + "|" + String(decoEvYearly[i] ? 1 : 0));
+  f.println("WIDGET_LAT=" + String(decoLat, 4)); f.println("WIDGET_LON=" + String(decoLon, 4)); f.println("WIDGET_PLACE=" + decoPlace);   // v91
+  f.println("WIDGET_TRIGGER=" + String(decoTrigMode)); f.println("WIDGET_MAIN_ORDER=" + String(decoMainOrder)); f.println("WIDGET_ADD_MODE=" + String(decoAddMode)); f.println("WIDGET_ADD_COUNT=" + String(decoAddCount));   // v86
+  for (int i = 0; i < DECO_ITEM_COUNT; i++) { f.println("WIDGET_MODE_" + String(i) + "=" + String(decoMode[i])); f.println("WIDGET_DUR_" + String(i) + "=" + String(decoDur[i])); }
   f.println();
   // first_boot ne passe a 0 QUE si la config est reellement complete
   // (playlist par defaut ET IP Recalbox renseignees) -- bug corrige
@@ -6476,6 +6645,62 @@ static void handleWebConfigNetworkPage()
   sendGzipHtml(WEB_CONFIG_NETWORK_HTML_GZ, WEB_CONFIG_NETWORK_HTML_GZ_LEN);
 }
 
+// v100 -- citations : liste / lecture / suppression / restauration des themes (/widgets/quotes/<langue>/<theme>.txt)
+static bool quoteLangOk(const String &l) { return l == "fr" || l == "en" || l == "es"; }
+static void handleQuotesList()
+{
+  const String lg = webServer->arg("lang");
+  if (!quoteLangOk(lg)) { webServer->send(400, "text/plain", "ERR: langue"); return; }
+  String json = "[";
+  const String d = "/widgets/quotes/" + lg;
+  File dir = SD.open(d.c_str());
+  if (dir && dir.isDirectory()) {
+    int n = 0;
+    for (File e = dir.openNextFile(); e && n < 24; e = dir.openNextFile()) {
+      if (!e.isDirectory()) {
+        String nm = e.name(); const int sl = nm.lastIndexOf('/'); if (sl >= 0) nm = nm.substring(sl + 1);
+        if (nm.endsWith(".txt") && nm.length() > 4) {
+          if (n++) json += ",";
+          json += "{\"n\":\"" + jsonEscape(nm.substring(0, nm.length() - 4)) + "\",\"s\":" + String((unsigned long)e.size()) + "}";
+        }
+      }
+      e.close();
+    }
+  }
+  if (dir) dir.close();
+  json += "]";
+  webServer->send(200, "application/json", json);
+}
+static void handleQuotesGet()
+{
+  const String lg = webServer->arg("lang"); const String nm = quoteSlug(webServer->arg("name"));
+  if (!quoteLangOk(lg) || nm.length() == 0) { webServer->send(400, "text/plain", "ERR"); return; }
+  if (ESP.getMaxAllocHeap() < 6000) { webServer->send(503, "text/plain", "ERR: memoire"); return; }
+  File f = SD.open(("/widgets/quotes/" + lg + "/" + nm + ".txt").c_str());
+  if (!f) { webServer->send(404, "text/plain", "ERR: introuvable"); return; }
+  webServer->streamFile(f, "text/plain; charset=utf-8");
+  f.close();
+}
+static void handleQuotesDelete()
+{
+  const String lg = webServer->arg("lang"); const String nm = quoteSlug(webServer->arg("name"));
+  if (!quoteLangOk(lg) || nm.length() == 0) { webServer->send(400, "text/plain", "ERR"); return; }
+  const bool ok = SD.remove(("/widgets/quotes/" + lg + "/" + nm + ".txt").c_str());
+  webServer->send(ok ? 200 : 404, "text/plain", ok ? "OK" : "ERR: introuvable");
+}
+static void handleQuotesRestore()
+{
+  const String lg = webServer->arg("lang");
+  if (!quoteLangOk(lg)) { webServer->send(400, "text/plain", "ERR: langue"); return; }
+  const int n = decoQuotesRestore(lg);
+  webServer->send(n >= 0 ? 200 : 503, "text/plain", n >= 0 ? ("OK " + String(n)) : String("ERR"));
+}
+static void handleWebConfigQuotesPage()
+{
+  triggerWebConfigModeSoft("WEB DMD CONFIG");
+  sendGzipHtml(WEB_CONFIG_QUOTES_HTML_GZ, WEB_CONFIG_QUOTES_HTML_GZ_LEN);
+}
+
 static void handleStatsReset()   // v98
 {
   decoStatsReset();
@@ -6642,10 +6867,16 @@ void setupWebConfig()
   webServer->on("/config/network", handleWebConfigNetworkPage);
   webServer->on("/config/clock", handleWebConfigClockPage);
   webServer->on("/config/button", handleWebConfigButtonPage);   // v82
-  webServer->on("/config/deco", handleWebConfigDecoPage);       // v84
+  webServer->on("/config/widgets", handleWebConfigDecoPage);       // v84
+  webServer->on("/config/deco", handleWebConfigDecoPage);          // v100 : ancienne adresse conservee
   webServer->on("/config/place", handleWebConfigPlacePage);     // v91
   webServer->on("/config/events", handleWebConfigEventsPage);   // v92
   webServer->on("/stats-reset", HTTP_POST, handleStatsReset);   // v98
+  webServer->on("/config/quotes", handleWebConfigQuotesPage);   // v100
+  webServer->on("/quotes-list", HTTP_GET, handleQuotesList);
+  webServer->on("/quotes-get", HTTP_GET, handleQuotesGet);
+  webServer->on("/quotes-delete", HTTP_POST, handleQuotesDelete);
+  webServer->on("/quotes-restore", HTTP_POST, handleQuotesRestore);
   webServer->on("/config/media", handleWebConfigMediaPage);
   webServer->on("/load", handleWebConfigLoad);
   webServer->on("/lsplaylists", handleWebConfigListPlaylists);

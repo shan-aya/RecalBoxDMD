@@ -3,6 +3,8 @@
 // ============================================
 // Version actuelle : v264
 //
+// v284 - 2026-10-12 - safe-modify - CITATIONS : police et style de l'ecran DESCRIPTION des jeux (TomThumb 3x5, majuscules, or, lignes centrees, pas de 8 px, 32 caracteres par ligne au lieu de 21) ; defilement 1 px / 100 ms (QUOTE_STEP_MS) ; suite (auteur / reponse) en blanc. FW_VERSION_NUM 283 -> 284. Test.
+// v283 - 2026-10-12 - safe-modify - WIDGET CITATIONS (id 7, remplace le prototype v282) : themes = fichiers /widgets/quotes/<langue>/<theme>.txt (une citation par ligne, « texte | suite » : auteur, ou reponse si le texte finit par « ? » -> revelee apres une pause), tirage d'une ligne par saut aleatoire dans le fichier (rien en RAM), UTF-8 -> ASCII (accents, apostrophes, tirets), theme choisi ou « tous » ; themes d'origine EMBARQUES (flash) copies sur la SD au 1er lancement ou par « Restaurer » (contenu d'ESSAI : 10 + 5 lignes FR, 3 EN, 3 ES) ; page /config/quotes (liste, edition par zone de texte, import .txt, suppression, restauration) ; envoi en flux par /upload (kind=quote, 64 Ko max) ; GET /quotes-list /quotes-get, POST /quotes-delete /quotes-restore. RENOMMAGE visible : la page devient /config/widgets (ancienne adresse /config/deco conservee), config.ini [WIDGETS] / WIDGET_* (anciennes cles DECO_* encore lues). web_config.h v100. FW_VERSION_NUM 282 -> 283. Test.
 // v282 - 2026-10-12 - safe-modify - DECOR : widget CITATION (id 7) -- PROTOTYPE JETABLE pour juger le DEFILEMENT VERTICAL sur la dalle avant de cadrer le vrai widget : 3 citations par langue codees en dur ; texte decoupe en lignes de 21 caracteres (retour a la ligne sur les espaces), dessine UNE fois dans un GFXcanvas1 (1 bit, <= 1,8 Ko, alloue puis libere), puis fenetre de 32 lignes recopiee point a point a chaque image (ecrase tous les points : ni effacement ni scintillement, comme le plasma) ; pause de 2,5 s au debut et a la fin, defilement ~18 px/s ; citation courte (<= 4 lignes) centree sans defiler ; auteur dans une autre couleur ; la duree est celle du texte (decoDur[7] ignoree). DECO_ITEM_COUNT 8. web_config.h v99. FW_VERSION_NUM 281 -> 282. Test.
 // v281 - 2026-10-12 - safe-modify - DECOR : widget STATISTIQUES RECALBOX (id 6) : parties lancees aujourd'hui / au total, jeu et systeme les plus joues. Une partie = transition « ingame » 0 -> 1 recue par UDP, le jeu = dernier « game <systeme>/<rom> » (copie dans un tampon statique de 48 o, aucune allocation dans le chemin de reception). Compteurs en RAM (structure statique ~0,9 Ko : 24 jeux + 12 systemes, le moins joue est remplace quand la table est pleine), ecrits dans /stats.dat 30 s apres le dernier lancement et seulement hors partie / hors page web, garde tas >= 12000 ; charges au demarrage. POST /stats-reset les remet a zero. DECO_ITEM_COUNT 7. web_config.h v98. FW_VERSION_NUM 280 -> 281. Test.
 // v280 - 2026-10-12 - safe-modify - Page d'accueil : boutons Enregistrer / Enreg. & Redemarrer en bas de page (web_config.h v97). FW_VERSION_NUM 279 -> 280. Test.
@@ -5243,6 +5245,7 @@ uint8_t decoMainOrder  = 0;   // v268 -- creneau principal : 0 = aleatoire, 1 = 
 uint8_t decoAddMode    = 0;   // v268 -- widgets « en plus » : 0 = tous dans l'ordre, 1 = decoAddCount tires au hasard
 uint8_t decoAddCount   = 1;
 float  decoLat = 0.0f, decoLon = 0.0f;   // v273 -- position de l'ephemeride (0,0 = non definie)
+String decoQuoteTheme = "";   // v283 -- theme de citations ("" = tous), nom de fichier sans .txt, voir decoQuotePick()
 String decoPlace = "";                    // v273 -- nom affiche (ASCII, 24 car. max)
 String   decoEvName[DECO_EV_COUNT];       // v274 -- evenements du compte a rebours (nom ASCII 14 car. max)
 uint32_t decoEvDate[DECO_EV_COUNT] = {0, 0, 0, 0, 0};   // AAAAMMJJ, 0 = vide
@@ -9293,16 +9296,18 @@ void processPendingMqttCommand()
     if (cmd.arg.length() > 1 && cmd.arg[0] == 'w') {
       String wa = cmd.arg.substring(1); int c1 = wa.indexOf(':');
       int wid = wa.substring(0, c1 < 0 ? wa.length() : c1).toInt();
-      int pStyle = -1, pDur = 0;   // v275 -- style / duree affiches dans la page (apercu sans enregistrer)
-      if (c1 >= 0) { int c2 = wa.indexOf(':', c1 + 1); pStyle = wa.substring(c1 + 1, c2 < 0 ? wa.length() : c2).toInt(); if (c2 >= 0) pDur = wa.substring(c2 + 1).toInt(); }      if (wid >= 1 && wid < DECO_ITEM_COUNT) {
+      int pStyle = -1, pDur = 0; String pTheme; bool pHasTheme = false;   // v275/v283 -- style / duree / theme affiches dans la page (apercu sans enregistrer)
+      if (c1 >= 0) { int c2 = wa.indexOf(':', c1 + 1); pStyle = wa.substring(c1 + 1, c2 < 0 ? wa.length() : c2).toInt();
+        if (c2 >= 0) { int c3 = wa.indexOf(':', c2 + 1); pDur = wa.substring(c2 + 1, c3 < 0 ? wa.length() : c3).toInt(); if (c3 >= 0) { pTheme = quoteSlug(wa.substring(c3 + 1)); pHasTheme = true; } } }      if (wid >= 1 && wid < DECO_ITEM_COUNT) {
         gif.close(); gifOpened=false; currentPngPath=""; pngDrawn=false;
         currentMode=MODE_BLACK; display->clearScreen();
         Serial.println("[DECO] apercu widget " + String(wid));
-        { const uint8_t oldDur = decoDur[wid], oldAmb = decoAmbStyle;   // valeurs temporaires : jamais gardees (le config.ini est reecrit depuis la RAM)
+        { const uint8_t oldDur = decoDur[wid], oldAmb = decoAmbStyle; const String oldQ = decoQuoteTheme;   // valeurs temporaires : jamais gardees (le config.ini est reecrit depuis la RAM)
           if (pDur >= 1 && pDur <= 120) decoDur[wid] = (uint8_t)pDur;
           if (wid == 4 && pStyle >= 0 && pStyle <= 4) decoAmbStyle = (uint8_t)pStyle;
+          if (wid == 7 && pHasTheme) decoQuoteTheme = pTheme;
           decoRunWidget(wid, true);
-          decoDur[wid] = oldDur; decoAmbStyle = oldAmb; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
+          decoDur[wid] = oldDur; decoAmbStyle = oldAmb; decoQuoteTheme = oldQ; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
         g_clockPreviewShown = false;
       }
       break;
@@ -11322,7 +11327,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 282
+#define FW_VERSION_NUM 284
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11916,6 +11921,7 @@ void setup()
     if(cfg){
       while(cfg.available()){
         String line=cfg.readStringUntil('\n');line.trim();
+        if(line.startsWith("WIDGET_")) line = String("DECO_") + line.substring(7);   // v283 : cles renommees WIDGET_* (les anciennes DECO_* restent lues)
         if(line.startsWith("info=")||line.startsWith("info =")){
           String val=line.substring(line.indexOf('=')+1);val.trim();
           showInfo=(val!="0");
@@ -11935,6 +11941,8 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("DECO_MAIN_ORDER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoMainOrder=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_MODE=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoAddMode=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_COUNT=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=1&&v<=7)decoAddCount=(uint8_t)v; }
+        // v283 -- theme de citations
+        else if(line.startsWith("DECO_QTHEME=")){ decoQuoteTheme = quoteSlug(line.substring(line.indexOf('=')+1)); }
         // v274 -- decor : evenements et style d'ambiance
         else if(line.startsWith("DECO_AMB=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=0&&v<=4)decoAmbStyle=(uint8_t)v; }
         else if(line.startsWith("DECO_EV_")){
@@ -12884,78 +12892,222 @@ static bool decoDrawStats()
   }
   return true;
 }
-// -- Widget CITATION (id 7) -- PROTOTYPE : defilement vertical d'un texte ASCII (voir v282) --
-struct DecoQuote { const char *q; const char *a; };
-static const DecoQuote DECO_QUOTES_FR[] = {
-  {"QUI NE RISQUE RIEN N'A RIEN.", "PROVERBE"},
-  {"UN VRAI JOUEUR NE PERD JAMAIS : IL APPREND. CHAQUE PARTIE PERDUE EST UN NIVEAU DE PLUS DANS L'EXPERIENCE.", ""},
-  {"PETIT A PETIT, L'OISEAU FAIT SON NID, ET C'EST EN PERSEVERANT QU'ON FINIT PAR ATTEINDRE LE DERNIER NIVEAU, MEME CELUI QUE TOUT LE MONDE DISAIT IMPOSSIBLE.", "PROVERBE"}};
-static const DecoQuote DECO_QUOTES_EN[] = {
-  {"NO PAIN, NO GAIN.", "PROVERB"},
-  {"GAME OVER? INSERT COIN TO CONTINUE. EVERY RETRY MAKES YOU A LITTLE BETTER.", ""},
-  {"A JOURNEY OF A THOUSAND MILES BEGINS WITH A SINGLE STEP, AND EVERY BOSS FIGHT STARTS WITH A FIRST HIT.", "PROVERB"}};
-static const DecoQuote DECO_QUOTES_ES[] = {
-  {"A QUIEN MADRUGA, DIOS LE AYUDA.", "REFRAN"},
-  {"UN BUEN JUGADOR NUNCA PIERDE: APRENDE. CADA PARTIDA PERDIDA ES UN NIVEL MAS.", ""},
-  {"POCO A POCO SE ANDA LEJOS, Y ASI SE LLEGA AL ULTIMO NIVEL, INCLUSO AL QUE TODOS DECIAN IMPOSIBLE.", "REFRAN"}};
+// ============ v283 -- Widget CITATIONS (id 7) : themes en fichiers /widgets/quotes/<langue>/<theme>.txt ============
+// Une citation par ligne ; « texte | suite » : la suite est l'AUTEUR (affiche « - AUTEUR ») ou, si le texte finit par « ? »,
+// la REPONSE d'une devinette (affichee apres une pause, en jaune). Lignes vides et lignes commencant par '#' ignorees.
+// Lecture d'UNE ligne par saut aleatoire dans le fichier : rien n'est charge en RAM (tampon statique de 320 octets).
 
-static bool decoDrawQuote(const char *q, const char *author, bool preview)
+// Themes d'origine embarques (copies sur la SD par decoQuotesRestore()). Contenu d'ESSAI : le jeu complet suit apres relecture.
+static const char QT_FR_BISCUIT[] PROGMEM =
+  "Un petit pas aujourd'hui vaut mieux qu'un grand projet demain.\n"
+  "La patience est la cle qui ouvre toutes les portes.\n"
+  "Celui qui sourit a la difficulte l'a deja a moitie vaincue.\n"
+  "Le meilleur moment pour commencer, c'est maintenant.\n"
+  "Une bonne nouvelle viendra de l'endroit ou vous ne l'attendiez pas.\n"
+  "Ne comptez pas les jours : faites que les jours comptent.\n"
+  "Votre prochaine partie sera la meilleure.\n"
+  "Le bonheur se cache dans les petites choses du quotidien.\n"
+  "Qui sait ecouter entend bien plus que celui qui parle.\n"
+  "Une porte se ferme, un niveau secret s'ouvre.\n";
+static const char QT_FR_BLAGUES[] PROGMEM =
+  "Pourquoi les plongeurs plongent-ils toujours en arriere ? | Parce que sinon ils tomberaient dans le bateau.\n"
+  "Que dit un escargot quand il croise une limace ? | Regarde le nudiste !\n"
+  "Quel est le comble pour un joueur de jeux video ? | De perdre sa vie sur un coup de tete.\n"
+  "Pourquoi les fantomes ne mentent-ils jamais ? | Parce qu'on voit a travers eux.\n"
+  "Quel est le fruit prefere des robots ? | La pomme... d'Adam.\n";
+static const char QT_EN_FORTUNE[] PROGMEM =
+  "A small step today beats a big plan tomorrow.\n"
+  "Patience is the key that opens every door.\n"
+  "The best time to start is right now. | Proverb\n";
+static const char QT_ES_FORTUNE[] PROGMEM =
+  "Un pequeno paso hoy vale mas que un gran plan manana.\n"
+  "La paciencia es la llave que abre todas las puertas.\n"
+  "El mejor momento para empezar es ahora. | Refran\n";
+
+struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
+static const DecoQuoteSet DECO_QUOTE_SETS[] = {
+  {"fr", "biscuit-chinois", QT_FR_BISCUIT}, {"fr", "blagues", QT_FR_BLAGUES},
+  {"en", "fortune-cookie", QT_EN_FORTUNE},  {"es", "galleta-fortuna", QT_ES_FORTUNE}};
+
+static bool decoQuoteLangOk(const String &l) { return l == "fr" || l == "en" || l == "es"; }
+
+static void decoQuoteMkdirs(const String &lang)
 {
-  static char lines[16][22]; int n = 0;
+  if (!SD.exists("/widgets")) SD.mkdir("/widgets");
+  if (!SD.exists("/widgets/quotes")) SD.mkdir("/widgets/quotes");
+  const String d = "/widgets/quotes/" + lang;
+  if (!SD.exists(d.c_str())) SD.mkdir(d.c_str());
+}
+
+// Ecrit les themes d'origine de la langue (ecrase les fichiers du meme nom). Retourne le nombre de fichiers ecrits.
+int decoQuotesRestore(const String &lang)
+{
+  if (!decoQuoteLangOk(lang) || ESP.getMaxAllocHeap() < 12000) return -1;
+  decoQuoteMkdirs(lang);
+  int n = 0;
+  for (unsigned i = 0; i < sizeof(DECO_QUOTE_SETS) / sizeof(DECO_QUOTE_SETS[0]); i++) {
+    if (lang != DECO_QUOTE_SETS[i].lang) continue;
+    const String p = "/widgets/quotes/" + lang + "/" + DECO_QUOTE_SETS[i].name + ".txt";
+    SD.remove(p.c_str());
+    File f = SD.open(p.c_str(), FILE_WRITE);
+    if (!f) continue;
+    const char *s = DECO_QUOTE_SETS[i].data; const size_t len = strlen_P(s);
+    for (size_t o = 0; o < len; o += 64) { char tmp[64]; const size_t c = (len - o < 64) ? (len - o) : 64; memcpy_P(tmp, s + o, c); f.write((const uint8_t *)tmp, c); }
+    f.close(); n++;
+  }
+  Serial.println("[QUOTES] themes d'origine restaures (" + lang + ") : " + String(n));
+  return n;
+}
+
+// Liste des themes (noms sans .txt) de la langue : retourne le nombre (max `maxN`), noms dans names[i] (24 car. max).
+static int decoQuoteList(const String &lang, char names[][26], int *sizes, int maxN)
+{
+  int n = 0;
+  const String d = "/widgets/quotes/" + lang;
+  File dir = SD.open(d.c_str());
+  if (!dir || !dir.isDirectory()) { if (dir) dir.close(); return 0; }
+  for (File e = dir.openNextFile(); e && n < maxN; e = dir.openNextFile()) {
+    if (!e.isDirectory()) {
+      String nm = e.name(); const int sl = nm.lastIndexOf('/'); if (sl >= 0) nm = nm.substring(sl + 1);
+      if (nm.endsWith(".txt") && nm.length() > 4 && nm.length() <= 29) {
+        nm = nm.substring(0, nm.length() - 4);
+        strncpy(names[n], nm.c_str(), 25); names[n][25] = 0; sizes[n] = (int)e.size(); n++;
+      }
+    }
+    e.close();
+  }
+  dir.close();
+  return n;
+}
+
+// UTF-8 -> ASCII (la police n'a pas d'accents) : sur place.
+static void decoAscii(char *s)
+{
+  char *w = s;
+  for (const unsigned char *r = (const unsigned char *)s; *r; ) {
+    const unsigned char c = *r;
+    if (c < 0x80) { *w++ = (char)c; r++; }
+    else if (c == 0xC3 && r[1]) {   // lettres latines accentuees (U+00C0..U+00FF)
+      static const char MAP[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
+      const unsigned char k = r[1];
+      *w++ = (k >= 0x80 && k <= 0xBF) ? MAP[k - 0x80] : '?'; r += 2;
+    }
+    else if (c == 0xC5 && r[1] == 0x93) { *w++ = 'o'; *w++ = 'e'; r += 2; }   // oe
+    else if (c == 0xE2 && r[1] == 0x80 && r[2]) { *w++ = (r[2] == 0x99 || r[2] == 0x98) ? '\'' : (r[2] == 0x93 || r[2] == 0x94) ? '-' : '"'; r += 3; }   // apostrophes, tirets, guillemets
+    else { *w++ = '?'; r++; while ((*r & 0xC0) == 0x80) r++; }
+  }
+  *w = 0;
+}
+
+// Tire une citation au hasard : text (<= 239 car.) et suite (<= 79 car.) ; retourne false s'il n'y a rien a afficher.
+static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn)
+{
+  if (ESP.getMaxAllocHeap() < 12000) return false;
+  const String lang = decoQuoteLangOk(uiLanguage) ? uiLanguage : String("fr");
+  static char names[12][26]; static int sizes[12];
+  int n = decoQuoteList(lang, names, sizes, 12);
+  if (n == 0) { decoQuotesRestore(lang); n = decoQuoteList(lang, names, sizes, 12); }   // 1er lancement : themes d'origine
+  if (n == 0) return false;
+  int t = -1;
+  if (decoQuoteTheme.length()) for (int i = 0; i < n; i++) if (decoQuoteTheme == names[i]) { t = i; break; }
+  if (t < 0) t = random(0, n);   // « tous » (ou theme supprime) : un theme au hasard
+  const String path = "/widgets/quotes/" + lang + "/" + names[t] + ".txt";
+  File f = SD.open(path.c_str());
+  if (!f) return false;
+  const uint32_t sz = f.size();
+  static char line[330];
+  bool ok = false;
+  for (int attempt = 0; attempt < 6 && !ok && sz > 0; attempt++) {
+    uint32_t off = (sz > 1) ? (uint32_t)random(0, (long)sz) : 0;
+    f.seek(off);
+    if (off > 0) { while (f.available() && f.read() != '\n') {} }   // fin de la ligne coupee
+    if (!f.available()) { f.seek(0); }                               // fin du fichier : retour au debut
+    size_t l = 0; int ch;
+    while (f.available() && (ch = f.read()) >= 0 && ch != '\n') { if (ch != '\r' && l < sizeof(line) - 1) line[l++] = (char)ch; }
+    line[l] = 0;
+    char *p = line; while (*p == ' ') p++;
+    if (*p == 0 || *p == '#') continue;
+    decoAscii(p);
+    char *bar = strstr(p, " | ");
+    suite[0] = 0;
+    if (bar) { *bar = 0; strncpy(suite, bar + 3, sn - 1); suite[sn - 1] = 0; }
+    strncpy(text, p, tn - 1); text[tn - 1] = 0;
+    ok = (text[0] != 0);
+  }
+  f.close();
+  return ok;
+}
+
+// Affichage : defilement vertical d'un texte (+ suite). POLICE ET STYLE DE L'ECRAN DESCRIPTION DES JEUX (drawScoreScreen) :
+// TomThumb 3x5, tout en MAJUSCULES, or (255,200,0), lignes CENTREES (avances reelles tomThumbCharAdvance()), pas de ligne de 8 px
+// (4 lignes dans 32 px). Le texte est dessine UNE fois dans un GFXcanvas1 (1 bit) puis une fenetre de 32 lignes est recopiee point a
+// point a chaque image (voir v282). La suite (auteur / reponse) est en blanc.
+#define QUOTE_STEP_MS 100   // 1 pixel toutes les 100 ms (~10 px/s, ~1 s par ligne) : a ajuster apres essai sur la dalle
+static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
+{
+  const int PITCH = 8;
+  static char Q[240], S[80], lines[16][40]; static uint8_t widths[16]; int n = 0;
+  strncpy(Q, qIn, sizeof(Q) - 1); Q[sizeof(Q) - 1] = 0; for (char *c = Q; *c; c++) *c = (char)toupper((unsigned char)*c);
+  strncpy(S, suiteIn ? suiteIn : "", sizeof(S) - 1); S[sizeof(S) - 1] = 0; for (char *c = S; *c; c++) *c = (char)toupper((unsigned char)*c);
   auto wrap = [&](const char *t) {
     const int len = (int)strlen(t); int i = 0;
     while (i < len && n < 16) {
       while (i < len && t[i] == ' ') i++;
       if (i >= len) break;
-      int j = i, last = -1;
-      for (; j < len && j - i < 21; j++) if (t[j] == ' ') last = j;
+      int j = i, last = -1, w = 0;
+      for (; j < len && j - i < 38; j++) { const int a = tomThumbCharAdvance(t[j]); if (w + a > 124) break; w += a; if (t[j] == ' ') last = j; }
       int cut = (j >= len) ? len : ((last > i) ? last : j);
-      const int l = cut - i;
-      memcpy(lines[n], t + i, l); lines[n][l] = 0; n++;
+      int l = cut - i; memcpy(lines[n], t + i, l); lines[n][l] = 0;
+      while (l > 0 && lines[n][l - 1] == ' ') lines[n][--l] = 0;
+      int lw = 0; for (int k = 0; k < l; k++) lw += tomThumbCharAdvance(lines[n][k]);
+      widths[n] = (uint8_t)(lw > 255 ? 255 : lw); n++;
       i = cut;
     }
   };
-  wrap(q);
-  const int nq = n;
-  if (author && author[0] && n < 15) {
-    lines[n][0] = 0; n++;                           // ligne vide
-    char a[24]; snprintf(a, sizeof(a), "- %s", author); wrap(a);
+  wrap(Q);
+  const int nq = n;                                             // lignes du texte
+  const bool answer = (S[0] && Q[strlen(Q) - 1] == '?');        // devinette : reponse revelee apres une pause
+  if (S[0] && n < 15) {
+    lines[n][0] = 0; widths[n] = 0; n++;                        // ligne vide
+    if (answer) wrap(S); else { char a[90]; snprintf(a, sizeof(a), "- %s", S); wrap(a); }
   }
   if (n == 0) return true;
   if (ESP.getMaxAllocHeap() < 8000) { Serial.println("[DECO] citation : tas insuffisant"); return true; }
-  GFXcanvas1 cvs(128, n * 8);
+  GFXcanvas1 cvs(128, n * PITCH);
   const uint8_t *buf = cvs.getBuffer();
   if (!buf) { Serial.println("[DECO] citation : canvas non alloue"); return true; }
-  cvs.fillScreen(0); cvs.setTextWrap(false); cvs.setTextSize(1); cvs.setTextColor(1);
-  for (int i = 0; i < n; i++) { cvs.setCursor(0, i * 8); cvs.print(lines[i]); }
-  const int H = n * 8;
+  cvs.fillScreen(0); cvs.setTextWrap(false); cvs.setFont(&TomThumb); cvs.setTextColor(1);
+  for (int i = 0; i < n; i++) { cvs.setCursor((128 - widths[i]) / 2, i * PITCH + 5); cvs.print(lines[i]); }
+  const int H = n * PITCH;
   const bool scrolls = H > 32;
   const int maxOff = scrolls ? (H - 32) : 0;
-  const int off0 = scrolls ? 0 : -((32 - H) / 2);
-  const uint16_t cq = display->color565(235, 235, 235), ca = 0xFFE0;
-  Serial.println("[DECO] citation : " + String(n) + " lignes, " + (scrolls ? String("defile ") + String(maxOff) + " px" : String("fixe")) + ", canvas " + String(16 * H) + " o, heap=" + String(ESP.getFreeHeap()));
+  const uint16_t cq = display->color565(255, 200, 0), ca = 0xFFFF;
+  Serial.println("[DECO] citation (TomThumb) : " + String(n) + " lignes (" + String(nq) + " de texte" + (answer ? ", reponse" : "") + "), " + (scrolls ? String("defile ") + String(maxOff) + " px" : String("fixe")) + ", heap=" + String(ESP.getFreeHeap()));
+  int shownRows = H;   // lignes de pixels visibles (la reponse d'une devinette est masquee au debut)
   auto blit = [&](int off) {
+    const int base = scrolls ? 0 : -((32 - H) / 2);
     for (int y = 0; y < 32; y++) {
-      const int sy = off + y;
-      if (sy < 0 || sy >= H) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, 0); continue; }
-      const uint16_t col = (sy / 8 > nq) ? ca : cq;
+      const int sy = base + off + y;
+      if (sy < 0 || sy >= H || sy >= shownRows) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, 0); continue; }
+      const uint16_t col = (sy / PITCH > nq) ? ca : cq;
       const uint8_t *row = buf + (size_t)sy * 16;
       for (int x = 0; x < 128; x++) display->drawPixel(x, y, (row[x >> 3] & (0x80 >> (x & 7))) ? col : 0);
     }
   };
-  // temps : pause debut + defilement (55 ms / pixel) + pause fin ; citation fixe : 6 s
-  int off = off0; blit(off);
-  unsigned long tEnd = millis() + (scrolls ? 2500UL : 6000UL);
-  while (millis() < tEnd) { if (decoStop(preview)) return false; delay(20); }
+  auto waitMs = [&](unsigned long ms) -> bool { const unsigned long e = millis() + ms; while (millis() < e) { if (decoStop(preview)) return false; delay(20); } return true; };
+  int off = 0;
+  if (answer) shownRows = nq * PITCH;
+  blit(off);
+  if (!waitMs(scrolls ? 3000UL : (4000UL + (unsigned long)strlen(Q) * 40UL))) return false;
+  if (answer) { shownRows = H; blit(off); if (!waitMs(scrolls ? 1500UL : 4000UL)) return false; }
   if (scrolls) {
     for (off = 1; off <= maxOff; off++) {
       const unsigned long t0 = millis();
       if (decoStop(preview)) return false;
       blit(off);
-      while (millis() - t0 < 55) { if (decoStop(preview)) return false; delay(2); }
+      while (millis() - t0 < QUOTE_STEP_MS) { if (decoStop(preview)) return false; delay(2); }
     }
-    tEnd = millis() + 2500UL;
-    while (millis() < tEnd) { if (decoStop(preview)) return false; delay(20); }
+    if (!waitMs(3000UL)) return false;
   }
   return true;
 }
@@ -13001,14 +13153,12 @@ static bool decoRunWidget(int id, bool preview)
   }
   if (id == 4) return decoRunAmbiance(preview);
   if (id == 7) {
-    const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
-    const DecoQuote *tab = en ? DECO_QUOTES_EN : es ? DECO_QUOTES_ES : DECO_QUOTES_FR;
-    static int s_lastQ = -1; int k; do { k = random(0, 3); } while (k == s_lastQ); s_lastQ = k;
-    const bool done = decoDrawQuote(tab[k].q, tab[k].a, preview);
+    static char qt[240], qs[80];
+    if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) { Serial.println("[DECO] citations : aucun theme / aucune citation, widget saute"); return true; }
+    const bool done = decoDrawQuote(qt, qs, preview);
     display->clearScreen();
     return done;
-  }
-  if (id == 6) {
+  }  if (id == 6) {
     if (!decoDrawStats()) { Serial.println("[DECO] statistiques : aucune partie enregistree, widget saute"); return true; }
     Serial.println("[DECO] widget statistiques (" + String(decoDur[6]) + " s)");
     const bool done = decoWait((unsigned long)decoDur[6] * 1000UL, preview);
