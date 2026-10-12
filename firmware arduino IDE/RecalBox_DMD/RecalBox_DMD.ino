@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v288 - 2026-10-13 - safe-modify - AMBIANCES : 2 nouveaux styles (demande utilisateur) : LIQUIDE (5) = eau dans un bac qui bascule : surface 1D (equation d'onde, 128 colonnes, moyenne conservee) rappelee vers une pente qui oscille (+/- 7 px aux bords, periode ~7 s) + gouttes aleatoires, d'ou des vagues qui roulent d'un bord a l'autre, degrade bleu, ligne d'ecume ; SABLE (6) = chute et entassement de grains (automate cellulaire 128x32, 2 bits par cellule : tombe, glisse en diagonale, forme des tas a 45 degres), source qui balaie l'ecran, 3 teintes de sable, balayage et redemarrage quand l'ecran est plein. TAMPONS PARTAGES : les tampons des 6 ambiances sont maintenant UNE seule union statique de 1 152 o (avant : 3 072 o separes pour 4 ambiances) -> RAM statique en baisse malgre les 2 styles ajoutes. Styles 0..6 (page, /save, config, apercu). FW_VERSION_NUM 287 -> 288. Test.
 // v287 - 2026-10-13 - safe-modify - QUIZ QCM (inspire des GIFs « Quiz_Fr » : question, 3 choix rouge / blanc / vert, barre de decompte + chiffre, bonne reponse revelee) : format de ligne « question ? | A / B / C | n » (n = numero de la bonne reponse, 2 ou 3 choix de 10 caracteres au plus) ; question en TomThumb sur 3 lignes maximum (pas de 6 px), choix repartis sur la largeur, barre bleue (rouge sur les 3 dernieres secondes) qui se vide en 7 s (+2 s si 3 lignes), chiffre des secondes, puis reponse : les mauvais choix s'eteignent, la bonne clignote en vert et reste soulignee 4,5 s ; sans ecran de repli : une ligne qui n'est pas un QCM valide retombe sur l'affichage « question | reponse » existant. 10 questions FR, 3 EN, 3 ES (themes quiz embarques, a restaurer sur la SD). Mesures du tas v286 (journal serie, DMD2) : voir DECISIONS.md. FW_VERSION_NUM 286 -> 287. Test.
 // v286 - 2026-10-12 - safe-modify - QUIZ : icones inspirees du logo « QUIZ GAMES » du theme Recalbox (bulle avec « ? » puis coche) : en haut a gauche (11x11, fixe, hors defilement), bulle cyan pendant la question, coche verte quand la reponse est revelee ; texte decale de 14 px a droite et centre dans la largeur restante (110 px). Page Citations : le compteur affiche le theme en cours d'edition et un bouton « Enregistrer le theme » est place sous la zone de texte. web_config.h v101. FW_VERSION_NUM 285 -> 286. Test.
 // v285 - 2026-10-12 - safe-modify - CITATIONS : theme QUIZ RETROGAMING (question, pause de reflexion de 6 s + 40 ms par caractere, puis reponse en blanc tenue 5 s ; actif pour tout theme dont le nom contient « quiz ») ; 10 questions FR d'essai (quiz-retrogaming), 3 EN (retro-quiz), 3 ES (quiz-retrogaming) embarquees ; visibles apres « Restaurer les themes d'origine » si les themes existaient deja sur la SD. FW_VERSION_NUM 284 -> 285. Test.
@@ -9307,7 +9308,7 @@ void processPendingMqttCommand()
         Serial.println("[DECO] apercu widget " + String(wid));
         { const uint8_t oldDur = decoDur[wid], oldAmb = decoAmbStyle; const String oldQ = decoQuoteTheme;   // valeurs temporaires : jamais gardees (le config.ini est reecrit depuis la RAM)
           if (pDur >= 1 && pDur <= 120) decoDur[wid] = (uint8_t)pDur;
-          if (wid == 4 && pStyle >= 0 && pStyle <= 4) decoAmbStyle = (uint8_t)pStyle;
+          if (wid == 4 && pStyle >= 0 && pStyle <= 6) decoAmbStyle = (uint8_t)pStyle;
           if (wid == 7 && pHasTheme) decoQuoteTheme = pTheme;
           decoRunWidget(wid, true);
           decoDur[wid] = oldDur; decoAmbStyle = oldAmb; decoQuoteTheme = oldQ; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
@@ -11330,7 +11331,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 287
+#define FW_VERSION_NUM 288
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11947,7 +11948,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         // v283 -- theme de citations
         else if(line.startsWith("DECO_QTHEME=")){ decoQuoteTheme = quoteSlug(line.substring(line.indexOf('=')+1)); }
         // v274 -- decor : evenements et style d'ambiance
-        else if(line.startsWith("DECO_AMB=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=0&&v<=4)decoAmbStyle=(uint8_t)v; }
+        else if(line.startsWith("DECO_AMB=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=0&&v<=6)decoAmbStyle=(uint8_t)v; }
         else if(line.startsWith("DECO_EV_")){
           int eq=line.indexOf('='); int id=line.substring(8,eq).toInt();
           if(eq>0&&id>=1&&id<=DECO_EV_COUNT){ String v=line.substring(eq+1); int a=v.indexOf('|'), b=v.indexOf('|',a+1);
@@ -12619,6 +12620,18 @@ static bool decoDrawCountdown()
 }
 
 // -- Ambiances : plasma, pluie, etoiles, vie (aucune allocation dynamique : tampons statiques) --
+// v288 -- tampon de travail PARTAGE des ambiances (elles sont bloquantes et jamais simultanees) : 1 152 octets au lieu de ~3 Ko.
+struct AmbRain { int16_t head[128]; uint8_t len[128], spd[128]; };
+struct AmbStar { float x, y, z; int16_t px, py; };
+union AmbScratch {
+  uint16_t pal[256];                                   // plasma
+  AmbRain  rain;                                       // pluie
+  AmbStar  st[48];                                     // etoiles
+  uint8_t  life[2][512];                               // jeu de la vie (1 bit par cellule)
+  struct { float h[128], v[128]; uint8_t py[128]; } liq;   // liquide
+  uint8_t  sand[1024];                                 // sable (2 bits par cellule)
+};
+static AmbScratch s_amb;
 static uint8_t s_sin8[256]; static bool s_sinInit = false;
 static uint16_t decoRainbow(uint8_t h)
 {
@@ -12638,7 +12651,7 @@ static uint16_t decoRainbow(uint8_t h)
 static bool decoAmbPlasma(unsigned long durMs, bool preview)
 {
   if (!s_sinInit) { for (int i = 0; i < 256; i++) s_sin8[i] = (uint8_t)(127.5 + 127.5 * sin(i * 2.0 * M_PI / 256.0)); s_sinInit = true; }
-  static uint16_t pal[256];
+  uint16_t *pal = s_amb.pal;
   for (int i = 0; i < 256; i++) pal[i] = decoRainbow((uint8_t)i);
   const unsigned long t0 = millis(); uint16_t ph = 0;
   while (millis() - t0 < durMs) {
@@ -12656,7 +12669,7 @@ static bool decoAmbPlasma(unsigned long durMs, bool preview)
 
 static bool decoAmbRain(unsigned long durMs, bool preview)
 {
-  static int16_t head[128]; static uint8_t len[128], spd[128];
+  int16_t *head = s_amb.rain.head; uint8_t *len = s_amb.rain.len, *spd = s_amb.rain.spd;
   display->clearScreen();
   for (int x = 0; x < 128; x++) { head[x] = -(int)random(0, 40); len[x] = (uint8_t)random(6, 14); spd[x] = (uint8_t)random(1, 3); }
   const unsigned long t0 = millis(); unsigned long last = 0; unsigned tick = 0;
@@ -12680,8 +12693,8 @@ static bool decoAmbRain(unsigned long durMs, bool preview)
 
 static bool decoAmbStars(unsigned long durMs, bool preview)
 {
-  struct Star { float x, y, z; int16_t px, py; };
-  static Star st[48];
+  typedef AmbStar Star;
+  Star *st = s_amb.st;
   display->clearScreen();
   auto spawn = [](Star &s) { s.x = random(-640, 640) / 10.0f; s.y = random(-160, 160) / 10.0f; s.z = random(30, 100) / 10.0f; s.px = -1; s.py = -1; };
   for (int i = 0; i < 48; i++) spawn(st[i]);
@@ -12707,7 +12720,7 @@ static bool decoAmbStars(unsigned long durMs, bool preview)
 
 static bool decoAmbLife(unsigned long durMs, bool preview)
 {
-  static uint8_t g[2][512];
+  uint8_t (*g)[512] = s_amb.life;
   int cur = 0;
   auto get = [&](int b, int x, int y) -> int { x &= 127; y &= 31; const int i = y * 128 + x; return (g[b][i >> 3] >> (i & 7)) & 1; };
   auto put = [&](int b, int x, int y, int v) { const int i = y * 128 + x; if (v) g[b][i >> 3] |= (uint8_t)(1 << (i & 7)); else g[b][i >> 3] &= (uint8_t)~(1 << (i & 7)); };
@@ -12736,17 +12749,90 @@ static bool decoAmbLife(unsigned long durMs, bool preview)
   return true;
 }
 
-static const char *decoAmbName(int s) { return s == 1 ? "plasma" : s == 2 ? "pluie" : s == 3 ? "etoiles" : "vie"; }
+// -- LIQUIDE : surface 1D (equation d'onde) d'un bac qui bascule --
+static bool decoAmbLiquid(unsigned long durMs, bool preview)
+{
+  float *h = s_amb.liq.h, *v = s_amb.liq.v; uint8_t *py = s_amb.liq.py;
+  const int N = 128; const float base = 19.0f;
+  auto water = [&](int y) -> uint16_t { int k = y - 8; if (k < 0) k = 0; if (k > 23) k = 23; return display->color565(0, 150 - k * 4, 255 - k * 5); };
+  const uint16_t foam = display->color565(200, 240, 255);
+  display->clearScreen();
+  for (int x = 0; x < N; x++) { h[x] = 0; v[x] = 0; py[x] = (uint8_t)base; for (int y = (int)base; y < 32; y++) display->drawPixel(x, y, water(y)); display->drawPixel(x, (int)base, foam); }
+  const unsigned long t0 = millis(); unsigned long last = 0, lastDrop = 0;
+  while (millis() - t0 < durMs) {
+    if (decoStop(preview)) return false;
+    if (millis() - last < 28) { delay(2); continue; }
+    last = millis();
+    const float tt = (millis() - t0) / 1000.0f, tilt = 7.0f * sinf(tt * 0.9f);
+    if (millis() - lastDrop > 2000UL) { lastDrop = millis(); v[random(10, 118)] += random(-120, 121) / 100.0f; }   // goutte / remous
+    for (int x = 0; x < N; x++) {   // les accelerations ne dependent que de h (inchange ici) : v mis a jour sur place, sans tableau intermediaire
+      const float l = (x > 0) ? h[x - 1] : h[x], r = (x < N - 1) ? h[x + 1] : h[x];
+      const float eq = tilt * ((x - 63.5f) / 63.5f);
+      v[x] += 0.30f * (l + r - 2 * h[x]) + 0.012f * (eq - h[x]) - 0.012f * v[x];
+    }
+    float mean = 0; for (int x = 0; x < N; x++) { h[x] += v[x]; mean += h[x]; }
+    mean /= N; for (int x = 0; x < N; x++) h[x] -= mean;                       // le volume d'eau est conserve
+    for (int x = 0; x < N; x++) {
+      int ny = (int)lroundf(base - h[x]); if (ny < 2) ny = 2; if (ny > 30) ny = 30;
+      if (ny != py[x]) {
+        const int a = (ny < py[x]) ? ny : py[x], b = (ny < py[x]) ? py[x] : ny;
+        for (int y = a; y <= b; y++) display->drawPixel(x, y, (y < ny) ? 0 : water(y));
+        py[x] = (uint8_t)ny; display->drawPixel(x, ny, foam);
+      }
+    }
+  }
+  return true;
+}
+
+// -- SABLE : automate cellulaire (grains qui tombent, glissent en diagonale et s'entassent) --
+static bool decoAmbSand(unsigned long durMs, bool preview)
+{
+  uint8_t *g = s_amb.sand; memset(g, 0, 1024);
+  auto get = [&](int x, int y) -> int { const int i = y * 128 + x; return (g[i >> 2] >> ((i & 3) * 2)) & 3; };
+  auto put = [&](int x, int y, int c) { const int i = y * 128 + x; g[i >> 2] = (uint8_t)((g[i >> 2] & ~(3 << ((i & 3) * 2))) | (c << ((i & 3) * 2))); };
+  const uint16_t col[4] = {0, display->color565(238, 205, 120), display->color565(214, 168, 72), display->color565(176, 128, 48)};
+  display->clearScreen();
+  const unsigned long t0 = millis(); unsigned long last = 0; unsigned frame = 0; float sx = 64.0f; int dir = 1, count = 0;
+  while (millis() - t0 < durMs) {
+    if (decoStop(preview)) return false;
+    if (millis() - last < 22) { delay(2); continue; }
+    last = millis(); frame++;
+    sx += dir * 0.8f; if (sx > 112) dir = -1; if (sx < 16) dir = 1;
+    for (int k = 0; k < 3; k++) { const int x = (int)sx + (int)random(-2, 3); if (get(x, 0) == 0) { const int c = (int)random(1, 4); put(x, 0, c); display->drawPixel(x, 0, col[c]); count++; } }
+    const bool ltr = (frame & 1);
+    for (int y = 30; y >= 0; y--) {
+      for (int xi = 0; xi < 128; xi++) {
+        const int x = ltr ? xi : 127 - xi; const int c = get(x, y);
+        if (!c) continue;
+        int nx = x;
+        if (get(x, y + 1) == 0) nx = x;
+        else {
+          const int d = random(0, 2) ? 1 : -1;
+          if (x + d >= 0 && x + d < 128 && get(x + d, y + 1) == 0) nx = x + d;
+          else if (x - d >= 0 && x - d < 128 && get(x - d, y + 1) == 0) nx = x - d;
+          else continue;
+        }
+        put(x, y, 0); display->drawPixel(x, y, 0); put(nx, y + 1, c); display->drawPixel(nx, y + 1, col[c]);
+      }
+    }
+    if (count > 2300) {   // ecran plein : balayage vers le bas puis nouveau tas
+      for (int y = 0; y < 32; y++) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, 0); if (decoStop(preview)) return false; delay(18); }
+      memset(g, 0, 1024); count = 0;
+    }
+  }
+  return true;
+}
+static const char *decoAmbName(int s) { return s == 1 ? "plasma" : s == 2 ? "pluie" : s == 3 ? "etoiles" : s == 4 ? "vie" : s == 5 ? "liquide" : "sable"; }
 
 static bool decoRunAmbiance(bool preview)
 {
   int s = decoAmbStyle;
   static int s_lastAmb = 0;
-  if (s < 1 || s > 4) { do { s = random(1, 5); } while (s == s_lastAmb); }
+  if (s < 1 || s > 6) { do { s = random(1, 7); } while (s == s_lastAmb); }
   s_lastAmb = s;
   const unsigned long dur = (unsigned long)decoDur[4] * 1000UL;
   Serial.println(String("[DECO] widget ambiance ") + decoAmbName(s) + " (" + String(decoDur[4]) + " s) heap=" + String(ESP.getFreeHeap()));
-  bool ok = (s == 1) ? decoAmbPlasma(dur, preview) : (s == 2) ? decoAmbRain(dur, preview) : (s == 3) ? decoAmbStars(dur, preview) : decoAmbLife(dur, preview);
+  bool ok = (s == 1) ? decoAmbPlasma(dur, preview) : (s == 2) ? decoAmbRain(dur, preview) : (s == 3) ? decoAmbStars(dur, preview) : (s == 4) ? decoAmbLife(dur, preview) : (s == 5) ? decoAmbLiquid(dur, preview) : decoAmbSand(dur, preview);
   display->clearScreen();
   return ok;
 }
