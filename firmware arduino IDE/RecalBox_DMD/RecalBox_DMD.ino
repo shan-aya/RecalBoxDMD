@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v271 - 2026-10-12 - safe-modify - Page Widgets & Horloge : Enregistrer affiche « Enregistrement... » sur le DMD comme les autres pages (web_config.h v89). FW_VERSION_NUM 270 -> 271. Test.
 // v270 - 2026-10-12 - safe-modify - Menu renomme « Widgets & Horloge » ; page Horloge : « Aleatoire » ferme l'apercu en cours (web_config.h v88). FW_VERSION_NUM 269 -> 270. Test.
 // v269 - 2026-10-12 - safe-modify - DECOR -> WIDGETS : l'horloge devient l'element 0 du decor (decoMode[0] / decoDur[0] ; clockEnabled et clockDuration en sont derives, anciens config.ini migres : CLOCK_ENABLED -> etat « a la place de », CLOCK_DURATION -> duree). Le cycle tourne des qu'au moins un element est actif ; declencheur au choix : nombre de GIFs (clockIntervalGifs) ou temps ecoule (clockIntervalMin minutes, decoTrigMode=1, mesure entre deux GIFs) -- le declencheur en minutes etait declare mais inoperant jusque-la. decoClockShown retire (DECO_CLOCK ignore). Bouton : action 3 = sequence widgets maintenant, action 11 = horloge seule forcee (g_clockForce outrepasse l'etat desactive). web_config.h v87. FW_VERSION_NUM 268 -> 269. Test.
 // v268 - 2026-10-12 - safe-modify - DECOR : options de sequence (retours utilisateur) : horloge masquable (decoClockShown : le cycle continue pour les widgets ; si rien n'est actif, l'horloge s'affiche quand meme), creneau principal aleatoire (defaut, comportement v267) ou dans l'ordre des identifiants (decoMainOrder), widgets « en plus » tous dans l'ordre (defaut) ou N tires au hasard dans un ordre aleatoire (decoAddMode / decoAddCount). Config.ini DECO_CLOCK, DECO_MAIN_ORDER, DECO_ADD_MODE, DECO_ADD_COUNT. web_config.h v86 (enregistrement de la page Decor annonce aussi « Enregistre » sur le DMD). Pas de redemarrage necessaire : /save met les variables a jour en RAM. FW_VERSION_NUM 267 -> 268. Test.
@@ -11190,7 +11191,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 270
+#define FW_VERSION_NUM 271
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
