@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v278 - 2026-10-12 - safe-modify - COMPTE A REBOURS : la date de l'evenement chevauchait le decompte (nombre de jours en taille 3 jusqu'a y=28, date a y=24) ; la date passe en haut a droite de l'ecran (JJ/MM, MM/JJ en anglais), sur la ligne du nom, et le decompte descend d'un pixel. web_config.h v95 (dates predefinies par pays, bouton de retour aux widgets sur la page Horloge). FW_VERSION_NUM 277 -> 278. Test.
 // v277 - 2026-10-12 - safe-modify - METEO : BUG REEL corrige (journal serie : « [WX] reponse inexploitable (0 o, 3503 ms) ») : la requete HTTP faisait 307 octets et le tampon 300 -> snprintf la tronquait (plus de ligne vide finale), le serveur attendait la fin de la requete et ne repondait jamais. Tampon porte a 420 octets + verification de la troncature (journal [WX] requete tronquee). FW_VERSION_NUM 276 -> 277. Test.
 // v276 - 2026-10-12 - safe-modify - DECOR, ETAPE 4 : widget METEO (id 5) : Open-Meteo en HTTP simple (sans cle, sans TLS), requete GET ~740 o au plus toutes les 30 min, faite au debut du widget (bornee a ~3,5 s, ecran « METEO... »), position et nom = page Lieu ; temperature, mini/maxi du jour, etat du ciel en clair (9 classes WMO) et icone dessinee (soleil, lune, nuages, pluie, neige, orage, brume, jour/nuit) ; derniere valeur gardee 3 h en cas d'echec ; garde-fou tas (maxalloc >= 12000) ; journal [WX] (duree, tas avant/apres). DECO_ITEM_COUNT 6. web_config.h v94. FW_VERSION_NUM 275 -> 276. Test.
 // v275 - 2026-10-12 - safe-modify - DECOR : l'apercu d'un widget utilise le style d'ambiance et la duree AFFICHES dans la page (arg « w<id>:<style>:<duree> », valeurs enregistrees restaurees apres l'apercu) ; avant, l'apercu lisait le reglage deja enregistre : l'ambiance restait « aleatoire » tant qu'on n'avait pas clique sur Enregistrer. web_config.h v93. FW_VERSION_NUM 274 -> 275. Test.
@@ -11208,7 +11209,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 277
+#define FW_VERSION_NUM 278
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12470,30 +12471,26 @@ static bool decoDrawCountdown()
   const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
   display->clearScreen();
   display->setTextWrap(false);
-  String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 21) nm = nm.substring(0, 21);
+  String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 14) nm = nm.substring(0, 14);
+  char ds[8];   // v278 -- date en haut a droite (JJ/MM, MM/JJ en anglais) : ne chevauche plus le decompte
+  if (en) snprintf(ds, sizeof(ds), "%02d/%02d", em, ed); else snprintf(ds, sizeof(ds), "%02d/%02d", ed, em);
   display->setTextSize(1);
-  display->setTextColor(display->color565(210, 210, 210));
-  display->setCursor((128 - (int)nm.length() * 6) / 2 > 0 ? (128 - (int)nm.length() * 6) / 2 : 0, 0);
-  display->print(nm);
+  display->setTextColor(display->color565(210, 210, 210)); display->setCursor(0, 0); display->print(nm);
+  display->setTextColor(display->color565(120, 120, 120)); display->setCursor(128 - 5 * 6, 0); display->print(ds);
   if (days <= 1) {
     const char *w = (days == 0) ? (en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI") : (en ? "TOMORROW" : es ? "MANANA" : "DEMAIN");
     display->setTextSize(2);
     display->setTextColor(days == 0 ? display->color565(0, 255, 120) : 0xFFE0);
     int x = (128 - (int)strlen(w) * 12) / 2; if (x < 0) x = 0;
-    display->setCursor(x, 10); display->print(w);
+    display->setCursor(x, 13); display->print(w);
   } else {
     char nb[8]; snprintf(nb, sizeof(nb), "%ld", days);
     const char *lb = en ? "DAYS" : es ? "DIAS" : "JOURS";
     const int wn = (int)strlen(nb) * 18, wl = (int)strlen(lb) * 12, total = wn + 6 + wl;
     int x0 = (128 - total) / 2; if (x0 < 0) x0 = 0;
-    display->setTextSize(3); display->setTextColor(0xFFE0); display->setCursor(x0, 8); display->print(nb);
-    display->setTextSize(2); display->setTextColor(0x07FF); display->setCursor(x0 + wn + 6, 14); display->print(lb);
-  }
-  char ds[16];
-  if (en) snprintf(ds, sizeof(ds), "%04d-%02d-%02d", ey, em, ed); else snprintf(ds, sizeof(ds), "%02d/%02d/%04d", ed, em, ey);
-  display->setTextSize(1); display->setTextColor(display->color565(120, 120, 120));
-  display->setCursor((128 - (int)strlen(ds) * 6) / 2, 24); display->print(ds);
-  return true;
+    display->setTextSize(3); display->setTextColor(0xFFE0); display->setCursor(x0, 10); display->print(nb);
+    display->setTextSize(2); display->setTextColor(0x07FF); display->setCursor(x0 + wn + 6, 16); display->print(lb);
+  }  return true;
 }
 
 // -- Ambiances : plasma, pluie, etoiles, vie (aucune allocation dynamique : tampons statiques) --
