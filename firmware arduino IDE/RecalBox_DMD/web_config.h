@@ -3,7 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v103
+// Version actuelle : v104
+//
+// v104 — 2026-10-13 — safe-modify — Couleurs des horloges : nouvelle page /config/clockcolors (Neon, Plasma, Vie, Etoiles, Pluie : couleur de l'animation et/ou des chiffres, « Auto » = couleurs d'origine, apercu EN DIRECT sur le DMD par POST /clock-color puis /clock-preview), cles clk_anim_n / clk_digit_n dans /load /save, CLOCK_ANIM_n / CLOCK_DIGIT_n dans config.ini ; bouton « Couleurs » dans la page Horloge (firmware v294).
 //
 // v103 — 2026-10-13 — safe-modify — Page Horloge : 4 nouveaux themes (10 Plasma, 11 Vie, 12 Etoiles, 13 Pluie : fond anime du widget Ambiance), masque de tirage aleatoire sur 14 cases (0x3FFF) (firmware v292).
 //
@@ -981,6 +983,11 @@ extern uint8_t decoDur[DECO_MAX];
 extern uint8_t decoMainOrder, decoAddMode, decoAddCount, decoTrigMode;   // v86/v87
 extern float decoLat, decoLon;     // v91 -- position de l'ephemeride (page /config/place)
 extern String decoPlace;
+extern int32_t clockAnimCol[4];    // v103 -- couleur d'animation / de chiffres des themes ambiants 10..13 (0xRRGGBB, -1 = auto)
+extern int32_t clockDigitCol[4];
+extern uint16_t g_clkColorVer;     // incremente a chaque changement en direct (/clock-color)
+static int32_t hexColor(const String &s) { if (s.length() != 7 || s[0] != '#') return -1; return (int32_t)(strtoul(s.c_str() + 1, NULL, 16) & 0xFFFFFF); }
+static String colorHex(int32_t c) { if (c < 0) return String(""); char b[8]; snprintf(b, sizeof(b), "#%06lX", (unsigned long)(c & 0xFFFFFF)); return String(b); }
 extern void decoStatsReset();   // v98 -- statistiques Recalbox (RecalBox_DMD.ino)
 extern String decoQuoteTheme;                       // v100 -- theme de citations ("" = tous)
 extern int decoQuotesRestore(const String &lang);   // v100 -- copie les themes d'origine sur la SD
@@ -2627,6 +2634,7 @@ body{position:relative}
 <div class="btn-row">
 <button type="submit" class="btn btn-save" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
 <a class="btn btn-del" href="/config/widgets" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back_w">Retour aux widgets</a>
+<a class="btn btn-del" href="/config/clockcolors" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="colors_btn">Couleurs</a>
 <button type="button" class="btn btn-reboot" onclick="saveAndReboot()" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
 <button type="button" class="btn btn-del" onclick="doReboot()" data-i18n="btn_reboot">&#x1F504; Red&eacute;marrer</button>
 <button type="button" class="btn btn-resume" onclick="dmdResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
@@ -2646,9 +2654,9 @@ function showHelpModal(){
 }
 function closeHelpModal(){document.getElementById('helpBackdrop').classList.remove('show');}
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Horloge',h1:'Horloge',nav_basic:'&#x1F4A1; Affichage',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Horloge',nav_deco:'&#x2728; Widgets &amp; Horloge',nav_button:'&#x1F518; Bouton',nav_media:'&#x1F4BF; Médias',nav_home:'&#x1F3E0; Accueil',lbl_enabled:'Activée',lbl_theme:'Thème',lbl_mask:'Thèmes du tirage',hint_mask:'Cochez les thèmes que le tirage aléatoire peut choisir (au moins un).',hint_theme_live:'&#x1F4A1; Aperçu affiché en direct sur l\'écran DMD tant que cette page est ouverte.',lbl_neon_color:'Couleur Neon',lbl_custom:'Personnalisée',hint_neon:'Thème Neon uniquement',lbl_interval_gifs:'Intervalle (GIFs)',lbl_interval_min:'Intervalle (min)',hint_interval_min:'0 = désactivé. Préférez l\'intervalle en nombre de GIFs ci-dessus : un compteur de GIFs ne peut pas dériver, contrairement à un minuteur.',lbl_duration:'Durée (sec)',hint_duration:'Durée d\'affichage de l\'horloge avant de reprendre les GIFs.',lbl_tz:'Fuseau horaire',opt_random:'Aléatoire',opt_mario:'Mario',opt_tetris:'Tetris',opt_pacman:'Pac-Man',opt_spaceinv:'Space Invaders',opt_pong:'Pong',opt_neon:'Neon',opt_matrix:'Matrix',opt_fire:'Fire',opt_rainbow:'Rainbow',opt_level11:'Level 1-1',opt_plasma:'Plasma',opt_life:'Vie',opt_stars:'Étoiles',opt_rain:'Pluie',opt_tz_ce:'France / Espagne / Allemagne / Italie',opt_tz_uk:'Angleterre (UK) / Portugal',opt_tz_usa_e:'USA - Est (New York)',opt_tz_usa_c:'USA - Centre (Chicago)',opt_tz_usa_m:'USA - Montagnes (Denver)',opt_tz_usa_p:'USA - Pacifique (Los Angeles)',opt_tz_ee:'Grèce / Roumanie / Finlande',btn_save:'&#x1F4BE; Enregistrer',btn_save_reboot:'&#x1F504; Enreg. &amp; Redémarrer',btn_reboot:'&#x1F504; Redémarrer',btn_resume:'&#x25B6; Reprendre DMD',back_w:'Retour aux widgets',msg_saving:'Enregistrement...',msg_net_error:'Erreur réseau',msg_confirm_unsaved:'Des modifications non enregistrées seront perdues. Continuer ?',msg_confirm_reboot:'Redémarrer l\'ESP32 ?',msg_rebooting:'Redémarrage...',msg_dmd_resumed:'DMD repris',msg_load_error:'Impossible de charger la config',essential_wifi:'Wi-Fi',essential_playlist:'Playlist par défaut',essential_ip:'IP Recalbox',msg_essential_missing:'Attention : champ(s) essentiel(s) vide(s) : {fields}. Le DMD risque de ne pas fonctionner correctement. Continuer quand même ?',loading_text:'Chargement en cours...',...HELP_I18N.fr},
-en:{title:'RecalBox DMD - Clock',h1:'Clock',nav_basic:'&#x1F4A1; Display',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Clock',nav_deco:'&#x2728; Widgets &amp; Clock',nav_button:'&#x1F518; Button',nav_media:'&#x1F4BF; Media',nav_home:'&#x1F3E0; Home',lbl_enabled:'Enabled',lbl_theme:'Theme',lbl_mask:'Random draw themes',hint_mask:'Tick the themes the random draw may pick (at least one).',hint_theme_live:'&#x1F4A1; Live preview shown directly on the DMD screen while this page is open.',lbl_neon_color:'Neon color',lbl_custom:'Custom',hint_neon:'Neon theme only',lbl_interval_gifs:'Interval (GIFs)',lbl_interval_min:'Interval (min)',hint_interval_min:'0 = disabled. Prefer the GIF-count interval above: a GIF counter cannot drift, unlike a timer.',lbl_duration:'Duration (sec)',hint_duration:'How long the clock stays displayed before resuming GIFs.',lbl_tz:'Timezone',opt_random:'Random',opt_mario:'Mario',opt_tetris:'Tetris',opt_pacman:'Pac-Man',opt_spaceinv:'Space Invaders',opt_pong:'Pong',opt_neon:'Neon',opt_matrix:'Matrix',opt_fire:'Fire',opt_rainbow:'Rainbow',opt_level11:'Level 1-1',opt_plasma:'Plasma',opt_life:'Life',opt_stars:'Stars',opt_rain:'Rain',opt_tz_ce:'France / Spain / Germany / Italy',opt_tz_uk:'England (UK) / Portugal',opt_tz_usa_e:'USA - East (New York)',opt_tz_usa_c:'USA - Central (Chicago)',opt_tz_usa_m:'USA - Mountain (Denver)',opt_tz_usa_p:'USA - Pacific (Los Angeles)',opt_tz_ee:'Greece / Romania / Finland',btn_save:'&#x1F4BE; Save',btn_save_reboot:'&#x1F504; Save &amp; Reboot',btn_reboot:'&#x1F504; Reboot',btn_resume:'&#x25B6; Resume DMD',back_w:'Back to widgets',msg_saving:'Saving...',msg_net_error:'Network error',msg_confirm_unsaved:'Unsaved changes will be lost. Continue?',msg_confirm_reboot:'Reboot the ESP32?',msg_rebooting:'Rebooting...',msg_dmd_resumed:'DMD resumed',msg_load_error:'Unable to load config',essential_wifi:'Wi-Fi',essential_playlist:'Default playlist',essential_ip:'Recalbox IP',msg_essential_missing:'Warning: missing essential field(s): {fields}. The DMD may not work correctly. Continue anyway?',loading_text:'Loading...',...HELP_I18N.en},
-es:{title:'RecalBox DMD - Reloj',h1:'Reloj',nav_basic:'&#x1F4A1; Pantalla',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Reloj',nav_deco:'&#x2728; Widgets y Reloj',nav_button:'&#x1F518; Botón',nav_media:'&#x1F4BF; Medios',nav_home:'&#x1F3E0; Inicio',lbl_enabled:'Activado',lbl_theme:'Tema',lbl_mask:'Temas del sorteo',hint_mask:'Marque los temas que el sorteo aleatorio puede elegir (al menos uno).',hint_theme_live:'&#x1F4A1; Vista previa mostrada en directo en la pantalla DMD mientras esta página esté abierta.',lbl_neon_color:'Color Neon',lbl_custom:'Personalizado',hint_neon:'Solo tema Neon',lbl_interval_gifs:'Intervalo (GIFs)',lbl_interval_min:'Intervalo (min)',hint_interval_min:'0 = desactivado. Prefiera el intervalo en número de GIFs de arriba: un contador de GIFs no puede desviarse, a diferencia de un temporizador.',lbl_duration:'Duración (seg)',hint_duration:'Duración de la visualización del reloj antes de reanudar los GIFs.',lbl_tz:'Zona horaria',opt_random:'Aleatorio',opt_mario:'Mario',opt_tetris:'Tetris',opt_pacman:'Pac-Man',opt_spaceinv:'Space Invaders',opt_pong:'Pong',opt_neon:'Neon',opt_matrix:'Matrix',opt_fire:'Fire',opt_rainbow:'Rainbow',opt_level11:'Level 1-1',opt_plasma:'Plasma',opt_life:'Vida',opt_stars:'Estrellas',opt_rain:'Lluvia',opt_tz_ce:'Francia / España / Alemania / Italia',opt_tz_uk:'Inglaterra (UK) / Portugal',opt_tz_usa_e:'EE.UU. - Este (Nueva York)',opt_tz_usa_c:'EE.UU. - Centro (Chicago)',opt_tz_usa_m:'EE.UU. - Montañas (Denver)',opt_tz_usa_p:'EE.UU. - Pacífico (Los Ángeles)',opt_tz_ee:'Grecia / Rumanía / Finlandia',btn_save:'&#x1F4BE; Guardar',btn_save_reboot:'&#x1F504; Guardar y reiniciar',btn_reboot:'&#x1F504; Reiniciar',btn_resume:'&#x25B6; Reanudar DMD',back_w:'Volver a los widgets',msg_saving:'Guardando...',msg_net_error:'Error de red',msg_confirm_unsaved:'Los cambios no guardados se perderán. ¿Continuar?',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',msg_dmd_resumed:'DMD reanudado',msg_load_error:'No se pudo cargar la configuración',essential_wifi:'Wi-Fi',essential_playlist:'Playlist por defecto',essential_ip:'IP de Recalbox',msg_essential_missing:'Atención: falta(n) campo(s) esencial(es): {fields}. Es posible que el DMD no funcione correctamente. ¿Continuar de todos modos?',loading_text:'Cargando...',...HELP_I18N.es}
+fr:{title:'RecalBox DMD - Horloge',h1:'Horloge',nav_basic:'&#x1F4A1; Affichage',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Horloge',nav_deco:'&#x2728; Widgets &amp; Horloge',nav_button:'&#x1F518; Bouton',nav_media:'&#x1F4BF; Médias',nav_home:'&#x1F3E0; Accueil',lbl_enabled:'Activée',lbl_theme:'Thème',lbl_mask:'Thèmes du tirage',hint_mask:'Cochez les thèmes que le tirage aléatoire peut choisir (au moins un).',hint_theme_live:'&#x1F4A1; Aperçu affiché en direct sur l\'écran DMD tant que cette page est ouverte.',lbl_neon_color:'Couleur Neon',lbl_custom:'Personnalisée',hint_neon:'Thème Neon uniquement',lbl_interval_gifs:'Intervalle (GIFs)',lbl_interval_min:'Intervalle (min)',hint_interval_min:'0 = désactivé. Préférez l\'intervalle en nombre de GIFs ci-dessus : un compteur de GIFs ne peut pas dériver, contrairement à un minuteur.',lbl_duration:'Durée (sec)',hint_duration:'Durée d\'affichage de l\'horloge avant de reprendre les GIFs.',lbl_tz:'Fuseau horaire',opt_random:'Aléatoire',opt_mario:'Mario',opt_tetris:'Tetris',opt_pacman:'Pac-Man',opt_spaceinv:'Space Invaders',opt_pong:'Pong',opt_neon:'Neon',opt_matrix:'Matrix',opt_fire:'Fire',opt_rainbow:'Rainbow',opt_level11:'Level 1-1',opt_plasma:'Plasma',opt_life:'Vie',opt_stars:'Étoiles',opt_rain:'Pluie',opt_tz_ce:'France / Espagne / Allemagne / Italie',opt_tz_uk:'Angleterre (UK) / Portugal',opt_tz_usa_e:'USA - Est (New York)',opt_tz_usa_c:'USA - Centre (Chicago)',opt_tz_usa_m:'USA - Montagnes (Denver)',opt_tz_usa_p:'USA - Pacifique (Los Angeles)',opt_tz_ee:'Grèce / Roumanie / Finlande',btn_save:'&#x1F4BE; Enregistrer',btn_save_reboot:'&#x1F504; Enreg. &amp; Redémarrer',btn_reboot:'&#x1F504; Redémarrer',btn_resume:'&#x25B6; Reprendre DMD',back_w:'Retour aux widgets',colors_btn:'Couleurs',msg_saving:'Enregistrement...',msg_net_error:'Erreur réseau',msg_confirm_unsaved:'Des modifications non enregistrées seront perdues. Continuer ?',msg_confirm_reboot:'Redémarrer l\'ESP32 ?',msg_rebooting:'Redémarrage...',msg_dmd_resumed:'DMD repris',msg_load_error:'Impossible de charger la config',essential_wifi:'Wi-Fi',essential_playlist:'Playlist par défaut',essential_ip:'IP Recalbox',msg_essential_missing:'Attention : champ(s) essentiel(s) vide(s) : {fields}. Le DMD risque de ne pas fonctionner correctement. Continuer quand même ?',loading_text:'Chargement en cours...',...HELP_I18N.fr},
+en:{title:'RecalBox DMD - Clock',h1:'Clock',nav_basic:'&#x1F4A1; Display',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Clock',nav_deco:'&#x2728; Widgets &amp; Clock',nav_button:'&#x1F518; Button',nav_media:'&#x1F4BF; Media',nav_home:'&#x1F3E0; Home',lbl_enabled:'Enabled',lbl_theme:'Theme',lbl_mask:'Random draw themes',hint_mask:'Tick the themes the random draw may pick (at least one).',hint_theme_live:'&#x1F4A1; Live preview shown directly on the DMD screen while this page is open.',lbl_neon_color:'Neon color',lbl_custom:'Custom',hint_neon:'Neon theme only',lbl_interval_gifs:'Interval (GIFs)',lbl_interval_min:'Interval (min)',hint_interval_min:'0 = disabled. Prefer the GIF-count interval above: a GIF counter cannot drift, unlike a timer.',lbl_duration:'Duration (sec)',hint_duration:'How long the clock stays displayed before resuming GIFs.',lbl_tz:'Timezone',opt_random:'Random',opt_mario:'Mario',opt_tetris:'Tetris',opt_pacman:'Pac-Man',opt_spaceinv:'Space Invaders',opt_pong:'Pong',opt_neon:'Neon',opt_matrix:'Matrix',opt_fire:'Fire',opt_rainbow:'Rainbow',opt_level11:'Level 1-1',opt_plasma:'Plasma',opt_life:'Life',opt_stars:'Stars',opt_rain:'Rain',opt_tz_ce:'France / Spain / Germany / Italy',opt_tz_uk:'England (UK) / Portugal',opt_tz_usa_e:'USA - East (New York)',opt_tz_usa_c:'USA - Central (Chicago)',opt_tz_usa_m:'USA - Mountain (Denver)',opt_tz_usa_p:'USA - Pacific (Los Angeles)',opt_tz_ee:'Greece / Romania / Finland',btn_save:'&#x1F4BE; Save',btn_save_reboot:'&#x1F504; Save &amp; Reboot',btn_reboot:'&#x1F504; Reboot',btn_resume:'&#x25B6; Resume DMD',back_w:'Back to widgets',colors_btn:'Colors',msg_saving:'Saving...',msg_net_error:'Network error',msg_confirm_unsaved:'Unsaved changes will be lost. Continue?',msg_confirm_reboot:'Reboot the ESP32?',msg_rebooting:'Rebooting...',msg_dmd_resumed:'DMD resumed',msg_load_error:'Unable to load config',essential_wifi:'Wi-Fi',essential_playlist:'Default playlist',essential_ip:'Recalbox IP',msg_essential_missing:'Warning: missing essential field(s): {fields}. The DMD may not work correctly. Continue anyway?',loading_text:'Loading...',...HELP_I18N.en},
+es:{title:'RecalBox DMD - Reloj',h1:'Reloj',nav_basic:'&#x1F4A1; Pantalla',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_clock:'&#x23F0; Reloj',nav_deco:'&#x2728; Widgets y Reloj',nav_button:'&#x1F518; Botón',nav_media:'&#x1F4BF; Medios',nav_home:'&#x1F3E0; Inicio',lbl_enabled:'Activado',lbl_theme:'Tema',lbl_mask:'Temas del sorteo',hint_mask:'Marque los temas que el sorteo aleatorio puede elegir (al menos uno).',hint_theme_live:'&#x1F4A1; Vista previa mostrada en directo en la pantalla DMD mientras esta página esté abierta.',lbl_neon_color:'Color Neon',lbl_custom:'Personalizado',hint_neon:'Solo tema Neon',lbl_interval_gifs:'Intervalo (GIFs)',lbl_interval_min:'Intervalo (min)',hint_interval_min:'0 = desactivado. Prefiera el intervalo en número de GIFs de arriba: un contador de GIFs no puede desviarse, a diferencia de un temporizador.',lbl_duration:'Duración (seg)',hint_duration:'Duración de la visualización del reloj antes de reanudar los GIFs.',lbl_tz:'Zona horaria',opt_random:'Aleatorio',opt_mario:'Mario',opt_tetris:'Tetris',opt_pacman:'Pac-Man',opt_spaceinv:'Space Invaders',opt_pong:'Pong',opt_neon:'Neon',opt_matrix:'Matrix',opt_fire:'Fire',opt_rainbow:'Rainbow',opt_level11:'Level 1-1',opt_plasma:'Plasma',opt_life:'Vida',opt_stars:'Estrellas',opt_rain:'Lluvia',opt_tz_ce:'Francia / España / Alemania / Italia',opt_tz_uk:'Inglaterra (UK) / Portugal',opt_tz_usa_e:'EE.UU. - Este (Nueva York)',opt_tz_usa_c:'EE.UU. - Centro (Chicago)',opt_tz_usa_m:'EE.UU. - Montañas (Denver)',opt_tz_usa_p:'EE.UU. - Pacífico (Los Ángeles)',opt_tz_ee:'Grecia / Rumanía / Finlandia',btn_save:'&#x1F4BE; Guardar',btn_save_reboot:'&#x1F504; Guardar y reiniciar',btn_reboot:'&#x1F504; Reiniciar',btn_resume:'&#x25B6; Reanudar DMD',back_w:'Volver a los widgets',colors_btn:'Colores',msg_saving:'Guardando...',msg_net_error:'Error de red',msg_confirm_unsaved:'Los cambios no guardados se perderán. ¿Continuar?',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',msg_dmd_resumed:'DMD reanudado',msg_load_error:'No se pudo cargar la configuración',essential_wifi:'Wi-Fi',essential_playlist:'Playlist por defecto',essential_ip:'IP de Recalbox',msg_essential_missing:'Atención: falta(n) campo(s) esencial(es): {fields}. Es posible que el DMD no funcione correctamente. ¿Continuar de todos modos?',loading_text:'Cargando...',...HELP_I18N.es}
 };
 let currentLang='fr';
 // Overlay "Chargement en cours..." (2026-08-05, demande utilisateur :
@@ -3498,6 +3506,143 @@ fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);
 </html>
 )rawliteral";
 
+static const char WEB_CONFIG_CLOCKCOLORS_HTML[] PROGMEM = R"rawliteral(
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecalBox DMD - Couleurs des horloges</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
+h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
+.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
+.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
+.topnav a.active{background:#8ab4f8;color:#1a1a2e}
+.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
+.row label{flex:0 0 150px;font-size:14px;color:#aaa}
+.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
+.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
+.row input[type=color]{flex:0 0 60px;padding:2px}
+.hint{flex:0 0 calc(100% - 150px);font-size:11px;color:#666;margin-top:2px;margin-left:150px}
+.btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+.btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
+.btn-save{background:#ffd146;color:#1a1a2e}
+.btn-reboot{background:#e63946;color:#fff}
+.btn-resume{background:#2d6a4f;color:#fff}
+.btn-del{background:#555;color:#fff}
+.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.ok{background:#2d6a4f;color:#d8f3dc}
+.err{background:#6b0f0f;color:#ffcccc}
+#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
+body{position:relative}
+#pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
+#pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
+@keyframes pgspin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="pageLoadingOverlay"><div class="pgspin"></div><div data-i18n="loading">Chargement en cours...</div></div>
+<select id="langSelect" onchange="setLang(this.value)"><option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option></select>
+<div class="topnav">
+<a href="/" onclick="showPageLoadingOverlay()" data-i18n="nav_home">&#x1F3E0; Accueil</a>
+<a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
+<a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
+<a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
+</div>
+<h1 data-i18n="h1">Couleurs des horloges</h1>
+<div class="section"><p style="font-size:14px;line-height:1.5" data-i18n="intro"></p></div>
+<div class="section" id="rows"></div>
+<div class="btn-row">
+<button type="button" class="btn btn-save" onclick="saveC()" data-i18n="save">Enregistrer</button>
+<a class="btn btn-del" href="/config/clock" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back">Retour</a>
+<button type="button" class="btn btn-resume" onclick="resumeDmd()" data-i18n="resume">Reprendre DMD</button>
+</div>
+<div id="msg" class="msg"></div>
+<script>
+const PAGE_I18N={
+fr:{nav_home:'&#x1F3E0; Accueil',nav_basic:'&#x1F4A1; Affichage',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets &amp; Horloge',nav_media:'&#x1F4BF; Médias',nav_button:'&#x1F518; Bouton',title:'RecalBox DMD - Couleurs des horloges',h1:'Couleurs des horloges',intro:'Pour chaque thème : couleur de l\'animation de fond et couleur des chiffres. « Auto » garde les couleurs d\'origine. Le DMD affiche le thème en direct pendant que vous changez les couleurs ; « Enregistrer » les conserve.',th_theme:'Thème',th_anim:'Animation',th_digit:'Chiffres',auto:'Auto',prev:'Aperçu',na:'-',t5:'Néon (chiffres ; les deux-points prennent la couleur complémentaire)',t10:'Plasma',t11:'Vie',t12:'Étoiles',t13:'Pluie',back:'Retour à l\'horloge',save:'&#x1F4BE; Enregistrer',resume:'&#x25B6; Reprendre DMD',saving:'Enregistrement...',save_err:'Erreur d\'enregistrement',resumed:'DMD repris',load_err:'Impossible de charger la config',loading:'Chargement en cours...'},
+en:{nav_home:'&#x1F3E0; Home',nav_basic:'&#x1F4A1; Display',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets &amp; Clock',nav_media:'&#x1F4BF; Media',nav_button:'&#x1F518; Button',title:'RecalBox DMD - Clock colors',h1:'Clock colors',intro:'For each theme: background animation color and digit color. « Auto » keeps the original colors. The DMD shows the theme live while you change colors; « Save » keeps them.',th_theme:'Theme',th_anim:'Animation',th_digit:'Digits',auto:'Auto',prev:'Preview',na:'-',t5:'Neon (digits; the colon takes the complementary color)',t10:'Plasma',t11:'Life',t12:'Stars',t13:'Rain',back:'Back to the clock',save:'&#x1F4BE; Save',resume:'&#x25B6; Resume DMD',saving:'Saving...',save_err:'Save error',resumed:'DMD resumed',load_err:'Unable to load config',loading:'Loading...'},
+es:{nav_home:'&#x1F3E0; Inicio',nav_basic:'&#x1F4A1; Pantalla',nav_playlist:'&#x1F4BF; Playlist',nav_network:'&#x1F4F6; Wi-Fi',nav_deco:'&#x2728; Widgets y Reloj',nav_media:'&#x1F4BF; Medios',nav_button:'&#x1F518; Botón',title:'RecalBox DMD - Colores del reloj',h1:'Colores del reloj',intro:'Para cada tema: color de la animación de fondo y color de los dígitos. « Auto » conserva los colores originales. El DMD muestra el tema en directo mientras cambia los colores; « Guardar » los conserva.',th_theme:'Tema',th_anim:'Animación',th_digit:'Dígitos',auto:'Auto',prev:'Vista previa',na:'-',t5:'Neón (dígitos; los dos puntos toman el color complementario)',t10:'Plasma',t11:'Vida',t12:'Estrellas',t13:'Lluvia',back:'Volver al reloj',save:'&#x1F4BE; Guardar',resume:'&#x25B6; Reanudar DMD',saving:'Guardando...',save_err:'Error al guardar',resumed:'DMD reanudado',load_err:'No se pudo cargar la configuración',loading:'Cargando...'}
+};
+// id du theme, emplacement (slot 0..3 pour les themes ambiants, -1 = Neon), couleurs d'origine proposees dans les selecteurs
+const ROWS=[{id:5,slot:-1,a:null,d:'#ff2878'},{id:10,slot:0,a:'#ff40a0',d:'#ffffff'},{id:11,slot:1,a:'#00be3c',d:'#ffffff'},{id:12,slot:2,a:'#ffffff',d:'#ffe678'},{id:13,slot:3,a:'#00c828',d:'#c8ffc8'}];
+let currentLang='fr',S=[],loaded=false;
+function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
+function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
+function tr(k){return (PAGE_I18N[currentLang]&&PAGE_I18N[currentLang][k])||PAGE_I18N.fr[k]||k;}
+function $(i){return document.getElementById(i);}
+function stripAccents(s){return s.normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/[^ -~]/g,'?');}
+function msgLocal(t,ok){const el=$('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';clearTimeout(window._mt);window._mt=setTimeout(()=>{el.style.display='none';},4000);}
+function msg(t,ok){msgLocal(t,ok);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(t),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
+function post(u,p){return fetch(u,{method:'POST',body:new URLSearchParams(p),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
+function push(i){const r=ROWS[i],s=S[i];
+  if(r.slot<0)post('/clock-color',{n:s.dOn?s.d:''});
+  else post('/clock-color',{slot:r.slot,a:s.aOn?s.a:'',d:s.dOn?s.d:''});}
+function preview(i){post('/clock-preview',{theme:String(ROWS[i].id)});}
+function live(i){push(i);if(!S[i].shown){S[i].shown=true;S.forEach(function(x,k){if(k!==i)x.shown=false;});}
+  setTimeout(function(){preview(i);},120);}
+function build(){
+  const box=$('rows');box.innerHTML='';
+  ROWS.forEach(function(r,i){
+    const s=S[i];
+    const row=document.createElement('div');row.className='row';row.style.cssText='flex-wrap:wrap;gap:6px';
+    const nm=document.createElement('div');nm.style.cssText='flex:1 1 100%;font-size:14px;color:#ffd146';nm.textContent=tr('t'+r.id);row.appendChild(nm);
+    function pick(lbl,on,col,defC,setOn,setCol){
+      const wrap=document.createElement('label');wrap.style.cssText='display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;margin-right:12px;color:#eee';
+      const t=document.createElement('span');t.textContent=lbl;t.style.cssText='font-size:13px;color:#aaa;min-width:70px';wrap.appendChild(t);
+      const cb=document.createElement('input');cb.type='checkbox';cb.checked=!on;cb.style.cssText='flex:0 0 18px;width:18px;height:18px;min-width:0';
+      const ci=document.createElement('input');ci.type='color';ci.value=col||defC;ci.style.cssText='flex:0 0 46px;min-width:0;height:30px;padding:2px';ci.disabled=!on;
+      cb.onchange=function(){setOn(!cb.checked);ci.disabled=cb.checked;live(i);};
+      ci.oninput=function(){setCol(ci.value);live(i);};
+      const au=document.createElement('span');au.textContent=tr('auto');au.style.cssText='font-size:12px;color:#aaa';
+      wrap.appendChild(cb);wrap.appendChild(au);wrap.appendChild(ci);return wrap;}
+    if(r.a!==null)row.appendChild(pick(tr('th_anim'),s.aOn,s.a,r.a,function(v){s.aOn=v;},function(v){s.a=v;}));
+    row.appendChild(pick(tr('th_digit'),s.dOn,s.d,r.d,function(v){s.dOn=v;},function(v){s.d=v;}));
+    const pv=document.createElement('button');pv.type='button';pv.className='btn btn-del';pv.style.cssText='padding:6px 12px;margin-left:auto';pv.textContent=tr('prev');pv.onclick=function(){push(i);preview(i);};row.appendChild(pv);
+    box.appendChild(row);
+  });
+}
+function render(){document.documentElement.lang=currentLang;document.title=tr('title');document.querySelectorAll('[data-i18n]').forEach(function(el){el.innerHTML=tr(el.dataset.i18n);});$('langSelect').value=currentLang;if(loaded)build();}
+function applyLang(backend){
+  const s=localStorage.getItem('dmd_lang');
+  if(s&&PAGE_I18N[s])currentLang=s;else if(backend&&PAGE_I18N[backend])currentLang=backend;else{const n=(navigator.language||'').substring(0,2);currentLang=PAGE_I18N[n]?n:'fr';}
+  render();
+}
+function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
+function saveC(){
+  msg(tr('saving'),true);
+  const p=new URLSearchParams();
+  ROWS.forEach(function(r,i){const s=S[i];
+    if(r.slot<0){p.set('clock_neon_color_enabled',s.dOn?'1':'0');p.set('clock_neon_color',s.d||r.d);}
+    else{p.set('clk_anim_'+r.slot,s.aOn?s.a:'');p.set('clk_digit_'+r.slot,s.dOn?s.d:'');}});
+  fetch('/save',{method:'POST',body:p,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>msg(x.includes('OK')?tr('saving'):x,x.includes('OK'))).catch(()=>msgLocal(tr('save_err'),false));
+}
+function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
+function stopPrev(){try{navigator.sendBeacon('/clock-preview',new Blob(['theme=stop'],{type:'application/x-www-form-urlencoded'}));}catch(e){}}
+window.addEventListener('pagehide',stopPrev);
+function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
+function loadConfig(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json()).then(d=>{
+  S=ROWS.map(function(r){
+    if(r.slot<0)return{aOn:false,a:'',dOn:d.clock_neon_color_enabled==='1',d:(d.clock_neon_color&&d.clock_neon_color[0]==='#')?d.clock_neon_color:r.d};
+    const a=d['clk_anim_'+r.slot]||'',g=d['clk_digit_'+r.slot]||'';
+    return{aOn:a!=='',a:a||r.a||'#ffffff',dOn:g!=='',d:g||r.d};});
+  loaded=true;build();
+}).catch(()=>msgLocal(tr('load_err'),false));}
+localStorage.setItem('dmd_last_section','deco');
+fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
+</script>
+<script src="/native.js"></script>
+</body>
+</html>
+)rawliteral";
+
+
 static const char WEB_CONFIG_QUOTES_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html lang="fr">
@@ -4337,6 +4482,7 @@ static void handleWebConfigLoad()
   json += ",\"clock_interval_min\":\"" + String(clockIntervalMin) + "\"";
   json += ",\"clock_duration\":\"" + String(clockDuration) + "\"";
   json += ",\"clock_tz\":\"" + jsonEscape(clockTimeZone) + "\"";
+  for (int i = 0; i < 4; i++) { json += ",\"clk_anim_" + String(i) + "\":\"" + colorHex(clockAnimCol[i]) + "\""; json += ",\"clk_digit_" + String(i) + "\":\"" + colorHex(clockDigitCol[i]) + "\""; }   // v103
   json += ",\"btn_enabled\":\"" + String(btnEnabled ? "1" : "0") + "\"";   // v82 -- bouton physique
   json += ",\"btn_pin\":\"" + String(btnPin) + "\"";
   json += ",\"btn_act_short\":\"" + String(btnActShort) + "\"";
@@ -5813,6 +5959,11 @@ static void handleWebConfigSave()
   }
   if (webServer->hasArg("clock_interval"))  clockIntervalGifs = webServer->arg("clock_interval").toInt();
   if (webServer->hasArg("clock_interval_min")) clockIntervalMin = webServer->arg("clock_interval_min").toInt();
+  for (int i = 0; i < 4; i++) {   // v103 -- couleurs des themes d'horloge ambiants (vide = auto)
+    const String ka = "clk_anim_" + String(i), kd = "clk_digit_" + String(i);
+    if (webServer->hasArg(ka)) clockAnimCol[i] = hexColor(webServer->arg(ka));
+    if (webServer->hasArg(kd)) clockDigitCol[i] = hexColor(webServer->arg(kd));
+  }
   if (webServer->hasArg("clock_tz"))        { String tzNew = webServer->arg("clock_tz"); if (tzNew.length() > 0 && tzNew != clockTimeZone) { clockTimeZone = tzNew; setenv("TZ", clockTimeZone.c_str(), 1); tzset(); } }   // v91 : applique tout de suite (avant : seulement au redemarrage)
   // v82 -- bouton physique (page /config/button) : valeurs bornees comme au chargement du boot
   if (webServer->hasArg("btn_enabled"))     btnEnabled = (webServer->arg("btn_enabled").toInt() != 0);
@@ -5931,6 +6082,7 @@ static void handleWebConfigSave()
   } else {
     f.println("CLOCK_COLOR=");
   }
+  for (int i = 0; i < 4; i++) { f.println("CLOCK_ANIM_" + String(i) + "=" + colorHex(clockAnimCol[i])); f.println("CLOCK_DIGIT_" + String(i) + "=" + colorHex(clockDigitCol[i])); }   // v103
   f.println("TZ=" + clockTimeZone);
   f.println(); f.println("# Bouton physique (page /config/button)");
   f.println("[BUTTON]"); f.println("BTN_ENABLED=" + String(btnEnabled ? "1" : "0")); f.println("BTN_PIN=" + String(btnPin));
@@ -6707,6 +6859,29 @@ static void handleWebConfigQuotesPage()
   sendGzipHtml(WEB_CONFIG_QUOTES_HTML_GZ, WEB_CONFIG_QUOTES_HTML_GZ_LEN);
 }
 
+// v103 -- couleur en direct (themes d'horloge ambiants + Neon), sans ecriture sur la SD : slot 0..3 (themes 10..13), a / d = couleur d'animation / de chiffres (#RRGGBB ou vide = auto) ; n = couleur Neon (#RRGGBB ou vide)
+static void handleClockColor()
+{
+  if (webServer->hasArg("slot")) {
+    const int s = webServer->arg("slot").toInt();
+    if (s >= 0 && s < 4) {
+      if (webServer->hasArg("a")) clockAnimCol[s] = hexColor(webServer->arg("a"));
+      if (webServer->hasArg("d")) clockDigitCol[s] = hexColor(webServer->arg("d"));
+    }
+  }
+  if (webServer->hasArg("n")) {
+    const int32_t c = hexColor(webServer->arg("n"));
+    if (c >= 0) { clockNeonCustomColor = true; clockNeonR = (c >> 16) & 0xFF; clockNeonG = (c >> 8) & 0xFF; clockNeonB = c & 0xFF; } else clockNeonCustomColor = false;
+  }
+  g_clkColorVer++;
+  webServer->send(200, "text/plain", "OK");
+}
+static void handleWebConfigClockColorsPage()
+{
+  triggerWebConfigModeSoft("WEB DMD CONFIG");
+  sendGzipHtml(WEB_CONFIG_CLOCKCOLORS_HTML_GZ, WEB_CONFIG_CLOCKCOLORS_HTML_GZ_LEN);
+}
+
 static void handleStatsReset()   // v98
 {
   decoStatsReset();
@@ -6878,6 +7053,8 @@ void setupWebConfig()
   webServer->on("/config/place", handleWebConfigPlacePage);     // v91
   webServer->on("/config/events", handleWebConfigEventsPage);   // v92
   webServer->on("/stats-reset", HTTP_POST, handleStatsReset);   // v98
+  webServer->on("/config/clockcolors", handleWebConfigClockColorsPage);   // v103
+  webServer->on("/clock-color", HTTP_POST, handleClockColor);
   webServer->on("/config/quotes", handleWebConfigQuotesPage);   // v100
   webServer->on("/quotes-list", HTTP_GET, handleQuotesList);
   webServer->on("/quotes-get", HTTP_GET, handleQuotesGet);

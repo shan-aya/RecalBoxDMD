@@ -3,6 +3,8 @@
 // ============================================
 // Version actuelle : v264
 //
+// v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
+// v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
 // v293 - 2026-10-13 - safe-modify - LIQUIDE REFAIT (retour utilisateur : « le DMD a un pivot central, s'incline a gauche, tout le liquide s'ecoule vers la gauche avec remous, rebond et gouttes ; apres un delai aleatoire il s'incline vers la droite... ; le liquide ressemble a de l'huile coloree dans de l'eau transparente ») : equations de SAINT-VENANT 1D (profondeur d[x] >= 0 et debit aux faces, parois etanches a gauche et a droite, fond plat, volume conserve, 4 sous-pas par image) avec une acceleration laterale de bascule +/-0,06 qui s'inverse apres un delai aleatoire de 2,5 a 7 s (rampe de 1,2 s) -> l'huile s'entasse contre la paroi basse (profondeur jusqu'a ~22 px), rebondit en vagues, projette des gouttes d'huile (gravite lente, derive vers le cote bas). Simulation hors ligne : volume 1 152 constant, profondeur max 23. Rendu : fond « eau » bleu nuit transparent, huile d'une couleur tiree au hasard (ambre, magenta, emeraude, azur, corail) avec degrade et crete claire. FW_VERSION_NUM 292 -> 293. Test.
 // v292 - 2026-10-13 - safe-modify - (1) PLASMA NON REPETITIF (retour utilisateur : « le motif se repete trop vite, on dirait un gif qui boucle ») : 4 termes (x, y, diagonale, distance a un centre MOBILE) dont les phases avancent a des vitesses ALEATOIRES (tirees a chaque lancement) et incommensurables, palette qui tourne a sa vitesse, frequences spatiales aleatoires -> plus de boucle de 256 images ; (2) 4 NOUVEAUX THEMES D'HORLOGE sur fond anime : Plasma, Life (jeu de la vie), Stars (etoiles), Rain (pluie), chiffres blancs 20x28 (meme police que Neon / Matrix) avec halo noir de 1 px pour la lisibilite, masque des chiffres recalcule a chaque minute ; les fonds sont ceux du widget Ambiance, tampon de travail partage (2 048 o, pas de RAM en plus) ; themes 10..13 : RETRO_THEME_COUNT n'est pas modifie (clock_themes.h est genere), CLOCK_THEME_TOTAL = RETRO_THEME_COUNT + 4 ; masque de tirage aleatoire sur 14 bits (0x3FFF). web_config.h v103. FW_VERSION_NUM 291 -> 292. Test.
 // v291 - 2026-10-13 - safe-modify - LIQUIDE : les bords du DMD (cotes et bas) sont de vraies PAROIS, le haut est ouvert (retour utilisateur) : les vagues frappent les cotes, rebondissent (reflexion de l'equation d'onde), montent le long de la paroi et projettent des GOUTTES (jusqu'a 12, trajectoire balistique, gravite 0,22 px/image^2) qui retombent dans l'eau en ajoutant un remous ; bac plus anime : pente +/- 5 px sur 5 s, grande vague de 1,2 toutes les 3 s, coefficients choisis par simulation hors ligne (crete-a-crete moyen 8,9 px, max 17 px, surface entre les lignes 5 et 28, ~17 impacts de paroi par minute). Le liquide garde le volume constant. FW_VERSION_NUM 290 -> 291. Test.
@@ -5240,6 +5242,9 @@ bool featLangPriority = false;      // v247 : true = image par defaut traduite A
 // Horloge (Clock) - variables
 // --------------------------------------------------
 bool   clockEnabled       = false;   // CLOCK_ENABLED dans [CLOCK]
+int32_t clockAnimCol[4]  = {-1, -1, -1, -1};   // v294 -- couleur d'animation (0xRRGGBB, -1 = auto) des themes d'horloge ambiants 10..13
+int32_t clockDigitCol[4] = {-1, -1, -1, -1};   // v294 -- couleur des chiffres
+uint16_t g_clkColorVer = 0;                    // v294 -- incremente a chaque changement en direct (/clock-color)
 int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme retro
 // v265 -- bouton physique (voir pollPhysicalButton()) : config.ini BTN_*. Desactive par defaut (aucun materiel suppose).
 // BTN_ACT_MAX (= 10, identifiants d'action 0..10, voir btnRunAction()) est defini dans web_config.h
@@ -11337,7 +11342,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 293
+#define FW_VERSION_NUM 295
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11602,6 +11607,18 @@ static void decoPlasmaStep()
   s_pl.cx = 64 + ((int)s_sin8[(s_pl.pc[0] >> 8) & 255] - 128) * 56 / 128;
   s_pl.cy = 16 + ((int)s_sin8[(s_pl.pc[1] >> 8) & 255] - 128) * 14 / 128;
 }
+// v294 -- palette monochrome (degrade sombre -> teinte -> blanc) si une couleur d'animation est choisie, sinon l'arc-en-ciel
+static void decoPlasmaPalette(uint16_t *pal, int32_t color)
+{
+  if (color < 0) { for (int i = 0; i < 256; i++) pal[i] = decoRainbow((uint8_t)i); return; }
+  const int r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+  for (int i = 0; i < 256; i++) {
+    const int f = s_sin8[i];                           // 0..255
+    const int w = (f > 215) ? (f - 215) * 3 : 0;       // crete : tire vers le blanc
+    int rr = r * f / 255 + w, gg = g * f / 255 + w, bb = b * f / 255 + w; if (rr > 255) rr = 255; if (gg > 255) gg = 255; if (bb > 255) bb = 255;
+    pal[i] = display->color565((uint8_t)(rr / 2), (uint8_t)(gg / 2), (uint8_t)(bb / 2));
+  }
+}
 static inline uint16_t decoPlasmaAt(int x, int y, const uint16_t *pal)
 {
   const int v1 = s_sin8[(x * s_pl.kx + (int)(s_pl.p[0] >> 8)) & 255];
@@ -11645,30 +11662,47 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
   uint16_t *pal = (uint16_t *)st;
   AmbRain *rn = (AmbRain *)st; AmbStar *stars = (AmbStar *)st; uint8_t (*life)[512] = (uint8_t (*)[512])st;
   static int lifeCur = 0;
-  const uint16_t green = display->color565(0, 190, 60);
+  static uint16_t lifeCol = 0, rainHead = 0, rainMid = 0, rainTail = 0, lastVer = 0xFFFF; static uint8_t aR = 255, aG = 255, aB = 255;   // v294 : couleurs de l'animation en cours
   const bool fresh = (ms < lastMs) || (kind != lastKind);
   const bool timeChanged = (h != lastHour) || (m != lastMin);
   lastMs = ms;
   auto lget = [&](int b, int x, int y) -> int { x &= 127; y &= 31; const int i = y * 128 + x; return (life[b][i >> 3] >> (i & 7)) & 1; };
   auto lput = [&](int b, int x, int y, int v) { const int i = y * 128 + x; if (v) life[b][i >> 3] |= (uint8_t)(1 << (i & 7)); else life[b][i >> 3] &= (uint8_t)~(1 << (i & 7)); };
+  auto style = [&]() {   // v294 : couleurs d'animation et de chiffres (personnalisees ou d'origine)
+    static const uint8_t DDEF[4][3] = {{255, 255, 255}, {255, 255, 255}, {255, 230, 120}, {200, 255, 200}};
+    static const uint8_t ADEF[4][3] = {{255, 64, 160}, {0, 190, 60}, {255, 255, 255}, {0, 200, 40}};
+    const int32_t ac = clockAnimCol[kind], dc = clockDigitCol[kind];
+    uint8_t dr = DDEF[kind][0], dg = DDEF[kind][1], db = DDEF[kind][2];
+    if (dc >= 0) { dr = (dc >> 16) & 255; dg = (dc >> 8) & 255; db = dc & 255; }
+    s_clkDigit = display->color565(dr, dg, db);
+    aR = ADEF[kind][0]; aG = ADEF[kind][1]; aB = ADEF[kind][2];
+    if (ac >= 0) { aR = (ac >> 16) & 255; aG = (ac >> 8) & 255; aB = ac & 255; }
+    lifeCol  = display->color565(aR, aG, aB);
+    rainHead = display->color565(aR + (255 - aR) * 3 / 4, aG + (255 - aG) * 3 / 4, aB + (255 - aB) * 3 / 4);
+    rainMid  = display->color565(aR, aG, aB);
+    rainTail = display->color565(aR * 55 / 100, aG * 55 / 100, aB * 55 / 100);
+    if (kind == 0) decoPlasmaPalette(pal, ac);
+  };
   auto repaint = [&]() {   // fond complet + chiffres (au demarrage et a chaque minute)
     for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) {
-      uint16_t c = 0; if (kind == 1 && lget(lifeCur, x, y)) c = green;
+      uint16_t c = 0; if (kind == 1 && lget(lifeCur, x, y)) c = lifeCol;
       clkPx(x, y, c);
     }
   };
   if (fresh) {
     lastKind = kind; lastHour = h; lastMin = m; lastStep = 0; gens = 0;
     clkBuildMask(h, m);
-    s_clkDigit = (kind == 2) ? display->color565(255, 230, 120) : (kind == 3) ? display->color565(200, 255, 200) : 0xFFFF;
+    lastVer = g_clkColorVer;
     display->clearScreen();
     if (kind == 0) decoPlasmaInit(pal);
     else if (kind == 1) { lifeCur = 0; memset(life[0], 0, 512); for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (random(0, 100) < 28) lput(0, x, y, 1); }
     else if (kind == 2) { for (int i = 0; i < 48; i++) { stars[i].x = random(-640, 640) / 10.0f; stars[i].y = random(-160, 160) / 10.0f; stars[i].z = random(30, 100) / 10.0f; stars[i].px = -1; stars[i].py = -1; } }
     else { for (int x = 0; x < 128; x++) { rn->head[x] = -(int)random(0, 40); rn->len[x] = (uint8_t)random(6, 14); rn->spd[x] = (uint8_t)random(1, 3); } }
+    style();
     repaint();
     return;
   }
+  if (g_clkColorVer != lastVer) { lastVer = g_clkColorVer; style(); display->clearScreen(); repaint(); }   // v294 : changement de couleur en direct
   if (timeChanged) { lastHour = h; lastMin = m; clkBuildMask(h, m); display->clearScreen(); repaint(); }
   if (kind == 0) {   // plasma : toute l'image est reecrite a chaque image (chiffres et halo compris : un seul ecriture par pixel)
     if (ms - lastStep < 33) return; lastStep = ms;
@@ -11681,7 +11715,7 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
       const int n = lget(lifeCur, x - 1, y - 1) + lget(lifeCur, x, y - 1) + lget(lifeCur, x + 1, y - 1) + lget(lifeCur, x - 1, y) + lget(lifeCur, x + 1, y) + lget(lifeCur, x - 1, y + 1) + lget(lifeCur, x, y + 1) + lget(lifeCur, x + 1, y + 1);
       const int old = lget(lifeCur, x, y), v = old ? (n == 2 || n == 3) : (n == 3);
       lput(nx, x, y, v);
-      if (v != old) { clkPx(x, y, v ? green : 0); changes++; }
+      if (v != old) { clkPx(x, y, v ? lifeCol : 0); changes++; }
     }
     lifeCur = nx;
     if (changes < 6 || gens >= 400) { gens = 0; memset(life[lifeCur], 0, 512); for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (random(0, 100) < 28) lput(lifeCur, x, y, 1); display->clearScreen(); repaint(); }
@@ -11696,16 +11730,16 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
       if (!respawn) { px = 64 + (int)(s.x / s.z * 8.0f); py = 16 + (int)(s.y / s.z * 8.0f); respawn = (px < 0 || px >= 128 || py < 0 || py >= 32); }
       if (respawn) { s.x = random(-640, 640) / 10.0f; s.y = random(-160, 160) / 10.0f; s.z = random(30, 100) / 10.0f; s.px = -1; s.py = -1; continue; }
       int b = (int)(255.0f * (1.0f - s.z / 10.0f)); if (b < 40) b = 40;
-      clkPx(px, py, display->color565(b, b, b)); s.px = (int16_t)px; s.py = (int16_t)py;
+      clkPx(px, py, display->color565(aR * b / 255, aG * b / 255, aB * b / 255)); s.px = (int16_t)px; s.py = (int16_t)py;
     }
   } else {   // pluie : traînees vertes derriere les chiffres
     if (ms - lastStep < 45) return; lastStep = ms; static unsigned tick = 0; tick++;
     for (int x = 0; x < 128; x++) {
       if (rn->spd[x] == 1 && (tick & 1)) continue;
       const int y = ++rn->head[x];
-      if (y >= 0 && y < 32)         clkPx(x, y, display->color565(190, 255, 190));
-      if (y - 1 >= 0 && y - 1 < 32) clkPx(x, y - 1, display->color565(0, 200, 40));
-      if (y - 3 >= 0 && y - 3 < 32) clkPx(x, y - 3, display->color565(0, 110, 25));
+      if (y >= 0 && y < 32)         clkPx(x, y, rainHead);
+      if (y - 1 >= 0 && y - 1 < 32) clkPx(x, y - 1, rainMid);
+      if (y - 3 >= 0 && y - 3 < 32) clkPx(x, y - 3, rainTail);
       const int e = y - rn->len[x];
       if (e >= 0 && e < 32) clkPx(x, e, 0);
       if (e > 32) { rn->head[x] = -(int)random(0, 30); rn->len[x] = (uint8_t)random(6, 14); rn->spd[x] = (uint8_t)random(1, 3); }
@@ -12159,6 +12193,10 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("BTN_ACT_VLONG=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=0&&s<=BTN_ACT_MAX)btnActVLong=s;}
         else if(line.startsWith("BTN_LONG_MS=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=500&&s<=5000)btnLongMs=s;}
         else if(line.startsWith("BTN_VLONG_MS=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=3000&&s<=30000)btnVLongMs=s;}
+        else if(line.startsWith("CLOCK_ANIM_")||line.startsWith("CLOCK_DIGIT_")){   // v294
+          const int eq=line.indexOf('='); const int sl=line.substring(line.lastIndexOf('_',eq)+1,eq).toInt();
+          if(eq>0&&sl>=0&&sl<4){ String v=line.substring(eq+1); v.trim(); const int32_t c=hexColor(v); if(line.startsWith("CLOCK_ANIM_")) clockAnimCol[sl]=c; else clockDigitCol[sl]=c; }
+        }
         else if(line.startsWith("CLOCK_COLOR=")){
           String v=line.substring(line.indexOf('=')+1);v.trim();
           if(v.startsWith("#")&&v.length()==7){
@@ -12910,20 +12948,27 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   const int N = 128;
   static const uint8_t OIL[5][3] = {{255, 150, 0}, {235, 40, 150}, {0, 205, 95}, {90, 150, 255}, {255, 75, 55}};   // ambre, magenta, emeraude, azur, corail
   const uint8_t *oc = OIL[random(0, 5)];
-  const uint16_t bg = display->color565(0, 5, 20);   // eau transparente : bleu nuit tres sombre
-  auto oil = [&](int y) -> uint16_t { float f = 1.0f - (y - 2) * 0.012f; if (f < 0.6f) f = 0.6f; return display->color565((uint8_t)(oc[0] * f), (uint8_t)(oc[1] * f), (uint8_t)(oc[2] * f)); };
-  const uint16_t crest = display->color565((oc[0] + 255) / 2, (oc[1] + 255) / 2, (oc[2] + 255) / 2);
+  const uint16_t bg = 0;   // v295 : l'eau est transparente = INVISIBLE (noir) ; seule l'huile coloree se voit
+  auto oil = [&](int y) -> uint16_t { float f = 0.88f - (y - 2) * 0.011f; if (f < 0.52f) f = 0.52f; return display->color565((uint8_t)(oc[0] * f), (uint8_t)(oc[1] * f), (uint8_t)(oc[2] * f)); };   // une seule teinte, plus sombre vers le fond
+  const uint16_t crest = display->color565(oc[0], oc[1], oc[2]);   // crete = la teinte pleine (pas de blanc : pas de 2e couleur)
   display->fillRect(0, 0, 128, 32, bg);
   for (int x = 0; x < N; x++) { d[x] = 9.0f; u[x] = 0; const int top = 31 - 9; py[x] = (uint8_t)top; for (int y = top; y < 32; y++) display->drawPixel(x, y, oil(y)); display->drawPixel(x, top, crest); }
   for (int i = 0; i < 12; i++) don[i] = 0;
-  const float G = 0.30f, FR = 0.03f, A = 0.06f; const int SUB = 4; const float dt = 1.0f / SUB;
+  // v295 -- VISCOSITE tiree a chaque lancement : 0 = eau (vagues vives, rebonds, gouttes), 1 = miel (lent, epais, sans rebond)
+  const float visc = random(0, 101) / 100.0f;
+  const float G = 0.35f - 0.15f * visc, FR = 0.004f + 0.156f * visc * visc, A = 0.06f + 0.03f * visc;
+  const float rippleAmp = 0.25f * (1.0f - ((FR * 6.0f > 1.0f) ? 1.0f : FR * 6.0f));   // remous de surface (nuls quand c'est tres visqueux)
+  const unsigned long holdMin = (unsigned long)(2500 + 3000 * visc), holdMax = (unsigned long)(7000 + 5000 * visc);
+  const int SUB = 4; const float dt = 1.0f / SUB;
+  Serial.println("[DECO] liquide : viscosite " + String(visc, 2) + " (frottement " + String(FR, 3) + ", raideur " + String(G, 2) + ", bascule " + String(A, 3) + ")");
   float a = 0.0f, target = (random(0, 2) ? A : -A);   // > 0 : l'huile coule vers la droite
   const unsigned long t0 = millis(); unsigned long last = 0, nextFlip = t0 + (unsigned long)random(800, 2000); unsigned fr = 0, lastSp[2] = {0, 0};
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
     if (millis() - last < 28) { delay(2); continue; }
     last = millis(); fr++;
-    if (millis() >= nextFlip) { target = -target; nextFlip = millis() + (unsigned long)random(2500, 7000); }   // le DMD bascule de l'autre cote apres un delai aleatoire
+    if (millis() >= nextFlip) { target = -target; nextFlip = millis() + (unsigned long)random((long)holdMin, (long)holdMax); }   // le DMD bascule de l'autre cote apres un delai aleatoire (plus long si c'est epais)
+    if (rippleAmp > 0.01f && (fr % 20) == 0) { const int i = (int)random(5, N - 6); u[i] += ((float)random(-100, 101) / 100.0f) * rippleAmp; }   // petits remous de surface
     if (fabsf(a - target) > 0.0015f) a += (target > a) ? 0.0015f : -0.0015f; else a = target;
     for (int s = 0; s < SUB; s++) {
       for (int i = 0; i < N - 1; i++) {
