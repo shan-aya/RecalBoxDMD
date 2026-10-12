@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v282 - 2026-10-12 - safe-modify - DECOR : widget CITATION (id 7) -- PROTOTYPE JETABLE pour juger le DEFILEMENT VERTICAL sur la dalle avant de cadrer le vrai widget : 3 citations par langue codees en dur ; texte decoupe en lignes de 21 caracteres (retour a la ligne sur les espaces), dessine UNE fois dans un GFXcanvas1 (1 bit, <= 1,8 Ko, alloue puis libere), puis fenetre de 32 lignes recopiee point a point a chaque image (ecrase tous les points : ni effacement ni scintillement, comme le plasma) ; pause de 2,5 s au debut et a la fin, defilement ~18 px/s ; citation courte (<= 4 lignes) centree sans defiler ; auteur dans une autre couleur ; la duree est celle du texte (decoDur[7] ignoree). DECO_ITEM_COUNT 8. web_config.h v99. FW_VERSION_NUM 281 -> 282. Test.
 // v281 - 2026-10-12 - safe-modify - DECOR : widget STATISTIQUES RECALBOX (id 6) : parties lancees aujourd'hui / au total, jeu et systeme les plus joues. Une partie = transition « ingame » 0 -> 1 recue par UDP, le jeu = dernier « game <systeme>/<rom> » (copie dans un tampon statique de 48 o, aucune allocation dans le chemin de reception). Compteurs en RAM (structure statique ~0,9 Ko : 24 jeux + 12 systemes, le moins joue est remplace quand la table est pleine), ecrits dans /stats.dat 30 s apres le dernier lancement et seulement hors partie / hors page web, garde tas >= 12000 ; charges au demarrage. POST /stats-reset les remet a zero. DECO_ITEM_COUNT 7. web_config.h v98. FW_VERSION_NUM 280 -> 281. Test.
 // v280 - 2026-10-12 - safe-modify - Page d'accueil : boutons Enregistrer / Enreg. & Redemarrer en bas de page (web_config.h v97). FW_VERSION_NUM 279 -> 280. Test.
 // v279 - 2026-10-12 - safe-modify - Bouton « Retour aux widgets » de la page Horloge harmonise (apres Enregistrer ; web_config.h v96). FW_VERSION_NUM 278 -> 279. Test.
@@ -11321,7 +11322,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 281
+#define FW_VERSION_NUM 282
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12883,6 +12884,81 @@ static bool decoDrawStats()
   }
   return true;
 }
+// -- Widget CITATION (id 7) -- PROTOTYPE : defilement vertical d'un texte ASCII (voir v282) --
+struct DecoQuote { const char *q; const char *a; };
+static const DecoQuote DECO_QUOTES_FR[] = {
+  {"QUI NE RISQUE RIEN N'A RIEN.", "PROVERBE"},
+  {"UN VRAI JOUEUR NE PERD JAMAIS : IL APPREND. CHAQUE PARTIE PERDUE EST UN NIVEAU DE PLUS DANS L'EXPERIENCE.", ""},
+  {"PETIT A PETIT, L'OISEAU FAIT SON NID, ET C'EST EN PERSEVERANT QU'ON FINIT PAR ATTEINDRE LE DERNIER NIVEAU, MEME CELUI QUE TOUT LE MONDE DISAIT IMPOSSIBLE.", "PROVERBE"}};
+static const DecoQuote DECO_QUOTES_EN[] = {
+  {"NO PAIN, NO GAIN.", "PROVERB"},
+  {"GAME OVER? INSERT COIN TO CONTINUE. EVERY RETRY MAKES YOU A LITTLE BETTER.", ""},
+  {"A JOURNEY OF A THOUSAND MILES BEGINS WITH A SINGLE STEP, AND EVERY BOSS FIGHT STARTS WITH A FIRST HIT.", "PROVERB"}};
+static const DecoQuote DECO_QUOTES_ES[] = {
+  {"A QUIEN MADRUGA, DIOS LE AYUDA.", "REFRAN"},
+  {"UN BUEN JUGADOR NUNCA PIERDE: APRENDE. CADA PARTIDA PERDIDA ES UN NIVEL MAS.", ""},
+  {"POCO A POCO SE ANDA LEJOS, Y ASI SE LLEGA AL ULTIMO NIVEL, INCLUSO AL QUE TODOS DECIAN IMPOSIBLE.", "REFRAN"}};
+
+static bool decoDrawQuote(const char *q, const char *author, bool preview)
+{
+  static char lines[16][22]; int n = 0;
+  auto wrap = [&](const char *t) {
+    const int len = (int)strlen(t); int i = 0;
+    while (i < len && n < 16) {
+      while (i < len && t[i] == ' ') i++;
+      if (i >= len) break;
+      int j = i, last = -1;
+      for (; j < len && j - i < 21; j++) if (t[j] == ' ') last = j;
+      int cut = (j >= len) ? len : ((last > i) ? last : j);
+      const int l = cut - i;
+      memcpy(lines[n], t + i, l); lines[n][l] = 0; n++;
+      i = cut;
+    }
+  };
+  wrap(q);
+  const int nq = n;
+  if (author && author[0] && n < 15) {
+    lines[n][0] = 0; n++;                           // ligne vide
+    char a[24]; snprintf(a, sizeof(a), "- %s", author); wrap(a);
+  }
+  if (n == 0) return true;
+  if (ESP.getMaxAllocHeap() < 8000) { Serial.println("[DECO] citation : tas insuffisant"); return true; }
+  GFXcanvas1 cvs(128, n * 8);
+  const uint8_t *buf = cvs.getBuffer();
+  if (!buf) { Serial.println("[DECO] citation : canvas non alloue"); return true; }
+  cvs.fillScreen(0); cvs.setTextWrap(false); cvs.setTextSize(1); cvs.setTextColor(1);
+  for (int i = 0; i < n; i++) { cvs.setCursor(0, i * 8); cvs.print(lines[i]); }
+  const int H = n * 8;
+  const bool scrolls = H > 32;
+  const int maxOff = scrolls ? (H - 32) : 0;
+  const int off0 = scrolls ? 0 : -((32 - H) / 2);
+  const uint16_t cq = display->color565(235, 235, 235), ca = 0xFFE0;
+  Serial.println("[DECO] citation : " + String(n) + " lignes, " + (scrolls ? String("defile ") + String(maxOff) + " px" : String("fixe")) + ", canvas " + String(16 * H) + " o, heap=" + String(ESP.getFreeHeap()));
+  auto blit = [&](int off) {
+    for (int y = 0; y < 32; y++) {
+      const int sy = off + y;
+      if (sy < 0 || sy >= H) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, 0); continue; }
+      const uint16_t col = (sy / 8 > nq) ? ca : cq;
+      const uint8_t *row = buf + (size_t)sy * 16;
+      for (int x = 0; x < 128; x++) display->drawPixel(x, y, (row[x >> 3] & (0x80 >> (x & 7))) ? col : 0);
+    }
+  };
+  // temps : pause debut + defilement (55 ms / pixel) + pause fin ; citation fixe : 6 s
+  int off = off0; blit(off);
+  unsigned long tEnd = millis() + (scrolls ? 2500UL : 6000UL);
+  while (millis() < tEnd) { if (decoStop(preview)) return false; delay(20); }
+  if (scrolls) {
+    for (off = 1; off <= maxOff; off++) {
+      const unsigned long t0 = millis();
+      if (decoStop(preview)) return false;
+      blit(off);
+      while (millis() - t0 < 55) { if (decoStop(preview)) return false; delay(2); }
+    }
+    tEnd = millis() + 2500UL;
+    while (millis() < tEnd) { if (decoStop(preview)) return false; delay(20); }
+  }
+  return true;
+}
 // Boucle commune d'un widget : retourne true si la duree est ecoulee ou si le widget a ete interrompu (le cycle s'arrete alors).
 // Memes conditions d'arret que showClock() : commande MQTT en attente, page web ouverte (hors apercu), « Reprendre DMD » pendant un apercu.
 static bool decoWait(unsigned long durMs, bool preview)
@@ -12924,6 +13000,14 @@ static bool decoRunWidget(int id, bool preview)
     return done;
   }
   if (id == 4) return decoRunAmbiance(preview);
+  if (id == 7) {
+    const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+    const DecoQuote *tab = en ? DECO_QUOTES_EN : es ? DECO_QUOTES_ES : DECO_QUOTES_FR;
+    static int s_lastQ = -1; int k; do { k = random(0, 3); } while (k == s_lastQ); s_lastQ = k;
+    const bool done = decoDrawQuote(tab[k].q, tab[k].a, preview);
+    display->clearScreen();
+    return done;
+  }
   if (id == 6) {
     if (!decoDrawStats()) { Serial.println("[DECO] statistiques : aucune partie enregistree, widget saute"); return true; }
     Serial.println("[DECO] widget statistiques (" + String(decoDur[6]) + " s)");
