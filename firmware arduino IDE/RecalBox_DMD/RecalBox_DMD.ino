@@ -1,7 +1,9 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v262
+// Version actuelle : v263
+//
+// v263 - 2026-10-12 - safe-modify - Page Horloge : mise en page des cases de themes corrigee (web_config.h v81). FW_VERSION_NUM 262 -> 263. Test.
 //
 // v262 - 2026-10-12 - safe-modify - HORLOGE : themes admis au tirage « Aleatoire » (demande utilisateur) : masque clockThemeMask (config.ini CLOCK_THEMES_MASK, bit i = theme i, 1023 = tous), pickClockTheme() utilise a l'affichage et a chaque rotation ; un theme fixe reste inchange. Page Horloge : 10 cases a cocher (web_config.h v80). FW_VERSION_NUM 261 -> 262. Test.
 //
@@ -11144,7 +11146,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 262
+#define FW_VERSION_NUM 263
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"

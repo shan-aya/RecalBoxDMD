@@ -3,7 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v80
+// Version actuelle : v81
+//
+// v81 — 2026-10-12 — safe-modify — Page Horloge : mise en page des cases de themes (le min-width:120px de « .row input » elargissait chaque case a cocher et la separait de son libelle) ; grille a colonnes regulieres, case collee a son libelle.
 //
 // v80 — 2026-10-12 — safe-modify — HORLOGE : themes admis au tirage « Aleatoire » (demande utilisateur) : 10 cases a cocher (page Horloge, visibles seulement si Theme = Aleatoire), cle config.ini CLOCK_THEMES_MASK (bit i = theme i, 1023 = tous), /load clock_themes_mask, /save clock_themes_mask ; impossible de decocher la derniere case.
 //
@@ -2534,7 +2536,7 @@ body{position:relative}
 <div class="hint" data-i18n="hint_theme_live">&#x1F4A1; Aper&ccedil;u affich&eacute; en direct sur l'&eacute;cran DMD tant que cette page est ouverte.</div>
 </div>
 <div class="row" id="clockMaskRow" style="display:none"><label data-i18n="lbl_mask">Th&egrave;mes du tirage</label>
-<div id="clockMaskBox" style="display:flex;flex-wrap:wrap;gap:6px 14px"></div>
+<div id="clockMaskBox" style="flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px 10px"></div>
 <input id="clock_themes_mask" type="hidden" value="1023">
 <div class="hint" data-i18n="hint_mask">Cochez les th&egrave;mes que le tirage al&eacute;atoire peut choisir (au moins un).</div>
 </div>
@@ -2675,10 +2677,10 @@ function buildClockMask(mask){
   for(let i=0;i<10;i++){
     const opt=sel.querySelector('option[value="'+i+'"]');
     const lb=document.createElement('label');
-    lb.style.cssText='flex:0 0 auto;font-size:13px;display:inline-flex;align-items:center;gap:4px';
+    lb.style.cssText='flex:0 0 auto;font-size:14px;display:flex;align-items:center;gap:8px;cursor:pointer';
     const cb=document.createElement('input');
     cb.type='checkbox';cb.dataset.bit=String(i);cb.checked=!!(m&(1<<i));
-    cb.style.cssText='flex:0 0 16px;width:16px;height:16px';
+    cb.style.cssText='flex:0 0 18px;width:18px;height:18px;min-width:0;margin:0;padding:0';
     cb.addEventListener('input',syncClockMask);
     const sp=document.createElement('span');sp.textContent=opt?opt.textContent:String(i);
     lb.appendChild(cb);lb.appendChild(sp);box.appendChild(lb);
