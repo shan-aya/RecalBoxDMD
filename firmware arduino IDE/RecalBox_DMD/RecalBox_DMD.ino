@@ -1,7 +1,9 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v263
+// Version actuelle : v264
+//
+// v264 - 2026-10-12 - safe-modify - HORLOGE ALEATOIRE : « pas deux fois le meme d'affilee » enfin applique d'une session d'horloge a la suivante (pickClockTheme() memorise le dernier theme tire ; avant, seule la rotation interne de showClock() l'evitait, or elle ne se declenche jamais car sa periode = la duree de la session). FW_VERSION_NUM 263 -> 264. Test.
 //
 // v263 - 2026-10-12 - safe-modify - Page Horloge : mise en page des cases de themes corrigee (web_config.h v81). FW_VERSION_NUM 262 -> 263. Test.
 //
@@ -11146,7 +11148,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 263
+#define FW_VERSION_NUM 264
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11361,9 +11363,15 @@ static int pickClockTheme(int prev)
   int allowed[16]; int n = 0;
   for (int i = 0; i < RETRO_THEME_COUNT && i < 16; i++) if (clockThemeMask & (1 << i)) allowed[n++] = i;
   if (n == 0) { for (int i = 0; i < RETRO_THEME_COUNT && i < 16; i++) allowed[n++] = i; }
-  if (n == 1) return allowed[0];
+  // v264 -- memoire du dernier theme tire, valable d'une session d'horloge a l'autre : la rotation interne de
+  // showClock() ne se declenche jamais (periode = duree de la session), donc le « pas deux fois le meme
+  // d'affilee » ne jouait pas entre deux affichages successifs de l'horloge.
+  static int s_lastDrawn = -1;
+  if (prev < 0) prev = s_lastDrawn;
   int t;
-  do { t = allowed[random(0, n)]; } while (t == prev && n > 1);
+  if (n == 1) t = allowed[0];
+  else { do { t = allowed[random(0, n)]; } while (t == prev); }
+  s_lastDrawn = t;
   return t;
 }
 
