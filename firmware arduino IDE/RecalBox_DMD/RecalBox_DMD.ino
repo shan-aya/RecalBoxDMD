@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v275 - 2026-10-12 - safe-modify - DECOR : l'apercu d'un widget utilise le style d'ambiance et la duree AFFICHES dans la page (arg « w<id>:<style>:<duree> », valeurs enregistrees restaurees apres l'apercu) ; avant, l'apercu lisait le reglage deja enregistre : l'ambiance restait « aleatoire » tant qu'on n'avait pas clique sur Enregistrer. web_config.h v93. FW_VERSION_NUM 274 -> 275. Test.
 // v274 - 2026-10-12 - safe-modify - DECOR, ETAPE 3 : widget COMPTE A REBOURS (id 3 : evenement le plus proche parmi 5, « 12 JOURS » / DEMAIN / AUJOURD'HUI, annuel ou non, date du jour locale) et widget AMBIANCE (id 4 : plasma, pluie, etoiles, jeu de la vie, style au choix ou aleatoire ; tampons statiques, aucune allocation dynamique). decoStop() factorise les conditions d'interruption. Page /config/events. Config.ini DECO_EV_n / DECO_AMB. DECO_ITEM_COUNT 5. web_config.h v92. FW_VERSION_NUM 273 -> 274. Test.
 // v273 - 2026-10-12 - safe-modify - DECOR, ETAPE 2b : widget EPHEMERIDE (id 2) : lever / coucher du soleil (equation du lever, formules de l'almanach, heure locale via le fuseau TZ), duree du jour, phase et illumination de la lune (disque dessine par geometrie, aucun bitmap), nom du lieu ; jour / nuit polaire gere ; position DECO_LAT / DECO_LON / DECO_PLACE (page /config/place, recherche par le navigateur) ; widget saute si aucune position. DECO_ITEM_COUNT 3. web_config.h v91. FW_VERSION_NUM 272 -> 273. Test.
 // v272 - 2026-10-12 - safe-modify - Mise a jour OTA (page d'accueil) : popup plein ecran « ECRAN DU DMD ETEINT - NE PAS DEBRANCHER - mise a jour en cours » pendant la mise a jour (web_config.h v90). Aucun changement cote ESP32 : l'ecran est libere pendant la mise a jour, l'avertissement est donc porte par la page web et par la boite a outils (Mode 14). FW_VERSION_NUM 271 -> 272. Test.
@@ -9283,13 +9284,18 @@ void processPendingMqttCommand()
     // proteger ici (webServer mono-thread).
     // v267 -- apercu d'un widget du decor (arg « w<id> ») : une duree, puis retour a l'ecran de config
     if (cmd.arg.length() > 1 && cmd.arg[0] == 'w') {
-      int wid = cmd.arg.substring(1).toInt();
-      if (wid >= 1 && wid < DECO_ITEM_COUNT) {
+      String wa = cmd.arg.substring(1); int c1 = wa.indexOf(':');
+      int wid = wa.substring(0, c1 < 0 ? wa.length() : c1).toInt();
+      int pStyle = -1, pDur = 0;   // v275 -- style / duree affiches dans la page (apercu sans enregistrer)
+      if (c1 >= 0) { int c2 = wa.indexOf(':', c1 + 1); pStyle = wa.substring(c1 + 1, c2 < 0 ? wa.length() : c2).toInt(); if (c2 >= 0) pDur = wa.substring(c2 + 1).toInt(); }      if (wid >= 1 && wid < DECO_ITEM_COUNT) {
         gif.close(); gifOpened=false; currentPngPath=""; pngDrawn=false;
         currentMode=MODE_BLACK; display->clearScreen();
         Serial.println("[DECO] apercu widget " + String(wid));
-        decoRunWidget(wid, true);
-        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
+        { const uint8_t oldDur = decoDur[wid], oldAmb = decoAmbStyle;   // valeurs temporaires : jamais gardees (le config.ini est reecrit depuis la RAM)
+          if (pDur >= 1 && pDur <= 120) decoDur[wid] = (uint8_t)pDur;
+          if (wid == 4 && pStyle >= 0 && pStyle <= 4) decoAmbStyle = (uint8_t)pStyle;
+          decoRunWidget(wid, true);
+          decoDur[wid] = oldDur; decoAmbStyle = oldAmb; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
         g_clockPreviewShown = false;
       }
       break;
@@ -11200,7 +11206,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 274
+#define FW_VERSION_NUM 275
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
