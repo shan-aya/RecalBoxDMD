@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v279 - 2026-10-12 - safe-modify - Bouton « Retour aux widgets » de la page Horloge harmonise (apres Enregistrer ; web_config.h v96). FW_VERSION_NUM 278 -> 279. Test.
 // v278 - 2026-10-12 - safe-modify - COMPTE A REBOURS : la date de l'evenement chevauchait le decompte (nombre de jours en taille 3 jusqu'a y=28, date a y=24) ; la date passe en haut a droite de l'ecran (JJ/MM, MM/JJ en anglais), sur la ligne du nom, et le decompte descend d'un pixel. web_config.h v95 (dates predefinies par pays, bouton de retour aux widgets sur la page Horloge). FW_VERSION_NUM 277 -> 278. Test.
 // v277 - 2026-10-12 - safe-modify - METEO : BUG REEL corrige (journal serie : « [WX] reponse inexploitable (0 o, 3503 ms) ») : la requete HTTP faisait 307 octets et le tampon 300 -> snprintf la tronquait (plus de ligne vide finale), le serveur attendait la fin de la requete et ne repondait jamais. Tampon porte a 420 octets + verification de la troncature (journal [WX] requete tronquee). FW_VERSION_NUM 276 -> 277. Test.
 // v276 - 2026-10-12 - safe-modify - DECOR, ETAPE 4 : widget METEO (id 5) : Open-Meteo en HTTP simple (sans cle, sans TLS), requete GET ~740 o au plus toutes les 30 min, faite au debut du widget (bornee a ~3,5 s, ecran « METEO... »), position et nom = page Lieu ; temperature, mini/maxi du jour, etat du ciel en clair (9 classes WMO) et icone dessinee (soleil, lune, nuages, pluie, neige, orage, brume, jour/nuit) ; derniere valeur gardee 3 h en cas d'echec ; garde-fou tas (maxalloc >= 12000) ; journal [WX] (duree, tas avant/apres). DECO_ITEM_COUNT 6. web_config.h v94. FW_VERSION_NUM 275 -> 276. Test.
@@ -11209,7 +11210,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 278
+#define FW_VERSION_NUM 279
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"

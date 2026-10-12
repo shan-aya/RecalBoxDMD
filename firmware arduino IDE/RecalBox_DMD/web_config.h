@@ -3,7 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v95
+// Version actuelle : v96
+//
+// v96 — 2026-10-12 — safe-modify — Bouton « Retour aux widgets » de la page Horloge place apres « Enregistrer » (meme ordre que les pages Lieu et Evenements : Enregistrer, Retour, Reprendre DMD) (firmware v279).
 //
 // v95 — 2026-10-12 — safe-modify — Page Evenements : liste deroulante de dates predefinies repetables chaque annee, groupees par pays (France / Royaume-Uni-Etats-Unis / Espagne : Saint-Sylvestre, Noel, Nochebuena, Bonfire Night...), le groupe de la langue de la page en premier ; bouton « Ajouter » = premiere ligne libre, date = prochaine occurrence, « chaque annee » coche. Page Horloge : bouton « Retour aux widgets » (firmware v278).
 //
@@ -2593,8 +2595,8 @@ body{position:relative}
 </div>
 </div>
 <div class="btn-row">
-<a class="btn btn-del" href="/config/deco" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back_w">Retour aux widgets</a>
 <button type="submit" class="btn btn-save" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
+<a class="btn btn-del" href="/config/deco" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back_w">Retour aux widgets</a>
 <button type="button" class="btn btn-reboot" onclick="saveAndReboot()" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
 <button type="button" class="btn btn-del" onclick="doReboot()" data-i18n="btn_reboot">&#x1F504; Red&eacute;marrer</button>
 <button type="button" class="btn btn-resume" onclick="dmdResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
