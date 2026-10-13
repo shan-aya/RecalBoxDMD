@@ -3760,7 +3760,7 @@ def mode_full(sd_dir: Path):
     # sur la derniere cible enregistree (Mode 9). Si aucune des deux ne
     # donne de resultat, message explicite (pas juste un skip silencieux) :
     # l'utilisateur peut relancer plus tard via le Mode 9 dedie.
-    recalbox_target = detect_recalbox_share() or prefs.get("recalbox_ip")
+    recalbox_target = detect_recalbox_share() or (split_recalbox_ips(prefs.get("recalbox_ip")) or [""])[0]
     if recalbox_target:
         print(tr("mode1_scripts_phase"))
         download_recalbox_scripts(recalbox_target, listen_keyboard=True)
@@ -6298,7 +6298,7 @@ def mode_install_recalbox_scripts_console():
     if target:
         print(tr("mode9_autodetect_ok")(target))
     else:
-        default_host = prefs.get("recalbox_ip") or ""
+        default_host = (split_recalbox_ips(prefs.get("recalbox_ip")) or [""])[0]
         prompt = tr("mode9_ip_prompt")
         if default_host:
             prompt = f"{prompt} [{default_host}]"

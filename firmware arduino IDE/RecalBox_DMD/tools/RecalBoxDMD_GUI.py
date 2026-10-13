@@ -9116,7 +9116,7 @@ class RetroBoxLEDGui:
         CONFIRMATION par l'utilisateur de l'IP detectee ; refus/rien detecte -> saisie manuelle de l'IP avec test de joignabilite.
         Retourne la cible confirmee, ou None (repli sur la liste du depot). Pas de boucle de ressaisie : annuler = repli."""
         ui = self._get_ui_t()
-        target = self.tkmod.detect_recalbox_share() or prefs.get("recalbox_ip")
+        target = self.tkmod.detect_recalbox_share() or (self.tkmod.split_recalbox_ips(prefs.get("recalbox_ip")) or [""])[0]
         if target and self.tkmod.is_recalbox_reachable(target):
             display_ip = self.tkmod.resolve_recalbox_ip(target)
             if self._themed_yesno(ui["mode1_rb_confirm_title"], ui["mode13_rb_confirm_msg"](display_ip)):
@@ -11400,6 +11400,8 @@ class RetroBoxLEDGui:
         if self._app_closing or not host:
             return
         ui = self._get_ui_t()
+        hosts = self.tkmod.split_recalbox_ips(host) or [host]   # v315 firmware : plusieurs Recalbox possibles (champ separe par des virgules)
+        host = ", ".join(hosts)
         if not messagebox.askyesno(ui["mode9_panel_title"], ui["mode9_reboot_ask"](host), default="no"):
             return
         self.mode9_result_var.set(ui["mode9_reboot_running"])
@@ -11409,7 +11411,14 @@ class RetroBoxLEDGui:
     def _mode9_reboot_worker(self, host: str) -> None:
         ok = False
         try:
-            ok = bool(self.tkmod.reboot_recalbox(host))
+            results = []
+            for one_host in (self.tkmod.split_recalbox_ips(host) or [host]):
+                try:
+                    results.append(bool(self.tkmod.reboot_recalbox(one_host)))
+                except Exception as e:
+                    print(f"❌ [GUI] Redémarrage Recalbox {one_host} : {e}")
+                    results.append(False)
+            ok = bool(results) and all(results)
         except Exception as e:
             print(f"❌ [GUI] Redémarrage Recalbox : {e}")
         if not self._app_closing:
