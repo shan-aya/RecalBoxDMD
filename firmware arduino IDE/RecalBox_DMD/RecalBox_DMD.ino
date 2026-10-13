@@ -16,6 +16,7 @@
 // v307 - 2026-10-13 - safe-modify - CIEL : soleil ANIME en mode clair (halo qui respire, 12 rayons qui tournent et ondulent, coeur qui scintille) et halo de lune qui respire (retour utilisateur : « on dirait une image fixe »). FW_VERSION_NUM 306 -> 307.
 // v308 - 2026-10-13 - safe-modify - CITATIONS : fenetre de texte propre au fond (.col : 2 champs de plus « x0 x1 ») ; devinettes : le texte reste dans la partie JAUNE (x 19..109), mise en lignes et centrage dans cette fenetre. FW_VERSION_NUM 307 -> 308.
 // v309 - 2026-10-13 - safe-modify - LAVA LAMP : MASSE des blobs (r^2) : fusion de deux blobs libres qui se touchent (masses additionnees), montee plus lente et descente plus rapide quand le blob est gros, inertie thermique, blob qui retombe = fondu dans le bassin (qui grossit), naissance de petits blobs depuis le bassin chaud (toutes les 6 a 15 s). DEVINETTES : contour noir COMPLET des lettres (« .col » : ombre = oRRGGBB) et fond jaune bien present (luminosite 85 %). FW_VERSION_NUM 308 -> 309.
+// v310 - 2026-10-13 - safe-modify - CIEL EN LECTURE DE PLAYLIST : les widgets date / meteo / ephemeride / compte a rebours / stats s'affichaient SANS ciel (ancien affichage) quand ils se declenchaient entre deux GIFs, car le tas libre y est bien plus bas qu'en apercu et le canevas de 8 Ko echouait ; le ciel est maintenant dessine par BANDES (classe SkyStrip, 1 / 2 / 4 bandes de 8 / 4 / 2 Ko selon maxalloc), l'etat anime (particules du feu d'artifice) n'avance qu'a la bande 0 (g_skyPass). FW_VERSION_NUM 309 -> 310.
 // v306b - 2026-10-13 - safe-modify - LAVA LAMP : depart a FROID (retour utilisateur : l'huile froide ne permet pas cette mobilite) : temperature 0 -> 1 (ambiance : 10 % de palier froid puis chauffe ; theme d'horloge : 6 s de palier), flottabilite et derive nulles tant que tg < 0,15 puis progressives, amortissement fort a froid (0,70 -> 0,965), chauffe des blobs d'autant plus rapide que l'huile est chaude. SABLE 2 : cf. v306. DATE : numero de semaine et annee a droite (plus de vide) ; METEO : nom du lieu defilant en ping-pong dans une fenetre reduite.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
@@ -5021,6 +5022,7 @@ File nextGifFile;
 struct LavaBlob { float x, y, vx, vy, r, T, ax; bool att, alive; };   // v309 : r = taille (masse ~ r^2), fusions et reapparitions
 struct LavaSt { LavaBlob b[7]; uint8_t oil[3], wax[3]; float pool, budT; };
 struct LavaBall { float x, y, R, R2; };
+int g_skyPass = 0;   // v310 -- numero de bande du ciel en cours de dessin (0 = premiere : seule a faire avancer un etat)
 typedef void (*SkyFg)(Adafruit_GFX &g, int f, void *ctx);   // v302 -- avant-plan des widgets sur le ciel (declare ICI : prototypes generes par l'IDE)
 enum DisplayMode { MODE_PLAYLIST, MODE_GIF, MODE_PNG, MODE_CONFIG, MODE_BLACK, MODE_SCORE };
 volatile DisplayMode currentMode = MODE_PLAYLIST;
@@ -11366,7 +11368,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 309
+#define FW_VERSION_NUM 310
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -14212,24 +14214,40 @@ static void skyTextWin(Adafruit_GFX &g, int x0, int x1, int off, int y, uint16_t
   for (int i = 0; t[i]; i++) { const int px = x0 - off + i * 6; if (px < x0 || px + 5 > x1) continue; char b[2] = {t[i], 0}; g.setTextColor(0); g.setCursor(px + 1, y + 1); g.print(b); g.setTextColor(col); g.setCursor(px, y); g.print(b); }
 }
 // Boucle d'animation : fg(canvas, image, ctx) dessine l'avant-plan par-dessus le ciel. Retour : 1 termine, 0 interrompu, -1 pas assez de tas (l'appelant se rabat sur l'affichage fixe).
+// v310 -- le ciel est dessine par BANDES (1, 2 ou 4 selon le tas disponible) : en lecture de playlist le tas est bien plus bas qu'en apercu (GIF ouvert), et le canevas
+// de 8 Ko d'avant echouait -> retour a l'ancien affichage sans ciel (constate par l'utilisateur). Une bande de 2 Ko suffit. L'avant-plan est redessine une fois par bande :
+// tout etat qui avance (particules...) ne doit evoluer que pendant la bande 0 (g_skyPass == 0).
+class SkyStrip : public Adafruit_GFX {
+ public:
+  uint16_t *buf; int bw, bh, oy;
+  SkyStrip(uint16_t *b, int w, int h) : Adafruit_GFX(128, 32), buf(b), bw(w), bh(h), oy(0) {}
+  void drawPixel(int16_t x, int16_t y, uint16_t c) override { y -= oy; if (x < 0 || x >= bw || y < 0 || y >= bh) return; buf[(size_t)y * bw + x] = c; }
+};
 static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Adafruit_GFX &, int, void *), void *ctx)
 {
-  GFXcanvas16 *cv = (ESP.getMaxAllocHeap() >= 16000) ? new GFXcanvas16(128, 32) : nullptr;
-  if (!cv || !cv->getBuffer()) { delete cv; return -1; }
+  const size_t maxa = ESP.getMaxAllocHeap();
+  const int ns = (maxa >= 8192 + 7000) ? 1 : (maxa >= 4096 + 4500) ? 2 : (maxa >= 2048 + 3500) ? 4 : 0;
+  if (!ns) { Serial.println("[DECO] ciel : tas insuffisant (maxalloc=" + String((unsigned long)maxa) + ")"); return -1; }
+  const int sh = 32 / ns; uint16_t *buf = (uint16_t *)malloc((size_t)128 * sh * 2);
+  if (!buf) return -1;
+  SkyStrip strip(buf, 128, sh);
   time_t now0; time(&now0); struct tm t0t; localtime_r(&now0, &t0t);
   const float h0 = t0t.tm_hour + t0t.tm_min / 60.0f + t0t.tm_sec / 3600.0f;
   const unsigned long t0 = millis(); unsigned long last = 0; int f = 0;
   while (millis() - t0 < durMs) {
-    if (decoStop(preview)) { delete cv; return 0; }
+    if (decoStop(preview)) { free(buf); return 0; }
     if (millis() - last < 50) { delay(2); continue; }
     last = millis();
-    skyDraw(*cv, h0 + (millis() - t0) / 3600000.0f, cls, f);
-    fg(*cv, f, ctx); f++;
-    display->drawRGBBitmap(0, 0, cv->getBuffer(), 128, 32);
+    for (int k = 0; k < ns; k++) {
+      strip.oy = k * sh; g_skyPass = k;
+      skyDraw(strip, h0 + (millis() - t0) / 3600000.0f, cls, f);
+      fg(strip, f, ctx);
+      display->drawRGBBitmap(0, k * sh, buf, 128, sh);
+    }
+    f++;
   }
-  delete cv; return 1;
-}
-// classe meteo courante (donnees valides) sinon ciel clair
+  free(buf); return 1;
+}// classe meteo courante (donnees valides) sinon ciel clair
 static int decoSkyClass() { return (s_wx.valid && (millis() - s_wx.fetchedMs) <= 3UL * 3600UL * 1000UL) ? decoWxClass(s_wx.code) : 0; }
 
 // ---- widget METEO sur le ciel ----
@@ -14327,14 +14345,14 @@ static CdPt s_cdPts[40]; static int s_cdNextBurst = 8;
 static void skyCountFg(Adafruit_GFX &g, int f, void *ctx)
 {
   const SkyCdCtx *c = (const SkyCdCtx *)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
-  if (f == 0) { for (int i = 0; i < 40; i++) s_cdPts[i].life = 0; s_cdNextBurst = 8; }
+  if (f == 0 && g_skyPass == 0) { for (int i = 0; i < 40; i++) s_cdPts[i].life = 0; s_cdNextBurst = 8; }
   skyText(g, 3, 1, 1, display->color565(240, 240, 245), c->name);
   skyText(g, 125 - 5 * 6, 1, 1, display->color565(190, 190, 205), c->ds);
   if (c->days <= 1) {
     const char *w = (c->days == 0) ? (en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI") : (en ? "TOMORROW" : es ? "MANANA" : "DEMAIN");
     const int len = (int)strlen(w), adv = (len * 12 > 124) ? 11 : 12, x = (128 - len * adv) / 2;
     skyTextTight(g, x < 0 ? 0 : x, 13, 2, adv, c->days == 0 ? display->color565(0, 255, 120) : 0xFFE0, w);
-    if (f >= s_cdNextBurst) {   // salve de feu d'artifice : 14 particules
+    if (f >= s_cdNextBurst && g_skyPass == 0) {   // salve de feu d'artifice : 14 particules (bande 0 seulement)
       s_cdNextBurst = f + (int)random(10, 20);
       const float bx = random(14, 114), by = random(4, 22); const uint16_t cc = display->color565((uint8_t)random(120, 256), (uint8_t)random(60, 256), (uint8_t)random(60, 256));
       int placed = 0;
@@ -14352,7 +14370,7 @@ static void skyCountFg(Adafruit_GFX &g, int f, void *ctx)
     if (p >= 1.0f) for (int k = 0; k < 3; k++) { const int sx = x0 + (int)random(0, wn), sy = 10 + (int)random(0, 22); g.drawPixel(sx, sy, 0xFFFF); if (random(0, 3) == 0) { g.drawPixel(sx + 1, sy, 0xFFFF); g.drawPixel(sx - 1, sy, 0xFFFF); g.drawPixel(sx, sy + 1, 0xFFFF); g.drawPixel(sx, sy - 1, 0xFFFF); } }
   }
   for (int i = 0; i < 40; i++) if (s_cdPts[i].life) {
-    CdPt &q = s_cdPts[i]; q.x += q.vx; q.y += q.vy; q.vy += 0.07f; q.life--;
+    CdPt &q = s_cdPts[i]; if (g_skyPass == 0) { q.x += q.vx; q.y += q.vy; q.vy += 0.07f; q.life--; }
     const int px = (int)lroundf(q.x), py = (int)lroundf(q.y);
     if (px >= 0 && px < 128 && py >= 0 && py < 32) g.drawPixel(px, py, q.life < 5 ? display->color565(90, 90, 90) : q.col);
   }
