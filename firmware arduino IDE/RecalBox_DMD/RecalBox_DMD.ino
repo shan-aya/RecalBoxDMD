@@ -17,6 +17,7 @@
 // v308 - 2026-10-13 - safe-modify - CITATIONS : fenetre de texte propre au fond (.col : 2 champs de plus « x0 x1 ») ; devinettes : le texte reste dans la partie JAUNE (x 19..109), mise en lignes et centrage dans cette fenetre. FW_VERSION_NUM 307 -> 308.
 // v309 - 2026-10-13 - safe-modify - LAVA LAMP : MASSE des blobs (r^2) : fusion de deux blobs libres qui se touchent (masses additionnees), montee plus lente et descente plus rapide quand le blob est gros, inertie thermique, blob qui retombe = fondu dans le bassin (qui grossit), naissance de petits blobs depuis le bassin chaud (toutes les 6 a 15 s). DEVINETTES : contour noir COMPLET des lettres (« .col » : ombre = oRRGGBB) et fond jaune bien present (luminosite 85 %). FW_VERSION_NUM 308 -> 309.
 // v310 - 2026-10-13 - safe-modify - CIEL EN LECTURE DE PLAYLIST : les widgets date / meteo / ephemeride / compte a rebours / stats s'affichaient SANS ciel (ancien affichage) quand ils se declenchaient entre deux GIFs, car le tas libre y est bien plus bas qu'en apercu et le canevas de 8 Ko echouait ; le ciel est maintenant dessine par BANDES (classe SkyStrip, 1 / 2 / 4 bandes de 8 / 4 / 2 Ko selon maxalloc), l'etat anime (particules du feu d'artifice) n'avance qu'a la bande 0 (g_skyPass). FW_VERSION_NUM 309 -> 310.
+// v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v306b - 2026-10-13 - safe-modify - LAVA LAMP : depart a FROID (retour utilisateur : l'huile froide ne permet pas cette mobilite) : temperature 0 -> 1 (ambiance : 10 % de palier froid puis chauffe ; theme d'horloge : 6 s de palier), flottabilite et derive nulles tant que tg < 0,15 puis progressives, amortissement fort a froid (0,70 -> 0,965), chauffe des blobs d'autant plus rapide que l'huile est chaude. SABLE 2 : cf. v306. DATE : numero de semaine et annee a droite (plus de vide) ; METEO : nom du lieu defilant en ping-pong dans une fenetre reduite.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
@@ -5272,7 +5273,7 @@ int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme 
 // v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
 uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
 uint8_t decoDur[DECO_MAX]  = {10, 6, 8, 6, 60, 8, 8, 1};   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
-int32_t decoLavaOil = -1, decoLavaWax = -1;   // v300 -- couleurs de la lava lamp (0xRRGGBB, -1 = tirage au hasard a chaque lancement)
+int32_t decoAmbCol[9][2] = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};   // v311 -- couleurs d'ambiance par style (0xRRGGBB, -1 = automatique) : 1 plasma, 2 pluie, 3 etoiles, 4 vie, 5 liquide, 7 sable 2 (2 couleurs), 8 lava lamp (huile, cire)
 bool    decoWidgetsOnly = false;   // v299 -- fond : false = playlist de GIFs, true = WIDGETS SEULS (aucun GIF lu ; les widgets s'enchainent en continu quand rien d'autre n'occupe l'ecran)
 uint8_t decoTrigMode   = 0;   // v269 -- declencheur du cycle : 0 = nombre de GIFs (clockIntervalGifs), 1 = temps ecoule (clockIntervalMin minutes)
 unsigned long g_decoLastMs = 0;      // v269 -- dernier declenchement (mode temps)
@@ -9345,10 +9346,10 @@ void processPendingMqttCommand()
           if (pDur >= 1 && pDur <= 120) decoDur[wid] = (uint8_t)pDur;
           if (wid == 4 && pStyle >= 0 && pStyle <= 8) decoAmbStyle = (uint8_t)pStyle;
           if (wid == 7 && pHasTheme) decoQuoteTheme = pTheme;
-          const int32_t oldLo = decoLavaOil, oldLw = decoLavaWax; if (wid == 4) { if (pLo.length() || pLw.length()) { decoLavaOil = hexColor(pLo); decoLavaWax = hexColor(pLw); } }   // v300 : couleurs de la lava lamp non enregistrees
+          const int pSt = (pStyle >= 1 && pStyle <= 8) ? pStyle : 0; const int32_t oldCa = decoAmbCol[pSt][0], oldCb = decoAmbCol[pSt][1]; if (wid == 4 && pSt > 0 && (pLo.length() || pLw.length())) { decoAmbCol[pSt][0] = hexColor(pLo); decoAmbCol[pSt][1] = hexColor(pLw); }   // v311 : couleurs du style apercu, non enregistrees (vide / « - » = auto)
           g_clockPreviewAbort = false;   // v306g : on repart d'un drapeau propre (la requete suivante le levera pour interrompre CET apercu)
           decoRunWidget(wid, true);
-          decoDur[wid] = oldDur; decoAmbStyle = oldAmb; decoQuoteTheme = oldQ; decoLavaOil = oldLo; decoLavaWax = oldLw; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
+          decoDur[wid] = oldDur; decoAmbStyle = oldAmb; decoQuoteTheme = oldQ; decoAmbCol[pSt][0] = oldCa; decoAmbCol[pSt][1] = oldCb; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
         g_clockPreviewShown = false;
       }
       break;
@@ -11368,7 +11369,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 310
+#define FW_VERSION_NUM 311
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12305,7 +12306,11 @@ void setup()
 else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<CLOCK_THEME_TOTAL)clockTheme=s;}
 else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s==0x3FFF)s=0x7FFF;if(s>0&&s<=0x7FFF)clockThemeMask=s;}   // v300 : 15 themes ; l'ancien « tous » (0x3FFF) devient « tous »   // v262
         // v268 -- decor : options de sequence
-        else if(line.startsWith("DECO_LAVA_OIL=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoLavaOil=hexColor(v); }   // v300`r`n        else if(line.startsWith("DECO_LAVA_WAX=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoLavaWax=hexColor(v); }`r`n        else if(line.startsWith("DECO_BG=")){ decoWidgetsOnly = (line.substring(line.indexOf('=')+1).toInt() == 1); }   // v299`r`n        else if(line.startsWith("DECO_TRIGGER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoTrigMode=(v==1)?1:0; g_decoSeenTrig=true; }   // v269
+        else if(line.startsWith("DECO_AMBC_") && line.length() > 12 && line[11] == '_'){ const int n = line[10] - '0'; String v = line.substring(line.indexOf('=') + 1); v.trim(); if (n >= 1 && n <= 8) decoAmbCol[n][(line[12] == 'b') ? 1 : 0] = hexColor(v); }   // v311
+        else if(line.startsWith("DECO_LAVA_OIL=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoAmbCol[8][0]=hexColor(v); }   // v300
+        else if(line.startsWith("DECO_LAVA_WAX=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoAmbCol[8][1]=hexColor(v); }
+        else if(line.startsWith("DECO_BG=")){ decoWidgetsOnly = (line.substring(line.indexOf('=')+1).toInt() == 1); }   // v299
+        else if(line.startsWith("DECO_TRIGGER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoTrigMode=(v==1)?1:0; g_decoSeenTrig=true; }   // v269
         else if(line.startsWith("DECO_MAIN_ORDER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoMainOrder=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_MODE=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoAddMode=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_COUNT=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=1&&v<=7)decoAddCount=(uint8_t)v; }
@@ -13046,6 +13051,7 @@ static bool decoAmbPlasma(unsigned long durMs, bool preview)
 {
   uint16_t *pal = s_amb.pal;
   decoPlasmaInit(pal);   // v292 : parametres aleatoires a chaque lancement, motif non repetitif
+  if (decoAmbCol[1][0] >= 0) decoPlasmaPalette(pal, decoAmbCol[1][0]);   // v311 : couleur choisie = palette monochrome
   const unsigned long t0 = millis();
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
@@ -13061,6 +13067,8 @@ static bool decoAmbRain(unsigned long durMs, bool preview)
   int16_t *head = s_amb.rain.head; uint8_t *len = s_amb.rain.len, *spd = s_amb.rain.spd;
   display->clearScreen();
   for (int x = 0; x < 128; x++) { head[x] = -(int)random(0, 40); len[x] = (uint8_t)random(6, 14); spd[x] = (uint8_t)random(1, 3); }
+  int rR = 0, rG = 200, rB = 40; if (decoAmbCol[2][0] >= 0) { rR = (decoAmbCol[2][0] >> 16) & 255; rG = (decoAmbCol[2][0] >> 8) & 255; rB = decoAmbCol[2][0] & 255; }   // v311
+  const uint16_t rHead = display->color565(rR + (255 - rR) * 3 / 4, rG + (255 - rG) * 3 / 4, rB + (255 - rB) * 3 / 4), rMid = display->color565(rR, rG, rB), rTail = display->color565(rR * 55 / 100, rG * 55 / 100, rB * 55 / 100);
   const unsigned long t0 = millis(); unsigned long last = 0; unsigned tick = 0;
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
@@ -13069,9 +13077,9 @@ static bool decoAmbRain(unsigned long durMs, bool preview)
     for (int x = 0; x < 128; x++) {
       if (spd[x] == 1 && (tick & 1)) continue;   // colonne lente : une image sur deux
       const int y = ++head[x];
-      if (y >= 0 && y < 32)       display->drawPixel(x, y, display->color565(190, 255, 190));
-      if (y - 1 >= 0 && y - 1 < 32) display->drawPixel(x, y - 1, display->color565(0, 200, 40));
-      if (y - 3 >= 0 && y - 3 < 32) display->drawPixel(x, y - 3, display->color565(0, 110, 25));
+      if (y >= 0 && y < 32)       display->drawPixel(x, y, rHead);
+      if (y - 1 >= 0 && y - 1 < 32) display->drawPixel(x, y - 1, rMid);
+      if (y - 3 >= 0 && y - 3 < 32) display->drawPixel(x, y - 3, rTail);
       const int e = y - len[x];
       if (e >= 0 && e < 32)       display->drawPixel(x, e, 0);
       if (e > 32) { head[x] = -(int)random(0, 30); len[x] = (uint8_t)random(6, 14); spd[x] = (uint8_t)random(1, 3); }
@@ -13087,6 +13095,7 @@ static bool decoAmbStars(unsigned long durMs, bool preview)
   display->clearScreen();
   auto spawn = [](Star &s) { s.x = random(-640, 640) / 10.0f; s.y = random(-160, 160) / 10.0f; s.z = random(30, 100) / 10.0f; s.px = -1; s.py = -1; };
   for (int i = 0; i < 48; i++) spawn(st[i]);
+  int sR = 255, sG = 255, sB = 255; if (decoAmbCol[3][0] >= 0) { sR = (decoAmbCol[3][0] >> 16) & 255; sG = (decoAmbCol[3][0] >> 8) & 255; sB = decoAmbCol[3][0] & 255; }   // v311
   const unsigned long t0 = millis(); unsigned long last = 0;
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
@@ -13100,7 +13109,7 @@ static bool decoAmbStars(unsigned long durMs, bool preview)
       const int px = 64 + (int)(s.x / s.z * 8.0f), py = 16 + (int)(s.y / s.z * 8.0f);
       if (px < 0 || px >= 128 || py < 0 || py >= 32) { spawn(s); continue; }
       int b = (int)(255.0f * (1.0f - s.z / 10.0f)); if (b < 40) b = 40;
-      display->drawPixel(px, py, display->color565(b, b, b));
+      display->drawPixel(px, py, display->color565(sR * b / 255, sG * b / 255, sB * b / 255));
       s.px = (int16_t)px; s.py = (int16_t)py;
     }
   }
@@ -13113,10 +13122,11 @@ static bool decoAmbLife(unsigned long durMs, bool preview)
   int cur = 0;
   auto get = [&](int b, int x, int y) -> int { x &= 127; y &= 31; const int i = y * 128 + x; return (g[b][i >> 3] >> (i & 7)) & 1; };
   auto put = [&](int b, int x, int y, int v) { const int i = y * 128 + x; if (v) g[b][i >> 3] |= (uint8_t)(1 << (i & 7)); else g[b][i >> 3] &= (uint8_t)~(1 << (i & 7)); };
+  const uint16_t lifeC = (decoAmbCol[4][0] >= 0) ? display->color565((decoAmbCol[4][0] >> 16) & 255, (decoAmbCol[4][0] >> 8) & 255, decoAmbCol[4][0] & 255) : display->color565(0, 190, 60);   // v311
   auto reseed = [&]() {
     display->clearScreen();
     memset(g[cur], 0, 512);
-    for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (random(0, 100) < 28) { put(cur, x, y, 1); display->drawPixel(x, y, display->color565(0, 190, 60)); }
+    for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (random(0, 100) < 28) { put(cur, x, y, 1); display->drawPixel(x, y, lifeC); }
   };
   reseed();
   const unsigned long t0 = millis(); unsigned long last = 0; int gens = 0;
@@ -13130,7 +13140,7 @@ static bool decoAmbLife(unsigned long durMs, bool preview)
         const int n = get(cur, x - 1, y - 1) + get(cur, x, y - 1) + get(cur, x + 1, y - 1) + get(cur, x - 1, y) + get(cur, x + 1, y) + get(cur, x - 1, y + 1) + get(cur, x, y + 1) + get(cur, x + 1, y + 1);
         const int old = get(cur, x, y), v = old ? (n == 2 || n == 3) : (n == 3);
         put(nx, x, y, v);
-        if (v != old) { display->drawPixel(x, y, v ? display->color565(0, 190, 60) : 0); changes++; }
+        if (v != old) { display->drawPixel(x, y, v ? lifeC : 0); changes++; }
       }
     cur = nx;
     if (changes < 6 || gens >= 300) { gens = 0; reseed(); }   // population figee ou trop ancienne : nouvelle graine
@@ -13164,7 +13174,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   const float hm = (float)random(L.dMin, L.dMax + 1);                 // quantite de liquide : profondeur moyenne de la nappe (px)
   const float amp = random(L.ampMin * 10, L.ampMax * 10 + 1) / 10.0f * (float)M_PI / 180.0f;   // inclinaison maximale de ce type
   const float dt = 1.0f / SUB, g = 0.40f, drag = L.drag * jit, nu = L.nu * jit, rdamp = L.rdamp, rk = 0.30f, rexc = L.rexc;
-  const uint8_t oc[3] = {L.rgb[0], L.rgb[1], L.rgb[2]};
+  uint8_t oc[3] = {L.rgb[0], L.rgb[1], L.rgb[2]}; if (decoAmbCol[5][0] >= 0) { oc[0] = (decoAmbCol[5][0] >> 16) & 255; oc[1] = (decoAmbCol[5][0] >> 8) & 255; oc[2] = decoAmbCol[5][0] & 255; }   // v311 : couleur choisie (la physique du type reste)
   Serial.println(String("[DECO] liquide : ") + L.name + ", profondeur " + String(hm, 0) + " px, inclinaison max " + String(amp * 57.2958f, 1) + " deg, heap=" + String(ESP.getFreeHeap()));
   for (int i = 0; i < W; i++) { h[i] = hm; r[i] = 0; rv[i] = 0; topq[i] = H * 8; }
   for (int i = 0; i < W - 1; i++) q[i] = 0;
@@ -13350,7 +13360,8 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   };
   auto newReserve = [&]() {
     const uint8_t (*pl)[3] = PAIR[random(0, 6)];   // DEUX couleurs seulement, tranchees
-    col[1] = display->color565(pl[0][0], pl[0][1], pl[0][2]); col[2] = display->color565(pl[1][0], pl[1][1], pl[1][2]); col[3] = col[1]; col[4] = col[2];
+    col[1] = decoAmbCol[7][0] >= 0 ? display->color565((decoAmbCol[7][0] >> 16) & 255, (decoAmbCol[7][0] >> 8) & 255, decoAmbCol[7][0] & 255) : display->color565(pl[0][0], pl[0][1], pl[0][2]);   // v311 : couleurs choisies
+    col[2] = decoAmbCol[7][1] >= 0 ? display->color565((decoAmbCol[7][1] >> 16) & 255, (decoAmbCol[7][1] >> 8) & 255, decoAmbCol[7][1] & 255) : display->color565(pl[1][0], pl[1][1], pl[1][2]); col[3] = col[1]; col[4] = col[2];
     const int vis = (int)random(5, 8); SY = 32 + vis;
     for (int x = 0; x < W; x++) isGap[x] = false;
     memset(g, 0, W * GH / 2);
@@ -13476,8 +13487,8 @@ static bool decoAmbLava(unsigned long durMs, bool preview)
   static const uint8_t OILS[6][3] = {{8, 20, 80}, {52, 8, 90}, {0, 60, 62}, {80, 30, 8}, {14, 44, 18}, {10, 10, 44}};      // bleu nuit, violet, sarcelle, brun, vert sombre, indigo
   static const uint8_t WAXS[6][3] = {{255, 110, 0}, {255, 60, 150}, {255, 225, 40}, {0, 225, 255}, {120, 255, 60}, {255, 60, 40}};   // orange, rose, jaune, cyan, vert, rouge
   uint8_t oil[3], wax[3];
-  if (decoLavaOil >= 0) { oil[0] = (decoLavaOil >> 16) & 255; oil[1] = (decoLavaOil >> 8) & 255; oil[2] = decoLavaOil & 255; } else memcpy(oil, OILS[random(0, 6)], 3);
-  if (decoLavaWax >= 0) { wax[0] = (decoLavaWax >> 16) & 255; wax[1] = (decoLavaWax >> 8) & 255; wax[2] = decoLavaWax & 255; } else memcpy(wax, WAXS[random(0, 6)], 3);
+  if (decoAmbCol[8][0] >= 0) { oil[0] = (decoAmbCol[8][0] >> 16) & 255; oil[1] = (decoAmbCol[8][0] >> 8) & 255; oil[2] = decoAmbCol[8][0] & 255; } else memcpy(oil, OILS[random(0, 6)], 3);
+  if (decoAmbCol[8][1] >= 0) { wax[0] = (decoAmbCol[8][1] >> 16) & 255; wax[1] = (decoAmbCol[8][1] >> 8) & 255; wax[2] = decoAmbCol[8][1] & 255; } else memcpy(wax, WAXS[random(0, 6)], 3);
   lavaInit(L, oil, wax);
   Serial.println(String("[DECO] lava lamp : huile ") + oil[0] + "," + oil[1] + "," + oil[2] + " cire " + wax[0] + "," + wax[1] + "," + wax[2] + " heap=" + String(ESP.getFreeHeap()));
   display->clearScreen();
