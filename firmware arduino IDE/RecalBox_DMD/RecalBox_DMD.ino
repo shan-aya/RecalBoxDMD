@@ -13,6 +13,7 @@
 // v304 - 2026-10-13 - safe-modify - CITATIONS : FONDS D'IMAGE raw565 (128x32, 8192 o) /widgets/quotes/bg/<theme>.raw565 ou fond generique par mot du nom du theme (quiz -> quiz [Qui veut gagner des millions, emblem en filigrane 55 %], retro quiz -> quiz-retrogaming [grille arcade], biscuit/fortune/galleta, celebre/famous/citas, blague/joke/chiste, devinette/riddle/adivin) ; lu une fois par citation dans raw565FullBuf (8 Ko) ; texte avec ombre portee ; QCM et citations simples ; envoi par /upload kind=qbg (web_config.h v107). Fichiers generes par tools/gen_quote_bgs.py (sd_card/widgets/quotes/bg/). FW_VERSION_NUM 303 -> 304. Test.
 // v305 - 2026-10-13 - safe-modify - FONDS DES CITATIONS : couleurs de texte PROPRES AU FOND (fichier /widgets/quotes/bg/<fond>.col = « RRGGBB RRGGBB [RRGGBB|-] » : question, reponse, ombre ou « - » sans ombre) ; fond des DEVINETTES aux couleurs d'origine de la papillote (panneau jaune, rayures rose / blanc, texte rose, sans ombre). Envoi du .col par /upload kind=qbg&ext=col. FW_VERSION_NUM 304 -> 305. Test.
 // v306 - 2026-10-13 - safe-modify - SABLE 2 : (1) reserve de 32 rangees = 4 096 grains = EXACTEMENT le nombre de pixels de la dalle ; quand toutes les breches sont bouchees (ou la reserve vide) l'etagere est LEVEE : la reserve s'effondre sur les cones puis un nivellement (colonne plus haute de >= 2 -> glisse sur sa voisine) etale le sable jusqu'a un paysage ~100 % plein ; fin de cycle quand plus rien ne bouge (20 images), mesure loguee (« [DECO] sable2 cycle ») puis pause de 4 s, balayage, nouvelle reserve ; (2) IRREGULARITE (retour utilisateur « pyramides tres regulieres ») : sable plus ou moins collant selon la colonne (bruit lisse), courant lateral lent qui fait deriver le filet, grains qui continuent de rouler sur la pente. FW_VERSION_NUM 305 -> 306. Test.
+// v307 - 2026-10-13 - safe-modify - CIEL : soleil ANIME en mode clair (halo qui respire, 12 rayons qui tournent et ondulent, coeur qui scintille) et halo de lune qui respire (retour utilisateur : « on dirait une image fixe »). FW_VERSION_NUM 306 -> 307.
 // v306b - 2026-10-13 - safe-modify - LAVA LAMP : depart a FROID (retour utilisateur : l'huile froide ne permet pas cette mobilite) : temperature 0 -> 1 (ambiance : 10 % de palier froid puis chauffe ; theme d'horloge : 6 s de palier), flottabilite et derive nulles tant que tg < 0,15 puis progressives, amortissement fort a froid (0,70 -> 0,965), chauffe des blobs d'autant plus rapide que l'huile est chaude. SABLE 2 : cf. v306. DATE : numero de semaine et annee a droite (plus de vide) ; METEO : nom du lieu defilant en ping-pong dans une fenetre reduite.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
@@ -11363,7 +11364,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 306
+#define FW_VERSION_NUM 307
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -14140,10 +14141,15 @@ static void skyDraw(Adafruit_GFX &g, float hour, int cls, int f)
     if (!night) {
       float u = (hour - 6.0f) / 15.0f; if (u < 0) u = 0; if (u > 1) u = 1;
       const int x = (int)(8 + u * 112), y = (int)(24 - 20 * sinf((float)M_PI * u));
-      g.fillCircle(x, y, 6, display->color565(70, 62, 18)); g.fillCircle(x, y, 3, display->color565(200, 180, 60));
+      // v307 : soleil ANIME : halo qui respire, rayons qui tournent lentement et dont la longueur ondule, coeur qui scintille
+      const float pu = 0.5f + 0.5f * sinf(f * 0.11f), sh = 0.5f + 0.5f * sinf(f * 0.37f + 1.3f);
+      g.fillCircle(x, y, 7 + (int)(pu * 2.0f), display->color565(46, 40, 10)); g.fillCircle(x, y, 5, display->color565(78, 68, 18));
+      for (int a = 0; a < 12; a++) { const float an = a * (float)M_PI / 6.0f + f * 0.02f, r0 = 6.0f, r1 = 8.5f + 2.5f * sinf(f * 0.16f + a * 1.7f) + pu; g.drawLine(x + (int)lroundf(r0 * cosf(an)), y + (int)lroundf(r0 * sinf(an)), x + (int)lroundf(r1 * cosf(an)), y + (int)lroundf(r1 * sinf(an)), display->color565(150, 130, 34)); }
+      g.fillCircle(x, y, 3, display->color565((uint8_t)(190 + 20 * sh), (uint8_t)(170 + 25 * sh), (uint8_t)(50 + 25 * sh)));
     } else {
       const float u = fmodf(hour + 3.0f, 24.0f) / 8.5f;
       const int x = (int)(10 + u * 108), y = (int)(20 - 14 * sinf((float)M_PI * u));
+      g.drawCircle(x, y, 6 + (int)(1.5f * sinf(f * 0.09f) + 1.5f), display->color565(40, 40, 58));   // v307 : halo de lune qui respire
       g.fillCircle(x, y, 4, display->color565(190, 186, 155)); g.fillCircle(x + 2, y - 2, 3, display->color565((uint8_t)(top[0] * 0.55f * 0.55f), (uint8_t)(top[1] * 0.55f * 0.55f), (uint8_t)(top[2] * 0.55f * 0.55f)));
     }
   }
