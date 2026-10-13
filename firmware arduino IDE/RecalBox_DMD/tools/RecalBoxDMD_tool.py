@@ -2033,7 +2033,17 @@ def write_dmd_language(sd_dir: Path, lang: str) -> None:
     cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_dmd_recalbox_ip(sd_dir: Path, ip: str) -> None:
+def split_recalbox_ips(value) -> list:
+    """Liste d'adresses a partir d'une saisie « a, b c ; d » (v315 firmware : plusieurs Recalbox) -- sans doublon, 4 maximum."""
+    out: list = []
+    for part in re.split(r"[,;\s]+", str(value or "")):
+        part = part.strip()
+        if part and part not in out:
+            out.append(part)
+    return out[:4]
+
+
+def write_dmd_recalbox_ip(sd_dir: Path, ip: str, all_ips=None) -> None:
     """
     Ecrit/patch la cle "recalbox_ip=" dans sd_dir/config.ini (meme logique
     lecture-modification-ecriture que write_dmd_language()). Cette cle est
@@ -2048,18 +2058,19 @@ def write_dmd_recalbox_ip(sd_dir: Path, ip: str) -> None:
     """
     if not ip:
         return
+    # v315 firmware (multi-Recalbox) : `ip` = IP active (1re), `all_ips` = liste complete ecrite dans recalbox_ips=
+    ips = split_recalbox_ips(",".join([ip] + list(all_ips or [])))
     cfg_path = sd_dir / "config.ini"
     lines: list[str] = []
-    found = False
     if cfg_path.exists():
         lines = cfg_path.read_text(encoding="utf-8").splitlines()
+    for key, value in (("recalbox_ip", ips[0]), ("recalbox_ips", ",".join(ips))):
         for i, line in enumerate(lines):
-            if line.startswith("recalbox_ip="):
-                lines[i] = f"recalbox_ip={ip}"
-                found = True
+            if line.startswith(key + "="):
+                lines[i] = f"{key}={value}"
                 break
-    if not found:
-        lines.append(f"recalbox_ip={ip}")
+        else:
+            lines.append(f"{key}={value}")
     cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

@@ -20,6 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v316 - 2026-10-13 - safe-modify - MULTI-RECALBOX : liste de 4 IP (config.ini recalbox_ips=a,b,c ; recalbox_target 0 = auto, 1..4 = imposee) ; recalboxIP reste l'IP ACTIVE. Quand l'active ne repond plus au ping (1 cycle rate), le DMD sonde les autres IP de la liste et bascule sur la premiere qui repond (PONG identifie par remoteIP), puis HELLO + FEATURES ; pas de retour automatique a la 1re (on reste sur celle qui repond). Les paquets d'une autre Recalbox de la liste sont ignores. Page Reseau : champ IP multiple + select Cible. FW_VERSION_NUM 315 -> 316.
 // v315 - 2026-10-13 - safe-modify - WIDGETS RECALBOX : 3 nouveaux widgets sur le ciel (id 8 Challenge en cours : nom, jours restants, top 3 avec fleches, rang et GG ; id 9 Recompenses a gagner : icone, nom, condition ; id 10 Sante : 6 voyants temperature / alimentation / horloge / reseau / disque / memoire + chiffres). Donnees recues par UDP « CMD=rbw ARG=C|R|H|... » (script RB dmd_rbwidgets[watch](permanent).sh + dmd_helpers/dmd_rbwidgets.py, toutes les 2 min), gardees en RAM ; widget saute tant qu'aucune donnee n'est arrivee. DECO_MAX / DECO_ITEM_COUNT 8 -> 11. FW_VERSION_NUM 314 -> 315.
 // v314 - 2026-10-13 - safe-modify - CITATIONS : les FONDS n'apparaissaient plus en lecture de playlist (garde maxalloc >= 14000 trop stricte : le tas y est bien plus bas qu'en apercu alors que le tampon raw565FullBuf existe deja) -> garde reduite a l'ouverture du fichier quand le tampon existe. FW_VERSION_NUM 313 -> 314.
 // v314b - 2026-10-13 - safe-modify - UNE SEULE VERSION de chaque widget (retour utilisateur : « plusieurs versions cohabitent, retours en arriere incomprehensibles ») : cause = les REPLIS sur l'ancien affichage sans ciel quand le tas etait bas (lecture de playlist) alors que l'apercu (tas plein) montrait le nouveau ; repli supprime, le ciel s'affiche jusqu'a 8 bandes de 1 Ko, sinon le widget est saute avec une ligne de journal.
@@ -5368,7 +5369,11 @@ unsigned long clockNtpLastTry = 0;   // millis() du dernier essai NTP
 String clockTimeZone       = "CET-1CEST,M3.5.0,M10.5.0/3"; // timezone
 bool   clockNeonCustomColor = false; // CLOCK_COLOR set? (Neon theme only)
 uint8_t clockNeonR = 255, clockNeonG = 40, clockNeonB = 120; // defaults match Neon's built-in pink
-String recalboxIP     = "";
+String recalboxIP     = "";   // IP ACTIVE de la Recalbox (v316 : choisie dans recalboxIPs[])
+String  recalboxIPs[4];          // v316 -- liste des Recalbox connues (config.ini recalbox_ips=a,b,c)
+uint8_t recalboxIPCount = 0;
+uint8_t recalboxTarget  = 0;     // 0 = automatique (bascule vers la premiere joignable), 1..4 = Recalbox imposee
+bool    g_rbProbing     = false; // v316 -- l'active n'a pas repondu : les autres IP de la liste sont sondees
 String mqttEventTopic = "marquee/event";
 const unsigned long MQTT_OFFLINE_FALLBACK_MS = 60000;
 // v150 -- nettoyage pre-merge master (revue de code) : MQTT_WAITING_GRACE_MS/
@@ -9725,6 +9730,72 @@ static void decoStatsRecordLaunch()
 // MQTT reste actif en parallele (comparaison prevue par le plan) --
 // AUCUNE des 2 voies n'est encore coupee.
 
+// v316 -- MULTI-RECALBOX. recalboxIP = IP active ; recalboxIPs[] = liste (4 max) ; recalboxTarget 0 = auto.
+void rbParseList(const String &csv)
+{
+  recalboxIPCount = 0; String cur;
+  for (unsigned i = 0; i <= csv.length(); i++) {
+    const char c = (i < csv.length()) ? csv[i] : ',';
+    if (c == ',' || c == ';' || c == ' ') { cur.trim(); if (cur.length() && recalboxIPCount < 4) recalboxIPs[recalboxIPCount++] = cur; cur = ""; }
+    else cur += c;
+  }
+}
+String rbListCsv()
+{
+  String s; for (uint8_t i = 0; i < recalboxIPCount; i++) { if (i) s += ","; s += recalboxIPs[i]; }
+  return s;
+}
+void rbNormalizeList()
+{
+  String tmp[4]; uint8_t n = 0;
+  for (uint8_t i = 0; i < recalboxIPCount && i < 4; i++) {
+    String s = recalboxIPs[i]; s.trim(); if (!s.length()) continue;
+    bool dup = false; for (uint8_t j = 0; j < n; j++) if (tmp[j] == s) dup = true;
+    if (!dup) tmp[n++] = s;
+  }
+  if (recalboxIP.length() > 0) {   // IP active deja connue mais absente de la liste (ancien config.ini, ancien toolkit) : elle passe en tete
+    bool in = false; for (uint8_t j = 0; j < n; j++) if (tmp[j] == recalboxIP) in = true;
+    if (!in) { if (n >= 4) n = 3; for (int j = n; j > 0; j--) tmp[j] = tmp[j - 1]; tmp[0] = recalboxIP; n++; }
+  }
+  for (uint8_t i = 0; i < 4; i++) recalboxIPs[i] = (i < n) ? tmp[i] : String("");
+  recalboxIPCount = n;
+  if (recalboxTarget > n) recalboxTarget = 0;
+  if (n > 0) {
+    if (recalboxTarget > 0) recalboxIP = recalboxIPs[recalboxTarget - 1];
+    else if (recalboxIP.length() == 0) recalboxIP = recalboxIPs[0];
+  }
+}
+// appelee par la page web (/save) : nouvelle liste + cible ; l'IP active est conservee si elle reste dans la liste
+void rbApplyFromWeb(const String &csv, int target)
+{
+  const String old = recalboxIP;
+  rbParseList(csv);
+  bool keep = false; for (uint8_t i = 0; i < recalboxIPCount; i++) if (recalboxIPs[i] == old) keep = true;
+  recalboxIP = keep ? old : String("");
+  recalboxTarget = (uint8_t)((target >= 0 && target <= 4) ? target : 0);
+  rbNormalizeList();
+}
+static bool rbListed(const String &ip) { for (uint8_t i = 0; i < recalboxIPCount; i++) if (recalboxIPs[i] == ip) return true; return false; }
+static void rbSwitchTo(const String &ip)
+{
+  Serial.println("[RBSW] bascule de la Recalbox " + recalboxIP + " vers " + ip);
+  recalboxIP = ip; g_rbProbing = false;
+  writeConfigFlag("recalbox_ip", recalboxIP);
+  g_lastPongSeenMs = millis();
+  g_resendFeaturesOnNextPong = true; g_pendingConnectedScreenOnPong = true;
+  sendUdpHello();
+}
+static void rbProbeOthers()
+{
+  g_rbProbing = true;
+  for (uint8_t i = 0; i < recalboxIPCount; i++) {
+    if (recalboxIPs[i] == recalboxIP) continue;
+    IPAddress ip; if (!parseIP(recalboxIPs[i], ip)) continue;
+    dmdUdp.beginPacket(ip, UDP_HELLO_PORT); dmdUdp.write((const uint8_t*)"PING", 4); dmdUdp.endPacket();
+    Serial.println("[RBSW] sonde " + recalboxIPs[i]);
+  }
+}
+
 // v4 -- resync UDP (voir declaration de UDP_HELLO_PORT). Envoie un simple
 // datagramme "HELLO" a RB1 -- le contenu exact n'a pas d'importance (RB1
 // traite TOUT paquet recu sur ce port comme un signal "renvoie l'etat
@@ -9933,11 +10004,19 @@ void handleUdpCommand()
     // shuffle -- l >= 0 et < sizeof(scratch), l'ecriture du '\0' est donc
     // toujours dans les bornes du tableau.
     scratch[l] = '\0';
+    // v316 -- plusieurs Recalbox connues : seule l'ACTIVE commande le DMD ; le PONG d'une autre (sonde) la rend active si l'active ne repond plus
+    if (recalboxIPCount > 1) {
+      const String rip = dmdUdp.remoteIP().toString();
+      if (rip != recalboxIP && rbListed(rip)) {
+        if (strcmp(scratch, "PONG") == 0 && g_rbProbing && recalboxTarget == 0) rbSwitchTo(rip);
+        else continue;
+      }
+    }
     // v183 -- reponse au ping dedie (voir sendUdpPing()) -- jamais un
     // CMD=, consommee ICI, jamais retenue comme "le" paquet du drain.
     if (strcmp(scratch, "PONG") == 0)
     {
-      g_lastPongSeenMs = g_lastUdpSeenMs;
+      g_lastPongSeenMs = g_lastUdpSeenMs; g_rbProbing = false;
       // v186 -- mesure serial uniquement (pas d'affichage), pour chiffrer
       // duree/frequence reelles des coupures applicatives avant de decider
       // d'un rattrapage d'etat a la reconnexion (voir DECISIONS.md).
@@ -11196,6 +11275,8 @@ void loadConfig()
     else if(key=="bluetooth_enabled")                    bluetoothEnabled =(value=="1");
     else if(key=="bluetooth_name"     &&value.length())  bluetoothName    =value;
     else if(key=="recalbox_ip"        &&value.length())  recalboxIP       =value;
+    else if(key=="recalbox_ips")                         rbParseList(value);   // v316
+    else if(key=="recalbox_target")                      { int tg=value.toInt(); recalboxTarget=(uint8_t)((tg>=0&&tg<=4)?tg:0); }
     else if(key=="random")                               playlistRandom   =(value!="0");
     else if(key=="info")                                 showInfo         =(value!="0");
     // v110 -- reglages hi-score/info/description/RA (voir declaration).
@@ -11423,7 +11504,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 315
+#define FW_VERSION_NUM 316
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12492,6 +12573,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   }
 
   loadConfig();
+  rbNormalizeList();   // v316 : liste de Recalbox + IP active coherentes
 
   // Pour les systÃ¨mes flags 'L' (lents), games_cache.bin est court-circuitÃ©
   // dans findInGamesCache(). Inutile de le charger pour ces systÃ¨mes.
@@ -15247,6 +15329,7 @@ void loop()
       else
       {
         s_consecutivePingMissed++;
+        if (recalboxIPCount > 1 && recalboxTarget == 0) rbProbeOthers();   // v316 : l'active ne repond pas -> sonder les autres Recalbox de la liste
         g_resendFeaturesOnNextPong = true; // v226 -- voir sa declaration
         // v190 -- l'ancien log "ping rate -- deconnexion... en cours
         // depuis ~Xms" ici (v186) mesurait UN SEUL ping dedie manque,

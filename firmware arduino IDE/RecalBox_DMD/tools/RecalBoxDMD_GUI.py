@@ -1753,7 +1753,7 @@ UI_TRANSLATIONS = {
         "mode1_wifi_static_bad_value": lambda value: f"Adresse invalide : {value}",
         "mode1_manual_ip_title": "Adresse Recalbox",
         "mode1_manual_ip_prompt": (
-            "Entrez l'adresse IP ou le nom réseau de votre Recalbox :"
+            "Entrez l'adresse IP ou le nom réseau de votre Recalbox (vous pouvez en saisir plusieurs, séparées par des virgules : le DMD basculera seul sur celle qui est allumée) :"
         ),
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Annuler",
@@ -2298,7 +2298,7 @@ UI_TRANSLATIONS = {
         "mode1_wifi_static_bad_value": lambda value: f"Invalid address: {value}",
         "mode1_manual_ip_title": "Recalbox address",
         "mode1_manual_ip_prompt": (
-            "Enter your Recalbox's IP address or network name:"
+            "Enter your Recalbox's IP address or network name (you can enter several, separated by commas: the DMD will switch by itself to the one that is on):"
         ),
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Cancel",
@@ -2839,7 +2839,7 @@ UI_TRANSLATIONS = {
         "mode1_wifi_static_bad_value": lambda value: f"Dirección no válida: {value}",
         "mode1_manual_ip_title": "Dirección de la Recalbox",
         "mode1_manual_ip_prompt": (
-            "Introduce la IP o el nombre de red de tu Recalbox:"
+            "Introduce la IP o el nombre de red de tu Recalbox (puedes poner varias, separadas por comas: el DMD cambiará solo a la que esté encendida):"
         ),
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Cancelar",
@@ -9660,7 +9660,9 @@ class RetroBoxLEDGui:
             self._mode1_scripts_target_ip = None
             staged_dir_preview = self.sd_dir / "recalbox_userscripts"
 
-            target = self.tkmod.detect_recalbox_share() or prefs.get("recalbox_ip")
+            pref_ips = self.tkmod.split_recalbox_ips(prefs.get("recalbox_ip"))
+            self._mode1_extra_ips = pref_ips[1:]   # v315 firmware : autres Recalbox connues (le DMD bascule seul)
+            target = self.tkmod.detect_recalbox_share() or (pref_ips[0] if pref_ips else "")
             confirmed = False
             if target and self.tkmod.is_recalbox_reachable(target):
                 # Affiche l'IP (pas "RECALBOX", identique quelle que soit
@@ -9679,7 +9681,10 @@ class RetroBoxLEDGui:
             if not confirmed:
                 manual_default = target or ""
                 while True:
-                    manual_ip = self._prompt_recalbox_ip_dialog(default=manual_default)
+                    manual_raw = self._prompt_recalbox_ip_dialog(default=manual_default)
+                    manual_list = self.tkmod.split_recalbox_ips(manual_raw)
+                    manual_ip = manual_list[0] if manual_list else None
+                    self._mode1_extra_ips = manual_list[1:]
                     if not manual_ip:
                         # Saisie annulee/vide : pas de saisie forcee, pas
                         # d'arret du pipeline -- juste informer et
@@ -9690,11 +9695,11 @@ class RetroBoxLEDGui:
                         )
                         break
                     if self.tkmod.is_recalbox_reachable(manual_ip):
-                        prefs.set("recalbox_ip", manual_ip)
+                        prefs.set("recalbox_ip", ",".join([manual_ip] + self._mode1_extra_ips))
                         self._mode1_scripts_target = manual_ip
                         self._mode1_scripts_target_ip = self.tkmod.resolve_recalbox_ip(manual_ip)
                         break
-                    manual_default = manual_ip
+                    manual_default = ", ".join([manual_ip] + self._mode1_extra_ips)
                     retry = self._themed_choice(
                         ui_pre["mode1_rb_unreachable_title"],
                         ui_pre["mode1_rb_unreachable_msg"](manual_ip, staged_dir_preview),
@@ -10000,8 +10005,19 @@ class RetroBoxLEDGui:
                 # reussi -- une cible confirmee mais dont l'install a
                 # echoue ne garantit pas que c'est la bonne IP durable.
                 target_ip = getattr(self, "_mode1_scripts_target_ip", None)
+                extra_ips = list(getattr(self, "_mode1_extra_ips", []) or [])
+                for extra in extra_ips:   # autres Recalbox : installation des memes scripts (sans effet bloquant si l'une est eteinte)
+                    try:
+                        if toolkit.is_recalbox_reachable(extra):
+                            e_ok, e_total, _m = toolkit.install_recalbox_scripts(
+                                self._mode1_scripts_staged_dir, extra, progress_cb=self._progress_cb)
+                            print(f"[GUI] Recalbox supplémentaire {extra} : scripts {e_ok}/{e_total}")
+                        else:
+                            print(f"[GUI] Recalbox supplémentaire {extra} injoignable : scripts non installés (l'adresse reste dans la liste du DMD)")
+                    except Exception as e:
+                        print(f"❌ [GUI] Recalbox supplémentaire {extra} : {e}")
                 if target_ip:
-                    toolkit.write_dmd_recalbox_ip(sd_dir, target_ip)
+                    toolkit.write_dmd_recalbox_ip(sd_dir, target_ip, extra_ips)
         else:
             print(toolkit.tr("mode1_scripts_skip"))
 
@@ -11311,18 +11327,22 @@ class RetroBoxLEDGui:
         try:
             sys.stdout = log_writer  # type: ignore[assignment]
             sys.stderr = log_writer  # type: ignore[assignment]
-            ok, total = self.tkmod.download_recalbox_scripts(
-                host, progress_cb=self._progress_cb, listen_keyboard=False
-            )
-            # v75 -- .hi hi-score (jamais d'ecrasement) apres les scripts,
-            # seulement si les scripts ont pu etre installes (cible joignable)
+            # v315 firmware (multi-Recalbox) : le champ accepte plusieurs adresses separees par des virgules
             self._mode9_hi_summary = ""
-            if total > 0:
-                hi_copied, hi_skipped, hi_total, hi_method = self.tkmod.install_hiscore_files(
-                    host, progress_cb=self._progress_cb
+            for one_host in (self.tkmod.split_recalbox_ips(host) or [host]):
+                h_ok, h_total = self.tkmod.download_recalbox_scripts(
+                    one_host, progress_cb=self._progress_cb, listen_keyboard=False
                 )
-                if hi_method:
-                    self._mode9_hi_summary = self.tkmod.tr("hiscore_summary")(hi_copied, hi_skipped)
+                ok += h_ok
+                total += h_total
+                # v75 -- .hi hi-score (jamais d'ecrasement) apres les scripts,
+                # seulement si les scripts ont pu etre installes (cible joignable)
+                if h_total > 0:
+                    hi_copied, hi_skipped, hi_total, hi_method = self.tkmod.install_hiscore_files(
+                        one_host, progress_cb=self._progress_cb
+                    )
+                    if hi_method:
+                        self._mode9_hi_summary = self.tkmod.tr("hiscore_summary")(hi_copied, hi_skipped)
             # Ecriture de recalbox_ip dans self.sd_dir tentee puis retiree
             # (2026-08-05) : le Mode 9 n'a pas besoin (ni ne suppose) que la
             # vraie carte SD soit inseree dans le PC -- un config.ini ecrit
