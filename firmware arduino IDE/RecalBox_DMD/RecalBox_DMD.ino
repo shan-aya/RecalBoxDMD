@@ -14,6 +14,7 @@
 // v305 - 2026-10-13 - safe-modify - FONDS DES CITATIONS : couleurs de texte PROPRES AU FOND (fichier /widgets/quotes/bg/<fond>.col = « RRGGBB RRGGBB [RRGGBB|-] » : question, reponse, ombre ou « - » sans ombre) ; fond des DEVINETTES aux couleurs d'origine de la papillote (panneau jaune, rayures rose / blanc, texte rose, sans ombre). Envoi du .col par /upload kind=qbg&ext=col. FW_VERSION_NUM 304 -> 305. Test.
 // v306 - 2026-10-13 - safe-modify - SABLE 2 : (1) reserve de 32 rangees = 4 096 grains = EXACTEMENT le nombre de pixels de la dalle ; quand toutes les breches sont bouchees (ou la reserve vide) l'etagere est LEVEE : la reserve s'effondre sur les cones puis un nivellement (colonne plus haute de >= 2 -> glisse sur sa voisine) etale le sable jusqu'a un paysage ~100 % plein ; fin de cycle quand plus rien ne bouge (20 images), mesure loguee (« [DECO] sable2 cycle ») puis pause de 4 s, balayage, nouvelle reserve ; (2) IRREGULARITE (retour utilisateur « pyramides tres regulieres ») : sable plus ou moins collant selon la colonne (bruit lisse), courant lateral lent qui fait deriver le filet, grains qui continuent de rouler sur la pente. FW_VERSION_NUM 305 -> 306. Test.
 // v307 - 2026-10-13 - safe-modify - CIEL : soleil ANIME en mode clair (halo qui respire, 12 rayons qui tournent et ondulent, coeur qui scintille) et halo de lune qui respire (retour utilisateur : « on dirait une image fixe »). FW_VERSION_NUM 306 -> 307.
+// v308 - 2026-10-13 - safe-modify - CITATIONS : fenetre de texte propre au fond (.col : 2 champs de plus « x0 x1 ») ; devinettes : le texte reste dans la partie JAUNE (x 19..109), mise en lignes et centrage dans cette fenetre. FW_VERSION_NUM 307 -> 308.
 // v306b - 2026-10-13 - safe-modify - LAVA LAMP : depart a FROID (retour utilisateur : l'huile froide ne permet pas cette mobilite) : temperature 0 -> 1 (ambiance : 10 % de palier froid puis chauffe ; theme d'horloge : 6 s de palier), flottabilite et derive nulles tant que tg < 0,15 puis progressives, amortissement fort a froid (0,70 -> 0,965), chauffe des blobs d'autant plus rapide que l'huile est chaude. SABLE 2 : cf. v306. DATE : numero de semaine et annee a droite (plus de vide) ; METEO : nom du lieu defilant en ping-pong dans une fenetre reduite.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
@@ -11364,7 +11365,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 307
+#define FW_VERSION_NUM 308
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -13734,7 +13735,7 @@ static const char QT_ES_CELEBRES[] PROGMEM =
   "Que toda la vida es sueno, y los suenos, suenos son. | Calderon de la Barca, La vida es sueno\n";
 char g_quoteThemeName[26] = "";   // v304 -- theme de citations tire (choix du fond d'image)
 const uint16_t *g_qBg = nullptr;   // fond de la citation en cours (nullptr = noir)
-uint16_t g_qCq = 0, g_qCa = 0xFFFF, g_qShCol = 0; bool g_qShadow = true; uint8_t g_qDim = 55;   // v306d : ombre (couleur) et luminosite du fond (% ; 55 par defaut : les fonds clairs nuisaient a la lisibilite)   // v305 -- couleurs du texte (question / reponse) et ombre portee, propres au fond (fichier <fond>.col)
+uint16_t g_qCq = 0, g_qCa = 0xFFFF, g_qShCol = 0; bool g_qShadow = true; uint8_t g_qDim = 55; int g_qX0 = 0, g_qX1 = 128;   // v308 : fenetre de texte propre au fond (ex. devinettes : seulement la partie jaune)   // v306d : ombre (couleur) et luminosite du fond (% ; 55 par defaut : les fonds clairs nuisaient a la lisibilite)   // v305 -- couleurs du texte (question / reponse) et ombre portee, propres au fond (fichier <fond>.col)
 static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
 
 struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
@@ -13905,7 +13906,7 @@ static bool decoQuoteBgTry(const char *name)
     // v305 : couleurs propres au fond : /widgets/quotes/bg/<fond>.col = « RRGGBB RRGGBB [RRGGBB|-] » (question, reponse, ombre ; « - » = pas d'ombre)
     snprintf(path, sizeof(path), "/widgets/quotes/bg/%s.col", name);
     File cf = SD.open(path, FILE_READ);
-    if (cf) { char b[40]; const int n = cf.read((uint8_t *)b, sizeof(b) - 1); cf.close(); if (n > 0) { b[n] = 0; unsigned q = 0, a = 0; int dm = -1; char sh[8] = ""; if (sscanf(b, "%x %x %7s %d", &q, &a, sh, &dm) >= 2) { g_qCq = display->color565((q >> 16) & 255, (q >> 8) & 255, q & 255); g_qCa = display->color565((a >> 16) & 255, (a >> 8) & 255, a & 255); g_qShadow = (sh[0] != '-'); if (g_qShadow && sh[0]) { const unsigned sc = strtoul(sh, nullptr, 16); g_qShCol = display->color565((sc >> 16) & 255, (sc >> 8) & 255, sc & 255); } if (dm >= 10 && dm <= 100) g_qDim = (uint8_t)dm; } } }
+    if (cf) { char b[40]; const int n = cf.read((uint8_t *)b, sizeof(b) - 1); cf.close(); if (n > 0) { b[n] = 0; unsigned q = 0, a = 0; int dm = -1, wx0 = -1, wx1 = -1; char sh[8] = ""; if (sscanf(b, "%x %x %7s %d %d %d", &q, &a, sh, &dm, &wx0, &wx1) >= 2) { g_qCq = display->color565((q >> 16) & 255, (q >> 8) & 255, q & 255); g_qCa = display->color565((a >> 16) & 255, (a >> 8) & 255, a & 255); g_qShadow = (sh[0] != '-'); if (g_qShadow && sh[0]) { const unsigned sc = strtoul(sh, nullptr, 16); g_qShCol = display->color565((sc >> 16) & 255, (sc >> 8) & 255, sc & 255); } if (dm >= 10 && dm <= 100) g_qDim = (uint8_t)dm; if (wx0 >= 0 && wx1 > wx0 + 30 && wx1 <= 128) { g_qX0 = wx0; g_qX1 = wx1; } } } }
   }
   return ok;
 }
@@ -13913,7 +13914,7 @@ static void decoQuoteBgLoadImpl();
 static void decoQuoteBgLoad() { decoQuoteBgLoadImpl(); Serial.println(String("[DECO] fond citation : theme=") + g_quoteThemeName + (g_qBg ? " -> fond charge" : " -> aucun fond (noir)") + ", heap=" + String(ESP.getMaxAllocHeap())); }
 static void decoQuoteBgLoadImpl()
 {
-  g_qBg = nullptr; g_qCq = display->color565(255, 200, 0); g_qCa = 0xFFFF; g_qShadow = true; g_qShCol = 0; g_qDim = 55;
+  g_qBg = nullptr; g_qCq = display->color565(255, 200, 0); g_qCa = 0xFFFF; g_qShadow = true; g_qShCol = 0; g_qDim = 55; g_qX0 = 0; g_qX1 = 128;
   if (ESP.getMaxAllocHeap() < 14000) return;
   String n = g_quoteThemeName; n.toLowerCase();
   if (decoQuoteBgTry(g_quoteThemeName)) return;
@@ -14004,7 +14005,8 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
 {
   const int PITCH = 8;
   const bool quiz = g_quoteQuiz;
-  const int XO = quiz ? 14 : 0, WMAX = quiz ? 110 : 124;   // quiz : 14 px reserves a gauche pour l'icone
+  decoQuoteBgLoad();   // v308 : fond d'image du theme (et sa fenetre de texte) AVANT la mise en lignes
+  const int XO = quiz ? 14 : g_qX0, XE = g_qX1, WMAX = quiz ? 110 : (g_qX1 - g_qX0 - (g_qX0 > 0 || g_qX1 < 128 ? 2 : 4));   // quiz : 14 px reserves a gauche pour l'icone ; fond a fenetre : on reste dans la partie utile
   static char Q[240], S[80], lines[16][40]; static uint8_t widths[16]; int n = 0;
   strncpy(Q, qIn, sizeof(Q) - 1); Q[sizeof(Q) - 1] = 0; for (char *c = Q; *c; c++) *c = (char)toupper((unsigned char)*c);
   strncpy(S, suiteIn ? suiteIn : "", sizeof(S) - 1); S[sizeof(S) - 1] = 0; for (char *c = S; *c; c++) *c = (char)toupper((unsigned char)*c);
@@ -14032,12 +14034,11 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
   }
   if (n == 0) return true;
   if (ESP.getMaxAllocHeap() < 8000) { Serial.println("[DECO] citation : tas insuffisant"); return true; }
-  decoQuoteBgLoad();   // v304 : fond d'image du theme (ou noir)
   GFXcanvas1 cvs(128, n * PITCH);
   const uint8_t *buf = cvs.getBuffer();
   if (!buf) { Serial.println("[DECO] citation : canvas non alloue"); return true; }
   cvs.fillScreen(0); cvs.setTextWrap(false); cvs.setFont(&TomThumb); cvs.setTextColor(1);
-  for (int i = 0; i < n; i++) { cvs.setCursor(XO + ((128 - XO) - widths[i]) / 2, i * PITCH + 5); cvs.print(lines[i]); }
+  for (int i = 0; i < n; i++) { cvs.setCursor(XO + ((XE - XO) - widths[i]) / 2, i * PITCH + 5); cvs.print(lines[i]); }
   const int H = n * PITCH;
   const bool scrolls = H > 32;
   const int maxOff = scrolls ? (H - 32) : 0;
