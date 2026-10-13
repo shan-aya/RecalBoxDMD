@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v114
+# Version actuelle : v116
 #
+# v116 - 2026-10-14 - safe-modify - PLUSIEURS RECALBOX (firmware 3.x) : Mode 1 (apres confirmation de la Recalbox detectee, fenetre « autres Recalbox » ; saisie manuelle multi-IP), Mode 9 (champ multi-IP, scripts installes sur chacune, redemarrage de chaque Recalbox), config.ini de la SD (recalbox_ips) ; aide integree HELP*.md mise a jour (plusieurs Recalbox, widgets Recalbox, pages Widgets / Bouton). Numero de build : inchange (a fixer a la publication).
 # v115 - 2026-10-12 - safe-modify - MODE 14 : popup d'alerte bien visible pendant la mise a jour du firmware (« ECRAN DU DMD ETEINT - NE PAS DEBRANCHER - mise a jour en cours »), fenetre rouge toujours au premier plan, sans bouton de fermeture, fermee automatiquement a la fin (ok / echec / delai) ; texte fr/en/es (cle mode14_alert). Pas de numero de build : non publie.
 # v114 - 2026-10-11 - safe-modify - BUILD 11469 (GUI v114 + tool v69) : compatibilite Recalbox 11 -- moteur de logos theme_logos PIPELINE 21 : reduction par AIRE EXACTE (comme EmulationStation en mode DMD natif : lettres non deformees, bords en niveaux de gris), contours FONCES des genres (compilation, board game, rhythm & music, platformer, platform shooter), logos recalboxtv / online / wheel (presents dans la Recalbox 11.0-patron-1.1, embarques dans l'exe : extra_embedded_logos). Aucun autre changement de code.
 #

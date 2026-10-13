@@ -1,10 +1,11 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v69
+# Version actuelle : v70
 #
 # v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
 #
+# v70 - 2026-10-14 - safe-modify - Plusieurs Recalbox (firmware 3.x) : split_recalbox_ips(), write_dmd_recalbox_ip(sd_dir, ip, all_ips) ecrit recalbox_ip + recalbox_ips dans le config.ini de la SD ; description du Mode 9 mise a jour (plusieurs IP, widgets Recalbox). Numero de build : inchange (a fixer a la publication).
 # v68 - 2026-10-06 - safe-modify - reboot_recalbox() : redemarre la Recalbox par SSH (propose par le GUI v107 apres un Mode 9, les scripts utilisateur ne sont pris en compte qu'au demarrage). Numero de build : GUI v107 + tool v68 = 10768.
 #
 # v67 - 2026-10-04 - safe-modify - MISE A JOUR DU FIRMWARE PAR WI-FI (firmware 2.44) : dmd_supports_ota() (seuil OTA_MIN_FW_NUM=244), dmd_ota_start() (POST /ota/start), dmd_ota_wait() (interroge GET /load jusqu'a ota_last : en-cours -> ok:<v> | ok:deja-a-jour | echec:<cause>, delai 6 min, tolere les redemarrages du DMD). Le DMD telecharge lui-meme depuis GitHub ; la boite a outils ne fait que declencher et suivre. Utilise par le Mode 14 du GUI (v105).
@@ -1010,8 +1011,8 @@ TRANSLATIONS = {
         "main_opt7": "Interface graphique (Tkinter)",
         "mode9_title": "MODE 9 — Installer les scripts Recalbox",
         "mode9_short_title": "Installer les scripts Recalbox",
-        "mode9_desc": "Installe/met à jour les scripts utilisateur Recalbox (WiFi Recovery, Config Web, Reboot, Luminosité +10%/-10%, pont marquee) directement sur le partage réseau de la Recalbox.",
-        "mode9_ip_prompt": "Adresse IP ou nom réseau de la Recalbox",
+        "mode9_desc": "Installe/met à jour les scripts utilisateur Recalbox (WiFi Recovery, Config Web, Reboot, Luminosité +10%/-10%, pont marquee) directement sur le partage réseau de la Recalbox — y compris les widgets Recalbox (challenge, récompenses, santé). Vous pouvez saisir PLUSIEURS Recalbox, adresses IP séparées par des virgules : les scripts sont installés sur chacune.",
+        "mode9_ip_prompt": "Adresse IP ou nom réseau de la Recalbox (plusieurs possibles, séparées par des virgules)",
         "mode9_autodetect_ok": lambda host: f"✅ Recalbox détectée automatiquement : {host}",
         "mode9_result_ok": lambda n: f"   ✅ {n}",
         "mode9_result_fail": lambda n, e: f"   ❌ {n} — {e}",
@@ -1269,8 +1270,8 @@ TRANSLATIONS = {
         "main_opt7": "Graphical interface (Tkinter)",
         "mode9_title": "MODE 9 — Install Recalbox scripts",
         "mode9_short_title": "Install Recalbox scripts",
-        "mode9_desc": "Installs/updates the Recalbox user scripts (WiFi Recovery, Web Config, Reboot, Brightness +10%/-10%, marquee bridge) directly on the Recalbox network share.",
-        "mode9_ip_prompt": "Recalbox IP address or network name",
+        "mode9_desc": "Installs/updates the Recalbox user scripts (WiFi Recovery, Web Config, Reboot, Brightness +10%/-10%, marquee bridge) directly on the Recalbox network share — including the Recalbox widgets (challenge, rewards, health). You can enter SEVERAL Recalbox units, IP addresses separated by commas: the scripts are installed on each one.",
+        "mode9_ip_prompt": "Recalbox IP address or network name (several allowed, separated by commas)",
         "mode9_autodetect_ok": lambda host: f"✅ Recalbox auto-detected: {host}",
         "mode9_result_ok": lambda n: f"   ✅ {n}",
         "mode9_result_fail": lambda n, e: f"   ❌ {n} — {e}",
@@ -1529,7 +1530,7 @@ TRANSLATIONS = {
         "main_opt7": "Interfaz gráfica (Tkinter)",
         "mode9_title": "MODO 9 — Instalar scripts de Recalbox",
         "mode9_short_title": "Instalar scripts de Recalbox",
-        "mode9_desc": "Instala/actualiza los scripts de usuario de Recalbox (WiFi Recovery, Config Web, Reboot, Brillo +10%/-10%, puente marquee) directamente en el recurso compartido de red de la Recalbox.",
+        "mode9_desc": "Instala/actualiza los scripts de usuario de Recalbox (WiFi Recovery, Config Web, Reboot, Brillo +10%/-10%, puente marquee) directamente en el recurso compartido de red de la Recalbox — incluidos los widgets Recalbox (desafío, recompensas, salud). Puedes indicar VARIAS Recalbox, direcciones IP separadas por comas: los scripts se instalan en cada una.",
         "mode9_ip_prompt": "Dirección IP o nombre de red de la Recalbox",
         "mode9_autodetect_ok": lambda host: f"✅ Recalbox detectada automáticamente: {host}",
         "mode9_result_ok": lambda n: f"   ✅ {n}",

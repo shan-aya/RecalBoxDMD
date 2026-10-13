@@ -96,6 +96,7 @@ En este orden:
 1. **WiFi del DMD (opcional)** — elige la red de **2,4 GHz**, escribe la contraseña y pulsa **Verificar**: el PC se conecta brevemente a esa red para comprobar que la contraseña es correcta. *Omitir (configurar más tarde)* es válido: el DMD ofrecerá entonces su propio punto de acceso en el primer arranque.
    - **Definir también una IP fija para el DMD (avanzado)** — solo si tu router *no* da ya una dirección fija al DMD. Usa **uno solo** de los dos métodos (una reserva en el router, **o** esta IP fija), nunca ambos. Los campos se rellenan según la red de tu PC, a modo orientativo: compruébalos.
 2. **Recalbox** — la caja de herramientas busca tu Recalbox en la red y muestra su **dirección IP** para confirmarla (importante si hay varias Recalbox encendidas). *No* / no encontrada → escribe su IP o nombre a mano; si no se puede alcanzar, puedes **reintroducir la IP** o elegir **Modo 9 más tarde**.
+   - **Varias Recalbox (opcional)** — una vez confirmada la Recalbox (o escrita a mano), una segunda ventana propone **añadir otras Recalbox**: escribe sus direcciones IP **separadas por comas** (4 como máximo en total), o déjalo vacío si no hay. El DMD **cambia solo** a la que esté encendida cuando la activa se apaga; los scripts se instalan en cada una y la lista se escribe en el `config.ini` del DMD (`recalbox_ips`). En la entrada manual también puedes escribir varias direcciones a la vez.
 3. **Imagen de respaldo** — la imagen que muestra el panel cuando un juego no tiene ninguna. Sí → elige una de las propuestas o importa la tuya (se redimensiona sola). No → se mantiene la actual.
 4. **Imágenes de sistemas** — nada que elegir: se instalan las versiones en inglés, francés y español, y el DMD muestra la del idioma de tu Recalbox (aunque lo cambies después).
 5. **Temas de Recalbox** — *¿Activar el seguimiento de los temas de Recalbox?* No: no se instala ningún tema y la opción queda desactivada en el DMD. Sí: la caja de herramientas lista los temas instalados en tu Recalbox, los compara con los de GitHub y los muestra con casillas para marcar (los de tu Recalbox vienen premarcados) — **solo se copian los marcados**. Un tema ya **actualizado en la tarjeta SD** no se marca. Si no se alcanza la Recalbox, obtienes la lista de todos los temas disponibles sin nada marcado; los temas de tu Recalbox que GitHub no ofrece se convierten después con el [Modo 12](#6-la-pestaña-avanzado--modos-2-a-13).
@@ -174,9 +175,12 @@ El DMD solo muestra lo que la Recalbox le dice. El enlace es un conjunto de pequ
 
 **Cómo:** pestaña *Avanzado* → *SCRIPTS RECALBOX* → **Modo 9**, escribe la **IP o el nombre de red** de la Recalbox y pulsa **Instalar / Actualizar**. La caja de herramientas copia los archivos a la carpeta `share/userscripts` de la Recalbox — por el recurso de red, o automáticamente por SSH si el recurso está bloqueado.
 
+El campo de dirección acepta **varias Recalbox separadas por comas** (por ejemplo `192.168.0.35, 192.168.0.49`): los scripts se instalan en **cada una** (una Recalbox apagada se señala sin bloquear las demás) y la oferta de reinicio se aplica a todas.
+
 **Qué se instala**
 
 - **Scripts de eventos** (se ejecutan solos): el puente *marquee*, el script de *hi-score / info del juego / Challenge RB*, el script de *RetroAchievements* y `dmd_vpx_config`, que ajusta los parámetros de DMD de Visual Pinball **solo si** la opción **Modo Pinball (VPX)** está marcada en la página web del DMD. Sus archivos auxiliares van en `dmd_helpers/`.
+- **Widgets Recalbox** (se ejecutan solos): `dmd_rbwidgets[watch](permanent).sh` y `dmd_helpers/dmd_rbwidgets.py` envían al DMD cada 2 minutos un resumen del **desafío en curso**, de las **recompensas por ganar** y de la **salud** de la Recalbox (temperatura, alimentación, reloj, red, disco, memoria); los tres widgets Recalbox de la página web *Widgets* del DMD los muestran. Mientras no llegue nada, esos widgets simplemente se omiten.
 - **Scripts manuales** (en el menú de Recalbox **Scripts de usuario**): *DMD Config Web*, *DMD Brillo +10 % / −10 %*, *DMD Reboot* y *DMD WiFi Recovery*.
 - **Archivos de récords (`.hi`)**: el Modo 1 y el Modo 9 también copian unos 3000 archivos de récords (FBNeo y MAME 0.278) en la carpeta `share/saves` de la Recalbox, para que el DMD tenga puntuaciones que mostrar de juegos que aún no has jugado. **Un `.hi` que ya existe en tu Recalbox nunca se sobrescribe** — solo se añaden los que faltan. El registro termina con una línea del tipo *N .hi copiados, M ya presentes*. Las tablas de récords (JSON) viajan con los scripts, en `dmd_helpers/`.
 
@@ -191,6 +195,8 @@ El DMD solo muestra lo que la Recalbox le dice. El enlace es un conjunto de pequ
 1. Pon la tarjeta en el DMD y enciéndelo. Muestra su título (`RawEdition v…`) y el panel inicia la playlist de reposo.
 2. Si introdujiste el WiFi en el Modo 1, el DMD se une solo a tu red. Si no, abre su propio punto de acceso WiFi: conéctate y sigue la página (elegir la red y la IP de la Recalbox).
 3. Abre la **página de configuración web** del DMD (su IP se muestra en el panel) para ajustar el brillo, la playlist, el reloj y el enlace con la Recalbox. La página del proyecto explica cada opción.
+   - **Widgets y Reloj**: widgets (fecha, tiempo, efemérides, cuenta atrás, ambientes, citas y quiz, widgets Recalbox), su mezcla con la lista de GIF y el modo **solo widgets** — cada widget tiene un botón **Vista previa**. Indica tu **lugar** para el cielo, las efemérides y el tiempo.
+   - **Citas** (crear o importar tus temas), **Botón** (acciones del botón físico en GPIO 21) y **Wi-Fi** (varias IP de Recalbox + destino).
 4. Inicia un juego en la Recalbox: el panel debe cambiar al marquee de ese juego.
 
 ---
