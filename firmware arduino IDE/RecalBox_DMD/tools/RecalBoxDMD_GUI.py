@@ -1755,6 +1755,9 @@ UI_TRANSLATIONS = {
         "mode1_manual_ip_prompt": (
             "Entrez l'adresse IP ou le nom réseau de votre Recalbox (vous pouvez en saisir plusieurs, séparées par des virgules : le DMD basculera seul sur celle qui est allumée) :"
         ),
+        "mode1_extra_ip_prompt": (
+            "Autres Recalbox à brancher sur ce DMD (facultatif) : saisissez leurs adresses IP séparées par des virgules, ou laissez vide s'il n'y en a pas. Le DMD basculera seul sur celle qui est allumée."
+        ),
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Annuler",
         "mode1_theme_follow_title": "Thèmes Recalbox",
@@ -2300,6 +2303,9 @@ UI_TRANSLATIONS = {
         "mode1_manual_ip_prompt": (
             "Enter your Recalbox's IP address or network name (you can enter several, separated by commas: the DMD will switch by itself to the one that is on):"
         ),
+        "mode1_extra_ip_prompt": (
+            "Other Recalbox units to use with this DMD (optional): enter their IP addresses separated by commas, or leave empty if there are none. The DMD will switch by itself to the one that is on."
+        ),
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Cancel",
         "mode1_theme_follow_title": "Recalbox themes",
@@ -2840,6 +2846,9 @@ UI_TRANSLATIONS = {
         "mode1_manual_ip_title": "Dirección de la Recalbox",
         "mode1_manual_ip_prompt": (
             "Introduce la IP o el nombre de red de tu Recalbox (puedes poner varias, separadas por comas: el DMD cambiará solo a la que esté encendida):"
+        ),
+        "mode1_extra_ip_prompt": (
+            "Otras Recalbox para usar con este DMD (opcional): introduce sus IP separadas por comas, o deja vacío si no hay. El DMD cambiará solo a la que esté encendida."
         ),
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Cancelar",
@@ -8989,7 +8998,7 @@ class RetroBoxLEDGui:
         self.root.wait_window(dlg)
         return result["value"]
 
-    def _prompt_recalbox_ip_dialog(self, default: str = "") -> Optional[str]:
+    def _prompt_recalbox_ip_dialog(self, default: str = "", prompt_key: str = "mode1_manual_ip_prompt") -> Optional[str]:
         """Popup themee avec un champ de saisie pour l'IP/nom reseau de la
         Recalbox (remplace un simpledialog.askstring natif, non theme et
         non traduisible). Retourne la valeur saisie (strip), ou None si
@@ -9009,7 +9018,7 @@ class RetroBoxLEDGui:
         body = tk.Frame(dlg, bg=bg, padx=16, pady=16)
         body.pack(fill="both", expand=True)
         tk.Label(
-            body, text=ui["mode1_manual_ip_prompt"], bg=bg, fg=fg,
+            body, text=ui[prompt_key], bg=bg, fg=fg,
             font=("TkDefaultFont", 9), wraplength=_dpi_px(380), justify="left",
         ).pack(anchor="w", pady=(0, 10))
         entry_var = tk.StringVar(value=default)
@@ -9713,6 +9722,17 @@ class RetroBoxLEDGui:
                         )
                         break
                     # sinon : reboucle et redemande une IP
+
+            # v315 firmware (multi-Recalbox) : Recalbox detectee / confirmee -> propose d'en ajouter d'autres (le DMD bascule seul sur celle qui est allumee)
+            if confirmed:
+                extra_raw = self._prompt_recalbox_ip_dialog(
+                    default=", ".join(self._mode1_extra_ips), prompt_key="mode1_extra_ip_prompt")
+                self._mode1_extra_ips = [
+                    ip for ip in self.tkmod.split_recalbox_ips(extra_raw)
+                    if ip != self._mode1_scripts_target_ip and ip != self._mode1_scripts_target
+                ]
+                prefs.set("recalbox_ip", ",".join(
+                    [self._mode1_scripts_target_ip or self._mode1_scripts_target] + self._mode1_extra_ips))
 
             # v61, safe-modify -- retour utilisateur : ce prompt ne se
             # posait plus une fois une image de secours personnalisee deja
