@@ -12,6 +12,8 @@
 // v303 - 2026-10-13 - safe-modify - WIDGETS EMBELLIS (2) : le fond CIEL est applique aux widgets COMPTE A REBOURS (nombre qui defile, unite qui respire, etincelles ; « AUJOURD'HUI » en pas serre 11 px donc 121 px : plus rogne ; feu d'artifice le jour J), EPHEMERIDE (halo de lune qui respire, fleches lever / coucher, heure du jour donnee par le ciel) et STATISTIQUES (compteurs qui montent de 0 a leur valeur) ; repli fixe conserve si le tas est insuffisant. FW_VERSION_NUM 302 -> 303. Test.
 // v304 - 2026-10-13 - safe-modify - CITATIONS : FONDS D'IMAGE raw565 (128x32, 8192 o) /widgets/quotes/bg/<theme>.raw565 ou fond generique par mot du nom du theme (quiz -> quiz [Qui veut gagner des millions, emblem en filigrane 55 %], retro quiz -> quiz-retrogaming [grille arcade], biscuit/fortune/galleta, celebre/famous/citas, blague/joke/chiste, devinette/riddle/adivin) ; lu une fois par citation dans raw565FullBuf (8 Ko) ; texte avec ombre portee ; QCM et citations simples ; envoi par /upload kind=qbg (web_config.h v107). Fichiers generes par tools/gen_quote_bgs.py (sd_card/widgets/quotes/bg/). FW_VERSION_NUM 303 -> 304. Test.
 // v305 - 2026-10-13 - safe-modify - FONDS DES CITATIONS : couleurs de texte PROPRES AU FOND (fichier /widgets/quotes/bg/<fond>.col = « RRGGBB RRGGBB [RRGGBB|-] » : question, reponse, ombre ou « - » sans ombre) ; fond des DEVINETTES aux couleurs d'origine de la papillote (panneau jaune, rayures rose / blanc, texte rose, sans ombre). Envoi du .col par /upload kind=qbg&ext=col. FW_VERSION_NUM 304 -> 305. Test.
+// v306 - 2026-10-13 - safe-modify - SABLE 2 : (1) reserve de 32 rangees = 4 096 grains = EXACTEMENT le nombre de pixels de la dalle ; quand toutes les breches sont bouchees (ou la reserve vide) l'etagere est LEVEE : la reserve s'effondre sur les cones puis un nivellement (colonne plus haute de >= 2 -> glisse sur sa voisine) etale le sable jusqu'a un paysage ~100 % plein ; fin de cycle quand plus rien ne bouge (20 images), mesure loguee (« [DECO] sable2 cycle ») puis pause de 4 s, balayage, nouvelle reserve ; (2) IRREGULARITE (retour utilisateur « pyramides tres regulieres ») : sable plus ou moins collant selon la colonne (bruit lisse), courant lateral lent qui fait deriver le filet, grains qui continuent de rouler sur la pente. FW_VERSION_NUM 305 -> 306. Test.
+// v306b - 2026-10-13 - safe-modify - LAVA LAMP : depart a FROID (retour utilisateur : l'huile froide ne permet pas cette mobilite) : temperature 0 -> 1 (ambiance : 10 % de palier froid puis chauffe ; theme d'horloge : 6 s de palier), flottabilite et derive nulles tant que tg < 0,15 puis progressives, amortissement fort a froid (0,70 -> 0,965), chauffe des blobs d'autant plus rapide que l'huile est chaude. SABLE 2 : cf. v306. DATE : numero de semaine et annee a droite (plus de vide) ; METEO : nom du lieu defilant en ping-pong dans une fenetre reduite.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
 // v293 - 2026-10-13 - safe-modify - LIQUIDE REFAIT (retour utilisateur : « le DMD a un pivot central, s'incline a gauche, tout le liquide s'ecoule vers la gauche avec remous, rebond et gouttes ; apres un delai aleatoire il s'incline vers la droite... ; le liquide ressemble a de l'huile coloree dans de l'eau transparente ») : equations de SAINT-VENANT 1D (profondeur d[x] >= 0 et debit aux faces, parois etanches a gauche et a droite, fond plat, volume conserve, 4 sous-pas par image) avec une acceleration laterale de bascule +/-0,06 qui s'inverse apres un delai aleatoire de 2,5 a 7 s (rampe de 1,2 s) -> l'huile s'entasse contre la paroi basse (profondeur jusqu'a ~22 px), rebondit en vagues, projette des gouttes d'huile (gravite lente, derive vers le cote bas). Simulation hors ligne : volume 1 152 constant, profondeur max 23. Rendu : fond « eau » bleu nuit transparent, huile d'une couleur tiree au hasard (ambre, magenta, emeraude, azur, corail) avec degrade et crete claire. FW_VERSION_NUM 292 -> 293. Test.
@@ -5264,7 +5266,7 @@ int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme 
 // BTN_ACT_MAX (= 10, identifiants d'action 0..10, voir btnRunAction()) est defini dans web_config.h
 // v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
 uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
-uint8_t decoDur[DECO_MAX]  = {10, 6, 8, 6, 20, 8, 8, 1};   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
+uint8_t decoDur[DECO_MAX]  = {10, 6, 8, 6, 60, 8, 8, 1};   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
 int32_t decoLavaOil = -1, decoLavaWax = -1;   // v300 -- couleurs de la lava lamp (0xRRGGBB, -1 = tirage au hasard a chaque lancement)
 bool    decoWidgetsOnly = false;   // v299 -- fond : false = playlist de GIFs, true = WIDGETS SEULS (aucun GIF lu ; les widgets s'enchainent en continu quand rien d'autre n'occupe l'ecran)
 uint8_t decoTrigMode   = 0;   // v269 -- declencheur du cycle : 0 = nombre de GIFs (clockIntervalGifs), 1 = temps ecoule (clockIntervalMin minutes)
@@ -9339,6 +9341,7 @@ void processPendingMqttCommand()
           if (wid == 4 && pStyle >= 0 && pStyle <= 8) decoAmbStyle = (uint8_t)pStyle;
           if (wid == 7 && pHasTheme) decoQuoteTheme = pTheme;
           const int32_t oldLo = decoLavaOil, oldLw = decoLavaWax; if (wid == 4) { if (pLo.length() || pLw.length()) { decoLavaOil = hexColor(pLo); decoLavaWax = hexColor(pLw); } }   // v300 : couleurs de la lava lamp non enregistrees
+          g_clockPreviewAbort = false;   // v306g : on repart d'un drapeau propre (la requete suivante le levera pour interrompre CET apercu)
           decoRunWidget(wid, true);
           decoDur[wid] = oldDur; decoAmbStyle = oldAmb; decoQuoteTheme = oldQ; decoLavaOil = oldLo; decoLavaWax = oldLw; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
         g_clockPreviewShown = false;
@@ -11360,7 +11363,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 305
+#define FW_VERSION_NUM 306
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11677,12 +11680,12 @@ static inline void clkPx(int x, int y, uint16_t c)   // ecrit un pixel de fond e
 // plus l'huile chauffe, plus la cire est molle et elastique (flottabilite plus forte, excroissances plus hautes avant rupture, pincements plus frequents). Rendu : champ de metaballs
 // calcule ligne par ligne (aucun tampon d'image) ; huile = fond degrade, cire = degrade bord -> coeur -> blanc.
 // ==================================================================
-static LavaBall s_lvBalls[112]; static int s_lvN = 0;
+static LavaBall s_lvBalls[170]; static int s_lvN = 0;
 static void lavaInit(void *Lv, const uint8_t *oil, const uint8_t *wax)   // void * : l'IDE Arduino genere les prototypes avant les structures
 {
   LavaSt *L = (LavaSt *)Lv;
   memcpy(L->oil, oil, 3); memcpy(L->wax, wax, 3);
-  for (int i = 0; i < 7; i++) { LavaBlob &b = L->b[i]; b.r = random(30, 46) / 10.0f; b.ax = 10.0f + i * 18.0f + random(-30, 30) / 10.0f; b.x = b.ax; b.y = 29.0f; b.vx = 0; b.vy = 0; b.T = random(30, 90) / 100.0f; b.att = true; }
+  for (int i = 0; i < 7; i++) { LavaBlob &b = L->b[i]; b.r = random(22, 64) / 10.0f; b.ax = 10.0f + i * 18.0f + random(-30, 30) / 10.0f; b.x = b.ax; b.y = 29.0f; b.vx = 0; b.vy = 0; b.T = random(2, 15) / 100.0f; b.att = true; }   // v306 : l'huile est FROIDE au depart (cire quasi figee)
 }
 static void lavaStep(void *Lv, float tg, float t)
 {
@@ -11690,24 +11693,27 @@ static void lavaStep(void *Lv, float tg, float t)
   const float Lmax = 8.0f + 20.0f * tg;
   for (int i = 0; i < 7; i++) {
     LavaBlob &b = L->b[i];
-    if (b.y > 24.0f) b.T += 0.010f * (0.5f + tg); else if (b.y < 9.0f) b.T -= 0.014f; else b.T -= 0.0012f;   // chauffe en bas, refroidit en haut
+    if (b.y > 24.0f) b.T += 0.010f * (0.1f + tg) * (0.2f + tg); else if (b.y < 9.0f) b.T -= 0.014f; else b.T -= 0.0012f;   // chauffe en bas (de plus en plus vite quand l'huile chauffe), refroidit en haut
     if (b.T > 1) b.T = 1; if (b.T < 0) b.T = 0;
-    float ay = -(b.T - 0.45f) * 0.032f * (0.4f + 1.1f * tg);                                                 // flottabilite : croit avec la temperature de l'huile
-    float ax = 0.010f * sinf(0.5f * t + i * 1.7f);
+    const float act = (tg - 0.15f) / 0.5f < 0.0f ? 0.0f : ((tg - 0.15f) / 0.5f > 1.0f ? 1.0f : (tg - 0.15f) / 0.5f);   // v306 : huile froide = cire figee (aucune mobilite), fonte progressive
+    float bf = b.T - 0.45f; if (bf < 0) bf *= 0.35f;   // v306f : la cire refroidie redescend PLUS LENTEMENT qu'elle ne monte
+    float ay = -bf * 0.0066f * (0.4f + 1.1f * tg) * act * (0.75f + 0.25f * (b.r - 2.2f) / 4.2f);   // et les petits blobs sont un peu plus lents                                          // flottabilite : croit avec la temperature de l'huile
+    float ax = 0.0025f * sinf(0.35f * t + i * 1.7f) * act;
     if (b.att) {   // excroissance : rappel elastique vers l'ancrage dans le bassin
       const float dx = b.ax - b.x, dy = 33.0f - b.y, d = sqrtf(dx * dx + dy * dy) + 1e-3f, st = d - 3.0f;
-      if (st > 0) { ax += 0.0016f * st * dx / d; ay += 0.0016f * st * dy / d; }
-      if (d > Lmax || (b.T > 0.9f && tg > 0.45f && d > 7.0f && random(0, 1000) < 5)) b.att = false;       // la queue se pince : le blob se detache
+      if (st > 0) { ax += 0.00034f * st * dx / d; ay += 0.00034f * st * dy / d; }
+      if (d > Lmax || (b.T > 0.9f && tg > 0.45f && d > 7.0f && random(0, 1000) < 2)) b.att = false;       // la queue se pince : le blob se detache
     } else {
-      for (int j = 0; j < 7; j++) if (j != i && !L->b[j].att) { const LavaBlob &o = L->b[j]; const float dx = o.x - b.x, dy = o.y - b.y, d = sqrtf(dx * dx + dy * dy) + 1e-3f; if (d < 11.0f) { ax += 0.0016f * dx / d; ay += 0.0016f * dy / d; } }
+      for (int j = 0; j < 7; j++) if (j != i && !L->b[j].att) { const LavaBlob &o = L->b[j]; const float dx = o.x - b.x, dy = o.y - b.y, d = sqrtf(dx * dx + dy * dy) + 1e-3f; if (d < 11.0f) { ax += 0.0004f * dx / d; ay += 0.0004f * dy / d; } }
       if (b.y > 27.5f && b.vy >= 0) { b.att = true; b.ax = b.x < 6 ? 6 : (b.x > 121 ? 121 : b.x); b.T = 0.55f; }   // retombe : se fond dans le bassin
     }
-    b.vx = (b.vx + ax) * 0.965f; b.vy = (b.vy + ay) * 0.965f; b.x += b.vx; b.y += b.vy;
+    const float dmp = 0.82f + 0.14f * tg;   // v306c : mouvements lents (vitesse limite ~ 3 px/s)   // cire froide = tres visqueuse (amortissement fort), plus fluide en chauffant
+    b.vx = (b.vx + ax) * dmp; b.vy = (b.vy + ay) * dmp; b.x += b.vx; b.y += b.vy;
     if (b.x < 4) { b.x = 4; b.vx = fabsf(b.vx) * 0.5f; } else if (b.x > 124) { b.x = 124; b.vx = -fabsf(b.vx) * 0.5f; }
     if (b.y < 3) { b.y = 3; b.vy = fabsf(b.vy) * 0.3f; } else if (b.y > 30) { b.y = 30; b.vy = -fabsf(b.vy) * 0.3f; }
   }
 }
-static void lavaAdd(float x, float y, float rv) { if (s_lvN < 112) { LavaBall &q = s_lvBalls[s_lvN++]; q.R = rv * 1.57f; q.R2 = q.R * q.R; q.x = x; q.y = y; } }
+static void lavaAdd(float x, float y, float rv) { if (s_lvN < 170) { LavaBall &q = s_lvBalls[s_lvN++]; q.R = rv * 1.57f; q.R2 = q.R * q.R; q.x = x; q.y = y; } }
 static void lavaBuild(const void *Lv, float tg, float t)
 {
   const LavaSt *L = (const LavaSt *)Lv;
@@ -11715,7 +11721,11 @@ static void lavaBuild(const void *Lv, float tg, float t)
   for (int xk = 0; xk <= 128; xk += 10) lavaAdd((float)xk, 34.2f - 1.2f * tg * sinf(0.7f * t + xk * 0.15f), 7.0f);   // bassin de cire (ondule quand il chauffe)
   for (int i = 0; i < 7; i++) {
     const LavaBlob &b = L->b[i];
-    lavaAdd(b.x, b.y, b.r * (0.95f + 0.25f * tg)); lavaAdd(b.x, b.y, b.r * (0.95f + 0.25f * tg));   // 2 fois : la tete est plus dense (donc plus claire) que le bassin
+    { const float rr = b.r * (0.95f + 0.25f * tg), vs = sqrtf(b.vx * b.vx + b.vy * b.vy);   // v306c : blobs DEFORMABLES : tete + 2 lobes qui tournent lentement, etirement le long du mouvement, respiration
+      const float br = 1.0f + 0.16f * sinf(t * 0.6f + i * 2.1f) * (0.3f + tg), ang = t * 0.28f + i * 1.9f, lob = rr * (0.45f + 0.35f * tg);
+      lavaAdd(b.x, b.y, rr * br); lavaAdd(b.x, b.y, rr * br);
+      lavaAdd(b.x + cosf(ang) * lob, b.y + sinf(ang) * lob * 0.8f, rr * 0.62f); lavaAdd(b.x - cosf(ang * 0.8f + 1.0f) * lob, b.y - sinf(ang * 0.8f + 1.0f) * lob * 0.8f, rr * 0.55f);
+      if (!b.att && vs > 0.015f) { const float k = (vs * 55.0f > rr * 1.4f) ? rr * 1.4f : vs * 55.0f; lavaAdd(b.x - b.vx / vs * k, b.y - b.vy / vs * k, rr * 0.7f); lavaAdd(b.x + b.vx / vs * k * 0.5f, b.y + b.vy / vs * k * 0.5f, rr * 0.6f); } }
     if (!b.att) continue;
     const float dx = b.x - b.ax, dy = b.y - 33.0f, d = sqrtf(dx * dx + dy * dy);
     if (d <= 5.0f) continue;
@@ -11839,7 +11849,7 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
     }
   } else if (kind == 4) {   // lava lamp : toute l'image est reecrite a chaque image (un seul ecriture par pixel) ; temperature : 15 % -> 100 % en 40 s
     if (ms - lastStep < 33) return; lastStep = ms;
-    LavaSt *LL = (LavaSt *)st; const float t = (ms - lavaT0) / 1000.0f, tg = 0.15f + 0.85f * (t > 40.0f ? 1.0f : t / 40.0f);
+    LavaSt *LL = (LavaSt *)st; const float t = (ms - lavaT0) / 1000.0f, tg = (t < 6.0f) ? 0.0f : ((t - 6.0f) > 40.0f ? 1.0f : (t - 6.0f) / 40.0f);
     lavaStep(LL, tg, t); lavaBuild(LL, tg, t);
     uint8_t lv[128];
     for (int y = 0; y < 32; y++) { lavaRow(y, lv); for (int x = 0; x < 128; x++) clkPx(x, y, lavaColor(LL, y, lv[x])); }
@@ -13296,10 +13306,11 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   auto get = [&](int x, int y) -> int { const int i = y * W + x; const uint8_t b = g[i >> 1]; return (i & 1) ? (b >> 4) : (b & 15); };
   auto put = [&](int x, int y, int c) { const int i = y * W + x; uint8_t &b = g[i >> 1]; b = (i & 1) ? (uint8_t)((b & 0x0F) | (c << 4)) : (uint8_t)((b & 0xF0) | c); };
   static const uint8_t PAIR[6][2][3] = {{{245, 245, 245}, {60, 60, 70}}, {{0, 80, 255}, {255, 30, 30}}, {{255, 220, 0}, {130, 0, 200}},
-                                        {{0, 200, 70}, {255, 0, 140}}, {{0, 220, 255}, {255, 110, 0}}, {{255, 255, 255}, {0, 90, 255}}};   // paires TRES contrastees : blanc/anthracite, bleu/rouge, jaune/violet, vert/magenta, cyan/orange, blanc/bleu
+                                        {{0, 200, 70}, {255, 0, 140}}, {{0, 220, 255}, {255, 110, 0}}, {{255, 255, 255}, {0, 90, 255}}};   // paires TRES contrastees
   uint16_t col[5]; col[0] = 0;
-  int SY = 37, ng = 1, xgs[GMAX], blk[GMAX], idle = 0; bool dead[GMAX]; unsigned frame = 0;
-  uint8_t hgt[128], near[128]; bool isGap[128];
+  int SY = 37, ng = 1, xgs[GMAX], blk[GMAX], quiet = 0, nMoves = 0; bool dead[GMAX], lifted = false; unsigned frame = 0, hold = 0;
+  unsigned long cycleT0 = 0, liftT = 0; bool cycleOpen = true;
+  uint8_t hgt[128], near[128], hp[128], slideP[128]; bool isGap[128]; float curPh = 0, curSp = 0.03f;   // v306 : irregularite : probabilite de glissement PAR COLONNE (sable plus ou moins collant) et courant lateral lent dans l'eau
   auto dr = [&](int x, int gy, int c) { if (gy >= 32) display->drawPixel(x, gy - 32, c ? col[c] : 0); };
   auto recomputeNear = [&]() {   // breche ACTIVE la plus proche de chaque colonne (255 = aucune)
     for (int x = 0; x < W; x++) { int b = 255, bd = 999; for (int k = 0; k < ng; k++) if (!dead[k]) { const int dd = abs(x - xgs[k]); if (dd < bd) { bd = dd; b = k; } } near[x] = (uint8_t)b; }
@@ -13318,82 +13329,121 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     const int vis = (int)random(5, 8); SY = 32 + vis;
     for (int x = 0; x < W; x++) isGap[x] = false;
     memset(g, 0, W * GH / 2);
-    const int T = vis + (int)random(14, 27);   // epaisseur totale de la reserve (une grande partie hors ecran)
+    const int T = 32;   // v306 : reserve de 32 rangees x 128 = 4096 grains = EXACTEMENT le nombre de pixels de la dalle (remplissage final visee : 100 %)
     const float p1 = random(0, 628) / 100.0f, p2 = random(0, 628) / 100.0f, a1 = random(20, 45) / 10.0f, a2 = random(5, 12) / 10.0f, bt = random(80, 150) / 10.0f; const int off = (int)random(0, 4);
     for (int gy = SY - T; gy < SY; gy++) for (int x = 0; x < W; x++) {   // zones : bandes de 8 a 15 lignes, frontieres ondulees douces
       const float v = gy + a1 * sinf(x * 0.045f + p1) + a2 * sinf(x * 0.13f + p2) + 40.0f;
       const int c = 1 + ((int)(v / bt) + off) % 2;
       put(x, gy, c); dr(x, gy, c);
     }
-    ng = 0; idle = 0; addGaps(1);
+    { const float q1 = random(0, 628) / 100.0f, q2 = random(0, 628) / 100.0f; for (int x = 0; x < W; x++) slideP[x] = (uint8_t)(25 + 60 * (0.5f + 0.25f * sinf(x * 0.06f + q1) + 0.25f * sinf(x * 0.17f + q2))); }
+    curPh = random(0, 628) / 100.0f; curSp = random(15, 40) / 1000.0f;
+    ng = 0; lifted = false; quiet = 0; hold = 0; cycleT0 = millis(); addGaps(1);
     const int extra = (int)random(0, 3);   // de 1 a 3 breches au depart
     addGaps(extra);
   };
   display->clearScreen();
   newReserve();
   const unsigned long t0 = millis(); unsigned long last = 0;
-  while (millis() - t0 < durMs) {
+  while (millis() - t0 < durMs || (cycleOpen && millis() - t0 < 150000UL)) {   // v306e : la duree est un MINIMUM, on finit toujours le paysage en cours
     if (decoStop(preview)) { free(g); return false; }
     if (millis() - last < 30) { delay(2); continue; }
     last = millis(); frame++;
-    // 1) derive en pente douce : le grain de surface glisse d'une colonne vers la breche active la plus proche si la colonne voisine (cote breche) est plus basse
-    for (int x = 0; x < W; x++) { int t = 0; while (t < SY && get(x, t) == 0) t++; hgt[x] = (uint8_t)(SY - t); }
-    for (int d = 1; d < 128; d++) for (int k = 0; k < ng; k++) for (int side = 0; side < 2; side++) {
-      if (dead[k]) continue;
-      const int x = side ? xgs[k] + d : xgs[k] - d, s = side ? -1 : 1;
-      if (x < 0 || x >= W || near[x] != k || hgt[x] == 0 || random(0, 100) >= 40) continue;
-      const int xt = x + s, ty = SY - hgt[x];
-      if (xt == xgs[k]) {   // dans la breche : il tombe
-        if (get(xt, SY) == 0) { const int c = get(x, ty); put(x, ty, 0); dr(x, ty, 0); put(xt, SY, c); dr(xt, SY, c); hgt[x]--; }
-      } else if (hgt[x] > hgt[xt] && SY - hgt[xt] - 1 >= 0) {
-        const int c = get(x, ty), ny = SY - hgt[xt] - 1;
-        put(x, ty, 0); dr(x, ty, 0); put(xt, ny, c); dr(xt, ny, c); hgt[x]--; hgt[xt]++;
+    if (hold) {   // paysage termine : on le laisse admirer, puis balayage et nouvelle reserve
+      if (--hold == 0) {
+        cycleOpen = false;
+        if (millis() - t0 >= durMs) break;   // duree minimale atteinte et paysage termine : fin de l'ambiance
+        for (int y = 0; y < H; y++) { for (int x = 0; x < W; x++) display->drawPixel(x, y, 0); if (decoStop(preview)) { free(g); return false; } delay(18); }
+        newReserve(); cycleOpen = true;
+      }
+      continue;
+    }
+    nMoves = 0;
+    if (!lifted) {
+      // 1) derive en pente douce : le grain de surface glisse d'une colonne vers la breche active la plus proche si la colonne voisine (cote breche) est plus basse
+      for (int x = 0; x < W; x++) { int t = 0; while (t < SY && get(x, t) == 0) t++; hgt[x] = (uint8_t)(SY - t); }
+      for (int d = 1; d < 128; d++) for (int k = 0; k < ng; k++) for (int side = 0; side < 2; side++) {
+        if (dead[k]) continue;
+        const int x = side ? xgs[k] + d : xgs[k] - d, s = side ? -1 : 1;
+        if (x < 0 || x >= W || near[x] != k || hgt[x] == 0 || random(0, 100) >= 40) continue;
+        const int xt = x + s, ty = SY - hgt[x];
+        if (xt == xgs[k]) {   // dans la breche : il tombe
+          if (get(xt, SY) == 0) { const int c = get(x, ty); put(x, ty, 0); dr(x, ty, 0); put(xt, SY, c); dr(xt, SY, c); hgt[x]--; nMoves++; }
+        } else if (hgt[x] > hgt[xt] && SY - hgt[xt] - 1 >= 0) {
+          const int c = get(x, ty), ny = SY - hgt[xt] - 1;
+          put(x, ty, 0); dr(x, ty, 0); put(xt, ny, c); dr(xt, ny, c); hgt[x]--; hgt[xt]++; nMoves++;
+        }
       }
     }
-    // 2) chute / eboulement (2 passes par image : les filets tombent vite) ; sous l'etagere seules les breches sont franchissables
-    for (int pass = 0; pass < 1; pass++) {
+    // 2) chute / eboulement ; sous l'etagere seules les breches sont franchissables (jusqu'a ce que l'etagere soit levee)
+    const float cur = sinf(frame * curSp + curPh);   // courant lateral lent (-1..1) : fait deriver le filet, le cone n'est plus centre ni regulier
+    const int passes = lifted ? 2 : 1;
+    for (int pass = 0; pass < passes; pass++) {
       const bool ltr = ((frame + pass) & 1);
       for (int y = GH - 2; y >= 0; y--) for (int xi = 0; xi < W; xi++) {
         const int x = ltr ? xi : W - 1 - xi, c = get(x, y);
         if (!c) continue;
-        int nx = x;
-        const bool cross = (y == SY - 1), water = (y >= SY - 1);   // sous l'etagere : le sable chute DANS L'EAU (plus lent, flotte et oscille)
+        int nx = x, ny = y + 1;
+        const bool cross = (!lifted && y == SY - 1), water = (lifted || y >= SY - 1);   // sous l'etagere : le sable chute DANS L'EAU (plus lent, flotte et oscille)
         if (get(x, y + 1) != 0 || (cross && !isGap[x])) {   // pose : glisse en pente, lentement (l'eau freine l'eboulement)
-          if (random(0, 100) >= 55) continue;
+          if (random(0, 100) >= (lifted ? 35 + (int)(slideP[x] * 0.6f) : (int)slideP[x])) continue;   // sable plus ou moins collant selon la colonne
           const int dd = random(0, 2) ? 1 : -1; bool moved = false;
           for (int k = 0; k < 2 && !moved; k++) {
             const int tx = x + (k ? -dd : dd);
             if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && (!cross || isGap[tx])) { nx = tx; moved = true; }
           }
           if (!moved) continue;
+          { const int dxs = nx - x; for (int r = 0; r < 4; r++) {   // le grain peut continuer a rouler sur la pente (eboulis, pente irreguliere)
+              if (random(0, 100) >= 45) break; const int tx2 = nx + dxs; if (tx2 < 0 || tx2 >= W || ny + 1 >= GH || get(nx, ny + 1) == 0 || get(tx2, ny + 1) != 0) break; nx = tx2; ny++; } }
         } else if (water) {   // chute libre dans l'eau : vitesse reduite et balancement lateral (le grain « plane » en descendant)
           if (random(0, 100) >= 60) continue;
-          if (random(0, 100) < 35) { const int tx = x + (random(0, 2) ? 1 : -1); if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && get(tx, y) == 0 && (!cross || isGap[tx])) nx = tx; }
-        }        put(x, y, 0); dr(x, y, 0); put(nx, y + 1, c); dr(nx, y + 1, c);
+          { const int r = random(0, 100); int dir = 0; if (r < 35) dir = random(0, 2) ? 1 : -1; else if (r < 35 + (int)(30 * fabsf(cur))) dir = cur > 0 ? 1 : -1;
+            if (dir) { const int tx = x + dir; if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && get(tx, y) == 0 && (!cross || isGap[tx])) nx = tx; } }
+        }
+        put(x, y, 0); dr(x, y, 0); put(nx, ny, c); dr(nx, ny, c); nMoves++;
       }
     }
-    // 3) breche bouchee par son cone : on la declare morte et on tente d'ouvrir 0 a 3 nouvelles breches ; plus aucune active (ou reserve vide) : fin de cycle
-    bool changed = false;
-    for (int k = 0; k < ng; k++) {
-      if (dead[k]) continue;
-      const int xg = xgs[k];
-      if (get(xg, SY + 1) != 0 && xg > 0 && xg < W - 1 && get(xg - 1, SY + 2) != 0 && get(xg, SY + 2) != 0 && get(xg + 1, SY + 2) != 0) blk[k]++; else blk[k] = 0;
-      if (blk[k] > 50) { dead[k] = true; changed = true; }
-    }
-    if (changed) { recomputeNear(); addGaps((int)random(0, 4)); }
-    int alive = 0; for (int k = 0; k < ng; k++) if (!dead[k]) alive++;
-    int left = 0; for (int x = 0; x < W; x++) left += hgt[x];
-    if (left <= 40 || alive == 0) {
-      if (++idle > 25) {
-        for (int y = 0; y < H; y++) { for (int x = 0; x < W; x++) display->drawPixel(x, y, 0); if (decoStop(preview)) { free(g); return false; } delay(18); }
-        newReserve();
+    if (lifted) {   // 3) nivellement : le grain de sommet d'une colonne DESCEND la pente (jusqu'au minimum local, 48 colonnes max) si la chute est >= 2 : les pyramides se resorbent, le sable s'etale en paysage plein
+      for (int x = 0; x < W; x++) { int h = 0; while (h < GH && get(x, GH - 1 - h) != 0) h++; hp[x] = (uint8_t)h; }
+      for (int xi = 0; xi < W; xi++) {
+        const int x = (frame & 1) ? xi : W - 1 - xi;
+        if (hp[x] < 2 || random(0, 100) >= 45) continue;
+        int bestE = -1, bestDrop = 1;
+        for (int sg = 0; sg < 2; sg++) {
+          const int d = sg ? 1 : -1; int e = x, st = 0;
+          while (st < 48) { const int n2 = e + d; if (n2 < 0 || n2 >= W || hp[n2] >= hp[e]) break; e = n2; st++; }
+          const int drop = (int)hp[x] - (int)hp[e]; if (e != x && drop >= 2 && drop > bestDrop) { bestDrop = drop; bestE = e; }
+        }
+        if (bestE < 0) continue;
+        const int sy = GH - hp[x], ty = GH - 1 - hp[bestE]; if (ty < 0) continue;
+        const int c = get(x, sy); put(x, sy, 0); dr(x, sy, 0); put(bestE, ty, c); dr(bestE, ty, c); hp[x]--; hp[bestE]++; nMoves++;
+      }
+    }    // 4) fin de cycle : breche bouchee par son cone -> morte (+ 0 a 3 nouvelles breches) ; plus aucune active (ou reserve vide) -> l'etagere LEVE : toute la reserve s'effondre
+    //    sur les cones puis se nivelle ; quand plus rien ne bouge : paysage plein (mesure du remplissage), pause, balayage
+    if (!lifted) {
+      bool changed = false;
+      for (int k = 0; k < ng; k++) {
+        if (dead[k]) continue;
+        const int xg = xgs[k];
+        if (get(xg, SY + 1) != 0 && xg > 0 && xg < W - 1 && get(xg - 1, SY + 2) != 0 && get(xg, SY + 2) != 0 && get(xg + 1, SY + 2) != 0) blk[k]++; else blk[k] = 0;
+        if (blk[k] > 50) { dead[k] = true; changed = true; }
+      }
+      if (changed) { recomputeNear(); addGaps((int)random(0, 4)); }
+      int alive = 0; for (int k = 0; k < ng; k++) if (!dead[k]) alive++;
+      int left = 0; for (int x = 0; x < W; x++) left += hgt[x];
+      if (alive == 0 || left <= 40) { lifted = true; quiet = 0; liftT = millis(); }
+    } else {
+      quiet = (nMoves == 0) ? quiet + 1 : 0;
+      if (quiet >= 20 || millis() - liftT > 90000UL) {
+        int fill = 0; for (int y = 32; y < GH; y++) for (int x = 0; x < W; x++) if (get(x, y)) fill++;
+        Serial.println("[DECO] sable2 cycle : chute " + String((liftT - cycleT0) / 1000.0f, 1) + " s + effondrement/nivellement " + String((millis() - liftT) / 1000.0f, 1) + " s = " + String((millis() - cycleT0) / 1000.0f, 1) + " s, remplissage " + String(fill * 100.0f / 4096.0f, 1) + " %");
+        hold = 130;   // ~4 s de contemplation
       }
     }
   }
   free(g);
   return true;
-}
-// -- LAVA LAMP (ambiance 8) : couleur de l'HUILE et couleur de la CIRE au choix (page Widgets) ou tirees au hasard ; la temperature de l'huile monte pendant l'ambiance (cire de plus en plus elastique,
+}// -- LAVA LAMP (ambiance 8) : couleur de l'HUILE et couleur de la CIRE au choix (page Widgets) ou tirees au hasard ; la temperature de l'huile monte pendant l'ambiance (cire de plus en plus elastique,
 // excroissances de plus en plus hautes). Voir le bloc LAVA LAMP plus haut. --
 static bool decoAmbLava(unsigned long durMs, bool preview)
 {
@@ -13407,13 +13457,13 @@ static bool decoAmbLava(unsigned long durMs, bool preview)
   Serial.println(String("[DECO] lava lamp : huile ") + oil[0] + "," + oil[1] + "," + oil[2] + " cire " + wax[0] + "," + wax[1] + "," + wax[2] + " heap=" + String(ESP.getFreeHeap()));
   display->clearScreen();
   const unsigned long t0 = millis(); unsigned long last = 0;
-  const float ramp = (float)((durMs * 3UL / 4UL) < 45000UL ? (durMs * 3UL / 4UL) : 45000UL) / 1000.0f;   // la temperature monte de 12 % a 100 % sur ~75 % de la duree (45 s max)
+  const float ramp = (float)((durMs * 3UL / 4UL) < 45000UL ? (durMs * 3UL / 4UL) : 45000UL) / 1000.0f;   // la temperature monte de 0 % (cire figee) a 100 % sur ~75 % de la duree (45 s max)
   uint8_t lv[128];
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
     if (millis() - last < 33) { delay(2); continue; }
     last = millis();
-    const float t = (millis() - t0) / 1000.0f, tg = 0.12f + 0.88f * (t >= ramp || ramp < 0.5f ? 1.0f : t / ramp);
+    const float t = (millis() - t0) / 1000.0f, tg = (t >= ramp || ramp < 0.5f) ? 1.0f : ((t / ramp < 0.1f) ? 0.0f : (t / ramp - 0.1f) / 0.9f);   // v306 : depart a FROID (0 %), puis chauffe progressive
     lavaStep(L, tg, t); lavaBuild(L, tg, t);
     for (int y = 0; y < 32; y++) { lavaRow(y, lv); for (int x = 0; x < 128; x++) display->drawPixel(x, y, lavaColor(L, y, lv[x])); }
   }
@@ -13683,7 +13733,7 @@ static const char QT_ES_CELEBRES[] PROGMEM =
   "Que toda la vida es sueno, y los suenos, suenos son. | Calderon de la Barca, La vida es sueno\n";
 char g_quoteThemeName[26] = "";   // v304 -- theme de citations tire (choix du fond d'image)
 const uint16_t *g_qBg = nullptr;   // fond de la citation en cours (nullptr = noir)
-uint16_t g_qCq = 0, g_qCa = 0xFFFF; bool g_qShadow = true;   // v305 -- couleurs du texte (question / reponse) et ombre portee, propres au fond (fichier <fond>.col)
+uint16_t g_qCq = 0, g_qCa = 0xFFFF, g_qShCol = 0; bool g_qShadow = true; uint8_t g_qDim = 55;   // v306d : ombre (couleur) et luminosite du fond (% ; 55 par defaut : les fonds clairs nuisaient a la lisibilite)   // v305 -- couleurs du texte (question / reponse) et ombre portee, propres au fond (fichier <fond>.col)
 static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
 
 struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
@@ -13854,13 +13904,15 @@ static bool decoQuoteBgTry(const char *name)
     // v305 : couleurs propres au fond : /widgets/quotes/bg/<fond>.col = « RRGGBB RRGGBB [RRGGBB|-] » (question, reponse, ombre ; « - » = pas d'ombre)
     snprintf(path, sizeof(path), "/widgets/quotes/bg/%s.col", name);
     File cf = SD.open(path, FILE_READ);
-    if (cf) { char b[40]; const int n = cf.read((uint8_t *)b, sizeof(b) - 1); cf.close(); if (n > 0) { b[n] = 0; unsigned q = 0, a = 0; char sh[8] = ""; if (sscanf(b, "%x %x %7s", &q, &a, sh) >= 2) { g_qCq = display->color565((q >> 16) & 255, (q >> 8) & 255, q & 255); g_qCa = display->color565((a >> 16) & 255, (a >> 8) & 255, a & 255); g_qShadow = (sh[0] != '-'); } } }
+    if (cf) { char b[40]; const int n = cf.read((uint8_t *)b, sizeof(b) - 1); cf.close(); if (n > 0) { b[n] = 0; unsigned q = 0, a = 0; int dm = -1; char sh[8] = ""; if (sscanf(b, "%x %x %7s %d", &q, &a, sh, &dm) >= 2) { g_qCq = display->color565((q >> 16) & 255, (q >> 8) & 255, q & 255); g_qCa = display->color565((a >> 16) & 255, (a >> 8) & 255, a & 255); g_qShadow = (sh[0] != '-'); if (g_qShadow && sh[0]) { const unsigned sc = strtoul(sh, nullptr, 16); g_qShCol = display->color565((sc >> 16) & 255, (sc >> 8) & 255, sc & 255); } if (dm >= 10 && dm <= 100) g_qDim = (uint8_t)dm; } } }
   }
   return ok;
 }
-static void decoQuoteBgLoad()
+static void decoQuoteBgLoadImpl();
+static void decoQuoteBgLoad() { decoQuoteBgLoadImpl(); Serial.println(String("[DECO] fond citation : theme=") + g_quoteThemeName + (g_qBg ? " -> fond charge" : " -> aucun fond (noir)") + ", heap=" + String(ESP.getMaxAllocHeap())); }
+static void decoQuoteBgLoadImpl()
 {
-  g_qBg = nullptr; g_qCq = display->color565(255, 200, 0); g_qCa = 0xFFFF; g_qShadow = true;
+  g_qBg = nullptr; g_qCq = display->color565(255, 200, 0); g_qCa = 0xFFFF; g_qShadow = true; g_qShCol = 0; g_qDim = 55;
   if (ESP.getMaxAllocHeap() < 14000) return;
   String n = g_quoteThemeName; n.toLowerCase();
   if (decoQuoteBgTry(g_quoteThemeName)) return;
@@ -13870,14 +13922,20 @@ static void decoQuoteBgLoad()
   if (n.indexOf("blague") >= 0 || n.indexOf("joke") >= 0 || n.indexOf("chiste") >= 0) { decoQuoteBgTry("blagues"); return; }
   if (n.indexOf("devinette") >= 0 || n.indexOf("riddle") >= 0 || n.indexOf("adivin") >= 0) { decoQuoteBgTry("devinettes"); return; }
 }
-static inline uint16_t decoQBgPx(int x, int y) { return g_qBg ? g_qBg[y * 128 + x] : 0; }
+static inline uint16_t decoQBgPx(int x, int y)   // pixel du fond, assombri (g_qDim %)
+{
+  if (!g_qBg) return 0;
+  const uint16_t c = g_qBg[y * 128 + x]; if (g_qDim >= 100) return c;
+  const uint32_t r = ((c >> 11) & 31) * g_qDim / 100, gg = ((c >> 5) & 63) * g_qDim / 100, b = (c & 31) * g_qDim / 100;
+  return (uint16_t)((r << 11) | (gg << 5) | b);
+}
 static void decoQBgRect(int x, int y, int w, int h)   // repeint une zone avec le fond (ou en noir)
 {
   for (int yy = y; yy < y + h; yy++) { if (yy < 0 || yy >= 32) continue; for (int xx = x; xx < x + w; xx++) if (xx >= 0 && xx < 128) display->drawPixel(xx, yy, decoQBgPx(xx, yy)); }
 }
 static void decoQText(int x, int y, uint16_t col, const char *s)   // texte TomThumb avec ombre portee noire quand il y a un fond
 {
-  if (g_qBg && g_qShadow) { display->setTextColor(0); display->setCursor(x + 1, y + 1); display->print(s); }
+  if (g_qBg && g_qShadow) { display->setTextColor(g_qShCol); display->setCursor(x + 1, y + 1); display->print(s); }
   display->setTextColor(col); display->setCursor(x, y); display->print(s);
 }
 // Retourne 1 = termine, 0 = interrompu, -1 = pas un QCM valide (l'appelant retombe sur l'affichage « question | reponse »).
@@ -13995,7 +14053,7 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
       for (int x = 0; x < 128; x++) {
         uint16_t c;
         if (row[x >> 3] & (0x80 >> (x & 7))) c = col;
-        else if (g_qBg && g_qShadow && prv && x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) c = 0;   // ombre portee (texte decale de 1,1)
+        else if (g_qBg && g_qShadow && prv && x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) c = g_qShCol;   // ombre portee (texte decale de 1,1)
         else c = decoQBgPx(x, y);
         display->drawPixel(x, y, c);
       }
@@ -14118,6 +14176,12 @@ static void skyText(Adafruit_GFX &g, int x, int y, int size, uint16_t col, const
   g.setTextColor(0); g.setCursor(x + 1, y + 1); g.print(t);
   g.setTextColor(col); g.setCursor(x, y); g.print(t);
 }
+// v306 -- texte dans une FENETRE [x0, x1[ avec decalage off (px) : seuls les caracteres entierement dans la fenetre sont dessines (defilement ping-pong d'un nom trop long)
+static void skyTextWin(Adafruit_GFX &g, int x0, int x1, int off, int y, uint16_t col, const char *t)
+{
+  g.setTextWrap(false); g.setTextSize(1);
+  for (int i = 0; t[i]; i++) { const int px = x0 - off + i * 6; if (px < x0 || px + 5 > x1) continue; char b[2] = {t[i], 0}; g.setTextColor(0); g.setCursor(px + 1, y + 1); g.print(b); g.setTextColor(col); g.setCursor(px, y); g.print(b); }
+}
 // Boucle d'animation : fg(canvas, image, ctx) dessine l'avant-plan par-dessus le ciel. Retour : 1 termine, 0 interrompu, -1 pas assez de tas (l'appelant se rabat sur l'affichage fixe).
 static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Adafruit_GFX &, int, void *), void *ctx)
 {
@@ -14149,12 +14213,15 @@ static const char *decoWxLabel(int cls)
 }
 static void skyWxFg(Adafruit_GFX &g, int f, void *ctx)
 {
-  (void)f; (void)ctx;
+  (void)ctx;
   const bool ok = s_wx.valid && (millis() - s_wx.fetchedMs) <= 3UL * 3600UL * 1000UL;   // meteo injoignable : on garde le ciel clair (soleil le jour, lune la nuit) sans chiffres
   const int cls = ok ? decoWxClass(s_wx.code) : 0;
   const char *lb = ok ? decoWxLabel(cls) : (uiLanguage == "en" ? "OFFLINE" : uiLanguage == "es" ? "SIN DATOS" : "HORS LIGNE");
-  String pl = decoPlace; pl.toUpperCase(); const int avail = (125 - (int)strlen(lb) * 6 - 3 - 6) / 6; if (avail < (int)pl.length()) pl = pl.substring(0, avail > 1 ? avail : 1);
-  skyText(g, 3, 1, 1, display->color565(235, 235, 245), pl.c_str());
+  String pl = decoPlace; pl.toUpperCase();
+  const int winW = 125 - (int)strlen(lb) * 6 - 3 - 14, plW = (int)pl.length() * 6;   // fenetre du nom : on garde 14 px d'air avant l'etat du ciel
+  int off = 0;
+  if (plW > winW && winW > 12) { const int span = plW - winW, hold = 14, cyc = 2 * (span * 2 + hold); int t = f % cyc; if (t < hold) off = 0; else if (t < hold + span * 2) off = (t - hold) / 2; else if (t < 2 * hold + span * 2) off = span; else off = span - (t - 2 * hold - span * 2) / 2; if (off < 0) off = 0; }   // ping-pong : pause, aller (1 px / 2 images), pause, retour
+  skyTextWin(g, 3, 3 + (plW > winW ? winW : plW), off, 1, display->color565(235, 235, 245), pl.c_str());
   skyText(g, 125 - (int)strlen(lb) * 6, 1, 1, 0xFFFF, lb);
   char tb[8]; if (ok) snprintf(tb, sizeof(tb), "%d", (int)lroundf(s_wx.temp)); else snprintf(tb, sizeof(tb), "--");
   const uint16_t ty = display->color565(255, 240, 120);
@@ -14175,11 +14242,18 @@ static void skyWxFg(Adafruit_GFX &g, int f, void *ctx)
   skyText(g, x + 9, ty0, sz, co, mx);
 }
 
-// ---- widget DATE : carte calendrier blanche sur le ciel ----
+// v306 -- nombre (taille 2, 14 px de haut) ecrase verticalement (echelle sf, ancre en haut) : effet « page de calendrier qui se tourne »
+static void skyNumScaled(Adafruit_GFX &g, int x, int y, const char *txt, uint16_t col, float sf)
+{
+  GFXcanvas1 cv(24, 14); if (!cv.getBuffer()) return;
+  cv.fillScreen(0); cv.setTextWrap(false); cv.setTextSize(2); cv.setTextColor(1); cv.setCursor(0, 0); cv.print(txt);
+  const uint8_t *b = cv.getBuffer(); const int dh = (int)(14 * sf + 0.5f);
+  for (int dy = 0; dy < dh; dy++) { int sy = (int)(dy / sf); if (sy > 13) sy = 13; for (int sx = 0; sx < 24; sx++) if (b[sy * 3 + (sx >> 3)] & (0x80 >> (sx & 7))) g.drawPixel(x + sx, y + dy, col); }
+}// ---- widget DATE : carte calendrier blanche sur le ciel ----
 struct SkyDateCtx { struct tm t; };
 static void skyDateFg(Adafruit_GFX &g, int f, void *ctx)
 {
-  (void)f; const struct tm &t = ((SkyDateCtx *)ctx)->t;
+  const struct tm &t = ((SkyDateCtx *)ctx)->t;
   const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
   static const char *dFr[] = {"DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"}; static const char *dEn[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}; static const char *dEs[] = {"DOM", "LUN", "MAR", "MIE", "JUE", "VIE", "SAB"};
   static const char *mFr[] = {"JAN", "FEV", "MAR", "AVR", "MAI", "JUN", "JUL", "AOU", "SEP", "OCT", "NOV", "DEC"}; static const char *mEn[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}; static const char *mEs[] = {"ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"};
@@ -14192,11 +14266,18 @@ static void skyDateFg(Adafruit_GFX &g, int f, void *ctx)
   g.fillRect(2, 2, 32, 28, display->color565(245, 245, 240)); g.fillRect(2, 2, 32, 9, band);
   g.fillRect(9, 0, 2, 3, display->color565(230, 230, 235)); g.fillRect(26, 0, 2, 3, display->color565(230, 230, 235));
   g.setTextWrap(false); g.setTextSize(1); g.setTextColor(0xFFFF); g.setCursor(2 + (32 - (int)strlen(mo) * 6) / 2, 3); g.print(mo);
-  g.setTextSize(2); g.setTextColor(dayc); g.setCursor(2 + (32 - (int)strlen(dayBuf) * 12) / 2, 13); g.print(dayBuf);
-  skyText(g, 42, 2, 3, 0xFFFF, wd);
-  char line2[24];
-  if (hol) { snprintf(line2, sizeof(line2), "%.14s", hol); skyText(g, 42, 24, 1, display->color565(120, 255, 150), line2); }
-  else { snprintf(line2, sizeof(line2), "%s%d - %d", en ? "WK" : "S", decoIsoWeek(t), t.tm_year + 1900); skyText(g, 42, 24, 1, display->color565(230, 230, 240), line2); }
+  // v306 : les pages se tournent depuis le 1er du mois jusqu'a aujourd'hui (rapide puis de plus en plus lent sur les 4 derniers jours) ; le dimanche des pages tournees est rouge
+  const int today = t.tm_mday, slow = today > 4 ? 4 : today, fast = today - slow; int dShow = today; float sf = 1.0f;
+  if (f < fast) { dShow = f + 1; sf = 0.55f; }
+  else { int ff = f - fast, acc = 0; for (int k = 0; k < slow; k++) { const int dur = 2 + k; if (ff < acc + dur) { dShow = fast + k + 1; const int kk = ff - acc; sf = (kk == 0) ? 0.5f : (kk == 1 ? 0.8f : 1.0f); break; } acc += dur; } }
+  if (dShow != today) { const int wdS = ((t.tm_wday - (today - dShow)) % 7 + 7) % 7; dayc = (wdS == 0) ? display->color565(215, 30, 30) : 0; snprintf(dayBuf, sizeof(dayBuf), "%d", dShow); }
+  const int dx0 = 2 + (32 - (int)strlen(dayBuf) * 12) / 2;
+  if (sf < 1.0f) skyNumScaled(g, dx0, 13, dayBuf, dayc, sf); else { g.setTextSize(2); g.setTextColor(dayc); g.setCursor(dx0, 13); g.print(dayBuf); }
+  char wk[8], yr[8]; snprintf(wk, sizeof(wk), "%s%d", en ? "WK" : "S", decoIsoWeek(t)); snprintf(yr, sizeof(yr), "%d", t.tm_year + 1900);   // v306 : semaine et annee dans la colonne de droite (avant : espace vide)
+  skyText(g, 42, hol ? 2 : 5, 3, 0xFFFF, wd);
+  skyText(g, 125 - (int)strlen(wk) * 6, hol ? 4 : 8, 1, display->color565(230, 230, 240), wk);
+  skyText(g, 125 - (int)strlen(yr) * 6, hol ? 13 : 17, 1, display->color565(190, 215, 255), yr);
+  if (hol) { char line2[24]; snprintf(line2, sizeof(line2), "%.14s", hol); skyText(g, 42, 24, 1, display->color565(120, 255, 150), line2); }
 }
 // ---- v303 : COMPTE A REBOURS, EPHEMERIDE et STATISTIQUES sur le ciel ----
 // texte 5x7 a l'echelle `size` avec un pas de `adv` pixels (pas serre : « AUJOURD'HUI » tient en 121 px au lieu de 132) et ombre portee
