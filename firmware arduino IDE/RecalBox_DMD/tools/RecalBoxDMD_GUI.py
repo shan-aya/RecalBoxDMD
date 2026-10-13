@@ -4,7 +4,8 @@
 # ============================================
 # Version actuelle : v114
 #
-# v114 - 2026-10-12 - safe-modify - MODE 14 : popup d'alerte bien visible pendant la mise a jour du firmware (« ECRAN DU DMD ETEINT - NE PAS DEBRANCHER - mise a jour en cours »), fenetre rouge toujours au premier plan, sans bouton de fermeture, fermee automatiquement a la fin (ok / echec / delai) ; texte fr/en/es (cle mode14_alert). Pas de numero de build : non publie.
+# v115 - 2026-10-12 - safe-modify - MODE 14 : popup d'alerte bien visible pendant la mise a jour du firmware (« ECRAN DU DMD ETEINT - NE PAS DEBRANCHER - mise a jour en cours »), fenetre rouge toujours au premier plan, sans bouton de fermeture, fermee automatiquement a la fin (ok / echec / delai) ; texte fr/en/es (cle mode14_alert). Pas de numero de build : non publie.
+# v114 - 2026-10-11 - safe-modify - BUILD 11469 (GUI v114 + tool v69) : compatibilite Recalbox 11 -- moteur de logos theme_logos PIPELINE 21 : reduction par AIRE EXACTE (comme EmulationStation en mode DMD natif : lettres non deformees, bords en niveaux de gris), contours FONCES des genres (compilation, board game, rhythm & music, platformer, platform shooter), logos recalboxtv / online / wheel (presents dans la Recalbox 11.0-patron-1.1, embarques dans l'exe : extra_embedded_logos). Aucun autre changement de code.
 #
 # v113 - 2026-10-11 - safe-modify - BUILD 11369 (GUI v113 + tool v69) : moteur de logos theme_logos PIPELINE 19 -- traits fins epaissis avant la reduction (texte fin lisible, 88 -> 16 LED isolees sur 311 logos), logos embarques Recalbox 11.0-patron-1 (+32 systemes), repli sur branches/master quand GitLab refuse repository/commits (defi Cloudflare). Aucun autre changement de code.
 #
@@ -1406,7 +1407,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "11369"
+TOOLKIT_RELEASE_VERSION = "11469"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
