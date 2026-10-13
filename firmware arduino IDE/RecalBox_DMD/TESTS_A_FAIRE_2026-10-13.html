@@ -1,0 +1,61 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tests a faire</title><style>
+:root{color-scheme:dark} body{background:#0f1520;color:#e8edf5;font:15px/1.5 "Segoe UI",system-ui,sans-serif;max-width:860px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:22px;color:#ffd146} h2{font-size:17px;margin:26px 0 8px;color:#8ab4f8;border-bottom:1px solid #26334a;padding-bottom:4px}
+.t{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:4px 0;background:#16202f;border:1px solid #223048;border-radius:8px;cursor:pointer}
+.t:hover{border-color:#3b5a8a} .t input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:#3ee06a}
+.id{font:700 12px/1.9 Consolas,monospace;color:#ffd146;flex:none;width:30px} .tx{flex:1} code{background:#0b111b;padding:1px 5px;border-radius:4px;color:#9fe3ff}
+.t:has(input:checked){opacity:.55;border-color:#2e6b45} .t:has(input:checked) .tx{text-decoration:line-through}
+#bar{position:sticky;top:0;background:#0f1520;padding:8px 0;z-index:5;display:flex;gap:12px;align-items:center}
+#prog{flex:1;height:10px;background:#1c2738;border-radius:6px;overflow:hidden} #prog i{display:block;height:100%;width:0;background:#3ee06a;transition:width .2s}
+button{background:#223048;color:#e8edf5;border:1px solid #35507a;border-radius:6px;padding:5px 10px;cursor:pointer}
+</style></head><body><div id="bar"><div id="prog"><i></i></div><span id="cnt"></span><button onclick="resetAll()">Tout décocher</button></div>
+<h1>Tests à faire — état au 14/10/2026 (firmware v322 flashé sur DMD2)</h1>
+<p>Cocher au fur et à mesure. « Attendu » = ce qui valide le test.</p>
+<h2>A. Avant de commencer</h2>
+<label class="t"><input type="checkbox" data-id="A1" checked><span class="id">A1</span><span class="tx">Flasher la <b>v322</b> (classement Challenge recalé, widget Statistiques retiré, correctif WiFi). Attendu : au boot, <code>firmware=322</code>.</span></label>
+<label class="t"><input type="checkbox" data-id="A2" checked><span class="id">A2</span><span class="tx">DMD2 sur le WiFi, IP fixe .52 (page Réseau). Attendu : <code>/load</code> répond, <code>wifi_ssid</code> renseigné.</span></label>
+<label class="t"><input type="checkbox" data-id="A3"><span class="id">A3</span><span class="tx">Fenêtre de capture série ouverte (tools\capture<i>serial</i>window.ps1) pendant toute la session.</span></label>
+<h2>B. Widgets Recalbox (script <code>dmd_rbwidgets</code>)</h2>
+<label class="t"><input type="checkbox" data-id="B1"><span class="id">B1</span><span class="tx">Scripts installés sur la RB1 (<b>fait par SSH le 13/10</b>, pont lancé) et sur la RB2 (<b>à faire : RB2 éteinte</b>). Le Mode 9 ne les installera qu&#x27;une fois poussés sur GitHub.</span></label>
+<label class="t"><input type="checkbox" data-id="B2"><span class="id">B2</span><span class="tx">Après ≤ 2 min, le journal série affiche <code>[RBW] challenge</code>, <code>[RBW] recompenses</code>, <code>[RBW] sante</code>.</span></label>
+<label class="t"><input type="checkbox" data-id="B3"><span class="id">B3</span><span class="tx">Page Widgets : mettre Challenge, Récompenses, Santé en « en plus de l&#x27;horloge », <b>Aperçu</b> de chacun. Attendu : 3 écrans lisibles (3 lignes de classement entières).</span></label>
+<label class="t"><input type="checkbox" data-id="B4"><span class="id">B4</span><span class="tx">Mêmes widgets <b>en lecture de playlist</b> (pas en aperçu). Attendu : ciel visible, pas de widget « sauté » dans le journal.</span></label>
+<label class="t"><input type="checkbox" data-id="B5"><span class="id">B5</span><span class="tx">Mode widgets seul avec une Recalbox connectée. Attendu : enchaînement continu, aucun GIF.</span></label>
+<label class="t"><input type="checkbox" data-id="B6"><span class="id">B6</span><span class="tx">Recalbox éteinte puis DMD redémarré : les 3 widgets sont sautés proprement (journal « aucune donnée »), pas de blocage.</span></label>
+<h2>C. Ciel et affichages (v314–v318)</h2>
+<label class="t"><input type="checkbox" data-id="C1"><span class="id">C1</span><span class="tx">Ciel calé sur l&#x27;éphéméride : à l&#x27;heure du coucher réel, l&#x27;image « fin de journée » apparaît ; 2 h après, nuit + lune. (Page Lieu renseignée.)</span></label>
+<label class="t"><input type="checkbox" data-id="C2"><span class="id">C2</span><span class="tx">Fonds de citations visibles <b>en playlist</b> (quiz, citations célèbres, devinettes).</span></label>
+<label class="t"><input type="checkbox" data-id="C3"><span class="id">C3</span><span class="tx">Quiz : la bonne réponse clignote puis <b>reste</b> affichée.</span></label>
+<label class="t"><input type="checkbox" data-id="C4"><span class="id">C4</span><span class="tx">Sable 2 : remplissage final, pas de pyramides régulières. Lave : blobs de tailles variées qui fusionnent.</span></label>
+<label class="t"><input type="checkbox" data-id="C5"><span class="id">C5</span><span class="tx">Lancer un aperçu pendant qu&#x27;un autre tourne. Attendu : le 2e interrompt le 1er immédiatement.</span></label>
+<h2>D. Multi-Recalbox (RB1 .35 / RB2 .49)</h2>
+<label class="t"><input type="checkbox" data-id="D1"><span class="id">D1</span><span class="tx">Page Réseau : saisir <code>192.168.0.35, 192.168.0.49</code>, cible = Automatique, enregistrer, recharger. Attendu : les 2 IP restent, « Recalbox active » affichée.</span></label>
+<label class="t"><input type="checkbox" data-id="D2"><span class="id">D2</span><span class="tx">✅ (déjà vu) RB active éteinte → bascule sur l&#x27;autre en 15–30 s, sans alerte « hors ligne ».</span></label>
+<label class="t"><input type="checkbox" data-id="D3"><span class="id">D3</span><span class="tx">Rallumer la première : le DMD <b>reste</b> sur celle qui répond (pas de retour).</span></label>
+<label class="t"><input type="checkbox" data-id="D4"><span class="id">D4</span><span class="tx">Éteindre celle-ci à son tour → retour sur la première, <b>sans redémarrage du DMD</b> (journal <code>[RBSW]</code>).</span></label>
+<label class="t"><input type="checkbox" data-id="D5"><span class="id">D5</span><span class="tx">Cible = 1 ou 2 (imposée) : aucune bascule même si l&#x27;autre répond ; ses paquets sont ignorés.</span></label>
+<label class="t"><input type="checkbox" data-id="D6"><span class="id">D6</span><span class="tx">Enregistrer <b>une autre page</b> (Horloge, Widgets). Attendu : <code>recalbox<i>ips=</code> et <code>recalbox</i>target=</code> toujours dans <code>config.ini</code>.</span></label>
+<label class="t"><input type="checkbox" data-id="D7"><span class="id">D7</span><span class="tx">Toolkit <b>Mode 9</b> avec 2 IP : scripts installés sur les deux, proposition de redémarrage des deux.</span></label>
+<label class="t"><input type="checkbox" data-id="D8"><span class="id">D8</span><span class="tx">Toolkit <b>Mode 1</b> (déjà validé) : <code>recalbox_ips=</code> écrit dans le <code>config.ini</code> de la SD.</span></label>
+<h2>E. Fiabilité du <code>config.ini</code></h2>
+<label class="t"><input type="checkbox" data-id="E1"><span class="id">E1</span><span class="tx">Page Réseau chargée normalement : enregistrer sans rien changer. Attendu : « OK », WiFi et IP fixe conservés.</span></label>
+<label class="t"><input type="checkbox" data-id="E2"><span class="id">E2</span><span class="tx">Garde-fou : depuis un terminal, <code>POST /save</code> avec <code>wifi_ssid=</code> vide. Attendu : <b>HTTP 409</b>, <code>config.ini</code> inchangé.</span></label>
+<label class="t"><input type="checkbox" data-id="E3"><span class="id">E3</span><span class="tx">Coupure d&#x27;alimentation pendant un enregistrement (à tenter 2–3 fois). Attendu : au redémarrage, <code>config.ini</code> intact (ou <code>config.tmp</code> restauré, journal <code>[CFGWRITE]</code>).</span></label>
+<label class="t"><input type="checkbox" data-id="E4"><span class="id">E4</span><span class="tx">Surveiller les blocages de pages web : noter l&#x27;heure, la page, et si le DMD répond encore au ping.</span></label>
+<label class="t"><input type="checkbox" data-id="E5"><span class="id">E5</span><span class="tx">(v322) Enregistrer une autre page (Widgets, Horloge) <b>après avoir ouvert la page Réseau à vide</b> : <code>wifi_enabled</code>, IP fixe et SSID restent inchangés ; le journal affiche « réglages WiFi ignorés » si un brouillon réseau traînait.</span></label>
+<h2>F. Documents (avant publication)</h2>
+<label class="t"><input type="checkbox" data-id="F1"><span class="id">F1</span><span class="tx">Fixer le numéro de version (README « 3.x », plaquette « 3.20 », hero de la page d&#x27;accueil, manifeste).</span></label>
+<label class="t"><input type="checkbox" data-id="F2"><span class="id">F2</span><span class="tx">Confirmer ce qui est réellement publié : mises à jour GitHub (Mode 14), mode natif Recalbox, Visual Pinball.</span></label>
+<label class="t"><input type="checkbox" data-id="F3"><span class="id">F3</span><span class="tx">Relire README, plaquette et page d&#x27;accueil en <b>EN</b> et <b>ES</b> ; rendu du README sur GitHub ; page d&#x27;accueil sur téléphone.</span></label>
+<label class="t"><input type="checkbox" data-id="F4"><span class="id">F4</span><span class="tx">Valider la colonne de droite plus longue que celle de gauche (page d&#x27;accueil) ou rééquilibrer.</span></label>
+<label class="t"><input type="checkbox" data-id="F5"><span class="id">F5</span><span class="tx">Pousser les 2 scripts <code>dmd_rbwidgets</code> sur GitHub (accord explicite requis) pour que le Mode 9 les installe.</span></label>
+<p><i>Notes</i> : le redémarrage du DMD vu à l&#x27;extinction de la RB1 est attribué à l&#x27;alimentation (non reproduit). Si D4 le reproduit avec une alimentation fiable, c&#x27;est un vrai défaut : garder le journal série.</p>
+<script>
+var KEY="checklist:"+'TESTS_A_FAIRE_2026-10-13.md', boxes=[].slice.call(document.querySelectorAll("input[data-id]"));
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"{}");boxes.forEach(function(b){if(s[b.dataset.id]!==undefined)b.checked=s[b.dataset.id];});}catch(e){}}
+function save(){try{var s={};boxes.forEach(function(b){s[b.dataset.id]=b.checked;});localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}upd();}
+function upd(){var d=boxes.filter(function(b){return b.checked;}).length;document.getElementById("cnt").textContent=d+" / "+boxes.length;document.querySelector("#prog i").style.width=(100*d/boxes.length)+"%";}
+function resetAll(){if(confirm("Tout décocher ?")){boxes.forEach(function(b){b.checked=false;});save();}}
+boxes.forEach(function(b){b.addEventListener("change",save);});load();upd();
+</script></body></html>

@@ -37,15 +37,15 @@ h1{font-size:22px;color:#ffd146} h2{font-size:17px;margin:26px 0 8px;color:#8ab4
 #prog{flex:1;height:10px;background:#1c2738;border-radius:6px;overflow:hidden} #prog i{display:block;height:100%;width:0;background:#3ee06a;transition:width .2s}
 button{background:#223048;color:#e8edf5;border:1px solid #35507a;border-radius:6px;padding:5px 10px;cursor:pointer}
 </style></head><body><div id="bar"><div id="prog"><i></i></div><span id="cnt"></span><button onclick="resetAll()">Tout décocher</button></div>
-%s
+@@BODY@@
 <script>
-var KEY="checklist:"+%s, boxes=[].slice.call(document.querySelectorAll("input[data-id]"));
+var KEY="checklist:"+@@KEY@@, boxes=[].slice.call(document.querySelectorAll("input[data-id]"));
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"{}");boxes.forEach(function(b){if(s[b.dataset.id]!==undefined)b.checked=s[b.dataset.id];});}catch(e){}}
 function save(){try{var s={};boxes.forEach(function(b){s[b.dataset.id]=b.checked;});localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}upd();}
-function upd(){var d=boxes.filter(function(b){return b.checked;}).length;document.getElementById("cnt").textContent=d+" / "+boxes.length;document.querySelector("#prog i").style.width=(100*d/boxes.length)+"%%";}
+function upd(){var d=boxes.filter(function(b){return b.checked;}).length;document.getElementById("cnt").textContent=d+" / "+boxes.length;document.querySelector("#prog i").style.width=(100*d/boxes.length)+"%";}
 function resetAll(){if(confirm("Tout décocher ?")){boxes.forEach(function(b){b.checked=false;});save();}}
 boxes.forEach(function(b){b.addEventListener("change",save);});load();upd();
-</script></body></html>""" % ("\n".join(body), repr(os.path.basename(src)))
+</script></body></html>""".replace("@@BODY@@", "\n".join(body)).replace("@@KEY@@", repr(os.path.basename(src)))
 out = os.path.splitext(src)[0] + ".html"
 open(out, "w", encoding="utf-8").write(page)
 print("ok", out, n, "tests")
