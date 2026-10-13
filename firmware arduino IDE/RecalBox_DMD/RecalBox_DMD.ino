@@ -12918,10 +12918,13 @@ static bool decoPickEvent(int &idx, long &days, int &ey, int &em, int &ed)
   return idx >= 0;
 }
 
+static long s_cdDays = -1;   // v301 -- nombre de jours du dernier decompte dessine (pour l'animation)
+static bool decoWait(unsigned long durMs, bool preview);
 static bool decoDrawCountdown()
 {
   int idx, ey, em, ed; long days;
   if (!decoPickEvent(idx, days, ey, em, ed)) return false;
+  s_cdDays = days;
   const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
   display->clearScreen();
   display->setTextWrap(false);
@@ -12947,6 +12950,57 @@ static bool decoDrawCountdown()
   }  return true;
 }
 
+// v301 -- COMPTE A REBOURS ANIME : le nombre de jours « tourne » de 0 a sa valeur (~1 s, freinage progressif), puis l'unite respire (cyan <-> blanc) et des etincelles
+// passent sur les chiffres ; le jour J (« AUJOURD'HUI ») et la veille declenchent un FEU D'ARTIFICE (particules a gravite, couleurs aleatoires). Zone animee : y 8..31, dessinee
+// dans un canevas 128 x 24 (6 Ko de tas, libere ensuite) puis recopiee d'un bloc.
+static bool decoCountAnimate(unsigned long durMs, bool preview)
+{
+  const long days = s_cdDays;
+  GFXcanvas16 *cv = (ESP.getMaxAllocHeap() >= 14000) ? new GFXcanvas16(128, 24) : nullptr;
+  if (!cv || !cv->getBuffer() || days < 0) { delete cv; return decoWait(durMs, preview); }
+  const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  const char *lb = en ? "DAYS" : es ? "DIAS" : "JOURS";
+  const char *wd = (days == 0) ? (en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI") : (en ? "TOMORROW" : es ? "MANANA" : "DEMAIN");
+  char nbF[8]; snprintf(nbF, sizeof(nbF), "%ld", days);
+  const int wn = (int)strlen(nbF) * 18, wl = (int)strlen(lb) * 12, total = wn + 6 + wl;
+  int x0 = (128 - total) / 2; if (x0 < 0) x0 = 0;
+  struct Pt { float x, y, vx, vy; uint8_t life; uint16_t col; };
+  static Pt pts[40]; for (int i = 0; i < 40; i++) pts[i].life = 0;
+  const unsigned long t0 = millis(); unsigned long last = 0; int f = 0, nextBurst = 8;
+  while (millis() - t0 < durMs) {
+    if (decoStop(preview)) { delete cv; return false; }
+    if (millis() - last < 40) { delay(2); continue; }
+    last = millis(); f++;
+    cv->fillScreen(0); cv->setTextWrap(false);
+    if (days <= 1) {
+      cv->setTextSize(2); cv->setTextColor(days == 0 ? display->color565(0, 255, 120) : 0xFFE0);
+      int x = (128 - (int)strlen(wd) * 12) / 2; if (x < 0) x = 0;
+      cv->setCursor(x, 5); cv->print(wd);
+      if (f >= nextBurst) {   // nouvelle salve : 14 particules
+        nextBurst = f + (int)random(18, 34);
+        const float bx = random(14, 114), by = random(3, 14); const uint16_t c = display->color565((uint8_t)random(120, 256), (uint8_t)random(60, 256), (uint8_t)random(60, 256));
+        int placed = 0;
+        for (int i = 0; i < 40 && placed < 14; i++) if (!pts[i].life) { const float an = placed * 6.2832f / 14.0f + random(0, 40) / 100.0f, sp = 0.9f + random(0, 90) / 100.0f; pts[i] = {bx, by, cosf(an) * sp, sinf(an) * sp * 0.8f, (uint8_t)random(14, 24), c}; placed++; }
+      }
+    } else {
+      float p = f / 26.0f; if (p > 1.0f) p = 1.0f; const float e = 1.0f - (1.0f - p) * (1.0f - p) * (1.0f - p);   // freinage progressif
+      const long cur = (long)lroundf(days * e);
+      char nb[8]; snprintf(nb, sizeof(nb), "%ld", cur);
+      cv->setTextSize(3); cv->setTextColor(0xFFE0);
+      cv->setCursor(x0 + wn - (int)strlen(nb) * 18, 2); cv->print(nb);
+      const float br = 0.5f + 0.5f * sinf(f * 0.12f);   // l'unite respire
+      cv->setTextSize(2); cv->setTextColor(display->color565((uint8_t)(255 * br), 255, 255)); cv->setCursor(x0 + wn + 6, 8); cv->print(lb);
+      if (p >= 1.0f) for (int k = 0; k < 3; k++) { const int sx = x0 + (int)random(0, wn), sy = 2 + (int)random(0, 20); cv->drawPixel(sx, sy, 0xFFFF); if (random(0, 3) == 0) { cv->drawPixel(sx + 1, sy, 0xFFFF); cv->drawPixel(sx - 1, sy, 0xFFFF); cv->drawPixel(sx, sy + 1, 0xFFFF); cv->drawPixel(sx, sy - 1, 0xFFFF); } }   // etincelles
+    }
+    for (int i = 0; i < 40; i++) if (pts[i].life) {   // particules du feu d'artifice
+      Pt &q = pts[i]; q.x += q.vx; q.y += q.vy; q.vy += 0.07f; q.life--;
+      const int px = (int)lroundf(q.x), py = (int)lroundf(q.y);
+      if (px >= 0 && px < 128 && py >= 0 && py < 24) cv->drawPixel(px, py, q.life < 5 ? display->color565(90, 90, 90) : q.col);
+    }
+    display->drawRGBBitmap(0, 8, cv->getBuffer(), 128, 24);
+  }
+  delete cv; return true;
+}
 // -- Ambiances : plasma, pluie, etoiles, vie (aucune allocation dynamique : tampons statiques) --
 static bool decoAmbPlasma(unsigned long durMs, bool preview)
 {
@@ -13441,33 +13495,68 @@ static int decoWxClass(int code)
   return 2;
 }
 
-static void decoWxCloud(int cx, int cy, uint16_t col)
+static void decoWxCloudG(Adafruit_GFX &g, int cx, int cy, uint16_t col)
 {
-  display->fillCircle(cx - 7, cy + 3, 5, col); display->fillCircle(cx, cy - 1, 7, col); display->fillCircle(cx + 8, cy + 3, 5, col);
-  display->fillRect(cx - 7, cy + 3, 16, 6, col);
+  g.fillCircle(cx - 7, cy + 3, 5, col); g.fillCircle(cx, cy - 1, 7, col); g.fillCircle(cx + 8, cy + 3, 5, col);
+  g.fillRect(cx - 7, cy + 3, 16, 6, col);
 }
 
-static void decoWxIcon(int cls, bool day)
+// v301 -- icone meteo ANIMEE : f = numero d'image (50 ms). Dessinee dans un petit canevas puis recopiee d'un bloc (aucun clignotement).
+// Soleil : rayons qui tournent et pulsent ; lune : etoiles qui scintillent ; nuages : derive lente ; pluie / bruine : gouttes qui tombent ;
+// neige : flocons qui dansent ; brume : bandes qui ondulent ; orage : eclairs periodiques avec lueur.
+static void decoWxIconG(Adafruit_GFX &g, int cls, bool day, int f)
 {
   const int cx = 18, cy = 15;
   const uint16_t yel = 0xFFE0, lgrey = display->color565(190, 190, 205), dgrey = display->color565(105, 105, 120), blue = display->color565(70, 130, 255), white = 0xFFFF;
+  const int drift = (int)lroundf(2.0f * sinf(f * 0.07f));
   auto sun = [&](int x, int y, int r) {
-    display->fillCircle(x, y, r, yel);
-    for (int a = 0; a < 8; a++) { const float an = a * M_PI / 4.0f; display->drawLine(x + (int)((r + 2) * cos(an)), y + (int)((r + 2) * sin(an)), x + (int)((r + 5) * cos(an)), y + (int)((r + 5) * sin(an)), yel); }
+    g.fillCircle(x, y, r, yel);
+    const float a0 = f * 0.05f; const int ext = (f / 8) & 1;
+    for (int a = 0; a < 8; a++) { const float an = a * M_PI / 4.0f + a0; g.drawLine(x + (int)lroundf((r + 2) * cosf(an)), y + (int)lroundf((r + 2) * sinf(an)), x + (int)lroundf((r + 5 + ext) * cosf(an)), y + (int)lroundf((r + 5 + ext) * sinf(an)), yel); }
   };
-  auto moon = [&](int x, int y) { display->fillCircle(x, y, 8, display->color565(255, 240, 180)); display->fillCircle(x + 4, y - 3, 7, 0); };
+  auto moon = [&](int x, int y) {
+    g.fillCircle(x, y, 8, display->color565(255, 240, 180)); g.fillCircle(x + 4, y - 3, 7, 0);
+    for (int k = 0; k < 5; k++) { if (((f / 5) + k * 3) % 7 < 4) g.drawPixel((x * 7 + k * 13 + 5) % 34 + 1, (y * 5 + k * 9 + 3) % 28 + 2, k & 1 ? white : display->color565(150, 150, 190)); }   // etoiles qui scintillent
+  };
   switch (cls) {
     case 0: if (day) sun(cx, cy, 7); else moon(cx, cy); break;
-    case 1: if (day) sun(cx - 5, cy - 4, 5); else moon(cx - 5, cy - 4); decoWxCloud(cx + 3, cy + 3, lgrey); break;
-    case 2: decoWxCloud(cx, cy, lgrey); break;
-    case 3: for (int i = 0; i < 4; i++) display->drawFastHLine(cx - 12 + (i & 1) * 3, cy - 8 + i * 5, 22, dgrey); break;
-    case 4: decoWxCloud(cx, cy - 4, dgrey); for (int i = 0; i < 4; i++) display->drawPixel(cx - 8 + i * 6, cy + 8 + (i & 1) * 3, blue); break;
-    case 5: case 7: decoWxCloud(cx, cy - 4, dgrey); for (int i = 0; i < 4; i++) display->drawLine(cx - 8 + i * 6, cy + 7, cx - 10 + i * 6, cy + 12, blue); break;
-    case 6: decoWxCloud(cx, cy - 4, lgrey); for (int i = 0; i < 4; i++) { display->drawPixel(cx - 8 + i * 6, cy + 8 + (i & 1) * 3, white); display->drawPixel(cx - 9 + i * 6, cy + 9 + (i & 1) * 3, white); } break;
-    default: decoWxCloud(cx, cy - 4, dgrey); display->drawLine(cx + 1, cy + 5, cx - 3, cy + 11, yel); display->drawLine(cx - 3, cy + 11, cx + 2, cy + 11, yel); display->drawLine(cx + 2, cy + 11, cx - 2, cy + 17, yel); break;
+    case 1: if (day) sun(cx - 5, cy - 4, 5); else moon(cx - 5, cy - 4); decoWxCloudG(g, cx + 3 + drift, cy + 3, lgrey); break;
+    case 2: decoWxCloudG(g, cx - 3 - drift, cy - 5, dgrey); decoWxCloudG(g, cx + 2 + drift, cy + 2, lgrey); break;
+    case 3: for (int i = 0; i < 4; i++) g.drawFastHLine(cx - 12 + (int)lroundf(3.0f * sinf(f * 0.09f + i * 1.3f)), cy - 8 + i * 5, 22, dgrey); break;
+    case 4: case 5: case 7: {   // bruine / pluie / averses : gouttes qui tombent (bruine : courtes et lentes)
+      decoWxCloudG(g, cx + drift / 2, cy - 4, dgrey);
+      const int n = (cls == 4) ? 4 : 5, sp = (cls == 4) ? 1 : 2;
+      for (int i = 0; i < n; i++) { const int y = cy + 6 + ((f * sp + i * 5) % 16), x = cx - 10 + i * 5 + (y - cy) / 6; if (cls == 4) g.drawPixel(x, y, blue); else g.drawLine(x, y, x - 1, y + 3, blue); }
+      break; }
+    case 6:   // neige : flocons qui dansent
+      decoWxCloudG(g, cx + drift / 2, cy - 4, lgrey);
+      for (int i = 0; i < 6; i++) { const int y = cy + 6 + ((f + i * 4) % 17), x = cx - 11 + i * 4 + (int)lroundf(1.6f * sinf(f * 0.12f + i)); g.drawPixel(x, y, white); g.drawPixel(x + 1, y, white); g.drawPixel(x, y + 1, white); }
+      break;
+    default: {   // orage : eclair toutes les ~3 s (4 images), lueur du nuage
+      const int ph = f % 60; const bool flash = ph < 4;
+      decoWxCloudG(g, cx + drift / 2, cy - 4, flash ? lgrey : dgrey);
+      if (flash || (ph >= 10 && ph < 12)) { g.drawLine(cx + 1, cy + 5, cx - 3, cy + 11, yel); g.drawLine(cx - 3, cy + 11, cx + 2, cy + 11, yel); g.drawLine(cx + 2, cy + 11, cx - 2, cy + 17, yel); }
+      break; }
   }
 }
+static void decoWxIcon(int cls, bool day) { decoWxIconG(*display, cls, day, 0); }   // image fixe (premier dessin du widget)
 
+// v301 -- animation de l'icone pendant toute la duree du widget (canevas 36 x 32 = 2,3 Ko de tas, libere ensuite)
+static bool decoWait(unsigned long durMs, bool preview);
+static bool decoWxAnimate(int cls, bool day, unsigned long durMs, bool preview)
+{
+  GFXcanvas16 *cv = (ESP.getMaxAllocHeap() >= 9000) ? new GFXcanvas16(36, 32) : nullptr;
+  if (!cv || !cv->getBuffer()) { delete cv; return decoWait(durMs, preview); }
+  const unsigned long t0 = millis(); unsigned long last = 0; int f = 0;
+  while (millis() - t0 < durMs) {
+    if (decoStop(preview)) { delete cv; return false; }
+    if (millis() - last < 50) { delay(2); continue; }
+    last = millis();
+    cv->fillScreen(0); decoWxIconG(*cv, cls, day, f++);
+    display->drawRGBBitmap(0, 0, cv->getBuffer(), 36, 32);
+  }
+  delete cv; return true;
+}
 static bool decoDrawWeather()
 {
   if (!s_wx.valid || (millis() - s_wx.fetchedMs) > 3UL * 3600UL * 1000UL) return false;
@@ -13908,7 +13997,7 @@ static bool decoRunWidget(int id, bool preview)
   if (id == 3) {
     if (!decoDrawCountdown()) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
     Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
-    const bool done = decoWait((unsigned long)decoDur[3] * 1000UL, preview);
+    const bool done = decoCountAnimate((unsigned long)decoDur[3] * 1000UL, preview);   // v301 : decompte anime
     display->clearScreen();
     return done;
   }
@@ -13941,7 +14030,7 @@ static bool decoRunWidget(int id, bool preview)
     }
     if (!decoDrawWeather()) { Serial.println("[DECO] meteo : aucune donnee valide, widget saute"); display->clearScreen(); return true; }
     Serial.println("[DECO] widget meteo (" + String(decoDur[5]) + " s)");
-    const bool done = decoWait((unsigned long)decoDur[5] * 1000UL, preview);
+    const bool done = decoWxAnimate(decoWxClass(s_wx.code), s_wx.day, (unsigned long)decoDur[5] * 1000UL, preview);   // v301 : icone animee
     display->clearScreen();
     return done;
   }
