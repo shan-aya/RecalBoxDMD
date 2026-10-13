@@ -20,6 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v318 - 2026-10-13 - safe-modify - CIEL des widgets : suit les heures REELLES de lever / coucher du soleil (ephemeride, position de la page Lieu) au lieu d'un horaire fixe 6 h / 21 h (retour utilisateur : coucher passe de 2 h et toujours l'image de fin de journee). Heure reelle ramenee au modele par une fonction lineaire par morceaux (skyEffHour). Sans position : comportement inchange. FW_VERSION_NUM 317 -> 318.
 // v317 - 2026-10-13 - safe-modify - GARDE-FOU /save : refus (HTTP 409, rien enregistre) quand la page envoie un SSID ou une playlist VIDES alors qu'une valeur est configuree (signature d'une page dont /load a echoue : l'enregistrer a efface le WiFi le 13/10 -> plus de WiFi ni d'AP). wifi_clear=1 pour effacer volontairement. FW_VERSION_NUM 316 -> 317.
 // v316 - 2026-10-13 - safe-modify - MULTI-RECALBOX : liste de 4 IP (config.ini recalbox_ips=a,b,c ; recalbox_target 0 = auto, 1..4 = imposee) ; recalboxIP reste l'IP ACTIVE. Quand l'active ne repond plus au ping (1 cycle rate), le DMD sonde les autres IP de la liste et bascule sur la premiere qui repond (PONG identifie par remoteIP), puis HELLO + FEATURES ; pas de retour automatique a la 1re (on reste sur celle qui repond). Les paquets d'une autre Recalbox de la liste sont ignores. Page Reseau : champ IP multiple + select Cible. FW_VERSION_NUM 315 -> 316.
 // v315 - 2026-10-13 - safe-modify - WIDGETS RECALBOX : 3 nouveaux widgets sur le ciel (id 8 Challenge en cours : nom, jours restants, top 3 avec fleches, rang et GG ; id 9 Recompenses a gagner : icone, nom, condition ; id 10 Sante : 6 voyants temperature / alimentation / horloge / reseau / disque / memoire + chiffres). Donnees recues par UDP « CMD=rbw ARG=C|R|H|... » (script RB dmd_rbwidgets[watch](permanent).sh + dmd_helpers/dmd_rbwidgets.py, toutes les 2 min), gardees en RAM ; widget saute tant qu'aucune donnee n'est arrivee. DECO_MAX / DECO_ITEM_COUNT 8 -> 11. FW_VERSION_NUM 314 -> 315.
@@ -11505,7 +11506,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 317
+#define FW_VERSION_NUM 318
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -14292,6 +14293,18 @@ static void skyCols(float h, uint8_t *top, uint8_t *bot)
   }
   for (int c = 0; c < 3; c++) { top[c] = SKYK[0].t[c]; bot[c] = SKYK[0].b[c]; }
 }
+// v318 -- le ciel suit les heures REELLES de lever / coucher du soleil (ephemeride) : le modele du ciel est cale sur lever 6 h / coucher 21 h, l'heure reelle y est ramenee par une
+// fonction lineaire par morceaux (jour : [lever, coucher] -> [6, 21] ; nuit : [coucher, lever] -> [21, 30]). Sans position (page Lieu) : modele tel quel.
+static float s_skyRise = 6.0f, s_skySet = 21.0f;
+static float skyEffHour(float h)
+{
+  while (h >= 24.0f) h -= 24.0f;
+  const float r = s_skyRise, s = s_skySet;
+  if (h >= r && h <= s) return 6.0f + (h - r) / (s - r) * 15.0f;
+  const float n = (h > s) ? (h - s) : (h + 24.0f - s), nl = r + 24.0f - s;
+  float e = 21.0f + n / nl * 9.0f; if (e >= 24.0f) e -= 24.0f;
+  return e;
+}
 static void skyCloud(Adafruit_GFX &g, int x, int y, uint16_t col)
 {
   g.fillCircle(x + 4, y + 5, 4, col); g.fillCircle(x + 11, y + 3, 5, col); g.fillCircle(x + 19, y + 5, 4, col); g.fillRect(x + 4, y + 5, 16, 4, col);
@@ -14385,6 +14398,15 @@ static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Ada
   SkyStrip strip(buf, 128, sh);
   time_t now0; time(&now0); struct tm t0t; localtime_r(&now0, &t0t);
   const float h0 = t0t.tm_hour + t0t.tm_min / 60.0f + t0t.tm_sec / 3600.0f;
+  s_skyRise = 6.0f; s_skySet = 21.0f;
+  if (!(decoLat == 0.0f && decoLon == 0.0f) && t0t.tm_year >= 100) {
+    time_t rs = 0, st = 0; bool pd = false;
+    if (decoSunTimes(decoLat, decoLon, now0, rs, st, pd)) {
+      struct tm ta, tb; localtime_r(&rs, &ta); localtime_r(&st, &tb);
+      const float r = ta.tm_hour + ta.tm_min / 60.0f, s = tb.tm_hour + tb.tm_min / 60.0f;
+      if (s > r + 4.0f) { s_skyRise = r; s_skySet = s; }
+    }
+  }
   const unsigned long t0 = millis(); unsigned long last = 0; int f = 0;
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) { free(buf); return 0; }
@@ -14392,7 +14414,7 @@ static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Ada
     last = millis();
     for (int k = 0; k < ns; k++) {
       strip.oy = k * sh; g_skyPass = k;
-      skyDraw(strip, h0 + (millis() - t0) / 3600000.0f, cls, f);
+      skyDraw(strip, skyEffHour(h0 + (millis() - t0) / 3600000.0f), cls, f);
       fg(strip, f, ctx);
       display->drawRGBBitmap(0, k * sh, buf, 128, sh);
     }
