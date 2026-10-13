@@ -128,9 +128,13 @@ Cada pantalla se dibuja sobre un **cielo que sigue el amanecer/atardecer real de
 
 <p><img src="medias/widgets/es/date.png" width="215" alt="date"> <img src="medias/widgets/es/weather.png" width="215" alt="weather"> <img src="medias/widgets/es/ephemeris.png" width="215" alt="ephemeris"> <img src="medias/widgets/es/countdown.png" width="215" alt="countdown"> <img src="medias/widgets/es/stats.png" width="215" alt="stats"> <img src="medias/widgets/es/quote.png" width="215" alt="quote"></p>
 
-- 🌀 **Ambientes** — plasma, lluvia, estrellas, juego de la vida, líquido, **arena** y **lámpara de lava**; los colores los eliges tú.
+- 🌀 **8 ambientes** — plasma, lluvia, estrellas, juego de la vida, líquido, arena, **arena 2** (capas de dos colores) y **lámpara de lava**; los colores los eliges tú.
 
-<p><img src="medias/widgets/amb_plasma.png" width="105" alt="plasma"> <img src="medias/widgets/amb_liquid.png" width="105" alt="liquid"> <img src="medias/widgets/amb_sand.png" width="105" alt="sand"> <img src="medias/widgets/amb_lava.png" width="105" alt="lava"></p>
+<p><img src="medias/widgets/amb_plasma.png" width="105" alt="plasma"> <img src="medias/widgets/amb_rain.png" width="105" alt="rain"> <img src="medias/widgets/amb_stars.png" width="105" alt="stars"> <img src="medias/widgets/amb_life.png" width="105" alt="life"> <img src="medias/widgets/amb_liquid.png" width="105" alt="liquid"> <img src="medias/widgets/amb_sand1.png" width="105" alt="sand1"> <img src="medias/widgets/amb_sand2.png" width="105" alt="sand2"> <img src="medias/widgets/amb_lava.png" width="105" alt="lava"></p>
+
+- 🕰️ **5 nuevos relojes animados** — la hora sobre **Plasma**, **Life**, **Stars**, **Rain** o **Lava**, además de los 10 temas pixel-art.
+
+<p><img src="medias/widgets/clk_plasma.png" width="105" alt="plasma"> <img src="medias/widgets/clk_life.png" width="105" alt="life"> <img src="medias/widgets/clk_stars.png" width="105" alt="stars"> <img src="medias/widgets/clk_rain.png" width="105" alt="rain"> <img src="medias/widgets/clk_lava.png" width="105" alt="lava"></p>
 
 🕹️ **Tres widgets Recalbox**, alimentados por un pequeño script instalado en tu Recalbox:
 

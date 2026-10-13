@@ -158,6 +158,64 @@ def amb_sand():
             else: s.px[y][x] = (8, 8, 20)
     return s
 
+
+def amb_rain(green=False):
+    random.seed(7); s = Screen(); s.rect(0, 0, W, H, (4, 8, 22) if not green else (0, 6, 0))
+    for x in range(W):
+        head = random.randint(-4, 36); ln = random.randint(6, 14)
+        for k in range(ln):
+            y = head - k
+            if 0 <= y < H:
+                a = 1.0 - k / ln
+                s.px[y][x] = (int(60 * a) if not green else 0, int((255 if k == 0 else 170) * a) if green else int(140 * a + 30), int(255 * a) if not green else 0) if not green else (0, int(255 * a), int(40 * a))
+    return s
+def amb_stars():
+    random.seed(11); s = Screen(); s.rect(0, 0, W, H, (2, 3, 12))
+    for _ in range(190):
+        x = random.uniform(-64, 64); y = random.uniform(-16, 16); z = random.uniform(0.6, 10)
+        px, py = 64 + int(x / z * 8), 16 + int(y / z * 8)
+        b = max(40, int(255 * (1 - z / 10)))
+        if 0 <= px < W and 0 <= py < H:
+            s.px[py][px] = (b, b, min(255, b + 20))
+            if z < 3 and 0 <= px - 1 < W: s.px[py][px - 1] = (b // 2, b // 2, b // 2 + 10)
+    return s
+def amb_life(gens=40):
+    random.seed(5); g = [[1 if random.random() < 0.28 else 0 for _ in range(W)] for _ in range(H)]
+    for _ in range(gens):
+        n = [[0] * W for _ in range(H)]
+        for y in range(H):
+            for x in range(W):
+                c = sum(g[(y + dy) % H][(x + dx) % W] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy)
+                n[y][x] = 1 if (c == 3 or (g[y][x] and c == 2)) else 0
+        g = n
+    s = Screen(); s.rect(0, 0, W, H, (0, 0, 0))
+    for y in range(H):
+        for x in range(W):
+            if g[y][x]: s.px[y][x] = (60, 255, 90)
+    return s
+def amb_sand1():
+    random.seed(3); s = Screen(); s.rect(0, 0, W, H, (8, 8, 20))
+    for x in range(W):
+        h = 22 + int(4 * math.sin(x / 9.0) + 2 * math.sin(x / 2.6))
+        for y in range(h, H): j = random.randint(-14, 14); s.px[y][x] = (min(255, 215 + j), min(255, 175 + j), max(0, 90 + j))
+    for _ in range(26):
+        x = random.randint(0, W - 1); y = random.randint(0, 17); s.px[y][x] = (240, 200, 110)
+    return s
+def clock_over(s, text="21:45", digit=(255, 255, 255)):
+    lx = [6, 30, 54, 78, 102]; mask = set()
+    for ci, ch in enumerate(text):
+        o = ord(ch)
+        for col in range(5):
+            for row in range(7):
+                if wp.GLCD[o][col] >> row & 1:
+                    for dy in range(4):
+                        for dx in range(4): mask.add((lx[ci] + col * 4 + dx, 2 + row * 4 + dy))
+    outl = set((x + dx, y + dy) for x, y in mask for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+    for (x, y) in outl:
+        if (x, y) not in mask and 0 <= x < W and 0 <= y < H: s.px[y][x] = (0, 0, 0)
+    for (x, y) in mask:
+        if 0 <= x < W and 0 <= y < H: s.px[y][x] = digit
+    return s
 def save(s, path): s.image(SC).save(path)
 
 if __name__ == "__main__":
@@ -172,5 +230,7 @@ if __name__ == "__main__":
         for i in range(3): save(rb_rewards(lang, i), os.path.join(d, "rb_rewards_%d.png" % i))
         save(rb_health(lang), os.path.join(d, "rb_health.png"))
     save(amb_plasma(), os.path.join(out, "amb_plasma.png")); save(amb_lava(), os.path.join(out, "amb_lava.png")); save(amb_liquid(), os.path.join(out, "amb_liquid.png")); save(amb_sand(), os.path.join(out, "amb_sand.png"))
+    save(amb_rain(), os.path.join(out, "amb_rain.png")); save(amb_stars(), os.path.join(out, "amb_stars.png")); save(amb_life(), os.path.join(out, "amb_life.png")); save(amb_sand1(), os.path.join(out, "amb_sand1.png")); save(amb_sand(), os.path.join(out, "amb_sand2.png"))
+    save(clock_over(amb_plasma()), os.path.join(out, "clk_plasma.png")); save(clock_over(amb_life()), os.path.join(out, "clk_life.png")); save(clock_over(amb_stars()), os.path.join(out, "clk_stars.png")); save(clock_over(amb_rain(True)), os.path.join(out, "clk_rain.png")); save(clock_over(amb_lava()), os.path.join(out, "clk_lava.png"))
     save(w_weather("fr", 22.5, 0), os.path.join(out, "weather_night.png")); save(w_weather("fr", 11.0, 5), os.path.join(out, "weather_rain.png"))
     print("ok ->", out)

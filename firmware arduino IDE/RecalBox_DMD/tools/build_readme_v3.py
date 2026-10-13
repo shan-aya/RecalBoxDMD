@@ -50,7 +50,8 @@ T = {
   ("📊 **Recalbox stats** — games launched today / in total, most played game and system.", "stats"),
   ("💬 **Quotes &amp; quizzes** — themes of your choice, **illustrated backgrounds** for quizzes, the right answer blinks then stays on screen.", "quote"),
  ],
- amb_line="🌀 **Ambiances** — plasma, rain, stars, Game of Life, liquid, **sand** and a **lava lamp**; colours are yours to choose.",
+ amb_line="🌀 **8 ambiances** — plasma, rain, stars, Game of Life, liquid, sand, **sand 2** (two-colour layers) and a **lava lamp**; colours are yours to choose.",
+ clk_line="🕰️ **5 new animated clocks** — the time over **Plasma**, **Life**, **Stars**, **Rain** or **Lava**, on top of the 10 pixel-art themes.",
  rb_h="🕹️ **Three Recalbox widgets**, fed by a small script installed on your Recalbox:",
  rb=[("**Challenge** — current challenge, days left, **top 3 with ▲▼ moves**, then your rank and GGs.", "rb_challenge_top"),
      ("**Rewards** — what you can win (avatar, badge, title) and how.", "rb_rewards_1"),
@@ -102,7 +103,8 @@ T = {
   ("📊 **Stats Recalbox** — parties lancées aujourd'hui / au total, jeu et système les plus joués.", "stats"),
   ("💬 **Citations &amp; quiz** — les thèmes de votre choix, **fonds illustrés** pour les quiz, la bonne réponse clignote puis reste affichée.", "quote"),
  ],
- amb_line="🌀 **Ambiances** — plasma, pluie, étoiles, jeu de la vie, liquide, **sable** et **lampe à lave** ; les couleurs sont à vous.",
+ amb_line="🌀 **8 ambiances** — plasma, pluie, étoiles, jeu de la vie, liquide, sable, **sable 2** (couches de deux couleurs) et **lampe à lave** ; les couleurs sont à vous.",
+ clk_line="🕰️ **5 nouvelles horloges animées** — l'heure sur **Plasma**, **Life**, **Stars**, **Rain** ou **Lava**, en plus des 10 thèmes pixel-art.",
  rb_h="🕹️ **Trois widgets Recalbox**, alimentés par un petit script installé sur votre Recalbox :",
  rb=[("**Challenge** — challenge en cours, jours restants, **top 3 avec mouvements ▲▼**, puis votre rang et vos GG.", "rb_challenge_top"),
      ("**Récompenses** — ce que vous pouvez gagner (avatar, badge, titre) et comment.", "rb_rewards_1"),
@@ -154,7 +156,8 @@ T = {
   ("📊 **Estadísticas Recalbox** — partidas de hoy / totales, juego y sistema más jugados.", "stats"),
   ("💬 **Citas y quiz** — los temas que elijas, **fondos ilustrados** para los quiz, la respuesta correcta parpadea y se queda en pantalla.", "quote"),
  ],
- amb_line="🌀 **Ambientes** — plasma, lluvia, estrellas, juego de la vida, líquido, **arena** y **lámpara de lava**; los colores los eliges tú.",
+ amb_line="🌀 **8 ambientes** — plasma, lluvia, estrellas, juego de la vida, líquido, arena, **arena 2** (capas de dos colores) y **lámpara de lava**; los colores los eliges tú.",
+ clk_line="🕰️ **5 nuevos relojes animados** — la hora sobre **Plasma**, **Life**, **Stars**, **Rain** o **Lava**, además de los 10 temas pixel-art.",
  rb_h="🕹️ **Tres widgets Recalbox**, alimentados por un pequeño script instalado en tu Recalbox:",
  rb=[("**Desafío** — desafío en curso, días restantes, **top 3 con movimientos ▲▼**, luego tu puesto y tus GG.", "rb_challenge_top"),
      ("**Recompensas** — lo que puedes ganar (avatar, insignia, título) y cómo.", "rb_rewards_1"),
@@ -180,7 +183,9 @@ def block_key(L, lang):
     for txt, name in L["wid"]:
         o.append("- " + txt)
     o += ["", '<p>' + " ".join(img(lang, n, 215, n) for _, n in L["wid"]) + '</p>', "", "- " + L["amb_line"], "",
-          '<p>' + " ".join(amb(n, 105, n) for n in ("plasma", "liquid", "sand", "lava")) + '</p>', "", L["rb_h"], ""]
+          '<p>' + " ".join(amb(n, 105, n) for n in ("plasma", "rain", "stars", "life", "liquid", "sand1", "sand2", "lava")) + '</p>', "",
+          "- " + L["clk_line"], "",
+          '<p>' + " ".join('<img src="medias/widgets/clk_%s.png" width="105" alt="%s">' % (n, n) for n in ("plasma", "life", "stars", "rain", "lava")) + '</p>', "", L["rb_h"], ""]
     for txt, name in L["rb"]:
         o.append("  - " + txt)
     o += ["", '<p>' + img(lang, "rb_challenge_top", 215, "challenge") + " " + img(lang, "rb_challenge_me", 215, "rank") + " " + img(lang, "rb_rewards_1", 215, "rewards") + " " + img(lang, "rb_health", 215, "health") + '</p>', "", '</td></tr>', '</table>', ""]
