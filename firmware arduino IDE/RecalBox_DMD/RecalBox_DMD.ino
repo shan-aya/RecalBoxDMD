@@ -20,6 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v315 - 2026-10-13 - safe-modify - WIDGETS RECALBOX : 3 nouveaux widgets sur le ciel (id 8 Challenge en cours : nom, jours restants, top 3 avec fleches, rang et GG ; id 9 Recompenses a gagner : icone, nom, condition ; id 10 Sante : 6 voyants temperature / alimentation / horloge / reseau / disque / memoire + chiffres). Donnees recues par UDP « CMD=rbw ARG=C|R|H|... » (script RB dmd_rbwidgets[watch](permanent).sh + dmd_helpers/dmd_rbwidgets.py, toutes les 2 min), gardees en RAM ; widget saute tant qu'aucune donnee n'est arrivee. DECO_MAX / DECO_ITEM_COUNT 8 -> 11. FW_VERSION_NUM 314 -> 315.
 // v314 - 2026-10-13 - safe-modify - CITATIONS : les FONDS n'apparaissaient plus en lecture de playlist (garde maxalloc >= 14000 trop stricte : le tas y est bien plus bas qu'en apercu alors que le tampon raw565FullBuf existe deja) -> garde reduite a l'ouverture du fichier quand le tampon existe. FW_VERSION_NUM 313 -> 314.
 // v314b - 2026-10-13 - safe-modify - UNE SEULE VERSION de chaque widget (retour utilisateur : « plusieurs versions cohabitent, retours en arriere incomprehensibles ») : cause = les REPLIS sur l'ancien affichage sans ciel quand le tas etait bas (lecture de playlist) alors que l'apercu (tas plein) montrait le nouveau ; repli supprime, le ciel s'affiche jusqu'a 8 bandes de 1 Ko, sinon le widget est saute avec une ligne de journal.
 // v306b - 2026-10-13 - safe-modify - LAVA LAMP : depart a FROID (retour utilisateur : l'huile froide ne permet pas cette mobilite) : temperature 0 -> 1 (ambiance : 10 % de palier froid puis chauffe ; theme d'horloge : 6 s de palier), flottabilite et derive nulles tant que tg < 0,15 puis progressives, amortissement fort a froid (0,70 -> 0,965), chauffe des blobs d'autant plus rapide que l'huile est chaude. SABLE 2 : cf. v306. DATE : numero de semaine et annee a droite (plus de vide) ; METEO : nom du lieu defilant en ping-pong dans une fenetre reduite.
@@ -5275,8 +5276,56 @@ int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme 
 // v265 -- bouton physique (voir pollPhysicalButton()) : config.ini BTN_*. Desactive par defaut (aucun materiel suppose).
 // BTN_ACT_MAX (= 10, identifiants d'action 0..10, voir btnRunAction()) est defini dans web_config.h
 // v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
-uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
-uint8_t decoDur[DECO_MAX]  = {10, 6, 8, 6, 60, 8, 8, 1};   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
+uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
+uint8_t decoDur[DECO_MAX]  = {10, 6, 8, 6, 60, 8, 8, 1, 10, 10, 8};   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
+// v315 -- donnees des widgets Recalbox (id 8 challenge, 9 recompenses, 10 sante), recues par UDP « CMD=rbw ARG=<C|R|H>|... » (voir dmd_helpers/dmd_rbwidgets.py) et gardees en RAM
+struct RbwData {
+  bool ch, hl; uint8_t nTop, nRw;
+  char chName[32]; int days, rank, ggs;
+  char tn[3][12]; uint32_t ts[3]; int8_t tm[3];
+  char rk[4][8], rn[4][24], rc[4][48];
+  char hs[8]; int temp, mem, disk;
+};
+RbwData g_rbw;
+static String rbwField(const String &s, char sep, int idx)
+{
+  int start = 0;
+  for (int i = 0; i < idx; i++) { const int p = s.indexOf(sep, start); if (p < 0) return String(""); start = p + 1; }
+  const int e = s.indexOf(sep, start);
+  return (e < 0) ? s.substring(start) : s.substring(start, e);
+}
+static void rbwCopy(char *d, size_t n, const String &s) { strncpy(d, s.c_str(), n - 1); d[n - 1] = 0; }
+static void rbwParse(const String &arg)
+{
+  if (arg.length() < 1) return;
+  const char t = arg[0];
+  if (t == 'C') {
+    const String nm = rbwField(arg, '|', 1);
+    if (nm.length() == 0) { g_rbw.ch = false; Serial.println("[RBW] aucun challenge en cours"); return; }
+    rbwCopy(g_rbw.chName, sizeof(g_rbw.chName), nm);
+    g_rbw.days = rbwField(arg, '|', 2).toInt(); g_rbw.rank = rbwField(arg, '|', 3).toInt(); g_rbw.ggs = rbwField(arg, '|', 4).toInt();
+    const String tops = rbwField(arg, '|', 5); g_rbw.nTop = 0;
+    for (int i = 0; i < 3; i++) {
+      const String e = rbwField(tops, ';', i); if (e.length() == 0) break;
+      rbwCopy(g_rbw.tn[i], sizeof(g_rbw.tn[i]), rbwField(e, ':', 0));
+      g_rbw.ts[i] = (uint32_t)strtoul(rbwField(e, ':', 1).c_str(), nullptr, 10); g_rbw.tm[i] = (int8_t)rbwField(e, ':', 2).toInt(); g_rbw.nTop++;
+    }
+    g_rbw.ch = true;
+    Serial.println("[RBW] challenge : " + String(g_rbw.chName) + " j=" + String(g_rbw.days) + " rang=" + String(g_rbw.rank) + " gg=" + String(g_rbw.ggs) + " top=" + String(g_rbw.nTop));
+  } else if (t == 'R') {
+    g_rbw.nRw = 0;
+    for (int i = 0; i < 4; i++) {
+      const String e = rbwField(arg, '|', i + 1); if (e.length() == 0) break;
+      rbwCopy(g_rbw.rk[i], sizeof(g_rbw.rk[i]), rbwField(e, ':', 0)); rbwCopy(g_rbw.rn[i], sizeof(g_rbw.rn[i]), rbwField(e, ':', 1)); rbwCopy(g_rbw.rc[i], sizeof(g_rbw.rc[i]), rbwField(e, ':', 2)); g_rbw.nRw++;
+    }
+    Serial.println("[RBW] recompenses : " + String(g_rbw.nRw));
+  } else if (t == 'H') {
+    rbwCopy(g_rbw.hs, sizeof(g_rbw.hs), rbwField(arg, '|', 1));
+    g_rbw.temp = rbwField(arg, '|', 2).toInt(); g_rbw.mem = rbwField(arg, '|', 3).toInt(); g_rbw.disk = rbwField(arg, '|', 4).toInt();
+    g_rbw.hl = (strlen(g_rbw.hs) >= 6);
+    Serial.println("[RBW] sante : " + String(g_rbw.hs) + " temp=" + String(g_rbw.temp) + " mem=" + String(g_rbw.mem) + " disk=" + String(g_rbw.disk));
+  }
+}
 int32_t decoAmbCol[9][2] = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};   // v311 -- couleurs d'ambiance par style (0xRRGGBB, -1 = automatique) : 1 plasma, 2 pluie, 3 etoiles, 4 vie, 5 liquide, 7 sable 2 (2 couleurs), 8 lava lamp (huile, cire)
 bool    decoWidgetsOnly = false;   // v299 -- fond : false = playlist de GIFs, true = WIDGETS SEULS (aucun GIF lu ; les widgets s'enchainent en continu quand rien d'autre n'occupe l'ecran)
 uint8_t decoTrigMode   = 0;   // v269 -- declencheur du cycle : 0 = nombre de GIFs (clockIntervalGifs), 1 = temps ecoule (clockIntervalMin minutes)
@@ -7126,6 +7175,7 @@ void themeApplyWanted()
 // retenu par passage » (v7) : deux datagrammes arrivant ensemble (themeopt puis theme, envoyes coup sur coup par la Recalbox) perdaient le second. Retourne true si traitee.
 static bool applyThemeUdp(const String &cmd, const String &arg)
 {
+  if (cmd == "rbw") { rbwParse(arg); return true; }   // v315 : donnees des widgets Recalbox
   if (cmd == "ra_window")
   {
     // v244 : « CMD=ra_window ARG=<ms> » -- ouvre la fenetre pendant laquelle les trames d'ES (UDP 3333) sont affichees (succes RetroAchievements)
@@ -9958,7 +10008,7 @@ void handleUdpCommand()
     }
     // v239 -- theme / themeopt appliques ICI, des la reception (voir applyThemeUdp) : ne participent pas a la selection « un paquet par passage ».
     if (strncmp(scratch, "CMD=game", 8) == 0 || strncmp(scratch, "CMD=system", 10) == 0 || strncmp(scratch, "CMD=default", 11) == 0) raNoteGameCommand(scratch);   // v244 : contexte vpinball (ne retient PAS le paquet, il suit son chemin normal)
-    if (strncmp(scratch, "CMD=theme", 9) == 0 || strncmp(scratch, "CMD=scriptver", 13) == 0 || strncmp(scratch, "CMD=ra_window", 13) == 0)
+    if (strncmp(scratch, "CMD=theme", 9) == 0 || strncmp(scratch, "CMD=scriptver", 13) == 0 || strncmp(scratch, "CMD=ra_window", 13) == 0 || strncmp(scratch, "CMD=rbw", 7) == 0)
     {
       String tmsg = String(scratch); tmsg.trim();
       Serial.println("[UDP] " + dmdUdp.remoteIP().toString() + " -> " + tmsg);
@@ -11373,7 +11423,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 314
+#define FW_VERSION_NUM 315
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -14466,6 +14516,91 @@ static void skyStatsFg(Adafruit_GFX &g, int f, void *ctx)
   }
   if (c->hasS) { char cnt[8]; snprintf(cnt, sizeof(cnt), " x%u", (unsigned)c->sn); snprintf(ln, sizeof(ln), "SYS: %.12s%s", c->sname, cnt); skyText(g, 3, 25, 1, display->color565(0, 230, 100), ln); }
 }
+// ---- v315 : widgets RECALBOX (8 challenge, 9 recompenses, 10 sante) sur le ciel ----
+// decalage (px) d'un texte trop long dans une fenetre : pause, defilement, pause, retour
+static int rbwPing(int f, int over)
+{
+  if (over <= 0) return 0;
+  const int t = (f / 2) % (2 * (over + 10));
+  if (t < over + 10) return t < over ? t : over;
+  const int t2 = t - (over + 10); return over - (t2 < over ? t2 : over);
+}
+static void rbwTextFit(Adafruit_GFX &g, int x0, int x1, int f, int y, uint16_t col, const char *t)
+{
+  const int over = (int)strlen(t) * 6 - (x1 - x0);
+  skyTextWin(g, x0, x1, rbwPing(f, over), y, col, t);
+}
+static void skyRbwChFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  (void)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  char b[24];
+  if (g_rbw.days >= 0) { snprintf(b, sizeof(b), "%d%s", g_rbw.days, en ? "D" : "J"); skyText(g, 125 - (int)strlen(b) * 6, 1, 1, g_rbw.days <= 2 ? display->color565(255, 120, 80) : display->color565(190, 215, 255), b); }
+  rbwTextFit(g, 3, 98, f, 1, display->color565(240, 240, 245), g_rbw.chName);
+  const bool pageA = ((f / 60) % 2) == 0 && g_rbw.nTop > 0;   // 3 s le classement, 3 s votre position
+  if (pageA) {
+    const uint16_t med[3] = { 0xFFE0, display->color565(200, 200, 215), display->color565(205, 127, 50) };
+    for (int i = 0; i < g_rbw.nTop; i++) {
+      const int y = 10 + i * 8;
+      b[0] = (char)('1' + i); b[1] = 0; skyText(g, 3, y, 1, med[i], b);
+      skyText(g, 11, y, 1, 0xFFFF, g_rbw.tn[i]);
+      snprintf(b, sizeof(b), "%lu", (unsigned long)g_rbw.ts[i]); skyText(g, 114 - (int)strlen(b) * 6, y, 1, display->color565(140, 240, 255), b);
+      if (g_rbw.tm[i] > 0) skyTri(g, 117, y - 1, true, display->color565(0, 230, 100));
+      else if (g_rbw.tm[i] < 0) skyTri(g, 117, y - 1, false, display->color565(255, 70, 70));
+      else g.drawFastHLine(118, y + 3, 5, display->color565(170, 170, 170));
+    }
+  } else if (g_rbw.rank > 0) {
+    snprintf(b, sizeof(b), "#%d", g_rbw.rank); skyText(g, 4, 11, 3, 0xFFE0, b);
+    skyText(g, 74, 11, 1, display->color565(190, 215, 255), "GG");
+    snprintf(b, sizeof(b), "%d", g_rbw.ggs); skyText(g, 74, 20, 2, display->color565(0, 230, 100), b);
+  } else {
+    skyText(g, 4, 15, 2, display->color565(190, 215, 255), en ? "UNRANKED" : es ? "SIN PUESTO" : "NON CLASSE");
+  }
+}
+static void skyRbwRwFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  (void)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  const int i = (f / 60) % g_rbw.nRw;   // une recompense toutes les 3 s
+  char b[16];
+  skyText(g, 3, 1, 1, 0xFFE0, en ? "TO WIN" : es ? "A GANAR" : "A GAGNER");
+  snprintf(b, sizeof(b), "%d/%d", i + 1, (int)g_rbw.nRw); skyText(g, 125 - (int)strlen(b) * 6, 1, 1, display->color565(190, 215, 255), b);
+  const int bob = (int)lroundf(sinf(f * 0.2f) * 1.0f);
+  const char *k = g_rbw.rk[i];
+  if (!strcmp(k, "BADGE")) {   // medaille et rubans
+    g.fillTriangle(8, 20 + bob, 15, 20 + bob, 9, 31, display->color565(200, 40, 40)); g.fillTriangle(13, 20 + bob, 20, 20 + bob, 19, 31, display->color565(200, 40, 40));
+    g.fillCircle(14, 17 + bob, 8, 0); g.fillCircle(14, 16 + bob, 8, 0xFFE0); g.fillCircle(14, 16 + bob, 5, display->color565(255, 150, 0));
+    g.drawPixel(14, 16 + bob, 0xFFFF); g.drawPixel(13, 16 + bob, 0xFFFF); g.drawPixel(15, 16 + bob, 0xFFFF); g.drawPixel(14, 15 + bob, 0xFFFF); g.drawPixel(14, 17 + bob, 0xFFFF);
+  } else if (!strcmp(k, "AVATAR")) {   // tete et epaules
+    g.fillCircle(15, 38 + bob, 12, 0); g.fillCircle(14, 37 + bob, 12, display->color565(60, 120, 255));
+    g.fillCircle(15, 17 + bob, 6, 0); g.fillCircle(14, 16 + bob, 6, display->color565(255, 210, 160));
+  } else {   // titre : banniere etoilee
+    g.fillRect(6, 11 + bob, 18, 12, 0); g.fillRect(5, 10 + bob, 18, 12, display->color565(150, 70, 220));
+    g.fillTriangle(6, 22 + bob, 24, 22 + bob, 15, 30, 0); g.fillTriangle(5, 21 + bob, 23, 21 + bob, 14, 29, display->color565(150, 70, 220));
+    g.drawPixel(14, 14 + bob, 0xFFE0); g.drawPixel(13, 15 + bob, 0xFFE0); g.drawPixel(14, 15 + bob, 0xFFFF); g.drawPixel(15, 15 + bob, 0xFFE0); g.drawPixel(14, 16 + bob, 0xFFE0); g.drawPixel(12, 17 + bob, 0xFFE0); g.drawPixel(16, 17 + bob, 0xFFE0);
+  }
+  rbwTextFit(g, 32, 125, f, 11, 0xFFE0, g_rbw.rn[i]);
+  rbwTextFit(g, 32, 125, f, 21, display->color565(140, 240, 255), g_rbw.rc[i]);
+}
+static void skyRbwHlFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  (void)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  const char *lab[6] = { "TEMP", en ? "PWR" : "ALIM", en ? "CLK" : es ? "RELO" : "HORL", en ? "NET" : es ? "RED" : "RES", es ? "DISC" : "DISK", "MEM" };
+  for (int i = 0; i < 6; i++) {
+    const int cx = 3 + (i % 3) * 42, cy = 2 + (i / 3) * 10, st = g_rbw.hs[i] - '0';
+    uint16_t c = display->color565(0, 220, 80);
+    if (st == 1) c = ((f / 6) % 2) ? display->color565(255, 170, 0) : display->color565(120, 80, 0);
+    else if (st >= 2) c = ((f / 4) % 2) ? display->color565(255, 40, 40) : display->color565(110, 10, 10);
+    g.fillCircle(cx + 4, cy + 4, 4, 0); g.fillCircle(cx + 3, cy + 3, 3, c);
+    skyText(g, cx + 10, cy, 1, 0xFFFF, lab[i]);
+  }
+  char b[28];
+  const uint16_t ct = display->color565(140, 240, 255);
+  if (g_rbw.temp >= 0) snprintf(b, sizeof(b), "%dC", g_rbw.temp); else snprintf(b, sizeof(b), "--");
+  skyText(g, 3, 24, 1, g_rbw.hs[0] > '0' ? display->color565(255, 150, 60) : ct, b);
+  if (g_rbw.mem >= 0) snprintf(b, sizeof(b), "RAM %d%%", g_rbw.mem); else snprintf(b, sizeof(b), "RAM --");
+  skyText(g, 38, 24, 1, g_rbw.hs[5] > '0' ? display->color565(255, 150, 60) : ct, b);
+  if (g_rbw.disk >= 0) snprintf(b, sizeof(b), "SD %d%%", g_rbw.disk); else snprintf(b, sizeof(b), "SD --");
+  skyText(g, 86, 24, 1, g_rbw.hs[4] > '0' ? display->color565(255, 150, 60) : ct, b);
+}
 // Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
 static bool decoRunWidget(int id, bool preview)
 {
@@ -14530,6 +14665,21 @@ static bool decoRunWidget(int id, bool preview)
     }
     Serial.println("[DECO] widget meteo (" + String(decoDur[5]) + " s)");
     return skyOrSkip("meteo", (unsigned long)decoDur[5] * 1000UL, decoSkyClass(), skyWxFg, nullptr);
+  }
+  if (id == 8) {
+    if (!g_rbw.ch) { Serial.println("[DECO] challenge Recalbox : aucune donnee (script RB absent ou pas de challenge), widget saute"); return true; }
+    Serial.println("[DECO] widget challenge Recalbox (" + String(decoDur[8]) + " s)");
+    return skyOrSkip("challenge", (unsigned long)decoDur[8] * 1000UL, decoSkyClass(), skyRbwChFg, nullptr);
+  }
+  if (id == 9) {
+    if (g_rbw.nRw == 0) { Serial.println("[DECO] recompenses Recalbox : aucune donnee, widget saute"); return true; }
+    Serial.println("[DECO] widget recompenses Recalbox (" + String(decoDur[9]) + " s)");
+    return skyOrSkip("recompenses", (unsigned long)decoDur[9] * 1000UL, decoSkyClass(), skyRbwRwFg, nullptr);
+  }
+  if (id == 10) {
+    if (!g_rbw.hl) { Serial.println("[DECO] sante Recalbox : aucune donnee, widget saute"); return true; }
+    Serial.println("[DECO] widget sante Recalbox (" + String(decoDur[10]) + " s)");
+    return skyOrSkip("sante", (unsigned long)decoDur[10] * 1000UL, decoSkyClass(), skyRbwHlFg, nullptr);
   }
   return true;   // identifiant inconnu : saute
 }
