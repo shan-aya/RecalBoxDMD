@@ -6792,6 +6792,29 @@ static void handleWebConfigPrepareUpload()
   webServer->send(200, "application/json", "{\"reboot\":false}");
 }
 
+// v323 -- envoi TCP a delai d'absence de progres BORNE (2 s) : NetworkClient::write() reessaie 10 x select(1 s) PAR appel (10 a 19 s mesures le 14/10 : « bloc bloque a 0/16205 octets, abandon en 18554 ms »),
+// ce qui GELE loop() entiere (pongs UDP en retard de 19 s, alerte « hors ligne », apercus et pages web qui ne repondent plus, serie muet). send(MSG_DONTWAIT) + notre propre attente : pas de progres pendant
+// stallMs => abandon immediat de la connexion par RST (SO_LINGER 0 : le PCB et ses segments lwIP sont liberes tout de suite, au lieu de rester en retransmission et d'affamer la page suivante).
+static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
+{
+  const int fd = webServer->client().fd();
+  if (fd < 0) return false;
+  size_t done = 0; unsigned long lastProgress = millis();
+  while (done < n) {
+    const int r = send(fd, p + done, n - done, MSG_DONTWAIT);
+    if (r > 0) { done += (size_t)r; lastProgress = millis(); continue; }
+    if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOMEM && errno != ENOBUFS) return false;   // vraie erreur : connexion perdue
+    if (millis() - lastProgress > stallMs) return false;
+    delay(3);
+  }
+  return true;
+}
+static void tcpAbortClient()
+{
+  const int fd = webServer->client().fd();
+  if (fd >= 0) { struct linger lg; lg.l_onoff = 1; lg.l_linger = 0; setsockopt(fd, SOL_SOCKET, SO_LINGER, &lg, sizeof(lg)); }
+  webServer->client().stop();
+}
 static void sendGzipHtml(const uint8_t *content, size_t len)
 {
   // TCP_NODELAY (2026-08-03, test reel iOS Safari : "connexion reseau
@@ -6884,7 +6907,11 @@ static void sendGzipHtml(const uint8_t *content, size_t len)
     // apres validation -- le plus strict, le plus sur pendant cette phase.
     header += "Cache-Control: no-store\r\n";
     header += "Connection: close\r\n\r\n";
-    webServer->sendContent(header);
+    if (!tcpSendAll((const uint8_t *)header.c_str(), header.length(), 2000)) {
+      Serial.println("[WEB] sendGzipHtml: en-tete non envoye (aucun progres en 2 s) -- connexion abandonnee en " + String(millis() - tSendStart) + "ms");
+      tcpAbortClient();
+      return;
+    }
   }
   const size_t CHUNK_SIZE = 1024;
   size_t sentTotal = 0;
@@ -6892,15 +6919,14 @@ static void sendGzipHtml(const uint8_t *content, size_t len)
   while (sentTotal < len)
   {
     size_t toSend = (len - sentTotal < CHUNK_SIZE) ? (len - sentTotal) : CHUNK_SIZE;
-    size_t written = webServer->client().write(content + sentTotal, toSend);
-    if (written < toSend)
+    if (!tcpSendAll(content + sentTotal, toSend, 2000))
     {
-      Serial.println("[WEB] sendGzipHtml: bloc bloque a " + String(sentTotal) + "/" + String(len) + " octets -- connexion coupee");
-      webServer->client().stop();
+      Serial.println("[WEB] sendGzipHtml: bloc bloque a " + String(sentTotal) + "/" + String(len) + " octets -- connexion coupee (RST)");
+      tcpAbortClient();
       stalled = true;
       break;
     }
-    sentTotal += written;
+    sentTotal += toSend;
   }
   Serial.println("[WEB] sendGzipHtml: " + String(stalled ? "abandon" : "termine") + " en " + String(millis() - tSendStart) + "ms (" + String(sentTotal) + "/" + String(len) + " octets)");
 }
