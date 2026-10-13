@@ -20,6 +20,8 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v330 - 2026-10-14 - safe-modify - PLAFOND DES SYSTEMES 160 -> 100 (demande utilisateur : liberer ~4,2 Ko de heap) et TRACABLE : un seul reglage RB_MAX_SYSTEMS (SYS_CACHE_MAX et GAMES_IDX_MAX en derivent, static_assert avec BUCKET_CACHE_MAX), historique 300 -> 160 -> 100 et procedure pour le remonter dans le commentaire du reglage, journaux « [SYSMAX] plafond=... systemes en cache=... » au boot et « [SYSMAX] ATTENTION : cache tronque » si la collection depasse le plafond. FW_VERSION_NUM 329 -> 330.
+// v329 - 2026-10-14 - safe-modify - WIDGET RECOMPENSES : le texte trop long defile 2 fois plus vite (1 px par image = 50 px/s, au lieu de 25 px/s) ; la duree de chaque page s'ajuste. FW_VERSION_NUM 328 -> 329.
 // v328 - 2026-10-14 - safe-modify - BUG REEL (config.ini) : dans handleWebConfigSave(), un commentaire « // v311 » au MILIEU d'une ligne multi-instructions avalait les ecritures de WIDGET_BG, WIDGET_TRIGGER, WIDGET_MAIN_ORDER, WIDGET_ADD_MODE et WIDGET_ADD_COUNT : jamais ecrites depuis la v311, donc le mode « widgets seuls », le declencheur, l'ordre et le nombre d'extras REVENAIENT aux valeurs par defaut au redemarrage (« sauvegarde OK » mais perdue). Corrige + la sauvegarde releve la fin du fichier (first_boot=) avant de repondre OK. FW_VERSION_NUM 327 -> 328.
 // v327 - 2026-10-14 - safe-modify - DUREES PAR DEFAUT des widgets Recalbox : recompenses 30 s (lecture de toutes les pages), challenge 15 s, sante 15 s. FW_VERSION_NUM 326 -> 327.
 // v326 - 2026-10-14 - safe-modify - FONDS D'IMAGE DES WIDGETS EMBARQUES DANS LE FIRMWARE (widget_bg_data.h genere par tools/gen_widget_bg_header.py : 3 fonds Recalbox + 6 fonds de citations + .col, ~72 Ko de flash) : ecrits sur la SD /widgets/quotes/bg/ seulement s'ils sont ABSENTS (jamais d'ecrasement), au premier usage. Plan B si la partition manque de place : les confier au toolkit (voir DECISIONS.md). FW_VERSION_NUM 325 -> 326.
@@ -4157,7 +4159,16 @@ PlaylistGenStatus g_plGenStatus;
 // systemes seulement, ce tableau + ses 2 voisins + gamesIdx reservaient ~24 Ko
 // de heap en permanence. 160 reste > 2x la collection la plus fournie
 // observee ; les lecteurs bornent deja sur SYS_CACHE_MAX (troncature).
-#define SYS_CACHE_MAX 160
+// ================= PLAFOND DU NOMBRE DE SYSTEMES (UN SEUL REGLAGE) =================
+// Historique : 300 (v <= 215) -> 160 (v216) -> 100 (v330, demande utilisateur : gagner du heap ; la collection de reference compte 68-69 systemes).
+// POUR REMONTER LA VALEUR : changer uniquement RB_MAX_SYSTEMS ci-dessous (SYS_CACHE_MAX et GAMES_IDX_MAX en derivent). Cout memoire : ~70 octets par systeme en heap
+// (cles 32 + 2 drapeaux + index jeux 36), soit ~4,2 Ko de gagnes entre 160 et 100. Symptomes d'un plafond TROP BAS (une collection de plus de RB_MAX_SYSTEMS systemes) :
+//   - journal « [GCACHE] index jeux rejete : N systemes (max RB_MAX_SYSTEMS) » au demarrage : plus d'index des jeux (repli sur le chemin sans index, plus lent) ;
+//   - journal « [SYSMAX] ATTENTION : cache _defaults tronque » : les systemes au-dela du plafond n'ont plus leur image par defaut / leurs drapeaux « lent ».
+// Le plafond actif et le nombre de systemes reellement charges sont ecrits au demarrage : « [SYSMAX] plafond=... systemes en cache=... ».
+// DOC : DECISIONS.md (entree « plafond systemes »).
+#define RB_MAX_SYSTEMS 100
+#define SYS_CACHE_MAX RB_MAX_SYSTEMS
 static char (*sysCacheKeys)[32] = nullptr; // SYS_CACHE_MAX x 32 (heap)
 static char *sysCacheVals = nullptr;       // SYS_CACHE_MAX (heap)
 static char *sysCacheSlowVals = nullptr;   // SYS_CACHE_MAX (heap)
@@ -4222,6 +4233,7 @@ char sysDefaultSlowFlag(const String &sysName)
 // pour tout indice i >= BUCKET_CACHE_MAX. 96 reste tres large pour le
 // nombre reel de systemes RecalBox.
 #define BUCKET_CACHE_MAX 96
+static_assert(BUCKET_CACHE_MAX <= RB_MAX_SYSTEMS, "BUCKET_CACHE_MAX doit rester <= RB_MAX_SYSTEMS");
 static const char BUCKET_LETTERS[] = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"; // doit rester synchro avec LETTERS (RecalBoxDMD_tool.py)
 static char (*sysCachePerLetterVals)[BUCKET_COUNT] = nullptr; // BUCKET_CACHE_MAX x 27 (heap)
 
@@ -4343,6 +4355,7 @@ bool loadSysDefaultCache()
 
     sysCacheCount++;
   }
+  if (sysCacheCount >= SYS_CACHE_MAX && f.available()) Serial.println("[SYSMAX] ATTENTION : cache _defaults tronque a " + String(SYS_CACHE_MAX) + " systemes (RB_MAX_SYSTEMS) -- remonter cette valeur dans RecalBox_DMD.ino");
   f.close();
   Serial.println("[CACHE] charge: " + String(sysCacheCount) + " systemes");
   return sysCacheCount > 0;
@@ -4486,7 +4499,7 @@ void buildSysDefaultCache()
 // v216 -- 300 -> 160, meme raison que SYS_CACHE_MAX (36 o/entree : ~5 Ko
 // liberes en fonctionnement normal). Un games_cache.bin au-dela est rejete
 // en bloc par loadGamesIndex() (repli sur le chemin sans index, deja gere).
-#define GAMES_IDX_MAX 160
+#define GAMES_IDX_MAX RB_MAX_SYSTEMS   // v330 : voir RB_MAX_SYSTEMS (plafond unique)
 #define NB_IDX        703   // 1 + 26*27
 
 struct GamesSysIdx { char sysName[32]; uint32_t offset; };
@@ -11539,7 +11552,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 328
+#define FW_VERSION_NUM 330
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12624,6 +12637,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   } else {
     Serial.println("[GCACHE] reboot cible mode config -- cache jeux saute");
   }
+  Serial.println("[SYSMAX] plafond=" + String(RB_MAX_SYSTEMS) + " systemes en cache=" + String(sysCacheCount) + " index jeux=" + String(gamesIdxCount));
   Serial.println("[BOOT] apres chargement caches, heap libre=" + String(ESP.getFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()));
 
   // Boot silencieux (info=0): le titre (splash) reste affiche, le sablier coin
@@ -14737,12 +14751,12 @@ static void skyRbwChFg(Adafruit_GFX &g, int f, void *ctx)
 }
 // v324 -- recompenses : chaque page dure au moins 8 s (2 s de pause, defilement du texte trop long a 25 px/s, 3 s de pause finale) au lieu de 3 s ; la duree du widget couvre toutes les pages
 static int rbwRwOver(int i) { const int a = (int)strlen(g_rbw.rn[i]) * 6 - 93, c = (int)strlen(g_rbw.rc[i]) * 6 - 93; const int o = a > c ? a : c; return o > 0 ? o : 0; }
-static int rbwRwPageFrames(int i) { const int pf = 40 + 2 * rbwRwOver(i) + 60; return pf < 160 ? 160 : pf; }
+static int rbwRwPageFrames(int i) { const int pf = 40 + rbwRwOver(i) + 60; return pf < 160 ? 160 : pf; }   // v329 : defilement 1 px / image (50 px/s) au lieu de 25 px/s
 static int rbwRwTotalFrames() { int t = 0; for (int i = 0; i < g_rbw.nRw; i++) t += rbwRwPageFrames(i); return t < 1 ? 1 : t; }
 static void rbwFitLocal(Adafruit_GFX &g, int x0, int x1, int fl, int y, uint16_t col, const char *t)
 {
   const int over = (int)strlen(t) * 6 - (x1 - x0); int off = 0;
-  if (over > 0) { off = (fl - 40) / 2; if (off < 0) off = 0; if (off > over) off = over; }
+  if (over > 0) { off = fl - 40; if (off < 0) off = 0; if (off > over) off = over; }
   skyTextWin(g, x0, x1, off, y, col, t);
 }
 static void skyRbwRwFg(Adafruit_GFX &g, int f, void *ctx)
