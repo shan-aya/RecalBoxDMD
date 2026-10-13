@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# make_plaquette_7.py -- plaquette publicitaire n°7 (1920x1080, FR / EN / ES) : UNIQUEMENT les nouvelles fonctions depuis la v2.0
+# make_plaquette_7.py -- plaquette publicitaire n°8 (la n°7 existe deja : mode Recalbox natif) (1920x1080, FR / EN / ES) : UNIQUEMENT les nouvelles fonctions depuis la v2.0
 # (widgets, melange playlist + widgets, plusieurs Recalbox, bouton physique). Meme esprit que la plaquette n°6.
 # Prerequis : python promo_widgets.py (rendus simules dans ../medias/widgets). Sortie : promo_assets/marketing/plaquette_7_widgets_<lang>.png
 import os
@@ -127,7 +127,7 @@ def build(lang):
     d.text((Wd // 2, 1021), "shan-aya.github.io/RecalBoxDMD", font=F(MONO_B, 26), fill=(255, 180, 90), anchor="mm")
     d.text((Wd // 2, 1048), T["foot"], font=F(MONO, 13), fill=DIM, anchor="mm")
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, "plaquette_7_widgets_%s.png" % lang); bg.save(path); print("ok", path)
+    path = os.path.join(OUT, "plaquette_8_widgets_%s.png" % lang); bg.save(path); print("ok", path)
 
 if __name__ == "__main__":
     for l in ("fr", "en", "es"): build(l)
