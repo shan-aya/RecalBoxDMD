@@ -9,6 +9,7 @@
 // v299 - 2026-10-13 - safe-modify - WIDGETS SEULS (sans playlist) : reglage « Fond » (DECO_BG / WIDGET_BG, page Widgets) ; en mode widgets seuls resumePlaylist() et openNextGif() n'ouvrent plus aucun GIF (MODE_BLACK), et le case MODE_BLACK de loop() enchaine runDecoSequence() en continu (garde-fou 600 ms) tant que ni jeu (pngDrawn), ni page web (g_sdOpInProgress), ni commande MQTT n'occupent l'ecran ; le declencheur GIFs/minutes est masque et ignore. FW_VERSION_NUM 298 -> 299. Test.
 // v300 - 2026-10-13 - safe-modify - (1) LIQUIDE : 6 TYPES tires a chaque lancement (eau teintee, huile, sirop, miel, cire fondue, mercure) avec couleur, viscosite, agitation, gouttelettes ET inclinaison / vitesse / pauses propres (miel : forte pente, bascules tres lentes) ; (2) LAVA LAMP : ambiance 8 (couleurs de l'huile et de la cire au choix ou au hasard, DECO_LAVA_OIL/WAX) et theme d'horloge 14 « Lava » (15 themes, masque 0x7FFF, couleurs slot 4) ; temperature de l'huile croissante : cire plus elastique, excroissances plus hautes, pincements plus frequents ; moteur = metaballs calcules ligne par ligne, sans tampon ; (3) page Horloge : ligne de COULEURS adaptee au theme previsualise (Neon = chiffres ; ambiants = animation + chiffres), AUTO (aleatoire lisible) / RAZ, appliquee en direct, synchronisee avec la page Couleurs ; FW_VERSION_NUM 299 -> 300. Test.
 // v302 - 2026-10-13 - safe-modify - WIDGETS EMBELLIS (1) : fond « CIEL » commun anime (moment de la journee x meteo : degrade horaire, soleil / lune en arc, etoiles, nuages, pluie, neige, brume, orage + eclairs ; canevas 128x32 = 8 Ko de tas, recopie d'un bloc toutes les 50 ms ; meteo injoignable = ciel clair avec soleil le jour / lune la nuit) ; widget METEO sur le ciel, temperature en grand et mini / maxi avec fleches bas (cyan) / haut (orange) ; widget DATE en carte calendrier blanche (date noire, rouge le dimanche, verte + nom de la fete les jours feries) sur le ciel ; compte a rebours anime (nombre qui defile, etincelles, feu d'artifice le jour J) ; apercu hors ligne tools/widget_preview.py. FW_VERSION_NUM 300 -> 302. Test.
+// v303 - 2026-10-13 - safe-modify - WIDGETS EMBELLIS (2) : le fond CIEL est applique aux widgets COMPTE A REBOURS (nombre qui defile, unite qui respire, etincelles ; « AUJOURD'HUI » en pas serre 11 px donc 121 px : plus rogne ; feu d'artifice le jour J), EPHEMERIDE (halo de lune qui respire, fleches lever / coucher, heure du jour donnee par le ciel) et STATISTIQUES (compteurs qui montent de 0 a leur valeur) ; repli fixe conserve si le tas est insuffisant. FW_VERSION_NUM 302 -> 303. Test.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
 // v293 - 2026-10-13 - safe-modify - LIQUIDE REFAIT (retour utilisateur : « le DMD a un pivot central, s'incline a gauche, tout le liquide s'ecoule vers la gauche avec remous, rebond et gouttes ; apres un delai aleatoire il s'incline vers la droite... ; le liquide ressemble a de l'huile coloree dans de l'eau transparente ») : equations de SAINT-VENANT 1D (profondeur d[x] >= 0 et debit aux faces, parois etanches a gauche et a droite, fond plat, volume conserve, 4 sous-pas par image) avec une acceleration laterale de bascule +/-0,06 qui s'inverse apres un delai aleatoire de 2,5 a 7 s (rampe de 1,2 s) -> l'huile s'entasse contre la paroi basse (profondeur jusqu'a ~22 px), rebondit en vagues, projette des gouttes d'huile (gravite lente, derive vers le cote bas). Simulation hors ligne : volume 1 152 constant, profondeur max 23. Rendu : fond « eau » bleu nuit transparent, huile d'une couleur tiree au hasard (ambre, magenta, emeraude, azur, corail) avec degrade et crete claire. FW_VERSION_NUM 292 -> 293. Test.
@@ -11357,7 +11358,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 302
+#define FW_VERSION_NUM 303
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12940,8 +12941,8 @@ static bool decoDrawCountdown()
     const char *w = (days == 0) ? (en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI") : (en ? "TOMORROW" : es ? "MANANA" : "DEMAIN");
     display->setTextSize(2);
     display->setTextColor(days == 0 ? display->color565(0, 255, 120) : 0xFFE0);
-    int x = (128 - (int)strlen(w) * 12) / 2; if (x < 0) x = 0;
-    display->setCursor(x, 13); display->print(w);
+    const int adv = ((int)strlen(w) * 12 > 124) ? 11 : 12; int x = (128 - (int)strlen(w) * adv) / 2; if (x < 0) x = 0;   // v303 : pas serre si trop large
+    for (const char *pc = w; *pc; pc++) { display->drawChar(x, 13, (unsigned char)*pc, days == 0 ? display->color565(0, 255, 120) : 0xFFE0, 0, 2); x += adv; }
   } else {
     char nb[8]; snprintf(nb, sizeof(nb), "%ld", days);
     const char *lb = en ? "DAYS" : es ? "DIAS" : "JOURS";
@@ -14135,6 +14136,127 @@ static void skyDateFg(Adafruit_GFX &g, int f, void *ctx)
   if (hol) { snprintf(line2, sizeof(line2), "%.14s", hol); skyText(g, 42, 24, 1, display->color565(120, 255, 150), line2); }
   else { snprintf(line2, sizeof(line2), "%s%d - %d", en ? "WK" : "S", decoIsoWeek(t), t.tm_year + 1900); skyText(g, 42, 24, 1, display->color565(230, 230, 240), line2); }
 }
+// ---- v303 : COMPTE A REBOURS, EPHEMERIDE et STATISTIQUES sur le ciel ----
+// texte 5x7 a l'echelle `size` avec un pas de `adv` pixels (pas serre : « AUJOURD'HUI » tient en 121 px au lieu de 132) et ombre portee
+static void skyTextTight(Adafruit_GFX &g, int x, int y, int size, int adv, uint16_t col, const char *t)
+{
+  g.setTextWrap(false);
+  for (int pass = 0; pass < 2; pass++) { int xx = x; for (const char *p = t; *p; p++) { g.drawChar(xx + (pass ? 0 : 1), y + (pass ? 0 : 1), (unsigned char)*p, pass ? col : 0, pass ? col : 0, size); xx += adv; } }
+}
+static void skyTri(Adafruit_GFX &g, int x, int y, bool up, uint16_t col)   // petit triangle 7 x 6 (haut / bas) avec ombre
+{
+  if (up) { g.fillTriangle(x + 4, y + 1, x + 1, y + 7, x + 7, y + 7, 0); g.fillTriangle(x + 3, y, x, y + 6, x + 6, y + 6, col); }
+  else    { g.fillTriangle(x + 1, y + 1, x + 7, y + 1, x + 4, y + 7, 0); g.fillTriangle(x, y, x + 6, y, x + 3, y + 6, col); }
+}
+// -- compte a rebours --
+struct SkyCdCtx { long days; char name[16]; char ds[8]; };
+struct CdPt { float x, y, vx, vy; uint8_t life; uint16_t col; };
+static CdPt s_cdPts[40]; static int s_cdNextBurst = 8;
+static void skyCountFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  const SkyCdCtx *c = (const SkyCdCtx *)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  if (f == 0) { for (int i = 0; i < 40; i++) s_cdPts[i].life = 0; s_cdNextBurst = 8; }
+  skyText(g, 3, 1, 1, display->color565(240, 240, 245), c->name);
+  skyText(g, 125 - 5 * 6, 1, 1, display->color565(190, 190, 205), c->ds);
+  if (c->days <= 1) {
+    const char *w = (c->days == 0) ? (en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI") : (en ? "TOMORROW" : es ? "MANANA" : "DEMAIN");
+    const int len = (int)strlen(w), adv = (len * 12 > 124) ? 11 : 12, x = (128 - len * adv) / 2;
+    skyTextTight(g, x < 0 ? 0 : x, 13, 2, adv, c->days == 0 ? display->color565(0, 255, 120) : 0xFFE0, w);
+    if (f >= s_cdNextBurst) {   // salve de feu d'artifice : 14 particules
+      s_cdNextBurst = f + (int)random(10, 20);
+      const float bx = random(14, 114), by = random(4, 22); const uint16_t cc = display->color565((uint8_t)random(120, 256), (uint8_t)random(60, 256), (uint8_t)random(60, 256));
+      int placed = 0;
+      for (int i = 0; i < 40 && placed < 14; i++) if (!s_cdPts[i].life) { const float an = placed * 6.2832f / 14.0f + random(0, 40) / 100.0f, sp = 0.9f + random(0, 90) / 100.0f; s_cdPts[i] = {bx, by, cosf(an) * sp, sinf(an) * sp * 0.8f, (uint8_t)random(12, 22), cc}; placed++; }
+    }
+  } else {
+    float p = f / 20.0f; if (p > 1.0f) p = 1.0f; const float e = 1.0f - (1.0f - p) * (1.0f - p) * (1.0f - p);   // le nombre « defile » de 0 a sa valeur, freinage progressif
+    char nbF[8]; snprintf(nbF, sizeof(nbF), "%ld", c->days);
+    const char *lb = en ? "DAYS" : es ? "DIAS" : "JOURS";
+    const int wn = (int)strlen(nbF) * 18, wl = (int)strlen(lb) * 12, total = wn + 6 + wl; int x0 = (128 - total) / 2; if (x0 < 0) x0 = 0;
+    char nb[8]; snprintf(nb, sizeof(nb), "%ld", (long)lroundf(c->days * e));
+    skyText(g, x0 + wn - (int)strlen(nb) * 18, 10, 3, 0xFFE0, nb);
+    const float br = 0.5f + 0.5f * sinf(f * 0.15f);   // l'unite respire
+    skyText(g, x0 + wn + 6, 16, 2, display->color565((uint8_t)(120 + 135 * br), 255, 255), lb);
+    if (p >= 1.0f) for (int k = 0; k < 3; k++) { const int sx = x0 + (int)random(0, wn), sy = 10 + (int)random(0, 22); g.drawPixel(sx, sy, 0xFFFF); if (random(0, 3) == 0) { g.drawPixel(sx + 1, sy, 0xFFFF); g.drawPixel(sx - 1, sy, 0xFFFF); g.drawPixel(sx, sy + 1, 0xFFFF); g.drawPixel(sx, sy - 1, 0xFFFF); } }
+  }
+  for (int i = 0; i < 40; i++) if (s_cdPts[i].life) {
+    CdPt &q = s_cdPts[i]; q.x += q.vx; q.y += q.vy; q.vy += 0.07f; q.life--;
+    const int px = (int)lroundf(q.x), py = (int)lroundf(q.y);
+    if (px >= 0 && px < 128 && py >= 0 && py < 32) g.drawPixel(px, py, q.life < 5 ? display->color565(90, 90, 90) : q.col);
+  }
+}
+// -- ephemeride --
+struct SkyEphCtx { bool ok, polarDay, south; struct tm a, c; int dl, illum; double age; char pl[16]; };
+static bool decoEphCompute(void *ep)   // void * : prototypes generes avant les struct
+{
+  SkyEphCtx &e = *(SkyEphCtx *)ep;
+  if (decoLat == 0.0f && decoLon == 0.0f) return false;
+  time_t now; time(&now); struct tm tl; localtime_r(&now, &tl); if (tl.tm_year < 100) return false;
+  time_t rise = 0, set = 0; e.polarDay = false; e.ok = decoSunTimes(decoLat, decoLon, now, rise, set, e.polarDay);
+  const double SYN = 29.530588853; e.age = fmod((double)now / 86400.0 + 2440587.5 - 2451550.1, SYN); if (e.age < 0) e.age += SYN;
+  e.illum = (int)(((1.0 - cos(2.0 * M_PI * e.age / SYN)) / 2.0) * 100.0 + 0.5); e.south = (decoLat < 0);
+  if (e.ok) { localtime_r(&rise, &e.a); localtime_r(&set, &e.c); e.dl = (int)((set - rise) / 60); }
+  String pl = decoPlace; if (pl.length() > 15) pl = pl.substring(0, 15); pl.toUpperCase(); strncpy(e.pl, pl.c_str(), sizeof(e.pl) - 1); e.pl[sizeof(e.pl) - 1] = 0;
+  return true;
+}
+static void skyEphFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  const SkyEphCtx *e = (const SkyEphCtx *)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  const char *sRise = en ? "SUNRISE" : es ? "SALIDA" : "LEVER", *sSet = en ? "SUNSET" : es ? "OCASO" : "COUCHER", *sMoon = en ? "MOON" : es ? "LUNA" : "LUNE";
+  const float pu = 0.5f + 0.5f * sinf(f * 0.1f);   // halo qui respire autour de la lune
+  g.drawCircle(15, 16, 15, display->color565((uint8_t)(40 + 50 * pu), (uint8_t)(38 + 45 * pu), (uint8_t)(20 + 25 * pu)));
+  const double SYN = 29.530588853, th = 2.0 * M_PI * e->age / SYN; const bool waxing = e->age < SYN / 2.0;
+  const uint16_t lit = display->color565(255, 240, 180), dark = display->color565(30, 30, 40);
+  for (int dy = -13; dy <= 13; dy++) {
+    const int w = (int)(sqrt((double)(13 * 13 - dy * dy)) + 0.5), t = (int)(w * cos(th) + (cos(th) >= 0 ? 0.5 : -0.5));
+    for (int dx = -w; dx <= w; dx++) { bool on = waxing ? (dx >= t) : (dx <= -t); if (e->south) on = waxing ? (dx <= -t) : (dx >= t); g.drawPixel(15 + dx, 16 + dy, on ? lit : dark); }
+  }
+  char b[28];
+  skyText(g, 36, 1, 1, display->color565(235, 235, 245), e->pl);
+  if (e->ok) {
+    skyTri(g, 36, 10, true, 0xFFE0);
+    snprintf(b, sizeof(b), "%s %02d:%02d", sRise, e->a.tm_hour, e->a.tm_min); skyText(g, 46, 9, 1, 0xFFE0, b);
+    skyTri(g, 36, 18, false, display->color565(255, 150, 40));
+    snprintf(b, sizeof(b), "%s %02d:%02d", sSet, e->c.tm_hour, e->c.tm_min); skyText(g, 46, 17, 1, display->color565(255, 150, 40), b);
+    snprintf(b, sizeof(b), "%dH%02d  %s %d%%", e->dl / 60, e->dl % 60, sMoon, e->illum); skyText(g, 36, 25, 1, display->color565(140, 240, 255), b);
+  } else {
+    skyText(g, 36, 12, 1, 0xFFE0, e->polarDay ? (en ? "POLAR DAY" : es ? "DIA POLAR" : "JOUR POLAIRE") : (en ? "POLAR NIGHT" : es ? "NOCHE POLAR" : "NUIT POLAIRE"));
+    snprintf(b, sizeof(b), "%s %d%%", sMoon, e->illum); skyText(g, 36, 25, 1, display->color565(140, 240, 255), b);
+  }
+}
+// -- statistiques --
+struct SkyStCtx { uint16_t today; uint32_t total; bool hasG, hasS; char gname[24], sname[24]; uint16_t gn, sn; };
+static bool decoStatsCompute(void *cp)
+{
+  SkyStCtx &c = *(SkyStCtx *)cp;
+  if (s_st.total == 0) return false;
+  const int dk = decoStatsDayKey(); c.today = (dk >= 0 && s_st.day == dk) ? s_st.today : 0; c.total = s_st.total;
+  int bg = -1, bs = -1; uint16_t gn = 0, sn = 0;
+  for (int i = 0; i < STAT_GAMES; i++) if (s_st.g[i].name[0] && s_st.g[i].n > gn) { gn = s_st.g[i].n; bg = i; }
+  for (int i = 0; i < STAT_SYS; i++)   if (s_st.s[i].name[0] && s_st.s[i].n > sn) { sn = s_st.s[i].n; bs = i; }
+  c.hasG = bg >= 0; c.hasS = bs >= 0; c.gn = gn; c.sn = sn;
+  if (c.hasG) { strncpy(c.gname, s_st.g[bg].name, sizeof(c.gname) - 1); c.gname[sizeof(c.gname) - 1] = 0; }
+  if (c.hasS) { strncpy(c.sname, s_st.s[bs].name, sizeof(c.sname) - 1); c.sname[sizeof(c.sname) - 1] = 0; }
+  return true;
+}
+static void skyStatsFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  const SkyStCtx *c = (const SkyStCtx *)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  float p = f / 20.0f; if (p > 1.0f) p = 1.0f; const float e = 1.0f - (1.0f - p) * (1.0f - p);   // les compteurs montent de 0 a leur valeur
+  char ln[32];
+  snprintf(ln, sizeof(ln), "%s : %u", en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI", (unsigned)lroundf(c->today * e));
+  skyText(g, 3, 1, 1, 0xFFE0, ln);
+  snprintf(ln, sizeof(ln), "TOTAL : %lu", (unsigned long)lroundf(c->total * e));
+  skyText(g, 3, 9, 1, display->color565(140, 240, 255), ln);
+  const char *lg = en ? "GAME" : es ? "JUEGO" : "JUEGO"; if (!en && !es) lg = "JEU";
+  if (c->hasG) {
+    char cnt[8]; snprintf(cnt, sizeof(cnt), " x%u", (unsigned)c->gn);
+    int room = 20 - (int)strlen(lg) - 2 - (int)strlen(cnt); if (room < 4) room = 4;
+    char nm[28]; strncpy(nm, c->gname, sizeof(nm) - 1); nm[sizeof(nm) - 1] = 0; if ((int)strlen(nm) > room) nm[room] = 0;
+    snprintf(ln, sizeof(ln), "%s: %s%s", lg, nm, cnt); skyText(g, 3, 17, 1, 0xFFFF, ln);
+  }
+  if (c->hasS) { char cnt[8]; snprintf(cnt, sizeof(cnt), " x%u", (unsigned)c->sn); snprintf(ln, sizeof(ln), "SYS: %.12s%s", c->sname, cnt); skyText(g, 3, 25, 1, display->color565(0, 230, 100), ln); }
+}
 // Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
 static bool decoRunWidget(int id, bool preview)
 {
@@ -14153,15 +14275,25 @@ static bool decoRunWidget(int id, bool preview)
     return done;
   }
   if (id == 2) {
-    if (!decoDrawEphemeris()) { Serial.println("[DECO] ephemeride : position ou heure non definie, widget saute"); return true; }
+    static SkyEphCtx ec;
+    if (!decoEphCompute(&ec)) { Serial.println("[DECO] ephemeride : position ou heure non definie, widget saute"); return true; }
     Serial.println("[DECO] widget ephemeride (" + String(decoDur[2]) + " s)");
+    { const int r = decoSkyRun((unsigned long)decoDur[2] * 1000UL, preview, decoSkyClass(), skyEphFg, &ec);   // v303 : ephemeride sur le ciel
+      if (r >= 0) { display->clearScreen(); return r == 1; } }
+    decoDrawEphemeris();
     const bool done = decoWait((unsigned long)decoDur[2] * 1000UL, preview);
     display->clearScreen();
     return done;
   }
   if (id == 3) {
-    if (!decoDrawCountdown()) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
-    Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
+    { int idx, ey, em, ed; long days;
+      if (!decoPickEvent(idx, days, ey, em, ed)) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
+      static SkyCdCtx cc; cc.days = days; String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 14) nm = nm.substring(0, 14); strncpy(cc.name, nm.c_str(), sizeof(cc.name) - 1); cc.name[sizeof(cc.name) - 1] = 0;
+      if (uiLanguage == "en") snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", em, ed); else snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", ed, em);
+      Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
+      const int r = decoSkyRun((unsigned long)decoDur[3] * 1000UL, preview, decoSkyClass(), skyCountFg, &cc);   // v303 : decompte sur le ciel
+      if (r >= 0) { display->clearScreen(); return r == 1; } }
+    if (!decoDrawCountdown()) return true;
     const bool done = decoCountAnimate((unsigned long)decoDur[3] * 1000UL, preview);   // v301 : decompte anime
     display->clearScreen();
     return done;
@@ -14179,8 +14311,12 @@ static bool decoRunWidget(int id, bool preview)
     }
     return true;
   }  if (id == 6) {
-    if (!decoDrawStats()) { Serial.println("[DECO] statistiques : aucune partie enregistree, widget saute"); return true; }
+    static SkyStCtx sc;
+    if (!decoStatsCompute(&sc)) { Serial.println("[DECO] statistiques : aucune partie enregistree, widget saute"); return true; }
     Serial.println("[DECO] widget statistiques (" + String(decoDur[6]) + " s)");
+    { const int r = decoSkyRun((unsigned long)decoDur[6] * 1000UL, preview, decoSkyClass(), skyStatsFg, &sc);   // v303 : statistiques sur le ciel
+      if (r >= 0) { display->clearScreen(); return r == 1; } }
+    decoDrawStats();
     const bool done = decoWait((unsigned long)decoDur[6] * 1000UL, preview);
     display->clearScreen();
     return done;
