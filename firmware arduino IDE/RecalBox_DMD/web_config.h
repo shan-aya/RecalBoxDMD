@@ -5991,6 +5991,15 @@ static void handleWebConfigUploadFile()
 
 static void handleWebConfigSave()
 {
+  // v317 -- GARDE-FOU « page non chargee » : une page dont le chargement (/load) a echoue renvoie TOUS ses champs vides ; l'enregistrer effacait le WiFi (wifi_enabled=0, SSID vide)
+  // et le DMD ne rejoignait plus le reseau ni ne montait l'AP (incident du 13/10). Un SSID ou une playlist VIDES envoyes alors qu'une valeur est configuree = signature d'une page vide : refus,
+  // rien n'est modifie. Pour vraiment effacer le SSID, envoyer wifi_clear=1.
+  if ((webServer->hasArg("wifi_ssid") && webServer->arg("wifi_ssid").length() == 0 && wifiSSID.length() > 0 && !webServer->hasArg("wifi_clear"))
+      || (webServer->hasArg("playlist") && webServer->arg("playlist").length() == 0 && playlistName.length() > 0)) {
+    Serial.println("[WEB] /save refuse : champs WiFi / playlist vides alors qu'une valeur est configuree (page non chargee ?)");
+    webServer->send(409, "text/plain", "ERR: la page n'a pas charge la configuration (champs vides) - rien enregistre, rechargez la page");
+    return;
+  }
   // "brightness" n'est plus obligatoire : chaque page (BASIC/NETWORK/CLOCK/
   // MEDIA) n'envoie que SES propres champs a /save -- l'exiger fait echouer
   // la sauvegarde depuis toutes les pages sauf BASIC.
