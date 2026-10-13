@@ -13144,8 +13144,8 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     for (int x = 0; x < W; x++) isGap[x] = false;
     memset(g, 0, W * GH / 2);
     const int T = vis + (int)random(14, 27);   // epaisseur totale de la reserve (une grande partie hors ecran)
-    const float p1 = random(0, 628) / 100.0f, p2 = random(0, 628) / 100.0f, a1 = random(20, 45) / 10.0f, a2 = random(5, 15) / 10.0f, bt = random(40, 85) / 10.0f; const int off = (int)random(0, 4);
-    for (int gy = SY - T; gy < SY; gy++) for (int x = 0; x < W; x++) {   // zones : bandes de 4 a 8,5 lignes, frontieres ondulees douces
+    const float p1 = random(0, 628) / 100.0f, p2 = random(0, 628) / 100.0f, a1 = random(20, 45) / 10.0f, a2 = random(5, 12) / 10.0f, bt = random(80, 150) / 10.0f; const int off = (int)random(0, 4);
+    for (int gy = SY - T; gy < SY; gy++) for (int x = 0; x < W; x++) {   // zones : bandes de 8 a 15 lignes, frontieres ondulees douces
       const float v = gy + a1 * sinf(x * 0.045f + p1) + a2 * sinf(x * 0.13f + p2) + 40.0f;
       const int c = 1 + ((int)(v / bt) + off) % 4;
       put(x, gy, c); dr(x, gy, c);
@@ -13159,14 +13159,14 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   const unsigned long t0 = millis(); unsigned long last = 0;
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) { free(g); return false; }
-    if (millis() - last < 22) { delay(2); continue; }
+    if (millis() - last < 30) { delay(2); continue; }
     last = millis(); frame++;
     // 1) derive en pente douce : le grain de surface glisse d'une colonne vers la breche active la plus proche si la colonne voisine (cote breche) est plus basse
     for (int x = 0; x < W; x++) { int t = 0; while (t < SY && get(x, t) == 0) t++; hgt[x] = (uint8_t)(SY - t); }
     for (int d = 1; d < 128; d++) for (int k = 0; k < ng; k++) for (int side = 0; side < 2; side++) {
       if (dead[k]) continue;
       const int x = side ? xgs[k] + d : xgs[k] - d, s = side ? -1 : 1;
-      if (x < 0 || x >= W || near[x] != k || hgt[x] == 0 || random(0, 100) >= 70) continue;
+      if (x < 0 || x >= W || near[x] != k || hgt[x] == 0 || random(0, 100) >= 40) continue;
       const int xt = x + s, ty = SY - hgt[x];
       if (xt == xgs[k]) {   // dans la breche : il tombe
         if (get(xt, SY) == 0) { const int c = get(x, ty); put(x, ty, 0); dr(x, ty, 0); put(xt, SY, c); dr(xt, SY, c); hgt[x]--; }
@@ -13176,7 +13176,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
       }
     }
     // 2) chute / eboulement (2 passes par image : les filets tombent vite) ; sous l'etagere seules les breches sont franchissables
-    for (int pass = 0; pass < 2; pass++) {
+    for (int pass = 0; pass < 1; pass++) {
       const bool ltr = ((frame + pass) & 1);
       for (int y = GH - 2; y >= 0; y--) for (int xi = 0; xi < W; xi++) {
         const int x = ltr ? xi : W - 1 - xi, c = get(x, y);
