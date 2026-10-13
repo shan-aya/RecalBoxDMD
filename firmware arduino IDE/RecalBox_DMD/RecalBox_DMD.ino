@@ -13117,11 +13117,8 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   memset(g, 0, W * GH / 2);   // 4 bits par cellule : 0 = vide, 1..4 = couleur de la palette ; ligne gy visible a l'ecran en y = gy - 32
   auto get = [&](int x, int y) -> int { const int i = y * W + x; const uint8_t b = g[i >> 1]; return (i & 1) ? (b >> 4) : (b & 15); };
   auto put = [&](int x, int y, int c) { const int i = y * W + x; uint8_t &b = g[i >> 1]; b = (i & 1) ? (uint8_t)((b & 0x0F) | (c << 4)) : (uint8_t)((b & 0xF0) | c); };
-  static const uint8_t PAL[4][4][3] = {
-    {{238, 236, 228}, {150, 150, 158}, {62, 62, 72}, {205, 160, 92}},     // pierre : blanc, gris, anthracite, ochre
-    {{245, 205, 145}, {205, 95, 55}, {118, 58, 40}, {250, 236, 208}},     // couchant
-    {{60, 175, 165}, {232, 238, 228}, {28, 70, 124}, {222, 192, 120}},    // mer
-    {{150, 92, 178}, {242, 232, 252}, {68, 48, 112}, {236, 170, 92}}};    // violet
+  static const uint8_t PAIR[6][2][3] = {{{245, 245, 245}, {60, 60, 70}}, {{0, 80, 255}, {255, 30, 30}}, {{255, 220, 0}, {130, 0, 200}},
+                                        {{0, 200, 70}, {255, 0, 140}}, {{0, 220, 255}, {255, 110, 0}}, {{255, 255, 255}, {0, 90, 255}}};   // paires TRES contrastees : blanc/anthracite, bleu/rouge, jaune/violet, vert/magenta, cyan/orange, blanc/bleu
   uint16_t col[5]; col[0] = 0;
   int SY = 37, ng = 1, xgs[GMAX], blk[GMAX], idle = 0; bool dead[GMAX]; unsigned frame = 0;
   uint8_t hgt[128], near[128]; bool isGap[128];
@@ -13138,9 +13135,8 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     recomputeNear();
   };
   auto newReserve = [&]() {
-    const uint8_t (*pl)[3] = PAL[random(0, 4)];
-    const int ca = (int)random(0, 4), cb2 = (ca + 2) % 4;   // DEUX couleurs seulement : une entree de la palette et sa « opposee » (contraste)
-    col[1] = display->color565(pl[ca][0], pl[ca][1], pl[ca][2]); col[2] = display->color565(pl[cb2][0], pl[cb2][1], pl[cb2][2]); col[3] = col[1]; col[4] = col[2];
+    const uint8_t (*pl)[3] = PAIR[random(0, 6)];   // DEUX couleurs seulement, tranchees
+    col[1] = display->color565(pl[0][0], pl[0][1], pl[0][2]); col[2] = display->color565(pl[1][0], pl[1][1], pl[1][2]); col[3] = col[1]; col[4] = col[2];
     const int vis = (int)random(5, 8); SY = 32 + vis;
     for (int x = 0; x < W; x++) isGap[x] = false;
     memset(g, 0, W * GH / 2);

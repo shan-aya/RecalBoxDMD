@@ -3223,9 +3223,9 @@ function buildRows(){
       const qs=document.createElement('summary');qs.style.cssText='cursor:pointer;font-size:12px;color:#eee;padding:8px 12px;border:1px solid #555;border-radius:6px;background:#222;white-space:nowrap;list-style:none';
       const qd=document.createElement('div');qd.style.cssText='position:absolute;z-index:5;top:100%;left:0;margin-top:2px;min-width:100%;display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto;background:#222;border:1px solid #555;border-radius:6px;padding:6px 10px;white-space:nowrap';
       const sel=(V.deco_qtheme||'').split(',').filter(Boolean);
-      const qsum=function(){const k=qd.querySelectorAll('input:checked');qs.textContent=k.length===0?tr('q_all'):(k.length===1?k[0].dataset.n:tr('q_n').replace('{n}',k.length));};
-      QT.forEach(function(n){const lb=document.createElement('label');lb.style.cssText='display:flex;align-items:center;gap:5px;font-size:11px;color:#eee;margin:0';
-        const cb=document.createElement('input');cb.type='checkbox';cb.dataset.n=n;cb.checked=sel.indexOf(n)>=0;cb.style.cssText='flex:0 0 12px;width:12px;height:12px;min-width:0;margin:0';
+      const qsum=function(){const k=qd.querySelectorAll('input:checked');qs.textContent=(k.length===0?tr('q_all'):(k.length===1?k[0].dataset.n:tr('q_n').replace('{n}',k.length)))+'  \u25BE';};
+      QT.forEach(function(n){const lb=document.createElement('label');lb.style.cssText='flex:0 0 auto;display:flex;align-items:center;gap:5px;font-size:11px;line-height:14px;color:#eee;margin:0;padding:0';
+        const cb=document.createElement('input');cb.type='checkbox';cb.dataset.n=n;cb.checked=sel.indexOf(n)>=0;cb.style.cssText='flex:0 0 12px;width:12px;height:12px;min-width:0;margin:0;padding:0';
         cb.onchange=function(){V.deco_qtheme=Array.from(qd.querySelectorAll('input:checked')).map(function(e){return e.dataset.n;}).join(',');qsum();};
         lb.appendChild(cb);lb.appendChild(document.createTextNode(n));qd.appendChild(lb);});
       qb.appendChild(qs);qb.appendChild(qd);qsum();
