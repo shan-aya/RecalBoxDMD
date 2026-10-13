@@ -20,7 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
-// v325 - 2026-10-14 - safe-modify - WIDGETS RECALBOX (challenge, recompenses, sante) : fond = le LOGO RECALBOX AVEC LES FANTOMES (/widgets/quotes/bg/recalbox.raw565, assombri a 45 %) a la place du ciel meteo (decision utilisateur) ; absent / tas insuffisant = ciel. FW_VERSION_NUM 324 -> 325.
+// v325 - 2026-10-14 - safe-modify - WIDGETS RECALBOX (challenge, recompenses, sante) : fond = une ILLUSTRATION PROPRE A CHAQUE WIDGET (rb-challenge : borne d'arcade, rb-rewards : foule et piece geante, rb-health : tournevis + cable USB ; /widgets/quotes/bg/*.raw565, assombrie a 55 %) a la place du ciel meteo (decision utilisateur) ; absent / tas insuffisant = ciel. FW_VERSION_NUM 324 -> 325.
 // v324 - 2026-10-14 - safe-modify - WIDGET RECOMPENSES RECALBOX : les pages defilaient trop vite (3 s) pour etre lues -> 8 s minimum par recompense (2 s de pause, texte trop long defile a 25 px/s, 3 s de pause finale) ; la duree du widget s'etend pour que toutes les recompenses soient vues. FW_VERSION_NUM 323 -> 324.
 // v323 - 2026-10-14 - safe-modify - WEB : envoi des pages par send(MSG_DONTWAIT) a delai d'absence de progres BORNE a 2 s (au lieu de NetworkClient::write() = jusqu'a 10 a 19 s de loop() gelee : pongs UDP en retard de 19 s, apercus muets, pages qui ne s'affichent pas, serie qui s'arrete) ; connexion abandonnee par RST (SO_LINGER 0) pour liberer les segments lwIP. FW_VERSION_NUM 322 -> 323.
 // v322 - 2026-10-14 - safe-modify - CAUSE RACINE DES PERTES DE WIFI : allBody() (toutes les pages) fusionne les brouillons localStorage de TOUTES les pages dans chaque /save ; un brouillon Reseau perime envoyait wifi_enabled=0 / wifi_static_enabled=0 a chaque enregistrement d'une AUTRE page (champs vides omis => SSID vide invisible au garde-fou v317). Corrige des deux cotes : le client n'envoie plus les brouillons wifi_* / bluetooth_*, et le serveur n'applique les reglages WiFi / IP fixe / Bluetooth que si la requete porte un SSID non vide. FW_VERSION_NUM 321 -> 322.
@@ -14419,18 +14419,19 @@ class SkyStrip : public Adafruit_GFX {
   SkyStrip(uint16_t *b, int w, int h) : Adafruit_GFX(128, 32), buf(b), bw(w), bh(h), oy(0) {}
   void drawPixel(int16_t x, int16_t y, uint16_t c) override { y -= oy; if (x < 0 || x >= bw || y < 0 || y >= bh) return; buf[(size_t)y * bw + x] = c; }
 };
-// v325 -- fond IMAGE des widgets Recalbox (logo + fantomes) a la place du ciel : /widgets/quotes/bg/recalbox.raw565 (128x32, 8 192 o) lu dans raw565FullBuf puis assombri a 45 % (texte lisible) ; absent ou tas insuffisant = ciel
+// v325 -- fond IMAGE des widgets Recalbox a la place du ciel : /widgets/quotes/bg/rb-challenge | rb-rewards | rb-health .raw565 (128x32, 8 192 o) lu dans raw565FullBuf puis assombri a 55 % (texte lisible) ; absent ou tas insuffisant = ciel
 static const uint16_t *g_skyBgImg = nullptr;
-static bool decoRbBgLoad()
+static bool decoRbBgLoad(const char *name)
 {
   g_skyBgImg = nullptr;
   if (ESP.getMaxAllocHeap() < (raw565FullBuf ? 4500 : 8192 + 4500)) { Serial.println("[DECO] fond Recalbox : tas insuffisant (maxalloc=" + String(ESP.getMaxAllocHeap()) + ") -> ciel"); return false; }
-  File f = SD.open("/widgets/quotes/bg/recalbox.raw565", FILE_READ); if (!f) { Serial.println("[DECO] fond Recalbox : /widgets/quotes/bg/recalbox.raw565 absent -> ciel"); return false; }
+  char bgPath[64]; snprintf(bgPath, sizeof(bgPath), "/widgets/quotes/bg/%s.raw565", name);
+  File f = SD.open(bgPath, FILE_READ); if (!f) { Serial.println(String("[DECO] fond Recalbox : ") + bgPath + " absent -> ciel"); return false; }
   const size_t total = (size_t)RAW565_W * RAW565_H * sizeof(uint16_t); bool ok = false;
   if (f.size() == total) { if (!raw565FullBuf) raw565FullBuf = (uint16_t *)malloc(total); if (raw565FullBuf && f.read((uint8_t *)raw565FullBuf, total) == total) ok = true; }
   f.close();
   if (!ok) return false;
-  for (size_t i = 0; i < (size_t)RAW565_W * RAW565_H; i++) { const uint16_t v = raw565FullBuf[i]; const uint16_t r = ((v >> 11) & 31) * 45 / 100, g = ((v >> 5) & 63) * 45 / 100, b = (v & 31) * 45 / 100; raw565FullBuf[i] = (uint16_t)((r << 11) | (g << 5) | b); }
+  for (size_t i = 0; i < (size_t)RAW565_W * RAW565_H; i++) { const uint16_t v = raw565FullBuf[i]; const uint16_t r = ((v >> 11) & 31) * 55 / 100, g = ((v >> 5) & 63) * 55 / 100, b = (v & 31) * 55 / 100; raw565FullBuf[i] = (uint16_t)((r << 11) | (g << 5) | b); }
   g_skyBgImg = raw565FullBuf; return true;
 }
 static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Adafruit_GFX &, int, void *), void *ctx)
@@ -14828,18 +14829,18 @@ static bool decoRunWidget(int id, bool preview)
   if (id == 8) {
     if (!g_rbw.ch) { Serial.println("[DECO] challenge Recalbox : aucune donnee (script RB absent ou pas de challenge), widget saute"); return true; }
     Serial.println("[DECO] widget challenge Recalbox (" + String(decoDur[8]) + " s)");
-    decoRbBgLoad(); const bool r8 = skyOrSkip("challenge", (unsigned long)decoDur[8] * 1000UL, decoSkyClass(), skyRbwChFg, nullptr); g_skyBgImg = nullptr; return r8;
+    decoRbBgLoad("rb-challenge"); const bool r8 = skyOrSkip("challenge", (unsigned long)decoDur[8] * 1000UL, decoSkyClass(), skyRbwChFg, nullptr); g_skyBgImg = nullptr; return r8;
   }
   if (id == 9) {
     if (g_rbw.nRw == 0) { Serial.println("[DECO] recompenses Recalbox : aucune donnee, widget saute"); return true; }
     Serial.println("[DECO] widget recompenses Recalbox (" + String(decoDur[9]) + " s)");
     unsigned long rwMs = (unsigned long)decoDur[9] * 1000UL; const unsigned long rwNeed = (unsigned long)rbwRwTotalFrames() * 50UL; if (rwMs < rwNeed) rwMs = rwNeed;   // v324 : toutes les recompenses sont vues au moins une fois
-    decoRbBgLoad(); const bool r9 = skyOrSkip("recompenses", rwMs, decoSkyClass(), skyRbwRwFg, nullptr); g_skyBgImg = nullptr; return r9;
+    decoRbBgLoad("rb-rewards"); const bool r9 = skyOrSkip("recompenses", rwMs, decoSkyClass(), skyRbwRwFg, nullptr); g_skyBgImg = nullptr; return r9;
   }
   if (id == 10) {
     if (!g_rbw.hl) { Serial.println("[DECO] sante Recalbox : aucune donnee, widget saute"); return true; }
     Serial.println("[DECO] widget sante Recalbox (" + String(decoDur[10]) + " s)");
-    decoRbBgLoad(); const bool r10 = skyOrSkip("sante", (unsigned long)decoDur[10] * 1000UL, decoSkyClass(), skyRbwHlFg, nullptr); g_skyBgImg = nullptr; return r10;
+    decoRbBgLoad("rb-health"); const bool r10 = skyOrSkip("sante", (unsigned long)decoDur[10] * 1000UL, decoSkyClass(), skyRbwHlFg, nullptr); g_skyBgImg = nullptr; return r10;
   }
   return true;   // identifiant inconnu : saute
 }
