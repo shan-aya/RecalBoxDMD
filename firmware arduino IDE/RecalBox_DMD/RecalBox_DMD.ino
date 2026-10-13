@@ -4,6 +4,8 @@
 // Version actuelle : v264
 //
 // v296 - 2026-10-13 - safe-modify - (1) SABLE : l'ecran n'est efface que lorsqu'il est REMPLI a au moins 95 % (3 891 cellules sur 4 096 ; avant : 41 %), avec une securite si le haut est bloque (400 grains perdus d'affilee = plein) ; (2) CITATIONS : themes a COCHER au lieu d'une liste deroulante (WIDGET_QTHEME = liste de noms separes par des virgules, 6 au maximum) : aucun coche = tous, un seul = ce theme, plusieurs = tirage au hasard entre eux (cases dans la ligne du widget, page Widgets). FW_VERSION_NUM 295 -> 296. Test.
+// v297 - 2026-10-13 - safe-modify - LIQUIDE REFAIT EN 2D (retours utilisateur) : le DMD est un bac ENTIEREMENT rempli d'EAU transparente (invisible) dans lequel on a verse une QUANTITE VARIABLE D'HUILE coloree (50 a 140 particules, tiree a chaque lancement) ; une SEULE viscosite par lancement (0 = fluide, se fragmente ; 1 = visqueuse, reste en blobs et s'etire) ; l'huile, plus dense que l'eau, tombe et se regroupe au FOND ; la GRAVITE tourne quand le DMD pivote autour de son centre (delai aleatoire) : l'huile glisse le long du fond vers le cote bas, s'etire, se fragmente, fusionne, brassee par des tourbillons d'eau declenches par la bascule. Modele : particules (gravite, trainee dans l'eau, cohesion = tension superficielle, repulsion de contact, viscosite XSPH, parois) rendues par champ de densite (metaballs) seuille ; memoire : ~11,6 Ko ALLOUES sur le tas pendant le widget puis liberes (plus de RAM statique), garde-fou maxalloc. Parametres choisis par maquette hors ligne (stabilite, etirements, fragmentation). FW_VERSION_NUM 296 -> 297. Test.
+// v298 - 2026-10-13 - safe-modify - AMBIANCES + CITATIONS : (1) LIQUIDE = machine a vagues (Dolphin Wave) : nappe d'huile BLEUE (teinte tiree a chaque lancement) dans un bac d'eau invisible, modele eau peu profonde 1D (Saint-Venant) + ondelettes de surface + gouttelettes aux parois, inclinaison/vitesse variables (15 a 100 % du max) ; (2) SABLE 2 (style 7, Moving Sand Art) : reserve en zones de couleur depassant l'ecran (grille 64 lignes, 4 Ko alloues), 1 a 3 breches puis 0 a 3 nouvelles quand un cone en bouche une ; (3) CITATIONS : liste deroulante a cocher, 24 themes max (names/cand 24), la duree du widget = NOMBRE de citations (1 a 10, defaut 1) ; durees par defaut adaptees ({10,6,8,6,20,8,8,1}) + bouton Durees par defaut. FW_VERSION_NUM 297 -> 298. Test.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
 // v293 - 2026-10-13 - safe-modify - LIQUIDE REFAIT (retour utilisateur : « le DMD a un pivot central, s'incline a gauche, tout le liquide s'ecoule vers la gauche avec remous, rebond et gouttes ; apres un delai aleatoire il s'incline vers la droite... ; le liquide ressemble a de l'huile coloree dans de l'eau transparente ») : equations de SAINT-VENANT 1D (profondeur d[x] >= 0 et debit aux faces, parois etanches a gauche et a droite, fond plat, volume conserve, 4 sous-pas par image) avec une acceleration laterale de bascule +/-0,06 qui s'inverse apres un delai aleatoire de 2,5 a 7 s (rampe de 1,2 s) -> l'huile s'entasse contre la paroi basse (profondeur jusqu'a ~22 px), rebondit en vagues, projette des gouttes d'huile (gravite lente, derive vers le cote bas). Simulation hors ligne : volume 1 152 constant, profondeur max 23. Rendu : fond « eau » bleu nuit transparent, huile d'une couleur tiree au hasard (ambre, magenta, emeraude, azur, corail) avec degrade et crete claire. FW_VERSION_NUM 292 -> 293. Test.
@@ -5251,7 +5253,7 @@ int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme 
 // BTN_ACT_MAX (= 10, identifiants d'action 0..10, voir btnRunAction()) est defini dans web_config.h
 // v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
 uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
-uint8_t decoDur[DECO_MAX]  = {8, 8, 8, 8, 8, 8, 8, 8};   // secondes
+uint8_t decoDur[DECO_MAX]  = {10, 6, 8, 6, 20, 8, 8, 1};   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
 uint8_t decoTrigMode   = 0;   // v269 -- declencheur du cycle : 0 = nombre de GIFs (clockIntervalGifs), 1 = temps ecoule (clockIntervalMin minutes)
 unsigned long g_decoLastMs = 0;      // v269 -- dernier declenchement (mode temps)
 bool   g_decoSeen0 = false, g_decoSeenTrig = false;   // v269 -- migration : DECO_MODE_0/DUR_0 et DECO_TRIGGER vus dans config.ini
@@ -9320,7 +9322,7 @@ void processPendingMqttCommand()
         Serial.println("[DECO] apercu widget " + String(wid));
         { const uint8_t oldDur = decoDur[wid], oldAmb = decoAmbStyle; const String oldQ = decoQuoteTheme;   // valeurs temporaires : jamais gardees (le config.ini est reecrit depuis la RAM)
           if (pDur >= 1 && pDur <= 120) decoDur[wid] = (uint8_t)pDur;
-          if (wid == 4 && pStyle >= 0 && pStyle <= 6) decoAmbStyle = (uint8_t)pStyle;
+          if (wid == 4 && pStyle >= 0 && pStyle <= 7) decoAmbStyle = (uint8_t)pStyle;
           if (wid == 7 && pHasTheme) decoQuoteTheme = pTheme;
           decoRunWidget(wid, true);
           decoDur[wid] = oldDur; decoAmbStyle = oldAmb; decoQuoteTheme = oldQ; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
@@ -11343,7 +11345,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 296
+#define FW_VERSION_NUM 298
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11564,7 +11566,6 @@ union AmbScratch {   // 2 048 o au total
   AmbRain  rain;                                       // pluie (ambiance)
   AmbStar  st[48];                                     // etoiles (ambiance)
   uint8_t  life[2][512];                               // jeu de la vie (ambiance, 1 bit par cellule)
-  struct { float h[128], v[128]; uint8_t py[128]; float dx[12], dy[12], dvx[12], dvy[12]; uint8_t don[12]; float F[128]; } liq;   // liquide (profondeur d = h, debit aux faces u = v, flux F) + gouttes de projection
   uint8_t  sand[2048];                                 // sable (4 bits par cellule, 6 couleurs)
   ClkScratch clk;                                      // themes d'horloge ambiants
 };
@@ -12167,7 +12168,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         // v283 -- theme de citations
         else if(line.startsWith("DECO_QTHEME=")){ decoQuoteTheme = quoteSlugList(line.substring(line.indexOf('=')+1)); }
         // v274 -- decor : evenements et style d'ambiance
-        else if(line.startsWith("DECO_AMB=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=0&&v<=6)decoAmbStyle=(uint8_t)v; }
+        else if(line.startsWith("DECO_AMB=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=0&&v<=7)decoAmbStyle=(uint8_t)v; }
         else if(line.startsWith("DECO_EV_")){
           int eq=line.indexOf('='); int id=line.substring(8,eq).toInt();
           if(eq>0&&id>=1&&id<=DECO_EV_COUNT){ String v=line.substring(eq+1); int a=v.indexOf('|'), b=v.indexOf('|',a+1);
@@ -12939,87 +12940,117 @@ static bool decoAmbLife(unsigned long durMs, bool preview)
   return true;
 }
 
-// -- LIQUIDE : huile coloree dans de l'eau transparente. Le DMD pivote autour de son centre : une acceleration laterale (gauche / droite,
-// delai aleatoire) pousse l'huile contre la paroi basse ; parois etanches a gauche et a droite, haut ouvert, fond plat, volume conserve.
-// Modele de Saint-Venant 1D (profondeur d[x] >= 0, vitesse u aux faces) : l'huile s'entasse, rebondit en vagues et projette des gouttes. --
+// -- LIQUIDE : "machine a vagues" (Dolphin Wave / La Vague). Le DMD est un bac ferme, plein d'eau transparente (invisible), contenant une nappe d'HUILE bleue
+// (teinte de bleu tiree a chaque lancement, comme la quantite d'huile et la viscosite). Le bac bascule en continu autour de son centre (periode et amplitude aleatoires) :
+// l'huile, plus dense, reste au fond et s'amasse du cote bas ; chaque bascule lance des fronts de vague (ressaut) qui roulent d'un bord a l'autre, tapent les parois
+// (eclaboussures : gouttelettes balistiques) et se refletent. Modele : eau peu profonde 1D (Saint-Venant) dans le repere du bac, gravite inclinee, viscosite artificielle sur
+// les fronts ; PAR-DESSUS, un champ d'ondelettes de surface (equation d'onde amortie, excitee par l'ecoulement, les fronts et les impacts) donne l'aspect agite. --
 static bool decoAmbLiquid(unsigned long durMs, bool preview)
 {
-  float *d = s_amb.liq.h, *u = s_amb.liq.v, *F = s_amb.liq.F, *dx = s_amb.liq.dx, *dy = s_amb.liq.dy, *dvx = s_amb.liq.dvx, *dvy = s_amb.liq.dvy;
-  uint8_t *py = s_amb.liq.py, *don = s_amb.liq.don;
-  const int N = 128;
-  static const uint8_t OIL[5][3] = {{255, 150, 0}, {235, 40, 150}, {0, 205, 95}, {90, 150, 255}, {255, 75, 55}};   // ambre, magenta, emeraude, azur, corail
-  const uint8_t *oc = OIL[random(0, 5)];
-  const uint16_t bg = 0;   // v295 : l'eau est transparente = INVISIBLE (noir) ; seule l'huile coloree se voit
-  auto oil = [&](int y) -> uint16_t { float f = 0.88f - (y - 2) * 0.011f; if (f < 0.52f) f = 0.52f; return display->color565((uint8_t)(oc[0] * f), (uint8_t)(oc[1] * f), (uint8_t)(oc[2] * f)); };   // une seule teinte, plus sombre vers le fond
-  const uint16_t crest = display->color565(oc[0], oc[1], oc[2]);   // crete = la teinte pleine (pas de blanc : pas de 2e couleur)
-  display->fillRect(0, 0, 128, 32, bg);
-  for (int x = 0; x < N; x++) { d[x] = 9.0f; u[x] = 0; const int top = 31 - 9; py[x] = (uint8_t)top; for (int y = top; y < 32; y++) display->drawPixel(x, y, oil(y)); display->drawPixel(x, top, crest); }
-  for (int i = 0; i < 12; i++) don[i] = 0;
-  // v295 -- VISCOSITE tiree a chaque lancement : 0 = eau (vagues vives, rebonds, gouttes), 1 = miel (lent, epais, sans rebond)
-  const float visc = random(0, 101) / 100.0f;
-  const float G = 0.35f - 0.15f * visc, FR = 0.004f + 0.156f * visc * visc, A = 0.06f + 0.03f * visc;
-  const float rippleAmp = 0.25f * (1.0f - ((FR * 6.0f > 1.0f) ? 1.0f : FR * 6.0f));   // remous de surface (nuls quand c'est tres visqueux)
-  const unsigned long holdMin = (unsigned long)(2500 + 3000 * visc), holdMax = (unsigned long)(7000 + 5000 * visc);
-  const int SUB = 4; const float dt = 1.0f / SUB;
-  Serial.println("[DECO] liquide : viscosite " + String(visc, 2) + " (frottement " + String(FR, 3) + ", raideur " + String(G, 2) + ", bascule " + String(A, 3) + ")");
-  float a = 0.0f, target = (random(0, 2) ? A : -A);   // > 0 : l'huile coule vers la droite
-  const unsigned long t0 = millis(); unsigned long last = 0, nextFlip = t0 + (unsigned long)random(800, 2000); unsigned fr = 0, lastSp[2] = {0, 0};
+  const int W = 128, H = 32, SUB = 6, ND = 10;
+  static float h[W], hn[W], q[W - 1], r[W], rv[W]; static int16_t topq[W];
+  static float dpx[ND], dpy[ND], dvx[ND], dvy[ND]; static bool dal[ND]; static int16_t dox[ND], doy[ND];
+  const float mu = random(0, 101) / 100.0f;                          // viscosite (une seule valeur par lancement)
+  const float hm = (float)random(9, 17);                             // quantite d'huile : profondeur moyenne de la nappe (px)
+  const float amp = random(105, 155) / 10.0f * (float)M_PI / 180.0f;  // amplitude de bascule
+  const float dt = 1.0f / SUB, g = 0.40f, drag = 0.002f + 0.020f * mu, nu = 0.015f + 0.03f * mu, rdamp = 0.015f + 0.05f * mu, rk = 0.30f, rexc = 1.0f - 0.5f * mu;
+  static const uint8_t OIL[6][3] = {{0, 170, 255}, {30, 105, 255}, {0, 205, 235}, {70, 135, 240}, {0, 125, 205}, {105, 190, 255}};   // azur, royal, cyan, bleuet, ocean, ciel
+  const uint8_t *oc = OIL[random(0, 6)];
+  Serial.println("[DECO] liquide : viscosite " + String(mu, 2) + ", huile " + String(hm, 0) + " px, bascule " + String(amp * 57.2958f, 1) + " deg, heap=" + String(ESP.getFreeHeap()));
+  for (int i = 0; i < W; i++) { h[i] = hm; r[i] = 0; rv[i] = 0; topq[i] = H * 8; }
+  for (int i = 0; i < W - 1; i++) q[i] = 0;
+  for (int i = 0; i < ND; i++) { dal[i] = false; dox[i] = -1; }
+  display->clearScreen();
+  float th = 0, tgt = amp, spd = 0.01f; int hold = 0, cdL = 0, cdR = 0;
+  auto pix = [&](int x, int y) -> uint16_t {   // couleur d'un pixel selon la surface de la colonne
+    const int nt = topq[x]; if (nt >= H * 8) return 0;
+    const float top = nt / 8.0f; const int ys = (int)top;
+    if (y < ys) return 0;
+    const float cov = (y == ys) ? (float)(ys + 1) - top : 1.0f;
+    const float k = 1.0f - 0.35f * (float)y / (H - 1);
+    float rr = oc[0] * k, gg = oc[1] * k, bb = oc[2] * k;
+    if (y == ys) { rr = rr * 0.55f + 255 * 0.45f; gg = gg * 0.55f + 255 * 0.45f; bb = bb * 0.55f + 255 * 0.45f; }   // lisere clair a l'interface
+    return display->color565((uint8_t)(rr * cov), (uint8_t)(gg * cov), (uint8_t)(bb * cov));
+  };
+  const uint16_t dropC = display->color565(min(255, oc[0] + 110), min(255, oc[1] + 110), 255);
+  const unsigned long t0 = millis(); unsigned long last = 0;
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
-    if (millis() - last < 28) { delay(2); continue; }
-    last = millis(); fr++;
-    if (millis() >= nextFlip) { target = -target; nextFlip = millis() + (unsigned long)random((long)holdMin, (long)holdMax); }   // le DMD bascule de l'autre cote apres un delai aleatoire (plus long si c'est epais)
-    if (rippleAmp > 0.01f && (fr % 20) == 0) { const int i = (int)random(5, N - 6); u[i] += ((float)random(-100, 101) / 100.0f) * rippleAmp; }   // petits remous de surface
-    if (fabsf(a - target) > 0.0015f) a += (target > a) ? 0.0015f : -0.0015f; else a = target;
+    if (millis() - last < 33) { delay(2); continue; }
+    last = millis();
+    if (fabsf(th - tgt) < 0.004f) {   // cible atteinte : pause aleatoire, puis nouvelle inclinaison (de l'autre cote le plus souvent, amplitude 15 % a 100 % du maximum, vitesse variable)
+      if (--hold <= 0) { const float sg = (random(0, 100) < 80) ? (tgt > 0 ? -1.0f : 1.0f) : (tgt > 0 ? 1.0f : -1.0f); tgt = sg * amp * random(15, 101) / 100.0f; spd = random(40, 220) / 10000.0f; hold = (int)random(0, 40); }
+    } else { const float dd = tgt - th, st = dd * 0.06f; th += (fabsf(st) > spd) ? (st > 0 ? spd : -spd) : (fabsf(st) < 0.0015f ? (dd > 0 ? 0.0015f : -0.0015f) : st); }
+    const float gx = sinf(th), gy = cosf(th);
     for (int s = 0; s < SUB; s++) {
-      for (int i = 0; i < N - 1; i++) {
-        u[i] += dt * (a - G * (d[i + 1] - d[i]));
-        u[i] *= (1.0f - FR * dt);
-        if (d[i] < 0.02f && d[i + 1] < 0.02f) u[i] = 0;
+      for (int i = 0; i < W - 1; i++) {
+        const float hf = (h[i] + h[i + 1]) * 0.5f;
+        float qq = q[i] + dt * (-gy * g * hf * (h[i + 1] - h[i]) + g * gx * hf) - dt * drag * q[i];
+        if (qq > 0) { const float m = 0.4f * h[i] / dt; if (qq > m) qq = m; } else { const float m = -0.4f * h[i + 1] / dt; if (qq < m) qq = m; }
+        q[i] = qq;
       }
-      for (int i = 0; i < N - 1; i++) {
-        F[i] = ((u[i] > 0) ? d[i] : d[i + 1]) * u[i];
-        if (u[i] > 0 && F[i] * dt > d[i]) F[i] = d[i] / dt;
-        if (u[i] < 0 && -F[i] * dt > d[i + 1]) F[i] = -d[i + 1] / dt;
+      for (int i = 0; i < W; i++) {
+        const float ql = i > 0 ? q[i - 1] : 0.0f, qr = i < W - 1 ? q[i] : 0.0f;
+        h[i] += dt * (ql - qr);
       }
-      for (int i = 0; i < N; i++) {
-        d[i] -= dt * (((i < N - 1) ? F[i] : 0.0f) - ((i > 0) ? F[i - 1] : 0.0f));
-        if (d[i] < 0) d[i] = 0;
+      for (int i = 0; i < W; i++) {
+        const float a = i > 0 ? h[i - 1] : h[i], b = i < W - 1 ? h[i + 1] : h[i];
+        float nl = nu + 0.4f * fabsf(b - a); if (nl > 2.0f) nl = 2.0f;
+        float v = h[i] + nl * dt * (a - 2 * h[i] + b);
+        hn[i] = v < 0 ? 0 : (v > 31.0f ? 31.0f : v);
       }
+      memcpy(h, hn, sizeof(h));
     }
-    for (int x = 0; x < N; x++) {   // rendu incremental : seules les colonnes dont la surface a change sont repeintes
-      int ny = (d[x] < 0.5f) ? 32 : 31 - (int)lroundf(d[x]); if (ny < 1) ny = 1;
-      if (ny != py[x]) {
-        const int lo = (ny < py[x]) ? ny : py[x], hi = (ny < py[x]) ? py[x] : ny;
-        for (int y = lo; y < hi; y++) display->drawPixel(x, y, (y < ny) ? bg : oil(y));
-        py[x] = (uint8_t)ny;
-      }
-      if (ny < 32) display->drawPixel(x, ny, crest);
+    // ondelettes de surface : equation d'onde amortie ; excitation par l'ecoulement local et les fronts, impulsion forte aux parois
+    for (int x = 0; x < W; x++) {
+      const float qa = fabsf(q[x < W - 1 ? x : W - 2]), gr = fabsf((x < W - 1 ? h[x + 1] : h[x]) - (x > 0 ? h[x - 1] : h[x]));
+      if (h[x] > 0.5f) rv[x] += random(-1000, 1001) / 1000.0f * rexc * (0.02f + 0.02f * qa + 0.08f * gr);
     }
-    for (int w = 0; w < 2; w++) {   // impact sur une paroi : gouttes d'huile projetees
-      const float ux = (w == 0) ? -u[0] : u[N - 2];
-      if (ux > 0.55f && fr - lastSp[w] >= 6) {
-        lastSp[w] = fr;
-        for (int k = 0; k < 3; k++) for (int i = 0; i < 12; i++) if (!don[i]) {
-          dx[i] = (w == 0) ? 1.0f + k : (float)(N - 2 - k); dy[i] = (float)py[(w == 0) ? 1 : N - 2] - 1.0f; if (dy[i] > 30) dy[i] = 30;
-          dvy[i] = -(0.9f + ux * 1.2f) * (0.7f + random(0, 60) / 100.0f); dvx[i] = ((w == 0) ? 1.0f : -1.0f) * (0.2f + random(0, 50) / 100.0f);
-          don[i] = 1; break;
+    for (int it = 0; it < 2; it++) {
+      for (int x = 0; x < W; x++) {
+        const float a = x > 0 ? r[x - 1] : r[x], b = x < W - 1 ? r[x + 1] : r[x];
+        rv[x] += rk * (a + b - 2 * r[x]) - rdamp * rv[x] - 0.02f * r[x];
+      }
+      for (int x = 0; x < W; x++) { r[x] += rv[x]; if (r[x] > 2.5f) r[x] = 2.5f; else if (r[x] < -2.5f) r[x] = -2.5f; }
+    }
+    // impacts sur les parois : gerbe de gouttelettes + choc dans les ondelettes
+    if (cdL > 0) cdL--; if (cdR > 0) cdR--;
+    const float qL = q[0], qR = q[W - 2];
+    for (int side = 0; side < 2; side++) {
+      const float qi = side ? qR : -qL;   // flux dirige vers la paroi
+      int &cd = side ? cdR : cdL;
+      if (qi > 2.5f && cd == 0) {
+        cd = 6; const int x0 = side ? W - 2 : 1, n = 2 + (int)(qi * 0.35f);
+        for (int k = 0; k < n && k < 5; k++) {
+          for (int d = 0; d < ND; d++) if (!dal[d]) {
+            dal[d] = true; dpx[d] = (float)x0; dpy[d] = H - h[x0] - 1.0f;
+            dvx[d] = (side ? -1.0f : 1.0f) * random(10, 70) / 100.0f; dvy[d] = -(0.9f + random(0, 100) / 100.0f * (0.25f * qi + 0.6f)); dox[d] = -1; break;
+          }
         }
+        for (int k = 0; k < 4; k++) rv[side ? W - 1 - k : k] += 0.35f * rexc * (4 - k) / 4.0f * qi * 0.2f;
       }
     }
-    for (int i = 0; i < 12; i++) {   // gouttes : eau = chute lente (g = 0,12), derive vers le cote bas
-      if (!don[i]) continue;
-      const int ox = (int)dx[i], oy = (int)dy[i];
-      if (ox >= 0 && ox < N && oy >= 0 && oy < py[ox]) display->drawPixel(ox, oy, bg);
-      dx[i] += dvx[i]; dy[i] += dvy[i]; dvy[i] += 0.12f; dvx[i] += a * 1.5f;
-      const int nx = (int)dx[i], ny = (int)dy[i];
-      if (nx < 0 || nx >= N) { don[i] = 0; continue; }
-      if (ny >= py[nx]) { don[i] = 0; continue; }   // retombe dans l'huile
-      if (ny >= 0) display->drawPixel(nx, ny, crest);
+    // dessin : colonnes dont la surface a bouge (surface = nappe + ondelettes)
+    for (int i = 0; i < ND; i++) if (dox[i] >= 0) { display->drawPixel(dox[i], doy[i], pix(dox[i], doy[i])); dox[i] = -1; }   // efface les gouttes (la colonne est redessinee juste apres si besoin)
+    for (int x = 0; x < W; x++) {
+      const float surf = h[x] + (h[x] > 0.4f ? r[x] : 0.0f);
+      const int nt = (surf < 0.15f) ? H * 8 : (int)lroundf((H - surf) * 8.0f);
+      if (nt == topq[x]) continue;
+      const int ot = topq[x];
+      const int ya = ((nt < ot ? nt : ot) >> 3) - 1, yb = ((nt > ot ? nt : ot) >> 3) + 1;
+      topq[x] = nt;
+      for (int y = (ya < 0 ? 0 : ya); y <= yb && y < H; y++) display->drawPixel(x, y, pix(x, y));
+    }
+    for (int i = 0; i < ND; i++) if (dal[i]) {   // gouttelettes : trajectoire balistique, reabsorbees par la nappe
+      dvy[i] += 0.16f; dpx[i] += dvx[i]; dpy[i] += dvy[i];
+      const int gx2 = (int)lroundf(dpx[i]), gy2 = (int)lroundf(dpy[i]);
+      if (gx2 < 0 || gx2 >= W || gy2 >= H || (dvy[i] > 0 && gy2 >= topq[gx2] / 8 - 0)) { dal[i] = false; if (gx2 >= 0 && gx2 < W) rv[gx2] += 0.25f * rexc; continue; }
+      if (gy2 >= 0) { dox[i] = gx2; doy[i] = gy2; display->drawPixel(gx2, gy2, dropC); }
     }
   }
   return true;
 }
+
 // -- SABLE DE COULEURS : coulees successives d'un point fixe (leger balancement), une couleur par coulee, buttes qui s'empilent --
 static bool decoAmbSand(unsigned long durMs, bool preview)
 {
@@ -13073,17 +13104,128 @@ static bool decoAmbSand(unsigned long durMs, bool preview)
   }
   return true;
 }
-static const char *decoAmbName(int s) { return s == 1 ? "plasma" : s == 2 ? "pluie" : s == 3 ? "etoiles" : s == 4 ? "vie" : s == 5 ? "liquide" : "sable"; }
+// -- SABLE 2 (strates) : inspire du "Moving Sand Art". Une reserve de sable en ZONES de couleur (bandes epaisses, a frontieres ondulees), tres epaisse (elle depasse au-dessus
+// de l'ecran), repose sur une etagere invisible percee de 1 a 3 breches d'1 pixel. Le sable glisse en pente douce vers la breche la plus proche (entonnoirs qui creusent les
+// strates), tombe en filets fins et edifie en bas un cone par breche, qui garde l'ordre des couleurs. Quand une breche est bouchee par son cone, on tente d'en ouvrir de
+// nouvelles (0 a 3 au hasard, ailleurs). Toutes bouchees et rien d'ajoute (ou reserve vide) : balayage, nouvelle palette, nouvelle reserve. La grille fait 64 lignes : les 32 du haut sont hors ecran. --
+static bool decoAmbSand2(unsigned long durMs, bool preview)
+{
+  const int W = 128, H = 32, GH = 64, GMAX = 8;
+  if (ESP.getMaxAllocHeap() < 4096 + 8000) { Serial.println("[DECO] sable2 : tas insuffisant"); return true; }
+  uint8_t *g = (uint8_t *)malloc(W * GH / 2);
+  if (!g) return true;
+  memset(g, 0, W * GH / 2);   // 4 bits par cellule : 0 = vide, 1..4 = couleur de la palette ; ligne gy visible a l'ecran en y = gy - 32
+  auto get = [&](int x, int y) -> int { const int i = y * W + x; const uint8_t b = g[i >> 1]; return (i & 1) ? (b >> 4) : (b & 15); };
+  auto put = [&](int x, int y, int c) { const int i = y * W + x; uint8_t &b = g[i >> 1]; b = (i & 1) ? (uint8_t)((b & 0x0F) | (c << 4)) : (uint8_t)((b & 0xF0) | c); };
+  static const uint8_t PAL[4][4][3] = {
+    {{238, 236, 228}, {150, 150, 158}, {62, 62, 72}, {205, 160, 92}},     // pierre : blanc, gris, anthracite, ochre
+    {{245, 205, 145}, {205, 95, 55}, {118, 58, 40}, {250, 236, 208}},     // couchant
+    {{60, 175, 165}, {232, 238, 228}, {28, 70, 124}, {222, 192, 120}},    // mer
+    {{150, 92, 178}, {242, 232, 252}, {68, 48, 112}, {236, 170, 92}}};    // violet
+  uint16_t col[5]; col[0] = 0;
+  int SY = 37, ng = 1, xgs[GMAX], blk[GMAX], idle = 0; bool dead[GMAX]; unsigned frame = 0;
+  uint8_t hgt[128], near[128]; bool isGap[128];
+  auto dr = [&](int x, int gy, int c) { if (gy >= 32) display->drawPixel(x, gy - 32, c ? col[c] : 0); };
+  auto recomputeNear = [&]() {   // breche ACTIVE la plus proche de chaque colonne (255 = aucune)
+    for (int x = 0; x < W; x++) { int b = 255, bd = 999; for (int k = 0; k < ng; k++) if (!dead[k]) { const int dd = abs(x - xgs[k]); if (dd < bd) { bd = dd; b = k; } } near[x] = (uint8_t)b; }
+  };
+  auto addGaps = [&](int n) {   // ouvre jusqu'a n breches ailleurs : pas a moins de 24 px d'une autre, et sans cone sous l'etagere
+    for (int a = 0; a < n && ng < GMAX; a++) for (int tries = 0; tries < 30; tries++) {
+      const int c = (int)random(8, 120); bool ok = (get(c, SY) == 0 && get(c, SY + 1) == 0 && get(c, SY - 1) != 0);
+      for (int j = 0; j < ng && ok; j++) if (abs(c - xgs[j]) < 24) ok = false;
+      if (ok) { xgs[ng] = c; blk[ng] = 0; dead[ng] = false; isGap[c] = true; ng++; break; }
+    }
+    recomputeNear();
+  };
+  auto newReserve = [&]() {
+    const uint8_t (*pl)[3] = PAL[random(0, 4)];
+    for (int i = 0; i < 4; i++) col[i + 1] = display->color565(pl[i][0], pl[i][1], pl[i][2]);
+    const int vis = (int)random(5, 8); SY = 32 + vis;
+    for (int x = 0; x < W; x++) isGap[x] = false;
+    memset(g, 0, W * GH / 2);
+    const int T = vis + (int)random(14, 27);   // epaisseur totale de la reserve (une grande partie hors ecran)
+    const float p1 = random(0, 628) / 100.0f, p2 = random(0, 628) / 100.0f, a1 = random(20, 45) / 10.0f, a2 = random(5, 15) / 10.0f, bt = random(40, 85) / 10.0f; const int off = (int)random(0, 4);
+    for (int gy = SY - T; gy < SY; gy++) for (int x = 0; x < W; x++) {   // zones : bandes de 4 a 8,5 lignes, frontieres ondulees douces
+      const float v = gy + a1 * sinf(x * 0.045f + p1) + a2 * sinf(x * 0.13f + p2) + 40.0f;
+      const int c = 1 + ((int)(v / bt) + off) % 4;
+      put(x, gy, c); dr(x, gy, c);
+    }
+    ng = 0; idle = 0; addGaps(1);
+    const int extra = (int)random(0, 3);   // de 1 a 3 breches au depart
+    addGaps(extra);
+  };
+  display->clearScreen();
+  newReserve();
+  const unsigned long t0 = millis(); unsigned long last = 0;
+  while (millis() - t0 < durMs) {
+    if (decoStop(preview)) { free(g); return false; }
+    if (millis() - last < 22) { delay(2); continue; }
+    last = millis(); frame++;
+    // 1) derive en pente douce : le grain de surface glisse d'une colonne vers la breche active la plus proche si la colonne voisine (cote breche) est plus basse
+    for (int x = 0; x < W; x++) { int t = 0; while (t < SY && get(x, t) == 0) t++; hgt[x] = (uint8_t)(SY - t); }
+    for (int d = 1; d < 128; d++) for (int k = 0; k < ng; k++) for (int side = 0; side < 2; side++) {
+      if (dead[k]) continue;
+      const int x = side ? xgs[k] + d : xgs[k] - d, s = side ? -1 : 1;
+      if (x < 0 || x >= W || near[x] != k || hgt[x] == 0 || random(0, 100) >= 70) continue;
+      const int xt = x + s, ty = SY - hgt[x];
+      if (xt == xgs[k]) {   // dans la breche : il tombe
+        if (get(xt, SY) == 0) { const int c = get(x, ty); put(x, ty, 0); dr(x, ty, 0); put(xt, SY, c); dr(xt, SY, c); hgt[x]--; }
+      } else if (hgt[x] > hgt[xt] && SY - hgt[xt] - 1 >= 0) {
+        const int c = get(x, ty), ny = SY - hgt[xt] - 1;
+        put(x, ty, 0); dr(x, ty, 0); put(xt, ny, c); dr(xt, ny, c); hgt[x]--; hgt[xt]++;
+      }
+    }
+    // 2) chute / eboulement (2 passes par image : les filets tombent vite) ; sous l'etagere seules les breches sont franchissables
+    for (int pass = 0; pass < 2; pass++) {
+      const bool ltr = ((frame + pass) & 1);
+      for (int y = GH - 2; y >= 0; y--) for (int xi = 0; xi < W; xi++) {
+        const int x = ltr ? xi : W - 1 - xi, c = get(x, y);
+        if (!c) continue;
+        int nx = x;
+        const bool cross = (y == SY - 1);
+        if (get(x, y + 1) != 0 || (cross && !isGap[x])) {
+          const int dd = random(0, 2) ? 1 : -1; bool moved = false;
+          for (int k = 0; k < 2 && !moved; k++) {
+            const int tx = x + (k ? -dd : dd);
+            if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && (!cross || isGap[tx])) { nx = tx; moved = true; }
+          }
+          if (!moved) continue;
+        }
+        put(x, y, 0); dr(x, y, 0); put(nx, y + 1, c); dr(nx, y + 1, c);
+      }
+    }
+    // 3) breche bouchee par son cone : on la declare morte et on tente d'ouvrir 0 a 3 nouvelles breches ; plus aucune active (ou reserve vide) : fin de cycle
+    bool changed = false;
+    for (int k = 0; k < ng; k++) {
+      if (dead[k]) continue;
+      const int xg = xgs[k];
+      if (get(xg, SY + 1) != 0 && xg > 0 && xg < W - 1 && get(xg - 1, SY + 2) != 0 && get(xg, SY + 2) != 0 && get(xg + 1, SY + 2) != 0) blk[k]++; else blk[k] = 0;
+      if (blk[k] > 50) { dead[k] = true; changed = true; }
+    }
+    if (changed) { recomputeNear(); addGaps((int)random(0, 4)); }
+    int alive = 0; for (int k = 0; k < ng; k++) if (!dead[k]) alive++;
+    int left = 0; for (int x = 0; x < W; x++) left += hgt[x];
+    if (left <= 40 || alive == 0) {
+      if (++idle > 25) {
+        for (int y = 0; y < H; y++) { for (int x = 0; x < W; x++) display->drawPixel(x, y, 0); if (decoStop(preview)) { free(g); return false; } delay(18); }
+        newReserve();
+      }
+    }
+  }
+  free(g);
+  return true;
+}
+static const char *decoAmbName(int s) { return s == 1 ? "plasma" : s == 2 ? "pluie" : s == 3 ? "etoiles" : s == 4 ? "vie" : s == 5 ? "liquide" : s == 6 ? "sable" : "sable2"; }
 
 static bool decoRunAmbiance(bool preview)
 {
   int s = decoAmbStyle;
   static int s_lastAmb = 0;
-  if (s < 1 || s > 6) { do { s = random(1, 7); } while (s == s_lastAmb); }
+  if (s < 1 || s > 7) { do { s = random(1, 8); } while (s == s_lastAmb); }
   s_lastAmb = s;
   const unsigned long dur = (unsigned long)decoDur[4] * 1000UL;
   Serial.println(String("[DECO] widget ambiance ") + decoAmbName(s) + " (" + String(decoDur[4]) + " s) heap=" + String(ESP.getFreeHeap()));
-  bool ok = (s == 1) ? decoAmbPlasma(dur, preview) : (s == 2) ? decoAmbRain(dur, preview) : (s == 3) ? decoAmbStars(dur, preview) : (s == 4) ? decoAmbLife(dur, preview) : (s == 5) ? decoAmbLiquid(dur, preview) : decoAmbSand(dur, preview);
+  bool ok = (s == 1) ? decoAmbPlasma(dur, preview) : (s == 2) ? decoAmbRain(dur, preview) : (s == 3) ? decoAmbStars(dur, preview) : (s == 4) ? decoAmbLife(dur, preview) : (s == 5) ? decoAmbLiquid(dur, preview) : (s == 6) ? decoAmbSand(dur, preview) : decoAmbSand2(dur, preview);
   display->clearScreen();
   return ok;
 }
@@ -13385,11 +13527,11 @@ static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn)
 {
   if (ESP.getMaxAllocHeap() < 12000) return false;
   const String lang = decoQuoteLangOk(uiLanguage) ? uiLanguage : String("fr");
-  static char names[12][26]; static int sizes[12];
-  int n = decoQuoteList(lang, names, sizes, 12);
-  if (n == 0) { decoQuotesRestore(lang); n = decoQuoteList(lang, names, sizes, 12); }   // 1er lancement : themes d'origine
+  static char names[24][26]; static int sizes[24];
+  int n = decoQuoteList(lang, names, sizes, 24);
+  if (n == 0) { decoQuotesRestore(lang); n = decoQuoteList(lang, names, sizes, 24); }   // 1er lancement : themes d'origine
   if (n == 0) return false;
-  int cand[12], nc = 0;   // v296 : themes coches (liste separee par des virgules) ; aucun valide = tous
+  int cand[24], nc = 0;   // v296 : themes coches (liste separee par des virgules) ; aucun valide = tous
   if (decoQuoteTheme.length()) for (int i = 0; i < n; i++) if (quoteListHas(decoQuoteTheme, names[i])) cand[nc++] = i;
   const int t = (nc > 0) ? cand[random(0, nc)] : (int)random(0, n);   // plusieurs coches : tirage au hasard entre eux
   g_quoteQuiz = (strstr(names[t], "quiz") != nullptr);   // v285
@@ -13629,11 +13771,15 @@ static bool decoRunWidget(int id, bool preview)
   if (id == 4) return decoRunAmbiance(preview);
   if (id == 7) {
     static char qt[240], qs[80];
-    if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) { Serial.println("[DECO] citations : aucun theme / aucune citation, widget saute"); return true; }
-    if (qs[0]) { const int r = decoDrawQcm(qt, qs, preview); if (r >= 0) { display->setFont(NULL); display->clearScreen(); return r == 1; } }   // v287 : QCM
-    const bool done = decoDrawQuote(qt, qs, preview);
-    display->clearScreen();
-    return done;
+    const int cnt = decoDur[7] < 1 ? 1 : (decoDur[7] > 10 ? 10 : decoDur[7]);   // v298 : la « duree » du widget = nombre de citations d'affilee (1 par defaut)
+    for (int k = 0; k < cnt; k++) {
+      if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) { Serial.println("[DECO] citations : aucun theme / aucune citation, widget saute"); return true; }
+      if (qs[0]) { const int r = decoDrawQcm(qt, qs, preview); if (r >= 0) { display->setFont(NULL); display->clearScreen(); if (r != 1) return false; continue; } }   // v287 : QCM
+      const bool done = decoDrawQuote(qt, qs, preview);
+      display->clearScreen();
+      if (!done) return false;
+    }
+    return true;
   }  if (id == 6) {
     if (!decoDrawStats()) { Serial.println("[DECO] statistiques : aucune partie enregistree, widget saute"); return true; }
     Serial.println("[DECO] widget statistiques (" + String(decoDur[6]) + " s)");
