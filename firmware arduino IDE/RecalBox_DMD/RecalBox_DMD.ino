@@ -20,6 +20,8 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v322 - 2026-10-14 - safe-modify - CAUSE RACINE DES PERTES DE WIFI : allBody() (toutes les pages) fusionne les brouillons localStorage de TOUTES les pages dans chaque /save ; un brouillon Reseau perime envoyait wifi_enabled=0 / wifi_static_enabled=0 a chaque enregistrement d'une AUTRE page (champs vides omis => SSID vide invisible au garde-fou v317). Corrige des deux cotes : le client n'envoie plus les brouillons wifi_* / bluetooth_*, et le serveur n'applique les reglages WiFi / IP fixe / Bluetooth que si la requete porte un SSID non vide. FW_VERSION_NUM 321 -> 322.
+// v321 - 2026-10-13 - safe-modify - WIDGET STATISTIQUES RECALBOX (id 6) RETIRE (page Widgets et lecture ; l'identifiant reste reserve). CIEL : si malloc() echoue malgre un maxalloc suffisant (tas fragmente : apercus sautes « ciel impossible (tas) » constates apres un /save), on retente avec des bandes plus fines et on journalise maxalloc / libre. FW_VERSION_NUM 320 -> 321.
 // v320 - 2026-10-13 - safe-modify - WIDGET CHALLENGE RECALBOX : les 3 lignes du classement (y = 9, 17, 25) tenaient mal (la 3e etait rognee en bas : 10 + 2*8 + 7 > 32). FW_VERSION_NUM 319 -> 320.
 // v319 - 2026-10-13 - safe-modify - config.ini : ECRITURE ATOMIQUE (fichier complet ecrit dans /config.tmp puis remplacement, recuperation au boot) pour writeConfigFlags() et la sauvegarde web /save ; la bascule multi-Recalbox n'ecrit plus rien sur la SD (une coupure d'alimentation pendant la reecriture laissait un config.ini tronque : WiFi perdu, DMD en mode AP). FW_VERSION_NUM 318 -> 319.
 // v318 - 2026-10-13 - safe-modify - CIEL des widgets : suit les heures REELLES de lever / coucher du soleil (ephemeride, position de la page Lieu) au lieu d'un horaire fixe 6 h / 21 h (retour utilisateur : coucher passe de 2 h et toujours l'image de fin de journee). Heure reelle ramenee au modele par une fonction lineaire par morceaux (skyEffHour). Sans position : comportement inchange. FW_VERSION_NUM 317 -> 318.
@@ -5337,7 +5339,7 @@ uint8_t decoTrigMode   = 0;   // v269 -- declencheur du cycle : 0 = nombre de GI
 unsigned long g_decoLastMs = 0;      // v269 -- dernier declenchement (mode temps)
 bool   g_decoSeen0 = false, g_decoSeenTrig = false;   // v269 -- migration : DECO_MODE_0/DUR_0 et DECO_TRIGGER vus dans config.ini
 bool   g_clockForce = false;         // v269 -- horloge forcee (action 11 du bouton) : showClock() ignore l'etat « desactive »
-static bool decoAnyActive() { for (int i = 0; i < DECO_ITEM_COUNT; i++) if (decoMode[i]) return true; return false; }
+static bool decoAnyActive() { for (int i = 0; i < DECO_ITEM_COUNT; i++) if (i != 6 && decoMode[i]) return true; return false; }
 uint8_t decoMainOrder  = 0;   // v268 -- creneau principal : 0 = aleatoire, 1 = dans l'ordre (tourniquet)
 uint8_t decoAddMode    = 0;   // v268 -- widgets « en plus » : 0 = tous dans l'ordre, 1 = decoAddCount tires au hasard
 uint8_t decoAddCount   = 1;
@@ -11530,7 +11532,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 320
+#define FW_VERSION_NUM 322
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12601,6 +12603,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
 
   loadConfig();
   rbNormalizeList();   // v316 : liste de Recalbox + IP active coherentes
+  decoMode[6] = 0;     // v321 : widget statistiques retire
 
   // Pour les systÃ¨mes flags 'L' (lents), games_cache.bin est court-circuitÃ©
   // dans findInGamesCache(). Inutile de le charger pour ces systÃ¨mes.
@@ -14418,8 +14421,10 @@ static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Ada
   const size_t maxa = ESP.getMaxAllocHeap();
   const int ns = (maxa >= 8192 + 7000) ? 1 : (maxa >= 4096 + 4500) ? 2 : (maxa >= 2048 + 3500) ? 4 : (maxa >= 1024 + 3000) ? 8 : 0;   // v314 : jusqu'a 8 bandes de 1 Ko (le ciel doit TOUJOURS s'afficher)
   if (!ns) { Serial.println("[DECO] ciel : tas insuffisant (maxalloc=" + String((unsigned long)maxa) + ")"); return -1; }
-  const int sh = 32 / ns; uint16_t *buf = (uint16_t *)malloc((size_t)128 * sh * 2);
-  if (!buf) return -1;
+  int nsU = ns; uint16_t *buf = nullptr;   // v321 : si l'allocation echoue malgre maxalloc (tas fragmente), on retente avec des bandes plus fines (1 Ko minimum)
+  for (; nsU <= 8; nsU *= 2) { buf = (uint16_t *)malloc((size_t)128 * (32 / nsU) * 2); if (buf) break; }
+  if (!buf) { Serial.println("[DECO] ciel : allocation impossible (maxalloc=" + String((unsigned long)maxa) + " libre=" + String((unsigned long)ESP.getFreeHeap()) + ")"); return -1; }
+  const int sh = 32 / nsU;
   SkyStrip strip(buf, 128, sh);
   time_t now0; time(&now0); struct tm t0t; localtime_r(&now0, &t0t);
   const float h0 = t0t.tm_hour + t0t.tm_min / 60.0f + t0t.tm_sec / 3600.0f;
@@ -14437,7 +14442,7 @@ static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Ada
     if (decoStop(preview)) { free(buf); return 0; }
     if (millis() - last < 50) { delay(2); continue; }
     last = millis();
-    for (int k = 0; k < ns; k++) {
+    for (int k = 0; k < nsU; k++) {
       strip.oy = k * sh; g_skyPass = k;
       skyDraw(strip, skyEffHour(h0 + (millis() - t0) / 3600000.0f), cls, f);
       fg(strip, f, ctx);
@@ -14779,12 +14784,7 @@ static bool decoRunWidget(int id, bool preview)
     }
     return true;
   }
-  if (id == 6) {
-    static SkyStCtx sc;
-    if (!decoStatsCompute(&sc)) { Serial.println("[DECO] statistiques : aucune partie enregistree, widget saute"); return true; }
-    Serial.println("[DECO] widget statistiques (" + String(decoDur[6]) + " s)");
-    return skyOrSkip("statistiques", (unsigned long)decoDur[6] * 1000UL, decoSkyClass(), skyStatsFg, &sc);
-  }
+  if (id == 6) return true;   // v321 : widget « Statistiques Recalbox » RETIRE (decision utilisateur) : l'identifiant reste reserve, jamais joue
   if (id == 5) {
     if (decoLat == 0.0f && decoLon == 0.0f) { Serial.println("[DECO] meteo : position non definie (page Lieu), widget saute"); return true; }
     const bool stale = !s_wx.valid || (millis() - s_wx.fetchedMs) > 30UL * 60000UL;
@@ -14818,7 +14818,7 @@ static bool runDecoSequence()
   // Constitution des listes : creneau principal (horloge si affichee + widgets « a la place ») et widgets « en plus ».
   int pool[DECO_MAX]; int n = 0;
   int addList[DECO_MAX]; int nAdd = 0;
-  for (int i = 0; i < DECO_ITEM_COUNT; i++) { if (decoMode[i] == 1) pool[n++] = i; else if (decoMode[i] == 2) addList[nAdd++] = i; }
+  for (int i = 0; i < DECO_ITEM_COUNT; i++) { if (i == 6) continue; if (decoMode[i] == 1) pool[n++] = i; else if (decoMode[i] == 2) addList[nAdd++] = i; }   // v321 : id 6 (statistiques) retire
   if (n == 0 && nAdd == 0) { g_clockForce = true; bool ok0 = showClock(); g_clockForce = false; return ok0; }   // rien d'actif (appel manuel) : l'horloge, jamais de sequence vide
   if (n > 0) {
     int pick = pool[0];
