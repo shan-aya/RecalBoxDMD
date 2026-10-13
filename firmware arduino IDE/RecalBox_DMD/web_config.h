@@ -975,6 +975,7 @@ extern void   broadcastFeatureStatus(); // v110, RecalBox_DMD.ino
 extern String playlistName;
 extern bool   playlistRandom;
 extern String recalboxIP;
+bool cfgCommitTmp();
 extern String recalboxIPs[4];
 extern uint8_t recalboxIPCount;
 extern uint8_t recalboxTarget;
@@ -6129,7 +6130,7 @@ static void handleWebConfigSave()
 
   int b = (screenBrightness * 100 + 127) / 255;
 
-  File f = SD.open("/config.ini", FILE_WRITE);
+  File f = SD.open("/config.tmp", FILE_WRITE);   // v319 : ecriture atomique (voir cfgCommitTmp)
   if (!f) { webServer->send(500, "text/plain", "ERR: SD write failed"); return; }
   f.println("# Info"); f.println("info=" + String(showInfo ? "1" : "0"));
   // language= re-ecrit ici avec la valeur RAM courante (uiLanguage, chargee
@@ -6235,6 +6236,7 @@ static void handleWebConfigSave()
   if (playlistName.length() > 0 && recalboxIP.length() > 0) g_firstBoot = false;
   f.println("first_boot=" + String(g_firstBoot ? "1" : "0"));
   f.close();
+  if (!cfgCommitTmp()) { webServer->send(500, "text/plain", "ERR: SD write failed (config.ini conserve)"); return; }
   Serial.println("[WEB] config.ini saved (brightness=" + String(b) + "%)");
   broadcastFeatureStatus(); // v110 -- diffuse le nouveau reglage aux scripts RB (voir sa declaration)
   webServer->send(200, "text/plain", "OK");

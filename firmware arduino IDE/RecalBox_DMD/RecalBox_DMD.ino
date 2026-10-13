@@ -20,6 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v319 - 2026-10-13 - safe-modify - config.ini : ECRITURE ATOMIQUE (fichier complet ecrit dans /config.tmp puis remplacement, recuperation au boot) pour writeConfigFlags() et la sauvegarde web /save ; la bascule multi-Recalbox n'ecrit plus rien sur la SD (une coupure d'alimentation pendant la reecriture laissait un config.ini tronque : WiFi perdu, DMD en mode AP). FW_VERSION_NUM 318 -> 319.
 // v318 - 2026-10-13 - safe-modify - CIEL des widgets : suit les heures REELLES de lever / coucher du soleil (ephemeride, position de la page Lieu) au lieu d'un horaire fixe 6 h / 21 h (retour utilisateur : coucher passe de 2 h et toujours l'image de fin de journee). Heure reelle ramenee au modele par une fonction lineaire par morceaux (skyEffHour). Sans position : comportement inchange. FW_VERSION_NUM 317 -> 318.
 // v317 - 2026-10-13 - safe-modify - GARDE-FOU /save : refus (HTTP 409, rien enregistre) quand la page envoie un SSID ou une playlist VIDES alors qu'une valeur est configuree (signature d'une page dont /load a echoue : l'enregistrer a efface le WiFi le 13/10 -> plus de WiFi ni d'AP). wifi_clear=1 pour effacer volontairement. FW_VERSION_NUM 316 -> 317.
 // v316 - 2026-10-13 - safe-modify - MULTI-RECALBOX : liste de 4 IP (config.ini recalbox_ips=a,b,c ; recalbox_target 0 = auto, 1..4 = imposee) ; recalboxIP reste l'IP ACTIVE. Quand l'active ne repond plus au ping (1 cycle rate), le DMD sonde les autres IP de la liste et bascule sur la premiere qui repond (PONG identifie par remoteIP), puis HELLO + FEATURES ; pas de retour automatique a la 1re (on reste sur celle qui repond). Les paquets d'une autre Recalbox de la liste sont ignores. Page Reseau : champ IP multiple + select Cible. FW_VERSION_NUM 315 -> 316.
@@ -7779,6 +7780,22 @@ void clearFirstBoot()
   if (cfg) { cfg.print(all); cfg.close(); Serial.println("[BOOT] first_boot=0 written to config.ini"); }
 }
 
+// v318 -- remplace config.ini par /config.tmp (complet) ; cfgRecoverAtBoot() termine l'operation si l'alimentation a saute entre le remove et le rename
+bool cfgCommitTmp()
+{
+  if (!SD.exists("/config.tmp")) return false;
+  if (SD.exists("/config.ini")) SD.remove("/config.ini");
+  const bool ok = SD.rename("/config.tmp", "/config.ini");
+  Serial.println(String("[CFGWRITE] remplacement config.ini ") + (ok ? "OK" : "ECHEC"));
+  return ok;
+}
+void cfgRecoverAtBoot()
+{
+  if (!SD.exists("/config.tmp")) return;
+  if (!SD.exists("/config.ini")) { const bool ok = SD.rename("/config.tmp", "/config.ini"); Serial.println(String("[CFGWRITE] config.ini absent : config.tmp restaure ") + (ok ? "OK" : "ECHEC")); }
+  else { SD.remove("/config.tmp"); Serial.println("[CFGWRITE] config.tmp incomplet supprime"); }
+}
+
 // Ecrit une cle=valeur dans config.ini: remplace la ligne existante si presente,
 // sinon l'ajoute a la fin. Meme pattern que clearFirstBoot() ci-dessus, generalise
 // pour les flags ajoutes pour le mode secours WiFi (force_ap_recovery).
@@ -7864,10 +7881,17 @@ void writeConfigFlags(const String keys[], const String values[], int count)
     }
   }
   unsigned long t1 = millis();
-  cfg = SD.open("/config.ini", FILE_WRITE);
+  // v318 -- ECRITURE ATOMIQUE : le contenu complet est d'abord ecrit dans /config.tmp, puis seulement remplace config.ini (cfgCommitTmp). Une coupure d'alimentation pendant l'ecriture
+  // laissait un config.ini tronque (WiFi perdu, DMD en mode AP, 13/10) ; maintenant l'ancien fichier reste intact tant que le nouveau n'est pas complet.
+  cfg = SD.open("/config.tmp", FILE_WRITE);
   bool writeOk = (bool)cfg;
   Serial.println("[CFGWRITE] write-open " + String(writeOk ? "OK" : "ECHEC") + " (" + String(millis() - t1) + "ms)");
-  if (cfg) { size_t written = cfg.print(all); cfg.close(); Serial.println("[CFGWRITE] write-done bytes=" + String(written) + "/" + String(all.length()) + " (" + String(millis() - t1) + "ms)"); }
+  if (cfg) {
+    size_t written = cfg.print(all); cfg.close();
+    Serial.println("[CFGWRITE] write-done bytes=" + String(written) + "/" + String(all.length()) + " (" + String(millis() - t1) + "ms)");
+    if (written != all.length()) { SD.remove("/config.tmp"); Serial.println("[CFGWRITE] ABANDON (ecriture incomplete, config.ini conserve)"); }
+    else cfgCommitTmp();
+  }
   Serial.println("[CFGWRITE] total " + String(millis() - t0) + "ms");
 }
 
@@ -9781,8 +9805,7 @@ static bool rbListed(const String &ip) { for (uint8_t i = 0; i < recalboxIPCount
 static void rbSwitchTo(const String &ip)
 {
   Serial.println("[RBSW] bascule de la Recalbox " + recalboxIP + " vers " + ip);
-  recalboxIP = ip; g_rbProbing = false;
-  writeConfigFlag("recalbox_ip", recalboxIP);
+  recalboxIP = ip; g_rbProbing = false;   // v318 : PAS d'ecriture de config.ini ici (coupure d'alimentation pendant l'ecriture = fichier tronque) ; au demarrage suivant le DMD repart de la tete de liste et rebascule seul
   g_lastPongSeenMs = millis();
   g_resendFeaturesOnNextPong = true; g_pendingConnectedScreenOnPong = true;
   sendUdpHello();
@@ -11506,7 +11529,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 318
+#define FW_VERSION_NUM 319
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12421,6 +12444,7 @@ void setup()
 
   gif.begin(LITTLE_ENDIAN_PIXELS);
 
+  cfgRecoverAtBoot();   // v318
   {
     File cfg=SD.open("/config.ini");
     Serial.println("[BOOTCFG] config.ini open " + String(cfg ? "OK" : "ECHEC"));
