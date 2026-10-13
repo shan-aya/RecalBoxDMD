@@ -147,6 +147,24 @@ Chaque écran est dessiné sur un **ciel qui suit le vrai lever/coucher du solei
 </td></tr>
 </table>
 
+### 💬 Le widget Citations en détail
+
+**Un thème = un fichier texte, une citation par ligne.** Quatre formats de ligne, dans le même fichier :
+
+| Ligne | Ce que montre le panneau |
+|---|---|
+| `Texte du biscuit` | le texte, centré et à la ligne |
+| `Texte \| Auteur` | la citation, puis l'auteur |
+| `Question ? \| Réponse` | une devinette ou une blague : la réponse est révélée après une pause |
+| `Question ? \| A / B / C \| 3` | un **quiz à choix multiples** : 3 choix (rouge / blanc / vert), une barre de décompte avec les secondes, puis la bonne réponse clignote et **reste affichée** |
+
+- 📚 **Thèmes intégrés** par langue — biscuits chinois, citations célèbres et quiz rétro-gaming (et des blagues en français) ; *Restaurer* les remet quand vous voulez.
+- ✍️ **Créez les vôtres** : dans la page web *Widgets → Citations*, écrivez un nouveau thème, modifiez ou supprimez-en un, ou **importez un fichier `.txt`** (64 Ko max par thème ; les accents sont convertis automatiquement, la police n'en a pas). Vous pouvez aussi déposer des `.txt` dans `/widgets/quotes/<langue>/` sur la carte SD. Les thèmes sont listés par langue et vous choisissez ceux qui passent.
+- 🖼️ **Fonds illustrés** : toute image 128×32 au format raw565 nommée comme le thème (`/widgets/quotes/bg/<thème>.raw565`, 8 192 octets) devient son fond ; un fichier optionnel `<thème>.col` règle les couleurs du texte, l'ombre ou le contour, la luminosité et la zone de texte utile. Les noms intégrés (quiz, blagues, devinettes, citations célèbres, biscuit chinois) choisissent automatiquement un fond adapté.
+- 🔢 La **durée du widget est un nombre de citations** jouées d'affilée.
+
+<p><img src="medias/widgets/fr/qcm_question.png" width="300" alt="qcm_question"> <img src="medias/widgets/fr/qcm_answer.png" width="300" alt="qcm_answer"> <img src="medias/widgets/fr/quote_famous.png" width="300" alt="quote_famous"></p>
+
 ### ✨ Nouveau pour tout le monde
 
 - 🔁 **Plusieurs Recalbox, un seul DMD** — listez jusqu'à 4 IP : quand la Recalbox active est éteinte, le DMD **bascule seul** sur la suivante qui répond (ou choisissez une cible dans la page web). La boîte à outils PC accepte aussi plusieurs IP.

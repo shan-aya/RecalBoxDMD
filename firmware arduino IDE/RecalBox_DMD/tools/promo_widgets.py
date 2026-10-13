@@ -216,6 +216,43 @@ def clock_over(s, text="21:45", digit=(255, 255, 255)):
     for (x, y) in mask:
         if 0 <= x < W and 0 <= y < H: s.px[y][x] = digit
     return s
+def _bg(s, bgfile, dim=0.8):
+    try:
+        data = open(bgfile, "rb").read()
+        for y in range(H):
+            for x in range(W):
+                v = struct.unpack_from("<H", data, (y * W + x) * 2)[0]
+                r, g, b = (v >> 11) & 31, (v >> 5) & 63, v & 31; s.px[y][x] = (int(r * 255 / 31 * dim), int(g * 255 / 63 * dim), int(b * 255 / 31 * dim))
+    except Exception: pass
+def _tt_outline(s, ln, x0, yb, col):
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            if dx or dy: s.tt_text(ln, x0 + dx, yb + dy, (0, 0, 0))
+    s.tt_text(ln, x0, yb, col)
+def w_qcm(lang, reveal, bgfile):
+    s = Screen(); _bg(s, bgfile)
+    q = tr(lang, ["QUELLE SOCIETE A CREE", "PAC-MAN ?"], ["WHICH COMPANY MADE", "PAC-MAN ?"], ["QUE EMPRESA CREO", "PAC-MAN ?"])
+    ch = ["ATARI", "SEGA", "NAMCO"]; cc = [(255, 50, 50), (255, 255, 255), (0, 230, 70)]
+    for i, ln in enumerate(q):
+        wpx = sum(s.tt_adv(c) for c in ln); _tt_outline(s, ln, (128 - wpx) // 2, i * 6 + 5, (255, 255, 255))
+    cy = len(q) * 6 + 3; zw = 128 // 3
+    for k, c in enumerate(ch):
+        wpx = sum(s.tt_adv(ch_) for ch_ in c); x = k * zw + (zw - wpx) // 2
+        if not reveal: _tt_outline(s, c, x, cy + 5, cc[k])
+        elif k == 2:
+            _tt_outline(s, c, x, cy + 5, (0, 230, 70)); s.hline(x, cy + 7, wpx, (0, 230, 70))
+        else: _tt_outline(s, c, x, cy + 5, (55, 55, 55))
+    if not reveal:
+        s.rect(0, 28, 70, 3, (0, 110, 255)); s.tt_text("5", 122, 31, (255, 200, 0))
+    return s
+def w_famous(lang, bgfile):
+    s = Screen(); _bg(s, bgfile)
+    q = tr(lang, ["JE PENSE, DONC JE SUIS."], ["I THINK, THEREFORE I AM."], ["PIENSO, LUEGO EXISTO."]); au = tr(lang, "DESCARTES", "DESCARTES", "DESCARTES")
+    for i, ln in enumerate(q):
+        wpx = sum(s.tt_adv(c) for c in ln); _tt_outline(s, ln, (128 - wpx) // 2, 13 + i * 6, (255, 220, 0))
+    wpx = sum(s.tt_adv(c) for c in au); _tt_outline(s, au, (128 - wpx) // 2, 24, (190, 215, 255))
+    return s
+
 def save(s, path): s.image(SC).save(path)
 
 if __name__ == "__main__":
@@ -229,6 +266,8 @@ if __name__ == "__main__":
         save(rb_challenge(lang, 0), os.path.join(d, "rb_challenge_top.png")); save(rb_challenge(lang, 1), os.path.join(d, "rb_challenge_me.png"))
         for i in range(3): save(rb_rewards(lang, i), os.path.join(d, "rb_rewards_%d.png" % i))
         save(rb_health(lang), os.path.join(d, "rb_health.png"))
+        bgd = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sd_card", "widgets", "quotes", "bg")
+        save(w_qcm(lang, False, os.path.join(bgd, "quiz-retrogaming.raw565")), os.path.join(d, "qcm_question.png")); save(w_qcm(lang, True, os.path.join(bgd, "quiz-retrogaming.raw565")), os.path.join(d, "qcm_answer.png")); save(w_famous(lang, os.path.join(bgd, "citations-celebres.raw565")), os.path.join(d, "quote_famous.png"))
     save(amb_plasma(), os.path.join(out, "amb_plasma.png")); save(amb_lava(), os.path.join(out, "amb_lava.png")); save(amb_liquid(), os.path.join(out, "amb_liquid.png")); save(amb_sand(), os.path.join(out, "amb_sand.png"))
     save(amb_rain(), os.path.join(out, "amb_rain.png")); save(amb_stars(), os.path.join(out, "amb_stars.png")); save(amb_life(), os.path.join(out, "amb_life.png")); save(amb_sand1(), os.path.join(out, "amb_sand1.png")); save(amb_sand(), os.path.join(out, "amb_sand2.png"))
     save(clock_over(amb_plasma()), os.path.join(out, "clk_plasma.png")); save(clock_over(amb_life()), os.path.join(out, "clk_life.png")); save(clock_over(amb_stars()), os.path.join(out, "clk_stars.png")); save(clock_over(amb_rain(True)), os.path.join(out, "clk_rain.png")); save(clock_over(amb_lava()), os.path.join(out, "clk_lava.png"))

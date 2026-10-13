@@ -18,7 +18,7 @@ TXT = {
  "fr": dict(
   badge1="NOUVEAUTÉ — FIRMWARE %s + TOOLKIT" % VERSION, badge2="GRATUIT · PROJET COMMUNAUTAIRE",
   title="VOTRE DMD DEVIENT VIVANT", sub="Playlist de GIF + widgets : mélangez les deux à volonté",
-  cap=["DATE", "MÉTÉO", "ÉPHÉMÉRIDE", "COMPTE À REBOURS", "CHALLENGE RECALBOX", "RÉCOMPENSES RECALBOX", "SANTÉ RECALBOX", "QUIZ ILLUSTRÉS"],
+  cap=["DATE", "MÉTÉO", "ÉPHÉMÉRIDE", "COMPTE À REBOURS", "CHALLENGE RECALBOX", "RÉCOMPENSES RECALBOX", "SANTÉ RECALBOX", "QUIZ · BLAGUES · CITATIONS"],
   boxes=[("CIEL VIVANT", "Le fond suit le vrai lever / coucher du soleil et la météo en direct."),
          ("MÉLANGEZ", "Widgets à la place de l'horloge, en plus, ou seuls sans GIF."),
          ("PLUSIEURS RECALBOX", "Jusqu'à 4 IP : le DMD bascule seul sur celle qui est allumée."),
@@ -28,7 +28,7 @@ TXT = {
  "en": dict(
   badge1="NEW — FIRMWARE %s + TOOLKIT" % VERSION, badge2="FREE · COMMUNITY PROJECT",
   title="YOUR DMD COMES ALIVE", sub="GIF playlist + widgets: mix the two as you like",
-  cap=["DATE", "WEATHER", "EPHEMERIS", "COUNTDOWN", "RECALBOX CHALLENGE", "RECALBOX REWARDS", "RECALBOX HEALTH", "ILLUSTRATED QUIZZES"],
+  cap=["DATE", "WEATHER", "EPHEMERIS", "COUNTDOWN", "RECALBOX CHALLENGE", "RECALBOX REWARDS", "RECALBOX HEALTH", "QUIZ · JOKES · QUOTES"],
   boxes=[("LIVING SKY", "The background follows the real sunrise / sunset and the live weather."),
          ("MIX THEM", "Widgets instead of the clock, on top of it, or alone with no GIF."),
          ("SEVERAL RECALBOX", "Up to 4 IPs: the DMD switches by itself to the one that is on."),
@@ -38,7 +38,7 @@ TXT = {
  "es": dict(
   badge1="NOVEDAD — FIRMWARE %s + TOOLKIT" % VERSION, badge2="GRATIS · PROYECTO COMUNITARIO",
   title="TU DMD COBRA VIDA", sub="Lista de GIF + widgets: mézclalos a tu gusto",
-  cap=["FECHA", "TIEMPO", "EFEMÉRIDES", "CUENTA ATRÁS", "DESAFÍO RECALBOX", "RECOMPENSAS RECALBOX", "SALUD RECALBOX", "QUIZ ILUSTRADOS"],
+  cap=["FECHA", "TIEMPO", "EFEMÉRIDES", "CUENTA ATRÁS", "DESAFÍO RECALBOX", "RECOMPENSAS RECALBOX", "SALUD RECALBOX", "QUIZ · CHISTES · CITAS"],
   boxes=[("CIELO VIVO", "El fondo sigue el amanecer / atardecer real y el tiempo en directo."),
          ("MEZCLA", "Widgets en lugar del reloj, además de él, o solos sin GIF."),
          ("VARIAS RECALBOX", "Hasta 4 IP: el DMD cambia solo a la que esté encendida."),
@@ -76,7 +76,7 @@ def build(lang):
     bg.paste(led, (120 + (1680 - led.width) // 2, 118 + (140 - led.height) // 2), led)
     d.text((Wd // 2, 292), T["sub"], font=F(ARIAL_BI, 34), fill=(255, 255, 255), anchor="mm")
     # 8 widgets (4 x 2)
-    names = ["date", "weather", "ephemeris", "countdown", "rb_challenge_top", "rb_rewards_1", "rb_health", "quote"]
+    names = ["date", "weather", "ephemeris", "countdown", "rb_challenge_top", "rb_rewards_1", "rb_health", "qcm_question"]
     cw, ch, gap = 400, 100, 24; x0 = (Wd - (4 * cw + 3 * gap)) // 2
     for i, n in enumerate(names):
         cx = x0 + (i % 4) * (cw + gap); cy = 322 + (i // 4) * 128

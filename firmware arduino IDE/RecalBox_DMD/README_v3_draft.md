@@ -147,6 +147,24 @@ Every screen is drawn on a **sky that follows the real sunrise/sunset of your lo
 </td></tr>
 </table>
 
+### 💬 The Quotes widget in detail
+
+**A theme = one text file, one quote per line.** Four line formats, all in the same file:
+
+| Line | What the panel shows |
+|---|---|
+| `Fortune text` | the text, centred and wrapped |
+| `Text \| Author` | the quote, then the author |
+| `Question ? \| Answer` | a riddle or joke: the answer is revealed after a pause |
+| `Question ? \| A / B / C \| 3` | a **multiple-choice quiz**: 3 choices (red / white / green), a countdown bar with the seconds, then the right answer blinks and **stays on screen** |
+
+- 📚 **Built-in themes** per language — fortune cookies, famous quotes and a retro-gaming quiz (plus jokes in French); *Restore* brings them back at any time.
+- ✍️ **Create your own**: in the *Widgets → Quotes* web page, write a new theme, edit or delete one, or **import a `.txt` file** (up to 64 KB per theme; accents are converted automatically, the font has none). You can also drop `.txt` files into `/widgets/quotes/<lang>/` on the SD card. Themes are listed per language and you pick which ones play.
+- 🖼️ **Illustrated backgrounds**: any 128×32 picture in raw565 format named like the theme (`/widgets/quotes/bg/<theme>.raw565`, 8,192 bytes) becomes its background; an optional `<theme>.col` file sets the text colours, shadow or outline, brightness and the usable text window. Built-in names (quiz, jokes, riddles, famous quotes, fortune cookie) pick a matching background automatically.
+- 🔢 The widget **duration is a number of quotes** played in a row.
+
+<p><img src="medias/widgets/en/qcm_question.png" width="300" alt="qcm_question"> <img src="medias/widgets/en/qcm_answer.png" width="300" alt="qcm_answer"> <img src="medias/widgets/en/quote_famous.png" width="300" alt="quote_famous"></p>
+
 ### ✨ New for everything
 
 - 🔁 **Several Recalbox, one DMD** — list up to 4 IPs: when the active one is switched off, the DMD **switches by itself** to the next one that answers (or pick a target in the web page). The PC Toolkit accepts several IPs too.

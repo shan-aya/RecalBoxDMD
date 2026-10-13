@@ -173,6 +173,82 @@ T = {
 ),
 }
 
+QUOTES = {
+ "en": {
+  "h": "### 💬 The Quotes widget in detail",
+  "lines": [
+   "**A theme = one text file, one quote per line.** Four line formats, all in the same file:",
+   "",
+   "| Line | What the panel shows |",
+   "|---|---|",
+   "| `Fortune text` | the text, centred and wrapped |",
+   "| `Text \\| Author` | the quote, then the author |",
+   "| `Question ? \\| Answer` | a riddle or joke: the answer is revealed after a pause |",
+   "| `Question ? \\| A / B / C \\| 3` | a **multiple-choice quiz**: 3 choices (red / white / green), a countdown bar with the seconds, then the right answer blinks and **stays on screen** |",
+   "",
+   "- 📚 **Built-in themes** per language — fortune cookies, famous quotes and a retro-gaming quiz (plus jokes in French); *Restore* brings them back at any time.",
+   "- ✍️ **Create your own**: in the *Widgets → Quotes* web page, write a new theme, edit or delete one, or **import a `.txt` file** (up to 64 KB per theme; accents are converted automatically, the font has none). You can also drop `.txt` files into `/widgets/quotes/<lang>/` on the SD card. Themes are listed per language and you pick which ones play.",
+   "- 🖼️ **Illustrated backgrounds**: any 128×32 picture in raw565 format named like the theme (`/widgets/quotes/bg/<theme>.raw565`, 8,192 bytes) becomes its background; an optional `<theme>.col` file sets the text colours, shadow or outline, brightness and the usable text window. Built-in names (quiz, jokes, riddles, famous quotes, fortune cookie) pick a matching background automatically.",
+   "- 🔢 The widget **duration is a number of quotes** played in a row."
+  ],
+  "pics": [
+   "qcm_question",
+   "qcm_answer",
+   "quote_famous"
+  ]
+ },
+ "fr": {
+  "h": "### 💬 Le widget Citations en détail",
+  "lines": [
+   "**Un thème = un fichier texte, une citation par ligne.** Quatre formats de ligne, dans le même fichier :",
+   "",
+   "| Ligne | Ce que montre le panneau |",
+   "|---|---|",
+   "| `Texte du biscuit` | le texte, centré et à la ligne |",
+   "| `Texte \\| Auteur` | la citation, puis l'auteur |",
+   "| `Question ? \\| Réponse` | une devinette ou une blague : la réponse est révélée après une pause |",
+   "| `Question ? \\| A / B / C \\| 3` | un **quiz à choix multiples** : 3 choix (rouge / blanc / vert), une barre de décompte avec les secondes, puis la bonne réponse clignote et **reste affichée** |",
+   "",
+   "- 📚 **Thèmes intégrés** par langue — biscuits chinois, citations célèbres et quiz rétro-gaming (et des blagues en français) ; *Restaurer* les remet quand vous voulez.",
+   "- ✍️ **Créez les vôtres** : dans la page web *Widgets → Citations*, écrivez un nouveau thème, modifiez ou supprimez-en un, ou **importez un fichier `.txt`** (64 Ko max par thème ; les accents sont convertis automatiquement, la police n'en a pas). Vous pouvez aussi déposer des `.txt` dans `/widgets/quotes/<langue>/` sur la carte SD. Les thèmes sont listés par langue et vous choisissez ceux qui passent.",
+   "- 🖼️ **Fonds illustrés** : toute image 128×32 au format raw565 nommée comme le thème (`/widgets/quotes/bg/<thème>.raw565`, 8 192 octets) devient son fond ; un fichier optionnel `<thème>.col` règle les couleurs du texte, l'ombre ou le contour, la luminosité et la zone de texte utile. Les noms intégrés (quiz, blagues, devinettes, citations célèbres, biscuit chinois) choisissent automatiquement un fond adapté.",
+   "- 🔢 La **durée du widget est un nombre de citations** jouées d'affilée."
+  ],
+  "pics": [
+   "qcm_question",
+   "qcm_answer",
+   "quote_famous"
+  ]
+ },
+ "es": {
+  "h": "### 💬 El widget de Citas en detalle",
+  "lines": [
+   "**Un tema = un archivo de texto, una cita por línea.** Cuatro formatos de línea, en el mismo archivo:",
+   "",
+   "| Línea | Lo que muestra el panel |",
+   "|---|---|",
+   "| `Texto de la galleta` | el texto, centrado y ajustado |",
+   "| `Texto \\| Autor` | la cita, luego el autor |",
+   "| `Pregunta ? \\| Respuesta` | una adivinanza o un chiste: la respuesta se revela tras una pausa |",
+   "| `Pregunta ? \\| A / B / C \\| 3` | un **quiz de opción múltiple**: 3 opciones (rojo / blanco / verde), una barra de cuenta atrás con los segundos, y la respuesta correcta parpadea y **se queda en pantalla** |",
+   "",
+   "- 📚 **Temas integrados** por idioma — galletas de la fortuna, citas célebres y un quiz retro-gaming (y chistes en francés); *Restaurar* los recupera cuando quieras.",
+   "- ✍️ **Crea los tuyos**: en la página web *Widgets → Citas*, escribe un tema nuevo, edita o borra uno, o **importa un archivo `.txt`** (64 KB máx. por tema; los acentos se convierten solos, la fuente no los tiene). También puedes copiar `.txt` en `/widgets/quotes/<idioma>/` de la tarjeta SD. Los temas se listan por idioma y eliges los que se reproducen.",
+   "- 🖼️ **Fondos ilustrados**: cualquier imagen 128×32 en formato raw565 con el nombre del tema (`/widgets/quotes/bg/<tema>.raw565`, 8 192 bytes) pasa a ser su fondo; un archivo opcional `<tema>.col` ajusta los colores del texto, la sombra o el contorno, el brillo y la zona útil de texto. Los nombres integrados (quiz, chistes, adivinanzas, citas célebres, galleta) eligen un fondo adecuado automáticamente.",
+   "- 🔢 La **duración del widget es un número de citas** seguidas."
+  ],
+  "pics": [
+   "qcm_question",
+   "qcm_answer",
+   "quote_famous"
+  ]
+ }
+}
+
+def block_quotes(lang):
+    Q = QUOTES[lang]
+    return "\n".join([Q["h"], ""] + Q["lines"] + ["", "<p>" + " ".join('<img src="medias/widgets/%s/%s.png" width="300" alt="%s">' % (lang, n, n) for n in Q["pics"]) + "</p>", ""])
+
 def block_news(L, lang):
     return "\n".join([L["news_h"], ""] + L["news"] + ["", "---", ""])
 
@@ -189,7 +265,7 @@ def block_key(L, lang):
     for txt, name in L["rb"]:
         o.append("  - " + txt)
     o += ["", '<p>' + img(lang, "rb_challenge_top", 215, "challenge") + " " + img(lang, "rb_challenge_me", 215, "rank") + " " + img(lang, "rb_rewards_1", 215, "rewards") + " " + img(lang, "rb_health", 215, "health") + '</p>', "", '</td></tr>', '</table>', ""]
-    o += [L["both_h"], ""] + L["both"] + ["", L["note"], ""]
+    o += [block_quotes(lang), L["both_h"], ""] + L["both"] + ["", L["note"], ""]
     return "\n".join(o)
 
 def build(src, dst, lang):

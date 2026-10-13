@@ -147,6 +147,24 @@ Cada pantalla se dibuja sobre un **cielo que sigue el amanecer/atardecer real de
 </td></tr>
 </table>
 
+### 💬 El widget de Citas en detalle
+
+**Un tema = un archivo de texto, una cita por línea.** Cuatro formatos de línea, en el mismo archivo:
+
+| Línea | Lo que muestra el panel |
+|---|---|
+| `Texto de la galleta` | el texto, centrado y ajustado |
+| `Texto \| Autor` | la cita, luego el autor |
+| `Pregunta ? \| Respuesta` | una adivinanza o un chiste: la respuesta se revela tras una pausa |
+| `Pregunta ? \| A / B / C \| 3` | un **quiz de opción múltiple**: 3 opciones (rojo / blanco / verde), una barra de cuenta atrás con los segundos, y la respuesta correcta parpadea y **se queda en pantalla** |
+
+- 📚 **Temas integrados** por idioma — galletas de la fortuna, citas célebres y un quiz retro-gaming (y chistes en francés); *Restaurar* los recupera cuando quieras.
+- ✍️ **Crea los tuyos**: en la página web *Widgets → Citas*, escribe un tema nuevo, edita o borra uno, o **importa un archivo `.txt`** (64 KB máx. por tema; los acentos se convierten solos, la fuente no los tiene). También puedes copiar `.txt` en `/widgets/quotes/<idioma>/` de la tarjeta SD. Los temas se listan por idioma y eliges los que se reproducen.
+- 🖼️ **Fondos ilustrados**: cualquier imagen 128×32 en formato raw565 con el nombre del tema (`/widgets/quotes/bg/<tema>.raw565`, 8 192 bytes) pasa a ser su fondo; un archivo opcional `<tema>.col` ajusta los colores del texto, la sombra o el contorno, el brillo y la zona útil de texto. Los nombres integrados (quiz, chistes, adivinanzas, citas célebres, galleta) eligen un fondo adecuado automáticamente.
+- 🔢 La **duración del widget es un número de citas** seguidas.
+
+<p><img src="medias/widgets/es/qcm_question.png" width="300" alt="qcm_question"> <img src="medias/widgets/es/qcm_answer.png" width="300" alt="qcm_answer"> <img src="medias/widgets/es/quote_famous.png" width="300" alt="quote_famous"></p>
+
 ### ✨ Nuevo para todo
 
 - 🔁 **Varias Recalbox, un solo DMD** — lista hasta 4 IP: cuando la Recalbox activa se apaga, el DMD **cambia solo** a la siguiente que responde (o elige un destino en la página web). La caja de herramientas de PC también acepta varias IP.
