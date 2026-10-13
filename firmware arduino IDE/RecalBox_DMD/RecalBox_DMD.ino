@@ -20,6 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v320 - 2026-10-13 - safe-modify - WIDGET CHALLENGE RECALBOX : les 3 lignes du classement (y = 9, 17, 25) tenaient mal (la 3e etait rognee en bas : 10 + 2*8 + 7 > 32). FW_VERSION_NUM 319 -> 320.
 // v319 - 2026-10-13 - safe-modify - config.ini : ECRITURE ATOMIQUE (fichier complet ecrit dans /config.tmp puis remplacement, recuperation au boot) pour writeConfigFlags() et la sauvegarde web /save ; la bascule multi-Recalbox n'ecrit plus rien sur la SD (une coupure d'alimentation pendant la reecriture laissait un config.ini tronque : WiFi perdu, DMD en mode AP). FW_VERSION_NUM 318 -> 319.
 // v318 - 2026-10-13 - safe-modify - CIEL des widgets : suit les heures REELLES de lever / coucher du soleil (ephemeride, position de la page Lieu) au lieu d'un horaire fixe 6 h / 21 h (retour utilisateur : coucher passe de 2 h et toujours l'image de fin de journee). Heure reelle ramenee au modele par une fonction lineaire par morceaux (skyEffHour). Sans position : comportement inchange. FW_VERSION_NUM 317 -> 318.
 // v317 - 2026-10-13 - safe-modify - GARDE-FOU /save : refus (HTTP 409, rien enregistre) quand la page envoie un SSID ou une playlist VIDES alors qu'une valeur est configuree (signature d'une page dont /load a echoue : l'enregistrer a efface le WiFi le 13/10 -> plus de WiFi ni d'AP). wifi_clear=1 pour effacer volontairement. FW_VERSION_NUM 316 -> 317.
@@ -11529,7 +11530,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 319
+#define FW_VERSION_NUM 320
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -14669,7 +14670,7 @@ static void skyRbwChFg(Adafruit_GFX &g, int f, void *ctx)
   if (pageA) {
     const uint16_t med[3] = { 0xFFE0, display->color565(200, 200, 215), display->color565(205, 127, 50) };
     for (int i = 0; i < g_rbw.nTop; i++) {
-      const int y = 10 + i * 8;
+      const int y = 9 + i * 8;
       b[0] = (char)('1' + i); b[1] = 0; skyText(g, 3, y, 1, med[i], b);
       skyText(g, 11, y, 1, 0xFFFF, g_rbw.tn[i]);
       snprintf(b, sizeof(b), "%lu", (unsigned long)g_rbw.ts[i]); skyText(g, 114 - (int)strlen(b) * 6, y, 1, display->color565(140, 240, 255), b);
