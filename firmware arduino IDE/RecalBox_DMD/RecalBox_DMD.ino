@@ -20,6 +20,8 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v314 - 2026-10-13 - safe-modify - CITATIONS : les FONDS n'apparaissaient plus en lecture de playlist (garde maxalloc >= 14000 trop stricte : le tas y est bien plus bas qu'en apercu alors que le tampon raw565FullBuf existe deja) -> garde reduite a l'ouverture du fichier quand le tampon existe. FW_VERSION_NUM 313 -> 314.
+// v314b - 2026-10-13 - safe-modify - UNE SEULE VERSION de chaque widget (retour utilisateur : « plusieurs versions cohabitent, retours en arriere incomprehensibles ») : cause = les REPLIS sur l'ancien affichage sans ciel quand le tas etait bas (lecture de playlist) alors que l'apercu (tas plein) montrait le nouveau ; repli supprime, le ciel s'affiche jusqu'a 8 bandes de 1 Ko, sinon le widget est saute avec une ligne de journal.
 // v306b - 2026-10-13 - safe-modify - LAVA LAMP : depart a FROID (retour utilisateur : l'huile froide ne permet pas cette mobilite) : temperature 0 -> 1 (ambiance : 10 % de palier froid puis chauffe ; theme d'horloge : 6 s de palier), flottabilite et derive nulles tant que tg < 0,15 puis progressives, amortissement fort a froid (0,70 -> 0,965), chauffe des blobs d'autant plus rapide que l'huile est chaude. SABLE 2 : cf. v306. DATE : numero de semaine et annee a droite (plus de vide) ; METEO : nom du lieu defilant en ping-pong dans une fenetre reduite.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
@@ -11371,7 +11373,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 313
+#define FW_VERSION_NUM 314
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -13951,7 +13953,8 @@ static void decoQuoteBgLoad() { decoQuoteBgLoadImpl(); Serial.println(String("[D
 static void decoQuoteBgLoadImpl()
 {
   g_qBg = nullptr; g_qCq = display->color565(255, 200, 0); g_qCa = 0xFFFF; g_qShadow = true; g_qShCol = 0; g_qDim = 80; g_qX0 = 0; g_qX1 = 128; g_qY0 = 0; g_qY1 = 32; g_qOutline = true;   // v309 : CONTOUR noir complet des lettres par defaut, fond plus lumineux (80 %)
-  if (ESP.getMaxAllocHeap() < 14000) return;
+  // v314 : en lecture de playlist le tas est bas, mais le tampon raw565FullBuf (8 Ko) EXISTE deja (image brute des GIF raw565pack) : on le reutilise, la garde ne porte que sur l'ouverture du fichier ; sinon il faut pouvoir l'allouer
+  if (ESP.getMaxAllocHeap() < (raw565FullBuf ? 4500 : 8192 + 4500)) { Serial.println("[DECO] fond citation : tas insuffisant (maxalloc=" + String(ESP.getMaxAllocHeap()) + ")"); return; }
   String n = g_quoteThemeName; n.toLowerCase();
   if (decoQuoteBgTry(g_quoteThemeName)) return;
   if (n.indexOf("quiz") >= 0) { if (n.indexOf("retro") >= 0 && decoQuoteBgTry("quiz-retrogaming")) return; decoQuoteBgTry("quiz"); return; }
@@ -14242,7 +14245,7 @@ class SkyStrip : public Adafruit_GFX {
 static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Adafruit_GFX &, int, void *), void *ctx)
 {
   const size_t maxa = ESP.getMaxAllocHeap();
-  const int ns = (maxa >= 8192 + 7000) ? 1 : (maxa >= 4096 + 4500) ? 2 : (maxa >= 2048 + 3500) ? 4 : 0;
+  const int ns = (maxa >= 8192 + 7000) ? 1 : (maxa >= 4096 + 4500) ? 2 : (maxa >= 2048 + 3500) ? 4 : (maxa >= 1024 + 3000) ? 8 : 0;   // v314 : jusqu'a 8 bandes de 1 Ko (le ciel doit TOUJOURS s'afficher)
   if (!ns) { Serial.println("[DECO] ciel : tas insuffisant (maxalloc=" + String((unsigned long)maxa) + ")"); return -1; }
   const int sh = 32 / ns; uint16_t *buf = (uint16_t *)malloc((size_t)128 * sh * 2);
   if (!buf) return -1;
@@ -14468,41 +14471,35 @@ static bool decoRunWidget(int id, bool preview)
 {
   if (!display) return true;
   if (!preview && g_sdOpInProgress) return false;
+  // v314 -- UNE SEULE version de chaque widget : plus de repli sur l'ancien affichage (qui donnait l'impression de versions qui cohabitent selon le tas disponible) ;
+  // si le ciel est vraiment impossible (tas < 4 Ko) le widget est saute et le journal le dit.
+  auto skyOrSkip = [&](const char *name, unsigned long ms, int cls, void (*fg)(Adafruit_GFX &, int, void *), void *ctx) -> bool {
+    const int r = decoSkyRun(ms, preview, cls, fg, ctx);
+    display->clearScreen();
+    if (r < 0) { Serial.println(String("[DECO] ") + name + " : ciel impossible (tas), widget saute"); return true; }
+    return r == 1;
+  };
   if (id == 1) {
     time_t now; struct tm ti;
     time(&now); localtime_r(&now, &ti);
     if (ti.tm_year < 100) { Serial.println("[DECO] date : heure non synchronisee, widget saute"); return true; }
     Serial.println("[DECO] widget date (" + String(decoDur[1]) + " s)");
-    { SkyDateCtx dc; dc.t = ti; const int r = decoSkyRun((unsigned long)decoDur[1] * 1000UL, preview, decoSkyClass(), skyDateFg, &dc);   // v302 : carte calendrier sur le ciel
-      if (r >= 0) { display->clearScreen(); return r == 1; } }
-    decoDrawDate(ti);
-    const bool done = decoWait((unsigned long)decoDur[1] * 1000UL, preview);
-    display->clearScreen();
-    return done;
+    SkyDateCtx dc; dc.t = ti;
+    return skyOrSkip("date", (unsigned long)decoDur[1] * 1000UL, decoSkyClass(), skyDateFg, &dc);
   }
   if (id == 2) {
     static SkyEphCtx ec;
     if (!decoEphCompute(&ec)) { Serial.println("[DECO] ephemeride : position ou heure non definie, widget saute"); return true; }
     Serial.println("[DECO] widget ephemeride (" + String(decoDur[2]) + " s)");
-    { const int r = decoSkyRun((unsigned long)decoDur[2] * 1000UL, preview, decoSkyClass(), skyEphFg, &ec);   // v303 : ephemeride sur le ciel
-      if (r >= 0) { display->clearScreen(); return r == 1; } }
-    decoDrawEphemeris();
-    const bool done = decoWait((unsigned long)decoDur[2] * 1000UL, preview);
-    display->clearScreen();
-    return done;
+    return skyOrSkip("ephemeride", (unsigned long)decoDur[2] * 1000UL, decoSkyClass(), skyEphFg, &ec);
   }
   if (id == 3) {
-    { int idx, ey, em, ed; long days;
-      if (!decoPickEvent(idx, days, ey, em, ed)) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
-      static SkyCdCtx cc; cc.days = days; String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 14) nm = nm.substring(0, 14); strncpy(cc.name, nm.c_str(), sizeof(cc.name) - 1); cc.name[sizeof(cc.name) - 1] = 0;
-      if (uiLanguage == "en") snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", em, ed); else snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", ed, em);
-      Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
-      const int r = decoSkyRun((unsigned long)decoDur[3] * 1000UL, preview, decoSkyClass(), skyCountFg, &cc);   // v303 : decompte sur le ciel
-      if (r >= 0) { display->clearScreen(); return r == 1; } }
-    if (!decoDrawCountdown()) return true;
-    const bool done = decoCountAnimate((unsigned long)decoDur[3] * 1000UL, preview);   // v301 : decompte anime
-    display->clearScreen();
-    return done;
+    int idx, ey, em, ed; long days;
+    if (!decoPickEvent(idx, days, ey, em, ed)) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
+    static SkyCdCtx cc; cc.days = days; String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 14) nm = nm.substring(0, 14); strncpy(cc.name, nm.c_str(), sizeof(cc.name) - 1); cc.name[sizeof(cc.name) - 1] = 0;
+    if (uiLanguage == "en") snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", em, ed); else snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", ed, em);
+    Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
+    return skyOrSkip("compte a rebours", (unsigned long)decoDur[3] * 1000UL, decoSkyClass(), skyCountFg, &cc);
   }
   if (id == 4) return decoRunAmbiance(preview);
   if (id == 7) {
@@ -14516,16 +14513,12 @@ static bool decoRunWidget(int id, bool preview)
       if (!done) return false;
     }
     return true;
-  }  if (id == 6) {
+  }
+  if (id == 6) {
     static SkyStCtx sc;
     if (!decoStatsCompute(&sc)) { Serial.println("[DECO] statistiques : aucune partie enregistree, widget saute"); return true; }
     Serial.println("[DECO] widget statistiques (" + String(decoDur[6]) + " s)");
-    { const int r = decoSkyRun((unsigned long)decoDur[6] * 1000UL, preview, decoSkyClass(), skyStatsFg, &sc);   // v303 : statistiques sur le ciel
-      if (r >= 0) { display->clearScreen(); return r == 1; } }
-    decoDrawStats();
-    const bool done = decoWait((unsigned long)decoDur[6] * 1000UL, preview);
-    display->clearScreen();
-    return done;
+    return skyOrSkip("statistiques", (unsigned long)decoDur[6] * 1000UL, decoSkyClass(), skyStatsFg, &sc);
   }
   if (id == 5) {
     if (decoLat == 0.0f && decoLon == 0.0f) { Serial.println("[DECO] meteo : position non definie (page Lieu), widget saute"); return true; }
@@ -14536,16 +14529,10 @@ static bool decoRunWidget(int id, bool preview)
       decoWeatherFetch();
     }
     Serial.println("[DECO] widget meteo (" + String(decoDur[5]) + " s)");
-    { const int r = decoSkyRun((unsigned long)decoDur[5] * 1000UL, preview, decoSkyClass(), skyWxFg, nullptr);   // v302 : ciel anime + texte avec fleches mini / maxi
-      if (r >= 0) { display->clearScreen(); return r == 1; } }
-    if (!decoDrawWeather()) { Serial.println("[DECO] meteo : tas insuffisant et aucune donnee, widget saute"); display->clearScreen(); return true; }   // repli (tas insuffisant) : affichage fixe avec icone animee
-    const bool done = decoWxAnimate(decoWxClass(s_wx.code), s_wx.day, (unsigned long)decoDur[5] * 1000UL, preview);   // v301 : icone animee
-    display->clearScreen();
-    return done;
+    return skyOrSkip("meteo", (unsigned long)decoDur[5] * 1000UL, decoSkyClass(), skyWxFg, nullptr);
   }
   return true;   // identifiant inconnu : saute
 }
-
 static bool runDecoSequence()
 {
   // Constitution des listes : creneau principal (horloge si affichee + widgets « a la place ») et widgets « en plus ».

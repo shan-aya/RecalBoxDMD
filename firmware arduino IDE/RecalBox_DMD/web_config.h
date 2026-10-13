@@ -5,6 +5,7 @@
 // ============================================
 // Version actuelle : v105
 //
+// v109 — 2026-10-13 — safe-modify — Page Widgets : couleurs d'ambiance = pastilles + boutons AUTO (tirage lisible) / RAZ (couleurs d'origine) SOUS la liste des styles ; liste deroulante des themes de citations sous les boutons Apercu + Citations, a leur largeur (firmware v314).
 // v108 — 2026-10-13 — safe-modify — Page Widgets : tailles de boutons / champs HOMOGENES (classes wrow, wsel, wnum, wact, wb : hauteur 34 px), Meteo au-dessus d'Ambiance, sections (separateurs apres Meteo et apres Ambiance), ligne de COULEURS alignee sous les champs de selection et proposee pour tous les styles d'ambiance concernes (plasma, pluie, etoiles, vie, liquide, sable 2, lava lamp) ; cles deco_amb_ca_n / deco_amb_cb_n (firmware v311).
 // v107 — 2026-10-13 — safe-modify — Boutons « Enreg. & Redemarrer » retires des pages qui n'ont pas besoin de redemarrage (Horloge : appliquee en direct ; Medias : envois sans redemarrage), conserves sur Affichage, Playlist, Wi-Fi, Bouton (broche) et Accueil ; envoi /upload kind=qbg (fonds d'image des citations) (firmware v304).
 // v107 — 2026-10-13 — safe-modify — Widgets : ambiance 8 « Lava lamp » (couleurs de l'huile et de la cire au choix ou hasard : deco_lava_oil / deco_lava_wax, WIDGET_LAVA_OIL/WAX), theme d'horloge 14 « Lava lamp » (couleurs : page Horloge et page Couleurs, slot 4, masque 15 themes) (firmware v300).
@@ -3142,9 +3143,9 @@ h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-botto
 .wsel{flex:0 0 150px!important}.wnum{flex:0 0 64px!important;margin-left:8px}
 .wact{flex:1 1 200px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:8px}
 .wb{height:34px;padding:0 12px;display:inline-flex;align-items:center;font-size:13px;font-weight:bold;text-decoration:none;border-radius:6px;border:1px solid #555;background:#555;color:#fff;cursor:pointer;box-sizing:border-box;white-space:nowrap}
-.wcol{flex:1 1 100%;display:none;grid-template-columns:max-content max-content max-content;gap:6px 14px;align-items:center;justify-content:start;margin:8px 0 0 150px}
-.wcol .cl{font-size:13px;color:#aaa}.wcol .ca{display:inline-flex;align-items:center;gap:3px;font-size:13px;color:#aaa;white-space:nowrap}
-.wcol input[type=color]{flex:0 0 46px!important;width:46px;height:34px;padding:2px}.wcol input[type=checkbox]{flex:0 0 16px!important;width:16px;height:16px;margin:0}
+.wcol{display:none;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0}
+.wcol .cl{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#aaa;white-space:nowrap}.wcol .wb{padding:0 10px}
+.wcol input[type=color]{flex:0 0 46px!important;width:46px;height:34px;padding:2px}
 .wgap{height:1px;background:#2a3b66;margin:18px 0 20px}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
@@ -3227,17 +3228,19 @@ function glob(){
   document.getElementById('rowG').style.display=(wo||V.deco_trigger==='1')?'none':'';
   document.getElementById('rowM').style.display=(!wo&&V.deco_trigger==='1')?'':'none';
 }
-const AMBD={1:['#ff40a0'],2:['#00c828'],3:['#ffffff'],4:['#00be3c'],5:['#0078ff'],7:['#f5f5f5','#3c3c46'],8:['#081450','#ff6e00']};   // couleurs proposees par defaut (distinctes quand il y en a deux)
-function colRow(cd){   // ligne(s) de couleurs de l'ambiance choisie : grille libelle | case Auto | couleur, alignee sous les champs de selection
+const AMBD={1:['#ff40a0'],2:['#00c828'],3:['#ffffff'],4:['#00be3c'],5:['#0078ff'],7:['#f5f5f5','#3c3c46'],8:['#081450','#ff6e00']};   // couleurs d'origine (distinctes quand il y en a deux)
+function hx(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=function(n){return(n+h/30)%12;},a=s*Math.min(l,1-l),f=function(n){const v=l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return('0'+Math.round(255*v).toString(16)).slice(-2);};return'#'+f(0)+f(8)+f(4);}
+function colRow(cd){   // ligne de couleurs de l'ambiance choisie : pastilles (couleur choisie ou d'origine) + AUTO (tirage lisible pour tous les elements) + RAZ (couleurs d'origine)
   cd.innerHTML='';const st=V.deco_amb||'0',spec=AMBC[st];if(!spec){cd.style.display='none';return;}
-  cd.style.display='grid';const ks=ambKeys(st),df=AMBD[st]||['#ff6e00','#3c3c46'];
-  spec.forEach(function(lbl,i){const key=ks[i];
-    const l=document.createElement('span');l.className='cl';l.textContent=tr(lbl);
-    const g=document.createElement('label');g.className='ca';const au=document.createElement('input');au.type='checkbox';g.appendChild(au);g.appendChild(document.createTextNode(tr('lv_auto')));
-    const ci=document.createElement('input');ci.type='color';
-    const set=function(){const v=V[key]||'';au.checked=!v;ci.disabled=!v;ci.value=v||df[i]||df[0];};
-    au.onchange=function(){V[key]=au.checked?'':ci.value;set();};ci.oninput=function(){V[key]=ci.value;};
-    set();cd.appendChild(l);cd.appendChild(g);cd.appendChild(ci);});
+  cd.style.display='flex';const ks=ambKeys(st),df=AMBD[st]||['#ff6e00','#3c3c46'],cis=[];
+  spec.forEach(function(lbl,i){const key=ks[i];const l=document.createElement('span');l.className='cl';l.appendChild(document.createTextNode(tr(lbl)));
+    const ci=document.createElement('input');ci.type='color';ci.value=V[key]||df[i]||df[0];ci.oninput=function(){V[key]=ci.value;};l.appendChild(ci);cd.appendChild(l);cis.push(ci);});
+  const bA=document.createElement('button');bA.type='button';bA.className='wb';bA.textContent='AUTO';
+  bA.onclick=function(){const h=Math.random()*360;let c;if(spec.length===1)c=[hx(h,88,52)];else if(st==='8')c=[hx(h,80,Math.random()*8+16),hx(h+120+Math.random()*80,92,56)];else{const dk=Math.random()<.5;c=[hx(h,85,dk?85:28),hx(h+120+Math.random()*80,90,dk?28:82)];}
+    spec.forEach(function(lbl,i){V[ks[i]]=c[i];cis[i].value=c[i];});};
+  const bR=document.createElement('button');bR.type='button';bR.className='wb';bR.textContent='RAZ';
+  bR.onclick=function(){spec.forEach(function(lbl,i){V[ks[i]]='';cis[i].value=df[i]||df[0];});};
+  cd.appendChild(bA);cd.appendChild(bR);
 }function wBtn(tag,txt,href){const e=document.createElement(tag);e.className='wb';e.textContent=txt;if(tag==='a'){e.href=href;e.onclick=showPageLoadingOverlay;}else e.type='button';return e;}
 function buildRows(){
   fillSel('deco_bg','bg',2);fillSel('deco_trigger','tg',2);fillSel('deco_main_order','mo',2);fillSel('deco_add_mode','am',2);
@@ -3259,9 +3262,9 @@ function buildRows(){
     if(id===3)ac.appendChild(wBtn('a',tr('ev_btn'),'/config/events'));
     if(id===2||id===5)ac.appendChild(wBtn('a',tr('place_btn'),'/config/place'));
     if(id===6){const q=wBtn('button',tr('stats_reset'));q.onclick=function(){if(confirm(tr('stats_confirm')))fetch('/stats-reset',{method:'POST'}).then(function(){msgLocal(tr('stats_done'),true);}).catch(function(){msgLocal(tr('save_err'),false);});};ac.appendChild(q);}
-    if(id===7){ac.appendChild(wBtn('a',tr('quotes_btn'),'/config/quotes'));
-      const qb=document.createElement('details');qb.style.cssText='position:relative';
-      const qs=document.createElement('summary');qs.className='wb';qs.style.cssText='list-style:none;background:#222;font-weight:normal';
+    if(id===7){const grp=document.createElement('div');grp.style.cssText='display:inline-flex;flex-direction:column;align-items:stretch;gap:6px';const r1=document.createElement('div');r1.style.cssText='display:flex;gap:6px';const pv=ac.lastChild;if(pv)r1.appendChild(pv);r1.appendChild(wBtn('a',tr('quotes_btn'),'/config/quotes'));grp.appendChild(r1);
+      const qb=document.createElement('details');qb.style.cssText='position:relative;width:100%';
+      const qs=document.createElement('summary');qs.className='wb';qs.style.cssText='list-style:none;background:#222;font-weight:normal;width:100%;justify-content:space-between';
       const qd=document.createElement('div');qd.style.cssText='position:absolute;z-index:5;top:100%;left:0;margin-top:2px;min-width:100%;display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto;background:#222;border:1px solid #555;border-radius:6px;padding:6px 10px;white-space:nowrap';
       const sel=(V.deco_qtheme||'').split(',').filter(Boolean);
       const qsum=function(){const k=qd.querySelectorAll('input:checked');qs.textContent=(k.length===0?tr('q_all'):(k.length===1?k[0].dataset.n:tr('q_n').replace('{n}',k.length)))+'  \u25BE';};
@@ -3269,10 +3272,10 @@ function buildRows(){
         const cb=document.createElement('input');cb.type='checkbox';cb.dataset.n=nm;cb.checked=sel.indexOf(nm)>=0;cb.style.cssText='flex:0 0 12px;width:12px;height:12px;min-width:0;margin:0;padding:0';
         cb.onchange=function(){V.deco_qtheme=Array.from(qd.querySelectorAll('input:checked')).map(function(e){return e.dataset.n;}).join(',');qsum();};
         lb.appendChild(cb);lb.appendChild(document.createTextNode(nm));qd.appendChild(lb);});
-      qb.appendChild(qs);qb.appendChild(qd);qsum();ac.appendChild(qb);}
-    if(id===4){const a=document.createElement('select');a.id='deco_amb';a.className='wsel';for(let k=0;k<9;k++){const o=document.createElement('option');o.value=k;o.textContent=tr('amb'+k);a.appendChild(o);}a.value=V.deco_amb||'0';ac.appendChild(a);
-      cd=document.createElement('div');cd.className='wcol';a.onchange=function(){V.deco_amb=a.value;colRow(cd);};}
-    if(cd){r.appendChild(cd);colRow(cd);}
+      qb.appendChild(qs);qb.appendChild(qd);qsum();grp.appendChild(qb);ac.appendChild(grp);}
+    if(id===4){const a=document.createElement('select');a.id='deco_amb';a.className='wsel';for(let k=0;k<9;k++){const o=document.createElement('option');o.value=k;o.textContent=tr('amb'+k);a.appendChild(o);}a.value=V.deco_amb||'0';const colc=document.createElement('div');colc.style.cssText='display:inline-flex;flex-direction:column;gap:8px;align-items:flex-start';colc.appendChild(a);
+      cd=document.createElement('div');cd.className='wcol';colc.appendChild(cd);ac.appendChild(colc);a.onchange=function(){V.deco_amb=a.value;colRow(cd);};}
+    if(cd)colRow(cd);
     const h=document.createElement('div');h.className='hint';h.textContent=tr('w'+id+'d');r.appendChild(h);
     box.appendChild(r);
     if(id===5||id===4){const g=document.createElement('div');g.className='wgap';box.appendChild(g);}   // sections : apres Meteo et apres Ambiance
