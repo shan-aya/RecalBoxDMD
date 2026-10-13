@@ -1,14 +1,14 @@
-# Tests à faire — état au 13/10/2026 (firmware v319 flashé, v320 compilée)
+# Tests à faire — état au 14/10/2026 (firmware v322 flashé sur DMD2)
 
 Cocher au fur et à mesure. « Attendu » = ce qui valide le test.
 
 ## A. Avant de commencer
-- [ ] **A1** Flasher la **v320** (ligne 3 du classement Challenge recalée). Attendu : au boot, `firmware=320`.
-- [ ] **A2** DMD2 sur le WiFi, IP fixe .52 (page Réseau). Attendu : `/load` répond, `wifi_ssid` renseigné.
+- [x] **A1** Flasher la **v322** (classement Challenge recalé, widget Statistiques retiré, correctif WiFi). Attendu : au boot, `firmware=322`.
+- [x] **A2** DMD2 sur le WiFi, IP fixe .52 (page Réseau). Attendu : `/load` répond, `wifi_ssid` renseigné.
 - [ ] **A3** Fenêtre de capture série ouverte (tools\capture_serial_window.ps1) pendant toute la session.
 
 ## B. Widgets Recalbox (script `dmd_rbwidgets`)
-- [ ] **B1** Mode 9 du toolkit sur la RB1 (et la RB2). Attendu : `dmd_rbwidgets[watch](permanent).sh` + `dmd_helpers/dmd_rbwidgets.py` présents, redémarrage de la Recalbox accepté.
+- [ ] **B1** Scripts installés sur la RB1 (**fait par SSH le 13/10**, pont lancé) et sur la RB2 (**à faire : RB2 éteinte**). Le Mode 9 ne les installera qu'une fois poussés sur GitHub.
 - [ ] **B2** Après ≤ 2 min, le journal série affiche `[RBW] challenge`, `[RBW] recompenses`, `[RBW] sante`.
 - [ ] **B3** Page Widgets : mettre Challenge, Récompenses, Santé en « en plus de l'horloge », **Aperçu** de chacun. Attendu : 3 écrans lisibles (3 lignes de classement entières).
 - [ ] **B4** Mêmes widgets **en lecture de playlist** (pas en aperçu). Attendu : ciel visible, pas de widget « sauté » dans le journal.
@@ -37,11 +37,13 @@ Cocher au fur et à mesure. « Attendu » = ce qui valide le test.
 - [ ] **E2** Garde-fou : depuis un terminal, `POST /save` avec `wifi_ssid=` vide. Attendu : **HTTP 409**, `config.ini` inchangé.
 - [ ] **E3** Coupure d'alimentation pendant un enregistrement (à tenter 2–3 fois). Attendu : au redémarrage, `config.ini` intact (ou `config.tmp` restauré, journal `[CFGWRITE]`).
 - [ ] **E4** Surveiller les blocages de pages web : noter l'heure, la page, et si le DMD répond encore au ping.
+- [ ] **E5** (v322) Enregistrer une autre page (Widgets, Horloge) **après avoir ouvert la page Réseau à vide** : `wifi_enabled`, IP fixe et SSID restent inchangés ; le journal affiche « réglages WiFi ignorés » si un brouillon réseau traînait.
 
 ## F. Documents (avant publication)
 - [ ] **F1** Fixer le numéro de version (README « 3.x », plaquette « 3.20 », hero de la page d'accueil, manifeste).
 - [ ] **F2** Confirmer ce qui est réellement publié : mises à jour GitHub (Mode 14), mode natif Recalbox, Visual Pinball.
 - [ ] **F3** Relire README, plaquette et page d'accueil en **EN** et **ES** ; rendu du README sur GitHub ; page d'accueil sur téléphone.
 - [ ] **F4** Valider la colonne de droite plus longue que celle de gauche (page d'accueil) ou rééquilibrer.
+- [ ] **F5** Pousser les 2 scripts `dmd_rbwidgets` sur GitHub (accord explicite requis) pour que le Mode 9 les installe.
 
 _Notes_ : le redémarrage du DMD vu à l'extinction de la RB1 est attribué à l'alimentation (non reproduit). Si D4 le reproduit avec une alimentation fiable, c'est un vrai défaut : garder le journal série.
