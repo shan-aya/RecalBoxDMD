@@ -20,6 +20,9 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v328 - 2026-10-14 - safe-modify - BUG REEL (config.ini) : dans handleWebConfigSave(), un commentaire « // v311 » au MILIEU d'une ligne multi-instructions avalait les ecritures de WIDGET_BG, WIDGET_TRIGGER, WIDGET_MAIN_ORDER, WIDGET_ADD_MODE et WIDGET_ADD_COUNT : jamais ecrites depuis la v311, donc le mode « widgets seuls », le declencheur, l'ordre et le nombre d'extras REVENAIENT aux valeurs par defaut au redemarrage (« sauvegarde OK » mais perdue). Corrige + la sauvegarde releve la fin du fichier (first_boot=) avant de repondre OK. FW_VERSION_NUM 327 -> 328.
+// v327 - 2026-10-14 - safe-modify - DUREES PAR DEFAUT des widgets Recalbox : recompenses 30 s (lecture de toutes les pages), challenge 15 s, sante 15 s. FW_VERSION_NUM 326 -> 327.
+// v326 - 2026-10-14 - safe-modify - FONDS D'IMAGE DES WIDGETS EMBARQUES DANS LE FIRMWARE (widget_bg_data.h genere par tools/gen_widget_bg_header.py : 3 fonds Recalbox + 6 fonds de citations + .col, ~72 Ko de flash) : ecrits sur la SD /widgets/quotes/bg/ seulement s'ils sont ABSENTS (jamais d'ecrasement), au premier usage. Plan B si la partition manque de place : les confier au toolkit (voir DECISIONS.md). FW_VERSION_NUM 325 -> 326.
 // v325 - 2026-10-14 - safe-modify - WIDGETS RECALBOX (challenge, recompenses, sante) : fond = une ILLUSTRATION PROPRE A CHAQUE WIDGET (rb-challenge : borne d'arcade, rb-rewards : foule et piece geante, rb-health : tournevis + cable USB ; /widgets/quotes/bg/*.raw565, assombrie a 55 %) a la place du ciel meteo (decision utilisateur) ; absent / tas insuffisant = ciel. FW_VERSION_NUM 324 -> 325.
 // v324 - 2026-10-14 - safe-modify - WIDGET RECOMPENSES RECALBOX : les pages defilaient trop vite (3 s) pour etre lues -> 8 s minimum par recompense (2 s de pause, texte trop long defile a 25 px/s, 3 s de pause finale) ; la duree du widget s'etend pour que toutes les recompenses soient vues. FW_VERSION_NUM 323 -> 324.
 // v323 - 2026-10-14 - safe-modify - WEB : envoi des pages par send(MSG_DONTWAIT) a delai d'absence de progres BORNE a 2 s (au lieu de NetworkClient::write() = jusqu'a 10 a 19 s de loop() gelee : pongs UDP en retard de 19 s, apercus muets, pages qui ne s'affichent pas, serie qui s'arrete) ; connexion abandonnee par RST (SO_LINGER 0) pour liberer les segments lwIP. FW_VERSION_NUM 322 -> 323.
@@ -4082,6 +4085,7 @@ typedef uint8_t BitOrder; // Workaround: Adafruit_BusIO attend BitOrder (AVR) ma
 #include "ff.h" // Partie C (plan cache_master_gifs) -- f_getlabel()/f_setlabel(), renommage etiquette volume SD au boot
 #include "mini_inflate.h"         // v217 -- inflateur zlib minimal (mode Pinball sans reboot)
 #include "clock_themes.h"
+#include "widget_bg_data.h"   // v326 -- fonds d'image des widgets embarques (ecrits sur la SD si absents)
 #define CLOCK_THEME_TOTAL (RETRO_THEME_COUNT + 5)   // v292 -- 10 themes generes + 4 themes d'horloge ambiants (voir decoClockAmbient())
 #include <lwip/sockets.h> // v139 -- select()/send() bas niveau pour mqttSubscribeFast()
 #include <errno.h> // v139 -- EAGAIN/EWOULDBLOCK
@@ -5287,7 +5291,7 @@ int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme 
 // BTN_ACT_MAX (= 10, identifiants d'action 0..10, voir btnRunAction()) est defini dans web_config.h
 // v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
 uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
-uint8_t decoDur[DECO_MAX]  = {10, 6, 8, 6, 60, 8, 8, 1, 10, 10, 8};   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
+uint8_t decoDur[DECO_MAX]  = {10, 6, 8, 6, 60, 8, 8, 1, 15, 30, 15};   // v327 : widgets Recalbox : challenge 15 s, recompenses 30 s, sante 15 s   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
 // v315 -- donnees des widgets Recalbox (id 8 challenge, 9 recompenses, 10 sante), recues par UDP « CMD=rbw ARG=<C|R|H>|... » (voir dmd_helpers/dmd_rbwidgets.py) et gardees en RAM
 struct RbwData {
   bool ch, hl; uint8_t nTop, nRw;
@@ -11535,7 +11539,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 325
+#define FW_VERSION_NUM 328
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12480,7 +12484,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("DECO_TRIGGER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoTrigMode=(v==1)?1:0; g_decoSeenTrig=true; }   // v269
         else if(line.startsWith("DECO_MAIN_ORDER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoMainOrder=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_MODE=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoAddMode=(v==1)?1:0; }
-        else if(line.startsWith("DECO_ADD_COUNT=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=1&&v<=7)decoAddCount=(uint8_t)v; }
+        else if(line.startsWith("DECO_ADD_COUNT=")){ int v=line.substring(line.indexOf('=')+1).toInt(); if(v>=1&&v<=10)decoAddCount=(uint8_t)v; }
         // v283 -- theme de citations
         else if(line.startsWith("DECO_QTHEME=")){ decoQuoteTheme = quoteSlugList(line.substring(line.indexOf('=')+1)); }
         // v274 -- decor : evenements et style d'ambiance
@@ -14093,9 +14097,29 @@ static int decoTTWidth(const char *s) { int w = 0; for (; *s; s++) w += tomThumb
 // biscuit / fortune / galleta -> biscuit-chinois ; celebre / famous / citas -> citations-celebres ; blague / joke / chiste -> blagues ; devinette / riddle / adivin -> devinettes).
 // Aucun fichier = fond noir comme avant. Le fond est lu UNE fois par citation dans le tampon raw565FullBuf (8 Ko, deja alloue par drawRaw565) ; texte avec ombre portee.
 // ==================================================================
+// v326 -- ecrit /widgets/quotes/bg/<fichier> depuis le firmware (PROGMEM) s'il est ABSENT de la SD (jamais d'ecrasement). `file` = « nom.raw565 » ou « nom.col ». Retourne true si le fichier existe ensuite.
+static bool decoBgEnsure(const char *file)
+{
+  char path[72]; snprintf(path, sizeof(path), "/widgets/quotes/bg/%s", file);
+  if (SD.exists(path)) return true;
+  for (unsigned i = 0; i < sizeof(DECO_BG_ASSETS) / sizeof(DECO_BG_ASSETS[0]); i++) {
+    if (strcmp(DECO_BG_ASSETS[i].file, file) != 0) continue;
+    if (!SD.exists("/widgets")) SD.mkdir("/widgets");
+    if (!SD.exists("/widgets/quotes")) SD.mkdir("/widgets/quotes");
+    if (!SD.exists("/widgets/quotes/bg")) SD.mkdir("/widgets/quotes/bg");
+    File w = SD.open(path, FILE_WRITE); if (!w) return false;
+    const uint8_t *s = DECO_BG_ASSETS[i].data; const size_t len = DECO_BG_ASSETS[i].len; bool ok = true;
+    for (size_t o = 0; o < len; o += 256) { uint8_t tmp[256]; const size_t c = (len - o < 256) ? (len - o) : 256; memcpy_P(tmp, s + o, c); if (w.write(tmp, c) != c) { ok = false; break; } }
+    w.close(); if (!ok) SD.remove(path);
+    Serial.println(String("[DECO] fond ") + file + (ok ? " ecrit sur la SD (embarque dans le firmware)" : " : ECHEC d'ecriture"));
+    return ok;
+  }
+  return false;
+}
 static bool decoQuoteBgTry(const char *name)
 {
   char path[64]; snprintf(path, sizeof(path), "/widgets/quotes/bg/%s.raw565", name);
+  { char fn[40]; snprintf(fn, sizeof(fn), "%s.raw565", name); decoBgEnsure(fn); }   // v326 : fond d'origine absent de la SD -> ecrit depuis le firmware
   File f = SD.open(path, FILE_READ); if (!f) return false;
   const size_t total = (size_t)RAW565_W * RAW565_H * sizeof(uint16_t);
   bool ok = false;
@@ -14108,6 +14132,7 @@ static bool decoQuoteBgTry(const char *name)
     g_qBg = raw565FullBuf;
     // v305 : couleurs propres au fond : /widgets/quotes/bg/<fond>.col = « RRGGBB RRGGBB [RRGGBB|-] » (question, reponse, ombre ; « - » = pas d'ombre)
     snprintf(path, sizeof(path), "/widgets/quotes/bg/%s.col", name);
+    { char fn[40]; snprintf(fn, sizeof(fn), "%s.col", name); decoBgEnsure(fn); }   // v326
     File cf = SD.open(path, FILE_READ);
     if (cf) { char b[40]; const int n = cf.read((uint8_t *)b, sizeof(b) - 1); cf.close(); if (n > 0) { b[n] = 0; unsigned q = 0, a = 0; int dm = -1, wx0 = -1, wx1 = -1, wy0 = -1, wy1 = -1; char sh[8] = ""; if (sscanf(b, "%x %x %7s %d %d %d %d %d", &q, &a, sh, &dm, &wx0, &wx1, &wy0, &wy1) >= 2) { g_qCq = display->color565((q >> 16) & 255, (q >> 8) & 255, q & 255); g_qCa = display->color565((a >> 16) & 255, (a >> 8) & 255, a & 255); g_qShadow = (sh[0] != '-'); if (g_qShadow && sh[0]) { g_qOutline = (sh[0] == 'o' || sh[0] == 'O'); const unsigned sc = strtoul(g_qOutline ? sh + 1 : sh, nullptr, 16); g_qShCol = display->color565((sc >> 16) & 255, (sc >> 8) & 255, sc & 255); } if (dm >= 10 && dm <= 100) g_qDim = (uint8_t)dm; if (wx0 >= 0 && wx1 > wx0 + 30 && wx1 <= 128) { g_qX0 = wx0; g_qX1 = wx1; } if (wy0 >= 0 && wy1 > wy0 + 16 && wy1 <= 32) { g_qY0 = wy0; g_qY1 = wy1; } } } }
   }
@@ -14425,6 +14450,7 @@ static bool decoRbBgLoad(const char *name)
 {
   g_skyBgImg = nullptr;
   if (ESP.getMaxAllocHeap() < (raw565FullBuf ? 4500 : 8192 + 4500)) { Serial.println("[DECO] fond Recalbox : tas insuffisant (maxalloc=" + String(ESP.getMaxAllocHeap()) + ") -> ciel"); return false; }
+  { char fn[40]; snprintf(fn, sizeof(fn), "%s.raw565", name); decoBgEnsure(fn); }   // v326 : ecrit depuis le firmware s'il manque
   char bgPath[64]; snprintf(bgPath, sizeof(bgPath), "/widgets/quotes/bg/%s.raw565", name);
   File f = SD.open(bgPath, FILE_READ); if (!f) { Serial.println(String("[DECO] fond Recalbox : ") + bgPath + " absent -> ciel"); return false; }
   const size_t total = (size_t)RAW565_W * RAW565_H * sizeof(uint16_t); bool ok = false;
