@@ -10,6 +10,7 @@
 // v300 - 2026-10-13 - safe-modify - (1) LIQUIDE : 6 TYPES tires a chaque lancement (eau teintee, huile, sirop, miel, cire fondue, mercure) avec couleur, viscosite, agitation, gouttelettes ET inclinaison / vitesse / pauses propres (miel : forte pente, bascules tres lentes) ; (2) LAVA LAMP : ambiance 8 (couleurs de l'huile et de la cire au choix ou au hasard, DECO_LAVA_OIL/WAX) et theme d'horloge 14 « Lava » (15 themes, masque 0x7FFF, couleurs slot 4) ; temperature de l'huile croissante : cire plus elastique, excroissances plus hautes, pincements plus frequents ; moteur = metaballs calcules ligne par ligne, sans tampon ; (3) page Horloge : ligne de COULEURS adaptee au theme previsualise (Neon = chiffres ; ambiants = animation + chiffres), AUTO (aleatoire lisible) / RAZ, appliquee en direct, synchronisee avec la page Couleurs ; FW_VERSION_NUM 299 -> 300. Test.
 // v302 - 2026-10-13 - safe-modify - WIDGETS EMBELLIS (1) : fond « CIEL » commun anime (moment de la journee x meteo : degrade horaire, soleil / lune en arc, etoiles, nuages, pluie, neige, brume, orage + eclairs ; canevas 128x32 = 8 Ko de tas, recopie d'un bloc toutes les 50 ms ; meteo injoignable = ciel clair avec soleil le jour / lune la nuit) ; widget METEO sur le ciel, temperature en grand et mini / maxi avec fleches bas (cyan) / haut (orange) ; widget DATE en carte calendrier blanche (date noire, rouge le dimanche, verte + nom de la fete les jours feries) sur le ciel ; compte a rebours anime (nombre qui defile, etincelles, feu d'artifice le jour J) ; apercu hors ligne tools/widget_preview.py. FW_VERSION_NUM 300 -> 302. Test.
 // v303 - 2026-10-13 - safe-modify - WIDGETS EMBELLIS (2) : le fond CIEL est applique aux widgets COMPTE A REBOURS (nombre qui defile, unite qui respire, etincelles ; « AUJOURD'HUI » en pas serre 11 px donc 121 px : plus rogne ; feu d'artifice le jour J), EPHEMERIDE (halo de lune qui respire, fleches lever / coucher, heure du jour donnee par le ciel) et STATISTIQUES (compteurs qui montent de 0 a leur valeur) ; repli fixe conserve si le tas est insuffisant. FW_VERSION_NUM 302 -> 303. Test.
+// v304 - 2026-10-13 - safe-modify - CITATIONS : FONDS D'IMAGE raw565 (128x32, 8192 o) /widgets/quotes/bg/<theme>.raw565 ou fond generique par mot du nom du theme (quiz -> quiz [Qui veut gagner des millions, emblem en filigrane 55 %], retro quiz -> quiz-retrogaming [grille arcade], biscuit/fortune/galleta, celebre/famous/citas, blague/joke/chiste, devinette/riddle/adivin) ; lu une fois par citation dans raw565FullBuf (8 Ko) ; texte avec ombre portee ; QCM et citations simples ; envoi par /upload kind=qbg (web_config.h v107). Fichiers generes par tools/gen_quote_bgs.py (sd_card/widgets/quotes/bg/). FW_VERSION_NUM 303 -> 304. Test.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
 // v293 - 2026-10-13 - safe-modify - LIQUIDE REFAIT (retour utilisateur : « le DMD a un pivot central, s'incline a gauche, tout le liquide s'ecoule vers la gauche avec remous, rebond et gouttes ; apres un delai aleatoire il s'incline vers la droite... ; le liquide ressemble a de l'huile coloree dans de l'eau transparente ») : equations de SAINT-VENANT 1D (profondeur d[x] >= 0 et debit aux faces, parois etanches a gauche et a droite, fond plat, volume conserve, 4 sous-pas par image) avec une acceleration laterale de bascule +/-0,06 qui s'inverse apres un delai aleatoire de 2,5 a 7 s (rampe de 1,2 s) -> l'huile s'entasse contre la paroi basse (profondeur jusqu'a ~22 px), rebondit en vagues, projette des gouttes d'huile (gravite lente, derive vers le cote bas). Simulation hors ligne : volume 1 152 constant, profondeur max 23. Rendu : fond « eau » bleu nuit transparent, huile d'une couleur tiree au hasard (ambre, magenta, emeraude, azur, corail) avec degrade et crete claire. FW_VERSION_NUM 292 -> 293. Test.
@@ -11358,7 +11359,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 303
+#define FW_VERSION_NUM 304
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -13679,6 +13680,8 @@ static const char QT_ES_CELEBRES[] PROGMEM =
   "En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivia un hidalgo de los de lanza en astillero, adarga antigua, rocin flaco y galgo corredor. | Miguel de Cervantes, Don Quijote\n"
   "La libertad, Sancho, es uno de los mas preciosos dones que a los hombres dieron los cielos; con ella no pueden igualarse los tesoros que encierra la tierra ni el mar encubre. | Miguel de Cervantes, Don Quijote\n"
   "Que toda la vida es sueno, y los suenos, suenos son. | Calderon de la Barca, La vida es sueno\n";
+char g_quoteThemeName[26] = "";   // v304 -- theme de citations tire (choix du fond d'image)
+const uint16_t *g_qBg = nullptr;   // fond de la citation en cours (nullptr = noir)
 static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
 
 struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
@@ -13771,6 +13774,7 @@ static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn)
   if (decoQuoteTheme.length()) for (int i = 0; i < n; i++) if (quoteListHas(decoQuoteTheme, names[i])) cand[nc++] = i;
   const int t = (nc > 0) ? cand[random(0, nc)] : (int)random(0, n);   // plusieurs coches : tirage au hasard entre eux
   g_quoteQuiz = (strstr(names[t], "quiz") != nullptr);   // v285
+  strncpy(g_quoteThemeName, names[t], sizeof(g_quoteThemeName) - 1); g_quoteThemeName[sizeof(g_quoteThemeName) - 1] = 0;   // v304 : pour le fond
   const String path = "/widgets/quotes/" + lang + "/" + names[t] + ".txt";
   File f = SD.open(path.c_str());
   if (!f) return false;
@@ -13826,6 +13830,48 @@ static int decoWrapTT(const char *t, char (*lines)[40], uint8_t *widths, int max
 
 static int decoTTWidth(const char *s) { int w = 0; for (; *s; s++) w += tomThumbCharAdvance(*s); return w; }
 
+// ==================================================================
+// v304 -- FONDS D'IMAGE DES CITATIONS : /widgets/quotes/bg/<fond>.raw565 (128 x 32, 8 192 octets, uint16 RGB565 natifs, meme format que les images du DMD).
+// Choix du fichier : <theme>.raw565 si present ; sinon fond generique selon le nom du theme (« quiz » -> quiz.raw565, avec « retro » : quiz-retrogaming.raw565 d'abord ;
+// biscuit / fortune / galleta -> biscuit-chinois ; celebre / famous / citas -> citations-celebres ; blague / joke / chiste -> blagues ; devinette / riddle / adivin -> devinettes).
+// Aucun fichier = fond noir comme avant. Le fond est lu UNE fois par citation dans le tampon raw565FullBuf (8 Ko, deja alloue par drawRaw565) ; texte avec ombre portee.
+// ==================================================================
+static bool decoQuoteBgTry(const char *name)
+{
+  char path[64]; snprintf(path, sizeof(path), "/widgets/quotes/bg/%s.raw565", name);
+  File f = SD.open(path, FILE_READ); if (!f) return false;
+  const size_t total = (size_t)RAW565_W * RAW565_H * sizeof(uint16_t);
+  bool ok = false;
+  if (f.size() == total) {
+    if (!raw565FullBuf) raw565FullBuf = (uint16_t *)malloc(total);
+    if (raw565FullBuf && f.read((uint8_t *)raw565FullBuf, total) == total) ok = true;
+  }
+  f.close();
+  if (ok) g_qBg = raw565FullBuf;
+  return ok;
+}
+static void decoQuoteBgLoad()
+{
+  g_qBg = nullptr;
+  if (ESP.getMaxAllocHeap() < 14000) return;
+  String n = g_quoteThemeName; n.toLowerCase();
+  if (decoQuoteBgTry(g_quoteThemeName)) return;
+  if (n.indexOf("quiz") >= 0) { if (n.indexOf("retro") >= 0 && decoQuoteBgTry("quiz-retrogaming")) return; decoQuoteBgTry("quiz"); return; }
+  if (n.indexOf("biscuit") >= 0 || n.indexOf("fortune") >= 0 || n.indexOf("galleta") >= 0) { decoQuoteBgTry("biscuit-chinois"); return; }
+  if (n.indexOf("celebre") >= 0 || n.indexOf("famous") >= 0 || n.indexOf("citas") >= 0) { decoQuoteBgTry("citations-celebres"); return; }
+  if (n.indexOf("blague") >= 0 || n.indexOf("joke") >= 0 || n.indexOf("chiste") >= 0) { decoQuoteBgTry("blagues"); return; }
+  if (n.indexOf("devinette") >= 0 || n.indexOf("riddle") >= 0 || n.indexOf("adivin") >= 0) { decoQuoteBgTry("devinettes"); return; }
+}
+static inline uint16_t decoQBgPx(int x, int y) { return g_qBg ? g_qBg[y * 128 + x] : 0; }
+static void decoQBgRect(int x, int y, int w, int h)   // repeint une zone avec le fond (ou en noir)
+{
+  for (int yy = y; yy < y + h; yy++) { if (yy < 0 || yy >= 32) continue; for (int xx = x; xx < x + w; xx++) if (xx >= 0 && xx < 128) display->drawPixel(xx, yy, decoQBgPx(xx, yy)); }
+}
+static void decoQText(int x, int y, uint16_t col, const char *s)   // texte TomThumb avec ombre portee noire quand il y a un fond
+{
+  if (g_qBg) { display->setTextColor(0); display->setCursor(x + 1, y + 1); display->print(s); }
+  display->setTextColor(col); display->setCursor(x, y); display->print(s);
+}
 // Retourne 1 = termine, 0 = interrompu, -1 = pas un QCM valide (l'appelant retombe sur l'affichage « question | reponse »).
 static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
 {
@@ -13845,14 +13891,15 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
   const uint16_t cc[3] = {red, white, green}, c2[2] = {red, green};
   const int zw = 128 / nc, cy = nql * 6 + 3;   // zone de chaque choix ; ordonnee du haut de la ligne des choix
   int cx[3], cw[3];
-  display->clearScreen(); display->setTextWrap(false); display->setFont(&TomThumb);
-  display->setTextColor(white);
-  for (int i = 0; i < nql; i++) { display->setCursor((128 - qw[i]) / 2, i * 6 + 5); display->print(ql[i]); }
+  decoQuoteBgLoad();   // v304 : fond d'image du theme (ou noir)
+  if (g_qBg) decoQBgRect(0, 0, 128, 32); else display->clearScreen();
+  display->setTextWrap(false); display->setFont(&TomThumb);
+  for (int i = 0; i < nql; i++) decoQText((128 - qw[i]) / 2, i * 6 + 5, white, ql[i]);
   for (int k = 0; k < nc; k++) {
     // choix tronque a la largeur de sa zone
     while (strlen(ch[k]) > 1 && decoTTWidth(ch[k]) > zw - 2) ch[k][strlen(ch[k]) - 1] = 0;
     cw[k] = decoTTWidth(ch[k]); cx[k] = k * zw + (zw - cw[k]) / 2;
-    display->setTextColor(nc == 2 ? c2[k] : cc[k]); display->setCursor(cx[k], cy + 5); display->print(ch[k]);
+    decoQText(cx[k], cy + 5, nc == 2 ? c2[k] : cc[k], ch[k]);
   }
   Serial.println("[DECO] qcm : " + String(nql) + " ligne(s), " + String(nc) + " choix, bonne reponse " + String(correct) + ", heap=" + String(ESP.getFreeHeap()));
   // decompte : barre (118 px) + chiffre des secondes
@@ -13863,20 +13910,20 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
     if (decoStop(preview)) { display->setFont(NULL); return 0; }
     const unsigned long el = millis() - t0, left = totalMs - el;
     const int w = (int)(118UL * left / totalMs);
-    if (w < lastW) display->fillRect(w, 28, lastW - w, 3, 0);
+    if (w < lastW) decoQBgRect(w, 28, lastW - w, 3);
     lastW = w;
     if (left <= 3000UL && !red3) { red3 = true; display->fillRect(0, 28, w > 0 ? w : 0, 3, red); }
     const int sec = (int)((left + 999UL) / 1000UL);
-    if (sec != lastSec) { lastSec = sec; display->fillRect(120, 26, 8, 6, 0); display->setTextColor(red3 ? red : gold); display->setCursor(122, 31); display->print(sec); }
+    if (sec != lastSec) { lastSec = sec; decoQBgRect(119, 25, 9, 7); char sb[6]; snprintf(sb, sizeof(sb), "%d", sec); decoQText(122, 31, red3 ? red : gold, sb); }
     delay(40);
   }
   // reponse : les mauvais choix s'eteignent, le bon clignote puis reste souligne
-  display->fillRect(0, 26, 128, 6, 0);
+  decoQBgRect(0, 25, 128, 7);
   const int a = correct - 1;
-  for (int k = 0; k < nc; k++) if (k != a) { display->fillRect(cx[k], cy, cw[k] + 1, 6, 0); display->setTextColor(grey); display->setCursor(cx[k], cy + 5); display->print(ch[k]); }
+  for (int k = 0; k < nc; k++) if (k != a) { decoQBgRect(cx[k], cy, cw[k] + 2, 7); decoQText(cx[k], cy + 5, grey, ch[k]); }
   for (int b = 0; b < 6; b++) {
-    display->fillRect(cx[a], cy, cw[a] + 1, 8, 0);
-    if (b % 2 == 0) { display->setTextColor(green); display->setCursor(cx[a], cy + 5); display->print(ch[a]); display->drawFastHLine(cx[a], cy + 7, cw[a], green); }
+    decoQBgRect(cx[a], cy, cw[a] + 2, 9);
+    if (b % 2 == 0) { decoQText(cx[a], cy + 5, green, ch[a]); display->drawFastHLine(cx[a], cy + 7, cw[a], green); }
     const unsigned long e = millis() + 250UL; while (millis() < e) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
   }
   const unsigned long e2 = millis() + 4500UL; while (millis() < e2) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
@@ -13918,6 +13965,7 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
   }
   if (n == 0) return true;
   if (ESP.getMaxAllocHeap() < 8000) { Serial.println("[DECO] citation : tas insuffisant"); return true; }
+  decoQuoteBgLoad();   // v304 : fond d'image du theme (ou noir)
   GFXcanvas1 cvs(128, n * PITCH);
   const uint8_t *buf = cvs.getBuffer();
   if (!buf) { Serial.println("[DECO] citation : canvas non alloue"); return true; }
@@ -13933,17 +13981,23 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
     const int base = scrolls ? 0 : -((32 - H) / 2);
     for (int y = 0; y < 32; y++) {
       const int sy = base + off + y;
-      if (sy < 0 || sy >= H || sy >= shownRows) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, 0); continue; }
+      if (sy < 0 || sy >= H || sy >= shownRows) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, decoQBgPx(x, y)); continue; }
       const uint16_t col = (sy / PITCH > nq) ? ca : cq;
-      const uint8_t *row = buf + (size_t)sy * 16;
-      for (int x = 0; x < 128; x++) display->drawPixel(x, y, (row[x >> 3] & (0x80 >> (x & 7))) ? col : 0);
+      const uint8_t *row = buf + (size_t)sy * 16, *prv = (sy > 0 && sy - 1 < shownRows) ? buf + (size_t)(sy - 1) * 16 : nullptr;
+      for (int x = 0; x < 128; x++) {
+        uint16_t c;
+        if (row[x >> 3] & (0x80 >> (x & 7))) c = col;
+        else if (g_qBg && prv && x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) c = 0;   // ombre portee (texte decale de 1,1)
+        else c = decoQBgPx(x, y);
+        display->drawPixel(x, y, c);
+      }
     }
   };
   auto icon = [&]() {
     if (!quiz) return;
     const char *const *ic = (shownRows < H) ? QUIZ_ICON_Q : QUIZ_ICON_OK;
     const uint16_t c = (shownRows < H) ? display->color565(0, 200, 255) : display->color565(0, 255, 120);
-    for (int y = 0; y < 11; y++) for (int x = 0; x < 11; x++) display->drawPixel(x, y, (ic[y][x] == '#') ? c : 0);
+    for (int y = 0; y < 11; y++) for (int x = 0; x < 11; x++) display->drawPixel(x, y, (ic[y][x] == '#') ? c : decoQBgPx(x, y));
   };
   auto waitMs = [&](unsigned long ms) -> bool { const unsigned long e = millis() + ms; while (millis() < e) { if (decoStop(preview)) return false; delay(20); } return true; };
   int off = 0;

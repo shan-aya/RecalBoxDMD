@@ -5,6 +5,7 @@
 // ============================================
 // Version actuelle : v105
 //
+// v107 — 2026-10-13 — safe-modify — Boutons « Enreg. & Redemarrer » retires des pages qui n'ont pas besoin de redemarrage (Horloge : appliquee en direct ; Medias : envois sans redemarrage), conserves sur Affichage, Playlist, Wi-Fi, Bouton (broche) et Accueil ; envoi /upload kind=qbg (fonds d'image des citations) (firmware v304).
 // v107 — 2026-10-13 — safe-modify — Widgets : ambiance 8 « Lava lamp » (couleurs de l'huile et de la cire au choix ou hasard : deco_lava_oil / deco_lava_wax, WIDGET_LAVA_OIL/WAX), theme d'horloge 14 « Lava lamp » (couleurs : page Horloge et page Couleurs, slot 4, masque 15 themes) (firmware v300).
 // v107 — 2026-10-13 — safe-modify — Widgets : reglage « Fond » (playlist de GIFs / widgets seuls sans playlist), deco_bg / WIDGET_BG, declencheur masque en mode widgets seuls (firmware v299).
 // v106 — 2026-10-13 — safe-modify — Widgets : themes de citations en LISTE DEROULANTE A COCHER (24 max), duree du widget Citations = nombre de citations, durees par defaut par widget + bouton « Durees par defaut », ambiance « Sable 2 (strates) » (firmware v298).
@@ -1088,6 +1089,7 @@ static String uploadErrorMsg;
 // courante, lu et remis a zero par handleWebConfigUpload() (appelee une
 // seule fois, apres la derniere part).
 static String uploadCurName;
+static bool uploadIsBg = false;   // v107 -- envoi d'un fond d'image de citations (kind=qbg) : /widgets/quotes/bg/<fond>.raw565, 8 192 octets exactement
 static bool uploadIsQuote = false;   // v100 -- envoi d'un theme de citations (/widgets/quotes/<langue>/<theme>.txt, 64 Ko max)
 static String uploadBatchResults;
 static int uploadBatchOkCount = 0;
@@ -2666,7 +2668,6 @@ body{position:relative}
 <button type="submit" class="btn btn-save" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
 <a class="btn btn-del" href="/config/widgets" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back_w">Retour aux widgets</a>
 <a class="btn btn-del" href="/config/clockcolors" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="colors_btn">Couleurs</a>
-<button type="button" class="btn btn-reboot" onclick="saveAndReboot()" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
 <button type="button" class="btn btn-del" onclick="doReboot()" data-i18n="btn_reboot">&#x1F504; Red&eacute;marrer</button>
 <button type="button" class="btn btn-resume" onclick="dmdResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
 </div>
@@ -3953,7 +3954,6 @@ body{position:relative}
 </div>
 </div>
 <div class="btn-row">
-<button type="button" class="btn btn-reboot" onclick="doReboot()" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
 <button type="button" class="btn btn-resume" onclick="dmdResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
 </div>
 <div id="msg" class="msg"></div>
@@ -5847,6 +5847,8 @@ static void handleWebConfigUploadFile()
     }
     if (uploadCurName.length() == 0) { uploadErrorMsg = "ERR: nom fichier invalide"; return; }
     uploadIsQuote = (webServer->arg("kind") == "quote");   // v100
+    uploadIsBg = (webServer->arg("kind") == "qbg");        // v107
+    if (uploadIsBg) { const String th = quoteSlug(uploadDir); if (th.length() == 0) { uploadErrorMsg = "ERR: nom de fond invalide"; uploadIsBg = false; return; } uploadDir = th; uploadCurName = th + ".raw565"; }
     if (uploadIsQuote) {
       const String lg = webServer->arg("lang"); const String th = quoteSlug(uploadDir);
       if (!(lg == "fr" || lg == "en" || lg == "es") || th.length() == 0) { uploadErrorMsg = "ERR: theme invalide"; uploadIsQuote = false; return; }
@@ -5879,6 +5881,11 @@ static void handleWebConfigUploadFile()
       if (!SD.exists("/widgets")) SD.mkdir("/widgets");
       if (!SD.exists("/widgets/quotes")) SD.mkdir("/widgets/quotes");
     }
+    if (uploadIsBg) {   // v107
+      path = "/widgets/quotes/bg/" + uploadCurName; dirPath = "/widgets/quotes/bg";
+      if (!SD.exists("/widgets")) SD.mkdir("/widgets");
+      if (!SD.exists("/widgets/quotes")) SD.mkdir("/widgets/quotes");
+    }
     if (!SD.exists(dirPath.c_str())) {
       // Le JS appelle /create-folder avant le premier fichier -- ce cas ne
       // devrait normalement plus se produire. Filet de securite minimal
@@ -5907,7 +5914,8 @@ static void handleWebConfigUploadFile()
     Serial.println("[WEB] Upload start: " + path);
   } else if (upload.status == UPLOAD_FILE_WRITE) {
     if (uploadFile) {
-      if (uploadIsQuote && uploadTotalBytes >= 65536) { /* v100 : theme de citations limite a 64 Ko, le reste est ignore */ }
+      if (uploadIsBg && uploadTotalBytes >= 8192) { /* v107 : un fond fait exactement 8 192 octets */ }
+      else if (uploadIsQuote && uploadTotalBytes >= 65536) { /* v100 : theme de citations limite a 64 Ko, le reste est ignore */ }
       else {
         uploadFile.write(upload.buf, upload.currentSize);
         uploadTotalBytes += upload.currentSize;
@@ -5920,6 +5928,10 @@ static void handleWebConfigUploadFile()
     // handleWebConfigUpload() (une seule fois, apres la DERNIERE part de la
     // requete) construit la reponse JSON finale a partir de cet accumulateur.
     if (uploadBatchResults.length() > 0) uploadBatchResults += ",";
+    if (uploadFile && uploadIsBg && uploadTotalBytes != 8192) {   // v107 : fond de taille incorrecte = supprime et refuse
+      uploadFile.close(); uploadFile = File(); SD.remove((String("/widgets/quotes/bg/") + uploadCurName).c_str());
+      uploadErrorMsg = "ERR: un fond doit faire 8192 octets (128x32 raw565)";
+    }
     if (uploadFile) {
       uploadFile.close();
       uploadFile = File();
