@@ -1508,7 +1508,7 @@ UI_TRANSLATIONS = {
         "mode8_open_report": "Ouvrir le rapport",
         "mode8_version_label": "Version Recalbox",
         "mode9_panel_title": "Installation des scripts Recalbox",
-        "mode9_host_label": "Recalbox (IP ou nom réseau)",
+        "mode9_host_label": "Recalbox (IP ou nom ; plusieurs : séparées par une virgule)",
         "mode9_btn_install": "Installer / Mettre à jour",
         "mode9_btn_running": "Installation en cours...",
         "mode9_summary": lambda ok, total: (
@@ -2059,7 +2059,7 @@ UI_TRANSLATIONS = {
         "mode8_open_report": "Open report",
         "mode8_version_label": "Recalbox version",
         "mode9_panel_title": "Recalbox scripts installation",
-        "mode9_host_label": "Recalbox (IP or network name)",
+        "mode9_host_label": "Recalbox (IP or name; several: separated by commas)",
         "mode9_btn_install": "Install / Update",
         "mode9_btn_running": "Installing...",
         "mode9_summary": lambda ok, total: (
@@ -2590,7 +2590,7 @@ UI_TRANSLATIONS = {
         "mode8_open_report": "Abrir informe",
         "mode8_version_label": "Version de Recalbox",
         "mode9_panel_title": "Instalación de los scripts de Recalbox",
-        "mode9_host_label": "Recalbox (IP o nombre de red)",
+        "mode9_host_label": "Recalbox (IP o nombre; varias: separadas por comas)",
         "mode9_btn_install": "Instalar / Actualizar",
         "mode9_btn_running": "Instalando...",
         "mode9_summary": lambda ok, total: (
@@ -6514,7 +6514,7 @@ class RetroBoxLEDGui:
         self._mode9_host_lbl.pack(anchor="w", pady=(8, 2))
         self.mode9_host_var = tk.StringVar(value=prefs.get("recalbox_ip") or "")
         self._mode9_host_entry = tk.Entry(
-            self._mode9_frame, textvariable=self.mode9_host_var, width=24
+            self._mode9_frame, textvariable=self.mode9_host_var, width=40
         )
         self._mode9_host_entry.pack(anchor="w")
         self._mode9_install_btn = tk.Button(
