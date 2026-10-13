@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 # gen_quote_bgs.py -- genere les fonds raw565 (128x32, uint16 RGB565 little-endian = 8192 o) des citations dans sd_card/widgets/quotes/bg/
 import os, sys, struct
 import numpy as np
@@ -16,4 +16,4 @@ lg = np.array(Image.open(os.path.join(here, "quote_bg_assets", "quiz_emblem_128x
 mm = lg.sum(axis=2) > 24
 quiz = q.bg_millions(False).copy(); quiz[mm] = quiz[mm] * 0.45 + lg[mm] * 0.55    # emblem en filigrane 55 %
 save("quiz", quiz); save("quiz-retrogaming", q.bg_arcade()); save("biscuit-chinois", q.bg_biscuit()); save("citations-celebres", q.bg_parchemin())
-save("blagues", q.bg_rideau()); save("devinettes", q.bg_devinette())
+save("blagues", q.bg_rideau())\n_dv = os.path.join(here, "quote_bg_assets", "devinettes_carambar_style_128x32.png")   # fond « papillote jaune / rose » (image fournie, nettoyee puis attenuee)\nsave("devinettes", np.array(Image.open(_dv).convert("RGB")).astype(float) if os.path.exists(_dv) else q.bg_devinette())
