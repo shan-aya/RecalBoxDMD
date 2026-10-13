@@ -165,6 +165,114 @@ SHOTS = [("Date", w_date()), ("Date (jour ferie)", w_date_hol()), ("Ephemeride",
          ("Meteo - clair", w_weather(0, "CLAIR", 9, 21, 18)), ("Meteo - nuageux", w_weather(2, "COUVERT", 11, 16, 14)), ("Meteo - pluie", w_weather(5, "PLUIE", 8, 13, 10)),
          ("Meteo - orage", w_weather(8, "ORAGE", 14, 22, 19)), ("Meteo - neige", w_weather(6, "NEIGE", -3, 1, -1)), ("Statistiques", w_stats()), ("Citation", w_quote())]
 
+
+# ---- Date : variantes proposees (retravail 1/6) ----
+def date_A():   # carte calendrier + jour de la semaine
+    s = Screen(); GREY = (200, 200, 205); RED = (220, 40, 40)
+    s.rect(2, 3, 30, 27, (24, 24, 30)); s.rect(2, 3, 30, 9, RED)
+    for x in (8, 25): s.rect(x, 1, 2, 5, GREY)
+    s.text("OCT", 2 + (30 - 18) // 2, 4, 1, WHITE)
+    s.text("13", 2 + (30 - 24) // 2, 14, 2, YEL)
+    s.text("VEN", 40, 2, 3, CYAN); s.text("S42 - 2026", 40, 24, 1, (200, 200, 200)); return s
+def date_B():   # gros jour a gauche, jour / mois empiles
+    s = Screen(); s.text("13", 4, 2, 4, WHITE)
+    s.text("VEN", 62, 2, 2, YEL); s.text("OCT", 62, 18, 2, CYAN)
+    s.text("2026", 100, 2, 1, (150, 150, 150)); s.text("S42", 100, 14, 1, (150, 150, 150)); return s
+def date_C():   # texte d'origine + barre de semaine (jour courant allume)
+    s = Screen(); wd, d, mo = "VEN", "13", "OCT"; w1 = (3 + 1 + len(d) + 1 + 3) * 12; x = (128 - w1) // 2
+    s.text(wd + " ", x, 0, 2, YEL); s.text(d + " ", None, None, 2, WHITE); s.text(mo, None, None, 2, CYAN)
+    today = 4   # vendredi (lundi = 0)
+    for i in range(7):
+        col = YEL if i == today else ((0, 110, 120) if i < today else (40, 40, 48)); s.rect(2 + i * 18, 19, 16, 3, col)
+    ln = "S42 - 2026"; s.text(ln, (128 - len(ln) * 6) // 2, 24, 1, (200, 200, 200)); return s
+SHOTS = [("Date A : carte calendrier", date_A()), ("Date B : gros jour", date_B()), ("Date C : barre de semaine", date_C()), ("Date actuelle", w_date())]
+
+# ---- Fond « ciel » commun (moment de la journee + meteo) : retravail 1/6 ----
+def lerp(a, b, t): return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+KEYS = [(0.0, (5, 8, 30), (14, 20, 50)), (4.5, (5, 8, 30), (14, 20, 50)), (6.5, (40, 50, 110), (230, 120, 70)), (9.0, (50, 120, 220), (140, 200, 250)),
+        (14.0, (30, 110, 230), (120, 190, 245)), (18.0, (30, 110, 230), (120, 190, 245)), (19.8, (50, 40, 110), (240, 110, 60)), (21.5, (5, 8, 30), (14, 20, 50)), (24.0, (5, 8, 30), (14, 20, 50))]
+def sky_cols(h):
+    for i in range(len(KEYS) - 1):
+        a, b = KEYS[i], KEYS[i + 1]
+        if a[0] <= h <= b[0]:
+            t = (h - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], t), lerp(a[2], b[2], t)
+    return KEYS[0][1], KEYS[0][2]
+def sky(s, hour, cls, f=7, dim=0.55):
+    top, bot = sky_cols(hour)
+    grey = (95, 100, 115)
+    k = {0: 0.0, 1: 0.2, 2: 0.55, 3: 0.5, 4: 0.55, 5: 0.65, 6: 0.55, 7: 0.65, 8: 0.8}[cls]
+    top = lerp(top, grey, k); bot = lerp(bot, grey, k * 0.8)
+    if cls == 8: top = lerp(top, (10, 10, 24), 0.5); bot = lerp(bot, (30, 30, 50), 0.4)
+    flash = (cls == 8 and f % 60 < 3)
+    for y in range(H):
+        c = lerp(top, bot, y / (H - 1)); c = tuple(int(v * dim) for v in c)
+        if flash: c = lerp(c, (200, 200, 255), 0.28)
+        for x in range(W): s.px[y][x] = c
+    night = hour < 5.5 or hour >= 21
+    day = not night
+    if cls in (0, 1) and night:
+        for i in range(16):
+            if (f // 5 + i * 3) % 7 < 5: s.pixel((i * 53 + 7) % 126 + 1, (i * 29 + 3) % 18 + 1, (190, 190, 220) if i & 1 else (110, 110, 150))
+    if cls in (0, 1):   # astre
+        if day:
+            u = max(0.0, min(1.0, (hour - 6) / 15.0)); x = int(8 + u * 112); y = int(24 - 20 * math.sin(math.pi * u))
+            s.fcircle(x, y, 6, (70, 62, 18)); s.fcircle(x, y, 3, (200, 180, 60))
+        else:
+            u = ((hour + 3) % 24) / 8.5; x = int(10 + u * 108); y = int(20 - 14 * math.sin(math.pi * u))
+            s.fcircle(x, y, 4, (190, 186, 155)); s.fcircle(x + 2, y - 2, 3, tuple(int(v * 0.55) for v in sky_cols(hour)[0]))
+    cl_day = (170, 175, 190); cl_night = (60, 65, 85); ccol = tuple(int(v * 0.75) for v in (cl_night if night else cl_day))
+    if cls >= 2 and cls != 3 or cls == 1:
+        dark = cls in (4, 5, 7, 8); n = 2 if cls == 1 else 5
+        for i in range(n):
+            x = int(((i * 61 + f * (0.35 + 0.1 * i)) % 190) - 30); y = 1 + (i * 7) % 9
+            col = tuple(int(v * 0.6) for v in ccol) if dark else ccol
+            cloudg(s, x, y, col)
+    if cls == 3:
+        for i in range(6):
+            off = int(8 * math.sin(f * 0.05 + i)); y = 3 + i * 5
+            for x in range(0, W, 1):
+                if (x + off) % 40 < 28: s.px[y][x] = lerp(s.px[y][x], (190, 190, 200), 0.35)
+    if cls in (4, 5, 7, 8):
+        n = {4: 14, 5: 28, 7: 22, 8: 34}[cls]; sp = {4: 1, 5: 3, 7: 2, 8: 3}[cls]
+        for i in range(n):
+            x = (i * 37 + (f * sp) // 3) % 128; y = (f * sp + i * 11) % 44 - 8
+            if cls == 4: s.pixel(x, y, (110, 150, 240))
+            else: s.line(x, y, x - 1, y + 3, (110, 150, 255))
+    if cls == 6:
+        for i in range(40):
+            x = int((i * 31 + 4 * math.sin(f * 0.08 + i)) % 128); y = (f // 2 + i * 7) % 40 - 6
+            s.pixel(x, y, (235, 235, 245))
+    if cls == 8 and flash:
+        s.line(60, 0, 55, 9, (255, 255, 120)); s.line(55, 9, 61, 9, (255, 255, 120)); s.line(61, 9, 54, 20, (255, 255, 120))
+def cloudg(s, x, y, col):
+    s.fcircle(x + 4, y + 5, 4, col); s.fcircle(x + 11, y + 3, 5, col); s.fcircle(x + 19, y + 5, 4, col); s.rect(x + 4, y + 5, 16, 4, col)
+def shadow(s, txt, x, y, size, col):
+    s.text(txt, x + 1, y + 1, size, (0, 0, 0)); s.text(txt, x, y, size, col)
+def shadow_degree(s, x, y, col): s.circle(x + 1, y + 1, 2, (0, 0, 0)); s.circle(x, y, 2, col)
+def weather_sky(cls, label, tmin, tmax, t, hour, f=7):
+    s = Screen(); sky(s, hour, cls, f)
+    shadow(s, "PARIS", 3, 1, 1, (235, 235, 245))
+    shadow(s, label, 125 - len(label) * 6, 1, 1, (255, 255, 255))
+    tx = str(t); shadow(s, tx, 3, 11, 3, (255, 240, 120)); dx = 3 + len(tx) * 18 + 2
+    shadow_degree(s, dx + 1, 13, (255, 240, 120)); shadow(s, "C", dx + 6, 11, 2, (255, 240, 120))
+    mm = "%d/%d" % (tmin, tmax); shadow(s, mm, 125 - len(mm) * 12, 17, 2, (140, 240, 255)); return s
+def date_card(wd, d, mo, week_year, hol=None, col_day=(0, 0, 0), band=(210, 35, 35), hour=15.0, cls=0):
+    s = Screen(); sky(s, hour, cls)
+    s.rect(2, 2, 32, 28, (245, 245, 240)); s.rect(2, 2, 32, 9, band)
+    for x in (9, 26): s.rect(x, 0, 2, 3, (230, 230, 235))
+    s.text(mo, 2 + (32 - len(mo) * 6) // 2, 3, 1, WHITE)
+    s.text(d, 2 + (32 - len(d) * 12) // 2, 13, 2, col_day)
+    shadow(s, wd, 42, 2, 3, (255, 255, 255))
+    if hol: shadow(s, hol, 42, 24, 1, (120, 255, 150))
+    else: shadow(s, week_year, 42, 24, 1, (230, 230, 240))
+    return s
+SHOTS = [("Date : jour normal", date_card("VEN", "13", "OCT", "S42 - 2026", col_day=(0, 0, 0))),
+         ("Date : dimanche", date_card("DIM", "15", "OCT", "S42 - 2026", col_day=(215, 30, 30), band=(210, 35, 35))),
+         ("Date : jour ferie (nuit, pluie)", date_card("JEU", "11", "NOV", "", "ARMISTICE", col_day=(0, 150, 60), band=(0, 150, 60), hour=22.5, cls=5)),
+         ("Meteo : matin, clair", weather_sky(0, "CLAIR", 9, 21, 18, 8.0)), ("Meteo : apres-midi, eclaircies", weather_sky(1, "ECLAIRCIES", 11, 19, 17, 15.0)),
+         ("Meteo : nuit, clair", weather_sky(0, "CLAIR", 4, 12, 6, 23.0)), ("Meteo : couvert", weather_sky(2, "COUVERT", 11, 16, 14, 14.0)),
+         ("Meteo : pluie", weather_sky(5, "PLUIE", 8, 13, 10, 11.0)), ("Meteo : orage (eclair)", weather_sky(8, "ORAGE", 14, 22, 19, 17.0, f=1)),
+         ("Meteo : neige, soir", weather_sky(6, "NEIGE", -3, 1, -1, 19.8)), ("Meteo : brume, aube", weather_sky(3, "BRUME", 5, 12, 7, 6.8)), ("Meteo : soleil couchant", weather_sky(0, "CLAIR", 12, 20, 15, 19.3))]
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
