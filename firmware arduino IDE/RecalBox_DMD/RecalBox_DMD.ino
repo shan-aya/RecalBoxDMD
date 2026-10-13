@@ -15,6 +15,7 @@
 // v306 - 2026-10-13 - safe-modify - SABLE 2 : (1) reserve de 32 rangees = 4 096 grains = EXACTEMENT le nombre de pixels de la dalle ; quand toutes les breches sont bouchees (ou la reserve vide) l'etagere est LEVEE : la reserve s'effondre sur les cones puis un nivellement (colonne plus haute de >= 2 -> glisse sur sa voisine) etale le sable jusqu'a un paysage ~100 % plein ; fin de cycle quand plus rien ne bouge (20 images), mesure loguee (« [DECO] sable2 cycle ») puis pause de 4 s, balayage, nouvelle reserve ; (2) IRREGULARITE (retour utilisateur « pyramides tres regulieres ») : sable plus ou moins collant selon la colonne (bruit lisse), courant lateral lent qui fait deriver le filet, grains qui continuent de rouler sur la pente. FW_VERSION_NUM 305 -> 306. Test.
 // v307 - 2026-10-13 - safe-modify - CIEL : soleil ANIME en mode clair (halo qui respire, 12 rayons qui tournent et ondulent, coeur qui scintille) et halo de lune qui respire (retour utilisateur : « on dirait une image fixe »). FW_VERSION_NUM 306 -> 307.
 // v308 - 2026-10-13 - safe-modify - CITATIONS : fenetre de texte propre au fond (.col : 2 champs de plus « x0 x1 ») ; devinettes : le texte reste dans la partie JAUNE (x 19..109), mise en lignes et centrage dans cette fenetre. FW_VERSION_NUM 307 -> 308.
+// v309 - 2026-10-13 - safe-modify - LAVA LAMP : MASSE des blobs (r^2) : fusion de deux blobs libres qui se touchent (masses additionnees), montee plus lente et descente plus rapide quand le blob est gros, inertie thermique, blob qui retombe = fondu dans le bassin (qui grossit), naissance de petits blobs depuis le bassin chaud (toutes les 6 a 15 s). DEVINETTES : contour noir COMPLET des lettres (« .col » : ombre = oRRGGBB) et fond jaune bien present (luminosite 85 %). FW_VERSION_NUM 308 -> 309.
 // v306b - 2026-10-13 - safe-modify - LAVA LAMP : depart a FROID (retour utilisateur : l'huile froide ne permet pas cette mobilite) : temperature 0 -> 1 (ambiance : 10 % de palier froid puis chauffe ; theme d'horloge : 6 s de palier), flottabilite et derive nulles tant que tg < 0,15 puis progressives, amortissement fort a froid (0,70 -> 0,965), chauffe des blobs d'autant plus rapide que l'huile est chaude. SABLE 2 : cf. v306. DATE : numero de semaine et annee a droite (plus de vide) ; METEO : nom du lieu defilant en ping-pong dans une fenetre reduite.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
@@ -5017,8 +5018,8 @@ File nextGifFile;
 // intact "en dessous" pendant l'affichage du score, voir case MODE_SCORE de
 // loop() pour le retour automatique.
 // v300 -- structures de la lava lamp : definies ICI (avant tout prototype genere par l'IDE Arduino)
-struct LavaBlob { float x, y, vx, vy, r, T, ax; bool att; };
-struct LavaSt { LavaBlob b[7]; uint8_t oil[3], wax[3]; };
+struct LavaBlob { float x, y, vx, vy, r, T, ax; bool att, alive; };   // v309 : r = taille (masse ~ r^2), fusions et reapparitions
+struct LavaSt { LavaBlob b[7]; uint8_t oil[3], wax[3]; float pool, budT; };
 struct LavaBall { float x, y, R, R2; };
 typedef void (*SkyFg)(Adafruit_GFX &g, int f, void *ctx);   // v302 -- avant-plan des widgets sur le ciel (declare ICI : prototypes generes par l'IDE)
 enum DisplayMode { MODE_PLAYLIST, MODE_GIF, MODE_PNG, MODE_CONFIG, MODE_BLACK, MODE_SCORE };
@@ -11365,7 +11366,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 308
+#define FW_VERSION_NUM 309
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11686,43 +11687,63 @@ static LavaBall s_lvBalls[170]; static int s_lvN = 0;
 static void lavaInit(void *Lv, const uint8_t *oil, const uint8_t *wax)   // void * : l'IDE Arduino genere les prototypes avant les structures
 {
   LavaSt *L = (LavaSt *)Lv;
-  memcpy(L->oil, oil, 3); memcpy(L->wax, wax, 3);
-  for (int i = 0; i < 7; i++) { LavaBlob &b = L->b[i]; b.r = random(22, 64) / 10.0f; b.ax = 10.0f + i * 18.0f + random(-30, 30) / 10.0f; b.x = b.ax; b.y = 29.0f; b.vx = 0; b.vy = 0; b.T = random(2, 15) / 100.0f; b.att = true; }   // v306 : l'huile est FROIDE au depart (cire quasi figee)
+  memcpy(L->oil, oil, 3); memcpy(L->wax, wax, 3); L->pool = 0; L->budT = 0;
+  for (int i = 0; i < 7; i++) { LavaBlob &b = L->b[i]; b.r = random(22, 64) / 10.0f; b.ax = 10.0f + i * 18.0f + random(-30, 30) / 10.0f; b.x = b.ax; b.y = 29.0f; b.vx = 0; b.vy = 0; b.T = random(2, 15) / 100.0f; b.att = true; b.alive = true; }
 }
+// v309 -- MASSE : la taille r d'un blob (masse ~ r^2) change : deux blobs libres qui se touchent FUSIONNENT (masses additionnees, quantite de mouvement et temperature moyennees) ;
+// un gros blob MONTE plus lentement (portance / traînee ~ r^-0,8) mais REDESCEND plus vite (poids ~ r^0,8) ; un blob qui retombe dans le bassin s'y FOND (le bassin grossit) ;
+// de nouveaux petits blobs naissent ensuite du bassin chaud (le bassin maigrit d'autant).
 static void lavaStep(void *Lv, float tg, float t)
 {
   LavaSt *L = (LavaSt *)Lv;
   const float Lmax = 8.0f + 20.0f * tg;
+  const float act = (tg - 0.15f) / 0.5f < 0.0f ? 0.0f : ((tg - 0.15f) / 0.5f > 1.0f ? 1.0f : (tg - 0.15f) / 0.5f);   // huile froide = cire figee, fonte progressive
   for (int i = 0; i < 7; i++) {
-    LavaBlob &b = L->b[i];
-    if (b.y > 24.0f) b.T += 0.010f * (0.1f + tg) * (0.2f + tg); else if (b.y < 9.0f) b.T -= 0.014f; else b.T -= 0.0012f;   // chauffe en bas (de plus en plus vite quand l'huile chauffe), refroidit en haut
+    LavaBlob &b = L->b[i]; if (!b.alive) continue;
+    const float rr = b.r / 4.0f, inv = 1.0f / rr, up = powf(rr, -0.8f), down = powf(rr, 0.8f);
+    if (b.y > 24.0f) b.T += 0.010f * (0.1f + tg) * (0.2f + tg) * inv; else if (b.y < 9.0f) b.T -= 0.014f * inv; else b.T -= 0.0012f * inv;   // chauffe en bas, refroidit en haut : un gros blob a plus d'inertie thermique
     if (b.T > 1) b.T = 1; if (b.T < 0) b.T = 0;
-    const float act = (tg - 0.15f) / 0.5f < 0.0f ? 0.0f : ((tg - 0.15f) / 0.5f > 1.0f ? 1.0f : (tg - 0.15f) / 0.5f);   // v306 : huile froide = cire figee (aucune mobilite), fonte progressive
-    float bf = b.T - 0.45f; if (bf < 0) bf *= 0.35f;   // v306f : la cire refroidie redescend PLUS LENTEMENT qu'elle ne monte
-    float ay = -bf * 0.0066f * (0.4f + 1.1f * tg) * act * (0.75f + 0.25f * (b.r - 2.2f) / 4.2f);   // et les petits blobs sont un peu plus lents                                          // flottabilite : croit avec la temperature de l'huile
+    const float bf = b.T - 0.45f, K = 0.0066f * (0.4f + 1.1f * tg) * act;
+    float ay = (bf > 0) ? -bf * K * up : -bf * 0.35f * K * down;   // montee : plus lente si gros ; descente : plus rapide si gros
     float ax = 0.0025f * sinf(0.35f * t + i * 1.7f) * act;
     if (b.att) {   // excroissance : rappel elastique vers l'ancrage dans le bassin
       const float dx = b.ax - b.x, dy = 33.0f - b.y, d = sqrtf(dx * dx + dy * dy) + 1e-3f, st = d - 3.0f;
       if (st > 0) { ax += 0.00034f * st * dx / d; ay += 0.00034f * st * dy / d; }
       if (d > Lmax || (b.T > 0.9f && tg > 0.45f && d > 7.0f && random(0, 1000) < 2)) b.att = false;       // la queue se pince : le blob se detache
     } else {
-      for (int j = 0; j < 7; j++) if (j != i && !L->b[j].att) { const LavaBlob &o = L->b[j]; const float dx = o.x - b.x, dy = o.y - b.y, d = sqrtf(dx * dx + dy * dy) + 1e-3f; if (d < 11.0f) { ax += 0.0004f * dx / d; ay += 0.0004f * dy / d; } }
-      if (b.y > 27.5f && b.vy >= 0) { b.att = true; b.ax = b.x < 6 ? 6 : (b.x > 121 ? 121 : b.x); b.T = 0.55f; }   // retombe : se fond dans le bassin
+      for (int j = 0; j < 7; j++) if (j != i && L->b[j].alive && !L->b[j].att) { const LavaBlob &o = L->b[j]; const float dx = o.x - b.x, dy = o.y - b.y, d = sqrtf(dx * dx + dy * dy) + 1e-3f; if (d < 11.0f) { ax += 0.0004f * dx / d; ay += 0.0004f * dy / d; } }
+      if (b.y > 27.5f && b.vy >= 0) { L->pool += b.r * b.r * 0.06f; if (L->pool > 3.5f) L->pool = 3.5f; b.alive = false; continue; }   // retombe : se FOND dans le bassin (qui grossit)
     }
-    const float dmp = 0.82f + 0.14f * tg;   // v306c : mouvements lents (vitesse limite ~ 3 px/s)   // cire froide = tres visqueuse (amortissement fort), plus fluide en chauffant
+    const float dmp = 0.82f + 0.14f * tg;   // cire froide = tres visqueuse (amortissement fort), plus fluide en chauffant
     b.vx = (b.vx + ax) * dmp; b.vy = (b.vy + ay) * dmp; b.x += b.vx; b.y += b.vy;
     if (b.x < 4) { b.x = 4; b.vx = fabsf(b.vx) * 0.5f; } else if (b.x > 124) { b.x = 124; b.vx = -fabsf(b.vx) * 0.5f; }
     if (b.y < 3) { b.y = 3; b.vy = fabsf(b.vy) * 0.3f; } else if (b.y > 30) { b.y = 30; b.vy = -fabsf(b.vy) * 0.3f; }
   }
-}
-static void lavaAdd(float x, float y, float rv) { if (s_lvN < 170) { LavaBall &q = s_lvBalls[s_lvN++]; q.R = rv * 1.57f; q.R2 = q.R * q.R; q.x = x; q.y = y; } }
+  for (int i = 0; i < 7; i++) for (int j = i + 1; j < 7; j++) {   // fusions : deux blobs libres qui se touchent
+    LavaBlob &p = L->b[i], &q = L->b[j];
+    if (!p.alive || !q.alive || p.att || q.att) continue;
+    const float dx = q.x - p.x, dy = q.y - p.y;
+    if (dx * dx + dy * dy < 0.5625f * (p.r + q.r) * (p.r + q.r)) {   // distance < 0,75 (r1 + r2)
+      const float mp = p.r * p.r, mq = q.r * q.r, m = mp + mq;
+      p.x = (p.x * mp + q.x * mq) / m; p.y = (p.y * mp + q.y * mq) / m; p.vx = (p.vx * mp + q.vx * mq) / m; p.vy = (p.vy * mp + q.vy * mq) / m; p.T = (p.T * mp + q.T * mq) / m;
+      p.r = sqrtf(m); if (p.r > 9.0f) p.r = 9.0f; q.alive = false;
+    }
+  }
+  if (tg > 0.25f && --L->budT <= 0) {   // naissance d'un petit blob depuis le bassin chaud (toutes les 6 a 15 s)
+    L->budT = (float)random(200, 500);
+    for (int i = 0; i < 7; i++) if (!L->b[i].alive) {
+      LavaBlob &b = L->b[i]; b.r = random(22, 40) / 10.0f; b.ax = (float)random(10, 118); b.x = b.ax; b.y = 29.0f; b.vx = 0; b.vy = 0; b.T = random(10, 30) / 100.0f; b.att = true; b.alive = true;
+      L->pool -= b.r * b.r * 0.06f; if (L->pool < 0) L->pool = 0; break;
+    }
+  }
+}static void lavaAdd(float x, float y, float rv) { if (s_lvN < 170) { LavaBall &q = s_lvBalls[s_lvN++]; q.R = rv * 1.57f; q.R2 = q.R * q.R; q.x = x; q.y = y; } }
 static void lavaBuild(const void *Lv, float tg, float t)
 {
   const LavaSt *L = (const LavaSt *)Lv;
   s_lvN = 0;
-  for (int xk = 0; xk <= 128; xk += 10) lavaAdd((float)xk, 34.2f - 1.2f * tg * sinf(0.7f * t + xk * 0.15f), 7.0f);   // bassin de cire (ondule quand il chauffe)
+  for (int xk = 0; xk <= 128; xk += 10) lavaAdd((float)xk, 34.2f - 1.2f * tg * sinf(0.7f * t + xk * 0.15f), 7.0f + L->pool * 0.5f);   // bassin de cire (ondule quand il chauffe)
   for (int i = 0; i < 7; i++) {
-    const LavaBlob &b = L->b[i];
+    const LavaBlob &b = L->b[i]; if (!b.alive) continue;
     { const float rr = b.r * (0.95f + 0.25f * tg), vs = sqrtf(b.vx * b.vx + b.vy * b.vy);   // v306c : blobs DEFORMABLES : tete + 2 lobes qui tournent lentement, etirement le long du mouvement, respiration
       const float br = 1.0f + 0.16f * sinf(t * 0.6f + i * 2.1f) * (0.3f + tg), ang = t * 0.28f + i * 1.9f, lob = rr * (0.45f + 0.35f * tg);
       lavaAdd(b.x, b.y, rr * br); lavaAdd(b.x, b.y, rr * br);
@@ -13735,7 +13756,7 @@ static const char QT_ES_CELEBRES[] PROGMEM =
   "Que toda la vida es sueno, y los suenos, suenos son. | Calderon de la Barca, La vida es sueno\n";
 char g_quoteThemeName[26] = "";   // v304 -- theme de citations tire (choix du fond d'image)
 const uint16_t *g_qBg = nullptr;   // fond de la citation en cours (nullptr = noir)
-uint16_t g_qCq = 0, g_qCa = 0xFFFF, g_qShCol = 0; bool g_qShadow = true; uint8_t g_qDim = 55; int g_qX0 = 0, g_qX1 = 128;   // v308 : fenetre de texte propre au fond (ex. devinettes : seulement la partie jaune)   // v306d : ombre (couleur) et luminosite du fond (% ; 55 par defaut : les fonds clairs nuisaient a la lisibilite)   // v305 -- couleurs du texte (question / reponse) et ombre portee, propres au fond (fichier <fond>.col)
+uint16_t g_qCq = 0, g_qCa = 0xFFFF, g_qShCol = 0; bool g_qShadow = true, g_qOutline = false; uint8_t g_qDim = 55; int g_qX0 = 0, g_qX1 = 128;   // v308 : fenetre de texte propre au fond (ex. devinettes : seulement la partie jaune)   // v306d : ombre (couleur) et luminosite du fond (% ; 55 par defaut : les fonds clairs nuisaient a la lisibilite)   // v305 -- couleurs du texte (question / reponse) et ombre portee, propres au fond (fichier <fond>.col)
 static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
 
 struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
@@ -13906,7 +13927,7 @@ static bool decoQuoteBgTry(const char *name)
     // v305 : couleurs propres au fond : /widgets/quotes/bg/<fond>.col = « RRGGBB RRGGBB [RRGGBB|-] » (question, reponse, ombre ; « - » = pas d'ombre)
     snprintf(path, sizeof(path), "/widgets/quotes/bg/%s.col", name);
     File cf = SD.open(path, FILE_READ);
-    if (cf) { char b[40]; const int n = cf.read((uint8_t *)b, sizeof(b) - 1); cf.close(); if (n > 0) { b[n] = 0; unsigned q = 0, a = 0; int dm = -1, wx0 = -1, wx1 = -1; char sh[8] = ""; if (sscanf(b, "%x %x %7s %d %d %d", &q, &a, sh, &dm, &wx0, &wx1) >= 2) { g_qCq = display->color565((q >> 16) & 255, (q >> 8) & 255, q & 255); g_qCa = display->color565((a >> 16) & 255, (a >> 8) & 255, a & 255); g_qShadow = (sh[0] != '-'); if (g_qShadow && sh[0]) { const unsigned sc = strtoul(sh, nullptr, 16); g_qShCol = display->color565((sc >> 16) & 255, (sc >> 8) & 255, sc & 255); } if (dm >= 10 && dm <= 100) g_qDim = (uint8_t)dm; if (wx0 >= 0 && wx1 > wx0 + 30 && wx1 <= 128) { g_qX0 = wx0; g_qX1 = wx1; } } } }
+    if (cf) { char b[40]; const int n = cf.read((uint8_t *)b, sizeof(b) - 1); cf.close(); if (n > 0) { b[n] = 0; unsigned q = 0, a = 0; int dm = -1, wx0 = -1, wx1 = -1; char sh[8] = ""; if (sscanf(b, "%x %x %7s %d %d %d", &q, &a, sh, &dm, &wx0, &wx1) >= 2) { g_qCq = display->color565((q >> 16) & 255, (q >> 8) & 255, q & 255); g_qCa = display->color565((a >> 16) & 255, (a >> 8) & 255, a & 255); g_qShadow = (sh[0] != '-'); if (g_qShadow && sh[0]) { g_qOutline = (sh[0] == 'o' || sh[0] == 'O'); const unsigned sc = strtoul(g_qOutline ? sh + 1 : sh, nullptr, 16); g_qShCol = display->color565((sc >> 16) & 255, (sc >> 8) & 255, sc & 255); } if (dm >= 10 && dm <= 100) g_qDim = (uint8_t)dm; if (wx0 >= 0 && wx1 > wx0 + 30 && wx1 <= 128) { g_qX0 = wx0; g_qX1 = wx1; } } } }
   }
   return ok;
 }
@@ -13914,7 +13935,7 @@ static void decoQuoteBgLoadImpl();
 static void decoQuoteBgLoad() { decoQuoteBgLoadImpl(); Serial.println(String("[DECO] fond citation : theme=") + g_quoteThemeName + (g_qBg ? " -> fond charge" : " -> aucun fond (noir)") + ", heap=" + String(ESP.getMaxAllocHeap())); }
 static void decoQuoteBgLoadImpl()
 {
-  g_qBg = nullptr; g_qCq = display->color565(255, 200, 0); g_qCa = 0xFFFF; g_qShadow = true; g_qShCol = 0; g_qDim = 55; g_qX0 = 0; g_qX1 = 128;
+  g_qBg = nullptr; g_qCq = display->color565(255, 200, 0); g_qCa = 0xFFFF; g_qShadow = true; g_qShCol = 0; g_qDim = 80; g_qX0 = 0; g_qX1 = 128; g_qOutline = true;   // v309 : CONTOUR noir complet des lettres par defaut, fond plus lumineux (80 %)
   if (ESP.getMaxAllocHeap() < 14000) return;
   String n = g_quoteThemeName; n.toLowerCase();
   if (decoQuoteBgTry(g_quoteThemeName)) return;
@@ -13937,7 +13958,7 @@ static void decoQBgRect(int x, int y, int w, int h)   // repeint une zone avec l
 }
 static void decoQText(int x, int y, uint16_t col, const char *s)   // texte TomThumb avec ombre portee noire quand il y a un fond
 {
-  if (g_qBg && g_qShadow) { display->setTextColor(g_qShCol); display->setCursor(x + 1, y + 1); display->print(s); }
+  if (g_qBg && g_qShadow) { display->setTextColor(g_qShCol); if (g_qOutline) { for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) if (ox || oy) { display->setCursor(x + ox, y + oy); display->print(s); } } else { display->setCursor(x + 1, y + 1); display->print(s); } }
   display->setTextColor(col); display->setCursor(x, y); display->print(s);
 }
 // Retourne 1 = termine, 0 = interrompu, -1 = pas un QCM valide (l'appelant retombe sur l'affichage « question | reponse »).
@@ -14051,11 +14072,12 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
       const int sy = base + off + y;
       if (sy < 0 || sy >= H || sy >= shownRows) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, decoQBgPx(x, y)); continue; }
       const uint16_t col = (sy / PITCH > nq) ? ca : cq;
-      const uint8_t *row = buf + (size_t)sy * 16, *prv = (sy > 0 && sy - 1 < shownRows) ? buf + (size_t)(sy - 1) * 16 : nullptr;
+      const uint8_t *row = buf + (size_t)sy * 16, *prv = (sy > 0 && sy - 1 < shownRows) ? buf + (size_t)(sy - 1) * 16 : nullptr, *nxt = (sy + 1 < H && sy + 1 < shownRows) ? buf + (size_t)(sy + 1) * 16 : nullptr;
       for (int x = 0; x < 128; x++) {
         uint16_t c;
         if (row[x >> 3] & (0x80 >> (x & 7))) c = col;
-        else if (g_qBg && g_qShadow && prv && x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) c = g_qShCol;   // ombre portee (texte decale de 1,1)
+        else if (g_qBg && g_qShadow && g_qOutline && ((prv && ((x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) || (prv[x >> 3] & (0x80 >> (x & 7))) || (x < 127 && (prv[(x + 1) >> 3] & (0x80 >> ((x + 1) & 7)))))) || (nxt && ((x > 0 && (nxt[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) || (nxt[x >> 3] & (0x80 >> (x & 7))) || (x < 127 && (nxt[(x + 1) >> 3] & (0x80 >> ((x + 1) & 7)))))) || (x > 0 && (row[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) || (x < 127 && (row[(x + 1) >> 3] & (0x80 >> ((x + 1) & 7)))))) c = g_qShCol;   // contour complet (8 voisins)
+        else if (g_qBg && g_qShadow && !g_qOutline && prv && x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) c = g_qShCol;   // ombre portee (texte decale de 1,1)
         else c = decoQBgPx(x, y);
         display->drawPixel(x, y, c);
       }
