@@ -99,9 +99,10 @@ def w_stats(lang, hour=15.0):
     shadow(s, tr(lang, "JEU", "GAME", "JUEGO") + ": SONIC x34", 3, 17, 1, (255, 255, 255)); shadow(s, "SYS: MEGADRIVE x120", 3, 25, 1, (0, 230, 100)); return s
 def w_date(lang, hour=15.0):
     return wp.date_card(tr(lang, "VEN", "FRI", "VIE"), "13", tr(lang, "OCT", "OCT", "OCT"), "S42 - 2026", col_day=(0, 0, 0), hour=hour)
-def w_weather(lang, hour=15.0, cls=1):
-    lab = {0: tr(lang, "CLAIR", "CLEAR", "DESPEJADO"), 1: tr(lang, "ECLAIRCIES", "PARTLY CLOUDY", "NUBOSO"), 5: tr(lang, "PLUIE", "RAIN", "LLUVIA")}[cls]
-    return wp.weather_sky(cls, lab[:13], 11, 19, 17, hour)
+def w_weather(lang, hour=15.0, cls=1, t=17, tmin=11, tmax=19):
+    lab = {0: tr(lang, "CLAIR", "CLEAR", "DESPEJADO"), 1: tr(lang, "ECLAIRCIES", "PARTLY CLOUDY", "NUBOSO"), 2: tr(lang, "COUVERT", "OVERCAST", "CUBIERTO"),
+           5: tr(lang, "PLUIE", "RAIN", "LLUVIA"), 6: tr(lang, "NEIGE", "SNOW", "NIEVE"), 8: tr(lang, "ORAGE", "STORM", "TORMENTA")}[cls]
+    return wp.weather_sky(cls, lab[:13], tmin, tmax, t, hour, f=(1 if cls == 8 else 7))
 
 # ---------- citations avec fond (raw565) ----------
 def w_quote(lang, bgfile):
@@ -271,5 +272,8 @@ if __name__ == "__main__":
     save(amb_plasma(), os.path.join(out, "amb_plasma.png")); save(amb_lava(), os.path.join(out, "amb_lava.png")); save(amb_liquid(), os.path.join(out, "amb_liquid.png")); save(amb_sand(), os.path.join(out, "amb_sand.png"))
     save(amb_rain(), os.path.join(out, "amb_rain.png")); save(amb_stars(), os.path.join(out, "amb_stars.png")); save(amb_life(), os.path.join(out, "amb_life.png")); save(amb_sand1(), os.path.join(out, "amb_sand1.png")); save(amb_sand(), os.path.join(out, "amb_sand2.png"))
     save(clock_over(amb_plasma()), os.path.join(out, "clk_plasma.png")); save(clock_over(amb_life()), os.path.join(out, "clk_life.png")); save(clock_over(amb_stars()), os.path.join(out, "clk_stars.png")); save(clock_over(amb_rain(True)), os.path.join(out, "clk_rain.png")); save(clock_over(amb_lava()), os.path.join(out, "clk_lava.png"))
-    save(w_weather("fr", 22.5, 0), os.path.join(out, "weather_night.png")); save(w_weather("fr", 11.0, 5), os.path.join(out, "weather_rain.png"))
+    for lang in ("fr", "en", "es"):
+        d = os.path.join(out, lang)
+        for nm, (hr, cl, tt, a, b) in {"wx_clear": (11.0, 0, 21, 12, 23), "wx_part": (15.0, 1, 17, 11, 19), "wx_night": (22.5, 0, 6, 4, 12), "wx_rain": (11.0, 5, 10, 8, 13), "wx_snow": (19.8, 6, -1, -3, 1), "wx_storm": (17.0, 8, 19, 14, 22)}.items():
+            save(w_weather(lang, hr, cl, tt, a, b), os.path.join(d, nm + ".png"))
     print("ok ->", out)
