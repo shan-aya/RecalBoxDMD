@@ -13139,7 +13139,8 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   };
   auto newReserve = [&]() {
     const uint8_t (*pl)[3] = PAL[random(0, 4)];
-    for (int i = 0; i < 4; i++) col[i + 1] = display->color565(pl[i][0], pl[i][1], pl[i][2]);
+    const int ca = (int)random(0, 4), cb2 = (ca + 2) % 4;   // DEUX couleurs seulement : une entree de la palette et sa « opposee » (contraste)
+    col[1] = display->color565(pl[ca][0], pl[ca][1], pl[ca][2]); col[2] = display->color565(pl[cb2][0], pl[cb2][1], pl[cb2][2]); col[3] = col[1]; col[4] = col[2];
     const int vis = (int)random(5, 8); SY = 32 + vis;
     for (int x = 0; x < W; x++) isGap[x] = false;
     memset(g, 0, W * GH / 2);
@@ -13147,7 +13148,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     const float p1 = random(0, 628) / 100.0f, p2 = random(0, 628) / 100.0f, a1 = random(20, 45) / 10.0f, a2 = random(5, 12) / 10.0f, bt = random(80, 150) / 10.0f; const int off = (int)random(0, 4);
     for (int gy = SY - T; gy < SY; gy++) for (int x = 0; x < W; x++) {   // zones : bandes de 8 a 15 lignes, frontieres ondulees douces
       const float v = gy + a1 * sinf(x * 0.045f + p1) + a2 * sinf(x * 0.13f + p2) + 40.0f;
-      const int c = 1 + ((int)(v / bt) + off) % 4;
+      const int c = 1 + ((int)(v / bt) + off) % 2;
       put(x, gy, c); dr(x, gy, c);
     }
     ng = 0; idle = 0; addGaps(1);
@@ -13182,16 +13183,19 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
         const int x = ltr ? xi : W - 1 - xi, c = get(x, y);
         if (!c) continue;
         int nx = x;
-        const bool cross = (y == SY - 1);
-        if (get(x, y + 1) != 0 || (cross && !isGap[x])) {
+        const bool cross = (y == SY - 1), water = (y >= SY - 1);   // sous l'etagere : le sable chute DANS L'EAU (plus lent, flotte et oscille)
+        if (get(x, y + 1) != 0 || (cross && !isGap[x])) {   // pose : glisse en pente, lentement (l'eau freine l'eboulement)
+          if (random(0, 100) >= 55) continue;
           const int dd = random(0, 2) ? 1 : -1; bool moved = false;
           for (int k = 0; k < 2 && !moved; k++) {
             const int tx = x + (k ? -dd : dd);
             if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && (!cross || isGap[tx])) { nx = tx; moved = true; }
           }
           if (!moved) continue;
-        }
-        put(x, y, 0); dr(x, y, 0); put(nx, y + 1, c); dr(nx, y + 1, c);
+        } else if (water) {   // chute libre dans l'eau : vitesse reduite et balancement lateral (le grain « plane » en descendant)
+          if (random(0, 100) >= 60) continue;
+          if (random(0, 100) < 35) { const int tx = x + (random(0, 2) ? 1 : -1); if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && get(tx, y) == 0 && (!cross || isGap[tx])) nx = tx; }
+        }        put(x, y, 0); dr(x, y, 0); put(nx, y + 1, c); dr(nx, y + 1, c);
       }
     }
     // 3) breche bouchee par son cone : on la declare morte et on tente d'ouvrir 0 a 3 nouvelles breches ; plus aucune active (ou reserve vide) : fin de cycle
