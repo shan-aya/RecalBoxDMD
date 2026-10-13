@@ -5848,7 +5848,7 @@ static void handleWebConfigUploadFile()
     if (uploadCurName.length() == 0) { uploadErrorMsg = "ERR: nom fichier invalide"; return; }
     uploadIsQuote = (webServer->arg("kind") == "quote");   // v100
     uploadIsBg = (webServer->arg("kind") == "qbg");        // v107
-    if (uploadIsBg) { const String th = quoteSlug(uploadDir); if (th.length() == 0) { uploadErrorMsg = "ERR: nom de fond invalide"; uploadIsBg = false; return; } uploadDir = th; uploadCurName = th + ".raw565"; }
+    if (uploadIsBg) { const String th = quoteSlug(uploadDir); if (th.length() == 0) { uploadErrorMsg = "ERR: nom de fond invalide"; uploadIsBg = false; return; } uploadDir = th; uploadCurName = th + (webServer->arg("ext") == "col" ? ".col" : ".raw565"); }   // v107 : ext=col = fichier de couleurs du fond
     if (uploadIsQuote) {
       const String lg = webServer->arg("lang"); const String th = quoteSlug(uploadDir);
       if (!(lg == "fr" || lg == "en" || lg == "es") || th.length() == 0) { uploadErrorMsg = "ERR: theme invalide"; uploadIsQuote = false; return; }
@@ -5914,7 +5914,7 @@ static void handleWebConfigUploadFile()
     Serial.println("[WEB] Upload start: " + path);
   } else if (upload.status == UPLOAD_FILE_WRITE) {
     if (uploadFile) {
-      if (uploadIsBg && uploadTotalBytes >= 8192) { /* v107 : un fond fait exactement 8 192 octets */ }
+      if (uploadIsBg && uploadTotalBytes >= (uploadCurName.endsWith(".col") ? 32U : 8192U)) { /* v107 : un fond fait exactement 8 192 octets */ }
       else if (uploadIsQuote && uploadTotalBytes >= 65536) { /* v100 : theme de citations limite a 64 Ko, le reste est ignore */ }
       else {
         uploadFile.write(upload.buf, upload.currentSize);
@@ -5928,7 +5928,7 @@ static void handleWebConfigUploadFile()
     // handleWebConfigUpload() (une seule fois, apres la DERNIERE part de la
     // requete) construit la reponse JSON finale a partir de cet accumulateur.
     if (uploadBatchResults.length() > 0) uploadBatchResults += ",";
-    if (uploadFile && uploadIsBg && uploadTotalBytes != 8192) {   // v107 : fond de taille incorrecte = supprime et refuse
+    if (uploadFile && uploadIsBg && !uploadCurName.endsWith(".col") && uploadTotalBytes != 8192) {   // v107 : fond de taille incorrecte = supprime et refuse
       uploadFile.close(); uploadFile = File(); SD.remove((String("/widgets/quotes/bg/") + uploadCurName).c_str());
       uploadErrorMsg = "ERR: un fond doit faire 8192 octets (128x32 raw565)";
     }

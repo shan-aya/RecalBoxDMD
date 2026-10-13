@@ -11,6 +11,7 @@
 // v302 - 2026-10-13 - safe-modify - WIDGETS EMBELLIS (1) : fond « CIEL » commun anime (moment de la journee x meteo : degrade horaire, soleil / lune en arc, etoiles, nuages, pluie, neige, brume, orage + eclairs ; canevas 128x32 = 8 Ko de tas, recopie d'un bloc toutes les 50 ms ; meteo injoignable = ciel clair avec soleil le jour / lune la nuit) ; widget METEO sur le ciel, temperature en grand et mini / maxi avec fleches bas (cyan) / haut (orange) ; widget DATE en carte calendrier blanche (date noire, rouge le dimanche, verte + nom de la fete les jours feries) sur le ciel ; compte a rebours anime (nombre qui defile, etincelles, feu d'artifice le jour J) ; apercu hors ligne tools/widget_preview.py. FW_VERSION_NUM 300 -> 302. Test.
 // v303 - 2026-10-13 - safe-modify - WIDGETS EMBELLIS (2) : le fond CIEL est applique aux widgets COMPTE A REBOURS (nombre qui defile, unite qui respire, etincelles ; « AUJOURD'HUI » en pas serre 11 px donc 121 px : plus rogne ; feu d'artifice le jour J), EPHEMERIDE (halo de lune qui respire, fleches lever / coucher, heure du jour donnee par le ciel) et STATISTIQUES (compteurs qui montent de 0 a leur valeur) ; repli fixe conserve si le tas est insuffisant. FW_VERSION_NUM 302 -> 303. Test.
 // v304 - 2026-10-13 - safe-modify - CITATIONS : FONDS D'IMAGE raw565 (128x32, 8192 o) /widgets/quotes/bg/<theme>.raw565 ou fond generique par mot du nom du theme (quiz -> quiz [Qui veut gagner des millions, emblem en filigrane 55 %], retro quiz -> quiz-retrogaming [grille arcade], biscuit/fortune/galleta, celebre/famous/citas, blague/joke/chiste, devinette/riddle/adivin) ; lu une fois par citation dans raw565FullBuf (8 Ko) ; texte avec ombre portee ; QCM et citations simples ; envoi par /upload kind=qbg (web_config.h v107). Fichiers generes par tools/gen_quote_bgs.py (sd_card/widgets/quotes/bg/). FW_VERSION_NUM 303 -> 304. Test.
+// v305 - 2026-10-13 - safe-modify - FONDS DES CITATIONS : couleurs de texte PROPRES AU FOND (fichier /widgets/quotes/bg/<fond>.col = « RRGGBB RRGGBB [RRGGBB|-] » : question, reponse, ombre ou « - » sans ombre) ; fond des DEVINETTES aux couleurs d'origine de la papillote (panneau jaune, rayures rose / blanc, texte rose, sans ombre). Envoi du .col par /upload kind=qbg&ext=col. FW_VERSION_NUM 304 -> 305. Test.
 // v295 - 2026-10-13 - safe-modify - LIQUIDE (retour utilisateur sur la v293 : « moins liquidien, un melange de 2 couleurs : l'eau doit rester transparente (invisible), seule l'huile coloree l'est ; faire varier la viscosite a chaque lancement ») : (1) l'EAU est maintenant NOIRE (invisible), l'huile garde UNE seule teinte (degrade de luminosite de la meme couleur, crete = la teinte pleine, plus de blanc) ; (2) VISCOSITE aleatoire a chaque lancement v dans [0 ; 1] : frottement 0,004 + 0,156 v^2 (eau -> huile -> miel), raideur de pression 0,35 - 0,15 v, bascule +/-(0,06 + 0,03 v) avec des delais plus longs quand c'est epais, remous de surface aleatoires (supprimes quand c'est visqueux) ; simulation hors ligne : eau = ~137 inversions de pente au centre, impacts de paroi frequents, profondeur max 27 ; miel = 32 inversions, aucun impact, 21 px. FW_VERSION_NUM 294 -> 295. Test.
 // v294 - 2026-10-13 - safe-modify - COULEURS DES HORLOGES (demande utilisateur : « neon, vie, pluie, plasma : pouvoir changer la couleur de l'animation et/ou de l'horloge ») : pour les 4 themes ambiants (Plasma, Vie, Etoiles, Pluie) une couleur d'ANIMATION (cellules, gouttes, etoiles ; plasma = degrade monochrome de la teinte au lieu de l'arc-en-ciel) et une couleur des CHIFFRES, chacune « auto » (couleurs d'origine) ou personnalisee ; Neon : sa couleur existante (chiffres, les deux-points en couleur complementaire) est reprise dans la meme page. Changement EN DIRECT (POST /clock-color : globales clockAnimCol / clockDigitCol, compteur g_clkColorVer, le theme se re-style sans redemarrer), persistance par /save (CLOCK_ANIM_n / CLOCK_DIGIT_n). Nouvelle page /config/clockcolors (bouton « Couleurs » dans la page Horloge : aucun poids ajoute a la page Horloge). FW_VERSION_NUM 293 -> 294. Test.
 // v293 - 2026-10-13 - safe-modify - LIQUIDE REFAIT (retour utilisateur : « le DMD a un pivot central, s'incline a gauche, tout le liquide s'ecoule vers la gauche avec remous, rebond et gouttes ; apres un delai aleatoire il s'incline vers la droite... ; le liquide ressemble a de l'huile coloree dans de l'eau transparente ») : equations de SAINT-VENANT 1D (profondeur d[x] >= 0 et debit aux faces, parois etanches a gauche et a droite, fond plat, volume conserve, 4 sous-pas par image) avec une acceleration laterale de bascule +/-0,06 qui s'inverse apres un delai aleatoire de 2,5 a 7 s (rampe de 1,2 s) -> l'huile s'entasse contre la paroi basse (profondeur jusqu'a ~22 px), rebondit en vagues, projette des gouttes d'huile (gravite lente, derive vers le cote bas). Simulation hors ligne : volume 1 152 constant, profondeur max 23. Rendu : fond « eau » bleu nuit transparent, huile d'une couleur tiree au hasard (ambre, magenta, emeraude, azur, corail) avec degrade et crete claire. FW_VERSION_NUM 292 -> 293. Test.
@@ -11359,7 +11360,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 304
+#define FW_VERSION_NUM 305
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -13682,6 +13683,7 @@ static const char QT_ES_CELEBRES[] PROGMEM =
   "Que toda la vida es sueno, y los suenos, suenos son. | Calderon de la Barca, La vida es sueno\n";
 char g_quoteThemeName[26] = "";   // v304 -- theme de citations tire (choix du fond d'image)
 const uint16_t *g_qBg = nullptr;   // fond de la citation en cours (nullptr = noir)
+uint16_t g_qCq = 0, g_qCa = 0xFFFF; bool g_qShadow = true;   // v305 -- couleurs du texte (question / reponse) et ombre portee, propres au fond (fichier <fond>.col)
 static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
 
 struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
@@ -13847,12 +13849,18 @@ static bool decoQuoteBgTry(const char *name)
     if (raw565FullBuf && f.read((uint8_t *)raw565FullBuf, total) == total) ok = true;
   }
   f.close();
-  if (ok) g_qBg = raw565FullBuf;
+  if (ok) {
+    g_qBg = raw565FullBuf;
+    // v305 : couleurs propres au fond : /widgets/quotes/bg/<fond>.col = « RRGGBB RRGGBB [RRGGBB|-] » (question, reponse, ombre ; « - » = pas d'ombre)
+    snprintf(path, sizeof(path), "/widgets/quotes/bg/%s.col", name);
+    File cf = SD.open(path, FILE_READ);
+    if (cf) { char b[40]; const int n = cf.read((uint8_t *)b, sizeof(b) - 1); cf.close(); if (n > 0) { b[n] = 0; unsigned q = 0, a = 0; char sh[8] = ""; if (sscanf(b, "%x %x %7s", &q, &a, sh) >= 2) { g_qCq = display->color565((q >> 16) & 255, (q >> 8) & 255, q & 255); g_qCa = display->color565((a >> 16) & 255, (a >> 8) & 255, a & 255); g_qShadow = (sh[0] != '-'); } } }
+  }
   return ok;
 }
 static void decoQuoteBgLoad()
 {
-  g_qBg = nullptr;
+  g_qBg = nullptr; g_qCq = display->color565(255, 200, 0); g_qCa = 0xFFFF; g_qShadow = true;
   if (ESP.getMaxAllocHeap() < 14000) return;
   String n = g_quoteThemeName; n.toLowerCase();
   if (decoQuoteBgTry(g_quoteThemeName)) return;
@@ -13869,7 +13877,7 @@ static void decoQBgRect(int x, int y, int w, int h)   // repeint une zone avec l
 }
 static void decoQText(int x, int y, uint16_t col, const char *s)   // texte TomThumb avec ombre portee noire quand il y a un fond
 {
-  if (g_qBg) { display->setTextColor(0); display->setCursor(x + 1, y + 1); display->print(s); }
+  if (g_qBg && g_qShadow) { display->setTextColor(0); display->setCursor(x + 1, y + 1); display->print(s); }
   display->setTextColor(col); display->setCursor(x, y); display->print(s);
 }
 // Retourne 1 = termine, 0 = interrompu, -1 = pas un QCM valide (l'appelant retombe sur l'affichage « question | reponse »).
@@ -13974,7 +13982,7 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
   const int H = n * PITCH;
   const bool scrolls = H > 32;
   const int maxOff = scrolls ? (H - 32) : 0;
-  const uint16_t cq = display->color565(255, 200, 0), ca = 0xFFFF;
+  const uint16_t cq = g_qCq, ca = g_qCa;   // v305 : couleurs du fond (or / blanc par defaut)
   Serial.println("[DECO] citation (TomThumb) : " + String(n) + " lignes (" + String(nq) + " de texte" + (answer ? ", reponse" : "") + "), " + (scrolls ? String("defile ") + String(maxOff) + " px" : String("fixe")) + ", heap=" + String(ESP.getFreeHeap()));
   int shownRows = H;   // lignes de pixels visibles (la reponse d'une devinette est masquee au debut)
   auto blit = [&](int off) {
@@ -13987,7 +13995,7 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
       for (int x = 0; x < 128; x++) {
         uint16_t c;
         if (row[x >> 3] & (0x80 >> (x & 7))) c = col;
-        else if (g_qBg && prv && x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) c = 0;   // ombre portee (texte decale de 1,1)
+        else if (g_qBg && g_qShadow && prv && x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) c = 0;   // ombre portee (texte decale de 1,1)
         else c = decoQBgPx(x, y);
         display->drawPixel(x, y, c);
       }
