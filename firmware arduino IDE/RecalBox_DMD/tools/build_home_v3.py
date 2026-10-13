@@ -31,9 +31,9 @@ COL_WID = "\n".join([
   sec("--amber", "w2", grid("grid2", ["wx_clear", "wx_part", "wx_night", "wx_rain", "wx_snow", "wx_storm"], "glow-a")),
   sec("--led-green", "w3", grid("grid1", ["qcm_question", "qcm_answer", "quote_famous"], "glow-g") + '<div class="chips"><span class="chip" data-i18n="w3.c1"></span><span class="chip" data-i18n="w3.c2"></span><span class="chip" data-i18n="w3.c3"></span><span class="chip" data-i18n="w3.c4"></span></div>'),
   sec("--led-red", "w4", grid("grid2", ["amb_plasma", "amb_rain", "amb_stars", "amb_life", "amb_liquid", "amb_sand1", "amb_sand2", "amb_lava"], "glow-r")),
-  sec("--led-blue", "w5", grid("grid2", ["clk_plasma", "clk_life", "clk_stars", "clk_rain", "clk_lava"], "glow-b")),
   sec("--led-green", "w6", grid("grid1", ["rb_challenge_top", "rb_challenge_me", "rb_rewards_1", "rb_health"], "glow-g")),
 ])
+W5 = sec("--led-blue", "w5", grid("grid2", ["clk_plasma", "clk_life", "clk_stars", "clk_rain", "clk_lava"], "glow-b"))
 ALL = sec("--amber", "all", '<ul class="bul"><li data-i18n="all.l1"></li><li data-i18n="all.l2"></li><li data-i18n="all.l3"></li><li data-i18n="all.l4"></li></ul>')
 
 # ---------- textes ----------
@@ -153,6 +153,8 @@ def build():
     hero_block = s[h0:f0]
     s6h = s.index('data-i18n="s6.h2"'); s6 = s.rindex('  <section class="feat">', 0, s6h)
     gif_block = s[f0:s6]
+    dv = gif_block.index('  <div class="divider pivot" data-i18n="divider2">')
+    gif_block = gif_block[:dv] + '  ' + W5 + '\n\n' + gif_block[dv:]
     rest_block = s[s6:ft_end]
     new = ('  <div class="narrow">\n' + hero_block + '  </div>\n\n  <div class="wide-sec">\n  ' + MIX + '\n  </div>\n\n'
            '  <div class="duo">\n    <div class="col col-gif">\n      <h3 class="coltitle" data-i18n="col.gif">🎬 Playlist de GIF</h3>\n' + gif_block + '    </div>\n'
