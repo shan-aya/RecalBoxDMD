@@ -20,6 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v350 - 2026-10-15 - safe-modify - QUIZ : la derniere reponse sur 2 lignes est plus etroite de 8 px (evite le chiffre du decompte, x 119-127 / y 25-31) ; journal « [DECO] qcm reponses : lignes=... largeurs=... » pour verifier l'affichage sans voir la dalle. FW_VERSION_NUM 349 -> 350.
 // v349 - 2026-10-14 - safe-modify - WEB CONFIG : LA PAGE EST SERVIE APRES L'ARRET DES ACTIVITES (demande utilisateur : le mode web config doit decharger ce qui peut l'etre avant d'ouvrir les pages). decoStop() et les 2 boucles de showClock() testent webServer->hasPendingClient() (methode ajoutee au core par apply.ps1, 4e bloc) : une requete web qui attend arrete le widget / l'horloge, qui liberent leurs tampons en sortant ; loop() sert ensuite la page avec le tas complet au lieu de la servir dans la boucle du widget (41-50 Ko libres pendant Sable 2 / Plasma, sous le seuil reseau ~53 Ko = Wi-Fi zombie). Apercus (preview) inchanges. FW_VERSION_NUM 348 -> 349.
 // v348 - 2026-10-14 - safe-modify - BARRE DE MISE A JOUR (cfg.js) : couvre aussi les SCRIPTS RECALBOX / TOOLKIT (lot de scripts installe < lot publie du manifeste -> lien vers le toolkit, Mode 9) en plus du firmware ; deux lignes possibles, sur toutes les pages sauf Reglages. La version du toolkit installe sur le PC n'est pas visible du DMD : l'avis passe par le lot de scripts qu'il installe. FW_VERSION_NUM 347 -> 348.
 // v347 - 2026-10-14 - safe-modify - PAGE REGLAGES (/config/settings, juste apres Accueil dans le menu) : luminosite, demarrage silencieux, mode Pinball, alertes RA, mode Recalbox natif et bloc firmware / mise a jour OTA quittent l'accueil, qui devient un MENU seul (logo + 7 boutons) ; lien Reglages dans le menu de navigation des 11 autres pages ; AVIS DE MISE A JOUR du firmware affiche en haut de CHAQUE page (cfg.js : version lue au passage de /load, manifeste GitHub interroge par le navigateur au plus toutes les 6 h). Outil : tools/web_split_settings.py. FW_VERSION_NUM 346 -> 347.
@@ -11577,7 +11578,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 349
+#define FW_VERSION_NUM 350
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
@@ -14250,7 +14251,9 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
     an[k] = 0;
     if (nql <= 2 && decoTTWidth(ch[k]) > zw - 2) {
       char tmp[80]; strncpy(tmp, ch[k], sizeof(tmp) - 1); tmp[sizeof(tmp) - 1] = 0;
-      const int r = decoWrapTT(tmp, al[k], aw[k], 2, zw - 2);
+      // v350 : la DERNIERE reponse sur 2 lignes est plus etroite de 8 px (le chiffre du decompte occupe x 119-127, y 25-31)
+      int r = decoWrapTT(tmp, al[k], aw[k], 2, (k == nc - 1) ? zw - 10 : zw - 2);
+      if (r < 0 && k == nc - 1) r = decoWrapTT(tmp, al[k], aw[k], 2, zw - 2);
       if (r >= 1 && r <= 2) an[k] = r;
     }
     if (an[k] == 0) {   // 1 ligne, tronquee a la largeur de sa zone (comportement d'avant)
@@ -14262,6 +14265,7 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
     bx[k] = mn; bw[k] = mx - mn; bh[k] = 7 + (an[k] - 1) * 6;
     drawCh(k, nc == 2 ? c2[k] : cc[k]);
   }
+  Serial.println("[DECO] qcm reponses : lignes=" + String(an[0]) + "/" + String(an[1]) + "/" + String(nc > 2 ? an[2] : 0) + " largeurs=" + String(aw[0][0]) + "," + String(aw[0][1]) + " " + String(aw[1][0]) + "," + String(aw[1][1]) + " " + String(nc > 2 ? aw[2][0] : 0) + "," + String(nc > 2 ? aw[2][1] : 0) + " zone=" + String(zw) + " | " + String(al[0][0]) + (an[0] > 1 ? String(" / ") + al[0][1] : String("")) + " ; " + String(al[1][0]) + (an[1] > 1 ? String(" / ") + al[1][1] : String("")) + " ; " + String(nc > 2 ? al[2][0] : "") + ((nc > 2 && an[2] > 1) ? String(" / ") + al[2][1] : String("")));
   Serial.println("[DECO] qcm : " + String(nql) + " ligne(s), " + String(nc) + " choix, bonne reponse " + String(correct) + ", heap=" + String(ESP.getFreeHeap()));
   // decompte : barre (118 px) + chiffre des secondes
   const unsigned long totalMs = (nql >= 3 ? 9000UL : 7000UL), t0 = millis();
