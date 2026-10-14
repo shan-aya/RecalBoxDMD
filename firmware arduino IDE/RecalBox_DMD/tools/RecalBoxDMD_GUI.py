@@ -2,8 +2,10 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v118
+# Version actuelle : v120
 #
+# v120 - 2026-10-15 - safe-modify - CORRECTIF : fenetre du Mode 14 et fenetre de choix de mise a jour lisaient la cle de couleur « bg_button » (inexistante) au lieu de « bg_button_normal » -> boutons « Fermer » / « Plus tard » blancs sur fond sombre (illisibles en theme sombre).
+# v119 - 2026-10-15 - safe-modify - Les APERCUS des themes de citations quittent la fenetre du Mode 15 (trop lourde) : ils sont presentes dans la question oui/non du MODE 1 (_themed_yesno(images=...), 1 apercu par type de theme, dans la langue de l'interface) ; le Mode 15 redevient une simple liste a cocher.
 # v118 - 2026-10-15 - safe-modify - MODE 15 : apercu de chaque theme (fond d'image du widget assombri + exemple de texte aux couleurs du fond, telecharge du paquet) a cote de sa case ; MODE 1 : question oui/non « Installer les themes de citations ? » apres le choix de la carte SD, qui ouvre la fenetre du Mode 15 (modale) ; textes fr/en/es. Non publie.
 # v117 - 2026-10-15 - safe-modify - MODE 15 « Themes de citations » : fenetre (liste a cocher des 15 themes FR/EN/ES du paquet GitHub, etat de chacun sur la carte SD du DMD : a installer / a jour / mise a jour disponible / modifie par vous), installation directe dans widgets/quotes/<langue>/ de la SD (sha256 verifie, fichier remplace sauvegarde) ; avis au lancement quand une nouvelle revision du paquet est publiee ; textes fr/en/es. Non publie.
 # v116 - 2026-10-14 - safe-modify - PLUSIEURS RECALBOX (firmware 3.x) : Mode 1 (apres confirmation de la Recalbox detectee, fenetre « autres Recalbox » ; saisie manuelle multi-IP), Mode 9 (champ multi-IP, scripts installes sur chacune, redemarrage de chaque Recalbox), config.ini de la SD (recalbox_ips) ; aide integree HELP*.md mise a jour (plusieurs Recalbox, widgets Recalbox, pages Widgets / Bouton). Numero de build : inchange (a fixer a la publication).
@@ -2001,7 +2003,7 @@ UI_TRANSLATIONS = {
         "mode15_failed": "{n} échec(s) : {names}. Vérifiez la connexion et réessayez.",
         "mode15_backup": "Les fichiers remplacés ont été sauvegardés dans {dir}.",
         "mode1_quotes_q_title": "Thèmes du widget Citations",
-        "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nLe Mode 15 s'ouvre : il présente chaque thème en image et vous laisse cocher ceux à copier sur la carte SD. Vous pourrez le relancer à tout moment depuis l'onglet Avancé.",
+        "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nLe Mode 15 s'ouvre : il vous laisse cocher les thèmes à copier sur la carte SD. Vous pourrez le relancer à tout moment depuis l'onglet Avancé.",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox détectée : {target}\n\n"
             "Si plusieurs Recalbox sont allumées sur le réseau, vérifiez "
@@ -2558,7 +2560,7 @@ UI_TRANSLATIONS = {
         "mode15_failed": "{n} failure(s): {names}. Check your connection and try again.",
         "mode15_backup": "Replaced files were backed up in {dir}.",
         "mode1_quotes_q_title": "Quotes widget themes",
-        "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nMode 15 opens: it shows each theme as a picture and lets you tick the ones to copy to the SD card. You can run it again at any time from the Advanced tab.",
+        "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nMode 15 opens: it lets you tick the themes to copy to the SD card. You can run it again at any time from the Advanced tab.",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detected: {target}\n\n"
             "If several Recalbox units are powered on on the network, make "
@@ -3126,7 +3128,7 @@ UI_TRANSLATIONS = {
         "mode15_failed": "{n} error(es): {names}. Compruebe la conexión e inténtelo de nuevo.",
         "mode15_backup": "Los archivos reemplazados se guardaron en {dir}.",
         "mode1_quotes_q_title": "Temas del widget Citas",
-        "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre el Modo 15: muestra cada tema en imagen y le deja marcar los que quiera copiar a la tarjeta SD. Podrá volver a abrirlo cuando quiera desde la pestaña Avanzado.",
+        "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre el Modo 15: le deja marcar los temas que quiera copiar a la tarjeta SD. Podrá volver a abrirlo cuando quiera desde la pestaña Avanzado.",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detectada: {target}\n\n"
             "Si hay varias Recalbox encendidas en la red, compruebe "
@@ -6663,7 +6665,7 @@ class RetroBoxLEDGui:
         bg = c.get("bg_main", "#F3F3F3")
         fg = c.get("fg_text", "#000000")
         bg_action = c.get("bg_button_action", "#FFD400")
-        bg_normal = c.get("bg_button", "#FFFFFF")
+        bg_normal = c.get("bg_button_normal", "#FFFFFF")
         tkmod = self.tkmod
         win = tk.Toplevel(self.root)
         win.title(ui["mode14_win_title"])
@@ -6826,7 +6828,7 @@ class RetroBoxLEDGui:
         tools_row.pack(fill="x", pady=(8, 8))
         btns = tk.Frame(body, bg=bg)
         btns.pack(fill="x")
-        st = {"closed": False, "busy": False, "dest": None, "manifest": None, "vars": {}, "png": {}, "imgs": {}}
+        st = {"closed": False, "busy": False, "dest": None, "manifest": None, "vars": {}}
 
         def _on_destroy(e=None) -> None:
             if e is None or e.widget is win:
@@ -6867,8 +6869,7 @@ class RetroBoxLEDGui:
                 w.destroy()
             states = tkmod.quotes_theme_states(st["dest"], st["manifest"])
             ui_lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
-            import base64
-            canvas = tk.Canvas(list_box, bg=bg, highlightthickness=0, width=_dpi_px(620), height=_dpi_px(min(400, 90 * len(states) + 60)))
+            canvas = tk.Canvas(list_box, bg=bg, highlightthickness=0, width=_dpi_px(620), height=_dpi_px(min(340, 26 * (len(states) + 6))))
             sb = tk.Scrollbar(list_box, orient="vertical", command=canvas.yview)
             inner = tk.Frame(canvas, bg=bg)
             inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
@@ -6892,16 +6893,6 @@ class RetroBoxLEDGui:
                     st["vars"][s["file"]] = v
                     tk.Checkbutton(inner, text=label, variable=v, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
                                    selectcolor=bg, anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w", padx=(12, 0))
-                    png = st["png"].get(s["file"])
-                    if png:      # apercu du theme (clic = cocher / decocher)
-                        try:
-                            img = st["imgs"].get(s["file"]) or tk.PhotoImage(data=base64.b64encode(png))
-                            st["imgs"][s["file"]] = img
-                            lb = tk.Label(inner, image=img, bg=bg, bd=0, cursor="hand2")
-                            lb.pack(anchor="w", padx=(36, 0), pady=(0, 4))
-                            lb.bind("<Button-1>", lambda e, v=v: v.set(not v.get()))
-                        except tk.TclError:
-                            pass
             btn_install.config(state="normal")
             win.update_idletasks()
             self._center_toplevel(win)
@@ -6918,8 +6909,7 @@ class RetroBoxLEDGui:
                 _set_dest(d)
         btn_pick.config(command=_pick_sd)
 
-        def _loaded(manifest, root, pngs) -> None:
-            st["png"] = pngs or {}
+        def _loaded(manifest, root) -> None:
             if not manifest:
                 _set(ui["mode15_offline"])
                 return
@@ -6935,21 +6925,13 @@ class RetroBoxLEDGui:
 
         def _load_worker() -> None:
             manifest = tkmod.fetch_quotes_manifest()
-            root, pngs = None, {}
+            root = None
             if manifest:
                 try:
                     root = self._find_dmd_sd_root()
                 except Exception:
                     root = None
-                try:      # apercus : fonds du paquet + exemple de chaque theme (best-effort : sans apercu la liste reste utilisable)
-                    bgs = tkmod.fetch_quote_backgrounds(manifest)
-                    for th in manifest.get("themes", []):
-                        if th.get("bg") in bgs and th.get("sample"):
-                            raw, col = bgs[th["bg"]]
-                            pngs[th["file"]] = tkmod.render_quote_preview(raw, col, th["sample"], th.get("kind", "quote"))
-                except Exception:
-                    pass
-            _post(_loaded, manifest, root, pngs)
+            _post(_loaded, manifest, root)
 
         def _finished(done, failed, bak) -> None:
             st["busy"] = False
@@ -8784,7 +8766,26 @@ class RetroBoxLEDGui:
         dlg.grab_set()
         self.root.wait_window(dlg)
 
-    def _themed_yesno(self, title: str, message: str, linked: bool = False) -> bool:
+    def _quotes_offer_previews(self) -> list:
+        """Apercus [(png, legende)] des themes de citations (1 par type, themes de la langue de l'interface) pour la question du Mode 1.
+        Best-effort : hors ligne ou erreur -> liste vide (la question reste posee sans images)."""
+        try:
+            tkm = self.tkmod
+            man = tkm.fetch_quotes_manifest(timeout=8)
+            if not man:
+                return []
+            lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
+            bgs = tkm.fetch_quote_backgrounds(man, timeout=8)
+            out = []
+            for th in man.get("themes", []):
+                if th.get("lang") == lang and th.get("bg") in bgs and th.get("sample"):
+                    raw, col = bgs[th["bg"]]
+                    out.append((tkm.render_quote_preview(raw, col, th["sample"], th.get("kind", "quote")), th.get("title", "")))
+            return out
+        except Exception:
+            return []
+
+    def _themed_yesno(self, title: str, message: str, linked: bool = False, images=None) -> bool:
         """Meme principe que _themed_info() mais Oui/Non, retourne le choix.
         linked=True (2026-08-11) : le message est affiche via un widget Text
         avec auto-lien (_insert_autolink_text()) au lieu d'un simple Label --
@@ -8814,6 +8815,21 @@ class RetroBoxLEDGui:
                 body, text=message, bg=bg, fg=fg,
                 font=("TkDefaultFont", 9), wraplength=_dpi_px(420), justify="left",
             ).pack(anchor="w", pady=(0, 12))
+        if images:      # v119 : galerie d'apercus [(png, legende)] sous le message, 2 colonnes
+            import base64
+            gal = tk.Frame(body, bg=bg)
+            gal.pack(anchor="w", pady=(0, 12))
+            dlg._gallery_imgs = []
+            for k, (png, cap) in enumerate(images):
+                try:
+                    img = tk.PhotoImage(data=base64.b64encode(png))
+                except tk.TclError:
+                    continue
+                dlg._gallery_imgs.append(img)
+                cell = tk.Frame(gal, bg=bg)
+                cell.grid(row=k // 2, column=k % 2, padx=6, pady=4, sticky="w")
+                tk.Label(cell, image=img, bg=bg, bd=0).pack(anchor="w")
+                tk.Label(cell, text=cap, bg=bg, fg=fg, font=("TkDefaultFont", 9)).pack(anchor="w")
         btns = tk.Frame(body, bg=bg)
         btns.pack(fill="x")
 
@@ -10032,7 +10048,7 @@ class RetroBoxLEDGui:
 
             # v118 -- themes de citations du DMD : proposition oui/non, « oui » ouvre le Mode 15 (modal, sur la carte SD verifiee ci-dessus)
             try:
-                if self._themed_yesno(ui_pre["mode1_quotes_q_title"], ui_pre["mode1_quotes_q_msg"]):
+                if self._themed_yesno(ui_pre["mode1_quotes_q_title"], ui_pre["mode1_quotes_q_msg"], images=self._quotes_offer_previews()):
                     self._open_quotes_window(modal=True)
             except Exception as e:
                 print(f"[GUI] Themes de citations : {type(e).__name__}: {e}")
@@ -11559,7 +11575,7 @@ class RetroBoxLEDGui:
         """v106 : fenetre modale a boutons NOMMES (un par action) + « Plus tard ». Retourne l'indice du bouton choisi, ou None (Plus tard / fermeture)."""
         c = self._theme_colors()
         bg = c.get("bg_main", "#F3F3F3"); fg = c.get("fg_text", "#000000")
-        bg_action = c.get("bg_button_action", "#FFD400"); bg_normal = c.get("bg_button", "#FFFFFF")
+        bg_action = c.get("bg_button_action", "#FFD400"); bg_normal = c.get("bg_button_normal", "#FFFFFF")
         win = tk.Toplevel(self.root)
         win.title(title); win.configure(bg=bg); win.transient(self.root); win.resizable(False, False)
         body = tk.Frame(win, bg=bg, padx=16, pady=16); body.pack(fill="both", expand=True)
