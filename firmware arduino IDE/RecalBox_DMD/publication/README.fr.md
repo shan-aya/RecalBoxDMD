@@ -610,9 +610,11 @@ WIDGET_DUR_9=30
 
 ## Configuration web — en direct, dans le navigateur
 
-Tapez l'IP de l'ESP32 (affichée au démarrage, ou visible sur le panneau lui-même) dans le navigateur d'un téléphone ou d'un PC : vous obtenez un site de configuration complet, réparti en 4 pages à chargement rapide, trilingue (FR/EN/ES), avec une aide intégrée — aucune application, aucune recompilation.
+Tapez l'IP de l'ESP32 (affichée au démarrage, ou visible sur le panneau lui-même) dans le navigateur d'un téléphone ou d'un PC : vous obtenez un site de configuration complet, réparti en pages à chargement rapide, trilingue (FR/EN/ES), avec une aide intégrée — aucune application, aucune recompilation.
 
-**🏠 Page d'accueil** — le menu principal s'ouvre sur le cadre **Affichage** : luminosité du panneau avec un **aperçu en direct poussé sur le panneau physique** pendant que vous bougez le curseur, démarrage silencieux ou normal, et l'interrupteur **Mode Pinball (VPX)**. Son bouton Enregistrer confirme sur la ligne 2 du DMD. La page affiche aussi la **version du firmware** et, quand une version plus récente est publiée, un avis **« Nouvelle version disponible »** avec un lien vers le Web Installer (la vérification est faite par votre navigateur : le DMD n'a besoin d'aucun accès Internet).
+**🏠 Page d'accueil** — le menu principal : un bouton par page, **⚙ Réglages** en premier. Rien à régler ici.
+
+**⚙ Réglages** — luminosité du panneau avec un **aperçu en direct poussé sur le panneau physique** pendant que vous bougez le curseur, démarrage silencieux ou normal, l'interrupteur **Mode Pinball (VPX)**, les alertes RetroAchievements, le **mode Recalbox natif**, et la **version du firmware** avec son bouton *Mettre à jour*. Son bouton Enregistrer confirme sur la ligne 2 du DMD. Quelle que soit la page ouverte, un **bandeau en haut** annonce un firmware ou un lot de scripts Recalbox plus récent (pour les scripts : lancez la boîte à outils PC, Mode 9) ; la vérification est faite par votre navigateur, le DMD n'a besoin d'aucun accès Internet.
 
 **💡 Affichage & Playlists** — options des écrans superposés en jeu, **veille Recalbox** (pendant les économiseurs d'écran « démos de jeux » / « clips vidéo de jeux », soit suivre le logo du jeu comme avant, soit garder la playlist simple comme les autres veilles), le réglage **thème Recalbox** (suivre le thème actif pour les logos système, ou toujours afficher les logos par défaut), playlist par défaut + lecture aléatoire, et gestion des playlists (créer une nouvelle playlist directement à partir des dossiers de GIFs déjà sur la carte SD, modifier ou supprimer les playlists existantes — pour les dossiers avec beaucoup de fichiers, préférez la boîte à outils PC, conçue pour ça).
 
