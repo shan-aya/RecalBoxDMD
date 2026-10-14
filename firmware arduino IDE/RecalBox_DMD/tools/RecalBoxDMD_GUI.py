@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v116
+# Version actuelle : v117
 #
+# v117 - 2026-10-15 - safe-modify - MODE 15 « Themes de citations » : fenetre (liste a cocher des 15 themes FR/EN/ES du paquet GitHub, etat de chacun sur la carte SD du DMD : a installer / a jour / mise a jour disponible / modifie par vous), installation directe dans widgets/quotes/<langue>/ de la SD (sha256 verifie, fichier remplace sauvegarde) ; avis au lancement quand une nouvelle revision du paquet est publiee ; textes fr/en/es. Non publie.
 # v116 - 2026-10-14 - safe-modify - PLUSIEURS RECALBOX (firmware 3.x) : Mode 1 (apres confirmation de la Recalbox detectee, fenetre « autres Recalbox » ; saisie manuelle multi-IP), Mode 9 (champ multi-IP, scripts installes sur chacune, redemarrage de chaque Recalbox), config.ini de la SD (recalbox_ips) ; aide integree HELP*.md mise a jour (plusieurs Recalbox, widgets Recalbox, pages Widgets / Bouton). Numero de build : inchange (a fixer a la publication).
 # v115 - 2026-10-12 - safe-modify - MODE 14 : popup d'alerte bien visible pendant la mise a jour du firmware (« ECRAN DU DMD ETEINT - NE PAS DEBRANCHER - mise a jour en cours »), fenetre rouge toujours au premier plan, sans bouton de fermeture, fermee automatiquement a la fin (ok / echec / delai) ; texte fr/en/es (cle mode14_alert). Pas de numero de build : non publie.
 # v114 - 2026-10-11 - safe-modify - BUILD 11469 (GUI v114 + tool v69) : compatibilite Recalbox 11 -- moteur de logos theme_logos PIPELINE 21 : reduction par AIRE EXACTE (comme EmulationStation en mode DMD natif : lettres non deformees, bords en niveaux de gris), contours FONCES des genres (compilation, board game, rhythm & music, platformer, platform shooter), logos recalboxtv / online / wheel (presents dans la Recalbox 11.0-patron-1.1, embarques dans l'exe : extra_embedded_logos). Aucun autre changement de code.
@@ -1982,6 +1983,22 @@ UI_TRANSLATIONS = {
         "mode14_same": "Le DMD est déjà à jour ({detail}).",
         "mode14_fail": "Échec de la mise à jour : {detail}\n\nLe DMD a gardé son ancien firmware.",
         "mode14_timeout": "Le DMD ne répond plus après 6 minutes. Vérifiez son alimentation et son Wi-Fi, puis relancez ce mode.",
+        "mode15_short_title": "MODE 15 — Thèmes de citations",
+        "mode15_win_title": "Thèmes du widget Citations",
+        "mode15_checking": "Recherche de la carte SD du DMD et de la liste des thèmes publiés…",
+        "mode15_offline": "La liste des thèmes publiés est introuvable (PC hors ligne ?). Réessayez plus tard.",
+        "mode15_no_sd": "Carte SD du DMD non détectée. Insérez-la puis relancez ce mode, ou désignez-la avec le bouton ci-dessous (dossier racine de la carte).",
+        "mode15_btn_pick_sd": "Choisir la carte SD…",
+        "mode15_pick_sd_title": "Racine de la carte SD du DMD",
+        "mode15_intro": "Cochez les thèmes à installer ou à mettre à jour. Ils sont copiés dans widgets/quotes/<langue>/ de {dest} ; le DMD les utilise tout de suite, sans redémarrage. Un fichier modifié par vous est sauvegardé avant d'être remplacé.",
+        "mode15_lang_fr": "Français", "mode15_lang_en": "English", "mode15_lang_es": "Español",
+        "mode15_st_absent": "à installer", "mode15_st_ok": "à jour", "mode15_st_update": "mise à jour disponible", "mode15_st_modified": "modifié par vous",
+        "mode15_btn_install": "Installer la sélection",
+        "mode15_nothing": "Aucun thème coché : rien à installer.",
+        "mode15_progress": "Téléchargement {i}/{n} : {name}…",
+        "mode15_done": "{n} thème(s) installé(s) sur la carte SD.",
+        "mode15_failed": "{n} échec(s) : {names}. Vérifiez la connexion et réessayez.",
+        "mode15_backup": "Les fichiers remplacés ont été sauvegardés dans {dir}.",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox détectée : {target}\n\n"
             "Si plusieurs Recalbox sont allumées sur le réseau, vérifiez "
@@ -2521,6 +2538,22 @@ UI_TRANSLATIONS = {
         "mode14_same": "The DMD is already up to date ({detail}).",
         "mode14_fail": "Update failed: {detail}\n\nThe DMD kept its previous firmware.",
         "mode14_timeout": "The DMD has not answered for 6 minutes. Check its power and Wi-Fi, then run this mode again.",
+        "mode15_short_title": "MODE 15 — Quote themes",
+        "mode15_win_title": "Quotes widget themes",
+        "mode15_checking": "Looking for the DMD SD card and the list of published themes…",
+        "mode15_offline": "The list of published themes cannot be reached (PC offline?). Try again later.",
+        "mode15_no_sd": "DMD SD card not detected. Insert it and run this mode again, or select it with the button below (root folder of the card).",
+        "mode15_btn_pick_sd": "Choose the SD card…",
+        "mode15_pick_sd_title": "Root of the DMD SD card",
+        "mode15_intro": "Tick the themes to install or update. They are copied to widgets/quotes/<language>/ on {dest}; the DMD uses them right away, no restart needed. A file you modified is backed up before being replaced.",
+        "mode15_lang_fr": "Français", "mode15_lang_en": "English", "mode15_lang_es": "Español",
+        "mode15_st_absent": "to install", "mode15_st_ok": "up to date", "mode15_st_update": "update available", "mode15_st_modified": "modified by you",
+        "mode15_btn_install": "Install the selection",
+        "mode15_nothing": "No theme ticked: nothing to install.",
+        "mode15_progress": "Downloading {i}/{n}: {name}…",
+        "mode15_done": "{n} theme(s) installed on the SD card.",
+        "mode15_failed": "{n} failure(s): {names}. Check your connection and try again.",
+        "mode15_backup": "Replaced files were backed up in {dir}.",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detected: {target}\n\n"
             "If several Recalbox units are powered on on the network, make "
@@ -3071,6 +3104,22 @@ UI_TRANSLATIONS = {
         "mode14_same": "El DMD ya está actualizado ({detail}).",
         "mode14_fail": "Error en la actualización: {detail}\n\nEl DMD conserva su firmware anterior.",
         "mode14_timeout": "El DMD no responde desde hace 6 minutos. Compruebe su alimentación y su Wi-Fi, y vuelva a lanzar este modo.",
+        "mode15_short_title": "MODO 15 — Temas de citas",
+        "mode15_win_title": "Temas del widget Citas",
+        "mode15_checking": "Buscando la tarjeta SD del DMD y la lista de temas publicados…",
+        "mode15_offline": "No se alcanza la lista de temas publicados (¿PC sin conexión?). Inténtelo más tarde.",
+        "mode15_no_sd": "Tarjeta SD del DMD no detectada. Insértela y vuelva a lanzar este modo, o indíquela con el botón de abajo (carpeta raíz de la tarjeta).",
+        "mode15_btn_pick_sd": "Elegir la tarjeta SD…",
+        "mode15_pick_sd_title": "Raíz de la tarjeta SD del DMD",
+        "mode15_intro": "Marque los temas que quiere instalar o actualizar. Se copian en widgets/quotes/<idioma>/ de {dest}; el DMD los usa enseguida, sin reiniciar. Un archivo modificado por usted se guarda antes de ser reemplazado.",
+        "mode15_lang_fr": "Français", "mode15_lang_en": "English", "mode15_lang_es": "Español",
+        "mode15_st_absent": "por instalar", "mode15_st_ok": "al día", "mode15_st_update": "actualización disponible", "mode15_st_modified": "modificado por usted",
+        "mode15_btn_install": "Instalar la selección",
+        "mode15_nothing": "Ningún tema marcado: nada que instalar.",
+        "mode15_progress": "Descargando {i}/{n}: {name}…",
+        "mode15_done": "{n} tema(s) instalado(s) en la tarjeta SD.",
+        "mode15_failed": "{n} error(es): {names}. Compruebe la conexión e inténtelo de nuevo.",
+        "mode15_backup": "Los archivos reemplazados se guardaron en {dir}.",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detectada: {target}\n\n"
             "Si hay varias Recalbox encendidas en la red, compruebe "
@@ -5816,6 +5865,7 @@ class RetroBoxLEDGui:
                 "9": "Installe/met à jour les scripts Recalbox du DMD et copie les hi-scores (.hi) manquants — un .hi déjà présent n'est jamais écrasé. Directement sur la Recalbox (partage réseau, ou SSH), sans passer par le DMD.\n\nMarche à suivre :\n1. Vérifiez l'IP ou le nom de la Recalbox, puis « Installer / Mettre à jour ».\n2. Redémarrez la Recalbox : les scripts ne sont pris en compte qu'au démarrage.",
                 "10": "Choisissez l'image de secours (default.raw565) affichée quand aucune image spécifique n'est disponible pour un jeu ou un système. Action autonome et immédiate, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. « Choisir son image de secours »\n2. Sélectionnez une image de la galerie ou importez la vôtre.\nLe choix s'applique immédiatement au dossier de travail.",
                 "14": "Met à jour le firmware du DMD par Wi-Fi, directement depuis GitHub : le DMD télécharge lui-même la dernière version publiée, la vérifie (taille + SHA-256) et redémarre dessus. Si la nouvelle version ne démarre pas, il revient seul à l'ancienne. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Le DMD doit être allumé et sur le même réseau que ce PC.\n2. Cliquez sur « Démarrer » : la fenêtre cherche le DMD et compare sa version à la dernière publiée.\n3. « Mettre à jour maintenant » (environ 2 minutes, l'écran du DMD s'éteint un moment).\nPour un DMD en firmware 2.43 ou antérieur, une réinstallation USB unique avec le Web Installer est d'abord nécessaire.",
+                "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite.",
                 "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
                 "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
                 "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
@@ -5832,6 +5882,7 @@ class RetroBoxLEDGui:
                 "9": "Installs/updates the DMD's Recalbox scripts and copies the missing hi-scores (.hi) — a .hi already present is never overwritten. Straight to the Recalbox (network share, or SSH), without going through the DMD.\n\nSteps:\n1. Check the Recalbox IP or name, then « Install / Update ».\n2. Reboot the Recalbox: the scripts are only picked up at startup.",
                 "10": "Choose the fallback image (default.raw565) shown when no specific image is available for a game or system. Standalone, immediate action, no ROMs folder or pipeline involved.\n\nSteps:\n1. « Choose your fallback image »\n2. Pick an image from the gallery or import your own.\nThe choice is applied immediately to the working folder.",
                 "14": "Updates the DMD firmware over Wi-Fi, straight from GitHub: the DMD downloads the latest published version itself, verifies it (size + SHA-256) and restarts on it. If the new version does not start, it automatically goes back to the old one. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. The DMD must be on and on the same network as this PC.\n2. Click « Start »: the window looks for the DMD and compares its version with the latest published one.\n3. « Update now » (about 2 minutes, the DMD screen goes dark for a while).\nA DMD running firmware 2.43 or older first needs a one-time USB reinstall with the Web Installer.",
+                "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away.",
                 "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
                 "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
                 "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).",
@@ -5848,6 +5899,7 @@ class RetroBoxLEDGui:
                 "9": "Instala/actualiza los scripts de Recalbox del DMD y copia los récords (.hi) que faltan — un .hi ya presente nunca se sobrescribe. Directamente en la Recalbox (recurso de red, o SSH), sin pasar por el DMD.\n\nPasos:\n1. Compruebe la IP o el nombre de la Recalbox y pulse « Instalar / Actualizar ».\n2. Reinicie la Recalbox: los scripts solo se tienen en cuenta al arrancar.",
                 "10": "Elija la imagen de respaldo (default.raw565) que se muestra cuando no hay una imagen especifica disponible para un juego o sistema. Accion autonoma e inmediata, sin carpeta ROMs ni proceso.\n\nPasos:\n1. « Elegir su imagen de respaldo »\n2. Seleccione una imagen de la galeria o importe la suya.\nLa eleccion se aplica de inmediato a la carpeta de trabajo.",
                 "14": "Actualiza el firmware del DMD por Wi-Fi, directamente desde GitHub: el DMD descarga él mismo la última versión publicada, la verifica (tamaño + SHA-256) y se reinicia con ella. Si la nueva versión no arranca, vuelve sola a la anterior. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC.\n2. Haga clic en « Iniciar »: la ventana busca el DMD y compara su versión con la última publicada.\n3. « Actualizar ahora » (unos 2 minutos, la pantalla del DMD se apaga un rato).\nUn DMD con firmware 2.43 o anterior necesita antes una reinstalación única por USB con el Web Installer.",
+                "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida.",
                 "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
                 "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
                 "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
@@ -5879,7 +5931,7 @@ class RetroBoxLEDGui:
             self._mode_radios[m] = rb
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -6142,7 +6194,7 @@ class RetroBoxLEDGui:
         # mode, voir _on_mode_changed) -- risque le plus faible vis-a-vis
         # du decoupage d'image de fond par theme.
         self._accordion_categories: list[tuple[str, str, list[str]]] = [
-            ("github", "accordion_cat_github", ["2", "13", "11"]),
+            ("github", "accordion_cat_github", ["2", "13", "15", "11"]),
             ("gamelist", "accordion_cat_gamelist", ["3", "8"]),
             ("images", "accordion_cat_images", ["4", "5", "10"]),
             ("caches", "accordion_cat_caches", ["6", "7"]),
@@ -6164,6 +6216,7 @@ class RetroBoxLEDGui:
             "12": ui["mode12_short_title"],
             "13": ui["mode13_short_title"],
             "14": ui["mode14_short_title"],
+            "15": ui["mode15_short_title"],
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -6742,6 +6795,169 @@ class RetroBoxLEDGui:
         self._dmd_update_win = win
         threading.Thread(target=_check_worker, daemon=True).start()
 
+    def _open_quotes_window(self) -> None:
+        """Mode 15 : themes du widget Citations (paquet GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD."""
+        ui = self._get_ui_t()
+        c = self._theme_colors()
+        bg = c.get("bg_main", "#F3F3F3")
+        fg = c.get("fg_text", "#000000")
+        bg_action = c.get("bg_button_action", "#FFD400")
+        bg_normal = c.get("bg_button", "#FFFFFF")
+        tkmod = self.tkmod
+        win = tk.Toplevel(self.root)
+        win.title(ui["mode15_win_title"])
+        win.configure(bg=bg)
+        win.transient(self.root)
+        body = tk.Frame(win, bg=bg, padx=16, pady=14)
+        body.pack(fill="both", expand=True)
+        status = tk.Label(body, text=ui["mode15_checking"], bg=bg, fg=fg, font=("TkDefaultFont", 10),
+                          wraplength=_dpi_px(620), justify="left", anchor="w")
+        status.pack(anchor="w", fill="x", pady=(0, 8))
+        list_box = tk.Frame(body, bg=bg)
+        list_box.pack(fill="both", expand=True)
+        tools_row = tk.Frame(body, bg=bg)
+        tools_row.pack(fill="x", pady=(8, 8))
+        btns = tk.Frame(body, bg=bg)
+        btns.pack(fill="x")
+        st = {"closed": False, "busy": False, "dest": None, "manifest": None, "vars": {}}
+
+        def _on_destroy(e=None) -> None:
+            if e is None or e.widget is win:
+                st["closed"] = True
+        win.bind("<Destroy>", _on_destroy, add="+")
+
+        def _post(fn, *args) -> None:
+            if st["closed"] or self._app_closing:
+                return
+            try:
+                self.root.after(0, lambda: None if st["closed"] else fn(*args))
+            except (RuntimeError, tk.TclError):
+                pass
+
+        def _set(text: str) -> None:
+            try:
+                status.config(text=text)
+            except tk.TclError:
+                pass
+
+        btn_install = tk.Button(btns, text=ui["mode15_btn_install"], bg=bg_action, fg="#000000", bd=2, relief="solid",
+                                padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), state="disabled")
+        btn_install.pack(side="left", expand=True, fill="x", padx=(0, 4))
+        tk.Button(btns, text=ui["btn_close"], bg=bg_normal, fg=fg, bd=2, relief="solid", padx=10, pady=6,
+                  font=("TkDefaultFont", 10, "bold"), command=win.destroy).pack(side="right", expand=True, fill="x", padx=(4, 0))
+        btn_pick = tk.Button(tools_row, text=ui["mode15_btn_pick_sd"], bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=3)
+        btn_all = tk.Button(tools_row, text=ui["mode1_theme_pick_all"], bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=3,
+                            command=lambda: [v.set(True) for v in st["vars"].values()])
+        btn_none = tk.Button(tools_row, text=ui["mode1_theme_pick_none"], bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=3,
+                             command=lambda: [v.set(False) for v in st["vars"].values()])
+        btn_all.pack(side="left", padx=(0, 6))
+        btn_none.pack(side="left", padx=(0, 6))
+        btn_pick.pack(side="left")
+
+        def _build_list() -> None:
+            """(Re)construit la liste a cocher : themes regroupes par langue, etat de chacun sur la carte SD."""
+            for w in list_box.winfo_children():
+                w.destroy()
+            states = tkmod.quotes_theme_states(st["dest"], st["manifest"])
+            ui_lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
+            canvas = tk.Canvas(list_box, bg=bg, highlightthickness=0, width=_dpi_px(620), height=_dpi_px(min(340, 26 * (len(states) + 6))))
+            sb = tk.Scrollbar(list_box, orient="vertical", command=canvas.yview)
+            inner = tk.Frame(canvas, bg=bg)
+            inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+            canvas.create_window((0, 0), window=inner, anchor="nw")
+            canvas.configure(yscrollcommand=sb.set)
+            canvas.pack(side="left", fill="both", expand=True)
+            sb.pack(side="right", fill="y")
+            st["vars"] = {}
+            for lang in ("fr", "en", "es"):
+                rows = [s for s in states if s["lang"] == lang]
+                if not rows:
+                    continue
+                tk.Label(inner, text=ui[f"mode15_lang_{lang}"], bg=bg, fg=fg, font=("TkDefaultFont", 10, "bold"), anchor="w").pack(fill="x", pady=(6, 0))
+                for s in rows:
+                    label = f"{s['title']}  ({s['lines']})   — {ui['mode15_st_' + s['state']]}"
+                    # pre-coche : themes de la langue de l'interface a installer / mettre a jour, et toute mise a jour d'un theme deja present ;
+                    # un theme modifie par l'utilisateur n'est jamais pre-coche
+                    pre = s["state"] == "update" or (s["state"] == "absent" and lang == ui_lang)
+                    v = tk.BooleanVar(value=pre)
+                    st["vars"][s["file"]] = v
+                    tk.Checkbutton(inner, text=label, variable=v, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
+                                   selectcolor=bg, anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w", padx=(12, 0))
+            btn_install.config(state="normal")
+            win.update_idletasks()
+            self._center_toplevel(win)
+
+        def _set_dest(dest: str, note: str = "") -> None:
+            st["dest"] = dest
+            _build_list()
+            _set((note + "\n\n" if note else "") + ui["mode15_intro"].format(dest=str(dest).rstrip("\\")))
+
+        def _pick_sd() -> None:
+            from tkinter import filedialog
+            d = filedialog.askdirectory(title=ui["mode15_pick_sd_title"], parent=win)
+            if d and st["manifest"]:
+                _set_dest(d)
+        btn_pick.config(command=_pick_sd)
+
+        def _loaded(manifest, root) -> None:
+            if not manifest:
+                _set(ui["mode15_offline"])
+                return
+            st["manifest"] = manifest
+            try:
+                prefs.set("quotes_rev_seen", str(manifest.get("rev", "")))      # l'utilisateur a vu la revision : plus d'avis au lancement
+            except Exception:
+                pass
+            if root:
+                _set_dest(root)
+            else:
+                _set(ui["mode15_no_sd"])
+
+        def _load_worker() -> None:
+            manifest = tkmod.fetch_quotes_manifest()
+            root = None
+            if manifest:
+                try:
+                    root = self._find_dmd_sd_root()
+                except Exception:
+                    root = None
+            _post(_loaded, manifest, root)
+
+        def _finished(done, failed, bak) -> None:
+            st["busy"] = False
+            msg = [ui["mode15_done"].format(n=len(done))]
+            if failed:
+                msg.append(ui["mode15_failed"].format(n=len(failed), names=", ".join(failed)))
+            if bak:
+                msg.append(ui["mode15_backup"].format(dir=bak))
+            try:
+                _set_dest(st["dest"], "\n".join(msg))
+            except tk.TclError:
+                pass
+
+        def _install_worker(picks) -> None:
+            done, failed, bak = tkmod.install_quote_themes(
+                st["dest"], st["manifest"], picks,
+                progress_cb=lambda i, n, name: _post(_set, ui["mode15_progress"].format(i=i, n=n, name=name)))
+            _post(_finished, done, failed, bak)
+
+        def _install_clicked() -> None:
+            if st["busy"] or not st["dest"] or not st["manifest"]:
+                return
+            picks = [k for k, v in st["vars"].items() if v.get()]
+            if not picks:
+                _set(ui["mode15_nothing"])
+                return
+            st["busy"] = True
+            btn_install.config(state="disabled")
+            threading.Thread(target=_install_worker, args=(picks,), daemon=True).start()
+        btn_install.config(command=_install_clicked)
+
+        win.update_idletasks()
+        self._center_toplevel(win)
+        self._quotes_win = win
+        threading.Thread(target=_load_worker, daemon=True).start()
+
     def _on_language_changed(self) -> None:
         lang = self.lang_var.get()
         if lang not in ("fr", "en", "es"):
@@ -6837,6 +7053,7 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["12"].config(text=ui["mode12_short_title"])
             self._mode_radios_adv["13"].config(text=ui["mode13_short_title"])
             self._mode_radios_adv["14"].config(text=ui["mode14_short_title"])
+            self._mode_radios_adv["15"].config(text=ui["mode15_short_title"])
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -7235,7 +7452,7 @@ class RetroBoxLEDGui:
         # Mode 1 : visible, label normal
         if hasattr(self, "btn_pick_roms_adv"):
             # Modes 2/9/10/11 : bouton désactivé (mais gardé visible pour la stabilité du fond)
-            if mode in ("2", "9", "10", "11", "12", "13", "14"):
+            if mode in ("2", "9", "10", "11", "12", "13", "14", "15"):
                 try:
                     self.btn_pick_roms_adv.config(state="disabled")
                 except Exception:
@@ -9419,6 +9636,11 @@ class RetroBoxLEDGui:
             self._open_dmd_update_window()
             return
 
+        # v117 -- Mode 15 « Themes de citations » : action autonome -> fenetre (liste a cocher, installation directe sur la carte SD).
+        if mode == "15":
+            self._open_quotes_window()
+            return
+
         # Nouveau run : reaffiche le descriptif complet (avec "Marche a
         # suivre") si un run precedent l'avait tronque une fois la copie
         # SD atteinte (voir _start_mode6_blinking/_update_mode_desc).
@@ -11179,12 +11401,13 @@ class RetroBoxLEDGui:
         if dmd:
             prefs.set("dmd_ip", dmd["ip"])
         sc_latest = res.get("scripts_latest")
-        if not tk_latest and not fw_latest and not sc_latest:
+        q_latest = res.get("quotes_latest")
+        if not tk_latest and not fw_latest and not sc_latest and not q_latest:
             return  # hors ligne : silence total
         num = self.tkmod.fw_version_num
         dmd_txt = "non trouve" if not dmd else f"{dmd['ip']} firmware {dmd['version'] or 'anterieur a 2.37'}"
         sc_state = self.tkmod.scripts_state(dmd.get("scripts"), dmd.get("rb_age"), sc_latest) if dmd else "unknown"
-        print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'} - DMD : {dmd_txt} - scripts Recalbox : publies {sc_latest or '?'}, DMD annonce '{(dmd or {}).get('scripts') or '-'}' ({sc_state})")
+        print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'} - DMD : {dmd_txt} - themes de citations : revision {q_latest or '?'} - scripts Recalbox : publies {sc_latest or '?'}, DMD annonce '{(dmd or {}).get('scripts') or '-'}' ({sc_state})")
         want_tk = bool(res.get("toolkit_newer")) and prefs.get("update_notified_toolkit") != tk_latest
         if dmd:
             # version flashee connue : avis seulement si le DMD est en retard (une fois par version publiee)
@@ -11192,7 +11415,11 @@ class RetroBoxLEDGui:
         else:
             want_fw = bool(fw_latest) and prefs.get("update_fw_seen") != fw_latest
         want_sc = sc_state == "outdated" and bool(sc_latest) and prefs.get("update_scripts_seen") != sc_latest
-        if not (want_tk or want_fw or want_sc):
+        try:       # v117 : nouvelle revision du paquet de themes de citations, pas encore vue (la fenetre du Mode 15 memorise la revision vue)
+            want_q = bool(q_latest) and int(q_latest) > int(prefs.get("quotes_rev_seen") or 0)
+        except (TypeError, ValueError):
+            want_q = False
+        if not (want_tk or want_fw or want_sc or want_q):
             return
         lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
         S = {
@@ -11205,7 +11432,9 @@ class RetroBoxLEDGui:
                    "Après la mise à jour du firmware, faites aussi un Mode 9 dans la boîte à outils (scripts Recalbox), puis redémarrez la Recalbox.",
                    "anciens (numéro non annoncé)", "n° {x}",
                    "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Deux façons de l'installer : par Wi-Fi (Mode 14, sans câble) ou par le Web Installer (câble USB). Choisissez.",
-                   "Mettre à jour par Wi-Fi (Mode 14)", "Ouvrir le Web Installer (USB)", "Ouvrir la page de téléchargement", "Plus tard"),
+                   "Mettre à jour par Wi-Fi (Mode 14)", "Ouvrir le Web Installer (USB)", "Ouvrir la page de téléchargement", "Plus tard",
+                   "De nouveaux thèmes de citations (ou des mises à jour) sont publiés pour le widget Citations du DMD : le Mode 15 les installe sur la carte SD.",
+                   "Installer les thèmes de citations (Mode 15)", "Ouvrir le Mode 15 maintenant ?"),
             "en": ("Update available",
                    "A new version of the toolkit is available: build {tk} (you have build {cur}).",
                    "Latest published firmware: v{fw}. DMD not found on the network: check your firmware version on its web page (the Web Installer shows the version it installs).",
@@ -11215,7 +11444,9 @@ class RetroBoxLEDGui:
                    "After the firmware update, also run a Mode 9 in the toolkit (Recalbox scripts), then restart the Recalbox.",
                    "old (no number announced)", "no. {x}",
                    "Your DMD ({ip}): {cur}. v{fw} is published. Two ways to install it: over Wi-Fi (Mode 14, no cable) or with the Web Installer (USB cable). Choose.",
-                   "Update over Wi-Fi (Mode 14)", "Open the Web Installer (USB)", "Open the download page", "Later"),
+                   "Update over Wi-Fi (Mode 14)", "Open the Web Installer (USB)", "Open the download page", "Later",
+                   "New quote themes (or updates) are published for the DMD Quotes widget: Mode 15 installs them on the SD card.",
+                   "Install the quote themes (Mode 15)", "Open Mode 15 now?"),
             "es": ("Actualización disponible",
                    "Hay una nueva versión de la caja de herramientas: build {tk} (tienes el build {cur}).",
                    "Último firmware publicado: v{fw}. DMD no encontrado en la red: comprueba la versión de tu firmware en su página web (el Web Installer muestra la versión que instala).",
@@ -11225,7 +11456,9 @@ class RetroBoxLEDGui:
                    "Tras la actualización del firmware, haz también un Modo 9 en la caja de herramientas (scripts de Recalbox) y reinicia la Recalbox.",
                    "antiguos (número no anunciado)", "n.º {x}",
                    "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Dos formas de instalarla: por Wi-Fi (Modo 14, sin cable) o con el Web Installer (cable USB). Elige.",
-                   "Actualizar por Wi-Fi (Modo 14)", "Abrir el Web Installer (USB)", "Abrir la página de descarga", "Más tarde"),
+                   "Actualizar por Wi-Fi (Modo 14)", "Abrir el Web Installer (USB)", "Abrir la página de descarga", "Más tarde",
+                   "Hay temas de citas nuevos (o actualizaciones) para el widget Citas del DMD: el Modo 15 los instala en la tarjeta SD.",
+                   "Instalar los temas de citas (Modo 15)", "¿Abrir el Modo 15 ahora?"),
         }[lang]
         lines = []
         ota_ok = False          # v106 : DMD trouve avec un firmware >= 2.44 = capable de se mettre a jour par Wi-Fi (Mode 14)
@@ -11246,6 +11479,8 @@ class RetroBoxLEDGui:
         if want_sc:
             inst = (dmd.get("scripts") or "").strip()
             lines.append(S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest))
+        if want_q:
+            lines.append(S[17])
         actions = []            # (libelle, action) : v106 - quand plusieurs actions sont possibles, l'utilisateur choisit
         if want_tk:
             actions.append((S[15], lambda: webbrowser.open(res.get("toolkit_url"))))
@@ -11253,8 +11488,10 @@ class RetroBoxLEDGui:
             actions.append((S[13], self._open_dmd_update_window))
         if want_fw:
             actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
+        if want_q:
+            actions.append((S[18], self._open_quotes_window))
         if len(actions) == 1:
-            lines.append(S[3] if want_tk else S[4])         # une seule action : question oui/non comme avant
+            lines.append(S[19] if want_q else (S[3] if want_tk else S[4]))         # une seule action : question oui/non comme avant
         # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
         if want_tk:
             prefs.set("update_notified_toolkit", tk_latest)
@@ -11262,6 +11499,8 @@ class RetroBoxLEDGui:
             prefs.set("update_fw_seen", fw_latest)
         if want_sc:
             prefs.set("update_scripts_seen", sc_latest)
+        if want_q:
+            prefs.set("quotes_rev_seen", str(q_latest))
         try:
             if len(actions) > 1:
                 k = self._ask_update_choice(S[0], "\n\n".join(lines), [a[0] for a in actions], S[16])

@@ -1,10 +1,11 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v70
+# Version actuelle : v71
 #
 # v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
 #
+# v71 - 2026-10-15 - safe-modify - THEMES DE CITATIONS (Mode 15 du GUI) : fetch_quotes_manifest(), quotes_theme_states(), install_quote_themes() (paquet GitHub carte SD/widgets/quotes/, sha256 verifie, fichier remplace sauvegarde dans widgets/quotes/_backup/<date>/, index _pack.json) ; check_for_updates() renvoie aussi quotes_latest (revision du paquet).
 # v70 - 2026-10-14 - safe-modify - Plusieurs Recalbox (firmware 3.x) : split_recalbox_ips(), write_dmd_recalbox_ip(sd_dir, ip, all_ips) ecrit recalbox_ip + recalbox_ips dans le config.ini de la SD ; description du Mode 9 mise a jour (plusieurs IP, widgets Recalbox). Numero de build : inchange (a fixer a la publication).
 # v68 - 2026-10-06 - safe-modify - reboot_recalbox() : redemarre la Recalbox par SSH (propose par le GUI v107 apres un Mode 9, les scripts utilisateur ne sont pris en compte qu'au demarrage). Numero de build : GUI v107 + tool v68 = 10768.
 #
@@ -4491,6 +4492,118 @@ def fetch_theme_package_manifest(timeout: int = 20):
         return None
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+#  THEMES DE CITATIONS (widget Citations du DMD) -- Mode 15
+# ─────────────────────────────────────────────────────────────────────────────
+QUOTES_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/carte%20SD/widgets/quotes"
+
+
+def fetch_quotes_manifest(timeout: int = 20):
+    """Manifeste du paquet de themes de citations publie sur GitHub ({"rev": int, "themes": [...]}) ou None si injoignable / invalide."""
+    import json
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"{QUOTES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            man = json.loads(resp.read().decode("utf-8"))
+        if isinstance(man, dict) and isinstance(man.get("themes"), list) and man["themes"]:
+            return man
+    except Exception:
+        pass
+    return None
+
+
+def _quotes_sha256(path) -> str:
+    import hashlib
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def quotes_theme_states(sd_root, manifest) -> list:
+    """Etat de chaque theme du paquet sur la carte SD (<sd_root>/widgets/quotes/<langue>/<theme>.txt) :
+    "absent" (a installer) | "ok" (identique au paquet) | "update" (different du paquet, non modifie depuis notre installation
+    ou sans trace d'installation) | "modified" (modifie par l'utilisateur depuis notre installation : un remplacement le sauvegarde)."""
+    import json
+    base = Path(sd_root) / "widgets" / "quotes"
+    recorded = {}
+    try:
+        recorded = json.loads((base / "_pack.json").read_text(encoding="utf-8")).get("files", {})
+    except Exception:
+        pass
+    out = []
+    for th in manifest.get("themes", []):
+        rel = th["file"]
+        p = base / rel.replace("/", os.sep)
+        if not p.exists():
+            state = "absent"
+        else:
+            try:
+                sha = _quotes_sha256(p)
+            except OSError:
+                sha = ""
+            if sha == th["sha256"]:
+                state = "ok"
+            elif rel in recorded and recorded[rel] != sha:
+                state = "modified"
+            else:
+                state = "update"
+        out.append(dict(th, state=state))
+    return out
+
+
+def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
+    """Telecharge les themes `picks` (liste de chemins « fr/blagues.txt ») dans <sd_root>/widgets/quotes/. Chaque fichier est verifie (sha256 du
+    manifeste) avant d'etre ecrit (fichier .part puis remplacement) ; un fichier different deja present est copie dans
+    widgets/quotes/_backup/<date>/ avant d'etre remplace. Retourne (installes, echecs, dossier_de_sauvegarde_ou_None)."""
+    import hashlib
+    import json
+    import urllib.request
+    base = Path(sd_root) / "widgets" / "quotes"
+    themes = {th["file"]: th for th in manifest.get("themes", [])}
+    idx_path = base / "_pack.json"
+    try:
+        index = json.loads(idx_path.read_text(encoding="utf-8"))
+        if not isinstance(index.get("files"), dict):
+            index = {"files": {}}
+    except Exception:
+        index = {"files": {}}
+    bak_dir = base / "_backup" / time.strftime("%Y%m%d-%H%M%S")
+    done, failed, backed = [], [], False
+    for i, rel in enumerate(picks, 1):
+        th = themes.get(rel)
+        if th is None:
+            failed.append(rel)
+            continue
+        if progress_cb:
+            progress_cb(i, len(picks), th.get("title") or rel)
+        try:
+            req = urllib.request.Request(f"{QUOTES_RAW_BASE}/{urllib.request.quote(rel)}", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = resp.read()
+            if hashlib.sha256(data).hexdigest() != th["sha256"]:
+                raise ValueError("sha256")
+            dst = base / rel.replace("/", os.sep)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if dst.exists() and dst.read_bytes() != data:
+                b = bak_dir / rel.replace("/", os.sep)
+                b.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(dst, b)
+                backed = True
+            part = dst.with_name(dst.name + ".part")
+            part.write_bytes(data)
+            os.replace(part, dst)
+            index["files"][rel] = th["sha256"]
+            done.append(rel)
+        except Exception:
+            failed.append(rel)
+    index["rev"] = manifest.get("rev")
+    try:
+        base.mkdir(parents=True, exist_ok=True)
+        idx_path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+    return done, failed, (bak_dir if backed else None)
+
+
 UPDATE_MANIFEST_URL = "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json"
 UPDATE_RELEASES_API = "https://api.github.com/repos/shan-aya/RecalBoxDMD/releases/latest"
 UPDATE_INSTALLER_URL = "https://shan-aya.github.io/RecalBoxDMD/install/"
@@ -4506,7 +4619,7 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     import re
     import urllib.request
     out = {"toolkit_latest": None, "toolkit_newer": False, "toolkit_url": UPDATE_RELEASES_PAGE,
-           "firmware_latest": None, "scripts_latest": None, "installer_url": UPDATE_INSTALLER_URL}
+           "firmware_latest": None, "scripts_latest": None, "quotes_latest": None, "installer_url": UPDATE_INSTALLER_URL}
 
     def _get(url):
         req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
@@ -4521,6 +4634,12 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
         s = str(man.get("scripts", "")).strip()          # v66 : numero d'ensemble des scripts Recalbox publies
         if re.fullmatch(r"\d+", s):
             out["scripts_latest"] = s
+    except Exception:
+        pass
+    try:
+        qm = fetch_quotes_manifest(timeout=timeout)      # v71 : revision du paquet de themes de citations
+        if qm and str(qm.get("rev", "")).isdigit():
+            out["quotes_latest"] = int(qm["rev"])
     except Exception:
         pass
     try:
