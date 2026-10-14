@@ -976,6 +976,7 @@ extern String playlistName;
 extern bool   playlistRandom;
 extern String recalboxIP;
 extern String g_bootReason;
+extern volatile int g_btnLevel; extern volatile unsigned long g_btnLowMs; extern volatile bool g_btnArmed;
 void rbRestart(const char *tag);
 bool cfgCommitTmp();
 extern String recalboxIPs[4];
@@ -4567,7 +4568,7 @@ static void handleWebConfigLoad()
   json += ",\"wifi_dns2\":\"" + jsonEscape(wifiDNS2) + "\"";
   json += ",\"bluetooth_enabled\":\"" + String(bluetoothEnabled ? '1' : '0') + "\"";
   json += ",\"bluetooth_name\":\"" + jsonEscape(bluetoothName) + "\"";
-  json += ",\"recalbox_ip\":\"" + jsonEscape(rbListCsv()) + "\""; json += ",\"recalbox_active\":\"" + jsonEscape(recalboxIP) + "\""; json += ",\"boot_reason\":\"" + jsonEscape(g_bootReason) + "\",\"uptime_s\":\"" + String((unsigned long)(millis() / 1000UL)) + "\""; json += ",\"recalbox_target\":\"" + String(recalboxTarget) + "\"";
+  json += ",\"recalbox_ip\":\"" + jsonEscape(rbListCsv()) + "\""; json += ",\"recalbox_active\":\"" + jsonEscape(recalboxIP) + "\""; json += ",\"btn_level\":\"" + String(g_btnLevel) + "\",\"btn_low_ms\":\"" + String((unsigned long)g_btnLowMs) + "\",\"btn_armed\":\"" + String(g_btnArmed ? 1 : 0) + "\""; json += ",\"boot_reason\":\"" + jsonEscape(g_bootReason) + "\",\"uptime_s\":\"" + String((unsigned long)(millis() / 1000UL)) + "\""; json += ",\"recalbox_target\":\"" + String(recalboxTarget) + "\"";
   json += ",\"clock_enabled\":\"" + String(clockEnabled ? '1' : '0') + "\"";
   json += ",\"clock_theme\":\"" + String(clockTheme) + "\"";
   json += ",\"clock_themes_mask\":\"" + String(clockThemeMask) + "\"";

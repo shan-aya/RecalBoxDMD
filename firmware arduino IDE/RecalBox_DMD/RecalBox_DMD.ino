@@ -20,6 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v333 - 2026-10-14 - safe-modify - BOUTON PHYSIQUE : ARMEMENT (repos haut >= 1 s avant toute prise en compte ; broche bloquee a l'etat bas > vlong + 3 s = desarmee) et diagnostic /load (btn_level, btn_low_ms, btn_armed). Cause : DMD1 rev 3.0 SANS bouton cable redemarrait a chaque enregistrement (A/B mesure par HTTP : bouton desactive = 0 redemarrage sur 3 sequences pause + save ; reactive = redemarrage immediat). FW_VERSION_NUM 332 -> 333.
 // v332 - 2026-10-14 - safe-modify - DIAGNOSTIC DES REDEMARRAGES : tous les ESP.restart() passent par rbRestart(tag) ; le tag (fichier:ligne) est garde en memoire RTC et ajoute a boot_reason (GET /load) -> « SW (ESP.restart()) via web:6719 ». Cause : le DMD redemarre a l'enregistrement de TOUTES les pages (relevé du 14/10) alors que /save ne le demande jamais. FW_VERSION_NUM 331 -> 332.
 // v331 - 2026-10-14 - safe-modify - DIAGNOSTIC SANS SERIE : GET /load expose boot_reason (cause du dernier reset : POWERON, SW, PANIC, INT_WDT, TASK_WDT, BROWNOUT...) et uptime_s ; la liaison serie du PC est souvent inutilisable (pilote : fin de ligne repetee en boucle). FW_VERSION_NUM 330 -> 331.
 // v330 - 2026-10-14 - safe-modify - PLAFOND DES SYSTEMES 160 -> 100 (demande utilisateur : liberer ~4,2 Ko de heap) et TRACABLE : un seul reglage RB_MAX_SYSTEMS (SYS_CACHE_MAX et GAMES_IDX_MAX en derivent, static_assert avec BUCKET_CACHE_MAX), historique 300 -> 160 -> 100 et procedure pour le remonter dans le commentaire du reglage, journaux « [SYSMAX] plafond=... systemes en cache=... » au boot et « [SYSMAX] ATTENTION : cache tronque » si la collection depasse le plafond. FW_VERSION_NUM 329 -> 330.
@@ -11558,7 +11559,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 332
+#define FW_VERSION_NUM 333
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -15020,12 +15021,25 @@ static void btnRunAction(int a)
   }
 }
 
+// v333 -- diagnostic : niveau lu sur la broche et duree de l'appui en cours (GET /load : btn_level, btn_low_ms, btn_armed)
+volatile int g_btnLevel = -1; volatile unsigned long g_btnLowMs = 0; volatile bool g_btnArmed = false; volatile unsigned long g_btnLowSince = 0;
 static void pollPhysicalButton()
 {
-  if (!btnEnabled) return;
+  if (!btnEnabled) { g_btnArmed = false; return; }
   static bool s_init = false;
   if (!s_init) { pinMode(btnPin, INPUT_PULLUP); s_init = true; }
   const unsigned long now = millis();
+  // v333 -- ARMEMENT : un bouton absent / une broche tenue a l'etat bas par le materiel (DMD1 rev 3.0 sans bouton : redemarrage a chaque enregistrement, action « tres long » = redemarrer) ne doit
+  // JAMAIS declencher d'action. Le bouton n'est pris en compte qu'apres 1 s CONTINUE a l'etat haut (repos) ; une broche restee basse > 3 s apres un appui est declaree bloquee et desarmee jusqu'au prochain repos.
+  {
+    const int lv = digitalRead(btnPin); g_btnLevel = lv;
+    if (lv == LOW) { if (g_btnLowSince == 0) g_btnLowSince = now; g_btnLowMs = now - g_btnLowSince; } else { g_btnLowSince = 0; g_btnLowMs = 0; }
+    static unsigned long s_highSince = 0;
+    if (lv == HIGH) { if (s_highSince == 0) s_highSince = now; if (!g_btnArmed && now - s_highSince >= 1000) { g_btnArmed = true; Serial.println("[BTN] arme (repos haut >= 1 s)"); } }
+    else s_highSince = 0;
+    if (g_btnArmed && lv == LOW && g_btnLowMs > (unsigned long)btnVLongMs + 3000UL) { g_btnArmed = false; Serial.println("[BTN] broche bloquee a l'etat bas : desarme"); }
+    if (!g_btnArmed) return;
+  }
   static bool s_stable = false;          // etat anti-rebondi (true = appuye)
   static bool s_raw = false;
   static unsigned long s_rawSince = 0, s_pressAt = 0, s_releaseAt = 0;
