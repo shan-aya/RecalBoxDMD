@@ -14,6 +14,15 @@ DST = ROOT / "web_config_html_gz.h"
 src = SRC.read_text(encoding="utf-8")
 
 
+# v335+ -- fichiers PARTAGES (web_shared/), servis a part avec cache navigateur longue duree ; le hash du contenu remplace @@CFGCSS@@ dans les pages
+import hashlib
+SHARED_DIR = ROOT / "web_shared"
+CFG_CSS = (SHARED_DIR / "cfg.css").read_bytes().replace(b"\r\n", b"\n")
+CFG_CSS_HASH = hashlib.sha1(CFG_CSS).hexdigest()[:8]
+CFG_JS = (SHARED_DIR / "cfg.js").read_bytes().replace(b"\r\n", b"\n")
+CFG_JS_HASH = hashlib.sha1(CFG_JS).hexdigest()[:8]
+
+
 def extract(name):
     pat = re.compile(
         r'static const char ' + re.escape(name) + r'\[\] PROGMEM = R"rawliteral\((.*?)\)rawliteral";',
@@ -22,7 +31,7 @@ def extract(name):
     m = pat.search(src)
     if not m:
         raise SystemExit(f"ERREUR: bloc {name} introuvable dans web_config.h")
-    return m.group(1)
+    return m.group(1).replace("@@CFGCSS@@", CFG_CSS_HASH).replace("@@CFGJS@@", CFG_JS_HASH)
 
 
 def to_c_array(data: bytes, name: str) -> str:
@@ -63,6 +72,10 @@ for name in page_names:
         raise SystemExit(f"ERREUR: {name} = {len(gz)} octets gzip > budget {budget} (poids des pages web, voir DECISIONS.md)")
     parts.append(to_c_array(gz, f"{name}_GZ"))
 
+# fichiers partages
+parts.append(to_c_array(gzip.compress(CFG_CSS, compresslevel=9, mtime=0), "WEB_CFG_CSS_GZ"))
+parts.append(to_c_array(gzip.compress(CFG_JS, compresslevel=9, mtime=0), "WEB_CFG_JS_GZ"))
+
 out = [
     "// Fichier GENERE -- ne pas editer a la main.",
     "// Contenu HTML gzip-compresse des pages WEB_CONFIG_*_HTML (voir web_config.h).",
@@ -84,4 +97,6 @@ for name in page_names:
     if budget and len(gz) > budget:
         raise SystemExit(f"ERREUR: {name} = {len(gz)} octets gzip > budget {budget} (poids des pages web, voir DECISIONS.md)")
     print(f"{name}: {len(html)} octets -> gzip {len(gz)} octets")
+print(f"cfg.css: {len(CFG_CSS)} octets -> gzip {len(gzip.compress(CFG_CSS, compresslevel=9, mtime=0))} octets (hash {CFG_CSS_HASH})")
+print(f"cfg.js: {len(CFG_JS)} octets -> gzip {len(gzip.compress(CFG_JS, compresslevel=9, mtime=0))} octets (hash {CFG_JS_HASH})")
 print("Ecrit:", DST)

@@ -20,6 +20,12 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v339 - 2026-10-14 - safe-modify - MEMOIRE STATIQUE DES WIDGETS A LA DEMANDE : cause de « Impossible de charger la config » = statique > ~90 Ko (v296 90,2 Ko bon ; 1c0ae168 93,6 Ko mauvais ; v338 97,9 Ko), DECISIONS.md 3.20. Liquide (3 Ko) sur le tas avec liberation automatique, lave s_lvBalls (2,7 Ko) et compte a rebours s_cdPts (0,8 Ko) alloues au 1er usage et liberes par decoScratchRelease() en fin de widget et a l'ouverture du mode config, citations / meteo (3 Ko) sur la pile. FW_VERSION_NUM 338 -> 339.
+// v338 - 2026-10-14 - safe-modify - PATIENCE DES PAGES : le DMD a des episodes de 15 a 20 s ou il n'emet plus (mesure serie : 4 a 9 tentatives /load echouent d'affilee puis tout repart) ; cfg.js : 8 tentatives GET espacees de 1,2 s ; delais de /load et /lang des pages 15 s -> 45 s. Mesure Chrome headless : v336 ~97 % d'echecs, v337 (file d'attente) 3 pages sur 36 en erreur. FW_VERSION_NUM 337 -> 338.
+// v337 - 2026-10-14 - safe-modify - FILE D'ATTENTE DES REQUETES DES PAGES (web_shared/cfg.js, route /cfg.js) : le serveur du DMD ne traite qu'une connexion a la fois et Chrome en ouvre jusqu'a 6 (mesure : 6 requetes simultanees = 13 echecs sur 30, 1 seule = 0 sur 5 ; avec Chrome headless 39 envois JSON sur 40 abandonnes). cfg.js passe les GET (et POST /dmd-pause) un par un, avec 4 tentatives pour les GET ; icone vide pour supprimer /favicon.ico. Diagnostic tcpSendAll (errno) conserve. FW_VERSION_NUM 336 -> 337.
+// v336 - 2026-10-14 - safe-modify - MISE EN COMMUN DES PAGES, ETAPE 1 : feuille CSS partagee /cfg.css (web_shared/cfg.css, 30 regles) servie a part, cache navigateur 1 an, URL versionnee par hash du contenu (@@CFGCSS@@ remplace au build par tools/gen_web_config_gz.py) ; sendGzipHtml() -> sendGzipAsset(type, cache). Reste en ligne : *, body, ecran de chargement. FW_VERSION_NUM 335 -> 336.
+// v335 - 2026-10-14 - safe-modify - CONNEXIONS VIDES DU NAVIGATEUR : le WebServer (mono-connexion) gardait une connexion sans donnees 5000 ms (HTTP_MAX_DATA_WAIT) ; mesure : ~6 s par connexion vide, /load > 12 s avec 2 connexions vides, echec a 4 (preconnect de Chrome). Patch du core (tools/vendored_patches/webserver_watchdog_fix/apply.ps1, 3e bloc) : 600 ms. FW_VERSION_NUM 334 -> 335.
+// v334 - 2026-10-14 - safe-modify - REPONSES JSON BORNEES : /load et les 7 autres reponses JSON passent par sendJsonBounded() (blocs de 1 Ko, abandon par RST apres 2 s sans progres) au lieu de webServer->send() dont le write() reessaie 10 x select(1 s) et GELAIT loop() ~19 s apres chaque /load (serie 14/10 : « load: 17ms » puis 19 s sans LOOPDIAG, DMD1 et DMD2). FW_VERSION_NUM 333 -> 334.
 // v333 - 2026-10-14 - safe-modify - BOUTON PHYSIQUE : ARMEMENT (repos haut >= 1 s avant toute prise en compte ; broche bloquee a l'etat bas > vlong + 3 s = desarmee) et diagnostic /load (btn_level, btn_low_ms, btn_armed). Cause : DMD1 rev 3.0 SANS bouton cable redemarrait a chaque enregistrement (A/B mesure par HTTP : bouton desactive = 0 redemarrage sur 3 sequences pause + save ; reactive = redemarrage immediat). FW_VERSION_NUM 332 -> 333.
 // v332 - 2026-10-14 - safe-modify - DIAGNOSTIC DES REDEMARRAGES : tous les ESP.restart() passent par rbRestart(tag) ; le tag (fichier:ligne) est garde en memoire RTC et ajoute a boot_reason (GET /load) -> « SW (ESP.restart()) via web:6719 ». Cause : le DMD redemarre a l'enregistrement de TOUTES les pages (relevé du 14/10) alors que /save ne le demande jamais. FW_VERSION_NUM 331 -> 332.
 // v331 - 2026-10-14 - safe-modify - DIAGNOSTIC SANS SERIE : GET /load expose boot_reason (cause du dernier reset : POWERON, SW, PANIC, INT_WDT, TASK_WDT, BROWNOUT...) et uptime_s ; la liaison serie du PC est souvent inutilisable (pilote : fin de ligne repetee en boucle). FW_VERSION_NUM 330 -> 331.
@@ -5764,6 +5770,7 @@ void requestClockPreview(const String &arg)
 // signature, d'ou cette declaration manuelle.
 static bool showClock(int forceTheme = -2);
 static bool decoRunWidget(int id, bool preview);   // v267 -- definie avec runDecoSequence()
+static void decoScratchRelease();   // v339
 
 #define MQTT_LOG_SIZE 10
 struct MqttLogEntry { String topic; String msg; unsigned long ts; };
@@ -7591,6 +7598,7 @@ void webDmdPause(const String &msg, uint16_t color)
   if (nextGifFile) { nextGifFile.close(); nextGifFile = File(); }
   nextGifPath = ""; freeBigramAll(); displayedMaskSysName = "";
   g_configDmdDirty = true;
+  decoScratchRelease();   // v339 : mode config = tampons de widgets liberes (RAM pour le reseau)
 
   g_sdOpInProgress = true;
   currentMode = MODE_CONFIG;
@@ -11559,7 +11567,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 333
+#define FW_VERSION_NUM 339
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11876,7 +11884,7 @@ static inline void clkPx(int x, int y, uint16_t c)   // ecrit un pixel de fond e
 // plus l'huile chauffe, plus la cire est molle et elastique (flottabilite plus forte, excroissances plus hautes avant rupture, pincements plus frequents). Rendu : champ de metaballs
 // calcule ligne par ligne (aucun tampon d'image) ; huile = fond degrade, cire = degrade bord -> coeur -> blanc.
 // ==================================================================
-static LavaBall s_lvBalls[170]; static int s_lvN = 0;
+static LavaBall *s_lvBalls = nullptr; static int s_lvN = 0;   // v339 : alloue au 1er lavaBuild(), libere par decoScratchRelease() (2,7 Ko de statique en moins)
 static void lavaInit(void *Lv, const uint8_t *oil, const uint8_t *wax)   // void * : l'IDE Arduino genere les prototypes avant les structures
 {
   LavaSt *L = (LavaSt *)Lv;
@@ -11929,11 +11937,12 @@ static void lavaStep(void *Lv, float tg, float t)
       L->pool -= b.r * b.r * 0.06f; if (L->pool < 0) L->pool = 0; break;
     }
   }
-}static void lavaAdd(float x, float y, float rv) { if (s_lvN < 170) { LavaBall &q = s_lvBalls[s_lvN++]; q.R = rv * 1.57f; q.R2 = q.R * q.R; q.x = x; q.y = y; } }
+}static void lavaAdd(float x, float y, float rv) { if (s_lvBalls && s_lvN < 170) { LavaBall &q = s_lvBalls[s_lvN++]; q.R = rv * 1.57f; q.R2 = q.R * q.R; q.x = x; q.y = y; } }
 static void lavaBuild(const void *Lv, float tg, float t)
 {
   const LavaSt *L = (const LavaSt *)Lv;
-  s_lvN = 0;
+  if (!s_lvBalls) s_lvBalls = (LavaBall *)malloc(170 * sizeof(LavaBall));
+  s_lvN = 0; if (!s_lvBalls) return;   // pas de tas : champ vide plutot qu'un plantage
   for (int xk = 0; xk <= 128; xk += 10) lavaAdd((float)xk, 34.2f - 1.2f * tg * sinf(0.7f * t + xk * 0.15f), 7.0f + L->pool * 0.5f);   // bassin de cire (ondule quand il chauffe)
   for (int i = 0; i < 7; i++) {
     const LavaBlob &b = L->b[i]; if (!b.alive) continue;
@@ -13359,8 +13368,13 @@ static const LiquidType LQT[6] = {
 static bool decoAmbLiquid(unsigned long durMs, bool preview)
 {
   const int W = 128, H = 32, SUB = 6, ND = 10;
-  static float h[W], hn[W], q[W - 1], r[W], rv[W]; static int16_t topq[W];
-  static float dpx[ND], dpy[ND], dvx[ND], dvy[ND]; static bool dal[ND]; static int16_t dox[ND], doy[ND];
+  // v339 -- tableaux sur le TAS pendant le widget seulement (3 Ko de statique permanent en moins : au-dela de ~90 Ko de statique l'envoi TCP du serveur web echoue, DECISIONS.md 3.20)
+  struct LiqBuf { float h[W], hn[W], q[W - 1], r[W], rv[W]; int16_t topq[W]; float dpx[ND], dpy[ND], dvx[ND], dvy[ND]; bool dal[ND]; int16_t dox[ND], doy[ND]; };
+  LiqBuf *lb = (LiqBuf *)malloc(sizeof(LiqBuf));
+  if (!lb) { Serial.println("[DECO] liquide : tas insuffisant, widget saute"); return true; }
+  struct LiqFree { void *p; ~LiqFree() { free(p); } } lbFree = { lb };   // liberation automatique a TOUTE sortie de la fonction
+  float (&h)[W] = lb->h; float (&hn)[W] = lb->hn; float (&q)[W - 1] = lb->q; float (&r)[W] = lb->r; float (&rv)[W] = lb->rv; int16_t (&topq)[W] = lb->topq;
+  float (&dpx)[ND] = lb->dpx; float (&dpy)[ND] = lb->dpy; float (&dvx)[ND] = lb->dvx; float (&dvy)[ND] = lb->dvy; bool (&dal)[ND] = lb->dal; int16_t (&dox)[ND] = lb->dox; int16_t (&doy)[ND] = lb->doy;
   static int s_lastLq = -1;
   int ti; do { ti = (int)random(0, 6); } while (ti == s_lastLq); s_lastLq = ti;
   const LiquidType &L = LQT[ti];
@@ -13746,7 +13760,7 @@ static bool decoWeatherFetch()
            decoLat, decoLon);
   if (rl <= 0 || rl >= (int)sizeof(req)) { Serial.println("[WX] requete tronquee (" + String(rl) + " o)"); c.stop(); return false; }
   c.print(req);
-  static char buf[1100]; size_t n = 0;
+  char buf[1100]; size_t n = 0;   // v339 : plus statique (1,1 Ko de statique en moins)
   while (millis() - t0 < 3500 && (c.connected() || c.available()) && n < sizeof(buf) - 1) {
     const int a = c.available();
     if (a > 0) { const int r = c.read((uint8_t *)buf + n, (a < (int)(sizeof(buf) - 1 - n)) ? a : (int)(sizeof(buf) - 1 - n)); if (r > 0) n += (size_t)r; }
@@ -14048,7 +14062,7 @@ static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn)
 {
   if (ESP.getMaxAllocHeap() < 12000) return false;
   const String lang = decoQuoteLangOk(uiLanguage) ? uiLanguage : String("fr");
-  static char names[24][26]; static int sizes[24];
+  char names[24][26]; int sizes[24];   // v339 : plus statiques
   int n = decoQuoteList(lang, names, sizes, 24);
   if (n == 0) { decoQuotesRestore(lang); n = decoQuoteList(lang, names, sizes, 24); }   // 1er lancement : themes d'origine
   if (n == 0) return false;
@@ -14061,7 +14075,7 @@ static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn)
   File f = SD.open(path.c_str());
   if (!f) return false;
   const uint32_t sz = f.size();
-  static char line[330];
+  char line[330];   // v339 : plus statique
   bool ok = false;
   for (int attempt = 0; attempt < 6 && !ok && sz > 0; attempt++) {
     uint32_t off = (sz > 1) ? (uint32_t)random(0, (long)sz) : 0;
@@ -14258,7 +14272,7 @@ static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
   const bool quiz = g_quoteQuiz;
   decoQuoteBgLoad();   // v308 : fond d'image du theme (et sa fenetre de texte) AVANT la mise en lignes
   const int XO = quiz ? 14 : g_qX0, XE = g_qX1, WMAX = quiz ? 110 : (g_qX1 - g_qX0 - (g_qX0 > 0 || g_qX1 < 128 ? 2 : 4));   // quiz : 14 px reserves a gauche pour l'icone ; fond a fenetre : on reste dans la partie utile
-  static char Q[240], S[80], lines[16][40]; static uint8_t widths[16]; int n = 0;
+  char Q[240], S[80], lines[16][40]; uint8_t widths[16]; int n = 0;   // v339 : plus statiques (1 Ko de statique en moins)
   strncpy(Q, qIn, sizeof(Q) - 1); Q[sizeof(Q) - 1] = 0; for (char *c = Q; *c; c++) *c = (char)toupper((unsigned char)*c);
   strncpy(S, suiteIn ? suiteIn : "", sizeof(S) - 1); S[sizeof(S) - 1] = 0; for (char *c = S; *c; c++) *c = (char)toupper((unsigned char)*c);
   auto wrap = [&](const char *t) {
@@ -14610,10 +14624,12 @@ static void skyTri(Adafruit_GFX &g, int x, int y, bool up, uint16_t col)   // pe
 // -- compte a rebours --
 struct SkyCdCtx { long days; char name[16]; char ds[8]; };
 struct CdPt { float x, y, vx, vy; uint8_t life; uint16_t col; };
-static CdPt s_cdPts[40]; static int s_cdNextBurst = 8;
+static CdPt *s_cdPts = nullptr; static int s_cdNextBurst = 8;   // v339 : alloue au 1er affichage, libere par decoScratchRelease() (0,8 Ko de statique en moins)
 static void skyCountFg(Adafruit_GFX &g, int f, void *ctx)
 {
   const SkyCdCtx *c = (const SkyCdCtx *)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  if (!s_cdPts) s_cdPts = (CdPt *)calloc(40, sizeof(CdPt));
+  if (!s_cdPts) return;
   if (f == 0 && g_skyPass == 0) { for (int i = 0; i < 40; i++) s_cdPts[i].life = 0; s_cdNextBurst = 8; }
   skyText(g, 3, 1, 1, display->color565(240, 240, 245), c->name);
   skyText(g, 125 - 5 * 6, 1, 1, display->color565(190, 190, 205), c->ds);
@@ -14814,7 +14830,15 @@ static void skyRbwHlFg(Adafruit_GFX &g, int f, void *ctx)
   skyText(g, 86, 24, 1, g_rbw.hs[4] > '0' ? display->color565(255, 150, 60) : ct, b);
 }
 // Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
-static bool decoRunWidget(int id, bool preview)
+// v339 -- tampons de widgets alloues A LA DEMANDE : liberes a la fin de CHAQUE widget et a l'ouverture du mode config (statiques permanents = seuil reseau, DECISIONS.md 3.20)
+static void decoScratchRelease()
+{
+  s_lvN = 0; if (s_lvBalls) { LavaBall *p = s_lvBalls; s_lvBalls = nullptr; free(p); }
+  if (s_cdPts) { CdPt *p = s_cdPts; s_cdPts = nullptr; free(p); }
+}
+static bool decoRunWidgetImpl(int id, bool preview);
+static bool decoRunWidget(int id, bool preview) { const bool r = decoRunWidgetImpl(id, preview); decoScratchRelease(); return r; }
+static bool decoRunWidgetImpl(int id, bool preview)
 {
   if (!display) return true;
   if (!preview && g_sdOpInProgress) return false;
@@ -14850,7 +14874,7 @@ static bool decoRunWidget(int id, bool preview)
   }
   if (id == 4) return decoRunAmbiance(preview);
   if (id == 7) {
-    static char qt[240], qs[80];
+    char qt[240], qs[80];   // v339 : plus statiques
     const int cnt = decoDur[7] < 1 ? 1 : (decoDur[7] > 10 ? 10 : decoDur[7]);   // v298 : la « duree » du widget = nombre de citations d'affilee (1 par defaut)
     for (int k = 0; k < cnt; k++) {
       if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) { Serial.println("[DECO] citations : aucun theme / aucune citation, widget saute"); return true; }

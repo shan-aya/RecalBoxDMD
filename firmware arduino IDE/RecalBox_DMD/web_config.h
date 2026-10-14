@@ -976,6 +976,7 @@ extern String playlistName;
 extern bool   playlistRandom;
 extern String recalboxIP;
 extern String g_bootReason;
+static void sendJsonBounded(const String &json);   // v334
 extern volatile int g_btnLevel; extern volatile unsigned long g_btnLowMs; extern volatile bool g_btnArmed;
 void rbRestart(const char *tag);
 bool cfgCommitTmp();
@@ -1121,6 +1122,9 @@ static const char WEB_CONFIG_MENU_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
@@ -1129,42 +1133,24 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padd
 .tagline{text-align:center;color:#aaa;font-size:13px;margin:0 0 14px}
 .fwbox{text-align:center;color:#9ca3af;font-size:13px;margin:-6px 0 12px}
 .fwbox b{color:#ffd146}
-.otabtn{margin:8px 6px 4px 0;padding:8px 14px;border-radius:6px;border:1px solid #ffd146;background:#ffd146;color:#1b1b1b;font-weight:bold;cursor:pointer}.otabtn:disabled{opacity:.6;cursor:default}
+.otabtn{margin:8px 6px 4px 0;padding:8px 14px;border-radius:6px;border:1px solid #ffd146;background:#ffd146;color:#1b1b1b;font-weight:bold;cursor:pointer}
+.otabtn:disabled{opacity:.6;cursor:default}
 .fwnew{margin-top:6px;padding:8px 10px;border-radius:6px;background:#3a2410;border:1px solid #7a4a12;color:#ffcf8a}
 .fwnew a{color:#ffd146;font-weight:700}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
 .continue{display:none;text-align:center;padding:12px;border-radius:8px;background:#0f766e;color:#ecfeff;font-weight:700;text-decoration:none;margin-bottom:12px}
 .menu{display:grid;gap:10px}
 .btn{display:block;padding:12px 14px;border-radius:8px;background:#0f3460;color:#eee;font-weight:600;text-decoration:none;text-align:center}
 .btn:hover{background:#16478a}
 .small{font-size:12px;color:#9ca3af;margin-top:10px;text-align:center}
 h2{color:#8ab4f8;font-size:15px;margin:0 0 10px;border-left:3px solid #8ab4f8;padding-left:8px}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
 .row input{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
 .featinfo{flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:#0f3460;color:#8ab4f8;text-align:center;line-height:20px;font-size:13px;font-weight:bold;cursor:pointer;margin-left:8px;margin-right:8px}
 #featInfoBackdrop{pointer-events:none}
 #featInfoBackdrop .help-box{pointer-events:auto}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
 .hbtn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .desc{font-size:12px;color:#aaa;margin-bottom:8px}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
-#helpLink{position:absolute;top:14px;right:75px;font-size:13px;color:#8ab4f8;text-decoration:underline;cursor:pointer}
-.help-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:16px}
-.help-backdrop.show{display:flex}
-.help-box{background:#16213e;border-radius:8px;padding:20px;max-width:520px;max-height:85vh;overflow-y:auto;position:relative;text-align:left}
-.help-box h2{color:#ffd146;font-size:16px;margin:0 22px 10px 0}
-.help-box h3{color:#8ab4f8;font-size:14px;margin:14px 0 6px}
-.help-box p{font-size:13px;line-height:1.5;margin:0 0 8px}
-.help-box ul{margin:0 0 8px 18px;font-size:13px;line-height:1.5}
-.help-close{position:absolute;top:10px;right:14px;background:none;border:none;color:#aaa;font-size:22px;cursor:pointer;line-height:1}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
 @keyframes pgspin{to{transform:rotate(360deg)}}
@@ -1413,7 +1399,7 @@ function checkFwOnline(){
   fetchTimeout('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json',{cache:'no-store'},6000).then(function(r){return r.json();}).then(function(m){_fwLatest=String((m&&m.version)||'');_scrLatest=String((m&&m.scripts)||'');renderFw();}).catch(function(){});
 }
 function loadDisplay(){
-  return fetchTimeout('/load',{},15000).catch(function(){return fetchTimeout('/load',{},15000);}).then(function(r){return r.json();}).then(function(d){
+  return fetchTimeout('/load',{},45000).catch(function(){return fetchTimeout('/load',{},45000);}).then(function(r){return r.json();}).then(function(d){
     const hd=loadHomeDraft();
     const hv=function(k,dv){return (hd&&hd[k]!==undefined&&hd[k]!=='')?hd[k]:dv;};
     const b=Math.max(0,Math.min(100,parseInt(hv('brightness',d.brightness||50),10)));
@@ -1458,19 +1444,13 @@ static const char WEB_CONFIG_BASIC_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Affichage</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
 h2{color:#8ab4f8;font-size:15px;margin:0 0 10px;border-left:3px solid #8ab4f8;padding-left:8px}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
 .featcol{display:flex;align-items:center;gap:4px;font-size:12px;color:#ccc;margin-right:16px}
 .featcol input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;margin:0}
 .featinfo{flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:#0f3460;color:#8ab4f8;text-align:center;line-height:20px;font-size:13px;font-weight:bold;cursor:pointer;margin-left:8px;margin-right:8px}
@@ -1478,25 +1458,9 @@ h2{color:#8ab4f8;font-size:15px;margin:0 0 10px;border-left:3px solid #8ab4f8;pa
 #featInfoBackdrop .help-box{pointer-events:auto}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
 .desc{font-size:12px;color:#aaa;margin-bottom:8px}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
-#helpLink{position:absolute;top:14px;right:75px;font-size:13px;color:#8ab4f8;text-decoration:underline;cursor:pointer}
-.help-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:16px}
-.help-backdrop.show{display:flex}
-.help-box{background:#16213e;border-radius:8px;padding:20px;max-width:520px;max-height:85vh;overflow-y:auto;position:relative;text-align:left}
-.help-box h2{color:#ffd146;font-size:16px;margin:0 22px 10px 0}
-.help-box h3{color:#8ab4f8;font-size:14px;margin:14px 0 6px}
-.help-box p{font-size:13px;line-height:1.5;margin:0 0 8px}
-.help-box ul{margin:0 0 8px 18px;font-size:13px;line-height:1.5}
-.help-close{position:absolute;top:10px;right:14px;background:none;border:none;color:#aaa;font-size:22px;cursor:pointer;line-height:1}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
 @keyframes pgspin{to{transform:rotate(360deg)}}
@@ -1804,7 +1768,7 @@ function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave
 // confirme en test reel le 2026-08-23 : 1er essai timeout, 2e reussi
 // immediatement) avant d'abandonner et d'afficher msg_load_error.
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function fetchLoadRetry(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json());}
+function fetchLoadRetry(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json());}
 function loadConfig(){const draft=loadDraft();return fetchLoadRetry().then(d=>{
   // v113 -- BUG REEL corrige : une chaine VIDE laissee dans le brouillon
   // (ex. un champ nombre momentanement vide pendant une frappe, sauvegarde
@@ -1835,7 +1799,7 @@ function loadConfig(){const draft=loadDraft();return fetchLoadRetry().then(d=>{
   if(draft)_formDirty=true; // reboot/reprise doivent quand meme avertir : la config.ini reelle n'a pas ce brouillon
 }).catch(()=>showMsg(tr('msg_load_error'),false));}
 localStorage.setItem('dmd_last_section','basic');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 document.getElementById('basicForm').addEventListener('input',()=>{_formDirty=true;saveDraft();});
 </script>
 <script src="/native.js"></script>
@@ -1862,26 +1826,17 @@ static const char WEB_CONFIG_PLAYLIST_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Playlist</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
 body.gen-busy .topnav a{pointer-events:none;opacity:.4}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
 h2{color:#8ab4f8;font-size:15px;margin:0 0 10px;border-left:3px solid #8ab4f8;padding-left:8px}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
 .btn-gen{background:#2d6a4f;color:#fff}
 .desc{font-size:12px;color:#aaa;margin-bottom:8px}
 .dirs{margin:8px 0;max-height:220px;overflow-y:auto}
@@ -1889,20 +1844,7 @@ h2{color:#8ab4f8;font-size:15px;margin:0 0 10px;border-left:3px solid #8ab4f8;pa
 .dirs label span.name{flex:1}
 .mini-row{display:flex;gap:8px;margin-bottom:8px}
 .mini-btn{padding:4px 10px;border:none;border-radius:4px;background:#1a6b9e;color:#fff;font-size:11px;cursor:pointer}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
-#helpLink{position:absolute;top:14px;right:75px;font-size:13px;color:#8ab4f8;text-decoration:underline;cursor:pointer}
-.help-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:16px}
-.help-backdrop.show{display:flex}
-.help-box{background:#16213e;border-radius:8px;padding:20px;max-width:520px;max-height:85vh;overflow-y:auto;position:relative;text-align:left}
-.help-box h2{color:#ffd146;font-size:16px;margin:0 22px 10px 0}
-.help-box h3{color:#8ab4f8;font-size:14px;margin:14px 0 6px}
-.help-box p{font-size:13px;line-height:1.5;margin:0 0 8px}
-.help-box ul{margin:0 0 8px 18px;font-size:13px;line-height:1.5}
-.help-close{position:absolute;top:10px;right:14px;background:none;border:none;color:#aaa;font-size:22px;cursor:pointer;line-height:1}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
 @keyframes pgspin{to{transform:rotate(360deg)}}
@@ -2233,7 +2175,7 @@ async function generatePlaylist(){
 // (page Affichage) -- meme fix duplique ici (gel reseau du DMD => fetch qui
 // ne resout ni ne rejette jamais, .catch() existant inutile dans ce cas).
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function fetchLoadRetry(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json());}
+function fetchLoadRetry(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json());}
 function loadConfig(){const draft=loadDraft();return fetchLoadRetry().then(d=>{
   // v113 -- BUG REEL corrige : une chaine VIDE laissee dans le brouillon
   // (ex. un champ nombre momentanement vide pendant une frappe, sauvegarde
@@ -2251,7 +2193,7 @@ function loadConfig(){const draft=loadDraft();return fetchLoadRetry().then(d=>{
   if(draft)_formDirty=true;
 }).catch(()=>showMsg(tr('msg_load_error'),false));}
 localStorage.setItem('dmd_last_section','playlist');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).then(loadGenDirs).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).then(loadGenDirs).finally(hidePageLoadingOverlay);
 document.getElementById('playlistForm').addEventListener('input',()=>{_formDirty=true;saveDraft();});
 </script>
 <script src="/native.js"></script>
@@ -2266,43 +2208,21 @@ static const char WEB_CONFIG_NETWORK_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Wi-Fi</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
 h2{color:#8ab4f8;font-size:15px;margin:0 0 10px;border-left:3px solid #8ab4f8;padding-left:8px}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
 .desc{font-size:12px;color:#aaa;margin-bottom:8px}
 .featinfo{flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:#0f3460;color:#8ab4f8;text-align:center;line-height:20px;font-size:13px;font-weight:bold;cursor:pointer;margin-right:8px;display:inline-block}
 #featInfoBackdrop{pointer-events:none}
 #featInfoBackdrop .help-box{pointer-events:auto}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
-#helpLink{position:absolute;top:14px;right:75px;font-size:13px;color:#8ab4f8;text-decoration:underline;cursor:pointer}
-.help-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:16px}
-.help-backdrop.show{display:flex}
-.help-box{background:#16213e;border-radius:8px;padding:20px;max-width:520px;max-height:85vh;overflow-y:auto;position:relative;text-align:left}
-.help-box h2{color:#ffd146;font-size:16px;margin:0 22px 10px 0}
-.help-box h3{color:#8ab4f8;font-size:14px;margin:14px 0 6px}
-.help-box p{font-size:13px;line-height:1.5;margin:0 0 8px}
-.help-box ul{margin:0 0 8px 18px;font-size:13px;line-height:1.5}
-.help-close{position:absolute;top:10px;right:14px;background:none;border:none;color:#aaa;font-size:22px;cursor:pointer;line-height:1}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
 @keyframes pgspin{to{transform:rotate(360deg)}}
@@ -2539,7 +2459,7 @@ function scanWiFi(){
 // (page Affichage) -- meme fix duplique ici (gel reseau du DMD => fetch qui
 // ne resout ni ne rejette jamais, .catch() existant inutile dans ce cas).
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function fetchLoadRetry(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json());}
+function fetchLoadRetry(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json());}
 function loadConfig(){const draft=loadDraft();fetchLoadRetry().then(d=>{
   // v113 -- BUG REEL corrige : une chaine VIDE laissee dans le brouillon
   // (ex. un champ nombre momentanement vide pendant une frappe, sauvegarde
@@ -2567,7 +2487,7 @@ function loadConfig(){const draft=loadDraft();fetchLoadRetry().then(d=>{
   if(draft)_formDirty=true; // reboot/reprise doivent quand meme avertir : la config.ini reelle n'a pas ce brouillon
 }).catch(()=>showMsg(tr('msg_load_error'),false));}
 localStorage.setItem('dmd_last_section','network');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}loadConfig();}).catch(()=>{applyLang();loadConfig();}).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}loadConfig();}).catch(()=>{applyLang();loadConfig();}).finally(hidePageLoadingOverlay);
 document.getElementById('networkForm').addEventListener('input',()=>{_formDirty=true;saveDraft();});
 </script>
 <script src="/native.js"></script>
@@ -2582,40 +2502,16 @@ static const char WEB_CONFIG_CLOCK_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Horloge</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
-.row input[type=color]{flex:0 0 60px;padding:2px}
-.hint{flex:0 0 calc(100% - 150px);font-size:11px;color:#666;margin-top:2px;margin-left:150px}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
-#helpLink{position:absolute;top:14px;right:75px;font-size:13px;color:#8ab4f8;text-decoration:underline;cursor:pointer}
-.help-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:16px}
-.help-backdrop.show{display:flex}
-.help-box{background:#16213e;border-radius:8px;padding:20px;max-width:520px;max-height:85vh;overflow-y:auto;position:relative;text-align:left}
-.help-box h2{color:#ffd146;font-size:16px;margin:0 22px 10px 0}
-.help-box h3{color:#8ab4f8;font-size:14px;margin:14px 0 6px}
-.help-box p{font-size:13px;line-height:1.5;margin:0 0 8px}
-.help-box ul{margin:0 0 8px 18px;font-size:13px;line-height:1.5}
-.help-close{position:absolute;top:10px;right:14px;background:none;border:none;color:#aaa;font-size:22px;cursor:pointer;line-height:1}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
 @keyframes pgspin{to{transform:rotate(360deg)}}
@@ -2860,7 +2756,7 @@ function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave
 // clock_interval/clock_duration restes a 0 en config.ini faute d'avoir pu
 // etre corriges via un formulaire jamais rempli).
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function fetchLoadRetry(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json());}
+function fetchLoadRetry(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json());}
 function loadConfig(){const draft=loadDraft();fetchLoadRetry().then(d=>{
   // v113 -- BUG REEL corrige : une chaine VIDE laissee dans le brouillon
   // (ex. un champ nombre momentanement vide pendant une frappe, sauvegarde
@@ -2888,7 +2784,7 @@ function loadConfig(){const draft=loadDraft();fetchLoadRetry().then(d=>{
   
 }).catch(()=>showMsg(tr('msg_load_error'),false));}
 localStorage.setItem('dmd_last_section','deco');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}loadConfig();}).catch(()=>{applyLang();loadConfig();}).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}loadConfig();}).catch(()=>{applyLang();loadConfig();}).finally(hidePageLoadingOverlay);
 document.getElementById('clockForm').addEventListener('input',()=>{_formDirty=true;saveDraft();});
 </script>
 <script src="/native.js"></script>
@@ -2903,40 +2799,16 @@ static const char WEB_CONFIG_BUTTON_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Bouton</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
-.row input[type=color]{flex:0 0 60px;padding:2px}
-.hint{flex:0 0 calc(100% - 150px);font-size:11px;color:#666;margin-top:2px;margin-left:150px}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
-#helpLink{position:absolute;top:14px;right:75px;font-size:13px;color:#8ab4f8;text-decoration:underline;cursor:pointer}
-.help-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:16px}
-.help-backdrop.show{display:flex}
-.help-box{background:#16213e;border-radius:8px;padding:20px;max-width:520px;max-height:85vh;overflow-y:auto;position:relative;text-align:left}
-.help-box h2{color:#ffd146;font-size:16px;margin:0 22px 10px 0}
-.help-box h3{color:#8ab4f8;font-size:14px;margin:14px 0 6px}
-.help-box p{font-size:13px;line-height:1.5;margin:0 0 8px}
-.help-box ul{margin:0 0 8px 18px;font-size:13px;line-height:1.5}
-.help-close{position:absolute;top:10px;right:14px;background:none;border:none;color:#aaa;font-size:22px;cursor:pointer;line-height:1}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
 @keyframes pgspin{to{transform:rotate(360deg)}}
@@ -3109,7 +2981,7 @@ function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave
 // clock_interval/clock_duration restes a 0 en config.ini faute d'avoir pu
 // etre corriges via un formulaire jamais rempli).
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function fetchLoadRetry(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json());}
+function fetchLoadRetry(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json());}
 function loadConfig(){fetchLoadRetry().then(d=>{
   document.getElementById('btn_enabled').checked=(d.btn_enabled==='1');
   document.getElementById('btn_pin').value=d.btn_pin||'21';
@@ -3121,7 +2993,7 @@ function loadConfig(){fetchLoadRetry().then(d=>{
   document.getElementById('btn_vlong_ms').value=d.btn_vlong_ms||'10000';
 }).catch(()=>showMsg(tr('msg_load_error'),false));}
 localStorage.setItem('dmd_last_section','button');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}loadConfig();}).catch(()=>{applyLang();loadConfig();}).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}loadConfig();}).catch(()=>{applyLang();loadConfig();}).finally(hidePageLoadingOverlay);
 document.getElementById('btnForm').addEventListener('input',()=>{_formDirty=true;});
 </script>
 <script src="/native.js"></script>
@@ -3136,40 +3008,29 @@ static const char WEB_CONFIG_DECO_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Widgets & Horloge</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
-.row input[type=color]{flex:0 0 60px;padding:2px}
-.hint{flex:0 0 calc(100% - 150px);font-size:11px;color:#666;margin-top:2px;margin-left:150px}
 .wrow select,.wrow input[type=number]{height:34px;padding:0 10px;font-size:13px;min-width:0;box-sizing:border-box}
-.wsel{flex:0 0 150px!important}.wnum{flex:0 0 64px!important;margin-left:8px}
+.wsel{flex:0 0 150px!important}
+.wnum{flex:0 0 64px!important;margin-left:8px}
 .wact{flex:1 1 200px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:8px}
 .wb{height:34px;padding:0 12px;display:inline-flex;align-items:center;font-size:13px;font-weight:bold;text-decoration:none;border-radius:6px;border:1px solid #555;background:#555;color:#fff;cursor:pointer;box-sizing:border-box;white-space:nowrap}
 .wcol{display:none;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:space-between;align-self:flex-end;width:150px;margin:0;white-space:nowrap}
-.acol{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:none;width:150px}.acol .wsel{flex:none!important;width:150px}
-.wcol .cl{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#aaa;white-space:nowrap}.wcol .wb{height:34px;padding:0 10px;font-size:12px;justify-content:center}
+.acol{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:none;width:150px}
+.acol .wsel{flex:none!important;width:150px}
+.wcol .cl{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#aaa;white-space:nowrap}
+.wcol .wb{height:34px;padding:0 10px;font-size:12px;justify-content:center}
 .wcol input[type=color]{flex:none!important;width:38px;min-width:0!important;height:34px;padding:2px;margin:0}
-.wrow.top{align-items:flex-start}.wamb select{flex:none!important;width:150px}
+.wrow.top{align-items:flex-start}
+.wamb select{flex:none!important;width:150px}
 .wgap{height:1px;background:#2a3b66;margin:18px 0 20px}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
@@ -3333,12 +3194,12 @@ function saveDeco(){
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function loadQT(){fetch('/quotes-list?lang='+currentLang).then(r=>r.json()).then(function(L){QT=L.map(function(x){return x.n;});buildRows();}).catch(function(){});}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function loadConfig(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json()).then(d=>{D=d;
+function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{D=d;
   WIDGETS.forEach(function(id){V['deco_mode_'+id]=d['deco_mode_'+id]||'0';V['deco_dur_'+id]=d['deco_dur_'+id]||'8';});
   Object.keys(GK).forEach(function(k){let v=d[k];if(v===undefined||v==='')v=GK[k];if((k==='clock_interval'||k==='clock_interval_min')&&!(Number(v)>=1))v=GK[k];V[k]=v;});
   render();loadQT();}).catch(()=>msgLocal(tr('load_err'),false));}
 localStorage.setItem('dmd_last_section','deco');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
 <script src="/native.js"></script>
 </body>
@@ -3352,30 +3213,15 @@ static const char WEB_CONFIG_PLACE_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Lieu</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
-.row input[type=color]{flex:0 0 60px;padding:2px}
-.hint{flex:0 0 calc(100% - 150px);font-size:11px;color:#666;margin-top:2px;margin-left:150px}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
@@ -3462,12 +3308,12 @@ function savePlace(){
 }
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function loadConfig(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json()).then(d=>{
+function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{
   $('deco_place').value=d.deco_place||'';$('deco_lat').value=d.deco_lat||'';$('deco_lon').value=d.deco_lon||'';
   if(d.clock_tz)$('clock_tz').value=d.clock_tz;
 }).catch(()=>msgLocal(tr('load_err'),false));}
 localStorage.setItem('dmd_last_section','deco');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
 <script src="/native.js"></script>
 </body>
@@ -3481,30 +3327,15 @@ static const char WEB_CONFIG_EVENTS_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Événements</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
-.row input[type=color]{flex:0 0 60px;padding:2px}
-.hint{flex:0 0 calc(100% - 150px);font-size:11px;color:#666;margin-top:2px;margin-left:150px}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
@@ -3594,13 +3425,13 @@ function saveEv(){
 }
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function loadConfig(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json()).then(d=>{
+function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{
   E=[];for(let i=1;i<=N;i++){const p=String(d['deco_ev_'+i]||'').split('|');E.push({n:p[0]||'',d:p[1]||'',y:p[2]==='1'});}
   build();
 }).catch(()=>msgLocal(tr('load_err'),false));}
 for(let i=0;i<N;i++)E.push({n:'',d:'',y:false});
 localStorage.setItem('dmd_last_section','deco');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
 <script src="/native.js"></script>
 </body>
@@ -3614,30 +3445,15 @@ static const char WEB_CONFIG_CLOCKCOLORS_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Couleurs des horloges</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
-.row input[type=color]{flex:0 0 60px;padding:2px}
-.hint{flex:0 0 calc(100% - 150px);font-size:11px;color:#666;margin-top:2px;margin-left:150px}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
@@ -3728,7 +3544,7 @@ function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('
 function stopPrev(){try{navigator.sendBeacon('/clock-preview',new Blob(['theme=stop'],{type:'application/x-www-form-urlencoded'}));}catch(e){}}
 window.addEventListener('pagehide',stopPrev);
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
-function loadConfig(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeout('/load',{},15000)).then(r=>r.json()).then(d=>{
+function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{
   S=ROWS.map(function(r){
     if(r.slot<0)return{aOn:false,a:'',dOn:d.clock_neon_color_enabled==='1',d:(d.clock_neon_color&&d.clock_neon_color[0]==='#')?d.clock_neon_color:r.d};
     const a=d['clk_anim_'+r.slot]||'',g=d['clk_digit_'+r.slot]||'';
@@ -3736,7 +3552,7 @@ function loadConfig(){return fetchTimeout('/load',{},15000).catch(()=>fetchTimeo
   loaded=true;build();
 }).catch(()=>msgLocal(tr('load_err'),false));}
 localStorage.setItem('dmd_last_section','deco');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
 <script src="/native.js"></script>
 </body>
@@ -3751,30 +3567,15 @@ static const char WEB_CONFIG_QUOTES_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Citations</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
-.row input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;margin:0 8px 0 0}
-.row input[type=color]{flex:0 0 60px;padding:2px}
-.hint{flex:0 0 calc(100% - 150px);font-size:11px;color:#666;margin-top:2px;margin-left:150px}
 .btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
-.btn-save{background:#ffd146;color:#1a1a2e}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#2d6a4f;color:#fff}
-.btn-del{background:#555;color:#fff}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
@@ -3864,7 +3665,7 @@ function applyLang(backend){
 function setLang(c){localStorage.setItem('dmd_lang',c);$('qname').value='';$('qtext').value='';applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
 localStorage.setItem('dmd_last_section','deco');
-fetchTimeout('/lang',{},15000).then(r=>r.json()).then(d=>{applyLang(d.language);}).catch(()=>{applyLang();}).finally(hidePageLoadingOverlay);
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);}).catch(()=>{applyLang();}).finally(hidePageLoadingOverlay);
 </script>
 <script src="/native.js"></script>
 </body>
@@ -3883,18 +3684,13 @@ static const char WEB_CONFIG_MEDIA_HTML[] PROGMEM = R"rawliteral(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecalBox DMD - Médias</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
-h1{color:#ffd146;text-align:center;margin:8px 0 14px;font-size:22px;border-bottom:2px solid #ffd146;padding-bottom:8px}
-.topnav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;margin-top:28px}
-.topnav a{padding:8px 14px;border-radius:6px;background:#16213e;color:#8ab4f8;font-size:13px;font-weight:600;text-decoration:none}
-.topnav a.active{background:#8ab4f8;color:#1a1a2e}
-.section{background:#16213e;border-radius:8px;padding:16px;margin:12px 0}
 h2{color:#8ab4f8;font-size:15px;margin:0 0 10px;border-left:3px solid #8ab4f8;padding-left:8px}
-.row{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row label{flex:0 0 150px;font-size:14px;color:#aaa}
-.row input,.row select{flex:1;min-width:120px;padding:8px 10px;border:1px solid #333;border-radius:4px;background:#0f3460;color:#eee;font-size:14px}
 .desc{font-size:12px;color:#aaa;margin-bottom:8px}
 .dirs{margin:8px 0;max-height:220px;overflow-y:auto}
 .dirs label{display:flex;align-items:center;gap:8px;font-size:14px;padding:3px 0}
@@ -3906,26 +3702,11 @@ h2{color:#8ab4f8;font-size:15px;margin:0 0 10px;border-left:3px solid #8ab4f8;pa
 .btn-row{display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap}
 .btn{padding:10px 18px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
 .btn-upload{background:#1a6b9e;color:#fff}
-.btn-del{background:#555;color:#fff}
-.btn-reboot{background:#e63946;color:#fff}
 .btn-resume{background:#0f766e;color:#fff}
 .btn-stop{background:#c0392b;color:#fff}
 .progress{height:4px;background:#333;border-radius:2px;margin:8px 0;display:none}
 .progress-bar{height:4px;background:#52b788;border-radius:2px;width:0%}
-.msg{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;display:none;font-weight:bold;text-align:center;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.ok{background:#2d6a4f;color:#d8f3dc}
-.err{background:#6b0f0f;color:#ffcccc}
-#langSelect{position:absolute;top:10px;right:10px;width:auto;padding:6px 8px;font-size:13px;background:#16213e;color:#8ab4f8;border:1px solid #333;border-radius:4px}
 body{position:relative}
-#helpLink{position:absolute;top:14px;right:75px;font-size:13px;color:#8ab4f8;text-decoration:underline;cursor:pointer}
-.help-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:16px}
-.help-backdrop.show{display:flex}
-.help-box{background:#16213e;border-radius:8px;padding:20px;max-width:520px;max-height:85vh;overflow-y:auto;position:relative;text-align:left}
-.help-box h2{color:#ffd146;font-size:16px;margin:0 22px 10px 0}
-.help-box h3{color:#8ab4f8;font-size:14px;margin:14px 0 6px}
-.help-box p{font-size:13px;line-height:1.5;margin:0 0 8px}
-.help-box ul{margin:0 0 8px 18px;font-size:13px;line-height:1.5}
-.help-close{position:absolute;top:10px;right:14px;background:none;border:none;color:#aaa;font-size:22px;cursor:pointer;line-height:1}
 #pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
 #pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
 @keyframes pgspin{to{transform:rotate(360deg)}}
@@ -4605,7 +4386,7 @@ static void handleWebConfigLoad()
   for (int i = 0; i < DECO_ITEM_COUNT; i++) { json += ",\"deco_mode_" + String(i) + "\":\"" + String(decoMode[i]) + "\""; json += ",\"deco_dur_" + String(i) + "\":\"" + String(decoDur[i]) + "\""; }   // v85
   json += "}";
   Serial.println("[WEB] load: " + String(millis() - t0) + "ms"); // DIAGNOSTIC TEMPORAIRE
-  webServer->send(200, "application/json", json);
+  sendJsonBounded(json);
 }
 
 // Lecture de l'etat "generation de playlist active ?" -- utilisee pour
@@ -4653,7 +4434,7 @@ static void handleWebConfigListPlaylists()
   }
   json += "]";
   Serial.println("[WEB] lsplaylists: " + String(n) + " playlist(s) en " + String(millis() - t0) + "ms, maxalloc=" + String(ESP.getMaxAllocHeap())); // DIAGNOSTIC TEMPORAIRE
-  webServer->send(200, "application/json", json);
+  sendJsonBounded(json);
 }
 
 // Chemin du fichier maitre interne (plan cache_master_gifs, simplification
@@ -4707,7 +4488,7 @@ static void handleWebConfigListGifDirs()
   }
   json += "]";
   Serial.println("[WEB] lsgifdirs: " + String(n) + " dossier(s) en " + String(millis() - t0) + "ms, maxalloc=" + String(ESP.getMaxAllocHeap())); // DIAGNOSTIC TEMPORAIRE
-  webServer->send(200, "application/json", json);
+  sendJsonBounded(json);
 }
 
 // v92 -- handleWebConfigListGifFiles()/handleWebConfigGifCount() (listing du
@@ -5404,7 +5185,7 @@ static void handleWebConfigGeneratePlaylistStatus()
   json += ",\"gifs\":" + String(snap.totalGifs);
   json += ",\"curDirGifs\":" + String(snap.curDirGifs);
   json += ",\"result\":\"" + jsonEscape(snap.resultMsg) + "\"}";
-  webServer->send(200, "application/json", json);
+  sendJsonBounded(json);
 }
 
 // Arret demande par l'utilisateur (bouton "Arreter") : pose juste le drapeau,
@@ -5501,7 +5282,7 @@ static void handleWebConfigPlaylistDirs()
     }
   }
   json += "]";
-  webServer->send(200, "application/json", json);
+  sendJsonBounded(json);
 }
 
 static void handleWebConfigDeletePlaylist()
@@ -5829,7 +5610,7 @@ static void handleWebConfigUpload()
   }
   String json = "{\"ok\":" + String(okCount) + ",\"files\":[" + results + "]}";
   Serial.println("[WEB] upload batch: " + String(okCount) + " fichier(s) reussi(s) sur cette requete");
-  webServer->send(200, "application/json", json);
+  sendJsonBounded(json);
 }
 
 static void handleWebConfigUploadFile()
@@ -6628,7 +6409,7 @@ static void handleWebConfigScanWiFi()
   }
   json += "]";
   WiFi.scanDelete();
-  webServer->send(200, "application/json", json);
+  sendJsonBounded(json);
 }
 
 static void handleWebConfigLang()
@@ -6812,8 +6593,8 @@ static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
   while (done < n) {
     const int r = send(fd, p + done, n - done, MSG_DONTWAIT);
     if (r > 0) { done += (size_t)r; lastProgress = millis(); continue; }
-    if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOMEM && errno != ENOBUFS) return false;   // vraie erreur : connexion perdue
-    if (millis() - lastProgress > stallMs) return false;
+    if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOMEM && errno != ENOBUFS) { Serial.println("[WEB] tcpSendAll erreur: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n)); return false; }   // vraie erreur : connexion perdue
+    if (millis() - lastProgress > stallMs) { Serial.println("[WEB] tcpSendAll stall: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n) + " fd=" + String(fd) + " connecte=" + String(webServer->client().connected() ? 1 : 0)); return false; }
     delay(3);
   }
   return true;
@@ -6824,7 +6605,21 @@ static void tcpAbortClient()
   if (fd >= 0) { struct linger lg; lg.l_onoff = 1; lg.l_linger = 0; setsockopt(fd, SOL_SOCKET, SO_LINGER, &lg, sizeof(lg)); }
   webServer->client().stop();
 }
-static void sendGzipHtml(const uint8_t *content, size_t len)
+// v334 -- les reponses JSON (/load, etc.) passaient par webServer->send() : write() de la lib = 10 x select(1 s) par appel, donc loop() GELEE ~19 s des qu'un segment est perdu (releve serie 14/10 12:40-12:41 :
+// « load: 17ms » puis 19 s sans aucune ligne LOOPDIAG, a chaque /load, sur DMD1 ET DMD2 -> « impossible de charger la config »). Meme envoi borne que les pages : blocs de 1 Ko, abandon par RST apres 2 s sans progres.
+static void sendJsonBounded(const String &json)
+{
+  webServer->client().setNoDelay(true);
+  const unsigned long t0 = millis();
+  String header = webServer->version() + " 200 " + WebServer::responseCodeToString(200) + "\r\n";
+  header += "Content-Type: application/json\r\nContent-Length: " + String(json.length()) + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+  bool ok = tcpSendAll((const uint8_t *)header.c_str(), header.length(), 2000);
+  const uint8_t *p = (const uint8_t *)json.c_str(); const size_t len = json.length(); size_t sent = 0;
+  while (ok && sent < len) { size_t n = (len - sent < 1024) ? (len - sent) : 1024; ok = tcpSendAll(p + sent, n, 2000); if (ok) sent += n; }
+  if (!ok) { Serial.println("[WEB] sendJsonBounded: abandon a " + String(sent) + "/" + String(len) + " octets apres " + String(millis() - t0) + "ms (RST)"); tcpAbortClient(); }
+}
+// v336 -- generalise : type MIME + en-tete de cache (pages = no-store ; fichiers partages /cfg.css = cache longue duree, URL versionnee par hash)
+static void sendGzipAsset(const uint8_t *content, size_t len, const char *ctype, const char *cache)
 {
   // TCP_NODELAY (2026-08-03, test reel iOS Safari : "connexion reseau
   // perdue" a repetition sur TOUTES les pages, meme la plus legere -- MENU,
@@ -6898,7 +6693,7 @@ static void sendGzipHtml(const uint8_t *content, size_t len)
   Serial.println("[WEB] sendGzipHtml: envoi " + String(len) + " octets par blocs, maxalloc=" + String(ESP.getMaxAllocHeap()) + " libre=" + String(ESP.getFreeHeap()));
   {
     String header = webServer->version() + " 200 " + WebServer::responseCodeToString(200) + "\r\n";
-    header += "Content-Type: text/html\r\n";
+    header += String("Content-Type: ") + ctype + "\r\n";
     header += "Content-Encoding: gzip\r\n";
     header += "Content-Length: " + String(len) + "\r\n";
     // v112 -- Cache-Control: no-store (2026-08-20, demande utilisateur :
@@ -6914,7 +6709,7 @@ static void sendGzipHtml(const uint8_t *content, size_t len)
     // qui n'existent plus, tombant dans le .catch() de loadConfig().
     // no-store (pas juste no-cache) : interdit toute reutilisation, meme
     // apres validation -- le plus strict, le plus sur pendant cette phase.
-    header += "Cache-Control: no-store\r\n";
+    header += String("Cache-Control: ") + cache + "\r\n";
     header += "Connection: close\r\n\r\n";
     if (!tcpSendAll((const uint8_t *)header.c_str(), header.length(), 2000)) {
       Serial.println("[WEB] sendGzipHtml: en-tete non envoye (aucun progres en 2 s) -- connexion abandonnee en " + String(millis() - tSendStart) + "ms");
@@ -6939,6 +6734,11 @@ static void sendGzipHtml(const uint8_t *content, size_t len)
   }
   Serial.println("[WEB] sendGzipHtml: " + String(stalled ? "abandon" : "termine") + " en " + String(millis() - tSendStart) + "ms (" + String(sentTotal) + "/" + String(len) + " octets)");
 }
+
+static void sendGzipHtml(const uint8_t *content, size_t len) { sendGzipAsset(content, len, "text/html", "no-store"); }
+// v336 -- fichier partage : ne declenche PAS le mode config (ce n'est pas une page), cache navigateur 1 an (l'URL change avec le hash du contenu)
+static void handleCfgJs() { sendGzipAsset(WEB_CFG_JS_GZ, WEB_CFG_JS_GZ_LEN, "application/javascript", "public, max-age=31536000, immutable"); }
+static void handleCfgCss() { sendGzipAsset(WEB_CFG_CSS_GZ, WEB_CFG_CSS_GZ_LEN, "text/css", "public, max-age=31536000, immutable"); }
 
 static void handleWebConfigRoot()
 {
@@ -6994,7 +6794,7 @@ static void handleQuotesList()
   }
   if (dir) dir.close();
   json += "]";
-  webServer->send(200, "application/json", json);
+  sendJsonBounded(json);
 }
 static void handleQuotesGet()
 {
@@ -7210,6 +7010,8 @@ void setupWebConfig()
   if (webServer) delete webServer;
   webServer = new WebServer(80);
   webServer->on("/", handleWebConfigRoot);
+  webServer->on("/cfg.css", handleCfgCss);
+  webServer->on("/cfg.js", handleCfgJs);
   webServer->on("/config/basic", handleWebConfigBasicPage);
   webServer->on("/config/playlist", handleWebConfigPlaylistPage);
   webServer->on("/config/network", handleWebConfigNetworkPage);

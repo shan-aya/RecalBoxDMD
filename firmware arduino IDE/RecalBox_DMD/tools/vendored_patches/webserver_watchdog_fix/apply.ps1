@@ -142,6 +142,32 @@ if (Test-FileExists -Path $webServerPath -Label "WebServer.cpp") {
     $hadError = $true
 }
 
+# --- 3. WebServer.cpp : attente d'une connexion INACTIVE (aucune donnee recue) ---
+# v335 (2026-10-14) : serveur mono-connexion -> une connexion vide (prechauffage/preconnect du navigateur) bloquait toutes les suivantes
+# HTTP_MAX_DATA_WAIT = 5000 ms (mesure : ~6 s par connexion vide, /load > 12 s avec 2 connexions vides, echec a 4). Un client reel envoie sa requete
+# dans les ms qui suivent la connexion : 600 ms suffisent largement, le navigateur rouvre une connexion au besoin.
+$IDLE_MARKER = "RecalBoxDMD idle-wait fix"
+Write-Host "`n=== WebServer.cpp, connexion inactive ($webServerPath) ===" -ForegroundColor Cyan
+if (Test-FileExists -Path $webServerPath -Label "WebServer.cpp") {
+    $text = [System.IO.File]::ReadAllText($webServerPath)
+    if ($text.Contains($IDLE_MARKER)) {
+        Write-Host "Deja applique -- rien a faire." -ForegroundColor Green
+    } else {
+        $oldIdle = '          if (millis() - _statusChange <= HTTP_MAX_DATA_WAIT) {'
+        $newIdle = "          if (millis() - _statusChange <= 600) { /* $IDLE_MARKER (2026-10-14) -- etait HTTP_MAX_DATA_WAIT (5000 ms) : une connexion vide du navigateur bloquait le serveur mono-connexion ~5 s, voir DECISIONS.md 3.19 */"
+        if ($text.Contains($oldIdle)) {
+            $text = $text.Replace($oldIdle, $newIdle)
+            [System.IO.File]::WriteAllText($webServerPath, $text)
+            Write-Host "Patche avec succes (attente connexion inactive 5000ms -> 600ms)." -ForegroundColor Green
+        } else {
+            Write-Host "ECHEC : ligne attendue introuvable -- rien modifie, verification manuelle necessaire." -ForegroundColor Red
+            $hadError = $true
+        }
+    }
+} else {
+    $hadError = $true
+}
+
 Write-Host ""
 if ($hadError) {
     Write-Host "Termine AVEC ERREUR(S) -- voir ci-dessus. Ne pas compiler avant resolution." -ForegroundColor Red
