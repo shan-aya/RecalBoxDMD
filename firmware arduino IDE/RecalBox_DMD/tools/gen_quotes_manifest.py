@@ -18,6 +18,8 @@ import argparse, hashlib, json, sys, shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "themes_citations"
+BG_SRC = Path(__file__).resolve().parent.parent / "sd_card" / "widgets" / "quotes" / "bg"   # fonds d'image (firmware) : sources des apercus du toolkit
+KIND_BG = {"quote": "citations-celebres", "cookie": "biscuit-chinois", "joke": "blagues", "riddle": "devinettes", "quiz": "quiz-retrogaming"}
 PACK_REV = 1
 
 # kind : quote (auteur), cookie (sans auteur), joke / riddle (question | reponse), quiz (question | A / B / C | n)
@@ -86,6 +88,14 @@ def validate(lang, name, kind, path):
     return errs, len(lines)
 
 
+def pick_sample(path, kind):
+    """Une entree courte (texte <= 70 car.) pour l'apercu du toolkit."""
+    for l in path.read_text(encoding="utf-8").split("\n"):
+        if l.strip() and len(l.split(" | ")[0]) <= 70 and (kind != "quiz" or len(l) <= 110):
+            return l
+    return path.read_text(encoding="utf-8").split("\n")[0]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -107,8 +117,22 @@ def main():
                 print(f"[{lang}/{name}] {e}")
             bad += len(errs)
             data = p.read_bytes()
-            manifest["themes"].append({"lang": lang, "name": name, "kind": kind, "title": title, "lines": n, "size": len(data),
+            manifest["themes"].append({"lang": lang, "name": name, "kind": kind, "title": title, "lines": n, "size": len(data), "bg": KIND_BG[kind], "sample": pick_sample(p, kind),
                                        "sha256": hashlib.sha256(data).hexdigest(), "file": f"{lang}/{name}.txt"})
+    # fonds d'image des apercus : copies dans themes_citations/bg/ (+ .col des fonds qui en ont un), references par le manifeste
+    bgdir = ROOT / "bg"
+    bgdir.mkdir(exist_ok=True)
+    manifest["backgrounds"] = []
+    for name in sorted(set(KIND_BG.values())):
+        for ext in ("raw565", "col"):
+            src = BG_SRC / f"{name}.{ext}"
+            if not src.exists():
+                if ext == "raw565":
+                    print(f"fond manquant : {src}"); bad += 1
+                continue
+            shutil.copyfile(src, bgdir / src.name)
+            d = src.read_bytes()
+            manifest["backgrounds"].append({"file": f"bg/{src.name}", "size": len(d), "sha256": hashlib.sha256(d).hexdigest()})
     print(f"{len(manifest['themes'])} themes, {bad} probleme(s)")
     if bad:
         return 1
@@ -122,6 +146,9 @@ def main():
             (dst / lang).mkdir(parents=True, exist_ok=True)
             for p in (ROOT / lang).glob("*.txt"):
                 shutil.copyfile(p, dst / lang / p.name)
+        (dst / "bg").mkdir(exist_ok=True)
+        for f in (ROOT / "bg").iterdir():
+            shutil.copyfile(f, dst / "bg" / f.name)
         shutil.copyfile(ROOT / "manifest.json", dst / "manifest.json")
         print("copie vers", dst)
     return 0

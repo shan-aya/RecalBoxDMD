@@ -1,10 +1,11 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v71
+# Version actuelle : v72
 #
 # v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
 #
+# v72 - 2026-10-15 - safe-modify - Mode 15 : apercus des themes de citations (fetch_quote_backgrounds() telecharge les fonds du paquet, render_quote_preview() dessine le fond assombri + un exemple de texte aux couleurs du fond, PNG 256x64).
 # v71 - 2026-10-15 - safe-modify - THEMES DE CITATIONS (Mode 15 du GUI) : fetch_quotes_manifest(), quotes_theme_states(), install_quote_themes() (paquet GitHub carte SD/widgets/quotes/, sha256 verifie, fichier remplace sauvegarde dans widgets/quotes/_backup/<date>/, index _pack.json) ; check_for_updates() renvoie aussi quotes_latest (revision du paquet).
 # v70 - 2026-10-14 - safe-modify - Plusieurs Recalbox (firmware 3.x) : split_recalbox_ips(), write_dmd_recalbox_ip(sd_dir, ip, all_ips) ecrit recalbox_ip + recalbox_ips dans le config.ini de la SD ; description du Mode 9 mise a jour (plusieurs IP, widgets Recalbox). Numero de build : inchange (a fixer a la publication).
 # v68 - 2026-10-06 - safe-modify - reboot_recalbox() : redemarre la Recalbox par SSH (propose par le GUI v107 apres un Mode 9, les scripts utilisateur ne sont pris en compte qu'au demarrage). Numero de build : GUI v107 + tool v68 = 10768.
@@ -4602,6 +4603,90 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
     except OSError:
         pass
     return done, failed, (bak_dir if backed else None)
+
+
+def fetch_quote_backgrounds(manifest, timeout: int = 20) -> dict:
+    """Fonds d'image du paquet (themes_citations/bg) : {nom: (octets raw565 128x32, texte .col ou "")}. Best-effort : un fond introuvable est omis."""
+    import urllib.request
+    out = {}
+    for b in manifest.get("backgrounds", []):
+        fn = b.get("file", "")
+        try:
+            req = urllib.request.Request(f"{QUOTES_RAW_BASE}/{urllib.request.quote(fn)}", headers={"User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = resp.read()
+        except Exception:
+            continue
+        name, _, ext = Path(fn).name.rpartition(".")
+        slot = out.setdefault(name, [b"", ""])
+        if ext == "raw565":
+            slot[0] = data
+        elif ext == "col":
+            slot[1] = data.decode("utf-8", "replace")
+    return {k: (v[0], v[1]) for k, v in out.items() if len(v[0]) == 128 * 32 * 2}
+
+
+def render_quote_preview(raw565: bytes, col: str, sample: str, kind: str, scale: int = 2) -> bytes:
+    """Apercu PNG (128*scale x 32*scale) d'un theme : fond assombri comme sur la dalle + un exemple de texte (majuscules) aux couleurs du fond
+    (.col : question, reponse, ombre, luminosite %, fenetre x0 x1 y0 y1). Approximation fidele aux couleurs et a la mise en page, pas a la police."""
+    import io
+    from PIL import Image, ImageDraw, ImageFont
+    q, a, dim, x0, x1, y0, y1 = (255, 200, 0), (255, 255, 255), 80, 0, 128, 0, 32
+    try:
+        f = col.split()
+        if len(f) >= 2:
+            q = tuple(int(f[0][i:i + 2], 16) for i in (0, 2, 4))
+            a = tuple(int(f[1][i:i + 2], 16) for i in (0, 2, 4))
+        if len(f) >= 4 and 10 <= int(f[3]) <= 100:
+            dim = int(f[3])
+        if len(f) >= 8:
+            x0, x1, y0, y1 = (int(v) for v in f[4:8])
+    except (ValueError, IndexError):
+        pass
+    img = Image.new("RGB", (128, 32))
+    px = img.load()
+    for i in range(128 * 32):
+        c = raw565[2 * i] | (raw565[2 * i + 1] << 8)       # uint16 natif (little endian)
+        r, g, b = ((c >> 11) & 31) * 255 // 31, ((c >> 5) & 63) * 255 // 63, (c & 31) * 255 // 31
+        px[i % 128, i // 128] = (r * dim // 100, g * dim // 100, b * dim // 100)
+    img = img.resize((128 * scale, 32 * scale), Image.NEAREST)
+    import unicodedata
+    sample = "".join(ch for ch in unicodedata.normalize("NFKD", sample) if not unicodedata.combining(ch)).replace("\u0153", "oe")   # la police de la dalle n'a pas d'accents
+    parts = [s.strip() for s in sample.split(" | ")]
+    head = parts[0].upper()
+    tail = []
+    if kind == "quiz" and len(parts) >= 2:
+        tail = [parts[1].upper()]
+    elif kind in ("quote", "joke", "riddle") and len(parts) >= 2:
+        tail = [("- " + parts[1] if kind == "quote" else parts[1]).upper()]
+    W, H = (x1 - x0) * scale - 6, (y1 - y0) * scale - 2
+    d = ImageDraw.Draw(img)
+    for size in (12, 11, 10, 9, 8, 7):
+        try:
+            font = ImageFont.load_default(size=size)
+        except TypeError:
+            font = ImageFont.load_default()
+        def wrap(txt):
+            lines, cur = [], ""
+            for w in txt.split():
+                cand = (cur + " " + w).strip()
+                if d.textlength(cand, font=font) <= W or not cur:
+                    cur = cand
+                else:
+                    lines.append(cur); cur = w
+            return lines + ([cur] if cur else [])
+        rows = [(l, q) for l in wrap(head)] + [(l, a) for t_ in tail for l in wrap(t_)]
+        lh = size + 2
+        if len(rows) * lh <= H:
+            break
+    y = y0 * scale + max(1, (H - len(rows) * lh) // 2 + 1)
+    for line, colr in rows:
+        x = x0 * scale + (W + 6 - d.textlength(line, font=font)) / 2
+        d.text((x, y), line, font=font, fill=colr, stroke_width=1, stroke_fill=(0, 0, 0))
+        y += lh
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
 
 
 UPDATE_MANIFEST_URL = "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json"
