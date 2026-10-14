@@ -65,7 +65,7 @@ La ventana tiene **seis pestañas**:
 |---|---|
 | **Main** | El **Modo 1** automático: elegir la carpeta de ROMs, los sistemas, la versión de Recalbox y pulsar **INICIAR**. |
 | **Playlist** | Construir tus propias playlists de reposo con los GIFs de la tarjeta SD o de carpetas de GIFs de tu PC. |
-| **Avanzado** | Los modos 2 a 13 por separado, agrupados por tema (descargas de GitHub, gamelist, herramientas de imágenes, cachés, scripts, temas de Recalbox). |
+| **Avanzado** | Los modos 2 a 15 por separado, agrupados por tema (descargas de GitHub, gamelist, herramientas de imágenes, cachés, scripts, temas de Recalbox). |
 | **Logs** | Toda la salida de texto de lo que hace la caja de herramientas, con un filtro de nivel. |
 | **Configuración** | Idioma (francés / inglés / español), tema de colores, perfil de versión de Recalbox, umbral flag L (sistemas lentos). |
 | **Ayuda** | Esta página. |
