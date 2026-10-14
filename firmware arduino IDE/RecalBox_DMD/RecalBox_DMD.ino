@@ -20,6 +20,8 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v332 - 2026-10-14 - safe-modify - DIAGNOSTIC DES REDEMARRAGES : tous les ESP.restart() passent par rbRestart(tag) ; le tag (fichier:ligne) est garde en memoire RTC et ajoute a boot_reason (GET /load) -> « SW (ESP.restart()) via web:6719 ». Cause : le DMD redemarre a l'enregistrement de TOUTES les pages (relevé du 14/10) alors que /save ne le demande jamais. FW_VERSION_NUM 331 -> 332.
+// v331 - 2026-10-14 - safe-modify - DIAGNOSTIC SANS SERIE : GET /load expose boot_reason (cause du dernier reset : POWERON, SW, PANIC, INT_WDT, TASK_WDT, BROWNOUT...) et uptime_s ; la liaison serie du PC est souvent inutilisable (pilote : fin de ligne repetee en boucle). FW_VERSION_NUM 330 -> 331.
 // v330 - 2026-10-14 - safe-modify - PLAFOND DES SYSTEMES 160 -> 100 (demande utilisateur : liberer ~4,2 Ko de heap) et TRACABLE : un seul reglage RB_MAX_SYSTEMS (SYS_CACHE_MAX et GAMES_IDX_MAX en derivent, static_assert avec BUCKET_CACHE_MAX), historique 300 -> 160 -> 100 et procedure pour le remonter dans le commentaire du reglage, journaux « [SYSMAX] plafond=... systemes en cache=... » au boot et « [SYSMAX] ATTENTION : cache tronque » si la collection depasse le plafond. FW_VERSION_NUM 329 -> 330.
 // v329 - 2026-10-14 - safe-modify - WIDGET RECOMPENSES : le texte trop long defile 2 fois plus vite (1 px par image = 50 px/s, au lieu de 25 px/s) ; la duree de chaque page s'ajuste. FW_VERSION_NUM 328 -> 329.
 // v328 - 2026-10-14 - safe-modify - BUG REEL (config.ini) : dans handleWebConfigSave(), un commentaire « // v311 » au MILIEU d'une ligne multi-instructions avalait les ecritures de WIDGET_BG, WIDGET_TRIGGER, WIDGET_MAIN_ORDER, WIDGET_ADD_MODE et WIDGET_ADD_COUNT : jamais ecrites depuis la v311, donc le mode « widgets seuls », le declencheur, l'ordre et le nombre d'extras REVENAIENT aux valeurs par defaut au redemarrage (« sauvegarde OK » mais perdue). Corrige + la sauvegarde releve la fin du fichier (first_boot=) avant de repondre OK. FW_VERSION_NUM 327 -> 328.
@@ -5395,6 +5397,10 @@ unsigned long clockNtpLastTry = 0;   // millis() du dernier essai NTP
 String clockTimeZone       = "CET-1CEST,M3.5.0,M10.5.0/3"; // timezone
 bool   clockNeonCustomColor = false; // CLOCK_COLOR set? (Neon theme only)
 uint8_t clockNeonR = 255, clockNeonG = 40, clockNeonB = 120; // defaults match Neon's built-in pink
+String g_bootReason = "";
+// v332 -- TOUT redemarrage logiciel passe par rbRestart(tag) : le tag survit au redemarrage (memoire RTC) et s'ajoute a boot_reason (GET /load) -> on sait QUI a redemarre le DMD, sans liaison serie
+RTC_NOINIT_ATTR char g_rtcRestartTag[28]; RTC_NOINIT_ATTR uint32_t g_rtcRestartMagic;
+void rbRestart(const char *tag) { strlcpy(g_rtcRestartTag, tag, sizeof(g_rtcRestartTag)); g_rtcRestartMagic = 0xB007CAFEUL; delay(30); ESP.restart(); }   // v331 -- cause du dernier reset (esp_reset_reason), exposee par GET /load (boot_reason) : diagnostic SANS liaison serie
 String recalboxIP     = "";   // IP ACTIVE de la Recalbox (v316 : choisie dans recalboxIPs[])
 String  recalboxIPs[4];          // v316 -- liste des Recalbox connues (config.ini recalbox_ips=a,b,c)
 uint8_t recalboxIPCount = 0;
@@ -9225,7 +9231,7 @@ void processPendingMqttCommand()
       if (t2) free(t2);
       Serial.println("[MEMPROBE] fin -- redemarrage");
       delay(500);
-      ESP.restart();
+      rbRestart("ino:9233");
     }
     break;
 
@@ -9266,7 +9272,7 @@ void processPendingMqttCommand()
     Serial.println("[CMD] wifi_recovery -> reboot en AP secours");
     writeConfigFlag("force_ap_recovery", "1");
     delay(100);
-    ESP.restart();
+    rbRestart("ino:9274");
     break;
 
   case MqttCommand::CMD_REBOOT:
@@ -9276,7 +9282,7 @@ void processPendingMqttCommand()
     // etre lui-meme ignore.
     Serial.println("[CMD] reboot demande par l'utilisateur");
     delay(100);
-    ESP.restart();
+    rbRestart("ino:9284");
     break;
 
   // Luminosite en direct via MQTT (v70) : cmd.arg = pourcentage 0-100 en
@@ -11001,7 +11007,7 @@ void maintainApRecovery()
     Serial.println("[WIFI] fin mode secours -> reboot STA normal");
     writeConfigFlag("force_ap_recovery", "0");
     delay(100);
-    ESP.restart();
+    rbRestart("ino:11009");
     return;
   }
   static unsigned long lastSecUpdate = 0;
@@ -11552,7 +11558,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 330
+#define FW_VERSION_NUM 332
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12357,7 +12363,7 @@ void setup()
       case ESP_RST_SDIO:      rrName = "SDIO"; break;
       default: break;
     }
-    Serial.printf("[BOOT] cause du dernier reset : %s (code=%d)\n", rrName, (int)rr);
+    Serial.printf("[BOOT] cause du dernier reset : %s (code=%d)\n", rrName, (int)rr); g_bootReason = String(rrName) + " (code=" + String((int)rr) + ")"; if (rr == ESP_RST_SW && g_rtcRestartMagic == 0xB007CAFEUL) { g_rtcRestartTag[sizeof(g_rtcRestartTag) - 1] = 0; g_bootReason += String(" via ") + g_rtcRestartTag; } g_rtcRestartMagic = 0;
   }
   {
     // v244 -- emplacement OTA en cours et son etat (0=nouveau 1=a verifier 2=valide 3=invalide 4=abandonne 5=indefini)
@@ -15630,7 +15636,7 @@ void loop()
   }
   // v104 -- bloc declencheur d'alternance score/game_info (TRIGDIAG inclus)
   // retire entierement (hi-score port supprime, test empirique rc=-4).
-  if(requestReboot) {delay(100);ESP.restart();}
+  if(requestReboot) {delay(100);rbRestart("ino:15638");}
 
   // v1 - 2026-09-17 - safe-modify - Mode vpinball actif (voir vpinball_dmd.h,
   // enterVpinballMode()/exitVpinballMode()) : le pipeline GIF/playlist normal

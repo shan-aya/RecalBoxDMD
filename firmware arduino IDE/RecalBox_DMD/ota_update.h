@@ -139,7 +139,7 @@ static void otaFinish(const String &result, bool ok, const String &line2)
   g_otaRtcMagic = OTA_RTC_MAGIC;
   showMessage(ok ? "MISE A JOUR" : "MISE A JOUR KO", line2, ok ? 0x07E0 : 0xF800);   // sans effet si la dalle est deja liberee
   delay(1000);
-  ESP.restart();
+  rbRestart("ota_up:142");
 }
 
 // Appelee par setup() juste apres l'initialisation de la dalle : affiche 4 s le resultat de la mise a jour qui vient d'avoir lieu.
@@ -309,5 +309,5 @@ void otaRequestFromWeb(bool force)
   writeConfigFlag("force_ota_boot", force ? "2" : "1");
   showMessage("MISE A JOUR", "Redemarrage", 0xFFE0);
   delay(600);
-  ESP.restart();
+  rbRestart("ota_up:312");
 }

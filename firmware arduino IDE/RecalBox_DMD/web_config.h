@@ -975,6 +975,8 @@ extern void   broadcastFeatureStatus(); // v110, RecalBox_DMD.ino
 extern String playlistName;
 extern bool   playlistRandom;
 extern String recalboxIP;
+extern String g_bootReason;
+void rbRestart(const char *tag);
 bool cfgCommitTmp();
 extern String recalboxIPs[4];
 extern uint8_t recalboxIPCount;
@@ -4565,7 +4567,7 @@ static void handleWebConfigLoad()
   json += ",\"wifi_dns2\":\"" + jsonEscape(wifiDNS2) + "\"";
   json += ",\"bluetooth_enabled\":\"" + String(bluetoothEnabled ? '1' : '0') + "\"";
   json += ",\"bluetooth_name\":\"" + jsonEscape(bluetoothName) + "\"";
-  json += ",\"recalbox_ip\":\"" + jsonEscape(rbListCsv()) + "\""; json += ",\"recalbox_active\":\"" + jsonEscape(recalboxIP) + "\""; json += ",\"recalbox_target\":\"" + String(recalboxTarget) + "\"";
+  json += ",\"recalbox_ip\":\"" + jsonEscape(rbListCsv()) + "\""; json += ",\"recalbox_active\":\"" + jsonEscape(recalboxIP) + "\""; json += ",\"boot_reason\":\"" + jsonEscape(g_bootReason) + "\",\"uptime_s\":\"" + String((unsigned long)(millis() / 1000UL)) + "\""; json += ",\"recalbox_target\":\"" + String(recalboxTarget) + "\"";
   json += ",\"clock_enabled\":\"" + String(clockEnabled ? '1' : '0') + "\"";
   json += ",\"clock_theme\":\"" + String(clockTheme) + "\"";
   json += ",\"clock_themes_mask\":\"" + String(clockThemeMask) + "\"";
@@ -6565,7 +6567,7 @@ static void handleWebConfigClockPreview()
   webServer->send(200, "text/plain", "OK");
 }
 
-static void handleWebConfigReboot() { webServer->send(200, "text/plain", "REBOOT"); delay(500); ESP.restart(); }
+static void handleWebConfigReboot() { webServer->send(200, "text/plain", "REBOOT"); delay(500); rbRestart("web_co:6565"); }
 
 // v152 -- endpoint HTTP leger de visibilite a distance (demande utilisateur,
 // 2026-09-03 nuit : DMD debranche de l'USB, plus de Serial visible, besoin
@@ -6715,7 +6717,7 @@ static void handleWebConfigSaveAP()
     : "[WEB] AP save: ECHEC verification apres 2 essais (SSID=" + wifiSSID + ") -> reboot quand meme");
   webServer->send(200, "text/plain", "OK");
   delay(1000);
-  ESP.restart();
+  rbRestart("web_co:6715");
 }
 
 // Pause simple, SANS jamais rebooter -- utilisee par TOUTES les pages de

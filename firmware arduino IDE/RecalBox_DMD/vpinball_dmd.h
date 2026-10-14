@@ -191,7 +191,7 @@ static void triggerVpinballBootReboot()
   writeConfigFlag("force_vpinball_boot", "1");
   if (display) showMessage("VPINBALL", "Detecte...", display->color565(255, 165, 0));
   delay(100);
-  ESP.restart();
+  rbRestart("vpinba:194");
 }
 
 // Boot cible (repli) : les buffers existent deja (setupVpinballDmd()), il ne
