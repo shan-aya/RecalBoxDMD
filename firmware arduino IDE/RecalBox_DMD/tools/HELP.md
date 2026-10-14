@@ -13,7 +13,7 @@
 3. [The window at a glance](#3-the-window-at-a-glance)
 4. [First run — the easy way (Mode 1)](#4-first-run--the-easy-way-mode-1)
 5. [Mode 1 in detail](#5-mode-1-in-detail)
-6. [The Advanced tab — Modes 2 to 13](#6-the-advanced-tab--modes-2-to-13)
+6. [The Advanced tab — Modes 2 to 15](#6-the-advanced-tab--modes-2-to-15)
 7. [The Playlist tab](#7-the-playlist-tab)
 8. [Settings, Logs and Help tabs](#8-settings-logs-and-help-tabs)
 9. [Recalbox scripts (Mode 9)](#9-recalbox-scripts-mode-9)
@@ -65,7 +65,7 @@ The window has **six tabs**:
 |---|---|
 | **Main** | The automatic **Mode 1**: choose the ROM folder, the systems, the Recalbox version, and press **START**. |
 | **Playlist** | Build your own idle playlists from the GIFs on the SD card or from GIF folders on your PC. |
-| **Advanced** | The individual modes 2 to 13, grouped by theme (GitHub downloads, gamelist, image tools, caches, scripts, Recalbox themes). |
+| **Advanced** | The individual modes 2 to 15, grouped by theme (GitHub downloads, gamelist, image tools, caches, scripts, Recalbox themes). |
 | **Logs** | The full text output of what the Toolkit is doing, with a level filter. |
 | **Settings** | Language (French / English / Spanish), colour theme, Recalbox version profile, "slow" threshold. |
 | **Help** | This page. |
@@ -99,10 +99,11 @@ In this order:
    - **Several Recalbox (optional)** — once the Recalbox is confirmed (or typed by hand), a second window offers to **add other Recalbox units**: type their IP addresses **separated by commas** (4 in total at most), or leave it empty if there are none. The DMD **switches by itself** to the one that is on when the active one is switched off; the scripts are installed on each one and the list is written to the DMD's `config.ini` (`recalbox_ips`). In the manual entry you can also type several addresses at once.
 3. **Fallback image** — the picture shown on the panel when a game has none. Yes → choose one of the proposals or import your own (it is resized automatically). No → keeps the current one.
 4. **System images** — nothing to choose any more: the English, French and Spanish versions are all installed, and the DMD shows the one matching your Recalbox's language (even if you change it later).
-5. **Recalbox themes** — *Enable Recalbox theme following?* No: no theme is installed and the option is switched off in the DMD. Yes: the Toolkit lists the themes installed on your Recalbox, compares them with those on GitHub and shows them with check boxes (those of your Recalbox are pre-ticked) — **only the ticked ones are copied**. A theme already **up to date on the SD card** is not ticked. If the Recalbox cannot be reached, you get the list of every available theme with nothing ticked; the themes of your Recalbox that GitHub does not offer can be converted afterwards with [Mode 12](#6-the-advanced-tab--modes-2-to-13).
+5. **Recalbox themes** — *Enable Recalbox theme following?* No: no theme is installed and the option is switched off in the DMD. Yes: the Toolkit lists the themes installed on your Recalbox, compares them with those on GitHub and shows them with check boxes (those of your Recalbox are pre-ticked) — **only the ticked ones are copied**. A theme already **up to date on the SD card** is not ticked. If the Recalbox cannot be reached, you get the list of every available theme with nothing ticked; the themes of your Recalbox that GitHub does not offer can be converted afterwards with [Mode 12](#6-the-advanced-tab--modes-2-to-15).
 6. **SD card** — pick the drive (**Refresh** if it does not show up). It must be FAT32 and at least 8 GB.
-7. **Free GIF pack** — download the ~600 GIFs (arcade, consoles, computers, pinball, Halloween, Xmas, …) from GitHub for the idle playlists. The download starts immediately in the background.
-8. **Custom GIFs** — *Yes* takes you to the **Playlist** tab in a temporary mode: **Add a PC folder…**, **Copy selection**, optionally **Build playlist**, then press the blinking orange **Continue** button to resume.
+7. **Quote themes** — *Install the DMD quote themes now?* A window shows a preview of each theme (famous quotes, fortune cookie, jokes, riddles, quiz). Yes → **Mode 15** opens on the SD card you just picked (see below); No → nothing is installed and you can run Mode 15 later.
+8. **Free GIF pack** — download the ~600 GIFs (arcade, consoles, computers, pinball, Halloween, Xmas, …) from GitHub for the idle playlists. The download starts immediately in the background.
+9. **Custom GIFs** — *Yes* takes you to the **Playlist** tab in a temporary mode: **Add a PC folder…**, **Copy selection**, optionally **Build playlist**, then press the blinking orange **Continue** button to resume.
 
 ### What the automatic pipeline then does
 
@@ -117,7 +118,7 @@ Depending on the size of your collection this can take from a few minutes to a l
 
 ---
 
-## 6. The Advanced tab — Modes 2 to 13
+## 6. The Advanced tab — Modes 2 to 15
 
 The left column groups the modes in six collapsible categories; the centre shows the options of the chosen mode; **Mode details** explains it. Use these to redo only one part of the job.
 
@@ -125,6 +126,7 @@ The left column groups the modes in six collapsible categories; the centre shows
 |---|---|---|
 | **DOWNLOAD FROM GITHUB** | **2 — `_defaults`** | Extracts the marquees *and* downloads the default pictures (`systems/_defaults`) from GitHub. Asks whether to overwrite existing files. |
 | | **13 — Recalbox themes** | Downloads the logos of the Recalbox themes you choose from GitHub into the working folder (see below). |
+| | **15 — Quote themes** | Downloads the ready-made quote themes (famous quotes, fortune cookie, jokes, riddles, retro-gaming quiz; French, English, Spanish) straight onto the DMD SD card (see below). |
 | | **11 — 600 GIFs pack** | Downloads the free GIF pack into `gifs/`. |
 | **GAMELIST.XML** | **3 — Extraction** | Only extracts the marquee pictures from `gamelist.xml` (choose the ROM folder and the systems). |
 | | **8 — Missing images** | Checks which games have **no** picture and writes a report (`mode8_report_*.txt`); a second button compares that report with the working folder and the SD card (`mode8_final_report_*.csv/.txt`). |
@@ -141,6 +143,8 @@ Each mode has its own **Choose … folder** button and its own **START** button.
 **Recalbox themes (Modes 12 and 13).** The DMD can show the system logos of the theme you use in Recalbox (firmware 2.33 or later). **Mode 13** downloads the themes you choose from GitHub into the working folder — same questions as in Mode 1 (Recalbox confirmation, list of themes to tick) — then copy them to the SD card as usual. **Mode 12** opens the *themes management* window: it compares GitHub, the themes installed on your Recalbox and the content of the **DMD SD card** (the reference), flags the themes that are older than GitHub or never converted, and lets you refresh them (**Update outdated**) or convert the ones GitHub does not offer (**Convert selection**). A theme already up to date on the SD card is never downloaded or written again. **To update a theme, the Toolkit downloads the ready-made logos from the GitHub package** when it has the same version as the theme installed on your Recalbox (a few seconds); it **converts from your Recalbox** only when the version differs, when the theme is not in the package, or when its logos were modified (your Recalbox stays the reference). A progress bar shows the work, and each theme turns to *UP TO DATE* in the list as soon as it is finished. Every theme is first **prepared in the Toolkit's working folder, then copied to the SD card**: if the copy is interrupted (card removed, write error, crash), nothing is lost — the **Copy to SD (n)** button, greyed out when nothing is waiting, resumes where it stopped, and the card never shows a half-written theme as up to date. The *Languages | regions* column lists every language and region the theme offers (the English / US base included). **Recalbox's own themes** (the default theme **recalbox-next**, also **recalbox-240p**) are in the GitHub package too, and Modes 1, 13 and 12 list them ("theme shipped with Recalbox"); when the package cannot be used they are downloaded from GitLab and converted on your PC for your own use (their licence forbids redistributing the converted logos). If you never changed the theme in Recalbox, the default one is pre-ticked. **Language and region are automatic**: every theme is installed with all its variants (text languages, console regions), and the DMD uses those of your Recalbox (*Language* setting and the theme's *Region* setting) — change them in Recalbox and the DMD follows within seconds, nothing to reinstall. This needs firmware 2.38 and the Recalbox script `dmd_udp_resync` v8 (Mode 9). Logos are reduced the way Recalbox 11 does for its own DMD (exact area: no deformed letters, grey levels kept); the toolkit also ships the *recalboxtv*, *online* and *wheel* logos found in Recalbox 11.0-patron-1.1.
 
 **Firmware update over Wi-Fi (Mode 14).** From firmware 2.44 on, the DMD updates itself from GitHub: **Mode 14** ("DMD FIRMWARE" category) looks for the DMD on the network, compares its version with the latest published one and, on "Update now", asks it to download the new version (about 2 minutes; the screen goes dark for a while and the DMD restarts several times, do not unplug the power). The DMD checks the size and SHA-256 fingerprint of the file before installing it, and goes back to the old version by itself if the new one does not start. The same update is offered by the "Update now (Wi-Fi)" button on the DMD web page. **One USB reinstall (Web Installer) is needed to move to 2.44**, because it changes how the DMD memory is split; after that, no more cable. After a firmware update, also run a Mode 9 if new Recalbox scripts are announced.
+
+**Quote themes (Mode 15).** The *Quotes* widget reads its themes from the SD card (`widgets/quotes/<language>/`). **Mode 15** downloads from GitHub 15 ready-made themes of 50 entries — famous quotes, fortune cookie, jokes, riddles and a retro-gaming quiz, each in French, English and Spanish. The window lists them by language with their state on the SD card: *to install*, *up to date*, *update available*, or *modified by you* (never pre-ticked). Tick the ones you want and press **Install the selection**: each file is checked before being written, a file you edited is first copied to `widgets/quotes/_backup/<date>/`, and nothing is ever deleted — your own themes stay untouched. The DMD uses the new themes right away, no restart. The Toolkit also tells you once, at launch, when a new revision of the pack is published.
 
 **Slow-flag threshold** (Settings tab): systems with more converted files than this number are marked *slow*, so the panel shows a default picture while the real one loads. Raise it if your SD card is fast, lower it if it is slow.
 
