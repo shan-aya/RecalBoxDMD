@@ -441,6 +441,8 @@ Plasma · pluie · étoiles · jeu de la vie · liquide (vagues qui se balancent
 L'heure en grand sur **Plasma**, **Life**, **Stars**, **Rain** (vert) ou **Lava** — elles rejoignent les 10 thèmes pixel-art dans la page *Horloge* et dans le tirage aléatoire.
 
 ### Citations et quiz en détail
+
+**Thèmes prêts à l'emploi.** Le **Mode 15** de la boîte à outils (proposé aussi par le **Mode 1**) télécharge depuis GitHub 15 thèmes de 50 entrées — citations célèbres, biscuit chinois, blagues, devinettes et quiz rétrogaming, chacun en français, anglais et espagnol — sur la carte SD (`widgets/quotes/<langue>/`). Il indique ceux qui manquent, sont à jour, périmés ou modifiés par vous ; un fichier modifié est sauvegardé avant d'être remplacé et vos propres thèmes ne sont jamais touchés. La boîte à outils prévient aussi au lancement quand une nouvelle révision est publiée.
 Un **thème = un fichier texte, une citation par ligne**. Quatre formats de ligne :
 
 | Ligne | Ce que montre le panneau |

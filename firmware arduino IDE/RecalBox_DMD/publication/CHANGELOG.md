@@ -21,6 +21,7 @@ This is a curated summary of the project's internal version history (185+ firmwa
 - **⚙ Settings page** (right after *Home* in the menu): brightness, silent boot, Pinball mode, RetroAchievements alerts, native Recalbox mode and the firmware version with its *Update now* (OTA) button, moved out of the home page — which is now a **pure menu**.
 - **Update banner at the top of every page**: a newer firmware (link to *Settings*) and / or a newer **Recalbox-scripts bundle** (link to the PC Toolkit, which installs them: Mode 9) are announced whichever page you open. Checked by your browser — the DMD needs no Internet access — at most every 6 hours.
 - **Quiz**: a long answer now wraps over **2 lines** instead of being cut.
+- **Ready-made quote themes** (toolkit **Mode 15**): 15 themes of 50 entries — famous quotes, fortune cookie, jokes, riddles, retro-gaming quiz — in **French, English and Spanish**, published on GitHub (`widgets/quotes/`). Mode 15 lists them with their state on your SD card (to install / up to date / update available / modified by you), installs the ones you tick (checksum verified, a file you edited is backed up before being replaced, nothing is ever deleted), and the toolkit tells you at launch when a new revision is published. **Mode 1** now offers it with a preview of each theme.
 
 **Changed**
 - Web pages are sent with a bounded stall delay (2 s) instead of freezing the main loop for up to 19 s on a slow client.

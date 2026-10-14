@@ -441,6 +441,8 @@ Plasma · lluvia · estrellas · juego de la vida · líquido (olas que se mecen
 La hora en grande sobre **Plasma**, **Life**, **Stars**, **Rain** (verde) o **Lava** — se suman a los 10 temas pixel-art en la página *Reloj* y en el sorteo aleatorio.
 
 ### Citas y quiz en detalle
+
+**Temas listos para usar.** El **Modo 15** de la caja de herramientas (que también ofrece el **Modo 1**) descarga desde GitHub 15 temas de 50 entradas — citas célebres, galleta de la fortuna, chistes, adivinanzas y quiz de retrogaming, cada uno en francés, inglés y español — a la tarjeta SD (`widgets/quotes/<idioma>/`). Indica cuáles faltan, están al día, desactualizados o modificados por usted; un archivo modificado se guarda antes de ser reemplazado y sus propios temas nunca se tocan. La caja de herramientas avisa además al abrirse cuando se publica una nueva revisión.
 Un **tema = un archivo de texto, una cita por línea**. Cuatro formatos de línea:
 
 | Línea | Lo que muestra el panel |

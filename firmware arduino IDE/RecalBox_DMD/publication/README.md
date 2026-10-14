@@ -441,6 +441,8 @@ Plasma · rain · stars · Game of Life · liquid (waves that sway) · sand · *
 The time in big digits over **Plasma**, **Life**, **Stars**, **Rain** (green) or **Lava** — they join the 10 pixel-art themes in the *Clock* page and in the random draw.
 
 ### Quotes & quizzes in detail
+
+**Ready-made themes.** The toolkit's **Mode 15** (also offered by **Mode 1**) downloads 15 themes of 50 entries from GitHub — famous quotes, fortune cookie, jokes, riddles and a retro-gaming quiz, each in French, English and Spanish — onto the SD card (`widgets/quotes/<language>/`). It shows which ones are missing, up to date, outdated or edited by you; an edited file is backed up before being replaced and your own themes are never touched. The toolkit also tells you at launch when a new revision is published.
 A **theme = one text file, one quote per line**. Four line formats:
 
 | Line | What the panel shows |
