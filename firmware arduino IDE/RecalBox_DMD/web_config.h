@@ -932,6 +932,7 @@
 
 #include <WiFi.h>
 #include <WebServer.h>
+#include <dirent.h>   // v343 : opendir/readdir (vfsListNames)
 #include <vector>
 #include "web_config_html_gz.h"
 
@@ -4403,6 +4404,24 @@ static bool plGenIsActive()
   return g_plGenStatus.active;
 }
 
+// v343 -- liste des NOMS d'un repertoire par opendir/readdir (VFS, point de montage /sd) : SD.openNextFile() OUVRE chaque entree (~70 ms par entree sur cette carte : /lsgifdirs 1,1 s, /lsplaylists 0,5 s, boucle web bloquee d'autant).
+// dirsOnly : true = sous-repertoires seulement, false = fichiers seulement ; suffix : filtre sur la fin du nom (nullptr = aucun). Retourne le nombre de noms ajoutes a json (virgules incluses), -1 si le repertoire ne s'ouvre pas (l'appelant retombe sur l'ancienne methode).
+static int vfsListNames(const char *dirPath, bool dirsOnly, const char *suffix, String &json)
+{
+  DIR *d = opendir((String("/sd") + dirPath).c_str());
+  if (!d) return -1;
+  int n = 0; const size_t sl = suffix ? strlen(suffix) : 0;
+  while (struct dirent *e = readdir(d)) {
+    const char *nm = e->d_name;
+    if (nm[0] == '.' && (nm[1] == 0 || (nm[1] == '.' && nm[2] == 0))) continue;
+    if ((e->d_type == DT_DIR) != dirsOnly) continue;
+    if (sl) { const size_t l = strlen(nm); if (l < sl || strcmp(nm + l - sl, suffix) != 0) continue; }
+    if (n) json += ",";
+    json += "\""; json += nm; json += "\""; n++;
+  }
+  closedir(d);
+  return n;
+}
 static void handleWebConfigListPlaylists()
 {
   unsigned long t0 = millis(); // DIAGNOSTIC TEMPORAIRE (2026-07-30) -- lenteur page rapportee hors generation, y compris hors upload
@@ -4414,8 +4433,8 @@ static void handleWebConfigListPlaylists()
     return;
   }
   String json = "[";
-  int n = 0;
-  File dir = SD.open("/playlists");
+  int n = vfsListNames("/playlists", false, ".txt", json);   // v343
+  File dir; if (n < 0) { n = 0; json = "["; dir = SD.open("/playlists"); }   // repli : ancienne methode
   if (dir && dir.isDirectory()) {
     bool first = true;
     File entry = dir.openNextFile();
@@ -4467,8 +4486,8 @@ static void handleWebConfigListGifDirs()
     return;
   }
   String json = "[";
-  int n = 0;
-  File dir = SD.open("/gifs");
+  int n = vfsListNames("/gifs", true, nullptr, json);   // v343
+  File dir; if (n < 0) { n = 0; json = "["; dir = SD.open("/gifs"); }   // repli : ancienne methode
   if (dir && dir.isDirectory()) {
     bool first = true;
     File entry = dir.openNextFile();
