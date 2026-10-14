@@ -168,6 +168,33 @@ if (Test-FileExists -Path $webServerPath -Label "WebServer.cpp") {
     $hadError = $true
 }
 
+# --- 4. WebServer.h : hasPendingClient() (v349) ---
+# Permet au firmware de savoir qu'une requete web ATTEND (connexion deja etablie, non traitee) pendant un widget / l'horloge : le widget s'arrete et libere ses tampons
+# AVANT que la page soit servie par loop() avec le tas complet (une page servie DANS la boucle du widget partait avec 41-50 Ko libres : Wi-Fi « zombie », DECISIONS.md 3.20).
+$PENDING_MARKER = "RecalBoxDMD pending-client"
+$webServerH = Join-Path $coreBase "libraries\WebServer\src\WebServer.h"
+Write-Host "`n=== WebServer.h, hasPendingClient ($webServerH) ===" -ForegroundColor Cyan
+if (Test-Path $webServerH) {
+    $text = [System.IO.File]::ReadAllText($webServerH)
+    if ($text.Contains($PENDING_MARKER)) {
+        Write-Host "Deja applique -- rien a faire." -ForegroundColor Green
+    } else {
+        $oldH = "  virtual void handleClient();"
+        $newH = "  virtual void handleClient();`r`n  bool hasPendingClient() { return _server.hasClient(); }  /* $PENDING_MARKER (2026-10-14) -- voir DECISIONS.md 3.20 */"
+        if ($text.Contains($oldH)) {
+            $text = $text.Replace($oldH, $newH)
+            [System.IO.File]::WriteAllText($webServerH, $text)
+            Write-Host "Patche avec succes (hasPendingClient)." -ForegroundColor Green
+        } else {
+            Write-Host "ECHEC : ligne attendue introuvable dans WebServer.h -- rien modifie." -ForegroundColor Red
+            $hadError = $true
+        }
+    }
+} else {
+    Write-Host "ECHEC : WebServer.h introuvable." -ForegroundColor Red
+    $hadError = $true
+}
+
 Write-Host ""
 if ($hadError) {
     Write-Host "Termine AVEC ERREUR(S) -- voir ci-dessus. Ne pas compiler avant resolution." -ForegroundColor Red

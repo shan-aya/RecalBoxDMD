@@ -6,36 +6,49 @@
 try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive : on re-arme le rechargement de securite
 (function () {
   var of = window.fetch.bind(window), q = [], busy = false;
-  /* AVIS DE MISE A JOUR DU FIRMWARE (v347) : affiche en haut de CHAQUE page (accueil comprise), meme si la mise a jour se lance depuis la page Reglages.
-     La version installee est lue au passage de la reponse /load (aucune requete de plus vers le DMD) ; la version publiee vient du manifeste GitHub, interroge par le
-     NAVIGATEUR (le DMD n'a pas besoin d'Internet) au plus toutes les 6 h (localStorage) ; hors ligne / erreur : silence. */
-  var FWK = 'dmd_fw_manifest', FWT = 'dmd_fw_manifest_t';
+  /* AVIS DE MISE A JOUR (v347-v348) : barre affichee en haut de CHAQUE page (accueil comprise), meme si la mise a jour se lance depuis la page Reglages. Deux avis :
+       - FIRMWARE : version installee (fw_version de la reponse /load) < version publiee (manifeste GitHub, champ version) -> lien vers /config/settings (bouton OTA) ;
+       - SCRIPTS RECALBOX / TOOLKIT : lot de scripts installe (scripts_bundle de /load, ou 0 si la Recalbox parle depuis >= 90 s sans l'annoncer) < lot publie (champ scripts) ->
+         lien vers le toolkit (releases GitHub) : c'est lui qui installe les scripts (Mode 9) ; la version du toolkit installe sur le PC n'est pas visible du DMD.
+     Les donnees DMD sont lues au passage de la reponse /load (aucune requete de plus) ; le manifeste est interroge par le NAVIGATEUR au plus toutes les 6 h (localStorage) ; hors ligne : silence. */
+  var FWK = 'dmd_fw_manifest', FWT = 'dmd_fw_manifest_t', SCK = 'dmd_scr_manifest';
   function vnum(s) { var m = /^(\d+)\.(\d+)$/.exec(s || ''); return m ? parseInt(m[1], 10) * 100 + parseInt(m[2], 10) : 0; }
-  function fwBar(cur, latest) {
+  var TXT = {
+    fw: { fr: 'Mise à jour du firmware disponible : v{v} (v{c} installée) — ouvrir Réglages', en: 'Firmware update available: v{v} (v{c} installed) — open Settings', es: 'Actualización de firmware disponible: v{v} (v{c} instalada) — abrir Ajustes' },
+    sc: { fr: 'Mise à jour des scripts Recalbox disponible : lot {v} (lot {c} installé) — télécharger le toolkit puis lancer le Mode 9', en: 'Recalbox scripts update available: bundle {v} (bundle {c} installed) — download the toolkit, then run Mode 9', es: 'Actualización de los scripts de Recalbox disponible: lote {v} (lote {c} instalado) — descargar el toolkit y ejecutar el Modo 9' }
+  };
+  function updBar(d, latest, scrLatest) {
     if (location.pathname === '/config/settings') return;
-    if (!(vnum(cur) > 0 && vnum(latest) > vnum(cur))) return;
+    var lg = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); if (!TXT.fw[lg]) lg = 'fr';
+    var cur = String((d && d.fw_version) || ''), items = [];
+    if (vnum(cur) > 0 && vnum(latest) > vnum(cur)) items.push({ t: TXT.fw[lg].replace('{v}', latest).replace('{c}', cur), h: '/config/settings', b: false });
+    var sl = parseInt(scrLatest, 10) || 0, sc = String((d && d.scripts_bundle) || ''), age = parseInt((d && d.rb_age) || '0', 10) || 0;
+    var have = sc !== '' ? parseInt(sc, 10) : (age >= 90 ? 0 : -1);
+    if (sl > 0 && have >= 0 && have < sl) items.push({ t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true });
+    if (!items.length) return;
     var show = function () {
       if (document.getElementById('cfgFwBar') || !document.body) return;
-      var lg = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2);
-      var T = { fr: 'Mise à jour du firmware disponible : v{v} (v{c} installée) — ouvrir Réglages', en: 'Firmware update available: v{v} (v{c} installed) — open Settings', es: 'Actualización de firmware disponible: v{v} (v{c} instalada) — abrir Ajustes' };
-      var a = document.createElement('a'); a.id = 'cfgFwBar'; a.href = '/config/settings';
-      a.textContent = (T[lg] || T.fr).replace('{v}', latest).replace('{c}', cur);
-      a.style.cssText = 'display:block;text-align:center;background:#7a4a12;color:#ffcf8a;font:700 13px "Segoe UI",Tahoma,sans-serif;padding:8px 10px;margin:0 0 10px;border-radius:8px;text-decoration:none';
-      document.body.insertBefore(a, document.body.firstChild);
+      var w = document.createElement('div'); w.id = 'cfgFwBar'; w.style.cssText = 'margin:0 0 10px';
+      items.forEach(function (it) {
+        var a = document.createElement('a'); a.href = it.h; if (it.b) { a.target = '_blank'; a.rel = 'noopener'; } a.textContent = it.t;
+        a.style.cssText = 'display:block;text-align:center;background:#7a4a12;color:#ffcf8a;font:700 13px "Segoe UI",Tahoma,sans-serif;padding:8px 10px;margin:0 0 4px;border-radius:8px;text-decoration:none';
+        w.appendChild(a);
+      });
+      document.body.insertBefore(w, document.body.firstChild);
     };
     if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
   }
-  function fwCheck(cur) {
-    if (!cur) return;
-    var now = Date.now(), t = 0, latest = '';
-    try { t = parseInt(localStorage.getItem(FWT) || '0', 10) || 0; latest = localStorage.getItem(FWK) || ''; } catch (e) {}
-    if (latest && now - t < 6 * 3600 * 1000) { fwBar(cur, latest); return; }
+  function fwCheck(d) {
+    if (!d || !d.fw_version) return;
+    var now = Date.now(), t = 0, latest = '', scr = '';
+    try { t = parseInt(localStorage.getItem(FWT) || '0', 10) || 0; latest = localStorage.getItem(FWK) || ''; scr = localStorage.getItem(SCK) || ''; } catch (e) {}
+    if (latest && now - t < 6 * 3600 * 1000) { updBar(d, latest, scr); return; }
     var c = new AbortController(), to = setTimeout(function () { c.abort(); }, 6000);
     of('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json', { cache: 'no-store', signal: c.signal }).then(function (r) { return r.json(); }).then(function (m) {
-      latest = String((m && m.version) || '');
-      try { localStorage.setItem(FWK, latest); localStorage.setItem(FWT, String(now)); } catch (e) {}
-      fwBar(cur, latest);
-    }).catch(function () { if (latest) fwBar(cur, latest); }).then(function () { clearTimeout(to); });
+      latest = String((m && m.version) || ''); scr = String((m && m.scripts) || '');
+      try { localStorage.setItem(FWK, latest); localStorage.setItem(SCK, scr); localStorage.setItem(FWT, String(now)); } catch (e) {}
+      updBar(d, latest, scr);
+    }).catch(function () { if (latest) updBar(d, latest, scr); }).then(function () { clearTimeout(to); });
   }
   function abortErr() { try { return new DOMException('Aborted', 'AbortError'); } catch (e) { var x = new Error('Aborted'); x.name = 'AbortError'; return x; } }
   function pump() {
@@ -47,7 +60,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
   function fin() { busy = false; pump(); }
   function go(j, n) {
     of(j.u, j.o).then(function (r) {
-      if (typeof j.u === 'string' && /^\/load(\?|$)/.test(j.u)) { try { r.clone().json().then(function (d) { fwCheck(String((d && d.fw_version) || '')); }).catch(function () {}); } catch (e) {} }
+      if (typeof j.u === 'string' && /^\/load(\?|$)/.test(j.u)) { try { r.clone().json().then(function (d) { fwCheck(d); }).catch(function () {}); } catch (e) {} }
       j.res(r); fin();
     }, function (e) {
       var ab = (e && e.name === 'AbortError') || (j.o.signal && j.o.signal.aborted);
