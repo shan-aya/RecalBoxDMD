@@ -19,7 +19,7 @@ import hashlib
 SHARED_DIR = ROOT / "web_shared"
 CFG_CSS = (SHARED_DIR / "cfg.css").read_bytes().replace(b"\r\n", b"\n")
 CFG_CSS_HASH = hashlib.sha1(CFG_CSS).hexdigest()[:8]
-CFG_JS = b"".join((SHARED_DIR / f).read_bytes().replace(b"\r\n", b"\n") + b"\n" for f in ("cfg.js", "cfg_help.js", "cfg_i18n.js") if (SHARED_DIR / f).exists())   # v344 : bundle unique /cfg.js
+CFG_JS = b"".join((SHARED_DIR / f).read_bytes().replace(b"\r\n", b"\n") + b"\n" for f in ("cfg.js", "cfg_help.js", "cfg_i18n.js", "cfg_i18n_extra.js") if (SHARED_DIR / f).exists())   # v344 : bundle unique /cfg.js
 CFG_JS_HASH = hashlib.sha1(CFG_JS).hexdigest()[:8]
 
 
@@ -49,6 +49,7 @@ PAGE_BUDGET_GZ = {"WEB_CONFIG_BUTTON_HTML": 12288, "WEB_CONFIG_DECO_HTML": 12288
 
 page_names = [
     "WEB_CONFIG_MENU_HTML",
+    "WEB_CONFIG_SETTINGS_HTML",   # v347 -- page Reglages
     "WEB_CONFIG_BASIC_HTML",
     "WEB_CONFIG_PLAYLIST_HTML",
     "WEB_CONFIG_NETWORK_HTML",
