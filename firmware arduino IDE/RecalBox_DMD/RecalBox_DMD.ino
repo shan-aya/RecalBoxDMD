@@ -20,6 +20,9 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v342 - 2026-10-14 - safe-modify - PILE DE loopTask 12 Ko (16 Ko en v341 : trop de tas ; pic reel mesure 9 104 o sur 16 384 avec widgets date/ephemeride/meteo/liquide/sable/etoiles ; 8 Ko = debordement). FW_VERSION_NUM 341 -> 342.
+// v341 - 2026-10-14 - safe-modify - PILE DE loopTask 16 Ko (8 Ko par defaut) : le DMD plantait (« Stack canary watchpoint triggered ») au demarrage du 1er widget depuis la v339, en boucle toutes les ~21 s ; trace decodee : decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (~3,5 Ko). LOOPDIAG stackMinBytes corrige (plus de *4 : la valeur etait gonflee par 4). FW_VERSION_NUM 340 -> 341.
+// v340 - 2026-10-14 - safe-modify - QUIZ (widget Citations) : une reponse trop longue passe sur 2 lignes (si la question tient sur 2 lignes au plus) au lieu d'etre tronquee ; surbrillance, grisage et soulignement suivent le bloc de 1 ou 2 lignes ; tampons de decoDrawQcm plus statiques. FW_VERSION_NUM 339 -> 340.
 // v339 - 2026-10-14 - safe-modify - MEMOIRE STATIQUE DES WIDGETS A LA DEMANDE : cause de « Impossible de charger la config » = statique > ~90 Ko (v296 90,2 Ko bon ; 1c0ae168 93,6 Ko mauvais ; v338 97,9 Ko), DECISIONS.md 3.20. Liquide (3 Ko) sur le tas avec liberation automatique, lave s_lvBalls (2,7 Ko) et compte a rebours s_cdPts (0,8 Ko) alloues au 1er usage et liberes par decoScratchRelease() en fin de widget et a l'ouverture du mode config, citations / meteo (3 Ko) sur la pile. FW_VERSION_NUM 338 -> 339.
 // v338 - 2026-10-14 - safe-modify - PATIENCE DES PAGES : le DMD a des episodes de 15 a 20 s ou il n'emet plus (mesure serie : 4 a 9 tentatives /load echouent d'affilee puis tout repart) ; cfg.js : 8 tentatives GET espacees de 1,2 s ; delais de /load et /lang des pages 15 s -> 45 s. Mesure Chrome headless : v336 ~97 % d'echecs, v337 (file d'attente) 3 pages sur 36 en erreur. FW_VERSION_NUM 337 -> 338.
 // v337 - 2026-10-14 - safe-modify - FILE D'ATTENTE DES REQUETES DES PAGES (web_shared/cfg.js, route /cfg.js) : le serveur du DMD ne traite qu'une connexion a la fois et Chrome en ouvre jusqu'a 6 (mesure : 6 requetes simultanees = 13 echecs sur 30, 1 seule = 0 sur 5 ; avec Chrome headless 39 envois JSON sur 40 abandonnes). cfg.js passe les GET (et POST /dmd-pause) un par un, avec 4 tentatives pour les GET ; icone vide pour supprimer /favicon.ico. Diagnostic tcpSendAll (errno) conserve. FW_VERSION_NUM 336 -> 337.
@@ -11567,7 +11570,9 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 339
+#define FW_VERSION_NUM 342
+// v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
+SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -14207,7 +14212,8 @@ static void decoQText(int x, int y, uint16_t col, const char *s)   // texte TomT
 // Retourne 1 = termine, 0 = interrompu, -1 = pas un QCM valide (l'appelant retombe sur l'affichage « question | reponse »).
 static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
 {
-  static char S[80], Q[240], ql[3][40]; static uint8_t qw[3];
+  char S[80], Q[240], ql[3][40]; uint8_t qw[3];   // v340 : plus statiques
+  char al[3][2][40]; uint8_t aw[3][2]; int an[3], bx[3], bw[3], bh[3];   // v340 : lignes de chaque reponse (1 ou 2)
   strncpy(S, sIn, sizeof(S) - 1); S[sizeof(S) - 1] = 0;
   char *bar = strstr(S, " | "); if (!bar) return -1;
   *bar = 0; const int correct = atoi(bar + 3);
@@ -14222,16 +14228,27 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
   const uint16_t white = 0xFFFF, red = display->color565(255, 50, 50), green = display->color565(0, 230, 70), grey = display->color565(55, 55, 55), blueBar = display->color565(0, 110, 255), gold = display->color565(255, 200, 0);
   const uint16_t cc[3] = {red, white, green}, c2[2] = {red, green};
   const int zw = 128 / nc, cy = nql * 6 + 3;   // zone de chaque choix ; ordonnee du haut de la ligne des choix
-  int cx[3], cw[3];
   decoQuoteBgLoad();   // v304 : fond d'image du theme (ou noir)
   if (g_qBg) decoQBgRect(0, 0, 128, 32); else display->clearScreen();
   display->setTextWrap(false); display->setFont(&TomThumb);
   for (int i = 0; i < nql; i++) decoQText((128 - qw[i]) / 2, i * 6 + 5, white, ql[i]);
+  // v340 -- une reponse trop longue passe sur 2 LIGNES (si la question tient sur 2 lignes au plus : sinon pas la place) au lieu d'etre tronquee ; plus de place nulle part = tronquee comme avant
+  auto drawCh = [&](int k, uint16_t col) { for (int l = 0; l < an[k]; l++) decoQText(k * zw + (zw - aw[k][l]) / 2, cy + 5 + l * 6, col, al[k][l]); };
   for (int k = 0; k < nc; k++) {
-    // choix tronque a la largeur de sa zone
-    while (strlen(ch[k]) > 1 && decoTTWidth(ch[k]) > zw - 2) ch[k][strlen(ch[k]) - 1] = 0;
-    cw[k] = decoTTWidth(ch[k]); cx[k] = k * zw + (zw - cw[k]) / 2;
-    decoQText(cx[k], cy + 5, nc == 2 ? c2[k] : cc[k], ch[k]);
+    an[k] = 0;
+    if (nql <= 2 && decoTTWidth(ch[k]) > zw - 2) {
+      char tmp[80]; strncpy(tmp, ch[k], sizeof(tmp) - 1); tmp[sizeof(tmp) - 1] = 0;
+      const int r = decoWrapTT(tmp, al[k], aw[k], 2, zw - 2);
+      if (r >= 1 && r <= 2) an[k] = r;
+    }
+    if (an[k] == 0) {   // 1 ligne, tronquee a la largeur de sa zone (comportement d'avant)
+      while (strlen(ch[k]) > 1 && decoTTWidth(ch[k]) > zw - 2) ch[k][strlen(ch[k]) - 1] = 0;
+      strncpy(al[k][0], ch[k], sizeof(al[k][0]) - 1); al[k][0][sizeof(al[k][0]) - 1] = 0; aw[k][0] = (uint8_t)decoTTWidth(al[k][0]); an[k] = 1;
+    }
+    int mn = 128, mx = 0;
+    for (int l = 0; l < an[k]; l++) { const int x = k * zw + (zw - aw[k][l]) / 2; if (x < mn) mn = x; if (x + aw[k][l] > mx) mx = x + aw[k][l]; }
+    bx[k] = mn; bw[k] = mx - mn; bh[k] = 7 + (an[k] - 1) * 6;
+    drawCh(k, nc == 2 ? c2[k] : cc[k]);
   }
   Serial.println("[DECO] qcm : " + String(nql) + " ligne(s), " + String(nc) + " choix, bonne reponse " + String(correct) + ", heap=" + String(ESP.getFreeHeap()));
   // decompte : barre (118 px) + chiffre des secondes
@@ -14252,13 +14269,13 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
   // reponse : les mauvais choix s'eteignent, le bon clignote puis reste souligne
   decoQBgRect(0, 25, 128, 7);
   const int a = correct - 1;
-  for (int k = 0; k < nc; k++) if (k != a) { decoQBgRect(cx[k], cy, cw[k] + 2, 7); decoQText(cx[k], cy + 5, grey, ch[k]); }
+  for (int k = 0; k < nc; k++) if (k != a) { decoQBgRect(bx[k], cy, bw[k] + 2, bh[k]); drawCh(k, grey); }
   for (int b = 0; b < 6; b++) {
-    decoQBgRect(cx[a], cy, cw[a] + 2, 9);
-    if (b % 2 == 0) { decoQText(cx[a], cy + 5, green, ch[a]); display->drawFastHLine(cx[a], cy + 7, cw[a], green); }
+    decoQBgRect(bx[a], cy, bw[a] + 2, bh[a] + 2);
+    if (b % 2 == 0) { drawCh(a, green); display->drawFastHLine(bx[a], cy + bh[a], bw[a], green); }
     const unsigned long e = millis() + 250UL; while (millis() < e) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
   }
-  decoQBgRect(cx[a], cy, cw[a] + 2, 9); decoQText(cx[a], cy + 5, green, ch[a]); display->drawFastHLine(cx[a], cy + 7, cw[a], green);   // v313 : la bonne reponse RESTE affichee (soulignee) apres le clignotement
+  decoQBgRect(bx[a], cy, bw[a] + 2, bh[a] + 2); drawCh(a, green); display->drawFastHLine(bx[a], cy + bh[a], bw[a], green);   // v313 : la bonne reponse RESTE affichee (soulignee) apres le clignotement
   const unsigned long e2 = millis() + 4500UL; while (millis() < e2) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
   display->setFont(NULL);
   return 1;
@@ -15177,7 +15194,7 @@ void loop()
                      + " minFreeHeap=" + String(ESP.getMinFreeHeap())
                      + " connectAttempts=" + String(g_totalConnectAttempts)
                      + " pendingType=" + String((int)pendingCmd.type)
-                     + " stackMinBytes=" + String(stackMinWords * 4));
+                     + " stackMinBytes=" + String(stackMinWords));   // v341 : uxTaskGetStackHighWaterMark() renvoie DEJA des octets sur ce core (l'ancien *4 gonflait la marge : 19 072 affiches = 4 768 reels)
       // v9 -- separe de la ligne [LOOPDIAG] ci-dessus (v8, meme contenu) :
       // la ligne combinee etait systematiquement affichee tronquee/corrompue
       // en usage reel (confirme sur des centaines de cycles consecutifs,
