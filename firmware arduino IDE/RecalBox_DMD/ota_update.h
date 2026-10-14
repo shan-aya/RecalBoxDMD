@@ -1,8 +1,9 @@
 // ============================================
 // ota_update.h -- Mise a jour OTA du firmware DEPUIS GITHUB (branche dev/ota-github)
 // ============================================
-// Version actuelle : v1 (2026-10-04)
+// Version actuelle : v2 (2026-10-15)
 //
+// v2 - 2026-10-15 - safe-modify - Binaire publie renomme RecalBoxDMD_v3.0_app.bin (OTA_APP_URL). L'ancien RecalBoxDMD_v2.0_app.bin reste publie (MEME CONTENU) pour les DMD en firmware 2.44 a 2.64, dont l'adresse est codee en dur.
 // v1 - 2026-10-04 - safe-modify - Creation. Le DMD telecharge LUI-MEME le firmware publie (manifest.json + RecalBoxDMD_v2.0_app.bin) en HTTPS et l'ecrit dans l'emplacement OTA inactif
 //   (schema de partitions min_spiffs : 2 x 1,875 Mo). Declenchement : POST /ota/start (page web, boite a outils) -> config.ini force_ota_boot=1|2 -> redemarrage dans un
 //   MODE MISE A JOUR dedie (setup() : ni caches, ni theme, ni playlist, ni serveur web : seulement WiFi + NTP + TLS). La DALLE EST LIBEREE (otaReleaseDisplay : tampons DMA du HUB75) juste avant la poignee de main TLS : sans cela il ne restait que 50 Ko de DRAM et mbedtls (tampons 16+16 Ko + X509/BIGNUM) echouait en `Memory allocation failed` ; avec, 93 Ko. L'ecran reste donc eteint pendant la mise a jour ; le resultat (memoire RTC) est affiche au redemarrage par otaShowPendingResult().
@@ -30,7 +31,7 @@ void showMessage(const String &line1, const String &line2, uint16_t color);   //
 #define OTA_MANIFEST_URL "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json"
 #endif
 #ifndef OTA_APP_URL
-#define OTA_APP_URL      "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/RecalBoxDMD_v2.0_app.bin"
+#define OTA_APP_URL      "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/RecalBoxDMD_v3.0_app.bin"
 #endif
 #define client client
 
