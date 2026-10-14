@@ -3,6 +3,7 @@
    (/lang, /load, listes...) : mesure sur DMD1, 6 requetes simultanees = 13 echecs sur 30, 1 seule = 0 sur 5. On passe donc les
    requetes GET (et les messages POST /dmd-pause) UNE PAR UNE, avec jusqu'a 8 tentatives espacees de 1,2 s pour les GET (erreur reseau) : le DMD a des episodes de 15 a 20 s ou il n'emet plus (DECISIONS.md 3.20).
    Les autres requetes (envois de fichiers, /save, /reboot...) ne sont pas touchees. */
+try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive : on re-arme le rechargement de securite
 (function () {
   var of = window.fetch.bind(window), q = [], busy = false;
   function abortErr() { try { return new DOMException('Aborted', 'AbortError'); } catch (e) { var x = new Error('Aborted'); x.name = 'AbortError'; return x; } }

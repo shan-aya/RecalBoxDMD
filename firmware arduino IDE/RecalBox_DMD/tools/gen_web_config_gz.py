@@ -19,7 +19,7 @@ import hashlib
 SHARED_DIR = ROOT / "web_shared"
 CFG_CSS = (SHARED_DIR / "cfg.css").read_bytes().replace(b"\r\n", b"\n")
 CFG_CSS_HASH = hashlib.sha1(CFG_CSS).hexdigest()[:8]
-CFG_JS = (SHARED_DIR / "cfg.js").read_bytes().replace(b"\r\n", b"\n")
+CFG_JS = b"".join((SHARED_DIR / f).read_bytes().replace(b"\r\n", b"\n") + b"\n" for f in ("cfg.js", "cfg_help.js", "cfg_i18n.js") if (SHARED_DIR / f).exists())   # v344 : bundle unique /cfg.js
 CFG_JS_HASH = hashlib.sha1(CFG_JS).hexdigest()[:8]
 
 
