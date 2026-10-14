@@ -20,6 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v345 - 2026-10-14 - safe-modify - MISE EN COMMUN DES PAGES, ETAPE 3a : 29 cles de traduction identiques (menu, boutons, messages) dans /cfg.js (web_shared/cfg_i18n.js, window.CFG_I18N, genere par tools/web_shared_step3_i18n.py) ; tr() : page -> commun -> page(fr) -> commun(fr) ; equivalence verifiee sur chaque cle/langue/page avant ecriture. FW_VERSION_NUM 344 -> 345.
 // v344 - 2026-10-14 - safe-modify - MISE EN COMMUN DES PAGES, ETAPE 3b : aide commune (dictionnaire HELP_I18N + showHelpModal/closeHelpModal, 4,5 Ko recopies dans 6 pages) dans /cfg.js (web_shared/cfg_help.js, genere par tools/web_shared_step3b_help.py) ; si /cfg.js n'arrive pas la page se recharge une fois (sessionStorage cfgR). FW_VERSION_NUM 343 -> 344.
 // v343 - 2026-10-14 - safe-modify - LISTES DE DOSSIERS RAPIDES : /lsgifdirs (13 dossiers : 1,1 s) et /lsplaylists (7 playlists : 0,5 s) lisaient la carte SD par openNextFile() qui OUVRE chaque entree (~70 ms/entree) et bloquaient la boucle web d'autant ; lecture directe des noms par opendir/readdir (VFS /sd), repli sur l'ancienne methode si l'ouverture echoue. FW_VERSION_NUM 342 -> 343.
 // v342 - 2026-10-14 - safe-modify - PILE DE loopTask 12 Ko (16 Ko en v341 : trop de tas ; pic reel mesure 9 104 o sur 16 384 avec widgets date/ephemeride/meteo/liquide/sable/etoiles ; 8 Ko = debordement). FW_VERSION_NUM 341 -> 342.
@@ -11572,7 +11573,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 344
+#define FW_VERSION_NUM 345
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
