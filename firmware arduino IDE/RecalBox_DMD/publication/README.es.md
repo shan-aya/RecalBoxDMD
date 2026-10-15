@@ -351,7 +351,7 @@ El montaje físico (paneles + placa DMDos + ESP32 + microSD) es idéntico al des
 
 > ⚠️ El sitio web de DMDos ofrece su propio firmware/sistema operativo, independiente. **No flashees el firmware de DMDos** si quieres usar RecalBoxDMD — solo se reutilizan el **hardware** (paneles, placa, marco) y la **guía de montaje**; el firmware y el contenido de la tarjeta SD provienen de este repositorio.
 
-Marco imprimible en 3D por **Janibol** ([Retromojones](https://www.youtube.com/@retromojones)) en [Thingiverse](https://www.thingiverse.com/thing:6704880). Enlaces de compra actualizados: [dmdos.net](https://www.dmdos.net/).
+Marco imprimible en 3D por **Janibol** ([Retromojones](https://www.youtube.com/@retromojones)) en [Thingiverse](https://www.thingiverse.com/thing:6704880). Enlaces de compra actualizados: 🇫🇷 **Francia**: [Benfactory.fr](https://benfactory.fr/produit/dmdos/) — placa DMDos + ESP32, código promocional **`retrobat10`** (−10 %) · 🇪🇸 **España**: [dmdos.net](https://www.dmdos.net/).
 
 ---
 
