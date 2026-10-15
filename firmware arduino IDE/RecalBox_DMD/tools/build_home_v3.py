@@ -153,7 +153,8 @@ CSS = """
 """
 
 JS_IMG = """
-    document.querySelectorAll("img[data-img]").forEach(function(el){ el.setAttribute("src", "media/widgets/" + lang + "/" + el.getAttribute("data-img") + ".png"); });"""
+    document.querySelectorAll("img[data-img]").forEach(function(el){ el.setAttribute("src", "media/widgets/" + lang + "/" + el.getAttribute("data-img") + ".png"); });
+    document.querySelectorAll("img[data-hw]").forEach(function(el){ el.setAttribute("src", lang === "fr" ? "media/hardware.png" : "media/hardware_" + lang + ".png"); });"""
 
 def build():
     s = src.replace('<span class="newtag" data-i18n="new.label">Nouveauté</span>', "")   # l'ancien badge (Recalbox 11, publication precedente) est retire
@@ -198,6 +199,7 @@ def build():
     assert "img[data-img]" in s
     s, nshop = re.subn(r'(<figure class="shot glow-w">\s*<img src="media/hardware\.png")', r'<p class="shops" data-i18n="s6.shops"></p>\n    \1', s, count=1)   # liens d'achat AU-DESSUS du cadre materiel
     assert nshop == 1, "bloc materiel introuvable"
+    s = s.replace('<img src="media/hardware.png"', '<img src="media/hardware.png" data-hw="1"', 1)
     s = re.sub(r"<!-- NOUVEAUTE : un seul badge .*?-->", "<!-- NOUVEAUTE : badges « newtag » sur les sections de la derniere publication (colonne Widgets, Nouveau pour tout le monde). A la prochaine publication : les SUPPRIMER et les recopier sur la nouvelle section. -->", s, flags=re.S)
     s = s.replace("/* Pastille « Nouveauté » : UNE SEULE sur toute la page (voir le commentaire dans le HTML) */", "/* Pastille « Nouveauté » : uniquement sur les sections de la derniere publication (voir le commentaire dans le HTML) */")
     s = s.replace("<title>", "<title>", 1)
