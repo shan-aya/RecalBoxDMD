@@ -2,8 +2,10 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v120
+# Version actuelle : v122
 #
+# v122 - 2026-10-15 - safe-modify - MODE 15 : a la fin de l'installation, popup de RESULTAT (nombre de themes copies, liste, dossier de la carte SD, echecs, sauvegardes) au lieu d'un simple texte discret ; le bouton affiche « Installation en cours… » et la progression pendant la copie ; textes fr/en/es.
+# v121 - 2026-10-15 - safe-modify - ONGLET AVANCE : le bouton Quitter sortait de la zone d'affichage quand la categorie « DOWNLOAD FROM GITHUB » (4 modes depuis le Mode 15) ou « IMAGES TOOLS » etait depliee (hauteur requise de la colonne gauche 549 / 519 px pour 503 disponibles a 1100x750, echelle Tk 1.33) : espacements verticaux resserres (en-tetes de categorie, radios, cadre du dossier, Demarrer, Quitter) -> toutes les categories tiennent (mesure par harnais, voir DECISIONS.md).
 # v120 - 2026-10-15 - safe-modify - CORRECTIF : fenetre du Mode 14 et fenetre de choix de mise a jour lisaient la cle de couleur « bg_button » (inexistante) au lieu de « bg_button_normal » -> boutons « Fermer » / « Plus tard » blancs sur fond sombre (illisibles en theme sombre).
 # v119 - 2026-10-15 - safe-modify - Les APERCUS des themes de citations quittent la fenetre du Mode 15 (trop lourde) : ils sont presentes dans la question oui/non du MODE 1 (_themed_yesno(images=...), 1 apercu par type de theme, dans la langue de l'interface) ; le Mode 15 redevient une simple liste a cocher.
 # v118 - 2026-10-15 - safe-modify - MODE 15 : apercu de chaque theme (fond d'image du widget assombri + exemple de texte aux couleurs du fond, telecharge du paquet) a cote de sa case ; MODE 1 : question oui/non « Installer les themes de citations ? » apres le choix de la carte SD, qui ouvre la fenetre du Mode 15 (modale) ; textes fr/en/es. Non publie.
@@ -2002,6 +2004,10 @@ UI_TRANSLATIONS = {
         "mode15_done": "{n} thème(s) installé(s) sur la carte SD.",
         "mode15_failed": "{n} échec(s) : {names}. Vérifiez la connexion et réessayez.",
         "mode15_backup": "Les fichiers remplacés ont été sauvegardés dans {dir}.",
+        "mode15_installing": "Installation en cours…",
+        "mode15_res_names": "Installés : {names}",
+        "mode15_res_dest": "Dossier : {dest}",
+        "mode15_res_none": "Aucun thème n'a été copié.",
         "mode1_quotes_q_title": "Thèmes du widget Citations",
         "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nLe Mode 15 s'ouvre : il vous laisse cocher les thèmes à copier sur la carte SD. Vous pourrez le relancer à tout moment depuis l'onglet Avancé.",
         "mode13_rb_confirm_msg": lambda target: (
@@ -2559,6 +2565,10 @@ UI_TRANSLATIONS = {
         "mode15_done": "{n} theme(s) installed on the SD card.",
         "mode15_failed": "{n} failure(s): {names}. Check your connection and try again.",
         "mode15_backup": "Replaced files were backed up in {dir}.",
+        "mode15_installing": "Installing…",
+        "mode15_res_names": "Installed: {names}",
+        "mode15_res_dest": "Folder: {dest}",
+        "mode15_res_none": "No theme was copied.",
         "mode1_quotes_q_title": "Quotes widget themes",
         "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nMode 15 opens: it lets you tick the themes to copy to the SD card. You can run it again at any time from the Advanced tab.",
         "mode13_rb_confirm_msg": lambda target: (
@@ -3127,6 +3137,10 @@ UI_TRANSLATIONS = {
         "mode15_done": "{n} tema(s) instalado(s) en la tarjeta SD.",
         "mode15_failed": "{n} error(es): {names}. Compruebe la conexión e inténtelo de nuevo.",
         "mode15_backup": "Los archivos reemplazados se guardaron en {dir}.",
+        "mode15_installing": "Instalando…",
+        "mode15_res_names": "Instalados: {names}",
+        "mode15_res_dest": "Carpeta: {dest}",
+        "mode15_res_none": "No se copió ningún tema.",
         "mode1_quotes_q_title": "Temas del widget Citas",
         "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre el Modo 15: le deja marcar los temas que quiera copiar a la tarjeta SD. Podrá volver a abrirlo cuando quiera desde la pestaña Avanzado.",
         "mode13_rb_confirm_msg": lambda target: (
@@ -6259,9 +6273,9 @@ class RetroBoxLEDGui:
                 anchor="w",
                 cursor="hand2",
                 padx=6,
-                pady=2,
+                pady=0,
             )
-            header.pack(anchor="w", fill="x", pady=(2, 0))
+            header.pack(anchor="w", fill="x", pady=(1, 0))
             header.bind("<Button-1>", lambda e, k=cat_key: self._on_accordion_toggle(k))
             self._accordion_headers[cat_key] = header
 
@@ -6287,15 +6301,15 @@ class RetroBoxLEDGui:
                 # fill="x"/anchor="w" : meme raisonnement que l'ancienne
                 # liste plate (voir historique v-- ci-dessus) -- padx=(14,0)
                 # indente les radios sous leur en-tete de categorie.
-                rb.pack(anchor="w", fill="x", pady=1, padx=(14, 0))
+                rb.pack(anchor="w", fill="x", pady=0, padx=(14, 0))
                 self._mode_radios_adv[m] = rb
             if cat_key == self._accordion_open_category:
                 body.pack(anchor="w", fill="x")
         # Espaceur qui pousse les boutons en bas
         spacer = tk.Frame(left, bg="#F3F3F3")
         spacer.pack(fill="both", expand=True)
-        path_box = tk.Frame(left, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=6)
-        path_box.pack(fill="x", pady=(8, 0))
+        path_box = tk.Frame(left, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=4)
+        path_box.pack(fill="x", pady=(6, 0))
         self.roms_path_var_adv = tk.StringVar(value=str(self.sd_dir / "systems"))
         self.btn_pick_roms_adv = tk.Button(
             path_box,
@@ -6306,7 +6320,7 @@ class RetroBoxLEDGui:
             bd=2,
             relief="solid",
             padx=10,
-            pady=6,
+            pady=4,
             font=("TkDefaultFont", 10, "bold"),
         )
         self.btn_pick_roms_adv.pack(fill="x")
@@ -6318,7 +6332,7 @@ class RetroBoxLEDGui:
             font=("TkDefaultFont", 9),
             wraplength=_dpi_px(350),
             justify="left",
-        ).pack(anchor="w", pady=(4, 0))
+        ).pack(anchor="w", pady=(2, 0))
         self.btn_start_adv = tk.Button(
             left,
             text=ui["start_btn"],
@@ -6328,10 +6342,10 @@ class RetroBoxLEDGui:
             bd=2,
             relief="solid",
             padx=12,
-            pady=8,
+            pady=6,
             font=("TkDefaultFont", 12, "bold"),
         )
-        self.btn_start_adv.pack(fill="x", pady=(12, 0))
+        self.btn_start_adv.pack(fill="x", pady=(8, 0))
         self.btn_start_adv._fixed_theme_colors = ("#00D084", "#000000")
         self.btn_quit_app_adv = tk.Button(
             left,
@@ -6344,10 +6358,10 @@ class RetroBoxLEDGui:
             bd=2,
             relief="solid",
             padx=12,
-            pady=6,
+            pady=4,
             font=("TkDefaultFont", 10, "bold"),
         )
-        self.btn_quit_app_adv.pack(fill="x", pady=(8, 0))
+        self.btn_quit_app_adv.pack(fill="x", pady=(6, 0))
         self.btn_quit_app_adv._fixed_theme_colors = ("#FF5C5C", "#000000")
         self.middle_adv = tk.Frame(outer, bg="#F3F3F3", bd=0)
         self.middle_adv.grid(row=0, column=1, sticky="nsew", padx=10)
@@ -6935,14 +6949,26 @@ class RetroBoxLEDGui:
 
         def _finished(done, failed, bak) -> None:
             st["busy"] = False
-            msg = [ui["mode15_done"].format(n=len(done))]
+            try:
+                btn_install.config(text=ui["mode15_btn_install"])
+            except tk.TclError:
+                pass
+            titles = {th["file"]: th.get("title") or th["file"] for th in (st["manifest"] or {}).get("themes", [])}
+            msg = [ui["mode15_done"].format(n=len(done)) if done else ui["mode15_res_none"]]
+            if done:
+                msg.append(ui["mode15_res_names"].format(names=", ".join(titles.get(f, f) for f in done)))
+                msg.append(ui["mode15_res_dest"].format(dest=str(Path(st["dest"]) / "widgets" / "quotes")))
             if failed:
-                msg.append(ui["mode15_failed"].format(n=len(failed), names=", ".join(failed)))
+                msg.append(ui["mode15_failed"].format(n=len(failed), names=", ".join(titles.get(f, f) for f in failed)))
             if bak:
                 msg.append(ui["mode15_backup"].format(dir=bak))
             try:
-                _set_dest(st["dest"], "\n".join(msg))
+                _set_dest(st["dest"], msg[0])
             except tk.TclError:
+                pass
+            try:
+                self._themed_info(ui["mode15_win_title"], "\n\n".join(msg))
+            except Exception:
                 pass
 
         def _install_worker(picks) -> None:
@@ -6959,7 +6985,7 @@ class RetroBoxLEDGui:
                 _set(ui["mode15_nothing"])
                 return
             st["busy"] = True
-            btn_install.config(state="disabled")
+            btn_install.config(state="disabled", text=ui["mode15_installing"])
             threading.Thread(target=_install_worker, args=(picks,), daemon=True).start()
         btn_install.config(command=_install_clicked)
 
