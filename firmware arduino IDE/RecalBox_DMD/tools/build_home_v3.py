@@ -14,7 +14,7 @@ MED = os.path.join(RB, "docs", "media", "widgets")
 src = open(sys.argv[1], encoding="utf-8").read() if len(sys.argv) > 1 else subprocess.run(["git", "-C", REPO, "show", "main:docs/index.html"], capture_output=True, check=True).stdout.decode("utf-8")
 
 LANGS = ("fr", "en", "es")
-DEP = ["date", "weather", "ephemeris", "countdown", "stats", "quote_famous", "qcm_question", "qcm_answer", "rb_challenge_top", "rb_challenge_me", "rb_rewards_1", "rb_health", "wx_clear", "wx_part", "wx_night", "wx_rain", "wx_snow", "wx_storm"]
+DEP = ["date", "weather", "ephemeris", "countdown", "quote_famous", "qcm_question", "qcm_answer", "rb_challenge_top", "rb_challenge_me", "rb_rewards_1", "rb_health", "wx_clear", "wx_part", "wx_night", "wx_rain", "wx_snow", "wx_storm"]
 INDEP = ["amb_plasma", "amb_rain", "amb_stars", "amb_life", "amb_liquid", "amb_sand1", "amb_sand2", "amb_lava", "clk_plasma", "clk_life", "clk_stars", "clk_rain", "clk_lava"]
 
 def img(name, glow="glow-b"):
@@ -27,9 +27,9 @@ def sec(color, key, body, glow=""):
 # ---------- blocs HTML nouveaux ----------
 MIX = sec("--led-green", "mix", '<div class="chips"><span class="chip" data-i18n="mix.c1"></span><span class="chip" data-i18n="mix.c2"></span><span class="chip" data-i18n="mix.c3"></span><span class="chip" data-i18n="mix.c4"></span></div>')
 COL_WID = "\n".join([
-  sec("--led-blue", "w1", grid("grid1", ["date", "weather", "ephemeris", "countdown", "stats"], "glow-b") + '<p class="cap" data-i18n="w1.cap"></p>'),
+  sec("--led-blue", "w1", grid("grid1", ["date", "weather", "ephemeris", "countdown"], "glow-b") + '<p class="cap" data-i18n="w1.cap"></p>'),
   sec("--amber", "w2", grid("grid2", ["wx_clear", "wx_part", "wx_night", "wx_rain", "wx_snow", "wx_storm"], "glow-a")),
-  sec("--led-green", "w3", grid("grid1", ["qcm_question", "qcm_answer", "quote_famous"], "glow-g") + '<div class="chips"><span class="chip" data-i18n="w3.c1"></span><span class="chip" data-i18n="w3.c2"></span><span class="chip" data-i18n="w3.c3"></span><span class="chip" data-i18n="w3.c4"></span></div>'),
+  sec("--led-green", "w3", grid("grid1", ["qcm_question", "qcm_answer", "quote_famous"], "glow-g") + '<div class="chips"><span class="chip" data-i18n="w3.c1"></span><span class="chip" data-i18n="w3.c2"></span><span class="chip" data-i18n="w3.c3"></span><span class="chip" data-i18n="w3.c4"></span></div><p class="cap" data-i18n="w3.p2"></p>'),
   sec("--led-red", "w4", grid("grid2", ["amb_plasma", "amb_rain", "amb_stars", "amb_life", "amb_liquid", "amb_sand1", "amb_sand2", "amb_lava"], "glow-r")),
   sec("--led-green", "w6", grid("grid1", ["rb_challenge_top", "rb_challenge_me", "rb_rewards_1", "rb_health"], "glow-g")),
 ])
@@ -118,6 +118,16 @@ TXT = {
  "all.l4": "🛡️ <strong>Configuración más segura</strong> — escrituras atómicas de la tarjeta SD, protección contra guardar una página vacía."},
 }
 
+# --- 3.50 : themes de citations telechargeables (Mode 15) + ou acheter (France / Espagne) ---
+_SHOP_FR = "<a href='https://benfactory.fr/produit/dmdos/' target='_blank' rel='noopener'>Benfactory.fr</a>"
+_SHOP_ES = "<a href='https://www.dmdos.net/' target='_blank' rel='noopener'>dmdos.net</a>"
+TXT["fr"]["w3.p2"] = "<strong>15 thèmes prêts à installer</strong> (citations célèbres, biscuits chinois, blagues, devinettes, quiz) en français, anglais et espagnol, avec le <strong>Mode 15</strong> de la boîte à outils."
+TXT["en"]["w3.p2"] = "<strong>15 ready-made themes</strong> (famous quotes, fortune cookies, jokes, riddles, quiz) in French, English and Spanish, installed with the toolkit's <strong>Mode 15</strong>."
+TXT["es"]["w3.p2"] = "<strong>15 temas listos para instalar</strong> (citas célebres, galletas de la fortuna, chistes, adivinanzas, quiz) en francés, inglés y español, con el <strong>Modo 15</strong> de la caja de herramientas."
+TXT["fr"]["s6.shops"] = "🛒 <strong>Où l'acheter</strong> — 🇫🇷 <strong>France</strong> : " + _SHOP_FR + " (carte fille DMDos + ESP32, code promo <strong>retrobat10</strong> : −10 %) · 🇪🇸 <strong>Espagne</strong> : " + _SHOP_ES
+TXT["en"]["s6.shops"] = "🛒 <strong>Where to buy</strong> — 🇫🇷 <strong>France</strong>: " + _SHOP_FR + " (DMDos daughter board + ESP32, promo code <strong>retrobat10</strong>: −10%) · 🇪🇸 <strong>Spain</strong>: " + _SHOP_ES
+TXT["es"]["s6.shops"] = "🛒 <strong>Dónde comprar</strong> — 🇫🇷 <strong>Francia</strong>: " + _SHOP_FR + " (placa DMDos + ESP32, código promocional <strong>retrobat10</strong>: −10 %) · 🇪🇸 <strong>España</strong>: " + _SHOP_ES
+
 CSS = """
   /* ---- v3 : deux colonnes (playlist de GIF | widgets) ---- */
   .page{max-width:1180px;}
@@ -133,6 +143,7 @@ CSS = """
   .grid3 .shot,.grid4 .shot{margin-top:0;} .grid2 .shot img,.grid3 .shot img,.grid4 .shot img{image-rendering:pixelated;}
   .bul{margin:10px 0 0;padding-left:18px;line-height:1.55;color:var(--led-white);} .bul li{margin:8px 0;}
   .wide-sec{max-width:760px;margin:0 auto;}
+  .shops{margin:18px auto 0;max-width:760px;text-align:center;line-height:1.6;} .shops a{color:var(--led-blue);}
   @media (max-width:900px){ .duo{grid-template-columns:1fr;} .grid4{grid-template-columns:repeat(2,1fr);} }
   @media (max-width:520px){ .grid3{grid-template-columns:repeat(2,1fr);} }
 """
@@ -181,6 +192,8 @@ def build():
     # 4. images dependantes de la langue
     s = s.replace('    document.querySelectorAll(".langswitch button").forEach(function(b){\n      b.setAttribute("aria-pressed"', JS_IMG.lstrip("\n") + '\n    document.querySelectorAll(".langswitch button").forEach(function(b){\n      b.setAttribute("aria-pressed"', 1)
     assert "img[data-img]" in s
+    s, nshop = re.subn(r'(media/hardware\.png"[^>]*>\s*</figure>)', r'\1\n    <p class="shops" data-i18n="s6.shops"></p>', s, count=1)
+    assert nshop == 1, "bloc materiel introuvable"
     s = s.replace("<title>", "<title>", 1)
     open(OUT, "w", encoding="utf-8", newline="\n").write(s)
     # 5. images

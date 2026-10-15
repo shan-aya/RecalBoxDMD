@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 WID = os.path.join(HERE, "..", "medias", "widgets")
 OUT = os.path.join(HERE, "promo_assets", "marketing")
-VERSION = "3.20"   # a ajuster a la publication
+VERSION = "3.50"   # a ajuster a la publication
 FONTS = r"C:\Windows\Fonts"
 def F(name, size): return ImageFont.truetype(os.path.join(FONTS, name), size)
 MONO_B, MONO, BLACK, ARIAL_B, ARIAL_BI = "consolab.ttf", "consola.ttf", "ariblk.ttf", "arialbd.ttf", "arialbi.ttf"
@@ -19,30 +19,33 @@ TXT = {
   badge1="NOUVEAUTÉ — FIRMWARE %s + TOOLKIT" % VERSION, badge2="GRATUIT · PROJET COMMUNAUTAIRE",
   title="VOTRE DMD DEVIENT VIVANT", sub="Playlist de GIF + widgets : mélangez les deux à volonté",
   cap=["DATE", "MÉTÉO", "ÉPHÉMÉRIDE", "COMPTE À REBOURS", "CHALLENGE RECALBOX", "RÉCOMPENSES RECALBOX", "SANTÉ RECALBOX", "QUIZ · BLAGUES · CITATIONS"],
-  boxes=[("CIEL VIVANT", "Le fond suit le vrai lever / coucher du soleil et la météo en direct."),
-         ("MÉLANGEZ", "Widgets à la place de l'horloge, en plus, ou seuls sans GIF."),
-         ("PLUSIEURS RECALBOX", "Jusqu'à 4 IP : le DMD bascule seul sur celle qui est allumée."),
-         ("BOUTON PHYSIQUE", "4 gestes, chacun lié à l'action de votre choix.")],
+  boxes=[("CIEL VIVANT", "Le fond suit le vrai soleil et la météo en direct."),
+         ("MÉLANGEZ", "Widgets à la place de l'horloge, en plus, ou seuls."),
+         ("PLUSIEURS RECALBOX", "Jusqu'à 4 IP : bascule automatique sur celle allumée."),
+         ("BOUTON PHYSIQUE", "4 gestes, chacun lié à l'action de votre choix."),
+         ("THÈMES DE CITATIONS", "15 thèmes FR · EN · ES prêts à installer (Mode 15).")],
   wx_h="MÉTÉO — LE CIEL SUIT LE TEMPS ET L'HEURE", wx=["CLAIR (JOUR)", "ÉCLAIRCIES", "NUIT ÉTOILÉE", "PLUIE", "NEIGE", "ORAGE"], amb_h="8 AMBIANCES", amb=["PLASMA", "PLUIE", "ÉTOILES", "VIE", "LIQUIDE", "SABLE", "SABLE 2", "LAVE"], clk_h="5 NOUVELLES HORLOGES ANIMÉES", steps=[("FLASHER", "Le firmware avec le Web Installer"), ("METTRE À JOUR", "Les scripts Recalbox (Mode 9)"), ("RÉGLER", "La page web « Widgets » du DMD")],
   foot="Rendus simulés du panneau 128×32 avec les routines de dessin du firmware · Projet communautaire, non affilié à Recalbox"),
  "en": dict(
   badge1="NEW — FIRMWARE %s + TOOLKIT" % VERSION, badge2="FREE · COMMUNITY PROJECT",
   title="YOUR DMD COMES ALIVE", sub="GIF playlist + widgets: mix the two as you like",
   cap=["DATE", "WEATHER", "EPHEMERIS", "COUNTDOWN", "RECALBOX CHALLENGE", "RECALBOX REWARDS", "RECALBOX HEALTH", "QUIZ · JOKES · QUOTES"],
-  boxes=[("LIVING SKY", "The background follows the real sunrise / sunset and the live weather."),
-         ("MIX THEM", "Widgets instead of the clock, on top of it, or alone with no GIF."),
-         ("SEVERAL RECALBOX", "Up to 4 IPs: the DMD switches by itself to the one that is on."),
-         ("PHYSICAL BUTTON", "4 gestures, each tied to the action you choose.")],
+  boxes=[("LIVING SKY", "The background follows the real sun and the live weather."),
+         ("MIX THEM", "Widgets instead of the clock, on top of it, or alone."),
+         ("SEVERAL RECALBOX", "Up to 4 IPs: automatic switch to the one that is on."),
+         ("PHYSICAL BUTTON", "4 gestures, each tied to the action you choose."),
+         ("QUOTE THEMES", "15 ready-made themes in FR · EN · ES (Mode 15).")],
   wx_h="WEATHER — THE SKY FOLLOWS THE WEATHER AND THE TIME", wx=["CLEAR (DAY)", "PARTLY CLOUDY", "STARRY NIGHT", "RAIN", "SNOW", "STORM"], amb_h="8 AMBIENCES", amb=["PLASMA", "RAIN", "STARS", "LIFE", "LIQUID", "SAND", "SAND 2", "LAVA"], clk_h="5 NEW ANIMATED CLOCKS", steps=[("FLASH", "The firmware with the Web Installer"), ("UPDATE", "The Recalbox scripts (Mode 9)"), ("SET UP", "The DMD « Widgets » web page")],
   foot="Simulated renders of the 128×32 panel using the firmware's own drawing routines · Community project, not affiliated with Recalbox"),
  "es": dict(
   badge1="NOVEDAD — FIRMWARE %s + TOOLKIT" % VERSION, badge2="GRATIS · PROYECTO COMUNITARIO",
   title="TU DMD COBRA VIDA", sub="Lista de GIF + widgets: mézclalos a tu gusto",
   cap=["FECHA", "TIEMPO", "EFEMÉRIDES", "CUENTA ATRÁS", "DESAFÍO RECALBOX", "RECOMPENSAS RECALBOX", "SALUD RECALBOX", "QUIZ · CHISTES · CITAS"],
-  boxes=[("CIELO VIVO", "El fondo sigue el amanecer / atardecer real y el tiempo en directo."),
-         ("MEZCLA", "Widgets en lugar del reloj, además de él, o solos sin GIF."),
-         ("VARIAS RECALBOX", "Hasta 4 IP: el DMD cambia solo a la que esté encendida."),
-         ("BOTÓN FÍSICO", "4 gestos, cada uno ligado a la acción que elijas.")],
+  boxes=[("CIELO VIVO", "El fondo sigue el sol real y el tiempo en directo."),
+         ("MEZCLA", "Widgets en lugar del reloj, además de él, o solos."),
+         ("VARIAS RECALBOX", "Hasta 4 IP: cambio automático a la encendida."),
+         ("BOTÓN FÍSICO", "4 gestos, cada uno ligado a la acción que elijas."),
+         ("TEMAS DE CITAS", "15 temas FR · EN · ES listos para instalar (Modo 15).")],
   wx_h="TIEMPO — EL CIELO SIGUE EL TIEMPO Y LA HORA", wx=["DESPEJADO (DÍA)", "NUBOSO", "NOCHE ESTRELLADA", "LLUVIA", "NIEVE", "TORMENTA"], amb_h="8 AMBIENTES", amb=["PLASMA", "LLUVIA", "ESTRELLAS", "VIDA", "LÍQUIDO", "ARENA", "ARENA 2", "LAVA"], clk_h="5 NUEVOS RELOJES ANIMADOS", steps=[("FLASHEAR", "El firmware con el Web Installer"), ("ACTUALIZAR", "Los scripts de Recalbox (Modo 9)"), ("AJUSTAR", "La página web « Widgets » del DMD")],
   foot="Renders simulados del panel 128×32 con las rutinas de dibujo del firmware · Proyecto comunitario, no afiliado a Recalbox"),
 }
@@ -104,8 +107,8 @@ def build(lang):
         kx = kx0 + i * (kw + kg)
         d.text((kx, 764), n.upper(), font=F(MONO_B, 14), fill=CREAM)
         bg.paste(Image.open(os.path.join(WID, "clk_%s.png" % n)).convert("RGB").resize((kw, kh), Image.LANCZOS), (kx, 782))
-    # 4 encarts compacts
-    bw, bh, bg_y = 400, 70, 868
+    # 5 encarts compacts (largeur calculee)
+    nbx = len(T["boxes"]); bh, bg_y = 70, 868; bw = (Wd - 2 * x0 - (nbx - 1) * gap) // nbx
     for i, (h, tx) in enumerate(T["boxes"]):
         bx = x0 + i * (bw + gap)
         d.rectangle([bx, bg_y, bx + bw, bg_y + bh], fill=(38, 20, 12), outline=(110, 55, 30), width=2)
