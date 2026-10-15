@@ -1000,7 +1000,6 @@ extern bool   btnEnabled;
 extern uint8_t decoMode[DECO_MAX];
 extern uint8_t decoDur[DECO_MAX];
 extern String playlistLast;   // v352
-extern unsigned long g_inviteEndMs;   // v352
 extern bool decoWidgetsOnly;   // v107 -- fond : false = playlist de GIFs, true = widgets seuls (sans playlist)
 extern uint8_t decoMainOrder, decoAddMode, decoAddCount, decoTrigMode;   // v86/v87
 extern float decoLat, decoLon;     // v91 -- position de l'ephemeride (page /config/place)
@@ -6093,7 +6092,10 @@ static void handleWebConfigSave()
   // champ est efface plus tard -- needWebConfigMode, setup(), continue
   // de toute facon a re-proposer le mode config tant que playlist/IP
   // sont vides, independamment de first_boot).
-  if (decoWidgetsOnly || (playlistName.length() > 0 && recalboxIP.length() > 0)) g_firstBoot = false;   // v352 : en widgets seuls, ni playlist ni IP Recalbox ne sont obligatoires
+  {   // v352 -- first_boot passe a 0 des que la configuration est VALIDE : widgets seuls + au moins un widget, OU une playlist de GIFs choisie (l'IP Recalbox n'est plus exigee)
+    bool anyW = false; for (int i = 0; i < DECO_ITEM_COUNT; i++) if (i != 6 && decoMode[i] != 0) anyW = true;
+    if (decoWidgetsOnly ? anyW : (playlistName.length() > 0)) g_firstBoot = false;
+  }
   f.println("first_boot=" + String(g_firstBoot ? "1" : "0"));
   f.close();
   if (!cfgCommitTmp()) { webServer->send(500, "text/plain", "ERR: SD write failed (config.ini conserve)"); return; }
@@ -6634,7 +6636,6 @@ static void triggerWebConfigModeSoft(const String &msg)
   // d'une page ne doit plus jamais effacer first_boot, seule une
   // sauvegarde reellement complete (handleWebConfigSave()) le fait
   // desormais.
-  g_inviteEndMs = 0;   // v352 : une page web est ouverte -> l'invite du 1er demarrage n'a plus de raison de s'arreter d'elle-meme
   webDmdSetMainMsg(msg);
   webDmdPause(url, 0xFFE0);
 }

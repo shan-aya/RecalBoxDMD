@@ -20,7 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
-// v352 - 2026-10-15 - safe-modify - PREMIER LANCEMENT SANS PLAYLIST + COUPLAGE PLAYLIST / FOND : (1) 1er demarrage (first_boot, aucune cle WIDGET_BG, aucune playlist) : WIDGETS SEULS + horloge (theme aleatoire) par defaut -> plus d'ecran « choisissez une playlist » bloquant ; l'invite d'adresse web (IP) s'affiche 45 s puis les widgets demarrent ; needWebConfigMode : en widgets seuls, mode config seulement si AUCUN widget n'est selectionne (ni playlist ni IP Recalbox exigees sinon) ; la page Widgets refuse d'enregistrer « widgets seuls » sans widget ; plus de chargement de playlist au boot si widgets seuls ET playlist vide. (2) choisir une playlist (page Playlist) active automatiquement le fond « Playlist de GIFs » ; choisir « Widgets seuls » deselectionne la playlist (memorisee dans playlist_last) ; repasser a « Playlist de GIFs » la reactive (la page Widgets redemarre alors le DMD pour la charger). (3) first_boot passe a 0 des qu'une sauvegarde est complete en widgets seuls. (4) fenetre d'aide de 1re connexion mise a jour. FW_VERSION_NUM 351 -> 352.
+// v352 - 2026-10-15 - safe-modify - PREMIER LANCEMENT SANS PLAYLIST + COUPLAGE PLAYLIST / FOND : (1) 1er demarrage : le mode web config est TOUJOURS impose ; reglages par defaut proposes si aucune playlist et aucun widget : WIDGETS SEULS + horloge (theme aleatoire) ; boot suivant : mode web config seulement s'il n'y a rien a afficher (widgets seuls sans widget, ou playlist de GIFs sans playlist), l'IP Recalbox n'est plus exigee ; la page Widgets refuse d'enregistrer « widgets seuls » sans widget ; plus de chargement de playlist au boot si widgets seuls ET playlist vide. (2) choisir une playlist (page Playlist) active automatiquement le fond « Playlist de GIFs » ; choisir « Widgets seuls » deselectionne la playlist (memorisee dans playlist_last) ; repasser a « Playlist de GIFs » la reactive (la page Widgets redemarre alors le DMD pour la charger). (3) first_boot passe a 0 des qu'une sauvegarde est complete en widgets seuls. (4) fenetre d'aide de 1re connexion mise a jour. FW_VERSION_NUM 351 -> 352.
 // v351 - 2026-10-15 - safe-modify - INSTALLATION NEUVE : (1) BUG REEL (retour utilisateur, config.ini renomme pour simuler une 1re installation) : writeConfigFlags() ABANDONNAIT quand config.ini etait ABSENT (SD.open en lecture echoue => « lecture impossible ») au lieu de le CREER -> la configuration Wi-Fi de l'AP n'etait jamais ecrite, le DMD restait en mode AP. Maintenant : abandon seulement si le fichier EXISTE mais ne peut pas etre lu ; absent = on part d'un contenu vide et on cree config.ini. (3) la sauvegarde Wi-Fi de la page AP ne dit plus « OK, redemarrage » quand config.ini n'a pas pu etre ecrit (carte SD retiree / absente) : erreur affichee sur la page ET sur le panneau, pas de redemarrage. (2) web_config.h : la liste des reseaux (/scan-wifi) etait VIDE au 1er appel (le scan asynchrone demarre a la 1re requete) -> la page AP et la page Reseau relancent maintenant la requete toutes les 2,5 s (8 essais max) avec « recherche en cours » au lieu d'afficher « aucun reseau ». FW_VERSION_NUM 350 -> 351.
 // v350 - 2026-10-15 - safe-modify - BINAIRES PUBLIES RENOMMES SANS VERSION RecalBoxDMD_app.bin / RecalBoxDMD_merged.bin (OTA_APP_URL dans ota_update.h ; l'ancien RecalBoxDMD_v2.0_app.bin reste publie, meme contenu, pour l'OTA des firmwares 2.44 a 2.64) ; QUIZ : la derniere reponse sur 2 lignes est plus etroite de 8 px (evite le chiffre du decompte, x 119-127 / y 25-31) ; journal « [DECO] qcm reponses : lignes=... largeurs=... » pour verifier l'affichage sans voir la dalle. FW_VERSION_NUM 349 -> 350.
 // v349 - 2026-10-14 - safe-modify - WEB CONFIG : LA PAGE EST SERVIE APRES L'ARRET DES ACTIVITES (demande utilisateur : le mode web config doit decharger ce qui peut l'etre avant d'ouvrir les pages). decoStop() et les 2 boucles de showClock() testent webServer->hasPendingClient() (methode ajoutee au core par apply.ps1, 4e bloc) : une requete web qui attend arrete le widget / l'horloge, qui liberent leurs tampons en sortant ; loop() sert ensuite la page avec le tas complet au lieu de la servir dans la boucle du widget (41-50 Ko libres pendant Sable 2 / Plasma, sous le seuil reseau ~53 Ko = Wi-Fi zombie). Apercus (preview) inchanges. FW_VERSION_NUM 348 -> 349.
@@ -5378,7 +5378,6 @@ static void rbwParse(const String &arg)
 int32_t decoAmbCol[9][2] = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};   // v311 -- couleurs d'ambiance par style (0xRRGGBB, -1 = automatique) : 1 plasma, 2 pluie, 3 etoiles, 4 vie, 5 liquide, 7 sable 2 (2 couleurs), 8 lava lamp (huile, cire)
 String  playlistLast = "";      // v352 -- derniere playlist selectionnee, memorisee quand le fond passe a « widgets seuls » (config.ini : playlist_last)
 bool    g_seenBg = false;         // v352 -- cle WIDGET_BG / DECO_BG presente dans config.ini (sinon : 1er demarrage -> valeurs par defaut)
-unsigned long g_inviteEndMs = 0;  // v352 -- fin de l'invite d'adresse web du 1er demarrage en widgets seuls (0 = pas d'invite)
 bool    decoWidgetsOnly = false;   // v299 -- fond : false = playlist de GIFs, true = WIDGETS SEULS (aucun GIF lu ; les widgets s'enchainent en continu quand rien d'autre n'occupe l'ecran)
 uint8_t decoTrigMode   = 0;   // v269 -- declencheur du cycle : 0 = nombre de GIFs (clockIntervalGifs), 1 = temps ecoule (clockIntervalMin minutes)
 unsigned long g_decoLastMs = 0;      // v269 -- dernier declenchement (mode temps)
@@ -12715,14 +12714,14 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   // bloque sur « choisissez une playlist ». Uniquement si first_boot, AUCUNE cle WIDGET_BG et AUCUNE playlist (une carte preparee par la boite a outils garde sa playlist).
   bool anyWidget = false;   // v352 : au moins un widget actif (horloge comprise ; id 6 retire)
   for (int i = 0; i < DECO_ITEM_COUNT; i++) if (i != 6 && decoMode[i] != 0) anyWidget = true;
-  // Critere : 1er demarrage, aucune playlist ET RIEN a afficher (aucun widget actif, y compris quand config.ini porte deja des cles WIDGET_* a zero ecrites par une sauvegarde de page).
+  // Valeurs par DEFAUT (reglages proposes dans les pages ; le mode web config reste de toute facon impose au 1er demarrage). Critere : 1er demarrage, aucune playlist ET RIEN a afficher (aucun widget actif, y compris quand config.ini porte deja des cles WIDGET_* a zero ecrites par une sauvegarde de page).
   if (g_firstBoot && playlistName.length() == 0 && !anyWidget) {
     decoWidgetsOnly = true; decoMode[0] = 1; clockEnabled = true; anyWidget = true;
     Serial.println("[BOOT] 1er demarrage sans playlist ni widget : widgets seuls + horloge (theme aleatoire) par defaut");
   }
-  // widgets seuls : ni playlist ni IP Recalbox ne sont obligatoires (le DMD est alors un cadre autonome)
-  // widgets seuls : mode config SEULEMENT si aucun widget n'est selectionne (rien a afficher) ; avec au moins un widget, ni playlist ni IP Recalbox ne sont exigees
-  bool needWebConfigMode = decoWidgetsOnly ? !anyWidget : ((playlistName.length()==0) || (recalboxIP.length()==0) || g_firstBoot);
+  // v352 -- REGLE DE BOOT (decision utilisateur) : 1er demarrage = TOUJOURS le mode web config (reglage impose, sans delai) ; ensuite le mode web config n'est impose que s'il n'y a RIEN a afficher :
+  //   fond « widgets seuls » + aucun widget selectionne, ou fond « playlist de GIFs » + aucune playlist. Widgets seuls + 1 widget = boot normal ; playlist de GIFs + 1 playlist = boot normal (l'IP Recalbox n'est plus exigee).
+  bool needWebConfigMode = g_firstBoot || (decoWidgetsOnly ? !anyWidget : (playlistName.length() == 0));
 
   // Invite l'utilisateur a ouvrir la page web. Message choisi selon
   // l'etat REEL de connexion (bug corrige 2026-08-05) : ce bloc s'execute
@@ -12746,20 +12745,6 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
     currentMode = MODE_CONFIG;
     g_configDmdDirty = true;
     Serial.println("[BOOT] Mode web config - ouvrir http://" + ip);
-  }
-
-  if (!needWebConfigMode && decoWidgetsOnly && g_firstBoot) {   // v352 -- invite d'adresse web (IP) du 1er demarrage, limitee dans le temps (le DMD ne reste pas bloque dessus)
-    String ip = WiFi.localIP().toString();
-    if (ip == "0.0.0.0") ip = WiFi.softAPIP().toString();
-    if (ip == "0.0.0.0") ip = "192.168.4.1";
-    g_sdOpMsg = (WiFi.status() == WL_CONNECTED) ? trConfigPageMsg() : trConnectWifiMsg();
-    g_sdOpSubMsg = trOpenUrl(ip);
-    g_sdOpSubMsgColor = 0x07E0;
-    g_sdOpInProgress = true;
-    currentMode = MODE_CONFIG;
-    g_configDmdDirty = true;
-    g_inviteEndMs = millis() + 45000UL;
-    Serial.println("[BOOT] 1er demarrage : invite http://" + ip + " pendant 45 s puis widgets");
   }
 
   mqttCmdMutex=xSemaphoreCreateMutex();
@@ -12878,7 +12863,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
 
   if (decoWidgetsOnly && playlistName.length() == 0) {   // v352 -- widgets seuls sans playlist : rien a charger, aucun GIF
     Serial.println("[BOOT] widgets seuls sans playlist : aucun GIF a charger");
-    if (g_inviteEndMs == 0) currentMode = MODE_BLACK;
+    currentMode = MODE_BLACK;
   } else {
     Serial.println("[PLAYLIST] sig compute start t=" + String(millis()));
     uint32_t curSig=computeFileHash(playlistSourcePath);
@@ -15172,10 +15157,6 @@ static void pollPhysicalButton()
 
 void loop()
 {
-  if (g_inviteEndMs && (long)(millis() - g_inviteEndMs) >= 0) {   // v352 -- fin de l'invite d'adresse web du 1er demarrage : les widgets prennent l'ecran
-    g_inviteEndMs = 0;
-    if (currentMode == MODE_CONFIG && g_sdOpInProgress && decoWidgetsOnly) { g_sdOpInProgress = false; currentMode = MODE_BLACK; g_configDmdDirty = true; Serial.println("[BOOT] fin de l'invite : widgets"); }
-  }
   // v111 -- INSTRUMENTATION DIAGNOSTIC TEMPORAIRE (a retirer une fois la
   // cause confirmee) : detecteur GENERIQUE de changement de currentMode --
   // plus de 40 sites d'ecriture differents dans ce fichier, impossible a
