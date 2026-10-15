@@ -82,3 +82,17 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     });
   };
 })();
+
+/* v352 -- BROUILLON PARTAGE (pages Widgets, Lieu, Evenements, Couleurs d'horloge + fusion des brouillons de TOUTES les pages) : les reglages faits dans un sous-menu sont gardes
+   dans localStorage (dmd_draft_widgets, seulement les cles MODIFIEES) et envoyes par UN SEUL « Enregistrer » de n'importe quelle page (wdBodyAll). Effaces apres un enregistrement reussi. */
+var WD_KEY = 'dmd_draft_widgets', WD_ALL = ['dmd_draft_home', 'dmd_draft_basic', 'dmd_draft_playlist', 'dmd_draft_network', 'dmd_draft_clock', 'dmd_draft_widgets'];
+function wdGet() { try { return JSON.parse(localStorage.getItem(WD_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function wdPatch(o, del) { try { var c = wdGet(); Object.keys(o || {}).forEach(function (k) { c[k] = o[k]; }); (del || []).forEach(function (k) { delete c[k]; }); if (Object.keys(c).length) localStorage.setItem(WD_KEY, JSON.stringify(c)); else localStorage.removeItem(WD_KEY); } catch (e) {} }
+function wdClearAll() { WD_ALL.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); }
+function wdBodyAll(own) {
+  var p = new URLSearchParams();
+  WD_ALL.forEach(function (k) { try { var raw = localStorage.getItem(k); if (!raw) return; var o = JSON.parse(raw);
+    Object.keys(o).forEach(function (id) { var v = o[id]; if ((v === '' && !/^(clk_anim_|clk_digit_|deco_ev_)/.test(id)) || v === undefined || v === null) return; if (/^(wifi_|bluetooth_)/.test(id)) return; p.set(id, (typeof v === 'boolean') ? (v ? '1' : '0') : String(v)); }); } catch (e) {} });
+  if (own) own.forEach(function (v, k) { p.set(k, v); });
+  return p;
+}
