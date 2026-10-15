@@ -1,4 +1,4 @@
-# RecalBoxDMD — RawEdition <img alt="Firmware: v3.28" src="https://img.shields.io/badge/firmware-v3.28-blueviolet.svg"> <img alt="PC Toolkit: v11469" src="https://img.shields.io/badge/PC%20Toolkit-v11469-blueviolet.svg">
+# RecalBoxDMD — RawEdition <img alt="Firmware: v3.50" src="https://img.shields.io/badge/firmware-v3.50-blueviolet.svg"> <img alt="PC Toolkit: v12072" src="https://img.shields.io/badge/PC%20Toolkit-v12072-blueviolet.svg">
 
 **A real LED marquee for your Recalbox arcade cabinet — instant display, even with a 30,000-game MAME fullset.**
 
@@ -49,7 +49,7 @@
 RawEdition v2.0 was a marquee: a logo or a GIF per game. **It is now two worlds in one panel — and you mix them as you like:**
 
 - 🎬 **GIF playlist** — your marquees, your 600-GIF attract mode, the in-game overlays (everything you already know).
-- 🧩 **Widgets** — a new family of live, animated screens: **clock, date, ephemeris, countdown, ambiances, weather, statistics, quotes & quizzes, and three Recalbox widgets** (challenge, rewards, health), all on a sky that follows the real sun and the weather.
+- 🧩 **Widgets** — a new family of live, animated screens: **clock, date, ephemeris, countdown, ambiances, weather, quotes & quizzes, and three Recalbox widgets** (challenge, rewards, health), all on a sky that follows the real sun and the weather.
 
 ### 🔀 Mix them at will
 
@@ -128,10 +128,9 @@ Every screen is drawn on a **sky that follows the real sunrise/sunset of your lo
 - 🌦️ **Weather** — temperature, min/max arrows, long place names scroll back and forth.
 - 🌅 **Ephemeris** — sunrise, sunset, day length and the **moon phase**.
 - ⏳ **Countdown** — days left before your own events (Christmas, birthdays…).
-- 📊 **Recalbox stats** — games launched today / in total, most played game and system.
 - 💬 **Quotes &amp; quizzes** — themes of your choice, **illustrated backgrounds** for quizzes, the right answer blinks then stays on screen.
 
-<p><img src="medias/widgets/en/date.png" width="215" alt="date"> <img src="medias/widgets/en/weather.png" width="215" alt="weather"> <img src="medias/widgets/en/ephemeris.png" width="215" alt="ephemeris"> <img src="medias/widgets/en/countdown.png" width="215" alt="countdown"> <img src="medias/widgets/en/stats.png" width="215" alt="stats"> <img src="medias/widgets/en/quote.png" width="215" alt="quote"></p>
+<p><img src="medias/widgets/en/date.png" width="215" alt="date"> <img src="medias/widgets/en/weather.png" width="215" alt="weather"> <img src="medias/widgets/en/ephemeris.png" width="215" alt="ephemeris"> <img src="medias/widgets/en/countdown.png" width="215" alt="countdown"> <img src="medias/widgets/en/quote.png" width="215" alt="quote"></p>
 
 - 🌀 **8 ambiances** — plasma, rain, stars, Game of Life, liquid, sand, **sand 2** (two-colour layers) and a **lava lamp**; colours are yours to choose.
 
@@ -320,6 +319,11 @@ Next: [assemble the hardware](#hardware) and [flash the firmware](#firmware--com
 
 ## Hardware
 
+🛒 **Where to buy the DMDos board** :
+
+- <img src="medias/flags/fr.png" width="22" alt="France"> **France** — [Benfactory.fr](https://benfactory.fr/produit/dmdos/) · DMDos daughter board + ESP32 · promo code **`retrobat10`** (−10 %)
+- <img src="medias/flags/es.png" width="22" alt="Spain"> **Spain** — [Mortaca Store](https://www.mortaca.com/) · board, guide and news on [dmdos.net](https://www.dmdos.net/)
+
 | Component | Reference | Approx. price |
 |-----------|-----------|---------------|
 | 🧠 Microcontroller | ESP32 DevKit V1 USB‑C (38 pins) | ~$5 |
@@ -329,7 +333,7 @@ Next: [assemble the hardware](#hardware) and [flash the firmware](#firmware--com
 | ⚡ Power supply | 5V 4A+ | ~$10 |
 
 <p align="center">
-  <img src="medias/marketing/plaquette_5_materiel_montage.png" alt="Hardware and assembly" width="720">
+  <img src="medias/marketing/plaquette_5_materiel_montage_en.png" alt="Hardware and assembly" width="720">
 </p>
 
 The physical build (panels + DMDos Board + ESP32 + microSD) is identical to the one described on the official **[dmdos.net](https://www.dmdos.net/)** site by Mortaca — genuinely quick, no soldering, no tools beyond a screwdriver:
@@ -351,7 +355,7 @@ The physical build (panels + DMDos Board + ESP32 + microSD) is identical to the 
 
 > ⚠️ The DMDos website offers its own separate firmware/OS. **Do not flash the DMDos firmware** if you want to run RecalBoxDMD — only the **hardware** (panels, board, frame) and the **assembly guide** are reused; the firmware and SD card content come from this repository.
 
-3D-printable frame by **Janibol** ([Retromojones](https://www.youtube.com/@retromojones)) on [Thingiverse](https://www.thingiverse.com/thing:6704880). Up-to-date purchase links: 🇫🇷 **France**: [Benfactory.fr](https://benfactory.fr/produit/dmdos/) — DMDos daughter board + ESP32, promo code **`retrobat10`** (−10%) · 🇪🇸 **Spain**: [dmdos.net](https://www.dmdos.net/).
+3D-printable frame by **Janibol** ([Retromojones](https://www.youtube.com/@retromojones)) on [Thingiverse](https://www.thingiverse.com/thing:6704880). Where to buy: see the list at the top of this section.
 
 ---
 
@@ -825,6 +829,7 @@ For freezes, display corruption, WiFi setup loops, or a DMD that seems to lose s
 - **600-GIF pack**: **eLLuiGi** / [RpiTeaM](https://rpiteam.carrd.co/) — free sample of their curated retro GIF collection
 - **Hi-Score manifest**: converted from the community **hi2txt-xml** format built around MAME's own `hiscore.dat` project — 4,087 games covered
 - **Hardware & assembly guide**: [Mortaca — DMDos Board](https://www.mortaca.com/) / [dmdos.net](https://www.dmdos.net/)
+- **DMDos daughter board, French shop**: [Benfactory.fr](https://benfactory.fr/produit/dmdos/) — board + ESP32 kits (promo code `retrobat10`)
 - **3D frame**: Janibol — [Retromojones](https://www.youtube.com/@retromojones)
 - **Community**: [Recalbox](https://www.recalbox.com/)
 - **Development**: written with the assistance of [Claude](https://www.anthropic.com/claude) (Anthropic) — AI-assisted coding throughout the firmware and PC toolkit

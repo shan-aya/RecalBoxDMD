@@ -1,4 +1,4 @@
-# RecalBoxDMD — RawEdition <img alt="Firmware: v3.28" src="https://img.shields.io/badge/firmware-v3.28-blueviolet.svg"> <img alt="Herramienta PC: v11469" src="https://img.shields.io/badge/herramienta%20PC-v11469-blueviolet.svg">
+# RecalBoxDMD — RawEdition <img alt="Firmware: v3.50" src="https://img.shields.io/badge/firmware-v3.50-blueviolet.svg"> <img alt="Herramienta PC: v12072" src="https://img.shields.io/badge/herramienta%20PC-v12072-blueviolet.svg">
 
 **Un verdadero marquee LED para tu mueble arcade Recalbox — visualización instantánea, incluso con un fullset MAME de 30 000 juegos.**
 
@@ -49,7 +49,7 @@
 RawEdition v2.0 era un marquee: un logo o un GIF por juego. **Ahora son dos mundos en el mismo panel — y los mezclas a tu gusto:**
 
 - 🎬 **Lista de GIF** — tus marquees, tu modo attract de 600 GIF, los overlays en juego (todo lo que ya conoces).
-- 🧩 **Widgets** — una nueva familia de pantallas vivas y animadas: **reloj, fecha, efemérides, cuenta atrás, ambientes, tiempo, estadísticas, citas y quiz, y tres widgets Recalbox** (desafío, recompensas, salud), todos sobre un cielo que sigue el sol real y el tiempo.
+- 🧩 **Widgets** — una nueva familia de pantallas vivas y animadas: **reloj, fecha, efemérides, cuenta atrás, ambientes, tiempo, citas y quiz, y tres widgets Recalbox** (desafío, recompensas, salud), todos sobre un cielo que sigue el sol real y el tiempo.
 
 ### 🔀 Mézclalos a tu gusto
 
@@ -128,10 +128,9 @@ Cada pantalla se dibuja sobre un **cielo que sigue el amanecer/atardecer real de
 - 🌦️ **Tiempo** — temperatura, flechas mín/máx, los nombres largos de lugar se desplazan de ida y vuelta.
 - 🌅 **Efemérides** — salida, puesta, duración del día y **fase de la luna**.
 - ⏳ **Cuenta atrás** — días que faltan para tus eventos (Navidad, cumpleaños…).
-- 📊 **Estadísticas Recalbox** — partidas de hoy / totales, juego y sistema más jugados.
 - 💬 **Citas y quiz** — los temas que elijas, **fondos ilustrados** para los quiz, la respuesta correcta parpadea y se queda en pantalla.
 
-<p><img src="medias/widgets/es/date.png" width="215" alt="date"> <img src="medias/widgets/es/weather.png" width="215" alt="weather"> <img src="medias/widgets/es/ephemeris.png" width="215" alt="ephemeris"> <img src="medias/widgets/es/countdown.png" width="215" alt="countdown"> <img src="medias/widgets/es/stats.png" width="215" alt="stats"> <img src="medias/widgets/es/quote.png" width="215" alt="quote"></p>
+<p><img src="medias/widgets/es/date.png" width="215" alt="date"> <img src="medias/widgets/es/weather.png" width="215" alt="weather"> <img src="medias/widgets/es/ephemeris.png" width="215" alt="ephemeris"> <img src="medias/widgets/es/countdown.png" width="215" alt="countdown"> <img src="medias/widgets/es/quote.png" width="215" alt="quote"></p>
 
 - 🌀 **8 ambientes** — plasma, lluvia, estrellas, juego de la vida, líquido, arena, **arena 2** (capas de dos colores) y **lámpara de lava**; los colores los eliges tú.
 
@@ -320,6 +319,11 @@ A continuación: [monta el hardware](#hardware) y [flashea el firmware](#firmwar
 
 ## Hardware
 
+🛒 **Dónde comprar la placa DMDos** :
+
+- <img src="medias/flags/es.png" width="22" alt="España"> **España** — [Mortaca Store](https://www.mortaca.com/) · placa, guía y novedades en [dmdos.net](https://www.dmdos.net/)
+- <img src="medias/flags/fr.png" width="22" alt="Francia"> **Francia** — [Benfactory.fr](https://benfactory.fr/produit/dmdos/) · placa DMDos + ESP32 · código promocional **`retrobat10`** (−10 %)
+
 | Componente | Referencia | Precio aprox. |
 |-----------|-----------|----------------|
 | 🧠 Microcontrolador | ESP32 DevKit V1 USB-C (38 pines) | ~5 € |
@@ -329,7 +333,7 @@ A continuación: [monta el hardware](#hardware) y [flashea el firmware](#firmwar
 | ⚡ Fuente de alimentación | 5V 4A+ | ~10 € |
 
 <p align="center">
-  <img src="medias/marketing/plaquette_5_materiel_montage.png" alt="Hardware y montaje" width="720">
+  <img src="medias/marketing/plaquette_5_materiel_montage_es.png" alt="Hardware y montaje" width="720">
 </p>
 
 El montaje físico (paneles + placa DMDos + ESP32 + microSD) es idéntico al descrito en el sitio oficial **[dmdos.net](https://www.dmdos.net/)** de Mortaca — realmente rápido, sin soldadura, sin más herramienta que un destornillador:
@@ -351,7 +355,7 @@ El montaje físico (paneles + placa DMDos + ESP32 + microSD) es idéntico al des
 
 > ⚠️ El sitio web de DMDos ofrece su propio firmware/sistema operativo, independiente. **No flashees el firmware de DMDos** si quieres usar RecalBoxDMD — solo se reutilizan el **hardware** (paneles, placa, marco) y la **guía de montaje**; el firmware y el contenido de la tarjeta SD provienen de este repositorio.
 
-Marco imprimible en 3D por **Janibol** ([Retromojones](https://www.youtube.com/@retromojones)) en [Thingiverse](https://www.thingiverse.com/thing:6704880). Enlaces de compra actualizados: 🇫🇷 **Francia**: [Benfactory.fr](https://benfactory.fr/produit/dmdos/) — placa DMDos + ESP32, código promocional **`retrobat10`** (−10 %) · 🇪🇸 **España**: [dmdos.net](https://www.dmdos.net/).
+Marco imprimible en 3D por **Janibol** ([Retromojones](https://www.youtube.com/@retromojones)) en [Thingiverse](https://www.thingiverse.com/thing:6704880). Dónde comprar: véase la lista al principio de esta sección.
 
 ---
 
@@ -826,6 +830,7 @@ Para congelamientos, corrupción de pantalla, bucles en la configuración WiFi, 
 - **Pack de 600 GIFs**: **eLLuiGi** / [RpiTeaM](https://rpiteam.carrd.co/) — muestra gratuita de su colección de GIFs retro
 - **Manifiesto Hi-Score**: convertido desde el formato comunitario **hi2txt-xml**, construido en torno al proyecto `hiscore.dat` de MAME — 4087 juegos cubiertos
 - **Hardware y guía de montaje**: [Mortaca — DMDos Board](https://www.mortaca.com/) / [dmdos.net](https://www.dmdos.net/)
+- **Placa DMDos, tienda francesa**: [Benfactory.fr](https://benfactory.fr/produit/dmdos/) — kits placa + ESP32 (código promocional `retrobat10`)
 - **Marco 3D**: Janibol — [Retromojones](https://www.youtube.com/@retromojones)
 - **Comunidad**: [Recalbox](https://www.recalbox.com/)
 - **Desarrollo**: escrito con la asistencia de [Claude](https://www.anthropic.com/claude) (Anthropic) — código asistido por IA en todo el firmware y la caja de herramientas de PC

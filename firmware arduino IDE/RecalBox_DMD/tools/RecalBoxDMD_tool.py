@@ -1,10 +1,11 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v72
+# Version actuelle : v73
 #
 # v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
 #
+# v73 - 2026-10-15 - safe-modify - APERCUS des modes du menu « Download from GitHub » (infobulles du GUI) : build_download_previews(kind) -> [(png, legende)] pour le Mode 2 (6 logos de systemes _defaults), le Mode 11 (image du milieu de 6 GIFs du pack) et le Mode 13 (le logo SNES de chaque theme du paquet) ; raw565_bytes_to_png().
 # v72 - 2026-10-15 - safe-modify - Mode 15 : apercus des themes de citations (fetch_quote_backgrounds() telecharge les fonds du paquet, render_quote_preview() dessine le fond assombri + un exemple de texte aux couleurs du fond, PNG 256x64).
 # v71 - 2026-10-15 - safe-modify - THEMES DE CITATIONS (Mode 15 du GUI) : fetch_quotes_manifest(), quotes_theme_states(), install_quote_themes() (paquet GitHub carte SD/widgets/quotes/, sha256 verifie, fichier remplace sauvegarde dans widgets/quotes/_backup/<date>/, index _pack.json) ; check_for_updates() renvoie aussi quotes_latest (revision du paquet).
 # v70 - 2026-10-14 - safe-modify - Plusieurs Recalbox (firmware 3.x) : split_recalbox_ips(), write_dmd_recalbox_ip(sd_dir, ip, all_ips) ecrit recalbox_ip + recalbox_ips dans le config.ini de la SD ; description du Mode 9 mise a jour (plusieurs IP, widgets Recalbox). Numero de build : inchange (a fixer a la publication).
@@ -4687,6 +4688,88 @@ def render_quote_preview(raw565: bytes, col: str, sample: str, kind: str, scale:
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  APERCUS (infobulles du menu « Download from GitHub » du GUI)
+# ─────────────────────────────────────────────────────────────────────────────
+PREVIEW_DEFAULT_SYSTEMS = ["snes", "megadrive", "nes", "psx", "arcade", "neogeo"]
+PREVIEW_THEME_SYSTEMS = ["snes", "megadrive", "mame", "nes", "arcade"]
+PREVIEW_GIFS = ["Arcade/ARCADE_3Wonders01.gif", "Consoles/DS_Hamtaro01.gif", "Computers/AMIGA_IKplus01.gif",
+                "Pinball_Story/PINBALL_Gottlieb.gif", "Halloween/HALLOWEEN_ARCADE_MetalSlug3Prisoner.gif", "Other/OTHER_NINTENDO_LOGO_Zelda01.gif"]
+
+
+def _http_get_bytes(url: str, timeout: int = 20):
+    import urllib.request
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
+    except Exception:
+        return None
+
+
+def _png_bytes(img) -> bytes:
+    import io
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def raw565_bytes_to_png(data: bytes, scale: int = 2) -> bytes:
+    """Image brute 128x32 RGB565 little-endian (8 192 octets) -> PNG agrandi (plus proche voisin, pixels nets). b"" si taille invalide."""
+    import struct
+    from PIL import Image
+    if not data or len(data) < 128 * 32 * 2:
+        return b""
+    vals = struct.unpack("<%dH" % (128 * 32), data[:128 * 32 * 2])
+    img = Image.new("RGB", (128, 32))
+    img.putdata([(((v >> 11) & 31) * 255 // 31, ((v >> 5) & 63) * 255 // 63, (v & 31) * 255 // 31) for v in vals])
+    return _png_bytes(img.resize((128 * scale, 32 * scale), Image.NEAREST))
+
+
+def build_download_previews(kind: str) -> list:
+    """Apercus [(png, legende)] d'un mode de la categorie « Download from GitHub » : "2" (_defaults), "11" (pack de GIFs), "13" (themes Recalbox).
+    Best-effort : un fichier introuvable est omis ; liste vide si rien n'a pu etre recupere (hors ligne)."""
+    import io
+    from concurrent.futures import ThreadPoolExecutor
+    import urllib.request
+    from PIL import Image
+    out = []
+    if kind == "2":
+        urls = [(n, f"{GITHUB_RAW_BASE}/{n}.raw565") for n in PREVIEW_DEFAULT_SYSTEMS]
+        with ThreadPoolExecutor(6) as ex:
+            res = list(ex.map(lambda u: _http_get_bytes(u[1]), urls))
+        for (n, _u), data in zip(urls, res):
+            png = raw565_bytes_to_png(data or b"")
+            if png:
+                out.append((png, n))
+    elif kind == "11":
+        urls = [(f.rsplit("/", 1)[1][:-4], f"{GITHUB_GIFS_RAW_BASE}/{f}") for f in PREVIEW_GIFS]
+        with ThreadPoolExecutor(6) as ex:
+            res = list(ex.map(lambda u: _http_get_bytes(u[1], 30), urls))
+        for (n, _u), data in zip(urls, res):
+            try:
+                im = Image.open(io.BytesIO(data))
+                im.seek(max(0, getattr(im, "n_frames", 1) // 2))
+                out.append((_png_bytes(im.convert("RGB").resize((256, 64), Image.NEAREST)), n.split("_", 1)[-1][:26]))
+            except Exception:
+                continue
+    elif kind == "13":
+        man = fetch_theme_package_manifest() or {}
+        jobs = []
+        for name, entry in sorted((man.get("themes") or {}).items()):
+            files = set(entry.get("files", []))
+            sysn = next((s for s in PREVIEW_THEME_SYSTEMS if s + ".raw565" in files), None)
+            if sysn:
+                jobs.append((name, f"{GITHUB_THEMES_RAW_BASE}/{urllib.request.quote(name)}/{sysn}.raw565"))
+        with ThreadPoolExecutor(8) as ex:
+            res = list(ex.map(lambda j: _http_get_bytes(j[1]), jobs))
+        for (name, _u), data in zip(jobs, res):
+            png = raw565_bytes_to_png(data or b"")
+            if png:
+                out.append((png, name))
+    return out
 
 
 UPDATE_MANIFEST_URL = "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json"

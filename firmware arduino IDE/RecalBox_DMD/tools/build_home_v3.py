@@ -14,22 +14,24 @@ MED = os.path.join(RB, "docs", "media", "widgets")
 src = open(sys.argv[1], encoding="utf-8").read() if len(sys.argv) > 1 else subprocess.run(["git", "-C", REPO, "show", "main:docs/index.html"], capture_output=True, check=True).stdout.decode("utf-8")
 
 LANGS = ("fr", "en", "es")
-DEP = ["date", "weather", "ephemeris", "countdown", "stats", "quote_famous", "qcm_question", "qcm_answer", "rb_challenge_top", "rb_challenge_me", "rb_rewards_1", "rb_health", "wx_clear", "wx_part", "wx_night", "wx_rain", "wx_snow", "wx_storm"]
+DEP = ["date", "weather", "ephemeris", "countdown", "quote_famous", "qcm_question", "qcm_answer", "rb_challenge_top", "rb_challenge_me", "rb_rewards_1", "rb_health", "wx_clear", "wx_part", "wx_night", "wx_rain", "wx_snow", "wx_storm"]
 INDEP = ["amb_plasma", "amb_rain", "amb_stars", "amb_life", "amb_liquid", "amb_sand1", "amb_sand2", "amb_lava", "clk_plasma", "clk_life", "clk_stars", "clk_rain", "clk_lava"]
 
 def img(name, glow="glow-b"):
     if name in INDEP: return '<figure class="shot %s"><img src="media/widgets/%s.png" data-i18n-alt="w.alt" alt="" loading="lazy"></figure>' % (glow, name)
     return '<figure class="shot %s"><img src="media/widgets/fr/%s.png" data-img="%s" data-i18n-alt="w.alt" alt="" loading="lazy"></figure>' % (glow, name, name)
 def grid(cls, names, glow): return '<div class="%s">' % cls + "".join(img(n, glow) for n in names) + "</div>"
+NEWTAG = '<span class="newtag" data-i18n="new.label">Nouveauté</span>'
 def sec(color, key, body, glow=""):
-    return ('<section class="feat">\n    <span class="eyebrow" style="color:var(%s)" data-i18n="%s.eyebrow"></span>\n    <h2 data-i18n="%s.h2"></h2>\n    <p data-i18n="%s.p"></p>\n    %s\n  </section>' % (color, key, key, key, body))
+    badge = NEWTAG if key == "all" else ""
+    return (('<section class="feat">\n    <span class="eyebrow" style="color:var(%s)" data-i18n="%s.eyebrow"></span>' + badge + '\n    <h2 data-i18n="%s.h2"></h2>\n    <p data-i18n="%s.p"></p>\n    %s\n  </section>') % (color, key, key, key, body))
 
 # ---------- blocs HTML nouveaux ----------
 MIX = sec("--led-green", "mix", '<div class="chips"><span class="chip" data-i18n="mix.c1"></span><span class="chip" data-i18n="mix.c2"></span><span class="chip" data-i18n="mix.c3"></span><span class="chip" data-i18n="mix.c4"></span></div>')
 COL_WID = "\n".join([
-  sec("--led-blue", "w1", grid("grid1", ["date", "weather", "ephemeris", "countdown", "stats"], "glow-b") + '<p class="cap" data-i18n="w1.cap"></p>'),
+  sec("--led-blue", "w1", grid("grid1", ["date", "weather", "ephemeris", "countdown"], "glow-b") + '<p class="cap" data-i18n="w1.cap"></p>'),
   sec("--amber", "w2", grid("grid2", ["wx_clear", "wx_part", "wx_night", "wx_rain", "wx_snow", "wx_storm"], "glow-a")),
-  sec("--led-green", "w3", grid("grid1", ["qcm_question", "qcm_answer", "quote_famous"], "glow-g") + '<div class="chips"><span class="chip" data-i18n="w3.c1"></span><span class="chip" data-i18n="w3.c2"></span><span class="chip" data-i18n="w3.c3"></span><span class="chip" data-i18n="w3.c4"></span></div>'),
+  sec("--led-green", "w3", grid("grid1", ["qcm_question", "qcm_answer", "quote_famous"], "glow-g") + '<div class="chips"><span class="chip" data-i18n="w3.c1"></span><span class="chip" data-i18n="w3.c2"></span><span class="chip" data-i18n="w3.c3"></span><span class="chip" data-i18n="w3.c4"></span></div><p class="cap" data-i18n="w3.p2"></p>'),
   sec("--led-red", "w4", grid("grid2", ["amb_plasma", "amb_rain", "amb_stars", "amb_life", "amb_liquid", "amb_sand1", "amb_sand2", "amb_lava"], "glow-r")),
   sec("--led-green", "w6", grid("grid1", ["rb_challenge_top", "rb_challenge_me", "rb_rewards_1", "rb_health"], "glow-g")),
 ])
@@ -118,6 +120,18 @@ TXT = {
  "all.l4": "🛡️ <strong>Configuración más segura</strong> — escrituras atómicas de la tarjeta SD, protección contra guardar una página vacía."},
 }
 
+# --- 3.50 : themes de citations telechargeables (Mode 15) + ou acheter (France / Espagne) ---
+_SHOP_FR = "<a href='https://benfactory.fr/produit/dmdos/' target='_blank' rel='noopener'>Benfactory.fr</a>"
+_SHOP_ES = "<a href='https://www.mortaca.com/' target='_blank' rel='noopener'>Mortaca Store</a>"
+_DMDOS = "<a href='https://www.dmdos.net/' target='_blank' rel='noopener'>dmdos.net</a>"
+def _flag(c, n): return "<img class='flag' src='media/flags/%s.png' width='22' height='15' alt='%s'> " % (c, n)
+TXT["fr"]["w3.p2"] = "<strong>15 thèmes prêts à installer</strong> (citations célèbres, biscuits chinois, blagues, devinettes, quiz) en français, anglais et espagnol, avec le <strong>Mode 15</strong> de la boîte à outils."
+TXT["en"]["w3.p2"] = "<strong>15 ready-made themes</strong> (famous quotes, fortune cookies, jokes, riddles, quiz) in French, English and Spanish, installed with the toolkit's <strong>Mode 15</strong>."
+TXT["es"]["w3.p2"] = "<strong>15 temas listos para instalar</strong> (citas célebres, galletas de la fortuna, chistes, adivinanzas, quiz) en francés, inglés y español, con el <strong>Modo 15</strong> de la caja de herramientas."
+TXT["fr"]["s6.shops"] = "🛒 <strong>Où acheter la carte DMDos</strong><br>" + _flag("fr", "France") + "<strong>France</strong> : " + _SHOP_FR + " — carte fille DMDos + ESP32, code promo <strong>retrobat10</strong> (−10 %)<br>" + _flag("es", "Espagne") + "<strong>Espagne</strong> : " + _SHOP_ES + " — guide et actualités : " + _DMDOS
+TXT["en"]["s6.shops"] = "🛒 <strong>Where to buy the DMDos board</strong><br>" + _flag("fr", "France") + "<strong>France</strong>: " + _SHOP_FR + " — DMDos daughter board + ESP32, promo code <strong>retrobat10</strong> (−10%)<br>" + _flag("es", "Spain") + "<strong>Spain</strong>: " + _SHOP_ES + " — guide and news: " + _DMDOS
+TXT["es"]["s6.shops"] = "🛒 <strong>Dónde comprar la placa DMDos</strong><br>" + _flag("es", "España") + "<strong>España</strong>: " + _SHOP_ES + " — guía y novedades: " + _DMDOS + "<br>" + _flag("fr", "Francia") + "<strong>Francia</strong>: " + _SHOP_FR + " — placa DMDos + ESP32, código promocional <strong>retrobat10</strong> (−10 %)"
+
 CSS = """
   /* ---- v3 : deux colonnes (playlist de GIF | widgets) ---- */
   .page{max-width:1180px;}
@@ -127,21 +141,23 @@ CSS = """
   .col .feat{padding-top:18px;}
   .coltitle{margin:20px 0 0;font-size:22px;letter-spacing:.02em;color:var(--led-white);}
   .col-gif .coltitle{color:var(--led-blue);} .col-wid .coltitle{color:var(--amber);}
-  .grid1{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;} .grid1 .shot{margin-top:0;} .grid1 .shot img{image-rendering:pixelated;}
+  .grid1{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;} .grid1 .shot{margin-top:0;} .grid1 .shot img{image-rendering:auto;}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
-  .grid3 .shot,.grid4 .shot{margin-top:0;} .grid2 .shot img,.grid3 .shot img,.grid4 .shot img{image-rendering:pixelated;}
+  .grid3 .shot,.grid4 .shot{margin-top:0;} .grid2 .shot img,.grid3 .shot img,.grid4 .shot img{image-rendering:auto;}
   .bul{margin:10px 0 0;padding-left:18px;line-height:1.55;color:var(--led-white);} .bul li{margin:8px 0;}
   .wide-sec{max-width:760px;margin:0 auto;}
+  .shops{margin:18px auto 0;max-width:760px;text-align:center;line-height:1.9;} .shops .flag{vertical-align:-2px;border-radius:2px;margin-right:4px;image-rendering:auto;} .shops a{color:var(--led-blue);}
   @media (max-width:900px){ .duo{grid-template-columns:1fr;} .grid4{grid-template-columns:repeat(2,1fr);} }
   @media (max-width:520px){ .grid3{grid-template-columns:repeat(2,1fr);} }
 """
 
 JS_IMG = """
-    document.querySelectorAll("img[data-img]").forEach(function(el){ el.setAttribute("src", "media/widgets/" + lang + "/" + el.getAttribute("data-img") + ".png"); });"""
+    document.querySelectorAll("img[data-img]").forEach(function(el){ el.setAttribute("src", "media/widgets/" + lang + "/" + el.getAttribute("data-img") + ".png"); });
+    document.querySelectorAll("img[data-hw]").forEach(function(el){ el.setAttribute("src", lang === "fr" ? "media/hardware.png" : "media/hardware_" + lang + ".png"); });"""
 
 def build():
-    s = src
+    s = src.replace('<span class="newtag" data-i18n="new.label">Nouveauté</span>', "")   # l'ancien badge (Recalbox 11, publication precedente) est retire
     # 1. CSS
     s = s.replace("</style>", CSS + "</style>", 1)
     # 2. blocs : hero + divider1 dans .narrow ; duo ; reste dans .narrow
@@ -156,7 +172,7 @@ def build():
     rest_block = s[d2:ft_end]
     new = ('  <div class="narrow">\n' + hero_block + '  </div>\n\n  <div class="wide-sec">\n  ' + MIX + '\n  </div>\n\n'
            '  <div class="duo">\n    <div class="col col-gif">\n      <h3 class="coltitle" data-i18n="col.gif">🎬 Playlist de GIF</h3>\n' + gif_block + '    </div>\n'
-           '    <div class="col col-wid">\n      <h3 class="coltitle" data-i18n="col.wid">🧩 Widgets &amp; écrans vivants</h3>\n  ' + COL_WID + '\n    </div>\n  </div>\n\n'
+           '    <div class="col col-wid">\n      <h3 class="coltitle"><span data-i18n="col.wid">🧩 Widgets &amp; écrans vivants</span>' + NEWTAG + '</h3>\n  ' + COL_WID + '\n    </div>\n  </div>\n\n'
            '  <div class="wide-sec">\n  ' + ALL + '\n  </div>\n\n  <div class="narrow">\n' + rest_block + '\n  </div>')
     s = s[:h0] + new + s[ft_end:]
     # 3. traductions : tag + nouvelles cles apres la ligne "brand" de chaque langue
@@ -181,6 +197,11 @@ def build():
     # 4. images dependantes de la langue
     s = s.replace('    document.querySelectorAll(".langswitch button").forEach(function(b){\n      b.setAttribute("aria-pressed"', JS_IMG.lstrip("\n") + '\n    document.querySelectorAll(".langswitch button").forEach(function(b){\n      b.setAttribute("aria-pressed"', 1)
     assert "img[data-img]" in s
+    s, nshop = re.subn(r'(<figure class="shot glow-w">\s*<img src="media/hardware\.png")', r'<p class="shops" data-i18n="s6.shops"></p>\n    \1', s, count=1)   # liens d'achat AU-DESSUS du cadre materiel
+    assert nshop == 1, "bloc materiel introuvable"
+    s = s.replace('<img src="media/hardware.png"', '<img src="media/hardware.png" data-hw="1"', 1)
+    s = re.sub(r"<!-- NOUVEAUTE : un seul badge .*?-->", "<!-- NOUVEAUTE : badges « newtag » sur les sections de la derniere publication (colonne Widgets, Nouveau pour tout le monde). A la prochaine publication : les SUPPRIMER et les recopier sur la nouvelle section. -->", s, flags=re.S)
+    s = s.replace("/* Pastille « Nouveauté » : UNE SEULE sur toute la page (voir le commentaire dans le HTML) */", "/* Pastille « Nouveauté » : uniquement sur les sections de la derniere publication (voir le commentaire dans le HTML) */")
     s = s.replace("<title>", "<title>", 1)
     open(OUT, "w", encoding="utf-8", newline="\n").write(s)
     # 5. images

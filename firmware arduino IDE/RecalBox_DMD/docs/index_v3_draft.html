@@ -124,7 +124,7 @@
     border-radius:3px;
     border:1px solid var(--line);
   }
-  /* Pastille « Nouveauté » : UNE SEULE sur toute la page (voir le commentaire dans le HTML) */
+  /* Pastille « Nouveauté » : uniquement sur les sections de la derniere publication (voir le commentaire dans le HTML) */
   .newtag{
     display:inline-block;
     margin-left:10px;
@@ -405,12 +405,13 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
   .col .feat{padding-top:18px;}
   .coltitle{margin:20px 0 0;font-size:22px;letter-spacing:.02em;color:var(--led-white);}
   .col-gif .coltitle{color:var(--led-blue);} .col-wid .coltitle{color:var(--amber);}
-  .grid1{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;} .grid1 .shot{margin-top:0;} .grid1 .shot img{image-rendering:pixelated;}
+  .grid1{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;} .grid1 .shot{margin-top:0;} .grid1 .shot img{image-rendering:auto;}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
-  .grid3 .shot,.grid4 .shot{margin-top:0;} .grid2 .shot img,.grid3 .shot img,.grid4 .shot img{image-rendering:pixelated;}
+  .grid3 .shot,.grid4 .shot{margin-top:0;} .grid2 .shot img,.grid3 .shot img,.grid4 .shot img{image-rendering:auto;}
   .bul{margin:10px 0 0;padding-left:18px;line-height:1.55;color:var(--led-white);} .bul li{margin:8px 0;}
   .wide-sec{max-width:760px;margin:0 auto;}
+  .shops{margin:18px auto 0;max-width:760px;text-align:center;line-height:1.9;} .shops .flag{vertical-align:-2px;border-radius:2px;margin-right:4px;image-rendering:auto;} .shops a{color:var(--led-blue);}
   @media (max-width:900px){ .duo{grid-template-columns:1fr;} .grid4{grid-template-columns:repeat(2,1fr);} }
   @media (max-width:520px){ .grid3{grid-template-columns:repeat(2,1fr);} }
 </style>
@@ -524,12 +525,12 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
 
     </div>
     <div class="col col-wid">
-      <h3 class="coltitle" data-i18n="col.wid">🧩 Widgets &amp; écrans vivants</h3>
+      <h3 class="coltitle"><span data-i18n="col.wid">🧩 Widgets &amp; écrans vivants</span><span class="newtag" data-i18n="new.label">Nouveauté</span></h3>
   <section class="feat">
     <span class="eyebrow" style="color:var(--led-blue)" data-i18n="w1.eyebrow"></span>
     <h2 data-i18n="w1.h2"></h2>
     <p data-i18n="w1.p"></p>
-    <div class="grid1"><figure class="shot glow-b"><img src="media/widgets/fr/date.png" data-img="date" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-b"><img src="media/widgets/fr/weather.png" data-img="weather" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-b"><img src="media/widgets/fr/ephemeris.png" data-img="ephemeris" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-b"><img src="media/widgets/fr/countdown.png" data-img="countdown" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-b"><img src="media/widgets/fr/stats.png" data-img="stats" data-i18n-alt="w.alt" alt="" loading="lazy"></figure></div><p class="cap" data-i18n="w1.cap"></p>
+    <div class="grid1"><figure class="shot glow-b"><img src="media/widgets/fr/date.png" data-img="date" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-b"><img src="media/widgets/fr/weather.png" data-img="weather" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-b"><img src="media/widgets/fr/ephemeris.png" data-img="ephemeris" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-b"><img src="media/widgets/fr/countdown.png" data-img="countdown" data-i18n-alt="w.alt" alt="" loading="lazy"></figure></div><p class="cap" data-i18n="w1.cap"></p>
   </section>
 <section class="feat">
     <span class="eyebrow" style="color:var(--amber)" data-i18n="w2.eyebrow"></span>
@@ -541,7 +542,7 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     <span class="eyebrow" style="color:var(--led-green)" data-i18n="w3.eyebrow"></span>
     <h2 data-i18n="w3.h2"></h2>
     <p data-i18n="w3.p"></p>
-    <div class="grid1"><figure class="shot glow-g"><img src="media/widgets/fr/qcm_question.png" data-img="qcm_question" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-g"><img src="media/widgets/fr/qcm_answer.png" data-img="qcm_answer" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-g"><img src="media/widgets/fr/quote_famous.png" data-img="quote_famous" data-i18n-alt="w.alt" alt="" loading="lazy"></figure></div><div class="chips"><span class="chip" data-i18n="w3.c1"></span><span class="chip" data-i18n="w3.c2"></span><span class="chip" data-i18n="w3.c3"></span><span class="chip" data-i18n="w3.c4"></span></div>
+    <div class="grid1"><figure class="shot glow-g"><img src="media/widgets/fr/qcm_question.png" data-img="qcm_question" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-g"><img src="media/widgets/fr/qcm_answer.png" data-img="qcm_answer" data-i18n-alt="w.alt" alt="" loading="lazy"></figure><figure class="shot glow-g"><img src="media/widgets/fr/quote_famous.png" data-img="quote_famous" data-i18n-alt="w.alt" alt="" loading="lazy"></figure></div><div class="chips"><span class="chip" data-i18n="w3.c1"></span><span class="chip" data-i18n="w3.c2"></span><span class="chip" data-i18n="w3.c3"></span><span class="chip" data-i18n="w3.c4"></span></div><p class="cap" data-i18n="w3.p2"></p>
   </section>
 <section class="feat">
     <span class="eyebrow" style="color:var(--led-red)" data-i18n="w4.eyebrow"></span>
@@ -560,7 +561,7 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
 
   <div class="wide-sec">
   <section class="feat">
-    <span class="eyebrow" style="color:var(--amber)" data-i18n="all.eyebrow"></span>
+    <span class="eyebrow" style="color:var(--amber)" data-i18n="all.eyebrow"></span><span class="newtag" data-i18n="new.label">Nouveauté</span>
     <h2 data-i18n="all.h2"></h2>
     <p data-i18n="all.p"></p>
     <ul class="bul"><li data-i18n="all.l1"></li><li data-i18n="all.l2"></li><li data-i18n="all.l3"></li><li data-i18n="all.l4"></li></ul>
@@ -595,7 +596,7 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
   </section>
 
   <section class="feat">
-    <span class="eyebrow" style="color:var(--amber)" data-i18n="s5c.eyebrow">Thèmes Recalbox</span><!-- NOUVEAUTE : un seul badge « newtag » sur toute la page. A la publication de la prochaine fonctionnalite : SUPPRIMER cette pastille et la recopier a cote de l'eyebrow de la nouvelle section. -->
+    <span class="eyebrow" style="color:var(--amber)" data-i18n="s5c.eyebrow">Thèmes Recalbox</span><!-- NOUVEAUTE : badges « newtag » sur les sections de la derniere publication (colonne Widgets, Nouveau pour tout le monde). A la prochaine publication : les SUPPRIMER et les recopier sur la nouvelle section. -->
     <h2 data-i18n="s5c.h2">Il adopte le thème de votre Recalbox</h2>
     <p data-i18n="s5c.p">Changez de thème dans Recalbox : le DMD affiche les logos de vos consoles dans le style du thème actif — Midnight, CRT Color, Neoretro… 11 thèmes prêts à l'emploi, dont les thèmes officiels de Recalbox, textes FR/EN/ES quand le thème les propose, la langue et la région de votre Recalbox suivies en direct, une case dans la page web du panneau pour activer ou non le suivi, et la boîte à outils PC n'installe que les thèmes que vous choisissez. Et vos thèmes à vous ? Les thèmes créés par les utilisateurs sont eux aussi convertis, par notre moteur de conversion maison, directement depuis votre Recalbox : ils apparaissent sur le DMD comme les autres. (Rendu simulé à partir des vrais logos.)</p>
     <div class="grid2">
@@ -619,7 +620,7 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
   </section>
 
   <section class="feat">
-    <span class="eyebrow" style="color:var(--led-green, var(--amber))" data-i18n="s5d.eyebrow">Recalbox 11</span><span class="newtag" data-i18n="new.label">Nouveauté</span>
+    <span class="eyebrow" style="color:var(--led-green, var(--amber))" data-i18n="s5d.eyebrow">Recalbox 11</span>
     <h2 data-i18n="s5d.h2">Prêt pour Recalbox 11 : le mode natif du firmware</h2>
     <p data-i18n="s5d.p1">Recalbox vous laisse choisir le firmware qui pilote le DMD, et RecalBoxDMD vous laisse aussi le choix : ses propres fonctionnalités, ou l'affichage par défaut de Recalbox. Recalbox 11 sait piloter lui-même un afficheur DMD, ZeDMD en USB ou en Wi-Fi compris. Le firmware du panneau sait s'y brancher : cochez « Mode Recalbox natif » dans la page web du panneau, et votre DMD se comporte comme un ZeDMD WiFi — c'est Recalbox qui décide de tout ce qui s'affiche.</p>
     <div class="grid2">
@@ -669,8 +670,9 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
     <span class="eyebrow" style="color:var(--led-white)" data-i18n="s6.eyebrow">Montage</span>
     <h2 data-i18n="s6.h2">Un cadre qu'on assemble soi-même, sans souder</h2>
     <p data-i18n="s6.p">Deux modules LED, une carte de connexion, un microcontrôleur — un tournevis suffit, environ 5 minutes de montage.</p>
+    <p class="shops" data-i18n="s6.shops"></p>
     <figure class="shot glow-w">
-      <img src="media/hardware.png" data-i18n-alt="alt.hardware" alt="Matériel nécessaire au montage de RecalBoxDMD : panneaux LED, carte de connexion et microcontrôleur.">
+      <img src="media/hardware.png" data-hw="1" data-i18n-alt="alt.hardware" alt="Matériel nécessaire au montage de RecalBoxDMD : panneaux LED, carte de connexion et microcontrôleur.">
     </figure>
   </section>
 
@@ -748,6 +750,8 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
       "all.l2": "🔘 <strong>Bouton physique</strong> (GPIO 21) — appui court, double, long, très long : chacun lié à l'action de votre choix.",
       "all.l3": "⬆️ <strong>Mises à jour depuis GitHub</strong> directement dans la boîte à outils PC.",
       "all.l4": "🛡️ <strong>Configuration plus sûre</strong> — écritures atomiques de la carte SD, protection contre l'enregistrement d'une page vide.",
+      "w3.p2": "<strong>15 thèmes prêts à installer</strong> (citations célèbres, biscuits chinois, blagues, devinettes, quiz) en français, anglais et espagnol, avec le <strong>Mode 15</strong> de la boîte à outils.",
+      "s6.shops": "🛒 <strong>Où acheter la carte DMDos</strong><br><img class='flag' src='media/flags/fr.png' width='22' height='15' alt='France'> <strong>France</strong> : <a href='https://benfactory.fr/produit/dmdos/' target='_blank' rel='noopener'>Benfactory.fr</a> — carte fille DMDos + ESP32, code promo <strong>retrobat10</strong> (−10 %)<br><img class='flag' src='media/flags/es.png' width='22' height='15' alt='Espagne'> <strong>Espagne</strong> : <a href='https://www.mortaca.com/' target='_blank' rel='noopener'>Mortaca Store</a> — guide et actualités : <a href='https://www.dmdos.net/' target='_blank' rel='noopener'>dmdos.net</a>",
       "tag": "Un cadre lumineux autonome qui anime votre intérieur — des GIFs rétro en rotation, des widgets vivants (météo, date, citations, ambiances…), une horloge qui change d'habillage. Connectez-le en WiFi à n'importe quelle Recalbox et il devient aussi son marquee numérique.",
       "divider1": "Ce qu'il fait chez vous, au quotidien",
       "s1.eyebrow": "Mode attente",
@@ -867,6 +871,8 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
       "all.l2": "🔘 <strong>Physical button</strong> (GPIO 21) — short, double, long, very long press: each tied to the action you choose.",
       "all.l3": "⬆️ <strong>Updates from GitHub</strong> straight from the PC Toolkit.",
       "all.l4": "🛡️ <strong>Safer configuration</strong> — atomic SD-card writes, protection against saving an empty page.",
+      "w3.p2": "<strong>15 ready-made themes</strong> (famous quotes, fortune cookies, jokes, riddles, quiz) in French, English and Spanish, installed with the toolkit's <strong>Mode 15</strong>.",
+      "s6.shops": "🛒 <strong>Where to buy the DMDos board</strong><br><img class='flag' src='media/flags/fr.png' width='22' height='15' alt='France'> <strong>France</strong>: <a href='https://benfactory.fr/produit/dmdos/' target='_blank' rel='noopener'>Benfactory.fr</a> — DMDos daughter board + ESP32, promo code <strong>retrobat10</strong> (−10%)<br><img class='flag' src='media/flags/es.png' width='22' height='15' alt='Spain'> <strong>Spain</strong>: <a href='https://www.mortaca.com/' target='_blank' rel='noopener'>Mortaca Store</a> — guide and news: <a href='https://www.dmdos.net/' target='_blank' rel='noopener'>dmdos.net</a>",
       "tag": "A standalone glowing frame that brings your room to life — retro GIFs in rotation, live widgets (weather, date, quotes, ambiences…), a clock that changes outfits. Connect it over WiFi to any Recalbox and it also becomes its digital marquee.",
       "divider1": "What it does at home, every day",
       "s1.eyebrow": "Attract mode",
@@ -986,6 +992,8 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
       "all.l2": "🔘 <strong>Botón físico</strong> (GPIO 21) — pulsación corta, doble, larga, muy larga: cada una ligada a la acción que elijas.",
       "all.l3": "⬆️ <strong>Actualizaciones desde GitHub</strong> directamente en la caja de herramientas de PC.",
       "all.l4": "🛡️ <strong>Configuración más segura</strong> — escrituras atómicas de la tarjeta SD, protección contra guardar una página vacía.",
+      "w3.p2": "<strong>15 temas listos para instalar</strong> (citas célebres, galletas de la fortuna, chistes, adivinanzas, quiz) en francés, inglés y español, con el <strong>Modo 15</strong> de la caja de herramientas.",
+      "s6.shops": "🛒 <strong>Dónde comprar la placa DMDos</strong><br><img class='flag' src='media/flags/es.png' width='22' height='15' alt='España'> <strong>España</strong>: <a href='https://www.mortaca.com/' target='_blank' rel='noopener'>Mortaca Store</a> — guía y novedades: <a href='https://www.dmdos.net/' target='_blank' rel='noopener'>dmdos.net</a><br><img class='flag' src='media/flags/fr.png' width='22' height='15' alt='Francia'> <strong>Francia</strong>: <a href='https://benfactory.fr/produit/dmdos/' target='_blank' rel='noopener'>Benfactory.fr</a> — placa DMDos + ESP32, código promocional <strong>retrobat10</strong> (−10 %)",
       "tag": "Un marco luminoso autónomo que da vida a tu casa — GIFs retro en rotación, widgets vivos (tiempo, fecha, citas, ambientes…), un reloj que cambia de aspecto. Conéctalo por WiFi a cualquier Recalbox y también se convierte en su marquesina digital.",
       "divider1": "Lo que hace en casa, cada día",
       "s1.eyebrow": "Modo espera",
@@ -1100,6 +1108,7 @@ footer.outro .support{margin-top:18px;font-size:15px}footer.outro .support a{col
       if (val !== undefined) el.setAttribute("alt", val);
     });
     document.querySelectorAll("img[data-img]").forEach(function(el){ el.setAttribute("src", "media/widgets/" + lang + "/" + el.getAttribute("data-img") + ".png"); });
+    document.querySelectorAll("img[data-hw]").forEach(function(el){ el.setAttribute("src", lang === "fr" ? "media/hardware.png" : "media/hardware_" + lang + ".png"); });
     document.querySelectorAll(".langswitch button").forEach(function(b){
       b.setAttribute("aria-pressed", b.getAttribute("data-lang") === lang ? "true" : "false");
     });
