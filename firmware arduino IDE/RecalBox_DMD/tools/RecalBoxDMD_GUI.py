@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v122
+# Version actuelle : v123
 #
+# v123 - 2026-10-15 - safe-modify - INFOBULLES D'APERCU sur les modes de la categorie « Download from GitHub » (survol, ~0,4 s) : Mode 15 = les apercus des themes de citations (les memes que la question du Mode 1), Mode 2 = 6 logos de systemes (_defaults), Mode 11 = image de 6 GIFs du pack, Mode 13 = le logo SNES de chacun des themes du paquet (liste de la fenetre des themes, Mode 12). Telechargement en arriere-plan, resultat mis en cache ; message « Chargement… » / « Apercu indisponible » fr/en/es.
 # v122 - 2026-10-15 - safe-modify - MODE 15 : a la fin de l'installation, popup de RESULTAT (nombre de themes copies, liste, dossier de la carte SD, echecs, sauvegardes) au lieu d'un simple texte discret ; le bouton affiche « Installation en cours… » et la progression pendant la copie ; textes fr/en/es.
 # v121 - 2026-10-15 - safe-modify - ONGLET AVANCE : le bouton Quitter sortait de la zone d'affichage quand la categorie « DOWNLOAD FROM GITHUB » (4 modes depuis le Mode 15) ou « IMAGES TOOLS » etait depliee (hauteur requise de la colonne gauche 549 / 519 px pour 503 disponibles a 1100x750, echelle Tk 1.33) : espacements verticaux resserres (en-tetes de categorie, radios, cadre du dossier, Demarrer, Quitter) -> toutes les categories tiennent (mesure par harnais, voir DECISIONS.md).
 # v120 - 2026-10-15 - safe-modify - CORRECTIF : fenetre du Mode 14 et fenetre de choix de mise a jour lisaient la cle de couleur « bg_button » (inexistante) au lieu de « bg_button_normal » -> boutons « Fermer » / « Plus tard » blancs sur fond sombre (illisibles en theme sombre).
@@ -6305,6 +6306,7 @@ class RetroBoxLEDGui:
                 self._mode_radios_adv[m] = rb
             if cat_key == self._accordion_open_category:
                 body.pack(anchor="w", fill="x")
+        self._install_mode_previews()   # v123 : infobulles d'apercu (Download from GitHub)
         # Espaceur qui pousse les boutons en bas
         spacer = tk.Frame(left, bg="#F3F3F3")
         spacer.pack(fill="both", expand=True)
@@ -7399,6 +7401,131 @@ class RetroBoxLEDGui:
         is_open = getattr(self, "_accordion_open_category", None) == cat_key
         prefix = "▾" if is_open else "▸"
         return f"{prefix} {ui.get(cat_ui_key, cat_key)}"
+
+    # ------------------------------------------------------------------
+    # v123 -- infobulles d'apercu des modes « Download from GitHub »
+    # ------------------------------------------------------------------
+    _PREVIEW_TXT = {
+        "fr": ("Chargement de l'aperçu…", "Aperçu indisponible (hors ligne ?)", "Rendus simulés du panneau 128×32",
+               "Quelques exemples — images au format du panneau 128×32", "Une image extraite de quelques GIFs du pack", "Le logo Super Nintendo de chaque thème du paquet"),
+        "en": ("Loading preview…", "Preview unavailable (offline?)", "Simulated renders of the 128×32 panel",
+               "A few examples — images in the 128×32 panel format", "One frame taken from a few GIFs of the pack", "The Super Nintendo logo of each theme in the package"),
+        "es": ("Cargando vista previa…", "Vista previa no disponible (¿sin conexión?)", "Renders simulados del panel 128×32",
+               "Algunos ejemplos — imágenes en el formato del panel 128×32", "Un fotograma de algunos GIFs del pack", "El logo de Super Nintendo de cada tema del paquete"),
+    }
+
+    def _install_mode_previews(self) -> None:
+        self._hover_cache = {}
+        self._hover_state = {"job": None, "win": None, "mode": None, "token": 0}
+        for m in ("2", "13", "15", "11"):
+            rb = self._mode_radios_adv.get(m)
+            if rb is None:
+                continue
+            rb.bind("<Enter>", lambda e, mm=m, w=rb: self._hover_schedule(mm, w), add="+")
+            rb.bind("<Leave>", lambda e: self._hover_hide(), add="+")
+            rb.bind("<ButtonPress>", lambda e: self._hover_hide(), add="+")
+
+    def _hover_hide(self) -> None:
+        st = self._hover_state
+        st["token"] += 1
+        if st["job"] is not None:
+            try:
+                self.root.after_cancel(st["job"])
+            except Exception:
+                pass
+            st["job"] = None
+        if st["win"] is not None:
+            try:
+                st["win"].destroy()
+            except tk.TclError:
+                pass
+            st["win"] = None
+
+    def _hover_schedule(self, mode: str, widget) -> None:
+        self._hover_hide()
+        st = self._hover_state
+        st["job"] = self.root.after(400, lambda: self._hover_show(mode, widget))
+
+    def _hover_show(self, mode: str, widget) -> None:
+        st = self._hover_state
+        st["job"] = None
+        lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
+        _tx = self._PREVIEW_TXT[lang]
+        loading, failed = _tx[0], _tx[1]
+        foot = {"15": _tx[2], "2": _tx[3], "11": _tx[4], "13": _tx[5]}[mode]
+        c = self._theme_colors()
+        bg = c.get("bg_main", "#F3F3F3"); fg = c.get("fg_text", "#000000")
+        win = tk.Toplevel(self.root)
+        win.withdraw()
+        win.overrideredirect(True)
+        try:
+            win.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        frame = tk.Frame(win, bg=bg, bd=1, relief="solid", padx=8, pady=6)
+        frame.pack()
+        lbl = tk.Label(frame, text=loading, bg=bg, fg=fg, font=("TkDefaultFont", 9))
+        lbl.pack()
+        st["win"] = win
+        token = st["token"]
+
+        def _place() -> None:
+            try:
+                win.update_idletasks()
+                x = widget.winfo_rootx() + widget.winfo_width() + 10
+                y = max(0, widget.winfo_rooty() - 8)
+                sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+                x = min(x, sw - win.winfo_reqwidth() - 4); y = min(y, sh - win.winfo_reqheight() - 40)
+                win.geometry("+%d+%d" % (max(0, x), max(0, y)))
+                win.deiconify()
+            except tk.TclError:
+                pass
+
+        _place()
+
+        def _fill(items) -> None:
+            if st["token"] != token or st["win"] is not win:
+                return
+            try:
+                import base64
+                for w_ in frame.winfo_children():
+                    w_.destroy()
+                if not items:
+                    tk.Label(frame, text=failed, bg=bg, fg=fg, font=("TkDefaultFont", 9)).pack()
+                else:
+                    gal = tk.Frame(frame, bg=bg)
+                    gal.pack()
+                    win._imgs = []
+                    cols = 2 if mode == "15" else 3
+                    for k, (png, cap) in enumerate(items):
+                        img = tk.PhotoImage(data=base64.b64encode(png))
+                        win._imgs.append(img)
+                        cell = tk.Frame(gal, bg=bg)
+                        cell.grid(row=k // cols, column=k % cols, padx=5, pady=3, sticky="w")
+                        tk.Label(cell, image=img, bg=bg, bd=0).pack(anchor="w")
+                        tk.Label(cell, text=cap, bg=bg, fg=fg, font=("TkDefaultFont", 8)).pack(anchor="w")
+                    tk.Label(frame, text=foot, bg=bg, fg=fg, font=("TkDefaultFont", 8, "italic")).pack(pady=(4, 0))
+                _place()
+            except tk.TclError:
+                pass
+
+        if mode in self._hover_cache:
+            _fill(self._hover_cache[mode])
+            return
+
+        def _worker() -> None:
+            try:
+                items = self._quotes_offer_previews() if mode == "15" else self.tkmod.build_download_previews(mode)
+            except Exception:
+                items = []
+            if items:
+                self._hover_cache[mode] = items
+            try:
+                self.root.after(0, lambda: _fill(items))
+            except (RuntimeError, tk.TclError):
+                pass
+
+        threading.Thread(target=_worker, daemon=True).start()
 
     def _on_accordion_toggle(self, cat_key: str) -> None:
         """Replie la categorie actuellement ouverte et deplie celle cliquee
