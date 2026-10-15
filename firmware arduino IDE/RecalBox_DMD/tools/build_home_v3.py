@@ -122,13 +122,15 @@ TXT = {
 
 # --- 3.50 : themes de citations telechargeables (Mode 15) + ou acheter (France / Espagne) ---
 _SHOP_FR = "<a href='https://benfactory.fr/produit/dmdos/' target='_blank' rel='noopener'>Benfactory.fr</a>"
-_SHOP_ES = "<a href='https://www.dmdos.net/' target='_blank' rel='noopener'>dmdos.net</a>"
+_SHOP_ES = "<a href='https://www.mortaca.com/' target='_blank' rel='noopener'>Mortaca Store</a>"
+_DMDOS = "<a href='https://www.dmdos.net/' target='_blank' rel='noopener'>dmdos.net</a>"
+def _flag(c, n): return "<img class='flag' src='media/flags/%s.png' width='22' height='15' alt='%s'> " % (c, n)
 TXT["fr"]["w3.p2"] = "<strong>15 thèmes prêts à installer</strong> (citations célèbres, biscuits chinois, blagues, devinettes, quiz) en français, anglais et espagnol, avec le <strong>Mode 15</strong> de la boîte à outils."
 TXT["en"]["w3.p2"] = "<strong>15 ready-made themes</strong> (famous quotes, fortune cookies, jokes, riddles, quiz) in French, English and Spanish, installed with the toolkit's <strong>Mode 15</strong>."
 TXT["es"]["w3.p2"] = "<strong>15 temas listos para instalar</strong> (citas célebres, galletas de la fortuna, chistes, adivinanzas, quiz) en francés, inglés y español, con el <strong>Modo 15</strong> de la caja de herramientas."
-TXT["fr"]["s6.shops"] = "🛒 <strong>Où l'acheter</strong> — 🇫🇷 <strong>France</strong> : " + _SHOP_FR + " (carte fille DMDos + ESP32, code promo <strong>retrobat10</strong> : −10 %) · 🇪🇸 <strong>Espagne</strong> : " + _SHOP_ES
-TXT["en"]["s6.shops"] = "🛒 <strong>Where to buy</strong> — 🇫🇷 <strong>France</strong>: " + _SHOP_FR + " (DMDos daughter board + ESP32, promo code <strong>retrobat10</strong>: −10%) · 🇪🇸 <strong>Spain</strong>: " + _SHOP_ES
-TXT["es"]["s6.shops"] = "🛒 <strong>Dónde comprar</strong> — 🇫🇷 <strong>Francia</strong>: " + _SHOP_FR + " (placa DMDos + ESP32, código promocional <strong>retrobat10</strong>: −10 %) · 🇪🇸 <strong>España</strong>: " + _SHOP_ES
+TXT["fr"]["s6.shops"] = "🛒 <strong>Où acheter la carte DMDos</strong><br>" + _flag("fr", "France") + "<strong>France</strong> : " + _SHOP_FR + " — carte fille DMDos + ESP32, code promo <strong>retrobat10</strong> (−10 %)<br>" + _flag("es", "Espagne") + "<strong>Espagne</strong> : " + _SHOP_ES + " — guide et actualités : " + _DMDOS
+TXT["en"]["s6.shops"] = "🛒 <strong>Where to buy the DMDos board</strong><br>" + _flag("fr", "France") + "<strong>France</strong>: " + _SHOP_FR + " — DMDos daughter board + ESP32, promo code <strong>retrobat10</strong> (−10%)<br>" + _flag("es", "Spain") + "<strong>Spain</strong>: " + _SHOP_ES + " — guide and news: " + _DMDOS
+TXT["es"]["s6.shops"] = "🛒 <strong>Dónde comprar la placa DMDos</strong><br>" + _flag("es", "España") + "<strong>España</strong>: " + _SHOP_ES + " — guía y novedades: " + _DMDOS + "<br>" + _flag("fr", "Francia") + "<strong>Francia</strong>: " + _SHOP_FR + " — placa DMDos + ESP32, código promocional <strong>retrobat10</strong> (−10 %)"
 
 CSS = """
   /* ---- v3 : deux colonnes (playlist de GIF | widgets) ---- */
@@ -145,7 +147,7 @@ CSS = """
   .grid3 .shot,.grid4 .shot{margin-top:0;} .grid2 .shot img,.grid3 .shot img,.grid4 .shot img{image-rendering:auto;}
   .bul{margin:10px 0 0;padding-left:18px;line-height:1.55;color:var(--led-white);} .bul li{margin:8px 0;}
   .wide-sec{max-width:760px;margin:0 auto;}
-  .shops{margin:18px auto 0;max-width:760px;text-align:center;line-height:1.6;} .shops a{color:var(--led-blue);}
+  .shops{margin:18px auto 0;max-width:760px;text-align:center;line-height:1.9;} .shops .flag{vertical-align:-2px;border-radius:2px;margin-right:4px;image-rendering:auto;} .shops a{color:var(--led-blue);}
   @media (max-width:900px){ .duo{grid-template-columns:1fr;} .grid4{grid-template-columns:repeat(2,1fr);} }
   @media (max-width:520px){ .grid3{grid-template-columns:repeat(2,1fr);} }
 """
@@ -194,7 +196,7 @@ def build():
     # 4. images dependantes de la langue
     s = s.replace('    document.querySelectorAll(".langswitch button").forEach(function(b){\n      b.setAttribute("aria-pressed"', JS_IMG.lstrip("\n") + '\n    document.querySelectorAll(".langswitch button").forEach(function(b){\n      b.setAttribute("aria-pressed"', 1)
     assert "img[data-img]" in s
-    s, nshop = re.subn(r'(media/hardware\.png"[^>]*>\s*</figure>)', r'\1\n    <p class="shops" data-i18n="s6.shops"></p>', s, count=1)
+    s, nshop = re.subn(r'(<figure class="shot glow-w">\s*<img src="media/hardware\.png")', r'<p class="shops" data-i18n="s6.shops"></p>\n    \1', s, count=1)   # liens d'achat AU-DESSUS du cadre materiel
     assert nshop == 1, "bloc materiel introuvable"
     s = re.sub(r"<!-- NOUVEAUTE : un seul badge .*?-->", "<!-- NOUVEAUTE : badges « newtag » sur les sections de la derniere publication (colonne Widgets, Nouveau pour tout le monde). A la prochaine publication : les SUPPRIMER et les recopier sur la nouvelle section. -->", s, flags=re.S)
     s = s.replace("/* Pastille « Nouveauté » : UNE SEULE sur toute la page (voir le commentaire dans le HTML) */", "/* Pastille « Nouveauté » : uniquement sur les sections de la derniere publication (voir le commentaire dans le HTML) */")
