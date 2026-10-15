@@ -21,8 +21,10 @@ def img(name, glow="glow-b"):
     if name in INDEP: return '<figure class="shot %s"><img src="media/widgets/%s.png" data-i18n-alt="w.alt" alt="" loading="lazy"></figure>' % (glow, name)
     return '<figure class="shot %s"><img src="media/widgets/fr/%s.png" data-img="%s" data-i18n-alt="w.alt" alt="" loading="lazy"></figure>' % (glow, name, name)
 def grid(cls, names, glow): return '<div class="%s">' % cls + "".join(img(n, glow) for n in names) + "</div>"
+NEWTAG = '<span class="newtag" data-i18n="new.label">Nouveauté</span>'
 def sec(color, key, body, glow=""):
-    return ('<section class="feat">\n    <span class="eyebrow" style="color:var(%s)" data-i18n="%s.eyebrow"></span>\n    <h2 data-i18n="%s.h2"></h2>\n    <p data-i18n="%s.p"></p>\n    %s\n  </section>' % (color, key, key, key, body))
+    badge = NEWTAG if key == "all" else ""
+    return (('<section class="feat">\n    <span class="eyebrow" style="color:var(%s)" data-i18n="%s.eyebrow"></span>' + badge + '\n    <h2 data-i18n="%s.h2"></h2>\n    <p data-i18n="%s.p"></p>\n    %s\n  </section>') % (color, key, key, key, body))
 
 # ---------- blocs HTML nouveaux ----------
 MIX = sec("--led-green", "mix", '<div class="chips"><span class="chip" data-i18n="mix.c1"></span><span class="chip" data-i18n="mix.c2"></span><span class="chip" data-i18n="mix.c3"></span><span class="chip" data-i18n="mix.c4"></span></div>')
@@ -137,10 +139,10 @@ CSS = """
   .col .feat{padding-top:18px;}
   .coltitle{margin:20px 0 0;font-size:22px;letter-spacing:.02em;color:var(--led-white);}
   .col-gif .coltitle{color:var(--led-blue);} .col-wid .coltitle{color:var(--amber);}
-  .grid1{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;} .grid1 .shot{margin-top:0;} .grid1 .shot img{image-rendering:pixelated;}
+  .grid1{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;} .grid1 .shot{margin-top:0;} .grid1 .shot img{image-rendering:auto;}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
-  .grid3 .shot,.grid4 .shot{margin-top:0;} .grid2 .shot img,.grid3 .shot img,.grid4 .shot img{image-rendering:pixelated;}
+  .grid3 .shot,.grid4 .shot{margin-top:0;} .grid2 .shot img,.grid3 .shot img,.grid4 .shot img{image-rendering:auto;}
   .bul{margin:10px 0 0;padding-left:18px;line-height:1.55;color:var(--led-white);} .bul li{margin:8px 0;}
   .wide-sec{max-width:760px;margin:0 auto;}
   .shops{margin:18px auto 0;max-width:760px;text-align:center;line-height:1.6;} .shops a{color:var(--led-blue);}
@@ -152,7 +154,7 @@ JS_IMG = """
     document.querySelectorAll("img[data-img]").forEach(function(el){ el.setAttribute("src", "media/widgets/" + lang + "/" + el.getAttribute("data-img") + ".png"); });"""
 
 def build():
-    s = src
+    s = src.replace('<span class="newtag" data-i18n="new.label">Nouveauté</span>', "")   # l'ancien badge (Recalbox 11, publication precedente) est retire
     # 1. CSS
     s = s.replace("</style>", CSS + "</style>", 1)
     # 2. blocs : hero + divider1 dans .narrow ; duo ; reste dans .narrow
@@ -167,7 +169,7 @@ def build():
     rest_block = s[d2:ft_end]
     new = ('  <div class="narrow">\n' + hero_block + '  </div>\n\n  <div class="wide-sec">\n  ' + MIX + '\n  </div>\n\n'
            '  <div class="duo">\n    <div class="col col-gif">\n      <h3 class="coltitle" data-i18n="col.gif">🎬 Playlist de GIF</h3>\n' + gif_block + '    </div>\n'
-           '    <div class="col col-wid">\n      <h3 class="coltitle" data-i18n="col.wid">🧩 Widgets &amp; écrans vivants</h3>\n  ' + COL_WID + '\n    </div>\n  </div>\n\n'
+           '    <div class="col col-wid">\n      <h3 class="coltitle"><span data-i18n="col.wid">🧩 Widgets &amp; écrans vivants</span>' + NEWTAG + '</h3>\n  ' + COL_WID + '\n    </div>\n  </div>\n\n'
            '  <div class="wide-sec">\n  ' + ALL + '\n  </div>\n\n  <div class="narrow">\n' + rest_block + '\n  </div>')
     s = s[:h0] + new + s[ft_end:]
     # 3. traductions : tag + nouvelles cles apres la ligne "brand" de chaque langue
@@ -194,6 +196,8 @@ def build():
     assert "img[data-img]" in s
     s, nshop = re.subn(r'(media/hardware\.png"[^>]*>\s*</figure>)', r'\1\n    <p class="shops" data-i18n="s6.shops"></p>', s, count=1)
     assert nshop == 1, "bloc materiel introuvable"
+    s = re.sub(r"<!-- NOUVEAUTE : un seul badge .*?-->", "<!-- NOUVEAUTE : badges « newtag » sur les sections de la derniere publication (colonne Widgets, Nouveau pour tout le monde). A la prochaine publication : les SUPPRIMER et les recopier sur la nouvelle section. -->", s, flags=re.S)
+    s = s.replace("/* Pastille « Nouveauté » : UNE SEULE sur toute la page (voir le commentaire dans le HTML) */", "/* Pastille « Nouveauté » : uniquement sur les sections de la derniere publication (voir le commentaire dans le HTML) */")
     s = s.replace("<title>", "<title>", 1)
     open(OUT, "w", encoding="utf-8", newline="\n").write(s)
     # 5. images
