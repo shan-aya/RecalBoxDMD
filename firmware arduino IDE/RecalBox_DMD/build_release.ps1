@@ -154,8 +154,8 @@ $fwDst = Join-Path $releaseDir "DMD_firmware"
 # FirmwareLabel entre 2 executions) reste indefiniment a cote du nouveau.
 if (Test-Path $fwDst) { Remove-Item $fwDst -Recurse -Force }
 New-Item -ItemType Directory -Path $fwDst -Force | Out-Null
-Copy-Item (Join-Path $fwSrc "RecalBox_DMD.ino.bin")            (Join-Path $fwDst "RecalBoxDMD_${FirmwareLabel}_app.bin")    -Force
-Copy-Item (Join-Path $fwSrc "RecalBox_DMD.ino.merged.bin")     (Join-Path $fwDst "RecalBoxDMD_${FirmwareLabel}_merged.bin") -Force
+Copy-Item (Join-Path $fwSrc "RecalBox_DMD.ino.bin")            (Join-Path $fwDst "RecalBoxDMD_app.bin")    -Force
+Copy-Item (Join-Path $fwSrc "RecalBox_DMD.ino.merged.bin")     (Join-Path $fwDst "RecalBoxDMD_merged.bin") -Force
 Copy-Item (Join-Path $fwSrc "RecalBox_DMD.ino.bootloader.bin") (Join-Path $fwDst "bootloader.bin")  -Force
 Copy-Item (Join-Path $fwSrc "RecalBox_DMD.ino.partitions.bin") (Join-Path $fwDst "partitions.bin")  -Force
 $bootApp0Dst = Join-Path $fwDst "boot_app0.bin"
