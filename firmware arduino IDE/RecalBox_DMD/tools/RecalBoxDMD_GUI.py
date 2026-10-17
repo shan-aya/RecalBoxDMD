@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v123
 #
+# v125 - 2026-10-17 - safe-modify - AVIS FIRMWARE : la phrase « faites aussi un Mode 9 (scripts Recalbox) » n'est plus ajoutee a chaque avis de firmware (les scripts ne changent pas avec chaque firmware) ; la consigne Mode 9 n'apparait plus que dans l'avis « scripts Recalbox » quand un nouveau lot est publie. Meme retrait cote pages web (Reglages, firmware v354) ; l'avis scripts de la page Reglages ne depend plus de l'avis firmware.
 # v124 - 2026-10-16 - safe-modify - AVIS DE MISE A JOUR (toolkit / firmware / scripts / themes) : tous passent par la fenetre a boutons nommes (_ask_update_choice, plus de question oui/non separee) ; lien « Notes de version » (FR/EN/ES) ouvrant le CHANGELOG GitHub et, au SURVOL, bulle avec le texte des dernieres entrees (lu en arriere-plan, interroge depuis le fil Tk) ; avis « scripts seuls » = meme fenetre, bouton OK.
 # v123 - 2026-10-15 - safe-modify - INFOBULLES D'APERCU sur les modes de la categorie « Download from GitHub » (survol, ~0,4 s) : Mode 15 = les apercus des themes de citations (les memes que la question du Mode 1), Mode 2 = 6 logos de systemes (_defaults), Mode 11 = image de 6 GIFs du pack, Mode 13 = le logo SNES de chacun des themes du paquet (liste de la fenetre des themes, Mode 12). Telechargement en arriere-plan, resultat mis en cache ; message « Chargement… » / « Apercu indisponible » fr/en/es.
 # v122 - 2026-10-15 - safe-modify - MODE 15 : a la fin de l'installation, popup de RESULTAT (nombre de themes copies, liste, dossier de la carte SD, echecs, sauvegardes) au lieu d'un simple texte discret ; le bouton affiche « Installation en cours… » et la progression pendant la copie ; textes fr/en/es.
@@ -11686,7 +11687,7 @@ class RetroBoxLEDGui:
                 lines.append((S[12] if ota_ok else S[5]).format(ip=dmd["ip"], cur=cur, fw=fw_latest))
             else:
                 lines.append(S[2].format(fw=fw_latest))
-            lines.append(S[9])
+            # v125 : plus de consigne « Mode 9 » systematique apres une mise a jour du firmware (les scripts ne changent pas a chaque firmware) : elle n'apparait que dans l'avis « scripts » (want_sc)
         if want_sc:
             inst = (dmd.get("scripts") or "").strip()
             lines.append(S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest))
