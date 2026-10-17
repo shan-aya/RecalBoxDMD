@@ -10,7 +10,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
        - FIRMWARE : version installee (fw_version de la reponse /load) < version publiee (manifeste GitHub, champ version) -> lien vers /config/settings (bouton OTA) ;
        - SCRIPTS RECALBOX / TOOLKIT : lot de scripts installe (scripts_bundle de /load, ou 0 si la Recalbox parle depuis >= 90 s sans l'annoncer) < lot publie (champ scripts) ->
          lien vers le toolkit (releases GitHub) : c'est lui qui installe les scripts (Mode 9) ; la version du toolkit installe sur le PC n'est pas visible du DMD.
-     Les donnees DMD sont lues au passage de la reponse /load (aucune requete de plus) ; le manifeste est interroge par le NAVIGATEUR au plus toutes les 6 h (localStorage) ; hors ligne : silence. */
+     Les donnees DMD sont lues au passage de la reponse /load (aucune requete de plus) ; le manifeste est interroge par le NAVIGATEUR au plus toutes les 5 min (localStorage ; 6 h jusqu en v354 : un firmware publie n etait annonce qu apres des heures) ; hors ligne : silence. */
   var FWK = 'dmd_fw_manifest', FWT = 'dmd_fw_manifest_t', SCK = 'dmd_scr_manifest', TKK = 'dmd_tk_manifest', TKS = 'dmd_tk_seen';
   function vnum(s) { var m = /^(\d+)\.(\d+)$/.exec(s || ''); return m ? parseInt(m[1], 10) * 100 + parseInt(m[2], 10) : 0; }
   var TXT = {
@@ -78,7 +78,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     if (!d || !d.fw_version) return;
     var now = Date.now(), t = 0, latest = '', scr = '', tk = '';
     try { t = parseInt(localStorage.getItem(FWT) || '0', 10) || 0; latest = localStorage.getItem(FWK) || ''; scr = localStorage.getItem(SCK) || ''; tk = localStorage.getItem(TKK) || ''; } catch (e) {}
-    if (latest && now - t < 6 * 3600 * 1000) { updBar(d, latest, scr, tk); return; }
+    if (latest && now - t < 5 * 60 * 1000) { updBar(d, latest, scr, tk); return; }
     var c = new AbortController(), to = setTimeout(function () { c.abort(); }, 6000);
     of('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json', { cache: 'no-store', signal: c.signal }).then(function (r) { return r.json(); }).then(function (m) {
       latest = String((m && m.version) || ''); scr = String((m && m.scripts) || ''); tk = String((m && m.toolkit) || '');
