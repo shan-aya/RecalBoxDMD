@@ -11,11 +11,12 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
        - SCRIPTS RECALBOX / TOOLKIT : lot de scripts installe (scripts_bundle de /load, ou 0 si la Recalbox parle depuis >= 90 s sans l'annoncer) < lot publie (champ scripts) ->
          lien vers le toolkit (releases GitHub) : c'est lui qui installe les scripts (Mode 9) ; la version du toolkit installe sur le PC n'est pas visible du DMD.
      Les donnees DMD sont lues au passage de la reponse /load (aucune requete de plus) ; le manifeste est interroge par le NAVIGATEUR au plus toutes les 6 h (localStorage) ; hors ligne : silence. */
-  var FWK = 'dmd_fw_manifest', FWT = 'dmd_fw_manifest_t', SCK = 'dmd_scr_manifest';
+  var FWK = 'dmd_fw_manifest', FWT = 'dmd_fw_manifest_t', SCK = 'dmd_scr_manifest', TKK = 'dmd_tk_manifest', TKS = 'dmd_tk_seen';
   function vnum(s) { var m = /^(\d+)\.(\d+)$/.exec(s || ''); return m ? parseInt(m[1], 10) * 100 + parseInt(m[2], 10) : 0; }
   var TXT = {
     fw: { fr: 'Mise à jour du firmware disponible : v{v} (v{c} installée) — ouvrir Réglages', en: 'Firmware update available: v{v} (v{c} installed) — open Settings', es: 'Actualización de firmware disponible: v{v} (v{c} instalada) — abrir Ajustes' },
-    sc: { fr: 'Mise à jour des scripts Recalbox disponible : lot {v} (lot {c} installé) — télécharger le toolkit puis lancer le Mode 9', en: 'Recalbox scripts update available: bundle {v} (bundle {c} installed) — download the toolkit, then run Mode 9', es: 'Actualización de los scripts de Recalbox disponible: lote {v} (lote {c} instalado) — descargar el toolkit y ejecutar el Modo 9' }
+    sc: { fr: 'Mise à jour des scripts Recalbox disponible : lot {v} (lot {c} installé) — télécharger le toolkit puis lancer le Mode 9', en: 'Recalbox scripts update available: bundle {v} (bundle {c} installed) — download the toolkit, then run Mode 9', es: 'Actualización de los scripts de Recalbox disponible: lote {v} (lote {c} instalado) — descargar el toolkit y ejecutar el Modo 9' },
+    tk: { fr: 'Dernier toolkit PC publié : build {v} — à télécharger si le vôtre est plus ancien', en: 'Latest PC toolkit published: build {v} — download it if yours is older', es: 'Última caja de herramientas del PC publicada: build {v} — descárguela si la suya es anterior' }   /* le DMD ne connait pas la version du toolkit installe sur le PC : avis une fois par build publie, a fermer */
   };
   /* v353 : lien vers les notes de version (CHANGELOG dans la langue de la page) a cote de chaque avis de mise a jour ; l'adresse s'affiche aussi au survol */
   var CL = { fr: ['Notes de version', '.fr'], en: ['Release notes', ''], es: ['Notas de versión', '.es'] };
@@ -47,14 +48,16 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
   }
   document.addEventListener('mouseover', function (e) { var t = e.target && e.target.closest ? e.target.closest('.cfgcl') : null; if (t) clShow(t); });
   document.addEventListener('mouseout', function (e) { var t = e.target && e.target.closest ? e.target.closest('.cfgcl') : null; if (t && clTip) clTip.style.display = 'none'; });
-  function updBar(d, latest, scrLatest) {
-    if (location.pathname === '/config/settings') return;
+  function updBar(d, latest, scrLatest, tkLatest) {
+    var onSet = location.pathname === '/config/settings';   /* la page Reglages a ses propres avis firmware / scripts : seul l'avis toolkit s'y ajoute */
     var lg = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); if (!TXT.fw[lg]) lg = 'fr';
     var cur = String((d && d.fw_version) || ''), items = [];
-    if (vnum(cur) > 0 && vnum(latest) > vnum(cur)) items.push({ t: TXT.fw[lg].replace('{v}', latest).replace('{c}', cur), h: '/config/settings', b: false });
+    if (!onSet && vnum(cur) > 0 && vnum(latest) > vnum(cur)) items.push({ t: TXT.fw[lg].replace('{v}', latest).replace('{c}', cur), h: '/config/settings', b: false });
     var sl = parseInt(scrLatest, 10) || 0, sc = String((d && d.scripts_bundle) || ''), age = parseInt((d && d.rb_age) || '0', 10) || 0;
     var have = sc !== '' ? parseInt(sc, 10) : (age >= 90 ? 0 : -1);
-    if (sl > 0 && have >= 0 && have < sl) items.push({ t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true });
+    if (!onSet && sl > 0 && have >= 0 && have < sl) items.push({ t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true });
+    var tkn = parseInt(tkLatest, 10) || 0, tks = 0; try { tks = parseInt(localStorage.getItem(TKS) || '0', 10) || 0; } catch (e) {}
+    if (tkn > 0 && tkn > tks) items.push({ t: TXT.tk[lg].replace('{v}', tkn), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true, tk: tkn });
     if (!items.length) return;
     var show = function () {
       if (document.getElementById('cfgFwBar') || !document.body) return;
@@ -65,6 +68,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
         n.href = clUrl(); n.target = '_blank'; n.rel = 'noopener'; n.className = 'cfgcl'; n.textContent = CL[clLang()][0]; n.style.cssText = 'color:inherit;text-decoration:underline;display:block;margin-top:3px';
         r.style.cssText = 'text-align:center;background:#7a4a12;color:#ffcf8a;font:700 13px "Segoe UI",Tahoma,sans-serif;padding:8px 10px;margin:0 0 4px;border-radius:8px';
         r.appendChild(a); r.appendChild(n); w.appendChild(r);
+        if (it.tk) { var x = document.createElement('span'); x.textContent = '\u2715'; x.title = 'OK'; x.style.cssText = 'float:left;cursor:pointer;padding:0 4px;margin:-2px 6px 0 0'; x.onclick = function () { try { localStorage.setItem(TKS, String(it.tk)); } catch (e) {} r.parentNode && r.parentNode.removeChild(r); }; r.insertBefore(x, r.firstChild); }
       });
       document.body.insertBefore(w, document.body.firstChild);
     };
@@ -72,15 +76,15 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
   }
   function fwCheck(d) {
     if (!d || !d.fw_version) return;
-    var now = Date.now(), t = 0, latest = '', scr = '';
-    try { t = parseInt(localStorage.getItem(FWT) || '0', 10) || 0; latest = localStorage.getItem(FWK) || ''; scr = localStorage.getItem(SCK) || ''; } catch (e) {}
-    if (latest && now - t < 6 * 3600 * 1000) { updBar(d, latest, scr); return; }
+    var now = Date.now(), t = 0, latest = '', scr = '', tk = '';
+    try { t = parseInt(localStorage.getItem(FWT) || '0', 10) || 0; latest = localStorage.getItem(FWK) || ''; scr = localStorage.getItem(SCK) || ''; tk = localStorage.getItem(TKK) || ''; } catch (e) {}
+    if (latest && now - t < 6 * 3600 * 1000) { updBar(d, latest, scr, tk); return; }
     var c = new AbortController(), to = setTimeout(function () { c.abort(); }, 6000);
     of('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json', { cache: 'no-store', signal: c.signal }).then(function (r) { return r.json(); }).then(function (m) {
-      latest = String((m && m.version) || ''); scr = String((m && m.scripts) || '');
-      try { localStorage.setItem(FWK, latest); localStorage.setItem(SCK, scr); localStorage.setItem(FWT, String(now)); } catch (e) {}
-      updBar(d, latest, scr);
-    }).catch(function () { if (latest) updBar(d, latest, scr); }).then(function () { clearTimeout(to); });
+      latest = String((m && m.version) || ''); scr = String((m && m.scripts) || ''); tk = String((m && m.toolkit) || '');
+      try { localStorage.setItem(FWK, latest); localStorage.setItem(SCK, scr); localStorage.setItem(TKK, tk); localStorage.setItem(FWT, String(now)); } catch (e) {}
+      updBar(d, latest, scr, tk);
+    }).catch(function () { if (latest) updBar(d, latest, scr, tk); }).then(function () { clearTimeout(to); });
   }
   function abortErr() { try { return new DOMException('Aborted', 'AbortError'); } catch (e) { var x = new Error('Aborted'); x.name = 'AbortError'; return x; } }
   function pump() {
