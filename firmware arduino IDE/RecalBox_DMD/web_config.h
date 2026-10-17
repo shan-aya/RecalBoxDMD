@@ -3179,7 +3179,7 @@ function buildRows(){
     const ac=document.createElement('div');ac.className='wact';r.appendChild(ac);
     let cd=null;
     if(id===0)ac.appendChild(wBtn('a',tr('choose_clock'),'/config/clock'));
-    else{const p=wBtn('button',tr('prev'));p.onclick=function(){if((id===2||id===5)&&!placeOk()){placeAsk();return;}const ak=ambKeys(V.deco_amb||'0');fetch('/clock-preview',{method:'POST',body:'theme=w'+id+':'+(V.deco_amb||'0')+':'+(V['deco_dur_'+id]||DEFD[id])+':'+(V.deco_qtheme||'')+':'+(V[ak[0]]||'-')+':'+(V[ak[1]]||'-'),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});};ac.appendChild(p);}
+    else{const p=wBtn('button',tr('prev'));p.onclick=function(){if((id===2||id===5)&&!placeOk()){placeAsk();return;}const ak=ambKeys(V.deco_amb||'0');fetch('/clock-preview',{method:'POST',body:'theme=w'+id+':'+(V.deco_amb||'0')+':'+(V['deco_dur_'+id]||DEFD[id])+':'+(V.deco_qtheme||'')+':'+(V[ak[0]]||'-')+':'+(V[ak[1]]||'-')+'@'+PLL(),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});};ac.appendChild(p);}
     if(id===3)ac.appendChild(wBtn('a',tr('ev_btn'),'/config/events'));
     if(id===2||id===5)ac.appendChild(wBtn('a',tr('place_btn'),'/config/place'));
     if(id===6){const q=wBtn('button',tr('stats_reset'));q.onclick=function(){if(confirm(tr('stats_confirm')))fetch('/stats-reset',{method:'POST'}).then(function(){msgLocal(tr('stats_done'),true);}).catch(function(){msgLocal(tr('save_err'),false);});};ac.appendChild(q);}
@@ -3225,12 +3225,17 @@ function applyLang(backend){
 function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
 var _wLoaded=false,Vbase={};
 function loadDraftW(){const d=wdGet();return Object.keys(d).length?d:null;}
-function saveDraftW(){if(!_wLoaded)return;const o={},del=[];Object.keys(V).forEach(function(k){if(V[k]!==Vbase[k])o[k]=V[k];else del.push(k);});wdPatch(o,del);}   /* seulement les cles MODIFIEES (les autres sous-menus gardent les leurs) */
-['change','input','click'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(saveDraftW,0);});});   /* v352 : brouillon des selections (comme les autres pages) */
+var Vseen={};   /* v353 : seules les cles changees PAR CETTE PAGE sont ecrites/effacees dans le brouillon (un onglet ouvert n'ecrase plus les choix faits ailleurs) */
+function syncFromDraftW(){const dr=wdGet();Object.keys(V).forEach(function(k){if(V[k]===Vseen[k]){const n=dr[k]!==undefined?dr[k]:Vbase[k];if(V[k]!==n)V[k]=Vseen[k]=n;}});}
+function saveDraftW(){if(!_wLoaded)return;const o={},del=[];Object.keys(V).forEach(function(k){if(V[k]===Vseen[k])return;if(V[k]!==Vbase[k])o[k]=V[k];else del.push(k);Vseen[k]=V[k];});wdPatch(o,del);}
+['change','input','click'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(saveDraftW,0);});});
+window.addEventListener('storage',function(e){if(e.key==='dmd_draft_widgets'&&_wLoaded){syncFromDraftW();render();}});
 function placeOk(){const d=D||{};const la=Number(V.deco_lat!==undefined?V.deco_lat:d.deco_lat)||0,lo=Number(V.deco_lon!==undefined?V.deco_lon:d.deco_lon)||0;return !(la===0&&lo===0);}
+function PLL(){const d=D||{};return (V.deco_lat!==undefined?V.deco_lat:d.deco_lat||0)+','+(V.deco_lon!==undefined?V.deco_lon:d.deco_lon||0);}
 function placeAsk(){if(confirm(tr('need_place'))){showPageLoadingOverlay();location.href='/config/place';}}
 function saveDeco(){
   if(V.deco_bg==='1'&&!WIDGETS.some(function(id){return (V['deco_mode_'+id]||'0')!=='0';})){msgLocal(tr('need_widget'),false);alert(tr('need_widget'));return;}
+  syncFromDraftW();   // v353 : reprend le brouillon le plus recent pour les cles que cette page n'a pas changees
   msg(tr('saving'),true);   // meme affichage que les autres pages : « Enregistrement... » sur le DMD des le clic
   const p=new URLSearchParams();
   WIDGETS.forEach(function(id){p.set('deco_mode_'+id,V['deco_mode_'+id]||'0');p.set('deco_dur_'+id,V['deco_dur_'+id]||'8');});
@@ -3246,7 +3251,7 @@ function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeo
   WIDGETS.forEach(function(id){V['deco_mode_'+id]=d['deco_mode_'+id]||'0';V['deco_dur_'+id]=d['deco_dur_'+id]||'8';});
   Object.keys(GK).forEach(function(k){let v=d[k];if(v===undefined||v==='')v=GK[k];if((k==='clock_interval'||k==='clock_interval_min')&&!(Number(v)>=1))v=GK[k];V[k]=v;});
   Vbase=Object.assign({},V);const dr=loadDraftW();let drw=false;if(dr){Object.keys(dr).forEach(function(k){if(dr[k]!==undefined&&dr[k]!==null&&dr[k]!==''){if(/^(deco_|clock_interval)/.test(k)&&V[k]!==dr[k])drw=true;V[k]=dr[k];}});}   /* v352 : selections non enregistrees restaurees (Widgets + Lieu + Evenements + Couleurs) */
-  _wLoaded=true;render();loadQT();if(drw)msgLocal(tr('draft_restored'),true);}).catch(()=>msgLocal(tr('load_err'),false));}
+  Vseen=Object.assign({},V);_wLoaded=true;render();loadQT();if(drw)msgLocal(tr('draft_restored'),true);}).catch(()=>msgLocal(tr('load_err'),false));}
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
 <script src="/native.js"></script>
