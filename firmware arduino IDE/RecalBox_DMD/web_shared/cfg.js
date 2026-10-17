@@ -96,3 +96,12 @@ function wdBodyAll(own) {
   if (own) own.forEach(function (v, k) { p.set(k, v); });
   return p;
 }
+/* v353 : boutons de l'accueil et des Reglages (pas de formulaire propre) : reprendre le DMD ; enregistrer les brouillons des autres pages puis redemarrer */
+function cfgMsg(t, ok) { if (typeof showMsgLocal === 'function') showMsgLocal(t, ok); }
+function cfgResume() { fetch('/dmd-resume', { method: 'POST' }).then(function () { cfgMsg(tr('msg_dmd_resumed'), true); }).catch(function () {}); }
+function cfgSaveReboot() {
+  var b = wdBodyAll(), n = 0; b.forEach(function () { n++; });
+  var go = function () { cfgMsg(tr('msg_rebooting'), true); fetch('/reboot').catch(function () {}); };
+  if (!n) { go(); return; }
+  fetch('/save', { method: 'POST', body: b, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).then(function (r) { return r.text(); }).then(function (x) { if (x.indexOf('OK') >= 0) { wdClearAll(); setTimeout(go, 400); } else cfgMsg(x, false); }).catch(function () {});
+}

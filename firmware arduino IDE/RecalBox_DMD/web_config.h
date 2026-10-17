@@ -1134,6 +1134,8 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padd
 .logo-wrap img{max-width:100%;height:auto;border-radius:8px}
 .tagline{text-align:center;color:#aaa;font-size:13px;margin:0 0 14px}
 .menu{display:grid;gap:10px}
+.btn-row{display:flex;gap:10px;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
+.hbtn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
 .btn{display:block;padding:12px 14px;border-radius:8px;background:#0f3460;color:#eee;font-weight:600;text-decoration:none;text-align:center}
 .btn:hover{background:#16478a}
 .small{font-size:12px;color:#9ca3af;margin-top:10px;text-align:center}
@@ -1182,6 +1184,11 @@ body{position:relative}
 <a class="btn" href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="menu_button">&#x1F518; Bouton</a>
 </div>
 <div class="small" data-i18n="small_hint">Page fractionn&eacute;e pour un chargement rapide et fiable sur ESP32.</div>
+<div class="btn-row">
+<button type="button" class="hbtn btn-save" onclick="cfgSaveReboot()" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
+<button type="button" class="hbtn" style="background:#2d6a4f;color:#fff" onclick="cfgResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
+</div>
+<div id="msg" class="msg"></div>
 </div>
 <script>
 const HELP_I18N=window.CFG_HELP;
@@ -1209,6 +1216,7 @@ function setLang(code){
   applyLang();
   fetch('/save-language',{method:'POST',body:'language='+code,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});
 }
+function showMsgLocal(t,ok){var el=document.getElementById('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';setTimeout(function(){el.style.display='none';},5000);}
 // /load : lu par cfg.js au passage (version du firmware -> avis de mise a jour affiche en haut de CHAQUE page, accueil comprise)
 fetch('/lang').then(function(r){return r.json();}).then(function(d){applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}}).catch(function(){applyLang();}).then(function(){return fetch('/load');}).catch(function(){}).finally(hidePageLoadingOverlay);
 </script>
@@ -1310,6 +1318,7 @@ body{position:relative}
 <div class="btn-row">
 <button type="button" class="hbtn btn-save" onclick="saveDisplay(false)" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
 <button type="button" class="hbtn btn-reboot" onclick="saveDisplay(true)" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
+<button type="button" class="hbtn" style="background:#2d6a4f;color:#fff" onclick="cfgResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
 </div>
 <div id="featInfoBackdrop" class="help-backdrop">
 <div class="help-box" onmouseenter="cancelCloseFeatInfo()" onmouseleave="closeFeatInfo()">
@@ -7011,7 +7020,7 @@ static void handleWebConfigMediaPage()
 static const char NATIVE_JS[] PROGMEM = R"nativejs(
 (function(){
 /* v78 : une page prerendue (ou servie depuis le cache) n'a PAS fait entrer le DMD en mode config : on l'annonce au DMD quand l'utilisateur l'ouvre vraiment. */
-(function(){var open=function(){fetch('/dmd-open?msg='+encodeURIComponent('WEB DMD CONFIG')).catch(function(){});};
+(function(){var open=function(){fetch('/dmd-open?msg='+encodeURIComponent('WEB DMD CONFIG'),{method:'POST'}).catch(function(){});};   /* v353 : la route /dmd-open n'accepte que POST (le GET d'avant n'atteignait jamais le DMD : l'accueil tape a la main ne le mettait pas en mode config) */
  if(document.prerendering){document.addEventListener('prerenderingchange',open,{once:true});}
  else{try{var nv=performance.getEntriesByType('navigation')[0];if(nv&&nv.transferSize===0&&nv.type==='navigate')open();}catch(e){}}})();
 var P=location.pathname,L='fr';
