@@ -5,6 +5,7 @@
 #
 # v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
 #
+# v74 - 2026-10-16 - safe-modify - AVIS DE MISE A JOUR : changelog_url(lang) et fetch_changelog_text(lang) (derniere entree du CHANGELOG GitHub, Markdown retire, ~1 500 car., "" hors ligne) pour le lien « Notes de version » et la bulle de survol de la fenetre d'avis du GUI.
 # v73 - 2026-10-15 - safe-modify - APERCUS des modes du menu « Download from GitHub » (infobulles du GUI) : build_download_previews(kind) -> [(png, legende)] pour le Mode 2 (6 logos de systemes _defaults), le Mode 11 (image du milieu de 6 GIFs du pack) et le Mode 13 (le logo SNES de chaque theme du paquet) ; raw565_bytes_to_png().
 # v72 - 2026-10-15 - safe-modify - Mode 15 : apercus des themes de citations (fetch_quote_backgrounds() telecharge les fonds du paquet, render_quote_preview() dessine le fond assombri + un exemple de texte aux couleurs du fond, PNG 256x64).
 # v71 - 2026-10-15 - safe-modify - THEMES DE CITATIONS (Mode 15 du GUI) : fetch_quotes_manifest(), quotes_theme_states(), install_quote_themes() (paquet GitHub carte SD/widgets/quotes/, sha256 verifie, fichier remplace sauvegarde dans widgets/quotes/_backup/<date>/, index _pack.json) ; check_for_updates() renvoie aussi quotes_latest (revision du paquet).
@@ -4822,6 +4823,35 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
                 pass
     except Exception:
         pass
+    return out
+
+
+def changelog_url(lang: str = "en") -> str:
+    """v74 : page GitHub du CHANGELOG dans la langue (fr / es ; anglais sinon)."""
+    return "https://github.com/shan-aya/RecalBoxDMD/blob/main/CHANGELOG" + {"fr": ".fr", "es": ".es"}.get(lang, "") + ".md"
+
+
+def fetch_changelog_text(lang: str = "en", timeout: int = 6, max_chars: int = 1500) -> str:
+    """v74 : texte des DERNIERES entrees du CHANGELOG (mise en forme Markdown retiree, ~1 500 caracteres) pour la bulle de survol des avis de mise a jour ; "" hors ligne."""
+    import re
+    import urllib.request
+    url = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/CHANGELOG" + {"fr": ".fr", "es": ".es"}.get(lang, "") + ".md"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            md = resp.read().decode("utf-8")
+    except Exception:
+        return ""
+    out = ""
+    for part in re.split(r"^## ", md.replace("\r", ""), flags=re.M)[1:]:
+        if len(out) >= 1300:
+            break
+        s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", part).replace("**", "").replace("`", "").replace("*", "")
+        s = re.sub(r"^- ", "• ", s, flags=re.M)
+        s = re.sub(r"\n{3,}", "\n\n", s).strip()
+        out += ("\n\n" if out else "") + s
+    if len(out) > max_chars:
+        out = re.sub(r"\s+\S*$", "", out[:max_chars]) + " …"
     return out
 
 

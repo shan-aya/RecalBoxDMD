@@ -996,9 +996,10 @@ extern bool   btnEnabled;
 // v85 -- decor : identifiants 0 = horloge, 1.. = widgets ; mode 0 off / 1 a la place de l'horloge / 2 en plus (RecalBox_DMD.ino, runDecoSequence())
 #define DECO_MAX 11
 #define DECO_ITEM_COUNT 11
-#define DECO_EV_COUNT 5     // v92 -- evenements du compte a rebours
+#define DECO_EV_COUNT 10    // v92 -- evenements du compte a rebours (5 jusqu'en v352 ; 10 depuis v353)
 extern uint8_t decoMode[DECO_MAX];
 extern uint8_t decoDur[DECO_MAX];
+extern String playlistLast;   // v352
 extern bool decoWidgetsOnly;   // v107 -- fond : false = playlist de GIFs, true = widgets seuls (sans playlist)
 extern uint8_t decoMainOrder, decoAddMode, decoAddCount, decoTrigMode;   // v86/v87
 extern float decoLat, decoLon;     // v91 -- position de l'ephemeride (page /config/place)
@@ -1053,6 +1054,7 @@ static String quoteSlug(const String &in)
 extern String decoEvName[DECO_EV_COUNT];     // v92
 extern uint32_t decoEvDate[DECO_EV_COUNT];   // YYYYMMDD, 0 = vide
 extern uint8_t decoEvYearly[DECO_EV_COUNT];
+extern uint8_t decoEvOn[DECO_EV_COUNT];       // v353 : 0 = evenement desactive (conserve, non affiche)
 extern uint8_t decoAmbStyle;                 // 0 = aleatoire, 1 plasma, 2 pluie, 3 etoiles, 4 vie
 extern int    btnPin, btnActShort, btnActDouble, btnActLong, btnActVLong, btnLongMs, btnVLongMs;
 // v104 -- extern scoreEnabled/scoreIntervalSec/scoreDuration/gameInfoEnabled/
@@ -1133,6 +1135,8 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padd
 .logo-wrap img{max-width:100%;height:auto;border-radius:8px}
 .tagline{text-align:center;color:#aaa;font-size:13px;margin:0 0 14px}
 .menu{display:grid;gap:10px}
+.btn-row{display:flex;gap:10px;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
+.hbtn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
 .btn{display:block;padding:12px 14px;border-radius:8px;background:#0f3460;color:#eee;font-weight:600;text-decoration:none;text-align:center}
 .btn:hover{background:#16478a}
 .small{font-size:12px;color:#9ca3af;margin-top:10px;text-align:center}
@@ -1181,6 +1185,11 @@ body{position:relative}
 <a class="btn" href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="menu_button">&#x1F518; Bouton</a>
 </div>
 <div class="small" data-i18n="small_hint">Page fractionn&eacute;e pour un chargement rapide et fiable sur ESP32.</div>
+<div class="btn-row">
+<button type="button" class="hbtn btn-save" onclick="cfgSaveReboot()" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
+<button type="button" class="hbtn" style="background:#2d6a4f;color:#fff" onclick="cfgResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
+</div>
+<div id="msg" class="msg"></div>
 </div>
 <script>
 const HELP_I18N=window.CFG_HELP;
@@ -1208,6 +1217,7 @@ function setLang(code){
   applyLang();
   fetch('/save-language',{method:'POST',body:'language='+code,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});
 }
+function showMsgLocal(t,ok){var el=document.getElementById('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';setTimeout(function(){el.style.display='none';},5000);}
 // /load : lu par cfg.js au passage (version du firmware -> avis de mise a jour affiche en haut de CHAQUE page, accueil comprise)
 fetch('/lang').then(function(r){return r.json();}).then(function(d){applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}}).catch(function(){applyLang();}).then(function(){return fetch('/load');}).catch(function(){}).finally(hidePageLoadingOverlay);
 </script>
@@ -1309,6 +1319,7 @@ body{position:relative}
 <div class="btn-row">
 <button type="button" class="hbtn btn-save" onclick="saveDisplay(false)" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
 <button type="button" class="hbtn btn-reboot" onclick="saveDisplay(true)" data-i18n="btn_save_reboot">&#x1F504; Enreg. &amp; Red&eacute;marrer</button>
+<button type="button" class="hbtn" style="background:#2d6a4f;color:#fff" onclick="cfgResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
 </div>
 <div id="featInfoBackdrop" class="help-backdrop">
 <div class="help-box" onmouseenter="cancelCloseFeatInfo()" onmouseleave="closeFeatInfo()">
@@ -1355,9 +1366,9 @@ function setLang(code){
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
 // Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
 // propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
-const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
+const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock','dmd_draft_widgets'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
-function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
+function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if((v===''&&!/^(clk_anim_|clk_digit_|deco_ev_)/.test(id))||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
 // Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
 let _leaveBox=null;
@@ -1462,11 +1473,11 @@ function renderFw(){
   var sn=document.getElementById('scrNew');
   var fwNewer=vnum(_fwCur)>0&&vnum(_fwLatest)>vnum(_fwCur);
   if(_otaBusy)return;
-  if(fwNewer){nw.innerHTML=tr('fw_new').replace('{v}',_fwLatest)+'<br><button type="button" id="otaBtn" class="otabtn" onclick="startOta()">'+tr('fw_ota_btn')+'</button><a href="https://shan-aya.github.io/RecalBoxDMD/install/" target="_blank" rel="noopener">'+tr('fw_usb')+'</a><div id="otaState"></div>'+tr('fw_after');nw.style.display='block';}
+  if(fwNewer){nw.innerHTML=tr('fw_new').replace('{v}',_fwLatest)+'<br><button type="button" id="otaBtn" class="otabtn" onclick="startOta()">'+tr('fw_ota_btn')+'</button><a href="https://shan-aya.github.io/RecalBoxDMD/install/" target="_blank" rel="noopener">'+tr('fw_usb')+'</a><div id="otaState"></div>'+tr('fw_after')+'<br>'+cfgNotes();nw.style.display='block';}
   else{nw.style.display='none';}
   // scripts Recalbox : version annoncee par dmd_udp_resync (vide = anciens scripts si la Recalbox parle depuis >= 90 s, sinon inconnue -> pas d'avis) ; avis seul si le firmware est a jour (sinon la consigne Mode 9 est deja ci-dessus)
   var latest=parseInt(_scrLatest,10)||0,have=_scrCur!==''?parseInt(_scrCur,10):(_rbAge>=90?0:-1);
-  if(sn){if(!fwNewer&&latest>0&&have>=0&&have<latest){sn.innerHTML=tr('scr_new')+' &ndash; <a href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener">'+tr('scr_dl')+'</a>';sn.style.display='block';}else{sn.style.display='none';}}
+  if(sn){if(!fwNewer&&latest>0&&have>=0&&have<latest){sn.innerHTML=tr('scr_new')+' &ndash; <a href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener">'+tr('scr_dl')+'</a> &ndash; '+cfgNotes();sn.style.display='block';}else{sn.style.display='none';}}
 }
 // Verification faite par le navigateur (le DMD n'a pas besoin d'Internet) ; hors ligne / erreur : silence.
 function checkFwOnline(){
@@ -1767,9 +1778,9 @@ let _formDirty=false;
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
 // Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
 // propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
-const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
+const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock','dmd_draft_widgets'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
-function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
+function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if((v===''&&!/^(clk_anim_|clk_digit_|deco_ev_)/.test(id))||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
 // Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
 let _leaveBox=null;
@@ -1806,7 +1817,7 @@ const DRAFT_FIELDS=['feat_demo_follow','feat_clip_follow','feat_theme_follow','f
 function loadDraft(){try{const raw=localStorage.getItem(DRAFT_KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}
 function saveDraft(){const o={};DRAFT_FIELDS.forEach(id=>{const el=document.getElementById(id);if(!el)return;o[id]=(el.type==='checkbox')?el.checked:el.value;});localStorage.setItem(DRAFT_KEY,JSON.stringify(o));}
 function clearDraft(){localStorage.removeItem(DRAFT_KEY);}
-function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
+function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(d.deco_bg!=='1'&&!d.playlist)missing.push(tr('essential_playlist'));if(d.deco_bg!=='1'&&!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
 function saveConfig(e){if(e&&e.preventDefault)e.preventDefault();showMsg(tr('msg_saving'),true);return fetch('/save',{method:'POST',body:allBody(serialize()),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(t=>{showMsg(t.includes('OK')?tr('msg_saving'):t,t.includes('OK'));if(t.includes('OK')){_formDirty=false;clearAllDrafts();}}).catch(()=>showMsg(tr('msg_net_error'),false));}
 function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});});}
 // skipConfirm=true (2026-07-29) : "Enreg. & Redemarrer" a deja un intitule
@@ -1955,7 +1966,7 @@ body{position:relative}
 <form id="playlistForm" onsubmit="saveConfig(event)">
 <div class="section">
 <h2 data-i18n="sec_playlist">&#x1F4BF; Playlist</h2>
-<div class="row"><label for="playlist" data-i18n="lbl_playlist_file">Playlist par d&eacute;faut</label><select id="playlist"></select></div>
+<div class="row"><label for="playlist" data-i18n="lbl_playlist_file">Playlist par d&eacute;faut</label><select id="playlist"></select><div class="hint" data-i18n="hint_playlist_bg"></div></div>
 <div class="row"><label data-i18n="lbl_random">Lecture al&eacute;atoire</label><input id="random" type="checkbox"></div>
 </div>
 <div class="section">
@@ -1982,9 +1993,9 @@ body{position:relative}
 <div id="msg" class="msg"></div>
 <script>
 const HELP_I18N={
-fr:{help_link:'Aide',help_title:'Bienvenue sur la configuration du DMD',help_intro:'Voici ce qu\'il reste à vérifier avant de sauvegarder, et un résumé de ce que permet cette interface.',help_checklist_title:'À vérifier avant de sauvegarder',help_check_ip:'IP Recalbox renseignée (page Wi-Fi)',help_check_playlist:'Playlist par défaut renseignée (page Playlist)',help_check_wifi:'Le Wi-Fi est déjà validé à ce stade — inutile d\'y retoucher, sauf si vous voulez le changer',help_url_reminder:'Cette page reste accessible à tout moment en tapant l\'IP du DMD dans un navigateur — actuellement {ip}',help_features_title:'Ce que permet cette interface',help_feat_playlists:'GIFs (page Médias) : ajouter des GIFs sur la carte SD (upload direct depuis le navigateur, création de dossiers) — les playlists qui référencent un dossier modifié sont mises à jour automatiquement',help_feat_clock:'Horloge (page Horloge) : thème, couleur néon, intervalle et durée d\'affichage, fuseau horaire',help_feat_display:'Affichage (page Affichage) : luminosité, démarrage silencieux, hi-score/infos/RetroAchievements. Playlist (cette page) : sélection de la playlist par défaut, création/suppression de playlists à partir des dossiers de GIFs',help_feat_network:'Réseau (page Wi-Fi) : IP Recalbox (connexion MQTT), Wi-Fi (réseau, mot de passe, IP statique)'},
-en:{help_link:'Help',help_title:'Welcome to the DMD configuration',help_intro:'Here is what\'s left to check before saving, and a summary of what this interface lets you do.',help_checklist_title:'To check before saving',help_check_ip:'Recalbox IP filled in (Wi-Fi page)',help_check_playlist:'Default playlist filled in (Playlist page)',help_check_wifi:'Wi-Fi is already validated at this stage — no need to touch it again, unless you want to change it',help_url_reminder:'This page stays accessible at any time by typing the DMD\'s IP in a browser — currently {ip}',help_features_title:'What this interface lets you do',help_feat_playlists:'GIFs (Media page): add GIFs to the SD card (direct upload from the browser, folder creation) — playlists referencing a modified folder are updated automatically',help_feat_clock:'Clock (Clock page): theme, custom neon color, display interval and duration, time zone',help_feat_display:'Display (Display page): brightness, silent boot, hi-score/info/RetroAchievements. Playlist (this page): default playlist selection, creating/deleting playlists from GIF folders',help_feat_network:'Network (Wi-Fi page): Recalbox IP (MQTT connection), Wi-Fi (network, password, static IP)'},
-es:{help_link:'Ayuda',help_title:'Bienvenido a la configuración del DMD',help_intro:'Esto es lo que falta comprobar antes de guardar, y un resumen de lo que permite esta interfaz.',help_checklist_title:'A comprobar antes de guardar',help_check_ip:'IP de Recalbox indicada (página Wi-Fi)',help_check_playlist:'Playlist por defecto indicada (página Playlist)',help_check_wifi:'El Wi-Fi ya está validado en esta etapa — no hace falta tocarlo, salvo que quiera cambiarlo',help_url_reminder:'Esta página sigue accesible en cualquier momento escribiendo la IP del DMD en un navegador — actualmente {ip}',help_features_title:'Qué permite esta interfaz',help_feat_playlists:'GIFs (página Medios): añadir GIFs a la tarjeta SD (subida directa desde el navegador, creación de carpetas) — las playlists que referencian una carpeta modificada se actualizan automáticamente',help_feat_clock:'Reloj (página Reloj): tema, color neón personalizado, intervalo y duración de visualización, zona horaria',help_feat_display:'Pantalla (página Pantalla): brillo, arranque silencioso, hi-score/info/RetroAchievements. Playlist (esta página): selección de la playlist por defecto, creación/eliminación de playlists a partir de las carpetas de GIFs',help_feat_network:'Red (página Wi-Fi): IP de Recalbox (conexión MQTT), Wi-Fi (red, contraseña, IP estática)'}
+fr:{help_link:'Aide',help_title:'Bienvenue sur la configuration du DMD',help_intro:'Voici ce qu\'il reste à vérifier avant de sauvegarder, et un résumé de ce que permet cette interface.',help_checklist_title:'À vérifier avant de sauvegarder',help_check_ip:'IP Recalbox renseignée (page Wi-Fi)',help_check_playlist:'Playlist par défaut renseignée (page Playlist)',help_check_wifi:'Le Wi-Fi est déjà validé à ce stade — inutile d\'y retoucher, sauf si vous voulez le changer',help_url_reminder:'Cette page reste accessible à tout moment en tapant l\'IP du DMD dans un navigateur — actuellement {ip}',help_features_title:'Ce que permet cette interface',help_feat_playlists:'GIFs (page Médias) : ajouter des GIFs sur la carte SD (upload direct depuis le navigateur, création de dossiers) — les playlists qui référencent un dossier modifié sont mises à jour automatiquement',help_feat_clock:'Horloge (page Horloge) : thème, couleur néon, intervalle et durée d\'affichage, fuseau horaire',help_feat_display:'Affichage (page Affichage) : luminosité, démarrage silencieux, hi-score/infos/RetroAchievements. Playlist (cette page) : sélection de la playlist par défaut, création/suppression de playlists à partir des dossiers de GIFs',help_feat_network:'Réseau (page Wi-Fi) : IP Recalbox (connexion MQTT/UDP), Wi-Fi (réseau, mot de passe, IP statique)'},
+en:{help_link:'Help',help_title:'Welcome to the DMD configuration',help_intro:'Here is what\'s left to check before saving, and a summary of what this interface lets you do.',help_checklist_title:'To check before saving',help_check_ip:'Recalbox IP filled in (Wi-Fi page)',help_check_playlist:'Default playlist filled in (Playlist page)',help_check_wifi:'Wi-Fi is already validated at this stage — no need to touch it again, unless you want to change it',help_url_reminder:'This page stays accessible at any time by typing the DMD\'s IP in a browser — currently {ip}',help_features_title:'What this interface lets you do',help_feat_playlists:'GIFs (Media page): add GIFs to the SD card (direct upload from the browser, folder creation) — playlists referencing a modified folder are updated automatically',help_feat_clock:'Clock (Clock page): theme, custom neon color, display interval and duration, time zone',help_feat_display:'Display (Display page): brightness, silent boot, hi-score/info/RetroAchievements. Playlist (this page): default playlist selection, creating/deleting playlists from GIF folders',help_feat_network:'Network (Wi-Fi page): Recalbox IP (MQTT/UDP connection), Wi-Fi (network, password, static IP)'},
+es:{help_link:'Ayuda',help_title:'Bienvenido a la configuración del DMD',help_intro:'Esto es lo que falta comprobar antes de guardar, y un resumen de lo que permite esta interfaz.',help_checklist_title:'A comprobar antes de guardar',help_check_ip:'IP de Recalbox indicada (página Wi-Fi)',help_check_playlist:'Playlist por defecto indicada (página Playlist)',help_check_wifi:'El Wi-Fi ya está validado en esta etapa — no hace falta tocarlo, salvo que quiera cambiarlo',help_url_reminder:'Esta página sigue accesible en cualquier momento escribiendo la IP del DMD en un navegador — actualmente {ip}',help_features_title:'Qué permite esta interfaz',help_feat_playlists:'GIFs (página Medios): añadir GIFs a la tarjeta SD (subida directa desde el navegador, creación de carpetas) — las playlists que referencian una carpeta modificada se actualizan automáticamente',help_feat_clock:'Reloj (página Reloj): tema, color neón personalizado, intervalo y duración de visualización, zona horaria',help_feat_display:'Pantalla (página Pantalla): brillo, arranque silencioso, hi-score/info/RetroAchievements. Playlist (esta página): selección de la playlist por defecto, creación/eliminación de playlists a partir de las carpetas de GIFs',help_feat_network:'Red (página Wi-Fi): IP de Recalbox (conexión MQTT/UDP), Wi-Fi (red, contraseña, IP estática)'}
 };
 function showHelpModal(){
   document.getElementById('helpBackdrop').classList.add('show');
@@ -1993,9 +2004,9 @@ function showHelpModal(){
 }
 function closeHelpModal(){document.getElementById('helpBackdrop').classList.remove('show');}
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Playlist',h1:'Playlist',sec_playlist:'&#x1F4BF; Playlist',lbl_playlist_file:'Playlist par défaut',lbl_random:'Lecture aléatoire',lbl_delete_playlist:'Supprimer',btn_delete_playlist:'&#x1F5D1; Supprimer playlist',msg_confirm_reboot:'Redémarrer l\'ESP32 ?',msg_rebooting:'Redémarrage...',msg_select_playlist:'Sélectionnez une playlist à supprimer',msg_confirm_delete:'Supprimer ${0} ?',msg_confirm_delete_default:'ATTENTION : ${0} est actuellement la playlist par defaut ! La supprimer peut empecher le DMD de demarrer normalement. Continuer ?',msg_deleting:'Suppression...',sec_manage_playlists:'&#x2699; Gestion des playlists',desc_gen_playlist:'Cochez des dossiers pour générer une nouvelle playlist. &#x26A0;&#xFE0F; La création n\'est performante que sur des dossiers avec un nombre limité de fichiers. Pour des playlists contenant des dossiers conséquents, passez par l\'utilitaire RecalboxDMD_tool sur PC.',btn_select_all:'Tout sélectionner',btn_select_none:'Rien sélectionner',lbl_playlist_name:'Nom playlist',placeholder_playlist_name:'ex: MaPlaylist',btn_gen_playlist:'&#x2699; Générer playlist',msg_no_playlist_name:'Donnez un nom à la playlist',msg_select_folder:'Choisissez au moins un dossier',msg_generating:'Generation...',lbl_load_playlist:'Modifier une playlist existante',msg_scanning:'Analyse',msg_gen_busy:'Generation deja en cours ailleurs',msg_gen_start_error:'Impossible de demarrer la generation',msg_gen_leave_warning:'Une generation de playlist est en cours. Quitter la page ?',btn_stop_gen:'&#x23F9; Arreter',msg_confirm_stop_gen:'Arreter la generation ? La playlist en cours de creation sera supprimee.',msg_stopping_gen:'Arret playlist en cours, veuillez patienter...',msg_stop_gen_failed:'Echec de la demande d\'arret (reseau) -- reessayez',...HELP_I18N.fr},
-en:{title:'RecalBox DMD - Playlist',h1:'Playlist',sec_playlist:'&#x1F4BF; Playlist',lbl_playlist_file:'Default playlist',lbl_random:'Random playback',lbl_delete_playlist:'Delete',btn_delete_playlist:'&#x1F5D1; Delete playlist',msg_confirm_reboot:'Reboot the ESP32?',msg_rebooting:'Rebooting...',msg_select_playlist:'Select a playlist to delete',msg_confirm_delete:'Delete ${0}?',msg_confirm_delete_default:'WARNING: ${0} is currently the default playlist! Deleting it may prevent the DMD from starting normally. Continue?',msg_deleting:'Deleting...',sec_manage_playlists:'&#x2699; Playlist management',desc_gen_playlist:'Check folders to generate a new playlist. &#x26A0;&#xFE0F; Generation is only fast on folders with a limited number of files. For playlists covering large folders, use the RecalboxDMD_tool utility on PC instead.',btn_select_all:'Select all',btn_select_none:'Select none',lbl_playlist_name:'Playlist name',placeholder_playlist_name:'e.g. MyPlaylist',btn_gen_playlist:'&#x2699; Generate playlist',msg_no_playlist_name:'Please name the playlist',msg_select_folder:'Select at least one folder',msg_generating:'Generating...',lbl_load_playlist:'Edit an existing playlist',msg_scanning:'Scanning',msg_gen_busy:'A generation is already running',msg_gen_start_error:'Could not start generation',msg_gen_leave_warning:'A playlist generation is in progress. Leave the page?',btn_stop_gen:'&#x23F9; Stop',msg_confirm_stop_gen:'Stop generation? The playlist being created will be deleted.',msg_stopping_gen:'Stopping playlist generation, please wait...',msg_stop_gen_failed:'Stop request failed (network) -- please retry',...HELP_I18N.en},
-es:{title:'RecalBox DMD - Playlist',h1:'Playlist',sec_playlist:'&#x1F4BF; Lista',lbl_playlist_file:'Lista predeterminada',lbl_random:'Reproducción aleatoria',lbl_delete_playlist:'Eliminar',btn_delete_playlist:'&#x1F5D1; Eliminar lista',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',msg_select_playlist:'Selecciona una lista para eliminar',msg_confirm_delete:'¿Eliminar ${0}?',msg_confirm_delete_default:'ATENCIÓN: ¡${0} es actualmente la lista predeterminada! Eliminarla puede impedir que el DMD arranque normalmente. ¿Continuar?',msg_deleting:'Eliminando...',sec_manage_playlists:'&#x2699; Gestión de listas',desc_gen_playlist:'Marque las carpetas para generar una nueva lista. &#x26A0;&#xFE0F; La creación solo es rápida en carpetas con un número limitado de archivos. Para listas con carpetas voluminosas, use la utilidad RecalboxDMD_tool en el PC.',btn_select_all:'Seleccionar todo',btn_select_none:'Deseleccionar todo',lbl_playlist_name:'Nombre de la lista',placeholder_playlist_name:'ej: MiLista',btn_gen_playlist:'&#x2699; Generar lista',msg_no_playlist_name:'Póngale un nombre a la lista',msg_select_folder:'Elija al menos una carpeta',msg_generating:'Generando...',lbl_load_playlist:'Editar una lista existente',msg_scanning:'Analizando',msg_gen_busy:'Ya hay una generación en curso',msg_gen_start_error:'No se pudo iniciar la generación',msg_gen_leave_warning:'Hay una generación de lista en curso. ¿Salir de la página?',btn_stop_gen:'&#x23F9; Detener',msg_confirm_stop_gen:'¿Detener la generación? La lista en creación se eliminará.',msg_stopping_gen:'Deteniendo la generación de la lista, espere...',...HELP_I18N.es}
+fr:{title:'RecalBox DMD - Playlist',h1:'Playlist',sec_playlist:'&#x1F4BF; Playlist',lbl_playlist_file:'Playlist par défaut',hint_playlist_bg:'Choisir une playlist active automatiquement le fond « Playlist de GIFs » (page Widgets).',lbl_random:'Lecture aléatoire',lbl_delete_playlist:'Supprimer',btn_delete_playlist:'&#x1F5D1; Supprimer playlist',msg_confirm_reboot:'Redémarrer l\'ESP32 ?',msg_rebooting:'Redémarrage...',msg_select_playlist:'Sélectionnez une playlist à supprimer',msg_confirm_delete:'Supprimer ${0} ?',msg_confirm_delete_default:'ATTENTION : ${0} est actuellement la playlist par defaut ! La supprimer peut empecher le DMD de demarrer normalement. Continuer ?',msg_deleting:'Suppression...',sec_manage_playlists:'&#x2699; Gestion des playlists',desc_gen_playlist:'Cochez des dossiers pour générer une nouvelle playlist. &#x26A0;&#xFE0F; La création n\'est performante que sur des dossiers avec un nombre limité de fichiers. Pour des playlists contenant des dossiers conséquents, passez par l\'utilitaire RecalboxDMD_tool sur PC.',btn_select_all:'Tout sélectionner',btn_select_none:'Rien sélectionner',lbl_playlist_name:'Nom playlist',placeholder_playlist_name:'ex: MaPlaylist',btn_gen_playlist:'&#x2699; Générer playlist',msg_no_playlist_name:'Donnez un nom à la playlist',msg_select_folder:'Choisissez au moins un dossier',msg_generating:'Generation...',lbl_load_playlist:'Modifier une playlist existante',msg_scanning:'Analyse',msg_gen_busy:'Generation deja en cours ailleurs',msg_gen_start_error:'Impossible de demarrer la generation',msg_gen_leave_warning:'Une generation de playlist est en cours. Quitter la page ?',btn_stop_gen:'&#x23F9; Arreter',msg_confirm_stop_gen:'Arreter la generation ? La playlist en cours de creation sera supprimee.',msg_stopping_gen:'Arret playlist en cours, veuillez patienter...',msg_stop_gen_failed:'Echec de la demande d\'arret (reseau) -- reessayez',...HELP_I18N.fr},
+en:{title:'RecalBox DMD - Playlist',h1:'Playlist',sec_playlist:'&#x1F4BF; Playlist',lbl_playlist_file:'Default playlist',hint_playlist_bg:'Choosing a playlist automatically sets the background to “GIF playlist” (Widgets page).',lbl_random:'Random playback',lbl_delete_playlist:'Delete',btn_delete_playlist:'&#x1F5D1; Delete playlist',msg_confirm_reboot:'Reboot the ESP32?',msg_rebooting:'Rebooting...',msg_select_playlist:'Select a playlist to delete',msg_confirm_delete:'Delete ${0}?',msg_confirm_delete_default:'WARNING: ${0} is currently the default playlist! Deleting it may prevent the DMD from starting normally. Continue?',msg_deleting:'Deleting...',sec_manage_playlists:'&#x2699; Playlist management',desc_gen_playlist:'Check folders to generate a new playlist. &#x26A0;&#xFE0F; Generation is only fast on folders with a limited number of files. For playlists covering large folders, use the RecalboxDMD_tool utility on PC instead.',btn_select_all:'Select all',btn_select_none:'Select none',lbl_playlist_name:'Playlist name',placeholder_playlist_name:'e.g. MyPlaylist',btn_gen_playlist:'&#x2699; Generate playlist',msg_no_playlist_name:'Please name the playlist',msg_select_folder:'Select at least one folder',msg_generating:'Generating...',lbl_load_playlist:'Edit an existing playlist',msg_scanning:'Scanning',msg_gen_busy:'A generation is already running',msg_gen_start_error:'Could not start generation',msg_gen_leave_warning:'A playlist generation is in progress. Leave the page?',btn_stop_gen:'&#x23F9; Stop',msg_confirm_stop_gen:'Stop generation? The playlist being created will be deleted.',msg_stopping_gen:'Stopping playlist generation, please wait...',msg_stop_gen_failed:'Stop request failed (network) -- please retry',...HELP_I18N.en},
+es:{title:'RecalBox DMD - Playlist',h1:'Playlist',sec_playlist:'&#x1F4BF; Lista',lbl_playlist_file:'Lista predeterminada',hint_playlist_bg:'Elegir una lista activa automáticamente el fondo « Lista de GIFs » (página Widgets).',lbl_random:'Reproducción aleatoria',lbl_delete_playlist:'Eliminar',btn_delete_playlist:'&#x1F5D1; Eliminar lista',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',msg_select_playlist:'Selecciona una lista para eliminar',msg_confirm_delete:'¿Eliminar ${0}?',msg_confirm_delete_default:'ATENCIÓN: ¡${0} es actualmente la lista predeterminada! Eliminarla puede impedir que el DMD arranque normalmente. ¿Continuar?',msg_deleting:'Eliminando...',sec_manage_playlists:'&#x2699; Gestión de listas',desc_gen_playlist:'Marque las carpetas para generar una nueva lista. &#x26A0;&#xFE0F; La creación solo es rápida en carpetas con un número limitado de archivos. Para listas con carpetas voluminosas, use la utilidad RecalboxDMD_tool en el PC.',btn_select_all:'Seleccionar todo',btn_select_none:'Deseleccionar todo',lbl_playlist_name:'Nombre de la lista',placeholder_playlist_name:'ej: MiLista',btn_gen_playlist:'&#x2699; Generar lista',msg_no_playlist_name:'Póngale un nombre a la lista',msg_select_folder:'Elija al menos una carpeta',msg_generating:'Generando...',lbl_load_playlist:'Editar una lista existente',msg_scanning:'Analizando',msg_gen_busy:'Ya hay una generación en curso',msg_gen_start_error:'No se pudo iniciar la generación',msg_gen_leave_warning:'Hay una generación de lista en curso. ¿Salir de la página?',btn_stop_gen:'&#x23F9; Detener',msg_confirm_stop_gen:'¿Detener la generación? La lista en creación se eliminará.',msg_stopping_gen:'Deteniendo la generación de la lista, espere...',...HELP_I18N.es}
 };
 let currentLang='fr';
 function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
@@ -2023,9 +2034,9 @@ let _formDirty=false;
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
 // Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
 // propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
-const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
+const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock','dmd_draft_widgets'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
-function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
+function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if((v===''&&!/^(clk_anim_|clk_digit_|deco_ev_)/.test(id))||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
 // Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
 let _leaveBox=null;
@@ -2055,7 +2066,7 @@ const DRAFT_FIELDS=['playlist','random'];
 function loadDraft(){try{const raw=localStorage.getItem(DRAFT_KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}
 function saveDraft(){const o={};DRAFT_FIELDS.forEach(id=>{const el=document.getElementById(id);if(!el)return;o[id]=(el.type==='checkbox')?el.checked:el.value;});localStorage.setItem(DRAFT_KEY,JSON.stringify(o));}
 function clearDraft(){localStorage.removeItem(DRAFT_KEY);}
-function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
+function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(d.deco_bg!=='1'&&!d.playlist)missing.push(tr('essential_playlist'));if(d.deco_bg!=='1'&&!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
 function saveConfig(e){if(e&&e.preventDefault)e.preventDefault();showMsg(tr('msg_saving'),true);return fetch('/save',{method:'POST',body:allBody(serialize()),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(t=>{showMsg(t.includes('OK')?tr('msg_saving'):t,t.includes('OK'));if(t.includes('OK')){_formDirty=false;clearAllDrafts();}}).catch(()=>showMsg(tr('msg_net_error'),false));}
 function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});});}
 function saveAndReboot(){saveConfig().then(()=>setTimeout(()=>doReboot(true),400));}
@@ -2255,12 +2266,13 @@ function loadConfig(){const draft=loadDraft();return fetchLoadRetry().then(d=>{
   // traitee comme "pas de brouillon pour ce champ" -- ne change rien pour
   // les cases a cocher (false !== '').
   const g=(k,dv)=>(draft&&draft[k]!==undefined&&draft[k]!=='')?draft[k]:dv;
-  fillPlaylists(g('playlist',d.playlist||''));
+  fillPlaylists((wdGet().deco_bg==='1')?'':g('playlist',d.playlist||''));   /* v352 : fond « widgets seuls » en attente = aucune playlist */
   document.getElementById('random').checked=g('random',d.random==='1');
   if(draft)_formDirty=true;
 }).catch(()=>showMsg(tr('msg_load_error'),false));}
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);if(d.first_boot==='1'&&!sessionStorage.getItem('dmd_help_seen')){sessionStorage.setItem('dmd_help_seen','1');showHelpModal();}return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).then(loadGenDirs).finally(hidePageLoadingOverlay);
 document.getElementById('playlistForm').addEventListener('input',()=>{_formDirty=true;saveDraft();});
+document.getElementById('playlist').addEventListener('change',function(){if(this.value)wdPatch({deco_bg:'0'});});   /* v352 : choisir une playlist = fond « playlist de GIFs » */
 </script>
 <script src="/native.js"></script>
 </body>
@@ -2390,9 +2402,9 @@ function closeFeatInfo(){
 }
 function cancelCloseFeatInfo(){if(_featInfoCloseTimer){clearTimeout(_featInfoCloseTimer);_featInfoCloseTimer=null;}}
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Wi-Fi',h1:'Wi-Fi',sec_wifi:'&#x1F4F6; Wi-Fi',sec_mqtt:'&#x1F310; MQTT',lbl_enabled:'Activé',lbl_network:'Réseau',lbl_password:'Mot de passe',lbl_static_ip:'IP statique',lbl_fixed_ip:'IP fixe',lbl_gateway:'Passerelle',lbl_subnet:'Masque',lbl_dns1:'DNS 1',lbl_dns2:'DNS 2',lbl_mqtt_ip:'IP Recalbox (une ou plusieurs, séparées par des virgules)',lbl_rb_target:'Recalbox cible',rb_auto:'Automatique (première joignable)',rb_active:'Recalbox active :',desc_static_ip:'&#x26A0;&#xFE0F; Ne cochez PAS cette case si votre routeur/box attribue déjà une IP fixe au DMD (réservation DHCP) -- le DHCP normal suffit dans ce cas. À activer uniquement si vous configurez l\'IP manuellement. Une IP/passerelle/masque incorrect peut rendre le DMD injoignable sur le réseau ; en cas de problème, un mode de secours (point d\'accès Wi-Fi) est prévu pour reconfigurer -- voir le manuel.',opt_scanning:'-- Scan en cours... --',opt_select:'-- Sélectionnez --',opt_scan_error:'Erreur scan',msg_confirm_reboot:'Redémarrer l\'ESP32 ?',msg_rebooting:'Redémarrage...',...HELP_I18N.fr},
-en:{title:'RecalBox DMD - Wi-Fi',h1:'Wi-Fi',sec_wifi:'&#x1F4F6; Wi-Fi',sec_mqtt:'&#x1F310; MQTT',lbl_enabled:'Enabled',lbl_network:'Network',lbl_password:'Password',lbl_static_ip:'Static IP',lbl_fixed_ip:'Fixed IP',lbl_gateway:'Gateway',lbl_subnet:'Subnet mask',lbl_dns1:'DNS 1',lbl_dns2:'DNS 2',lbl_mqtt_ip:'Recalbox IP (one or more, comma-separated)',lbl_rb_target:'Target Recalbox',rb_auto:'Automatic (first reachable)',rb_active:'Active Recalbox:',desc_static_ip:'&#x26A0;&#xFE0F; Do NOT check this box if your router/box already assigns a fixed IP to the DMD (DHCP reservation) -- normal DHCP is enough in that case. Only enable this if you are configuring the IP manually. An incorrect IP/gateway/subnet mask can make the DMD unreachable on the network; if that happens, a recovery mode (Wi-Fi access point) is provided to reconfigure it -- see the manual.',opt_scanning:'-- Scanning... --',opt_select:'-- Select --',opt_scan_error:'Scan error',msg_confirm_reboot:'Reboot the ESP32?',msg_rebooting:'Rebooting...',...HELP_I18N.en},
-es:{title:'RecalBox DMD - Wi-Fi',h1:'Wi-Fi',sec_wifi:'&#x1F4F6; Wi-Fi',sec_mqtt:'&#x1F310; MQTT',lbl_enabled:'Activado',lbl_network:'Red',lbl_password:'Contraseña',lbl_static_ip:'IP estática',lbl_fixed_ip:'IP fija',lbl_gateway:'Puerta de enlace',lbl_subnet:'Máscara de subred',lbl_dns1:'DNS 1',lbl_dns2:'DNS 2',lbl_mqtt_ip:'IP de Recalbox (una o varias, separadas por comas)',lbl_rb_target:'Recalbox destino',rb_auto:'Automático (la primera accesible)',rb_active:'Recalbox activa:',desc_static_ip:'&#x26A0;&#xFE0F; NO marque esta casilla si su router/box ya asigna una IP fija al DMD (reserva DHCP) -- el DHCP normal es suficiente en ese caso. Actívelo solo si configura la IP manualmente. Una IP/puerta de enlace/máscara incorrecta puede dejar el DMD inaccesible en la red; en caso de problema, hay un modo de recuperación (punto de acceso Wi-Fi) previsto para reconfigurar -- ver el manual.',opt_scanning:'-- Escaneando... --',opt_select:'-- Seleccione --',opt_scan_error:'Error de escaneo',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',...HELP_I18N.es}
+fr:{title:'RecalBox DMD - Wi-Fi',h1:'Wi-Fi',sec_wifi:'&#x1F4F6; Wi-Fi',sec_mqtt:'&#x1F310; MQTT/UDP',lbl_enabled:'Activé',lbl_network:'Réseau',lbl_password:'Mot de passe',lbl_static_ip:'IP statique',lbl_fixed_ip:'IP fixe',lbl_gateway:'Passerelle',lbl_subnet:'Masque',lbl_dns1:'DNS 1',lbl_dns2:'DNS 2',lbl_mqtt_ip:'IP Recalbox (une ou plusieurs, séparées par des virgules)',lbl_rb_target:'Recalbox cible',rb_auto:'Automatique (première joignable)',rb_active:'Recalbox active :',desc_static_ip:'&#x26A0;&#xFE0F; Ne cochez PAS cette case si votre routeur/box attribue déjà une IP fixe au DMD (réservation DHCP) -- le DHCP normal suffit dans ce cas. À activer uniquement si vous configurez l\'IP manuellement. Une IP/passerelle/masque incorrect peut rendre le DMD injoignable sur le réseau ; en cas de problème, un mode de secours (point d\'accès Wi-Fi) est prévu pour reconfigurer -- voir le manuel.',opt_scanning:'-- Scan en cours... --',opt_select:'-- Sélectionnez --',opt_scan_error:'Erreur scan',msg_confirm_reboot:'Redémarrer l\'ESP32 ?',msg_rebooting:'Redémarrage...',...HELP_I18N.fr},
+en:{title:'RecalBox DMD - Wi-Fi',h1:'Wi-Fi',sec_wifi:'&#x1F4F6; Wi-Fi',sec_mqtt:'&#x1F310; MQTT/UDP',lbl_enabled:'Enabled',lbl_network:'Network',lbl_password:'Password',lbl_static_ip:'Static IP',lbl_fixed_ip:'Fixed IP',lbl_gateway:'Gateway',lbl_subnet:'Subnet mask',lbl_dns1:'DNS 1',lbl_dns2:'DNS 2',lbl_mqtt_ip:'Recalbox IP (one or more, comma-separated)',lbl_rb_target:'Target Recalbox',rb_auto:'Automatic (first reachable)',rb_active:'Active Recalbox:',desc_static_ip:'&#x26A0;&#xFE0F; Do NOT check this box if your router/box already assigns a fixed IP to the DMD (DHCP reservation) -- normal DHCP is enough in that case. Only enable this if you are configuring the IP manually. An incorrect IP/gateway/subnet mask can make the DMD unreachable on the network; if that happens, a recovery mode (Wi-Fi access point) is provided to reconfigure it -- see the manual.',opt_scanning:'-- Scanning... --',opt_select:'-- Select --',opt_scan_error:'Scan error',msg_confirm_reboot:'Reboot the ESP32?',msg_rebooting:'Rebooting...',...HELP_I18N.en},
+es:{title:'RecalBox DMD - Wi-Fi',h1:'Wi-Fi',sec_wifi:'&#x1F4F6; Wi-Fi',sec_mqtt:'&#x1F310; MQTT/UDP',lbl_enabled:'Activado',lbl_network:'Red',lbl_password:'Contraseña',lbl_static_ip:'IP estática',lbl_fixed_ip:'IP fija',lbl_gateway:'Puerta de enlace',lbl_subnet:'Máscara de subred',lbl_dns1:'DNS 1',lbl_dns2:'DNS 2',lbl_mqtt_ip:'IP de Recalbox (una o varias, separadas por comas)',lbl_rb_target:'Recalbox destino',rb_auto:'Automático (la primera accesible)',rb_active:'Recalbox activa:',desc_static_ip:'&#x26A0;&#xFE0F; NO marque esta casilla si su router/box ya asigna una IP fija al DMD (reserva DHCP) -- el DHCP normal es suficiente en ese caso. Actívelo solo si configura la IP manualmente. Una IP/puerta de enlace/máscara incorrecta puede dejar el DMD inaccesible en la red; en caso de problema, hay un modo de recuperación (punto de acceso Wi-Fi) previsto para reconfigurar -- ver el manual.',opt_scanning:'-- Escaneando... --',opt_select:'-- Seleccione --',opt_scan_error:'Error de escaneo',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',...HELP_I18N.es}
 };
 let currentLang='fr';
 // Overlay "Chargement en cours..." (2026-08-05, demande utilisateur :
@@ -2425,9 +2437,9 @@ let _formDirty=false;
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
 // Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
 // propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
-const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
+const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock','dmd_draft_widgets'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
-function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
+function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if((v===''&&!/^(clk_anim_|clk_digit_|deco_ev_)/.test(id))||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
 // Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
 let _leaveBox=null;
@@ -2459,7 +2471,7 @@ const DRAFT_FIELDS=['wifi_enabled','wifi_ssid','wifi_password','wifi_static_enab
 function loadDraft(){try{const raw=localStorage.getItem(DRAFT_KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}
 function saveDraft(){const o={};DRAFT_FIELDS.forEach(id=>{const el=document.getElementById(id);if(!el)return;o[id]=(el.type==='checkbox')?el.checked:el.value;});localStorage.setItem(DRAFT_KEY,JSON.stringify(o));}
 function clearDraft(){localStorage.removeItem(DRAFT_KEY);}
-function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
+function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(d.deco_bg!=='1'&&!d.playlist)missing.push(tr('essential_playlist'));if(d.deco_bg!=='1'&&!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
 function saveConfig(e){if(e&&e.preventDefault)e.preventDefault();showMsg(tr('msg_saving'),true);return fetch('/save',{method:'POST',body:allBody(serialize()),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(t=>{showMsg(t.includes('OK')?tr('msg_saving'):t,t.includes('OK'));if(t.includes('OK')){_formDirty=false;clearAllDrafts();}}).catch(()=>showMsg(tr('msg_net_error'),false));}
 function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});});}
 // skipConfirm=true (2026-07-29) : "Enreg. & Redemarrer" a deja un intitule
@@ -2502,9 +2514,11 @@ function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave
   const _sc=saveConfig;saveConfig=function(e){if(!window.staticOk()){if(e&&e.preventDefault)e.preventDefault();return Promise.resolve();}return _sc(e);};
   const _sar=saveAndReboot;saveAndReboot=function(){if(!window.staticOk())return;_sar();};
 })();
-function scanWiFi(){
+function scanWiFi(tries){
+  tries=tries||0;
   const sel=document.getElementById('wifi_ssid');
   fetch('/scan-wifi').then(r=>r.json()).then(nets=>{
+    if((!nets||!nets.length)&&tries<8){setTimeout(function(){scanWiFi(tries+1);},2500);return;} /* v351 : 1re requete = scan asynchrone demarre, liste vide : on redemande */
     sel.innerHTML='';
     const opt=document.createElement('option');opt.value='';opt.textContent=tr('opt_select');sel.appendChild(opt);
     let found=false;
@@ -2678,9 +2692,9 @@ let _formDirty=false;
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
 // Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
 // propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
-const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
+const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock','dmd_draft_widgets'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
-function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
+function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if((v===''&&!/^(clk_anim_|clk_digit_|deco_ev_)/.test(id))||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
 // Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
 let _leaveBox=null;
@@ -2782,7 +2796,7 @@ function stopClockPreview(){
 window.addEventListener('pagehide',stopClockPreview);
 window.addEventListener('beforeunload',stopClockPreview);
 function clearDraft(){localStorage.removeItem(DRAFT_KEY);}
-function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
+function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(d.deco_bg!=='1'&&!d.playlist)missing.push(tr('essential_playlist'));if(d.deco_bg!=='1'&&!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
 function saveConfig(e){if(e&&e.preventDefault)e.preventDefault();showMsg(tr('msg_saving'),true);return fetch('/save',{method:'POST',body:allBody(serialize()),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(t=>{showMsg(t.includes('OK')?tr('msg_saving'):t,t.includes('OK'));if(t.includes('OK')){_formDirty=false;clearAllDrafts();}}).catch(()=>showMsg(tr('msg_net_error'),false));}
 function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});});}
 // skipConfirm=true (2026-07-29) : "Enreg. & Redemarrer" a deja un intitule
@@ -2959,9 +2973,9 @@ let _formDirty=false;
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
 // Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
 // propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
-const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
+const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock','dmd_draft_widgets'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
-function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
+function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if((v===''&&!/^(clk_anim_|clk_digit_|deco_ev_)/.test(id))||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
 // Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
 let _leaveBox=null;
@@ -2997,7 +3011,7 @@ function buildActionSelects(){
   });
 }
 function serialize(){return new URLSearchParams({btn_enabled:document.getElementById('btn_enabled').checked?'1':'0',btn_pin:document.getElementById('btn_pin').value,btn_act_short:document.getElementById('btn_act_short').value,btn_act_double:document.getElementById('btn_act_double').value,btn_act_long:document.getElementById('btn_act_long').value,btn_act_vlong:document.getElementById('btn_act_vlong').value,btn_long_ms:document.getElementById('btn_long_ms').value,btn_vlong_ms:document.getElementById('btn_vlong_ms').value});}
-function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
+function checkEssentialFields(){return fetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(d.deco_bg!=='1'&&!d.playlist)missing.push(tr('essential_playlist'));if(d.deco_bg!=='1'&&!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
 function saveConfig(e){if(e&&e.preventDefault)e.preventDefault();showMsg(tr('msg_saving'),true);return fetch('/save',{method:'POST',body:allBody(serialize()),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(t=>{showMsg(t.includes('OK')?tr('msg_saving'):t,t.includes('OK'));if(t.includes('OK')){_formDirty=false;clearAllDrafts();}}).catch(()=>showMsg(tr('msg_net_error'),false));}
 function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);fetch('/reboot').catch(()=>{});});});}
 // skipConfirm=true (2026-07-29) : "Enreg. & Redemarrer" a deja un intitule
@@ -3114,11 +3128,11 @@ body{position:relative}
 <div id="msg" class="msg"></div>
 <script>
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'Le DMD joue une séquence à chaque déclenchement du cycle : un créneau principal (un seul élément parmi ceux réglés « à la place de »), puis les éléments réglés « en plus de ». L\'horloge est un widget comme les autres.',lbl_bg:'Fond',bg0:'Playlist de GIFs',bg1:'Widgets seuls (sans playlist)',hint_bg:'Widgets seuls : plus aucun GIF n\'est lu, les widgets s\'enchaînent en continu (le déclencheur est ignoré). Les jeux, scores et alertes de la Recalbox restent prioritaires.',cont:'enchaînement continu, sans playlist',lbl_trig:'Déclencheur du cycle',tg0:'Nombre de GIFs',tg1:'Temps écoulé',lbl_every_gifs:'Tous les (GIFs)',lbl_every_min:'Toutes les (minutes)',cyc:'Cycle',every_gifs:'tous les {n} GIFs',every_min:'toutes les {n} min',inactive:'aucun élément actif : le cycle est arrêté',seq_main:'Créneau principal',seq_add:'Puis',clock:'Horloge',sec:'s',w0:'Horloge',w0d:'Thème, tirage aléatoire des thèmes, couleur Neon, fuseau horaire.',w1:'Date',w1d:'Jour, mois, numéro de semaine, jours fériés (français).',w2:'Éphéméride',w2d:'Lever et coucher du soleil, durée du jour, phase de la lune. Demande une position (bouton Lieu).',place_btn:'Lieu',w7:'Citations',w7d:'Une citation ou devinette par passage, en défilement vertical, tirée d\'un thème (fichier texte). La durée = nombre de citations affichées d\'affilée (1 par défaut). Thèmes : bouton Citations.',q_all:'Tous les thèmes',quotes_btn:'Citations',q_hint:'Aucun thème coché = tous les thèmes. Plusieurs thèmes cochés : tirage au hasard entre eux.',q_n:'{n} thèmes',qn:'cit.',qdur:'Nombre de citations',defdur:'Durées par défaut',defdur_done:'Durées par défaut rétablies (pensez à enregistrer).',w8:'Recalbox : challenge',w8d:'Challenge en cours : jours restants, classement (top 3 et mouvements), votre rang et vos GG. Données envoyées par la Recalbox.',w9:'Recalbox : récompenses',w9d:'Récompenses à gagner dans le challenge en cours (icône, nom, condition).',w10:'Recalbox : santé',w10d:'Voyants température, alimentation, horloge, réseau, disque, mémoire et chiffres clés de la Recalbox.',w6:'Statistiques Recalbox',w6d:'Parties lancées aujourd\'hui et au total, jeu et système les plus joués (comptés par le DMD depuis son installation).',stats_reset:'Remettre à zéro',stats_confirm:'Effacer toutes les statistiques ?',stats_done:'Statistiques effacées',w3:'Compte à rebours',w3d:'Jours restants avant l\'événement le plus proche (bouton Événements).',w4:'Ambiance',w4d:'Animation décorative : plasma, pluie, étoiles, jeu de la vie, liquide ou sable (l\'aperçu utilise le style affiché).',ev_btn:'Événements',amb0:'Aléatoire',amb1:'Plasma',amb2:'Pluie',amb3:'Étoiles',amb4:'Vie',amb5:'Liquide',amb6:'Sable',amb7:'Sable 2 (strates)',amb8:'Lava lamp',lv_col:'Couleur',lv_col1:'Couleur 1',lv_col2:'Couleur 2',lv_oil:'Huile',lv_wax:'Cire',lv_auto:'Auto',w5:'Météo',w5d:'Température, mini/maxi et ciel (Open-Meteo, Internet requis). Position et nom : bouton Lieu.',m0:'Désactivé',m1:'À la place de',m2:'En plus de',dur:'Durée (s)',prev:'Aperçu',choose_clock:'Choix d\'horloge',lbl_main:'Créneau principal',mo0:'Aléatoire',mo1:'Dans l\'ordre (tourniquet)',hint_main:'Un seul élément par apparition du cycle, parmi ceux réglés « à la place de ».',lbl_add:'Éléments « en plus de »',am0:'Tous, dans l\'ordre',am1:'Aléatoire',hint_add:'En mode aléatoire : nombre d\'éléments affichés à chaque apparition, tirés parmi ceux réglés « en plus de ».',rr:'dans l\'ordre',rnd:'{n} au hasard parmi',load_err:'Impossible de charger la config'},
-en:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'The DMD plays a sequence each time the cycle fires: a main slot (a single item among those set « instead of »), then the items set « in addition to ». The clock is a widget like the others.',lbl_bg:'Background',bg0:'GIF playlist',bg1:'Widgets only (no playlist)',hint_bg:'Widgets only: no GIF is played any more, widgets run back to back (the trigger is ignored). Recalbox games, scores and alerts still take priority.',cont:'continuous, no playlist',lbl_trig:'Cycle trigger',tg0:'Number of GIFs',tg1:'Elapsed time',lbl_every_gifs:'Every (GIFs)',lbl_every_min:'Every (minutes)',cyc:'Cycle',every_gifs:'every {n} GIFs',every_min:'every {n} min',inactive:'no active item: the cycle is stopped',seq_main:'Main slot',seq_add:'Then',clock:'Clock',sec:'s',w0:'Clock',w0d:'Theme, random theme draw, Neon color, time zone.',w1:'Date',w1d:'Day, month, week number, public holidays (French).',w2:'Ephemeris',w2d:'Sunrise and sunset, day length, moon phase. Needs a position (Place button).',place_btn:'Place',w7:'Quotes',w7d:'One quote or riddle per run, scrolling vertically, drawn from a theme (text file). The duration = number of quotes shown in a row (1 by default). Themes: Quotes button.',q_all:'All themes',quotes_btn:'Quotes',q_hint:'No theme ticked = all themes. Several ticked: random draw among them.',q_n:'{n} themes',qn:'quotes',qdur:'Number of quotes',defdur:'Default durations',defdur_done:'Default durations restored (remember to save).',w8:'Recalbox: challenge',w8d:'Current challenge: days left, leaderboard (top 3 and moves), your rank and GGs. Data sent by the Recalbox.',w9:'Recalbox: rewards',w9d:'Rewards to win in the current challenge (icon, name, condition).',w10:'Recalbox: health',w10d:'Temperature, power, clock, network, disk and memory lights plus key figures of the Recalbox.',w6:'Recalbox stats',w6d:'Games started today and in total, most played game and system (counted by the DMD since its installation).',stats_reset:'Reset',stats_confirm:'Erase all statistics?',stats_done:'Statistics erased',w3:'Countdown',w3d:'Days left before the nearest event (Events button).',w4:'Ambience',w4d:'Decorative animation: plasma, rain, stars, game of life, liquid or sand (the preview uses the displayed style).',ev_btn:'Events',amb0:'Random',amb1:'Plasma',amb2:'Rain',amb3:'Stars',amb4:'Life',amb5:'Liquid',amb6:'Sand',amb7:'Sand 2 (layers)',amb8:'Lava lamp',lv_col:'Color',lv_col1:'Color 1',lv_col2:'Color 2',lv_oil:'Oil',lv_wax:'Wax',lv_auto:'Auto',w5:'Weather',w5d:'Temperature, min/max and sky (Open-Meteo, Internet required). Position and name: Place button.',m0:'Disabled',m1:'Instead of',m2:'In addition to',dur:'Duration (s)',prev:'Preview',choose_clock:'Clock settings',lbl_main:'Main slot',mo0:'Random',mo1:'In order (round robin)',hint_main:'One item per cycle appearance, among those set « instead of ».',lbl_add:'« In addition to » items',am0:'All, in order',am1:'Random',hint_add:'In random mode: how many items are shown each time, drawn among those set « in addition to ».',rr:'in order',rnd:'{n} random among',load_err:'Unable to load config'},
-es:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'El DMD reproduce una secuencia cada vez que se activa el ciclo: un espacio principal (un solo elemento entre los marcados « en lugar de »), y después los marcados « además de ». El reloj es un widget como los demás.',lbl_bg:'Fondo',bg0:'Lista de GIFs',bg1:'Solo widgets (sin lista)',hint_bg:'Solo widgets: ya no se reproduce ningún GIF, los widgets se encadenan sin parar (el disparador se ignora). Los juegos, puntuaciones y alertas de Recalbox siguen siendo prioritarios.',cont:'continuo, sin lista',lbl_trig:'Disparador del ciclo',tg0:'Número de GIFs',tg1:'Tiempo transcurrido',lbl_every_gifs:'Cada (GIFs)',lbl_every_min:'Cada (minutos)',cyc:'Ciclo',every_gifs:'cada {n} GIFs',every_min:'cada {n} min',inactive:'ningún elemento activo: el ciclo está parado',seq_main:'Espacio principal',seq_add:'Luego',clock:'Reloj',sec:'s',w0:'Reloj',w0d:'Tema, sorteo aleatorio de temas, color Neon, zona horaria.',w1:'Fecha',w1d:'Día, mes, número de semana, festivos (franceses).',w2:'Efemérides',w2d:'Amanecer y atardecer, duración del día, fase de la luna. Requiere una posición (botón Lugar).',place_btn:'Lugar',w7:'Citas',w7d:'Una cita o adivinanza por pasada, con desplazamiento vertical, de un tema (archivo de texto). La duración = número de citas mostradas seguidas (1 por defecto). Temas: botón Citas.',q_all:'Todos los temas',quotes_btn:'Citas',q_hint:'Ningún tema marcado = todos. Varios marcados: sorteo al azar entre ellos.',q_n:'{n} temas',qn:'citas',qdur:'Número de citas',defdur:'Duraciones por defecto',defdur_done:'Duraciones por defecto restauradas (no olvide guardar).',w8:'Recalbox: desafío',w8d:'Desafío en curso: días restantes, clasificación (top 3 y movimientos), su puesto y sus GG. Datos enviados por la Recalbox.',w9:'Recalbox: recompensas',w9d:'Recompensas por ganar en el desafío en curso (icono, nombre, condición).',w10:'Recalbox: salud',w10d:'Luces de temperatura, alimentación, reloj, red, disco y memoria, y cifras clave de la Recalbox.',w6:'Estadísticas Recalbox',w6d:'Partidas iniciadas hoy y en total, juego y sistema más jugados (contadas por el DMD desde su instalación).',stats_reset:'Poner a cero',stats_confirm:'¿Borrar todas las estadísticas?',stats_done:'Estadísticas borradas',w3:'Cuenta atrás',w3d:'Días que faltan para el evento más próximo (botón Eventos).',w4:'Ambiente',w4d:'Animación decorativa: plasma, lluvia, estrellas, juego de la vida, líquido o arena (la vista previa usa el estilo mostrado).',ev_btn:'Eventos',amb0:'Aleatorio',amb1:'Plasma',amb2:'Lluvia',amb3:'Estrellas',amb4:'Vida',amb5:'Líquido',amb6:'Arena',amb7:'Arena 2 (estratos)',amb8:'Lava lamp',lv_col:'Color',lv_col1:'Color 1',lv_col2:'Color 2',lv_oil:'Aceite',lv_wax:'Cera',lv_auto:'Auto',w5:'Tiempo',w5d:'Temperatura, mín/máx y cielo (Open-Meteo, requiere Internet). Posición y nombre: botón Lugar.',m0:'Desactivado',m1:'En lugar de',m2:'Además de',dur:'Duración (s)',prev:'Vista previa',choose_clock:'Ajustes del reloj',lbl_main:'Espacio principal',mo0:'Aleatorio',mo1:'En orden (rotación)',hint_main:'Un solo elemento por aparición del ciclo, entre los marcados « en lugar de ».',lbl_add:'Elementos « además de »',am0:'Todos, en orden',am1:'Aleatorio',hint_add:'En modo aleatorio: cuántos elementos se muestran cada vez, sorteados entre los marcados « además de ».',rr:'en orden',rnd:'{n} al azar entre',load_err:'No se pudo cargar la configuración'}
+fr:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'Le DMD joue une séquence à chaque déclenchement du cycle : un créneau principal (un seul élément parmi ceux réglés « à la place de »), puis les éléments réglés « en plus de ». L\'horloge est un widget comme les autres.',lbl_bg:'Fond',need_place:'Aucun lieu n\'est renseigné : l\'aperçu de la météo et de l\'éphéméride en a besoin. Choisir un lieu maintenant ?',draft_restored:'Sélections non enregistrées restaurées — pensez à enregistrer.',need_widget:'Fond « Widgets seuls » : sélectionnez au moins un widget (ou l\'horloge) avant d\'enregistrer — rien n\'a été enregistré.',rb_restart:'Playlist réactivée : redémarrage pour la charger…',no_pl:'Fond « Playlist de GIFs » activé, mais aucune playlist n\'est sélectionnée : choisissez-en une dans la page Playlist.',bg0:'Playlist de GIFs',bg1:'Widgets seuls (sans playlist)',hint_bg:'Widgets seuls : plus aucun GIF n\'est lu, les widgets s\'enchaînent en continu (le déclencheur est ignoré) et la playlist en cours est désélectionnée — elle est mémorisée et réactivée quand vous repassez à « Playlist de GIFs ». Les jeux, scores et alertes de la Recalbox restent prioritaires.',cont:'enchaînement continu, sans playlist',lbl_trig:'Déclencheur du cycle',tg0:'Nombre de GIFs',tg1:'Temps écoulé',lbl_every_gifs:'Tous les (GIFs)',lbl_every_min:'Toutes les (minutes)',cyc:'Cycle',every_gifs:'tous les {n} GIFs',every_min:'toutes les {n} min',inactive:'aucun élément actif : le cycle est arrêté',seq_main:'Créneau principal',seq_add:'Puis',clock:'Horloge',sec:'s',w0:'Horloge',w0d:'Thème, tirage aléatoire des thèmes, couleur Neon, fuseau horaire.',w1:'Date',w1d:'Jour, mois, numéro de semaine, jours fériés (français).',w2:'Éphéméride',w2d:'Lever et coucher du soleil, durée du jour, phase de la lune. Demande une position (bouton Lieu).',place_btn:'Lieu',w7:'Citations',w7d:'Une citation ou devinette par passage, en défilement vertical, tirée d\'un thème (fichier texte). La durée = nombre de citations affichées d\'affilée (1 par défaut). Thèmes : bouton Citations.',q_all:'Tous les thèmes',quotes_btn:'Citations',q_hint:'Aucun thème coché = tous les thèmes. Plusieurs thèmes cochés : tirage au hasard entre eux.',q_n:'{n} thèmes',qn:'cit.',qdur:'Nombre de citations',defdur:'Durées par défaut',defdur_done:'Durées par défaut rétablies (pensez à enregistrer).',w8:'Recalbox : challenge',w8d:'Challenge en cours : jours restants, classement (top 3 et mouvements), votre rang et vos GG. Données envoyées par la Recalbox.',w9:'Recalbox : récompenses',w9d:'Récompenses à gagner dans le challenge en cours (icône, nom, condition).',w10:'Recalbox : santé',w10d:'Voyants température, alimentation, horloge, réseau, disque, mémoire et chiffres clés de la Recalbox.',w6:'Statistiques Recalbox',w6d:'Parties lancées aujourd\'hui et au total, jeu et système les plus joués (comptés par le DMD depuis son installation).',stats_reset:'Remettre à zéro',stats_confirm:'Effacer toutes les statistiques ?',stats_done:'Statistiques effacées',w3:'Compte à rebours',w3d:'Jours restants avant l\'événement le plus proche (bouton Événements).',w4:'Ambiance',w4d:'Animation décorative : plasma, pluie, étoiles, jeu de la vie, liquide ou sable (l\'aperçu utilise le style affiché).',ev_btn:'Événements',amb0:'Aléatoire',amb1:'Plasma',amb2:'Pluie',amb3:'Étoiles',amb4:'Vie',amb5:'Liquide',amb6:'Sable',amb7:'Sable 2 (strates)',amb8:'Lava lamp',lv_col:'Couleur',lv_col1:'Couleur 1',lv_col2:'Couleur 2',lv_oil:'Huile',lv_wax:'Cire',lv_auto:'Auto',w5:'Météo',w5d:'Température, mini/maxi et ciel (Open-Meteo, Internet requis). Position et nom : bouton Lieu.',m0:'Désactivé',m1:'À la place de',m2:'En plus de',dur:'Durée (s)',prev:'Aperçu',choose_clock:'Choix d\'horloge',lbl_main:'Créneau principal',mo0:'Aléatoire',mo1:'Dans l\'ordre (tourniquet)',hint_main:'Un seul élément par apparition du cycle, parmi ceux réglés « à la place de ».',lbl_add:'Éléments « en plus de »',am0:'Tous, dans l\'ordre',am1:'Aléatoire',hint_add:'En mode aléatoire : nombre d\'éléments affichés à chaque apparition, tirés parmi ceux réglés « en plus de ».',rr:'dans l\'ordre',rnd:'{n} au hasard parmi',load_err:'Impossible de charger la config'},
+en:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'The DMD plays a sequence each time the cycle fires: a main slot (a single item among those set « instead of »), then the items set « in addition to ». The clock is a widget like the others.',lbl_bg:'Background',need_place:'No place is set: the weather and ephemeris previews need one. Choose a place now?',draft_restored:'Unsaved selections restored — remember to save.',need_widget:'Background “Widgets only”: select at least one widget (or the clock) before saving — nothing was saved.',rb_restart:'Playlist reactivated: restarting to load it…',no_pl:'Background set to “GIF playlist”, but no playlist is selected: pick one on the Playlist page.',bg0:'GIF playlist',bg1:'Widgets only (no playlist)',hint_bg:'Widgets only: no GIF is played any more, widgets run back to back (the trigger is ignored) and the current playlist is deselected — it is remembered and reactivated when you switch back to “GIF playlist”. Recalbox games, scores and alerts still take priority.',cont:'continuous, no playlist',lbl_trig:'Cycle trigger',tg0:'Number of GIFs',tg1:'Elapsed time',lbl_every_gifs:'Every (GIFs)',lbl_every_min:'Every (minutes)',cyc:'Cycle',every_gifs:'every {n} GIFs',every_min:'every {n} min',inactive:'no active item: the cycle is stopped',seq_main:'Main slot',seq_add:'Then',clock:'Clock',sec:'s',w0:'Clock',w0d:'Theme, random theme draw, Neon color, time zone.',w1:'Date',w1d:'Day, month, week number, public holidays (French).',w2:'Ephemeris',w2d:'Sunrise and sunset, day length, moon phase. Needs a position (Place button).',place_btn:'Place',w7:'Quotes',w7d:'One quote or riddle per run, scrolling vertically, drawn from a theme (text file). The duration = number of quotes shown in a row (1 by default). Themes: Quotes button.',q_all:'All themes',quotes_btn:'Quotes',q_hint:'No theme ticked = all themes. Several ticked: random draw among them.',q_n:'{n} themes',qn:'quotes',qdur:'Number of quotes',defdur:'Default durations',defdur_done:'Default durations restored (remember to save).',w8:'Recalbox: challenge',w8d:'Current challenge: days left, leaderboard (top 3 and moves), your rank and GGs. Data sent by the Recalbox.',w9:'Recalbox: rewards',w9d:'Rewards to win in the current challenge (icon, name, condition).',w10:'Recalbox: health',w10d:'Temperature, power, clock, network, disk and memory lights plus key figures of the Recalbox.',w6:'Recalbox stats',w6d:'Games started today and in total, most played game and system (counted by the DMD since its installation).',stats_reset:'Reset',stats_confirm:'Erase all statistics?',stats_done:'Statistics erased',w3:'Countdown',w3d:'Days left before the nearest event (Events button).',w4:'Ambience',w4d:'Decorative animation: plasma, rain, stars, game of life, liquid or sand (the preview uses the displayed style).',ev_btn:'Events',amb0:'Random',amb1:'Plasma',amb2:'Rain',amb3:'Stars',amb4:'Life',amb5:'Liquid',amb6:'Sand',amb7:'Sand 2 (layers)',amb8:'Lava lamp',lv_col:'Color',lv_col1:'Color 1',lv_col2:'Color 2',lv_oil:'Oil',lv_wax:'Wax',lv_auto:'Auto',w5:'Weather',w5d:'Temperature, min/max and sky (Open-Meteo, Internet required). Position and name: Place button.',m0:'Disabled',m1:'Instead of',m2:'In addition to',dur:'Duration (s)',prev:'Preview',choose_clock:'Clock settings',lbl_main:'Main slot',mo0:'Random',mo1:'In order (round robin)',hint_main:'One item per cycle appearance, among those set « instead of ».',lbl_add:'« In addition to » items',am0:'All, in order',am1:'Random',hint_add:'In random mode: how many items are shown each time, drawn among those set « in addition to ».',rr:'in order',rnd:'{n} random among',load_err:'Unable to load config'},
+es:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'El DMD reproduce una secuencia cada vez que se activa el ciclo: un espacio principal (un solo elemento entre los marcados « en lugar de »), y después los marcados « además de ». El reloj es un widget como los demás.',lbl_bg:'Fondo',need_place:'No hay ningún lugar definido: la vista previa del tiempo y de las efemérides lo necesita. ¿Elegir un lugar ahora?',draft_restored:'Selecciones sin guardar restauradas — recuerde guardar.',need_widget:'Fondo « Solo widgets »: seleccione al menos un widget (o el reloj) antes de guardar — no se guardó nada.',rb_restart:'Lista reactivada: reiniciando para cargarla…',no_pl:'Fondo « Lista de GIFs » activado, pero no hay lista seleccionada: elija una en la página Lista.',bg0:'Lista de GIFs',bg1:'Solo widgets (sin lista)',hint_bg:'Solo widgets: ya no se reproduce ningún GIF, los widgets se encadenan sin parar (el disparador se ignora) y la lista actual se deselecciona — se recuerda y se reactiva al volver a « Lista de GIFs ». Los juegos, puntuaciones y alertas de Recalbox siguen siendo prioritarios.',cont:'continuo, sin lista',lbl_trig:'Disparador del ciclo',tg0:'Número de GIFs',tg1:'Tiempo transcurrido',lbl_every_gifs:'Cada (GIFs)',lbl_every_min:'Cada (minutos)',cyc:'Ciclo',every_gifs:'cada {n} GIFs',every_min:'cada {n} min',inactive:'ningún elemento activo: el ciclo está parado',seq_main:'Espacio principal',seq_add:'Luego',clock:'Reloj',sec:'s',w0:'Reloj',w0d:'Tema, sorteo aleatorio de temas, color Neon, zona horaria.',w1:'Fecha',w1d:'Día, mes, número de semana, festivos (franceses).',w2:'Efemérides',w2d:'Amanecer y atardecer, duración del día, fase de la luna. Requiere una posición (botón Lugar).',place_btn:'Lugar',w7:'Citas',w7d:'Una cita o adivinanza por pasada, con desplazamiento vertical, de un tema (archivo de texto). La duración = número de citas mostradas seguidas (1 por defecto). Temas: botón Citas.',q_all:'Todos los temas',quotes_btn:'Citas',q_hint:'Ningún tema marcado = todos. Varios marcados: sorteo al azar entre ellos.',q_n:'{n} temas',qn:'citas',qdur:'Número de citas',defdur:'Duraciones por defecto',defdur_done:'Duraciones por defecto restauradas (no olvide guardar).',w8:'Recalbox: desafío',w8d:'Desafío en curso: días restantes, clasificación (top 3 y movimientos), su puesto y sus GG. Datos enviados por la Recalbox.',w9:'Recalbox: recompensas',w9d:'Recompensas por ganar en el desafío en curso (icono, nombre, condición).',w10:'Recalbox: salud',w10d:'Luces de temperatura, alimentación, reloj, red, disco y memoria, y cifras clave de la Recalbox.',w6:'Estadísticas Recalbox',w6d:'Partidas iniciadas hoy y en total, juego y sistema más jugados (contadas por el DMD desde su instalación).',stats_reset:'Poner a cero',stats_confirm:'¿Borrar todas las estadísticas?',stats_done:'Estadísticas borradas',w3:'Cuenta atrás',w3d:'Días que faltan para el evento más próximo (botón Eventos).',w4:'Ambiente',w4d:'Animación decorativa: plasma, lluvia, estrellas, juego de la vida, líquido o arena (la vista previa usa el estilo mostrado).',ev_btn:'Eventos',amb0:'Aleatorio',amb1:'Plasma',amb2:'Lluvia',amb3:'Estrellas',amb4:'Vida',amb5:'Líquido',amb6:'Arena',amb7:'Arena 2 (estratos)',amb8:'Lava lamp',lv_col:'Color',lv_col1:'Color 1',lv_col2:'Color 2',lv_oil:'Aceite',lv_wax:'Cera',lv_auto:'Auto',w5:'Tiempo',w5d:'Temperatura, mín/máx y cielo (Open-Meteo, requiere Internet). Posición y nombre: botón Lugar.',m0:'Desactivado',m1:'En lugar de',m2:'Además de',dur:'Duración (s)',prev:'Vista previa',choose_clock:'Ajustes del reloj',lbl_main:'Espacio principal',mo0:'Aleatorio',mo1:'En orden (rotación)',hint_main:'Un solo elemento por aparición del ciclo, entre los marcados « en lugar de ».',lbl_add:'Elementos « además de »',am0:'Todos, en orden',am1:'Aleatorio',hint_add:'En modo aleatorio: cuántos elementos se muestran cada vez, sorteados entre los marcados « además de ».',rr:'en orden',rnd:'{n} al azar entre',load_err:'No se pudo cargar la configuración'}
 };
-const WIDGETS=[0,1,2,3,5,4,7,8,9,10],DEFD=[10,6,8,6,60,8,8,1,15,30,15];   // durees par defaut (s) ; citations : nombre de citations   // identifiants (0 = horloge ; voir DECO_ITEM_COUNT dans le firmware)
+const WIDGETS=[0,1,2,3,5,4,7,8,9,10],DEFD=[60,10,15,10,60,15,8,1,15,30,15];   // durees par defaut (s) ; citations : nombre de citations   // identifiants (0 = horloge ; voir DECO_ITEM_COUNT dans le firmware)
 const AMBC={1:['lv_col'],2:['lv_col'],3:['lv_col'],4:['lv_col'],5:['lv_col'],7:['lv_col1','lv_col2'],8:['lv_oil','lv_wax']};
 function ambKeys(n){return String(n)==='8'?['deco_lava_oil','deco_lava_wax']:['deco_amb_ca_'+n,'deco_amb_cb_'+n];}
 const GK={deco_lava_oil:'',deco_lava_wax:'',deco_bg:'0',deco_qtheme:'',deco_amb:'0',deco_trigger:'0',clock_interval:'10',clock_interval_min:'5',deco_main_order:'0',deco_add_mode:'0',deco_add_count:'1'};
@@ -3175,7 +3189,7 @@ function buildRows(){
     const ac=document.createElement('div');ac.className='wact';r.appendChild(ac);
     let cd=null;
     if(id===0)ac.appendChild(wBtn('a',tr('choose_clock'),'/config/clock'));
-    else{const p=wBtn('button',tr('prev'));p.onclick=function(){const ak=ambKeys(V.deco_amb||'0');fetch('/clock-preview',{method:'POST',body:'theme=w'+id+':'+(V.deco_amb||'0')+':'+(V['deco_dur_'+id]||DEFD[id])+':'+(V.deco_qtheme||'')+':'+(V[ak[0]]||'-')+':'+(V[ak[1]]||'-'),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});};ac.appendChild(p);}
+    else{const p=wBtn('button',tr('prev'));p.onclick=function(){if((id===2||id===5)&&!placeOk()){placeAsk();return;}const ak=ambKeys(V.deco_amb||'0');fetch('/clock-preview',{method:'POST',body:'theme=w'+id+':'+(V.deco_amb||'0')+':'+(V['deco_dur_'+id]||DEFD[id])+':'+(V.deco_qtheme||'')+':'+(V[ak[0]]||'-')+':'+(V[ak[1]]||'-')+'@'+PLL(),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});};ac.appendChild(p);}
     if(id===3)ac.appendChild(wBtn('a',tr('ev_btn'),'/config/events'));
     if(id===2||id===5)ac.appendChild(wBtn('a',tr('place_btn'),'/config/place'));
     if(id===6){const q=wBtn('button',tr('stats_reset'));q.onclick=function(){if(confirm(tr('stats_confirm')))fetch('/stats-reset',{method:'POST'}).then(function(){msgLocal(tr('stats_done'),true);}).catch(function(){msgLocal(tr('save_err'),false);});};ac.appendChild(q);}
@@ -3219,14 +3233,26 @@ function applyLang(backend){
   render();
 }
 function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
+var _wLoaded=false,Vbase={};
+function loadDraftW(){const d=wdGet();return Object.keys(d).length?d:null;}
+var Vseen={};   /* v353 : seules les cles changees PAR CETTE PAGE sont ecrites/effacees dans le brouillon (un onglet ouvert n'ecrase plus les choix faits ailleurs) */
+function syncFromDraftW(){const dr=wdGet();Object.keys(V).forEach(function(k){if(V[k]===Vseen[k]){const n=dr[k]!==undefined?dr[k]:Vbase[k];if(V[k]!==n)V[k]=Vseen[k]=n;}});}
+function saveDraftW(){if(!_wLoaded)return;const o={},del=[];Object.keys(V).forEach(function(k){if(V[k]===Vseen[k])return;if(V[k]!==Vbase[k])o[k]=V[k];else del.push(k);Vseen[k]=V[k];});wdPatch(o,del);}
+['change','input','click'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(saveDraftW,0);});});
+window.addEventListener('storage',function(e){if(e.key==='dmd_draft_widgets'&&_wLoaded){syncFromDraftW();render();}});
+function placeOk(){const d=D||{};const la=Number(V.deco_lat!==undefined?V.deco_lat:d.deco_lat)||0,lo=Number(V.deco_lon!==undefined?V.deco_lon:d.deco_lon)||0;return !(la===0&&lo===0);}
+function PLL(){const d=D||{};return (V.deco_lat!==undefined?V.deco_lat:d.deco_lat||0)+','+(V.deco_lon!==undefined?V.deco_lon:d.deco_lon||0);}
+function placeAsk(){if(confirm(tr('need_place'))){showPageLoadingOverlay();location.href='/config/place';}}
 function saveDeco(){
+  if(V.deco_bg==='1'&&!WIDGETS.some(function(id){return (V['deco_mode_'+id]||'0')!=='0';})){msgLocal(tr('need_widget'),false);alert(tr('need_widget'));return;}
+  syncFromDraftW();   // v353 : reprend le brouillon le plus recent pour les cles que cette page n'a pas changees
   msg(tr('saving'),true);   // meme affichage que les autres pages : « Enregistrement... » sur le DMD des le clic
   const p=new URLSearchParams();
   WIDGETS.forEach(function(id){p.set('deco_mode_'+id,V['deco_mode_'+id]||'0');p.set('deco_dur_'+id,V['deco_dur_'+id]||'8');});
   Object.keys(GK).forEach(function(k){p.set(k,V[k]||GK[k]);});
   if(!(Number(p.get('clock_interval'))>=1))p.set('clock_interval','10');
   if(!(Number(p.get('clock_interval_min'))>=1))p.set('clock_interval_min','5');
-  fetch('/save',{method:'POST',body:p,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>msg(x.includes('OK')?tr('saving'):x,x.includes('OK'))).catch(()=>msgLocal(tr('save_err'),false));
+  fetch('/save',{method:'POST',body:wdBodyAll(p),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>{const ok=x.includes('OK');msg(ok?tr('saving'):x,ok);if(ok){wdClearAll();}if(ok&&x.includes('RESTORED')){msg(tr('rb_restart'),true);setTimeout(function(){fetch('/reboot').catch(function(){});},900);}else if(ok&&x.includes('NOPLAYLIST')){msgLocal(tr('no_pl'),false);}}).catch(()=>msgLocal(tr('save_err'),false));
 }
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function loadQT(){fetch('/quotes-list?lang='+currentLang).then(r=>r.json()).then(function(L){QT=L.map(function(x){return x.n;});buildRows();}).catch(function(){});}
@@ -3234,7 +3260,8 @@ function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout((
 function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{D=d;
   WIDGETS.forEach(function(id){V['deco_mode_'+id]=d['deco_mode_'+id]||'0';V['deco_dur_'+id]=d['deco_dur_'+id]||'8';});
   Object.keys(GK).forEach(function(k){let v=d[k];if(v===undefined||v==='')v=GK[k];if((k==='clock_interval'||k==='clock_interval_min')&&!(Number(v)>=1))v=GK[k];V[k]=v;});
-  render();loadQT();}).catch(()=>msgLocal(tr('load_err'),false));}
+  Vbase=Object.assign({},V);const dr=loadDraftW();let drw=false;if(dr){Object.keys(dr).forEach(function(k){if(dr[k]!==undefined&&dr[k]!==null&&dr[k]!==''){if(/^(deco_|clock_interval)/.test(k)&&V[k]!==dr[k])drw=true;V[k]=dr[k];}});}   /* v352 : selections non enregistrees restaurees (Widgets + Lieu + Evenements + Couleurs) */
+  Vseen=Object.assign({},V);_wLoaded=true;render();loadQT();if(drw)msgLocal(tr('draft_restored'),true);}).catch(()=>msgLocal(tr('load_err'),false));}
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
 <script src="/native.js"></script>
@@ -3328,8 +3355,11 @@ function pick(r){
   $('deco_lat').value=Number(r.latitude).toFixed(4);$('deco_lon').value=Number(r.longitude).toFixed(4);
   const k=TZMAP[r.timezone];
   if(k!==undefined)$('clock_tz').value=TZS[k][0];else msgLocal(tr('tz_unknown'),false);
-  $('res').innerHTML='';
+  $('res').innerHTML='';placeDraft();
 }
+var PK=['deco_place','deco_lat','deco_lon','clock_tz'];
+function placeDraft(){const o={};PK.forEach(function(k){o[k]=$(k).value;});wdPatch(o);}   /* v352 : brouillon partage */
+['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){if(e.target&&PK.indexOf(e.target.id)>=0)placeDraft();});});
 function doSearch(){
   const q=$('q').value.trim();if(!q)return;const res=$('res');res.innerHTML='';
   fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=8&language='+currentLang+'&format=json').then(r=>r.json()).then(function(d){
@@ -3341,13 +3371,14 @@ function doSearch(){
 function savePlace(){
   msg(tr('saving'),true);
   const p=new URLSearchParams({deco_place:$('deco_place').value,deco_lat:$('deco_lat').value,deco_lon:$('deco_lon').value,clock_tz:$('clock_tz').value});
-  fetch('/save',{method:'POST',body:p,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>msg(x.includes('OK')?tr('saving'):x,x.includes('OK'))).catch(()=>msgLocal(tr('save_err'),false));
+  fetch('/save',{method:'POST',body:wdBodyAll(p),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>{const ok=x.includes('OK');msg(ok?tr('saving'):x,ok);if(ok)wdClearAll();}).catch(()=>msgLocal(tr('save_err'),false));
 }
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
 function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{
   $('deco_place').value=d.deco_place||'';$('deco_lat').value=d.deco_lat||'';$('deco_lon').value=d.deco_lon||'';
   if(d.clock_tz)$('clock_tz').value=d.clock_tz;
+  const dr=wdGet();PK.forEach(function(k){if(dr[k]!==undefined&&dr[k]!=='')$(k).value=dr[k];});   /* v352 : saisies non enregistrees restaurees */
 }).catch(()=>msgLocal(tr('load_err'),false));}
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
@@ -3404,11 +3435,11 @@ body{position:relative}
 <div id="msg" class="msg"></div>
 <script>
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Événements',h1:'Événements',intro:'Jusqu\'à 5 événements pour le compte à rebours : le DMD affiche celui qui arrive le plus tôt (« J-12 », « DEMAIN », « AUJOURD\'HUI »). « Chaque année » le répète à la même date (anniversaire, Noël…).',lbl_name:'Nom',lbl_date:'Date',lbl_yearly:'Chaque année',ph_name:'NOM (14 caractères)',pre_lbl:'Date prédéfinie',pre_add:'Ajouter',pre_full:'Aucune ligne libre : videz-en une.',grp_fr:'France',grp_en:'Royaume-Uni / États-Unis',grp_es:'Espagne',back:'Retour aux widgets',load_err:'Impossible de charger la config'},
-en:{title:'RecalBox DMD - Events',h1:'Events',intro:'Up to 5 events for the countdown: the DMD shows the soonest one (« 12 DAYS », « TOMORROW », « TODAY »). « Every year » repeats it on the same date (birthday, Christmas…).',lbl_name:'Name',lbl_date:'Date',lbl_yearly:'Every year',ph_name:'NAME (14 characters)',pre_lbl:'Preset date',pre_add:'Add',pre_full:'No free row: clear one.',grp_fr:'France',grp_en:'United Kingdom / USA',grp_es:'Spain',back:'Back to widgets',load_err:'Unable to load config'},
-es:{title:'RecalBox DMD - Eventos',h1:'Eventos',intro:'Hasta 5 eventos para la cuenta atrás: el DMD muestra el más próximo (« 12 DIAS », « MANANA », « HOY »). « Cada año » lo repite en la misma fecha (cumpleaños, Navidad…).',lbl_name:'Nombre',lbl_date:'Fecha',lbl_yearly:'Cada año',ph_name:'NOMBRE (14 caracteres)',pre_lbl:'Fecha predefinida',pre_add:'Añadir',pre_full:'Ninguna fila libre: vacíe una.',grp_fr:'Francia',grp_en:'Reino Unido / EE.UU.',grp_es:'España',back:'Volver a los widgets',load_err:'No se pudo cargar la configuración'}
+fr:{title:'RecalBox DMD - Événements',h1:'Événements',intro:'Jusqu\'à 10 événements pour le compte à rebours : le DMD affiche celui qui arrive le plus tôt (« J-12 », « DEMAIN », « AUJOURD\'HUI »). « Chaque année » le répète à la même date (anniversaire, Noël…). Décochez « Actif » pour mettre un événement en veille sans l\'effacer. Un nom de plus de 14 caractères défile.',lbl_name:'Nom',lbl_date:'Date',lbl_yearly:'Chaque année',lbl_on:'Actif',ev_bad:'Événement n°{n} incomplet : il faut un nom ET une date complète (année entre 2000 et 2100). Rien n\'a été enregistré.',ph_name:'NOM (14 car. sans défilement)',pre_lbl:'Date prédéfinie',pre_add:'Ajouter',pre_full:'Aucune ligne libre : videz-en une.',grp_fr:'France',grp_en:'Royaume-Uni / États-Unis',grp_es:'Espagne',back:'Retour aux widgets',load_err:'Impossible de charger la config'},
+en:{title:'RecalBox DMD - Events',h1:'Events',intro:'Up to 10 events for the countdown: the DMD shows the soonest one (« 12 DAYS », « TOMORROW », « TODAY »). « Every year » repeats it on the same date (birthday, Christmas…). Untick « Active » to pause an event without deleting it. A name longer than 14 characters scrolls.',lbl_name:'Name',lbl_date:'Date',lbl_yearly:'Every year',lbl_on:'Active',ev_bad:'Event no. {n} is incomplete: it needs a name AND a full date (year between 2000 and 2100). Nothing was saved.',ph_name:'NAME (14 chars, no scrolling)',pre_lbl:'Preset date',pre_add:'Add',pre_full:'No free row: clear one.',grp_fr:'France',grp_en:'United Kingdom / USA',grp_es:'Spain',back:'Back to widgets',load_err:'Unable to load config'},
+es:{title:'RecalBox DMD - Eventos',h1:'Eventos',intro:'Hasta 10 eventos para la cuenta atrás: el DMD muestra el más próximo (« 12 DIAS », « MANANA », « HOY »). « Cada año » lo repite en la misma fecha (cumpleaños, Navidad…). Desmarque « Activo » para pausar un evento sin borrarlo. Un nombre de más de 14 caracteres se desplaza.',lbl_name:'Nombre',lbl_date:'Fecha',lbl_yearly:'Cada año',lbl_on:'Activo',ev_bad:'El evento n.º {n} está incompleto: necesita un nombre Y una fecha completa (año entre 2000 y 2100). No se guardó nada.',ph_name:'NOMBRE (14 car. sin desplazamiento)',pre_lbl:'Fecha predefinida',pre_add:'Añadir',pre_full:'Ninguna fila libre: vacíe una.',grp_fr:'Francia',grp_en:'Reino Unido / EE.UU.',grp_es:'España',back:'Volver a los widgets',load_err:'No se pudo cargar la configuración'}
 };
-const N=5;
+const N=10;
 let currentLang='fr',E=[];
 function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
 function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
@@ -3420,12 +3451,15 @@ function msg(t,ok){msgLocal(t,ok);fetch('/dmd-pause',{method:'POST',body:new URL
 function build(){
   const box=$('evbox');box.innerHTML='';
   for(let i=0;i<N;i++){
-    const r=document.createElement('div');r.className='row';
-    const n=document.createElement('input');n.type='text';n.maxLength=14;n.placeholder=tr('ph_name');n.value=E[i].n;n.style.minWidth='140px';n.oninput=function(){E[i].n=n.value;};r.appendChild(n);
-    const d=document.createElement('input');d.type='date';d.value=E[i].d;d.style.cssText='margin-left:6px;min-width:140px';d.oninput=function(){E[i].d=d.value;};r.appendChild(d);
+    const r=document.createElement('div');r.className='row';r.style.flexWrap='wrap';
+    const n=document.createElement('input');n.type='text';n.maxLength=40;n.placeholder=tr('ph_name');n.value=E[i].n;n.style.minWidth='140px';n.oninput=n.onchange=function(){E[i].n=n.value;};r.appendChild(n);
+    const d=document.createElement('input');d.type='date';d.value=E[i].d;d.style.cssText='margin-left:6px;min-width:140px';d.oninput=d.onchange=function(){E[i].d=d.value;};r.appendChild(d);
     const l=document.createElement('label');l.style.cssText='flex:0 0 auto;margin-left:8px;display:inline-flex;align-items:center;gap:4px;color:#eee';
     const c=document.createElement('input');c.type='checkbox';c.checked=E[i].y;c.style.cssText='flex:0 0 18px;width:18px;height:18px;min-width:0';c.onchange=function(){E[i].y=c.checked;};
     l.appendChild(c);l.appendChild(document.createTextNode(tr('lbl_yearly')));r.appendChild(l);
+    const l2=document.createElement('label');l2.style.cssText=l.style.cssText.replace('margin-left:8px','margin-right:8px');   /* « Actif » a GAUCHE du champ nom */
+    const c2=document.createElement('input');c2.type='checkbox';c2.checked=E[i].a;c2.style.cssText=c.style.cssText;c2.onchange=function(){E[i].a=c2.checked;};
+    l2.appendChild(c2);l2.appendChild(document.createTextNode(tr('lbl_on')));r.insertBefore(l2,r.firstChild);
     box.appendChild(r);
   }
 }
@@ -3444,7 +3478,7 @@ function addPre(){
   if(i>=N){msgLocal(tr('pre_full'),false);return;}
   const now=new Date(),y0=now.getFullYear();
   let y=y0;const cand=new Date(y,p[1]-1,p[2]);const today=new Date(y0,now.getMonth(),now.getDate());if(cand<today)y=y0+1;
-  E[i]={n:p[0],d:y+'-'+(p[1]<10?'0':'')+p[1]+'-'+(p[2]<10?'0':'')+p[2],y:true};
+  E[i]={n:p[0],d:y+'-'+(p[1]<10?'0':'')+p[1]+'-'+(p[2]<10?'0':'')+p[2],y:true,a:true};
   build();
 }
 function render(){document.documentElement.lang=currentLang;document.title=tr('title');document.querySelectorAll('[data-i18n]').forEach(function(el){el.innerHTML=tr(el.dataset.i18n);});$('langSelect').value=currentLang;build();buildPre();}
@@ -3454,19 +3488,26 @@ function applyLang(backend){
   render();
 }
 function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
+function evStr(e){const nm=stripAccents(e.n).toUpperCase().replace(/[|"\\]/g,' ').trim().substring(0,40);return (nm&&e.d)?(nm+'|'+e.d+'|'+(e.y?'1':'0')+'|'+(e.a?'1':'0')):'';}
+function evP(s){const p=String(s).split('|');return (p.length>=3)?{n:p[0]||'',d:p[1]||'',y:p[2]==='1',a:p[3]!=='0'}:{n:'',d:'',y:false,a:true};}
+var Ebase=[],_evLoaded=false;
+function evDraft(){if(!_evLoaded)return;const o={},del=[];E.forEach(function(e,i){const s=evStr(e),k='deco_ev_'+(i+1);if(s!==Ebase[i])o[k]=s;else del.push(k);});wdPatch(o,del);}   /* v352 : brouillon partage */
+['input','change','click'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(evDraft,0);});});
 function saveEv(){
+  for(let i=0;i<N;i++){const e=E[i],nm=(e.n||'').trim(),y=parseInt((e.d||'').substring(0,4),10);if((nm&&!e.d)||(!nm&&e.d)||(e.d&&!(y>=2000&&y<=2100))){const t=tr('ev_bad').replace('{n}',i+1);msgLocal(t,false);alert(t);return;}}   /* v353 : une ligne incomplete (nom sans date, date sans nom, annee hors 2000-2100) etait ignoree en silence */
   msg(tr('saving'),true);
   const p=new URLSearchParams();
-  E.forEach(function(e,i){const nm=stripAccents(e.n).toUpperCase().replace(/[|"\\]/g,' ').trim().substring(0,14);p.set('deco_ev_'+(i+1),(nm&&e.d)?(nm+'|'+e.d+'|'+(e.y?'1':'0')):'');});
-  fetch('/save',{method:'POST',body:p,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>msg(x.includes('OK')?tr('saving'):x,x.includes('OK'))).catch(()=>msgLocal(tr('save_err'),false));
+  E.forEach(function(e,i){p.set('deco_ev_'+(i+1),evStr(e));});
+  fetch('/save',{method:'POST',body:wdBodyAll(p),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>{const ok=x.includes('OK');msg(ok?tr('saving'):x,ok);if(ok){wdClearAll();Ebase=E.map(evStr);}}).catch(()=>msgLocal(tr('save_err'),false));
 }
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
 function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{
-  E=[];for(let i=1;i<=N;i++){const p=String(d['deco_ev_'+i]||'').split('|');E.push({n:p[0]||'',d:p[1]||'',y:p[2]==='1'});}
-  build();
+  E=[];for(let i=1;i<=N;i++)E.push(evP(d['deco_ev_'+i]||''));
+  Ebase=E.map(evStr);const dr=wdGet();for(let i=1;i<=N;i++){const k='deco_ev_'+i;if(dr[k]!==undefined)E[i-1]=evP(dr[k]);}   /* v352 : saisies non enregistrees restaurees */
+  _evLoaded=true;build();
 }).catch(()=>msgLocal(tr('load_err'),false));}
-for(let i=0;i<N;i++)E.push({n:'',d:'',y:false});
+for(let i=0;i<N;i++)E.push({n:'',d:'',y:false,a:true});
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
 <script src="/native.js"></script>
@@ -3551,9 +3592,11 @@ function build(){
       const wrap=document.createElement('label');wrap.style.cssText='display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;margin-right:12px;color:#eee';
       const t=document.createElement('span');t.textContent=lbl;t.style.cssText='font-size:13px;color:#aaa;min-width:70px';wrap.appendChild(t);
       const cb=document.createElement('input');cb.type='checkbox';cb.checked=!on;cb.style.cssText='flex:0 0 18px;width:18px;height:18px;min-width:0';
-      const ci=document.createElement('input');ci.type='color';ci.value=col||defC;ci.style.cssText='flex:0 0 46px;min-width:0;height:30px;padding:2px';ci.disabled=!on;
-      cb.onchange=function(){setOn(!cb.checked);ci.disabled=cb.checked;live(i);};
-      ci.oninput=function(){setCol(ci.value);live(i);};
+      const ci=document.createElement('input');ci.type='color';ci.value=col||defC;ci.style.cssText='flex:0 0 46px;min-width:0;height:30px;padding:2px;opacity:'+(on?'1':'.45');
+      cb.onchange=function(){setOn(!cb.checked);ci.style.opacity=cb.checked?'.45':'1';live(i);};
+      const autoOff=function(){if(cb.checked){cb.checked=false;setOn(true);ci.style.opacity='1';}};   /* v352 : cliquer sur une couleur desactive le mode « Auto » */
+      ci.addEventListener('click',function(){autoOff();live(i);});
+      ci.oninput=function(){autoOff();setCol(ci.value);live(i);};
       const au=document.createElement('span');au.textContent=tr('auto');au.style.cssText='font-size:12px;color:#aaa';
       wrap.appendChild(cb);wrap.appendChild(au);wrap.appendChild(ci);return wrap;}
     if(r.a!==null)row.appendChild(pick(tr('th_anim'),s.aOn,s.a,r.a,function(v){s.aOn=v;},function(v){s.a=v;}));
@@ -3569,13 +3612,16 @@ function applyLang(backend){
   render();
 }
 function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
+function cMap(){const p=new URLSearchParams();ROWS.forEach(function(r,i){const s=S[i];
+    if(r.slot<0){p.set('clock_neon_color_enabled',s.dOn?'1':'0');p.set('clock_neon_color',s.d||r.d);}
+    else{p.set('clk_anim_'+r.slot,s.aOn?s.a:'');p.set('clk_digit_'+r.slot,s.dOn?s.d:'');}});return p;}
+var Cbase={},_cLoaded=false;
+function cDraft(){if(!_cLoaded)return;const o={},del=[];cMap().forEach(function(v,k){if(v!==Cbase[k])o[k]=v;else del.push(k);});wdPatch(o,del);}   /* v352 : brouillon partage */
+['input','change','click'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(cDraft,0);});});
 function saveC(){
   msg(tr('saving'),true);
-  const p=new URLSearchParams();
-  ROWS.forEach(function(r,i){const s=S[i];
-    if(r.slot<0){p.set('clock_neon_color_enabled',s.dOn?'1':'0');p.set('clock_neon_color',s.d||r.d);}
-    else{p.set('clk_anim_'+r.slot,s.aOn?s.a:'');p.set('clk_digit_'+r.slot,s.dOn?s.d:'');}});
-  fetch('/save',{method:'POST',body:p,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>msg(x.includes('OK')?tr('saving'):x,x.includes('OK'))).catch(()=>msgLocal(tr('save_err'),false));
+  const p=cMap();
+  fetch('/save',{method:'POST',body:wdBodyAll(p),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>{const ok=x.includes('OK');msg(ok?tr('saving'):x,ok);if(ok)wdClearAll();}).catch(()=>msgLocal(tr('save_err'),false));
 }
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function stopPrev(){try{navigator.sendBeacon('/clock-preview',new Blob(['theme=stop'],{type:'application/x-www-form-urlencoded'}));}catch(e){}}
@@ -3586,7 +3632,9 @@ function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeo
     if(r.slot<0)return{aOn:false,a:'',dOn:d.clock_neon_color_enabled==='1',d:(d.clock_neon_color&&d.clock_neon_color[0]==='#')?d.clock_neon_color:r.d};
     const a=d['clk_anim_'+r.slot]||'',g=d['clk_digit_'+r.slot]||'';
     return{aOn:a!=='',a:a||r.a||'#ffffff',dOn:g!=='',d:g||r.d};});
-  loaded=true;build();
+  Cbase={};cMap().forEach(function(v,k){Cbase[k]=v;});const dr=wdGet();   /* v352 : saisies non enregistrees restaurees */
+  ROWS.forEach(function(r,i){const s=S[i];if(r.slot<0){if(dr.clock_neon_color_enabled!==undefined)s.dOn=dr.clock_neon_color_enabled==='1';if(dr.clock_neon_color)s.d=dr.clock_neon_color;}else{const a=dr['clk_anim_'+r.slot],g=dr['clk_digit_'+r.slot];if(a!==undefined){s.aOn=a!=='';if(a)s.a=a;}if(g!==undefined){s.dOn=g!=='';if(g)s.d=g;}}});
+  _cLoaded=true;loaded=true;build();
 }).catch(()=>msgLocal(tr('load_err'),false));}
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
@@ -3833,9 +3881,9 @@ let currentLang='fr';
 // v69 -- brouillon PARTAGE : tous les reglages modifies sur n'importe quelle page restent en attente (localStorage) et sont envoyes ENSEMBLE par n'importe quel bouton
 // Enregistrer / Enreg. & Redemarrer, de n'importe quelle page. Pour QUITTER (Reprendre DMD / Redemarrer) avec des reglages non enregistres, une boite de dialogue le signale et
 // propose Enregistrer / Quitter quand meme (confirmLeave). Aucune alerte ailleurs : naviguer entre les pages ou fermer l'onglet reste libre.
-const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock'];
+const DMD_DRAFT_KEYS=['dmd_draft_home','dmd_draft_basic','dmd_draft_playlist','dmd_draft_network','dmd_draft_clock','dmd_draft_widgets'];
 function anyDraft(){try{return DMD_DRAFT_KEYS.some(function(k){return localStorage.getItem(k)!==null;});}catch(e){return false;}}
-function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if(v===''||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
+function allBody(own){const p=new URLSearchParams();DMD_DRAFT_KEYS.forEach(function(k){try{const raw=localStorage.getItem(k);if(!raw)return;const o=JSON.parse(raw);Object.keys(o).forEach(function(id){const v=o[id];if((v===''&&!/^(clk_anim_|clk_digit_|deco_ev_)/.test(id))||v===undefined||v===null)return;if(/^(wifi_|bluetooth_)/.test(id))return;p.set(id,(typeof v==='boolean')?(v?'1':'0'):String(v));});}catch(e){}});if(own)own.forEach(function(v,k){p.set(k,v);});return p;}
 function clearAllDrafts(){DMD_DRAFT_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
 // Boite de dialogue de SORTIE (Reprendre DMD / Redemarrer) : s'il reste des reglages non enregistres, elle l'indique et propose Enregistrer / Quitter quand meme (+ Annuler pour rester). Rien ne s'affiche sinon.
 let _leaveBox=null;
@@ -3892,7 +3940,7 @@ function queuedFetch(url,opts){
 }
 function showMsg(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);queuedFetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(txt),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
 function showMsgLocal(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);}
-function checkEssentialFields(){return queuedFetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(!d.playlist)missing.push(tr('essential_playlist'));if(!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
+function checkEssentialFields(){return queuedFetch('/load').then(r=>r.json()).then(d=>{const missing=[];if(!d.wifi_ssid)missing.push(tr('essential_wifi'));if(d.deco_bg!=='1'&&!d.playlist)missing.push(tr('essential_playlist'));if(d.deco_bg!=='1'&&!d.recalbox_ip)missing.push(tr('essential_ip'));if(!missing.length)return true;return confirm(tr('msg_essential_missing').replace('{fields}',missing.join(', ')));}).catch(()=>true);}
 function doReboot(skipConfirm){checkEssentialFields().then(ok=>{if(!ok)return;if(!skipConfirm&&!confirm(tr('msg_confirm_reboot')))return;confirmLeave(function(){showMsg(tr('msg_rebooting'),true);queuedFetch('/reboot').catch(()=>{});});});}
 function dmdResume(){checkEssentialFields().then(ok=>{if(!ok)return;confirmLeave(function(discarded){queuedFetch('/dmd-resume',{method:'POST'}).then(()=>showMsgLocal(tr('msg_dmd_resumed'),true)).catch(()=>showMsg(tr('net_error'),false));});});}
 // Reprise auto a la fermeture -- ESSAYEE puis RETIREE (2026-07-29, voir
@@ -4265,9 +4313,11 @@ function setLang(code){
 function stripAccents(s){return s.normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/[^ -~]/g,'?');}
 function showMsg(t,ok){var e=document.getElementById('msg');e.textContent=t;e.className='msg '+(ok?'msg-ok':'msg-err');e.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(function(){e.style.display='none';},5000);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(t),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
 function togglePwd(){var p=document.getElementById('wifi_password');p.type=(p.type=='password'?'text':'password');}
-function scanWiFi(){
-  var sel=document.getElementById('wifi_ssid');sel.innerHTML='<option value="">'+tr('scan_wait')+'</option>';
+function scanWiFi(tries){
+  tries=tries||0;
+  var sel=document.getElementById('wifi_ssid');if(!tries)sel.innerHTML='<option value="">'+tr('scan_wait')+'</option>';
   fetch('/scan-wifi').then(function(r){return r.json();}).then(function(nets){
+    if((!nets||!nets.length)&&tries<8){setTimeout(function(){scanWiFi(tries+1);},2500);return;} /* v351 : le scan asynchrone demarre a la 1re requete (liste vide) : on redemande */
     sel.innerHTML='<option value="">'+tr('sel_placeholder')+'</option>';
     if(nets&&nets.length) nets.forEach(function(n){sel.innerHTML+='<option value="'+n+'">'+n+'</option>';});
     else sel.innerHTML='<option value="">'+tr('no_networks')+'</option>';
@@ -4285,7 +4335,7 @@ function saveWiFi(){
   showMsg(tr('saving'),true);
   fetch('/save-ap',{method:'POST',body:body,headers:{'Content-Type':'application/x-www-form-urlencoded'}})
     .then(function(r){return r.text();})
-    .then(function(t){if(t.includes('OK'))showMsg(tr('restarting'),true);else showMsg(t,false);})
+    .then(function(t){if(t.includes('OK'))showMsg(tr('restarting'),true);else{showMsg(t,false);if(window._msgTimer)clearTimeout(window._msgTimer);}})
     .catch(function(){showMsg(tr('net_error'),false);});
 }
 fetch('/lang').then(function(r){return r.json();}).then(function(d){applyLang(d.language);scanWiFi();}).catch(function(){applyLang();scanWiFi();}).finally(hidePageLoadingOverlay);
@@ -4392,7 +4442,7 @@ static void handleWebConfigLoad()
   for (int n = 1; n <= 7; n++) { json += ",\"deco_amb_ca_" + String(n) + "\":\"" + colorHex(decoAmbCol[n][0]) + "\",\"deco_amb_cb_" + String(n) + "\":\"" + colorHex(decoAmbCol[n][1]) + "\""; }   // v311   // v92
   for (int i = 0; i < DECO_EV_COUNT; i++) {
     String v = "";
-    if (decoEvDate[i] && decoEvName[i].length()) { char d8[12]; snprintf(d8, sizeof(d8), "%04lu-%02lu-%02lu", (unsigned long)(decoEvDate[i] / 10000), (unsigned long)((decoEvDate[i] / 100) % 100), (unsigned long)(decoEvDate[i] % 100)); v = decoEvName[i] + "|" + String(d8) + "|" + String(decoEvYearly[i] ? 1 : 0); }
+    if (decoEvDate[i] && decoEvName[i].length()) { char d8[12]; snprintf(d8, sizeof(d8), "%04lu-%02lu-%02lu", (unsigned long)(decoEvDate[i] / 10000), (unsigned long)((decoEvDate[i] / 100) % 100), (unsigned long)(decoEvDate[i] % 100)); v = decoEvName[i] + "|" + String(d8) + "|" + String(decoEvYearly[i] ? 1 : 0) + "|" + String(decoEvOn[i] ? 1 : 0); }   // v353 : 4e champ = actif
     json += ",\"deco_ev_" + String(i + 1) + "\":\"" + jsonEscape(v) + "\"";
   }
   json += ",\"deco_lat\":\"" + String(decoLat, 4) + "\""; json += ",\"deco_lon\":\"" + String(decoLon, 4) + "\""; json += ",\"deco_place\":\"" + jsonEscape(decoPlace) + "\"";   // v91
@@ -5806,6 +5856,7 @@ static void handleWebConfigUploadFile()
   }
 }
 
+static String g_saveNote = "";   // v352 -- complement de la reponse /save (RESTORED / NOPLAYLIST)
 static void handleWebConfigSave()
 {
   // v317 -- GARDE-FOU « page non chargee » : une page dont le chargement (/load) a echoue renvoie TOUS ses champs vides ; l'enregistrer effacait le WiFi (wifi_enabled=0, SSID vide)
@@ -5816,6 +5867,17 @@ static void handleWebConfigSave()
     Serial.println("[WEB] /save refuse : champs WiFi / playlist vides alors qu'une valeur est configuree (page non chargee ?)");
     webServer->send(409, "text/plain", "ERR: la page n'a pas charge la configuration (champs vides) - rien enregistre, rechargez la page");
     return;
+  }
+  if (webServer->hasArg("deco_bg") && webServer->arg("deco_bg").toInt() == 1) {   // v352 -- widgets seuls exige au moins un widget actif (horloge comprise) : refus AVANT toute modification
+    bool any = false;
+    for (int i = 0; i < DECO_ITEM_COUNT; i++) { if (i == 6) continue; String km = "deco_mode_" + String(i); const int m = webServer->hasArg(km) ? webServer->arg(km).toInt() : (int)decoMode[i]; if (m != 0) any = true; }
+    if (!any) {
+      Serial.println("[WEB] /save refuse : fond widgets seuls sans aucun widget actif");
+      webServer->send(409, "text/plain", (uiLanguage == "en") ? "ERROR: Widgets-only background needs at least one widget (or the clock) - nothing saved."
+                                       : (uiLanguage == "es") ? "ERROR: el fondo Solo widgets necesita al menos un widget (o el reloj) - no se guardo nada."
+                                       : "ERREUR : le fond Widgets seuls demande au moins un widget (ou l'horloge) - rien n'a ete enregistre.");
+      return;
+    }
   }
   // "brightness" n'est plus obligatoire : chaque page (BASIC/NETWORK/CLOCK/
   // MEDIA) n'envoie que SES propres champs a /save -- l'exiger fait echouer
@@ -5830,7 +5892,12 @@ static void handleWebConfigSave()
       if (display) display->setBrightness8(screenBrightness);
     }
   }
-  if (webServer->hasArg("playlist"))        playlistName = webServer->arg("playlist");
+  g_saveNote = "";   // v352
+  if (webServer->hasArg("playlist")) {   // v352 -- choisir une playlist active automatiquement le fond « Playlist de GIFs »
+    String np = webServer->arg("playlist");
+    if (np.length() > 0) { playlistLast = np; if (np != playlistName) decoWidgetsOnly = false; }
+    playlistName = np;
+  }
   if (webServer->hasArg("random"))          playlistRandom = webServer->arg("random") == "1";
   if (webServer->hasArg("info"))            showInfo = webServer->arg("info") == "1";
   // v110 -- reglages hi-score/info/description/RA (voir declaration).
@@ -5926,10 +5993,11 @@ static void handleWebConfigSave()
     if (!webServer->hasArg(k)) continue;
     String v = webServer->arg(k); v.trim();
     int a = v.indexOf('|'), b = v.indexOf('|', a + 1);
-    decoEvName[i] = ""; decoEvDate[i] = 0; decoEvYearly[i] = 0;
+    decoEvName[i] = ""; decoEvDate[i] = 0; decoEvYearly[i] = 0; decoEvOn[i] = 1;
     if (a > 0 && b > a) {
       String nm = v.substring(0, a), dt = v.substring(a + 1, b); String o;
-      for (unsigned q = 0; q < nm.length() && o.length() < 14; q++) { char ch = nm[q]; o += (ch < 32 || ch > 126 || ch == '"' || ch == '\\' || ch == '|') ? '?' : ch; }
+      const int c4 = v.indexOf('|', b + 1); if (c4 > 0) decoEvOn[i] = (v.substring(c4 + 1).toInt() != 0) ? 1 : 0;   // v353 : 4e champ = actif (absent = actif)
+      for (unsigned q = 0; q < nm.length() && o.length() < 40; q++) { char ch = nm[q]; o += (ch < 32 || ch > 126 || ch == '"' || ch == '\\' || ch == '|') ? '?' : ch; }
       int y = dt.substring(0, 4).toInt(), mo = dt.substring(5, 7).toInt(), dd = dt.substring(8, 10).toInt();
       if (o.length() && y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31) { decoEvName[i] = o; decoEvDate[i] = (uint32_t)y * 10000UL + (uint32_t)mo * 100UL + (uint32_t)dd; decoEvYearly[i] = (v.substring(b + 1).toInt() != 0) ? 1 : 0; }
     }
@@ -5937,7 +6005,16 @@ static void handleWebConfigSave()
   if (webServer->hasArg("deco_lat"))         { float v = webServer->arg("deco_lat").toFloat(); if (v >= -90.0f && v <= 90.0f) decoLat = v; }   // v91
   if (webServer->hasArg("deco_lon"))         { float v = webServer->arg("deco_lon").toFloat(); if (v >= -180.0f && v <= 180.0f) decoLon = v; }
   if (webServer->hasArg("deco_place"))       { String s = webServer->arg("deco_place"); s.trim(); String o; for (unsigned k = 0; k < s.length() && o.length() < 24; k++) { char ch = s[k]; o += (ch < 32 || ch > 126 || ch == '"' || ch == '\\') ? '?' : ch; } decoPlace = o; }
-  if (webServer->hasArg("deco_bg"))          decoWidgetsOnly = (webServer->arg("deco_bg").toInt() == 1);   // v107
+  if (webServer->hasArg("deco_bg")) {   // v107 ; v352 : couplage avec la playlist
+    const bool nb = (webServer->arg("deco_bg").toInt() == 1);
+    if (nb && !decoWidgetsOnly) {   // -> widgets seuls : la playlist en cours est deselectionnee (memorisee)
+      if (playlistName.length() > 0) { playlistLast = playlistName; playlistName = ""; }
+    } else if (!nb && decoWidgetsOnly) {   // -> playlist de GIFs : on reactive la derniere playlist
+      if (playlistName.length() == 0 && playlistLast.length() > 0) { playlistName = playlistLast; g_saveNote = " RESTORED"; }
+      else if (playlistName.length() == 0) g_saveNote = " NOPLAYLIST";
+    }
+    decoWidgetsOnly = nb;
+  }
   if (webServer->hasArg("deco_trigger"))     { int v = webServer->arg("deco_trigger").toInt();     decoTrigMode = (v == 1) ? 1 : 0; }   // v87
   if (webServer->hasArg("deco_main_order"))  { int v = webServer->arg("deco_main_order").toInt();  decoMainOrder = (v == 1) ? 1 : 0; }
   if (webServer->hasArg("deco_add_mode"))    { int v = webServer->arg("deco_add_mode").toInt();    decoAddMode = (v == 1) ? 1 : 0; }
@@ -5998,7 +6075,7 @@ static void handleWebConfigSave()
   f.println("ota_last=" + g_otaLast);   // v71 -- DOIT figurer ici sinon perdu a chaque sauvegarde web
   f.println("feat_ra_window=" + String(featRaWindow ? "1" : "0")); // v72 -- DOIT figurer ici sinon remis a 0 a chaque sauvegarde web
   f.println("recalbox_native_mode=" + String(recalboxNativeMode ? "1" : "0")); // v66 -- DOIT figurer ici sinon remis a 0 a chaque sauvegarde web (voir commentaire ci-dessus)
-  f.println(); f.println("# Playlist"); f.println("playlist=" + playlistName); f.println("random=" + String(playlistRandom ? "1" : "0"));
+  f.println(); f.println("# Playlist"); f.println("playlist=" + playlistName); f.println("playlist_last=" + playlistLast); f.println("random=" + String(playlistRandom ? "1" : "0"));   // v352 : playlist_last
   f.println(); f.println("# Wi-Fi");
   f.println("wifi_enabled=" + String(wifiEnabled ? "1" : "0")); f.println("wifi_ssid=" + wifiSSID); f.println("wifi_password=" + wifiPassword);
   f.println("bluetooth_enabled=" + String(bluetoothEnabled ? "1" : "0")); f.println("bluetooth_name=" + bluetoothName);
@@ -6038,7 +6115,7 @@ static void handleWebConfigSave()
   f.println("[WIDGETS]");
   f.println("WIDGET_QTHEME=" + decoQuoteTheme);   // v100
   f.println("WIDGET_AMB=" + String(decoAmbStyle));   // v92
-  for (int i = 0; i < DECO_EV_COUNT; i++) if (decoEvDate[i] && decoEvName[i].length()) f.println("WIDGET_EV_" + String(i + 1) + "=" + decoEvName[i] + "|" + String((unsigned long)decoEvDate[i]) + "|" + String(decoEvYearly[i] ? 1 : 0));
+  for (int i = 0; i < DECO_EV_COUNT; i++) if (decoEvDate[i] && decoEvName[i].length()) f.println("WIDGET_EV_" + String(i + 1) + "=" + decoEvName[i] + "|" + String((unsigned long)decoEvDate[i]) + "|" + String(decoEvYearly[i] ? 1 : 0) + "|" + String(decoEvOn[i] ? 1 : 0));
   f.println("WIDGET_LAT=" + String(decoLat, 4)); f.println("WIDGET_LON=" + String(decoLon, 4)); f.println("WIDGET_PLACE=" + decoPlace);   // v91
   if (decoAmbCol[8][0] >= 0) f.println("WIDGET_LAVA_OIL=" + colorHex(decoAmbCol[8][0])); if (decoAmbCol[8][1] >= 0) f.println("WIDGET_LAVA_WAX=" + colorHex(decoAmbCol[8][1]));   for (int n = 1; n <= 7; n++) { if (decoAmbCol[n][0] >= 0) f.println("WIDGET_AMBC_" + String(n) + "_a=" + colorHex(decoAmbCol[n][0])); if (decoAmbCol[n][1] >= 0) f.println("WIDGET_AMBC_" + String(n) + "_b=" + colorHex(decoAmbCol[n][1])); }   // v311
   f.println("WIDGET_BG=" + String(decoWidgetsOnly ? 1 : 0)); f.println("WIDGET_TRIGGER=" + String(decoTrigMode)); f.println("WIDGET_MAIN_ORDER=" + String(decoMainOrder)); f.println("WIDGET_ADD_MODE=" + String(decoAddMode)); f.println("WIDGET_ADD_COUNT=" + String(decoAddCount));   // v86 -- v328 : ces 5 lignes etaient AVALEES par le commentaire « // v311 » (jamais ecrites : widgets seuls, declencheur, ordre, nombre d'extras perdus au redemarrage)
@@ -6055,7 +6132,10 @@ static void handleWebConfigSave()
   // champ est efface plus tard -- needWebConfigMode, setup(), continue
   // de toute facon a re-proposer le mode config tant que playlist/IP
   // sont vides, independamment de first_boot).
-  if (playlistName.length() > 0 && recalboxIP.length() > 0) g_firstBoot = false;
+  {   // v352 -- first_boot passe a 0 des que la configuration est VALIDE : widgets seuls + au moins un widget, OU une playlist de GIFs choisie (l'IP Recalbox n'est plus exigee)
+    bool anyW = false; for (int i = 0; i < DECO_ITEM_COUNT; i++) if (i != 6 && decoMode[i] != 0) anyW = true;
+    if (decoWidgetsOnly ? anyW : (playlistName.length() > 0)) g_firstBoot = false;
+  }
   f.println("first_boot=" + String(g_firstBoot ? "1" : "0"));
   f.close();
   if (!cfgCommitTmp()) { webServer->send(500, "text/plain", "ERR: SD write failed (config.ini conserve)"); return; }
@@ -6066,7 +6146,7 @@ static void handleWebConfigSave()
   }
   Serial.println("[WEB] config.ini saved (brightness=" + String(b) + "%)");
   broadcastFeatureStatus(); // v110 -- diffuse le nouveau reglage aux scripts RB (voir sa declaration)
-  webServer->send(200, "text/plain", "OK");
+  webServer->send(200, "text/plain", String("OK") + g_saveNote);   // v352
 }
 
 static bool forceDeleteFile(const String &path)
@@ -6360,8 +6440,9 @@ static void handleWebConfigSetBrightness()
   if (!webServer->hasArg("value")) { webServer->send(400, "text/plain", "ERR: missing value"); return; }
   int b = webServer->arg("value").toInt();
   if (b < 0 || b > 100) { webServer->send(400, "text/plain", "ERR: out of range"); return; }
-  screenBrightness = map(b, 0, 100, 0, 255);
-  if (display) display->setBrightness8(screenBrightness);
+  // v352 -- l'apercu ne modifie PLUS le reglage : seule la matrice est regleee (la valeur de screenBrightness, ecrite par toute sauvegarde, reste celle de config.ini) ;
+  // webDmdResume() remet la luminosite reelle. L'enregistrement se fait par /save (brightness).
+  if (display) display->setBrightness8(map(b, 0, 100, 0, 255));
   webServer->send(200, "text/plain", "OK");
 }
 
@@ -6529,6 +6610,16 @@ static void handleWebConfigSaveAP()
   Serial.println(verified
     ? "[WEB] AP save: fichier verifie avec SSID=" + wifiSSID + " -> reboot"
     : "[WEB] AP save: ECHEC verification apres 2 essais (SSID=" + wifiSSID + ") -> reboot quand meme");
+  // v351 -- ECHEC NON SILENCIEUX (retour utilisateur : carte SD retiree du DMD pendant la configuration, la page annoncait « OK, redemarrage » et le DMD
+  // redemarrait sans rien avoir ecrit, 4 fois de suite) : si config.ini n'a pas pu etre ecrit / relu, on ne redemarre PAS et on le dit (la page l'affiche, et la
+  // pause /dmd-pause l'affiche aussi sur le panneau).
+  if (!verified) {
+    String m = (uiLanguage == "en") ? "ERROR: the Wi-Fi settings could not be written to the SD card (card missing, not seated or read-only). Insert the card and try again."
+             : (uiLanguage == "es") ? "ERROR: no se pudo guardar la configuracion Wi-Fi en la tarjeta SD (ausente, mal insertada o protegida). Inserte la tarjeta y reintente."
+             : "ERREUR : la configuration Wi-Fi n'a pas pu etre ecrite sur la carte SD (carte absente, mal enfoncee ou protegee en ecriture). Inserez la carte puis recommencez.";
+    webServer->send(500, "text/plain", m);
+    return;
+  }
   webServer->send(200, "text/plain", "OK");
   delay(1000);
   rbRestart("web_co:6715");
@@ -6936,7 +7027,7 @@ static void handleWebConfigMediaPage()
 static const char NATIVE_JS[] PROGMEM = R"nativejs(
 (function(){
 /* v78 : une page prerendue (ou servie depuis le cache) n'a PAS fait entrer le DMD en mode config : on l'annonce au DMD quand l'utilisateur l'ouvre vraiment. */
-(function(){var open=function(){fetch('/dmd-open?msg='+encodeURIComponent('WEB DMD CONFIG')).catch(function(){});};
+(function(){var open=function(){fetch('/dmd-open?msg='+encodeURIComponent('WEB DMD CONFIG'),{method:'POST'}).catch(function(){});};   /* v353 : la route /dmd-open n'accepte que POST (le GET d'avant n'atteignait jamais le DMD : l'accueil tape a la main ne le mettait pas en mode config) */
  if(document.prerendering){document.addEventListener('prerenderingchange',open,{once:true});}
  else{try{var nv=performance.getEntriesByType('navigation')[0];if(nv&&nv.transferSize===0&&nv.type==='navigate')open();}catch(e){}}})();
 var P=location.pathname,L='fr';

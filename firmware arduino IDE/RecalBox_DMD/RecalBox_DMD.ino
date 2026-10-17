@@ -20,6 +20,12 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v353 - 2026-10-16 - safe-modify - COMPTE A REBOURS (demande utilisateur) : 10 evenements (5 avant ; DECO_EV_COUNT), case « Actif » par evenement (4e champ « NOM|date|annuel|actif », absent = actif, decoEvOn[] : desactive = conserve mais ignore par decoPickEvent), nom jusqu'a 40 caracteres au lieu de 14 (placeholder « 14 car. sans defilement » dans la page Evenements) ; au-dela de 14 le nom DEFILE en ping-pong dans le widget (skyTextWin, fenetre de 84 px, comme le lieu de la meteo) ; l'affichage de repli (tas insuffisant) garde la troncature a 14. AVIS DE MISE A JOUR : lien « Notes de version » (CHANGELOG de la langue de la page, adresse au survol) a cote des avis firmware / scripts (barre de cfg.js) et dans la page Reglages.
+// v353 - 2026-10-16 - safe-modify - ACCUEIL / REGLAGES (retour utilisateur) : (1) BUG REEL : l'accueil tape a la main ne mettait pas le DMD en mode config : la requete speculative du navigateur est ignoree (v78) et native.js devait ensuite appeler /dmd-open, mais en GET alors que la route n'accepte que POST -> jamais recu ; native.js poste maintenant en POST ; (2) accueil : boutons « Enreg. & Redemarrer » (enregistre les brouillons des autres pages puis redemarre) et « Reprendre DMD » (cfgSaveReboot / cfgResume dans cfg.js) ; (3) Reglages : bouton « Reprendre DMD ».
+// v353 - 2026-10-15 - safe-modify - APERCU METEO (retour utilisateur : meme temperature quel que soit le lieu) : (1) les valeurs meteo gardees (30 min) ne memorisaient pas leur lieu -> un autre lieu reutilisait la temperature du precedent ; elles portent maintenant lat/lon et sont invalidees (nouvelle requete Open-Meteo) si le lieu change de plus de 0,005 degre ; (2) l'apercu meteo / ephemeride utilisait le lieu ENREGISTRE, pas celui du brouillon de la page Lieu : la page envoie « @lat,lon » avec l'apercu, applique temporairement (restaure ensuite, jamais garde). La meteo vient bien d'Open-Meteo (api.open-meteo.com, HTTP) ; aucune valeur par defaut : echec = derniere valeur de CE lieu (3 h) sinon pas de chiffres.
+// v353 - 2026-10-15 - safe-modify - WEB CONFIG, BROUILLON DE LA PAGE WIDGETS (BUG REEL, retour utilisateur : choisir une playlist ne basculait pas le fond) : la page Widgets reecrivait/effacait dans le brouillon partage (dmd_draft_widgets) des cles qu'elle n'avait PAS changees (comparaison avec la valeur du serveur a chaque clic) ; un onglet Widgets reste ouvert effacait donc deco_bg=0 pose par la page Playlist dans un autre onglet (reproduit avec 2 onglets : brouillon efface au 1er clic) puis son Enregistrer renvoyait l'ancien fond. Maintenant : seules les cles modifiees PAR CETTE PAGE sont ecrites ou effacees (Vseen), le brouillon est relu avant Enregistrer (syncFromDraftW) et un evenement « storage » (autre onglet) met la page a jour. FW_VERSION_NUM 352 -> 353. Test.
+// v352 - 2026-10-15 - safe-modify - LUMINOSITE : l'apercu en direct (curseur de la page Reglages) ne modifie plus screenBrightness (donc plus jamais ecrite dans config.ini par une autre sauvegarde) ; webDmdResume() remet la luminosite reelle ; libelles « MQTT » -> « MQTT/UDP » de la page Wi-Fi ; DUREES PAR DEFAUT des widgets : horloge 60 s, date 10, ephemeride 15, compte a rebours 10, meteo 15 ; BROUILLON PARTAGE des sous-menus (Lieu, Evenements, Couleurs d'horloge, Widgets) : les saisies non enregistrees sont gardees (localStorage) et un seul Enregistrer de n'importe quelle page les envoie toutes ; apercu meteo / ephemeride sans lieu = popup pour en choisir un ; choisir une playlist met le fond en « playlist de GIFs » dans le brouillon (la sauvegarde d'une autre page ne le ramene plus a « widgets seuls »). Reste de la v352 :  - PREMIER LANCEMENT SANS PLAYLIST + COUPLAGE PLAYLIST / FOND : (1) 1er demarrage : le mode web config est TOUJOURS impose ; reglages par defaut proposes si aucune playlist et aucun widget : WIDGETS SEULS + horloge (theme aleatoire) ; boot suivant : mode web config seulement s'il n'y a rien a afficher (widgets seuls sans widget, ou playlist de GIFs sans playlist), l'IP Recalbox n'est plus exigee ; la page Widgets refuse d'enregistrer « widgets seuls » sans widget ; plus de chargement de playlist au boot si widgets seuls ET playlist vide. (2) choisir une playlist (page Playlist) active automatiquement le fond « Playlist de GIFs » ; choisir « Widgets seuls » deselectionne la playlist (memorisee dans playlist_last) ; repasser a « Playlist de GIFs » la reactive (la page Widgets redemarre alors le DMD pour la charger). (3) first_boot passe a 0 des qu'une sauvegarde est complete en widgets seuls. (4) fenetre d'aide de 1re connexion mise a jour. FW_VERSION_NUM 351 -> 352.
+// v351 - 2026-10-15 - safe-modify - INSTALLATION NEUVE : (1) BUG REEL (retour utilisateur, config.ini renomme pour simuler une 1re installation) : writeConfigFlags() ABANDONNAIT quand config.ini etait ABSENT (SD.open en lecture echoue => « lecture impossible ») au lieu de le CREER -> la configuration Wi-Fi de l'AP n'etait jamais ecrite, le DMD restait en mode AP. Maintenant : abandon seulement si le fichier EXISTE mais ne peut pas etre lu ; absent = on part d'un contenu vide et on cree config.ini. (3) la sauvegarde Wi-Fi de la page AP ne dit plus « OK, redemarrage » quand config.ini n'a pas pu etre ecrit (carte SD retiree / absente) : erreur affichee sur la page ET sur le panneau, pas de redemarrage. (2) web_config.h : la liste des reseaux (/scan-wifi) etait VIDE au 1er appel (le scan asynchrone demarre a la 1re requete) -> la page AP et la page Reseau relancent maintenant la requete toutes les 2,5 s (8 essais max) avec « recherche en cours » au lieu d'afficher « aucun reseau ». FW_VERSION_NUM 350 -> 351.
 // v350 - 2026-10-15 - safe-modify - BINAIRES PUBLIES RENOMMES SANS VERSION RecalBoxDMD_app.bin / RecalBoxDMD_merged.bin (OTA_APP_URL dans ota_update.h ; l'ancien RecalBoxDMD_v2.0_app.bin reste publie, meme contenu, pour l'OTA des firmwares 2.44 a 2.64) ; QUIZ : la derniere reponse sur 2 lignes est plus etroite de 8 px (evite le chiffre du decompte, x 119-127 / y 25-31) ; journal « [DECO] qcm reponses : lignes=... largeurs=... » pour verifier l'affichage sans voir la dalle. FW_VERSION_NUM 349 -> 350.
 // v349 - 2026-10-14 - safe-modify - WEB CONFIG : LA PAGE EST SERVIE APRES L'ARRET DES ACTIVITES (demande utilisateur : le mode web config doit decharger ce qui peut l'etre avant d'ouvrir les pages). decoStop() et les 2 boucles de showClock() testent webServer->hasPendingClient() (methode ajoutee au core par apply.ps1, 4e bloc) : une requete web qui attend arrete le widget / l'horloge, qui liberent leurs tampons en sortant ; loop() sert ensuite la page avec le tas complet au lieu de la servir dans la boucle du widget (41-50 Ko libres pendant Sable 2 / Plasma, sous le seuil reseau ~53 Ko = Wi-Fi zombie). Apercus (preview) inchanges. FW_VERSION_NUM 348 -> 349.
 // v348 - 2026-10-14 - safe-modify - BARRE DE MISE A JOUR (cfg.js) : couvre aussi les SCRIPTS RECALBOX / TOOLKIT (lot de scripts installe < lot publie du manifeste -> lien vers le toolkit, Mode 9) en plus du firmware ; deux lignes possibles, sur toutes les pages sauf Reglages. La version du toolkit installe sur le PC n'est pas visible du DMD : l'avis passe par le lot de scripts qu'il installe. FW_VERSION_NUM 347 -> 348.
@@ -5324,7 +5330,9 @@ int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme 
 // BTN_ACT_MAX (= 10, identifiants d'action 0..10, voir btnRunAction()) est defini dans web_config.h
 // v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
 uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
-uint8_t decoDur[DECO_MAX]  = {10, 6, 8, 6, 60, 8, 8, 1, 15, 30, 15};   // v327 : widgets Recalbox : challenge 15 s, recompenses 30 s, sante 15 s   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
+uint8_t decoDur[DECO_MAX]  = {60, 10, 15, 10, 60, 15, 8, 1, 15, 30, 15};   // v352 : horloge 60 s, date 10, ephemeride 15, compte a rebours 10, meteo 15 (ordre = identifiants : 0 horloge, 1 date, 2 ephemeride, 3 compte a rebours, 4 ambiance, 5 meteo, 6 stats, 7 citations, 8-10 Recalbox)
+// (anciennes valeurs : {10, 6, 8, 6, 60, 8, 8, 1, 15, 30, 15})
+//   // v327 : widgets Recalbox : challenge 15 s, recompenses 30 s, sante 15 s   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
 // v315 -- donnees des widgets Recalbox (id 8 challenge, 9 recompenses, 10 sante), recues par UDP « CMD=rbw ARG=<C|R|H>|... » (voir dmd_helpers/dmd_rbwidgets.py) et gardees en RAM
 struct RbwData {
   bool ch, hl; uint8_t nTop, nRw;
@@ -5374,6 +5382,8 @@ static void rbwParse(const String &arg)
   }
 }
 int32_t decoAmbCol[9][2] = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};   // v311 -- couleurs d'ambiance par style (0xRRGGBB, -1 = automatique) : 1 plasma, 2 pluie, 3 etoiles, 4 vie, 5 liquide, 7 sable 2 (2 couleurs), 8 lava lamp (huile, cire)
+String  playlistLast = "";      // v352 -- derniere playlist selectionnee, memorisee quand le fond passe a « widgets seuls » (config.ini : playlist_last)
+bool    g_seenBg = false;         // v352 -- cle WIDGET_BG / DECO_BG presente dans config.ini (sinon : 1er demarrage -> valeurs par defaut)
 bool    decoWidgetsOnly = false;   // v299 -- fond : false = playlist de GIFs, true = WIDGETS SEULS (aucun GIF lu ; les widgets s'enchainent en continu quand rien d'autre n'occupe l'ecran)
 uint8_t decoTrigMode   = 0;   // v269 -- declencheur du cycle : 0 = nombre de GIFs (clockIntervalGifs), 1 = temps ecoule (clockIntervalMin minutes)
 unsigned long g_decoLastMs = 0;      // v269 -- dernier declenchement (mode temps)
@@ -5387,8 +5397,9 @@ float  decoLat = 0.0f, decoLon = 0.0f;   // v273 -- position de l'ephemeride (0,
 String decoQuoteTheme = "";   // v283 -- theme de citations ("" = tous), nom de fichier sans .txt, voir decoQuotePick()
 String decoPlace = "";                    // v273 -- nom affiche (ASCII, 24 car. max)
 String   decoEvName[DECO_EV_COUNT];       // v274 -- evenements du compte a rebours (nom ASCII 14 car. max)
-uint32_t decoEvDate[DECO_EV_COUNT] = {0, 0, 0, 0, 0};   // AAAAMMJJ, 0 = vide
-uint8_t  decoEvYearly[DECO_EV_COUNT] = {0, 0, 0, 0, 0};  // 1 = chaque annee
+uint32_t decoEvDate[DECO_EV_COUNT] = {0};   // AAAAMMJJ, 0 = vide
+uint8_t  decoEvYearly[DECO_EV_COUNT] = {0};  // 1 = chaque annee
+uint8_t  decoEvOn[DECO_EV_COUNT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};   // v353 -- 0 = desactive (nom et date conserves)
 uint8_t  decoAmbStyle = 0;                // v274 -- 0 = aleatoire, 1 plasma, 2 pluie, 3 etoiles, 4 vie
 bool   btnEnabled   = false;
 int    btnPin       = 21;       // brochage RetroPixelLED-Lite : bouton entre GPIO 21 et GND
@@ -5402,7 +5413,7 @@ uint8_t g_btnClockNow = 0;      // v269 -- 1 = sequence widgets maintenant, 2 = 
 int    clockThemeMask     = 0x7FFF;   // v262 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 0x3FF = tous ; 0 / hors plage = tous)
 int    clockIntervalGifs  = 10;      // CLOCK_INTERVAL - nb GIFs entre chaque horloge
 int    clockIntervalMin   = 0;       // CLOCK_INTERVAL_MIN (0=desactive, utilise GIFs)
-int    clockDuration      = 8;       // CLOCK_DURATION - secondes d'affichage
+int    clockDuration      = 60;      // CLOCK_DURATION - secondes d'affichage (v352 : defaut 60 s = widget horloge ; 8 avant)
 unsigned long lastClockMs   = 0;      // millis() de la derniere apparition
 int    clockGifCounter     = 0;      // compteur de GIFs depuis derniere horloge
 bool   clockVisible        = false;  // true pendant l'affichage de l'horloge
@@ -7692,6 +7703,7 @@ void webDmdSetMainMsg(const String &msg)
 
 void webDmdResume()
 {
+  if (display) display->setBrightness8(screenBrightness);   // v352 : fin d'un eventuel apercu de luminosite (le reglage reel n'a jamais ete modifie)
   // Ne redemarre plus l'ESP32 : on quitte simplement le mode config (les
   // ecrans/handlers HTTP restent actifs) et on reprend l'affichage normal.
   // g_sdOpInProgress doit etre remis a false explicitement ici -- avant, un
@@ -7913,10 +7925,12 @@ void writeConfigFlags(const String keys[], const String values[], int count)
   // reste a 0 dans les 2 cas -- readOk distingue "SD.open() a echoue" de
   // "fichier ouvert mais vide", seul le 1er cas est une vraie perte de
   // donnees a eviter).
-  if (!readOk) {
+  // v351 : config.ini ABSENT (installation neuve / fichier renomme) != illisible : on le cree. Abandon seulement si le fichier existe mais n'a pas pu etre lu.
+  if (!readOk && SD.exists("/config.ini")) {
     Serial.println("[CFGWRITE] ABANDON (lecture impossible, ecriture aurait efface le contenu existant)");
     return;
   }
+  if (!readOk) Serial.println("[CFGWRITE] config.ini absent : il sera cree");
   for (int i = 0; i < count; i++) {
     String needle = keys[i] + "=";
     int pos = all.indexOf(needle);
@@ -9468,7 +9482,8 @@ void processPendingMqttCommand()
     // proteger ici (webServer mono-thread).
     // v267 -- apercu d'un widget du decor (arg « w<id> ») : une duree, puis retour a l'ecran de config
     if (cmd.arg.length() > 1 && cmd.arg[0] == 'w') {
-      String wa = cmd.arg.substring(1); int c1 = wa.indexOf(':');
+      String wa = cmd.arg.substring(1); String pLL; { const int at = wa.indexOf('@'); if (at >= 0) { pLL = wa.substring(at + 1); wa = wa.substring(0, at); } }   // v353 : « @lat,lon » = lieu affiche dans la page (brouillon non enregistre), pour l'apercu meteo / ephemeride
+      int c1 = wa.indexOf(':');
       int wid = wa.substring(0, c1 < 0 ? wa.length() : c1).toInt();
       int pStyle = -1, pDur = 0; String pTheme, pLo, pLw; bool pHasTheme = false;   // v275/v283 -- style / duree / theme affiches dans la page (apercu sans enregistrer)
       if (c1 >= 0) { int c2 = wa.indexOf(':', c1 + 1); pStyle = wa.substring(c1 + 1, c2 < 0 ? wa.length() : c2).toInt();
@@ -9481,8 +9496,10 @@ void processPendingMqttCommand()
           if (wid == 4 && pStyle >= 0 && pStyle <= 8) decoAmbStyle = (uint8_t)pStyle;
           if (wid == 7 && pHasTheme) decoQuoteTheme = pTheme;
           const int pSt = (pStyle >= 1 && pStyle <= 8) ? pStyle : 0; const int32_t oldCa = decoAmbCol[pSt][0], oldCb = decoAmbCol[pSt][1]; if (wid == 4 && pSt > 0 && (pLo.length() || pLw.length())) { decoAmbCol[pSt][0] = hexColor(pLo); decoAmbCol[pSt][1] = hexColor(pLw); }   // v311 : couleurs du style apercu, non enregistrees (vide / « - » = auto)
+          const float oldLa = decoLat, oldLo = decoLon; { const int cm = pLL.indexOf(','); if (cm > 0 && (wid == 2 || wid == 5)) { decoLat = pLL.substring(0, cm).toFloat(); decoLon = pLL.substring(cm + 1).toFloat(); } }   // v353 : lieu temporaire, jamais garde
           g_clockPreviewAbort = false;   // v306g : on repart d'un drapeau propre (la requete suivante le levera pour interrompre CET apercu)
           decoRunWidget(wid, true);
+          decoLat = oldLa; decoLon = oldLo;
           decoDur[wid] = oldDur; decoAmbStyle = oldAmb; decoQuoteTheme = oldQ; decoAmbCol[pSt][0] = oldCa; decoAmbCol[pSt][1] = oldCb; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
         g_clockPreviewShown = false;
       }
@@ -11336,6 +11353,7 @@ void loadConfig()
     }
 
     if     (key=="playlist"            &&value.length()) playlistName     =value;
+    else if(key=="playlist_last"       &&value.length()) playlistLast     =value;   // v352
     else if(key=="wifi_enabled")                         wifiEnabled      =(value=="1");
     else if(key=="wifi_ssid")                            wifiSSID         =value;
     else if(key=="wifi_password")                        wifiPassword     =value;
@@ -11578,7 +11596,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 350
+#define FW_VERSION_NUM 353
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
@@ -12524,7 +12542,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("DECO_AMBC_") && line.length() > 12 && line[11] == '_'){ const int n = line[10] - '0'; String v = line.substring(line.indexOf('=') + 1); v.trim(); if (n >= 1 && n <= 8) decoAmbCol[n][(line[12] == 'b') ? 1 : 0] = hexColor(v); }   // v311
         else if(line.startsWith("DECO_LAVA_OIL=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoAmbCol[8][0]=hexColor(v); }   // v300
         else if(line.startsWith("DECO_LAVA_WAX=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoAmbCol[8][1]=hexColor(v); }
-        else if(line.startsWith("DECO_BG=")){ decoWidgetsOnly = (line.substring(line.indexOf('=')+1).toInt() == 1); }   // v299
+        else if(line.startsWith("DECO_BG=")){ decoWidgetsOnly = (line.substring(line.indexOf('=')+1).toInt() == 1); g_seenBg = true; }   // v299
         else if(line.startsWith("DECO_TRIGGER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoTrigMode=(v==1)?1:0; g_decoSeenTrig=true; }   // v269
         else if(line.startsWith("DECO_MAIN_ORDER=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoMainOrder=(v==1)?1:0; }
         else if(line.startsWith("DECO_ADD_MODE=")){ int v=line.substring(line.indexOf('=')+1).toInt(); decoAddMode=(v==1)?1:0; }
@@ -12536,7 +12554,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("DECO_EV_")){
           int eq=line.indexOf('='); int id=line.substring(8,eq).toInt();
           if(eq>0&&id>=1&&id<=DECO_EV_COUNT){ String v=line.substring(eq+1); int a=v.indexOf('|'), b=v.indexOf('|',a+1);
-            if(a>0&&b>a){ decoEvName[id-1]=v.substring(0,a); decoEvDate[id-1]=(uint32_t)v.substring(a+1,b).toInt(); decoEvYearly[id-1]=(v.substring(b+1).toInt()!=0)?1:0; } }
+            if(a>0&&b>a){ decoEvName[id-1]=v.substring(0,a); decoEvDate[id-1]=(uint32_t)v.substring(a+1,b).toInt(); decoEvYearly[id-1]=(v.substring(b+1).toInt()!=0)?1:0; int c4=v.indexOf('|',b+1); decoEvOn[id-1]=(c4>0&&v.substring(c4+1).toInt()==0)?0:1; } }   // v353 : 4e champ = actif (absent = actif)
         }
         // v273 -- decor : position de l'ephemeride
         else if(line.startsWith("DECO_LAT=")){ decoLat=line.substring(line.indexOf('=')+1).toFloat(); }
@@ -12703,7 +12721,20 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   // goto, empechant le test playlistName de jamais s'executer tant qu'il
   // etait vrai ; recalboxIP n'etait lui jamais teste comme condition
   // d'entree nulle part dans ce fichier).
-  bool needWebConfigMode = (playlistName.length()==0) || (recalboxIP.length()==0) || g_firstBoot;
+  // v352 -- PREMIER LANCEMENT sans playlist (installation neuve, config.ini cree par la page AP) : widgets seuls + horloge aleatoire par defaut, pour ne pas rester
+  // bloque sur « choisissez une playlist ». Uniquement si first_boot, AUCUNE cle WIDGET_BG et AUCUNE playlist (une carte preparee par la boite a outils garde sa playlist).
+  bool anyWidget = false;   // v352 : au moins un widget actif (horloge comprise ; id 6 retire)
+  for (int i = 0; i < DECO_ITEM_COUNT; i++) if (i != 6 && decoMode[i] != 0) anyWidget = true;
+  // Valeurs par DEFAUT (reglages proposes dans les pages ; le mode web config reste de toute facon impose au 1er demarrage). Critere : 1er demarrage, aucune playlist ET RIEN a afficher (aucun widget actif, y compris quand config.ini porte deja des cles WIDGET_* a zero ecrites par une sauvegarde de page).
+  if (g_firstBoot && playlistName.length() == 0 && !anyWidget) {
+    decoWidgetsOnly = true; decoMode[0] = 1; clockEnabled = true; anyWidget = true;
+    // durees par defaut (un config.ini ecrit par une version anterieure peut porter les anciennes) : horloge 60 s, date 10, ephemeride 15, compte a rebours 10, meteo 15
+    decoDur[0] = 60; decoDur[1] = 10; decoDur[2] = 15; decoDur[3] = 10; decoDur[5] = 15; clockDuration = decoDur[0];
+    Serial.println("[BOOT] 1er demarrage sans playlist ni widget : widgets seuls + horloge (theme aleatoire) par defaut");
+  }
+  // v352 -- REGLE DE BOOT (decision utilisateur) : 1er demarrage = TOUJOURS le mode web config (reglage impose, sans delai) ; ensuite le mode web config n'est impose que s'il n'y a RIEN a afficher :
+  //   fond « widgets seuls » + aucun widget selectionne, ou fond « playlist de GIFs » + aucune playlist. Widgets seuls + 1 widget = boot normal ; playlist de GIFs + 1 playlist = boot normal (l'IP Recalbox n'est plus exigee).
+  bool needWebConfigMode = g_firstBoot || (decoWidgetsOnly ? !anyWidget : (playlistName.length() == 0));
 
   // Invite l'utilisateur a ouvrir la page web. Message choisi selon
   // l'etat REEL de connexion (bug corrige 2026-08-05) : ce bloc s'execute
@@ -12843,7 +12874,10 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   // playlistName ne change jamais entre les deux, ce bloc ne pouvait
   // donc plus jamais s'executer.
 
-  {
+  if (decoWidgetsOnly && playlistName.length() == 0) {   // v352 -- widgets seuls sans playlist : rien a charger, aucun GIF
+    Serial.println("[BOOT] widgets seuls sans playlist : aucun GIF a charger");
+    currentMode = MODE_BLACK;
+  } else {
     Serial.println("[PLAYLIST] sig compute start t=" + String(millis()));
     uint32_t curSig=computeFileHash(playlistSourcePath);
     Serial.println("[PLAYLIST] sig compute done t=" + String(millis()) + " curSig=" + String(curSig));
@@ -13169,7 +13203,7 @@ static bool decoPickEvent(int &idx, long &days, int &ey, int &em, int &ed)
   const long today = decoJdn(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
   long best = -1; idx = -1;
   for (int i = 0; i < DECO_EV_COUNT; i++) {
-    if (!decoEvDate[i]) continue;
+    if (!decoEvDate[i] || !decoEvOn[i]) continue;   // v353 : desactive = ignore
     int y = (int)(decoEvDate[i] / 10000), m = (int)((decoEvDate[i] / 100) % 100), d = (int)(decoEvDate[i] % 100);
     if (decoEvYearly[i]) {
       y = t.tm_year + 1900;
@@ -13748,8 +13782,8 @@ static bool decoRunAmbiance(bool preview)
 // ============ v276 -- Widget METEO (id 5) : Open-Meteo en HTTP simple (sans cle, sans TLS), position = page Lieu ============
 // Une requete GET d'environ 740 octets (JSON ~580 o) toutes les 30 min au plus, faite au debut du widget (ecran « METEO... »),
 // bornee a ~3,5 s ; echec = on garde la derniere valeur (valable 3 h), sinon le widget est saute. Aucun tampon dynamique.
-struct DecoWx { bool valid; float temp, tmax, tmin; int code; bool day; unsigned long fetchedMs; };
-static DecoWx s_wx = {false, 0, 0, 0, 0, true, 0};
+struct DecoWx { bool valid; float temp, tmax, tmin; int code; bool day; unsigned long fetchedMs; float lat, lon; };   // v353 : lat/lon = lieu des valeurs gardees
+static DecoWx s_wx = {false, 0, 0, 0, 0, true, 0, 0, 0};
 static unsigned long s_wxLastTry = 0; static bool s_wxTried = false;
 
 static bool decoJsonNum(const char *from, const char *key, double &out)
@@ -13792,7 +13826,7 @@ static bool decoWeatherFetch()
     Serial.println("[WX] reponse inexploitable (" + String((unsigned)n) + " o, " + String(millis() - t0) + " ms)");
     return false;
   }
-  s_wx.temp = (float)t; s_wx.code = (int)wc; s_wx.day = (id != 0); s_wx.tmax = (float)mx; s_wx.tmin = (float)mn; s_wx.fetchedMs = millis(); s_wx.valid = true;
+  s_wx.temp = (float)t; s_wx.code = (int)wc; s_wx.day = (id != 0); s_wx.tmax = (float)mx; s_wx.tmin = (float)mn; s_wx.fetchedMs = millis(); s_wx.lat = decoLat; s_wx.lon = decoLon; s_wx.valid = true;
   Serial.println("[WX] OK " + String(t, 1) + " C code=" + String((int)wc) + " " + String(mn, 0) + "/" + String(mx, 0) + " (" + String((unsigned)n) + " o, " + String(millis() - t0) + " ms, maxalloc avant=" + String(maxA) + " apres=" + String(ESP.getMaxAllocHeap()) + ")");
   return true;
 }
@@ -14655,7 +14689,7 @@ static void skyTri(Adafruit_GFX &g, int x, int y, bool up, uint16_t col)   // pe
   else    { g.fillTriangle(x + 1, y + 1, x + 7, y + 1, x + 4, y + 7, 0); g.fillTriangle(x, y, x + 6, y, x + 3, y + 6, col); }
 }
 // -- compte a rebours --
-struct SkyCdCtx { long days; char name[16]; char ds[8]; };
+struct SkyCdCtx { long days; char name[44]; char ds[8]; };   // v353 : nom jusqu'a 40 car. (defile au-dela de 14)
 struct CdPt { float x, y, vx, vy; uint8_t life; uint16_t col; };
 static CdPt *s_cdPts = nullptr; static int s_cdNextBurst = 8;   // v339 : alloue au 1er affichage, libere par decoScratchRelease() (0,8 Ko de statique en moins)
 static void skyCountFg(Adafruit_GFX &g, int f, void *ctx)
@@ -14664,7 +14698,9 @@ static void skyCountFg(Adafruit_GFX &g, int f, void *ctx)
   if (!s_cdPts) s_cdPts = (CdPt *)calloc(40, sizeof(CdPt));
   if (!s_cdPts) return;
   if (f == 0 && g_skyPass == 0) { for (int i = 0; i < 40; i++) s_cdPts[i].life = 0; s_cdNextBurst = 8; }
-  skyText(g, 3, 1, 1, display->color565(240, 240, 245), c->name);
+  { const int nl = (int)strlen(c->name), plW = nl * 6, winW = 84;   // v353 : 14 car. visibles ; au-dela le nom defile (ping-pong, comme le lieu de la meteo)
+    if (plW <= winW) skyText(g, 3, 1, 1, display->color565(240, 240, 245), c->name);
+    else { const int span = plW - winW, hold = 14, cyc = 2 * (span * 2 + hold); int t = f % cyc, off; if (t < hold) off = 0; else if (t < hold + span * 2) off = (t - hold) / 2; else if (t < 2 * hold + span * 2) off = span; else off = span - (t - 2 * hold - span * 2) / 2; if (off < 0) off = 0; skyTextWin(g, 3, 3 + winW, off, 1, display->color565(240, 240, 245), c->name); } }
   skyText(g, 125 - 5 * 6, 1, 1, display->color565(190, 190, 205), c->ds);
   if (c->days <= 1) {
     const char *w = (c->days == 0) ? (en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI") : (en ? "TOMORROW" : es ? "MANANA" : "DEMAIN");
@@ -14900,7 +14936,7 @@ static bool decoRunWidgetImpl(int id, bool preview)
   if (id == 3) {
     int idx, ey, em, ed; long days;
     if (!decoPickEvent(idx, days, ey, em, ed)) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
-    static SkyCdCtx cc; cc.days = days; String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 14) nm = nm.substring(0, 14); strncpy(cc.name, nm.c_str(), sizeof(cc.name) - 1); cc.name[sizeof(cc.name) - 1] = 0;
+    static SkyCdCtx cc; cc.days = days; String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 40) nm = nm.substring(0, 40); strncpy(cc.name, nm.c_str(), sizeof(cc.name) - 1); cc.name[sizeof(cc.name) - 1] = 0;
     if (uiLanguage == "en") snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", em, ed); else snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", ed, em);
     Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
     return skyOrSkip("compte a rebours", (unsigned long)decoDur[3] * 1000UL, decoSkyClass(), skyCountFg, &cc);
@@ -14921,8 +14957,10 @@ static bool decoRunWidgetImpl(int id, bool preview)
   if (id == 6) return true;   // v321 : widget « Statistiques Recalbox » RETIRE (decision utilisateur) : l'identifiant reste reserve, jamais joue
   if (id == 5) {
     if (decoLat == 0.0f && decoLon == 0.0f) { Serial.println("[DECO] meteo : position non definie (page Lieu), widget saute"); return true; }
+    const bool moved = s_wx.valid && (fabsf(s_wx.lat - decoLat) > 0.005f || fabsf(s_wx.lon - decoLon) > 0.005f);   // v353 : autre lieu = valeurs gardees inutilisables (temperature identique quel que soit le lieu)
+    if (moved) s_wx.valid = false;
     const bool stale = !s_wx.valid || (millis() - s_wx.fetchedMs) > 30UL * 60000UL;
-    if (stale && (preview || !s_wxTried || (millis() - s_wxLastTry) > 120000UL)) {   // apres un echec : pas de nouvel essai avant 2 min (sauf apercu)
+    if (stale && (preview || moved || !s_wxTried || (millis() - s_wxLastTry) > 120000UL)) {   // apres un echec : pas de nouvel essai avant 2 min (sauf apercu)
       display->clearScreen(); display->setTextWrap(false); display->setTextSize(1); display->setTextColor(display->color565(150, 150, 150));
       display->setCursor(40, 12); display->print("METEO...");
       decoWeatherFetch();
