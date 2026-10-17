@@ -52,9 +52,18 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     var onSet = location.pathname === '/config/settings';   /* la page Reglages a ses propres avis firmware / scripts : seul l'avis toolkit s'y ajoute */
     var lg = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); if (!TXT.fw[lg]) lg = 'fr';
     var cur = String((d && d.fw_version) || ''), items = [];
-    if (!onSet && vnum(cur) > 0 && vnum(latest) > vnum(cur)) items.push({ t: TXT.fw[lg].replace('{v}', latest).replace('{c}', cur), h: '/config/settings', b: false });
+    var fwNew = vnum(cur) > 0 && vnum(latest) > vnum(cur);
+    if (!onSet && fwNew) items.push({ t: TXT.fw[lg].replace('{v}', latest).replace('{c}', cur), h: '/config/settings', b: false });
     var sl = parseInt(scrLatest, 10) || 0, sc = String((d && d.scripts_bundle) || ''), age = parseInt((d && d.rb_age) || '0', 10) || 0;
     var have = sc !== '' ? parseInt(sc, 10) : (age >= 90 ? 0 : -1);
+    /* v356 : pastille « Mise a jour » sur chaque lien vers Reglages (bouton de l'accueil, menu des pages) : pseudo-element CSS (texte selon html[lang]) : survit au changement de langue (innerHTML reecrit) */
+    if (!onSet && (fwNew || (sl > 0 && have >= 0 && have < sl))) {
+      var badge = function () {
+        if (!document.getElementById('cfgBadgeCss')) { var st = document.createElement('style'); st.id = 'cfgBadgeCss'; st.textContent = 'a[data-upd]::after{content:"\\2B06  Mise \\E0  jour";display:inline-block;margin-left:8px;padding:1px 7px;border-radius:10px;background:#ffb04a;color:#3a2200;font:700 11px "Segoe UI",Tahoma,sans-serif;white-space:nowrap;vertical-align:middle}html[lang=en] a[data-upd]::after{content:"\\2B06  Update"}html[lang=es] a[data-upd]::after{content:"\\2B06  Actualizaci\\F3 n"}'; document.head.appendChild(st); }
+        var ls = document.querySelectorAll('a[href="/config/settings"]'); for (var i = 0; i < ls.length; i++) if (!ls[i].closest('#cfgFwBar')) ls[i].setAttribute('data-upd', '1');
+      };
+      if (document.body) badge(); else document.addEventListener('DOMContentLoaded', badge);
+    }
     if (!onSet && sl > 0 && have >= 0 && have < sl) items.push({ t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true });
     var tkn = parseInt(tkLatest, 10) || 0, tks = 0; try { tks = parseInt(localStorage.getItem(TKS) || '0', 10) || 0; } catch (e) {}
     if (tkn > 0 && tkn > tks) items.push({ t: TXT.tk[lg].replace('{v}', tkn), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true, tk: tkn });
