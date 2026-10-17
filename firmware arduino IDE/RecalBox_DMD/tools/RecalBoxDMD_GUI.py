@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v123
 #
+# v124 - 2026-10-16 - safe-modify - AVIS DE MISE A JOUR (toolkit / firmware / scripts / themes) : tous passent par la fenetre a boutons nommes (_ask_update_choice, plus de question oui/non separee) ; lien « Notes de version » (FR/EN/ES) ouvrant le CHANGELOG GitHub et, au SURVOL, bulle avec le texte des dernieres entrees (lu en arriere-plan, interroge depuis le fil Tk) ; avis « scripts seuls » = meme fenetre, bouton OK.
 # v123 - 2026-10-15 - safe-modify - INFOBULLES D'APERCU sur les modes de la categorie « Download from GitHub » (survol, ~0,4 s) : Mode 15 = les apercus des themes de citations (les memes que la question du Mode 1), Mode 2 = 6 logos de systemes (_defaults), Mode 11 = image de 6 GIFs du pack, Mode 13 = le logo SNES de chacun des themes du paquet (liste de la fenetre des themes, Mode 12). Telechargement en arriere-plan, resultat mis en cache ; message « Chargement… » / « Apercu indisponible » fr/en/es.
 # v122 - 2026-10-15 - safe-modify - MODE 15 : a la fin de l'installation, popup de RESULTAT (nombre de themes copies, liste, dossier de la carte SD, echecs, sauvegardes) au lieu d'un simple texte discret ; le bouton affiche « Installation en cours… » et la progression pendant la copie ; textes fr/en/es.
 # v121 - 2026-10-15 - safe-modify - ONGLET AVANCE : le bouton Quitter sortait de la zone d'affichage quand la categorie « DOWNLOAD FROM GITHUB » (4 modes depuis le Mode 15) ou « IMAGES TOOLS » etait depliee (hauteur requise de la colonne gauche 549 / 519 px pour 503 disponibles a 1100x750, echelle Tk 1.33) : espacements verticaux resserres (en-tetes de categorie, radios, cadre du dossier, Demarrer, Quitter) -> toutes les categories tiennent (mesure par harnais, voir DECISIONS.md).
@@ -11700,8 +11701,7 @@ class RetroBoxLEDGui:
             actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
         if want_q:
             actions.append((S[18], self._open_quotes_window))
-        if len(actions) == 1:
-            lines.append(S[19] if want_q else (S[3] if want_tk else S[4]))         # une seule action : question oui/non comme avant
+        # v124 : tous les avis passent par la fenetre a boutons nommes (lien « Notes de version » + changelog au survol) ; plus de question oui/non separee
         # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
         if want_tk:
             prefs.set("update_notified_toolkit", tk_latest)
@@ -11712,20 +11712,15 @@ class RetroBoxLEDGui:
         if want_q:
             prefs.set("quotes_rev_seen", str(q_latest))
         try:
-            if len(actions) > 1:
-                k = self._ask_update_choice(S[0], "\n\n".join(lines), [a[0] for a in actions], S[16])
-                if k is not None:
-                    actions[k][1]()
-            elif actions:
-                if messagebox.askyesno(S[0], "\n\n".join(lines), parent=self.root):
-                    actions[0][1]()
-            else:
-                messagebox.showinfo(S[0], "\n\n".join(lines), parent=self.root)   # scripts seuls : information, rien a telecharger
+            k = self._ask_update_choice(S[0], "\n\n".join(lines), [a[0] for a in actions], S[16] if actions else "OK", notes_lang=lang)   # scripts seuls : information, rien a telecharger (bouton « OK »)
+            if k is not None:
+                actions[k][1]()
         except Exception:
             pass
 
-    def _ask_update_choice(self, title: str, text: str, labels: list, later: str):
-        """v106 : fenetre modale a boutons NOMMES (un par action) + « Plus tard ». Retourne l'indice du bouton choisi, ou None (Plus tard / fermeture)."""
+    def _ask_update_choice(self, title: str, text: str, labels: list, later: str, notes_lang: str = ""):
+        """v106 : fenetre modale a boutons NOMMES (un par action) + « Plus tard ». Retourne l'indice du bouton choisi, ou None (Plus tard / fermeture).
+        v124 : notes_lang (fr/en/es) ajoute le lien « Notes de version » ; au survol, le texte des dernieres entrees du CHANGELOG s'affiche dans une bulle."""
         c = self._theme_colors()
         bg = c.get("bg_main", "#F3F3F3"); fg = c.get("fg_text", "#000000")
         bg_action = c.get("bg_button_action", "#FFD400"); bg_normal = c.get("bg_button_normal", "#FFFFFF")
@@ -11736,8 +11731,75 @@ class RetroBoxLEDGui:
         choice = {"k": None}
 
         def _pick(k):
+            _tip_hide()
             choice["k"] = k
             win.destroy()
+        tip = {"w": None, "txt": None, "busy": False}
+
+        def _tip_hide(_e=None):
+            if tip["w"] is not None:
+                try:
+                    tip["w"].destroy()
+                except tk.TclError:
+                    pass
+                tip["w"] = None
+
+        def _tip_draw(widget):
+            _tip_hide()
+            try:
+                t = tk.Toplevel(win)
+                t.wm_overrideredirect(True)
+                tk.Label(t, text=tip["txt"] or "…", bg="#101a33", fg="#eeeeee", justify="left", anchor="w", bd=1, relief="solid", padx=10, pady=8,
+                         font=("TkDefaultFont", 9), wraplength=_dpi_px(560)).pack()
+                t.update_idletasks()
+                x = widget.winfo_rootx(); y = widget.winfo_rooty() + widget.winfo_height() + 4
+                sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+                x = max(8, min(x, sw - t.winfo_width() - 8))
+                if y + t.winfo_height() > sh - 8:
+                    y = max(8, widget.winfo_rooty() - t.winfo_height() - 4)
+                t.wm_geometry(f"+{x}+{y}")
+                tip["w"] = t
+            except tk.TclError:
+                tip["w"] = None
+
+        def _tip_show(widget):
+            if tip["txt"] is not None:
+                _tip_draw(widget)
+                return
+            _tip_draw(widget)
+            if tip["busy"]:
+                return
+            tip["busy"] = True
+
+            def _w():
+                txt = ""
+                try:
+                    txt = self.tkmod.fetch_changelog_text(notes_lang) or ""
+                except Exception:
+                    txt = ""
+                tip["txt"] = txt
+                tip["busy"] = False
+            threading.Thread(target=_w, daemon=True).start()
+
+            def _poll():     # interrogation depuis le fil Tk (after() depuis un autre fil n'est pas fiable)
+                try:
+                    if not win.winfo_exists():
+                        return
+                    if tip["busy"]:
+                        win.after(150, _poll)
+                    elif tip["w"] is not None:
+                        _tip_draw(widget) if tip["txt"] else _tip_hide()
+                except tk.TclError:
+                    pass
+            win.after(150, _poll)
+        if notes_lang in ("fr", "en", "es"):
+            import webbrowser
+            lk = tk.Label(body, text={"fr": "Notes de version", "en": "Release notes", "es": "Notas de versión"}[notes_lang], bg=bg, fg="#2a6fd6",
+                          cursor="hand2", font=("TkDefaultFont", 10, "underline"))
+            lk.pack(anchor="w", pady=(0, 12))
+            lk.bind("<Button-1>", lambda _e: webbrowser.open(self.tkmod.changelog_url(notes_lang)))
+            lk.bind("<Enter>", lambda _e: _tip_show(lk))
+            lk.bind("<Leave>", _tip_hide)
         for i, lab in enumerate(labels):
             tk.Button(body, text=lab, bg=(bg_action if i == 0 else bg_normal), fg=("#000000" if i == 0 else fg), bd=2, relief="solid", padx=10, pady=6,
                       font=("TkDefaultFont", 10, "bold"), command=lambda k=i: _pick(k)).pack(fill="x", pady=(0, 6))

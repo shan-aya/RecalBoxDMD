@@ -17,6 +17,36 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     fw: { fr: 'Mise à jour du firmware disponible : v{v} (v{c} installée) — ouvrir Réglages', en: 'Firmware update available: v{v} (v{c} installed) — open Settings', es: 'Actualización de firmware disponible: v{v} (v{c} instalada) — abrir Ajustes' },
     sc: { fr: 'Mise à jour des scripts Recalbox disponible : lot {v} (lot {c} installé) — télécharger le toolkit puis lancer le Mode 9', en: 'Recalbox scripts update available: bundle {v} (bundle {c} installed) — download the toolkit, then run Mode 9', es: 'Actualización de los scripts de Recalbox disponible: lote {v} (lote {c} instalado) — descargar el toolkit y ejecutar el Modo 9' }
   };
+  /* v353 : lien vers les notes de version (CHANGELOG dans la langue de la page) a cote de chaque avis de mise a jour ; l'adresse s'affiche aussi au survol */
+  var CL = { fr: ['Notes de version', '.fr'], en: ['Release notes', ''], es: ['Notas de versión', '.es'] };
+  function clLang() { var l = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); return CL[l] ? l : 'fr'; }
+  function clUrl() { return 'https://github.com/shan-aya/RecalBoxDMD/blob/main/CHANGELOG' + CL[clLang()][1] + '.md'; }
+  window.cfgNotes = function () { return '<a class="cfgcl" href="' + clUrl() + '" target="_blank" rel="noopener">' + CL[clLang()][0] + '</a>'; };
+  /* survol : le TEXTE du changelog (dernieres entrees, mise en forme retiree) s'affiche dans une bulle ; lu une fois sur GitHub (raw) par le navigateur, hors ligne : silence */
+  var clTxt = {}, clTip = null;
+  function clParse(md) {
+    var parts = md.replace(/\r/g, '').split(/^## /m).slice(1), out = '', i;
+    for (i = 0; i < parts.length && out.length < 1300; i++) {
+      var s = parts[i].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`|\*/g, '').replace(/^- /gm, '• ').replace(/\n{3,}/g, '\n\n').trim();
+      out += (out ? '\n\n' : '') + s;
+    }
+    return out.length > 1500 ? out.substring(0, 1500).replace(/\s+\S*$/, '') + ' …' : out;
+  }
+  function clShow(el) {
+    var lg = clLang();
+    var put = function (t) {
+      if (!clTip) { clTip = document.createElement('div'); clTip.style.cssText = 'position:fixed;z-index:100001;max-width:min(560px,92vw);max-height:70vh;overflow:hidden;background:#101a33;color:#eee;border:1px solid #8ab4f8;border-radius:8px;padding:10px 12px;font:12px/1.45 "Segoe UI",Tahoma,sans-serif;white-space:pre-wrap;text-align:left;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5)'; document.body.appendChild(clTip); }
+      clTip.textContent = t; clTip.style.display = 'block';
+      var r = el.getBoundingClientRect(), w = clTip.offsetWidth, h = clTip.offsetHeight;
+      clTip.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+      clTip.style.top = (r.bottom + h + 12 < window.innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+    };
+    if (clTxt[lg]) { put(clTxt[lg]); return; }
+    put('…');
+    fetch('https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/CHANGELOG' + CL[lg][1] + '.md').then(function (r) { return r.text(); }).then(function (m) { clTxt[lg] = clParse(m); if (clTip && clTip.style.display === 'block') put(clTxt[lg]); }).catch(function () { if (clTip) clTip.style.display = 'none'; });
+  }
+  document.addEventListener('mouseover', function (e) { var t = e.target && e.target.closest ? e.target.closest('.cfgcl') : null; if (t) clShow(t); });
+  document.addEventListener('mouseout', function (e) { var t = e.target && e.target.closest ? e.target.closest('.cfgcl') : null; if (t && clTip) clTip.style.display = 'none'; });
   function updBar(d, latest, scrLatest) {
     if (location.pathname === '/config/settings') return;
     var lg = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); if (!TXT.fw[lg]) lg = 'fr';
@@ -30,9 +60,11 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
       if (document.getElementById('cfgFwBar') || !document.body) return;
       var w = document.createElement('div'); w.id = 'cfgFwBar'; w.style.cssText = 'margin:0 0 10px';
       items.forEach(function (it) {
-        var a = document.createElement('a'); a.href = it.h; if (it.b) { a.target = '_blank'; a.rel = 'noopener'; } a.textContent = it.t;
-        a.style.cssText = 'display:block;text-align:center;background:#7a4a12;color:#ffcf8a;font:700 13px "Segoe UI",Tahoma,sans-serif;padding:8px 10px;margin:0 0 4px;border-radius:8px;text-decoration:none';
-        w.appendChild(a);
+        var r = document.createElement('div'), a = document.createElement('a'), n = document.createElement('a');
+        a.href = it.h; if (it.b) { a.target = '_blank'; a.rel = 'noopener'; } a.textContent = it.t; a.style.cssText = 'color:inherit;text-decoration:none';
+        n.href = clUrl(); n.target = '_blank'; n.rel = 'noopener'; n.className = 'cfgcl'; n.textContent = CL[clLang()][0]; n.style.cssText = 'color:inherit;text-decoration:underline;display:block;margin-top:3px';
+        r.style.cssText = 'text-align:center;background:#7a4a12;color:#ffcf8a;font:700 13px "Segoe UI",Tahoma,sans-serif;padding:8px 10px;margin:0 0 4px;border-radius:8px';
+        r.appendChild(a); r.appendChild(n); w.appendChild(r);
       });
       document.body.insertBefore(w, document.body.firstChild);
     };

@@ -996,7 +996,7 @@ extern bool   btnEnabled;
 // v85 -- decor : identifiants 0 = horloge, 1.. = widgets ; mode 0 off / 1 a la place de l'horloge / 2 en plus (RecalBox_DMD.ino, runDecoSequence())
 #define DECO_MAX 11
 #define DECO_ITEM_COUNT 11
-#define DECO_EV_COUNT 5     // v92 -- evenements du compte a rebours
+#define DECO_EV_COUNT 10    // v92 -- evenements du compte a rebours (5 jusqu'en v352 ; 10 depuis v353)
 extern uint8_t decoMode[DECO_MAX];
 extern uint8_t decoDur[DECO_MAX];
 extern String playlistLast;   // v352
@@ -1054,6 +1054,7 @@ static String quoteSlug(const String &in)
 extern String decoEvName[DECO_EV_COUNT];     // v92
 extern uint32_t decoEvDate[DECO_EV_COUNT];   // YYYYMMDD, 0 = vide
 extern uint8_t decoEvYearly[DECO_EV_COUNT];
+extern uint8_t decoEvOn[DECO_EV_COUNT];       // v353 : 0 = evenement desactive (conserve, non affiche)
 extern uint8_t decoAmbStyle;                 // 0 = aleatoire, 1 plasma, 2 pluie, 3 etoiles, 4 vie
 extern int    btnPin, btnActShort, btnActDouble, btnActLong, btnActVLong, btnLongMs, btnVLongMs;
 // v104 -- extern scoreEnabled/scoreIntervalSec/scoreDuration/gameInfoEnabled/
@@ -1472,11 +1473,11 @@ function renderFw(){
   var sn=document.getElementById('scrNew');
   var fwNewer=vnum(_fwCur)>0&&vnum(_fwLatest)>vnum(_fwCur);
   if(_otaBusy)return;
-  if(fwNewer){nw.innerHTML=tr('fw_new').replace('{v}',_fwLatest)+'<br><button type="button" id="otaBtn" class="otabtn" onclick="startOta()">'+tr('fw_ota_btn')+'</button><a href="https://shan-aya.github.io/RecalBoxDMD/install/" target="_blank" rel="noopener">'+tr('fw_usb')+'</a><div id="otaState"></div>'+tr('fw_after');nw.style.display='block';}
+  if(fwNewer){nw.innerHTML=tr('fw_new').replace('{v}',_fwLatest)+'<br><button type="button" id="otaBtn" class="otabtn" onclick="startOta()">'+tr('fw_ota_btn')+'</button><a href="https://shan-aya.github.io/RecalBoxDMD/install/" target="_blank" rel="noopener">'+tr('fw_usb')+'</a><div id="otaState"></div>'+tr('fw_after')+'<br>'+cfgNotes();nw.style.display='block';}
   else{nw.style.display='none';}
   // scripts Recalbox : version annoncee par dmd_udp_resync (vide = anciens scripts si la Recalbox parle depuis >= 90 s, sinon inconnue -> pas d'avis) ; avis seul si le firmware est a jour (sinon la consigne Mode 9 est deja ci-dessus)
   var latest=parseInt(_scrLatest,10)||0,have=_scrCur!==''?parseInt(_scrCur,10):(_rbAge>=90?0:-1);
-  if(sn){if(!fwNewer&&latest>0&&have>=0&&have<latest){sn.innerHTML=tr('scr_new')+' &ndash; <a href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener">'+tr('scr_dl')+'</a>';sn.style.display='block';}else{sn.style.display='none';}}
+  if(sn){if(!fwNewer&&latest>0&&have>=0&&have<latest){sn.innerHTML=tr('scr_new')+' &ndash; <a href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener">'+tr('scr_dl')+'</a> &ndash; '+cfgNotes();sn.style.display='block';}else{sn.style.display='none';}}
 }
 // Verification faite par le navigateur (le DMD n'a pas besoin d'Internet) ; hors ligne / erreur : silence.
 function checkFwOnline(){
@@ -3434,11 +3435,11 @@ body{position:relative}
 <div id="msg" class="msg"></div>
 <script>
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Événements',h1:'Événements',intro:'Jusqu\'à 5 événements pour le compte à rebours : le DMD affiche celui qui arrive le plus tôt (« J-12 », « DEMAIN », « AUJOURD\'HUI »). « Chaque année » le répète à la même date (anniversaire, Noël…).',lbl_name:'Nom',lbl_date:'Date',lbl_yearly:'Chaque année',ph_name:'NOM (14 caractères)',pre_lbl:'Date prédéfinie',pre_add:'Ajouter',pre_full:'Aucune ligne libre : videz-en une.',grp_fr:'France',grp_en:'Royaume-Uni / États-Unis',grp_es:'Espagne',back:'Retour aux widgets',load_err:'Impossible de charger la config'},
-en:{title:'RecalBox DMD - Events',h1:'Events',intro:'Up to 5 events for the countdown: the DMD shows the soonest one (« 12 DAYS », « TOMORROW », « TODAY »). « Every year » repeats it on the same date (birthday, Christmas…).',lbl_name:'Name',lbl_date:'Date',lbl_yearly:'Every year',ph_name:'NAME (14 characters)',pre_lbl:'Preset date',pre_add:'Add',pre_full:'No free row: clear one.',grp_fr:'France',grp_en:'United Kingdom / USA',grp_es:'Spain',back:'Back to widgets',load_err:'Unable to load config'},
-es:{title:'RecalBox DMD - Eventos',h1:'Eventos',intro:'Hasta 5 eventos para la cuenta atrás: el DMD muestra el más próximo (« 12 DIAS », « MANANA », « HOY »). « Cada año » lo repite en la misma fecha (cumpleaños, Navidad…).',lbl_name:'Nombre',lbl_date:'Fecha',lbl_yearly:'Cada año',ph_name:'NOMBRE (14 caracteres)',pre_lbl:'Fecha predefinida',pre_add:'Añadir',pre_full:'Ninguna fila libre: vacíe una.',grp_fr:'Francia',grp_en:'Reino Unido / EE.UU.',grp_es:'España',back:'Volver a los widgets',load_err:'No se pudo cargar la configuración'}
+fr:{title:'RecalBox DMD - Événements',h1:'Événements',intro:'Jusqu\'à 10 événements pour le compte à rebours : le DMD affiche celui qui arrive le plus tôt (« J-12 », « DEMAIN », « AUJOURD\'HUI »). « Chaque année » le répète à la même date (anniversaire, Noël…). Décochez « Actif » pour mettre un événement en veille sans l\'effacer. Un nom de plus de 14 caractères défile.',lbl_name:'Nom',lbl_date:'Date',lbl_yearly:'Chaque année',lbl_on:'Actif',ph_name:'NOM (14 car. sans défilement)',pre_lbl:'Date prédéfinie',pre_add:'Ajouter',pre_full:'Aucune ligne libre : videz-en une.',grp_fr:'France',grp_en:'Royaume-Uni / États-Unis',grp_es:'Espagne',back:'Retour aux widgets',load_err:'Impossible de charger la config'},
+en:{title:'RecalBox DMD - Events',h1:'Events',intro:'Up to 10 events for the countdown: the DMD shows the soonest one (« 12 DAYS », « TOMORROW », « TODAY »). « Every year » repeats it on the same date (birthday, Christmas…). Untick « Active » to pause an event without deleting it. A name longer than 14 characters scrolls.',lbl_name:'Name',lbl_date:'Date',lbl_yearly:'Every year',lbl_on:'Active',ph_name:'NAME (14 chars, no scrolling)',pre_lbl:'Preset date',pre_add:'Add',pre_full:'No free row: clear one.',grp_fr:'France',grp_en:'United Kingdom / USA',grp_es:'Spain',back:'Back to widgets',load_err:'Unable to load config'},
+es:{title:'RecalBox DMD - Eventos',h1:'Eventos',intro:'Hasta 10 eventos para la cuenta atrás: el DMD muestra el más próximo (« 12 DIAS », « MANANA », « HOY »). « Cada año » lo repite en la misma fecha (cumpleaños, Navidad…). Desmarque « Activo » para pausar un evento sin borrarlo. Un nombre de más de 14 caracteres se desplaza.',lbl_name:'Nombre',lbl_date:'Fecha',lbl_yearly:'Cada año',lbl_on:'Activo',ph_name:'NOMBRE (14 car. sin desplazamiento)',pre_lbl:'Fecha predefinida',pre_add:'Añadir',pre_full:'Ninguna fila libre: vacíe una.',grp_fr:'Francia',grp_en:'Reino Unido / EE.UU.',grp_es:'España',back:'Volver a los widgets',load_err:'No se pudo cargar la configuración'}
 };
-const N=5;
+const N=10;
 let currentLang='fr',E=[];
 function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
 function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
@@ -3450,12 +3451,15 @@ function msg(t,ok){msgLocal(t,ok);fetch('/dmd-pause',{method:'POST',body:new URL
 function build(){
   const box=$('evbox');box.innerHTML='';
   for(let i=0;i<N;i++){
-    const r=document.createElement('div');r.className='row';
-    const n=document.createElement('input');n.type='text';n.maxLength=14;n.placeholder=tr('ph_name');n.value=E[i].n;n.style.minWidth='140px';n.oninput=function(){E[i].n=n.value;};r.appendChild(n);
+    const r=document.createElement('div');r.className='row';r.style.flexWrap='wrap';
+    const n=document.createElement('input');n.type='text';n.maxLength=40;n.placeholder=tr('ph_name');n.value=E[i].n;n.style.minWidth='140px';n.oninput=function(){E[i].n=n.value;};r.appendChild(n);
     const d=document.createElement('input');d.type='date';d.value=E[i].d;d.style.cssText='margin-left:6px;min-width:140px';d.oninput=function(){E[i].d=d.value;};r.appendChild(d);
     const l=document.createElement('label');l.style.cssText='flex:0 0 auto;margin-left:8px;display:inline-flex;align-items:center;gap:4px;color:#eee';
     const c=document.createElement('input');c.type='checkbox';c.checked=E[i].y;c.style.cssText='flex:0 0 18px;width:18px;height:18px;min-width:0';c.onchange=function(){E[i].y=c.checked;};
     l.appendChild(c);l.appendChild(document.createTextNode(tr('lbl_yearly')));r.appendChild(l);
+    const l2=document.createElement('label');l2.style.cssText=l.style.cssText;
+    const c2=document.createElement('input');c2.type='checkbox';c2.checked=E[i].a;c2.style.cssText=c.style.cssText;c2.onchange=function(){E[i].a=c2.checked;};
+    l2.appendChild(c2);l2.appendChild(document.createTextNode(tr('lbl_on')));r.appendChild(l2);
     box.appendChild(r);
   }
 }
@@ -3474,7 +3478,7 @@ function addPre(){
   if(i>=N){msgLocal(tr('pre_full'),false);return;}
   const now=new Date(),y0=now.getFullYear();
   let y=y0;const cand=new Date(y,p[1]-1,p[2]);const today=new Date(y0,now.getMonth(),now.getDate());if(cand<today)y=y0+1;
-  E[i]={n:p[0],d:y+'-'+(p[1]<10?'0':'')+p[1]+'-'+(p[2]<10?'0':'')+p[2],y:true};
+  E[i]={n:p[0],d:y+'-'+(p[1]<10?'0':'')+p[1]+'-'+(p[2]<10?'0':'')+p[2],y:true,a:true};
   build();
 }
 function render(){document.documentElement.lang=currentLang;document.title=tr('title');document.querySelectorAll('[data-i18n]').forEach(function(el){el.innerHTML=tr(el.dataset.i18n);});$('langSelect').value=currentLang;build();buildPre();}
@@ -3484,7 +3488,8 @@ function applyLang(backend){
   render();
 }
 function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
-function evStr(e){const nm=stripAccents(e.n).toUpperCase().replace(/[|"\\]/g,' ').trim().substring(0,14);return (nm&&e.d)?(nm+'|'+e.d+'|'+(e.y?'1':'0')):'';}
+function evStr(e){const nm=stripAccents(e.n).toUpperCase().replace(/[|"\\]/g,' ').trim().substring(0,40);return (nm&&e.d)?(nm+'|'+e.d+'|'+(e.y?'1':'0')+'|'+(e.a?'1':'0')):'';}
+function evP(s){const p=String(s).split('|');return (p.length>=3)?{n:p[0]||'',d:p[1]||'',y:p[2]==='1',a:p[3]!=='0'}:{n:'',d:'',y:false,a:true};}
 var Ebase=[],_evLoaded=false;
 function evDraft(){if(!_evLoaded)return;const o={},del=[];E.forEach(function(e,i){const s=evStr(e),k='deco_ev_'+(i+1);if(s!==Ebase[i])o[k]=s;else del.push(k);});wdPatch(o,del);}   /* v352 : brouillon partage */
 ['input','change','click'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(evDraft,0);});});
@@ -3497,11 +3502,11 @@ function saveEv(){
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
 function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{
-  E=[];for(let i=1;i<=N;i++){const p=String(d['deco_ev_'+i]||'').split('|');E.push({n:p[0]||'',d:p[1]||'',y:p[2]==='1'});}
-  Ebase=E.map(evStr);const dr=wdGet();for(let i=1;i<=N;i++){const k='deco_ev_'+i;if(dr[k]!==undefined){const p=String(dr[k]).split('|');E[i-1]=(p.length>=3)?{n:p[0]||'',d:p[1]||'',y:p[2]==='1'}:{n:'',d:'',y:false};}}   /* v352 : saisies non enregistrees restaurees */
+  E=[];for(let i=1;i<=N;i++)E.push(evP(d['deco_ev_'+i]||''));
+  Ebase=E.map(evStr);const dr=wdGet();for(let i=1;i<=N;i++){const k='deco_ev_'+i;if(dr[k]!==undefined)E[i-1]=evP(dr[k]);}   /* v352 : saisies non enregistrees restaurees */
   _evLoaded=true;build();
 }).catch(()=>msgLocal(tr('load_err'),false));}
-for(let i=0;i<N;i++)E.push({n:'',d:'',y:false});
+for(let i=0;i<N;i++)E.push({n:'',d:'',y:false,a:true});
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
 </script>
 <script src="/native.js"></script>
@@ -4436,7 +4441,7 @@ static void handleWebConfigLoad()
   for (int n = 1; n <= 7; n++) { json += ",\"deco_amb_ca_" + String(n) + "\":\"" + colorHex(decoAmbCol[n][0]) + "\",\"deco_amb_cb_" + String(n) + "\":\"" + colorHex(decoAmbCol[n][1]) + "\""; }   // v311   // v92
   for (int i = 0; i < DECO_EV_COUNT; i++) {
     String v = "";
-    if (decoEvDate[i] && decoEvName[i].length()) { char d8[12]; snprintf(d8, sizeof(d8), "%04lu-%02lu-%02lu", (unsigned long)(decoEvDate[i] / 10000), (unsigned long)((decoEvDate[i] / 100) % 100), (unsigned long)(decoEvDate[i] % 100)); v = decoEvName[i] + "|" + String(d8) + "|" + String(decoEvYearly[i] ? 1 : 0); }
+    if (decoEvDate[i] && decoEvName[i].length()) { char d8[12]; snprintf(d8, sizeof(d8), "%04lu-%02lu-%02lu", (unsigned long)(decoEvDate[i] / 10000), (unsigned long)((decoEvDate[i] / 100) % 100), (unsigned long)(decoEvDate[i] % 100)); v = decoEvName[i] + "|" + String(d8) + "|" + String(decoEvYearly[i] ? 1 : 0) + "|" + String(decoEvOn[i] ? 1 : 0); }   // v353 : 4e champ = actif
     json += ",\"deco_ev_" + String(i + 1) + "\":\"" + jsonEscape(v) + "\"";
   }
   json += ",\"deco_lat\":\"" + String(decoLat, 4) + "\""; json += ",\"deco_lon\":\"" + String(decoLon, 4) + "\""; json += ",\"deco_place\":\"" + jsonEscape(decoPlace) + "\"";   // v91
@@ -5987,10 +5992,11 @@ static void handleWebConfigSave()
     if (!webServer->hasArg(k)) continue;
     String v = webServer->arg(k); v.trim();
     int a = v.indexOf('|'), b = v.indexOf('|', a + 1);
-    decoEvName[i] = ""; decoEvDate[i] = 0; decoEvYearly[i] = 0;
+    decoEvName[i] = ""; decoEvDate[i] = 0; decoEvYearly[i] = 0; decoEvOn[i] = 1;
     if (a > 0 && b > a) {
       String nm = v.substring(0, a), dt = v.substring(a + 1, b); String o;
-      for (unsigned q = 0; q < nm.length() && o.length() < 14; q++) { char ch = nm[q]; o += (ch < 32 || ch > 126 || ch == '"' || ch == '\\' || ch == '|') ? '?' : ch; }
+      const int c4 = v.indexOf('|', b + 1); if (c4 > 0) decoEvOn[i] = (v.substring(c4 + 1).toInt() != 0) ? 1 : 0;   // v353 : 4e champ = actif (absent = actif)
+      for (unsigned q = 0; q < nm.length() && o.length() < 40; q++) { char ch = nm[q]; o += (ch < 32 || ch > 126 || ch == '"' || ch == '\\' || ch == '|') ? '?' : ch; }
       int y = dt.substring(0, 4).toInt(), mo = dt.substring(5, 7).toInt(), dd = dt.substring(8, 10).toInt();
       if (o.length() && y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31) { decoEvName[i] = o; decoEvDate[i] = (uint32_t)y * 10000UL + (uint32_t)mo * 100UL + (uint32_t)dd; decoEvYearly[i] = (v.substring(b + 1).toInt() != 0) ? 1 : 0; }
     }
@@ -6108,7 +6114,7 @@ static void handleWebConfigSave()
   f.println("[WIDGETS]");
   f.println("WIDGET_QTHEME=" + decoQuoteTheme);   // v100
   f.println("WIDGET_AMB=" + String(decoAmbStyle));   // v92
-  for (int i = 0; i < DECO_EV_COUNT; i++) if (decoEvDate[i] && decoEvName[i].length()) f.println("WIDGET_EV_" + String(i + 1) + "=" + decoEvName[i] + "|" + String((unsigned long)decoEvDate[i]) + "|" + String(decoEvYearly[i] ? 1 : 0));
+  for (int i = 0; i < DECO_EV_COUNT; i++) if (decoEvDate[i] && decoEvName[i].length()) f.println("WIDGET_EV_" + String(i + 1) + "=" + decoEvName[i] + "|" + String((unsigned long)decoEvDate[i]) + "|" + String(decoEvYearly[i] ? 1 : 0) + "|" + String(decoEvOn[i] ? 1 : 0));
   f.println("WIDGET_LAT=" + String(decoLat, 4)); f.println("WIDGET_LON=" + String(decoLon, 4)); f.println("WIDGET_PLACE=" + decoPlace);   // v91
   if (decoAmbCol[8][0] >= 0) f.println("WIDGET_LAVA_OIL=" + colorHex(decoAmbCol[8][0])); if (decoAmbCol[8][1] >= 0) f.println("WIDGET_LAVA_WAX=" + colorHex(decoAmbCol[8][1]));   for (int n = 1; n <= 7; n++) { if (decoAmbCol[n][0] >= 0) f.println("WIDGET_AMBC_" + String(n) + "_a=" + colorHex(decoAmbCol[n][0])); if (decoAmbCol[n][1] >= 0) f.println("WIDGET_AMBC_" + String(n) + "_b=" + colorHex(decoAmbCol[n][1])); }   // v311
   f.println("WIDGET_BG=" + String(decoWidgetsOnly ? 1 : 0)); f.println("WIDGET_TRIGGER=" + String(decoTrigMode)); f.println("WIDGET_MAIN_ORDER=" + String(decoMainOrder)); f.println("WIDGET_ADD_MODE=" + String(decoAddMode)); f.println("WIDGET_ADD_COUNT=" + String(decoAddCount));   // v86 -- v328 : ces 5 lignes etaient AVALEES par le commentaire « // v311 » (jamais ecrites : widgets seuls, declencheur, ordre, nombre d'extras perdus au redemarrage)

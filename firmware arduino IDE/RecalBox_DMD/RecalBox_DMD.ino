@@ -20,6 +20,7 @@
 // v311 - 2026-10-13 - safe-modify - COULEURS D'AMBIANCE pour tous les styles qui le permettent (plasma, pluie, etoiles, vie, liquide, sable 2 [2 couleurs], lava lamp [huile, cire]) : tableau decoAmbCol[9][2] (-1 = automatique), config.ini DECO_AMBC_<n>_a/b, apercu generique (couleurs du style affiche, non enregistrees). FW_VERSION_NUM 310 -> 311.
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
+// v353 - 2026-10-16 - safe-modify - COMPTE A REBOURS (demande utilisateur) : 10 evenements (5 avant ; DECO_EV_COUNT), case « Actif » par evenement (4e champ « NOM|date|annuel|actif », absent = actif, decoEvOn[] : desactive = conserve mais ignore par decoPickEvent), nom jusqu'a 40 caracteres au lieu de 14 (placeholder « 14 car. sans defilement » dans la page Evenements) ; au-dela de 14 le nom DEFILE en ping-pong dans le widget (skyTextWin, fenetre de 84 px, comme le lieu de la meteo) ; l'affichage de repli (tas insuffisant) garde la troncature a 14. AVIS DE MISE A JOUR : lien « Notes de version » (CHANGELOG de la langue de la page, adresse au survol) a cote des avis firmware / scripts (barre de cfg.js) et dans la page Reglages.
 // v353 - 2026-10-16 - safe-modify - ACCUEIL / REGLAGES (retour utilisateur) : (1) BUG REEL : l'accueil tape a la main ne mettait pas le DMD en mode config : la requete speculative du navigateur est ignoree (v78) et native.js devait ensuite appeler /dmd-open, mais en GET alors que la route n'accepte que POST -> jamais recu ; native.js poste maintenant en POST ; (2) accueil : boutons « Enreg. & Redemarrer » (enregistre les brouillons des autres pages puis redemarre) et « Reprendre DMD » (cfgSaveReboot / cfgResume dans cfg.js) ; (3) Reglages : bouton « Reprendre DMD ».
 // v353 - 2026-10-15 - safe-modify - APERCU METEO (retour utilisateur : meme temperature quel que soit le lieu) : (1) les valeurs meteo gardees (30 min) ne memorisaient pas leur lieu -> un autre lieu reutilisait la temperature du precedent ; elles portent maintenant lat/lon et sont invalidees (nouvelle requete Open-Meteo) si le lieu change de plus de 0,005 degre ; (2) l'apercu meteo / ephemeride utilisait le lieu ENREGISTRE, pas celui du brouillon de la page Lieu : la page envoie « @lat,lon » avec l'apercu, applique temporairement (restaure ensuite, jamais garde). La meteo vient bien d'Open-Meteo (api.open-meteo.com, HTTP) ; aucune valeur par defaut : echec = derniere valeur de CE lieu (3 h) sinon pas de chiffres.
 // v353 - 2026-10-15 - safe-modify - WEB CONFIG, BROUILLON DE LA PAGE WIDGETS (BUG REEL, retour utilisateur : choisir une playlist ne basculait pas le fond) : la page Widgets reecrivait/effacait dans le brouillon partage (dmd_draft_widgets) des cles qu'elle n'avait PAS changees (comparaison avec la valeur du serveur a chaque clic) ; un onglet Widgets reste ouvert effacait donc deco_bg=0 pose par la page Playlist dans un autre onglet (reproduit avec 2 onglets : brouillon efface au 1er clic) puis son Enregistrer renvoyait l'ancien fond. Maintenant : seules les cles modifiees PAR CETTE PAGE sont ecrites ou effacees (Vseen), le brouillon est relu avant Enregistrer (syncFromDraftW) et un evenement « storage » (autre onglet) met la page a jour. FW_VERSION_NUM 352 -> 353. Test.
@@ -5396,8 +5397,9 @@ float  decoLat = 0.0f, decoLon = 0.0f;   // v273 -- position de l'ephemeride (0,
 String decoQuoteTheme = "";   // v283 -- theme de citations ("" = tous), nom de fichier sans .txt, voir decoQuotePick()
 String decoPlace = "";                    // v273 -- nom affiche (ASCII, 24 car. max)
 String   decoEvName[DECO_EV_COUNT];       // v274 -- evenements du compte a rebours (nom ASCII 14 car. max)
-uint32_t decoEvDate[DECO_EV_COUNT] = {0, 0, 0, 0, 0};   // AAAAMMJJ, 0 = vide
-uint8_t  decoEvYearly[DECO_EV_COUNT] = {0, 0, 0, 0, 0};  // 1 = chaque annee
+uint32_t decoEvDate[DECO_EV_COUNT] = {0};   // AAAAMMJJ, 0 = vide
+uint8_t  decoEvYearly[DECO_EV_COUNT] = {0};  // 1 = chaque annee
+uint8_t  decoEvOn[DECO_EV_COUNT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};   // v353 -- 0 = desactive (nom et date conserves)
 uint8_t  decoAmbStyle = 0;                // v274 -- 0 = aleatoire, 1 plasma, 2 pluie, 3 etoiles, 4 vie
 bool   btnEnabled   = false;
 int    btnPin       = 21;       // brochage RetroPixelLED-Lite : bouton entre GPIO 21 et GND
@@ -12552,7 +12554,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("DECO_EV_")){
           int eq=line.indexOf('='); int id=line.substring(8,eq).toInt();
           if(eq>0&&id>=1&&id<=DECO_EV_COUNT){ String v=line.substring(eq+1); int a=v.indexOf('|'), b=v.indexOf('|',a+1);
-            if(a>0&&b>a){ decoEvName[id-1]=v.substring(0,a); decoEvDate[id-1]=(uint32_t)v.substring(a+1,b).toInt(); decoEvYearly[id-1]=(v.substring(b+1).toInt()!=0)?1:0; } }
+            if(a>0&&b>a){ decoEvName[id-1]=v.substring(0,a); decoEvDate[id-1]=(uint32_t)v.substring(a+1,b).toInt(); decoEvYearly[id-1]=(v.substring(b+1).toInt()!=0)?1:0; int c4=v.indexOf('|',b+1); decoEvOn[id-1]=(c4>0&&v.substring(c4+1).toInt()==0)?0:1; } }   // v353 : 4e champ = actif (absent = actif)
         }
         // v273 -- decor : position de l'ephemeride
         else if(line.startsWith("DECO_LAT=")){ decoLat=line.substring(line.indexOf('=')+1).toFloat(); }
@@ -13201,7 +13203,7 @@ static bool decoPickEvent(int &idx, long &days, int &ey, int &em, int &ed)
   const long today = decoJdn(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
   long best = -1; idx = -1;
   for (int i = 0; i < DECO_EV_COUNT; i++) {
-    if (!decoEvDate[i]) continue;
+    if (!decoEvDate[i] || !decoEvOn[i]) continue;   // v353 : desactive = ignore
     int y = (int)(decoEvDate[i] / 10000), m = (int)((decoEvDate[i] / 100) % 100), d = (int)(decoEvDate[i] % 100);
     if (decoEvYearly[i]) {
       y = t.tm_year + 1900;
@@ -14687,7 +14689,7 @@ static void skyTri(Adafruit_GFX &g, int x, int y, bool up, uint16_t col)   // pe
   else    { g.fillTriangle(x + 1, y + 1, x + 7, y + 1, x + 4, y + 7, 0); g.fillTriangle(x, y, x + 6, y, x + 3, y + 6, col); }
 }
 // -- compte a rebours --
-struct SkyCdCtx { long days; char name[16]; char ds[8]; };
+struct SkyCdCtx { long days; char name[44]; char ds[8]; };   // v353 : nom jusqu'a 40 car. (defile au-dela de 14)
 struct CdPt { float x, y, vx, vy; uint8_t life; uint16_t col; };
 static CdPt *s_cdPts = nullptr; static int s_cdNextBurst = 8;   // v339 : alloue au 1er affichage, libere par decoScratchRelease() (0,8 Ko de statique en moins)
 static void skyCountFg(Adafruit_GFX &g, int f, void *ctx)
@@ -14696,7 +14698,9 @@ static void skyCountFg(Adafruit_GFX &g, int f, void *ctx)
   if (!s_cdPts) s_cdPts = (CdPt *)calloc(40, sizeof(CdPt));
   if (!s_cdPts) return;
   if (f == 0 && g_skyPass == 0) { for (int i = 0; i < 40; i++) s_cdPts[i].life = 0; s_cdNextBurst = 8; }
-  skyText(g, 3, 1, 1, display->color565(240, 240, 245), c->name);
+  { const int nl = (int)strlen(c->name), plW = nl * 6, winW = 84;   // v353 : 14 car. visibles ; au-dela le nom defile (ping-pong, comme le lieu de la meteo)
+    if (plW <= winW) skyText(g, 3, 1, 1, display->color565(240, 240, 245), c->name);
+    else { const int span = plW - winW, hold = 14, cyc = 2 * (span * 2 + hold); int t = f % cyc, off; if (t < hold) off = 0; else if (t < hold + span * 2) off = (t - hold) / 2; else if (t < 2 * hold + span * 2) off = span; else off = span - (t - 2 * hold - span * 2) / 2; if (off < 0) off = 0; skyTextWin(g, 3, 3 + winW, off, 1, display->color565(240, 240, 245), c->name); } }
   skyText(g, 125 - 5 * 6, 1, 1, display->color565(190, 190, 205), c->ds);
   if (c->days <= 1) {
     const char *w = (c->days == 0) ? (en ? "TODAY" : es ? "HOY" : "AUJOURD'HUI") : (en ? "TOMORROW" : es ? "MANANA" : "DEMAIN");
@@ -14932,7 +14936,7 @@ static bool decoRunWidgetImpl(int id, bool preview)
   if (id == 3) {
     int idx, ey, em, ed; long days;
     if (!decoPickEvent(idx, days, ey, em, ed)) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
-    static SkyCdCtx cc; cc.days = days; String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 14) nm = nm.substring(0, 14); strncpy(cc.name, nm.c_str(), sizeof(cc.name) - 1); cc.name[sizeof(cc.name) - 1] = 0;
+    static SkyCdCtx cc; cc.days = days; String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 40) nm = nm.substring(0, 40); strncpy(cc.name, nm.c_str(), sizeof(cc.name) - 1); cc.name[sizeof(cc.name) - 1] = 0;
     if (uiLanguage == "en") snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", em, ed); else snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", ed, em);
     Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
     return skyOrSkip("compte a rebours", (unsigned long)decoDur[3] * 1000UL, decoSkyClass(), skyCountFg, &cc);
