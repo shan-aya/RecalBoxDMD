@@ -1,0 +1,200 @@
+#include "udpserver.h"
+
+#include <arpa/inet.h>
+#include <netdb.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+
+#include "cmdparse.h"
+#include "log.h"
+
+namespace {
+constexpr int MAX_UDP_DRAIN_PER_CALL = 20;
+constexpr int SKIP_AHEAD_THRESHOLD = 3;
+constexpr uint64_t BOOT_HELLO_MIN_DELAY_MS = 5000;
+constexpr uint64_t UDP_PING_INTERVAL_MS = 15000;
+
+bool startsWithStr(const std::string &s, const char *p) { return s.compare(0, std::strlen(p), p) == 0; }
+}  // namespace
+
+std::string featuresPayload(const Config &c) {
+  auto clampInt = [](int v, int lo, int hi) { return std::max(lo, std::min(hi, v)); };
+  const bool native = c.getBool("recalbox_native_mode", false);
+  char buf[256];
+  std::snprintf(buf, sizeof(buf),
+                "hiscore_ingame=%d;hiscore_browse=%d;info_ingame=%d;info_browse=%d;"
+                "description_ingame=%d;description_browse=%d;ra_ingame=%d;ra_browse=%d;"
+                "repeat_cycles=%d;repeat_browse_cycles=%d;dwell_seconds=%d;"
+                "demo_follow=%d;clip_follow=%d;vpinball_dmd=%d;ra_window=%d",
+                c.getBool("feat_hiscore_ingame", true), c.getBool("feat_hiscore_browse", false),
+                c.getBool("feat_info_ingame", false), c.getBool("feat_info_browse", true),
+                c.getBool("feat_description_ingame", false), c.getBool("feat_description_browse", true),
+                c.getBool("feat_ra_ingame", true), c.getBool("feat_ra_browse", false),
+                clampInt(c.getInt("feat_repeat_cycles", 3), 0, 20),
+                clampInt(c.getInt("feat_repeat_browse_cycles", 3), 0, 20),
+                clampInt(c.getInt("feat_dwell_seconds", 5), 3, 30), c.getBool("feat_demo_follow", true),
+                c.getBool("feat_clip_follow", true), (c.getBool("feat_vpinball_dmd", false) && !native) ? 1 : 0,
+                (c.getBool("feat_ra_window", false) && !native) ? 1 : 0);
+  return buf;
+}
+
+bool UdpServer::start(int cmdPort, int helloPort) {
+  helloPort_ = helloPort;
+  fd_ = socket(AF_INET, SOCK_DGRAM, 0);
+  if (fd_ < 0) {
+    logf("UDP", "socket() impossible");
+    return false;
+  }
+  int one = 1;
+  setsockopt(fd_, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+  int rcvbuf = 256 * 1024;
+  setsockopt(fd_, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof(rcvbuf));
+  sockaddr_in a{};
+  a.sin_family = AF_INET;
+  a.sin_addr.s_addr = htonl(INADDR_ANY);
+  a.sin_port = htons((uint16_t)cmdPort);
+  if (bind(fd_, (sockaddr *)&a, sizeof(a)) != 0) {
+    logf("UDP", "bind(%d) impossible", cmdPort);
+    close(fd_);
+    fd_ = -1;
+    return false;
+  }
+  startMs_ = nowMs();
+  lastPingMs_ = startMs_;  // premier PING 15 s apres le demarrage (g_lastPingSentMs = 0 dans le firmware)
+  stop_ = false;
+  th_ = std::thread([this] { run(); });
+  logf("UDP", "ecoute sur le port %d (HELLO/PING/FEATURES vers %s:%d)", cmdPort, cfg_.get("recalbox_ip", "(recalbox_ip absent)").c_str(), helloPort_);
+  return true;
+}
+
+void UdpServer::stop() {
+  stop_ = true;
+  if (th_.joinable()) th_.join();
+  if (fd_ >= 0) {
+    close(fd_);
+    fd_ = -1;
+  }
+}
+
+void UdpServer::run() {
+  while (!stop_) {
+    pollfd p{fd_, POLLIN, 0};
+    int r = poll(&p, 1, 10);  // le firmware lit toutes les 10 ms (udpListenerTask)
+    if (r > 0 && (p.revents & POLLIN)) drainOnce();
+  }
+}
+
+void UdpServer::drainOnce() {
+  char scratch[1025];
+  std::string buf, shuffleBuf;
+  bool gotPacket = false, gotShuffle = false;
+  int drained = 0;
+  while (drained < MAX_UDP_DRAIN_PER_CALL) {
+    sockaddr_in from{};
+    socklen_t fl = sizeof(from);
+    ssize_t l = recvfrom(fd_, scratch, sizeof(scratch) - 1, MSG_DONTWAIT, (sockaddr *)&from, &fl);
+    if (l <= 0) break;
+    drained++;
+    packetsSeen_++;
+    lastSeenMs_ = nowMs();
+    scratch[l] = 0;
+    const std::string m(scratch, (size_t)l);
+
+    if (m == "PONG") {  // reponse a notre PING : jamais un « CMD= », consommee ici
+      lastPongMs_ = lastSeenMs_.load();
+      if (resendFeaturesOnPong_.exchange(false)) {
+        sendFeatures();
+        logf("UDPCHK", "pong apres demarrage/coupure -> reglages (FEATURES) renvoyes a la Recalbox");
+      }
+      continue;
+    }
+    // theme / themeopt / scriptver / ra_window / rbw : traites a la reception par le firmware (jalons 4-5)
+    if (startsWithStr(m, "CMD=theme") || startsWithStr(m, "CMD=scriptver") || startsWithStr(m, "CMD=ra_window") ||
+        startsWithStr(m, "CMD=rbw")) {
+      logf("UDP", "%s : non porte (jalons 4-5), ignore", trim(m).c_str());
+      continue;
+    }
+    if (m.find("ARG=!SHUFFLE") != std::string::npos) {  // signal rare et important : retenu a part, prioritaire
+      shuffleBuf = m;
+      gotShuffle = true;
+    }
+    if (!gotPacket || drained > SKIP_AHEAD_THRESHOLD) {  // les premiers un par un, ensuite le plus recent
+      buf = m;
+      gotPacket = true;
+    }
+  }
+  if (gotShuffle) {
+    buf = shuffleBuf;
+    gotPacket = true;
+  }
+  if (!gotPacket) return;
+  const std::string msg = trim(buf);
+  logf("UDP", "-> %s", msg.c_str());
+  dispatch(msg);
+  packetsKept_++;
+}
+
+void UdpServer::dispatch(const std::string &msg) {
+  const ParsedCmd p = parseCommand(msg);
+  const std::string &cmd = p.cmd, &arg = p.arg;
+  if (cmd == "ingame") {
+    inGame_ = (arg == "1");  // appliquee tout de suite, hors file (comme g_recalboxInGame)
+    return;
+  }
+  // commandes SANS argument : l'ARG eventuel est ignore (comme le firmware, qui n'en recopie pas)
+  const bool noArg = cmd == "stop" || cmd == "default" || cmd == "show_config" || cmd == "wifi_recovery" ||
+                     cmd == "mem_probe" || cmd == "reboot" || cmd == "brightness_up" || cmd == "brightness_down";
+  const bool withArg = cmd == "system" || cmd == "game" || cmd == "brightness";
+  if (noArg) q_.post(cmd, std::string());
+  else if (withArg) q_.post(cmd, arg);
+  else if (cmd == "score") {
+    if (!arg.empty()) q_.post(cmd, arg);
+  }
+  // autres commandes : ignorees, comme le firmware
+}
+
+void UdpServer::sendToRecalbox(const std::string &payload, const char *what) {
+  const std::string host = cfg_.get("recalbox_ip");
+  if (host.empty()) return;
+  addrinfo hints{}, *res = nullptr;
+  hints.ai_family = AF_INET;
+  hints.ai_socktype = SOCK_DGRAM;
+  if (getaddrinfo(host.c_str(), std::to_string(helloPort_).c_str(), &hints, &res) != 0 || !res) {
+    logf("UDP", "%s : adresse « %s » non resolue", what, host.c_str());
+    return;
+  }
+  sendto(fd_, payload.data(), payload.size(), 0, res->ai_addr, res->ai_addrlen);
+  freeaddrinfo(res);
+}
+
+void UdpServer::sendHello() {
+  sendToRecalbox("HELLO", "hello");
+  logf("UDP", "hello envoye a %s:%d", cfg_.get("recalbox_ip").c_str(), helloPort_);
+}
+
+void UdpServer::sendPing() { sendToRecalbox("PING", "ping"); }
+
+void UdpServer::sendFeatures() {
+  const std::string f = featuresPayload(cfg_);
+  sendToRecalbox("FEATURES:" + f, "features");
+  logf("UDP", "features envoye a %s:%d -> %s", cfg_.get("recalbox_ip").c_str(), helloPort_, f.c_str());
+}
+
+void UdpServer::tickPresence(uint64_t now) {
+  if (fd_ < 0) return;
+  if (!bootHelloSent_ && now - startMs_ >= BOOT_HELLO_MIN_DELAY_MS) {  // le firmware attend 5 s apres le boot
+    bootHelloSent_ = true;
+    sendHello();
+    resendFeaturesOnPong_ = true;
+    return;
+  }
+  if (now - lastPingMs_ >= UDP_PING_INTERVAL_MS) {
+    lastPingMs_ = now;
+    sendPing();
+  }
+}

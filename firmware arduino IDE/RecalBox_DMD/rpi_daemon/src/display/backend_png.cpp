@@ -50,7 +50,7 @@ void PngBackend::present(const uint16_t *fb, uint8_t brightness8) {
     for (int x = 0; x < W; x++) {
       uint8_t r, g, b;
       unpack565(fb[(size_t)(y / zoom_) * DMD_W + (x / zoom_)], r, g, b);
-      if (brightness8 != 255) {
+      if (useBrightness_ && brightness8 != 255) {
         r = (uint8_t)(r * brightness8 / 255);
         g = (uint8_t)(g * brightness8 / 255);
         b = (uint8_t)(b * brightness8 / 255);

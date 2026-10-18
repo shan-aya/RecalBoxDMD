@@ -1,0 +1,55 @@
+// udpserver.h -- canal de commandes UDP (portage de handleUdpCommand / sendUdpHello / sendUdpPing /
+// sendUdpFeatureStatus du firmware).
+//   - ecoute le port 5005 (UDP_CMD_PORT) : « CMD=<nom> ARG=<reste> », 1024 octets max ;
+//   - emet vers <recalbox_ip>:5006 (UDP_HELLO_PORT) depuis ce MEME socket (la Recalbox repond « PONG » a l'expediteur) :
+//     « HELLO » (resynchronisation d'etat), « PING » (toutes les 15 s), « FEATURES:k=v;... » (reglages).
+// Vidange comme le firmware : jusqu'a 20 paquets par passage, les 3 premiers traites un par un puis seul le dernier est
+// retenu (retard confirme), « ARG=!SHUFFLE » toujours retenu en priorite, « PONG » consomme a part.
+#pragma once
+#include <atomic>
+#include <cstdint>
+#include <string>
+#include <thread>
+
+#include "commandqueue.h"
+#include "config.h"
+
+class UdpServer {
+ public:
+  UdpServer(CommandQueue &q, const Config &cfg, std::atomic<bool> &inGame) : q_(q), cfg_(cfg), inGame_(inGame) {}
+  ~UdpServer() { stop(); }
+
+  bool start(int cmdPort = 5005, int helloPort = 5006);
+  void stop();
+
+  // Presence (appele depuis la boucle principale) : HELLO de demarrage, PING periodique.
+  void tickPresence(uint64_t nowMs);
+  uint64_t lastPacketMs() const { return lastSeenMs_.load(); }
+
+  void sendHello();
+  void sendPing();
+  void sendFeatures();
+
+ private:
+  void run();
+  void drainOnce();
+  void dispatch(const std::string &msg);
+  void sendToRecalbox(const std::string &payload, const char *what);
+
+  CommandQueue &q_;
+  const Config &cfg_;
+  std::atomic<bool> &inGame_;
+  int fd_ = -1;
+  int helloPort_ = 5006;
+  std::thread th_;
+  std::atomic<bool> stop_{false};
+  std::atomic<uint64_t> lastSeenMs_{0};
+  std::atomic<uint64_t> lastPongMs_{0};
+  std::atomic<bool> resendFeaturesOnPong_{true};
+  uint64_t startMs_ = 0, lastPingMs_ = 0;
+  bool bootHelloSent_ = false;
+  uint64_t packetsSeen_ = 0, packetsKept_ = 0;
+};
+
+// Charge utile « hiscore_ingame=1;...;ra_window=0 » construite depuis config.ini (broadcastFeatureStatus).
+std::string featuresPayload(const Config &cfg);

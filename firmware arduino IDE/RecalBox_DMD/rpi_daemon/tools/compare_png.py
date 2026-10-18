@@ -12,10 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from raw565_convert import raw565_to_png  # noqa: E402
 
 
-def main(raw: Path, got: Path) -> int:
+def main(raw: Path, got: Path, zoom: int = 1) -> int:
     with tempfile.TemporaryDirectory() as d:
         ref_path = Path(d) / "ref.png"
-        raw565_to_png(raw, ref_path, scale=1)
+        raw565_to_png(raw, ref_path, scale=zoom)  # NEAREST, comme le zoom de dmd_show/dmd_play
         ref = Image.open(ref_path).convert("RGB")
         out = Image.open(got).convert("RGB")
         if ref.size != out.size:
@@ -30,4 +30,4 @@ def main(raw: Path, got: Path) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1]), Path(sys.argv[2])))
+    sys.exit(main(Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 1))

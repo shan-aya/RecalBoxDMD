@@ -12,13 +12,35 @@ add_compile_options(-Wall -Wextra)
 option(WITH_HZELLER "Sortie sur les dalles via rpi-rgb-led-matrix" ON)
 set(RGBMATRIX_DIR "$ENV{HOME}/rpi-rgb-led-matrix" CACHE PATH "Dossier de rpi-rgb-led-matrix")
 
+# --- affichage ---------------------------------------------------------------
 add_library(dmd_display STATIC
   src/display/display.cpp
   src/display/backend_png.cpp)
 target_include_directories(dmd_display PUBLIC src/display)
 
+# --- coeur (config, caches, medias, moteur) ------------------------------------
+add_library(dmd_core STATIC
+  src/core/sdfs.cpp
+  src/core/config.cpp
+  src/core/engine.cpp
+  src/media/syscache.cpp
+  src/media/gamescache.cpp
+  src/media/pack.cpp
+  src/media/stdgif.cpp
+  src/media/playlist.cpp
+  src/net/udpserver.cpp)
+target_include_directories(dmd_core PUBLIC src/core src/media src/net)
+target_link_libraries(dmd_core PUBLIC dmd_display gif pthread atomic)  # atomic : std::atomic<uint64_t> sur ARM 32 bits
+
+# --- outils ------------------------------------------------------------------
 add_executable(dmd_show tools/dmd_show.cpp)
 target_link_libraries(dmd_show dmd_display)
+
+add_executable(dmd_play tools/dmd_play.cpp)
+target_link_libraries(dmd_play dmd_core)
+
+add_executable(dmd_daemon src/main.cpp)
+target_link_libraries(dmd_daemon dmd_core)
 
 if(WITH_HZELLER)
   add_library(dmd_hzeller STATIC src/display/backend_hzeller.cpp)
@@ -27,6 +49,8 @@ if(WITH_HZELLER)
   target_include_directories(dmd_hzeller SYSTEM PUBLIC ${RGBMATRIX_DIR}/include)
   target_link_libraries(dmd_hzeller PUBLIC dmd_display
     ${RGBMATRIX_DIR}/lib/librgbmatrix.a rt m pthread)
-  target_compile_definitions(dmd_show PRIVATE WITH_HZELLER)
-  target_link_libraries(dmd_show dmd_hzeller)
+  foreach(t dmd_show dmd_play dmd_daemon)
+    target_compile_definitions(${t} PRIVATE WITH_HZELLER)
+    target_link_libraries(${t} dmd_hzeller)
+  endforeach()
 endif()

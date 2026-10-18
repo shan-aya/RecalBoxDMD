@@ -1,0 +1,662 @@
+#include "engine.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+
+#include "log.h"
+
+namespace {
+const char *DEFAULT_RAW565_PATH = "/systems/_defaults/default.raw565";
+const char *SHUFFLE_GIF_PATH = "/systems/_defaults/_shuffle.gif";  // cle ".gif" : voir v108 du firmware
+
+bool isSlowFlag(char f) { return f == 'L' || f == 'l'; }
+
+// "/systems/<sys>/_default" -> "<sys>" ("" sinon)
+std::string sysNameOfDefaultPath(const std::string &path) {
+  if (!endsWith(path, "/_default")) return "";
+  size_t s2 = path.rfind('/');
+  if (s2 == std::string::npos || s2 == 0) return "";
+  size_t s1 = path.rfind('/', s2 - 1);
+  if (s1 == std::string::npos) return "";
+  return path.substr(s1 + 1, s2 - s1 - 1);
+}
+
+std::string defaultPath(const std::string &sys) { return "/systems/_defaults/" + sys; }
+
+// "/systems/<sys>/..." -> "<sys>" ; "" pour _defaults ou hors /systems/
+std::string sysNameFromSystemsPath(const std::string &p) {
+  if (!startsWith(p, "/systems/")) return "";
+  if (startsWith(p, "/systems/_defaults/")) return "";
+  size_t s0 = std::strlen("/systems/");
+  size_t slash = p.find('/', s0);
+  if (slash == std::string::npos) return "";
+  return p.substr(s0, slash - s0);
+}
+}  // namespace
+
+const char *modeName(Mode m) {
+  switch (m) {
+    case Mode::PLAYLIST: return "PLAYLIST";
+    case Mode::GIF: return "GIF";
+    case Mode::PNG: return "PNG";
+    case Mode::BLACK: return "BLACK";
+    case Mode::CONFIG: return "CONFIG";
+    case Mode::SCORE: return "SCORE";
+  }
+  return "?";
+}
+
+void Engine::begin() {
+  if (!sys_.loadOrBuild(fs_)) logf("CACHE", "systems_cache.dat absent et /systems introuvable : tous les systemes seront « inconnus »");
+  d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+  playlist_.configure(cfg_.playlistName, cfg_.playlistRandom);
+  logf("BOOT", "playlist='%s' : %d GIF", cfg_.playlistName.c_str(), cfg_.playlistName.empty() ? 0 : playlist_.count(fs_));
+}
+
+// ------------------------------------------------------------------ medias
+
+bool Engine::drawRaw565(const std::string &rawPath) {
+  // sous-dossier alphabetique d'abord, puis chemin plat (jamais deux fois le meme chemin : cas de _defaults)
+  const std::string sub = alphaSubdirPath(rawPath);
+  std::string use;
+  if (fs_.exists(sub)) use = sub;
+  else if (sub != rawPath && fs_.exists(rawPath)) use = rawPath;
+  else return false;
+  std::vector<uint8_t> buf;
+  if (!fs_.readAll(use, buf, RAW565_FRAME_BYTES) || buf.size() != RAW565_FRAME_BYTES) return false;
+  d_.drawRGBBitmap(0, 0, reinterpret_cast<const uint16_t *>(buf.data()), DMD_W, DMD_H);
+  return true;
+}
+
+bool Engine::ensureDefaultRaw565Cached() {
+  int64_t mt = fs_.mtime(DEFAULT_RAW565_PATH);
+  if (defaultCached_ && mt == defaultMtime_) return true;
+  std::vector<uint8_t> buf;
+  if (!fs_.readAll(DEFAULT_RAW565_PATH, buf, RAW565_FRAME_BYTES) || buf.size() != RAW565_FRAME_BYTES) {
+    logf("CACHE", "default.raw565 absent ou incomplet");
+    defaultCached_ = false;
+    return false;
+  }
+  defaultBuf_.resize(DMD_W * DMD_H);
+  std::memcpy(defaultBuf_.data(), buf.data(), RAW565_FRAME_BYTES);
+  defaultCached_ = true;
+  defaultMtime_ = mt;
+  return true;
+}
+
+bool Engine::drawDefaultRaw565Cached() {
+  if (!ensureDefaultRaw565Cached()) return false;
+  d_.drawRGBBitmap(0, 0, defaultBuf_.data(), DMD_W, DMD_H);
+  return true;
+}
+
+bool Engine::drawPng(const std::string &path) {
+  // 1) rapide : le .raw565 pre-converti
+  const std::string raw = pngToRaw565Path(path);
+  if (drawRaw565(raw)) return true;
+  logf("PNG-RAW", "MISSING raw565 path=%s", path.c_str());
+
+  // 2) le systeme est-il « lent » pour ce bucket ?
+  const std::string sys = sysNameFromSystemsPath(path);
+  size_t ls = path.rfind('/');
+  const std::string fname = (ls == std::string::npos) ? path : path.substr(ls + 1);
+  const char bucket = bucketLetterForFilename(fname);
+  const char slow = sys_.bucketSlowFlag(sys, bucket);
+  const bool isSlow = isSlowFlag(slow);
+  logf("PNG-RAW", "raw absent -> sys=%s bucket=%c slowFlag=%c isSlow=%d", sys.c_str(), bucket, slow, isSlow ? 1 : 0);
+
+  // 3) systeme lent : jamais de decodage PNG, image de secours immediate
+  if (isSlow) {
+    if (drawDefaultRaw565Cached()) {
+      logf("PNG-RAW", "FALLBACK default.raw565 (systeme lent) pour %s", path.c_str());
+      return true;
+    }
+    return false;
+  }
+
+  // 4) systeme rapide : le firmware decode le .png ; s'il n'existe pas -> image de secours
+  // TODO jalon 2c : decodage PNG (libpng). Une carte preparee par le toolkit n'a que des .raw565.
+  if (!fs_.exists(path)) {
+    if (drawDefaultRaw565Cached()) {
+      logf("PNG-RAW", "FALLBACK default.raw565 (png absent) pour %s", path.c_str());
+      return true;
+    }
+    return false;
+  }
+  logf("PNG-RAW", "decodage PNG non porte (%s) -> image de secours", path.c_str());
+  return drawDefaultRaw565Cached();
+}
+
+void Engine::closeGifAll() {
+  pack_.close();
+  stdgif_.close();
+  rawMode_ = false;
+  packIdx_ = 0;
+}
+
+bool Engine::openGif(const std::string &path, bool clearBefore, bool skipProbe, bool skipRawPack) {
+  if (!skipProbe) {
+    if (pref_.pick(fs_, alphaSubdirPath(path), path).empty()) return false;
+  }
+  closeGifAll();
+  gifOpened_ = false;
+  const bool isDefaults = path.find("/systems/_defaults/") != std::string::npos;
+
+  if (!skipRawPack) {
+    if (clearBefore) d_.clearScreen();
+    if (pack_.open(fs_, pref_, path)) {
+      rawMode_ = true;
+      packIdx_ = 0;
+      gifOpened_ = true;
+      frameDueMs_ = 0;  // une nouvelle animation demarre tout de suite (le firmware interrompt l'attente de l'ancienne)
+      return true;
+    }
+    pack_.close();
+  }
+
+  // masques _defaults : raw uniquement, pas de repli GIF standard
+  if (isDefaults) {
+    logf("GIF", "open FAIL (mask _defaults raw-only) req=%s -- raw565pack/meta introuvable", path.c_str());
+    return false;
+  }
+
+  if (clearBefore) d_.clearScreen();
+  if (stdgif_.open(fs_, path)) {
+    rawMode_ = false;
+    gifOpened_ = true;
+    frameDueMs_ = 0;
+    return true;
+  }
+  rawMode_ = false;
+  gifOpened_ = false;
+  return false;
+}
+
+bool Engine::playFrame(bool first, int *delayMs) {
+  if (rawMode_) {
+    if (first) packIdx_ = 0;
+    if (packIdx_ >= pack_.frameCount()) return false;
+    uint16_t buf[DMD_W * DMD_H];
+    *delayMs = (int)pack_.delayMs(packIdx_);
+    if (pack_.readFrame(packIdx_, buf)) d_.drawRGBBitmap(0, 0, buf, DMD_W, DMD_H);
+    packIdx_++;
+    return true;
+  }
+  return stdgif_.play(first, delayMs, d_);
+}
+
+void Engine::gifReset() {
+  if (rawMode_) packIdx_ = 0;
+  else stdgif_.reset();
+}
+
+Mode Engine::openBestMedia(const std::string &basePath, const std::string &systemPath) {
+  const bool isDefault = endsWith(basePath, "/_default");
+  if (!isDefault) {
+    const std::string path = basePath + ".png";
+    if (path == currentPngPath_ && pngDrawn_) return Mode::PNG;
+    d_.clearScreen();
+    if (drawPng(path)) {
+      currentPngPath_ = path;
+      pngDrawn_ = true;
+      return Mode::PNG;
+    }
+    if (openGif(basePath + ".gif", true, true)) {
+      pngDrawn_ = false;
+      currentPngPath_.clear();
+      return Mode::GIF;
+    }
+  } else {
+    // TODO jalon 5 : logo du theme Recalbox (themes, variantes de langue / region) avant l'image par defaut.
+    const std::string sys = sysNameOfDefaultPath(basePath);
+    if (drawPng(defaultPath(sys) + ".png")) {
+      currentPngPath_ = defaultPath(sys) + ".png";
+      pngDrawn_ = true;
+      return Mode::PNG;
+    }
+  }
+
+  if (!systemPath.empty()) {
+    const std::string sys = sysNameOfDefaultPath(systemPath);
+    const char t = sys_.defaultType(sys);
+    const std::string path = defaultPath(sys) + ".png";
+    auto openDG = [&]() { return openGif(defaultPath(sys) + ".gif", true, true); };
+    if (t == 'p') {
+      if (path == currentPngPath_ && pngDrawn_) return Mode::PNG;
+      d_.clearScreen();
+      if (drawPng(path)) {
+        currentPngPath_ = path;
+        pngDrawn_ = true;
+        return Mode::PNG;
+      }
+      if (openDG()) {
+        pngDrawn_ = false;
+        currentPngPath_.clear();
+        return Mode::GIF;
+      }
+    } else {  // 'g', 'B' ou inconnu : raw565pack d'abord
+      if (path == currentPngPath_ && pngDrawn_) return Mode::PNG;
+      if (openDG()) {
+        pngDrawn_ = false;
+        currentPngPath_.clear();
+        return Mode::GIF;
+      }
+      d_.clearScreen();
+      if (drawPng(path)) {
+        currentPngPath_ = path;
+        pngDrawn_ = true;
+        return Mode::PNG;
+      }
+    }
+  }
+
+  // repli final : image de secours en RAM
+  stdgif_.close();
+  pack_.close();
+  gifOpened_ = false;
+  pngDrawn_ = true;
+  currentPngPath_.clear();
+  d_.clearScreen();
+  if (drawDefaultRaw565Cached()) return Mode::PNG;
+
+  const char defType = sys_.defaultType("default");
+  if (defType != 'p' && openGif(defaultPath("default") + ".gif", true, true)) {
+    pngDrawn_ = false;
+    currentPngPath_.clear();
+    return Mode::GIF;
+  }
+  if (defType != 'g') {
+    const std::string path = defaultPath("default") + ".png";
+    d_.clearScreen();
+    if (drawPng(path)) {
+      currentPngPath_ = path;
+      pngDrawn_ = true;
+      return Mode::PNG;
+    }
+  }
+  if (!pngDrawn_ && !gifOpened_) {
+    d_.clearScreen();
+    currentPngPath_.clear();
+  }
+  return Mode::BLACK;
+}
+
+// ------------------------------------------------------------------ playlist
+
+void Engine::openNextGif() {
+  const std::string next = playlist_.next(fs_);
+  const bool ok = !next.empty() && openGif(next, false, true, true);
+  if (!ok) {
+    if (!next.empty()) logf("PLAYLIST", "ouverture impossible : %s", next.c_str());
+    gifOpened_ = false;
+    mode_ = Mode::BLACK;
+    d_.clearScreen();
+    return;
+  }
+  mode_ = Mode::PLAYLIST;
+  frameDueMs_ = 0;
+}
+
+void Engine::resumePlaylist() {
+  closeGifAll();
+  gifOpened_ = false;
+  currentPngPath_.clear();
+  pngDrawn_ = false;
+  displayedMaskSys_.clear();
+  if (playlist_.count(fs_) > 0) {
+    mode_ = Mode::PLAYLIST;
+    openNextGif();
+  } else {
+    mode_ = Mode::BLACK;
+    d_.clearScreen();
+  }
+}
+
+// ------------------------------------------------------------------ commandes
+
+void Engine::handle(const std::string &cmd, const std::string &arg) {
+  if (cmd == "stop") cmdStop();
+  else if (cmd == "default") cmdDefault();
+  else if (cmd == "system" || cmd == "resumesys") cmdSystem(arg);
+  else if (cmd == "game") cmdGame(arg);
+  else if (cmd == "startclip") {
+    logf("CMD", "startgameclip -> playlist");
+    resumePlaylist();
+  } else if (cmd == "ingame") {
+    inGame_ = (arg == "1");
+    logf("CMD", "ingame=%d", inGame_.load() ? 1 : 0);
+    return;  // simple drapeau d'etat, aucun affichage
+  } else if (cmd == "brightness") {
+    // pourcentage 0..100, en RAM seulement (la page web « Sauvegarder » reste seule a ecrire config.ini)
+    const int pct = std::atoi(arg.c_str());  // toInt() d'Arduino : texte invalide = 0
+    if (pct >= 0 && pct <= 100) {
+      cfg_.screenBrightness = pct * 255 / 100;  // map(pct,0,100,0,255)
+      d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+      logf("CMD", "brightness -> %d%%", pct);
+    } else {
+      logf("CMD", "brightness ignoree (valeur hors 0-100: %s)", arg.c_str());
+    }
+  } else if (cmd == "brightness_up" || cmd == "brightness_down") {
+    // +/-10 %, PERSISTE dans config.ini seulement si la valeur change reellement
+    const int curPct = (int)std::lround(cfg_.screenBrightness * 100.0 / 255.0);
+    const int delta = (cmd == "brightness_up") ? 10 : -10;
+    const int newPct = std::max(0, std::min(100, curPct + delta));
+    if (newPct != curPct) {
+      cfg_.screenBrightness = newPct * 255 / 100;
+      d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+      cfg_.writeKeys(fs_, {{"brightness", std::to_string(newPct)}});
+      logf("CMD", "brightness %+d%% -> %d%% (sauvegarde config.ini)", delta, newPct);
+    } else {
+      logf("CMD", "brightness deja au %s (%d%%)", newPct == 0 ? "minimum" : "maximum", newPct);
+    }
+  } else if (cmd == "reboot") {
+    logf("CMD", "reboot demande : le service va redemarrer");
+    restart_ = true;
+    return;
+  } else if (cmd == "show_config" || cmd == "wifi_recovery" || cmd == "mem_probe") {
+    logf("CMD", "%s : sans objet sur le Raspberry Pi", cmd.c_str());
+    return;
+  } else if (cmd == "score") {
+    logf("CMD", "score : non porte (jalon 3)");
+    return;
+  } else {
+    logf("CMD", "commande inconnue ou non portee : %s", cmd.c_str());
+    return;
+  }
+  d_.show();
+}
+
+void Engine::cmdStop() {
+  if (mode_ == Mode::PLAYLIST) {
+    logf("CMD", "stop ignored");
+    return;
+  }
+  closeGifAll();
+  gifOpened_ = false;
+  currentPngPath_.clear();
+  pngDrawn_ = false;
+  mode_ = Mode::BLACK;
+  d_.clearScreen();
+}
+
+void Engine::cmdDefault() {
+  // un « default » alors que la Recalbox annonce etre EN JEU (ingame=1) est perime : ignore (v122)
+  if (inGame_.load()) {
+    logf("CMD", "default ignore (RB toujours en jeu selon ingame=1)");
+    return;
+  }
+  resumePlaylist();
+}
+
+void Engine::cmdSystem(const std::string &sys) {
+  closeGifAll();
+  gifOpened_ = false;
+  pngDrawn_ = false;
+  currentPngPath_.clear();
+  mode_ = Mode::BLACK;
+  mode_ = openBestMedia("/systems/" + sys + "/_default");
+  displayedMaskSys_ = sys;
+}
+
+void Engine::cmdGame(const std::string &arg) {
+  if (arg == "!SHUFFLE") {  // coupe-circuit anti-rafale : animation dediee en boucle
+    if (openGif(SHUFFLE_GIF_PATH, true, true)) {
+      pngDrawn_ = false;
+      currentPngPath_.clear();
+      mode_ = Mode::GIF;
+      logf("CMD", "game -> shuffle (anti-rafale)");
+    }
+    return;
+  }
+  const size_t slash = arg.find('/');
+  const std::string sys = (slash != std::string::npos) ? arg.substr(0, slash) : arg;
+  const std::string rom = (slash != std::string::npos) ? arg.substr(slash + 1) : arg;
+  const std::string sysBase = "/systems/" + sys + "/_default";
+  const std::string gameBase = "/systems/" + arg;
+
+  const char bucket = bucketLetterForFilename(rom);
+  const char slow = sys_.bucketSlowFlag(sys, bucket);
+  const bool isSlow = isSlowFlag(slow);
+  logf("CMD_GAME", "sys=%s rom=%s bucket=%c slowFlag=%c isSlow=%d", sys.c_str(), rom.c_str(), bucket, slow, isSlow ? 1 : 0);
+
+  // ---------------------------------------------------------------- chemin RAPIDE
+  if (!isSlow) {
+    const std::string gamePng = gameBase + ".png", gameGif = gameBase + ".gif";
+    const char sysT = sys_.defaultType(sys);
+    const char cachedFast = games_.find(fs_, sys, rom);
+    const bool skipToDefault = (cachedFast == '?');  // jeu absent de l'index : directement le repli
+    logf("CMD_GAME", "fast sysT=%c cache=%c", sysT, cachedFast);
+
+    d_.clearScreen();
+    if (!skipToDefault) {
+      if (sysT == 'B' && openGif(gameGif, false, true)) {  // B : raw565pack d'abord
+        pngDrawn_ = false;
+        currentPngPath_.clear();
+        mode_ = Mode::GIF;
+        return;
+      }
+      if (drawPng(gamePng)) {
+        pngDrawn_ = true;
+        currentPngPath_ = gamePng;
+        mode_ = Mode::PNG;
+        return;
+      }
+      if (openGif(gameGif, false, true)) {
+        pngDrawn_ = false;
+        currentPngPath_.clear();
+        mode_ = Mode::GIF;
+        return;
+      }
+    }
+    const std::string defPng = "/systems/_defaults/default.png";
+    d_.clearScreen();
+    if (drawPng(defPng)) {
+      pngDrawn_ = true;
+      currentPngPath_ = defPng;
+      mode_ = Mode::PNG;
+      return;
+    }
+    logf("CMD_GAME", "fast path totalement echoue (jeu+gif+default.png)");
+    mode_ = Mode::BLACK;
+    currentPngPath_.clear();
+    pngDrawn_ = false;
+    d_.clearScreen();
+    return;
+  }
+
+  // ---------------------------------------------------------------- chemin LENT (gros dossiers)
+  closeGifAll();
+  gifOpened_ = false;
+  pngDrawn_ = false;
+  currentPngPath_.clear();
+
+  const bool needDrawMask = (displayedMaskSys_ != sys);
+  bool maskDrawn = false;
+  if (needDrawMask) {  // 1) mask d'attente (laisse a l'ecran pendant le chargement)
+    const std::string maskBase = "/systems/_defaults/" + sys;
+    const char maskType = sys_.defaultType(sys);
+    if (maskType == 'p') {
+      const std::string maskPng = maskBase + ".png";
+      d_.clearScreen();
+      if (drawPng(maskPng)) {
+        currentPngPath_ = maskPng;
+        pngDrawn_ = true;
+        mode_ = Mode::PNG;
+        maskDrawn = true;
+      } else {
+        int fd = 0;
+        if (openGif(maskBase + ".gif", true, true)) {
+          playFrame(true, &fd);
+          mode_ = Mode::GIF;
+          pngDrawn_ = false;
+          currentPngPath_.clear();
+          maskDrawn = true;
+        } else {
+          mode_ = Mode::BLACK;
+        }
+      }
+    } else {  // le mask est toujours un raw565 (jamais raw565pack)
+      if (drawRaw565(maskBase + ".raw565")) {
+        mode_ = Mode::BLACK;  // on garde juste le contenu affiche du mask
+        pngDrawn_ = false;
+        currentPngPath_.clear();
+        maskDrawn = true;
+      } else {
+        mode_ = Mode::BLACK;
+      }
+    }
+    displayedMaskSys_ = maskDrawn ? sys : "";
+  }
+
+  // 2) le jeu est-il dans l'index ?
+  char cached = games_.find(fs_, sys, rom);
+  const char sysT = sys_.defaultType(sys);
+  logf("CMD_GAME", "slow cache=%c sysT=%c", cached, sysT);
+
+  if (cached == '?') {  // jamais de .gif lent sur un dossier de 800+ fichiers : repli RAM direct
+    if (drawDefaultRaw565Cached()) {
+      displayedMaskSys_ = sys;  // pour que le mode PNG n'efface pas l'ecran
+      pngDrawn_ = true;
+      currentPngPath_.clear();
+      mode_ = Mode::BLACK;
+      return;
+    }
+  }
+  if (sysT == 'g' || sysT == 'B') cached = 'g';  // le type du systeme force le type d'affichage
+  else if (sysT == 'p') cached = 'p';
+
+  if (cached == 'p') {
+    const std::string path = gameBase + ".png";
+    currentPngPath_ = path;
+    if (displayedMaskSys_.empty()) d_.clearScreen();
+    const bool okDraw = drawPng(path);
+    if (okDraw) {
+      pngDrawn_ = true;
+      displayedMaskSys_.clear();
+      mode_ = Mode::PNG;
+    } else {
+      pngDrawn_ = false;
+      int fd = 0;
+      if (openGif(gameBase + ".gif", false, true)) {
+        playFrame(true, &fd);
+        displayedMaskSys_.clear();
+        mode_ = Mode::GIF;
+      } else {
+        mode_ = Mode::BLACK;
+        d_.clearScreen();
+        displayedMaskSys_.clear();
+      }
+      currentPngPath_.clear();
+    }
+    return;
+  }
+  if (cached == 'g') {
+    if (openGif(gameBase + ".gif", false, true)) {  // le mask reste visible jusqu'a la 1re image
+      mode_ = Mode::GIF;
+      displayedMaskSys_.clear();
+      return;
+    }
+    const std::string rawPath = gameBase + ".raw565";  // pack echoue : le raw565 du jeu
+    if (drawRaw565(rawPath)) {
+      pngDrawn_ = true;
+      currentPngPath_ = rawPath;
+      mode_ = Mode::PNG;
+      return;
+    }
+    if (drawDefaultRaw565Cached()) {
+      pngDrawn_ = true;
+      currentPngPath_.clear();
+      displayedMaskSys_.clear();
+      mode_ = Mode::PNG;
+      return;
+    }
+  }
+
+  // 3) dernier essai : le .png direct, puis openBestMedia
+  {
+    const std::string pngPath = gameBase + ".png";
+    if (drawPng(pngPath)) {
+      currentPngPath_ = pngPath;
+      pngDrawn_ = true;
+      mode_ = Mode::PNG;
+      displayedMaskSys_.clear();
+      return;
+    }
+  }
+  mode_ = openBestMedia(gameBase, sysBase);
+}
+
+// ------------------------------------------------------------------ boucle
+
+void Engine::tick() {
+  if (requestNextGif_) {
+    requestNextGif_ = false;
+    openNextGif();
+    d_.show();
+  }
+  const uint64_t now = nowMs();
+  switch (mode_) {
+    case Mode::PLAYLIST: {
+      if (!gifOpened_) {
+        d_.clearScreen();
+        mode_ = Mode::BLACK;
+        d_.show();
+        break;
+      }
+      if (now < frameDueMs_) break;  // delai de l'image en cours
+      int fd = 0;
+      const bool frameOk = playFrame(false, &fd);
+      d_.show();
+      if (!frameOk) {  // animation terminee : la suivante (sans attendre le delai de la derniere image)
+        openNextGif();
+        d_.show();
+        break;
+      }
+      if (fd <= 0) fd = 10;
+      frameDueMs_ = now + (uint64_t)fd;
+      break;
+    }
+    case Mode::GIF: {
+      if (!gifOpened_) {
+        d_.clearScreen();
+        mode_ = Mode::BLACK;
+        d_.show();
+        break;
+      }
+      if (now < frameDueMs_) break;
+      int fd = 0;
+      const bool frameOk = playFrame(false, &fd);
+      d_.show();
+      if (!frameOk) {  // boucle sur l'animation du jeu
+        gifReset();
+        break;
+      }
+      if (fd <= 0) fd = 10;
+      frameDueMs_ = now + (uint64_t)fd;
+      break;
+    }
+    case Mode::PNG:
+      if (currentPngPath_.empty()) {
+        if (displayedMaskSys_.empty()) d_.clearScreen();  // un mask doit rester visible
+        mode_ = Mode::BLACK;
+        d_.show();
+        break;
+      }
+      if (!pngDrawn_) {
+        drawPng(currentPngPath_);
+        pngDrawn_ = true;
+        d_.show();
+      }
+      break;
+    case Mode::BLACK:
+    default:
+      // retente la playlist toutes les 3 s si rien n'est vraiment affiche (v92) ; pngDrawn = contenu reellement a l'ecran
+      if (!pngDrawn_ && now - lastBlackRetryMs_ >= 3000) {
+        lastBlackRetryMs_ = now;
+        requestNextGif_ = true;
+      }
+      break;
+  }
+}
