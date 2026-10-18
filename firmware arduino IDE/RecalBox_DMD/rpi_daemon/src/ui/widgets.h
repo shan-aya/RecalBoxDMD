@@ -1,0 +1,30 @@
+// widgets.h -- widgets du decor (portage du firmware v266-v353) : date, ephemeride, compte a rebours, ambiances, meteo, citations,
+// widgets Recalbox. Le code d'affichage vient du firmware, extrait tel quel (tools/port_widgets.py -> widgets_fw.inc) ; ici : les
+// reglages (config.ini), l'interruption et l'entretien du reseau pendant qu'un widget tourne.
+//
+// Un widget est BLOQUANT (comme dans le firmware : une boucle d'animation de decoDur[id] secondes). Il s'arrete des qu'une commande
+// attend dans la file (hook `commandPending`) et entretient la presence UDP pendant ce temps (hook `service`).
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <string>
+
+#include "config.h"
+#include "display.h"
+
+class Widgets {
+ public:
+  void attach(Display &d);
+  // Reglages : lieu (DECO_LAT/LON/PLACE), evenements du compte a rebours (DECO_EV_n), ambiances (DECO_AMB, DECO_AMBC_n_a/b, DECO_LAVA_*),
+  // theme de citations (DECO_QTHEME) ; langue = `language`. `dur` : duree en secondes de chaque widget (index = identifiant).
+  void configure(const Config &cfg, const uint8_t dur[11]);
+
+  void setHooks(std::function<bool()> commandPending, std::function<void()> service);
+
+  // Outils de test (CMD=widget_preview) : duree d'un widget et style d'ambiance forces.
+  void setDuration(int id, int sec);
+  void setAmbStyle(int style);
+
+  // Joue le widget `id` (1..10). false = interrompu (la sequence doit s'arreter) ; true = termine, ou saute faute de donnees.
+  bool run(int id, bool preview = false);
+};

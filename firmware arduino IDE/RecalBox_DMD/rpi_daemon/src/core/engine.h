@@ -7,6 +7,7 @@
 #pragma once
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,7 @@
 #include "sdfs.h"
 #include "stdgif.h"
 #include "syscache.h"
+#include "widgets.h"
 #include "themecontrol.h"
 #include "themelogos.h"
 #include "zedcontrol.h"
@@ -49,6 +51,8 @@ class Engine {
   ThemeControl &themeControl() { return tctl_; }       // theme / langue / region annonces par la Recalbox (thread reseau -> boucle)
   ZedControl &zedControl() { return zctl_; }           // drapeaux poses a la reception par le thread reseau
   ZeDmd &zedmd() { return zed_; }                      // flux ZeDMD-WiFi (port 3333) : Pinball, mode natif, fenetre RA
+  // pendant un widget (bloquant) : commande en attente (= interrompre) et entretien du reseau (HELLO / PING)
+  void setWidgetHooks(std::function<bool()> commandPending, std::function<void()> service) { widgets_.setHooks(std::move(commandPending), std::move(service)); }
   bool takeHelloRequest() { return helloRequested_.exchange(false); }  // reprise apres un flux ZeDMD : annoncer le DMD a la Recalbox
   int playlistCount() { return cfg_.playlistName.empty() ? 0 : playlist_.count(fs_); }
   bool pngDrawn() const { return pngDrawn_; }
@@ -111,6 +115,7 @@ class Engine {
     int minutes = 0;
   } deco_;
   Clock clock_;
+  Widgets widgets_;
   std::vector<int> decoQueue_;
   Mode modeAfterDeco_ = Mode::BLACK;
   int clockGifCounter_ = 0;

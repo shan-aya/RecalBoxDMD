@@ -6,6 +6,7 @@
 //     --no-panel  n'utilise pas les dalles (aucun PNG/affichage materiel) : pour les tests de logique
 //     --wait      secondes d'animation apres chaque commande (defaut 1.5)
 //     --snap      ecrit PREFIXE_<n>.png (zoom 4) apres chaque commande
+//     --live      ecrit en continu l'image courante dans ce PNG (au plus toutes les 150 ms) : echantillonnage des widgets / animations
 //   les options --led-* de hzeller sont acceptees (defauts RPI2DMD).
 #include <chrono>
 #include <cstdio>
@@ -31,10 +32,16 @@ namespace {
 class SnapBackend : public Backend {
  public:
   explicit SnapBackend(Backend *inner) : inner_(inner) {}
+  void setLive(const std::string &path) { live_ = path; }
   bool begin() override { return inner_ ? inner_->begin() : true; }
   void present(const uint16_t *fb, uint8_t b) override {
     std::memcpy(last_, fb, sizeof(last_));
     if (inner_) inner_->present(fb, b);
+    if (!live_.empty() && nowMs() - liveMs_ >= 150) {
+      liveMs_ = nowMs();
+      PngBackend png(live_, 4);
+      png.present(last_, 255);
+    }
   }
   void save(const std::string &path) {
     PngBackend png(path, 4);
@@ -43,12 +50,14 @@ class SnapBackend : public Backend {
 
  private:
   Backend *inner_;
+  std::string live_;
+  uint64_t liveMs_ = 0;
   uint16_t last_[DMD_W * DMD_H] = {0};
 };
 }  // namespace
 
 int main(int argc, char **argv) {
-  std::string sd = "/home/pi/dmd/sd", snap;
+  std::string sd = "/home/pi/dmd/sd", snap, live;
   bool start = false, noPanel = false;
   double wait = 1.5;
   std::vector<std::string> cmds;
@@ -71,6 +80,7 @@ int main(int argc, char **argv) {
     else if (!std::strcmp(argv[i], "--no-panel")) noPanel = true;
     else if (!std::strcmp(argv[i], "--wait")) wait = std::atof(next());
     else if (!std::strcmp(argv[i], "--snap")) snap = next();
+    else if (!std::strcmp(argv[i], "--live")) live = next();
     else if (!std::strcmp(argv[i], "--do")) cmds.push_back(next());
     else {
       std::fprintf(stderr, "option inconnue : %s\n", argv[i]);
@@ -89,6 +99,7 @@ int main(int argc, char **argv) {
   noPanel = true;
 #endif
   SnapBackend backend(real);
+  if (!live.empty()) backend.setLive(live);
   Display d(&backend);
   if (!d.begin()) {
     std::fprintf(stderr, "initialisation de l'affichage impossible\n");

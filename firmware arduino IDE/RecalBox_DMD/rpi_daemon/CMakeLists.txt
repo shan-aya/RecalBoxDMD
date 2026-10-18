@@ -32,6 +32,7 @@ add_library(dmd_core STATIC
   src/media/themelogos.cpp
   src/ui/score.cpp
   src/ui/clock.cpp
+  src/ui/widgets.cpp
   src/net/udpserver.cpp
   src/net/zedmd.cpp
   src/net/webserver.cpp)
@@ -55,7 +56,7 @@ if(NOT "${CT_OLD}" STREQUAL "${CT_TEXT}")
   file(WRITE "${CT_GEN_DIR}/clock_themes.h" "${CT_TEXT}")
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CT_SRC}")
-set_source_files_properties(src/ui/clock.cpp PROPERTIES INCLUDE_DIRECTORIES
+set_source_files_properties(src/ui/clock.cpp src/ui/widgets.cpp PROPERTIES INCLUDE_DIRECTORIES
   "${CMAKE_CURRENT_SOURCE_DIR}/compat;${CT_GEN_DIR};${CMAKE_CURRENT_SOURCE_DIR}/src/core;${CMAKE_CURRENT_SOURCE_DIR}/src/display;${CMAKE_CURRENT_SOURCE_DIR}/src/ui")
 target_link_libraries(dmd_core PUBLIC dmd_display gif png z cpp-httplib pthread atomic)  # atomic : std::atomic<uint64_t> sur ARM 32 bits
 

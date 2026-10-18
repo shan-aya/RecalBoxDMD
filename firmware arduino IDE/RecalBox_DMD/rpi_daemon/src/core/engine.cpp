@@ -108,6 +108,8 @@ void Engine::loadDecoConfig() {
   const int ac = cfg_.getInt(keyPlain("add_count"), 1);
   deco_.addCount = (ac >= 1 && ac <= 10) ? ac : 1;
   clock_.setDuration(deco_.dur[0]);
+  widgets_.attach(d_);
+  widgets_.configure(cfg_, deco_.dur);
   logf("DECO", "horloge %s, duree %d s, declencheur %s (tous les %d GIF / %d min)", deco_.mode[0] ? "ACTIVE" : "inactive", deco_.dur[0],
        deco_.trig ? "temps" : "nombre de GIF", deco_.gifs, deco_.minutes);
 }
@@ -166,7 +168,15 @@ void Engine::advanceDeco(uint64_t now) {
       mode_ = Mode::CLOCK;
       return;
     }
-    logf("DECO", "widget %d : non porte (jalon 5), saute", id);  // date, ephemeride, compte a rebours, ambiance, meteo, citations, Recalbox
+    // widget bloquant (comme dans le firmware) : il rend la main quand sa duree est ecoulee ou qu'une commande attend
+    d_.clearScreen();
+    if (!widgets_.run(id)) {  // interrompu : la sequence s'arrete, la commande en attente s'applique au prochain tour
+      decoQueue_.clear();
+      mode_ = modeAfterDeco_;
+      if (mode_ == Mode::PNG) pngDrawn_ = false;
+      d_.show();
+      return;
+    }
   }
   mode_ = modeAfterDeco_;  // fin de sequence : on reprend ce qui tournait (le GIF suivant est deja ouvert)
   if (mode_ == Mode::PNG) pngDrawn_ = false;
@@ -535,6 +545,18 @@ void Engine::handle(const std::string &cmd, const std::string &arg) {
   }
   // une commande en attente interrompt l'horloge (le firmware la verifie a chaque image) : la sequence s'arrete, la commande s'applique
   if (mode_ == Mode::CLOCK && cmd != "ingame" && cmd != "clock_preview") abortDeco();
+  if (cmd == "widget_preview") {  // outil de test : « <id>[,<secondes>[,<style d'ambiance>]] », bloquant ; jamais envoye par le reseau
+    int id = 0, sec = 0, style = -1;
+    std::sscanf(arg.c_str(), "%d,%d,%d", &id, &sec, &style);
+    if (sec > 0) widgets_.setDuration(id, sec);
+    if (style >= 0) widgets_.setAmbStyle(style);
+    d_.clearScreen();
+    widgets_.run(id, true);
+    d_.clearScreen();
+    d_.show();
+    mode_ = Mode::BLACK;
+    return;
+  }
   if (cmd == "clock_preview") {  // outil de test, jamais envoye par le reseau (UdpServer ne le transmet pas)
     startClockPreview(arg);
     return;
