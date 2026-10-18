@@ -106,7 +106,8 @@ int main(int argc, char **argv) {
        cfg.getInt("nav_dwell_ms", 60), cfg.getInt("nav_backlog", 5));
   UdpServer udp(queue, cfg, engine.inGameFlag(), engine.zedControl(), engine.themeControl());
   // un widget (bloquant) s'arrete des qu'une commande attend ; pendant ce temps la presence UDP (HELLO / PING) est entretenue
-  engine.setWidgetHooks([&queue] { return queue.pending(); }, [&udp, &engine] {
+  // (SIGTERM / SIGINT arretent aussi le widget en cours : sans cela l'arret attend la fin de toute la sequence)
+  engine.setWidgetHooks([&queue] { return queue.pending() || g_stop; }, [&udp, &engine] {
     udp.tickPresence(nowMs());
     engine.pumpRbw();
   });
