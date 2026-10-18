@@ -53,6 +53,8 @@ class Engine {
   ZeDmd &zedmd() { return zed_; }                      // flux ZeDMD-WiFi (port 3333) : Pinball, mode natif, fenetre RA
   // pendant un widget (bloquant) : commande en attente (= interrompre) et entretien du reseau (HELLO / PING)
   void setWidgetHooks(std::function<bool()> commandPending, std::function<void()> service) { widgets_.setHooks(std::move(commandPending), std::move(service)); }
+  // donnees de widgets Recalbox (CMD=rbw) recues : analysees tout de suite, y compris pendant un widget bloquant
+  void pumpRbw() { for (const std::string &r : tctl_.takeRbw()) widgets_.feedRbw(r); }
   bool takeHelloRequest() { return helloRequested_.exchange(false); }  // reprise apres un flux ZeDMD : annoncer le DMD a la Recalbox
   int playlistCount() { return cfg_.playlistName.empty() ? 0 : playlist_.count(fs_); }
   bool pngDrawn() const { return pngDrawn_; }

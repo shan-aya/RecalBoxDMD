@@ -888,7 +888,7 @@ void Engine::tick() {
     }
   }
   if (tctl_.version.load() != themeSeen_) applyThemeControl();
-  for (const std::string &r : tctl_.takeRbw()) widgets_.feedRbw(r);  // donnees des widgets Recalbox recues par UDP
+  pumpRbw();  // donnees des widgets Recalbox recues par UDP
   if (mode_ == Mode::ZEDMD) return;
   if (requestNextGif_) {
     requestNextGif_ = false;

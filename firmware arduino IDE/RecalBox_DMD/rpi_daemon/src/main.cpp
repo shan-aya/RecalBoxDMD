@@ -106,7 +106,10 @@ int main(int argc, char **argv) {
        cfg.getInt("nav_dwell_ms", 60), cfg.getInt("nav_backlog", 5));
   UdpServer udp(queue, cfg, engine.inGameFlag(), engine.zedControl(), engine.themeControl());
   // un widget (bloquant) s'arrete des qu'une commande attend ; pendant ce temps la presence UDP (HELLO / PING) est entretenue
-  engine.setWidgetHooks([&queue] { return queue.pending(); }, [&udp] { udp.tickPresence(nowMs()); });
+  engine.setWidgetHooks([&queue] { return queue.pending(); }, [&udp, &engine] {
+    udp.tickPresence(nowMs());
+    engine.pumpRbw();
+  });
   udp.setRxTrace(rxTrace);
   if (!udp.start(udpPort, helloPort)) logf("BOOT", "ATTENTION : serveur UDP indisponible, le DMD ne recevra aucune commande");
 
