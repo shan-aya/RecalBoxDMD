@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 
 #include "cmdparse.h"
 #include "log.h"
@@ -92,6 +93,7 @@ void UdpServer::run() {
 void UdpServer::drainOnce() {
   char scratch[1025];
   std::string buf, shuffleBuf;
+  std::vector<std::string> batch;  // tous les paquets de commande lus, dans l'ordre d'arrivee
   bool gotPacket = false, gotShuffle = false;
   int drained = 0;
   while (drained < MAX_UDP_DRAIN_PER_CALL) {
@@ -104,6 +106,7 @@ void UdpServer::drainOnce() {
     lastSeenMs_ = nowMs();
     scratch[l] = 0;
     const std::string m(scratch, (size_t)l);
+    if (rxTrace_) logf("UDPRX", "#%d %s", drained, trim(m).substr(0, 70).c_str());  // chaque paquet lu, retenu ou non
 
     if (m == "PONG") {  // reponse a notre PING : jamais un « CMD= », consommee ici
       lastPongMs_ = lastSeenMs_.load();
@@ -119,6 +122,7 @@ void UdpServer::drainOnce() {
       logf("UDP", "%s : non porte (jalons 4-5), ignore", trim(m).c_str());
       continue;
     }
+    batch.push_back(m);
     if (m.find("ARG=!SHUFFLE") != std::string::npos) {  // signal rare et important : retenu a part, prioritaire
       shuffleBuf = m;
       gotShuffle = true;
@@ -127,6 +131,16 @@ void UdpServer::drainOnce() {
       buf = m;
       gotPacket = true;
     }
+  }
+  if (q_.paced()) {
+    // mode cadence : AUCUN paquet n'est jete ici, la file les applique dans l'ordre (voir CommandQueue)
+    for (const auto &m : batch) {
+      const std::string msg = trim(m);
+      logf("UDP", "-> %s", msg.c_str());
+      dispatch(msg);
+      packetsKept_++;
+    }
+    return;
   }
   if (gotShuffle) {
     buf = shuffleBuf;

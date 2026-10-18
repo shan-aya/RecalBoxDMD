@@ -20,6 +20,7 @@ class UdpServer {
   ~UdpServer() { stop(); }
 
   bool start(int cmdPort = 5005, int helloPort = 5006);
+  void setRxTrace(bool on) { rxTrace_ = on; }  // journalise TOUS les paquets recus (diagnostic de rafales)
   void stop();
 
   // Presence (appele depuis la boucle principale) : HELLO de demarrage, PING periodique.
@@ -43,6 +44,7 @@ class UdpServer {
   int helloPort_ = 5006;
   std::thread th_;
   std::atomic<bool> stop_{false};
+  bool rxTrace_ = false;
   std::atomic<uint64_t> lastSeenMs_{0};
   std::atomic<uint64_t> lastPongMs_{0};
   std::atomic<bool> resendFeaturesOnPong_{true};

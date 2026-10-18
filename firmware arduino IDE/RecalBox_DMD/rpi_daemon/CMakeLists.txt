@@ -43,8 +43,8 @@ add_executable(dmd_daemon src/main.cpp)
 target_link_libraries(dmd_daemon dmd_core)
 
 if(WITH_HZELLER)
-  add_library(dmd_hzeller STATIC src/display/backend_hzeller.cpp)
-  target_include_directories(dmd_hzeller PUBLIC src/display)
+  add_library(dmd_hzeller STATIC src/display/backend_hzeller.cpp src/display/sched_tune.cpp)
+  target_include_directories(dmd_hzeller PUBLIC src/display src/core)
   # SYSTEM : masque les avertissements des en-tetes de hzeller, qui ne sont pas les notres
   target_include_directories(dmd_hzeller SYSTEM PUBLIC ${RGBMATRIX_DIR}/include)
   target_link_libraries(dmd_hzeller PUBLIC dmd_display

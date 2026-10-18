@@ -40,6 +40,7 @@ int main(int argc, char **argv) {
   std::string sd = "/home/pi/dmd/sd";
   int udpPort = 5005, helloPort = 5006;
   bool noPanel = false;
+  bool rxTrace = false, noSchedTune = false;
   std::string pngOut;  // --png-out FICHIER : sans dalles, ecrit l'image courante (zoom 4) a chaque affichage (tests)
 
 #ifdef WITH_HZELLER
@@ -59,6 +60,8 @@ int main(int argc, char **argv) {
     else if (!std::strcmp(argv[i], "--udp-port")) udpPort = std::atoi(next());
     else if (!std::strcmp(argv[i], "--hello-port")) helloPort = std::atoi(next());
     else if (!std::strcmp(argv[i], "--no-panel")) noPanel = true;
+    else if (!std::strcmp(argv[i], "--rx-trace")) rxTrace = true;
+    else if (!std::strcmp(argv[i], "--no-sched-tune")) noSchedTune = true;
     else if (!std::strcmp(argv[i], "--png-out")) { pngOut = next(); noPanel = true; }
     else {
       std::fprintf(stderr, "option inconnue : %s\n", argv[i]);
@@ -75,7 +78,11 @@ int main(int argc, char **argv) {
 
   Backend *backend = nullptr;
 #ifdef WITH_HZELLER
-  if (!noPanel) backend = new HzellerBackend(opt, rt);
+  if (!noPanel) {
+    auto *hb = new HzellerBackend(opt, rt);
+    hb->setSchedTune(cfg.getBool("sched_tune", true) && !noSchedTune);  // evite que l'affichage fige le WiFi
+    backend = hb;
+  }
 #else
   noPanel = true;
 #endif
@@ -91,14 +98,28 @@ int main(int argc, char **argv) {
   engine.start();
 
   CommandQueue queue;
+  queue.configure(cfg.getBool("nav_paced", true), cfg.getInt("nav_dwell_ms", 60), cfg.getInt("nav_backlog", 5));
+  logf("BOOT", "navigation : %s (nav_dwell_ms=%d nav_backlog=%d)", queue.paced() ? "cadencee, aucun logo saute sauf gros retard" : "comme le firmware (dernier paquet gagne)",
+       cfg.getInt("nav_dwell_ms", 60), cfg.getInt("nav_backlog", 5));
   UdpServer udp(queue, cfg, engine.inGameFlag());
+  udp.setRxTrace(rxTrace);
   if (!udp.start(udpPort, helloPort)) logf("BOOT", "ATTENTION : serveur UDP indisponible, le DMD ne recevra aucune commande");
 
   logf("BOOT", "demon pret (carte = %s)", sd.c_str());
   uint64_t lastFallbackMs = 0;
+  uint64_t prevLoopEnd = nowMs();
   while (!g_stop && !engine.restartRequested()) {
+    const uint64_t loopStart = nowMs();
+    if (loopStart - prevLoopEnd > 100) logf("PERF", "boucle principale non rendue pendant %llu ms", (unsigned long long)(loopStart - prevLoopEnd));
     Cmd c;
-    while (queue.take(c)) engine.handle(c.cmd, c.arg);
+    while (queue.take(c, loopStart)) {
+      const uint64_t t0 = nowMs();
+      engine.handle(c.cmd, c.arg);
+      const uint64_t t1 = nowMs();
+      // latence = temps entre la reception du paquet et la fin du dessin ; traitement = duree de handle() (SD + dessin + affichage)
+      logf("PERF", "%s %s : attente %llu ms, traitement %llu ms", c.cmd.c_str(), c.arg.substr(0, 40).c_str(),
+           (unsigned long long)(t0 - c.postedMs), (unsigned long long)(t1 - t0));
+    }
     engine.tick();
     const uint64_t now = nowMs();
     udp.tickPresence(now);
@@ -112,6 +133,7 @@ int main(int argc, char **argv) {
       queue.post("default", "");
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    prevLoopEnd = nowMs();
   }
   logf("BOOT", "arret (%s)", engine.restartRequested() ? "redemarrage demande" : "signal");
   udp.stop();

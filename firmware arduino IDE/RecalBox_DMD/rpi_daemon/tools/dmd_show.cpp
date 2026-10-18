@@ -7,6 +7,7 @@
 //   options : --brightness 0..255 (defaut 255)  --gamma 1.0  --hold SECONDES (defaut 15)
 //   les options --led-* de hzeller sont acceptees (defauts = reglages RPI2DMD, voir backend_hzeller.cpp).
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -180,7 +181,9 @@ int main(int argc, char **argv) {
   }
   d.setBrightness8((uint8_t)(brightness < 0 ? 0 : brightness > 255 ? 255 : brightness));
 
-  if (!image.empty()) d.drawRGBBitmap(0, 0, image.data(), DMD_W, DMD_H);
+  if (pattern == "quality") {
+    // dessine dans la boucle ci-dessous
+  } else if (!image.empty()) d.drawRGBBitmap(0, 0, image.data(), DMD_W, DMD_H);
   else if (pattern == "grid") patternGrid(d);
   else if (pattern == "colors") patternColors(d);
   else if (pattern == "text") patternText(d);
@@ -193,6 +196,28 @@ int main(int argc, char **argv) {
 
   using clock = std::chrono::steady_clock;
   auto t0 = clock::now();
+  if (pattern == "quality" && png.empty()) {
+    // cycle de 20 s : gris uniforme 50 % | barres + degrades | image (--file) ou mire | defilement
+    // (le gris uniforme et les degrades sombres revelent le mieux les variations de luminosite / le scintillement)
+    int x = 0;
+    while (std::chrono::duration<double>(clock::now() - t0).count() < hold) {
+      const double t = std::fmod(std::chrono::duration<double>(clock::now() - t0).count(), 20.0);
+      if (t < 5.0) patternSolid(d, 128, 128, 128);
+      else if (t < 10.0) patternColors(d);
+      else if (t < 15.0) {
+        if (!image.empty()) d.drawRGBBitmap(0, 0, image.data(), DMD_W, DMD_H);
+        else patternGrid(d);
+      } else {
+        d.clearScreen();
+        d.fillRect(x, 0, 6, DMD_H, Display::color565(255, 255, 255));
+        d.fillRect((x + 64) % DMD_W, 0, 6, DMD_H, Display::color565(255, 0, 0));
+        x = (x + speed) % DMD_W;
+      }
+      d.show();
+      std::this_thread::sleep_for(std::chrono::milliseconds(16));
+    }
+    return 0;
+  }
   if (pattern == "animate" && png.empty()) {
     // barre verticale qui balaie l'ecran a ~60 images/s : fluidite, dechirure, scintillement
     int x = 0;

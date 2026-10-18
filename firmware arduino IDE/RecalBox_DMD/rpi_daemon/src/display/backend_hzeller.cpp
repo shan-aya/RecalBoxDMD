@@ -41,6 +41,7 @@ HzellerBackend::HzellerBackend(rgb_matrix::RGBMatrix::Options o, rgb_matrix::Run
 }
 
 HzellerBackend::~HzellerBackend() {
+  tune_.stop();
   if (matrix_) {
     matrix_->Clear();
     delete matrix_;
@@ -63,6 +64,7 @@ bool HzellerBackend::begin() {
     return false;
   }
   canvas_ = matrix_->CreateFrameCanvas();
+  if (schedTune_) tune_.start();  // le thread de rafraichissement existe maintenant
   return true;
 }
 

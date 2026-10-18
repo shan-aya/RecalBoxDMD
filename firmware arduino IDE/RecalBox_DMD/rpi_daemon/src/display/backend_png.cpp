@@ -91,7 +91,10 @@ void PngBackend::present(const uint16_t *fb, uint8_t brightness8) {
   chunk(out, "IDAT", z);
   chunk(out, "IEND", {});
 
-  FILE *f = std::fopen(path_.c_str(), "wb");
+  // ecriture atomique (fichier temporaire puis rename) : un lecteur ne voit jamais un PNG a moitie ecrit
+  const std::string tmp = path_ + ".tmp";
+  FILE *f = std::fopen(tmp.c_str(), "wb");
   ok_ = f && std::fwrite(out.data(), 1, out.size(), f) == out.size();
   if (f) std::fclose(f);
+  if (ok_) ok_ = std::rename(tmp.c_str(), path_.c_str()) == 0;
 }

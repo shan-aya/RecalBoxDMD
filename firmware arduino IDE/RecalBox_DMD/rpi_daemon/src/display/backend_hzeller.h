@@ -3,6 +3,7 @@
 #pragma once
 #include "display.h"
 #include "led-matrix.h"
+#include "sched_tune.h"
 
 class HzellerBackend : public Backend {
  public:
@@ -17,8 +18,12 @@ class HzellerBackend : public Backend {
   bool begin() override;
   void present(const uint16_t *fb, uint8_t brightness8) override;
   void setGamma(float g);
+  // Ordonnancement (voir sched_tune.h) : evite que l'affichage temps reel affame le WiFi. Actif par defaut.
+  void setSchedTune(bool on) { schedTune_ = on; }
 
  private:
+  bool schedTune_ = true;
+  SchedTune tune_;
   rgb_matrix::RGBMatrix::Options opt_;
   rgb_matrix::RuntimeOptions rt_;
   rgb_matrix::RGBMatrix *matrix_ = nullptr;
