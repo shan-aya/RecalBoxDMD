@@ -30,8 +30,30 @@ add_library(dmd_core STATIC
   src/media/pngdecode.cpp
   src/media/playlist.cpp
   src/ui/score.cpp
+  src/ui/clock.cpp
   src/net/udpserver.cpp)
 target_include_directories(dmd_core PUBLIC src/core src/media src/net src/ui)
+# clock.cpp compile, sans modifier le depot, des fichiers du firmware (clock_themes.h dans le dossier parent) : couche compat/
+# (Arduino.h, ESP32-HUB75-MatrixPanel-I2S-DMA.h) visible seulement par ce fichier.
+#
+# Copie CORRIGEE de clock_themes.h (generee a chaque configuration, jamais commitee) : le generateur declare
+# `static uint16_t rowbuf[16]` pour des sprites de 17 pixels de large (Mario : run0, run1, jump) -> memcpy et lecture d'UNE case
+# apres la fin du tableau. Sur l'ESP32 le depassement est sans consequence visible ; sur le Pi, GCC le traite comme un
+# comportement indefini (-Waggressive-loop-optimizations). La source de verite reste le fichier du firmware.
+set(CT_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../clock_themes.h")
+set(CT_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/gen")
+file(READ "${CT_SRC}" CT_TEXT)
+string(REPLACE "static uint16_t rowbuf[16];" "static uint16_t rowbuf[32];" CT_TEXT "${CT_TEXT}")
+set(CT_OLD "")
+if(EXISTS "${CT_GEN_DIR}/clock_themes.h")
+  file(READ "${CT_GEN_DIR}/clock_themes.h" CT_OLD)
+endif()
+if(NOT "${CT_OLD}" STREQUAL "${CT_TEXT}")
+  file(WRITE "${CT_GEN_DIR}/clock_themes.h" "${CT_TEXT}")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CT_SRC}")
+set_source_files_properties(src/ui/clock.cpp PROPERTIES INCLUDE_DIRECTORIES
+  "${CMAKE_CURRENT_SOURCE_DIR}/compat;${CT_GEN_DIR};${CMAKE_CURRENT_SOURCE_DIR}/src/core;${CMAKE_CURRENT_SOURCE_DIR}/src/display;${CMAKE_CURRENT_SOURCE_DIR}/src/ui")
 target_link_libraries(dmd_core PUBLIC dmd_display gif png pthread atomic)  # atomic : std::atomic<uint64_t> sur ARM 32 bits
 
 # --- outils ------------------------------------------------------------------

@@ -39,6 +39,7 @@ void Display::fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) {
   if (w <= 0 || h <= 0) return;
   int x0 = std::max<int>(x, 0), y0 = std::max<int>(y, 0);
   int x1 = std::min<int>(x + w, DMD_W), y1 = std::min<int>(y + h, DMD_H);
+  if (x0 >= x1 || y0 >= y1) return;  // rectangle entierement hors de l'ecran (ex. sprite qui sort a droite) : rien a dessiner
   for (int yy = y0; yy < y1; yy++) std::fill(fb_ + (size_t)yy * DMD_W + x0, fb_ + (size_t)yy * DMD_W + x1, c);
 }
 

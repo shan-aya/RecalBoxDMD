@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "clock.h"
 #include "config.h"
 #include "display.h"
 #include "gamescache.h"
@@ -20,7 +21,7 @@
 #include "stdgif.h"
 #include "syscache.h"
 
-enum class Mode { PLAYLIST, GIF, PNG, BLACK, CONFIG, SCORE };
+enum class Mode { PLAYLIST, GIF, PNG, BLACK, CONFIG, SCORE, CLOCK };
 const char *modeName(Mode m);
 
 class Engine {
@@ -62,6 +63,14 @@ class Engine {
   void openNextGif();
   void resumePlaylist();
 
+  // --- horloge et decor (sequence « horloge puis widgets ») ---
+  void loadDecoConfig();
+  bool decoAnyActive() const;
+  void startDecoSequence(uint64_t now);  // constitue la file (creneau principal + widgets « en plus ») et lance le 1er element
+  void advanceDeco(uint64_t now);        // element suivant, ou fin de sequence (retour au mode d'avant)
+  void abortDeco();                      // une commande arrive : la sequence s'arrete
+  void startClockPreview(const std::string &arg);  // outil de test (jamais appele par le reseau)
+
   // --- commandes ---
   void cmdStop();
   void cmdScore(const std::string &arg);
@@ -80,6 +89,24 @@ class Engine {
   Mode mode_ = Mode::BLACK;
   Mode modeBeforeScore_ = Mode::BLACK;
   uint64_t scoreUntilMs_ = 0;
+
+  // horloge / decor : reglages lus dans [CLOCK] et [WIDGETS] de config.ini
+  struct Deco {
+    uint8_t mode[11] = {0};  // par identifiant : 0 desactive, 1 « a la place » (creneau principal), 2 « en plus »
+    uint8_t dur[11] = {60, 10, 15, 10, 60, 15, 8, 1, 15, 30, 15};
+    int trig = 0;        // 0 = tous les N GIF (clock_interval), 1 = toutes les M minutes (clock_interval_min)
+    int mainOrder = 0;   // 0 aleatoire, 1 tourniquet
+    int addMode = 0;     // 0 tous les widgets « en plus » dans l'ordre, 1 addCount tires au hasard
+    int addCount = 1;
+    int gifs = 10;
+    int minutes = 0;
+  } deco_;
+  Clock clock_;
+  std::vector<int> decoQueue_;
+  Mode modeAfterDeco_ = Mode::BLACK;
+  int clockGifCounter_ = 0;
+  uint64_t decoLastMs_ = 0;
+  int lastMainId_ = -1, lastRandMain_ = -1;
   bool pngDrawn_ = false;
   std::string currentPngPath_;
   std::string displayedMaskSys_;

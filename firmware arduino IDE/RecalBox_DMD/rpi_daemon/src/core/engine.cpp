@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <random>
 
 #include "log.h"
 #include "pngdecode.h"
@@ -17,6 +18,11 @@ const char *DEFAULT_RAW565_PATH = "/systems/_defaults/default.raw565";
 const char *SHUFFLE_GIF_PATH = "/systems/_defaults/_shuffle.gif";  // cle ".gif" : voir v108 du firmware
 
 bool isSlowFlag(char f) { return f == 'L' || f == 'l'; }
+
+unsigned random_() {  // tirages du decor (creneau principal, melange des widgets)
+  static std::mt19937 rng{std::random_device{}()};
+  return (unsigned)rng();
+}
 
 // "/systems/<sys>/_default" -> "<sys>" ("" sinon)
 std::string sysNameOfDefaultPath(const std::string &path) {
@@ -49,14 +55,144 @@ const char *modeName(Mode m) {
     case Mode::BLACK: return "BLACK";
     case Mode::CONFIG: return "CONFIG";
     case Mode::SCORE: return "SCORE";
+    case Mode::CLOCK: return "CLOCK";
   }
   return "?";
+}
+
+// ------------------------------------------------------------------ horloge et decor
+
+void Engine::loadDecoConfig() {
+  // [WIDGETS] : WIDGET_MODE_<id> / WIDGET_DUR_<id> (anciennes cles DECO_* encore lues), [CLOCK] : CLOCK_ENABLED / CLOCK_DURATION
+  // comme migration quand les cles WIDGET_*_0 n'existent pas (loadConfig() du firmware, v267-v283).
+  auto key = [&](const char *base, int id) -> std::string {
+    const std::string w = std::string("widget_") + base + std::to_string(id), o = std::string("deco_") + base + std::to_string(id);
+    return cfg_.has(w) ? w : o;
+  };
+  auto keyPlain = [&](const char *base) -> std::string {
+    const std::string w = std::string("widget_") + base, o = std::string("deco_") + base;
+    return cfg_.has(w) ? w : o;
+  };
+  bool seen0 = false;
+  for (int id = 0; id < 11; id++) {
+    const std::string mk = key("mode_", id), dk = key("dur_", id);
+    if (cfg_.has(mk)) {
+      const int v = cfg_.getInt(mk, 0);
+      if (v >= 0 && v <= 2) {
+        deco_.mode[id] = (uint8_t)v;
+        if (id == 0) seen0 = true;
+      }
+    }
+    if (cfg_.has(dk)) {
+      const int v = cfg_.getInt(dk, 0);
+      if (v >= 1 && v <= 120) {
+        deco_.dur[id] = (uint8_t)v;
+        if (id == 0) seen0 = true;
+      }
+    }
+  }
+  const bool clockEnabled = cfg_.getInt("clock_enabled", 0) != 0;
+  if (!cfg_.has(key("mode_", 0)) && !seen0) deco_.mode[0] = clockEnabled ? 1 : 0;
+  if (!cfg_.has(key("dur_", 0))) {
+    const int v = cfg_.getInt("clock_duration", 60);
+    if (v >= 1 && v <= 120) deco_.dur[0] = (uint8_t)v;
+  }
+  deco_.mode[6] = 0;  // widget « statistiques » retire du firmware
+  deco_.gifs = cfg_.getInt("clock_interval", 10);
+  deco_.minutes = cfg_.getInt("clock_interval_min", 0);
+  const std::string tk = keyPlain("trigger");
+  deco_.trig = cfg_.has(tk) ? (cfg_.getInt(tk, 0) == 1 ? 1 : 0) : (deco_.minutes > 0 ? 1 : 0);
+  deco_.mainOrder = cfg_.getInt(keyPlain("main_order"), 0) == 1 ? 1 : 0;
+  deco_.addMode = cfg_.getInt(keyPlain("add_mode"), 0) == 1 ? 1 : 0;
+  const int ac = cfg_.getInt(keyPlain("add_count"), 1);
+  deco_.addCount = (ac >= 1 && ac <= 10) ? ac : 1;
+  clock_.setDuration(deco_.dur[0]);
+  logf("DECO", "horloge %s, duree %d s, declencheur %s (tous les %d GIF / %d min)", deco_.mode[0] ? "ACTIVE" : "inactive", deco_.dur[0],
+       deco_.trig ? "temps" : "nombre de GIF", deco_.gifs, deco_.minutes);
+}
+
+bool Engine::decoAnyActive() const {
+  for (int i = 0; i < 11; i++)
+    if (i != 6 && deco_.mode[i]) return true;
+  return false;
+}
+
+void Engine::startDecoSequence(uint64_t now) {
+  int pool[11], addList[11];
+  int n = 0, nAdd = 0;
+  for (int i = 0; i < 11; i++) {
+    if (i == 6) continue;
+    if (deco_.mode[i] == 1) pool[n++] = i;
+    else if (deco_.mode[i] == 2) addList[nAdd++] = i;
+  }
+  decoQueue_.clear();
+  if (n == 0 && nAdd == 0) {  // rien d'actif (appel manuel) : l'horloge, jamais de sequence vide
+    decoQueue_.push_back(0);
+  } else {
+    if (n > 0) {
+      int pick = pool[0];
+      if (deco_.mainOrder == 1) {  // tourniquet : prochain identifiant apres le dernier joue
+        for (int k = 0; k < n; k++)
+          if (pool[k] > lastMainId_) { pick = pool[k]; break; }
+        lastMainId_ = pick;
+      } else {  // aleatoire, jamais le meme deux fois de suite
+        if (n > 1) {
+          do pick = pool[random_() % n];
+          while (pick == lastRandMain_);
+        }
+        lastRandMain_ = pick;
+      }
+      decoQueue_.push_back(pick);
+    }
+    if (nAdd > 1 && deco_.addMode == 1) {  // melange (Fisher-Yates), puis on n'en garde que addCount
+      for (int k = nAdd - 1; k > 0; k--) {
+        const int j = (int)(random_() % (unsigned)(k + 1));
+        std::swap(addList[k], addList[j]);
+      }
+    }
+    if (deco_.addMode == 1 && nAdd > deco_.addCount) nAdd = deco_.addCount;
+    for (int k = 0; k < nAdd; k++) decoQueue_.push_back(addList[k]);
+  }
+  advanceDeco(now);
+}
+
+void Engine::advanceDeco(uint64_t now) {
+  while (!decoQueue_.empty()) {
+    const int id = decoQueue_.front();
+    decoQueue_.erase(decoQueue_.begin());
+    if (id == 0) {
+      clock_.begin(now);
+      mode_ = Mode::CLOCK;
+      return;
+    }
+    logf("DECO", "widget %d : non porte (jalon 5), saute", id);  // date, ephemeride, compte a rebours, ambiance, meteo, citations, Recalbox
+  }
+  mode_ = modeAfterDeco_;  // fin de sequence : on reprend ce qui tournait (le GIF suivant est deja ouvert)
+  if (mode_ == Mode::PNG) pngDrawn_ = false;
+  d_.show();
+}
+
+void Engine::abortDeco() {
+  clock_.stop();
+  decoQueue_.clear();
+  if (mode_ == Mode::CLOCK) mode_ = modeAfterDeco_;
+}
+
+void Engine::startClockPreview(const std::string &arg) {  // « clock_preview <0..14> » : session d'horloge forcee (test)
+  modeAfterDeco_ = Mode::BLACK;
+  decoQueue_.clear();
+  clock_.begin(nowMs(), arg.empty() ? -1 : std::atoi(arg.c_str()));
+  mode_ = Mode::CLOCK;
 }
 
 void Engine::begin() {
   if (!sys_.loadOrBuild(fs_)) logf("CACHE", "systems_cache.dat absent et /systems introuvable : tous les systemes seront « inconnus »");
   d_.setBrightness8((uint8_t)cfg_.screenBrightness);
   playlist_.configure(cfg_.playlistName, cfg_.playlistRandom);
+  clock_.attach(d_);
+  clock_.configure(cfg_);
+  loadDecoConfig();
+  decoLastMs_ = nowMs();
   logf("BOOT", "playlist='%s' : %d GIF", cfg_.playlistName.c_str(), cfg_.playlistName.empty() ? 0 : playlist_.count(fs_));
 }
 
@@ -340,6 +476,12 @@ void Engine::resumePlaylist() {
 // ------------------------------------------------------------------ commandes
 
 void Engine::handle(const std::string &cmd, const std::string &arg) {
+  // une commande en attente interrompt l'horloge (le firmware la verifie a chaque image) : la sequence s'arrete, la commande s'applique
+  if (mode_ == Mode::CLOCK && cmd != "ingame" && cmd != "clock_preview") abortDeco();
+  if (cmd == "clock_preview") {  // outil de test, jamais envoye par le reseau (UdpServer ne le transmet pas)
+    startClockPreview(arg);
+    return;
+  }
   if (cmd == "stop") cmdStop();
   else if (cmd == "default") cmdDefault();
   else if (cmd == "system" || cmd == "resumesys") cmdSystem(arg);
@@ -654,8 +796,22 @@ void Engine::tick() {
       const bool frameOk = playFrame(false, &fd);
       d_.show();
       if (!frameOk) {  // animation terminee : la suivante (sans attendre le delai de la derniere image)
+        // cycle du decor : declencheur = nombre de GIF OU temps ecoule, evalue ENTRE deux GIF (jamais au milieu d'une animation)
+        const bool decoOn = decoAnyActive();
+        const bool trigTime = (deco_.trig == 1 && deco_.minutes > 0);
+        if (decoOn && !trigTime) clockGifCounter_++;
         openNextGif();
         d_.show();
+        if (decoOn) {
+          const int gifEvery = (deco_.gifs < 1) ? 10 : deco_.gifs;
+          const bool fire = trigTime ? (now - decoLastMs_ >= (uint64_t)deco_.minutes * 60000ULL) : (clockGifCounter_ >= gifEvery);
+          if (fire) {
+            clockGifCounter_ = 0;
+            decoLastMs_ = now;
+            modeAfterDeco_ = mode_;  // le GIF suivant est deja ouvert : on y retourne apres la sequence
+            startDecoSequence(now);
+          }
+        }
         break;
       }
       if (fd <= 0) fd = 10;
@@ -693,6 +849,9 @@ void Engine::tick() {
         pngDrawn_ = true;
         d_.show();
       }
+      break;
+    case Mode::CLOCK:
+      if (!clock_.tick(now)) advanceDeco(now);  // session terminee : element suivant de la sequence, ou fin
       break;
     case Mode::SCORE:
       if (now >= scoreUntilMs_) {
