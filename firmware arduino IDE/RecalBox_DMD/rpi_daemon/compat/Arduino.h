@@ -10,6 +10,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdarg>
@@ -30,6 +31,7 @@
 #define pgm_read_byte(addr) (*(const uint8_t *)(addr))
 #define pgm_read_word(addr) (*(const uint16_t *)(addr))
 #define memcpy_P memcpy
+#define strlen_P strlen
 
 // millis() : 32 bits non signe comme sur l'ESP32 (le code du firmware compare des differences d'entiers non signes)
 inline unsigned long millis() { return (unsigned long)(uint32_t)nowMs(); }
@@ -223,21 +225,30 @@ class WiFiClient {
 // Adafruit_GFX / GFXcanvas du firmware : tout est un Display (meme API de dessin). Un canevas est un Display sans backend.
 using Adafruit_GFX = Display;
 
-// canevas 1 bit (getBuffer() : 1 bit par pixel, MSB en premier, lignes de (largeur+7)/8 octets), dessine dans un Display hors ecran
-class GFXcanvas1 : public Display {
+// canevas 1 bit : getBuffer() renvoie un tampon VIVANT (1 bit par pixel, MSB en premier, lignes de (largeur+7)/8 octets), comme celui d'Adafruit :
+// le firmware l'obtient AVANT de dessiner. Le dessin se fait dans un Display hors ecran, recopie dans le tampon apres chaque operation.
+class GFXcanvas1 {
  public:
-  GFXcanvas1(int w, int h) : Display(nullptr), w_(w), h_(h) {}
-  const uint8_t *getBuffer() {
+  GFXcanvas1(int w, int h) : w_(w), h_(h), cv_(nullptr), bits_((size_t)((w + 7) / 8) * (size_t)h, 0) {}
+  const uint8_t *getBuffer() const { return bits_.data(); }
+  void fillScreen(uint16_t c) { cv_.fillScreen(c); sync(); }
+  void setTextWrap(bool w) { cv_.setTextWrap(w); }
+  void setTextSize(uint8_t s) { cv_.setTextSize(s); }
+  void setTextColor(uint16_t c) { cv_.setTextColor(c); }
+  void setCursor(int16_t x, int16_t y) { cv_.setCursor(x, y); }
+  void setFont(const GFXfont *f) { cv_.setFont(f); }
+  size_t print(const char *s) { const size_t n = cv_.print(s); sync(); return n; }
+
+ private:
+  void sync() {
     const int rb = (w_ + 7) / 8;
-    bits_.assign((size_t)rb * h_, 0);
-    const uint16_t *fb = framebuffer();
+    std::fill(bits_.begin(), bits_.end(), 0);
+    const uint16_t *fb = cv_.framebuffer();
     for (int y = 0; y < h_ && y < DMD_H; y++)
       for (int x = 0; x < w_ && x < DMD_W; x++)
         if (fb[y * DMD_W + x]) bits_[(size_t)y * rb + (x >> 3)] |= (uint8_t)(0x80 >> (x & 7));
-    return bits_.data();
   }
-
- private:
   int w_, h_;
+  Display cv_;
   std::vector<uint8_t> bits_;
 };

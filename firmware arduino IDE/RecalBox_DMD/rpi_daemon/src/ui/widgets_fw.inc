@@ -2,6 +2,55 @@
 // GENERE par tools/port_widgets.py depuis RecalBox_DMD.ino (FW_VERSION_NUM 353).
 // NE PAS EDITER A LA MAIN : relancer le script. Widgets du decor (voir l'en-tete du script).
 // ============================================================================
+// ---- donnees des widgets Recalbox (CMD=rbw) et leur analyse (firmware, lignes 5337-5383) ----
+struct RbwData {
+  bool ch, hl; uint8_t nTop, nRw;
+  char chName[32]; int days, rank, ggs;
+  char tn[3][12]; uint32_t ts[3]; int8_t tm[3];
+  char rk[4][8], rn[4][24], rc[4][48];
+  char hs[8]; int temp, mem, disk;
+};
+RbwData g_rbw;
+static String rbwField(const String &s, char sep, int idx)
+{
+  int start = 0;
+  for (int i = 0; i < idx; i++) { const int p = s.indexOf(sep, start); if (p < 0) return String(""); start = p + 1; }
+  const int e = s.indexOf(sep, start);
+  return (e < 0) ? s.substring(start) : s.substring(start, e);
+}
+static void rbwCopy(char *d, size_t n, const String &s) { strncpy(d, s.c_str(), n - 1); d[n - 1] = 0; }
+static void rbwParse(const String &arg)
+{
+  if (arg.length() < 1) return;
+  const char t = arg[0];
+  if (t == 'C') {
+    const String nm = rbwField(arg, '|', 1);
+    if (nm.length() == 0) { g_rbw.ch = false; Serial.println("[RBW] aucun challenge en cours"); return; }
+    rbwCopy(g_rbw.chName, sizeof(g_rbw.chName), nm);
+    g_rbw.days = rbwField(arg, '|', 2).toInt(); g_rbw.rank = rbwField(arg, '|', 3).toInt(); g_rbw.ggs = rbwField(arg, '|', 4).toInt();
+    const String tops = rbwField(arg, '|', 5); g_rbw.nTop = 0;
+    for (int i = 0; i < 3; i++) {
+      const String e = rbwField(tops, ';', i); if (e.length() == 0) break;
+      rbwCopy(g_rbw.tn[i], sizeof(g_rbw.tn[i]), rbwField(e, ':', 0));
+      g_rbw.ts[i] = (uint32_t)strtoul(rbwField(e, ':', 1).c_str(), nullptr, 10); g_rbw.tm[i] = (int8_t)rbwField(e, ':', 2).toInt(); g_rbw.nTop++;
+    }
+    g_rbw.ch = true;
+    Serial.println("[RBW] challenge : " + String(g_rbw.chName) + " j=" + String(g_rbw.days) + " rang=" + String(g_rbw.rank) + " gg=" + String(g_rbw.ggs) + " top=" + String(g_rbw.nTop));
+  } else if (t == 'R') {
+    g_rbw.nRw = 0;
+    for (int i = 0; i < 4; i++) {
+      const String e = rbwField(arg, '|', i + 1); if (e.length() == 0) break;
+      rbwCopy(g_rbw.rk[i], sizeof(g_rbw.rk[i]), rbwField(e, ':', 0)); rbwCopy(g_rbw.rn[i], sizeof(g_rbw.rn[i]), rbwField(e, ':', 1)); rbwCopy(g_rbw.rc[i], sizeof(g_rbw.rc[i]), rbwField(e, ':', 2)); g_rbw.nRw++;
+    }
+    Serial.println("[RBW] recompenses : " + String(g_rbw.nRw));
+  } else if (t == 'H') {
+    rbwCopy(g_rbw.hs, sizeof(g_rbw.hs), rbwField(arg, '|', 1));
+    g_rbw.temp = rbwField(arg, '|', 2).toInt(); g_rbw.mem = rbwField(arg, '|', 3).toInt(); g_rbw.disk = rbwField(arg, '|', 4).toInt();
+    g_rbw.hl = (strlen(g_rbw.hs) >= 6);
+    Serial.println("[RBW] sante : " + String(g_rbw.hs) + " temp=" + String(g_rbw.temp) + " mem=" + String(g_rbw.mem) + " disk=" + String(g_rbw.disk));
+  }
+}
+
 // ---- date + ephemeride (firmware, lignes 13019-13168) ----
 static int decoIsoWeek(const struct tm &t)
 {
@@ -1009,5 +1058,443 @@ static void skyEphFg(Adafruit_GFX &g, int f, void *ctx)
     skyText(g, 36, 12, 1, 0xFFE0, e->polarDay ? (en ? "POLAR DAY" : es ? "DIA POLAR" : "JOUR POLAIRE") : (en ? "POLAR NIGHT" : es ? "NOCHE POLAR" : "NUIT POLAIRE"));
     snprintf(b, sizeof(b), "%s %d%%", sMoon, e->illum); skyText(g, 36, 25, 1, display->color565(140, 240, 255), b);
   }
+}
+
+// ---- avant-plans des widgets Recalbox : challenge, recompenses, sante (firmware, lignes 14804-14900) ----
+// ---- v315 : widgets RECALBOX (8 challenge, 9 recompenses, 10 sante) sur le ciel ----
+// decalage (px) d'un texte trop long dans une fenetre : pause, defilement, pause, retour
+static int rbwPing(int f, int over)
+{
+  if (over <= 0) return 0;
+  const int t = (f / 2) % (2 * (over + 10));
+  if (t < over + 10) return t < over ? t : over;
+  const int t2 = t - (over + 10); return over - (t2 < over ? t2 : over);
+}
+static void rbwTextFit(Adafruit_GFX &g, int x0, int x1, int f, int y, uint16_t col, const char *t)
+{
+  const int over = (int)strlen(t) * 6 - (x1 - x0);
+  skyTextWin(g, x0, x1, rbwPing(f, over), y, col, t);
+}
+static void skyRbwChFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  (void)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  char b[24];
+  if (g_rbw.days >= 0) { snprintf(b, sizeof(b), "%d%s", g_rbw.days, en ? "D" : "J"); skyText(g, 125 - (int)strlen(b) * 6, 1, 1, g_rbw.days <= 2 ? display->color565(255, 120, 80) : display->color565(190, 215, 255), b); }
+  rbwTextFit(g, 3, 98, f, 1, display->color565(240, 240, 245), g_rbw.chName);
+  const bool pageA = ((f / 60) % 2) == 0 && g_rbw.nTop > 0;   // 3 s le classement, 3 s votre position
+  if (pageA) {
+    const uint16_t med[3] = { 0xFFE0, display->color565(200, 200, 215), display->color565(205, 127, 50) };
+    for (int i = 0; i < g_rbw.nTop; i++) {
+      const int y = 9 + i * 8;
+      b[0] = (char)('1' + i); b[1] = 0; skyText(g, 3, y, 1, med[i], b);
+      skyText(g, 11, y, 1, 0xFFFF, g_rbw.tn[i]);
+      snprintf(b, sizeof(b), "%lu", (unsigned long)g_rbw.ts[i]); skyText(g, 114 - (int)strlen(b) * 6, y, 1, display->color565(140, 240, 255), b);
+      if (g_rbw.tm[i] > 0) skyTri(g, 117, y - 1, true, display->color565(0, 230, 100));
+      else if (g_rbw.tm[i] < 0) skyTri(g, 117, y - 1, false, display->color565(255, 70, 70));
+      else g.drawFastHLine(118, y + 3, 5, display->color565(170, 170, 170));
+    }
+  } else if (g_rbw.rank > 0) {
+    snprintf(b, sizeof(b), "#%d", g_rbw.rank); skyText(g, 4, 11, 3, 0xFFE0, b);
+    skyText(g, 74, 11, 1, display->color565(190, 215, 255), "GG");
+    snprintf(b, sizeof(b), "%d", g_rbw.ggs); skyText(g, 74, 20, 2, display->color565(0, 230, 100), b);
+  } else {
+    skyText(g, 4, 15, 2, display->color565(190, 215, 255), en ? "UNRANKED" : es ? "SIN PUESTO" : "NON CLASSE");
+  }
+}
+// v324 -- recompenses : chaque page dure au moins 8 s (2 s de pause, defilement du texte trop long a 25 px/s, 3 s de pause finale) au lieu de 3 s ; la duree du widget couvre toutes les pages
+static int rbwRwOver(int i) { const int a = (int)strlen(g_rbw.rn[i]) * 6 - 93, c = (int)strlen(g_rbw.rc[i]) * 6 - 93; const int o = a > c ? a : c; return o > 0 ? o : 0; }
+static int rbwRwPageFrames(int i) { const int pf = 40 + rbwRwOver(i) + 60; return pf < 160 ? 160 : pf; }   // v329 : defilement 1 px / image (50 px/s) au lieu de 25 px/s
+static int rbwRwTotalFrames() { int t = 0; for (int i = 0; i < g_rbw.nRw; i++) t += rbwRwPageFrames(i); return t < 1 ? 1 : t; }
+static void rbwFitLocal(Adafruit_GFX &g, int x0, int x1, int fl, int y, uint16_t col, const char *t)
+{
+  const int over = (int)strlen(t) * 6 - (x1 - x0); int off = 0;
+  if (over > 0) { off = fl - 40; if (off < 0) off = 0; if (off > over) off = over; }
+  skyTextWin(g, x0, x1, off, y, col, t);
+}
+static void skyRbwRwFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  (void)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  int ff = f % rbwRwTotalFrames(), i = 0;
+  while (i < g_rbw.nRw - 1 && ff >= rbwRwPageFrames(i)) { ff -= rbwRwPageFrames(i); i++; }
+  const int fl = ff;   // image locale a la page
+  char b[16];
+  skyText(g, 3, 1, 1, 0xFFE0, en ? "TO WIN" : es ? "A GANAR" : "A GAGNER");
+  snprintf(b, sizeof(b), "%d/%d", i + 1, (int)g_rbw.nRw); skyText(g, 125 - (int)strlen(b) * 6, 1, 1, display->color565(190, 215, 255), b);
+  const int bob = (int)lroundf(sinf(f * 0.2f) * 1.0f);
+  const char *k = g_rbw.rk[i];
+  if (!strcmp(k, "BADGE")) {   // medaille et rubans
+    g.fillTriangle(8, 20 + bob, 15, 20 + bob, 9, 31, display->color565(200, 40, 40)); g.fillTriangle(13, 20 + bob, 20, 20 + bob, 19, 31, display->color565(200, 40, 40));
+    g.fillCircle(14, 17 + bob, 8, 0); g.fillCircle(14, 16 + bob, 8, 0xFFE0); g.fillCircle(14, 16 + bob, 5, display->color565(255, 150, 0));
+    g.drawPixel(14, 16 + bob, 0xFFFF); g.drawPixel(13, 16 + bob, 0xFFFF); g.drawPixel(15, 16 + bob, 0xFFFF); g.drawPixel(14, 15 + bob, 0xFFFF); g.drawPixel(14, 17 + bob, 0xFFFF);
+  } else if (!strcmp(k, "AVATAR")) {   // tete et epaules
+    g.fillCircle(15, 38 + bob, 12, 0); g.fillCircle(14, 37 + bob, 12, display->color565(60, 120, 255));
+    g.fillCircle(15, 17 + bob, 6, 0); g.fillCircle(14, 16 + bob, 6, display->color565(255, 210, 160));
+  } else {   // titre : banniere etoilee
+    g.fillRect(6, 11 + bob, 18, 12, 0); g.fillRect(5, 10 + bob, 18, 12, display->color565(150, 70, 220));
+    g.fillTriangle(6, 22 + bob, 24, 22 + bob, 15, 30, 0); g.fillTriangle(5, 21 + bob, 23, 21 + bob, 14, 29, display->color565(150, 70, 220));
+    g.drawPixel(14, 14 + bob, 0xFFE0); g.drawPixel(13, 15 + bob, 0xFFE0); g.drawPixel(14, 15 + bob, 0xFFFF); g.drawPixel(15, 15 + bob, 0xFFE0); g.drawPixel(14, 16 + bob, 0xFFE0); g.drawPixel(12, 17 + bob, 0xFFE0); g.drawPixel(16, 17 + bob, 0xFFE0);
+  }
+  rbwFitLocal(g, 32, 125, fl, 11, 0xFFE0, g_rbw.rn[i]);
+  rbwFitLocal(g, 32, 125, fl, 21, display->color565(140, 240, 255), g_rbw.rc[i]);
+}
+static void skyRbwHlFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  (void)ctx; const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  const char *lab[6] = { "TEMP", en ? "PWR" : "ALIM", en ? "CLK" : es ? "RELO" : "HORL", en ? "NET" : es ? "RED" : "RES", es ? "DISC" : "DISK", "MEM" };
+  for (int i = 0; i < 6; i++) {
+    const int cx = 3 + (i % 3) * 42, cy = 2 + (i / 3) * 10, st = g_rbw.hs[i] - '0';
+    uint16_t c = display->color565(0, 220, 80);
+    if (st == 1) c = ((f / 6) % 2) ? display->color565(255, 170, 0) : display->color565(120, 80, 0);
+    else if (st >= 2) c = ((f / 4) % 2) ? display->color565(255, 40, 40) : display->color565(110, 10, 10);
+    g.fillCircle(cx + 4, cy + 4, 4, 0); g.fillCircle(cx + 3, cy + 3, 3, c);
+    skyText(g, cx + 10, cy, 1, 0xFFFF, lab[i]);
+  }
+  char b[28];
+  const uint16_t ct = display->color565(140, 240, 255);
+  if (g_rbw.temp >= 0) snprintf(b, sizeof(b), "%dC", g_rbw.temp); else snprintf(b, sizeof(b), "--");
+  skyText(g, 3, 24, 1, g_rbw.hs[0] > '0' ? display->color565(255, 150, 60) : ct, b);
+  if (g_rbw.mem >= 0) snprintf(b, sizeof(b), "RAM %d%%", g_rbw.mem); else snprintf(b, sizeof(b), "RAM --");
+  skyText(g, 38, 24, 1, g_rbw.hs[5] > '0' ? display->color565(255, 150, 60) : ct, b);
+  if (g_rbw.disk >= 0) snprintf(b, sizeof(b), "SD %d%%", g_rbw.disk); else snprintf(b, sizeof(b), "SD --");
+  skyText(g, 86, 24, 1, g_rbw.hs[4] > '0' ? display->color565(255, 150, 60) : ct, b);
+}
+
+// ---- citations : themes d'origine embarques (firmware, lignes 13966-14029) ----
+// Themes d'origine embarques (copies sur la SD par decoQuotesRestore()). Contenu d'ESSAI : le jeu complet suit apres relecture.
+static const char QT_FR_BISCUIT[] PROGMEM =
+  "Un petit pas aujourd'hui vaut mieux qu'un grand projet demain.\n"
+  "La patience est la cle qui ouvre toutes les portes.\n"
+  "Celui qui sourit a la difficulte l'a deja a moitie vaincue.\n"
+  "Le meilleur moment pour commencer, c'est maintenant.\n"
+  "Une bonne nouvelle viendra de l'endroit ou vous ne l'attendiez pas.\n"
+  "Ne comptez pas les jours : faites que les jours comptent.\n"
+  "Votre prochaine partie sera la meilleure.\n"
+  "Le bonheur se cache dans les petites choses du quotidien.\n"
+  "Qui sait ecouter entend bien plus que celui qui parle.\n"
+  "Une porte se ferme, un niveau secret s'ouvre.\n";
+static const char QT_FR_BLAGUES[] PROGMEM =
+  "Pourquoi les plongeurs plongent-ils toujours en arriere ? | Parce que sinon ils tomberaient dans le bateau.\n"
+  "Que dit un escargot quand il croise une limace ? | Regarde le nudiste !\n"
+  "Quel est le comble pour un joueur de jeux video ? | De perdre sa vie sur un coup de tete.\n"
+  "Pourquoi les fantomes ne mentent-ils jamais ? | Parce qu'on voit a travers eux.\n"
+  "Quel est le fruit prefere des robots ? | La pomme... d'Adam.\n";
+static const char QT_EN_FORTUNE[] PROGMEM =
+  "A small step today beats a big plan tomorrow.\n"
+  "Patience is the key that opens every door.\n"
+  "The best time to start is right now. | Proverb\n";
+static const char QT_ES_FORTUNE[] PROGMEM =
+  "Un pequeno paso hoy vale mas que un gran plan manana.\n"
+  "La paciencia es la llave que abre todas las puertas.\n"
+  "El mejor momento para empezar es ahora. | Refran\n";
+
+static const char QT_FR_QUIZ[] PROGMEM =
+  "Quel herisson bleu est la mascotte de Sega ? | SONIC / TAILS / KNUCKLES | 1\n"
+  "Quel jeu d'arcade de 1980 met en scene un gobeur de pastilles jaune ? | GALAXIAN / PAC-MAN / DIG DUG | 2\n"
+  "En quelle annee est sorti Space Invaders (Taito) ? | 1976 / 1977 / 1978 | 3\n"
+  "Quel jeu de tennis d'Atari (1972) a popularise le jeu video ? | BREAKOUT / PONG / ASTEROIDS | 2\n"
+  "Comment s'appellent les pieces du jeu Tetris ? | DOMINOS / TETROMINOS / PENTOMINOS | 2\n"
+  "Quel editeur japonais a cree Street Fighter II ? | CAPCOM / SNK / KONAMI | 1\n"
+  "Quelle console portable de Nintendo est sortie en 1989 ? | GAME BOY / GAME GEAR / LYNX | 1\n"
+  "Combien de bits possede la Super Nintendo ? | 8 BITS / 16 BITS / 32 BITS | 2\n"
+  "Quel personnage porte l'epee dans The Legend of Zelda ? | ZELDA / LINK / GANON | 2\n"
+  "Quel studio a cree le jeu Donkey Kong en 1981 ? | NINTENDO / SEGA / ATARI | 1\n";
+static const char QT_EN_QUIZ[] PROGMEM =
+  "Which blue hedgehog is the mascot of Sega? | SONIC / TAILS / MARIO | 1\n"
+  "Which 1972 Atari game made video games popular? | BREAKOUT / PONG / ASTEROIDS | 2\n"
+  "How many bits does the Super Nintendo have? | 8 BITS / 16 BITS / 32 BITS | 2\n";
+static const char QT_ES_QUIZ[] PROGMEM =
+  "Que erizo azul es la mascota de Sega? | SONIC / TAILS / MARIO | 1\n"
+  "Cuantos bits tiene la Super Nintendo? | 8 BITS / 16 BITS / 32 BITS | 2\n"
+  "En que ano salio Space Invaders? | 1976 / 1977 / 1978 | 3\n";static const char QT_FR_CELEBRES[] PROGMEM =
+  "Il y a un spectacle plus grand que la mer, c'est le ciel ; il y a un spectacle plus grand que le ciel, c'est l'interieur de l'ame. | Victor Hugo, Les Miserables\n"
+  "Le bon sens est la chose du monde la mieux partagee : car chacun pense en etre si bien pourvu, que ceux meme qui sont les plus difficiles a contenter en toute autre chose n'ont point coutume d'en desirer plus qu'ils n'en ont. | Rene Descartes, Discours de la methode\n"
+  "L'homme n'est qu'un roseau, le plus faible de la nature, mais c'est un roseau pensant. Il ne faut pas que l'univers entier s'arme pour l'ecraser. | Blaise Pascal, Pensees\n"
+  "L'homme est ne libre, et partout il est dans les fers. Tel se croit le maitre des autres, qui ne laisse pas d'etre plus esclave qu'eux. | Jean-Jacques Rousseau, Du contrat social\n"
+  "Patience et longueur de temps font plus que force ni que rage. | Jean de La Fontaine, Le Lion et le Rat\n"
+  "La plus grande chose du monde, c'est de savoir etre a soi. Il faut se reserver une arriere-boutique toute notre, toute franche, en laquelle nous establissons notre vraye liberte. | Michel de Montaigne, Essais\n"
+  "Il faut manger pour vivre, et non pas vivre pour manger. | Moliere, L'Avare\n"
+  "Science sans conscience n'est que ruine de l'ame. | Francois Rabelais, Pantagruel\n"
+  "Je me presse de rire de tout, de peur d'etre oblige d'en pleurer. | Beaumarchais, Le Barbier de Seville\n"
+  "La raison du plus fort est toujours la meilleure : nous l'allons montrer tout a l'heure. | Jean de La Fontaine, Le Loup et l'Agneau\n";
+static const char QT_EN_FAMOUS[] PROGMEM =
+  "To be, or not to be, that is the question: whether 'tis nobler in the mind to suffer the slings and arrows of outrageous fortune, or to take arms against a sea of troubles and by opposing end them. | William Shakespeare, Hamlet\n"
+  "All the world's a stage, and all the men and women merely players; they have their exits and their entrances, and one man in his time plays many parts. | William Shakespeare, As You Like It\n"
+  "Four score and seven years ago our fathers brought forth on this continent, a new nation, conceived in Liberty, and dedicated to the proposition that all men are created equal. | Abraham Lincoln, Gettysburg Address\n";
+static const char QT_ES_CELEBRES[] PROGMEM =
+  "En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivia un hidalgo de los de lanza en astillero, adarga antigua, rocin flaco y galgo corredor. | Miguel de Cervantes, Don Quijote\n"
+  "La libertad, Sancho, es uno de los mas preciosos dones que a los hombres dieron los cielos; con ella no pueden igualarse los tesoros que encierra la tierra ni el mar encubre. | Miguel de Cervantes, Don Quijote\n"
+  "Que toda la vida es sueno, y los suenos, suenos son. | Calderon de la Barca, La vida es sueno\n";
+
+// ---- citations : etat, table des themes (firmware, lignes 14030-14043) ----
+char g_quoteThemeName[26] = "";   // v304 -- theme de citations tire (choix du fond d'image)
+const uint16_t *g_qBg = nullptr;   // fond de la citation en cours (nullptr = noir)
+uint16_t g_qCq = 0, g_qCa = 0xFFFF, g_qShCol = 0; bool g_qShadow = true, g_qOutline = false; uint8_t g_qDim = 55; int g_qX0 = 0, g_qX1 = 128, g_qY0 = 0, g_qY1 = 32;   // v312 : + fenetre verticale (evite les bordures claires du fond)   // v308 : fenetre de texte propre au fond (ex. devinettes : seulement la partie jaune)   // v306d : ombre (couleur) et luminosite du fond (% ; 55 par defaut : les fonds clairs nuisaient a la lisibilite)   // v305 -- couleurs du texte (question / reponse) et ombre portee, propres au fond (fichier <fond>.col)
+static bool g_quoteQuiz = false;   // v285 : theme « quiz » en cours (pause de reflexion plus longue avant la reponse)
+
+struct DecoQuoteSet { const char *lang; const char *name; const char *data; };
+static const DecoQuoteSet DECO_QUOTE_SETS[] = {
+  {"fr", "biscuit-chinois", QT_FR_BISCUIT}, {"fr", "blagues", QT_FR_BLAGUES},
+  {"fr", "quiz-retrogaming", QT_FR_QUIZ},   {"en", "fortune-cookie", QT_EN_FORTUNE},  {"es", "galleta-fortuna", QT_ES_FORTUNE},
+  {"en", "retro-quiz", QT_EN_QUIZ},         {"es", "quiz-retrogaming", QT_ES_QUIZ},
+  {"fr", "citations-celebres", QT_FR_CELEBRES}, {"en", "famous-quotes", QT_EN_FAMOUS}, {"es", "citas-celebres", QT_ES_CELEBRES}};
+
+static bool decoQuoteLangOk(const String &l) { return l == "fr" || l == "en" || l == "es"; }
+
+
+// ---- citations : UTF-8 -> ASCII (firmware, lignes 14093-14111) ----
+// UTF-8 -> ASCII (la police n'a pas d'accents) : sur place.
+static void decoAscii(char *s)
+{
+  char *w = s;
+  for (const unsigned char *r = (const unsigned char *)s; *r; ) {
+    const unsigned char c = *r;
+    if (c < 0x80) { *w++ = (char)c; r++; }
+    else if (c == 0xC3 && r[1]) {   // lettres latines accentuees (U+00C0..U+00FF)
+      static const char MAP[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
+      const unsigned char k = r[1];
+      *w++ = (k >= 0x80 && k <= 0xBF) ? MAP[k - 0x80] : '?'; r += 2;
+    }
+    else if (c == 0xC5 && r[1] == 0x93) { *w++ = 'o'; *w++ = 'e'; r += 2; }   // oe
+    else if (c == 0xE2 && r[1] == 0x80 && r[2]) { *w++ = (r[2] == 0x99 || r[2] == 0x98) ? '\'' : (r[2] == 0x93 || r[2] == 0x94) ? '-' : '"'; r += 3; }   // apostrophes, tirets, guillemets
+    else { *w++ = '?'; r++; while ((*r & 0xC0) == 0x80) r++; }
+  }
+  *w = 0;
+}
+
+
+// ---- citations : vitesse de defilement (firmware, lignes 14153-14157) ----
+// Affichage : defilement vertical d'un texte (+ suite). POLICE ET STYLE DE L'ECRAN DESCRIPTION DES JEUX (drawScoreScreen) :
+// TomThumb 3x5, tout en MAJUSCULES, or (255,200,0), lignes CENTREES (avances reelles tomThumbCharAdvance()), pas de ligne de 8 px
+// (4 lignes dans 32 px). Le texte est dessine UNE fois dans un GFXcanvas1 (1 bit) puis une fenetre de 32 lignes est recopiee point a
+// point a chaque image (voir v282). La suite (auteur / reponse) est en blanc.
+#define QUOTE_STEP_MS 100   // 1 pixel toutes les 100 ms (~10 px/s, ~1 s par ligne) : a ajuster apres essai sur la dalle
+
+// ---- QCM : decoupe de texte TomThumb (firmware, lignes 14158-14186) ----
+// ============ v287 -- QCM (quiz a choix multiples) ============
+// Decoupe un texte en <= maxLines lignes de <= maxPx pixels (avances TomThumb), retourne le nombre de lignes, ou -1 si ca ne tient pas.
+static int decoWrapTT(const char *t, char (*lines)[40], uint8_t *widths, int maxLines, int maxPx)
+{
+  const int len = (int)strlen(t); int i = 0, n = 0;
+  while (i < len) {
+    while (i < len && t[i] == ' ') i++;
+    if (i >= len) break;
+    if (n >= maxLines) return -1;
+    int j = i, last = -1, w = 0;
+    for (; j < len && j - i < 38; j++) { const int a = tomThumbCharAdvance(t[j]); if (w + a > maxPx) break; w += a; if (t[j] == ' ') last = j; }
+    int cut = (j >= len) ? len : ((last > i) ? last : j);
+    int l = cut - i; memcpy(lines[n], t + i, l); lines[n][l] = 0;
+    while (l > 0 && lines[n][l - 1] == ' ') lines[n][--l] = 0;
+    int lw = 0; for (int k = 0; k < l; k++) lw += tomThumbCharAdvance(lines[n][k]);
+    widths[n] = (uint8_t)(lw > 255 ? 255 : lw); n++;
+    i = cut;
+  }
+  return n;
+}
+
+static int decoTTWidth(const char *s) { int w = 0; for (; *s; s++) w += tomThumbCharAdvance(*s); return w; }
+
+// ==================================================================
+// v304 -- FONDS D'IMAGE DES CITATIONS : /widgets/quotes/bg/<fond>.raw565 (128 x 32, 8 192 octets, uint16 RGB565 natifs, meme format que les images du DMD).
+// Choix du fichier : <theme>.raw565 si present ; sinon fond generique selon le nom du theme (« quiz » -> quiz.raw565, avec « retro » : quiz-retrogaming.raw565 d'abord ;
+// biscuit / fortune / galleta -> biscuit-chinois ; celebre / famous / citas -> citations-celebres ; blague / joke / chiste -> blagues ; devinette / riddle / adivin -> devinettes).
+// Aucun fichier = fond noir comme avant. Le fond est lu UNE fois par citation dans le tampon raw565FullBuf (8 Ko, deja alloue par drawRaw565) ; texte avec ombre portee.
+// ==================================================================
+
+// ---- citations : fond, texte, QCM, defilement (firmware, lignes 14228-14423) ----
+static void decoQuoteBgLoadImpl();
+static void decoQuoteBgLoad() { decoQuoteBgLoadImpl(); Serial.println(String("[DECO] fond citation : theme=") + g_quoteThemeName + (g_qBg ? " -> fond charge" : " -> aucun fond (noir)") + ", heap=" + String(ESP.getMaxAllocHeap())); }
+static void decoQuoteBgLoadImpl()
+{
+  g_qBg = nullptr; g_qCq = display->color565(255, 200, 0); g_qCa = 0xFFFF; g_qShadow = true; g_qShCol = 0; g_qDim = 80; g_qX0 = 0; g_qX1 = 128; g_qY0 = 0; g_qY1 = 32; g_qOutline = true;   // v309 : CONTOUR noir complet des lettres par defaut, fond plus lumineux (80 %)
+  // v314 : en lecture de playlist le tas est bas, mais le tampon raw565FullBuf (8 Ko) EXISTE deja (image brute des GIF raw565pack) : on le reutilise, la garde ne porte que sur l'ouverture du fichier ; sinon il faut pouvoir l'allouer
+  if (ESP.getMaxAllocHeap() < (raw565FullBuf ? 4500 : 8192 + 4500)) { Serial.println("[DECO] fond citation : tas insuffisant (maxalloc=" + String(ESP.getMaxAllocHeap()) + ")"); return; }
+  String n = g_quoteThemeName; n.toLowerCase();
+  if (decoQuoteBgTry(g_quoteThemeName)) return;
+  if (n.indexOf("quiz") >= 0) { if (n.indexOf("retro") >= 0 && decoQuoteBgTry("quiz-retrogaming")) return; decoQuoteBgTry("quiz"); return; }
+  if (n.indexOf("biscuit") >= 0 || n.indexOf("fortune") >= 0 || n.indexOf("galleta") >= 0) { decoQuoteBgTry("biscuit-chinois"); return; }
+  if (n.indexOf("celebre") >= 0 || n.indexOf("famous") >= 0 || n.indexOf("citas") >= 0) { decoQuoteBgTry("citations-celebres"); return; }
+  if (n.indexOf("blague") >= 0 || n.indexOf("joke") >= 0 || n.indexOf("chiste") >= 0) { decoQuoteBgTry("blagues"); return; }
+  if (n.indexOf("devinette") >= 0 || n.indexOf("riddle") >= 0 || n.indexOf("adivin") >= 0) { decoQuoteBgTry("devinettes"); return; }
+}
+static inline uint16_t decoQBgPx(int x, int y)   // pixel du fond, assombri (g_qDim %)
+{
+  if (!g_qBg) return 0;
+  const uint16_t c = g_qBg[y * 128 + x]; if (g_qDim >= 100) return c;
+  const uint32_t r = ((c >> 11) & 31) * g_qDim / 100, gg = ((c >> 5) & 63) * g_qDim / 100, b = (c & 31) * g_qDim / 100;
+  return (uint16_t)((r << 11) | (gg << 5) | b);
+}
+static void decoQBgRect(int x, int y, int w, int h)   // repeint une zone avec le fond (ou en noir)
+{
+  for (int yy = y; yy < y + h; yy++) { if (yy < 0 || yy >= 32) continue; for (int xx = x; xx < x + w; xx++) if (xx >= 0 && xx < 128) display->drawPixel(xx, yy, decoQBgPx(xx, yy)); }
+}
+static void decoQText(int x, int y, uint16_t col, const char *s)   // texte TomThumb avec ombre portee noire quand il y a un fond
+{
+  if (g_qBg && g_qShadow) { display->setTextColor(g_qShCol); if (g_qOutline) { for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) if (ox || oy) { display->setCursor(x + ox, y + oy); display->print(s); } } else { display->setCursor(x + 1, y + 1); display->print(s); } }
+  display->setTextColor(col); display->setCursor(x, y); display->print(s);
+}
+// Retourne 1 = termine, 0 = interrompu, -1 = pas un QCM valide (l'appelant retombe sur l'affichage « question | reponse »).
+static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
+{
+  char S[80], Q[240], ql[3][40]; uint8_t qw[3];   // v340 : plus statiques
+  char al[3][2][40]; uint8_t aw[3][2]; int an[3], bx[3], bw[3], bh[3];   // v340 : lignes de chaque reponse (1 ou 2)
+  strncpy(S, sIn, sizeof(S) - 1); S[sizeof(S) - 1] = 0;
+  char *bar = strstr(S, " | "); if (!bar) return -1;
+  *bar = 0; const int correct = atoi(bar + 3);
+  char *ch[3]; int nc = 0; char *p = S;
+  while (nc < 3) { ch[nc++] = p; char *sep = strstr(p, " / "); if (!sep) break; *sep = 0; p = sep + 3; }
+  if (nc < 2 || correct < 1 || correct > nc) return -1;
+  for (char *c = S; c < S + sizeof(S); c++) *c = (char)toupper((unsigned char)*c);
+  strncpy(Q, qIn, sizeof(Q) - 1); Q[sizeof(Q) - 1] = 0; for (char *c = Q; *c; c++) *c = (char)toupper((unsigned char)*c);
+  const int nql = decoWrapTT(Q, ql, qw, 3, 124);
+  if (nql < 1) return -1;
+
+  const uint16_t white = 0xFFFF, red = display->color565(255, 50, 50), green = display->color565(0, 230, 70), grey = display->color565(55, 55, 55), blueBar = display->color565(0, 110, 255), gold = display->color565(255, 200, 0);
+  const uint16_t cc[3] = {red, white, green}, c2[2] = {red, green};
+  const int zw = 128 / nc, cy = nql * 6 + 3;   // zone de chaque choix ; ordonnee du haut de la ligne des choix
+  decoQuoteBgLoad();   // v304 : fond d'image du theme (ou noir)
+  if (g_qBg) decoQBgRect(0, 0, 128, 32); else display->clearScreen();
+  display->setTextWrap(false); display->setFont(&TomThumb);
+  for (int i = 0; i < nql; i++) decoQText((128 - qw[i]) / 2, i * 6 + 5, white, ql[i]);
+  // v340 -- une reponse trop longue passe sur 2 LIGNES (si la question tient sur 2 lignes au plus : sinon pas la place) au lieu d'etre tronquee ; plus de place nulle part = tronquee comme avant
+  auto drawCh = [&](int k, uint16_t col) { for (int l = 0; l < an[k]; l++) decoQText(k * zw + (zw - aw[k][l]) / 2, cy + 5 + l * 6, col, al[k][l]); };
+  for (int k = 0; k < nc; k++) {
+    an[k] = 0;
+    if (nql <= 2 && decoTTWidth(ch[k]) > zw - 2) {
+      char tmp[80]; strncpy(tmp, ch[k], sizeof(tmp) - 1); tmp[sizeof(tmp) - 1] = 0;
+      // v350 : la DERNIERE reponse sur 2 lignes est plus etroite de 8 px (le chiffre du decompte occupe x 119-127, y 25-31)
+      int r = decoWrapTT(tmp, al[k], aw[k], 2, (k == nc - 1) ? zw - 10 : zw - 2);
+      if (r < 0 && k == nc - 1) r = decoWrapTT(tmp, al[k], aw[k], 2, zw - 2);
+      if (r >= 1 && r <= 2) an[k] = r;
+    }
+    if (an[k] == 0) {   // 1 ligne, tronquee a la largeur de sa zone (comportement d'avant)
+      while (strlen(ch[k]) > 1 && decoTTWidth(ch[k]) > zw - 2) ch[k][strlen(ch[k]) - 1] = 0;
+      strncpy(al[k][0], ch[k], sizeof(al[k][0]) - 1); al[k][0][sizeof(al[k][0]) - 1] = 0; aw[k][0] = (uint8_t)decoTTWidth(al[k][0]); an[k] = 1;
+    }
+    int mn = 128, mx = 0;
+    for (int l = 0; l < an[k]; l++) { const int x = k * zw + (zw - aw[k][l]) / 2; if (x < mn) mn = x; if (x + aw[k][l] > mx) mx = x + aw[k][l]; }
+    bx[k] = mn; bw[k] = mx - mn; bh[k] = 7 + (an[k] - 1) * 6;
+    drawCh(k, nc == 2 ? c2[k] : cc[k]);
+  }
+  Serial.println("[DECO] qcm reponses : lignes=" + String(an[0]) + "/" + String(an[1]) + "/" + String(nc > 2 ? an[2] : 0) + " largeurs=" + String(aw[0][0]) + "," + String(aw[0][1]) + " " + String(aw[1][0]) + "," + String(aw[1][1]) + " " + String(nc > 2 ? aw[2][0] : 0) + "," + String(nc > 2 ? aw[2][1] : 0) + " zone=" + String(zw) + " | " + String(al[0][0]) + (an[0] > 1 ? String(" / ") + al[0][1] : String("")) + " ; " + String(al[1][0]) + (an[1] > 1 ? String(" / ") + al[1][1] : String("")) + " ; " + String(nc > 2 ? al[2][0] : "") + ((nc > 2 && an[2] > 1) ? String(" / ") + al[2][1] : String("")));
+  Serial.println("[DECO] qcm : " + String(nql) + " ligne(s), " + String(nc) + " choix, bonne reponse " + String(correct) + ", heap=" + String(ESP.getFreeHeap()));
+  // decompte : barre (118 px) + chiffre des secondes
+  const unsigned long totalMs = (nql >= 3 ? 9000UL : 7000UL), t0 = millis();
+  int lastW = 118, lastSec = -1; bool red3 = false;
+  display->fillRect(0, 28, 118, 3, blueBar);
+  while (millis() - t0 < totalMs) {
+    if (decoStop(preview)) { display->setFont(NULL); return 0; }
+    const unsigned long el = millis() - t0, left = totalMs - el;
+    const int w = (int)(118UL * left / totalMs);
+    if (w < lastW) decoQBgRect(w, 28, lastW - w, 3);
+    lastW = w;
+    if (left <= 3000UL && !red3) { red3 = true; display->fillRect(0, 28, w > 0 ? w : 0, 3, red); }
+    const int sec = (int)((left + 999UL) / 1000UL);
+    if (sec != lastSec) { lastSec = sec; decoQBgRect(119, 25, 9, 7); char sb[6]; snprintf(sb, sizeof(sb), "%d", sec); decoQText(122, 31, red3 ? red : gold, sb); }
+    delay(40);
+  }
+  // reponse : les mauvais choix s'eteignent, le bon clignote puis reste souligne
+  decoQBgRect(0, 25, 128, 7);
+  const int a = correct - 1;
+  for (int k = 0; k < nc; k++) if (k != a) { decoQBgRect(bx[k], cy, bw[k] + 2, bh[k]); drawCh(k, grey); }
+  for (int b = 0; b < 6; b++) {
+    decoQBgRect(bx[a], cy, bw[a] + 2, bh[a] + 2);
+    if (b % 2 == 0) { drawCh(a, green); display->drawFastHLine(bx[a], cy + bh[a], bw[a], green); }
+    const unsigned long e = millis() + 250UL; while (millis() < e) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
+  }
+  decoQBgRect(bx[a], cy, bw[a] + 2, bh[a] + 2); drawCh(a, green); display->drawFastHLine(bx[a], cy + bh[a], bw[a], green);   // v313 : la bonne reponse RESTE affichee (soulignee) apres le clignotement
+  const unsigned long e2 = millis() + 4500UL; while (millis() < e2) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
+  display->setFont(NULL);
+  return 1;
+}
+// v286 -- icones du quiz (11x11) : bulle « ? » et coche, une chaine de 11 caracteres par ligne ('#' = allume)
+static const char *const QUIZ_ICON_Q[11] = {".#########.", "#.........#", "#...###...#", "#..#...#..#", "#......#..#", "#.....#...#", "#....#....#", "#.........#", "#....#....#", ".#########.", "..##......."};
+static const char *const QUIZ_ICON_OK[11] = {"..........#", ".........##", "........##.", "#......##..", "##....##...", ".##..##....", "..####.....", "...##......", "...........", "...........", "..........."};
+static bool decoDrawQuote(const char *qIn, const char *suiteIn, bool preview)
+{
+  const int PITCH = 8;
+  const bool quiz = g_quoteQuiz;
+  decoQuoteBgLoad();   // v308 : fond d'image du theme (et sa fenetre de texte) AVANT la mise en lignes
+  const int XO = quiz ? 14 : g_qX0, XE = g_qX1, WMAX = quiz ? 110 : (g_qX1 - g_qX0 - (g_qX0 > 0 || g_qX1 < 128 ? 2 : 4));   // quiz : 14 px reserves a gauche pour l'icone ; fond a fenetre : on reste dans la partie utile
+  char Q[240], S[80], lines[16][40]; uint8_t widths[16]; int n = 0;   // v339 : plus statiques (1 Ko de statique en moins)
+  strncpy(Q, qIn, sizeof(Q) - 1); Q[sizeof(Q) - 1] = 0; for (char *c = Q; *c; c++) *c = (char)toupper((unsigned char)*c);
+  strncpy(S, suiteIn ? suiteIn : "", sizeof(S) - 1); S[sizeof(S) - 1] = 0; for (char *c = S; *c; c++) *c = (char)toupper((unsigned char)*c);
+  auto wrap = [&](const char *t) {
+    const int len = (int)strlen(t); int i = 0;
+    while (i < len && n < 16) {
+      while (i < len && t[i] == ' ') i++;
+      if (i >= len) break;
+      int j = i, last = -1, w = 0;
+      for (; j < len && j - i < 38; j++) { const int a = tomThumbCharAdvance(t[j]); if (w + a > WMAX) break; w += a; if (t[j] == ' ') last = j; }
+      int cut = (j >= len) ? len : ((last > i) ? last : j);
+      int l = cut - i; memcpy(lines[n], t + i, l); lines[n][l] = 0;
+      while (l > 0 && lines[n][l - 1] == ' ') lines[n][--l] = 0;
+      int lw = 0; for (int k = 0; k < l; k++) lw += tomThumbCharAdvance(lines[n][k]);
+      widths[n] = (uint8_t)(lw > 255 ? 255 : lw); n++;
+      i = cut;
+    }
+  };
+  wrap(Q);
+  const int nq = n;                                             // lignes du texte
+  const bool answer = (S[0] && Q[strlen(Q) - 1] == '?');        // devinette : reponse revelee apres une pause
+  if (S[0] && n < 15) {
+    lines[n][0] = 0; widths[n] = 0; n++;                        // ligne vide
+    if (answer) wrap(S); else { char a[90]; snprintf(a, sizeof(a), "- %s", S); wrap(a); }
+  }
+  if (n == 0) return true;
+  if (ESP.getMaxAllocHeap() < 8000) { Serial.println("[DECO] citation : tas insuffisant"); return true; }
+  GFXcanvas1 cvs(128, n * PITCH);
+  const uint8_t *buf = cvs.getBuffer();
+  if (!buf) { Serial.println("[DECO] citation : canvas non alloue"); return true; }
+  cvs.fillScreen(0); cvs.setTextWrap(false); cvs.setFont(&TomThumb); cvs.setTextColor(1);
+  for (int i = 0; i < n; i++) { cvs.setCursor(XO + ((XE - XO) - widths[i]) / 2, i * PITCH + 5); cvs.print(lines[i]); }
+  const int H = n * PITCH;
+  const int VY0 = g_qY0, VY1 = g_qY1, VH = VY1 - VY0;   // v312 : fenetre verticale du texte (lignes de la dalle)
+  const bool scrolls = H > VH;
+  const int maxOff = scrolls ? (H - VH) : 0;
+  const uint16_t cq = g_qCq, ca = g_qCa;   // v305 : couleurs du fond (or / blanc par defaut)
+  Serial.println("[DECO] citation (TomThumb) : " + String(n) + " lignes (" + String(nq) + " de texte" + (answer ? ", reponse" : "") + "), " + (scrolls ? String("defile ") + String(maxOff) + " px" : String("fixe")) + ", heap=" + String(ESP.getFreeHeap()));
+  int shownRows = H;   // lignes de pixels visibles (la reponse d'une devinette est masquee au debut)
+  auto blit = [&](int off) {
+    const int base = scrolls ? 0 : -((VH - H) / 2);
+    for (int y = 0; y < 32; y++) {
+      if (y < VY0 || y >= VY1) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, decoQBgPx(x, y)); continue; }
+      const int sy = base + off + (y - VY0);
+      if (sy < 0 || sy >= H || sy >= shownRows) { for (int x = 0; x < 128; x++) display->drawPixel(x, y, decoQBgPx(x, y)); continue; }
+      const uint16_t col = (sy / PITCH > nq) ? ca : cq;
+      const uint8_t *row = buf + (size_t)sy * 16, *prv = (sy > 0 && sy - 1 < shownRows) ? buf + (size_t)(sy - 1) * 16 : nullptr, *nxt = (sy + 1 < H && sy + 1 < shownRows) ? buf + (size_t)(sy + 1) * 16 : nullptr;
+      for (int x = 0; x < 128; x++) {
+        uint16_t c;
+        if (row[x >> 3] & (0x80 >> (x & 7))) c = col;
+        else if (g_qBg && g_qShadow && g_qOutline && ((prv && ((x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) || (prv[x >> 3] & (0x80 >> (x & 7))) || (x < 127 && (prv[(x + 1) >> 3] & (0x80 >> ((x + 1) & 7)))))) || (nxt && ((x > 0 && (nxt[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) || (nxt[x >> 3] & (0x80 >> (x & 7))) || (x < 127 && (nxt[(x + 1) >> 3] & (0x80 >> ((x + 1) & 7)))))) || (x > 0 && (row[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) || (x < 127 && (row[(x + 1) >> 3] & (0x80 >> ((x + 1) & 7)))))) c = g_qShCol;   // contour complet (8 voisins)
+        else if (g_qBg && g_qShadow && !g_qOutline && prv && x > 0 && (prv[(x - 1) >> 3] & (0x80 >> ((x - 1) & 7)))) c = g_qShCol;   // ombre portee (texte decale de 1,1)
+        else c = decoQBgPx(x, y);
+        display->drawPixel(x, y, c);
+      }
+    }
+  };
+  auto icon = [&]() {
+    if (!quiz) return;
+    const char *const *ic = (shownRows < H) ? QUIZ_ICON_Q : QUIZ_ICON_OK;
+    const uint16_t c = (shownRows < H) ? display->color565(0, 200, 255) : display->color565(0, 255, 120);
+    for (int y = 0; y < 11; y++) for (int x = 0; x < 11; x++) display->drawPixel(x, y, (ic[y][x] == '#') ? c : decoQBgPx(x, y));
+  };
+  auto waitMs = [&](unsigned long ms) -> bool { const unsigned long e = millis() + ms; while (millis() < e) { if (decoStop(preview)) return false; delay(20); } return true; };
+  int off = 0;
+  if (answer) shownRows = nq * PITCH;
+  blit(off); icon();
+  unsigned long qWait = scrolls ? 3000UL : (4000UL + (unsigned long)strlen(Q) * 40UL);
+  if (answer && g_quoteQuiz) qWait = 6000UL + (unsigned long)strlen(Q) * 40UL;   // v285 : temps de reflexion du quiz
+  if (!waitMs(qWait)) return false;
+  if (answer) { shownRows = H; blit(off); icon(); if (!waitMs(g_quoteQuiz ? 5000UL : (scrolls ? 1500UL : 4000UL))) return false; }
+  if (scrolls) {
+    for (off = 1; off <= maxOff; off++) {
+      const unsigned long t0 = millis();
+      if (decoStop(preview)) return false;
+      blit(off); icon();
+      while (millis() - t0 < QUOTE_STEP_MS) { if (decoStop(preview)) return false; delay(2); }
+    }
+    if (!waitMs(3000UL)) return false;
+  }
+  return true;
 }
 

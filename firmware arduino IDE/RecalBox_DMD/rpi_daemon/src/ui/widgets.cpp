@@ -24,7 +24,19 @@
 #pragma GCC diagnostic ignored "-Wformat-truncation"
 #pragma GCC diagnostic ignored "-Wdangling-else"
 
+#include <filesystem>
+
 #include "Arduino.h"
+#include "TomThumb.h"
+#include "sdfs.h"
+#include "widget_bg_data.h"   // fonds d'image des widgets embarques dans le firmware (ecrits sur la SD s'ils manquent)
+
+// avance reelle (xAdvance) d'un caractere TomThumb ; 4 px hors de la plage 0x20-0x7E (meme fonction que score.cpp)
+static uint8_t tomThumbCharAdvance(char c) {
+  const uint8_t uc = (uint8_t)c;
+  if (uc < 0x20 || uc > 0x7E) return 4;
+  return TomThumbGlyphs[uc - 0x20].xAdvance;
+}
 
 // ----------------------------------------------------------------------------------------------------------------- etat (RecalBox_DMD.ino)
 extern Display *display;                     // defini dans clock.cpp (la « matrice » du firmware)
@@ -87,9 +99,216 @@ static bool decoWait(unsigned long durMs, bool preview) {
 }
 
 static const uint16_t *g_skyBgImg = nullptr;   // fond image des widgets Recalbox (a la place du ciel)
+static const SdFs *g_fs = nullptr;
+static const int RAW565_W = 128, RAW565_H = 32;
+static uint16_t g_rawBuf[128 * 32];             // raw565FullBuf du firmware : tampon d'une image 128 x 32 (fond de citation / de widget)
+static uint16_t *raw565FullBuf = g_rawBuf;
+static bool decoQuoteBgTry(const char *name);   // definis plus bas (SD)
+static bool decoBgEnsure(const char *file);
 
 #include "widgets_fw.inc"
 
+// ----------------------------------------------------------------------------------------------------------------- SD : citations et fonds d'image
+// (le firmware lit / ecrit la SD avec l'API Arduino ; ici SdFs, chemins insensibles a la casse comme la FAT)
+static bool sdRead(const std::string &p, std::vector<uint8_t> &out) { return g_fs && g_fs->readAll(p, out); }
+static bool sdWrite(const std::string &p, const uint8_t *d, size_t n) {
+  if (!g_fs) return false;
+  const std::string full = g_fs->root() + p;
+  std::error_code ec;
+  std::filesystem::create_directories(std::filesystem::path(full).parent_path(), ec);
+  FILE *f = std::fopen(full.c_str(), "wb");
+  if (!f) return false;
+  const bool ok = std::fwrite(d, 1, n, f) == n;
+  std::fclose(f);
+  return ok;
+}
+
+// nom de theme sur : minuscules, [a-z0-9_-], espaces -> '-', 24 caracteres max (sert de nom de fichier) ; listes « a,b,c » (24 au maximum)
+static String quoteSlug(const String &in) {
+  String o;
+  for (unsigned i = 0; i < in.length() && o.length() < 24; i++) {
+    char c = in[i];
+    if (c >= 'A' && c <= 'Z') c += 32;
+    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_') o += c;
+    else if (c == ' ') o += '-';
+  }
+  return o;
+}
+static String quoteSlugList(const String &in) {
+  String out;
+  int start = 0, cnt = 0;
+  while (start <= (int)in.length() && cnt < 24) {
+    const int c = in.indexOf(',', start);
+    String tok = quoteSlug((c < 0) ? in.substring(start) : in.substring(start, c));
+    if (tok.length()) {
+      if (out.length()) out += ",";
+      out += tok;
+      cnt++;
+    }
+    if (c < 0) break;
+    start = c + 1;
+  }
+  return out;
+}
+static bool quoteListHas(const String &list, const char *name) {
+  int start = 0;
+  while (start <= (int)list.length()) {
+    const int c = list.indexOf(',', start);
+    const String tok = (c < 0) ? list.substring(start) : list.substring(start, c);
+    if (tok == name) return true;
+    if (c < 0) break;
+    start = c + 1;
+  }
+  return false;
+}
+
+// ecrit /widgets/quotes/bg/<fichier> depuis le firmware s'il est ABSENT de la SD (jamais d'ecrasement) ; true si le fichier existe ensuite
+static bool decoBgEnsure(const char *file) {
+  char path[72];
+  snprintf(path, sizeof(path), "/widgets/quotes/bg/%s", file);
+  if (g_fs && g_fs->exists(path)) return true;
+  for (unsigned i = 0; i < sizeof(DECO_BG_ASSETS) / sizeof(DECO_BG_ASSETS[0]); i++) {
+    if (strcmp(DECO_BG_ASSETS[i].file, file) != 0) continue;
+    const bool ok = sdWrite(path, DECO_BG_ASSETS[i].data, DECO_BG_ASSETS[i].len);
+    Serial.println(String("[DECO] fond ") + file + (ok ? " ecrit sur la SD (embarque dans le firmware)" : " : ECHEC d'ecriture"));
+    return ok;
+  }
+  return false;
+}
+
+// themes d'origine de la langue : ecrase les fichiers du meme nom ; retourne le nombre de fichiers ecrits
+static int decoQuotesRestore(const String &lang) {
+  if (!decoQuoteLangOk(lang)) return -1;
+  int n = 0;
+  for (unsigned i = 0; i < sizeof(DECO_QUOTE_SETS) / sizeof(DECO_QUOTE_SETS[0]); i++) {
+    if (lang != DECO_QUOTE_SETS[i].lang) continue;
+    const String p = "/widgets/quotes/" + lang + "/" + DECO_QUOTE_SETS[i].name + ".txt";
+    if (sdWrite(p.c_str(), (const uint8_t *)DECO_QUOTE_SETS[i].data, strlen(DECO_QUOTE_SETS[i].data))) n++;
+  }
+  Serial.println("[QUOTES] themes d'origine restaures (" + lang + ") : " + String(n));
+  return n;
+}
+
+// liste des themes (noms sans .txt) de la langue : nombre (max `maxN`), noms dans names[i] (24 car. max)
+static int decoQuoteList(const String &lang, char names[][26], int *sizes, int maxN) {
+  int n = 0;
+  if (!g_fs) return 0;
+  const std::string d = std::string("/widgets/quotes/") + lang.c_str();
+  for (const std::string &e : g_fs->list(d)) {
+    if (n >= maxN) break;
+    if (e.size() > 4 && e.size() <= 29 && e.compare(e.size() - 4, 4, ".txt") == 0) {
+      const std::string nm = e.substr(0, e.size() - 4);
+      strncpy(names[n], nm.c_str(), 25);
+      names[n][25] = 0;
+      sizes[n] = (int)g_fs->fileSize(d + "/" + e);
+      n++;
+    }
+  }
+  return n;
+}
+
+// tire une citation au hasard : text (<= 239 car.) et suite (<= 79 car.) ; false s'il n'y a rien a afficher
+static bool decoQuotePick(char *text, size_t tn, char *suite, size_t sn) {
+  const String lang = decoQuoteLangOk(uiLanguage) ? uiLanguage : String("fr");
+  char names[24][26];
+  int sizes[24];
+  int n = decoQuoteList(lang, names, sizes, 24);
+  if (n == 0) { decoQuotesRestore(lang); n = decoQuoteList(lang, names, sizes, 24); }   // 1er lancement : themes d'origine
+  if (n == 0) return false;
+  int cand[24], nc = 0;   // themes coches (liste separee par des virgules) ; aucun valide = tous
+  if (decoQuoteTheme.length()) for (int i = 0; i < n; i++) if (quoteListHas(decoQuoteTheme, names[i])) cand[nc++] = i;
+  const int t = (nc > 0) ? cand[random(0, nc)] : (int)random(0, n);   // plusieurs coches : tirage au hasard entre eux
+  g_quoteQuiz = (strstr(names[t], "quiz") != nullptr);
+  strncpy(g_quoteThemeName, names[t], sizeof(g_quoteThemeName) - 1);
+  g_quoteThemeName[sizeof(g_quoteThemeName) - 1] = 0;   // pour le fond
+  const String path = "/widgets/quotes/" + lang + "/" + names[t] + ".txt";
+  std::vector<uint8_t> data;
+  if (!sdRead(path.c_str(), data)) return false;
+  const uint32_t sz = (uint32_t)data.size();
+  char line[330];
+  bool ok = false;
+  for (int attempt = 0; attempt < 6 && !ok && sz > 0; attempt++) {
+    uint32_t pos = (sz > 1) ? (uint32_t)random(0, (long)sz) : 0;   // une ligne par saut aleatoire : rien n'est charge d'avance
+    if (pos > 0) { while (pos < sz && data[pos++] != '\n') {} }    // fin de la ligne coupee
+    if (pos >= sz) pos = 0;                                         // fin du fichier : retour au debut
+    size_t l = 0;
+    while (pos < sz) {
+      const int ch = data[pos++];
+      if (ch == '\n') break;
+      if (ch != '\r' && l < sizeof(line) - 1) line[l++] = (char)ch;
+    }
+    line[l] = 0;
+    char *p = line;
+    while (*p == ' ') p++;
+    if (*p == 0 || *p == '#') continue;
+    decoAscii(p);
+    char *bar = strstr(p, " | ");
+    suite[0] = 0;
+    if (bar) { *bar = 0; strncpy(suite, bar + 3, sn - 1); suite[sn - 1] = 0; }
+    strncpy(text, p, tn - 1);
+    text[tn - 1] = 0;
+    ok = (text[0] != 0);
+  }
+  return ok;
+}
+
+// fond d'une citation : <fond>.raw565 (8 192 octets) lu dans raw565FullBuf, puis <fond>.col (couleurs, ombre, luminosite, fenetre de texte)
+static bool decoQuoteBgTry(const char *name) {
+  char path[64];
+  snprintf(path, sizeof(path), "/widgets/quotes/bg/%s.raw565", name);
+  { char fn[40]; snprintf(fn, sizeof(fn), "%s.raw565", name); decoBgEnsure(fn); }   // fond d'origine absent de la SD -> ecrit depuis le firmware
+  const size_t total = (size_t)RAW565_W * RAW565_H * sizeof(uint16_t);
+  std::vector<uint8_t> raw;
+  bool ok = false;
+  if (sdRead(path, raw) && raw.size() == total) { memcpy(raw565FullBuf, raw.data(), total); ok = true; }
+  if (ok) {
+    g_qBg = raw565FullBuf;
+    // couleurs propres au fond : <fond>.col = « RRGGBB RRGGBB [RRGGBB|-] [luminosite] [x0 x1 y0 y1] » (question, reponse, ombre ; « - » = pas d'ombre)
+    snprintf(path, sizeof(path), "/widgets/quotes/bg/%s.col", name);
+    { char fn[40]; snprintf(fn, sizeof(fn), "%s.col", name); decoBgEnsure(fn); }
+    std::vector<uint8_t> cf;
+    if (sdRead(path, cf) && !cf.empty()) {
+      char b[40];
+      const int n = (int)(cf.size() < sizeof(b) - 1 ? cf.size() : sizeof(b) - 1);
+      memcpy(b, cf.data(), (size_t)n);
+      b[n] = 0;
+      unsigned q = 0, a = 0; int dm = -1, wx0 = -1, wx1 = -1, wy0 = -1, wy1 = -1; char sh[8] = "";
+      if (sscanf(b, "%x %x %7s %d %d %d %d %d", &q, &a, sh, &dm, &wx0, &wx1, &wy0, &wy1) >= 2) {
+        g_qCq = display->color565((q >> 16) & 255, (q >> 8) & 255, q & 255);
+        g_qCa = display->color565((a >> 16) & 255, (a >> 8) & 255, a & 255);
+        g_qShadow = (sh[0] != '-');
+        if (g_qShadow && sh[0]) {
+          g_qOutline = (sh[0] == 'o' || sh[0] == 'O');
+          const unsigned sc = strtoul(g_qOutline ? sh + 1 : sh, nullptr, 16);
+          g_qShCol = display->color565((sc >> 16) & 255, (sc >> 8) & 255, sc & 255);
+        }
+        if (dm >= 10 && dm <= 100) g_qDim = (uint8_t)dm;
+        if (wx0 >= 0 && wx1 > wx0 + 30 && wx1 <= 128) { g_qX0 = wx0; g_qX1 = wx1; }
+        if (wy0 >= 0 && wy1 > wy0 + 16 && wy1 <= 32) { g_qY0 = wy0; g_qY1 = wy1; }
+      }
+    }
+  }
+  return ok;
+}
+
+// fond image des widgets Recalbox a la place du ciel : /widgets/quotes/bg/rb-challenge | rb-rewards | rb-health .raw565 assombri a 55 % (texte lisible) ; absent = ciel
+static bool decoRbBgLoad(const char *name) {
+  g_skyBgImg = nullptr;
+  { char fn[40]; snprintf(fn, sizeof(fn), "%s.raw565", name); decoBgEnsure(fn); }
+  char bgPath[64];
+  snprintf(bgPath, sizeof(bgPath), "/widgets/quotes/bg/%s.raw565", name);
+  const size_t total = (size_t)RAW565_W * RAW565_H * sizeof(uint16_t);
+  std::vector<uint8_t> raw;
+  if (!sdRead(bgPath, raw) || raw.size() != total) { Serial.println(String("[DECO] fond Recalbox : ") + bgPath + " absent -> ciel"); return false; }
+  memcpy(raw565FullBuf, raw.data(), total);
+  for (size_t i = 0; i < (size_t)RAW565_W * RAW565_H; i++) {
+    const uint16_t v = raw565FullBuf[i];
+    const uint16_t r = ((v >> 11) & 31) * 55 / 100, g = ((v >> 5) & 63) * 55 / 100, b = (v & 31) * 55 / 100;
+    raw565FullBuf[i] = (uint16_t)((r << 11) | (g << 5) | b);
+  }
+  g_skyBgImg = raw565FullBuf;
+  return true;
+}
 // Boucle d'animation du ciel : fg(canevas, image, ctx) dessine l'avant-plan par-dessus le ciel. 1 termine, 0 interrompu.
 // Le firmware dessine par BANDES de 1 a 4 Ko faute de tas ; le Pi a la place d'un canevas complet 128 x 32 (une seule bande).
 static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Adafruit_GFX &, int, void *), void *ctx) {
@@ -212,8 +431,54 @@ static bool decoRunWidgetImpl(int id, bool preview) {
     return skyOrSkip("meteo", (unsigned long)decoDur[5] * 1000UL, decoSkyClass(), skyWxFg, nullptr);
   }
   if (id == 6) return true;  // widget « Statistiques Recalbox » retire du firmware : identifiant reserve, jamais joue
-  Serial.println("[DECO] widget " + String(id) + " : non porte (citations / widgets Recalbox : etape suivante), saute");
-  return true;
+  if (id == 7) {
+    char qt[240], qs[80];
+    const int cnt = decoDur[7] < 1 ? 1 : (decoDur[7] > 10 ? 10 : decoDur[7]);   // la « duree » du widget = nombre de citations d'affilee (1 par defaut)
+    for (int k = 0; k < cnt; k++) {
+      if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) { Serial.println("[DECO] citations : aucun theme / aucune citation, widget saute"); return true; }
+      if (qs[0]) {  // QCM
+        const int r = decoDrawQcm(qt, qs, preview);
+        if (r >= 0) {
+          display->setFont(NULL);
+          display->clearScreen();
+          if (r != 1) return false;
+          continue;
+        }
+      }
+      const bool done = decoDrawQuote(qt, qs, preview);
+      display->clearScreen();
+      if (!done) return false;
+    }
+    return true;
+  }
+  if (id == 8) {
+    if (!g_rbw.ch) { Serial.println("[DECO] challenge Recalbox : aucune donnee (script RB absent ou pas de challenge), widget saute"); return true; }
+    Serial.println("[DECO] widget challenge Recalbox (" + String((int)decoDur[8]) + " s)");
+    decoRbBgLoad("rb-challenge");
+    const bool r8 = skyOrSkip("challenge", (unsigned long)decoDur[8] * 1000UL, decoSkyClass(), skyRbwChFg, nullptr);
+    g_skyBgImg = nullptr;
+    return r8;
+  }
+  if (id == 9) {
+    if (g_rbw.nRw == 0) { Serial.println("[DECO] recompenses Recalbox : aucune donnee, widget saute"); return true; }
+    Serial.println("[DECO] widget recompenses Recalbox (" + String((int)decoDur[9]) + " s)");
+    unsigned long rwMs = (unsigned long)decoDur[9] * 1000UL;
+    const unsigned long rwNeed = (unsigned long)rbwRwTotalFrames() * 50UL;
+    if (rwMs < rwNeed) rwMs = rwNeed;  // toutes les recompenses sont vues au moins une fois
+    decoRbBgLoad("rb-rewards");
+    const bool r9 = skyOrSkip("recompenses", rwMs, decoSkyClass(), skyRbwRwFg, nullptr);
+    g_skyBgImg = nullptr;
+    return r9;
+  }
+  if (id == 10) {
+    if (!g_rbw.hl) { Serial.println("[DECO] sante Recalbox : aucune donnee, widget saute"); return true; }
+    Serial.println("[DECO] widget sante Recalbox (" + String((int)decoDur[10]) + " s)");
+    decoRbBgLoad("rb-health");
+    const bool r10 = skyOrSkip("sante", (unsigned long)decoDur[10] * 1000UL, decoSkyClass(), skyRbwHlFg, nullptr);
+    g_skyBgImg = nullptr;
+    return r10;
+  }
+  return true;  // identifiant inconnu : saute
 }
 
 static bool decoRunWidget(int id, bool preview) {
@@ -232,7 +497,12 @@ int32_t hexColor(const std::string &s) {  // « #RRGGBB » -> 0xRRGGBB, sinon -1
 }
 }  // namespace
 
-void Widgets::attach(Display &d) { display = &d; }
+void Widgets::attach(Display &d, const SdFs &fs) {
+  display = &d;
+  g_fs = &fs;
+}
+
+void Widgets::feedRbw(const std::string &arg) { rbwParse(String(arg)); }
 
 void Widgets::setHooks(std::function<bool()> commandPending, std::function<void()> service) {
   g_cmdPending = std::move(commandPending);
@@ -273,7 +543,7 @@ void Widgets::configure(const Config &cfg, const uint8_t dur[11]) {
     const size_t c4 = v.find('|', b + 1);
     decoEvOn[id - 1] = (c4 != std::string::npos && std::atoi(v.substr(c4 + 1).c_str()) == 0) ? 0 : 1;
   }
-  decoQuoteTheme = get("qtheme").c_str();
+  decoQuoteTheme = quoteSlugList(String(get("qtheme")));
   logf("DECO", "lieu=%s (%.4f, %.4f), ambiance=%d, langue=%s", decoPlace.c_str(), decoLat, decoLon, decoAmbStyle, cfg.uiLanguage.c_str());
 }
 

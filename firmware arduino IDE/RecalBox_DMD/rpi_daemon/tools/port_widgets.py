@@ -35,12 +35,20 @@ def find(prefix, start=0):
 
 # (debut, fin EXCLUE) : repere = debut de ligne ; la recherche de « fin » commence apres « debut » (l'ordre est donc verifie)
 BLOCKS = [
+    ("struct RbwData {", "int32_t decoAmbCol[9][2]", "donnees des widgets Recalbox (CMD=rbw) et leur analyse"),
     ("static int decoIsoWeek", "// ============ v274 -- Widget COMPTE", "date + ephemeride"),
     ("static long decoJdn", "static long s_cdDays", "compte a rebours : calcul de l'evenement"),
     ("// -- Ambiances : plasma", "// ============ v276 -- Widget METEO", "ambiances"),
     ("struct DecoWx", "static void decoWxCloudG", "meteo : donnees, requete Open-Meteo, classes"),
     ("struct SkyKey", "class SkyStrip", "ciel anime : degrades, astres, nuages, pluie"),
     ("static int decoSkyClass", "// -- statistiques --", "avant-plans : meteo, date, compte a rebours, ephemeride"),
+    ("// ---- v315 : widgets RECALBOX", "// Execute un widget. Retourne false", "avant-plans des widgets Recalbox : challenge, recompenses, sante"),
+    ("// Themes d'origine embarques", "char g_quoteThemeName", "citations : themes d'origine embarques"),
+    ("char g_quoteThemeName", "static void decoQuoteMkdirs", "citations : etat, table des themes"),
+    ("// UTF-8 -> ASCII", "// Tire une citation au hasard", "citations : UTF-8 -> ASCII"),
+    ("// Affichage : defilement vertical d'un texte", "// ============ v287 -- QCM", "citations : vitesse de defilement"),
+    ("// ============ v287 -- QCM", "// v326 -- ecrit /widgets/quotes/bg", "QCM : decoupe de texte TomThumb"),
+    ("static void decoQuoteBgLoadImpl();", "// Boucle commune d'un widget", "citations : fond, texte, QCM, defilement"),
 ]
 
 parts = []

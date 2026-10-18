@@ -127,9 +127,9 @@ void UdpServer::drainOnce() {
       logf("UDP", "-> %s", trim(m).c_str());
       continue;
     }
-    // rbw : donnees des widgets Recalbox (jalon 5, a venir)
-    if (startsWithStr(m, "CMD=rbw")) {
-      logf("UDP", "%s : non porte (jalon 5), ignore", trim(m).c_str());
+    if (startsWithStr(m, "CMD=rbw")) {  // donnees des widgets Recalbox : deposees pour la boucle principale
+      theme_.pushRbw(parseCommand(m).arg);
+      logf("UDP", "-> %s", trim(m).substr(0, 60).c_str());
       continue;
     }
     if (startsWithStr(m, "CMD=ra_window") || startsWithStr(m, "CMD=vpinball_end")) {  // traites a la reception, rien a mettre en file

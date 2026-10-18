@@ -11,13 +11,17 @@
 
 #include "config.h"
 #include "display.h"
+#include "sdfs.h"
 
 class Widgets {
  public:
-  void attach(Display &d);
+  void attach(Display &d, const SdFs &fs);  // la SD : citations (/widgets/quotes/<langue>/*.txt) et fonds d'image (/widgets/quotes/bg/)
   // Reglages : lieu (DECO_LAT/LON/PLACE), evenements du compte a rebours (DECO_EV_n), ambiances (DECO_AMB, DECO_AMBC_n_a/b, DECO_LAVA_*),
   // theme de citations (DECO_QTHEME) ; langue = `language`. `dur` : duree en secondes de chaque widget (index = identifiant).
   void configure(const Config &cfg, const uint8_t dur[11]);
+
+  // CMD=rbw : donnees des widgets Recalbox (challenge C, recompenses R, sante H), appelee par la boucle principale
+  void feedRbw(const std::string &arg);
 
   void setHooks(std::function<bool()> commandPending, std::function<void()> service);
 

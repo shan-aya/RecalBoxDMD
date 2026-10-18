@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <mutex>
 #include <string>
+#include <vector>
 
 // Nom de dossier de theme assaini : [A-Za-z0-9._-], 31 max, ni "." ni ".." (meme regle pour CMD=theme et config.ini).
 inline std::string themeCleanName(const std::string &raw) {
@@ -34,6 +35,7 @@ struct ThemeControl {
   std::mutex m;
   std::string theme, lang, region;  // derniere valeur recue (deja assainie)
   bool haveTheme = false, haveOpt = false;
+  std::vector<std::string> rbw;      // CMD=rbw : donnees des widgets Recalbox, analysees par la boucle principale (dans l'ordre d'arrivee)
   std::string scriptVer;            // CMD=scriptver : version des scripts Recalbox (chiffres, 6 max), pour la page web
   std::atomic<uint32_t> version{0};
 
@@ -54,6 +56,16 @@ struct ThemeControl {
     region = themeTwoLetters(comma == std::string::npos ? std::string() : a.substr(comma + 1));
     haveOpt = true;
     version++;
+  }
+  void pushRbw(const std::string &arg) {
+    std::lock_guard<std::mutex> lk(m);
+    if (rbw.size() < 16) rbw.push_back(arg);
+  }
+  std::vector<std::string> takeRbw() {
+    std::lock_guard<std::mutex> lk(m);
+    std::vector<std::string> v;
+    v.swap(rbw);
+    return v;
   }
   void setScriptVer(const std::string &arg) {
     std::string v;

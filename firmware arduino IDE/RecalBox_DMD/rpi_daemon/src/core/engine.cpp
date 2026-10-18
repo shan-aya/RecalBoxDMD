@@ -108,7 +108,7 @@ void Engine::loadDecoConfig() {
   const int ac = cfg_.getInt(keyPlain("add_count"), 1);
   deco_.addCount = (ac >= 1 && ac <= 10) ? ac : 1;
   clock_.setDuration(deco_.dur[0]);
-  widgets_.attach(d_);
+  widgets_.attach(d_, fs_);
   widgets_.configure(cfg_, deco_.dur);
   logf("DECO", "horloge %s, duree %d s, declencheur %s (tous les %d GIF / %d min)", deco_.mode[0] ? "ACTIVE" : "inactive", deco_.dur[0],
        deco_.trig ? "temps" : "nombre de GIF", deco_.gifs, deco_.minutes);
@@ -545,6 +545,10 @@ void Engine::handle(const std::string &cmd, const std::string &arg) {
   }
   // une commande en attente interrompt l'horloge (le firmware la verifie a chaque image) : la sequence s'arrete, la commande s'applique
   if (mode_ == Mode::CLOCK && cmd != "ingame" && cmd != "clock_preview") abortDeco();
+  if (cmd == "rbw_feed") {  // outil de test : donnees de widgets Recalbox sans passer par le reseau
+    widgets_.feedRbw(arg);
+    return;
+  }
   if (cmd == "widget_preview") {  // outil de test : « <id>[,<secondes>[,<style d'ambiance>]] », bloquant ; jamais envoye par le reseau
     int id = 0, sec = 0, style = -1;
     std::sscanf(arg.c_str(), "%d,%d,%d", &id, &sec, &style);
@@ -884,6 +888,7 @@ void Engine::tick() {
     }
   }
   if (tctl_.version.load() != themeSeen_) applyThemeControl();
+  for (const std::string &r : tctl_.takeRbw()) widgets_.feedRbw(r);  // donnees des widgets Recalbox recues par UDP
   if (mode_ == Mode::ZEDMD) return;
   if (requestNextGif_) {
     requestNextGif_ = false;
