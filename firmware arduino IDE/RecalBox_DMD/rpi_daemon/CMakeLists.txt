@@ -27,10 +27,11 @@ add_library(dmd_core STATIC
   src/media/gamescache.cpp
   src/media/pack.cpp
   src/media/stdgif.cpp
+  src/media/pngdecode.cpp
   src/media/playlist.cpp
   src/net/udpserver.cpp)
 target_include_directories(dmd_core PUBLIC src/core src/media src/net)
-target_link_libraries(dmd_core PUBLIC dmd_display gif pthread atomic)  # atomic : std::atomic<uint64_t> sur ARM 32 bits
+target_link_libraries(dmd_core PUBLIC dmd_display gif png pthread atomic)  # atomic : std::atomic<uint64_t> sur ARM 32 bits
 
 # --- outils ------------------------------------------------------------------
 add_executable(dmd_show tools/dmd_show.cpp)

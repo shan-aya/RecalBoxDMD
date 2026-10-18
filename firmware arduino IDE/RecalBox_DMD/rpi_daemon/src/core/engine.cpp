@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "log.h"
+#include "pngdecode.h"
 
 namespace {
 const char *DEFAULT_RAW565_PATH = "/systems/_defaults/default.raw565";
@@ -116,17 +117,35 @@ bool Engine::drawPng(const std::string &path) {
     return false;
   }
 
-  // 4) systeme rapide : le firmware decode le .png ; s'il n'existe pas -> image de secours
-  // TODO jalon 2c : decodage PNG (libpng). Une carte preparee par le toolkit n'a que des .raw565.
-  if (!fs_.exists(path)) {
+  // 4) systeme rapide : on decode le .png (comme pngle dans le firmware : pixels tels quels, alpha ignore, aucune mise a
+  //    l'echelle, ce qui depasse 128x32 est rogne). Absent ou illisible -> image de secours.
+  std::vector<uint8_t> file;
+  std::vector<uint8_t> rgba;
+  int pw = 0, ph = 0;
+  // (le firmware n'ouvre que le chemin plat ; ici le sous-dossier alphabetique est essaye d'abord, comme pour les .raw565)
+  const std::string subPng = alphaSubdirPath(path);
+  const bool found = (fs_.exists(subPng) && fs_.readAll(subPng, file)) || fs_.readAll(path, file);
+  if (!found) {
     if (drawDefaultRaw565Cached()) {
       logf("PNG-RAW", "FALLBACK default.raw565 (png absent) pour %s", path.c_str());
       return true;
     }
     return false;
   }
-  logf("PNG-RAW", "decodage PNG non porte (%s) -> image de secours", path.c_str());
-  return drawDefaultRaw565Cached();
+  const uint64_t t0 = nowMs();
+  if (!decodePngRgba(file, rgba, pw, ph)) {
+    logf("PNG-RAW", "decodage PNG echoue (%s) -> image de secours", path.c_str());
+    return drawDefaultRaw565Cached();
+  }
+  const int cw = pw < DMD_W ? pw : DMD_W, chh = ph < DMD_H ? ph : DMD_H;
+  for (int y = 0; y < chh; y++)
+    for (int x = 0; x < cw; x++) {
+      const uint8_t *q = &rgba[((size_t)y * pw + x) * 4];
+      d_.drawPixel((int16_t)x, (int16_t)y, Display::color565(q[0], q[1], q[2]));
+    }
+  logf("PNG-RAW", "png decode OK %s (%dx%d%s) en %llu ms", path.c_str(), pw, ph, (pw > DMD_W || ph > DMD_H) ? ", rogne" : "",
+       (unsigned long long)(nowMs() - t0));
+  return true;
 }
 
 void Engine::closeGifAll() {
