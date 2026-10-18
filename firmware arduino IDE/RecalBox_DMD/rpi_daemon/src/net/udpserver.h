@@ -8,8 +8,10 @@
 #pragma once
 #include <atomic>
 #include <cstdint>
+#include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "commandqueue.h"
 #include "config.h"
@@ -30,6 +32,8 @@ class UdpServer {
   void tickPresence(uint64_t nowMs);
   uint64_t lastPacketMs() const { return lastSeenMs_.load(); }
 
+  // Recalbox active (celle qui commande le DMD) : voir « multi-Recalbox » dans udpserver.cpp
+  std::string activeRecalbox();
   void sendHello();
   void sendPing();
   void sendFeatures();
@@ -40,6 +44,11 @@ class UdpServer {
   void dispatch(const std::string &msg);
   void noteOnReceipt(const std::string &msg);  // drapeaux ZeDMD poses a la reception (contexte vpinball, fenetre RA, vpinball_end, en jeu)
   void sendToRecalbox(const std::string &payload, const char *what);
+  void sendToHost(const std::string &host, const std::string &payload);
+  void rbInit();                               // liste, cible et IP active (recalbox_ips / recalbox_target / recalbox_ip)
+  void rbSwitchTo(const std::string &ip);      // bascule vers une autre Recalbox de la liste
+  void rbProbeOthers();                        // PING aux autres Recalbox quand l'active ne repond plus
+  bool rbListed(const std::string &ip) const;
 
   CommandQueue &q_;
   const Config &cfg_;
@@ -56,6 +65,14 @@ class UdpServer {
   std::atomic<bool> resendFeaturesOnPong_{true};
   uint64_t startMs_ = 0, lastPingMs_ = 0;
   bool bootHelloSent_ = false;
+  // multi-Recalbox (jusqu'a 4) : seule l'ACTIVE commande le DMD ; le PONG d'une autre (sonde) la rend active si l'active ne repond plus
+  std::mutex rbMu_;
+  std::vector<std::string> rbIps_;
+  std::string rbActive_;
+  int rbTarget_ = 0;                           // 0 = automatique, 1..4 = Recalbox imposee (jamais de bascule)
+  bool rbProbing_ = false;
+  uint64_t pingIntervalMs_ = 15000, prevPingSentMs_ = 0;
+  int consecutiveMissed_ = 0;
   uint64_t packetsSeen_ = 0, packetsKept_ = 0;
 };
 
