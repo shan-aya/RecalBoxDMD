@@ -56,6 +56,7 @@ const char *modeName(Mode m) {
     case Mode::CONFIG: return "CONFIG";
     case Mode::SCORE: return "SCORE";
     case Mode::CLOCK: return "CLOCK";
+    case Mode::ZEDMD: return "ZEDMD";
   }
   return "?";
 }
@@ -185,12 +186,23 @@ void Engine::startClockPreview(const std::string &arg) {  // « clock_preview <0
   mode_ = Mode::CLOCK;
 }
 
+void Engine::start() {
+  if (zed_.native()) {  // mode natif : pas de playlist, l'ecran appartient au flux d'EmulationStation
+    zed_.enterFromBoot(nowMs());
+    mode_ = Mode::ZEDMD;
+    return;
+  }
+  resumePlaylist();
+  d_.show();
+}
+
 void Engine::begin() {
   if (!sys_.loadOrBuild(fs_)) logf("CACHE", "systems_cache.dat absent et /systems introuvable : tous les systemes seront « inconnus »");
   d_.setBrightness8((uint8_t)cfg_.screenBrightness);
   playlist_.configure(cfg_.playlistName, cfg_.playlistRandom);
   clock_.attach(d_);
   clock_.configure(cfg_);
+  zed_.configure();
   loadDecoConfig();
   decoLastMs_ = nowMs();
   logf("BOOT", "playlist='%s' : %d GIF", cfg_.playlistName.c_str(), cfg_.playlistName.empty() ? 0 : playlist_.count(fs_));
@@ -476,6 +488,11 @@ void Engine::resumePlaylist() {
 // ------------------------------------------------------------------ commandes
 
 void Engine::handle(const std::string &cmd, const std::string &arg) {
+  // le flux ZeDMD possede l'ecran : seules les commandes d'administration passent (une commande d'affichage dessinerait par-dessus)
+  if (mode_ == Mode::ZEDMD && cmd != "reboot" && cmd != "wifi_recovery" && cmd != "show_config" && cmd != "mem_probe") {
+    logf("CMD", "%s ignoree (le flux ZeDMD possede l'ecran)", cmd.c_str());
+    return;
+  }
   // une commande en attente interrompt l'horloge (le firmware la verifie a chaque image) : la sequence s'arrete, la commande s'applique
   if (mode_ == Mode::CLOCK && cmd != "ingame" && cmd != "clock_preview") abortDeco();
   if (cmd == "clock_preview") {  // outil de test, jamais envoye par le reseau (UdpServer ne le transmet pas)
@@ -777,6 +794,33 @@ void Engine::cmdGame(const std::string &arg) {
 // ------------------------------------------------------------------ boucle
 
 void Engine::tick() {
+  if (zed_.enabled()) {
+    switch (zed_.poll(nowMs())) {
+      case ZeDmd::Event::ENTERED:  // le 1er datagramme ZeDMD valide prend l'ecran : tout le reste est suspendu
+        if (mode_ != Mode::ZEDMD) {
+          abortDeco();
+          clock_.stop();
+          closeGifAll();
+          currentPngPath_.clear();
+          pngDrawn_ = false;
+          displayedMaskSys_.clear();
+          mode_ = Mode::ZEDMD;
+        }
+        break;
+      case ZeDmd::Event::EXIT_RECALBOX:  // vpinball_end : la playlist reprend (comme la boucle du firmware, qui n'avait fait que se suspendre) ;
+        resumePlaylist();                  // ingame 0 / system, envoyes ensuite par marquee.sh, affichent le logo du systeme
+        d_.show();
+        break;
+      case ZeDmd::Event::EXIT_RESUME:  // silence / fin de fenetre RA : playlist + resynchronisation (webDmdResume)
+        resumePlaylist();
+        d_.show();
+        helloRequested_ = true;
+        break;
+      case ZeDmd::Event::NONE:
+        break;
+    }
+  }
+  if (mode_ == Mode::ZEDMD) return;
   if (requestNextGif_) {
     requestNextGif_ = false;
     openNextGif();

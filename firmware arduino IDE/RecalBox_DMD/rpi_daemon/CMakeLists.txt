@@ -31,7 +31,9 @@ add_library(dmd_core STATIC
   src/media/playlist.cpp
   src/ui/score.cpp
   src/ui/clock.cpp
-  src/net/udpserver.cpp)
+  src/net/udpserver.cpp
+  src/net/zedmd.cpp
+  src/net/webserver.cpp)
 target_include_directories(dmd_core PUBLIC src/core src/media src/net src/ui)
 # clock.cpp compile, sans modifier le depot, des fichiers du firmware (clock_themes.h dans le dossier parent) : couche compat/
 # (Arduino.h, ESP32-HUB75-MatrixPanel-I2S-DMA.h) visible seulement par ce fichier.
@@ -54,7 +56,7 @@ endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CT_SRC}")
 set_source_files_properties(src/ui/clock.cpp PROPERTIES INCLUDE_DIRECTORIES
   "${CMAKE_CURRENT_SOURCE_DIR}/compat;${CT_GEN_DIR};${CMAKE_CURRENT_SOURCE_DIR}/src/core;${CMAKE_CURRENT_SOURCE_DIR}/src/display;${CMAKE_CURRENT_SOURCE_DIR}/src/ui")
-target_link_libraries(dmd_core PUBLIC dmd_display gif png pthread atomic)  # atomic : std::atomic<uint64_t> sur ARM 32 bits
+target_link_libraries(dmd_core PUBLIC dmd_display gif png z cpp-httplib pthread atomic)  # atomic : std::atomic<uint64_t> sur ARM 32 bits
 
 # --- outils ------------------------------------------------------------------
 add_executable(dmd_show tools/dmd_show.cpp)

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -116,10 +117,14 @@ void UdpServer::drainOnce() {
       }
       continue;
     }
-    // theme / themeopt / scriptver / ra_window / rbw : traites a la reception par le firmware (jalons 4-5)
-    if (startsWithStr(m, "CMD=theme") || startsWithStr(m, "CMD=scriptver") || startsWithStr(m, "CMD=ra_window") ||
-        startsWithStr(m, "CMD=rbw")) {
-      logf("UDP", "%s : non porte (jalons 4-5), ignore", trim(m).c_str());
+    noteOnReceipt(m);  // jamais soumis a la regle « un seul paquet retenu » ni au retard de la file cadencee
+    // theme / themeopt / scriptver / rbw : traites a la reception par le firmware (jalon 5)
+    if (startsWithStr(m, "CMD=theme") || startsWithStr(m, "CMD=scriptver") || startsWithStr(m, "CMD=rbw")) {
+      logf("UDP", "%s : non porte (jalon 5), ignore", trim(m).c_str());
+      continue;
+    }
+    if (startsWithStr(m, "CMD=ra_window") || startsWithStr(m, "CMD=vpinball_end")) {  // traites a la reception, rien a mettre en file
+      logf("UDP", "-> %s", trim(m).c_str());
       continue;
     }
     batch.push_back(m);
@@ -151,6 +156,40 @@ void UdpServer::drainOnce() {
   logf("UDP", "-> %s", msg.c_str());
   dispatch(msg);
   packetsKept_++;
+}
+
+// Equivalent de raNoteGameCommand() + applyThemeUdp(ra_window) + vpinball_end + g_nativeInGame du firmware : ces etats sont poses
+// au moment de la reception, pas quand la file applique la commande.
+void UdpServer::noteOnReceipt(const std::string &msg) {
+  const ParsedCmd p = parseCommand(msg);
+  const std::string &cmd = p.cmd;
+  if (cmd == "ingame") {
+    zed_.nativeInGame = std::atoi(p.arg.c_str()) != 0;
+  } else if (cmd == "system" || cmd == "default" || cmd == "game") {
+    if (cmd != "game") zed_.nativeInGame = false;  // retour a la navigation
+    if (cfg_.getBool("feat_ra_window", false)) {
+      const bool pin = cfg_.getBool("feat_vpinball_dmd", false) && msg.find("ARG=vpinball") != std::string::npos;
+      if (pin != zed_.pinballContext.load()) {
+        zed_.pinballContext = pin;
+        logf("RAWIN", pin ? "contexte vpinball ouvert (partie annoncee par la Recalbox)" : "contexte vpinball ferme");
+      }
+    }
+  } else if (cmd == "vpinball_end") {
+    zed_.pinballContext = false;
+    zed_.endRequests++;
+  } else if (cmd == "ra_window") {
+    if (!cfg_.getBool("feat_ra_window", false)) {
+      logf("RAWIN", "ra_window ignore (option desactivee)");
+    } else if (zed_.pinballContext.load()) {
+      logf("RAWIN", "ra_window ignore (partie vpinball en cours : pas de RetroAchievements)");
+    } else {
+      long ms = std::atol(p.arg.c_str());  // toInt() d'Arduino : texte invalide = 0 -> 8000
+      if (ms < 500) ms = (ms <= 0) ? 8000 : 500;
+      if (ms > 15000) ms = 15000;
+      zed_.raWindowUntilMs = nowMs() + (uint64_t)ms;
+      logf("RAWIN", "fenetre RA ouverte pour %ld ms", ms);
+    }
+  }
 }
 
 void UdpServer::dispatch(const std::string &msg) {

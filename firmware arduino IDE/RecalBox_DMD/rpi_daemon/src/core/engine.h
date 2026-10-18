@@ -20,18 +20,20 @@
 #include "sdfs.h"
 #include "stdgif.h"
 #include "syscache.h"
+#include "zedcontrol.h"
+#include "zedmd.h"
 
-enum class Mode { PLAYLIST, GIF, PNG, BLACK, CONFIG, SCORE, CLOCK };
+enum class Mode { PLAYLIST, GIF, PNG, BLACK, CONFIG, SCORE, CLOCK, ZEDMD };
 const char *modeName(Mode m);
 
 class Engine {
  public:
-  Engine(SdFs &fs, Display &d, Config &cfg) : fs_(fs), d_(d), cfg_(cfg) {}
+  Engine(SdFs &fs, Display &d, Config &cfg) : fs_(fs), d_(d), cfg_(cfg), zed_(d, cfg, fs, zctl_) {}
 
   // Charge config/caches/playlist. N'affiche rien.
   void begin();
   // Demarre la lecture (equivalent de resumePlaylist() au boot).
-  void start() { resumePlaylist(); d_.show(); }
+  void start();
 
   // Commande « CMD=<cmd> ARG=<arg> » (cmd en minuscules) : stop, default, system, game, resumesys, startclip, ingame.
   void handle(const std::string &cmd, const std::string &arg);
@@ -42,6 +44,9 @@ class Engine {
   bool inGame() const { return inGame_.load(); }
   std::atomic<bool> &inGameFlag() { return inGame_; }  // positionne tout de suite par le thread reseau (CMD=ingame)
   bool restartRequested() const { return restart_; }   // CMD=reboot : le service doit redemarrer
+  ZedControl &zedControl() { return zctl_; }           // drapeaux poses a la reception par le thread reseau
+  ZeDmd &zedmd() { return zed_; }                      // flux ZeDMD-WiFi (port 3333) : Pinball, mode natif, fenetre RA
+  bool takeHelloRequest() { return helloRequested_.exchange(false); }  // reprise apres un flux ZeDMD : annoncer le DMD a la Recalbox
   int playlistCount() { return cfg_.playlistName.empty() ? 0 : playlist_.count(fs_); }
   bool pngDrawn() const { return pngDrawn_; }
   const std::string &currentPngPath() const { return currentPngPath_; }
@@ -112,6 +117,9 @@ class Engine {
   std::string displayedMaskSys_;
   std::atomic<bool> inGame_{false};
   bool restart_ = false;
+  ZedControl zctl_;
+  ZeDmd zed_;
+  std::atomic<bool> helloRequested_{false};
 
   // animation courante
   bool gifOpened_ = false;

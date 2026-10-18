@@ -13,10 +13,11 @@
 
 #include "commandqueue.h"
 #include "config.h"
+#include "zedcontrol.h"
 
 class UdpServer {
  public:
-  UdpServer(CommandQueue &q, const Config &cfg, std::atomic<bool> &inGame) : q_(q), cfg_(cfg), inGame_(inGame) {}
+  UdpServer(CommandQueue &q, const Config &cfg, std::atomic<bool> &inGame, ZedControl &zed) : q_(q), cfg_(cfg), inGame_(inGame), zed_(zed) {}
   ~UdpServer() { stop(); }
 
   bool start(int cmdPort = 5005, int helloPort = 5006);
@@ -35,11 +36,13 @@ class UdpServer {
   void run();
   void drainOnce();
   void dispatch(const std::string &msg);
+  void noteOnReceipt(const std::string &msg);  // drapeaux ZeDMD poses a la reception (contexte vpinball, fenetre RA, vpinball_end, en jeu)
   void sendToRecalbox(const std::string &payload, const char *what);
 
   CommandQueue &q_;
   const Config &cfg_;
   std::atomic<bool> &inGame_;
+  ZedControl &zed_;
   int fd_ = -1;
   int helloPort_ = 5006;
   std::thread th_;

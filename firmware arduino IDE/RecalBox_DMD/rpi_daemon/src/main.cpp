@@ -18,6 +18,7 @@
 #include "log.h"
 #include "sdfs.h"
 #include "udpserver.h"
+#include "webserver.h"
 #ifdef WITH_HZELLER
 #include "backend_hzeller.h"
 #endif
@@ -38,7 +39,7 @@ constexpr uint64_t OFFLINE_FALLBACK_MS = 60000;  // MQTT_OFFLINE_FALLBACK_MS : 6
 
 int main(int argc, char **argv) {
   std::string sd = "/home/pi/dmd/sd";
-  int udpPort = 5005, helloPort = 5006;
+  int udpPort = 5005, helloPort = 5006, zedPort = 3333, webPort = 80;
   bool noPanel = false;
   bool rxTrace = false, noSchedTune = false;
   std::string pngOut;  // --png-out FICHIER : sans dalles, ecrit l'image courante (zoom 4) a chaque affichage (tests)
@@ -59,6 +60,8 @@ int main(int argc, char **argv) {
     if (!std::strcmp(argv[i], "--sd")) sd = next();
     else if (!std::strcmp(argv[i], "--udp-port")) udpPort = std::atoi(next());
     else if (!std::strcmp(argv[i], "--hello-port")) helloPort = std::atoi(next());
+    else if (!std::strcmp(argv[i], "--zedmd-port")) zedPort = std::atoi(next());
+    else if (!std::strcmp(argv[i], "--web-port")) webPort = std::atoi(next());
     else if (!std::strcmp(argv[i], "--no-panel")) noPanel = true;
     else if (!std::strcmp(argv[i], "--rx-trace")) rxTrace = true;
     else if (!std::strcmp(argv[i], "--no-sched-tune")) noSchedTune = true;
@@ -101,9 +104,23 @@ int main(int argc, char **argv) {
   queue.configure(cfg.getBool("nav_paced", true), cfg.getInt("nav_dwell_ms", 60), cfg.getInt("nav_backlog", 5));
   logf("BOOT", "navigation : %s (nav_dwell_ms=%d nav_backlog=%d)", queue.paced() ? "cadencee, aucun logo saute sauf gros retard" : "comme le firmware (dernier paquet gagne)",
        cfg.getInt("nav_dwell_ms", 60), cfg.getInt("nav_backlog", 5));
-  UdpServer udp(queue, cfg, engine.inGameFlag());
+  UdpServer udp(queue, cfg, engine.inGameFlag(), engine.zedControl());
   udp.setRxTrace(rxTrace);
   if (!udp.start(udpPort, helloPort)) logf("BOOT", "ATTENTION : serveur UDP indisponible, le DMD ne recevra aucune commande");
+
+  // flux ZeDMD-WiFi (UDP 3333) + decouverte HTTP /handshake (EmulationStation / Visual Pinball)
+  engine.zedmd().start(zedPort);
+  WebServer web;
+  web.get("/handshake", [&engine](const WebRequest &) {
+    WebReply r;
+    r.body = engine.zedmd().handshake();
+    if (r.body.empty()) {
+      r.status = 404;
+      r.body = "disabled";
+    }
+    return r;
+  });
+  web.start(cfg.getInt("web_port", webPort));
 
   logf("BOOT", "demon pret (carte = %s)", sd.c_str());
   uint64_t lastFallbackMs = 0;
@@ -123,11 +140,12 @@ int main(int argc, char **argv) {
     engine.tick();
     const uint64_t now = nowMs();
     udp.tickPresence(now);
+    if (engine.takeHelloRequest()) udp.sendHello();  // fin d'un flux ZeDMD : la Recalbox renvoie l'etat (webDmdResume)
 
     // filet : Recalbox muette depuis 60 s alors qu'on affiche autre chose que la playlist -> reprise de la playlist
     const uint64_t seen = udp.lastPacketMs();
     // (l'horloge fait partie de la playlist : dans le firmware elle tourne DANS MODE_PLAYLIST, le filet ne doit pas la couper)
-    if (seen > 0 && now - seen >= OFFLINE_FALLBACK_MS && engine.mode() != Mode::PLAYLIST && engine.mode() != Mode::CLOCK &&
+    if (seen > 0 && now - seen >= OFFLINE_FALLBACK_MS && engine.mode() != Mode::PLAYLIST && engine.mode() != Mode::CLOCK && engine.mode() != Mode::ZEDMD &&
         now - lastFallbackMs >= 5000 &&
         engine.playlistCount() > 0) {
       lastFallbackMs = now;
@@ -138,6 +156,7 @@ int main(int argc, char **argv) {
     prevLoopEnd = nowMs();
   }
   logf("BOOT", "arret (%s)", engine.restartRequested() ? "redemarrage demande" : "signal");
+  web.stop();
   udp.stop();
   delete backend;  // efface les dalles
   return 0;
