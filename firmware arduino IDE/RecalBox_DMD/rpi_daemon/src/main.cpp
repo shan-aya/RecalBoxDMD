@@ -126,7 +126,9 @@ int main(int argc, char **argv) {
 
     // filet : Recalbox muette depuis 60 s alors qu'on affiche autre chose que la playlist -> reprise de la playlist
     const uint64_t seen = udp.lastPacketMs();
-    if (seen > 0 && now - seen >= OFFLINE_FALLBACK_MS && engine.mode() != Mode::PLAYLIST && now - lastFallbackMs >= 5000 &&
+    // (l'horloge fait partie de la playlist : dans le firmware elle tourne DANS MODE_PLAYLIST, le filet ne doit pas la couper)
+    if (seen > 0 && now - seen >= OFFLINE_FALLBACK_MS && engine.mode() != Mode::PLAYLIST && engine.mode() != Mode::CLOCK &&
+        now - lastFallbackMs >= 5000 &&
         engine.playlistCount() > 0) {
       lastFallbackMs = now;
       logf("UDP", "injoignable (%llus sans paquet) -> reprise playlist", (unsigned long long)(OFFLINE_FALLBACK_MS / 1000));
