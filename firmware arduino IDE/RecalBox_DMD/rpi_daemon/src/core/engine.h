@@ -64,6 +64,7 @@ class Engine {
 
   // --- commandes ---
   void cmdStop();
+  void cmdScore(const std::string &arg);
   void cmdDefault();
   void cmdSystem(const std::string &sys);
   void cmdGame(const std::string &arg);
@@ -77,6 +78,8 @@ class Engine {
   SubdirPref pref_;
 
   Mode mode_ = Mode::BLACK;
+  Mode modeBeforeScore_ = Mode::BLACK;
+  uint64_t scoreUntilMs_ = 0;
   bool pngDrawn_ = false;
   std::string currentPngPath_;
   std::string displayedMaskSys_;

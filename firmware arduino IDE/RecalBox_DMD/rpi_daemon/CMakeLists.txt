@@ -29,8 +29,9 @@ add_library(dmd_core STATIC
   src/media/stdgif.cpp
   src/media/pngdecode.cpp
   src/media/playlist.cpp
+  src/ui/score.cpp
   src/net/udpserver.cpp)
-target_include_directories(dmd_core PUBLIC src/core src/media src/net)
+target_include_directories(dmd_core PUBLIC src/core src/media src/net src/ui)
 target_link_libraries(dmd_core PUBLIC dmd_display gif png pthread atomic)  # atomic : std::atomic<uint64_t> sur ARM 32 bits
 
 # --- outils ------------------------------------------------------------------

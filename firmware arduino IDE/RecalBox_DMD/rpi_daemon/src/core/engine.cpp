@@ -7,8 +7,12 @@
 
 #include "log.h"
 #include "pngdecode.h"
+#include "score.h"
 
 namespace {
+constexpr long SCORE_DISPLAY_DURATION_MS = 6000;         // duree par defaut de l'ecran de score
+constexpr long SCORE_DURATION_OVERRIDE_MIN_MS = 500;     // bornes du prefixe « @<ms>| »
+constexpr long SCORE_DURATION_OVERRIDE_MAX_MS = 15000;
 const char *DEFAULT_RAW565_PATH = "/systems/_defaults/default.raw565";
 const char *SHUFFLE_GIF_PATH = "/systems/_defaults/_shuffle.gif";  // cle ".gif" : voir v108 du firmware
 
@@ -378,13 +382,34 @@ void Engine::handle(const std::string &cmd, const std::string &arg) {
     logf("CMD", "%s : sans objet sur le Raspberry Pi", cmd.c_str());
     return;
   } else if (cmd == "score") {
-    logf("CMD", "score : non porte (jalon 3)");
-    return;
+    cmdScore(arg);
   } else {
     logf("CMD", "commande inconnue ou non portee : %s", cmd.c_str());
     return;
   }
   d_.show();
+}
+
+// CMD=score : ecran plein cadre pendant 6 s (ou « @<ms>| » en tete : 500-15000 ms), puis retour AUTOMATIQUE au mode d'avant
+// (minuterie locale : aucun message de la Recalbox n'est necessaire pour revenir). Ne touche pas a l'animation en dessous.
+void Engine::cmdScore(const std::string &arg) {
+  if (mode_ != Mode::SCORE) modeBeforeScore_ = mode_;  // jamais MODE_SCORE lui-meme (un 2e score pendant le 1er)
+  std::string payload = arg;
+  long dur = SCORE_DISPLAY_DURATION_MS;
+  if (payload.size() > 1 && payload[0] == '@') {
+    const size_t sep = payload.find('|');
+    if (sep != std::string::npos && sep > 1) {
+      const long parsed = std::atol(payload.substr(1, sep - 1).c_str());
+      if (parsed >= SCORE_DURATION_OVERRIDE_MIN_MS && parsed <= SCORE_DURATION_OVERRIDE_MAX_MS) {
+        dur = parsed;
+        payload = payload.substr(sep + 1);
+      }  // hors bornes : prefixe ignore, comportement par defaut (le texte « @... » reste dans le payload, comme le firmware)
+    }
+  }
+  drawScoreScreen(d_, payload);
+  mode_ = Mode::SCORE;
+  scoreUntilMs_ = nowMs() + (uint64_t)dur;
+  logf("CMD", "score -> affiche %.1fs puis retour auto (mode precedent : %s)", dur / 1000.0, modeName(modeBeforeScore_));
 }
 
 void Engine::cmdStop() {
@@ -667,6 +692,14 @@ void Engine::tick() {
         drawPng(currentPngPath_);
         pngDrawn_ = true;
         d_.show();
+      }
+      break;
+    case Mode::SCORE:
+      if (now >= scoreUntilMs_) {
+        mode_ = modeBeforeScore_;
+        // MODE_PNG saute son dessin si pngDrawn_ : sans ce reset l'ecran resterait fige sur le score
+        if (mode_ == Mode::PNG) pngDrawn_ = false;
+        logf("CMD", "score expire -> retour au jeu (mode=%s)", modeName(mode_));
       }
       break;
     case Mode::BLACK:
