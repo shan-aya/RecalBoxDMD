@@ -20,6 +20,8 @@
 #include "sdfs.h"
 #include "stdgif.h"
 #include "syscache.h"
+#include "themecontrol.h"
+#include "themelogos.h"
 #include "zedcontrol.h"
 #include "zedmd.h"
 
@@ -44,6 +46,7 @@ class Engine {
   bool inGame() const { return inGame_.load(); }
   std::atomic<bool> &inGameFlag() { return inGame_; }  // positionne tout de suite par le thread reseau (CMD=ingame)
   bool restartRequested() const { return restart_; }   // CMD=reboot : le service doit redemarrer
+  ThemeControl &themeControl() { return tctl_; }       // theme / langue / region annonces par la Recalbox (thread reseau -> boucle)
   ZedControl &zedControl() { return zctl_; }           // drapeaux poses a la reception par le thread reseau
   ZeDmd &zedmd() { return zed_; }                      // flux ZeDMD-WiFi (port 3333) : Pinball, mode natif, fenetre RA
   bool takeHelloRequest() { return helloRequested_.exchange(false); }  // reprise apres un flux ZeDMD : annoncer le DMD a la Recalbox
@@ -75,6 +78,7 @@ class Engine {
   void advanceDeco(uint64_t now);        // element suivant, ou fin de sequence (retour au mode d'avant)
   void abortDeco();                      // une commande arrive : la sequence s'arrete
   void startClockPreview(const std::string &arg);  // outil de test (jamais appele par le reseau)
+  void applyThemeControl();                         // CMD=theme / themeopt recus : applique, memorise dans config.ini, redessine le logo a l'ecran
 
   // --- commandes ---
   void cmdStop();
@@ -119,6 +123,10 @@ class Engine {
   bool restart_ = false;
   ZedControl zctl_;
   ZeDmd zed_;
+  ThemeControl tctl_;
+  ThemeLogos themes_;
+  uint32_t themeSeen_ = 0;
+  std::string lastSys_;   // lastSysName : dernier « system » recu (pour redessiner son logo quand le theme change)
   std::atomic<bool> helloRequested_{false};
 
   // animation courante

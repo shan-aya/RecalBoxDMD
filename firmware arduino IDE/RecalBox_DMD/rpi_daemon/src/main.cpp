@@ -104,7 +104,7 @@ int main(int argc, char **argv) {
   queue.configure(cfg.getBool("nav_paced", true), cfg.getInt("nav_dwell_ms", 60), cfg.getInt("nav_backlog", 5));
   logf("BOOT", "navigation : %s (nav_dwell_ms=%d nav_backlog=%d)", queue.paced() ? "cadencee, aucun logo saute sauf gros retard" : "comme le firmware (dernier paquet gagne)",
        cfg.getInt("nav_dwell_ms", 60), cfg.getInt("nav_backlog", 5));
-  UdpServer udp(queue, cfg, engine.inGameFlag(), engine.zedControl());
+  UdpServer udp(queue, cfg, engine.inGameFlag(), engine.zedControl(), engine.themeControl());
   udp.setRxTrace(rxTrace);
   if (!udp.start(udpPort, helloPort)) logf("BOOT", "ATTENTION : serveur UDP indisponible, le DMD ne recevra aucune commande");
 

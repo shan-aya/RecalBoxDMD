@@ -118,8 +118,17 @@ void UdpServer::drainOnce() {
       continue;
     }
     noteOnReceipt(m);  // jamais soumis a la regle « un seul paquet retenu » ni au retard de la file cadencee
-    // theme / themeopt / scriptver / rbw : traites a la reception par le firmware (jalon 5)
-    if (startsWithStr(m, "CMD=theme") || startsWithStr(m, "CMD=scriptver") || startsWithStr(m, "CMD=rbw")) {
+    // theme / themeopt / scriptver : deposes pour la boucle principale (appliques ensemble au tour suivant)
+    if (startsWithStr(m, "CMD=theme") || startsWithStr(m, "CMD=scriptver")) {
+      const ParsedCmd pc = parseCommand(m);
+      if (pc.cmd == "theme") theme_.setTheme(pc.arg);
+      else if (pc.cmd == "themeopt") theme_.setOpt(pc.arg);
+      else if (pc.cmd == "scriptver") theme_.setScriptVer(pc.arg);
+      logf("UDP", "-> %s", trim(m).c_str());
+      continue;
+    }
+    // rbw : donnees des widgets Recalbox (jalon 5, a venir)
+    if (startsWithStr(m, "CMD=rbw")) {
       logf("UDP", "%s : non porte (jalon 5), ignore", trim(m).c_str());
       continue;
     }

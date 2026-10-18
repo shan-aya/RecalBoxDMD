@@ -186,6 +186,31 @@ void Engine::startClockPreview(const std::string &arg) {  // « clock_preview <0
   mode_ = Mode::CLOCK;
 }
 
+void Engine::applyThemeControl() {
+  std::string theme, lang, region;
+  {
+    std::lock_guard<std::mutex> lk(tctl_.m);
+    themeSeen_ = tctl_.version.load();
+    theme = tctl_.haveTheme ? tctl_.theme : themes_.wantedTheme();
+    lang = tctl_.haveOpt ? tctl_.lang : themes_.wantedLang();
+    region = tctl_.haveOpt ? tctl_.region : themes_.wantedRegion();
+  }
+  const bool changed = themes_.setWanted(fs_, theme, lang, region);
+  if (themes_.takePersist()) {  // memorise la derniere selection (theme_last / lang_last / region_last), seulement quand elle change
+    cfg_.writeKeys(fs_, {{"theme_last", themes_.wantedTheme()}, {"lang_last", themes_.wantedLang()}, {"region_last", themes_.wantedRegion()}});
+    logf("THEME", "derniere selection memorisee (config.ini) : theme=%s langue=%s region=%s", themes_.wantedTheme().c_str(),
+         themes_.wantedLang().c_str(), themes_.wantedRegion().c_str());
+  }
+  // la selection a change et un logo de systeme est a l'ecran : on le redessine (sinon visible seulement au systeme suivant)
+  if (changed && !lastSys_.empty() && mode_ == Mode::PNG && startsWith(currentPngPath_, "/systems/_defaults/")) {
+    logf("THEME", "logo systeme a l'ecran redessine : %s", lastSys_.c_str());
+    pngDrawn_ = false;
+    currentPngPath_.clear();
+    cmdSystem(lastSys_);
+    d_.show();
+  }
+}
+
 void Engine::start() {
   if (zed_.native()) {  // mode natif : pas de playlist, l'ecran appartient au flux d'EmulationStation
     zed_.enterFromBoot(nowMs());
@@ -203,6 +228,8 @@ void Engine::begin() {
   clock_.attach(d_);
   clock_.configure(cfg_);
   zed_.configure();
+  themes_.begin(cfg_, fs_);
+  themeSeen_ = tctl_.version.load();
   loadDecoConfig();
   decoLastMs_ = nowMs();
   logf("BOOT", "playlist='%s' : %d GIF", cfg_.playlistName.c_str(), cfg_.playlistName.empty() ? 0 : playlist_.count(fs_));
@@ -214,7 +241,9 @@ bool Engine::drawRaw565(const std::string &rawPath) {
   // sous-dossier alphabetique d'abord, puis chemin plat (jamais deux fois le meme chemin : cas de _defaults)
   const std::string sub = alphaSubdirPath(rawPath);
   std::string use;
-  if (fs_.exists(sub)) use = sub;
+  const std::string langPath = themes_.defaultsLangPath(rawPath);  // traduction de l'image par defaut (langue de la Recalbox)
+  if (!langPath.empty() && fs_.exists(langPath)) use = langPath;
+  else if (fs_.exists(sub)) use = sub;
   else if (sub != rawPath && fs_.exists(rawPath)) use = rawPath;
   else return false;
   std::vector<uint8_t> buf;
@@ -380,8 +409,19 @@ Mode Engine::openBestMedia(const std::string &basePath, const std::string &syste
       return Mode::GIF;
     }
   } else {
-    // TODO jalon 5 : logo du theme Recalbox (themes, variantes de langue / region) avant l'image par defaut.
     const std::string sys = sysNameOfDefaultPath(basePath);
+    // logo du THEME Recalbox d'abord (fichier .raw565 seul : drawRaw565() renvoie false s'il est absent, SANS repli sur default.raw565,
+    // contrairement a drawPng()) ; ordre : variante de langue, de region, base
+    for (const std::string &cand : themes_.candidates(sys)) {
+      d_.clearScreen();
+      const bool ok = drawRaw565(cand);
+      logf("THEME", "%s %s", cand.c_str(), ok ? "OK" : "absent");
+      if (ok) {
+        currentPngPath_ = cand.substr(0, cand.size() - 7) + ".png";
+        pngDrawn_ = true;
+        return Mode::PNG;
+      }
+    }
     if (drawPng(defaultPath(sys) + ".png")) {
       currentPngPath_ = defaultPath(sys) + ".png";
       pngDrawn_ = true;
@@ -594,6 +634,7 @@ void Engine::cmdDefault() {
 }
 
 void Engine::cmdSystem(const std::string &sys) {
+  lastSys_ = sys;
   closeGifAll();
   gifOpened_ = false;
   pngDrawn_ = false;
@@ -820,6 +861,7 @@ void Engine::tick() {
         break;
     }
   }
+  if (tctl_.version.load() != themeSeen_) applyThemeControl();
   if (mode_ == Mode::ZEDMD) return;
   if (requestNextGif_) {
     requestNextGif_ = false;

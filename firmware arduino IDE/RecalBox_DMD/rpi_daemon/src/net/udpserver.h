@@ -13,11 +13,13 @@
 
 #include "commandqueue.h"
 #include "config.h"
+#include "themecontrol.h"
 #include "zedcontrol.h"
 
 class UdpServer {
  public:
-  UdpServer(CommandQueue &q, const Config &cfg, std::atomic<bool> &inGame, ZedControl &zed) : q_(q), cfg_(cfg), inGame_(inGame), zed_(zed) {}
+  UdpServer(CommandQueue &q, const Config &cfg, std::atomic<bool> &inGame, ZedControl &zed, ThemeControl &theme)
+      : q_(q), cfg_(cfg), inGame_(inGame), zed_(zed), theme_(theme) {}
   ~UdpServer() { stop(); }
 
   bool start(int cmdPort = 5005, int helloPort = 5006);
@@ -43,6 +45,7 @@ class UdpServer {
   const Config &cfg_;
   std::atomic<bool> &inGame_;
   ZedControl &zed_;
+  ThemeControl &theme_;
   int fd_ = -1;
   int helloPort_ = 5006;
   std::thread th_;
