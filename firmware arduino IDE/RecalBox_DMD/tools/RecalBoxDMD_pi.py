@@ -637,22 +637,63 @@ def upload_payload(c, payload: Path, stage: str, config_seed: str = "", log=None
 SKIP_DIRS = {"system volume information", "$recycle.bin", ".trash-1000", ".spotlight-v100"}
 
 
+SYNC_DIRS = ("systems", "gifs", "playlists", "widgets")                                   # dossiers du contenu du DMD copies en entier
+SYNC_ROOT_FILES = ("config.ini", "games_cache.bin", "systems_cache.dat", "systems_cache.dat.bucket")   # fichiers de la racine (config.ini : jamais ecrase)
+
+
+def content_plan(root: Path) -> list:
+    """Ce que le Mode 17 copie : [(chemin relatif en '/', chemin local, octets)]. UNIQUEMENT le contenu utile au DMD : les dossiers systems / gifs /
+    playlists / widgets (sous-dossiers compris) et les fichiers de la racine config.ini, games_cache.bin, systems_cache.dat(.bucket). Le reste de
+    la carte (logs, stats.dat, native_last.raw565, sauvegardes .back, FOUND.*, System Volume Information...) n'est pas copie."""
+    out = []
+    for name in SYNC_ROOT_FILES:
+        f = root / name
+        if f.is_file():
+            out.append((name, f, f.stat().st_size))
+    for d in SYNC_DIRS:
+        base = root / d
+        if not base.is_dir():
+            continue
+        for r, dirs, fnames in os.walk(base):
+            dirs[:] = [x for x in dirs if x.lower() not in SKIP_DIRS]
+            for fn in fnames:
+                full = Path(r) / fn
+                try:
+                    out.append((full.relative_to(root).as_posix(), full, full.stat().st_size))
+                except OSError:
+                    pass
+    return out
+
+
 def sync_content(c, local_root: Path, remote_root: str, log=None, progress=None, cancelled=lambda: False) -> dict:
-    """Copie INCREMENTALE du contenu de la carte SD du DMD vers le Pi : un fichier de meme taille deja present est saute ; config.ini
-    n'est ecrit que s'il est absent (la configuration du Pi n'est jamais ecrasee). Renvoie {sent, skipped, bytes, errors}."""
+    """Copie INCREMENTALE du contenu utile (voir content_plan) vers le Pi : un fichier de meme taille deja present est saute ; config.ini n'est ecrit
+    que s'il est absent (la configuration du Pi n'est jamais ecrasee). Journal detaille. Renvoie {sent, skipped, bytes, errors, seconds, total}."""
+    log = log or (lambda m: None)
+    plan = content_plan(local_root)
+    total_bytes = sum(s for _r, _f, s in plan)
+    stats = {"sent": 0, "skipped": 0, "bytes": 0, "errors": 0, "seconds": 0.0, "total": len(plan)}
+    per_dir = {}
+    for rel, _f, s in plan:
+        k = rel.split("/", 1)[0] if "/" in rel else "(racine)"
+        a = per_dir.setdefault(k, [0, 0])
+        a[0] += 1
+        a[1] += s
+    log(f"Contenu : {local_root} -> {remote_root}")
+    log(f"A examiner : {len(plan)} fichier(s), {total_bytes / 1e9:.2f} Go")
+    for k, (n, s) in sorted(per_dir.items()):
+        log(f"  {k} : {n} fichier(s), {s / 1e6:.1f} Mo")
+    if not plan:
+        log("Rien a copier : aucun fichier dans systems / gifs / playlists / widgets (ni cache) dans ce dossier.")
+        return stats
+    t0 = time.time()
     sftp = c.open_sftp()
-    stats = {"sent": 0, "skipped": 0, "bytes": 0, "errors": 0}
+    done_bytes = 0
     try:
-        files = []
-        for root, dirs, fnames in os.walk(local_root):
-            dirs[:] = [d for d in dirs if d.lower() not in SKIP_DIRS]
-            for f in fnames:
-                full = Path(root) / f
-                files.append((full.relative_to(local_root).as_posix(), full))
-        total = len(files) or 1
         made = set()
-        for i, (rel, full) in enumerate(files):
+        last_log = t0
+        for i, (rel, full, size) in enumerate(plan):
             if cancelled():
+                log("Copie interrompue.")
                 break
             r = f"{remote_root}/{rel}"
             try:
@@ -678,14 +719,22 @@ def sync_content(c, local_root: Path, remote_root: str, log=None, progress=None,
                         pass
                     stats["sent"] += 1
                     stats["bytes"] += st.st_size
+                done_bytes += size
             except Exception as e:   # noqa: BLE001
                 stats["errors"] += 1
-                if log and stats["errors"] <= 5:
-                    log(f"erreur sur {rel} : {e}")
-            if progress and (i % 25 == 0 or i == total - 1):
-                progress(i + 1, total)
+                if stats["errors"] <= 20:
+                    log(f"ERREUR sur {rel} : {e}")
+            now = time.time()
+            if progress and (i % 25 == 0 or i == len(plan) - 1):
+                progress(i + 1, len(plan))
+            if now - last_log >= 10:   # une ligne de suivi toutes les 10 s
+                last_log = now
+                sp = stats["bytes"] / max(now - t0, 0.1) / 1e6
+                log(f"  {i + 1}/{len(plan)} examines, {stats['sent']} envoyes ({stats['bytes'] / 1e6:.0f} Mo, {sp:.1f} Mo/s), {stats['skipped']} deja a jour, {stats['errors']} erreur(s)")
     finally:
         sftp.close()
+    stats["seconds"] = time.time() - t0
+    log(f"Termine en {stats['seconds']:.0f} s : {stats['sent']} envoye(s) ({stats['bytes'] / 1e6:.0f} Mo), {stats['skipped']} deja a jour, {stats['errors']} erreur(s)")
     return stats
 
 

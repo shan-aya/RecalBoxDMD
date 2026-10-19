@@ -35,7 +35,7 @@ T = {
         "need_disk": "Choisissez la carte SD à écrire.", "bad_host": "Nom du Pi invalide (minuscules, chiffres et tirets).",
         "bad_user": "Utilisateur invalide (minuscules, chiffres, - et _).",
         "confirm16": "ATTENTION : tout le contenu de la carte suivante va être EFFACÉ.\n\n{disk}\n\nConfirmez-vous que c'est bien la carte du Raspberry Pi ?",
-        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
+        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "content_none": "Aucun fichier à copier dans ce dossier (systems, gifs, playlists, widgets).", "log_no_content": "Contenu : rien à copier (case décochée ou aucun dossier de contenu) — seul le logiciel a été installé.", "log_bad_folder": "Contenu : dossier introuvable : {p}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
         "step_uac": "Autorisation administrateur demandée (fenêtre Windows) : acceptez pour écrire la carte.", "uac_refused": "Autorisation refusée : la carte n'a pas été touchée.",
         "step_write": "Écriture et vérification de la carte… {pct} %", "ok16": "Carte prête.\n\nÉjectez-la, mettez-la dans le Raspberry Pi, branchez l'alimentation et attendez 2 à 3 minutes (premier démarrage). Lancez ensuite le Mode 17.",
         "fail16": "Échec : {err}\n\nLa carte peut être inutilisable : recommencez.",
@@ -66,7 +66,7 @@ T = {
         "need_disk": "Choose the SD card to write.", "bad_host": "Invalid Pi name (lowercase letters, digits and hyphens).",
         "bad_user": "Invalid user (lowercase letters, digits, - and _).",
         "confirm16": "WARNING: everything on the following card will be ERASED.\n\n{disk}\n\nDo you confirm this is the Raspberry Pi card?",
-        "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
+        "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "content_none": "No file to copy in this folder (systems, gifs, playlists, widgets).", "log_no_content": "Content: nothing to copy (box unticked or no content folder) — only the software was installed.", "log_bad_folder": "Content: folder not found: {p}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
         "step_uac": "Administrator permission requested (Windows prompt): accept to write the card.", "uac_refused": "Permission refused: the card was not touched.",
         "step_write": "Writing and verifying the card… {pct}%", "ok16": "Card ready.\n\nEject it, put it in the Raspberry Pi, plug the power and wait 2 to 3 minutes (first boot). Then run Mode 17.",
         "fail16": "Failed: {err}\n\nThe card may be unusable: start again.",
@@ -97,7 +97,7 @@ T = {
         "need_disk": "Elija la tarjeta SD a escribir.", "bad_host": "Nombre de la Pi no válido (minúsculas, cifras y guiones).",
         "bad_user": "Usuario no válido (minúsculas, cifras, - y _).",
         "confirm16": "ATENCIÓN: todo el contenido de la siguiente tarjeta se BORRARÁ.\n\n{disk}\n\n¿Confirma que es la tarjeta de la Raspberry Pi?",
-        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
+        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "content_none": "Ningún archivo que copiar en esta carpeta (systems, gifs, playlists, widgets).", "log_no_content": "Contenido: nada que copiar (casilla desmarcada o sin carpeta de contenido) — solo se instaló el software.", "log_bad_folder": "Contenido: carpeta no encontrada: {p}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
         "step_uac": "Permiso de administrador solicitado (ventana de Windows): acepte para escribir la tarjeta.", "uac_refused": "Permiso denegado: no se ha tocado la tarjeta.",
         "step_write": "Escribiendo y verificando la tarjeta… {pct} %", "ok16": "Tarjeta lista.\n\nExpúlsela, póngala en la Raspberry Pi, conecte la alimentación y espere 2 o 3 minutos (primer arranque). Después lance el Modo 17.",
         "fail16": "Error: {err}\n\nLa tarjeta puede estar inservible: empiece de nuevo.",
@@ -109,6 +109,7 @@ T = {
     },
 }
 
+_LAST_PI = {}   # (hote, utilisateur, mot de passe) du dernier Mode 16 de cette session : memoire seulement, jamais ecrit sur disque
 COUNTRIES = ["FR", "BE", "CH", "CA", "ES", "DE", "IT", "GB", "US", "PT", "NL", "LU"]
 LOCALE = {"fr": ("fr", "Europe/Paris"), "en": ("gb", "Europe/London"), "es": ("es", "Europe/Madrid")}
 
@@ -256,15 +257,16 @@ class PiWindow:
         self.row += 1
     def _build_install(self, f):
         tr = self.tr
-        self.host_var = tk.StringVar(value=prefs.get("pi_host") or f"{pi.DEFAULT_HOSTNAME}.local")
+        lp = _LAST_PI
+        self.host_var = tk.StringVar(value=(lp.get("host") + ".local") if lp.get("host") else (prefs.get("pi_host") or f"{pi.DEFAULT_HOSTNAME}.local"))
         self._label(f, tr["host"])
         self._entry(f, self.host_var, 30)
         self.row += 1
-        self.user_var = tk.StringVar(value=prefs.get("pi_user") or pi.DEFAULT_USER)
+        self.user_var = tk.StringVar(value=lp.get("user") or prefs.get("pi_user") or pi.DEFAULT_USER)
         self._label(f, tr["user"])
         self._entry(f, self.user_var, 20)
         self.row += 1
-        self.pw_var = tk.StringVar()
+        self.pw_var = tk.StringVar(value=lp.get("pw", ""))
         self._label(f, tr["pw"])
         e = self._entry(f, self.pw_var, 24, "*")
         e.focus_set()
@@ -292,10 +294,13 @@ class PiWindow:
             threading.Thread(target=self._stats_worker, args=(self.sd_root,), daemon=True).start()
 
     def _stats_worker(self, root):
-        n, size = pi.folder_stats(Path(root))
+        plan = pi.content_plan(Path(root))
+        n, size = len(plan), sum(s for _r, _f, s in plan)
         if n == 0:
             self.q.put(("sync_off", ""))
-        self.q.put(("stats", self.tr["content_stats"].format(n=n, size=pi.fmt_size(size))))
+            self.q.put(("stats", self.tr["content_none"]))
+        else:
+            self.q.put(("stats", self.tr["content_stats"].format(n=n, size=pi.fmt_size(size))))
 
     def _find_sd_root(self):
         try:
@@ -487,6 +492,7 @@ class PiWindow:
                     pass
             if res != "OK":
                 raise RuntimeError(res.replace("ERR: ", "", 1) if res else "?")
+            _LAST_PI.update({"host": host, "user": user, "pw": pw})
             self._post("status", tr["ok16"].split("\n")[0])
             self._post("done", tr["ok16"])
         except Exception as e:   # noqa: BLE001
@@ -555,6 +561,10 @@ class PiWindow:
                 if c is None:
                     raise RuntimeError("le Pi ne répond plus après le redémarrage")
                 log(tr["pi_found"].format(host=addr))
+            if not content:
+                log(tr["log_no_content"])
+            elif not Path(content).is_dir():
+                log(tr["log_bad_folder"].format(p=content))
             if content and Path(content).is_dir():
                 self._post("pct", 0)
 
