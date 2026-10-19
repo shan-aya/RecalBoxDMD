@@ -12,7 +12,7 @@ sed -i -E 's/ systemd\.(run|run_success_action|run_failure_action|unit)=[^ ]+//g
 sync
 exec >> "$SRC/firstrun.log" 2>&1
 date; echo "== firstrun : installation hors ligne du DMD"
-bash "$SRC/install.sh" --offline --media RECALBOXDMD
+bash "$SRC/install.sh" --offline --media RBPIDMD
 rc=$?
 echo "== install.sh rc=$rc"
 sync

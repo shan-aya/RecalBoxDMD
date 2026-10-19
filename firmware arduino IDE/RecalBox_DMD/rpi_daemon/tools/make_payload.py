@@ -57,7 +57,7 @@ else:
     s.close()
     c.close()
 shutil.copytree(rpi / "web", out / "web")
-for f in ("install.sh", "firstrun.sh", "recalboxdmd.service", "config.ini.seed"):
+for f in ("install.sh", "firstrun.sh", "check_media.sh", "recalboxdmd.service", "config.ini.seed"):
     shutil.copy2(rpi / "deploy" / f, out / f)
 for f in ("LICENSE", "LICENSE.md"):
     shutil.copy2(rpi / f, out / f)

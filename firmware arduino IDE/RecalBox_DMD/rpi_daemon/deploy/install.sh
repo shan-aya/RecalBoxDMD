@@ -92,14 +92,17 @@ EOF
 
 say "Contenu ($SD)"
 install -d "$SD"
-if [ -n "$MEDIA" ]; then   # partition media FAT32 (preparee par le toolkit) : montee par son etiquette ; umask 000 (FAT n'a pas de droits), nofail (carte absente : pas de blocage du demarrage)
-  if ! grep -q "LABEL=$MEDIA" /etc/fstab; then
-    printf 'LABEL=%s  %s  auto  defaults,noatime,nofail,umask=000,x-systemd.device-timeout=10  0  0\n' "$MEDIA" "$SD" >> /etc/fstab   # vfat (FAT32) ou exfat : detecte
-  fi
+if [ -n "$MEDIA" ]; then   # partition media du Pi (preparee par le toolkit), montee dans $SD
+  # identifiee par son PARTUUID, PAS par son nom : un renommage (Windows...) ne doit jamais casser le montage ; check_media.sh restaure l'etiquette a chaque demarrage
+  DEVM="$(blkid -L "$MEDIA" 2>/dev/null || blkid -L RECALBOXDMD 2>/dev/null || true)"
+  if [ -n "$DEVM" ]; then SRCM="PARTUUID=$(blkid -s PARTUUID -o value "$DEVM")"; else SRCM="LABEL=$MEDIA"; fi
+  sed -i "\|[[:space:]]$SD[[:space:]]|d" /etc/fstab
+  printf '%s  %s  auto  defaults,noatime,nofail,umask=000,x-systemd.device-timeout=10  0  0\n' "$SRCM" "$SD" >> /etc/fstab   # vfat (FAT32) ou exfat : detecte
   systemctl daemon-reload 2>/dev/null || true
   mountpoint -q "$SD" || mount "$SD" 2>/dev/null || echo "(partition media pas encore montable : montee au prochain demarrage)"
   install -d /etc/systemd/system/recalboxdmd.service.d
-  printf '[Unit]\nRequiresMountsFor=%s\n' "$SD" > /etc/systemd/system/recalboxdmd.service.d/media.conf
+  printf '[Unit]\nRequiresMountsFor=%s\n[Service]\nExecStartPre=-/opt/recalboxdmd/bin/check_media.sh\n' "$SD" > /etc/systemd/system/recalboxdmd.service.d/media.conf
+  [ -f "$HERE/check_media.sh" ] && install -m 0755 "$HERE/check_media.sh" "$PREFIX/bin/check_media.sh"
 fi
 if [ ! -f "$SD/config.ini" ]; then
   # premier demarrage : sans playlist ni widgets, le demon affiche l'ecran de configuration (voir DECISIONS.md, jalon 7)

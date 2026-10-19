@@ -325,6 +325,7 @@ MEDIA_CAP_BYTES = None            # pas de plafond : tout l'espace hors racine v
 ROOT_MIN_BYTES = 5 * 1024 ** 3     # la racine doit pouvoir atteindre au moins cette taille apres agrandissement (l'OS en occupe ~2,5 Gio)
 MEDIA_MIN_BYTES = 1024 ** 3
 ALIGN_SECTORS = 2048               # 1 Mio
+MEDIA_LABEL = "RBPIDMD"          # etiquette de la partition media du Pi (la carte DMD de l'ESP32 : RECALBOXDMD) ; <= 11 caracteres (FAT32)
 
 
 def mbr_parse(sec0: bytes) -> list:
@@ -576,8 +577,8 @@ def _write_card(job: dict, log) -> None:
         time.sleep(2)
     if not boot or not (Path(boot) / "cmdline.txt").is_file():
         raise RuntimeError("partition boot introuvable apres l'ecriture")
-    log(f"formatage de la partition media ({plan['fs']}, RECALBOXDMD)")
-    _ps(f"Get-Partition -DiskNumber {n} -PartitionNumber 3 | Format-Volume -FileSystem {plan['fs']} -NewFileSystemLabel RECALBOXDMD -Confirm:$false | Out-Null", timeout=900)
+    log(f"formatage de la partition media ({plan['fs']}, {MEDIA_LABEL})")
+    _ps(f"Get-Partition -DiskNumber {n} -PartitionNumber 3 | Format-Volume -FileSystem {plan['fs']} -NewFileSystemLabel {MEDIA_LABEL} -Confirm:$false | Out-Null", timeout=900)
     time.sleep(2)
     media = None
     for _ in range(10):
