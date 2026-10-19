@@ -229,7 +229,7 @@ using Adafruit_GFX = Display;
 // le firmware l'obtient AVANT de dessiner. Le dessin se fait dans un Display hors ecran, recopie dans le tampon apres chaque operation.
 class GFXcanvas1 {
  public:
-  GFXcanvas1(int w, int h) : w_(w), h_(h), cv_(nullptr), bits_((size_t)((w + 7) / 8) * (size_t)h, 0) {}
+  GFXcanvas1(int w, int h) : w_(w), h_(h), cv_(w, h), bits_((size_t)((w + 7) / 8) * (size_t)h, 0) {}
   const uint8_t *getBuffer() const { return bits_.data(); }
   void fillScreen(uint16_t c) { cv_.fillScreen(c); sync(); }
   void setTextWrap(bool w) { cv_.setTextWrap(w); }
@@ -244,9 +244,9 @@ class GFXcanvas1 {
     const int rb = (w_ + 7) / 8;
     std::fill(bits_.begin(), bits_.end(), 0);
     const uint16_t *fb = cv_.framebuffer();
-    for (int y = 0; y < h_ && y < DMD_H; y++)
-      for (int x = 0; x < w_ && x < DMD_W; x++)
-        if (fb[y * DMD_W + x]) bits_[(size_t)y * rb + (x >> 3)] |= (uint8_t)(0x80 >> (x & 7));
+    for (int y = 0; y < h_; y++)
+      for (int x = 0; x < w_; x++)
+        if (fb[(size_t)y * w_ + x]) bits_[(size_t)y * rb + (x >> 3)] |= (uint8_t)(0x80 >> (x & 7));
   }
   int w_, h_;
   Display cv_;

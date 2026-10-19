@@ -29,18 +29,18 @@ void Display::show() {
 }
 
 void Display::drawPixel(int16_t x, int16_t y, uint16_t c) {
-  if (x < 0 || y < 0 || x >= DMD_W || y >= DMD_H) return;
-  fb_[(size_t)y * DMD_W + x] = c;
+  if (x < 0 || y < 0 || x >= w_ || y >= h_) return;
+  fb_[(size_t)y * w_ + x] = c;
 }
 
-void Display::fillScreen(uint16_t c) { std::fill(fb_, fb_ + DMD_W * DMD_H, c); }
+void Display::fillScreen(uint16_t c) { std::fill(fb_, fb_ + w_ * h_, c); }
 
 void Display::fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) {
   if (w <= 0 || h <= 0) return;
   int x0 = std::max<int>(x, 0), y0 = std::max<int>(y, 0);
-  int x1 = std::min<int>(x + w, DMD_W), y1 = std::min<int>(y + h, DMD_H);
+  int x1 = std::min<int>(x + w, w_), y1 = std::min<int>(y + h, h_);
   if (x0 >= x1 || y0 >= y1) return;  // rectangle entierement hors de l'ecran (ex. sprite qui sort a droite) : rien a dessiner
-  for (int yy = y0; yy < y1; yy++) std::fill(fb_ + (size_t)yy * DMD_W + x0, fb_ + (size_t)yy * DMD_W + x1, c);
+  for (int yy = y0; yy < y1; yy++) std::fill(fb_ + (size_t)yy * w_ + x0, fb_ + (size_t)yy * w_ + x1, c);
 }
 
 void Display::drawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c) { fillRect(x, y, w, 1, c); }
@@ -193,10 +193,10 @@ void Display::drawRGBBitmap(int16_t x, int16_t y, const uint16_t *bitmap, int16_
   if (!bitmap || w <= 0 || h <= 0) return;
   for (int16_t j = 0; j < h; j++) {
     int yy = y + j;
-    if (yy < 0 || yy >= DMD_H) continue;
-    int i0 = std::max<int>(0, -x), i1 = std::min<int>(w, DMD_W - x);
+    if (yy < 0 || yy >= h_) continue;
+    int i0 = std::max<int>(0, -x), i1 = std::min<int>(w, w_ - x);
     if (i1 <= i0) continue;
-    std::memcpy(fb_ + (size_t)yy * DMD_W + (x + i0), bitmap + (size_t)j * w + i0, (size_t)(i1 - i0) * 2);
+    std::memcpy(fb_ + (size_t)yy * w_ + (x + i0), bitmap + (size_t)j * w + i0, (size_t)(i1 - i0) * 2);
   }
 }
 
@@ -214,7 +214,7 @@ void Display::setFont(const GFXfont *f) {
 void Display::drawChar(int16_t x, int16_t y, unsigned char c, uint16_t color, uint16_t bg, uint8_t size_x,
                        uint8_t size_y) {
   if (!gfx_font_) {  // police classique 5x7
-    if (x >= DMD_W || y >= DMD_H || (x + 6 * size_x - 1) < 0 || (y + 8 * size_y - 1) < 0) return;
+    if (x >= w_ || y >= h_ || (x + 6 * size_x - 1) < 0 || (y + 8 * size_y - 1) < 0) return;
     if (c >= 176) c++;  // _cp437 faux par defaut dans Adafruit_GFX
     for (int8_t i = 0; i < 5; i++) {
       uint8_t line = glcdfont[c * 5 + i];
@@ -272,7 +272,7 @@ size_t Display::write(uint8_t c) {
       cursor_x_ = 0;
       cursor_y_ += textsize_y_ * 8;
     } else if (c != '\r') {
-      if (wrap_ && ((cursor_x_ + textsize_x_ * 6) > DMD_W)) {
+      if (wrap_ && ((cursor_x_ + textsize_x_ * 6) > w_)) {
         cursor_x_ = 0;
         cursor_y_ += textsize_y_ * 8;
       }
@@ -290,7 +290,7 @@ size_t Display::write(uint8_t c) {
         uint8_t w = glyph->width, h = glyph->height;
         if (w > 0 && h > 0) {
           int16_t xo = glyph->xOffset;
-          if (wrap_ && ((cursor_x_ + textsize_x_ * (xo + w)) > DMD_W)) {
+          if (wrap_ && ((cursor_x_ + textsize_x_ * (xo + w)) > w_)) {
             cursor_x_ = 0;
             cursor_y_ += (int16_t)textsize_y_ * gfx_font_->yAdvance;
           }
@@ -321,7 +321,7 @@ void Display::charBounds(unsigned char c, int16_t *x, int16_t *y, int16_t *minx,
         const GFXglyph *glyph = &gfx_font_->glyph[c - first];
         uint8_t gw = glyph->width, gh = glyph->height, xa = glyph->xAdvance;
         int8_t xo = glyph->xOffset, yo = glyph->yOffset;
-        if (wrap_ && ((*x + (((int16_t)xo + gw) * textsize_x_)) > DMD_W)) {
+        if (wrap_ && ((*x + (((int16_t)xo + gw) * textsize_x_)) > w_)) {
           *x = 0;
           *y += textsize_y_ * gfx_font_->yAdvance;
         }
@@ -339,7 +339,7 @@ void Display::charBounds(unsigned char c, int16_t *x, int16_t *y, int16_t *minx,
       *x = 0;
       *y += textsize_y_ * 8;
     } else if (c != '\r') {
-      if (wrap_ && ((*x + textsize_x_ * 6) > DMD_W)) {
+      if (wrap_ && ((*x + textsize_x_ * 6) > w_)) {
         *x = 0;
         *y += textsize_y_ * 8;
       }

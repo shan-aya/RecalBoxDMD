@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "gfxfont.h"
 
@@ -26,7 +27,11 @@ class Backend {
 
 class Display {
  public:
-  explicit Display(Backend *b) : backend_(b) {}
+  explicit Display(Backend *b) : backend_(b) { fb_ = fbStatic_; }
+  // canevas hors ecran de taille quelconque (texte defilant des citations : plus haut que 32 pixels, comme le GFXcanvas1 du firmware)
+  Display(int w, int h) : backend_(nullptr), w_(w), h_(h), fbv_((size_t)w * (size_t)h, 0) { fb_ = fbv_.data(); }
+  Display(const Display &) = delete;
+  Display &operator=(const Display &) = delete;
 
   bool begin();
   void show();  // envoie le framebuffer au backend
@@ -38,8 +43,8 @@ class Display {
     return (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
   }
   const uint16_t *framebuffer() const { return fb_; }
-  int width() const { return DMD_W; }
-  int height() const { return DMD_H; }
+  int width() const { return w_; }
+  int height() const { return h_; }
 
   // --- primitives ---
   void drawPixel(int16_t x, int16_t y, uint16_t c);
@@ -87,7 +92,10 @@ class Display {
                   int16_t *maxy);
 
   Backend *backend_;
-  uint16_t fb_[DMD_W * DMD_H] = {0};
+  int w_ = DMD_W, h_ = DMD_H;
+  uint16_t fbStatic_[DMD_W * DMD_H] = {0};
+  std::vector<uint16_t> fbv_;  // framebuffer d'un canevas de taille libre
+  uint16_t *fb_ = nullptr;     // fbStatic_ (ecran) ou fbv_ (canevas)
   uint8_t brightness8_ = 255;
 
   int16_t cursor_x_ = 0, cursor_y_ = 0;
