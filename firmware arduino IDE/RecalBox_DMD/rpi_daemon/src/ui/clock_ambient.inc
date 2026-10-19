@@ -1,5 +1,5 @@
 // ============================================================================
-// GENERE par tools/port_clock_ambient.py depuis RecalBox_DMD.ino (FW_VERSION_NUM 354, lignes 11815-12127).
+// GENERE par tools/port_clock_ambient.py depuis RecalBox_DMD.ino (FW_VERSION_NUM 356, lignes 11817-12129).
 // NE PAS EDITER A LA MAIN : relancer le script. Themes d'horloge animes : Plasma, Life, Stars, Rain, Lava.
 // ============================================================================
 struct LavaBlob { float x, y, vx, vy, r, T, ax; bool att, alive; };   // v309 : r = taille (masse ~ r^2), fusions et reapparitions

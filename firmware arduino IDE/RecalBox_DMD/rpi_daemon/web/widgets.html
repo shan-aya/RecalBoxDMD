@@ -7,7 +7,7 @@
 <title>RecalBox DMD - Widgets & Horloge</title>
 <link rel="stylesheet" href="/cfg.css?h=42c26368">
 <link rel="icon" href="data:,">
-<script src="/cfg.js?h=473c5efe" onerror="try{if(!sessionStorage.cfgR){sessionStorage.cfgR=1;location.reload();}}catch(e){}"></script>
+<script src="/cfg.js?h=29b9eee1" onerror="try{if(!sessionStorage.cfgR){sessionStorage.cfgR=1;location.reload();}}catch(e){}"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
@@ -52,7 +52,7 @@ body{position:relative}
 <p style="font-size:14px;line-height:1.5" data-i18n="intro"></p>
 </div>
 <div class="section">
-<div class="row"><label data-i18n="lbl_bg">Fond</label><select id="deco_bg"></select><div class="hint" data-i18n="hint_bg"></div><div class="hint" id="bgRuleMsg" style="color:#e53935"></div></div>
+<div class="row"><label data-i18n="lbl_bg">Fond</label><select id="deco_bg"></select><div class="hint" data-i18n="hint_bg"></div></div>
 <div class="row" id="rowT"><label data-i18n="lbl_trig">Déclencheur</label><select id="deco_trigger"></select></div>
 <div class="row" id="rowG"><label for="clock_interval" data-i18n="lbl_every_gifs">GIFs</label><input id="clock_interval" type="number" min="1" max="999"></div>
 <div class="row" id="rowM"><label for="clock_interval_min" data-i18n="lbl_every_min">min</label><input id="clock_interval_min" type="number" min="1" max="999"></div>
@@ -160,18 +160,7 @@ function buildRows(){
     if(id===5||id===4){const g=document.createElement('div');g.className='wgap';box.appendChild(g);}   // sections : apres Meteo et apres Ambiance
   });
 }function defDur(){WIDGETS.forEach(function(id){V['deco_dur_'+id]=String(DEFD[id]);const e=document.getElementById('deco_dur_'+id);if(e)e.value=DEFD[id];});sum();msgLocal(tr('defdur_done'),true);}
-const BGRULE={fr:['Aucune playlist de GIFs : choisissez une playlist (page Playlist) ou activez au moins un widget.','Widgets seuls demande au moins un widget actif.'],en:['No GIF playlist: choose a playlist (Playlist page) or enable at least one widget.','Widgets only needs at least one active widget.'],es:['Ninguna lista de GIF: elija una lista (pagina Playlist) o active al menos un widget.','Solo widgets necesita al menos un widget activo.']};
-function bgRules(){   /* exclusions : pas de fond playlist sans playlist, pas de widgets seuls sans widget actif */
-  const s=document.getElementById('deco_bg');if(!s||s.options.length<2)return;
-  const d=D||{},hasPl=!!(d.playlist||d.playlist_last),anyW=WIDGETS.some(function(id){return (V['deco_mode_'+id]||'0')!=='0';});
-  s.options[0].disabled=!hasPl;s.options[1].disabled=!anyW;
-  if(V.deco_bg==='1'&&!anyW&&hasPl){V.deco_bg='0';s.value='0';glob();}
-  else if(V.deco_bg!=='1'&&!hasPl&&anyW){V.deco_bg='1';s.value='1';glob();}
-  const t=(BGRULE[currentLang]||BGRULE.fr),e=document.getElementById('bgRuleMsg');
-  if(e)e.textContent=(!hasPl&&!anyW)?t[0]:(!anyW&&V.deco_bg!=='1'?'':'');
-}
 function sum(){
-  bgRules();
   const main=[],add=[];
   WIDGETS.forEach(function(id){const m=V['deco_mode_'+id],d=V['deco_dur_'+id]||DEFD[id];const e=tr('w'+id)+' ('+d+(id===7?' '+tr('qn'):tr('sec'))+')';if(m==='1')main.push(e);else if(m==='2')add.push(e);});
   const act=main.length||add.length;
@@ -203,7 +192,6 @@ function PLL(){const d=D||{};return (V.deco_lat!==undefined?V.deco_lat:d.deco_la
 function placeAsk(){if(confirm(tr('need_place'))){showPageLoadingOverlay();location.href='/config/place';}}
 function saveDeco(){
   if(V.deco_bg==='1'&&!WIDGETS.some(function(id){return (V['deco_mode_'+id]||'0')!=='0';})){msgLocal(tr('need_widget'),false);alert(tr('need_widget'));return;}
-  if(V.deco_bg!=='1'&&!((D&&(D.playlist||D.playlist_last)))){const t=(BGRULE[currentLang]||BGRULE.fr)[0];msgLocal(t,false);alert(t);return;}   /* pas de playlist : fond playlist impossible */
   syncFromDraftW();   // v353 : reprend le brouillon le plus recent pour les cles que cette page n'a pas changees
   msg(tr('saving'),true);   // meme affichage que les autres pages : « Enregistrement... » sur le DMD des le clic
   const p=new URLSearchParams();
