@@ -53,6 +53,7 @@ class Engine {
   bool inGame() const { return inGame_.load(); }
   std::atomic<bool> &inGameFlag() { return inGame_; }  // positionne tout de suite par le thread reseau (CMD=ingame)
   bool restartRequested() const { return restart_; }   // CMD=reboot : le service doit redemarrer
+  void setWifiRecoveryHook(std::function<void()> fn) { wifiRecoveryHook_ = std::move(fn); }  // CMD=wifi_recovery / bouton : point d'acces de secours
   // horloge / decor : reglages lus dans [CLOCK] et [WIDGETS] de config.ini
   struct Deco {
     uint8_t mode[11] = {0};  // par identifiant : 0 desactive, 1 « a la place » (creneau principal), 2 « en plus »
@@ -84,6 +85,12 @@ class Engine {
   void webResume();                                       // « Reprendre DMD » : retour a l'affichage normal
   void webOpen(const std::string &msg, const std::string &ip);
   int widgetsRestoreQuotes(const std::string &lang) { return widgets_.restoreQuotes(lang); }
+  // ecrans « configuration » propres au demon (premier demarrage, point d'acces de secours) : persistants, avec defilement
+  void configScreen(const std::string &main, const std::string &sub, uint16_t subColor, int whiteFrom = -1);
+  void configMainLine(const std::string &main);           // ligne 1 seule (compte a rebours) : ne remet pas le defilement de la ligne 2 a zero
+  void configSubLine(const std::string &sub, uint16_t subColor, int whiteFrom);
+  void buttonAction(int a);                               // bouton physique (action 1..11), appelee dans la boucle principale (jalon 7)
+  void setReloadHook(std::function<void()> fn) { reloadHook_ = std::move(fn); }  // appelee apres chaque reloadConfig() (le bouton relit BTN_*)
   void webPage(const std::string &url);                   // une page est servie : « WEB DMD CONFIG » + adresse (triggerWebConfigModeSoft)
   void previewBrightness(int pct);                        // apercu live (RAM seulement)
   void clockPreview(const std::string &theme);            // « -1 »..« 14 » ou « stop »
@@ -151,6 +158,9 @@ class Engine {
   std::string displayedMaskSys_;
   std::atomic<bool> inGame_{false};
   bool restart_ = false;
+  std::function<void()> wifiRecoveryHook_, reloadHook_;
+  bool screenOff_ = false;                                 // action 5 du bouton : ecran eteint (luminosite 0), rien n'est ecrit dans config.ini
+  uint64_t infoUntilMs_ = 0;                               // action 6 : ecran d'information affiche jusqu'a cette date
   std::mutex mainMu_;
   std::deque<std::pair<std::function<void()>, std::shared_ptr<std::promise<void>>>> mainTasks_;
   bool configActive_ = false;                              // ecran de configuration affiche (page web)
@@ -159,7 +169,12 @@ class Engine {
   std::string cfgPersistentSub_;                           // adresse de la page (reste affichee) ; les messages transitoires expirent apres 5 s
   uint16_t cfgPersistentColor_ = 0xFFE0;
   uint64_t cfgSubSetMs_ = 0;
-  void drawConfigScreen();
+  void drawConfigScreen();                                 // redessin complet (defilements remis a zero)
+  void drawSubAt(int x);                                   // ligne 2, en deux couleurs (prefixe / valeur blanche) a partir de cfgSubWhiteFrom_
+  void tickConfigScroll(uint64_t now);                     // defilement horizontal des lignes plus larges que 128 px (comme loop() du firmware)
+  int cfgSubWhiteFrom_ = -1, cfgPersistentWhite_ = -1;                               // index de debut de la valeur (SSID / adresse) affichee en blanc, -1 = tout d'une couleur
+  int scroll1_ = 0, scroll2_ = 0;
+  uint64_t lastScroll1Ms_ = 0, lastScroll2Ms_ = 0, subPauseUntilMs_ = 0;
   ZedControl zctl_;
   ZeDmd zed_;
   ThemeControl tctl_;

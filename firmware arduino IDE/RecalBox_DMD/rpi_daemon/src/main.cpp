@@ -21,6 +21,8 @@
 #include "log.h"
 #include "sdfs.h"
 #include "udpserver.h"
+#include "wifimanager.h"
+#include "button.h"
 #include "webconfig.h"
 #include "webserver.h"
 #ifdef WITH_HZELLER
@@ -53,6 +55,7 @@ int main(int argc, char **argv) {
   int udpPort = 5005, helloPort = 5006, zedPort = 3333, webPort = 80;
   std::string webDir;  // pages de la configuration web (tools/port_web_assets.py) ; defaut : ../web a cote de l'executable
   bool noPanel = false;
+  bool manageWifi = false;  // --wifi : garde-fous reseau (NetworkManager, point d'acces de configuration) ; le service systemd le passe, un lancement a la main non
   bool rxTrace = false, noSchedTune = false;
   std::string pngOut;  // --png-out FICHIER : sans dalles, ecrit l'image courante (zoom 4) a chaque affichage (tests)
 
@@ -76,6 +79,7 @@ int main(int argc, char **argv) {
     else if (!std::strcmp(argv[i], "--web-port")) webPort = std::atoi(next());
     else if (!std::strcmp(argv[i], "--web-dir")) webDir = next();
     else if (!std::strcmp(argv[i], "--no-panel")) noPanel = true;
+    else if (!std::strcmp(argv[i], "--wifi")) manageWifi = true;
     else if (!std::strcmp(argv[i], "--rx-trace")) rxTrace = true;
     else if (!std::strcmp(argv[i], "--no-sched-tune")) noSchedTune = true;
     else if (!std::strcmp(argv[i], "--png-out")) { pngOut = next(); noPanel = true; }
@@ -140,6 +144,19 @@ int main(int argc, char **argv) {
   WebConfig webcfg(engine, cfg, fs, udp, web, webDir);
   webcfg.registerRoutes();
   web.start(cfg.getInt("web_port", webPort));
+  WifiManager wifi(engine, cfg, fs);
+  if (manageWifi) {
+    webcfg.setWifi(&wifi);
+    engine.setWifiRecoveryHook([&wifi] { wifi.requestRecovery(); });
+    wifi.start();
+  }
+
+  // bouton physique (GPIO21) : l'action est executee par la boucle principale ; BTN_* relus a chaque rechargement de config.ini
+  Button button([&engine](int a) { engine.postMain([&engine, a] { engine.buttonAction(a); }); });
+  button.configure(cfg);
+  engine.setReloadHook([&button, &cfg] { button.configure(cfg); });
+  webcfg.setButton(&button);
+  button.start();
 
   logf("BOOT", "demon pret (carte = %s)", sd.c_str());
   uint64_t lastFallbackMs = 0;
@@ -176,6 +193,8 @@ int main(int argc, char **argv) {
     prevLoopEnd = nowMs();
   }
   logf("BOOT", "arret (%s)", engine.restartRequested() ? "redemarrage demande" : "signal");
+  button.stop();
+  wifi.stop();
   web.stop();
   udp.stop();
   engine.zedmd().stop();

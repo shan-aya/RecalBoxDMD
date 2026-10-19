@@ -1,0 +1,2 @@
+# config.ini initial (premier demarrage) -- le toolkit y ajoute le Wi-Fi, les adresses des Recalbox, la langue, etc.
+first_boot=1

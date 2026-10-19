@@ -15,11 +15,16 @@
 #include "udpserver.h"
 #include "webserver.h"
 
+class WifiManager;
+class Button;
+
 class WebConfig {
  public:
   WebConfig(Engine &eng, Config &cfg, SdFs &fs, UdpServer &udp, WebServer &web, std::string webDir)
       : eng_(eng), cfg_(cfg), fs_(fs), udp_(udp), web_(web), webDir_(std::move(webDir)) {}
   void registerRoutes();
+  void setButton(Button *b) { btn_ = b; }      // diagnostic du bouton physique dans /load
+  void setWifi(WifiManager *w) { wifi_ = w; }  // point d'acces de configuration (jalon 7) : page « / », /scan-wifi, /save-ap
 
  private:
   WebReply page(const std::string &file, const WebRequest &r);  // ouvre aussi l'ecran de configuration du DMD (comme le firmware)
@@ -37,6 +42,8 @@ class WebConfig {
   UdpServer &udp_;
   WebServer &web_;
   std::string webDir_;
+  WifiManager *wifi_ = nullptr;
+  Button *btn_ = nullptr;
   struct PlGen;
   std::shared_ptr<PlGen> gen_;
 };

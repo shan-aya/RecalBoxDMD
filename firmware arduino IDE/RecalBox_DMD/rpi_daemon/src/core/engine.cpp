@@ -7,6 +7,7 @@
 #include <random>
 
 #include "log.h"
+#include "netutil.h"
 #include "pngdecode.h"
 #include "score.h"
 
@@ -276,9 +277,31 @@ void Engine::reloadConfig() {
     d_.show();
   }
   logf("WEB", "configuration relue");
+  if (reloadHook_) reloadHook_();
+}
+
+// deux couleurs : le prefixe d'instruction dans cfgSubColor_, la valeur (SSID, adresse) en blanc
+void Engine::drawSubAt(int x) {
+  d_.setTextWrap(false);
+  d_.setTextSize(1);
+  if (cfgSubWhiteFrom_ >= 0 && cfgSubWhiteFrom_ < (int)cfgSubMsg_.size()) {
+    const std::string prefix = cfgSubMsg_.substr(0, (size_t)cfgSubWhiteFrom_), value = cfgSubMsg_.substr((size_t)cfgSubWhiteFrom_);
+    d_.setTextColor(cfgSubColor_);
+    d_.setCursor((int16_t)x, 24);
+    d_.print(prefix);
+    d_.setTextColor(0xFFFF);
+    d_.setCursor((int16_t)(x + (int)prefix.size() * 6), 24);
+    d_.print(value);
+  } else {
+    d_.setTextColor(cfgSubColor_);
+    d_.setCursor((int16_t)x, 24);
+    d_.print(cfgSubMsg_);
+  }
 }
 
 void Engine::drawConfigScreen() {
+  scroll1_ = scroll2_ = 0;
+  subPauseUntilMs_ = 0;
   d_.clearScreen();
   d_.setFont(nullptr);
   d_.setTextWrap(false);
@@ -287,16 +310,103 @@ void Engine::drawConfigScreen() {
   d_.setCursor(1, 4);
   d_.print(cfgMainMsg_);
   d_.fillRect(0, 24, 128, 8, 0);
-  d_.setTextColor(cfgSubColor_);
-  d_.setCursor(1, 24);
-  d_.print(cfgSubMsg_);
+  drawSubAt(1);
   d_.show();
 }
 
+// Defilement horizontal : pas de 4 px toutes les 100 ms ; ligne 2 : pause de 1,8 s quand la fin de la chaine (la valeur en blanc) devient
+// entierement visible (loop() du firmware, MODE_CONFIG)
+void Engine::tickConfigScroll(uint64_t now) {
+  bool changed = false;
+  const int w1 = (int)cfgMainMsg_.size() * 6;
+  if (w1 > 128 && now - lastScroll1Ms_ > 100) {
+    scroll1_ = (scroll1_ + 4) % (w1 + 32);
+    lastScroll1Ms_ = now;
+    d_.setFont(nullptr);
+    d_.fillRect(0, 4, 128, 8, 0);
+    d_.setTextWrap(false);
+    d_.setTextColor(0xFFE0);
+    d_.setCursor((int16_t)(1 - scroll1_), 4);
+    d_.print(cfgMainMsg_);
+    changed = true;
+  }
+  const int w2 = (int)cfgSubMsg_.size() * 6;
+  if (w2 > 128 && now - lastScroll2Ms_ > 100) {
+    if (subPauseUntilMs_ != 0 && now < subPauseUntilMs_) {
+      // en pause
+    } else {
+      subPauseUntilMs_ = 0;
+      const int reveal = w2 - 128;
+      const int next = scroll2_ + 4;
+      const bool justRevealed = scroll2_ < reveal && next >= reveal;
+      scroll2_ = next % (w2 + 32);
+      lastScroll2Ms_ = now;
+      d_.fillRect(0, 24, 128, 8, 0);
+      drawSubAt(1 - scroll2_);
+      if (justRevealed) subPauseUntilMs_ = now + 1800;
+      changed = true;
+    }
+  }
+  if (changed) d_.show();
+}
+
+// ecran « configuration » persistant (premier demarrage, point d'acces) : titre, message de la ligne 2 et sa mise en forme
+void Engine::configScreen(const std::string &main, const std::string &sub, uint16_t subColor, int whiteFrom) {
+  logf("CONFIG", "ecran « %s » / « %s »", main.c_str(), sub.c_str());
+  cfgMainMsg_ = main;
+  cfgSubMsg_ = sub;
+  cfgSubColor_ = subColor;
+  cfgSubWhiteFrom_ = whiteFrom;
+  cfgPersistentSub_ = sub;
+  cfgPersistentColor_ = subColor;
+  cfgPersistentWhite_ = whiteFrom;
+  cfgSubSetMs_ = 0;  // jamais d'expiration : c'est le message permanent
+  configActive_ = true;
+  if (zed_.native()) zed_.setOverlay(true);
+  else {
+    abortDeco();
+    clock_.stop();
+    closeGifAll();
+    gifOpened_ = false;
+    currentPngPath_.clear();
+    pngDrawn_ = false;
+    mode_ = Mode::CONFIG;
+  }
+  drawConfigScreen();
+}
+
+void Engine::configMainLine(const std::string &main) {
+  cfgMainMsg_ = main;
+  scroll1_ = 0;
+  lastScroll1Ms_ = nowMs();
+  d_.setFont(nullptr);
+  d_.setTextWrap(false);
+  d_.fillRect(0, 4, 128, 8, 0);
+  d_.setTextColor(0xFFE0);
+  d_.setCursor(1, 4);
+  d_.print(cfgMainMsg_);
+  d_.show();
+}
+
+void Engine::configSubLine(const std::string &sub, uint16_t subColor, int whiteFrom) {
+  cfgSubMsg_ = sub;
+  cfgSubColor_ = subColor;
+  cfgSubWhiteFrom_ = whiteFrom;
+  cfgPersistentSub_ = sub;
+  cfgPersistentColor_ = subColor;
+  cfgPersistentWhite_ = whiteFrom;
+  cfgSubSetMs_ = 0;
+  scroll2_ = 0;
+  subPauseUntilMs_ = 0;
+  d_.fillRect(0, 24, 128, 8, 0);
+  drawSubAt(1);
+  d_.show();
+}
 // Ecran de configuration : le titre en haut, le message (page ouverte, « Enregistrement »...) en bas.
 void Engine::webPause(const std::string &msg, uint16_t color) {
   cfgSubMsg_ = msg;
   cfgSubColor_ = color;
+  cfgSubWhiteFrom_ = -1;
   cfgSubSetMs_ = nowMs();
   configActive_ = true;
   logf("WEB", "DMD pause : %s", msg.c_str());
@@ -319,6 +429,7 @@ void Engine::webOpen(const std::string &msg, const std::string &ip) {
   cfgMainMsg_ = "WEB DMD CONFIG";
   cfgPersistentSub_ = msg + " " + ip;
   cfgPersistentColor_ = 0xFFFF;
+  cfgPersistentWhite_ = -1;
   webPause(cfgPersistentSub_, 0xFFFF);
 }
 
@@ -326,6 +437,7 @@ void Engine::webPage(const std::string &url) {
   cfgMainMsg_ = "WEB DMD CONFIG";
   cfgPersistentSub_ = url;
   cfgPersistentColor_ = 0xFFE0;
+  cfgPersistentWhite_ = -1;
   webPause(url, 0xFFE0);
 }
 
@@ -334,6 +446,7 @@ void Engine::webResume() {
   configActive_ = false;
   clock_.stop();
   clock_.setDuration(deco_.dur[0]);
+  screenOff_ = false;
   d_.setBrightness8((uint8_t)cfg_.screenBrightness);  // fin d'un eventuel apercu de luminosite
   if (zed_.native()) {  // rien a reprendre : l'ecran reste a ES, on redessine sa derniere image
     zed_.setOverlay(false);
@@ -385,6 +498,88 @@ void Engine::clockPreview(const std::string &theme) {
   }
   clock_.setDuration(300);  // l'apercu dure jusqu'a « stop » (ou 5 minutes)
   startClockPreview(theme);
+}
+// ------------------------------------------------------------------ bouton physique (btnRunAction du firmware)
+void Engine::buttonAction(int a) {
+  if (a <= 0 || a > 11) return;
+  logf("BTN", "action %d", a);
+  // mode Recalbox natif : l'ecran appartient a EmulationStation, seules les actions de maintenance s'appliquent
+  const bool maint = (a == 4 || a == 5 || a == 6 || a == 7 || a == 9 || a == 10);
+  if (zed_.native() && !maint) {
+    logf("BTN", "ignore (mode natif)");
+    return;
+  }
+  const uint64_t now = nowMs();
+  switch (a) {
+    case 1:  // GIF suivant
+      if (!configActive_) requestNextGif_ = true;
+      break;
+    case 2:  // pause / reprise
+      if (configActive_) {
+        infoUntilMs_ = 0;
+        webResume();
+      } else {
+        cfgMainMsg_ = "PAUSE";
+        cfgPersistentSub_.clear();
+        webPause("BOUTON : REPRISE", 0xFFE0);
+      }
+      break;
+    case 3:  // sequence des widgets maintenant
+    case 11: // horloge seule, meme si elle est desactivee
+      if (configActive_ || mode_ == Mode::ZEDMD || mode_ == Mode::SCORE) break;
+      if (mode_ != Mode::CLOCK) modeAfterDeco_ = mode_;
+      if (a == 3) {
+        startDecoSequence(now);
+      } else {
+        decoQueue_.clear();
+        clock_.begin(now);
+        mode_ = Mode::CLOCK;
+      }
+      break;
+    case 4: {  // luminosite : cycle 25 / 50 / 75 / 100 %
+      const int cur = (int)std::lround(cfg_.screenBrightness * 100.0 / 255.0);
+      const int next = (cur < 25) ? 25 : (cur < 50) ? 50 : (cur < 75) ? 75 : (cur < 100) ? 100 : 25;
+      cfg_.writeKeys(fs_, {{"brightness", std::to_string(next)}});
+      cfg_.refreshTyped();
+      screenOff_ = false;
+      d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+      d_.show();
+      logf("BTN", "luminosite -> %d%%", next);
+      break;
+    }
+    case 5:  // ecran eteint / allume
+      screenOff_ = !screenOff_;
+      d_.setBrightness8(screenOff_ ? 0 : (uint8_t)cfg_.screenBrightness);
+      d_.show();
+      logf("BTN", "ecran %s", screenOff_ ? "eteint" : "allume");
+      break;
+    case 6: {  // ecran d'information : adresse, version, duree de fonctionnement
+      const NetInfo ni = netInfo();
+      const std::string ip = ni.ip.empty() ? "no network" : ni.ip;
+      cfgMainMsg_ = ip;
+      cfgPersistentSub_.clear();
+      webPause("Pi 3.53 UP " + std::to_string((unsigned long)(now / 60000UL)) + "min", 0x07FF);
+      infoUntilMs_ = now + 6000;
+      break;
+    }
+    case 7: {  // adresse de la page de configuration
+      const NetInfo ni = netInfo();
+      webPage("http://" + (ni.ip.empty() ? std::string("0.0.0.0") : ni.ip));
+      break;
+    }
+    case 8:  // reprendre le DMD
+      if (configActive_) {
+        infoUntilMs_ = 0;
+        webResume();
+      }
+      break;
+    case 9:  // point d'acces de secours
+      if (wifiRecoveryHook_) wifiRecoveryHook_();
+      break;
+    case 10:  // redemarrer
+      restart_ = true;
+      break;
+  }
 }
 void Engine::start() {
   if (zed_.native()) {  // mode natif : pas de playlist, l'ecran appartient au flux d'EmulationStation
@@ -774,7 +969,11 @@ void Engine::handle(const std::string &cmd, const std::string &arg) {
     logf("CMD", "reboot demande : le service va redemarrer");
     restart_ = true;
     return;
-  } else if (cmd == "show_config" || cmd == "wifi_recovery" || cmd == "mem_probe") {
+  } else if (cmd == "wifi_recovery") {
+    logf("CMD", "wifi_recovery : point d'acces de secours");
+    if (wifiRecoveryHook_) wifiRecoveryHook_();
+    return;
+  } else if (cmd == "show_config" || cmd == "mem_probe") {
     logf("CMD", "%s : sans objet sur le Raspberry Pi", cmd.c_str());
     return;
   } else if (cmd == "score") {
@@ -1062,7 +1261,9 @@ void Engine::tick() {
   pumpRbw();  // donnees des widgets Recalbox recues par UDP
   if (mode_ == Mode::ZEDMD) {
     // mode natif : un message de la page web ne suspend le flux d'ES que 15 s (nativeOverlayMs du firmware), puis l'image d'ES revient
-    if (configActive_ && zed_.native() && cfgSubSetMs_ != 0 && nowMs() - cfgSubSetMs_ > 15000) {
+    if (configActive_ && zed_.native()) tickConfigScroll(nowMs());
+    if (configActive_ && zed_.native() && ((cfgSubSetMs_ != 0 && nowMs() - cfgSubSetMs_ > 15000) || (infoUntilMs_ != 0 && nowMs() >= infoUntilMs_))) {
+      infoUntilMs_ = 0;
       configActive_ = false;
       zed_.setOverlay(false);
     }
@@ -1154,9 +1355,16 @@ void Engine::tick() {
       break;
     case Mode::CONFIG:  // page de configuration ouverte : rien ne bouge tant que « Reprendre DMD » n'est pas demande
       // un message transitoire (« Enregistrement... ») expire apres 5 s : retour a l'adresse de la page (comme le firmware, SD_OP_SUBMSG_EXPIRE_MS)
+      tickConfigScroll(now);
+      if (infoUntilMs_ != 0 && now >= infoUntilMs_) {  // ecran d'information du bouton : retour a l'affichage normal
+        infoUntilMs_ = 0;
+        webResume();
+        break;
+      }
       if (cfgSubSetMs_ != 0 && !cfgPersistentSub_.empty() && cfgSubMsg_ != cfgPersistentSub_ && now - cfgSubSetMs_ > 5000) {
         cfgSubMsg_ = cfgPersistentSub_;
         cfgSubColor_ = cfgPersistentColor_;
+        cfgSubWhiteFrom_ = cfgPersistentWhite_;
         cfgSubSetMs_ = now;
         logf("WEB", "message transitoire expire : retour a l'adresse de la page");
         drawConfigScreen();

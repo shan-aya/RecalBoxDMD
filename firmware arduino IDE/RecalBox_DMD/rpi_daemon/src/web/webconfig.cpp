@@ -12,6 +12,9 @@
 #include <sstream>
 
 #include "log.h"
+#include "netutil.h"
+#include "wifimanager.h"
+#include "button.h"
 
 namespace {
 std::string jsonEscape(const std::string &s) {
@@ -76,55 +79,8 @@ bool readFile(const std::string &path, std::string &out) {
   return true;
 }
 
-// sortie d'une commande (une page web de configuration appelle nmcli / ip pour decouvrir le reseau du Pi)
-std::string runCmd(const std::string &cmd) {
-  std::string out;
-  FILE *p = popen(cmd.c_str(), "r");
-  if (!p) return out;
-  char b[512];
-  size_t n;
-  while ((n = fread(b, 1, sizeof(b), p)) > 0) out.append(b, n);
-  pclose(p);
-  return out;
-}
-struct NetInfo {
-  std::string ip, gw, mask, dns;
-};
-NetInfo netInfo() {  // connexion ACTUELLE du Pi : adresse, passerelle, masque, DNS (la page s'en sert pour pre-remplir l'IP fixe)
-  NetInfo ni;
-  const std::string route = runCmd("ip -4 route show default 2>/dev/null");
-  std::string dev;
-  {
-    std::istringstream in(route);
-    std::string w, prev;
-    while (in >> w) {
-      if (prev == "via") ni.gw = w;
-      if (prev == "dev") dev = w;
-      prev = w;
-    }
-  }
-  if (!dev.empty()) {
-    const std::string addr = runCmd("ip -4 -o addr show dev " + dev + " 2>/dev/null");
-    const size_t p = addr.find("inet ");
-    if (p != std::string::npos) {
-      const std::string cidr = addr.substr(p + 5, addr.find(' ', p + 5) - p - 5);
-      const size_t sl = cidr.find('/');
-      if (sl != std::string::npos) {
-        ni.ip = cidr.substr(0, sl);
-        const int bits = std::atoi(cidr.c_str() + sl + 1);
-        uint32_t m = bits <= 0 ? 0 : (bits >= 32 ? 0xFFFFFFFFu : (0xFFFFFFFFu << (32 - bits)));
-        char b[20];
-        std::snprintf(b, sizeof(b), "%u.%u.%u.%u", (m >> 24) & 255, (m >> 16) & 255, (m >> 8) & 255, m & 255);
-        ni.mask = b;
-      }
-    }
-  }
-  std::ifstream rc("/etc/resolv.conf");
-  std::string line;
-  while (std::getline(rc, line))
-    if (line.compare(0, 11, "nameserver ") == 0) { ni.dns = trim(line.substr(11)); break; }
-  return ni;
-}
+// sortie d'une commande fixe (nmcli / ip) : voir netutil.h
+std::string runCmd(const std::string &cmd) { return runShell(cmd); }
 std::string b01(bool v) { return v ? "1" : "0"; }
 int clampi(int v, int lo, int hi) { return std::max(lo, std::min(hi, v)); }
 std::string trimStr(const std::string &s) { return trim(s); }
@@ -240,9 +196,9 @@ WebReply WebConfig::load() {
     add("recalbox_ip", csv);
   }
   add("recalbox_active", udp_.activeRecalbox());
-  add("btn_level", "-1");
-  add("btn_low_ms", "0");
-  add("btn_armed", "0");
+  add("btn_level", std::to_string(btn_ ? btn_->level() : -1));
+  add("btn_low_ms", std::to_string(btn_ ? btn_->lowMs() : 0U));
+  add("btn_armed", b01(btn_ && btn_->armed()));
   add("boot_reason", "raspberry-pi");
   add("uptime_s", std::to_string((unsigned long)(nowMs() / 1000UL)));
   add("recalbox_target", std::to_string(clampi(cfg_.getInt("recalbox_target", 0), 0, 4)));
@@ -631,7 +587,7 @@ WebReply WebConfig::nstat() {
 // ------------------------------------------------------------------------------------------------------------------------ routes
 void WebConfig::registerRoutes() {
   const char *forever = "public, max-age=31536000, immutable";
-  web_.any("/", [this](const WebRequest &r) { return page("menu.html", r); });
+  web_.any("/", [this](const WebRequest &r) { return page(wifi_ && wifi_->apActive() ? "ap.html" : "menu.html", r); });  // point d'acces ouvert : page de choix du reseau (comme handleWebConfigRoot)
   web_.any("/cfg.css", [this, forever](const WebRequest &) { return asset("cfg.css", "text/css", forever); });
   web_.any("/cfg.js", [this, forever](const WebRequest &) { return asset("cfg.js", "application/javascript", forever); });
   web_.any("/native.js", [this](const WebRequest &) { return asset("native.js", "application/javascript", "no-cache"); });
@@ -649,7 +605,7 @@ void WebConfig::registerRoutes() {
   web_.any("/lang", [this](const WebRequest &) {
     WebReply r;
     r.contentType = "application/json";
-    r.body = "{\"language\":\"" + cfg_.uiLanguage + "\",\"first_boot\":\"" + b01(cfg_.getBool("first_boot", false)) + "\"}";
+    r.body = "{\"language\":\"" + cfg_.uiLanguage + "\",\"first_boot\":\"" + b01(cfg_.getBool("first_boot", true)) + "\"}";
     return r;
   });
   web_.post("/save-language", [this](const WebRequest &r) {
@@ -715,7 +671,16 @@ void WebConfig::registerRoutes() {
   web_.any("/handshake", [this](const WebRequest &r) { return handshake(r); });
   // reseau et mise a jour : geres par le systeme du Pi, sans objet ici
   web_.post("/ota/start", [](const WebRequest &) { WebReply r; r.status = 501; r.body = "ERR: mise a jour par la page web non disponible sur Raspberry Pi"; return r; });
-  web_.any("/scan-wifi", [](const WebRequest &) {  // reseaux Wi-Fi visibles (NetworkManager), dedoublonnes par nom, signal decroissant
+  web_.any("/scan-wifi", [this](const WebRequest &) {  // reseaux Wi-Fi visibles (NetworkManager), dedoublonnes par nom, signal decroissant
+    if (wifi_ && wifi_->apActive()) {  // point d'acces ouvert : le scan est impossible, on sert la liste prise AVANT son ouverture
+      std::string j = "[";
+      const std::vector<std::string> v = wifi_->scanCache();
+      for (size_t i = 0; i < v.size(); i++) j += (i ? "," : "") + std::string("\"") + jsonEscape(v[i]) + "\"";
+      WebReply r;
+      r.contentType = "application/json";
+      r.body = j + "]";
+      return r;
+    }
     runCmd("nmcli dev wifi rescan >/dev/null 2>&1 &");  // la liste suivante sera plus fraiche (la page redemande tant qu'elle est vide)
     std::istringstream in(runCmd("nmcli -t -f SIGNAL,SSID dev wifi list 2>/dev/null"));
     std::map<std::string, int> best;
@@ -744,5 +709,17 @@ void WebConfig::registerRoutes() {
     return r;
   });
   registerMediaRoutes();
-  web_.post("/save-ap", [](const WebRequest &) { WebReply r; r.status = 501; r.body = "ERR: reseau gere par le systeme du Raspberry Pi"; return r; });
+  web_.post("/save-ap", [this](const WebRequest &r) {  // reseau choisi dans la page du point d'acces : ecrit dans config.ini puis applique par WifiManager
+    WebReply out;
+    if (!wifi_) { out.status = 501; out.body = "ERR: gestionnaire Wi-Fi indisponible"; return out; }
+    if (!r.has("wifi_ssid")) { out.status = 400; out.body = "ERR: missing SSID"; return out; }
+    const std::string ssid = trim(r.arg("wifi_ssid")), pass = trim(r.arg("wifi_password")), ip = trim(r.arg("wifi_static_ip"));
+    if (ssid.empty()) { out.status = 400; out.body = "ERR: missing SSID"; return out; }
+    // meme jeu de cles que handleWebConfigSaveAP ; first_boot n'est PAS touche (il ne passe a 0 que dans /save, voir DECISIONS.md)
+    cfg_.writeKeys(fs_, {{"wifi_enabled", "1"}, {"wifi_ssid", ssid}, {"wifi_password", pass}, {"wifi_static_enabled", ip.empty() ? "0" : "1"}, {"wifi_static_ip", ip}});
+    logf("WEB", "AP save : reseau « %s »%s", ssid.c_str(), ip.empty() ? "" : " (IP fixe)");
+    wifi_->requestApply();
+    out.body = "OK";
+    return out;
+  });
 }
