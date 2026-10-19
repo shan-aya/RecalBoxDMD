@@ -93,6 +93,7 @@ class Engine {
   void buttonAction(int a);                               // bouton physique (action 1..11), appelee dans la boucle principale (jalon 7)
   void setReloadHook(std::function<void()> fn) { reloadHook_ = std::move(fn); }  // appelee apres chaque reloadConfig() (le bouton relit BTN_*)
   void showFirstBootScreen();                             // « Page de configuration » + adresse (ou attente du reseau) : premier demarrage
+  void setConfigTitle(const std::string &t) { cfgMainMsg_ = t.empty() ? std::string("WEB DMD CONFIG") : t; }  // titre (ligne 1) de l'ecran de configuration, ex. « INSTALLATION »
   void webPage(const std::string &url);                   // une page est servie : « WEB DMD CONFIG » + adresse (triggerWebConfigModeSoft)
   void previewBrightness(int pct);                        // apercu live (RAM seulement)
   void clockPreview(const std::string &theme);            // « -1 »..« 14 » ou « stop »

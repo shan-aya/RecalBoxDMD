@@ -30,12 +30,12 @@ T = {
         "payload_ok": "Logiciel du DMD : {v} ({p})", "payload_missing": "Logiciel du DMD introuvable : le Pi sera préparé sans lui (il faudra alors le copier avec le Mode 17).",
         "go16": "Écrire la carte", "go17": "Installer / mettre à jour", "close": "Fermer",
         "host": "Adresse du Pi", "content": "Contenu de la carte SD du DMD", "sync": "Copier aussi le contenu (systems, playlists, GIF…)",
-        "no_content": "Aucune carte SD du DMD détectée : seul le logiciel sera installé.",
+        "no_content": "Installer uniquement le logiciel — copier le contenu plus tard (MODE 1 ou onglet AVANCÉ).",
         "need_pw": "Saisissez un mot de passe (6 caractères minimum), identique dans les deux champs.",
         "need_disk": "Choisissez la carte SD à écrire.", "bad_host": "Nom du Pi invalide (minuscules, chiffres et tirets).",
         "bad_user": "Utilisateur invalide (minuscules, chiffres, - et _).",
         "confirm16": "ATTENTION : tout le contenu de la carte suivante va être EFFACÉ.\n\n{disk}\n\nConfirmez-vous que c'est bien la carte du Raspberry Pi ?",
-        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
+        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
         "step_uac": "Autorisation administrateur demandée (fenêtre Windows) : acceptez pour écrire la carte.", "uac_refused": "Autorisation refusée : la carte n'a pas été touchée.",
         "step_write": "Écriture et vérification de la carte… {pct} %", "ok16": "Carte prête.\n\nÉjectez-la, mettez-la dans le Raspberry Pi, branchez l'alimentation et attendez 2 à 3 minutes (premier démarrage). Lancez ensuite le Mode 17.",
         "fail16": "Échec : {err}\n\nLa carte peut être inutilisable : recommencez.",
@@ -61,12 +61,12 @@ T = {
         "payload_ok": "DMD software: {v} ({p})", "payload_missing": "DMD software not found: the Pi will be prepared without it (copy it later with Mode 17).",
         "go16": "Write the card", "go17": "Install / update", "close": "Close",
         "host": "Pi address", "content": "DMD SD card content", "sync": "Also copy the content (systems, playlists, GIFs…)",
-        "no_content": "No DMD SD card detected: only the software will be installed.",
+        "no_content": "Install the software only — copy the content later (MODE 1 or ADVANCED tab).",
         "need_pw": "Enter a password (6 characters minimum), identical in both fields.",
         "need_disk": "Choose the SD card to write.", "bad_host": "Invalid Pi name (lowercase letters, digits and hyphens).",
         "bad_user": "Invalid user (lowercase letters, digits, - and _).",
         "confirm16": "WARNING: everything on the following card will be ERASED.\n\n{disk}\n\nDo you confirm this is the Raspberry Pi card?",
-        "busy_close": "An operation is in progress. Close the window?", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
+        "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
         "step_uac": "Administrator permission requested (Windows prompt): accept to write the card.", "uac_refused": "Permission refused: the card was not touched.",
         "step_write": "Writing and verifying the card… {pct}%", "ok16": "Card ready.\n\nEject it, put it in the Raspberry Pi, plug the power and wait 2 to 3 minutes (first boot). Then run Mode 17.",
         "fail16": "Failed: {err}\n\nThe card may be unusable: start again.",
@@ -92,12 +92,12 @@ T = {
         "payload_ok": "Software del DMD: {v} ({p})", "payload_missing": "Software del DMD no encontrado: la Pi se preparará sin él (cópielo después con el Modo 17).",
         "go16": "Escribir la tarjeta", "go17": "Instalar / actualizar", "close": "Cerrar",
         "host": "Dirección de la Pi", "content": "Contenido de la tarjeta SD del DMD", "sync": "Copiar también el contenido (systems, playlists, GIF…)",
-        "no_content": "No se detecta la tarjeta SD del DMD: solo se instalará el software.",
+        "no_content": "Instalar solo el software — copiar el contenido más tarde (MODO 1 o pestaña AVANZADO).",
         "need_pw": "Escriba una contraseña (6 caracteres mínimo), idéntica en los dos campos.",
         "need_disk": "Elija la tarjeta SD a escribir.", "bad_host": "Nombre de la Pi no válido (minúsculas, cifras y guiones).",
         "bad_user": "Usuario no válido (minúsculas, cifras, - y _).",
         "confirm16": "ATENCIÓN: todo el contenido de la siguiente tarjeta se BORRARÁ.\n\n{disk}\n\n¿Confirma que es la tarjeta de la Raspberry Pi?",
-        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
+        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
         "step_uac": "Permiso de administrador solicitado (ventana de Windows): acepte para escribir la tarjeta.", "uac_refused": "Permiso denegado: no se ha tocado la tarjeta.",
         "step_write": "Escribiendo y verificando la tarjeta… {pct} %", "ok16": "Tarjeta lista.\n\nExpúlsela, póngala en la Raspberry Pi, conecte la alimentación y espere 2 o 3 minutos (primer arranque). Después lance el Modo 17.",
         "fail16": "Error: {err}\n\nLa tarjeta puede estar inservible: empiece de nuevo.",
@@ -269,7 +269,13 @@ class PiWindow:
         e = self._entry(f, self.pw_var, 24, "*")
         e.focus_set()
         self.row += 1
-        self.sd_root = self._find_sd_root()
+        # le contenu a copier est par defaut le dossier de travail du toolkit (celui que les autres modes remplissent) ; « Parcourir » permet
+        # de choisir autre chose, par exemple la carte SD du DMD
+        try:
+            work = Path(self.gui.sd_dir)
+        except Exception:
+            work = None
+        self.sd_root = str(work) if work and work.is_dir() and (work / "systems").is_dir() else None
         self._label(f, tr["content"])
         self.content_var = tk.StringVar(value=self.sd_root or "")
         self._entry(f, self.content_var, 44)
@@ -279,6 +285,17 @@ class PiWindow:
         tk.Checkbutton(f, text=tr["sync"] if self.sd_root else tr["no_content"], variable=self.sync_var, bg=self.bg, fg=self.fg,
                        activebackground=self.bg, selectcolor=self.bg, anchor="w").grid(row=self.row, column=1, columnspan=2, sticky="w")
         self.row += 1
+        self.lbl_stats = tk.Label(f, text="", bg=self.bg, fg=self.fg_light, anchor="w")
+        self.lbl_stats.grid(row=self.row, column=1, columnspan=2, sticky="w")
+        self.row += 1
+        if self.sd_root:
+            threading.Thread(target=self._stats_worker, args=(self.sd_root,), daemon=True).start()
+
+    def _stats_worker(self, root):
+        n, size = pi.folder_stats(Path(root))
+        if n == 0:
+            self.q.put(("sync_off", ""))
+        self.q.put(("stats", self.tr["content_stats"].format(n=n, size=pi.fmt_size(size))))
 
     def _find_sd_root(self):
         try:
@@ -321,12 +338,14 @@ class PiWindow:
                 item = self.q.get_nowait()
                 k = item[0]
                 if k == "log":
+                    print(f"[Mode {16 if self.kind == 'prepare' else 17}] {item[1]}", flush=True)   # onglet Logs du toolkit
                     self.log.config(state="normal")
                     self.log.insert("end", item[1] + "\n")
                     self.log.see("end")
                     self.log.config(state="disabled")
                 elif k == "status":
                     self.status.config(text=item[1])
+                    print(f"[Mode {16 if self.kind == 'prepare' else 17}] {item[1].splitlines()[0] if item[1] else ''}", flush=True)
                 elif k == "pct":
                     self.pbar.config(mode="determinate")
                     self.pbar["value"] = item[1]
@@ -349,6 +368,11 @@ class PiWindow:
                     else:
                         self.disk_var.set("")
                         self.status.config(text=self.tr["no_disk"])
+                elif k == "stats":
+                    if getattr(self, "lbl_stats", None):
+                        self.lbl_stats.config(text=item[1])
+                elif k == "sync_off":
+                    self.sync_var.set(False)
                 elif k == "done":
                     messagebox.showinfo(self.win.title(), item[1], parent=self.win)
                 elif k == "error":
@@ -504,6 +528,7 @@ class PiWindow:
                 raise RuntimeError(tr["pi_not_found"].format(err=e))
             self._post("anim", False)
             log(tr["pi_found"].format(host=addr))
+            pi.dmd_say(addr, tr["dmd_install"], "DMD INSTALL")
             self._post("status", tr["step_upload"])
             stage = f"/home/{user}/recalboxdmd_stage"
             pi.upload_payload(c, self.payload, stage, "", log)
@@ -533,14 +558,23 @@ class PiWindow:
             if content and Path(content).is_dir():
                 self._post("pct", 0)
 
+                last_say = [0.0]
+
                 def prog(d, t):
-                    self._post("pct", int(d * 100 / max(1, t)))
+                    pct = int(d * 100 / max(1, t))
+                    self._post("pct", pct)
                     self._post("status", tr["step_sync"].format(done=d, total=t))
+                    now = __import__("time").time()
+                    if now - last_say[0] > 4:   # le DMD annonce l'avancement (au plus toutes les 4 s : son serveur web est mono-tache)
+                        last_say[0] = now
+                        pi.dmd_say(addr, tr["dmd_copy"].format(pct=pct), "DMD INSTALL")
+                pi.dmd_say(addr, tr["dmd_copy"].format(pct=0), "DMD INSTALL")
                 st = pi.sync_content(c, Path(content), sd, log, prog, lambda: self.closed)
                 log(tr["sync_res"].format(**st))
                 pi.run_remote(c, "systemctl restart recalboxdmd", log, sudo_pw=pw, timeout=60)
             pi.run_remote(c, f"rm -rf {stage}", None)
             self._post("pct", 100)
+            pi.dmd_resume(addr)   # rend l'ecran au DMD (premier demarrage : ecran de configuration)
             chk = None
             for _ in range(10):
                 chk = pi.pi_web_check(addr)

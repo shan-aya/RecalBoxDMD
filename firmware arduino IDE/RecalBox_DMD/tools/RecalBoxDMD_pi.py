@@ -703,6 +703,54 @@ def wait_pi_back(host: str, user: str, password: str, seconds: float = 240.0, lo
     return None
 
 
+def ascii_fold(s: str) -> str:
+    """Police 5x7 du DMD : pas d'accents (meme repli que la page web, stripAccents)."""
+    import unicodedata
+    return unicodedata.normalize("NFKD", s).encode("ascii", "replace").decode("ascii")
+
+
+def dmd_say(host: str, msg: str, title: str = "", color: str = "1", timeout: float = 3.0) -> bool:
+    """Affiche un message sur le DMD du Pi (POST /dmd-pause, comme la page web) : sans effet, sans erreur, si le demon ne tourne pas
+    encore. title = ligne 1 (ignore par un demon plus ancien, qui garde « WEB DMD CONFIG »), msg = ligne 2, color 1 vert / 2 rouge."""
+    import urllib.parse
+    try:
+        body = {"msg": ascii_fold(msg)[:60], "color": color}
+        if title:
+            body["title"] = ascii_fold(title)[:20]
+        req = urllib.request.Request(f"http://{host}/dmd-pause", data=urllib.parse.urlencode(body).encode(), method="POST", headers=UA)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            r.read(200)
+        return True
+    except Exception:
+        return False
+
+
+def dmd_resume(host: str, timeout: float = 3.0) -> bool:
+    """Rend l'ecran au DMD (POST /dmd-resume) ; en premier demarrage le demon reste sur l'ecran de configuration."""
+    try:
+        req = urllib.request.Request(f"http://{host}/dmd-resume", data=b"x=1", method="POST", headers=UA)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            r.read(200)
+        return True
+    except Exception:
+        return False
+
+
+def folder_stats(root: Path, limit_files: int = 400000) -> tuple:
+    """(nombre de fichiers, octets) d'un dossier de contenu ; s'arrete a limit_files."""
+    n = size = 0
+    for r, _d, files in os.walk(root):
+        for f in files:
+            n += 1
+            try:
+                size += os.path.getsize(os.path.join(r, f))
+            except OSError:
+                pass
+            if n >= limit_files:
+                return n, size
+    return n, size
+
+
 def pi_web_check(host: str, timeout: float = 6.0) -> "dict | None":
     """GET /load du demon : {ok, first_boot} si le DMD du Pi repond."""
     try:

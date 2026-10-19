@@ -643,7 +643,12 @@ void WebConfig::registerRoutes() {
     const std::string c = r.arg("color");
     const uint16_t color = c == "1" ? 0x07E0 : c == "2" ? 0xF800 : 0xFFFF;
     const std::string msg = r.arg("msg");
-    eng_.runOnMain([&] { eng_.webPause(msg, color); });
+    const bool hasTitle = r.has("title");  // titre facultatif de la ligne 1 (le toolkit annonce ainsi « INSTALLATION », « COPIE 35% »...)
+    const std::string title = r.arg("title");
+    eng_.runOnMain([&] {
+      if (hasTitle) eng_.setConfigTitle(title);
+      eng_.webPause(msg, color);
+    });
     out.body = "OK";
     return out;
   });

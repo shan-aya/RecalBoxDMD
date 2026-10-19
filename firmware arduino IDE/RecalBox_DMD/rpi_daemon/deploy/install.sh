@@ -40,7 +40,8 @@ NEED_REBOOT=0
 say "Paquets"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq network-manager dnsmasq-base libgif7 libpng16-16 zlib1g iproute2 >/dev/null
+# libcpp-httplib0.11 : bibliotheque dynamique du serveur web du demon (absente d'un Raspberry Pi OS neuf : le service bouclait au demarrage)
+apt-get install -y -qq network-manager dnsmasq-base libgif7 libpng16-16 zlib1g libcpp-httplib0.11 iproute2 >/dev/null
 if [ "$BUILD" = 1 ]; then
   apt-get install -y -qq build-essential cmake git libgif-dev libpng-dev zlib1g-dev libcpp-httplib-dev >/dev/null
 fi
@@ -67,6 +68,10 @@ install -d "$PREFIX/bin" "$PREFIX/web"
 systemctl stop recalboxdmd 2>/dev/null || true
 install -m 0755 "$BIN" "$PREFIX/bin/dmd_daemon"
 cp -f "$WEB"/* "$PREFIX/web/"
+# toute bibliotheque manquante est une erreur FRANCHE ici, pas un service qui boucle en silence
+if MISSING="$(ldd "$PREFIX/bin/dmd_daemon" 2>/dev/null | grep "not found")"; then
+  echo "ERREUR : bibliotheques manquantes pour le demon :" >&2; echo "$MISSING" >&2; exit 1
+fi
 install -m 0644 "$HERE/recalboxdmd.service" /etc/systemd/system/recalboxdmd.service
 [ -f "$HERE/README.md" ] && install -m 0644 "$HERE/README.md" "$PREFIX/README.md"
 [ -f /etc/default/recalboxdmd ] || cat > /etc/default/recalboxdmd <<EOF
@@ -105,6 +110,12 @@ if ! grep -q '^dtparam=audio=off' "$BOOT/config.txt"; then
   grep -q '^dtparam=audio=off' "$BOOT/config.txt" || sed -i '0,/^\[all\]/s//dtparam=audio=off\n[all]/' "$BOOT/config.txt"
   NEED_REBOOT=1
 fi
+# 1b) ecran de la Raspberry Pi inutile (boitier sans ecran) : le pilote graphique KMS consomme memoire et temps de cycle ; reglage valide au jalon 0
+if grep -q '^dtoverlay=vc4-f\?kms-v3d' "$BOOT/config.txt"; then
+  sed -i 's/^\(dtoverlay=vc4-f\?kms-v3d.*\)$/#\1  # desactive par RecalBox DMD/' "$BOOT/config.txt"
+  NEED_REBOOT=1
+fi
+sed -i 's/^camera_auto_detect=1/camera_auto_detect=0/; s/^display_auto_detect=1/display_auto_detect=0/' "$BOOT/config.txt"
 # 2) coeur 3 reserve au pilote des dalles
 if ! grep -q 'isolcpus=' "$BOOT/cmdline.txt"; then
   sed -i '1s/$/ isolcpus=domain,managed_irq,3 nohz_full=3 rcu_nocbs=3 irqaffinity=0,1,2/' "$BOOT/cmdline.txt"
@@ -122,6 +133,17 @@ systemctl daemon-reload
 systemctl enable recalboxdmd >/dev/null
 if [ "$START" = 1 ] && [ "$NEED_REBOOT" = 0 ]; then
   systemctl restart recalboxdmd
+  # verification : le service doit rester actif quelques secondes (sinon l'ecran du DMD resterait vide sans explication)
+  OK=0
+  for i in 1 2 3 4 5 6 7 8; do
+    sleep 1
+    if systemctl is-active --quiet recalboxdmd && [ "$(systemctl show -p NRestarts --value recalboxdmd)" = 0 ]; then OK=$((OK+1)); else OK=0; fi
+  done
+  if [ "$OK" -lt 4 ]; then
+    echo "ERREUR : le service recalboxdmd ne reste pas actif. Dernieres lignes du journal :" >&2
+    journalctl -u recalboxdmd -n 15 --no-pager >&2 || true
+    exit 1
+  fi
   echo "service demarre : journalctl -u recalboxdmd -f"
 fi
 if [ "$NEED_REBOOT" = 1 ]; then
