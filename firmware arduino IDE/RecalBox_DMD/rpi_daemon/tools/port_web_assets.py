@@ -41,7 +41,7 @@ PAGES = {  # bloc du firmware -> fichier
     "WEB_CONFIG_QUOTES_HTML": "quotes.html",
     "WEB_CONFIG_CLOCKCOLORS_HTML": "clockcolors.html",
     "WEB_CONFIG_MEDIA_HTML": "media.html",
-    "WEB_CONFIG_AP_HTML": "ap.html",  # page du point d'acces de configuration (premier demarrage / secours)
+    "WEB_CONFIG_BRIGHT_HTML": "brightness.html",  # planificateur de luminosite  # page du point d'acces de configuration (premier demarrage / secours)
 }
 
 

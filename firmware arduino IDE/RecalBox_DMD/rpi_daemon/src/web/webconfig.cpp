@@ -616,7 +616,7 @@ void WebConfig::registerRoutes() {
   web_.any("/native.js", [this](const WebRequest &) { return asset("native.js", "application/javascript", "no-cache"); });
   for (const auto &p : std::vector<std::pair<const char *, const char *>>{
            {"/config/settings", "settings.html"}, {"/config/basic", "basic.html"},   {"/config/playlist", "playlist.html"}, {"/config/network", "network.html"},
-           {"/config/clock", "clock.html"},       {"/config/button", "button.html"}, {"/config/widgets", "widgets.html"},   {"/config/deco", "widgets.html"},
+           {"/config/clock", "clock.html"},       {"/config/button", "button.html"}, {"/config/brightness", "brightness.html"}, {"/config/widgets", "widgets.html"},   {"/config/deco", "widgets.html"},
            {"/config/place", "place.html"},       {"/config/events", "events.html"}, {"/config/clockcolors", "clockcolors.html"},
            {"/config/quotes", "quotes.html"},     {"/config/media", "media.html"}}) {
     const std::string file = p.second;
