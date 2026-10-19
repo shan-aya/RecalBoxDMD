@@ -39,8 +39,8 @@ std::string featuresPayload(const Config &c) {
                 clampInt(c.getInt("feat_repeat_cycles", 3), 0, 20),
                 clampInt(c.getInt("feat_repeat_browse_cycles", 3), 0, 20),
                 clampInt(c.getInt("feat_dwell_seconds", 5), 3, 30), c.getBool("feat_demo_follow", true),
-                c.getBool("feat_clip_follow", true), (c.getBool("feat_vpinball_dmd", false) && !native) ? 1 : 0,
-                (c.getBool("feat_ra_window", false) && !native) ? 1 : 0);
+                c.getBool("feat_clip_follow", true), (c.getBool("feat_vpinball_dmd", true) && !native) ? 1 : 0,
+                (c.getBool("feat_ra_window", true) && !native) ? 1 : 0);
   return buf;
 }
 
@@ -208,8 +208,8 @@ void UdpServer::noteOnReceipt(const std::string &msg) {
     zed_.nativeInGame = std::atoi(p.arg.c_str()) != 0;
   } else if (cmd == "system" || cmd == "default" || cmd == "game") {
     if (cmd != "game") zed_.nativeInGame = false;  // retour a la navigation
-    if (cfg_.getBool("feat_ra_window", false)) {
-      const bool pin = cfg_.getBool("feat_vpinball_dmd", false) && msg.find("ARG=vpinball") != std::string::npos;
+    if (cfg_.getBool("feat_ra_window", true)) {
+      const bool pin = cfg_.getBool("feat_vpinball_dmd", true) && msg.find("ARG=vpinball") != std::string::npos;
       if (pin != zed_.pinballContext.load()) {
         zed_.pinballContext = pin;
         logf("RAWIN", pin ? "contexte vpinball ouvert (partie annoncee par la Recalbox)" : "contexte vpinball ferme");
@@ -219,7 +219,7 @@ void UdpServer::noteOnReceipt(const std::string &msg) {
     zed_.pinballContext = false;
     zed_.endRequests++;
   } else if (cmd == "ra_window") {
-    if (!cfg_.getBool("feat_ra_window", false)) {
+    if (!cfg_.getBool("feat_ra_window", true)) {
       logf("RAWIN", "ra_window ignore (option desactivee)");
     } else if (zed_.pinballContext.load()) {
       logf("RAWIN", "ra_window ignore (partie vpinball en cours : pas de RetroAchievements)");

@@ -141,9 +141,9 @@ WebReply WebConfig::load() {
   add("info", b01(cfg_.showInfo));
   add("playlist", cfg_.playlistName);
   add("random", b01(cfg_.playlistRandom));
-  add("feat_vpinball_dmd", fb("feat_vpinball_dmd", false));
+  add("feat_vpinball_dmd", fb("feat_vpinball_dmd", true));
   add("recalbox_native_mode", fb("recalbox_native_mode", false));
-  add("feat_ra_window", fb("feat_ra_window", false));
+  add("feat_ra_window", fb("feat_ra_window", true));
   add("feat_hiscore_ingame", fb("feat_hiscore_ingame", true));
   add("feat_hiscore_browse", fb("feat_hiscore_browse", false));
   add("feat_info_ingame", fb("feat_info_ingame", false));
@@ -168,8 +168,26 @@ WebReply WebConfig::load() {
   const uint64_t first = udp_.firstPacketMs();
   add("rb_age", std::to_string(first ? (unsigned long)((nowMs() - first) / 1000UL) : 0UL));
   add("wifi_enabled", fb("wifi_enabled", true));
-  add("wifi_ssid", s("wifi_ssid"));
-  add("wifi_password", s("wifi_password"));
+  {  // config.ini sans reseau (carte preparee par le toolkit : le Wi-Fi est dans NetworkManager) : on montre le reseau ACTUEL du Pi
+    std::string ssid = s("wifi_ssid"), pass = s("wifi_password");
+    if (ssid.empty()) {
+      const std::string act = runArgs({"nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "connection", "show", "--active"}, 5000);
+      std::istringstream in(act);
+      std::string line;
+      while (std::getline(in, line)) {
+        const size_t a = line.find(":802-11-wireless:");
+        if (a == std::string::npos) continue;
+        std::string name = line.substr(0, a);
+        if (name == "recalboxdmd-ap") continue;
+        ssid = trim(runArgs({"nmcli", "-g", "802-11-wireless.ssid", "connection", "show", name}, 5000));
+        pass = trim(runArgs({"nmcli", "-s", "-g", "802-11-wireless-security.psk", "connection", "show", name}, 5000));
+        break;
+      }
+    }
+    add("wifi_ssid", ssid);
+    add("wifi_password", pass);
+  }
+  add("playlist_last", s("playlist_last"));
   {  // une IP statique incomplete (IP, passerelle ou masque vide) n'est jamais « activee » (le firmware la desactive aussi a l'enregistrement)
     const bool complete = !s("wifi_static_ip").empty() && !s("wifi_gateway").empty() && !s("wifi_subnet").empty();
     add("wifi_static_enabled", b01(cfg_.getBool("wifi_static_enabled", false) && complete));
@@ -340,6 +358,22 @@ WebReply WebConfig::save(const WebRequest &r) {
       if (np != curPlaylist) widgetsOnly = false;
     }
     playlist = np;
+  }
+  // exclusion : sans playlist de GIFs (ni derniere playlist a restaurer) le fond « Playlist de GIFs » ne peut pas etre enregistre ; il faut
+  // une playlist OU des widgets seuls avec au moins un widget actif. Ne s'applique que si la requete touche au fond / a la playlist / aux widgets.
+  {
+    bool touches = has("deco_bg") || has("playlist");
+    for (int i = 0; i < 11 && !touches; i++) touches = has(("deco_mode_" + std::to_string(i)).c_str());
+    const bool resultWidgetsOnly = has("deco_bg") ? toInt(arg("deco_bg")) == 1 : widgetsOnly;
+    const std::string resultPlaylist = has("playlist") ? arg("playlist") : curPlaylist;
+    if (touches && !resultWidgetsOnly && resultPlaylist.empty() && playlistLast.empty()) {
+      logf("WEB", "/save refuse : fond « Playlist de GIFs » sans playlist");
+      const std::string lg = cfg_.uiLanguage;
+      bad.body = lg == "en" ? "ERROR: choose a GIF playlist, or switch the background to Widgets only (with at least one widget) - nothing saved."
+                 : lg == "es" ? "ERROR: elija una lista de GIF, o ponga el fondo en Solo widgets (con al menos un widget) - no se guardo nada."
+                              : "ERREUR : choisissez une playlist de GIFs, ou passez le fond en Widgets seuls (avec au moins un widget) - rien n'a ete enregistre.";
+      return bad;
+    }
   }
   if (has("random")) kv["random"] = b01(arg("random") == "1");
   if (has("info")) kv["info"] = b01(arg("info") == "1");

@@ -28,9 +28,9 @@ const uint8_t FRAME[5] = {'F', 'R', 'A', 'M', 'E'};  // prefixe de datagramme (l
 }  // namespace
 
 void ZeDmd::configure() {
-  vpx_ = cfg_.getBool("feat_vpinball_dmd", false);
+  vpx_ = cfg_.getBool("feat_vpinball_dmd", true);
   native_ = cfg_.getBool("recalbox_native_mode", false);
-  ra_ = cfg_.getBool("feat_ra_window", false);
+  ra_ = cfg_.getBool("feat_ra_window", true);
   shadow_.assign((size_t)W * H, 0);
 }
 
