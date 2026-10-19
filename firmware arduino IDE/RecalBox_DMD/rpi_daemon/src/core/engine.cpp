@@ -342,7 +342,10 @@ void Engine::webResume() {
 }
 
 void Engine::previewBrightness(int pct) {  // RAM seulement : le reglage reel (config.ini) ne change pas
-  if (pct >= 0 && pct <= 100) d_.setBrightness8((uint8_t)(pct * 255 / 100));
+  if (pct >= 0 && pct <= 100) {
+    d_.setBrightness8((uint8_t)(pct * 255 / 100));
+    d_.show();  // la luminosite n'est appliquee qu'a la presentation de l'image
+  }
 }
 
 // apercu d'un theme d'horloge : « -1 » (au hasard) .. « 14 », ou « stop » (on quitte la page : retour a l'ecran de configuration)

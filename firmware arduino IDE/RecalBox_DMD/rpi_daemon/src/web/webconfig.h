@@ -5,6 +5,7 @@
 // variables globales ; /save met a jour les cles recues, avec les memes validations que le firmware, puis le moteur relit la configuration.
 // Les gestionnaires HTTP tournent dans des threads du pool ; tout ce qui touche l'affichage passe par Engine::runOnMain().
 #pragma once
+#include <atomic>
 #include <memory>
 #include <string>
 
@@ -36,6 +37,7 @@ class WebConfig {
   UdpServer &udp_;
   WebServer &web_;
   std::string webDir_;
+  std::atomic<uint64_t> lastSaveOkMs_{0};  // fin du dernier /save reussi (pour distinguer « en cours » de « enregistre » sur le DMD)
   struct PlGen;
   std::shared_ptr<PlGen> gen_;
 };

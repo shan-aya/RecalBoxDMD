@@ -371,6 +371,10 @@ void UdpServer::tickPresence(uint64_t now) {
     return;
   }
   if (now - lastPingMs_ >= pingIntervalMs_) {
+    if (activeRecalbox().empty()) {  // aucune Recalbox configuree : rien a sonder (et pas de « ping rate » a journaliser)
+      lastPingMs_ = now;
+      return;
+    }
     // le PING du cycle precedent n'a jamais recu son PONG : cycle rate (prevPingSentMs_ == 0 : tout premier PING, rien a juger)
     const bool missed = prevPingSentMs_ != 0 && lastPongMs_.load() < prevPingSentMs_;
     lastPingMs_ = now;

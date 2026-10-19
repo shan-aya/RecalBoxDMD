@@ -76,6 +76,55 @@ bool readFile(const std::string &path, std::string &out) {
   return true;
 }
 
+// sortie d'une commande (une page web de configuration appelle nmcli / ip pour decouvrir le reseau du Pi)
+std::string runCmd(const std::string &cmd) {
+  std::string out;
+  FILE *p = popen(cmd.c_str(), "r");
+  if (!p) return out;
+  char b[512];
+  size_t n;
+  while ((n = fread(b, 1, sizeof(b), p)) > 0) out.append(b, n);
+  pclose(p);
+  return out;
+}
+struct NetInfo {
+  std::string ip, gw, mask, dns;
+};
+NetInfo netInfo() {  // connexion ACTUELLE du Pi : adresse, passerelle, masque, DNS (la page s'en sert pour pre-remplir l'IP fixe)
+  NetInfo ni;
+  const std::string route = runCmd("ip -4 route show default 2>/dev/null");
+  std::string dev;
+  {
+    std::istringstream in(route);
+    std::string w, prev;
+    while (in >> w) {
+      if (prev == "via") ni.gw = w;
+      if (prev == "dev") dev = w;
+      prev = w;
+    }
+  }
+  if (!dev.empty()) {
+    const std::string addr = runCmd("ip -4 -o addr show dev " + dev + " 2>/dev/null");
+    const size_t p = addr.find("inet ");
+    if (p != std::string::npos) {
+      const std::string cidr = addr.substr(p + 5, addr.find(' ', p + 5) - p - 5);
+      const size_t sl = cidr.find('/');
+      if (sl != std::string::npos) {
+        ni.ip = cidr.substr(0, sl);
+        const int bits = std::atoi(cidr.c_str() + sl + 1);
+        uint32_t m = bits <= 0 ? 0 : (bits >= 32 ? 0xFFFFFFFFu : (0xFFFFFFFFu << (32 - bits)));
+        char b[20];
+        std::snprintf(b, sizeof(b), "%u.%u.%u.%u", (m >> 24) & 255, (m >> 16) & 255, (m >> 8) & 255, m & 255);
+        ni.mask = b;
+      }
+    }
+  }
+  std::ifstream rc("/etc/resolv.conf");
+  std::string line;
+  while (std::getline(rc, line))
+    if (line.compare(0, 11, "nameserver ") == 0) { ni.dns = trim(line.substr(11)); break; }
+  return ni;
+}
 std::string b01(bool v) { return v ? "1" : "0"; }
 int clampi(int v, int lo, int hi) { return std::max(lo, std::min(hi, v)); }
 std::string trimStr(const std::string &s) { return trim(s); }
@@ -165,12 +214,24 @@ WebReply WebConfig::load() {
   add("wifi_enabled", fb("wifi_enabled", true));
   add("wifi_ssid", s("wifi_ssid"));
   add("wifi_password", s("wifi_password"));
-  add("wifi_static_enabled", fb("wifi_static_enabled", false));
+  {  // une IP statique incomplete (IP, passerelle ou masque vide) n'est jamais « activee » (le firmware la desactive aussi a l'enregistrement)
+    const bool complete = !s("wifi_static_ip").empty() && !s("wifi_gateway").empty() && !s("wifi_subnet").empty();
+    add("wifi_static_enabled", b01(cfg_.getBool("wifi_static_enabled", false) && complete));
+  }
   add("wifi_static_ip", s("wifi_static_ip"));
   add("wifi_gateway", s("wifi_gateway"));
   add("wifi_subnet", s("wifi_subnet"));
   add("wifi_dns1", s("wifi_dns1"));
   add("wifi_dns2", s("wifi_dns2"));
+  {  // connexion actuelle du Pi (pre-remplissage de l'IP fixe)
+    const NetInfo ni = netInfo();
+    if (!ni.ip.empty()) {
+      add("wifi_cur_ip", ni.ip);
+      add("wifi_cur_gw", ni.gw);
+      add("wifi_cur_mask", ni.mask);
+      add("wifi_cur_dns", ni.dns);
+    }
+  }
   add("bluetooth_enabled", fb("bluetooth_enabled", false));
   add("bluetooth_name", s("bluetooth_name"));
   {  // liste des Recalbox : recalbox_ips, sinon recalbox_ip seule
@@ -538,8 +599,12 @@ WebReply WebConfig::save(const WebRequest &r) {
     e.body = "ERR: SD write failed (config.ini conserve)";
     return e;
   }
-  if (rbChanged) udp_.rbReload();
+  if (rbChanged) {  // liste / cible de Recalbox modifiees : le DMD s'annonce tout de suite a la nouvelle Recalbox active (elle renvoie son etat)
+    udp_.rbReload();
+    udp_.sendHello();
+  }
   udp_.sendFeatures();  // diffuse le nouveau reglage aux scripts de la Recalbox
+  lastSaveOkMs_ = nowMs();
   logf("WEB", "config.ini enregistre (%zu cles)", kv.size());
   WebReply okr;
   okr.body = "OK" + note;
@@ -621,8 +686,15 @@ void WebConfig::registerRoutes() {
     WebReply out;
     if (!r.has("msg")) { out.status = 400; out.body = "ERR: missing msg"; return out; }
     const std::string c = r.arg("color");
-    const uint16_t color = c == "1" ? 0x07E0 : c == "2" ? 0xF800 : 0xFFFF;
-    eng_.runOnMain([&] { eng_.webPause(r.arg("msg"), color); });
+    uint16_t color = c == "1" ? 0x07E0 : c == "2" ? 0xF800 : 0xFFFF;
+    std::string msg = r.arg("msg");
+    // la page affiche « Enregistrement... » avant ET apres un enregistrement reussi (meme texte) : sur le DMD, un enregistrement termine
+    // depuis moins de 5 s devient « Enregistre » en vert, pour qu'on voie que c'est fini
+    if ((msg == "Enregistrement..." || msg == "Saving..." || msg == "Guardando...") && nowMs() - lastSaveOkMs_.load() < 5000) {
+      msg = msg == "Saving..." ? "Saved" : msg == "Guardando..." ? "Guardado" : "Enregistre";
+      color = 0x07E0;
+    }
+    eng_.runOnMain([&] { eng_.webPause(msg, color); });
     out.body = "OK";
     return out;
   });
@@ -650,7 +722,34 @@ void WebConfig::registerRoutes() {
   web_.any("/handshake", [this](const WebRequest &r) { return handshake(r); });
   // reseau et mise a jour : geres par le systeme du Pi, sans objet ici
   web_.post("/ota/start", [](const WebRequest &) { WebReply r; r.status = 501; r.body = "ERR: mise a jour par la page web non disponible sur Raspberry Pi"; return r; });
-  web_.any("/scan-wifi", [](const WebRequest &) { WebReply r; r.contentType = "application/json"; r.body = "[]"; return r; });
+  web_.any("/scan-wifi", [](const WebRequest &) {  // reseaux Wi-Fi visibles (NetworkManager), dedoublonnes par nom, signal decroissant
+    runCmd("nmcli dev wifi rescan >/dev/null 2>&1 &");  // la liste suivante sera plus fraiche (la page redemande tant qu'elle est vide)
+    std::istringstream in(runCmd("nmcli -t -f SIGNAL,SSID dev wifi list 2>/dev/null"));
+    std::map<std::string, int> best;
+    std::string line;
+    while (std::getline(in, line)) {
+      const size_t c = line.find(':');
+      if (c == std::string::npos) continue;
+      const int sig = std::atoi(line.substr(0, c).c_str());
+      std::string ssid;
+      for (size_t i = c + 1; i < line.size(); i++) {
+        if (line[i] == '\\' && i + 1 < line.size()) i++;
+        ssid += line[i];
+      }
+      if (ssid.empty()) continue;  // reseau cache
+      auto it = best.find(ssid);
+      if (it == best.end() || sig > it->second) best[ssid] = sig;
+    }
+    std::vector<std::pair<int, std::string>> v;
+    for (const auto &p : best) v.push_back({p.second, p.first});
+    std::sort(v.begin(), v.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    std::string j = "[";
+    for (size_t i = 0; i < v.size(); i++) j += (i ? "," : "") + std::string("\"") + jsonEscape(v[i].second) + "\"";
+    WebReply r;
+    r.contentType = "application/json";
+    r.body = j + "]";
+    return r;
+  });
   registerMediaRoutes();
   web_.post("/save-ap", [](const WebRequest &) { WebReply r; r.status = 501; r.body = "ERR: reseau gere par le systeme du Raspberry Pi"; return r; });
 }

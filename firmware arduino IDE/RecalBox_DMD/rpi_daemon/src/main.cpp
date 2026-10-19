@@ -11,6 +11,7 @@
 #include <cstring>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "backend_png.h"
 #include "commandqueue.h"
@@ -41,6 +42,13 @@ constexpr uint64_t OFFLINE_FALLBACK_MS = 60000;  // MQTT_OFFLINE_FALLBACK_MS : 6
 }  // namespace
 
 int main(int argc, char **argv) {
+  std::string exePath = "/proc/self/exe";  // chemin REEL : execv("/proc/self/exe") donnerait au processus le nom « exe » (pgrep / pkill ne le verraient plus)
+  {
+    char eb[512];
+    const ssize_t en = readlink("/proc/self/exe", eb, sizeof(eb) - 1);
+    if (en > 0) exePath.assign(eb, (size_t)en);
+  }
+  const std::vector<std::string> origArgs(argv, argv + argc);  // pour se relancer (CMD=reboot / « Enregistrer et redemarrer ») : hzeller retire ses options de argv
   std::string sd = "/home/pi/dmd/sd";
   int udpPort = 5005, helloPort = 5006, zedPort = 3333, webPort = 80;
   std::string webDir;  // pages de la configuration web (tools/port_web_assets.py) ; defaut : ../web a cote de l'executable
@@ -170,6 +178,26 @@ int main(int argc, char **argv) {
   logf("BOOT", "arret (%s)", engine.restartRequested() ? "redemarrage demande" : "signal");
   web.stop();
   udp.stop();
-  delete backend;  // efface les dalles
+  engine.zedmd().stop();
+  const bool relaunch = engine.restartRequested();
+  // image noire presentee AVANT de quitter. La destruction de la matrice hzeller (~RGBMatrix) peut rester bloquee a 100 % de CPU dans
+  // WaitPulseFinished (constate le 19/10 : « Enregistrer et redemarrer » -> demon jamais relance, ecran vide) : en cas de relance on ne la
+  // detruit PAS (exec remet tout a zero), sinon une alarme de 3 s tue le processus si elle ne rend pas la main.
+  display.clearScreen();
+  display.show();
+  std::this_thread::sleep_for(std::chrono::milliseconds(60));
+  if (!relaunch) {
+    alarm(3);
+    delete backend;  // efface les dalles
+  }
+  if (relaunch) {  // le demon se relance lui-meme (sans service systemd rien ne le ferait ; avec systemd le PID reste le meme, Restart= n'intervient pas)
+    logf("BOOT", "relance du demon");
+    for (int fd = 3; fd < 1024; fd++) close(fd);  // aucune socket heritee (le port 3333 / 5005 / 80 doit pouvoir etre relie)
+    std::vector<char *> av;
+    for (const std::string &a : origArgs) av.push_back(const_cast<char *>(a.c_str()));
+    av.push_back(nullptr);
+    execv(exePath.c_str(), av.data());
+    logf("BOOT", "relance impossible (execv)");
+  }
   return 0;
 }
