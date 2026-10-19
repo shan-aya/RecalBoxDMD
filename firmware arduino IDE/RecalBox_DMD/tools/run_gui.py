@@ -46,11 +46,17 @@ import RecalBoxDMD_GUI
 import RecalBoxDMD_themes
 import RecalBoxDMD_md_renderer
 import RecalBoxDMD_prefs
+import RecalBoxDMD_pi
+import RecalBoxDMD_pi_gui   # noqa: F401  (Modes 16 / 17 : importe ici pour que PyInstaller l'embarque)
 
 import os
 
 if os.environ.get("RECALBOXDMD_SELFTEST"):
     sys.exit(_selftest(os.environ["RECALBOXDMD_SELFTEST"]))
+
+# Modes 16 / 17 : le processus ELEVE relance par la fenetre du Mode 16 ecrit la carte SD du Raspberry Pi, sans ouvrir de fenetre.
+if '--pi-write-job' in sys.argv:
+    sys.exit(RecalBoxDMD_pi.helper_main(sys.argv[sys.argv.index('--pi-write-job') + 1]))
 
 sd = toolkit.get_sd_card_dir(_tools_dir)
 RecalBoxDMD_GUI.RetroBoxLEDGui(toolkit, sd).run()

@@ -103,8 +103,8 @@ a = Analysis(
     ['run_gui.py'],
     pathex=[],
     binaries=[],
-    datas=[('themes', 'themes'), ('assets', 'assets'), ('HELP.md', '.'), ('HELP.fr.md', '.'), ('HELP.es.md', '.'), ('extra_embedded_logos', 'extra_embedded_logos')] + _extra_tcltk_datas,   # v21 : recalboxtv / online / wheel (absents de l'archive des logos Recalbox 11.0-patron-1)
-    hiddenimports=['RecalBoxDMD_prefs', 'RecalBoxDMD_themes', 'RecalBoxDMD_md_renderer', 'RecalBoxDMD_tool', 'theme_logos', 'RecalBoxDMD_theme_logos_gui', 'resvg_py', 'numpy'],  # theme_logos* : logos de theme Recalbox (GUI v81) ; resvg_py = binaire a collecter (voir BUILD.md)
+    datas=[('themes', 'themes'), ('assets', 'assets'), ('HELP.md', '.'), ('HELP.fr.md', '.'), ('HELP.es.md', '.'), ('extra_embedded_logos', 'extra_embedded_logos')] + _extra_tcltk_datas + ([('pi_payload', 'pi_payload')] if __import__('os').path.isdir('pi_payload') else []),   # v22 : charge utile du Raspberry Pi (Modes 16 / 17) si presente : python ..\rpi_daemon\tools\make_payload.py --out pi_payload   # v21 : recalboxtv / online / wheel (absents de l'archive des logos Recalbox 11.0-patron-1)
+    hiddenimports=['RecalBoxDMD_prefs', 'RecalBoxDMD_themes', 'RecalBoxDMD_md_renderer', 'RecalBoxDMD_tool', 'theme_logos', 'RecalBoxDMD_theme_logos_gui', 'RecalBoxDMD_pi', 'RecalBoxDMD_pi_gui', 'paramiko', 'resvg_py', 'numpy'],  # theme_logos* : logos de theme Recalbox (GUI v81) ; resvg_py = binaire a collecter (voir BUILD.md)
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

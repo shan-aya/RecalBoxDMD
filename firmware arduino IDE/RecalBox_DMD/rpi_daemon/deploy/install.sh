@@ -59,7 +59,7 @@ if [ "$BUILD" = 1 ]; then
 else
   BIN="$HERE/bin/dmd_daemon"; WEB="$HERE/web"
 fi
-[ -x "$BIN" ] || { echo "binaire absent : $BIN (utilisez --build pour le compiler)" >&2; exit 1; }
+[ -f "$BIN" ] || { echo "binaire absent : $BIN (utilisez --build pour le compiler)" >&2; exit 1; }
 [ -d "$WEB" ] || { echo "pages web absentes : $WEB" >&2; exit 1; }
 
 say "Installation dans $PREFIX"
@@ -85,6 +85,9 @@ if [ ! -f "$SD/config.ini" ]; then
 else
   echo "config.ini existant conserve"
 fi
+
+# le dossier de contenu appartient a l'utilisateur qui lance sudo (le toolkit y copie les fichiers par SFTP, sans etre root)
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then chown -R "$SUDO_USER":"$(id -gn "$SUDO_USER")" "$SD" 2>/dev/null || true; fi
 
 say "Reseau (NetworkManager)"
 install -d /etc/NetworkManager/conf.d

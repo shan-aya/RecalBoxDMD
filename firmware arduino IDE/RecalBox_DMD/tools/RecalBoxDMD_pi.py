@@ -1,0 +1,712 @@
+# ============================================
+# RecalBoxDMD_pi.py -- toolkit : preparer et installer un DMD sur Raspberry Pi (Modes 16 et 17)
+#
+# v1 - 2026-10-19 - safe-modify - Creation (chantier portage Raspberry Pi, jalon 7d).
+#   Mode 16 : prepare une carte SD de Raspberry Pi (remplace Raspberry Pi Imager) : telecharge l'image Raspberry Pi OS Lite 32 bits
+#             (Bookworm, la version validee) et verifie son SHA-256, l'ecrit sur la carte choisie (droits administrateur : le toolkit
+#             se relance lui-meme en eleve, voir helper_main()), ecrit custom.toml (nom d'hote, utilisateur, SSH, Wi-Fi, clavier,
+#             fuseau) et depose sur la partition boot le dossier recalboxdmd/ (demon, pages web, service, install.sh, config.ini
+#             avec first_boot=1) : le Pi peut aussi s'installer seul (sudo /boot/firmware/recalboxdmd/install.sh).
+#   Mode 17 : installe / met a jour le demon sur un Pi deja demarre (SSH/SFTP) et synchronise le contenu de la carte SD du DMD
+#             (copie incrementale) vers /opt/recalboxdmd/sd.
+# Le charge utile (demon precompile + pages web + deploy/) vient de find_payload() : dossier pi_payload a cote du toolkit (ou de
+# l'exe), dossier de l'utilisateur, ou variable RECALBOXDMD_PI_PAYLOAD. Aucun secret n'est ecrit hors de la carte / de la connexion.
+# ============================================
+import base64  # noqa: F401  (reserve)
+import hashlib
+import json
+import lzma
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+RASPIOS_BASE = "https://downloads.raspberrypi.com/raspios_oldstable_lite_armhf/images/"   # « oldstable » = Bookworm (la serie « stable » est Trixie)
+IMAGE_FLAVOR = "bookworm"        # version validee avec le demon (NetworkManager, nmcli, custom.toml) : on ne prend PAS la derniere si elle est autre
+DEFAULT_HOSTNAME = "dmdpi"
+DEFAULT_USER = "pi"
+ALLOWED_BUS = ("USB", "SD", "MMC")
+MIN_DISK_BYTES = 7 * 1000 ** 3   # une carte de 8 Go annonce ~7,9 Go
+MAX_DISK_BYTES = 260 * 1000 ** 3   # une carte SD fait au plus 256 Go : les gros disques USB (sauvegardes) ne sont jamais proposes
+SECTOR = 512
+CHUNK = 4 * 1024 * 1024
+UA = {"User-Agent": "recalbox-dmd-toolkit"}
+
+
+# ---------------------------------------------------------------------------------------------------------------- dossiers
+def data_dir() -> Path:
+    """Dossier durable du toolkit (jamais %TEMP% : Windows / PC Manager le vident) : cache d'image, taches elevees."""
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home())
+    d = Path(base) / "RecalBoxDMD"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def cache_dir() -> Path:
+    d = data_dir() / "pi_cache"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def jobs_dir() -> Path:
+    d = data_dir() / "pi_jobs"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+# ---------------------------------------------------------------------------------------------------------------- charge utile
+PAYLOAD_FILES = ("bin/dmd_daemon", "web/menu.html", "install.sh", "recalboxdmd.service")
+
+
+def payload_ok(p: Path) -> bool:
+    return all((p / f).is_file() for f in PAYLOAD_FILES)
+
+
+def find_payload(extra: str = "") -> "Path | None":
+    """Dossier de la charge utile du Pi : {bin/dmd_daemon, web/, install.sh, recalboxdmd.service, config.ini.seed}."""
+    cands = []
+    if extra:
+        cands.append(Path(extra))
+    env = os.environ.get("RECALBOXDMD_PI_PAYLOAD")
+    if env:
+        cands.append(Path(env))
+    here = Path(__file__).resolve().parent
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        cands.append(Path(meipass) / "pi_payload")
+    cands += [here / "pi_payload", Path(sys.executable).resolve().parent / "pi_payload", data_dir() / "pi_payload"]
+    for c in cands:
+        try:
+            if payload_ok(c):
+                return c
+        except OSError:
+            pass
+    return None
+
+
+def payload_version(p: Path) -> str:
+    try:
+        return (p / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def iter_payload_files(p: Path):
+    """(chemin relatif en '/', chemin local) de tout ce qui doit partir sur le Pi."""
+    for root, _dirs, files in os.walk(p):
+        for f in files:
+            full = Path(root) / f
+            yield full.relative_to(p).as_posix(), full
+
+
+def make_config_seed(recalbox_ip: str = "", language: str = "fr") -> str:
+    """config.ini de depart : first_boot=1 (le DMD affiche l'ecran de configuration jusqu'a une sauvegarde conforme)."""
+    lines = ["first_boot=1"]
+    lang = language if language in ("fr", "en", "es") else "fr"
+    lines.append(f"language={lang}")
+    ips = [x.strip() for x in re.split(r"[,; ]+", recalbox_ip or "") if x.strip()]
+    if len(ips) == 1:
+        lines.append(f"recalbox_ip={ips[0]}")
+    elif len(ips) > 1:
+        lines.append("recalbox_ips=" + ",".join(ips[:4]))
+        lines.append(f"recalbox_ip={ips[0]}")
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------------------------------------------- mot de passe
+_B64 = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+
+def _b64_24(b2: int, b1: int, b0: int, n: int) -> str:
+    w = (b2 << 16) | (b1 << 8) | b0
+    out = ""
+    for _ in range(n):
+        out += _B64[w & 0x3F]
+        w >>= 6
+    return out
+
+
+def sha512_crypt(password: str, salt: str = "", rounds: int = 5000) -> str:
+    """Hash « $6$ » (SHA-512 crypt, algorithme de Drepper) : le format que custom.toml attend (password_encrypted = true).
+    Verifie contre `openssl passwd -6` (voir tests). Pas de module `crypt` : retire de Python 3.13."""
+    if not salt:
+        salt = "".join(_B64[b & 63] for b in os.urandom(16))
+    salt = salt[:16]
+    pw = password.encode("utf-8")
+    sb = salt.encode("ascii")
+    h = hashlib.sha512
+    b = h(pw + sb + pw).digest()
+    a = pw + sb
+    n = len(pw)
+    while n > 64:
+        a += b
+        n -= 64
+    a += b[:n]
+    n = len(pw)
+    while n > 0:
+        a += b if (n & 1) else pw
+        n >>= 1
+    a = h(a).digest()
+    dp = h(pw * len(pw)).digest()
+    p = (dp * (len(pw) // 64 + 1))[:len(pw)]
+    ds = h(sb * (16 + a[0])).digest()
+    s = (ds * (len(sb) // 64 + 1))[:len(sb)]
+    c = a
+    for i in range(rounds):
+        ctx = (p if i & 1 else c)
+        if i % 3:
+            ctx += s
+        if i % 7:
+            ctx += p
+        ctx += (c if i & 1 else p)
+        c = h(ctx).digest()
+    order = [(0, 21, 42), (22, 43, 1), (44, 2, 23), (3, 24, 45), (25, 46, 4), (47, 5, 26), (6, 27, 48), (28, 49, 7), (50, 8, 29),
+             (9, 30, 51), (31, 52, 10), (53, 11, 32), (12, 33, 54), (34, 55, 13), (56, 14, 35), (15, 36, 57), (37, 58, 16),
+             (59, 17, 38), (18, 39, 60), (40, 61, 19), (62, 20, 41)]
+    out = "".join(_b64_24(c[x], c[y], c[z], 4) for x, y, z in order) + _b64_24(0, 0, c[63], 2)
+    pre = "$6$" + (f"rounds={rounds}$" if rounds != 5000 else "") + salt + "$"
+    return pre + out
+
+
+# ---------------------------------------------------------------------------------------------------------------- custom.toml
+def _toml_str(s: str) -> str:
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ").replace("\r", "") + '"'
+
+
+def build_custom_toml(hostname: str, user: str, pw_hash: str, ssid: str = "", psk: str = "", country: str = "FR",
+                      keymap: str = "fr", timezone: str = "Europe/Paris") -> str:
+    """custom.toml de Raspberry Pi OS (meme contenu que Raspberry Pi Imager) : nom d'hote, utilisateur, SSH par mot de passe, Wi-Fi, locale."""
+    t = ["config_version = 1", "", "[system]", f"hostname = {_toml_str(hostname)}", "",
+         "[user]", f"name = {_toml_str(user)}", f"password = {_toml_str(pw_hash)}", "password_encrypted = true", "",
+         "[ssh]", "enabled = true", "password_authentication = true", ""]
+    if ssid:
+        t += ["[wlan]", f"ssid = {_toml_str(ssid)}", f"password = {_toml_str(psk)}", "password_encrypted = false", "hidden = false",
+              f"country = {_toml_str(country)}", ""]
+    t += ["[locale]", f"keymap = {_toml_str(keymap)}", f"timezone = {_toml_str(timezone)}", ""]
+    return "\n".join(t)
+
+
+def valid_hostname(h: str) -> bool:
+    return bool(re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?", h or ""))
+
+
+def valid_username(u: str) -> bool:
+    return bool(re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}", u or ""))
+
+
+# ---------------------------------------------------------------------------------------------------------------- image
+def _http_text(url: str, timeout: float = 30.0) -> str:
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def find_latest_image(base: str = RASPIOS_BASE, flavor: str = IMAGE_FLAVOR, max_dirs: int = 12) -> dict:
+    """{name, url, sha_url, date} de la plus recente image Raspberry Pi OS Lite 32 bits de la version `flavor` (Bookworm).
+    Parcourt les dossiers du plus recent au plus ancien ; leve RuntimeError si introuvable."""
+    idx = _http_text(base)
+    dirs = sorted(set(re.findall(r'href="(raspios_[a-z_]*lite_armhf-\d{4}-\d{2}-\d{2})/"', idx)), reverse=True)
+    for d in dirs[:max_dirs]:
+        try:
+            sub = _http_text(f"{base}{d}/")
+        except Exception:
+            continue
+        for name in re.findall(r'href="([^"]+\.img\.xz)"', sub):
+            if flavor in name:
+                url = f"{base}{d}/{name}"
+                return {"name": name, "url": url, "sha_url": url + ".sha256", "date": d.split("-", 1)[1]}
+    raise RuntimeError("image Raspberry Pi OS introuvable")
+
+
+def sha256_file(path: Path, progress=None) -> str:
+    h = hashlib.sha256()
+    size = path.stat().st_size or 1
+    done = 0
+    with open(path, "rb") as f:
+        while True:
+            b = f.read(CHUNK)
+            if not b:
+                break
+            h.update(b)
+            done += len(b)
+            if progress:
+                progress(done, size)
+    return h.hexdigest()
+
+
+def download_image(info: dict, progress=None, log=None) -> Path:
+    """Telecharge l'image (.img.xz) dans le cache durable et verifie son SHA-256 publie. Reutilise un fichier deja verifie."""
+    dest = cache_dir() / info["name"]
+    ok_mark = cache_dir() / (info["name"] + ".verified")
+    want = _http_text(info["sha_url"]).split()[0].strip().lower()
+    if dest.is_file() and ok_mark.is_file() and ok_mark.read_text().strip() == want:
+        if log:
+            log("image deja telechargee et verifiee : " + dest.name)
+        return dest
+    part = dest.with_suffix(dest.suffix + ".part")
+    req = urllib.request.Request(info["url"], headers=UA)
+    with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
+        done = 0
+        while True:
+            b = r.read(1024 * 256)
+            if not b:
+                break
+            f.write(b)
+            done += len(b)
+            if progress and total:
+                progress(done, total)
+    got = sha256_file(part)
+    if got != want:
+        part.unlink(missing_ok=True)
+        raise RuntimeError(f"somme SHA-256 de l'image incorrecte ({got[:12]}... au lieu de {want[:12]}...)")
+    part.replace(dest)
+    ok_mark.write_text(want)
+    return dest
+
+
+# ---------------------------------------------------------------------------------------------------------------- disques (Windows)
+def _ps(cmd: str, timeout: float = 60.0) -> str:
+    full = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ErrorActionPreference='Stop'; " + cmd
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", full], capture_output=True, timeout=timeout,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout).decode("utf-8", "replace").strip()[:400])
+    return r.stdout.decode("utf-8", "replace")
+
+
+def list_target_disks() -> list:
+    """Disques candidats : USB / SD / MMC, ni systeme ni boot, 7..260 Go. [{number, model, size, bus}]"""
+    out = _ps("Get-Disk | Select-Object Number,FriendlyName,Size,@{n='BusType';e={$_.BusType.ToString()}},IsBoot,IsSystem | ConvertTo-Json -Compress")
+    data = json.loads(out) if out.strip() else []
+    if isinstance(data, dict):
+        data = [data]
+    res = []
+    for d in data:
+        bus = str(d.get("BusType") or "")
+        size = int(d.get("Size") or 0)
+        if int(d["Number"]) == 0 or d.get("IsBoot") or d.get("IsSystem"):
+            continue
+        if bus.upper() not in ALLOWED_BUS:   # jamais NVMe / SATA / virtuel : seulement les supports amovibles
+            continue
+        if not (MIN_DISK_BYTES <= size <= MAX_DISK_BYTES):
+            continue
+        res.append({"number": int(d["Number"]), "model": str(d.get("FriendlyName") or "").strip(), "size": size, "bus": bus})
+    return res
+
+
+def fmt_size(n: int) -> str:
+    return f"{n / 1e9:.1f} Go"
+
+
+def current_wifi_ssid() -> str:
+    """SSID du Wi-Fi auquel ce PC est connecte (pre-remplissage ; jamais le mot de passe)."""
+    try:
+        r = subprocess.run(["netsh", "wlan", "show", "interfaces"], capture_output=True, timeout=10,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        txt = r.stdout.decode("cp850", "replace")
+        m = re.search(r"^\s*SSID\s*:\s*(.+)$", txt, re.M)
+        return m.group(1).strip() if m else ""
+    except Exception:
+        return ""
+
+
+# ---------------------------------------------------------------------------------------------------------------- ecriture (eleve)
+def is_admin() -> bool:
+    try:
+        import ctypes
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def write_job(job: dict) -> Path:
+    """Ecrit la tache (contient le hash du mot de passe et le mot de passe Wi-Fi) dans le dossier durable de l'utilisateur ; le
+    processus eleve la supprime des qu'il l'a lue."""
+    p = jobs_dir() / f"job_{int(time.time())}_{os.getpid()}.json"
+    p.write_text(json.dumps(job), encoding="utf-8")
+    return p
+
+
+def launch_elevated(job_path: Path) -> bool:
+    """Relance le toolkit en administrateur (UAC) avec --pi-write-job <fichier>. False si l'utilisateur refuse."""
+    import ctypes
+    if getattr(sys, "frozen", False):
+        exe, params = sys.executable, f'--pi-write-job "{job_path}"'
+    else:
+        exe = sys.executable
+        params = f'"{Path(__file__).resolve().parent / "run_gui.py"}" --pi-write-job "{job_path}"'
+    rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, None, 0)
+    return rc > 32
+
+
+def read_progress(job_path: Path, pos: int = 0):
+    """(nouvelles lignes, nouvelle position, fini?, resultat). Le processus eleve ecrit <job>.log ; <job>.done contient « OK » ou « ERR: ... »."""
+    lg = Path(str(job_path) + ".log")
+    lines = []
+    if lg.is_file():
+        with open(lg, "rb") as f:
+            f.seek(pos)
+            data = f.read()
+            pos += len(data)
+        lines = [x for x in data.decode("utf-8", "replace").splitlines() if x]
+    done = Path(str(job_path) + ".done")
+    res = done.read_text(encoding="utf-8").strip() if done.is_file() else None
+    return lines, pos, res is not None, res
+
+
+class _Log:
+    def __init__(self, path: Path):
+        self.path = path
+
+    def __call__(self, line: str):
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.write(line.replace("\n", " ") + "\n")
+
+
+def helper_main(job_path: str) -> int:
+    """Point d'entree du processus ELEVE : ecrit l'image, puis les fichiers de la partition boot. Journal dans <job>.log, resultat dans <job>.done."""
+    jp = Path(job_path)
+    log = _Log(Path(str(jp) + ".log"))
+    done = Path(str(jp) + ".done")
+    try:
+        job = json.loads(jp.read_text(encoding="utf-8"))
+        try:
+            jp.unlink()   # secrets : supprimes des qu'ils sont en memoire
+        except OSError:
+            pass
+        _write_card(job, log)
+        done.write_text("OK", encoding="utf-8")
+        return 0
+    except Exception as e:   # noqa: BLE001
+        log(f"ERREUR: {type(e).__name__}: {e}")
+        done.write_text(f"ERR: {type(e).__name__}: {e}", encoding="utf-8")
+        return 1
+
+
+def _write_card(job: dict, log) -> None:
+    n = int(job["disk_number"])
+    dry = bool(job.get("dry_run"))
+    if not is_admin() and not dry:
+        raise RuntimeError("droits administrateur requis")
+    # --- garde-fous : le disque doit etre exactement celui que l'utilisateur a confirme (le numero peut avoir change entre-temps)
+    out = _ps(f"Get-Disk -Number {n} | Select-Object Number,FriendlyName,Size,@{{n='BusType';e={{$_.BusType.ToString()}}}},IsBoot,IsSystem | ConvertTo-Json -Compress")
+    d = json.loads(out)
+    log(f"cible : disque {d['Number']} {d['FriendlyName']} {int(d['Size']):,} octets ({d['BusType']})".replace(",", " "))
+    if n == 0 or d.get("IsBoot") or d.get("IsSystem"):
+        raise RuntimeError("refus : disque systeme")
+    if str(d.get("BusType") or "").upper() not in ALLOWED_BUS:
+        raise RuntimeError(f"refus : le disque n'est pas un support amovible ({d.get('BusType')})")
+    if str(d["FriendlyName"]).strip() != job["expected_model"] or int(d["Size"]) != int(job["expected_size"]):
+        raise RuntimeError("refus : le disque n'est plus celui qui a ete confirme (modele ou taille differents)")
+    if not (MIN_DISK_BYTES <= int(d["Size"]) <= MAX_DISK_BYTES):
+        raise RuntimeError("refus : taille de disque inattendue")
+    img = Path(job["image_path"])
+    if not img.is_file():
+        raise RuntimeError(f"image introuvable : {img}")
+    if dry:
+        log("DRY-RUN : controles OK, rien n'est ecrit")
+        return
+    log("PCT 0")
+    log("effacement de la table de partitions")
+    _ps(f"Clear-Disk -Number {n} -RemoveData -RemoveOEM -Confirm:$false", timeout=180)
+    time.sleep(2)
+    log("ecriture de l'image")
+    h = hashlib.sha256()
+    raw_len = 0
+    csize = max(1, img.stat().st_size)
+    opener = (lambda p: lzma.LZMAFile(open(p, "rb"))) if img.suffix.lower() == ".xz" else (lambda p: open(p, "rb"))
+    src_f = None
+    with open(rf"\\.\PhysicalDrive{n}", "r+b", buffering=0) as dst:
+        src = opener(img)
+        src_f = getattr(src, "_fp", None)
+        last_pct = -1
+        while True:
+            b = src.read(CHUNK)
+            if not b:
+                break
+            h.update(b)
+            raw_len += len(b)
+            if len(b) % SECTOR:
+                b = b + b"\0" * (SECTOR - len(b) % SECTOR)
+            dst.write(b)
+            pos = src_f.tell() if src_f is not None else raw_len
+            tot = csize if src_f is not None else max(1, csize)
+            pct = min(70, int(pos * 70 / tot)) if src_f is not None else min(70, int(raw_len * 70 / tot))
+            if pct != last_pct:
+                last_pct = pct
+                log(f"PCT {pct}")
+        src.close()
+    want = h.hexdigest()
+    log("verification par relecture complete")
+    h2 = hashlib.sha256()
+    left = raw_len
+    with open(rf"\\.\PhysicalDrive{n}", "rb", buffering=0) as rd:
+        last_pct = -1
+        while left > 0:
+            want_n = min(CHUNK, left)
+            rd_n = want_n + (-want_n % SECTOR)
+            b = rd.read(rd_n)
+            if not b:
+                raise RuntimeError("lecture interrompue pendant la verification")
+            h2.update(b[:want_n])
+            left -= want_n
+            pct = 70 + int((raw_len - left) * 25 / raw_len)
+            if pct != last_pct:
+                last_pct = pct
+                log(f"PCT {pct}")
+    if h2.hexdigest() != want:
+        raise RuntimeError("verification ECHOUEE : la carte ne contient pas ce qui a ete ecrit (carte defectueuse ?)")
+    log("verification OK")
+    log("PCT 96")
+    # --- fichiers de premier demarrage sur la partition boot
+    _ps(f"Update-Disk -Number {n}")
+    time.sleep(3)
+    boot = None
+    for _ in range(10):
+        s = _ps(f"Get-Partition -DiskNumber {n} | Where-Object {{ $_.Size -lt 1GB -and $_.Type -ne 'Reserved' }} | "
+                "Select-Object -First 1 | ForEach-Object { if (-not $_.DriveLetter) { Add-PartitionAccessPath -DiskNumber "
+                f"{n} -PartitionNumber $_.PartitionNumber -AssignDriveLetter; (Get-Partition -DiskNumber {n} -PartitionNumber $_.PartitionNumber).DriveLetter }} else {{ $_.DriveLetter }} }}").strip()
+        if re.fullmatch(r"[A-Za-z]", s or ""):
+            boot = s.upper() + ":\\"
+            break
+        time.sleep(2)
+    if not boot or not (Path(boot) / "cmdline.txt").is_file():
+        raise RuntimeError("partition boot introuvable apres l'ecriture")
+    (Path(boot) / "custom.toml").write_text(job["custom_toml"].replace("\r\n", "\n"), encoding="utf-8", newline="\n")
+    (Path(boot) / "ssh").write_text("")
+    log("custom.toml et ssh ecrits")
+    pl = job.get("payload_dir")
+    if pl:
+        dst = Path(boot) / "recalboxdmd"
+        dst.mkdir(exist_ok=True)
+        for rel, full in iter_payload_files(Path(pl)):
+            t = dst / rel
+            t.parent.mkdir(parents=True, exist_ok=True)
+            data = full.read_bytes()
+            if rel.endswith((".sh", ".service", ".seed", ".ini")):
+                data = data.replace(b"\r\n", b"\n")
+            t.write_bytes(data)
+        if job.get("config_ini"):
+            (dst / "config.ini.seed").write_text(job["config_ini"], encoding="utf-8", newline="\n")
+        log("charge utile deposee sur la carte (recalboxdmd/)")
+    log("PCT 100")
+    log("TERMINE")
+
+
+# ---------------------------------------------------------------------------------------------------------------- Pi : SSH / SFTP
+def _paramiko():
+    import paramiko
+    return paramiko
+
+
+def pi_connect(host: str, user: str, password: str, timeout: float = 8.0):
+    pm = _paramiko()
+    c = pm.SSHClient()
+    c.set_missing_host_key_policy(pm.AutoAddPolicy())
+    c.connect(host, username=user, password=password, timeout=timeout, banner_timeout=timeout, auth_timeout=timeout,
+              look_for_keys=False, allow_agent=False)
+    return c
+
+
+def local_prefix() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip.rsplit(".", 1)[0]
+    except OSError:
+        return ""
+
+
+def _port_open(ip: str, port: int, timeout: float) -> bool:
+    try:
+        with socket.create_connection((ip, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def find_pi(host: str, user: str, password: str, log=None):
+    """(client, adresse) : essaie `host` (par defaut dmdpi.local), puis balaie le /24 du PC (port 22) et tente l'identification.
+    Leve RuntimeError si le Pi n'est pas trouve ; PermissionError si le mot de passe est refuse."""
+    from concurrent.futures import ThreadPoolExecutor
+    pm = _paramiko()
+    tried = []
+    last = None
+    for h in [host or f"{DEFAULT_HOSTNAME}.local"]:
+        try:
+            tried.append(h)
+            return pi_connect(h, user, password), h
+        except pm.AuthenticationException:
+            raise PermissionError("mot de passe refuse")
+        except Exception as e:   # noqa: BLE001
+            last = e
+    pre = local_prefix()
+    if pre:
+        if log:
+            log(f"{host or DEFAULT_HOSTNAME} injoignable : balayage de {pre}.0/24 (port 22)…")
+        hosts = [f"{pre}.{i}" for i in range(1, 255)]
+        with ThreadPoolExecutor(max_workers=64) as ex:
+            opened = [h for h, ok in zip(hosts, ex.map(lambda x: _port_open(x, 22, 0.4), hosts)) if ok]
+        for h in opened:
+            try:
+                c = pi_connect(h, user, password, 6.0)
+                _, o, _ = c.exec_command("test -d /boot/firmware -o -d /boot && uname -m", timeout=6)
+                if o.read().decode().strip().startswith("arm"):
+                    return c, h
+                c.close()
+            except pm.AuthenticationException:
+                continue
+            except Exception:   # noqa: BLE001
+                continue
+    raise RuntimeError(f"Pi introuvable ({last})")
+
+
+def _sftp_mkdirs(sftp, path: str) -> None:
+    parts = [p for p in path.split("/") if p]
+    cur = ""
+    for p in parts:
+        cur += "/" + p
+        try:
+            sftp.stat(cur)
+        except IOError:
+            sftp.mkdir(cur)
+
+
+def run_remote(c, cmd: str, log=None, sudo_pw: str = "", timeout: float = 1800.0) -> tuple:
+    """Execute une commande (avec sudo -S si sudo_pw), renvoie (code, sortie) ; chaque ligne est passee a log()."""
+    if sudo_pw:
+        cmd = f"sudo -S -p '' bash -c {json.dumps(cmd)}"
+    chan = c.get_transport().open_session()
+    chan.get_pty()   # sans pty, sudo -S melange mal l'invite ; stdout et stderr arrivent ensemble
+    chan.exec_command(cmd)
+    if sudo_pw:
+        chan.send(sudo_pw + "\n")
+    out = ""
+    buf = ""
+    t0 = time.time()
+    while True:
+        if chan.recv_ready():
+            d = chan.recv(4096).decode("utf-8", "replace")
+            out += d
+            buf += d
+            while "\n" in buf:
+                line, buf = buf.split("\n", 1)
+                line = line.rstrip("\r")
+                if line and log and line.strip() != sudo_pw:
+                    log(line)
+        elif chan.exit_status_ready():
+            break
+        else:
+            time.sleep(0.1)
+        if time.time() - t0 > timeout:
+            chan.close()
+            return -1, out
+    if buf.strip() and log:
+        log(buf.strip())
+    return chan.recv_exit_status(), out
+
+
+def upload_payload(c, payload: Path, stage: str, config_seed: str = "", log=None) -> None:
+    sftp = c.open_sftp()
+    try:
+        _sftp_mkdirs(sftp, stage)
+        for rel, full in iter_payload_files(payload):
+            r = f"{stage}/{rel}"
+            _sftp_mkdirs(sftp, r.rsplit("/", 1)[0])
+            data = full.read_bytes()
+            if rel.endswith((".sh", ".service", ".seed", ".ini")):
+                data = data.replace(b"\r\n", b"\n")
+            with sftp.open(r, "wb") as f:
+                f.write(data)
+        if config_seed:
+            with sftp.open(f"{stage}/config.ini.seed", "wb") as f:
+                f.write(config_seed.replace("\r\n", "\n").encode("utf-8"))
+        if log:
+            log("charge utile envoyee")
+    finally:
+        sftp.close()
+
+
+SKIP_DIRS = {"system volume information", "$recycle.bin", ".trash-1000", ".spotlight-v100"}
+
+
+def sync_content(c, local_root: Path, remote_root: str, log=None, progress=None, cancelled=lambda: False) -> dict:
+    """Copie INCREMENTALE du contenu de la carte SD du DMD vers le Pi : un fichier de meme taille deja present est saute ; config.ini
+    n'est ecrit que s'il est absent (la configuration du Pi n'est jamais ecrasee). Renvoie {sent, skipped, bytes, errors}."""
+    sftp = c.open_sftp()
+    stats = {"sent": 0, "skipped": 0, "bytes": 0, "errors": 0}
+    try:
+        files = []
+        for root, dirs, fnames in os.walk(local_root):
+            dirs[:] = [d for d in dirs if d.lower() not in SKIP_DIRS]
+            for f in fnames:
+                full = Path(root) / f
+                files.append((full.relative_to(local_root).as_posix(), full))
+        total = len(files) or 1
+        made = set()
+        for i, (rel, full) in enumerate(files):
+            if cancelled():
+                break
+            r = f"{remote_root}/{rel}"
+            try:
+                st = full.stat()
+                try:
+                    rs = sftp.stat(r)
+                    exists = True
+                except IOError:
+                    rs, exists = None, False
+                if rel.lower() == "config.ini" and exists:
+                    stats["skipped"] += 1
+                elif exists and rs.st_size == st.st_size:
+                    stats["skipped"] += 1
+                else:
+                    d = r.rsplit("/", 1)[0]
+                    if d not in made:
+                        _sftp_mkdirs(sftp, d)
+                        made.add(d)
+                    sftp.put(str(full), r)
+                    try:
+                        sftp.utime(r, (int(st.st_atime), int(st.st_mtime)))
+                    except IOError:
+                        pass
+                    stats["sent"] += 1
+                    stats["bytes"] += st.st_size
+            except Exception as e:   # noqa: BLE001
+                stats["errors"] += 1
+                if log and stats["errors"] <= 5:
+                    log(f"erreur sur {rel} : {e}")
+            if progress and (i % 25 == 0 or i == total - 1):
+                progress(i + 1, total)
+    finally:
+        sftp.close()
+    return stats
+
+
+def wait_pi_back(host: str, user: str, password: str, seconds: float = 240.0, log=None):
+    """Attend qu'un Pi redemarre ; renvoie un client SSH ou None."""
+    t0 = time.time()
+    time.sleep(8)
+    while time.time() - t0 < seconds:
+        try:
+            return pi_connect(host, user, password, 5.0)
+        except PermissionError:
+            raise
+        except Exception:   # noqa: BLE001
+            time.sleep(4)
+    return None
+
+
+def pi_web_check(host: str, timeout: float = 6.0) -> "dict | None":
+    """GET /load du demon : {ok, first_boot} si le DMD du Pi repond."""
+    try:
+        d = json.loads(_http_text(f"http://{host}/lang", timeout))
+        return {"ok": "language" in d, "first_boot": str(d.get("first_boot", ""))}
+    except Exception:
+        return None
