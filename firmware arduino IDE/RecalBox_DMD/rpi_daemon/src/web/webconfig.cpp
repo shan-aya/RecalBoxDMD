@@ -339,6 +339,15 @@ WebReply WebConfig::save(const WebRequest &r) {
     }
   }
 
+  {  // diagnostic : valeurs du decor reellement recues dans cette requete
+    std::string seen;
+    for (int i = 0; i < 11; i++) {
+      const std::string km = "deco_mode_" + std::to_string(i), kd = "deco_dur_" + std::to_string(i);
+      if (has(km.c_str())) seen += " m" + std::to_string(i) + "=" + arg(km.c_str());
+      if (has(kd.c_str())) seen += " d" + std::to_string(i) + "=" + arg(kd.c_str());
+    }
+    logf("WEB", "/save decor recu :%s | bg=%s", seen.empty() ? " (aucune cle du decor)" : seen.c_str(), has("deco_bg") ? arg("deco_bg").c_str() : "-");
+  }
   std::map<std::string, std::string> kv;
   std::string note;
   const std::string curPlaylist = cfg_.playlistName;
