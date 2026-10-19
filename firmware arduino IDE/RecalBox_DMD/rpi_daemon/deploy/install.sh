@@ -94,7 +94,7 @@ say "Contenu ($SD)"
 install -d "$SD"
 if [ -n "$MEDIA" ]; then   # partition media FAT32 (preparee par le toolkit) : montee par son etiquette ; umask 000 (FAT n'a pas de droits), nofail (carte absente : pas de blocage du demarrage)
   if ! grep -q "LABEL=$MEDIA" /etc/fstab; then
-    printf 'LABEL=%s  %s  vfat  defaults,noatime,nofail,umask=000,x-systemd.device-timeout=10  0  0\n' "$MEDIA" "$SD" >> /etc/fstab
+    printf 'LABEL=%s  %s  auto  defaults,noatime,nofail,umask=000,x-systemd.device-timeout=10  0  0\n' "$MEDIA" "$SD" >> /etc/fstab   # vfat (FAT32) ou exfat : detecte
   fi
   systemctl daemon-reload 2>/dev/null || true
   mountpoint -q "$SD" || mount "$SD" 2>/dev/null || echo "(partition media pas encore montable : montee au prochain demarrage)"

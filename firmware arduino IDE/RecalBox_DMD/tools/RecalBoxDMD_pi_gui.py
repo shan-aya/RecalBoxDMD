@@ -17,7 +17,7 @@ T = {
     "fr": {
         "title16": "Préparer une carte Raspberry Pi",
         "title17": "Installer le DMD sur le Raspberry Pi",
-        "intro16": "Prépare une carte SD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD et une partition MÉDIA FAT32 (étiquette RECALBOXDMD, 30 Go maximum) lisible sous Windows pour le contenu du DMD. Au premier démarrage le Pi s'installe tout seul, sans réseau ni PC. Carte de 8 Go minimum (16 Go conseillés).",
+        "intro16": "Prépare une carte SD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD et une partition MÉDIA (étiquette RECALBOXDMD ; FAT32 jusqu'à 30 Gio, exFAT au-delà) lisible sous Windows pour le contenu du DMD. Au premier démarrage le Pi s'installe tout seul, sans réseau ni PC. Carte de 16 Go minimum ; 32 Go laissent environ 23 Go au contenu.",
         "intro17": "Installe (ou met à jour) le logiciel du DMD sur un Raspberry Pi déjà démarré et connecté au réseau, puis copie le contenu de la carte SD du DMD "
                    "Un fichier ou un dossier déjà présent sur le Pi n'est remplacé qu'avec votre accord (un config.ini existant a sa propre question).",
         "disk": "Carte SD à écrire", "refresh": "Actualiser", "no_disk": "Aucune carte détectée — insérez-la puis « Actualiser ».",
@@ -47,7 +47,7 @@ T = {
     "en": {
         "title16": "Prepare a Raspberry Pi card",
         "title17": "Install the DMD on the Raspberry Pi",
-        "intro16": "Prepares a complete SD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software and a FAT32 MEDIA partition (label RECALBOXDMD, 30 GB maximum) readable from Windows for the DMD content. On first boot the Pi installs itself, with no network and no PC. Card of 8 GB minimum (16 GB recommended).",
+        "intro16": "Prepares a complete SD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software and a MEDIA partition (label RECALBOXDMD; FAT32 up to 30 GiB, exFAT beyond) readable from Windows for the DMD content. On first boot the Pi installs itself, with no network and no PC. Card of 16 GB minimum; 32 GB leaves about 23 GB for the content.",
         "intro17": "Installs (or updates) the DMD software on a Raspberry Pi that is already running and on the network, then copies the DMD SD card content "
                    "A file or folder already on the Pi is only replaced with your agreement (an existing config.ini has its own question).",
         "disk": "SD card to write", "refresh": "Refresh", "no_disk": "No card detected — insert it, then « Refresh ».",
@@ -77,7 +77,7 @@ T = {
     "es": {
         "title16": "Preparar una tarjeta Raspberry Pi",
         "title17": "Instalar el DMD en la Raspberry Pi",
-        "intro16": "Prepara una tarjeta SD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS FAT32 (etiqueta RECALBOXDMD, 30 GB máximo) legible desde Windows para el contenido del DMD. En el primer arranque la Pi se instala sola, sin red ni PC. Tarjeta de 8 GB como mínimo (16 GB recomendados).",
+        "intro16": "Prepara una tarjeta SD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS (etiqueta RECALBOXDMD; FAT32 hasta 30 GiB, exFAT por encima) legible desde Windows para el contenido del DMD. En el primer arranque la Pi se instala sola, sin red ni PC. Tarjeta de 16 GB como mínimo; 32 GB dejan unos 23 GB para el contenido.",
         "intro17": "Instala (o actualiza) el software del DMD en una Raspberry Pi ya arrancada y conectada a la red, y copia el contenido de la tarjeta SD del DMD "
                    "Un archivo o carpeta que ya está en la Pi solo se reemplaza con su acuerdo (un config.ini existente tiene su propia pregunta).",
         "disk": "Tarjeta SD a escribir", "refresh": "Actualizar", "no_disk": "Ninguna tarjeta detectada — insértela y pulse « Actualizar ».",

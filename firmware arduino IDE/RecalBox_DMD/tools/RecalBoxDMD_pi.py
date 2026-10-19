@@ -320,8 +320,9 @@ def current_wifi_ssid() -> str:
 # (image, physiquement EN DERNIER). Les numeros de partition de l'image ne changent pas (root=PARTUUID=...-02, fstab) ; l'entree 3 (media) est ajoutee dans
 # la table MBR, entre bootfs et rootfs. Au 1er demarrage l'initramfs de Raspberry Pi OS agrandit la racine (`parted resizepart 2 <fin du disque>` puis
 # resize2fs) : il faut donc de la place libre APRES la racine, et rien apres elle.
-MEDIA_CAP_BYTES = 30 * 1024 ** 3
-ROOT_MIN_BYTES = 6 * 1024 ** 3     # la racine doit pouvoir atteindre au moins cette taille apres agrandissement
+FAT32_MAX_BYTES = 30 * 1024 ** 3   # au-dela, la partition media est formatee en exFAT (Windows ne formate pas de FAT32 plus gros)
+MEDIA_CAP_BYTES = None            # pas de plafond : tout l'espace hors racine va au media
+ROOT_MIN_BYTES = 5 * 1024 ** 3     # la racine doit pouvoir atteindre au moins cette taille apres agrandissement (l'OS en occupe ~2,5 Gio)
 MEDIA_MIN_BYTES = 1024 ** 3
 ALIGN_SECTORS = 2048               # 1 Mio
 
@@ -338,18 +339,19 @@ def _mbr_entry(ptype: int, start: int, size: int) -> bytes:
     return bytes([0, 0xFE, 0xFF, 0xFF, ptype, 0xFE, 0xFF, 0xFF]) + start.to_bytes(4, "little") + size.to_bytes(4, "little")
 
 
-def plan_media_layout(total_sectors: int, e1: dict, e2: dict, media_cap: int = MEDIA_CAP_BYTES) -> dict:
+def plan_media_layout(total_sectors: int, e1: dict, e2: dict, media_cap=MEDIA_CAP_BYTES) -> dict:
     """Place bootfs (e1, inchangee), media, rootfs (e2) ; leve ValueError si la carte est trop petite."""
     up = lambda x: (x + ALIGN_SECTORS - 1) // ALIGN_SECTORS * ALIGN_SECTORS   # noqa: E731
     data_start = up(e1["start"] + e1["size"])
     room = total_sectors - data_start - ROOT_MIN_BYTES // SECTOR
-    data_size = min(media_cap // SECTOR, room) // ALIGN_SECTORS * ALIGN_SECTORS
+    data_size = (room if media_cap is None else min(media_cap // SECTOR, room)) // ALIGN_SECTORS * ALIGN_SECTORS
     if data_size < MEDIA_MIN_BYTES // SECTOR:
         raise ValueError("carte trop petite : il faut au moins 8 Go pour le systeme et la partition media")
     root_start = data_start + data_size
     if root_start + e2["size"] > total_sectors:
         raise ValueError("carte trop petite pour le systeme")
-    return {"boot": (e1["start"], e1["size"]), "media": (data_start, data_size), "root": (root_start, e2["size"]), "root_orig_start": e2["start"]}
+    fs = "FAT32" if data_size * SECTOR <= FAT32_MAX_BYTES else "exFAT"   # FAT32 jusqu'a 30 Gio (Windows), exFAT au-dela
+    return {"boot": (e1["start"], e1["size"]), "media": (data_start, data_size), "root": (root_start, e2["size"]), "root_orig_start": e2["start"], "fs": fs}
 
 
 def build_mbr(sec0: bytes, e1: dict, e2: dict, plan: dict) -> bytes:
@@ -372,7 +374,7 @@ def _read_exact(src, n: int) -> bytes:
     return buf
 
 
-def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=None, media_cap: int = MEDIA_CAP_BYTES) -> dict:
+def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=None, media_cap=MEDIA_CAP_BYTES) -> dict:
     """Ecrit l'image sur `target` (disque brut ou fichier pre-dimensionne) avec la disposition a 3 partitions, puis RELIT et verifie (SHA-256 des deux zones + MBR).
     progress(pct 0..100) pendant l'ecriture. Renvoie le plan (secteurs)."""
     opener = (lambda p: lzma.LZMAFile(open(p, "rb"))) if img.suffix.lower() == ".xz" else (lambda p: open(p, "rb"))
@@ -388,7 +390,7 @@ def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=N
     mbr = build_mbr(sec0, e1, e2, plan)
     lenA = e2["start"] * SECTOR - SECTOR           # de la fin du MBR au debut de la racine d'origine (bootfs compris)
     root_off = plan["root"][0] * SECTOR
-    log(f"disposition : bootfs {plan['boot'][1] * SECTOR / 1e6:.0f} Mo | media {plan['media'][1] * SECTOR / 1073741824:.1f} Gio (FAT32) | rootfs a partir de {root_off / 1073741824:.1f} Gio")
+    log(f"disposition : bootfs {plan['boot'][1] * SECTOR / 1e6:.0f} Mo | media {plan['media'][1] * SECTOR / 1073741824:.1f} Gio ({plan['fs']}) | rootfs a partir de {root_off / 1073741824:.1f} Gio")
     hA, hB = hashlib.sha256(), hashlib.sha256()
     lenB = 0
     last = -1
@@ -574,8 +576,8 @@ def _write_card(job: dict, log) -> None:
         time.sleep(2)
     if not boot or not (Path(boot) / "cmdline.txt").is_file():
         raise RuntimeError("partition boot introuvable apres l'ecriture")
-    log("formatage de la partition media (FAT32, RECALBOXDMD)")
-    _ps(f"Get-Partition -DiskNumber {n} -PartitionNumber 3 | Format-Volume -FileSystem FAT32 -NewFileSystemLabel RECALBOXDMD -Confirm:$false | Out-Null", timeout=300)
+    log(f"formatage de la partition media ({plan['fs']}, RECALBOXDMD)")
+    _ps(f"Get-Partition -DiskNumber {n} -PartitionNumber 3 | Format-Volume -FileSystem {plan['fs']} -NewFileSystemLabel RECALBOXDMD -Confirm:$false | Out-Null", timeout=900)
     time.sleep(2)
     media = None
     for _ in range(10):

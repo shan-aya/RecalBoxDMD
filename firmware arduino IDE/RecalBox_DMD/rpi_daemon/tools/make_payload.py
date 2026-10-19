@@ -23,6 +23,7 @@ rpi = here.parent
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
 ap.add_argument("--binary")
+ap.add_argument("--reuse", help="charge utile precedente dont on reprend bin/ et lib/ (quand le Pi de build n'est pas joignable)")
 ap.add_argument("--host", default="dmdpi.local")
 ap.add_argument("--user", default="pi")
 ap.add_argument("--password-env", default="PI_PW")
@@ -33,7 +34,11 @@ out = Path(a.out)
 if out.exists():
     shutil.rmtree(out)
 (out / "bin").mkdir(parents=True)
-if a.binary:
+if a.reuse:
+    reuse = Path(a.reuse)
+    shutil.copy2(reuse / "bin" / "dmd_daemon", out / "bin" / "dmd_daemon")
+    shutil.copytree(reuse / "lib", out / "lib")
+elif a.binary:
     shutil.copy2(a.binary, out / "bin" / "dmd_daemon")
 else:
     import paramiko
