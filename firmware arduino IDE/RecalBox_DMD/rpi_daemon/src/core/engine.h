@@ -51,6 +51,7 @@ class Engine {
 
   Mode mode() const { return mode_; }
   bool inGame() const { return inGame_.load(); }
+  bool configScreenActive() const { return configActive_; }  // ecran de configuration / point d'acces affiche (boucle principale seulement)
   std::atomic<bool> &inGameFlag() { return inGame_; }  // positionne tout de suite par le thread reseau (CMD=ingame)
   bool restartRequested() const { return restart_; }   // CMD=reboot : le service doit redemarrer
   void setWifiRecoveryHook(std::function<void()> fn) { wifiRecoveryHook_ = std::move(fn); }  // CMD=wifi_recovery / bouton : point d'acces de secours

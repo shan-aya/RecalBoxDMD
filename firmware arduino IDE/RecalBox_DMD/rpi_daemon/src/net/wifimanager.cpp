@@ -191,7 +191,12 @@ void WifiManager::onConnected() {
   logf("WIFI", "connecte : %s (%s)", ni.ip.c_str(), ni.dev.c_str());
   const bool firstBootNow = cfg_.getBool("first_boot", true);
   logf("WIFI", "first_boot=%d : %s", firstBootNow ? 1 : 0, firstBootNow ? "ecran de configuration" : "affichage normal");
-  if (!firstBootNow) return;  // appareil deja configure : l'affichage normal continue
+  if (!firstBootNow) {  // appareil deja configure : on quitte l'ecran du point d'acces s'il est affiche, sinon l'affichage normal continue
+    eng_.postMain([this] {
+      if (eng_.configScreenActive()) eng_.webResume();
+    });
+    return;
+  }
   const std::string lang = i18nLang(cfg_.uiLanguage);
   const std::string ip = ni.ip.empty() ? "0.0.0.0" : ni.ip;
   const std::string main = lang == "en" ? "Configuration page" : lang == "es" ? "Pagina de configuracion" : "Page de configuration";
