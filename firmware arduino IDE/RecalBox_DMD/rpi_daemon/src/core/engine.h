@@ -76,6 +76,7 @@ class Engine {
   // --- page web (jalon 6) : les gestionnaires HTTP tournent dans d'autres threads ; tout ce qui touche l'affichage ou l'etat du moteur
   // passe par runOnMain() (execute dans la boucle principale, attend la fin, 8 s au plus)
   bool runOnMain(std::function<void()> fn);
+  void postMain(std::function<void()> fn);                // idem sans attendre (apercus de widgets, longs)
   void pumpMain();
   bool mainTaskPending();
   void reloadConfig();                                    // config.ini vient d'etre modifie : relit et applique en direct

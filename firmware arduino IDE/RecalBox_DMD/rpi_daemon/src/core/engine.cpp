@@ -234,6 +234,12 @@ bool Engine::runOnMain(std::function<void()> fn) {
   return fut.wait_for(std::chrono::seconds(8)) == std::future_status::ready;
 }
 
+void Engine::postMain(std::function<void()> fn) {
+  auto pr = std::make_shared<std::promise<void>>();
+  std::lock_guard<std::mutex> lk(mainMu_);
+  mainTasks_.emplace_back(std::move(fn), pr);
+}
+
 void Engine::pumpMain() {
   for (;;) {
     std::pair<std::function<void()>, std::shared_ptr<std::promise<void>>> task;
@@ -352,6 +358,21 @@ void Engine::clockPreview(const std::string &theme) {
         webResume();
       }
     }
+    return;
+  }
+  if (theme.size() > 1 && theme[0] == 'w') {  // apercu d'un widget du decor : une duree, puis retour a l'ecran de configuration
+    abortDeco();
+    clock_.stop();
+    closeGifAll();
+    gifOpened_ = false;
+    currentPngPath_.clear();
+    pngDrawn_ = false;
+    mode_ = Mode::BLACK;
+    d_.clearScreen();
+    logf("DECO", "apercu widget %s", theme.c_str());
+    widgets_.previewSpec(theme.substr(1));
+    mode_ = Mode::CONFIG;
+    drawConfigScreen();
     return;
   }
   clock_.setDuration(300);  // l'apercu dure jusqu'a « stop » (ou 5 minutes)

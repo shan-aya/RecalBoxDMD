@@ -504,6 +504,55 @@ void Widgets::attach(Display &d, const SdFs &fs) {
 
 void Widgets::feedRbw(const std::string &arg) { rbwParse(String(arg)); }
 
+void Widgets::previewSpec(const std::string &specIn) {
+  std::string wa = specIn, ll;
+  const size_t at = wa.find('@');
+  if (at != std::string::npos) { ll = wa.substr(at + 1); wa = wa.substr(0, at); }   // lieu affiche dans la page (brouillon non enregistre)
+  std::vector<std::string> f;
+  {
+    size_t start = 0;
+    for (int k = 0; k < 5; k++) {   // id, style, duree, themes, couleur a ; le reste (couleur b) est la 6e partie
+      const size_t c = wa.find(':', start);
+      if (c == std::string::npos) break;
+      f.push_back(wa.substr(start, c - start));
+      start = c + 1;
+    }
+    f.push_back(wa.substr(start));
+  }
+  const int wid = std::atoi(f[0].c_str());
+  const int pStyle = f.size() > 1 ? std::atoi(f[1].c_str()) : -1;
+  const int pDur = f.size() > 2 ? std::atoi(f[2].c_str()) : 0;
+  const bool hasTheme = f.size() > 4;
+  const std::string theme = f.size() > 3 ? f[3] : "";
+  const std::string lo = f.size() > 4 ? f[4] : "", lw = f.size() > 5 ? f[5] : "";
+  if (wid < 1 || wid > 10) return;
+  const uint8_t oldDur = decoDur[wid], oldAmb = decoAmbStyle;
+  const String oldQ = decoQuoteTheme;
+  if (pDur >= 1 && pDur <= 120) decoDur[wid] = (uint8_t)pDur;
+  if (wid == 4 && pStyle >= 0 && pStyle <= 8) decoAmbStyle = (uint8_t)pStyle;
+  if (wid == 7 && hasTheme) decoQuoteTheme = quoteSlugList(String(theme));
+  const int pSt = (pStyle >= 1 && pStyle <= 8) ? pStyle : 0;
+  const int32_t oldCa = decoAmbCol[pSt][0], oldCb = decoAmbCol[pSt][1];
+  if (wid == 4 && pSt > 0 && (!lo.empty() || !lw.empty())) {  // couleurs du style apercu (vide / « - » = automatique)
+    decoAmbCol[pSt][0] = hexColor(lo);
+    decoAmbCol[pSt][1] = hexColor(lw);
+  }
+  const float oldLa = decoLat, oldLo = decoLon;
+  const size_t cm = ll.find(',');
+  if (cm != std::string::npos && cm > 0 && (wid == 2 || wid == 5)) {
+    decoLat = (float)std::atof(ll.substr(0, cm).c_str());
+    decoLon = (float)std::atof(ll.substr(cm + 1).c_str());
+  }
+  decoRunWidget(wid, true);
+  decoLat = oldLa;
+  decoLon = oldLo;
+  decoDur[wid] = oldDur;
+  decoAmbStyle = oldAmb;
+  decoQuoteTheme = oldQ;
+  decoAmbCol[pSt][0] = oldCa;
+  decoAmbCol[pSt][1] = oldCb;
+}
+
 int Widgets::restoreQuotes(const std::string &lang) { return decoQuotesRestore(String(lang)); }
 
 void Widgets::setHooks(std::function<bool()> commandPending, std::function<void()> service) {
