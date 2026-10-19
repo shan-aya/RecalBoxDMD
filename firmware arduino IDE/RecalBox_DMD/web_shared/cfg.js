@@ -150,3 +150,32 @@ function cfgSaveReboot() {
   if (!n) { go(); return; }
   fetch('/save', { method: 'POST', body: b, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).then(function (r) { return r.text(); }).then(function (x) { if (x.indexOf('OK') >= 0) { wdClearAll(); setTimeout(go, 400); } else cfgMsg(x, false); }).catch(function () {});
 }
+
+/* v357 : Raspberry Pi -- /reboot repond « DAEMON » (demon relance) ou « PIREBOOT » (Pi redemarre) : on attend le retour du serveur puis une fenetre l'annonce. Sur l'ESP32 la reponse est « REBOOT » : aucun effet. */
+(function(){
+  const of=window.fetch;
+  const T={fr:{d:'Daemon redémarré avec succès',p:'Raspberry Pi redémarré avec succès',ok:'OK'},en:{d:'Daemon restarted successfully',p:'Raspberry Pi restarted successfully',ok:'OK'},es:{d:'Demonio reiniciado con éxito',p:'Raspberry Pi reiniciado con éxito',ok:'OK'}};
+  function popup(txt,ok){
+    const ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+    const bx=document.createElement('div');bx.style.cssText='background:#1a1a2e;color:#fff;border:2px solid #2d6a4f;border-radius:10px;padding:20px 24px;max-width:420px;width:100%;text-align:center;font-size:16px;font-weight:bold';
+    const m=document.createElement('div');m.textContent='\u2705 '+txt;m.style.marginBottom='14px';bx.appendChild(m);
+    const b=document.createElement('button');b.type='button';b.textContent=ok;b.style.cssText='cursor:pointer;border:0;border-radius:6px;padding:8px 22px;font-size:14px;font-weight:bold;background:#ffd146;color:#1a1a2e';b.onclick=function(){ov.remove();};
+    bx.appendChild(b);ov.appendChild(bx);document.body.appendChild(ov);setTimeout(function(){if(ov.parentNode)ov.remove();},15000);
+  }
+  function back(kind){
+    const L=T[localStorage.getItem('dmd_lang')||document.documentElement.lang]||T.fr;
+    const t0=Date.now();let down=false;
+    (function poll(){
+      of('/lang',{cache:'no-store'}).then(function(r){return r.ok;}).catch(function(){return false;}).then(function(ok){
+        if(!ok)down=true;
+        if(ok&&(down||Date.now()-t0>4000)){popup(kind==='p'?L.p:L.d,L.ok);return;}
+        if(Date.now()-t0<240000)setTimeout(poll,1500);
+      });
+    })();
+  }
+  window.fetch=function(u,o){
+    const p=of.apply(this,arguments);
+    try{if(String(u).indexOf('/reboot')===0){p.then(function(r){return r.clone().text();}).then(function(t){if(t.indexOf('PIREBOOT')===0)back('p');else if(t.indexOf('DAEMON')===0)back('d');}).catch(function(){});}}catch(e){}
+    return p;
+  };
+})();
