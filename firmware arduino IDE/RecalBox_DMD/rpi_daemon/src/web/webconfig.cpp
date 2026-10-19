@@ -11,6 +11,7 @@
 #include <map>
 #include <sstream>
 
+#include "brightsched.h"
 #include "log.h"
 #include "netutil.h"
 #include "wifimanager.h"
@@ -243,6 +244,8 @@ WebReply WebConfig::load() {
     add("clk_anim_" + std::to_string(i), colorHex(hexColor(s(("clock_anim_" + std::to_string(i)).c_str()))));
     add("clk_digit_" + std::to_string(i), colorHex(hexColor(s(("clock_digit_" + std::to_string(i)).c_str()))));
   }
+  add("bright_sched_on", fb("bright_sched_on", false));  // planificateur de luminosite
+  add("bright_sched", formatBrightSched(parseBrightSched(s("bright_sched"))));
   add("btn_enabled", fb("btn_enabled", false));
   add("btn_pin", std::to_string(cfg_.getInt("btn_pin", 21)));
   add("btn_act_short", std::to_string(cfg_.getInt("btn_act_short", 1)));
@@ -387,6 +390,8 @@ WebReply WebConfig::save(const WebRequest &r) {
     if (se && (sip.empty() || sgw.empty() || ssn.empty())) kv["wifi_static_enabled"] = "0";
   }
   if (has("bluetooth_name")) kv["bluetooth_name"] = arg("bluetooth_name");
+  if (has("bright_sched_on")) kv["BRIGHT_SCHED_ON"] = b01(arg("bright_sched_on") == "1");  // planificateur de luminosite (page Reglages / /config/brightness)
+  if (has("bright_sched")) kv["BRIGHT_SCHED"] = formatBrightSched(parseBrightSched(arg("bright_sched")));
 
   // Recalbox : liste d'IP (virgules) + cible ; l'IP active est conservee si elle reste dans la liste (rbApplyFromWeb)
   bool rbChanged = false;

@@ -1,6 +1,7 @@
 // config.h -- lecture de /config.ini (meme grammaire que loadConfig() du firmware) et ecriture de cles
 // (writeConfigFlags : on ne touche que les lignes concernees, le reste du fichier est conserve).
 #pragma once
+#include <atomic>
 #include <map>
 #include <mutex>
 #include <string>
@@ -25,6 +26,8 @@ class Config {
   std::string playlistName;     // "playlist="  (vide = aucune)
   bool playlistRandom = true;   // "random="    (!= "0")
   int screenBrightness = 120;   // 0..255, "brightness=" 0..100 converti par map(x,0,100,0,255)
+  std::atomic<int> schedBrightness{-1};  // plage du planificateur de luminosite en vigueur (0..255), -1 = aucune
+  uint8_t brightness8() const { const int s = schedBrightness.load(); return (uint8_t)(s >= 0 ? s : screenBrightness); }  // luminosite de BASE a reappliquer
   bool showInfo = true;         // "info="
   std::string uiLanguage = "fr";
 

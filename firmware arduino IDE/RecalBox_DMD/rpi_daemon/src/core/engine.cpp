@@ -7,6 +7,7 @@
 #include <random>
 
 #include "log.h"
+#include "brightsched.h"
 #include "netutil.h"
 #include "pngdecode.h"
 #include "score.h"
@@ -276,7 +277,7 @@ bool Engine::mainTaskPending() {
 // Le mode natif / Pinball / fenetre RA ne s'appliquent qu'au redemarrage, comme dans le firmware.
 void Engine::reloadConfig() {
   cfg_.refreshTyped();
-  d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+  d_.setBrightness8(cfg_.brightness8());
   playlist_.configure(cfg_.playlistName, cfg_.playlistRandom);
   clock_.configure(cfg_);
   loadDecoConfig();  // reglages du decor + widgets
@@ -288,6 +289,7 @@ void Engine::reloadConfig() {
     cmdSystem(lastSys_);  // « suivi du theme » (de)coche : le logo a l'ecran est redessine tout de suite
     d_.show();
   }
+  loadBrightSched();
   logf("WEB", "configuration relue");
   if (reloadHook_) reloadHook_();
 }
@@ -481,7 +483,7 @@ void Engine::webResume() {
   clock_.stop();
   clock_.setDuration(deco_.dur[0]);
   screenOff_ = false;
-  d_.setBrightness8((uint8_t)cfg_.screenBrightness);  // fin d'un eventuel apercu de luminosite
+  d_.setBrightness8(cfg_.brightness8());  // fin d'un eventuel apercu de luminosite
   if (zed_.native()) {  // rien a reprendre : l'ecran reste a ES, on redessine sa derniere image
     zed_.setOverlay(false);
     return;
@@ -576,14 +578,14 @@ void Engine::buttonAction(int a) {
       cfg_.writeKeys(fs_, {{"brightness", std::to_string(next)}});
       cfg_.refreshTyped();
       screenOff_ = false;
-      d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+      d_.setBrightness8(cfg_.brightness8());
       d_.show();
       logf("BTN", "luminosite -> %d%%", next);
       break;
     }
     case 5:  // ecran eteint / allume
       screenOff_ = !screenOff_;
-      d_.setBrightness8(screenOff_ ? 0 : (uint8_t)cfg_.screenBrightness);
+      d_.setBrightness8(screenOff_ ? 0 : cfg_.brightness8());
       d_.show();
       logf("BTN", "ecran %s", screenOff_ ? "eteint" : "allume");
       break;
@@ -631,12 +633,13 @@ void Engine::start() {
 
 void Engine::begin() {
   if (!sys_.loadOrBuild(fs_)) logf("CACHE", "systems_cache.dat absent et /systems introuvable : tous les systemes seront « inconnus »");
-  d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+  d_.setBrightness8(cfg_.brightness8());
   playlist_.configure(cfg_.playlistName, cfg_.playlistRandom);
   clock_.attach(d_);
   clock_.configure(cfg_);
   zed_.configure();
   themes_.begin(cfg_, fs_);
+  loadBrightSched();
   themeSeen_ = tctl_.version.load();
   loadDecoConfig();
   decoLastMs_ = nowMs();
@@ -985,7 +988,7 @@ void Engine::handle(const std::string &cmd, const std::string &arg) {
     const int pct = std::atoi(arg.c_str());  // toInt() d'Arduino : texte invalide = 0
     if (pct >= 0 && pct <= 100) {
       cfg_.screenBrightness = pct * 255 / 100;  // map(pct,0,100,0,255)
-      d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+      d_.setBrightness8(cfg_.brightness8());
       logf("CMD", "brightness -> %d%%", pct);
     } else {
       logf("CMD", "brightness ignoree (valeur hors 0-100: %s)", arg.c_str());
@@ -997,7 +1000,7 @@ void Engine::handle(const std::string &cmd, const std::string &arg) {
     const int newPct = std::max(0, std::min(100, curPct + delta));
     if (newPct != curPct) {
       cfg_.screenBrightness = newPct * 255 / 100;
-      d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+      d_.setBrightness8(cfg_.brightness8());
       cfg_.writeKeys(fs_, {{"brightness", std::to_string(newPct)}});
       logf("CMD", "brightness %+d%% -> %d%% (sauvegarde config.ini)", delta, newPct);
     } else {
@@ -1268,7 +1271,40 @@ void Engine::cmdGame(const std::string &arg) {
 
 // ------------------------------------------------------------------ boucle
 
+// ------------------------------------------------------------------ planificateur de luminosite (BRIGHT_SCHED_ON / BRIGHT_SCHED)
+void Engine::loadBrightSched() {
+  bs_ = parseBrightSched(cfg_.get("bright_sched"));
+  bsOn_ = cfg_.getBool("bright_sched_on", false) && !bs_.empty();
+  bsLastSlot_ = -2;
+  bsLastMs_ = 0;
+  if (!bsOn_ && cfg_.schedBrightness.load() >= 0) {  // planificateur coupe : retour a la luminosite de base
+    cfg_.schedBrightness = -1;
+    d_.setBrightness8(cfg_.brightness8());
+    if (mode_ != Mode::ZEDMD) d_.show();
+  }
+  logf("BRIGHT", "planificateur %s (%d plage(s))", bsOn_ ? "actif" : "inactif", (int)bs_.size());
+}
+
+void Engine::tickBrightSched(uint64_t now) {
+  if (!bsOn_) return;
+  if (bsLastMs_ != 0 && now - bsLastMs_ < 15000) return;
+  bsLastMs_ = now ? now : 1;
+  const time_t t = time(nullptr);
+  struct tm lt;
+  localtime_r(&t, &lt);
+  if (lt.tm_year <= 100) return;  // heure inconnue (NTP pas encore synchronise)
+  const int slot = brightSlotAt(bs_, lt.tm_hour * 60 + lt.tm_min);
+  if (slot < 0 || slot == bsLastSlot_) return;
+  bsLastSlot_ = slot;
+  const int pct = bs_[(size_t)slot].second;
+  cfg_.schedBrightness = (pct * 255 + 50) / 100;
+  d_.setBrightness8((uint8_t)cfg_.schedBrightness.load());
+  if (mode_ != Mode::ZEDMD) d_.show();
+  logf("BRIGHT", "plage %d/%d : %d %%%s", slot + 1, (int)bs_.size(), pct, pct == 0 ? " (ecran eteint)" : "");
+}
+
 void Engine::tick() {
+  tickBrightSched(nowMs());
   if (zed_.enabled()) {
     switch (zed_.poll(nowMs())) {
       case ZeDmd::Event::ENTERED:  // le 1er datagramme ZeDMD valide prend l'ecran : tout le reste est suspendu

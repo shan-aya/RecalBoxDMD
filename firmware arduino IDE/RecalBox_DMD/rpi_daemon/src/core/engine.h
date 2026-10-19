@@ -16,6 +16,7 @@
 #include <utility>
 #include <vector>
 
+#include "brightsched.h"
 #include "clock.h"
 #include "config.h"
 #include "display.h"
@@ -81,6 +82,7 @@ class Engine {
   void postMain(std::function<void()> fn);                // idem sans attendre (apercus de widgets, longs)
   void pumpMain();
   bool mainTaskPending();
+  void loadBrightSched();                                  // BRIGHT_SCHED* relus (demarrage, rechargement de config.ini)
   void reloadConfig();                                    // config.ini vient d'etre modifie : relit et applique en direct
   void webPause(const std::string &msg, uint16_t color);  // « ecran de configuration » : titre + message (page web ouverte / enregistrement)
   void webResume();                                       // « Reprendre DMD » : retour a l'affichage normal
@@ -162,6 +164,11 @@ class Engine {
   std::atomic<bool> inGame_{false};
   bool restart_ = false;
   std::function<void()> wifiRecoveryHook_, reloadHook_;
+  BrightSlots bs_;                                         // planificateur de luminosite : plages triees
+  bool bsOn_ = false;
+  int bsLastSlot_ = -2;
+  uint64_t bsLastMs_ = 0;
+  void tickBrightSched(uint64_t now);
   bool screenOff_ = false;                                 // action 5 du bouton : ecran eteint (luminosite 0), rien n'est ecrit dans config.ini
   uint64_t infoUntilMs_ = 0;                               // action 6 : ecran d'information affiche jusqu'a cette date
   std::mutex mainMu_;

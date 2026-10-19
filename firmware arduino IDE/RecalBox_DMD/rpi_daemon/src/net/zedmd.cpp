@@ -305,7 +305,7 @@ void ZeDmd::leave() {
   raWindowActive_ = false;
   carryActive_ = false;
   d_.clearScreen();
-  d_.setBrightness8((uint8_t)cfg_.screenBrightness);  // le flux a pu changer la luminosite (cmd 22)
+  d_.setBrightness8(cfg_.brightness8());  // le flux a pu changer la luminosite (cmd 22)
   d_.show();
 }
 
