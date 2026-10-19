@@ -197,13 +197,8 @@ void WifiManager::onConnected() {
     });
     return;
   }
-  const std::string lang = i18nLang(cfg_.uiLanguage);
-  const std::string ip = ni.ip.empty() ? "0.0.0.0" : ni.ip;
-  const std::string main = lang == "en" ? "Configuration page" : lang == "es" ? "Pagina de configuracion" : "Page de configuration";
-  const std::string sub = trOpenUrl(lang, ip);
-  const int white = (int)sub.size() - (int)ip.size();
-  // premier demarrage : « Page de configuration » + adresse de la page (vert, adresse en blanc), jusqu'au premier /save valide
-  eng_.postMain([this, main, sub, white] { eng_.configScreen(main, sub, 0x07E0, white); });
+  // premier demarrage : « Page de configuration » + adresse de la page, jusqu'au premier /save valide
+  eng_.postMain([this] { eng_.showFirstBootScreen(); });
 }
 
 // ------------------------------------------------------------------------------------------------------------------ points d'acces

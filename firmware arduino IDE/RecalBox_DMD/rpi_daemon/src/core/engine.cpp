@@ -441,7 +441,29 @@ void Engine::webPage(const std::string &url) {
   webPause(url, 0xFFE0);
 }
 
+void Engine::showFirstBootScreen() {
+  const std::string lang = (cfg_.uiLanguage == "en" || cfg_.uiLanguage == "es") ? cfg_.uiLanguage : "fr";
+  const std::string main = lang == "en" ? "Configuration page" : lang == "es" ? "Pagina de configuracion" : "Page de configuration";
+  const NetInfo ni = netInfo();
+  std::string sub;
+  int white = -1;
+  if (ni.ip.empty()) {
+    sub = lang == "en" ? "Connecting to network..." : lang == "es" ? "Conectando a la red..." : "Connexion au reseau...";
+  } else {
+    const std::string pre = lang == "en" ? "Open http://" : lang == "es" ? "Abrir http://" : "Ouvrir http://";
+    sub = pre + ni.ip;
+    white = (int)pre.size();
+  }
+  configScreen(main, sub, 0x07E0, white);
+}
+
 void Engine::webResume() {
+  // premier demarrage : l'affichage normal ne reprend qu'apres une sauvegarde conforme (first_boot passe a 0 dans /save)
+  if (cfg_.getBool("first_boot", true) && !zed_.native()) {
+    logf("WEB", "premier demarrage : reprise refusee, l'ecran de configuration reste affiche jusqu'a une sauvegarde valide");
+    showFirstBootScreen();
+    return;
+  }
   logf("WEB", "DMD reprise -> retour a l'affichage normal");
   configActive_ = false;
   clock_.stop();
@@ -585,6 +607,10 @@ void Engine::start() {
   if (zed_.native()) {  // mode natif : pas de playlist, l'ecran appartient au flux d'EmulationStation
     zed_.enterFromBoot(nowMs());
     mode_ = Mode::ZEDMD;
+    return;
+  }
+  if (cfg_.getBool("first_boot", true)) {  // premier demarrage : ecran de configuration, pas de playlist (needWebConfigMode du firmware)
+    showFirstBootScreen();
     return;
   }
   resumePlaylist();
