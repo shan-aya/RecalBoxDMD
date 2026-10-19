@@ -37,7 +37,6 @@ class WebConfig {
   UdpServer &udp_;
   WebServer &web_;
   std::string webDir_;
-  std::atomic<uint64_t> lastSaveOkMs_{0};  // fin du dernier /save reussi (pour distinguer « en cours » de « enregistre » sur le DMD)
   struct PlGen;
   std::shared_ptr<PlGen> gen_;
 };

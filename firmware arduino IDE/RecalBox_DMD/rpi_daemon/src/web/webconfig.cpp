@@ -604,7 +604,6 @@ WebReply WebConfig::save(const WebRequest &r) {
     udp_.sendHello();
   }
   udp_.sendFeatures();  // diffuse le nouveau reglage aux scripts de la Recalbox
-  lastSaveOkMs_ = nowMs();
   logf("WEB", "config.ini enregistre (%zu cles)", kv.size());
   WebReply okr;
   okr.body = "OK" + note;
@@ -686,14 +685,8 @@ void WebConfig::registerRoutes() {
     WebReply out;
     if (!r.has("msg")) { out.status = 400; out.body = "ERR: missing msg"; return out; }
     const std::string c = r.arg("color");
-    uint16_t color = c == "1" ? 0x07E0 : c == "2" ? 0xF800 : 0xFFFF;
-    std::string msg = r.arg("msg");
-    // la page affiche « Enregistrement... » avant ET apres un enregistrement reussi (meme texte) : sur le DMD, un enregistrement termine
-    // depuis moins de 5 s devient « Enregistre » en vert, pour qu'on voie que c'est fini
-    if ((msg == "Enregistrement..." || msg == "Saving..." || msg == "Guardando...") && nowMs() - lastSaveOkMs_.load() < 5000) {
-      msg = msg == "Saving..." ? "Saved" : msg == "Guardando..." ? "Guardado" : "Enregistre";
-      color = 0x07E0;
-    }
+    const uint16_t color = c == "1" ? 0x07E0 : c == "2" ? 0xF800 : 0xFFFF;
+    const std::string msg = r.arg("msg");
     eng_.runOnMain([&] { eng_.webPause(msg, color); });
     out.body = "OK";
     return out;

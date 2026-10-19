@@ -297,6 +297,7 @@ void Engine::drawConfigScreen() {
 void Engine::webPause(const std::string &msg, uint16_t color) {
   cfgSubMsg_ = msg;
   cfgSubColor_ = color;
+  cfgSubSetMs_ = nowMs();
   configActive_ = true;
   logf("WEB", "DMD pause : %s", msg.c_str());
   if (zed_.native()) {  // le flux d'ES continue d'etre decode mais n'est plus dessine ; le message apparait par-dessus
@@ -316,11 +317,15 @@ void Engine::webPause(const std::string &msg, uint16_t color) {
 
 void Engine::webOpen(const std::string &msg, const std::string &ip) {
   cfgMainMsg_ = "WEB DMD CONFIG";
-  webPause(msg + " " + ip, 0xFFFF);
+  cfgPersistentSub_ = msg + " " + ip;
+  cfgPersistentColor_ = 0xFFFF;
+  webPause(cfgPersistentSub_, 0xFFFF);
 }
 
 void Engine::webPage(const std::string &url) {
   cfgMainMsg_ = "WEB DMD CONFIG";
+  cfgPersistentSub_ = url;
+  cfgPersistentColor_ = 0xFFE0;
   webPause(url, 0xFFE0);
 }
 
@@ -1055,7 +1060,14 @@ void Engine::tick() {
   }
   if (tctl_.version.load() != themeSeen_) applyThemeControl();
   pumpRbw();  // donnees des widgets Recalbox recues par UDP
-  if (mode_ == Mode::ZEDMD) return;
+  if (mode_ == Mode::ZEDMD) {
+    // mode natif : un message de la page web ne suspend le flux d'ES que 15 s (nativeOverlayMs du firmware), puis l'image d'ES revient
+    if (configActive_ && zed_.native() && cfgSubSetMs_ != 0 && nowMs() - cfgSubSetMs_ > 15000) {
+      configActive_ = false;
+      zed_.setOverlay(false);
+    }
+    return;
+  }
   if (requestNextGif_) {
     requestNextGif_ = false;
     openNextGif();
@@ -1141,6 +1153,14 @@ void Engine::tick() {
       }
       break;
     case Mode::CONFIG:  // page de configuration ouverte : rien ne bouge tant que « Reprendre DMD » n'est pas demande
+      // un message transitoire (« Enregistrement... ») expire apres 5 s : retour a l'adresse de la page (comme le firmware, SD_OP_SUBMSG_EXPIRE_MS)
+      if (cfgSubSetMs_ != 0 && !cfgPersistentSub_.empty() && cfgSubMsg_ != cfgPersistentSub_ && now - cfgSubSetMs_ > 5000) {
+        cfgSubMsg_ = cfgPersistentSub_;
+        cfgSubColor_ = cfgPersistentColor_;
+        cfgSubSetMs_ = now;
+        logf("WEB", "message transitoire expire : retour a l'adresse de la page");
+        drawConfigScreen();
+      }
       break;
     case Mode::BLACK:
     default:

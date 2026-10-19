@@ -156,6 +156,9 @@ class Engine {
   bool configActive_ = false;                              // ecran de configuration affiche (page web)
   std::string cfgMainMsg_ = "WEB DMD CONFIG", cfgSubMsg_;
   uint16_t cfgSubColor_ = 0xFFFF;
+  std::string cfgPersistentSub_;                           // adresse de la page (reste affichee) ; les messages transitoires expirent apres 5 s
+  uint16_t cfgPersistentColor_ = 0xFFE0;
+  uint64_t cfgSubSetMs_ = 0;
   void drawConfigScreen();
   ZedControl zctl_;
   ZeDmd zed_;
