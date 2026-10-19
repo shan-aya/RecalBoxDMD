@@ -5404,6 +5404,84 @@ uint32_t decoEvDate[DECO_EV_COUNT] = {0};   // AAAAMMJJ, 0 = vide
 uint8_t  decoEvYearly[DECO_EV_COUNT] = {0};  // 1 = chaque annee
 uint8_t  decoEvOn[DECO_EV_COUNT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};   // v353 -- 0 = desactive (nom et date conserves)
 uint8_t  decoAmbStyle = 0;                // v274 -- 0 = aleatoire, 1 plasma, 2 pluie, 3 etoiles, 4 vie
+// ============================================================================================================================
+// v357 -- PLANIFICATEUR DE LUMINOSITE : jusqu'a 8 plages « HH:MM=POURCENT » (0 % = ecran eteint), config.ini BRIGHT_SCHED_ON / BRIGHT_SCHED.
+// Chaque plage vaut de son heure jusqu'a la suivante (la derniere court jusqu'a la premiere du lendemain). Appliquee SEULEMENT au changement de
+// plage (verification toutes les 15 s) : un reglage manuel (page, bouton, commande) reste valable jusqu'a la plage suivante. Rien n'est ecrit sur
+// la SD (luminosite de base inchangee) ; l'heure est celle du fuseau de l'horloge (NTP) ; sans heure valide rien n'est applique.
+// ============================================================================================================================
+bool   brightSchedOn  = false;
+String brightSchedStr = "";
+static uint8_t       g_bsN = 0;
+static uint16_t      g_bsMin[8];
+static uint8_t       g_bsPct[8];
+static int           g_bsLastSlot = -2;
+static bool          g_bsActive = false;       // une plage est appliquee : sert de base quand la luminosite est reappliquee (fin d'apercu)
+static uint8_t       g_bsVal = 255;
+static unsigned long g_bsLastCheck = 0;
+void brightSchedSet(const String &in)
+{
+  uint16_t m[8]; uint8_t p[8]; uint8_t n = 0;
+  int pos = 0;
+  while (pos < (int)in.length() && n < 8)
+  {
+    int c = in.indexOf(',', pos);
+    String tok = in.substring(pos, c < 0 ? in.length() : c);
+    pos = (c < 0) ? (int)in.length() : c + 1;
+    tok.trim();
+    if (tok.length() < 7 || tok.charAt(2) != ':' || tok.charAt(5) != '=') continue;
+    const int hh = tok.substring(0, 2).toInt(), mm = tok.substring(3, 5).toInt(), pc = tok.substring(6).toInt();
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59 || pc < 0 || pc > 100) continue;
+    const uint16_t mi = (uint16_t)(hh * 60 + mm);
+    bool dup = false;
+    for (uint8_t i = 0; i < n; i++) if (m[i] == mi) dup = true;
+    if (dup) continue;
+    m[n] = mi; p[n] = (uint8_t)pc; n++;
+  }
+  for (uint8_t i = 1; i < n; i++)   // tri par heure (insertion)
+  {
+    const uint16_t km = m[i]; const uint8_t kp = p[i]; int j = (int)i - 1;
+    while (j >= 0 && m[j] > km) { m[j + 1] = m[j]; p[j + 1] = p[j]; j--; }
+    m[j + 1] = km; p[j + 1] = kp;
+  }
+  g_bsN = n;
+  String s;
+  for (uint8_t i = 0; i < n; i++)
+  {
+    g_bsMin[i] = m[i]; g_bsPct[i] = p[i];
+    char b[14]; snprintf(b, sizeof(b), "%02u:%02u=%u", (unsigned)(m[i] / 60), (unsigned)(m[i] % 60), (unsigned)p[i]);
+    if (i) s += ',';
+    s += b;
+  }
+  brightSchedStr = s;
+}
+void brightSchedReapply()
+{
+  g_bsLastSlot = -2; g_bsLastCheck = 0;
+  if ((!brightSchedOn || g_bsN == 0) && g_bsActive)   // planificateur coupe : retour a la luminosite de base
+  {
+    g_bsActive = false;
+    if (display) display->setBrightness8(screenBrightness);
+  }
+}
+static void brightSchedTick()
+{
+  if (!brightSchedOn || g_bsN == 0 || !display) return;
+  const unsigned long nowMs = millis();
+  if (g_bsLastCheck != 0 && nowMs - g_bsLastCheck < 15000UL) return;
+  g_bsLastCheck = nowMs ? nowMs : 1;
+  time_t t; time(&t); struct tm lt; localtime_r(&t, &lt);
+  if (lt.tm_year <= 100) return;                       // heure inconnue (NTP pas encore synchronise)
+  const int cur = lt.tm_hour * 60 + lt.tm_min;
+  int slot = -1;
+  for (int i = 0; i < (int)g_bsN; i++) if ((int)g_bsMin[i] <= cur) slot = i;
+  if (slot < 0) slot = (int)g_bsN - 1;                 // avant la 1re plage du jour : celle de la veille
+  if (slot == g_bsLastSlot) return;
+  g_bsLastSlot = slot; g_bsActive = true;
+  g_bsVal = (uint8_t)(((int)g_bsPct[slot] * 255 + 50) / 100);
+  display->setBrightness8(g_bsVal);
+  Serial.println("[BRIGHT] plage " + String(slot + 1) + "/" + String(g_bsN) + " : " + String(g_bsPct[slot]) + " %" + (g_bsPct[slot] == 0 ? " (ecran eteint)" : ""));
+}
 bool   btnEnabled   = false;
 int    btnPin       = 21;       // brochage RetroPixelLED-Lite : bouton entre GPIO 21 et GND
 int    btnActShort  = 1;        // 1 = GIF suivant
@@ -7706,7 +7784,7 @@ void webDmdSetMainMsg(const String &msg)
 
 void webDmdResume()
 {
-  if (display) display->setBrightness8(screenBrightness);   // v352 : fin d'un eventuel apercu de luminosite (le reglage reel n'a jamais ete modifie)
+  if (display) display->setBrightness8(g_bsActive ? g_bsVal : screenBrightness);   // v352 : fin d'un eventuel apercu de luminosite (v357 : base = plage du planificateur si active)
   // Ne redemarre plus l'ESP32 : on quitte simplement le mode config (les
   // ecrans/handlers HTTP restent actifs) et on reprend l'affichage normal.
   // g_sdOpInProgress doit etre remis a false explicitement ici -- avant, un
@@ -12572,6 +12650,8 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
           }
         }
         // v265 -- bouton physique
+        else if(line.startsWith("BRIGHT_SCHED_ON="))brightSchedOn=(line.substring(line.indexOf('=')+1).toInt()!=0);   // v357
+        else if(line.startsWith("BRIGHT_SCHED=")){String v=line.substring(line.indexOf('=')+1);v.trim();brightSchedSet(v);}
         else if(line.startsWith("BTN_ENABLED="))btnEnabled=(line.substring(line.indexOf('=')+1).toInt()!=0);
         else if(line.startsWith("BTN_PIN=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s==0||s==21||s==2||(s>=34&&s<=39))btnPin=s;}   // pins libres seulement (HUB75/SD exclues)
         else if(line.startsWith("BTN_ACT_SHORT=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=0&&s<=BTN_ACT_MAX)btnActShort=s;}
@@ -15597,6 +15677,7 @@ void loop()
   playlistGenStep();
   handleWebConfig(); maintainWiFi(); maintainApRecovery();
   pollPhysicalButton();   // v265 -- bouton physique (sortie immediate si desactive)
+  brightSchedTick();      // v357 -- planificateur de luminosite (sortie immediate si desactive)
   decoStatsService();     // v281 -- ecriture differee des statistiques (jamais pendant une partie)
   // Alerte "No wifi, No Recalbox" (2026-08-05, demande utilisateur) --
   // repli ici pour le cas ou la demande (g_noWifiRecalboxPending, posee

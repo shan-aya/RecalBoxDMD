@@ -45,7 +45,7 @@ def to_c_array(data: bytes, name: str) -> str:
 
 
 # v266 -- budget de poids (gzip) des pages ajoutees : le build echoue au-dela (les pages existantes ne sont pas concernees)
-PAGE_BUDGET_GZ = {"WEB_CONFIG_BUTTON_HTML": 12288, "WEB_CONFIG_DECO_HTML": 12288, "WEB_CONFIG_PLACE_HTML": 12288, "WEB_CONFIG_EVENTS_HTML": 12288, "WEB_CONFIG_QUOTES_HTML": 12288, "WEB_CONFIG_CLOCKCOLORS_HTML": 12288}
+PAGE_BUDGET_GZ = {"WEB_CONFIG_SETTINGS_HTML": 12288, "WEB_CONFIG_BRIGHT_HTML": 12288, "WEB_CONFIG_BUTTON_HTML": 12288, "WEB_CONFIG_DECO_HTML": 12288, "WEB_CONFIG_PLACE_HTML": 12288, "WEB_CONFIG_EVENTS_HTML": 12288, "WEB_CONFIG_QUOTES_HTML": 12288, "WEB_CONFIG_CLOCKCOLORS_HTML": 12288}
 
 page_names = [
     "WEB_CONFIG_MENU_HTML",
@@ -61,6 +61,7 @@ page_names = [
     "WEB_CONFIG_QUOTES_HTML",   # v283 -- citations (themes)
     "WEB_CONFIG_CLOCKCOLORS_HTML",   # v294 -- couleurs des horloges
     "WEB_CONFIG_MEDIA_HTML",
+    "WEB_CONFIG_BRIGHT_HTML",   # v357 -- planificateur de luminosite
     "WEB_CONFIG_AP_HTML",
 ]
 
