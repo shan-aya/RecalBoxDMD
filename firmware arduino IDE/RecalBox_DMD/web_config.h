@@ -1307,7 +1307,7 @@ body{position:relative}
 <h2 data-i18n="sec_display">&#x1F4A1; Affichage</h2>
 <div class="row"><label for="brightness" data-i18n="lbl_brightness">Luminosit&eacute; (%)</label><input id="brightness" type="range" min="0" max="100" value="50" oninput="onBrightnessInput(this)" onchange="sendBrightness(this.value,true)"><span id="bval" style="margin-left:8px;color:#ffd146;min-width:24px">50</span></div>
 <div class="desc" data-i18n="desc_brightness_live" style="text-align:center;margin-left:150px;margin-top:-4px">&#x1F4A1; Aper&ccedil;u appliqu&eacute; en direct sur l'&eacute;cran DMD.</div>
-<div class="row"><label data-i18n="bs_label">Planificateur</label><a class="hbtn" href="/config/brightness" onclick="showPageLoadingOverlay()" data-i18n="bs_open" style="text-decoration:none">Configurer</a><span style="margin-left:14px"><input id="bright_sched_on" type="checkbox"> <span data-i18n="bs_on">Activer</span></span></div>
+<div class="row"><label data-i18n="bs_label">Planificateur</label><a class="hbtn" href="/config/brightness" onclick="showPageLoadingOverlay()" data-i18n="bs_open" style="background:#0f3460;color:#eee;text-decoration:none">Configurer</a><span style="margin-left:14px"><input id="bright_sched_on" type="checkbox"> <span data-i18n="bs_on">Activer</span></span></div>
 <div class="row"><label data-i18n="lbl_silent_boot">D&eacute;marrage silencieux</label><span class="featinfo" onmouseenter="showFeatInfo('silent_boot')" onmouseleave="closeFeatInfo()">?</span><input id="silent_boot" type="checkbox"></div>
 <!-- Option Pinball (VPX) : SANS redemarrage du DMD au lancement d'une table (mode en place, depuis firmware v217) ; seul l'activation de l'option demande un redemarrage (setupVpinballDmd() ne s'execute qu'au boot). Sortie : fin de partie (endgame) ou 5 s sans image. v230 : cocher l'option = AUTORISE le script Recalbox dmd_vpx_config a modifier VPinballX-configgen.ini (la bulle "?" l'annonce en FR/EN/ES) ; l'etat est envoye a la Recalbox dans FEATURES (vpinball_dmd=0|1). -->
 <div class="row"><label data-i18n="lbl_vpinball">Mode Pinball (VPX)</label><span class="featinfo" onmouseenter="showFeatInfo('vpinball')" onmouseleave="closeFeatInfo()">?</span><input id="feat_vpinball_dmd" type="checkbox"></div>
@@ -3118,21 +3118,22 @@ body{position:relative}
 <div class="section">
 <div id="bsRows"></div>
 <div id="bsEmpty" class="hint" data-i18n="empty" style="margin:8px 0"></div>
-<div class="btn-row"><button type="button" class="btn" id="bsAdd" onclick="addSlot()" data-i18n="add">+ Ajouter une plage</button></div>
+<div class="btn-row"><button type="button" class="btn btn-resume" id="bsAdd" onclick="addSlot()" data-i18n="add">+ Ajouter une plage</button></div>
 <div id="bsState" class="hint"></div>
 </div>
 <div class="btn-row">
 <button type="submit" class="btn btn-save" data-i18n="btn_save">&#x1F4BE; Enregistrer</button>
-<a class="btn" href="/config/settings" onclick="showPageLoadingOverlay()" data-i18n="back" style="text-decoration:none">&larr; R&eacute;glages</a>
+<a class="btn btn-del" href="/config/settings" onclick="showPageLoadingOverlay()" data-i18n="back" style="text-decoration:none">&larr; R&eacute;glages</a>
+<button type="button" class="btn btn-resume" onclick="dmdResume()" data-i18n="btn_resume">&#x25B6; Reprendre DMD</button>
 </div>
 </form>
 <div id="msg" class="msg"></div>
 <script>
 const HELP_I18N=window.CFG_HELP;
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Luminosité',h1:'Planificateur de luminosité',intro:'Chaque plage s\'applique à partir de son heure, jusqu\'à la plage suivante (la dernière court jusqu\'à la première du lendemain). 0 % éteint l\'écran. L\'heure est celle du fuseau réglé dans Horloge. Un réglage manuel de la luminosité reste valable jusqu\'à la plage suivante.',empty:'Aucune plage : la luminosité reste celle de la page Réglages.',add:'+ Ajouter une plage',back:'← Réglages',on:'Planificateur activé.',off:'Planificateur désactivé : cochez « Activer » dans Réglages.',max:'8 plages au maximum.',dup:'Deux plages ont la même heure.',off0:'éteint',...HELP_I18N.fr},
-en:{title:'RecalBox DMD - Brightness',h1:'Brightness scheduler',intro:'Each slot applies from its time until the next slot (the last one runs until the first of the next day). 0 % turns the screen off. Time uses the timezone set in Clock. A manual brightness change stays until the next slot.',empty:'No slot: brightness stays as set in Settings.',add:'+ Add a slot',back:'← Settings',on:'Scheduler enabled.',off:'Scheduler disabled: tick “Enable” in Settings.',max:'8 slots maximum.',dup:'Two slots have the same time.',off0:'off',...HELP_I18N.en},
-es:{title:'RecalBox DMD - Brillo',h1:'Programador de brillo',intro:'Cada tramo se aplica desde su hora hasta el siguiente (el último dura hasta el primero del día siguiente). 0 % apaga la pantalla. La hora usa la zona horaria de Reloj. Un cambio manual de brillo dura hasta el siguiente tramo.',empty:'Ningún tramo: el brillo es el de Ajustes.',add:'+ Añadir un tramo',back:'← Ajustes',on:'Programador activado.',off:'Programador desactivado: marque « Activar » en Ajustes.',max:'8 tramos como máximo.',dup:'Dos tramos tienen la misma hora.',off0:'apagado',...HELP_I18N.es}
+fr:{title:'RecalBox DMD - Luminosité',h1:'Planificateur de luminosité',intro:'Chaque plage s\'applique à partir de son heure, jusqu\'à la plage suivante (la dernière court jusqu\'à la première du lendemain). 0 % éteint l\'écran. L\'heure est celle du fuseau réglé dans Horloge. Un réglage manuel de la luminosité reste valable jusqu\'à la plage suivante.',empty:'Aucune plage : la luminosité reste celle de la page Réglages.',add:'+ Ajouter une plage',back:'← Réglages',on:'Planificateur activé.',off:'Planificateur désactivé : cochez « Activer » dans Réglages.',max:'24 plages au maximum.',dup:'Deux plages ont la même heure.',off0:'éteint',...HELP_I18N.fr},
+en:{title:'RecalBox DMD - Brightness',h1:'Brightness scheduler',intro:'Each slot applies from its time until the next slot (the last one runs until the first of the next day). 0 % turns the screen off. Time uses the timezone set in Clock. A manual brightness change stays until the next slot.',empty:'No slot: brightness stays as set in Settings.',add:'+ Add a slot',back:'← Settings',on:'Scheduler enabled.',off:'Scheduler disabled: tick “Enable” in Settings.',max:'24 slots maximum.',dup:'Two slots have the same time.',off0:'off',...HELP_I18N.en},
+es:{title:'RecalBox DMD - Brillo',h1:'Programador de brillo',intro:'Cada tramo se aplica desde su hora hasta el siguiente (el último dura hasta el primero del día siguiente). 0 % apaga la pantalla. La hora usa la zona horaria de Reloj. Un cambio manual de brillo dura hasta el siguiente tramo.',empty:'Ningún tramo: el brillo es el de Ajustes.',add:'+ Añadir un tramo',back:'← Ajustes',on:'Programador activado.',off:'Programador desactivado: marque « Activar » en Ajustes.',max:'24 tramos como máximo.',dup:'Dos tramos tienen la misma hora.',off0:'apagado',...HELP_I18N.es}
 };
 
 let currentLang='fr';
@@ -3205,9 +3206,9 @@ function renderRows(){
     r.appendChild(ti);r.appendChild(rg);r.appendChild(v);r.appendChild(x);box.appendChild(r);
   });
   document.getElementById('bsEmpty').style.display=SLOTS.length?'none':'';
-  document.getElementById('bsAdd').style.display=SLOTS.length>=8?'none':'';
+  document.getElementById('bsAdd').style.display=SLOTS.length>=24?'none':'';
 }
-function addSlot(){if(SLOTS.length>=8){showMsgLocal(tr('max'),false);return;}
+function addSlot(){if(SLOTS.length>=24){showMsgLocal(tr('max'),false);return;}
   const used=SLOTS.map(function(s){return s.t;});let h=8;while(h<32&&used.indexOf(('0'+(h%24)).slice(-2)+':00')>=0)h++;
   SLOTS.push({t:('0'+(h%24)).slice(-2)+':00',p:100});_formDirty=true;renderRows();}
 function parseSlots(s){const o=[];(s||'').split(',').forEach(function(x){const m=/^(\d\d):(\d\d)=(\d+)$/.exec(x.trim());if(m)o.push({t:m[1]+':'+m[2],p:Math.min(100,Number(m[3]))});});o.sort(function(a,b){return a.t<b.t?-1:1;});return o;}
