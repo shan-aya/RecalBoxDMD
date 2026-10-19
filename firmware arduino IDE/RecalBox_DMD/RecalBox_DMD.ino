@@ -5405,7 +5405,7 @@ uint8_t  decoEvYearly[DECO_EV_COUNT] = {0};  // 1 = chaque annee
 uint8_t  decoEvOn[DECO_EV_COUNT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};   // v353 -- 0 = desactive (nom et date conserves)
 uint8_t  decoAmbStyle = 0;                // v274 -- 0 = aleatoire, 1 plasma, 2 pluie, 3 etoiles, 4 vie
 // ============================================================================================================================
-// v357 -- PLANIFICATEUR DE LUMINOSITE : jusqu'a 8 plages « HH:MM=POURCENT » (0 % = ecran eteint), config.ini BRIGHT_SCHED_ON / BRIGHT_SCHED.
+// v357 -- PLANIFICATEUR DE LUMINOSITE : jusqu'a 24 plages (une par heure) « HH:MM=POURCENT » (0 % = ecran eteint), config.ini BRIGHT_SCHED_ON / BRIGHT_SCHED.
 // Chaque plage vaut de son heure jusqu'a la suivante (la derniere court jusqu'a la premiere du lendemain). Appliquee SEULEMENT au changement de
 // plage (verification toutes les 15 s) : un reglage manuel (page, bouton, commande) reste valable jusqu'a la plage suivante. Rien n'est ecrit sur
 // la SD (luminosite de base inchangee) ; l'heure est celle du fuseau de l'horloge (NTP) ; sans heure valide rien n'est applique.
@@ -5413,17 +5413,17 @@ uint8_t  decoAmbStyle = 0;                // v274 -- 0 = aleatoire, 1 plasma, 2 
 bool   brightSchedOn  = false;
 String brightSchedStr = "";
 static uint8_t       g_bsN = 0;
-static uint16_t      g_bsMin[8];
-static uint8_t       g_bsPct[8];
+static uint16_t      g_bsMin[24];
+static uint8_t       g_bsPct[24];
 static int           g_bsLastSlot = -2;
 static bool          g_bsActive = false;       // une plage est appliquee : sert de base quand la luminosite est reappliquee (fin d'apercu)
 static uint8_t       g_bsVal = 255;
 static unsigned long g_bsLastCheck = 0;
 void brightSchedSet(const String &in)
 {
-  uint16_t m[8]; uint8_t p[8]; uint8_t n = 0;
+  uint16_t m[24]; uint8_t p[24]; uint8_t n = 0;
   int pos = 0;
-  while (pos < (int)in.length() && n < 8)
+  while (pos < (int)in.length() && n < 24)
   {
     int c = in.indexOf(',', pos);
     String tok = in.substring(pos, c < 0 ? in.length() : c);
