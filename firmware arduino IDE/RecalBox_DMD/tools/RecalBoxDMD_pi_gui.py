@@ -35,7 +35,7 @@ T = {
         "need_disk": "Choisissez la carte SD à écrire.", "bad_host": "Nom du Pi invalide (minuscules, chiffres et tirets).",
         "bad_user": "Utilisateur invalide (minuscules, chiffres, - et _).",
         "confirm16": "ATTENTION : tout le contenu de la carte suivante va être EFFACÉ.\n\n{disk}\n\nConfirmez-vous que c'est bien la carte du Raspberry Pi ?",
-        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "content_none": "Aucun fichier à copier dans ce dossier (systems, gifs, playlists, widgets).", "log_no_content": "Contenu : rien à copier (case décochée ou aucun dossier de contenu) — seul le logiciel a été installé.", "log_bad_folder": "Contenu : dossier introuvable : {p}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
+        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "only_sw": "Installer uniquement le logiciel (copier le contenu plus tard avec le MODE 1 ou l'onglet AVANCÉ)", "only_sw_note": "Seul le logiciel sera installé ; le contenu (images, GIF, playlists…) est à copier plus tard.", "wait": "Veuillez patienter…", "force": "Forcer la copie malgré les éléments manquants", "need_choice": "Choisissez un dossier de contenu, ou cochez « Installer uniquement le logiciel ».", "partial_hdr": "Il manque : {miss}", "empty_hdr": "Aucun des éléments attendus n'est dans ce dossier. Il manque : {miss}", "content_none": "Aucun fichier à copier dans ce dossier (systems, gifs, playlists, widgets).", "log_no_content": "Contenu : rien à copier (case décochée ou aucun dossier de contenu) — seul le logiciel a été installé.", "log_bad_folder": "Contenu : dossier introuvable : {p}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
         "step_uac": "Autorisation administrateur demandée (fenêtre Windows) : acceptez pour écrire la carte.", "uac_refused": "Autorisation refusée : la carte n'a pas été touchée.",
         "step_write": "Écriture et vérification de la carte… {pct} %", "ok16": "Carte prête.\n\nÉjectez-la, mettez-la dans le Raspberry Pi, branchez l'alimentation et attendez 2 à 3 minutes (premier démarrage). Lancez ensuite le Mode 17.",
         "fail16": "Échec : {err}\n\nLa carte peut être inutilisable : recommencez.",
@@ -66,7 +66,7 @@ T = {
         "need_disk": "Choose the SD card to write.", "bad_host": "Invalid Pi name (lowercase letters, digits and hyphens).",
         "bad_user": "Invalid user (lowercase letters, digits, - and _).",
         "confirm16": "WARNING: everything on the following card will be ERASED.\n\n{disk}\n\nDo you confirm this is the Raspberry Pi card?",
-        "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "content_none": "No file to copy in this folder (systems, gifs, playlists, widgets).", "log_no_content": "Content: nothing to copy (box unticked or no content folder) — only the software was installed.", "log_bad_folder": "Content: folder not found: {p}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
+        "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "only_sw": "Install the software only (copy the content later with MODE 1 or the ADVANCED tab)", "only_sw_note": "Only the software will be installed; copy the content (images, GIFs, playlists…) later.", "wait": "Please wait…", "force": "Force the copy despite the missing items", "need_choice": "Choose a content folder, or tick “Install the software only”.", "partial_hdr": "Missing: {miss}", "empty_hdr": "None of the expected items is in this folder. Missing: {miss}", "content_none": "No file to copy in this folder (systems, gifs, playlists, widgets).", "log_no_content": "Content: nothing to copy (box unticked or no content folder) — only the software was installed.", "log_bad_folder": "Content: folder not found: {p}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
         "step_uac": "Administrator permission requested (Windows prompt): accept to write the card.", "uac_refused": "Permission refused: the card was not touched.",
         "step_write": "Writing and verifying the card… {pct}%", "ok16": "Card ready.\n\nEject it, put it in the Raspberry Pi, plug the power and wait 2 to 3 minutes (first boot). Then run Mode 17.",
         "fail16": "Failed: {err}\n\nThe card may be unusable: start again.",
@@ -97,7 +97,7 @@ T = {
         "need_disk": "Elija la tarjeta SD a escribir.", "bad_host": "Nombre de la Pi no válido (minúsculas, cifras y guiones).",
         "bad_user": "Usuario no válido (minúsculas, cifras, - y _).",
         "confirm16": "ATENCIÓN: todo el contenido de la siguiente tarjeta se BORRARÁ.\n\n{disk}\n\n¿Confirma que es la tarjeta de la Raspberry Pi?",
-        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "content_none": "Ningún archivo que copiar en esta carpeta (systems, gifs, playlists, widgets).", "log_no_content": "Contenido: nada que copiar (casilla desmarcada o sin carpeta de contenido) — solo se instaló el software.", "log_bad_folder": "Contenido: carpeta no encontrada: {p}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
+        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "only_sw": "Instalar solo el software (copiar el contenido más tarde con el MODO 1 o la pestaña AVANZADO)", "only_sw_note": "Solo se instalará el software; copie el contenido (imágenes, GIF, listas…) más tarde.", "wait": "Espere, por favor…", "force": "Forzar la copia a pesar de los elementos que faltan", "need_choice": "Elija una carpeta de contenido, o marque « Instalar solo el software ».", "partial_hdr": "Falta: {miss}", "empty_hdr": "Ninguno de los elementos esperados está en esta carpeta. Falta: {miss}", "content_none": "Ningún archivo que copiar en esta carpeta (systems, gifs, playlists, widgets).", "log_no_content": "Contenido: nada que copiar (casilla desmarcada o sin carpeta de contenido) — solo se instaló el software.", "log_bad_folder": "Contenido: carpeta no encontrada: {p}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
         "step_uac": "Permiso de administrador solicitado (ventana de Windows): acepte para escribir la tarjeta.", "uac_refused": "Permiso denegado: no se ha tocado la tarjeta.",
         "step_write": "Escribiendo y verificando la tarjeta… {pct} %", "ok16": "Tarjeta lista.\n\nExpúlsela, póngala en la Raspberry Pi, conecte la alimentación y espere 2 o 3 minutos (primer arranque). Después lance el Modo 17.",
         "fail16": "Error: {err}\n\nLa tarjeta puede estar inservible: empiece de nuevo.",
@@ -170,6 +170,8 @@ class PiWindow:
         self.btn_go = tk.Button(bar, text=tr["go16"] if kind == "prepare" else tr["go17"], bg=self.bg_action, fg="#000000", bd=2, relief="solid",
                                 padx=12, pady=5, font=("TkDefaultFont", 10, "bold"), command=self._go)
         self.btn_go.pack(side="left")
+        if kind == "install":
+            self._update_start()
         tk.Button(bar, text=tr["close"], bg=self.bg_normal, fg=self.fg, bd=2, relief="solid", padx=12, pady=5,
                   font=("TkDefaultFont", 10, "bold"), command=self._close).pack(side="left", padx=(8, 0))
         self.pbar = ttk.Progressbar(body, orient="horizontal", mode="determinate", maximum=100)
@@ -271,54 +273,116 @@ class PiWindow:
         e = self._entry(f, self.pw_var, 24, "*")
         e.focus_set()
         self.row += 1
-        # le contenu a copier est par defaut le dossier de travail du toolkit (celui que les autres modes remplissent) ; « Parcourir » permet
-        # de choisir autre chose, par exemple la carte SD du DMD
+        # contenu : par defaut le dossier de travail du toolkit s'il contient une carte preparee ; « Parcourir » : un dossier de sauvegarde de carte SD, par exemple
         try:
             work = Path(self.gui.sd_dir)
         except Exception:
             work = None
         self.sd_root = str(work) if work and work.is_dir() and (work / "systems").is_dir() else None
+        self.only_sw = tk.BooleanVar(value=not self.sd_root)
+        self.force_var = tk.BooleanVar(value=False)
+        self.scan_state = "none"      # none / scanning / complete / partial / empty
+        self._scan_gen = 0
+        self._blink_on = True
+        tk.Checkbutton(f, text=tr["only_sw"], variable=self.only_sw, command=self._on_only_sw, bg=self.bg, fg=self.fg,
+                       activebackground=self.bg, selectcolor=self.bg, anchor="w", wraplength=520, justify="left").grid(row=self.row, column=0, columnspan=3, sticky="w", pady=(6, 2))
+        self.row += 1
         self._label(f, tr["content"])
         self.content_var = tk.StringVar(value=self.sd_root or "")
-        ce = self._entry(f, self.content_var, 44)
-        ce.bind("<Return>", lambda e: self._refresh_content(True))
-        ce.bind("<FocusOut>", lambda e: self._refresh_content(True))
-        tk.Button(f, text=tr["browse"], command=self._browse_content, bd=2, relief="solid", bg=self.bg_normal, fg=self.fg).grid(row=self.row, column=2, padx=6)
+        self.ce = self._entry(f, self.content_var, 44)
+        self.ce.bind("<Return>", lambda e: self._refresh_content())
+        self.ce.bind("<FocusOut>", lambda e: self._refresh_content())
+        self.btn_browse = tk.Button(f, text=tr["browse"], command=self._browse_content, bd=2, relief="solid", bg=self.bg_normal, fg=self.fg)
+        self.btn_browse.grid(row=self.row, column=2, padx=6)
         self.row += 1
-        self.sync_var = tk.BooleanVar(value=bool(self.sd_root))
-        self.sync_text = tk.StringVar(value=tr["sync"] if self.sd_root else tr["no_content"])
-        tk.Checkbutton(f, textvariable=self.sync_text, variable=self.sync_var, bg=self.bg, fg=self.fg,
-                       activebackground=self.bg, selectcolor=self.bg, anchor="w").grid(row=self.row, column=1, columnspan=2, sticky="w")
+        self.lbl_stats = tk.Label(f, text="", bg=self.bg, fg=self.fg_light, anchor="w", justify="left", wraplength=560)
+        self.lbl_stats.grid(row=self.row, column=0, columnspan=3, sticky="w")
         self.row += 1
-        self.lbl_stats = tk.Label(f, text="", bg=self.bg, fg=self.fg_light, anchor="w")
-        self.lbl_stats.grid(row=self.row, column=1, columnspan=2, sticky="w")
+        self.chk_force = tk.Checkbutton(f, text=tr["force"], variable=self.force_var, command=self._update_start, bg=self.bg, fg=self.fg,
+                                        activebackground=self.bg, selectcolor=self.bg, anchor="w")
+        self.chk_force.grid(row=self.row, column=0, columnspan=3, sticky="w")
+        self.chk_force.grid_remove()
         self.row += 1
         self._last_root = None
-        if self.sd_root:
-            self._refresh_content(False)
+        self._on_only_sw()
+        self._blink()
 
-    def _refresh_content(self, auto_check):
-        """Recalcule ce qui sera copie pour le dossier du champ ; auto_check : un dossier qui contient du contenu coche la case (sinon le choix etait ignore sans rien dire)."""
+    # --- etat du contenu ---------------------------------------------------------------------------------------------------------------
+    def _on_only_sw(self):
+        sw = self.only_sw.get()
+        st = "disabled" if sw else "normal"
+        self.ce.config(state=st)
+        self.btn_browse.config(state=st)
+        if sw:
+            self.lbl_stats.config(text=self.tr["only_sw_note"])
+            self.chk_force.grid_remove()
+        else:
+            self._last_root = None
+            self._refresh_content()
+        self._update_start()
+
+    def _refresh_content(self):
+        if self.only_sw.get():
+            return
         root = self.content_var.get().strip().strip('"')
-        if not root or root == self._last_root:
+        if root == self._last_root:
             return
         self._last_root = root
-        threading.Thread(target=self._stats_worker, args=(root, auto_check), daemon=True).start()
-
-    def _stats_worker(self, root, auto_check=False):
-        if not Path(root).is_dir():
-            self.q.put(("sync_off", ""))
-            self.q.put(("stats", self.tr["log_bad_folder"].format(p=root)))
+        self._scan_gen += 1
+        gen = self._scan_gen
+        if not root:
+            self.scan_state = "none"
+            self.lbl_stats.config(text=self.tr["need_choice"])
+            self.chk_force.grid_remove()
+            self._update_start()
             return
-        plan = pi.content_plan(Path(root))
-        n, size = len(plan), sum(s for _r, _f, s in plan)
-        if n == 0:
-            self.q.put(("sync_off", ""))
-            self.q.put(("stats", self.tr["content_none"]))
-        else:
-            if auto_check:
-                self.q.put(("sync_on", ""))
-            self.q.put(("stats", self.tr["content_stats"].format(n=n, size=pi.fmt_size(size))))
+        self.scan_state = "scanning"
+        self.force_var.set(False)
+        self.chk_force.grid_remove()
+        self.lbl_stats.config(text=self.tr["wait"])
+        self._update_start()
+        threading.Thread(target=self._scan_worker, args=(root, gen), daemon=True).start()
+
+    def _scan_worker(self, root, gen):
+        try:
+            if not Path(root).is_dir():
+                self.q.put(("scan", gen, "empty", self.tr["log_bad_folder"].format(p=root)))
+                return
+            chk = pi.check_content(Path(root))
+            plan = pi.content_plan(Path(root))
+            n, size = len(plan), sum(s for _r, _f, s in plan)
+            miss = ", ".join(chk["missing"])
+            if not chk["found"]:
+                self.q.put(("scan", gen, "empty", self.tr["empty_hdr"].format(miss=miss)))
+            elif chk["missing"]:
+                self.q.put(("scan", gen, "partial", self.tr["partial_hdr"].format(miss=miss) + "\n" + self.tr["content_stats"].format(n=n, size=pi.fmt_size(size))))
+            else:
+                self.q.put(("scan", gen, "complete", self.tr["content_stats"].format(n=n, size=pi.fmt_size(size))))
+        except Exception as e:   # noqa: BLE001
+            self.q.put(("scan", gen, "empty", f"{type(e).__name__}: {e}"))
+
+    def _update_start(self):
+        if self.kind != "install" or not hasattr(self, "btn_go"):
+            return
+        ok = self.only_sw.get() or self.scan_state == "complete" or (self.scan_state == "partial" and self.force_var.get())
+        self.btn_go.config(state="normal" if (ok and not self.busy) else "disabled")
+
+    def _blink(self):
+        """« Veuillez patienter... » clignote a la place du resultat pendant l'analyse du dossier."""
+        if self.closed:
+            return
+        try:
+            if self.kind == "install" and self.scan_state == "scanning":
+                self._blink_on = not self._blink_on
+                self.lbl_stats.config(fg=self.fg if self._blink_on else self.bg)
+            elif self.kind == "install":
+                self.lbl_stats.config(fg=self._state_color())
+            self.win.after(450, self._blink)
+        except tk.TclError:
+            pass
+
+    def _state_color(self):
+        return {"complete": "#43A047", "partial": "#FB8C00", "empty": self._warn()}.get(self.scan_state, self.fg_light)
 
     def _find_sd_root(self):
         try:
@@ -339,7 +403,7 @@ class PiWindow:
         p = filedialog.askdirectory(parent=self.win)
         if p:
             self.content_var.set(p)
-            self._refresh_content(True)
+            self._refresh_content()
 
     def _refresh_disks(self):
         def work():
@@ -382,7 +446,10 @@ class PiWindow:
                         self.pbar.config(mode="determinate")
                 elif k == "busy":
                     self.busy = item[1]
-                    self.btn_go.config(state="disabled" if item[1] else "normal")
+                    if item[1]:
+                        self.btn_go.config(state="disabled")
+                    else:
+                        self._update_start() if self.kind == "install" else self.btn_go.config(state="normal")
                 elif k == "disks":
                     self.disks = item[1]
                     names = [f"{d['number']} — {d['model']} — {pi.fmt_size(d['size'])} ({d['bus']})" for d in self.disks]
@@ -392,17 +459,16 @@ class PiWindow:
                     else:
                         self.disk_var.set("")
                         self.status.config(text=self.tr["no_disk"])
-                elif k == "stats":
-                    if getattr(self, "lbl_stats", None):
-                        self.lbl_stats.config(text=item[1])
-                elif k == "sync_off":
-                    self.sync_var.set(False)
-                    if getattr(self, "sync_text", None):
-                        self.sync_text.set(self.tr["no_content"])
-                elif k == "sync_on":
-                    self.sync_var.set(True)
-                    if getattr(self, "sync_text", None):
-                        self.sync_text.set(self.tr["sync"])
+                elif k == "scan":
+                    if item[1] == self._scan_gen:   # resultat d'un ancien dossier : ignore
+                        self.scan_state = item[2]
+                        self.lbl_stats.config(text=item[3], fg=self._state_color())
+                        if item[2] == "partial":
+                            self.chk_force.grid()
+                        else:
+                            self.chk_force.grid_remove()
+                            self.force_var.set(False)
+                        self._update_start()
                 elif k == "done":
                     messagebox.showinfo(self.win.title(), item[1], parent=self.win)
                 elif k == "error":
@@ -539,7 +605,7 @@ class PiWindow:
             return
         prefs.set("pi_host", host)
         prefs.set("pi_user", user)
-        content = self.content_var.get().strip() if self.sync_var.get() else ""
+        content = "" if self.only_sw.get() else self.content_var.get().strip().strip('"')
         self._post("busy", True)
         self._post("pct", 0)
         threading.Thread(target=self._install_worker, args=(host, user, pw, content), daemon=True).start()

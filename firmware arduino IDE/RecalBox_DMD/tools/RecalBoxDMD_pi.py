@@ -641,6 +641,55 @@ SYNC_DIRS = ("systems", "gifs", "playlists", "widgets")                         
 SYNC_ROOT_FILES = ("config.ini", "games_cache.bin", "systems_cache.dat", "systems_cache.dat.bucket")   # fichiers de la racine (config.ini : jamais ecrase)
 
 
+# Elements attendus dans un dossier de contenu = ce que le MODE 1 ecrit dans le dossier de travail pour preparer une carte SD complete (voir DECISIONS.md) :
+#   systems/<systeme>/...      images des jeux converties (raw565 / raw565pack / meta), un dossier par systeme (hors _defaults)
+#   systems/_defaults/         images par defaut (default.raw565, logos de systemes / genres)
+#   systems/_defaults/_themes/ logos des themes Recalbox (Modes 1 / 12 / 13)
+#   systems_cache.dat          index des systemes (Mode 7)          games_cache.bin   cache des jeux (Mode 6)
+#   gifs/                      pack de GIF (Mode 11)                playlists/        playlists (ALL.txt, playlist du pack)
+#   widgets/quotes/            themes de citations (Mode 15)        config.ini        reglages (langue, IP Recalbox, playlist)
+# (recalbox_userscripts/, images_manquantes.txt, logs/ ne font pas partie d'une carte : jamais attendus ni copies.)
+EXPECTED_CONTENT = (
+    ("systems/<systeme>/", "systems_games"),
+    ("systems/_defaults/", "systems/_defaults"),
+    ("systems/_defaults/_themes/", "systems/_defaults/_themes"),
+    ("systems_cache.dat", "systems_cache.dat"),
+    ("games_cache.bin", "games_cache.bin"),
+    ("gifs/", "gifs"),
+    ("playlists/", "playlists"),
+    ("widgets/quotes/", "widgets/quotes"),
+    ("config.ini", "config.ini"),
+)
+
+
+def check_content(root: Path) -> dict:
+    """{found: [...], missing: [...]} : quels elements attendus (EXPECTED_CONTENT) contient ce dossier. Un dossier compte s'il contient au moins un fichier."""
+    def has_files(p: Path) -> bool:
+        if p.is_file():
+            return True
+        if not p.is_dir():
+            return False
+        for _r, _d, f in os.walk(p):
+            if f:
+                return True
+        return False
+
+    found, missing = [], []
+    for label, rel in EXPECTED_CONTENT:
+        if rel == "systems_games":
+            ok = False
+            sysdir = root / "systems"
+            if sysdir.is_dir():
+                for d in sysdir.iterdir():
+                    if d.is_dir() and d.name != "_defaults" and has_files(d):
+                        ok = True
+                        break
+        else:
+            ok = has_files(root / rel)
+        (found if ok else missing).append(label)
+    return {"found": found, "missing": missing}
+
+
 def content_plan(root: Path) -> list:
     """Ce que le Mode 17 copie : [(chemin relatif en '/', chemin local, octets)]. UNIQUEMENT le contenu utile au DMD : les dossiers systems / gifs /
     playlists / widgets (sous-dossiers compris) et les fichiers de la racine config.ini, games_cache.bin, systems_cache.dat(.bucket). Le reste de
