@@ -1,5 +1,5 @@
 // brightsched.h -- planificateur de luminosite (meme grammaire et memes regles que le firmware ESP32, v357).
-// Cles config.ini : BRIGHT_SCHED_ON (0/1) et BRIGHT_SCHED = « HH:MM=POURCENT,HH:MM=POURCENT » (8 plages au plus, 0 % = ecran eteint).
+// Cles config.ini : BRIGHT_SCHED_ON (0/1) et BRIGHT_SCHED = « HH:MM=POURCENT,HH:MM=POURCENT » (24 plages au plus, une par heure, 0 % = ecran eteint).
 // Chaque plage vaut de son heure jusqu'a la suivante ; la derniere court jusqu'a la premiere du lendemain.
 #pragma once
 #include <algorithm>
@@ -14,7 +14,7 @@ using BrightSlots = std::vector<std::pair<int, int>>;  // (minute du jour, pourc
 inline BrightSlots parseBrightSched(const std::string &in) {
   BrightSlots v;
   size_t pos = 0;
-  while (pos < in.size() && v.size() < 8) {
+  while (pos < in.size() && v.size() < 24) {
     size_t c = in.find(',', pos);
     std::string tok = in.substr(pos, c == std::string::npos ? std::string::npos : c - pos);
     pos = (c == std::string::npos) ? in.size() : c + 1;
