@@ -43,6 +43,7 @@ class WebConfig {
   WebServer &web_;
   std::string webDir_;
   WifiManager *wifi_ = nullptr;
+  std::atomic<bool> netDirty_{false};  // reseau (SSID / mot de passe / IP fixe) modifie depuis le demarrage : « Redemarrer » redemarre alors le Pi
   Button *btn_ = nullptr;
   struct PlGen;
   std::shared_ptr<PlGen> gen_;

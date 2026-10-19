@@ -12,6 +12,9 @@
 #include <sstream>
 
 #include "brightsched.h"
+#include <chrono>
+#include <thread>
+
 #include "log.h"
 #include "netutil.h"
 #include "wifimanager.h"
@@ -350,6 +353,15 @@ WebReply WebConfig::save(const WebRequest &r) {
   }
   std::map<std::string, std::string> kv;
   std::string note;
+  const auto markNet = [&]() {  // reseau modifie : un simple rechargement du demon ne suffit pas toujours (profil NetworkManager)
+    for (const char *k : {"wifi_ssid", "wifi_password", "wifi_static_enabled", "wifi_static_ip", "wifi_gateway", "wifi_subnet", "wifi_dns1", "wifi_dns2"})
+      if (has(k)) {
+        std::string cur = cfg_.get(k), now = arg(k);
+        if (std::string(k) == "wifi_static_enabled") { if (cur.empty()) cur = "0"; if (now.empty()) now = "0"; }
+        if (now != cur) netDirty_ = true;
+      }
+  };
+  markNet();
   const std::string curPlaylist = cfg_.playlistName;
   std::string playlist = curPlaylist, playlistLast = cfg_.get("playlist_last");
   bool widgetsOnly = d.widgetsOnly;
@@ -700,7 +712,17 @@ void WebConfig::registerRoutes() {
   });
   web_.any("/reboot", [this](const WebRequest &) {
     WebReply out;
-    out.body = "REBOOT";
+    if (netDirty_.exchange(false)) {  // reseau modifie : redemarrage complet du Raspberry Pi (la page attend son retour puis l'annonce)
+      logf("WEB", "reseau modifie : redemarrage du Raspberry Pi");
+      out.body = "PIREBOOT";
+      eng_.runOnMain([&] { eng_.webPause("Redemarrage du Pi...", 0xFFE0); });
+      std::thread([] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1500));  // laisse partir la reponse HTTP
+        runArgs({"systemctl", "reboot"}, 15000);
+      }).detach();
+      return out;
+    }
+    out.body = "DAEMON";  // sinon : le demon se relance lui-meme (2 a 3 s)
     eng_.runOnMain([&] { eng_.handle("reboot", ""); });
     return out;
   });
