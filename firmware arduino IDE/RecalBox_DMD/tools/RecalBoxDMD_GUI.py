@@ -9777,9 +9777,6 @@ class RetroBoxLEDGui:
         return getattr(self, "target_var", None) is not None and self.target_var.get() == "pi"
 
     def _prompt_sd_card_dialog(self, min_gb: float = 8.0) -> Optional[str]:
-        if self._target_is_pi():   # Mode 1 pour le Raspberry Pi : partition MEDIA de la carte preparee par le Mode 16
-            import RecalBoxDMD_pi_gui as _pig
-            return _pig.prompt_pi_media(self)
         """Popup themee : liste les lecteurs amovibles (via
         _list_removable_drives_ex()), valide FAT32 + taille minimale au
         clic sur OK (check_drive_fat32_and_min_size), avec bouton
@@ -10115,7 +10112,7 @@ class RetroBoxLEDGui:
             # l'AP des que wifi_ssid est non vide dans config.ini -- aucun
             # changement firmware necessaire pour ce comportement, deja
             # correct avant cette fonctionnalite.
-            wifi_result = self._prompt_wifi_dialog()
+            wifi_result = None if self._target_is_pi() else self._prompt_wifi_dialog()
             if wifi_result:
                 try:
                     self.tkmod.write_dmd_wifi(
@@ -10272,10 +10269,17 @@ class RetroBoxLEDGui:
             # verification precedente). Annuler ce dialogue abandonne
             # completement le lancement du Mode 1 (aucune re-tentative
             # automatique).
-            sd_letter = self._prompt_sd_card_dialog(min_gb=8.0)
-            if not sd_letter:
-                return
-            self._mode1_verified_sd_letter = sd_letter
+            if self._target_is_pi():   # assistant Pi : carte vierge + reglages du Pi (la carte est creee par le Mode 1, jamais « reconnue »)
+                import RecalBoxDMD_pi_gui as _pig
+                self._pi_setup = _pig.prompt_pi_setup(self)
+                if not self._pi_setup:
+                    return
+                self._mode1_verified_sd_letter = None
+            else:
+                sd_letter = self._prompt_sd_card_dialog(min_gb=8.0)
+                if not sd_letter:
+                    return
+                self._mode1_verified_sd_letter = sd_letter
 
             # v118 -- themes de citations du DMD : proposition oui/non, « oui » ouvre le Mode 15 (modal, sur la carte SD verifiee ci-dessus)
             try:
@@ -10374,6 +10378,10 @@ class RetroBoxLEDGui:
         self.progress_var.set("Démarrage...")
         self.progress.configure(maximum=100, value=0)
         self.text.delete("1.0", "end")
+        self._pi_card, self._pi_final_msg = None, None
+        if self.mode_var.get() == "1" and self._target_is_pi():
+            import RecalBoxDMD_pi_gui as _pig
+            _pig.start_card_build(self)   # ecriture de la carte en arriere-plan, pendant la preparation du contenu
 
         # _start_worker() bascule sur Logs, memorise l'onglet d'origine et
         # programme son retour automatique une fois le traitement termine.
@@ -10750,6 +10758,13 @@ class RetroBoxLEDGui:
                 shutil.rmtree(d)
                 print(f"[GUI] Dossier {d.name} supprimé du cache de travail")
 
+        if self._target_is_pi() and getattr(self, "_pi_card", None) is not None:   # assistant Pi : copie dans la partition media de la carte creee
+            import RecalBoxDMD_pi_gui as _pig
+            try:
+                self._pi_final_msg = _pig.finish_card(self, toolkit, sd_dir)
+            except Exception as e:   # noqa: BLE001
+                print(f"❌ [Pi] {e}")
+                self._pi_final_msg = str(e)
         print("[GUI] DONE mode 1")
 
     def _pipeline_mode_2(self, toolkit, cfg: GuiConfig) -> None:
@@ -12820,6 +12835,9 @@ class RetroBoxLEDGui:
 
     def _on_pipeline_finished(self) -> None:
         current_mode = self.mode_var.get()
+        if getattr(self, "_pi_final_msg", None):
+            self._themed_info("Raspberry Pi", self._pi_final_msg)
+            self._pi_final_msg = None
         if current_mode == "1" and not getattr(self, "_mode1_scripts_installed_ok", False):
             # Scripts Recalbox non installes automatiquement (RB non
             # confirmee, injoignable, ou installation reseau echouee) --

@@ -6,6 +6,7 @@
 import os
 import queue
 import threading
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -34,7 +35,7 @@ T = {
         "need_disk": "Choisissez la carte SD à écrire.", "bad_host": "Nom du Pi invalide (minuscules, chiffres et tirets).",
         "bad_user": "Utilisateur invalide (minuscules, chiffres, - et _).",
         "confirm16": "ATTENTION : tout le contenu de la carte suivante va être EFFACÉ.\n\n{disk}\n\nConfirmez-vous que c'est bien la carte du Raspberry Pi ?",
-        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "wifi_scan": "Rechercher", "wifi_scanning": "Recherche des réseaux Wi-Fi…", "wifi_found": "{n} réseau(x) Wi-Fi 2,4 GHz trouvé(s) : choisissez dans la liste.", "wifi_none": "Aucun réseau trouvé (carte Wi-Fi du PC absente ou désactivée) : saisissez le nom.", "rb_scan": "Détecter", "rb_hint": "Plusieurs Recalbox : séparez les adresses par des virgules (4 maximum). Le DMD suit la première qui répond et bascule seul sur une autre si elle s'éteint.", "rb_scanning": "Recherche des Recalbox sur le réseau…", "rb_none": "Aucune Recalbox trouvée sur ce réseau : saisissez les adresses.", "rb_found": "{n} Recalbox trouvée(s) : {ips}. (?) = non confirmée par sa page web.", "layout": "Répartition prévue : système au démarrage {boot} Gio | média {media} Gio ({fs}) | système Linux {root} Gio (après agrandissement)", "layout_small": "Carte trop petite : il faut au moins 8 Go.", "target_label": "Cible :", "target_esp": "DMD ESP32 (carte SD)", "target_pi": "Raspberry Pi", "md_title": "Carte du Raspberry Pi", "md_prompt": "Choisissez la partition MÉDIA de la carte du Raspberry Pi (étiquette RBPIDMD, FAT32 ou exFAT). Elle est créée par le Mode 16 : sans carte préparée, utilisez le bouton « Préparer une carte… ».", "md_refresh": "Rafraîchir", "md_prepare": "Préparer une carte Raspberry Pi (Mode 16)…", "md_ok": "OK", "md_cancel": "Annuler", "md_none": "Sélectionnez une partition.", "md_err_label": "Ce n'est pas une partition média du Pi (étiquette « {label} » au lieu de RBPIDMD ; RECALBOXDMD est la carte de l'ESP32). Préparez la carte avec le Mode 16.", "md_err_fs": "Format {fs} non pris en charge : il faut FAT32 ou exFAT.", "opt_absent": "(facultatifs absents : {opt})", "map_title_idle": "Carte des dossiers du Pi", "map_btn": "Analyser le Pi", "map_before": "Carte du Pi — avant la copie", "map_after": "Carte du Pi — après la copie", "map_now": "Carte du Pi — état actuel", "ask_cfg": "Un config.ini existe déjà sur le Pi ET dans le dossier choisi.\n\nL'ÉCRASER ? Les réglages actuels du Pi (Wi-Fi, playlist, widgets, bouton…) seraient perdus.\n\nOui = écraser, Non = garder celui du Pi.", "ask_replace": "Ces éléments existent déjà sur le Pi :\n{list}\n\nRemplacer les fichiers existants qui diffèrent ?\n\nOui = remplacer, Non = ne copier que les fichiers manquants.", "only_sw": "Installer uniquement le logiciel (copier le contenu plus tard avec le MODE 1 ou l'onglet AVANCÉ)", "only_sw_note": "Seul le logiciel sera installé ; le contenu (images, GIF, playlists…) est à copier plus tard.", "wait": "Veuillez patienter…", "force": "Forcer la copie malgré les éléments manquants", "need_choice": "Choisissez un dossier de contenu, ou cochez « Installer uniquement le logiciel ».", "partial_hdr": "Il manque : {miss}", "empty_hdr": "Aucun des éléments attendus n'est dans ce dossier. Il manque : {miss}", "content_none": "Aucun fichier à copier dans ce dossier (systems, gifs, playlists, widgets).", "log_no_content": "Contenu : rien à copier (case décochée ou aucun dossier de contenu) — seul le logiciel a été installé.", "log_bad_folder": "Contenu : dossier introuvable : {p}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
+        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "setup_title": "Mode 1 — Raspberry Pi : carte et réglages", "setup_intro": "Insérez une carte SD vierge (elle sera entièrement effacée) et choisissez les réglages du Pi. Le Mode 1 prépare ensuite tout seul la carte complète : système, logiciel DMD et contenu, prête à être insérée dans le Pi.", "setup_ok": "Valider", "setup_confirm": "La carte « {disk} » sera ENTIÈREMENT EFFACÉE pour devenir la carte du Raspberry Pi. Continuer ?", "w_start": "Écriture du système sur la carte (en parallèle de la préparation du contenu)…", "w_wait": "Attente de la fin de l'écriture de la carte…", "w_copy": "Copie du contenu dans la partition média ({media})…", "w_ok": "Carte prête.", "w_fail": "Échec de la préparation de la carte : {err}", "w_final": "La carte du Raspberry Pi est prête.\n\nPartition média {media} : contenu copié ({n} fichiers).\n\nÉjectez-la proprement, insérez-la dans le Pi et alimentez-le : il installe tout seul son logiciel (environ 5 minutes), puis affiche l'écran de configuration.", "wifi_scan": "Rechercher", "wifi_scanning": "Recherche des réseaux Wi-Fi…", "wifi_found": "{n} réseau(x) Wi-Fi 2,4 GHz trouvé(s) : choisissez dans la liste.", "wifi_none": "Aucun réseau trouvé (carte Wi-Fi du PC absente ou désactivée) : saisissez le nom.", "rb_scan": "Détecter", "rb_hint": "Plusieurs Recalbox : séparez les adresses par des virgules (4 maximum). Le DMD suit la première qui répond et bascule seul sur une autre si elle s'éteint.", "rb_scanning": "Recherche des Recalbox sur le réseau…", "rb_none": "Aucune Recalbox trouvée sur ce réseau : saisissez les adresses.", "rb_found": "{n} Recalbox trouvée(s) : {ips}. (?) = non confirmée par sa page web.", "layout": "Répartition prévue : système au démarrage {boot} Gio | média {media} Gio ({fs}) | système Linux {root} Gio (après agrandissement)", "layout_small": "Carte trop petite : il faut au moins 8 Go.", "target_label": "Cible :", "target_esp": "DMD ESP32 (carte SD)", "target_pi": "Raspberry Pi", "md_title": "Carte du Raspberry Pi", "md_prompt": "Choisissez la partition MÉDIA de la carte du Raspberry Pi (étiquette RBPIDMD, FAT32 ou exFAT). Elle est créée par le Mode 16 : sans carte préparée, utilisez le bouton « Préparer une carte… ».", "md_refresh": "Rafraîchir", "md_prepare": "Préparer une carte Raspberry Pi (Mode 16)…", "md_ok": "OK", "md_cancel": "Annuler", "md_none": "Sélectionnez une partition.", "md_err_label": "Ce n'est pas une partition média du Pi (étiquette « {label} » au lieu de RBPIDMD ; RECALBOXDMD est la carte de l'ESP32). Préparez la carte avec le Mode 16.", "md_err_fs": "Format {fs} non pris en charge : il faut FAT32 ou exFAT.", "opt_absent": "(facultatifs absents : {opt})", "map_title_idle": "Carte des dossiers du Pi", "map_btn": "Analyser le Pi", "map_before": "Carte du Pi — avant la copie", "map_after": "Carte du Pi — après la copie", "map_now": "Carte du Pi — état actuel", "ask_cfg": "Un config.ini existe déjà sur le Pi ET dans le dossier choisi.\n\nL'ÉCRASER ? Les réglages actuels du Pi (Wi-Fi, playlist, widgets, bouton…) seraient perdus.\n\nOui = écraser, Non = garder celui du Pi.", "ask_replace": "Ces éléments existent déjà sur le Pi :\n{list}\n\nRemplacer les fichiers existants qui diffèrent ?\n\nOui = remplacer, Non = ne copier que les fichiers manquants.", "only_sw": "Installer uniquement le logiciel (copier le contenu plus tard avec le MODE 1 ou l'onglet AVANCÉ)", "only_sw_note": "Seul le logiciel sera installé ; le contenu (images, GIF, playlists…) est à copier plus tard.", "wait": "Veuillez patienter…", "force": "Forcer la copie malgré les éléments manquants", "need_choice": "Choisissez un dossier de contenu, ou cochez « Installer uniquement le logiciel ».", "partial_hdr": "Il manque : {miss}", "empty_hdr": "Aucun des éléments attendus n'est dans ce dossier. Il manque : {miss}", "content_none": "Aucun fichier à copier dans ce dossier (systems, gifs, playlists, widgets).", "log_no_content": "Contenu : rien à copier (case décochée ou aucun dossier de contenu) — seul le logiciel a été installé.", "log_bad_folder": "Contenu : dossier introuvable : {p}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
         "step_uac": "Autorisation administrateur demandée (fenêtre Windows) : acceptez pour écrire la carte.", "uac_refused": "Autorisation refusée : la carte n'a pas été touchée.",
         "step_write": "Écriture et vérification de la carte… {pct} %", "ok16": "Carte prête.\n\nLa partition média est {media} (étiquette RBPIDMD) : elle reçoit le contenu du DMD (images, GIF, playlists…), par exemple avec le Mode 1.\n\nÉjectez la carte, mettez-la dans le Raspberry Pi et alimentez-le : il s'installe tout seul (environ 3 à 4 minutes, avec deux redémarrages automatiques), puis le DMD affiche la page de configuration.",
         "fail16": "Échec : {err}\n\nLa carte peut être inutilisable : recommencez.",
@@ -64,7 +65,7 @@ T = {
         "need_disk": "Choose the SD card to write.", "bad_host": "Invalid Pi name (lowercase letters, digits and hyphens).",
         "bad_user": "Invalid user (lowercase letters, digits, - and _).",
         "confirm16": "WARNING: everything on the following card will be ERASED.\n\n{disk}\n\nDo you confirm this is the Raspberry Pi card?",
-        "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "wifi_scan": "Scan", "wifi_scanning": "Looking for Wi-Fi networks…", "wifi_found": "{n} 2.4 GHz Wi-Fi network(s) found: pick one from the list.", "wifi_none": "No network found (PC Wi-Fi adapter missing or off): type the name.", "rb_scan": "Detect", "rb_hint": "Several Recalbox: separate the addresses with commas (4 maximum). The DMD follows the first one that answers and switches by itself to another if it goes off.", "rb_scanning": "Looking for Recalbox on the network…", "rb_none": "No Recalbox found on this network: type the addresses.", "rb_found": "{n} Recalbox found: {ips}. (?) = not confirmed by its web page.", "layout": "Planned layout: boot system {boot} GiB | media {media} GiB ({fs}) | Linux system {root} GiB (after growth)", "layout_small": "Card too small: at least 8 GB needed.", "target_label": "Target:", "target_esp": "ESP32 DMD (SD card)", "target_pi": "Raspberry Pi", "md_title": "Raspberry Pi card", "md_prompt": "Choose the MEDIA partition of the Raspberry Pi card (label RBPIDMD, FAT32 or exFAT). It is created by Mode 16: without a prepared card, use the “Prepare a card…” button.", "md_refresh": "Refresh", "md_prepare": "Prepare a Raspberry Pi card (Mode 16)…", "md_ok": "OK", "md_cancel": "Cancel", "md_none": "Select a partition.", "md_err_label": "This is not a Pi media partition (label “{label}” instead of RBPIDMD; RECALBOXDMD is the ESP32 card). Prepare the card with Mode 16.", "md_err_fs": "Format {fs} not supported: FAT32 or exFAT required.", "opt_absent": "(optional items absent: {opt})", "map_title_idle": "Pi folders map", "map_btn": "Analyze the Pi", "map_before": "Pi map — before the copy", "map_after": "Pi map — after the copy", "map_now": "Pi map — current state", "ask_cfg": "A config.ini already exists on the Pi AND in the chosen folder.\n\nOVERWRITE it? The Pi's current settings (Wi-Fi, playlist, widgets, button…) would be lost.\n\nYes = overwrite, No = keep the Pi's.", "ask_replace": "These items already exist on the Pi:\n{list}\n\nReplace the existing files that differ?\n\nYes = replace, No = only copy the missing files.", "only_sw": "Install the software only (copy the content later with MODE 1 or the ADVANCED tab)", "only_sw_note": "Only the software will be installed; copy the content (images, GIFs, playlists…) later.", "wait": "Please wait…", "force": "Force the copy despite the missing items", "need_choice": "Choose a content folder, or tick “Install the software only”.", "partial_hdr": "Missing: {miss}", "empty_hdr": "None of the expected items is in this folder. Missing: {miss}", "content_none": "No file to copy in this folder (systems, gifs, playlists, widgets).", "log_no_content": "Content: nothing to copy (box unticked or no content folder) — only the software was installed.", "log_bad_folder": "Content: folder not found: {p}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
+        "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "setup_title": "Mode 1 — Raspberry Pi: card and settings", "setup_intro": "Insert a blank SD card (it will be completely erased) and choose the Pi settings. Mode 1 then prepares the whole card by itself: system, DMD software and content, ready to go into the Pi.", "setup_ok": "Confirm", "setup_confirm": "The card “{disk}” will be COMPLETELY ERASED to become the Raspberry Pi card. Continue?", "w_start": "Writing the system to the card (in parallel with preparing the content)…", "w_wait": "Waiting for the card write to finish…", "w_copy": "Copying the content to the media partition ({media})…", "w_ok": "Card ready.", "w_fail": "Card preparation failed: {err}", "w_final": "The Raspberry Pi card is ready.\n\nMedia partition {media}: content copied ({n} files).\n\nEject it safely, insert it in the Pi and power it: it installs its software by itself (about 5 minutes), then shows the setup screen.", "wifi_scan": "Scan", "wifi_scanning": "Looking for Wi-Fi networks…", "wifi_found": "{n} 2.4 GHz Wi-Fi network(s) found: pick one from the list.", "wifi_none": "No network found (PC Wi-Fi adapter missing or off): type the name.", "rb_scan": "Detect", "rb_hint": "Several Recalbox: separate the addresses with commas (4 maximum). The DMD follows the first one that answers and switches by itself to another if it goes off.", "rb_scanning": "Looking for Recalbox on the network…", "rb_none": "No Recalbox found on this network: type the addresses.", "rb_found": "{n} Recalbox found: {ips}. (?) = not confirmed by its web page.", "layout": "Planned layout: boot system {boot} GiB | media {media} GiB ({fs}) | Linux system {root} GiB (after growth)", "layout_small": "Card too small: at least 8 GB needed.", "target_label": "Target:", "target_esp": "ESP32 DMD (SD card)", "target_pi": "Raspberry Pi", "md_title": "Raspberry Pi card", "md_prompt": "Choose the MEDIA partition of the Raspberry Pi card (label RBPIDMD, FAT32 or exFAT). It is created by Mode 16: without a prepared card, use the “Prepare a card…” button.", "md_refresh": "Refresh", "md_prepare": "Prepare a Raspberry Pi card (Mode 16)…", "md_ok": "OK", "md_cancel": "Cancel", "md_none": "Select a partition.", "md_err_label": "This is not a Pi media partition (label “{label}” instead of RBPIDMD; RECALBOXDMD is the ESP32 card). Prepare the card with Mode 16.", "md_err_fs": "Format {fs} not supported: FAT32 or exFAT required.", "opt_absent": "(optional items absent: {opt})", "map_title_idle": "Pi folders map", "map_btn": "Analyze the Pi", "map_before": "Pi map — before the copy", "map_after": "Pi map — after the copy", "map_now": "Pi map — current state", "ask_cfg": "A config.ini already exists on the Pi AND in the chosen folder.\n\nOVERWRITE it? The Pi's current settings (Wi-Fi, playlist, widgets, button…) would be lost.\n\nYes = overwrite, No = keep the Pi's.", "ask_replace": "These items already exist on the Pi:\n{list}\n\nReplace the existing files that differ?\n\nYes = replace, No = only copy the missing files.", "only_sw": "Install the software only (copy the content later with MODE 1 or the ADVANCED tab)", "only_sw_note": "Only the software will be installed; copy the content (images, GIFs, playlists…) later.", "wait": "Please wait…", "force": "Force the copy despite the missing items", "need_choice": "Choose a content folder, or tick “Install the software only”.", "partial_hdr": "Missing: {miss}", "empty_hdr": "None of the expected items is in this folder. Missing: {miss}", "content_none": "No file to copy in this folder (systems, gifs, playlists, widgets).", "log_no_content": "Content: nothing to copy (box unticked or no content folder) — only the software was installed.", "log_bad_folder": "Content: folder not found: {p}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
         "step_uac": "Administrator permission requested (Windows prompt): accept to write the card.", "uac_refused": "Permission refused: the card was not touched.",
         "step_write": "Writing and verifying the card… {pct}%", "ok16": "Card ready.\n\nThe media partition is {media} (label RBPIDMD): it receives the DMD content (images, GIFs, playlists…), for example with Mode 1.\n\nEject the card, put it in the Raspberry Pi and power it on: it installs itself (about 3 to 4 minutes, with two automatic restarts), then the DMD shows the configuration page.",
         "fail16": "Failed: {err}\n\nThe card may be unusable: start again.",
@@ -94,7 +95,7 @@ T = {
         "need_disk": "Elija la tarjeta SD a escribir.", "bad_host": "Nombre de la Pi no válido (minúsculas, cifras y guiones).",
         "bad_user": "Usuario no válido (minúsculas, cifras, - y _).",
         "confirm16": "ATENCIÓN: todo el contenido de la siguiente tarjeta se BORRARÁ.\n\n{disk}\n\n¿Confirma que es la tarjeta de la Raspberry Pi?",
-        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "wifi_scan": "Buscar", "wifi_scanning": "Buscando redes Wi-Fi…", "wifi_found": "{n} red(es) Wi-Fi de 2,4 GHz encontrada(s): elija de la lista.", "wifi_none": "Ninguna red encontrada (adaptador Wi-Fi del PC ausente o apagado): escriba el nombre.", "rb_scan": "Detectar", "rb_hint": "Varias Recalbox: separe las direcciones con comas (4 como máximo). El DMD sigue a la primera que responde y cambia solo a otra si se apaga.", "rb_scanning": "Buscando Recalbox en la red…", "rb_none": "Ninguna Recalbox encontrada en esta red: escriba las direcciones.", "rb_found": "{n} Recalbox encontrada(s): {ips}. (?) = no confirmada por su página web.", "layout": "Distribución prevista: sistema de arranque {boot} GiB | medios {media} GiB ({fs}) | sistema Linux {root} GiB (tras ampliación)", "layout_small": "Tarjeta demasiado pequeña: se necesitan al menos 8 GB.", "target_label": "Destino:", "target_esp": "DMD ESP32 (tarjeta SD)", "target_pi": "Raspberry Pi", "md_title": "Tarjeta de la Raspberry Pi", "md_prompt": "Elija la partición de MEDIOS de la tarjeta de la Raspberry Pi (etiqueta RBPIDMD, FAT32 o exFAT). La crea el Modo 16: sin tarjeta preparada, use el botón « Preparar una tarjeta… ».", "md_refresh": "Actualizar", "md_prepare": "Preparar una tarjeta Raspberry Pi (Modo 16)…", "md_ok": "OK", "md_cancel": "Cancelar", "md_none": "Seleccione una partición.", "md_err_label": "No es una partición de medios de la Pi (etiqueta « {label} » en lugar de RBPIDMD; RECALBOXDMD es la tarjeta del ESP32). Prepare la tarjeta con el Modo 16.", "md_err_fs": "Formato {fs} no admitido: se necesita FAT32 o exFAT.", "opt_absent": "(opcionales ausentes: {opt})", "map_title_idle": "Mapa de carpetas de la Pi", "map_btn": "Analizar la Pi", "map_before": "Mapa de la Pi — antes de la copia", "map_after": "Mapa de la Pi — después de la copia", "map_now": "Mapa de la Pi — estado actual", "ask_cfg": "Ya existe un config.ini en la Pi Y en la carpeta elegida.\n\n¿SOBRESCRIBIRLO? Los ajustes actuales de la Pi (Wi-Fi, lista, widgets, botón…) se perderían.\n\nSí = sobrescribir, No = conservar el de la Pi.", "ask_replace": "Estos elementos ya existen en la Pi:\n{list}\n\n¿Reemplazar los archivos existentes que difieran?\n\nSí = reemplazar, No = copiar solo los archivos que faltan.", "only_sw": "Instalar solo el software (copiar el contenido más tarde con el MODO 1 o la pestaña AVANZADO)", "only_sw_note": "Solo se instalará el software; copie el contenido (imágenes, GIF, listas…) más tarde.", "wait": "Espere, por favor…", "force": "Forzar la copia a pesar de los elementos que faltan", "need_choice": "Elija una carpeta de contenido, o marque « Instalar solo el software ».", "partial_hdr": "Falta: {miss}", "empty_hdr": "Ninguno de los elementos esperados está en esta carpeta. Falta: {miss}", "content_none": "Ningún archivo que copiar en esta carpeta (systems, gifs, playlists, widgets).", "log_no_content": "Contenido: nada que copiar (casilla desmarcada o sin carpeta de contenido) — solo se instaló el software.", "log_bad_folder": "Contenido: carpeta no encontrada: {p}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
+        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "setup_title": "Modo 1 — Raspberry Pi: tarjeta y ajustes", "setup_intro": "Inserte una tarjeta SD vacía (se borrará por completo) y elija los ajustes de la Pi. El Modo 1 prepara luego toda la tarjeta: sistema, software DMD y contenido, lista para la Pi.", "setup_ok": "Validar", "setup_confirm": "La tarjeta «{disk}» se BORRARÁ POR COMPLETO para convertirse en la tarjeta de la Raspberry Pi. ¿Continuar?", "w_start": "Escribiendo el sistema en la tarjeta (en paralelo a la preparación del contenido)…", "w_wait": "Esperando el final de la escritura de la tarjeta…", "w_copy": "Copiando el contenido a la partición de medios ({media})…", "w_ok": "Tarjeta lista.", "w_fail": "Falló la preparación de la tarjeta: {err}", "w_final": "La tarjeta de la Raspberry Pi está lista.\n\nPartición de medios {media}: contenido copiado ({n} archivos).\n\nExpúlsela con seguridad, insértela en la Pi y enciéndala: instala su software sola (unos 5 minutos) y luego muestra la pantalla de configuración.", "wifi_scan": "Buscar", "wifi_scanning": "Buscando redes Wi-Fi…", "wifi_found": "{n} red(es) Wi-Fi de 2,4 GHz encontrada(s): elija de la lista.", "wifi_none": "Ninguna red encontrada (adaptador Wi-Fi del PC ausente o apagado): escriba el nombre.", "rb_scan": "Detectar", "rb_hint": "Varias Recalbox: separe las direcciones con comas (4 como máximo). El DMD sigue a la primera que responde y cambia solo a otra si se apaga.", "rb_scanning": "Buscando Recalbox en la red…", "rb_none": "Ninguna Recalbox encontrada en esta red: escriba las direcciones.", "rb_found": "{n} Recalbox encontrada(s): {ips}. (?) = no confirmada por su página web.", "layout": "Distribución prevista: sistema de arranque {boot} GiB | medios {media} GiB ({fs}) | sistema Linux {root} GiB (tras ampliación)", "layout_small": "Tarjeta demasiado pequeña: se necesitan al menos 8 GB.", "target_label": "Destino:", "target_esp": "DMD ESP32 (tarjeta SD)", "target_pi": "Raspberry Pi", "md_title": "Tarjeta de la Raspberry Pi", "md_prompt": "Elija la partición de MEDIOS de la tarjeta de la Raspberry Pi (etiqueta RBPIDMD, FAT32 o exFAT). La crea el Modo 16: sin tarjeta preparada, use el botón « Preparar una tarjeta… ».", "md_refresh": "Actualizar", "md_prepare": "Preparar una tarjeta Raspberry Pi (Modo 16)…", "md_ok": "OK", "md_cancel": "Cancelar", "md_none": "Seleccione una partición.", "md_err_label": "No es una partición de medios de la Pi (etiqueta « {label} » en lugar de RBPIDMD; RECALBOXDMD es la tarjeta del ESP32). Prepare la tarjeta con el Modo 16.", "md_err_fs": "Formato {fs} no admitido: se necesita FAT32 o exFAT.", "opt_absent": "(opcionales ausentes: {opt})", "map_title_idle": "Mapa de carpetas de la Pi", "map_btn": "Analizar la Pi", "map_before": "Mapa de la Pi — antes de la copia", "map_after": "Mapa de la Pi — después de la copia", "map_now": "Mapa de la Pi — estado actual", "ask_cfg": "Ya existe un config.ini en la Pi Y en la carpeta elegida.\n\n¿SOBRESCRIBIRLO? Los ajustes actuales de la Pi (Wi-Fi, lista, widgets, botón…) se perderían.\n\nSí = sobrescribir, No = conservar el de la Pi.", "ask_replace": "Estos elementos ya existen en la Pi:\n{list}\n\n¿Reemplazar los archivos existentes que difieran?\n\nSí = reemplazar, No = copiar solo los archivos que faltan.", "only_sw": "Instalar solo el software (copiar el contenido más tarde con el MODO 1 o la pestaña AVANZADO)", "only_sw_note": "Solo se instalará el software; copie el contenido (imágenes, GIF, listas…) más tarde.", "wait": "Espere, por favor…", "force": "Forzar la copia a pesar de los elementos que faltan", "need_choice": "Elija una carpeta de contenido, o marque « Instalar solo el software ».", "partial_hdr": "Falta: {miss}", "empty_hdr": "Ninguno de los elementos esperados está en esta carpeta. Falta: {miss}", "content_none": "Ningún archivo que copiar en esta carpeta (systems, gifs, playlists, widgets).", "log_no_content": "Contenido: nada que copiar (casilla desmarcada o sin carpeta de contenido) — solo se instaló el software.", "log_bad_folder": "Contenido: carpeta no encontrada: {p}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
         "step_uac": "Permiso de administrador solicitado (ventana de Windows): acepte para escribir la tarjeta.", "uac_refused": "Permiso denegado: no se ha tocado la tarjeta.",
         "step_write": "Escribiendo y verificando la tarjeta… {pct} %", "ok16": "Tarjeta lista.\n\nLa partición de medios es {media} (etiqueta RBPIDMD): recibe el contenido del DMD (imágenes, GIF, listas…), por ejemplo con el Modo 1.\n\nExpulse la tarjeta, póngala en la Raspberry Pi y enciéndala: se instala sola (unos 3 a 4 minutos, con dos reinicios automáticos), y después el DMD muestra la página de configuración.",
         "fail16": "Error: {err}\n\nLa tarjeta puede estar inservible: empiece de nuevo.",
@@ -141,18 +142,19 @@ class PiWindow:
         self.bg_action = c.get("bg_button_action", "#FFD400")
         self.bg_normal = c.get("bg_button_normal", "#FFFFFF")
         w = self.win = tk.Toplevel(gui.root)
-        w.title(tr["title16"] if kind == "prepare" else tr["title17"])
+        self.result = None
+        w.title(tr["setup_title"] if kind == "setup" else tr["title16"] if kind == "prepare" else tr["title17"])
         w.configure(bg=self.bg)
         w.transient(gui.root)
         w.resizable(False, False)
         body = tk.Frame(w, bg=self.bg, padx=16, pady=12)
         body.pack(fill="both", expand=True)
-        tk.Label(body, text=tr["intro16"] if kind == "prepare" else tr["intro17"], bg=self.bg, fg=self.fg, wraplength=620, justify="left",
+        tk.Label(body, text=tr["setup_intro"] if kind == "setup" else tr["intro16"] if kind == "prepare" else tr["intro17"], bg=self.bg, fg=self.fg, wraplength=620, justify="left",
                  anchor="w").pack(anchor="w", pady=(0, 8))
         form = tk.Frame(body, bg=self.bg)
         form.pack(fill="x")
         self.row = 0
-        if kind == "prepare":
+        if kind in ("prepare", "setup"):
             self._build_prepare(form)
         else:
             self._build_install(form)
@@ -161,10 +163,10 @@ class PiWindow:
         if self.payload:
             self.lbl_payload.config(text=tr["payload_ok"].format(v=pi.payload_version(self.payload) or "?", p=self.payload))
         else:
-            self.lbl_payload.config(text=tr["payload_missing"] if kind == "prepare" else tr["no_payload"], fg=self._warn())
+            self.lbl_payload.config(text=tr["payload_missing"] if kind != "install" else tr["no_payload"], fg=self._warn())
         bar = tk.Frame(body, bg=self.bg)
         bar.pack(fill="x", pady=(6, 4))
-        self.btn_go = tk.Button(bar, text=tr["go16"] if kind == "prepare" else tr["go17"], bg=self.bg_action, fg="#000000", bd=2, relief="solid",
+        self.btn_go = tk.Button(bar, text=tr["setup_ok"] if kind == "setup" else tr["go16"] if kind == "prepare" else tr["go17"], bg=self.bg_action, fg="#000000", bd=2, relief="solid",
                                 padx=12, pady=5, font=("TkDefaultFont", 10, "bold"), command=self._go)
         self.btn_go.pack(side="left")
         if kind == "install":
@@ -189,7 +191,7 @@ class PiWindow:
             gui._center_toplevel(w)
         except Exception:
             pass
-        if kind == "prepare":
+        if kind in ("prepare", "setup"):
             self._refresh_disks()
 
     # ----------------------------------------------------------------------------------------------- formulaires
@@ -611,7 +613,7 @@ class PiWindow:
     def _go(self):
         if self.busy:
             return
-        if self.kind == "prepare":
+        if self.kind in ("prepare", "setup"):
             self._go_prepare()
         else:
             self._go_install()
@@ -633,10 +635,19 @@ class PiWindow:
             messagebox.showwarning(self.win.title(), tr["need_pw"], parent=self.win)
             return
         disk = self.disks[self.cb_disk.current()]
-        if not messagebox.askyesno(self.win.title(), tr["confirm16"].format(disk=self.disk_var.get()), icon="warning", parent=self.win):
+        if not messagebox.askyesno(self.win.title(), (tr["setup_confirm"] if self.kind == "setup" else tr["confirm16"]).format(disk=self.disk_var.get()), icon="warning", parent=self.win):
             return
         ssid, wpw, country = self.ssid_var.get().strip(), self.wpw_var.get(), (self.country_var.get() or "FR").strip().upper()[:2]
         keymap, tz = LOCALE.get(self.lang, LOCALE["fr"])
+        if self.kind == "setup":
+            prefs.set("pi_hostname", host)
+            prefs.set("pi_user", user)
+            prefs.set("pi_wifi_country", country)
+            self.result = {"disk": disk, "host": host, "user": user, "pw": pw, "ssid": ssid, "wpw": wpw, "country": country, "keymap": keymap, "tz": tz,
+                           "img_override": self.img_var.get().strip(), "rb_ip": self.rb_var.get().strip(), "payload": self.payload}
+            self.closed = True
+            self.win.destroy()
+            return
         prefs.set("pi_hostname", host)
         prefs.set("pi_user", user)
         prefs.set("pi_wifi_country", country)
@@ -855,82 +866,126 @@ def target_text(gui, key: str) -> str:
     return T[_gui_lang(gui)][key]
 
 
-def prompt_pi_media(gui):
-    """Mode 1 pour le Raspberry Pi : choix de la partition MEDIA de la carte du Pi (etiquette RECALBOXDMD, FAT32 ou exFAT) ; bouton pour preparer la carte
-    (Mode 16). Renvoie la lettre « X: » ou None. Equivalent de _prompt_sd_card_dialog() pour la carte SD de l'ESP32."""
-    tr = T[_gui_lang(gui)]
-    c = gui._theme_colors()
-    bg, fg = c.get("bg_main", "#F3F3F3"), c.get("fg_text", "#000000")
-    bg_action, bg_normal = c.get("bg_button_action", "#FFD400"), c.get("bg_button_normal", "#FFFFFF")
-    result = {"v": None}
-    drives = []
-    dlg = tk.Toplevel(gui.root)
-    dlg.title(tr["md_title"])
-    dlg.configure(bg=bg)
-    dlg.transient(gui.root)
-    dlg.resizable(False, False)
-    body = tk.Frame(dlg, bg=bg, padx=16, pady=16)
-    body.pack(fill="both", expand=True)
-    tk.Label(body, text=tr["md_prompt"], bg=bg, fg=fg, wraplength=460, justify="left").pack(anchor="w", pady=(0, 10))
-    lb = tk.Listbox(body, height=6, exportselection=False, width=60)
-    lb.pack(fill="x", pady=(0, 8))
-    err = tk.Label(body, text="", bg=bg, fg="#D32F2F", wraplength=460, justify="left")
-    err.pack(anchor="w", pady=(0, 8))
+class CardBuild:
+    """Ecriture de la carte du Pi en arriere-plan pendant que le Mode 1 prepare le contenu (meme logique que le Mode 16 : image, disposition, formatage,
+    amorcage hors ligne). Le contenu est copie ensuite dans la partition media par finish_card()."""
 
-    def rescan():
-        err.configure(text="")
-        lb.delete(0, "end")
-        drives.clear()
+    def __init__(self, gui, setup):
+        self.gui, self.setup = gui, setup
+        self.done = threading.Event()
+        self.media = None
+        self.error = None
+        self.tr = T[_gui_lang(gui)]
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _log(self, m):
+        self.gui._log_q.put(f"[Pi] {m}\n")
+
+    def _run(self):
+        s, tr = self.setup, self.tr
         try:
-            found = gui.tkmod._list_removable_drives_ex(any_target=True)
-        except Exception:
-            found = []
-        found = sorted(found, key=lambda d: 0 if (d[1] or "").upper() == "RECALBOXDMD" else 1)   # les partitions media du Pi d'abord
-        drives.extend(found)
-        for letter, label, size_s, fs in drives:
-            lb.insert("end", f"{letter}  [{label}]  {size_s}  {fs}")
-        if drives:
-            lb.selection_set(0)
+            self._log(tr["w_start"])
+            if s["img_override"]:
+                image = Path(s["img_override"])
+                if not image.is_file():
+                    raise RuntimeError(f"image introuvable : {image}")
+            else:
+                info = pi.find_latest_image()
+                self._log(f"image : {info['name']}")
+                last = [-10]
 
-    def ok():
-        sel = lb.curselection()
-        if not sel or sel[0] >= len(drives):
-            err.configure(text=tr["md_none"])
-            return
-        letter, label, _size, fs = drives[sel[0]]
-        if (label or "").upper() != "RBPIDMD":
-            err.configure(text=tr["md_err_label"].format(label=label))
-            return
-        if (fs or "").upper() not in ("FAT32", "EXFAT"):
-            err.configure(text=tr["md_err_fs"].format(fs=fs))
-            return
-        result["v"] = letter
-        dlg.destroy()
-
-    def prepare():
-        try:
-            w = open_window(gui, "prepare")
-            dlg.wait_window(w.win)
+                def prog(d, t):
+                    pct = int(d * 100 / t)
+                    if pct >= last[0] + 10:
+                        last[0] = pct
+                        self._log(tr["step_dl"].format(pct=pct))
+                image = pi.download_image(info, prog, self._log)
+            toml = pi.build_custom_toml(s["host"], s["user"], pi.sha512_crypt(s["pw"]), s["ssid"], s["wpw"], s["country"], s["keymap"], s["tz"])
+            disk = s["disk"]
+            job = {"disk_number": disk["number"], "expected_model": disk["model"], "expected_size": disk["size"], "image_path": str(image),
+                   "custom_toml": toml, "payload_dir": str(s["payload"]) if s["payload"] else "",
+                   "config_ini": pi.make_config_seed(s["rb_ip"], _gui_lang(self.gui))}
+            jp = pi.write_job(job)
+            self._log(tr["step_uac"])
+            if not pi.launch_elevated(jp):
+                try:
+                    jp.unlink()
+                except OSError:
+                    pass
+                raise RuntimeError(tr["uac_refused"])
+            pos, last_pct, media, res = 0, -10, "", None
+            t0 = time.time()
+            while True:
+                lines, pos, fin, res = pi.read_progress(jp, pos)
+                for ln in lines:
+                    if ln.startswith("MEDIA "):
+                        media = ln[6:].strip()
+                    elif ln.startswith("PCT "):
+                        pct = int(ln[4:])
+                        if pct >= last_pct + 10:
+                            last_pct = pct
+                            self._log(tr["step_write"].format(pct=pct))
+                    else:
+                        self._log(ln)
+                if fin:
+                    break
+                if not lines and pos == 0 and time.time() - t0 > 180:
+                    raise RuntimeError(tr["uac_refused"])
+                time.sleep(0.7)
+            for ext in (".log", ".done"):
+                try:
+                    Path(str(jp) + ext).unlink()
+                except OSError:
+                    pass
+            if res != "OK":
+                raise RuntimeError(res.replace("ERR: ", "", 1) if res else "?")
+            if not media or media == "?:":
+                raise RuntimeError("lettre de la partition media inconnue")
+            self.media = media
+            _LAST_PI.update({"host": s["host"], "user": s["user"], "pw": s["pw"]})
         except Exception as e:   # noqa: BLE001
-            err.configure(text=f"{type(e).__name__}: {e}")
-        rescan()
+            self.error = str(e)
+        finally:
+            self.done.set()
 
-    def cancel():
-        dlg.destroy()
 
-    tk.Button(body, text=tr["md_refresh"], command=rescan, bg=bg_normal, fg=fg, bd=2, relief="solid", padx=10, pady=4).pack(fill="x")
-    tk.Button(body, text=tr["md_prepare"], command=prepare, bg=bg_normal, fg=fg, bd=2, relief="solid", padx=10, pady=4).pack(fill="x", pady=(6, 8))
-    row = tk.Frame(body, bg=bg)
-    row.pack(fill="x")
-    tk.Button(row, text=tr["md_ok"], command=ok, bg=bg_action, fg="#000000", bd=2, relief="solid", padx=10, pady=6, font=("TkDefaultFont", 10, "bold")).pack(side="left", expand=True, fill="x", padx=(0, 4))
-    tk.Button(row, text=tr["md_cancel"], command=cancel, bg=bg_normal, fg=fg, bd=2, relief="solid", padx=10, pady=6, font=("TkDefaultFont", 10, "bold")).pack(side="right", expand=True, fill="x", padx=(4, 0))
-    dlg.protocol("WM_DELETE_WINDOW", cancel)
-    rescan()
-    dlg.update_idletasks()
+def start_card_build(gui):
+    """Lance l'ecriture de la carte si le Mode 1 vise le Pi (reglages saisis par prompt_pi_setup)."""
+    setup = getattr(gui, "_pi_setup", None)
+    gui._pi_card = CardBuild(gui, setup) if setup else None
+
+
+def finish_card(gui, toolkit, sd_dir):
+    """Fin du Mode 1 Pi (thread du pipeline, sortie dans le journal) : attend la carte, copie le contenu dans la partition media, renvoie le message final."""
+    tr = T[_gui_lang(gui)]
+    build = getattr(gui, "_pi_card", None)
+    if build is None:
+        return None
+    print(f"[Pi] {tr['w_wait']}")
+    build.done.wait()
+    if build.error:
+        raise RuntimeError(tr["w_fail"].format(err=build.error))
+    media = build.media
+    ips = toolkit.split_recalbox_ips(build.setup["rb_ip"])
+    if ips:
+        toolkit.write_dmd_recalbox_ip(sd_dir, ips[0], ips[1:])   # la liste choisie dans l'assistant prime meme si l'installation des scripts a echoue
+    print(f"[Pi] {tr['w_copy'].format(media=media)}")
+    manifest = Path(os.environ.get("TEMP", ".")) / "RecalBoxDMD_pi_copy.json"   # hors du dossier copie : il ne doit pas atterrir sur la carte
     try:
-        gui._center_toplevel(dlg)
-    except Exception:
+        manifest.unlink()
+    except OSError:
         pass
-    dlg.grab_set()
-    gui.root.wait_window(dlg)
-    return result["v"]
+    res = toolkit._copy_to_drive(sd_dir, media + "\\", True, progress_cb=gui._progress_cb, manifest_path=manifest)
+    copied, failed, interrupted = (res + (False,))[:3] if isinstance(res, tuple) else (res, [], False)
+    if interrupted or failed:
+        raise RuntimeError(f"copie incomplete ({len(failed)} fichier(s) en echec{', carte retiree ?' if interrupted else ''})")
+    print(f"[Pi] {tr['w_ok']}")
+    return tr["w_final"].format(media=media, n=copied)
+
+
+def prompt_pi_setup(gui):
+    """Mode 1 pour le Raspberry Pi : carte vierge + reglages du Pi (nom, mot de passe, Wi-Fi, pays, Recalbox). Renvoie le dictionnaire des reglages ou None."""
+    w = open_window(gui, "setup")
+    gui.root.wait_window(w.win)
+    return w.result

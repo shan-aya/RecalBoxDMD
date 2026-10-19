@@ -5586,3 +5586,11 @@ av_backlog, sched_tune.
 - Cible globale (`set_sd_target`, reglage du Mode 1, memorise) : `_list_removable_drives_ex()` ne propose que les cartes de la cible choisie ; `any_target=True` pour les ecrans qui doivent tout voir (choix de carte du Mode 1 Pi, source de contenu du Mode 17). `check_drive_fat32_and_min_size` accepte exFAT quand la cible est le Pi.
 - Badge permanent : la barre de titre de la fenetre affiche la cible.
 - Reste : Mode 16 doit encore etre retestee sur carte (formatage avec RBPIDMD, exFAT reel), test E2E du Mode 1 Pi.
+
+
+### Mode 1 Raspberry Pi = assistant tout-en-un (2026-10-20)
+- Le Mode 1 Pi part d'une carte VIERGE et produit la carte finie (systeme + logiciel DMD + partition media remplie) : le Mode 16 y est integre (`PiWindow` kind `setup`, `CardBuild`, `finish_card` dans RecalBoxDMD_pi_gui.py). Il n'est pas une mise a jour (Mode 17 pour ca). L'etiquette `RBPIDMD` ne sert donc plus de detrompeur dans le Mode 1 : c'est lui qui cree la partition.
+- Ordre : questions (Recalbox, image de secours, langue, themes) -> fenetre « carte vierge + reglages du Pi » (disque, nom, mot de passe, Wi-Fi avec liste, pays, Recalbox detectees) -> citations, GIFs -> UNE confirmation administrateur -> ecriture de la carte EN PARALLELE de la preparation du contenu -> copie du contenu dans la partition media -> message final.
+- Etapes ESP32 sautees pour le Pi : dialogue Wi-Fi/IP fixe (le Wi-Fi du Pi est installe par l'OS via custom.toml), choix d'une carte existante, question d'ecrasement (carte neuve).
+- Les IP de la fenetre prevalent dans config.ini meme si l'installation des scripts Recalbox echoue. Le manifeste de copie est ecrit dans %TEMP% (il ne doit pas aller sur la carte).
+- Non teste sur materiel : l'enchainement complet (ecriture reelle + copie reelle). Teste : fenetre de reglages (vrai Tk), copie vers un faux media. Ejection automatique : pas implementee (le message demande d'ejecter).
