@@ -303,6 +303,64 @@ def fmt_size(n: int) -> str:
     return f"{n / 1e9:.1f} Go"
 
 
+def wifi_networks() -> list:
+    """Reseaux Wi-Fi 2,4 GHz visibles depuis ce PC (le Pi 3B ne sait pas le 5 GHz). Reutilise le scan du toolkit ; liste vide en cas d'echec."""
+    try:
+        import RecalBoxDMD_tool as _t
+        return list(_t.scan_wifi_networks_24ghz())
+    except Exception:
+        return []
+
+
+def _local_ipv4() -> str:
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return ""
+    finally:
+        s.close()
+
+
+def scan_recalbox_lan(log=None, max_hosts: int = 4) -> list:
+    """Cherche les Recalbox du reseau local (/24 de ce PC) : SSH (22) + partage Windows (445) ouverts, puis page web (80) qui parle de Recalbox.
+    Renvoie [(ip, confirmee)] : les confirmees d'abord. Aucune authentification, aucun envoi de donnees."""
+    import socket
+    from concurrent.futures import ThreadPoolExecutor
+    me = _local_ipv4()
+    if not me:
+        return []
+    base = me.rsplit(".", 1)[0]
+
+    def open_(ip, port, to=0.5):
+        try:
+            with socket.create_connection((ip, port), timeout=to):
+                return True
+        except OSError:
+            return False
+
+    def probe(ip):
+        if ip == me or not open_(ip, 445) or not open_(ip, 22):
+            return None
+        ok = False
+        try:
+            import urllib.request
+            with urllib.request.urlopen(f"http://{ip}/", timeout=2) as r:
+                ok = b"recalbox" in r.read(60000).lower()
+        except Exception:
+            pass
+        return (ip, ok)
+
+    with ThreadPoolExecutor(64) as ex:
+        found = [x for x in ex.map(probe, [f"{base}.{i}" for i in range(1, 255)]) if x]
+    found.sort(key=lambda x: (not x[1], tuple(int(p) for p in x[0].split("."))))
+    if log:
+        log(f"{len(found)} Recalbox possible(s) sur {base}.0/24")
+    return found[:max_hosts]
+
+
 def current_wifi_ssid() -> str:
     """SSID du Wi-Fi auquel ce PC est connecte (pre-remplissage ; jamais le mot de passe)."""
     try:
