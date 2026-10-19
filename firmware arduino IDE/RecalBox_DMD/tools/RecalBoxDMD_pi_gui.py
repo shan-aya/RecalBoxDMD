@@ -20,7 +20,7 @@ T = {
         "intro16": "Écrit sur une carte SD le système du Raspberry Pi (Raspberry Pi OS Lite 32 bits, téléchargé et vérifié) avec votre Wi-Fi, votre utilisateur et SSH, "
                    "et y dépose le logiciel du DMD. Remplace Raspberry Pi Imager. Mettez ensuite la carte dans le Pi, alimentez-le, attendez 2 à 3 minutes, puis lancez le Mode 17.",
         "intro17": "Installe (ou met à jour) le logiciel du DMD sur un Raspberry Pi déjà démarré et connecté au réseau, puis copie le contenu de la carte SD du DMD "
-                   "(copie incrémentale : seuls les fichiers nouveaux ou modifiés partent). La configuration du Pi n'est jamais écrasée.",
+                   "Un fichier ou un dossier déjà présent sur le Pi n'est remplacé qu'avec votre accord (un config.ini existant a sa propre question).",
         "disk": "Carte SD à écrire", "refresh": "Actualiser", "no_disk": "Aucune carte détectée — insérez-la puis « Actualiser ».",
         "image": "Image du système", "image_auto": "Automatique : Raspberry Pi OS Lite 32 bits (Bookworm), téléchargée et vérifiée",
         "image_file": "Ou un fichier .img / .img.xz :", "browse": "Parcourir…",
@@ -35,13 +35,13 @@ T = {
         "need_disk": "Choisissez la carte SD à écrire.", "bad_host": "Nom du Pi invalide (minuscules, chiffres et tirets).",
         "bad_user": "Utilisateur invalide (minuscules, chiffres, - et _).",
         "confirm16": "ATTENTION : tout le contenu de la carte suivante va être EFFACÉ.\n\n{disk}\n\nConfirmez-vous que c'est bien la carte du Raspberry Pi ?",
-        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "only_sw": "Installer uniquement le logiciel (copier le contenu plus tard avec le MODE 1 ou l'onglet AVANCÉ)", "only_sw_note": "Seul le logiciel sera installé ; le contenu (images, GIF, playlists…) est à copier plus tard.", "wait": "Veuillez patienter…", "force": "Forcer la copie malgré les éléments manquants", "need_choice": "Choisissez un dossier de contenu, ou cochez « Installer uniquement le logiciel ».", "partial_hdr": "Il manque : {miss}", "empty_hdr": "Aucun des éléments attendus n'est dans ce dossier. Il manque : {miss}", "content_none": "Aucun fichier à copier dans ce dossier (systems, gifs, playlists, widgets).", "log_no_content": "Contenu : rien à copier (case décochée ou aucun dossier de contenu) — seul le logiciel a été installé.", "log_bad_folder": "Contenu : dossier introuvable : {p}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
+        "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "opt_absent": "(facultatifs absents : {opt})", "map_title_idle": "Carte des dossiers du Pi", "map_btn": "Analyser le Pi", "map_before": "Carte du Pi — avant la copie", "map_after": "Carte du Pi — après la copie", "map_now": "Carte du Pi — état actuel", "ask_cfg": "Un config.ini existe déjà sur le Pi ET dans le dossier choisi.\n\nL'ÉCRASER ? Les réglages actuels du Pi (Wi-Fi, playlist, widgets, bouton…) seraient perdus.\n\nOui = écraser, Non = garder celui du Pi.", "ask_replace": "Ces éléments existent déjà sur le Pi :\n{list}\n\nRemplacer les fichiers existants qui diffèrent ?\n\nOui = remplacer, Non = ne copier que les fichiers manquants.", "only_sw": "Installer uniquement le logiciel (copier le contenu plus tard avec le MODE 1 ou l'onglet AVANCÉ)", "only_sw_note": "Seul le logiciel sera installé ; le contenu (images, GIF, playlists…) est à copier plus tard.", "wait": "Veuillez patienter…", "force": "Forcer la copie malgré les éléments manquants", "need_choice": "Choisissez un dossier de contenu, ou cochez « Installer uniquement le logiciel ».", "partial_hdr": "Il manque : {miss}", "empty_hdr": "Aucun des éléments attendus n'est dans ce dossier. Il manque : {miss}", "content_none": "Aucun fichier à copier dans ce dossier (systems, gifs, playlists, widgets).", "log_no_content": "Contenu : rien à copier (case décochée ou aucun dossier de contenu) — seul le logiciel a été installé.", "log_bad_folder": "Contenu : dossier introuvable : {p}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
         "step_uac": "Autorisation administrateur demandée (fenêtre Windows) : acceptez pour écrire la carte.", "uac_refused": "Autorisation refusée : la carte n'a pas été touchée.",
         "step_write": "Écriture et vérification de la carte… {pct} %", "ok16": "Carte prête.\n\nÉjectez-la, mettez-la dans le Raspberry Pi, branchez l'alimentation et attendez 2 à 3 minutes (premier démarrage). Lancez ensuite le Mode 17.",
         "fail16": "Échec : {err}\n\nLa carte peut être inutilisable : recommencez.",
         "step_find_pi": "Recherche du Pi sur le réseau…", "pi_found": "Pi trouvé : {host}", "pi_not_found": "Pi introuvable : {err}\n\nVérifiez qu'il est alimenté depuis 3 minutes et sur le même réseau que ce PC.",
         "pw_refused": "Mot de passe refusé par le Pi.", "step_upload": "Envoi du logiciel…", "step_install": "Installation (peut durer une minute)…",
-        "step_reboot": "Redémarrage du Pi (paramètres d'affichage modifiés)…", "step_sync": "Copie du contenu… {done}/{total}", "sync_res": "Contenu : {sent} fichier(s) envoyé(s), {skipped} déjà à jour, {errors} erreur(s).",
+        "step_reboot": "Redémarrage du Pi (paramètres d'affichage modifiés)…", "step_sync": "Copie du contenu… {done}/{total}", "sync_res": "Contenu : {sent} fichier(s) envoyé(s), {kept} conservé(s), {skipped} identique(s), {errors} erreur(s).",
         "ok17": "Terminé. Le DMD du Raspberry Pi tourne.\n\nPage de configuration : http://{host}/\n{first}", "first_yes": "Premier démarrage : le DMD attend la configuration (ouvrez la page ci-dessus).",
         "first_no": "Le DMD est déjà configuré.", "fail17": "Échec : {err}", "no_payload": "Logiciel du DMD introuvable : impossible d'installer.",
     },
@@ -51,7 +51,7 @@ T = {
         "intro16": "Writes the Raspberry Pi system (Raspberry Pi OS Lite 32-bit, downloaded and verified) to an SD card with your Wi-Fi, user and SSH, and drops the DMD software on it. "
                    "Replaces Raspberry Pi Imager. Then put the card in the Pi, power it on, wait 2 to 3 minutes and run Mode 17.",
         "intro17": "Installs (or updates) the DMD software on a Raspberry Pi that is already running and on the network, then copies the DMD SD card content "
-                   "(incremental copy: only new or changed files are sent). The Pi's configuration is never overwritten.",
+                   "A file or folder already on the Pi is only replaced with your agreement (an existing config.ini has its own question).",
         "disk": "SD card to write", "refresh": "Refresh", "no_disk": "No card detected — insert it, then « Refresh ».",
         "image": "System image", "image_auto": "Automatic: Raspberry Pi OS Lite 32-bit (Bookworm), downloaded and verified",
         "image_file": "Or an .img / .img.xz file:", "browse": "Browse…",
@@ -66,13 +66,13 @@ T = {
         "need_disk": "Choose the SD card to write.", "bad_host": "Invalid Pi name (lowercase letters, digits and hyphens).",
         "bad_user": "Invalid user (lowercase letters, digits, - and _).",
         "confirm16": "WARNING: everything on the following card will be ERASED.\n\n{disk}\n\nDo you confirm this is the Raspberry Pi card?",
-        "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "only_sw": "Install the software only (copy the content later with MODE 1 or the ADVANCED tab)", "only_sw_note": "Only the software will be installed; copy the content (images, GIFs, playlists…) later.", "wait": "Please wait…", "force": "Force the copy despite the missing items", "need_choice": "Choose a content folder, or tick “Install the software only”.", "partial_hdr": "Missing: {miss}", "empty_hdr": "None of the expected items is in this folder. Missing: {miss}", "content_none": "No file to copy in this folder (systems, gifs, playlists, widgets).", "log_no_content": "Content: nothing to copy (box unticked or no content folder) — only the software was installed.", "log_bad_folder": "Content: folder not found: {p}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
+        "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "opt_absent": "(optional items absent: {opt})", "map_title_idle": "Pi folders map", "map_btn": "Analyze the Pi", "map_before": "Pi map — before the copy", "map_after": "Pi map — after the copy", "map_now": "Pi map — current state", "ask_cfg": "A config.ini already exists on the Pi AND in the chosen folder.\n\nOVERWRITE it? The Pi's current settings (Wi-Fi, playlist, widgets, button…) would be lost.\n\nYes = overwrite, No = keep the Pi's.", "ask_replace": "These items already exist on the Pi:\n{list}\n\nReplace the existing files that differ?\n\nYes = replace, No = only copy the missing files.", "only_sw": "Install the software only (copy the content later with MODE 1 or the ADVANCED tab)", "only_sw_note": "Only the software will be installed; copy the content (images, GIFs, playlists…) later.", "wait": "Please wait…", "force": "Force the copy despite the missing items", "need_choice": "Choose a content folder, or tick “Install the software only”.", "partial_hdr": "Missing: {miss}", "empty_hdr": "None of the expected items is in this folder. Missing: {miss}", "content_none": "No file to copy in this folder (systems, gifs, playlists, widgets).", "log_no_content": "Content: nothing to copy (box unticked or no content folder) — only the software was installed.", "log_bad_folder": "Content: folder not found: {p}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
         "step_uac": "Administrator permission requested (Windows prompt): accept to write the card.", "uac_refused": "Permission refused: the card was not touched.",
         "step_write": "Writing and verifying the card… {pct}%", "ok16": "Card ready.\n\nEject it, put it in the Raspberry Pi, plug the power and wait 2 to 3 minutes (first boot). Then run Mode 17.",
         "fail16": "Failed: {err}\n\nThe card may be unusable: start again.",
         "step_find_pi": "Looking for the Pi on the network…", "pi_found": "Pi found: {host}", "pi_not_found": "Pi not found: {err}\n\nCheck that it has been powered for 3 minutes and is on the same network as this PC.",
         "pw_refused": "Password refused by the Pi.", "step_upload": "Sending the software…", "step_install": "Installing (may take a minute)…",
-        "step_reboot": "Restarting the Pi (display settings changed)…", "step_sync": "Copying content… {done}/{total}", "sync_res": "Content: {sent} file(s) sent, {skipped} already up to date, {errors} error(s).",
+        "step_reboot": "Restarting the Pi (display settings changed)…", "step_sync": "Copying content… {done}/{total}", "sync_res": "Content: {sent} file(s) sent, {kept} kept, {skipped} identical, {errors} error(s).",
         "ok17": "Done. The Raspberry Pi DMD is running.\n\nConfiguration page: http://{host}/\n{first}", "first_yes": "First boot: the DMD is waiting for configuration (open the page above).",
         "first_no": "The DMD is already configured.", "fail17": "Failed: {err}", "no_payload": "DMD software not found: cannot install.",
     },
@@ -82,7 +82,7 @@ T = {
         "intro16": "Escribe en una tarjeta SD el sistema de la Raspberry Pi (Raspberry Pi OS Lite 32 bits, descargado y verificado) con su Wi-Fi, usuario y SSH, y copia el software del DMD. "
                    "Sustituye a Raspberry Pi Imager. Después ponga la tarjeta en la Pi, conéctela, espere 2 o 3 minutos y lance el Modo 17.",
         "intro17": "Instala (o actualiza) el software del DMD en una Raspberry Pi ya arrancada y conectada a la red, y copia el contenido de la tarjeta SD del DMD "
-                   "(copia incremental: solo se envían los archivos nuevos o modificados). La configuración de la Pi nunca se sobrescribe.",
+                   "Un archivo o carpeta que ya está en la Pi solo se reemplaza con su acuerdo (un config.ini existente tiene su propia pregunta).",
         "disk": "Tarjeta SD a escribir", "refresh": "Actualizar", "no_disk": "Ninguna tarjeta detectada — insértela y pulse « Actualizar ».",
         "image": "Imagen del sistema", "image_auto": "Automática: Raspberry Pi OS Lite 32 bits (Bookworm), descargada y verificada",
         "image_file": "O un archivo .img / .img.xz:", "browse": "Examinar…",
@@ -97,13 +97,13 @@ T = {
         "need_disk": "Elija la tarjeta SD a escribir.", "bad_host": "Nombre de la Pi no válido (minúsculas, cifras y guiones).",
         "bad_user": "Usuario no válido (minúsculas, cifras, - y _).",
         "confirm16": "ATENCIÓN: todo el contenido de la siguiente tarjeta se BORRARÁ.\n\n{disk}\n\n¿Confirma que es la tarjeta de la Raspberry Pi?",
-        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "only_sw": "Instalar solo el software (copiar el contenido más tarde con el MODO 1 o la pestaña AVANZADO)", "only_sw_note": "Solo se instalará el software; copie el contenido (imágenes, GIF, listas…) más tarde.", "wait": "Espere, por favor…", "force": "Forzar la copia a pesar de los elementos que faltan", "need_choice": "Elija una carpeta de contenido, o marque « Instalar solo el software ».", "partial_hdr": "Falta: {miss}", "empty_hdr": "Ninguno de los elementos esperados está en esta carpeta. Falta: {miss}", "content_none": "Ningún archivo que copiar en esta carpeta (systems, gifs, playlists, widgets).", "log_no_content": "Contenido: nada que copiar (casilla desmarcada o sin carpeta de contenido) — solo se instaló el software.", "log_bad_folder": "Contenido: carpeta no encontrada: {p}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
+        "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "opt_absent": "(opcionales ausentes: {opt})", "map_title_idle": "Mapa de carpetas de la Pi", "map_btn": "Analizar la Pi", "map_before": "Mapa de la Pi — antes de la copia", "map_after": "Mapa de la Pi — después de la copia", "map_now": "Mapa de la Pi — estado actual", "ask_cfg": "Ya existe un config.ini en la Pi Y en la carpeta elegida.\n\n¿SOBRESCRIBIRLO? Los ajustes actuales de la Pi (Wi-Fi, lista, widgets, botón…) se perderían.\n\nSí = sobrescribir, No = conservar el de la Pi.", "ask_replace": "Estos elementos ya existen en la Pi:\n{list}\n\n¿Reemplazar los archivos existentes que difieran?\n\nSí = reemplazar, No = copiar solo los archivos que faltan.", "only_sw": "Instalar solo el software (copiar el contenido más tarde con el MODO 1 o la pestaña AVANZADO)", "only_sw_note": "Solo se instalará el software; copie el contenido (imágenes, GIF, listas…) más tarde.", "wait": "Espere, por favor…", "force": "Forzar la copia a pesar de los elementos que faltan", "need_choice": "Elija una carpeta de contenido, o marque « Instalar solo el software ».", "partial_hdr": "Falta: {miss}", "empty_hdr": "Ninguno de los elementos esperados está en esta carpeta. Falta: {miss}", "content_none": "Ningún archivo que copiar en esta carpeta (systems, gifs, playlists, widgets).", "log_no_content": "Contenido: nada que copiar (casilla desmarcada o sin carpeta de contenido) — solo se instaló el software.", "log_bad_folder": "Contenido: carpeta no encontrada: {p}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
         "step_uac": "Permiso de administrador solicitado (ventana de Windows): acepte para escribir la tarjeta.", "uac_refused": "Permiso denegado: no se ha tocado la tarjeta.",
         "step_write": "Escribiendo y verificando la tarjeta… {pct} %", "ok16": "Tarjeta lista.\n\nExpúlsela, póngala en la Raspberry Pi, conecte la alimentación y espere 2 o 3 minutos (primer arranque). Después lance el Modo 17.",
         "fail16": "Error: {err}\n\nLa tarjeta puede estar inservible: empiece de nuevo.",
         "step_find_pi": "Buscando la Pi en la red…", "pi_found": "Pi encontrada: {host}", "pi_not_found": "Pi no encontrada: {err}\n\nCompruebe que lleva 3 minutos encendida y está en la misma red que este PC.",
         "pw_refused": "Contraseña rechazada por la Pi.", "step_upload": "Enviando el software…", "step_install": "Instalando (puede tardar un minuto)…",
-        "step_reboot": "Reiniciando la Pi (ajustes de pantalla modificados)…", "step_sync": "Copiando el contenido… {done}/{total}", "sync_res": "Contenido: {sent} archivo(s) enviado(s), {skipped} ya actualizado(s), {errors} error(es).",
+        "step_reboot": "Reiniciando la Pi (ajustes de pantalla modificados)…", "step_sync": "Copiando el contenido… {done}/{total}", "sync_res": "Contenido: {sent} archivo(s) enviado(s), {kept} conservado(s), {skipped} idéntico(s), {errors} error(es).",
         "ok17": "Terminado. El DMD de la Raspberry Pi funciona.\n\nPágina de configuración: http://{host}/\n{first}", "first_yes": "Primer arranque: el DMD espera la configuración (abra la página anterior).",
         "first_no": "El DMD ya está configurado.", "fail17": "Error: {err}", "no_payload": "Software del DMD no encontrado: no se puede instalar.",
     },
@@ -304,8 +304,68 @@ class PiWindow:
         self.chk_force.grid_remove()
         self.row += 1
         self._last_root = None
+        # carte des dossiers du Pi : present = vert, absent = rouge, facultatif absent = orange (avant puis apres la copie)
+        self.map_title = tk.Label(f, text=tr["map_title_idle"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 10, "bold"))
+        self.map_title.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 2))
+        tk.Button(f, text=tr["map_btn"], command=self._analyze_pi, bd=2, relief="solid", bg=self.bg_normal, fg=self.fg).grid(row=self.row, column=2, padx=6, pady=(8, 2))
+        self.row += 1
+        mf = tk.Frame(f, bg=self.bg)
+        mf.grid(row=self.row, column=0, columnspan=3, sticky="w")
+        self.map_labels = {}
+        for i, (lab, _rel, _opt) in enumerate(pi.EXPECTED_CONTENT):
+            ml = tk.Label(mf, text="\u25CB " + lab, bg=self.bg, fg=self.fg_light, anchor="w", width=27)
+            ml.grid(row=i // 3, column=i % 3, sticky="w", padx=(0, 6))
+            self.map_labels[lab] = ml
+        self.row += 1
         self._on_only_sw()
         self._blink()
+
+    def _show_map(self, res, phase):
+        title = {"before": self.tr["map_before"], "after": self.tr["map_after"], "scan": self.tr["map_now"]}.get(phase, self.tr["map_title_idle"])
+        self.map_title.config(text=title)
+        for lab, _rel, opt in pi.EXPECTED_CONTENT:
+            ok = res["flags"].get(lab)
+            col = "#43A047" if ok else ("#FB8C00" if opt else "#E53935")
+            self.map_labels[lab].config(text=("\u25CF " if ok else "\u25CB ") + lab, fg=col)
+
+    def _analyze_pi(self):
+        if self.busy:
+            return
+        host, user, pw = self.host_var.get().strip(), self.user_var.get().strip(), self.pw_var.get()
+        if not pw:
+            messagebox.showwarning(self.win.title(), self.tr["need_pw"], parent=self.win)
+            return
+        self._post("busy", True)
+
+        def work():
+            c = None
+            try:
+                self._post("status", self.tr["step_find_pi"])
+                c, addr = pi.find_pi(host, user, pw, lambda m: self._post("log", m))
+                res = pi.remote_check(c, "/opt/recalboxdmd/sd")
+                self._post("pimap", res, "scan")
+                self._post("log", "Carte du Pi : present = " + ", ".join(res["found"]) + " | absent = " + ", ".join(res["missing"] + res["optional_missing"]))
+                self._post("status", self.tr["map_now"])
+            except PermissionError:
+                self._post("error", self.tr["pw_refused"])
+            except Exception as e:   # noqa: BLE001
+                self._post("error", self.tr["pi_not_found"].format(err=e))
+            finally:
+                if c is not None:
+                    try:
+                        c.close()
+                    except Exception:   # noqa: BLE001
+                        pass
+                self._post("busy", False)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _ask(self, text):
+        """Question oui / non posee depuis le fil de travail (la fenetre s'affiche dans le fil principal)."""
+        ev = threading.Event()
+        box = {"v": False}
+        self._post("ask", text, ev, box)
+        ev.wait()
+        return box["v"]
 
     # --- etat du contenu ---------------------------------------------------------------------------------------------------------------
     def _on_only_sw(self):
@@ -352,12 +412,13 @@ class PiWindow:
             plan = pi.content_plan(Path(root))
             n, size = len(plan), sum(s for _r, _f, s in plan)
             miss = ", ".join(chk["missing"])
+            opt = (" " + self.tr["opt_absent"].format(opt=", ".join(chk["optional_missing"]))) if chk["optional_missing"] else ""
             if not chk["found"]:
-                self.q.put(("scan", gen, "empty", self.tr["empty_hdr"].format(miss=miss)))
+                self.q.put(("scan", gen, "empty", self.tr["empty_hdr"].format(miss=", ".join(chk["missing"] + chk["optional_missing"]))))
             elif chk["missing"]:
-                self.q.put(("scan", gen, "partial", self.tr["partial_hdr"].format(miss=miss) + "\n" + self.tr["content_stats"].format(n=n, size=pi.fmt_size(size))))
+                self.q.put(("scan", gen, "partial", self.tr["partial_hdr"].format(miss=miss) + "\n" + self.tr["content_stats"].format(n=n, size=pi.fmt_size(size)) + opt))
             else:
-                self.q.put(("scan", gen, "complete", self.tr["content_stats"].format(n=n, size=pi.fmt_size(size))))
+                self.q.put(("scan", gen, "complete", self.tr["content_stats"].format(n=n, size=pi.fmt_size(size)) + opt))
         except Exception as e:   # noqa: BLE001
             self.q.put(("scan", gen, "empty", f"{type(e).__name__}: {e}"))
 
@@ -469,6 +530,11 @@ class PiWindow:
                             self.chk_force.grid_remove()
                             self.force_var.set(False)
                         self._update_start()
+                elif k == "pimap":
+                    self._show_map(item[1], item[2])
+                elif k == "ask":
+                    item[3]["v"] = messagebox.askyesno(self.win.title(), item[1], icon="warning", parent=self.win)
+                    item[2].set()
                 elif k == "done":
                     messagebox.showinfo(self.win.title(), item[1], parent=self.win)
                 elif k == "error":
@@ -652,6 +718,9 @@ class PiWindow:
                 if c is None:
                     raise RuntimeError("le Pi ne répond plus après le redémarrage")
                 log(tr["pi_found"].format(host=addr))
+            sd_map = pi.remote_check(c, sd)
+            self._post("pimap", sd_map, "before")
+            log("Carte du Pi avant la copie : present = " + (", ".join(sd_map["found"]) or "(rien)") + " | absent = " + (", ".join(sd_map["missing"] + sd_map["optional_missing"]) or "(rien)"))
             if not content:
                 log(tr["log_no_content"])
             elif not Path(content).is_dir():
@@ -670,8 +739,19 @@ class PiWindow:
                         last_say[0] = now
                         pi.dmd_say(addr, tr["dmd_copy"].format(pct=pct), "DMD INSTALL")
                 pi.dmd_say(addr, tr["dmd_copy"].format(pct=0), "DMD INSTALL")
-                st = pi.sync_content(c, Path(content), sd, log, prog, lambda: self.closed)
+                src_chk = pi.check_content(Path(content))
+                overwrite_cfg = False
+                if "config.ini" in sd_map["found"] and "config.ini" in src_chk["found"]:   # un config.ini existe des deux cotes : les reglages du Pi seraient perdus
+                    overwrite_cfg = self._ask(tr["ask_cfg"])
+                both = [x for x in src_chk["found"] if x in sd_map["found"] and x != "config.ini"]
+                replace = False
+                if both:
+                    replace = self._ask(tr["ask_replace"].format(list=", ".join(both)))
+                st = pi.sync_content(c, Path(content), sd, log, prog, lambda: self.closed, replace=replace, overwrite_config=overwrite_cfg)
                 log(tr["sync_res"].format(**st))
+                after = pi.remote_check(c, sd)
+                self._post("pimap", after, "after")
+                log("Carte du Pi apres la copie : present = " + (", ".join(after["found"]) or "(rien)") + " | absent = " + (", ".join(after["missing"] + after["optional_missing"]) or "(rien)"))
                 pi.run_remote(c, "systemctl restart recalboxdmd", log, sudo_pw=pw, timeout=60)
             pi.run_remote(c, f"rm -rf {stage}", None)
             self._post("pct", 100)

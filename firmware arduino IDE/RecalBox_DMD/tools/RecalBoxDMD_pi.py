@@ -649,21 +649,30 @@ SYNC_ROOT_FILES = ("config.ini", "games_cache.bin", "systems_cache.dat", "system
 #   gifs/                      pack de GIF (Mode 11)                playlists/        playlists (ALL.txt, playlist du pack)
 #   widgets/quotes/            themes de citations (Mode 15)        config.ini        reglages (langue, IP Recalbox, playlist)
 # (recalbox_userscripts/, images_manquantes.txt, logs/ ne font pas partie d'une carte : jamais attendus ni copies.)
-EXPECTED_CONTENT = (
-    ("systems/<systeme>/", "systems_games"),
-    ("systems/_defaults/", "systems/_defaults"),
-    ("systems/_defaults/_themes/", "systems/_defaults/_themes"),
-    ("systems_cache.dat", "systems_cache.dat"),
-    ("games_cache.bin", "games_cache.bin"),
-    ("gifs/", "gifs"),
-    ("playlists/", "playlists"),
-    ("widgets/quotes/", "widgets/quotes"),
-    ("config.ini", "config.ini"),
+EXPECTED_CONTENT = (   # (libelle, chemin, facultatif)
+    ("systems/<systeme>/", "systems_games", False),
+    ("systems/_defaults/", "systems/_defaults", False),
+    ("systems/_defaults/_themes/", "systems/_defaults/_themes", False),
+    ("systems_cache.dat", "systems_cache.dat", False),
+    ("games_cache.bin", "games_cache.bin", False),
+    ("playlists/", "playlists", False),
+    ("config.ini", "config.ini", False),
+    ("gifs/", "gifs", True),             # pack de GIF : telechargement a la demande (Mode 11)
+    ("widgets/quotes/", "widgets/quotes", True),   # themes de citations : Mode 15, directement sur la carte
 )
 
 
+def _result(flags: dict) -> dict:
+    """flags : {libelle: present?} -> {found, missing (obligatoires absents), optional_missing, flags}."""
+    opt = {lab: o for lab, _rel, o in EXPECTED_CONTENT}
+    return {"found": [l for l, ok in flags.items() if ok],
+            "missing": [l for l, ok in flags.items() if not ok and not opt[l]],
+            "optional_missing": [l for l, ok in flags.items() if not ok and opt[l]],
+            "flags": flags}
+
+
 def check_content(root: Path) -> dict:
-    """{found: [...], missing: [...]} : quels elements attendus (EXPECTED_CONTENT) contient ce dossier. Un dossier compte s'il contient au moins un fichier."""
+    """Quels elements attendus (EXPECTED_CONTENT) contient ce dossier local. Un dossier compte s'il contient au moins un fichier."""
     def has_files(p: Path) -> bool:
         if p.is_file():
             return True
@@ -674,8 +683,8 @@ def check_content(root: Path) -> dict:
                 return True
         return False
 
-    found, missing = [], []
-    for label, rel in EXPECTED_CONTENT:
+    flags = {}
+    for label, rel, _opt in EXPECTED_CONTENT:
         if rel == "systems_games":
             ok = False
             sysdir = root / "systems"
@@ -686,8 +695,26 @@ def check_content(root: Path) -> dict:
                         break
         else:
             ok = has_files(root / rel)
-        (found if ok else missing).append(label)
-    return {"found": found, "missing": missing}
+        flags[label] = ok
+    return _result(flags)
+
+
+def remote_check(c, remote_root: str) -> dict:
+    """Meme controle sur le dossier de contenu du Pi (une seule commande SSH) : carte des dossiers presents / absents."""
+    cmds = []
+    for i, (label, rel, _opt) in enumerate(EXPECTED_CONTENT):
+        if rel == "systems_games":
+            t = f'[ -n "$(find {remote_root}/systems -mindepth 2 -type f -not -path "{remote_root}/systems/_defaults/*" -print -quit 2>/dev/null)" ]'
+        elif "." in rel.rsplit("/", 1)[-1]:
+            t = f"[ -f {remote_root}/{rel} ]"
+        else:
+            t = f'[ -n "$(find {remote_root}/{rel} -type f -print -quit 2>/dev/null)" ]'
+        cmds.append(f"{t} && echo R{i}=1 || echo R{i}=0")
+    _code, out = run_remote(c, "; ".join(cmds), None, timeout=60)
+    flags = {}
+    for i, (label, _rel, _opt) in enumerate(EXPECTED_CONTENT):
+        flags[label] = f"R{i}=1" in out
+    return _result(flags)
 
 
 def content_plan(root: Path) -> list:
@@ -714,13 +741,17 @@ def content_plan(root: Path) -> list:
     return out
 
 
-def sync_content(c, local_root: Path, remote_root: str, log=None, progress=None, cancelled=lambda: False) -> dict:
-    """Copie INCREMENTALE du contenu utile (voir content_plan) vers le Pi : un fichier de meme taille deja present est saute ; config.ini n'est ecrit
-    que s'il est absent (la configuration du Pi n'est jamais ecrasee). Journal detaille. Renvoie {sent, skipped, bytes, errors, seconds, total}."""
+def sync_content(c, local_root: Path, remote_root: str, log=None, progress=None, cancelled=lambda: False,
+                 replace: bool = False, overwrite_config: bool = False) -> dict:
+    """Copie du contenu utile (voir content_plan) vers le Pi, journal detaille.
+    replace=False : un fichier DEJA present sur le Pi n'est jamais touche (seuls les fichiers manquants sont ajoutes) ;
+    replace=True  : un fichier present est remplace s'il differe (taille ou date). config.ini n'est ecrase que si overwrite_config.
+    Chaque fichier est ecrit sous un nom .part puis renomme : une coupure ne laisse jamais un fichier tronque a la place d'un bon.
+    Renvoie {sent, kept, skipped, bytes, errors, seconds, total}."""
     log = log or (lambda m: None)
     plan = content_plan(local_root)
     total_bytes = sum(s for _r, _f, s in plan)
-    stats = {"sent": 0, "skipped": 0, "bytes": 0, "errors": 0, "seconds": 0.0, "total": len(plan)}
+    stats = {"sent": 0, "kept": 0, "skipped": 0, "bytes": 0, "errors": 0, "seconds": 0.0, "total": len(plan)}
     per_dir = {}
     for rel, _f, s in plan:
         k = rel.split("/", 1)[0] if "/" in rel else "(racine)"
@@ -731,12 +762,13 @@ def sync_content(c, local_root: Path, remote_root: str, log=None, progress=None,
     log(f"A examiner : {len(plan)} fichier(s), {total_bytes / 1e9:.2f} Go")
     for k, (n, s) in sorted(per_dir.items()):
         log(f"  {k} : {n} fichier(s), {s / 1e6:.1f} Mo")
+    log("Regle : " + ("fichiers deja presents REMPLACES s'ils different" if replace else "fichiers deja presents CONSERVES (seuls les manquants sont ajoutes)")
+        + " ; config.ini " + ("ECRASE" if overwrite_config else "conserve s'il existe"))
     if not plan:
         log("Rien a copier : aucun fichier dans systems / gifs / playlists / widgets (ni cache) dans ce dossier.")
         return stats
     t0 = time.time()
     sftp = c.open_sftp()
-    done_bytes = 0
     try:
         made = set()
         last_log = t0
@@ -752,23 +784,26 @@ def sync_content(c, local_root: Path, remote_root: str, log=None, progress=None,
                     exists = True
                 except IOError:
                     rs, exists = None, False
-                if rel.lower() == "config.ini" and exists:
-                    stats["skipped"] += 1
-                elif exists and rs.st_size == st.st_size:
-                    stats["skipped"] += 1
+                if exists and rel.lower() == "config.ini" and not overwrite_config:
+                    stats["kept"] += 1
+                elif exists and not replace and rel.lower() != "config.ini":
+                    stats["kept"] += 1
+                elif exists and rs.st_size == st.st_size and abs(int(rs.st_mtime) - int(st.st_mtime)) <= 2:
+                    stats["skipped"] += 1   # identique (taille et date)
                 else:
                     d = r.rsplit("/", 1)[0]
                     if d not in made:
                         _sftp_mkdirs(sftp, d)
                         made.add(d)
-                    sftp.put(str(full), r)
+                    part = r + ".part"
+                    sftp.put(str(full), part)
                     try:
-                        sftp.utime(r, (int(st.st_atime), int(st.st_mtime)))
+                        sftp.utime(part, (int(st.st_atime), int(st.st_mtime)))
                     except IOError:
                         pass
+                    sftp.posix_rename(part, r)
                     stats["sent"] += 1
                     stats["bytes"] += st.st_size
-                done_bytes += size
             except Exception as e:   # noqa: BLE001
                 stats["errors"] += 1
                 if stats["errors"] <= 20:
@@ -779,11 +814,11 @@ def sync_content(c, local_root: Path, remote_root: str, log=None, progress=None,
             if now - last_log >= 10:   # une ligne de suivi toutes les 10 s
                 last_log = now
                 sp = stats["bytes"] / max(now - t0, 0.1) / 1e6
-                log(f"  {i + 1}/{len(plan)} examines, {stats['sent']} envoyes ({stats['bytes'] / 1e6:.0f} Mo, {sp:.1f} Mo/s), {stats['skipped']} deja a jour, {stats['errors']} erreur(s)")
+                log(f"  {i + 1}/{len(plan)} examines, {stats['sent']} envoyes ({stats['bytes'] / 1e6:.0f} Mo, {sp:.1f} Mo/s), {stats['kept'] + stats['skipped']} deja presents, {stats['errors']} erreur(s)")
     finally:
         sftp.close()
     stats["seconds"] = time.time() - t0
-    log(f"Termine en {stats['seconds']:.0f} s : {stats['sent']} envoye(s) ({stats['bytes'] / 1e6:.0f} Mo), {stats['skipped']} deja a jour, {stats['errors']} erreur(s)")
+    log(f"Termine en {stats['seconds']:.0f} s : {stats['sent']} envoye(s) ({stats['bytes'] / 1e6:.0f} Mo), {stats['kept']} conserve(s), {stats['skipped']} identique(s), {stats['errors']} erreur(s)")
     return stats
 
 
