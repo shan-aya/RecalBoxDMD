@@ -45,10 +45,14 @@ else:
     c.connect(a.host, username=a.user, password=pw, timeout=15, look_for_keys=False, allow_agent=False)
     s = c.open_sftp()
     s.get(a.remote_binary, str(out / "bin" / "dmd_daemon"))
+    # bibliotheques que le demon utilise et que Raspberry Pi OS neuf n'a pas (livrees dans lib/, LD_LIBRARY_PATH dans le service) : premier demarrage HORS LIGNE
+    (out / "lib").mkdir()
+    for src_name, dst_name in (("libgif.so.7.2.0", "libgif.so.7"), ("libcpp-httplib.so.0.11.4", "libcpp-httplib.so.0.11")):
+        s.get("/usr/lib/arm-linux-gnueabihf/" + src_name, str(out / "lib" / dst_name))
     s.close()
     c.close()
 shutil.copytree(rpi / "web", out / "web")
-for f in ("install.sh", "recalboxdmd.service", "config.ini.seed"):
+for f in ("install.sh", "firstrun.sh", "recalboxdmd.service", "config.ini.seed"):
     shutil.copy2(rpi / "deploy" / f, out / f)
 for f in ("LICENSE", "LICENSE.md"):
     shutil.copy2(rpi / f, out / f)

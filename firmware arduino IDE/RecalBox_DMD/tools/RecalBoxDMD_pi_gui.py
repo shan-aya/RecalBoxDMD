@@ -17,8 +17,7 @@ T = {
     "fr": {
         "title16": "Préparer une carte Raspberry Pi",
         "title17": "Installer le DMD sur le Raspberry Pi",
-        "intro16": "Écrit sur une carte SD le système du Raspberry Pi (Raspberry Pi OS Lite 32 bits, téléchargé et vérifié) avec votre Wi-Fi, votre utilisateur et SSH, "
-                   "et y dépose le logiciel du DMD. Remplace Raspberry Pi Imager. Mettez ensuite la carte dans le Pi, alimentez-le, attendez 2 à 3 minutes, puis lancez le Mode 17.",
+        "intro16": "Prépare une carte SD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD et une partition MÉDIA FAT32 (étiquette RECALBOXDMD, 30 Go maximum) lisible sous Windows pour le contenu du DMD. Au premier démarrage le Pi s'installe tout seul, sans réseau ni PC. Carte de 8 Go minimum (16 Go conseillés).",
         "intro17": "Installe (ou met à jour) le logiciel du DMD sur un Raspberry Pi déjà démarré et connecté au réseau, puis copie le contenu de la carte SD du DMD "
                    "Un fichier ou un dossier déjà présent sur le Pi n'est remplacé qu'avec votre accord (un config.ini existant a sa propre question).",
         "disk": "Carte SD à écrire", "refresh": "Actualiser", "no_disk": "Aucune carte détectée — insérez-la puis « Actualiser ».",
@@ -37,7 +36,7 @@ T = {
         "confirm16": "ATTENTION : tout le contenu de la carte suivante va être EFFACÉ.\n\n{disk}\n\nConfirmez-vous que c'est bien la carte du Raspberry Pi ?",
         "busy_close": "Une opération est en cours. Fermer la fenêtre ?", "content_stats": "{n} fichier(s), {size}", "opt_absent": "(facultatifs absents : {opt})", "map_title_idle": "Carte des dossiers du Pi", "map_btn": "Analyser le Pi", "map_before": "Carte du Pi — avant la copie", "map_after": "Carte du Pi — après la copie", "map_now": "Carte du Pi — état actuel", "ask_cfg": "Un config.ini existe déjà sur le Pi ET dans le dossier choisi.\n\nL'ÉCRASER ? Les réglages actuels du Pi (Wi-Fi, playlist, widgets, bouton…) seraient perdus.\n\nOui = écraser, Non = garder celui du Pi.", "ask_replace": "Ces éléments existent déjà sur le Pi :\n{list}\n\nRemplacer les fichiers existants qui diffèrent ?\n\nOui = remplacer, Non = ne copier que les fichiers manquants.", "only_sw": "Installer uniquement le logiciel (copier le contenu plus tard avec le MODE 1 ou l'onglet AVANCÉ)", "only_sw_note": "Seul le logiciel sera installé ; le contenu (images, GIF, playlists…) est à copier plus tard.", "wait": "Veuillez patienter…", "force": "Forcer la copie malgré les éléments manquants", "need_choice": "Choisissez un dossier de contenu, ou cochez « Installer uniquement le logiciel ».", "partial_hdr": "Il manque : {miss}", "empty_hdr": "Aucun des éléments attendus n'est dans ce dossier. Il manque : {miss}", "content_none": "Aucun fichier à copier dans ce dossier (systems, gifs, playlists, widgets).", "log_no_content": "Contenu : rien à copier (case décochée ou aucun dossier de contenu) — seul le logiciel a été installé.", "log_bad_folder": "Contenu : dossier introuvable : {p}", "dmd_install": "Installation du logiciel...", "dmd_copy": "Copie du contenu {pct}%", "step_find": "Recherche de l'image Raspberry Pi OS…", "step_dl": "Téléchargement de l'image… {pct} %", "step_dl_ok": "Image prête et vérifiée : {name}",
         "step_uac": "Autorisation administrateur demandée (fenêtre Windows) : acceptez pour écrire la carte.", "uac_refused": "Autorisation refusée : la carte n'a pas été touchée.",
-        "step_write": "Écriture et vérification de la carte… {pct} %", "ok16": "Carte prête.\n\nÉjectez-la, mettez-la dans le Raspberry Pi, branchez l'alimentation et attendez 2 à 3 minutes (premier démarrage). Lancez ensuite le Mode 17.",
+        "step_write": "Écriture et vérification de la carte… {pct} %", "ok16": "Carte prête.\n\nLa partition média est {media} (étiquette RECALBOXDMD) : elle reçoit le contenu du DMD (images, GIF, playlists…), par exemple avec le Mode 1.\n\nÉjectez la carte, mettez-la dans le Raspberry Pi et alimentez-le : il s'installe tout seul (environ 3 à 4 minutes, avec deux redémarrages automatiques), puis le DMD affiche la page de configuration.",
         "fail16": "Échec : {err}\n\nLa carte peut être inutilisable : recommencez.",
         "step_find_pi": "Recherche du Pi sur le réseau…", "pi_found": "Pi trouvé : {host}", "pi_not_found": "Pi introuvable : {err}\n\nVérifiez qu'il est alimenté depuis 3 minutes et sur le même réseau que ce PC.",
         "pw_refused": "Mot de passe refusé par le Pi.", "step_upload": "Envoi du logiciel…", "step_install": "Installation (peut durer une minute)…",
@@ -48,8 +47,7 @@ T = {
     "en": {
         "title16": "Prepare a Raspberry Pi card",
         "title17": "Install the DMD on the Raspberry Pi",
-        "intro16": "Writes the Raspberry Pi system (Raspberry Pi OS Lite 32-bit, downloaded and verified) to an SD card with your Wi-Fi, user and SSH, and drops the DMD software on it. "
-                   "Replaces Raspberry Pi Imager. Then put the card in the Pi, power it on, wait 2 to 3 minutes and run Mode 17.",
+        "intro16": "Prepares a complete SD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software and a FAT32 MEDIA partition (label RECALBOXDMD, 30 GB maximum) readable from Windows for the DMD content. On first boot the Pi installs itself, with no network and no PC. Card of 8 GB minimum (16 GB recommended).",
         "intro17": "Installs (or updates) the DMD software on a Raspberry Pi that is already running and on the network, then copies the DMD SD card content "
                    "A file or folder already on the Pi is only replaced with your agreement (an existing config.ini has its own question).",
         "disk": "SD card to write", "refresh": "Refresh", "no_disk": "No card detected — insert it, then « Refresh ».",
@@ -68,7 +66,7 @@ T = {
         "confirm16": "WARNING: everything on the following card will be ERASED.\n\n{disk}\n\nDo you confirm this is the Raspberry Pi card?",
         "busy_close": "An operation is in progress. Close the window?", "content_stats": "{n} file(s), {size}", "opt_absent": "(optional items absent: {opt})", "map_title_idle": "Pi folders map", "map_btn": "Analyze the Pi", "map_before": "Pi map — before the copy", "map_after": "Pi map — after the copy", "map_now": "Pi map — current state", "ask_cfg": "A config.ini already exists on the Pi AND in the chosen folder.\n\nOVERWRITE it? The Pi's current settings (Wi-Fi, playlist, widgets, button…) would be lost.\n\nYes = overwrite, No = keep the Pi's.", "ask_replace": "These items already exist on the Pi:\n{list}\n\nReplace the existing files that differ?\n\nYes = replace, No = only copy the missing files.", "only_sw": "Install the software only (copy the content later with MODE 1 or the ADVANCED tab)", "only_sw_note": "Only the software will be installed; copy the content (images, GIFs, playlists…) later.", "wait": "Please wait…", "force": "Force the copy despite the missing items", "need_choice": "Choose a content folder, or tick “Install the software only”.", "partial_hdr": "Missing: {miss}", "empty_hdr": "None of the expected items is in this folder. Missing: {miss}", "content_none": "No file to copy in this folder (systems, gifs, playlists, widgets).", "log_no_content": "Content: nothing to copy (box unticked or no content folder) — only the software was installed.", "log_bad_folder": "Content: folder not found: {p}", "dmd_install": "Installing the software...", "dmd_copy": "Copying content {pct}%", "step_find": "Looking for the Raspberry Pi OS image…", "step_dl": "Downloading the image… {pct}%", "step_dl_ok": "Image ready and verified: {name}",
         "step_uac": "Administrator permission requested (Windows prompt): accept to write the card.", "uac_refused": "Permission refused: the card was not touched.",
-        "step_write": "Writing and verifying the card… {pct}%", "ok16": "Card ready.\n\nEject it, put it in the Raspberry Pi, plug the power and wait 2 to 3 minutes (first boot). Then run Mode 17.",
+        "step_write": "Writing and verifying the card… {pct}%", "ok16": "Card ready.\n\nThe media partition is {media} (label RECALBOXDMD): it receives the DMD content (images, GIFs, playlists…), for example with Mode 1.\n\nEject the card, put it in the Raspberry Pi and power it on: it installs itself (about 3 to 4 minutes, with two automatic restarts), then the DMD shows the configuration page.",
         "fail16": "Failed: {err}\n\nThe card may be unusable: start again.",
         "step_find_pi": "Looking for the Pi on the network…", "pi_found": "Pi found: {host}", "pi_not_found": "Pi not found: {err}\n\nCheck that it has been powered for 3 minutes and is on the same network as this PC.",
         "pw_refused": "Password refused by the Pi.", "step_upload": "Sending the software…", "step_install": "Installing (may take a minute)…",
@@ -79,8 +77,7 @@ T = {
     "es": {
         "title16": "Preparar una tarjeta Raspberry Pi",
         "title17": "Instalar el DMD en la Raspberry Pi",
-        "intro16": "Escribe en una tarjeta SD el sistema de la Raspberry Pi (Raspberry Pi OS Lite 32 bits, descargado y verificado) con su Wi-Fi, usuario y SSH, y copia el software del DMD. "
-                   "Sustituye a Raspberry Pi Imager. Después ponga la tarjeta en la Pi, conéctela, espere 2 o 3 minutos y lance el Modo 17.",
+        "intro16": "Prepara una tarjeta SD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS FAT32 (etiqueta RECALBOXDMD, 30 GB máximo) legible desde Windows para el contenido del DMD. En el primer arranque la Pi se instala sola, sin red ni PC. Tarjeta de 8 GB como mínimo (16 GB recomendados).",
         "intro17": "Instala (o actualiza) el software del DMD en una Raspberry Pi ya arrancada y conectada a la red, y copia el contenido de la tarjeta SD del DMD "
                    "Un archivo o carpeta que ya está en la Pi solo se reemplaza con su acuerdo (un config.ini existente tiene su propia pregunta).",
         "disk": "Tarjeta SD a escribir", "refresh": "Actualizar", "no_disk": "Ninguna tarjeta detectada — insértela y pulse « Actualizar ».",
@@ -99,7 +96,7 @@ T = {
         "confirm16": "ATENCIÓN: todo el contenido de la siguiente tarjeta se BORRARÁ.\n\n{disk}\n\n¿Confirma que es la tarjeta de la Raspberry Pi?",
         "busy_close": "Hay una operación en curso. ¿Cerrar la ventana?", "content_stats": "{n} archivo(s), {size}", "opt_absent": "(opcionales ausentes: {opt})", "map_title_idle": "Mapa de carpetas de la Pi", "map_btn": "Analizar la Pi", "map_before": "Mapa de la Pi — antes de la copia", "map_after": "Mapa de la Pi — después de la copia", "map_now": "Mapa de la Pi — estado actual", "ask_cfg": "Ya existe un config.ini en la Pi Y en la carpeta elegida.\n\n¿SOBRESCRIBIRLO? Los ajustes actuales de la Pi (Wi-Fi, lista, widgets, botón…) se perderían.\n\nSí = sobrescribir, No = conservar el de la Pi.", "ask_replace": "Estos elementos ya existen en la Pi:\n{list}\n\n¿Reemplazar los archivos existentes que difieran?\n\nSí = reemplazar, No = copiar solo los archivos que faltan.", "only_sw": "Instalar solo el software (copiar el contenido más tarde con el MODO 1 o la pestaña AVANZADO)", "only_sw_note": "Solo se instalará el software; copie el contenido (imágenes, GIF, listas…) más tarde.", "wait": "Espere, por favor…", "force": "Forzar la copia a pesar de los elementos que faltan", "need_choice": "Elija una carpeta de contenido, o marque « Instalar solo el software ».", "partial_hdr": "Falta: {miss}", "empty_hdr": "Ninguno de los elementos esperados está en esta carpeta. Falta: {miss}", "content_none": "Ningún archivo que copiar en esta carpeta (systems, gifs, playlists, widgets).", "log_no_content": "Contenido: nada que copiar (casilla desmarcada o sin carpeta de contenido) — solo se instaló el software.", "log_bad_folder": "Contenido: carpeta no encontrada: {p}", "dmd_install": "Instalando el software...", "dmd_copy": "Copiando contenido {pct}%", "step_find": "Buscando la imagen de Raspberry Pi OS…", "step_dl": "Descargando la imagen… {pct} %", "step_dl_ok": "Imagen lista y verificada: {name}",
         "step_uac": "Permiso de administrador solicitado (ventana de Windows): acepte para escribir la tarjeta.", "uac_refused": "Permiso denegado: no se ha tocado la tarjeta.",
-        "step_write": "Escribiendo y verificando la tarjeta… {pct} %", "ok16": "Tarjeta lista.\n\nExpúlsela, póngala en la Raspberry Pi, conecte la alimentación y espere 2 o 3 minutos (primer arranque). Después lance el Modo 17.",
+        "step_write": "Escribiendo y verificando la tarjeta… {pct} %", "ok16": "Tarjeta lista.\n\nLa partición de medios es {media} (etiqueta RECALBOXDMD): recibe el contenido del DMD (imágenes, GIF, listas…), por ejemplo con el Modo 1.\n\nExpulse la tarjeta, póngala en la Raspberry Pi y enciéndala: se instala sola (unos 3 a 4 minutos, con dos reinicios automáticos), y después el DMD muestra la página de configuración.",
         "fail16": "Error: {err}\n\nLa tarjeta puede estar inservible: empiece de nuevo.",
         "step_find_pi": "Buscando la Pi en la red…", "pi_found": "Pi encontrada: {host}", "pi_not_found": "Pi no encontrada: {err}\n\nCompruebe que lleva 3 minutos encendida y está en la misma red que este PC.",
         "pw_refused": "Contraseña rechazada por la Pi.", "step_upload": "Enviando el software…", "step_install": "Instalando (puede tardar un minuto)…",
@@ -624,11 +621,14 @@ class PiWindow:
                     pass
                 raise RuntimeError(tr["uac_refused"])
             pos, pct = 0, 0
+            media = "?:"
             res = None
             t0 = __import__("time").time()
             while True:
                 lines, pos, fin, res = pi.read_progress(jp, pos)
                 for ln in lines:
+                    if ln.startswith("MEDIA "):
+                        media = ln[6:].strip()
                     if ln.startswith("PCT "):
                         pct = int(ln[4:])
                         self._post("pct", pct)
@@ -651,7 +651,7 @@ class PiWindow:
                 raise RuntimeError(res.replace("ERR: ", "", 1) if res else "?")
             _LAST_PI.update({"host": host, "user": user, "pw": pw})
             self._post("status", tr["ok16"].split("\n")[0])
-            self._post("done", tr["ok16"])
+            self._post("done", tr["ok16"].format(media=media))
         except Exception as e:   # noqa: BLE001
             self._post("anim", False)
             self._post("status", str(e))

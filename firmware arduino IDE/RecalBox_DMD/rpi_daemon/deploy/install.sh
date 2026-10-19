@@ -7,6 +7,8 @@
 #     sudo ./install.sh --rtc            ajoute l'horloge RTC DS1307 de la carte d'interface (dtoverlay=i2c-rtc,ds1307)
 #     sudo ./install.sh --sd /chemin     dossier du contenu (defaut : /opt/recalboxdmd/sd)
 #     sudo ./install.sh --no-start       n'active pas le service tout de suite (le premier demarrage le fera)
+#     sudo ./install.sh --offline        SANS reseau (premier demarrage d'une carte preparee par le toolkit) : pas d'apt, pas de demarrage du service
+#     sudo ./install.sh --media ETIQUETTE  le contenu est sur la partition FAT32 d'etiquette ETIQUETTE, montee dans /media/dmd (fstab)
 #
 # Idempotent : on peut le relancer pour mettre le demon a jour ; config.ini et le contenu existants ne sont JAMAIS ecrases.
 # Un redemarrage est necessaire la premiere fois (isolcpus, son coupe) ; le script le dit en fin d'execution.
@@ -15,7 +17,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX=/opt/recalboxdmd
 SD="$PREFIX/sd"
-BUILD=0; RTC=0; START=1
+BUILD=0; RTC=0; START=1; OFFLINE=0; MEDIA=""
 HZELLER_REPO=https://github.com/hzeller/rpi-rgb-led-matrix.git
 HZELLER_COMMIT=14464b3ad8974665f75a3c82355cf872311fec21   # version validee au jalon 0
 
@@ -24,6 +26,8 @@ while [ $# -gt 0 ]; do
     --build) BUILD=1 ;;
     --rtc) RTC=1 ;;
     --no-start) START=0 ;;
+    --offline) OFFLINE=1 ;;
+    --media) MEDIA="$2"; shift ;;
     --sd) SD="$2"; shift ;;
     -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "option inconnue : $1" >&2; exit 2 ;;
@@ -36,14 +40,17 @@ say() { printf '\n== %s\n' "$*"; }
 
 BOOT=/boot/firmware; [ -d "$BOOT" ] || BOOT=/boot
 NEED_REBOOT=0
+[ -n "$MEDIA" ] && SD=/media/dmd
 
-say "Paquets"
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-# libcpp-httplib0.11 : bibliotheque dynamique du serveur web du demon (absente d'un Raspberry Pi OS neuf : le service bouclait au demarrage)
-apt-get install -y -qq network-manager dnsmasq-base libgif7 libpng16-16 zlib1g libcpp-httplib0.11 iproute2 >/dev/null
-if [ "$BUILD" = 1 ]; then
-  apt-get install -y -qq build-essential cmake git libgif-dev libpng-dev zlib1g-dev libcpp-httplib-dev >/dev/null
+if [ "$OFFLINE" = 0 ]; then
+  say "Paquets"
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq
+  # network-manager / dnsmasq-base / iproute2 sont deja dans Raspberry Pi OS ; les bibliotheques giflib et httplib du demon sont livrees dans lib/
+  apt-get install -y -qq network-manager dnsmasq-base iproute2 >/dev/null
+  if [ "$BUILD" = 1 ]; then
+    apt-get install -y -qq build-essential cmake git libgif-dev libpng-dev zlib1g-dev libcpp-httplib-dev >/dev/null
+  fi
 fi
 
 say "Binaire du demon"
@@ -68,8 +75,10 @@ install -d "$PREFIX/bin" "$PREFIX/web"
 systemctl stop recalboxdmd 2>/dev/null || true
 install -m 0755 "$BIN" "$PREFIX/bin/dmd_daemon"
 cp -f "$WEB"/* "$PREFIX/web/"
+# bibliotheques du demon absentes de Raspberry Pi OS (libgif.so.7, libcpp-httplib.so.0.11) : livrees avec le demon (LD_LIBRARY_PATH dans le service)
+if [ -d "$HERE/lib" ]; then install -d "$PREFIX/lib"; cp -f "$HERE/lib"/* "$PREFIX/lib/"; fi
 # toute bibliotheque manquante est une erreur FRANCHE ici, pas un service qui boucle en silence
-if MISSING="$(ldd "$PREFIX/bin/dmd_daemon" 2>/dev/null | grep "not found")"; then
+if MISSING="$(LD_LIBRARY_PATH="$PREFIX/lib" ldd "$PREFIX/bin/dmd_daemon" 2>/dev/null | grep "not found")"; then
   echo "ERREUR : bibliotheques manquantes pour le demon :" >&2; echo "$MISSING" >&2; exit 1
 fi
 install -m 0644 "$HERE/recalboxdmd.service" /etc/systemd/system/recalboxdmd.service
@@ -83,6 +92,15 @@ EOF
 
 say "Contenu ($SD)"
 install -d "$SD"
+if [ -n "$MEDIA" ]; then   # partition media FAT32 (preparee par le toolkit) : montee par son etiquette ; umask 000 (FAT n'a pas de droits), nofail (carte absente : pas de blocage du demarrage)
+  if ! grep -q "LABEL=$MEDIA" /etc/fstab; then
+    printf 'LABEL=%s  %s  vfat  defaults,noatime,nofail,umask=000,x-systemd.device-timeout=10  0  0\n' "$MEDIA" "$SD" >> /etc/fstab
+  fi
+  systemctl daemon-reload 2>/dev/null || true
+  mountpoint -q "$SD" || mount "$SD" 2>/dev/null || echo "(partition media pas encore montable : montee au prochain demarrage)"
+  install -d /etc/systemd/system/recalboxdmd.service.d
+  printf '[Unit]\nRequiresMountsFor=%s\n' "$SD" > /etc/systemd/system/recalboxdmd.service.d/media.conf
+fi
 if [ ! -f "$SD/config.ini" ]; then
   # premier demarrage : sans playlist ni widgets, le demon affiche l'ecran de configuration (voir DECISIONS.md, jalon 7)
   if [ -f "$HERE/config.ini.seed" ]; then cp "$HERE/config.ini.seed" "$SD/config.ini"; else printf 'first_boot=1\n' > "$SD/config.ini"; fi
@@ -131,6 +149,7 @@ fi
 say "Service"
 systemctl daemon-reload
 systemctl enable recalboxdmd >/dev/null
+[ "$OFFLINE" = 1 ] && START=0
 if [ "$START" = 1 ] && [ "$NEED_REBOOT" = 0 ]; then
   systemctl restart recalboxdmd
   # verification : le service doit rester actif quelques secondes (sinon l'ecran du DMD resterait vide sans explication)

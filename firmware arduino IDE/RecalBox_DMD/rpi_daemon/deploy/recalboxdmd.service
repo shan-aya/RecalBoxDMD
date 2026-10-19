@@ -10,6 +10,7 @@ Wants=NetworkManager.service
 Type=simple
 # DMD_SD (dossier du contenu : config.ini, systems/, playlists/...) et DMD_OPTS : voir /etc/default/recalboxdmd
 Environment=DMD_SD=/opt/recalboxdmd/sd
+Environment=LD_LIBRARY_PATH=/opt/recalboxdmd/lib
 EnvironmentFile=-/etc/default/recalboxdmd
 ExecStart=/opt/recalboxdmd/bin/dmd_daemon --sd ${DMD_SD} --wifi $DMD_OPTS
 Restart=always

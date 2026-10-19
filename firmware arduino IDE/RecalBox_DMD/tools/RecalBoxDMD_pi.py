@@ -315,6 +315,137 @@ def current_wifi_ssid() -> str:
         return ""
 
 
+# ---------------------------------------------------------------------------------------------------------------- disposition de la carte (3 partitions)
+# Carte du Pi preparee sur le PC :  [1] bootfs FAT32 512 Mo (image)  |  [3] media FAT32 « RECALBOXDMD » (<= 30 Gio, Windows ne formate pas du FAT32 plus gros)  |  [2] rootfs ext4
+# (image, physiquement EN DERNIER). Les numeros de partition de l'image ne changent pas (root=PARTUUID=...-02, fstab) ; l'entree 3 (media) est ajoutee dans
+# la table MBR, entre bootfs et rootfs. Au 1er demarrage l'initramfs de Raspberry Pi OS agrandit la racine (`parted resizepart 2 <fin du disque>` puis
+# resize2fs) : il faut donc de la place libre APRES la racine, et rien apres elle.
+MEDIA_CAP_BYTES = 30 * 1024 ** 3
+ROOT_MIN_BYTES = 6 * 1024 ** 3     # la racine doit pouvoir atteindre au moins cette taille apres agrandissement
+MEDIA_MIN_BYTES = 1024 ** 3
+ALIGN_SECTORS = 2048               # 1 Mio
+
+
+def mbr_parse(sec0: bytes) -> list:
+    out = []
+    for i in range(4):
+        e = sec0[446 + 16 * i:462 + 16 * i]
+        out.append({"slot": i + 1, "raw": bytes(e), "type": e[4], "start": int.from_bytes(e[8:12], "little"), "size": int.from_bytes(e[12:16], "little")})
+    return out
+
+
+def _mbr_entry(ptype: int, start: int, size: int) -> bytes:
+    return bytes([0, 0xFE, 0xFF, 0xFF, ptype, 0xFE, 0xFF, 0xFF]) + start.to_bytes(4, "little") + size.to_bytes(4, "little")
+
+
+def plan_media_layout(total_sectors: int, e1: dict, e2: dict, media_cap: int = MEDIA_CAP_BYTES) -> dict:
+    """Place bootfs (e1, inchangee), media, rootfs (e2) ; leve ValueError si la carte est trop petite."""
+    up = lambda x: (x + ALIGN_SECTORS - 1) // ALIGN_SECTORS * ALIGN_SECTORS   # noqa: E731
+    data_start = up(e1["start"] + e1["size"])
+    room = total_sectors - data_start - ROOT_MIN_BYTES // SECTOR
+    data_size = min(media_cap // SECTOR, room) // ALIGN_SECTORS * ALIGN_SECTORS
+    if data_size < MEDIA_MIN_BYTES // SECTOR:
+        raise ValueError("carte trop petite : il faut au moins 8 Go pour le systeme et la partition media")
+    root_start = data_start + data_size
+    if root_start + e2["size"] > total_sectors:
+        raise ValueError("carte trop petite pour le systeme")
+    return {"boot": (e1["start"], e1["size"]), "media": (data_start, data_size), "root": (root_start, e2["size"]), "root_orig_start": e2["start"]}
+
+
+def build_mbr(sec0: bytes, e1: dict, e2: dict, plan: dict) -> bytes:
+    m = bytearray(sec0)
+    m[446:462] = e1["raw"]
+    m[462:478] = _mbr_entry(e2["type"], plan["root"][0], plan["root"][1])
+    m[478:494] = _mbr_entry(0x0C, plan["media"][0], plan["media"][1])
+    m[494:510] = b"\0" * 16
+    m[510:512] = b"\x55\xaa"
+    return bytes(m)
+
+
+def _read_exact(src, n: int) -> bytes:
+    buf = b""
+    while len(buf) < n:
+        b = src.read(n - len(buf))
+        if not b:
+            break
+        buf += b
+    return buf
+
+
+def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=None, media_cap: int = MEDIA_CAP_BYTES) -> dict:
+    """Ecrit l'image sur `target` (disque brut ou fichier pre-dimensionne) avec la disposition a 3 partitions, puis RELIT et verifie (SHA-256 des deux zones + MBR).
+    progress(pct 0..100) pendant l'ecriture. Renvoie le plan (secteurs)."""
+    opener = (lambda p: lzma.LZMAFile(open(p, "rb"))) if img.suffix.lower() == ".xz" else (lambda p: open(p, "rb"))
+    csize = max(1, img.stat().st_size)
+    src = opener(img)
+    src_f = getattr(src, "_fp", None)
+    sec0 = _read_exact(src, SECTOR)
+    if len(sec0) != SECTOR or sec0[510:512] != b"\x55\xaa":
+        raise RuntimeError("image invalide : pas de table de partitions MBR")
+    ents = mbr_parse(sec0)
+    e1, e2 = ents[0], ents[1]
+    plan = plan_media_layout(total_bytes // SECTOR, e1, e2, media_cap)
+    mbr = build_mbr(sec0, e1, e2, plan)
+    lenA = e2["start"] * SECTOR - SECTOR           # de la fin du MBR au debut de la racine d'origine (bootfs compris)
+    root_off = plan["root"][0] * SECTOR
+    log(f"disposition : bootfs {plan['boot'][1] * SECTOR / 1e6:.0f} Mo | media {plan['media'][1] * SECTOR / 1073741824:.1f} Gio (FAT32) | rootfs a partir de {root_off / 1073741824:.1f} Gio")
+    hA, hB = hashlib.sha256(), hashlib.sha256()
+    lenB = 0
+    last = -1
+
+    def pos_pct() -> int:
+        p = src_f.tell() if src_f is not None else 0
+        return min(70, int(p * 70 / csize))
+
+    with open(target, "r+b", buffering=0) as dst:
+        dst.seek(0)
+        dst.write(mbr)
+        left = lenA
+        dst.seek(SECTOR)
+        while left > 0:
+            b = _read_exact(src, min(CHUNK, left))
+            if not b:
+                raise RuntimeError("image tronquee (zone bootfs)")
+            hA.update(b)
+            dst.write(b)
+            left -= len(b)
+        dst.seek(root_off)
+        while True:
+            b = src.read(CHUNK)
+            if not b:
+                break
+            hB.update(b)
+            lenB += len(b)
+            if len(b) % SECTOR:
+                b += b"\0" * (SECTOR - len(b) % SECTOR)
+            dst.write(b)
+            pc = pos_pct()
+            if pc != last:
+                last = pc
+                if progress:
+                    progress(pc)
+    src.close()
+    # relecture
+    with open(target, "rb", buffering=0) as rd:
+        if rd.read(SECTOR) != mbr:
+            raise RuntimeError("verification ECHOUEE : table de partitions")
+        for name, off, ln, h in (("bootfs", SECTOR, lenA, hA), ("rootfs", root_off, lenB, hB)):
+            rd.seek(off)
+            hh = hashlib.sha256()
+            left = ln
+            while left > 0:
+                want = min(CHUNK, left)
+                b = rd.read(want + (-want % SECTOR))
+                if not b:
+                    raise RuntimeError(f"lecture interrompue pendant la verification ({name})")
+                hh.update(b[:want])
+                left -= want
+            if hh.hexdigest() != h.hexdigest():
+                raise RuntimeError(f"verification ECHOUEE : {name} different de ce qui a ete ecrit (carte defectueuse ?)")
+    log("verification OK (table de partitions, bootfs, rootfs)")
+    return plan
+
+
 # ---------------------------------------------------------------------------------------------------------------- ecriture (eleve)
 def is_admin() -> bool:
     try:
@@ -415,68 +546,53 @@ def _write_card(job: dict, log) -> None:
     log("effacement de la table de partitions")
     _ps(f"Clear-Disk -Number {n} -RemoveData -RemoveOEM -Confirm:$false", timeout=180)
     time.sleep(2)
-    log("ecriture de l'image")
-    h = hashlib.sha256()
-    raw_len = 0
-    csize = max(1, img.stat().st_size)
-    opener = (lambda p: lzma.LZMAFile(open(p, "rb"))) if img.suffix.lower() == ".xz" else (lambda p: open(p, "rb"))
-    src_f = None
-    with open(rf"\\.\PhysicalDrive{n}", "r+b", buffering=0) as dst:
-        src = opener(img)
-        src_f = getattr(src, "_fp", None)
-        last_pct = -1
-        while True:
-            b = src.read(CHUNK)
-            if not b:
-                break
-            h.update(b)
-            raw_len += len(b)
-            if len(b) % SECTOR:
-                b = b + b"\0" * (SECTOR - len(b) % SECTOR)
-            dst.write(b)
-            pos = src_f.tell() if src_f is not None else raw_len
-            tot = csize if src_f is not None else max(1, csize)
-            pct = min(70, int(pos * 70 / tot)) if src_f is not None else min(70, int(raw_len * 70 / tot))
-            if pct != last_pct:
-                last_pct = pct
-                log(f"PCT {pct}")
-        src.close()
-    want = h.hexdigest()
-    log("verification par relecture complete")
-    h2 = hashlib.sha256()
-    left = raw_len
-    with open(rf"\\.\PhysicalDrive{n}", "rb", buffering=0) as rd:
-        last_pct = -1
-        while left > 0:
-            want_n = min(CHUNK, left)
-            rd_n = want_n + (-want_n % SECTOR)
-            b = rd.read(rd_n)
-            if not b:
-                raise RuntimeError("lecture interrompue pendant la verification")
-            h2.update(b[:want_n])
-            left -= want_n
-            pct = 70 + int((raw_len - left) * 25 / raw_len)
-            if pct != last_pct:
-                last_pct = pct
-                log(f"PCT {pct}")
-    if h2.hexdigest() != want:
-        raise RuntimeError("verification ECHOUEE : la carte ne contient pas ce qui a ete ecrit (carte defectueuse ?)")
-    log("verification OK")
+    log("ecriture de l'image (disposition a 3 partitions)")
+    last_pct = [-1]
+
+    def prog(p):
+        if p != last_pct[0]:
+            last_pct[0] = p
+            log(f"PCT {p}")
+    plan = write_image_layout(img, rf"\\.\PhysicalDrive{n}", int(d["Size"]), log, prog)
     log("PCT 96")
-    # --- fichiers de premier demarrage sur la partition boot
+    # --- partitions : bootfs = n°1 (FAT32 de l'image), media = n°3 (a formater : Windows ne la connait pas encore)
     _ps(f"Update-Disk -Number {n}")
     time.sleep(3)
+
+    def letter_of(num: int) -> "str | None":
+        s = _ps(f"$p = Get-Partition -DiskNumber {n} -PartitionNumber {num}; if (-not $p.DriveLetter) {{ Add-PartitionAccessPath -DiskNumber {n} -PartitionNumber {num} -AssignDriveLetter; $p = Get-Partition -DiskNumber {n} -PartitionNumber {num} }}; $p.DriveLetter").strip()
+        return (s.upper() + ":\\") if re.fullmatch(r"[A-Za-z]", s or "") else None
+
     boot = None
     for _ in range(10):
-        s = _ps(f"Get-Partition -DiskNumber {n} | Where-Object {{ $_.Size -lt 1GB -and $_.Type -ne 'Reserved' }} | "
-                "Select-Object -First 1 | ForEach-Object { if (-not $_.DriveLetter) { Add-PartitionAccessPath -DiskNumber "
-                f"{n} -PartitionNumber $_.PartitionNumber -AssignDriveLetter; (Get-Partition -DiskNumber {n} -PartitionNumber $_.PartitionNumber).DriveLetter }} else {{ $_.DriveLetter }} }}").strip()
-        if re.fullmatch(r"[A-Za-z]", s or ""):
-            boot = s.upper() + ":\\"
+        try:
+            boot = letter_of(1)
+        except RuntimeError:
+            boot = None
+        if boot:
             break
         time.sleep(2)
     if not boot or not (Path(boot) / "cmdline.txt").is_file():
         raise RuntimeError("partition boot introuvable apres l'ecriture")
+    log("formatage de la partition media (FAT32, RECALBOXDMD)")
+    _ps(f"Get-Partition -DiskNumber {n} -PartitionNumber 3 | Format-Volume -FileSystem FAT32 -NewFileSystemLabel RECALBOXDMD -Confirm:$false | Out-Null", timeout=300)
+    time.sleep(2)
+    media = None
+    for _ in range(10):
+        try:
+            media = letter_of(3)
+        except RuntimeError:
+            media = None
+        if media:
+            break
+        time.sleep(2)
+    if not media:
+        raise RuntimeError("partition media introuvable apres le formatage")
+    log(f"MEDIA {media[0]}:")
+    if job.get("config_ini"):
+        (Path(media) / "config.ini").write_text(job["config_ini"].replace("\r\n", "\n"), encoding="utf-8", newline="\n")
+        log("config.ini (premier demarrage) ecrit sur la partition media")
+    # --- fichiers de premier demarrage sur la partition boot
     (Path(boot) / "custom.toml").write_text(job["custom_toml"].replace("\r\n", "\n"), encoding="utf-8", newline="\n")
     (Path(boot) / "ssh").write_text("")
     log("custom.toml et ssh ecrits")
@@ -494,6 +610,11 @@ def _write_card(job: dict, log) -> None:
         if job.get("config_ini"):
             (dst / "config.ini.seed").write_text(job["config_ini"], encoding="utf-8", newline="\n")
         log("charge utile deposee sur la carte (recalboxdmd/)")
+        cmd = Path(boot) / "cmdline.txt"
+        line = cmd.read_text(encoding="utf-8").strip()
+        line = re.sub(r"\s+systemd\.(run|run_success_action|run_failure_action|unit)=\S+", "", line)
+        cmd.write_text(line + " systemd.run=/boot/firmware/recalboxdmd/firstrun.sh systemd.run_success_action=reboot systemd.run_failure_action=reboot systemd.unit=kernel-command-line.target\n", encoding="utf-8", newline="\n")
+        log("crochet de premier demarrage ajoute a cmdline.txt (installation du DMD hors ligne)")
     log("PCT 100")
     log("TERMINE")
 
