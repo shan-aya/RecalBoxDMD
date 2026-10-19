@@ -10,7 +10,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
        - FIRMWARE : version installee (fw_version de la reponse /load) < version publiee (manifeste GitHub, champ version) -> lien vers /config/settings (bouton OTA) ;
        - SCRIPTS RECALBOX / TOOLKIT : lot de scripts installe (scripts_bundle de /load, ou 0 si la Recalbox parle depuis >= 90 s sans l'annoncer) < lot publie (champ scripts) ->
          lien vers le toolkit (releases GitHub) : c'est lui qui installe les scripts (Mode 9) ; la version du toolkit installe sur le PC n'est pas visible du DMD.
-     Les donnees DMD sont lues au passage de la reponse /load (aucune requete de plus) ; le manifeste est interroge par le NAVIGATEUR au plus toutes les 6 h (localStorage) ; hors ligne : silence. */
+     Les donnees DMD sont lues au passage de la reponse /load (aucune requete de plus) ; le manifeste est interroge par le NAVIGATEUR au plus toutes les 5 min (localStorage ; 6 h jusqu en v354 : un firmware publie n etait annonce qu apres des heures) ; hors ligne : silence. */
   var FWK = 'dmd_fw_manifest', FWT = 'dmd_fw_manifest_t', SCK = 'dmd_scr_manifest', TKK = 'dmd_tk_manifest', TKS = 'dmd_tk_seen';
   function vnum(s) { var m = /^(\d+)\.(\d+)$/.exec(s || ''); return m ? parseInt(m[1], 10) * 100 + parseInt(m[2], 10) : 0; }
   var TXT = {
@@ -52,9 +52,18 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     var onSet = location.pathname === '/config/settings';   /* la page Reglages a ses propres avis firmware / scripts : seul l'avis toolkit s'y ajoute */
     var lg = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); if (!TXT.fw[lg]) lg = 'fr';
     var cur = String((d && d.fw_version) || ''), items = [];
-    if (!onSet && vnum(cur) > 0 && vnum(latest) > vnum(cur)) items.push({ t: TXT.fw[lg].replace('{v}', latest).replace('{c}', cur), h: '/config/settings', b: false });
+    var fwNew = vnum(cur) > 0 && vnum(latest) > vnum(cur);
+    if (!onSet && fwNew) items.push({ t: TXT.fw[lg].replace('{v}', latest).replace('{c}', cur), h: '/config/settings', b: false });
     var sl = parseInt(scrLatest, 10) || 0, sc = String((d && d.scripts_bundle) || ''), age = parseInt((d && d.rb_age) || '0', 10) || 0;
     var have = sc !== '' ? parseInt(sc, 10) : (age >= 90 ? 0 : -1);
+    /* v356 : pastille « Mise a jour » sur chaque lien vers Reglages (bouton de l'accueil, menu des pages) : pseudo-element CSS (texte selon html[lang]) : survit au changement de langue (innerHTML reecrit) */
+    if (!onSet && (fwNew || (sl > 0 && have >= 0 && have < sl))) {
+      var badge = function () {
+        if (!document.getElementById('cfgBadgeCss')) { var st = document.createElement('style'); st.id = 'cfgBadgeCss'; st.textContent = 'a[data-upd]::after{content:"\\2B06  Mise \\E0  jour";display:inline-block;margin-left:8px;padding:1px 7px;border-radius:10px;background:#ffb04a;color:#3a2200;font:700 11px "Segoe UI",Tahoma,sans-serif;white-space:nowrap;vertical-align:middle}html[lang=en] a[data-upd]::after{content:"\\2B06  Update"}html[lang=es] a[data-upd]::after{content:"\\2B06  Actualizaci\\F3 n"}'; document.head.appendChild(st); }
+        var ls = document.querySelectorAll('a[href="/config/settings"]'); for (var i = 0; i < ls.length; i++) if (!ls[i].closest('#cfgFwBar')) ls[i].setAttribute('data-upd', '1');
+      };
+      if (document.body) badge(); else document.addEventListener('DOMContentLoaded', badge);
+    }
     if (!onSet && sl > 0 && have >= 0 && have < sl) items.push({ t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true });
     var tkn = parseInt(tkLatest, 10) || 0, tks = 0; try { tks = parseInt(localStorage.getItem(TKS) || '0', 10) || 0; } catch (e) {}
     if (tkn > 0 && tkn > tks) items.push({ t: TXT.tk[lg].replace('{v}', tkn), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true, tk: tkn });
@@ -78,7 +87,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     if (!d || !d.fw_version) return;
     var now = Date.now(), t = 0, latest = '', scr = '', tk = '';
     try { t = parseInt(localStorage.getItem(FWT) || '0', 10) || 0; latest = localStorage.getItem(FWK) || ''; scr = localStorage.getItem(SCK) || ''; tk = localStorage.getItem(TKK) || ''; } catch (e) {}
-    if (latest && now - t < 6 * 3600 * 1000) { updBar(d, latest, scr, tk); return; }
+    if (latest && now - t < 5 * 60 * 1000) { updBar(d, latest, scr, tk); return; }
     var c = new AbortController(), to = setTimeout(function () { c.abort(); }, 6000);
     of('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json', { cache: 'no-store', signal: c.signal }).then(function (r) { return r.json(); }).then(function (m) {
       latest = String((m && m.version) || ''); scr = String((m && m.scripts) || ''); tk = String((m && m.toolkit) || '');
