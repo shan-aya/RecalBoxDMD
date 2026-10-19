@@ -280,26 +280,44 @@ class PiWindow:
         self.sd_root = str(work) if work and work.is_dir() and (work / "systems").is_dir() else None
         self._label(f, tr["content"])
         self.content_var = tk.StringVar(value=self.sd_root or "")
-        self._entry(f, self.content_var, 44)
+        ce = self._entry(f, self.content_var, 44)
+        ce.bind("<Return>", lambda e: self._refresh_content(True))
+        ce.bind("<FocusOut>", lambda e: self._refresh_content(True))
         tk.Button(f, text=tr["browse"], command=self._browse_content, bd=2, relief="solid", bg=self.bg_normal, fg=self.fg).grid(row=self.row, column=2, padx=6)
         self.row += 1
         self.sync_var = tk.BooleanVar(value=bool(self.sd_root))
-        tk.Checkbutton(f, text=tr["sync"] if self.sd_root else tr["no_content"], variable=self.sync_var, bg=self.bg, fg=self.fg,
+        self.sync_text = tk.StringVar(value=tr["sync"] if self.sd_root else tr["no_content"])
+        tk.Checkbutton(f, textvariable=self.sync_text, variable=self.sync_var, bg=self.bg, fg=self.fg,
                        activebackground=self.bg, selectcolor=self.bg, anchor="w").grid(row=self.row, column=1, columnspan=2, sticky="w")
         self.row += 1
         self.lbl_stats = tk.Label(f, text="", bg=self.bg, fg=self.fg_light, anchor="w")
         self.lbl_stats.grid(row=self.row, column=1, columnspan=2, sticky="w")
         self.row += 1
+        self._last_root = None
         if self.sd_root:
-            threading.Thread(target=self._stats_worker, args=(self.sd_root,), daemon=True).start()
+            self._refresh_content(False)
 
-    def _stats_worker(self, root):
+    def _refresh_content(self, auto_check):
+        """Recalcule ce qui sera copie pour le dossier du champ ; auto_check : un dossier qui contient du contenu coche la case (sinon le choix etait ignore sans rien dire)."""
+        root = self.content_var.get().strip().strip('"')
+        if not root or root == self._last_root:
+            return
+        self._last_root = root
+        threading.Thread(target=self._stats_worker, args=(root, auto_check), daemon=True).start()
+
+    def _stats_worker(self, root, auto_check=False):
+        if not Path(root).is_dir():
+            self.q.put(("sync_off", ""))
+            self.q.put(("stats", self.tr["log_bad_folder"].format(p=root)))
+            return
         plan = pi.content_plan(Path(root))
         n, size = len(plan), sum(s for _r, _f, s in plan)
         if n == 0:
             self.q.put(("sync_off", ""))
             self.q.put(("stats", self.tr["content_none"]))
         else:
+            if auto_check:
+                self.q.put(("sync_on", ""))
             self.q.put(("stats", self.tr["content_stats"].format(n=n, size=pi.fmt_size(size))))
 
     def _find_sd_root(self):
@@ -321,6 +339,7 @@ class PiWindow:
         p = filedialog.askdirectory(parent=self.win)
         if p:
             self.content_var.set(p)
+            self._refresh_content(True)
 
     def _refresh_disks(self):
         def work():
@@ -378,6 +397,12 @@ class PiWindow:
                         self.lbl_stats.config(text=item[1])
                 elif k == "sync_off":
                     self.sync_var.set(False)
+                    if getattr(self, "sync_text", None):
+                        self.sync_text.set(self.tr["no_content"])
+                elif k == "sync_on":
+                    self.sync_var.set(True)
+                    if getattr(self, "sync_text", None):
+                        self.sync_text.set(self.tr["sync"])
                 elif k == "done":
                     messagebox.showinfo(self.win.title(), item[1], parent=self.win)
                 elif k == "error":
