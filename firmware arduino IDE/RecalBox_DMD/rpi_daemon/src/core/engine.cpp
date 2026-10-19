@@ -105,6 +105,18 @@ void Engine::loadDecoConfig() {
   const std::string tk = keyPlain("trigger");
   deco_.trig = cfg_.has(tk) ? (cfg_.getInt(tk, 0) == 1 ? 1 : 0) : (deco_.minutes > 0 ? 1 : 0);
   deco_.widgetsOnly = cfg_.getInt(keyPlain("bg"), 0) == 1;
+  {  // v352 du firmware : PREMIER DEMARRAGE sans playlist et sans aucun widget actif -> « widgets seuls » + horloge par defaut (on ne reste pas bloque sur
+    // « choisissez une playlist »). Uniquement tant que first_boot=1 ; une carte preparee avec sa playlist n'est pas touchee.
+    bool anyW = false;
+    for (int i = 0; i < 11; i++)
+      if (i != 6 && deco_.mode[i] != 0) anyW = true;
+    if (cfg_.getBool("first_boot", true) && cfg_.playlistName.empty() && !anyW) {
+      deco_.widgetsOnly = true;
+      deco_.mode[0] = 1;
+      deco_.dur[0] = 60; deco_.dur[1] = 10; deco_.dur[2] = 15; deco_.dur[3] = 10; deco_.dur[5] = 15;
+      logf("BOOT", "1er demarrage sans playlist ni widget : widgets seuls + horloge par defaut");
+    }
+  }
   deco_.mainOrder = cfg_.getInt(keyPlain("main_order"), 0) == 1 ? 1 : 0;
   deco_.addMode = cfg_.getInt(keyPlain("add_mode"), 0) == 1 ? 1 : 0;
   const int ac = cfg_.getInt(keyPlain("add_count"), 1);

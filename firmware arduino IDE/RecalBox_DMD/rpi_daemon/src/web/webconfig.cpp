@@ -281,7 +281,7 @@ WebReply WebConfig::load() {
     add("deco_lon", b);
   }
   add("deco_place", wg("place"));
-  add("deco_bg", b01(std::atoi(wg("bg", "0").c_str()) == 1));
+  add("deco_bg", b01(d.widgetsOnly));
   add("deco_trigger", std::to_string(d.trig));
   add("deco_main_order", std::to_string(d.mainOrder));
   add("deco_add_mode", std::to_string(d.addMode));
@@ -340,7 +340,7 @@ WebReply WebConfig::save(const WebRequest &r) {
   std::string note;
   const std::string curPlaylist = cfg_.playlistName;
   std::string playlist = curPlaylist, playlistLast = cfg_.get("playlist_last");
-  bool widgetsOnly = std::atoi(wg("bg", "0").c_str()) == 1;
+  bool widgetsOnly = d.widgetsOnly;
 
   // luminosite : la valeur courante (apercu compris) est celle que le firmware reecrit a chaque enregistrement
   {
@@ -358,22 +358,6 @@ WebReply WebConfig::save(const WebRequest &r) {
       if (np != curPlaylist) widgetsOnly = false;
     }
     playlist = np;
-  }
-  // exclusion : sans playlist de GIFs (ni derniere playlist a restaurer) le fond « Playlist de GIFs » ne peut pas etre enregistre ; il faut
-  // une playlist OU des widgets seuls avec au moins un widget actif. Ne s'applique que si la requete touche au fond / a la playlist / aux widgets.
-  {
-    bool touches = has("deco_bg") || has("playlist");
-    for (int i = 0; i < 11 && !touches; i++) touches = has(("deco_mode_" + std::to_string(i)).c_str());
-    const bool resultWidgetsOnly = has("deco_bg") ? toInt(arg("deco_bg")) == 1 : widgetsOnly;
-    const std::string resultPlaylist = has("playlist") ? arg("playlist") : curPlaylist;
-    if (touches && !resultWidgetsOnly && resultPlaylist.empty() && playlistLast.empty()) {
-      logf("WEB", "/save refuse : fond « Playlist de GIFs » sans playlist");
-      const std::string lg = cfg_.uiLanguage;
-      bad.body = lg == "en" ? "ERROR: choose a GIF playlist, or switch the background to Widgets only (with at least one widget) - nothing saved."
-                 : lg == "es" ? "ERROR: elija una lista de GIF, o ponga el fondo en Solo widgets (con al menos un widget) - no se guardo nada."
-                              : "ERREUR : choisissez une playlist de GIFs, ou passez le fond en Widgets seuls (avec au moins un widget) - rien n'a ete enregistre.";
-      return bad;
-    }
   }
   if (has("random")) kv["random"] = b01(arg("random") == "1");
   if (has("info")) kv["info"] = b01(arg("info") == "1");
