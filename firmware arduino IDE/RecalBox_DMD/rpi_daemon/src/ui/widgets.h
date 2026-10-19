@@ -23,6 +23,9 @@ class Widgets {
   // CMD=rbw : donnees des widgets Recalbox (challenge C, recompenses R, sante H), appelee par la boucle principale
   void feedRbw(const std::string &arg);
 
+  // Citations : ecrit les themes d'origine de la langue (« fr », « en », « es ») sur la SD ; nombre de fichiers, -1 si langue inconnue
+  int restoreQuotes(const std::string &lang);
+
   void setHooks(std::function<bool()> commandPending, std::function<void()> service);
 
   // Outils de test (CMD=widget_preview) : duree d'un widget et style d'ambiance forces.

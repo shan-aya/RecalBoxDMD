@@ -109,6 +109,7 @@ void UdpServer::drainOnce() {
     drained++;
     packetsSeen_++;
     lastSeenMs_ = nowMs();
+    if (firstSeenMs_.load() == 0) firstSeenMs_ = lastSeenMs_.load();
     scratch[l] = 0;
     const std::string m(scratch, (size_t)l);
     if (rxTrace_) logf("UDPRX", "#%d %s", drained, trim(m).substr(0, 70).c_str());  // chaque paquet lu, retenu ou non

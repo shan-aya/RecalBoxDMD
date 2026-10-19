@@ -2,6 +2,7 @@
 
 #include <httplib.h>
 
+#include <cctype>
 #include <chrono>
 
 #include "log.h"
@@ -19,13 +20,25 @@ WebRequest toRequest(const httplib::Request &req) {
   r.method = req.method;
   r.path = req.path;
   r.body = req.body;
+  r.remoteAddr = req.remote_addr;
+  r.localAddr = req.local_addr;
   for (const auto &p : req.params) r.params[p.first] = p.second;
+  for (const auto &f : req.files) {
+    if (f.second.filename.empty()) r.params[f.first] = f.second.content;  // champ texte d'un formulaire multipart
+    else r.files.push_back({f.first, f.second.filename, f.second.content_type, f.second.content});
+  }
+  for (const auto &h : req.headers) {
+    std::string k = h.first;
+    for (char &c : k) c = (char)std::tolower((unsigned char)c);
+    r.headers[k] = h.second;
+  }
   return r;
 }
 void fill(const WebReply &rep, httplib::Response &res) {
   res.status = rep.status;
   res.set_content(rep.body, rep.contentType);
   res.set_header("Cache-Control", "no-cache");
+  for (const auto &h : rep.headers) res.set_header(h.first.c_str(), h.second.c_str());
 }
 }  // namespace
 

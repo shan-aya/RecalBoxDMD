@@ -17,6 +17,9 @@ class Clock {
   // Lit CLOCK_* : enabled, theme (-1 aleatoire), themes_mask, duree, couleurs, TZ.
   void configure(const Config &cfg);
 
+  // Couleurs en direct (page « couleurs des horloges », sans ecriture sur la SD) : slot 0..4, a = animation, d = chiffres, n = Neon ; « #RRGGBB » ou vide (automatique)
+  static void setLiveColors(int slot, const std::string *a, const std::string *d, const std::string *neon);
+
   void setDuration(int sec) { durationSec_ = sec < 1 ? 1 : sec; }  // WIDGET_DUR_0 (ou CLOCK_DURATION)
   int durationSec() const { return durationSec_; }
 

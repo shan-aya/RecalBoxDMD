@@ -52,6 +52,9 @@ class ZeDmd {
   // Reponse de GET /handshake (decouverte ZeDMD-WiFi) ; vide si le flux est desactive (-> 404).
   std::string handshake() const;
 
+  // GET /nstat : etat du flux (diagnostic sans redemarrer le DMD)
+  std::string statusJson() const;
+
   // Messages de la page web en mode natif (jalon 6) : le flux continue d'etre decode dans la copie mais plus dessine.
   void setOverlay(bool on);
 

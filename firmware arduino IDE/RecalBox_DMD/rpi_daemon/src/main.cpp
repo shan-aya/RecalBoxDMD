@@ -2,6 +2,8 @@
 //   dmd_daemon --sd /home/pi/dmd/sd [--udp-port 5005] [--hello-port 5006] [--no-panel] [--led-* ...]
 // Boucle principale (equivalent de loop()) : applique les commandes recues par UDP, avance l'animation, entretient la
 // presence (HELLO/PING). Le thread reseau ne fait que poster dans la file de commandes.
+#include <unistd.h>
+
 #include <csignal>
 #include <chrono>
 #include <cstdio>
@@ -18,6 +20,7 @@
 #include "log.h"
 #include "sdfs.h"
 #include "udpserver.h"
+#include "webconfig.h"
 #include "webserver.h"
 #ifdef WITH_HZELLER
 #include "backend_hzeller.h"
@@ -40,6 +43,7 @@ constexpr uint64_t OFFLINE_FALLBACK_MS = 60000;  // MQTT_OFFLINE_FALLBACK_MS : 6
 int main(int argc, char **argv) {
   std::string sd = "/home/pi/dmd/sd";
   int udpPort = 5005, helloPort = 5006, zedPort = 3333, webPort = 80;
+  std::string webDir;  // pages de la configuration web (tools/port_web_assets.py) ; defaut : ../web a cote de l'executable
   bool noPanel = false;
   bool rxTrace = false, noSchedTune = false;
   std::string pngOut;  // --png-out FICHIER : sans dalles, ecrit l'image courante (zoom 4) a chaque affichage (tests)
@@ -62,6 +66,7 @@ int main(int argc, char **argv) {
     else if (!std::strcmp(argv[i], "--hello-port")) helloPort = std::atoi(next());
     else if (!std::strcmp(argv[i], "--zedmd-port")) zedPort = std::atoi(next());
     else if (!std::strcmp(argv[i], "--web-port")) webPort = std::atoi(next());
+    else if (!std::strcmp(argv[i], "--web-dir")) webDir = next();
     else if (!std::strcmp(argv[i], "--no-panel")) noPanel = true;
     else if (!std::strcmp(argv[i], "--rx-trace")) rxTrace = true;
     else if (!std::strcmp(argv[i], "--no-sched-tune")) noSchedTune = true;
@@ -107,7 +112,7 @@ int main(int argc, char **argv) {
   UdpServer udp(queue, cfg, engine.inGameFlag(), engine.zedControl(), engine.themeControl());
   // un widget (bloquant) s'arrete des qu'une commande attend ; pendant ce temps la presence UDP (HELLO / PING) est entretenue
   // (SIGTERM / SIGINT arretent aussi le widget en cours : sans cela l'arret attend la fin de toute la sequence)
-  engine.setWidgetHooks([&queue] { return queue.pending() || g_stop; }, [&udp, &engine] {
+  engine.setWidgetHooks([&queue, &engine] { return queue.pending() || g_stop || engine.mainTaskPending(); }, [&udp, &engine] {
     udp.tickPresence(nowMs());
     engine.pumpRbw();
   });
@@ -117,15 +122,15 @@ int main(int argc, char **argv) {
   // flux ZeDMD-WiFi (UDP 3333) + decouverte HTTP /handshake (EmulationStation / Visual Pinball)
   engine.zedmd().start(zedPort);
   WebServer web;
-  web.get("/handshake", [&engine](const WebRequest &) {
-    WebReply r;
-    r.body = engine.zedmd().handshake();
-    if (r.body.empty()) {
-      r.status = 404;
-      r.body = "disabled";
-    }
-    return r;
-  });
+  if (webDir.empty()) {  // <executable>/../../web (build/ -> rpi_daemon/web), sinon ./web
+    char exe[512];
+    const ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+    std::string base = n > 0 ? std::string(exe, (size_t)n) : std::string(".");
+    base = base.substr(0, base.find_last_of('/'));
+    webDir = base + "/../web";
+  }
+  WebConfig webcfg(engine, cfg, fs, udp, web, webDir);
+  webcfg.registerRoutes();
   web.start(cfg.getInt("web_port", webPort));
 
   logf("BOOT", "demon pret (carte = %s)", sd.c_str());
@@ -134,6 +139,7 @@ int main(int argc, char **argv) {
   while (!g_stop && !engine.restartRequested()) {
     const uint64_t loopStart = nowMs();
     if (loopStart - prevLoopEnd > 100) logf("PERF", "boucle principale non rendue pendant %llu ms", (unsigned long long)(loopStart - prevLoopEnd));
+    engine.pumpMain();  // taches de la page web (affichage, configuration)
     Cmd c;
     while (queue.take(c, loopStart)) {
       const uint64_t t0 = nowMs();

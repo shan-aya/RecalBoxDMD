@@ -7,8 +7,13 @@
 #pragma once
 #include <atomic>
 #include <cstdint>
+#include <deque>
 #include <functional>
+#include <future>
+#include <memory>
+#include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "clock.h"
@@ -48,6 +53,19 @@ class Engine {
   bool inGame() const { return inGame_.load(); }
   std::atomic<bool> &inGameFlag() { return inGame_; }  // positionne tout de suite par le thread reseau (CMD=ingame)
   bool restartRequested() const { return restart_; }   // CMD=reboot : le service doit redemarrer
+  // horloge / decor : reglages lus dans [CLOCK] et [WIDGETS] de config.ini
+  struct Deco {
+    uint8_t mode[11] = {0};  // par identifiant : 0 desactive, 1 « a la place » (creneau principal), 2 « en plus »
+    uint8_t dur[11] = {60, 10, 15, 10, 60, 15, 8, 1, 15, 30, 15};
+    int trig = 0;        // 0 = tous les N GIF (clock_interval), 1 = toutes les M minutes (clock_interval_min)
+    int mainOrder = 0;   // 0 aleatoire, 1 tourniquet
+    int addMode = 0;     // 0 tous les widgets « en plus » dans l'ordre, 1 addCount tires au hasard
+    int addCount = 1;
+    int gifs = 10;
+    int minutes = 0;
+    bool widgetsOnly = false;  // WIDGET_BG = 1 : aucun GIF, les widgets s'enchainent en continu
+  };
+  const Deco &deco() const { return deco_; }
   ThemeControl &themeControl() { return tctl_; }       // theme / langue / region annonces par la Recalbox (thread reseau -> boucle)
   ZedControl &zedControl() { return zctl_; }           // drapeaux poses a la reception par le thread reseau
   ZeDmd &zedmd() { return zed_; }                      // flux ZeDMD-WiFi (port 3333) : Pinball, mode natif, fenetre RA
@@ -55,6 +73,19 @@ class Engine {
   void setWidgetHooks(std::function<bool()> commandPending, std::function<void()> service) { widgets_.setHooks(std::move(commandPending), std::move(service)); }
   // donnees de widgets Recalbox (CMD=rbw) recues : analysees tout de suite, y compris pendant un widget bloquant
   void pumpRbw() { for (const std::string &r : tctl_.takeRbw()) widgets_.feedRbw(r); }
+  // --- page web (jalon 6) : les gestionnaires HTTP tournent dans d'autres threads ; tout ce qui touche l'affichage ou l'etat du moteur
+  // passe par runOnMain() (execute dans la boucle principale, attend la fin, 8 s au plus)
+  bool runOnMain(std::function<void()> fn);
+  void pumpMain();
+  bool mainTaskPending();
+  void reloadConfig();                                    // config.ini vient d'etre modifie : relit et applique en direct
+  void webPause(const std::string &msg, uint16_t color);  // « ecran de configuration » : titre + message (page web ouverte / enregistrement)
+  void webResume();                                       // « Reprendre DMD » : retour a l'affichage normal
+  void webOpen(const std::string &msg, const std::string &ip);
+  int widgetsRestoreQuotes(const std::string &lang) { return widgets_.restoreQuotes(lang); }
+  void webPage(const std::string &url);                   // une page est servie : « WEB DMD CONFIG » + adresse (triggerWebConfigModeSoft)
+  void previewBrightness(int pct);                        // apercu live (RAM seulement)
+  void clockPreview(const std::string &theme);            // « -1 »..« 14 » ou « stop »
   bool takeHelloRequest() { return helloRequested_.exchange(false); }  // reprise apres un flux ZeDMD : annoncer le DMD a la Recalbox
   int playlistCount() { return cfg_.playlistName.empty() ? 0 : playlist_.count(fs_); }
   bool pngDrawn() const { return pngDrawn_; }
@@ -105,22 +136,13 @@ class Engine {
   Mode modeBeforeScore_ = Mode::BLACK;
   uint64_t scoreUntilMs_ = 0;
 
-  // horloge / decor : reglages lus dans [CLOCK] et [WIDGETS] de config.ini
-  struct Deco {
-    uint8_t mode[11] = {0};  // par identifiant : 0 desactive, 1 « a la place » (creneau principal), 2 « en plus »
-    uint8_t dur[11] = {60, 10, 15, 10, 60, 15, 8, 1, 15, 30, 15};
-    int trig = 0;        // 0 = tous les N GIF (clock_interval), 1 = toutes les M minutes (clock_interval_min)
-    int mainOrder = 0;   // 0 aleatoire, 1 tourniquet
-    int addMode = 0;     // 0 tous les widgets « en plus » dans l'ordre, 1 addCount tires au hasard
-    int addCount = 1;
-    int gifs = 10;
-    int minutes = 0;
-  } deco_;
+  Deco deco_;
   Clock clock_;
   Widgets widgets_;
   std::vector<int> decoQueue_;
   Mode modeAfterDeco_ = Mode::BLACK;
   int clockGifCounter_ = 0;
+  uint64_t widgetsOnlyMs_ = 0;
   uint64_t decoLastMs_ = 0;
   int lastMainId_ = -1, lastRandMain_ = -1;
   bool pngDrawn_ = false;
@@ -128,6 +150,12 @@ class Engine {
   std::string displayedMaskSys_;
   std::atomic<bool> inGame_{false};
   bool restart_ = false;
+  std::mutex mainMu_;
+  std::deque<std::pair<std::function<void()>, std::shared_ptr<std::promise<void>>>> mainTasks_;
+  bool configActive_ = false;                              // ecran de configuration affiche (page web)
+  std::string cfgMainMsg_ = "WEB DMD CONFIG", cfgSubMsg_;
+  uint16_t cfgSubColor_ = 0xFFFF;
+  void drawConfigScreen();
   ZedControl zctl_;
   ZeDmd zed_;
   ThemeControl tctl_;

@@ -85,6 +85,22 @@ std::string ZeDmd::handshake() const {
          "|0|0|0";
 }
 
+std::string ZeDmd::statusJson() const {
+  uint32_t sum = 0;  // empreinte de la copie de l'image (voir si elle change)
+  for (uint16_t v : shadow_) sum = sum * 31u + v;
+  char ip[24];
+  std::snprintf(ip, sizeof(ip), "%u.%u.%u.%u", sessIp_ & 255, (sessIp_ >> 8) & 255, (sessIp_ >> 16) & 255, sessIp_ >> 24);
+  char b[700];
+  std::snprintf(b, sizeof(b),
+                "{\"native\":%d,\"modeActive\":%d,\"udpStarted\":%d,\"overlay\":%d,\"inGame\":%d,\"pktTotal\":%u,\"lastPktAgoMs\":%llu,\"sessKnown\":%d,"
+                "\"sessIp\":\"%s\",\"sessPort\":%u,\"sessChanges\":%u,\"sessDisabled\":%d,\"snapRestored\":%d,\"shadowDirty\":%d,\"shadowSum\":%u,"
+                "\"emptyDropped\":%u}",
+                native_ ? 1 : 0, active_ ? 1 : 0, fd_ >= 0 ? 1 : 0, overlay_ ? 1 : 0, ctl_.nativeInGame.load() ? 1 : 0, pktTotal_,
+                (unsigned long long)(nowMs() - lastPacketMs_), sessKnown_ ? 1 : 0, ip, sessPort_, sessChanges_, sessDisabled_ ? 1 : 0,
+                snapRestored_ ? 1 : 0, shadowDirty_ ? 1 : 0, sum, stEmpty_);
+  return b;
+}
+
 // ------------------------------------------------------------------ rendu
 
 void ZeDmd::clearAll() {

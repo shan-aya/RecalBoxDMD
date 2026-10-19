@@ -2,6 +2,7 @@
 // (writeConfigFlags : on ne touche que les lignes concernees, le reste du fichier est conserve).
 #pragma once
 #include <map>
+#include <mutex>
 #include <string>
 
 #include "sdfs.h"
@@ -13,7 +14,10 @@ class Config {
 
   // Cles brutes (minuscules), valeur apres retrait des commentaires en ligne.
   std::string get(const std::string &key, const std::string &def = "") const;
-  bool has(const std::string &key) const { return kv_.count(key) > 0; }
+  bool has(const std::string &key) const {
+    std::lock_guard<std::mutex> lk(mu_);
+    return kv_.count(key) > 0;
+  }
   bool getBool(const std::string &key, bool def) const;  // "!= 0" comme le firmware (sauf cles « == 1 »)
   int getInt(const std::string &key, int def) const;
 
@@ -24,9 +28,13 @@ class Config {
   bool showInfo = true;         // "info="
   std::string uiLanguage = "fr";
 
+  // Recalcule les valeurs typees (playlist, random, info, luminosite, langue) depuis les cles : apres load(), ou apres un enregistrement web.
+  void refreshTyped();
+
   // Ecrit (ou ajoute) key=value dans config.ini, de facon atomique (fichier temporaire puis rename).
   bool writeKeys(const SdFs &fs, const std::map<std::string, std::string> &kv);
 
  private:
+  mutable std::mutex mu_;  // la page web (threads HTTP) et le thread reseau lisent pendant que la boucle principale ecrit
   std::map<std::string, std::string> kv_;
 };

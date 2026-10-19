@@ -35,8 +35,10 @@ add_library(dmd_core STATIC
   src/ui/widgets.cpp
   src/net/udpserver.cpp
   src/net/zedmd.cpp
-  src/net/webserver.cpp)
-target_include_directories(dmd_core PUBLIC src/core src/media src/net src/ui)
+  src/net/webserver.cpp
+  src/web/webconfig.cpp
+  src/web/webmedia.cpp)
+target_include_directories(dmd_core PUBLIC src/core src/media src/net src/ui src/web)
 # clock.cpp compile, sans modifier le depot, des fichiers du firmware (clock_themes.h dans le dossier parent) : couche compat/
 # (Arduino.h, ESP32-HUB75-MatrixPanel-I2S-DMA.h) visible seulement par ce fichier.
 #

@@ -70,6 +70,25 @@ int32_t hexColor(const std::string &s) {  // « #RRGGBB » -> 0xRRGGBB, sinon -1
 }
 }  // namespace
 
+void Clock::setLiveColors(int slot, const std::string *a, const std::string *d, const std::string *neon) {
+  if (slot >= 0 && slot < 5) {
+    if (a) clockAnimCol[slot] = hexColor(*a);
+    if (d) clockDigitCol[slot] = hexColor(*d);
+  }
+  if (neon) {
+    const int32_t c = hexColor(*neon);
+    if (c >= 0) {
+      clockNeonCustomColor = true;
+      clockNeonR = (c >> 16) & 0xFF;
+      clockNeonG = (c >> 8) & 0xFF;
+      clockNeonB = c & 0xFF;
+    } else {
+      clockNeonCustomColor = false;
+    }
+  }
+  g_clkColorVer++;
+}
+
 void Clock::attach(Display &d) {
   d_ = &d;
   display = &d;

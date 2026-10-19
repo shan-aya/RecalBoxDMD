@@ -103,6 +103,7 @@ void Engine::loadDecoConfig() {
   deco_.minutes = cfg_.getInt("clock_interval_min", 0);
   const std::string tk = keyPlain("trigger");
   deco_.trig = cfg_.has(tk) ? (cfg_.getInt(tk, 0) == 1 ? 1 : 0) : (deco_.minutes > 0 ? 1 : 0);
+  deco_.widgetsOnly = cfg_.getInt(keyPlain("bg"), 0) == 1;
   deco_.mainOrder = cfg_.getInt(keyPlain("main_order"), 0) == 1 ? 1 : 0;
   deco_.addMode = cfg_.getInt(keyPlain("add_mode"), 0) == 1 ? 1 : 0;
   const int ac = cfg_.getInt(keyPlain("add_count"), 1);
@@ -221,6 +222,141 @@ void Engine::applyThemeControl() {
   }
 }
 
+// ------------------------------------------------------------------ page web (jalon 6)
+
+bool Engine::runOnMain(std::function<void()> fn) {
+  auto pr = std::make_shared<std::promise<void>>();
+  auto fut = pr->get_future();
+  {
+    std::lock_guard<std::mutex> lk(mainMu_);
+    mainTasks_.emplace_back(std::move(fn), pr);
+  }
+  return fut.wait_for(std::chrono::seconds(8)) == std::future_status::ready;
+}
+
+void Engine::pumpMain() {
+  for (;;) {
+    std::pair<std::function<void()>, std::shared_ptr<std::promise<void>>> task;
+    {
+      std::lock_guard<std::mutex> lk(mainMu_);
+      if (mainTasks_.empty()) return;
+      task = std::move(mainTasks_.front());
+      mainTasks_.pop_front();
+    }
+    task.first();
+    task.second->set_value();
+  }
+}
+
+bool Engine::mainTaskPending() {
+  std::lock_guard<std::mutex> lk(mainMu_);
+  return !mainTasks_.empty();
+}
+
+// config.ini vient d'etre modifie (page web) : on relit les valeurs typees et on applique ce qui peut l'etre en direct.
+// Le mode natif / Pinball / fenetre RA ne s'appliquent qu'au redemarrage, comme dans le firmware.
+void Engine::reloadConfig() {
+  cfg_.refreshTyped();
+  d_.setBrightness8((uint8_t)cfg_.screenBrightness);
+  playlist_.configure(cfg_.playlistName, cfg_.playlistRandom);
+  clock_.configure(cfg_);
+  loadDecoConfig();  // reglages du decor + widgets
+  themes_.setLangPriority(cfg_.get("feat_lang_priority", "0") == "1");
+  if (themes_.setFollow(fs_, cfg_.getBool("feat_theme_follow", true)) && !lastSys_.empty() && mode_ == Mode::PNG &&
+      startsWith(currentPngPath_, "/systems/_defaults/")) {
+    pngDrawn_ = false;
+    currentPngPath_.clear();
+    cmdSystem(lastSys_);  // « suivi du theme » (de)coche : le logo a l'ecran est redessine tout de suite
+    d_.show();
+  }
+  logf("WEB", "configuration relue");
+}
+
+void Engine::drawConfigScreen() {
+  d_.clearScreen();
+  d_.setFont(nullptr);
+  d_.setTextWrap(false);
+  d_.setTextSize(1);
+  d_.setTextColor(0xFFE0);
+  d_.setCursor(1, 4);
+  d_.print(cfgMainMsg_);
+  d_.fillRect(0, 24, 128, 8, 0);
+  d_.setTextColor(cfgSubColor_);
+  d_.setCursor(1, 24);
+  d_.print(cfgSubMsg_);
+  d_.show();
+}
+
+// Ecran de configuration : le titre en haut, le message (page ouverte, « Enregistrement »...) en bas.
+void Engine::webPause(const std::string &msg, uint16_t color) {
+  cfgSubMsg_ = msg;
+  cfgSubColor_ = color;
+  configActive_ = true;
+  logf("WEB", "DMD pause : %s", msg.c_str());
+  if (zed_.native()) {  // le flux d'ES continue d'etre decode mais n'est plus dessine ; le message apparait par-dessus
+    zed_.setOverlay(true);
+    drawConfigScreen();
+    return;
+  }
+  abortDeco();
+  clock_.stop();
+  closeGifAll();
+  gifOpened_ = false;
+  currentPngPath_.clear();
+  pngDrawn_ = false;
+  mode_ = Mode::CONFIG;
+  drawConfigScreen();
+}
+
+void Engine::webOpen(const std::string &msg, const std::string &ip) {
+  cfgMainMsg_ = "WEB DMD CONFIG";
+  webPause(msg + " " + ip, 0xFFFF);
+}
+
+void Engine::webPage(const std::string &url) {
+  cfgMainMsg_ = "WEB DMD CONFIG";
+  webPause(url, 0xFFE0);
+}
+
+void Engine::webResume() {
+  logf("WEB", "DMD reprise -> retour a l'affichage normal");
+  configActive_ = false;
+  clock_.stop();
+  clock_.setDuration(deco_.dur[0]);
+  d_.setBrightness8((uint8_t)cfg_.screenBrightness);  // fin d'un eventuel apercu de luminosite
+  if (zed_.native()) {  // rien a reprendre : l'ecran reste a ES, on redessine sa derniere image
+    zed_.setOverlay(false);
+    return;
+  }
+  if (mode_ == Mode::CONFIG || mode_ == Mode::CLOCK) {
+    resumePlaylist();
+    d_.show();
+    helloRequested_ = true;  // la Recalbox renvoie son etat (comme webDmdResume)
+  }
+}
+
+void Engine::previewBrightness(int pct) {  // RAM seulement : le reglage reel (config.ini) ne change pas
+  if (pct >= 0 && pct <= 100) d_.setBrightness8((uint8_t)(pct * 255 / 100));
+}
+
+// apercu d'un theme d'horloge : « -1 » (au hasard) .. « 14 », ou « stop » (on quitte la page : retour a l'ecran de configuration)
+void Engine::clockPreview(const std::string &theme) {
+  if (theme == "stop") {
+    if (mode_ == Mode::CLOCK) {
+      clock_.stop();
+      clock_.setDuration(deco_.dur[0]);
+      if (configActive_) {
+        mode_ = Mode::CONFIG;
+        drawConfigScreen();
+      } else {
+        webResume();
+      }
+    }
+    return;
+  }
+  clock_.setDuration(300);  // l'apercu dure jusqu'a « stop » (ou 5 minutes)
+  startClockPreview(theme);
+}
 void Engine::start() {
   if (zed_.native()) {  // mode natif : pas de playlist, l'ecran appartient au flux d'EmulationStation
     zed_.enterFromBoot(nowMs());
@@ -544,6 +680,12 @@ void Engine::handle(const std::string &cmd, const std::string &arg) {
     return;
   }
   // une commande en attente interrompt l'horloge (le firmware la verifie a chaque image) : la sequence s'arrete, la commande s'applique
+  // ecran de configuration (page web) : les commandes d'affichage sont ignorees tant que « Reprendre DMD » n'est pas demande
+  if (configActive_ && mode_ == Mode::CONFIG && (cmd == "game" || cmd == "system" || cmd == "default" || cmd == "stop" || cmd == "score" ||
+                                                  cmd == "startclip" || cmd == "resumesys")) {
+    logf("CMD", "%s ignoree (page de configuration ouverte)", cmd.c_str());
+    return;
+  }
   if (mode_ == Mode::CLOCK && cmd != "ingame" && cmd != "clock_preview") abortDeco();
   if (cmd == "rbw_feed") {  // outil de test : donnees de widgets Recalbox sans passer par le reseau
     widgets_.feedRbw(arg);
@@ -974,10 +1116,19 @@ void Engine::tick() {
         logf("CMD", "score expire -> retour au jeu (mode=%s)", modeName(mode_));
       }
       break;
+    case Mode::CONFIG:  // page de configuration ouverte : rien ne bouge tant que « Reprendre DMD » n'est pas demande
+      break;
     case Mode::BLACK:
     default:
+      // fond « widgets seuls » : aucun GIF, la sequence du decor s'enchaine en continu (garde-fou de 600 ms) tant qu'aucun jeu n'occupe l'ecran
+      if (deco_.widgetsOnly && decoAnyActive() && !pngDrawn_ && !configActive_ && now - widgetsOnlyMs_ >= 600) {
+        widgetsOnlyMs_ = now;
+        modeAfterDeco_ = Mode::BLACK;
+        startDecoSequence(now);
+        break;
+      }
       // retente la playlist toutes les 3 s si rien n'est vraiment affiche (v92) ; pngDrawn = contenu reellement a l'ecran
-      if (!pngDrawn_ && now - lastBlackRetryMs_ >= 3000) {
+      if (!deco_.widgetsOnly && !pngDrawn_ && now - lastBlackRetryMs_ >= 3000) {
         lastBlackRetryMs_ = now;
         requestNextGif_ = true;
       }

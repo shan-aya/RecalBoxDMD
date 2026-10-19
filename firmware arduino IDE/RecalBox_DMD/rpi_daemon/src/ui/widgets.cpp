@@ -504,6 +504,8 @@ void Widgets::attach(Display &d, const SdFs &fs) {
 
 void Widgets::feedRbw(const std::string &arg) { rbwParse(String(arg)); }
 
+int Widgets::restoreQuotes(const std::string &lang) { return decoQuotesRestore(String(lang)); }
+
 void Widgets::setHooks(std::function<bool()> commandPending, std::function<void()> service) {
   g_cmdPending = std::move(commandPending);
   g_service = std::move(service);

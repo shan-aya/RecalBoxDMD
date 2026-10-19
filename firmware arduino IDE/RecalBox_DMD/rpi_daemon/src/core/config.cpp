@@ -7,7 +7,7 @@
 #include "log.h"
 
 void Config::load(const SdFs &fs) {
-  kv_.clear();
+  { std::lock_guard<std::mutex> lk(mu_); kv_.clear(); }
   std::vector<uint8_t> data;
   if (!fs.readAll("/config.ini", data)) {
     logf("CONFIG", "config.ini absent : valeurs par defaut");
@@ -30,9 +30,14 @@ void Config::load(const SdFs &fs) {
       if (cp != std::string::npos) value = value.substr(0, cp);
       value = trim(value);
     }
-    kv_[key] = value;  // la derniere occurrence gagne, comme dans le firmware
+    { std::lock_guard<std::mutex> lk(mu_); kv_[key] = value; }  // la derniere occurrence gagne, comme dans le firmware
   }
 
+  refreshTyped();
+  logf("CONFIG", "config.ini lu : %zu cles, playlist='%s' random=%d luminosite=%d/255", (size_t)kv_.size(), playlistName.c_str(), playlistRandom ? 1 : 0, screenBrightness);
+}
+
+void Config::refreshTyped() {
   // Valeurs typees (memes regles que loadConfig())
   playlistName = get("playlist");
   playlistRandom = get("random", "1") != "0";
@@ -45,21 +50,22 @@ void Config::load(const SdFs &fs) {
   }
   std::string lang = get("language");
   if (lang == "fr" || lang == "en" || lang == "es") uiLanguage = lang;
-  logf("CONFIG", "config.ini lu : %zu cles, playlist='%s' random=%d luminosite=%d/255", kv_.size(),
-       playlistName.c_str(), playlistRandom ? 1 : 0, screenBrightness);
 }
 
 std::string Config::get(const std::string &key, const std::string &def) const {
+  std::lock_guard<std::mutex> lk(mu_);
   auto it = kv_.find(key);
   return it == kv_.end() ? def : it->second;
 }
 
 bool Config::getBool(const std::string &key, bool def) const {
+  std::lock_guard<std::mutex> lk(mu_);
   auto it = kv_.find(key);
   return it == kv_.end() ? def : it->second != "0";
 }
 
 int Config::getInt(const std::string &key, int def) const {
+  std::lock_guard<std::mutex> lk(mu_);
   auto it = kv_.find(key);
   return it == kv_.end() ? def : std::atoi(it->second.c_str());
 }
@@ -74,8 +80,9 @@ bool Config::writeKeys(const SdFs &fs, const std::map<std::string, std::string> 
   std::string all(data.begin(), data.end());
   for (const auto &p : kv) {
     std::string needle = p.first + "=";
-    // comme le firmware : premiere occurrence de "cle=" dans le fichier
+    // premiere occurrence de "cle=" EN DEBUT DE LIGNE (le firmware cherche la sous-chaine n'importe ou : « TZ= » pouvait tomber au milieu d'une autre cle)
     size_t pos = all.find(needle);
+    while (pos != std::string::npos && pos > 0 && all[pos - 1] != '\n') pos = all.find(needle, pos + 1);
     if (pos != std::string::npos) {
       size_t eol = all.find('\n', pos);
       if (eol == std::string::npos) eol = all.size();
@@ -84,7 +91,10 @@ bool Config::writeKeys(const SdFs &fs, const std::map<std::string, std::string> 
       if (!all.empty() && all.back() != '\n') all += "\n";
       all += needle + p.second + "\n";
     }
-    kv_[p.first] = p.second;
+    {
+      std::lock_guard<std::mutex> lk(mu_);
+      kv_[toLower(p.first)] = p.second;  // le fichier garde la casse du firmware (CLOCK_*, WIDGET_*...), la table est en minuscules
+    }
   }
   std::string real = existed ? fs.resolve("/config.ini") : fs.root() + "/config.ini";
   std::string tmp = fs.root() + "/config.tmp";

@@ -20,6 +20,7 @@ class ThemeLogos {
 
   // Memorise ce que la Recalbox veut et applique. Retourne true si la selection EFFECTIVE (theme|langue|region) a change.
   bool setWanted(const SdFs &fs, const std::string &theme, const std::string &lang, const std::string &region);
+  void setLangPriority(bool on) { langPriority_ = on; }
   // Option « suivi du theme » changee (page web) : reapplique.
   bool setFollow(const SdFs &fs, bool follow);
 

@@ -34,6 +34,8 @@ class UdpServer {
 
   // Recalbox active (celle qui commande le DMD) : voir « multi-Recalbox » dans udpserver.cpp
   std::string activeRecalbox();
+  void rbReload() { rbInit(); }                // liste / cible / IP active modifiees (page web)
+  uint64_t firstPacketMs() const { return firstSeenMs_.load(); }
   void sendHello();
   void sendPing();
   void sendFeatures();
@@ -61,6 +63,7 @@ class UdpServer {
   std::atomic<bool> stop_{false};
   bool rxTrace_ = false;
   std::atomic<uint64_t> lastSeenMs_{0};
+  std::atomic<uint64_t> firstSeenMs_{0};
   std::atomic<uint64_t> lastPongMs_{0};
   std::atomic<bool> resendFeaturesOnPong_{true};
   uint64_t startMs_ = 0, lastPingMs_ = 0;
