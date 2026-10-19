@@ -448,7 +448,7 @@ class PiWindow:
 
     def _find_sd_root(self):
         try:
-            for d in self.gui.tkmod._list_removable_drives_ex():
+            for d in self.gui.tkmod._list_removable_drives_ex(any_target=True):
                 letter = d[0].rstrip("\\") + "\\"
                 if os.path.isdir(os.path.join(letter, "systems", "_defaults")):
                     return letter
@@ -843,7 +843,7 @@ def prompt_pi_media(gui):
         lb.delete(0, "end")
         drives.clear()
         try:
-            found = gui.tkmod._list_removable_drives_ex()
+            found = gui.tkmod._list_removable_drives_ex(any_target=True)
         except Exception:
             found = []
         found = sorted(found, key=lambda d: 0 if (d[1] or "").upper() == "RECALBOXDMD" else 1)   # les partitions media du Pi d'abord

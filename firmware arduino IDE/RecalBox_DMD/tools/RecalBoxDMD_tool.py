@@ -7116,7 +7116,20 @@ def _list_removable_drives():
     return drives
 
 
-def _list_removable_drives_ex():
+PI_MEDIA_LABEL = "RBPIDMD"   # etiquette de la partition media d'une carte de Raspberry Pi (la SD de l'ESP32 : RECALBOXDMD)
+_SD_TARGET = "esp"          # cible globale des modes qui ecrivent sur une carte : "esp" (SD du DMD ESP32) ou "pi" (partition media du Pi)
+
+
+def set_sd_target(v: str) -> None:
+    global _SD_TARGET
+    _SD_TARGET = "pi" if v == "pi" else "esp"
+
+
+def get_sd_target() -> str:
+    return _SD_TARGET
+
+
+def _list_removable_drives_ex(any_target: bool = False):
     """
     Fonction soeur de _list_removable_drives() (celle-ci NON modifiee : 4
     sites d'appel existants font un unpacking strict a 3 valeurs) --
@@ -7130,6 +7143,9 @@ def _list_removable_drives_ex():
             continue
         label = (d.get("VolumeName") or "").strip() or "NO LABEL"
         fs = (d.get("FileSystem") or "").strip() or "?"
+        is_pi = label.upper() == PI_MEDIA_LABEL
+        if not any_target and is_pi != (_SD_TARGET == "pi"):
+            continue   # la cible globale est l'autre type de carte : on ne la propose pas (ni ne l'ecrit par erreur)
         drives.append((letter, label, _format_size_gb(d.get("Size")), fs))
     return drives
 
@@ -7147,7 +7163,7 @@ def check_drive_fat32_and_min_size(letter: str, min_gb: float = 8.0) -> tuple[bo
     if not norm.endswith(":"):
         norm += ":"
 
-    drives = _list_removable_drives_ex()
+    drives = _list_removable_drives_ex(any_target=True)
     found = None
     for d_letter, _label, _size_s, fs in drives:
         if d_letter.rstrip("\\").upper() == norm.upper():
@@ -7155,7 +7171,7 @@ def check_drive_fat32_and_min_size(letter: str, min_gb: float = 8.0) -> tuple[bo
             break
     if found is None:
         return False, "drive_not_found"
-    if found.upper() != "FAT32":
+    if found.upper() not in (("FAT32", "EXFAT") if _SD_TARGET == "pi" else ("FAT32",)):   # une carte de Pi peut etre en exFAT
         return False, f"filesystem={found}"
 
     try:

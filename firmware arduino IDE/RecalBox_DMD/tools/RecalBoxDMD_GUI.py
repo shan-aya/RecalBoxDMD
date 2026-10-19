@@ -5975,6 +5975,8 @@ class RetroBoxLEDGui:
         # v123 -- cible du Mode 1 : DMD ESP32 (carte SD) ou Raspberry Pi (partition MEDIA de la carte preparee par le Mode 16)
         import RecalBoxDMD_pi_gui as _pig
         self.target_var = tk.StringVar(value="pi" if prefs.get("mode1_target") == "pi" else "esp")
+        self.root.after(0, self._refresh_target_badge)
+        self.tkmod.set_sd_target(self.target_var.get())   # cible globale : filtre les lecteurs de tous les modes qui ecrivent sur une carte
         self._target_frame = tk.Frame(left, bg="#F3F3F3")
         self._target_frame.pack(anchor="w", padx=(22, 0), pady=(0, 4))
         self._target_label = tk.Label(self._target_frame, text=_pig.target_text(self, "target_label"), bg="#F3F3F3", fg="black", font=("TkDefaultFont", 10))
@@ -5983,7 +5985,7 @@ class RetroBoxLEDGui:
         for _v, _k in (("esp", "target_esp"), ("pi", "target_pi")):
             _rb = tk.Radiobutton(self._target_frame, text=_pig.target_text(self, _k), variable=self.target_var, value=_v, bg="#F3F3F3", fg="black",
                                  activebackground="#E7E7E7", font=("TkDefaultFont", 10), highlightthickness=0, takefocus=0,
-                                 command=lambda: prefs.set("mode1_target", self.target_var.get()))
+                                 command=self._on_target_change)
             _rb.pack(side="left", padx=(8, 0))
             self._target_rbs[_v] = (_rb, _k)
 
@@ -7122,6 +7124,7 @@ class RetroBoxLEDGui:
             self._target_label.config(text=_pig2.target_text(self, "target_label"))
             for _rb, _k in self._target_rbs.values():
                 _rb.config(text=_pig2.target_text(self, _k))
+            self._refresh_target_badge()
         except Exception:
             pass
         # update titles for radios - Advanced tab (titres courts 1 ligne,
@@ -9754,6 +9757,21 @@ class RetroBoxLEDGui:
             return
         trace.append("suivi des themes Recalbox : ACTIVE (feat_theme_follow=1)")
         self._mode1_theme_selection = list(self._choose_repo_themes(trace, getattr(self, "_mode1_scripts_target", None)) or [])
+
+    def _on_target_change(self):
+        v = self.target_var.get()
+        prefs.set("mode1_target", v)
+        self.tkmod.set_sd_target(v)
+        self._refresh_target_badge()
+
+    def _refresh_target_badge(self):
+        """Badge permanent de la cible (barre de titre) : on voit toujours si les modes qui ecrivent sur une carte visent l'ESP32 ou le Raspberry Pi."""
+        try:
+            import RecalBoxDMD_pi_gui as _pig
+            k = "target_pi" if self._target_is_pi() else "target_esp"
+            self.root.title(f"RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION})  -  [{_pig.target_text(self, k)}]")
+        except Exception:
+            pass
 
     def _target_is_pi(self) -> bool:
         return getattr(self, "target_var", None) is not None and self.target_var.get() == "pi"
