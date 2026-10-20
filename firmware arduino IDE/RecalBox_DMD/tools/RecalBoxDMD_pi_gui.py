@@ -27,7 +27,7 @@ T = {
         "hostname": "Nom du Pi", "user": "Utilisateur", "pw": "Mot de passe", "pw2": "Confirmer",
         "ssid": "Wi-Fi (SSID)", "wifipw": "Mot de passe Wi-Fi", "country": "Pays Wi-Fi", "rbip": "IP de la Recalbox",
         "wifi_hint": "Laissez le Wi-Fi vide pour un branchement par câble Ethernet.",
-        "payload_ok": "Logiciel du DMD : {v} ({p})", "payload_missing": "Logiciel du DMD introuvable : le Pi sera préparé sans lui (il faudra alors le copier avec le Mode 17).",
+        "payload_fetch": "Recherche de la dernière version du logiciel du DMD sur GitHub…", "payload_ok": "Logiciel du DMD : {v} ({p})", "payload_missing": "Logiciel du DMD introuvable : le Pi sera préparé sans lui (il faudra alors le copier avec le Mode 17).",
         "go16": "Écrire la carte", "go17": "Installer / mettre à jour", "close": "Fermer",
         "host": "Adresse du Pi", "content": "Contenu de la carte SD du DMD", "sync": "Copier aussi le contenu (systems, playlists, GIF…)",
         "no_content": "Installer uniquement le logiciel — copier le contenu plus tard (MODE 1 ou onglet AVANCÉ).",
@@ -57,7 +57,7 @@ T = {
         "hostname": "Pi name", "user": "User", "pw": "Password", "pw2": "Confirm",
         "ssid": "Wi-Fi (SSID)", "wifipw": "Wi-Fi password", "country": "Wi-Fi country", "rbip": "Recalbox IP",
         "wifi_hint": "Leave Wi-Fi empty for an Ethernet cable connection.",
-        "payload_ok": "DMD software: {v} ({p})", "payload_missing": "DMD software not found: the Pi will be prepared without it (copy it later with Mode 17).",
+        "payload_fetch": "Looking for the latest DMD software on GitHub…", "payload_ok": "DMD software: {v} ({p})", "payload_missing": "DMD software not found: the Pi will be prepared without it (copy it later with Mode 17).",
         "go16": "Write the card", "go17": "Install / update", "close": "Close",
         "host": "Pi address", "content": "DMD SD card content", "sync": "Also copy the content (systems, playlists, GIFs…)",
         "no_content": "Install the software only — copy the content later (MODE 1 or ADVANCED tab).",
@@ -87,7 +87,7 @@ T = {
         "hostname": "Nombre de la Pi", "user": "Usuario", "pw": "Contraseña", "pw2": "Confirmar",
         "ssid": "Wi-Fi (SSID)", "wifipw": "Contraseña Wi-Fi", "country": "País Wi-Fi", "rbip": "IP de la Recalbox",
         "wifi_hint": "Deje el Wi-Fi vacío para una conexión por cable Ethernet.",
-        "payload_ok": "Software del DMD: {v} ({p})", "payload_missing": "Software del DMD no encontrado: la Pi se preparará sin él (cópielo después con el Modo 17).",
+        "payload_fetch": "Buscando la última versión del software del DMD en GitHub…", "payload_ok": "Software del DMD: {v} ({p})", "payload_missing": "Software del DMD no encontrado: la Pi se preparará sin él (cópielo después con el Modo 17).",
         "go16": "Escribir la tarjeta", "go17": "Instalar / actualizar", "close": "Cerrar",
         "host": "Dirección de la Pi", "content": "Contenido de la tarjeta SD del DMD", "sync": "Copiar también el contenido (systems, playlists, GIF…)",
         "no_content": "Instalar solo el software — copiar el contenido más tarde (MODO 1 o pestaña AVANZADO).",
@@ -164,6 +164,8 @@ class PiWindow:
             self.lbl_payload.config(text=tr["payload_ok"].format(v=pi.payload_version(self.payload) or "?", p=self.payload))
         else:
             self.lbl_payload.config(text=tr["payload_missing"] if kind != "install" else tr["no_payload"], fg=self._warn())
+        if not (prefs.get("pi_payload_dir") or os.environ.get("RECALBOXDMD_PI_PAYLOAD")):
+            self.win.after(300, self._start_fetch_payload)     # charge utile la plus recente depuis GitHub (releases pi-v...)
         bar = tk.Frame(body, bg=self.bg)
         bar.pack(fill="x", pady=(6, 4))
         self.btn_go = tk.Button(bar, text=tr["setup_ok"] if kind == "setup" else tr["go16"] if kind == "prepare" else tr["go17"], bg=self.bg_action, fg="#000000", bd=2, relief="solid",
@@ -474,6 +476,21 @@ class PiWindow:
         except Exception as e:   # noqa: BLE001
             self.q.put(("scan", gen, "empty", f"{type(e).__name__}: {e}"))
 
+    def _start_fetch_payload(self):
+        if self.closed:
+            return
+        self.lbl_payload.config(text=self.tr["payload_fetch"], fg=self.fg_light)
+
+        def work():
+            try:
+                p = pi.fetch_payload(lambda m: self.q.put(("log", m)))
+            except Exception as e:   # noqa: BLE001
+                self.q.put(("log", f"Charge utile : {type(e).__name__}: {e}"))
+                p = None
+            self.q.put(("payload", str(p) if p else ""))
+
+        threading.Thread(target=work, daemon=True).start()
+
     def _update_start(self):
         if self.kind != "install" or not hasattr(self, "btn_go"):
             return
@@ -607,6 +624,15 @@ class PiWindow:
                     else:
                         self.disk_var.set("")
                         self.status.config(text=self.tr["no_disk"])
+                elif k == "payload":
+                    if item[1]:
+                        self.payload = Path(item[1])
+                    if self.payload:
+                        self.lbl_payload.config(text=self.tr["payload_ok"].format(v=pi.payload_version(self.payload) or "?", p=self.payload), fg=self.fg)
+                    else:
+                        self.lbl_payload.config(text=self.tr["payload_missing"] if self.kind != "install" else self.tr["no_payload"], fg=self._warn())
+                    if self.kind == "install":
+                        self._update_start()
                 elif k == "scan":
                     if item[1] == self._scan_gen:   # resultat d'un ancien dossier : ignore
                         self.scan_state = item[2]

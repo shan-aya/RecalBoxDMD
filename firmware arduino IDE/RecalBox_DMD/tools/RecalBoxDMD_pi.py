@@ -37,6 +37,8 @@ MAX_DISK_BYTES = 260 * 1000 ** 3   # une carte SD fait au plus 256 Go : les gros
 SECTOR = 512
 CHUNK = 4 * 1024 * 1024
 UA = {"User-Agent": "recalbox-dmd-toolkit"}
+PAYLOAD_REPO = "shan-aya/RecalBoxDMD"   # releases « pi-v... » : charge utile du Pi (RecalBoxDMD_pi_payload.zip + .sha256), construite par la CI
+PAYLOAD_ASSET = "RecalBoxDMD_pi_payload.zip"
 
 
 # ---------------------------------------------------------------------------------------------------------------- dossiers
@@ -77,10 +79,11 @@ def find_payload(extra: str = "") -> "Path | None":
     if env:
         cands.append(Path(env))
     here = Path(__file__).resolve().parent
+    cands.append(data_dir() / "pi_payload")   # telechargee depuis GitHub (fetch_payload) : la plus recente
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         cands.append(Path(meipass) / "pi_payload")
-    cands += [here / "pi_payload", Path(sys.executable).resolve().parent / "pi_payload", data_dir() / "pi_payload"]
+    cands += [here / "pi_payload", Path(sys.executable).resolve().parent / "pi_payload"]
     for c in cands:
         try:
             if payload_ok(c):
@@ -90,9 +93,91 @@ def find_payload(extra: str = "") -> "Path | None":
     return None
 
 
+def latest_payload_release(timeout: int = 10):
+    """Derniere release « pi-v... » du depot (charge utile du Pi) : (tag, url du zip, url du .sha256) ou None."""
+    req = urllib.request.Request(f"https://api.github.com/repos/{PAYLOAD_REPO}/releases?per_page=30", headers={**UA, "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        rels = json.load(r)
+    for rel in rels:
+        tag = str(rel.get("tag_name", ""))
+        if not tag.startswith("pi-v") or rel.get("draft") or rel.get("prerelease"):
+            continue
+        assets = {a.get("name"): a.get("browser_download_url") for a in rel.get("assets", [])}
+        if PAYLOAD_ASSET in assets and PAYLOAD_ASSET + ".sha256" in assets:
+            return tag, assets[PAYLOAD_ASSET], assets[PAYLOAD_ASSET + ".sha256"]
+    return None
+
+
+def fetch_payload(log=None) -> "Path | None":
+    """Telecharge la derniere charge utile publiee sur GitHub (release « pi-v... »), verifie son SHA-256 et l'installe dans
+    data_dir()/pi_payload. Rien a faire si elle est deja a jour. Retourne le dossier, ou None (hors ligne / aucune release) : le
+    toolkit garde alors la charge utile deja presente."""
+    import shutil
+    import zipfile
+
+    say = log or (lambda m: None)
+    try:
+        info = latest_payload_release()
+    except Exception as e:   # noqa: BLE001
+        say(f"Charge utile : GitHub injoignable ({type(e).__name__})")
+        return None
+    if not info:
+        say("Charge utile : aucune release pi-v... trouvee sur GitHub")
+        return None
+    tag, url_zip, url_sha = info
+    dest = data_dir() / "pi_payload"
+    tag_file = dest / "GITHUB_TAG"
+    try:
+        if payload_ok(dest) and tag_file.read_text(encoding="utf-8").strip() == tag:
+            return dest
+    except OSError:
+        pass
+    say(f"Telechargement de la charge utile {tag}...")
+    req = urllib.request.Request(url_sha, headers=UA)
+    with urllib.request.urlopen(req, timeout=20) as r:
+        want = r.read().decode("ascii", "replace").split()[0].strip().lower()
+    zpath = cache_dir() / f"payload_{tag}.zip"
+    h = hashlib.sha256()
+    req = urllib.request.Request(url_zip, headers=UA)
+    with urllib.request.urlopen(req, timeout=60) as r, open(zpath, "wb") as f:
+        while True:
+            chunk = r.read(CHUNK)
+            if not chunk:
+                break
+            h.update(chunk)
+            f.write(chunk)
+    if h.hexdigest() != want:
+        zpath.unlink()
+        raise RuntimeError(f"SHA-256 de la charge utile {tag} invalide : telechargement rejete")
+    staging = data_dir() / "pi_payload_new"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
+    root = staging.resolve()
+    with zipfile.ZipFile(zpath) as z:
+        for m in z.namelist():
+            tgt = (staging / m).resolve()
+            if root != tgt and root not in tgt.parents:
+                raise RuntimeError("archive de la charge utile : chemin suspect, rejet")
+        z.extractall(staging)
+    (staging / "GITHUB_TAG").write_text(tag + "\n", encoding="utf-8")
+    if not payload_ok(staging):
+        shutil.rmtree(staging)
+        raise RuntimeError(f"charge utile {tag} incomplete")
+    if dest.exists():
+        shutil.rmtree(dest)
+    staging.rename(dest)
+    say(f"Charge utile {tag} installee : {dest}")
+    return dest
+
+
 def payload_version(p: Path) -> str:
     try:
-        return (p / "VERSION").read_text(encoding="utf-8").strip()
+        v = (p / "VERSION").read_text(encoding="utf-8").strip()
+        try:
+            return f"{(p / 'GITHUB_TAG').read_text(encoding='utf-8').strip()} ({v})"
+        except OSError:
+            return v
     except OSError:
         return ""
 
