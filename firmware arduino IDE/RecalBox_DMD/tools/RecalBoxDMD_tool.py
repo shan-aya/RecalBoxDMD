@@ -2656,6 +2656,7 @@ def extract_system(
     progress_cb=None,
     progress_global_total_images: int = 0,
     progress_global_done_offset: int = 0,
+    text_cards: bool = True,
 ):
     sys_name = sys_dir.name
     print(f"\n[{sys_index}/{total_systems}] 📁 {sys_name}")
@@ -2672,6 +2673,8 @@ def extract_system(
     copied = 0
     skipped = 0
     missing = 0
+    carded = 0          # jeux sans logo habilles d'une carte texte (text_card.py)
+    nongame = 0         # « non-jeux » (ZZZ...) et jeux caches : ni logo ni carte
     print(f"   🎮 {total} {tr('ext_games_found')}")
     total_images_global = max(progress_global_total_images, 1)
 
@@ -2691,9 +2694,37 @@ def extract_system(
 
         game_name = sanitize_filename(Path(raw_path).stem)
 
+        def _try_card(folder, i=i, game=game, raw_path=raw_path, game_name=game_name):
+            """Jeu sans logo : carte texte avec son nom (style E) ; non-jeux et jeux caches exclus. True si le cas est traite (aucun « manquant »)."""
+            nonlocal carded, nongame, skipped
+            if not text_cards:
+                return False
+            try:
+                import text_card as _tc
+                gname = (game.findtext("name") or "").strip()
+                hidden = (game.findtext("hidden") or "").strip().lower() == "true"
+                if _tc.is_non_game(gname, Path(raw_path).stem, hidden):
+                    nongame += 1
+                    return True
+                dst_dir = systems_out / sys_name / tag_configs[-1][1]
+                dst_dir.mkdir(parents=True, exist_ok=True)
+                dst = _alpha_subdir_if_needed(dst_dir / f"{game_name}.png")
+                if dst.exists():
+                    skipped += 1
+                    return True
+                _tc.make_text_card(gname or Path(raw_path).stem, dst)
+                carded += 1
+                print(f"   {i:4d}/{total} 🪧 carte texte : {game_name}.png")
+                return True
+            except Exception as e:   # noqa: BLE001
+                print(f"   {i:4d}/{total} ⚠️  carte texte impossible ({type(e).__name__}: {e})")
+                return False
+
         for tag, folder in tag_configs:
             img_elem = game.find(tag)
             if img_elem is None or not (img_elem.text or "").strip():
+                if tag == tag_configs[-1][0] and _try_card(folder):
+                    break
                 missing += 1
                 continue
 
@@ -2726,11 +2757,13 @@ def extract_system(
                 continue
 
             if not src_image.exists():
-                missing += 1
                 print(
                     f"   {i:4d}/{total} ⚠️  {tr('ext_missing_tag')} ({tag}): {src_image.name}"
                 )
                 log_file.write(f"[{sys_name}] {game_name} ({tag}) → {src_image}\n")
+                if tag == tag_configs[-1][0] and _try_card(folder):
+                    break
+                missing += 1
                 continue
 
             shutil.copy2(src_image, dst_image)
@@ -2754,8 +2787,10 @@ def extract_system(
         f"   → ✅ {copied} {tr('ext_summary_copied')} | "
         f"⏭️  {skipped} {tr('ext_summary_skip')} | "
         f"⚠️  {missing} {tr('ext_summary_miss')}"
+        + (f" | 🪧 {carded} cartes texte" if carded else "")
+        + (f" | 🚫 {nongame} non-jeux exclus" if nongame else "")
     )
-    return total, copied, skipped, missing
+    return total, copied + carded, skipped, missing
 
 
 def ask_system_selection(roms_root: Path):
