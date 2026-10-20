@@ -64,6 +64,7 @@ T = {
         "no_conv": "Ce thème n'a pas encore été converti : utilisez « Convertir la sélection ».",
         "no_drive": "Aucun lecteur amovible détecté. Insérez la carte SD du DMD.",
         "pick_drive": "Lecteur de la carte SD :",
+        "refresh": "Actualiser",
         "copy_confirm": "Copier {n} thème(s) ({size} Mo) vers {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copie de {name} vers {drive}…",
         "copy_done": "Copie terminée ({n} thème(s)). Éjectez la carte avant de la retirer.",
@@ -119,6 +120,7 @@ T = {
         "no_conv": "This theme has not been converted yet: use “Convert selection”.",
         "no_drive": "No removable drive detected. Insert the DMD SD card.",
         "pick_drive": "SD card drive:",
+        "refresh": "Refresh",
         "copy_confirm": "Copy {n} theme(s) ({size} MB) to {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copying {name} to {drive}…",
         "copy_done": "Copy finished ({n} theme(s)). Eject the card before removing it.",
@@ -174,6 +176,7 @@ T = {
         "no_conv": "Este tema aún no se ha convertido: use «Convertir selección».",
         "no_drive": "No se detecta ninguna unidad extraíble. Inserte la tarjeta SD del DMD.",
         "pick_drive": "Unidad de la tarjeta SD:",
+        "refresh": "Actualizar",
         "copy_confirm": "¿Copiar {n} tema(s) ({size} MB) a {drive}\\systems\\_defaults\\_themes\\ ?",
         "copying": "Copiando {name} a {drive}…",
         "copy_done": "Copia terminada ({n} tema(s)). Expulse la tarjeta antes de retirarla.",
@@ -1009,9 +1012,6 @@ class ThemeLogosWindow:
             drives = self.tkmod._list_removable_drives_ex()
         except Exception:
             drives = []
-        if not drives:
-            messagebox.showinfo(self.tr["title"], self.tr["no_drive"], parent=self.win)
-            return
         letter = self._pick_drive(drives) if not self.on_sd else self.sd_root
         if not letter:
             return
@@ -1028,17 +1028,41 @@ class ThemeLogosWindow:
         dlg.title(self.tr["pick_drive"])
         dlg.transient(self.win)
         dlg.grab_set()
-        var = tk.StringVar(value=drives[0][0])
+        var = tk.StringVar(value=drives[0][0] if drives else "")
         tk.Label(dlg, text=self.tr["pick_drive"]).pack(padx=14, pady=(12, 4))
-        for d in drives:
-            tk.Radiobutton(dlg, text=f"{d[0]}  {d[1]}  ({d[2]}, {d[3] if len(d) > 3 else ''})", variable=var, value=d[0]).pack(anchor="w", padx=14)
+        box = tk.Frame(dlg)
+        box.pack(anchor="w", fill="x")
+        msg = tk.Label(dlg, text=self.tr["no_drive"], fg="#C62828", wraplength=340, justify="left")
+
+        def fill(ds):
+            for w in box.winfo_children():
+                w.destroy()
+            for d in ds:
+                tk.Radiobutton(box, text=f"{d[0]}  {d[1]}  ({d[2]}, {d[3] if len(d) > 3 else ''})", variable=var, value=d[0]).pack(anchor="w", padx=14)
+            var.set(ds[0][0] if ds else "")
+            if ds:
+                msg.pack_forget()
+            else:
+                msg.pack(padx=14, pady=4)
+
+        def rescan():
+            try:
+                ds = self.tkmod._list_removable_drives_ex()
+            except Exception:
+                ds = []
+            fill(ds)
+
+        fill(drives)
         res = {"v": None}
 
         def ok():
-            res["v"] = var.get()
+            res["v"] = var.get() or None
             dlg.destroy()
 
-        tk.Button(dlg, text=self.tr["ok"], command=ok, padx=14).pack(pady=12)
+        row = tk.Frame(dlg)
+        row.pack(pady=12)
+        tk.Button(row, text="\U0001F504 " + self.tr.get("refresh", "Refresh"), command=rescan, padx=10).pack(side="left", padx=6)
+        tk.Button(row, text=self.tr["ok"], command=ok, padx=14).pack(side="left", padx=6)
         self.win.wait_window(dlg)
         return res["v"]
 

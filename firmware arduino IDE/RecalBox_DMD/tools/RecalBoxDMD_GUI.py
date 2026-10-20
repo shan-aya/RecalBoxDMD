@@ -7878,7 +7878,10 @@ class RetroBoxLEDGui:
         # l'extraction gamelist.xml seule.
         if mode in ("3", "18"):
             if hasattr(self, "_mode3_profile_frame"):
-                self._mode3_profile_frame.pack(side="bottom", fill="x", pady=(12, 0))
+                if bool(getattr(self, "_mode1_sd_copy_active", False)) and mode == getattr(self, "_sd_copy_mode", None):
+                    self._mode3_profile_frame.pack_forget()      # le panneau « copie SD » est affiche : il garde toute la place
+                else:
+                    self._mode3_profile_frame.pack(side="bottom", fill="x", pady=(12, 0))
         else:
             if hasattr(self, "_mode3_profile_frame"):
                 self._mode3_profile_frame.pack_forget()
@@ -10064,6 +10067,7 @@ class RetroBoxLEDGui:
         if getattr(self, "_mode1_sd_copy_active", False):
             self._mode1_sd_copy_active = False
             self._update_mode_desc()
+            self._sd_panel_layout(False)
 
         # Mode 2/11 : pas besoin de dossier ROMs (telechargements GitHub
         # uniquement -- _defaults pour Mode 2, pack ~600 GIFs pour Mode 11).
@@ -11498,6 +11502,25 @@ class RetroBoxLEDGui:
                 inst["panel_title_lbl"].config(text=ui["mode6_panel_title"])
             if inst["btn"]:
                 inst["btn"].config(text=ui["mode6_btn_start"])
+            _rb = getattr(inst["frame"], "refresh_btn", None)
+            if _rb is not None:
+                _rb.config(text=ui["playlist_refresh_drives_btn"])
+
+    def _sd_panel_layout(self, copy_visible: bool) -> None:
+        """Modes 3 / 18 : le panneau « Version Recalbox » et le panneau « copie SD » se disputent la hauteur fixe de la colonne -> le second etait
+        ecrase (bouton Explorer rogne). Pendant que la copie SD est proposee, le panneau de version est masque ; il revient au nouveau run."""
+        if self.mode_var.get() not in ("3", "18"):
+            return
+        pf = getattr(self, "_mode3_profile_frame", None)
+        if pf is None:
+            return
+        if copy_visible:
+            pf.pack_forget()
+        else:
+            _f = getattr(self, "_mode6_ui_frame_adv", None)
+            if _f is not None:
+                _f.pack_forget()
+            pf.pack(side="bottom", fill="x", pady=(12, 0))
 
     def _get_theme_list(self) -> list[str]:
         """Retourne la liste des thèmes avec 'Aléatoire' en tête localisé."""
@@ -11553,6 +11576,7 @@ class RetroBoxLEDGui:
             if inst["frame"] and not inst["frame"].winfo_ismapped():
                 inst["frame"].pack(side="bottom", fill="x", pady=(6, 0))
                 newly_shown = True
+        self._sd_panel_layout(True)
         if newly_shown:
             # Sans cela, le decoupage d'image de fond ne couvre pas la zone
             # de ce panneau : il reste invisible derriere le fond tant
@@ -11719,14 +11743,30 @@ class RetroBoxLEDGui:
         )
         panel_title_lbl.pack(anchor="w")
 
+        drives_hdr = tk.Frame(frame, bg="#F3F3F3")
+        drives_hdr.pack(fill="x", pady=(4, 2))
         drives_title_lbl = tk.Label(
-            frame,
+            drives_hdr,
             text=ui["mode6_drives_title"],
             bg="#F3F3F3",
             fg="black",
             font=("TkDefaultFont", 9, "bold"),
         )
-        drives_title_lbl.pack(anchor="w", pady=(4, 2))
+        drives_title_lbl.pack(side="left")
+        # 2026-10-20 : relance la detection des cartes SD (carte inseree apres l'ouverture du panneau)
+        refresh_btn = tk.Button(
+            drives_hdr,
+            text=ui["playlist_refresh_drives_btn"],
+            command=self._refresh_mode6_drives,
+            bg="#FFFFFF",
+            fg="black",
+            bd=2,
+            relief="solid",
+            padx=6,
+            pady=0,
+            font=("TkDefaultFont", 9, "bold"),
+        )
+        refresh_btn.pack(side="right")
 
         drives_box = tk.Frame(frame, bg="#F3F3F3")
         drives_box.pack(fill="x")
@@ -11798,6 +11838,7 @@ class RetroBoxLEDGui:
 
         frame.panel_title_lbl = panel_title_lbl
         frame.drives_title_lbl = drives_title_lbl
+        frame.refresh_btn = refresh_btn
         frame.drive_list = drive_list
         frame.btn = btn
         frame.explore_btn = explore_btn
