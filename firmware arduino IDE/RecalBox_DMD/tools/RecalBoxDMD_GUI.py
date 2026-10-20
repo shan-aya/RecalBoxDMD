@@ -9677,6 +9677,62 @@ class RetroBoxLEDGui:
         trace.append("Recalbox non confirmee" + (f" ({manual} injoignable)" if manual else " (saisie annulee)"))
         return None
 
+    def _busy_call(self, msgs, fn, *args, **kwargs):
+        """Execute fn(*args) dans un thread pendant que l'interface reste VIVANTE (Windows ne la declare plus « ne repond pas ») et qu'une petite fenetre
+        d'attente (apres 0,4 s) explique ce qui est en cours. msgs : (fr, en, es). Les exceptions de fn sont relancees ici. Constate le 2026-10-20 : la phase
+        de detection des themes du Mode 1 (depot GitHub, liste des themes de la Recalbox en SMB puis SSH, comparaison avec la SD) gelait la fenetre."""
+        lang = self.lang_var.get() if hasattr(self, "lang_var") else "fr"
+        msg = msgs[{"fr": 0, "en": 1, "es": 2}.get(lang, 0)]
+        holder: dict = {}
+
+        def _run() -> None:
+            try:
+                holder["v"] = fn(*args, **kwargs)
+            except BaseException as e:   # noqa: BLE001
+                holder["e"] = e
+
+        th = threading.Thread(target=_run, daemon=True)
+        th.start()
+        dlg = None
+        t0 = time.time()
+        try:
+            while th.is_alive():
+                if dlg is None and time.time() - t0 > 0.4:
+                    c = self._theme_colors()
+                    bg = c.get("bg_main", "#F3F3F3")
+                    fg = c.get("fg_text", "#000000")
+                    dlg = tk.Toplevel(self.root)
+                    dlg.title("…")
+                    dlg.configure(bg=bg)
+                    dlg.transient(self.root)
+                    dlg.resizable(False, False)
+                    dlg.protocol("WM_DELETE_WINDOW", lambda: None)
+                    body = tk.Frame(dlg, bg=bg, padx=18, pady=16)
+                    body.pack()
+                    tk.Label(body, text=msg, bg=bg, fg=fg, font=("TkDefaultFont", 10), wraplength=_dpi_px(420), justify="left").pack(anchor="w")
+                    bar = ttk.Progressbar(body, mode="indeterminate", length=_dpi_px(420))
+                    bar.pack(pady=(10, 0))
+                    bar.start(12)
+                    dlg.update_idletasks()
+                    self._center_toplevel(dlg)
+                    try:
+                        dlg.grab_set()
+                    except tk.TclError:
+                        pass
+                self.root.update()
+                time.sleep(0.03)
+        except tk.TclError:
+            pass
+        finally:
+            if dlg is not None:
+                try:
+                    dlg.destroy()
+                except tk.TclError:
+                    pass
+        if "e" in holder:
+            raise holder["e"]
+        return holder.get("v")
+
     def _find_dmd_sd_root(self) -> Optional[str]:
         """Racine ('I:\\') de la carte SD du DMD : lecteur valide en debut de Mode 1 (s'il est encore present), sinon celui nomme
         RECALBOXDMD, sinon un lecteur amovible contenant systems/_defaults. None si aucune carte n'est trouvee."""
@@ -9704,7 +9760,8 @@ class RetroBoxLEDGui:
         depot et pas deja a jour sur la SD pre-coches) ; repli = liste du depot, rien de pre-coche. Retourne la liste des themes coches
         ([] = aucun), ou None si le depot est injoignable (message deja affiche). `trace` recoit les lignes de journal."""
         ui = self._get_ui_t()
-        manifest = self.tkmod.fetch_theme_package_manifest()
+        manifest = self._busy_call(("Lecture du dépôt de thèmes (GitHub)…", "Reading the theme repository (GitHub)…", "Leyendo el repositorio de temas (GitHub)…"),
+                                   self.tkmod.fetch_theme_package_manifest)
         if not manifest or not manifest.get("themes"):
             self._themed_info(ui["mode1_theme_follow_title"], ui["mode1_theme_repo_unreachable"])
             trace.append("depot GitHub des logos de themes INJOIGNABLE -- aucun theme installe (a faire plus tard avec le Mode 12 « Gestion des themes Recalbox », onglet Avance)")
@@ -9715,7 +9772,8 @@ class RetroBoxLEDGui:
         rb_names, found, missing, method = [], [], [], None
         if target:
             try:
-                rb_names, method = self.tkmod.list_recalbox_themes(target)
+                rb_names, method = self._busy_call((f"Lecture des thèmes de la Recalbox {target}…", f"Reading the themes of Recalbox {target}…", f"Leyendo los temas de la Recalbox {target}…"),
+                                                   self.tkmod.list_recalbox_themes, target)
             except Exception:
                 rb_names = []
             found, missing = self.tkmod.match_recalbox_themes_to_package(rb_names, pkg_names)
@@ -9734,7 +9792,8 @@ class RetroBoxLEDGui:
             sd_root = None if ignore_sd else self._find_dmd_sd_root()
             if sd_root:
                 _lang = getattr(self, "_systems_image_lang", None) or "en"
-                for r in self.tkmod.compare_sd_with_theme_package(sd_root, manifest, _lang):
+                for r in self._busy_call(("Comparaison des thèmes avec la carte SD…", "Comparing the themes with the SD card…", "Comparando los temas con la tarjeta SD…"),
+                                         self.tkmod.compare_sd_with_theme_package, sd_root, manifest, _lang):
                     sd_state[r["theme"]] = r["state"]
         except Exception as e:
             trace.append(f"carte SD : comparaison impossible ({type(e).__name__}: {e})")
@@ -9752,7 +9811,8 @@ class RetroBoxLEDGui:
         active_theme = None
         if target:
             try:
-                active_theme = self.tkmod.read_recalbox_active_theme(target)
+                active_theme = self._busy_call(("Lecture du thème actif de la Recalbox…", "Reading the active theme of the Recalbox…", "Leyendo el tema activo de la Recalbox…"),
+                                               self.tkmod.read_recalbox_active_theme, target)
             except Exception:
                 active_theme = None
             trace.append(f"theme actif de la Recalbox (emulationstation.theme.folder) : {active_theme or 'illisible'}")
