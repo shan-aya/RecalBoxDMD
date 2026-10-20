@@ -7101,10 +7101,11 @@ def _query_logical_disks(drive_type: int = 2) -> list:
         return []
 
 
-def _list_removable_drives():
+def _list_removable_drives(any_target: bool = False):
     """
     Liste les lecteurs amovibles sur Windows.
     Retourne une liste de tuples (lettre, label, taille_lisible).
+    Ne propose que les cartes de la cible globale (ESP32 : tout sauf RBPIDMD ; Pi : RBPIDMD) sauf any_target=True.
     """
     drives = []
     for d in _query_logical_disks(drive_type=2):
@@ -7112,6 +7113,8 @@ def _list_removable_drives():
         if not letter:
             continue
         label = (d.get("VolumeName") or "").strip() or "NO LABEL"
+        if not any_target and (label.upper() == PI_MEDIA_LABEL) != (_SD_TARGET == "pi"):
+            continue
         drives.append((letter, label, _format_size_gb(d.get("Size"))))
     return drives
 
@@ -7127,6 +7130,11 @@ def set_sd_target(v: str) -> None:
 
 def get_sd_target() -> str:
     return _SD_TARGET
+
+
+def target_media_label() -> str:
+    """Etiquette de la carte de la cible : RBPIDMD (partition media du Pi) ou RECALBOXDMD (SD de l'ESP32)."""
+    return PI_MEDIA_LABEL if _SD_TARGET == "pi" else "RECALBOXDMD"
 
 
 def _list_removable_drives_ex(any_target: bool = False):

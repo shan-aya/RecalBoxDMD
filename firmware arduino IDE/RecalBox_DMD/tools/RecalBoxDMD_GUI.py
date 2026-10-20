@@ -6858,7 +6858,7 @@ class RetroBoxLEDGui:
         self._dmd_update_win = win
         threading.Thread(target=_check_worker, daemon=True).start()
 
-    def _open_quotes_window(self, modal: bool = False) -> None:
+    def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None) -> None:
         """Mode 15 : themes du widget Citations (paquet GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD."""
         ui = self._get_ui_t()
         c = self._theme_colors()
@@ -6979,8 +6979,8 @@ class RetroBoxLEDGui:
 
         def _load_worker() -> None:
             manifest = tkmod.fetch_quotes_manifest()
-            root = None
-            if manifest:
+            root = dest      # Mode 1 : dossier de travail (copie ensuite avec le reste), jamais la carte directement
+            if manifest and not root:
                 try:
                     root = self._find_dmd_sd_root()
                 except Exception:
@@ -9620,7 +9620,7 @@ class RetroBoxLEDGui:
             if verified and letter == verified:
                 return letter.rstrip("\\") + "\\"
         for letter, label, _size in drives:
-            if str(label).strip().upper() == "RECALBOXDMD":
+            if str(label).strip().upper() == self.tkmod.target_media_label():
                 return letter.rstrip("\\") + "\\"
         for letter, _label, _size in drives:
             root = letter.rstrip("\\") + "\\"
@@ -9628,7 +9628,7 @@ class RetroBoxLEDGui:
                 return root
         return None
 
-    def _choose_repo_themes(self, trace: list, target: Optional[str] = None) -> Optional[list]:
+    def _choose_repo_themes(self, trace: list, target: Optional[str] = None, ignore_sd: bool = False) -> Optional[list]:
         """Choix des themes a telecharger depuis le depot GitHub (Mode 1 apres « suivi des themes », et Mode 13).
         Liste des themes de la Recalbox confirmee (SMB puis SSH) rapprochee du depot ET etat de chaque theme sur la carte SD du DMD
         (deja a jour = non coche, pas de telechargement ni d'ecriture inutiles) ; cases a cocher (themes de la Recalbox presents dans le
@@ -9662,7 +9662,7 @@ class RetroBoxLEDGui:
         # --- carte SD du DMD : themes deja presents et a jour (revision du paquet + langue) -> pas de telechargement ni d'ecriture
         sd_root, sd_state = None, {}
         try:
-            sd_root = self._find_dmd_sd_root()
+            sd_root = None if ignore_sd else self._find_dmd_sd_root()
             if sd_root:
                 _lang = getattr(self, "_systems_image_lang", None) or "en"
                 for r in self.tkmod.compare_sd_with_theme_package(sd_root, manifest, _lang):
@@ -9756,7 +9756,7 @@ class RetroBoxLEDGui:
             trace.append("suivi des themes Recalbox : DESACTIVE (feat_theme_follow=0) -- aucun theme installe")
             return
         trace.append("suivi des themes Recalbox : ACTIVE (feat_theme_follow=1)")
-        self._mode1_theme_selection = list(self._choose_repo_themes(trace, getattr(self, "_mode1_scripts_target", None)) or [])
+        self._mode1_theme_selection = list(self._choose_repo_themes(trace, getattr(self, "_mode1_scripts_target", None), ignore_sd=self._target_is_pi()) or [])
 
     def _on_target_change(self):
         v = self.target_var.get()
@@ -10284,7 +10284,7 @@ class RetroBoxLEDGui:
             # v118 -- themes de citations du DMD : proposition oui/non, « oui » ouvre le Mode 15 (modal, sur la carte SD verifiee ci-dessus)
             try:
                 if self._themed_yesno(ui_pre["mode1_quotes_q_title"], ui_pre["mode1_quotes_q_msg"], images=self._quotes_offer_previews()):
-                    self._open_quotes_window(modal=True)
+                    self._open_quotes_window(modal=True, dest=str(self.sd_dir))
             except Exception as e:
                 print(f"[GUI] Themes de citations : {type(e).__name__}: {e}")
 
@@ -11290,7 +11290,7 @@ class RetroBoxLEDGui:
         if not verified_found:
             # v94 -- pas de lecteur valide (ou retire) : prefere celui dont l'etiquette est RECALBOXDMD (SD du DMD)
             for i, (_letter, label, _size) in enumerate(self._mode6_drives):
-                if str(label).strip().upper() == "RECALBOXDMD":
+                if str(label).strip().upper() == self.tkmod.target_media_label():
                     sel_idx = i
                     break
         for inst in self._mode6_instances():

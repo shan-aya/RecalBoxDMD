@@ -5594,3 +5594,9 @@ av_backlog, sched_tune.
 - Etapes ESP32 sautees pour le Pi : dialogue Wi-Fi/IP fixe (le Wi-Fi du Pi est installe par l'OS via custom.toml), choix d'une carte existante, question d'ecrasement (carte neuve).
 - Les IP de la fenetre prevalent dans config.ini meme si l'installation des scripts Recalbox echoue. Le manifeste de copie est ecrit dans %TEMP% (il ne doit pas aller sur la carte).
 - Non teste sur materiel : l'enchainement complet (ecriture reelle + copie reelle). Teste : fenetre de reglages (vrai Tk), copie vers un faux media. Ejection automatique : pas implementee (le message demande d'ejecter).
+
+
+### Mode 1 : citations dans le dossier de travail + etiquette de la cible (2026-10-20)
+- Bug : les themes de citations du Mode 1 (Mode 15 modal) s'installaient DIRECTEMENT sur la carte (`_find_dmd_sd_root`), pas dans le dossier de travail. Sur le Pi la carte n'existe pas encore (elle est creee en fin de parcours) : le Mode 15 tombait sur une autre carte (ESP32 ou ancienne carte du Pi). Maintenant `_open_quotes_window(modal=True, dest=sd_dir)` : tout va dans le dossier de travail et part avec la copie finale (ESP32 comme Pi).
+- Mode 1 Pi : la comparaison « themes deja a jour sur la carte » est ignoree (`_choose_repo_themes(ignore_sd=True)`) : la carte va etre effacee.
+- Etiquette de reconnaissance selon la cible : `target_media_label()` = RBPIDMD (Pi) ou RECALBOXDMD (ESP32). `_list_removable_drives()` filtre aussi par cible (comme `_list_removable_drives_ex()`) ; `_find_dmd_sd_root` et la presélection du panneau de copie utilisent l'etiquette de la cible.
