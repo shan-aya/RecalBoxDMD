@@ -3147,16 +3147,21 @@ def convert_png_to_raw565_cleaned(src_png: Path, dst_raw565=None, background_thr
         orig_w, orig_h = img.size
 
         bg_color = _detect_background_color(img)
-        new_w, new_h, resample = _pixel_perfect_fit_dims(orig_w, orig_h, TARGET_W, TARGET_H)
-        resized = img.resize((new_w, new_h), resample)
-        cleaned = _flatten_background_noise(resized, bg_color, background_threshold)
+        if max(bg_color) <= 32:
+            # fond (quasi) noir = cas des visuels de la dalle : moteur de conversion des logos (2026-10-20), pleine largeur et net, au lieu du diviseur
+            # entier qui rapetissait l'image ; le bruit de fond residuel est aplati comme avant
+            rgb_img = _flatten_background_noise(_fit_logo_rgb(img).convert("RGBA"), (0, 0, 0), background_threshold).convert("RGB")
+        else:
+            new_w, new_h, resample = _pixel_perfect_fit_dims(orig_w, orig_h, TARGET_W, TARGET_H)
+            resized = img.resize((new_w, new_h), resample)
+            cleaned = _flatten_background_noise(resized, bg_color, background_threshold)
 
-        canvas = Image.new("RGBA", (TARGET_W, TARGET_H), (*bg_color, 255))
-        offset_x = (TARGET_W - new_w) // 2
-        offset_y = (TARGET_H - new_h) // 2
-        canvas.paste(cleaned, (offset_x, offset_y), cleaned)
+            canvas = Image.new("RGBA", (TARGET_W, TARGET_H), (*bg_color, 255))
+            offset_x = (TARGET_W - new_w) // 2
+            offset_y = (TARGET_H - new_h) // 2
+            canvas.paste(cleaned, (offset_x, offset_y), cleaned)
 
-        rgb_img = canvas.convert("RGB")
+            rgb_img = canvas.convert("RGB")
         raw_bytes = rgb_img.tobytes()  # row-major
 
         sub_raw_path = _alpha_subdir_if_needed(raw_path)
