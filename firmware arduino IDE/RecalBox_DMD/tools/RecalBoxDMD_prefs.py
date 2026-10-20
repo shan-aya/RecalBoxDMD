@@ -80,7 +80,7 @@ PREFS_FILE = _BASE_DIR / "RecalBoxDMD_prefs.json"
 _DEFAULTS = {
     "theme": "random",  # "random" ou nom d'un thème
     "language": "en",  # "fr", "en", "es" -- EN si aucune preference sauvegardee
-    "recalbox_profile": "10.x",  # "10.x", "9.x", "legacy" (Mode 1)
+    "recalbox_profile": "11.x-10.x",  # "11.x-10.x", "9.x", "legacy" (Mode 1) ; ancienne valeur "10.x" migree par le GUI
     "default_fallback_image": "",  # chemin PNG source pour default.raw565 ("" = defaut projet)
     "recalbox_ip": "",  # nom reseau ou IP Recalbox pour l'installation des scripts (Mode 1 + Mode 9)
     "slow_threshold": "800",  # seuil flag L PAR BUCKET (build_systems_cache) -- reglable, onglet Parametres (v9: 5000->800, voir changelog)

@@ -760,7 +760,7 @@
 #      "Image de secours").
 #
 # v10 - 2026-07-11 - safe-modify - Renommage des identifiants de profil
-#      RECALBOX_PROFILES : "10.1" -> "10.x", "9.2" -> "9.x" (plus generique,
+#      RECALBOX_PROFILES : "10.1" -> "11.x-10.x", "9.2" -> "9.x" (plus generique,
 #      couvre les sous-versions). "legacy" inchange. Repercute cote
 #      RecalBoxDMD_GUI.py (combobox Mode 1/3/8, traductions, valeurs par
 #      defaut) et RecalBoxDMD_prefs.py.
@@ -7967,11 +7967,11 @@ def main():
 
 
 RECALBOX_PROFILES = {
-    "10.x": {
+    "11.x-10.x": {
         "tag": "logo",
         "img_subdir": "media/wheels",
         "extensions": [".png"],
-        "description": "Recalbox 10.x -- logo dans media/wheels/",
+        "description": "Recalbox 11.x-10.x -- logo dans media/wheels/",
     },
     "9.x": {
         # La marquee doit etre scrapee dans le champ "Selectionnez le type
@@ -8009,7 +8009,7 @@ def _detect_profile_systems(
 def list_scrape_media_files(
     roms_root: Path,
     selected_systems: Optional[list[Path]] = None,
-    profile_name: str = "10.x",
+    profile_name: str = "11.x-10.x",
 ) -> dict:
     """
     Parcourt chaque systeme cible (roms_root contient un sous-dossier par
@@ -8027,7 +8027,7 @@ def list_scrape_media_files(
           "total": n,
       }
     """
-    profile = RECALBOX_PROFILES.get(profile_name, RECALBOX_PROFILES["10.x"])
+    profile = RECALBOX_PROFILES.get(profile_name, RECALBOX_PROFILES["11.x-10.x"])
     img_subdir = profile["img_subdir"]
     extensions = profile["extensions"]
 
@@ -8057,13 +8057,13 @@ def list_scrape_media_files(
 def clean_scrape_media_folders(
     roms_root: Path,
     selected_systems: Optional[list[Path]] = None,
-    profile_name: str = "10.x",
+    profile_name: str = "11.x-10.x",
     progress_cb=None,
 ) -> dict:
     """
     Supprime, systeme par systeme, les fichiers image du dossier media
     correspondant au profil Recalbox choisi (ex: "media/wheels" pour
-    "10.x"). Ne supprime QUE les fichiers listes par
+    "11.x-10.x"). Ne supprime QUE les fichiers listes par
     list_scrape_media_files() (extensions du profil) -- jamais
     gamelist.xml, les ROMs, ni les dossiers media des AUTRES profils.
     Le dossier lui-meme est conserve (seuls les fichiers a l'interieur
@@ -8111,7 +8111,7 @@ def clean_scrape_media_folders(
 def check_missing_images_gamelist(
     roms_root: Path,
     selected_systems: Optional[list[Path]] = None,
-    profile_name: str = "10.x",
+    profile_name: str = "11.x-10.x",
     progress_cb=None,
 ) -> dict:
     """
@@ -8124,7 +8124,7 @@ def check_missing_images_gamelist(
     que Recalbox charge, donc pas besoin de deviner/reconstruire un nom de
     fichier a partir du nom de la ROM.
     """
-    profile = RECALBOX_PROFILES.get(profile_name, RECALBOX_PROFILES["10.x"])
+    profile = RECALBOX_PROFILES.get(profile_name, RECALBOX_PROFILES["11.x-10.x"])
     tag = profile["tag"]
 
     systems: list[Path] = []
@@ -8270,7 +8270,7 @@ def regenerate_text_cards(roms_root, selected_systems, profile_name, systems_out
     result = check_missing_images_gamelist(roms_root, selected_systems, profile_name, progress_cb=progress_cb)
     todo = list(result["missing_flat"])
     # comme le Mode 1 (extract_system) : les jeux dont la balise logo est VIDE ou absente recoivent aussi une carte
-    tag = RECALBOX_PROFILES.get(profile_name, RECALBOX_PROFILES["10.x"])["tag"]
+    tag = RECALBOX_PROFILES.get(profile_name, RECALBOX_PROFILES["11.x-10.x"])["tag"]
     seen = {(s, n) for s, n, _ in todo}
     for sys_name in result["systems"]:
         try:
@@ -8411,7 +8411,7 @@ def check_final_media(
     systems_out: Path,
     sd_root: Optional[Path] = None,
     selected_systems: Optional[list[Path]] = None,
-    profile_name: str = "10.x",
+    profile_name: str = "11.x-10.x",
     progress_cb=None,
 ) -> dict:
     """
@@ -8438,7 +8438,7 @@ def check_final_media(
     endroit). Si les deux cotes manquent ce systeme, les jeux ne sont pas
     verifies (comptes a part dans "not_checked").
     """
-    profile = RECALBOX_PROFILES.get(profile_name, RECALBOX_PROFILES["10.x"])
+    profile = RECALBOX_PROFILES.get(profile_name, RECALBOX_PROFILES["11.x-10.x"])
     tag = profile["tag"]
     sd_systems_out = (sd_root / "systems") if sd_root is not None else None
 

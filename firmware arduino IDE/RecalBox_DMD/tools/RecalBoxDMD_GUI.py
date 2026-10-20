@@ -1190,7 +1190,7 @@
 #      RecalBoxDMD_prefs.json.
 #
 # v21 — 2026-07-11 — safe-modify — Renommage des identifiants de profil
-#      Recalbox affiches/stockes : "10.1" -> "10.x", "9.2" -> "9.x" (partout
+#      Recalbox affiches/stockes : "10.1" -> "11.x-10.x", "9.2" -> "9.x" (partout
 #      : combobox Mode 1/3 partagee, combobox Mode 8, valeurs par defaut,
 #      cles de traduction mode1_scrape_help_*, mapping image d'aide au
 #      scrape). "legacy" inchange. Meme changement cote
@@ -1569,7 +1569,7 @@ UI_TRANSLATIONS = {
             "Choisis d'abord un dossier ROMs (Détection des systèmes conseillée)."
         ),
         "mode1_scrape_help_title": "Comment scraper la marquee/logo ?",
-        "mode1_scrape_help_10.x": (
+        "mode1_scrape_help_11.x-10.x": (
             "Depuis Recalbox 10.x, le menu SCRAPEUR a un nouveau champ dédié "
             "« SELECT LOGO TYPE » (nom encore en anglais sur les versions "
             "alpha/bêta) — règle-le sur « CLEAR » (voir l'encadré rouge sur "
@@ -2153,7 +2153,7 @@ UI_TRANSLATIONS = {
             "Choose a ROMs folder first (system detection recommended)."
         ),
         "mode1_scrape_help_title": "How to scrape the marquee/logo?",
-        "mode1_scrape_help_10.x": (
+        "mode1_scrape_help_11.x-10.x": (
             "Since Recalbox 10.x, the SCRAPER menu has a new dedicated "
             "\"SELECT LOGO TYPE\" field (still untranslated on alpha/beta "
             "builds) — set it to \"CLEAR\" (red box on the screenshot below, "
@@ -2719,7 +2719,7 @@ UI_TRANSLATIONS = {
             "Elige primero una carpeta ROMs (se recomienda detectar sistemas)."
         ),
         "mode1_scrape_help_title": "Como hacer el scrape de la marquee/logo?",
-        "mode1_scrape_help_10.x": (
+        "mode1_scrape_help_11.x-10.x": (
             "Desde Recalbox 10.x, el menu SCRAPEUR tiene un nuevo campo "
             "dedicado \"SELECT LOGO TYPE\" (aun sin traducir en versiones "
             "alpha/beta) — ajustalo a \"CLEAR\" (recuadro rojo en la captura "
@@ -3456,8 +3456,10 @@ class RetroBoxLEDGui:
 
         # Mode 1 : version Recalbox (profil logo/image/thumbnail), persistee
         _saved_profile = prefs.get("recalbox_profile")
+        if _saved_profile == "10.x":  # 2026-10-20 : profil renomme « 11.x-10.x »
+            _saved_profile = "11.x-10.x"
         self._mode1_profile_var = tk.StringVar(
-            value=_saved_profile if _saved_profile in self.tkmod.RECALBOX_PROFILES else "10.x"
+            value=_saved_profile if _saved_profile in self.tkmod.RECALBOX_PROFILES else "11.x-10.x"
         )
 
         # Seuil flag "L" (build_systems_cache(), onglet Parametres, v45) --
@@ -5908,9 +5910,9 @@ class RetroBoxLEDGui:
         # et par l'ancrage en bas du panneau Mode 8 (voir right_adv).
         self._detail_templates = {
             "fr": {
-                "1": "Le mode AUTO extrait les images à partir de vos gamelists, convertit les PNG en 128x32 (raw565) et les GIF en raw565pack/meta, construit le cache, télécharge les images par défaut et génère systems_cache.dat. Installe aussi les scripts Recalbox et transmet la langue au DMD, en tout début de pipeline.\n\nImportant : choisissez d'abord la « Version Recalbox » ci-dessous (10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée (logo/thumbnail/image). Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Choisir dossier ROMs » (détection des systèmes automatique)\n2. Sélectionnez les systèmes à traiter\n3. « Démarrer »",
+                "1": "Le mode AUTO extrait les images à partir de vos gamelists, convertit les PNG en 128x32 (raw565) et les GIF en raw565pack/meta, construit le cache, télécharge les images par défaut et génère systems_cache.dat. Installe aussi les scripts Recalbox et transmet la langue au DMD, en tout début de pipeline.\n\nImportant : choisissez d'abord la « Version Recalbox » ci-dessous (11.x-10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée (logo/thumbnail/image). Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Choisir dossier ROMs » (détection des systèmes automatique)\n2. Sélectionnez les systèmes à traiter\n3. « Démarrer »",
                 "2": "Le mode 2 télécharge uniquement les images situées dans “systems/_defaults” depuis GitHub. Il ne réalise aucune extraction ni conversion d’images.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des images système/genres (EN/FR/ES, avec aperçu comparatif) — les genres pas encore traduits dans la langue choisie restent en anglais.\n3. La galerie d'image de secours s'ouvre systématiquement — choisissez-en une, ou fermez sans choisir pour revenir au visuel par défaut du projet.\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
-                "3": "Le mode 3 récupère exclusivement les images présentes dans votre dossier ROMS, en se basant sur le fichier gamelist.xml.\n\nImportant : choisissez d'abord la « Version Recalbox » ci-dessous (10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée. Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. « Détection des systèmes (gamelist.xml) »\n3. Sélectionnez les systèmes à traiter\n4. « Démarrer »",
+                "3": "Le mode 3 récupère exclusivement les images présentes dans votre dossier ROMS, en se basant sur le fichier gamelist.xml.\n\nImportant : choisissez d'abord la « Version Recalbox » ci-dessous (11.x-10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée. Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. « Détection des systèmes (gamelist.xml) »\n3. Sélectionnez les systèmes à traiter\n4. « Démarrer »",
                 "4": "Le mode 4 convertit les images PNG en raw565 et les GIF en raw565pack accompagnés de méta-données. Cette conversion concerne uniquement les formats raw.\n\nMarche à suivre :\n1. « Choisir dossier IMAGES »\n2. « Sélection des dossiers images »\n3. Sélectionnez les dossiers à convertir\n4. « Démarrer » (un dossier de sortie vous sera demandé)",
                 "5": "Le mode 5 convertit les images PNG et raw565 pour les redimensionner en 128x32 pixels.\n\nMarche à suivre :\n1. « Choisir dossier IMAGES »\n2. « Sélection des dossiers images »\n3. Sélectionnez les dossiers à convertir\n4. « Démarrer » (un dossier de sortie vous sera demandé)",
                 "6": "Le mode 6 génère uniquement le fichier games_cache.bin, qui correspond au cache des jeux.\n\nMarche à suivre :\nExécutez d'abord le Mode 3 (extraction gamelist.xml), OU choisissez directement le dossier « systems » d'une carte SD déjà préparée, puis cliquez sur « Démarrer ».",
@@ -5928,9 +5930,9 @@ class RetroBoxLEDGui:
                 "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
             },
             "en": {
-                "1": "Auto Mode extracts images from your gamelists, converts PNG to 128x32 (raw565) and GIF to raw565pack/meta, builds the cache, downloads the default images and generates systems_cache.dat. Also installs the Recalbox scripts and sends the language to the DMD, right at the start of the pipeline.\n\nImportant: pick the \"Recalbox version\" below first (10.x / 9.x / legacy) — it determines which gamelist.xml tag is used (logo/thumbnail/image). Click \"How to scrape?\" to see exactly what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Choose ROMs folder » (systems auto-detected)\n2. Select the systems to process\n3. « Start »",
+                "1": "Auto Mode extracts images from your gamelists, converts PNG to 128x32 (raw565) and GIF to raw565pack/meta, builds the cache, downloads the default images and generates systems_cache.dat. Also installs the Recalbox scripts and sends the language to the DMD, right at the start of the pipeline.\n\nImportant: pick the \"Recalbox version\" below first (11.x-10.x / 9.x / legacy) — it determines which gamelist.xml tag is used (logo/thumbnail/image). Click \"How to scrape?\" to see exactly what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Choose ROMs folder » (systems auto-detected)\n2. Select the systems to process\n3. « Start »",
                 "2": "Mode 2: downloads “systems/_defaults” from GitHub only (no extraction or conversion).\n\nSteps:\n1. Click « Start » directly.\n2. Choose the system/genre images language (EN/FR/ES, with a comparison preview) — genres not yet translated into the chosen language stay in English.\n3. The fallback image gallery always opens — pick one, or close without choosing to revert to the project's default visual.\nNo ROMs folder or system selection needed (button disabled).",
-                "3": "Mode 3: pulls images only from your ROM folder via gamelist.xml.\n\nImportant: pick the \"Recalbox version\" below first (10.x / 9.x / legacy) — it determines which gamelist.xml tag is used. Click \"How to scrape?\" to see what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Choose ROMs folder »\n2. « Detect systems (gamelist.xml) »\n3. Select the systems to process\n4. « Start »",
+                "3": "Mode 3: pulls images only from your ROM folder via gamelist.xml.\n\nImportant: pick the \"Recalbox version\" below first (11.x-10.x / 9.x / legacy) — it determines which gamelist.xml tag is used. Click \"How to scrape?\" to see what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Choose ROMs folder »\n2. « Detect systems (gamelist.xml) »\n3. Select the systems to process\n4. « Start »",
                 "4": "Mode 4: converts PNG → raw565 and GIF → raw565pack + meta (raw-only conversion).\n\nSteps:\n1. « Choose images folder »\n2. « Select image folders »\n3. Select the folders to convert\n4. « Start » (you'll be asked for an output folder)",
                 "5": "Mode 5: converts PNG and raw565 images to 128x32.\n\nSteps:\n1. « Choose images folder »\n2. « Select image folders »\n3. Select the folders to convert\n4. « Start » (you'll be asked for an output folder)",
                 "6": "Mode 6: generates only games_cache.bin (games cache).\n\nSteps:\nRun Mode 3 first (gamelist extraction), OR pick the \"systems\" folder of an already-prepared SD card directly, then click « Start ».",
@@ -5948,9 +5950,9 @@ class RetroBoxLEDGui:
                 "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).",
             },
             "es": {
-                "1": "Modo 1 (AUTO): extrae imágenes desde tus gamelists, convierte PNG a 128x32 (raw565) y GIF a raw565pack/meta, crea la caché, descarga las imágenes por defecto y genera systems_cache.dat. También instala los scripts de Recalbox y transmite el idioma al DMD, al principio del proceso.\n\nImportante: elige primero la « Versión de Recalbox » abajo (10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada (logo/thumbnail/image). Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Elegir carpeta ROMs » (detección de sistemas automática)\n2. Seleccione los sistemas a procesar\n3. « Iniciar »",
+                "1": "Modo 1 (AUTO): extrae imágenes desde tus gamelists, convierte PNG a 128x32 (raw565) y GIF a raw565pack/meta, crea la caché, descarga las imágenes por defecto y genera systems_cache.dat. También instala los scripts de Recalbox y transmite el idioma al DMD, al principio del proceso.\n\nImportante: elige primero la « Versión de Recalbox » abajo (11.x-10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada (logo/thumbnail/image). Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Elegir carpeta ROMs » (detección de sistemas automática)\n2. Seleccione los sistemas a procesar\n3. « Iniciar »",
                 "2": "Modo 2: descarga “systems/_defaults” desde GitHub solo (sin extracción ni conversión).\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de las imágenes de sistemas/géneros (EN/FR/ES, con vista previa comparativa) — los géneros aún no traducidos al idioma elegido se muestran en inglés.\n3. La galería de imagen de respaldo se abre siempre — elija una, o ciérrela sin elegir para volver al visual predeterminado del proyecto.\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
-                "3": "Modo 3: extrae solo imágenes desde tu carpeta ROMs vía gamelist.xml.\n\nImportante: elige primero la « Versión de Recalbox » abajo (10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada. Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. « Detectar sistemas (gamelist.xml) »\n3. Seleccione los sistemas a procesar\n4. « Iniciar »",
+                "3": "Modo 3: extrae solo imágenes desde tu carpeta ROMs vía gamelist.xml.\n\nImportante: elige primero la « Versión de Recalbox » abajo (11.x-10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada. Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. « Detectar sistemas (gamelist.xml) »\n3. Seleccione los sistemas a procesar\n4. « Iniciar »",
                 "4": "Modo 4: convierte PNG → raw565 y GIF → raw565pack + meta (conversión “raw-only”).\n\nPasos:\n1. « Elegir carpeta de imágenes »\n2. « Selección de carpetas de imágenes »\n3. Seleccione las carpetas a convertir\n4. « Iniciar » (se le pedirá una carpeta de salida)",
                 "5": "Modo 5: convierte las imágenes PNG y raw565 a 128x32.\n\nPasos:\n1. « Elegir carpeta de imágenes »\n2. « Selección de carpetas de imágenes »\n3. Seleccione las carpetas a convertir\n4. « Iniciar » (se le pedirá una carpeta de salida)",
                 "6": "Modo 6: genera solo games_cache.bin (caché de juegos).\n\nPasos:\nEjecute primero el Modo 3 (extracción gamelist), O elija directamente la carpeta \"systems\" de una tarjeta SD ya preparada, luego haga clic en « Iniciar ».",
@@ -10743,13 +10745,13 @@ class RetroBoxLEDGui:
             shutil.rmtree(systems_out)
         systems_out.mkdir(parents=True, exist_ok=True)
 
-        profile_name = "10.x"
+        profile_name = "11.x-10.x"
         try:
             profile_name = self._mode1_profile_var.get()
         except Exception:
             pass
         profile = toolkit.RECALBOX_PROFILES.get(
-            profile_name, toolkit.RECALBOX_PROFILES["10.x"]
+            profile_name, toolkit.RECALBOX_PROFILES["11.x-10.x"]
         )
         print(f"[GUI] Version Recalbox : {profile_name} ({profile['description']})")
         tag_configs = [(profile["tag"], "")]
@@ -11037,13 +11039,13 @@ class RetroBoxLEDGui:
             shutil.rmtree(systems_out)
         systems_out.mkdir(parents=True, exist_ok=True)
 
-        profile_name = "10.x"
+        profile_name = "11.x-10.x"
         try:
             profile_name = self._mode1_profile_var.get()
         except Exception:
             pass
         profile = toolkit.RECALBOX_PROFILES.get(
-            profile_name, toolkit.RECALBOX_PROFILES["10.x"]
+            profile_name, toolkit.RECALBOX_PROFILES["11.x-10.x"]
         )
         print(f"[GUI] Version Recalbox : {profile_name} ({profile['description']})")
         tag_configs = [(profile["tag"], "")]
@@ -11069,7 +11071,7 @@ class RetroBoxLEDGui:
         systems_out_root = self._final_output_dir if self._final_output_dir is not None else self.sd_dir
         systems_out = systems_out_root / "systems"
         systems_out.mkdir(parents=True, exist_ok=True)
-        profile_name = "10.x"
+        profile_name = "11.x-10.x"
         try:
             profile_name = self._mode1_profile_var.get()
         except Exception:
@@ -12283,7 +12285,7 @@ class RetroBoxLEDGui:
         # interfaces EN/ES, pointant vers les memes encadres.
         mapping = {
             # 10.x (alpha) : nouveau champ dedie "SELECT LOGO TYPE"
-            "10.x": "v10_logo.png",
+            "11.x-10.x": "v10_logo.png",
             # 9.x (et versions sans champ logo dedie) : "SELECTIONNEZ LE
             # TYPE DE VIGNETTE" = MARQUEE
             "9.x": "v9_marquee.png",
@@ -12976,7 +12978,7 @@ class RetroBoxLEDGui:
         print("=" * 60)
         print()
         selected_systems = list(selected) if selected else None
-        profile = "10.x"
+        profile = "11.x-10.x"
         try:
             profile = self._mode1_profile_var.get()
         except Exception:
