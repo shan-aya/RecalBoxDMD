@@ -6548,7 +6548,7 @@ class RetroBoxLEDGui:
             textvariable=self._mode1_profile_var,
             values=list(self.tkmod.RECALBOX_PROFILES.keys()),
             state="readonly",
-            width=10,
+            width=12,
         )
         self._mode8_version_combo.pack(anchor="w")
         self._mode8_version_combo.bind(
@@ -11638,7 +11638,7 @@ class RetroBoxLEDGui:
             textvariable=self._mode1_profile_var,
             values=list(self.tkmod.RECALBOX_PROFILES.keys()),
             state="readonly",
-            width=10,
+            width=12,
         )
         combo.pack(anchor="w", pady=(4, 6))
         combo.bind("<<ComboboxSelected>>", self._on_mode1_profile_selected)
