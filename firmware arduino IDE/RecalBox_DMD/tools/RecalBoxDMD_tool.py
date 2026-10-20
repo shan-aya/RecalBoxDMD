@@ -3000,24 +3000,31 @@ def _open_image_tolerant(src):
 
 
 def _fit_logo_rgb(img_rgba):
-    """Logo (RGBA) -> canvas RGB 128x32 centre sur fond noir, avec le pipeline de haute qualite des logos de theme (theme_logos._fit_pixel_art, 2026-10-20) :
-    reduction par AIRE EXACTE apres epaississement des traits fins (nets, pleine largeur) ; source plus petite que la dalle = facteur ENTIER (NEAREST, aucun flou,
-    regle de DMD GIF Creator). Remplace le LANCZOS fractionnaire (flou). Repli sur LANCZOS si numpy / theme_logos sont indisponibles."""
+    """Logo (RGBA) -> canvas RGB 128x32 centre sur fond noir, FIDELE a l'original (2026-10-20, regle de DMD GIF Creator `adaptive_resize` pixel-perfect) :
+    - source plus petite que la dalle : facteur ENTIER (NEAREST, aucun flou) ;
+    - source plus grande : reduction BOX (moyenne exacte de chaque LED) par un DIVISEUR ENTIER, sauf si ce diviseur rapetisse le logo de plus de 3 % par rapport
+      a l'echelle exacte du cadre : alors BOX a l'echelle exacte (le logo occupe toute la hauteur / largeur disponible).
+    Pas d'epaississement des traits : mesure sur de vrais logos, il eclaircit les logos sombres et detailles (jusqu'a +150 % de lumiere) et les eloigne de
+    l'original ; il reste reserve aux logos de THEME (theme_logos.py). Meme luminosite que l'original a +-1 %."""
+    import math
+
     from PIL import Image
 
     w, h = img_rgba.size
-    ratio = min(TARGET_W / w, TARGET_H / h)
-    nw, nh = max(1, int(w * ratio)), max(1, int(h * ratio))
-    try:
-        import theme_logos as _tl
-
-        bg = Image.new("RGB", img_rgba.size, (0, 0, 0))
-        bg.paste(img_rgba, (0, 0), img_rgba)
-        small = _tl._fit_pixel_art(bg, nw, nh)
-    except Exception:
-        resized = img_rgba.resize((nw, nh), Image.LANCZOS)
-        small = Image.new("RGB", (nw, nh), (0, 0, 0))
-        small.paste(resized, (0, 0), resized)
+    bg = Image.new("RGB", (w, h), (0, 0, 0))
+    bg.paste(img_rgba, (0, 0), img_rgba)
+    if w <= TARGET_W and h <= TARGET_H:
+        k = max(1, min(TARGET_W // w, TARGET_H // h))
+        small = bg.resize((w * k, h * k), Image.NEAREST)
+    else:
+        ratio = min(TARGET_W / w, TARGET_H / h)
+        fw, fh = max(1, int(w * ratio)), max(1, int(h * ratio))                 # echelle exacte du cadre
+        d = max(1, math.ceil(max(w / TARGET_W, h / TARGET_H)))                  # diviseur entier
+        iw, ih = max(1, round(w / d)), max(1, round(h / d))
+        if iw < fw * 0.97 or ih < fh * 0.97:
+            small = bg.resize((fw, fh), Image.BOX)
+        else:
+            small = bg.resize((iw, ih), Image.BOX)
     canvas = Image.new("RGB", (TARGET_W, TARGET_H), (0, 0, 0))
     canvas.paste(small, ((TARGET_W - small.width) // 2, (TARGET_H - small.height) // 2))
     return canvas

@@ -38,12 +38,15 @@ def old_fit(img):    # ancien rendu : LANCZOS fractionnaire sur fond noir
     rs = img.resize((nw, nh), Image.LANCZOS); cv = Image.new("RGBA", (128, 32), (0, 0, 0, 255)); cv.paste(rs, ((128 - nw) // 2, (32 - nh) // 2), rs); return cv.convert("RGB")
 
 def compare_logos():
-    """3 logos reels de la Recalbox (copies dans promo_assets/logos_demo) : la ou la difference entre l'ancien et le nouveau moteur se VOIT."""
-    tool, _ = _tools(); base = os.path.join(HERE, "promo_assets", "logos_demo")
-    out = []
-    for n in ("Final_Fantasy_Origins.png", "Demons_Crest.png", "Shougi_Meijin.png"):
-        im = Image.open(os.path.join(base, n)).convert("RGBA")
-        out.append((old_fit(im), tool._fit_logo_rgb(im)))
+    """3 logos reels : (original haute definition, pixel-perfect AVANT, pixel-perfect APRES = repli BOX a l'echelle exacte). Generes avec le moteur de DMD GIF Creator
+    (dmd_engine.adaptive_resize, pp_max_shrink 0 ou 0,03) et conserves dans promo_assets/logos_demo : le generateur ne depend ni du partage ni du depot GIF Creator."""
+    base = os.path.join(HERE, "promo_assets", "logos_demo"); out = []
+    for k in ("Real_Ghostbusters", "R_Type_Delta", "Track_And_Field"):
+        orig = Image.open(os.path.join(base, k + "_original.png")).convert("RGBA")
+        bg = Image.new("RGB", orig.size, (0, 0, 0)); bg.paste(orig, (0, 0), orig)
+        r = min(128 / orig.width, 32 / orig.height); sm = bg.resize((max(1, int(orig.width * r)), max(1, int(orig.height * r))), Image.LANCZOS)
+        ref = Image.new("RGB", (128, 32), (0, 0, 0)); ref.paste(sm, ((128 - sm.width) // 2, (32 - sm.height) // 2))
+        out.append((ref, Image.open(os.path.join(base, k + "_avant.png")).convert("RGB"), Image.open(os.path.join(base, k + "_apres.png")).convert("RGB")))
     return out
 
 def cards():
@@ -150,8 +153,8 @@ FREE = {"fr": "GRATUIT · PROJET COMMUNAUTAIRE", "en": "FREE · COMMUNITY PROJEC
 T9 = {
  "fr": dict(
   badge1="NOUVEAUTÉS — FIRMWARE %s · TOOLKIT · GIF CREATOR" % FW_VERSION, title="CHAQUE JEU A SON LOGO",
-  sub="Conversion plus nette, scrapes réparés, un cadre texte pour chaque jeu sans logo",
-  p1="NOUVEAU MOTEUR DE CONVERSION", p1_old="AVANT", p1_new="MAINTENANT", p1_txt="Contours nets, pleine largeur : les traits fins ne disparaissent plus. 56 000 logos convertis en ~5 min.",
+  sub="Scrapes réparés, un cadre texte pour chaque jeu sans logo, des outils plus robustes",
+  p1="GIF CREATOR : LOGOS PLEIN CADRE · BIENTÔT", p1_orig="ORIGINAL", p1_old="AVANT", p1_new="MAINTENANT", p1_txt="Le pixel-perfect ne rapetisse plus les logos : ils occupent toute la hauteur (ex. 100×25 → 128×32). Luminosité fidèle à l'original (±1 %).",
   p2="UN CADRE TEXTE POUR LES JEUX SANS LOGO", p2_txt="~25 % des logos manquent après un scrape complet : chaque jeu garde son nom à l'écran. Non-jeux (BIOS…) exclus.",
   p3="SCRAPES ILLISIBLES RÉPARÉS",
   p3_items=[("PNG REFUSÉ À TORT", "Contrôle d'intégrité faux sur un bloc annexe : image récupérée."),
@@ -160,17 +163,16 @@ T9 = {
   p4="FIRMWARE %s" % FW_VERSION, p4_items=["Planificateur de luminosité : 24 plages, une par heure", "Compte à rebours : 10 événements, noms longs défilants, case « Actif »", "Pastille « Mise à jour » et notes de version dans la barre des pages", "Accueil : « Enregistrer et redémarrer » et « Reprendre DMD »", "Aperçu météo et éphéméride fidèles au lieu choisi"],
   p4_lbl=["CONNECTÉE", "HORS LIGNE", "PAS DE WIFI"], p4_sched="LUMINOSITÉ SUR 24 H",
   p5="TOOLKIT", p5_items=["Le bouton Stop arrête vraiment la copie vers la carte", "Une popup claire en cas d'erreur grave (disque plein…)", "Plus de fenêtre « ne répond pas » pendant la détection des thèmes",
-                          "Citations préparées dans le dossier de travail, sans confirmation superflue", "Image de secours (Mode 10) au nouveau moteur"],
+                          "Citations préparées dans le dossier de travail, sans confirmation superflue"],
   p6="DMD GIF CREATOR 3.2", p6_boxes=[("VIDÉO → GIF 7× PLUS VITE", "Rendu multi-cœurs, vidéos longues découpées, alertes mémoire."),
                                        ("GÉNÉRATION EN FLUX", "Plus d'image pleine résolution gardée en mémoire ; pixel-perfect sans liseré noir."),
                                        ("REVOIR : CORRIGER", "Corrections proposées et édition directement dans la fenêtre Revoir."),
-                                       ("LOT RÉACTIF", "Bouton Interrompre immédiat, progression lisible, lot protégé."),
-                                       ("RÉDUCTION NETTE · BIENTÔT", "Même moteur que le toolkit : aire exacte + traits fins épaissis.")],
+                                       ("LOT RÉACTIF", "Bouton Interrompre immédiat, progression lisible, lot protégé.")],
   foot=FOOT["fr"], badge2=FREE["fr"]),
  "en": dict(
   badge1="WHAT'S NEW — FIRMWARE %s · TOOLKIT · GIF CREATOR" % FW_VERSION, title="EVERY GAME GETS ITS LOGO",
-  sub="Sharper conversion, repaired scrapes, a text frame for every game without a logo",
-  p1="NEW CONVERSION ENGINE", p1_old="BEFORE", p1_new="NOW", p1_txt="Crisp edges at full width: thin strokes no longer vanish. 56,000 logos converted in ~5 min.",
+  sub="Repaired scrapes, a text frame for every game without a logo, more robust tools",
+  p1="GIF CREATOR: FULL-FRAME LOGOS · SOON", p1_orig="ORIGINAL", p1_old="BEFORE", p1_new="NOW", p1_txt="Pixel-perfect no longer shrinks logos: they use the full height (e.g. 100×25 → 128×32). Brightness faithful to the original (±1 %).",
   p2="A TEXT FRAME FOR GAMES WITHOUT A LOGO", p2_txt="~25 % of logos are missing after a full scrape: every game keeps its name on screen. Non-games (BIOS…) excluded.",
   p3="UNREADABLE SCRAPES REPAIRED",
   p3_items=[("PNG WRONGLY REJECTED", "Bad integrity check on an ancillary block: image recovered."),
@@ -179,17 +181,16 @@ T9 = {
   p4="FIRMWARE %s" % FW_VERSION, p4_items=["Brightness scheduler: 24 slots, one per hour", "Countdown: 10 events, long names scroll, “Active” checkbox", "“Update” badge and release notes in the page bar", "Home page: “Save and restart” and “Resume DMD”", "Weather and ephemeris preview true to the chosen location"],
   p4_lbl=["CONNECTED", "OFFLINE", "NO WIFI"], p4_sched="BRIGHTNESS OVER 24 H",
   p5="TOOLKIT", p5_items=["The Stop button really stops the copy to the card", "A clear popup on serious errors (disk full…)", "No more “not responding” window during theme detection",
-                          "Quotes prepared in the working folder, no needless confirmation", "Fallback image (Mode 10) on the new engine"],
+                          "Quotes prepared in the working folder, no needless confirmation"],
   p6="DMD GIF CREATOR 3.2", p6_boxes=[("VIDEO → GIF 7× FASTER", "Multi-core rendering, long videos split, memory alerts."),
                                        ("STREAMED GENERATION", "No full-resolution frame kept in memory; pixel-perfect without black edge."),
                                        ("REVIEW: FIX", "Suggested fixes and editing right in the Review window."),
-                                       ("RESPONSIVE BATCH", "Instant Interrupt button, readable progress, protected batch."),
-                                       ("SHARP REDUCTION · SOON", "Same engine as the toolkit: exact area + thickened thin strokes.")],
+                                       ("RESPONSIVE BATCH", "Instant Interrupt button, readable progress, protected batch.")],
   foot=FOOT["en"], badge2=FREE["en"]),
  "es": dict(
   badge1="NOVEDADES — FIRMWARE %s · TOOLKIT · GIF CREATOR" % FW_VERSION, title="CADA JUEGO TIENE SU LOGO",
-  sub="Conversión más nítida, scrapes reparados, un marco de texto para cada juego sin logo",
-  p1="NUEVO MOTOR DE CONVERSIÓN", p1_old="ANTES", p1_new="AHORA", p1_txt="Bordes nítidos a todo el ancho: los trazos finos ya no desaparecen. 56 000 logos convertidos en ~5 min.",
+  sub="Scrapes reparados, un marco de texto para cada juego sin logo, herramientas más robustas",
+  p1="GIF CREATOR: LOGOS A MARCO COMPLETO · PRONTO", p1_orig="ORIGINAL", p1_old="ANTES", p1_new="AHORA", p1_txt="El pixel-perfect ya no encoge los logos: ocupan toda la altura (p. ej. 100×25 → 128×32). Brillo fiel al original (±1 %).",
   p2="UN MARCO DE TEXTO PARA LOS JUEGOS SIN LOGO", p2_txt="~25 % de los logos faltan tras un scrape completo: cada juego conserva su nombre en pantalla. Sin los no-juegos (BIOS…).",
   p3="SCRAPES ILEGIBLES REPARADOS",
   p3_items=[("PNG RECHAZADO SIN MOTIVO", "Control de integridad erróneo en un bloque auxiliar: imagen recuperada."),
@@ -198,12 +199,11 @@ T9 = {
   p4="FIRMWARE %s" % FW_VERSION, p4_items=["Programador de brillo: 24 franjas, una por hora", "Cuenta atrás: 10 eventos, nombres largos con desplazamiento, casilla «Activo»", "Distintivo «Actualización» y notas de versión en la barra de páginas", "Inicio: «Guardar y reiniciar» y «Reanudar DMD»", "Vista previa del tiempo y efemérides fiel al lugar elegido"],
   p4_lbl=["CONECTADA", "SIN CONEXIÓN", "SIN WIFI"], p4_sched="BRILLO EN 24 H",
   p5="TOOLKIT", p5_items=["El botón Stop detiene de verdad la copia a la tarjeta", "Un aviso claro ante errores graves (disco lleno…)", "Se acabó la ventana «no responde» al detectar los temas",
-                          "Citas preparadas en la carpeta de trabajo, sin confirmaciones de más", "Imagen de respaldo (Modo 10) con el nuevo motor"],
+                          "Citas preparadas en la carpeta de trabajo, sin confirmaciones de más"],
   p6="DMD GIF CREATOR 3.2", p6_boxes=[("VÍDEO → GIF 7× MÁS RÁPIDO", "Render multinúcleo, vídeos largos divididos, avisos de memoria."),
                                        ("GENERACIÓN EN FLUJO", "Sin imagen a resolución completa en memoria; pixel-perfect sin borde negro."),
                                        ("REVISAR: CORREGIR", "Correcciones propuestas y edición en la ventana Revisar."),
-                                       ("LOTE REACTIVO", "Botón Interrumpir inmediato, progreso legible, lote protegido."),
-                                       ("REDUCCIÓN NÍTIDA · PRONTO", "Mismo motor que el toolkit: área exacta + trazos finos engrosados.")],
+                                       ("LOTE REACTIVO", "Botón Interrumpir inmediato, progreso legible, lote protegido.")],
   foot=FOOT["es"], badge2=FREE["es"]),
 }
 
@@ -231,14 +231,16 @@ def sched_graph(d, bg, x, y, w, h, T):
 def build9(lang):
     T = T9[lang]; bg, d = canvas(T)
     top = 278; ph = 306; pw = 576; gx = 24; x0 = (W - (3 * pw + 2 * gx)) // 2; full = 3 * pw + 2 * gx
-    # P1 : moteur de conversion (avant / maintenant)
+    # P1 : GIF Creator - logos plein cadre (original / avant / maintenant)
     px_ = x0; panel(d, px_, top, pw, ph, T["p1"])
-    comp = compare_logos(); cw, chh = 270, 62
-    d.text((px_ + 14, top + 34), T["p1_old"], font=F(MONO_B, 14), fill=DIM); d.text((px_ + 14 + cw + 12, top + 34), T["p1_new"], font=F(MONO_B, 14), fill=GREEN)
-    for i, (o, n) in enumerate(comp[:3]):
-        yy = top + 52 + i * (chh + 6)
-        bg.paste(o.resize((cw, chh), Image.NEAREST), (px_ + 14, yy)); bg.paste(n.resize((cw, chh), Image.NEAREST), (px_ + 14 + cw + 12, yy))
-    text_block(d, px_ + 14, top + 52 + 3 * (chh + 6) + 4, pw - 28, T["p1_txt"], F(ARIAL_B, 15), CREAM, 18)
+    comp = compare_logos(); cw, chh = 176, 44
+    for j, lab in enumerate((T["p1_orig"], T["p1_old"], T["p1_new"])):
+        d.text((px_ + 14 + j * (cw + 8), top + 34), lab, font=F(MONO_B, 13), fill=(DIM, DIM, GREEN)[j])
+    for i, trio in enumerate(comp[:3]):
+        yy = top + 52 + i * (chh + 8)
+        for j, im in enumerate(trio):
+            bg.paste(im.resize((cw, chh), Image.LANCZOS if j == 0 else Image.NEAREST), (px_ + 14 + j * (cw + 8), yy))
+    text_block(d, px_ + 14, top + 52 + 3 * (chh + 8) + 2, pw - 28, T["p1_txt"], F(ARIAL_B, 15), CREAM, 18)
     # P2 : cadres texte
     px_ = x0 + pw + gx; panel(d, px_, top, pw, ph, T["p2"], color=GREEN)
     cs = cards(); cw2, ch2 = 270, 62
