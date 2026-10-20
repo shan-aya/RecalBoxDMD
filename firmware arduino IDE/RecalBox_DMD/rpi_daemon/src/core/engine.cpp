@@ -731,6 +731,19 @@ void drawOverlayText(Display &d, const OvText &t, uint16_t color, int size) {
 }
 }  // namespace
 
+void Engine::drawConnectedFrame(bool visible) {
+  if (!visible) {  // temps « eteint » du clignotement et fin des 5 s : l'image de secours seule
+    drawDefaultRaw565Cached();
+    return;
+  }
+  std::vector<uint16_t> dim(defaultBuf_.size());
+  for (size_t i = 0; i < dim.size(); i++) dim[i] = dimRgb565(defaultBuf_[i]);
+  d_.drawRGBBitmap(0, 0, dim.data(), DMD_W, DMD_H);
+  std::string lang = cfg_.get("language");
+  if (lang != "en" && lang != "es") lang = "fr";
+  drawOverlayText(d_, trConnectedFor(lang), Display::color565(0, 255, 0), overlaySize(trConnectedFor));
+}
+
 void Engine::onRecalboxConnected() {
   // l'ecran appartient a la page web / au flux natif / a un jeu en cours : rien a afficher
   if (configActive_ || mode_ == Mode::ZEDMD || mode_ == Mode::CONFIG || mode_ == Mode::SCORE || inGame_.load()) return;
@@ -740,17 +753,12 @@ void Engine::onRecalboxConnected() {
   gifOpened_ = false;
   displayedMaskSys_.clear();
   d_.clearScreen();
-  {
-    std::vector<uint16_t> dim(defaultBuf_.size());
-    for (size_t i = 0; i < dim.size(); i++) dim[i] = dimRgb565(defaultBuf_[i]);
-    d_.drawRGBBitmap(0, 0, dim.data(), DMD_W, DMD_H);
-  }
   mode_ = Mode::PNG;
   currentPngPath_ = DEFAULT_RAW565_PATH;  // non vide : sinon le cas PNG de tick() repasse en noir
   pngDrawn_ = true;                       // le message reste affiche : pas de redessin
-  std::string lang = cfg_.get("language");
-  if (lang != "en" && lang != "es") lang = "fr";
-  drawOverlayText(d_, trConnectedFor(lang), Display::color565(0, 255, 0), overlaySize(trConnectedFor));
+  connectedVisible_ = true;
+  drawConnectedFrame(true);
+  connectedBlinkMs_ = nowMs();
   connectedOverlayUntilMs_ = nowMs() + 5000;
   d_.show();
   logf("CMD", "Recalbox connectee -> message 5 s sur l'image de secours, puis logo seul");
@@ -1420,7 +1428,12 @@ void Engine::tick() {
     if (!still) connectedOverlayUntilMs_ = 0;  // une instruction a pris la main
     else if (nowMs() >= connectedOverlayUntilMs_) {
       connectedOverlayUntilMs_ = 0;
-      drawDefaultRaw565Cached();
+      drawConnectedFrame(false);               // fin des 5 s : le logo reste SEUL, quel que soit l'etat du clignotement
+      d_.show();
+    } else if (nowMs() - connectedBlinkMs_ >= 400) {  // le message clignote pendant les 5 s
+      connectedBlinkMs_ = nowMs();
+      connectedVisible_ = !connectedVisible_;
+      drawConnectedFrame(connectedVisible_);
       d_.show();
     }
   }

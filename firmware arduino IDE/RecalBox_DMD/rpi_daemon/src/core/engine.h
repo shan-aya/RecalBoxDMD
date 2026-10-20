@@ -194,6 +194,9 @@ class Engine {
   std::string lastSys_;   // lastSysName : dernier « system » recu (pour redessiner son logo quand le theme change)
   std::atomic<bool> helloRequested_{false};
   uint64_t connectedOverlayUntilMs_ = 0;                  // fin du message « RecalBox connectee » (0 = pas de message)
+  uint64_t connectedBlinkMs_ = 0;                         // dernier clignotement du message (toutes les 400 ms)
+  bool connectedVisible_ = true;
+  void drawConnectedFrame(bool visible);                  // image de secours (assombrie + message si visible, sinon l'image seule)
 
   // animation courante
   bool gifOpened_ = false;

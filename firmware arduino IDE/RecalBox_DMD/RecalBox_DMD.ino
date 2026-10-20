@@ -22,6 +22,7 @@
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
 // v356 - 2026-10-18 - safe-modify - PASTILLE « MISE A JOUR » (retour utilisateur : rien sur l'accueil, le lien vers Reglages de la barre n'apparaissait pas) : quand un firmware ou un lot de scripts plus recent est publie, une pastille orange « Mise a jour » s'affiche sur le bouton « Reglages » de l'accueil et sur le lien Reglages du menu de chaque page (cfg.js, pseudo-element CSS lu dans data-updtxt : survit au changement de langue). La barre reste. FW_VERSION_NUM 355 -> 356. Test.
 // v357 - 2026-10-20 - safe-modify - MESSAGES EN SURIMPRESSION (demande utilisateur) : (1) « RecalBox connectee » = 5 s par-dessus l'image de secours puis le logo SEUL jusqu'a la prochaine instruction d'EmulationStation (plus de clignotement permanent) ; (2) tous les messages en surimpression (connectee, hors ligne, pas de wifi / ni Recalbox) en TAILLE 2 identique dans les 3 langues (taille calculee sur les 3 traductions, reduite seulement si une ligne depasse 128 px), pas de 11 px donc 11 caracteres par ligne, textes raccourcis pour tenir en 2 lignes (« Pas de wifi / ni Recalbox », « RecalBox :) / connectee »), contour noir complet + fond assombri a 30 % pour la lisibilite. FW_VERSION_NUM 356 -> 357. Test.
+// v358 - 2026-10-20 - safe-modify - (1) PAGE REGLAGES : « Mode Pinball (VPX) » et « Alertes RetroAchievements d'ES » COCHES PAR DEFAUT (comme la version Pi : featVpinballDmd / featRaWindow initialises a true ; une config.ini sans la cle = actif, « =0 » desactive) ; (2) « RecalBox connectee » CLIGNOTE de nouveau pendant les 5 s d'affichage (toggle 400 ms) puis le logo reste seul (les alertes « hors ligne » / « pas de wifi » clignotaient deja 5 s). FW_VERSION_NUM 357 -> 358. Test.
 // v355 - 2026-10-17 - safe-modify - AVIS DE MISE A JOUR DANS LA BARRE DES PAGES (retour utilisateur : rien sur l'accueil pour le passage en 3.54 alors que la page Reglages l'annoncait) : la barre (cfg.js) lisait le manifeste GitHub au plus toutes les 6 h (localStorage), donc une version publiee n'etait annoncee qu'apres des heures sur toutes les pages sauf Reglages (qui interroge le manifeste a chaque chargement) ; cache ramene a 5 min. L'accueil et les autres pages utilisent bien la meme barre (verifie dans Chrome, manifeste simule). FW_VERSION_NUM 354 -> 355. Test.
 // v354 - 2026-10-17 - safe-modify - AVIS DE MISE A JOUR DU FIRMWARE (page Reglages) : la phrase « lancez le toolkit et faites un Mode 9 (scripts Recalbox) » n'est plus ajoutee a chaque avis firmware (retour utilisateur : les scripts ne sont pas mis a jour a chaque firmware) ; elle n'apparait que dans l'avis « scripts » (lot publie > lot installe), maintenant independant de l'avis firmware. Cle fw_after supprimee (FR/EN/ES). FW_VERSION_NUM 353 -> 354. Test.
 // v353 - 2026-10-16 - safe-modify - COMPTE A REBOURS (demande utilisateur) : 10 evenements (5 avant ; DECO_EV_COUNT), case « Actif » par evenement (4e champ « NOM|date|annuel|actif », absent = actif, decoEvOn[] : desactive = conserve mais ignore par decoPickEvent), nom jusqu'a 40 caracteres au lieu de 14 (placeholder « 14 car. sans defilement » dans la page Evenements) ; au-dela de 14 le nom DEFILE en ping-pong dans le widget (skyTextWin, fenetre de 84 px, comme le lieu de la meteo) ; l'affichage de repli (tas insuffisant) garde la troncature a 14. AVIS DE MISE A JOUR : lien « Notes de version » (CHANGELOG de la langue de la page, adresse au survol) a cote des avis firmware / scripts (barre de cfg.js) et dans la page Reglages.
@@ -5267,10 +5268,10 @@ bool featRaBrowse          = false;
 // firmware, pour ne jamais changer le comportement normal Recalbox par
 // defaut. N'affecte RIEN d'autre tant qu'il n'est pas active explicitement
 // dans config.ini.
-bool featVpinballDmd       = false;
+bool featVpinballDmd       = true;    // v358 -- ACTIF PAR DEFAUT (comme la version Pi) : une config.ini sans cette cle = case cochee ; « feat_vpinball_dmd=0 » le desactive
 // v233 -- MODE RECALBOX NATIF (config.ini recalbox_native_mode, menu web). Voir l'en-tete v233.
 bool recalboxNativeMode      = false;
-bool featRaWindow            = false;   // v244 -- fenetre RA (prototype), config.ini feat_ra_window
+bool featRaWindow            = true;    // v244 -- fenetre RA (prototype), config.ini feat_ra_window ; v358 : ACTIF PAR DEFAUT (comme la version Pi)
 
 // v1 - 2026-09-17 - safe-modify - #include "vpinball_dmd.h" DEPLACE plus
 // loin dans ce fichier (voir pres de gifRawFrameBuf/gifRawDelayCache/
@@ -11705,7 +11706,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 357
+#define FW_VERSION_NUM 358
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
@@ -15771,17 +15772,31 @@ void loop()
   // un simple drapeau "ecran d'attente actif" (pose a CMD_WAITING_MQTT,
   // remis a 0 des qu'un vrai contenu prend la main : CMD_DEFAULT/CMD_SYSTEM/
   // CMD_GAME/CMD_STOP) -- utilise uniquement pour piloter ce clignotement.
-  // v357 : plus de clignotement. Message fixe 5 s (pose a CMD_WAITING_MQTT), puis image de secours seule jusqu'a la prochaine instruction.
+  // v358 : le message clignote pendant les 5 s ou il reste affiche (pose a CMD_WAITING_MQTT), puis image de secours seule jusqu'a la prochaine instruction.
   if (g_connectedOverlayUntilMs != 0)
   {
     if (g_mqttConnectedScreenUntilMs == 0)
     {
       g_connectedOverlayUntilMs = 0;                    // un vrai contenu a pris la main entre-temps : rien a effacer
     }
-    else if (millis() >= g_connectedOverlayUntilMs && currentMode == MODE_PNG && currentPngPath == String(DEFAULT_RAW565_PATH) && !g_sdOpInProgress)
+    else if (currentMode == MODE_PNG && currentPngPath == String(DEFAULT_RAW565_PATH) && !g_sdOpInProgress)
     {
-      drawRecalboxConnectedOverlay(false);              // restaure l'image de secours seule
-      g_connectedOverlayUntilMs = 0;
+      if (millis() >= g_connectedOverlayUntilMs)
+      {
+        drawRecalboxConnectedOverlay(false);            // fin des 5 s : restaure l'image de secours seule, quel que soit l'etat du clignotement
+        g_connectedOverlayUntilMs = 0;
+      }
+      else
+      {
+        static unsigned long lastBlinkMs = 0;
+        static bool blinkVisible = true;
+        if (millis() - lastBlinkMs > 400)
+        {
+          blinkVisible = !blinkVisible;
+          drawRecalboxConnectedOverlay(blinkVisible);
+          lastBlinkMs = millis();
+        }
+      }
     }
   }
   // Clignotement + auto-resolution de l'alerte "No wifi, No Recalbox"

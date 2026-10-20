@@ -154,7 +154,7 @@ T9 = {
  "fr": dict(
   badge1="NOUVEAUTÉS — FIRMWARE %s · TOOLKIT · GIF CREATOR" % FW_VERSION, title="CHAQUE JEU A SON LOGO",
   sub="Scrapes réparés, un cadre texte pour chaque jeu sans logo, des outils plus robustes",
-  p1="GIF CREATOR : LOGOS PLEIN CADRE · BIENTÔT", p1_orig="ORIGINAL", p1_old="AVANT", p1_new="MAINTENANT", p1_txt="Le pixel-perfect ne rapetisse plus les logos : ils occupent toute la hauteur (ex. 100×25 → 128×32). Luminosité fidèle à l'original (±1 %).",
+  p1="GIF CREATOR : LOGOS PLEIN CADRE", p1_orig="ORIGINAL", p1_old="AVANT", p1_new="MAINTENANT", p1_txt="Le pixel-perfect ne rapetisse plus les logos : ils occupent toute la hauteur (ex. 100×25 → 128×32). Luminosité fidèle à l'original (±1 %).",
   p2="UN CADRE TEXTE POUR LES JEUX SANS LOGO", p2_txt="~25 % des logos manquent après un scrape complet : chaque jeu garde son nom à l'écran. Non-jeux (BIOS…) exclus.",
   p3="SCRAPES ILLISIBLES RÉPARÉS",
   p3_items=[("PNG REFUSÉ À TORT", "Contrôle d'intégrité faux sur un bloc annexe : image récupérée."),
@@ -172,7 +172,7 @@ T9 = {
  "en": dict(
   badge1="WHAT'S NEW — FIRMWARE %s · TOOLKIT · GIF CREATOR" % FW_VERSION, title="EVERY GAME GETS ITS LOGO",
   sub="Repaired scrapes, a text frame for every game without a logo, more robust tools",
-  p1="GIF CREATOR: FULL-FRAME LOGOS · SOON", p1_orig="ORIGINAL", p1_old="BEFORE", p1_new="NOW", p1_txt="Pixel-perfect no longer shrinks logos: they use the full height (e.g. 100×25 → 128×32). Brightness faithful to the original (±1 %).",
+  p1="GIF CREATOR: FULL-FRAME LOGOS", p1_orig="ORIGINAL", p1_old="BEFORE", p1_new="NOW", p1_txt="Pixel-perfect no longer shrinks logos: they use the full height (e.g. 100×25 → 128×32). Brightness faithful to the original (±1 %).",
   p2="A TEXT FRAME FOR GAMES WITHOUT A LOGO", p2_txt="~25 % of logos are missing after a full scrape: every game keeps its name on screen. Non-games (BIOS…) excluded.",
   p3="UNREADABLE SCRAPES REPAIRED",
   p3_items=[("PNG WRONGLY REJECTED", "Bad integrity check on an ancillary block: image recovered."),
@@ -190,7 +190,7 @@ T9 = {
  "es": dict(
   badge1="NOVEDADES — FIRMWARE %s · TOOLKIT · GIF CREATOR" % FW_VERSION, title="CADA JUEGO TIENE SU LOGO",
   sub="Scrapes reparados, un marco de texto para cada juego sin logo, herramientas más robustas",
-  p1="GIF CREATOR: LOGOS A MARCO COMPLETO · PRONTO", p1_orig="ORIGINAL", p1_old="ANTES", p1_new="AHORA", p1_txt="El pixel-perfect ya no encoge los logos: ocupan toda la altura (p. ej. 100×25 → 128×32). Brillo fiel al original (±1 %).",
+  p1="GIF CREATOR: LOGOS A MARCO COMPLETO", p1_orig="ORIGINAL", p1_old="ANTES", p1_new="AHORA", p1_txt="El pixel-perfect ya no encoge los logos: ocupan toda la altura (p. ej. 100×25 → 128×32). Brillo fiel al original (±1 %).",
   p2="UN MARCO DE TEXTO PARA LOS JUEGOS SIN LOGO", p2_txt="~25 % de los logos faltan tras un scrape completo: cada juego conserva su nombre en pantalla. Sin los no-juegos (BIOS…).",
   p3="SCRAPES ILEGIBLES REPARADOS",
   p3_items=[("PNG RECHAZADO SIN MOTIVO", "Control de integridad erróneo en un bloque auxiliar: imagen recuperada."),
