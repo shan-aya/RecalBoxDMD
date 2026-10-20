@@ -2914,10 +2914,60 @@ def run_extraction(
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _repair_png_bytes(b: bytes):
+    """Rend lisible un PNG abime a la source du scrape (constate sur ~0,02 % des logos de la Recalbox, 2026-10-20) : texte d'erreur PHP du serveur de
+    scrape AVANT la signature PNG, ou chunk annexe (iCCP...) au CRC faux que Pillow refuse. Recalcule les CRC, retire le texte parasite. None si irrecuperable."""
+    import struct
+    import zlib
+    sig = b"\x89PNG\r\n\x1a\n"
+    i = b.find(sig)
+    if i < 0:
+        return None
+    b = b[i:]
+    out = bytearray(sig)
+    pos = 8
+    while pos + 8 <= len(b):
+        ln, typ = struct.unpack(">I4s", b[pos:pos + 8])
+        data = b[pos + 8:pos + 8 + ln]
+        if len(data) < ln:
+            return None          # fichier tronque
+        out += b[pos:pos + 8 + ln] + struct.pack(">I", zlib.crc32(typ + data) & 0xFFFFFFFF)
+        pos += 12 + ln
+        if typ == b"IEND":
+            return bytes(out)
+    return None
+
+
+def _open_image_tolerant(src):
+    """Image.open() qui repare les PNG abimes a la source (voir _repair_png_bytes) et dit CLAIREMENT pourquoi une image est inutilisable
+    (video .mp4 enregistree sous un nom .png, message d'erreur du serveur de scrape...) au lieu de « cannot identify image file »."""
+    import io
+    from PIL import Image, UnidentifiedImageError
+    try:
+        return Image.open(src)
+    except UnidentifiedImageError as first:
+        try:
+            raw = Path(src).read_bytes()
+        except OSError:
+            raise first
+        fixed = _repair_png_bytes(raw)
+        if fixed is not None:
+            im = Image.open(io.BytesIO(fixed))
+            print(f"   🩹 image reparee (defaut a la source du scrape) : {Path(src).name}")
+            return im
+        if raw[4:8] == b"ftyp":
+            why = "fichier VIDEO (.mp4) enregistre sous un nom image : scrape defectueux a la source"
+        elif raw[:1] == b"<":
+            why = "reponse d'ERREUR du serveur de scrape (texte PHP/HTML) enregistree comme image : a re-scraper"
+        else:
+            why = "format non reconnu (debut " + raw[:8].hex(" ") + ")"
+        raise OSError(why) from None
+
+
 def convert_image_file(src: Path, dst: Path):
     from PIL import Image
 
-    with Image.open(src) as img:
+    with _open_image_tolerant(src) as img:
         img = img.convert("RGBA")
         orig_w, orig_h = img.size
 
@@ -2953,7 +3003,7 @@ def convert_png_to_raw565_only(src_png: Path, dst_raw565=None) -> Path:
 
     raw_path = dst_raw565 if dst_raw565 is not None else src_png.with_suffix(".raw565")
 
-    with Image.open(src_png) as img:
+    with _open_image_tolerant(src_png) as img:
         img = img.convert("RGBA")
         orig_w, orig_h = img.size
 
@@ -3067,7 +3117,7 @@ def convert_png_to_raw565_cleaned(src_png: Path, dst_raw565=None, background_thr
 
     raw_path = dst_raw565 if dst_raw565 is not None else src_png.with_suffix(".raw565")
 
-    with Image.open(src_png) as img:
+    with _open_image_tolerant(src_png) as img:
         img = img.convert("RGBA")
         orig_w, orig_h = img.size
 

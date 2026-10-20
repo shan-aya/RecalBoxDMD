@@ -5616,3 +5616,9 @@ av_backlog, sched_tune.
 - Correctif : `_RawWriter` (RecalBoxDMD_pi.py) rouvre le disque et reecrit le bloc fautif au meme offset (EBADF, EACCES, EIO, EPERM ; 6 tentatives, attente croissante) ; la verification SHA-256 en fin d'ecriture garantit l'integrite. Teste avec pannes injectees (EBADF puis EACCES) sur un faux disque de 12 Go : verification OK.
 - Le helper administrateur journalise maintenant la trace (`trace : ...`) de toute erreur.
 - Si l'ecriture echoue quand meme au Mode 1 Pi : refaire la carte avec le Mode 16, puis copier le dossier de travail avec le panneau de copie (cible Pi).
+
+
+### Logos illisibles « cannot identify image file » : cause a la SOURCE du scrape (2026-10-20)
+- Enquete (Mode 1 Pi, 56 095 images, 12 erreurs soit ~0,02 %) : comparaison octet pour octet des fichiers du dossier de travail avec ceux de `\\RECALBOX\share\roms\<systeme>\media\wheels\` (balise `logo` du gamelist) : **identiques** => le defaut est AVANT le transfert, dans le scrape de la Recalbox, pas dans la copie.
+- Quatre causes : (1) 6 fichiers **video .mp4** enregistres sous un nom .png (openbor surtout) ; (2) 3 PNG complets dont un chunk annexe `iCCP` a un **CRC faux** (meme longueur 389 octets : defaut systematique du serveur de scrape, Pillow refuse) ; (3) 2 fichiers = **texte d'erreur PHP du serveur de scrape** (« Uncaught RedisException… /var/www/html/scraper/api2/mediaJeu.php », « mysqli_query(): Deadlock: wsrep… ») collé AVANT un PNG complet ; (4) 1 fichier = message d'erreur PHP seul (528 octets), aucune image.
+- Correctif outil (`_open_image_tolerant`, `_repair_png_bytes`) : recalcule les CRC et retire le texte parasite => (2) et (3) sont recuperes (5/12 sur l'echantillon, verifie sur les vrais fichiers) ; (1) et (4) restent irrecuperables mais le journal dit POURQUOI (« video .mp4 enregistree sous un nom image », « reponse d'erreur du serveur de scrape ») au lieu de « cannot identify image file ». A re-scraper cote Recalbox.
