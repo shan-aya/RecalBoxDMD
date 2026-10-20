@@ -197,7 +197,7 @@ def render_card(name: str):
     img = Image.new("RGB", (W, H))
     px = img.load()
     for y in range(H):
-        c = lerp((0, 0, 0), bg, 0.35 + 0.65 * (1 - abs(y - H / 2) / (H / 2)))
+        c = lerp((0, 0, 0), bg, 0.08 + 0.22 * (1 - abs(y - H / 2) / (H / 2)))      # fond tres sombre (v2 : etait 0,35..1,0, trop clair pour lire le titre) ; le cadre (filets) garde sa luminosite
         for x in range(W):
             px[x, y] = c
     d = ImageDraw.Draw(img)
