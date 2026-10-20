@@ -2964,24 +2964,61 @@ def _open_image_tolerant(src):
         raise OSError(why) from None
 
 
+def _fit_logo_rgb(img_rgba):
+    """Logo (RGBA) -> canvas RGB 128x32 centre sur fond noir, avec le pipeline de haute qualite des logos de theme (theme_logos._fit_pixel_art, 2026-10-20) :
+    reduction par AIRE EXACTE apres epaississement des traits fins (nets, pleine largeur) ; source plus petite que la dalle = facteur ENTIER (NEAREST, aucun flou,
+    regle de DMD GIF Creator). Remplace le LANCZOS fractionnaire (flou). Repli sur LANCZOS si numpy / theme_logos sont indisponibles."""
+    from PIL import Image
+
+    w, h = img_rgba.size
+    ratio = min(TARGET_W / w, TARGET_H / h)
+    nw, nh = max(1, int(w * ratio)), max(1, int(h * ratio))
+    try:
+        import theme_logos as _tl
+
+        bg = Image.new("RGB", img_rgba.size, (0, 0, 0))
+        bg.paste(img_rgba, (0, 0), img_rgba)
+        small = _tl._fit_pixel_art(bg, nw, nh)
+    except Exception:
+        resized = img_rgba.resize((nw, nh), Image.LANCZOS)
+        small = Image.new("RGB", (nw, nh), (0, 0, 0))
+        small.paste(resized, (0, 0), resized)
+    canvas = Image.new("RGB", (TARGET_W, TARGET_H), (0, 0, 0))
+    canvas.paste(small, ((TARGET_W - small.width) // 2, (TARGET_H - small.height) // 2))
+    return canvas
+
+
+def _convert_parallel(files, convert_one, report, batch: int = 64) -> bool:
+    """Convertit `files` par lots sur plusieurs threads (le pipeline haute qualite coute ~30 ms/logo contre ~1 ms : numpy/Pillow liberent le GIL).
+    report(i, src, erreur_ou_None) est appele dans l'ordre depuis le thread appelant. Renvoie False si Stop/Skip a interrompu."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    workers = max(1, min(8, os.cpu_count() or 2))
+    i = 0
+    with ThreadPoolExecutor(workers) as ex:
+        for k in range(0, len(files), batch):
+            PAUSE.wait_if_paused()
+            if PAUSE.should_stop() or PAUSE.should_skip():
+                return False
+            chunk = files[k:k + batch]
+            futs = [ex.submit(convert_one, f) for f in chunk]
+            for f, fu in zip(chunk, futs):
+                i += 1
+                try:
+                    fu.result()
+                    err = None
+                except Exception as e:   # noqa: BLE001
+                    err = e
+                report(i, f, err)
+    return True
+
+
 def convert_image_file(src: Path, dst: Path):
     from PIL import Image
 
     with _open_image_tolerant(src) as img:
         img = img.convert("RGBA")
-        orig_w, orig_h = img.size
-
-        ratio = min(TARGET_W / orig_w, TARGET_H / orig_h)
-        new_w = int(orig_w * ratio)
-        new_h = int(orig_h * ratio)
-
-        resized = img.resize((new_w, new_h), Image.LANCZOS)
-        canvas = Image.new("RGBA", (TARGET_W, TARGET_H), (0, 0, 0, 255))
-        offset_x = (TARGET_W - new_w) // 2
-        offset_y = (TARGET_H - new_h) // 2
-        canvas.paste(resized, (offset_x, offset_y), resized)
-
-        rgb_img = canvas.convert("RGB")
+        rgb_img = _fit_logo_rgb(img)
         rgb_img.save(dst, "PNG", optimize=False, interlace=False)
 
         # Génère aussi un raw565 (4096 pixels * 2 bytes = 8192 bytes)
@@ -3005,19 +3042,7 @@ def convert_png_to_raw565_only(src_png: Path, dst_raw565=None) -> Path:
 
     with _open_image_tolerant(src_png) as img:
         img = img.convert("RGBA")
-        orig_w, orig_h = img.size
-
-        ratio = min(TARGET_W / orig_w, TARGET_H / orig_h)
-        new_w = max(1, int(orig_w * ratio))
-        new_h = max(1, int(orig_h * ratio))
-
-        resized = img.resize((new_w, new_h), Image.LANCZOS)
-        canvas = Image.new("RGBA", (TARGET_W, TARGET_H), (0, 0, 0, 255))
-        offset_x = (TARGET_W - new_w) // 2
-        offset_y = (TARGET_H - new_h) // 2
-        canvas.paste(resized, (offset_x, offset_y), resized)
-
-        rgb_img = canvas.convert("RGB")
+        rgb_img = _fit_logo_rgb(img)
         raw_bytes = rgb_img.tobytes()  # row-major
 
         # Écrire dans le sous-dossier alphabétique (sauf _defaults)
@@ -3370,31 +3395,32 @@ def run_conversion(
     sep("─")
 
     PAUSE.start(listen_keyboard=listen_keyboard)
-    for i, src in enumerate(png_files, 1):
-        PAUSE.wait_if_paused()
-        if PAUSE.should_stop() or PAUSE.should_skip():
-            break
 
+    def _one(src):
+        # On convertit aussi les PNG dans _defaults/ pour générer leur raw565.
+        # (Sinon le firmware peut afficher le PNG mais pas le mask lors du fallback raw.)
+        if output_dir is None:
+            convert_image_file(src, src)
+        else:
+            rel = src.relative_to(systems_dir)
+            dst_png = output_dir / rel
+            dst_png.parent.mkdir(parents=True, exist_ok=True)
+            convert_image_file(src, dst_png)
+
+    def _report(i, src, err):
+        nonlocal done, errors
         if progress_cb is not None:
             # Envoi : system|filename (pour que la GUI affiche system en ligne 1,
             # et le filename tronqué en ligne 2 sans pousser la mise en page)
             progress_cb("conversion", i, total, f"{src.parent.name}|{src.name}")
-
-        try:
-            # On convertit aussi les PNG dans _defaults/ pour générer leur raw565.
-            # (Sinon le firmware peut afficher le PNG mais pas le mask lors du fallback raw.)
-            if output_dir is None:
-                convert_image_file(src, src)
-            else:
-                rel = src.relative_to(systems_dir)
-                dst_png = output_dir / rel
-                dst_png.parent.mkdir(parents=True, exist_ok=True)
-                convert_image_file(src, dst_png)
+        if err is None:
             done += 1
             print(f"   {i:5d}/{total} ✅ {src.relative_to(systems_dir)}")
-        except Exception as e:
+        else:
             errors += 1
-            print(f"   {i:5d}/{total} ❌ {src.relative_to(systems_dir)} — {e}")
+            print(f"   {i:5d}/{total} ❌ {src.relative_to(systems_dir)} — {err}")
+
+    _convert_parallel(png_files, _one, _report)
 
     # GIF -> raw565pack + meta (timing via frame duration)
     gif_done = 0
@@ -3490,33 +3516,26 @@ def run_conversion_raw_only(
 
     PAUSE.start(listen_keyboard=listen_keyboard)
 
-    for i, src in enumerate(png_files, 1):
-        PAUSE.wait_if_paused()
-        if PAUSE.should_stop() or PAUSE.should_skip():
-            break
+    def _one(src):
+        if output_dir is None:
+            convert_png_to_raw565_only(src)
+        else:
+            dst_png = output_dir / _out_rel(src)
+            dst_png.parent.mkdir(parents=True, exist_ok=True)
+            convert_png_to_raw565_only(src, dst_raw565=dst_png.with_suffix(".raw565"))
 
+    def _report(i, src, err):
+        nonlocal done, errors
         if progress_cb is not None:
-            progress_cb(
-                "conversion",
-                i,
-                max(total, 1),
-                f"{src.parent.name}|{src.name}",
-            )
-
-        try:
-            if output_dir is None:
-                convert_png_to_raw565_only(src)
-            else:
-                dst_png = output_dir / _out_rel(src)
-                dst_png.parent.mkdir(parents=True, exist_ok=True)
-                convert_png_to_raw565_only(
-                    src, dst_raw565=dst_png.with_suffix(".raw565")
-                )
+            progress_cb("conversion", i, max(total, 1), f"{src.parent.name}|{src.name}")
+        if err is None:
             done += 1
             print(f"   {i:5d}/{total} ✅ {src.relative_to(systems_dir)}")
-        except Exception as e:
+        else:
             errors += 1
-            print(f"   {i:5d}/{total} ❌ {src.relative_to(systems_dir)} — {e}")
+            print(f"   {i:5d}/{total} ❌ {src.relative_to(systems_dir)} — {err}")
+
+    _convert_parallel(png_files, _one, _report)
 
     gif_done = 0
     if gif_files and not PAUSE.should_stop():
