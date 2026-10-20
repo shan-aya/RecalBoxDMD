@@ -36,6 +36,8 @@ class UdpServer {
   std::string activeRecalbox();
   void rbReload() { rbInit(); }                // liste / cible / IP active modifiees (page web)
   uint64_t firstPacketMs() const { return firstSeenMs_.load(); }
+  // la Recalbox vient de repondre pour la 1re fois (apres le demarrage ou une coupure) : la boucle principale affiche « RecalBox connectee » (5 s)
+  bool takeConnectedEvent() { return connectedEvent_.exchange(false); }
   void sendHello();
   void sendPing();
   void sendFeatures();
@@ -66,6 +68,7 @@ class UdpServer {
   std::atomic<uint64_t> firstSeenMs_{0};
   std::atomic<uint64_t> lastPongMs_{0};
   std::atomic<bool> resendFeaturesOnPong_{true};
+  std::atomic<bool> connectedEvent_{false};
   uint64_t startMs_ = 0, lastPingMs_ = 0;
   bool bootHelloSent_ = false;
   // multi-Recalbox (jusqu'a 4) : seule l'ACTIVE commande le DMD ; le PONG d'une autre (sonde) la rend active si l'active ne repond plus

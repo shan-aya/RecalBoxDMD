@@ -94,6 +94,7 @@ class Engine {
   void configSubLine(const std::string &sub, uint16_t subColor, int whiteFrom);
   void buttonAction(int a);                               // bouton physique (action 1..11), appelee dans la boucle principale (jalon 7)
   void setReloadHook(std::function<void()> fn) { reloadHook_ = std::move(fn); }  // appelee apres chaque reloadConfig() (le bouton relit BTN_*)
+  void onRecalboxConnected();                             // 1re reponse de la Recalbox : image de secours + « RecalBox connectee » 5 s, puis le logo seul jusqu'a une instruction
   void showFirstBootScreen();                             // « Page de configuration » + adresse (ou attente du reseau) : premier demarrage
   void setConfigTitle(const std::string &t) { cfgMainMsg_ = t.empty() ? std::string("WEB DMD CONFIG") : t; }  // titre (ligne 1) de l'ecran de configuration, ex. « INSTALLATION »
   void webPage(const std::string &url);                   // une page est servie : « WEB DMD CONFIG » + adresse (triggerWebConfigModeSoft)
@@ -192,6 +193,7 @@ class Engine {
   uint32_t themeSeen_ = 0;
   std::string lastSys_;   // lastSysName : dernier « system » recu (pour redessiner son logo quand le theme change)
   std::atomic<bool> helloRequested_{false};
+  uint64_t connectedOverlayUntilMs_ = 0;                  // fin du message « RecalBox connectee » (0 = pas de message)
 
   // animation courante
   bool gifOpened_ = false;

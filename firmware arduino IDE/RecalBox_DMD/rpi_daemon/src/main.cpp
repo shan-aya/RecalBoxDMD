@@ -178,6 +178,7 @@ int main(int argc, char **argv) {
     const uint64_t now = nowMs();
     udp.tickPresence(now);
     if (engine.takeHelloRequest()) udp.sendHello();  // fin d'un flux ZeDMD : la Recalbox renvoie l'etat (webDmdResume)
+    if (udp.takeConnectedEvent()) engine.onRecalboxConnected();  // « RecalBox connectee » 5 s sur l'image de secours, puis le logo seul
 
     // filet : Recalbox muette depuis 60 s alors qu'on affiche autre chose que la playlist -> reprise de la playlist
     const uint64_t seen = udp.lastPacketMs();

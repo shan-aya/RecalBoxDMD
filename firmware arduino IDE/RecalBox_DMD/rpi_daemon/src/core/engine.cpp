@@ -685,6 +685,77 @@ bool Engine::drawDefaultRaw565Cached() {
   return true;
 }
 
+// ------------------------------------------------------------------ message « RecalBox connectee » (surimpression)
+// Memes regles que le firmware ESP32 (v357) : message de 2 lignes, TAILLE IDENTIQUE dans toutes les langues (calculee sur les 3 traductions : taille 2 a
+// pas de 11 px, soit 11 caracteres par ligne, sinon taille 1), contour noir complet, 5 s par-dessus l'image de secours puis le logo seul.
+namespace {
+struct OvText { std::string l1, l2; };
+// fond assombri a 30 % pendant le message (lisibilite : le logo reste visible en filigrane mais ne parasite plus les lettres)
+uint16_t dimRgb565(uint16_t p) {
+  const unsigned r = ((p >> 11) & 31) * 77 >> 8, g = ((p >> 5) & 63) * 77 >> 8, b = (p & 31) * 77 >> 8;
+  return (uint16_t)((r << 11) | (g << 5) | b);
+}
+OvText trConnectedFor(const std::string &lang) {
+  OvText t;
+  t.l1 = "RecalBox :)";
+  t.l2 = lang == "en" ? "connected" : lang == "es" ? "conectada" : "connectee";
+  return t;
+}
+int overlaySize(OvText (*fn)(const std::string &)) {
+  size_t maxLen = 0;
+  for (const char *lg : {"fr", "en", "es"}) {
+    const OvText t = fn(lg);
+    maxLen = std::max(maxLen, std::max(t.l1.size(), t.l2.size()));
+  }
+  return (int)maxLen * 11 - 1 <= DMD_W ? 2 : 1;
+}
+void drawOverlayText(Display &d, const OvText &t, uint16_t color, int size) {
+  const int adv = size == 2 ? 11 : 6, glyphW = 5 * size, glyphH = 7 * size, lineH = glyphH + 2, blockH = lineH * 2;
+  const int y0 = (DMD_H - blockH) / 2;
+  const std::string *lines[2] = {&t.l1, &t.l2};
+  for (int i = 0; i < 2; i++) {
+    const std::string &s = *lines[i];
+    const int n = (int)s.size();
+    int x = (DMD_W - (n * adv - (adv - glyphW))) / 2;
+    if (x < 0) x = 0;
+    const int y = y0 + 1 + i * lineH;
+    // 2 passes : TOUS les contours d'abord, puis les lettres (le contour du caractere suivant ne doit pas manger le bord du precedent : pas de 11 px)
+    for (int k = 0; k < n; k++) {
+      const int cx = x + k * adv;
+      for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
+          if (dx || dy) d.drawChar((int16_t)(cx + dx), (int16_t)(y + dy), (unsigned char)s[k], 0, 0, (uint8_t)size);  // contour (bg == couleur : transparent)
+    }
+    for (int k = 0; k < n; k++) d.drawChar((int16_t)(x + k * adv), (int16_t)y, (unsigned char)s[k], color, color, (uint8_t)size);
+  }
+}
+}  // namespace
+
+void Engine::onRecalboxConnected() {
+  // l'ecran appartient a la page web / au flux natif / a un jeu en cours : rien a afficher
+  if (configActive_ || mode_ == Mode::ZEDMD || mode_ == Mode::CONFIG || mode_ == Mode::SCORE || inGame_.load()) return;
+  if (!ensureDefaultRaw565Cached()) return;
+  if (mode_ == Mode::CLOCK) abortDeco();
+  closeGifAll();
+  gifOpened_ = false;
+  displayedMaskSys_.clear();
+  d_.clearScreen();
+  {
+    std::vector<uint16_t> dim(defaultBuf_.size());
+    for (size_t i = 0; i < dim.size(); i++) dim[i] = dimRgb565(defaultBuf_[i]);
+    d_.drawRGBBitmap(0, 0, dim.data(), DMD_W, DMD_H);
+  }
+  mode_ = Mode::PNG;
+  currentPngPath_ = DEFAULT_RAW565_PATH;  // non vide : sinon le cas PNG de tick() repasse en noir
+  pngDrawn_ = true;                       // le message reste affiche : pas de redessin
+  std::string lang = cfg_.get("language");
+  if (lang != "en" && lang != "es") lang = "fr";
+  drawOverlayText(d_, trConnectedFor(lang), Display::color565(0, 255, 0), overlaySize(trConnectedFor));
+  connectedOverlayUntilMs_ = nowMs() + 5000;
+  d_.show();
+  logf("CMD", "Recalbox connectee -> message 5 s sur l'image de secours, puis logo seul");
+}
+
 bool Engine::drawPng(const std::string &path) {
   // 1) rapide : le .raw565 pre-converti
   const std::string raw = pngToRaw565Path(path);
@@ -1342,6 +1413,16 @@ void Engine::tick() {
       zed_.setOverlay(false);
     }
     return;
+  }
+  // « RecalBox connectee » : 5 s, puis le logo reste SEUL jusqu'a la prochaine instruction (plus de message permanent)
+  if (connectedOverlayUntilMs_ != 0) {
+    const bool still = mode_ == Mode::PNG && pngDrawn_ && currentPngPath_ == DEFAULT_RAW565_PATH;
+    if (!still) connectedOverlayUntilMs_ = 0;  // une instruction a pris la main
+    else if (nowMs() >= connectedOverlayUntilMs_) {
+      connectedOverlayUntilMs_ = 0;
+      drawDefaultRaw565Cached();
+      d_.show();
+    }
   }
   if (requestNextGif_) {
     requestNextGif_ = false;

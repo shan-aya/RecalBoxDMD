@@ -144,6 +144,7 @@ void UdpServer::drainOnce() {
       { std::lock_guard<std::mutex> lk(rbMu_); rbProbing_ = false; }
       lastPongMs_ = lastSeenMs_.load();
       if (resendFeaturesOnPong_.exchange(false)) {
+        connectedEvent_ = true;
         sendFeatures();
         logf("UDPCHK", "pong apres demarrage/coupure -> reglages (FEATURES) renvoyes a la Recalbox");
       }

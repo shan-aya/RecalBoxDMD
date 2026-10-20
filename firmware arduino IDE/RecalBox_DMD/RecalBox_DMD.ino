@@ -21,6 +21,7 @@
 // v312 - 2026-10-13 - safe-modify - CITATIONS : fenetre VERTICALE du texte par fond (.col : 2 champs de plus « y0 y1 ») : blagues (rideau) lignes 4..28 et citations celebres 3..29 pour ne plus chevaucher les bordures claires du fond, devinettes lignes 2..32 (texte descendu d'une rangee de LED). FW_VERSION_NUM 311 -> 312.
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
 // v356 - 2026-10-18 - safe-modify - PASTILLE « MISE A JOUR » (retour utilisateur : rien sur l'accueil, le lien vers Reglages de la barre n'apparaissait pas) : quand un firmware ou un lot de scripts plus recent est publie, une pastille orange « Mise a jour » s'affiche sur le bouton « Reglages » de l'accueil et sur le lien Reglages du menu de chaque page (cfg.js, pseudo-element CSS lu dans data-updtxt : survit au changement de langue). La barre reste. FW_VERSION_NUM 355 -> 356. Test.
+// v357 - 2026-10-20 - safe-modify - MESSAGES EN SURIMPRESSION (demande utilisateur) : (1) « RecalBox connectee » = 5 s par-dessus l'image de secours puis le logo SEUL jusqu'a la prochaine instruction d'EmulationStation (plus de clignotement permanent) ; (2) tous les messages en surimpression (connectee, hors ligne, pas de wifi / ni Recalbox) en TAILLE 2 identique dans les 3 langues (taille calculee sur les 3 traductions, reduite seulement si une ligne depasse 128 px), pas de 11 px donc 11 caracteres par ligne, textes raccourcis pour tenir en 2 lignes (« Pas de wifi / ni Recalbox », « RecalBox :) / connectee »), contour noir complet + fond assombri a 30 % pour la lisibilite. FW_VERSION_NUM 356 -> 357. Test.
 // v355 - 2026-10-17 - safe-modify - AVIS DE MISE A JOUR DANS LA BARRE DES PAGES (retour utilisateur : rien sur l'accueil pour le passage en 3.54 alors que la page Reglages l'annoncait) : la barre (cfg.js) lisait le manifeste GitHub au plus toutes les 6 h (localStorage), donc une version publiee n'etait annoncee qu'apres des heures sur toutes les pages sauf Reglages (qui interroge le manifeste a chaque chargement) ; cache ramene a 5 min. L'accueil et les autres pages utilisent bien la meme barre (verifie dans Chrome, manifeste simule). FW_VERSION_NUM 354 -> 355. Test.
 // v354 - 2026-10-17 - safe-modify - AVIS DE MISE A JOUR DU FIRMWARE (page Reglages) : la phrase « lancez le toolkit et faites un Mode 9 (scripts Recalbox) » n'est plus ajoutee a chaque avis firmware (retour utilisateur : les scripts ne sont pas mis a jour a chaque firmware) ; elle n'apparait que dans l'avis « scripts » (lot publie > lot installe), maintenant independant de l'avis firmware. Cle fw_after supprimee (FR/EN/ES). FW_VERSION_NUM 353 -> 354. Test.
 // v353 - 2026-10-16 - safe-modify - COMPTE A REBOURS (demande utilisateur) : 10 evenements (5 avant ; DECO_EV_COUNT), case « Actif » par evenement (4e champ « NOM|date|annuel|actif », absent = actif, decoEvOn[] : desactive = conserve mais ignore par decoPickEvent), nom jusqu'a 40 caracteres au lieu de 14 (placeholder « 14 car. sans defilement » dans la page Evenements) ; au-dela de 14 le nom DEFILE en ping-pong dans le widget (skyTextWin, fenetre de 84 px, comme le lieu de la meteo) ; l'affichage de repli (tas insuffisant) garde la troncature a 14. AVIS DE MISE A JOUR : lien « Notes de version » (CHANGELOG de la langue de la page, adresse au survol) a cote des avis firmware / scripts (barre de cfg.js) et dans la page Reglages.
@@ -5535,6 +5536,10 @@ const unsigned long MQTT_OFFLINE_FALLBACK_MS = 60000;
 // decide quand revenir a la playlist (CMD_DEFAULT, pont marquee sur
 // veille/lecture d'un clip), jamais un delai arbitraire cote DMD.
 unsigned long g_mqttConnectedScreenUntilMs = 0;
+// v357 -- le message « RecalBox connectee » n'est affiche que 5 s par-dessus l'image de secours (fixe, plus de clignotement permanent) ; ensuite
+// le logo reste SEUL jusqu'a ce qu'EmulationStation envoie une instruction. 0 = message deja efface (ou jamais affiche).
+unsigned long g_connectedOverlayUntilMs = 0;
+const unsigned long CONNECTED_OVERLAY_MS = 5000;
 
 // Indicateur "No wifi, No Recalbox" (2026-08-05, demande utilisateur) --
 // affiche brievement l'image de secours + texte rouge clignotant quand le
@@ -8070,81 +8075,103 @@ String trConnectWifiMsg()
   return "Connectez-vous au WiFi RecalBox-DMD-Config";
 }
 
-// Texte superpose a l'image de secours (default.raw565) affichee a la
-// connexion MQTT (CMD_WAITING_MQTT) -- demande utilisateur (2026-07-28).
-// Sur 2 lignes depuis v54 (l1/l2 en sortie) -- voir changelog.
-void trRecalboxConnected(String &l1, String &l2)
+// ---------------------------------------------------------------------------
+// v357 -- MESSAGES EN SURIMPRESSION (« RecalBox connectee », « hors ligne », « Pas de wifi / ni Recalbox ») : demande utilisateur 2026-10-20.
+// (1) MEME TAILLE dans toutes les langues : la taille est calculee sur les 3 traductions (la plus grande qui contient la plus longue ligne des
+//     trois), jamais sur la langue courante ; (2) la taille 2 est desormais la regle : pas de 11 px (glyphe 10 px + 1 px) au lieu de 12 px, donc
+//     11 caracteres par ligne au lieu de 10 ; les textes ont ete raccourcis pour tenir tous en 2 lignes de 11 caracteres au plus ;
+// (3) lisibilite : contour noir COMPLET (8 directions) au lieu d'une simple ombre, dessine en 2 passes (contours puis lettres), et fond de l'image de secours ASSOMBRI a 30 % tant que le message est affiche.
+// Texte superpose a l'image de secours (default.raw565) -- l1/l2 en sortie, par langue (« fr » / « en » / « es »).
+void trConnectedFor(const String &lang, String &l1, String &l2)
 {
-  l1 = "RecalBox";
-  if (uiLanguage == "en") { l2 = "connected :)"; return; }
-  if (uiLanguage == "es") { l2 = "conectada :)"; return; }
-  l2 = "connectee :)";
+  l1 = "RecalBox :)";
+  if (lang == "en") { l2 = "connected"; return; }
+  if (lang == "es") { l2 = "conectada"; return; }
+  l2 = "connectee";
 }
 
-// Texte de l'indicateur "RecalBox non connectee" (2026-08-05, demande
-// utilisateur) -- WiFi OK mais mqttClient.state()==-2, voir declaration
-// de g_recalboxDisconnectedPending. Sur 2 lignes depuis v54 (l1/l2 en
-// sortie, symbole ":/" -- voir changelog).
-void trRecalboxDisconnected(String &l1, String &l2)
+void trDisconnectedFor(const String &lang, String &l1, String &l2)
 {
-  l1 = "RecalBox";
-  if (uiLanguage == "en") { l2 = "offline :/"; return; }
-  if (uiLanguage == "es") { l2 = "offline :/"; return; }
-  l2 = "hors ligne :/";
+  l1 = "RecalBox :/";
+  if (lang == "en") { l2 = "offline"; return; }
+  if (lang == "es") { l2 = "offline"; return; }
+  l2 = "hors ligne";
 }
 
-// Texte de l'alerte "No wifi, No Recalbox" -- desormais traduit depuis
-// v54 (etait volontairement fixe non traduit depuis le 2026-08-05, voir
-// changelog) : symbole ":(" en fin de 2e ligne.
-void trNoWifiNoRecalbox(String &l1, String &l2)
+void trNoWifiFor(const String &lang, String &l1, String &l2)
 {
-  if (uiLanguage == "en") { l1 = "No wifi"; l2 = "No Recalbox :("; return; }
-  if (uiLanguage == "es") { l1 = "Sin wifi"; l2 = "Sin Recalbox :("; return; }
+  if (lang == "en") { l1 = "No wifi"; l2 = "No Recalbox"; return; }
+  if (lang == "es") { l1 = "Sin wifi"; l2 = "ni Recalbox"; return; }
   l1 = "Pas de wifi";
-  l2 = "Pas de Recalbox :(";
+  l2 = "ni Recalbox";
 }
 
-// Dessine (visible=true) ou efface (visible=false) un texte sur 2 lignes
-// centrees horizontalement/verticalement, avec police ADAPTATIVE (taille
-// 2, plus lisible, si les 2 lignes tiennent dans RAW565_W ; repli taille
-// 1 sinon) et la meme ombre noire que l'ancien rendu 1 ligne. Restaure le
-// fond depuis le cache RAM de l'image de secours (PAS un bandeau noir --
-// bug remonte en test reel 2026-08-03, voir ancien commentaire), sur la
-// hauteur totale du bloc de 2 lignes desormais (au lieu d'une seule).
-// Remplace la logique dupliquee des 3 fonctions de dessin (2026-08-07,
-// demande utilisateur -- alertes de connexion sur 2 lignes + symboles).
-void drawTwoLineCenteredOverlay(bool visible, const String &line1, const String &line2, uint16_t color)
+void trRecalboxConnected(String &l1, String &l2) { trConnectedFor(uiLanguage, l1, l2); }
+void trRecalboxDisconnected(String &l1, String &l2) { trDisconnectedFor(uiLanguage, l1, l2); }
+void trNoWifiNoRecalbox(String &l1, String &l2) { trNoWifiFor(uiLanguage, l1, l2); }
+
+// Taille commune a toutes les langues : 2 si la plus longue ligne des 3 traductions tient en 11 px/caractere (11 car. max), sinon 1.
+// (pointeur de fonction ecrit en clair : le generateur de prototypes d'Arduino place les prototypes AVANT un typedef eventuel)
+int overlaySizeForAllLangs(void (*fn)(const String &, String &, String &))
 {
-  int size = 2;
-  if ((int)line1.length() * 12 > RAW565_W || (int)line2.length() * 12 > RAW565_W) size = 1;
-  const int charW = 6 * size;
-  const int lineH = 8 * size;
+  static const char *langs[3] = {"fr", "en", "es"};
+  int maxLen = 0;
+  for (int i = 0; i < 3; i++) {
+    String a, b;
+    fn(String(langs[i]), a, b);
+    if ((int)a.length() > maxLen) maxLen = (int)a.length();
+    if ((int)b.length() > maxLen) maxLen = (int)b.length();
+  }
+  return (maxLen * 11 - 1 <= RAW565_W) ? 2 : 1;
+}
+
+// Dessine (visible=true) ou efface (visible=false) un texte sur 2 lignes centrees, taille `size` (2 = pas 11 px, 1 = pas 6 px), contour noir
+// complet. Efface en restaurant TOUT le fond depuis le cache RAM de l'image de secours (bandeau noir si le cache est absent).
+void drawTwoLineCenteredOverlay(bool visible, const String &line1, const String &line2, uint16_t color, int size)
+{
+  const int adv = (size == 2) ? 11 : 6;                  // pas d'un caractere
+  const int glyphW = 5 * size, glyphH = 7 * size;
+  const int lineH = glyphH + 2;                          // 16 px (taille 2) : 2 lignes = 32 px, contour compris
   const int blockH = lineH * 2;
-  const int textY0 = (RAW565_H - blockH) / 2;
+  const int y0 = (RAW565_H - blockH) / 2;
 
   if (defaultRaw565Cached && defaultRaw565Buf) {
-    for (int y = textY0; y < textY0 + blockH && y < RAW565_H; y++)
-      display->drawRGBBitmap(0, y, defaultRaw565Buf + (size_t)y * RAW565_W, RAW565_W, 1);
+    // visible : fond ASSOMBRI a 30 % (le logo reste en filigrane mais ne parasite plus les lettres) ; efface : image d'origine
+    uint16_t lineBuf[RAW565_W];
+    for (int y = 0; y < RAW565_H; y++) {
+      const uint16_t *srcLine = defaultRaw565Buf + (size_t)y * RAW565_W;
+      if (visible) {
+        for (int x = 0; x < RAW565_W; x++) {
+          const uint16_t p = srcLine[x];
+          const unsigned r = (((p >> 11) & 31) * 77) >> 8, g = (((p >> 5) & 63) * 77) >> 8, b = ((p & 31) * 77) >> 8;
+          lineBuf[x] = (uint16_t)((r << 11) | (g << 5) | b);
+        }
+        display->drawRGBBitmap(0, y, lineBuf, RAW565_W, 1);
+      } else {
+        display->drawRGBBitmap(0, y, srcLine, RAW565_W, 1);
+      }
+    }
   } else {
-    display->fillRect(0, textY0, RAW565_W, blockH, 0);
+    display->fillRect(0, 0, RAW565_W, RAW565_H, 0);
   }
   if (!visible) return;
 
-  display->setTextWrap(false);
-  display->setTextSize(size);
   const String *lines[2] = {&line1, &line2};
   for (int i = 0; i < 2; i++) {
     const String &txt = *lines[i];
-    int textW = (int)txt.length() * charW;
-    int x = (RAW565_W - textW) / 2;
+    const int n = (int)txt.length();
+    int x = (RAW565_W - (n * adv - (adv - glyphW))) / 2;
     if (x < 0) x = 0;
-    int y = textY0 + i * lineH;
-    display->setTextColor(display->color565(0, 0, 0));
-    display->setCursor(x + 1, y + 1);
-    display->print(txt);
-    display->setTextColor(color);
-    display->setCursor(x, y);
-    display->print(txt);
+    const int y = y0 + 1 + i * lineH;
+    // 2 passes : TOUS les contours d'abord, puis les lettres (le contour du caractere suivant ne doit pas manger le bord du precedent : pas de 11 px)
+    for (int k = 0; k < n; k++) {
+      const int cx = x + k * adv;
+      for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
+          if (dx || dy) display->drawChar(cx + dx, y + dy, (unsigned char)txt[k], 0, 0, size);       // contour noir (bg == couleur : transparent)
+    }
+    for (int k = 0; k < n; k++)
+      display->drawChar(x + k * adv, y, (unsigned char)txt[k], color, color, size);
   }
 }
 
@@ -8157,7 +8184,7 @@ void drawRecalboxConnectedOverlay(bool visible)
 {
   String l1, l2;
   trRecalboxConnected(l1, l2);
-  drawTwoLineCenteredOverlay(visible, l1, l2, display->color565(0, 255, 0));
+  drawTwoLineCenteredOverlay(visible, l1, l2, display->color565(0, 255, 0), overlaySizeForAllLangs(trConnectedFor));
 }
 
 // Dessine (visible=true) ou efface (visible=false) le texte rouge
@@ -8173,7 +8200,7 @@ void drawNoWifiNoRecalboxOverlay(bool visible)
 {
   String l1, l2;
   trNoWifiNoRecalbox(l1, l2);
-  drawTwoLineCenteredOverlay(visible, l1, l2, display->color565(255, 0, 0));
+  drawTwoLineCenteredOverlay(visible, l1, l2, display->color565(255, 0, 0), overlaySizeForAllLangs(trNoWifiFor));
 }
 
 // Declenche l'affichage de l'alerte "No wifi, No Recalbox" (image de
@@ -8208,7 +8235,7 @@ void drawRecalboxDisconnectedOverlay(bool visible)
 {
   String l1, l2;
   trRecalboxDisconnected(l1, l2);
-  drawTwoLineCenteredOverlay(visible, l1, l2, display->color565(255, 140, 0));
+  drawTwoLineCenteredOverlay(visible, l1, l2, display->color565(255, 140, 0), overlaySizeForAllLangs(trDisconnectedFor));
 }
 
 // Declenche l'affichage de l'alerte "RecalBox non connectee" -- meme
@@ -8724,6 +8751,7 @@ void processPendingMqttCommand()
         // l'image tant que rien d'autre ne prend la main sur l'affichage.
         // Le clignotement (loop()) prend le relais juste apres.
         drawRecalboxConnectedOverlay(true);
+        g_connectedOverlayUntilMs = millis() + CONNECTED_OVERLAY_MS;   // v357 : efface par loop() au bout de 5 s
       }
       // Drapeau "ecran d'attente actif" (pilote uniquement le clignotement,
       // voir loop()) -- plus d'expiration par delai, on attend indefiniment
@@ -11677,7 +11705,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 356
+#define FW_VERSION_NUM 357
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
@@ -15743,15 +15771,17 @@ void loop()
   // un simple drapeau "ecran d'attente actif" (pose a CMD_WAITING_MQTT,
   // remis a 0 des qu'un vrai contenu prend la main : CMD_DEFAULT/CMD_SYSTEM/
   // CMD_GAME/CMD_STOP) -- utilise uniquement pour piloter ce clignotement.
-  if (g_mqttConnectedScreenUntilMs != 0 && currentMode == MODE_PNG && currentPngPath == String(DEFAULT_RAW565_PATH) && !g_sdOpInProgress)
+  // v357 : plus de clignotement. Message fixe 5 s (pose a CMD_WAITING_MQTT), puis image de secours seule jusqu'a la prochaine instruction.
+  if (g_connectedOverlayUntilMs != 0)
   {
-    static unsigned long lastBlinkMs = 0;
-    static bool blinkVisible = true;
-    if (millis() - lastBlinkMs > 400)
+    if (g_mqttConnectedScreenUntilMs == 0)
     {
-      blinkVisible = !blinkVisible;
-      drawRecalboxConnectedOverlay(blinkVisible);
-      lastBlinkMs = millis();
+      g_connectedOverlayUntilMs = 0;                    // un vrai contenu a pris la main entre-temps : rien a effacer
+    }
+    else if (millis() >= g_connectedOverlayUntilMs && currentMode == MODE_PNG && currentPngPath == String(DEFAULT_RAW565_PATH) && !g_sdOpInProgress)
+    {
+      drawRecalboxConnectedOverlay(false);              // restaure l'image de secours seule
+      g_connectedOverlayUntilMs = 0;
     }
   }
   // Clignotement + auto-resolution de l'alerte "No wifi, No Recalbox"
