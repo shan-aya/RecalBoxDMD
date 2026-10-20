@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 # make_plaquettes_9_10.py -- plaquettes publicitaires n°9 (nouveautes firmware ESP32 + toolkit + GIF Creator, SANS le Raspberry Pi) et n°10 (version Raspberry Pi +
 # toolkit adapte). 1920x1080, FR / EN / ES, meme charte que les plaquettes 6 a 8. Tous les rendus d'ecran sont SIMULES avec les memes algorithmes que le firmware /
 # le toolkit (cartes texte : text_card.py ; logos : _fit_logo_rgb ; messages : memes regles que le firmware v357), jamais des photos.
@@ -16,7 +16,7 @@ MONO_B, MONO, BLACK, ARIAL_B, ARIAL_BI = "consolab.ttf", "consola.ttf", "ariblk.
 ORANGE, CYAN, GREEN, CREAM, DIM = (255, 100, 30), (0, 220, 255), (150, 255, 60), (245, 225, 200), (160, 130, 110)
 PANEL, PANEL_LN = (36, 19, 11), (110, 55, 30)
 W, H = 1920, 1080
-FW_VERSION = "3.57"      # a ajuster a la publication
+FW_VERSION = "3.58"      # a ajuster a la publication
 
 # ------------------------------------------------------------------------------------------------------------------------------ rendus simules
 def _tools():
