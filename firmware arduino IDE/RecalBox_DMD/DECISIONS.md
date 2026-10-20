@@ -5689,5 +5689,5 @@ av_backlog, sched_tune.
 ### Toolkit MODE 18 — cartes texte seules (2026-10-20)
 - Demande : un mode combinant 3 et 8 pour ne regenerer QUE les cartes texte. Le mode 18 prend la liste du Mode 8 (`check_missing_images_gamelist` : image referencee par le gamelist.xml mais absente), ecrit chaque carte (text_card.py, style E) directement en `.raw565` dans `<sortie>/systems/<systeme>/<A..Z|#>/` (sortie = `_final_output_dir` ou dossier temporaire, comme les modes 4/5). Cartes existantes ECRASEES, non-jeux et jeux caches exclus, rien d'autre touche (pas de rmtree).
 - Meme interface que le Mode 3 (dossier ROMs, version Recalbox, selection des systemes) ; categorie « gamelist » de l'accordeon. Fonction `regenerate_text_cards` (tool) + `_pipeline_mode_18` (GUI).
-- Limite : la liste du Mode 8 ignore les jeux dont la balise logo est VIDE (le Mode 1 leur fait aussi une carte) ; a ajouter si souhaite.
+- Comme le Mode 1 : les jeux dont la balise logo est VIDE ou absente recoivent aussi une carte (en plus de la liste du Mode 8).
 - Teste sur un gamelist factice (1 carte 8192 o dans `S/`, 1 non-jeu exclu) ; interface non testee en conditions reelles.

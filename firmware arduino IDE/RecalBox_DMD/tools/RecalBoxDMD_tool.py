@@ -8268,13 +8268,29 @@ def regenerate_text_cards(roms_root, selected_systems, profile_name, systems_out
 
     PAUSE.start(listen_keyboard=False)
     result = check_missing_images_gamelist(roms_root, selected_systems, profile_name, progress_cb=progress_cb)
-    todo = result["missing_flat"]
+    todo = list(result["missing_flat"])
+    # comme le Mode 1 (extract_system) : les jeux dont la balise logo est VIDE ou absente recoivent aussi une carte
+    tag = RECALBOX_PROFILES.get(profile_name, RECALBOX_PROFILES["10.x"])["tag"]
+    seen = {(s, n) for s, n, _ in todo}
+    for sys_name in result["systems"]:
+        try:
+            games = parse_gamelist(roms_root / sys_name / "gamelist.xml")
+        except Exception:   # noqa: BLE001
+            continue
+        for g in games:
+            pe = g.find("path")
+            stem = Path(unquote((pe.text or "") if pe is not None else "").strip()).stem
+            if not stem or (sys_name, stem) in seen:
+                continue
+            if not (g.findtext(tag) or "").strip():
+                todo.append((sys_name, stem, None))
+                seen.add((sys_name, stem))
     stats = {"listed": len(todo), "carded": 0, "nongame": 0, "errors": 0}
     if not todo:
         print("\n   Aucune image manquante : aucune carte a regenerer.")
         return stats
 
-    print(f"\n   🪧 Regeneration des cartes texte : {len(todo)} jeux (liste du Mode 8)")
+    print(f"\n   🪧 Regeneration des cartes texte : {len(todo)} jeux (liste du Mode 8 + balises logo vides, comme le Mode 1)")
     names_by_sys: dict = {}
 
     def _names(sys_name):
