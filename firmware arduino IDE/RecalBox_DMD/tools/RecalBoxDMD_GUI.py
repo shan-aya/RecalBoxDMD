@@ -10132,6 +10132,24 @@ class RetroBoxLEDGui:
                 return
             is_unc = str(roms_root).startswith("\\\\")
 
+        # 2026-10-20 -- Modes bases sur le gamelist.xml (1, 3, 18) : prevenir AVANT la conversion que le panneau « description » du DMD est affiche tel quel,
+        # dans la langue utilisee lors du scrape sous Recalbox (jamais traduit) -> a corriger (re-scrape) avant la conversion si besoin.
+        if mode in ("1", "3", "18"):
+            _lg = self.lang_var.get()
+            _t, _m = {
+                "fr": ("Langue de la description",
+                       "Le panneau « description » du DMD s'affiche dans la langue utilisée lors du scrape sous Recalbox (le texte du gamelist.xml n'est jamais traduit).\n\n"
+                       "Si cette langue n'est pas celle que vous souhaitez, relancez d'abord le scrape dans Recalbox avec la bonne langue, puis revenez ici.\n\nContinuer ?"),
+                "en": ("Description language",
+                       "The DMD « description » panel is shown in the language used when scraping in Recalbox (the gamelist.xml text is never translated).\n\n"
+                       "If that is not the language you want, re-run the scrape in Recalbox with the right language first, then come back here.\n\nContinue?"),
+                "es": ("Idioma de la descripción",
+                       "El panel « descripción » del DMD se muestra en el idioma usado al hacer el scrape en Recalbox (el texto del gamelist.xml nunca se traduce).\n\n"
+                       "Si no es el idioma deseado, repita primero el scrape en Recalbox con el idioma correcto y vuelva aquí.\n\n¿Continuar?"),
+            }.get(_lg, None) or ("Description language", "")
+            if _m and not self._themed_yesno(_t, _m):
+                return
+
         # Dossier de sortie (demandé pour Mode 4/5 afin d'éviter d'écrire dans le temp par défaut)
         self._final_output_dir = None
         if mode in ("4", "5"):
