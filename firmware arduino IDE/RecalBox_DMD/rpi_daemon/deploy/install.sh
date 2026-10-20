@@ -83,6 +83,9 @@ if MISSING="$(LD_LIBRARY_PATH="$PREFIX/lib" ldd "$PREFIX/bin/dmd_daemon" 2>/dev/
 fi
 install -m 0644 "$HERE/recalboxdmd.service" /etc/systemd/system/recalboxdmd.service
 [ -f "$HERE/README.md" ] && install -m 0644 "$HERE/README.md" "$PREFIX/README.md"
+# mise a jour depuis la page web (bouton « Mettre a jour ») : script + numero de version installee (compare a la derniere release pi-v...)
+[ -f "$HERE/dmd_update.py" ] && install -m 0755 "$HERE/dmd_update.py" "$PREFIX/bin/dmd_update.py"
+[ -f "$HERE/PI_VERSION" ] && install -m 0644 "$HERE/PI_VERSION" "$PREFIX/PI_VERSION"
 [ -f /etc/default/recalboxdmd ] || cat > /etc/default/recalboxdmd <<EOF
 # Reglages du service recalboxdmd (voir l'unite systemd)
 DMD_SD=$SD

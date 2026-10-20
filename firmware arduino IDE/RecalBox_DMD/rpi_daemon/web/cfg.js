@@ -90,7 +90,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     if (latest && now - t < 5 * 60 * 1000) { updBar(d, latest, scr, tk); return; }
     var c = new AbortController(), to = setTimeout(function () { c.abort(); }, 6000);
     of('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json', { cache: 'no-store', signal: c.signal }).then(function (r) { return r.json(); }).then(function (m) {
-      latest = String((m && m.version) || ''); scr = String((m && m.scripts) || ''); tk = String((m && m.toolkit) || '');
+      latest = String((m && (m.pi || m.version)) || ''); scr = String((m && m.scripts) || ''); tk = String((m && m.toolkit) || '');
       try { localStorage.setItem(FWK, latest); localStorage.setItem(SCK, scr); localStorage.setItem(TKK, tk); localStorage.setItem(FWT, String(now)); } catch (e) {}
       updBar(d, latest, scr, tk);
     }).catch(function () { if (latest) updBar(d, latest, scr, tk); }).then(function () { clearTimeout(to); });
