@@ -5600,3 +5600,5 @@ av_backlog, sched_tune.
 - Bug : les themes de citations du Mode 1 (Mode 15 modal) s'installaient DIRECTEMENT sur la carte (`_find_dmd_sd_root`), pas dans le dossier de travail. Sur le Pi la carte n'existe pas encore (elle est creee en fin de parcours) : le Mode 15 tombait sur une autre carte (ESP32 ou ancienne carte du Pi). Maintenant `_open_quotes_window(modal=True, dest=sd_dir)` : tout va dans le dossier de travail et part avec la copie finale (ESP32 comme Pi).
 - Mode 1 Pi : la comparaison « themes deja a jour sur la carte » est ignoree (`_choose_repo_themes(ignore_sd=True)`) : la carte va etre effacee.
 - Etiquette de reconnaissance selon la cible : `target_media_label()` = RBPIDMD (Pi) ou RECALBOXDMD (ESP32). `_list_removable_drives()` filtre aussi par cible (comme `_list_removable_drives_ex()`) ; `_find_dmd_sd_root` et la presélection du panneau de copie utilisent l'etiquette de la cible.
+
+- Nom du Pi par defaut : **rbpidmd** (meme nom que l'etiquette RBPIDMD de la partition media) ; l'ancien « dmdpi » memorise est remplace (default_hostname). Le Pi du banc d'essai deja installe s'appelle toujours dmdpi : le saisir a la main au Mode 17.

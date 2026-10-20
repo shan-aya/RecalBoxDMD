@@ -232,7 +232,7 @@ class PiWindow:
         self._entry(f, self.img_var, 44)
         tk.Button(f, text=tr["browse"], command=self._browse_img, bd=2, relief="solid", bg=self.bg_normal, fg=self.fg).grid(row=self.row, column=2, padx=6)
         self.row += 1
-        self.host_var = tk.StringVar(value=prefs.get("pi_hostname") or pi.DEFAULT_HOSTNAME)
+        self.host_var = tk.StringVar(value=pi.default_hostname(prefs.get("pi_hostname") or ""))
         self.user_var = tk.StringVar(value=prefs.get("pi_user") or pi.DEFAULT_USER)
         self._pair(f, (tr["hostname"], self.host_var, 16, ""), (tr["user"], self.user_var, 14, ""))
         self.pw_var, self.pw2_var = tk.StringVar(), tk.StringVar()
@@ -302,7 +302,7 @@ class PiWindow:
     def _build_install(self, f):
         tr = self.tr
         lp = _LAST_PI
-        self.host_var = tk.StringVar(value=(lp.get("host") + ".local") if lp.get("host") else (prefs.get("pi_host") or f"{pi.DEFAULT_HOSTNAME}.local"))
+        self.host_var = tk.StringVar(value=(lp.get("host") + ".local") if lp.get("host") else pi.default_hostname(prefs.get("pi_host") or "") + ("" if "." in pi.default_hostname(prefs.get("pi_host") or "") else ".local"))
         self._label(f, tr["host"])
         self._entry(f, self.host_var, 30)
         self.row += 1

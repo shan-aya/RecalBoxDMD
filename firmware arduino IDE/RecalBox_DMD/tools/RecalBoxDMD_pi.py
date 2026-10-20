@@ -27,7 +27,8 @@ from pathlib import Path
 
 RASPIOS_BASE = "https://downloads.raspberrypi.com/raspios_oldstable_lite_armhf/images/"   # « oldstable » = Bookworm (la serie « stable » est Trixie)
 IMAGE_FLAVOR = "bookworm"        # version validee avec le demon (NetworkManager, nmcli, custom.toml) : on ne prend PAS la derniere si elle est autre
-DEFAULT_HOSTNAME = "dmdpi"
+DEFAULT_HOSTNAME = "rbpidmd"   # meme nom que l'etiquette de la partition media (RBPIDMD) ; l'ancien « dmdpi » memorise est remplace (OLD_HOSTNAMES)
+OLD_HOSTNAMES = ("dmdpi", "dmdpi.local")
 DEFAULT_USER = "pi"
 ALLOWED_BUS = ("USB", "SD", "MMC")
 MIN_DISK_BYTES = 7 * 1000 ** 3   # une carte de 8 Go annonce ~7,9 Go
@@ -712,6 +713,11 @@ def _port_open(ip: str, port: int, timeout: float) -> bool:
             return True
     except OSError:
         return False
+
+
+def default_hostname(saved: str = "") -> str:
+    """Nom a proposer : celui memorise, sauf l'ancien nom par defaut (remplace par le nouveau)."""
+    return DEFAULT_HOSTNAME if not saved or saved.lower() in OLD_HOSTNAMES else saved
 
 
 def find_pi(host: str, user: str, password: str, log=None):
