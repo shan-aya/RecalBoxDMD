@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 # make_plaquettes_9_10.py -- plaquettes publicitaires n°9 (nouveautes firmware ESP32 + toolkit + GIF Creator, SANS le Raspberry Pi) et n°10 (version Raspberry Pi +
 # toolkit adapte). 1920x1080, FR / EN / ES, meme charte que les plaquettes 6 a 8. Tous les rendus d'ecran sont SIMULES avec les memes algorithmes que le firmware /
 # le toolkit (cartes texte : text_card.py ; logos : _fit_logo_rgb ; messages : memes regles que le firmware v357), jamais des photos.
@@ -38,15 +38,12 @@ def old_fit(img):    # ancien rendu : LANCZOS fractionnaire sur fond noir
     rs = img.resize((nw, nh), Image.LANCZOS); cv = Image.new("RGBA", (128, 32), (0, 0, 0, 255)); cv.paste(rs, ((128 - nw) // 2, (32 - nh) // 2), rs); return cv.convert("RGB")
 
 def compare_logos():
-    tool, _ = _tools(); share = r"\\RECALBOX\share\roms\atari2600\media\wheels"
+    """3 logos reels de la Recalbox (copies dans promo_assets/logos_demo) : la ou la difference entre l'ancien et le nouveau moteur se VOIT."""
+    tool, _ = _tools(); base = os.path.join(HERE, "promo_assets", "logos_demo")
     out = []
-    for pat in ("Bump*Jump*.png", "3-D*Tic*.png", "Ms. Pac-man*.png"):
-        im = load_logo(os.path.join(share, pat))
-        if im is not None: out.append((old_fit(im), tool._fit_logo_rgb(im)))
-    if not out:
-        d = os.path.join(HERE, "assets", "default_images")
-        for n in ("default_RB.png", "default_rgbdual.png", "default_rgbdual2.png"):
-            im = Image.open(os.path.join(d, n)).convert("RGBA"); out.append((old_fit(im), tool._fit_logo_rgb(im)))
+    for n in ("Final_Fantasy_Origins.png", "Demons_Crest.png", "Shougi_Meijin.png"):
+        im = Image.open(os.path.join(base, n)).convert("RGBA")
+        out.append((old_fit(im), tool._fit_logo_rgb(im)))
     return out
 
 def cards():
@@ -160,7 +157,7 @@ T9 = {
   p3_items=[("PNG REFUSÉ À TORT", "Contrôle d'intégrité faux sur un bloc annexe : image récupérée."),
             ("TEXTE D'ERREUR DEVANT L'IMAGE", "Message du serveur de scrape collé avant le PNG : nettoyé, image récupérée."),
             ("VIDÉO OU ERREUR SEULE", "Le journal dit clairement pourquoi : à re-scraper côté Recalbox.")],
-  p4="FIRMWARE %s" % FW_VERSION, p4_items=["« RecalBox connectée » 5 s puis le logo seul, plus de clignotement", "Messages plus grands, de taille identique en FR · EN · ES", "Planificateur de luminosité : 24 plages, une par heure"],
+  p4="FIRMWARE %s" % FW_VERSION, p4_items=["Planificateur de luminosité : 24 plages, une par heure", "Compte à rebours : 10 événements, noms longs défilants, case « Actif »", "Pastille « Mise à jour » et notes de version dans la barre des pages", "Accueil : « Enregistrer et redémarrer » et « Reprendre DMD »", "Aperçu météo et éphéméride fidèles au lieu choisi"],
   p4_lbl=["CONNECTÉE", "HORS LIGNE", "PAS DE WIFI"], p4_sched="LUMINOSITÉ SUR 24 H",
   p5="TOOLKIT", p5_items=["Le bouton Stop arrête vraiment la copie vers la carte", "Une popup claire en cas d'erreur grave (disque plein…)", "Plus de fenêtre « ne répond pas » pendant la détection des thèmes",
                           "Citations préparées dans le dossier de travail, sans confirmation superflue", "Image de secours (Mode 10) au nouveau moteur"],
@@ -179,7 +176,7 @@ T9 = {
   p3_items=[("PNG WRONGLY REJECTED", "Bad integrity check on an ancillary block: image recovered."),
             ("ERROR TEXT IN FRONT OF THE IMAGE", "Scrape server message glued before the PNG: cleaned, image recovered."),
             ("VIDEO OR ERROR ONLY", "The log says clearly why: to be re-scraped on the Recalbox side.")],
-  p4="FIRMWARE %s" % FW_VERSION, p4_items=["“RecalBox connected” for 5 s then the logo alone, no more blinking", "Larger messages, identical size in FR · EN · ES", "Brightness scheduler: 24 slots, one per hour"],
+  p4="FIRMWARE %s" % FW_VERSION, p4_items=["Brightness scheduler: 24 slots, one per hour", "Countdown: 10 events, long names scroll, “Active” checkbox", "“Update” badge and release notes in the page bar", "Home page: “Save and restart” and “Resume DMD”", "Weather and ephemeris preview true to the chosen location"],
   p4_lbl=["CONNECTED", "OFFLINE", "NO WIFI"], p4_sched="BRIGHTNESS OVER 24 H",
   p5="TOOLKIT", p5_items=["The Stop button really stops the copy to the card", "A clear popup on serious errors (disk full…)", "No more “not responding” window during theme detection",
                           "Quotes prepared in the working folder, no needless confirmation", "Fallback image (Mode 10) on the new engine"],
@@ -198,7 +195,7 @@ T9 = {
   p3_items=[("PNG RECHAZADO SIN MOTIVO", "Control de integridad erróneo en un bloque auxiliar: imagen recuperada."),
             ("TEXTO DE ERROR ANTES DE LA IMAGEN", "Mensaje del servidor de scrape pegado antes del PNG: limpiado, imagen recuperada."),
             ("VÍDEO O SOLO ERROR", "El registro explica claramente el motivo: a volver a scrapear en la Recalbox.")],
-  p4="FIRMWARE %s" % FW_VERSION, p4_items=["« RecalBox conectada » 5 s y luego solo el logo, sin parpadeo", "Mensajes más grandes, del mismo tamaño en FR · EN · ES", "Programador de brillo: 24 franjas, una por hora"],
+  p4="FIRMWARE %s" % FW_VERSION, p4_items=["Programador de brillo: 24 franjas, una por hora", "Cuenta atrás: 10 eventos, nombres largos con desplazamiento, casilla «Activo»", "Distintivo «Actualización» y notas de versión en la barra de páginas", "Inicio: «Guardar y reiniciar» y «Reanudar DMD»", "Vista previa del tiempo y efemérides fiel al lugar elegido"],
   p4_lbl=["CONECTADA", "SIN CONEXIÓN", "SIN WIFI"], p4_sched="BRILLO EN 24 H",
   p5="TOOLKIT", p5_items=["El botón Stop detiene de verdad la copia a la tarjeta", "Un aviso claro ante errores graves (disco lleno…)", "Se acabó la ventana «no responde» al detectar los temas",
                           "Citas preparadas en la carpeta de trabajo, sin confirmaciones de más", "Imagen de respaldo (Modo 10) con el nuevo motor"],
@@ -265,16 +262,8 @@ def build9(lang):
     # Rangee 2 : firmware (gauche) + toolkit (droite)
     y2 = top + ph + 14; h2 = 272; wl = 960; wr = full - wl - gx
     panel(d, x0, y2, wl, h2, T["p4"])
-    mw, mh = 190, 48
-    for i, key in enumerate(("connected", "offline", "nowifi")):
-        mx = x0 + 14 + i * (mw + 10)
-        d.text((mx, y2 + 34), T["p4_lbl"][i], font=F(MONO_B, 13), fill=MCOL[key])
-        bg.paste(overlay(key, lang).resize((mw, mh), Image.NEAREST), (mx, y2 + 52))
-    d.text((x0 + 14, y2 + 106), "FR · EN · ES", font=F(MONO_B, 13), fill=DIM)
-    for j, lg in enumerate(("fr", "en", "es")):
-        bg.paste(overlay("connected", lg).resize((mw, mh), Image.NEAREST), (x0 + 14 + j * (mw + 10), y2 + 124))
-    sched_graph(d, bg, x0 + 14, y2 + 182, 3 * (mw + 10) - 10, 62, T)
-    bullets(d, x0 + 14 + 3 * (mw + 10) + 24, y2 + 42, wl - 3 * (mw + 10) - 58, T["p4_items"], size=16, lead=26)
+    sched_graph(d, bg, x0 + 18, y2 + 62, 470, 188, T)
+    bullets(d, x0 + 18 + 470 + 34, y2 + 46, wl - 470 - 18 - 34 - 18, T["p4_items"], size=16, lead=24)
     panel(d, x0 + wl + gx, y2, wr, h2, T["p5"])
     bullets(d, x0 + wl + gx + 16, y2 + 44, wr - 34, T["p5_items"], size=17, lead=44)
     # Rangee 3 : GIF Creator
@@ -427,3 +416,4 @@ if __name__ == "__main__":
     for l in langs:
         if which == "9": build9(l)
         elif which == "10": build10(l)
+
