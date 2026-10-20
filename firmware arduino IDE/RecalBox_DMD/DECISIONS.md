@@ -5609,3 +5609,10 @@ av_backlog, sched_tune.
 - Popup « Erreur grave » (`_maybe_fatal_popup`) : declenchee depuis le journal sur « ERREUR INATTENDUE », Errno 28, WinError 112, « No space left », « CARTE SD INACCESSIBLE » ; une seule par traitement ; affiche la derniere ligne d'exception ; cas disque plein : espace libre du dossier de travail et de la carte.
 - Mode 1 (ESP32 et Pi) : les boutons de copie du Mode 6 sont grises des que le Mode 1 prepare tout seul (`_set_sd_copy_locked`, degriser en fin de traitement). Le Mode 15 lance par le Mode 1 travaille dans le dossier temporaire : plus de fenetre de confirmation « copie sur la SD », bouton de choix de carte grise, texte « dossier de travail ».
 - Limite connue : au Mode 1 Pi, Stop interrompt le pipeline mais pas l'ecriture de la carte deja lancee (processus administrateur separe).
+
+
+### Ecriture de carte : reprise sur « Bad file descriptor » (2026-10-20)
+- Constate au Mode 1 Pi sur la carte 64 Go : `OSError [Errno 9] Bad file descriptor` juste apres « disposition : ... » (EBADF = ERROR_INVALID_HANDLE : Windows a invalide la poignee du disque brut en plein ecrit, lecteur USB reinitialise / volume remonte). Un essai precedent avait donne `PermissionError` a 62 %. Le meme code avait reussi plusieurs fois : defaut intermittent.
+- Correctif : `_RawWriter` (RecalBoxDMD_pi.py) rouvre le disque et reecrit le bloc fautif au meme offset (EBADF, EACCES, EIO, EPERM ; 6 tentatives, attente croissante) ; la verification SHA-256 en fin d'ecriture garantit l'integrite. Teste avec pannes injectees (EBADF puis EACCES) sur un faux disque de 12 Go : verification OK.
+- Le helper administrateur journalise maintenant la trace (`trace : ...`) de toute erreur.
+- Si l'ecriture echoue quand meme au Mode 1 Pi : refaire la carte avec le Mode 16, puis copier le dossier de travail avec le panneau de copie (cible Pi).

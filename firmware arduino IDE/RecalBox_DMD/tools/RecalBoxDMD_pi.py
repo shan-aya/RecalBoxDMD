@@ -13,6 +13,7 @@
 # l'exe), dossier de l'utilisateur, ou variable RECALBOXDMD_PI_PAYLOAD. Aucun secret n'est ecrit hors de la carte / de la connexion.
 # ============================================
 import base64  # noqa: F401  (reserve)
+import errno
 import hashlib
 import json
 import lzma
@@ -434,6 +435,57 @@ def _read_exact(src, n: int) -> bytes:
     return buf
 
 
+class _RawWriter:
+    """Ecriture sequentielle sur un disque brut, avec reprise : EBADF (poignee invalidee), EACCES ou EIO pendant l'ecriture => attente, reouverture
+    du disque et reecriture du bloc fautif au meme offset (jusqu'a RETRIES fois). Constate le 2026-10-20 : « Bad file descriptor » en plein
+    ecrit (le lecteur USB / Windows invalide la poignee), puis PermissionError a 62 % lors d'un essai precedent."""
+    RETRIES = 6
+
+    def __init__(self, target: str, log=None):
+        self.target, self.log, self.f, self.pos = target, log, None, 0
+        self._open()
+
+    def _open(self):
+        self.f = open(self.target, "r+b", buffering=0)
+        self.f.seek(self.pos)
+
+    def seek(self, off: int):
+        self.pos = off
+        self.f.seek(off)
+
+    def write(self, b: bytes):
+        for attempt in range(self.RETRIES + 1):
+            try:
+                self.f.seek(self.pos)
+                self.f.write(b)
+                self.pos += len(b)
+                return
+            except OSError as e:
+                if attempt >= self.RETRIES or e.errno not in (errno.EBADF, errno.EACCES, errno.EIO, errno.EPERM):
+                    raise
+                if self.log:
+                    self.log(f"ecriture interrompue a {self.pos} ({type(e).__name__} {e.errno} winerror={getattr(e, 'winerror', None)}) : nouvelle tentative {attempt + 1}/{self.RETRIES}")
+                try:
+                    self.f.close()
+                except OSError:
+                    pass
+                time.sleep(2 + attempt * 2)
+                for _ in range(15):      # le disque peut mettre quelques secondes a reapparaitre
+                    try:
+                        self._open()
+                        break
+                    except OSError:
+                        time.sleep(2)
+                else:
+                    raise
+
+    def close(self):
+        try:
+            self.f.close()
+        except OSError:
+            pass
+
+
 def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=None, media_cap=MEDIA_CAP_BYTES) -> dict:
     """Ecrit l'image sur `target` (disque brut ou fichier pre-dimensionne) avec la disposition a 3 partitions, puis RELIT et verifie (SHA-256 des deux zones + MBR).
     progress(pct 0..100) pendant l'ecriture. Renvoie le plan (secteurs)."""
@@ -459,7 +511,8 @@ def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=N
         p = src_f.tell() if src_f is not None else 0
         return min(70, int(p * 70 / csize))
 
-    with open(target, "r+b", buffering=0) as dst:
+    dst = _RawWriter(target, log)
+    try:
         dst.seek(0)
         dst.write(mbr)
         left = lenA
@@ -486,6 +539,8 @@ def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=N
                 last = pc
                 if progress:
                     progress(pc)
+    finally:
+        dst.close()
     src.close()
     # relecture
     with open(target, "rb", buffering=0) as rd:
@@ -577,6 +632,11 @@ def helper_main(job_path: str) -> int:
         return 0
     except Exception as e:   # noqa: BLE001
         log(f"ERREUR: {type(e).__name__}: {e}")
+        try:
+            import traceback
+            log("trace : " + " | ".join(l.strip() for l in traceback.format_exc().splitlines()[-8:]))
+        except Exception:
+            pass
         done.write_text(f"ERR: {type(e).__name__}: {e}", encoding="utf-8")
         return 1
 
