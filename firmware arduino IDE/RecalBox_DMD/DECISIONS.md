@@ -5715,3 +5715,9 @@ av_backlog, sched_tune.
 - Pieges : `pkill -f` / `pgrep -f` dans une commande SSH se reconnaissent eux-memes (motif `http.serve[r]`) ; un processus lance en arriere-plan garde le canal SSH ouvert tant que ses sorties ne sont pas redirigees (sous-shell + `> /dev/null`) ; mon script d'attente cherchait `STATE_DONE` dans la commande affichee par pi_run (toujours vrai).
 - Les Pi en 3.58 n'ont pas le script : premiere montee en 3.59 par le Mode 17 (le toolkit telecharge la release `pi-v3.59`).
 - A publier (sur ordre) : push main (page d'accueil, workflow, docs), release `pi-v3.59` (`--latest=false`), puis verifier la cle `pi` du manifeste et la release « Latest » du toolkit.
+
+### PUBLIE + VALIDE par l'utilisateur (2026-10-20, fin de journee)
+- Publie : demon `pi-v3.59` (mise a jour depuis la page web ; cle `pi` du manifeste = 3.59 ; « Latest » reste sur le toolkit 12675 ; le script du Pi repond `ok:deja 3.59` contre la vraie API) et page d'accueil (sections Raspberry Pi + Jeux sans logo).
+- Valides a l'ecran par l'utilisateur : Mode 18 dans l'interface, popup de langue avant les Modes 1/3/18 et profil « 11.x-10.x », nouvelles sections de la page d'accueil.
+- Restent a tester : bouton de mise a jour du Pi sur un vrai Pi avec une release plus recente que 3.59 ; premiere montee 3.58 -> 3.59 par le Mode 17 ; Mode 1 Pi avec la charge utile telechargee depuis GitHub ; OTA firmware 3.56 -> 3.58 ; Pi 4 / 400 / CM4 / Pi 2 / Zero 2 ; ES + Visual Pinball prolonges sur le Pi ; tenue 24 h/24 ; deux vraies Recalbox avec le Pi ; cartes de capacites autres que 64 Go.
+- Fond des cartes texte : 8 % (bords haut/bas) a 30 % (centre) de la couleur de fond de la palette, filets a pleine luminosite (text_card.py l.200).
