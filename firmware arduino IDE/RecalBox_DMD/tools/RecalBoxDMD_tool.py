@@ -7357,6 +7357,12 @@ def _copy_to_drive(
                 interrupted = True
                 break
 
+            PAUSE.wait_if_paused()
+            if PAUSE.should_stop():      # bouton Stop : la copie s'arrete au fichier suivant (aucun fichier partiel : ecriture atomique)
+                print(f"   ⏹️ Arrêt demandé — copie interrompue à {copied}/{total_files} fichiers")
+                interrupted = True
+                break
+
             src_file = Path(root) / fname
             dst_file = dst_root / fname
 
@@ -7429,6 +7435,11 @@ def _copy_specific_files(
             failed.extend(rel_paths[i - 1 :])
             break
 
+        PAUSE.wait_if_paused()
+        if PAUSE.should_stop():
+            print("   ⏹️ Arrêt demandé — nouvelle tentative interrompue")
+            failed.extend(rel_paths[i - 1:])
+            break
         src_file = src / relp
         dst_file = dst_root_path / relp
         dst_file.parent.mkdir(parents=True, exist_ok=True)

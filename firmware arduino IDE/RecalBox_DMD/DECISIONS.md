@@ -5602,3 +5602,10 @@ av_backlog, sched_tune.
 - Etiquette de reconnaissance selon la cible : `target_media_label()` = RBPIDMD (Pi) ou RECALBOXDMD (ESP32). `_list_removable_drives()` filtre aussi par cible (comme `_list_removable_drives_ex()`) ; `_find_dmd_sd_root` et la presélection du panneau de copie utilisent l'etiquette de la cible.
 
 - Nom du Pi par defaut : **rbpidmd** (meme nom que l'etiquette RBPIDMD de la partition media) ; l'ancien « dmdpi » memorise est remplace (default_hostname). Le Pi du banc d'essai deja installe s'appelle toujours dmdpi : le saisir a la main au Mode 17.
+
+
+### Stop des copies, popup d'erreur grave, Mode 1 sans confusion (2026-10-20)
+- Bug : le bouton Stop n'arretait pas la copie vers la carte (`_copy_to_drive` et `_copy_specific_files` ne regardaient jamais `PAUSE`). Maintenant verification a chaque fichier (ecriture atomique : jamais de fichier partiel). Piege : `PAUSE.request_resume()` ne remet PAS l'etat STOP a RUNNING (verrou), seul `PAUSE.start()` le fait : le worker de copie du Mode 6 appelle `PAUSE.start()` au demarrage, sinon un Stop precedent annulerait la copie des le 1er fichier.
+- Popup « Erreur grave » (`_maybe_fatal_popup`) : declenchee depuis le journal sur « ERREUR INATTENDUE », Errno 28, WinError 112, « No space left », « CARTE SD INACCESSIBLE » ; une seule par traitement ; affiche la derniere ligne d'exception ; cas disque plein : espace libre du dossier de travail et de la carte.
+- Mode 1 (ESP32 et Pi) : les boutons de copie du Mode 6 sont grises des que le Mode 1 prepare tout seul (`_set_sd_copy_locked`, degriser en fin de traitement). Le Mode 15 lance par le Mode 1 travaille dans le dossier temporaire : plus de fenetre de confirmation « copie sur la SD », bouton de choix de carte grise, texte « dossier de travail ».
+- Limite connue : au Mode 1 Pi, Stop interrompt le pipeline mais pas l'ecriture de la carte deja lancee (processus administrateur separe).

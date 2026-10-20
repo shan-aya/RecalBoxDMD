@@ -978,6 +978,8 @@ def finish_card(gui, toolkit, sd_dir):
         pass
     res = toolkit._copy_to_drive(sd_dir, media + "\\", True, progress_cb=gui._progress_cb, manifest_path=manifest)
     copied, failed, interrupted = (res + (False,))[:3] if isinstance(res, tuple) else (res, [], False)
+    if toolkit.PAUSE.should_stop():
+        raise RuntimeError("copie arrêtée à la demande : la partition média est incomplète")
     if interrupted or failed:
         raise RuntimeError(f"copie incomplete ({len(failed)} fichier(s) en echec{', carte retiree ?' if interrupted else ''})")
     print(f"[Pi] {tr['w_ok']}")

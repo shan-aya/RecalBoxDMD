@@ -1497,6 +1497,10 @@ UI_TRANSLATIONS = {
         "btn_resume": "Reprise",
         "btn_skip": "Passe",
         "btn_stop": "Stop",
+        "fatal_title": "Erreur grave",
+"fatal_msg": "Le traitement s'est arrêté à cause d'une erreur :\n\n{detail}\n\nLe détail complet est dans l'onglet Logs.",
+"fatal_disk": "Le disque est plein. Libérez de la place puis relancez.\n\nDossier de travail : {work} — {free} Go libres.{card}",
+"fatal_card": "\nCarte {drive} — {cfree} Go libres.",
         "logs_details_title": "Détails / sortie",
         "language_title": "Langue",
         "mode_label": "Mode",
@@ -2000,6 +2004,7 @@ UI_TRANSLATIONS = {
         "mode15_btn_pick_sd": "Choisir la carte SD…",
         "mode15_pick_sd_title": "Racine de la carte SD du DMD",
         "mode15_intro": "Cochez les thèmes à installer ou à mettre à jour. Ils sont copiés dans widgets/quotes/<langue>/ de {dest} ; le DMD les utilise tout de suite, sans redémarrage. Un fichier modifié par vous est sauvegardé avant d'être remplacé.",
+        "mode15_intro_temp": "Cochez les thèmes à installer. Ils sont préparés dans le dossier de travail du Mode 1 (widgets/quotes/<langue>/) et copiés sur la carte avec le reste, à la fin.",
         "mode15_lang_fr": "Français", "mode15_lang_en": "English", "mode15_lang_es": "Español",
         "mode15_st_absent": "à installer", "mode15_st_ok": "à jour", "mode15_st_update": "mise à jour disponible", "mode15_st_modified": "modifié par vous",
         "mode15_btn_install": "Installer la sélection",
@@ -2076,6 +2081,10 @@ UI_TRANSLATIONS = {
         "btn_resume": "Resume",
         "btn_skip": "Skip",
         "btn_stop": "Stop",
+        "fatal_title": "Serious error",
+"fatal_msg": "Processing stopped because of an error:\n\n{detail}\n\nFull details are in the Logs tab.",
+"fatal_disk": "The disk is full. Free some space and run it again.\n\nWorking folder: {work} — {free} GB free.{card}",
+"fatal_card": "\nCard {drive} — {cfree} GB free.",
         "logs_details_title": "Details / output",
         "language_title": "Language",
         "mode_label": "Mode",
@@ -2564,6 +2573,7 @@ UI_TRANSLATIONS = {
         "mode15_btn_pick_sd": "Choose the SD card…",
         "mode15_pick_sd_title": "Root of the DMD SD card",
         "mode15_intro": "Tick the themes to install or update. They are copied to widgets/quotes/<language>/ on {dest}; the DMD uses them right away, no restart needed. A file you modified is backed up before being replaced.",
+        "mode15_intro_temp": "Tick the themes to install. They are prepared in the Mode 1 working folder (widgets/quotes/<language>/) and copied to the card with everything else at the end.",
         "mode15_lang_fr": "Français", "mode15_lang_en": "English", "mode15_lang_es": "Español",
         "mode15_st_absent": "to install", "mode15_st_ok": "up to date", "mode15_st_update": "update available", "mode15_st_modified": "modified by you",
         "mode15_btn_install": "Install the selection",
@@ -2637,6 +2647,10 @@ UI_TRANSLATIONS = {
         "btn_resume": "Reanudar",
         "btn_skip": "Saltar",
         "btn_stop": "Parar",
+        "fatal_title": "Error grave",
+"fatal_msg": "El proceso se detuvo por un error:\n\n{detail}\n\nEl detalle completo está en la pestaña Logs.",
+"fatal_disk": "El disco está lleno. Libere espacio y vuelva a ejecutarlo.\n\nCarpeta de trabajo: {work} — {free} GB libres.{card}",
+"fatal_card": "\nTarjeta {drive} — {cfree} GB libres.",
         "logs_details_title": "Detalles / salida",
         "language_title": "Idioma",
         "mode_label": "Modo",
@@ -3139,6 +3153,7 @@ UI_TRANSLATIONS = {
         "mode15_btn_pick_sd": "Elegir la tarjeta SD…",
         "mode15_pick_sd_title": "Raíz de la tarjeta SD del DMD",
         "mode15_intro": "Marque los temas que quiere instalar o actualizar. Se copian en widgets/quotes/<idioma>/ de {dest}; el DMD los usa enseguida, sin reiniciar. Un archivo modificado por usted se guarda antes de ser reemplazado.",
+        "mode15_intro_temp": "Marque los temas que quiere instalar. Se preparan en la carpeta de trabajo del Modo 1 (widgets/quotes/<idioma>/) y se copian a la tarjeta con el resto al final.",
         "mode15_lang_fr": "Français", "mode15_lang_en": "English", "mode15_lang_es": "Español",
         "mode15_st_absent": "por instalar", "mode15_st_ok": "al día", "mode15_st_update": "actualización disponible", "mode15_st_modified": "modificado por usted",
         "mode15_btn_install": "Instalar la selección",
@@ -6882,6 +6897,7 @@ class RetroBoxLEDGui:
         tools_row.pack(fill="x", pady=(8, 8))
         btns = tk.Frame(body, bg=bg)
         btns.pack(fill="x")
+        quiet = dest is not None      # lance par le Mode 1 : travail dans le dossier temporaire, aucune confirmation intermediaire
         st = {"closed": False, "busy": False, "dest": None, "manifest": None, "vars": {}}
 
         def _on_destroy(e=None) -> None:
@@ -6916,6 +6932,8 @@ class RetroBoxLEDGui:
         btn_all.pack(side="left", padx=(0, 6))
         btn_none.pack(side="left", padx=(0, 6))
         btn_pick.pack(side="left")
+        if quiet:
+            btn_pick.config(state="disabled")
 
         def _build_list() -> None:
             """(Re)construit la liste a cocher : themes regroupes par langue, etat de chacun sur la carte SD."""
@@ -6954,7 +6972,7 @@ class RetroBoxLEDGui:
         def _set_dest(dest: str, note: str = "") -> None:
             st["dest"] = dest
             _build_list()
-            _set((note + "\n\n" if note else "") + ui["mode15_intro"].format(dest=str(dest).rstrip("\\")))
+            _set((note + "\n\n" if note else "") + (ui["mode15_intro_temp"] if quiet else ui["mode15_intro"].format(dest=str(dest).rstrip("\\"))))
 
         def _pick_sd() -> None:
             from tkinter import filedialog
@@ -7006,10 +7024,11 @@ class RetroBoxLEDGui:
                 _set_dest(st["dest"], msg[0])
             except tk.TclError:
                 pass
-            try:
-                self._themed_info(ui["mode15_win_title"], "\n\n".join(msg))
-            except Exception:
-                pass
+            if not quiet:
+                try:
+                    self._themed_info(ui["mode15_win_title"], "\n\n".join(msg))
+                except Exception:
+                    pass
 
         def _install_worker(picks) -> None:
             done, failed, bak = tkmod.install_quote_themes(
@@ -8671,6 +8690,55 @@ class RetroBoxLEDGui:
         except tk.TclError:
             pass
 
+    _FATAL_PATTERNS = ("ERREUR INATTENDUE", "Errno 28", "WinError 112", "No space left", "CARTE SD INACCESSIBLE")
+
+    def _maybe_fatal_popup(self, s: str) -> None:
+        """Erreur grave vue dans le journal : une seule fenetre d'information par traitement (reinitialisee au demarrage d'un traitement)."""
+        if getattr(self, "_fatal_popup_pending", False) or not any(p in s for p in self._FATAL_PATTERNS):
+            return
+        self._fatal_popup_pending = True
+        try:
+            self.root.after(900, self._show_fatal_popup)   # laisse arriver la suite de la trace (type d'exception)
+        except Exception:
+            pass
+
+    def _show_fatal_popup(self) -> None:
+        ui = self._get_ui_t()
+        lines = [d["text"].rstrip("\n") for d in getattr(self, "_log_lines", [])[-40:]]
+        disk_full = any(("Errno 28" in l or "WinError 112" in l or "No space left" in l) for l in lines)
+        exc = [l.strip() for l in lines if re.match(r"^\s*([\w.]+)?(Error|Exception)\b.*:", l) or "Errno" in l or "WinError" in l]
+        detail = exc[-1] if exc else next((l.strip() for l in reversed(lines) if l.strip()), "?")
+        if disk_full:
+            try:
+                work = str(self.sd_dir)
+                free = f"{shutil.disk_usage(work).free / 1e9:.1f}"
+            except Exception:
+                work, free = str(getattr(self, "sd_dir", "?")), "?"
+            card = ""
+            drv = getattr(self, "_mode1_verified_sd_letter", None)
+            if drv:
+                try:
+                    card = ui["fatal_card"].format(drive=drv.rstrip("\\"), cfree=f"{shutil.disk_usage(drv.rstrip(chr(92)) + chr(92)).free / 1e9:.1f}")
+                except Exception:
+                    card = ""
+            msg = ui["fatal_disk"].format(work=work, free=free, card=card) + "\n\n" + detail
+        else:
+            msg = ui["fatal_msg"].format(detail=detail)
+        try:
+            self._themed_info(ui["fatal_title"], msg)
+        except Exception:
+            pass
+
+    def _set_sd_copy_locked(self, locked: bool) -> None:
+        """Mode 1 en cours : les boutons de copie vers la carte (Mode 6) sont grises, la copie finale est geree par le Mode 1 (ESP32 : panneau
+        revele a la fin ; Pi : copie automatique dans la partition media)."""
+        try:
+            for inst in self._mode6_instances():
+                if inst["btn"]:
+                    inst["btn"].config(state="disabled" if locked else "normal")
+        except Exception:
+            pass
+
     def _detect_log_level(self, s: str) -> str:
         """Détecte le niveau de log à partir de la chaîne.
         Cherche d'abord des emojis, puis des mots-clés."""
@@ -8698,6 +8766,7 @@ class RetroBoxLEDGui:
         level = self._detect_log_level(s)
         self._log_lines.append({"text": s, "level": level})
         self._write_log_file(s)
+        self._maybe_fatal_popup(s)
 
         ui = self._get_ui_t()
         level_filter = (
@@ -10281,6 +10350,7 @@ class RetroBoxLEDGui:
                     return
                 self._mode1_verified_sd_letter = sd_letter
 
+            self._set_sd_copy_locked(True)   # le Mode 1 prepare tout dans le dossier de travail puis copie lui-meme : boutons de copie grises
             # v118 -- themes de citations du DMD : proposition oui/non, « oui » ouvre le Mode 15 (modal, sur la carte SD verifiee ci-dessus)
             try:
                 if self._themed_yesno(ui_pre["mode1_quotes_q_title"], ui_pre["mode1_quotes_q_msg"], images=self._quotes_offer_previews()):
@@ -10464,6 +10534,10 @@ class RetroBoxLEDGui:
         finally:
             sys.stdout = old_stdout
             sys.stderr = old_stderr
+            try:
+                self.root.after(50, lambda: self._set_sd_copy_locked(False))
+            except Exception:
+                pass
             if net_root:
                 try:
                     _net_use_disconnect(net_root)
@@ -11134,6 +11208,7 @@ class RetroBoxLEDGui:
         l'onglet d'origine des que plus aucun traitement ne tournera (voir
         _poll_processing_done())."""
         was_idle = not self._is_processing()
+        self._fatal_popup_pending = False
 
         def _run() -> None:
             try:
@@ -12985,6 +13060,8 @@ class RetroBoxLEDGui:
         try:
             sys.stdout = log_writer  # type: ignore[assignment]
             sys.stderr = log_writer  # type: ignore[assignment]
+
+            self.tkmod.PAUSE.start()   # remet l'etat a RUNNING : un « Stop » precedent (etat verrouille) annulerait cette copie des le 1er fichier
 
             # Reste en mode DETERMINATE (pas indeterminate + .start()) :
             # _copy_to_drive() ci-dessous envoie une vraie progression
