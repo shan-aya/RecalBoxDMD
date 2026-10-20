@@ -52,6 +52,8 @@ def read(path: str, default: str = "") -> str:
 
 def restart_service() -> None:
     if not TEST:
+        # reset-failed : un service tombe en « failed » apres des demarrages rates en rafale (limite de demarrages de systemd) et refuserait le relancement
+        subprocess.run(["systemctl", "reset-failed", "recalboxdmd"], timeout=30)
         subprocess.run(["systemctl", "restart", "recalboxdmd"], timeout=60)
 
 
