@@ -435,6 +435,50 @@ def _read_exact(src, n: int) -> bytes:
     return buf
 
 
+import contextlib
+
+
+def existing_media(n: int):
+    """Partition MEDIA (n°3) deja presente sur la carte, lue SANS droits administrateur : {'start','size' (secteurs),'label','fs'} ou None."""
+    out = _ps(f"$p = Get-Partition -DiskNumber {n} -PartitionNumber 3 -ErrorAction SilentlyContinue; if (-not $p) {{ 'NONE'; return }}; "
+              f"$v = $p | Get-Volume -ErrorAction SilentlyContinue; [pscustomobject]@{{Offset=[int64]$p.Offset; Size=[int64]$p.Size; Label=[string]$v.FileSystemLabel; FS=[string]$v.FileSystem}} | ConvertTo-Json -Compress").strip()
+    if not out or out == "NONE":
+        return None
+    d = json.loads(out)
+    return {"start": int(d["Offset"]) // SECTOR, "size": int(d["Size"]) // SECTOR, "label": d.get("Label") or "", "fs": d.get("FS") or ""}
+
+
+@contextlib.contextmanager
+def _locked_volumes(letters, log=None):
+    """Verrouille et demonte les volumes Windows `letters` (lettres seules) pendant l'ecriture brute : Windows refuse d'ecrire dans les secteurs d'un volume monte
+    (PermissionError). Les poignees restent ouvertes pendant tout le bloc ; a la fermeture le volume redevient accessible."""
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.windll.kernel32
+    k.CreateFileW.restype = ctypes.c_void_p
+    k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p]
+    k.DeviceIoControl.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    invalid = ctypes.c_void_p(-1).value
+    handles = []
+    try:
+        for L in letters:
+            h = k.CreateFileW(rf"\\.\{L}:", 0xC0000000, 3, None, 3, 0, None)
+            if h in (None, invalid):
+                raise RuntimeError(f"impossible d'ouvrir le volume {L}: (erreur {ctypes.GetLastError()})")
+            handles.append(h)
+            ret = wintypes.DWORD(0)
+            if not k.DeviceIoControl(h, 0x00090018, None, 0, None, 0, ctypes.byref(ret), None):     # FSCTL_LOCK_VOLUME
+                raise RuntimeError(f"le volume {L}: est utilise (fermez l'Explorateur, l'antivirus ou toute fenetre ouverte sur la carte) puis reessayez")
+            k.DeviceIoControl(h, 0x00090020, None, 0, None, 0, ctypes.byref(ret), None)              # FSCTL_DISMOUNT_VOLUME
+            if log:
+                log(f"volume {L}: verrouille et demonte pour l'ecriture")
+        yield
+    finally:
+        for h in handles:
+            k.CloseHandle(h)
+
+
 class _RawWriter:
     """Ecriture sequentielle sur un disque brut, avec reprise : EBADF (poignee invalidee), EACCES ou EIO pendant l'ecriture => attente, reouverture
     du disque et reecriture du bloc fautif au meme offset (jusqu'a RETRIES fois). Constate le 2026-10-20 : « Bad file descriptor » en plein
@@ -486,7 +530,7 @@ class _RawWriter:
             pass
 
 
-def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=None, media_cap=MEDIA_CAP_BYTES) -> dict:
+def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=None, media_cap=MEDIA_CAP_BYTES, keep_media=None) -> dict:
     """Ecrit l'image sur `target` (disque brut ou fichier pre-dimensionne) avec la disposition a 3 partitions, puis RELIT et verifie (SHA-256 des deux zones + MBR).
     progress(pct 0..100) pendant l'ecriture. Renvoie le plan (secteurs)."""
     opener = (lambda p: lzma.LZMAFile(open(p, "rb"))) if img.suffix.lower() == ".xz" else (lambda p: open(p, "rb"))
@@ -500,6 +544,9 @@ def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=N
     e1, e2 = ents[0], ents[1]
     plan = plan_media_layout(total_bytes // SECTOR, e1, e2, media_cap)
     mbr = build_mbr(sec0, e1, e2, plan)
+    if keep_media and (keep_media["start"] != plan["media"][0] or keep_media["size"] != plan["media"][1]):
+        raise RuntimeError(f"la partition media existante (debut {keep_media['start']}, taille {keep_media['size']} secteurs) ne correspond pas a la disposition prevue "
+                           f"(debut {plan['media'][0]}, taille {plan['media'][1]}) : conservation impossible, relancez sans l'option « conserver la partition media »")
     lenA = e2["start"] * SECTOR - SECTOR           # de la fin du MBR au debut de la racine d'origine (bootfs compris)
     root_off = plan["root"][0] * SECTOR
     log(f"disposition : bootfs {plan['boot'][1] * SECTOR / 1e6:.0f} Mo | media {plan['media'][1] * SECTOR / 1073741824:.1f} Gio ({plan['fs']}) | rootfs a partir de {root_off / 1073741824:.1f} Gio")
@@ -665,9 +712,21 @@ def _write_card(job: dict, log) -> None:
         log("DRY-RUN : controles OK, rien n'est ecrit")
         return
     log("PCT 0")
-    log("effacement de la table de partitions")
-    _ps(f"Clear-Disk -Number {n} -RemoveData -RemoveOEM -Confirm:$false", timeout=180)
-    time.sleep(2)
+    keep = bool(job.get("keep_media"))
+    media_keep = None
+    boot_letters = []
+    if keep:
+        em = existing_media(n)
+        if not em or em["fs"] not in ("FAT32", "exFAT") or em["label"].upper() != MEDIA_LABEL:
+            raise RuntimeError(f"conservation impossible : pas de partition media « {MEDIA_LABEL} » valide sur cette carte (trouve : {em or 'aucune'})")
+        media_keep = {"start": em["start"], "size": em["size"]}
+        log(f"partition media CONSERVEE : {em['label']} {em['fs']} {em['size'] * SECTOR / 1073741824:.1f} Gio (seuls le systeme et la partition de demarrage sont reecrits)")
+        s = _ps(f"(Get-Partition -DiskNumber {n} -PartitionNumber 1 -ErrorAction SilentlyContinue).DriveLetter").strip()
+        boot_letters = [s.upper()] if re.fullmatch(r"[A-Za-z]", s or "") else []
+    else:
+        log("effacement de la table de partitions")
+        _ps(f"Clear-Disk -Number {n} -RemoveData -RemoveOEM -Confirm:$false", timeout=180)
+        time.sleep(2)
     log("ecriture de l'image (disposition a 3 partitions)")
     last_pct = [-1]
 
@@ -675,7 +734,8 @@ def _write_card(job: dict, log) -> None:
         if p != last_pct[0]:
             last_pct[0] = p
             log(f"PCT {p}")
-    plan = write_image_layout(img, rf"\\.\PhysicalDrive{n}", int(d["Size"]), log, prog)
+    with _locked_volumes(boot_letters, log):
+        plan = write_image_layout(img, rf"\\.\PhysicalDrive{n}", int(d["Size"]), log, prog, keep_media=media_keep)
     log("PCT 96")
     # --- partitions : bootfs = n°1 (FAT32 de l'image), media = n°3 (a formater : Windows ne la connait pas encore)
     _ps(f"Update-Disk -Number {n}")
@@ -696,9 +756,10 @@ def _write_card(job: dict, log) -> None:
         time.sleep(2)
     if not boot or not (Path(boot) / "cmdline.txt").is_file():
         raise RuntimeError("partition boot introuvable apres l'ecriture")
-    log(f"formatage de la partition media ({plan['fs']}, {MEDIA_LABEL})")
-    _ps(f"Get-Partition -DiskNumber {n} -PartitionNumber 3 | Format-Volume -FileSystem {plan['fs']} -NewFileSystemLabel {MEDIA_LABEL} -Confirm:$false | Out-Null", timeout=900)
-    time.sleep(2)
+    if not keep:
+        log(f"formatage de la partition media ({plan['fs']}, {MEDIA_LABEL})")
+        _ps(f"Get-Partition -DiskNumber {n} -PartitionNumber 3 | Format-Volume -FileSystem {plan['fs']} -NewFileSystemLabel {MEDIA_LABEL} -Confirm:$false | Out-Null", timeout=900)
+        time.sleep(2)
     media = None
     for _ in range(10):
         try:
@@ -711,7 +772,7 @@ def _write_card(job: dict, log) -> None:
     if not media:
         raise RuntimeError("partition media introuvable apres le formatage")
     log(f"MEDIA {media[0]}:")
-    if job.get("config_ini"):
+    if job.get("config_ini") and not keep:      # conservation : le config.ini de la carte (reglages deja faits) n'est pas touche
         (Path(media) / "config.ini").write_text(job["config_ini"].replace("\r\n", "\n"), encoding="utf-8", newline="\n")
         log("config.ini (premier demarrage) ecrit sur la partition media")
     # --- fichiers de premier demarrage sur la partition boot
