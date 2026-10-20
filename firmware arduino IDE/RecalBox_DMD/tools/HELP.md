@@ -13,7 +13,7 @@
 3. [The window at a glance](#3-the-window-at-a-glance)
 4. [First run — the easy way (Mode 1)](#4-first-run--the-easy-way-mode-1)
 5. [Mode 1 in detail](#5-mode-1-in-detail)
-6. [The Advanced tab — Modes 2 to 15](#6-the-advanced-tab--modes-2-to-15)
+6. [The Advanced tab — Modes 2 to 18](#6-the-advanced-tab--modes-2-to-15)
 7. [The Playlist tab](#7-the-playlist-tab)
 8. [Settings, Logs and Help tabs](#8-settings-logs-and-help-tabs)
 9. [Recalbox scripts (Mode 9)](#9-recalbox-scripts-mode-9)
@@ -118,7 +118,7 @@ Depending on the size of your collection this can take from a few minutes to a l
 
 ---
 
-## 6. The Advanced tab — Modes 2 to 15
+## 6. The Advanced tab — Modes 2 to 18
 
 The left column groups the modes in six collapsible categories; the centre shows the options of the chosen mode; **Mode details** explains it. Use these to redo only one part of the job.
 
@@ -130,6 +130,7 @@ The left column groups the modes in six collapsible categories; the centre shows
 | | **11 — 600 GIFs pack** | Downloads the free GIF pack into `gifs/`. |
 | **GAMELIST.XML** | **3 — Extraction** | Only extracts the marquee pictures from `gamelist.xml` (choose the ROM folder and the systems). |
 | | **8 — Missing images** | Checks which games have **no** picture and writes a report (`mode8_report_*.txt`); a second button compares that report with the working folder and the SD card (`mode8_final_report_*.csv/.txt`). |
+| | **18 — Text cards only** | Regenerates **only** the text cards (game name) for games without a picture — the Mode 8 list plus games whose logo tag is empty — straight to `.raw565` in the output folder. Existing cards are replaced, non-games excluded, nothing else is touched. |
 | **IMAGES TOOLS** | **4 — PNG/GIF → raw565** | Converts the PNG (→ `.raw565`) and GIF (→ `.raw565pack` + `.meta`) of any folder you choose. |
 | | **5 — 128×32** | Only resizes/converts pictures to 128 × 32. |
 | | **10 — Fallback image** | Chooses (or resets) the picture shown when nothing else matches. |
@@ -144,7 +145,7 @@ Each mode has its own **Choose … folder** button and its own **START** button.
 
 **Firmware update over Wi-Fi (Mode 14).** From firmware 2.44 on, the DMD updates itself from GitHub: **Mode 14** ("DMD FIRMWARE" category) looks for the DMD on the network, compares its version with the latest published one and, on "Update now", asks it to download the new version (about 2 minutes; the screen goes dark for a while and the DMD restarts several times, do not unplug the power). The DMD checks the size and SHA-256 fingerprint of the file before installing it, and goes back to the old version by itself if the new one does not start. The same update is offered by the "Update now (Wi-Fi)" button on the DMD web page. **One USB reinstall (Web Installer) is needed to move to 2.44**, because it changes how the DMD memory is split; after that, no more cable. After a firmware update, also run a Mode 9 if new Recalbox scripts are announced.
 
-**DMD on a Raspberry Pi (Modes 16 and 17).** The DMD also exists on a Raspberry Pi 3B with two P5 panels (same Recalbox scripts, same SD card content). **Mode 16** (category “RASPBERRY PI”) replaces Raspberry Pi Imager: it downloads Raspberry Pi OS Lite 32-bit (Bookworm) and checks its SHA-256, writes it to the card you choose, adds your Wi-Fi, user and SSH, and drops the DMD software on it with a *first boot* `config.ini`. Windows asks for administrator permission (the disk is written directly); only removable USB / SD media of 7 to 260 GB are offered, the card is erased after confirmation, then read back and verified. Put the card in the Pi, power it, wait 2 to 3 minutes, then run **Mode 17**: it finds the Pi on the network (`dmdpi.local`, otherwise a scan), installs or updates the software (service started at boot) and copies the DMD SD card content (incremental copy; the Pi's configuration is never overwritten). On first boot the DMD shows *Configuration page* and its address, and stays there until a valid save. Without a valid Wi-Fi the Pi opens the **RecalBox-DMD-Config** network (address 192.168.4.1) so you can set it up from a phone; the same recovery mode starts with the Recalbox scripts' `wifi_recovery` command or the physical button. The toolkit never stores passwords.
+**DMD on a Raspberry Pi (Modes 16 and 17).** The DMD also exists on a Raspberry Pi 3B with two P5 panels (same Recalbox scripts, same SD card content). **Mode 16** (category “RASPBERRY PI”) replaces Raspberry Pi Imager: it downloads Raspberry Pi OS Lite 32-bit (Bookworm) and checks its SHA-256, writes it to the card you choose, adds your Wi-Fi, user and SSH, and drops the DMD software on it with a *first boot* `config.ini`. Windows asks for administrator permission (the disk is written directly); only removable USB / SD media of 7 to 260 GB are offered, the card is erased after confirmation, then read back and verified. Put the card in the Pi, power it, wait 2 to 3 minutes, then run **Mode 17**: it finds the Pi on the network (`rbpidmd.local`, otherwise a scan), installs or updates the software (service started at boot) and copies the DMD SD card content (incremental copy; the Pi's configuration is never overwritten). On first boot the DMD shows *Configuration page* and its address, and stays there until a valid save. Without a valid Wi-Fi the Pi opens the **RecalBox-DMD-Config** network (address 192.168.4.1) so you can set it up from a phone; the same recovery mode starts with the Recalbox scripts' `wifi_recovery` command or the physical button. The toolkit never stores passwords. The DMD software for the Pi is **downloaded from GitHub** (latest published version, SHA-256 checked) when the Pi windows open; offline, the copy already on the PC is used. For a Pi, **Mode 1** chains everything (blank card → card ready to insert).
 
 **Quote themes (Mode 15).** The *Quotes* widget reads its themes from the SD card (`widgets/quotes/<language>/`). **Mode 15** downloads from GitHub 15 ready-made themes of 50 entries — famous quotes, fortune cookie, jokes, riddles and a retro-gaming quiz, each in French, English and Spanish. The window lists them by language with their state on the SD card: *to install*, *up to date*, *update available*, or *modified by you* (never pre-ticked). Tick the ones you want and press **Install the selection**: each file is checked before being written, a file you edited is first copied to `widgets/quotes/_backup/<date>/`, and nothing is ever deleted — your own themes stay untouched. The DMD uses the new themes right away, no restart. The Toolkit also tells you once, at launch, when a new revision of the pack is published. When it finishes, a window sums up what was copied (themes, SD card folder, failures, backups). **Hover** the Modes 2, 11, 13 and 15 of the *Download from GitHub* menu to see a **preview** (sample system logos, frames of pack GIFs, the Super Nintendo logo of each theme, the quote themes).
 

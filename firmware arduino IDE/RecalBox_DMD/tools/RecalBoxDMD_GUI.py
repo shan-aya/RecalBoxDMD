@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v123
 #
+# v126 - 2026-10-20 - safe-modify - RASPBERRY PI + CARTES TEXTE : (1) Modes 1 / 16 / 17 pour Raspberry Pi (assistant tout-en-un depuis une carte vierge, carte SD cible globale ESP32/Pi, etiquette RBPIDMD, nom d'hote rbpidmd) ; logiciel du DMD pour le Pi telecharge depuis GitHub (releases pi-v..., SHA-256) ; (2) MODE 18 : regenere uniquement les cartes texte (liste du Mode 8 + balises logo vides) ; (3) alerte avant conversion (Modes 1/3/18) : la description s'affiche dans la langue du scrape Recalbox ; (4) profil Recalbox « 10.x » renomme « 11.x-10.x » ; (5) panneau copie SD des Modes 3/18 plus rogne + boutons Rafraichir ; (6) Stop de la copie SD, popup d'erreur grave, boutons de copie grises pendant un mode compose.
 # v125 - 2026-10-17 - safe-modify - AVIS FIRMWARE : la phrase « faites aussi un Mode 9 (scripts Recalbox) » n'est plus ajoutee a chaque avis de firmware (les scripts ne changent pas avec chaque firmware) ; la consigne Mode 9 n'apparait plus que dans l'avis « scripts Recalbox » quand un nouveau lot est publie. Meme retrait cote pages web (Reglages, firmware v354) ; l'avis scripts de la page Reglages ne depend plus de l'avis firmware.
 # v124 - 2026-10-16 - safe-modify - AVIS DE MISE A JOUR (toolkit / firmware / scripts / themes) : tous passent par la fenetre a boutons nommes (_ask_update_choice, plus de question oui/non separee) ; lien « Notes de version » (FR/EN/ES) ouvrant le CHANGELOG GitHub et, au SURVOL, bulle avec le texte des dernieres entrees (lu en arriere-plan, interroge depuis le fil Tk) ; avis « scripts seuls » = meme fenetre, bouton OK.
 # v123 - 2026-10-15 - safe-modify - INFOBULLES D'APERCU sur les modes de la categorie « Download from GitHub » (survol, ~0,4 s) : Mode 15 = les apercus des themes de citations (les memes que la question du Mode 1), Mode 2 = 6 logos de systemes (_defaults), Mode 11 = image de 6 GIFs du pack, Mode 13 = le logo SNES de chacun des themes du paquet (liste de la fenetre des themes, Mode 12). Telechargement en arriere-plan, resultat mis en cache ; message « Chargement… » / « Apercu indisponible » fr/en/es.
@@ -1418,7 +1419,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "12572"
+TOOLKIT_RELEASE_VERSION = "12675"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
