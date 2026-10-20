@@ -113,7 +113,13 @@ else
 fi
 
 # le dossier de contenu appartient a l'utilisateur qui lance sudo (le toolkit y copie les fichiers par SFTP, sans etre root)
-if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then chown -R "$SUDO_USER":"$(id -gn "$SUDO_USER")" "$SD" 2>/dev/null || true; fi
+# (PAS sur une partition FAT32 / exFAT : chown n'y a aucun effet, l'acces vient des options de montage, et le parcours recursif de dizaines de milliers de fichiers bloquait l'installation
+# pendant des minutes sur une carte deja remplie -- constate le 2026-10-20 sur la partition media de 54 Go)
+FSTYPE="$(findmnt -no FSTYPE -T "$SD" 2>/dev/null || true)"
+case "$FSTYPE" in
+  vfat|msdos|exfat|fuseblk|ntfs*) ;;
+  *) if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then chown -R "$SUDO_USER":"$(id -gn "$SUDO_USER")" "$SD" 2>/dev/null || true; fi ;;
+esac
 
 say "Reseau (NetworkManager)"
 install -d /etc/NetworkManager/conf.d

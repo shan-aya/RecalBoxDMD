@@ -62,6 +62,9 @@ int main(int argc, char **argv) {
 #ifdef WITH_HZELLER
   rgb_matrix::RGBMatrix::Options opt = HzellerBackend::defaultOptions();
   rgb_matrix::RuntimeOptions rt = HzellerBackend::defaultRuntime();
+  bool cliSlowdown = false;
+  for (int i = 1; i < argc; i++)
+    if (!std::strncmp(argv[i], "--led-slowdown-gpio", 19)) cliSlowdown = true;
   if (!rgb_matrix::ParseOptionsFromFlags(&argc, &argv, &opt, &rt)) return 2;
 #endif
   for (int i = 1; i < argc; i++) {
@@ -99,6 +102,11 @@ int main(int argc, char **argv) {
   Backend *backend = nullptr;
 #ifdef WITH_HZELLER
   if (!noPanel) {
+    // gpio_slowdown : option de ligne de commande (--led-slowdown-gpio) > config.ini (gpio_slowdown=1..4) > defaut du modele
+    int cfgSlow = cfg.getInt("gpio_slowdown", 0);
+    if (cfgSlow >= 1 && cfgSlow <= 4 && !cliSlowdown) rt.gpio_slowdown = cfgSlow;
+    std::fprintf(stderr, "[HZ] carte : %s ; gpio_slowdown=%d (%s)\n", HzellerBackend::boardModel().c_str(), rt.gpio_slowdown,
+                 cliSlowdown ? "ligne de commande" : (cfgSlow >= 1 && cfgSlow <= 4) ? "config.ini" : "auto selon le modele");
     auto *hb = new HzellerBackend(opt, rt);
     hb->setSchedTune(cfg.getBool("sched_tune", true) && !noSchedTune);  // evite que l'affichage fige le WiFi
     backend = hb;

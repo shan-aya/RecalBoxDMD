@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <string>
 
 #include "color.h"
 
@@ -26,9 +27,34 @@ rgb_matrix::RGBMatrix::Options HzellerBackend::defaultOptions() {
   return o;
 }
 
+std::string HzellerBackend::boardModel() {
+  for (const char *p : {"/proc/device-tree/model", "/sys/firmware/devicetree/base/model"}) {
+    if (FILE *f = std::fopen(p, "r")) {
+      char buf[160] = {0};
+      size_t n = std::fread(buf, 1, sizeof(buf) - 1, f);
+      std::fclose(f);
+      buf[n] = 0;
+      if (n) return std::string(buf);  // le fichier est termine par un NUL, std::string s'arrete avant
+    }
+  }
+  return "";
+}
+
+// Ralentissement des acces GPIO selon la carte : plus le SoC est rapide, plus il faut ralentir (doc hzeller :
+// Pi 1 = 0-1, Pi 2/3/Zero 2 = 1-2, Pi 4 = 3-4). Valeurs prudentes : un slowdown trop faible = scintillement, trop
+// fort = rafraichissement plus bas. Le modele inconnu garde 2 (valeur validee sur Pi 3B).
+int HzellerBackend::defaultSlowdown(const std::string &model) {
+  auto has = [&](const char *s) { return model.find(s) != std::string::npos; };
+  if (has("Raspberry Pi 5")) return 4;
+  if (has("Raspberry Pi 4") || has("Raspberry Pi 400") || has("Compute Module 4")) return 4;
+  if (has("Raspberry Pi Zero 2") || has("Raspberry Pi 3") || has("Raspberry Pi 2")) return 2;
+  if (has("Raspberry Pi Zero") || has("Raspberry Pi Model") || has("Raspberry Pi 1")) return 1;
+  return 2;
+}
+
 rgb_matrix::RuntimeOptions HzellerBackend::defaultRuntime() {
   rgb_matrix::RuntimeOptions r;
-  r.gpio_slowdown = 2;
+  r.gpio_slowdown = defaultSlowdown(boardModel());
   // On garde les droits root : le demon lit la carte de contenu et ses fichiers apres l'init. Le passage a un
   // utilisateur dedie viendra avec le deploiement (jalon 7).
   r.drop_privileges = -1;

@@ -8258,6 +8258,68 @@ def check_missing_images_gamelist(
     }
 
 
+def regenerate_text_cards(roms_root, selected_systems, profile_name, systems_out, progress_cb=None):
+    """MODE 18 : regenere UNIQUEMENT les cartes texte (text_card.py) des jeux de la liste du Mode 8 (image referencee par le gamelist.xml mais absente
+    du disque), directement en .raw565 dans systems_out/<systeme>/<A..Z|#>/. Les cartes existantes sont ECRASEES ; les non-jeux et jeux caches sont exclus.
+    Retourne {"listed": n, "carded": n, "nongame": n, "errors": n}."""
+    import tempfile
+
+    import text_card as _tc
+
+    PAUSE.start(listen_keyboard=False)
+    result = check_missing_images_gamelist(roms_root, selected_systems, profile_name, progress_cb=progress_cb)
+    todo = result["missing_flat"]
+    stats = {"listed": len(todo), "carded": 0, "nongame": 0, "errors": 0}
+    if not todo:
+        print("\n   Aucune image manquante : aucune carte a regenerer.")
+        return stats
+
+    print(f"\n   🪧 Regeneration des cartes texte : {len(todo)} jeux (liste du Mode 8)")
+    names_by_sys: dict = {}
+
+    def _names(sys_name):
+        if sys_name not in names_by_sys:
+            m = {}
+            try:
+                for g in parse_gamelist(roms_root / sys_name / "gamelist.xml"):
+                    pe = g.find("path")
+                    if pe is None:
+                        continue
+                    stem = Path(unquote(pe.text or "").strip()).stem
+                    m[stem] = ((g.findtext("name") or "").strip(), (g.findtext("hidden") or "").strip().lower() == "true")
+            except Exception:   # noqa: BLE001
+                pass
+            names_by_sys[sys_name] = m
+        return names_by_sys[sys_name]
+
+    with tempfile.TemporaryDirectory(prefix="dmd_cards_") as tmp:
+        tmp_png = Path(tmp) / "card.png"
+        for i, (sys_name, stem, _expected) in enumerate(todo, 1):
+            PAUSE.wait_if_paused()
+            if PAUSE.should_stop() or PAUSE.should_skip():
+                break
+            gname, hidden = _names(sys_name).get(stem, ("", False))
+            if progress_cb is not None:
+                progress_cb("conversion", i, len(todo), f"{sys_name}|{stem}")
+            try:
+                if _tc.is_non_game(gname, stem, hidden):
+                    stats["nongame"] += 1
+                    continue
+                dst_dir = systems_out / sys_name
+                dst_dir.mkdir(parents=True, exist_ok=True)
+                dst = _alpha_subdir_if_needed(dst_dir / f"{sanitize_filename(stem)}.raw565")
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                _tc.make_text_card(gname or stem, tmp_png)
+                convert_png_to_raw565_only(tmp_png, dst_raw565=dst)
+                stats["carded"] += 1
+                print(f"   {i:5d}/{len(todo)} 🪧 [{sys_name}] {dst.name}")
+            except Exception as e:   # noqa: BLE001
+                stats["errors"] += 1
+                print(f"   {i:5d}/{len(todo)} ❌ [{sys_name}] {stem} — {type(e).__name__}: {e}")
+    print(f"\n   ✅ {stats['carded']} cartes regenerees, {stats['nongame']} non-jeux ignores, {stats['errors']} erreurs")
+    return stats
+
+
 def generate_missing_images_report(result: dict, sd_dir: Path) -> Path:
     """Genere un rapport texte dans sd_dir/reports/."""
     report_dir = sd_dir / "reports"

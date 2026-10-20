@@ -2036,6 +2036,7 @@ UI_TRANSLATIONS = {
         "accordion_cat_scripts": "SCRIPTS RECALBOX",
         "mode16_short_title": "MODE 16 — Préparer une carte Pi",
         "mode17_short_title": "MODE 17 — Installer sur le Pi",
+        "mode18_short_title": "MODE 18 — Cartes texte seules",
         "accordion_cat_pi": "RASPBERRY PI",
         "accordion_cat_firmware": "FIRMWARE DU DMD",
     },
@@ -2602,6 +2603,7 @@ UI_TRANSLATIONS = {
         "accordion_cat_scripts": "SCRIPTS RECALBOX",
         "mode16_short_title": "MODE 16 — Prepare a Pi card",
         "mode17_short_title": "MODE 17 — Install on the Pi",
+        "mode18_short_title": "MODE 18 — Text cards only",
         "accordion_cat_pi": "RASPBERRY PI",
         "accordion_cat_firmware": "DMD FIRMWARE",
     },
@@ -3182,6 +3184,7 @@ UI_TRANSLATIONS = {
         "accordion_cat_scripts": "SCRIPTS RECALBOX",
         "mode16_short_title": "MODO 16 — Preparar tarjeta Pi",
         "mode17_short_title": "MODO 17 — Instalar en la Pi",
+        "mode18_short_title": "MODO 18 — Solo tarjetas de texto",
         "accordion_cat_pi": "RASPBERRY PI",
         "accordion_cat_firmware": "FIRMWARE DEL DMD",
     },
@@ -5918,6 +5921,7 @@ class RetroBoxLEDGui:
                 "14": "Met à jour le firmware du DMD par Wi-Fi, directement depuis GitHub : le DMD télécharge lui-même la dernière version publiée, la vérifie (taille + SHA-256) et redémarre dessus. Si la nouvelle version ne démarre pas, il revient seul à l'ancienne. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Le DMD doit être allumé et sur le même réseau que ce PC.\n2. Cliquez sur « Démarrer » : la fenêtre cherche le DMD et compare sa version à la dernière publiée.\n3. « Mettre à jour maintenant » (environ 2 minutes, l'écran du DMD s'éteint un moment).\nPour un DMD en firmware 2.43 ou antérieur, une réinstallation USB unique avec le Web Installer est d'abord nécessaire.",
                 "16": "Prépare une carte SD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD, et une partition MÉDIA (étiquette RECALBOXDMD) lisible sous Windows pour le contenu du DMD.\n\nMarche à suivre :\n1. Insérez la carte (16 Go minimum, 32 Go conseillés) et choisissez-la dans la fenêtre.\n2. Saisissez nom, utilisateur, mot de passe et Wi-Fi.\n3. « Démarrer », puis acceptez l'autorisation administrateur de Windows.\n4. Copiez le contenu du DMD sur la partition média avec le MODE 1 (cible Raspberry Pi).\n5. Mettez la carte dans le Pi et alimentez-le : il s'installe tout seul (environ 3 à 4 minutes).",
                 "17": "Installe ou met à jour le logiciel du DMD sur un Raspberry Pi déjà démarré (SSH) et copie le contenu de la carte SD du DMD vers le Pi (copie incrémentale ; la configuration du Pi n'est jamais écrasée).\n\nMarche à suivre :\n1. Le Pi doit être allumé et sur le même réseau que ce PC.\n2. « Démarrer », saisissez le mot de passe du Pi.\n3. Ouvrez ensuite la page de configuration indiquée.",
+                "18": "Mode 18 : rÃ©gÃ©nÃ¨re UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les Ã©crit directement en .raw565 dans le dossier de sortie. Les cartes dÃ©jÃ  prÃ©sentes sont remplacÃ©es ; les non-jeux sont exclus ; rien d'autre n'est touchÃ©.\n\nMarche Ã  suivre :\n1. Â« Choisir dossier ROMs Â»\n2. Choisissez la Â« Version Recalbox Â»\n3. SÃ©lectionnez les systÃ¨mes\n4. Â« DÃ©marrer Â»",
                 "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite.",
                 "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
                 "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
@@ -5937,6 +5941,7 @@ class RetroBoxLEDGui:
                 "14": "Updates the DMD firmware over Wi-Fi, straight from GitHub: the DMD downloads the latest published version itself, verifies it (size + SHA-256) and restarts on it. If the new version does not start, it automatically goes back to the old one. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. The DMD must be on and on the same network as this PC.\n2. Click « Start »: the window looks for the DMD and compares its version with the latest published one.\n3. « Update now » (about 2 minutes, the DMD screen goes dark for a while).\nA DMD running firmware 2.43 or older first needs a one-time USB reinstall with the Web Installer.",
                 "16": "Prepares a complete SD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software, and a MEDIA partition (label RECALBOXDMD) readable from Windows for the DMD content.\n\nSteps:\n1. Insert the card (16 GB minimum, 32 GB recommended) and choose it in the window.\n2. Enter name, user, password and Wi-Fi.\n3. « Start », then accept the Windows administrator prompt.\n4. Copy the DMD content to the media partition with MODE 1 (Raspberry Pi target).\n5. Put the card in the Pi and power it: it installs itself (about 3 to 4 minutes).",
                 "17": "Installs or updates the DMD software on a Raspberry Pi that is already running (SSH) and copies the DMD SD card content to the Pi (incremental copy; the Pi configuration is never overwritten).\n\nSteps:\n1. The Pi must be on and on the same network as this PC.\n2. « Start », enter the Pi password.\n3. Then open the configuration page shown.",
+                "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. Â« Choose ROMs folder Â»\n2. Pick the Â« Recalbox version Â»\n3. Select the systems\n4. Â« Start Â»",
                 "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away.",
                 "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
                 "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
@@ -5956,6 +5961,7 @@ class RetroBoxLEDGui:
                 "14": "Actualiza el firmware del DMD por Wi-Fi, directamente desde GitHub: el DMD descarga él mismo la última versión publicada, la verifica (tamaño + SHA-256) y se reinicia con ella. Si la nueva versión no arranca, vuelve sola a la anterior. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC.\n2. Haga clic en « Iniciar »: la ventana busca el DMD y compara su versión con la última publicada.\n3. « Actualizar ahora » (unos 2 minutos, la pantalla del DMD se apaga un rato).\nUn DMD con firmware 2.43 o anterior necesita antes una reinstalación única por USB con el Web Installer.",
                 "16": "Prepara una tarjeta SD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS (etiqueta RECALBOXDMD) legible desde Windows para el contenido del DMD.\n\nPasos:\n1. Inserte la tarjeta (16 GB como mínimo, 32 GB recomendados) y elíjala en la ventana.\n2. Escriba nombre, usuario, contraseña y Wi-Fi.\n3. « Iniciar », y acepte el permiso de administrador de Windows.\n4. Copie el contenido del DMD en la partición de medios con el MODO 1 (destino Raspberry Pi).\n5. Ponga la tarjeta en la Pi y conéctela: se instala sola (unos 3 a 4 minutos).",
                 "17": "Instala o actualiza el software del DMD en una Raspberry Pi ya arrancada (SSH) y copia el contenido de la tarjeta SD del DMD a la Pi (copia incremental; la configuración de la Pi nunca se sobrescribe).\n\nPasos:\n1. La Pi debe estar encendida y en la misma red que este PC.\n2. « Iniciar », escriba la contraseña de la Pi.\n3. Abra después la página de configuración indicada.",
+                "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada mÃ¡s.\n\nPasos:\n1. Â« Elegir carpeta ROMs Â»\n2. Elija la Â« VersiÃ³n de Recalbox Â»\n3. Seleccione los sistemas\n4. Â« Iniciar Â»",
                 "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida.",
                 "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
                 "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
@@ -6005,7 +6011,7 @@ class RetroBoxLEDGui:
             self._target_rbs[_v] = (_rb, _k)
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -6269,7 +6275,7 @@ class RetroBoxLEDGui:
         # du decoupage d'image de fond par theme.
         self._accordion_categories: list[tuple[str, str, list[str]]] = [
             ("github", "accordion_cat_github", ["2", "13", "15", "11"]),
-            ("gamelist", "accordion_cat_gamelist", ["3", "8"]),
+            ("gamelist", "accordion_cat_gamelist", ["3", "8", "18"]),
             ("images", "accordion_cat_images", ["4", "5", "10"]),
             ("caches", "accordion_cat_caches", ["6", "7"]),
             ("scripts", "accordion_cat_scripts", ["9"]),
@@ -6294,6 +6300,7 @@ class RetroBoxLEDGui:
             "15": ui["mode15_short_title"],
             "16": ui["mode16_short_title"],
             "17": ui["mode17_short_title"],
+            "18": ui["mode18_short_title"],
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -7165,6 +7172,7 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["15"].config(text=ui["mode15_short_title"])
             self._mode_radios_adv["16"].config(text=ui["mode16_short_title"])
             self._mode_radios_adv["17"].config(text=ui["mode17_short_title"])
+            self._mode_radios_adv["18"].config(text=ui["mode18_short_title"])
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -7779,7 +7787,7 @@ class RetroBoxLEDGui:
             if prev_mode not in ("6", "7") and hasattr(self, "roms_path_var"):
                 self._roms_path_non67 = self.roms_path_var.get()
             self._apply_mode67_default_path()
-        elif mode in ("1", "3", "4", "5", "8") and getattr(self, "_roms_path_non67", None) is not None:
+        elif mode in ("1", "3", "4", "5", "8", "18") and getattr(self, "_roms_path_non67", None) is not None:
             # restaure le dossier ROMs/images d'avant le passage en 6/7
             # (pas pour 2/9/10/11 : chemin interne, deja fixe plus haut)
             for var_name in ("roms_path_var", "roms_path_var_adv"):
@@ -7789,7 +7797,7 @@ class RetroBoxLEDGui:
         self._prev_mode_for_path = mode
 
         # Colonne systèmes visible seulement pour modes qui en ont besoin.
-        show_sys_col = mode in ("1", "3", "4", "5", "8")
+        show_sys_col = mode in ("1", "3", "4", "5", "8", "18")
         if show_sys_col:
             try:
                 self.middle.grid()
@@ -7866,7 +7874,7 @@ class RetroBoxLEDGui:
         # Mode 3 : afficher le panneau "Version Recalbox" (partage avec le
         # Mode 1) pour choisir le profil logo/thumbnail/image avant
         # l'extraction gamelist.xml seule.
-        if mode == "3":
+        if mode in ("3", "18"):
             if hasattr(self, "_mode3_profile_frame"):
                 self._mode3_profile_frame.pack(side="bottom", fill="x", pady=(12, 0))
         else:
@@ -7945,7 +7953,7 @@ class RetroBoxLEDGui:
         Pour les autres modes (2, 6, 7, 1), le cadre garde son fond
         opaque habituel (pas de Listbox a montrer)."""
         mode = self.mode_var.get()
-        decorative_mode = mode in ("3", "4", "5", "8")
+        decorative_mode = mode in ("3", "4", "5", "8", "18")
         theme = themes.get_theme(
             getattr(self, "_current_theme_name", None) or "default"
         )
@@ -7988,7 +7996,7 @@ class RetroBoxLEDGui:
 
         mode = self.mode_var.get()
         try:
-            if mode in ("1", "3", "8"):
+            if mode in ("1", "3", "8", "18"):
                 systems = self._find_systems(roms_root)
             else:
                 # En mode 4/5, roms_root pointe le dossier "images" libre choisi par l'utilisateur.
@@ -8276,7 +8284,7 @@ class RetroBoxLEDGui:
 
         # Bug 6 : différer _on_mode_changed() pour éviter le blocage UI
         # (le scan rglob dans _maybe_autodetect_systems peut être lent)
-        if self.mode_var.get() in ("1", "3", "4", "5", "8"):
+        if self.mode_var.get() in ("1", "3", "4", "5", "8", "18"):
             self.root.after_idle(self._on_mode_changed)
         else:
             # Pour les modes 2/6/7, juste mettre à jour les textes du bouton
@@ -10145,7 +10153,7 @@ class RetroBoxLEDGui:
 
         # On construit la liste système selon le mode, pour appliquer la sélection
         # Tout / Rien / Manuel.
-        if mode in ("1", "3", "4", "5", "8"):
+        if mode in ("1", "3", "4", "5", "8", "18"):
             try:
                 systems_all = (
                     self._find_systems_images(roms_root)
@@ -10169,7 +10177,7 @@ class RetroBoxLEDGui:
                     _net_use_connect(net_root, nas_user, nas_password)
                     systems_all = (
                         self._find_systems(roms_root)
-                        if mode in ("1", "3")
+                        if mode in ("1", "3", "18")
                         else self._find_systems_images(roms_root)
                     )
                 finally:
@@ -10580,6 +10588,8 @@ class RetroBoxLEDGui:
                     self._pipeline_mode_11(toolkit, cfg)
                 elif mode == "13":
                     self._pipeline_mode_13(toolkit, cfg)
+                elif mode == "18":
+                    self._pipeline_mode_18(toolkit, cfg)
                 else:
                     print(f"Mode inconnu: {mode}")
             except Exception:
@@ -11035,6 +11045,31 @@ class RetroBoxLEDGui:
             toolkit._write_log(log_file, cfg.roms_root, grand)
 
         print("[GUI] DONE mode 3 (extract only)")
+
+    def _pipeline_mode_18(self, toolkit, cfg: GuiConfig) -> None:
+        """Mode 18 : regenere uniquement les cartes texte des jeux de la liste du Mode 8 (images manquantes), en .raw565 dans <sortie>/systems."""
+        systems_out_root = self._final_output_dir if self._final_output_dir is not None else self.sd_dir
+        systems_out = systems_out_root / "systems"
+        systems_out.mkdir(parents=True, exist_ok=True)
+        profile_name = "10.x"
+        try:
+            profile_name = self._mode1_profile_var.get()
+        except Exception:
+            pass
+        print("=" * 60)
+        print(" MODE 18 - Regeneration des cartes texte (liste du Mode 8)")
+        print("=" * 60)
+        print("Version Recalbox : " + str(profile_name))
+        print("Dossier ROMs     : " + str(cfg.roms_root))
+        print("Sortie           : " + str(systems_out))
+        toolkit.regenerate_text_cards(
+            cfg.roms_root,
+            list(cfg.systems_selected) if cfg.systems_selected else None,
+            profile_name,
+            systems_out,
+            progress_cb=self._progress_cb,
+        )
+        print("[GUI] DONE mode 18 (cartes texte)")
 
     def _pipeline_mode_4(self, toolkit, cfg: GuiConfig) -> None:
         """
@@ -13010,7 +13045,7 @@ class RetroBoxLEDGui:
         # (demande utilisateur) -- les fichiers produits y sont (systems/,
         # gifs/). Pas appele apres un Stop (_worker_main ne planifie
         # _on_pipeline_finished que sans Stop).
-        if current_mode in ("2", "3", "11", "13"):
+        if current_mode in ("2", "3", "11", "13", "18"):
             try:
                 os.startfile(str(self.sd_dir))  # type: ignore[attr-defined]
             except Exception as e:

@@ -5680,3 +5680,14 @@ av_backlog, sched_tune.
 - Verification : ESP32 v358 compile (1 849 355 o = 94 %, RAM 26 %), NON flashe ; Pi : syntaxe verifiee sous WSL, NON compile ni lance.
 
 - Cartes texte (	ext_card.py) : FOND beaucoup plus sombre (facteur 0,08..0,30 de la teinte de la palette, avant 0,35..1,0) pour que le titre se lise mieux (retour utilisateur) ; le CADRE (filets haut / bas), l'extrusion et les lettres gardent leur luminosite. Les cartes deja presentes sur une carte SD gardent l'ancien fond tant qu'on ne relance pas un Mode 1 (le dossier de travail est reconstruit a chaque fois).
+
+### Pi 4 : modele detecte, gpio_slowdown reglable (2026-10-20)
+- `HzellerBackend::boardModel()` lit `/proc/device-tree/model` ; `defaultSlowdown()` : Pi 4/400/CM4/5 -> 4, Pi 2/3/Zero 2 -> 2 (valeur validee sur Pi 3B), Pi 1/Zero -> 1, inconnu -> 2.
+- Priorite : `--led-slowdown-gpio` (ligne de commande) > `gpio_slowdown=1..4` dans config.ini > defaut du modele. Le demon journalise « [HZ] carte : <modele> ; gpio_slowdown=N (origine) ».
+- NON valide sur Pi 4 reel (aucun materiel) : les valeurs 4 viennent de la doc hzeller ; a ajuster au premier essai (config.ini suffit, pas de recompilation). Syntaxe verifiee sous WSL.
+
+### Toolkit MODE 18 — cartes texte seules (2026-10-20)
+- Demande : un mode combinant 3 et 8 pour ne regenerer QUE les cartes texte. Le mode 18 prend la liste du Mode 8 (`check_missing_images_gamelist` : image referencee par le gamelist.xml mais absente), ecrit chaque carte (text_card.py, style E) directement en `.raw565` dans `<sortie>/systems/<systeme>/<A..Z|#>/` (sortie = `_final_output_dir` ou dossier temporaire, comme les modes 4/5). Cartes existantes ECRASEES, non-jeux et jeux caches exclus, rien d'autre touche (pas de rmtree).
+- Meme interface que le Mode 3 (dossier ROMs, version Recalbox, selection des systemes) ; categorie « gamelist » de l'accordeon. Fonction `regenerate_text_cards` (tool) + `_pipeline_mode_18` (GUI).
+- Limite : la liste du Mode 8 ignore les jeux dont la balise logo est VIDE (le Mode 1 leur fait aussi une carte) ; a ajouter si souhaite.
+- Teste sur un gamelist factice (1 carte 8192 o dans `S/`, 1 non-jeu exclu) ; interface non testee en conditions reelles.
