@@ -1,8 +1,10 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v7
+# Version actuelle : v8
 #
+# v8 — 2026-10-21 — safe-modify — apply() rappelle gui._refresh_footer_logo() (apres 500 ms) quand un
+#      theme a une image de fond : le logo Shan_ayA du pied de fenetre est recompose sur le nouveau fond.
 # v7 — 2026-09-06 — safe-modify — Bug remonte par l'utilisateur (test reel
 #      post-fusion) : le tirage aleatoire de theme pouvait selectionner
 #      "default" -- jamais voulu, ce theme n'est qu'un repli/choix manuel
@@ -595,6 +597,9 @@ def apply(name: str, gui) -> None:
 
             # Slicer UNE SEULE FOIS apres affichage (pas de binding resize)
             gui.root.after(400, _slice_widgets_later, gui)
+            # v127 : le logo du pied de fenetre est recompose sur le NOUVEAU fond
+            if hasattr(gui, "_refresh_footer_logo"):
+                gui.root.after(500, gui._refresh_footer_logo)
         except Exception:
             pass
     else:

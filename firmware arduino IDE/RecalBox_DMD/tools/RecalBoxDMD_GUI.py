@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v123
+# Version actuelle : v127
 #
+# v127 - 2026-10-21 - safe-modify - PIED DE FENETRE : le texte « GUI - Shan_ayA 2026 » est remplace par le lien « Payez-moi un cafe » (FR/EN/ES, ouvre buymeacoffee.com/shan_aya ; meme etiquette silk_label, donc couleurs de theme conservees) et le logo Shan_ayA (assets/shan_aya_logo.png) est affiche a sa droite, recompose sur le fond du theme (_refresh_footer_logo, rappele par RecalBoxDMD_themes.apply). Aucun autre changement. BUILD 12775 (GUI v127 + tool v75).
 # v126 - 2026-10-20 - safe-modify - RASPBERRY PI + CARTES TEXTE : (1) Modes 1 / 16 / 17 pour Raspberry Pi (assistant tout-en-un depuis une carte vierge, carte SD cible globale ESP32/Pi, etiquette RBPIDMD, nom d'hote rbpidmd) ; logiciel du DMD pour le Pi telecharge depuis GitHub (releases pi-v..., SHA-256) ; (2) MODE 18 : regenere uniquement les cartes texte (liste du Mode 8 + balises logo vides) ; (3) alerte avant conversion (Modes 1/3/18) : la description s'affiche dans la langue du scrape Recalbox ; (4) profil Recalbox « 10.x » renomme « 11.x-10.x » ; (5) panneau copie SD des Modes 3/18 plus rogne + boutons Rafraichir ; (6) Stop de la copie SD, popup d'erreur grave, boutons de copie grises pendant un mode compose.
 # v125 - 2026-10-17 - safe-modify - AVIS FIRMWARE : la phrase « faites aussi un Mode 9 (scripts Recalbox) » n'est plus ajoutee a chaque avis de firmware (les scripts ne changent pas avec chaque firmware) ; la consigne Mode 9 n'apparait plus que dans l'avis « scripts Recalbox » quand un nouveau lot est publie. Meme retrait cote pages web (Reglages, firmware v354) ; l'avis scripts de la page Reglages ne depend plus de l'avis firmware.
 # v124 - 2026-10-16 - safe-modify - AVIS DE MISE A JOUR (toolkit / firmware / scripts / themes) : tous passent par la fenetre a boutons nommes (_ask_update_choice, plus de question oui/non separee) ; lien « Notes de version » (FR/EN/ES) ouvrant le CHANGELOG GitHub et, au SURVOL, bulle avec le texte des dernieres entrees (lu en arriere-plan, interroge depuis le fil Tk) ; avis « scripts seuls » = meme fenetre, bouton OK.
@@ -1419,7 +1420,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "12675"
+TOOLKIT_RELEASE_VERSION = "12775"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -1605,6 +1606,7 @@ UI_TRANSLATIONS = {
         "tab_playlist": "Playlist",
         "tab_params": "Paramètres",
         "tab_help": "AIDE",
+        "coffee_link": "Payez-moi un café",
         "playlist_sd_section_title": "Carte SD",
         "playlist_refresh_drives_btn": "🔄 Rafraîchir",
         "playlist_explanation_text_normal": (
@@ -2191,6 +2193,7 @@ UI_TRANSLATIONS = {
         "tab_playlist": "Playlist",
         "tab_params": "Settings",
         "tab_help": "HELP",
+        "coffee_link": "Buy me a coffee",
         "playlist_sd_section_title": "SD card",
         "playlist_refresh_drives_btn": "🔄 Refresh",
         "playlist_explanation_text_normal": (
@@ -2759,6 +2762,7 @@ UI_TRANSLATIONS = {
         "tab_playlist": "Playlist",
         "tab_params": "Configuración",
         "tab_help": "AYUDA",
+        "coffee_link": "Invítame a un café",
         "playlist_sd_section_title": "Tarjeta SD",
         "playlist_refresh_drives_btn": "🔄 Actualizar",
         "playlist_explanation_text_normal": (
@@ -3589,15 +3593,28 @@ class RetroBoxLEDGui:
         self.root.after(200, lambda t=_th: themes.apply(t, self))
         del self._chosen_theme_at_start
 
-        # Sérigraphie (bas à droite)
+        # Sérigraphie (bas à droite) : v127 -- le texte « GUI - Shan_ayA 2026 » est remplace par le lien
+        # « Payez-moi un cafe » (meme etiquette, donc memes couleurs de theme et meme epaississement de la
+        # bordure), et le logo Shan_ayA est pose a sa droite (_refresh_footer_logo).
+        self._coffee_icon_photo = self._make_coffee_icon()
         self.silk_label = tk.Label(
             self.root,
-            text="GUI - Shan_ayA 2026",
+            text=self._coffee_text(),
             bg="#F3F3F3",
             fg="black",
             font=("TkDefaultFont", 9, "bold"),
+            cursor="hand2",
+            image=self._coffee_icon_photo or "",
+            compound="left",
+            padx=4,
         )
-        self.silk_label.place(relx=1.0, rely=1.0, anchor="se", x=-102, y=-10)
+        self.silk_label.place(relx=1.0, rely=1.0, anchor="se", x=-_dpi_px(30 + 150 + 6), y=-10)
+        self.silk_label.bind("<Button-1>", lambda _e: webbrowser.open_new_tab(self._COFFEE_URL))
+        self._footer_logo_label = None
+        self._footer_logo_photo = None
+        self._footer_tip = None
+        self._attach_footer_tip(self.silk_label)
+        self.root.after(700, self._refresh_footer_logo)
 
         # Reslice l'image de fond quand l'utilisateur change d'onglet
         # (les onglets non-visibles n'ont pas encore leurs vraies dimensions)
@@ -7069,6 +7086,166 @@ class RetroBoxLEDGui:
                 pass
             self.root.wait_window(win)
 
+    _COFFEE_URL = "https://buymeacoffee.com/shan_aya"
+
+    def _coffee_text(self) -> str:
+        """Libelle du lien de soutien (pied de fenetre), dans la langue de l'interface. Le pictogramme est une
+        image (_make_coffee_icon) ; sans elle (police emoji absente), on retombe sur le caractere ☕ dans le texte."""
+        txt = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])["coffee_link"]
+        return txt if getattr(self, "_coffee_icon_photo", None) else "\u2615 " + txt
+
+    def _make_coffee_icon(self):
+        """Tasse de cafe en couleur (police Segoe UI Emoji rendue par Pillow), plus grande que le glyphe texte."""
+        try:
+            from PIL import Image, ImageDraw, ImageFont, ImageTk
+
+            font = ImageFont.truetype(r"C:\Windows\Fonts\seguiemj.ttf", 64)
+            canvas = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
+            ImageDraw.Draw(canvas).text((80, 80), "\u2615", font=font, embedded_color=True, anchor="mm")
+            box = canvas.getbbox()
+            if not box:
+                return None
+            icon = canvas.crop(box)
+            h = _dpi_px(20)
+            icon = icon.resize((max(1, int(icon.width * h / icon.height)), h), Image.LANCZOS)
+            return ImageTk.PhotoImage(icon)
+        except Exception:
+            return None
+
+    def _attach_footer_tip(self, widget) -> None:
+        """Bulle au survol (comme DMD GIF Creator) : « Payez-moi un cafe » + adresse, au-dessus du widget."""
+        def _show(_e=None):
+            self._hide_footer_tip()
+            try:
+                t = tk.Toplevel(self.root)
+                t.wm_overrideredirect(True)
+                tk.Label(t, text=self._coffee_text().replace("\u2615 ", "") + "\n" + self._COFFEE_URL.replace("https://", ""),
+                         bg="#FFFFE1", fg="black", justify="left", bd=1, relief="solid", padx=8, pady=4,
+                         font=("TkDefaultFont", 9)).pack()
+                t.update_idletasks()
+                x = widget.winfo_rootx() + widget.winfo_width() - t.winfo_width()
+                y = widget.winfo_rooty() - t.winfo_height() - 6
+                t.wm_geometry(f"+{max(8, x)}+{max(8, y)}")
+                self._footer_tip = t
+            except tk.TclError:
+                self._footer_tip = None
+
+        widget.bind("<Enter>", _show, add="+")
+        widget.bind("<Leave>", lambda _e: self._hide_footer_tip(), add="+")
+        widget.bind("<Button-1>", lambda _e: self._hide_footer_tip(), add="+")
+
+    def _hide_footer_tip(self) -> None:
+        t = getattr(self, "_footer_tip", None)
+        if t is not None:
+            try:
+                t.destroy()
+            except tk.TclError:
+                pass
+            self._footer_tip = None
+
+    def _render_window_rgb(self, w: int, h: int):
+        """Rendu (PIL RGB w x h) du contenu de la fenetre via PrintWindow : fonctionne meme si la fenetre est
+        masquee par une autre. None si indisponible (hors Windows, erreur) -> l'appelant a un repli."""
+        try:
+            import ctypes
+            from ctypes import wintypes
+            from PIL import Image
+
+            u32, g32 = ctypes.windll.user32, ctypes.windll.gdi32
+            vp = ctypes.c_void_p
+            u32.GetDC.restype, u32.GetDC.argtypes = vp, [vp]
+            u32.ReleaseDC.argtypes = [vp, vp]
+            u32.PrintWindow.argtypes = [vp, vp, wintypes.UINT]
+            g32.CreateCompatibleDC.restype, g32.CreateCompatibleDC.argtypes = vp, [vp]
+            g32.CreateCompatibleBitmap.restype, g32.CreateCompatibleBitmap.argtypes = vp, [vp, ctypes.c_int, ctypes.c_int]
+            g32.SelectObject.restype, g32.SelectObject.argtypes = vp, [vp, vp]
+            g32.DeleteObject.argtypes = [vp]
+            g32.DeleteDC.argtypes = [vp]
+            g32.GetDIBits.argtypes = [vp, vp, wintypes.UINT, wintypes.UINT, ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT]
+            hwnd = self.root.winfo_id()
+            hdc_screen = u32.GetDC(0)
+            hdc = g32.CreateCompatibleDC(hdc_screen)
+            bmp = g32.CreateCompatibleBitmap(hdc_screen, w, h)
+            old = g32.SelectObject(hdc, bmp)
+
+            class _BIH(ctypes.Structure):
+                _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG), ("biHeight", wintypes.LONG),
+                            ("biPlanes", wintypes.WORD), ("biBitCount", wintypes.WORD), ("biCompression", wintypes.DWORD),
+                            ("biSizeImage", wintypes.DWORD), ("biXPelsPerMeter", wintypes.LONG),
+                            ("biYPelsPerMeter", wintypes.LONG), ("biClrUsed", wintypes.DWORD),
+                            ("biClrImportant", wintypes.DWORD)]
+
+            try:
+                # 1 = PW_CLIENTONLY, 2 = PW_RENDERFULLCONTENT
+                if not u32.PrintWindow(hwnd, hdc, 3):
+                    return None
+                bih = _BIH(ctypes.sizeof(_BIH), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+                buf = ctypes.create_string_buffer(w * h * 4)
+                if not g32.GetDIBits(hdc, bmp, 0, h, buf, ctypes.byref(bih), 0):
+                    return None
+                img = Image.frombuffer("RGBA", (w, h), buf, "raw", "BGRA", 0, 1).convert("RGB")
+                return img if img.getbbox() else None  # tout noir = rendu rate
+            finally:
+                g32.SelectObject(hdc, old)
+                g32.DeleteObject(bmp)
+                g32.DeleteDC(hdc)
+                u32.ReleaseDC(0, hdc_screen)
+        except Exception:
+            return None
+
+    def _refresh_footer_logo(self) -> None:
+        """Logo Shan_ayA en bas a droite, compose sur l'image de fond du theme (Tk n'a pas de transparence
+        reelle sur une image de fond) : on recoupe la zone du fond sous le logo et on y colle le logo.
+        Rappele par themes.apply() apres chaque changement de theme."""
+        try:
+            from PIL import Image, ImageTk
+
+            src = getattr(self, "_footer_logo_src", None)
+            if src is None:
+                path = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "assets" / "shan_aya_logo.png"
+                src = self._footer_logo_src = Image.open(path).convert("RGBA")
+            lw = _dpi_px(146)
+            logo = src.resize((lw, max(1, int(lw * src.height / src.width))), Image.LANCZOS)
+            self.root.update_idletasks()
+            w = max(self.root.winfo_width(), 2)
+            h = max(self.root.winfo_height(), 2)
+            x1 = w - _dpi_px(30)
+            # le HAUT du logo est aligne sur le HAUT de la barre de progression (il ne depasse pas au-dessus)
+            try:
+                y0 = self.progress.winfo_rooty() - self.root.winfo_rooty()
+            except Exception:
+                y0 = h - logo.height - _dpi_px(2)
+            x0, y1 = x1 - logo.width, y0 + logo.height
+            if self._footer_logo_label is None:
+                self._footer_logo_label = tk.Label(self.root, bd=0, highlightthickness=0, cursor="hand2")
+                self._footer_logo_label.bind("<Button-1>", lambda _e: webbrowser.open_new_tab(self._COFFEE_URL))
+                self._attach_footer_tip(self._footer_logo_label)
+            base = None
+            # Fond reel sous le logo : rendu de la fenetre elle-meme (PrintWindow, independant de ce qui la
+            # recouvre a l'ecran -- une capture d'ecran copiait les fenetres voisines). Les cadres decoupent
+            # l'image de fond a leur facon : recalculer leur recoupe ne raccordait pas. Logo masque pendant le rendu.
+            try:
+                if self.root.winfo_viewable():
+                    self._footer_logo_label.place_forget()
+                    self.root.update()
+                    snap = self._render_window_rgb(w, h)
+                    if snap is not None:
+                        base = snap.crop((x0, y0, x1, y1)).convert("RGBA")
+            except Exception:
+                base = None
+            if base is None:
+                bg_img = getattr(self, "_bg_pil_img", None)
+                if bg_img is not None:
+                    base = bg_img.convert("RGBA").crop((x0, y0, x1, y1))
+                else:
+                    base = Image.new("RGBA", logo.size, self.root.cget("bg"))
+            base.alpha_composite(logo)
+            self._footer_logo_photo = ImageTk.PhotoImage(base)
+            self._footer_logo_label.configure(image=self._footer_logo_photo)
+            self._footer_logo_label.place(x=x0, y=y0)
+        except Exception:
+            pass  # decoratif : jamais bloquant
+
     def _on_language_changed(self) -> None:
         lang = self.lang_var.get()
         if lang not in ("fr", "en", "es"):
@@ -7078,6 +7255,11 @@ class RetroBoxLEDGui:
         prefs.set("language", lang)
 
         ui = self._get_ui_t()
+
+        try:
+            self.silk_label.config(text=self._coffee_text())
+        except Exception:
+            pass
 
         # Noms des onglets (Main/Logs identiques dans les 3 langues)
         try:
