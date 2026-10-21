@@ -4768,6 +4768,8 @@ static void handleWebConfigListGifDirs()
     dir.close();
   }
   json += "]";
+  // v361 -- /gifs/_boot/ (animation de demarrage) n'est pas un dossier de GIF : masque dans la liste
+  json.replace("\"_boot\",", ""); json.replace(",\"_boot\"", ""); if (json == "[\"_boot\"]") json = "[]";
   Serial.println("[WEB] lsgifdirs: " + String(n) + " dossier(s) en " + String(millis() - t0) + "ms, maxalloc=" + String(ESP.getMaxAllocHeap())); // DIAGNOSTIC TEMPORAIRE
   sendJsonBounded(json);
 }
@@ -6020,8 +6022,12 @@ static void handleWebConfigUploadFile()
       if (uploadIsBg && uploadTotalBytes >= (uploadCurName.endsWith(".col") ? 32U : 8192U)) { /* v107 : un fond fait exactement 8 192 octets */ }
       else if (uploadIsQuote && uploadTotalBytes >= 65536) { /* v100 : theme de citations limite a 64 Ko, le reste est ignore */ }
       else {
-        uploadFile.write(upload.buf, upload.currentSize);
-        uploadTotalBytes += upload.currentSize;
+        size_t wr = uploadFile.write(upload.buf, upload.currentSize);
+        if (wr != upload.currentSize) {   // v361 -- ecriture SD tronquee (carte pleine / erreur) : jusqu'ici silencieux, le fichier restait incomplet et l'envoi etait declare reussi
+          Serial.println("[WEB] Upload ECRITURE TRONQUEE " + uploadCurName + " : " + String((unsigned)wr) + "/" + String((unsigned)upload.currentSize) + " o a l'offset " + String((unsigned)uploadTotalBytes));
+          uploadErrorMsg = "ERR: ecriture SD incomplete (carte pleine ?)";
+          uploadFile.close(); uploadFile = File();
+        } else uploadTotalBytes += upload.currentSize;
       }
       delay(1);
     }

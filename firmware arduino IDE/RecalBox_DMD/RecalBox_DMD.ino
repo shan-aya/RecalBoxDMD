@@ -11763,6 +11763,7 @@ static void playBootAnimation()
   File f = SD.open(BOOT_ANIM_PATH_WEB, FILE_READ);
   if (!f) f = SD.open(BOOT_ANIM_PATH, FILE_READ);
   if (!f) { Serial.println("[BOOTANIM] " BOOT_ANIM_PATH_WEB " et " BOOT_ANIM_PATH " absents -> splash classique"); return; }
+  Serial.printf("[BOOTANIM] fichier %s, %u octets ; SD %llu/%llu octets utilises\n", f.path(), (unsigned)f.size(), (unsigned long long)SD.usedBytes(), (unsigned long long)SD.totalBytes());
   const size_t FB = 128 * 32 * 2;
   uint32_t frames = f.size() / FB;
   GFXcanvas16 *cv = (frames >= 2) ? new (std::nothrow) GFXcanvas16(128, 32) : nullptr;
@@ -11772,13 +11773,14 @@ static void playBootAnimation()
   }
   const uint32_t T_TITLE_ON = 2000, T_TITLE_OFF = 4500, T_END = 6500, FRAME_MS = 40;
   uint32_t heap0 = ESP.getFreeHeap();
-  uint32_t t0 = millis(), next = t0, idx = 0, shown = 0;
+  uint32_t t0 = millis(), next = t0, idx = 0, shown = 0, fnv = 2166136261u;
   while (millis() - t0 < T_END) {
     if ((int32_t)(millis() - next) < 0) { delay(1); continue; }
     next += FRAME_MS;
     // lecture SEQUENTIELLE : un seek par image (FatFs reparcourt la chaine de clusters depuis le debut) a fige loopTask >5 s => TASK_WDT
     if (idx == 0 && shown > 0 && !f.seek(0)) break;
     if (f.read((uint8_t*)cv->getBuffer(), FB) != FB) break;
+    if (shown < frames) { const uint8_t *pb = (const uint8_t*)cv->getBuffer(); for (size_t k = 0; k < FB; k++) { fnv ^= pb[k]; fnv *= 16777619u; } }   // empreinte du fichier relu (1er passage, avant le titre)
     uint32_t el = millis() - t0;
     if (el >= T_TITLE_ON && el < T_TITLE_OFF) bootAnimDrawTitle(*cv);
     for (int y = 0; y < 32; y++) display->drawRGBBitmap(0, y, cv->getBuffer() + y * 128, 128, 1);
@@ -11787,7 +11789,7 @@ static void playBootAnimation()
   }
   f.close(); delete cv;
   g_bootAnimPlayed = (shown > 0);
-  Serial.printf("[BOOTANIM] %u images en %u ms, heap %u -> %u\n", (unsigned)shown, (unsigned)(millis() - t0), (unsigned)heap0, (unsigned)ESP.getFreeHeap());
+  Serial.printf("[BOOTANIM] %u images affichees (fichier = %u images) en %u ms, fnv=%08x, heap %u -> %u\n", (unsigned)shown, (unsigned)frames, (unsigned)(millis() - t0), (unsigned)fnv, (unsigned)heap0, (unsigned)ESP.getFreeHeap());
 }
 
 void showSplashScreen()
