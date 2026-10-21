@@ -22,6 +22,7 @@
 // v313 - 2026-10-13 - safe-modify - QUIZ : la bonne reponse reste affichee (verte, soulignee) apres sa periode de clignotement au lieu de disparaitre sur la derniere image eteinte. FW_VERSION_NUM 312 -> 313.
 // v356 - 2026-10-18 - safe-modify - PASTILLE « MISE A JOUR » (retour utilisateur : rien sur l'accueil, le lien vers Reglages de la barre n'apparaissait pas) : quand un firmware ou un lot de scripts plus recent est publie, une pastille orange « Mise a jour » s'affiche sur le bouton « Reglages » de l'accueil et sur le lien Reglages du menu de chaque page (cfg.js, pseudo-element CSS lu dans data-updtxt : survit au changement de langue). La barre reste. FW_VERSION_NUM 355 -> 356. Test.
 // v357 - 2026-10-20 - safe-modify - MESSAGES EN SURIMPRESSION (demande utilisateur) : (1) « RecalBox connectee » = 5 s par-dessus l'image de secours puis le logo SEUL jusqu'a la prochaine instruction d'EmulationStation (plus de clignotement permanent) ; (2) tous les messages en surimpression (connectee, hors ligne, pas de wifi / ni Recalbox) en TAILLE 2 identique dans les 3 langues (taille calculee sur les 3 traductions, reduite seulement si une ligne depasse 128 px), pas de 11 px donc 11 caracteres par ligne, textes raccourcis pour tenir en 2 lignes (« Pas de wifi / ni Recalbox », « RecalBox :) / connectee »), contour noir complet + fond assombri a 30 % pour la lisibilite. FW_VERSION_NUM 356 -> 357. Test.
+// v359 - 2026-10-21 - safe-modify - BOUTON PHYSIQUE ABSENT = PLUS JAMAIS DE REDEMARRAGE : une carte SD copiee d'un DMD AVEC bouton (btn_enabled=1, appui « tres long » = redemarrer) dans un DMD SANS bouton bouclait au redemarrage (mesure en direct : la broche GPIO 21 lit HAUT ~30 s apres le demarrage puis passe BAS et y reste -> « tres long » atteint en 5 s -> action 10 -> reboot, toutes les ~35 s). Cause : la garde v333 (« broche bloquee ») n'agissait qu'apres la duree du « tres long » + 3 s, donc APRES l'action. Corrige : (1) l'action « tres long » part au RELACHEMENT, jamais pendant que la broche est tenue basse ; (2) a la declaration « broche bloquee » (ou tant que non armee), l'etat d'appui est remis a zero (un relachement tardif n'est plus pris pour un appui). (3) COUPE-BOUCLE : le dernier redemarrage vient du bouton < 5 min apres le boot -> bouton IGNORE pour tout le demarrage suivant (une broche flottante qui lit BAS pendant l'ecran « RecalBox connectee » - mesure : GPIO 21 passe bas au changement d'ecran - ne peut plus boucler). FW_VERSION_NUM 358 -> 359. Test sur DMD sans bouton.
 // v358 - 2026-10-20 - safe-modify - (1) PAGE REGLAGES : « Mode Pinball (VPX) » et « Alertes RetroAchievements d'ES » COCHES PAR DEFAUT (comme la version Pi : featVpinballDmd / featRaWindow initialises a true ; une config.ini sans la cle = actif, « =0 » desactive) ; (2) « RecalBox connectee » CLIGNOTE de nouveau pendant les 5 s d'affichage (toggle 400 ms) puis le logo reste seul (les alertes « hors ligne » / « pas de wifi » clignotaient deja 5 s). FW_VERSION_NUM 357 -> 358. Test.
 // v355 - 2026-10-17 - safe-modify - AVIS DE MISE A JOUR DANS LA BARRE DES PAGES (retour utilisateur : rien sur l'accueil pour le passage en 3.54 alors que la page Reglages l'annoncait) : la barre (cfg.js) lisait le manifeste GitHub au plus toutes les 6 h (localStorage), donc une version publiee n'etait annoncee qu'apres des heures sur toutes les pages sauf Reglages (qui interroge le manifeste a chaque chargement) ; cache ramene a 5 min. L'accueil et les autres pages utilisent bien la meme barre (verifie dans Chrome, manifeste simule). FW_VERSION_NUM 354 -> 355. Test.
 // v354 - 2026-10-17 - safe-modify - AVIS DE MISE A JOUR DU FIRMWARE (page Reglages) : la phrase « lancez le toolkit et faites un Mode 9 (scripts Recalbox) » n'est plus ajoutee a chaque avis firmware (retour utilisateur : les scripts ne sont pas mis a jour a chaque firmware) ; elle n'apparait que dans l'avis « scripts » (lot publie > lot installe), maintenant independant de l'avis firmware. Cle fw_after supprimee (FR/EN/ES). FW_VERSION_NUM 353 -> 354. Test.
@@ -5512,6 +5513,8 @@ uint8_t clockNeonR = 255, clockNeonG = 40, clockNeonB = 120; // defaults match N
 String g_bootReason = "";
 // v332 -- TOUT redemarrage logiciel passe par rbRestart(tag) : le tag survit au redemarrage (memoire RTC) et s'ajoute a boot_reason (GET /load) -> on sait QUI a redemarre le DMD, sans liaison serie
 RTC_NOINIT_ATTR char g_rtcRestartTag[28]; RTC_NOINIT_ATTR uint32_t g_rtcRestartMagic;
+RTC_NOINIT_ATTR uint32_t g_rtcBtnRestartMagic; RTC_NOINIT_ATTR uint32_t g_rtcBtnRestartUpMs;   // v359 -- coupe-boucle : redemarrage demande PAR LE BOUTON + duree de fonctionnement avant
+bool g_btnQuarantine = false;   // v359 -- vrai : le bouton est ignore pendant tout ce demarrage (le precedent s'est termine par un redemarrage du bouton < 5 min apres le boot)
 void rbRestart(const char *tag) { strlcpy(g_rtcRestartTag, tag, sizeof(g_rtcRestartTag)); g_rtcRestartMagic = 0xB007CAFEUL; delay(30); ESP.restart(); }   // v331 -- cause du dernier reset (esp_reset_reason), exposee par GET /load (boot_reason) : diagnostic SANS liaison serie
 String recalboxIP     = "";   // IP ACTIVE de la Recalbox (v316 : choisie dans recalboxIPs[])
 String  recalboxIPs[4];          // v316 -- liste des Recalbox connues (config.ini recalbox_ips=a,b,c)
@@ -11706,7 +11709,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 358
+#define FW_VERSION_NUM 359
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
@@ -12517,6 +12520,9 @@ void setup()
       default: break;
     }
     Serial.printf("[BOOT] cause du dernier reset : %s (code=%d)\n", rrName, (int)rr); g_bootReason = String(rrName) + " (code=" + String((int)rr) + ")"; if (rr == ESP_RST_SW && g_rtcRestartMagic == 0xB007CAFEUL) { g_rtcRestartTag[sizeof(g_rtcRestartTag) - 1] = 0; g_bootReason += String(" via ") + g_rtcRestartTag; } g_rtcRestartMagic = 0;
+    // v359 -- COUPE-BOUCLE : un redemarrage declenche par le bouton moins de 5 min apres le boot est tres probablement un faux appui (broche flottante) ; le bouton est alors IGNORE pour ce demarrage
+    if (rr == ESP_RST_SW && g_rtcBtnRestartMagic == 0xB77B0001UL && g_rtcBtnRestartUpMs < 300000UL) { g_btnQuarantine = true; Serial.println("[BTN] redemarrage par le bouton < 5 min apres le boot : bouton IGNORE pour ce demarrage (boucle evitee)"); }
+    g_rtcBtnRestartMagic = 0;
   }
   {
     // v244 -- emplacement OTA en cours et son etat (0=nouveau 1=a verifier 2=valide 3=invalide 4=abandonne 5=indefini)
@@ -15223,6 +15229,7 @@ static void btnRunAction(int a)
       btnPostCmd(MqttCommand::CMD_WIFI_RECOVERY);
       break;
     case 10:  // redemarrer
+      g_rtcBtnRestartMagic = 0xB77B0001UL; g_rtcBtnRestartUpMs = millis();   // v359 : lu au demarrage suivant (coupe-boucle)
       btnPostCmd(MqttCommand::CMD_REBOOT);
       break;
   }
@@ -15232,10 +15239,14 @@ static void btnRunAction(int a)
 volatile int g_btnLevel = -1; volatile unsigned long g_btnLowMs = 0; volatile bool g_btnArmed = false; volatile unsigned long g_btnLowSince = 0;
 static void pollPhysicalButton()
 {
-  if (!btnEnabled) { g_btnArmed = false; return; }
+  if (!btnEnabled || g_btnQuarantine) { g_btnArmed = false; return; }
   static bool s_init = false;
   if (!s_init) { pinMode(btnPin, INPUT_PULLUP); s_init = true; }
   const unsigned long now = millis();
+  static bool s_stable = false;          // etat anti-rebondi (true = appuye)
+  static bool s_raw = false;
+  static unsigned long s_rawSince = 0, s_pressAt = 0, s_releaseAt = 0;
+  static uint8_t s_clicks = 0;
   // v333 -- ARMEMENT : un bouton absent / une broche tenue a l'etat bas par le materiel (DMD1 rev 3.0 sans bouton : redemarrage a chaque enregistrement, action « tres long » = redemarrer) ne doit
   // JAMAIS declencher d'action. Le bouton n'est pris en compte qu'apres 1 s CONTINUE a l'etat haut (repos) ; une broche restee basse > 3 s apres un appui est declaree bloquee et desarmee jusqu'au prochain repos.
   {
@@ -15245,23 +15256,20 @@ static void pollPhysicalButton()
     if (lv == HIGH) { if (s_highSince == 0) s_highSince = now; if (!g_btnArmed && now - s_highSince >= 1000) { g_btnArmed = true; Serial.println("[BTN] arme (repos haut >= 1 s)"); } }
     else s_highSince = 0;
     if (g_btnArmed && lv == LOW && g_btnLowMs > (unsigned long)btnVLongMs + 3000UL) { g_btnArmed = false; Serial.println("[BTN] broche bloquee a l'etat bas : desarme"); }
-    if (!g_btnArmed) return;
+    // v359 -- une broche declaree bloquee (ou pas encore armee) ne laisse AUCUN appui « en cours » : sans cette remise a zero, le relachement tardif de la broche etait interprete comme la fin d'un appui tres long
+    if (!g_btnArmed) { s_stable = false; s_raw = false; s_clicks = 0; return; }
   }
-  static bool s_stable = false;          // etat anti-rebondi (true = appuye)
-  static bool s_raw = false;
-  static unsigned long s_rawSince = 0, s_pressAt = 0, s_releaseAt = 0;
-  static bool s_vlongFired = false;
-  static uint8_t s_clicks = 0;
   const bool raw = (digitalRead(btnPin) == LOW);
   if (raw != s_raw) { s_raw = raw; s_rawSince = now; }
   if (raw != s_stable && now - s_rawSince >= 30)
   {
     s_stable = raw;
-    if (s_stable) { s_pressAt = now; s_vlongFired = false; }
-    else if (!s_vlongFired)
+    if (s_stable) { s_pressAt = now; }
+    else
     {
       const unsigned long held = now - s_pressAt;
-      if (held >= (unsigned long)btnLongMs) { s_clicks = 0; btnRunAction(btnActLong); }
+      if (held >= (unsigned long)btnVLongMs) { s_clicks = 0; btnRunAction(btnActVLong); }   // v359 : au relachement (avant : des que la duree etait atteinte, broche encore basse)
+      else if (held >= (unsigned long)btnLongMs) { s_clicks = 0; btnRunAction(btnActLong); }
       else
       {
         s_clicks++;
@@ -15271,11 +15279,6 @@ static void pollPhysicalButton()
         else if (s_clicks >= 2) { s_clicks = 0; btnRunAction(btnActDouble); }
       }
     }
-  }
-  if (s_stable && !s_vlongFired && now - s_pressAt >= (unsigned long)btnVLongMs)
-  {
-    s_vlongFired = true; s_clicks = 0;
-    btnRunAction(btnActVLong);
   }
   if (!s_stable && s_clicks == 1 && now - s_releaseAt >= 350)
   {
