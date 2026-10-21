@@ -220,7 +220,7 @@ if (window.CFG_I18N) {
     if (document.getElementById('cfgCredit') || !document.body) return;
     var d = document.createElement('div'); d.id = 'cfgCredit';
     d.style.cssText = 'text-align:center;margin:16px 0 8px;font:12px "Segoe UI",Tahoma,sans-serif;opacity:.85';
-    d.innerHTML = '@Shan_ayA 2026 &middot; <a href="https://buymeacoffee.com/shan_aya" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">\u2615 <span id="cfgCoffee">' + TXT[lang()] + '</span></a>';
+    d.innerHTML = '&copy; Shan_ayA 2026 &middot; <a href="https://buymeacoffee.com/shan_aya" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">\u2615 <span id="cfgCoffee">' + TXT[lang()] + '</span></a>';
     var logo = document.querySelector('.logo-wrap');
     if (logo && logo.parentNode) logo.parentNode.insertBefore(d, logo.nextSibling); else document.body.appendChild(d);
   }
