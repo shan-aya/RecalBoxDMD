@@ -11729,6 +11729,7 @@ const char FW_VERSION_MARKER[] __attribute__((used, retain)) = {
 // v361 -- animation de demarrage (SD) : jouee des que la SD est montee (heap maximal, avant tout
 // cache/WiFi), titre dessine par-dessus. Fichier absent/illisible => splash classique inchange.
 static bool g_bootAnimPlayed = false;
+#define BOOT_ANIM_PATH_WEB "/gifs/_boot/boot_anim.raw565pack"
 #define BOOT_ANIM_PATH "/boot_anim.raw565pack"   // N images 128x32 RGB565, 8192 o chacune, a la suite (pas de .meta : cadence fixe)
 
 static void bootAnimDrawTitle(GFXcanvas16 &cv)
@@ -11758,8 +11759,10 @@ static void bootAnimDrawTitle(GFXcanvas16 &cv)
 // unique (pas de scintillement du titre). Echec d'allocation / fichier absent / lecture courte : on sort sans rien casser.
 static void playBootAnimation()
 {
-  File f = SD.open(BOOT_ANIM_PATH, FILE_READ);
-  if (!f) { Serial.println("[BOOTANIM] " BOOT_ANIM_PATH " absent -> splash classique"); return; }
+  // /gifs/_boot/ : seul emplacement atteignable par l'envoi du web config (/upload ecrit sous /gifs/<dossier>/) ; racine en second choix
+  File f = SD.open(BOOT_ANIM_PATH_WEB, FILE_READ);
+  if (!f) f = SD.open(BOOT_ANIM_PATH, FILE_READ);
+  if (!f) { Serial.println("[BOOTANIM] " BOOT_ANIM_PATH_WEB " et " BOOT_ANIM_PATH " absents -> splash classique"); return; }
   const size_t FB = 128 * 32 * 2;
   uint32_t frames = f.size() / FB;
   GFXcanvas16 *cv = (frames >= 2) ? new (std::nothrow) GFXcanvas16(128, 32) : nullptr;
