@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v361 - 2026-10-21 - safe-modify - ANIMATION DE DEMARRAGE (logo Shan_ayA) lue sur la SD (/boot_anim.raw565pack, images 128x32 RGB565 a la suite, 40 ms/image) des que la SD est montee dans setup() (heap maximal, avant caches/WiFi) : 2 s seule, 2,5 s avec le titre RecalBoxDMD/version par-dessus (duree du splash d'origine), 2 s seule. Image composee dans un canvas 8 Ko alloue puis libere (pas de scintillement), aucune autre allocation ; fichier absent/trop court/allocation impossible => splash classique inchange (retour immediat). showSplashScreen() : plus de delay(2500) si l'animation a joue. Jouee dans tous les modes (natif/VPinball/OTA/config : drapeaux lus apres). FW_VERSION_NUM 360 -> 361. A tester : heap au boot (log [BOOTANIM]) sur 10 redemarrages.
 // v296 - 2026-10-13 - safe-modify - (1) SABLE : l'ecran n'est efface que lorsqu'il est REMPLI a au moins 95 % (3 891 cellules sur 4 096 ; avant : 41 %), avec une securite si le haut est bloque (400 grains perdus d'affilee = plein) ; (2) CITATIONS : themes a COCHER au lieu d'une liste deroulante (WIDGET_QTHEME = liste de noms separes par des virgules, 6 au maximum) : aucun coche = tous, un seul = ce theme, plusieurs = tirage au hasard entre eux (cases dans la ligne du widget, page Widgets). FW_VERSION_NUM 295 -> 296. Test.
 // v297 - 2026-10-13 - safe-modify - LIQUIDE REFAIT EN 2D (retours utilisateur) : le DMD est un bac ENTIEREMENT rempli d'EAU transparente (invisible) dans lequel on a verse une QUANTITE VARIABLE D'HUILE coloree (50 a 140 particules, tiree a chaque lancement) ; une SEULE viscosite par lancement (0 = fluide, se fragmente ; 1 = visqueuse, reste en blobs et s'etire) ; l'huile, plus dense que l'eau, tombe et se regroupe au FOND ; la GRAVITE tourne quand le DMD pivote autour de son centre (delai aleatoire) : l'huile glisse le long du fond vers le cote bas, s'etire, se fragmente, fusionne, brassee par des tourbillons d'eau declenches par la bascule. Modele : particules (gravite, trainee dans l'eau, cohesion = tension superficielle, repulsion de contact, viscosite XSPH, parois) rendues par champ de densite (metaballs) seuille ; memoire : ~11,6 Ko ALLOUES sur le tas pendant le widget puis liberes (plus de RAM statique), garde-fou maxalloc. Parametres choisis par maquette hors ligne (stabilite, etirements, fragmentation). FW_VERSION_NUM 296 -> 297. Test.
 // v298 - 2026-10-13 - safe-modify - AMBIANCES + CITATIONS : (1) LIQUIDE = machine a vagues (Dolphin Wave) : nappe d'huile BLEUE (teinte tiree a chaque lancement) dans un bac d'eau invisible, modele eau peu profonde 1D (Saint-Venant) + ondelettes de surface + gouttelettes aux parois, inclinaison/vitesse variables (15 a 100 % du max) ; (2) SABLE 2 (style 7, Moving Sand Art) : reserve en zones de couleur depassant l'ecran (grille 64 lignes, 4 Ko alloues), 1 a 3 breches puis 0 a 3 nouvelles quand un cone en bouche une ; (3) CITATIONS : liste deroulante a cocher, 24 themes max (names/cand 24), la duree du widget = NOMBRE de citations (1 a 10, defaut 1) ; durees par defaut adaptees ({10,6,8,6,20,8,8,1}) + bouton Durees par defaut. FW_VERSION_NUM 297 -> 298. Test.
@@ -11710,7 +11711,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 360
+#define FW_VERSION_NUM 361
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
@@ -11725,8 +11726,71 @@ const char FW_VERSION_MARKER[] __attribute__((used, retain)) = {
   char('0' + FW_VERSION_NUM / 100), '.', char('0' + (FW_VERSION_NUM / 10) % 10), char('0' + FW_VERSION_NUM % 10), ';', 0
 };
 
+// v361 -- animation de demarrage (SD) : jouee des que la SD est montee (heap maximal, avant tout
+// cache/WiFi), titre dessine par-dessus. Fichier absent/illisible => splash classique inchange.
+static bool g_bootAnimPlayed = false;
+#define BOOT_ANIM_PATH "/boot_anim.raw565pack"   // N images 128x32 RGB565, 8192 o chacune, a la suite (pas de .meta : cadence fixe)
+
+static void bootAnimDrawTitle(GFXcanvas16 &cv)
+{
+  cv.setTextWrap(false); cv.setTextSize(1);
+  char verLine[24];
+  snprintf(verLine, sizeof(verLine), "RawEdition v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);
+  const int x1 = 31, y1 = 8, x2 = (128 - (int)strlen(verLine) * 6) / 2, y2 = 21;
+  // liseré noir (8 voisins) pour rester lisible sur les lettres argentees du logo
+  for (int dy = -1; dy <= 1; dy++)
+    for (int dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      cv.setTextColor(0x0000);
+      cv.setCursor(x1 + dx, y1 + dy); cv.print("RecalBoxDMD");
+      cv.setCursor(x2 + dx, y2 + dy); cv.print(verLine);
+    }
+  cv.setCursor(x1, y1);
+  cv.setTextColor(display->color565(255, 40, 40));   cv.print("Recal");
+  cv.setTextColor(display->color565(60, 130, 255));  cv.print("Box");
+  cv.setTextColor(display->color565(50, 220, 80));   cv.print("DMD");
+  cv.setCursor(x2, y2);
+  cv.setTextColor(display->color565(235, 235, 235)); cv.print(verLine);
+}
+
+// 0-2 s animation seule, 2-4,5 s titre par-dessus (duree du splash d'origine), 4,5-6,5 s animation seule.
+// Une seule allocation (canvas 8 Ko, liberee en sortie) faite au heap maximal ; image composee en RAM puis blit
+// unique (pas de scintillement du titre). Echec d'allocation / fichier absent / lecture courte : on sort sans rien casser.
+static void playBootAnimation()
+{
+  File f = SD.open(BOOT_ANIM_PATH, FILE_READ);
+  if (!f) { Serial.println("[BOOTANIM] " BOOT_ANIM_PATH " absent -> splash classique"); return; }
+  const size_t FB = 128 * 32 * 2;
+  uint32_t frames = f.size() / FB;
+  GFXcanvas16 *cv = (frames >= 2) ? new (std::nothrow) GFXcanvas16(128, 32) : nullptr;
+  if (!cv || !cv->getBuffer()) {
+    Serial.println("[BOOTANIM] fichier trop court ou allocation impossible -> splash classique");
+    delete cv; f.close(); return;
+  }
+  const uint32_t T_TITLE_ON = 2000, T_TITLE_OFF = 4500, T_END = 6500, FRAME_MS = 40;
+  uint32_t heap0 = ESP.getFreeHeap();
+  uint32_t t0 = millis(), next = t0, idx = 0, shown = 0;
+  while (millis() - t0 < T_END) {
+    if ((int32_t)(millis() - next) < 0) { delay(1); continue; }
+    next += FRAME_MS;
+    if (!f.seek((uint32_t)idx * FB) || f.read((uint8_t*)cv->getBuffer(), FB) != FB) break;
+    uint32_t el = millis() - t0;
+    if (el >= T_TITLE_ON && el < T_TITLE_OFF) bootAnimDrawTitle(*cv);
+    for (int y = 0; y < 32; y++) display->drawRGBBitmap(0, y, cv->getBuffer() + y * 128, 128, 1);
+    idx = (idx + 1) % frames; shown++;
+  }
+  f.close(); delete cv;
+  g_bootAnimPlayed = (shown > 0);
+  Serial.printf("[BOOTANIM] %u images en %u ms, heap %u -> %u\n", (unsigned)shown, (unsigned)(millis() - t0), (unsigned)heap0, (unsigned)ESP.getFreeHeap());
+}
+
 void showSplashScreen()
 {
+  if (g_bootAnimPlayed && showInfo) {   // le titre vient d'etre montre par l'animation : juste le log, puis ecran vide comme avant
+    Serial.printf("[BOOT] firmware RawEdition v%d.%02d (build interne v%d, marqueur binaire %.4s)%s\n", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100, FW_VERSION_NUM, FW_VERSION_MARKER + 12, recalboxNativeMode ? " -- MODE RECALBOX NATIF" : "");
+    display->clearScreen();
+    return;
+  }
   display->clearScreen();
   display->setTextWrap(false);
   display->setTextSize(1);
@@ -11757,7 +11821,7 @@ void showSplashScreen()
   display->setTextColor(white);
   display->print(verLine);
 
-  delay(2500);
+  if (!g_bootAnimPlayed) delay(2500);   // v361 -- deja montre pendant l'animation de demarrage
   // En boot silencieux (info=0) le titre reste affiche, le sablier se dessine
   // par-dessus (cf bootHourglassTick()) jusqu'a la fin du boot WiFi/NTP.
   if (showInfo) display->clearScreen();
@@ -12590,6 +12654,7 @@ void setup()
     showMessage("SD ERROR","NO CARD",display->color565(255,0,0));
     while(1){delay(100);yield();}
   }
+  playBootAnimation();   // v361 -- des que la SD est montee (heap maximal) ; sans fichier, aucun effet
 
   // Partie C (plan cache_master_gifs) -- renomme l'etiquette de volume FAT
   // en "RecalBoxDMD" si elle ne correspond pas deja (carte deplacee
