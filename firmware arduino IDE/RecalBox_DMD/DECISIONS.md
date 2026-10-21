@@ -5721,3 +5721,9 @@ av_backlog, sched_tune.
 - Valides a l'ecran par l'utilisateur : Mode 18 dans l'interface, popup de langue avant les Modes 1/3/18 et profil « 11.x-10.x », nouvelles sections de la page d'accueil.
 - Restent a tester : bouton de mise a jour du Pi sur un vrai Pi avec une release plus recente que 3.59 ; premiere montee 3.58 -> 3.59 par le Mode 17 ; Mode 1 Pi avec la charge utile telechargee depuis GitHub ; OTA firmware 3.56 -> 3.58 ; Pi 4 / 400 / CM4 / Pi 2 / Zero 2 ; ES + Visual Pinball prolonges sur le Pi ; tenue 24 h/24 ; deux vraies Recalbox avec le Pi ; cartes de capacites autres que 64 Go.
 - Fond des cartes texte : 8 % (bords haut/bas) a 30 % (centre) de la couleur de fond de la palette, filets a pleine luminosite (text_card.py l.200).
+
+### TEST 3 VALIDE (2026-10-20 soir) : Mode 1 Pi avec la charge utile telechargee depuis GitHub
+- Carte SanDisk 32 Go ecrite par le toolkit (3 partitions : boot 512 Mo, media 23,6 Go FAT32 RBPIDMD, racine 1,9 Go) ; charge utile `pi-v3.59` telechargee depuis GitHub a l'ouverture de la fenetre (SHA-256 verifie), deposee dans `recalboxdmd/` de la partition boot (binaire identique a la release, PI_VERSION, dmd_update.py, GITHUB_TAG) ; custom.toml (hostname rbpidmd, utilisateur pi, SSH, Wi-Fi, FR) et firstrun.sh en place.
+- Premier demarrage valide par l'utilisateur : redemarrage automatique puis page de configuration affichee sur le DMD.
+- Constat : la partition media ne contenait que config.ini (aucune copie de logos pendant ~2 min apres l'ecriture) ; l'utilisateur n'a pas signale d'anomalie. Le journal de la tache elevee est supprime a la fin (pi_jobs) : pas de trace du message final.
+- Capacite 32 Go validee en plus du 64 Go.
