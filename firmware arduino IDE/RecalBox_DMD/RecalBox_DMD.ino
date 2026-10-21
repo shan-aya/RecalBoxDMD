@@ -11773,11 +11773,14 @@ static void playBootAnimation()
   while (millis() - t0 < T_END) {
     if ((int32_t)(millis() - next) < 0) { delay(1); continue; }
     next += FRAME_MS;
-    if (!f.seek((uint32_t)idx * FB) || f.read((uint8_t*)cv->getBuffer(), FB) != FB) break;
+    // lecture SEQUENTIELLE : un seek par image (FatFs reparcourt la chaine de clusters depuis le debut) a fige loopTask >5 s => TASK_WDT
+    if (idx == 0 && shown > 0 && !f.seek(0)) break;
+    if (f.read((uint8_t*)cv->getBuffer(), FB) != FB) break;
     uint32_t el = millis() - t0;
     if (el >= T_TITLE_ON && el < T_TITLE_OFF) bootAnimDrawTitle(*cv);
     for (int y = 0; y < 32; y++) display->drawRGBBitmap(0, y, cv->getBuffer() + y * 128, 128, 1);
     idx = (idx + 1) % frames; shown++;
+    delay(1);   // cede toujours la main a IDLE0 (watchdog), meme si une image prend plus de 40 ms
   }
   f.close(); delete cv;
   g_bootAnimPlayed = (shown > 0);
