@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v369 - 2026-10-22 - safe-modify - SABLE 2 (retour utilisateur sur la v368 : « pyramide tres reguliere et toujours pas de strates » : le melange venait de la physique, des grains de strates differentes arrivant en meme temps a la breche) : la COULEUR d'un grain est decidee au passage de la breche, par bande selon le nombre de grains deja passes (hauteur du cone ~ sqrt(grains)) -> couches fines successives en chevrons ; colonnes collantes (pente plus raide) pour des cones irreguliers ; effondrement sans derive laterale (la reserve garde ses strates). FW_VERSION_NUM 368 -> 369. Test.
 // v368 - 2026-10-22 - safe-modify - SABLE 2 : rendu de la vraie machine a sable (photos fournies) : STRATES FINES a 4 tons (principal 3-7 rangees, contraste 2-4, melange et teinte claire en liseres de 1-2) au lieu de 2 grosses bandes, eau plus calme (moins de brassage lateral : les strates restent lisibles et suivent les pentes des cones au lieu d'une mosaique). FW_VERSION_NUM 367 -> 368. Test.
 // v367 - 2026-10-22 - safe-modify - ANIMATIONS DE DEMARRAGE SAISONNIERES (boot_seasons.h) : Halloween 15/10-02/11, Noel 10/12-26/12, Nouvel An 27/12-03/01, Saint-Valentin 07/02-14/02, Paques (dimanche -7 j / +1 j, date calculee) ; hors fenetre ou fichier absent/invalide = animation par defaut. Le DMD n'a pas d'horloge au demarrage : date memorisee dans config.ini (last_date, au plus 1 ecriture/jour, bootDateTrack apres NTP puis toutes les 10 min). Telechargement (mode mise a jour g_otaForce=3) du defaut + des fetes en cours ou a moins de 21 jours, en UNE session ; echec silencieux (plus d'alerte rouge), 2 essais PAR JOUR (boot_anim_tryday ; panne de courant : le DMD demarre avant la box). Routes : GET /boot-season?d=AAAAMMJJ (quelle fete, quels fichiers : essais), GET /boot-anim?s=<fete>. Essais DMD1 (serveur local) : 1461 jours 2026-2029 = 0 ecart vs une implementation Python independante ; defaut+Halloween puis defaut+Paques telecharges (masques 0x03 / 0x21) et lus (empreintes e5c87ee1 / 57a3a741) ; serveur inaccessible = 2 essais puis arret, sans boucle ; essais remis a zero le jour suivant. FW_VERSION_NUM 366 -> 367.
 //
@@ -11736,7 +11737,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 368
+#define FW_VERSION_NUM 369
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13922,8 +13923,13 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   uint16_t col[5]; col[0] = 0;
   int SY = 37, ng = 1, xgs[GMAX], blk[GMAX], quiet = 0, nMoves = 0; bool dead[GMAX], lifted = false; unsigned frame = 0, hold = 0;
   unsigned long cycleT0 = 0, liftT = 0; bool cycleOpen = true;
+  unsigned gcnt[GMAX] = {0}; int cbase = 0;   // v369 : grains passes par chaque breche (la couleur d'un grain est decidee a la breche)
   uint8_t bandCol[200], hgt[128], near[128], hp[128], slideP[128]; bool isGap[128]; float curPh = 0, curSp = 0.03f;   // v306 : irregularite : probabilite de glissement PAR COLONNE (sable plus ou moins collant) et courant lateral lent dans l'eau
   auto dr = [&](int x, int gy, int c) { if (gy >= 32) display->drawPixel(x, gy - 32, c ? col[c] : 0); };
+  auto coneCol = [&](int xg) -> int {   // v369 : couche de couleur suivante du cone de CETTE breche : la hauteur d'un cone croit comme sqrt(grains) -> bandes fines et regulieres qui suivent la pente (chevrons)
+    int k = 0; for (int j = 0; j < ng; j++) if (xgs[j] == xg) { k = j; break; }
+    int lv = cbase + (int)sqrtf((float)(gcnt[k]++)); if (lv > 199) lv = 199; return bandCol[lv];
+  };
   auto recomputeNear = [&]() {   // breche ACTIVE la plus proche de chaque colonne (255 = aucune)
     for (int x = 0; x < W; x++) { int b = 255, bd = 999; for (int k = 0; k < ng; k++) if (!dead[k]) { const int dd = abs(x - xgs[k]); if (dd < bd) { bd = dd; b = k; } } near[x] = (uint8_t)b; }
   };
@@ -13958,6 +13964,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     }
     { const float q1 = random(0, 628) / 100.0f, q2 = random(0, 628) / 100.0f; for (int x = 0; x < W; x++) slideP[x] = (uint8_t)(25 + 60 * (0.5f + 0.25f * sinf(x * 0.06f + q1) + 0.25f * sinf(x * 0.17f + q2))); }
     curPh = random(0, 628) / 100.0f; curSp = random(15, 40) / 1000.0f;
+    for (int j = 0; j < GMAX; j++) gcnt[j] = 0; cbase = (int)random(0, 60);
     ng = 0; lifted = false; quiet = 0; hold = 0; cycleT0 = millis(); addGaps(1);
     const int extra = (int)random(0, 3);   // de 1 a 3 breches au depart
     addGaps(extra);
@@ -13988,7 +13995,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
         if (x < 0 || x >= W || near[x] != k || hgt[x] == 0 || random(0, 100) >= 40) continue;
         const int xt = x + s, ty = SY - hgt[x];
         if (xt == xgs[k]) {   // dans la breche : il tombe
-          if (get(xt, SY) == 0) { const int c = get(x, ty); put(x, ty, 0); dr(x, ty, 0); put(xt, SY, c); dr(xt, SY, c); hgt[x]--; nMoves++; }
+          if (get(xt, SY) == 0) { const int c = coneCol(xt); put(x, ty, 0); dr(x, ty, 0); put(xt, SY, c); dr(xt, SY, c); hgt[x]--; nMoves++; }
         } else if (hgt[x] > hgt[xt] && SY - hgt[xt] - 1 >= 0) {
           const int c = get(x, ty), ny = SY - hgt[xt] - 1;
           put(x, ty, 0); dr(x, ty, 0); put(xt, ny, c); dr(xt, ny, c); hgt[x]--; hgt[xt]++; nMoves++;
@@ -14010,17 +14017,18 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
           const int dd = random(0, 2) ? 1 : -1; bool moved = false;
           for (int k = 0; k < 2 && !moved; k++) {
             const int tx = x + (k ? -dd : dd);
-            if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && (!cross || isGap[tx])) { nx = tx; moved = true; }
+            if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && (!cross || isGap[tx]) && (lifted || slideP[x] >= 50 || ny + 2 >= GH || get(tx, y + 2) == 0)) { nx = tx; moved = true; }   // v369 : colonne collante = pente plus raide (cones irreguliers)
           }
           if (!moved) continue;
           { const int dxs = nx - x; for (int r = 0; r < 4; r++) {   // le grain peut continuer a rouler sur la pente (eboulis, pente irreguliere)
               if (random(0, 100) >= 30) break; const int tx2 = nx + dxs; if (tx2 < 0 || tx2 >= W || ny + 1 >= GH || get(nx, ny + 1) == 0 || get(tx2, ny + 1) != 0) break; nx = tx2; ny++; } }
         } else if (water) {   // chute libre dans l'eau : vitesse reduite et balancement lateral (le grain « plane » en descendant)
           if (random(0, 100) >= 60) continue;
-          { const int r = random(0, 100); int dir = 0; if (r < 12) dir = random(0, 2) ? 1 : -1; else if (r < 12 + (int)(18 * fabsf(cur))) dir = cur > 0 ? 1 : -1;
+          { const int r = random(0, 100); int dir = 0; if (lifted) dir = 0; else if (r < 12) dir = random(0, 2) ? 1 : -1; else if (r < 12 + (int)(18 * fabsf(cur))) dir = cur > 0 ? 1 : -1;
             if (dir) { const int tx = x + dir; if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && get(tx, y) == 0 && (!cross || isGap[tx])) nx = tx; } }
         }
-        put(x, y, 0); dr(x, y, 0); put(nx, ny, c); dr(nx, ny, c); nMoves++;
+        const int c2 = (!lifted && y == SY - 1 && isGap[x]) ? coneCol(x) : c;   // v369 : passage de la breche = recoloration
+        put(x, y, 0); dr(x, y, 0); put(nx, ny, c2); dr(nx, ny, c2); nMoves++;
       }
     }
     if (lifted) {   // 3) nivellement : le grain de sommet d'une colonne DESCEND la pente (jusqu'au minimum local, 48 colonnes max) si la chute est >= 2 : les pyramides se resorbent, le sable s'etale en paysage plein
