@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v377 - 2026-10-22 - safe-modify - LIQUIDE DANS UN BAC (ambiance 5) : le liquide est maintenant pose dans un BAC (sol + deux parois) sur une barre triangulaire dont la pointe est au centre bas de la dalle ; le bac BASCULE autour de ce pivot a l'inclinaison MAXIMALE du type (plafonnee a 16 deg), vitesse de bascule tiree au hasard a chaque bascule, courte pause aleatoire en bout de course ; le liquide reste horizontal a l'ecran, sa surface et l'impact sur les parois restent visibles ; memes 6 types, meme physique (repere du bac), gouttelettes lancees depuis les parois. Rendu par rotation inverse de chaque pixel. FW_VERSION_NUM 376 -> 377. Test.
 // v376 - 2026-10-22 - safe-modify - SABLE 2 (retour : cote pyramidal encore tres present) : GLISSEMENT DE STRATE : un grain LOURD au sommet d'une colonne, pose sur un grain LEGER (poids par couleur et par breche), entraine avec probabilite 12 %/image une plaque de 1 a 3 grains qui descend la pente (sens de plus forte chute vers le creux le plus proche, 40 colonnes max, la plaque ne depasse pas la moitie de la chute) en gardant l'ordre des couleurs : les sommets s'ecretent la ou des couches lourdes reposent sur des legeres. FW_VERSION_NUM 375 -> 376. Test.
 // v375 - 2026-10-22 - safe-modify - SABLE 2 : DUREE DE VIE ALEATOIRE des breches (300 a 1200 images, 10 a 40 s environ) en plus du bouchage par le cone ; a chaque breche terminee, 0 a 3 NOUVELLES breches (emplacement reutilise, 6 ACTIVES AU MAXIMUM, courant et poids retires au hasard) ; au moins une breche tant qu'il reste du sable. FW_VERSION_NUM 374 -> 375. Test.
 // v374 - 2026-10-22 - safe-modify - SABLE 2 (retour : le courant qui varie pendant une descente repartit les grains legers de chaque cote du cone = pyramides) : le courant de chaque breche est CONSTANT, meme sens et meme force (50 a 100 %) pendant toute l'existence de la breche, sens different d'une breche a l'autre. FW_VERSION_NUM 373 -> 374. Test.
@@ -11744,7 +11745,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 376
+#define FW_VERSION_NUM 377
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13744,116 +13745,141 @@ static const LiquidType LQT[6] = {
   {"mercure",       {215, 225, 235}, 0.001f,  0.010f, 0.010f,   1.20f,   8, 12,     100, 300,                 0, 20,       8, 13,      true}};
 static bool decoAmbLiquid(unsigned long durMs, bool preview)
 {
-  const int W = 128, H = 32, SUB = 6, ND = 10;
-  // v339 -- tableaux sur le TAS pendant le widget seulement (3 Ko de statique permanent en moins : au-dela de ~90 Ko de statique l'envoi TCP du serveur web echoue, DECISIONS.md 3.20)
-  struct LiqBuf { float h[W], hn[W], q[W - 1], r[W], rv[W]; int16_t topq[W]; float dpx[ND], dpy[ND], dvx[ND], dvy[ND]; bool dal[ND]; int16_t dox[ND], doy[ND]; };
+  // v377 -- LIQUIDE DANS UN BAC : le bac (sol + deux parois) est pose sur une barre triangulaire dont la pointe est au centre bas de la dalle ; il BASCULE autour de ce pivot,
+  // toujours a l'inclinaison maximale du type de liquide, a une vitesse tiree au hasard a chaque bascule. Le liquide (meme physique qu'avant, dans le repere du bac) reste
+  // horizontal a l'ecran ; sa surface et l'impact sur les parois restent visibles. Rendu par inversion : chaque pixel de l'ecran est converti dans le repere du bac.
+  const int W = 128, H = 32, NW = 112, SUB = 6, ND = 10;
+  const float PX = 64.0f, PY = 26.5f, FL = 2.0f, WT = 2.0f, WH = 42.0f;
+  struct LiqBuf { float h[NW], hn[NW], q[NW - 1], r[NW], rv[NW], sf[NW]; float dpx[ND], dpy[ND], dvx[ND], dvy[ND]; bool dal[ND]; };
   LiqBuf *lb = (LiqBuf *)malloc(sizeof(LiqBuf));
   if (!lb) { Serial.println("[DECO] liquide : tas insuffisant, widget saute"); return true; }
-  struct LiqFree { void *p; ~LiqFree() { free(p); } } lbFree = { lb };   // liberation automatique a TOUTE sortie de la fonction
-  float (&h)[W] = lb->h; float (&hn)[W] = lb->hn; float (&q)[W - 1] = lb->q; float (&r)[W] = lb->r; float (&rv)[W] = lb->rv; int16_t (&topq)[W] = lb->topq;
-  float (&dpx)[ND] = lb->dpx; float (&dpy)[ND] = lb->dpy; float (&dvx)[ND] = lb->dvx; float (&dvy)[ND] = lb->dvy; bool (&dal)[ND] = lb->dal; int16_t (&dox)[ND] = lb->dox; int16_t (&doy)[ND] = lb->doy;
+  struct LiqFree { void *p; ~LiqFree() { free(p); } } lbFree = { lb };
+  float (&h)[NW] = lb->h; float (&hn)[NW] = lb->hn; float (&q)[NW - 1] = lb->q; float (&r)[NW] = lb->r; float (&rv)[NW] = lb->rv; float (&sf)[NW] = lb->sf;
+  float (&dpx)[ND] = lb->dpx; float (&dpy)[ND] = lb->dpy; float (&dvx)[ND] = lb->dvx; float (&dvy)[ND] = lb->dvy; bool (&dal)[ND] = lb->dal;
   static int s_lastLq = -1;
   int ti; do { ti = (int)random(0, 6); } while (ti == s_lastLq); s_lastLq = ti;
   const LiquidType &L = LQT[ti];
-  const float jit = random(85, 120) / 100.0f;                         // petite variation de viscosite d'un lancement a l'autre, pour un meme type
-  const float hm = (float)random(L.dMin, L.dMax + 1);                 // quantite de liquide : profondeur moyenne de la nappe (px)
-  const float amp = random(L.ampMin * 10, L.ampMax * 10 + 1) / 10.0f * (float)M_PI / 180.0f;   // inclinaison maximale de ce type
+  const float jit = random(85, 120) / 100.0f;
+  const float hm = (float)random(L.dMin, L.dMax + 1);
+  float ampDeg = random(L.ampMin * 10, L.ampMax * 10 + 1) / 10.0f; if (ampDeg > 16.0f) ampDeg = 16.0f;
+  const float amp = ampDeg * (float)M_PI / 180.0f;
   const float dt = 1.0f / SUB, g = 0.40f, drag = L.drag * jit, nu = L.nu * jit, rdamp = L.rdamp, rk = 0.30f, rexc = L.rexc;
-  uint8_t oc[3] = {L.rgb[0], L.rgb[1], L.rgb[2]}; if (decoAmbCol[5][0] >= 0) { oc[0] = (decoAmbCol[5][0] >> 16) & 255; oc[1] = (decoAmbCol[5][0] >> 8) & 255; oc[2] = decoAmbCol[5][0] & 255; }   // v311 : couleur choisie (la physique du type reste)
-  Serial.println(String("[DECO] liquide : ") + L.name + ", profondeur " + String(hm, 0) + " px, inclinaison max " + String(amp * 57.2958f, 1) + " deg, heap=" + String(ESP.getFreeHeap()));
-  for (int i = 0; i < W; i++) { h[i] = hm; r[i] = 0; rv[i] = 0; topq[i] = H * 8; }
-  for (int i = 0; i < W - 1; i++) q[i] = 0;
-  for (int i = 0; i < ND; i++) { dal[i] = false; dox[i] = -1; }
+  uint8_t oc[3] = {L.rgb[0], L.rgb[1], L.rgb[2]};
+  if (decoAmbCol[5][0] >= 0) { oc[0] = (decoAmbCol[5][0] >> 16) & 255; oc[1] = (decoAmbCol[5][0] >> 8) & 255; oc[2] = decoAmbCol[5][0] & 255; }
+  Serial.println(String("[DECO] liquide (bac) : ") + L.name + ", profondeur " + String(hm, 0) + " px, bascule max " + String(ampDeg, 1) + " deg, heap=" + String(ESP.getFreeHeap()));
+  for (int i = 0; i < NW; i++) { h[i] = hm; r[i] = 0; rv[i] = 0; sf[i] = hm; }
+  for (int i = 0; i < NW - 1; i++) q[i] = 0;
+  for (int i = 0; i < ND; i++) dal[i] = false;
   display->clearScreen();
-  float th = 0, tgt = amp, spd = 0.01f; int hold = 0, cdL = 0, cdR = 0;
-  auto pix = [&](int x, int y) -> uint16_t {   // couleur d'un pixel selon la surface de la colonne
-    const int nt = topq[x]; if (nt >= H * 8) return 0;
-    const float top = nt / 8.0f; const int ys = (int)top;
-    if (y < ys) return 0;
-    const float cov = (y == ys) ? (float)(ys + 1) - top : 1.0f;
-    const float k = 1.0f - 0.35f * (float)y / (H - 1);
-    float rr = oc[0] * k, gg = oc[1] * k, bb = oc[2] * k;
-    if (y == ys) { rr = rr * 0.55f + 255 * 0.45f; gg = gg * 0.55f + 255 * 0.45f; bb = bb * 0.55f + 255 * 0.45f; }   // lisere clair a l'interface
-    return display->color565((uint8_t)(rr * cov), (uint8_t)(gg * cov), (uint8_t)(bb * cov));
-  };
+  const uint16_t wallC = display->color565(95, 105, 130), wallHi = display->color565(150, 160, 190), floorC = display->color565(85, 90, 110), floorHi = display->color565(140, 148, 175), triC = display->color565(70, 55, 40);
   const uint16_t dropC = display->color565(min(255, oc[0] + 110), min(255, oc[1] + 110), 255);
+  float th = 0, tgt = random(0, 2) ? amp : -amp, spd = random(L.spdMin, L.spdMax + 1) / 10000.0f; int hold = 0, cdL = 0, cdR = 0;
   const unsigned long t0 = millis(); unsigned long last = 0;
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
     if (millis() - last < 33) { delay(2); continue; }
     last = millis();
-    if (fabsf(th - tgt) < 0.0001f) {   // cible atteinte : pause (propre au type), puis nouvelle inclinaison (de l'autre cote le plus souvent, 15 a 100 % du maximum, vitesse propre au type)
-      if (--hold <= 0) { const float sg = (random(0, 100) < 80) ? (tgt > 0 ? -1.0f : 1.0f) : (tgt > 0 ? 1.0f : -1.0f); tgt = sg * amp * random(15, 101) / 100.0f; spd = random(L.spdMin, L.spdMax + 1) / 10000.0f; hold = (int)random(L.holdMin, L.holdMax + 1); }
+    // bascule : de +max a -max et retour, vitesse tiree au hasard a chaque bascule, courte pause aleatoire en bout de course
+    if (fabsf(th - tgt) < 0.0001f) {
+      if (--hold <= 0) { tgt = -tgt; spd = random(L.spdMin, L.spdMax + 1) / 10000.0f; hold = (int)random(0, 25); }
     } else {
       const float dd = tgt - th; float ma = fabsf(dd * 0.06f);
       if (ma > spd) ma = spd; else if (ma < 0.25f * spd) ma = 0.25f * spd;
       if (ma >= fabsf(dd)) th = tgt; else th += (dd > 0 ? ma : -ma);
     }
-    const float gx = sinf(th), gy = cosf(th);
+    const float cs = cosf(th), sn = sinf(th);
+    const float gx = sn, gy = cs;
     for (int s = 0; s < SUB; s++) {
-      for (int i = 0; i < W - 1; i++) {
+      for (int i = 0; i < NW - 1; i++) {
         const float hf = (h[i] + h[i + 1]) * 0.5f;
         float qq = q[i] + dt * (-gy * g * hf * (h[i + 1] - h[i]) + g * gx * hf) - dt * drag * q[i];
         if (qq > 0) { const float m = 0.4f * h[i] / dt; if (qq > m) qq = m; } else { const float m = -0.4f * h[i + 1] / dt; if (qq < m) qq = m; }
         q[i] = qq;
       }
-      for (int i = 0; i < W; i++) {
-        const float ql = i > 0 ? q[i - 1] : 0.0f, qr = i < W - 1 ? q[i] : 0.0f;
+      for (int i = 0; i < NW; i++) {
+        const float ql = i > 0 ? q[i - 1] : 0.0f, qr = i < NW - 1 ? q[i] : 0.0f;
         h[i] += dt * (ql - qr);
       }
-      for (int i = 0; i < W; i++) {
-        const float a = i > 0 ? h[i - 1] : h[i], b = i < W - 1 ? h[i + 1] : h[i];
+      for (int i = 0; i < NW; i++) {
+        const float a = i > 0 ? h[i - 1] : h[i], b = i < NW - 1 ? h[i + 1] : h[i];
         float nl = nu + 0.4f * fabsf(b - a); if (nl > 2.0f) nl = 2.0f;
         float v = h[i] + nl * dt * (a - 2 * h[i] + b);
-        hn[i] = v < 0 ? 0 : (v > 31.0f ? 31.0f : v);
+        hn[i] = v < 0 ? 0 : (v > WH - 2.0f ? WH - 2.0f : v);
       }
       memcpy(h, hn, sizeof(h));
     }
-    // ondelettes de surface : equation d'onde amortie ; excitation par l'ecoulement local et les fronts, impulsion forte aux parois
-    for (int x = 0; x < W; x++) {
-      const float qa = fabsf(q[x < W - 1 ? x : W - 2]), gr = fabsf((x < W - 1 ? h[x + 1] : h[x]) - (x > 0 ? h[x - 1] : h[x]));
+    // ondelettes de surface : equation d'onde amortie, excitee par l'ecoulement et les fronts, impulsion forte aux parois
+    for (int x = 0; x < NW; x++) {
+      const float qa = fabsf(q[x < NW - 1 ? x : NW - 2]), gr = fabsf((x < NW - 1 ? h[x + 1] : h[x]) - (x > 0 ? h[x - 1] : h[x]));
       if (h[x] > 0.5f) rv[x] += random(-1000, 1001) / 1000.0f * rexc * (0.02f + 0.02f * qa + 0.08f * gr);
     }
     for (int it = 0; it < 2; it++) {
-      for (int x = 0; x < W; x++) {
-        const float a = x > 0 ? r[x - 1] : r[x], b = x < W - 1 ? r[x + 1] : r[x];
+      for (int x = 0; x < NW; x++) {
+        const float a = x > 0 ? r[x - 1] : r[x], b = x < NW - 1 ? r[x + 1] : r[x];
         rv[x] += rk * (a + b - 2 * r[x]) - rdamp * rv[x] - 0.02f * r[x];
       }
-      for (int x = 0; x < W; x++) { r[x] += rv[x]; if (r[x] > 2.5f) r[x] = 2.5f; else if (r[x] < -2.5f) r[x] = -2.5f; }
+      for (int x = 0; x < NW; x++) { r[x] += rv[x]; if (r[x] > 2.5f) r[x] = 2.5f; else if (r[x] < -2.5f) r[x] = -2.5f; }
     }
-    // impacts sur les parois : choc dans les ondelettes, et gerbe de gouttelettes pour les liquides fluides
-    if (cdL > 0) cdL--; if (cdR > 0) cdR--;
-    const float qL = q[0], qR = q[W - 2];
+    // impacts sur les parois du bac : choc dans les ondelettes, gerbe de gouttelettes pour les liquides fluides (lancees dans le repere du bac, retombent a l'ecran)
+    if (cdL > 0) cdL--;
+    if (cdR > 0) cdR--;
+    const float qL = q[0], qR = q[NW - 2];
     for (int side = 0; side < 2; side++) {
-      const float qi = side ? qR : -qL;   // flux dirige vers la paroi
+      const float qi = side ? qR : -qL;
       int &cd = side ? cdR : cdL;
       if (qi > 2.5f && cd == 0) {
-        cd = 6; const int x0 = side ? W - 2 : 1, n = 2 + (int)(qi * 0.35f);
+        cd = 6; const int x0 = side ? NW - 2 : 1, n = 2 + (int)(qi * 0.35f);
         if (L.drops) for (int k = 0; k < n && k < 5; k++) {
           for (int d = 0; d < ND; d++) if (!dal[d]) {
-            dal[d] = true; dpx[d] = (float)x0; dpy[d] = H - h[x0] - 1.0f;
-            dvx[d] = (side ? -1.0f : 1.0f) * random(10, 70) / 100.0f; dvy[d] = -(0.9f + random(0, 100) / 100.0f * (0.25f * qi + 0.6f)); dox[d] = -1; break;
+            const float u0 = x0 + 0.5f - NW * 0.5f, v0 = h[x0] + 1.0f;
+            const float vu = (side ? -1.0f : 1.0f) * random(10, 70) / 100.0f, vv = 0.9f + random(0, 100) / 100.0f * (0.25f * qi + 0.6f);
+            dal[d] = true; dpx[d] = PX + u0 * cs + v0 * sn; dpy[d] = PY - (-u0 * sn + v0 * cs);
+            dvx[d] = vu * cs + vv * sn; dvy[d] = -(-vu * sn + vv * cs); break;
           }
         }
-        for (int k = 0; k < 4; k++) rv[side ? W - 1 - k : k] += 0.35f * rexc * (4 - k) / 4.0f * qi * 0.2f;
+        for (int k = 0; k < 4; k++) rv[side ? NW - 1 - k : k] += 0.35f * rexc * (4 - k) / 4.0f * qi * 0.2f;
       }
     }
-    // dessin : colonnes dont la surface a bouge (surface = nappe + ondelettes)
-    for (int i = 0; i < ND; i++) if (dox[i] >= 0) { display->drawPixel(dox[i], doy[i], pix(dox[i], doy[i])); dox[i] = -1; }   // efface les gouttes (la colonne est redessinee juste apres si besoin)
-    for (int x = 0; x < W; x++) {
-      const float surf = h[x] + (h[x] > 0.4f ? r[x] : 0.0f);
-      const int nt = (surf < 0.15f) ? H * 8 : (int)lroundf((H - surf) * 8.0f);
-      if (nt == topq[x]) continue;
-      const int ot = topq[x];
-      const int ya = ((nt < ot ? nt : ot) >> 3) - 1, yb = ((nt > ot ? nt : ot) >> 3) + 1;
-      topq[x] = nt;
-      for (int y = (ya < 0 ? 0 : ya); y <= yb && y < H; y++) display->drawPixel(x, y, pix(x, y));
+    // surface de chaque colonne du bac = nappe + ondelettes
+    for (int x = 0; x < NW; x++) sf[x] = (h[x] > 0.15f) ? h[x] + (h[x] > 0.4f ? r[x] : 0.0f) : 0.0f;
+    // dessin complet : chaque pixel de l'ecran est converti dans le repere du bac (rotation inverse autour du pivot)
+    for (int y = 0; y < H; y++) {
+      const float dy = PY - (y + 0.5f);
+      for (int x = 0; x < W; x++) {
+        const float dx = (x + 0.5f) - PX;
+        const float u = dx * cs - dy * sn, v = dx * sn + dy * cs;
+        const float fu = u + NW * 0.5f;
+        uint16_t col = 0;
+        if (v >= -FL && v <= WH && fu >= -WT && fu < NW + WT) {
+          if (fu < 0 || fu >= NW) col = (fu > -1.0f || fu >= NW && fu < NW + 1.0f) ? wallHi : wallC;
+          else if (v < 0) col = (v > -1.0f) ? floorHi : floorC;
+          else {
+            float fi = fu - 0.5f; if (fi < 0) fi = 0;
+            int i0 = (int)fi; if (i0 > NW - 2) i0 = NW - 2;
+            const float tt = fi - i0, hs = sf[i0] + (sf[i0 + 1] - sf[i0]) * tt;
+            const float d = hs - v;
+            if (hs > 0.15f && d > -0.5f) {
+              const float cov = d > 0.5f ? 1.0f : d + 0.5f;
+              float dep = d / 22.0f; if (dep > 1.0f) dep = 1.0f;
+              const float k = 1.0f - 0.35f * dep;
+              float rr = oc[0] * k, gg = oc[1] * k, bb = oc[2] * k;
+              if (d < 1.0f) { rr = rr * 0.55f + 255 * 0.45f; gg = gg * 0.55f + 255 * 0.45f; bb = bb * 0.55f + 255 * 0.45f; }
+              col = display->color565((uint8_t)(rr * cov), (uint8_t)(gg * cov), (uint8_t)(bb * cov));
+            }
+          }
+        } else if (dy < 0 && fabsf(dx) <= -dy * 0.6f) col = triC;
+        display->drawPixel(x, y, col);
+      }
     }
-    for (int i = 0; i < ND; i++) if (dal[i]) {   // gouttelettes : trajectoire balistique, reabsorbees par la nappe
+    // gouttelettes : trajectoire balistique a l'ecran, reabsorbees par la nappe, perdues contre une paroi ou hors de l'ecran
+    for (int i = 0; i < ND; i++) if (dal[i]) {
       dvy[i] += 0.16f; dpx[i] += dvx[i]; dpy[i] += dvy[i];
-      const int gx2 = (int)lroundf(dpx[i]), gy2 = (int)lroundf(dpy[i]);
-      if (gx2 < 0 || gx2 >= W || gy2 >= H || (dvy[i] > 0 && gy2 >= topq[gx2] / 8 - 0)) { dal[i] = false; if (gx2 >= 0 && gx2 < W) rv[gx2] += 0.25f * rexc; continue; }
-      if (gy2 >= 0) { dox[i] = gx2; doy[i] = gy2; display->drawPixel(gx2, gy2, dropC); }
+      if (dpx[i] < 0 || dpx[i] >= W || dpy[i] >= H) { dal[i] = false; continue; }
+      const float ddx = dpx[i] - PX, ddy = PY - dpy[i];
+      const float u = ddx * cs - ddy * sn, v = ddx * sn + ddy * cs, fu = u + NW * 0.5f;
+      if (fu < 1 || fu >= NW - 1) { dal[i] = false; continue; }
+      if (v < sf[(int)fu]) { dal[i] = false; rv[(int)fu] += 0.25f * rexc; continue; }
+      if (dpy[i] >= 0) display->drawPixel((int)dpx[i], (int)dpy[i], dropC);
     }
   }
   return true;
