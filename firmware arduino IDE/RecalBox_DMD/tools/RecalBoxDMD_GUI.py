@@ -11034,7 +11034,7 @@ class RetroBoxLEDGui:
 
         # v128 -- animations de demarrage du DMD (logo Shan_ayA, firmware >= 3.61 ; par defaut + 5 fetes, firmware >= 3.67) : copiees dans <carte>/gifs/_boot/ puis relues et verifiees
         # (taille + empreinte). Best-effort : un echec (reseau, fichier absent) n'interrompt jamais le pipeline ; le DMD sait de toute facon les telecharger lui-meme (au premier demarrage
-        # de son firmware, puis quelques semaines avant chaque fete). Inutile pour une carte de Raspberry Pi. RBDMD_BOOT_ANIM = dossier (ou fichier) local pour les essais.
+        # de son firmware, puis quelques semaines avant chaque fete). Une carte de Raspberry Pi les recoit avec la charge utile du demon (install.sh : Modes 16 / 17 et mise a jour depuis GitHub), rien a copier ici. RBDMD_BOOT_ANIM = dossier (ou fichier) local pour les essais.
         if not toolkit.PAUSE.should_stop() and not self._target_is_pi():
             try:
                 _ba_ok, _ba_err = toolkit.fetch_boot_anims(os.environ.get("RBDMD_BOOT_ANIM") or None)

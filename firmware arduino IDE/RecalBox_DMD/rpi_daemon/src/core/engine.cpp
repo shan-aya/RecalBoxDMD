@@ -697,10 +697,20 @@ uint16_t dimRgb565(uint16_t p) {
 }
 OvText trConnectedFor(const std::string &lang) {
   OvText t;
-  t.l1 = "RecalBox :)";
+  t.l1 = "RecalBox";   // v365 du firmware : plus de smiley
   t.l2 = lang == "en" ? "connected" : lang == "es" ? "conectada" : "connectee";
   return t;
 }
+// v365 du firmware -- CENTRAGE SUR L'ENCRE : certains glyphes laissent 1 ou 2 colonnes vides a leur bord (« i », « l »...) ; table copiee du firmware (colonnes vides gauche = quartet haut, droite = quartet bas)
+static const uint8_t kGlyphBlank[95] = {   // colonnes vides a GAUCHE (quartet haut) et a DROITE (quartet bas) de chaque glyphe 5x7, ' ' (32) a '~' (126), tirees de glcdfont.c
+  0x00, 0x22, 0x11, 0x00, 0x00, 0x00, 0x00, 0x11, 0x11, 0x11, 0x00, 0x00, 0x11, 0x00, 0x21, 0x00,
+  0x00, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0x12, 0x10, 0x00, 0x10, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x10, 0x00, 0x00,
+  0x11, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x11, 0x01, 0x01, 0x11, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x22, 0x11, 0x00
+};
+uint8_t glyphBlank(unsigned char c) { return (c >= 32 && c <= 126) ? kGlyphBlank[c - 32] : 0; }
 int overlaySize(OvText (*fn)(const std::string &)) {
   size_t maxLen = 0;
   for (const char *lg : {"fr", "en", "es"}) {
@@ -716,7 +726,9 @@ void drawOverlayText(Display &d, const OvText &t, uint16_t color, int size) {
   for (int i = 0; i < 2; i++) {
     const std::string &s = *lines[i];
     const int n = (int)s.size();
-    int x = (DMD_W - (n * adv - (adv - glyphW))) / 2;
+    const int blankL = n ? (glyphBlank((unsigned char)s[0]) >> 4) : 0, blankR = n ? (glyphBlank((unsigned char)s[n - 1]) & 15) : 0;
+    const int inkW = (n - 1) * adv + (5 - blankL - blankR) * size;
+    int x = (DMD_W - inkW) / 2 - blankL * size;
     if (x < 0) x = 0;
     const int y = y0 + 1 + i * lineH;
     // 2 passes : TOUS les contours d'abord, puis les lettres (le contour du caractere suivant ne doit pas manger le bord du precedent : pas de 11 px)
