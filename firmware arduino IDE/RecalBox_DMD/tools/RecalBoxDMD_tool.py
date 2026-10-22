@@ -5133,6 +5133,143 @@ def dmd_ota_wait(ip: str, progress_cb=None, timeout: float = 360.0, poll: float 
         return {"state": "fail", "detail": last[6:] if last.startswith("echec:") else last, "version": ver}
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+#  ANIMATION DE DEMARRAGE DU DMD (logo Shan_ayA) -- Mode 19 (envoi Wi-Fi) et Mode 1 (carte SD)
+#  Fichier : 100 images 128x32 RGB565 a la suite (819 200 octets), lu par le firmware >= 3.61 dans <SD>/gifs/_boot/boot_anim.raw565pack.
+#  Verification : empreinte FNV-1a 32 bits des images entieres, la meme que celle du log serie [BOOTANIM] et de GET /boot-anim (firmware >= 3.62).
+# ----------------------------------------------------------------------------------------------------------------------
+BOOT_ANIM_FRAME_BYTES = 128 * 32 * 2
+BOOT_ANIM_SD_REL = "gifs/_boot/boot_anim.raw565pack"
+BOOT_ANIM_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/boot_anim"
+BOOT_ANIM_MIN_FW_NUM = 362   # 3.62 : premiere version avec GET /boot-anim (verification de la copie par Wi-Fi)
+
+
+def boot_anim_fnv(data: bytes) -> str:
+    """FNV-1a 32 bits (8 chiffres hexa) des IMAGES ENTIERES de data : exactement ce que calcule le firmware."""
+    h = 2166136261
+    for b in bytes(data)[: (len(data) // BOOT_ANIM_FRAME_BYTES) * BOOT_ANIM_FRAME_BYTES]:
+        h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+    return "%08x" % h
+
+
+def boot_anim_info(data: bytes, source: str = "") -> dict:
+    return {"bytes": len(data), "frames": len(data) // BOOT_ANIM_FRAME_BYTES, "fnv": boot_anim_fnv(data), "source": source}
+
+
+def fetch_boot_anim(local_path=None, timeout: float = 60.0):
+    """-> (data, info). local_path (fichier .raw565pack) prioritaire ; sinon manifest.json + fichier du depot GitHub (sha256 verifie).
+    Leve ValueError / OSError si le fichier est absent, incomplet ou corrompu."""
+    import hashlib
+    import json
+    import urllib.request
+    if local_path:
+        data = Path(local_path).read_bytes()
+        source = str(local_path)
+    else:
+        def _get(name):
+            req = urllib.request.Request(f"{BOOT_ANIM_RAW_BASE}/{name}", headers={"User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read(8_000_000)
+        man = json.loads(_get("manifest.json").decode("utf-8"))
+        data = _get(man["file"])
+        if len(data) != int(man["bytes"]) or hashlib.sha256(data).hexdigest() != str(man["sha256"]).lower():
+            raise ValueError("animation de demarrage telechargee incomplete ou corrompue")
+        source = "GitHub"
+    if len(data) < 2 * BOOT_ANIM_FRAME_BYTES or len(data) % BOOT_ANIM_FRAME_BYTES:
+        raise ValueError(f"fichier d'animation invalide ({len(data)} octets, multiple de {BOOT_ANIM_FRAME_BYTES} attendu)")
+    return data, boot_anim_info(data, source)
+
+
+def install_boot_anim_to_dir(dest_root, data: bytes, info: dict) -> dict:
+    """Mode 1 : copie l'animation dans <dest_root>/gifs/_boot/ (dossier de travail ou carte SD), relit le fichier et compare l'empreinte.
+    -> {"state": "ok"|"fail", "path": str, "detail": str}"""
+    path = Path(dest_root) / BOOT_ANIM_SD_REL
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        back = path.read_bytes()
+    except OSError as e:
+        return {"state": "fail", "path": str(path), "detail": f"{type(e).__name__}: {e}"}
+    if len(back) != info["bytes"] or boot_anim_fnv(back) != info["fnv"]:
+        return {"state": "fail", "path": str(path), "detail": "relecture differente de l'original"}
+    return {"state": "ok", "path": str(path), "detail": info["fnv"]}
+
+
+def _multipart_file(field: str, filename: str, data: bytes):
+    boundary = "----rbdmd" + hashlib_md5_hex(data)[:16]
+    head = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"{filename}\"\r\n"
+            f"Content-Type: application/octet-stream\r\n\r\n").encode("ascii")
+    tail = f"\r\n--{boundary}--\r\n".encode("ascii")
+    return head + data + tail, f"multipart/form-data; boundary={boundary}"
+
+
+def hashlib_md5_hex(data: bytes) -> str:
+    import hashlib
+    return hashlib.md5(data).hexdigest()
+
+
+def dmd_boot_anim_read(ip: str) -> dict:
+    """GET /boot-anim -> {"size","frames","fnv"} (size 0 = absent). Leve une exception si le DMD ne repond pas / firmware < 3.62."""
+    import json
+    return json.loads(_dmd_http(ip, "/boot-anim", "GET", 30.0))
+
+
+def install_boot_anim_to_dmd(ip: str, data: bytes, info: dict, progress_cb=None, _sleep=None) -> dict:
+    """Mode 19 : envoie l'animation par le serveur web du DMD (POST /upload?dir=_boot) puis VERIFIE taille + empreinte (GET /boot-anim).
+    Un envoi peut rester tronque alors que le DMD repond OK (constate le 21/10) : jamais de succes sans verification ; une seule reprise.
+    -> {"state": "ok"|"fail"|"unsupported", "detail": str}. progress_cb(etape: str) est facultatif."""
+    import json
+    import time
+    import urllib.request
+    sleep = _sleep or time.sleep
+    say = progress_cb or (lambda s: None)
+    probe = _dmd_probe(ip, 8.0)
+    if not probe:
+        return {"state": "fail", "detail": "DMD injoignable"}
+    if fw_version_num(probe.get("version")) < BOOT_ANIM_MIN_FW_NUM:
+        return {"state": "unsupported", "detail": f"firmware {probe.get('version') or '?'} (>= 3.62 requis : Mode 14)"}
+    body, ctype = _multipart_file("file", "boot_anim.raw565pack", data)
+    last = "echec"
+    for attempt in (1, 2):
+        try:
+            say("prepare")
+            prep = json.loads(_dmd_http(ip, "/prepare-upload", "POST", 20.0) or "{}")
+            if prep.get("reboot"):   # playlist active : le DMD redemarre en mode config avant de recevoir des fichiers
+                say("reboot")
+                sleep(8)
+                for _ in range(20):
+                    if _dmd_probe(ip, 4.0):
+                        break
+                    sleep(3)
+            say("upload")
+            req = urllib.request.Request(f"http://{ip}/upload?dir=_boot", data=body, method="POST",
+                                         headers={"Content-Type": ctype, "User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                ans = json.loads(resp.read(20000).decode("utf-8", "replace"))
+            files = ans.get("files") or []
+            if not files or not files[0].get("ok"):
+                last = "envoi refuse : " + str((files[0].get("err") if files else "") or "reponse vide")
+                continue
+            say("verify")
+            got = dmd_boot_anim_read(ip)
+            if int(got.get("size", 0)) == info["bytes"] and str(got.get("fnv", "")) == info["fnv"] and not got.get("error"):
+                say("done")
+                return {"state": "ok", "detail": info["fnv"]}
+            last = f"copie differente sur la SD du DMD (taille {got.get('size')} / {info['bytes']}, empreinte {got.get('fnv')} / {info['fnv']})"
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+    return {"state": "fail", "detail": last}
+
+
+def dmd_reboot(ip: str) -> bool:
+    """Redemarre le DMD (GET /reboot) pour qu'il joue tout de suite la nouvelle animation. True si la demande est partie."""
+    try:
+        _dmd_http(ip, "/reboot", "GET", 10.0)
+        return True
+    except Exception:
+        return False
+
+
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:
     """Compare les themes presents dans <root>/systems/_defaults/_themes/ (carte SD ou dossier de travail) avec le paquet GitHub.
 

@@ -6061,6 +6061,29 @@ static void handleWebConfigUploadFile()
   }
 }
 
+// v362 -- GET /boot-anim : taille + empreinte FNV-1a (memes octets que le log [BOOTANIM] du boot : les images entieres du fichier) de /gifs/_boot/boot_anim.raw565pack.
+// Sert au toolkit a VERIFIER la copie apres l'envoi (un envoi a deja ete tronque en repondant OK). {"size":0} = fichier absent.
+static void handleWebConfigBootAnim()
+{
+  File f = SD.open("/gifs/_boot/boot_anim.raw565pack", FILE_READ);
+  if (!f) { webServer->send(200, "application/json", "{\"size\":0}"); return; }
+  const uint32_t FB = 128 * 32 * 2;
+  const uint32_t size = f.size(), whole = (size / FB) * FB;
+  uint32_t h = 2166136261u, left = whole;
+  uint8_t buf[1024];
+  while (left) {
+    size_t n = f.read(buf, left < sizeof(buf) ? left : sizeof(buf));
+    if (n == 0) break;
+    for (size_t i = 0; i < n; i++) { h ^= buf[i]; h *= 16777619u; }
+    left -= (uint32_t)n;
+    delay(1);
+  }
+  f.close();
+  char out[112];
+  snprintf(out, sizeof(out), "{\"size\":%u,\"frames\":%u,\"fnv\":\"%08x\"%s}", (unsigned)size, (unsigned)(size / FB), (unsigned)h, left ? ",\"error\":1" : "");
+  webServer->send(200, "application/json", out);
+}
+
 static String g_saveNote = "";   // v352 -- complement de la reponse /save (RESTORED / NOPLAYLIST)
 static void handleWebConfigSave()
 {
@@ -7391,6 +7414,7 @@ void setupWebConfig()
   webServer->on("/delete-playlist", HTTP_POST, handleWebConfigDeletePlaylist);
   webServer->on("/prepare-upload", HTTP_POST, handleWebConfigPrepareUpload);
   webServer->on("/upload", HTTP_POST, handleWebConfigUpload, handleWebConfigUploadFile);
+  webServer->on("/boot-anim", HTTP_GET, handleWebConfigBootAnim);   // v362
   webServer->on("/create-folder", HTTP_POST, handleWebConfigCreateFolder);
   webServer->on("/delete-folders", HTTP_POST, handleWebConfigDeleteFolders);
   webServer->on("/scan-wifi", handleWebConfigScanWiFi);

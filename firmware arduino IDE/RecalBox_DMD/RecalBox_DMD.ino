@@ -1,8 +1,12 @@
-// ============================================
+﻿// ============================================
 // safe-modify — Historique des modifications
 // ============================================
 // Version actuelle : v264
 //
+// v365 - 2026-10-22 - safe-modify - ANIMATION DE DEMARRAGE : (1) fichier valide = TAILLE EXACTE g_bootAnimBytes (819200), plus « multiple de 8192 » (des fichiers tronques a 4 et 22 images passaient) ; (2) compteur boot_anim_try propre a chaque firmware (boot_anim_tryfw) : un nouveau firmware retente 2 fois ; (3) essai complet sur DMD1 avec serveur local http:// : telechargement en mode mise a jour OK (819200 o, sha256 + taille relue, empreinte au boot 9eeb30a6, 2 redemarrages materiels sans perte), 1er essai echoue a 208832 o sur une ecriture SD refusee (carte de DMD1 : ecritures longues parfois refusees, 3 cas vus) puis 2e essai OK -> la reprise automatique (2 essais) est necessaire. FW_VERSION_NUM 363 -> 365 (364 = build d'essai).
+//
+// v363 - 2026-10-22 - safe-modify - ANIMATION DE DEMARRAGE INSTALLEE EN SILENCE : si un WiFi est configure et que /gifs/_boot/boot_anim.raw565pack manque, ou que config.ini boot_anim_ver < celle de ce firmware (g_bootAnimWanted), setup() reboote dans le MODE MISE A JOUR (dalle liberee, TLS) avec force=3 : otaInstallBootAnim() telecharge le fichier (manifeste : boot_anim_ver/size/sha256), l'ecrit sur la SD (.tmp, sha256 + taille relue, renommage) puis redemarre ; 2 tentatives au plus (boot_anim_try), ota_last jamais modifie. Fichier valide sans version notee (carte du Mode 1) : on note la version, rien a telecharger. ota_update.h v4 : otaHttpBegin() accepte une URL http:// (essais compiles uniquement). FW_VERSION_NUM 362 -> 363.
+// v362 - 2026-10-22 - safe-modify - GET /boot-anim (web config) : renvoie {"size","frames","fnv"} de /gifs/_boot/boot_anim.raw565pack (empreinte FNV-1a des images entieres, identique a celle du log [BOOTANIM]) pour que le toolkit verifie la copie apres l'envoi HTTP ({"size":0} = absent). FW_VERSION_NUM 361 -> 362.
 // v361 - 2026-10-21 - safe-modify - ANIMATION DE DEMARRAGE (logo Shan_ayA) lue sur la SD (/boot_anim.raw565pack, images 128x32 RGB565 a la suite, 40 ms/image) des que la SD est montee dans setup() (heap maximal, avant caches/WiFi) : 2 s seule, 2,5 s avec le titre RecalBoxDMD/version par-dessus (duree du splash d'origine), 2 s seule. Image composee dans un canvas 8 Ko alloue puis libere (pas de scintillement), aucune autre allocation ; fichier absent/trop court/allocation impossible => splash classique inchange (retour immediat). showSplashScreen() : plus de delay(2500) si l'animation a joue. Jouee dans tous les modes (natif/VPinball/OTA/config : drapeaux lus apres). FW_VERSION_NUM 360 -> 361. A tester : heap au boot (log [BOOTANIM]) sur 10 redemarrages.
 // v296 - 2026-10-13 - safe-modify - (1) SABLE : l'ecran n'est efface que lorsqu'il est REMPLI a au moins 95 % (3 891 cellules sur 4 096 ; avant : 41 %), avec une securite si le haut est bloque (400 grains perdus d'affilee = plein) ; (2) CITATIONS : themes a COCHER au lieu d'une liste deroulante (WIDGET_QTHEME = liste de noms separes par des virgules, 6 au maximum) : aucun coche = tous, un seul = ce theme, plusieurs = tirage au hasard entre eux (cases dans la ligne du widget, page Widgets). FW_VERSION_NUM 295 -> 296. Test.
 // v297 - 2026-10-13 - safe-modify - LIQUIDE REFAIT EN 2D (retours utilisateur) : le DMD est un bac ENTIEREMENT rempli d'EAU transparente (invisible) dans lequel on a verse une QUANTITE VARIABLE D'HUILE coloree (50 a 140 particules, tiree a chaque lancement) ; une SEULE viscosite par lancement (0 = fluide, se fragmente ; 1 = visqueuse, reste en blobs et s'etire) ; l'huile, plus dense que l'eau, tombe et se regroupe au FOND ; la GRAVITE tourne quand le DMD pivote autour de son centre (delai aleatoire) : l'huile glisse le long du fond vers le cote bas, s'etire, se fragmente, fusionne, brassee par des tourbillons d'eau declenches par la bascule. Modele : particules (gravite, trainee dans l'eau, cohesion = tension superficielle, repulsion de contact, viscosite XSPH, parois) rendues par champ de densite (metaballs) seuille ; memoire : ~11,6 Ko ALLOUES sur le tas pendant le widget puis liberes (plus de RAM statique), garde-fou maxalloc. Parametres choisis par maquette hors ligne (stabilite, etirements, fragmentation). FW_VERSION_NUM 296 -> 297. Test.
@@ -11711,9 +11715,17 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 361
+#define FW_VERSION_NUM 365
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
+// v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
+// tentatives deja faites (boot_anim_try, 2 au maximum puis on laisse tomber : la boite a outils / le Mode 1 / le web config restent possibles), et presence d'un WiFi configure.
+int  g_bootAnimWanted = 1;
+uint32_t g_bootAnimBytes = 819200;   // taille exacte du fichier de la version g_bootAnimWanted (100 images de 8192 octets) ; a changer avec la version
+int  g_bootAnimVer    = 0;
+int  g_bootAnimTry    = 0;
+int  g_bootAnimTryFw  = 0;   // version du firmware qui a fait ces tentatives : un NOUVEAU firmware retente (2 essais) au lieu d'heriter de l'abandon d'un ancien
+bool g_cfgHasWifi     = false;
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -12804,6 +12816,10 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         // meme heap maximal, juste pour un usage different apres.
         else if(line.startsWith("force_vpinball_boot=")){g_bootForVpinball=(line.substring(line.indexOf('=')+1).toInt()!=0);if(g_bootForVpinball)g_skipPlaylistForConfig=true;}
         // v244 -- mise a jour OTA : meme principe (lecture EARLY, caches sautes pour garder un maximum de tas pour TLS) ; 2 = reinstalle meme si la version publiee n'est pas plus recente.
+        else if(line.startsWith("boot_anim_ver=")) g_bootAnimVer = line.substring(line.indexOf('=')+1).toInt();   // v363
+        else if(line.startsWith("boot_anim_try=")) g_bootAnimTry = line.substring(line.indexOf('=')+1).toInt();   // v363
+        else if(line.startsWith("boot_anim_tryfw=")) g_bootAnimTryFw = line.substring(line.indexOf('=')+1).toInt();
+        else if(line.startsWith("wifi_ssid="))     g_cfgHasWifi = (line.length() > 10);                              // v363
         else if(line.startsWith("force_ota_boot=")){g_otaForce=line.substring(line.indexOf('=')+1).toInt();g_bootForOta=(g_otaForce!=0);if(g_bootForOta)g_skipPlaylistForConfig=true;}
         // v233 -- mode Recalbox natif : meme chemin de boot que le boot cible vpinball (saut caches/playlist, heap maximal), mais PERMANENT (le flag n'est jamais consomme).
         else if(line.startsWith("recalbox_native_mode=")){recalboxNativeMode=(line.substring(line.indexOf('=')+1).toInt()!=0);if(recalboxNativeMode){g_bootForVpinball=true;g_skipPlaylistForConfig=true;}}
@@ -12831,6 +12847,20 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   if (recalboxNativeMode) { g_bootForVpinball = true; g_skipPlaylistForConfig = true; }   // v251 -- garantie apres la lecture complete de config.ini, quelle que soit la position des lignes (bug reel : la playlist demarrait au boot en mode natif)
   if (g_bootForVpinball && !recalboxNativeMode) writeConfigFlag("force_vpinball_boot", "0"); // v233 -- en mode natif, g_bootForVpinball vient de recalbox_native_mode (permanent), rien a consommer
   if (g_bootForOta) writeConfigFlag("force_ota_boot", "0");   // v244 -- consomme AVANT toute branche : une mise a jour qui echoue ne doit jamais boucler
+  // v363 -- animation de demarrage absente ou ancienne : on la telecharge dans le MEME mode que la mise a jour du firmware (dalle liberee, TLS), en silence, 2 tentatives au plus.
+  // Fichier valide deja present (carte preparee par le Mode 1, copie manuelle, envoi web) sans version notee : on note la version, rien a telecharger.
+  if (g_bootAnimTryFw != FW_VERSION_NUM) g_bootAnimTry = 0;   // tentatives d'un autre firmware : on repart de zero
+  if (!g_bootForOta && g_cfgHasWifi && g_bootAnimTry < 2) {
+    bool fileOk = false;
+    // TAILLE EXACTE exigee : un fichier tronque a un multiple de 8192 (4 ou 22 images sur 100, constate sur DMD1 apres un envoi web puis un redemarrage materiel) passait le test « multiple de 8192 »
+    { File bf = SD.open(BOOT_ANIM_PATH_WEB, FILE_READ); if (bf) { fileOk = ((uint32_t)bf.size() == g_bootAnimBytes); bf.close(); } }
+    if (fileOk && g_bootAnimVer == 0) { writeConfigFlag("boot_anim_ver", String(g_bootAnimWanted)); g_bootAnimVer = g_bootAnimWanted; }
+    if (!fileOk || g_bootAnimVer < g_bootAnimWanted) {
+      Serial.println(String("[BOOTANIM] ") + (fileOk ? "animation ancienne (v" + String(g_bootAnimVer) + " < v" + String(g_bootAnimWanted) + ")" : String("animation absente")) + " -> telechargement (tentative " + String(g_bootAnimTry + 1) + "/2)");
+      writeConfigFlag("boot_anim_try", String(g_bootAnimTry + 1)); writeConfigFlag("boot_anim_tryfw", String(FW_VERSION_NUM));
+      g_bootForOta = true; g_otaForce = 3; g_skipPlaylistForConfig = true;
+    }
+  }
 
   showSplashScreen();  // Toujours affichÃ©, indÃ©pendamment de info=
   // v1 - 2026-09-17 - safe-modify - retour utilisateur : aucun affichage
@@ -16350,3 +16380,4 @@ void loop()
     break;
   }
 }
+
