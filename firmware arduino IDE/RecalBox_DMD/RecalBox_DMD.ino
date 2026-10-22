@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v379 - 2026-10-22 - safe-modify - LIQUIDE DANS UN BAC : (3) ADHERENCE AUX PAROIS des liquides peu fluides (sirop 0,5 / cire 0,8 / miel 1) : menisque (le liquide remonte contre la paroi), film laisse sur la paroi jusqu'a la hauteur mouillee qui ne s'ecoule que lentement, frottement aux parois ; (1) DUREE DE PHASE FIXE (retour utilisateur) : tiree au demarrage entre 5 et 10 s et identique pour toutes les bascules ; seule la VITESSE varie a chaque bascule (4 a 100 x 1e-4 rad/image) : vitesse elevee = angle max atteint puis pause jusqu'a la fin de la phase, vitesse tres lente = bascule interrompue avant le maximum, la phase suivante repart de l'angle atteint vers l'autre cote ; plus de pause aleatoire ; (2) ECLABOUSSURES : 48 gouttelettes (10 avant), nombre (3 + 2,2 x flux, jusqu'a 48) et vitesse (0,5 + 0,16 x flux) proportionnels a la vitesse du front qui frappe la paroi opposee, pour les liquides fluides (eau, huile, mercure) ; delai entre deux impacts 6 -> 4 images. FW_VERSION_NUM 378 -> 379. Test.
 // v378 - 2026-10-22 - safe-modify - LIQUIDE DANS UN BAC (retours utilisateur sur la v377) : (1) bac = LARGEUR DE LA DALLE moins l'epaisseur visible des parois (124 + 2 x 2 px = 128) au lieu de 112 ; (2) parois : la geometrie etait deja a 90 degres de la base (verifie par simulation PC : sol et paroi a 15,5 deg pour 16 deg d'inclinaison), l'impression venait du contour en escalier : contour du bac LISSE (couverture de chaque pixel dans le repere du bac), liseré clair cote interieur. FW_VERSION_NUM 377 -> 378. Test.
 // v377 - 2026-10-22 - safe-modify - LIQUIDE DANS UN BAC (ambiance 5) : le liquide est maintenant pose dans un BAC (sol + deux parois) sur une barre triangulaire dont la pointe est au centre bas de la dalle ; le bac BASCULE autour de ce pivot a l'inclinaison MAXIMALE du type (plafonnee a 16 deg), vitesse de bascule tiree au hasard a chaque bascule, courte pause aleatoire en bout de course ; le liquide reste horizontal a l'ecran, sa surface et l'impact sur les parois restent visibles ; memes 6 types, meme physique (repere du bac), gouttelettes lancees depuis les parois. Rendu par rotation inverse de chaque pixel. FW_VERSION_NUM 376 -> 377. Test.
 // v376 - 2026-10-22 - safe-modify - SABLE 2 (retour : cote pyramidal encore tres present) : GLISSEMENT DE STRATE : un grain LOURD au sommet d'une colonne, pose sur un grain LEGER (poids par couleur et par breche), entraine avec probabilite 12 %/image une plaque de 1 a 3 grains qui descend la pente (sens de plus forte chute vers le creux le plus proche, 40 colonnes max, la plaque ne depasse pas la moitie de la chute) en gardant l'ordre des couleurs : les sommets s'ecretent la ou des couches lourdes reposent sur des legeres. FW_VERSION_NUM 375 -> 376. Test.
@@ -11746,7 +11747,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 378
+#define FW_VERSION_NUM 379
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13749,7 +13750,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   // v377 -- LIQUIDE DANS UN BAC : le bac (sol + deux parois) est pose sur une barre triangulaire dont la pointe est au centre bas de la dalle ; il BASCULE autour de ce pivot,
   // toujours a l'inclinaison maximale du type de liquide, a une vitesse tiree au hasard a chaque bascule. Le liquide (meme physique qu'avant, dans le repere du bac) reste
   // horizontal a l'ecran ; sa surface et l'impact sur les parois restent visibles. Rendu par inversion : chaque pixel de l'ecran est converti dans le repere du bac.
-  const int W = 128, H = 32, NW = 124, SUB = 6, ND = 10;   // v378 : bac = largeur de la dalle moins l'epaisseur des deux parois (2 x 2 px)
+  const int W = 128, H = 32, NW = 124, SUB = 6, ND = 48;   // v379 : 48 gouttelettes (10 avant) pour les grosses eclaboussures   // v378 : bac = largeur de la dalle moins l'epaisseur des deux parois (2 x 2 px)
   const float PX = 64.0f, PY = 26.5f, FL = 2.0f, WT = 2.0f, WH = 42.0f;
   struct LiqBuf { float h[NW], hn[NW], q[NW - 1], r[NW], rv[NW], sf[NW]; float dpx[ND], dpy[ND], dvx[ND], dvy[ND]; bool dal[ND]; };
   LiqBuf *lb = (LiqBuf *)malloc(sizeof(LiqBuf));
@@ -13764,10 +13765,13 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   const float hm = (float)random(L.dMin, L.dMax + 1);
   float ampDeg = random(L.ampMin * 10, L.ampMax * 10 + 1) / 10.0f; if (ampDeg > 16.0f) ampDeg = 16.0f;
   const float amp = ampDeg * (float)M_PI / 180.0f;
+  const unsigned long phMs = (unsigned long)random(5000, 10001);   // v379 : DUREE DE PHASE fixee au demarrage (5 a 10 s), la meme pour toutes les bascules
+  const float adh = L.drops ? 0.0f : fminf(1.0f, 0.4f + L.drag * 1.5f);   // v379 : ADHERENCE aux parois des liquides peu fluides (sirop 0,5 / cire 0,8 / miel 1)
+  float wetH[2] = {0, 0};   // hauteur du film laisse sur chaque paroi
   const float dt = 1.0f / SUB, g = 0.40f, drag = L.drag * jit, nu = L.nu * jit, rdamp = L.rdamp, rk = 0.30f, rexc = L.rexc;
   uint8_t oc[3] = {L.rgb[0], L.rgb[1], L.rgb[2]};
   if (decoAmbCol[5][0] >= 0) { oc[0] = (decoAmbCol[5][0] >> 16) & 255; oc[1] = (decoAmbCol[5][0] >> 8) & 255; oc[2] = decoAmbCol[5][0] & 255; }
-  Serial.println(String("[DECO] liquide (bac) : ") + L.name + ", profondeur " + String(hm, 0) + " px, bascule max " + String(ampDeg, 1) + " deg, heap=" + String(ESP.getFreeHeap()));
+  Serial.println(String("[DECO] liquide (bac) : ") + L.name + ", profondeur " + String(hm, 0) + " px, bascule max " + String(ampDeg, 1) + " deg, phase " + String(phMs / 1000.0f, 1) + " s, heap=" + String(ESP.getFreeHeap()));
   for (int i = 0; i < NW; i++) { h[i] = hm; r[i] = 0; rv[i] = 0; sf[i] = hm; }
   for (int i = 0; i < NW - 1; i++) q[i] = 0;
   for (int i = 0; i < ND; i++) dal[i] = false;
@@ -13775,16 +13779,17 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   const float wR = 95, wG = 105, wB = 130, hR = 160, hG = 170, hB = 200;   // bac : couleur de base et liseré clair cote interieur
   const uint16_t triC = display->color565(70, 55, 40);
   const uint16_t dropC = display->color565(min(255, oc[0] + 110), min(255, oc[1] + 110), 255);
-  float th = 0, tgt = random(0, 2) ? amp : -amp, spd = random(L.spdMin, L.spdMax + 1) / 10000.0f; int hold = 0, cdL = 0, cdR = 0;
+  float th = 0, tgt = random(0, 2) ? amp : -amp, spd = random(4, 101) / 10000.0f; int cdL = 0, cdR = 0;
+  unsigned long phT0 = millis();
   const unsigned long t0 = millis(); unsigned long last = 0;
   while (millis() - t0 < durMs) {
     if (decoStop(preview)) return false;
     if (millis() - last < 33) { delay(2); continue; }
     last = millis();
-    // bascule : de +max a -max et retour, vitesse tiree au hasard a chaque bascule, courte pause aleatoire en bout de course
-    if (fabsf(th - tgt) < 0.0001f) {
-      if (--hold <= 0) { tgt = -tgt; spd = random(L.spdMin, L.spdMax + 1) / 10000.0f; hold = (int)random(0, 25); }
-    } else {
+    // bascule : chaque phase dure EXACTEMENT phMs ; a chaque phase le sens s'inverse et la vitesse est tiree au hasard (tres lente = bascule interrompue avant le maximum,
+    // rapide = maximum atteint puis pause jusqu'a la fin de la phase) ; la phase suivante repart de l'angle atteint
+    if (millis() - phT0 >= phMs) { tgt = -tgt; spd = random(4, 101) / 10000.0f; phT0 = millis(); }
+    if (fabsf(th - tgt) >= 0.0001f) {
       const float dd = tgt - th; float ma = fabsf(dd * 0.06f);
       if (ma > spd) ma = spd; else if (ma < 0.25f * spd) ma = 0.25f * spd;
       if (ma >= fabsf(dd)) th = tgt; else th += (dd > 0 ? ma : -ma);
@@ -13796,6 +13801,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         const float hf = (h[i] + h[i + 1]) * 0.5f;
         float qq = q[i] + dt * (-gy * g * hf * (h[i + 1] - h[i]) + g * gx * hf) - dt * drag * q[i];
         if (qq > 0) { const float m = 0.4f * h[i] / dt; if (qq > m) qq = m; } else { const float m = -0.4f * h[i + 1] / dt; if (qq < m) qq = m; }
+        if (adh > 0.0f && (i < 4 || i > NW - 6)) qq *= 1.0f - 0.12f * adh;   // v379 : le liquide visqueux colle aux parois
         q[i] = qq;
       }
       for (int i = 0; i < NW; i++) {
@@ -13830,13 +13836,18 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       const float qi = side ? qR : -qL;
       int &cd = side ? cdR : cdL;
       if (qi > 2.5f && cd == 0) {
-        cd = 6; const int x0 = side ? NW - 2 : 1, n = 2 + (int)(qi * 0.35f);
-        if (L.drops) for (int k = 0; k < n && k < 5; k++) {
-          for (int d = 0; d < ND; d++) if (!dal[d]) {
-            const float u0 = x0 + 0.5f - NW * 0.5f, v0 = h[x0] + 1.0f;
-            const float vu = (side ? -1.0f : 1.0f) * random(10, 70) / 100.0f, vv = 0.9f + random(0, 100) / 100.0f * (0.25f * qi + 0.6f);
-            dal[d] = true; dpx[d] = PX + u0 * cs + v0 * sn; dpy[d] = PY - (-u0 * sn + v0 * cs);
-            dvx[d] = vu * cs + vv * sn; dvy[d] = -(-vu * sn + vv * cs); break;
+        cd = 4;
+        if (L.drops) {
+          int n = 3 + (int)(qi * 2.2f); if (n > ND) n = ND;   // v379 : nombre de gouttes proportionnel a la vitesse du front (un mur d'eau rapide = grosse gerbe)
+          const float sp = 0.5f + 0.16f * qi;
+          for (int k = 0; k < n; k++) {
+            for (int d = 0; d < ND; d++) if (!dal[d]) {
+              const int xs = side ? NW - 2 - (int)random(0, 4) : 1 + (int)random(0, 4);
+              const float u0 = xs + 0.5f - NW * 0.5f, v0 = h[xs] + random(0, 100) / 100.0f * 2.0f;
+              const float vu = (side ? -1.0f : 1.0f) * (random(0, 100) / 100.0f - 0.15f) * sp * 0.6f, vv = (0.35f + random(0, 100) / 100.0f) * sp;
+              dal[d] = true; dpx[d] = PX + u0 * cs + v0 * sn; dpy[d] = PY - (-u0 * sn + v0 * cs);
+              dvx[d] = vu * cs + vv * sn; dvy[d] = -(-vu * sn + vv * cs); break;
+            }
           }
         }
         for (int k = 0; k < 4; k++) rv[side ? NW - 1 - k : k] += 0.35f * rexc * (4 - k) / 4.0f * qi * 0.2f;
@@ -13844,6 +13855,15 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
     }
     // surface de chaque colonne du bac = nappe + ondelettes
     for (int x = 0; x < NW; x++) sf[x] = (h[x] > 0.15f) ? h[x] + (h[x] > 0.4f ? r[x] : 0.0f) : 0.0f;
+    if (adh > 0.0f) {   // v379 : menisque (le liquide remonte contre la paroi) puis film laisse sur la paroi, qui ne s'ecoule que lentement
+      static const float MEN[3] = {2.0f, 1.2f, 0.6f};
+      for (int k = 0; k < 3; k++) { if (sf[k] > 0.4f) sf[k] += adh * MEN[k]; if (sf[NW - 1 - k] > 0.4f) sf[NW - 1 - k] += adh * MEN[k]; }
+      const float lv[2] = {sf[0], sf[NW - 1]};
+      for (int sd = 0; sd < 2; sd++) {
+        if (lv[sd] > wetH[sd]) wetH[sd] = lv[sd];
+        else { wetH[sd] -= 0.004f + 0.05f * (1.0f - adh); if (wetH[sd] < lv[sd]) wetH[sd] = lv[sd]; }
+      }
+    }
     // dessin complet : chaque pixel de l'ecran est converti dans le repere du bac (rotation inverse autour du pivot)
     for (int y = 0; y < H; y++) {
       const float dy = PY - (y + 0.5f);
@@ -13875,7 +13895,12 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         const float wc = covOut * (1.0f - covIn);
         if (wc > 0.0f) {
           float hi = 1.2f + cin; if (hi < 0) hi = 0; if (hi > 1) hi = 1;
-          rr += (wR + (hR - wR) * hi) * wc; gg += (wG + (hG - wG) * hi) * wc; bb += (wB + (hB - wB) * hi) * wc;
+          float wr = wR + (hR - wR) * hi, wg = wG + (hG - wG) * hi, wb = wB + (hB - wB) * hi;
+          if (adh > 0.0f && v > 0.0f && cin > -1.2f) {   // film de liquide colle a la paroi (jusqu'a la hauteur mouillee)
+            const int sd = (fu < NW * 0.5f) ? 0 : 1;
+            if (v < wetH[sd]) { const float fa = adh * 0.75f * (1.0f - 0.5f * v / (wetH[sd] + 0.001f)); wr += (oc[0] - wr) * fa; wg += (oc[1] - wg) * fa; wb += (oc[2] - wb) * fa; }
+          }
+          rr += wr * wc; gg += wg * wc; bb += wb * wc;
         }
         if (rr > 255) rr = 255;
         if (gg > 255) gg = 255;
