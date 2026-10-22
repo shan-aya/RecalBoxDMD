@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v371 - 2026-10-22 - safe-modify - SABLE 2 (retours utilisateur sur la v370) : (1) REMPLISSAGE >= 80 % : reserve 27 rangees = 3456 grains (84 %), etagere 2 rangees au-dessus de l'ecran, 3 a 4 breches (ecart mini 16 px), pentes plus douces (roulade plus longue, colonnes collantes moins nombreuses) ; (2) COURANT LATERAL PROPRE A CHAQUE BRECHE (sens et periode au hasard) : plus de derive symetrique ; (3) VITESSES DE CHUTE VARIABLES : un champ de densite descend avec chaque filet : NUAGES de grains (chute lente, tres sensibles au courant) et grains isoles (rapides, presque droits, parfois 2 rangees d'un coup), toujours 1 led = 1 grain. FW_VERSION_NUM 370 -> 371. Test.
 // v370 - 2026-10-22 - safe-modify - SABLE 2 : la reserve ne s'effondre plus (retour utilisateur) ; elle est HORS ECRAN, au-dessus du DMD (etagere en haut de la dalle, les filets sortent par le bord haut) et CALIBREE (13 rangees = 1664 grains, ~40 % de la dalle, 2 a 3 breches) pour qu'il reste du vide en haut une fois tout tombe ; fin de cycle = reserve videe + grains poses. FW_VERSION_NUM 369 -> 370. Test.
 // v369 - 2026-10-22 - safe-modify - SABLE 2 (retour utilisateur sur la v368 : « pyramide tres reguliere et toujours pas de strates » : le melange venait de la physique, des grains de strates differentes arrivant en meme temps a la breche) : la COULEUR d'un grain est decidee au passage de la breche, par bande selon le nombre de grains deja passes (hauteur du cone ~ sqrt(grains)) -> couches fines successives en chevrons ; colonnes collantes (pente plus raide) pour des cones irreguliers ; effondrement sans derive laterale (la reserve garde ses strates). FW_VERSION_NUM 368 -> 369. Test.
 // v368 - 2026-10-22 - safe-modify - SABLE 2 : rendu de la vraie machine a sable (photos fournies) : STRATES FINES a 4 tons (principal 3-7 rangees, contraste 2-4, melange et teinte claire en liseres de 1-2) au lieu de 2 grosses bandes, eau plus calme (moins de brassage lateral : les strates restent lisibles et suivent les pentes des cones au lieu d'une mosaique). FW_VERSION_NUM 367 -> 368. Test.
@@ -11738,7 +11739,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 370
+#define FW_VERSION_NUM 371
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13924,7 +13925,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   uint16_t col[5]; col[0] = 0;
   int SY = 37, ng = 1, xgs[GMAX], blk[GMAX], quiet = 0, nMoves = 0; bool dead[GMAX], lifted = false, done = false; unsigned frame = 0, hold = 0;
   unsigned long cycleT0 = 0, liftT = 0; bool cycleOpen = true;
-  unsigned gcnt[GMAX] = {0}; int cbase = 0;   // v369 : grains passes par chaque breche (la couleur d'un grain est decidee a la breche)
+  unsigned gcnt[GMAX] = {0}; int cbase = 0; float gPh[GMAX] = {0}, gSp[GMAX] = {0}, curK[GMAX] = {0};   // v371 : courant lateral et phase des nuages PROPRES a chaque breche   // v369 : grains passes par chaque breche (la couleur d'un grain est decidee a la breche)
   uint8_t bandCol[200], hgt[128], near[128], hp[128], slideP[128]; bool isGap[128]; float curPh = 0, curSp = 0.03f;   // v306 : irregularite : probabilite de glissement PAR COLONNE (sable plus ou moins collant) et courant lateral lent dans l'eau
   auto dr = [&](int x, int gy, int c) { if (gy >= 32) display->drawPixel(x, gy - 32, c ? col[c] : 0); };
   auto coneCol = [&](int xg) -> int {   // v369 : couche de couleur suivante du cone de CETTE breche : la hauteur d'un cone croit comme sqrt(grains) -> bandes fines et regulieres qui suivent la pente (chevrons)
@@ -13937,8 +13938,8 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   auto addGaps = [&](int n) {   // ouvre jusqu'a n breches ailleurs : pas a moins de 24 px d'une autre, et sans cone sous l'etagere
     for (int a = 0; a < n && ng < GMAX; a++) for (int tries = 0; tries < 30; tries++) {
       const int c = (int)random(8, 120); bool ok = (get(c, SY) == 0 && get(c, SY + 1) == 0 && get(c, SY - 1) != 0);
-      for (int j = 0; j < ng && ok; j++) if (abs(c - xgs[j]) < 24) ok = false;
-      if (ok) { xgs[ng] = c; blk[ng] = 0; dead[ng] = false; isGap[c] = true; ng++; break; }
+      for (int j = 0; j < ng && ok; j++) if (abs(c - xgs[j]) < 16) ok = false;
+      if (ok) { xgs[ng] = c; blk[ng] = 0; dead[ng] = false; isGap[c] = true; gPh[ng] = random(0, 628) / 100.0f; gSp[ng] = (random(0, 2) ? 1 : -1) * random(12, 45) / 1000.0f; ng++; break; }
     }
     recomputeNear();
   };
@@ -13948,14 +13949,14 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     col[2] = decoAmbCol[7][1] >= 0 ? display->color565((decoAmbCol[7][1] >> 16) & 255, (decoAmbCol[7][1] >> 8) & 255, decoAmbCol[7][1] & 255) : display->color565(pl[1][0], pl[1][1], pl[1][2]); { const int r1 = (col[1] >> 11) & 31, g1 = (col[1] >> 5) & 63, b1 = col[1] & 31, r2 = (col[2] >> 11) & 31, g2 = (col[2] >> 5) & 63, b2 = col[2] & 31;   // v368 : 2 tons de plus : melange (liseré) et teinte claire
       col[3] = (uint16_t)((((r1 + r2) / 2) << 11) | (((g1 + g2) / 2) << 5) | ((b1 + b2) / 2));
       col[4] = (uint16_t)((((r1 + 31) / 2) << 11) | (((g1 + 63) / 2) << 5) | ((b1 + 31) / 2)); }
-    SY = 32;   // v370 : reserve HORS ECRAN (au-dessus du DMD) : les filets sortent par le bord haut de la dalle
+    SY = 30;   // v371 : etagere 2 rangees au-dessus de l'ecran (les pointes des cones peuvent depasser le bord haut sans boucher) ; v370 : reserve HORS ECRAN (au-dessus du DMD) : les filets sortent par le bord haut de la dalle
     for (int x = 0; x < W; x++) isGap[x] = false;
     memset(g, 0, W * GH / 2);
     { int k = 0, cc = (int)random(1, 3); while (k < 200) {   // v368 : STRATES FINES, d'epaisseur irreguliere (ton principal 3-7 rangees, contraste 2-4, liseres de 1-2) comme dans la vraie machine a sable
         const int r = random(0, 100); const int tone = (r < 45) ? 1 : (r < 70) ? 2 : (r < 88) ? 3 : 4; cc = tone == cc ? ((tone % 4) + 1) : tone;
         const int th = (cc == 1) ? (int)random(3, 8) : (cc == 2) ? (int)random(2, 5) : (int)random(1, 3);
         for (int j = 0; j < th && k < 200; j++) bandCol[k++] = (uint8_t)cc; } }
-    const int T = 13;   // v370 : reserve calibree (13 x 128 = 1664 grains, ~40 % de la dalle) : une fois TOUT tombe il reste du vide en haut ; v306 : 32 rangees
+    const int T = 27;   // v371 : reserve calibree 27 x 128 = 3456 grains = 84 % de la dalle (v370 : 13 rangees = 40 %, trop de vide) : une fois TOUT tombe il reste du vide en haut ; v306 : 32 rangees
     // : reserve de 32 rangees x 128 = 4096 grains = EXACTEMENT le nombre de pixels de la dalle (remplissage final visee : 100 %)
     const float p1 = random(0, 628) / 100.0f, p2 = random(0, 628) / 100.0f, a1 = random(20, 45) / 10.0f, a2 = random(5, 12) / 10.0f, bt = random(80, 150) / 10.0f; const int off = (int)random(0, 4);
     for (int gy = SY - T; gy < SY; gy++) for (int x = 0; x < W; x++) {   // zones : bandes de 8 a 15 lignes, frontieres ondulees douces
@@ -13968,7 +13969,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     curPh = random(0, 628) / 100.0f; curSp = random(15, 40) / 1000.0f;
     for (int j = 0; j < GMAX; j++) gcnt[j] = 0; cbase = (int)random(0, 60);
     ng = 0; lifted = false; done = false; quiet = 0; hold = 0; cycleT0 = millis(); addGaps(1);
-    const int extra = (int)random(1, 3);   // v370 : de 2 a 3 breches au depart (un seul cone depasserait l'ecran)
+    const int extra = (int)random(2, 4);   // v371 : de 3 a 4 breches au depart
     addGaps(extra);
   };
   display->clearScreen();
@@ -14005,7 +14006,8 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
       }
     }
     // 2) chute / eboulement ; sous l'etagere seules les breches sont franchissables (jusqu'a ce que l'etagere soit levee)
-    const float cur = sinf(frame * curSp + curPh);   // courant lateral lent (-1..1) : fait deriver le filet, le cone n'est plus centre ni regulier
+    for (int k = 0; k < ng; k++) curK[k] = sinf(frame * gSp[k] + gPh[k]);   // v371 : un courant par breche (sens et periode differents : plus de symetrie)
+    const float cur = 0;   // courant lateral lent (-1..1) : fait deriver le filet, le cone n'est plus centre ni regulier
     const int passes = lifted ? 2 : 1;
     for (int pass = 0; pass < passes; pass++) {
       const bool ltr = ((frame + pass) & 1);
@@ -14019,15 +14021,19 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
           const int dd = random(0, 2) ? 1 : -1; bool moved = false;
           for (int k = 0; k < 2 && !moved; k++) {
             const int tx = x + (k ? -dd : dd);
-            if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && (!cross || isGap[tx]) && (lifted || slideP[x] >= 50 || ny + 2 >= GH || get(tx, y + 2) == 0)) { nx = tx; moved = true; }   // v369 : colonne collante = pente plus raide (cones irreguliers)
+            if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && (!cross || isGap[tx]) && (lifted || slideP[x] >= 35 || ny + 2 >= GH || get(tx, y + 2) == 0)) { nx = tx; moved = true; }   // v369 : colonne collante = pente plus raide (cones irreguliers)
           }
           if (!moved) continue;
-          { const int dxs = nx - x; for (int r = 0; r < 4; r++) {   // le grain peut continuer a rouler sur la pente (eboulis, pente irreguliere)
-              if (random(0, 100) >= 30) break; const int tx2 = nx + dxs; if (tx2 < 0 || tx2 >= W || ny + 1 >= GH || get(nx, ny + 1) == 0 || get(tx2, ny + 1) != 0) break; nx = tx2; ny++; } }
-        } else if (water) {   // chute libre dans l'eau : vitesse reduite et balancement lateral (le grain « plane » en descendant)
-          if (random(0, 100) >= 60) continue;
-          { const int r = random(0, 100); int dir = 0; if (lifted) dir = 0; else if (r < 12) dir = random(0, 2) ? 1 : -1; else if (r < 12 + (int)(18 * fabsf(cur))) dir = cur > 0 ? 1 : -1;
+          { const int dxs = nx - x; for (int r = 0; r < 6; r++) {   // le grain peut continuer a rouler sur la pente (eboulis, pente irreguliere)
+              if (random(0, 100) >= 50) break; const int tx2 = nx + dxs; if (tx2 < 0 || tx2 >= W || ny + 1 >= GH || get(nx, ny + 1) == 0 || get(tx2, ny + 1) != 0) break; nx = tx2; ny++; } }
+        } else if (water) {   // chute libre dans l'eau : NUAGES de grains (lents, sensibles au courant) et grains isoles (rapides, presque droits) ; 1 pixel = 1 grain, seule la vitesse change
+          const int kk = (near[x] == 255) ? 0 : near[x]; const float cu = curK[kk], ph = gPh[kk];
+          const bool cloud = (sinf(y * 0.5f - frame * 0.22f + ph) + 0.6f * sinf(y * 0.17f - frame * 0.09f + x * 0.21f + ph)) > 0.45f;   // champ de densite qui descend avec le filet (v371)
+          if (cloud) { if (random(0, 100) >= 40) continue; } else if (random(0, 100) >= 92) continue;
+          { const int r = random(0, 100); int dir = 0; const int base = cloud ? 20 : 3, sens = cloud ? 45 : 8;
+            if (r < base) dir = random(0, 2) ? 1 : -1; else if (r < base + (int)(sens * fabsf(cu))) dir = cu > 0 ? 1 : -1;
             if (dir) { const int tx = x + dir; if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && get(tx, y) == 0 && (!cross || isGap[tx])) nx = tx; } }
+          if (!cloud && !cross && ny + 1 < GH && get(nx, ny + 1) == 0 && random(0, 100) < 50) ny++;   // grain isole : parfois 2 rangees d'un coup
         }
         const int c2 = (!lifted && y == SY - 1 && isGap[x]) ? coneCol(x) : c;   // v369 : passage de la breche = recoloration
         put(x, y, 0); dr(x, y, 0); put(nx, ny, c2); dr(nx, ny, c2); nMoves++;
