@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v366 - 2026-10-22 - safe-modify - OTA : (1) UN REDEMARRAGE VOLONTAIRE N'ANNULE PLUS LA MISE A JOUR : la nouvelle image restait « a verifier » 60 s apres son demarrage et tout redemarrage avant (page web « Enreg. & Redemarrer », bouton, commande Recalbox) ramenait l'ancienne version (retour arriere du bootloader prevu pour un plantage, qui ne distingue pas un redemarrage voulu) ; rbRestart() valide maintenant l'image si le DMD tourne depuis au moins 20 s, les vrais plantages restent proteges (ils ne passent pas par rbRestart) ; (2) ota_last ne ment plus apres un retour arriere : au demarrage, un « ok:<version> » PLUS RECENT que le firmware qui tourne devient « echec:version plus ancienne en service ... ». (2) ne joue que pour les OTA depuis un firmware >= 3.66. FW_VERSION_NUM 365 -> 366.
 // v365 - 2026-10-22 - safe-modify - MESSAGES « RecalBox connectee » / « hors ligne » / « ni wifi, ni recalbox » : plus de smiley (:) et :/ supprimes), « Pas de wifi / ni Recalbox » -> « ni wifi / ni recalbox » (FR seulement), centrage sur l'ENCRE des lettres (table kGlyphBlank : « ni wifi » etait decale de 2 px) ; simulation avec la vraie police : marges gauche/droite egales a 1 px pres. ANIMATION DE DEMARRAGE : (1) fichier valide = TAILLE EXACTE g_bootAnimBytes (819200), plus « multiple de 8192 » (des fichiers tronques a 4 et 22 images passaient) ; (2) compteur boot_anim_try propre a chaque firmware (boot_anim_tryfw) : un nouveau firmware retente 2 fois ; (3) essai complet sur DMD1 avec serveur local http:// : telechargement en mode mise a jour OK (819200 o, sha256 + taille relue, empreinte au boot 9eeb30a6, 2 redemarrages materiels sans perte), 1er essai echoue a 208832 o sur une ecriture SD refusee (carte de DMD1 : ecritures longues parfois refusees, 3 cas vus) puis 2e essai OK -> la reprise automatique (2 essais) est necessaire. FW_VERSION_NUM 363 -> 365 (364 = build d'essai).
 //
 // v363 - 2026-10-22 - safe-modify - ANIMATION DE DEMARRAGE INSTALLEE EN SILENCE : si un WiFi est configure et que /gifs/_boot/boot_anim.raw565pack manque, ou que config.ini boot_anim_ver < celle de ce firmware (g_bootAnimWanted), setup() reboote dans le MODE MISE A JOUR (dalle liberee, TLS) avec force=3 : otaInstallBootAnim() telecharge le fichier (manifeste : boot_anim_ver/size/sha256), l'ecrit sur la SD (.tmp, sha256 + taille relue, renommage) puis redemarre ; 2 tentatives au plus (boot_anim_try), ota_last jamais modifie. Fichier valide sans version notee (carte du Mode 1) : on note la version, rien a telecharger. ota_update.h v4 : otaHttpBegin() accepte une URL http:// (essais compiles uniquement). FW_VERSION_NUM 362 -> 363.
@@ -5521,7 +5522,8 @@ String g_bootReason = "";
 RTC_NOINIT_ATTR char g_rtcRestartTag[28]; RTC_NOINIT_ATTR uint32_t g_rtcRestartMagic;
 RTC_NOINIT_ATTR uint32_t g_rtcBtnRestartMagic; RTC_NOINIT_ATTR uint32_t g_rtcBtnRestartUpMs;   // v359 -- coupe-boucle : redemarrage demande PAR LE BOUTON + duree de fonctionnement avant
 bool g_btnQuarantine = false;   // v359 -- vrai : le bouton est ignore pendant tout ce demarrage (le precedent s'est termine par un redemarrage du bouton < 5 min apres le boot)
-void rbRestart(const char *tag) { strlcpy(g_rtcRestartTag, tag, sizeof(g_rtcRestartTag)); g_rtcRestartMagic = 0xB007CAFEUL; delay(30); ESP.restart(); }   // v331 -- cause du dernier reset (esp_reset_reason), exposee par GET /load (boot_reason) : diagnostic SANS liaison serie
+void otaValidateOnDeliberateRestart();   // v366 -- defini dans ota_update.h (inclus plus loin)
+void rbRestart(const char *tag) { otaValidateOnDeliberateRestart(); strlcpy(g_rtcRestartTag, tag, sizeof(g_rtcRestartTag)); g_rtcRestartMagic = 0xB007CAFEUL; delay(30); ESP.restart(); }   // v331 -- cause du dernier reset (esp_reset_reason), exposee par GET /load (boot_reason) : diagnostic SANS liaison serie
 String recalboxIP     = "";   // IP ACTIVE de la Recalbox (v316 : choisie dans recalboxIPs[])
 String  recalboxIPs[4];          // v316 -- liste des Recalbox connues (config.ini recalbox_ips=a,b,c)
 uint8_t recalboxIPCount = 0;
@@ -11730,7 +11732,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 365
+#define FW_VERSION_NUM 366
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -12908,6 +12910,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   }
 
   loadConfig();
+  otaReconcileResult();   // v366 -- ota_last « ok:<version> » alors qu'une version plus ancienne tourne : retour arriere, plus d'affirmation trompeuse
   rbNormalizeList();   // v316 : liste de Recalbox + IP active coherentes
   decoMode[6] = 0;     // v321 : widget statistiques retire
 

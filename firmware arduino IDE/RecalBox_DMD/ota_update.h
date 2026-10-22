@@ -1,8 +1,9 @@
 // ============================================
 // ota_update.h -- Mise a jour OTA du firmware DEPUIS GITHUB (branche dev/ota-github)
 // ============================================
-// Version actuelle : v3 (2026-10-15)
+// Version actuelle : v4 (2026-10-22)
 //
+// v4 - 2026-10-22 - safe-modify - otaValidateOnDeliberateRestart() (appelee par rbRestart) : un redemarrage VOLONTAIRE >= 20 s apres le boot valide l'image « a verifier » au lieu de la laisser etre annulee ; otaReconcileResult() : ota_last « ok:<version plus recente que celle qui tourne> » = retour arriere -> remplace par un echec explicite.
 // v3 - 2026-10-15 - safe-modify - NOM GENERIQUE sans version : OTA_APP_URL = binaries/RecalBoxDMD_app.bin (plus jamais de renommage, la version est lue dans le binaire / le manifeste). RecalBoxDMD_v2.0_app.bin reste publie (MEME CONTENU) pour les DMD en 2.44 a 2.64.
 // v2 - 2026-10-15 - safe-modify - Binaire publie renomme RecalBoxDMD_v3.0_app.bin (OTA_APP_URL). L'ancien RecalBoxDMD_v2.0_app.bin reste publie (MEME CONTENU) pour les DMD en firmware 2.44 a 2.64, dont l'adresse est codee en dur.
 // v1 - 2026-10-04 - safe-modify - Creation. Le DMD telecharge LUI-MEME le firmware publie (manifest.json + RecalBoxDMD_v2.0_app.bin) en HTTPS et l'ecrit dans l'emplacement OTA inactif
@@ -122,6 +123,33 @@ static void otaHealthTick()
     esp_ota_mark_app_valid_cancel_rollback();
     Serial.println("[OTA] nouvelle image validee apres 60 s de fonctionnement");
   }
+}
+
+// v4 -- UN REDEMARRAGE VOLONTAIRE (rbRestart : page web, bouton, commande Recalbox) valide d'abord la nouvelle image : le DMD tourne et repond, ce n'est pas un plantage au demarrage.
+// Garde : au moins 20 s de fonctionnement (une boucle de redemarrages volontaires juste apres le boot ne doit pas valider une image douteuse). Les plantages / watchdogs ne passent pas ici : retour arriere inchange.
+void otaValidateOnDeliberateRestart()
+{
+  if (millis() < 20000UL) return;
+  const esp_partition_t *run = esp_ota_get_running_partition();
+  esp_ota_img_states_t st;
+  if (run && esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY)
+  {
+    esp_ota_mark_app_valid_cancel_rollback();
+    Serial.println("[OTA] nouvelle image validee avant un redemarrage volontaire");
+  }
+}
+
+// v4 -- apres un retour arriere (redemarrage / plantage avant la validation, ou reflash USB d'un firmware plus ancien), l'ancienne image redemarre alors que config.ini dit toujours « ok:<nouvelle version> ».
+// Appelee juste apres loadConfig() : une version annoncee PLUS RECENTE que celle qui tourne est remplacee par un echec explicite (la page web l'affiche).
+void otaReconcileResult()
+{
+  if (!g_otaLast.startsWith("ok:") || g_otaLast.startsWith("ok:deja")) return;
+  int maj = 0, mnr = 0;
+  if (sscanf(g_otaLast.c_str() + 3, "%d.%d", &maj, &mnr) != 2) return;
+  if (maj * 100 + mnr <= (int)FW_VERSION_NUM) return;
+  g_otaLast = "echec:version plus ancienne en service (retour arriere)";
+  writeConfigFlag("ota_last", g_otaLast);
+  Serial.println("[OTA] " + g_otaLast);
 }
 
 // Message de fin laisse au demarrage suivant (memoire RTC : survit a ESP.restart()) car la dalle est liberee pendant le TLS.
