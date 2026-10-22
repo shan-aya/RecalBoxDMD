@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v376 - 2026-10-22 - safe-modify - SABLE 2 (retour : cote pyramidal encore tres present) : GLISSEMENT DE STRATE : un grain LOURD au sommet d'une colonne, pose sur un grain LEGER (poids par couleur et par breche), entraine avec probabilite 12 %/image une plaque de 1 a 3 grains qui descend la pente (sens de plus forte chute vers le creux le plus proche, 40 colonnes max, la plaque ne depasse pas la moitie de la chute) en gardant l'ordre des couleurs : les sommets s'ecretent la ou des couches lourdes reposent sur des legeres. FW_VERSION_NUM 375 -> 376. Test.
 // v375 - 2026-10-22 - safe-modify - SABLE 2 : DUREE DE VIE ALEATOIRE des breches (300 a 1200 images, 10 a 40 s environ) en plus du bouchage par le cone ; a chaque breche terminee, 0 a 3 NOUVELLES breches (emplacement reutilise, 6 ACTIVES AU MAXIMUM, courant et poids retires au hasard) ; au moins une breche tant qu'il reste du sable. FW_VERSION_NUM 374 -> 375. Test.
 // v374 - 2026-10-22 - safe-modify - SABLE 2 (retour : le courant qui varie pendant une descente repartit les grains legers de chaque cote du cone = pyramides) : le courant de chaque breche est CONSTANT, meme sens et meme force (50 a 100 %) pendant toute l'existence de la breche, sens different d'une breche a l'autre. FW_VERSION_NUM 373 -> 374. Test.
 // v373 - 2026-10-22 - safe-modify - SABLE 2 (retour : tombe encore trop vite, pas assez de derive donc pyramides pointues) : chute plus lente (lourds 30 %/image, legers 18 %), derive du courant nettement plus forte (legers 25 % + 95 x courant, lourds 3 % + 30 x courant) avec amplitude du courant modulee, colonnes collantes moins nombreuses : le point d'impact balaie une zone, collines arrondies. FW_VERSION_NUM 372 -> 373. Test.
@@ -11743,7 +11744,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 375
+#define FW_VERSION_NUM 376
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -14051,6 +14052,28 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
         }
         const int c2 = c;   // v372 : la couleur vient de la reserve (plus de recoloration a la breche)   // v369 : passage de la breche = recoloration
         put(x, y, 0); dr(x, y, 0); put(nx, ny, c2); dr(nx, ny, c2); nMoves++;
+      }
+    }
+    if (!lifted) {   // v376 : GLISSEMENT DE STRATE : un grain LOURD pose sur un grain LEGER entraine une plaque de 1 a 3 grains vers le bas de la pente (gravite), l'ordre des couleurs est conserve
+      for (int x = 0; x < W; x++) { int h = 0; while (h < GH && get(x, GH - 1 - h) != 0) h++; hp[x] = (uint8_t)h; }
+      for (int x = 0; x < W; x++) {
+        if (hp[x] < 3 || random(0, 100) >= 12) continue;
+        const int ty0 = GH - hp[x], kk = (near[x] == 255) ? 0 : near[x];
+        if (ty0 < SY + 1) continue;
+        if (!hv[kk][get(x, ty0)] || hv[kk][get(x, ty0 + 1)]) continue;
+        const int nslab = 1 + (int)random(0, 3);
+        int bestE = -1, bestDrop = 0;
+        for (int sg = 0; sg < 2; sg++) {
+          const int d = sg ? 1 : -1; int e = x, st = 0;
+          while (st < 40) { const int n2 = e + d; if (n2 < 0 || n2 >= W || hp[n2] >= hp[e]) break; e = n2; st++; }
+          const int drop = (int)hp[x] - (int)hp[e]; if (e != x && drop >= 2 && drop > bestDrop) { bestDrop = drop; bestE = e; }
+        }
+        if (bestE < 0) continue;
+        int n = nslab < bestDrop / 2 ? nslab : bestDrop / 2; if (n < 1) continue;
+        int cs[3];
+        for (int s = 0; s < n; s++) { const int sy = GH - hp[x]; cs[s] = get(x, sy); put(x, sy, 0); dr(x, sy, 0); hp[x]--; }
+        for (int s = n - 1; s >= 0; s--) { const int ty = GH - 1 - hp[bestE]; if (ty < 0) break; put(bestE, ty, cs[s]); dr(bestE, ty, cs[s]); hp[bestE]++; }
+        nMoves++;
       }
     }
     if (lifted) {   // 3) nivellement : le grain de sommet d'une colonne DESCEND la pente (jusqu'au minimum local, 48 colonnes max) si la chute est >= 2 : les pyramides se resorbent, le sable s'etale en paysage plein
