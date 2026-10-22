@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v73
+# Version actuelle : v76
 #
+# v76 - 2026-10-22 - safe-modify - ANIMATION DE DEMARRAGE DU DMD : boot_anim_fnv(), fetch_boot_anim(local_path=None) (manifest.json + binaries/boot_anim/boot_anim.raw565pack du depot, sha256 verifie, ou fichier local), install_boot_anim_to_dir() (Mode 1 : copie + relecture + empreinte), install_boot_anim_to_dmd() (envoi POST /upload?dir=_boot puis verification par GET /boot-anim du firmware >= 3.62, une reprise, etats ok/fail/unsupported), dmd_reboot(). Essais : copie, rejet d'un fichier invalide, envoi reel sur DMD1 (refus d'une ecriture SD tronquee detecte, empreinte fausse refusee). Non publie.
 # v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
 #
 # v75 - 2026-10-20 - safe-modify - Raspberry Pi + cartes texte : etiquette de media par cible (ESP32 RECALBOXDMD / Pi RBPIDMD), cartes texte (text_card.py) pour les jeux sans logo, regle de conversion fidele (pixel-perfect, repli BOX exact si perte > 3 %), lecture d'images tolerante (scrapes illisibles), regenerate_text_cards() (Mode 18), conversion parallele, profil « 11.x-10.x ».
