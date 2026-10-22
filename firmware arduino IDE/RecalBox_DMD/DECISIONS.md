@@ -5771,3 +5771,15 @@ av_backlog, sched_tune.
 
 **Reste** : installation du fichier par le toolkit (envoi HTTP + verification de l'empreinte) ; publication non faite.
 
+
+### Animation de demarrage : installation EN SILENCE par le firmware (v3.65, 2026-10-22)
+
+**Demande** : l'animation doit arriver avec la mise a jour du firmware, sans action de l'utilisateur ; le Mode 1 la copie aussi sur une carte neuve. Le Mode 19 (envoi Wi-Fi par la boite a outils) devient un outil de secours (fonctions `install_boot_anim_to_dmd` / `install_boot_anim_to_dir` ecrites et testees, pas d'ecran GUI).
+
+**Pourquoi pas dans le firmware** : l'animation compresse (lzma) fait 322 Ko ; il reste ~100 Ko de flash (94-95 %). **Pourquoi pas par la mise a jour elle-meme** : c'est l'ANCIEN firmware qui telecharge le nouveau, il ne connait pas l'animation -> c'est le NOUVEAU firmware qui la demande au premier boot.
+
+**Mecanisme** : au boot, si un WiFi est configure et que `/gifs/_boot/boot_anim.raw565pack` n'a pas la taille exacte attendue (`g_bootAnimBytes`) ou que `boot_anim_ver` (config.ini) < `g_bootAnimWanted`, `setup()` reboote dans le MODE MISE A JOUR avec `g_otaForce=3` (dalle liberee, TLS) : `otaInstallBootAnim()` lit `boot_anim_ver/size/sha256` dans install/manifest.json, telecharge `binaries/boot_anim/boot_anim.raw565pack`, ecrit `.tmp`, verifie sha256 + taille relue, renomme, ecrit `boot_anim_ver`, redemarre. 2 tentatives au plus par firmware (`boot_anim_try` + `boot_anim_tryfw`). `ota_last` jamais modifie. Fichier valide sans version notee (carte du Mode 1) : on note la version, rien a telecharger.
+
+**A FAIRE A LA PUBLICATION** : ajouter a `docs/install/manifest.json` les cles `boot_anim_ver` (1), `boot_anim_size` (819200), `boot_anim_sha256` et publier `binaries/boot_anim/boot_anim.raw565pack` ; verifier que le workflow `sync-installer-version` ne supprime pas ces cles. Changer l'animation = nouveau fichier + `boot_anim_ver`/`g_bootAnimWanted`/`g_bootAnimBytes` +1.
+
+**Essai sur DMD1 (serveur http:// local, URLs compilees)** : detection OK, mode mise a jour OK, telechargement 819200 o OK, empreinte au boot 9eeb30a6, 2 redemarrages materiels sans perte. NON TESTE EN TLS REEL (les fichiers ne sont pas encore sur GitHub ; le TLS est le meme code que le telechargement du firmware, qui marche). **Carte SD de DMD1 suspecte** : 3 refus d'ecriture vers 180-210 Ko (envoi web 21/10, web 22/10 x2, mode mise a jour 208 832 o) puis reussite a l'essai suivant -> toujours verifier (taille exacte + sha256/FNV), ne jamais se fier a un « OK ». A tester : h2testw / autre carte.
