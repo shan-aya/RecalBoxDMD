@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v375 - 2026-10-22 - safe-modify - SABLE 2 : DUREE DE VIE ALEATOIRE des breches (300 a 1200 images, 10 a 40 s environ) en plus du bouchage par le cone ; a chaque breche terminee, 0 a 3 NOUVELLES breches (emplacement reutilise, 6 ACTIVES AU MAXIMUM, courant et poids retires au hasard) ; au moins une breche tant qu'il reste du sable. FW_VERSION_NUM 374 -> 375. Test.
 // v374 - 2026-10-22 - safe-modify - SABLE 2 (retour : le courant qui varie pendant une descente repartit les grains legers de chaque cote du cone = pyramides) : le courant de chaque breche est CONSTANT, meme sens et meme force (50 a 100 %) pendant toute l'existence de la breche, sens different d'une breche a l'autre. FW_VERSION_NUM 373 -> 374. Test.
 // v373 - 2026-10-22 - safe-modify - SABLE 2 (retour : tombe encore trop vite, pas assez de derive donc pyramides pointues) : chute plus lente (lourds 30 %/image, legers 18 %), derive du courant nettement plus forte (legers 25 % + 95 x courant, lourds 3 % + 30 x courant) avec amplitude du courant modulee, colonnes collantes moins nombreuses : le point d'impact balaie une zone, collines arrondies. FW_VERSION_NUM 372 -> 373. Test.
 // v372 - 2026-10-22 - safe-modify - SABLE 2 (retours utilisateur sur la v371 : mosaique revenue, chute trop rapide ; recoloration a l'arrivee refusee) : la couleur vient de la RESERVE et de l'ecoulement dans la breche (plus de recoloration, ni a la breche ni a l'arrivee) ; POIDS PAR COULEUR ET PAR BRECHE (tableau hv) : couleur LEGERE = grains seuls (chute 40 %/image, derive tres sensible au courant de la breche = nuages), LOURDE = amas (58 %/image, presque verticale) ; plus de champ de nuages ni de double pas (chute plus lente) ; bandes un peu plus epaisses (moins de frontieres a melanger). FW_VERSION_NUM 371 -> 372. Test.
@@ -11742,7 +11743,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 374
+#define FW_VERSION_NUM 375
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13928,7 +13929,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   uint16_t col[5]; col[0] = 0;
   int SY = 37, ng = 1, xgs[GMAX], blk[GMAX], quiet = 0, nMoves = 0; bool dead[GMAX], lifted = false, done = false; unsigned frame = 0, hold = 0;
   unsigned long cycleT0 = 0, liftT = 0; bool cycleOpen = true;
-  unsigned gcnt[GMAX] = {0}; int cbase = 0; bool hv[GMAX][5] = {{false}}; float gPh[GMAX] = {0}, gSp[GMAX] = {0}, curK[GMAX] = {0};   // v372 : poids PAR COULEUR ET PAR BRECHE (hv, true = lourd / amas)   // v371 : courant lateral et phase des nuages PROPRES a chaque breche   // v369 : grains passes par chaque breche (la couleur d'un grain est decidee a la breche)
+  unsigned gcnt[GMAX] = {0}; int cbase = 0; unsigned gAge[GMAX] = {0}, gLife[GMAX] = {0}; bool hv[GMAX][5] = {{false}}; float gPh[GMAX] = {0}, gSp[GMAX] = {0}, curK[GMAX] = {0};   // v372 : poids PAR COULEUR ET PAR BRECHE (hv, true = lourd / amas)   // v371 : courant lateral et phase des nuages PROPRES a chaque breche   // v369 : grains passes par chaque breche (la couleur d'un grain est decidee a la breche)
   uint8_t bandCol[200], hgt[128], near[128], hp[128], slideP[128]; bool isGap[128]; float curPh = 0, curSp = 0.03f;   // v306 : irregularite : probabilite de glissement PAR COLONNE (sable plus ou moins collant) et courant lateral lent dans l'eau
   auto dr = [&](int x, int gy, int c) { if (gy >= 32) display->drawPixel(x, gy - 32, c ? col[c] : 0); };
   auto coneCol = [&](int xg) -> int {   // v369 : couche de couleur suivante du cone de CETTE breche : la hauteur d'un cone croit comme sqrt(grains) -> bandes fines et regulieres qui suivent la pente (chevrons)
@@ -13938,11 +13939,22 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   auto recomputeNear = [&]() {   // breche ACTIVE la plus proche de chaque colonne (255 = aucune)
     for (int x = 0; x < W; x++) { int b = 255, bd = 999; for (int k = 0; k < ng; k++) if (!dead[k]) { const int dd = abs(x - xgs[k]); if (dd < bd) { bd = dd; b = k; } } near[x] = (uint8_t)b; }
   };
-  auto addGaps = [&](int n) {   // ouvre jusqu'a n breches ailleurs : pas a moins de 24 px d'une autre, et sans cone sous l'etagere
-    for (int a = 0; a < n && ng < GMAX; a++) for (int tries = 0; tries < 30; tries++) {
-      const int c = (int)random(8, 120); bool ok = (get(c, SY) == 0 && get(c, SY + 1) == 0 && get(c, SY - 1) != 0);
-      for (int j = 0; j < ng && ok; j++) if (abs(c - xgs[j]) < 16) ok = false;
-      if (ok) { xgs[ng] = c; blk[ng] = 0; dead[ng] = false; isGap[c] = true; { const bool r = random(0, 2); hv[ng][1] = r; hv[ng][2] = !r; hv[ng][3] = random(0, 2); hv[ng][4] = random(0, 2); } gPh[ng] = random(0, 628) / 100.0f; gSp[ng] = (random(0, 2) ? 1 : -1) * random(50, 101) / 100.0f; /* v374 : courant CONSTANT (sens et force fixes) pendant toute la vie de la breche */ ng++; break; }
+  auto addGaps = [&](int n) {   // v375 : ouvre jusqu'a n breches ailleurs (pas a moins de 16 px d'une autre, sans cone sous l'etagere), 6 ACTIVES AU MAXIMUM ; reutilise l'emplacement d'une breche terminee
+    for (int a = 0; a < n; a++) {
+      int active = 0, slot = -1; for (int j = 0; j < ng; j++) { if (!dead[j]) active++; else if (slot < 0) slot = j; }
+      if (active >= 6) break;
+      if (slot < 0) { if (ng >= GMAX) break; slot = ng; }
+      for (int tries = 0; tries < 40; tries++) {
+        const int c = (int)random(8, 120); bool ok = (get(c, SY) == 0 && get(c, SY + 1) == 0 && get(c, SY - 1) != 0);
+        for (int j = 0; j < ng && ok; j++) if (j != slot && abs(c - xgs[j]) < 16) ok = false;
+        if (ok) {
+          if (slot < ng) isGap[xgs[slot]] = false; else ng++;
+          xgs[slot] = c; blk[slot] = 0; dead[slot] = false; isGap[c] = true; gAge[slot] = 0; gLife[slot] = (unsigned)random(300, 1201);   // duree de vie aleatoire : 10 a 40 s environ
+          { const bool r = random(0, 2); hv[slot][1] = r; hv[slot][2] = !r; hv[slot][3] = random(0, 2); hv[slot][4] = random(0, 2); }
+          gPh[slot] = random(0, 628) / 100.0f; gSp[slot] = (random(0, 2) ? 1 : -1) * random(50, 101) / 100.0f; /* courant constant pendant la vie de la breche */
+          break;
+        }
+      }
     }
     recomputeNear();
   };
@@ -14059,14 +14071,18 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     }    // 4) fin de cycle : breche bouchee par son cone -> morte (+ 0 a 3 nouvelles breches) ; plus aucune active (ou reserve vide) -> l'etagere LEVE : toute la reserve s'effondre
     //    sur les cones puis se nivelle ; quand plus rien ne bouge : paysage plein (mesure du remplissage), pause, balayage
     if (!done) {
-      bool changed = false;
+      bool changed = false; int deaths = 0;
       for (int k = 0; k < ng; k++) {
         if (dead[k]) continue;
         const int xg = xgs[k];
         if (get(xg, SY + 1) != 0 && xg > 0 && xg < W - 1 && get(xg - 1, SY + 2) != 0 && get(xg, SY + 2) != 0 && get(xg + 1, SY + 2) != 0) blk[k]++; else blk[k] = 0;
-        if (blk[k] > 50) { dead[k] = true; changed = true; }
+        if (blk[k] > 50) { dead[k] = true; changed = true; deaths++; }   // bouchee par son cone
+        else if (++gAge[k] > gLife[k]) { dead[k] = true; isGap[xg] = false; changed = true; deaths++; }   // v375 : fin de vie (duree aleatoire)
       }
-      if (changed) { recomputeNear(); addGaps((int)random(0, 4)); }
+      if (changed) { recomputeNear(); for (int d = 0; d < deaths; d++) addGaps((int)random(0, 4));   // v375 : 0 a 3 nouvelles breches a chaque breche terminee
+        int al = 0; for (int k = 0; k < ng; k++) if (!dead[k]) al++;
+        int rest = 0; for (int x = 0; x < W; x++) rest += hgt[x];
+        if (al == 0 && rest > 40) addGaps(1); }   // jamais sans breche tant qu'il reste du sable
       int alive = 0; for (int k = 0; k < ng; k++) if (!dead[k]) alive++;
       int left = 0; for (int x = 0; x < W; x++) left += hgt[x];
       if (alive == 0 || left <= 40) { done = true; quiet = 0; liftT = millis(); }   // v370 : reserve vidée : PAS d'effondrement, on laisse seulement finir de tomber
