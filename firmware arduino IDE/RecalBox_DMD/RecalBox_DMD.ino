@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v370 - 2026-10-22 - safe-modify - SABLE 2 : la reserve ne s'effondre plus (retour utilisateur) ; elle est HORS ECRAN, au-dessus du DMD (etagere en haut de la dalle, les filets sortent par le bord haut) et CALIBREE (13 rangees = 1664 grains, ~40 % de la dalle, 2 a 3 breches) pour qu'il reste du vide en haut une fois tout tombe ; fin de cycle = reserve videe + grains poses. FW_VERSION_NUM 369 -> 370. Test.
 // v369 - 2026-10-22 - safe-modify - SABLE 2 (retour utilisateur sur la v368 : « pyramide tres reguliere et toujours pas de strates » : le melange venait de la physique, des grains de strates differentes arrivant en meme temps a la breche) : la COULEUR d'un grain est decidee au passage de la breche, par bande selon le nombre de grains deja passes (hauteur du cone ~ sqrt(grains)) -> couches fines successives en chevrons ; colonnes collantes (pente plus raide) pour des cones irreguliers ; effondrement sans derive laterale (la reserve garde ses strates). FW_VERSION_NUM 368 -> 369. Test.
 // v368 - 2026-10-22 - safe-modify - SABLE 2 : rendu de la vraie machine a sable (photos fournies) : STRATES FINES a 4 tons (principal 3-7 rangees, contraste 2-4, melange et teinte claire en liseres de 1-2) au lieu de 2 grosses bandes, eau plus calme (moins de brassage lateral : les strates restent lisibles et suivent les pentes des cones au lieu d'une mosaique). FW_VERSION_NUM 367 -> 368. Test.
 // v367 - 2026-10-22 - safe-modify - ANIMATIONS DE DEMARRAGE SAISONNIERES (boot_seasons.h) : Halloween 15/10-02/11, Noel 10/12-26/12, Nouvel An 27/12-03/01, Saint-Valentin 07/02-14/02, Paques (dimanche -7 j / +1 j, date calculee) ; hors fenetre ou fichier absent/invalide = animation par defaut. Le DMD n'a pas d'horloge au demarrage : date memorisee dans config.ini (last_date, au plus 1 ecriture/jour, bootDateTrack apres NTP puis toutes les 10 min). Telechargement (mode mise a jour g_otaForce=3) du defaut + des fetes en cours ou a moins de 21 jours, en UNE session ; echec silencieux (plus d'alerte rouge), 2 essais PAR JOUR (boot_anim_tryday ; panne de courant : le DMD demarre avant la box). Routes : GET /boot-season?d=AAAAMMJJ (quelle fete, quels fichiers : essais), GET /boot-anim?s=<fete>. Essais DMD1 (serveur local) : 1461 jours 2026-2029 = 0 ecart vs une implementation Python independante ; defaut+Halloween puis defaut+Paques telecharges (masques 0x03 / 0x21) et lus (empreintes e5c87ee1 / 57a3a741) ; serveur inaccessible = 2 essais puis arret, sans boucle ; essais remis a zero le jour suivant. FW_VERSION_NUM 366 -> 367.
@@ -11737,7 +11738,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 369
+#define FW_VERSION_NUM 370
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13921,7 +13922,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
   static const uint8_t PAIR[6][2][3] = {{{245, 245, 245}, {60, 60, 70}}, {{0, 80, 255}, {255, 30, 30}}, {{255, 220, 0}, {130, 0, 200}},
                                         {{0, 200, 70}, {255, 0, 140}}, {{0, 220, 255}, {255, 110, 0}}, {{255, 255, 255}, {0, 90, 255}}};   // paires TRES contrastees
   uint16_t col[5]; col[0] = 0;
-  int SY = 37, ng = 1, xgs[GMAX], blk[GMAX], quiet = 0, nMoves = 0; bool dead[GMAX], lifted = false; unsigned frame = 0, hold = 0;
+  int SY = 37, ng = 1, xgs[GMAX], blk[GMAX], quiet = 0, nMoves = 0; bool dead[GMAX], lifted = false, done = false; unsigned frame = 0, hold = 0;
   unsigned long cycleT0 = 0, liftT = 0; bool cycleOpen = true;
   unsigned gcnt[GMAX] = {0}; int cbase = 0;   // v369 : grains passes par chaque breche (la couleur d'un grain est decidee a la breche)
   uint8_t bandCol[200], hgt[128], near[128], hp[128], slideP[128]; bool isGap[128]; float curPh = 0, curSp = 0.03f;   // v306 : irregularite : probabilite de glissement PAR COLONNE (sable plus ou moins collant) et courant lateral lent dans l'eau
@@ -13947,14 +13948,15 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     col[2] = decoAmbCol[7][1] >= 0 ? display->color565((decoAmbCol[7][1] >> 16) & 255, (decoAmbCol[7][1] >> 8) & 255, decoAmbCol[7][1] & 255) : display->color565(pl[1][0], pl[1][1], pl[1][2]); { const int r1 = (col[1] >> 11) & 31, g1 = (col[1] >> 5) & 63, b1 = col[1] & 31, r2 = (col[2] >> 11) & 31, g2 = (col[2] >> 5) & 63, b2 = col[2] & 31;   // v368 : 2 tons de plus : melange (liseré) et teinte claire
       col[3] = (uint16_t)((((r1 + r2) / 2) << 11) | (((g1 + g2) / 2) << 5) | ((b1 + b2) / 2));
       col[4] = (uint16_t)((((r1 + 31) / 2) << 11) | (((g1 + 63) / 2) << 5) | ((b1 + 31) / 2)); }
-    const int vis = (int)random(5, 8); SY = 32 + vis;
+    SY = 32;   // v370 : reserve HORS ECRAN (au-dessus du DMD) : les filets sortent par le bord haut de la dalle
     for (int x = 0; x < W; x++) isGap[x] = false;
     memset(g, 0, W * GH / 2);
     { int k = 0, cc = (int)random(1, 3); while (k < 200) {   // v368 : STRATES FINES, d'epaisseur irreguliere (ton principal 3-7 rangees, contraste 2-4, liseres de 1-2) comme dans la vraie machine a sable
         const int r = random(0, 100); const int tone = (r < 45) ? 1 : (r < 70) ? 2 : (r < 88) ? 3 : 4; cc = tone == cc ? ((tone % 4) + 1) : tone;
         const int th = (cc == 1) ? (int)random(3, 8) : (cc == 2) ? (int)random(2, 5) : (int)random(1, 3);
         for (int j = 0; j < th && k < 200; j++) bandCol[k++] = (uint8_t)cc; } }
-    const int T = 32;   // v306 : reserve de 32 rangees x 128 = 4096 grains = EXACTEMENT le nombre de pixels de la dalle (remplissage final visee : 100 %)
+    const int T = 13;   // v370 : reserve calibree (13 x 128 = 1664 grains, ~40 % de la dalle) : une fois TOUT tombe il reste du vide en haut ; v306 : 32 rangees
+    // : reserve de 32 rangees x 128 = 4096 grains = EXACTEMENT le nombre de pixels de la dalle (remplissage final visee : 100 %)
     const float p1 = random(0, 628) / 100.0f, p2 = random(0, 628) / 100.0f, a1 = random(20, 45) / 10.0f, a2 = random(5, 12) / 10.0f, bt = random(80, 150) / 10.0f; const int off = (int)random(0, 4);
     for (int gy = SY - T; gy < SY; gy++) for (int x = 0; x < W; x++) {   // zones : bandes de 8 a 15 lignes, frontieres ondulees douces
       const float v = gy + a1 * sinf(x * 0.045f + p1) + a2 * sinf(x * 0.13f + p2) + 40.0f;
@@ -13965,8 +13967,8 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     { const float q1 = random(0, 628) / 100.0f, q2 = random(0, 628) / 100.0f; for (int x = 0; x < W; x++) slideP[x] = (uint8_t)(25 + 60 * (0.5f + 0.25f * sinf(x * 0.06f + q1) + 0.25f * sinf(x * 0.17f + q2))); }
     curPh = random(0, 628) / 100.0f; curSp = random(15, 40) / 1000.0f;
     for (int j = 0; j < GMAX; j++) gcnt[j] = 0; cbase = (int)random(0, 60);
-    ng = 0; lifted = false; quiet = 0; hold = 0; cycleT0 = millis(); addGaps(1);
-    const int extra = (int)random(0, 3);   // de 1 a 3 breches au depart
+    ng = 0; lifted = false; done = false; quiet = 0; hold = 0; cycleT0 = millis(); addGaps(1);
+    const int extra = (int)random(1, 3);   // v370 : de 2 a 3 breches au depart (un seul cone depasserait l'ecran)
     addGaps(extra);
   };
   display->clearScreen();
@@ -13986,7 +13988,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
       continue;
     }
     nMoves = 0;
-    if (!lifted) {
+    if (!lifted && !done) {
       // 1) derive en pente douce : le grain de surface glisse d'une colonne vers la breche active la plus proche si la colonne voisine (cote breche) est plus basse
       for (int x = 0; x < W; x++) { int t = 0; while (t < SY && get(x, t) == 0) t++; hgt[x] = (uint8_t)(SY - t); }
       for (int d = 1; d < 128; d++) for (int k = 0; k < ng; k++) for (int side = 0; side < 2; side++) {
@@ -14048,7 +14050,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
       }
     }    // 4) fin de cycle : breche bouchee par son cone -> morte (+ 0 a 3 nouvelles breches) ; plus aucune active (ou reserve vide) -> l'etagere LEVE : toute la reserve s'effondre
     //    sur les cones puis se nivelle ; quand plus rien ne bouge : paysage plein (mesure du remplissage), pause, balayage
-    if (!lifted) {
+    if (!done) {
       bool changed = false;
       for (int k = 0; k < ng; k++) {
         if (dead[k]) continue;
@@ -14059,7 +14061,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
       if (changed) { recomputeNear(); addGaps((int)random(0, 4)); }
       int alive = 0; for (int k = 0; k < ng; k++) if (!dead[k]) alive++;
       int left = 0; for (int x = 0; x < W; x++) left += hgt[x];
-      if (alive == 0 || left <= 40) { lifted = true; quiet = 0; liftT = millis(); }
+      if (alive == 0 || left <= 40) { done = true; quiet = 0; liftT = millis(); }   // v370 : reserve vidée : PAS d'effondrement, on laisse seulement finir de tomber
     } else {
       quiet = (nMoves == 0) ? quiet + 1 : 0;
       if (quiet >= 20 || millis() - liftT > 90000UL) {
