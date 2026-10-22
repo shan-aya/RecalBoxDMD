@@ -3,7 +3,7 @@
 # ============================================
 # Version actuelle : v76
 #
-# v76 - 2026-10-22 - safe-modify - ANIMATION DE DEMARRAGE DU DMD : boot_anim_fnv(), fetch_boot_anim(local_path=None) (manifest.json + binaries/boot_anim/boot_anim.raw565pack du depot, sha256 verifie, ou fichier local), install_boot_anim_to_dir() (Mode 1 : copie + relecture + empreinte), install_boot_anim_to_dmd() (envoi POST /upload?dir=_boot puis verification par GET /boot-anim du firmware >= 3.62, une reprise, etats ok/fail/unsupported), dmd_reboot(). Essais : copie, rejet d'un fichier invalide, envoi reel sur DMD1 (refus d'une ecriture SD tronquee detecte, empreinte fausse refusee). Non publie.
+# v76 - 2026-10-22 - safe-modify - ANIMATIONS DE DEMARRAGE DU DMD (par defaut + 5 fetes : halloween, noel, nouvelan, valentin, paques) : boot_anim_fnv(), fetch_boot_anim() (defaut) et fetch_boot_anims() (toutes ; manifest.json {frames, files{...}} de binaries/boot_anim/ du depot, sha256 verifie, ou dossier local), install_boot_anim_to_dir(..., name) (Mode 1 : copie + relecture + empreinte), install_boot_anim_to_dmd() (envoi POST /upload?dir=_boot puis verification par GET /boot-anim du firmware >= 3.62, une reprise, etats ok/fail/unsupported), dmd_reboot(). Essais : copie, rejet d'un fichier invalide, envoi reel sur DMD1 (refus d'une ecriture SD tronquee detecte, empreinte fausse refusee). Non publie.
 # v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
 #
 # v75 - 2026-10-20 - safe-modify - Raspberry Pi + cartes texte : etiquette de media par cible (ESP32 RECALBOXDMD / Pi RBPIDMD), cartes texte (text_card.py) pour les jeux sans logo, regle de conversion fidele (pixel-perfect, repli BOX exact si perte > 3 %), lecture d'images tolerante (scrapes illisibles), regenerate_text_cards() (Mode 18), conversion parallele, profil « 11.x-10.x ».
@@ -5157,34 +5157,76 @@ def boot_anim_info(data: bytes, source: str = "") -> dict:
     return {"bytes": len(data), "frames": len(data) // BOOT_ANIM_FRAME_BYTES, "fnv": boot_anim_fnv(data), "source": source}
 
 
-def fetch_boot_anim(local_path=None, timeout: float = 60.0):
-    """-> (data, info). local_path (fichier .raw565pack) prioritaire ; sinon manifest.json + fichier du depot GitHub (sha256 verifie).
-    Leve ValueError / OSError si le fichier est absent, incomplet ou corrompu."""
-    import hashlib
+def _boot_anim_manifest(timeout: float = 60.0) -> dict:
+    """binaries/boot_anim/manifest.json du depot : {"frames": 100, "files": {"boot_anim": {file, bytes, sha256}, "boot_halloween": {...}, ...}}."""
     import json
     import urllib.request
+    req = urllib.request.Request(f"{BOOT_ANIM_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read(200_000).decode("utf-8"))
+
+
+def _boot_anim_check(data: bytes) -> None:
+    if len(data) < 2 * BOOT_ANIM_FRAME_BYTES or len(data) % BOOT_ANIM_FRAME_BYTES:
+        raise ValueError(f"fichier d'animation invalide ({len(data)} octets, multiple de {BOOT_ANIM_FRAME_BYTES} attendu)")
+
+
+def _boot_anim_download(entry: dict, timeout: float) -> bytes:
+    import hashlib
+    import urllib.request
+    req = urllib.request.Request(f"{BOOT_ANIM_RAW_BASE}/{entry['file']}", headers={"User-Agent": "recalbox-toolkit"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = resp.read(8_000_000)
+    if len(data) != int(entry["bytes"]) or hashlib.sha256(data).hexdigest() != str(entry["sha256"]).lower():
+        raise ValueError(f"{entry['file']} : telechargement incomplet ou corrompu")
+    return data
+
+
+def fetch_boot_anim(local_path=None, timeout: float = 60.0):
+    """-> (data, info) : l'animation PAR DEFAUT. local_path (fichier .raw565pack) prioritaire ; sinon depot GitHub (sha256 verifie).
+    Leve ValueError / OSError si le fichier est absent, incomplet ou corrompu."""
     if local_path:
         data = Path(local_path).read_bytes()
         source = str(local_path)
     else:
-        def _get(name):
-            req = urllib.request.Request(f"{BOOT_ANIM_RAW_BASE}/{name}", headers={"User-Agent": "recalbox-toolkit"})
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return resp.read(8_000_000)
-        man = json.loads(_get("manifest.json").decode("utf-8"))
-        data = _get(man["file"])
-        if len(data) != int(man["bytes"]) or hashlib.sha256(data).hexdigest() != str(man["sha256"]).lower():
-            raise ValueError("animation de demarrage telechargee incomplete ou corrompue")
+        data = _boot_anim_download(_boot_anim_manifest(timeout)["files"]["boot_anim"], timeout)
         source = "GitHub"
-    if len(data) < 2 * BOOT_ANIM_FRAME_BYTES or len(data) % BOOT_ANIM_FRAME_BYTES:
-        raise ValueError(f"fichier d'animation invalide ({len(data)} octets, multiple de {BOOT_ANIM_FRAME_BYTES} attendu)")
+    _boot_anim_check(data)
     return data, boot_anim_info(data, source)
 
 
-def install_boot_anim_to_dir(dest_root, data: bytes, info: dict) -> dict:
-    """Mode 1 : copie l'animation dans <dest_root>/gifs/_boot/ (dossier de travail ou carte SD), relit le fichier et compare l'empreinte.
+def fetch_boot_anims(local=None, timeout: float = 60.0):
+    """Mode 1 : TOUTES les animations (par defaut « boot_anim » + une par fete « boot_halloween », « boot_noel », ...).
+    local : dossier contenant des <nom>.raw565pack (essais) ou fichier unique (= l'animation par defaut) ; sinon depot GitHub (sha256 verifie).
+    -> (liste de (nom, data, info), liste de (nom, erreur)). Une variante manquante ou corrompue est signalee sans empecher les autres."""
+    ok, err = [], []
+    if local and Path(local).is_file():
+        try:
+            d, i = fetch_boot_anim(local, timeout)
+            ok.append(("boot_anim", d, i))
+        except Exception as e:
+            err.append(("boot_anim", f"{type(e).__name__}: {e}"))
+        return ok, err
+    try:
+        names = list(_boot_anim_manifest(timeout)["files"].items()) if not local else None
+    except Exception as e:
+        return ok, [("manifest", f"{type(e).__name__}: {e}")]
+    if local:
+        names = [(p.stem, {"file": p.name}) for p in sorted(Path(local).glob("boot_*.raw565pack"))]
+    for name, entry in names:
+        try:
+            data = Path(local, entry["file"]).read_bytes() if local else _boot_anim_download(entry, timeout)
+            _boot_anim_check(data)
+            ok.append((name, data, boot_anim_info(data, str(local) if local else "GitHub")))
+        except Exception as e:
+            err.append((name, f"{type(e).__name__}: {e}"))
+    return ok, err
+
+
+def install_boot_anim_to_dir(dest_root, data: bytes, info: dict, name: str = "boot_anim") -> dict:
+    """Mode 1 : copie l'animation <name> dans <dest_root>/gifs/_boot/<name>.raw565pack (dossier de travail ou carte SD), relit le fichier et compare l'empreinte.
     -> {"state": "ok"|"fail", "path": str, "detail": str}"""
-    path = Path(dest_root) / BOOT_ANIM_SD_REL
+    path = Path(dest_root) / "gifs" / "_boot" / f"{name}.raw565pack"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)

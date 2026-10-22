@@ -4,7 +4,7 @@
 # ============================================
 # Version actuelle : v128
 #
-# v128 - 2026-10-22 - safe-modify - MODE 1 : copie de l'ANIMATION DE DEMARRAGE du DMD (logo Shan_ayA, firmware >= 3.61) dans <carte>/gifs/_boot/boot_anim.raw565pack apres les logos de theme (toolkit.fetch_boot_anim() + install_boot_anim_to_dir() de RecalBoxDMD_tool v76 : relecture, taille + empreinte FNV verifiees). Best-effort : echec (reseau, fichier pas encore publie) = simple message, le pipeline continue ; RBDMD_BOOT_ANIM = fichier local pour les essais. Pas de nouveau mode : le DMD telecharge lui-meme l'animation (firmware 3.65) ; l'envoi Wi-Fi reste disponible en fonction (install_boot_anim_to_dmd). Non publie.
+# v128 - 2026-10-22 - safe-modify - MODE 1 : copie des ANIMATIONS DE DEMARRAGE du DMD (logo Shan_ayA, firmware >= 3.61 ; par defaut + Halloween, Noel, Nouvel An, Saint-Valentin, Paques) dans <carte>/gifs/_boot/ apres les logos de theme, sauf carte Raspberry Pi (toolkit.fetch_boot_anims() + install_boot_anim_to_dir() de RecalBoxDMD_tool v76 : relecture, taille + empreinte FNV verifiees). Best-effort : echec (reseau, fichier pas encore publie) = simple message, le pipeline continue ; RBDMD_BOOT_ANIM = fichier local pour les essais. Pas de nouveau mode : le DMD telecharge lui-meme l'animation (firmware 3.65) ; l'envoi Wi-Fi reste disponible en fonction (install_boot_anim_to_dmd). Non publie.
 # v127 - 2026-10-21 - safe-modify - PIED DE FENETRE : le texte « GUI - Shan_ayA 2026 » est remplace par le lien « Payez-moi un cafe » (FR/EN/ES, ouvre buymeacoffee.com/shan_aya ; meme etiquette silk_label, donc couleurs de theme conservees) et le logo Shan_ayA (assets/shan_aya_logo.png) est affiche a sa droite, recompose sur le fond du theme (_refresh_footer_logo, rappele par RecalBoxDMD_themes.apply). Aucun autre changement. BUILD 12775 (GUI v127 + tool v75).
 # v126 - 2026-10-20 - safe-modify - RASPBERRY PI + CARTES TEXTE : (1) Modes 1 / 16 / 17 pour Raspberry Pi (assistant tout-en-un depuis une carte vierge, carte SD cible globale ESP32/Pi, etiquette RBPIDMD, nom d'hote rbpidmd) ; logiciel du DMD pour le Pi telecharge depuis GitHub (releases pi-v..., SHA-256) ; (2) MODE 18 : regenere uniquement les cartes texte (liste du Mode 8 + balises logo vides) ; (3) alerte avant conversion (Modes 1/3/18) : la description s'affiche dans la langue du scrape Recalbox ; (4) profil Recalbox « 10.x » renomme « 11.x-10.x » ; (5) panneau copie SD des Modes 3/18 plus rogne + boutons Rafraichir ; (6) Stop de la copie SD, popup d'erreur grave, boutons de copie grises pendant un mode compose.
 # v125 - 2026-10-17 - safe-modify - AVIS FIRMWARE : la phrase « faites aussi un Mode 9 (scripts Recalbox) » n'est plus ajoutee a chaque avis de firmware (les scripts ne changent pas avec chaque firmware) ; la consigne Mode 9 n'apparait plus que dans l'avis « scripts Recalbox » quand un nouveau lot est publie. Meme retrait cote pages web (Reglages, firmware v354) ; l'avis scripts de la page Reglages ne depend plus de l'avis firmware.
@@ -1421,7 +1421,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "12775"
+TOOLKIT_RELEASE_VERSION = "12876"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -11032,16 +11032,19 @@ class RetroBoxLEDGui:
             print("[GUI] Logos de theme : aucun theme a installer (suivi desactive ou aucune selection).")
         self._print_theme_workdir_summary(sd_dir, "copies vers la carte SD en fin de Mode 1")
 
-        # v123 -- animation de demarrage du DMD (logo Shan_ayA, firmware >= 3.61) : copiee dans <carte>/gifs/_boot/ puis relue et verifiee
-        # (taille + empreinte). Best-effort : un echec (reseau, fichier pas encore publie) n'interrompt jamais le pipeline ; le DMD sait
-        # de toute facon la telecharger lui-meme (mise a jour du firmware). RBDMD_BOOT_ANIM = fichier local pour les essais.
-        if not toolkit.PAUSE.should_stop():
+        # v128 -- animations de demarrage du DMD (logo Shan_ayA, firmware >= 3.61 ; par defaut + 5 fetes, firmware >= 3.67) : copiees dans <carte>/gifs/_boot/ puis relues et verifiees
+        # (taille + empreinte). Best-effort : un echec (reseau, fichier absent) n'interrompt jamais le pipeline ; le DMD sait de toute facon les telecharger lui-meme (au premier demarrage
+        # de son firmware, puis quelques semaines avant chaque fete). Inutile pour une carte de Raspberry Pi. RBDMD_BOOT_ANIM = dossier (ou fichier) local pour les essais.
+        if not toolkit.PAUSE.should_stop() and not self._target_is_pi():
             try:
-                _ba_data, _ba_info = toolkit.fetch_boot_anim(os.environ.get("RBDMD_BOOT_ANIM") or None)
-                _ba_res = toolkit.install_boot_anim_to_dir(sd_dir, _ba_data, _ba_info)
-                print(f"[GUI] Animation de demarrage : {_ba_res['state']} ({_ba_res.get('detail', '')}) -> gifs/_boot/boot_anim.raw565pack")
+                _ba_ok, _ba_err = toolkit.fetch_boot_anims(os.environ.get("RBDMD_BOOT_ANIM") or None)
+                for _ba_name, _ba_data, _ba_info in _ba_ok:
+                    _ba_res = toolkit.install_boot_anim_to_dir(sd_dir, _ba_data, _ba_info, _ba_name)
+                    print(f"[GUI] Animation de demarrage {_ba_name} : {_ba_res['state']} ({_ba_res.get('detail', '')}) -> gifs/_boot/{_ba_name}.raw565pack")
+                for _ba_name, _ba_msg in _ba_err:
+                    print(f"[GUI] Animation de demarrage {_ba_name} : {_ba_msg} (le DMD la telechargera lui-meme)")
             except Exception as e:
-                print(f"[GUI] Animation de demarrage : {type(e).__name__}: {e} (le DMD la telechargera lui-meme a la prochaine mise a jour du firmware)")
+                print(f"[GUI] Animations de demarrage : {type(e).__name__}: {e} (le DMD les telechargera lui-meme)")
 
         if toolkit.PAUSE.should_stop():
             print("[GUI] Stop demandé.")

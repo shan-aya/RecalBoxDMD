@@ -111,7 +111,7 @@ In this order:
 2. **Installs the Recalbox scripts** (see [Mode 9](#9-recalbox-scripts-mode-9)) — first a local copy in `recalbox_userscripts`, then onto the Recalbox itself if it was confirmed. The Recalbox IP is written to `config.ini` so the DMD web page is pre-filled. It then copies the hi-score files (see [Mode 9](#9-recalbox-scripts-mode-9)).
 3. **Extracts** each game's marquee picture from the `gamelist.xml` files (a list of missing pictures is saved as `images_manquantes.txt`).
 4. **Converts** to 128 × 32 raw format, then removes the original `.png`/`.gif` that were converted.
-5. **Builds `games_cache.bin`**, downloads the **`_defaults`** pictures (in the three languages, plus your fallback image), the **theme logos** you ticked, the **GIF pack** and the **playlists** (a default playlist plus `ALL.txt`), then builds **`systems_cache.dat`**.
+5. **Builds `games_cache.bin`**, downloads the **`_defaults`** pictures (in the three languages, plus your fallback image), the **theme logos** you ticked, the **GIF pack** and the **playlists** (a default playlist plus `ALL.txt`), then builds **`systems_cache.dat`**. It also copies the **boot animations** (the default Shan_ayA one and the five holiday ones — Halloween, Christmas, New Year, Valentine's Day, Easter — into `gifs/_boot/`): the DMD plays the one that matches the date, and a DMD with WiFi downloads them by itself anyway.
 6. **Copies to the SD card.** If files already exist you are asked to *overwrite* or *skip*; an interrupted copy can be **resumed** the next time.
 
 Depending on the size of your collection this can take from a few minutes to a long while (a 30,000-game MAME set is the slow case). You can **Pause**, **Skip** a step or **Stop** at any time.
