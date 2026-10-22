@@ -13942,7 +13942,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     for (int a = 0; a < n && ng < GMAX; a++) for (int tries = 0; tries < 30; tries++) {
       const int c = (int)random(8, 120); bool ok = (get(c, SY) == 0 && get(c, SY + 1) == 0 && get(c, SY - 1) != 0);
       for (int j = 0; j < ng && ok; j++) if (abs(c - xgs[j]) < 16) ok = false;
-      if (ok) { xgs[ng] = c; blk[ng] = 0; dead[ng] = false; isGap[c] = true; { const bool r = random(0, 2); hv[ng][1] = r; hv[ng][2] = !r; hv[ng][3] = random(0, 2); hv[ng][4] = random(0, 2); } gPh[ng] = random(0, 628) / 100.0f; gSp[ng] = (random(0, 2) ? 1 : -1) * random(50, 101) / 100.0f;   // v374 : courant CONSTANT (sens et force fixes) pendant toute la vie de la breche ng++; break; }
+      if (ok) { xgs[ng] = c; blk[ng] = 0; dead[ng] = false; isGap[c] = true; { const bool r = random(0, 2); hv[ng][1] = r; hv[ng][2] = !r; hv[ng][3] = random(0, 2); hv[ng][4] = random(0, 2); } gPh[ng] = random(0, 628) / 100.0f; gSp[ng] = (random(0, 2) ? 1 : -1) * random(50, 101) / 100.0f; /* v374 : courant CONSTANT (sens et force fixes) pendant toute la vie de la breche */ ng++; break; }
     }
     recomputeNear();
   };
