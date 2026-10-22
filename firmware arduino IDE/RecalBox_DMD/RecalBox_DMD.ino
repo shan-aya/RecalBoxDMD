@@ -3,7 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
-// v365 - 2026-10-22 - safe-modify - ANIMATION DE DEMARRAGE : (1) fichier valide = TAILLE EXACTE g_bootAnimBytes (819200), plus « multiple de 8192 » (des fichiers tronques a 4 et 22 images passaient) ; (2) compteur boot_anim_try propre a chaque firmware (boot_anim_tryfw) : un nouveau firmware retente 2 fois ; (3) essai complet sur DMD1 avec serveur local http:// : telechargement en mode mise a jour OK (819200 o, sha256 + taille relue, empreinte au boot 9eeb30a6, 2 redemarrages materiels sans perte), 1er essai echoue a 208832 o sur une ecriture SD refusee (carte de DMD1 : ecritures longues parfois refusees, 3 cas vus) puis 2e essai OK -> la reprise automatique (2 essais) est necessaire. FW_VERSION_NUM 363 -> 365 (364 = build d'essai).
+// v365 - 2026-10-22 - safe-modify - MESSAGES « RecalBox connectee » / « hors ligne » / « ni wifi, ni recalbox » : plus de smiley (:) et :/ supprimes), « Pas de wifi / ni Recalbox » -> « ni wifi / ni recalbox » (FR seulement), centrage sur l'ENCRE des lettres (table kGlyphBlank : « ni wifi » etait decale de 2 px) ; simulation avec la vraie police : marges gauche/droite egales a 1 px pres. ANIMATION DE DEMARRAGE : (1) fichier valide = TAILLE EXACTE g_bootAnimBytes (819200), plus « multiple de 8192 » (des fichiers tronques a 4 et 22 images passaient) ; (2) compteur boot_anim_try propre a chaque firmware (boot_anim_tryfw) : un nouveau firmware retente 2 fois ; (3) essai complet sur DMD1 avec serveur local http:// : telechargement en mode mise a jour OK (819200 o, sha256 + taille relue, empreinte au boot 9eeb30a6, 2 redemarrages materiels sans perte), 1er essai echoue a 208832 o sur une ecriture SD refusee (carte de DMD1 : ecritures longues parfois refusees, 3 cas vus) puis 2e essai OK -> la reprise automatique (2 essais) est necessaire. FW_VERSION_NUM 363 -> 365 (364 = build d'essai).
 //
 // v363 - 2026-10-22 - safe-modify - ANIMATION DE DEMARRAGE INSTALLEE EN SILENCE : si un WiFi est configure et que /gifs/_boot/boot_anim.raw565pack manque, ou que config.ini boot_anim_ver < celle de ce firmware (g_bootAnimWanted), setup() reboote dans le MODE MISE A JOUR (dalle liberee, TLS) avec force=3 : otaInstallBootAnim() telecharge le fichier (manifeste : boot_anim_ver/size/sha256), l'ecrit sur la SD (.tmp, sha256 + taille relue, renommage) puis redemarre ; 2 tentatives au plus (boot_anim_try), ota_last jamais modifie. Fichier valide sans version notee (carte du Mode 1) : on note la version, rien a telecharger. ota_update.h v4 : otaHttpBegin() accepte une URL http:// (essais compiles uniquement). FW_VERSION_NUM 362 -> 363.
 // v362 - 2026-10-22 - safe-modify - GET /boot-anim (web config) : renvoie {"size","frames","fnv"} de /gifs/_boot/boot_anim.raw565pack (empreinte FNV-1a des images entieres, identique a celle du log [BOOTANIM]) pour que le toolkit verifie la copie apres l'envoi HTTP ({"size":0} = absent). FW_VERSION_NUM 361 -> 362.
@@ -8094,7 +8094,7 @@ String trConnectWifiMsg()
 // Texte superpose a l'image de secours (default.raw565) -- l1/l2 en sortie, par langue (« fr » / « en » / « es »).
 void trConnectedFor(const String &lang, String &l1, String &l2)
 {
-  l1 = "RecalBox :)";
+  l1 = "RecalBox";   // v365 : plus de smiley
   if (lang == "en") { l2 = "connected"; return; }
   if (lang == "es") { l2 = "conectada"; return; }
   l2 = "connectee";
@@ -8102,7 +8102,7 @@ void trConnectedFor(const String &lang, String &l1, String &l2)
 
 void trDisconnectedFor(const String &lang, String &l1, String &l2)
 {
-  l1 = "RecalBox :/";
+  l1 = "RecalBox";   // v365 : plus de smiley
   if (lang == "en") { l2 = "offline"; return; }
   if (lang == "es") { l2 = "offline"; return; }
   l2 = "hors ligne";
@@ -8112,8 +8112,8 @@ void trNoWifiFor(const String &lang, String &l1, String &l2)
 {
   if (lang == "en") { l1 = "No wifi"; l2 = "No Recalbox"; return; }
   if (lang == "es") { l1 = "Sin wifi"; l2 = "ni Recalbox"; return; }
-  l1 = "Pas de wifi";
-  l2 = "ni Recalbox";
+  l1 = "ni wifi";        // v365 : « Pas de wifi / ni Recalbox » -> « ni wifi / ni recalbox »
+  l2 = "ni recalbox";
 }
 
 void trRecalboxConnected(String &l1, String &l2) { trConnectedFor(uiLanguage, l1, l2); }
@@ -8134,6 +8134,18 @@ int overlaySizeForAllLangs(void (*fn)(const String &, String &, String &))
   }
   return (maxLen * 11 - 1 <= RAW565_W) ? 2 : 1;
 }
+
+// v365 -- CENTRAGE SUR L'ENCRE : une ligne etait centree sur la largeur des cellules de caracteres (n*pas), mais certains glyphes laissent 1 ou 2 colonnes vides a leur bord
+// (« i », « l », « , »...) : « ni wifi » etait decale de 2 px (marges 25 / 27). Table = colonnes vides gauche/droite de chaque glyphe de la police 5x7 par defaut.
+static const uint8_t kGlyphBlank[95] PROGMEM = {   // colonnes vides a GAUCHE (quartet haut) et a DROITE (quartet bas) de chaque glyphe 5x7, ' ' (32) a '~' (126), tirees de glcdfont.c
+  0x00, 0x22, 0x11, 0x00, 0x00, 0x00, 0x00, 0x11, 0x11, 0x11, 0x00, 0x00, 0x11, 0x00, 0x21, 0x00,
+  0x00, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0x12, 0x10, 0x00, 0x10, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x10, 0x00, 0x00,
+  0x11, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x11, 0x01, 0x01, 0x11, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x22, 0x11, 0x00
+};
+static uint8_t glyphBlank(unsigned char c) { return (c >= 32 && c <= 126) ? pgm_read_byte(&kGlyphBlank[c - 32]) : 0; }
 
 // Dessine (visible=true) ou efface (visible=false) un texte sur 2 lignes centrees, taille `size` (2 = pas 11 px, 1 = pas 6 px), contour noir
 // complet. Efface en restaurant TOUT le fond depuis le cache RAM de l'image de secours (bandeau noir si le cache est absent).
@@ -8170,7 +8182,10 @@ void drawTwoLineCenteredOverlay(bool visible, const String &line1, const String 
   for (int i = 0; i < 2; i++) {
     const String &txt = *lines[i];
     const int n = (int)txt.length();
-    int x = (RAW565_W - (n * adv - (adv - glyphW))) / 2;
+    // encre : de (colonne vide gauche du 1er glyphe) a (fin du dernier glyphe moins sa colonne vide droite)
+    const int blankL = n ? (glyphBlank((unsigned char)txt[0]) >> 4) : 0, blankR = n ? (glyphBlank((unsigned char)txt[n - 1]) & 15) : 0;
+    const int inkW = (n - 1) * adv + (5 - blankL - blankR) * size;
+    int x = (RAW565_W - inkW) / 2 - blankL * size;
     if (x < 0) x = 0;
     const int y = y0 + 1 + i * lineH;
     // 2 passes : TOUS les contours d'abord, puis les lettres (le contour du caractere suivant ne doit pas manger le bord du precedent : pas de 11 px)
