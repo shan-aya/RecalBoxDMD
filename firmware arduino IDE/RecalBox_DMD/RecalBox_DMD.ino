@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v374 - 2026-10-22 - safe-modify - SABLE 2 (retour : le courant qui varie pendant une descente repartit les grains legers de chaque cote du cone = pyramides) : le courant de chaque breche est CONSTANT, meme sens et meme force (50 a 100 %) pendant toute l'existence de la breche, sens different d'une breche a l'autre. FW_VERSION_NUM 373 -> 374. Test.
 // v373 - 2026-10-22 - safe-modify - SABLE 2 (retour : tombe encore trop vite, pas assez de derive donc pyramides pointues) : chute plus lente (lourds 30 %/image, legers 18 %), derive du courant nettement plus forte (legers 25 % + 95 x courant, lourds 3 % + 30 x courant) avec amplitude du courant modulee, colonnes collantes moins nombreuses : le point d'impact balaie une zone, collines arrondies. FW_VERSION_NUM 372 -> 373. Test.
 // v372 - 2026-10-22 - safe-modify - SABLE 2 (retours utilisateur sur la v371 : mosaique revenue, chute trop rapide ; recoloration a l'arrivee refusee) : la couleur vient de la RESERVE et de l'ecoulement dans la breche (plus de recoloration, ni a la breche ni a l'arrivee) ; POIDS PAR COULEUR ET PAR BRECHE (tableau hv) : couleur LEGERE = grains seuls (chute 40 %/image, derive tres sensible au courant de la breche = nuages), LOURDE = amas (58 %/image, presque verticale) ; plus de champ de nuages ni de double pas (chute plus lente) ; bandes un peu plus epaisses (moins de frontieres a melanger). FW_VERSION_NUM 371 -> 372. Test.
 // v371 - 2026-10-22 - safe-modify - SABLE 2 (retours utilisateur sur la v370) : (1) REMPLISSAGE >= 80 % : reserve 27 rangees = 3456 grains (84 %), etagere 2 rangees au-dessus de l'ecran, 3 a 4 breches (ecart mini 16 px), pentes plus douces (roulade plus longue, colonnes collantes moins nombreuses) ; (2) COURANT LATERAL PROPRE A CHAQUE BRECHE (sens et periode au hasard) : plus de derive symetrique ; (3) VITESSES DE CHUTE VARIABLES : un champ de densite descend avec chaque filet : NUAGES de grains (chute lente, tres sensibles au courant) et grains isoles (rapides, presque droits, parfois 2 rangees d'un coup), toujours 1 led = 1 grain. FW_VERSION_NUM 370 -> 371. Test.
@@ -11741,7 +11742,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 373
+#define FW_VERSION_NUM 374
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13941,7 +13942,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
     for (int a = 0; a < n && ng < GMAX; a++) for (int tries = 0; tries < 30; tries++) {
       const int c = (int)random(8, 120); bool ok = (get(c, SY) == 0 && get(c, SY + 1) == 0 && get(c, SY - 1) != 0);
       for (int j = 0; j < ng && ok; j++) if (abs(c - xgs[j]) < 16) ok = false;
-      if (ok) { xgs[ng] = c; blk[ng] = 0; dead[ng] = false; isGap[c] = true; { const bool r = random(0, 2); hv[ng][1] = r; hv[ng][2] = !r; hv[ng][3] = random(0, 2); hv[ng][4] = random(0, 2); } gPh[ng] = random(0, 628) / 100.0f; gSp[ng] = (random(0, 2) ? 1 : -1) * random(12, 45) / 1000.0f; ng++; break; }
+      if (ok) { xgs[ng] = c; blk[ng] = 0; dead[ng] = false; isGap[c] = true; { const bool r = random(0, 2); hv[ng][1] = r; hv[ng][2] = !r; hv[ng][3] = random(0, 2); hv[ng][4] = random(0, 2); } gPh[ng] = random(0, 628) / 100.0f; gSp[ng] = (random(0, 2) ? 1 : -1) * random(50, 101) / 100.0f;   // v374 : courant CONSTANT (sens et force fixes) pendant toute la vie de la breche ng++; break; }
     }
     recomputeNear();
   };
@@ -14008,7 +14009,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
       }
     }
     // 2) chute / eboulement ; sous l'etagere seules les breches sont franchissables (jusqu'a ce que l'etagere soit levee)
-    for (int k = 0; k < ng; k++) curK[k] = sinf(frame * gSp[k] + gPh[k]) * (0.65f + 0.35f * sinf(frame * gSp[k] * 2.7f + gPh[k] * 1.9f));   // v373 : amplitude qui varie   // v371 : un courant par breche (sens et periode differents : plus de symetrie)
+    for (int k = 0; k < ng; k++) curK[k] = gSp[k];   // v374 : constant (v373 : sinus + amplitude modulee = grains legers repartis de part et d'autre du cone, pyramides)   // v371 : un courant par breche (sens et periode differents : plus de symetrie)
     const float cur = 0;   // courant lateral lent (-1..1) : fait deriver le filet, le cone n'est plus centre ni regulier
     const int passes = lifted ? 2 : 1;
     for (int pass = 0; pass < passes; pass++) {
