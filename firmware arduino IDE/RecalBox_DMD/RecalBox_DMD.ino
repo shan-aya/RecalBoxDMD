@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v381 - 2026-10-22 - safe-modify - LIQUIDE DANS UN BAC : GOUTTES enfin visibles. Diagnostic par traces serie reelles sur le DMD (retour : « toujours pas de goutte ») : (1) les impacts etaient RARES et FAIBLES (flux de 1,4 a 2,7 sur les essais reels, contre 5 a 9 dans ma simulation PC : les vitesses de bascule tirees sont souvent lentes) -> seuil d'impact 2,5 -> 1,2 ; (2) les gouttes etaient lancees dans le repere du BAC penche : avec la paroi basse penchee vers l'exterieur elles partaient vers le haut ET vers l'exterieur de la dalle (x = 2, puis perdues) -> lancees dans le repere de l'ECRAN (vers le haut et vers l'interieur). Nombre 4 + 4 x flux (jusqu'a 48), vitesse 0,8 + 0,25 x flux. Verifie : gouttes vivantes visibles dans la fenetre (x = 124 / 6 / 116, y = 9 a 16). FW_VERSION_NUM 380 -> 381.
 // v380 - 2026-10-22 - safe-modify - LIQUIDE DANS UN BAC : BUG REEL (retour : aucune goutte jamais projetee) : la simulation PC de la physique donne pourtant des flux de 5 a 9 contre la paroi pour l'eau (seuil 2,5), donc les gouttes etaient bien creees, mais (1) elles etaient SUPPRIMEES des qu'elles sortaient de la dalle : or le front frappe la paroi du cote BAS du bac, qui est justement hors de la dalle quand le bac est incline ; (2) elles etaient reabsorbees des la 1re image tant qu'elles montaient (elles naissent sous la surface rehaussee par l'onde du choc). Corrige : zone de vie elargie de 40 px de chaque cote, reabsorption seulement en retombant (ou contre le sol du bac). FW_VERSION_NUM 379 -> 380. Test.
 // v379 - 2026-10-22 - safe-modify - LIQUIDE DANS UN BAC : (3) ADHERENCE AUX PAROIS des liquides peu fluides (sirop 0,5 / cire 0,8 / miel 1) : menisque (le liquide remonte contre la paroi), film laisse sur la paroi jusqu'a la hauteur mouillee qui ne s'ecoule que lentement, frottement aux parois ; (1) DUREE DE PHASE FIXE (retour utilisateur) : tiree au demarrage entre 5 et 10 s et identique pour toutes les bascules ; seule la VITESSE varie a chaque bascule (4 a 100 x 1e-4 rad/image) : vitesse elevee = angle max atteint puis pause jusqu'a la fin de la phase, vitesse tres lente = bascule interrompue avant le maximum, la phase suivante repart de l'angle atteint vers l'autre cote ; plus de pause aleatoire ; (2) ECLABOUSSURES : 48 gouttelettes (10 avant), nombre (3 + 2,2 x flux, jusqu'a 48) et vitesse (0,5 + 0,16 x flux) proportionnels a la vitesse du front qui frappe la paroi opposee, pour les liquides fluides (eau, huile, mercure) ; delai entre deux impacts 6 -> 4 images. FW_VERSION_NUM 378 -> 379. Test.
 // v378 - 2026-10-22 - safe-modify - LIQUIDE DANS UN BAC (retours utilisateur sur la v377) : (1) bac = LARGEUR DE LA DALLE moins l'epaisseur visible des parois (124 + 2 x 2 px = 128) au lieu de 112 ; (2) parois : la geometrie etait deja a 90 degres de la base (verifie par simulation PC : sol et paroi a 15,5 deg pour 16 deg d'inclinaison), l'impression venait du contour en escalier : contour du bac LISSE (couverture de chaque pixel dans le repere du bac), liseré clair cote interieur. FW_VERSION_NUM 377 -> 378. Test.
@@ -11748,7 +11749,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 380
+#define FW_VERSION_NUM 381
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13836,18 +13837,18 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
     for (int side = 0; side < 2; side++) {
       const float qi = side ? qR : -qL;
       int &cd = side ? cdR : cdL;
-      if (qi > 2.5f && cd == 0) {
+      if (qi > 1.2f && cd == 0) {   // v381 : seuil 2,5 -> 1,2 (les bascules lentes tirees au hasard ne donnaient presque jamais d'impact)
         cd = 4;
         if (L.drops) {
-          int n = 3 + (int)(qi * 2.2f); if (n > ND) n = ND;   // v379 : nombre de gouttes proportionnel a la vitesse du front (un mur d'eau rapide = grosse gerbe)
-          const float sp = 0.5f + 0.16f * qi;
+          int n = 4 + (int)(qi * 4.0f); if (n > ND) n = ND;
+          const float sp = 0.8f + 0.25f * qi;
           for (int k = 0; k < n; k++) {
             for (int d = 0; d < ND; d++) if (!dal[d]) {
               const int xs = side ? NW - 2 - (int)random(0, 4) : 1 + (int)random(0, 4);
               const float u0 = xs + 0.5f - NW * 0.5f, v0 = h[xs] + random(0, 100) / 100.0f * 2.0f;
-              const float vu = (side ? -1.0f : 1.0f) * (0.3f + random(0, 100) / 100.0f * 0.9f) * sp * 0.8f, vv = (0.35f + random(0, 100) / 100.0f) * sp;
+              const float vxs = (side ? -1.0f : 1.0f) * (0.3f + random(0, 100) / 100.0f * 0.9f) * sp * 0.8f, vys = (0.35f + random(0, 100) / 100.0f) * sp;   // v381 : lancees dans le repere de l'ECRAN (vers le haut et vers l'interieur), pas dans celui du bac penche (elles partaient hors de la dalle)
               dal[d] = true; dpx[d] = PX + u0 * cs + v0 * sn; dpy[d] = PY - (-u0 * sn + v0 * cs);
-              dvx[d] = vu * cs + vv * sn; dvy[d] = -(-vu * sn + vv * cs); break;
+              dvx[d] = vxs; dvy[d] = -vys; break;
             }
           }
         }
