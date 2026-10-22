@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v373 - 2026-10-22 - safe-modify - SABLE 2 (retour : tombe encore trop vite, pas assez de derive donc pyramides pointues) : chute plus lente (lourds 30 %/image, legers 18 %), derive du courant nettement plus forte (legers 25 % + 95 x courant, lourds 3 % + 30 x courant) avec amplitude du courant modulee, colonnes collantes moins nombreuses : le point d'impact balaie une zone, collines arrondies. FW_VERSION_NUM 372 -> 373. Test.
 // v372 - 2026-10-22 - safe-modify - SABLE 2 (retours utilisateur sur la v371 : mosaique revenue, chute trop rapide ; recoloration a l'arrivee refusee) : la couleur vient de la RESERVE et de l'ecoulement dans la breche (plus de recoloration, ni a la breche ni a l'arrivee) ; POIDS PAR COULEUR ET PAR BRECHE (tableau hv) : couleur LEGERE = grains seuls (chute 40 %/image, derive tres sensible au courant de la breche = nuages), LOURDE = amas (58 %/image, presque verticale) ; plus de champ de nuages ni de double pas (chute plus lente) ; bandes un peu plus epaisses (moins de frontieres a melanger). FW_VERSION_NUM 371 -> 372. Test.
 // v371 - 2026-10-22 - safe-modify - SABLE 2 (retours utilisateur sur la v370) : (1) REMPLISSAGE >= 80 % : reserve 27 rangees = 3456 grains (84 %), etagere 2 rangees au-dessus de l'ecran, 3 a 4 breches (ecart mini 16 px), pentes plus douces (roulade plus longue, colonnes collantes moins nombreuses) ; (2) COURANT LATERAL PROPRE A CHAQUE BRECHE (sens et periode au hasard) : plus de derive symetrique ; (3) VITESSES DE CHUTE VARIABLES : un champ de densite descend avec chaque filet : NUAGES de grains (chute lente, tres sensibles au courant) et grains isoles (rapides, presque droits, parfois 2 rangees d'un coup), toujours 1 led = 1 grain. FW_VERSION_NUM 370 -> 371. Test.
 // v370 - 2026-10-22 - safe-modify - SABLE 2 : la reserve ne s'effondre plus (retour utilisateur) ; elle est HORS ECRAN, au-dessus du DMD (etagere en haut de la dalle, les filets sortent par le bord haut) et CALIBREE (13 rangees = 1664 grains, ~40 % de la dalle, 2 a 3 breches) pour qu'il reste du vide en haut une fois tout tombe ; fin de cycle = reserve videe + grains poses. FW_VERSION_NUM 369 -> 370. Test.
@@ -11740,7 +11741,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 372
+#define FW_VERSION_NUM 373
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -14007,7 +14008,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
       }
     }
     // 2) chute / eboulement ; sous l'etagere seules les breches sont franchissables (jusqu'a ce que l'etagere soit levee)
-    for (int k = 0; k < ng; k++) curK[k] = sinf(frame * gSp[k] + gPh[k]);   // v371 : un courant par breche (sens et periode differents : plus de symetrie)
+    for (int k = 0; k < ng; k++) curK[k] = sinf(frame * gSp[k] + gPh[k]) * (0.65f + 0.35f * sinf(frame * gSp[k] * 2.7f + gPh[k] * 1.9f));   // v373 : amplitude qui varie   // v371 : un courant par breche (sens et periode differents : plus de symetrie)
     const float cur = 0;   // courant lateral lent (-1..1) : fait deriver le filet, le cone n'est plus centre ni regulier
     const int passes = lifted ? 2 : 1;
     for (int pass = 0; pass < passes; pass++) {
@@ -14022,7 +14023,7 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
           const int dd = random(0, 2) ? 1 : -1; bool moved = false;
           for (int k = 0; k < 2 && !moved; k++) {
             const int tx = x + (k ? -dd : dd);
-            if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && (!cross || isGap[tx]) && (lifted || slideP[x] >= 35 || ny + 2 >= GH || get(tx, y + 2) == 0)) { nx = tx; moved = true; }   // v369 : colonne collante = pente plus raide (cones irreguliers)
+            if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && (!cross || isGap[tx]) && (lifted || slideP[x] >= 20 || ny + 2 >= GH || get(tx, y + 2) == 0)) { nx = tx; moved = true; }   // v369 : colonne collante = pente plus raide (cones irreguliers)
           }
           if (!moved) continue;
           { const int dxs = nx - x; for (int r = 0; r < 6; r++) {   // le grain peut continuer a rouler sur la pente (eboulis, pente irreguliere)
@@ -14030,8 +14031,8 @@ static bool decoAmbSand2(unsigned long durMs, bool preview)
         } else if (water) {   // chute libre : couleur LEGERE (grains seuls : lente, tres sensible au courant de sa breche = nuage) ou LOURDE (amas : plus rapide, presque verticale) ; poids propre a chaque couleur et a chaque breche, donc une strate se comporte d'un bloc
           const int kk = (near[x] == 255) ? 0 : near[x]; const float cu = curK[kk];
           const bool heavy = hv[kk][c];
-          if (random(0, 100) >= (heavy ? 58 : 40)) continue;
-          { const int r = random(0, 100); int dir = 0; const int base = heavy ? 1 : 12, sens = heavy ? 6 : 55;
+          if (random(0, 100) >= (heavy ? 30 : 18)) continue;   // v373 : chute plus lente (v372 : 58 / 40)
+          { const int r = random(0, 100); int dir = 0; const int base = heavy ? 3 : 25, sens = heavy ? 30 : 95;   // v373 : derive nettement plus forte (v372 : 1/6 et 12/55) : le filet balaie une zone, collines arrondies
             if (r < base) dir = random(0, 2) ? 1 : -1; else if (r < base + (int)(sens * fabsf(cu))) dir = cu > 0 ? 1 : -1;
             if (dir) { const int tx = x + dir; if (tx >= 0 && tx < W && get(tx, y + 1) == 0 && get(tx, y) == 0 && (!cross || isGap[tx])) nx = tx; } }
         }
