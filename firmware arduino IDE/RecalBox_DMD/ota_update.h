@@ -24,6 +24,7 @@
 #include "mbedtls/x509_crt.h"
 #include "mbedtls/error.h"
 #include "esp_heap_caps.h"
+#include "boot_seasons.h"   // v5 -- table des fetes (animations de demarrage saisonnieres) utilisee par otaInstallBootAnim()
 
 void otaReleaseDisplay();   // defini avec showMessage()
 void showMessage(const String &line1, const String &line2, uint16_t color);   // defini plus loin (valeur par defaut de color la-bas)
@@ -220,17 +221,24 @@ static int otaVersionNum(const String &v)   // "2.44" -> 244
 
 // v4 -- ANIMATION DE DEMARRAGE telechargee en silence dans le MEME mode (g_otaForce == 3, pose par setup() quand l'animation manque ou est ancienne) : dalle liberee, TLS, fichier ecrit sur la SD
 // (/gifs/_boot/boot_anim.raw565pack) puis redemarrage. Manifeste : boot_anim_ver / boot_anim_size / boot_anim_sha256. N'ecrase JAMAIS ota_last (la boite a outils lit « ok:<version> » apres une mise a jour du firmware).
-#ifndef OTA_ANIM_URL
-#define OTA_ANIM_URL "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/boot_anim/boot_anim.raw565pack"
+#ifndef OTA_ANIM_BASE
+#define OTA_ANIM_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/boot_anim/"
 #endif
-extern int g_bootAnimWanted;   // version d'animation compilee dans ce firmware (definie dans RecalBox_DMD.ino)
+#ifndef OTA_ANIM_URL
+#define OTA_ANIM_URL OTA_ANIM_BASE "boot_anim.raw565pack"
+#endif
+extern int g_bootAnimWanted;     // version de l'animation par defaut compilee dans ce firmware (definie dans RecalBox_DMD.ino)
+extern int g_bootSeasonWanted;   // idem pour les fichiers saisonniers
+extern uint8_t g_bootAnimDlMask; // fichiers a telecharger (voir otaInstallBootAnim)
 
 static void otaFinishAnim(const String &result, bool ok, const String &line2)
 {
   Serial.println("[OTA] animation de demarrage : " + result);
-  g_otaRtcOk = ok ? 1 : 0;
-  strlcpy(g_otaRtcLine, line2.c_str(), sizeof(g_otaRtcLine));
-  g_otaRtcMagic = OTA_RTC_MAGIC;
+  if (ok) {   // v5 -- un ECHEC reste silencieux (journal serie seulement) : une alerte rouge « MISE A JOUR KO » serait disproportionnee pour un logo ; reessai le lendemain (voir setup())
+    g_otaRtcOk = 1;
+    strlcpy(g_otaRtcLine, line2.c_str(), sizeof(g_otaRtcLine));
+    g_otaRtcMagic = OTA_RTC_MAGIC;
+  }
   delay(500);
   rbRestart("ota_anim");
 }
@@ -241,46 +249,47 @@ static bool otaHttpBegin(HTTPClient &http, NetworkClientSecure &tls, NetworkClie
   return strncmp(url, "http://", 7) == 0 ? http.begin(plain, url) : http.begin(tls, url);
 }
 
-static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain, const String &manifest)
+// v5 -- telecharge UN fichier d'animation (manifeste : <keyBase>_ver / _size / _sha256) vers finalPath ; sha256 + taille RELUE sur la SD verifiees avant le renommage. true = ok, sinon err = cause.
+static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, const String &manifest, const String &keyBase, const String &url, const String &finalPath, const String &verCfgKey, int minVer, String &err)
 {
-  const String shaWant = otaJsonField(manifest, "boot_anim_sha256");
-  const long sizeWant = otaJsonField(manifest, "boot_anim_size").toInt();
-  const int verWant = otaJsonField(manifest, "boot_anim_ver").toInt();
-  Serial.println("[OTA] animation : version=" + String(verWant) + " taille=" + String(sizeWant) + " sha=" + shaWant);
-  if (shaWant.length() != 64 || sizeWant < 16384 || sizeWant > 4000000L || (sizeWant % 8192) != 0 || verWant <= 0) otaFinishAnim("echec:manifeste", false, "ANIM MANIFESTE");
-  if (verWant < g_bootAnimWanted) otaFinishAnim("echec:manifeste-trop-ancien", false, "ANIM ANCIENNE");
+  const String shaWant = otaJsonField(manifest, (keyBase + "_sha256").c_str());
+  const long sizeWant = otaJsonField(manifest, (keyBase + "_size").c_str()).toInt();
+  const int verWant = otaJsonField(manifest, (keyBase + "_ver").c_str()).toInt();
+  Serial.println("[OTA] " + keyBase + " : version=" + String(verWant) + " taille=" + String(sizeWant) + " sha=" + shaWant);
+  if (shaWant.length() != 64 || sizeWant < 16384 || sizeWant > 4000000L || (sizeWant % 8192) != 0 || verWant <= 0) { err = "echec:manifeste(" + keyBase + ")"; return false; }
+  if (verWant < minVer) { err = "echec:manifeste-trop-ancien(" + keyBase + ")"; return false; }
 
   HTTPClient http;
   http.setConnectTimeout(15000);
   http.setTimeout(20000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  if (!otaHttpBegin(http, client, plain, OTA_ANIM_URL)) otaFinishAnim("echec:url", false, "ANIM URL");
+  if (!otaHttpBegin(http, client, plain, url.c_str())) { err = "echec:url(" + keyBase + ")"; return false; }
   int code = http.GET();
-  Serial.println("[OTA] animation HTTP " + String(code) + " tls=" + otaTlsErr(client) + " taille=" + String(http.getSize()) + " tas=" + String(ESP.getFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()));
-  if (code != 200) { http.end(); otaFinishAnim("echec:http(" + String(code) + " " + otaTlsErr(client) + ")", false, code < 0 ? "RESEAU/TLS" : "ANIM HTTP"); }
+  Serial.println("[OTA] " + keyBase + " HTTP " + String(code) + " tls=" + otaTlsErr(client) + " taille=" + String(http.getSize()) + " tas=" + String(ESP.getFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()));
+  if (code != 200) { http.end(); err = "echec:http(" + String(code) + " " + otaTlsErr(client) + ")"; return false; }
   const int contentLen = http.getSize();
-  if (contentLen > 0 && contentLen != sizeWant) { http.end(); otaFinishAnim("echec:taille(" + String(contentLen) + "!=" + String(sizeWant) + ")", false, "ANIM TAILLE"); }
+  if (contentLen > 0 && contentLen != sizeWant) { http.end(); err = "echec:taille(" + String(contentLen) + "!=" + String(sizeWant) + ")"; return false; }
 
   SD.mkdir("/gifs"); SD.mkdir("/gifs/_boot");
-  const char *TMP = "/gifs/_boot/boot_anim.tmp", *FINAL = "/gifs/_boot/boot_anim.raw565pack";
-  if (SD.exists(TMP)) SD.remove(TMP);
-  File f = SD.open(TMP, FILE_WRITE);
-  if (!f) { http.end(); otaFinishAnim("echec:sd-ouverture", false, "ANIM SD"); }
+  const String tmpPath = finalPath.substring(0, finalPath.lastIndexOf('.')) + ".tmp";
+  if (SD.exists(tmpPath.c_str())) SD.remove(tmpPath.c_str());
+  File f = SD.open(tmpPath.c_str(), FILE_WRITE);
+  if (!f) { http.end(); err = "echec:sd-ouverture"; return false; }
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
   mbedtls_sha256_starts(&sha, 0);
   uint8_t *buf = (uint8_t*)malloc(2048);
-  if (!buf) { f.close(); SD.remove(TMP); http.end(); otaFinishAnim("echec:memoire(buffer)", false, "MEMOIRE"); }
+  if (!buf) { f.close(); SD.remove(tmpPath.c_str()); http.end(); mbedtls_sha256_free(&sha); err = "echec:memoire(buffer)"; return false; }
   NetworkClient *stream = http.getStreamPtr();
   long got = 0;
   unsigned long lastData = millis(), tStart = millis();
   while (got < sizeWant)
   {
-    if (millis() - tStart > 300000UL) { free(buf); f.close(); SD.remove(TMP); http.end(); otaFinishAnim("echec:delai(5 min)", false, "ANIM DELAI"); }
+    if (millis() - tStart > 300000UL) { free(buf); f.close(); SD.remove(tmpPath.c_str()); http.end(); mbedtls_sha256_free(&sha); err = "echec:delai(5 min)"; return false; }
     size_t av = stream->available();
     if (!av)
     {
-      if (!stream->connected() || millis() - lastData > 20000UL) { free(buf); f.close(); SD.remove(TMP); http.end(); otaFinishAnim("echec:coupure(" + String(got) + "/" + String(sizeWant) + ")", false, "ANIM COUPURE"); }
+      if (!stream->connected() || millis() - lastData > 20000UL) { free(buf); f.close(); SD.remove(tmpPath.c_str()); http.end(); mbedtls_sha256_free(&sha); err = "echec:coupure(" + String(got) + "/" + String(sizeWant) + ")"; return false; }
       delay(2);
       continue;
     }
@@ -290,7 +299,7 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
     if (n <= 0) { delay(2); continue; }
     lastData = millis();
     mbedtls_sha256_update(&sha, buf, n);
-    if (f.write(buf, n) != (size_t)n) { free(buf); f.close(); SD.remove(TMP); http.end(); otaFinishAnim("echec:sd-ecriture(" + String(got) + ")", false, "ANIM SD"); }
+    if (f.write(buf, n) != (size_t)n) { free(buf); f.close(); SD.remove(tmpPath.c_str()); http.end(); mbedtls_sha256_free(&sha); err = "echec:sd-ecriture(" + String(got) + ")"; return false; }
     got += n;
   }
   free(buf);
@@ -303,16 +312,35 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
   String shaGot;
   for (int i = 0; i < 32; i++) { char h[3]; snprintf(h, sizeof(h), "%02x", digest[i]); shaGot += h; }
   String shaExp = shaWant; shaExp.toLowerCase();
-  if (shaGot != shaExp) { SD.remove(TMP); otaFinishAnim("echec:sha256(" + shaGot.substring(0, 12) + "!=" + shaExp.substring(0, 12) + ")", false, "ANIM SHA KO"); }
-  File chk = SD.open(TMP, FILE_READ);   // relecture : la taille sur la SD doit etre exactement celle annoncee (un envoi web a deja ete tronque en repondant OK)
+  if (shaGot != shaExp) { SD.remove(tmpPath.c_str()); err = "echec:sha256(" + shaGot.substring(0, 12) + "!=" + shaExp.substring(0, 12) + ")"; return false; }
+  File chk = SD.open(tmpPath.c_str(), FILE_READ);   // relecture : la taille sur la SD doit etre exactement celle annoncee (un envoi web a deja ete tronque en repondant OK)
   const long onSd = chk ? (long)chk.size() : -1;
   if (chk) chk.close();
-  if (onSd != sizeWant) { SD.remove(TMP); otaFinishAnim("echec:sd-taille(" + String(onSd) + "!=" + String(sizeWant) + ")", false, "ANIM SD"); }
-  if (SD.exists(FINAL)) SD.remove(FINAL);
-  if (!SD.rename(TMP, FINAL)) otaFinishAnim("echec:sd-renommage", false, "ANIM SD");
-  writeConfigFlag("boot_anim_ver", String(verWant));
-  writeConfigFlag("boot_anim_try", "0");
-  otaFinishAnim("ok:v" + String(verWant) + " " + String(sizeWant) + " o", true, "ANIMATION OK");
+  if (onSd != sizeWant) { SD.remove(tmpPath.c_str()); err = "echec:sd-taille(" + String(onSd) + "!=" + String(sizeWant) + ")"; return false; }
+  if (SD.exists(finalPath.c_str())) SD.remove(finalPath.c_str());
+  if (!SD.rename(tmpPath.c_str(), finalPath.c_str())) { err = "echec:sd-renommage"; return false; }
+  writeConfigFlag(verCfgKey, String(verWant));
+  return true;
+}
+
+// Mode « animation » (g_otaForce == 3) : telecharge TOUS les fichiers demandes par setup() (g_bootAnimDlMask : bit 0 = animation par defaut, bit 1+i = fete i de kBootSeasons) en une seule
+// session (un seul redemarrage, dalle eteinte quelques secondes de plus par fichier), puis redemarre. Un echec n'annule pas les fichiers deja recus.
+static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain, const String &manifest)
+{
+  String firstErr; int okCount = 0, tried = 0;
+  for (int bit = 0; bit <= BOOT_SEASON_COUNT; bit++) {
+    if (!(g_bootAnimDlMask & (1u << bit))) continue;
+    tried++;
+    String err; bool ok;
+    if (bit == 0) ok = otaFetchBootFile(client, plain, manifest, "boot_anim", OTA_ANIM_URL, "/gifs/_boot/boot_anim.raw565pack", "boot_anim_ver", g_bootAnimWanted, err);
+    else {
+      const String nm = kBootSeasons[bit - 1].name;
+      ok = otaFetchBootFile(client, plain, manifest, "boot_" + nm, String(OTA_ANIM_BASE) + "boot_" + nm + ".raw565pack", "/gifs/_boot/boot_" + nm + ".raw565pack", "boot_ver_" + nm, g_bootSeasonWanted, err);
+    }
+    if (ok) okCount++; else { Serial.println("[OTA] animation : " + err); if (!firstErr.length()) firstErr = err; }
+  }
+  if (!firstErr.length()) { writeConfigFlag("boot_anim_try", "0"); otaFinishAnim("ok:" + String(okCount) + " fichier(s)", true, "ANIMATION OK"); }
+  otaFinishAnim(firstErr + " (" + String(okCount) + "/" + String(tried) + ")", false, "ANIM KO");
 }
 
 // Mode MISE A JOUR : ne revient jamais (redemarre toujours). Appelee depuis setup() apres le WiFi et le NTP.

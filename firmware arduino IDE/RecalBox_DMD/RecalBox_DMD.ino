@@ -3,6 +3,8 @@
 // ============================================
 // Version actuelle : v264
 //
+// v367 - 2026-10-22 - safe-modify - ANIMATIONS DE DEMARRAGE SAISONNIERES (boot_seasons.h) : Halloween 15/10-02/11, Noel 10/12-26/12, Nouvel An 27/12-03/01, Saint-Valentin 07/02-14/02, Paques (dimanche -7 j / +1 j, date calculee) ; hors fenetre ou fichier absent/invalide = animation par defaut. Le DMD n'a pas d'horloge au demarrage : date memorisee dans config.ini (last_date, au plus 1 ecriture/jour, bootDateTrack apres NTP puis toutes les 10 min). Telechargement (mode mise a jour g_otaForce=3) du defaut + des fetes en cours ou a moins de 21 jours, en UNE session ; echec silencieux (plus d'alerte rouge), 2 essais PAR JOUR (boot_anim_tryday ; panne de courant : le DMD demarre avant la box). Routes : GET /boot-season?d=AAAAMMJJ (quelle fete, quels fichiers : essais), GET /boot-anim?s=<fete>. Essais DMD1 (serveur local) : 1461 jours 2026-2029 = 0 ecart vs une implementation Python independante ; defaut+Halloween puis defaut+Paques telecharges (masques 0x03 / 0x21) et lus (empreintes e5c87ee1 / 57a3a741) ; serveur inaccessible = 2 essais puis arret, sans boucle ; essais remis a zero le jour suivant. FW_VERSION_NUM 366 -> 367.
+//
 // v366 - 2026-10-22 - safe-modify - OTA : (1) UN REDEMARRAGE VOLONTAIRE N'ANNULE PLUS LA MISE A JOUR : la nouvelle image restait « a verifier » 60 s apres son demarrage et tout redemarrage avant (page web « Enreg. & Redemarrer », bouton, commande Recalbox) ramenait l'ancienne version (retour arriere du bootloader prevu pour un plantage, qui ne distingue pas un redemarrage voulu) ; rbRestart() valide maintenant l'image si le DMD tourne depuis au moins 20 s, les vrais plantages restent proteges (ils ne passent pas par rbRestart) ; (2) ota_last ne ment plus apres un retour arriere : au demarrage, un « ok:<version> » PLUS RECENT que le firmware qui tourne devient « echec:version plus ancienne en service ... ». (2) ne joue que pour les OTA depuis un firmware >= 3.66. FW_VERSION_NUM 365 -> 366.
 // v365 - 2026-10-22 - safe-modify - MESSAGES « RecalBox connectee » / « hors ligne » / « ni wifi, ni recalbox » : plus de smiley (:) et :/ supprimes), « Pas de wifi / ni Recalbox » -> « ni wifi / ni recalbox » (FR seulement), centrage sur l'ENCRE des lettres (table kGlyphBlank : « ni wifi » etait decale de 2 px) ; simulation avec la vraie police : marges gauche/droite egales a 1 px pres. ANIMATION DE DEMARRAGE : (1) fichier valide = TAILLE EXACTE g_bootAnimBytes (819200), plus « multiple de 8192 » (des fichiers tronques a 4 et 22 images passaient) ; (2) compteur boot_anim_try propre a chaque firmware (boot_anim_tryfw) : un nouveau firmware retente 2 fois ; (3) essai complet sur DMD1 avec serveur local http:// : telechargement en mode mise a jour OK (819200 o, sha256 + taille relue, empreinte au boot 9eeb30a6, 2 redemarrages materiels sans perte), 1er essai echoue a 208832 o sur une ecriture SD refusee (carte de DMD1 : ecritures longues parfois refusees, 3 cas vus) puis 2e essai OK -> la reprise automatique (2 essais) est necessaire. FW_VERSION_NUM 363 -> 365 (364 = build d'essai).
 //
@@ -4189,6 +4191,7 @@ PlaylistGenStatus g_plGenStatus;
 #define VPINBALL_DMD_TOTAL_HEIGHT 32
 #define VPINBALL_DMD_UDP_PORT     3333
 
+#include "boot_seasons.h"   // v367 -- animations de demarrage saisonnieres : table des fetes + dates (avant web_config.h : routes /boot-season et /boot-anim?s=)
 #include "web_config.h"
 
 // --------------------------------------------------
@@ -11732,7 +11735,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 366
+#define FW_VERSION_NUM 367
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -11741,8 +11744,15 @@ int  g_bootAnimWanted = 1;
 uint32_t g_bootAnimBytes = 819200;   // taille exacte du fichier de la version g_bootAnimWanted (100 images de 8192 octets) ; a changer avec la version
 int  g_bootAnimVer    = 0;
 int  g_bootAnimTry    = 0;
+uint32_t g_bootAnimTryDay = 0;   // v367 -- jour (AAAAMMJJ) des tentatives : 2 essais PAR JOUR (panne de courant : le DMD demarre avant la box, sans WiFi) ; date inconnue = 2 essais par firmware
 int  g_bootAnimTryFw  = 0;   // version du firmware qui a fait ces tentatives : un NOUVEAU firmware retente (2 essais) au lieu d'heriter de l'abandon d'un ancien
 bool g_cfgHasWifi     = false;
+// v367 -- ANIMATIONS SAISONNIERES (voir boot_seasons.h) : version attendue des fichiers saisonniers (a incrementer pour qu'une nouvelle edition soit retelechargee), version installee de chacun
+// (config.ini boot_ver_<nom>), fichiers a telecharger au prochain mode mise a jour (bit 0 = animation par defaut, bit 1+i = fete i), derniere date connue (config.ini last_date : le DMD n'a pas d'horloge au demarrage).
+int      g_bootSeasonWanted = 1;
+int      g_bootSeasonVer[BOOT_SEASON_COUNT] = {0};
+uint8_t  g_bootAnimDlMask = 0;
+uint32_t g_lastDateYmd = 0;
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
 // v236 -- marqueur de version lisible dans le binaire (voir l'en-tete). Format fige : "RBDMD_FWVER=M.mm;"
@@ -11783,13 +11793,63 @@ static void bootAnimDrawTitle(GFXcanvas16 &cv)
   cv.setTextColor(display->color565(235, 235, 235)); cv.print(verLine);
 }
 
+// v367 -- date connue AU DEMARRAGE (avant tout WiFi/NTP) : config.ini lit en 2 lignes seulement (fake_date= pour les essais, last_date= ecrite par bootDateTrack() apres chaque synchro NTP).
+// BOOT_FAKE_DATE (macro de compilation, essais uniquement) force la date. 0 = inconnue : animation par defaut.
+static uint32_t bootTodayYmd()
+{
+#ifdef BOOT_FAKE_DATE
+  return (uint32_t)BOOT_FAKE_DATE;
+#else
+  File c = SD.open("/config.ini", FILE_READ);
+  if (!c) return g_lastDateYmd;
+  uint32_t fake = 0, last = 0; char b[48]; int n = 0;
+  while (c.available()) {
+    const int ch = c.read();
+    if (ch == '\n' || n >= (int)sizeof(b) - 1) {
+      b[n] = 0; n = 0;
+      if (strncmp(b, "fake_date=", 10) == 0) fake = (uint32_t)atol(b + 10);
+      else if (strncmp(b, "last_date=", 10) == 0) last = (uint32_t)atol(b + 10);
+      if (ch != '\n') { while (c.available() && c.read() != '\n') {} }   // ligne trop longue : on la saute
+    } else if (ch != '\r') b[n++] = (char)ch;
+  }
+  c.close();
+  if (last) g_lastDateYmd = last;
+  return fake ? fake : last;
+#endif
+}
+
+// v367 -- memorise la date du jour dans config.ini (last_date=AAAAMMJJ) des que l'heure est valide, au plus une ecriture par jour : c'est elle qui choisit l'animation saisonniere au prochain demarrage.
+static void bootDateTrack()
+{
+  const time_t now = time(nullptr);
+  if (now < 1700000000L) return;                    // horloge pas encore synchronisee
+  struct tm ti; localtime_r(&now, &ti);
+  const uint32_t ymd = (uint32_t)(ti.tm_year + 1900) * 10000u + (uint32_t)(ti.tm_mon + 1) * 100u + (uint32_t)ti.tm_mday;
+  if (ymd == g_lastDateYmd) return;
+  g_lastDateYmd = ymd;
+  writeConfigFlag("last_date", String(ymd));
+  Serial.println("[BOOTANIM] date du jour memorisee : " + String(ymd));
+}
+
 // 0-2 s animation seule, 2-4,5 s titre par-dessus (duree du splash d'origine), 4,5-6,5 s animation seule.
 // Une seule allocation (canvas 8 Ko, liberee en sortie) faite au heap maximal ; image composee en RAM puis blit
 // unique (pas de scintillement du titre). Echec d'allocation / fichier absent / lecture courte : on sort sans rien casser.
 static void playBootAnimation()
 {
   // /gifs/_boot/ : seul emplacement atteignable par l'envoi du web config (/upload ecrit sous /gifs/<dossier>/) ; racine en second choix
-  File f = SD.open(BOOT_ANIM_PATH_WEB, FILE_READ);
+  File f;
+  {
+    const uint32_t today = bootTodayYmd();
+    const int si = today ? bsSeasonAt(today) : -1;
+    Serial.printf("[BOOTANIM] date=%u fete=%s\n", (unsigned)today, si >= 0 ? kBootSeasons[si].name : "aucune");
+    if (si >= 0) {
+      const String sp = String("/gifs/_boot/boot_") + kBootSeasons[si].name + ".raw565pack";
+      f = SD.open(sp.c_str(), FILE_READ);
+      if (f && (uint32_t)f.size() != g_bootAnimBytes) { Serial.printf("[BOOTANIM] %s : taille %u != %u -> animation par defaut\n", sp.c_str(), (unsigned)f.size(), (unsigned)g_bootAnimBytes); f.close(); }
+      else if (!f) Serial.printf("[BOOTANIM] %s absent -> animation par defaut\n", sp.c_str());
+    }
+  }
+  if (!f) f = SD.open(BOOT_ANIM_PATH_WEB, FILE_READ);
   if (!f) f = SD.open(BOOT_ANIM_PATH, FILE_READ);
   if (!f) { Serial.println("[BOOTANIM] " BOOT_ANIM_PATH_WEB " et " BOOT_ANIM_PATH " absents -> splash classique"); return; }
   Serial.printf("[BOOTANIM] fichier %s, %u octets ; SD %llu/%llu octets utilises\n", f.path(), (unsigned)f.size(), (unsigned long long)SD.usedBytes(), (unsigned long long)SD.totalBytes());
@@ -12836,6 +12896,9 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("boot_anim_ver=")) g_bootAnimVer = line.substring(line.indexOf('=')+1).toInt();   // v363
         else if(line.startsWith("boot_anim_try=")) g_bootAnimTry = line.substring(line.indexOf('=')+1).toInt();   // v363
         else if(line.startsWith("boot_anim_tryfw=")) g_bootAnimTryFw = line.substring(line.indexOf('=')+1).toInt();
+        else if(line.startsWith("boot_anim_tryday=")) g_bootAnimTryDay = (uint32_t)line.substring(line.indexOf('=')+1).toInt();   // v367
+        else if(line.startsWith("last_date="))      g_lastDateYmd = (uint32_t)line.substring(line.indexOf('=')+1).toInt();   // v367
+        else if(line.startsWith("boot_ver_"))       { for (int si = 0; si < BOOT_SEASON_COUNT; si++) if (line.startsWith(String("boot_ver_") + kBootSeasons[si].name + "=")) g_bootSeasonVer[si] = line.substring(line.indexOf('=')+1).toInt(); }   // v367
         else if(line.startsWith("wifi_ssid="))     g_cfgHasWifi = (line.length() > 10);                              // v363
         else if(line.startsWith("force_ota_boot=")){g_otaForce=line.substring(line.indexOf('=')+1).toInt();g_bootForOta=(g_otaForce!=0);if(g_bootForOta)g_skipPlaylistForConfig=true;}
         // v233 -- mode Recalbox natif : meme chemin de boot que le boot cible vpinball (saut caches/playlist, heap maximal), mais PERMANENT (le flag n'est jamais consomme).
@@ -12864,17 +12927,29 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   if (recalboxNativeMode) { g_bootForVpinball = true; g_skipPlaylistForConfig = true; }   // v251 -- garantie apres la lecture complete de config.ini, quelle que soit la position des lignes (bug reel : la playlist demarrait au boot en mode natif)
   if (g_bootForVpinball && !recalboxNativeMode) writeConfigFlag("force_vpinball_boot", "0"); // v233 -- en mode natif, g_bootForVpinball vient de recalbox_native_mode (permanent), rien a consommer
   if (g_bootForOta) writeConfigFlag("force_ota_boot", "0");   // v244 -- consomme AVANT toute branche : une mise a jour qui echoue ne doit jamais boucler
-  // v363 -- animation de demarrage absente ou ancienne : on la telecharge dans le MEME mode que la mise a jour du firmware (dalle liberee, TLS), en silence, 2 tentatives au plus.
-  // Fichier valide deja present (carte preparee par le Mode 1, copie manuelle, envoi web) sans version notee : on note la version, rien a telecharger.
-  if (g_bootAnimTryFw != FW_VERSION_NUM) g_bootAnimTry = 0;   // tentatives d'un autre firmware : on repart de zero
+  // v363/v367 -- fichiers d'animation de demarrage absents ou anciens : telechargement dans le MEME mode que la mise a jour du firmware (dalle liberee, TLS), en silence, 2 tentatives au plus.
+  // Animation par defaut + fetes EN COURS ou a venir sous BOOT_SEASON_LEAD_DAYS jours (selon la derniere date connue). Fichier valide deja present sans version notee (carte du Mode 1, copie manuelle) :
+  // on note la version, rien a telecharger. TAILLE EXACTE exigee (des fichiers tronques a 4 et 22 images sur 100 passaient le test « multiple de 8192 »).
+  const uint32_t today = bootTodayYmd();
+  if (g_bootAnimTryFw != FW_VERSION_NUM || (today && g_bootAnimTryDay != today)) g_bootAnimTry = 0;   // autre firmware, ou autre jour : on repart de zero
   if (!g_bootForOta && g_cfgHasWifi && g_bootAnimTry < 2) {
-    bool fileOk = false;
-    // TAILLE EXACTE exigee : un fichier tronque a un multiple de 8192 (4 ou 22 images sur 100, constate sur DMD1 apres un envoi web puis un redemarrage materiel) passait le test « multiple de 8192 »
-    { File bf = SD.open(BOOT_ANIM_PATH_WEB, FILE_READ); if (bf) { fileOk = ((uint32_t)bf.size() == g_bootAnimBytes); bf.close(); } }
+    uint8_t dl = 0;
+    auto fileSize = [](const String &path) -> long { File bf = SD.open(path.c_str(), FILE_READ); if (!bf) return -1L; const long sz = (long)bf.size(); bf.close(); return sz; };
+    const bool fileOk = (fileSize(BOOT_ANIM_PATH_WEB) == (long)g_bootAnimBytes);
     if (fileOk && g_bootAnimVer == 0) { writeConfigFlag("boot_anim_ver", String(g_bootAnimWanted)); g_bootAnimVer = g_bootAnimWanted; }
-    if (!fileOk || g_bootAnimVer < g_bootAnimWanted) {
-      Serial.println(String("[BOOTANIM] ") + (fileOk ? "animation ancienne (v" + String(g_bootAnimVer) + " < v" + String(g_bootAnimWanted) + ")" : String("animation absente")) + " -> telechargement (tentative " + String(g_bootAnimTry + 1) + "/2)");
-      writeConfigFlag("boot_anim_try", String(g_bootAnimTry + 1)); writeConfigFlag("boot_anim_tryfw", String(FW_VERSION_NUM));
+    if (!fileOk || g_bootAnimVer < g_bootAnimWanted) dl |= 1;
+    const uint8_t want = today ? bsWantedMask(today) : 0;
+    for (int si = 0; si < BOOT_SEASON_COUNT; si++) {
+      if (!(want & (1u << si))) continue;
+      const String nm = kBootSeasons[si].name;
+      const bool ok = (fileSize("/gifs/_boot/boot_" + nm + ".raw565pack") == (long)g_bootAnimBytes);
+      if (ok && g_bootSeasonVer[si] == 0) { writeConfigFlag("boot_ver_" + nm, String(g_bootSeasonWanted)); g_bootSeasonVer[si] = g_bootSeasonWanted; }
+      if (!ok || g_bootSeasonVer[si] < g_bootSeasonWanted) dl |= (uint8_t)(2u << si);
+    }
+    if (dl) {
+      Serial.printf("[BOOTANIM] fichiers a telecharger (masque 0x%02X, date %u) (tentative %d/2)\n", (unsigned)dl, (unsigned)today, g_bootAnimTry + 1);
+      writeConfigFlag("boot_anim_try", String(g_bootAnimTry + 1)); writeConfigFlag("boot_anim_tryfw", String(FW_VERSION_NUM)); if (today) writeConfigFlag("boot_anim_tryday", String(today));
+      g_bootAnimDlMask = dl;
       g_bootForOta = true; g_otaForce = 3; g_skipPlaylistForConfig = true;
     }
   }
@@ -12951,6 +13026,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   }
   
   initNTP();
+  bootDateTrack();   // v367 -- memorise la date du jour (choix de l'animation saisonniere au prochain demarrage)
   Serial.println("[BOOT] apres initNTP, heap libre=" + String(ESP.getFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()));
   if (g_bootForOta) runOtaUpdate();   // v244 -- ne revient jamais (redemarre toujours) ; voir ota_update.h
 
@@ -15411,6 +15487,7 @@ static void pollPhysicalButton()
 
 void loop()
 {
+  { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > 600000UL) { s_dateChk = millis(); if (!g_sdOpInProgress) bootDateTrack(); } }   // v367 -- au plus une ecriture de last_date par jour
   // v111 -- INSTRUMENTATION DIAGNOSTIC TEMPORAIRE (a retirer une fois la
   // cause confirmee) : detecteur GENERIQUE de changement de currentMode --
   // plus de 40 sites d'ecriture differents dans ce fichier, impossible a

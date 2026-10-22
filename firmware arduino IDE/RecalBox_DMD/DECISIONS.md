@@ -5797,3 +5797,18 @@ av_backlog, sched_tune.
 - main `eeec49c5` + workflow : manifeste version 3.66, sha app 38610960fd59... ; archive 3.65 dans `history/binaries_v2.0_2026-10-22_pre-v366`. Binaire publie = binaire teste sur le DMD (app.bin identique, marqueur RBDMD_FWVER=3.66). master = dev/ota-validate (fast-forward).
 - Contenu : un redemarrage VOLONTAIRE >= 20 s apres le boot valide l'image « a verifier » (plus d'annulation de l'OTA) ; `ota_last` honnete apres un retour arriere (des un firmware en service >= 3.66).
 - Non teste en reel : l'OTA depuis la 3.65 vers la 3.66 elle-meme (le firmware en service est alors l'ancien, sans correctif : exposee au defaut pendant ses 60 premieres secondes).
+
+
+### Animations de demarrage SAISONNIERES (firmware 3.67, 2026-10-22)
+
+**Demande** : changer l'animation de boot pour Noel, Halloween, etc., pendant une PERIODE autour de la fete, retour au logo par defaut le reste du temps ; plusieurs versions sur la SD.
+
+**Fenetres** (table `kBootSeasons` de `boot_seasons.h`, calculs de dates sans dependance Arduino) : Halloween 15/10-02/11, Noel 10/12-26/12, Nouvel An 27/12-03/01, Saint-Valentin 07/02-14/02, Paques = dimanche -7 j a +1 j (algorithme de Meeus/Jones/Butcher). Fichiers `/gifs/_boot/boot_<nom>.raw565pack` (100 images, 819 200 o). Hors fenetre / fichier absent ou de mauvaise taille = animation par defaut (puis titre classique).
+
+**Date au demarrage** : l'animation joue avant WiFi/NTP, le DMD n'a pas d'horloge. `bootDateTrack()` ecrit `last_date=AAAAMMJJ` dans config.ini (au plus 1 fois/jour, apres NTP puis toutes les 10 min) ; `bootTodayYmd()` la relit en 2 lignes de config.ini avant l'animation. DMD jamais synchronise = date inconnue = animation par defaut. L'animation ne joue QU'AU BOOT : un DMD allume en continu change au prochain redemarrage. Mode Recalbox natif : pas de NTP, la date reste la derniere connue.
+
+**Telechargement** : controle LOCAL a chaque boot (jamais de comparaison avec GitHub : pas de reseau au boot) : fichier de taille exacte + version notee (`boot_anim_ver`, `boot_ver_<nom>` dans config.ini) >= version compilee (`g_bootAnimWanted` / `g_bootSeasonWanted`). Seules les fetes EN COURS ou a moins de 21 jours (BOOT_SEASON_LEAD_DAYS) sont demandees. Tout ce qui manque = UNE session du mode mise a jour (`g_bootAnimDlMask`, bit 0 = defaut, bit 1+i = fete i) : manifeste `boot_<nom>_ver/_size/_sha256`, URL `binaries/boot_anim/boot_<nom>.raw565pack`. 2 essais PAR JOUR (`boot_anim_try` + `boot_anim_tryday` + `boot_anim_tryfw`) ; echec SILENCIEUX (plus d'alerte rouge « MISE A JOUR KO »). **Changer un logo = nouveau fichier + nouveau firmware qui releve `g_bootSeasonWanted` / `g_bootAnimWanted`** (les DMD ne comparent pas a GitHub).
+
+**Limites connues** : (1) 1er boot d'un DMD jamais synchronise : date inconnue -> seule l'animation par defaut est telechargee ; la fete est recuperee au redemarrage suivant. (2) Carte SD de DMD1 : 4 refus d'ecriture vers 120-210 Ko (dont 1 pendant l'essai des fetes), absorbes par le controle de taille + la reprise.
+
+**Essais DMD1 (serveur http:// local, URLs/date compilees)** : `GET /boot-season?d=` sur 1461 jours 2026-2029 = 0 ecart avec une implementation Python independante (Paques 2026-2030 verifie sur dates connues) ; date 25/10/2026 : masque 0x03, defaut + Halloween telecharges, Halloween lu (e5c87ee1) ; date 24/03/2027 : masque 0x21, defaut + Paques, Paques lu (57a3a741), essais remis a zero le nouveau jour ; serveur arrete = tentatives 1/2 et 2/2 puis plus rien, pas de boucle.

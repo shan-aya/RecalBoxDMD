@@ -6065,7 +6065,15 @@ static void handleWebConfigUploadFile()
 // Sert au toolkit a VERIFIER la copie apres l'envoi (un envoi a deja ete tronque en repondant OK). {"size":0} = fichier absent.
 static void handleWebConfigBootAnim()
 {
-  File f = SD.open("/gifs/_boot/boot_anim.raw565pack", FILE_READ);
+  // v367 -- ?s=<fete> : verifie le fichier de cette fete (halloween, noel, nouvelan, valentin, paques) au lieu de l'animation par defaut ; nom hors liste = refuse
+  String path = "/gifs/_boot/boot_anim.raw565pack";
+  if (webServer->hasArg("s")) {
+    const String s = webServer->arg("s"); bool known = false;
+    for (int i = 0; i < BOOT_SEASON_COUNT; i++) if (s == kBootSeasons[i].name) known = true;
+    if (!known) { webServer->send(400, "text/plain", "ERR: fete inconnue"); return; }
+    path = "/gifs/_boot/boot_" + s + ".raw565pack";
+  }
+  File f = SD.open(path.c_str(), FILE_READ);
   if (!f) { webServer->send(200, "application/json", "{\"size\":0}"); return; }
   const uint32_t FB = 128 * 32 * 2;
   const uint32_t size = f.size(), whole = (size / FB) * FB;
@@ -6081,6 +6089,19 @@ static void handleWebConfigBootAnim()
   f.close();
   char out[112];
   snprintf(out, sizeof(out), "{\"size\":%u,\"frames\":%u,\"fnv\":\"%08x\"%s}", (unsigned)size, (unsigned)(size / FB), (unsigned)h, left ? ",\"error\":1" : "");
+  webServer->send(200, "application/json", out);
+}
+
+// v367 -- GET /boot-season?d=AAAAMMJJ : quelle animation de demarrage serait jouee a cette date, et quels fichiers saisonniers seraient telecharges ? (fonction pure : sert aux essais des fenetres de fetes)
+static void handleWebConfigBootSeason()
+{
+  const uint32_t d = (uint32_t)webServer->arg("d").toInt();
+  const int si = bsSeasonAt(d);
+  const uint8_t want = bsWantedMask(d);
+  String out = "{\"d\":" + String(d) + ",\"fete\":\"" + (si >= 0 ? String(kBootSeasons[si].name) : String("")) + "\",\"telecharger\":[";
+  bool first = true;
+  for (int i = 0; i < BOOT_SEASON_COUNT; i++) if (want & (1u << i)) { if (!first) out += ","; out += "\"" + String(kBootSeasons[i].name) + "\""; first = false; }
+  out += "]}";
   webServer->send(200, "application/json", out);
 }
 
@@ -7415,6 +7436,7 @@ void setupWebConfig()
   webServer->on("/prepare-upload", HTTP_POST, handleWebConfigPrepareUpload);
   webServer->on("/upload", HTTP_POST, handleWebConfigUpload, handleWebConfigUploadFile);
   webServer->on("/boot-anim", HTTP_GET, handleWebConfigBootAnim);   // v362
+  webServer->on("/boot-season", HTTP_GET, handleWebConfigBootSeason);   // v367
   webServer->on("/create-folder", HTTP_POST, handleWebConfigCreateFolder);
   webServer->on("/delete-folders", HTTP_POST, handleWebConfigDeleteFolders);
   webServer->on("/scan-wifi", handleWebConfigScanWiFi);
