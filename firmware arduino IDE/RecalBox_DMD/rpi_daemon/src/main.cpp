@@ -161,6 +161,7 @@ int main(int argc, char **argv) {
     engine.pumpRbw();
   });
   udp.setRxTrace(rxTrace);
+  udp.setAlertGate([&engine] { return engine.mode() != Mode::PLAYLIST && !engine.configOpen(); });  // « hors ligne » : jamais pendant la playlist ni la page de configuration
   if (!udp.start(udpPort, helloPort)) logf("BOOT", "ATTENTION : serveur UDP indisponible, le DMD ne recevra aucune commande");
 
   // flux ZeDMD-WiFi (UDP 3333) + decouverte HTTP /handshake (EmulationStation / Visual Pinball)
@@ -211,6 +212,14 @@ int main(int argc, char **argv) {
     udp.tickPresence(now);
     if (engine.takeHelloRequest()) udp.sendHello();  // fin d'un flux ZeDMD : la Recalbox renvoie l'etat (webDmdResume)
     if (udp.takeConnectedEvent()) engine.onRecalboxConnected();  // « RecalBox connectee » 5 s sur l'image de secours, puis le logo seul
+    if (udp.takeDisconnectedEvent()) engine.onRecalboxDisconnected();  // « RecalBox hors ligne » : 5 s clignotants, puis la playlist reprend
+    if (udp.takePongEvent() && engine.takeDiscForcedPlaylist()) {  // la coupure est terminee : si la playlist a ete FORCEE par elle, resynchronisation de l'etat reel (HELLO)
+      const Mode m = engine.mode();
+      if (m == Mode::PLAYLIST || m == Mode::PNG || m == Mode::BLACK) {
+        logf("CMD", "RecalBox reconnectee (pong recu) -- resync etat reel demande");
+        udp.sendHello();
+      }
+    }
 
     // filet : Recalbox muette depuis 60 s alors qu'on affiche autre chose que la playlist -> reprise de la playlist
     const uint64_t seen = udp.lastPacketMs();
