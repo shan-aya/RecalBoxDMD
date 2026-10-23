@@ -1,7 +1,7 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v76
+# Version actuelle : v77
 #
 # v76 - 2026-10-22 - safe-modify - ANIMATIONS DE DEMARRAGE DU DMD (par defaut + 5 fetes : halloween, noel, nouvelan, valentin, paques) : boot_anim_fnv(), fetch_boot_anim() (defaut) et fetch_boot_anims() (toutes ; manifest.json {frames, files{...}} de binaries/boot_anim/ du depot, sha256 verifie, ou dossier local), install_boot_anim_to_dir(..., name) (Mode 1 : copie + relecture + empreinte), install_boot_anim_to_dmd() (envoi POST /upload?dir=_boot puis verification par GET /boot-anim du firmware >= 3.62, une reprise, etats ok/fail/unsupported), dmd_reboot(). Essais : copie, rejet d'un fichier invalide, envoi reel sur DMD1 (refus d'une ecriture SD tronquee detecte, empreinte fausse refusee). Non publie.
 # v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
@@ -5141,7 +5141,12 @@ def dmd_ota_wait(ip: str, progress_cb=None, timeout: float = 360.0, poll: float 
 # ----------------------------------------------------------------------------------------------------------------------
 BOOT_ANIM_FRAME_BYTES = 128 * 32 * 2
 BOOT_ANIM_SD_REL = "gifs/_boot/boot_anim.raw565pack"
-BOOT_ANIM_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/boot_anim"
+# v77 : les animations ont leur PROPRE dossier du depot (boot_anim/, « binaries/ » est reserve au firmware) ; l'ancien emplacement binaries/boot_anim/ est CONSERVE : les
+# firmwares 3.63 a 3.82 y telechargent leurs animations (adresse ecrite dans leur code), on l'essaie en repli.
+BOOT_ANIM_RAW_BASES = ("https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/boot_anim",
+                       "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/boot_anim")
+BOOT_ANIM_RAW_BASE = BOOT_ANIM_RAW_BASES[0]
+BOOT_SEASON_NAMES = ("halloween", "noel", "nouvelan", "valentin", "paques")
 BOOT_ANIM_MIN_FW_NUM = 362   # 3.62 : premiere version avec GET /boot-anim (verification de la copie par Wi-Fi)
 
 
@@ -5158,12 +5163,20 @@ def boot_anim_info(data: bytes, source: str = "") -> dict:
 
 
 def _boot_anim_manifest(timeout: float = 60.0) -> dict:
-    """binaries/boot_anim/manifest.json du depot : {"frames": 100, "files": {"boot_anim": {file, bytes, sha256}, "boot_halloween": {...}, ...}}."""
+    """boot_anim/manifest.json du depot (repli : binaries/boot_anim/) : {"frames": 100, "files": {"boot_anim": {file, bytes, sha256}, ...}, "_base": adresse retenue}."""
     import json
     import urllib.request
-    req = urllib.request.Request(f"{BOOT_ANIM_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read(200_000).decode("utf-8"))
+    last = None
+    for base in BOOT_ANIM_RAW_BASES:
+        try:
+            req = urllib.request.Request(f"{base}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                man = json.loads(resp.read(200_000).decode("utf-8"))
+            man["_base"] = base
+            return man
+        except Exception as e:
+            last = e
+    raise last
 
 
 def _boot_anim_check(data: bytes) -> None:
@@ -5174,7 +5187,7 @@ def _boot_anim_check(data: bytes) -> None:
 def _boot_anim_download(entry: dict, timeout: float) -> bytes:
     import hashlib
     import urllib.request
-    req = urllib.request.Request(f"{BOOT_ANIM_RAW_BASE}/{entry['file']}", headers={"User-Agent": "recalbox-toolkit"})
+    req = urllib.request.Request(f"{entry.get('_base') or BOOT_ANIM_RAW_BASE}/{entry['file']}", headers={"User-Agent": "recalbox-toolkit"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = resp.read(8_000_000)
     if len(data) != int(entry["bytes"]) or hashlib.sha256(data).hexdigest() != str(entry["sha256"]).lower():
@@ -5189,7 +5202,8 @@ def fetch_boot_anim(local_path=None, timeout: float = 60.0):
         data = Path(local_path).read_bytes()
         source = str(local_path)
     else:
-        data = _boot_anim_download(_boot_anim_manifest(timeout)["files"]["boot_anim"], timeout)
+        man = _boot_anim_manifest(timeout)
+        data = _boot_anim_download(dict(man["files"]["boot_anim"], _base=man["_base"]), timeout)
         source = "GitHub"
     _boot_anim_check(data)
     return data, boot_anim_info(data, source)
@@ -5207,15 +5221,21 @@ def fetch_boot_anims(local=None, timeout: float = 60.0):
         except Exception as e:
             err.append(("boot_anim", f"{type(e).__name__}: {e}"))
         return ok, err
+    base = None
     try:
-        names = list(_boot_anim_manifest(timeout)["files"].items()) if not local else None
+        if not local:
+            man = _boot_anim_manifest(timeout)
+            base = man["_base"]
+            names = list(man["files"].items())
+        else:
+            names = None
     except Exception as e:
         return ok, [("manifest", f"{type(e).__name__}: {e}")]
     if local:
         names = [(p.stem, {"file": p.name}) for p in sorted(Path(local).glob("boot_*.raw565pack"))]
     for name, entry in names:
         try:
-            data = Path(local, entry["file"]).read_bytes() if local else _boot_anim_download(entry, timeout)
+            data = Path(local, entry["file"]).read_bytes() if local else _boot_anim_download(dict(entry, _base=base), timeout)
             _boot_anim_check(data)
             ok.append((name, data, boot_anim_info(data, str(local) if local else "GitHub")))
         except Exception as e:
@@ -5251,14 +5271,29 @@ def hashlib_md5_hex(data: bytes) -> str:
     return hashlib.md5(data).hexdigest()
 
 
-def dmd_boot_anim_read(ip: str) -> dict:
-    """GET /boot-anim -> {"size","frames","fnv"} (size 0 = absent). Leve une exception si le DMD ne repond pas / firmware < 3.62."""
+def boot_anim_season(name: str):
+    """« boot_halloween » -> « halloween » ; « boot_anim » (animation par defaut) -> None."""
+    return name[5:] if name.startswith("boot_") and name != "boot_anim" else None
+
+
+def dmd_boot_anim_read(ip: str, season=None) -> dict:
+    """GET /boot-anim[?s=<fete>] -> {"size","frames","fnv"} (size 0 = absent). Leve une exception si le DMD ne repond pas / firmware < 3.62."""
     import json
-    return json.loads(_dmd_http(ip, "/boot-anim", "GET", 30.0))
+    return json.loads(_dmd_http(ip, "/boot-anim" + (f"?s={season}" if season else ""), "GET", 30.0))
 
 
-def install_boot_anim_to_dmd(ip: str, data: bytes, info: dict, progress_cb=None, _sleep=None) -> dict:
-    """Mode 19 : envoie l'animation par le serveur web du DMD (POST /upload?dir=_boot) puis VERIFIE taille + empreinte (GET /boot-anim).
+def dmd_boot_season_supported(ip: str) -> bool:
+    """Le DMD (ESP32 >= 3.67, Raspberry Pi >= 3.62) connait-il les animations de fete ? Sonde GET /boot-season (fonction pure, sans effet)."""
+    import json
+    try:
+        d = json.loads(_dmd_http(ip, "/boot-season?d=20261030", "GET", 10.0))
+        return isinstance(d, dict) and "fete" in d
+    except Exception:
+        return False
+
+
+def install_boot_anim_to_dmd(ip: str, data: bytes, info: dict, progress_cb=None, _sleep=None, name: str = "boot_anim") -> dict:
+    """Mode 19 : envoie l'animation <name> (« boot_anim » ou « boot_<fete> ») par le serveur web du DMD (POST /upload?dir=_boot) puis VERIFIE taille + empreinte (GET /boot-anim[?s=]).
     Un envoi peut rester tronque alors que le DMD repond OK (constate le 21/10) : jamais de succes sans verification ; une seule reprise.
     -> {"state": "ok"|"fail"|"unsupported", "detail": str}. progress_cb(etape: str) est facultatif."""
     import json
@@ -5271,7 +5306,10 @@ def install_boot_anim_to_dmd(ip: str, data: bytes, info: dict, progress_cb=None,
         return {"state": "fail", "detail": "DMD injoignable"}
     if fw_version_num(probe.get("version")) < BOOT_ANIM_MIN_FW_NUM:
         return {"state": "unsupported", "detail": f"firmware {probe.get('version') or '?'} (>= 3.62 requis : Mode 14)"}
-    body, ctype = _multipart_file("file", "boot_anim.raw565pack", data)
+    season = boot_anim_season(name)
+    if season and not dmd_boot_season_supported(ip):
+        return {"state": "unsupported", "detail": f"firmware {probe.get('version') or '?'} sans animations de fete (ESP32 >= 3.67, Raspberry Pi >= 3.62)"}
+    body, ctype = _multipart_file("file", f"{name}.raw565pack", data)
     last = "echec"
     for attempt in (1, 2):
         try:
@@ -5294,7 +5332,7 @@ def install_boot_anim_to_dmd(ip: str, data: bytes, info: dict, progress_cb=None,
                 last = "envoi refuse : " + str((files[0].get("err") if files else "") or "reponse vide")
                 continue
             say("verify")
-            got = dmd_boot_anim_read(ip)
+            got = dmd_boot_anim_read(ip, season)
             if int(got.get("size", 0)) == info["bytes"] and str(got.get("fnv", "")) == info["fnv"] and not got.get("error"):
                 say("done")
                 return {"state": "ok", "detail": info["fnv"]}
@@ -5302,6 +5340,27 @@ def install_boot_anim_to_dmd(ip: str, data: bytes, info: dict, progress_cb=None,
         except Exception as e:
             last = f"{type(e).__name__}: {e}"
     return {"state": "fail", "detail": last}
+
+
+def install_boot_anims_to_dmd(ip: str, items, progress_cb=None, _sleep=None, skip_identical: bool = True) -> list:
+    """Mode 19 : envoie PLUSIEURS animations (liste de (nom, data, info), voir fetch_boot_anims) au DMD, ESP32 ou Raspberry Pi.
+    Une animation deja identique sur le DMD (meme taille et meme empreinte) n'est pas renvoyee. progress_cb(nom, etape) facultatif.
+    -> liste de (nom, {"state": "ok"|"uptodate"|"fail"|"unsupported", "detail": str}) ; un echec n'empeche pas les suivantes."""
+    out = []
+    for name, data, info in items:
+        if skip_identical:
+            try:
+                got = dmd_boot_anim_read(ip, boot_anim_season(name))
+                if int(got.get("size", 0)) == info["bytes"] and str(got.get("fnv", "")) == info["fnv"] and not got.get("error"):
+                    out.append((name, {"state": "uptodate", "detail": info["fnv"]}))
+                    continue
+            except Exception:
+                pass   # DMD sans /boot-anim ou injoignable : l'envoi ci-dessous rend le verdict
+        res = install_boot_anim_to_dmd(ip, data, info, progress_cb=(lambda s, n=name: progress_cb(n, s)) if progress_cb else None, _sleep=_sleep, name=name)
+        out.append((name, res))
+        if name == "boot_anim" and res["state"] in ("unsupported",) or (res["state"] == "fail" and res["detail"] == "DMD injoignable"):
+            break   # firmware trop ancien pour tout, ou DMD disparu : inutile d'insister
+    return out
 
 
 def dmd_reboot(ip: str) -> bool:

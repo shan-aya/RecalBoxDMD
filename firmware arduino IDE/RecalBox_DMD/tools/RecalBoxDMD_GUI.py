@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v128
+# Version actuelle : v129
+#
+# v129 - 2026-10-23 - safe-modify - MODE 19 « Animations de demarrage (Wi-Fi) » (categorie « FIRMWARE DU DMD », sous le Mode 14) : envoie l'animation par defaut Shan_ayA et les 5 animations de fete (telechargees depuis le dossier boot_anim/ du depot GitHub, repli sur binaries/boot_anim/) au DMD par son serveur web, ESP32 (>= 3.62, fetes >= 3.67) OU Raspberry Pi (>= 3.62) ; verification taille + empreinte de chaque fichier, les fichiers deja identiques ne sont pas renvoyes, bouton « Redemarrer le DMD » pour voir l'animation. Textes fr/en/es. Non publie.
 #
 # v128 - 2026-10-22 - safe-modify - MODE 1 : copie des ANIMATIONS DE DEMARRAGE du DMD (logo Shan_ayA, firmware >= 3.61 ; par defaut + Halloween, Noel, Nouvel An, Saint-Valentin, Paques) dans <carte>/gifs/_boot/ apres les logos de theme, sauf carte Raspberry Pi (toolkit.fetch_boot_anims() + install_boot_anim_to_dir() de RecalBoxDMD_tool v76 : relecture, taille + empreinte FNV verifiees). Best-effort : echec (reseau, fichier pas encore publie) = simple message, le pipeline continue ; RBDMD_BOOT_ANIM = fichier local pour les essais. Pas de nouveau mode : le DMD telecharge lui-meme l'animation (firmware 3.65) ; l'envoi Wi-Fi reste disponible en fonction (install_boot_anim_to_dmd). Non publie.
 # v127 - 2026-10-21 - safe-modify - PIED DE FENETRE : le texte « GUI - Shan_ayA 2026 » est remplace par le lien « Payez-moi un cafe » (FR/EN/ES, ouvre buymeacoffee.com/shan_aya ; meme etiquette silk_label, donc couleurs de theme conservees) et le logo Shan_ayA (assets/shan_aya_logo.png) est affiche a sa droite, recompose sur le fond du theme (_refresh_footer_logo, rappele par RecalBoxDMD_themes.apply). Aucun autre changement. BUILD 12775 (GUI v127 + tool v75).
@@ -2000,6 +2002,22 @@ UI_TRANSLATIONS = {
         "mode14_same": "Le DMD est déjà à jour ({detail}).",
         "mode14_fail": "Échec de la mise à jour : {detail}\n\nLe DMD a gardé son ancien firmware.",
         "mode14_timeout": "Le DMD ne répond plus après 6 minutes. Vérifiez son alimentation et son Wi-Fi, puis relancez ce mode.",
+        "mode19_short_title": "MODE 19 — Animations de démarrage (Wi-Fi)",
+        "mode19_win_title": "Animations de démarrage du DMD",
+        "mode19_checking": "Recherche du DMD sur le réseau…",
+        "mode19_ready": "DMD {ip} trouvé (firmware {cur}).\n\nLe bouton envoie l'animation par défaut Shan_ayA et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub et vérifiées. Celles que le DMD possède déjà ne sont pas renvoyées.",
+        "mode19_too_old": "DMD {ip} : firmware {cur}. Les animations de démarrage demandent un firmware 3.62 ou plus : utilisez le Mode 14 pour le mettre à jour.",
+        "mode19_btn_send": "Envoyer les animations",
+        "mode19_btn_reboot": "Redémarrer le DMD pour la voir",
+        "mode19_downloading": "Téléchargement des animations depuis GitHub…",
+        "mode19_dl_failed": "Téléchargement impossible : {detail}\n\nVérifiez la connexion du PC puis réessayez.",
+        "mode19_sending": "Envoi {i}/{n} : {name}…",
+        "mode19_n_boot_anim": "Shan_ayA (par défaut)", "mode19_n_boot_halloween": "Halloween", "mode19_n_boot_noel": "Noël", "mode19_n_boot_nouvelan": "Nouvel An", "mode19_n_boot_valentin": "Saint-Valentin", "mode19_n_boot_paques": "Pâques",
+        "mode19_st_ok": "envoyée et vérifiée", "mode19_st_uptodate": "déjà à jour", "mode19_st_fail": "échec", "mode19_st_unsupported": "non prise en charge",
+        "mode19_summary": "{ok} envoyée(s), {up} déjà à jour, {fail} en échec ou non prise(s) en charge.",
+        "mode19_done": "Terminé : les animations sont sur le DMD. Elles se jouent à son prochain démarrage.",
+        "mode19_rebooting": "Redémarrage demandé : l'animation se joue au démarrage (environ 7 secondes).",
+        "mode19_reboot_fail": "Le DMD n'a pas accepté la demande de redémarrage.",
         "mode15_short_title": "MODE 15 — Thèmes de citations",
         "mode15_win_title": "Thèmes du widget Citations",
         "mode15_checking": "Recherche de la carte SD du DMD et de la liste des thèmes publiés…",
@@ -2571,6 +2589,22 @@ UI_TRANSLATIONS = {
         "mode14_same": "The DMD is already up to date ({detail}).",
         "mode14_fail": "Update failed: {detail}\n\nThe DMD kept its previous firmware.",
         "mode14_timeout": "The DMD has not answered for 6 minutes. Check its power and Wi-Fi, then run this mode again.",
+        "mode19_short_title": "MODE 19 — Boot animations (Wi-Fi)",
+        "mode19_win_title": "DMD boot animations",
+        "mode19_checking": "Looking for the DMD on the network…",
+        "mode19_ready": "DMD {ip} found (firmware {cur}).\n\nThe button sends the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub and verified. Those the DMD already has are not sent again.",
+        "mode19_too_old": "DMD {ip}: firmware {cur}. Boot animations need firmware 3.62 or later: use Mode 14 to update it.",
+        "mode19_btn_send": "Send the animations",
+        "mode19_btn_reboot": "Restart the DMD to see it",
+        "mode19_downloading": "Downloading the animations from GitHub…",
+        "mode19_dl_failed": "Download failed: {detail}\n\nCheck the PC's connection and try again.",
+        "mode19_sending": "Sending {i}/{n}: {name}…",
+        "mode19_n_boot_anim": "Shan_ayA (default)", "mode19_n_boot_halloween": "Halloween", "mode19_n_boot_noel": "Christmas", "mode19_n_boot_nouvelan": "New Year", "mode19_n_boot_valentin": "Valentine's Day", "mode19_n_boot_paques": "Easter",
+        "mode19_st_ok": "sent and verified", "mode19_st_uptodate": "already up to date", "mode19_st_fail": "failed", "mode19_st_unsupported": "not supported",
+        "mode19_summary": "{ok} sent, {up} already up to date, {fail} failed or not supported.",
+        "mode19_done": "Done: the animations are on the DMD. They play at its next start-up.",
+        "mode19_rebooting": "Restart requested: the animation plays at start-up (about 7 seconds).",
+        "mode19_reboot_fail": "The DMD did not accept the restart request.",
         "mode15_short_title": "MODE 15 — Quote themes",
         "mode15_win_title": "Quotes widget themes",
         "mode15_checking": "Looking for the DMD SD card and the list of published themes…",
@@ -3153,6 +3187,22 @@ UI_TRANSLATIONS = {
         "mode14_same": "El DMD ya está actualizado ({detail}).",
         "mode14_fail": "Error en la actualización: {detail}\n\nEl DMD conserva su firmware anterior.",
         "mode14_timeout": "El DMD no responde desde hace 6 minutos. Compruebe su alimentación y su Wi-Fi, y vuelva a lanzar este modo.",
+        "mode19_short_title": "MODO 19 — Animaciones de arranque (Wi-Fi)",
+        "mode19_win_title": "Animaciones de arranque del DMD",
+        "mode19_checking": "Buscando el DMD en la red…",
+        "mode19_ready": "DMD {ip} encontrado (firmware {cur}).\n\nEl botón envía la animación predeterminada Shan_ayA y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub y verificadas. Las que el DMD ya tiene no se vuelven a enviar.",
+        "mode19_too_old": "DMD {ip}: firmware {cur}. Las animaciones de arranque requieren el firmware 3.62 o posterior: use el Modo 14 para actualizarlo.",
+        "mode19_btn_send": "Enviar las animaciones",
+        "mode19_btn_reboot": "Reiniciar el DMD para verla",
+        "mode19_downloading": "Descargando las animaciones de GitHub…",
+        "mode19_dl_failed": "No se pudo descargar: {detail}\n\nCompruebe la conexión del PC e inténtelo de nuevo.",
+        "mode19_sending": "Enviando {i}/{n}: {name}…",
+        "mode19_n_boot_anim": "Shan_ayA (predeterminada)", "mode19_n_boot_halloween": "Halloween", "mode19_n_boot_noel": "Navidad", "mode19_n_boot_nouvelan": "Año Nuevo", "mode19_n_boot_valentin": "San Valentín", "mode19_n_boot_paques": "Pascua",
+        "mode19_st_ok": "enviada y verificada", "mode19_st_uptodate": "ya al día", "mode19_st_fail": "error", "mode19_st_unsupported": "no compatible",
+        "mode19_summary": "{ok} enviada(s), {up} ya al día, {fail} con error o no compatible(s).",
+        "mode19_done": "Terminado: las animaciones están en el DMD. Se reproducen en su próximo arranque.",
+        "mode19_rebooting": "Reinicio solicitado: la animación se reproduce al arrancar (unos 7 segundos).",
+        "mode19_reboot_fail": "El DMD no aceptó la solicitud de reinicio.",
         "mode15_short_title": "MODO 15 — Temas de citas",
         "mode15_win_title": "Temas del widget Citas",
         "mode15_checking": "Buscando la tarjeta SD del DMD y la lista de temas publicados…",
@@ -5943,6 +5993,7 @@ class RetroBoxLEDGui:
                 "16": "Prépare une carte SD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD, et une partition MÉDIA (étiquette RECALBOXDMD) lisible sous Windows pour le contenu du DMD.\n\nMarche à suivre :\n1. Insérez la carte (16 Go minimum, 32 Go conseillés) et choisissez-la dans la fenêtre.\n2. Saisissez nom, utilisateur, mot de passe et Wi-Fi.\n3. « Démarrer », puis acceptez l'autorisation administrateur de Windows.\n4. Copiez le contenu du DMD sur la partition média avec le MODE 1 (cible Raspberry Pi).\n5. Mettez la carte dans le Pi et alimentez-le : il s'installe tout seul (environ 3 à 4 minutes).",
                 "17": "Installe ou met à jour le logiciel du DMD sur un Raspberry Pi déjà démarré (SSH) et copie le contenu de la carte SD du DMD vers le Pi (copie incrémentale ; la configuration du Pi n'est jamais écrasée).\n\nMarche à suivre :\n1. Le Pi doit être allumé et sur le même réseau que ce PC.\n2. « Démarrer », saisissez le mot de passe du Pi.\n3. Ouvrez ensuite la page de configuration indiquée.",
                 "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »",
+                "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
                 "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite.",
                 "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
                 "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
@@ -5963,6 +6014,7 @@ class RetroBoxLEDGui:
                 "16": "Prepares a complete SD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software, and a MEDIA partition (label RECALBOXDMD) readable from Windows for the DMD content.\n\nSteps:\n1. Insert the card (16 GB minimum, 32 GB recommended) and choose it in the window.\n2. Enter name, user, password and Wi-Fi.\n3. « Start », then accept the Windows administrator prompt.\n4. Copy the DMD content to the media partition with MODE 1 (Raspberry Pi target).\n5. Put the card in the Pi and power it: it installs itself (about 3 to 4 minutes).",
                 "17": "Installs or updates the DMD software on a Raspberry Pi that is already running (SSH) and copies the DMD SD card content to the Pi (incremental copy; the Pi configuration is never overwritten).\n\nSteps:\n1. The Pi must be on and on the same network as this PC.\n2. « Start », enter the Pi password.\n3. Then open the configuration page shown.",
                 "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »",
+                "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
                 "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away.",
                 "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
                 "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
@@ -5983,6 +6035,7 @@ class RetroBoxLEDGui:
                 "16": "Prepara una tarjeta SD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS (etiqueta RECALBOXDMD) legible desde Windows para el contenido del DMD.\n\nPasos:\n1. Inserte la tarjeta (16 GB como mínimo, 32 GB recomendados) y elíjala en la ventana.\n2. Escriba nombre, usuario, contraseña y Wi-Fi.\n3. « Iniciar », y acepte el permiso de administrador de Windows.\n4. Copie el contenido del DMD en la partición de medios con el MODO 1 (destino Raspberry Pi).\n5. Ponga la tarjeta en la Pi y conéctela: se instala sola (unos 3 a 4 minutos).",
                 "17": "Instala o actualiza el software del DMD en una Raspberry Pi ya arrancada (SSH) y copia el contenido de la tarjeta SD del DMD a la Pi (copia incremental; la configuración de la Pi nunca se sobrescribe).\n\nPasos:\n1. La Pi debe estar encendida y en la misma red que este PC.\n2. « Iniciar », escriba la contraseña de la Pi.\n3. Abra después la página de configuración indicada.",
                 "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »",
+                "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
                 "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida.",
                 "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
                 "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
@@ -6032,7 +6085,7 @@ class RetroBoxLEDGui:
             self._target_rbs[_v] = (_rb, _k)
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -6301,7 +6354,7 @@ class RetroBoxLEDGui:
             ("caches", "accordion_cat_caches", ["6", "7"]),
             ("scripts", "accordion_cat_scripts", ["9"]),
             ("themes", "accordion_cat_themes", ["12"]),
-            ("firmware", "accordion_cat_firmware", ["14"]),
+            ("firmware", "accordion_cat_firmware", ["14", "19"]),
             ("raspberrypi", "accordion_cat_pi", ["16", "17"]),
         ]
         mode_short_titles = {
@@ -6322,6 +6375,7 @@ class RetroBoxLEDGui:
             "16": ui["mode16_short_title"],
             "17": ui["mode17_short_title"],
             "18": ui["mode18_short_title"],
+            "19": ui["mode19_short_title"],
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -6901,6 +6955,146 @@ class RetroBoxLEDGui:
         self._dmd_update_win = win
         threading.Thread(target=_check_worker, daemon=True).start()
 
+    def _open_boot_anim_window(self) -> None:
+        """Mode 19 : envoie les animations de demarrage (defaut + 5 fetes) au DMD par Wi-Fi, ESP32 ou Raspberry Pi, avec verification de chaque fichier."""
+        ui = self._get_ui_t()
+        c = self._theme_colors()
+        bg = c.get("bg_main", "#F3F3F3")
+        fg = c.get("fg_text", "#000000")
+        bg_action = c.get("bg_button_action", "#FFD400")
+        bg_normal = c.get("bg_button_normal", "#FFFFFF")
+        tkmod = self.tkmod
+        win = tk.Toplevel(self.root)
+        win.title(ui["mode19_win_title"])
+        win.configure(bg=bg)
+        win.transient(self.root)
+        win.resizable(False, False)
+        body = tk.Frame(win, bg=bg, padx=16, pady=16)
+        body.pack(fill="both", expand=True)
+        status = tk.Label(body, text=ui["mode19_checking"], bg=bg, fg=fg, font=("TkDefaultFont", 10),
+                          wraplength=_dpi_px(480), justify="left", anchor="w")
+        status.pack(anchor="w", fill="x", pady=(0, 12))
+        btn_send = tk.Button(body, text=ui["mode19_btn_send"], bg=bg_action, fg="#000000", bd=2, relief="solid",
+                             padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), state="disabled")
+        btn_reboot = tk.Button(body, text=ui["mode19_btn_reboot"], bg=bg_normal, fg=fg, bd=2, relief="solid",
+                               padx=10, pady=6, font=("TkDefaultFont", 10, "bold"))
+        btn_close = tk.Button(body, text=ui["btn_close"], bg=bg_normal, fg=fg, bd=2, relief="solid",
+                              padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), command=win.destroy)
+        btn_send.pack(fill="x", pady=(0, 6))
+        btn_close.pack(fill="x")
+        state = {"closed": False, "busy": False, "dmd": None}
+
+        def _on_destroy(e=None) -> None:
+            if e is None or e.widget is win:   # <Destroy> remonte aussi des widgets enfants
+                state["closed"] = True
+        win.bind("<Destroy>", _on_destroy, add="+")
+
+        def _post(fn, *args) -> None:
+            if state["closed"] or self._app_closing:
+                return
+            try:
+                self.root.after(0, lambda: None if state["closed"] else fn(*args))
+            except (RuntimeError, tk.TclError):
+                pass
+
+        def _set(text: str) -> None:
+            try:
+                status.config(text=text)
+            except tk.TclError:
+                pass
+
+        def _apply_check(msg: str, can_send: bool) -> None:
+            _set(msg)
+            try:
+                if can_send:
+                    btn_send.config(state="normal")
+            except tk.TclError:
+                pass
+
+        def _check_worker() -> None:
+            try:
+                dmd = tkmod.find_dmd(prefs.get("dmd_ip"))
+            except Exception:
+                dmd = None
+            if not dmd:
+                _post(_apply_check, ui["mode14_not_found"], False)
+                return
+            prefs.set("dmd_ip", dmd["ip"])
+            state["dmd"] = dmd
+            cur = f"v{dmd['version']}" if dmd.get("version") else "< v2.37"
+            if tkmod.fw_version_num(dmd.get("version")) < tkmod.BOOT_ANIM_MIN_FW_NUM:
+                _post(_apply_check, ui["mode19_too_old"].format(ip=dmd["ip"], cur=cur), False)
+            else:
+                _post(_apply_check, ui["mode19_ready"].format(ip=dmd["ip"], cur=cur), True)
+
+        def _label(name: str) -> str:
+            return ui.get("mode19_n_" + name, name)
+
+        def _send_worker() -> None:
+            dmd = state["dmd"]
+            _post(_set, ui["mode19_downloading"])
+            try:
+                ok, err = tkmod.fetch_boot_anims(os.environ.get("RBDMD_BOOT_ANIM") or None)
+            except Exception as e:
+                ok, err = [], [("?", f"{type(e).__name__}: {e}")]
+            if not ok:
+                _post(_finish, ui["mode19_dl_failed"].format(detail="; ".join(f"{n}: {m}" for n, m in err) or "?"), False)
+                return
+            order = [n for n, _d, _i in ok]
+
+            def _progress(name: str, step: str) -> None:
+                if step == "upload":
+                    _post(_set, ui["mode19_sending"].format(i=order.index(name) + 1, n=len(order), name=_label(name)))
+            results = tkmod.install_boot_anims_to_dmd(dmd["ip"], ok, progress_cb=_progress)
+            lines = []
+            n_ok = n_up = n_bad = 0
+            for name, r in results:
+                st = r["state"]
+                if st == "ok":
+                    n_ok += 1
+                elif st == "uptodate":
+                    n_up += 1
+                else:
+                    n_bad += 1
+                extra = f" ({r['detail']})" if st in ("fail", "unsupported") and r.get("detail") else ""
+                lines.append(f"• {_label(name)} — {ui['mode19_st_' + st]}{extra}")
+            for name, msg in err:
+                n_bad += 1
+                lines.append(f"• {_label(name)} — {ui['mode19_st_fail']} ({msg})")
+            summary = ui["mode19_summary"].format(ok=n_ok, up=n_up, fail=n_bad)
+            text = "\n".join(lines) + "\n\n" + summary + ("\n" + ui["mode19_done"] if n_bad == 0 else "")
+            _post(_finish, text, n_ok > 0 or n_up > 0)
+
+        def _finish(msg: str, can_reboot: bool) -> None:
+            state["busy"] = False
+            _set(msg)
+            try:
+                btn_send.config(state="normal")
+                if can_reboot and not btn_reboot.winfo_ismapped():
+                    btn_reboot.pack(fill="x", pady=(0, 6), before=btn_close)
+            except tk.TclError:
+                pass
+
+        def _send_clicked() -> None:
+            if state["busy"] or not state["dmd"]:
+                return
+            state["busy"] = True
+            btn_send.config(state="disabled")
+            threading.Thread(target=_send_worker, daemon=True).start()
+        btn_send.config(command=_send_clicked)
+
+        def _reboot_clicked() -> None:
+            dmd = state["dmd"]
+            if not dmd:
+                return
+            _set(ui["mode19_rebooting"] if tkmod.dmd_reboot(dmd["ip"]) else ui["mode19_reboot_fail"])
+        btn_reboot.config(command=_reboot_clicked)
+
+        win.update_idletasks()
+        self._center_toplevel(win)
+        self._boot_anim_win = win
+        threading.Thread(target=_check_worker, daemon=True).start()
+
     def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None) -> None:
         """Mode 15 : themes du widget Citations (paquet GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD."""
         ui = self._get_ui_t()
@@ -7359,6 +7553,7 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["16"].config(text=ui["mode16_short_title"])
             self._mode_radios_adv["17"].config(text=ui["mode17_short_title"])
             self._mode_radios_adv["18"].config(text=ui["mode18_short_title"])
+            self._mode_radios_adv["19"].config(text=ui["mode19_short_title"])
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -10229,6 +10424,11 @@ class RetroBoxLEDGui:
         # v102 -- Mode 14 « Firmware du DMD (Wi-Fi) » : action autonome, lancee par « Demarrer » -> ouvre la fenetre de mise a jour.
         if mode == "14":
             self._open_dmd_update_window()
+            return
+
+        # v129 -- Mode 19 « Animations de demarrage (Wi-Fi) » : action autonome, lancee par « Demarrer » -> fenetre d'envoi.
+        if mode == "19":
+            self._open_boot_anim_window()
             return
 
         # v122 -- Modes 16 / 17 (Raspberry Pi) : actions autonomes lancees par « Demarrer » -> fenetres (module RecalBoxDMD_pi_gui).
