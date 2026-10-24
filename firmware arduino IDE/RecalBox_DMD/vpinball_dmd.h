@@ -213,6 +213,7 @@ static void enterVpinballModeFromBoot()
 // Bascule EN PLACE (sans reboot) au 1er paquet ZeDMD valide.
 static void enterVpinballModeInPlace()
 {
+  g_nativeReleased = false;   // v385 : le flux d'ES est de retour
   vpinballModeActive = true;
   vpinballLastPacketMs = millis();
   if (display) display->clearScreen();
@@ -246,6 +247,22 @@ static void exitVpinballMode()
   vpinballModeActive = false;
   raWindowActive = false;   // v14
   if (display) { display->clearScreen(); display->setBrightness8(screenBrightness); } // voir vpinballExitFromRecalbox()
+  webDmdResume();
+}
+
+// v17 - 2026-10-24 - MODE NATIF : sortie quand la Recalbox est ETEINTE ou HORS LIGNE (« CMD=rb_shutdown » envoye par marquee.sh v55 a l'evenement shutdown, ou 2 PING sans PONG).
+// Avant, l'ecran restait indefiniment sur la derniere image d'ES (v12 : aucune sortie en mode natif). Fenetre de 5 s pendant laquelle les dernieres images d'ES qui s'eteint
+// ne rouvrent pas le mode ; le flux d'ES le rouvre normalement ensuite (1er paquet valide).
+void vpinballReleaseNative()
+{
+  if (!recalboxNativeMode || !vpinballModeActive) return;
+  vpinballModeActive = false;
+  g_nativeReleased = true;   // v385 : webDmdResume() reprend alors la playlist au lieu de rouvrir le mode natif
+  g_lastUdpSeenMs = 0;       // v386 : la Recalbox n'a plus donne signe de vie ; sinon webDmdResume() la croit joignable (paquet < 2 pings) et affiche « RecalBox connectee » avant la playlist
+  vpinballNoEnterUntilMs = millis() + 5000;
+  raWindowActive = false;
+  if (display) { display->clearScreen(); display->setBrightness8(screenBrightness); }
+  Serial.println("[VPINBALL] Recalbox eteinte / hors ligne -- l'ecran revient a la playlist (mode natif)");
   webDmdResume();
 }
 
