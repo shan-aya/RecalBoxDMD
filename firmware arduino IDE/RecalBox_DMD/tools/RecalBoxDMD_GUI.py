@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v129
+# Version actuelle : v130
+#
+# v130 - 2026-10-24 - safe-modify - TEXTES TRADUITS : le dialogue de nouvel essai apres un echec de copie sur la carte SD, le message « Impossible d'ouvrir l'aide » et le titre de l'erreur de la fenetre des themes etaient ecrits en dur (francais) : passent par les tables fr/en/es (cles mode6_copy_failed_retry, help_open_failed, theme_win_error_title). Non publie.
 #
 # v129 - 2026-10-23 - safe-modify - MODE 19 « Animations de demarrage (Wi-Fi) » (categorie « FIRMWARE DU DMD », sous le Mode 14) : envoie l'animation par defaut Shan_ayA et les 5 animations de fete (telechargees depuis le dossier boot_anim/ du depot GitHub, repli sur binaries/boot_anim/) au DMD par son serveur web, ESP32 (>= 3.62, fetes >= 3.67) OU Raspberry Pi (>= 3.62) ; verification taille + empreinte de chaque fichier, les fichiers deja identiques ne sont pas renvoyes, bouton « Redemarrer le DMD » pour voir l'animation. Textes fr/en/es. Non publie.
 #
@@ -2018,6 +2020,9 @@ UI_TRANSLATIONS = {
         "mode19_done": "Terminé : les animations sont sur le DMD. Elles se jouent à son prochain démarrage.",
         "mode19_rebooting": "Redémarrage demandé : l'animation se joue au démarrage (environ 7 secondes).",
         "mode19_reboot_fail": "Le DMD n'a pas accepté la demande de redémarrage.",
+        "mode6_copy_failed_retry": "❌ La copie vers la carte SD a échoué.\n\n{err}\n\nVoulez-vous réessayer ?",
+        "help_open_failed": "Impossible d'ouvrir {name} : {err}",
+        "theme_win_error_title": "Gestion des thèmes Recalbox",
         "mode15_short_title": "MODE 15 — Thèmes de citations",
         "mode15_win_title": "Thèmes du widget Citations",
         "mode15_checking": "Recherche de la carte SD du DMD et de la liste des thèmes publiés…",
@@ -2605,6 +2610,9 @@ UI_TRANSLATIONS = {
         "mode19_done": "Done: the animations are on the DMD. They play at its next start-up.",
         "mode19_rebooting": "Restart requested: the animation plays at start-up (about 7 seconds).",
         "mode19_reboot_fail": "The DMD did not accept the restart request.",
+        "mode6_copy_failed_retry": "❌ The copy to the SD card failed.\n\n{err}\n\nDo you want to try again?",
+        "help_open_failed": "Cannot open {name}: {err}",
+        "theme_win_error_title": "Recalbox theme management",
         "mode15_short_title": "MODE 15 — Quote themes",
         "mode15_win_title": "Quotes widget themes",
         "mode15_checking": "Looking for the DMD SD card and the list of published themes…",
@@ -3203,6 +3211,9 @@ UI_TRANSLATIONS = {
         "mode19_done": "Terminado: las animaciones están en el DMD. Se reproducen en su próximo arranque.",
         "mode19_rebooting": "Reinicio solicitado: la animación se reproduce al arrancar (unos 7 segundos).",
         "mode19_reboot_fail": "El DMD no aceptó la solicitud de reinicio.",
+        "mode6_copy_failed_retry": "❌ La copia a la tarjeta SD ha fallado.\n\n{err}\n\n¿Quiere reintentarlo?",
+        "help_open_failed": "No se puede abrir {name}: {err}",
+        "theme_win_error_title": "Gestión de los temas de Recalbox",
         "mode15_short_title": "MODO 15 — Temas de citas",
         "mode15_win_title": "Temas del widget Citas",
         "mode15_checking": "Buscando la tarjeta SD del DMD y la lista de temas publicados…",
@@ -5937,7 +5948,7 @@ class RetroBoxLEDGui:
         except Exception as e:
             messagebox.showerror(
                 self._get_ui_t()["msg_error_title"],
-                f"Impossible d'ouvrir {readme_name} : {e}",
+                self._get_ui_t()["help_open_failed"].format(name=readme_name, err=e),
             )
 
     def _build_mode_area(self, parent: tk.Frame) -> None:
@@ -6806,7 +6817,7 @@ class RetroBoxLEDGui:
             self._theme_logos_win = tlg.open_window(self)
         except Exception as e:
             from tkinter import messagebox
-            messagebox.showerror("Gestion des thèmes Recalbox", f"{type(e).__name__}: {e}", parent=self.root)
+            messagebox.showerror(self._get_ui_t()["theme_win_error_title"], f"{type(e).__name__}: {e}", parent=self.root)
 
     def _open_dmd_update_window(self) -> None:
         """Mode 14 : fenetre de mise a jour du firmware du DMD par Wi-Fi (le DMD telecharge lui-meme depuis GitHub)."""
@@ -13721,8 +13732,7 @@ class RetroBoxLEDGui:
             # le debut) -> dialogue simple.
             retry = messagebox.askretrycancel(
                 ui["mode6_retry_title"],
-                f"❌ La copie vers la carte SD a échoué.\n\n{error_msg}\n\n"
-                "Voulez-vous réessayer ?",
+                ui["mode6_copy_failed_retry"].format(err=error_msg),
             )
             if retry:
                 self._on_mode6_button_clicked(
