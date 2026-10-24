@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v130
 #
+# v132 - 2026-10-25 - safe-modify - AVIS DE MISE A JOUR DU TOOLKIT : lien « Télécharger la dernière version » (page de la derniere release GitHub) dans la meme ligne que « Notes de version » et « GitHub » (retour utilisateur : il manquait toujours). Non publie.
 # v131 - 2026-10-24 - safe-modify - AVIS DE MISE A JOUR : lien « GitHub » (depot du projet) a cote de « Notes de version ». Non publie.
 # v130 - 2026-10-24 - safe-modify - TEXTES TRADUITS : le dialogue de nouvel essai apres un echec de copie sur la carte SD, le message « Impossible d'ouvrir l'aide » et le titre de l'erreur de la fenetre des themes etaient ecrits en dur (francais) : passent par les tables fr/en/es (cles mode6_copy_failed_retry, help_open_failed, theme_win_error_title). Non publie.
 #
@@ -12445,13 +12446,14 @@ class RetroBoxLEDGui:
         if want_q:
             prefs.set("quotes_rev_seen", str(q_latest))
         try:
-            k = self._ask_update_choice(S[0], "\n\n".join(lines), [a[0] for a in actions], S[16] if actions else "OK", notes_lang=lang)   # scripts seuls : information, rien a telecharger (bouton « OK »)
+            k = self._ask_update_choice(S[0], "\n\n".join(lines), [a[0] for a in actions], S[16] if actions else "OK", notes_lang=lang,
+                                        download_url=(res.get("toolkit_url") or "") if want_tk else "")   # scripts seuls : information, rien a telecharger (bouton « OK »)
             if k is not None:
                 actions[k][1]()
         except Exception:
             pass
 
-    def _ask_update_choice(self, title: str, text: str, labels: list, later: str, notes_lang: str = ""):
+    def _ask_update_choice(self, title: str, text: str, labels: list, later: str, notes_lang: str = "", download_url: str = ""):
         """v106 : fenetre modale a boutons NOMMES (un par action) + « Plus tard ». Retourne l'indice du bouton choisi, ou None (Plus tard / fermeture).
         v124 : notes_lang (fr/en/es) ajoute le lien « Notes de version » ; au survol, le texte des dernieres entrees du CHANGELOG s'affiche dans une bulle."""
         c = self._theme_colors()
@@ -12540,6 +12542,12 @@ class RetroBoxLEDGui:
             lk2 = tk.Label(lkrow, text="GitHub", bg=bg, fg="#2a6fd6", cursor="hand2", font=("TkDefaultFont", 10, "underline"))
             lk2.pack(side="left")
             lk2.bind("<Button-1>", lambda _e: webbrowser.open("https://github.com/shan-aya/RecalBoxDMD"))
+            if download_url:   # v132 : avis de nouvelle version du toolkit = lien direct vers la page de telechargement de la derniere release
+                tk.Label(lkrow, text="  •  ", bg=bg, fg=fg).pack(side="left")
+                lk3 = tk.Label(lkrow, text={"fr": "Télécharger la dernière version", "en": "Download the latest version", "es": "Descargar la última versión"}[notes_lang],
+                               bg=bg, fg="#2a6fd6", cursor="hand2", font=("TkDefaultFont", 10, "underline"))
+                lk3.pack(side="left")
+                lk3.bind("<Button-1>", lambda _e, u=download_url: webbrowser.open(u))
         for i, lab in enumerate(labels):
             tk.Button(body, text=lab, bg=(bg_action if i == 0 else bg_normal), fg=("#000000" if i == 0 else fg), bd=2, relief="solid", padx=10, pady=6,
                       font=("TkDefaultFont", 10, "bold"), command=lambda k=i: _pick(k)).pack(fill="x", pady=(0, 6))
