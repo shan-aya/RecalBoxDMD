@@ -213,6 +213,7 @@ static void enterVpinballModeFromBoot()
 // Bascule EN PLACE (sans reboot) au 1er paquet ZeDMD valide.
 static void enterVpinballModeInPlace()
 {
+  g_nativeReleased = false;   // v385 : le flux d'ES est de retour
   vpinballModeActive = true;
   vpinballLastPacketMs = millis();
   if (display) display->clearScreen();
@@ -256,6 +257,7 @@ void vpinballReleaseNative()
 {
   if (!recalboxNativeMode || !vpinballModeActive) return;
   vpinballModeActive = false;
+  g_nativeReleased = true;   // v385 : webDmdResume() reprend alors la playlist au lieu de rouvrir le mode natif
   vpinballNoEnterUntilMs = millis() + 5000;
   raWindowActive = false;
   if (display) { display->clearScreen(); display->setBrightness8(screenBrightness); }

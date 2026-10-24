@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v385 - 2026-10-24 - safe-modify - MODE RECALBOX NATIF : l'ANIMATION DE DEMARRAGE SAISONNIERE ne se jouait jamais (retour utilisateur) : initNTP() sautait toute synchro en mode natif, donc bootDateTrack() n'ecrivait jamais last_date= dans config.ini et le boot suivant voyait « date=0 ». Corrige : synchro NTP SILENCIEUSE (4 s au plus, aucun affichage) en mode natif, et premier controle de la date dans loop() apres 60 s (au lieu de 10 min). L'animation de fete jouera des le 2e demarrage suivant (la 1re fois la date n'est pas encore connue). FW_VERSION_NUM 384 -> 385. Test.
 // v384 - 2026-10-24 - safe-modify - MODE RECALBOX NATIF : RETOUR A LA PLAYLIST quand la Recalbox est eteinte ou hors ligne (retour utilisateur : le DMD restait sur la derniere image d'ES). Deux declencheurs : « CMD=rb_shutdown » (marquee.sh v55, evenement shutdown) et 2 PING sans PONG ; vpinballReleaseNative() (vpinball_dmd.h v17). Le flux d'ES reprend l'ecran au 1er paquet valide (fenetre de 5 s contre les dernieres images). Hors mode natif : aucun effet. FW_VERSION_NUM 383 -> 384. Test.
 // v383 - 2026-10-24 - safe-modify - ANIMATIONS DE DEMARRAGE : (1) le dossier /gifs/_boot/ est PROTEGE cote page web : suppression refusee, et seuls les 6 fichiers d'animation connus (boot_anim, boot_halloween, boot_noel, boot_nouvelan, boot_valentin, boot_paques .raw565pack) peuvent y etre envoyes (Mode 19) ; il etait deja masque de la liste des dossiers (v361) ; (2) les animations sont telechargees depuis le dossier boot_anim/ du depot GitHub (au lieu de binaries/boot_anim/, reserve au firmware) ; (3) page HORLOGE (bouton « Reglages horloge » de la page Widgets, anciennement « Choix d'horloge ») : champ FUSEAU HORAIRE (meme cle clock_tz que la page Lieu, liste fr/en/es) ; (4) BANDEAU D'AVIS de mise a jour (firmware / scripts / toolkit) : il est maintenant retraduit au changement de langue de la page (il restait dans la langue du chargement, souvent le francais). FW_VERSION_NUM 382 -> 383. Non publie.
 // v382 - 2026-10-22 - safe-modify - LAVA LAMP : POINT CHAUD AU CENTRE (retour utilisateur) : au lieu d'une temperature globale uniforme, un CHAMP de temperature 2D (32 x 8 cellules de 4 px) : une source de chaleur gaussienne (~14 px) au centre du fond, diffusion vers les bords et le haut (2 pas par image, D = 0,18), pertes (0,0006 partout, 0,005 en surface). Parametres regles par simulation PC : centre du fond 0,44 apres 5 s et 0,64 apres 15 s, bord (8 px) 0,07 apres 5 s et 0,26 apres 15 s. Chaque blob (ou l'ancrage de son excroissance) utilise la temperature LOCALE : chauffe, fonte, elasticite, taille des queues, pincement, naissances (seulement ou le bassin est a plus de 0,3) -> le centre s'anime d'abord, l'activite gagne les bords ; halo de chaleur dans l'huile (jusqu'a 28 % vers la couleur de la cire). Valable aussi pour le theme d'horloge 14. FW_VERSION_NUM 381 -> 382. Test.
@@ -5300,6 +5301,7 @@ bool featRaBrowse          = false;
 bool featVpinballDmd       = true;    // v358 -- ACTIF PAR DEFAUT (comme la version Pi) : une config.ini sans cette cle = case cochee ; « feat_vpinball_dmd=0 » le desactive
 // v233 -- MODE RECALBOX NATIF (config.ini recalbox_native_mode, menu web). Voir l'en-tete v233.
 bool recalboxNativeMode      = false;
+bool g_nativeReleased        = false;   // v385 -- mode natif : l'ecran a ete rendu a la playlist (Recalbox eteinte / hors ligne) ; retombe des que le flux d'ES revient
 bool featRaWindow            = true;    // v244 -- fenetre RA (prototype), config.ini feat_ra_window ; v358 : ACTIF PAR DEFAUT (comme la version Pi)
 
 // v1 - 2026-09-17 - safe-modify - #include "vpinball_dmd.h" DEPLACE plus
@@ -7833,7 +7835,7 @@ void webDmdResume()
   Serial.println("[WEB] DMD resume -> retour a l'affichage normal (sans reboot)");
   // v251 -- mode Recalbox natif : rien a reprendre (ni playlist, ni attente de resync, ni horloge) ; l'ecran reste au flux d'EmulationStation. On s'assure juste que le
   // mode « flux ZeDMD » est actif et qu'aucune operation SD n'est marquee en cours.
-  if (recalboxNativeMode)
+  if (recalboxNativeMode && !g_nativeReleased)   // v385 -- g_nativeReleased : Recalbox eteinte, on reprend VRAIMENT la playlist (sinon ceci rouvrait aussitot le flux d'ES)
   {
     g_clockPreviewAbort = true;
     g_clockPreviewShown = false;
@@ -11755,7 +11757,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 384
+#define FW_VERSION_NUM 385
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -11999,7 +12001,20 @@ static void initNTP()
   // v233 -- mode Recalbox natif : l'horloge est desactivee, la synchro NTP (jusqu'a 10 s d'ecran "SYNC NTP... UTC+x") ne sert a rien.
   if (recalboxNativeMode)
   {
-    Serial.println("[CLOCK] NTP skip: mode Recalbox natif");
+    // v385 -- MAIS la date du jour reste necessaire : sans elle, last_date= n'est jamais ecrite dans config.ini et l'animation de demarrage saisonniere ne se joue jamais en mode natif
+    // (retour utilisateur). Synchro SILENCIEUSE (aucun affichage), 4 s au plus ; sinon bootDateTrack() retente dans loop().
+    if (WiFi.status() == WL_CONNECTED)
+    {
+      configTzTime(clockTimeZone.c_str(), "pool.ntp.org", "time.google.com");
+      const unsigned long to = millis() + 4000UL;
+      while ((long)(millis() - to) < 0)
+      {
+        time_t n; time(&n);
+        if (n >= 1700000000L) break;
+        delay(100);
+      }
+    }
+    Serial.println("[CLOCK] NTP silencieux (date seule) : mode Recalbox natif");
     return;
   }
   if (WiFi.status() != WL_CONNECTED)
@@ -15657,7 +15672,7 @@ static void pollPhysicalButton()
 
 void loop()
 {
-  { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > 600000UL) { s_dateChk = millis(); if (!g_sdOpInProgress) bootDateTrack(); } }   // v367 -- au plus une ecriture de last_date par jour
+  { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > (s_dateChk == 0 ? 60000UL : 600000UL)) { s_dateChk = millis(); if (!g_sdOpInProgress) bootDateTrack(); } }   // v367 -- au plus une ecriture de last_date par jour
   // v111 -- INSTRUMENTATION DIAGNOSTIC TEMPORAIRE (a retirer une fois la
   // cause confirmee) : detecteur GENERIQUE de changement de currentMode --
   // plus de 40 sites d'ecriture differents dans ce fichier, impossible a
