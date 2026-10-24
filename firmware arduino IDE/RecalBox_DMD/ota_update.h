@@ -222,7 +222,8 @@ static int otaVersionNum(const String &v)   // "2.44" -> 244
 // v4 -- ANIMATION DE DEMARRAGE telechargee en silence dans le MEME mode (g_otaForce == 3, pose par setup() quand l'animation manque ou est ancienne) : dalle liberee, TLS, fichier ecrit sur la SD
 // (/gifs/_boot/boot_anim.raw565pack) puis redemarrage. Manifeste : boot_anim_ver / boot_anim_size / boot_anim_sha256. N'ecrase JAMAIS ota_last (la boite a outils lit « ok:<version> » apres une mise a jour du firmware).
 #ifndef OTA_ANIM_BASE
-#define OTA_ANIM_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/boot_anim/"
+/* v6 : dossier propre aux animations (« binaries/ » est reserve au firmware) ; les firmwares 3.63 a 3.82 utilisent encore l'ancien binaries/boot_anim/, conserve */
+#define OTA_ANIM_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/boot_anim/"
 #endif
 #ifndef OTA_ANIM_URL
 #define OTA_ANIM_URL OTA_ANIM_BASE "boot_anim.raw565pack"

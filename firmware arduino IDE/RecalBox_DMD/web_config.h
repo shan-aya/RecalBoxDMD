@@ -4739,6 +4739,16 @@ static void handleWebConfigListPlaylists()
 // (crash reel out-of-memory dans WebServer::_parseForm() pendant un upload,
 // voir changelog). Retour a la version simple (liste de noms uniquement),
 // tri alphabetique cote JS conserve (pur JS, sans cout heap firmware).
+// v383 -- /gifs/_boot/ (animations de demarrage) : dossier PROTEGE. Masque dans la liste des dossiers (v361), suppression REFUSEE, et seuls les 6 fichiers d'animation connus peuvent y etre
+// envoyes (Mode 19 de la boite a outils) : la page web ne peut ni le vider ni y deposer autre chose.
+static bool bootAnimProtectedDir(const String &d) { String x = d; x.trim(); x.toLowerCase(); return x == "_boot"; }
+static bool bootAnimNameOk(const String &n)
+{
+  static const char *ok[] = {"boot_anim.raw565pack", "boot_halloween.raw565pack", "boot_noel.raw565pack", "boot_nouvelan.raw565pack", "boot_valentin.raw565pack", "boot_paques.raw565pack"};
+  for (size_t i = 0; i < sizeof(ok) / sizeof(ok[0]); i++) if (n.equalsIgnoreCase(ok[i])) return true;
+  return false;
+}
+
 static void handleWebConfigListGifDirs()
 {
   unsigned long t0 = millis(); // DIAGNOSTIC TEMPORAIRE (2026-07-30)
@@ -5951,6 +5961,7 @@ static void handleWebConfigUploadFile()
       return;
     }
     if (uploadCurName.length() == 0) { uploadErrorMsg = "ERR: nom fichier invalide"; return; }
+    if (bootAnimProtectedDir(uploadDir) && !bootAnimNameOk(uploadCurName)) { uploadErrorMsg = "ERR: dossier reserve aux animations de demarrage"; return; }   // v383
     uploadIsQuote = (webServer->arg("kind") == "quote");   // v100
     uploadIsBg = (webServer->arg("kind") == "qbg");        // v107
     if (uploadIsBg) { const String th = quoteSlug(uploadDir); if (th.length() == 0) { uploadErrorMsg = "ERR: nom de fond invalide"; uploadIsBg = false; return; } uploadDir = th; uploadCurName = th + (webServer->arg("ext") == "col" ? ".col" : ".raw565"); }   // v107 : ext=col = fichier de couleurs du fond
@@ -6582,6 +6593,7 @@ static void handleWebConfigDeleteFolders()
     int comma = dirs.indexOf(',', start);
     String d = (comma < 0) ? dirs.substring(start) : dirs.substring(start, comma);
     d.trim();
+    if (d.length() > 0 && bootAnimProtectedDir(d)) { fail++; Serial.println("[WEB] deleteFolder REFUSE (dossier protege) : " + d); d = ""; }   // v383
     if (d.length() > 0) {
       String path = "/gifs/" + d;
       if (SD.exists(path.c_str())) {
