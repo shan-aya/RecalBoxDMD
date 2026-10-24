@@ -6,6 +6,8 @@
 # ============================================
 # Version actuelle : v4
 #
+# v4 (suite) - fichier renomme dmd_vpx_config[start,endgame,rungame].sh : a CHAQUE lancement de jeu, pose pinball.externaldmd=zedmd dans recalbox.conf (voir prelaunch()), sans quoi Recalbox efface DMDUtil Enable.
+#
 # v4 - 2026-10-24 - safe-modify - BUG REEL (Pi, RB2) : ZeDMDWiFiAddr perimee (.52, ancien ESP32) jamais corrigee -> VPinball n'affichait rien sur le Pi (.26). (1) mode « option Pinball du DMD » : l'adresse du DMD
 #   qui repond (/tmp/dmd_udp_ip) REMPLACE desormais une adresse deja saisie si elle differe ; (2) mode natif : dmd.zedmd.wifi (option ZeDMD de Recalbox) fait foi meme sans pinball.externaldmd=zedmd.
 #
@@ -173,6 +175,32 @@ run_check() {
     ensure "Plugin.AlphaDMD" "Enable" "1"
     return 0
 }
+
+# v4 -- AVANT CHAQUE LANCEMENT de jeu (evenement rungame, script non « permanent » = ES attend sa fin) : Recalbox genere VPinballX-configgen.ini a chaque lancement
+# et remet [Plugin.DMDUtil] Enable a vide sauf si pinball.externaldmd=zedmd (vpinballGenerator.py) : sans cela VPX n'envoie RIEN au DMD. On pose donc cette cle dans
+# recalbox.conf juste avant (ES peut la reecrire depuis sa memoire : d'ou le controle a CHAQUE lancement). Jamais si l'utilisateur a choisi autre chose (pixelcade, dmdserver...),
+# ni sans DMD concerne (option « Mode Pinball » cochee OU adresse dmd.zedmd.wifi renseignee). Rapide et sans attente : ES est bloque pendant ce temps.
+prelaunch() {
+    [ -f "$DISABLE" ] && return 0
+    [ -f "$RBCONF" ] || return 0
+    cur=$(sed -n 's/^pinball\.externaldmd[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$RBCONF" 2>/dev/null | tail -n1 | tr -d '\r \t')
+    case "$cur" in ""|none) ;; *) return 0 ;; esac
+    a=$(rb_zedmd_addr)
+    feat_state; fs=$?
+    [ -z "$a" ] && [ $fs -ne 1 ] && return 0
+    [ -f "$RBCONF.bak-dmd-externaldmd" ] || cp -p "$RBCONF" "$RBCONF.bak-dmd-externaldmd" 2>/dev/null
+    tmp="$RBCONF.tmp.$$"
+    if grep -q '^pinball\.externaldmd' "$RBCONF"; then
+        sed 's/^pinball\.externaldmd[[:space:]]*=.*/pinball.externaldmd=zedmd/' "$RBCONF" > "$tmp"
+    else
+        { cat "$RBCONF"; [ -n "$(tail -c1 "$RBCONF")" ] && echo; echo "pinball.externaldmd=zedmd"; } > "$tmp"
+    fi
+    [ -s "$tmp" ] && cat "$tmp" > "$RBCONF"
+    rm -f "$tmp"
+    log "avant lancement : pinball.externaldmd '${cur}' -> 'zedmd' (sans cela Recalbox vide [Plugin.DMDUtil] Enable)"
+    return 0
+}
+if [ "$EVENT" = "rungame" ]; then prelaunch; exit 0; fi
 
 # --- point d'entree : tout le travail en arriere-plan, ES n'est jamais bloque ---
 if [ "$DMD_VPX_CONFIG_CHILD" != "1" ]; then
