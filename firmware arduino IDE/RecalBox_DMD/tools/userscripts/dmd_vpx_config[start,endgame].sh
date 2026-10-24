@@ -4,7 +4,10 @@
 # au DMD dans VPinballX-configgen.ini, au demarrage d'EmulationStation et
 # apres chaque fin de partie.
 # ============================================
-# Version actuelle : v3
+# Version actuelle : v4
+#
+# v4 - 2026-10-24 - safe-modify - BUG REEL (Pi, RB2) : ZeDMDWiFiAddr perimee (.52, ancien ESP32) jamais corrigee -> VPinball n'affichait rien sur le Pi (.26). (1) mode « option Pinball du DMD » : l'adresse du DMD
+#   qui repond (/tmp/dmd_udp_ip) REMPLACE desormais une adresse deja saisie si elle differe ; (2) mode natif : sans pinball.externaldmd=zedmd, dmd.zedmd.wifi est utilisee quand elle est egale au DMD qui repond.
 #
 # v3 - 2026-10-11 - safe-modify - MODE RECALBOX NATIF / « external DMD : zedmd » : la configuration Visual Pinball de Recalbox 11 (vpinballGenerator.py, lue sur RB2 en
 #   11.0-patron-1.1) n'ecrit que Enable=1 et ZeDMD=1 pour « zedmd » (ZeDMD USB, auto-detecte) : elle NE TRANSMET PAS l'adresse WiFi (dmd.zedmd.wifi n'est lu que par
@@ -107,9 +110,14 @@ RBCONF="${VPX_RBCONF:-/recalbox/share/system/recalbox.conf}"
 rb_zedmd_addr() {
     # recalbox.conf ecrit « cle = valeur » (espaces autour du =, constate sur RB2) ou « cle=valeur » : les deux formes sont lues
     ext=$(sed -n 's/^pinball\.externaldmd[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$RBCONF" 2>/dev/null | tail -n1 | tr -d '\r \t')
-    [ "$ext" = "zedmd" ] || return 1
     a=$(sed -n 's/^dmd\.zedmd\.wifi[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$RBCONF" 2>/dev/null | tail -n1 | tr -d '\r \t')
     is_ipv4 "$a" || return 1
+    # v4 : sans « pinball.externaldmd=zedmd » (cle absente constatee sur RB2), l'adresse de Recalbox fait foi quand elle designe le DMD qui repond
+    # (/tmp/dmd_udp_ip, ecrit par dmd_udp_resync.py) : l'utilisateur a bien configure la Recalbox pour CE DMD en mode natif
+    if [ "$ext" != "zedmd" ]; then
+        seen=$(tr -d '\r\n ' < "$IPFILE" 2>/dev/null)
+        [ "$seen" = "$a" ] || return 1
+    fi
     echo "$a"
 }
 
@@ -152,18 +160,18 @@ run_check() {
 
     [ -f "$INI.bak-dmd-autoconfig" ] || cp -p "$INI" "$INI.bak-dmd-autoconfig" 2>/dev/null
 
-    # IP du DMD : celle deja saisie, sinon celle observee sur le reseau
-    ip=$(get_key "$INI" "Plugin.DMDUtil" "ZeDMDWiFiAddr")
+    # IP du DMD : v4 -- celle observee sur le reseau (le DMD qui repond a cette Recalbox) prime sur une adresse deja saisie, qui peut etre
+    # perimee (constate sur RB2 : .52 = ancien ESP32 alors que le DMD est un Pi en .26 -> VPX envoyait ses images dans le vide)
+    ip=$(tr -d '\r\n ' < "$IPFILE" 2>/dev/null)
     if ! is_ipv4 "$ip"; then
-        ip=$(tr -d '\r\n ' < "$IPFILE" 2>/dev/null)
+        ip=$(get_key "$INI" "Plugin.DMDUtil" "ZeDMDWiFiAddr")
         is_ipv4 "$ip" || ip=""
     fi
 
     ensure "Plugin.DMDUtil" "Enable" "1"
     ensure "Plugin.DMDUtil" "ZeDMDWiFiEnabled" "1"
     if [ -n "$ip" ]; then
-        cur=$(get_key "$INI" "Plugin.DMDUtil" "ZeDMDWiFiAddr")
-        is_ipv4 "$cur" || ensure "Plugin.DMDUtil" "ZeDMDWiFiAddr" "$ip"
+        ensure "Plugin.DMDUtil" "ZeDMDWiFiAddr" "$ip"
     else
         return 2                          # IP inconnue pour l'instant
     fi

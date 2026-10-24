@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v130
 #
+# v131 - 2026-10-24 - safe-modify - AVIS DE MISE A JOUR : lien « GitHub » (depot du projet) a cote de « Notes de version ». Non publie.
 # v130 - 2026-10-24 - safe-modify - TEXTES TRADUITS : le dialogue de nouvel essai apres un echec de copie sur la carte SD, le message « Impossible d'ouvrir l'aide » et le titre de l'erreur de la fenetre des themes etaient ecrits en dur (francais) : passent par les tables fr/en/es (cles mode6_copy_failed_retry, help_open_failed, theme_win_error_title). Non publie.
 #
 # v129 - 2026-10-23 - safe-modify - MODE 19 « Animations de demarrage (Wi-Fi) » (categorie « FIRMWARE DU DMD », sous le Mode 14) : envoie l'animation par defaut Shan_ayA et les 5 animations de fete (telechargees depuis le dossier boot_anim/ du depot GitHub, repli sur binaries/boot_anim/) au DMD par son serveur web, ESP32 (>= 3.62, fetes >= 3.67) OU Raspberry Pi (>= 3.62) ; verification taille + empreinte de chaque fichier, les fichiers deja identiques ne sont pas renvoyes, bouton « Redemarrer le DMD » pour voir l'animation. Textes fr/en/es. Non publie.
@@ -12526,12 +12527,19 @@ class RetroBoxLEDGui:
             win.after(150, _poll)
         if notes_lang in ("fr", "en", "es"):
             import webbrowser
-            lk = tk.Label(body, text={"fr": "Notes de version", "en": "Release notes", "es": "Notas de versión"}[notes_lang], bg=bg, fg="#2a6fd6",
+            lkrow = tk.Frame(body, bg=bg)
+            lkrow.pack(anchor="w", pady=(0, 12))
+            lk = tk.Label(lkrow, text={"fr": "Notes de version", "en": "Release notes", "es": "Notas de versión"}[notes_lang], bg=bg, fg="#2a6fd6",
                           cursor="hand2", font=("TkDefaultFont", 10, "underline"))
-            lk.pack(anchor="w", pady=(0, 12))
+            lk.pack(side="left")
             lk.bind("<Button-1>", lambda _e: webbrowser.open(self.tkmod.changelog_url(notes_lang)))
             lk.bind("<Enter>", lambda _e: _tip_show(lk))
             lk.bind("<Leave>", _tip_hide)
+            # v131 : lien vers le depot GitHub du projet, a cote des notes de version
+            tk.Label(lkrow, text="  •  ", bg=bg, fg=fg).pack(side="left")
+            lk2 = tk.Label(lkrow, text="GitHub", bg=bg, fg="#2a6fd6", cursor="hand2", font=("TkDefaultFont", 10, "underline"))
+            lk2.pack(side="left")
+            lk2.bind("<Button-1>", lambda _e: webbrowser.open("https://github.com/shan-aya/RecalBoxDMD"))
         for i, lab in enumerate(labels):
             tk.Button(body, text=lab, bg=(bg_action if i == 0 else bg_normal), fg=("#000000" if i == 0 else fg), bd=2, relief="solid", padx=10, pady=6,
                       font=("TkDefaultFont", 10, "bold"), command=lambda k=i: _pick(k)).pack(fill="x", pady=(0, 6))
