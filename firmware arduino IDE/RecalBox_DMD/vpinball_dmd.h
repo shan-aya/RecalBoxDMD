@@ -258,6 +258,7 @@ void vpinballReleaseNative()
   if (!recalboxNativeMode || !vpinballModeActive) return;
   vpinballModeActive = false;
   g_nativeReleased = true;   // v385 : webDmdResume() reprend alors la playlist au lieu de rouvrir le mode natif
+  g_lastUdpSeenMs = 0;       // v386 : la Recalbox n'a plus donne signe de vie ; sinon webDmdResume() la croit joignable (paquet < 2 pings) et affiche « RecalBox connectee » avant la playlist
   vpinballNoEnterUntilMs = millis() + 5000;
   raWindowActive = false;
   if (display) { display->clearScreen(); display->setBrightness8(screenBrightness); }
