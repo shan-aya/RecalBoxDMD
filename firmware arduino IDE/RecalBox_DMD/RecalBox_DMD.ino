@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v384 - 2026-10-24 - safe-modify - MODE RECALBOX NATIF : RETOUR A LA PLAYLIST quand la Recalbox est eteinte ou hors ligne (retour utilisateur : le DMD restait sur la derniere image d'ES). Deux declencheurs : « CMD=rb_shutdown » (marquee.sh v55, evenement shutdown) et 2 PING sans PONG ; vpinballReleaseNative() (vpinball_dmd.h v17). Le flux d'ES reprend l'ecran au 1er paquet valide (fenetre de 5 s contre les dernieres images). Hors mode natif : aucun effet. FW_VERSION_NUM 383 -> 384. Test.
 // v383 - 2026-10-24 - safe-modify - ANIMATIONS DE DEMARRAGE : (1) le dossier /gifs/_boot/ est PROTEGE cote page web : suppression refusee, et seuls les 6 fichiers d'animation connus (boot_anim, boot_halloween, boot_noel, boot_nouvelan, boot_valentin, boot_paques .raw565pack) peuvent y etre envoyes (Mode 19) ; il etait deja masque de la liste des dossiers (v361) ; (2) les animations sont telechargees depuis le dossier boot_anim/ du depot GitHub (au lieu de binaries/boot_anim/, reserve au firmware) ; (3) page HORLOGE (bouton « Reglages horloge » de la page Widgets, anciennement « Choix d'horloge ») : champ FUSEAU HORAIRE (meme cle clock_tz que la page Lieu, liste fr/en/es) ; (4) BANDEAU D'AVIS de mise a jour (firmware / scripts / toolkit) : il est maintenant retraduit au changement de langue de la page (il restait dans la langue du chargement, souvent le francais). FW_VERSION_NUM 382 -> 383. Non publie.
 // v382 - 2026-10-22 - safe-modify - LAVA LAMP : POINT CHAUD AU CENTRE (retour utilisateur) : au lieu d'une temperature globale uniforme, un CHAMP de temperature 2D (32 x 8 cellules de 4 px) : une source de chaleur gaussienne (~14 px) au centre du fond, diffusion vers les bords et le haut (2 pas par image, D = 0,18), pertes (0,0006 partout, 0,005 en surface). Parametres regles par simulation PC : centre du fond 0,44 apres 5 s et 0,64 apres 15 s, bord (8 px) 0,07 apres 5 s et 0,26 apres 15 s. Chaque blob (ou l'ancrage de son excroissance) utilise la temperature LOCALE : chauffe, fonte, elasticite, taille des queues, pincement, naissances (seulement ou le bassin est a plus de 0,3) -> le centre s'anime d'abord, l'activite gagne les bords ; halo de chaleur dans l'huile (jusqu'a 28 % vers la couleur de la cire). Valable aussi pour le theme d'horloge 14. FW_VERSION_NUM 381 -> 382. Test.
 // v381 - 2026-10-22 - safe-modify - LIQUIDE DANS UN BAC : GOUTTES enfin visibles. Diagnostic par traces serie reelles sur le DMD (retour : « toujours pas de goutte ») : (1) les impacts etaient RARES et FAIBLES (flux de 1,4 a 2,7 sur les essais reels, contre 5 a 9 dans ma simulation PC : les vitesses de bascule tirees sont souvent lentes) -> seuil d'impact 2,5 -> 1,2 ; (2) les gouttes etaient lancees dans le repere du BAC penche : avec la paroi basse penchee vers l'exterieur elles partaient vers le haut ET vers l'exterieur de la dalle (x = 2, puis perdues) -> lancees dans le repere de l'ECRAN (vers le haut et vers l'interieur). Nombre 4 + 4 x flux (jusqu'a 48), vitesse 0,8 + 0,25 x flux. Verifie : gouttes vivantes visibles dans la fenetre (x = 124 / 6 / 116, y = 9 a 16). FW_VERSION_NUM 380 -> 381.
@@ -10390,6 +10391,8 @@ void handleUdpCommand()
   // silence de 5 s. Traitee AVANT le filtre ci-dessous (qui ignore tout le
   // reste pendant une table).
   if (cmd == "vpinball_end") { vpinballExitFromRecalbox(); return; }
+  // v384 -- extinction de la Recalbox (marquee.sh v55) : le mode natif rend l'ecran a la playlist (sans effet hors mode natif)
+  if (cmd == "rb_shutdown") { vpinballReleaseNative(); return; }
 
   // v238/v239 -- « CMD=themeopt » et « CMD=theme » : normalement deja traites a la reception (boucle de vidage ci-dessus) ; filet pour un paquet arrive par un autre chemin.
   if (applyThemeUdp(cmd, arg)) return;
@@ -11752,7 +11755,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 383
+#define FW_VERSION_NUM 384
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -16059,6 +16062,7 @@ void loop()
         Serial.print(s_recalboxDisconnectedAlertCount);
         Serial.println("/3)");
       }
+      if (pingMissed && s_consecutivePingMissed >= 2 && recalboxNativeMode && vpinballModeActive) vpinballReleaseNative();   // v384 -- mode natif : Recalbox hors ligne -> playlist
       if (pingMissed && s_consecutivePingMissed >= 2 && !g_sdOpInProgress && currentMode != MODE_PLAYLIST
                && s_recalboxDisconnectedAlertCount < UDP_ALERT_MAX_COUNT)
       {

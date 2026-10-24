@@ -249,6 +249,20 @@ static void exitVpinballMode()
   webDmdResume();
 }
 
+// v17 - 2026-10-24 - MODE NATIF : sortie quand la Recalbox est ETEINTE ou HORS LIGNE (« CMD=rb_shutdown » envoye par marquee.sh v55 a l'evenement shutdown, ou 2 PING sans PONG).
+// Avant, l'ecran restait indefiniment sur la derniere image d'ES (v12 : aucune sortie en mode natif). Fenetre de 5 s pendant laquelle les dernieres images d'ES qui s'eteint
+// ne rouvrent pas le mode ; le flux d'ES le rouvre normalement ensuite (1er paquet valide).
+void vpinballReleaseNative()
+{
+  if (!recalboxNativeMode || !vpinballModeActive) return;
+  vpinballModeActive = false;
+  vpinballNoEnterUntilMs = millis() + 5000;
+  raWindowActive = false;
+  if (display) { display->clearScreen(); display->setBrightness8(screenBrightness); }
+  Serial.println("[VPINBALL] Recalbox eteinte / hors ligne -- l'ecran revient a la playlist (mode natif)");
+  webDmdResume();
+}
+
 // Geometrie des zones -- formule identique a ZeDMD (panel.h), verifiee sur
 // notre panneau 128x32 : 16 zones/ligne x 8 lignes = 128 zones de 8x4 px.
 #define VPINBALL_DMD_ZONE_WIDTH    (VPINBALL_DMD_TOTAL_WIDTH / 16)
