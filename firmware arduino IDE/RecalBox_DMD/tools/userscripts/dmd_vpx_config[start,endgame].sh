@@ -7,7 +7,7 @@
 # Version actuelle : v4
 #
 # v4 - 2026-10-24 - safe-modify - BUG REEL (Pi, RB2) : ZeDMDWiFiAddr perimee (.52, ancien ESP32) jamais corrigee -> VPinball n'affichait rien sur le Pi (.26). (1) mode « option Pinball du DMD » : l'adresse du DMD
-#   qui repond (/tmp/dmd_udp_ip) REMPLACE desormais une adresse deja saisie si elle differe ; (2) mode natif : sans pinball.externaldmd=zedmd, dmd.zedmd.wifi est utilisee quand elle est egale au DMD qui repond.
+#   qui repond (/tmp/dmd_udp_ip) REMPLACE desormais une adresse deja saisie si elle differe ; (2) mode natif : dmd.zedmd.wifi (option ZeDMD de Recalbox) fait foi meme sans pinball.externaldmd=zedmd.
 #
 # v3 - 2026-10-11 - safe-modify - MODE RECALBOX NATIF / « external DMD : zedmd » : la configuration Visual Pinball de Recalbox 11 (vpinballGenerator.py, lue sur RB2 en
 #   11.0-patron-1.1) n'ecrit que Enable=1 et ZeDMD=1 pour « zedmd » (ZeDMD USB, auto-detecte) : elle NE TRANSMET PAS l'adresse WiFi (dmd.zedmd.wifi n'est lu que par
@@ -112,12 +112,7 @@ rb_zedmd_addr() {
     ext=$(sed -n 's/^pinball\.externaldmd[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$RBCONF" 2>/dev/null | tail -n1 | tr -d '\r \t')
     a=$(sed -n 's/^dmd\.zedmd\.wifi[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$RBCONF" 2>/dev/null | tail -n1 | tr -d '\r \t')
     is_ipv4 "$a" || return 1
-    # v4 : sans « pinball.externaldmd=zedmd » (cle absente constatee sur RB2), l'adresse de Recalbox fait foi quand elle designe le DMD qui repond
-    # (/tmp/dmd_udp_ip, ecrit par dmd_udp_resync.py) : l'utilisateur a bien configure la Recalbox pour CE DMD en mode natif
-    if [ "$ext" != "zedmd" ]; then
-        seen=$(tr -d '\r\n ' < "$IPFILE" 2>/dev/null)
-        [ "$seen" = "$a" ] || return 1
-    fi
+    # v4 : l'adresse de l'option ZeDMD de Recalbox (dmd.zedmd.wifi) fait foi, avec ou sans « pinball.externaldmd=zedmd » (cle absente constatee sur RB2)
     echo "$a"
 }
 
