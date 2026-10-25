@@ -5915,3 +5915,10 @@ av_backlog, sched_tune.
 - **Firmware 3.88** : binaire flashe et valide sur DMD1 (1 891 363 o, 96 %), `app_sha256` du manifeste identique. Archive 3.87 : `history/binaries_v2.0_2026-10-25_pre-v388`.
 - **Pi pi-v3.66** : payload (zip + sha256 + binaire sha 62815c75) verifie apres telechargement ; sequence respectee (push main -> attente du workflow -> release Pi -> release toolkit) : cle `pi` = 3.66 sans relance. **Toolkit 13377** : release « Latest », 3 assets SHA-256 identiques, auto-test de l'exe telecharge OK, manifeste 3.88 / 13377 / 3.66.
 - **Non fait** : l'onglet masque puis reaffiche (rearmement de la pause), le premier demarrage / point d'acces (protege dans le code, non provoque), envoi de GIF volumineux ou de centaines de fichiers vers le Pi, `rb_shutdown` reel, extinction rapide du Pi en mode normal.
+
+### 2026-10-25 (soir) : section « Veille Recalbox » - libelles precises ; firmware 3.89, demon Pi 3.67; tutoriel marquees animes
+- Les options existantes eat_demo_follow / eat_clip_follow (page Affichage, section Veille Recalbox, cochees par defaut = marquee du jeu en cours) sont conservees telles quelles ; seuls les libelles changent : case decochee = **playlist + widgets/horloge selon les reglages** (le declencheur de decor tourne dans la playlist, ESP32 loop() MODE_PLAYLIST / Pi engine.cpp ~1626, identique en veille). FR/EN/ES, web_config.h + rpi_daemon/web/basic.html. Aucun changement de comportement.
+- Un retour d'utilisateur Pi « seule la playlist se lance en veille » etait une erreur d'utilisation (mode clip, option cochee).
+- Tutoriel docs/tutorials/animated-marquees[.fr|.es].md (+ captures docs/tutorials/img/animated-marquees/) : DMD GIF Creator AUTO + modes 3/4/6 du toolkit, valide de bout en bout sur donnees reelles (Neo-Geo : 184 GIF dont 96 animes). Publie sur GitHub, volontairement NON lie depuis le README.
+- Versions : firmware 3.89, demon Pi 3.67 (binaire identique au 3.66, seules les pages web changent), toolkit inchange (13377).
+
