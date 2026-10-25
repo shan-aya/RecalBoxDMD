@@ -5909,3 +5909,9 @@ av_backlog, sched_tune.
 - **Valide en reel** : ESP32 (DMD1 .51) : annonce de depart -> reprise a 10 s ; depart puis page rouverte -> pas de reprise ; 195 s d'inactivite -> reprise a 3:00 ; Chrome reel : F5 sans reprise (32 s), fermeture de l'onglet -> reprise ~6-10 s plus tard. Pi (.26) : memes scenarios + tolerance de 3 s.
 - **Incident de banc** : apres le flash, DMD1 est reste bloque apres `[NVS] init` : carte SD non reconnue au demarrage (corrige par l'utilisateur) ; ouvrir le port serie met le DTR/RTS a leur valeur par defaut et redemarre l'ESP32 : fixer `dtr=False, rts=False` AVANT `open()` (serial_watch.py).
 - **Versions** : firmware 3.88, demon Pi 3.66, toolkit 13377 (avec l'envoi de dossiers de GIF au Pi par Wi-Fi, tool v78 / GUI v133).
+
+### PUBLICATION 2026-10-25 (suite) : firmware ESP32 3.88 + demon Raspberry Pi pi-v3.66 + toolkit build 13377 (sur ordre explicite : « commit, fusionner et publier » apres test)
+- **Contenu** : reprise automatique du DMD quand la page de configuration est fermee (ESP32 + Pi, voir les deux entrees precedentes) ; toolkit : onglet Playlist, bouton « Envoyer au Pi (Wi-Fi)... » (tool v78 / GUI v133).
+- **Firmware 3.88** : binaire flashe et valide sur DMD1 (1 891 363 o, 96 %), `app_sha256` du manifeste identique. Archive 3.87 : `history/binaries_v2.0_2026-10-25_pre-v388`.
+- **Pi pi-v3.66** : payload (zip + sha256 + binaire sha 62815c75) verifie apres telechargement ; sequence respectee (push main -> attente du workflow -> release Pi -> release toolkit) : cle `pi` = 3.66 sans relance. **Toolkit 13377** : release « Latest », 3 assets SHA-256 identiques, auto-test de l'exe telecharge OK, manifeste 3.88 / 13377 / 3.66.
+- **Non fait** : l'onglet masque puis reaffiche (rearmement de la pause), le premier demarrage / point d'acces (protege dans le code, non provoque), envoi de GIF volumineux ou de centaines de fichiers vers le Pi, `rb_shutdown` reel, extinction rapide du Pi en mode normal.
