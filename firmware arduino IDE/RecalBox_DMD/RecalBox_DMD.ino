@@ -3,6 +3,7 @@
 // ============================================
 // Version actuelle : v264
 //
+// v388 - 2026-10-25 - safe-modify - PAGES WEB FERMEES (croix, fermeture du navigateur, plantage) : le DMD ne reste plus en mode config (retour utilisateur). Routes POST /dmd-hb (battement des pages visibles, 20 s) et POST /dmd-leave (pagehide : reprise 10 s plus tard, annulee si une page se rouvre) ; webDmdWatchdog() dans loop() (1 fois par seconde) : reprise apres l'annonce de depart ou 3 min sans signe de vie ; jamais pendant le premier demarrage, hors Wi-Fi (point d'acces) ni pendant une generation de playlist ; un televersement est une activite. Meme mecanisme que le demon Raspberry Pi (web_shared/cfg.js v388). FW_VERSION_NUM 387 -> 388. Test.
 // v387 - 2026-10-25 - safe-modify - BANDEAU D'AVIS DES PAGES WEB (web_shared/cfg.js) : lien « Telecharger le toolkit » (derniere release GitHub) a cote de « Notes de version » dans les avis « scripts Recalbox » et « toolkit PC » (retour utilisateur) ; retraduit au changement de langue comme le reste du bandeau. FW_VERSION_NUM 386 -> 387. Test.
 // v386 - 2026-10-24 - safe-modify - MODE RECALBOX NATIF : a l'extinction de la Recalbox le DMD affichait « RecalBox connectee » avant de passer a la playlist (retour utilisateur) : vpinballReleaseNative() oublie maintenant le dernier paquet vu (g_lastUdpSeenMs = 0), donc webDmdResume() reprend directement la playlist ; « connectee » n'apparaitra qu'au prochain vrai PONG. FW_VERSION_NUM 385 -> 386. Test.
 // v385 - 2026-10-24 - safe-modify - MODE RECALBOX NATIF : l'ANIMATION DE DEMARRAGE SAISONNIERE ne se jouait jamais (retour utilisateur) : initNTP() sautait toute synchro en mode natif, donc bootDateTrack() n'ecrivait jamais last_date= dans config.ini et le boot suivant voyait « date=0 ». Corrige : synchro NTP SILENCIEUSE (4 s au plus, aucun affichage) en mode natif, et premier controle de la date dans loop() apres 60 s (au lieu de 10 min). L'animation de fete jouera des le 2e demarrage suivant (la 1re fois la date n'est pas encore connue). FW_VERSION_NUM 384 -> 385. Test.
@@ -7719,8 +7720,20 @@ void resumePlaylist()
 // --------------------------------------------------
 // Pause/Resume DMD depuis le serveur web (evite les conflits SD)
 // --------------------------------------------------
+// v388 -- PAGES WEB FERMEES (croix, fermeture du navigateur, plantage) : le DMD ne reste plus en mode config. g_webPaused = la pause vient d'une page web / du toolkit (webDmdPause : jamais l'ecran de
+// premier demarrage ni du point d'acces, qui n'y passent pas). Signes de vie : page ouverte, message, battement POST /dmd-hb (20 s, onglet visible), televersement ; annonce de depart POST /dmd-leave
+// (pagehide) = reprise 10 s plus tard, annulee si une page se rouvre ; sans signe de vie pendant 3 min : reprise. Voir webDmdWatchdog() et web_shared/cfg.js (v388).
+static bool g_webPaused = false, g_webLeaveArmed = false;
+static unsigned long g_webLastMs = 0, g_webLeaveAtMs = 0, g_webPausedAtMs = 0;
+void webDmdTouch() { g_webLastMs = millis(); g_webLeaveArmed = false; }
+// Annonce de depart ignoree si une pause vient d'avoir lieu (< 3 s) : au F5, le serveur a mono-connexion peut traiter la page rechargee AVANT l'annonce de l'ancienne (constate sur DMD1 : reprise a tort 10 s apres un F5).
+void webDmdLeaveSoon(unsigned long delayMs) { if (g_webPaused && (millis() - g_webPausedAtMs) >= 3000UL) { g_webLeaveAtMs = millis() + delayMs; g_webLeaveArmed = true; } }
+
 void webDmdPause(const String &msg, uint16_t color)
 {
+  g_webPaused = true;
+  g_webPausedAtMs = millis();
+  webDmdTouch();
   // v251 -- mode Recalbox natif : l'ecran appartient a EmulationStation (flux ZeDMD) ; ouvrir une page de reglages ne doit ni dessiner « http://ip » ni passer en
   // MODE_CONFIG (ES ne redessine qu'a son prochain evenement : le message resterait, et « Reprendre DMD » ne pouvait rien y changer).
   // v252 -- retour utilisateur : les messages de la page web (« WEB DMD CONFIG » + IP, « Enregistrement »...) doivent rester visibles en mode natif. On efface la dalle et on affiche le message ; les trames d'ES
@@ -7826,6 +7839,8 @@ void webDmdSetMainMsg(const String &msg)
 
 void webDmdResume()
 {
+  g_webPaused = false;
+  g_webLeaveArmed = false;
   if (display) display->setBrightness8(g_bsActive ? g_bsVal : screenBrightness);   // v352 : fin d'un eventuel apercu de luminosite (v357 : base = plage du planificateur si active)
   // Ne redemarre plus l'ESP32 : on quitte simplement le mode config (les
   // ecrans/handlers HTTP restent actifs) et on reprend l'affichage normal.
@@ -7929,6 +7944,23 @@ void webDmdResume()
     // v104 -- g_inGameMarquee retire (hi-score port supprime).
     resumePlaylist();
   }
+}
+
+// v388 -- chien de garde des pages web (appele une fois par seconde par loop()) : reprend le DMD apres « page fermee » (annonce de depart + 10 s) ou 3 min sans signe de vie.
+// Jamais pendant le premier demarrage, hors Wi-Fi (point d'acces : l'ecran de secours doit rester) ni pendant une generation de playlist.
+void webDmdWatchdog()
+{
+  if (!g_webPaused) return;
+  if (g_firstBoot || WiFi.status() != WL_CONNECTED) return;
+  if (plGenIsActive()) { webDmdTouch(); return; }
+  const unsigned long now = millis();
+  const char *why = nullptr;
+  if (g_webLeaveArmed && (long)(now - g_webLeaveAtMs) >= 0) why = "page fermee";
+  else if ((now - g_webLastMs) > 180000UL) why = "aucune activite depuis 3 min";
+  if (!why) return;
+  Serial.println(String("[WEB] reprise automatique du DMD (") + why + ")");
+  g_webLeaveArmed = false;
+  webDmdResume();
 }
 
 // Marque first_boot=0 dans config.ini. PLUS APPELEE AUTOMATIQUEMENT depuis
@@ -11759,7 +11791,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 387
+#define FW_VERSION_NUM 388
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -15674,6 +15706,7 @@ static void pollPhysicalButton()
 
 void loop()
 {
+  { static unsigned long s_wdChk = 0; if ((unsigned long)(millis() - s_wdChk) >= 1000UL) { s_wdChk = millis(); webDmdWatchdog(); } }   // v388 : pages web fermees
   { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > (s_dateChk == 0 ? 60000UL : 600000UL)) { s_dateChk = millis(); if (!g_sdOpInProgress) bootDateTrack(); } }   // v367 -- au plus une ecriture de last_date par jour
   // v111 -- INSTRUMENTATION DIAGNOSTIC TEMPORAIRE (a retirer une fois la
   // cause confirmee) : detecteur GENERIQUE de changement de currentMode --

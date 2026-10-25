@@ -1073,6 +1073,8 @@ extern bool   g_playlistStartedThisBoot;
 extern bool   g_firstBoot;
 extern String uiLanguage;
 extern void webDmdPause(const String &msg, uint16_t color = 0xFFFF);
+extern void webDmdTouch();                          // v388 : signe de vie des pages web (battement, televersement)
+extern void webDmdLeaveSoon(unsigned long delayMs);   // v388 : une page annonce son depart (pagehide)
 extern String nativeStatusJson();   // v79 -- vpinball_dmd.h
 extern void webDmdResume();
 extern void webDmdSetMainMsg(const String &msg);
@@ -6035,6 +6037,7 @@ static void handleWebConfigUploadFile()
     }
     Serial.println("[WEB] Upload start: " + path);
   } else if (upload.status == UPLOAD_FILE_WRITE) {
+    webDmdTouch();   // v388 : un televersement long est une activite (pas de reprise automatique)
     if (uploadFile) {
       if (uploadIsBg && uploadTotalBytes >= (uploadCurName.endsWith(".col") ? 32U : 8192U)) { /* v107 : un fond fait exactement 8 192 octets */ }
       else if (uploadIsQuote && uploadTotalBytes >= 65536) { /* v100 : theme de citations limite a 64 Ko, le reste est ignore */ }
@@ -6687,6 +6690,10 @@ static void handleOtaStart()
   delay(250);
   otaRequestFromWeb(webServer->hasArg("force"));
 }
+
+// v388 -- battement des pages ouvertes (20 s) et annonce de depart (pagehide : croix, fermeture du navigateur) : voir webDmdWatchdog() dans RecalBox_DMD.ino
+static void handleDmdHb() { webDmdTouch(); webServer->send(200, "text/plain", "OK"); }
+static void handleDmdLeave() { webDmdLeaveSoon(10000UL); webServer->send(200, "text/plain", "OK"); }
 
 static void handleDmdResume()
 {
@@ -7470,6 +7477,8 @@ void setupWebConfig()
   webServer->on("/add-to-playlists-batch", HTTP_POST, handleWebConfigAddToPlaylistsBatch);
   webServer->on("/dmd-pause", HTTP_POST, handleDmdPause);
   webServer->on("/dmd-resume", HTTP_POST, handleDmdResume);
+  webServer->on("/dmd-hb", HTTP_POST, handleDmdHb);
+  webServer->on("/dmd-leave", HTTP_POST, handleDmdLeave);
   webServer->on("/ota/start", HTTP_POST, handleOtaStart);   // v71
   webServer->on("/dmd-open", HTTP_POST, handleDmdOpen);
   webServer->on("/set-brightness", HTTP_POST, handleWebConfigSetBrightness);

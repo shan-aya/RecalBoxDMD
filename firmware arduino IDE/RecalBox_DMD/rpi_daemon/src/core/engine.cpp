@@ -426,7 +426,8 @@ void Engine::webTouch() {
 }
 
 void Engine::webLeaveSoon(uint64_t delayMs) {
-  if (webPaused_) webLeaveAtMs_ = nowMs() + delayMs;
+  // ignoree si une pause vient d'avoir lieu (< 3 s) : au F5 la requete de la page rechargee peut passer AVANT l'annonce de depart de l'ancienne
+  if (webPaused_ && nowMs() - webPausedAtMs_.load() >= 3000) webLeaveAtMs_ = nowMs() + delayMs;
 }
 
 // Reprise automatique du DMD quand plus aucune page de configuration n'est ouverte (voir engine.h).
@@ -449,6 +450,7 @@ void Engine::tickWebWatchdog(uint64_t now) {
 
 void Engine::webPause(const std::string &msg, uint16_t color) {
   webPaused_ = true;
+  webPausedAtMs_ = nowMs();
   webTouch();
   cfgSubMsg_ = msg;
   cfgSubColor_ = color;

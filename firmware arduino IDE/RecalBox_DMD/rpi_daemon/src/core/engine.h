@@ -186,7 +186,7 @@ class Engine {
   std::deque<std::pair<std::function<void()>, std::shared_ptr<std::promise<void>>>> mainTasks_;
   bool configActive_ = false;
   bool webPaused_ = false;                                 // la pause vient d'une page web / du toolkit (pas du premier demarrage ni du point d'acces)
-  std::atomic<uint64_t> webLastMs_{0}, webLeaveAtMs_{0};   // dernier signe de vie des pages ; depart annonce (0 = aucun)
+  std::atomic<uint64_t> webLastMs_{0}, webLeaveAtMs_{0}, webPausedAtMs_{0};   // dernier signe de vie des pages ; depart annonce (0 = aucun)
   std::function<bool()> webBusy_;                              // ecran de configuration affiche (page web)
   std::string cfgMainMsg_ = "WEB DMD CONFIG", cfgSubMsg_;
   uint16_t cfgSubColor_ = 0xFFFF;
