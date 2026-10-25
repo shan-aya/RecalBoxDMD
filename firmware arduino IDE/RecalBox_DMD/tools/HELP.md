@@ -164,6 +164,7 @@ A **playlist** is the list of GIFs the DMD plays when nothing is happening on th
 - **SD card** — pick the drive (🔄 *Refresh*). The tab shows the `gifs/` folders and their files.
 - **Check a whole folder** to take all its GIFs, or **click its name** to check files one by one (hover a file = animated preview). An **orange** row means a partial selection; the folder being displayed is underlined.
 - **Add a PC folder…** imports one or more GIF folders from your computer (several at once are possible). Uncheck the files you do not want, then **Copy selection**.
+- **Send to Pi (Wi-Fi)…** (Raspberry Pi **only**) sends GIF folders from your computer into the Pi's `gifs/` folder over Wi-Fi, without taking its card out: same folder picking as above, confirmation, progress bar, then a summary. The Pi is looked up on the network; an ESP32 DMD is refused (use **Add a PC folder…** on its SD card). Files with the same name are replaced; the Pi's card only accepts ASCII, so accents in folder and file names are converted (é becomes e). Then remember to regenerate the playlist from the DMD's web page.
 - **Delete** removes the checked folders/files (permanent, with a confirmation; playlists that used them are updated).
 - **Playlist name** + **Build playlist** saves your selection under that name (existing or new).
 - **Regenerate playlist cache** (orange button) rebuilds `cache_master_gifs.dat`, a summary of all GIFs on the card (internal use).

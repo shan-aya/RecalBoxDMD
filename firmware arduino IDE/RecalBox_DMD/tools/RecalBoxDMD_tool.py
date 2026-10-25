@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v77
+# Version actuelle : v78
+#
+# v78 - 2026-10-25 - safe-modify - ONGLET PLAYLIST DU TOOLKIT : envoi de dossiers de GIF du PC vers gifs/ d'un DMD RASPBERRY PI par Wi-Fi (dmd_is_raspberry_pi, send_gif_folders_to_pi, pi_send_gif_file ; Pi uniquement : l'ESP32 garde la copie sur carte SD). Non publie.
 #
 # v76 - 2026-10-22 - safe-modify - ANIMATIONS DE DEMARRAGE DU DMD (par defaut + 5 fetes : halloween, noel, nouvelan, valentin, paques) : boot_anim_fnv(), fetch_boot_anim() (defaut) et fetch_boot_anims() (toutes ; manifest.json {frames, files{...}} de binaries/boot_anim/ du depot, sha256 verifie, ou dossier local), install_boot_anim_to_dir(..., name) (Mode 1 : copie + relecture + empreinte), install_boot_anim_to_dmd() (envoi POST /upload?dir=_boot puis verification par GET /boot-anim du firmware >= 3.62, une reprise, etats ok/fail/unsupported), dmd_reboot(). Essais : copie, rejet d'un fichier invalide, envoi reel sur DMD1 (refus d'une ecriture SD tronquee detecte, empreinte fausse refusee). Non publie.
 # v69 - 2026-10-07 - safe-modify - convert_system_themes() (Mode 13, themes SYSTEME recalbox-next / recalbox-240p) : embedded=True -> ajoute les logos EMBARQUES de la Recalbox (${system.logo}, depot GitLab Recalbox 10.1.1) pour que le DMD affiche les memes logos que l'ecran (« Multiplayer » et non la traduction par defaut « Multijoueur »). Numero de build : GUI v109 + tool v69 = 10969.
@@ -5370,6 +5372,147 @@ def dmd_reboot(ip: str) -> bool:
         return True
     except Exception:
         return False
+
+
+def dmd_is_raspberry_pi(ip: str, timeout: float = 8.0) -> bool:
+    """v78 : l'appareil a cette adresse est-il un DMD **Raspberry Pi** ? (/load : « boot_reason » vaut « raspberry-pi » ; un ESP32 y met sa cause de reset.)"""
+    import json
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"http://{ip}/load", headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            d = json.loads(resp.read(200000).decode("utf-8", "replace"))
+        return isinstance(d, dict) and str(d.get("boot_reason") or "").strip() == "raspberry-pi"
+    except Exception:
+        return False
+
+
+def pi_gif_folder_name_ok(name: str) -> bool:
+    """v78 : nom de dossier accepte sous gifs/ du Pi : ni chemin, ni « .. », ni caractere de controle, et pas « _boot » (reserve aux animations de demarrage)."""
+    n = (name or "").strip()
+    if not n or n in (".", "..") or "/" in n or "\\" in n or n.lower() == "_boot":
+        return False
+    return all(ord(c) >= 32 for c in n)
+
+
+def pi_ascii_name(name: str, max_len: int = 100) -> str:
+    """v78 : nom utilisable sur la partition FAT du Pi, montee avec iocharset=ascii (constate le 25/10 : « Invalid argument » des qu'un nom contient un accent) :
+    accents retires (e accent aigu -> e), autres caracteres hors ASCII et interdits en FAT (\\ / : * ? " < > |) -> « _ », espaces et points de fin retires. L'extension est conservee."""
+    import re
+    import unicodedata
+    n = unicodedata.normalize("NFKD", name or "")
+    n = "".join(c for c in n if not unicodedata.combining(c))
+    for a, b in (("\u0153", "oe"), ("\u0152", "OE"), ("\u00e6", "ae"), ("\u00c6", "AE"), ("\u00df", "ss"), ("\u00f8", "o"), ("\u00d8", "O")):
+        n = n.replace(a, b)
+    n = re.sub(r'[^\x20-\x7E]', "_", n)
+    n = re.sub(r'[\\/:*?"<>|]', "_", n)
+    n = n.strip(" .")
+    if len(n) > max_len:
+        p = Path(n)
+        n = p.stem[: max(1, max_len - len(p.suffix))] + p.suffix
+    return n
+
+
+def pi_gif_files(src) -> list:
+    """v78 : fichiers .gif DIRECTEMENT dans le dossier (pas ses sous-dossiers), tries sans tenir compte de la casse."""
+    p = Path(src)
+    return sorted((x for x in p.iterdir() if x.is_file() and x.suffix.lower() == ".gif"), key=lambda x: x.name.lower())
+
+
+def _multipart_file_utf8(field: str, filename: str, data: bytes):
+    """Comme _multipart_file() mais le nom du fichier est ecrit en UTF-8 (les noms de GIF ont souvent des accents)."""
+    boundary = "----rbdmd" + hashlib_md5_hex(data)[:16]
+    safe = filename.replace('"', "'").replace("\r", "").replace("\n", "")
+    head = (f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{safe}"\r\n'
+            f"Content-Type: application/octet-stream\r\n\r\n").encode("utf-8")
+    tail = f"\r\n--{boundary}--\r\n".encode("ascii")
+    return head + data + tail, f"multipart/form-data; boundary={boundary}"
+
+
+def pi_send_gif_file(ip: str, folder: str, path, timeout: float = 180.0, upload_name=None) -> tuple:
+    """v78 : envoie UN gif dans gifs/<folder>/ du Pi (POST /upload?dir=...), sous le nom upload_name (defaut : son nom). -> (ok, detail). Une reprise en cas d'echec."""
+    import json
+    import urllib.parse
+    import urllib.request
+    p = Path(path)
+    try:
+        data = p.read_bytes()
+    except OSError as e:
+        return False, f"lecture impossible : {e}"
+    body, ctype = _multipart_file_utf8("file", upload_name or p.name, data)
+    last = "echec"
+    for _ in (1, 2):
+        try:
+            req = urllib.request.Request(f"http://{ip}/upload?dir=" + urllib.parse.quote(folder), data=body, method="POST",
+                                         headers={"Content-Type": ctype, "User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                ans = json.loads(resp.read(20000).decode("utf-8", "replace"))
+            files = ans.get("files") or []
+            if files and files[0].get("ok"):
+                return True, "ok"
+            last = str((files[0].get("err") if files else "") or "reponse vide")
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+    return False, last
+
+
+def send_gif_folders_to_pi(ip: str, folders, progress_cb=None) -> list:
+    """v78 : envoie des dossiers de GIF du PC dans gifs/ d'un DMD **Raspberry Pi** par Wi-Fi (Pi uniquement : onglet Playlist du toolkit).
+    folders : liste de (dossier_source, nom_de_destination). Pour chacun : creation de gifs/<nom> (POST /create-folder, sans effet s'il existe) puis un envoi par .gif ;
+    un fichier qui echoue n'arrete pas les suivants. progress_cb(idx_dossier, nb_dossiers, idx_fichier, nb_fichiers, nom_fichier) facultatif.
+    Les noms (dossier et fichiers) sont convertis en ASCII (pi_ascii_name) ; deux fichiers qui donneraient le meme nom recoivent _2, _3...
+    -> liste de {"name" (nom final), "state": "ok"|"partial"|"fail", "sent": int, "total": int, "renamed": int (fichiers dont le nom a change), "folder_renamed": bool, "failed": [(fichier, detail)], "detail": str}."""
+    import urllib.parse
+    out = []
+    n_dirs = len(folders)
+    for di, (src, dest) in enumerate(folders, 1):
+        dest_raw = dest
+        dest = pi_ascii_name(dest_raw)
+        res = {"name": dest, "state": "fail", "sent": 0, "total": 0, "renamed": 0, "folder_renamed": dest != dest_raw, "failed": [], "detail": ""}
+        out.append(res)
+        if not pi_gif_folder_name_ok(dest):
+            res["detail"] = "nom de dossier refuse"
+            continue
+        try:
+            files = pi_gif_files(src)
+        except OSError as e:
+            res["detail"] = f"dossier illisible : {e}"
+            continue
+        res["total"] = len(files)
+        if not files:
+            res["detail"] = "aucun .gif"
+            continue
+        try:
+            ans = _dmd_http(ip, "/create-folder?dir=" + urllib.parse.quote(dest), "POST", 20.0)
+            if not ans.strip().startswith("OK"):
+                res["detail"] = "creation refusee : " + ans.strip()[:80]
+                continue
+        except Exception as e:
+            res["detail"] = f"{type(e).__name__}: {e}"
+            if "timed out" in str(e) or "refused" in str(e) or "unreachable" in str(e).lower():
+                break   # le Pi ne repond plus : inutile d'insister sur les dossiers suivants
+            continue
+        used = set()
+        for fi, fp in enumerate(files, 1):
+            if progress_cb:
+                progress_cb(di, n_dirs, fi, len(files), fp.name)
+            up = pi_ascii_name(fp.name) or "gif.gif"
+            if not up.lower().endswith(".gif"):
+                up += ".gif"
+            base, k = up, 2
+            while up.lower() in used:
+                up = f"{Path(base).stem}_{k}{Path(base).suffix}"
+                k += 1
+            used.add(up.lower())
+            if up != fp.name:
+                res["renamed"] += 1
+            ok, detail = pi_send_gif_file(ip, dest, fp, upload_name=up)
+            if ok:
+                res["sent"] += 1
+            else:
+                res["failed"].append((fp.name, detail))
+        res["state"] = "ok" if res["sent"] == res["total"] else ("partial" if res["sent"] else "fail")
+    return out
 
 
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:

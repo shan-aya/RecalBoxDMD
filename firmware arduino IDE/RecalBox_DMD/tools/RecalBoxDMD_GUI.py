@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v130
+# Version actuelle : v133
+#
+# v133 - 2026-10-25 - safe-modify - ONGLET PLAYLIST : bouton « Envoyer au Pi (Wi-Fi)... » (dossiers de GIF du PC -> gifs/ d'un Raspberry Pi par Wi-Fi ; Pi uniquement, l'ESP32 est refuse avec un message). Choix des dossiers comme « Ajouter un dossier PC... », confirmation, progression, resume ; noms convertis en ASCII (carte du Pi montee en iocharset=ascii). Non publie.
 #
 # v132 - 2026-10-25 - safe-modify - AVIS DE MISE A JOUR DU TOOLKIT : lien « Télécharger la dernière version » (page de la derniere release GitHub) dans la meme ligne que « Notes de version » et « GitHub » (retour utilisateur : il manquait toujours). Non publie.
 # v131 - 2026-10-24 - safe-modify - AVIS DE MISE A JOUR : lien « GitHub » (depot du projet) a cote de « Notes de version ». Non publie.
@@ -1650,6 +1652,15 @@ UI_TRANSLATIONS = {
         "playlist_select_all_btn": "Tout",
         "playlist_select_none_btn": "Rien",
         "playlist_add_external_folder_btn": "Ajouter un dossier PC...",
+        "playlist_send_pi_btn": "Envoyer au Pi (Wi-Fi)...",
+        "playlist_send_pi_dialog_title": "Envoyer des dossiers de GIF au Raspberry Pi",
+        "playlist_send_pi_no_dmd": "Aucun DMD trouvé sur le réseau. Vérifiez que le Raspberry Pi est allumé et sur le même réseau que ce PC.",
+        "playlist_send_pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, copiez les dossiers sur sa carte SD avec « Ajouter un dossier PC... ».",
+        "playlist_send_pi_confirm": "Envoyer {n} dossier(s) dans gifs/ du Raspberry Pi {ip} ?\n\n{names}\n\nLes fichiers de même nom seront remplacés. Les noms avec accents sont convertis (é devient e) : la carte du Pi n'accepte que l'ASCII.",
+        "playlist_send_pi_done": "Envoi terminé vers le Raspberry Pi {ip} :\n\n{lines}",
+        "playlist_send_pi_line": "• {name} : {sent}/{total} GIF{extra}",
+        "playlist_send_pi_renamed": " — {n} nom(s) converti(s) en ASCII",
+        "playlist_send_pi_failed": " — ÉCHEC : {detail}",
         "playlist_delete_gif_btn": "Supprimer",
         "playlist_files_title": "Fichiers (cochez ceux à inclure)",
         "playlist_build_btn": "Construire la playlist",
@@ -2252,6 +2263,15 @@ UI_TRANSLATIONS = {
         "playlist_select_all_btn": "All",
         "playlist_select_none_btn": "None",
         "playlist_add_external_folder_btn": "Add a PC folder...",
+        "playlist_send_pi_btn": "Send to Pi (Wi-Fi)...",
+        "playlist_send_pi_dialog_title": "Send GIF folders to the Raspberry Pi",
+        "playlist_send_pi_no_dmd": "No DMD found on the network. Check that the Raspberry Pi is on and on the same network as this PC.",
+        "playlist_send_pi_not_pi": "The DMD found ({ip}) is not a Raspberry Pi: sending over Wi-Fi only applies to the Pi.\n\nFor an ESP32 DMD, copy the folders to its SD card with \"Add a PC folder...\".",
+        "playlist_send_pi_confirm": "Send {n} folder(s) into gifs/ of the Raspberry Pi {ip}?\n\n{names}\n\nFiles with the same name will be replaced. Names with accents are converted (é becomes e): the Pi's card only accepts ASCII.",
+        "playlist_send_pi_done": "Transfer finished to the Raspberry Pi {ip}:\n\n{lines}",
+        "playlist_send_pi_line": "• {name}: {sent}/{total} GIF{extra}",
+        "playlist_send_pi_renamed": " — {n} name(s) converted to ASCII",
+        "playlist_send_pi_failed": " — FAILED: {detail}",
         "playlist_delete_gif_btn": "Delete",
         "playlist_files_title": "Files (check those to include)",
         "playlist_build_btn": "Build playlist",
@@ -2844,6 +2864,15 @@ UI_TRANSLATIONS = {
         "playlist_select_all_btn": "Todo",
         "playlist_select_none_btn": "Nada",
         "playlist_add_external_folder_btn": "Añadir una carpeta del PC...",
+        "playlist_send_pi_btn": "Enviar a la Pi (Wi-Fi)...",
+        "playlist_send_pi_dialog_title": "Enviar carpetas de GIF a la Raspberry Pi",
+        "playlist_send_pi_no_dmd": "No se encontró ningún DMD en la red. Comprueba que la Raspberry Pi está encendida y en la misma red que este PC.",
+        "playlist_send_pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, copia las carpetas a su tarjeta SD con « Añadir una carpeta del PC... ».",
+        "playlist_send_pi_confirm": "¿Enviar {n} carpeta(s) a gifs/ de la Raspberry Pi {ip}?\n\n{names}\n\nLos archivos con el mismo nombre se reemplazarán. Los nombres con acentos se convierten (é pasa a e): la tarjeta de la Pi solo acepta ASCII.",
+        "playlist_send_pi_done": "Envío terminado a la Raspberry Pi {ip}:\n\n{lines}",
+        "playlist_send_pi_line": "• {name}: {sent}/{total} GIF{extra}",
+        "playlist_send_pi_renamed": " — {n} nombre(s) convertido(s) a ASCII",
+        "playlist_send_pi_failed": " — FALLO: {detail}",
         "playlist_delete_gif_btn": "Eliminar",
         "playlist_files_title": "Archivos (marca los que incluir)",
         "playlist_build_btn": "Construir playlist",
@@ -3966,6 +3995,12 @@ class RetroBoxLEDGui:
             bg="#FFFFFF", fg="black", bd=2, relief="solid", padx=8, pady=3,
         )
         self._playlist_add_external_btn.pack(side="left", fill="x", expand=True)
+        # v133 : envoi de dossiers de GIF du PC vers gifs/ d'un Raspberry Pi par Wi-Fi (Pi uniquement ; l'ESP32 passe par sa carte SD)
+        self._playlist_send_pi_btn = tk.Button(
+            folders_btn_row, text=ui["playlist_send_pi_btn"], command=self._on_playlist_send_pi_clicked,
+            bg="#FFFFFF", fg="black", bd=2, relief="solid", padx=8, pady=3,
+        )
+        self._playlist_send_pi_btn.pack(side="left", fill="x", expand=True, padx=(6, 0))
         self._playlist_delete_gif_btn = tk.Button(
             folders_btn_row, text=ui["playlist_delete_gif_btn"], command=self._on_playlist_delete_gif_clicked,
             bg="#FF5C5C", fg="black", bd=2, relief="solid", padx=8, pady=3,
@@ -5095,6 +5130,85 @@ class RetroBoxLEDGui:
 
         pairs = [(p, p.name) for p in chosen]
         self._start_worker(self._playlist_import_worker, args=(pairs,))
+
+    def _on_playlist_send_pi_clicked(self) -> None:
+        """v133 : onglet Playlist -> envoie des dossiers de GIF du PC dans gifs/ d'un DMD Raspberry Pi par Wi-Fi (Pi uniquement). Meme choix de dossiers que « Ajouter un
+        dossier PC... » (racine, puis cases a cocher des sous-dossiers qui contiennent des .gif) ; le DMD est cherche sur le reseau, refuse s'il n'est pas un Pi."""
+        ui = self._get_ui_t()
+        if self._is_processing():
+            messagebox.showwarning(ui["msg_warning_title"], ui["processing_in_progress_msg"])
+            return
+        last_ext = prefs.get("playlist_last_external_folder") or str(Path.home())
+        root_str = filedialog.askdirectory(initialdir=last_ext, title=ui["playlist_send_pi_dialog_title"])
+        if not root_str:
+            return
+        root_path = Path(root_str)
+        prefs.set("playlist_last_external_folder", str(root_path))
+        gif_folders = self.tkmod.find_gif_folders_recursive(root_path)
+        if not gif_folders:
+            messagebox.showwarning(ui["msg_warning_title"], ui["playlist_no_gif_folders_found_msg"])
+            return
+        chosen = self._prompt_playlist_subfolder_checklist_dialog(root_path, gif_folders)
+        if not chosen:
+            return
+        try:
+            self.root.config(cursor="watch")
+            self.root.update_idletasks()
+            dmd = self.tkmod.find_dmd(prefs.get("dmd_ip"))
+            is_pi = bool(dmd) and self.tkmod.dmd_is_raspberry_pi(dmd["ip"])
+        finally:
+            self.root.config(cursor="")
+        if not dmd:
+            messagebox.showwarning(ui["playlist_send_pi_dialog_title"], ui["playlist_send_pi_no_dmd"])
+            return
+        if not is_pi:
+            messagebox.showwarning(ui["playlist_send_pi_dialog_title"], ui["playlist_send_pi_not_pi"].format(ip=dmd["ip"]))
+            return
+        names = "\n".join("• " + p.name for p in chosen[:12]) + (f"\n… (+{len(chosen) - 12})" if len(chosen) > 12 else "")
+        if not messagebox.askyesno(ui["playlist_send_pi_dialog_title"], ui["playlist_send_pi_confirm"].format(n=len(chosen), ip=dmd["ip"], names=names)):
+            return
+        self._start_worker(self._playlist_send_pi_worker, args=([(p, p.name) for p in chosen], dmd["ip"]))
+
+    def _playlist_send_pi_worker(self, pairs: list, ip: str) -> None:
+        log_writer = QueueWriter(self._log_q)
+        old_stdout, old_stderr = sys.stdout, sys.stderr
+        results: list = []
+
+        def cb(di, nd, fi, nf, fname):
+            self._progress_cb("send_pi", (di - 1) * 1000 + int(1000 * (fi - 1) / max(nf, 1)), nd * 1000, f"{di}/{nd} · {fi}/{nf} · {fname}")
+
+        try:
+            sys.stdout = log_writer  # type: ignore[assignment]
+            sys.stderr = log_writer  # type: ignore[assignment]
+            results = self.tkmod.send_gif_folders_to_pi(ip, pairs, progress_cb=cb)
+            for r in results:
+                print(f"[GUI] Envoi Pi '{r['name']}' : {r['sent']}/{r['total']} GIF, {r['renamed']} nom(s) converti(s), {len(r['failed'])} echec(s) {r['detail']}")
+                for fname, detail in r["failed"][:20]:
+                    print(f"[GUI]   echec {fname} : {detail}")
+        except Exception as e:
+            print(f"[GUI] Erreur envoi vers le Pi : {e}")
+        finally:
+            sys.stdout, sys.stderr = old_stdout, old_stderr
+        self.root.after(0, self._on_playlist_send_pi_done, ip, results)
+
+    def _on_playlist_send_pi_done(self, ip: str, results: list) -> None:
+        try:
+            self._progress_cb_ui("send_pi", 1, 1, "")
+        except Exception:
+            pass
+        ui = self._get_ui_t()
+        lines = []
+        for r in results:
+            extra = ""
+            if r["renamed"] or r["folder_renamed"]:
+                extra += ui["playlist_send_pi_renamed"].format(n=r["renamed"] + (1 if r["folder_renamed"] else 0))
+            if r["state"] != "ok":
+                bad = (r["failed"][0][1] if r["failed"] else r["detail"]) or "?"
+                extra += ui["playlist_send_pi_failed"].format(detail=str(bad)[:80])
+            lines.append(ui["playlist_send_pi_line"].format(name=r["name"], sent=r["sent"], total=r["total"], extra=extra))
+        if not lines:
+            lines = ["—"]
+        self._themed_info(ui["playlist_send_pi_dialog_title"], ui["playlist_send_pi_done"].format(ip=ip, lines="\n".join(lines)))
 
     def _playlist_import_worker(self, pairs: list) -> None:
         log_writer = QueueWriter(self._log_q)
@@ -7503,6 +7617,8 @@ class RetroBoxLEDGui:
             self._playlist_folders_select_all_btn.config(text=ui["playlist_select_all_btn"])
         if getattr(self, "_playlist_add_external_btn", None):
             self._playlist_add_external_btn.config(text=ui["playlist_add_external_folder_btn"])
+        if getattr(self, "_playlist_send_pi_btn", None):
+            self._playlist_send_pi_btn.config(text=ui["playlist_send_pi_btn"])
         if getattr(self, "_playlist_delete_gif_btn", None):
             self._playlist_delete_gif_btn.config(text=ui["playlist_delete_gif_btn"])
         if getattr(self, "_playlist_files_title_lbl", None):
@@ -9024,6 +9140,14 @@ class RetroBoxLEDGui:
             max_len = 55
             if len(shown) > max_len:
                 shown = shown[: max_len - 1] + "…"
+            self.progress_sub_var.set(shown)
+            return
+
+        if kind == "send_pi":   # v133 : envoi de dossiers de GIF au Raspberry Pi
+            self.progress_var.set("Envoi vers le Raspberry Pi")
+            shown = label or ""
+            if len(shown) > 55:
+                shown = shown[:54] + "…"
             self.progress_sub_var.set(shown)
             return
 
