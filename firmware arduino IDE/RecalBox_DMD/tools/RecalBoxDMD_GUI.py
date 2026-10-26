@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v134
 #
+# v135 - 2026-10-26 - safe-modify - IMAGE DE SECOURS (default.raw565) : le choix d'une image fournie (ex. default_rgbdual2) n'etait pas retenu au lancement suivant. Cause : le chemin absolu enregistre dans les preferences pointait vers le dossier temporaire de l'exe portable (%TEMP%\_MEIxxxxxx, different a chaque lancement) -> « introuvable », rien n'etait ecrit et l'ancien logo Recalbox + fantomes restait. Correctif : image fournie enregistree sous la forme « bundled:<nom> » (resolue dans les assets courants) ; anciens chemins morts retrouves par leur nom ; images importees copiees dans %APPDATA%\RecalBoxDMD\default_images (durable) et listees dans la galerie ; image enregistree introuvable -> repli explicite sur default_RB.png (journal).
 # v134 - 2026-10-26 - safe-modify - ONGLET PLAYLIST : popup « Suppression terminée » (resultat VERIFIE sur la carte : dossiers restants, ou message d'echec detaille) apres « Supprimer » des dossiers/fichiers de gifs/ ; journal (onglet Logs + fichier) de chaque action de l'onglet : carte choisie, dossier PC choisi/trouve/retenu, copie, suppression (demande, annulation, par dossier, echecs), playlist construite/supprimee, cache regenere. Non publie.
 #
 # v133 - 2026-10-25 - safe-modify - ONGLET PLAYLIST : bouton « Envoyer au Pi (Wi-Fi)... » (dossiers de GIF du PC -> gifs/ d'un Raspberry Pi par Wi-Fi ; Pi uniquement, l'ESP32 est refuse avec un message). Choix des dossiers comme « Ajouter un dossier PC... », confirmation, progression, resume ; noms convertis en ASCII (carte du Pi montee en iocharset=ascii). Non publie.
@@ -1431,7 +1432,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "13377"
+TOOLKIT_RELEASE_VERSION = "13579"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -13085,6 +13086,37 @@ class RetroBoxLEDGui:
         self._center_toplevel(dlg)
         dlg.grab_set()
 
+    @staticmethod
+    def _default_images_bundled_dir() -> Path:
+        """Images fournies avec l'outil. Avec l'exe portable (onefile) ce dossier est temporaire : %TEMP%\\_MEIxxxxxx, different a chaque lancement."""
+        return Path(__file__).resolve().parent / "assets" / "default_images"
+
+    @staticmethod
+    def _default_images_user_dir() -> Path:
+        """Images importees par l'utilisateur : dossier durable (pas le dossier temporaire de l'exe)."""
+        base = os.environ.get("APPDATA") or str(Path.home())
+        return Path(base) / "RecalBoxDMD" / "default_images"
+
+    def _resolve_default_fallback_pref(self, value) -> Optional[Path]:
+        """Valeur de la preference default_fallback_image -> fichier existant, ou None.
+        « bundled:<nom> » = image fournie, cherchee dans les assets courants ; sinon chemin absolu (image importee).
+        Un ancien chemin absolu mort (dossier _MEI d'un lancement precedent, ou fichier deplace) est retrouve par son
+        nom dans les images fournies puis dans le dossier des images importees."""
+        if not value:
+            return None
+        value = str(value)
+        if value.startswith("bundled:"):
+            cand = self._default_images_bundled_dir() / value[len("bundled:"):]
+            return cand if cand.exists() else None
+        p = Path(value)
+        if p.exists():
+            return p
+        for folder in (self._default_images_bundled_dir(), self._default_images_user_dir()):
+            cand = folder / p.name
+            if p.name and cand.exists():
+                return cand
+        return None
+
     def _apply_custom_default_fallback(self, sd_dir: Path) -> None:
         """
         Reapplique le choix persistant de l'utilisateur pour default.raw565
@@ -13098,16 +13130,12 @@ class RetroBoxLEDGui:
         pipeline (Mode 1 ou Mode 2).
         """
         custom = prefs.get("default_fallback_image")
-        if custom:
-            src = Path(custom)
-            if not src.exists():
-                print(f"[GUI] Image de secours personnalisee introuvable : {src}")
-                return
-        else:
-            src = (
-                Path(__file__).resolve().parent
-                / "assets" / "default_images" / self.PROJECT_DEFAULT_IMAGE_FILENAME
-            )
+        src = self._resolve_default_fallback_pref(custom) if custom else None
+        if custom and src is None:
+            # v135 : avant, on sortait ici sans rien ecrire -> default.raw565 restait celui d'une ancienne session (logo Recalbox + fantomes)
+            print(f"[GUI] Image de secours enregistree introuvable ({custom}) : repli sur le visuel par defaut du projet.")
+        if src is None:
+            src = self._default_images_bundled_dir() / self.PROJECT_DEFAULT_IMAGE_FILENAME
             if not src.exists():
                 print(f"[GUI] Visuel par defaut du projet introuvable : {src}")
                 return
@@ -13177,7 +13205,11 @@ class RetroBoxLEDGui:
                 # desormais office directement.
                 effective_src = assets_dir / PROJECT_DEFAULT_IMAGE_FILENAME
             else:
-                prefs.set("default_fallback_image", str(src_path))
+                # v135 : image fournie -> « bundled:<nom> » (chemin recalcule a chaque lancement) ; importee -> chemin du dossier durable
+                if Path(src_path).parent == assets_dir:
+                    prefs.set("default_fallback_image", "bundled:" + Path(src_path).name)
+                else:
+                    prefs.set("default_fallback_image", str(src_path))
                 effective_src = Path(src_path)
 
             # Applique immediatement dans le dossier de travail (temporaire),
@@ -13203,7 +13235,8 @@ class RetroBoxLEDGui:
                 )
 
         PROJECT_DEFAULT_IMAGE_FILENAME = self.PROJECT_DEFAULT_IMAGE_FILENAME
-        assets_dir = Path(__file__).resolve().parent / "assets" / "default_images"
+        assets_dir = self._default_images_bundled_dir()
+        user_dir = self._default_images_user_dir()
 
         # Tuile "visuel par defaut du projet"
         row = tk.Frame(gallery, bg=bg, bd=1, relief="solid", padx=8, pady=8)
@@ -13244,8 +13277,11 @@ class RetroBoxLEDGui:
         ).pack(side="right")
 
         # Tuiles des propositions fournies (tools/assets/default_images/*.png)
-        if assets_dir.exists():
-            for png_path in sorted(assets_dir.glob("*.png")):
+        _tiles = (sorted(assets_dir.glob("*.png")) if assets_dir.exists() else []) + (
+            sorted(user_dir.glob("*.png")) if user_dir.exists() else []
+        )
+        if _tiles:
+            for png_path in _tiles:
                 if png_path.name == PROJECT_DEFAULT_IMAGE_FILENAME:
                     # Deja affiche ci-dessus (tuile "visuel par defaut du
                     # projet") -- ne pas le proposer une 2e fois comme choix
@@ -13300,16 +13336,21 @@ class RetroBoxLEDGui:
             # ci-dessus) plutot qu'a un chemin cache pres des prefs : l'image
             # importee devient une tuile de la galerie comme les autres,
             # reutilisable directement sans avoir a la reimporter.
-            assets_dir.mkdir(parents=True, exist_ok=True)
+            # v135 : dossier durable (%APPDATA%\RecalBoxDMD\default_images), pas le dossier temporaire de l'exe
+            try:
+                user_dir.mkdir(parents=True, exist_ok=True)
+            except Exception as e:
+                messagebox.showerror(ui["msg_error_title"], str(e))
+                return
             base_name = re.sub(r"[^A-Za-z0-9_-]+", "_", src.stem).strip("_") or "custom"
-            dst = assets_dir / f"{base_name}.png"
+            dst = user_dir / f"{base_name}.png"
             counter = 1
             # Le nom reserve PROJECT_DEFAULT_IMAGE_FILENAME (visuel par
             # defaut du projet) ne doit jamais etre ecrase par un import,
             # meme si l'utilisateur importe un fichier qui porte
             # coincidentalement ce nom.
-            while dst.exists() or dst.name == PROJECT_DEFAULT_IMAGE_FILENAME:
-                dst = assets_dir / f"{base_name}_{counter}.png"
+            while dst.exists() or (assets_dir / dst.name).exists():
+                dst = user_dir / f"{base_name}_{counter}.png"
                 counter += 1
             try:
                 from PIL import Image
