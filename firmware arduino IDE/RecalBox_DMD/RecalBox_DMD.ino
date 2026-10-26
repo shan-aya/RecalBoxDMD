@@ -1,3 +1,4 @@
+// v394 - 2026-10-26 - safe-modify - TEST (branche dev/wifi-best-ap) : connexion Wi-Fi sur le point d acces au MEILLEUR SIGNAL (setScanMethod WIFI_ALL_CHANNEL_SCAN + setSortMethod BY_SIGNAL avant WiFi.begin ; defaut du coeur = WIFI_FAST_SCAN = premier SSID trouve) ; la ligne [WIFI] connected indique desormais le BSSID, le RSSI et le canal. Cout : 1 a 2 s de scan a chaque connexion. FW_VERSION_NUM 393 -> 394. Test.
 // v393 - 2026-10-26 - safe-modify - DIAGNOSTIC : journal Wi-Fi (compteur de deconnexions + derniere raison wifi_err_reason_t, 8 derniers evenements connexion / deconnexion avec BSSID du point d acces, callbacks WiFi.onEvent sans String), 4e page de la dalle « RECONNEXIONS », JSON /diag-data (disc, dr, da, ev), page web /config/diag : historique des evenements, raisons expliquees (FR/EN/ES) et rapport texte (copier / telecharger). FW_VERSION_NUM 392 -> 393. Test.
 // v392 - 2026-10-26 - safe-modify - BUG REEL corrige (mode diagnostic) : les PING du diagnostic restaient sans reponse (perte 100 %, PONG traites 31 s plus tard a la sortie) car la reception UDP ne se fait que dans loop() (udpListenerTask desactivee depuis v181) et loop() est tenu par le diagnostic ; diagPollUdp() = handleUdpCommand() (seuil de tas 7000, espace de 10 a 75 ms) dans les boucles du diagnostic ; latence lue a l'heure d'arrivee reelle du PONG. FW_VERSION_NUM 391 -> 392. Test.
 // v391 - 2026-10-26 - safe-modify - MODE DIAGNOSTIC refondu : mesure glissante (1 PING + RSSI par seconde, fenetre de 20) partagee entre la dalle (3 pages) et la nouvelle PAGE WEB /config/diag (valeurs mesurees, courbes, aide a la lecture FR/EN/ES). Demarre / s'arrete depuis la page (onglet masque, page quittee, navigateur ferme ou 8 s sans signe de vie = sortie du mode). Routes GET /diag-data, POST /diag-start, POST /diag-stop. FW_VERSION_NUM 390 -> 391. Test.
@@ -11374,6 +11375,8 @@ void setupWiFiFromConfig()
   // (deja en place, appelee a chaque loop(), cooldown 5s, reapplique
   // l'IP fixe) reste desormais la SEULE source de reconnexion.
   WiFi.mode(WIFI_STA);WiFi.setSleep(false);WiFi.setAutoReconnect(false);
+  // v394 (TEST) -- le coeur Arduino est en WIFI_FAST_SCAN par defaut : le DMD rejoignait le PREMIER point d acces qui repond, parfois le plus eloigne (-75 dBm au lieu de -52, puis plus aucun paquet recu). Scan de tous les canaux, tri par signal.
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN); WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
   // v135 -- diagnostic ajoute (proposition utilisateur, etudiee et validee :
   // "separer strictement la recuperation MQTT de la recuperation WiFi...
   // ajouter un diagnostic minimal mais decisif : raison de deconnexion WiFi
@@ -11433,7 +11436,7 @@ void setupWiFiFromConfig()
     // v1 -- ecran de statut saute sur le boot cible mode vpinball, meme
     // raisonnement que setupBluetoothFromConfig() plus haut.
     if(showInfo && !g_bootForVpinball) showWifiStatusScreen("WIFI OK",fitLabel(ip,14),display->color565(0,255,0));
-    Serial.println("[WIFI] connected: "+ip);
+    Serial.println("[WIFI] connected: "+ip+" ap="+WiFi.BSSIDstr()+" rssi="+String(WiFi.RSSI())+" ch="+String(WiFi.channel()));
     // v1 -- piste UDP (voir TRANSPORT_PLAN_UDP.md) : ne depend PAS de
     // recalboxIP (contrairement au bloc mqttClient juste apres) -- le DMD se
     // contente d'ecouter, n'importe quelle source peut lui envoyer un
@@ -11835,7 +11838,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 393
+#define FW_VERSION_NUM 394
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
