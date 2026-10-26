@@ -1,4 +1,4 @@
-// v390 - 2026-10-26 - safe-modify - DIAGNOSTIC Wi-Fi / LIAISON RECALBOX sur le DMD : nouvelle action de bouton 12 (page Bouton, FR/EN/ES) ET appui court sur BOOT (GPIO0, actif meme sans bouton physique, arme apres 1 s a l'etat haut) : page 1 RSSI + qualite + canal, page 2 4 PING/PONG vers la Recalbox (recus + latence moyenne), page 3 perte / latence max / coupures UDP depuis le boot. Compteurs g_pongCount et g_udpGapCount. FW_VERSION_NUM 389 -> 390. Test.
+// v390 - 2026-10-26 - safe-modify - DIAGNOSTIC Wi-Fi / LIAISON RECALBOX sur le DMD : nouvelle action de bouton 12 (page Bouton, FR/EN/ES) ET appui court sur BOOT (GPIO0, actif meme sans bouton physique, arme apres 1 s a l'etat haut) : page 1 RSSI + qualite + canal, page 2 4 PING/PONG vers la Recalbox (recus + latence moyenne), page 3 perte / latence max / coupures UDP depuis le boot. Le diagnostic tourne en boucle jusqu'a un nouvel appui. BUG PREEXISTANT corrige : « Reprendre DMD » apres un boot en mode config laissait un ecran noir (index playlist jamais charge, gifCount=0) -> playlistLoadIndexLate(). Compteurs g_pongCount et g_udpGapCount. FW_VERSION_NUM 389 -> 390. Test.
 // v389 - 2026-10-25 - safe-modify - PAGE REGLAGES : section « Veille Recalbox » - libelles precises : case decochee = playlist + widgets/horloge (FR/EN/ES). Aucun changement de comportement. FW_VERSION_NUM 388 -> 389. Test.
 // ============================================
 // safe-modify — Historique des modifications
@@ -7694,6 +7694,23 @@ void openNextGif()
   currentMode=MODE_PLAYLIST;
 }
 
+// v390 -- BUG PREEXISTANT corrige (constate sur DMD1, first_boot=1 residuel) : un boot qui entre en mode web config (needWebConfigMode : first_boot, ou playlist / widgets absents) saute le chargement
+// de l'index playlist (goto start_mqtt_task) ; gifCount restait a 0 et « Reprendre DMD » (resumePlaylist) laissait un ECRAN NOIR sans jamais ouvrir de GIF. Charge ici, au besoin, l'index DEJA a jour
+// sur la carte (meme lecture que le boot « reboot cible mode config »). Index perime (signature differente) : pas de reconstruction ici (lourde, tas faible dans le gestionnaire web) ; gifCount reste a 0
+// et un redemarrage normal reconstruit le cache.
+static void playlistLoadIndexLate()
+{
+  const uint32_t curSig = computeFileHash(playlistSourcePath);
+  if (!curSig || curSig != readSavedSignature()) { Serial.println("[PLAYLIST] index absent ou perime : pas de chargement tardif (redemarrer reconstruira le cache)"); return; }
+  if (idxFileHandle) idxFileHandle.close();
+  idxFileHandle = SD.open(playlistIdxPath, FILE_READ);
+  if (!idxFileHandle) { Serial.println("[PLAYLIST] chargement tardif : index illisible"); return; }
+  const size_t idxSize = idxFileHandle.size();
+  gifCount = (idxSize >= 4) ? (int)(idxSize / 4) : 0;
+  if (!playlistRandom) { if (seqPlaylistFile) seqPlaylistFile.close(); seqPlaylistFile = SD.open(playlistCachePath, FILE_READ); playIndex = 0; }
+  Serial.println("[PLAYLIST] index charge tardivement gifCount=" + String(gifCount));
+}
+
 void resumePlaylist()
 {
   // v85 (2026-08-17) -- BUG REEL confirme sur materiel : plusieurs sites
@@ -7717,6 +7734,7 @@ void resumePlaylist()
   if(nextGifFile){nextGifFile.close();nextGifFile=File();}
   nextGifPath=""; freeBigramAll();
   displayedMaskSysName="";
+  if(gifCount==0 && !decoWidgetsOnly && playlistName.length()>0) playlistLoadIndexLate();   // v390 : boot passe en mode config (first_boot=1...) = index jamais charge
   if(gifCount>0 && !decoWidgetsOnly){currentMode=MODE_PLAYLIST;openNextGif();}   // v299 : widgets seuls = pas de GIF, MODE_BLACK + boucle des widgets (voir loop())
   else{currentMode=MODE_BLACK;display->clearScreen();}
 }
@@ -15597,7 +15615,7 @@ static void btnShowInfoScreen()
 }
 
 // v390 -- DIAGNOSTIC Wi-Fi / LIAISON RECALBOX (action 12 du bouton et appui court sur BOOT, GPIO0). 3 pages de 4 s, bloquant comme l'ecran
-// d'information ; un appui sur BOOT (ou sur le bouton physique) l'interrompt. Page 1 : RSSI + qualite + canal. Page 2 : 4 PING / PONG vers
+// d'information ; en BOUCLE jusqu'a un nouvel appui sur BOOT (ou sur le bouton physique). Page 1 : RSSI + qualite + canal. Page 2 : 4 PING / PONG vers
 // la Recalbox active (le PONG est consomme par la tache UDP, g_pongCount) -> pongs recus et latence moyenne. Page 3 : perte, latence max, coupures UDP.
 static bool btnDiagPressed() { return digitalRead(0) == LOW || (btnEnabled && digitalRead(btnPin) == LOW); }
 static bool btnDiagPage(const String &l1, const String &l2, uint16_t col)
@@ -15611,23 +15629,21 @@ static bool btnDiagPage(const String &l1, const String &l2, uint16_t col)
   }
   return true;
 }
-static void btnShowDiagScreen()
+// Un cycle complet (3 pages). Renvoie false des qu'un appui interrompt, true si le cycle est alle au bout (on le rejoue).
+static bool btnDiagCycle()
 {
-  if (!display) return;
   const uint16_t GREEN = 0x07E0, YEL = 0xFFE0, RED = 0xF800, CYAN = 0x07FF;
-  Serial.println("[DIAG-WIFI] ecran de diagnostic");
   // --- page 1 : signal Wi-Fi
   if (WiFi.status() != WL_CONNECTED)
   {
-    if (!btnDiagPage("WIFI NON CONNECTE", "PAS DE SIGNAL", RED)) return;
-    return;   // sans Wi-Fi, la liaison Recalbox n'a pas de sens
+    return btnDiagPage("WIFI NON CONNECTE", "PAS DE SIGNAL", RED);   // sans Wi-Fi, la liaison Recalbox n'a pas de sens ; on re-teste au tour suivant
   }
   const int rssi = WiFi.RSSI();
   const char *ql = rssi >= -55 ? "EXCELLENT" : rssi >= -67 ? "BON" : rssi >= -75 ? "MOYEN" : rssi >= -82 ? "FAIBLE" : "TRES FAIBLE";
   const uint16_t qc = rssi >= -67 ? GREEN : rssi >= -75 ? YEL : RED;
-  if (!btnDiagPage("WIFI " + String(rssi) + " dBm", String(ql) + " CH" + String(WiFi.channel()), qc)) return;
+  if (!btnDiagPage("WIFI " + String(rssi) + " dBm", String(ql) + " CH" + String(WiFi.channel()), qc)) return false;
   // --- liaison Recalbox : 4 PING espaces de 300 ms, reponse attendue 600 ms
-  if (recalboxIP.length() == 0) { btnDiagPage("RECALBOX", "IP INCONNUE", RED); return; }
+  if (recalboxIP.length() == 0) return btnDiagPage("RECALBOX", "IP INCONNUE", RED);
   showMessage("TEST RECALBOX...", recalboxIP, CYAN);
   const int N = 4;
   int got = 0; unsigned long sum = 0, mx = 0;
@@ -15637,7 +15653,7 @@ static void btnShowDiagScreen()
     sendUdpPing();
     while (g_pongCount == c0 && millis() - t0 < 600) delay(5);
     if (g_pongCount != c0) { const unsigned long dt = millis() - t0; got++; sum += dt; if (dt > mx) mx = dt; }
-    if (btnDiagPressed()) { while (btnDiagPressed()) delay(10); return; }
+    if (btnDiagPressed()) { while (btnDiagPressed()) delay(10); return false; }
     const unsigned long wait = (millis() - t0 < 300) ? 300 - (millis() - t0) : 0;
     delay(wait);
   }
@@ -15646,10 +15662,18 @@ static void btnShowDiagScreen()
   const uint16_t lc = (got == N && avg < 80) ? GREEN : (got >= N - 1 && avg < 200) ? YEL : RED;
   Serial.println("[DIAG-WIFI] rssi=" + String(rssi) + " ch=" + String(WiFi.channel()) + " pong=" + String(got) + "/" + String(N)
                  + " avg=" + String(avg) + "ms max=" + String(mx) + "ms gaps=" + String(g_udpGapCount));
-  if (got == 0) { if (!btnDiagPage("RB " + recalboxIP, "AUCUNE REPONSE", RED)) return; }
-  else if (!btnDiagPage("RB " + recalboxIP, String(got) + "/" + String(N) + " PONG " + String(avg) + "ms", lc)) return;
+  if (got == 0) { if (!btnDiagPage("RB " + recalboxIP, "AUCUNE REPONSE", RED)) return false; }
+  else if (!btnDiagPage("RB " + recalboxIP, String(got) + "/" + String(N) + " PONG " + String(avg) + "ms", lc)) return false;
   // --- page 3 : perte, pire latence, coupures UDP depuis le demarrage
-  btnDiagPage("PERTE " + String(lossPct) + "% MAX " + String(mx) + "ms", "COUPURES UDP: " + String(g_udpGapCount), lc);
+  return btnDiagPage("PERTE " + String(lossPct) + "% MAX " + String(mx) + "ms", "COUPURES UDP: " + String(g_udpGapCount), lc);
+}
+// v390 -- le diagnostic TOURNE EN BOUCLE (mesures renouvelees a chaque tour) jusqu'a un nouvel appui sur BOOT / le bouton physique.
+static void btnShowDiagScreen()
+{
+  if (!display) return;
+  Serial.println("[DIAG-WIFI] diagnostic en boucle (nouvel appui = sortie)");
+  while (btnDiagCycle()) { }
+  Serial.println("[DIAG-WIFI] sortie du diagnostic");
 }
 
 static void btnRunAction(int a)
