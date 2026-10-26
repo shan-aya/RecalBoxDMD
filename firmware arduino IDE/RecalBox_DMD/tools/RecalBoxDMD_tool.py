@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v80
+# Version actuelle : v81
+#
+# v81 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI (ESP32 >= 3.95, Raspberry Pi >= 3.69) : default_image_raw565_bytes() (meme conversion que set_default_fallback_image) et send_default_image_to_dmd() : POST /prepare-upload (l'ESP32 peut redemarrer en mode config) puis POST /upload?dir=_defaults&kind=defimg ; firmware plus ancien -> « unsupported » sans rien envoyer (il rangerait le fichier comme un GIF). Le DMD ecrit un .tmp, verifie 8192 octets et remplace default.raw565.
 #
 # v80 - 2026-10-26 - safe-modify - DETECTION DU DMD (find_dmd) renforcee : « DMD : non trouve » au lancement chez un utilisateur de la version installee (preferences non enregistrees -> aucune IP memorisee, et le balayage ne couvrait que le /24 de l'interface devinee, avec 0,35 s par hote). Maintenant : IP memorisee, nom dmd-marquee.local (mDNS), 192.168.0.51/.52, puis balayage du /24 de CHAQUE interface IPv4 active (_local_ipv4_prefixes), delai 1 s puis 2,5 s ; LAST_FIND_DMD_REPORT garde le detail de la recherche (affiche dans le journal [UPDATE]).
 # v79 - 2026-10-26 - safe-modify - ONGLET PLAYLIST : la suppression d'un dossier/fichier de GIF retire aussi ses lignes de playlists/cache_master_gifs.dat (remove_from_master_gifs_cache) ; avant, le cache gardait des chemins disparus. Non publie.
@@ -5435,6 +5437,71 @@ def install_boot_anims_to_dmd(ip: str, items, progress_cb=None, _sleep=None, ski
         if name == "boot_anim" and res["state"] in ("unsupported",) or (res["state"] == "fail" and res["detail"] == "DMD injoignable"):
             break   # firmware trop ancien pour tout, ou DMD disparu : inutile d'insister
     return out
+
+
+DEFAULT_IMAGE_MIN_FW_ESP32 = 395   # v80 : premier firmware ESP32 qui accepte POST /upload?kind=defimg (3.95) -- un firmware plus ancien rangerait le fichier comme un GIF
+DEFAULT_IMAGE_MIN_FW_PI = 369      # v80 : premier demon Raspberry Pi qui l'accepte (3.69)
+
+
+def default_image_raw565_bytes(src_image) -> bytes:
+    """v80 : image de secours -> les 8192 octets de default.raw565 (meme conversion que set_default_fallback_image, donc meme rendu que sur la carte SD)."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="rbdmd_defimg_") as tmp:
+        out = set_default_fallback_image(Path(src_image), Path(tmp))
+        data = Path(out).read_bytes()
+    if len(data) != TARGET_W * TARGET_H * 2:
+        raise ValueError(f"conversion inattendue ({len(data)} octets au lieu de {TARGET_W * TARGET_H * 2})")
+    return data
+
+
+def send_default_image_to_dmd(ip: str, data: bytes, progress_cb=None, _sleep=None) -> dict:
+    """v80 : remplace l'image de secours (systems/_defaults/default.raw565) du DMD par Wi-Fi, ESP32 ou Raspberry Pi, sans sortir la carte SD.
+    data = les 8192 octets de default_image_raw565_bytes(). POST /upload?dir=_defaults&kind=defimg ; le DMD ecrit un fichier temporaire, verifie la taille puis remplace
+    default.raw565 (un envoi interrompu laisse l'ancienne image). Firmware trop ancien -> "unsupported" (il rangerait le fichier comme un GIF : jamais d'envoi dans ce cas).
+    -> {"state": "ok"|"fail"|"unsupported", "detail": str, "target": "pi"|"esp32"|""}. progress_cb(etape) facultatif."""
+    import json
+    import time
+    import urllib.request
+    sleep = _sleep or time.sleep
+    say = progress_cb or (lambda s: None)
+    if len(data) != TARGET_W * TARGET_H * 2:
+        return {"state": "fail", "detail": f"image de {len(data)} octets (8192 attendus)", "target": ""}
+    say("probe")
+    probe = _dmd_probe(ip, 8.0)
+    if not probe:
+        return {"state": "fail", "detail": "DMD injoignable", "target": ""}
+    is_pi = dmd_is_raspberry_pi(ip)
+    target = "pi" if is_pi else "esp32"
+    need = DEFAULT_IMAGE_MIN_FW_PI if is_pi else DEFAULT_IMAGE_MIN_FW_ESP32
+    if fw_version_num(probe.get("version")) < need:
+        return {"state": "unsupported", "target": target,
+                "detail": f"{'demon Raspberry Pi' if is_pi else 'firmware'} {probe.get('version') or '?'} (>= {need // 100}.{need % 100:02d} requis : Mode 14)"}
+    body, ctype = _multipart_file("file", "default.raw565", data)
+    last = "echec"
+    for attempt in (1, 2):
+        try:
+            say("prepare")
+            prep = json.loads(_dmd_http(ip, "/prepare-upload", "POST", 20.0) or "{}")
+            if prep.get("reboot"):   # playlist active : l'ESP32 redemarre en mode config avant de recevoir des fichiers
+                say("reboot")
+                sleep(8)
+                for _ in range(20):
+                    if _dmd_probe(ip, 4.0):
+                        break
+                    sleep(3)
+            say("upload")
+            req = urllib.request.Request(f"http://{ip}/upload?dir=_defaults&kind=defimg", data=body, method="POST",
+                                         headers={"Content-Type": ctype, "User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                ans = json.loads(resp.read(20000).decode("utf-8", "replace"))
+            files = ans.get("files") or []
+            if files and files[0].get("ok"):
+                say("done")
+                return {"state": "ok", "detail": "", "target": target}
+            last = "envoi refuse : " + str((files[0].get("err") if files else "") or "reponse vide")
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+    return {"state": "fail", "detail": last, "target": target}
 
 
 def dmd_reboot(ip: str) -> bool:

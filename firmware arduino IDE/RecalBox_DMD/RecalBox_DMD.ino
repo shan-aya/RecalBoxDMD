@@ -1,3 +1,4 @@
+// v395 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI : POST /upload?dir=_defaults&kind=defimg (web_config.h, uploadIsDef) remplace /systems/_defaults/default.raw565 (8192 octets exactement, ecrit en .tmp puis renomme : un envoi interrompu laisse l'ancienne image) et recharge le cache RAM (defaultRaw565Invalidate) ; utilise par le toolkit (galerie « Image de secours »), meme route sur le demon Raspberry Pi 3.69. FW_VERSION_NUM 389 -> 395 (391-394 reserves au mode diagnostic Wi-Fi, branche dev/diag-wifi-screen). Test.
 // v389 - 2026-10-25 - safe-modify - PAGE REGLAGES : section « Veille Recalbox » - libelles precises : case decochee = playlist + widgets/horloge (FR/EN/ES). Aucun changement de comportement. FW_VERSION_NUM 388 -> 389. Test.
 // ============================================
 // safe-modify — Historique des modifications
@@ -6340,6 +6341,12 @@ static bool ensureDefaultRaw565Cached()
   return true;
 }
 
+// Image de secours remplacee par le toolkit (envoi Wi-Fi, web_config.h kind=defimg) : le cache RAM est relu a la prochaine utilisation
+void defaultRaw565Invalidate()
+{
+  defaultRaw565Cached = false;
+}
+
 static bool drawDefaultRaw565Cached()
 {
   if (!ensureDefaultRaw565Cached()) return false;
@@ -11792,7 +11799,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 389
+#define FW_VERSION_NUM 395
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),

@@ -1110,6 +1110,9 @@ static String uploadErrorMsg;
 static String uploadCurName;
 static bool uploadIsBg = false;   // v107 -- envoi d'un fond d'image de citations (kind=qbg) : /widgets/quotes/bg/<fond>.raw565, 8 192 octets exactement
 static bool uploadIsQuote = false;   // v100 -- envoi d'un theme de citations (/widgets/quotes/<langue>/<theme>.txt, 64 Ko max)
+static bool uploadIsDef = false;     // image de secours (kind=defimg) : /systems/_defaults/default.raw565, 8 192 octets exactement ; ecrite en .tmp puis renommee
+static bool uploadDefOk = false;     // l'image de secours vient d'etre validee et renommee (resultat « ok » a rapporter alors que uploadFile est deja ferme)
+extern void defaultRaw565Invalidate();   // RecalBox_DMD.ino : recharge le cache RAM de default.raw565 au prochain affichage
 static String uploadBatchResults;
 static int uploadBatchOkCount = 0;
 
@@ -5973,6 +5976,8 @@ static void handleWebConfigUploadFile()
     uploadIsQuote = (webServer->arg("kind") == "quote");   // v100
     uploadIsBg = (webServer->arg("kind") == "qbg");        // v107
     if (uploadIsBg) { const String th = quoteSlug(uploadDir); if (th.length() == 0) { uploadErrorMsg = "ERR: nom de fond invalide"; uploadIsBg = false; return; } uploadDir = th; uploadCurName = th + (webServer->arg("ext") == "col" ? ".col" : ".raw565"); }   // v107 : ext=col = fichier de couleurs du fond
+    uploadIsDef = (webServer->arg("kind") == "defimg"); uploadDefOk = false;   // image de secours envoyee par le toolkit (Wi-Fi) : le nom est impose, jamais celui du client
+    if (uploadIsDef) uploadCurName = "default.raw565";
     if (uploadIsQuote) {
       const String lg = webServer->arg("lang"); const String th = quoteSlug(uploadDir);
       if (!(lg == "fr" || lg == "en" || lg == "es") || th.length() == 0) { uploadErrorMsg = "ERR: theme invalide"; uploadIsQuote = false; return; }
@@ -6010,6 +6015,10 @@ static void handleWebConfigUploadFile()
       if (!SD.exists("/widgets")) SD.mkdir("/widgets");
       if (!SD.exists("/widgets/quotes")) SD.mkdir("/widgets/quotes");
     }
+    if (uploadIsDef) {   // ecrit dans un fichier temporaire : un envoi interrompu ne doit jamais laisser une image de secours tronquee
+      path = "/systems/_defaults/default.raw565.tmp"; dirPath = "/systems/_defaults";
+      if (!SD.exists("/systems")) SD.mkdir("/systems");
+    }
     if (!SD.exists(dirPath.c_str())) {
       // Le JS appelle /create-folder avant le premier fichier -- ce cas ne
       // devrait normalement plus se produire. Filet de securite minimal
@@ -6039,7 +6048,8 @@ static void handleWebConfigUploadFile()
   } else if (upload.status == UPLOAD_FILE_WRITE) {
     webDmdTouch();   // v388 : un televersement long est une activite (pas de reprise automatique)
     if (uploadFile) {
-      if (uploadIsBg && uploadTotalBytes >= (uploadCurName.endsWith(".col") ? 32U : 8192U)) { /* v107 : un fond fait exactement 8 192 octets */ }
+      if (uploadIsDef && uploadTotalBytes >= 8192U) { /* image de secours : exactement 8 192 octets, le reste est ignore (et refuse a la fin si le total n'etait pas 8 192) */ uploadTotalBytes += upload.currentSize; }
+      else if (uploadIsBg && uploadTotalBytes >= (uploadCurName.endsWith(".col") ? 32U : 8192U)) { /* v107 : un fond fait exactement 8 192 octets */ }
       else if (uploadIsQuote && uploadTotalBytes >= 65536) { /* v100 : theme de citations limite a 64 Ko, le reste est ignore */ }
       else {
         size_t wr = uploadFile.write(upload.buf, upload.currentSize);
@@ -6061,7 +6071,28 @@ static void handleWebConfigUploadFile()
       uploadFile.close(); uploadFile = File(); SD.remove((String("/widgets/quotes/bg/") + uploadCurName).c_str());
       uploadErrorMsg = "ERR: un fond doit faire 8192 octets (128x32 raw565)";
     }
-    if (uploadFile) {
+    if (uploadFile && uploadIsDef) {   // image de secours : valide la taille, remplace default.raw565 par le temporaire, recharge le cache RAM
+      const bool whole = (uploadTotalBytes == 8192);
+      uploadFile.close(); uploadFile = File();
+      if (!whole) {
+        SD.remove("/systems/_defaults/default.raw565.tmp");
+        uploadErrorMsg = "ERR: l'image de secours doit faire 8192 octets (128x32 raw565)";
+      } else {
+        if (SD.exists("/systems/_defaults/default.raw565")) SD.remove("/systems/_defaults/default.raw565");
+        if (SD.rename("/systems/_defaults/default.raw565.tmp", "/systems/_defaults/default.raw565")) {
+          defaultRaw565Invalidate(); uploadDefOk = true;
+          Serial.println("[WEB] Image de secours remplacee (default.raw565, 8192 octets)");
+        } else {
+          SD.remove("/systems/_defaults/default.raw565.tmp");
+          uploadErrorMsg = "ERR: remplacement de l'image de secours impossible";
+        }
+      }
+    }
+    if (uploadDefOk) {
+      uploadDefOk = false; uploadIsDef = false;
+      uploadBatchResults += "{\"name\":\"default.raw565\",\"ok\":true}";
+      uploadBatchOkCount++;
+    } else if (uploadFile) {
       uploadFile.close();
       uploadFile = File();
       unsigned long dt = millis() - uploadStartMs;
@@ -6074,9 +6105,11 @@ static void handleWebConfigUploadFile()
       uploadBatchResults += "{\"name\":\"" + jsonEscape(uploadCurName) + "\",\"ok\":false,\"err\":\"" + jsonEscape(reason) + "\"}";
     }
     uploadErrorMsg = "";
+    uploadIsDef = false;
   } else if (upload.status == UPLOAD_FILE_ABORTED) {
     webServer->client().setTimeout(3000);
     if (uploadFile) { uploadFile.close(); uploadFile = File(); }
+    if (uploadIsDef) { SD.remove("/systems/_defaults/default.raw565.tmp"); uploadIsDef = false; }   // envoi interrompu : le temporaire est jete, default.raw565 reste intact
     Serial.println("[WEB] Upload aborted: " + uploadCurName);
   }
 }
