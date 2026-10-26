@@ -1,3 +1,4 @@
+// v392 - 2026-10-26 - safe-modify - BUG REEL corrige (mode diagnostic) : les PING du diagnostic restaient sans reponse (perte 100 %, PONG traites 31 s plus tard a la sortie) car la reception UDP ne se fait que dans loop() (udpListenerTask desactivee depuis v181) et loop() est tenu par le diagnostic ; diagPollUdp() = handleUdpCommand() (seuil de tas 7000, espace de 10 a 75 ms) dans les boucles du diagnostic ; latence lue a l'heure d'arrivee reelle du PONG. FW_VERSION_NUM 391 -> 392. Test.
 // v391 - 2026-10-26 - safe-modify - MODE DIAGNOSTIC refondu : mesure glissante (1 PING + RSSI par seconde, fenetre de 20) partagee entre la dalle (3 pages) et la nouvelle PAGE WEB /config/diag (valeurs mesurees, courbes, aide a la lecture FR/EN/ES). Demarre / s'arrete depuis la page (onglet masque, page quittee, navigateur ferme ou 8 s sans signe de vie = sortie du mode). Routes GET /diag-data, POST /diag-start, POST /diag-stop. FW_VERSION_NUM 390 -> 391. Test.
 // v390 - 2026-10-26 - safe-modify - DIAGNOSTIC Wi-Fi / LIAISON RECALBOX sur le DMD : nouvelle action de bouton 12 (page Bouton, FR/EN/ES) ET appui court sur BOOT (GPIO0, actif meme sans bouton physique, arme apres 1 s a l'etat haut) : page 1 RSSI + qualite + canal, page 2 4 PING/PONG vers la Recalbox (recus + latence moyenne), page 3 perte / latence max / coupures UDP depuis le boot. Le diagnostic tourne en boucle jusqu'a un nouvel appui. BUG PREEXISTANT corrige : « Reprendre DMD » apres un boot en mode config laissait un ecran noir (index playlist jamais charge, gifCount=0) -> playlistLoadIndexLate(). Compteurs g_pongCount et g_udpGapCount. FW_VERSION_NUM 389 -> 390. Test.
 // v389 - 2026-10-25 - safe-modify - PAGE REGLAGES : section « Veille Recalbox » - libelles precises : case decochee = playlist + widgets/horloge (FR/EN/ES). Aucun changement de comportement. FW_VERSION_NUM 388 -> 389. Test.
@@ -11815,7 +11816,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 391
+#define FW_VERSION_NUM 392
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -15663,6 +15664,10 @@ static DiagCalc diagCalc()
   c.jit = jn ? (int)(jsum / jn) : 0;
   return c;
 }
+// v392 -- BUG corrige : la reception UDP (PONG compris) ne se fait que depuis loop() (udpListenerTask est desactivee depuis v181) ; pendant le diagnostic loop() est tenu, donc les PONG
+// n'etaient traites qu'a la SORTIE (6 d'un coup, « latence=31528ms ») et la perte affichee etait de 100 %. On appelle donc handleUdpCommand() ici, comme les autres boucles d'attente
+// du firmware (seuil de tas UDP_POLL_IN_WAIT_MIN_HEAP, appels espaces : v172 avait reverte des appels « centaines de fois par seconde »).
+static void diagPollUdp() { if (ESP.getFreeHeap() >= UDP_POLL_IN_WAIT_MIN_HEAP) handleUdpCommand(); }
 static void diagTick()
 {
   const bool up = (WiFi.status() == WL_CONNECTED);
@@ -15672,8 +15677,9 @@ static void diagTick()
   {
     const unsigned long c0 = g_pongCount, t0 = millis();
     sendUdpPing();
-    while (g_pongCount == c0 && millis() - t0 < 800) { delay(1); handleWebConfig(); }
-    lat = (g_pongCount != c0) ? (int)(millis() - t0) : -1;
+    while (g_pongCount == c0 && millis() - t0 < 800) { delay(10); diagPollUdp(); handleWebConfig(); }
+    // latence = heure d'ARRIVEE du paquet (g_lastPongSeenMs, posee a la lecture) et non l'heure ou cette boucle s'en apercoit
+    lat = (g_pongCount != c0) ? (int)(g_lastPongSeenMs >= t0 ? g_lastPongSeenMs - t0 : 0) : -1;
   }
   diagPush(rssi, lat);
 }
@@ -15725,6 +15731,7 @@ static void btnShowDiagScreen()
   for (;;)
   {
     handleWebConfig();
+    { static unsigned long s_lastPoll = 0; if (millis() - s_lastPoll >= 75UL) { s_lastPoll = millis(); diagPollUdp(); } }   // v392 : reception UDP (voir diagPollUdp)
     if (btnDiagPressed()) { while (btnDiagPressed()) delay(10); break; }
     if (g_diagWebReq == 2) { g_diagWebReq = 0; break; }
     if (s_diagFromWeb && millis() - g_diagWebSeenMs > 8000UL) { Serial.println("[DIAG-WIFI] page web silencieuse > 8 s : sortie"); break; }
