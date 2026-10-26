@@ -1073,6 +1073,9 @@ extern bool   g_playlistStartedThisBoot;
 extern bool   g_firstBoot;
 extern String uiLanguage;
 extern void webDmdPause(const String &msg, uint16_t color = 0xFFFF);
+extern volatile bool g_diagActive;   // v391 : mode diagnostic Wi-Fi / Recalbox (RecalBox_DMD.ino)
+extern volatile uint8_t g_diagWebReq; extern volatile unsigned long g_diagWebSeenMs;
+String diagJson();
 extern void webDmdTouch();                          // v388 : signe de vie des pages web (battement, televersement)
 extern void webDmdLeaveSoon(unsigned long delayMs);   // v388 : une page annonce son depart (pagehide)
 extern String nativeStatusJson();   // v79 -- vpinball_dmd.h
@@ -1187,6 +1190,7 @@ body{position:relative}
 <a class="btn" href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="menu_deco">&#x2728; Widgets &amp; Horloge</a>
 <a class="btn" href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="menu_media">&#x1F4BF; M&eacute;dias</a>
 <a class="btn" href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="menu_button">&#x1F518; Bouton</a>
+<a class="btn" href="/config/diag" onclick="showPageLoadingOverlay()" data-i18n="menu_diag">&#x1FA7A; Diagnostic</a>
 </div>
 <div class="small" data-i18n="small_hint">Page fractionn&eacute;e pour un chargement rapide et fiable sur ESP32.</div>
 <div class="btn-row">
@@ -1198,9 +1202,9 @@ body{position:relative}
 <script>
 const HELP_I18N=window.CFG_HELP;
 const MENU_I18N={
-fr:{menu_settings:'&#x2699; Réglages',title:'RecalBox DMD',tagline:'Configuration DMD',menu_basic:'&#x1F4A1; Affichage',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_deco:'&#x2728; Widgets &amp; Horloge',menu_media:'&#x1F4BF; Médias',menu_button:'&#x1F518; Bouton',small_hint:'Page fractionnée pour un chargement rapide et fiable sur ESP32.',...HELP_I18N.fr},
-en:{menu_settings:'&#x2699; Settings',title:'RecalBox DMD',tagline:'DMD Configuration',menu_basic:'&#x1F4A1; Display',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_deco:'&#x2728; Widgets &amp; Clock',menu_media:'&#x1F4BF; Media',menu_button:'&#x1F518; Button',small_hint:'Split page for fast, reliable loading on ESP32.',...HELP_I18N.en},
-es:{menu_settings:'&#x2699; Ajustes',title:'RecalBox DMD',tagline:'Configuración DMD',menu_basic:'&#x1F4A1; Pantalla',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_deco:'&#x2728; Widgets y Reloj',menu_media:'&#x1F4BF; Medios',menu_button:'&#x1F518; Botón',small_hint:'Página dividida para una carga rápida y fiable en ESP32.',...HELP_I18N.es}
+fr:{menu_settings:'&#x2699; Réglages',title:'RecalBox DMD',tagline:'Configuration DMD',menu_basic:'&#x1F4A1; Affichage',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_deco:'&#x2728; Widgets &amp; Horloge',menu_media:'&#x1F4BF; Médias',menu_button:'&#x1F518; Bouton',menu_diag:'&#x1FA7A; Diagnostic',small_hint:'Page fractionnée pour un chargement rapide et fiable sur ESP32.',...HELP_I18N.fr},
+en:{menu_settings:'&#x2699; Settings',title:'RecalBox DMD',tagline:'DMD Configuration',menu_basic:'&#x1F4A1; Display',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_deco:'&#x2728; Widgets &amp; Clock',menu_media:'&#x1F4BF; Media',menu_button:'&#x1F518; Button',menu_diag:'&#x1FA7A; Diagnostics',small_hint:'Split page for fast, reliable loading on ESP32.',...HELP_I18N.en},
+es:{menu_settings:'&#x2699; Ajustes',title:'RecalBox DMD',tagline:'Configuración DMD',menu_basic:'&#x1F4A1; Pantalla',menu_playlist:'&#x1F4BF; Playlist',menu_network:'&#x1F4F6; Wi-Fi',menu_deco:'&#x2728; Widgets y Reloj',menu_media:'&#x1F4BF; Medios',menu_button:'&#x1F518; Botón',menu_diag:'&#x1FA7A; Diagnóstico',small_hint:'Página dividida para una carga rápida y fiable en ESP32.',...HELP_I18N.es}
 };
 let currentLang='fr';
 function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
@@ -3586,6 +3590,177 @@ function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeo
   const dr=wdGet();PK.forEach(function(k){if(dr[k]!==undefined&&dr[k]!=='')$(k).value=dr[k];});   /* v352 : saisies non enregistrees restaurees */
 }).catch(()=>msgLocal(tr('load_err'),false));}
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
+</script>
+<script src="/native.js"></script>
+</body>
+</html>
+)rawliteral";
+
+static const char WEB_CONFIG_DIAG_HTML[] PROGMEM = R"rawliteral(
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecalBox DMD - Diagnostic</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@" onerror="try{if(!sessionStorage.cfgR){sessionStorage.cfgR=1;location.reload();}}catch(e){}"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto;position:relative}
+.btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+.btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
+.btn-resume{background:#2d6a4f;color:#fff}
+.badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:bold;margin:6px 0 10px}
+.b-on{background:#14532d;color:#86efac}.b-off{background:#44403c;color:#d6d3d1}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px}
+.kv{background:#16213e;border-radius:8px;padding:8px 10px}
+.kv .k{font-size:11px;color:#9ca3af}.kv .v{font-size:17px;font-weight:600;margin-top:2px;word-break:break-all}
+.kv .v small{font-size:12px;font-weight:normal;color:#9ca3af}
+.ok{color:#4ade80}.warn{color:#facc15}.bad{color:#f87171}
+canvas{width:100%;height:70px;background:#16213e;border-radius:8px;margin-top:6px}
+h2{color:#8ab4f8;font-size:15px;margin:0 0 10px;border-left:3px solid #8ab4f8;padding-left:8px}
+.hlp{font-size:13px;line-height:1.5;color:#d1d5db}.hlp p{margin:8px 0}
+details summary{cursor:pointer;color:#8ab4f8;font-weight:600;font-size:14px}
+#pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
+#pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
+@keyframes pgspin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="pageLoadingOverlay"><div class="pgspin"></div><div data-i18n="loading">Chargement en cours...</div></div>
+<select id="langSelect" onchange="setLang(this.value)"><option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option></select>
+<div class="topnav">
+<a href="/" onclick="showPageLoadingOverlay()" data-i18n="nav_home">&#x1F3E0; Accueil</a>
+<a href="/config/settings" onclick="showPageLoadingOverlay()" data-i18n="nav_settings">&#x2699; R&eacute;glages</a>
+<a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
+</div>
+<h1 data-i18n="h1">Diagnostic</h1>
+<div class="section">
+<p style="font-size:14px;line-height:1.5" data-i18n="intro"></p>
+<span id="badge" class="badge b-off" data-i18n="st_off"></span>
+</div>
+<div class="section">
+<h2 data-i18n="h_wifi">Wi-Fi</h2>
+<div class="grid">
+<div class="kv"><div class="k" data-i18n="k_rssi">Signal</div><div class="v" id="v_rssi">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_quality">Qualité</div><div class="v" id="v_q">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_ssid">Réseau</div><div class="v" id="v_ssid">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_ch">Canal</div><div class="v" id="v_ch">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_ap">Point d'accès</div><div class="v" id="v_ap" style="font-size:14px">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_ip">IP du DMD / passerelle</div><div class="v" id="v_ip" style="font-size:14px">-</div></div>
+</div>
+<canvas id="c_rssi" width="640" height="140"></canvas>
+</div>
+<div class="section">
+<h2 data-i18n="h_rb">Liaison avec la Recalbox</h2>
+<div class="grid">
+<div class="kv"><div class="k" data-i18n="k_rbip">Recalbox testée</div><div class="v" id="v_rb">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_loss">Perte</div><div class="v" id="v_loss">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_lat">Latence min / moy / max</div><div class="v" id="v_lat">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_jit">Gigue</div><div class="v" id="v_jit">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_age">Dernier paquet reçu</div><div class="v" id="v_age">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_gaps">Coupures UDP (depuis le démarrage)</div><div class="v" id="v_gaps">-</div></div>
+</div>
+<canvas id="c_lat" width="640" height="140"></canvas>
+</div>
+<div class="section">
+<h2 data-i18n="h_sys">Système</h2>
+<div class="grid">
+<div class="kv"><div class="k" data-i18n="k_heap">Mémoire libre (minimum)</div><div class="v" id="v_heap">-</div></div>
+<div class="kv"><div class="k" data-i18n="k_up">Fonctionne depuis</div><div class="v" id="v_up">-</div></div>
+</div>
+</div>
+<div class="section">
+<details open><summary data-i18n="h_help">Comment lire ces valeurs</summary>
+<div class="hlp" id="help"></div></details>
+</div>
+<div class="btn-row">
+<button type="button" class="btn btn-save" id="btnToggle" onclick="toggleDiag()" data-i18n="stop">Arrêter</button>
+<a class="btn btn-del" href="/" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back">Retour</a>
+<button type="button" class="btn btn-resume" onclick="resumeDmd()" data-i18n="resume">Reprendre DMD</button>
+</div>
+<div id="msg" class="msg"></div>
+<script>
+const PAGE_I18N={
+fr:{title:'RecalBox DMD - Diagnostic',h1:'Diagnostic Wi-Fi et Recalbox',nav_diag:'Diagnostic',intro:'Le DMD affiche ses mesures sur la dalle (signal, liaison avec la Recalbox) et les envoie ici, une mesure par seconde (fenêtre des 20 dernières). Le mode diagnostic s\'arrête dès que vous quittez la page, changez d\'onglet ou fermez le navigateur ; un appui sur le bouton BOOT du DMD l\'arrête aussi.',st_on:'Mode diagnostic actif sur le DMD',st_off:'Mode diagnostic arrêté (le DMD est en mode configuration)',h_wifi:'Wi-Fi',h_rb:'Liaison avec la Recalbox',h_sys:'Système',k_rssi:'Signal',k_quality:'Qualité',k_ssid:'Réseau',k_ch:'Canal',k_ap:'Point d\'accès',k_ip:'IP du DMD / passerelle',k_rbip:'Recalbox testée',k_loss:'Perte (20 derniers tests)',k_lat:'Latence min / moy / max',k_jit:'Gigue',k_age:'Dernier paquet reçu',k_gaps:'Coupures UDP (depuis le démarrage)',k_heap:'Mémoire libre (minimum)',k_up:'Fonctionne depuis',q_ex:'Excellent',q_good:'Bon',q_mid:'Moyen',q_weak:'Faible',q_vweak:'Très faible',q_none:'Pas de Wi-Fi',none:'aucune réponse',noip:'IP inconnue',ago:'il y a',stop:'Arrêter',start:'Démarrer',back:'Retour',resume:'Reprendre DMD',save_err:'Erreur de communication',lost:'perdu',h_help:'Comment lire ces valeurs',
+help:'<p><b>Signal (RSSI, en dBm)</b> : plus la valeur est proche de 0, meilleur est le signal. <span class="ok">≥ −55 excellent</span> · <span class="ok">−55 à −67 bon</span> · <span class="warn">−67 à −75 moyen (des pertes peuvent apparaître)</span> · <span class="bad">−75 à −82 faible</span> · <span class="bad">&lt; −82 très faible, déconnexions probables</span>. Si le signal est faible : rapprochez le DMD de la box ou d\'un répéteur, éloignez-le des métaux et des alimentations.</p><p><b>Canal</b> : en 2,4 GHz, les canaux 1, 6 et 11 ne se chevauchent pas. Un canal encombré (voisins, Bluetooth, micro-ondes) augmente les pertes ; changez le canal de la box si besoin. Le DMD n\'utilise que le 2,4 GHz.</p><p><b>Perte</b> : part des 20 derniers tests (un par seconde) restés sans réponse de la Recalbox. <span class="ok">0 % sain</span> · <span class="warn">1 à 10 % à surveiller</span> · <span class="bad">&gt; 10 % liaison dégradée</span>.</p><p><b>Latence</b> (aller-retour DMD ↔ Recalbox) : <span class="ok">&lt; 80 ms bon (&lt; 20 ms : excellent, typique d\'une Recalbox en câble)</span> · <span class="warn">80 à 200 ms moyen</span> · <span class="bad">&gt; 200 ms mauvais : logos et scores arrivent en retard</span>.</p><p><b>Gigue</b> : écart moyen de latence d\'un test au suivant. <span class="ok">&lt; 10 ms stable</span> · <span class="warn">10 à 40 ms irrégulier</span> · <span class="bad">&gt; 40 ms saccades probables</span> (jeu, mode natif, Pinball).</p><p><b>Dernier paquet reçu</b> : pendant le diagnostic il doit rester sous 2 s ; s\'il augmente, la Recalbox ne répond plus. <b>Coupures UDP</b> : silences de plus de 15 s détectés depuis le démarrage du DMD ; 0 = stable, un chiffre qui monte régulièrement = Wi-Fi instable.</p><p><b>Que conclure ?</b> Signal bon mais pertes élevées : le problème vient de la Recalbox ou du réseau (box, répéteur, CPL), pas du Wi-Fi du DMD. Signal faible avec pertes : rapprochez le DMD ou changez de canal. Aucune réponse : Recalbox éteinte ou en veille, mauvaise IP (page Wi-Fi), ou scripts Recalbox non installés (Mode 9 du toolkit).</p>'},
+en:{title:'RecalBox DMD - Diagnostics',h1:'Wi-Fi and Recalbox diagnostics',nav_diag:'Diagnostics',intro:'The DMD shows its measurements on the panel (signal, link with the Recalbox) and sends them here, one measurement per second (window of the last 20). Diagnostic mode stops as soon as you leave the page, switch tab or close the browser; pressing the DMD BOOT button also stops it.',st_on:'Diagnostic mode active on the DMD',st_off:'Diagnostic mode stopped (the DMD is in configuration mode)',h_wifi:'Wi-Fi',h_rb:'Link with the Recalbox',h_sys:'System',k_rssi:'Signal',k_quality:'Quality',k_ssid:'Network',k_ch:'Channel',k_ap:'Access point',k_ip:'DMD IP / gateway',k_rbip:'Recalbox tested',k_loss:'Loss (last 20 tests)',k_lat:'Latency min / avg / max',k_jit:'Jitter',k_age:'Last packet received',k_gaps:'UDP gaps (since boot)',k_heap:'Free memory (minimum)',k_up:'Running for',q_ex:'Excellent',q_good:'Good',q_mid:'Fair',q_weak:'Weak',q_vweak:'Very weak',q_none:'No Wi-Fi',none:'no answer',noip:'unknown IP',ago:'',stop:'Stop',start:'Start',back:'Back',resume:'Resume DMD',save_err:'Communication error',lost:'lost',h_help:'How to read these values',
+help:'<p><b>Signal (RSSI, in dBm)</b>: the closer to 0, the better. <span class="ok">≥ −55 excellent</span> · <span class="ok">−55 to −67 good</span> · <span class="warn">−67 to −75 fair (losses may appear)</span> · <span class="bad">−75 to −82 weak</span> · <span class="bad">&lt; −82 very weak, disconnections likely</span>. If weak: move the DMD closer to the router or a repeater, away from metal and power supplies.</p><p><b>Channel</b>: on 2.4 GHz, channels 1, 6 and 11 do not overlap. A crowded channel (neighbours, Bluetooth, microwave) increases losses; change the router channel if needed. The DMD only uses 2.4 GHz.</p><p><b>Loss</b>: share of the last 20 tests (one per second) with no answer from the Recalbox. <span class="ok">0 % healthy</span> · <span class="warn">1 to 10 % keep an eye on it</span> · <span class="bad">&gt; 10 % degraded link</span>.</p><p><b>Latency</b> (round trip DMD ↔ Recalbox): <span class="ok">&lt; 80 ms good (&lt; 20 ms: excellent, typical of a wired Recalbox)</span> · <span class="warn">80 to 200 ms fair</span> · <span class="bad">&gt; 200 ms poor: logos and scores arrive late</span>.</p><p><b>Jitter</b>: average latency difference from one test to the next. <span class="ok">&lt; 10 ms stable</span> · <span class="warn">10 to 40 ms irregular</span> · <span class="bad">&gt; 40 ms stutter likely</span> (games, native mode, Pinball).</p><p><b>Last packet received</b>: during diagnostics it should stay under 2 s; if it keeps growing, the Recalbox no longer answers. <b>UDP gaps</b>: silences longer than 15 s detected since the DMD booted; 0 = stable, a number that keeps rising = unstable Wi-Fi.</p><p><b>What to conclude?</b> Good signal but high loss: the problem is the Recalbox or the network (router, repeater, powerline), not the DMD Wi-Fi. Weak signal with loss: move the DMD or change channel. No answer at all: Recalbox off or asleep, wrong IP (Wi-Fi page), or Recalbox scripts not installed (toolkit Mode 9).</p>'},
+es:{title:'RecalBox DMD - Diagnóstico',h1:'Diagnóstico Wi-Fi y Recalbox',nav_diag:'Diagnóstico',intro:'El DMD muestra sus mediciones en el panel (señal, enlace con la Recalbox) y las envía aquí, una medición por segundo (ventana de las últimas 20). El modo diagnóstico se detiene en cuanto sale de la página, cambia de pestaña o cierra el navegador; pulsar el botón BOOT del DMD también lo detiene.',st_on:'Modo diagnóstico activo en el DMD',st_off:'Modo diagnóstico detenido (el DMD está en modo configuración)',h_wifi:'Wi-Fi',h_rb:'Enlace con la Recalbox',h_sys:'Sistema',k_rssi:'Señal',k_quality:'Calidad',k_ssid:'Red',k_ch:'Canal',k_ap:'Punto de acceso',k_ip:'IP del DMD / puerta de enlace',k_rbip:'Recalbox probada',k_loss:'Pérdida (últimas 20 pruebas)',k_lat:'Latencia mín / media / máx',k_jit:'Jitter',k_age:'Último paquete recibido',k_gaps:'Cortes UDP (desde el arranque)',k_heap:'Memoria libre (mínimo)',k_up:'Funcionando desde hace',q_ex:'Excelente',q_good:'Buena',q_mid:'Media',q_weak:'Débil',q_vweak:'Muy débil',q_none:'Sin Wi-Fi',none:'sin respuesta',noip:'IP desconocida',ago:'hace',stop:'Detener',start:'Iniciar',back:'Volver',resume:'Reanudar DMD',save_err:'Error de comunicación',lost:'perdido',h_help:'Cómo leer estos valores',
+help:'<p><b>Señal (RSSI, en dBm)</b>: cuanto más cerca de 0, mejor. <span class="ok">≥ −55 excelente</span> · <span class="ok">−55 a −67 buena</span> · <span class="warn">−67 a −75 media (pueden aparecer pérdidas)</span> · <span class="bad">−75 a −82 débil</span> · <span class="bad">&lt; −82 muy débil, desconexiones probables</span>. Si es débil: acerque el DMD al router o a un repetidor, lejos de metales y fuentes de alimentación.</p><p><b>Canal</b>: en 2,4 GHz, los canales 1, 6 y 11 no se solapan. Un canal saturado (vecinos, Bluetooth, microondas) aumenta las pérdidas; cambie el canal del router si hace falta. El DMD solo usa 2,4 GHz.</p><p><b>Pérdida</b>: parte de las últimas 20 pruebas (una por segundo) sin respuesta de la Recalbox. <span class="ok">0 % sano</span> · <span class="warn">1 a 10 % vigilar</span> · <span class="bad">&gt; 10 % enlace degradado</span>.</p><p><b>Latencia</b> (ida y vuelta DMD ↔ Recalbox): <span class="ok">&lt; 80 ms buena (&lt; 20 ms: excelente, típico de una Recalbox por cable)</span> · <span class="warn">80 a 200 ms media</span> · <span class="bad">&gt; 200 ms mala: logos y puntuaciones llegan tarde</span>.</p><p><b>Jitter</b>: diferencia media de latencia entre una prueba y la siguiente. <span class="ok">&lt; 10 ms estable</span> · <span class="warn">10 a 40 ms irregular</span> · <span class="bad">&gt; 40 ms tirones probables</span> (juego, modo nativo, Pinball).</p><p><b>Último paquete recibido</b>: durante el diagnóstico debe quedar por debajo de 2 s; si crece, la Recalbox ya no responde. <b>Cortes UDP</b>: silencios de más de 15 s detectados desde el arranque del DMD; 0 = estable, una cifra que sube con regularidad = Wi-Fi inestable.</p><p><b>¿Qué concluir?</b> Señal buena pero muchas pérdidas: el problema está en la Recalbox o en la red (router, repetidor, PLC), no en el Wi-Fi del DMD. Señal débil con pérdidas: acerque el DMD o cambie de canal. Ninguna respuesta: Recalbox apagada o en reposo, IP incorrecta (página Wi-Fi) o scripts de Recalbox no instalados (Modo 9 del toolkit).</p>'}
+};
+let currentLang='fr',running=false,wantRun=true,timer=null,last=null;
+function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
+function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
+function tr(k){return (PAGE_I18N[currentLang]&&PAGE_I18N[currentLang][k])||(window.CFG_I18N&&CFG_I18N[currentLang]&&CFG_I18N[currentLang][k])||PAGE_I18N.fr[k]||(window.CFG_I18N&&CFG_I18N.fr&&CFG_I18N.fr[k])||k;}
+function $(i){return document.getElementById(i);}
+function msgLocal(t,ok){const el=$('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';clearTimeout(window._mt);window._mt=setTimeout(()=>{el.style.display='none';},4000);}
+function render(){
+  document.documentElement.lang=currentLang;document.title=tr('title');
+  document.querySelectorAll('[data-i18n]').forEach(function(el){el.innerHTML=tr(el.dataset.i18n);});
+  $('langSelect').value=currentLang;$('help').innerHTML=tr('help');setBadge();if(last)draw(last);
+}
+function applyLang(backend){
+  const s=localStorage.getItem('dmd_lang');
+  if(s&&PAGE_I18N[s])currentLang=s;else if(backend&&PAGE_I18N[backend])currentLang=backend;else{const n=(navigator.language||'').substring(0,2);currentLang=PAGE_I18N[n]?n:'fr';}
+  render();
+}
+function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
+function setBadge(){const on=running&&last&&last.on;const b=$('badge');b.className='badge '+(on?'b-on':'b-off');b.textContent=tr(on?'st_on':'st_off');$('btnToggle').textContent=tr(wantRun?'stop':'start');}
+function cls(el,c,t){el.className='v '+c;el.innerHTML=t;}
+function qual(r){return r>=-55?['ok','q_ex']:r>=-67?['ok','q_good']:r>=-75?['warn','q_mid']:r>=-82?['bad','q_weak']:['bad','q_vweak'];}
+function spark(cv,vals,lo,hi,lostMark){
+  const g=cv.getContext('2d'),w=cv.width,h=cv.height;g.clearRect(0,0,w,h);if(!vals.length)return;
+  g.strokeStyle='#2a3558';g.lineWidth=1;[0.25,0.5,0.75].forEach(function(f){g.beginPath();g.moveTo(0,h*f);g.lineTo(w,h*f);g.stroke();});
+  const n=vals.length,dx=w/Math.max(19,n-1);g.strokeStyle='#8ab4f8';g.lineWidth=3;g.beginPath();let pen=false;
+  vals.forEach(function(v,i){const x=i*dx;if(v===null){pen=false;return;}const y=h-6-(Math.min(Math.max(v,lo),hi)-lo)/(hi-lo)*(h-12);if(!pen){g.moveTo(x,y);pen=true;}else g.lineTo(x,y);});g.stroke();
+  if(lostMark)vals.forEach(function(v,i){if(v===null){g.fillStyle='#f87171';g.fillRect(i*dx-3,h-14,6,12);}});
+}
+function draw(d){
+  last=d;setBadge();
+  if(!d.up){cls($('v_rssi'),'bad','-');cls($('v_q'),'bad',tr('q_none'));}
+  else{const q=qual(d.rssi);cls($('v_rssi'),q[0],d.rssi+' <small>dBm</small>');cls($('v_q'),q[0],tr(q[1]));}
+  $('v_ssid').textContent=d.ssid||'-';$('v_ch').textContent=d.up?d.ch:'-';$('v_ap').textContent=d.bssid||'-';$('v_ip').textContent=d.up?(d.ip+' / '+d.gw):'-';
+  $('v_rb').textContent=d.rb||tr('noip');
+  if(!d.rb||!d.n){['v_loss','v_lat','v_jit'].forEach(function(i){cls($(i),'','-');});}
+  else{
+    cls($('v_loss'),d.loss==0?'ok':d.loss<=10?'warn':'bad',d.loss+' % <small>('+d.got+'/'+d.n+')</small>');
+    if(!d.got){cls($('v_lat'),'bad',tr('none'));cls($('v_jit'),'','-');}
+    else{cls($('v_lat'),d.avg<80?'ok':d.avg<200?'warn':'bad',d.min+' / '+d.avg+' / '+d.max+' <small>ms</small>');cls($('v_jit'),d.jit<10?'ok':d.jit<=40?'warn':'bad',d.jit+' <small>ms</small>');}
+  }
+  if(d.age<0)cls($('v_age'),'','-');else cls($('v_age'),d.age<2000?'ok':d.age<15000?'warn':'bad',(d.age/1000).toFixed(1)+' <small>s</small>');
+  cls($('v_gaps'),d.gaps==0?'ok':'warn',d.gaps);
+  $('v_heap').textContent=Math.round(d.heap/1024)+' Ko ('+Math.round(d.minheap/1024)+' Ko)';
+  const s=d.up_s,hh=Math.floor(s/3600),mm=Math.floor(s%3600/60);$('v_up').textContent=(hh?hh+' h ':'')+mm+' min';
+  spark($('c_rssi'),d.rs.map(function(v){return v<=-127?null:v;}),-95,-30,false);
+  spark($('c_lat'),d.lat.map(function(v){return v<0?null:v;}),0,Math.max(100,d.max),true);
+}
+function poll(){
+  if(!running)return;
+  fetch('/diag-data',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){draw(d);timer=setTimeout(poll,2000);}).catch(function(){timer=setTimeout(poll,3000);});
+}
+function startDiag(){
+  if(running)return;running=true;
+  fetch('/diag-start',{method:'POST'}).then(function(){setTimeout(poll,500);}).catch(function(){msgLocal(tr('save_err'),false);});
+  setBadge();
+}
+function stopDiag(beacon){
+  if(!running)return;running=false;clearTimeout(timer);
+  if(beacon){try{navigator.sendBeacon('/diag-stop',new Blob([''],{type:'text/plain'}));}catch(e){}}
+  else fetch('/diag-stop',{method:'POST'}).catch(function(){});
+  setBadge();
+}
+function toggleDiag(){wantRun=!wantRun;if(wantRun)startDiag();else stopDiag(false);setBadge();}
+function resumeDmd(){
+  wantRun=false;stopDiag(false);
+  setTimeout(function(){fetch('/dmd-resume',{method:'POST'}).then(function(){msgLocal(tr('resumed'),true);}).catch(function(){msgLocal(tr('save_err'),false);});},700);
+}
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopDiag(true);else if(wantRun)startDiag();});
+window.addEventListener('pagehide',function(){stopDiag(true);});
+fetch('/lang').then(function(r){return r.json();}).then(function(d){applyLang(d.language);}).catch(function(){applyLang();}).finally(function(){hidePageLoadingOverlay();startDiag();});
 </script>
 <script src="/native.js"></script>
 </body>
@@ -6694,6 +6869,10 @@ static void handleOtaStart()
 // v388 -- battement des pages ouvertes (20 s) et annonce de depart (pagehide : croix, fermeture du navigateur) : voir webDmdWatchdog() dans RecalBox_DMD.ino
 static void handleDmdHb() { webDmdTouch(); webServer->send(200, "text/plain", "OK"); }
 static void handleDmdLeave() { webDmdLeaveSoon(10000UL); webServer->send(200, "text/plain", "OK"); }
+// v391 -- mode diagnostic (page /config/diag) : /diag-data = mesures (sert aussi de signe de vie : 8 s sans appel = le DMD quitte le mode), /diag-start et /diag-stop = demande consommee dans loop().
+static void handleDiagData() { webDmdTouch(); g_diagWebSeenMs = millis(); webServer->sendHeader("Cache-Control", "no-store"); webServer->send(200, "application/json", diagJson()); }
+static void handleDiagStart() { webDmdTouch(); g_diagWebSeenMs = millis(); if (!g_diagActive) g_diagWebReq = 1; webServer->send(200, "text/plain", "OK"); }
+static void handleDiagStop() { if (g_diagActive) g_diagWebReq = 2; else g_diagWebReq = 0; webServer->send(200, "text/plain", "OK"); }
 
 static void handleDmdResume()
 {
@@ -7273,6 +7452,12 @@ static void handleWebConfigEventsPage()   // v92
   sendGzipHtml(WEB_CONFIG_EVENTS_HTML_GZ, WEB_CONFIG_EVENTS_HTML_GZ_LEN);
 }
 
+static void handleWebConfigDiagPage()    // v391
+{
+  triggerWebConfigModeSoft("WEB DMD CONFIG");
+  sendGzipHtml(WEB_CONFIG_DIAG_HTML_GZ, WEB_CONFIG_DIAG_HTML_GZ_LEN);
+}
+
 static void handleWebConfigPlacePage()   // v91
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
@@ -7479,6 +7664,10 @@ void setupWebConfig()
   webServer->on("/dmd-resume", HTTP_POST, handleDmdResume);
   webServer->on("/dmd-hb", HTTP_POST, handleDmdHb);
   webServer->on("/dmd-leave", HTTP_POST, handleDmdLeave);
+  webServer->on("/config/diag", handleWebConfigDiagPage);   // v391
+  webServer->on("/diag-data", HTTP_GET, handleDiagData);
+  webServer->on("/diag-start", HTTP_POST, handleDiagStart);
+  webServer->on("/diag-stop", HTTP_POST, handleDiagStop);
   webServer->on("/ota/start", HTTP_POST, handleOtaStart);   // v71
   webServer->on("/dmd-open", HTTP_POST, handleDmdOpen);
   webServer->on("/set-brightness", HTTP_POST, handleWebConfigSetBrightness);
