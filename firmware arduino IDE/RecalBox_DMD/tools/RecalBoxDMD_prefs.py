@@ -1,7 +1,17 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v10
+# Version actuelle : v11
+#
+# v11 - 2026-10-26 - safe-modify - Version INSTALLEE (Setup -> Program Files) :
+#      le fichier de preferences etait cherche a cote de l'exe, dossier non
+#      modifiable par un utilisateur normal ; _save_raw() avalait l'erreur,
+#      donc AUCUNE preference (langue, theme, IP Recalbox, image de secours)
+#      n'etait jamais enregistree. Maintenant : fichier a cote de l'exe s'il
+#      existe et reste modifiable, ou si le dossier est modifiable (portable,
+#      comportement inchange) ; sinon %APPDATA%\RecalBoxDMD\ (reprise du
+#      contenu de l'ancien fichier en lecture seule). Un echec d'ecriture est
+#      affiche (stderr) au lieu d'etre ignore.
 #
 # v10 - 2026-09-06 - safe-modify - Demande utilisateur : la langue par
 #      defaut de l'appli doit etre celle du systeme Windows au tout
@@ -74,7 +84,42 @@ if getattr(sys, "frozen", False):
 else:
     _BASE_DIR = Path(__file__).parent
 
-PREFS_FILE = _BASE_DIR / "RecalBoxDMD_prefs.json"
+_PREFS_NAME = "RecalBoxDMD_prefs.json"
+
+
+def _dir_writable(folder: Path) -> bool:
+    """Vrai si on peut creer un fichier dans `folder` (Program Files : faux pour un utilisateur normal)."""
+    import tempfile
+
+    try:
+        with tempfile.TemporaryFile(dir=str(folder)):
+            pass
+        return True
+    except Exception:
+        return False
+
+
+def _resolve_prefs_file() -> Path:
+    """Emplacement du fichier de preferences : a cote de l'exe si possible (portable), sinon %APPDATA%\\RecalBoxDMD."""
+    import os
+
+    local = _BASE_DIR / _PREFS_NAME
+    appdata = Path(os.environ.get("APPDATA") or Path.home()) / "RecalBoxDMD" / _PREFS_NAME
+    if local.exists() and os.access(str(local), os.W_OK):
+        return local
+    if not local.exists() and not appdata.exists() and _dir_writable(_BASE_DIR):
+        return local
+    # Dossier de l'exe non modifiable (version installee) : dossier utilisateur ; on reprend l'ancien fichier s'il existe
+    try:
+        appdata.parent.mkdir(parents=True, exist_ok=True)
+        if local.exists() and not appdata.exists():
+            appdata.write_bytes(local.read_bytes())
+    except Exception as e:
+        print(f"[prefs] dossier des preferences inutilisable ({appdata.parent}) : {e}", file=sys.stderr)
+    return appdata
+
+
+PREFS_FILE = _resolve_prefs_file()
 
 # Valeurs par défaut
 _DEFAULTS = {
@@ -107,8 +152,8 @@ def _save_raw(data: dict) -> None:
             json.dumps(data, indent=2, ensure_ascii=False),
             encoding="utf-8",
         )
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[prefs] ecriture impossible ({PREFS_FILE}) : {e}", file=sys.stderr)
 
 
 # ── API publique ──────────────────────────────────────────────────────────────

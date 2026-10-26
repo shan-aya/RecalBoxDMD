@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v134
 #
+# v136 - 2026-10-26 - safe-modify - PREFERENCES DE LA VERSION INSTALLEE : le Setup installe dans Program Files, dossier non modifiable par un utilisateur normal ; RecalBoxDMD_prefs.json (a cote de l'exe) n'y etait jamais cree et l'erreur etait avalee -> aucune preference (langue, theme, IP Recalbox, image de secours) n'etait retenue. RecalBoxDMD_prefs.py v11 : repli sur %APPDATA%\RecalBoxDMD\ quand le dossier de l'exe n'est pas modifiable (version portable inchangee), reprise de l'ancien fichier, erreur d'ecriture affichee.
 # v135 - 2026-10-26 - safe-modify - IMAGE DE SECOURS (default.raw565) : le choix d'une image fournie (ex. default_rgbdual2) n'etait pas retenu au lancement suivant. Cause : le chemin absolu enregistre dans les preferences pointait vers le dossier temporaire de l'exe portable (%TEMP%\_MEIxxxxxx, different a chaque lancement) -> « introuvable », rien n'etait ecrit et l'ancien logo Recalbox + fantomes restait. Correctif : image fournie enregistree sous la forme « bundled:<nom> » (resolue dans les assets courants) ; anciens chemins morts retrouves par leur nom ; images importees copiees dans %APPDATA%\RecalBoxDMD\default_images (durable) et listees dans la galerie ; image enregistree introuvable -> repli explicite sur default_RB.png (journal).
 # v134 - 2026-10-26 - safe-modify - ONGLET PLAYLIST : popup « Suppression terminée » (resultat VERIFIE sur la carte : dossiers restants, ou message d'echec detaille) apres « Supprimer » des dossiers/fichiers de gifs/ ; journal (onglet Logs + fichier) de chaque action de l'onglet : carte choisie, dossier PC choisi/trouve/retenu, copie, suppression (demande, annulation, par dossier, echecs), playlist construite/supprimee, cache regenere. Non publie.
 #
@@ -1432,7 +1433,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "13579"
+TOOLKIT_RELEASE_VERSION = "13680"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
