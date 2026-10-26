@@ -1,3 +1,4 @@
+// v390 - 2026-10-26 - safe-modify - DIAGNOSTIC Wi-Fi / LIAISON RECALBOX sur le DMD : nouvelle action de bouton 12 (page Bouton, FR/EN/ES) ET appui court sur BOOT (GPIO0, actif meme sans bouton physique, arme apres 1 s a l'etat haut) : page 1 RSSI + qualite + canal, page 2 4 PING/PONG vers la Recalbox (recus + latence moyenne), page 3 perte / latence max / coupures UDP depuis le boot. Compteurs g_pongCount et g_udpGapCount. FW_VERSION_NUM 389 -> 390. Test.
 // v389 - 2026-10-25 - safe-modify - PAGE REGLAGES : section « Veille Recalbox » - libelles precises : case decochee = playlist + widgets/horloge (FR/EN/ES). Aucun changement de comportement. FW_VERSION_NUM 388 -> 389. Test.
 // ============================================
 // safe-modify — Historique des modifications
@@ -5737,6 +5738,8 @@ int g_udpGapProbeCount = 0;
 const unsigned long UDP_PING_INTERVAL_MS = 15000UL;
 unsigned long g_lastPingSentMs = 0;    // millis() du dernier PING envoye
 unsigned long g_lastPongSeenMs = 0;    // millis() du dernier PONG recu
+volatile unsigned long g_pongCount = 0;   // v390 -- PONG recus depuis le boot (ecran de diagnostic : un PONG par ping, perte mesurable)
+unsigned long g_udpGapCount = 0;          // v390 -- coupures de reception UDP detectees depuis le boot ([UDPGAP] debut)
 // v10 (2026-09-14) -- BUG REEL corrige (retour utilisateur en direct :
 // "RecalBox connecte" affiche alors que RB1 est eteinte). L'ecran
 // "RecalBox connectee" se posait jusqu'ici des que le WIFI se reconnectait
@@ -10301,7 +10304,7 @@ void handleUdpCommand()
     // CMD=, consommee ICI, jamais retenue comme "le" paquet du drain.
     if (strcmp(scratch, "PONG") == 0)
     {
-      g_lastPongSeenMs = g_lastUdpSeenMs; g_rbProbing = false;
+      g_lastPongSeenMs = g_lastUdpSeenMs; g_rbProbing = false; g_pongCount++;
       // v186 -- mesure serial uniquement (pas d'affichage), pour chiffrer
       // duree/frequence reelles des coupures applicatives avant de decider
       // d'un rattrapage d'etat a la reconnexion (voir DECISIONS.md).
@@ -11792,7 +11795,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 389
+#define FW_VERSION_NUM 390
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -15593,12 +15596,68 @@ static void btnShowInfoScreen()
   }
 }
 
+// v390 -- DIAGNOSTIC Wi-Fi / LIAISON RECALBOX (action 12 du bouton et appui court sur BOOT, GPIO0). 3 pages de 4 s, bloquant comme l'ecran
+// d'information ; un appui sur BOOT (ou sur le bouton physique) l'interrompt. Page 1 : RSSI + qualite + canal. Page 2 : 4 PING / PONG vers
+// la Recalbox active (le PONG est consomme par la tache UDP, g_pongCount) -> pongs recus et latence moyenne. Page 3 : perte, latence max, coupures UDP.
+static bool btnDiagPressed() { return digitalRead(0) == LOW || (btnEnabled && digitalRead(btnPin) == LOW); }
+static bool btnDiagPage(const String &l1, const String &l2, uint16_t col)
+{
+  showMessage(l1, l2, col);
+  unsigned long t0 = millis();
+  while (millis() - t0 < 4000)
+  {
+    delay(30);
+    if (btnDiagPressed()) { while (btnDiagPressed()) delay(10); return false; }
+  }
+  return true;
+}
+static void btnShowDiagScreen()
+{
+  if (!display) return;
+  const uint16_t GREEN = 0x07E0, YEL = 0xFFE0, RED = 0xF800, CYAN = 0x07FF;
+  Serial.println("[DIAG-WIFI] ecran de diagnostic");
+  // --- page 1 : signal Wi-Fi
+  if (WiFi.status() != WL_CONNECTED)
+  {
+    if (!btnDiagPage("WIFI NON CONNECTE", "PAS DE SIGNAL", RED)) return;
+    return;   // sans Wi-Fi, la liaison Recalbox n'a pas de sens
+  }
+  const int rssi = WiFi.RSSI();
+  const char *ql = rssi >= -55 ? "EXCELLENT" : rssi >= -67 ? "BON" : rssi >= -75 ? "MOYEN" : rssi >= -82 ? "FAIBLE" : "TRES FAIBLE";
+  const uint16_t qc = rssi >= -67 ? GREEN : rssi >= -75 ? YEL : RED;
+  if (!btnDiagPage("WIFI " + String(rssi) + " dBm", String(ql) + " CH" + String(WiFi.channel()), qc)) return;
+  // --- liaison Recalbox : 4 PING espaces de 300 ms, reponse attendue 600 ms
+  if (recalboxIP.length() == 0) { btnDiagPage("RECALBOX", "IP INCONNUE", RED); return; }
+  showMessage("RECALBOX " + recalboxIP, "TEST EN COURS...", CYAN);
+  const int N = 4;
+  int got = 0; unsigned long sum = 0, mx = 0;
+  for (int i = 0; i < N; i++)
+  {
+    const unsigned long c0 = g_pongCount, t0 = millis();
+    sendUdpPing();
+    while (g_pongCount == c0 && millis() - t0 < 600) delay(5);
+    if (g_pongCount != c0) { const unsigned long dt = millis() - t0; got++; sum += dt; if (dt > mx) mx = dt; }
+    if (btnDiagPressed()) { while (btnDiagPressed()) delay(10); return; }
+    const unsigned long wait = (millis() - t0 < 300) ? 300 - (millis() - t0) : 0;
+    delay(wait);
+  }
+  const unsigned long avg = got ? sum / got : 0;
+  const int lossPct = (N - got) * 100 / N;
+  const uint16_t lc = (got == N && avg < 80) ? GREEN : (got >= N - 1 && avg < 200) ? YEL : RED;
+  Serial.println("[DIAG-WIFI] rssi=" + String(rssi) + " ch=" + String(WiFi.channel()) + " pong=" + String(got) + "/" + String(N)
+                 + " avg=" + String(avg) + "ms max=" + String(mx) + "ms gaps=" + String(g_udpGapCount));
+  if (got == 0) { if (!btnDiagPage("RB " + recalboxIP, "AUCUNE REPONSE", RED)) return; }
+  else if (!btnDiagPage("RB " + recalboxIP, String(got) + "/" + String(N) + " PONG " + String(avg) + "ms", lc)) return;
+  // --- page 3 : perte, pire latence, coupures UDP depuis le demarrage
+  btnDiagPage("PERTE " + String(lossPct) + "% MAX " + String(mx) + "ms", "COUPURES UDP: " + String(g_udpGapCount), lc);
+}
+
 static void btnRunAction(int a)
 {
   if (a <= 0) return;
   Serial.println("[BTN] action " + String(a));
   // Mode Recalbox natif : l'ecran appartient a EmulationStation, seules les actions de maintenance s'appliquent.
-  const bool maint = (a == 7 || a == 9 || a == 10 || a == 6 || a == 4 || a == 5);
+  const bool maint = (a == 7 || a == 9 || a == 10 || a == 6 || a == 4 || a == 5 || a == 12);
   if (recalboxNativeMode && !maint) { Serial.println("[BTN] ignore (mode natif)"); return; }
   switch (a)
   {
@@ -15637,6 +15696,11 @@ static void btnRunAction(int a)
       btnShowInfoScreen();
       if (!g_sdOpInProgress && !recalboxNativeMode) requestNextGif = true;
       break;
+    case 12:  // v390 : diagnostic Wi-Fi / liaison Recalbox
+      if (g_sdOpInProgress) break;
+      btnShowDiagScreen();
+      if (!recalboxNativeMode) requestNextGif = true;
+      break;
     case 7:   // URL de la page de config
       btnPostCmd(MqttCommand::CMD_SHOW_CONFIG);
       break;
@@ -15650,6 +15714,29 @@ static void btnRunAction(int a)
       g_rtcBtnRestartMagic = 0xB77B0001UL; g_rtcBtnRestartUpMs = millis();   // v359 : lu au demarrage suivant (coupe-boucle)
       btnPostCmd(MqttCommand::CMD_REBOOT);
       break;
+  }
+}
+
+// v390 -- BOOT (GPIO0) : appui court = ecran de diagnostic, quel que soit BTN_ENABLED. Meme garde que le bouton physique (v333) : pris en
+// compte apres 1 s CONTINUE a l'etat haut, anti-rebond 30 ms, appui court = < 1 s (un appui long ne fait rien, la broche sert aussi au flashage).
+static void pollBootButton()
+{
+  if (btnEnabled && btnPin == 0) return;   // BOOT deja pris par le bouton physique configure
+  static bool s_init = false, s_armed = false, s_down = false;
+  static unsigned long s_highSince = 0, s_downAt = 0, s_rawSince = 0;
+  static bool s_raw = false;
+  if (!s_init) { pinMode(0, INPUT_PULLUP); s_init = true; }
+  const unsigned long now = millis();
+  const bool low = (digitalRead(0) == LOW);
+  if (!low) { if (s_highSince == 0) s_highSince = now; if (!s_armed && now - s_highSince >= 1000) s_armed = true; }
+  else s_highSince = 0;
+  if (!s_armed) return;
+  if (low != s_raw) { s_raw = low; s_rawSince = now; }
+  if (low != s_down && now - s_rawSince >= 30)
+  {
+    s_down = low;
+    if (low) s_downAt = now;
+    else if (now - s_downAt < 1000UL && !g_sdOpInProgress) btnRunAction(12);
   }
 }
 
@@ -16022,7 +16109,7 @@ void loop()
     if (WiFi.status() == WL_CONNECTED && g_udpGapStartMs == 0
         && g_lastUdpSeenMs != 0 && (nowMsPing - g_lastUdpSeenMs) >= UDP_PING_INTERVAL_MS)
     {
-      g_udpGapStartMs = g_lastUdpSeenMs;
+      g_udpGapStartMs = g_lastUdpSeenMs; g_udpGapCount++;
       // v192 -- psmode releve ICI (debut de coupure) -- voir commentaire
       // complet pres du releve jumeau en fin de coupure.
       wifi_ps_type_t psModeStart;
@@ -16130,6 +16217,7 @@ void loop()
   playlistGenStep();
   handleWebConfig(); maintainWiFi(); maintainApRecovery();
   pollPhysicalButton();   // v265 -- bouton physique (sortie immediate si desactive)
+  pollBootButton();       // v390 -- BOOT (GPIO0) : appui court = diagnostic Wi-Fi / Recalbox
   brightSchedTick();      // v357 -- planificateur de luminosite (sortie immediate si desactive)
   decoStatsService();     // v281 -- ecriture differee des statistiques (jamais pendant une partie)
   // Alerte "No wifi, No Recalbox" (2026-08-05, demande utilisateur) --
