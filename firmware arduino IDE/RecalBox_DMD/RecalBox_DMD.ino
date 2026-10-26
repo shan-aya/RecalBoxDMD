@@ -15628,7 +15628,7 @@ static void btnShowDiagScreen()
   if (!btnDiagPage("WIFI " + String(rssi) + " dBm", String(ql) + " CH" + String(WiFi.channel()), qc)) return;
   // --- liaison Recalbox : 4 PING espaces de 300 ms, reponse attendue 600 ms
   if (recalboxIP.length() == 0) { btnDiagPage("RECALBOX", "IP INCONNUE", RED); return; }
-  showMessage("RECALBOX " + recalboxIP, "TEST EN COURS...", CYAN);
+  showMessage("TEST RECALBOX...", recalboxIP, CYAN);
   const int N = 4;
   int got = 0; unsigned long sum = 0, mx = 0;
   for (int i = 0; i < N; i++)
