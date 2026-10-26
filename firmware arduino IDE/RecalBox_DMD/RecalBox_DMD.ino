@@ -1,4 +1,10 @@
+// v396 - 2026-10-26 - safe-modify - PUBLICATION GROUPEE : fusion de dev/diag-wifi-screen (mode diagnostic Wi-Fi / Recalbox v390-v393, connexion au meilleur point d'acces v394) et de l'image de secours par Wi-Fi (v395). Aucun autre changement de code. FW_VERSION_NUM 395 / 394 -> 396 (numero commun ; demon Raspberry Pi 3.70). Test.
 // v395 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI : POST /upload?dir=_defaults&kind=defimg (web_config.h, uploadIsDef) remplace /systems/_defaults/default.raw565 (8192 octets exactement, ecrit en .tmp puis renomme : un envoi interrompu laisse l'ancienne image) et recharge le cache RAM (defaultRaw565Invalidate) ; utilise par le toolkit (galerie « Image de secours »), meme route sur le demon Raspberry Pi 3.69. FW_VERSION_NUM 389 -> 395 (391-394 reserves au mode diagnostic Wi-Fi, branche dev/diag-wifi-screen). Test.
+// v394 - 2026-10-26 - safe-modify - TEST (branche dev/wifi-best-ap) : connexion Wi-Fi sur le point d acces au MEILLEUR SIGNAL (setScanMethod WIFI_ALL_CHANNEL_SCAN + setSortMethod BY_SIGNAL avant WiFi.begin ; defaut du coeur = WIFI_FAST_SCAN = premier SSID trouve) ; la ligne [WIFI] connected indique desormais le BSSID, le RSSI et le canal. Cout : 1 a 2 s de scan a chaque connexion. FW_VERSION_NUM 393 -> 394. Test.
+// v393 - 2026-10-26 - safe-modify - DIAGNOSTIC : journal Wi-Fi (compteur de deconnexions + derniere raison wifi_err_reason_t, 8 derniers evenements connexion / deconnexion avec BSSID du point d acces, callbacks WiFi.onEvent sans String), 4e page de la dalle « RECONNEXIONS », JSON /diag-data (disc, dr, da, ev), page web /config/diag : historique des evenements, raisons expliquees (FR/EN/ES) et rapport texte (copier / telecharger). FW_VERSION_NUM 392 -> 393. Test.
+// v392 - 2026-10-26 - safe-modify - BUG REEL corrige (mode diagnostic) : les PING du diagnostic restaient sans reponse (perte 100 %, PONG traites 31 s plus tard a la sortie) car la reception UDP ne se fait que dans loop() (udpListenerTask desactivee depuis v181) et loop() est tenu par le diagnostic ; diagPollUdp() = handleUdpCommand() (seuil de tas 7000, espace de 10 a 75 ms) dans les boucles du diagnostic ; latence lue a l'heure d'arrivee reelle du PONG. FW_VERSION_NUM 391 -> 392. Test.
+// v391 - 2026-10-26 - safe-modify - MODE DIAGNOSTIC refondu : mesure glissante (1 PING + RSSI par seconde, fenetre de 20) partagee entre la dalle (3 pages) et la nouvelle PAGE WEB /config/diag (valeurs mesurees, courbes, aide a la lecture FR/EN/ES). Demarre / s'arrete depuis la page (onglet masque, page quittee, navigateur ferme ou 8 s sans signe de vie = sortie du mode). Routes GET /diag-data, POST /diag-start, POST /diag-stop. FW_VERSION_NUM 390 -> 391. Test.
+// v390 - 2026-10-26 - safe-modify - DIAGNOSTIC Wi-Fi / LIAISON RECALBOX sur le DMD : nouvelle action de bouton 12 (page Bouton, FR/EN/ES) ET appui court sur BOOT (GPIO0, actif meme sans bouton physique, arme apres 1 s a l'etat haut) : page 1 RSSI + qualite + canal, page 2 4 PING/PONG vers la Recalbox (recus + latence moyenne), page 3 perte / latence max / coupures UDP depuis le boot. Le diagnostic tourne en boucle jusqu'a un nouvel appui. BUG PREEXISTANT corrige : « Reprendre DMD » apres un boot en mode config laissait un ecran noir (index playlist jamais charge, gifCount=0) -> playlistLoadIndexLate(). Compteurs g_pongCount et g_udpGapCount. FW_VERSION_NUM 389 -> 390. Test.
 // v389 - 2026-10-25 - safe-modify - PAGE REGLAGES : section « Veille Recalbox » - libelles precises : case decochee = playlist + widgets/horloge (FR/EN/ES). Aucun changement de comportement. FW_VERSION_NUM 388 -> 389. Test.
 // ============================================
 // safe-modify — Historique des modifications
@@ -4137,6 +4143,7 @@ typedef uint8_t BitOrder; // Workaround: Adafruit_BusIO attend BitOrder (AVR) ma
 // des API ESP-IDF de bas niveau, deja liees dans le core arduino-esp32
 // (WiFi.h les utilise en interne) -- accessibles directement depuis un
 // sketch sans changement de core.
+#include "diag_calc.h"   // v391
 #include "esp_wifi.h"
 #include <ESPmDNS.h>
 #include <PubSubClient.h>
@@ -5738,6 +5745,18 @@ int g_udpGapProbeCount = 0;
 const unsigned long UDP_PING_INTERVAL_MS = 15000UL;
 unsigned long g_lastPingSentMs = 0;    // millis() du dernier PING envoye
 unsigned long g_lastPongSeenMs = 0;    // millis() du dernier PONG recu
+volatile unsigned long g_pongCount = 0;   // v390 -- PONG recus depuis le boot (ecran de diagnostic : un PONG par ping, perte mesurable)
+unsigned long g_udpGapCount = 0;
+// v393 -- journal Wi-Fi du diagnostic : compteur de deconnexions, derniere raison (wifi_err_reason_t), 8 derniers evenements (D = deconnexion + raison, C = connexion + BSSID du point d acces). Ecrit par les callbacks d evenements Wi-Fi (leger, sans String).
+volatile uint32_t g_wifiDiscCount = 0; volatile uint8_t g_wifiDiscReason = 0; volatile uint32_t g_wifiDiscAtS = 0;
+#define WLOG_N 8
+uint8_t g_wlogType[WLOG_N]; uint8_t g_wlogData[WLOG_N][6]; uint32_t g_wlogAt[WLOG_N]; volatile uint8_t g_wlogN = 0, g_wlogHead = 0;
+void wlogAdd(char type, const uint8_t *data6)
+{
+  const uint8_t h = g_wlogHead;
+  g_wlogType[h] = (uint8_t)type; memcpy(g_wlogData[h], data6, 6); g_wlogAt[h] = millis() / 1000UL;
+  g_wlogHead = (h + 1) % WLOG_N; if (g_wlogN < WLOG_N) g_wlogN++;
+}          // v390 -- coupures de reception UDP detectees depuis le boot ([UDPGAP] debut)
 // v10 (2026-09-14) -- BUG REEL corrige (retour utilisateur en direct :
 // "RecalBox connecte" affiche alors que RB1 est eteinte). L'ecran
 // "RecalBox connectee" se posait jusqu'ici des que le WIFI se reconnectait
@@ -7698,6 +7717,23 @@ void openNextGif()
   currentMode=MODE_PLAYLIST;
 }
 
+// v390 -- BUG PREEXISTANT corrige (constate sur DMD1, first_boot=1 residuel) : un boot qui entre en mode web config (needWebConfigMode : first_boot, ou playlist / widgets absents) saute le chargement
+// de l'index playlist (goto start_mqtt_task) ; gifCount restait a 0 et « Reprendre DMD » (resumePlaylist) laissait un ECRAN NOIR sans jamais ouvrir de GIF. Charge ici, au besoin, l'index DEJA a jour
+// sur la carte (meme lecture que le boot « reboot cible mode config »). Index perime (signature differente) : pas de reconstruction ici (lourde, tas faible dans le gestionnaire web) ; gifCount reste a 0
+// et un redemarrage normal reconstruit le cache.
+static void playlistLoadIndexLate()
+{
+  const uint32_t curSig = computeFileHash(playlistSourcePath);
+  if (!curSig || curSig != readSavedSignature()) { Serial.println("[PLAYLIST] index absent ou perime : pas de chargement tardif (redemarrer reconstruira le cache)"); return; }
+  if (idxFileHandle) idxFileHandle.close();
+  idxFileHandle = SD.open(playlistIdxPath, FILE_READ);
+  if (!idxFileHandle) { Serial.println("[PLAYLIST] chargement tardif : index illisible"); return; }
+  const size_t idxSize = idxFileHandle.size();
+  gifCount = (idxSize >= 4) ? (int)(idxSize / 4) : 0;
+  if (!playlistRandom) { if (seqPlaylistFile) seqPlaylistFile.close(); seqPlaylistFile = SD.open(playlistCachePath, FILE_READ); playIndex = 0; }
+  Serial.println("[PLAYLIST] index charge tardivement gifCount=" + String(gifCount));
+}
+
 void resumePlaylist()
 {
   // v85 (2026-08-17) -- BUG REEL confirme sur materiel : plusieurs sites
@@ -7721,6 +7757,7 @@ void resumePlaylist()
   if(nextGifFile){nextGifFile.close();nextGifFile=File();}
   nextGifPath=""; freeBigramAll();
   displayedMaskSysName="";
+  if(gifCount==0 && !decoWidgetsOnly && playlistName.length()>0) playlistLoadIndexLate();   // v390 : boot passe en mode config (first_boot=1...) = index jamais charge
   if(gifCount>0 && !decoWidgetsOnly){currentMode=MODE_PLAYLIST;openNextGif();}   // v299 : widgets seuls = pas de GIF, MODE_BLACK + boucle des widgets (voir loop())
   else{currentMode=MODE_BLACK;display->clearScreen();}
 }
@@ -10308,7 +10345,7 @@ void handleUdpCommand()
     // CMD=, consommee ICI, jamais retenue comme "le" paquet du drain.
     if (strcmp(scratch, "PONG") == 0)
     {
-      g_lastPongSeenMs = g_lastUdpSeenMs; g_rbProbing = false;
+      g_lastPongSeenMs = g_lastUdpSeenMs; g_rbProbing = false; g_pongCount++;
       // v186 -- mesure serial uniquement (pas d'affichage), pour chiffrer
       // duree/frequence reelles des coupures applicatives avant de decider
       // d'un rattrapage d'etat a la reconnexion (voir DECISIONS.md).
@@ -11346,6 +11383,8 @@ void setupWiFiFromConfig()
   // (deja en place, appelee a chaque loop(), cooldown 5s, reapplique
   // l'IP fixe) reste desormais la SEULE source de reconnexion.
   WiFi.mode(WIFI_STA);WiFi.setSleep(false);WiFi.setAutoReconnect(false);
+  // v394 (TEST) -- le coeur Arduino est en WIFI_FAST_SCAN par defaut : le DMD rejoignait le PREMIER point d acces qui repond, parfois le plus eloigne (-75 dBm au lieu de -52, puis plus aucun paquet recu). Scan de tous les canaux, tri par signal.
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN); WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
   // v135 -- diagnostic ajoute (proposition utilisateur, etudiee et validee :
   // "separer strictement la recuperation MQTT de la recuperation WiFi...
   // ajouter un diagnostic minimal mais decisif : raison de deconnexion WiFi
@@ -11362,6 +11401,14 @@ void setupWiFiFromConfig()
     },
     ARDUINO_EVENT_WIFI_STA_DISCONNECTED
   );
+  { // v393 -- journal du diagnostic (une seule inscription meme si setupWiFiFromConfig() est rappelee)
+    static bool s_wlogReg = false;
+    if (!s_wlogReg) {
+      s_wlogReg = true;
+      WiFi.onEvent([](arduino_event_id_t e, arduino_event_info_t info) { uint8_t dd[6] = {0}; dd[0] = (uint8_t)info.wifi_sta_disconnected.reason; g_wifiDiscCount++; g_wifiDiscReason = dd[0]; g_wifiDiscAtS = millis() / 1000UL; wlogAdd('D', dd); }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+      WiFi.onEvent([](arduino_event_id_t e, arduino_event_info_t info) { wlogAdd('C', info.wifi_sta_connected.bssid); }, ARDUINO_EVENT_WIFI_STA_CONNECTED);
+    }
+  }
   if(!applyStaticIP()){if(showInfo)showWifiStatusScreen("WIFI","IP CFG ERR",display->color565(255,0,0));delay(1200);}
   if(showInfo)showWifiStatusScreen("WIFI","CONNECT",display->color565(0,180,255));
   // Plusieurs tentatives avant d'abandonner et de basculer en AP: sur un
@@ -11397,7 +11444,7 @@ void setupWiFiFromConfig()
     // v1 -- ecran de statut saute sur le boot cible mode vpinball, meme
     // raisonnement que setupBluetoothFromConfig() plus haut.
     if(showInfo && !g_bootForVpinball) showWifiStatusScreen("WIFI OK",fitLabel(ip,14),display->color565(0,255,0));
-    Serial.println("[WIFI] connected: "+ip);
+    Serial.println("[WIFI] connected: "+ip+" ap="+WiFi.BSSIDstr()+" rssi="+String(WiFi.RSSI())+" ch="+String(WiFi.channel()));
     // v1 -- piste UDP (voir TRANSPORT_PLAN_UDP.md) : ne depend PAS de
     // recalboxIP (contrairement au bloc mqttClient juste apres) -- le DMD se
     // contente d'ecouter, n'importe quelle source peut lui envoyer un
@@ -11799,7 +11846,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 395
+#define FW_VERSION_NUM 396
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -15600,12 +15647,200 @@ static void btnShowInfoScreen()
   }
 }
 
+// v391 -- MODE DIAGNOSTIC Wi-Fi / LIAISON RECALBOX. Declenche par l'action 12 du bouton, un appui court sur BOOT (GPIO0) ou la page web /config/diag.
+// Tourne en BOUCLE (loop() est tenu, handleWebConfig() est appele a chaque tour) jusqu'a : nouvel appui, /diag-stop (page web quittee, onglet masque),
+// ou 8 s sans /diag-data quand la page web l'a demande. Une mesure par seconde : RSSI + 1 PING vers la Recalbox active (PONG recu par la tache UDP,
+// g_pongCount). Fenetre glissante de DIAG_N mesures -> perte, latence min / moyenne / max, gigue ; partagee entre la dalle (3 pages de 4 s) et la page web.
+#define DIAG_N 20
+#define DIAG_LOST 0xFFFF   // PING sans PONG
+#define DIAG_NONE 0xFFFE   // pas de test (Wi-Fi absent ou IP Recalbox inconnue)
+volatile bool g_diagActive = false;          // le mode diagnostic occupe la dalle
+volatile uint8_t g_diagWebReq = 0;           // 1 = demarrage demande par la page web, 2 = arret (consomme dans loop())
+volatile unsigned long g_diagWebSeenMs = 0;  // dernier signe de vie de la page web
+static bool s_diagFromWeb = false;
+static uint16_t s_dLat[DIAG_N];
+static int8_t   s_dRssi[DIAG_N];
+static uint8_t  s_dN = 0, s_dHead = 0;
+static unsigned long s_dSent = 0, s_dGot = 0;
+
+
+static void diagReset() { s_dN = 0; s_dHead = 0; s_dSent = 0; s_dGot = 0; }
+static void diagPush(int rssi, int lat)   // lat : ms, -1 = perdu, -2 = pas de test
+{
+  s_dLat[s_dHead] = lat == -1 ? DIAG_LOST : lat == -2 ? DIAG_NONE : (uint16_t)(lat > 60000 ? 60000 : lat);
+  s_dRssi[s_dHead] = (int8_t)(rssi < -127 ? -127 : rssi > 0 ? 0 : rssi);
+  s_dHead = (s_dHead + 1) % DIAG_N; if (s_dN < DIAG_N) s_dN++;
+  if (lat != -2) s_dSent++;
+  if (lat >= 0) s_dGot++;
+}
+static int diagIdx(int i) { return (s_dHead - s_dN + i + 2 * DIAG_N) % DIAG_N; }   // i = 0 : la plus ancienne
+static DiagCalc diagCalc()
+{
+  DiagCalc c = {0, 0, 0, 0, 0, 0, 0, -1};
+  int tested = 0, prev = -1; long sum = 0, jsum = 0; int jn = 0; c.mn = 0x7FFF;
+  for (int i = 0; i < s_dN; i++)
+  {
+    const uint16_t v = s_dLat[diagIdx(i)];
+    if (v == DIAG_NONE) { c.last = -2; continue; }
+    tested++;
+    if (v == DIAG_LOST) { c.last = -1; prev = -1; continue; }
+    c.got++; sum += v; if (v < c.mn) c.mn = v; if (v > c.mx) c.mx = v; c.last = v;
+    if (prev >= 0) { jsum += (v > prev ? v - prev : prev - v); jn++; }
+    prev = v;
+  }
+  c.n = tested;
+  if (!c.got) c.mn = 0; else c.avg = (int)(sum / c.got);
+  c.lossPct = tested ? (tested - c.got) * 100 / tested : 0;
+  c.jit = jn ? (int)(jsum / jn) : 0;
+  return c;
+}
+// v392 -- BUG corrige : la reception UDP (PONG compris) ne se fait que depuis loop() (udpListenerTask est desactivee depuis v181) ; pendant le diagnostic loop() est tenu, donc les PONG
+// n'etaient traites qu'a la SORTIE (6 d'un coup, « latence=31528ms ») et la perte affichee etait de 100 %. On appelle donc handleUdpCommand() ici, comme les autres boucles d'attente
+// du firmware (seuil de tas UDP_POLL_IN_WAIT_MIN_HEAP, appels espaces : v172 avait reverte des appels « centaines de fois par seconde »).
+static void diagPollUdp() { if (ESP.getFreeHeap() >= UDP_POLL_IN_WAIT_MIN_HEAP) handleUdpCommand(); }
+static void diagTick()
+{
+  const bool up = (WiFi.status() == WL_CONNECTED);
+  const int rssi = up ? WiFi.RSSI() : -127;
+  int lat = -2;
+  if (up && recalboxIP.length() > 0)
+  {
+    const unsigned long c0 = g_pongCount, t0 = millis();
+    sendUdpPing();
+    while (g_pongCount == c0 && millis() - t0 < 800) { delay(10); diagPollUdp(); handleWebConfig(); }
+    // latence = heure d'ARRIVEE du paquet (g_lastPongSeenMs, posee a la lecture) et non l'heure ou cette boucle s'en apercoit
+    lat = (g_pongCount != c0) ? (int)(g_lastPongSeenMs >= t0 ? g_lastPongSeenMs - t0 : 0) : -1;
+  }
+  diagPush(rssi, lat);
+}
+static void diagJsonStr(String &o, const String &s)
+{
+  o += '"';
+  for (size_t i = 0; i < s.length(); i++) { const char ch = s[i]; if (ch == '"' || ch == '\\') { o += '\\'; o += ch; } else if ((uint8_t)ch >= 0x20) o += ch; }
+  o += '"';
+}
+// Etat complet pour GET /diag-data (appele depuis un gestionnaire HTTP, donc dans la meme tache que la boucle de mesure : aucun verrou).
+String diagJson()
+{
+  const DiagCalc c = diagCalc();
+  const bool up = (WiFi.status() == WL_CONNECTED);
+  String o; o.reserve(640);
+  o += "{\"on\":"; o += g_diagActive ? 1 : 0;
+  o += ",\"up\":"; o += up ? 1 : 0;
+  o += ",\"ssid\":"; diagJsonStr(o, up ? WiFi.SSID() : String(""));
+  o += ",\"bssid\":"; diagJsonStr(o, up ? WiFi.BSSIDstr() : String(""));
+  o += ",\"ch\":"; o += up ? WiFi.channel() : 0;
+  o += ",\"rssi\":"; o += up ? WiFi.RSSI() : -127;
+  o += ",\"ip\":"; diagJsonStr(o, up ? WiFi.localIP().toString() : String(""));
+  o += ",\"gw\":"; diagJsonStr(o, up ? WiFi.gatewayIP().toString() : String(""));
+  o += ",\"rb\":"; diagJsonStr(o, recalboxIP);
+  o += ",\"n\":"; o += c.n; o += ",\"got\":"; o += c.got; o += ",\"loss\":"; o += c.lossPct;
+  o += ",\"min\":"; o += c.mn; o += ",\"avg\":"; o += c.avg; o += ",\"max\":"; o += c.mx; o += ",\"jit\":"; o += c.jit;
+  o += ",\"age\":"; o += (g_lastUdpSeenMs > 0) ? (long)(millis() - g_lastUdpSeenMs) : -1L;
+  o += ",\"gaps\":"; o += (unsigned long)g_udpGapCount;
+  o += ",\"pongs\":"; o += (unsigned long)g_pongCount;
+  o += ",\"heap\":"; o += (unsigned long)ESP.getFreeHeap();
+  o += ",\"minheap\":"; o += (unsigned long)ESP.getMinFreeHeap();
+  o += ",\"up_s\":"; o += (unsigned long)(millis() / 1000UL);
+  o += ",\"disc\":"; o += (unsigned long)g_wifiDiscCount; o += ",\"dr\":"; o += (int)g_wifiDiscReason; o += ",\"da\":"; o += (unsigned long)g_wifiDiscAtS;
+  o += ",\"ev\":[";
+  for (int i = 0; i < g_wlogN; i++)
+  {
+    const int k = (g_wlogHead - 1 - i + 2 * WLOG_N) % WLOG_N;   // du plus recent au plus ancien
+    if (i) o += ','; o += "[\""; o += (char)g_wlogType[k]; o += "\","; o += (unsigned long)g_wlogAt[k]; o += ",\"";
+    if (g_wlogType[k] == 'D') o += (int)g_wlogData[k][0];
+    else { char mb[18]; snprintf(mb, sizeof(mb), "%02X:%02X:%02X:%02X:%02X:%02X", g_wlogData[k][0], g_wlogData[k][1], g_wlogData[k][2], g_wlogData[k][3], g_wlogData[k][4], g_wlogData[k][5]); o += mb; }
+    o += "\"]";
+  }
+  o += "],\"lat\":[";
+  for (int i = 0; i < s_dN; i++) { if (i) o += ','; const uint16_t v = s_dLat[diagIdx(i)]; o += (v == DIAG_LOST) ? -1 : (v == DIAG_NONE) ? -2 : (int)v; }
+  o += "],\"rs\":[";
+  for (int i = 0; i < s_dN; i++) { if (i) o += ','; o += (int)s_dRssi[diagIdx(i)]; }
+  o += "]}";
+  return o;
+}
+
+static const char *diagReasonShort(int r)
+{
+  switch (r) { case 0: return "AUCUNE"; case 1: return "NON PRECISEE"; case 2: return "AUTH EXPIREE"; case 3: return "AUTH QUITTEE"; case 4: return "ASSOC EXPIREE"; case 8: return "ASSOC QUITTEE"; case 15: return "4WAY TIMEOUT"; case 200: return "BALISE PERDUE"; case 201: return "AP INTROUVABLE"; case 202: return "AUTH ECHEC"; case 203: return "ASSOC ECHEC"; case 205: return "CONNEXION ECHEC"; default: return "AUTRE CODE"; }
+}
+static bool btnDiagPressed() { return digitalRead(0) == LOW || (btnEnabled && digitalRead(btnPin) == LOW); }
+static void btnShowDiagScreen()
+{
+  if (!display) return;
+  const uint16_t GREEN = 0x07E0, YEL = 0xFFE0, RED = 0xF800, CYAN = 0x07FF;
+  Serial.println(String("[DIAG-WIFI] mode diagnostic en boucle (") + (s_diagFromWeb ? "page web" : "bouton") + ")");
+  diagReset(); g_diagActive = true;
+  unsigned long lastTick = 0, pageAt = millis(); int page = 0; String shown1, shown2; uint16_t shownCol = 0;
+  for (;;)
+  {
+    handleWebConfig();
+    { static unsigned long s_lastPoll = 0; if (millis() - s_lastPoll >= 75UL) { s_lastPoll = millis(); diagPollUdp(); } }   // v392 : reception UDP (voir diagPollUdp)
+    if (btnDiagPressed()) { while (btnDiagPressed()) delay(10); break; }
+    if (g_diagWebReq == 2) { g_diagWebReq = 0; break; }
+    if (s_diagFromWeb && millis() - g_diagWebSeenMs > 8000UL) { Serial.println("[DIAG-WIFI] page web silencieuse > 8 s : sortie"); break; }
+    if (lastTick == 0 || millis() - lastTick >= 1000UL) { lastTick = millis(); diagTick(); }
+    if (millis() - pageAt >= 4000UL) { page = (page + 1) % 4; pageAt = millis(); }
+    String l1, l2; uint16_t col = CYAN;
+    const bool up = (WiFi.status() == WL_CONNECTED);
+    const DiagCalc c = diagCalc();
+    if (!up) { l1 = "WIFI NON CONNECTE"; l2 = "PAS DE SIGNAL"; col = RED; }
+    else
+    {
+      const int rssi = WiFi.RSSI();
+      const uint16_t qc = rssi >= -67 ? GREEN : rssi >= -75 ? YEL : RED;
+      const uint16_t lc = (c.n == 0) ? CYAN : (c.lossPct == 0 && c.avg < 80) ? GREEN : (c.lossPct <= 10 && c.avg < 200) ? YEL : RED;
+      if (page == 0)
+      {
+        const char *ql = rssi >= -55 ? "EXCELLENT" : rssi >= -67 ? "BON" : rssi >= -75 ? "MOYEN" : rssi >= -82 ? "FAIBLE" : "TRES FAIBLE";
+        l1 = "WIFI " + String(rssi) + " dBm"; l2 = String(ql) + " CH" + String(WiFi.channel()); col = qc;
+      }
+      else if (page != 3 && recalboxIP.length() == 0) { l1 = "RECALBOX"; l2 = "IP INCONNUE"; col = RED; }
+      else if (page != 3 && c.n == 0) { l1 = "TEST RECALBOX..."; l2 = recalboxIP; col = CYAN; }
+      else if (page == 3)
+      {
+        l1 = "RECONNEXIONS: " + String((unsigned long)g_wifiDiscCount);
+        l2 = g_wifiDiscCount == 0 ? String("AUCUNE DEPUIS BOOT") : String(diagReasonShort(g_wifiDiscReason)) + " " + String(g_wifiDiscReason);
+        col = g_wifiDiscCount == 0 ? GREEN : YEL;
+      }
+      else if (page == 1)
+      {
+        l1 = "RB " + recalboxIP;
+        l2 = c.got == 0 ? String("AUCUNE REPONSE") : String(c.got) + "/" + String(c.n) + " PONG " + String(c.avg) + "ms";
+        col = c.got == 0 ? RED : lc;
+      }
+      else
+      {
+        l1 = "PERTE " + String(c.lossPct) + "% MAX " + String(c.mx) + "ms";
+        l2 = "GIGUE " + String(c.jit) + "ms COUP " + String((unsigned long)g_udpGapCount); col = lc;
+      }
+    }
+    if (l1 != shown1 || l2 != shown2 || col != shownCol) { showMessage(l1, l2, col); shown1 = l1; shown2 = l2; shownCol = col; }
+    delay(20);
+  }
+  g_diagActive = false;
+  const DiagCalc c = diagCalc();
+  Serial.println("[DIAG-WIFI] sortie : rssi=" + String(WiFi.RSSI()) + " fenetre=" + String(c.got) + "/" + String(c.n) + " perte=" + String(c.lossPct) + "% min=" + String(c.mn)
+                 + " avg=" + String(c.avg) + " max=" + String(c.mx) + " gigue=" + String(c.jit) + " coupures=" + String((unsigned long)g_udpGapCount));
+}
+// Point d'entree commun : fromWeb = demande de la page /config/diag (l'ecran de config est alors deja a la dalle : on le redessine a la sortie).
+static void diagEnter(bool fromWeb)
+{
+  if (g_diagActive) return;
+  s_diagFromWeb = fromWeb;
+  if (fromWeb) g_diagWebSeenMs = millis();
+  btnShowDiagScreen();
+  if (fromWeb) { if (g_sdOpInProgress) webDmdForceRedraw(); }
+  else if (!recalboxNativeMode) requestNextGif = true;
+  s_diagFromWeb = false;
+}
+
 static void btnRunAction(int a)
 {
   if (a <= 0) return;
   Serial.println("[BTN] action " + String(a));
   // Mode Recalbox natif : l'ecran appartient a EmulationStation, seules les actions de maintenance s'appliquent.
-  const bool maint = (a == 7 || a == 9 || a == 10 || a == 6 || a == 4 || a == 5);
+  const bool maint = (a == 7 || a == 9 || a == 10 || a == 6 || a == 4 || a == 5 || a == 12);
   if (recalboxNativeMode && !maint) { Serial.println("[BTN] ignore (mode natif)"); return; }
   switch (a)
   {
@@ -15644,6 +15879,10 @@ static void btnRunAction(int a)
       btnShowInfoScreen();
       if (!g_sdOpInProgress && !recalboxNativeMode) requestNextGif = true;
       break;
+    case 12:  // v390 : diagnostic Wi-Fi / liaison Recalbox
+      if (g_sdOpInProgress) break;
+      diagEnter(false);
+      break;
     case 7:   // URL de la page de config
       btnPostCmd(MqttCommand::CMD_SHOW_CONFIG);
       break;
@@ -15657,6 +15896,29 @@ static void btnRunAction(int a)
       g_rtcBtnRestartMagic = 0xB77B0001UL; g_rtcBtnRestartUpMs = millis();   // v359 : lu au demarrage suivant (coupe-boucle)
       btnPostCmd(MqttCommand::CMD_REBOOT);
       break;
+  }
+}
+
+// v390 -- BOOT (GPIO0) : appui court = ecran de diagnostic, quel que soit BTN_ENABLED. Meme garde que le bouton physique (v333) : pris en
+// compte apres 1 s CONTINUE a l'etat haut, anti-rebond 30 ms, appui court = < 1 s (un appui long ne fait rien, la broche sert aussi au flashage).
+static void pollBootButton()
+{
+  if (btnEnabled && btnPin == 0) return;   // BOOT deja pris par le bouton physique configure
+  static bool s_init = false, s_armed = false, s_down = false;
+  static unsigned long s_highSince = 0, s_downAt = 0, s_rawSince = 0;
+  static bool s_raw = false;
+  if (!s_init) { pinMode(0, INPUT_PULLUP); s_init = true; }
+  const unsigned long now = millis();
+  const bool low = (digitalRead(0) == LOW);
+  if (!low) { if (s_highSince == 0) s_highSince = now; if (!s_armed && now - s_highSince >= 1000) s_armed = true; }
+  else s_highSince = 0;
+  if (!s_armed) return;
+  if (low != s_raw) { s_raw = low; s_rawSince = now; }
+  if (low != s_down && now - s_rawSince >= 30)
+  {
+    s_down = low;
+    if (low) s_downAt = now;
+    else if (now - s_downAt < 1000UL && !g_sdOpInProgress) btnRunAction(12);
   }
 }
 
@@ -16029,7 +16291,7 @@ void loop()
     if (WiFi.status() == WL_CONNECTED && g_udpGapStartMs == 0
         && g_lastUdpSeenMs != 0 && (nowMsPing - g_lastUdpSeenMs) >= UDP_PING_INTERVAL_MS)
     {
-      g_udpGapStartMs = g_lastUdpSeenMs;
+      g_udpGapStartMs = g_lastUdpSeenMs; g_udpGapCount++;
       // v192 -- psmode releve ICI (debut de coupure) -- voir commentaire
       // complet pres du releve jumeau en fin de coupure.
       wifi_ps_type_t psModeStart;
@@ -16137,6 +16399,8 @@ void loop()
   playlistGenStep();
   handleWebConfig(); maintainWiFi(); maintainApRecovery();
   pollPhysicalButton();   // v265 -- bouton physique (sortie immediate si desactive)
+  pollBootButton();       // v390 -- BOOT (GPIO0) : appui court = diagnostic Wi-Fi / Recalbox
+  if (g_diagWebReq == 1) { g_diagWebReq = 0; diagEnter(true); } else if (g_diagWebReq == 2) g_diagWebReq = 0;   // v391 : mode diagnostic demande / arrete par la page web
   brightSchedTick();      // v357 -- planificateur de luminosite (sortie immediate si desactive)
   decoStatsService();     // v281 -- ecriture differee des statistiques (jamais pendant une partie)
   // Alerte "No wifi, No Recalbox" (2026-08-05, demande utilisateur) --
