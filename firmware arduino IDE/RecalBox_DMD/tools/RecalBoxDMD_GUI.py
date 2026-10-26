@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v133
+# Version actuelle : v134
+#
+# v134 - 2026-10-26 - safe-modify - ONGLET PLAYLIST : popup « Suppression terminée » (resultat VERIFIE sur la carte : dossiers restants, ou message d'echec detaille) apres « Supprimer » des dossiers/fichiers de gifs/ ; journal (onglet Logs + fichier) de chaque action de l'onglet : carte choisie, dossier PC choisi/trouve/retenu, copie, suppression (demande, annulation, par dossier, echecs), playlist construite/supprimee, cache regenere. Non publie.
 #
 # v133 - 2026-10-25 - safe-modify - ONGLET PLAYLIST : bouton « Envoyer au Pi (Wi-Fi)... » (dossiers de GIF du PC -> gifs/ d'un Raspberry Pi par Wi-Fi ; Pi uniquement, l'ESP32 est refuse avec un message). Choix des dossiers comme « Ajouter un dossier PC... », confirmation, progression, resume ; noms convertis en ASCII (carte du Pi montee en iocharset=ascii). Non publie.
 #
@@ -1710,6 +1712,19 @@ UI_TRANSLATIONS = {
             "{renamed} renommé(s) (conflit de nom).\n{n_updated} playlist(s) mise(s) à jour automatiquement."
         ),
         "playlist_delete_gif_nothing_msg": "Cochez au moins un dossier ou un fichier à supprimer.",
+        "playlist_delete_gif_done_title": "Suppression terminée",
+        "playlist_delete_gif_done_msg_sd": (
+            "Suppression réussie (vérifiée sur la carte) : {nf} dossier(s) et {nfi} fichier(s) isolé(s), soit {ngif} GIF supprimé(s) de la carte SD.\n"
+            "Les playlists et le cache ont été mis à jour.\nDossiers restant dans gifs/ : {left}."
+        ),
+        "playlist_delete_gif_done_msg_temp": (
+            "Suppression réussie : {nf} dossier(s) et {nfi} fichier(s) isolé(s), soit {ngif} GIF retiré(s) du dossier temporaire.\n"
+            "Dossiers restants : {left}."
+        ),
+        "playlist_delete_gif_fail_msg": (
+            "Suppression incomplète : {bad} est toujours présent (fichier ouvert dans un autre programme ?).\n"
+            "Fermez-le puis recommencez. Détails dans l'onglet Logs."
+        ),
         "playlist_delete_gif_confirm_title_sd": "Confirmer la suppression",
         "playlist_delete_gif_confirm_msg_sd": (
             "Cette action supprime définitivement les dossiers/fichiers cochés de la carte SD, "
@@ -2319,6 +2334,19 @@ UI_TRANSLATIONS = {
             "{renamed} renamed (name conflict).\n{n_updated} playlist(s) automatically updated."
         ),
         "playlist_delete_gif_nothing_msg": "Check at least one folder or file to delete.",
+        "playlist_delete_gif_done_title": "Deletion complete",
+        "playlist_delete_gif_done_msg_sd": (
+            "Deletion successful (checked on the card): {nf} folder(s) and {nfi} single file(s), i.e. {ngif} GIF removed from the SD card.\n"
+            "Playlists and the cache were updated.\nFolders left in gifs/: {left}."
+        ),
+        "playlist_delete_gif_done_msg_temp": (
+            "Deletion successful: {nf} folder(s) and {nfi} single file(s), i.e. {ngif} GIF removed from the temporary folder.\n"
+            "Folders left: {left}."
+        ),
+        "playlist_delete_gif_fail_msg": (
+            "Deletion incomplete: {bad} is still there (file open in another program?).\n"
+            "Close it and try again. Details in the Logs tab."
+        ),
         "playlist_delete_gif_confirm_title_sd": "Confirm deletion",
         "playlist_delete_gif_confirm_msg_sd": (
             "This permanently deletes the checked folders/files from the SD card, "
@@ -2923,6 +2951,19 @@ UI_TRANSLATIONS = {
             "{renamed} renombrado(s) (conflicto de nombre).\n{n_updated} playlist(s) actualizada(s) automáticamente."
         ),
         "playlist_delete_gif_nothing_msg": "Marca al menos una carpeta o archivo para eliminar.",
+        "playlist_delete_gif_done_title": "Eliminación terminada",
+        "playlist_delete_gif_done_msg_sd": (
+            "Eliminación correcta (comprobada en la tarjeta): {nf} carpeta(s) y {nfi} archivo(s) suelto(s), es decir {ngif} GIF eliminados de la tarjeta SD.\n"
+            "Las playlists y la caché se han actualizado.\nCarpetas que quedan en gifs/: {left}."
+        ),
+        "playlist_delete_gif_done_msg_temp": (
+            "Eliminación correcta: {nf} carpeta(s) y {nfi} archivo(s) suelto(s), es decir {ngif} GIF retirados de la carpeta temporal.\n"
+            "Carpetas restantes: {left}."
+        ),
+        "playlist_delete_gif_fail_msg": (
+            "Eliminación incompleta: {bad} sigue presente (¿archivo abierto en otro programa?).\n"
+            "Ciérralo y vuelve a intentarlo. Detalles en la pestaña Logs."
+        ),
         "playlist_delete_gif_confirm_title_sd": "Confirmar eliminación",
         "playlist_delete_gif_confirm_msg_sd": (
             "Esto elimina permanentemente las carpetas/archivos marcados de la tarjeta SD, "
@@ -4260,6 +4301,14 @@ class RetroBoxLEDGui:
         self._playlist_drive_list.selection_set(sel_idx)
         self._on_playlist_drive_selected()
 
+    def _playlist_log(self, msg: str) -> None:
+        """v134 : une ligne dans l'onglet Logs (et le fichier de log) pour chaque action de l'onglet Playlist.
+        Passe par la file des logs, donc utilisable depuis n'importe quel thread."""
+        try:
+            self._log_q.put(f"[GUI] Playlist : {msg}\n")
+        except Exception:
+            pass
+
     def _on_playlist_drive_selected(self, event=None) -> None:
         sel = self._playlist_drive_list.curselection()
         if not sel or sel[0] >= len(self._playlist_drives):
@@ -4277,6 +4326,7 @@ class RetroBoxLEDGui:
             # chaque fois (lent sur lecteur USB).
             return
         self._playlist_sd_root = new_root
+        self._playlist_log(f"carte selectionnee : {letter} ({self._playlist_drives[sel[0]][1]}, {self._playlist_drives[sel[0]][2]})")
         self._playlist_checked.clear()
         self._playlist_folder_checked.clear()
         self._playlist_browsed_folder = None
@@ -5093,14 +5143,19 @@ class RetroBoxLEDGui:
         root_path = Path(root_str)
         prefs.set("playlist_last_external_folder", str(root_path))
 
+        self._playlist_log(f"ajout depuis le PC, dossier choisi : {root_path}")
         gif_folders = self.tkmod.find_gif_folders_recursive(root_path)
         if not gif_folders:
+            self._playlist_log("aucun dossier contenant des .gif trouve")
             messagebox.showwarning(ui["msg_warning_title"], ui["playlist_no_gif_folders_found_msg"])
             return
+        self._playlist_log(f"{len(gif_folders)} dossier(s) de GIF trouve(s) : " + ", ".join(p.name for p in gif_folders))
 
         chosen = self._prompt_playlist_subfolder_checklist_dialog(root_path, gif_folders)
         if not chosen:
+            self._playlist_log("ajout annule (aucun dossier retenu)")
             return
+        self._playlist_log(f"{len(chosen)} dossier(s) retenu(s) : " + ", ".join(p.name for p in chosen))
 
         if getattr(self, "_playlist_temp_mode", False) and getattr(self, "_playlist_temp_submode", "add") == "add":
             # Sous-mode "add" du mode temporaire Mode1 (demande
@@ -5218,7 +5273,9 @@ class RetroBoxLEDGui:
         try:
             sys.stdout = log_writer  # type: ignore[assignment]
             sys.stderr = log_writer  # type: ignore[assignment]
+            print(f"[GUI] Playlist : copie vers {self._playlist_sd_root} de {len(pairs)} dossier(s)")
             for src_path, dest_name in pairs:
+                print(f"[GUI] Playlist : copie de '{dest_name}' depuis {src_path}")
                 copied, skipped, renamed = self.tkmod.copy_external_gifs_to_sd(
                     self._playlist_sd_root, src_path, dest_name, progress_cb=self._progress_cb
                 )
@@ -5305,6 +5362,8 @@ class RetroBoxLEDGui:
         if not tasks:
             messagebox.showwarning(ui["msg_warning_title"], ui["playlist_copy_pending_nothing_msg"])
             return
+        self._playlist_log("copie de la selection : " + ", ".join(
+            f"{n} ({'dossier entier' if of is None else str(len(of)) + ' fichier(s)'})" for n, _s, of in tasks))
         self._start_worker(self._playlist_copy_pending_worker, args=(tasks,))
 
     def _playlist_copy_pending_worker(self, tasks: list) -> None:
@@ -5409,6 +5468,7 @@ class RetroBoxLEDGui:
             ui[f"playlist_delete_gif_confirm_title_{suffix}"],
             ui[f"playlist_delete_gif_confirm_msg_{suffix}"],
         ):
+            self._playlist_log("suppression annulee par l'utilisateur")
             return
 
         self._start_worker(self._playlist_delete_gif_worker, args=(folders_to_delete, files_to_delete))
@@ -5417,24 +5477,60 @@ class RetroBoxLEDGui:
         log_writer = QueueWriter(self._log_q)
         old_stdout = sys.stdout
         old_stderr = sys.stderr
+        failed: list = []   # v134 : ce qui est TOUJOURS sur la carte apres la suppression (verifie sur disque)
         try:
             sys.stdout = log_writer  # type: ignore[assignment]
             sys.stderr = log_writer  # type: ignore[assignment]
+            root = self._playlist_sd_root
+            print(f"[GUI] Playlist : suppression demandee sur {root} -- {len(folders_to_delete)} dossier(s) entier(s), "
+                  f"{sum(len(v) for v in files_to_delete.values())} fichier(s) isole(s)")
+            n_ok_folders = 0
+            n_ok_gifs = 0
             for folder in folders_to_delete:
-                self.tkmod.delete_gif_folder(self._playlist_sd_root, folder)
-                print(f"[GUI] Dossier supprime : {folder}")
+                existed = (root / self.tkmod.PLAYLIST_GIFS_DIRNAME / folder).exists()
+                try:
+                    n_before = len(self.tkmod.list_gif_files_in_folder(root, folder))
+                except Exception:
+                    n_before = -1
+                try:
+                    self.tkmod.delete_gif_folder(root, folder)
+                except Exception as e:
+                    print(f"[GUI] Erreur suppression du dossier {folder} : {e}")
+                if (root / self.tkmod.PLAYLIST_GIFS_DIRNAME / folder).exists():
+                    failed.append(folder)
+                    print(f"[GUI] ECHEC : le dossier {folder} est toujours present")
+                else:
+                    print(f"[GUI] Dossier supprime : {folder} ({n_before} GIF)")
+                    if existed:
+                        n_ok_folders += 1
+                        n_ok_gifs += max(n_before, 0)
+            n_ok_files = 0
             for folder, fnames in files_to_delete.items():
                 for fname in fnames:
-                    self.tkmod.delete_gif_file(self._playlist_sd_root, folder, fname)
+                    existed_f = (root / self.tkmod.PLAYLIST_GIFS_DIRNAME / folder / fname).exists()
+                    try:
+                        self.tkmod.delete_gif_file(root, folder, fname)
+                    except Exception as e:
+                        print(f"[GUI] Erreur suppression de {folder}/{fname} : {e}")
+                    if (root / self.tkmod.PLAYLIST_GIFS_DIRNAME / folder / fname).exists():
+                        failed.append(f"{folder}/{fname}")
+                        print(f"[GUI] ECHEC : {folder}/{fname} est toujours present")
+                    elif existed_f:
+                        n_ok_files += 1
+                        n_ok_gifs += 1
                 print(f"[GUI] {len(fnames)} fichier(s) supprime(s) dans {folder}")
+            self._playlist_last_delete_stats = {"folders": n_ok_folders, "files": n_ok_files, "gifs": n_ok_gifs}
+            print(f"[GUI] Playlist : suppression terminee, {n_ok_folders} dossier(s) et {n_ok_files} fichier(s) isole(s) "
+                  f"({n_ok_gifs} GIF), {len(failed)} echec(s)")
         except Exception as e:
             print(f"[GUI] Erreur suppression : {e}")
+            failed.append(str(e))
         finally:
             sys.stdout = old_stdout
             sys.stderr = old_stderr
-        self.root.after(0, self._on_playlist_delete_gif_done, folders_to_delete, files_to_delete)
+        self.root.after(0, self._on_playlist_delete_gif_done, folders_to_delete, files_to_delete, failed)
 
-    def _on_playlist_delete_gif_done(self, folders_to_delete: list, files_to_delete: dict) -> None:
+    def _on_playlist_delete_gif_done(self, folders_to_delete: list, files_to_delete: dict, failed: Optional[list] = None) -> None:
         # Contenu physique modifie sur disque -> cache memoire de session
         # perime pour ces dossiers (et purge des variables de coche
         # correspondant a des fichiers/dossiers desormais inexistants,
@@ -5454,6 +5550,26 @@ class RetroBoxLEDGui:
         self._playlist_browsed_folder = None
         self._refresh_playlist_folders()
         self._clear_playlist_checklist()
+        # v134 : popup de fin (le resultat est verifie sur disque par le worker, pas suppose)
+        ui = self._get_ui_t()
+        try:
+            left = len(self.tkmod.list_playlist_gif_folders(self._playlist_sd_root)) if self._playlist_sd_root else 0
+        except Exception:
+            left = 0
+        if failed:
+            self._themed_info(
+                ui["playlist_delete_gif_done_title"],
+                ui["playlist_delete_gif_fail_msg"].format(bad=", ".join(failed[:3]) + (" ..." if len(failed) > 3 else "")),
+            )
+            return
+        suffix = "temp" if getattr(self, "_playlist_temp_mode", False) else "sd"
+        stats = getattr(self, "_playlist_last_delete_stats", None) or {}
+        self._themed_info(
+            ui["playlist_delete_gif_done_title"],
+            ui[f"playlist_delete_gif_done_msg_{suffix}"].format(
+                nf=stats.get("folders", len(folders_to_delete)), nfi=stats.get("files", 0), ngif=stats.get("gifs", 0), left=left,
+            ),
+        )
 
     def _on_playlist_build_clicked(self) -> None:
         ui = self._get_ui_t()
@@ -5481,6 +5597,8 @@ class RetroBoxLEDGui:
             messagebox.showwarning(ui["msg_warning_title"], ui["playlist_build_empty_msg"])
             return
 
+        self._playlist_log(f"construction de '{name}' : dossiers entiers = {', '.join(full_folders) or '-'} ; "
+                           f"{len(custom_files)} fichier(s) individuel(s)")
         self._start_worker(self._playlist_build_worker, args=(name, full_folders, custom_files))
 
     def _playlist_build_worker(self, name: str, full_folders: list, custom_files: list) -> None:
@@ -5521,7 +5639,8 @@ class RetroBoxLEDGui:
             return
         if not self._themed_yesno(ui["playlist_delete_confirm_title"], ui["playlist_delete_confirm_msg"].format(name=name)):
             return
-        self.tkmod.delete_playlist(self._playlist_sd_root, name)
+        ok = self.tkmod.delete_playlist(self._playlist_sd_root, name)
+        self._playlist_log(f"playlist '{name}' " + ("supprimee" if ok else "introuvable (rien a supprimer)"))
         self._playlist_name_var.set("---")
         self._refresh_playlist_existing_list()
 
@@ -5584,12 +5703,14 @@ class RetroBoxLEDGui:
         try:
             sys.stdout = log_writer  # type: ignore[assignment]
             sys.stderr = log_writer  # type: ignore[assignment]
+            print(f"[GUI] Playlist : regeneration du cache sur {sd_root}")
             n_folders = len(self.tkmod.list_playlist_gif_folders(sd_root))
             result = self.tkmod.regenerate_playlist_gifs_cache(sd_root)
             try:
                 n_entries = len([l for l in result.read_text(encoding="utf-8").splitlines() if l.strip()])
             except OSError:
                 n_entries = 0
+            print(f"[GUI] Playlist : cache regenere ({n_folders} dossier(s), {n_entries} ligne(s)) -> {result}")
         except Exception as e:
             print(f"[GUI] Erreur regeneration cache playlist : {e}")
             result = None

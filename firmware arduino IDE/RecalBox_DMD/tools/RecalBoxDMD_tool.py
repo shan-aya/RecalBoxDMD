@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v78
+# Version actuelle : v79
+#
+# v79 - 2026-10-26 - safe-modify - ONGLET PLAYLIST : la suppression d'un dossier/fichier de GIF retire aussi ses lignes de playlists/cache_master_gifs.dat (remove_from_master_gifs_cache) ; avant, le cache gardait des chemins disparus. Non publie.
 #
 # v78 - 2026-10-25 - safe-modify - ONGLET PLAYLIST DU TOOLKIT : envoi de dossiers de GIF du PC vers gifs/ d'un DMD RASPBERRY PI par Wi-Fi (dmd_is_raspberry_pi, send_gif_folders_to_pi, pi_send_gif_file ; Pi uniquement : l'ESP32 garde la copie sur carte SD). Non publie.
 #
@@ -9503,6 +9505,36 @@ def remove_playlist_entries(sd_root: Path, folder_name: str, filenames: Optional
     return updated
 
 
+def remove_from_master_gifs_cache(sd_root: Path, folder_name: str, filenames: Optional[list[str]] = None) -> int:
+    """
+    v79 : retire de cache_master_gifs.dat les lignes d'un dossier supprime
+    (filenames=None) ou de fichiers precis. Sans cela, apres une suppression
+    le cache gardait des chemins disparus (constate le 2026-10-26 : 25223
+    octets inchangés après suppression du pack de 600 GIF) et le DMD pouvait
+    generer une playlist pointant vers des fichiers absents (voir
+    regenerate_playlist_gifs_cache() : le firmware lit ce fichier). Le
+    marqueur "# FULL:" et les lignes etrangeres sont conservés tels quels.
+    Retourne le nombre de lignes retirees (0 si le fichier n'existe pas).
+    """
+    cache_path = sd_root / PLAYLIST_DIR_NAME / "cache_master_gifs.dat"
+    if not cache_path.exists():
+        return 0
+    prefix = f"/{PLAYLIST_GIFS_DIRNAME}/{folder_name}/"
+    drop = None if filenames is None else {f"{prefix}{fname}" for fname in filenames}
+    try:
+        lines = cache_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return 0
+    kept = [
+        ln for ln in lines
+        if not (ln.strip().startswith(prefix) if drop is None else ln.strip() in drop)
+    ]
+    removed = len(lines) - len(kept)
+    if removed:
+        cache_path.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8")
+    return removed
+
+
 def delete_gif_file(sd_root: Path, folder_name: str, filename: str) -> bool:
     """Supprime physiquement un fichier .gif puis nettoie automatiquement
     toutes les playlists qui le referencaient."""
@@ -9511,6 +9543,7 @@ def delete_gif_file(sd_root: Path, folder_name: str, filename: str) -> bool:
         return False
     target.unlink()
     remove_playlist_entries(sd_root, folder_name, [filename])
+    remove_from_master_gifs_cache(sd_root, folder_name, [filename])
     return True
 
 
@@ -9522,6 +9555,7 @@ def delete_gif_folder(sd_root: Path, folder_name: str) -> bool:
         return False
     shutil.rmtree(target)
     remove_playlist_entries(sd_root, folder_name, None)
+    remove_from_master_gifs_cache(sd_root, folder_name, None)
     return True
 
 
