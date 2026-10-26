@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v134
 #
+# v137 - 2026-10-26 - safe-modify - DMD NON TROUVE AU LANCEMENT : onglet Parametres -> champ « Adresse du DMD (IP ou nom) » (prioritaire sur la detection, memorise dans dmd_ip) ; le journal [UPDATE] detaille la recherche quand le DMD n'est pas trouve (adresses essayees, reseaux balayes). Detection renforcee : voir RecalBoxDMD_tool.py v80.
 # v136 - 2026-10-26 - safe-modify - PREFERENCES DE LA VERSION INSTALLEE : le Setup installe dans Program Files, dossier non modifiable par un utilisateur normal ; RecalBoxDMD_prefs.json (a cote de l'exe) n'y etait jamais cree et l'erreur etait avalee -> aucune preference (langue, theme, IP Recalbox, image de secours) n'etait retenue. RecalBoxDMD_prefs.py v11 : repli sur %APPDATA%\RecalBoxDMD\ quand le dossier de l'exe n'est pas modifiable (version portable inchangee), reprise de l'ancien fichier, erreur d'ecriture affichee.
 # v135 - 2026-10-26 - safe-modify - IMAGE DE SECOURS (default.raw565) : le choix d'une image fournie (ex. default_rgbdual2) n'etait pas retenu au lancement suivant. Cause : le chemin absolu enregistre dans les preferences pointait vers le dossier temporaire de l'exe portable (%TEMP%\_MEIxxxxxx, different a chaque lancement) -> « introuvable », rien n'etait ecrit et l'ancien logo Recalbox + fantomes restait. Correctif : image fournie enregistree sous la forme « bundled:<nom> » (resolue dans les assets courants) ; anciens chemins morts retrouves par leur nom ; images importees copiees dans %APPDATA%\RecalBoxDMD\default_images (durable) et listees dans la galerie ; image enregistree introuvable -> repli explicite sur default_RB.png (journal).
 # v134 - 2026-10-26 - safe-modify - ONGLET PLAYLIST : popup « Suppression terminée » (resultat VERIFIE sur la carte : dossiers restants, ou message d'echec detaille) apres « Supprimer » des dossiers/fichiers de gifs/ ; journal (onglet Logs + fichier) de chaque action de l'onglet : carte choisie, dossier PC choisi/trouve/retenu, copie, suppression (demande, annulation, par dossier, echecs), playlist construite/supprimee, cache regenere. Non publie.
@@ -1433,7 +1434,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "13680"
+TOOLKIT_RELEASE_VERSION = "13780"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -1556,6 +1557,8 @@ UI_TRANSLATIONS = {
         "mode9_reboot_done": "✅ Redémarrage de la Recalbox demandé — elle sera de nouveau disponible dans environ une minute.",
         "mode9_reboot_fail": "❌ Impossible de redémarrer la Recalbox (SSH) — redémarrez-la depuis son menu.",
         "mode1_profile_label": "Version Recalbox (scrape marquee/logo)",
+        "dmd_ip_label": "Adresse du DMD (IP ou nom)",
+        "dmd_ip_hint": "À renseigner seulement si le DMD n'est pas trouvé tout seul au lancement. Laissez vide pour la détection automatique.",
         "slow_threshold_label": "Seuil flag L (systèmes lents)",
         "slow_threshold_hint": (
             "Nombre de fichiers convertis au-delà duquel un système est "
@@ -2183,6 +2186,8 @@ UI_TRANSLATIONS = {
         "mode9_reboot_done": "✅ Recalbox restart requested — it will be available again in about a minute.",
         "mode9_reboot_fail": "❌ Could not restart the Recalbox (SSH) — restart it from its menu.",
         "mode1_profile_label": "Recalbox version (marquee/logo scrape)",
+        "dmd_ip_label": "DMD address (IP or name)",
+        "dmd_ip_hint": "Only fill in if the DMD is not found by itself at startup. Leave empty for automatic detection.",
         "slow_threshold_label": "Slow-flag threshold (slow systems)",
         "slow_threshold_hint": (
             "Number of converted files above which a system is marked "
@@ -2790,6 +2795,8 @@ UI_TRANSLATIONS = {
         "mode9_reboot_done": "✅ Reinicio de la Recalbox solicitado — volverá a estar disponible en aproximadamente un minuto.",
         "mode9_reboot_fail": "❌ No se pudo reiniciar la Recalbox (SSH) — reiníciela desde su menú.",
         "mode1_profile_label": "Version de Recalbox (scrape de marquee/logo)",
+        "dmd_ip_label": "Dirección del DMD (IP o nombre)",
+        "dmd_ip_hint": "Rellénela solo si el DMD no se encuentra solo al iniciar. Déjela vacía para la detección automática.",
         "slow_threshold_label": "Umbral flag L (sistemas lentos)",
         "slow_threshold_hint": (
             "Número de archivos convertidos a partir del cual un sistema "
@@ -5992,6 +5999,31 @@ class RetroBoxLEDGui:
         )
         self._params_slow_threshold_hint_lbl.grid(row=len(langs) + 7, column=0, sticky="w", pady=(2, 4))
 
+        # v137 : adresse du DMD saisie a la main (prioritaire sur la detection automatique, voir find_dmd)
+        self._dmd_ip_var = tk.StringVar(value=str(prefs.get("dmd_ip") or ""))
+        self._params_dmd_ip_lbl = tk.Label(
+            box,
+            text=ui["dmd_ip_label"],
+            bg="#F3F3F3",
+            fg="black",
+            font=("TkDefaultFont", 10, "bold"),
+        )
+        self._params_dmd_ip_lbl.grid(row=len(langs) + 8, column=0, sticky="w", pady=(12, 4))
+        self._params_dmd_ip_entry = ttk.Entry(box, textvariable=self._dmd_ip_var, width=24)
+        self._params_dmd_ip_entry.grid(row=len(langs) + 9, column=0, sticky="w", pady=2)
+        self._params_dmd_ip_entry.bind("<Return>", self._on_dmd_ip_changed)
+        self._params_dmd_ip_entry.bind("<FocusOut>", self._on_dmd_ip_changed)
+        self._params_dmd_ip_hint_lbl = tk.Label(
+            box,
+            text=ui["dmd_ip_hint"],
+            bg="#F3F3F3",
+            fg="#555555",
+            font=("TkDefaultFont", 8),
+            wraplength=_dpi_px(260),
+            justify="left",
+        )
+        self._params_dmd_ip_hint_lbl.grid(row=len(langs) + 10, column=0, sticky="w", pady=(2, 4))
+
     def _build_help_tab(self, parent: tk.Frame) -> None:
         ui = self._get_ui_t()
         self.tab_help_bg = "#F3F3F3"
@@ -7988,6 +8020,9 @@ class RetroBoxLEDGui:
             self._params_slow_threshold_lbl.config(text=ui["slow_threshold_label"])
         if getattr(self, "_params_slow_threshold_hint_lbl", None):
             self._params_slow_threshold_hint_lbl.config(text=ui["slow_threshold_hint"])
+        if getattr(self, "_params_dmd_ip_lbl", None):
+            self._params_dmd_ip_lbl.config(text=ui["dmd_ip_label"])
+            self._params_dmd_ip_hint_lbl.config(text=ui["dmd_ip_hint"])
 
         # ── Bouton "Image de secours" (Main + Avance/Mode 2) ──
         if getattr(self, "_default_image_btn", None):
@@ -12599,6 +12634,8 @@ class RetroBoxLEDGui:
         num = self.tkmod.fw_version_num
         dmd_txt = "non trouve" if not dmd else f"{dmd['ip']} firmware {dmd['version'] or 'anterieur a 2.37'}"
         sc_state = self.tkmod.scripts_state(dmd.get("scripts"), dmd.get("rb_age"), sc_latest) if dmd else "unknown"
+        if not dmd:   # v137 : detail de la recherche (adresses essayees, reseaux balayes) pour comprendre un « non trouve »
+            dmd_txt += " (" + (getattr(self.tkmod, "LAST_FIND_DMD_REPORT", "") or "recherche non detaillee") + " ; adresse manuelle possible : onglet Parametres)"
         print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'} - DMD : {dmd_txt} - themes de citations : revision {q_latest or '?'} - scripts Recalbox : publies {sc_latest or '?'}, DMD annonce '{(dmd or {}).get('scripts') or '-'}' ({sc_state})")
         want_tk = bool(res.get("toolkit_newer")) and prefs.get("update_notified_toolkit") != tk_latest
         if dmd:
@@ -12976,6 +13013,15 @@ class RetroBoxLEDGui:
 
     def _on_mode1_profile_selected(self, event=None) -> None:
         prefs.set("recalbox_profile", self._mode1_profile_var.get())
+
+    def _on_dmd_ip_changed(self, event=None) -> None:
+        # adresse manuelle du DMD (v137) : memorisee telle quelle ; vide = detection automatique (find_dmd la remplira)
+        v = (self._dmd_ip_var.get() or "").strip()
+        if v.lower().startswith("http://"):
+            v = v[7:]
+        v = v.rstrip("/ ")
+        self._dmd_ip_var.set(v)
+        prefs.set("dmd_ip", v)
 
     def _on_slow_threshold_changed(self, event=None) -> None:
         # Repli sur la derniere valeur valide si l'utilisateur a tape

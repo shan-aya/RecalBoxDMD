@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v79
+# Version actuelle : v80
 #
+# v80 - 2026-10-26 - safe-modify - DETECTION DU DMD (find_dmd) renforcee : « DMD : non trouve » au lancement chez un utilisateur de la version installee (preferences non enregistrees -> aucune IP memorisee, et le balayage ne couvrait que le /24 de l'interface devinee, avec 0,35 s par hote). Maintenant : IP memorisee, nom dmd-marquee.local (mDNS), 192.168.0.51/.52, puis balayage du /24 de CHAQUE interface IPv4 active (_local_ipv4_prefixes), delai 1 s puis 2,5 s ; LAST_FIND_DMD_REPORT garde le detail de la recherche (affiche dans le journal [UPDATE]).
 # v79 - 2026-10-26 - safe-modify - ONGLET PLAYLIST : la suppression d'un dossier/fichier de GIF retire aussi ses lignes de playlists/cache_master_gifs.dat (remove_from_master_gifs_cache) ; avant, le cache gardait des chemins disparus. Non publie.
 #
 # v78 - 2026-10-25 - safe-modify - ONGLET PLAYLIST DU TOOLKIT : envoi de dossiers de GIF du PC vers gifs/ d'un DMD RASPBERRY PI par Wi-Fi (dmd_is_raspberry_pi, send_gif_folders_to_pi, pi_send_gif_file ; Pi uniquement : l'ESP32 garde la copie sur carte SD). Non publie.
@@ -5033,42 +5034,111 @@ def _dmd_probe(ip: str, timeout: float = 8.0):
     return None
 
 
-def find_dmd(known_ip=None, scan_timeout: float = 0.35):
-    """Trouve le DMD sur le reseau local et lit sa version de firmware (None si introuvable, jamais d'exception).
+DMD_MDNS_NAME = "dmd-marquee.local"   # nom annonce par le firmware (MDNS.begin("dmd-marquee"))
+LAST_FIND_DMD_REPORT = ""   # v80 : derniere recherche (adresses essayees, reseaux balayes) -- affichee quand le DMD n'est pas trouve
 
-    Ordre : IP memorisee, 192.168.0.51 / .52, puis balayage du /24 de la carte reseau principale (connexion TCP seule puis
-    GET /load sur les hotes qui repondent). Lecture par le RESEAU (Wi-Fi), jamais par le port serie : le toolkit n'est pas
-    branche au DMD en usage normal. Cas courant (IP memorisee) = une seule requete HTTP."""
+
+def _local_ipv4_prefixes() -> list:
+    """v80 : prefixes /24 de TOUTES les interfaces IPv4 actives (interface « principale » devinee par le routage en premier ; VPN, WSL, Hyper-V ou plusieurs cartes ne cachent plus le reseau du DMD).
+    Ignore boucle locale (127.), APIPA (169.254.) et les adresses invalides."""
+    import socket
+    found = []
+
+    def add(ip):
+        parts = str(ip).split(".")
+        if len(parts) != 4 or not all(p.isdigit() for p in parts):
+            return
+        if parts[0] in ("0", "127") or (parts[0] == "169" and parts[1] == "254"):
+            return
+        pre = ".".join(parts[:3])
+        if pre not in found:
+            found.append(pre)
+
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))   # aucun paquet envoye : sert a connaitre l'interface principale
+        add(s.getsockname()[0])
+        s.close()
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            add(info[4][0])
+    except OSError:
+        pass
+    return found
+
+
+def _resolve_mdns(name: str, timeout: float = 2.5):
+    """v80 : adresse IPv4 d'un nom .local (mDNS de Windows), ou None. Dans un fil a part : la resolution peut bloquer plus que le delai voulu."""
     import socket
     from concurrent.futures import ThreadPoolExecutor
+    ex = ThreadPoolExecutor(max_workers=1)
+    try:
+        return ex.submit(socket.gethostbyname, name).result(timeout=timeout)
+    except Exception:
+        return None
+    finally:
+        ex.shutdown(wait=False)
+
+
+def find_dmd(known_ip=None, scan_timeout: float = 1.0):
+    """Trouve le DMD sur le reseau local et lit sa version de firmware (None si introuvable, jamais d'exception).
+
+    Ordre : IP memorisee, nom dmd-marquee.local (mDNS), 192.168.0.51 / .52, puis balayage du /24 de CHAQUE interface IPv4 active
+    (connexion TCP seule puis GET /load sur les hotes qui repondent ; deuxieme passe plus patiente si rien). Lecture par le
+    RESEAU (Wi-Fi), jamais par le port serie : le toolkit n'est pas branche au DMD en usage normal. Cas courant (IP memorisee) = une
+    seule requete HTTP. v80 : LAST_FIND_DMD_REPORT garde le detail de la recherche."""
+    global LAST_FIND_DMD_REPORT
+    import socket
+    from concurrent.futures import ThreadPoolExecutor
+    report = []
     try:
         tried = []
         # UNE seule requete par adresse candidate (pas de test de port separe) : le serveur web du DMD est mono-tache et fragile
         # sous rafale de connexions (constate le 03/10 : plusieurs sondages rapproches pendant la lecture d'un GIF ont retarde
         # la reception du DMD d'environ 18 s pendant quelques minutes, retabli seul ensuite).
-        for ip in [known_ip, "192.168.0.51", "192.168.0.52"]:
-            if ip and ip not in tried:
-                tried.append(ip)
-                r = _dmd_probe(ip, 6.0)
-                if r:
-                    return r
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.connect(("10.255.255.255", 1))   # aucun paquet envoye : sert a connaitre l'interface principale
-            local = s.getsockname()[0]
-            s.close()
-        except OSError:
-            return None
-        prefix = local.rsplit(".", 1)[0]
-        hosts = [f"{prefix}.{i}" for i in range(1, 255) if f"{prefix}.{i}" not in tried]
-        with ThreadPoolExecutor(max_workers=64) as ex:
-            opened = [h for h, ok in zip(hosts, ex.map(lambda h: _dmd_port_open(h, scan_timeout), hosts)) if ok]
-        for h in opened:
-            r = _dmd_probe(h, 5.0)
+        candidates = [known_ip]
+        if known_ip:
+            report.append(f"IP memorisee {known_ip}")
+        r = _probe_known(candidates, tried, report)
+        if r:
+            LAST_FIND_DMD_REPORT = "; ".join(report)
+            return r
+        mdns_ip = _resolve_mdns(DMD_MDNS_NAME)
+        report.append(f"{DMD_MDNS_NAME} -> {mdns_ip or 'non resolu'}")
+        r = _probe_known([mdns_ip, "192.168.0.51", "192.168.0.52"], tried, report)
+        if r:
+            LAST_FIND_DMD_REPORT = "; ".join(report)
+            return r
+        prefixes = _local_ipv4_prefixes()
+        report.append("reseaux balayes : " + (", ".join(p + ".0/24" for p in prefixes) or "aucun (pas d'interface IPv4 active)"))
+        for timeout in (scan_timeout, scan_timeout * 2.5):
+            for prefix in prefixes:
+                hosts = [f"{prefix}.{i}" for i in range(1, 255) if f"{prefix}.{i}" not in tried]
+                with ThreadPoolExecutor(max_workers=64) as ex:
+                    opened = [h for h, ok in zip(hosts, ex.map(lambda h: _dmd_port_open(h, timeout), hosts)) if ok]
+                for h in opened:
+                    r = _dmd_probe(h, 5.0)
+                    if r:
+                        LAST_FIND_DMD_REPORT = "; ".join(report)
+                        return r
+                report.append(f"{prefix}.0/24 : {len(opened)} hote(s) avec le port 80 ouvert, aucun DMD (delai {timeout:g} s)")
+    except Exception as e:
+        report.append(f"erreur : {type(e).__name__}: {e}")
+    LAST_FIND_DMD_REPORT = "; ".join(report)
+    return None
+
+
+def _probe_known(ips, tried, report):
+    """v80 : sonde chaque adresse candidate une seule fois (liste `tried` partagee) ; le DMD si l'une repond."""
+    for ip in ips:
+        if ip and ip not in tried:
+            tried.append(ip)
+            r = _dmd_probe(ip, 6.0)
             if r:
                 return r
-    except Exception:
-        pass
+            report.append(f"{ip} : pas de DMD")
     return None
 
 
