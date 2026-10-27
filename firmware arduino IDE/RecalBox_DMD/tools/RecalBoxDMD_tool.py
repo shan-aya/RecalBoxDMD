@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v81
 #
+# v82 - 2026-10-27 - safe-modify - LOGOS REELS : download_logos_reels() (Mode 20) telecharge UNIQUEMENT le dossier logos-reels du paquet GitHub (_themes/logos-reels : logos reels des consoles, base monde + r_us / r_eu / r_jp avec leurs index) dans le dossier de travail, via download_theme_logos(themes=[LOGOS_REELS_THEME]) : meme manifeste, meme marqueur _package.json, deja-a-jour non retelecharge. Non publie (branche dev/logos-reels-fw).
 # v82 - 2026-10-27 - safe-modify - check_for_updates() lit aussi la cle « pi » du manifeste (pi_latest : version du demon Raspberry Pi) ; _dmd_probe() annonce is_pi / platform (champ « platform » de /load : « rpi » ou « esp32 », annonce par le firmware 3.97 et le demon Pi 3.72 ; sinon boot_reason « raspberry-pi », valable pour tous les Pi existants) ; dmd_is_raspberry_pi() idem.
 #
 # v81 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI (ESP32 >= 3.95, Raspberry Pi >= 3.69) : default_image_raw565_bytes() (meme conversion que set_default_fallback_image) et send_default_image_to_dmd() : POST /prepare-upload (l'ESP32 peut redemarrer en mode config) puis POST /upload?dir=_defaults&kind=defimg ; firmware plus ancien -> « unsupported » sans rien envoyer (il rangerait le fichier comme un GIF). Le DMD ecrit un .tmp, verifie 8192 octets et remplace default.raw565.
@@ -4609,6 +4610,17 @@ def download_theme_logos(
             pass
     print(tr("theme_pkg_done")(done, len(planned) - len(bad_themes), lang.upper()))
     return done
+
+LOGOS_REELS_THEME = "logos-reels"      # v82 : dossier du paquet (carte SD/systems/_defaults/_themes/logos-reels), ne vient pas du hub (voir build_theme_package.py EXTRA_THEMES)
+
+
+def download_logos_reels(sd_dir: Path, progress_cb=None, listen_keyboard: bool = False, force: bool = False) -> int:
+    """Mode 20 : telecharge UNIQUEMENT le dossier des logos reels des consoles (logos-reels : base monde + r_us / r_eu / r_jp, avec leurs index)
+    dans <sd_dir>/systems/_defaults/_themes/logos-reels/, sans toucher aux autres themes. Meme manifeste, meme marqueur _package.json et memes
+    verifications que download_theme_logos() (qui fait le travail) : un dossier deja a jour n'est pas retelecharge sauf force=True.
+    Retourne le nombre de fichiers telecharges."""
+    return download_theme_logos(sd_dir, progress_cb=progress_cb, listen_keyboard=listen_keyboard, themes=[LOGOS_REELS_THEME], force=force)
+
 
 def fetch_theme_package_manifest(timeout: int = 20):
     """Manifeste du paquet de logos de themes publie sur GitHub (dict) ou None si injoignable."""
