@@ -3402,6 +3402,16 @@ def _net_use_disconnect(unc_root: str) -> None:
     subprocess.call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=_NO_WINDOW)
 
 
+def _apply_custom_logos_after_copy(dst_drive: str) -> None:
+    """Apres une copie du dossier de travail vers la SD (qui ecrase des logos et recopie games_cache.bin), rejoue les logos personnalises (custom_logos.py).
+    Ne leve jamais : la copie elle-meme a reussi, un souci ici n'est qu'un avertissement dans le log."""
+    try:
+        import custom_logos
+        custom_logos.apply_on_drive(dst_drive)
+    except Exception as e:   # noqa: BLE001
+        print(f"⚠ [GUI] Logos personnalisés : réapplication impossible ({e})")
+
+
 def _detect_system_language() -> str:
     """Detecte la langue de l'interface Windows (v62, safe-modify) et la
     mappe sur l'une des 3 langues supportees par l'outil (fr/en/es) --
@@ -14184,6 +14194,7 @@ class RetroBoxLEDGui:
                     "Vérifiez que la carte SD n'est pas protégée en écriture "
                     "et qu'il reste de l'espace libre."
                 )
+            _apply_custom_logos_after_copy(dst_drive)
         except Exception as e:
             print(f"❌ [GUI] Erreur copie SD : {e}")
             self.root.after(0, self._on_mode6_flash_error, str(e))
@@ -14331,6 +14342,7 @@ class RetroBoxLEDGui:
                     "Vérifiez que la carte SD n'est pas protégée en écriture "
                     "et qu'il reste de l'espace libre."
                 )
+            _apply_custom_logos_after_copy(dst_drive)
         except Exception as e:
             print(f"❌ [GUI] Erreur retry copie SD : {e}")
             self.root.after(0, self._on_mode6_flash_error, str(e))

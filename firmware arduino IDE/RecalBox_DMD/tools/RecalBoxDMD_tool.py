@@ -8297,6 +8297,11 @@ def mode_flash_sd(sd_dir: Path):
         # ── Copie robocopy ────────────────────────────────────────────────────
         overwrite = raw2 == "1"
         _robocopy(sd_dir, dst_drive, overwrite)
+        try:   # rejoue les logos personnalises (custom_logos.py) que cette copie a pu ecraser
+            import custom_logos
+            custom_logos.apply_on_drive(dst_drive)
+        except Exception as e:   # noqa: BLE001
+            print(f"⚠ Logos personnalises : reapplication impossible ({e})")
 
         sep()
         print(tr("done"))

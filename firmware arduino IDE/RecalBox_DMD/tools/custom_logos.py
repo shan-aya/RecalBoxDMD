@@ -276,6 +276,75 @@ def sync_stores(sd_root) -> dict:
 
 
 # --------------------------------------------------------------------------- application sur la SD
+def _cache_lacks(sd: Path, pairs) -> bool:
+    """True si games_cache.bin existe et ne liste pas l'un des (systeme, stem) : le firmware ecarte alors ce jeu sans lire la SD. Pas de cache = rien a
+    contourner (False). Cache illisible = True (on reconstruit). Format : voir _write_cache_binary() du toolkit (entete u32 + 36 o/systeme, table de
+    NB_IDX u32 par systeme, listes [type][nom minuscule]\\0 delimitees par l'offset non nul suivant)."""
+    import struct
+
+    try:
+        data = (sd / "games_cache.bin").read_bytes()
+    except OSError:
+        return False
+    tool = _tool()
+    try:
+        total = struct.unpack_from("<I", data, 0)[0]
+        blocks = {}
+        starts = []
+        for i in range(total):
+            base = 4 + i * 36
+            name = data[base:base + 32].split(b"\0", 1)[0].decode("utf-8", "replace")
+            off = struct.unpack_from("<I", data, base + 32)[0]
+            blocks[name] = off
+            starts.append(off)
+        starts.sort()
+        for system, stem in pairs:
+            off = blocks.get(system)
+            if off is None:
+                return True
+            table = struct.unpack_from(f"<{tool.NB_IDX}I", data, off)
+            start = table[tool._calc_bigram_idx(stem)]
+            if not start:
+                return True
+            nxt = [o for o in table if o > start] + [o for o in starts if o > off] + [len(data)]
+            end = min(o for o in nxt if o > start)
+            pos, want = start, stem.lower().encode("utf-8")
+            found = False
+            while pos < end:
+                z = data.index(b"\0", pos + 1)
+                if data[pos + 1:z] == want:
+                    found = True
+                    break
+                pos = z + 1
+            if not found:
+                return True
+        return False
+    except (struct.error, ValueError, IndexError):
+        return True
+
+
+def apply_on_drive(drive_root, log=print):
+    """Rejoue les personnalisations sur une SD (appele apres chaque copie du dossier de travail vers la SD, qui ecrase des logos).
+    Fusionne le store de la SD et le miroir PC (la plus recente gagne) puis ecrit les .raw565. Ne cree rien si l'utilisateur n'a aucune personnalisation ;
+    ne leve jamais : un souci ici ne doit pas faire echouer la copie. Renvoie le rapport d'apply_store(), ou None."""
+    try:
+        sd = Path(drive_root)
+        sd_store, mirror = load_store(store_path(sd)), load_store(mirror_path())
+        if not sd_store["items"] and not mirror["items"]:
+            return None
+        merged = sync_stores(sd)
+        log(f"[Logos perso] {len(merged['items'])} personnalisation(s) a reappliquer sur {sd}")
+        rep = apply_store(sd, merged, log=log)
+        log(f"[Logos perso] reecrits {len(rep['written'])} - deja bons {len(rep['unchanged'])} - orphelins {len(rep['orphans'])} - "
+            f"erreurs {len(rep['errors'])} - cache {'reconstruit' if rep['cache'] else 'inchange'}")
+        for key, ext in rep["shadows"]:
+            log(f"   ⚠ {key} : un fichier {ext} voisin peut masquer le logo personnalise")
+        return rep
+    except Exception as e:   # noqa: BLE001
+        log(f"[Logos perso] reapplication impossible : {e}")
+        return None
+
+
 def apply_store(sd_root, store: dict, keys=None, rebuild_cache: bool = True, log=print) -> dict:
     """Reecrit sur la SD les .raw565 du store qui manquent ou different. keys : limiter a ces cles.
     Rapport : written / unchanged / orphans (systeme absent de la SD) / errors (entree invalide ou alteree) / shadows (fichiers freres que le firmware
@@ -285,6 +354,7 @@ def apply_store(sd_root, store: dict, keys=None, rebuild_cache: bool = True, log
     rep = {"written": [], "unchanged": [], "orphans": [], "errors": [], "shadows": [], "cache": False}
     wanted = {k.lower() for k in keys} if keys is not None else None
     new_files = 0
+    present = []
     for it in store["items"]:
         key = it.get("key", "")
         if wanted is not None and key.lower() not in wanted:
@@ -310,10 +380,13 @@ def apply_store(sd_root, store: dict, keys=None, rebuild_cache: bool = True, log
             if not existed:
                 new_files += 1
             log(f"   ✔ {key}")
+        present.append((system, dst.stem))
         for ext in (".png", ".gif", ".raw565pack"):
             if dst.with_suffix(ext).exists():
                 rep["shadows"].append((key, ext))
-    if rebuild_cache and new_files:
+    # le .raw565 peut deja exister (ecrit par un passage precedent) alors que le games_cache.bin, lui, vient d'etre recopie depuis le dossier de travail
+    # et ignore ce jeu : on verifie donc le cache lui-meme, pas seulement les fichiers ecrits
+    if rebuild_cache and present and (new_files or _cache_lacks(sd, present)):
         try:
             _tool().build_cache(sd / "systems", sd)
             rep["cache"] = True

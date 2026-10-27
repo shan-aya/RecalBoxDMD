@@ -130,6 +130,62 @@ class CustomLogosTest(unittest.TestCase):
         self.assertEqual(rep["shadows"], [("mame/PacMan", ".raw565pack")])
         self.assertFalse((self.tmp / "evil").exists())
 
+    def test_cache_lacking_a_game_is_rebuilt_even_if_file_exists(self):
+        """Copie SD : le .raw565 perso existe deja mais le games_cache.bin recopie depuis le dossier de travail ne le liste pas."""
+        tool = cl._tool()
+        other = self.sd / "systems" / "mame" / "G" / "galaga.raw565"
+        other.parent.mkdir(parents=True)
+        other.write_bytes(b"\0" * cl.RAW_SIZE)
+        store, _ = self._store_with("Pac Man.zip")
+        dst = cl.target_path(self.sd, "mame/PacMan")
+        dst.parent.mkdir(parents=True)
+        dst.write_bytes(cl.item_raw(store["items"][0]))
+        # cache construit SANS le jeu perso : un autre jeu de la meme lettre bigramme n'est pas confondu avec lui
+        dst.rename(dst.with_name("tmp.bin"))
+        tool.build_cache(self.sd / "systems", self.sd)
+        dst.with_name("tmp.bin").rename(dst)
+        self.assertTrue(cl._cache_lacks(self.sd, [("mame", "PacMan")]))
+        self.assertTrue(cl._cache_lacks(self.sd, [("snes", "x")]))      # systeme absent du cache
+        self.assertFalse(cl._cache_lacks(self.sd, [("mame", "galaga")]))
+        rep = cl.apply_store(self.sd, store, log=lambda *_: None)
+        self.assertEqual(rep["unchanged"], ["mame/PacMan"])
+        self.assertTrue(rep["cache"])
+        self.assertFalse(cl._cache_lacks(self.sd, [("mame", "PacMan"), ("mame", "galaga")]))
+        self.assertFalse(cl.apply_store(self.sd, store, log=lambda *_: None)["cache"])
+
+    def test_no_cache_means_nothing_to_rebuild(self):
+        self.assertFalse(cl._cache_lacks(self.sd, [("mame", "PacMan")]))
+
+    def test_apply_on_drive_after_overwriting_copy(self):
+        store, _ = self._store_with("Pac Man.zip")
+        cl.save_store(cl.store_path(self.sd), store)
+        msgs = []
+        rep = cl.apply_on_drive(self.sd, log=msgs.append)
+        dst = cl.target_path(self.sd, "mame/PacMan")
+        good = dst.read_bytes()
+        self.assertEqual(rep["written"], ["mame/PacMan"])
+        self.assertTrue(cl.mirror_path().exists())                      # miroir PC cree depuis le store de la SD
+        dst.write_bytes(b"\x07" * cl.RAW_SIZE)                          # la copie du dossier de travail ecrase le logo
+        self.assertEqual(cl.apply_on_drive(self.sd, log=msgs.append)["written"], ["mame/PacMan"])
+        self.assertEqual(dst.read_bytes(), good)
+        # SD neuve : seul le miroir PC connait les logos
+        new_sd = self.tmp / "sd2"
+        (new_sd / "systems" / "mame").mkdir(parents=True)
+        cl.apply_on_drive(new_sd, log=msgs.append)
+        self.assertEqual(cl.target_path(new_sd, "mame/PacMan").read_bytes(), good)
+        self.assertTrue(cl.store_path(new_sd).exists())
+
+    def test_apply_on_drive_silent_without_customization_and_never_raises(self):
+        msgs = []
+        self.assertIsNone(cl.apply_on_drive(self.sd, log=msgs.append))
+        self.assertFalse(cl.store_path(self.sd).exists())
+        self.assertFalse(cl.mirror_path().exists())
+        cl.store_path(self.sd).parent.mkdir(parents=True)
+        cl.store_path(self.sd).write_text("{casse", encoding="utf-8")
+        self.assertIsNone(cl.apply_on_drive(self.sd, log=msgs.append))
+        self.assertTrue(any("impossible" in m for m in msgs))
+        self.assertEqual(cl.store_path(self.sd).read_text(encoding="utf-8"), "{casse")
+
     def test_keys_filter(self):
         store, _ = self._store_with("Pac Man.zip")
         other, _r, _i = cl.make_item("mame", "galaga.zip", self.src)
