@@ -1,0 +1,153 @@
+"""Tests de custom_logos.py (sans Tk) : python test_custom_logos.py"""
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from PIL import Image, ImageDraw  # noqa: E402
+
+import custom_logos as cl  # noqa: E402
+
+
+def _logo(path, size=(256, 64), bg=(0, 0, 0, 0), fg=(255, 200, 0, 255)):
+    im = Image.new("RGBA", size, bg)
+    ImageDraw.Draw(im).rectangle([size[0] // 8, size[1] // 4, size[0] * 7 // 8, size[1] * 3 // 4], fill=fg)
+    im.save(path)
+    return path
+
+
+class CustomLogosTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.sd = self.tmp / "sd"
+        (self.sd / "systems" / "mame").mkdir(parents=True)
+        self.src = _logo(self.tmp / "logo.png")
+        self._appdata = os.environ.get("APPDATA")
+        os.environ["APPDATA"] = str(self.tmp / "appdata")
+
+    def tearDown(self):
+        if self._appdata is None:
+            os.environ.pop("APPDATA", None)
+        else:
+            os.environ["APPDATA"] = self._appdata
+        self._tmp.cleanup()
+
+    def _store_with(self, rom="Pac Man.zip", system="mame", **kw):
+        item, _rep, _img = cl.make_item(system, rom, self.src, **kw)
+        store = cl.new_store()
+        cl.put_item(store, item)
+        return store, item
+
+    def test_key_and_target_follow_firmware_rules(self):
+        self.assertEqual(cl.make_key("mame", "Pac Man.zip"), "mame/PacMan")
+        self.assertEqual(cl.make_key("mame", 'a:b*c.zip'), "mame/a_b_c")
+        self.assertEqual(cl.target_path(self.sd, "mame/PacMan"), self.sd / "systems/mame/P/PacMan.raw565")
+        self.assertEqual(cl.target_path(self.sd, "mame/1942"), self.sd / "systems/mame/#/1942.raw565")
+
+    def test_keys_cannot_escape_systems(self):
+        for bad in ("../x/y", "mame/..", "mame/a/b", "_defaults/default", "mame/", "/x", "ma me/x", "mame/a|b", "mame/ x"):
+            with self.assertRaises(ValueError, msg=bad):
+                cl.split_key(bad)
+
+    def test_make_item_produces_8192_bytes_and_matching_sha(self):
+        for mode in cl.MODES:
+            item, rep, img = cl.make_item("mame", "pacman.zip", self.src, mode=mode)
+            self.assertEqual(img.size, (128, 32), mode)
+            raw = cl.item_raw(item)
+            self.assertEqual(len(raw), cl.RAW_SIZE)
+            self.assertIn("transparent", rep["warnings"])
+            self.assertNotIn("dark", rep["warnings"])
+
+    def test_dark_logo_is_flagged(self):
+        dark = _logo(self.tmp / "dark.png", fg=(5, 5, 5, 255), bg=(0, 0, 0, 255))
+        _item, rep, _img = cl.make_item("mame", "x.zip", dark)
+        self.assertIn("dark", rep["warnings"])
+
+    def test_altered_entry_is_rejected(self):
+        _store, item = self._store_with()
+        item["sha1"] = "0" * 40
+        with self.assertRaises(ValueError):
+            cl.item_raw(item)
+
+    def test_collision_warning_and_history(self):
+        store, _ = self._store_with("Pac Man.zip")
+        other, _r, _i = cl.make_item("mame", "PacMan.zip", self.src, mode="fill")
+        self.assertEqual(cl.put_item(store, other), ["collision"])
+        self.assertEqual(len(store["items"]), 1)
+        self.assertIn("prev", store["items"][0])
+
+    def test_store_roundtrip_and_corrupt_is_not_overwritten(self):
+        store, _ = self._store_with()
+        p = cl.store_path(self.sd)
+        cl.save_store(p, store)
+        self.assertEqual(cl.load_store(p)["items"][0]["key"], "mame/PacMan")
+        self.assertFalse(p.with_name(p.name + ".part").exists())
+        p.write_text("{pas du json", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            cl.load_store(p)
+        self.assertEqual(p.read_text(encoding="utf-8"), "{pas du json")
+
+    def test_apply_restores_after_destruction(self):
+        store, item = self._store_with()
+        rep = cl.apply_store(self.sd, store, log=lambda *_: None)
+        dst = cl.target_path(self.sd, "mame/PacMan")
+        self.assertEqual(rep["written"], ["mame/PacMan"])
+        self.assertTrue(rep["cache"])
+        self.assertTrue((self.sd / "games_cache.bin").exists())
+        before = dst.read_bytes()
+        # 2e passage : rien a faire, cache non reconstruit
+        (self.sd / "games_cache.bin").unlink()
+        rep = cl.apply_store(self.sd, store, log=lambda *_: None)
+        self.assertEqual((rep["written"], rep["unchanged"], rep["cache"]), ([], ["mame/PacMan"], False))
+        self.assertFalse((self.sd / "games_cache.bin").exists())
+        # un re-scrape ecrase le fichier (meme taille !) : le store le remet
+        dst.write_bytes(b"\x01" * cl.RAW_SIZE)
+        rep = cl.apply_store(self.sd, store, log=lambda *_: None)
+        self.assertEqual(rep["written"], ["mame/PacMan"])
+        self.assertFalse(rep["cache"])          # le jeu existait deja : pas de reconstruction
+        self.assertEqual(dst.read_bytes(), before)
+        # dossier systems/mame vide : retour a l'identique
+        dst.unlink()
+        cl.apply_store(self.sd, store, log=lambda *_: None)
+        self.assertEqual(dst.read_bytes(), before)
+
+    def test_orphan_error_and_shadow(self):
+        store, item = self._store_with("Pac Man.zip")
+        ghost, _r, _i = cl.make_item("snes", "zelda.zip", self.src)
+        cl.put_item(store, ghost)
+        bad = dict(item, key="../evil/x")
+        store["items"].append(bad)
+        dst = cl.target_path(self.sd, "mame/PacMan")
+        dst.parent.mkdir(parents=True)
+        dst.with_suffix(".raw565pack").write_bytes(b"x")
+        rep = cl.apply_store(self.sd, store, rebuild_cache=False, log=lambda *_: None)
+        self.assertEqual(rep["orphans"], ["snes/zelda"])
+        self.assertEqual([k for k, _ in rep["errors"]], ["../evil/x"])
+        self.assertEqual(rep["shadows"], [("mame/PacMan", ".raw565pack")])
+        self.assertFalse((self.tmp / "evil").exists())
+
+    def test_keys_filter(self):
+        store, _ = self._store_with("Pac Man.zip")
+        other, _r, _i = cl.make_item("mame", "galaga.zip", self.src)
+        cl.put_item(store, other)
+        rep = cl.apply_store(self.sd, store, keys=["mame/galaga"], rebuild_cache=False, log=lambda *_: None)
+        self.assertEqual(rep["written"], ["mame/galaga"])
+
+    def test_merge_and_sync_prefer_newest(self):
+        a, ia = self._store_with()
+        b, ib = self._store_with(mode="fill")
+        ia["date"], ib["date"] = "2026-01-01T00:00:00", "2026-02-01T00:00:00"
+        self.assertEqual(cl.merge_stores(a, b)["items"][0]["mode"], "fill")
+        cl.save_store(cl.store_path(self.sd), a)
+        cl.save_store(cl.mirror_path(), b)
+        merged = cl.sync_stores(self.sd)
+        self.assertEqual(merged["items"][0]["mode"], "fill")
+        self.assertEqual(cl.load_store(cl.store_path(self.sd))["items"][0]["mode"], "fill")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
