@@ -4,6 +4,8 @@
 # ============================================
 # Version actuelle : v134
 #
+# v139 - 2026-10-27 - safe-modify - AVIS DE MISE A JOUR : (1) l'avis des SCRIPTS Recalbox n'est plus memorise (update_scripts_seen supprime) : il revient a chaque lancement tant que le lot annonce par le DMD est inferieur a celui du depot, et nomme le DMD concerne ; (2) un DMD Raspberry Pi (champ platform « rpi », sinon boot_reason « raspberry-pi ») se compare a la version du DEMON Pi du manifeste (cle pi) et non plus au firmware ESP32 (le Pi en 3.71 se voyait proposer la 3.96) : avis propre au Pi (page Reglages ou Mode 17), memorise a part (update_pi_seen).
+#
 # v138 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI : galerie « Image de secours » (Mode 10 / Mode 1 / Mode 2) -> bouton « Envoyer l'image choisie au DMD (Wi-Fi) » : recherche du DMD (fil separe), confirmation (nom, ESP32 ou Raspberry Pi, adresse), envoi, resultat ; ESP32 >= 3.95 / Pi >= 3.69, sinon message explicite. 6 cles UI_TRANSLATIONS x 3 langues, aide du Mode 10 completee. Voir RecalBoxDMD_tool.py v81.
 # v137 - 2026-10-26 - safe-modify - DMD NON TROUVE AU LANCEMENT : onglet Parametres -> champ « Adresse du DMD (IP ou nom) » (prioritaire sur la detection, memorise dans dmd_ip) ; le journal [UPDATE] detaille la recherche quand le DMD n'est pas trouve (adresses essayees, reseaux balayes). Detection renforcee : voir RecalBoxDMD_tool.py v80.
 # v136 - 2026-10-26 - safe-modify - PREFERENCES DE LA VERSION INSTALLEE : le Setup installe dans Program Files, dossier non modifiable par un utilisateur normal ; RecalBoxDMD_prefs.json (a cote de l'exe) n'y etait jamais cree et l'erreur etait avalee -> aucune preference (langue, theme, IP Recalbox, image de secours) n'etait retenue. RecalBoxDMD_prefs.py v11 : repli sur %APPDATA%\RecalBoxDMD\ quand le dossier de l'exe n'est pas modifiable (version portable inchangee), reprise de l'ancien fichier, erreur d'ecriture affichee.
@@ -1435,7 +1437,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "13881"
+TOOLKIT_RELEASE_VERSION = "13982"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -12657,12 +12659,17 @@ class RetroBoxLEDGui:
             dmd_txt += " (" + (getattr(self.tkmod, "LAST_FIND_DMD_REPORT", "") or "recherche non detaillee") + " ; adresse manuelle possible : onglet Parametres)"
         print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'} - DMD : {dmd_txt} - themes de citations : revision {q_latest or '?'} - scripts Recalbox : publies {sc_latest or '?'}, DMD annonce '{(dmd or {}).get('scripts') or '-'}' ({sc_state})")
         want_tk = bool(res.get("toolkit_newer")) and prefs.get("update_notified_toolkit") != tk_latest
+        # v139 : un DMD Raspberry Pi (boot_reason « raspberry-pi ») se compare a la version du DEMON Pi du manifeste (cle « pi »), pas au firmware ESP32 : le Pi en 3.71 se voyait proposer la 3.96
+        is_pi = bool(dmd and dmd.get("is_pi"))
+        fw_ref = res.get("pi_latest") if is_pi else fw_latest
+        seen_key = "update_pi_seen" if is_pi else "update_fw_seen"
         if dmd:
             # version flashee connue : avis seulement si le DMD est en retard (une fois par version publiee)
-            want_fw = bool(fw_latest) and num(fw_latest) > num(dmd["version"]) and prefs.get("update_fw_seen") != fw_latest
+            want_fw = bool(fw_ref) and num(fw_ref) > num(dmd["version"]) and prefs.get(seen_key) != fw_ref
         else:
             want_fw = bool(fw_latest) and prefs.get("update_fw_seen") != fw_latest
-        want_sc = sc_state == "outdated" and bool(sc_latest) and prefs.get("update_scripts_seen") != sc_latest
+        # v139 : l'avis des scripts n'est PLUS memorise (demande utilisateur) : il revient a chaque lancement tant que le lot installe sur la Recalbox n'est pas celui du depot
+        want_sc = sc_state == "outdated" and bool(sc_latest)
         try:       # v117 : nouvelle revision du paquet de themes de citations, pas encore vue (la fenetre du Mode 15 memorise la revision vue)
             want_q = bool(q_latest) and int(q_latest) > int(prefs.get("quotes_rev_seen") or 0)
         except (TypeError, ValueError):
@@ -12676,7 +12683,7 @@ class RetroBoxLEDGui:
                    "Dernier firmware publié : v{fw}. DMD introuvable sur le réseau : vérifiez la version de votre firmware sur sa page web (le Web Installer affiche celle qu'il installe).",
                    "Ouvrir la page de téléchargement ?", "Ouvrir la page du Web Installer ?",
                    "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Si son firmware est la v2.44 ou plus, le Mode 14 la met à jour par Wi-Fi ; sinon, passez par le Web Installer (USB).", "firmware antérieur à la v2.37", "firmware v{x}",
-                   "Les scripts Recalbox ne sont pas à jour (installés : {cur}, publiés : n° {latest}). Faites un Mode 9 dans la boîte à outils (installation des scripts Recalbox), puis redémarrez la Recalbox.",
+                   "Les scripts de la Recalbox connectée au DMD {ip} ne sont pas à jour (installés : {cur}, publiés : n° {latest}). Faites un Mode 9 dans la boîte à outils (installation des scripts Recalbox), puis redémarrez la Recalbox.",
                    "Après la mise à jour du firmware, faites aussi un Mode 9 dans la boîte à outils (scripts Recalbox), puis redémarrez la Recalbox.",
                    "anciens (numéro non annoncé)", "n° {x}",
                    "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Deux façons de l'installer : par Wi-Fi (Mode 14, sans câble) ou par le Web Installer (câble USB). Choisissez.",
@@ -12688,7 +12695,7 @@ class RetroBoxLEDGui:
                    "Latest published firmware: v{fw}. DMD not found on the network: check your firmware version on its web page (the Web Installer shows the version it installs).",
                    "Open the download page?", "Open the Web Installer page?",
                    "Your DMD ({ip}): {cur}. v{fw} is published. If its firmware is v2.44 or newer, Mode 14 updates it over Wi-Fi; otherwise use the Web Installer (USB).", "firmware older than v2.37", "firmware v{x}",
-                   "The Recalbox scripts are out of date (installed: {cur}, published: no. {latest}). Run a Mode 9 in the toolkit (Recalbox scripts installation), then restart the Recalbox.",
+                   "The scripts of the Recalbox connected to the DMD {ip} are out of date (installed: {cur}, published: no. {latest}). Run a Mode 9 in the toolkit (Recalbox scripts installation), then restart the Recalbox.",
                    "After the firmware update, also run a Mode 9 in the toolkit (Recalbox scripts), then restart the Recalbox.",
                    "old (no number announced)", "no. {x}",
                    "Your DMD ({ip}): {cur}. v{fw} is published. Two ways to install it: over Wi-Fi (Mode 14, no cable) or with the Web Installer (USB cable). Choose.",
@@ -12700,7 +12707,7 @@ class RetroBoxLEDGui:
                    "Último firmware publicado: v{fw}. DMD no encontrado en la red: comprueba la versión de tu firmware en su página web (el Web Installer muestra la versión que instala).",
                    "¿Abrir la página de descarga?", "¿Abrir la página del Web Installer?",
                    "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Si su firmware es la v2.44 o posterior, el Modo 14 la actualiza por Wi-Fi; si no, usa el Web Installer (USB).", "firmware anterior a la v2.37", "firmware v{x}",
-                   "Los scripts de Recalbox no están al día (instalados: {cur}, publicados: n.º {latest}). Haz un Modo 9 en la caja de herramientas (instalación de los scripts de Recalbox) y reinicia la Recalbox.",
+                   "Los scripts de la Recalbox conectada al DMD {ip} no están al día (instalados: {cur}, publicados: n.º {latest}). Haz un Modo 9 en la caja de herramientas (instalación de los scripts de Recalbox) y reinicia la Recalbox.",
                    "Tras la actualización del firmware, haz también un Modo 9 en la caja de herramientas (scripts de Recalbox) y reinicia la Recalbox.",
                    "antiguos (número no anunciado)", "n.º {x}",
                    "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Dos formas de instalarla: por Wi-Fi (Modo 14, sin cable) o con el Web Installer (cable USB). Elige.",
@@ -12710,14 +12717,20 @@ class RetroBoxLEDGui:
         }[lang]
         lines = []
         ota_ok = False          # v106 : DMD trouve avec un firmware >= 2.44 = capable de se mettre a jour par Wi-Fi (Mode 14)
-        if want_fw and dmd and dmd.get("version"):
+        if want_fw and dmd and dmd.get("version") and not is_pi:
             try:
                 ota_ok = num(dmd["version"]) >= num("2.44")
             except Exception:
                 ota_ok = False
         if want_tk:
             lines.append(S[1].format(tk=tk_latest, cur=TOOLKIT_RELEASE_VERSION))
-        if want_fw:
+        if want_fw and is_pi:
+            lines.append({
+                "fr": "Votre DMD Raspberry Pi ({ip}) : démon v{cur}. La v{fw} est publiée. Mettez-le à jour depuis la page Réglages du DMD (bouton « Mettre à jour ») ou avec le Mode 17.",
+                "en": "Your Raspberry Pi DMD ({ip}): daemon v{cur}. v{fw} is published. Update it from the DMD Settings page (“Update” button) or with Mode 17.",
+                "es": "Tu DMD Raspberry Pi ({ip}): demonio v{cur}. La v{fw} está publicada. Actualízalo desde la página Ajustes del DMD (botón «Actualizar») o con el Modo 17.",
+            }[lang].format(ip=dmd["ip"], cur=dmd["version"], fw=fw_ref))
+        elif want_fw:
             if dmd:
                 cur = S[7].format(x=dmd["version"]) if dmd["version"] else S[6]
                 lines.append((S[12] if ota_ok else S[5]).format(ip=dmd["ip"], cur=cur, fw=fw_latest))
@@ -12726,7 +12739,7 @@ class RetroBoxLEDGui:
             # v125 : plus de consigne « Mode 9 » systematique apres une mise a jour du firmware (les scripts ne changent pas a chaque firmware) : elle n'apparait que dans l'avis « scripts » (want_sc)
         if want_sc:
             inst = (dmd.get("scripts") or "").strip()
-            lines.append(S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest))
+            lines.append(S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest, ip=dmd.get("ip") or "?"))
         if want_q:
             lines.append(S[17])
         actions = []            # (libelle, action) : v106 - quand plusieurs actions sont possibles, l'utilisateur choisit
@@ -12734,7 +12747,7 @@ class RetroBoxLEDGui:
             actions.append((S[15], lambda: webbrowser.open(res.get("toolkit_url"))))
         if want_fw and ota_ok:
             actions.append((S[13], self._open_dmd_update_window))
-        if want_fw:
+        if want_fw and not is_pi:
             actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
         if want_q:
             actions.append((S[18], self._open_quotes_window))
@@ -12743,9 +12756,7 @@ class RetroBoxLEDGui:
         if want_tk:
             prefs.set("update_notified_toolkit", tk_latest)
         if want_fw:
-            prefs.set("update_fw_seen", fw_latest)
-        if want_sc:
-            prefs.set("update_scripts_seen", sc_latest)
+            prefs.set(seen_key, fw_ref)
         if want_q:
             prefs.set("quotes_rev_seen", str(q_latest))
         try:

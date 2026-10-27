@@ -1491,11 +1491,10 @@ function renderFw(){
   var latest=parseInt(_scrLatest,10)||0,have=_scrCur!==''?parseInt(_scrCur,10):(_rbAge>=90?0:-1);
   if(sn){if(latest>0&&have>=0&&have<latest){sn.innerHTML=tr('scr_new')+' &ndash; <a href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener">'+tr('scr_dl')+'</a> &ndash; '+cfgNotes();sn.style.display='block';}else{sn.style.display='none';}}
 }
-// Verification faite par le navigateur (le DMD n'a pas besoin d'Internet) ; hors ligne / erreur : silence.
 function checkFwOnline(){
   if(_fwChecked||!_fwCur)return;
   _fwChecked=true;
-  fetchTimeout('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json',{cache:'no-store'},6000).then(function(r){return r.json();}).then(function(m){_fwLatest=String((m&&m.version)||'');_scrLatest=String((m&&m.scripts)||'');renderFw();}).catch(function(){});
+  fetchTimeout('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json',{cache:'no-store'},6000).then(function(r){return r.json();}).then(function(m){_fwLatest=String((m&&(self._cfgPi&&m.pi||m.version))||'');_scrLatest=String((m&&m.scripts)||'');renderFw();}).catch(function(){});
 }
 function loadDisplay(){
   return fetchTimeout('/load',{},45000).catch(function(){return fetchTimeout('/load',{},45000);}).then(function(r){return r.json();}).then(function(d){
@@ -4809,6 +4808,7 @@ static void handleWebConfigLoad()
   json += ",\"feat_theme_follow\":\"" + String(featThemeFollow ? '1' : '0') + "\"";
   json += ",\"feat_lang_priority\":\"" + String(featLangPriority ? '1' : '0') + "\"";   // v73
   json += ",\"fw_version\":\"" + String(FW_VERSION_MARKER).substring(12, 16) + "\"";
+  json += ",\"platform\":\"esp32\"";   // v3.97 : materiel annonce au toolkit (le Pi annonce "rpi") : compare la bonne version publiee (cle version / pi du manifeste)
   json += ",\"scripts_bundle\":\"" + g_scriptBundle + "\"";
   json += ",\"ota_last\":\"" + jsonEscape(g_otaLast) + "\"";
   json += ",\"rb_age\":\"" + String(g_firstUdpSeenMs ? (unsigned long)((millis() - g_firstUdpSeenMs) / 1000UL) : 0UL) + "\"";

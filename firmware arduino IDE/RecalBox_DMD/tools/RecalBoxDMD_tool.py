@@ -3,6 +3,8 @@
 # ============================================
 # Version actuelle : v81
 #
+# v82 - 2026-10-27 - safe-modify - check_for_updates() lit aussi la cle « pi » du manifeste (pi_latest : version du demon Raspberry Pi) ; _dmd_probe() annonce is_pi / platform (champ « platform » de /load : « rpi » ou « esp32 », annonce par le firmware 3.97 et le demon Pi 3.72 ; sinon boot_reason « raspberry-pi », valable pour tous les Pi existants) ; dmd_is_raspberry_pi() idem.
+#
 # v81 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI (ESP32 >= 3.95, Raspberry Pi >= 3.69) : default_image_raw565_bytes() (meme conversion que set_default_fallback_image) et send_default_image_to_dmd() : POST /prepare-upload (l'ESP32 peut redemarrer en mode config) puis POST /upload?dir=_defaults&kind=defimg ; firmware plus ancien -> « unsupported » sans rien envoyer (il rangerait le fichier comme un GIF). Le DMD ecrit un .tmp, verifie 8192 octets et remplace default.raw565.
 #
 # v80 - 2026-10-26 - safe-modify - DETECTION DU DMD (find_dmd) renforcee : « DMD : non trouve » au lancement chez un utilisateur de la version installee (preferences non enregistrees -> aucune IP memorisee, et le balayage ne couvrait que le /24 de l'interface devinee, avec 0,35 s par hote). Maintenant : IP memorisee, nom dmd-marquee.local (mDNS), 192.168.0.51/.52, puis balayage du /24 de CHAQUE interface IPv4 active (_local_ipv4_prefixes), delai 1 s puis 2,5 s ; LAST_FIND_DMD_REPORT garde le detail de la recherche (affiche dans le journal [UPDATE]).
@@ -4913,7 +4915,7 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     import re
     import urllib.request
     out = {"toolkit_latest": None, "toolkit_newer": False, "toolkit_url": UPDATE_RELEASES_PAGE,
-           "firmware_latest": None, "scripts_latest": None, "quotes_latest": None, "installer_url": UPDATE_INSTALLER_URL}
+           "firmware_latest": None, "pi_latest": None, "scripts_latest": None, "quotes_latest": None, "installer_url": UPDATE_INSTALLER_URL}
 
     def _get(url):
         req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
@@ -4925,6 +4927,9 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
         v = str(man.get("version", "")).strip()
         if re.fullmatch(r"\d+\.\d{2}", v):
             out["firmware_latest"] = v
+        pv = str(man.get("pi", "")).strip()              # v82 : version du demon Raspberry Pi (le DMD trouve peut etre un Pi : sa version n'est pas celle du firmware ESP32)
+        if re.fullmatch(r"\d+\.\d{2}", pv):
+            out["pi_latest"] = pv
         s = str(man.get("scripts", "")).strip()          # v66 : numero d'ensemble des scripts Recalbox publies
         if re.fullmatch(r"\d+", s):
             out["scripts_latest"] = s
@@ -5030,7 +5035,11 @@ def _dmd_probe(ip: str, timeout: float = 8.0):
                 age = int(str(d.get("rb_age") or "0"))
             except ValueError:
                 age = 0
-            return {"ip": ip, "version": v or None, "scripts": str(d.get("scripts_bundle") or "").strip(), "rb_age": age}
+            # v82 : champ « platform » ("rpi" / "esp32", annonce par le firmware 3.97+ et le demon Pi 3.72+) ; sinon « boot_reason » vaut « raspberry-pi » sur un Pi (un ESP32 y met sa cause de reset) : meme requete
+            plat = str(d.get("platform") or "").strip().lower()
+            return {"ip": ip, "version": v or None, "scripts": str(d.get("scripts_bundle") or "").strip(), "rb_age": age,
+                    "platform": plat or None,
+                    "is_pi": plat == "rpi" if plat else str(d.get("boot_reason") or "").strip() == "raspberry-pi"}
     except Exception:
         pass
     return None
@@ -5521,7 +5530,10 @@ def dmd_is_raspberry_pi(ip: str, timeout: float = 8.0) -> bool:
         req = urllib.request.Request(f"http://{ip}/load", headers={"User-Agent": "recalbox-toolkit"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             d = json.loads(resp.read(200000).decode("utf-8", "replace"))
-        return isinstance(d, dict) and str(d.get("boot_reason") or "").strip() == "raspberry-pi"
+        if not isinstance(d, dict):
+            return False
+        plat = str(d.get("platform") or "").strip().lower()   # v82 : annonce explicite (3.97+ / Pi 3.72+), sinon boot_reason
+        return plat == "rpi" if plat else str(d.get("boot_reason") or "").strip() == "raspberry-pi"
     except Exception:
         return False
 
