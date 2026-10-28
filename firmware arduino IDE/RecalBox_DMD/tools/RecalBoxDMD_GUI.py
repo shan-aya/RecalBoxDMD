@@ -1629,6 +1629,7 @@ UI_TRANSLATIONS = {
         ),
         "tab_advanced": "Avancé",
         "tab_playlist": "Playlist",
+        "tab_custom": "Personnalisation",
         "tab_params": "Paramètres",
         "tab_help": "AIDE",
         "coffee_link": "Payez-moi un café",
@@ -2265,6 +2266,7 @@ UI_TRANSLATIONS = {
         ),
         "tab_advanced": "Advanced",
         "tab_playlist": "Playlist",
+        "tab_custom": "Customize",
         "tab_params": "Settings",
         "tab_help": "HELP",
         "coffee_link": "Buy me a coffee",
@@ -2883,6 +2885,7 @@ UI_TRANSLATIONS = {
         ),
         "tab_advanced": "Avanzado",
         "tab_playlist": "Playlist",
+        "tab_custom": "Personalizar",
         "tab_params": "Configuración",
         "tab_help": "AYUDA",
         "coffee_link": "Invítame a un café",
@@ -3864,25 +3867,42 @@ class RetroBoxLEDGui:
 
         self.tab_main = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_playlist = tk.Frame(self.nb_top, bg="#F3F3F3")
+        self.tab_custom = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_advanced = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_logs = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_params = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_help = tk.Frame(self.nb_top, bg="#F3F3F3")
 
         # "Main"/"Logs" : identiques dans les 3 langues, pas besoin de cle.
-        # Ordre : Main=0, Playlist=1, Avance=2, Logs=3, Parametres=4, Aide=5
+        # Ordre : Main=0, Playlist=1, Personnalisation=2, Avance=3, Logs=4, Parametres=5, Aide=6
         # (voir _LOGS_TAB_INDEX et _on_tab_changed).
         self.nb_top.add(self.tab_main, text="Main")
         self.nb_top.add(self.tab_playlist, text=ui["tab_playlist"])
+        self.nb_top.add(self.tab_custom, text=ui["tab_custom"])
         self.nb_top.add(self.tab_advanced, text=ui["tab_advanced"])
         self.nb_top.add(self.tab_logs, text="Logs")
         self.nb_top.add(self.tab_params, text=ui["tab_params"])
         self.nb_top.add(self.tab_help, text=ui["tab_help"])
 
         self._build_playlist_tab(self.tab_playlist)
+        self._build_custom_tab(self.tab_custom)
         self._build_logs_tab(self.tab_logs)
         self._build_params_tab(self.tab_params)
         self._build_help_tab(self.tab_help)
+
+    # ──────────────────────────────────────────────────────────────────────────
+    # ONGLET PERSONNALISATION -- remplacer le logo d'un jeu par sa propre image
+    # (interface : RecalBoxDMD_custom_logos_gui.py ; logique : custom_logos.py).
+    # Une panne de ce module ne doit jamais empecher l'ouverture du toolkit.
+    # ──────────────────────────────────────────────────────────────────────────
+    def _build_custom_tab(self, parent: tk.Frame) -> None:
+        self._custom_tab = None
+        try:
+            import RecalBoxDMD_custom_logos_gui as clg
+            self._custom_tab = clg.CustomLogosTab(self, parent)
+        except Exception as e:   # noqa: BLE001
+            tk.Label(parent, text=f"Personnalisation indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
+                     justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
 
     # ──────────────────────────────────────────────────────────────────────────
     # ONGLET PLAYLIST -- construction de playlists DMD (gifs/) depuis la
@@ -7772,11 +7792,18 @@ class RetroBoxLEDGui:
         # Noms des onglets (Main/Logs identiques dans les 3 langues)
         try:
             self.nb_top.tab(self.tab_playlist, text=ui["tab_playlist"])
+            self.nb_top.tab(self.tab_custom, text=ui["tab_custom"])
             self.nb_top.tab(self.tab_advanced, text=ui["tab_advanced"])
             self.nb_top.tab(self.tab_params, text=ui["tab_params"])
             self.nb_top.tab(self.tab_help, text=ui["tab_help"])
         except Exception:
             pass
+
+        if getattr(self, "_custom_tab", None) is not None:
+            try:
+                self._custom_tab.apply_language()
+            except Exception:
+                pass
 
         # ── Onglet PLAYLIST : jamais repris jusqu'ici -- restait fige dans
         # la langue de demarrage apres un changement a chaud (rapporte par
@@ -12283,6 +12310,8 @@ class RetroBoxLEDGui:
         # du systeme de theming generique -- Canvas ignores, Frame en
         # bg="white" traite comme une couleur fixe volontaire).
         self.root.after(450, self._playlist_apply_theme_colors)
+        if getattr(self, "_custom_tab", None) is not None:
+            self.root.after(450, self._custom_tab.apply_theme)
 
     def _start_mode6_blinking(self) -> None:
         instances = self._mode6_instances()
@@ -14777,7 +14806,7 @@ class RetroBoxLEDGui:
     # Index de l'onglet Logs dans nb_top (Main=0, Playlist=1, Avance=2,
     # Logs=3, Parametres=4, AIDE=5) -- seul onglet utile pendant un
     # traitement (texte de log + Pause/Reprise/Passe/Stop).
-    _LOGS_TAB_INDEX = 3
+    _LOGS_TAB_INDEX = 4   # Main, Playlist, Personnalisation, Avance, Logs
 
     def _on_tab_changed(self, event=None) -> None:
         """Reslice l'image de fond quand l'onglet change,

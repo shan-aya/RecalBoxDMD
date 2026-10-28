@@ -1,0 +1,1089 @@
+"""Onglet « Personnalisation » du toolkit RecalBoxDMD (2026-10-28) : remplacer le logo d'un jeu par sa propre image.
+
+Interface seule : toute la logique (cles, conversion, controles, store JSON, application sur la SD, cache) est dans custom_logos.py (testee sans Tk).
+Trois pieces :
+- CustomLogosTab : l'onglet. Liste des jeux d'un systeme (gamelist.xml du dossier ROMs, sinon les visuels presents sur la SD) avec leur etat
+  (OK / sans logo / noir / personnalise), apercu LED « sur la SD » et « remplacant », Valider / Retirer / Appliquer.
+- ImagePicker : fenetre de CHOIX de l'image (dossier + miniatures, collage depuis le presse-papiers, mode de conversion, fond, apercu en direct, controles).
+- BrowseWindow : fenetre qui PARCOURT les logos existants d'un systeme en miniatures (au lieu de chercher / trier dans une liste) ; un clic selectionne le jeu
+  dans l'onglet.
+Construite par RetroBoxLEDGui._build_custom_tab() ; la langue suit gui.lang_var, les couleurs gui._theme_colors().
+"""
+import re
+import threading
+import tkinter as tk
+from datetime import datetime
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+import custom_logos as cl
+
+T = {
+    "fr": {
+        "intro": "Remplace le logo d'un jeu par votre image : elle est contrôlée, convertie au format de la dalle et écrite sous le bon nom. Chaque remplacement est noté dans custom/logos.json sur la SD (et copié sur ce PC) : un nouveau scrape ou une copie qui écrase les logos n'efface rien, tout est remis automatiquement après chaque copie vers la SD.",
+        "sd": "Carte SD :", "refresh": "Actualiser", "folder": "Dossier…", "roms": "Dossier ROMs (gamelist.xml) :", "browse": "Parcourir…", "load": "Charger",
+        "system": "Système :", "filter": "Filtre :", "f_missing": "Sans logo", "f_dark": "Noirs", "f_custom": "Perso", "f_ok": "OK",
+        "col_name": "Jeu", "col_state": "État",
+        "st_ok": "OK", "st_anim": "animé", "st_missing": "sans logo", "st_dark": "NOIR ⚠", "st_custom": "perso",
+        "cur": "Sur la SD", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
+        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD",
+        "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
+        "source_gl": "{n} jeux (gamelist.xml)", "source_sd": "{n} jeux (visuels présents sur la SD ; indiquez le dossier ROMs pour voir aussi les jeux sans logo)",
+        "stats": "{shown} affichés — {custom} perso, {missing} sans logo, {dark} noirs",
+        "loading": "Chargement…", "sd_bad_store": "Le fichier custom/logos.json est illisible :\n{err}\n\nIl n'est pas modifié. Corrigez-le ou renommez-le, puis actualisez.",
+        "w_dark": "⚠ image presque noire sur la dalle", "w_transparent": "transparence aplatie sur le fond choisi", "w_upscaled": "image plus petite que la dalle (agrandie)", "w_narrow": "proportions très éloignées de 4:1",
+        "info_item": "{mode} · fond {bg} · source {src}", "confirm_dark": "Cette image est presque noire sur la dalle : le logo risque d'être invisible.\n\nValider quand même ?",
+        "collision": "Attention : une autre ROM donne le même nom de visuel ({key}) une fois les espaces retirés. Le logo sera partagé par les deux.",
+        "saved": "Enregistré et écrit sur la SD : {key}", "removed_restored": "Original rétabli : {key}", "removed_deleted": "Personnalisation retirée (aucun original sauvegardé, le logo par défaut s'affichera) : {key}",
+        "confirm_remove": "Retirer la personnalisation de « {name} » ?\n\n{what}", "what_restored": "L'original sauvegardé sera rétabli.", "what_deleted": "Aucun original n'a été sauvegardé : le fichier sera supprimé et le DMD affichera le logo par défaut.",
+        "applied": "Appliqué : {w} réécrit(s), {u} déjà bon(s), {o} orphelin(s), {e} erreur(s).", "nothing": "Aucune personnalisation à appliquer.", "err": "Erreur : {err}",
+        "pk_title": "Choisir l'image de remplacement — {name}", "pk_folder": "Dossier d'images :", "pk_paste": "Coller", "pk_none": "Aucune image dans ce dossier.",
+        "pk_clip_none": "Le presse-papiers ne contient pas d'image.", "pk_use": "Utiliser cette image", "cancel": "Annuler", "pk_filter": "Filtre :",
+        "m_pixel": "Pixel-perfect (net, fidèle)", "m_fit": "Ajuster (tout visible)", "m_fill": "Étirer", "m_crop": "Rogner (remplit la dalle)", "bg": "Fond :", "bg_pick": "Choisir…", "bg_black": "Noir", "mode": "Conversion :",
+        "pk_pick_first": "Cliquez sur une image à gauche.", "pk_note": "Le fond sert aux zones transparentes et aux bandes des modes « Ajuster », « Étirer » et « Rogner ».",
+        "br_title": "Parcourir les logos existants", "br_systems": "Systèmes", "br_more": "Afficher la suite", "br_none": "Aucun jeu.",
+    },
+    "en": {
+        "intro": "Replaces a game's logo with your own image: it is checked, converted to the panel format and written under the right name. Each replacement is recorded in custom/logos.json on the SD (and copied to this PC): a new scrape or a copy that overwrites logos erases nothing, everything is put back automatically after each copy to the SD.",
+        "sd": "SD card:", "refresh": "Refresh", "folder": "Folder…", "roms": "ROMs folder (gamelist.xml):", "browse": "Browse…", "load": "Load",
+        "system": "System:", "filter": "Filter:", "f_missing": "No logo", "f_dark": "Black", "f_custom": "Custom", "f_ok": "OK",
+        "col_name": "Game", "col_state": "Status",
+        "st_ok": "OK", "st_anim": "animated", "st_missing": "no logo", "st_dark": "BLACK ⚠", "st_custom": "custom",
+        "cur": "On the SD", "repl": "Replacement", "none": "—", "led": "LED brightness",
+        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD",
+        "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
+        "source_gl": "{n} games (gamelist.xml)", "source_sd": "{n} games (visuals present on the SD; set the ROMs folder to also see games without a logo)",
+        "stats": "{shown} shown — {custom} custom, {missing} no logo, {dark} black",
+        "loading": "Loading…", "sd_bad_store": "The file custom/logos.json is unreadable:\n{err}\n\nIt has not been modified. Fix or rename it, then refresh.",
+        "w_dark": "⚠ image almost black on the panel", "w_transparent": "transparency flattened onto the chosen background", "w_upscaled": "image smaller than the panel (enlarged)", "w_narrow": "proportions far from 4:1",
+        "info_item": "{mode} · background {bg} · source {src}", "confirm_dark": "This image is almost black on the panel: the logo may be invisible.\n\nValidate anyway?",
+        "collision": "Warning: another ROM gives the same visual name ({key}) once spaces are removed. The logo will be shared by both.",
+        "saved": "Saved and written to the SD: {key}", "removed_restored": "Original restored: {key}", "removed_deleted": "Customization removed (no original saved, the default logo will show): {key}",
+        "confirm_remove": "Remove the customization of “{name}”?\n\n{what}", "what_restored": "The saved original will be restored.", "what_deleted": "No original was saved: the file will be deleted and the DMD will show the default logo.",
+        "applied": "Applied: {w} rewritten, {u} already good, {o} orphan(s), {e} error(s).", "nothing": "No customization to apply.", "err": "Error: {err}",
+        "pk_title": "Choose the replacement image — {name}", "pk_folder": "Image folder:", "pk_paste": "Paste", "pk_none": "No image in this folder.",
+        "pk_clip_none": "The clipboard holds no image.", "pk_use": "Use this image", "cancel": "Cancel", "pk_filter": "Filter:",
+        "m_pixel": "Pixel-perfect (sharp, faithful)", "m_fit": "Fit (all visible)", "m_fill": "Stretch", "m_crop": "Crop (fills the panel)", "bg": "Background:", "bg_pick": "Choose…", "bg_black": "Black", "mode": "Conversion:",
+        "pk_pick_first": "Click an image on the left.", "pk_note": "The background fills transparent areas and the bars of the “Fit”, “Stretch” and “Crop” modes.",
+        "br_title": "Browse existing logos", "br_systems": "Systems", "br_more": "Show more", "br_none": "No games.",
+    },
+    "es": {
+        "intro": "Sustituye el logo de un juego por su imagen: se comprueba, se convierte al formato de la pantalla y se escribe con el nombre correcto. Cada sustitución se anota en custom/logos.json en la SD (y se copia en este PC): un nuevo scrape o una copia que sobrescribe logos no borra nada, todo se restituye automáticamente tras cada copia a la SD.",
+        "sd": "Tarjeta SD:", "refresh": "Actualizar", "folder": "Carpeta…", "roms": "Carpeta de ROMs (gamelist.xml):", "browse": "Examinar…", "load": "Cargar",
+        "system": "Sistema:", "filter": "Filtro:", "f_missing": "Sin logo", "f_dark": "Negros", "f_custom": "Perso", "f_ok": "OK",
+        "col_name": "Juego", "col_state": "Estado",
+        "st_ok": "OK", "st_anim": "animado", "st_missing": "sin logo", "st_dark": "NEGRO ⚠", "st_custom": "perso",
+        "cur": "En la SD", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
+        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD",
+        "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
+        "source_gl": "{n} juegos (gamelist.xml)", "source_sd": "{n} juegos (visuales presentes en la SD; indique la carpeta de ROMs para ver también los juegos sin logo)",
+        "stats": "{shown} mostrados — {custom} perso, {missing} sin logo, {dark} negros",
+        "loading": "Cargando…", "sd_bad_store": "El archivo custom/logos.json es ilegible:\n{err}\n\nNo se ha modificado. Corríjalo o renómbrelo y actualice.",
+        "w_dark": "⚠ imagen casi negra en la pantalla", "w_transparent": "transparencia aplanada sobre el fondo elegido", "w_upscaled": "imagen más pequeña que la pantalla (ampliada)", "w_narrow": "proporciones muy alejadas de 4:1",
+        "info_item": "{mode} · fondo {bg} · origen {src}", "confirm_dark": "Esta imagen es casi negra en la pantalla: el logo podría ser invisible.\n\n¿Validar de todos modos?",
+        "collision": "Atención: otra ROM da el mismo nombre de visual ({key}) sin espacios. El logo será compartido por ambas.",
+        "saved": "Guardado y escrito en la SD: {key}", "removed_restored": "Original restituido: {key}", "removed_deleted": "Personalización quitada (sin original guardado, se mostrará el logo por defecto): {key}",
+        "confirm_remove": "¿Quitar la personalización de «{name}»?\n\n{what}", "what_restored": "Se restituirá el original guardado.", "what_deleted": "No se guardó ningún original: el archivo se borrará y el DMD mostrará el logo por defecto.",
+        "applied": "Aplicado: {w} reescrito(s), {u} ya correcto(s), {o} huérfano(s), {e} error(es).", "nothing": "Ninguna personalización que aplicar.", "err": "Error: {err}",
+        "pk_title": "Elegir la imagen de sustitución — {name}", "pk_folder": "Carpeta de imágenes:", "pk_paste": "Pegar", "pk_none": "No hay imágenes en esta carpeta.",
+        "pk_clip_none": "El portapapeles no contiene ninguna imagen.", "pk_use": "Usar esta imagen", "cancel": "Cancelar", "pk_filter": "Filtro:",
+        "m_pixel": "Pixel-perfect (nítido, fiel)", "m_fit": "Ajustar (todo visible)", "m_fill": "Estirar", "m_crop": "Recortar (llena la pantalla)", "bg": "Fondo:", "bg_pick": "Elegir…", "bg_black": "Negro", "mode": "Conversión:",
+        "pk_pick_first": "Haga clic en una imagen a la izquierda.", "pk_note": "El fondo rellena las zonas transparentes y las bandas de los modos «Ajustar», «Estirar» y «Recortar».",
+        "br_title": "Explorar los logos existentes", "br_systems": "Sistemas", "br_more": "Mostrar más", "br_none": "Ningún juego.",
+    },
+}
+
+IMG_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff"}
+STATE_ORDER = ("missing", "dark", "custom", "ok")
+STATE_COLORS = {"missing": "#B26A00", "dark": "#C62828", "custom": "#1B7F3B", "anim": "#1F5FBF", "ok": "#000000"}
+
+
+def _prefs():
+    try:
+        import RecalBoxDMD_prefs as p
+        return p
+    except Exception:   # noqa: BLE001
+        return None
+
+
+def _pref_get(key, default=""):
+    p = _prefs()
+    try:
+        return (p.get(key) if p else None) or default
+    except Exception:   # noqa: BLE001
+        return default
+
+
+def _pref_set(key, value):
+    p = _prefs()
+    try:
+        if p:
+            p.set(key, value)
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def _row_category(r):
+    if r["state"] == "custom":
+        return "custom"
+    if r["state"] == "missing":
+        return "missing"
+    return "dark" if r.get("dark") else "ok"
+
+
+class _Base:
+    """Langue, couleurs et execution en arriere-plan communes aux trois pieces."""
+
+    def __init__(self, gui):
+        self.gui = gui
+        c = {}
+        try:
+            c = gui._theme_colors()
+        except Exception:   # noqa: BLE001
+            pass
+        self.bg = c.get("bg_main", "#F3F3F3")
+        self.fg = c.get("fg_text", "#000000")
+        self.bg_action = c.get("bg_button_action", "#FFD400")
+
+    def t(self, name, /, **kw):
+        try:
+            lang = self.gui.lang_var.get()
+        except Exception:   # noqa: BLE001
+            lang = "fr"
+        s = T.get(lang, T["fr"]).get(name) or T["fr"][name]
+        return s.format(**kw) if kw else s
+
+    def _btn(self, parent, key, command, **kw):
+        opts = {"bg": "#FFFFFF", "fg": "black", "bd": 2, "relief": "solid", "padx": 8, "pady": 3}
+        opts.update(kw)
+        if "bg" in kw and "fg" not in kw:       # couleur d'action du theme : texte noir sur fond clair, blanc sur fond sombre
+            opts["fg"] = _fg_on(kw["bg"])
+        return tk.Button(parent, text=self.t(key), command=command, **opts)
+
+    def bg_run(self, widget, work, done):
+        """work() hors du thread d'interface ; done(resultat, erreur) dans le thread d'interface."""
+        def run():
+            try:
+                res, err = work(), None
+            except Exception as e:   # noqa: BLE001
+                res, err = None, e
+            try:
+                widget.after(0, lambda: done(res, err))
+            except Exception:   # noqa: BLE001
+                pass   # fenetre fermee entre-temps
+        threading.Thread(target=run, daemon=True).start()
+
+
+def _photo(img):
+    from PIL import ImageTk
+    return ImageTk.PhotoImage(img)
+
+
+def _fg_on(bg_hex: str) -> str:
+    """Noir sur fond clair, blanc sur fond sombre (luminance relative)."""
+    try:
+        h = bg_hex.lstrip("#")
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    except (ValueError, IndexError):
+        return "black"
+    return "black" if (0.299 * r + 0.587 * g + 0.114 * b) > 140 else "white"
+
+
+class CustomLogosTab(_Base):
+    def __init__(self, gui, parent):
+        super().__init__(gui)
+        self.parent = parent
+        self.sd_root = None
+        self.store = cl.new_store()
+        self.store_ok = True
+        self.systems = []
+        self.system = ""
+        self.rows = []
+        self.by_iid = {}
+        self.pending = None          # (item, rapport, apercu) de l'image choisie, pas encore validee
+        self._photos = {}
+        self._token = 0              # invalide les chargements / scans devenus perimes
+        self._drives = []
+        self._i18n = []              # (widget, cle, option) reecrits au changement de langue
+        self._toggles = []           # cases a cocher : leur couleur de fond suit le theme (voir apply_theme)
+        self._select_after_load = None
+        self._build()
+        self.refresh_drives()
+
+    # ------------------------------------------------------------------ construction
+    def _label(self, parent, key, **kw):
+        w = tk.Label(parent, text=self.t(key), bg=self.bg, fg=self.fg, **kw)
+        self._i18n.append((w, key))
+        return w
+
+    def _button(self, parent, key, command, **kw):
+        b = self._btn(parent, key, command, **kw)
+        self._i18n.append((b, key))
+        return b
+
+    def _build(self):
+        p = self.parent
+        self.intro = tk.Label(p, text=self.t("intro"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="w", wraplength=1040)
+        self.intro.pack(fill="x", padx=10, pady=(4, 2))
+        self._i18n.append((self.intro, "intro"))
+
+        top = tk.Frame(p, bg=self.bg)
+        top.pack(fill="x", padx=10, pady=1)
+        self._label(top, "sd").grid(row=0, column=0, sticky="w")
+        self.drive_var = tk.StringVar()
+        self.drive_combo = ttk.Combobox(top, textvariable=self.drive_var, state="readonly", width=36)
+        self.drive_combo.grid(row=0, column=1, padx=4, sticky="w")
+        self.drive_combo.bind("<<ComboboxSelected>>", lambda e: self._on_drive_selected())
+        self._button(top, "refresh", self.refresh_drives, padx=6, pady=1).grid(row=0, column=2)
+        self._button(top, "folder", self._pick_sd_folder, padx=6, pady=1).grid(row=0, column=3, padx=(4, 0))
+        self._label(top, "roms").grid(row=1, column=0, sticky="w")
+        self.roms_var = tk.StringVar(value=_pref_get("custom_roms_dir"))
+        tk.Entry(top, textvariable=self.roms_var, width=60).grid(row=1, column=1, columnspan=2, padx=4, sticky="we", pady=1)
+        self._button(top, "browse", self._pick_roms, padx=6, pady=1).grid(row=1, column=3, padx=(4, 0))
+        self._button(top, "load", self._reload, padx=6, pady=1).grid(row=1, column=4, padx=(4, 0))
+
+        bar = tk.Frame(p, bg=self.bg)
+        bar.pack(fill="x", padx=10, pady=(3, 1))
+        self._label(bar, "system").pack(side="left")
+        self.system_var = tk.StringVar()
+        self.system_combo = ttk.Combobox(bar, textvariable=self.system_var, state="readonly", width=18)
+        self.system_combo.pack(side="left", padx=(4, 10))
+        self.system_combo.bind("<<ComboboxSelected>>", lambda e: self._load_system(self.system_var.get()))
+        self._label(bar, "filter").pack(side="left")
+        self.filter_var = tk.StringVar()
+        self.filter_var.trace_add("write", lambda *a: self._refill())
+        tk.Entry(bar, textvariable=self.filter_var, width=16).pack(side="left", padx=(4, 10))
+        self.cat_vars = {}
+        for cat, key in (("missing", "f_missing"), ("dark", "f_dark"), ("custom", "f_custom"), ("ok", "f_ok")):
+            v = tk.BooleanVar(value=True)
+            v.trace_add("write", lambda *a: self._refill())
+            self.cat_vars[cat] = v
+            cb = tk.Checkbutton(bar, text=self.t(key), variable=v, bg=self.bg, fg=STATE_COLORS[cat] if cat != "ok" else self.fg, activebackground=self.bg, selectcolor=self.bg)
+            cb.pack(side="left", padx=2)
+            self._i18n.append((cb, key))
+            self._toggles.append(cb)
+        self.stats_lbl = tk.Label(bar, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8))
+        self.stats_lbl.pack(side="right")
+
+        body = tk.Frame(p, bg=self.bg)
+        body.pack(fill="both", expand=True, padx=10, pady=2)
+
+        left = tk.Frame(body, bg=self.bg)
+        left.pack(side="left", fill="both", expand=True)
+        left._no_bg_slice = True
+        # boutons d'action SOUS la liste (rangee unique) : la colonne de droite ne garde que les apercus, sinon le tout depasse la hauteur du Notebook
+        b1 = tk.Frame(left, bg=self.bg)
+        b1.pack(side="bottom", fill="x", pady=(4, 0))
+        self.pick_btn = self._button(b1, "pick", self._on_pick)
+        self.pick_btn.pack(side="left", fill="x", expand=True)
+        self._button(b1, "browse_logos", self._on_browse).pack(side="left", fill="x", expand=True, padx=(4, 0))
+        self.validate_btn = self._button(b1, "validate", self._on_validate, bg=self.bg_action)
+        self.validate_btn.pack(side="left", fill="x", expand=True, padx=(4, 0))
+        self.remove_btn = self._button(b1, "remove", self._on_remove)
+        self.remove_btn.pack(side="left", fill="x", expand=True, padx=(4, 0))
+        treebox = tk.Frame(left, bg=self.bg)
+        treebox.pack(side="top", fill="both", expand=True)
+        self.tree = ttk.Treeview(treebox, columns=("name", "state"), show="headings", height=8, selectmode="browse")
+        self.tree.heading("name", text=self.t("col_name"))
+        self.tree.heading("state", text=self.t("col_state"))
+        self.tree.column("name", width=420, anchor="w")
+        self.tree.column("state", width=110, anchor="center", stretch=False)
+        sb = tk.Scrollbar(treebox, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        for cat, col in STATE_COLORS.items():
+            self.tree.tag_configure(cat, foreground=col)
+        self.tree.bind("<<TreeviewSelect>>", lambda e: self._on_select())
+        self.source_lbl = tk.Label(p, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w")
+
+        right = tk.Frame(body, bg=self.bg)
+        right.pack(side="left", fill="y", padx=(10, 0))
+        self.title_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 10, "bold"), anchor="w", wraplength=400, justify="left")
+        self.title_lbl.pack(fill="x")
+        self.key_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w")
+        self.key_lbl.pack(fill="x")
+        self.canvases = {}
+        for name, key in (("cur", "cur"), ("repl", "repl")):
+            self._label(right, key, font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(4, 0))
+            cv = tk.Canvas(right, width=384, height=96, bg="black", highlightthickness=1, highlightbackground="#888888")
+            cv._no_bg_slice = True
+            cv.pack(anchor="w")
+            self.canvases[name] = cv
+        try:
+            bright = max(0.0, min(1.0, float(_pref_get("custom_led_brightness", "0.5"))))
+        except ValueError:
+            bright = 0.5
+        self.bright_var = tk.DoubleVar(value=bright)
+        self._bright_job = None
+        brow = tk.Frame(right, bg=self.bg)
+        brow.pack(fill="x")
+        self._label(brow, "led", font=("TkDefaultFont", 8)).pack(side="left")
+        ttk.Scale(brow, from_=0.0, to=1.0, variable=self.bright_var, orient="horizontal", length=160, command=self._on_bright).pack(side="left", padx=6)
+        self.info_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="nw", wraplength=384, height=3)
+        self.info_lbl.pack(fill="x")
+
+        foot = tk.Frame(p, bg=self.bg)
+        foot.pack(fill="x", padx=10, pady=(3, 4))
+        self._button(foot, "apply_all", self._on_apply_all).pack(side="left")
+        self.status_lbl = tk.Label(foot, text="", bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=800)
+        self.status_lbl.pack(side="left", padx=10, fill="x", expand=True)
+        self.source_lbl.pack(in_=foot, side="right")
+        self._update_buttons()
+        p.bind("<Map>", lambda e: self.apply_theme() if e.widget is p else None)
+
+    def apply_theme(self):
+        """Le theme du toolkit est applique APRES la construction de l'onglet (couleurs lues ici = theme par defaut) : le theme ne regle pas la couleur du carre
+        des cases a cocher, dont la coche prend la couleur du texte (blanche en theme sombre, donc invisible sur le carre blanc par defaut). Le carre
+        prend donc la couleur de fond COURANTE du theme ; appele a chaque affichage de l'onglet et apres un changement de theme."""
+        c = {}
+        try:
+            c = self.gui._theme_colors()
+        except Exception:   # noqa: BLE001
+            pass
+        self.bg = c.get("bg_main", self.bg)
+        self.fg = c.get("fg_text", self.fg)
+        self.bg_action = c.get("bg_button_action", self.bg_action)
+        for cb in self._toggles:
+            try:
+                cb.configure(selectcolor=self.bg)
+            except tk.TclError:
+                pass
+
+    def apply_language(self):
+        for w, key in self._i18n:
+            try:
+                w.configure(text=self.t(key))
+            except tk.TclError:
+                pass
+        self.tree.heading("name", text=self.t("col_name"))
+        self.tree.heading("state", text=self.t("col_state"))
+        self._refill()
+
+    # ------------------------------------------------------------------ SD / sources
+    def refresh_drives(self):
+        def work():
+            return self.gui.tkmod._list_removable_drives_ex()
+
+        def done(res, err):
+            self._drives = list(res or [])
+            vals = [f"{d[0]}  {d[1]}  ({d[2]})" for d in self._drives]
+            self.drive_combo["values"] = vals
+            last = _pref_get("custom_last_drive")
+            if self.sd_root and not any(self.sd_root.rstrip("\\/").upper() == d[0].upper() for d in self._drives):
+                return   # dossier choisi a la main : on le garde
+            pick = next((i for i, d in enumerate(self._drives) if d[0].upper() == last.upper()), 0 if len(self._drives) == 1 else -1)
+            if pick >= 0:
+                self.drive_combo.current(pick)
+                self._on_drive_selected()
+        self.bg_run(self.parent, work, done)
+
+    def _on_drive_selected(self):
+        i = self.drive_combo.current()
+        if i < 0 or i >= len(self._drives):
+            return
+        _pref_set("custom_last_drive", self._drives[i][0])
+        self._set_sd_root(self._drives[i][0] + "\\")
+
+    def _pick_sd_folder(self):
+        d = filedialog.askdirectory(parent=self.parent, title=self.t("folder"))
+        if d:
+            self.drive_var.set(d)
+            self._set_sd_root(d)
+
+    def _pick_roms(self):
+        d = filedialog.askdirectory(parent=self.parent, title=self.t("roms"), initialdir=self.roms_var.get() or None)
+        if d:
+            self.roms_var.set(d)
+            self._reload()
+
+    def _set_sd_root(self, root):
+        self.sd_root = root
+        self.store_ok = True
+        try:
+            self.store = cl.merge_stores(cl.load_store(cl.store_path(root)), cl.load_store(cl.mirror_path()))
+        except ValueError as e:
+            self.store, self.store_ok = cl.new_store(), False
+            messagebox.showerror(self.t("sd"), self.t("sd_bad_store", err=e), parent=self.parent)
+        self.systems = cl.list_systems_sd(root)
+        self.system_combo["values"] = self.systems
+        keep = self.system if self.system in self.systems else (self.systems[0] if self.systems else "")
+        self.system_var.set(keep)
+        self._load_system(keep)
+
+    def _reload(self):
+        _pref_set("custom_roms_dir", self.roms_var.get().strip())
+        if self.sd_root:
+            self._load_system(self.system_var.get())
+
+    # ------------------------------------------------------------------ liste des jeux
+    def compute_rows(self, system):
+        """(lignes, source, n) -- hors thread d'interface. gamelist.xml du dossier ROMs si present, sinon les visuels de la SD."""
+        roms = self.roms_var.get().strip()
+        games, source = None, "sd"
+        if roms:
+            gl = Path(roms) / system / "gamelist.xml"
+            if gl.is_file():
+                games, source = cl.games_from_gamelist(gl), "gl"
+        if games is None:
+            games = cl.games_from_sd(self.sd_root, system)
+        rows = cl.system_rows(self.sd_root, system, games, self.store)
+        return rows, source
+
+    def _load_system(self, system):
+        self.system = system
+        self._token += 1
+        token = self._token
+        self.rows, self.by_iid = [], {}
+        self.tree.delete(*self.tree.get_children())
+        self._show_row(None)
+        if not system or not self.sd_root:
+            self.stats_lbl.config(text="")
+            return
+        self.stats_lbl.config(text=self.t("loading"))
+
+        def done(res, err):
+            if token != self._token:
+                return
+            if err is not None:
+                self.status_lbl.config(text=self.t("err", err=err))
+                return
+            rows, source = res
+            self.rows = rows
+            self.source_lbl.config(text=self.t("source_gl" if source == "gl" else "source_sd", n=len(rows)) if source == "gl" else "")
+            if source != "gl":
+                self.status_lbl.config(text=self.t("source_sd", n=len(rows)))
+            self._refill()
+            self._start_dark_scan(token)
+            if self._select_after_load:
+                self.select_key(self._select_after_load)
+                self._select_after_load = None
+        self.bg_run(self.parent, lambda: self.compute_rows(system), done)
+
+    def _start_dark_scan(self, token):
+        rows = list(self.rows)
+
+        def work():
+            return [r["key"] for r, dark in cl.scan_dark(rows) if dark]
+
+        def done(res, err):
+            if token != self._token or err is not None:
+                return
+            dk = set(res or [])
+            for r in self.rows:
+                r["dark"] = r["key"] in dk
+            self._refill()
+        self.bg_run(self.parent, work, done)
+
+    def _state_text(self, r):
+        cat = _row_category(r)
+        if cat == "ok" and r["state"] == "anim":
+            return self.t("st_anim")
+        return self.t("st_" + cat)
+
+    def _refill(self):
+        if not hasattr(self, "tree"):
+            return
+        sel = self.tree.selection()
+        sel_key = self.by_iid.get(sel[0], {}).get("key") if sel else None
+        flt = self.filter_var.get().strip().lower()
+        shown = 0
+        self.tree.delete(*self.tree.get_children())
+        self.by_iid = {}
+        counts = {"custom": 0, "missing": 0, "dark": 0}
+        for r in self.rows:
+            cat = _row_category(r)
+            if cat in counts:
+                counts[cat] += 1
+            if not self.cat_vars[cat].get() or (flt and flt not in r["name"].lower() and flt not in r["stem"].lower()):
+                continue
+            tag = "anim" if (cat == "ok" and r["state"] == "anim") else cat
+            iid = self.tree.insert("", "end", values=(r["name"], self._state_text(r)), tags=(tag,))
+            self.by_iid[iid] = r
+            shown += 1
+            if r["key"] == sel_key:
+                self.tree.selection_set(iid)
+                self.tree.see(iid)
+        self.stats_lbl.config(text=self.t("stats", shown=shown, custom=counts["custom"], missing=counts["missing"], dark=counts["dark"]) if self.rows else "")
+
+    def select_key(self, key):
+        for iid, r in self.by_iid.items():
+            if r["key"].lower() == key.lower():
+                self.tree.selection_set(iid)
+                self.tree.see(iid)
+                return True
+        return False
+
+    def goto(self, system, stem):
+        """Appelee par la fenetre de parcours : selectionne le jeu (change de systeme si besoin)."""
+        key = f"{system}/{stem}"
+        if system != self.system:
+            self.system_var.set(system)
+            self._select_after_load = key
+            self._load_system(system)
+        elif not self.select_key(key):
+            for var in self.cat_vars.values():     # le jeu est masque par un filtre : on les rouvre
+                var.set(True)
+            self.filter_var.set("")
+            self.select_key(key)
+
+    # ------------------------------------------------------------------ selection / apercus
+    def _selected(self):
+        sel = self.tree.selection()
+        return self.by_iid.get(sel[0]) if sel else None
+
+    def _on_select(self):
+        self.pending = None
+        self._show_row(self._selected())
+
+    def _show_row(self, row):
+        self.row = row
+        if row is None:
+            self.title_lbl.config(text="")
+            self.key_lbl.config(text="")
+        else:
+            self.title_lbl.config(text=row["name"])
+            self.key_lbl.config(text=row["key"])
+        self._redraw()
+        self._update_buttons()
+
+    def _current_image(self):
+        r = getattr(self, "row", None)
+        return cl.read_logo_image(r["path"]) if r and r.get("path") else None
+
+    def _replacement_image(self):
+        r = getattr(self, "row", None)
+        if not r:
+            return None, None
+        if self.pending:
+            return self.pending[2], self.pending
+        it = cl.find_item(self.store, r["key"])
+        return (cl.png_b64_to_image(it["png_b64"]), None) if it else (None, None)
+
+    def _draw(self, name, img):
+        cv = self.canvases[name]
+        cv.delete("all")
+        if img is None:
+            cv.create_text(192, 48, text=self.t("none"), fill="#888888", font=("TkDefaultFont", 16))
+            return
+        ph = _photo(cl.led_style(img, 3, self.bright_var.get()))
+        self._photos[name] = ph
+        cv.create_image(0, 0, image=ph, anchor="nw")
+
+    def _on_bright(self, _v=None):
+        """Curseur de luminosite LED (comme DMD GIF Creator) : redessin differe tant que le curseur bouge, preference memorisee au relachement."""
+        if self._bright_job is not None:
+            self.parent.after_cancel(self._bright_job)
+
+        def go():
+            self._bright_job = None
+            _pref_set("custom_led_brightness", f"{self.bright_var.get():.2f}")
+            self._redraw()
+            picker = getattr(self, "picker", None)
+            if picker is not None:
+                try:
+                    picker.refresh_preview()
+                except tk.TclError:
+                    self.picker = None
+        self._bright_job = self.parent.after(90, go)
+
+    def _redraw(self):
+        self._draw("cur", self._current_image())
+        repl, pend = self._replacement_image()
+        self._draw("repl", repl)
+        r = getattr(self, "row", None)
+        text = ""
+        if pend:
+            item, rep, _img = pend
+            text = self.t("info_item", mode=item["mode"], bg=item["bg"], src=item["src"])
+            text += "".join("\n" + self.t("w_" + w) for w in rep["warnings"] if w != "transparent" or True)
+        elif r:
+            it = cl.find_item(self.store, r["key"])
+            if it:
+                text = self.t("info_item", mode=it["mode"], bg=it["bg"], src=it.get("src", "?"))
+        self.info_lbl.config(text=text)
+
+    def _update_buttons(self):
+        r = getattr(self, "row", None)
+        has = r is not None and self.sd_root is not None and self.store_ok
+        self.pick_btn.config(state="normal" if has else "disabled")
+        self.validate_btn.config(state="normal" if has and self.pending else "disabled")
+        self.remove_btn.config(state="normal" if has and cl.find_item(self.store, r["key"]) else "disabled")
+
+    # ------------------------------------------------------------------ actions
+    def _on_pick(self):
+        if not self.sd_root:
+            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+        if getattr(self, "row", None) is None:
+            return messagebox.showinfo(self.t("sd"), self.t("no_sel"), parent=self.parent)
+        self.picker = ImagePicker(self, self.row, self._on_picked)
+
+    def _on_picked(self, path, mode, bg):
+        r = self.row
+        try:
+            self.pending = cl.make_item(r["system"], r["rom"], path, name=r["name"], mode=mode, bg=bg, stem=r["stem"])
+        except Exception as e:   # noqa: BLE001
+            self.pending = None
+            messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        self._redraw()
+        self._update_buttons()
+
+    def _on_browse(self):
+        if not self.sd_root:
+            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+        BrowseWindow(self)
+
+    def _log(self, msg):
+        try:
+            self.gui._log_q.put(f"[Personnalisation] {msg}\n")
+        except Exception:   # noqa: BLE001
+            pass
+
+    def _save_stores(self):
+        cl.save_store(cl.store_path(self.sd_root), self.store)
+        cl.save_store(cl.mirror_path(), self.store)
+
+    def _on_validate(self):
+        if not (self.pending and self.sd_root and self.store_ok):
+            return
+        item, rep, _img = self.pending
+        if "dark" in rep["warnings"] and not messagebox.askyesno(self.t("sd"), self.t("confirm_dark"), parent=self.parent):
+            return
+        try:
+            if cl.find_item(self.store, item["key"]) is None:
+                orig = cl.capture_original(self.sd_root, self.row["system"], self.row["stem"])
+                if orig:
+                    item["orig_b64"] = orig
+            warns = cl.put_item(self.store, item)
+            self._save_stores()
+            cl.apply_store(self.sd_root, self.store, keys=[item["key"]], log=self._log)
+        except Exception as e:   # noqa: BLE001
+            messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+            return
+        if "collision" in warns:
+            messagebox.showwarning(self.t("sd"), self.t("collision", key=item["key"]), parent=self.parent)
+        self.pending = None
+        self.status_lbl.config(text=self.t("saved", key=item["key"]))
+        self._log(self.t("saved", key=item["key"]))
+        self._load_system(self.system)
+        self._select_after_load = item["key"]
+
+    def _on_remove(self):
+        r = getattr(self, "row", None)
+        if not (r and self.sd_root and self.store_ok):
+            return
+        it = cl.find_item(self.store, r["key"])
+        if it is None:
+            return
+        what = self.t("what_restored" if it.get("orig_b64") else "what_deleted")
+        if not messagebox.askyesno(self.t("sd"), self.t("confirm_remove", name=r["name"], what=what), parent=self.parent):
+            return
+        try:
+            res = cl.restore_original(self.sd_root, self.store, r["key"])
+            self._save_stores()
+        except Exception as e:   # noqa: BLE001
+            messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+            return
+        msg = self.t("removed_restored" if res == "restored" else "removed_deleted", key=r["key"])
+        self.status_lbl.config(text=msg)
+        self._log(msg)
+        self._select_after_load = r["key"]
+        self._load_system(self.system)
+
+    def _on_apply_all(self):
+        if not self.sd_root:
+            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+        if not self.store_ok:
+            return
+        self.status_lbl.config(text=self.t("loading"))
+
+        def done(res, err):
+            if err is not None:
+                self.status_lbl.config(text=self.t("err", err=err))
+            elif res is None:
+                self.status_lbl.config(text=self.t("nothing"))
+            else:
+                self.status_lbl.config(text=self.t("applied", w=len(res["written"]), u=len(res["unchanged"]), o=len(res["orphans"]), e=len(res["errors"])))
+                self._load_system(self.system)
+        self.bg_run(self.parent, lambda: cl.apply_on_drive(self.sd_root, log=self._log), done)
+
+
+class ImagePicker(_Base):
+    """Choix de l'image de remplacement : miniatures d'un dossier (ou collage), mode de conversion, fond, apercu LED en direct et controles."""
+
+    def __init__(self, tab, row, on_pick):
+        super().__init__(tab.gui)
+        self.tab, self.row, self.on_pick = tab, row, on_pick
+        self.src_path = None
+        self.src_rgba = None
+        self._thumbs = []
+        self._photos = {}
+        self._load_token = 0
+        w = self.win = tk.Toplevel(tab.gui.root)
+        w.title(self.t("pk_title", name=row["name"]))
+        w.configure(bg=self.bg)
+        w.geometry("1020x600")
+        w.minsize(900, 520)
+        w.transient(tab.gui.root)
+
+        left = tk.Frame(w, bg=self.bg)
+        left.pack(side="left", fill="both", expand=True, padx=(10, 5), pady=10)
+        top = tk.Frame(left, bg=self.bg)
+        top.pack(fill="x")
+        tk.Label(top, text=self.t("pk_folder"), bg=self.bg, fg=self.fg).pack(side="left")
+        self.folder_var = tk.StringVar(value=_pref_get("custom_img_dir") or str(Path.home() / "Pictures"))
+        tk.Entry(top, textvariable=self.folder_var).pack(side="left", fill="x", expand=True, padx=4)
+        self._btn(top, "browse", self._browse, padx=6, pady=1).pack(side="left")
+        self._btn(top, "pk_paste", self._paste, padx=6, pady=1).pack(side="left", padx=(4, 0))
+        f = tk.Frame(left, bg=self.bg)
+        f.pack(fill="x", pady=(4, 2))
+        tk.Label(f, text=self.t("pk_filter"), bg=self.bg, fg=self.fg).pack(side="left")
+        self.flt_var = tk.StringVar()
+        self.flt_var.trace_add("write", lambda *a: self._load_folder())
+        tk.Entry(f, textvariable=self.flt_var, width=24).pack(side="left", padx=4)
+        self.msg_lbl = tk.Label(f, text="", bg=self.bg, fg="#C62828")
+        self.msg_lbl.pack(side="left", padx=8)
+
+        host = tk.Frame(left, bg="#2B2B2B", bd=1, relief="solid")
+        host._no_bg_slice = True
+        host.pack(fill="both", expand=True)
+        self.canvas = tk.Canvas(host, bg="#2B2B2B", highlightthickness=0)
+        sb = tk.Scrollbar(host, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=sb.set)
+        self.canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.inner = tk.Frame(self.canvas, bg="#2B2B2B")
+        self.inner._no_bg_slice = True
+        self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
+        self.inner.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<Enter>", lambda e: self.canvas.bind_all("<MouseWheel>", lambda ev: self.canvas.yview_scroll(int(-ev.delta / 120), "units")))
+        self.canvas.bind("<Leave>", lambda e: self.canvas.unbind_all("<MouseWheel>"))
+
+        right = tk.Frame(w, bg=self.bg)
+        right.pack(side="left", fill="y", padx=(5, 10), pady=10)
+        tk.Label(right, text=row["name"], bg=self.bg, fg=self.fg, font=("TkDefaultFont", 10, "bold"), wraplength=400, justify="left").pack(anchor="w")
+        tk.Label(right, text=self.t("repl"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(6, 0))
+        self.prev_cv = tk.Canvas(right, width=384, height=96, bg="black", highlightthickness=1, highlightbackground="#888888")
+        self.prev_cv._no_bg_slice = True
+        self.prev_cv.pack(anchor="w")
+        tk.Label(right, text=self.t("mode"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(8, 0))
+        self.mode_var = tk.StringVar(value="pixel")
+        for m in cl.MODES:
+            tk.Radiobutton(right, text=self.t("m_" + m), value=m, variable=self.mode_var, command=self._update_preview, bg=self.bg, fg=self.fg,
+                           activebackground=self.bg, selectcolor=self.bg).pack(anchor="w")
+        bgrow = tk.Frame(right, bg=self.bg)
+        bgrow.pack(fill="x", pady=(6, 0))
+        tk.Label(bgrow, text=self.t("bg"), bg=self.bg, fg=self.fg).pack(side="left")
+        self.bg_rgb = (0, 0, 0)
+        self.swatch = tk.Label(bgrow, width=4, bg="#000000", relief="solid", bd=1)
+        self.swatch.pack(side="left", padx=4)
+        self._btn(bgrow, "bg_pick", self._pick_bg, padx=6, pady=1).pack(side="left")
+        self._btn(bgrow, "bg_black", lambda: self._set_bg((0, 0, 0)), padx=6, pady=1).pack(side="left", padx=(4, 0))
+        tk.Label(right, text=self.t("pk_note"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), wraplength=384, justify="left").pack(anchor="w", pady=(4, 0))
+        self.info = tk.Label(right, text=self.t("pk_pick_first"), bg=self.bg, fg=self.fg, justify="left", anchor="nw", wraplength=384, height=5)
+        self.info.pack(fill="x", pady=(6, 0))
+        btns = tk.Frame(right, bg=self.bg)
+        btns.pack(fill="x", side="bottom")
+        self.use_btn = self._btn(btns, "pk_use", self._use, bg=self.bg_action, state="disabled")
+        self.use_btn.pack(side="left", fill="x", expand=True)
+        self._btn(btns, "cancel", w.destroy).pack(side="left", padx=(4, 0))
+
+        self._draw_preview(None)
+        self._load_folder()
+
+    def _browse(self):
+        d = filedialog.askdirectory(parent=self.win, initialdir=self.folder_var.get() or None)
+        if d:
+            self.folder_var.set(d)
+            self._load_folder()
+
+    def _load_folder(self):
+        """Miniatures du dossier, par lots (after) pour que la fenetre reste reactive ; jeton = abandon si le dossier / le filtre change."""
+        self._load_token += 1
+        token = self._load_token
+        for c in self.inner.winfo_children():
+            c.destroy()
+        self._thumbs.clear()
+        folder = Path(self.folder_var.get().strip() or ".")
+        flt = self.flt_var.get().strip().lower()
+        try:
+            files = sorted((p for p in folder.iterdir() if p.suffix.lower() in IMG_EXTS and p.is_file() and flt in p.name.lower()), key=lambda p: p.name.lower())[:600]
+        except OSError:
+            files = []
+        self.msg_lbl.config(text="" if files else self.t("pk_none"))
+        if files:
+            _pref_set("custom_img_dir", str(folder))
+
+        def place(path, pil):
+            if token == self._load_token:
+                self._place_thumb(path, pil, len(self._thumbs))
+
+        def work():
+            """Lecture des images (lente sur un gros dossier ou un dossier synchronise) hors du thread d'interface ; seules les PhotoImage se creent dans celui-ci."""
+            for p in files:
+                if token != self._load_token:
+                    return
+                try:
+                    pil = self._make_thumb(p)
+                except Exception:   # noqa: BLE001
+                    continue
+                try:
+                    self.win.after(0, lambda p=p, pil=pil: place(p, pil))
+                except Exception:   # noqa: BLE001
+                    return          # fenetre fermee
+        if files:
+            threading.Thread(target=work, daemon=True).start()
+
+    @staticmethod
+    def _make_thumb(path):
+        from PIL import Image
+        with Image.open(path) as im:
+            try:
+                im.seek(0)
+            except EOFError:
+                pass
+            im = im.convert("RGBA")
+        im.thumbnail((136, 64))
+        base = Image.new("RGB", im.size, (40, 40, 40))
+        base.paste(im, (0, 0), im)
+        return base
+
+    def _place_thumb(self, path, base, n):
+        ph = _photo(base)
+        self._photos[str(path)] = ph
+        cell = tk.Frame(self.inner, bg="#2B2B2B", padx=4, pady=4, cursor="hand2")
+        cell._no_bg_slice = True
+        cell.grid(row=n // 3, column=n % 3)
+        lab = tk.Label(cell, image=ph, bg="#2B2B2B", bd=1, relief="solid", width=140, height=68)
+        lab.pack()
+        cap = tk.Label(cell, text=path.name if len(path.name) < 22 else path.name[:19] + "…", bg="#2B2B2B", fg="#DDDDDD", font=("TkDefaultFont", 7))
+        cap.pack()
+        for wdg in (cell, lab, cap):
+            wdg.bind("<Button-1>", lambda e, p=path: self._select(p))
+        self._thumbs.append(cell)
+
+    def _paste(self):
+        try:
+            from PIL import ImageGrab
+            clip = ImageGrab.grabclipboard()
+        except Exception:   # noqa: BLE001
+            clip = None
+        if isinstance(clip, list) and clip:
+            p = Path(clip[0])
+            if p.suffix.lower() in IMG_EXTS and p.is_file():
+                self.folder_var.set(str(p.parent))
+                self._load_folder()
+                return self._select(p)
+            clip = None
+        if clip is None or isinstance(clip, list):
+            self.msg_lbl.config(text=self.t("pk_clip_none"))
+            return
+        d = cl.mirror_path().parent / "pasted"
+        d.mkdir(parents=True, exist_ok=True)
+        p = d / f"clip_{datetime.now():%Y%m%d_%H%M%S}.png"
+        clip.save(p)
+        self.msg_lbl.config(text="")
+        self._select(p)
+
+    def _select(self, path):
+        try:
+            tool = cl._tool()
+            with tool._open_image_tolerant(path) as im:
+                try:
+                    im.seek(0)
+                except EOFError:
+                    pass
+                self.src_rgba = im.convert("RGBA")
+            self.src_path = Path(path)
+        except Exception as e:   # noqa: BLE001
+            self.src_path = self.src_rgba = None
+            self.info.config(text=self.t("err", err=e))
+            self.use_btn.config(state="disabled")
+            return
+        self._update_preview()
+
+    def _pick_bg(self):
+        from tkinter import colorchooser
+        c = colorchooser.askcolor(color="#%02x%02x%02x" % self.bg_rgb, parent=self.win)
+        if c and c[0]:
+            self._set_bg(tuple(int(v) for v in c[0]))
+
+    def _set_bg(self, rgb):
+        self.bg_rgb = rgb
+        self.swatch.config(bg="#%02x%02x%02x" % rgb)
+        self._update_preview()
+
+    def _draw_preview(self, img):
+        self.prev_cv.delete("all")
+        if img is None:
+            self.prev_cv.create_text(192, 48, text=self.t("none"), fill="#888888", font=("TkDefaultFont", 16))
+            return
+        self._last_out = img
+        ph = _photo(cl.led_style(img, 3, self.tab.bright_var.get()))
+        self._photos["prev"] = ph
+        self.prev_cv.create_image(0, 0, image=ph, anchor="nw")
+
+    def refresh_preview(self):
+        """Redessin avec la luminosite LED de l'onglet (curseur partage)."""
+        if getattr(self, "_last_out", None) is not None:
+            self._draw_preview(self._last_out)
+
+    def _update_preview(self):
+        if self.src_rgba is None:
+            return
+        try:
+            out = cl.render(self.src_rgba, self.mode_var.get(), self.bg_rgb)
+            rep = cl.analyze(self.src_rgba, out)
+        except Exception as e:   # noqa: BLE001
+            self.info.config(text=self.t("err", err=e))
+            self.use_btn.config(state="disabled")
+            return
+        self._draw_preview(out)
+        lines = [f"{self.src_path.name} — {rep['src_size'][0]}×{rep['src_size'][1]}"] + [self.t("w_" + w) for w in rep["warnings"]]
+        self.info.config(text="\n".join(lines))
+        self.use_btn.config(state="normal")
+
+    def _use(self):
+        if self.src_path is None:
+            return
+        path, mode, bg = self.src_path, self.mode_var.get(), self.bg_rgb
+        self.win.destroy()
+        self.on_pick(path, mode, bg)
+
+
+class BrowseWindow(_Base):
+    """Parcours des logos existants d'un systeme en miniatures (128x32) : on voit tout, y compris les jeux sans logo, au lieu de chercher / trier."""
+    PAGE = 48
+    COLS = 4
+
+    def __init__(self, tab):
+        super().__init__(tab.gui)
+        self.tab = tab
+        self.rows = []
+        self.shown = 0
+        self._photos = []
+        self._token = 0
+        w = self.win = tk.Toplevel(tab.gui.root)
+        w.title(self.t("br_title"))
+        w.configure(bg=self.bg)
+        w.geometry("860x620")
+        w.minsize(700, 460)
+        w.transient(tab.gui.root)
+
+        left = tk.Frame(w, bg=self.bg)
+        left.pack(side="left", fill="y", padx=(10, 5), pady=10)
+        tk.Label(left, text=self.t("br_systems"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 9, "bold")).pack(anchor="w")
+        self.lb = tk.Listbox(left, width=18, exportselection=False, bg="#2B2B2B", fg="#EEEEEE", selectbackground="#3D7AD6", selectforeground="white", highlightthickness=0)
+        sbl = tk.Scrollbar(left, orient="vertical", command=self.lb.yview)
+        self.lb.configure(yscrollcommand=sbl.set)
+        self.lb.pack(side="left", fill="y")
+        sbl.pack(side="left", fill="y")
+        for s in tab.systems:
+            self.lb.insert("end", s)
+        self.lb.bind("<<ListboxSelect>>", lambda e: self._on_system())
+
+        right = tk.Frame(w, bg=self.bg)
+        right.pack(side="left", fill="both", expand=True, padx=(5, 10), pady=10)
+        f = tk.Frame(right, bg=self.bg)
+        f.pack(fill="x")
+        tk.Label(f, text=self.t("filter") if False else tab.t("filter"), bg=self.bg, fg=self.fg).pack(side="left")
+        self.flt_var = tk.StringVar()
+        self.flt_var.trace_add("write", lambda *a: self._render())
+        tk.Entry(f, textvariable=self.flt_var, width=22).pack(side="left", padx=4)
+        self.cat_vars = {}
+        for cat, key in (("missing", "f_missing"), ("dark", "f_dark"), ("custom", "f_custom"), ("ok", "f_ok")):
+            v = tk.BooleanVar(value=True)
+            v.trace_add("write", lambda *a: self._render())
+            self.cat_vars[cat] = v
+            tk.Checkbutton(f, text=tab.t(key), variable=v, bg=self.bg, fg=STATE_COLORS[cat] if cat != "ok" else self.fg, activebackground=self.bg, selectcolor=self.bg).pack(side="left", padx=2)
+        host = tk.Frame(right, bg="#202020", bd=1, relief="solid")
+        host._no_bg_slice = True
+        host.pack(fill="both", expand=True, pady=(6, 0))
+        self.canvas = tk.Canvas(host, bg="#202020", highlightthickness=0)
+        sb = tk.Scrollbar(host, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=sb.set)
+        self.canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.inner = tk.Frame(self.canvas, bg="#202020")
+        self.inner._no_bg_slice = True
+        self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
+        self.inner.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<Enter>", lambda e: self.canvas.bind_all("<MouseWheel>", lambda ev: self.canvas.yview_scroll(int(-ev.delta / 120), "units")))
+        self.canvas.bind("<Leave>", lambda e: self.canvas.unbind_all("<MouseWheel>"))
+        self.more_btn = self._btn(right, "br_more", self._more)
+        self.msg = tk.Label(right, text="", bg=self.bg, fg=self.fg)
+        self.msg.pack(anchor="w")
+        if tab.system in tab.systems:
+            i = tab.systems.index(tab.system)
+            self.lb.selection_set(i)
+            self.lb.see(i)
+            self._on_system()
+
+    def _on_system(self):
+        sel = self.lb.curselection()
+        if not sel:
+            return
+        system = self.lb.get(sel[0])
+        self._token += 1
+        token = self._token
+        self.msg.config(text=self.t("loading"))
+
+        def done(res, err):
+            if token != self._token:
+                return
+            self.rows = [] if err is not None else res[0]
+            if system == self.tab.system:       # la liste de l'onglet a les etats « noir » deja calcules
+                dark = {r["key"] for r in self.tab.rows if r.get("dark")}
+                for r in self.rows:
+                    r["dark"] = r["key"] in dark
+            self.system = system
+            self.msg.config(text="")
+            self._render()
+        self.bg_run(self.win, lambda: self.tab.compute_rows(system), done)
+
+    def _visible(self):
+        flt = self.flt_var.get().strip().lower()
+        return [r for r in self.rows if self.cat_vars[_row_category(r)].get() and (not flt or flt in r["name"].lower() or flt in r["stem"].lower())]
+
+    def _render(self):
+        for c in self.inner.winfo_children():
+            c.destroy()
+        self._photos.clear()
+        self.shown = 0
+        self.more_btn.pack_forget()
+        self.vis = self._visible()
+        self.msg.config(text="" if self.vis else self.t("br_none"))
+        self._more()
+
+    def _more(self):
+        chunk = self.vis[self.shown:self.shown + self.PAGE]
+        for r in chunk:
+            n = self.shown
+            self._cell(r, n)
+            self.shown += 1
+        self.more_btn.pack_forget()
+        if self.shown < len(self.vis):
+            self.more_btn.pack(anchor="w", pady=4)
+
+    def _cell(self, r, n):
+        cat = _row_category(r)
+        cell = tk.Frame(self.inner, bg="#202020", padx=4, pady=4, cursor="hand2")
+        cell._no_bg_slice = True
+        cell.grid(row=n // self.COLS, column=n % self.COLS)
+        img = cl.read_logo_image(r["path"]) if r.get("path") else None
+        if img is not None:
+            ph = _photo(img)
+            self._photos.append(ph)
+            lab = tk.Label(cell, image=ph, bg="black", bd=1, relief="solid")
+        else:      # aucun visuel : meme taille qu'une miniature (une etiquette de texte n'aurait pas la meme)
+            from PIL import Image, ImageDraw
+            blank = Image.new("RGB", (cl.W, cl.H), (0, 0, 0))
+            ImageDraw.Draw(blank).text((cl.W // 2 - 3, cl.H // 2 - 5), "—", fill=(150, 150, 150))
+            ph = _photo(blank)
+            self._photos.append(ph)
+            lab = tk.Label(cell, image=ph, bg="black", bd=1, relief="solid")
+        lab.pack()
+        cap = tk.Label(cell, text=r["name"] if len(r["name"]) < 26 else r["name"][:23] + "…", bg="#202020", fg="#FFFFFF" if cat == "ok" else {"missing": "#FFB74D", "dark": "#FF8A80", "custom": "#81C784"}[cat], font=("TkDefaultFont", 7), wraplength=150)
+        cap.pack()
+        for wdg in (cell, lab, cap):
+            wdg.bind("<Button-1>", lambda e, rr=r: self.tab.goto(rr["system"], rr["stem"]))

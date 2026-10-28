@@ -124,6 +124,14 @@ def render(img_rgba, mode: str = "pixel", bg=(0, 0, 0)):
     return canvas
 
 
+def is_dark(img_rgb) -> bool:
+    """Logo « presque noir » sur la dalle : rien d'allume au-dessus de DARK_MAX_LUMA, ou moins de 1 % des LED allumees."""
+    import numpy as np
+
+    luma = np.asarray(img_rgb.convert("L"), dtype=np.float32)
+    return bool(luma.max() < DARK_MAX_LUMA or (luma > DARK_LIT_LUMA).mean() < DARK_LIT_SHARE)
+
+
 def analyze(src_rgba, out_rgb) -> dict:
     """Controles affiches avant validation. `warnings` = codes (le texte est a la charge de l'interface) :
     dark (presque noir sur la dalle), transparent (aplati sur le fond choisi), upscaled (source plus petite que la dalle), narrow (ratio tres eloigne de 4:1)."""
@@ -132,10 +140,11 @@ def analyze(src_rgba, out_rgb) -> dict:
     out = np.asarray(out_rgb.convert("L"), dtype=np.float32)
     lit = float((out > DARK_LIT_LUMA).mean())
     max_luma = float(out.max())
+    dark = is_dark(out_rgb)
     sw, sh = src_rgba.size
     alpha_min = int(np.asarray(src_rgba.getchannel("A")).min()) if "A" in src_rgba.getbands() else 255
     warnings = []
-    if max_luma < DARK_MAX_LUMA or lit < DARK_LIT_SHARE:
+    if dark:
         warnings.append("dark")
     if alpha_min < 255:
         warnings.append("transparent")
@@ -146,9 +155,10 @@ def analyze(src_rgba, out_rgb) -> dict:
     return {"src_size": (sw, sh), "ratio": round(sw / sh, 3), "lit_share": round(lit, 4), "max_luma": round(max_luma, 1), "warnings": warnings}
 
 
-def make_item(system: str, rom: str, src_path, name: str = "", mode: str = "pixel", bg=(0, 0, 0)):
-    """Image sur disque -> (entree du store, rapport d'analyse, apercu RGB 128x32). Une image animee donne sa premiere image."""
-    key = make_key(system, rom)
+def make_item(system: str, rom: str, src_path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None):
+    """Image sur disque -> (entree du store, rapport d'analyse, apercu RGB 128x32). Une image animee donne sa premiere image.
+    stem : nom de visuel deja connu (jeu issu de la SD) -- evite de re-retirer une « extension » a un nom comme « foo.bar »."""
+    key = f"{system}/{stem}" if stem else make_key(system, rom)
     split_key(key)
     tool = _tool()
     with tool._open_image_tolerant(Path(src_path)) as im:
@@ -164,7 +174,7 @@ def make_item(system: str, rom: str, src_path, name: str = "", mode: str = "pixe
     item = {
         "key": key,
         "rom": rom_basename(rom),
-        "name": name or re.sub(r"\.[^.]*$", "", rom_basename(rom)),
+        "name": name or (stem if stem else re.sub(r"\.[^.]*$", "", rom_basename(rom))),
         "mode": mode,
         "bg": "#%02x%02x%02x" % tuple(bg),
         "png_b64": base64.b64encode(buf.getvalue()).decode("ascii"),
@@ -240,6 +250,8 @@ def put_item(store: dict, item: dict) -> list:
         if old.get("rom") and old["rom"] != item["rom"]:
             warnings.append("collision")
         item["prev"] = {k: old[k] for k in ("png_b64", "sha1", "date", "mode", "bg", "src") if k in old}
+        if "orig_b64" in old and "orig_b64" not in item:   # le logo d'AVANT la 1re personnalisation reste celui a rendre
+            item["orig_b64"] = old["orig_b64"]
         store["items"].remove(old)
     store["items"].append(item)
     return warnings
@@ -394,3 +406,202 @@ def apply_store(sd_root, store: dict, keys=None, rebuild_cache: bool = True, log
             rep["errors"].append(("games_cache.bin", str(e)))
             log(f"   ✖ games_cache.bin : {e}")
     return rep
+
+
+# --------------------------------------------------------------------------- navigation (interface)
+def raw565_to_image(raw: bytes):
+    """8192 octets RGB565 petit-boutiste -> image RGB 128x32 (pour une animation .raw565pack : sa 1re image)."""
+    import numpy as np
+    from PIL import Image
+
+    if len(raw) < RAW_SIZE:
+        raise ValueError(f"{len(raw)} octets, {RAW_SIZE} attendus")
+    a = np.frombuffer(raw[:RAW_SIZE], dtype="<u2").reshape(H, W).astype(np.uint16)
+    r, g, b = (a >> 11) & 0x1F, (a >> 5) & 0x3F, a & 0x1F
+    rgb = np.stack([(r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2)], axis=-1).astype(np.uint8)
+    return Image.fromarray(rgb, "RGB")
+
+
+def led_preview(img_rgb, scale: int = 3, grid: bool = True):
+    """Agrandit une image 128x32 en NEAREST ; avec grid, assombrit la 1re ligne/colonne de chaque bloc (effet de LED separees)."""
+    import numpy as np
+    from PIL import Image
+
+    big = np.asarray(img_rgb.convert("RGB").resize((W * scale, H * scale), Image.NEAREST)).copy()
+    if grid and scale >= 3:
+        big[::scale] //= 3
+        big[:, ::scale] //= 3
+    return Image.fromarray(big, "RGB")
+
+
+def led_style(img_rgb, scale: int = 3, brightness: float = 0.5, led_ratio: float = 0.525, glow: bool = True, supersample: int = 4):
+    """Rendu d'un panneau de LED : chaque pixel devient un point rond separe de ses voisins, avec halo. Port a l'identique de
+    DMDEngine.render_led_style() de DMD GIF Creator (dmd_engine.py v18, meme auteur) pour que l'apercu soit celui que l'utilisateur connait deja.
+    led_ratio 0.525 = LED SMD 2121 sur un HUB75 P4 ; brightness 0..1 (0.5 = neutre) fait grossir les points et leur halo comme sur un vrai panneau."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+
+    brightness = max(0.0, min(1.0, brightness))
+    color_mult = 0.7 + 0.6 * brightness
+    if brightness >= 0.5:
+        bloom_delta = (brightness - 0.5) * 1.15
+        glow_radius_factor = 0.15 + (brightness - 0.5) * 0.8
+        glow_blend = min(0.85, 0.25 + (brightness - 0.5) * 1.0)
+    else:
+        bloom_delta = (brightness - 0.5) * 0.5
+        glow_radius_factor = max(0.02, 0.15 + (brightness - 0.5) * 0.4)
+        glow_blend = max(0.02, 0.25 + (brightness - 0.5) * 0.6)
+    effective_led_ratio = max(0.15, min(1.3, led_ratio + bloom_delta))
+
+    src = np.clip(np.array(img_rgb.convert("RGB")).astype(np.float32) * color_mult, 0, 255).astype(np.uint8)
+    h, w, _ = src.shape
+    big = scale * supersample
+    canvas = Image.new("RGB", (w * big, h * big), (0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    dot_r = (big * effective_led_ratio) / 2
+    ys, xs = np.nonzero(src.max(axis=2) >= 8)          # LED eteintes (quasi noires) : non dessinees, fond bien noir entre les points
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        r, g, b = src[y, x]
+        cx, cy = x * big + big / 2, y * big + big / 2
+        draw.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill=(int(r), int(g), int(b)))
+    canvas = canvas.resize((w * scale, h * scale), Image.Resampling.LANCZOS)
+    if glow:
+        canvas = Image.blend(canvas, canvas.filter(ImageFilter.GaussianBlur(radius=scale * glow_radius_factor)), glow_blend)
+    return canvas
+
+
+def png_b64_to_image(b64: str):
+    from PIL import Image
+
+    with Image.open(io.BytesIO(base64.b64decode(b64))) as im:
+        return im.convert("RGB")
+
+
+def image_to_png_b64(img_rgb) -> str:
+    buf = io.BytesIO()
+    img_rgb.save(buf, "PNG", optimize=True)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def list_systems_sd(sd_root) -> list:
+    """Systemes presents sur la SD (dossiers de systems/ hors _defaults), tries sans casse."""
+    base = Path(sd_root) / "systems"
+    if not base.is_dir():
+        return []
+    return sorted((p.name for p in base.iterdir() if p.is_dir() and _SYSTEM_RE.match(p.name) and p.name.lower() != "_defaults"), key=str.lower)
+
+
+def existing_logos(sd_root, system: str) -> dict:
+    """{stem en minuscules: (chemin, 'raw'|'anim')} des visuels d'un systeme sur la SD ; .raw565 l'emporte sur .raw565pack (ordre du firmware)."""
+    out = {}
+    base = Path(sd_root) / "systems" / system
+    if not base.is_dir():
+        return out
+    for p in base.rglob("*"):
+        ext = p.suffix.lower()
+        if ext not in (".raw565", ".raw565pack") or not p.is_file():
+            continue
+        kind = "raw" if ext == ".raw565" else "anim"
+        k = p.stem.lower()
+        if k not in out or kind == "raw":
+            out[k] = (p, kind)
+    return out
+
+
+def games_from_gamelist(xml_path) -> list:
+    """Jeux d'un gamelist.xml : [{rom, name, hidden}], sans doublon de cle."""
+    from urllib.parse import unquote
+
+    out, seen = [], set()
+    for g in _tool().parse_gamelist(Path(xml_path)):
+        p = g.find("path")
+        if p is None or not (p.text or "").strip():
+            continue
+        rom = rom_basename(unquote(p.text.strip()))
+        stem = stem_for_rom(rom)
+        if not stem or stem.lower() in seen:
+            continue
+        seen.add(stem.lower())
+        n, h = g.find("name"), g.find("hidden")
+        name = (n.text or "").strip() if n is not None else ""
+        out.append({"rom": rom, "stem": stem, "name": name or re.sub(r"\.[^.]*$", "", rom),
+                    "hidden": h is not None and (h.text or "").strip().lower() == "true"})
+    return out
+
+
+def games_from_sd(sd_root, system: str) -> list:
+    """Repli sans gamelist.xml : les jeux qui ont un visuel sur la SD (nom = stem)."""
+    return [{"rom": p.stem, "stem": p.stem, "name": p.stem, "hidden": False} for p, _k in sorted(existing_logos(sd_root, system).values(), key=lambda t: t[0].stem.lower())]
+
+
+def system_rows(sd_root, system: str, games: list, store: dict) -> list:
+    """Lignes de la liste : etat custom (dans le store) / missing (aucun visuel) / anim (seulement une animation) / ok. « dark » est ajoute apres coup
+    par scan_dark() (lire 8 Ko par jeu est trop lent pour la 1re apparition de la liste). Non-jeux (ZZZ…) et jeux caches exclus."""
+    try:
+        import text_card
+        non_game = text_card.is_non_game
+    except Exception:   # noqa: BLE001
+        non_game = lambda name, stem="", hidden=False: hidden   # noqa: E731
+    ex = existing_logos(sd_root, system) if sd_root else {}
+    custom = {it.get("key", "").lower() for it in store["items"]}
+    rows = []
+    for g in games:
+        stem = g.get("stem") or stem_for_rom(g["rom"])
+        if non_game(g["name"], stem, g.get("hidden", False)):
+            continue
+        key = f"{system}/{stem}"
+        hit = ex.get(stem.lower())
+        if key.lower() in custom:
+            state = "custom"
+        elif hit is None:
+            state = "missing"
+        else:
+            state = "anim" if hit[1] == "anim" else "ok"
+        rows.append({"key": key, "system": system, "rom": g["rom"], "stem": stem, "name": g["name"], "state": state, "path": hit[0] if hit else None})
+    rows.sort(key=lambda r: r["name"].lower())
+    return rows
+
+
+def read_logo_image(path):
+    """Image RGB 128x32 d'un .raw565 / .raw565pack de la SD, ou None si illisible."""
+    try:
+        with open(path, "rb") as f:
+            return raw565_to_image(f.read(RAW_SIZE))
+    except (OSError, ValueError):
+        return None
+
+
+def scan_dark(rows: list):
+    """Generateur (ligne, est_noir) pour les lignes « ok »/« custom » qui ont un fichier : a appeler hors thread d'interface."""
+    for r in rows:
+        if r["state"] in ("ok", "anim") and r["path"]:
+            img = read_logo_image(r["path"])
+            if img is not None:
+                yield r, is_dark(img)
+
+
+def capture_original(sd_root, system: str, stem: str):
+    """PNG base64 du visuel actuellement sur la SD (a garder avant la 1re personnalisation pour pouvoir le rendre), ou None."""
+    hit = existing_logos(sd_root, system).get(stem.lower())
+    img = read_logo_image(hit[0]) if hit else None
+    return image_to_png_b64(img) if img is not None else None
+
+
+def restore_original(sd_root, store: dict, key: str) -> str:
+    """Retire la personnalisation `key`. Rend l'original sauvegarde (orig_b64) s'il existe ('restored'), sinon supprime le .raw565 perso pour que le
+    firmware retombe sur le logo du systeme/par defaut ('deleted'). 'none' si la cle est inconnue."""
+    item = find_item(store, key)
+    if item is None:
+        return "none"
+    dst = target_path(sd_root, key)
+    if item.get("orig_b64"):
+        _atomic_write(dst, rgb_to_raw565(png_b64_to_image(item["orig_b64"])))
+        result = "restored"
+    else:
+        try:
+            dst.unlink()
+        except FileNotFoundError:
+            pass
+        result = "deleted"
+    store["items"].remove(item)
+    return result

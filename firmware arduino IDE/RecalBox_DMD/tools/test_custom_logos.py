@@ -186,6 +186,93 @@ class CustomLogosTest(unittest.TestCase):
         self.assertTrue(any("impossible" in m for m in msgs))
         self.assertEqual(cl.store_path(self.sd).read_text(encoding="utf-8"), "{casse")
 
+    def test_raw565_roundtrip_and_led_preview(self):
+        item, _r, img = cl.make_item("mame", "x.zip", self.src)
+        back = cl.raw565_to_image(cl.item_raw(item))
+        self.assertEqual(cl.rgb_to_raw565(back), cl.item_raw(item))     # 565 -> 888 -> 565 sans perte
+        big = cl.led_preview(back, 3, True)
+        self.assertEqual(big.size, (384, 96))
+        self.assertEqual(cl.led_preview(back, 1, True).size, (128, 32))
+        with self.assertRaises(ValueError):
+            cl.raw565_to_image(b"\0" * 10)
+
+    def test_led_style_matches_dmd_gif_creator_rendering(self):
+        img = Image.new("RGB", (128, 32), (0, 0, 0))
+        img.putpixel((10, 5), (255, 0, 0))
+        out = cl.led_style(img, 3, 0.5)
+        self.assertEqual(out.size, (384, 96))
+        self.assertGreater(out.getpixel((10 * 3 + 1, 5 * 3 + 1))[0], 150)         # le point rouge est allume au centre de sa cellule
+        self.assertEqual(out.getpixel((200, 60)), (0, 0, 0))                       # LED eteintes : fond noir, pas de halo lointain
+        dim, bright = cl.led_style(img, 3, 0.0), cl.led_style(img, 3, 1.0)
+        lit = lambda im: sum(1 for p in im.getdata() if p[0] > 40)   # noqa: E731
+        self.assertLess(lit(dim), lit(bright))                                    # plus de luminosite = point + halo plus gros
+        self.assertEqual(cl.led_style(Image.new("RGB", (128, 32)), 4).size, (512, 128))
+
+    def test_gamelist_rows_and_states(self):
+        gl = self.tmp / "roms" / "mame"
+        gl.mkdir(parents=True)
+        (gl / "gamelist.xml").write_text(
+            '<?xml version="1.0"?><gameList>'
+            '<game><path>./Pac Man.zip</path><name>Pac-Man</name></game>'
+            '<game><path>./galaga.zip</path><name>Galaga</name></game>'
+            '<game><path>./Ms.Pac.zip</path><name>Ms. Pac</name></game>'
+            '<game><path>./bios.zip</path><name>ZZZ(notgame): bios</name></game>'
+            '<game><path>./hid.zip</path><name>Hidden</name><hidden>true</hidden></game>'
+            '<game><path>./Caf%C3%A9 Racer.zip</path><name>Café</name></game>'
+            '</gameList>', encoding="utf-8")
+        games = cl.games_from_gamelist(gl / "gamelist.xml")
+        self.assertEqual(len(games), 6)
+        stems = {g["stem"] for g in games}
+        self.assertTrue({"PacMan", "Ms.Pac", "CaféRacer"} <= stems)     # « Ms.Pac.zip » -> « Ms.Pac » : une seule extension retiree
+        g_dir = self.sd / "systems" / "mame" / "G"
+        g_dir.mkdir(parents=True)
+        (g_dir / "galaga.raw565").write_bytes(b"\0" * cl.RAW_SIZE)
+        anim_dir = self.sd / "systems" / "mame" / "M"
+        anim_dir.mkdir()
+        (anim_dir / "Ms.Pac.raw565pack").write_bytes(b"\0" * cl.RAW_SIZE * 2)
+        store, _ = self._store_with("Pac Man.zip")
+        rows = {r["stem"]: r["state"] for r in cl.system_rows(self.sd, "mame", games, store)}
+        self.assertEqual(rows, {"PacMan": "custom", "galaga": "ok", "Ms.Pac": "anim", "CaféRacer": "missing"})   # non-jeu et cache exclus
+        dark = {r["stem"]: d for r, d in cl.scan_dark(cl.system_rows(self.sd, "mame", games, cl.new_store()))}
+        self.assertEqual(dark, {"galaga": True, "Ms.Pac": True})        # fichiers noirs
+        sd_games = cl.games_from_sd(self.sd, "mame")
+        self.assertEqual({g["stem"] for g in sd_games}, {"galaga", "Ms.Pac"})
+
+    def test_stem_param_keeps_dotted_names(self):
+        item, _r, _i = cl.make_item("mame", "Ms.Pac", self.src, stem="Ms.Pac")
+        self.assertEqual(item["key"], "mame/Ms.Pac")
+        self.assertEqual(cl.make_item("mame", "Ms.Pac", self.src)[0]["key"], "mame/Ms")      # sans stem : comme marquee.sh
+
+    def test_restore_original_and_delete(self):
+        orig_src = _logo(self.tmp / "orig.png", fg=(0, 200, 255, 255), bg=(0, 0, 0, 255))
+        o_item, _r, _i = cl.make_item("mame", "pacman.zip", orig_src)
+        dst = cl.target_path(self.sd, "mame/pacman")
+        dst.parent.mkdir(parents=True)
+        dst.write_bytes(cl.item_raw(o_item))
+        orig_b64 = cl.capture_original(self.sd, "mame", "pacman")
+        self.assertTrue(orig_b64)
+        store = cl.new_store()
+        new, _r, _i = cl.make_item("mame", "pacman.zip", self.src)
+        new["orig_b64"] = orig_b64
+        cl.put_item(store, new)
+        cl.apply_store(self.sd, store, log=lambda *_: None)
+        self.assertNotEqual(dst.read_bytes(), cl.item_raw(o_item))
+        # remplacer a nouveau : l'original d'AVANT la 1re personnalisation est conserve
+        again, _r, _i = cl.make_item("mame", "pacman.zip", self.src, mode="fill")
+        cl.put_item(store, again)
+        self.assertEqual(store["items"][0]["orig_b64"], orig_b64)
+        self.assertEqual(cl.restore_original(self.sd, store, "mame/pacman"), "restored")
+        self.assertEqual(dst.read_bytes(), cl.item_raw(o_item))
+        self.assertEqual(store["items"], [])
+        # sans original : le fichier perso est supprime
+        s2, _ = self._store_with("Galaga.zip")
+        cl.apply_store(self.sd, s2, log=lambda *_: None)
+        g = cl.target_path(self.sd, "mame/Galaga")
+        self.assertTrue(g.exists())
+        self.assertEqual(cl.restore_original(self.sd, s2, "mame/Galaga"), "deleted")
+        self.assertFalse(g.exists())
+        self.assertEqual(cl.restore_original(self.sd, s2, "mame/Galaga"), "none")
+
     def test_keys_filter(self):
         store, _ = self._store_with("Pac Man.zip")
         other, _r, _i = cl.make_item("mame", "galaga.zip", self.src)
