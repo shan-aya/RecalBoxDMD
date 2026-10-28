@@ -26,7 +26,7 @@ T = {
         "col_name": "Jeu", "col_state": "État",
         "st_ok": "OK", "st_anim": "animé", "st_missing": "sans logo", "st_dark": "NOIR ⚠", "st_custom": "perso",
         "cur": "Sur la SD", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
-        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…",
+        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
         "source_gl": "{n} jeux (gamelist.xml)", "source_sd": "{n} jeux (visuels présents sur la SD ; indiquez le dossier ROMs pour voir aussi les jeux sans logo)",
         "stats": "{shown} affichés — {custom} perso, {missing} sans logo, {dark} noirs",
@@ -51,7 +51,7 @@ T = {
         "col_name": "Game", "col_state": "Status",
         "st_ok": "OK", "st_anim": "animated", "st_missing": "no logo", "st_dark": "BLACK ⚠", "st_custom": "custom",
         "cur": "On the SD", "repl": "Replacement", "none": "—", "led": "LED brightness",
-        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…",
+        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
         "source_gl": "{n} games (gamelist.xml)", "source_sd": "{n} games (visuals present on the SD; set the ROMs folder to also see games without a logo)",
         "stats": "{shown} shown — {custom} custom, {missing} no logo, {dark} black",
@@ -76,7 +76,7 @@ T = {
         "col_name": "Juego", "col_state": "Estado",
         "st_ok": "OK", "st_anim": "animado", "st_missing": "sin logo", "st_dark": "NEGRO ⚠", "st_custom": "perso",
         "cur": "En la SD", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
-        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…",
+        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
         "source_gl": "{n} juegos (gamelist.xml)", "source_sd": "{n} juegos (visuales presentes en la SD; indique la carpeta de ROMs para ver también los juegos sin logo)",
         "stats": "{shown} mostrados — {custom} perso, {missing} sin logo, {dark} negros",
@@ -330,6 +330,8 @@ class CustomLogosTab(_Base):
         foot.pack(fill="x", padx=10, pady=(3, 4))
         self._button(foot, "apply_all", self._on_apply_all).pack(side="left")
         self._button(foot, "batch", self._on_batch).pack(side="left", padx=(4, 0))
+        self._button(foot, "pk_export", self._on_pack_export).pack(side="left", padx=(4, 0))
+        self._button(foot, "pk_import", self._on_pack_import).pack(side="left", padx=(4, 0))
         self.status_lbl = tk.Label(foot, text="", bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=800)
         self.status_lbl.pack(side="left", padx=10, fill="x", expand=True)
         self.source_lbl.pack(in_=foot, side="right")
@@ -726,6 +728,49 @@ class CustomLogosTab(_Base):
         if res["dark"]:
             self._log(self.t("batch_dark", keys=", ".join(res["dark"][:20])))
         self._load_system(self.system)
+
+    def _on_pack_export(self):
+        if not self.store_ok or not self.store["items"]:
+            return messagebox.showinfo(self.t("sd"), self.t("pack_empty"), parent=self.parent)
+        path = filedialog.asksaveasfilename(parent=self.parent, defaultextension=".zip", initialfile="logos_perso.zip", filetypes=[(self.t("pack_types"), "*.zip")])
+        if not path:
+            return
+        try:
+            n = cl.export_pack(self.store, path)
+        except Exception as e:   # noqa: BLE001
+            return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        msg = self.t("pack_exported", n=n, path=path)
+        self.status_lbl.config(text=msg)
+        self._log(msg)
+
+    def _on_pack_import(self):
+        if not (self.sd_root and self.store_ok):
+            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+        path = filedialog.askopenfilename(parent=self.parent, filetypes=[(self.t("pack_types"), "*.zip")])
+        if not path:
+            return
+        try:
+            items, bad = cl.read_pack(path)
+        except ValueError as e:
+            return messagebox.showerror(self.t("sd"), self.t("pack_bad", err=e), parent=self.parent)
+        for key, why in bad:
+            self._log(f"  {key} : {why}")
+        known = sum(1 for it in items if cl.find_item(self.store, it["key"]) is not None)
+        if not items:
+            return messagebox.showinfo(self.t("sd"), self.t("pack_bad", err=f"0 / {len(bad)}"), parent=self.parent)
+        ans = messagebox.askyesnocancel(self.t("sd"), self.t("pack_ask", n=len(items), bad=len(bad), known=known), parent=self.parent)
+        if ans is None:
+            return
+        try:
+            res = cl.import_pack(self.sd_root, self.store, items, overwrite=ans, log=self._log)
+            self._save_stores()
+        except Exception as e:   # noqa: BLE001
+            return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        msg = self.t("pack_done", a=res["added"], r=res["replaced"], s=len(res["skipped"]))
+        self.status_lbl.config(text=msg)
+        self._log(msg)
+        if self.system:
+            self._load_system(self.system)
 
     def _on_apply_all(self):
         if not self.sd_root:

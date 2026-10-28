@@ -315,5 +315,47 @@ class CustomLogosTest(unittest.TestCase):
         self.assertTrue(cl.target_path(self.sd, "mame/dkong").exists())
         self.assertEqual(cl.target_path(self.sd, "mame/pacman").stat().st_size, cl.RAW_SIZE)
 
+    def test_pack_export_import_and_validation(self):
+        import json
+        import zipfile
+
+        store, item = self._store_with("Pac Man.zip")
+        item["orig_b64"] = "SECRET"
+        other, _r, _i = cl.make_item("mame", "galaga.zip", self.src, mode="fill")
+        cl.put_item(store, other)
+        pk = self.tmp / "pack.zip"
+        self.assertEqual(cl.export_pack(store, pk), 2)
+        with zipfile.ZipFile(pk) as z:
+            self.assertNotIn("SECRET", z.read("logos.json").decode())          # pas d'original de la SD dans le paquet
+        self.assertEqual(cl.export_pack(store, self.tmp / "p1.zip", keys=["MAME/galaga"]), 1)
+        items, bad = cl.read_pack(pk)
+        self.assertEqual((len(items), bad), (2, []))
+        s2 = cl.new_store()
+        res = cl.import_pack(self.sd, s2, items, log=lambda *_: None)
+        self.assertEqual((res["added"], res["replaced"], res["skipped"]), (2, 0, []))
+        self.assertEqual(cl.target_path(self.sd, "mame/PacMan").read_bytes(), cl.item_raw(item))
+        res = cl.import_pack(self.sd, s2, items, log=lambda *_: None)
+        self.assertEqual((res["added"], sorted(res["skipped"])), (0, ["mame/PacMan", "mame/galaga"]))      # deja perso : conserve
+        self.assertEqual(cl.import_pack(self.sd, s2, items, overwrite=True, log=lambda *_: None)["replaced"], 2)
+        # paquet hostile : traversee de dossier, empreinte fausse, mauvaise taille, doublon
+        data = json.loads(zipfile.ZipFile(pk).read("logos.json"))
+        good = data["items"][0]
+        small = cl.image_to_png_b64(Image.new("RGB", (10, 10)))
+        data["items"] = [dict(good, key="../evil/x"), dict(good, key="_defaults/default"), dict(good, key="snes/ok2", sha1="0" * 40),
+                         dict(good, key="snes/small", png_b64=small, sha1=""), dict(good, key="snes/fine"), dict(good, key="SNES/fine")]
+        evil = self.tmp / "evil.zip"
+        with zipfile.ZipFile(evil, "w") as z:
+            z.writestr("logos.json", json.dumps(data))
+        items, bad = cl.read_pack(evil)
+        self.assertEqual([i["key"] for i in items], ["snes/fine"])
+        self.assertEqual(len(bad), 5)
+        (self.tmp / "notzip.zip").write_bytes(b"nope")
+        with self.assertRaises(ValueError):
+            cl.read_pack(self.tmp / "notzip.zip")
+        with zipfile.ZipFile(self.tmp / "nojson.zip", "w") as z:
+            z.writestr("x.txt", "y")
+        with self.assertRaises(ValueError):
+            cl.read_pack(self.tmp / "nojson.zip")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

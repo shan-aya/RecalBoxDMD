@@ -662,3 +662,92 @@ def import_batch(sd_root, store: dict, matched: list, mode: str = "pixel", bg=(0
     if keys:
         apply_store(sd_root, store, keys=keys, log=log)
     return res
+
+
+PACK_MAX_BYTES = 64 * 1024 * 1024
+_PACK_KEEP = ("key", "rom", "name", "mode", "bg", "png_b64", "sha1", "src", "date")
+
+
+def export_pack(store: dict, path, keys=None) -> int:
+    """Ecrit un paquet de logos partageable (zip : logos.json + LISEZMOI.txt). Sans `orig_b64`/`prev` : ce sont les logos d'origine de CETTE carte SD,
+    sans interet (et plus lourds) pour quelqu'un d'autre. keys=None : tout. Renvoie le nombre d'entrees."""
+    import zipfile
+
+    want = None if keys is None else {k.lower() for k in keys}
+    items = [{k: it[k] for k in _PACK_KEEP if k in it} for it in store["items"] if want is None or it["key"].lower() in want]
+    data = {"version": STORE_VERSION, "panel": [W, H], "items": sorted(items, key=lambda it: it["key"].lower())}
+    readme = ("Paquet de logos RecalBoxDMD (dalle 128x32).\nImportez-le avec l'onglet Personnalisation > Importer un paquet.\n"
+              f"{len(items)} logo(s) : cle = <systeme>/<nom du visuel>.\n")
+    part = Path(str(path) + ".part")
+    with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("logos.json", json.dumps(data, ensure_ascii=False, indent=1))
+        z.writestr("LISEZMOI.txt", readme)
+    os.replace(part, path)
+    return len(items)
+
+
+def read_pack(path) -> tuple:
+    """Lit et VALIDE un paquet (peut venir d'un inconnu) : renvoie (items valides, [(cle, raison)] rejetes). Cle verifiee (split_key : pas de
+    traversee de dossier), PNG 128x32 decodable, empreinte coherente. ValueError si ce n'est pas un paquet."""
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(path) as z:
+            info = z.getinfo("logos.json")
+            if info.file_size > PACK_MAX_BYTES:
+                raise ValueError("logos.json trop gros")
+            with z.open(info) as f:
+                data = json.loads(f.read(PACK_MAX_BYTES + 1).decode("utf-8"))
+    except (OSError, KeyError, zipfile.BadZipFile) as e:
+        raise ValueError(f"paquet illisible : {e}") from None
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ValueError(f"logos.json illisible : {e}") from None
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list) or data.get("version", 0) > STORE_VERSION:
+        raise ValueError("structure de paquet inattendue")
+    ok, bad, seen = [], [], set()
+    for raw in data["items"]:
+        key = str(raw.get("key", "")) if isinstance(raw, dict) else ""
+        try:
+            split_key(key)
+            if key.lower() in seen:
+                raise ValueError("doublon")
+            it = {k: raw[k] for k in _PACK_KEEP if k in raw and isinstance(raw[k], str)}
+            it["key"] = key
+            img = png_b64_to_image(it["png_b64"])
+            if img.size != (W, H):
+                raise ValueError(f"taille {img.size[0]}x{img.size[1]}")
+            if not it.get("sha1"):
+                it["sha1"] = hashlib.sha1(rgb_to_raw565(img)).hexdigest()
+            item_raw(it)
+        except Exception as e:   # noqa: BLE001
+            bad.append((key or "?", str(e)))
+            continue
+        seen.add(key.lower())
+        it.setdefault("rom", key.split("/", 1)[1])
+        it.setdefault("name", key.split("/", 1)[1])
+        it.setdefault("date", datetime.now().isoformat(timespec="seconds"))
+        ok.append(it)
+    return ok, bad
+
+
+def import_pack(sd_root, store: dict, items: list, overwrite: bool = False, log=print) -> dict:
+    """Ajoute les entrees validees de read_pack() au store et les ecrit sur la SD. overwrite=False : une cle deja personnalisee est conservee.
+    N'enregistre pas le store. Renvoie {added, replaced, skipped: [cles]}."""
+    res = {"added": 0, "replaced": 0, "skipped": []}
+    keys = []
+    for it in items:
+        old = find_item(store, it["key"])
+        if old is not None and not overwrite:
+            res["skipped"].append(it["key"])
+            continue
+        if old is None:
+            system, stem = it["key"].split("/", 1)
+            orig = capture_original(sd_root, system, stem)
+            if orig:
+                it["orig_b64"] = orig
+        put_item(store, it)
+        res["replaced" if old is not None else "added"] += 1
+        keys.append(it["key"])
+    if keys:
+        apply_store(sd_root, store, keys=keys, log=log)
+    return res
