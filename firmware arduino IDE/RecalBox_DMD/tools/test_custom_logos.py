@@ -481,5 +481,89 @@ class CustomLogosTest(unittest.TestCase):
         self.assertEqual(cl.import_batch(self.sd, st, plan["matched"], log=lambda *_: None)["done"], 1)
         self.assertTrue(cl.is_anim(st["items"][0]))
 
+    # ---- instantane du Mode 1 (liste des jeux rangee sur la SD) ----
+    def _roms(self, games_by_system):
+        roms = self.tmp / "roms"
+        for system, games in games_by_system.items():
+            (roms / system).mkdir(parents=True, exist_ok=True)
+            body = "".join(f"<game><path>./{r}</path><name>{n}</name>{'<hidden>true</hidden>' if h else ''}</game>" for r, n, h in games)
+            (roms / system / "gamelist.xml").write_text(f"<?xml version='1.0'?><gameList>{body}</gameList>", encoding="utf-8")
+        return roms
+
+    def _work(self, systems):
+        work = self.tmp / "work"
+        for s in systems:
+            d = work / "systems" / s / "P"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "Pacman.raw565").write_bytes(b"\0" * cl.RAW_SIZE)
+        return work
+
+    def test_snapshot_written_merged_and_partial_run_keeps_other_systems(self):
+        roms = self._roms({"mame": [("pacman.zip", "Pac-Man", False), ("secret.zip", "Secret", True)], "snes": [("zelda.sfc", "Zelda", False)]})
+        work = self._work(["mame", "snes"])
+        self.assertEqual(cl.write_snapshot(work, roms, None, log=lambda *_: None), 2)
+        self.assertTrue(cl.merge_snapshot_to_drive(work, self.sd, log=lambda *_: None))
+        snap = cl.load_snapshot(cl.snapshot_path(self.sd))
+        self.assertEqual(sorted(snap["systems"]), ["mame", "snes"])
+        self.assertEqual(snap["systems"]["mame"]["images"], 1)
+        games = cl.games_from_snapshot(snap, "mame")
+        self.assertEqual([(g["rom"], g["name"], g["hidden"]) for g in games], [("pacman.zip", "Pac-Man", False), ("secret.zip", "Secret", True)])
+        self.assertEqual(games[0]["stem"], "pacman")
+        # Mode 1 sur le seul systeme snes (systems/ du dossier de travail vide a chaque Mode 1) : mame reste dans la liste de la SD
+        import shutil
+        shutil.rmtree(work / "systems" / "mame")
+        self._roms({"snes": [("zelda.sfc", "Zelda", False), ("metroid.sfc", "Metroid", False)]})
+        cl.write_snapshot(work, roms, [roms / "snes"], log=lambda *_: None)
+        cl.merge_snapshot_to_drive(work, self.sd, log=lambda *_: None)
+        snap = cl.load_snapshot(cl.snapshot_path(self.sd))
+        self.assertEqual(sorted(snap["systems"]), ["mame", "snes"])
+        self.assertEqual(len(cl.games_from_snapshot(snap, "snes")), 2)
+        self.assertEqual(len(cl.games_from_snapshot(snap, "mame")), 2)
+
+    def test_snapshot_ignores_systems_without_images_in_work_folder(self):
+        roms = self._roms({"mame": [("pacman.zip", "Pac-Man", False)], "snes": [("zelda.sfc", "Zelda", False)]})
+        work = self._work(["mame", "snes"])
+        cl.write_snapshot(work, roms, None, log=lambda *_: None)
+        import shutil
+        shutil.rmtree(work / "systems" / "snes")      # un Mode 1 ulterieur n'a pas retraite snes : rien de snes n'est copie
+        cl.merge_snapshot_to_drive(work, self.sd, log=lambda *_: None)
+        self.assertEqual(sorted(cl.load_snapshot(cl.snapshot_path(self.sd))["systems"]), ["mame"])
+
+    def test_snapshot_corrupt_or_hostile_is_ignored(self):
+        p = cl.snapshot_path(self.sd)
+        p.parent.mkdir(parents=True)
+        p.write_text("{pas du json", encoding="utf-8")
+        self.assertEqual(cl.load_snapshot(p)["systems"], {})
+        p.write_text('{"systems": {"../x": {"games": []}, "_defaults": {"games": []}, "mame": {"date": "d", "images": "x", "games": []}}}', encoding="utf-8")
+        self.assertEqual(cl.load_snapshot(p)["systems"], {})
+        self.assertEqual(cl.load_snapshot(self.tmp / "absent.json")["systems"], {})
+
+    def test_snapshot_extras_and_comparison_with_rom_folder(self):
+        old = [{"rom": "pacman.zip", "stem": "pacman", "name": "Pac-Man", "hidden": False}, {"rom": "gone.zip", "stem": "gone", "name": "Gone", "hidden": False},
+               {"rom": "hid.zip", "stem": "hid", "name": "Hid", "hidden": True}]
+        new = [{"rom": "pacman.zip", "stem": "pacman", "name": "Pac-Man", "hidden": False}, {"rom": "fresh.zip", "stem": "fresh", "name": "Fresh", "hidden": False}]
+        self.assertEqual(cl.compare_games(old, new), (["fresh"], ["gone"]))     # les caches ne comptent pas
+        for stem in ("pacman", "stranger"):
+            p = cl.target_path(self.sd, f"mame/{stem}")
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"\0" * cl.RAW_SIZE)
+        self.assertEqual(cl.snapshot_extras(self.sd, "mame", old, cl.new_store()), ["stranger"])
+        store, _item = self._store_with(rom="stranger.zip")
+        self.assertEqual(cl.snapshot_extras(self.sd, "mame", old, store), [])    # une perso n'est pas « hors liste »
+
+    def test_roms_systems_accepts_root_or_single_system_folder(self):
+        roms = self._roms({"3do": [("a.chd", "A", False)], "snes": [("z.sfc", "Z", False)]})
+        (roms / "vide").mkdir()
+        (roms / "Mauvais Nom").mkdir()
+        (roms / "Mauvais Nom" / "gamelist.xml").write_text("<gameList/>", encoding="utf-8")
+        self.assertEqual(sorted(cl.roms_systems(roms)), ["3do", "snes"])
+        self.assertEqual(sorted(cl.roms_systems(roms / "3do")), ["3do"])
+        self.assertEqual(cl.roms_systems(self.tmp / "nulle-part"), {})
+
+    def test_snapshot_dir_is_never_copied_to_the_sd(self):
+        import RecalBoxDMD_tool as tool
+        self.assertIn(cl.SNAP_STAGE_DIR, tool._SD_COPY_EXCLUDED_DIRS)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

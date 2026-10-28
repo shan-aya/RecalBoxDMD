@@ -3405,12 +3405,15 @@ def _net_use_disconnect(unc_root: str) -> None:
     subprocess.call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=_NO_WINDOW)
 
 
-def _apply_custom_logos_after_copy(dst_drive: str) -> None:
-    """Apres une copie du dossier de travail vers la SD (qui ecrase des logos et recopie games_cache.bin), rejoue les logos personnalises (custom_logos.py).
+def _apply_custom_logos_after_copy(dst_drive: str, work_dir=None) -> None:
+    """Apres une copie du dossier de travail vers la SD (qui ecrase des logos et recopie games_cache.bin), rejoue les logos personnalises (custom_logos.py)
+    et fusionne la liste des jeux du dernier Mode 1 (custom/games.json) si work_dir en a une.
     Ne leve jamais : la copie elle-meme a reussi, un souci ici n'est qu'un avertissement dans le log."""
     try:
         import custom_logos
         custom_logos.apply_on_drive(dst_drive)
+        if work_dir is not None:
+            custom_logos.merge_snapshot_to_drive(work_dir, dst_drive)
     except Exception as e:   # noqa: BLE001
         print(f"⚠ [GUI] Logos personnalisés : réapplication impossible ({e})")
 
@@ -11551,6 +11554,15 @@ class RetroBoxLEDGui:
         if toolkit.PAUSE.should_skip():
             toolkit.PAUSE.request_resume()
 
+        # Liste des jeux telle que ce scrape l'a vue (custom_logos.py) : l'onglet Personnalisation s'y appuie plutot que sur le gamelist.xml du dossier
+        # ROMs, qui peut avoir change depuis. Preparee ici, fusionnee dans custom/games.json de la SD apres la copie. Un echec n'arrete pas le Mode 1.
+        try:
+            import custom_logos
+            n_snap = custom_logos.write_snapshot(sd_dir, cfg.roms_root, selected_systems, log=print)
+            print(f"[GUI] Liste des jeux notee pour l'onglet Personnalisation : {n_snap} système(s)")
+        except Exception as e:   # noqa: BLE001
+            print(f"⚠ [GUI] Liste des jeux non notée ({e})")
+
         toolkit.download_defaults(
             sd_dir,
             progress_cb=self._progress_cb,
@@ -14223,7 +14235,7 @@ class RetroBoxLEDGui:
                     "Vérifiez que la carte SD n'est pas protégée en écriture "
                     "et qu'il reste de l'espace libre."
                 )
-            _apply_custom_logos_after_copy(dst_drive)
+            _apply_custom_logos_after_copy(dst_drive, self.sd_dir)
         except Exception as e:
             print(f"❌ [GUI] Erreur copie SD : {e}")
             self.root.after(0, self._on_mode6_flash_error, str(e))

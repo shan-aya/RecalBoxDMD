@@ -7915,7 +7915,10 @@ def read_copy_manifest(manifest_path: Path) -> Optional[dict]:
 # "recalbox_userscripts" (mise en scene locale des scripts Recalbox, Mode
 # 1) est destine a une copie MANUELLE vers le partage reseau
 # \\<host>\share\userscripts de la Recalbox, pas vers la SD.
-_SD_COPY_EXCLUDED_DIRS = ("recalbox_userscripts",)
+#   "_snapshot" (liste des jeux du dernier Mode 1, custom_logos.py) est FUSIONNE
+#   dans custom/games.json de la SD apres la copie, jamais copie tel quel : un
+#   Mode 1 sur quelques systemes ecraserait la liste des autres.
+_SD_COPY_EXCLUDED_DIRS = ("recalbox_userscripts", "_snapshot")
 
 
 def _walk_for_sd_copy(src: Path):
@@ -8129,7 +8132,7 @@ def _robocopy(src: Path, dst: str, overwrite: bool = True, progress_cb=None) -> 
     # SD du DMD.
     flags = [
         "/E", "/MT:32", "/NJH", "/R:3", "/W:5",
-        "/XD", "logs", "log", "recalbox_userscripts",
+        "/XD", "logs", "log", "recalbox_userscripts", "_snapshot",
     ]
     if overwrite:
         flags += ["/IS", "/IT"]
@@ -8300,6 +8303,7 @@ def mode_flash_sd(sd_dir: Path):
         try:   # rejoue les logos personnalises (custom_logos.py) que cette copie a pu ecraser
             import custom_logos
             custom_logos.apply_on_drive(dst_drive)
+            custom_logos.merge_snapshot_to_drive(sd_dir, dst_drive)
         except Exception as e:   # noqa: BLE001
             print(f"⚠ Logos personnalises : reapplication impossible ({e})")
 

@@ -524,6 +524,22 @@ def list_systems_sd(sd_root) -> list:
     return sorted((p.name for p in base.iterdir() if p.is_dir() and _SYSTEM_RE.match(p.name) and p.name.lower() != "_defaults"), key=str.lower)
 
 
+def roms_systems(roms) -> dict:
+    """{systeme: gamelist.xml} d'un dossier ROMs : ses sous-dossiers qui ont un gamelist.xml (cas normal, ex. //NAS/recalbox/ROMS) ou, si le dossier est lui-meme
+    un systeme (ex. .../ROMS/3do avec son gamelist.xml), ce seul systeme. Noms hors [A-Za-z0-9_-] et _defaults ignores. Illisible = vide."""
+    out, base = {}, Path(roms)
+    try:
+        if _SYSTEM_RE.match(base.name) and (base / "gamelist.xml").is_file():
+            out[base.name] = base / "gamelist.xml"
+        if base.is_dir():
+            for d in base.iterdir():
+                if _SYSTEM_RE.match(d.name) and d.name.lower() != "_defaults" and (d / "gamelist.xml").is_file():
+                    out[d.name] = d / "gamelist.xml"
+    except OSError:
+        pass
+    return out
+
+
 def existing_logos(sd_root, system: str) -> dict:
     """{stem en minuscules: (chemin, 'raw'|'anim')} des visuels d'un systeme sur la SD ; .raw565 l'emporte sur .raw565pack (ordre du firmware)."""
     out = {}
@@ -567,14 +583,154 @@ def games_from_sd(sd_root, system: str) -> list:
     return [{"rom": p.stem, "stem": p.stem, "name": p.stem, "hidden": False} for p, _k in sorted(existing_logos(sd_root, system).values(), key=lambda t: t[0].stem.lower())]
 
 
+def _non_game_fn():
+    """Predicat « non-jeu » (ZZZ…, caches) de text_card.py ; repli : seulement les jeux caches."""
+    try:
+        import text_card
+        return text_card.is_non_game
+    except Exception:   # noqa: BLE001
+        return lambda name, stem="", hidden=False: hidden
+
+
+# --------------------------------------------------------------------------- instantane du Mode 1
+# La liste des jeux telle qu'elle etait au dernier scrape reel (Mode 1), rangee SUR la SD avec les images qu'elle decrit : le gamelist.xml du dossier ROMs
+# peut avoir change depuis (jeux ajoutes, renommes), l'instantane reste coherent avec ce que la SD contient. Un seul fichier pour tous les systemes.
+SNAP_REL = Path("custom") / "games.json"
+SNAP_STAGE_DIR = "_snapshot"       # dans le dossier de travail : exclu de la copie vers la SD (voir _SD_COPY_EXCLUDED_DIRS), fusionne par merge_snapshot_to_drive()
+SNAP_VERSION = 1
+
+
+def snapshot_path(sd_root) -> Path:
+    return Path(sd_root) / SNAP_REL
+
+
+def new_snapshot() -> dict:
+    return {"version": SNAP_VERSION, "systems": {}}
+
+
+def load_snapshot(path) -> dict:
+    """{"version", "systems": {systeme: {date, images, games: [{r: rom, n: nom, h: 1 si cache}]}}}. Absent ou illisible = vide : l'instantane se regenere au
+    prochain Mode 1, il ne doit jamais bloquer l'onglet."""
+    out = new_snapshot()
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        for system, ent in (data.get("systems") or {}).items():
+            if not (isinstance(system, str) and _SYSTEM_RE.match(system) and system.lower() != "_defaults" and isinstance(ent, dict) and isinstance(ent.get("games"), list)):
+                continue
+            out["systems"][system] = {"date": str(ent.get("date", "")), "images": int(ent.get("images", 0)),
+                                      "games": [g for g in ent["games"] if isinstance(g, dict) and isinstance(g.get("r"), str)]}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return new_snapshot()
+    return out
+
+
+def save_snapshot(path, snap: dict) -> None:
+    _atomic_write(Path(path), json.dumps(snap, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
+def merge_snapshots(a: dict, b: dict) -> dict:
+    """Fusion par systeme, l'entree la plus RECENTE gagne (egalite : b, l'apport qu'on fusionne dans a). Un Mode 1 sur quelques systemes ne fait pas
+    disparaitre les autres."""
+    out = new_snapshot()
+    out["systems"] = dict(a["systems"])
+    for system, ent in b["systems"].items():
+        if system not in out["systems"] or ent["date"] >= out["systems"][system]["date"]:
+            out["systems"][system] = ent
+    return out
+
+
+def _count_images(system_dir) -> int:
+    base = Path(system_dir)
+    return sum(1 for p in base.rglob("*") if p.suffix.lower() in (".raw565", ".raw565pack") and p.is_file()) if base.is_dir() else 0
+
+
+def write_snapshot(work_dir, roms_root, systems=None, log=print) -> int:
+    """Fin du Mode 1 : note, dans le dossier de travail, la liste des jeux de chaque systeme traite (gamelist.xml lu a l'instant du scrape) et le nombre
+    d'images produites. systems : dossiers de ROMs traites (None = tous ceux qui ont un gamelist.xml). Renvoie le nombre de systemes notes."""
+    work, roms = Path(work_dir), Path(roms_root)
+    dirs = list(systems) if systems is not None else [d for d in roms.iterdir() if d.is_dir() and (d / "gamelist.xml").is_file()]
+    stage = work / SNAP_STAGE_DIR / "games.json"
+    snap = load_snapshot(stage)
+    now = datetime.now().isoformat(timespec="seconds")
+    done = 0
+    for d in dirs:
+        d = Path(d)
+        if not _SYSTEM_RE.match(d.name) or d.name.lower() == "_defaults":
+            continue
+        try:
+            games = games_from_gamelist(d / "gamelist.xml")
+        except Exception as e:   # noqa: BLE001
+            log(f"[Instantane] {d.name} : gamelist.xml illisible ({e}), non note")
+            continue
+        snap["systems"][d.name] = {"date": now, "images": _count_images(work / "systems" / d.name),
+                                   "games": [dict({"r": g["rom"], "n": g["name"]}, **({"h": 1} if g["hidden"] else {})) for g in games]}
+        done += 1
+    if done:
+        save_snapshot(stage, snap)
+    return done
+
+
+def merge_snapshot_to_drive(work_dir, drive_root, log=print) -> bool:
+    """Apres une copie du dossier de travail vers la SD : fusionne l'instantane prepare par write_snapshot() dans custom/games.json de la SD (par systeme,
+    le plus recent gagne). Ne retient que les systemes dont le dossier de travail contient des images : le Mode 1 vide systems/ a chaque lancement, un
+    instantane plus ancien d'un systeme qui n'a pas ete recopie decrirait des images absentes de la SD. Ne leve jamais."""
+    try:
+        work = Path(work_dir)
+        staged = load_snapshot(work / SNAP_STAGE_DIR / "games.json")
+        staged["systems"] = {s: e for s, e in staged["systems"].items() if _count_images(work / "systems" / s) > 0}
+        if not staged["systems"]:
+            return False
+        merged = merge_snapshots(load_snapshot(snapshot_path(drive_root)), staged)
+        save_snapshot(snapshot_path(drive_root), merged)
+        log(f"[Instantane] liste des jeux notee sur la SD : {len(merged['systems'])} systeme(s)")
+        return True
+    except Exception as e:   # noqa: BLE001
+        log(f"[Instantane] ecriture impossible : {e}")
+        return False
+
+
+def games_from_snapshot(snap: dict, system: str):
+    """Jeux d'un systeme d'apres l'instantane ([{rom, stem, name, hidden}] comme games_from_gamelist), ou None si le systeme n'y figure pas."""
+    ent = snap["systems"].get(system)
+    if ent is None:
+        return None
+    out, seen = [], set()
+    for g in ent["games"]:
+        rom = g["r"]
+        stem = stem_for_rom(rom)
+        if not stem or stem.lower() in seen:
+            continue
+        seen.add(stem.lower())
+        out.append({"rom": rom, "stem": stem, "name": str(g.get("n") or re.sub(r"\.[^.]*$", "", rom)), "hidden": bool(g.get("h"))})
+    return out
+
+
+def snapshot_extras(sd_root, system: str, games: list, store: dict) -> list:
+    """Stems presents sur la SD mais absents de la liste (hors personnalisations) : la SD a change depuis le Mode 1."""
+    listed = {(g.get("stem") or stem_for_rom(g["rom"])).lower() for g in games}
+    custom = {it.get("key", "").lower() for it in store["items"]}
+    return sorted(k for k in existing_logos(sd_root, system) if k not in listed and f"{system}/{k}".lower() not in custom)
+
+
+def compare_games(old: list, new: list):
+    """(nouveaux, disparus) : stems des vrais jeux (hors non-jeux et caches) presents seulement dans `new` / seulement dans `old`."""
+    ng = _non_game_fn()
+
+    def vis(games):
+        out = set()
+        for g in games:
+            stem = g.get("stem") or stem_for_rom(g["rom"])
+            if not ng(g["name"], stem, g.get("hidden", False)):
+                out.add(stem.lower())
+        return out
+    a, b = vis(old), vis(new)
+    return sorted(b - a), sorted(a - b)
+
+
 def system_rows(sd_root, system: str, games: list, store: dict) -> list:
     """Lignes de la liste : etat custom (dans le store) / missing (aucun visuel) / anim (seulement une animation) / ok. « dark » est ajoute apres coup
     par scan_dark() (lire 8 Ko par jeu est trop lent pour la 1re apparition de la liste). Non-jeux (ZZZ…) et jeux caches exclus."""
-    try:
-        import text_card
-        non_game = text_card.is_non_game
-    except Exception:   # noqa: BLE001
-        non_game = lambda name, stem="", hidden=False: hidden   # noqa: E731
+    non_game = _non_game_fn()
     ex = existing_logos(sd_root, system) if sd_root else {}
     custom = {it.get("key", "").lower() for it in store["items"]}
     rows = []

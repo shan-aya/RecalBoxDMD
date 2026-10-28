@@ -1,4 +1,4 @@
-﻿"""Onglet « Personnalisation » du toolkit RecalBoxDMD (2026-10-28) : remplacer le logo d'un jeu par sa propre image.
+"""Onglet « Personnalisation » du toolkit RecalBoxDMD (2026-10-28) : remplacer le logo d'un jeu par sa propre image.
 
 Interface seule : toute la logique (cles, conversion, controles, store JSON, application sur la SD, cache) est dans custom_logos.py (testee sans Tk).
 Trois pieces :
@@ -28,6 +28,9 @@ T = {
         "cur": "Sur la SD", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
         "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "info_anim": "animation : {n} images, {s} s", "ask_anim": "Ce fichier contient une animation de {n} images.\n\nOui = garder l'animation (écrite en .raw565pack + .meta)\nNon = utiliser seulement la 1re image", "too_many": "Animation refusée : {err}", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
+        "all_sys": "Tous les systèmes", "source_snap": "{n} jeux · liste du Mode 1 du {date}", "source_all": "{n} jeux · {s} systèmes",
+        "snap_extra": "⚠ {n} hors liste (SD)", "snap_cmp": "ROMs : {new} nouveaux, {gone} disparus", "snap_cmp_ok": "ROMs = Mode 1", "cap": "{shown} premiers affichés sur {total} : filtrez pour affiner.",
+        "pick_system": "Choisissez d'abord un système précis (pas « Tous les systèmes ») pour importer un dossier.", "no_sd_states": "Aucune carte SD choisie : l'état des logos (sans logo, noir…) n'est pas connu.", "off_sd": "Ce système n'a pas de dossier sur la SD : lancez d'abord le Mode 1 pour le créer.", "roms_none": "Aucun gamelist.xml trouvé dans « {path} » ni dans ses sous-dossiers.",
         "source_gl": "{n} jeux (gamelist.xml)", "source_sd": "{n} jeux (visuels présents sur la SD ; indiquez le dossier ROMs pour voir aussi les jeux sans logo)",
         "stats": "{shown} affichés — {custom} perso, {missing} sans logo, {dark} noirs",
         "loading": "Chargement…", "sd_bad_store": "Le fichier custom/logos.json est illisible :\n{err}\n\nIl n'est pas modifié. Corrigez-le ou renommez-le, puis actualisez.",
@@ -53,6 +56,9 @@ T = {
         "cur": "On the SD", "repl": "Replacement", "none": "—", "led": "LED brightness",
         "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "info_anim": "animation: {n} frames, {s} s", "ask_anim": "This file contains an animation of {n} frames.\n\nYes = keep the animation (written as .raw565pack + .meta)\nNo = use only the first frame", "too_many": "Animation refused: {err}", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
+        "all_sys": "All systems", "source_snap": "{n} games · list from the Mode 1 of {date}", "source_all": "{n} games · {s} systems",
+        "snap_extra": "⚠ {n} not listed (SD)", "snap_cmp": "ROMs: {new} new, {gone} gone", "snap_cmp_ok": "ROMs = Mode 1", "cap": "First {shown} of {total} shown: filter to narrow.",
+        "pick_system": "First choose a single system (not « All systems ») to import a folder.", "no_sd_states": "No SD card chosen: logo states (no logo, black…) are unknown.", "off_sd": "This system has no folder on the SD: run Mode 1 first to create it.", "roms_none": "No gamelist.xml found in « {path} » or its subfolders.",
         "source_gl": "{n} games (gamelist.xml)", "source_sd": "{n} games (visuals present on the SD; set the ROMs folder to also see games without a logo)",
         "stats": "{shown} shown — {custom} custom, {missing} no logo, {dark} black",
         "loading": "Loading…", "sd_bad_store": "The file custom/logos.json is unreadable:\n{err}\n\nIt has not been modified. Fix or rename it, then refresh.",
@@ -78,6 +84,9 @@ T = {
         "cur": "En la SD", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
         "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "info_anim": "animación: {n} imágenes, {s} s", "ask_anim": "Este archivo contiene una animación de {n} imágenes.\n\nSí = conservar la animación (escrita en .raw565pack + .meta)\nNo = usar solo la 1.ª imagen", "too_many": "Animación rechazada: {err}", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
+        "all_sys": "Todos los sistemas", "source_snap": "{n} juegos · lista del Modo 1 del {date}", "source_all": "{n} juegos · {s} sistemas",
+        "snap_extra": "⚠ {n} fuera de lista (SD)", "snap_cmp": "ROMs: {new} nuevos, {gone} desaparecidos", "snap_cmp_ok": "ROMs = Modo 1", "cap": "Primeros {shown} de {total}: filtre para acotar.",
+        "pick_system": "Elija primero un sistema concreto (no « Todos los sistemas ») para importar una carpeta.", "no_sd_states": "Ninguna tarjeta SD elegida: se desconoce el estado de los logos (sin logo, negro…).", "off_sd": "Este sistema no tiene carpeta en la SD: ejecute primero el Modo 1 para crearla.", "roms_none": "No se encontró ningún gamelist.xml en « {path} » ni en sus subcarpetas.",
         "source_gl": "{n} juegos (gamelist.xml)", "source_sd": "{n} juegos (visuales presentes en la SD; indique la carpeta de ROMs para ver también los juegos sin logo)",
         "stats": "{shown} mostrados — {custom} perso, {missing} sin logo, {dark} negros",
         "loading": "Cargando…", "sd_bad_store": "El archivo custom/logos.json es ilegible:\n{err}\n\nNo se ha modificado. Corríjalo o renómbrelo y actualice.",
@@ -124,6 +133,10 @@ def _pref_set(key, value):
             p.set(key, value)
     except Exception:   # noqa: BLE001
         pass
+
+
+MAX_SHOWN = 2500   # lignes inserees au plus dans la liste (le reste s'atteint en filtrant)
+ALL = "*"     # entree « Tous les systemes » du menu Systeme (self.system vaut ALL ; le texte affiche est T["all_sys"])
 
 
 def _row_category(r):
@@ -201,6 +214,9 @@ class CustomLogosTab(_Base):
         self.store_ok = True
         self.systems = []
         self.system = ""
+        self.sd_systems = set()      # systemes qui ont un dossier sur la SD (les autres viennent du dossier ROMs : lecture seule)
+        self.roms_map = {}           # {systeme: gamelist.xml} du dossier ROMs
+        self.snap = cl.new_snapshot()    # liste des jeux du dernier Mode 1 (custom/games.json de la SD)
         self.rows = []
         self.by_iid = {}
         self.pending = None          # (item, rapport, apercu) de l'image choisie, pas encore validee
@@ -241,7 +257,9 @@ class CustomLogosTab(_Base):
         self._button(top, "folder", self._pick_sd_folder, padx=6, pady=1).grid(row=0, column=3, padx=(4, 0))
         self._label(top, "roms").grid(row=1, column=0, sticky="w")
         self.roms_var = tk.StringVar(value=_pref_get("custom_roms_dir"))
-        tk.Entry(top, textvariable=self.roms_var, width=60).grid(row=1, column=1, columnspan=2, padx=4, sticky="we", pady=1)
+        roms_entry = tk.Entry(top, textvariable=self.roms_var, width=60)
+        roms_entry.grid(row=1, column=1, columnspan=2, padx=4, sticky="we", pady=1)
+        roms_entry.bind("<Return>", lambda e: self._reload())
         self._button(top, "browse", self._pick_roms, padx=6, pady=1).grid(row=1, column=3, padx=(4, 0))
         self._button(top, "load", self._reload, padx=6, pady=1).grid(row=1, column=4, padx=(4, 0))
 
@@ -251,10 +269,10 @@ class CustomLogosTab(_Base):
         self.system_var = tk.StringVar()
         self.system_combo = ttk.Combobox(bar, textvariable=self.system_var, state="readonly", width=18)
         self.system_combo.pack(side="left", padx=(4, 10))
-        self.system_combo.bind("<<ComboboxSelected>>", lambda e: self._load_system(self.system_var.get()))
+        self.system_combo.bind("<<ComboboxSelected>>", lambda e: self._load_system(self._sys_arg()))
         self._label(bar, "filter").pack(side="left")
         self.filter_var = tk.StringVar()
-        self.filter_var.trace_add("write", lambda *a: self._refill())
+        self.filter_var.trace_add("write", lambda *a: self._refill_soon())
         tk.Entry(bar, textvariable=self.filter_var, width=16).pack(side="left", padx=(4, 10))
         self.cat_vars = {}
         for cat, key in (("missing", "f_missing"), ("dark", "f_dark"), ("custom", "f_custom"), ("ok", "f_ok")):
@@ -371,6 +389,9 @@ class CustomLogosTab(_Base):
                 pass
         self.tree.heading("name", text=self.t("col_name"))
         self.tree.heading("state", text=self.t("col_state"))
+        self.system_combo["values"] = [self.t("all_sys")] + self.systems
+        if self.system == ALL:
+            self.system_var.set(self.t("all_sys"))
         self._refill()
 
     # ------------------------------------------------------------------ SD / sources
@@ -418,40 +439,123 @@ class CustomLogosTab(_Base):
         except ValueError as e:
             self.store, self.store_ok = cl.new_store(), False
             messagebox.showerror(self.t("sd"), self.t("sd_bad_store", err=e), parent=self.parent)
-        self.systems = cl.list_systems_sd(root)
-        self.system_combo["values"] = self.systems
-        keep = self.system if self.system in self.systems else (self.systems[0] if self.systems else "")
-        self.system_var.set(keep)
-        self._load_system(keep)
+        self.snap = cl.load_snapshot(cl.snapshot_path(root))
+        self._refresh_systems()
 
     def _reload(self):
         _pref_set("custom_roms_dir", self.roms_var.get().strip())
-        if self.sd_root:
-            self._load_system(self.system_var.get())
+        self._refresh_systems()
+
+    def _sys_arg(self):
+        """Valeur du menu Systeme : ALL pour « Tous les systemes », sinon le nom du systeme."""
+        v = self.system_var.get()
+        return ALL if v == self.t("all_sys") else v
+
+    def _sys_label(self):
+        return self.t("all_sys") if self.system == ALL else self.system
+
+    def _refresh_systems(self):
+        """Menu Systeme = dossiers de la SD + systemes du dossier ROMs (sous-dossiers avec un gamelist.xml, ou le dossier lui-meme s'il est un systeme).
+        Le dossier ROMs suffit : sans SD (ou avec une SD vide) on peut deja parcourir ses jeux, seules les personnalisations demandent la SD."""
+        roms, sd, keep = self.roms_var.get().strip(), self.sd_root, self.system
+        self._token += 1
+        token = self._token
+        self.stats_lbl.config(text=self.t("loading"))
+
+        def work():
+            return (cl.list_systems_sd(sd) if sd else []), (cl.roms_systems(roms) if roms else {})
+
+        def done(res, err):
+            if token != self._token:
+                return
+            sd_systems, roms_map = res if err is None else ([], {})
+            self.sd_systems, self.roms_map = set(sd_systems), roms_map
+            self.systems = sorted(self.sd_systems | set(roms_map), key=str.lower)
+            self.system_combo["values"] = [self.t("all_sys")] + self.systems
+            pick = keep if (keep == ALL or keep in self.systems) else (self.systems[0] if self.systems else "")
+            self.system_var.set(self.t("all_sys") if pick == ALL else pick)
+            if err is not None:
+                self.status_lbl.config(text=self.t("err", err=err))
+            elif roms and not roms_map:
+                self.status_lbl.config(text=self.t("roms_none", path=roms))
+            self._load_system(pick, note=err is None and not (roms and not roms_map))
+        self.bg_run(self.parent, work, done)
 
     # ------------------------------------------------------------------ liste des jeux
-    def compute_rows(self, system):
-        """(lignes, source, n) -- hors thread d'interface. gamelist.xml du dossier ROMs si present, sinon les visuels de la SD."""
-        roms = self.roms_var.get().strip()
-        games, source = None, "sd"
-        if roms:
-            gl = Path(roms) / system / "gamelist.xml"
-            if gl.is_file():
-                games, source = cl.games_from_gamelist(gl), "gl"
-        if games is None:
-            games = cl.games_from_sd(self.sd_root, system)
+    def _rows_for(self, system):
+        """(lignes, source, infos) d'UN systeme -- hors thread d'interface. Source, par ordre de preference : l'instantane du dernier Mode 1 (sur la SD, coherent avec
+        les images qu'elle contient), le gamelist.xml du dossier ROMs, sinon les visuels presents sur la SD. Avec l'instantane, le gamelist.xml sert a comparer."""
+        info = {}
+        gl_games = None
+        if system in self.roms_map:
+            try:
+                gl_games = cl.games_from_gamelist(self.roms_map[system])
+            except Exception:   # noqa: BLE001
+                gl_games = None
+        snap_games = cl.games_from_snapshot(self.snap, system) if self.sd_root else None
+        if snap_games is not None:
+            games, source = snap_games, "snap"
+            info["date"] = self.snap["systems"][system]["date"]
+            info["extras"] = len(cl.snapshot_extras(self.sd_root, system, games, self.store))
+            if gl_games is not None:
+                new, gone = cl.compare_games(snap_games, gl_games)
+                info["cmp"], info["new"], info["gone"] = True, len(new), len(gone)
+        elif gl_games is not None:
+            games, source = gl_games, "gl"
+        else:
+            games, source = (cl.games_from_sd(self.sd_root, system) if self.sd_root else []), "sd"
         rows = cl.system_rows(self.sd_root, system, games, self.store)
-        return rows, source
+        if system not in self.sd_systems:
+            for r in rows:
+                r["off_sd"] = True
+        return rows, source, info
 
-    def _load_system(self, system):
+    def compute_rows(self, system):
+        """(lignes, source, infos) -- hors thread d'interface. ALL = tous les systemes du menu, agreges (chaque ligne garde son systeme)."""
+        if system != ALL:
+            return self._rows_for(system)
+        rows, tot = [], {"systems": 0, "snap": 0, "extras": 0, "new": 0, "gone": 0, "cmp": False}
+        for s in list(self.systems):
+            r, src, inf = self._rows_for(s)
+            rows += r
+            tot["systems"] += 1
+            tot["snap"] += src == "snap"
+            for k in ("extras", "new", "gone"):
+                tot[k] += inf.get(k, 0)
+            tot["cmp"] = tot["cmp"] or inf.get("cmp", False)
+        rows.sort(key=lambda r: (r["name"].lower(), r["system"]))
+        return rows, "all", tot
+
+    def _notes(self, source, info, n):
+        """(texte du pied de liste, texte de statut) d'un chargement."""
+        if source == "snap":
+            foot = self.t("source_snap", n=n, date=info.get("date", "")[:10])
+        elif source == "all":
+            foot = self.t("source_all", n=n, s=info.get("systems", 0))
+        else:
+            foot = self.t("source_gl", n=n) if source == "gl" else ""
+        msgs = []
+        if not self.sd_root:
+            msgs.append(self.t("no_sd_states"))
+        elif source == "sd":
+            msgs.append(self.t("source_sd", n=n))
+        if info.get("extras"):
+            msgs.append(self.t("snap_extra", n=info["extras"]))
+        if info.get("cmp"):
+            msgs.append(self.t("snap_cmp", new=info["new"], gone=info["gone"]) if info["new"] or info["gone"] else self.t("snap_cmp_ok"))
+        return foot, " · ".join(msgs)
+
+    def _load_system(self, system, note=True):
+        """Charge la liste. note=False apres une action (le statut qu'elle vient d'afficher ne doit pas etre ecrase)."""
         self.system = system
         self._token += 1
         token = self._token
         self.rows, self.by_iid = [], {}
         self.tree.delete(*self.tree.get_children())
         self._show_row(None)
-        if not system or not self.sd_root:
+        if not system:
             self.stats_lbl.config(text="")
+            self.source_lbl.config(text="")
             return
         self.stats_lbl.config(text=self.t("loading"))
 
@@ -461,11 +565,12 @@ class CustomLogosTab(_Base):
             if err is not None:
                 self.status_lbl.config(text=self.t("err", err=err))
                 return
-            rows, source = res
+            rows, source, info = res
             self.rows = rows
-            self.source_lbl.config(text=self.t("source_gl" if source == "gl" else "source_sd", n=len(rows)) if source == "gl" else "")
-            if source != "gl":
-                self.status_lbl.config(text=self.t("source_sd", n=len(rows)))
+            foot, status = self._notes(source, info, len(rows))
+            self.source_lbl.config(text=foot)
+            if note and status:
+                self.status_lbl.config(text=status)
             self._refill()
             self._start_dark_scan(token)
             if self._select_after_load:
@@ -494,6 +599,16 @@ class CustomLogosTab(_Base):
             return self.t("st_anim")
         return self.t("st_" + cat)
 
+    def _refill_soon(self):
+        """Filtre texte : rafraichit 200 ms apres la derniere frappe (la liste « Tous les systemes » est longue a reconstruire)."""
+        job = getattr(self, "_refill_job", None)
+        if job:
+            try:
+                self.parent.after_cancel(job)
+            except tk.TclError:
+                pass
+        self._refill_job = self.parent.after(200, self._refill)
+
     def _refill(self):
         if not hasattr(self, "tree"):
             return
@@ -504,19 +619,26 @@ class CustomLogosTab(_Base):
         self.tree.delete(*self.tree.get_children())
         self.by_iid = {}
         counts = {"custom": 0, "missing": 0, "dark": 0}
+        matched = 0
         for r in self.rows:
             cat = _row_category(r)
             if cat in counts:
                 counts[cat] += 1
-            if not self.cat_vars[cat].get() or (flt and flt not in r["name"].lower() and flt not in r["stem"].lower()):
+            if not self.cat_vars[cat].get() or (flt and flt not in r["name"].lower() and flt not in r["stem"].lower() and flt not in r["system"].lower()):
+                continue
+            matched += 1
+            if shown >= MAX_SHOWN:      # « Tous les systemes » : des dizaines de milliers de lignes ; le Treeview les insere une a une
                 continue
             tag = "anim" if (cat == "ok" and r["state"] == "anim") else cat
-            iid = self.tree.insert("", "end", values=(r["name"], self._state_text(r)), tags=(tag,))
+            label = f"{r['name']}   ({r['system']})" if self.system == ALL else r["name"]
+            iid = self.tree.insert("", "end", values=(label, self._state_text(r)), tags=(tag,))
             self.by_iid[iid] = r
             shown += 1
             if r["key"] == sel_key:
                 self.tree.selection_set(iid)
                 self.tree.see(iid)
+        if matched > shown:
+            self.status_lbl.config(text=self.t("cap", shown=shown, total=matched))
         self.stats_lbl.config(text=self.t("stats", shown=shown, custom=counts["custom"], missing=counts["missing"], dark=counts["dark"]) if self.rows else "")
 
     def select_key(self, key):
@@ -530,7 +652,7 @@ class CustomLogosTab(_Base):
     def goto(self, system, stem):
         """Appelee par la fenetre de parcours : selectionne le jeu (change de systeme si besoin)."""
         key = f"{system}/{stem}"
-        if system != self.system:
+        if self.system != ALL and system != self.system:
             self.system_var.set(system)
             self._select_after_load = key
             self._load_system(system)
@@ -538,6 +660,7 @@ class CustomLogosTab(_Base):
             for var in self.cat_vars.values():     # le jeu est masque par un filtre : on les rouvre
                 var.set(True)
             self.filter_var.set("")
+            self._refill()
             self.select_key(key)
 
     # ------------------------------------------------------------------ selection / apercus
@@ -557,6 +680,8 @@ class CustomLogosTab(_Base):
         else:
             self.title_lbl.config(text=row["name"])
             self.key_lbl.config(text=row["key"])
+            if row.get("off_sd"):
+                self.status_lbl.config(text=self.t("off_sd"))
         self._redraw()
         self._update_buttons()
 
@@ -651,7 +776,7 @@ class CustomLogosTab(_Base):
 
     def _update_buttons(self):
         r = getattr(self, "row", None)
-        has = r is not None and self.sd_root is not None and self.store_ok
+        has = r is not None and self.sd_root is not None and self.store_ok and not r.get("off_sd")
         self.pick_btn.config(state="normal" if has else "disabled")
         self.validate_btn.config(state="normal" if has and self.pending else "disabled")
         self.remove_btn.config(state="normal" if has and cl.find_item(self.store, r["key"]) else "disabled")
@@ -696,13 +821,13 @@ class CustomLogosTab(_Base):
     def _on_cards_bulk(self):
         if not (self.sd_root and self.store_ok):
             return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
-        todo = [r for r in self.rows if r["state"] == "missing" or (r.get("dark") and r["state"] != "custom")]
+        todo = [r for r in self.rows if not r.get("off_sd") and (r["state"] == "missing" or (r.get("dark") and r["state"] != "custom"))]
         if not todo:
             return messagebox.showinfo(self.t("sd"), self.t("cards_none"), parent=self.parent)
-        if not messagebox.askyesno(self.t("sd"), self.t("cards_ask", sys=self.system, n=len(todo)), parent=self.parent):
+        if not messagebox.askyesno(self.t("sd"), self.t("cards_ask", sys=self._sys_label(), n=len(todo)), parent=self.parent):
             return
         try:
-            res = cl.import_cards(self.sd_root, self.store, self.rows, dark_keys=[r["key"] for r in todo if r.get("dark")], log=self._log)
+            res = cl.import_cards(self.sd_root, self.store, [r for r in self.rows if not r.get("off_sd")], dark_keys=[r["key"] for r in todo if r.get("dark")], log=self._log)
             self._save_stores()
         except Exception as e:   # noqa: BLE001
             return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
@@ -711,7 +836,7 @@ class CustomLogosTab(_Base):
         self._log(msg)
         for k, err in res["errors"]:
             self._log(f"  {k} : {err}")
-        self._load_system(self.system)
+        self._load_system(self.system, note=False)
 
     def _on_browse(self):
         if not self.sd_root:
@@ -745,7 +870,7 @@ class CustomLogosTab(_Base):
         self.pending = None
         self.status_lbl.config(text=self.t("saved", key=item["key"]))
         self._log(self.t("saved", key=item["key"]))
-        self._load_system(self.system)
+        self._load_system(self.system, note=False)
         self._select_after_load = item["key"]
 
     def _on_remove(self):
@@ -768,13 +893,17 @@ class CustomLogosTab(_Base):
         self.status_lbl.config(text=msg)
         self._log(msg)
         self._select_after_load = r["key"]
-        self._load_system(self.system)
+        self._load_system(self.system, note=False)
 
     def _on_batch(self):
         if not (self.sd_root and self.store_ok):
             return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+        if self.system == ALL:
+            return messagebox.showinfo(self.t("sd"), self.t("pick_system"), parent=self.parent)
         if not self.system or not self.rows:
             return messagebox.showinfo(self.t("sd"), self.t("no_sel"), parent=self.parent)
+        if self.rows[0].get("off_sd"):
+            return messagebox.showinfo(self.t("sd"), self.t("off_sd"), parent=self.parent)
         folder = filedialog.askdirectory(title=self.t("batch_pick"), initialdir=_pref_get("custom_img_dir") or None, parent=self.parent)
         if not folder:
             return
@@ -801,7 +930,7 @@ class CustomLogosTab(_Base):
             self._log(f"  {name} : {err}")
         if res["dark"]:
             self._log(self.t("batch_dark", keys=", ".join(res["dark"][:20])))
-        self._load_system(self.system)
+        self._load_system(self.system, note=False)
 
     def _on_pack_export(self):
         if not self.store_ok or not self.store["items"]:
@@ -844,7 +973,7 @@ class CustomLogosTab(_Base):
         self.status_lbl.config(text=msg)
         self._log(msg)
         if self.system:
-            self._load_system(self.system)
+            self._load_system(self.system, note=False)
 
     def _on_apply_all(self):
         if not self.sd_root:
@@ -860,7 +989,7 @@ class CustomLogosTab(_Base):
                 self.status_lbl.config(text=self.t("nothing"))
             else:
                 self.status_lbl.config(text=self.t("applied", w=len(res["written"]), u=len(res["unchanged"]), o=len(res["orphans"]), e=len(res["errors"])))
-                self._load_system(self.system)
+                self._load_system(self.system, note=False)
         self.bg_run(self.parent, lambda: cl.apply_on_drive(self.sd_root, log=self._log), done)
 
 
