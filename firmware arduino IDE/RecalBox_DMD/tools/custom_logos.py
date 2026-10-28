@@ -639,9 +639,57 @@ def merge_snapshots(a: dict, b: dict) -> dict:
     return out
 
 
-def _count_images(system_dir) -> int:
+def _images_info(system_dir):
+    """(nombre de .raw565/.raw565pack, date de modification la plus recente) d'un dossier de systeme."""
+    n, newest = 0, 0.0
     base = Path(system_dir)
-    return sum(1 for p in base.rglob("*") if p.suffix.lower() in (".raw565", ".raw565pack") and p.is_file()) if base.is_dir() else 0
+    if base.is_dir():
+        for p in base.rglob("*"):
+            if p.suffix.lower() in (".raw565", ".raw565pack") and p.is_file():
+                n += 1
+                try:
+                    newest = max(newest, p.stat().st_mtime)
+                except OSError:
+                    pass
+    return n, newest
+
+
+def _count_images(system_dir) -> int:
+    return _images_info(system_dir)[0]
+
+
+def _snap_games(games: list) -> list:
+    return [dict({"r": g["rom"], "n": g["name"]}, **({"h": 1} if g["hidden"] else {})) for g in games]
+
+
+def snapshot_missing_systems(sd_root, sd_systems, roms_map: dict, snap: dict) -> list:
+    """Systemes de la SD (avec des images) qui ont un gamelist.xml dans le dossier ROMs mais aucune entree dans l'instantane : SD scrapee avant l'instantane."""
+    return sorted(s for s in sd_systems if s in roms_map and s not in snap["systems"] and _count_images(Path(sd_root) / "systems" / s) > 0)
+
+
+def convert_snapshot(sd_root, roms_map: dict, systems: list, log=print) -> list:
+    """Cree l'instantane d'une ancienne SD (scrapee avant l'instantane) pour `systems` : liste des jeux = gamelist.xml du dossier ROMs LU MAINTENANT (le scrape
+    d'origine n'est plus consultable), date = fichier le plus recent du systeme sur la SD (proche du scrape reel). N'ecrase aucune entree existante et ne
+    touche a aucune image. Renvoie les systemes ajoutes."""
+    snap = load_snapshot(snapshot_path(sd_root))
+    added = []
+    for system in systems:
+        gl = roms_map.get(system)
+        if gl is None or system in snap["systems"] or not _SYSTEM_RE.match(system) or system.lower() == "_defaults":
+            continue
+        n, newest = _images_info(Path(sd_root) / "systems" / system)
+        if not n:
+            continue
+        try:
+            games = games_from_gamelist(gl)
+        except Exception as e:   # noqa: BLE001
+            log(f"[Instantane] {system} : gamelist.xml illisible ({e}), non cree")
+            continue
+        snap["systems"][system] = {"date": datetime.fromtimestamp(newest).isoformat(timespec="seconds"), "images": n, "games": _snap_games(games)}
+        added.append(system)
+    if added:
+        save_snapshot(snapshot_path(sd_root), snap)
+    return added
 
 
 def write_snapshot(work_dir, roms_root, systems=None, log=print) -> int:
@@ -663,7 +711,7 @@ def write_snapshot(work_dir, roms_root, systems=None, log=print) -> int:
             log(f"[Instantane] {d.name} : gamelist.xml illisible ({e}), non note")
             continue
         snap["systems"][d.name] = {"date": now, "images": _count_images(work / "systems" / d.name),
-                                   "games": [dict({"r": g["rom"], "n": g["name"]}, **({"h": 1} if g["hidden"] else {})) for g in games]}
+                                   "games": _snap_games(games)}
         done += 1
     if done:
         save_snapshot(stage, snap)

@@ -560,6 +560,31 @@ class CustomLogosTest(unittest.TestCase):
         self.assertEqual(sorted(cl.roms_systems(roms / "3do")), ["3do"])
         self.assertEqual(cl.roms_systems(self.tmp / "nulle-part"), {})
 
+    def test_old_sd_gets_a_snapshot_from_the_rom_folder_without_touching_images(self):
+        roms = self._roms({"mame": [("pacman.zip", "Pac-Man", False), ("new.zip", "New", False)], "snes": [("zelda.sfc", "Zelda", False)], "gba": [("x.gba", "X", False)]})
+        rmap = cl.roms_systems(roms)
+        p = cl.target_path(self.sd, "mame/pacman")
+        p.parent.mkdir(parents=True)
+        p.write_bytes(b"\1" * cl.RAW_SIZE)
+        os.utime(p, (1_700_000_000, 1_700_000_000))
+        (self.sd / "systems" / "snes").mkdir()           # dossier sans image : rien a decrire
+        (self.sd / "systems" / "psx" / "A").mkdir(parents=True)
+        (self.sd / "systems" / "psx" / "A" / "a.raw565").write_bytes(b"\0" * cl.RAW_SIZE)       # pas de gamelist.xml pour psx
+        snap = cl.new_snapshot()
+        self.assertEqual(cl.snapshot_missing_systems(self.sd, cl.list_systems_sd(self.sd), rmap, snap), ["mame"])
+        before = p.read_bytes()
+        self.assertEqual(cl.convert_snapshot(self.sd, rmap, ["mame", "snes", "psx", "gba"], log=lambda *_: None), ["mame"])
+        self.assertEqual(p.read_bytes(), before)
+        loaded = cl.load_snapshot(cl.snapshot_path(self.sd))
+        ent = loaded["systems"]["mame"]
+        self.assertEqual((ent["images"], [g["r"] for g in ent["games"]]), (1, ["pacman.zip", "new.zip"]))
+        self.assertTrue(ent["date"].startswith("2023-11-1"))      # date du fichier le plus recent, pas celle d'aujourd'hui
+        # rien a refaire ensuite, et une entree existante n'est jamais ecrasee
+        self.assertEqual(cl.snapshot_missing_systems(self.sd, cl.list_systems_sd(self.sd), rmap, loaded), [])
+        self._roms({"mame": [("autre.zip", "Autre", False)]})
+        self.assertEqual(cl.convert_snapshot(self.sd, cl.roms_systems(roms), ["mame"], log=lambda *_: None), [])
+        self.assertEqual(len(cl.load_snapshot(cl.snapshot_path(self.sd))["systems"]["mame"]["games"]), 2)
+
     def test_snapshot_dir_is_never_copied_to_the_sd(self):
         import RecalBoxDMD_tool as tool
         self.assertIn(cl.SNAP_STAGE_DIR, tool._SD_COPY_EXCLUDED_DIRS)

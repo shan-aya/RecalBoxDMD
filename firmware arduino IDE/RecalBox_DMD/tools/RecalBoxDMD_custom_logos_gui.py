@@ -29,7 +29,8 @@ T = {
         "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "info_anim": "animation : {n} images, {s} s", "ask_anim": "Ce fichier contient une animation de {n} images.\n\nOui = garder l'animation (écrite en .raw565pack + .meta)\nNon = utiliser seulement la 1re image", "too_many": "Animation refusée : {err}", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
         "all_sys": "Tous les systèmes", "source_snap": "{n} jeux · liste du Mode 1 du {date}", "source_all": "{n} jeux · {s} systèmes",
-        "snap_extra": "⚠ {n} hors liste (SD)", "snap_cmp": "ROMs : {new} nouveaux, {gone} disparus", "snap_cmp_ok": "ROMs = Mode 1", "cap": "{shown} premiers affichés sur {total} : filtrez pour affiner.",
+        "snap_extra": "⚠ {n} hors liste (SD)", "snap_cmp": "ROMs : {new} nouveaux, {gone} disparus", "snap_cmp_ok": "ROMs = Mode 1", "cap": "{shown} premiers affichés sur {total} : filtrez pour affiner.", "snap_done": "Liste de référence créée pour {n} système(s).",
+        "snap_ask": "{n} système(s) de la SD n'ont pas de liste de référence (SD scrapée avant cette fonction).\n\nLa créer depuis le dossier ROMs actuel ? Les images de la SD ne sont pas modifiées.\nLa liste reflète le gamelist.xml d'aujourd'hui, pas celui du scrape : l'état de chaque jeu reste calculé d'après les fichiers de la SD, et les écarts apparaissent comme « hors liste » ou « sans logo ».",
         "pick_system": "Choisissez d'abord un système précis (pas « Tous les systèmes ») pour importer un dossier.", "no_sd_states": "Aucune carte SD choisie : l'état des logos (sans logo, noir…) n'est pas connu.", "off_sd": "Ce système n'a pas de dossier sur la SD : lancez d'abord le Mode 1 pour le créer.", "roms_none": "Aucun gamelist.xml trouvé dans « {path} » ni dans ses sous-dossiers.",
         "source_gl": "{n} jeux (gamelist.xml)", "source_sd": "{n} jeux (visuels présents sur la SD ; indiquez le dossier ROMs pour voir aussi les jeux sans logo)",
         "stats": "{shown} affichés — {custom} perso, {missing} sans logo, {dark} noirs",
@@ -57,7 +58,8 @@ T = {
         "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "info_anim": "animation: {n} frames, {s} s", "ask_anim": "This file contains an animation of {n} frames.\n\nYes = keep the animation (written as .raw565pack + .meta)\nNo = use only the first frame", "too_many": "Animation refused: {err}", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
         "all_sys": "All systems", "source_snap": "{n} games · list from the Mode 1 of {date}", "source_all": "{n} games · {s} systems",
-        "snap_extra": "⚠ {n} not listed (SD)", "snap_cmp": "ROMs: {new} new, {gone} gone", "snap_cmp_ok": "ROMs = Mode 1", "cap": "First {shown} of {total} shown: filter to narrow.",
+        "snap_extra": "⚠ {n} not listed (SD)", "snap_cmp": "ROMs: {new} new, {gone} gone", "snap_cmp_ok": "ROMs = Mode 1", "cap": "First {shown} of {total} shown: filter to narrow.", "snap_done": "Reference list created for {n} system(s).",
+        "snap_ask": "{n} system(s) on the SD have no reference list (SD scraped before this feature).\n\nCreate it from the current ROMs folder? SD images are not modified.\nThe list reflects today's gamelist.xml, not the one used at scrape time: each game's state is still computed from the files on the SD, and differences show up as « not listed » or « no logo ».",
         "pick_system": "First choose a single system (not « All systems ») to import a folder.", "no_sd_states": "No SD card chosen: logo states (no logo, black…) are unknown.", "off_sd": "This system has no folder on the SD: run Mode 1 first to create it.", "roms_none": "No gamelist.xml found in « {path} » or its subfolders.",
         "source_gl": "{n} games (gamelist.xml)", "source_sd": "{n} games (visuals present on the SD; set the ROMs folder to also see games without a logo)",
         "stats": "{shown} shown — {custom} custom, {missing} no logo, {dark} black",
@@ -85,7 +87,8 @@ T = {
         "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "info_anim": "animación: {n} imágenes, {s} s", "ask_anim": "Este archivo contiene una animación de {n} imágenes.\n\nSí = conservar la animación (escrita en .raw565pack + .meta)\nNo = usar solo la 1.ª imagen", "too_many": "Animación rechazada: {err}", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
         "all_sys": "Todos los sistemas", "source_snap": "{n} juegos · lista del Modo 1 del {date}", "source_all": "{n} juegos · {s} sistemas",
-        "snap_extra": "⚠ {n} fuera de lista (SD)", "snap_cmp": "ROMs: {new} nuevos, {gone} desaparecidos", "snap_cmp_ok": "ROMs = Modo 1", "cap": "Primeros {shown} de {total}: filtre para acotar.",
+        "snap_extra": "⚠ {n} fuera de lista (SD)", "snap_cmp": "ROMs: {new} nuevos, {gone} desaparecidos", "snap_cmp_ok": "ROMs = Modo 1", "cap": "Primeros {shown} de {total}: filtre para acotar.", "snap_done": "Lista de referencia creada para {n} sistema(s).",
+        "snap_ask": "{n} sistema(s) de la SD no tienen lista de referencia (SD creada antes de esta función).\n\n¿Crearla desde la carpeta de ROMs actual? Las imágenes de la SD no se modifican.\nLa lista refleja el gamelist.xml de hoy, no el del scrape: el estado de cada juego se sigue calculando con los archivos de la SD y las diferencias aparecen como « fuera de lista » o « sin logo ».",
         "pick_system": "Elija primero un sistema concreto (no « Todos los sistemas ») para importar una carpeta.", "no_sd_states": "Ninguna tarjeta SD elegida: se desconoce el estado de los logos (sin logo, negro…).", "off_sd": "Este sistema no tiene carpeta en la SD: ejecute primero el Modo 1 para crearla.", "roms_none": "No se encontró ningún gamelist.xml en « {path} » ni en sus subcarpetas.",
         "source_gl": "{n} juegos (gamelist.xml)", "source_sd": "{n} juegos (visuales presentes en la SD; indique la carpeta de ROMs para ver también los juegos sin logo)",
         "stats": "{shown} mostrados — {custom} perso, {missing} sin logo, {dark} negros",
@@ -444,7 +447,7 @@ class CustomLogosTab(_Base):
 
     def _reload(self):
         _pref_set("custom_roms_dir", self.roms_var.get().strip())
-        self._refresh_systems()
+        self._refresh_systems(offer=True)
 
     def _sys_arg(self):
         """Valeur du menu Systeme : ALL pour « Tous les systemes », sinon le nom du systeme."""
@@ -454,21 +457,24 @@ class CustomLogosTab(_Base):
     def _sys_label(self):
         return self.t("all_sys") if self.system == ALL else self.system
 
-    def _refresh_systems(self):
+    def _refresh_systems(self, offer=False):
         """Menu Systeme = dossiers de la SD + systemes du dossier ROMs (sous-dossiers avec un gamelist.xml, ou le dossier lui-meme s'il est un systeme).
-        Le dossier ROMs suffit : sans SD (ou avec une SD vide) on peut deja parcourir ses jeux, seules les personnalisations demandent la SD."""
+        Le dossier ROMs suffit : sans SD (ou avec une SD vide) on peut deja parcourir ses jeux, seules les personnalisations demandent la SD.
+        offer : au clic sur Charger, propose de creer l'instantane des systemes d'une ancienne SD qui n'en ont pas (voir _offer_snapshot)."""
         roms, sd, keep = self.roms_var.get().strip(), self.sd_root, self.system
         self._token += 1
         token = self._token
         self.stats_lbl.config(text=self.t("loading"))
 
         def work():
-            return (cl.list_systems_sd(sd) if sd else []), (cl.roms_systems(roms) if roms else {})
+            sd_systems, roms_map = (cl.list_systems_sd(sd) if sd else []), (cl.roms_systems(roms) if roms else {})
+            missing = cl.snapshot_missing_systems(sd, sd_systems, roms_map, self.snap) if (offer and sd and roms_map) else []
+            return sd_systems, roms_map, missing
 
         def done(res, err):
             if token != self._token:
                 return
-            sd_systems, roms_map = res if err is None else ([], {})
+            sd_systems, roms_map, missing = res if err is None else ([], {}, [])
             self.sd_systems, self.roms_map = set(sd_systems), roms_map
             self.systems = sorted(self.sd_systems | set(roms_map), key=str.lower)
             self.system_combo["values"] = [self.t("all_sys")] + self.systems
@@ -478,8 +484,27 @@ class CustomLogosTab(_Base):
                 self.status_lbl.config(text=self.t("err", err=err))
             elif roms and not roms_map:
                 self.status_lbl.config(text=self.t("roms_none", path=roms))
+            if missing and self._offer_snapshot(missing, pick):
+                return          # la creation recharge la liste elle-meme
             self._load_system(pick, note=err is None and not (roms and not roms_map))
         self.bg_run(self.parent, work, done)
+
+    def _offer_snapshot(self, missing, pick):
+        """SD scrapee avant l'instantane : propose de le creer depuis le gamelist.xml du dossier ROMs (lu maintenant, pas celui du scrape). True si accepte."""
+        if not messagebox.askyesno(self.t("sd"), self.t("snap_ask", n=len(missing)), parent=self.parent):
+            return False
+        self.stats_lbl.config(text=self.t("loading"))
+        sd, roms_map = self.sd_root, dict(self.roms_map)
+
+        def done(res, err):
+            msg = self.t("err", err=err) if err is not None else self.t("snap_done", n=len(res))
+            if err is None:
+                self.snap = cl.load_snapshot(cl.snapshot_path(sd))
+                self._log(msg)
+            self._load_system(pick, note=False)
+            self.status_lbl.config(text=msg)
+        self.bg_run(self.parent, lambda: cl.convert_snapshot(sd, roms_map, missing, log=self._log), done)
+        return True
 
     # ------------------------------------------------------------------ liste des jeux
     def _rows_for(self, system):
