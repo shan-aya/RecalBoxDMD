@@ -1087,7 +1087,7 @@ extern String nativeStatusJson();   // v79 -- vpinball_dmd.h
 extern void webDmdResume();
 extern void webDmdSetMainMsg(const String &msg);
 extern void clearFirstBoot();
-extern String g_sdOpSubMsg;
+extern String g_sdOpSubMsg; extern String g_sdOpPersistentSubMsg; extern uint16_t g_sdOpPersistentSubMsgColor;   // v399 : message « de fond » (adresse de la page) vers lequel revient le message transitoire
 extern bool   g_sdOpInProgress;
 
 static WebServer *webServer = nullptr;
@@ -6188,7 +6188,7 @@ static void handleWebConfigUploadFile()
       if (ip == "0.0.0.0") ip = "192.168.4.1";
       String url = "http://" + ip;
       webDmdSetMainMsg("WEB DMD CONFIG");
-      webDmdPause(url, 0xFFE0);
+      webDmdPause(url, 0xFFE0); g_sdOpPersistentSubMsg = url; g_sdOpPersistentSubMsgColor = 0xFFE0;   // v399 : sans cela le message de fond restait vide et « Enregistrement... » laissait la ligne 2 vide apres 5 s
     }
     uploadCurName = upload.filename;
     { int p = uploadCurName.lastIndexOf('/'); if (p >= 0) uploadCurName = uploadCurName.substring(p + 1); }
@@ -7292,7 +7292,7 @@ static void triggerWebConfigModeSoft(const String &msg)
   // sauvegarde reellement complete (handleWebConfigSave()) le fait
   // desormais.
   webDmdSetMainMsg(msg);
-  webDmdPause(url, 0xFFE0);
+  webDmdPause(url, 0xFFE0); g_sdOpPersistentSubMsg = url; g_sdOpPersistentSubMsgColor = 0xFFE0;   // v399 : sans cela le message de fond restait vide et « Enregistrement... » laissait la ligne 2 vide apres 5 s
 }
 
 // Pre-vol AJAX (v44) appele par le JS de la page MEDIA juste avant de
