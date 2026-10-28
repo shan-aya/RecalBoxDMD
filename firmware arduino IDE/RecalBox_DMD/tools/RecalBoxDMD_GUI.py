@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v141
+# Version actuelle : v142
 #
+# v142 - 2026-10-28 - safe-modify - ONGLET « PERSONNALISATION » (logos de jeux personnalises : custom_logos.py + RecalBoxDMD_custom_logos_gui.py, reapplication apres chaque copie SD), ONGLET LOGS (boutons Copier / Exporter, navigation Debut/Fin), MODE 3 : plus de cartes texte (images brutes pour DMD GIF Creator, run_extraction(text_cards=False)). Fusion de dev/custom-logos sur la base logos reels.
 # v141 - 2026-10-28 - safe-modify - MODE 20 : si un DMD RASPBERRY PI (demon >= 3.74) repond sur le reseau, les logos reels lui sont envoyes directement par Wi-Fi apres le telechargement (_send_reels_to_pi_if_any, toolkit.find_pi_dmd / send_logos_reels_to_pi) ; aucun Pi = message, copie sur la carte SD comme avant ; textes d'aide FR/EN/ES. TOOLKIT_RELEASE_VERSION 14184. Non publie.
 # v140 - 2026-10-27 - safe-modify - MODE 20 « Logos reels (consoles) » (categorie DOWNLOAD FROM GITHUB) : met a jour UNIQUEMENT le dossier logos-reels (Demarrer directement, sans dossier ROMs ; ouvre le dossier de travail a la fin) ; textes FR/EN/ES + aide. Mode 1 / Mode 13 : logos-reels apparait dans la liste des themes (libelle explicatif) et est pre-coche tant qu'il est absent ou perime sur la SD. Colonne gauche : marges des boutons Choisir dossier / Demarrer / Quitter resserrees (516 -> 491 px avec la categorie GitHub ouverte, 5 modes ; 503 px disponibles a 1100x750). Non publie.
 # v139 - 2026-10-27 - safe-modify - AVIS DE MISE A JOUR : (1) l'avis des SCRIPTS Recalbox n'est plus memorise (update_scripts_seen supprime) : il revient a chaque lancement tant que le lot annonce par le DMD est inferieur a celui du depot, et nomme le DMD concerne ; (2) un DMD Raspberry Pi (champ platform « rpi », sinon boot_reason « raspberry-pi ») se compare a la version du DEMON Pi du manifeste (cle pi) et non plus au firmware ESP32 (le Pi en 3.71 se voyait proposer la 3.96) : avis propre au Pi (page Reglages ou Mode 17), memorise a part (update_pi_seen).
@@ -1439,7 +1440,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "14184"
+TOOLKIT_RELEASE_VERSION = "14285"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -1631,6 +1632,7 @@ UI_TRANSLATIONS = {
         ),
         "tab_advanced": "Avancé",
         "tab_playlist": "Playlist",
+        "tab_custom": "Personnalisation",
         "tab_params": "Paramètres",
         "tab_help": "AIDE",
         "coffee_link": "Payez-moi un café",
@@ -1938,7 +1940,7 @@ UI_TRANSLATIONS = {
         "explore_sd_btn": "📂 Explorer la carte SD",
         "explore_temp_btn": "📁 Explorer le dossier temporaire",
         "help_open_browser_btn": "Ouvrir dans le navigateur",
-        "logs_level_label": "Niveau :",
+        "logs_level_label": "Niveau :", "logs_top": "⤒ Début", "logs_bottom": "⤓ Fin", "logs_copy": "Copier", "logs_export": "Exporter…", "logs_copied": "Copié : {n} lignes", "logs_copied_sel": "Sélection copiée", "logs_empty": "Journal vide", "logs_export_title": "Exporter le journal", "logs_exported": "Journal exporté ({n} lignes) : {path}", "logs_export_err": "Export impossible : {err}",
         "logs_level_all": "Tout",
         "logs_level_warn_err": "Alertes+Erreurs",
         "logs_level_err": "Erreurs",
@@ -2268,6 +2270,7 @@ UI_TRANSLATIONS = {
         ),
         "tab_advanced": "Advanced",
         "tab_playlist": "Playlist",
+        "tab_custom": "Customize",
         "tab_params": "Settings",
         "tab_help": "HELP",
         "coffee_link": "Buy me a coffee",
@@ -2564,7 +2567,7 @@ UI_TRANSLATIONS = {
         "explore_sd_btn": "📂 Browse SD card",
         "explore_temp_btn": "📁 Browse temporary folder",
         "help_open_browser_btn": "Open in browser",
-        "logs_level_label": "Level:",
+        "logs_level_label": "Level:", "logs_top": "⤒ Top", "logs_bottom": "⤓ End", "logs_copy": "Copy", "logs_export": "Export…", "logs_copied": "Copied: {n} lines", "logs_copied_sel": "Selection copied", "logs_empty": "Log is empty", "logs_export_title": "Export the log", "logs_exported": "Log exported ({n} lines): {path}", "logs_export_err": "Export failed: {err}",
         "logs_level_all": "All",
         "logs_level_warn_err": "Warnings+Errors",
         "logs_level_err": "Errors",
@@ -2887,6 +2890,7 @@ UI_TRANSLATIONS = {
         ),
         "tab_advanced": "Avanzado",
         "tab_playlist": "Playlist",
+        "tab_custom": "Personalizar",
         "tab_params": "Configuración",
         "tab_help": "AYUDA",
         "coffee_link": "Invítame a un café",
@@ -3193,7 +3197,7 @@ UI_TRANSLATIONS = {
         "explore_sd_btn": "📂 Explorar la tarjeta SD",
         "explore_temp_btn": "📁 Explorar la carpeta temporal",
         "help_open_browser_btn": "Abrir en el navegador",
-        "logs_level_label": "Nivel:",
+        "logs_level_label": "Nivel:", "logs_top": "⤒ Inicio", "logs_bottom": "⤓ Final", "logs_copy": "Copiar", "logs_export": "Exportar…", "logs_copied": "Copiado: {n} líneas", "logs_copied_sel": "Selección copiada", "logs_empty": "Registro vacío", "logs_export_title": "Exportar el registro", "logs_exported": "Registro exportado ({n} líneas): {path}", "logs_export_err": "Exportación imposible: {err}",
         "logs_level_all": "Todo",
         "logs_level_warn_err": "Alertas+Errores",
         "logs_level_err": "Errores",
@@ -3405,6 +3409,19 @@ def _net_use_connect(unc_root: str, username: str, password: str) -> None:
 def _net_use_disconnect(unc_root: str) -> None:
     cmd = ["net", "use", unc_root, "/delete", "/y"]
     subprocess.call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=_NO_WINDOW)
+
+
+def _apply_custom_logos_after_copy(dst_drive: str, work_dir=None) -> None:
+    """Apres une copie du dossier de travail vers la SD (qui ecrase des logos et recopie games_cache.bin), rejoue les logos personnalises (custom_logos.py)
+    et fusionne la liste des jeux du dernier Mode 1 (custom/games.json) si work_dir en a une.
+    Ne leve jamais : la copie elle-meme a reussi, un souci ici n'est qu'un avertissement dans le log."""
+    try:
+        import custom_logos
+        custom_logos.apply_on_drive(dst_drive)
+        if work_dir is not None:
+            custom_logos.merge_snapshot_to_drive(work_dir, dst_drive)
+    except Exception as e:   # noqa: BLE001
+        print(f"⚠ [GUI] Logos personnalisés : réapplication impossible ({e})")
 
 
 def _detect_system_language() -> str:
@@ -3859,25 +3876,42 @@ class RetroBoxLEDGui:
 
         self.tab_main = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_playlist = tk.Frame(self.nb_top, bg="#F3F3F3")
+        self.tab_custom = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_advanced = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_logs = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_params = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_help = tk.Frame(self.nb_top, bg="#F3F3F3")
 
         # "Main"/"Logs" : identiques dans les 3 langues, pas besoin de cle.
-        # Ordre : Main=0, Playlist=1, Avance=2, Logs=3, Parametres=4, Aide=5
+        # Ordre : Main=0, Playlist=1, Personnalisation=2, Avance=3, Logs=4, Parametres=5, Aide=6
         # (voir _LOGS_TAB_INDEX et _on_tab_changed).
         self.nb_top.add(self.tab_main, text="Main")
         self.nb_top.add(self.tab_playlist, text=ui["tab_playlist"])
+        self.nb_top.add(self.tab_custom, text=ui["tab_custom"])
         self.nb_top.add(self.tab_advanced, text=ui["tab_advanced"])
         self.nb_top.add(self.tab_logs, text="Logs")
         self.nb_top.add(self.tab_params, text=ui["tab_params"])
         self.nb_top.add(self.tab_help, text=ui["tab_help"])
 
         self._build_playlist_tab(self.tab_playlist)
+        self._build_custom_tab(self.tab_custom)
         self._build_logs_tab(self.tab_logs)
         self._build_params_tab(self.tab_params)
         self._build_help_tab(self.tab_help)
+
+    # ──────────────────────────────────────────────────────────────────────────
+    # ONGLET PERSONNALISATION -- remplacer le logo d'un jeu par sa propre image
+    # (interface : RecalBoxDMD_custom_logos_gui.py ; logique : custom_logos.py).
+    # Une panne de ce module ne doit jamais empecher l'ouverture du toolkit.
+    # ──────────────────────────────────────────────────────────────────────────
+    def _build_custom_tab(self, parent: tk.Frame) -> None:
+        self._custom_tab = None
+        try:
+            import RecalBoxDMD_custom_logos_gui as clg
+            self._custom_tab = clg.CustomLogosTab(self, parent)
+        except Exception as e:   # noqa: BLE001
+            tk.Label(parent, text=f"Personnalisation indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
+                     justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
 
     # ──────────────────────────────────────────────────────────────────────────
     # ONGLET PLAYLIST -- construction de playlists DMD (gifs/) depuis la
@@ -5871,6 +5905,18 @@ class RetroBoxLEDGui:
         )
         self.log_count_lbl.pack(side="right")
 
+        # Navigation : debut / fin du journal complet (le widget n'affiche qu'une fenetre de lignes, voir _LOG_WINDOW_SIZE)
+        self.log_bottom_btn = tk.Button(filter_frame, text=ui["logs_bottom"], command=self._log_goto_end, padx=8, pady=0)
+        self.log_bottom_btn.pack(side="right", padx=(0, 8))
+        self.log_top_btn = tk.Button(filter_frame, text=ui["logs_top"], command=self._log_goto_top, padx=8, pady=0)
+        self.log_top_btn.pack(side="right", padx=(0, 4))
+        # Sauvegarde : le journal complet (tous niveaux, pas seulement la fenetre ni le filtre affiches) ; le fichier de session du dossier de travail
+        # est efface a la fermeture du toolkit.
+        self.log_export_btn = tk.Button(filter_frame, text=ui["logs_export"], command=self._log_export, padx=8, pady=0)
+        self.log_export_btn.pack(side="right", padx=(0, 12))
+        self.log_copy_btn = tk.Button(filter_frame, text=ui["logs_copy"], command=self._log_copy, padx=8, pady=0)
+        self.log_copy_btn.pack(side="right", padx=(0, 4))
+
         self.logs_details_title_lbl = tk.Label(
             parent,
             text=ui["logs_details_title"],
@@ -5893,34 +5939,52 @@ class RetroBoxLEDGui:
             borderwidth=3,
             relief="solid",
         )
-        # expand
-        self.text.pack(side="left", fill="both", expand=True)
+        # Mise en page en grille : l'ascenseur horizontal court sous le texte seulement (avec pack, il se calait a cote de l'ascenseur vertical),
+        # et les deux sont plus larges (18 px mis a l'echelle du DPI) pour etre faciles a saisir.
+        text_frame.grid_rowconfigure(0, weight=1)
+        text_frame.grid_columnconfigure(0, weight=1)
+        self.text.grid(row=0, column=0, sticky="nsew")
 
+        bar_w = _dpi_px(18)
         self._log_scroll_y = tk.Scrollbar(
-            text_frame, orient="vertical", command=self._on_log_yscroll
+            text_frame, orient="vertical", command=self._on_log_yscroll, width=bar_w
         )
-        self._log_scroll_y.pack(side="right", fill="y")
+        self._log_scroll_y.grid(row=0, column=1, sticky="ns")
         self.text.configure(yscrollcommand=self._log_scroll_y.set)
 
-        # Bind molette de la souris pour détecter aussi le scroll
+        scroll_x = tk.Scrollbar(
+            text_frame, orient="horizontal", command=self.text.xview, width=bar_w
+        )
+        scroll_x.grid(row=1, column=0, sticky="ew")
+        self.text.configure(xscrollcommand=scroll_x.set)
+
+        # Molette : 3 lignes par cran (delta Windows = multiples de 120) ; Maj+molette = defilement horizontal
         def _on_mousewheel(event):
             try:
-                if event.delta > 0:
-                    self.text.yview_scroll(-3, "units")
-                else:
-                    self.text.yview_scroll(3, "units")
-                self._on_log_yscroll("moveto", *self.text.yview())
+                steps = max(1, abs(int(event.delta / 120))) * 3
+                self.text.yview_scroll(-steps if event.delta > 0 else steps, "units")
+                self._log_edge_check()
+            except Exception:
+                pass
+            return "break"
+
+        def _on_shift_wheel(event):
+            try:
+                steps = max(1, abs(int(event.delta / 120))) * 6
+                self.text.xview_scroll(-steps if event.delta > 0 else steps, "units")
             except Exception:
                 pass
             return "break"
 
         self.text.bind("<MouseWheel>", _on_mousewheel)
-
-        scroll_x = tk.Scrollbar(
-            text_frame, orient="horizontal", command=self.text.xview
-        )
-        scroll_x.pack(side="bottom", fill="x")
-        self.text.configure(xscrollcommand=scroll_x.set)
+        self.text.bind("<Shift-MouseWheel>", _on_shift_wheel)
+        # Clavier : un clic donne le focus au journal ; PgPrec/PgSuiv/fleches defilent aussi (et declenchent le changement de fenetre de lignes) ;
+        # Ctrl+Debut / Ctrl+Fin = debut / fin du journal complet.
+        self.text.bind("<Button-1>", lambda e: self.text.focus_set())
+        for key in ("<Prior>", "<Next>", "<Up>", "<Down>"):
+            self.text.bind(key, lambda e: self.root.after_idle(self._log_edge_check))
+        self.text.bind("<Control-Home>", lambda e: (self._log_goto_top(), "break")[1])
+        self.text.bind("<Control-End>", lambda e: (self._log_goto_end(), "break")[1])
 
     def _build_params_tab(self, parent: tk.Frame) -> None:
         ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
@@ -7771,11 +7835,18 @@ class RetroBoxLEDGui:
         # Noms des onglets (Main/Logs identiques dans les 3 langues)
         try:
             self.nb_top.tab(self.tab_playlist, text=ui["tab_playlist"])
+            self.nb_top.tab(self.tab_custom, text=ui["tab_custom"])
             self.nb_top.tab(self.tab_advanced, text=ui["tab_advanced"])
             self.nb_top.tab(self.tab_params, text=ui["tab_params"])
             self.nb_top.tab(self.tab_help, text=ui["tab_help"])
         except Exception:
             pass
+
+        if getattr(self, "_custom_tab", None) is not None:
+            try:
+                self._custom_tab.apply_language()
+            except Exception:
+                pass
 
         # ── Onglet PLAYLIST : jamais repris jusqu'ici -- restait fige dans
         # la langue de demarrage apres un changement a chaud (rapporte par
@@ -8068,6 +8139,11 @@ class RetroBoxLEDGui:
         # ── Filtre de niveau de logs ──
         if getattr(self, "log_level_lbl", None):
             self.log_level_lbl.config(text=ui["logs_level_label"])
+        if getattr(self, "log_top_btn", None):
+            self.log_top_btn.config(text=ui["logs_top"])
+            self.log_bottom_btn.config(text=ui["logs_bottom"])
+            self.log_copy_btn.config(text=ui["logs_copy"])
+            self.log_export_btn.config(text=ui["logs_export"])
         if getattr(self, "log_level_combo", None):
             _level_map_old_to_new = {
                 "Tout": "logs_level_all",
@@ -9494,23 +9570,35 @@ class RetroBoxLEDGui:
         )
         total = len(self._log_lines)
 
-        # Si un filtre est actif, reconstruire tout l'affichage filtré à chaque ligne
+        # Filtre actif : la ligne est ajoutee a la suite si elle passe le filtre (le widget montre TOUT le journal filtre), sans reconstruire l'affichage ni le
+        # faire remonter en bas quand l'utilisateur lit plus haut.
         if level_filter != ui["logs_level_all"]:
-            need_rebuild = False
-            if level_filter == ui["logs_level_err"] and level == "ERROR":
-                need_rebuild = True
-            elif level_filter == ui["logs_level_warn_err"] and level in ("ERROR", "WARNING"):
-                need_rebuild = True
+            if level_filter == ui["logs_level_err"]:
+                matches = level == "ERROR"
+            elif level_filter == ui["logs_level_warn_err"]:
+                matches = level in ("ERROR", "WARNING")
+            else:
+                matches = False
+            if matches:
+                follow = self._log_following()
+                self.text.insert("end", s)
+                if follow:
+                    self.text.see("end")
             self._update_log_count()
-            return need_rebuild
+            return False
 
-        # Mode "Tout" : ajout direct avec fenêtre glissante
-        if self._log_display_start + self._LOG_WINDOW_SIZE >= total - 1:
+        # Mode "Tout" : ajout direct avec fenêtre glissante. _log_shown_end = nombre de lignes du journal deja montrees (la fenetre est « accrochee » a la
+        # fin du journal tant qu'il vaut total - 1) ; l'affichage ne descend tout seul que si l'utilisateur est deja en bas.
+        if getattr(self, "_log_shown_end", 0) >= total - 1:
+            follow = self._log_following()
             self.text.insert("end", s)
-            self.text.see("end")
+            self._log_shown_end = total
+            if follow:
+                self.text.see("end")
             try:
                 lines_in_widget = int(self.text.index("end-1c").split(".")[0])
-                if lines_in_widget > self._LOG_WINDOW_SIZE:
+                # decale la fenetre (reconstruction) seulement en suivant la fin ; en lecture plus haut on laisse le widget grandir (jusqu'a 4 fenetres)
+                if lines_in_widget > self._LOG_WINDOW_SIZE and (follow or lines_in_widget > 4 * self._LOG_WINDOW_SIZE):
                     self._log_display_start = max(0, total - self._LOG_WINDOW_SIZE)
                     self._rebuild_log_display(go_end=True)
             except Exception:
@@ -9519,15 +9607,108 @@ class RetroBoxLEDGui:
         self._update_log_count()
         return False
 
+    def _log_following(self) -> bool:
+        """True si le journal est affiche jusqu'en bas (ou vide) : les nouvelles lignes peuvent le faire defiler. Sinon l'utilisateur lit plus haut."""
+        try:
+            return self.text.yview()[1] >= 0.995
+        except Exception:
+            return True
+
+    def _log_edge_check(self) -> None:
+        """Apres un defilement (molette, clavier) : change la fenetre de lignes si on a atteint son bord (voir _on_log_yscroll)."""
+        try:
+            self._on_log_yscroll("moveto", self.text.yview()[0])
+        except Exception:
+            pass
+
+    def _log_full_text(self) -> tuple:
+        """(texte, nombre de lignes) du journal COMPLET, tous niveaux : ni la fenetre de 500 lignes ni le filtre de niveau affiches."""
+        lines = [e["text"] if isinstance(e, dict) else str(e) for e in getattr(self, "_log_lines", [])]
+        return "".join(lines), len(lines)
+
+    def _log_flash(self, msg: str) -> None:
+        """Message de confirmation a la place du compteur, 5 s."""
+        try:
+            self.log_count_lbl.config(text=msg)
+            self.root.after(5000, self._update_log_count)
+        except Exception:
+            pass
+
+    def _log_copy(self) -> None:
+        """Copie la selection si le journal en a une, sinon tout le journal."""
+        ui = self._get_ui_t()
+        try:
+            if self.text.tag_ranges("sel"):
+                data, msg = self.text.get("sel.first", "sel.last"), ui["logs_copied_sel"]
+            else:
+                data, n = self._log_full_text()
+                msg = ui["logs_copied"].format(n=n)
+            if not data:
+                return self._log_flash(ui["logs_empty"])
+            self.root.clipboard_clear()
+            self.root.clipboard_append(data)
+            self.root.update()          # le presse-papiers Tk survit ainsi a la fermeture de la fenetre
+            self._log_flash(msg)
+        except Exception as e:
+            self._log_flash(ui["logs_export_err"].format(err=e))
+
+    def _log_export(self) -> None:
+        """Enregistre le journal complet dans un fichier choisi (en-tete : version du toolkit et date)."""
+        import datetime
+        ui = self._get_ui_t()
+        data, n = self._log_full_text()
+        if not data:
+            return self._log_flash(ui["logs_empty"])
+        start = prefs.get("log_export_dir") or ""
+        if not start or not os.path.isdir(start):
+            start = str(Path.home() / "Documents") if (Path.home() / "Documents").is_dir() else str(Path.home())
+        name = datetime.datetime.now().strftime("RecalBoxDMD_log_%Y%m%d_%H%M%S.log")
+        path = filedialog.asksaveasfilename(
+            parent=self.root, title=ui["logs_export_title"], initialdir=start, initialfile=name, defaultextension=".log",
+            filetypes=[("Log", "*.log"), ("Text", "*.txt"), ("*", "*.*")],
+        )
+        if not path:
+            return
+        try:
+            head = f"RecalBoxDMD toolkit build {TOOLKIT_RELEASE_VERSION} - {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} - {n} lines\n{'-' * 60}\n"
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(head + data)
+            prefs.set("log_export_dir", os.path.dirname(path))
+            self._log_flash(ui["logs_exported"].format(n=n, path=path))
+        except Exception as e:
+            self._log_flash(ui["logs_export_err"].format(err=e))
+
+    def _log_goto_top(self) -> None:
+        """Debut du journal COMPLET (pas seulement de la fenetre affichee)."""
+        try:
+            if self.log_level_var.get() == self._get_ui_t()["logs_level_all"] and getattr(self, "_log_lines", None):
+                self._log_display_start = 0
+                self._rebuild_log_display(go_end=False)
+            self.text.yview_moveto(0.0)
+        except Exception:
+            pass
+
+    def _log_goto_end(self) -> None:
+        """Fin du journal COMPLET ; les nouvelles lignes redeviennent suivies."""
+        try:
+            if self.log_level_var.get() == self._get_ui_t()["logs_level_all"] and getattr(self, "_log_lines", None):
+                self._log_display_start = max(0, len(self._log_lines) - self._LOG_WINDOW_SIZE)
+                self._rebuild_log_display(go_end=True)
+            self.text.yview_moveto(1.0)
+        except Exception:
+            pass
+
     def _update_log_count(self) -> None:
         """Met à jour le label compteur de log."""
         try:
             total = len(self._log_lines) if hasattr(self, "_log_lines") else 0
             errors = sum(1 for l in self._log_lines if l["level"] == "ERROR")
             warnings = sum(1 for l in self._log_lines if l["level"] == "WARNING")
-            self.log_count_lbl.config(
-                text=f"{total} lignes  ({errors} ⚠️ {warnings} ⚡)"
-            )
+            text = f"{total} lignes  ({errors} ⚠️ {warnings} ⚡)"
+            # niveau « Tout » : le widget ne montre qu'une fenetre du journal -> indique laquelle (ex. « 1200–1700 »)
+            if total > self._LOG_WINDOW_SIZE and self.log_level_var.get() == self._get_ui_t()["logs_level_all"]:
+                text += f" · {self._log_display_start + 1}–{min(getattr(self, '_log_shown_end', total), total)}"
+            self.log_count_lbl.config(text=text)
         except Exception:
             pass
 
@@ -9587,6 +9768,7 @@ class RetroBoxLEDGui:
                 entry = self._log_lines[idx]
                 text = entry["text"] if isinstance(entry, dict) else entry
                 self.text.insert("end", text)
+            self._log_shown_end = end
 
             if go_end:
                 self.text.see("end")
@@ -11530,6 +11712,15 @@ class RetroBoxLEDGui:
         if toolkit.PAUSE.should_skip():
             toolkit.PAUSE.request_resume()
 
+        # Liste des jeux telle que ce scrape l'a vue (custom_logos.py) : l'onglet Personnalisation s'y appuie plutot que sur le gamelist.xml du dossier
+        # ROMs, qui peut avoir change depuis. Preparee ici, fusionnee dans custom/games.json de la SD apres la copie. Un echec n'arrete pas le Mode 1.
+        try:
+            import custom_logos
+            n_snap = custom_logos.write_snapshot(sd_dir, cfg.roms_root, selected_systems, log=print)
+            print(f"[GUI] Liste des jeux notee pour l'onglet Personnalisation : {n_snap} système(s)")
+        except Exception as e:   # noqa: BLE001
+            print(f"⚠ [GUI] Liste des jeux non notée ({e})")
+
         toolkit.download_defaults(
             sd_dir,
             progress_cb=self._progress_cb,
@@ -11825,6 +12016,7 @@ class RetroBoxLEDGui:
                 selected_systems=selected_systems,
                 progress_cb=self._progress_cb,
                 listen_keyboard=False,
+                text_cards=False,   # Mode 3 = images brutes pour DMD GIF Creator, jamais de cartes texte
             )
             toolkit._write_log(log_file, cfg.roms_root, grand)
 
@@ -12319,6 +12511,8 @@ class RetroBoxLEDGui:
         # du systeme de theming generique -- Canvas ignores, Frame en
         # bg="white" traite comme une couleur fixe volontaire).
         self.root.after(450, self._playlist_apply_theme_colors)
+        if getattr(self, "_custom_tab", None) is not None:
+            self.root.after(450, self._custom_tab.apply_theme)
 
     def _start_mode6_blinking(self) -> None:
         instances = self._mode6_instances()
@@ -14230,6 +14424,7 @@ class RetroBoxLEDGui:
                     "Vérifiez que la carte SD n'est pas protégée en écriture "
                     "et qu'il reste de l'espace libre."
                 )
+            _apply_custom_logos_after_copy(dst_drive, self.sd_dir)
         except Exception as e:
             print(f"❌ [GUI] Erreur copie SD : {e}")
             self.root.after(0, self._on_mode6_flash_error, str(e))
@@ -14377,6 +14572,7 @@ class RetroBoxLEDGui:
                     "Vérifiez que la carte SD n'est pas protégée en écriture "
                     "et qu'il reste de l'espace libre."
                 )
+            _apply_custom_logos_after_copy(dst_drive)
         except Exception as e:
             print(f"❌ [GUI] Erreur retry copie SD : {e}")
             self.root.after(0, self._on_mode6_flash_error, str(e))
@@ -14811,7 +15007,7 @@ class RetroBoxLEDGui:
     # Index de l'onglet Logs dans nb_top (Main=0, Playlist=1, Avance=2,
     # Logs=3, Parametres=4, AIDE=5) -- seul onglet utile pendant un
     # traitement (texte de log + Pause/Reprise/Passe/Stop).
-    _LOGS_TAB_INDEX = 3
+    _LOGS_TAB_INDEX = 4   # Main, Playlist, Personnalisation, Avance, Logs
 
     def _on_tab_changed(self, event=None) -> None:
         """Reslice l'image de fond quand l'onglet change,
