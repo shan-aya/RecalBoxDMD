@@ -26,7 +26,7 @@ T = {
         "col_name": "Jeu", "col_state": "État",
         "st_ok": "OK", "st_anim": "animé", "st_missing": "sans logo", "st_dark": "NOIR ⚠", "st_custom": "perso",
         "cur": "Sur la SD", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
-        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
+        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "info_anim": "animation : {n} images, {s} s", "ask_anim": "Ce fichier contient une animation de {n} images.\n\nOui = garder l'animation (écrite en .raw565pack + .meta)\nNon = utiliser seulement la 1re image", "too_many": "Animation refusée : {err}", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
         "source_gl": "{n} jeux (gamelist.xml)", "source_sd": "{n} jeux (visuels présents sur la SD ; indiquez le dossier ROMs pour voir aussi les jeux sans logo)",
         "stats": "{shown} affichés — {custom} perso, {missing} sans logo, {dark} noirs",
@@ -51,7 +51,7 @@ T = {
         "col_name": "Game", "col_state": "Status",
         "st_ok": "OK", "st_anim": "animated", "st_missing": "no logo", "st_dark": "BLACK ⚠", "st_custom": "custom",
         "cur": "On the SD", "repl": "Replacement", "none": "—", "led": "LED brightness",
-        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
+        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "info_anim": "animation: {n} frames, {s} s", "ask_anim": "This file contains an animation of {n} frames.\n\nYes = keep the animation (written as .raw565pack + .meta)\nNo = use only the first frame", "too_many": "Animation refused: {err}", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
         "source_gl": "{n} games (gamelist.xml)", "source_sd": "{n} games (visuals present on the SD; set the ROMs folder to also see games without a logo)",
         "stats": "{shown} shown — {custom} custom, {missing} no logo, {dark} black",
@@ -76,7 +76,7 @@ T = {
         "col_name": "Juego", "col_state": "Estado",
         "st_ok": "OK", "st_anim": "animado", "st_missing": "sin logo", "st_dark": "NEGRO ⚠", "st_custom": "perso",
         "cur": "En la SD", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
-        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
+        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "info_anim": "animación: {n} imágenes, {s} s", "ask_anim": "Este archivo contiene una animación de {n} imágenes.\n\nSí = conservar la animación (escrita en .raw565pack + .meta)\nNo = usar solo la 1.ª imagen", "too_many": "Animación rechazada: {err}", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
         "source_gl": "{n} juegos (gamelist.xml)", "source_sd": "{n} juegos (visuales presentes en la SD; indique la carpeta de ROMs para ver también los juegos sin logo)",
         "stats": "{shown} mostrados — {custom} perso, {missing} sin logo, {dark} negros",
@@ -583,6 +583,34 @@ class CustomLogosTab(_Base):
         self._photos[name] = ph
         cv.create_image(0, 0, image=ph, anchor="nw")
 
+    def _anim_start(self, item):
+        """Joue l'animation d'une entree dans le cadre « Remplaçant » (images rendues a la demande, delai >= 100 ms : le rendu LED prend du temps)."""
+        self._anim_token = getattr(self, "_anim_token", 0) + 1
+        if not (item and cl.is_anim(item)):
+            return
+        try:
+            files = dict(cl.item_files(item))
+        except ValueError:
+            return
+        pack, delays, token = files[".raw565pack"], item["delays"], self._anim_token
+        cache = {}
+
+        def step(i):
+            if token != self._anim_token:
+                return
+            try:
+                if i not in cache:
+                    cache[i] = _photo(cl.led_style(cl.raw565_to_image(pack[i * cl.RAW_SIZE:(i + 1) * cl.RAW_SIZE]), 3, self.bright_var.get()))
+                self._photos["repl"] = cache[i]
+                cv = self.canvases["repl"]
+                cv.delete("all")
+                cv.create_image(0, 0, image=cache[i], anchor="nw")
+                self.parent.after(max(100, delays[i]), lambda: step((i + 1) % len(delays)))
+            except tk.TclError:
+                pass
+
+        self.parent.after(max(100, delays[0]), lambda: step(1))
+
     def _on_bright(self, _v=None):
         """Curseur de luminosite LED (comme DMD GIF Creator) : redessin differe tant que le curseur bouge, preference memorisee au relachement."""
         if self._bright_job is not None:
@@ -609,12 +637,17 @@ class CustomLogosTab(_Base):
         if pend:
             item, rep, _img = pend
             text = self.t("info_item", mode=item["mode"], bg=item["bg"], src=item["src"])
+            if cl.is_anim(item):
+                text += " · " + self.t("info_anim", n=len(item["delays"]), s=f"{sum(item['delays']) / 1000:.1f}")
             text += "".join("\n" + self.t("w_" + w) for w in rep["warnings"] if w != "transparent" or True)
         elif r:
             it = cl.find_item(self.store, r["key"])
             if it:
                 text = self.t("info_item", mode=it["mode"], bg=it["bg"], src=it.get("src", "?"))
+                if cl.is_anim(it):
+                    text += " · " + self.t("info_anim", n=len(it["delays"]), s=f"{sum(it['delays']) / 1000:.1f}")
         self.info_lbl.config(text=text)
+        self._anim_start(pend[0] if pend else (cl.find_item(self.store, r["key"]) if r else None))
 
     def _update_buttons(self):
         r = getattr(self, "row", None)
@@ -633,8 +666,13 @@ class CustomLogosTab(_Base):
 
     def _on_picked(self, path, mode, bg):
         r = self.row
+        n = cl.gif_frame_count(path)
+        animate = n > 1 and messagebox.askyesno(self.t("sd"), self.t("ask_anim", n=n), parent=self.parent)
         try:
-            self.pending = cl.make_item(r["system"], r["rom"], path, name=r["name"], mode=mode, bg=bg, stem=r["stem"])
+            self.pending = cl.make_best_item(r["system"], r["rom"], path, name=r["name"], mode=mode, bg=bg, stem=r["stem"], animate=animate)
+        except ValueError as e:
+            self.pending = None
+            messagebox.showerror(self.t("sd"), self.t("too_many", err=e), parent=self.parent)
         except Exception as e:   # noqa: BLE001
             self.pending = None
             messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
@@ -697,13 +735,8 @@ class CustomLogosTab(_Base):
         if "dark" in rep["warnings"] and not messagebox.askyesno(self.t("sd"), self.t("confirm_dark"), parent=self.parent):
             return
         try:
-            if cl.find_item(self.store, item["key"]) is None:
-                orig = cl.capture_original(self.sd_root, self.row["system"], self.row["stem"])
-                if orig:
-                    item["orig_b64"] = orig
-            warns = cl.put_item(self.store, item)
+            warns = cl.commit_item(self.sd_root, self.store, item, log=self._log)
             self._save_stores()
-            cl.apply_store(self.sd_root, self.store, keys=[item["key"]], log=self._log)
         except Exception as e:   # noqa: BLE001
             messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
             return

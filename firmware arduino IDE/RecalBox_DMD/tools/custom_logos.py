@@ -1,4 +1,4 @@
-"""Logos de jeux PERSONNALISES (2026-10-28) : importer une image, la controler, la convertir au format de la dalle et la rejouer apres tout ecrasement.
+﻿"""Logos de jeux PERSONNALISES (2026-10-28) : importer une image, la controler, la convertir au format de la dalle et la rejouer apres tout ecrasement.
 
 Pourquoi : un logo faux/manquant ne se corrigeait qu'en retouchant le scrape puis en relancant les Modes 1/8 ; aucune retouche manuelle ne survivait a un
 nouveau scrape destructeur. Ici chaque remplacement est consigne dans UN SEUL fichier `custom/logos.json` a la racine de la SD (FAT32 : un petit fichier par
@@ -18,6 +18,7 @@ import io
 import json
 import os
 import re
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -26,6 +27,8 @@ RAW_SIZE = W * H * 2
 STORE_VERSION = 1
 STORE_REL = Path("custom") / "logos.json"
 MODES = ("pixel", "fit", "fill", "crop")
+MAX_ANIM_FRAMES = 150          # 150 images = 1,2 Mo de raw565pack sur la SD ; ~100 Ko compresse dans le store (le firmware garde 2 o/image en heap)
+TYPE_STATIC, TYPE_ANIM = 0x70, 0x67   # octet « type » du games_cache.bin (EXTENSIONS_CACHE du toolkit)
 # jeu de noms de systeme Recalbox : lettres/chiffres/_/- (le `custom` du JSON peut venir d'un paquet partage : rien d'autre ne doit atteindre le disque)
 _SYSTEM_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 # un logo est « presque noir » si rien n'est allume au-dessus de ce seuil de luminance, ou si moins de 1 % des LED le sont
@@ -185,10 +188,35 @@ def make_item(system: str, rom: str, src_path, name: str = "", mode: str = "pixe
     return item, report, out
 
 
+def is_anim(item: dict) -> bool:
+    return bool(item.get("pack_z"))
+
+
+def item_files(item: dict) -> list:
+    """Fichiers a ecrire pour une entree : [(extension, octets)]. Image fixe -> .raw565 ; animation -> .raw565pack + .meta (delais uint16 LE par image).
+    ValueError si l'entree est alteree (empreinte, nombre d'images, taille)."""
+    if not is_anim(item):
+        return [(".raw565", item_raw(item))]
+    try:
+        pack = zlib.decompress(base64.b64decode(item["pack_z"]), 15, MAX_ANIM_FRAMES * RAW_SIZE + 1)
+        delays = [int(d) for d in item["delays"]]
+    except (zlib.error, ValueError, KeyError, TypeError) as e:
+        raise ValueError(f"animation illisible pour {item.get('key')} : {e}") from None
+    if not (2 <= len(delays) <= MAX_ANIM_FRAMES) or len(pack) != len(delays) * RAW_SIZE or not all(1 <= d <= 0xFFFF for d in delays):
+        raise ValueError(f"animation incoherente pour {item.get('key')}")
+    if item.get("sha1") and hashlib.sha1(pack).hexdigest() != item["sha1"]:
+        raise ValueError(f"empreinte differente pour {item.get('key')}")
+    import struct
+    return [(".raw565pack", pack), (".meta", struct.pack(f"<{len(delays)}H", *delays))]
+
+
 def item_raw(item: dict) -> bytes:
-    """Octets raw565 d'une entree, reconstruits depuis son PNG ; ValueError si l'empreinte ne correspond plus (entree alteree)."""
+    """Octets raw565 d'une entree, reconstruits depuis son PNG ; ValueError si l'empreinte ne correspond plus (entree alteree).
+    Pour une animation : sa 1re image (apercu), apres verification de l'ensemble."""
     from PIL import Image
 
+    if is_anim(item):
+        return item_files(item)[0][1][:RAW_SIZE]
     with Image.open(io.BytesIO(base64.b64decode(item["png_b64"]))) as im:
         raw = rgb_to_raw565(im.convert("RGB"))
     if item.get("sha1") and hashlib.sha1(raw).hexdigest() != item["sha1"]:
@@ -249,9 +277,10 @@ def put_item(store: dict, item: dict) -> list:
     if old is not None:
         if old.get("rom") and old["rom"] != item["rom"]:
             warnings.append("collision")
-        item["prev"] = {k: old[k] for k in ("png_b64", "sha1", "date", "mode", "bg", "src") if k in old}
-        if "orig_b64" in old and "orig_b64" not in item:   # le logo d'AVANT la 1re personnalisation reste celui a rendre
-            item["orig_b64"] = old["orig_b64"]
+        item["prev"] = {k: old[k] for k in ("png_b64", "sha1", "date", "mode", "bg", "src", "pack_z", "delays") if k in old}
+        for k in ("orig_b64", "orig_pack_z", "orig_delays"):   # le logo d'AVANT la 1re personnalisation reste celui a rendre
+            if k in old and k not in item:
+                item[k] = old[k]
         store["items"].remove(old)
     store["items"].append(item)
     return warnings
@@ -288,7 +317,7 @@ def sync_stores(sd_root) -> dict:
 
 
 # --------------------------------------------------------------------------- application sur la SD
-def _cache_lacks(sd: Path, pairs) -> bool:
+def _cache_lacks(sd: Path, pairs) -> bool:   # pairs : (systeme, stem) ou (systeme, stem, type attendu)
     """True si games_cache.bin existe et ne liste pas l'un des (systeme, stem) : le firmware ecarte alors ce jeu sans lire la SD. Pas de cache = rien a
     contourner (False). Cache illisible = True (on reconstruit). Format : voir _write_cache_binary() du toolkit (entete u32 + 36 o/systeme, table de
     NB_IDX u32 par systeme, listes [type][nom minuscule]\\0 delimitees par l'offset non nul suivant)."""
@@ -310,7 +339,9 @@ def _cache_lacks(sd: Path, pairs) -> bool:
             blocks[name] = off
             starts.append(off)
         starts.sort()
-        for system, stem in pairs:
+        for pair in pairs:
+            system, stem = pair[0], pair[1]
+            want_type = pair[2] if len(pair) > 2 else None
             off = blocks.get(system)
             if off is None:
                 return True
@@ -324,7 +355,7 @@ def _cache_lacks(sd: Path, pairs) -> bool:
             found = False
             while pos < end:
                 z = data.index(b"\0", pos + 1)
-                if data[pos + 1:z] == want:
+                if data[pos + 1:z] == want and (want_type is None or data[pos] == want_type):   # un jeu qui a .raw565 ET .raw565pack figure 2 fois (un type chacun)
                     found = True
                     break
                 pos = z + 1
@@ -374,7 +405,7 @@ def apply_store(sd_root, store: dict, keys=None, rebuild_cache: bool = True, log
         try:
             system, _stem = split_key(key)
             dst = target_path(sd, key)
-            raw = item_raw(it)
+            files = item_files(it)
         except (ValueError, KeyError, OSError) as e:
             rep["errors"].append((key, str(e)))
             log(f"   ✖ {key} : {e}")
@@ -383,17 +414,19 @@ def apply_store(sd_root, store: dict, keys=None, rebuild_cache: bool = True, log
             rep["orphans"].append(key)
             log(f"   ? {key} : systeme absent de la SD")
             continue
-        existed = dst.exists()
-        if existed and dst.read_bytes() == raw:
+        anim = is_anim(it)
+        existed = all(dst.with_suffix(ext).exists() for ext, _b in files)
+        if existed and all(dst.with_suffix(ext).read_bytes() == data for ext, data in files):
             rep["unchanged"].append(key)
         else:
-            _atomic_write(dst, raw)
+            for ext, data in files:
+                _atomic_write(dst.with_suffix(ext), data)
             rep["written"].append(key)
             if not existed:
                 new_files += 1
-            log(f"   ✔ {key}")
-        present.append((system, dst.stem))
-        for ext in (".png", ".gif", ".raw565pack"):
+            log(f"   ✔ {key}" + (f" (animation, {len(files[1][1]) // 2} images)" if anim else ""))
+        present.append((system, dst.stem, TYPE_ANIM) if anim else (system, dst.stem))
+        for ext in ((".png", ".gif") if anim else (".png", ".gif", ".raw565pack")):
             if dst.with_suffix(ext).exists():
                 rep["shadows"].append((key, ext))
     # le .raw565 peut deja exister (ecrit par un passage precedent) alors que le games_cache.bin, lui, vient d'etre recopie depuis le dossier de travail
@@ -587,14 +620,51 @@ def capture_original(sd_root, system: str, stem: str):
     return image_to_png_b64(img) if img is not None else None
 
 
+def drop_anim_files(sd_root, key: str) -> bool:
+    """Supprime .raw565pack + .meta de `key` (apres une animation qu'on remplace ou retire). True si quelque chose a ete supprime."""
+    dst = target_path(sd_root, key)
+    gone = False
+    for ext in (".raw565pack", ".meta"):
+        try:
+            dst.with_suffix(ext).unlink()
+            gone = True
+        except FileNotFoundError:
+            pass
+    return gone
+
+
 def restore_original(sd_root, store: dict, key: str) -> str:
-    """Retire la personnalisation `key`. Rend l'original sauvegarde (orig_b64) s'il existe ('restored'), sinon supprime le .raw565 perso pour que le
-    firmware retombe sur le logo du systeme/par defaut ('deleted'). 'none' si la cle est inconnue."""
+    """Retire la personnalisation `key`. Rend l'original sauvegarde s'il existe ('restored') : image fixe (orig_b64) ou animation (orig_pack_z), sinon supprime
+    le(s) fichier(s) perso pour que le firmware retombe sur le logo du systeme/par defaut ('deleted'). 'none' si la cle est inconnue.
+    Une animation perso ne touche jamais le .raw565 voisin : le retirer = supprimer pack+meta (et rebuild du cache, dont le type 'g' n'a plus lieu d'etre)."""
     item = find_item(store, key)
     if item is None:
         return "none"
     dst = target_path(sd_root, key)
-    if item.get("orig_b64"):
+    result = "deleted"
+    if is_anim(item):
+        drop_anim_files(sd_root, key)
+        if item.get("orig_pack_z"):
+            for ext, data in item_files({"key": key, "pack_z": item["orig_pack_z"], "delays": item["orig_delays"]}):
+                _atomic_write(dst.with_suffix(ext), data)
+            result = "restored"
+        elif item.get("orig_b64"):
+            _atomic_write(dst, rgb_to_raw565(png_b64_to_image(item["orig_b64"])))
+            result = "restored"
+        elif dst.exists():
+            result = "restored"          # un .raw565 d'origine reste en place
+        store["items"].remove(item)
+        try:
+            _tool().build_cache(Path(sd_root) / "systems", Path(sd_root))
+        except Exception:   # noqa: BLE001
+            pass
+        return result
+    if item.get("orig_pack_z"):          # l'original etait une animation (remplacee ensuite par une image fixe)
+        for ext, data in item_files({"key": key, "pack_z": item["orig_pack_z"], "delays": item["orig_delays"]}):
+            _atomic_write(dst.with_suffix(ext), data)
+        result = "restored"
+        _rebuild_cache(sd_root)
+    elif item.get("orig_b64"):
         _atomic_write(dst, rgb_to_raw565(png_b64_to_image(item["orig_b64"])))
         result = "restored"
     else:
@@ -602,7 +672,6 @@ def restore_original(sd_root, store: dict, key: str) -> str:
             dst.unlink()
         except FileNotFoundError:
             pass
-        result = "deleted"
     store["items"].remove(item)
     return result
 
@@ -644,14 +713,11 @@ def import_batch(sd_root, store: dict, matched: list, mode: str = "pixel", bg=(0
     Une image illisible est comptee en erreur sans arreter le lot. Renvoie {done, errors: [(nom, message)], dark: [cles]}."""
     res = {"done": 0, "errors": [], "dark": []}
     keys = []
+    dropped_any = False
     for path, row in matched:
         try:
-            item, rep, _img = make_item(row["system"], row["rom"], path, name=row["name"], mode=mode, bg=bg, stem=row["stem"])
-            if find_item(store, item["key"]) is None:
-                orig = capture_original(sd_root, row["system"], row["stem"])
-                if orig:
-                    item["orig_b64"] = orig
-            put_item(store, item)
+            item, rep, _img = make_best_item(row["system"], row["rom"], path, name=row["name"], mode=mode, bg=bg, stem=row["stem"])
+            dropped_any = stage_item(sd_root, store, item)[1] or dropped_any
         except Exception as e:   # noqa: BLE001
             res["errors"].append((Path(path).name, str(e)))
             continue
@@ -661,11 +727,13 @@ def import_batch(sd_root, store: dict, matched: list, mode: str = "pixel", bg=(0
         res["done"] += 1
     if keys:
         apply_store(sd_root, store, keys=keys, log=log)
+        if dropped_any:
+            _rebuild_cache(sd_root)
     return res
 
 
 PACK_MAX_BYTES = 64 * 1024 * 1024
-_PACK_KEEP = ("key", "rom", "name", "mode", "bg", "png_b64", "sha1", "src", "date")
+_PACK_KEEP = ("key", "rom", "name", "mode", "bg", "png_b64", "sha1", "src", "date", "pack_z")
 
 
 def export_pack(store: dict, path, keys=None) -> int:
@@ -674,7 +742,7 @@ def export_pack(store: dict, path, keys=None) -> int:
     import zipfile
 
     want = None if keys is None else {k.lower() for k in keys}
-    items = [{k: it[k] for k in _PACK_KEEP if k in it} for it in store["items"] if want is None or it["key"].lower() in want]
+    items = [{k: it[k] for k in _PACK_KEEP + ("delays",) if k in it} for it in store["items"] if want is None or it["key"].lower() in want]
     data = {"version": STORE_VERSION, "panel": [W, H], "items": sorted(items, key=lambda it: it["key"].lower())}
     readme = ("Paquet de logos RecalBoxDMD (dalle 128x32).\nImportez-le avec l'onglet Personnalisation > Importer un paquet.\n"
               f"{len(items)} logo(s) : cle = <systeme>/<nom du visuel>.\n")
@@ -713,6 +781,8 @@ def read_pack(path) -> tuple:
                 raise ValueError("doublon")
             it = {k: raw[k] for k in _PACK_KEEP if k in raw and isinstance(raw[k], str)}
             it["key"] = key
+            if "pack_z" in it:
+                it["delays"] = raw.get("delays")
             img = png_b64_to_image(it["png_b64"])
             if img.size != (W, H):
                 raise ValueError(f"taille {img.size[0]}x{img.size[1]}")
@@ -735,21 +805,19 @@ def import_pack(sd_root, store: dict, items: list, overwrite: bool = False, log=
     N'enregistre pas le store. Renvoie {added, replaced, skipped: [cles]}."""
     res = {"added": 0, "replaced": 0, "skipped": []}
     keys = []
+    dropped_any = False
     for it in items:
         old = find_item(store, it["key"])
         if old is not None and not overwrite:
             res["skipped"].append(it["key"])
             continue
-        if old is None:
-            system, stem = it["key"].split("/", 1)
-            orig = capture_original(sd_root, system, stem)
-            if orig:
-                it["orig_b64"] = orig
-        put_item(store, it)
+        dropped_any = stage_item(sd_root, store, it)[1] or dropped_any
         res["replaced" if old is not None else "added"] += 1
         keys.append(it["key"])
     if keys:
         apply_store(sd_root, store, keys=keys, log=log)
+        if dropped_any:
+            _rebuild_cache(sd_root)
     return res
 
 
@@ -781,15 +849,13 @@ def import_cards(sd_root, store: dict, rows: list, states=("missing",), dark_key
     res = {"done": 0, "errors": []}
     dark = {k.lower() for k in dark_keys}
     keys = []
+    dropped_any = False
     for r in rows:
         if r["state"] == "custom" or not (r["state"] in states or r["key"].lower() in dark):
             continue
         try:
             item, _rep, _img = make_card_item(r["system"], r["rom"], r["name"], stem=r["stem"])
-            orig = capture_original(sd_root, r["system"], r["stem"])
-            if orig:
-                item["orig_b64"] = orig
-            put_item(store, item)
+            dropped_any = stage_item(sd_root, store, item)[1] or dropped_any
         except Exception as e:   # noqa: BLE001
             res["errors"].append((r["key"], str(e)))
             continue
@@ -797,4 +863,109 @@ def import_cards(sd_root, store: dict, rows: list, states=("missing",), dark_key
         res["done"] += 1
     if keys:
         apply_store(sd_root, store, keys=keys, log=log)
+        if dropped_any:
+            _rebuild_cache(sd_root)
     return res
+
+
+# --------------------------------------------------------------------------- animations (GIF -> .raw565pack + .meta)
+def _anim_pack(frames_rgb: list) -> bytes:
+    return b"".join(rgb_to_raw565(f) for f in frames_rgb)
+
+
+def gif_frame_count(path) -> int:
+    """Nombre d'images d'un GIF/WebP animé (1 si fixe ou illisible)."""
+    try:
+        with _tool()._open_image_tolerant(Path(path)) as im:
+            return max(1, int(getattr(im, "n_frames", 1)))
+    except Exception:   # noqa: BLE001
+        return 1
+
+
+def make_gif_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None):
+    """GIF animé -> (entree, rapport, 1re image RGB). Chaque image passe par le meme moteur que les fixes (render : pixel-perfect...). Delai de chaque image
+    = sa duree dans le GIF (comme convert_gif_to_raw565pack_meta du toolkit : defaut 10 ms si absente, plafonne a 65535). Une seule image = image fixe.
+    ValueError au-dela de MAX_ANIM_FRAMES."""
+    from PIL import ImageSequence
+
+    n = gif_frame_count(path)
+    if n <= 1:
+        return make_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)
+    if n > MAX_ANIM_FRAMES:
+        raise ValueError(f"{n} images : maximum {MAX_ANIM_FRAMES} (heap/SD du DMD)")
+    item, rep, first = make_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)   # 1re image : apercu + cle + controles de base
+    frames, delays, lit = [], [], 0
+    with _tool()._open_image_tolerant(Path(path)) as im:
+        fallback = im.info.get("duration", 50)
+        for fr in ImageSequence.Iterator(im):
+            out = render(fr.convert("RGBA"), mode, tuple(bg))
+            frames.append(out)
+            lit += 0 if is_dark(out) else 1
+            try:
+                d = int(fr.info.get("duration", fallback))
+            except (TypeError, ValueError):
+                d = 10
+            delays.append(max(1, min(0xFFFF, d if d > 0 else 10)))
+    pack = _anim_pack(frames)
+    item["pack_z"] = base64.b64encode(zlib.compress(pack, 9)).decode("ascii")
+    item["delays"] = delays
+    item["sha1"] = hashlib.sha1(pack).hexdigest()
+    if lit and "dark" in rep["warnings"]:
+        rep["warnings"].remove("dark")      # la 1re image peut etre noire (fondu) : seul compte « toutes noires »
+    rep["frames"] = len(frames)
+    rep["duration_ms"] = sum(delays)
+    return item, rep, first
+
+
+def make_best_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None, animate: bool = True):
+    """Image fixe, ou animation si le fichier en contient une et que animate est vrai."""
+    if animate and gif_frame_count(path) > 1:
+        return make_gif_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)
+    return make_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)
+
+
+def attach_original(sd_root, item: dict) -> None:
+    """Garde sur l'entree le visuel actuellement sur la SD (image fixe ; animation aussi si elle tient dans MAX_ANIM_FRAMES) pour que « retirer » le rende."""
+    system, stem = split_key(item["key"])
+    orig = capture_original(sd_root, system, stem)
+    if orig:
+        item["orig_b64"] = orig
+    hit = existing_logos(sd_root, system).get(stem.lower())
+    if hit and hit[1] == "anim":
+        try:
+            pack = Path(hit[0]).read_bytes()
+            meta = Path(hit[0]).with_suffix(".meta").read_bytes()
+            delays = list(__import__("struct").unpack(f"<{len(meta) // 2}H", meta[:len(meta) // 2 * 2]))
+            if 2 <= len(delays) <= MAX_ANIM_FRAMES and len(pack) == len(delays) * RAW_SIZE:
+                item["orig_pack_z"] = base64.b64encode(zlib.compress(pack, 9)).decode("ascii")
+                item["orig_delays"] = delays
+        except OSError:
+            pass
+
+
+def stage_item(sd_root, store: dict, item: dict):
+    """Prepare l'ajout de `item` : garde l'original au 1er remplacement ; si une ANIMATION perso est remplacee par une image fixe, supprime pack+meta (sinon
+    le .raw565pack masquerait la nouvelle image). Met l'entree dans le store (pas d'ecriture du .raw565). Renvoie (avertissements, animation_supprimee)."""
+    old = find_item(store, item["key"])
+    dropped = False
+    if old is None:
+        attach_original(sd_root, item)
+    elif is_anim(old) and not is_anim(item):
+        dropped = drop_anim_files(sd_root, item["key"])
+    return put_item(store, item), dropped
+
+
+def _rebuild_cache(sd_root) -> None:
+    try:
+        _tool().build_cache(Path(sd_root) / "systems", Path(sd_root))
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def commit_item(sd_root, store: dict, item: dict, log=print) -> list:
+    """stage_item + ecriture sur la SD (apply_store) ; le cache est reconstruit si une animation a disparu (type 'g' devenu faux). N'enregistre pas le store."""
+    warns, dropped = stage_item(sd_root, store, item)
+    apply_store(sd_root, store, keys=[item["key"]], log=log)
+    if dropped:
+        _rebuild_cache(sd_root)
+    return warns

@@ -376,5 +376,110 @@ class CustomLogosTest(unittest.TestCase):
         rows = cl.system_rows(self.sd, "mame", games, store)
         self.assertEqual(cl.import_cards(self.sd, store, rows, log=lambda *_: None)["done"], 0)   # deja perso : rien
 
+    def _gif(self, name="a.gif", n=4, durations=(80, 120, 60, 200)):
+        frames = []
+        for i in range(n):
+            im = Image.new("RGB", (160, 40), (0, 0, 0))
+            ImageDraw.Draw(im).rectangle([10 + i * 30, 8, 40 + i * 30, 32], fill=(255, 60 + i * 40, 20))
+            frames.append(im)
+        p = self.tmp / name
+        frames[0].save(p, save_all=True, append_images=frames[1:], duration=list(durations[:n]), loop=0)
+        return p
+
+    def test_animated_gif_item_apply_restore_and_pack(self):
+        import struct
+
+        gif = self._gif()
+        item, rep, img = cl.make_gif_item("mame", "pacman.zip", gif)
+        self.assertTrue(cl.is_anim(item))
+        self.assertEqual((rep["frames"], img.size), (4, (128, 32)))
+        (ext1, pack), (ext2, meta) = cl.item_files(item)
+        self.assertEqual((ext1, ext2, len(pack), len(meta)), (".raw565pack", ".meta", 4 * cl.RAW_SIZE, 8))
+        self.assertEqual(list(struct.unpack("<4H", meta)), item["delays"])
+        self.assertEqual(item["delays"], [80, 120, 60, 200])
+        # un GIF a 1 image reste une image fixe ; trop d'images refusees
+        self.assertFalse(cl.is_anim(cl.make_best_item("mame", "x.zip", self.src, animate=True)[0]))
+        self.assertEqual(cl.gif_frame_count(gif), 4)
+        # logo fixe d'origine, puis animation par-dessus : le .raw565 d'origine n'est pas touche, le cache passe en type 'g'
+        orig_src = _logo(self.tmp / "o.png", fg=(0, 200, 255, 255), bg=(0, 0, 0, 255))
+        o_item, _r, _i = cl.make_item("mame", "pacman.zip", orig_src)
+        dst = cl.target_path(self.sd, "mame/pacman")
+        dst.parent.mkdir(parents=True)
+        dst.write_bytes(cl.item_raw(o_item))
+        cl._tool().build_cache(self.sd / "systems", self.sd)
+        self.assertTrue(cl._cache_lacks(self.sd, [("mame", "pacman", cl.TYPE_ANIM)]))      # fixe en cache, animation voulue
+        self.assertFalse(cl._cache_lacks(self.sd, [("mame", "pacman", cl.TYPE_STATIC)]))
+        store = cl.new_store()
+        cl.commit_item(self.sd, store, item, log=lambda *_: None)
+        self.assertEqual(dst.with_suffix(".raw565pack").read_bytes(), pack)
+        self.assertEqual(dst.with_suffix(".meta").read_bytes(), meta)
+        self.assertEqual(dst.read_bytes(), cl.item_raw(o_item))
+        self.assertFalse(cl._cache_lacks(self.sd, [("mame", "pacman", cl.TYPE_ANIM)]))     # cache reconstruit
+        # re-scrape qui supprime le pack : reapplication
+        dst.with_suffix(".meta").unlink()
+        rep2 = cl.apply_store(self.sd, store, log=lambda *_: None)
+        self.assertEqual(rep2["written"], ["mame/pacman"])
+        self.assertEqual(cl.apply_store(self.sd, store, log=lambda *_: None)["unchanged"], ["mame/pacman"])
+        # retrait : pack+meta disparaissent, le logo fixe reste, le cache repasse en 'p'
+        self.assertEqual(cl.restore_original(self.sd, store, "mame/pacman"), "restored")
+        self.assertFalse(dst.with_suffix(".raw565pack").exists() or dst.with_suffix(".meta").exists())
+        self.assertEqual(dst.read_bytes(), cl.item_raw(o_item))
+        self.assertFalse(cl._cache_lacks(self.sd, [("mame", "pacman", cl.TYPE_STATIC)]))
+
+    def test_animation_replaced_by_still_and_original_animation_restored(self):
+        gif = self._gif("orig.gif", 3, (50, 50, 50))
+        o_item, _r, _i = cl.make_gif_item("mame", "galaga.zip", gif)
+        sd_items = cl.new_store()
+        cl.commit_item(self.sd, sd_items, o_item, log=lambda *_: None)       # sert juste a poser une animation « d'origine » sur la SD
+        dst = cl.target_path(self.sd, "mame/galaga")
+        orig_pack = dst.with_suffix(".raw565pack").read_bytes()
+        store = cl.new_store()
+        new_gif = self._gif("new.gif", 2, (90, 90))
+        n_item, _r, _i = cl.make_gif_item("mame", "galaga.zip", new_gif)
+        cl.commit_item(self.sd, store, n_item, log=lambda *_: None)
+        self.assertIn("orig_pack_z", store["items"][0])
+        self.assertEqual(len(dst.with_suffix(".raw565pack").read_bytes()), 2 * cl.RAW_SIZE)
+        still, _r, _i = cl.make_item("mame", "galaga.zip", self.src)
+        cl.commit_item(self.sd, store, still, log=lambda *_: None)             # animation -> image fixe : l'ancien pack ne doit pas masquer
+        self.assertFalse(dst.with_suffix(".raw565pack").exists())
+        self.assertEqual(dst.read_bytes(), cl.item_raw(still))
+        self.assertEqual(cl.restore_original(self.sd, store, "mame/galaga"), "restored")
+        self.assertEqual(dst.with_suffix(".raw565pack").read_bytes(), orig_pack)         # l'animation d'origine est rendue
+        self.assertEqual(len(dst.with_suffix(".meta").read_bytes()), 6)
+
+    def test_animation_validation_and_pack_roundtrip(self):
+        import json
+        import zipfile
+
+        item, _r, _i = cl.make_gif_item("mame", "pacman.zip", self._gif())
+        store = cl.new_store()
+        cl.put_item(store, item)
+        pk = self.tmp / "anim.zip"
+        cl.export_pack(store, pk)
+        items, bad = cl.read_pack(pk)
+        self.assertEqual((len(items), bad), (1, []))
+        self.assertEqual(items[0]["delays"], [80, 120, 60, 200])
+        res = cl.import_pack(self.sd, cl.new_store(), items, log=lambda *_: None)
+        self.assertEqual(res["added"], 1)
+        self.assertTrue(cl.target_path(self.sd, "mame/pacman").with_suffix(".raw565pack").exists())
+        for mutate in (lambda it: it.update(delays=[1, 2]), lambda it: it.update(delays=[0, 1, 1, 1]), lambda it: it.update(delays="x"),
+                       lambda it: it.update(pack_z="!!"), lambda it: it.update(sha1="0" * 40), lambda it: it.update(delays=[70000] * 4)):
+            bad_item = dict(item)
+            mutate(bad_item)
+            with self.assertRaises(ValueError):
+                cl.item_files(bad_item)
+        big = dict(item, delays=[10] * (cl.MAX_ANIM_FRAMES + 1))
+        with self.assertRaises(ValueError):
+            cl.item_files(big)
+        # lot : un GIF anime est importe en animation
+        folder = self.tmp / "b2"
+        folder.mkdir()
+        self._gif().replace(folder / "galaga.gif")
+        rows = cl.system_rows(self.sd, "mame", [{"rom": "galaga.zip", "stem": "galaga", "name": "Galaga", "hidden": False}], cl.new_store())
+        plan = cl.plan_batch(folder, rows)
+        st = cl.new_store()
+        self.assertEqual(cl.import_batch(self.sd, st, plan["matched"], log=lambda *_: None)["done"], 1)
+        self.assertTrue(cl.is_anim(st["items"][0]))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
