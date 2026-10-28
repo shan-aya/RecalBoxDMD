@@ -2885,6 +2885,7 @@ def run_extraction(
     selected_systems=None,
     progress_cb=None,
     listen_keyboard: bool = True,
+    text_cards: bool = True,
 ):
     if selected_systems is not None:
         systems = selected_systems
@@ -2939,6 +2940,7 @@ def run_extraction(
             progress_cb=progress_cb,
             progress_global_total_images=global_total_images,
             progress_global_done_offset=global_done_images,
+            text_cards=text_cards,
         )
 
         global_done_images += c + s
@@ -4046,8 +4048,9 @@ def mode_extract_only(sd_dir: Path):
 
     log_path = sd_dir / "images_manquantes.txt"
     with open(log_path, "w", encoding="utf-8") as log_file:
+        # Mode 3 = images brutes pour DMD GIF Creator : jamais de cartes texte (elles seraient converties comme de vraies images)
         grand, _ = run_extraction(
-            roms_root, systems_out, tag_configs, log_file, selected_systems
+            roms_root, systems_out, tag_configs, log_file, selected_systems, text_cards=False
         )
         _write_log(log_file, roms_root, grand)
 

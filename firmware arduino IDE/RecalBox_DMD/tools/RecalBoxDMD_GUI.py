@@ -11969,6 +11969,7 @@ class RetroBoxLEDGui:
                 selected_systems=selected_systems,
                 progress_cb=self._progress_cb,
                 listen_keyboard=False,
+                text_cards=False,   # Mode 3 = images brutes pour DMD GIF Creator, jamais de cartes texte
             )
             toolkit._write_log(log_file, cfg.roms_root, grand)
 
