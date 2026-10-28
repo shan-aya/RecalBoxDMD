@@ -2,9 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v134
+# Version actuelle : v140
 #
-# v139 - 2026-10-27 - safe-modify - MODE 20 « Logos reels (consoles) » (categorie DOWNLOAD FROM GITHUB) : met a jour UNIQUEMENT le dossier logos-reels (Demarrer directement, sans dossier ROMs ; ouvre le dossier de travail a la fin) ; textes FR/EN/ES + aide. Mode 1 / Mode 13 : logos-reels apparait dans la liste des themes (libelle explicatif) et est pre-coche tant qu'il est absent ou perime sur la SD. Colonne gauche : marges des boutons Choisir dossier / Demarrer / Quitter resserrees (516 -> 491 px avec la categorie GitHub ouverte, 5 modes ; 503 px disponibles a 1100x750). Non publie.
+# v140 - 2026-10-27 - safe-modify - MODE 20 « Logos reels (consoles) » (categorie DOWNLOAD FROM GITHUB) : met a jour UNIQUEMENT le dossier logos-reels (Demarrer directement, sans dossier ROMs ; ouvre le dossier de travail a la fin) ; textes FR/EN/ES + aide. Mode 1 / Mode 13 : logos-reels apparait dans la liste des themes (libelle explicatif) et est pre-coche tant qu'il est absent ou perime sur la SD. Colonne gauche : marges des boutons Choisir dossier / Demarrer / Quitter resserrees (516 -> 491 px avec la categorie GitHub ouverte, 5 modes ; 503 px disponibles a 1100x750). Non publie.
 # v139 - 2026-10-27 - safe-modify - AVIS DE MISE A JOUR : (1) l'avis des SCRIPTS Recalbox n'est plus memorise (update_scripts_seen supprime) : il revient a chaque lancement tant que le lot annonce par le DMD est inferieur a celui du depot, et nomme le DMD concerne ; (2) un DMD Raspberry Pi (champ platform « rpi », sinon boot_reason « raspberry-pi ») se compare a la version du DEMON Pi du manifeste (cle pi) et non plus au firmware ESP32 (le Pi en 3.71 se voyait proposer la 3.96) : avis propre au Pi (page Reglages ou Mode 17), memorise a part (update_pi_seen).
 #
 # v138 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI : galerie « Image de secours » (Mode 10 / Mode 1 / Mode 2) -> bouton « Envoyer l'image choisie au DMD (Wi-Fi) » : recherche du DMD (fil separe), confirmation (nom, ESP32 ou Raspberry Pi, adresse), envoi, resultat ; ESP32 >= 3.95 / Pi >= 3.69, sinon message explicite. 6 cles UI_TRANSLATIONS x 3 langues, aide du Mode 10 completee. Voir RecalBoxDMD_tool.py v81.
@@ -1438,7 +1438,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "13982"
+TOOLKIT_RELEASE_VERSION = "14083"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
