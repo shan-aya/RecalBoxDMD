@@ -585,6 +585,41 @@ class CustomLogosTest(unittest.TestCase):
         self.assertEqual(cl.convert_snapshot(self.sd, cl.roms_systems(roms), ["mame"], log=lambda *_: None), [])
         self.assertEqual(len(cl.load_snapshot(cl.snapshot_path(self.sd))["systems"]["mame"]["games"]), 2)
 
+    def test_system_type_in_systems_cache_follows_custom_animation_or_static(self):
+        """Le firmware n'essaie que le type du systeme (p = fixe, g = animation, B = les deux) : sans mise a jour de systems_cache.dat,
+        une animation perso dans un systeme 'p' ne serait jamais lue en navigation."""
+        flags = "N" * 27
+        for s in ("snes", "psx"):
+            (self.sd / "systems" / s).mkdir()
+        sysc = self.sd / "systems_cache.dat"
+        sysc.write_text(f"p mame N {flags}\ng snes N {flags}\n", encoding="utf-8", newline="\n")
+
+        def types():
+            return {ln.split(" ")[1]: ln.split(" ")[0] for ln in sysc.read_text(encoding="utf-8").splitlines()}
+
+        quiet = dict(log=lambda *_: None)
+        gif = self._gif()
+        store = cl.new_store()
+        anim, _r, _i = cl.make_gif_item("mame", "pacman.zip", gif)
+        cl.commit_item(self.sd, store, anim, **quiet)
+        self.assertEqual(types()["mame"], "B")                       # p + animation -> B
+        still, _r, _i = cl.make_item("snes", "zelda.sfc", self.src)
+        cl.commit_item(self.sd, store, still, **quiet)
+        self.assertEqual(types()["snes"], "B")                       # g + image fixe -> B
+        before = sysc.read_text(encoding="utf-8")
+        more, _r, _i = cl.make_item("mame", "galaga.zip", self.src)
+        cl.commit_item(self.sd, store, more, **quiet)
+        self.assertEqual(sysc.read_text(encoding="utf-8"), before)  # B reste B : fichier non reecrit
+        new_anim, _r, _i = cl.make_gif_item("psx", "crash.bin", gif)
+        cl.commit_item(self.sd, store, new_anim, **quiet)
+        self.assertEqual(list(types().items()), [("mame", "B"), ("psx", "g"), ("snes", "B")])   # systeme absent du fichier : ajoute, trie, 27 drapeaux
+        self.assertIn(f"g psx N {flags}", sysc.read_text(encoding="utf-8"))
+        rep = cl.apply_store(self.sd, store, **quiet)
+        self.assertEqual(rep["sysc"], [])                            # deja a jour
+        sysc.unlink()                                                # pas de fichier : le firmware deduit les types au demarrage, rien a creer
+        cl.apply_store(self.sd, store, **quiet)
+        self.assertFalse(sysc.exists())
+
     def test_snapshot_dir_is_never_copied_to_the_sd(self):
         import RecalBoxDMD_tool as tool
         self.assertIn(cl.SNAP_STAGE_DIR, tool._SD_COPY_EXCLUDED_DIRS)

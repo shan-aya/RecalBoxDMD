@@ -388,16 +388,50 @@ def apply_on_drive(drive_root, log=print):
         return None
 
 
+SYSC_NAME = "systems_cache.dat"
+
+
+def _sysc_update(sd: Path, system: str, anim: bool) -> bool:
+    """Type p/g/B du systeme dans systems_cache.dat (ligne « <type> <systeme> <L|N> <27 drapeaux de bucket> », voir build_systems_cache() du toolkit).
+    Le firmware en tire l'ordre d'essai des images de jeux : un systeme 'p' (que des images fixes) ne lit JAMAIS un .raw565pack, un 'g' ne lit jamais un
+    .raw565 fixe. Une animation dans un systeme 'p' le fait donc passer a 'B' (les deux), une image fixe dans un 'g' aussi ; un systeme absent du fichier y est
+    ajoute. Mise a jour de la seule ligne (pas de rescan de la SD). Pas de fichier = rien (le firmware deduit les types des dossiers au demarrage).
+    Un type 'B' devenu inutile apres un retrait n'est pas ramene a 'p'/'g' : plus lent a l'essai, jamais faux. True si le fichier a change."""
+    p = sd / SYSC_NAME
+    try:
+        lines = [ln for ln in p.read_text(encoding="utf-8").split("\n") if ln.strip()]
+    except OSError:
+        return False
+    changed, found = False, False
+    for i, ln in enumerate(lines):
+        parts = ln.split(" ", 2)
+        if len(parts) >= 3 and parts[1].lower() == system.lower():
+            found = True
+            new = "B" if parts[0] == ("p" if anim else "g") else parts[0]
+            if new != parts[0]:
+                lines[i] = " ".join([new] + parts[1:])
+                changed = True
+            break
+    if not found:
+        lines.append(f"{'g' if anim else 'p'} {system} N {'N' * 27}")
+        lines.sort(key=lambda ln: ln.split(" ", 2)[1].lower())
+        changed = True
+    if changed:
+        _atomic_write(p, ("\n".join(lines) + "\n").encode("utf-8"))
+    return changed
+
+
 def apply_store(sd_root, store: dict, keys=None, rebuild_cache: bool = True, log=print) -> dict:
     """Reecrit sur la SD les .raw565 du store qui manquent ou different. keys : limiter a ces cles.
     Rapport : written / unchanged / orphans (systeme absent de la SD) / errors (entree invalide ou alteree) / shadows (fichiers freres que le firmware
     pourrait afficher a la place : .png, .gif, .raw565pack) / cache (games_cache.bin reconstruit).
     games_cache.bin n'est reconstruit que si un jeu SANS visuel en recoit un : le firmware ecarte sans lire la SD un jeu absent du cache."""
     sd = Path(sd_root)
-    rep = {"written": [], "unchanged": [], "orphans": [], "errors": [], "shadows": [], "cache": False}
+    rep = {"written": [], "unchanged": [], "orphans": [], "errors": [], "shadows": [], "cache": False, "sysc": []}
     wanted = {k.lower() for k in keys} if keys is not None else None
     new_files = 0
     present = []
+    kinds = set()
     for it in store["items"]:
         key = it.get("key", "")
         if wanted is not None and key.lower() not in wanted:
@@ -426,9 +460,14 @@ def apply_store(sd_root, store: dict, keys=None, rebuild_cache: bool = True, log
                 new_files += 1
             log(f"   ✔ {key}" + (f" (animation, {len(files[1][1]) // 2} images)" if anim else ""))
         present.append((system, dst.stem, TYPE_ANIM) if anim else (system, dst.stem))
+        kinds.add((system, anim))
         for ext in ((".png", ".gif") if anim else (".png", ".gif", ".raw565pack")):
             if dst.with_suffix(ext).exists():
                 rep["shadows"].append((key, ext))
+    for system, anim in sorted(kinds):      # type du systeme (p/g/B) : sinon le firmware n'essaie jamais ce type d'image dans ce systeme
+        if rebuild_cache and _sysc_update(sd, system, anim):
+            rep["sysc"].append(system)
+            log(f"   ✔ systems_cache.dat : type de {system} mis a jour ({'animation' if anim else 'image fixe'} ajoutee)")
     # le .raw565 peut deja exister (ecrit par un passage precedent) alors que le games_cache.bin, lui, vient d'etre recopie depuis le dossier de travail
     # et ignore ce jeu : on verifie donc le cache lui-meme, pas seulement les fichiers ecrits
     if rebuild_cache and present and (new_files or _cache_lacks(sd, present)):
