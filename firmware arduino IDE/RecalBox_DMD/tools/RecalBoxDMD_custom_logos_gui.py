@@ -26,7 +26,7 @@ T = {
         "col_name": "Jeu", "col_state": "État",
         "st_ok": "OK", "st_anim": "animé", "st_missing": "sans logo", "st_dark": "NOIR ⚠", "st_custom": "perso",
         "cur": "Sur la SD", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
-        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
+        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
         "source_gl": "{n} jeux (gamelist.xml)", "source_sd": "{n} jeux (visuels présents sur la SD ; indiquez le dossier ROMs pour voir aussi les jeux sans logo)",
         "stats": "{shown} affichés — {custom} perso, {missing} sans logo, {dark} noirs",
@@ -51,7 +51,7 @@ T = {
         "col_name": "Game", "col_state": "Status",
         "st_ok": "OK", "st_anim": "animated", "st_missing": "no logo", "st_dark": "BLACK ⚠", "st_custom": "custom",
         "cur": "On the SD", "repl": "Replacement", "none": "—", "led": "LED brightness",
-        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
+        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
         "source_gl": "{n} games (gamelist.xml)", "source_sd": "{n} games (visuals present on the SD; set the ROMs folder to also see games without a logo)",
         "stats": "{shown} shown — {custom} custom, {missing} no logo, {dark} black",
@@ -76,7 +76,7 @@ T = {
         "col_name": "Juego", "col_state": "Estado",
         "st_ok": "OK", "st_anim": "animado", "st_missing": "sin logo", "st_dark": "NEGRO ⚠", "st_custom": "perso",
         "cur": "En la SD", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
-        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
+        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
         "source_gl": "{n} juegos (gamelist.xml)", "source_sd": "{n} juegos (visuales presentes en la SD; indique la carpeta de ROMs para ver también los juegos sin logo)",
         "stats": "{shown} mostrados — {custom} perso, {missing} sin logo, {dark} negros",
@@ -226,7 +226,7 @@ class CustomLogosTab(_Base):
 
     def _build(self):
         p = self.parent
-        self.intro = tk.Label(p, text=self.t("intro"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="w", wraplength=1040)
+        self.intro = tk.Label(p, text=self.t("intro"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="w", wraplength=1040, height=2)
         self.intro.pack(fill="x", padx=10, pady=(4, 2))
         self._i18n.append((self.intro, "intro"))
 
@@ -286,7 +286,7 @@ class CustomLogosTab(_Base):
         self.remove_btn.pack(side="left", fill="x", expand=True, padx=(4, 0))
         treebox = tk.Frame(left, bg=self.bg)
         treebox.pack(side="top", fill="both", expand=True)
-        self.tree = ttk.Treeview(treebox, columns=("name", "state"), show="headings", height=8, selectmode="browse")
+        self.tree = ttk.Treeview(treebox, columns=("name", "state"), show="headings", height=7, selectmode="browse")
         self.tree.heading("name", text=self.t("col_name"))
         self.tree.heading("state", text=self.t("col_state"))
         self.tree.column("name", width=420, anchor="w")
@@ -302,10 +302,12 @@ class CustomLogosTab(_Base):
 
         right = tk.Frame(body, bg=self.bg)
         right.pack(side="left", fill="y", padx=(10, 0))
-        self.title_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 10, "bold"), anchor="w", wraplength=400, justify="left")
-        self.title_lbl.pack(fill="x")
-        self.key_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w")
-        self.key_lbl.pack(fill="x")
+        trow = tk.Frame(right, bg=self.bg)
+        trow.pack(fill="x")
+        self.title_lbl = tk.Label(trow, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 10, "bold"), anchor="w", wraplength=270, justify="left")
+        self.title_lbl.pack(side="left")
+        self.key_lbl = tk.Label(trow, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="e")
+        self.key_lbl.pack(side="right")
         self.canvases = {}
         for name, key in (("cur", "cur"), ("repl", "repl")):
             self._label(right, key, font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(4, 0))
@@ -323,7 +325,12 @@ class CustomLogosTab(_Base):
         brow.pack(fill="x")
         self._label(brow, "led", font=("TkDefaultFont", 8)).pack(side="left")
         ttk.Scale(brow, from_=0.0, to=1.0, variable=self.bright_var, orient="horizontal", length=160, command=self._on_bright).pack(side="left", padx=6)
-        self.info_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="nw", wraplength=384, height=3)
+        crow = tk.Frame(right, bg=self.bg)
+        crow.pack(fill="x", pady=(2, 0))
+        self.card_btn = self._button(crow, "card", self._on_card, padx=6, pady=1)
+        self.card_btn.pack(side="left")
+        self._button(crow, "cards", self._on_cards_bulk, padx=6, pady=1).pack(side="left", padx=(4, 0))
+        self.info_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="nw", wraplength=384, height=1)
         self.info_lbl.pack(fill="x")
 
         foot = tk.Frame(p, bg=self.bg)
@@ -633,6 +640,40 @@ class CustomLogosTab(_Base):
             messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
         self._redraw()
         self._update_buttons()
+
+    def _on_card(self):
+        if not (self.sd_root and self.store_ok):
+            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+        r = getattr(self, "row", None)
+        if r is None:
+            return messagebox.showinfo(self.t("sd"), self.t("no_sel"), parent=self.parent)
+        try:
+            self.pending = cl.make_card_item(r["system"], r["rom"], r["name"], stem=r["stem"])
+        except Exception as e:   # noqa: BLE001
+            self.pending = None
+            messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        self._redraw()
+        self._update_buttons()
+
+    def _on_cards_bulk(self):
+        if not (self.sd_root and self.store_ok):
+            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+        todo = [r for r in self.rows if r["state"] == "missing" or (r.get("dark") and r["state"] != "custom")]
+        if not todo:
+            return messagebox.showinfo(self.t("sd"), self.t("cards_none"), parent=self.parent)
+        if not messagebox.askyesno(self.t("sd"), self.t("cards_ask", sys=self.system, n=len(todo)), parent=self.parent):
+            return
+        try:
+            res = cl.import_cards(self.sd_root, self.store, self.rows, dark_keys=[r["key"] for r in todo if r.get("dark")], log=self._log)
+            self._save_stores()
+        except Exception as e:   # noqa: BLE001
+            return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        msg = self.t("cards_done", n=res["done"], e=len(res["errors"]))
+        self.status_lbl.config(text=msg)
+        self._log(msg)
+        for k, err in res["errors"]:
+            self._log(f"  {k} : {err}")
+        self._load_system(self.system)
 
     def _on_browse(self):
         if not self.sd_root:

@@ -751,3 +751,50 @@ def import_pack(sd_root, store: dict, items: list, overwrite: bool = False, log=
     if keys:
         apply_store(sd_root, store, keys=keys, log=log)
     return res
+
+
+def make_card_item(system: str, rom: str, name: str, stem: str = None):
+    """Carte texte (nom du jeu, text_card.py) comme remplacant : meme sortie que make_item, mode « card ». Pour un logo noir ou absent."""
+    import tempfile
+
+    import text_card
+
+    key = f"{system}/{stem}" if stem else make_key(system, rom)
+    split_key(key)
+    fd, tmp = tempfile.mkstemp(suffix=".png")
+    os.close(fd)
+    try:
+        text_card.make_text_card(name or key.split("/", 1)[1], tmp)
+        item, rep, img = make_item(system, rom, tmp, name=name, mode="pixel", bg=(0, 0, 0), stem=stem)
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    item["mode"], item["src"] = "card", "(carte texte)"
+    return item, rep, img
+
+
+def import_cards(sd_root, store: dict, rows: list, states=("missing",), dark_keys=(), log=print) -> dict:
+    """Cartes texte pour les lignes dont l'etat est dans `states` (ex. 'missing') OU dont la cle est dans `dark_keys` (logos noirs reperes par
+    scan_dark). Les jeux deja personnalises sont ignores. N'enregistre pas le store. Renvoie {done, errors}."""
+    res = {"done": 0, "errors": []}
+    dark = {k.lower() for k in dark_keys}
+    keys = []
+    for r in rows:
+        if r["state"] == "custom" or not (r["state"] in states or r["key"].lower() in dark):
+            continue
+        try:
+            item, _rep, _img = make_card_item(r["system"], r["rom"], r["name"], stem=r["stem"])
+            orig = capture_original(sd_root, r["system"], r["stem"])
+            if orig:
+                item["orig_b64"] = orig
+            put_item(store, item)
+        except Exception as e:   # noqa: BLE001
+            res["errors"].append((r["key"], str(e)))
+            continue
+        keys.append(item["key"])
+        res["done"] += 1
+    if keys:
+        apply_store(sd_root, store, keys=keys, log=log)
+    return res

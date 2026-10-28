@@ -357,5 +357,24 @@ class CustomLogosTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             cl.read_pack(self.tmp / "nojson.zip")
 
+    def test_text_cards(self):
+        item, rep, img = cl.make_card_item("mame", "Zaxxon.zip", "Zaxxon", stem="Zaxxon")
+        self.assertEqual((item["key"], item["mode"], img.size), ("mame/Zaxxon", "card", (128, 32)))
+        self.assertNotIn("dark", rep["warnings"])
+        self.assertEqual(len(cl.item_raw(item)), cl.RAW_SIZE)
+        games = [{"rom": f"{n}.zip", "stem": n, "name": n, "hidden": False} for n in ("Alpha", "Beta", "Gamma")]
+        (self.sd / "systems" / "mame" / "B").mkdir(parents=True)
+        cl.target_path(self.sd, "mame/Beta").write_bytes(b"\0" * cl.RAW_SIZE)          # logo noir
+        rows = cl.system_rows(self.sd, "mame", games, cl.new_store())
+        dark = [r["key"] for r, d in cl.scan_dark(rows) if d]
+        self.assertEqual(dark, ["mame/Beta"])
+        store = cl.new_store()
+        res = cl.import_cards(self.sd, store, rows, dark_keys=dark, log=lambda *_: None)
+        self.assertEqual(res["done"], 3)                                               # Alpha + Gamma (sans logo) + Beta (noir)
+        self.assertIn("orig_b64", cl.find_item(store, "mame/Beta"))                    # le noir est garde comme « original »
+        self.assertNotEqual(cl.target_path(self.sd, "mame/Beta").read_bytes(), b"\0" * cl.RAW_SIZE)
+        rows = cl.system_rows(self.sd, "mame", games, store)
+        self.assertEqual(cl.import_cards(self.sd, store, rows, log=lambda *_: None)["done"], 0)   # deja perso : rien
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
