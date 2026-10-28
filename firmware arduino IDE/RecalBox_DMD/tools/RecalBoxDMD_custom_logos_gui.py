@@ -1,4 +1,4 @@
-"""Onglet « Personnalisation » du toolkit RecalBoxDMD (2026-10-28) : remplacer le logo d'un jeu par sa propre image.
+﻿"""Onglet « Personnalisation » du toolkit RecalBoxDMD (2026-10-28) : remplacer le logo d'un jeu par sa propre image.
 
 Interface seule : toute la logique (cles, conversion, controles, store JSON, application sur la SD, cache) est dans custom_logos.py (testee sans Tk).
 Trois pieces :
@@ -26,7 +26,7 @@ T = {
         "col_name": "Jeu", "col_state": "État",
         "st_ok": "OK", "st_anim": "animé", "st_missing": "sans logo", "st_dark": "NOIR ⚠", "st_custom": "perso",
         "cur": "Sur la SD", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
-        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD",
+        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
         "source_gl": "{n} jeux (gamelist.xml)", "source_sd": "{n} jeux (visuels présents sur la SD ; indiquez le dossier ROMs pour voir aussi les jeux sans logo)",
         "stats": "{shown} affichés — {custom} perso, {missing} sans logo, {dark} noirs",
@@ -41,6 +41,7 @@ T = {
         "pk_clip_none": "Le presse-papiers ne contient pas d'image.", "pk_use": "Utiliser cette image", "cancel": "Annuler", "pk_filter": "Filtre :",
         "m_pixel": "Pixel-perfect (net, fidèle)", "m_fit": "Ajuster (tout visible)", "m_fill": "Étirer", "m_crop": "Rogner (remplit la dalle)", "bg": "Fond :", "bg_pick": "Choisir…", "bg_black": "Noir", "mode": "Conversion :",
         "pk_pick_first": "Cliquez sur une image à gauche.", "pk_note": "Le fond sert aux zones transparentes et aux bandes des modes « Ajuster », « Étirer » et « Rogner ».",
+        "batch_pick": "Dossier d'images nommées comme les jeux (pacman.png → Pac-Man)", "batch_empty": "Aucune image de ce dossier ne correspond à un jeu du système « {sys} » ({unk} sans jeu, {amb} ambiguës).", "batch_ask": "Système « {sys} » : {n} image(s) à importer (conversion pixel-perfect, fond noir).\n{amb} ambiguë(s) et {unk} sans jeu seront ignorées.\n\nImporter ?", "batch_done": "Import : {n} logo(s) écrits sur la SD, {e} erreur(s), {d} presque noir(s).", "batch_dark": "À vérifier (presque noirs) : {keys}",
         "br_title": "Parcourir les logos existants", "br_systems": "Systèmes", "br_more": "Afficher la suite", "br_none": "Aucun jeu.",
     },
     "en": {
@@ -50,7 +51,7 @@ T = {
         "col_name": "Game", "col_state": "Status",
         "st_ok": "OK", "st_anim": "animated", "st_missing": "no logo", "st_dark": "BLACK ⚠", "st_custom": "custom",
         "cur": "On the SD", "repl": "Replacement", "none": "—", "led": "LED brightness",
-        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD",
+        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
         "source_gl": "{n} games (gamelist.xml)", "source_sd": "{n} games (visuals present on the SD; set the ROMs folder to also see games without a logo)",
         "stats": "{shown} shown — {custom} custom, {missing} no logo, {dark} black",
@@ -65,6 +66,7 @@ T = {
         "pk_clip_none": "The clipboard holds no image.", "pk_use": "Use this image", "cancel": "Cancel", "pk_filter": "Filter:",
         "m_pixel": "Pixel-perfect (sharp, faithful)", "m_fit": "Fit (all visible)", "m_fill": "Stretch", "m_crop": "Crop (fills the panel)", "bg": "Background:", "bg_pick": "Choose…", "bg_black": "Black", "mode": "Conversion:",
         "pk_pick_first": "Click an image on the left.", "pk_note": "The background fills transparent areas and the bars of the “Fit”, “Stretch” and “Crop” modes.",
+        "batch_pick": "Folder of images named like the games (pacman.png → Pac-Man)", "batch_empty": "No image in this folder matches a game of system « {sys} » ({unk} without game, {amb} ambiguous).", "batch_ask": "System « {sys} »: {n} image(s) to import (pixel-perfect conversion, black background).\n{amb} ambiguous and {unk} without a game will be skipped.\n\nImport?", "batch_done": "Import: {n} logo(s) written to the SD, {e} error(s), {d} almost black.", "batch_dark": "To check (almost black): {keys}",
         "br_title": "Browse existing logos", "br_systems": "Systems", "br_more": "Show more", "br_none": "No games.",
     },
     "es": {
@@ -74,7 +76,7 @@ T = {
         "col_name": "Juego", "col_state": "Estado",
         "st_ok": "OK", "st_anim": "animado", "st_missing": "sin logo", "st_dark": "NEGRO ⚠", "st_custom": "perso",
         "cur": "En la SD", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
-        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD",
+        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
         "source_gl": "{n} juegos (gamelist.xml)", "source_sd": "{n} juegos (visuales presentes en la SD; indique la carpeta de ROMs para ver también los juegos sin logo)",
         "stats": "{shown} mostrados — {custom} perso, {missing} sin logo, {dark} negros",
@@ -89,6 +91,7 @@ T = {
         "pk_clip_none": "El portapapeles no contiene ninguna imagen.", "pk_use": "Usar esta imagen", "cancel": "Cancelar", "pk_filter": "Filtro:",
         "m_pixel": "Pixel-perfect (nítido, fiel)", "m_fit": "Ajustar (todo visible)", "m_fill": "Estirar", "m_crop": "Recortar (llena la pantalla)", "bg": "Fondo:", "bg_pick": "Elegir…", "bg_black": "Negro", "mode": "Conversión:",
         "pk_pick_first": "Haga clic en una imagen a la izquierda.", "pk_note": "El fondo rellena las zonas transparentes y las bandas de los modos «Ajustar», «Estirar» y «Recortar».",
+        "batch_pick": "Carpeta de imágenes con el nombre de los juegos (pacman.png → Pac-Man)", "batch_empty": "Ninguna imagen de esta carpeta corresponde a un juego del sistema « {sys} » ({unk} sin juego, {amb} ambiguas).", "batch_ask": "Sistema « {sys} »: {n} imagen(es) por importar (conversión pixel-perfect, fondo negro).\n{amb} ambigua(s) y {unk} sin juego se ignorarán.\n\n¿Importar?", "batch_done": "Importación: {n} logo(s) escritos en la SD, {e} error(es), {d} casi negro(s).", "batch_dark": "A revisar (casi negros): {keys}",
         "br_title": "Explorar los logos existentes", "br_systems": "Sistemas", "br_more": "Mostrar más", "br_none": "Ningún juego.",
     },
 }
@@ -326,6 +329,7 @@ class CustomLogosTab(_Base):
         foot = tk.Frame(p, bg=self.bg)
         foot.pack(fill="x", padx=10, pady=(3, 4))
         self._button(foot, "apply_all", self._on_apply_all).pack(side="left")
+        self._button(foot, "batch", self._on_batch).pack(side="left", padx=(4, 0))
         self.status_lbl = tk.Label(foot, text="", bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=800)
         self.status_lbl.pack(side="left", padx=10, fill="x", expand=True)
         self.source_lbl.pack(in_=foot, side="right")
@@ -688,6 +692,39 @@ class CustomLogosTab(_Base):
         self.status_lbl.config(text=msg)
         self._log(msg)
         self._select_after_load = r["key"]
+        self._load_system(self.system)
+
+    def _on_batch(self):
+        if not (self.sd_root and self.store_ok):
+            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+        if not self.system or not self.rows:
+            return messagebox.showinfo(self.t("sd"), self.t("no_sel"), parent=self.parent)
+        folder = filedialog.askdirectory(title=self.t("batch_pick"), initialdir=_pref_get("custom_img_dir") or None, parent=self.parent)
+        if not folder:
+            return
+        try:
+            plan = cl.plan_batch(folder, self.rows)
+        except OSError as e:
+            return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        n, amb, unk = len(plan["matched"]), len(plan["ambiguous"]), len(plan["unknown"])
+        if not n:
+            return messagebox.showinfo(self.t("sd"), self.t("batch_empty", sys=self.system, unk=unk, amb=amb), parent=self.parent)
+        if not messagebox.askyesno(self.t("sd"), self.t("batch_ask", sys=self.system, n=n, amb=amb, unk=unk), parent=self.parent):
+            return
+        self.status_lbl.config(text=self.t("loading"))
+        self.parent.update_idletasks()
+        try:
+            res = cl.import_batch(self.sd_root, self.store, plan["matched"], log=self._log)
+            self._save_stores()
+        except Exception as e:   # noqa: BLE001
+            return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        msg = self.t("batch_done", n=res["done"], e=len(res["errors"]), d=len(res["dark"]))
+        self.status_lbl.config(text=msg)
+        self._log(msg)
+        for name, err in res["errors"]:
+            self._log(f"  {name} : {err}")
+        if res["dark"]:
+            self._log(self.t("batch_dark", keys=", ".join(res["dark"][:20])))
         self._load_system(self.system)
 
     def _on_apply_all(self):

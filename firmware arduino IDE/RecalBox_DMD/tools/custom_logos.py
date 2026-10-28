@@ -605,3 +605,60 @@ def restore_original(sd_root, store: dict, key: str) -> str:
         result = "deleted"
     store["items"].remove(item)
     return result
+
+
+IMG_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg")
+
+
+def plan_batch(folder, rows: list) -> dict:
+    """Associe les images d'un dossier aux jeux d'un systeme : nom du fichier (sans extension) = nom de la ROM, espaces et casse ignores.
+    Renvoie {matched: [(Path, row)], ambiguous: [(Path, [row,...])], unknown: [Path]}. Les lignes viennent de system_rows()."""
+    by_stem, by_name = {}, {}
+    for r in rows:
+        by_stem.setdefault(re.sub(r"[\s_]+", "", r["stem"]).lower(), []).append(r)
+        by_name.setdefault(re.sub(r"[\s_]+", "", r["name"]).lower(), []).append(r)
+    out = {"matched": [], "ambiguous": [], "unknown": []}
+    used = {}
+    for p in sorted(Path(folder).iterdir(), key=lambda q: q.name.lower()):
+        if not p.is_file() or p.suffix.lower() not in IMG_EXTS:
+            continue
+        k = re.sub(r"[\s_]+", "", p.stem).lower()
+        cands = by_stem.get(k) or by_name.get(k) or []
+        uniq = {c["key"].lower(): c for c in cands}
+        if len(uniq) == 1:
+            row = next(iter(uniq.values()))
+            if row["key"].lower() in used:     # deux fichiers pour le meme jeu : le 1er (ordre alphabetique) l'emporte
+                out["ambiguous"].append((p, [row]))
+            else:
+                used[row["key"].lower()] = p
+                out["matched"].append((p, row))
+        elif uniq:
+            out["ambiguous"].append((p, list(uniq.values())))
+        else:
+            out["unknown"].append(p)
+    return out
+
+
+def import_batch(sd_root, store: dict, matched: list, mode: str = "pixel", bg=(0, 0, 0), log=print) -> dict:
+    """Importe les (fichier, ligne) de plan_batch dans le store et les ecrit sur la SD. N'enregistre pas le store (a la charge de l'appelant).
+    Une image illisible est comptee en erreur sans arreter le lot. Renvoie {done, errors: [(nom, message)], dark: [cles]}."""
+    res = {"done": 0, "errors": [], "dark": []}
+    keys = []
+    for path, row in matched:
+        try:
+            item, rep, _img = make_item(row["system"], row["rom"], path, name=row["name"], mode=mode, bg=bg, stem=row["stem"])
+            if find_item(store, item["key"]) is None:
+                orig = capture_original(sd_root, row["system"], row["stem"])
+                if orig:
+                    item["orig_b64"] = orig
+            put_item(store, item)
+        except Exception as e:   # noqa: BLE001
+            res["errors"].append((Path(path).name, str(e)))
+            continue
+        if "dark" in rep["warnings"]:
+            res["dark"].append(item["key"])
+        keys.append(item["key"])
+        res["done"] += 1
+    if keys:
+        apply_store(sd_root, store, keys=keys, log=log)
+    return res

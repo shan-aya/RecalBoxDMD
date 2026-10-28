@@ -1,4 +1,4 @@
-"""Tests de custom_logos.py (sans Tk) : python test_custom_logos.py"""
+﻿"""Tests de custom_logos.py (sans Tk) : python test_custom_logos.py"""
 import os
 import sys
 import tempfile
@@ -291,6 +291,29 @@ class CustomLogosTest(unittest.TestCase):
         self.assertEqual(merged["items"][0]["mode"], "fill")
         self.assertEqual(cl.load_store(cl.store_path(self.sd))["items"][0]["mode"], "fill")
 
+
+    def test_batch_plan_and_import(self):
+        folder = self.tmp / "batch"
+        folder.mkdir()
+        for n in ("pacman.png", "Donkey Kong.png", "ghost.png", "galaga.png", "Galaga.jpg"):
+            Image.new("RGB", (200, 60), (10, 90, 200)).save(folder / n)
+        (folder / "readme.txt").write_text("x")
+        (folder / "bad.png").write_bytes(b"not an image")
+        games = [{"rom": r, "stem": cl.stem_for_rom(r), "name": nm, "hidden": False}
+                 for r, nm in (("pacman.zip", "Pac-Man"), ("dkong.zip", "Donkey Kong"), ("galaga.zip", "Galaga"), ("bad.zip", "Bad"))]
+        rows = cl.system_rows(self.sd, "mame", games, cl.new_store())
+        plan = cl.plan_batch(folder, rows)
+        names = {p.name: r["stem"] for p, r in plan["matched"]}
+        self.assertEqual(names, {"pacman.png": "pacman", "Donkey Kong.png": "dkong", "Galaga.jpg": "galaga", "bad.png": "bad"})
+        self.assertEqual([p.name for p in plan["unknown"]], ["ghost.png"])
+        self.assertEqual([p.name for p, _c in plan["ambiguous"]], ["galaga.png"])      # 2e fichier pour le meme jeu
+        store = cl.new_store()
+        res = cl.import_batch(self.sd, store, plan["matched"], log=lambda *_: None)
+        self.assertEqual(res["done"], 3)
+        self.assertEqual([n for n, _m in res["errors"]], ["bad.png"])                  # le lot continue malgre l'image illisible
+        self.assertEqual(sorted(i["key"] for i in store["items"]), ["mame/dkong", "mame/galaga", "mame/pacman"])
+        self.assertTrue(cl.target_path(self.sd, "mame/dkong").exists())
+        self.assertEqual(cl.target_path(self.sd, "mame/pacman").stat().st_size, cl.RAW_SIZE)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
