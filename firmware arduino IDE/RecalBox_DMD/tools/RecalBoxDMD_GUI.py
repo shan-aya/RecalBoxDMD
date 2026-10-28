@@ -1937,7 +1937,7 @@ UI_TRANSLATIONS = {
         "explore_sd_btn": "📂 Explorer la carte SD",
         "explore_temp_btn": "📁 Explorer le dossier temporaire",
         "help_open_browser_btn": "Ouvrir dans le navigateur",
-        "logs_level_label": "Niveau :",
+        "logs_level_label": "Niveau :", "logs_top": "⤒ Début", "logs_bottom": "⤓ Fin",
         "logs_level_all": "Tout",
         "logs_level_warn_err": "Alertes+Erreurs",
         "logs_level_err": "Erreurs",
@@ -2563,7 +2563,7 @@ UI_TRANSLATIONS = {
         "explore_sd_btn": "📂 Browse SD card",
         "explore_temp_btn": "📁 Browse temporary folder",
         "help_open_browser_btn": "Open in browser",
-        "logs_level_label": "Level:",
+        "logs_level_label": "Level:", "logs_top": "⤒ Top", "logs_bottom": "⤓ End",
         "logs_level_all": "All",
         "logs_level_warn_err": "Warnings+Errors",
         "logs_level_err": "Errors",
@@ -3192,7 +3192,7 @@ UI_TRANSLATIONS = {
         "explore_sd_btn": "📂 Explorar la tarjeta SD",
         "explore_temp_btn": "📁 Explorar la carpeta temporal",
         "help_open_browser_btn": "Abrir en el navegador",
-        "logs_level_label": "Nivel:",
+        "logs_level_label": "Nivel:", "logs_top": "⤒ Inicio", "logs_bottom": "⤓ Final",
         "logs_level_all": "Todo",
         "logs_level_warn_err": "Alertas+Errores",
         "logs_level_err": "Errores",
@@ -5899,6 +5899,12 @@ class RetroBoxLEDGui:
         )
         self.log_count_lbl.pack(side="right")
 
+        # Navigation : debut / fin du journal complet (le widget n'affiche qu'une fenetre de lignes, voir _LOG_WINDOW_SIZE)
+        self.log_bottom_btn = tk.Button(filter_frame, text=ui["logs_bottom"], command=self._log_goto_end, padx=8, pady=0)
+        self.log_bottom_btn.pack(side="right", padx=(0, 8))
+        self.log_top_btn = tk.Button(filter_frame, text=ui["logs_top"], command=self._log_goto_top, padx=8, pady=0)
+        self.log_top_btn.pack(side="right", padx=(0, 4))
+
         self.logs_details_title_lbl = tk.Label(
             parent,
             text=ui["logs_details_title"],
@@ -5921,34 +5927,52 @@ class RetroBoxLEDGui:
             borderwidth=3,
             relief="solid",
         )
-        # expand
-        self.text.pack(side="left", fill="both", expand=True)
+        # Mise en page en grille : l'ascenseur horizontal court sous le texte seulement (avec pack, il se calait a cote de l'ascenseur vertical),
+        # et les deux sont plus larges (18 px mis a l'echelle du DPI) pour etre faciles a saisir.
+        text_frame.grid_rowconfigure(0, weight=1)
+        text_frame.grid_columnconfigure(0, weight=1)
+        self.text.grid(row=0, column=0, sticky="nsew")
 
+        bar_w = _dpi_px(18)
         self._log_scroll_y = tk.Scrollbar(
-            text_frame, orient="vertical", command=self._on_log_yscroll
+            text_frame, orient="vertical", command=self._on_log_yscroll, width=bar_w
         )
-        self._log_scroll_y.pack(side="right", fill="y")
+        self._log_scroll_y.grid(row=0, column=1, sticky="ns")
         self.text.configure(yscrollcommand=self._log_scroll_y.set)
 
-        # Bind molette de la souris pour détecter aussi le scroll
+        scroll_x = tk.Scrollbar(
+            text_frame, orient="horizontal", command=self.text.xview, width=bar_w
+        )
+        scroll_x.grid(row=1, column=0, sticky="ew")
+        self.text.configure(xscrollcommand=scroll_x.set)
+
+        # Molette : 3 lignes par cran (delta Windows = multiples de 120) ; Maj+molette = defilement horizontal
         def _on_mousewheel(event):
             try:
-                if event.delta > 0:
-                    self.text.yview_scroll(-3, "units")
-                else:
-                    self.text.yview_scroll(3, "units")
-                self._on_log_yscroll("moveto", *self.text.yview())
+                steps = max(1, abs(int(event.delta / 120))) * 3
+                self.text.yview_scroll(-steps if event.delta > 0 else steps, "units")
+                self._log_edge_check()
+            except Exception:
+                pass
+            return "break"
+
+        def _on_shift_wheel(event):
+            try:
+                steps = max(1, abs(int(event.delta / 120))) * 6
+                self.text.xview_scroll(-steps if event.delta > 0 else steps, "units")
             except Exception:
                 pass
             return "break"
 
         self.text.bind("<MouseWheel>", _on_mousewheel)
-
-        scroll_x = tk.Scrollbar(
-            text_frame, orient="horizontal", command=self.text.xview
-        )
-        scroll_x.pack(side="bottom", fill="x")
-        self.text.configure(xscrollcommand=scroll_x.set)
+        self.text.bind("<Shift-MouseWheel>", _on_shift_wheel)
+        # Clavier : un clic donne le focus au journal ; PgPrec/PgSuiv/fleches defilent aussi (et declenchent le changement de fenetre de lignes) ;
+        # Ctrl+Debut / Ctrl+Fin = debut / fin du journal complet.
+        self.text.bind("<Button-1>", lambda e: self.text.focus_set())
+        for key in ("<Prior>", "<Next>", "<Up>", "<Down>"):
+            self.text.bind(key, lambda e: self.root.after_idle(self._log_edge_check))
+        self.text.bind("<Control-Home>", lambda e: (self._log_goto_top(), "break")[1])
+        self.text.bind("<Control-End>", lambda e: (self._log_goto_end(), "break")[1])
 
     def _build_params_tab(self, parent: tk.Frame) -> None:
         ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
@@ -8098,6 +8122,9 @@ class RetroBoxLEDGui:
         # ── Filtre de niveau de logs ──
         if getattr(self, "log_level_lbl", None):
             self.log_level_lbl.config(text=ui["logs_level_label"])
+        if getattr(self, "log_top_btn", None):
+            self.log_top_btn.config(text=ui["logs_top"])
+            self.log_bottom_btn.config(text=ui["logs_bottom"])
         if getattr(self, "log_level_combo", None):
             _level_map_old_to_new = {
                 "Tout": "logs_level_all",
@@ -9524,23 +9551,35 @@ class RetroBoxLEDGui:
         )
         total = len(self._log_lines)
 
-        # Si un filtre est actif, reconstruire tout l'affichage filtré à chaque ligne
+        # Filtre actif : la ligne est ajoutee a la suite si elle passe le filtre (le widget montre TOUT le journal filtre), sans reconstruire l'affichage ni le
+        # faire remonter en bas quand l'utilisateur lit plus haut.
         if level_filter != ui["logs_level_all"]:
-            need_rebuild = False
-            if level_filter == ui["logs_level_err"] and level == "ERROR":
-                need_rebuild = True
-            elif level_filter == ui["logs_level_warn_err"] and level in ("ERROR", "WARNING"):
-                need_rebuild = True
+            if level_filter == ui["logs_level_err"]:
+                matches = level == "ERROR"
+            elif level_filter == ui["logs_level_warn_err"]:
+                matches = level in ("ERROR", "WARNING")
+            else:
+                matches = False
+            if matches:
+                follow = self._log_following()
+                self.text.insert("end", s)
+                if follow:
+                    self.text.see("end")
             self._update_log_count()
-            return need_rebuild
+            return False
 
-        # Mode "Tout" : ajout direct avec fenêtre glissante
-        if self._log_display_start + self._LOG_WINDOW_SIZE >= total - 1:
+        # Mode "Tout" : ajout direct avec fenêtre glissante. _log_shown_end = nombre de lignes du journal deja montrees (la fenetre est « accrochee » a la
+        # fin du journal tant qu'il vaut total - 1) ; l'affichage ne descend tout seul que si l'utilisateur est deja en bas.
+        if getattr(self, "_log_shown_end", 0) >= total - 1:
+            follow = self._log_following()
             self.text.insert("end", s)
-            self.text.see("end")
+            self._log_shown_end = total
+            if follow:
+                self.text.see("end")
             try:
                 lines_in_widget = int(self.text.index("end-1c").split(".")[0])
-                if lines_in_widget > self._LOG_WINDOW_SIZE:
+                # decale la fenetre (reconstruction) seulement en suivant la fin ; en lecture plus haut on laisse le widget grandir (jusqu'a 4 fenetres)
+                if lines_in_widget > self._LOG_WINDOW_SIZE and (follow or lines_in_widget > 4 * self._LOG_WINDOW_SIZE):
                     self._log_display_start = max(0, total - self._LOG_WINDOW_SIZE)
                     self._rebuild_log_display(go_end=True)
             except Exception:
@@ -9549,15 +9588,51 @@ class RetroBoxLEDGui:
         self._update_log_count()
         return False
 
+    def _log_following(self) -> bool:
+        """True si le journal est affiche jusqu'en bas (ou vide) : les nouvelles lignes peuvent le faire defiler. Sinon l'utilisateur lit plus haut."""
+        try:
+            return self.text.yview()[1] >= 0.995
+        except Exception:
+            return True
+
+    def _log_edge_check(self) -> None:
+        """Apres un defilement (molette, clavier) : change la fenetre de lignes si on a atteint son bord (voir _on_log_yscroll)."""
+        try:
+            self._on_log_yscroll("moveto", self.text.yview()[0])
+        except Exception:
+            pass
+
+    def _log_goto_top(self) -> None:
+        """Debut du journal COMPLET (pas seulement de la fenetre affichee)."""
+        try:
+            if self.log_level_var.get() == self._get_ui_t()["logs_level_all"] and getattr(self, "_log_lines", None):
+                self._log_display_start = 0
+                self._rebuild_log_display(go_end=False)
+            self.text.yview_moveto(0.0)
+        except Exception:
+            pass
+
+    def _log_goto_end(self) -> None:
+        """Fin du journal COMPLET ; les nouvelles lignes redeviennent suivies."""
+        try:
+            if self.log_level_var.get() == self._get_ui_t()["logs_level_all"] and getattr(self, "_log_lines", None):
+                self._log_display_start = max(0, len(self._log_lines) - self._LOG_WINDOW_SIZE)
+                self._rebuild_log_display(go_end=True)
+            self.text.yview_moveto(1.0)
+        except Exception:
+            pass
+
     def _update_log_count(self) -> None:
         """Met à jour le label compteur de log."""
         try:
             total = len(self._log_lines) if hasattr(self, "_log_lines") else 0
             errors = sum(1 for l in self._log_lines if l["level"] == "ERROR")
             warnings = sum(1 for l in self._log_lines if l["level"] == "WARNING")
-            self.log_count_lbl.config(
-                text=f"{total} lignes  ({errors} ⚠️ {warnings} ⚡)"
-            )
+            text = f"{total} lignes  ({errors} ⚠️ {warnings} ⚡)"
+            # niveau « Tout » : le widget ne montre qu'une fenetre du journal -> indique laquelle (ex. « 1200–1700 »)
+            if total > self._LOG_WINDOW_SIZE and self.log_level_var.get() == self._get_ui_t()["logs_level_all"]:
+                text += f" · {self._log_display_start + 1}–{min(getattr(self, '_log_shown_end', total), total)}"
+            self.log_count_lbl.config(text=text)
         except Exception:
             pass
 
@@ -9617,6 +9692,7 @@ class RetroBoxLEDGui:
                 entry = self._log_lines[idx]
                 text = entry["text"] if isinstance(entry, dict) else entry
                 self.text.insert("end", text)
+            self._log_shown_end = end
 
             if go_end:
                 self.text.see("end")
