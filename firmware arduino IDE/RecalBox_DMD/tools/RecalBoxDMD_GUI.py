@@ -1937,7 +1937,7 @@ UI_TRANSLATIONS = {
         "explore_sd_btn": "📂 Explorer la carte SD",
         "explore_temp_btn": "📁 Explorer le dossier temporaire",
         "help_open_browser_btn": "Ouvrir dans le navigateur",
-        "logs_level_label": "Niveau :", "logs_top": "⤒ Début", "logs_bottom": "⤓ Fin",
+        "logs_level_label": "Niveau :", "logs_top": "⤒ Début", "logs_bottom": "⤓ Fin", "logs_copy": "Copier", "logs_export": "Exporter…", "logs_copied": "Copié : {n} lignes", "logs_copied_sel": "Sélection copiée", "logs_empty": "Journal vide", "logs_export_title": "Exporter le journal", "logs_exported": "Journal exporté ({n} lignes) : {path}", "logs_export_err": "Export impossible : {err}",
         "logs_level_all": "Tout",
         "logs_level_warn_err": "Alertes+Erreurs",
         "logs_level_err": "Erreurs",
@@ -2563,7 +2563,7 @@ UI_TRANSLATIONS = {
         "explore_sd_btn": "📂 Browse SD card",
         "explore_temp_btn": "📁 Browse temporary folder",
         "help_open_browser_btn": "Open in browser",
-        "logs_level_label": "Level:", "logs_top": "⤒ Top", "logs_bottom": "⤓ End",
+        "logs_level_label": "Level:", "logs_top": "⤒ Top", "logs_bottom": "⤓ End", "logs_copy": "Copy", "logs_export": "Export…", "logs_copied": "Copied: {n} lines", "logs_copied_sel": "Selection copied", "logs_empty": "Log is empty", "logs_export_title": "Export the log", "logs_exported": "Log exported ({n} lines): {path}", "logs_export_err": "Export failed: {err}",
         "logs_level_all": "All",
         "logs_level_warn_err": "Warnings+Errors",
         "logs_level_err": "Errors",
@@ -3192,7 +3192,7 @@ UI_TRANSLATIONS = {
         "explore_sd_btn": "📂 Explorar la tarjeta SD",
         "explore_temp_btn": "📁 Explorar la carpeta temporal",
         "help_open_browser_btn": "Abrir en el navegador",
-        "logs_level_label": "Nivel:", "logs_top": "⤒ Inicio", "logs_bottom": "⤓ Final",
+        "logs_level_label": "Nivel:", "logs_top": "⤒ Inicio", "logs_bottom": "⤓ Final", "logs_copy": "Copiar", "logs_export": "Exportar…", "logs_copied": "Copiado: {n} líneas", "logs_copied_sel": "Selección copiada", "logs_empty": "Registro vacío", "logs_export_title": "Exportar el registro", "logs_exported": "Registro exportado ({n} líneas): {path}", "logs_export_err": "Exportación imposible: {err}",
         "logs_level_all": "Todo",
         "logs_level_warn_err": "Alertas+Errores",
         "logs_level_err": "Errores",
@@ -5904,6 +5904,12 @@ class RetroBoxLEDGui:
         self.log_bottom_btn.pack(side="right", padx=(0, 8))
         self.log_top_btn = tk.Button(filter_frame, text=ui["logs_top"], command=self._log_goto_top, padx=8, pady=0)
         self.log_top_btn.pack(side="right", padx=(0, 4))
+        # Sauvegarde : le journal complet (tous niveaux, pas seulement la fenetre ni le filtre affiches) ; le fichier de session du dossier de travail
+        # est efface a la fermeture du toolkit.
+        self.log_export_btn = tk.Button(filter_frame, text=ui["logs_export"], command=self._log_export, padx=8, pady=0)
+        self.log_export_btn.pack(side="right", padx=(0, 12))
+        self.log_copy_btn = tk.Button(filter_frame, text=ui["logs_copy"], command=self._log_copy, padx=8, pady=0)
+        self.log_copy_btn.pack(side="right", padx=(0, 4))
 
         self.logs_details_title_lbl = tk.Label(
             parent,
@@ -8125,6 +8131,8 @@ class RetroBoxLEDGui:
         if getattr(self, "log_top_btn", None):
             self.log_top_btn.config(text=ui["logs_top"])
             self.log_bottom_btn.config(text=ui["logs_bottom"])
+            self.log_copy_btn.config(text=ui["logs_copy"])
+            self.log_export_btn.config(text=ui["logs_export"])
         if getattr(self, "log_level_combo", None):
             _level_map_old_to_new = {
                 "Tout": "logs_level_all",
@@ -9601,6 +9609,63 @@ class RetroBoxLEDGui:
             self._on_log_yscroll("moveto", self.text.yview()[0])
         except Exception:
             pass
+
+    def _log_full_text(self) -> tuple:
+        """(texte, nombre de lignes) du journal COMPLET, tous niveaux : ni la fenetre de 500 lignes ni le filtre de niveau affiches."""
+        lines = [e["text"] if isinstance(e, dict) else str(e) for e in getattr(self, "_log_lines", [])]
+        return "".join(lines), len(lines)
+
+    def _log_flash(self, msg: str) -> None:
+        """Message de confirmation a la place du compteur, 5 s."""
+        try:
+            self.log_count_lbl.config(text=msg)
+            self.root.after(5000, self._update_log_count)
+        except Exception:
+            pass
+
+    def _log_copy(self) -> None:
+        """Copie la selection si le journal en a une, sinon tout le journal."""
+        ui = self._get_ui_t()
+        try:
+            if self.text.tag_ranges("sel"):
+                data, msg = self.text.get("sel.first", "sel.last"), ui["logs_copied_sel"]
+            else:
+                data, n = self._log_full_text()
+                msg = ui["logs_copied"].format(n=n)
+            if not data:
+                return self._log_flash(ui["logs_empty"])
+            self.root.clipboard_clear()
+            self.root.clipboard_append(data)
+            self.root.update()          # le presse-papiers Tk survit ainsi a la fermeture de la fenetre
+            self._log_flash(msg)
+        except Exception as e:
+            self._log_flash(ui["logs_export_err"].format(err=e))
+
+    def _log_export(self) -> None:
+        """Enregistre le journal complet dans un fichier choisi (en-tete : version du toolkit et date)."""
+        import datetime
+        ui = self._get_ui_t()
+        data, n = self._log_full_text()
+        if not data:
+            return self._log_flash(ui["logs_empty"])
+        start = prefs.get("log_export_dir") or ""
+        if not start or not os.path.isdir(start):
+            start = str(Path.home() / "Documents") if (Path.home() / "Documents").is_dir() else str(Path.home())
+        name = datetime.datetime.now().strftime("RecalBoxDMD_log_%Y%m%d_%H%M%S.log")
+        path = filedialog.asksaveasfilename(
+            parent=self.root, title=ui["logs_export_title"], initialdir=start, initialfile=name, defaultextension=".log",
+            filetypes=[("Log", "*.log"), ("Text", "*.txt"), ("*", "*.*")],
+        )
+        if not path:
+            return
+        try:
+            head = f"RecalBoxDMD toolkit build {TOOLKIT_RELEASE_VERSION} - {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} - {n} lines\n{'-' * 60}\n"
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(head + data)
+            prefs.set("log_export_dir", os.path.dirname(path))
+            self._log_flash(ui["logs_exported"].format(n=n, path=path))
+        except Exception as e:
+            self._log_flash(ui["logs_export_err"].format(err=e))
 
     def _log_goto_top(self) -> None:
         """Debut du journal COMPLET (pas seulement de la fenetre affichee)."""
