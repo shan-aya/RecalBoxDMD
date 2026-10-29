@@ -5981,3 +5981,11 @@ Publie sur ordre explicite (« commit et publie »). Firmware 3.98 et demon Pi 3
 - **NON TESTE** : onglet Personnalisation sur vraie SD par l'utilisateur apres fusion avec la base reels (tests unitaires 32 OK, fenetre Tk du build fusionne non ouverte), Mode 3 dans la vraie fenetre, effacement d'un ancien dice.raw565 deja present sur SD/Pi.
 - Scripts : `F:\RPI_PORT_WORK\pub_prep_14285.py`, notes `_gif_public_work\notes_14285.md`.
 
+## PUBLICATION 29/10/2026 (3) -- firmware 3.99 seul (messages de boot dans la langue choisie)
+
+Publie sur ordre explicite ("oui publie le firmware"). Demon Pi 3.75 et toolkit 14286 INCHANGES. main `a0ec73a4` (+ workflow `07bdeaa9`), manifeste 3.99, SHA-256 du binaire identique sur Pages et raw.githubusercontent. Sources : dev/boot-lang fusionnee dans master (`7afe1fd5`).
+- **Retour testeur** : tout en anglais (web config, toolkit, Recalbox) mais un message FRANCAIS « MISE A JOUR » pendant l'OTA. Cause : textes de boot ecrits en dur en francais ET affiches avant loadConfig() (uiLanguage = "fr" par defaut ; `language=` n'est ecrit par le toolkit qu'au Mode 1).
+- **Correctif** : `language=` lu dans la lecture EARLY de config.ini ; ota_update.h `otaTitle()` / `otaLine()` (fr/en/es) ; langue memorisee en RTC (`g_otaRtcLang`) avec le resultat OTA du boot suivant (la SD n'est pas encore lue) ; ecrans « Mode natif » / « Connexion... » traduits ; POST /ota/start?lang= (page web) memorise `language=`. Journaux serie inchanges (francais).
+- **Toolkit** : `dmd_ota_start` envoie `?lang=` -> commit `a5fadca7` sur dev/release-14285 (outil v86), NON publie (onglet Personnalisation en test). Un commit « v83 » du meme changement reste sur dev/custom-logos (`f57c689e`, base trop ancienne) : a ignorer.
+- **NON TESTE sur dalle** : boot OTA / mode natif / resultat OTA avec language=en et es ; un testeur en 3.98 verra encore « MISE A JOUR » en francais pendant la mise a jour QUI installe 3.99. Reste hors perimetre : `language=` jamais ecrit par les modes du toolkit autres que le Mode 1.
+- Scripts : `F:\RPI_PORT_WORK\pub_prep_399.py`.
