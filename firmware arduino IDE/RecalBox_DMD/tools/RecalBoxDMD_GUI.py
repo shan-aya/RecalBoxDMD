@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v141
+# Version actuelle : v142
 #
+# v142 - 2026-10-29 - safe-modify - MODE 3 : plus de cartes texte (run_extraction(text_cards=False)) ; les cartes etaient converties comme de vraies images par DMD GIF Creator.
 # v141 - 2026-10-28 - safe-modify - MODE 20 : si un DMD RASPBERRY PI (demon >= 3.74) repond sur le reseau, les logos reels lui sont envoyes directement par Wi-Fi apres le telechargement (_send_reels_to_pi_if_any, toolkit.find_pi_dmd / send_logos_reels_to_pi) ; aucun Pi = message, copie sur la carte SD comme avant ; textes d'aide FR/EN/ES. TOOLKIT_RELEASE_VERSION 14184. Non publie.
 # v140 - 2026-10-27 - safe-modify - MODE 20 « Logos reels (consoles) » (categorie DOWNLOAD FROM GITHUB) : met a jour UNIQUEMENT le dossier logos-reels (Demarrer directement, sans dossier ROMs ; ouvre le dossier de travail a la fin) ; textes FR/EN/ES + aide. Mode 1 / Mode 13 : logos-reels apparait dans la liste des themes (libelle explicatif) et est pre-coche tant qu'il est absent ou perime sur la SD. Colonne gauche : marges des boutons Choisir dossier / Demarrer / Quitter resserrees (516 -> 491 px avec la categorie GitHub ouverte, 5 modes ; 503 px disponibles a 1100x750). Non publie.
 # v139 - 2026-10-27 - safe-modify - AVIS DE MISE A JOUR : (1) l'avis des SCRIPTS Recalbox n'est plus memorise (update_scripts_seen supprime) : il revient a chaque lancement tant que le lot annonce par le DMD est inferieur a celui du depot, et nomme le DMD concerne ; (2) un DMD Raspberry Pi (champ platform « rpi », sinon boot_reason « raspberry-pi ») se compare a la version du DEMON Pi du manifeste (cle pi) et non plus au firmware ESP32 (le Pi en 3.71 se voyait proposer la 3.96) : avis propre au Pi (page Reglages ou Mode 17), memorise a part (update_pi_seen).
@@ -1439,7 +1440,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "14184"
+TOOLKIT_RELEASE_VERSION = "14286"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -11825,6 +11826,7 @@ class RetroBoxLEDGui:
                 selected_systems=selected_systems,
                 progress_cb=self._progress_cb,
                 listen_keyboard=False,
+                text_cards=False,   # Mode 3 = images brutes pour DMD GIF Creator, jamais de cartes texte
             )
             toolkit._write_log(log_file, cfg.roms_root, grand)
 

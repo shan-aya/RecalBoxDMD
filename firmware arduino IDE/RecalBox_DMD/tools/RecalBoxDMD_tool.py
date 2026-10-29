@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v84
+# Version actuelle : v86
 #
+# v86 - 2026-10-29 - safe-modify - MODE 3 : run_extraction(text_cards=False) -> aucune carte texte (images brutes pour DMD GIF Creator) ; run_extraction() accepte text_cards (vrai par defaut, autres modes inchanges).
 # v84 - 2026-10-28 - safe-modify - ENVOI DES LOGOS REELS AU RASPBERRY PI PAR WI-FI (Mode 20) : find_pi_dmd() (cherche un Pi, pas le premier DMD venu), logos_reels_files(), pi_send_reels_file() (POST /upload?kind=reels&dir=base|r_us|r_eu|r_jp, .tmp + renommage cote demon), send_logos_reels_to_pi() (demon >= 3.74 exige : un demon plus ancien rangerait les fichiers comme des GIF ; fin d'envoi = POST /reels-refresh). Pi uniquement. Non publie.
 # v83 - 2026-10-27 - safe-modify - LOGOS REELS : download_logos_reels() (Mode 20) telecharge UNIQUEMENT le dossier logos-reels du paquet GitHub (_themes/logos-reels : logos reels des consoles, base monde + r_us / r_eu / r_jp avec leurs index) dans le dossier de travail, via download_theme_logos(themes=[LOGOS_REELS_THEME]) : meme manifeste, meme marqueur _package.json, deja-a-jour non retelecharge. Non publie (branche dev/logos-reels-fw).
 # v82 - 2026-10-27 - safe-modify - check_for_updates() lit aussi la cle « pi » du manifeste (pi_latest : version du demon Raspberry Pi) ; _dmd_probe() annonce is_pi / platform (champ « platform » de /load : « rpi » ou « esp32 », annonce par le firmware 3.97 et le demon Pi 3.72 ; sinon boot_reason « raspberry-pi », valable pour tous les Pi existants) ; dmd_is_raspberry_pi() idem.
@@ -2887,6 +2888,7 @@ def run_extraction(
     selected_systems=None,
     progress_cb=None,
     listen_keyboard: bool = True,
+    text_cards: bool = True,
 ):
     if selected_systems is not None:
         systems = selected_systems
@@ -2941,6 +2943,7 @@ def run_extraction(
             progress_cb=progress_cb,
             progress_global_total_images=global_total_images,
             progress_global_done_offset=global_done_images,
+            text_cards=text_cards,
         )
 
         global_done_images += c + s
@@ -4048,8 +4051,9 @@ def mode_extract_only(sd_dir: Path):
 
     log_path = sd_dir / "images_manquantes.txt"
     with open(log_path, "w", encoding="utf-8") as log_file:
+        # Mode 3 = images brutes pour DMD GIF Creator : jamais de cartes texte (elles seraient converties comme de vraies images)
         grand, _ = run_extraction(
-            roms_root, systems_out, tag_configs, log_file, selected_systems
+            roms_root, systems_out, tag_configs, log_file, selected_systems, text_cards=False
         )
         _write_log(log_file, roms_root, grand)
 
