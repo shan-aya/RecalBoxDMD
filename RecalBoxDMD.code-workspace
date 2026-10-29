@@ -1,0 +1,14 @@
+{
+  // Espace de travail VS Code : la source (master) + UN worktree actif. Changer le chemin du 2e dossier quand on change de tache.
+  // Ouvrir : Fichier > Ouvrir l'espace de travail depuis un fichier... ; une session Claude Code par dossier de travail.
+  "folders": [
+    { "name": "master (source)", "path": "." },
+    { "name": "worktree actif (a adapter)", "path": "../RETROBOXLED.worktrees/dev-custom-logos-pi" }
+  ],
+  "settings": {
+    "git.detectWorktrees": true,
+    "git.autoRepositoryDetection": "subFolders",
+    "git.confirmSync": true,
+    "git.enableSmartCommit": false
+  }
+}
