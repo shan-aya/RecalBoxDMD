@@ -1465,7 +1465,7 @@ function startOta(){
   var b=document.getElementById('otaBtn'),st=document.getElementById('otaState');
   if(!b||_otaBusy)return;
   _otaBusy=true;b.disabled=true;st.textContent=tr('ota_running');otaPop(true);
-  fetch('/ota/start',{method:'POST'}).catch(function(){});
+  fetch('/ota/start?lang='+encodeURIComponent(currentLang),{method:'POST'}).catch(function(){});
   var t0=Date.now();
   function done(txt){_otaBusy=false;otaPop(false);st.textContent=txt;}
   function poll(){
@@ -6966,9 +6966,10 @@ static void handleDmdPause()
   webServer->send(200, "text/plain", "OK");
 }
 
-// v71 -- POST /ota/start : mise a jour du firmware depuis GitHub (le DMD redemarre en mode mise a jour). Aucun parametre d'URL accepte ; force=1 reinstalle la version publiee meme si elle n'est pas plus recente.
+// v71 -- POST /ota/start : mise a jour du firmware depuis GitHub (le DMD redemarre en mode mise a jour). force=1 reinstalle la version publiee meme si elle n'est pas plus recente ; v399 : lang=fr|en|es (langue de la page) est memorisee dans config.ini (language=) pour que les messages du boot de mise a jour, affiches avant toute lecture complete de la config, soient dans la langue de l'utilisateur meme si la boite a outils ne l'a jamais ecrite.
 static void handleOtaStart()
 {
+  if (webServer->hasArg("lang")) { String lg = webServer->arg("lang"); if ((lg == "fr" || lg == "en" || lg == "es") && lg != uiLanguage) { uiLanguage = lg; writeConfigFlag("language", lg); } }
   webServer->send(200, "text/plain", "OK");
   delay(250);
   otaRequestFromWeb(webServer->hasArg("force"));

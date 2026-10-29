@@ -1,3 +1,4 @@
+// v399 - 2026-10-29 - safe-modify - MESSAGES DE BOOT DANS LA LANGUE CHOISIE (retour testeur : un message en francais au demarrage alors que tout est en anglais) : « MISE A JOUR / Connexion... » (boot de mise a jour OTA), « RECALBOX / Mode natif » (mode Recalbox natif), « VPINBALL / Connexion... » et le resultat de l'OTA au redemarrage suivant (« MISE A JOUR », « MISE A JOUR KO », libelles courts) etaient ecrits en dur en francais ET affiches avant loadConfig(). language= est desormais lu dans la lecture EARLY de config.ini ; ota_update.h : otaTitle()/otaLine() (fr/en/es) et langue memorisee en RTC avec le message du boot suivant (g_otaRtcLang). Reste en francais : les journaux serie. FW_VERSION_NUM 398 -> 399. A tester sur dalle (langue en + es, boot OTA, mode natif).
 // v398 - 2026-10-27 - safe-modify - LOGOS REELS (branche dev/logos-reels-fw) : option feat_reels_mode (0 off / 1 tous les themes / 2 themes coches) + reels_themes / reels_seen / reels_auto_new (config.ini). Paquet /systems/_defaults/_themes/logos-reels/ (base monde + r_us / r_eu / r_jp, region annoncee par la Recalbox, us par defaut) : ordre de resolution = variante de LANGUE du theme, reels (region puis base), region du theme, base du theme, image par defaut ; feat_lang_priority garde son effet (image par defaut traduite avant les reels). Fonctionne meme sans dossier de theme sur la SD ; themeSelect() charge 2 index (~1 Ko) seulement si l'option concerne le theme. Themes annonces (CMD=theme) memorises dans reels_seen (24 max, 1 ecriture config.ini a la 1re apparition) ; coche d'office si reels_auto_new. FW_VERSION_NUM 397 -> 398. Test.
 // v396 - 2026-10-26 - safe-modify - PUBLICATION GROUPEE : fusion de dev/diag-wifi-screen (mode diagnostic Wi-Fi / Recalbox v390-v393, connexion au meilleur point d'acces v394) et de l'image de secours par Wi-Fi (v395). Aucun autre changement de code. FW_VERSION_NUM 395 / 394 -> 396 (numero commun ; demon Raspberry Pi 3.70). Test.
 // v395 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI : POST /upload?dir=_defaults&kind=defimg (web_config.h, uploadIsDef) remplace /systems/_defaults/default.raw565 (8192 octets exactement, ecrit en .tmp puis renomme : un envoi interrompu laisse l'ancienne image) et recharge le cache RAM (defaultRaw565Invalidate) ; utilise par le toolkit (galerie « Image de secours »), meme route sur le demon Raspberry Pi 3.69. FW_VERSION_NUM 389 -> 395 (391-394 reserves au mode diagnostic Wi-Fi, branche dev/diag-wifi-screen). Test.
@@ -11901,7 +11902,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 398
+#define FW_VERSION_NUM 399
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13111,6 +13112,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("last_date="))      g_lastDateYmd = (uint32_t)line.substring(line.indexOf('=')+1).toInt();   // v367
         else if(line.startsWith("boot_ver_"))       { for (int si = 0; si < BOOT_SEASON_COUNT; si++) if (line.startsWith(String("boot_ver_") + kBootSeasons[si].name + "=")) g_bootSeasonVer[si] = line.substring(line.indexOf('=')+1).toInt(); }   // v367
         else if(line.startsWith("wifi_ssid="))     g_cfgHasWifi = (line.length() > 10);                              // v363
+        else if(line.startsWith("language=")) { String lv = line.substring(9); lv.trim(); if (lv == "fr" || lv == "en" || lv == "es") uiLanguage = lv; }   // v399 -- lue tot : les messages de boot (avant loadConfig()) s'affichent dans la langue choisie
         else if(line.startsWith("force_ota_boot=")){g_otaForce=line.substring(line.indexOf('=')+1).toInt();g_bootForOta=(g_otaForce!=0);if(g_bootForOta)g_skipPlaylistForConfig=true;}
         // v233 -- mode Recalbox natif : meme chemin de boot que le boot cible vpinball (saut caches/playlist, heap maximal), mais PERMANENT (le flag n'est jamais consomme).
         else if(line.startsWith("recalbox_native_mode=")){recalboxNativeMode=(line.substring(line.indexOf('=')+1).toInt()!=0);if(recalboxNativeMode){g_bootForVpinball=true;g_skipPlaylistForConfig=true;}}
@@ -13171,8 +13173,8 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   // habituels (bluetooth/WIFI OK/NTP, tous supprimes plus bas pour ce boot
   // precis, voir leurs sites d'appel) par UN SEUL message persistant, visible
   // pendant toute la duree de la connexion (~10-12s).
-  if (g_bootForVpinball) showMessage(recalboxNativeMode ? "RECALBOX" : "VPINBALL", recalboxNativeMode ? "Mode natif" : "Connexion...", display->color565(255, 165, 0)); // v233
-  if (g_bootForOta) showMessage("MISE A JOUR", "Connexion...", display->color565(255, 165, 0));   // v244
+  if (g_bootForVpinball) showMessage(recalboxNativeMode ? "RECALBOX" : "VPINBALL", recalboxNativeMode ? (uiLanguage == "en" ? "Native mode" : uiLanguage == "es" ? "Modo nativo" : "Mode natif") : otaLine(otaLangIdx(), "Connexion..."), display->color565(255, 165, 0)); // v233 / v399 (langue)
+  if (g_bootForOta) showMessage(otaTitle(otaLangIdx(), true), otaLine(otaLangIdx(), "Connexion..."), display->color565(255, 165, 0));   // v244 / v399 (langue)
   
 
   // Charge le cache systÃ¨mes (systems_cache.dat). Si absent, on ne rescanner
