@@ -157,6 +157,28 @@ void otaReconcileResult()
 #define OTA_RTC_MAGIC 0x0DA7A244UL
 RTC_NOINIT_ATTR static uint32_t g_otaRtcMagic;
 RTC_NOINIT_ATTR static uint8_t  g_otaRtcOk;
+RTC_NOINIT_ATTR static uint8_t  g_otaRtcLang;   // 0 fr / 1 en / 2 es : langue de l'affichage, memorisee avec le message (la SD n'est pas encore lue au boot suivant)
+
+// Langue de l'interface -> 0/1/2 ; titres et libelles courts des messages OTA (ecrits en francais dans le code, traduits ici a l'affichage).
+static uint8_t otaLangIdx() { return uiLanguage == "en" ? 1 : uiLanguage == "es" ? 2 : 0; }
+static String otaTitle(uint8_t lg, bool ok)
+{
+  if (lg == 1) return ok ? "UPDATE" : "UPDATE FAILED";
+  if (lg == 2) return ok ? "ACTUALIZAR" : "ACTUALIZ. KO";
+  return ok ? "MISE A JOUR" : "MISE A JOUR KO";
+}
+static String otaLine(uint8_t lg, const String &fr)
+{
+  if (lg == 0) return fr;
+  static const char *const T[][3] = {
+    {"Connexion...", "Connecting...", "Conectando..."}, {"HEURE KO", "TIME FAIL", "HORA KO"}, {"MEMOIRE", "MEMORY", "MEMORIA"},
+    {"ANIM MANIFESTE", "ANIM MANIFEST", "ANIM MANIFIESTO"}, {"MANIFESTE", "MANIFEST", "MANIFIESTO"}, {"RESEAU/TLS", "NETWORK/TLS", "RED/TLS"},
+    {"DEJA A JOUR", "UP TO DATE", "AL DIA"}, {"TROP GROS", "TOO BIG", "DEMASIADO GRANDE"}, {"TAILLE", "SIZE", "TAMANO"},
+    {"ECRITURE", "WRITE FAIL", "ESCRITURA KO"}, {"DELAI", "TIMEOUT", "TIEMPO AGOTADO"}, {"COUPURE", "LINK LOST", "CONEXION PERDIDA"},
+    {"IMAGE KO", "IMAGE FAIL", "IMAGEN KO"}, {"BASCULE KO", "SWITCH FAIL", "CAMBIO KO"}};
+  for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); i++) if (fr == T[i][0]) return T[i][lg];
+  return fr;   // WIFI KO, PARTITION, FIRMWARE, SHA-256 KO, ANIMATION OK, ANIM KO, vX OK : identiques dans les 3 langues
+}
 RTC_NOINIT_ATTR static char     g_otaRtcLine[20];
 
 static void otaFinish(const String &result, bool ok, const String &line2)
@@ -166,9 +188,10 @@ static void otaFinish(const String &result, bool ok, const String &line2)
   writeConfigFlag("force_ota_boot", "0");
   Serial.println("[OTA] " + result);
   g_otaRtcOk = ok ? 1 : 0;
-  strlcpy(g_otaRtcLine, line2.c_str(), sizeof(g_otaRtcLine));
+  g_otaRtcLang = otaLangIdx();
+  strlcpy(g_otaRtcLine, otaLine(g_otaRtcLang, line2).c_str(), sizeof(g_otaRtcLine));
   g_otaRtcMagic = OTA_RTC_MAGIC;
-  showMessage(ok ? "MISE A JOUR" : "MISE A JOUR KO", line2, ok ? 0x07E0 : 0xF800);   // sans effet si la dalle est deja liberee
+  showMessage(otaTitle(g_otaRtcLang, ok), otaLine(g_otaRtcLang, line2), ok ? 0x07E0 : 0xF800);   // sans effet si la dalle est deja liberee
   delay(1000);
   rbRestart("ota_up:142");
 }
@@ -179,7 +202,8 @@ void otaShowPendingResult()
   if (esp_reset_reason() != ESP_RST_SW || g_otaRtcMagic != OTA_RTC_MAGIC) return;
   g_otaRtcMagic = 0;
   g_otaRtcLine[sizeof(g_otaRtcLine) - 1] = 0;
-  showMessage(g_otaRtcOk ? "MISE A JOUR" : "MISE A JOUR KO", String(g_otaRtcLine), g_otaRtcOk ? 0x07E0 : 0xF800);
+  if (g_otaRtcLang > 2) g_otaRtcLang = 0;   // RTC_NOINIT : valeur d'une version precedente = francais
+  showMessage(otaTitle(g_otaRtcLang, g_otaRtcOk), String(g_otaRtcLine), g_otaRtcOk ? 0x07E0 : 0xF800);
   delay(g_otaRtcOk ? 3000 : 5000);
 }
 
@@ -237,7 +261,8 @@ static void otaFinishAnim(const String &result, bool ok, const String &line2)
   Serial.println("[OTA] animation de demarrage : " + result);
   if (ok) {   // v5 -- un ECHEC reste silencieux (journal serie seulement) : une alerte rouge « MISE A JOUR KO » serait disproportionnee pour un logo ; reessai le lendemain (voir setup())
     g_otaRtcOk = 1;
-    strlcpy(g_otaRtcLine, line2.c_str(), sizeof(g_otaRtcLine));
+    g_otaRtcLang = otaLangIdx();
+    strlcpy(g_otaRtcLine, otaLine(g_otaRtcLang, line2).c_str(), sizeof(g_otaRtcLine));
     g_otaRtcMagic = OTA_RTC_MAGIC;
   }
   delay(500);
