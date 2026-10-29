@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v81
 #
+# v83 - 2026-10-29 - safe-modify - MISE A JOUR OTA : dmd_ota_start() envoie la langue du toolkit (POST /ota/start?lang=fr|en|es) ; le firmware 3.99 la memorise dans config.ini et affiche les messages du boot de mise a jour (jusque-la en francais en dur) dans cette langue. Sans effet sur les firmwares plus anciens.
 # v82 - 2026-10-27 - safe-modify - check_for_updates() lit aussi la cle « pi » du manifeste (pi_latest : version du demon Raspberry Pi) ; _dmd_probe() annonce is_pi / platform (champ « platform » de /load : « rpi » ou « esp32 », annonce par le firmware 3.97 et le demon Pi 3.72 ; sinon boot_reason « raspberry-pi », valable pour tous les Pi existants) ; dmd_is_raspberry_pi() idem.
 #
 # v81 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI (ESP32 >= 3.95, Raspberry Pi >= 3.69) : default_image_raw565_bytes() (meme conversion que set_default_fallback_image) et send_default_image_to_dmd() : POST /prepare-upload (l'ESP32 peut redemarrer en mode config) puis POST /upload?dir=_defaults&kind=defimg ; firmware plus ancien -> « unsupported » sans rien envoyer (il rangerait le fichier comme un GIF). Le DMD ecrit un .tmp, verifie 8192 octets et remplace default.raw565.
@@ -5175,7 +5176,9 @@ def _dmd_http(ip: str, path: str, method: str = "GET", timeout: float = 8.0) -> 
 def dmd_ota_start(ip: str, force: bool = False) -> bool:
     """Demande au DMD de se mettre a jour depuis GitHub (POST /ota/start). Il redemarre en mode mise a jour ; True si la demande est acceptee."""
     try:
-        return "OK" in _dmd_http(ip, "/ota/start" + ("?force=1" if force else ""), "POST", 10.0)
+        # v83 : lang=<langue du toolkit> -> le firmware >= 3.99 la memorise (language=) et affiche « UPDATE » / « ACTUALIZAR » au boot de mise a jour ; ignore par les firmwares plus anciens
+        q = "lang=" + (CURRENT_LANG if CURRENT_LANG in ("fr", "en", "es") else "en")
+        return "OK" in _dmd_http(ip, "/ota/start?" + ("force=1&" if force else "") + q, "POST", 10.0)
     except Exception:
         return False
 
