@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v144
+# Version actuelle : v145
 #
+# v145 - 2026-10-29 - safe-modify - BUILD DE TEST 14587 (NON publie) : ONGLET PERSONNALISATION -> le RASPBERRY PI APPARAIT DANS LA LISTE « Carte SD / Pi » (titre renomme) : selectionne, il se LIT comme une carte SD (miroir local en forme de carte dans %APPDATA%\RecalBoxDMD\pi_mirror\<ip>, rempli systeme par systeme par GET /logo-info + /logo, 4 requetes en parallele, jamais en « Tous les systemes ») : etats OK / sans logo / noir / perso, apercu « Sur le Pi », original garde depuis le miroir ; tout ce qui est ecrit (Valider, cartes, import, paquet, Appliquer) part aussitot vers le Pi, le retrait rend l original au Pi sans question ; Pi injoignable = lecture incomplete signalee, rien n est efface. pi_logos.sync_system / find_supported_pi / mirror_root. Textes FR/EN/ES. TOOLKIT_RELEASE_VERSION 14587.
 # v144 - 2026-10-29 - safe-modify - BUILD DE TEST 14487 (NON publie) : onglet PERSONNALISATION -> bouton « Envoyer au Pi (Wi-Fi) » (pi_logos.py : images fixes vers un Raspberry Pi demon >= 3.75, empreinte comparee avant envoi, original du Pi garde au 1er envoi, retrait propose sur le Pi, resultats en boite de dialogue) ; textes FR/EN/ES ; l archive source livre enfin custom_logos.py + RecalBoxDMD_custom_logos_gui.py + pi_logos.py (build_release.ps1) ; hiddenimport pi_logos. TOOLKIT_RELEASE_VERSION 14487.
 # v143 - 2026-10-28 - safe-modify - ONGLET « PERSONNALISATION » (logos de jeux personnalises : custom_logos.py + RecalBoxDMD_custom_logos_gui.py, reapplication apres chaque copie SD), ONGLET LOGS (boutons Copier / Exporter, navigation Debut/Fin), MODE 3 : plus de cartes texte (images brutes pour DMD GIF Creator, run_extraction(text_cards=False)). Fusion de dev/custom-logos sur la base logos reels.
 # v142 - 2026-10-29 - safe-modify - MODE 3 : plus de cartes texte (run_extraction(text_cards=False)) ; les cartes etaient converties comme de vraies images par DMD GIF Creator.
@@ -1442,7 +1443,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "14487"
+TOOLKIT_RELEASE_VERSION = "14587"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,

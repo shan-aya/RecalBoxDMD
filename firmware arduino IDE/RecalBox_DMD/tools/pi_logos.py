@@ -11,6 +11,8 @@ l'original avant le premier remplacement, et la restauration. Images FIXES seule
 Aucun etat global : l'adresse du Pi est un parametre. Jamais d'envoi vers un demon plus ancien que PI_LOGOS_MIN (il rangerait le fichier comme un GIF).
 """
 import json
+import os
+import threading
 import urllib.parse
 import urllib.request
 import uuid
@@ -241,3 +243,84 @@ def restore_on_pi(ip: str, item: dict, log=print) -> str:
     if not ok:
         log(f"   ✖ {item['key']} : {detail}")
     return "deleted" if ok else "error"
+# --------------------------------------------------------------------------- lecture du Pi « comme une carte SD »
+def find_supported_pi(known_ip=None, scan: bool = True):
+    """Info (voir probe) d'un Raspberry Pi dont le demon accepte les routes de logos, ou None. known_ip : essaye d'abord ; scan=False : jamais de balayage du reseau."""
+    info = probe(known_ip) if known_ip else None
+    if not (info and info.get("is_pi")) and scan:
+        info = _tool().find_pi_dmd(known_ip=known_ip or None)
+    return info if info and info.get("is_pi") and supported(info)[0] else None
+
+
+def mirror_root(ip: str):
+    """Dossier miroir d'un Pi sur ce PC : il a la forme d'une carte SD (systems/<systeme>/<Lettre|#>/<jeu>.raw565, custom/logos.json) pour que l'onglet lise le Pi avec le meme code
+    que pour une carte. Dans %APPDATA% (jamais Temp). Les logos y sont copies a la demande, systeme par systeme (sync_system)."""
+    from pathlib import Path
+    base = os.environ.get("APPDATA") or str(Path.home())
+    safe = "".join(c if (c.isalnum() or c in ".-") else "_" for c in str(ip))
+    return Path(base) / "RecalBoxDMD" / "pi_mirror" / safe
+
+
+def _atomic_write(path, data: bytes) -> None:
+    from pathlib import Path
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, p)
+
+
+def sync_system(ip: str, root, system: str, stems, progress_cb=None, workers: int = 4) -> dict:
+    """Copie dans le miroir `root` les logos du Pi pour les jeux `stems` d'un systeme : GET /logo-info (existence + empreinte) puis GET /logo seulement si le fichier local est absent
+    ou different. Un logo que le Pi n'a plus est retire du miroir (le Pi fait foi). Un jeu dont le nom n'est pas accepte par le Pi est ignore. Reseau en panne pour un jeu : erreur, le
+    fichier local est laisse tel quel. progress_cb(fait, total) facultatif. -> {"present", "downloaded", "unchanged", "absent", "removed", "skipped", "errors"} (compteurs)."""
+    from concurrent.futures import ThreadPoolExecutor
+    cl = _cl()
+    rep = dict(present=0, downloaded=0, unchanged=0, absent=0, removed=0, skipped=0, errors=0)
+    todo = []
+    for stem in stems:
+        if system_ok(system) and name_ok(stem):
+            todo.append(stem)
+        else:
+            rep["skipped"] += 1
+    lock = threading.Lock()
+    done = [0]
+
+    def one(stem):
+        out = "error"
+        try:
+            local = cl.target_path(root, f"{system}/{stem}")
+            info = logo_info(ip, system, stem)
+            if info is None:
+                out = "error"
+            elif not info.get("exists"):
+                out = "absent"
+                if local.exists():
+                    local.unlink()
+                    out = "removed"
+            elif local.exists() and fnv32(local.read_bytes()) == info.get("fnv"):
+                out = "unchanged"
+            else:
+                raw = get_logo(ip, system, stem)
+                if raw is None:
+                    out = "error"
+                else:
+                    _atomic_write(local, raw)
+                    out = "downloaded"
+        except (OSError, ValueError):
+            out = "error"
+        with lock:
+            if out == "error":
+                rep["errors"] += 1
+            else:
+                if out in ("downloaded", "unchanged"):
+                    rep["present"] += 1
+                rep[out] += 1
+            done[0] += 1
+            n = done[0]
+        if progress_cb and (n % 10 == 0 or n == len(todo)):
+            progress_cb(n, len(todo))
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        list(ex.map(one, todo))
+    return rep

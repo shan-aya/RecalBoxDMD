@@ -245,6 +245,50 @@ class PiLogosTest(unittest.TestCase):
         self.assertTrue(it["pi_orig_done"])
         self.assertEqual(pl.restore_on_pi(self.ip, it, log=lambda *_: None), "deleted")
         self.assertNotIn(("mame", "PacMan.raw565"), self.fake.files)
+    def test_sync_copies_the_pi_into_a_sd_shaped_mirror(self):
+        root = self.tmp / "mirror"
+        for stem, b in (("PacMan", 1), ("Galaga", 2), ("1942", 3)):
+            self.fake.files[("mame", f"{stem}.raw565")] = bytes([b, b + 10]) * 4096
+        calls = []
+        stems = ["PacMan", "Galaga", "1942", "Absent", "bad name"]
+        rep = pl.sync_system(self.ip, root, "mame", stems, progress_cb=lambda n, tot: calls.append((n, tot)))
+        self.assertEqual((rep["present"], rep["downloaded"], rep["absent"], rep["skipped"], rep["errors"]), (3, 3, 1, 1, 0))
+        self.assertEqual(calls[-1], (4, 4))                      # le nom refuse n'est pas compte dans le total
+        for stem in ("PacMan", "Galaga", "1942"):
+            p = cl.target_path(root, f"mame/{stem}")             # meme chemin qu'une carte SD : systems/mame/<Lettre|#>/<jeu>.raw565
+            self.assertEqual(p.read_bytes(), self.fake.files[("mame", f"{stem}.raw565")])
+        self.assertTrue(cl.target_path(root, "mame/1942").parent.name == "#")
+        ex = cl.existing_logos(root, "mame")                     # le code de l'onglet voit le miroir comme une carte
+        self.assertEqual(sorted(ex), ["1942", "galaga", "pacman"])
+        again = pl.sync_system(self.ip, root, "mame", stems)
+        self.assertEqual((again["unchanged"], again["downloaded"]), (3, 0))
+        self.fake.files[("mame", "PacMan.raw565")] = b"\x55" * 8192          # le Pi a change
+        del self.fake.files[("mame", "Galaga.raw565")]                       # ... et n'a plus celui-la
+        third = pl.sync_system(self.ip, root, "mame", stems)
+        self.assertEqual((third["downloaded"], third["removed"], third["unchanged"]), (1, 1, 1))
+        self.assertFalse(cl.target_path(root, "mame/Galaga").exists())
+        self.assertEqual(cl.target_path(root, "mame/PacMan").read_bytes(), b"\x55" * 8192)
+
+    def test_sync_keeps_local_files_when_the_pi_is_unreachable(self):
+        root = self.tmp / "mirror"
+        p = cl.target_path(root, "mame/PacMan")
+        p.parent.mkdir(parents=True)
+        p.write_bytes(b"\x01" * 8192)
+        rep = pl.sync_system("127.0.0.1:1", root, "mame", ["PacMan", "Galaga"])
+        self.assertEqual((rep["errors"], rep["downloaded"], rep["removed"]), (2, 0, 0))
+        self.assertEqual(p.read_bytes(), b"\x01" * 8192)
+
+    def test_find_supported_pi(self):
+        self.assertEqual(pl.find_supported_pi(self.ip, scan=False)["ip"], self.ip)
+        self.fake.version = "3.74"
+        self.assertIsNone(pl.find_supported_pi(self.ip, scan=False))
+        self.assertIsNone(pl.find_supported_pi(None, scan=False))
+
+    def test_mirror_root_is_under_appdata(self):
+        os.environ["APPDATA"] = str(self.tmp / "ad")
+        r = pl.mirror_root("192.168.0.26")
+        self.assertEqual(r, self.tmp / "ad" / "RecalBoxDMD" / "pi_mirror" / "192.168.0.26")
+        self.assertEqual(pl.mirror_root("127.0.0.1:80").name, "127.0.0.1_80")
     def test_refresh_dry_and_filtering(self):
         ans = pl.refresh(self.ip, [("mame", "PacMan"), ("mame", "bad name"), ("../x", "a")], dry=True)
         self.assertEqual(ans["cache"], "ok")

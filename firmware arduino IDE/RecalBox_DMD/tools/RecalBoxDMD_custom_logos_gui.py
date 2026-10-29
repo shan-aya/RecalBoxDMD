@@ -22,7 +22,7 @@ import pi_logos as pil
 T = {
     "fr": {
         "intro": "Remplace le logo d'un jeu par votre image : elle est contrôlée, convertie au format de la dalle et écrite sous le bon nom. Chaque remplacement est noté dans custom/logos.json sur la SD (et copié sur ce PC) : un nouveau scrape ou une copie qui écrase les logos n'efface rien, tout est remis automatiquement après chaque copie vers la SD.",
-        "sd": "Carte SD :", "refresh": "Actualiser", "folder": "Dossier…", "roms": "Dossier ROMs (gamelist.xml) :", "browse": "Parcourir…", "load": "Charger",
+        "sd": "Carte SD / Pi :", "refresh": "Actualiser", "folder": "Dossier…", "roms": "Dossier ROMs (gamelist.xml) :", "browse": "Parcourir…", "load": "Charger",
         "system": "Système :", "filter": "Filtre :", "f_missing": "Sans logo", "f_dark": "Noirs", "f_custom": "Perso", "f_ok": "OK",
         "col_name": "Jeu", "col_state": "État",
         "st_ok": "OK", "st_anim": "animé", "st_missing": "sans logo", "st_dark": "NOIR ⚠", "st_custom": "perso",
@@ -58,12 +58,15 @@ T = {
         "pi_done": "Pi {ip} : {s} envoyé(s), {u} déjà à jour, {a} animation(s) ignorée(s), {e} erreur(s).",
         "pi_cache_ko": " ⚠ Le Pi n'a pas pu compléter son index (games_cache.bin) : un logo ajouté à un jeu sans logo peut rester invisible tant que le Mode 6 n'a pas été relancé sur sa carte.",
         "pi_errors": "Erreurs d'envoi : {list}",
+        "cur_pi": "Sur le Pi", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Lecture du Pi {ip} : {done}/{total}…", "pi_pushing": "Envoi au Pi {ip}…",
+        "pi_read_done": "Pi {ip} lu : {n} logo(s), {d} copié(s).", "pi_read_ko": "⚠ Pi {ip} : lecture incomplète ({e} erreur(s)) — l'état des logos peut être faux. « Actualiser » pour réessayer.",
+        "pi_need_roms": "Indiquez le dossier ROMs (gamelist.xml) : le Pi ne fournit pas la liste des jeux, seulement leurs logos.",
         "pi_restore_ask": "Cette personnalisation avait été envoyée au Raspberry Pi.\n\nLa retirer aussi du Pi (par Wi-Fi) ?",
         "pi_restored": "Pi {ip} : original rétabli : {key}", "pi_deleted": "Pi {ip} : personnalisation retirée : {key}", "pi_restore_ko": "Pi : le retrait de {key} a échoué.",
     },
     "en": {
         "intro": "Replaces a game's logo with your own image: it is checked, converted to the panel format and written under the right name. Each replacement is recorded in custom/logos.json on the SD (and copied to this PC): a new scrape or a copy that overwrites logos erases nothing, everything is put back automatically after each copy to the SD.",
-        "sd": "SD card:", "refresh": "Refresh", "folder": "Folder…", "roms": "ROMs folder (gamelist.xml):", "browse": "Browse…", "load": "Load",
+        "sd": "SD card / Pi:", "refresh": "Refresh", "folder": "Folder…", "roms": "ROMs folder (gamelist.xml):", "browse": "Browse…", "load": "Load",
         "system": "System:", "filter": "Filter:", "f_missing": "No logo", "f_dark": "Black", "f_custom": "Custom", "f_ok": "OK",
         "col_name": "Game", "col_state": "Status",
         "st_ok": "OK", "st_anim": "animated", "st_missing": "no logo", "st_dark": "BLACK ⚠", "st_custom": "custom",
@@ -99,12 +102,15 @@ T = {
         "pi_done": "Pi {ip}: {s} sent, {u} already up to date, {a} animation(s) skipped, {e} error(s).",
         "pi_cache_ko": " ⚠ The Pi could not complete its index (games_cache.bin): a logo added to a game that had none may stay invisible until Mode 6 is run again on its card.",
         "pi_errors": "Send errors: {list}",
+        "cur_pi": "On the Pi", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Reading the Pi {ip}: {done}/{total}…", "pi_pushing": "Sending to the Pi {ip}…",
+        "pi_read_done": "Pi {ip} read: {n} logo(s), {d} copied.", "pi_read_ko": "⚠ Pi {ip}: incomplete read ({e} error(s)) — logo states may be wrong. Click “Refresh” to retry.",
+        "pi_need_roms": "Set the ROMs folder (gamelist.xml): the Pi does not provide the game list, only their logos.",
         "pi_restore_ask": "This customization had been sent to the Raspberry Pi.\n\nRemove it from the Pi as well (over Wi-Fi)?",
         "pi_restored": "Pi {ip}: original restored: {key}", "pi_deleted": "Pi {ip}: customization removed: {key}", "pi_restore_ko": "Pi: removing {key} failed.",
     },
     "es": {
         "intro": "Sustituye el logo de un juego por su imagen: se comprueba, se convierte al formato de la pantalla y se escribe con el nombre correcto. Cada sustitución se anota en custom/logos.json en la SD (y se copia en este PC): un nuevo scrape o una copia que sobrescribe logos no borra nada, todo se restituye automáticamente tras cada copia a la SD.",
-        "sd": "Tarjeta SD:", "refresh": "Actualizar", "folder": "Carpeta…", "roms": "Carpeta de ROMs (gamelist.xml):", "browse": "Examinar…", "load": "Cargar",
+        "sd": "Tarjeta SD / Pi:", "refresh": "Actualizar", "folder": "Carpeta…", "roms": "Carpeta de ROMs (gamelist.xml):", "browse": "Examinar…", "load": "Cargar",
         "system": "Sistema:", "filter": "Filtro:", "f_missing": "Sin logo", "f_dark": "Negros", "f_custom": "Perso", "f_ok": "OK",
         "col_name": "Juego", "col_state": "Estado",
         "st_ok": "OK", "st_anim": "animado", "st_missing": "sin logo", "st_dark": "NEGRO ⚠", "st_custom": "perso",
@@ -140,6 +146,9 @@ T = {
         "pi_done": "Pi {ip}: {s} enviado(s), {u} ya al día, {a} animación(es) omitida(s), {e} error(es).",
         "pi_cache_ko": " ⚠ La Pi no pudo completar su índice (games_cache.bin): un logo añadido a un juego sin logo puede seguir invisible hasta que se vuelva a ejecutar el Modo 6 en su tarjeta.",
         "pi_errors": "Errores de envío: {list}",
+        "cur_pi": "En la Pi", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Leyendo la Pi {ip}: {done}/{total}…", "pi_pushing": "Enviando a la Pi {ip}…",
+        "pi_read_done": "Pi {ip} leída: {n} logo(s), {d} copiado(s).", "pi_read_ko": "⚠ Pi {ip}: lectura incompleta ({e} error(es)) — el estado de los logos puede ser incorrecto. « Actualizar » para reintentar.",
+        "pi_need_roms": "Indique la carpeta de ROMs (gamelist.xml): la Pi no da la lista de juegos, solo sus logos.",
         "pi_restore_ask": "Esta personalización se había enviado a la Raspberry Pi.\n\n¿Quitarla también de la Pi (por Wi-Fi)?",
         "pi_restored": "Pi {ip}: original restituido: {key}", "pi_deleted": "Pi {ip}: personalización quitada: {key}", "pi_restore_ko": "Pi: no se pudo quitar {key}.",
     },
@@ -266,8 +275,13 @@ class CustomLogosTab(_Base):
         self._i18n = []              # (widget, cle, option) reecrits au changement de langue
         self._toggles = []           # cases a cocher : leur couleur de fond suit le theme (voir apply_theme)
         self._select_after_load = None
+        self.pi_ip = None            # adresse du Raspberry Pi quand il est la source (liste « Carte SD / Pi ») : sd_root est alors son MIROIR local (voir pi_logos.mirror_root)
+        self._pi_info = None         # Pi detecte (info de GET /load) : propose dans la liste
+        self._pi_synced = set()      # systemes deja lus sur le Pi pendant cette selection
+        self._pi_note = ""
+        self._cur_lbl = None
         self._build()
-        self.refresh_drives()
+        self.refresh_drives(scan=False)      # au lancement : seulement le Pi deja connu (pas de balayage du reseau) ; « Actualiser » balaie
 
     # ------------------------------------------------------------------ construction
     def _label(self, parent, key, **kw):
@@ -290,7 +304,7 @@ class CustomLogosTab(_Base):
         top.pack(fill="x", padx=10, pady=1)
         self._label(top, "sd").grid(row=0, column=0, sticky="w")
         self.drive_var = tk.StringVar()
-        self.drive_combo = ttk.Combobox(top, textvariable=self.drive_var, state="readonly", width=36)
+        self.drive_combo = ttk.Combobox(top, textvariable=self.drive_var, state="readonly", width=42)
         self.drive_combo.grid(row=0, column=1, padx=4, sticky="w")
         self.drive_combo.bind("<<ComboboxSelected>>", lambda e: self._on_drive_selected())
         self._button(top, "refresh", self.refresh_drives, padx=6, pady=1).grid(row=0, column=2)
@@ -370,7 +384,10 @@ class CustomLogosTab(_Base):
         self.key_lbl.pack(side="right")
         self.canvases = {}
         for name, key in (("cur", "cur"), ("repl", "repl")):
-            self._label(right, key, font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(4, 0))
+            lb = self._label(right, key, font=("TkDefaultFont", 8, "bold"))
+            lb.pack(anchor="w", pady=(4, 0))
+            if name == "cur":
+                self._cur_lbl = lb
             cv = tk.Canvas(right, width=384, height=96, bg="black", highlightthickness=1, highlightbackground="#888888")
             cv._no_bg_slice = True
             cv.pack(anchor="w")
@@ -435,21 +452,40 @@ class CustomLogosTab(_Base):
         self.system_combo["values"] = [self.t("all_sys")] + self.systems
         if self.system == ALL:
             self.system_var.set(self.t("all_sys"))
+        self.drive_combo["values"] = self._drive_values()
         self._refill()
 
     # ------------------------------------------------------------------ SD / sources
-    def refresh_drives(self):
+    def _drive_values(self):
+        vals = [f"{d[0]}  {d[1]}  ({d[2]})" for d in self._drives]
+        if self._pi_info:
+            vals.append(self.t("pi_entry", ip=self._pi_info["ip"], v=self._pi_info.get("version") or "?"))
+        return vals
+
+    def refresh_drives(self, scan=True):
+        """Cartes SD amovibles + le Raspberry Pi s'il est joignable (demon >= 3.75). scan=False : seulement le Pi memorise (pas de balayage du reseau)."""
+        known = _pref_get("custom_pi_ip")
+
         def work():
-            return self.gui.tkmod._list_removable_drives_ex()
+            drives = self.gui.tkmod._list_removable_drives_ex()
+            try:
+                pi = pil.find_supported_pi(known or None, scan=scan)
+            except Exception:   # noqa: BLE001
+                pi = None
+            return drives, pi
 
         def done(res, err):
-            self._drives = list(res or [])
-            vals = [f"{d[0]}  {d[1]}  ({d[2]})" for d in self._drives]
-            self.drive_combo["values"] = vals
+            drives, pi = res if (err is None and res) else ([], None)
+            self._drives = list(drives or [])
+            if pi or scan:
+                self._pi_info = pi
+            self.drive_combo["values"] = self._drive_values()
             last = _pref_get("custom_last_drive")
             if self.sd_root and not any(self.sd_root.rstrip("\\/").upper() == d[0].upper() for d in self._drives):
-                return   # dossier choisi a la main : on le garde
-            pick = next((i for i, d in enumerate(self._drives) if d[0].upper() == last.upper()), 0 if len(self._drives) == 1 else -1)
+                return   # dossier choisi a la main, ou Pi deja selectionne : on le garde
+            pick = next((i for i, d in enumerate(self._drives) if d[0].upper() == last.upper()), 0 if (len(self._drives) == 1 and not self._pi_info) else -1)
+            if last == "PI" and self._pi_info:
+                pick = len(self._drives)
             if pick >= 0:
                 self.drive_combo.current(pick)
                 self._on_drive_selected()
@@ -457,16 +493,30 @@ class CustomLogosTab(_Base):
 
     def _on_drive_selected(self):
         i = self.drive_combo.current()
+        if self._pi_info and i == len(self._drives):
+            _pref_set("custom_last_drive", "PI")
+            return self._select_pi(self._pi_info)
         if i < 0 or i >= len(self._drives):
             return
         _pref_set("custom_last_drive", self._drives[i][0])
         self._set_sd_root(self._drives[i][0] + "\\")
 
+    def _select_pi(self, info):
+        """Le Raspberry Pi comme « carte SD » : son miroir local (forme d'une carte, dans %APPDATA%) sert de racine ; les logos y sont copies depuis le Pi systeme par systeme."""
+        ip = info["ip"]
+        _pref_set("custom_pi_ip", ip)
+        root = pil.mirror_root(ip)
+        try:
+            root.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            return messagebox.showerror(self.t("pi_title"), self.t("err", err=e), parent=self.parent)
+        self._set_sd_root(str(root), pi_ip=ip)
+
     def _pick_sd_folder(self):
         d = filedialog.askdirectory(parent=self.parent, title=self.t("folder"))
         if d:
             self.drive_var.set(d)
-            self._set_sd_root(d)
+            self._set_sd_root(d)          # dossier choisi a la main : plus de Pi comme source
 
     def _pick_roms(self):
         d = filedialog.askdirectory(parent=self.parent, title=self.t("roms"), initialdir=self.roms_var.get() or None)
@@ -474,8 +524,22 @@ class CustomLogosTab(_Base):
             self.roms_var.set(d)
             self._reload()
 
-    def _set_sd_root(self, root):
+    def _set_cur_label(self):
+        """Titre de l'apercu « actuel » : « Sur la SD » ou « Sur le Pi »."""
+        key = "cur_pi" if self.pi_ip else "cur"
+        if self._cur_lbl is not None:
+            self._i18n = [(w, (key if w is self._cur_lbl else k)) for w, k in self._i18n]
+            try:
+                self._cur_lbl.configure(text=self.t(key))
+            except tk.TclError:
+                pass
+
+    def _set_sd_root(self, root, pi_ip=None):
         self.sd_root = root
+        self.pi_ip = pi_ip
+        self._pi_synced = set()
+        self._pi_note = ""
+        self._set_cur_label()
         self.store_ok = True
         try:
             self.store = cl.merge_stores(cl.load_store(cl.store_path(root)), cl.load_store(cl.mirror_path()))
@@ -508,6 +572,11 @@ class CustomLogosTab(_Base):
 
         def work():
             sd_systems, roms_map = (cl.list_systems_sd(sd) if sd else []), (cl.roms_systems(roms) if roms else {})
+            if self.pi_ip and sd:
+                # le miroir d'un Pi ne contient que ce qui a deja ete lu : les systemes du dossier ROMs y sont crees (vides) pour etre proposes ; un systeme que le Pi n'a pas sera refuse a l'envoi
+                for sysname in roms_map:
+                    (Path(sd) / "systems" / sysname).mkdir(parents=True, exist_ok=True)
+                sd_systems = cl.list_systems_sd(sd)
             missing = cl.snapshot_missing_systems(sd, sd_systems, roms_map, self.snap) if (offer and sd and roms_map) else []
             return sd_systems, roms_map, missing
 
@@ -547,7 +616,29 @@ class CustomLogosTab(_Base):
         return True
 
     # ------------------------------------------------------------------ liste des jeux
-    def _rows_for(self, system):
+    def _pi_sync(self, system, games):
+        """Hors thread d'interface : copie dans le miroir les logos du Pi pour ces jeux (pi_logos.sync_system). Le systeme n'est memorise comme lu que si tout a repondu."""
+        non_game = cl._non_game_fn()
+        stems = []
+        for g in games:
+            stem = g.get("stem") or cl.stem_for_rom(g["rom"])
+            if not non_game(g["name"], stem, g.get("hidden", False)):
+                stems.append(stem)
+        ip = self.pi_ip
+
+        def prog(done, total):
+            try:
+                self.parent.after(0, lambda: self.stats_lbl.config(text=self.t("pi_reading", ip=ip, done=done, total=total)))
+            except Exception:   # noqa: BLE001
+                pass
+        rep = pil.sync_system(ip, self.sd_root, system, stems, progress_cb=prog)
+        if rep["errors"]:
+            self._pi_note = self.t("pi_read_ko", ip=ip, e=rep["errors"])
+        else:
+            self._pi_synced.add(system)
+            self._pi_note = self.t("pi_read_done", ip=ip, n=rep["present"], d=rep["downloaded"])
+
+    def _rows_for(self, system, sync=True):
         """(lignes, source, infos) d'UN systeme -- hors thread d'interface. Source, par ordre de preference : l'instantane du dernier Mode 1 (sur la SD, coherent avec
         les images qu'elle contient), le gamelist.xml du dossier ROMs, sinon les visuels presents sur la SD. Avec l'instantane, le gamelist.xml sert a comparer."""
         info = {}
@@ -569,6 +660,8 @@ class CustomLogosTab(_Base):
             games, source = gl_games, "gl"
         else:
             games, source = (cl.games_from_sd(self.sd_root, system) if self.sd_root else []), "sd"
+        if self.pi_ip and sync and system != ALL and system not in self._pi_synced:
+            self._pi_sync(system, games)
         rows = cl.system_rows(self.sd_root, system, games, self.store)
         if system not in self.sd_systems:
             for r in rows:
@@ -581,7 +674,7 @@ class CustomLogosTab(_Base):
             return self._rows_for(system)
         rows, tot = [], {"systems": 0, "snap": 0, "extras": 0, "new": 0, "gone": 0, "cmp": False}
         for s in list(self.systems):
-            r, src, inf = self._rows_for(s)
+            r, src, inf = self._rows_for(s, sync=False)      # « Tous les systemes » : jamais de lecture du Pi (des milliers de requetes) -- seulement ce qui est deja dans le miroir
             rows += r
             tot["systems"] += 1
             tot["snap"] += src == "snap"
@@ -604,6 +697,10 @@ class CustomLogosTab(_Base):
             msgs.append(self.t("no_sd_states"))
         elif source == "sd":
             msgs.append(self.t("source_sd", n=n))
+        if self.pi_ip and self._pi_note:
+            msgs.append(self._pi_note)
+        if self.pi_ip and source == "sd":
+            msgs.append(self.t("pi_need_roms"))
         if info.get("extras"):
             msgs.append(self.t("snap_extra", n=info["extras"]))
         if info.get("cmp"):
@@ -901,6 +998,7 @@ class CustomLogosTab(_Base):
         self._log(msg)
         for k, err in res["errors"]:
             self._log(f"  {k} : {err}")
+        self._pi_after_write()
         self._load_system(self.system, note=False)
 
     def _on_browse(self):
@@ -935,6 +1033,7 @@ class CustomLogosTab(_Base):
         self.pending = None
         self.status_lbl.config(text=self.t("saved", key=item["key"]))
         self._log(self.t("saved", key=item["key"]))
+        self._pi_after_write([item["key"]])
         self._load_system(self.system, note=False)
         self._select_after_load = item["key"]
 
@@ -959,7 +1058,9 @@ class CustomLogosTab(_Base):
         self._log(msg)
         self._select_after_load = r["key"]
         self._load_system(self.system, note=False)
-        if it.get("pi_sent") and messagebox.askyesno(self.t("pi_title"), self.t("pi_restore_ask"), parent=self.parent):
+        if self.pi_ip:
+            self._pi_restore(dict(it))          # le Pi est la source : le retrait le suit sans question
+        elif it.get("pi_sent") and messagebox.askyesno(self.t("pi_title"), self.t("pi_restore_ask"), parent=self.parent):
             self._pi_restore(dict(it))
 
     def _on_batch(self):
@@ -997,6 +1098,7 @@ class CustomLogosTab(_Base):
             self._log(f"  {name} : {err}")
         if res["dark"]:
             self._log(self.t("batch_dark", keys=", ".join(res["dark"][:20])))
+        self._pi_after_write()
         self._load_system(self.system, note=False)
 
     def _on_pack_export(self):
@@ -1039,6 +1141,7 @@ class CustomLogosTab(_Base):
         msg = self.t("pack_done", a=res["added"], r=res["replaced"], s=len(res["skipped"]))
         self.status_lbl.config(text=msg)
         self._log(msg)
+        self._pi_after_write()
         if self.system:
             self._load_system(self.system, note=False)
 
@@ -1056,6 +1159,7 @@ class CustomLogosTab(_Base):
                 self.status_lbl.config(text=self.t("nothing"))
             else:
                 self.status_lbl.config(text=self.t("applied", w=len(res["written"]), u=len(res["unchanged"]), o=len(res["orphans"]), e=len(res["errors"])))
+                self._pi_after_write()
                 self._load_system(self.system, note=False)
         self.bg_run(self.parent, lambda: cl.apply_on_drive(self.sd_root, log=self._log), done)
 
@@ -1109,29 +1213,40 @@ class CustomLogosTab(_Base):
                 self.status_lbl.config(text="")
                 return
             self.status_lbl.config(text=self.t("loading"))
-            self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, log=self._log), lambda r, e: sent(ip, r, e))
-
-        def sent(ip, rep, err):
-            self.send_pi_btn.config(state="normal")
-            if err is not None:
-                self.status_lbl.config(text=self.t("err", err=err))
-                return
-            try:
-                self._save_stores()          # l'envoi note l'original du Pi (orig_b64) et « pi_sent » dans les entrees
-            except Exception as e:   # noqa: BLE001
-                self._log(self.t("err", err=e))
-            msg = self.t("pi_done", ip=ip, s=len(rep["sent"]), u=len(rep["unchanged"]), a=len(rep["skipped_anim"]), e=len(rep["errors"]))
-            self.status_lbl.config(text=msg)
-            self._log(msg)
-            detail = ""
-            if rep["errors"]:
-                detail += "\n\n" + self.t("pi_errors", list=", ".join(f"{k} ({c})" for k, c in rep["errors"][:10]))
-                self._log(detail.strip())
-            if (rep["sent"] or rep["unchanged"]) and not (rep["refresh"] and rep["refresh"].get("cache") == "ok"):
-                detail += "\n\n" + self.t("pi_cache_ko").strip()
-            (messagebox.showwarning if detail else messagebox.showinfo)(self.t("pi_title"), msg + detail, parent=self.parent)
-            self._load_system(self.system, note=False)
+            self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, log=self._log), lambda r, e: self._pi_pushed(ip, r, e))
         self.bg_run(self.parent, self._find_pi, found)
+
+    def _pi_after_write(self, keys=None):
+        """Quand le Pi est la source : ce qui vient d'etre ecrit dans le miroir part aussitot vers le Pi (empreinte comparee : seul ce qui differe est envoye). Sans effet avec une carte SD."""
+        if not (self.pi_ip and self.store_ok):
+            return
+        ip = self.pi_ip
+        self.status_lbl.config(text=self.t("pi_pushing", ip=ip))
+        self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, keys=keys, log=self._log), lambda r, e: self._pi_pushed(ip, r, e, quiet=True))
+
+    def _pi_pushed(self, ip, rep, err, quiet=False):
+        """Fin d'un envoi au Pi. quiet : pas de boite de dialogue quand tout va bien (envoi automatique apres une ecriture)."""
+        self.send_pi_btn.config(state="normal")
+        if err is not None:
+            self.status_lbl.config(text=self.t("err", err=err))
+            return
+        try:
+            self._save_stores()          # l'envoi note l'original du Pi (orig_b64) et « pi_sent » dans les entrees
+        except Exception as e:   # noqa: BLE001
+            self._log(self.t("err", err=e))
+        msg = self.t("pi_done", ip=ip, s=len(rep["sent"]), u=len(rep["unchanged"]), a=len(rep["skipped_anim"]), e=len(rep["errors"]))
+        self.status_lbl.config(text=msg)
+        self._log(msg)
+        detail = ""
+        if rep["errors"]:
+            detail += "\n\n" + self.t("pi_errors", list=", ".join(f"{k} ({c})" for k, c in rep["errors"][:10]))
+            self._log(detail.strip())
+        if (rep["sent"] or rep["unchanged"]) and not (rep["refresh"] and rep["refresh"].get("cache") == "ok"):
+            detail += "\n\n" + self.t("pi_cache_ko").strip()
+        if detail or not quiet:
+            (messagebox.showwarning if detail else messagebox.showinfo)(self.t("pi_title"), msg + detail, parent=self.parent)
+        if not quiet:
+            self._load_system(self.system, note=False)
 
     def _pi_restore(self, item):
         """Retire `item` du Pi (rend l'original garde, sinon supprime le fichier) puis rafraichit le Pi."""
