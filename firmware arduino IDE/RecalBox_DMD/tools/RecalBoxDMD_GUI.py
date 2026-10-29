@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v143
+# Version actuelle : v144
 #
+# v144 - 2026-10-29 - safe-modify - BUILD DE TEST 14487 (NON publie) : onglet PERSONNALISATION -> bouton « Envoyer au Pi (Wi-Fi) » (pi_logos.py : images fixes vers un Raspberry Pi demon >= 3.75, empreinte comparee avant envoi, original du Pi garde au 1er envoi, retrait propose sur le Pi, resultats en boite de dialogue) ; textes FR/EN/ES ; l archive source livre enfin custom_logos.py + RecalBoxDMD_custom_logos_gui.py + pi_logos.py (build_release.ps1) ; hiddenimport pi_logos. TOOLKIT_RELEASE_VERSION 14487.
 # v143 - 2026-10-28 - safe-modify - ONGLET « PERSONNALISATION » (logos de jeux personnalises : custom_logos.py + RecalBoxDMD_custom_logos_gui.py, reapplication apres chaque copie SD), ONGLET LOGS (boutons Copier / Exporter, navigation Debut/Fin), MODE 3 : plus de cartes texte (images brutes pour DMD GIF Creator, run_extraction(text_cards=False)). Fusion de dev/custom-logos sur la base logos reels.
 # v142 - 2026-10-29 - safe-modify - MODE 3 : plus de cartes texte (run_extraction(text_cards=False)) ; les cartes etaient converties comme de vraies images par DMD GIF Creator.
 # v141 - 2026-10-28 - safe-modify - MODE 20 : si un DMD RASPBERRY PI (demon >= 3.74) repond sur le reseau, les logos reels lui sont envoyes directement par Wi-Fi apres le telechargement (_send_reels_to_pi_if_any, toolkit.find_pi_dmd / send_logos_reels_to_pi) ; aucun Pi = message, copie sur la carte SD comme avant ; textes d'aide FR/EN/ES. TOOLKIT_RELEASE_VERSION 14184. Non publie.
@@ -1441,7 +1442,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "14387"
+TOOLKIT_RELEASE_VERSION = "14487"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,

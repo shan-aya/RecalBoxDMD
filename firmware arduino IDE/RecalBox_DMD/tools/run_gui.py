@@ -34,6 +34,13 @@ def _selftest(out_path):
         ok = len(data) == 8192 and lit > 500
         # prefer_keys / detect_variants (fonctions utilisees par la fenetre) : simple verification d'appel
         lines.append("prefer_keys(fr_FR, eu) = %s" % (tl.prefer_keys("fr_FR", "eu"),))
+        # onglet Personnalisation (v144) : les 3 modules doivent etre dans l'exe (hiddenimports du .spec) et pi_logos / custom_logos doivent fonctionner
+        import custom_logos as cl
+        import pi_logos as pil
+        import RecalBoxDMD_custom_logos_gui as clg   # noqa: F401
+        raw = cl.rgb_to_raw565(PIL.Image.new("RGB", (128, 32), (255, 0, 0)))
+        lines.append("onglet Personnalisation : custom_logos + pi_logos + fenetre importes, fnv32(vide)=%s, raw565=%d octets" % (pil.fnv32(b""), len(raw)))
+        ok = ok and pil.fnv32(b"") == "811c9dc5" and len(raw) == 8192
     except Exception:
         ok = False
         lines.append(traceback.format_exc())
