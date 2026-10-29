@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v85
+# Version actuelle : v86
 #
+# v86 - 2026-10-29 - safe-modify - MISE A JOUR OTA : dmd_ota_start() envoie la langue du toolkit (POST /ota/start?lang=fr|en|es) ; le firmware 3.99 la memorise dans config.ini et affiche les messages du boot de mise a jour (jusque-la en francais en dur) dans cette langue. Sans effet sur les firmwares plus anciens.
 # v85 - 2026-10-28 - safe-modify - MODE 3 : run_extraction(text_cards=False) -> aucune carte texte (images brutes pour DMD GIF Creator) ; run_extraction() accepte text_cards (vrai par defaut, autres modes inchanges). Fusion de dev/custom-logos (onglet Personnalisation, custom_logos.py).
 # v84 - 2026-10-28 - safe-modify - ENVOI DES LOGOS REELS AU RASPBERRY PI PAR WI-FI (Mode 20) : find_pi_dmd() (cherche un Pi, pas le premier DMD venu), logos_reels_files(), pi_send_reels_file() (POST /upload?kind=reels&dir=base|r_us|r_eu|r_jp, .tmp + renommage cote demon), send_logos_reels_to_pi() (demon >= 3.74 exige : un demon plus ancien rangerait les fichiers comme des GIF ; fin d'envoi = POST /reels-refresh). Pi uniquement. Non publie.
 # v83 - 2026-10-27 - safe-modify - LOGOS REELS : download_logos_reels() (Mode 20) telecharge UNIQUEMENT le dossier logos-reels du paquet GitHub (_themes/logos-reels : logos reels des consoles, base monde + r_us / r_eu / r_jp avec leurs index) dans le dossier de travail, via download_theme_logos(themes=[LOGOS_REELS_THEME]) : meme manifeste, meme marqueur _package.json, deja-a-jour non retelecharge. Non publie (branche dev/logos-reels-fw).
@@ -5189,7 +5190,9 @@ def _dmd_http(ip: str, path: str, method: str = "GET", timeout: float = 8.0) -> 
 def dmd_ota_start(ip: str, force: bool = False) -> bool:
     """Demande au DMD de se mettre a jour depuis GitHub (POST /ota/start). Il redemarre en mode mise a jour ; True si la demande est acceptee."""
     try:
-        return "OK" in _dmd_http(ip, "/ota/start" + ("?force=1" if force else ""), "POST", 10.0)
+        # v86 : lang=<langue du toolkit> -> le firmware >= 3.99 la memorise (language=) et affiche « UPDATE » / « ACTUALIZAR » au boot de mise a jour ; ignore par les firmwares plus anciens
+        q = "lang=" + (CURRENT_LANG if CURRENT_LANG in ("fr", "en", "es") else "en")
+        return "OK" in _dmd_http(ip, "/ota/start?" + ("force=1&" if force else "") + q, "POST", 10.0)
     except Exception:
         return False
 
