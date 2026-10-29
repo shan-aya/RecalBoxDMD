@@ -5989,3 +5989,11 @@ Publie sur ordre explicite ("oui publie le firmware"). Demon Pi 3.75 et toolkit 
 - **Toolkit** : `dmd_ota_start` envoie `?lang=` -> commit `a5fadca7` sur dev/release-14285 (outil v86), NON publie (onglet Personnalisation en test). Un commit « v83 » du meme changement reste sur dev/custom-logos (`f57c689e`, base trop ancienne) : a ignorer.
 - **NON TESTE sur dalle** : boot OTA / mode natif / resultat OTA avec language=en et es ; un testeur en 3.98 verra encore « MISE A JOUR » en francais pendant la mise a jour QUI installe 3.99. Reste hors perimetre : `language=` jamais ecrit par les modes du toolkit autres que le Mode 1.
 - Scripts : `F:\RPI_PORT_WORK\pub_prep_399.py`.
+
+## PUBLICATION 29/10/2026 -- toolkit 14286 (Mode 3 sans cartes texte seul)
+
+Publie sur ordre explicite (« oui build separe » puis « commit et publie ») apres le retrait du 14285 (onglet Personnalisation, annule le 28/10 sur ordre de l'utilisateur). Firmware 3.98 et demon Pi 3.74 INCHANGES. Branche dev/mode3-build (depuis df12cd4c, SANS custom-logos), commit `ebfd320d`, GUI v142 / outil v86 (numero 14286 pour ne pas reutiliser 14285), build dans le checkout master (`build_release.ps1 -ToolkitBuild 14286 -SkipMsi`). main `e44ff896` + commit auto du workflow (cle toolkit = 14286), release `RecalBoxDMD_tool_v14286` (Latest), SHA-256 identiques au local, auto-test de l'exe telecharge OK, zip source sans custom_logos.
+- Mode 3 : `run_extraction(text_cards=False)` (GUI + CLI) ; test sur gamelist factice (vraie image copiee, jeu sans image = manquant, aucune carte).
+- Piege : `git reset --hard` sur master refuse par le classifieur ; branche creee a la place (`git switch -c`). Le checkout F:\RETROBOXLED a ete laisse sur dev/mode3-build puis remis sur master. master (02874a70 + DECISIONS) porte toujours la fusion custom-logos du 14285 retire ; dev/mode3-build N'EST PAS fusionnee dans master (conflits de numeros) : au prochain build avec l'onglet Personnalisation, renumeroter apres GUI v142 / outil v86 (build 14387).
+- Pieges : %TEMP% vide par PC Manager (scripts de test dans F:\RPI_PORT_WORK) ; scripts : `pub_prep_14286.py`, `test_mode3_cards.py`.
+
