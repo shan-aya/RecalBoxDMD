@@ -2,8 +2,12 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v134
+# Version actuelle : v143
 #
+# v143 - 2026-10-28 - safe-modify - ONGLET « PERSONNALISATION » (logos de jeux personnalises : custom_logos.py + RecalBoxDMD_custom_logos_gui.py, reapplication apres chaque copie SD), ONGLET LOGS (boutons Copier / Exporter, navigation Debut/Fin), MODE 3 : plus de cartes texte (images brutes pour DMD GIF Creator, run_extraction(text_cards=False)). Fusion de dev/custom-logos sur la base logos reels.
+# v142 - 2026-10-29 - safe-modify - MODE 3 : plus de cartes texte (run_extraction(text_cards=False)) ; les cartes etaient converties comme de vraies images par DMD GIF Creator.
+# v141 - 2026-10-28 - safe-modify - MODE 20 : si un DMD RASPBERRY PI (demon >= 3.74) repond sur le reseau, les logos reels lui sont envoyes directement par Wi-Fi apres le telechargement (_send_reels_to_pi_if_any, toolkit.find_pi_dmd / send_logos_reels_to_pi) ; aucun Pi = message, copie sur la carte SD comme avant ; textes d'aide FR/EN/ES. TOOLKIT_RELEASE_VERSION 14184. Non publie.
+# v140 - 2026-10-27 - safe-modify - MODE 20 « Logos reels (consoles) » (categorie DOWNLOAD FROM GITHUB) : met a jour UNIQUEMENT le dossier logos-reels (Demarrer directement, sans dossier ROMs ; ouvre le dossier de travail a la fin) ; textes FR/EN/ES + aide. Mode 1 / Mode 13 : logos-reels apparait dans la liste des themes (libelle explicatif) et est pre-coche tant qu'il est absent ou perime sur la SD. Colonne gauche : marges des boutons Choisir dossier / Demarrer / Quitter resserrees (516 -> 491 px avec la categorie GitHub ouverte, 5 modes ; 503 px disponibles a 1100x750). Non publie.
 # v139 - 2026-10-27 - safe-modify - AVIS DE MISE A JOUR : (1) l'avis des SCRIPTS Recalbox n'est plus memorise (update_scripts_seen supprime) : il revient a chaque lancement tant que le lot annonce par le DMD est inferieur a celui du depot, et nomme le DMD concerne ; (2) un DMD Raspberry Pi (champ platform « rpi », sinon boot_reason « raspberry-pi ») se compare a la version du DEMON Pi du manifeste (cle pi) et non plus au firmware ESP32 (le Pi en 3.71 se voyait proposer la 3.96) : avis propre au Pi (page Reglages ou Mode 17), memorise a part (update_pi_seen).
 #
 # v138 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI : galerie « Image de secours » (Mode 10 / Mode 1 / Mode 2) -> bouton « Envoyer l'image choisie au DMD (Wi-Fi) » : recherche du DMD (fil separe), confirmation (nom, ESP32 ou Raspberry Pi, adresse), envoi, resultat ; ESP32 >= 3.95 / Pi >= 3.69, sinon message explicite. 6 cles UI_TRANSLATIONS x 3 langues, aide du Mode 10 completee. Voir RecalBoxDMD_tool.py v81.
@@ -1437,7 +1441,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "13982"
+TOOLKIT_RELEASE_VERSION = "14387"
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -2048,6 +2052,7 @@ UI_TRANSLATIONS = {
         "mode14_fail": "Échec de la mise à jour : {detail}\n\nLe DMD a gardé son ancien firmware.",
         "mode14_timeout": "Le DMD ne répond plus après 6 minutes. Vérifiez son alimentation et son Wi-Fi, puis relancez ce mode.",
         "mode19_short_title": "MODE 19 — Animations de démarrage (Wi-Fi)",
+        "mode20_short_title": "MODE 20 — Logos réels (consoles)",
         "mode19_win_title": "Animations de démarrage du DMD",
         "mode19_checking": "Recherche du DMD sur le réseau…",
         "mode19_ready": "DMD {ip} trouvé (firmware {cur}).\n\nLe bouton envoie l'animation par défaut Shan_ayA et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub et vérifiées. Celles que le DMD possède déjà ne sont pas renvoyées.",
@@ -2669,6 +2674,7 @@ UI_TRANSLATIONS = {
         "mode14_fail": "Update failed: {detail}\n\nThe DMD kept its previous firmware.",
         "mode14_timeout": "The DMD has not answered for 6 minutes. Check its power and Wi-Fi, then run this mode again.",
         "mode19_short_title": "MODE 19 — Boot animations (Wi-Fi)",
+        "mode20_short_title": "MODE 20 — Real console logos",
         "mode19_win_title": "DMD boot animations",
         "mode19_checking": "Looking for the DMD on the network…",
         "mode19_ready": "DMD {ip} found (firmware {cur}).\n\nThe button sends the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub and verified. Those the DMD already has are not sent again.",
@@ -3301,6 +3307,7 @@ UI_TRANSLATIONS = {
         "mode14_fail": "Error en la actualización: {detail}\n\nEl DMD conserva su firmware anterior.",
         "mode14_timeout": "El DMD no responde desde hace 6 minutos. Compruebe su alimentación y su Wi-Fi, y vuelva a lanzar este modo.",
         "mode19_short_title": "MODO 19 — Animaciones de arranque (Wi-Fi)",
+        "mode20_short_title": "MODO 20 — Logos reales de consolas",
         "mode19_win_title": "Animaciones de arranque del DMD",
         "mode19_checking": "Buscando el DMD en la red…",
         "mode19_ready": "DMD {ip} encontrado (firmware {cur}).\n\nEl botón envía la animación predeterminada Shan_ayA y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub y verificadas. Las que el DMD ya tiene no se vuelven a enviar.",
@@ -6360,6 +6367,7 @@ class RetroBoxLEDGui:
                 "17": "Installe ou met à jour le logiciel du DMD sur un Raspberry Pi déjà démarré (SSH) et copie le contenu de la carte SD du DMD vers le Pi (copie incrémentale ; la configuration du Pi n'est jamais écrasée).\n\nMarche à suivre :\n1. Le Pi doit être allumé et sur le même réseau que ce PC.\n2. « Démarrer », saisissez le mot de passe du Pi.\n3. Ouvrez ensuite la page de configuration indiquée.",
                 "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »",
                 "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
+                "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte SD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte SD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte SD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte SD du DMD",
                 "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite.",
                 "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
                 "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
@@ -6381,6 +6389,7 @@ class RetroBoxLEDGui:
                 "17": "Installs or updates the DMD software on a Raspberry Pi that is already running (SSH) and copies the DMD SD card content to the Pi (incremental copy; the Pi configuration is never overwritten).\n\nSteps:\n1. The Pi must be on and on the same network as this PC.\n2. « Start », enter the Pi password.\n3. Then open the configuration page shown.",
                 "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »",
                 "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
+                "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the SD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the SD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its SD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD SD card",
                 "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away.",
                 "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
                 "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
@@ -6402,6 +6411,7 @@ class RetroBoxLEDGui:
                 "17": "Instala o actualiza el software del DMD en una Raspberry Pi ya arrancada (SSH) y copia el contenido de la tarjeta SD del DMD a la Pi (copia incremental; la configuración de la Pi nunca se sobrescribe).\n\nPasos:\n1. La Pi debe estar encendida y en la misma red que este PC.\n2. « Iniciar », escriba la contraseña de la Pi.\n3. Abra después la página de configuración indicada.",
                 "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »",
                 "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
+                "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta SD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta SD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta SD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta SD del DMD",
                 "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida.",
                 "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
                 "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
@@ -6451,7 +6461,7 @@ class RetroBoxLEDGui:
             self._target_rbs[_v] = (_rb, _k)
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -6714,7 +6724,7 @@ class RetroBoxLEDGui:
         # mode, voir _on_mode_changed) -- risque le plus faible vis-a-vis
         # du decoupage d'image de fond par theme.
         self._accordion_categories: list[tuple[str, str, list[str]]] = [
-            ("github", "accordion_cat_github", ["2", "13", "15", "11"]),
+            ("github", "accordion_cat_github", ["2", "13", "15", "11", "20"]),
             ("gamelist", "accordion_cat_gamelist", ["3", "8", "18"]),
             ("images", "accordion_cat_images", ["4", "5", "10"]),
             ("caches", "accordion_cat_caches", ["6", "7"]),
@@ -6742,6 +6752,7 @@ class RetroBoxLEDGui:
             "17": ui["mode17_short_title"],
             "18": ui["mode18_short_title"],
             "19": ui["mode19_short_title"],
+            "20": ui["mode20_short_title"],
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -6811,8 +6822,8 @@ class RetroBoxLEDGui:
         # Espaceur qui pousse les boutons en bas
         spacer = tk.Frame(left, bg="#F3F3F3")
         spacer.pack(fill="both", expand=True)
-        path_box = tk.Frame(left, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=4)
-        path_box.pack(fill="x", pady=(6, 0))
+        path_box = tk.Frame(left, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=2)
+        path_box.pack(fill="x", pady=(4, 0))
         self.roms_path_var_adv = tk.StringVar(value=str(self.sd_dir / "systems"))
         self.btn_pick_roms_adv = tk.Button(
             path_box,
@@ -6823,7 +6834,7 @@ class RetroBoxLEDGui:
             bd=2,
             relief="solid",
             padx=10,
-            pady=4,
+            pady=2,
             font=("TkDefaultFont", 10, "bold"),
         )
         self.btn_pick_roms_adv.pack(fill="x")
@@ -6845,10 +6856,10 @@ class RetroBoxLEDGui:
             bd=2,
             relief="solid",
             padx=12,
-            pady=6,
+            pady=3,
             font=("TkDefaultFont", 12, "bold"),
         )
-        self.btn_start_adv.pack(fill="x", pady=(8, 0))
+        self.btn_start_adv.pack(fill="x", pady=(5, 0))
         self.btn_start_adv._fixed_theme_colors = ("#00D084", "#000000")
         self.btn_quit_app_adv = tk.Button(
             left,
@@ -6861,10 +6872,10 @@ class RetroBoxLEDGui:
             bd=2,
             relief="solid",
             padx=12,
-            pady=4,
+            pady=2,
             font=("TkDefaultFont", 10, "bold"),
         )
-        self.btn_quit_app_adv.pack(fill="x", pady=(6, 0))
+        self.btn_quit_app_adv.pack(fill="x", pady=(4, 0))
         self.btn_quit_app_adv._fixed_theme_colors = ("#FF5C5C", "#000000")
         self.middle_adv = tk.Frame(outer, bg="#F3F3F3", bd=0)
         self.middle_adv.grid(row=0, column=1, sticky="nsew", padx=10)
@@ -7929,6 +7940,7 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["17"].config(text=ui["mode17_short_title"])
             self._mode_radios_adv["18"].config(text=ui["mode18_short_title"])
             self._mode_radios_adv["19"].config(text=ui["mode19_short_title"])
+            self._mode_radios_adv["20"].config(text=ui["mode20_short_title"])
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -8460,7 +8472,7 @@ class RetroBoxLEDGui:
         # Mode 1 : visible, label normal
         if hasattr(self, "btn_pick_roms_adv"):
             # Modes 2/9/10/11 : bouton désactivé (mais gardé visible pour la stabilité du fond)
-            if mode in ("2", "9", "10", "11", "12", "13", "14", "15", "16", "17"):
+            if mode in ("2", "9", "10", "11", "12", "13", "14", "15", "16", "17", "20"):
                 try:
                     self.btn_pick_roms_adv.config(state="disabled")
                 except Exception:
@@ -10720,6 +10732,8 @@ class RetroBoxLEDGui:
                 label += f"   — {ui['mode1_theme_pick_sd_old']}"
             elif sd_state.get(p["name"]) == "LOCAL":
                 label += f"   — {ui['mode1_theme_pick_sd_local']}"
+            if p["name"] == self.tkmod.LOGOS_REELS_THEME:      # v139 : paquet « Logos reels » (pas un theme Recalbox) : explique son role
+                label += "   — " + {"fr": "vrais logos des consoles (option « Logos réels » du DMD)", "es": "logos reales de las consolas (opción « Logos reales » del DMD)"}.get(_lg, "real console logos (DMD « Real console logos » option)")
             items.append((p["name"], label))
         # v101 -- themes SYSTEME (recalbox-next : theme par defaut de Recalbox, absent du depot GitHub et de share/themes) : convertis ici
         _lg2 = getattr(getattr(self, "lang_var", None), "get", lambda: "fr")()
@@ -10749,6 +10763,8 @@ class RetroBoxLEDGui:
             intro = ui["mode1_theme_pick_intro_repo"]
             extra = ""
             pre = set(sys_pre)
+        if self.tkmod.LOGOS_REELS_THEME in pkg_names and sd_state.get(self.tkmod.LOGOS_REELS_THEME) not in ("A JOUR", "LOCAL"):
+            pre.add(self.tkmod.LOGOS_REELS_THEME)       # v139 : propose (pre-coche) tant qu'il est absent ou perime sur la SD
         if active_theme and active_theme in {p["name"] for p in pkg} and sd_state.get(active_theme) not in ("A JOUR", "LOCAL"):
             pre.add(active_theme)       # v109 : le theme actif de la Recalbox est TOUJOURS propose (pre-coche) tant qu'il n'est pas a jour sur la SD
         if sd_root and any(s == "A JOUR" for s in sd_state.values()):
@@ -10952,7 +10968,7 @@ class RetroBoxLEDGui:
 
         # Mode 2/11 : pas besoin de dossier ROMs (telechargements GitHub
         # uniquement -- _defaults pour Mode 2, pack ~600 GIFs pour Mode 11).
-        if mode in ("2", "11", "13"):
+        if mode in ("2", "11", "13", "20"):
             roms_root = self.sd_dir / "systems"
             is_unc = False
 
@@ -11493,6 +11509,8 @@ class RetroBoxLEDGui:
                     self._pipeline_mode_11(toolkit, cfg)
                 elif mode == "13":
                     self._pipeline_mode_13(toolkit, cfg)
+                elif mode == "20":
+                    self._pipeline_mode_20(toolkit, cfg)
                 elif mode == "18":
                     self._pipeline_mode_18(toolkit, cfg)
                 else:
@@ -11924,6 +11942,36 @@ class RetroBoxLEDGui:
             print(f"[GUI] Themes systeme : {type(e).__name__}: {e}")
         self._print_theme_workdir_summary(sd_dir, "a copier sur la carte SD (panneau « Copier sur la carte SD »)")
         print("[GUI] DONE mode 13 (themes Recalbox depuis GitHub)")
+
+    def _pipeline_mode_20(self, toolkit, cfg: GuiConfig) -> None:
+        """Mode 20 : UNIQUEMENT le dossier des logos reels des consoles (logos-reels), depuis le depot GitHub vers le dossier de travail (copie vers la SD ensuite, panneau habituel)."""
+        sd_dir = self.sd_dir
+        sd_dir.mkdir(parents=True, exist_ok=True)
+        toolkit.download_logos_reels(sd_dir, progress_cb=self._progress_cb, listen_keyboard=False)
+        self._print_theme_workdir_summary(sd_dir, "a copier sur la carte SD (panneau « Copier sur la carte SD »)")
+        self._send_reels_to_pi_if_any(toolkit, sd_dir)
+        print("[GUI] DONE mode 20 (logos reels depuis GitHub)")
+
+    def _send_reels_to_pi_if_any(self, toolkit, sd_dir: Path) -> None:
+        """v141 : Mode 20 -- si un DMD Raspberry Pi (demon >= 3.74) repond sur le reseau, lui envoie les logos reels par Wi-Fi (rien a copier sur sa carte SD).
+        Aucun Pi : simple message (la copie sur la carte SD reste la voie, et la seule pour un ESP32)."""
+        try:
+            pi = toolkit.find_pi_dmd(prefs.get("dmd_ip"))
+        except Exception:
+            pi = None
+        if not pi:
+            print("[GUI] Aucun Raspberry Pi trouve sur le reseau : copiez le dossier sur la carte SD du DMD (l'envoi Wi-Fi ne concerne que le Raspberry Pi).")
+            return
+        src = sd_dir / "systems" / "_defaults" / "_themes" / toolkit.LOGOS_REELS_THEME
+        print(f"[GUI] Raspberry Pi trouve : {pi['ip']} (demon {pi.get('version') or '?'}) : envoi des logos reels par Wi-Fi...")
+
+        def cb(i, n, label):
+            self._progress_cb("send_pi", i, n, f"{i}/{n} · {label}")
+
+        r = toolkit.send_logos_reels_to_pi(pi["ip"], src, progress_cb=cb)
+        print(f"[GUI] Envoi Wi-Fi des logos reels au Raspberry Pi {pi['ip']} : {r['state']} ({r['sent']}/{r['total']}) {r['detail']}".rstrip())
+        for name, detail in r["failed"][:20]:
+            print(f"[GUI]   echec {name} : {detail}")
 
     def _pipeline_mode_11(self, toolkit, cfg: GuiConfig) -> None:
         # Pack GitHub (~600 GIFs) -- unifie sur le meme fonctionnement que
@@ -14189,7 +14237,7 @@ class RetroBoxLEDGui:
         # (demande utilisateur) -- les fichiers produits y sont (systems/,
         # gifs/). Pas appele apres un Stop (_worker_main ne planifie
         # _on_pipeline_finished que sans Stop).
-        if current_mode in ("2", "3", "11", "13", "18"):
+        if current_mode in ("2", "3", "11", "13", "18", "20"):
             try:
                 os.startfile(str(self.sd_dir))  # type: ignore[attr-defined]
             except Exception as e:

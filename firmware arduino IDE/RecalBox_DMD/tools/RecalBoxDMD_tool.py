@@ -1,9 +1,13 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v81
+# Version actuelle : v87
 #
-# v83 - 2026-10-29 - safe-modify - MISE A JOUR OTA : dmd_ota_start() envoie la langue du toolkit (POST /ota/start?lang=fr|en|es) ; le firmware 3.99 la memorise dans config.ini et affiche les messages du boot de mise a jour (jusque-la en francais en dur) dans cette langue. Sans effet sur les firmwares plus anciens.
+# v87 - 2026-10-29 - safe-modify - MISE A JOUR OTA : dmd_ota_start() envoie la langue du toolkit (POST /ota/start?lang=fr|en|es) ; le firmware 3.99 la memorise dans config.ini et affiche les messages du boot de mise a jour (jusque-la en francais en dur) dans cette langue. Sans effet sur les firmwares plus anciens.
+# v86 - 2026-10-29 - safe-modify - MODE 3 : run_extraction(text_cards=False) -> aucune carte texte (images brutes pour DMD GIF Creator) ; run_extraction() accepte text_cards (vrai par defaut, autres modes inchanges).
+# v85 - 2026-10-28 - safe-modify - MODE 3 : run_extraction(text_cards=False) -> aucune carte texte (images brutes pour DMD GIF Creator) ; run_extraction() accepte text_cards (vrai par defaut, autres modes inchanges). Fusion de dev/custom-logos (onglet Personnalisation, custom_logos.py).
+# v84 - 2026-10-28 - safe-modify - ENVOI DES LOGOS REELS AU RASPBERRY PI PAR WI-FI (Mode 20) : find_pi_dmd() (cherche un Pi, pas le premier DMD venu), logos_reels_files(), pi_send_reels_file() (POST /upload?kind=reels&dir=base|r_us|r_eu|r_jp, .tmp + renommage cote demon), send_logos_reels_to_pi() (demon >= 3.74 exige : un demon plus ancien rangerait les fichiers comme des GIF ; fin d'envoi = POST /reels-refresh). Pi uniquement. Non publie.
+# v83 - 2026-10-27 - safe-modify - LOGOS REELS : download_logos_reels() (Mode 20) telecharge UNIQUEMENT le dossier logos-reels du paquet GitHub (_themes/logos-reels : logos reels des consoles, base monde + r_us / r_eu / r_jp avec leurs index) dans le dossier de travail, via download_theme_logos(themes=[LOGOS_REELS_THEME]) : meme manifeste, meme marqueur _package.json, deja-a-jour non retelecharge. Non publie (branche dev/logos-reels-fw).
 # v82 - 2026-10-27 - safe-modify - check_for_updates() lit aussi la cle « pi » du manifeste (pi_latest : version du demon Raspberry Pi) ; _dmd_probe() annonce is_pi / platform (champ « platform » de /load : « rpi » ou « esp32 », annonce par le firmware 3.97 et le demon Pi 3.72 ; sinon boot_reason « raspberry-pi », valable pour tous les Pi existants) ; dmd_is_raspberry_pi() idem.
 #
 # v81 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI (ESP32 >= 3.95, Raspberry Pi >= 3.69) : default_image_raw565_bytes() (meme conversion que set_default_fallback_image) et send_default_image_to_dmd() : POST /prepare-upload (l'ESP32 peut redemarrer en mode config) puis POST /upload?dir=_defaults&kind=defimg ; firmware plus ancien -> « unsupported » sans rien envoyer (il rangerait le fichier comme un GIF). Le DMD ecrit un .tmp, verifie 8192 octets et remplace default.raw565.
@@ -4614,6 +4618,17 @@ def download_theme_logos(
     print(tr("theme_pkg_done")(done, len(planned) - len(bad_themes), lang.upper()))
     return done
 
+LOGOS_REELS_THEME = "logos-reels"      # v82 : dossier du paquet (carte SD/systems/_defaults/_themes/logos-reels), ne vient pas du hub (voir build_theme_package.py EXTRA_THEMES)
+
+
+def download_logos_reels(sd_dir: Path, progress_cb=None, listen_keyboard: bool = False, force: bool = False) -> int:
+    """Mode 20 : telecharge UNIQUEMENT le dossier des logos reels des consoles (logos-reels : base monde + r_us / r_eu / r_jp, avec leurs index)
+    dans <sd_dir>/systems/_defaults/_themes/logos-reels/, sans toucher aux autres themes. Meme manifeste, meme marqueur _package.json et memes
+    verifications que download_theme_logos() (qui fait le travail) : un dossier deja a jour n'est pas retelecharge sauf force=True.
+    Retourne le nombre de fichiers telecharges."""
+    return download_theme_logos(sd_dir, progress_cb=progress_cb, listen_keyboard=listen_keyboard, themes=[LOGOS_REELS_THEME], force=force)
+
+
 def fetch_theme_package_manifest(timeout: int = 20):
     """Manifeste du paquet de logos de themes publie sur GitHub (dict) ou None si injoignable."""
     import json
@@ -5176,7 +5191,7 @@ def _dmd_http(ip: str, path: str, method: str = "GET", timeout: float = 8.0) -> 
 def dmd_ota_start(ip: str, force: bool = False) -> bool:
     """Demande au DMD de se mettre a jour depuis GitHub (POST /ota/start). Il redemarre en mode mise a jour ; True si la demande est acceptee."""
     try:
-        # v83 : lang=<langue du toolkit> -> le firmware >= 3.99 la memorise (language=) et affiche « UPDATE » / « ACTUALIZAR » au boot de mise a jour ; ignore par les firmwares plus anciens
+        # v87 : lang=<langue du toolkit> -> le firmware >= 3.99 la memorise (language=) et affiche « UPDATE » / « ACTUALIZAR » au boot de mise a jour ; ignore par les firmwares plus anciens
         q = "lang=" + (CURRENT_LANG if CURRENT_LANG in ("fr", "en", "es") else "en")
         return "OK" in _dmd_http(ip, "/ota/start?" + ("force=1&" if force else "") + q, "POST", 10.0)
     except Exception:
@@ -5670,6 +5685,121 @@ def send_gif_folders_to_pi(ip: str, folders, progress_cb=None) -> list:
                 res["failed"].append((fp.name, detail))
         res["state"] = "ok" if res["sent"] == res["total"] else ("partial" if res["sent"] else "fail")
     return out
+
+
+REELS_MIN_PI = 374   # v84 : premier demon Raspberry Pi qui accepte POST /upload?kind=reels (3.74) -- un demon plus ancien rangerait les fichiers comme des GIF dans gifs/<dir>/ : jamais d'envoi dans ce cas
+
+
+def find_pi_dmd(known_ip=None, scan_timeout: float = 1.0):
+    """v84 : trouve un DMD **Raspberry Pi** sur le reseau. find_dmd() renvoie le PREMIER DMD trouve (souvent un ESP32 en 192.168.0.51) : ici on cherche
+    specifiquement un Pi -- IP memorisee, rbpidmd.local, puis balayage du /24 de chaque interface (hotes au port 80 ouvert + GET /load). -> dict de _dmd_probe() ou None. Jamais d'exception."""
+    from concurrent.futures import ThreadPoolExecutor
+    try:
+        tried = []
+        for ip in (known_ip, _resolve_mdns("rbpidmd.local")):
+            if ip and ip not in tried:
+                tried.append(ip)
+                r = _dmd_probe(ip, 6.0)
+                if r and r.get("is_pi"):
+                    return r
+        for timeout in (scan_timeout, scan_timeout * 2.5):
+            for prefix in _local_ipv4_prefixes():
+                hosts = [f"{prefix}.{i}" for i in range(1, 255) if f"{prefix}.{i}" not in tried]
+                with ThreadPoolExecutor(max_workers=64) as ex:
+                    opened = [h for h, ok in zip(hosts, ex.map(lambda h: _dmd_port_open(h, timeout), hosts)) if ok]
+                for h in opened:
+                    tried.append(h)
+                    r = _dmd_probe(h, 5.0)
+                    if r and r.get("is_pi"):
+                        return r
+    except Exception:
+        pass
+    return None
+
+
+def logos_reels_files(src) -> list:
+    """v84 : fichiers du dossier logos-reels a envoyer au Pi : [(sous-dossier "base" | "r_us" | "r_eu" | "r_jp", chemin)]. Les .raw565 d'abord, _index.bin en DERNIER de chaque
+    dossier (un index envoye avant ses logos masquerait ceux qui ne sont pas encore la)."""
+    p = Path(src)
+    out = []
+    for sub, d in (("base", p), ("r_us", p / "r_us"), ("r_eu", p / "r_eu"), ("r_jp", p / "r_jp")):
+        if not d.is_dir():
+            continue
+        fs = [x for x in d.iterdir() if x.is_file() and (x.suffix.lower() == ".raw565" or x.name in ("_index.bin", "LISEZMOI.txt"))]
+        fs.sort(key=lambda x: (x.name == "_index.bin", x.name.lower()))
+        out += [(sub, x) for x in fs]
+    return out
+
+
+def pi_send_reels_file(ip: str, sub: str, path, timeout: float = 60.0) -> tuple:
+    """v84 : envoie UN fichier de logos reels (POST /upload?dir=<base|r_us|r_eu|r_jp>&kind=reels). Le demon ecrit un .tmp puis renomme (jamais de logo tronque). -> (ok, detail). Une reprise."""
+    import json
+    import urllib.parse
+    import urllib.request
+    p = Path(path)
+    try:
+        data = p.read_bytes()
+    except OSError as e:
+        return False, f"lecture impossible : {e}"
+    body, ctype = _multipart_file_utf8("file", p.name, data)
+    last = "echec"
+    for _ in (1, 2):
+        try:
+            req = urllib.request.Request(f"http://{ip}/upload?kind=reels&dir=" + urllib.parse.quote(sub), data=body, method="POST",
+                                         headers={"Content-Type": ctype, "User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                ans = json.loads(resp.read(20000).decode("utf-8", "replace"))
+            files = ans.get("files") or []
+            if files and files[0].get("ok"):
+                return True, "ok"
+            last = str((files[0].get("err") if files else "") or "reponse vide")
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+    return False, last
+
+
+def send_logos_reels_to_pi(ip: str, src_dir, progress_cb=None) -> dict:
+    """v84 : envoie le dossier logos-reels (base + r_us / r_eu / r_jp avec leurs index) a un DMD **Raspberry Pi** par Wi-Fi, sans sortir sa carte SD (Pi uniquement : l'ESP32 garde la copie sur carte SD).
+    Refuse ("unsupported") si l'appareil n'est pas un Pi ou si le demon est < 3.74 (il rangerait les fichiers comme des GIF). Un fichier qui echoue n'arrete pas les suivants (sauf si le Pi ne repond plus) ;
+    en fin d'envoi POST /reels-refresh : le demon recharge les index et redessine le logo a l'ecran. progress_cb(idx, total, "<sous-dossier>/<fichier>") facultatif.
+    -> {"state": "ok"|"partial"|"fail"|"unsupported"|"empty", "sent": int, "total": int, "failed": [(fichier, detail)], "detail": str}."""
+    res = {"state": "fail", "sent": 0, "total": 0, "failed": [], "detail": ""}
+    probe = _dmd_probe(ip, 8.0)
+    if not probe:
+        res["detail"] = "DMD injoignable"
+        return res
+    if not probe.get("is_pi"):
+        res.update(state="unsupported", detail="cet appareil n'est pas un Raspberry Pi (ESP32 : copiez le dossier sur la carte SD)")
+        return res
+    if fw_version_num(probe.get("version")) < REELS_MIN_PI:
+        res.update(state="unsupported", detail=f"demon Raspberry Pi {probe.get('version') or '?'} (>= {REELS_MIN_PI // 100}.{REELS_MIN_PI % 100:02d} requis : Mode 17)")
+        return res
+    files = logos_reels_files(src_dir)
+    res["total"] = len(files)
+    if not files:
+        res.update(state="empty", detail="aucun fichier a envoyer (dossier logos-reels absent ou vide)")
+        return res
+    dead = 0
+    for i, (sub, fp) in enumerate(files, 1):
+        if progress_cb:
+            progress_cb(i, len(files), f"{sub}/{fp.name}")
+        ok, detail = pi_send_reels_file(ip, sub, fp)
+        if ok:
+            res["sent"] += 1
+            dead = 0
+        else:
+            res["failed"].append((f"{sub}/{fp.name}", detail))
+            dead = dead + 1 if ("timed out" in detail or "refused" in detail or "unreachable" in detail.lower()) else 0
+            if dead >= 3:   # le Pi ne repond plus : inutile d'insister
+                res["detail"] = "le Pi ne repond plus"
+                break
+    if res["sent"]:
+        try:
+            _dmd_http(ip, "/reels-refresh", "POST", 20.0)
+        except Exception as e:
+            res["detail"] = (res["detail"] + " ; " if res["detail"] else "") + f"rechargement non confirme ({type(e).__name__})"
+    res["state"] = "ok" if res["sent"] == res["total"] else ("partial" if res["sent"] else "fail")
+    return res
 
 
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:

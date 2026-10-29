@@ -5,6 +5,7 @@
 // ============================================
 // Version actuelle : v105
 //
+// v110 — 2026-10-27 — safe-modify — Section « Theme Recalbox » : « Logos reels des consoles » (feat_reels_mode : desactive / tous les themes / seulement les themes coches) + liste a cocher construite a partir des themes installes sur la SD (GET /reels_installed) et des themes deja annonces par la Recalbox (reels_seen), case « Cocher automatiquement les nouveaux themes » (reels_auto_new), aide FR/EN/ES. /load, /save (liste assainie, effet immediat), config.ini (feat_reels_mode, reels_auto_new, reels_themes, reels_seen) et brouillon de page. Firmware v398.
 // v109 — 2026-10-13 — safe-modify — Page Widgets : couleurs d'ambiance = pastilles + boutons AUTO (tirage lisible) / RAZ (couleurs d'origine) SOUS la liste des styles ; liste deroulante des themes de citations sous les boutons Apercu + Citations, a leur largeur (firmware v314).
 // v108 — 2026-10-13 — safe-modify — Page Widgets : tailles de boutons / champs HOMOGENES (classes wrow, wsel, wnum, wact, wb : hauteur 34 px), Meteo au-dessus d'Ambiance, sections (separateurs apres Meteo et apres Ambiance), ligne de COULEURS alignee sous les champs de selection et proposee pour tous les styles d'ambiance concernes (plasma, pluie, etoiles, vie, liquide, sable 2, lava lamp) ; cles deco_amb_ca_n / deco_amb_cb_n (firmware v311).
 // v107 — 2026-10-13 — safe-modify — Boutons « Enreg. & Redemarrer » retires des pages qui n'ont pas besoin de redemarrage (Horloge : appliquee en direct ; Medias : envois sans redemarrage), conserves sur Affichage, Playlist, Wi-Fi, Bouton (broche) et Accueil ; envoi /upload kind=qbg (fonds d'image des citations) (firmware v304).
@@ -972,6 +973,10 @@ extern bool   featThemeFollow;        // v234, RecalBox_DMD.ino
 extern bool   featLangPriority;       // v247, RecalBox_DMD.ino
 extern void   themeApplyWanted();     // v234, RecalBox_DMD.ino (applique le theme voulu selon featThemeFollow)
 extern String g_themeWanted, g_themeLangWanted, g_themeRegionWanted;   // v239, RecalBox_DMD.ino (derniers theme / langue / region recus, memorises dans config.ini)
+extern int    g_reelsMode;            // v398, RecalBox_DMD.ino (logos reels : 0 off / 1 tous / 2 coches)
+extern bool   g_reelsAutoNew;         // v398
+extern String g_reelsChecked, g_reelsSeen;   // v398 (listes ",a,b,")
+static String reelsSanitizeList(const String &raw);   // v398, definie plus bas (avant handleDmdLeave)
 extern void   broadcastFeatureStatus(); // v110, RecalBox_DMD.ino
 extern String playlistName;
 extern bool   playlistRandom;
@@ -1082,7 +1087,7 @@ extern String nativeStatusJson();   // v79 -- vpinball_dmd.h
 extern void webDmdResume();
 extern void webDmdSetMainMsg(const String &msg);
 extern void clearFirstBoot();
-extern String g_sdOpSubMsg;
+extern String g_sdOpSubMsg; extern String g_sdOpPersistentSubMsg; extern uint16_t g_sdOpPersistentSubMsgColor;   // v399 : message « de fond » (adresse de la page) vers lequel revient le message transitoire
 extern bool   g_sdOpInProgress;
 
 static WebServer *webServer = nullptr;
@@ -1460,7 +1465,7 @@ function startOta(){
   var b=document.getElementById('otaBtn'),st=document.getElementById('otaState');
   if(!b||_otaBusy)return;
   _otaBusy=true;b.disabled=true;st.textContent=tr('ota_running');otaPop(true);
-  fetch('/ota/start',{method:'POST'}).catch(function(){});
+  fetch('/ota/start?lang='+encodeURIComponent(currentLang),{method:'POST'}).catch(function(){});
   var t0=Date.now();
   function done(txt){_otaBusy=false;otaPop(false);st.textContent=txt;}
   function poll(){
@@ -1636,6 +1641,12 @@ body{position:relative}
 <div class="desc" data-i18n="desc_theme">Logos syst&egrave;me du th&egrave;me choisi dans Recalbox. Coch&eacute; (par d&eacute;faut) : le DMD affiche les logos de ce th&egrave;me pr&eacute;sents sur la carte SD. D&eacute;coch&eacute; : toujours les logos par d&eacute;faut.</div>
 <div class="row"><label data-i18n="lbl_theme_follow">Suivre le th&egrave;me Recalbox</label><span class="featinfo" onmouseenter="showFeatInfo('theme_follow')" onmouseleave="closeFeatInfo()">?</span><input id="feat_theme_follow" type="checkbox"></div>
 <div class="row"><label data-i18n="lbl_lang_priority">Langue prioritaire (th&egrave;me sans variante)</label><span class="featinfo" onmouseenter="showFeatInfo('lang_priority')" onmouseleave="closeFeatInfo()">?</span><input id="feat_lang_priority" type="checkbox"></div>
+<div class="row"><label data-i18n="lbl_reels_mode">Logos r&eacute;els des consoles</label><span class="featinfo" onmouseenter="showFeatInfo('reels')" onmouseleave="closeFeatInfo()">?</span><select id="feat_reels_mode" onchange="reelsToggle()"><option value="0" data-i18n="opt_reels_off">D&eacute;sactiv&eacute;</option><option value="1" data-i18n="opt_reels_all">Tous les th&egrave;mes</option><option value="2" data-i18n="opt_reels_sel">Seulement les th&egrave;mes coch&eacute;s</option></select></div>
+<div id="reelsBox" style="display:none">
+<div class="row"><label data-i18n="lbl_reels_auto">Cocher automatiquement les nouveaux th&egrave;mes</label><input id="reels_auto_new" type="checkbox"></div>
+<div class="desc" data-i18n="reels_hint">Th&egrave;mes concern&eacute;s :</div>
+<div id="reelsList" class="desc"></div>
+</div>
 </div>
 <div id="featInfoBackdrop" class="help-backdrop">
 <div class="help-box" onmouseenter="cancelCloseFeatInfo()" onmouseleave="closeFeatInfo()">
@@ -1663,6 +1674,7 @@ const HELP_I18N=window.CFG_HELP;
 const FEAT_INFO_I18N={
 fr:{
   demo_follow:{t:'Veille : demo de jeux',b:'Quand la Recalbox est en veille "demo de jeux" (lance des jeux au hasard).\n\nCoche (par defaut) : le DMD affiche le logo/marquee du jeu lance en demo, et change a chaque nouveau jeu.\nDecoche : le DMD reste sur la playlist (avec widgets et horloge selon vos reglages), comme pendant les autres veilles (bouncing, etc.), sans suivre les jeux de la demo.'},
+  reels:{t:'Logos reels des consoles',b:'Remplace les logos de region et de base du theme par les vrais logos des consoles (logos monde + variantes USA / Europe / Japon selon la region de la Recalbox), telecharges par le Mode 1 du toolkit (theme logos-reels). La variante de langue du theme garde la priorite. Les logos absents du set (genres, favoris...) restent ceux du theme. Mode Seulement les themes coches : cochez les themes concernes ; la liste regroupe les themes installes sur la SD et ceux deja annonces par la Recalbox.'},
   lang_priority:{t:'Langue prioritaire (theme sans variante)',b:'Decoche (par defaut) : le DMD affiche ce que la Recalbox affiche : logo du theme pour votre langue, puis pour votre region, puis logo de base du theme (souvent en anglais). L image par defaut traduite ne sert que si le theme n a aucun logo pour ce systeme.\n\nCoche : si le theme n a pas de variante pour la langue de la Recalbox, le DMD prefere l image par defaut traduite (dossier systems/_defaults/fr ou es, installe par le Mode 2 du toolkit) au logo de base du theme. Le DMD peut alors differer de l ecran de la Recalbox. Une variante de langue fournie par le theme reste toujours prioritaire. S applique au prochain changement de systeme.'},
   theme_follow:{t:'Suivi du theme Recalbox',b:'Coche (par defaut) : quand la Recalbox annonce son theme, le DMD affiche les logos systeme de ce theme presents sur la carte SD (dossier systems/_defaults/_themes). Un logo absent retombe sur le logo par defaut.\n\nDecoche : le DMD ignore le theme et affiche toujours les logos par defaut. Le theme annonce par la Recalbox est conserve et s applique des que la case est recochee.'},
   clip_follow:{t:'Veille : clips video de jeux',b:'Quand la Recalbox est en veille "clips video de jeux" (lit des extraits video pre-enregistres).\n\nCoche (par defaut) : le DMD affiche le logo/marquee du jeu du clip en cours.\nDecoche : le DMD reste sur la playlist (avec widgets et horloge selon vos reglages), comme pendant les autres veilles (bouncing, etc.).'},
@@ -1676,6 +1688,7 @@ fr:{
 },
 en:{
   demo_follow:{t:'Sleep: game demos',b:'When the Recalbox is in the "game demo" sleep mode (launches random games).\n\nChecked (default): the DMD shows the logo/marquee of the game launched in the demo, and changes with each new game.\nUnchecked: the DMD stays on the playlist (with widgets and clock per your settings), like during the other sleep modes (bouncing, etc.), without following the demo games.'},
+  reels:{t:'Real console logos',b:'Replaces the theme region and base logos with the real console logos (world logos + USA / Europe / Japan variants following the Recalbox region), downloaded by toolkit Mode 1 (logos-reels theme). The theme language variant keeps priority. Logos missing from the set (genres, favorites...) stay the theme ones. Only checked themes mode: tick the themes concerned; the list gathers the themes installed on the SD and those already announced by the Recalbox.'},
   lang_priority:{t:'Language first (theme without variant)',b:'Unchecked (default): the DMD shows what the Recalbox shows: the theme logo for your language, then for your region, then the theme base logo (often English). The translated default image is only used when the theme has no logo at all for that system.\n\nChecked: when the theme has no variant for the Recalbox language, the DMD prefers the translated default image (systems/_defaults/fr or es folder, installed by the toolkit Mode 2) over the theme base logo. The DMD may then differ from the Recalbox screen. A language variant provided by the theme always wins. Applies at the next system change.'},
   theme_follow:{t:'Following the Recalbox theme',b:'Checked (default): when the Recalbox announces its theme, the DMD shows the system logos of that theme found on the SD card (systems/_defaults/_themes folder). A missing logo falls back to the default logo.\n\nUnchecked: the DMD ignores the theme and always shows the default logos. The theme announced by the Recalbox is remembered and applied as soon as the box is ticked again.'},
   clip_follow:{t:'Sleep: game video clips',b:'When the Recalbox is in the "game video clips" sleep mode (plays pre-recorded video excerpts).\n\nChecked (default): the DMD shows the logo/marquee of the game in the current clip.\nUnchecked: the DMD stays on the playlist (with widgets and clock per your settings), like during the other sleep modes (bouncing, etc.).'},
@@ -1689,6 +1702,7 @@ en:{
 },
 es:{
   demo_follow:{t:'Reposo: demos de juegos',b:'Cuando Recalbox esta en reposo "demo de juegos" (lanza juegos al azar).\n\nMarcado (por defecto): el DMD muestra el logo/marquee del juego lanzado en la demo, y cambia con cada juego nuevo.\nDesmarcado: el DMD se queda en la playlist (con widgets y reloj segun tus ajustes), como en los demas reposos (bouncing, etc.), sin seguir los juegos de la demo.'},
+  reels:{t:'Logos reales de consolas',b:'Sustituye los logos de region y base del tema por los logos reales de las consolas (logos mundo + variantes EE.UU. / Europa / Japon segun la region de Recalbox), descargados por el Modo 1 del toolkit (tema logos-reels). La variante de idioma del tema conserva la prioridad. Los logos ausentes del set (generos, favoritos...) siguen siendo los del tema. Modo Solo los temas marcados: marque los temas afectados; la lista reune los temas instalados en la SD y los ya anunciados por Recalbox.'},
   lang_priority:{t:'Idioma prioritario (tema sin variante)',b:'Desmarcado (por defecto): el DMD muestra lo que muestra Recalbox: logo del tema para su idioma, luego para su region, luego logo base del tema (a menudo en ingles). La imagen por defecto traducida solo se usa si el tema no tiene ningun logo para ese sistema.\n\nMarcado: si el tema no tiene variante para el idioma de Recalbox, el DMD prefiere la imagen por defecto traducida (carpeta systems/_defaults/fr o es, instalada por el Modo 2 del toolkit) al logo base del tema. El DMD puede entonces diferir de la pantalla de Recalbox. Una variante de idioma del propio tema siempre tiene prioridad. Se aplica en el proximo cambio de sistema.'},
   theme_follow:{t:'Seguir el tema de Recalbox',b:'Marcado (por defecto): cuando Recalbox anuncia su tema, el DMD muestra los logos de sistema de ese tema presentes en la tarjeta SD (carpeta systems/_defaults/_themes). Un logo ausente vuelve al logo por defecto.\n\nDesmarcado: el DMD ignora el tema y muestra siempre los logos por defecto. El tema anunciado por Recalbox se conserva y se aplica en cuanto se vuelve a marcar.'},
   clip_follow:{t:'Reposo: clips de video de juegos',b:'Cuando Recalbox esta en reposo "clips de video de juegos" (reproduce extractos de video pregrabados).\n\nMarcado (por defecto): el DMD muestra el logo/marquee del juego del clip en curso.\nDesmarcado: el DMD se queda en la playlist (con widgets y reloj segun tus ajustes), como en los demas reposos (bouncing, etc.).'},
@@ -1754,9 +1768,9 @@ function updateDwellSecondsLabel(v){
   el.textContent=v+'s';
 }
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Affichage',h1:'Affichage',sec_veille:'&#x1F4A4; Veille Recalbox',desc_veille:'Que montrer sur le DMD pendant les veilles « jeu » de la Recalbox. Coché : le logo du jeu affiché en veille est suivi. Décoché : playlist + widgets/horloge (selon vos réglages), comme pendant les autres veilles (bouncing...).',lbl_demo_follow:'Démo de jeux',lbl_clip_follow:'Clips vidéo de jeux',sec_theme:'&#x1F3A8; Thème Recalbox',desc_theme:'Logos système du thème choisi dans Recalbox. Coché (par défaut) : le DMD affiche les logos de ce thème présents sur la carte SD. Décoché : toujours les logos par défaut.',lbl_theme_follow:'Suivre le thème Recalbox',lbl_lang_priority:'Langue prioritaire (thème sans variante)',sec_features:'&#x1F3C6; Hi-score / Infos / RetroAchievements',desc_features:'Choisissez ce qui s\'affiche sur le DMD, et dans quel contexte. C\'est la Recalbox qui décide quand envoyer -- ces cases ne font qu\'autoriser ou non chaque type de contenu.',lbl_feat_hiscore:'Hi-score',lbl_feat_info:'Infos jeu',lbl_feat_description:'Description',lbl_feat_ra:'RetroAchievements',lbl_col_ingame:'En jeu',lbl_col_browse:'Navigation',lbl_repeat_cycles:'Répétition en jeu',lbl_repeat_browse_cycles:'Répétition en navigation',lbl_dwell_seconds:'Délai d\'immobilité (navigation)',lbl_repeat_never:'Jamais',lbl_repeat_every:'toutes les {0} cycles',msg_confirm_reboot:'Redémarrer l\'ESP32 ?',msg_rebooting:'Redémarrage...',...HELP_I18N.fr},
-en:{title:'RecalBox DMD - Display',h1:'Display',sec_veille:'&#x1F4A4; Recalbox sleep',desc_veille:'What to show on the DMD during the Recalbox \'game\' sleep modes. Checked: the logo of the game shown during sleep is followed. Unchecked: playlist + widgets/clock (per your settings), like during the other sleep modes (bouncing...).',lbl_demo_follow:'Game demos',lbl_clip_follow:'Game video clips',sec_theme:'&#x1F3A8; Recalbox theme',desc_theme:'System logos of the theme selected in Recalbox. Checked (default): the DMD shows the logos of that theme found on the SD card. Unchecked: always the default logos.',lbl_theme_follow:'Follow the Recalbox theme',lbl_lang_priority:'Language first (theme without variant)',sec_features:'&#x1F3C6; Hi-score / Info / RetroAchievements',desc_features:'Choose what shows on the DMD, and in which context. The Recalbox decides when to send it -- these checkboxes just allow or block each content type.',lbl_feat_hiscore:'Hi-score',lbl_feat_info:'Game info',lbl_feat_description:'Description',lbl_feat_ra:'RetroAchievements',lbl_col_ingame:'In-game',lbl_col_browse:'Browsing',lbl_repeat_cycles:'In-game repeat',lbl_repeat_browse_cycles:'Browse repeat',lbl_dwell_seconds:'Dwell delay (browsing)',lbl_repeat_never:'Never',lbl_repeat_every:'every {0} cycles',msg_confirm_reboot:'Reboot the ESP32?',msg_rebooting:'Rebooting...',...HELP_I18N.en},
-es:{title:'RecalBox DMD - Pantalla',h1:'Pantalla',sec_veille:'&#x1F4A4; Reposo de Recalbox',desc_veille:'Qué mostrar en el DMD durante los reposos « juego » de Recalbox. Marcado: se sigue el logo del juego mostrado en reposo. Desmarcado: playlist + widgets/reloj (según tus ajustes), como en los demás reposos (bouncing...).',lbl_demo_follow:'Demos de juegos',lbl_clip_follow:'Clips de vídeo de juegos',sec_theme:'&#x1F3A8; Tema de Recalbox',desc_theme:'Logos de sistema del tema elegido en Recalbox. Marcado (por defecto): el DMD muestra los logos de ese tema presentes en la tarjeta SD. Desmarcado: siempre los logos por defecto.',lbl_theme_follow:'Seguir el tema de Recalbox',lbl_lang_priority:'Idioma prioritario (tema sin variante)',sec_features:'&#x1F3C6; Hi-score / Info / RetroAchievements',desc_features:'Elija qué se muestra en el DMD, y en qué contexto. Recalbox decide cuándo enviarlo -- estas casillas solo permiten o bloquean cada tipo de contenido.',lbl_feat_hiscore:'Hi-score',lbl_feat_info:'Info del juego',lbl_feat_description:'Descripción',lbl_feat_ra:'RetroAchievements',lbl_col_ingame:'En juego',lbl_col_browse:'Navegación',lbl_repeat_cycles:'Repetición en juego',lbl_repeat_browse_cycles:'Repetición en navegación',lbl_dwell_seconds:'Retardo de inmovilidad (navegación)',lbl_repeat_never:'Nunca',lbl_repeat_every:'cada {0} ciclos',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',...HELP_I18N.es}
+fr:{title:'RecalBox DMD - Affichage',h1:'Affichage',sec_veille:'&#x1F4A4; Veille Recalbox',desc_veille:'Que montrer sur le DMD pendant les veilles « jeu » de la Recalbox. Coché : le logo du jeu affiché en veille est suivi. Décoché : playlist + widgets/horloge (selon vos réglages), comme pendant les autres veilles (bouncing...).',lbl_demo_follow:'Démo de jeux',lbl_clip_follow:'Clips vidéo de jeux',sec_theme:'&#x1F3A8; Thème Recalbox',desc_theme:'Logos système du thème choisi dans Recalbox. Coché (par défaut) : le DMD affiche les logos de ce thème présents sur la carte SD. Décoché : toujours les logos par défaut.',lbl_theme_follow:'Suivre le thème Recalbox',lbl_reels_mode:'Logos réels des consoles',opt_reels_off:'Désactivé',opt_reels_all:'Tous les thèmes',opt_reels_sel:'Seulement les thèmes cochés',lbl_reels_auto:'Cocher automatiquement les nouveaux thèmes',reels_hint:'Thèmes concernés (installés sur la SD ou déjà annoncés par la Recalbox) :',reels_none:'Aucun thème connu pour le moment : sélectionnez un thème dans Recalbox.',lbl_lang_priority:'Langue prioritaire (thème sans variante)',sec_features:'&#x1F3C6; Hi-score / Infos / RetroAchievements',desc_features:'Choisissez ce qui s\'affiche sur le DMD, et dans quel contexte. C\'est la Recalbox qui décide quand envoyer -- ces cases ne font qu\'autoriser ou non chaque type de contenu.',lbl_feat_hiscore:'Hi-score',lbl_feat_info:'Infos jeu',lbl_feat_description:'Description',lbl_feat_ra:'RetroAchievements',lbl_col_ingame:'En jeu',lbl_col_browse:'Navigation',lbl_repeat_cycles:'Répétition en jeu',lbl_repeat_browse_cycles:'Répétition en navigation',lbl_dwell_seconds:'Délai d\'immobilité (navigation)',lbl_repeat_never:'Jamais',lbl_repeat_every:'toutes les {0} cycles',msg_confirm_reboot:'Redémarrer l\'ESP32 ?',msg_rebooting:'Redémarrage...',...HELP_I18N.fr},
+en:{title:'RecalBox DMD - Display',h1:'Display',sec_veille:'&#x1F4A4; Recalbox sleep',desc_veille:'What to show on the DMD during the Recalbox \'game\' sleep modes. Checked: the logo of the game shown during sleep is followed. Unchecked: playlist + widgets/clock (per your settings), like during the other sleep modes (bouncing...).',lbl_demo_follow:'Game demos',lbl_clip_follow:'Game video clips',sec_theme:'&#x1F3A8; Recalbox theme',desc_theme:'System logos of the theme selected in Recalbox. Checked (default): the DMD shows the logos of that theme found on the SD card. Unchecked: always the default logos.',lbl_theme_follow:'Follow the Recalbox theme',lbl_reels_mode:'Real console logos',opt_reels_off:'Disabled',opt_reels_all:'All themes',opt_reels_sel:'Only checked themes',lbl_reels_auto:'Tick new themes automatically',reels_hint:'Themes concerned (installed on the SD or already announced by the Recalbox):',reels_none:'No known theme yet: select a theme in Recalbox.',lbl_lang_priority:'Language first (theme without variant)',sec_features:'&#x1F3C6; Hi-score / Info / RetroAchievements',desc_features:'Choose what shows on the DMD, and in which context. The Recalbox decides when to send it -- these checkboxes just allow or block each content type.',lbl_feat_hiscore:'Hi-score',lbl_feat_info:'Game info',lbl_feat_description:'Description',lbl_feat_ra:'RetroAchievements',lbl_col_ingame:'In-game',lbl_col_browse:'Browsing',lbl_repeat_cycles:'In-game repeat',lbl_repeat_browse_cycles:'Browse repeat',lbl_dwell_seconds:'Dwell delay (browsing)',lbl_repeat_never:'Never',lbl_repeat_every:'every {0} cycles',msg_confirm_reboot:'Reboot the ESP32?',msg_rebooting:'Rebooting...',...HELP_I18N.en},
+es:{title:'RecalBox DMD - Pantalla',h1:'Pantalla',sec_veille:'&#x1F4A4; Reposo de Recalbox',desc_veille:'Qué mostrar en el DMD durante los reposos « juego » de Recalbox. Marcado: se sigue el logo del juego mostrado en reposo. Desmarcado: playlist + widgets/reloj (según tus ajustes), como en los demás reposos (bouncing...).',lbl_demo_follow:'Demos de juegos',lbl_clip_follow:'Clips de vídeo de juegos',sec_theme:'&#x1F3A8; Tema de Recalbox',desc_theme:'Logos de sistema del tema elegido en Recalbox. Marcado (por defecto): el DMD muestra los logos de ese tema presentes en la tarjeta SD. Desmarcado: siempre los logos por defecto.',lbl_theme_follow:'Seguir el tema de Recalbox',lbl_reels_mode:'Logos reales de consolas',opt_reels_off:'Desactivado',opt_reels_all:'Todos los temas',opt_reels_sel:'Solo los temas marcados',lbl_reels_auto:'Marcar automáticamente los temas nuevos',reels_hint:'Temas afectados (instalados en la SD o ya anunciados por Recalbox):',reels_none:'Ningún tema conocido por ahora: seleccione un tema en Recalbox.',lbl_lang_priority:'Idioma prioritario (tema sin variante)',sec_features:'&#x1F3C6; Hi-score / Info / RetroAchievements',desc_features:'Elija qué se muestra en el DMD, y en qué contexto. Recalbox decide cuándo enviarlo -- estas casillas solo permiten o bloquean cada tipo de contenido.',lbl_feat_hiscore:'Hi-score',lbl_feat_info:'Info del juego',lbl_feat_description:'Descripción',lbl_feat_ra:'RetroAchievements',lbl_col_ingame:'En juego',lbl_col_browse:'Navegación',lbl_repeat_cycles:'Repetición en juego',lbl_repeat_browse_cycles:'Repetición en navegación',lbl_dwell_seconds:'Retardo de inmovilidad (navegación)',lbl_repeat_never:'Nunca',lbl_repeat_every:'cada {0} ciclos',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',...HELP_I18N.es}
 };
 let currentLang='fr';
 // Overlay "Chargement en cours..." (2026-08-05, demande utilisateur :
@@ -1820,12 +1834,16 @@ function showMsg(txt,ok){const el=document.getElementById('msg');el.textContent=
 // ce qui annulait la reprise a peine effectuee (ecran fige juste apres
 // "DMD repris", confirme en test reel).
 function showMsgLocal(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);}
-function serialize(){return new URLSearchParams({feat_hiscore_ingame:document.getElementById('feat_hiscore_ingame').checked?'1':'0',feat_hiscore_browse:document.getElementById('feat_hiscore_browse').checked?'1':'0',feat_info_ingame:document.getElementById('feat_info_ingame').checked?'1':'0',feat_info_browse:document.getElementById('feat_info_browse').checked?'1':'0',feat_description_ingame:document.getElementById('feat_description_ingame').checked?'1':'0',feat_description_browse:document.getElementById('feat_description_browse').checked?'1':'0',feat_ra_ingame:document.getElementById('feat_ra_ingame').checked?'1':'0',feat_ra_browse:document.getElementById('feat_ra_browse').checked?'1':'0',feat_repeat_cycles:document.getElementById('feat_repeat_cycles').value,feat_repeat_browse_cycles:document.getElementById('feat_repeat_browse_cycles').value,feat_dwell_seconds:document.getElementById('feat_dwell_seconds').value,feat_demo_follow:document.getElementById('feat_demo_follow').checked?'1':'0',feat_clip_follow:document.getElementById('feat_clip_follow').checked?'1':'0',feat_theme_follow:document.getElementById('feat_theme_follow').checked?'1':'0',feat_lang_priority:document.getElementById('feat_lang_priority').checked?'1':'0'});}
+function serialize(){return new URLSearchParams({feat_hiscore_ingame:document.getElementById('feat_hiscore_ingame').checked?'1':'0',feat_hiscore_browse:document.getElementById('feat_hiscore_browse').checked?'1':'0',feat_info_ingame:document.getElementById('feat_info_ingame').checked?'1':'0',feat_info_browse:document.getElementById('feat_info_browse').checked?'1':'0',feat_description_ingame:document.getElementById('feat_description_ingame').checked?'1':'0',feat_description_browse:document.getElementById('feat_description_browse').checked?'1':'0',feat_ra_ingame:document.getElementById('feat_ra_ingame').checked?'1':'0',feat_ra_browse:document.getElementById('feat_ra_browse').checked?'1':'0',feat_repeat_cycles:document.getElementById('feat_repeat_cycles').value,feat_repeat_browse_cycles:document.getElementById('feat_repeat_browse_cycles').value,feat_dwell_seconds:document.getElementById('feat_dwell_seconds').value,feat_demo_follow:document.getElementById('feat_demo_follow').checked?'1':'0',feat_clip_follow:document.getElementById('feat_clip_follow').checked?'1':'0',feat_theme_follow:document.getElementById('feat_theme_follow').checked?'1':'0',feat_lang_priority:document.getElementById('feat_lang_priority').checked?'1':'0',feat_reels_mode:document.getElementById('feat_reels_mode').value,reels_auto_new:document.getElementById('reels_auto_new').checked?'1':'0',...(window._reels?{reels_themes:reelsCsv()}:{})});}
+// v398 -- logos reels : liste des themes a cocher = themes installes sur la SD (/reels_installed) + themes deja annonces par la Recalbox (reels_seen) + deja coches. Aucune liste a maintenir.
+function reelsCsv(){const c=(window._reels&&window._reels.checked)||[];return c.length?(','+c.join(',')+','):'';}
+function reelsToggle(){document.getElementById('reelsBox').style.display=document.getElementById('feat_reels_mode').value==='2'?'block':'none';}
+function reelsRender(){const R=window._reels;if(!R)return;const all=Array.from(new Set(R.installed.concat(R.seen,R.checked))).sort((a,b)=>a.toLowerCase()<b.toLowerCase()?-1:1);const box=document.getElementById('reelsList');box.innerHTML='';if(!all.length){box.textContent=tr('reels_none');return;}all.forEach(n=>{const l=document.createElement('label');l.style.display='block';const c=document.createElement('input');c.type='checkbox';c.checked=R.checked.indexOf(n)>=0;c.onchange=function(){const i=R.checked.indexOf(n);if(c.checked&&i<0)R.checked.push(n);if(!c.checked&&i>=0)R.checked.splice(i,1);};l.appendChild(c);l.appendChild(document.createTextNode(' '+n));box.appendChild(l);});}
 // Brouillon localStorage (2026-08-05, correctif "reglages perdus si on
 // change de page"). Luminosite / demarrage silencieux / mode pinball ne
 // sont plus sur cette page : deplaces vers la page d'accueil (menu).
 const DRAFT_KEY='dmd_draft_basic';
-const DRAFT_FIELDS=['feat_demo_follow','feat_clip_follow','feat_theme_follow','feat_lang_priority','feat_hiscore_ingame','feat_hiscore_browse','feat_info_ingame','feat_info_browse','feat_description_ingame','feat_description_browse','feat_ra_ingame','feat_ra_browse','feat_repeat_cycles','feat_repeat_browse_cycles','feat_dwell_seconds'];
+const DRAFT_FIELDS=['feat_reels_mode','reels_auto_new','feat_demo_follow','feat_clip_follow','feat_theme_follow','feat_lang_priority','feat_hiscore_ingame','feat_hiscore_browse','feat_info_ingame','feat_info_browse','feat_description_ingame','feat_description_browse','feat_ra_ingame','feat_ra_browse','feat_repeat_cycles','feat_repeat_browse_cycles','feat_dwell_seconds'];
 function loadDraft(){try{const raw=localStorage.getItem(DRAFT_KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}
 function saveDraft(){const o={};DRAFT_FIELDS.forEach(id=>{const el=document.getElementById(id);if(!el)return;o[id]=(el.type==='checkbox')?el.checked:el.value;});localStorage.setItem(DRAFT_KEY,JSON.stringify(o));}
 function clearDraft(){localStorage.removeItem(DRAFT_KEY);}
@@ -1875,6 +1893,11 @@ function loadConfig(){const draft=loadDraft();return fetchLoadRetry().then(d=>{
   document.getElementById('feat_clip_follow').checked=g('feat_clip_follow',d.feat_clip_follow!=='0');
   document.getElementById('feat_theme_follow').checked=g('feat_theme_follow',d.feat_theme_follow!=='0');
   document.getElementById('feat_lang_priority').checked=g('feat_lang_priority',d.feat_lang_priority==='1');
+  document.getElementById('feat_reels_mode').value=g('feat_reels_mode',d.feat_reels_mode||'0');
+  document.getElementById('reels_auto_new').checked=g('reels_auto_new',d.reels_auto_new==='1');
+  window._reels={checked:(d.reels_themes||'').split(',').filter(Boolean),seen:(d.reels_seen||'').split(',').filter(Boolean),installed:[]};
+  reelsToggle();reelsRender();
+  fetchTimeout('/reels_installed',{},15000).then(r=>r.json()).then(a=>{window._reels.installed=a;reelsRender();}).catch(()=>{});
   document.getElementById('feat_hiscore_ingame').checked=g('feat_hiscore_ingame',d.feat_hiscore_ingame==='1');
   document.getElementById('feat_hiscore_browse').checked=g('feat_hiscore_browse',d.feat_hiscore_browse==='1');
   document.getElementById('feat_info_ingame').checked=g('feat_info_ingame',d.feat_info_ingame==='1');
@@ -4807,6 +4830,10 @@ static void handleWebConfigLoad()
   json += ",\"feat_clip_follow\":\"" + String(featClipFollow ? '1' : '0') + "\"";
   json += ",\"feat_theme_follow\":\"" + String(featThemeFollow ? '1' : '0') + "\"";
   json += ",\"feat_lang_priority\":\"" + String(featLangPriority ? '1' : '0') + "\"";   // v73
+  json += ",\"feat_reels_mode\":\"" + String(g_reelsMode) + "\"";   // v398 : logos reels (0 / 1 / 2)
+  json += ",\"reels_auto_new\":\"" + String(g_reelsAutoNew ? '1' : '0') + "\"";
+  json += ",\"reels_themes\":\"" + g_reelsChecked + "\"";   // noms assainis [A-Za-z0-9._-] : pas d'echappement JSON necessaire
+  json += ",\"reels_seen\":\"" + g_reelsSeen + "\"";
   json += ",\"fw_version\":\"" + String(FW_VERSION_MARKER).substring(12, 16) + "\"";
   json += ",\"platform\":\"esp32\"";   // v3.97 : materiel annonce au toolkit (le Pi annonce "rpi") : compare la bonne version publiee (cle version / pi du manifeste)
   json += ",\"scripts_bundle\":\"" + g_scriptBundle + "\"";
@@ -6161,7 +6188,7 @@ static void handleWebConfigUploadFile()
       if (ip == "0.0.0.0") ip = "192.168.4.1";
       String url = "http://" + ip;
       webDmdSetMainMsg("WEB DMD CONFIG");
-      webDmdPause(url, 0xFFE0);
+      webDmdPause(url, 0xFFE0); g_sdOpPersistentSubMsg = url; g_sdOpPersistentSubMsgColor = 0xFFE0;   // v399 : sans cela le message de fond restait vide et « Enregistrement... » laissait la ligne 2 vide apres 5 s
     }
     uploadCurName = upload.filename;
     { int p = uploadCurName.lastIndexOf('/'); if (p >= 0) uploadCurName = uploadCurName.substring(p + 1); }
@@ -6448,6 +6475,14 @@ static void handleWebConfigSave()
     if (tf != featThemeFollow) { featThemeFollow = tf; themeApplyWanted(); }   // v234 : effet immediat (theme voulu memorise par CMD=theme)
   }
   if (webServer->hasArg("feat_lang_priority"))      featLangPriority      = webServer->arg("feat_lang_priority") == "1";   // v73 : prend effet au prochain changement de systeme
+  {
+    // v398 -- logos reels : mode, coche automatique, liste des themes coches ; effet immediat (themeApplyWanted() recharge les index si la selection change)
+    bool reelsTouched = false;
+    if (webServer->hasArg("feat_reels_mode")) { g_reelsMode = constrain(webServer->arg("feat_reels_mode").toInt(), 0, 2); reelsTouched = true; }
+    if (webServer->hasArg("reels_auto_new"))  { g_reelsAutoNew = webServer->arg("reels_auto_new") == "1"; }
+    if (webServer->hasArg("reels_themes"))    { g_reelsChecked = reelsSanitizeList(webServer->arg("reels_themes")); reelsTouched = true; }
+    if (reelsTouched) themeApplyWanted();
+  }
   // v322 -- CAUSE RACINE DES PERTES DE WIFI (13/10) : toute page fusionne les BROUILLONS (localStorage) de TOUTES les pages dans son /save (allBody) ; un brouillon Reseau perime
   // (page chargee a vide) renvoyait wifi_enabled=0 / wifi_static_enabled=0 (les champs vides sont omis, donc le SSID vide n'etait pas vu par le garde-fou) a CHAQUE enregistrement d'une autre
   // page (ex. Widgets). Les reglages WiFi / IP fixe / Bluetooth ne sont donc appliques QUE si la requete porte un SSID non vide (= vraie page Reseau chargee).
@@ -6578,6 +6613,11 @@ static void handleWebConfigSave()
   f.println("feat_clip_follow=" + String(featClipFollow ? "1" : "0"));
   f.println("feat_theme_follow=" + String(featThemeFollow ? "1" : "0"));
   f.println("feat_lang_priority=" + String(featLangPriority ? "1" : "0"));
+  // v398 -- logos reels : DOIVENT figurer ici, sinon perdus a chaque sauvegarde web (meme piege que theme_last).
+  f.println("feat_reels_mode=" + String(g_reelsMode));
+  f.println("reels_auto_new=" + String(g_reelsAutoNew ? "1" : "0"));
+  f.println("reels_themes=" + g_reelsChecked);
+  f.println("reels_seen=" + g_reelsSeen);
   // v239 -- dernier theme / langue / region recus de la Recalbox (reappliques au demarrage) : DOIVENT figurer ici, sinon perdus a chaque sauvegarde web.
   f.println("theme_last=" + g_themeWanted);
   f.println("lang_last=" + g_themeLangWanted);
@@ -6926,9 +6966,10 @@ static void handleDmdPause()
   webServer->send(200, "text/plain", "OK");
 }
 
-// v71 -- POST /ota/start : mise a jour du firmware depuis GitHub (le DMD redemarre en mode mise a jour). Aucun parametre d'URL accepte ; force=1 reinstalle la version publiee meme si elle n'est pas plus recente.
+// v71 -- POST /ota/start : mise a jour du firmware depuis GitHub (le DMD redemarre en mode mise a jour). force=1 reinstalle la version publiee meme si elle n'est pas plus recente ; v399 : lang=fr|en|es (langue de la page) est memorisee dans config.ini (language=) pour que les messages du boot de mise a jour, affiches avant toute lecture complete de la config, soient dans la langue de l'utilisateur meme si la boite a outils ne l'a jamais ecrite.
 static void handleOtaStart()
 {
+  if (webServer->hasArg("lang")) { String lg = webServer->arg("lang"); if ((lg == "fr" || lg == "en" || lg == "es") && lg != uiLanguage) { uiLanguage = lg; writeConfigFlag("language", lg); } }
   webServer->send(200, "text/plain", "OK");
   delay(250);
   otaRequestFromWeb(webServer->hasArg("force"));
@@ -6936,6 +6977,51 @@ static void handleOtaStart()
 
 // v388 -- battement des pages ouvertes (20 s) et annonce de depart (pagehide : croix, fermeture du navigateur) : voir webDmdWatchdog() dans RecalBox_DMD.ino
 static void handleDmdHb() { webDmdTouch(); webServer->send(200, "text/plain", "OK"); }
+// v398 -- liste des themes installes sur la SD (sous-dossiers de /systems/_defaults/_themes, hors logos-reels et dossiers « _ ») pour la liste a cocher des logos reels.
+static void handleReelsInstalled()
+{
+  String j = "[";
+  File d = SD.open("/systems/_defaults/_themes");
+  if (d && d.isDirectory())
+  {
+    File e = d.openNextFile();
+    bool first = true;
+    while (e)
+    {
+      if (e.isDirectory())
+      {
+        String n = String(e.name());
+        const int slash = n.lastIndexOf('/');
+        if (slash >= 0) n = n.substring(slash + 1);
+        bool ok = n.length() > 0 && n.length() <= 31 && n != "logos-reels" && n[0] != '_';
+        for (unsigned i = 0; ok && i < n.length(); i++) { const char c = n[i]; ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-'; }
+        if (ok) { if (!first) j += ","; j += "\"" + n + "\""; first = false; }
+      }
+      e.close();
+      e = d.openNextFile();
+    }
+  }
+  if (d) d.close();
+  j += "]";
+  webServer->send(200, "application/json", j);
+}
+// v398 -- liste de themes recue de la page : ",a,b," (noms [A-Za-z0-9._-] de 31 car. max, 24 noms max) ; tout le reste est ignore.
+static String reelsSanitizeList(const String &raw)
+{
+  String out = "", cur = "";
+  int n = 0;
+  for (unsigned i = 0; i <= raw.length(); i++)
+  {
+    const char c = (i < raw.length()) ? raw[i] : ',';
+    if (c == ',')
+    {
+      if (cur.length() > 0 && cur != "." && cur != ".." && n < 24 && out.indexOf("," + cur + ",") < 0) { out += (out.length() ? "" : ",") + cur + ","; n++; }
+      cur = "";
+    }
+    else if (((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') && cur.length() < 31) cur += c;
+  }
+  return out;
+}
 static void handleDmdLeave() { webDmdLeaveSoon(10000UL); webServer->send(200, "text/plain", "OK"); }
 // v391 -- mode diagnostic (page /config/diag) : /diag-data = mesures (sert aussi de signe de vie : 8 s sans appel = le DMD quitte le mode), /diag-start et /diag-stop = demande consommee dans loop().
 static void handleDiagData() { webDmdTouch(); g_diagWebSeenMs = millis(); webServer->sendHeader("Cache-Control", "no-store"); webServer->send(200, "application/json", diagJson()); }
@@ -7207,7 +7293,7 @@ static void triggerWebConfigModeSoft(const String &msg)
   // sauvegarde reellement complete (handleWebConfigSave()) le fait
   // desormais.
   webDmdSetMainMsg(msg);
-  webDmdPause(url, 0xFFE0);
+  webDmdPause(url, 0xFFE0); g_sdOpPersistentSubMsg = url; g_sdOpPersistentSubMsgColor = 0xFFE0;   // v399 : sans cela le message de fond restait vide et « Enregistrement... » laissait la ligne 2 vide apres 5 s
 }
 
 // Pre-vol AJAX (v44) appele par le JS de la page MEDIA juste avant de
@@ -7704,6 +7790,7 @@ void setupWebConfig()
   webServer->on("/quotes-restore", HTTP_POST, handleQuotesRestore);
   webServer->on("/config/media", handleWebConfigMediaPage);
   webServer->on("/load", handleWebConfigLoad);
+  webServer->on("/reels_installed", handleReelsInstalled);   // v398
   webServer->on("/lsplaylists", handleWebConfigListPlaylists);
   webServer->on("/lsgifdirs", handleWebConfigListGifDirs);
   webServer->on("/generate-playlist", HTTP_POST, handleWebConfigGeneratePlaylist);

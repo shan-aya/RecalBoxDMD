@@ -1,3 +1,5 @@
+// v399 - 2026-10-29 - safe-modify - MESSAGES DE BOOT DANS LA LANGUE CHOISIE (retour testeur : un message en francais au demarrage alors que tout est en anglais) : « MISE A JOUR / Connexion... » (boot de mise a jour OTA), « RECALBOX / Mode natif » (mode Recalbox natif), « VPINBALL / Connexion... » et le resultat de l'OTA au redemarrage suivant (« MISE A JOUR », « MISE A JOUR KO », libelles courts) etaient ecrits en dur en francais ET affiches avant loadConfig(). language= est desormais lu dans la lecture EARLY de config.ini ; ota_update.h : otaTitle()/otaLine() (fr/en/es) et langue memorisee en RTC avec le message du boot suivant (g_otaRtcLang). Reste en francais : les journaux serie. FW_VERSION_NUM 398 -> 399. A tester sur dalle (langue en + es, boot OTA, mode natif).
+// v398 - 2026-10-27 - safe-modify - LOGOS REELS (branche dev/logos-reels-fw) : option feat_reels_mode (0 off / 1 tous les themes / 2 themes coches) + reels_themes / reels_seen / reels_auto_new (config.ini). Paquet /systems/_defaults/_themes/logos-reels/ (base monde + r_us / r_eu / r_jp, region annoncee par la Recalbox, us par defaut) : ordre de resolution = variante de LANGUE du theme, reels (region puis base), region du theme, base du theme, image par defaut ; feat_lang_priority garde son effet (image par defaut traduite avant les reels). Fonctionne meme sans dossier de theme sur la SD ; themeSelect() charge 2 index (~1 Ko) seulement si l'option concerne le theme. Themes annonces (CMD=theme) memorises dans reels_seen (24 max, 1 ecriture config.ini a la 1re apparition) ; coche d'office si reels_auto_new. FW_VERSION_NUM 397 -> 398. Test.
 // v396 - 2026-10-26 - safe-modify - PUBLICATION GROUPEE : fusion de dev/diag-wifi-screen (mode diagnostic Wi-Fi / Recalbox v390-v393, connexion au meilleur point d'acces v394) et de l'image de secours par Wi-Fi (v395). Aucun autre changement de code. FW_VERSION_NUM 395 / 394 -> 396 (numero commun ; demon Raspberry Pi 3.70). Test.
 // v395 - 2026-10-26 - safe-modify - IMAGE DE SECOURS PAR WI-FI : POST /upload?dir=_defaults&kind=defimg (web_config.h, uploadIsDef) remplace /systems/_defaults/default.raw565 (8192 octets exactement, ecrit en .tmp puis renomme : un envoi interrompu laisse l'ancienne image) et recharge le cache RAM (defaultRaw565Invalidate) ; utilise par le toolkit (galerie « Image de secours »), meme route sur le demon Raspberry Pi 3.69. FW_VERSION_NUM 389 -> 395 (391-394 reserves au mode diagnostic Wi-Fi, branche dev/diag-wifi-screen). Test.
 // v394 - 2026-10-26 - safe-modify - TEST (branche dev/wifi-best-ap) : connexion Wi-Fi sur le point d acces au MEILLEUR SIGNAL (setScanMethod WIFI_ALL_CHANNEL_SCAN + setSortMethod BY_SIGNAL avant WiFi.begin ; defaut du coeur = WIFI_FAST_SCAN = premier SSID trouve) ; la ligne [WIFI] connected indique desormais le BSSID, le RSSI et le canal. Cout : 1 a 2 s de scan a chaque connexion. FW_VERSION_NUM 393 -> 394. Test.
@@ -7292,6 +7294,18 @@ static String g_themeLangDir = "", g_themeRegionDir = "";
 static uint32_t *g_themeLangIdx = nullptr, *g_themeRegionIdx = nullptr;
 static uint16_t g_themeLangN = 0, g_themeRegionN = 0;
 String g_themeLangWanted = "", g_themeRegionWanted = "";   // CMD=themeopt (langue, region de la Recalbox) -- non static : memorises dans config.ini (web_config.h)
+// v398 -- LOGOS REELS : paquet /systems/_defaults/_themes/logos-reels/ (base = logos « monde » + r_us / r_eu / r_jp), passe AVANT la region et la base du theme.
+// feat_reels_mode : 0 = desactive, 1 = tous les themes, 2 = seulement les themes coches (g_reelsChecked). g_reelsSeen = themes deja annonces par la Recalbox (liste de la page web).
+// Listes au format ",a,b," (virgules aux deux bouts : recherche par indexOf("," + nom + ",")) ; non static : memorisees dans config.ini (web_config.h).
+int g_reelsMode = 0;
+bool g_reelsAutoNew = false;                 // coche automatiquement un theme nouvellement vu (mode 2)
+String g_reelsChecked = "", g_reelsSeen = "";
+static String g_reelsDir = "", g_reelsRegionDir = "";
+static uint32_t *g_reelsIdx = nullptr, *g_reelsRegionIdx = nullptr;
+static uint16_t g_reelsN = 0, g_reelsRegionN = 0;
+static bool reelsListHas(const String &list, const String &name) { return name.length() > 0 && list.indexOf("," + name + ",") >= 0; }
+// Le theme (annonce par la Recalbox, meme si le suivi du theme est desactive) doit-il utiliser les logos reels ?
+static bool reelsWantedFor(const String &theme) { return g_reelsMode == 1 || (g_reelsMode == 2 && reelsListHas(g_reelsChecked, theme)); }
 
 static bool themeMayHaveLogo(const String &sys) { return idxHas(g_themeIdx, g_themeIdxCount, sys); }
 // v243 -- nom du logo dans le theme pour un systeme virtuel : ES envoie « genre-<x> » mais le theme dit « auto-<x> » (voir l'en-tete v243). "" = pas d'alias possible.
@@ -7318,13 +7332,30 @@ static void themeLoadVariant(const String &themeDir, const String &code, String 
   vidx = loadIdxFile(dir + "/_index.bin", vn);
 }
 
-static void themeSelect(const String &clean, const String &lang = "", const String &region = "")
+static void themeSelect(const String &clean, const String &lang = "", const String &region = "", bool reels = false)
 {
-  const String key = clean + "|" + lang + "|" + region;
+  const String key = clean + "|" + lang + "|" + region + (reels ? "|R" : "");
   if (key == g_themeRequested) return;         // HELLO/PING repetes : rien a refaire
   g_themeRequested = key;
   if (g_themeIdx) { free(g_themeIdx); g_themeIdx = nullptr; g_themeIdxCount = 0; }
   themeFreeVariant(g_themeLangDir, g_themeLangIdx, g_themeLangN); themeFreeVariant(g_themeRegionDir, g_themeRegionIdx, g_themeRegionN);
+  themeFreeVariant(g_reelsDir, g_reelsIdx, g_reelsN); themeFreeVariant(g_reelsRegionDir, g_reelsRegionIdx, g_reelsRegionN);   // v398
+  if (reels)
+  {
+    // v398 -- logos reels : independants du theme (charges meme si le dossier du theme est absent de la SD). Region absente = us ; r_<region> absent = base seule.
+    const String rd = "/systems/_defaults/_themes/logos-reels";
+    File rf = SD.open(rd.c_str());
+    const bool rok = rf && rf.isDirectory();
+    if (rf) rf.close();
+    if (rok)
+    {
+      g_reelsDir = rd;
+      g_reelsIdx = loadIdxFile(rd + "/_index.bin", g_reelsN);
+      themeLoadVariant(rd, "r_" + (region.length() == 2 ? region : String("us")), g_reelsRegionDir, g_reelsRegionIdx, g_reelsRegionN);
+      Serial.println("[THEME] logos reels : actifs (index " + String(g_reelsN) + ", region " + (g_reelsRegionDir.length() ? g_reelsRegionDir.substring(g_reelsRegionDir.lastIndexOf('/') + 1) : String("-")) + " " + String(g_reelsRegionN) + ")");
+    }
+    else Serial.println("[THEME] logos reels demandes mais " + rd + " absent de la SD (Mode 1 du toolkit)");
+  }
   g_logoTheme = clean;
   if (clean.length() == 0) { Serial.println("[THEME] logos systeme : (defaut)"); return; }
   const String dir = "/systems/_defaults/_themes/" + clean;
@@ -7376,12 +7407,25 @@ static void themePersistIfChanged()
   g_themePersisted = g_themeWanted; g_langPersisted = g_themeLangWanted; g_regionPersisted = g_themeRegionWanted;
   Serial.println("[THEME] derniere selection memorisee (config.ini) : theme=" + g_themeWanted + " langue=" + g_themeLangWanted + " region=" + g_themeRegionWanted);
 }
+// v398 -- memorise un theme annonce par la Recalbox dans la liste « vus » de la page web (+ le coche d'office si reels_auto_new). Une ecriture config.ini seulement a la 1re apparition.
+static void reelsNoteSeen(const String &theme)
+{
+  if (theme.length() == 0 || reelsListHas(g_reelsSeen, theme)) return;
+  int n = 0; for (unsigned i = 0; i < g_reelsSeen.length(); i++) if (g_reelsSeen[i] == ',') n++;
+  if (n >= 25) { Serial.println("[THEME] liste des themes vus pleine (24) : " + theme + " non ajoute"); return; }
+  g_reelsSeen = (g_reelsSeen.length() ? g_reelsSeen : String(",")) + theme + ",";
+  String keys[2] = { "reels_seen", "reels_themes" };
+  String values[2] = { g_reelsSeen, g_reelsChecked };
+  if (g_reelsAutoNew) { g_reelsChecked = (g_reelsChecked.length() ? g_reelsChecked : String(",")) + theme + ","; values[1] = g_reelsChecked; }
+  writeConfigFlags(keys, values, 2);
+  Serial.println("[THEME] theme vu pour la 1re fois : " + theme + (g_reelsAutoNew ? " (logos reels coches d'office)" : ""));
+}
 // Applique le theme voulu selon l'option : suivi actif -> theme de la Recalbox (+ langue / region annoncees) ; sinon -> logos par defaut (themeSelect("")).
 // Appelee a chaque CMD=theme / CMD=themeopt et quand l'option change (page web). Non static : declaree extern dans web_config.h.
 void themeApplyWanted()
 {
   const String before = g_themeRequested;
-  themeSelect(featThemeFollow ? g_themeWanted : String(""), g_themeLangWanted, g_themeRegionWanted);
+  themeSelect(featThemeFollow ? g_themeWanted : String(""), g_themeLangWanted, g_themeRegionWanted, reelsWantedFor(g_themeWanted));   // v398 : logos reels selon le theme ANNONCE (meme suivi desactive)
   // v239 : la selection a change et un logo de systeme est a l'ecran -> le redessiner avec le nouveau theme / langue / region (sinon visible seulement au systeme suivant).
   if (g_themeRequested != before && lastSysName.length() > 0 && currentMode == MODE_PNG && currentPngPath.startsWith("/systems/_defaults/"))
   {
@@ -7434,6 +7478,7 @@ static bool applyThemeUdp(const String &cmd, const String &arg)
   {
     // « CMD=theme ARG=<dossier> » (vide = desactive). Nom assaini : [A-Za-z0-9._-], 31 max. Applique seulement si feat_theme_follow.
     g_themeWanted = themeCleanName(arg);
+    reelsNoteSeen(g_themeWanted);   // v398
     themeApplyWanted();
     themePersistIfChanged();
     return true;
@@ -7474,18 +7519,25 @@ DisplayMode openBestMedia(const String &basePath, const String &systemPath="")
     // drawPng() tente drawRaw565() puis fallback. Pas de openGif ici.
     // v233 -- logo du THEME Recalbox d'abord (fichier .raw565 seul : drawRaw565() renvoie false s'il est absent, SANS repli sur default.raw565, contrairement a drawPng()).
     // v238 -- ordre : variante de LANGUE, variante de REGION, base (meme priorite que le paquet) ; un index absent = on essaie.
-    if(g_logoTheme.length()>0)
+    // v398 -- ordre avec les LOGOS REELS actifs : langue du theme, reels (region puis base), region du theme, base du theme. Les reels fonctionnent aussi sans theme (g_logoTheme vide).
+    const bool hasTheme = g_logoTheme.length()>0;
+    if(hasTheme || g_reelsDir.length()>0)
     {
-      String cand[3]; int nc=0;
+      String cand[5]; int nc=0;
       String tn=sysName;   // v243 -- nom cherche dans le theme (alias auto-<x> si le theme n'a pas le nom recu)
-      if(!themeHasAnyLogo(tn)) { const String alt=themeAutoAlias(sysName); if(alt.length()>0 && themeHasAnyLogo(alt)) tn=alt; }
-      const bool themeLangHas = g_themeLangDir.length()>0 && idxHas(g_themeLangIdx,g_themeLangN,tn);
+      if(hasTheme && !themeHasAnyLogo(tn)) { const String alt=themeAutoAlias(sysName); if(alt.length()>0 && themeHasAnyLogo(alt)) tn=alt; }
+      const bool themeLangHas = hasTheme && g_themeLangDir.length()>0 && idxHas(g_themeLangIdx,g_themeLangN,tn);
       // v246 -- le DMD affiche ce que la Recalbox affiche : logo du theme (langue, region, base) AVANT toute image par defaut.
       // v247 -- sauf si l'option feat_lang_priority est activee : image par defaut TRADUITE disponible (index charge) et pas de variante de langue dans le theme = elle passe avant les logos de region / base du theme (v245).
       const bool langDefaultWins = featLangPriority && !themeLangHas && g_defLangDirOk && g_defLangIdx && idxHas(g_defLangIdx,g_defLangIdxCount,sysName);
       if(themeLangHas) cand[nc++]=g_themeLangDir+"/"+tn+".raw565";
-      if(!langDefaultWins && g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,tn)) cand[nc++]=g_themeRegionDir+"/"+tn+".raw565";
-      if(!langDefaultWins && themeMayHaveLogo(tn)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+tn+".raw565";
+      if(!langDefaultWins && g_reelsDir.length()>0)
+      {
+        if(g_reelsRegionDir.length()>0 && idxHas(g_reelsRegionIdx,g_reelsRegionN,sysName)) cand[nc++]=g_reelsRegionDir+"/"+sysName+".raw565";
+        if(idxHas(g_reelsIdx,g_reelsN,sysName)) cand[nc++]=g_reelsDir+"/"+sysName+".raw565";
+      }
+      if(hasTheme && !langDefaultWins && g_themeRegionDir.length()>0 && idxHas(g_themeRegionIdx,g_themeRegionN,tn)) cand[nc++]=g_themeRegionDir+"/"+tn+".raw565";
+      if(hasTheme && !langDefaultWins && themeMayHaveLogo(tn)) cand[nc++]="/systems/_defaults/_themes/"+g_logoTheme+"/"+tn+".raw565";
       for(int ci=0;ci<nc;ci++)
       {
         display->clearScreen();
@@ -11643,6 +11695,10 @@ void loadConfig()
     else if(key=="feat_clip_follow")                     featClipFollow       =(value!="0");
     else if(key=="feat_theme_follow")                    featThemeFollow      =(value!="0");
     else if(key=="feat_lang_priority")                   featLangPriority     =(value=="1");        // v247
+    else if(key=="feat_reels_mode")                      g_reelsMode          =constrain(value.toInt(),0,2);   // v398
+    else if(key=="reels_auto_new")                       g_reelsAutoNew       =(value=="1");                    // v398
+    else if(key=="reels_themes")                         g_reelsChecked       =value;                           // v398 (",a,b,")
+    else if(key=="reels_seen")                           g_reelsSeen          =value;                           // v398
     else if(key=="theme_last")                           g_themeWanted        =themeCleanName(value);     // v239
     else if(key=="lang_last")                            g_themeLangWanted    =themeTwoLetters(value);    // v239
     else if(key=="region_last")                          g_themeRegionWanted  =themeTwoLetters(value);    // v239
@@ -11846,7 +11902,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 397
+#define FW_VERSION_NUM 399
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13056,6 +13112,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("last_date="))      g_lastDateYmd = (uint32_t)line.substring(line.indexOf('=')+1).toInt();   // v367
         else if(line.startsWith("boot_ver_"))       { for (int si = 0; si < BOOT_SEASON_COUNT; si++) if (line.startsWith(String("boot_ver_") + kBootSeasons[si].name + "=")) g_bootSeasonVer[si] = line.substring(line.indexOf('=')+1).toInt(); }   // v367
         else if(line.startsWith("wifi_ssid="))     g_cfgHasWifi = (line.length() > 10);                              // v363
+        else if(line.startsWith("language=")) { String lv = line.substring(9); lv.trim(); if (lv == "fr" || lv == "en" || lv == "es") uiLanguage = lv; }   // v399 -- lue tot : les messages de boot (avant loadConfig()) s'affichent dans la langue choisie
         else if(line.startsWith("force_ota_boot=")){g_otaForce=line.substring(line.indexOf('=')+1).toInt();g_bootForOta=(g_otaForce!=0);if(g_bootForOta)g_skipPlaylistForConfig=true;}
         // v233 -- mode Recalbox natif : meme chemin de boot que le boot cible vpinball (saut caches/playlist, heap maximal), mais PERMANENT (le flag n'est jamais consomme).
         else if(line.startsWith("recalbox_native_mode=")){recalboxNativeMode=(line.substring(line.indexOf('=')+1).toInt()!=0);if(recalboxNativeMode){g_bootForVpinball=true;g_skipPlaylistForConfig=true;}}
@@ -13116,8 +13173,8 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   // habituels (bluetooth/WIFI OK/NTP, tous supprimes plus bas pour ce boot
   // precis, voir leurs sites d'appel) par UN SEUL message persistant, visible
   // pendant toute la duree de la connexion (~10-12s).
-  if (g_bootForVpinball) showMessage(recalboxNativeMode ? "RECALBOX" : "VPINBALL", recalboxNativeMode ? "Mode natif" : "Connexion...", display->color565(255, 165, 0)); // v233
-  if (g_bootForOta) showMessage("MISE A JOUR", "Connexion...", display->color565(255, 165, 0));   // v244
+  if (g_bootForVpinball) showMessage(recalboxNativeMode ? "RECALBOX" : "VPINBALL", recalboxNativeMode ? (uiLanguage == "en" ? "Native mode" : uiLanguage == "es" ? "Modo nativo" : "Mode natif") : otaLine(otaLangIdx(), "Connexion..."), display->color565(255, 165, 0)); // v233 / v399 (langue)
+  if (g_bootForOta) showMessage(otaTitle(otaLangIdx(), true), otaLine(otaLangIdx(), "Connexion..."), display->color565(255, 165, 0));   // v244 / v399 (langue)
   
 
   // Charge le cache systÃ¨mes (systems_cache.dat). Si absent, on ne rescanner
