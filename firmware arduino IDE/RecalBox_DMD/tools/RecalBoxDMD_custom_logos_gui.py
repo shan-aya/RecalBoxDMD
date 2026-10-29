@@ -17,6 +17,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 import custom_logos as cl
+import pi_logos as pil
 
 T = {
     "fr": {
@@ -47,6 +48,18 @@ T = {
         "pk_pick_first": "Cliquez sur une image à gauche.", "pk_note": "Le fond sert aux zones transparentes et aux bandes des modes « Ajuster », « Étirer » et « Rogner ».",
         "batch_pick": "Dossier d'images nommées comme les jeux (pacman.png → Pac-Man)", "batch_empty": "Aucune image de ce dossier ne correspond à un jeu du système « {sys} » ({unk} sans jeu, {amb} ambiguës).", "batch_ask": "Système « {sys} » : {n} image(s) à importer (conversion pixel-perfect, fond noir).\n{amb} ambiguë(s) et {unk} sans jeu seront ignorées.\n\nImporter ?", "batch_done": "Import : {n} logo(s) écrits sur la SD, {e} erreur(s), {d} presque noir(s).", "batch_dark": "À vérifier (presque noirs) : {keys}",
         "br_title": "Parcourir les logos existants", "br_systems": "Systèmes", "br_more": "Afficher la suite", "br_none": "Aucun jeu.",
+        "send_pi": "Envoyer au Pi (Wi-Fi)", "pi_title": "Raspberry Pi", "pi_search": "Recherche du Raspberry Pi…",
+        "pi_no_dmd": "Aucun DMD trouvé sur le réseau. Vérifiez que le Raspberry Pi est allumé et sur le même réseau que ce PC.",
+        "pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, retirez sa carte SD et utilisez « Appliquer tout à la SD ».",
+        "pi_too_old": "Le démon du Raspberry Pi ({ip}) est en version {v} : l'envoi des logos exige la 3.75 ou plus. Mettez-le à jour (Mode 17, ou bouton « Mettre à jour » de la page Réglages).",
+        "pi_nothing": "Aucune personnalisation d'image fixe à envoyer au Pi.",
+        "pi_confirm": "Envoyer {n} logo(s) au Raspberry Pi {ip} (démon {v}) ?\n\nLes logos déjà identiques sur le Pi ne sont pas renvoyés. Pour chaque jeu, le Pi garde son logo d'origine : « Retirer la perso » le rendra.{anim}",
+        "pi_anim_note": "\n\n{a} animation(s) ne seront pas envoyées : le Pi ne reçoit que les images fixes (pour un GIF animé, utilisez la carte SD).",
+        "pi_done": "Pi {ip} : {s} envoyé(s), {u} déjà à jour, {a} animation(s) ignorée(s), {e} erreur(s).",
+        "pi_cache_ko": " ⚠ Le Pi n'a pas pu compléter son index (games_cache.bin) : un logo ajouté à un jeu sans logo peut rester invisible tant que le Mode 6 n'a pas été relancé sur sa carte.",
+        "pi_errors": "Erreurs d'envoi : {list}",
+        "pi_restore_ask": "Cette personnalisation avait été envoyée au Raspberry Pi.\n\nLa retirer aussi du Pi (par Wi-Fi) ?",
+        "pi_restored": "Pi {ip} : original rétabli : {key}", "pi_deleted": "Pi {ip} : personnalisation retirée : {key}", "pi_restore_ko": "Pi : le retrait de {key} a échoué.",
     },
     "en": {
         "intro": "Replaces a game's logo with your own image: it is checked, converted to the panel format and written under the right name. Each replacement is recorded in custom/logos.json on the SD (and copied to this PC): a new scrape or a copy that overwrites logos erases nothing, everything is put back automatically after each copy to the SD.",
@@ -76,6 +89,18 @@ T = {
         "pk_pick_first": "Click an image on the left.", "pk_note": "The background fills transparent areas and the bars of the “Fit”, “Stretch” and “Crop” modes.",
         "batch_pick": "Folder of images named like the games (pacman.png → Pac-Man)", "batch_empty": "No image in this folder matches a game of system « {sys} » ({unk} without game, {amb} ambiguous).", "batch_ask": "System « {sys} »: {n} image(s) to import (pixel-perfect conversion, black background).\n{amb} ambiguous and {unk} without a game will be skipped.\n\nImport?", "batch_done": "Import: {n} logo(s) written to the SD, {e} error(s), {d} almost black.", "batch_dark": "To check (almost black): {keys}",
         "br_title": "Browse existing logos", "br_systems": "Systems", "br_more": "Show more", "br_none": "No games.",
+        "send_pi": "Send to the Pi (Wi-Fi)", "pi_title": "Raspberry Pi", "pi_search": "Looking for the Raspberry Pi…",
+        "pi_no_dmd": "No DMD found on the network. Check that the Raspberry Pi is on and on the same network as this PC.",
+        "pi_not_pi": "The DMD found ({ip}) is not a Raspberry Pi: sending over Wi-Fi only applies to the Pi.\n\nFor an ESP32 DMD, take its SD card out and use « Apply all to the SD ».",
+        "pi_too_old": "The Raspberry Pi daemon ({ip}) is version {v}: sending logos requires 3.75 or later. Update it (Mode 17, or the “Update” button on the Settings page).",
+        "pi_nothing": "No still-image customization to send to the Pi.",
+        "pi_confirm": "Send {n} logo(s) to the Raspberry Pi {ip} (daemon {v})?\n\nLogos already identical on the Pi are not sent again. For each game the Pi keeps its original logo: “Remove custom” will restore it.{anim}",
+        "pi_anim_note": "\n\n{a} animation(s) will not be sent: the Pi only receives still images (for an animated GIF, use the SD card).",
+        "pi_done": "Pi {ip}: {s} sent, {u} already up to date, {a} animation(s) skipped, {e} error(s).",
+        "pi_cache_ko": " ⚠ The Pi could not complete its index (games_cache.bin): a logo added to a game that had none may stay invisible until Mode 6 is run again on its card.",
+        "pi_errors": "Send errors: {list}",
+        "pi_restore_ask": "This customization had been sent to the Raspberry Pi.\n\nRemove it from the Pi as well (over Wi-Fi)?",
+        "pi_restored": "Pi {ip}: original restored: {key}", "pi_deleted": "Pi {ip}: customization removed: {key}", "pi_restore_ko": "Pi: removing {key} failed.",
     },
     "es": {
         "intro": "Sustituye el logo de un juego por su imagen: se comprueba, se convierte al formato de la pantalla y se escribe con el nombre correcto. Cada sustitución se anota en custom/logos.json en la SD (y se copia en este PC): un nuevo scrape o una copia que sobrescribe logos no borra nada, todo se restituye automáticamente tras cada copia a la SD.",
@@ -105,6 +130,18 @@ T = {
         "pk_pick_first": "Haga clic en una imagen a la izquierda.", "pk_note": "El fondo rellena las zonas transparentes y las bandas de los modos «Ajustar», «Estirar» y «Recortar».",
         "batch_pick": "Carpeta de imágenes con el nombre de los juegos (pacman.png → Pac-Man)", "batch_empty": "Ninguna imagen de esta carpeta corresponde a un juego del sistema « {sys} » ({unk} sin juego, {amb} ambiguas).", "batch_ask": "Sistema « {sys} »: {n} imagen(es) por importar (conversión pixel-perfect, fondo negro).\n{amb} ambigua(s) y {unk} sin juego se ignorarán.\n\n¿Importar?", "batch_done": "Importación: {n} logo(s) escritos en la SD, {e} error(es), {d} casi negro(s).", "batch_dark": "A revisar (casi negros): {keys}",
         "br_title": "Explorar los logos existentes", "br_systems": "Sistemas", "br_more": "Mostrar más", "br_none": "Ningún juego.",
+        "send_pi": "Enviar a la Pi (Wi-Fi)", "pi_title": "Raspberry Pi", "pi_search": "Buscando la Raspberry Pi…",
+        "pi_no_dmd": "No se encontró ningún DMD en la red. Compruebe que la Raspberry Pi está encendida y en la misma red que este PC.",
+        "pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, saque su tarjeta SD y use « Aplicar todo a la SD ».",
+        "pi_too_old": "El demonio de la Raspberry Pi ({ip}) es la versión {v}: el envío de logos exige la 3.75 o superior. Actualícelo (Modo 17, o el botón «Actualizar» de la página Ajustes).",
+        "pi_nothing": "No hay personalizaciones de imagen fija que enviar a la Pi.",
+        "pi_confirm": "¿Enviar {n} logo(s) a la Raspberry Pi {ip} (demonio {v})?\n\nLos logos ya idénticos en la Pi no se reenvían. Para cada juego la Pi conserva su logo original: « Quitar perso » lo restablecerá.{anim}",
+        "pi_anim_note": "\n\n{a} animación(es) no se enviarán: la Pi solo recibe imágenes fijas (para un GIF animado, use la tarjeta SD).",
+        "pi_done": "Pi {ip}: {s} enviado(s), {u} ya al día, {a} animación(es) omitida(s), {e} error(es).",
+        "pi_cache_ko": " ⚠ La Pi no pudo completar su índice (games_cache.bin): un logo añadido a un juego sin logo puede seguir invisible hasta que se vuelva a ejecutar el Modo 6 en su tarjeta.",
+        "pi_errors": "Errores de envío: {list}",
+        "pi_restore_ask": "Esta personalización se había enviado a la Raspberry Pi.\n\n¿Quitarla también de la Pi (por Wi-Fi)?",
+        "pi_restored": "Pi {ip}: original restituido: {key}", "pi_deleted": "Pi {ip}: personalización quitada: {key}", "pi_restore_ko": "Pi: no se pudo quitar {key}.",
     },
 }
 
@@ -258,6 +295,8 @@ class CustomLogosTab(_Base):
         self.drive_combo.bind("<<ComboboxSelected>>", lambda e: self._on_drive_selected())
         self._button(top, "refresh", self.refresh_drives, padx=6, pady=1).grid(row=0, column=2)
         self._button(top, "folder", self._pick_sd_folder, padx=6, pady=1).grid(row=0, column=3, padx=(4, 0))
+        self.send_pi_btn = self._button(top, "send_pi", self._on_send_pi, padx=6, pady=1)      # destination Raspberry Pi (Wi-Fi) : meme rangee que la carte SD, sans toucher a la hauteur de l'onglet
+        self.send_pi_btn.grid(row=0, column=4, padx=(16, 0))
         self._label(top, "roms").grid(row=1, column=0, sticky="w")
         self.roms_var = tk.StringVar(value=_pref_get("custom_roms_dir"))
         roms_entry = tk.Entry(top, textvariable=self.roms_var, width=60)
@@ -357,6 +396,7 @@ class CustomLogosTab(_Base):
         foot = tk.Frame(p, bg=self.bg)
         foot.pack(fill="x", padx=10, pady=(3, 4))
         self._button(foot, "apply_all", self._on_apply_all).pack(side="left")
+
         self._button(foot, "batch", self._on_batch).pack(side="left", padx=(4, 0))
         self._button(foot, "pk_export", self._on_pack_export).pack(side="left", padx=(4, 0))
         self._button(foot, "pk_import", self._on_pack_import).pack(side="left", padx=(4, 0))
@@ -919,6 +959,8 @@ class CustomLogosTab(_Base):
         self._log(msg)
         self._select_after_load = r["key"]
         self._load_system(self.system, note=False)
+        if it.get("pi_sent") and messagebox.askyesno(self.t("pi_title"), self.t("pi_restore_ask"), parent=self.parent):
+            self._pi_restore(dict(it))
 
     def _on_batch(self):
         if not (self.sd_root and self.store_ok):
@@ -1016,6 +1058,111 @@ class CustomLogosTab(_Base):
                 self.status_lbl.config(text=self.t("applied", w=len(res["written"]), u=len(res["unchanged"]), o=len(res["orphans"]), e=len(res["errors"])))
                 self._load_system(self.system, note=False)
         self.bg_run(self.parent, lambda: cl.apply_on_drive(self.sd_root, log=self._log), done)
+
+    # ------------------------------------------------------------------ Raspberry Pi (Wi-Fi)
+    def _find_pi(self):
+        """Hors thread d'interface : (ip, info, motif) ; motif = 'ok' | 'no_dmd' | 'not_pi' | 'too_old'. L'adresse du Pi trouve est memorisee."""
+        tool = pil._tool()
+        known = _pref_get("custom_pi_ip")
+        info = pil.probe(known) if known else None
+        if not (info and info.get("is_pi")):
+            info = tool.find_pi_dmd(known_ip=known or None)
+        if not info:
+            other = tool.find_dmd(known_ip=known or None)
+            return (other or {}).get("ip"), other, ("not_pi" if other else "no_dmd")
+        why = pil.supported(info)[1]
+        if why == "ok":
+            _pref_set("custom_pi_ip", info["ip"])
+        return info["ip"], info, why
+
+    def _pi_problem(self, ip, info, why):
+        """Message utilisateur d'un motif d'echec de _find_pi."""
+        if why == "no_dmd":
+            return self.t("pi_no_dmd")
+        if why == "not_pi":
+            return self.t("pi_not_pi", ip=ip)
+        return self.t("pi_too_old", ip=ip, v=(info or {}).get("version") or "?")
+
+    def _on_send_pi(self):
+        if not self.store_ok:
+            return
+        items = [it for it in self.store["items"] if not cl.is_anim(it)]
+        anims = len(self.store["items"]) - len(items)
+        if not items:
+            return messagebox.showinfo(self.t("pi_title"), self.t("pi_nothing"), parent=self.parent)
+        self.send_pi_btn.config(state="disabled")
+        self.status_lbl.config(text=self.t("pi_search"))
+
+        def found(res, err):
+            if err is not None:
+                self.send_pi_btn.config(state="normal")
+                self.status_lbl.config(text=self.t("err", err=err))
+                return
+            ip, info, why = res
+            if why != "ok":
+                self.send_pi_btn.config(state="normal")
+                self.status_lbl.config(text="")
+                return messagebox.showwarning(self.t("pi_title"), self._pi_problem(ip, info, why), parent=self.parent)
+            anim = self.t("pi_anim_note", a=anims) if anims else ""
+            if not messagebox.askyesno(self.t("pi_title"), self.t("pi_confirm", n=len(items), ip=ip, v=info.get("version") or "?", anim=anim), parent=self.parent):
+                self.send_pi_btn.config(state="normal")
+                self.status_lbl.config(text="")
+                return
+            self.status_lbl.config(text=self.t("loading"))
+            self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, log=self._log), lambda r, e: sent(ip, r, e))
+
+        def sent(ip, rep, err):
+            self.send_pi_btn.config(state="normal")
+            if err is not None:
+                self.status_lbl.config(text=self.t("err", err=err))
+                return
+            try:
+                self._save_stores()          # l'envoi note l'original du Pi (orig_b64) et « pi_sent » dans les entrees
+            except Exception as e:   # noqa: BLE001
+                self._log(self.t("err", err=e))
+            msg = self.t("pi_done", ip=ip, s=len(rep["sent"]), u=len(rep["unchanged"]), a=len(rep["skipped_anim"]), e=len(rep["errors"]))
+            self.status_lbl.config(text=msg)
+            self._log(msg)
+            detail = ""
+            if rep["errors"]:
+                detail += "\n\n" + self.t("pi_errors", list=", ".join(f"{k} ({c})" for k, c in rep["errors"][:10]))
+                self._log(detail.strip())
+            if (rep["sent"] or rep["unchanged"]) and not (rep["refresh"] and rep["refresh"].get("cache") == "ok"):
+                detail += "\n\n" + self.t("pi_cache_ko").strip()
+            (messagebox.showwarning if detail else messagebox.showinfo)(self.t("pi_title"), msg + detail, parent=self.parent)
+            self._load_system(self.system, note=False)
+        self.bg_run(self.parent, self._find_pi, found)
+
+    def _pi_restore(self, item):
+        """Retire `item` du Pi (rend l'original garde, sinon supprime le fichier) puis rafraichit le Pi."""
+        self.status_lbl.config(text=self.t("pi_search"))
+
+        def work():
+            ip, info, why = self._find_pi()
+            if why != "ok":
+                return ip, info, why, None
+            res = pil.restore_on_pi(ip, item, log=self._log)
+            pil.refresh(ip, [cl.split_key(item["key"])] if res == "restored" else [])
+            return ip, info, why, res
+
+        def done(res, err):
+            if err is not None:
+                self.status_lbl.config(text=self.t("err", err=err))
+                return
+            ip, info, why, out = res
+            if why != "ok":
+                self.status_lbl.config(text="")
+                return messagebox.showwarning(self.t("pi_title"), self._pi_problem(ip, info, why), parent=self.parent)
+            if out == "restored":
+                msg = self.t("pi_restored", ip=ip, key=item["key"])
+            elif out == "deleted":
+                msg = self.t("pi_deleted", ip=ip, key=item["key"])
+            else:
+                msg = self.t("pi_restore_ko", key=item["key"])
+            self.status_lbl.config(text=msg)
+            self._log(msg)
+            (messagebox.showinfo if out in ("restored", "deleted") else messagebox.showwarning)(self.t("pi_title"), msg, parent=self.parent)
+        self.bg_run(self.parent, work, done)
 
 
 class ImagePicker(_Base):

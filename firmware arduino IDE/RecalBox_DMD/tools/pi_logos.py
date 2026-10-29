@@ -164,6 +164,7 @@ def refresh(ip: str, games, dry: bool = False):
 # --------------------------------------------------------------------------- store -> Pi
 def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None) -> dict:
     """Envoie les entrees du store (images FIXES) vers le Pi. keys : limiter a ces cles.
+    Modifie les entrees (orig_b64, pi_orig_done, pi_sent) : l'appelant enregistre le store ensuite.
     Rapport : sent / unchanged / skipped_anim (animations : SD seulement) / errors [(cle, code)] / refresh (reponse de /logos-refresh ou None).
     Une entree dont l'empreinte est deja celle du Pi n'est pas renvoyee. Un seul /logos-refresh en fin de lot, meme si tout a ete ignore."""
     cl = _cl()
@@ -197,10 +198,21 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None) -> 
         info = logo_info(ip, system, stem)
         if info and info.get("exists") and info.get("fnv") == fnv32(raw):
             rep["unchanged"].append(key)
+            it["pi_sent"] = True
             continue
+        if not it.get("orig_b64") and not it.get("pi_orig_done") and info and info.get("exists"):
+            # premier envoi : garder le visuel que le Pi affiche AVANT de l'ecraser, pour pouvoir le rendre (« Retirer la perso »)
+            old = get_logo(ip, system, stem)
+            if old:
+                try:
+                    it["orig_b64"] = cl.image_to_png_b64(cl.raw565_to_image(old))
+                except (ValueError, OSError):
+                    pass
+        it["pi_orig_done"] = True
         ok, detail = put_logo(ip, system, stem, raw)
         if ok:
             rep["sent"].append(key)
+            it["pi_sent"] = True
             log(f"   ✔ {key}")
         else:
             rep["errors"].append((key, detail))

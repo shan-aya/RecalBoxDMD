@@ -221,6 +221,30 @@ class PiLogosTest(unittest.TestCase):
         self.assertEqual(self.fake.files[("mame", "PacMan.raw565")], cl.rgb_to_raw565(orig))
         self.assertEqual(pl.delete_logo(self.ip, "mame", "Absent"), (True, "absent"))
 
+    def test_first_push_keeps_the_pi_original_and_marks_the_item(self):
+        from PIL import Image as I
+        orig = I.new("RGB", (128, 32), (10, 20, 30))
+        self.fake.files[("mame", "PacMan.raw565")] = cl.rgb_to_raw565(orig)
+        store = self._store("Pac Man.zip")
+        it = store["items"][0]
+        pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertTrue(it["pi_sent"] and it["pi_orig_done"])
+        self.assertEqual(cl.rgb_to_raw565(cl.png_b64_to_image(it["orig_b64"])), cl.rgb_to_raw565(orig))
+        first = it["orig_b64"]
+        it["png_b64"], it["sha1"] = cl.image_to_png_b64(I.new("RGB", (128, 32), (200, 0, 0))), __import__("hashlib").sha1(cl.rgb_to_raw565(I.new("RGB", (128, 32), (200, 0, 0)))).hexdigest()
+        pl.push_store(self.ip, store, log=lambda *_: None)             # 2e envoi : le Pi a deja NOTRE logo, l'original ne change pas
+        self.assertEqual(it["orig_b64"], first)
+        self.assertEqual(pl.restore_on_pi(self.ip, it, log=lambda *_: None), "restored")
+        self.assertEqual(self.fake.files[("mame", "PacMan.raw565")], cl.rgb_to_raw565(orig))
+
+    def test_game_without_pi_logo_has_no_original(self):
+        store = self._store("Pac Man.zip")
+        pl.push_store(self.ip, store, log=lambda *_: None)
+        it = store["items"][0]
+        self.assertNotIn("orig_b64", it)
+        self.assertTrue(it["pi_orig_done"])
+        self.assertEqual(pl.restore_on_pi(self.ip, it, log=lambda *_: None), "deleted")
+        self.assertNotIn(("mame", "PacMan.raw565"), self.fake.files)
     def test_refresh_dry_and_filtering(self):
         ans = pl.refresh(self.ip, [("mame", "PacMan"), ("mame", "bad name"), ("../x", "a")], dry=True)
         self.assertEqual(ans["cache"], "ok")
