@@ -1,10 +1,10 @@
-﻿#!/usr/bin/env python3
-"""Point d'entrÃ©e pour la compilation PyInstaller."""
+#!/usr/bin/env python3
+"""Point d'entrée pour la compilation PyInstaller."""
 
 import sys
 from pathlib import Path
 
-# Ajouter le rÃ©pertoire tools/ au path
+# Ajouter le répertoire tools/ au path
 _tools_dir = Path(__file__).resolve().parent
 if str(_tools_dir) not in sys.path:
     sys.path.insert(0, str(_tools_dir))
