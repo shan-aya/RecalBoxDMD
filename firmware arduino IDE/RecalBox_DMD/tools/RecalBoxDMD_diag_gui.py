@@ -35,7 +35,7 @@ T = {
         "reset": "Redémarrer la carte", "clear": "Effacer", "hide": "Masquer les lignes contenant :", "hidden": "{n} ligne(s) masquée(s)",
         "noport": "Aucun port série (branchez l'ESP32 en USB).", "opened": "Connecté à {p} ({b} bauds) — la carte n'est PAS redémarrée.",
         "closed": "Déconnecté.", "openerr": "Ouverture impossible : {e}", "nopyserial": "pyserial est absent : le moniteur USB est indisponible.",
-        "rep_btn": "Aperçu du rapport", "copy": "Copier le rapport", "export": "Exporter (.zip)", "close": "Fermer",
+        "rep_html": "Rapport (navigateur)", "rep_btn": "Aperçu texte", "copy": "Copier le rapport", "export": "Exporter (.zip)", "close": "Fermer",
         "copied": "Rapport copié dans le presse-papiers.", "exported": "Export écrit :\n{p}", "rep_title": "Rapport de diagnostic",
         "hw": "Matériel détecté : {hw}", "r_help": "Le zip contient le rapport (PC, ports USB, DMD, mesures), le journal série complet et les mesures en tableau. Les mots de passe sont masqués.",
     },
@@ -56,7 +56,7 @@ T = {
         "reset": "Reboot the board", "clear": "Clear", "hide": "Hide lines containing:", "hidden": "{n} line(s) hidden",
         "noport": "No serial port (plug the ESP32 in by USB).", "opened": "Connected to {p} ({b} baud) — the board is NOT rebooted.",
         "closed": "Disconnected.", "openerr": "Cannot open: {e}", "nopyserial": "pyserial is missing: the USB monitor is unavailable.",
-        "rep_btn": "Report preview", "copy": "Copy report", "export": "Export (.zip)", "close": "Close",
+        "rep_html": "Report (browser)", "rep_btn": "Text preview", "copy": "Copy report", "export": "Export (.zip)", "close": "Close",
         "copied": "Report copied to the clipboard.", "exported": "Export written:\n{p}", "rep_title": "Diagnostic report",
         "hw": "Detected hardware: {hw}", "r_help": "The zip holds the report (PC, USB ports, DMD, readings), the full serial log and the readings as a table. Passwords are masked.",
     },
@@ -77,7 +77,7 @@ T = {
         "reset": "Reiniciar la placa", "clear": "Borrar", "hide": "Ocultar líneas que contengan:", "hidden": "{n} línea(s) oculta(s)",
         "noport": "Ningún puerto serie (conecte el ESP32 por USB).", "opened": "Conectado a {p} ({b} baudios) — la placa NO se reinicia.",
         "closed": "Desconectado.", "openerr": "No se puede abrir: {e}", "nopyserial": "Falta pyserial: el monitor USB no está disponible.",
-        "rep_btn": "Vista del informe", "copy": "Copiar informe", "export": "Exportar (.zip)", "close": "Cerrar",
+        "rep_html": "Informe (navegador)", "rep_btn": "Vista de texto", "copy": "Copiar informe", "export": "Exportar (.zip)", "close": "Cerrar",
         "copied": "Informe copiado al portapapeles.", "exported": "Exportación escrita:\n{p}", "rep_title": "Informe de diagnóstico",
         "hw": "Hardware detectado: {hw}", "r_help": "El zip contiene el informe (PC, puertos USB, DMD, lecturas), el registro serie completo y las lecturas en tabla. Las contraseñas se ocultan.",
     },
@@ -173,7 +173,8 @@ class DiagTab:
         bar = tk.Frame(p, bg=self.bg)
         bar.pack(fill="x", padx=10, pady=(3, 3))
         bar._no_bg_slice = True
-        self._button(bar, "rep_btn", self.show_report).pack(side="left")
+        self._button(bar, "rep_html", self.open_html).pack(side="left")
+        self._button(bar, "rep_btn", self.show_report).pack(side="left", padx=(6, 0))
         self._button(bar, "copy", self.copy_report).pack(side="left", padx=6)
         self._button(bar, "export", self.export, action=True).pack(side="left")
         self.hw_lbl = tk.Label(bar, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8))
@@ -193,9 +194,11 @@ class DiagTab:
         self._button(top, "find", self.find).pack(side="left")
         self.btn_run = self._button(top, "start", self.toggle, action=True)
         self.btn_run.pack(side="left", padx=(8, 0))
-        self._button(top, "resume", self.resume).pack(side="left", padx=4)
-        self.status = tk.Label(f, text=self.t("st_off"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
-        self.status.pack(fill="x", padx=6)
+        row2 = tk.Frame(f, bg=self.bg)           # etat a gauche, « Reprendre DMD » a droite (la ligne du haut debordait : bouton tronque)
+        row2.pack(fill="x", padx=6)
+        self._button(row2, "resume", self.resume).pack(side="right")
+        self.status = tk.Label(row2, text=self.t("st_off"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
+        self.status.pack(side="left", fill="x", expand=True)
         grid = tk.Frame(f, bg=self.bg)
         grid.pack(fill="x", padx=6, pady=2)
         keys = ["k_rssi", "k_q", "k_ssid", "k_ch", "k_ap", "k_ip", "k_rb", "k_loss", "k_lat", "k_jit", "k_age", "k_gaps", "k_disc",
@@ -213,9 +216,9 @@ class DiagTab:
             self.cells[k] = v
         for c in range(3):
             grid.columnconfigure(c, weight=1, uniform="g")
-        self.cv_rssi = tk.Canvas(f, height=36, bg="#16213E", highlightthickness=0)
+        self.cv_rssi = tk.Canvas(f, height=32, bg="#16213E", highlightthickness=0)
         self.cv_rssi.pack(fill="x", padx=6, pady=(4, 0))
-        self.cv_lat = tk.Canvas(f, height=36, bg="#16213E", highlightthickness=0)
+        self.cv_lat = tk.Canvas(f, height=32, bg="#16213E", highlightthickness=0)
         self.cv_lat.pack(fill="x", padx=6, pady=(2, 0))
         self.hist_lbl = self._label(f, "hist", font=("TkDefaultFont", 7), anchor="w")
         self.hist_lbl.pack(fill="x", padx=6, pady=(2, 0))
@@ -575,6 +578,12 @@ class DiagTab:
 
     # ------------------------------------------------------------------ rapport / export
     def _report(self) -> str:
+        return dg.build_report(*self._report_args(), lang=self.lang)
+
+    def _report_html(self) -> str:
+        return dg.build_report_html(*self._report_args(), lang=self.lang)
+
+    def _report_args(self):
         if self.ser:
             lines, hidden, hide, port, baud = list(self.ser.lines), self.ser.hidden, self.ser.hide, self.ser.port, self.ser.baud
         elif getattr(self, "_kept", None):
@@ -589,24 +598,32 @@ class DiagTab:
                 tool_id = self.gui.root.title()
             except Exception:   # noqa: BLE001
                 tool_id = ""
-        return dg.build_report(dg.pc_info(tool_id), dg.list_serial_ports(), self.ip_var.get().strip(), self.wifi, lines, port, baud, hidden, hide)
+        return (dg.pc_info(tool_id), dg.list_serial_ports(), self.ip_var.get().strip(), self.wifi, lines, port, baud, hidden, hide)
 
     def _collect(self, then):
-        """Releves ponctuels du rapport (config du DMD, pings PC -> DMD / passerelle / Recalbox) dans un fil, puis `then()` dans l'interface."""
-        ip = self.ip_var.get().strip()
-        if not ip:
-            then()
-            return
-        if self.wifi is None or self.wifi.ip != ip:
-            self.wifi = dg.WifiDiag(ip)
-        w = self.wifi
+        """Releves ponctuels du rapport (config du DMD, pings PC -> DMD / passerelle / Recalbox) dans un fil, puis `then()` dans l'interface.
+        Adresse du DMD vide : on le CHERCHE sur le reseau (sinon le rapport n'aurait aucune partie Wi-Fi quand seul l'USB a servi)."""
+        ip0 = self.ip_var.get().strip()
         self.status.config(text=self.t("collecting"), fg=self.fg)
 
         def work():
-            try:
-                w.collect_extra()
-            except Exception:   # noqa: BLE001
-                pass
+            ip = ip0
+            if not ip:
+                try:
+                    import RecalBoxDMD_tool as tool
+                    r = tool.find_dmd(None)
+                    ip = (r or {}).get("ip", "")
+                except Exception:   # noqa: BLE001
+                    ip = ""
+                if ip:
+                    self._post(self.ip_var.set, ip)
+            if ip:
+                if self.wifi is None or self.wifi.ip != ip:
+                    self.wifi = dg.WifiDiag(ip)
+                try:
+                    self.wifi.collect_extra()
+                except Exception:   # noqa: BLE001
+                    pass
             self._post(then)
         threading.Thread(target=work, daemon=True).start()
 
@@ -649,8 +666,23 @@ class DiagTab:
         else:
             lines = []
         try:
-            dg.export_zip(path, rep, self.wifi, lines)
+            dg.export_zip(path, rep, self.wifi, lines, html=self._report_html())
         except Exception as e:   # noqa: BLE001
             messagebox.showerror(self.t("rep_title"), f"{type(e).__name__}: {e}", parent=self.gui.root)
             return
+        self.status.config(text=self.t("st_off") if not (self.wifi and self.wifi.running) else self.t("st_on"), fg=self.fg)
         messagebox.showinfo(self.t("rep_title"), self.t("exported", p=path), parent=self.gui.root)
+
+    def open_html(self):
+        self._collect(self._open_html)
+
+    def _open_html(self):
+        import os
+        import tempfile
+        p = os.path.join(tempfile.gettempdir(), f"diagnostic_dmd_{datetime.now():%Y%m%d_%H%M%S}.html")
+        try:
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(self._report_html())
+            os.startfile(p)   # type: ignore[attr-defined]
+        except Exception as e:   # noqa: BLE001
+            messagebox.showerror(self.t("rep_title"), f"{type(e).__name__}: {e}", parent=self.gui.root)

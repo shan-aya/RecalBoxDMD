@@ -408,93 +408,25 @@ def _stats(vals):
     return f"min {min(v):.0f} / avg {avg:.0f} / max {max(v):.0f} ms, jitter {jit:.0f} ms ({len(v)} ok)"
 
 
-def build_report(pc: dict, ports: list[dict], ip: str, wifi: WifiDiag | None, serial_lines, port_name: str = "", baud: int = 0,
-                hidden: int = 0, hide: list[str] | None = None) -> str:
-    L = ["RecalBox DMD - diagnostic report", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), ""]
-    load0, d0 = (wifi.load if wifi else None), (wifi.last if wifi else None)
-    kind0 = device_kind(load0, d0) if (load0 or d0) else "no device reached"
-    fw = (load0 or {}).get("fw_version") or "unknown"
-    sc = (load0 or {}).get("scripts_bundle") or "not reported"
-    L.append("== Versions ==")
-    L.append(f"Toolkit: {pc.get('toolkit', '') or 'unknown'}")
-    L.append(f"{'Pi daemon' if kind0 == 'Raspberry Pi' else 'Firmware'}: {fw} ({kind0})")
-    L.append(f"Recalbox scripts bundle: {sc}")
-    L.append("")
-    L.append("== PC ==")
-    L.append(f"OS: {pc.get('os')} ({pc.get('machine')}) / CPU: {pc.get('cpu')} / RAM: {pc.get('ram')} / Python {pc.get('python')} / pyserial {pc.get('pyserial')}")
-    for w in pc.get("wifi", []):
-        L.append(f"PC Wi-Fi: {w}")
-    L.append("")
-    L.append("== USB serial ports ==")
-    if not ports:
-        L.append("(none)")
-    for p in ports:
-        L.append(f"{p['device']}: {p['description']} [{p['vid_pid']}] {p['chip']} {p['manufacturer']}".rstrip())
-    L.append("")
-    load = wifi.load if wifi else None
-    d = wifi.last if wifi else None
-    L.append(f"== Device over Wi-Fi ({ip or 'not tested'}) ==")
-    if load or d:
-        L.append(f"Hardware: {device_kind(load, d)}")
-        for k in LOAD_KEYS:
-            if load and k in load and load[k] != "":
-                L.append(f"{k}: {load[k]}")
-    else:
-        L.append("(no answer)")
-    if d:
-        L.append("")
-        L.append("== Wi-Fi / Recalbox measure (same as the DMD web page /config/diag) ==")
-        L.append(f"Wi-Fi: {d.get('ssid')} / AP {d.get('bssid')} / ch {d.get('ch')} / {d.get('rssi')} dBm / DMD {d.get('ip')} / gw {d.get('gw')}")
-        L.append(f"Recalbox {d.get('rb')}: loss {d.get('loss')}% ({d.get('got')}/{d.get('n')}) / latency min {d.get('min')} avg {d.get('avg')} max {d.get('max')} ms / jitter {d.get('jit')} ms / last packet {d.get('age')} ms ago")
-        L.append(f"UDP gaps: {d.get('gaps')} / Wi-Fi reconnections: {d.get('disc')} (last reason {d.get('dr')}: {reason_text(d.get('dr'), 'en')})")
-        L.append(f"Free heap: {d.get('heap')} (min {d.get('minheap')}) / uptime {d.get('up_s')} s")
-        L.append("Wi-Fi events (most recent first):")
-        for e in d.get("ev", []):
-            L.append(f"  {fmt_ago(d.get('up_s', 0) - e[1])} ago : " + (f"disconnected, reason {e[2]} ({reason_text(e[2], 'en')})" if e[0] == "D" else f"connected, AP {e[2]}"))
-        L.append("Latency (ms, -1 = lost, oldest first): " + ",".join(str(x) for x in d.get("lat", [])))
-        L.append("RSSI (dBm, oldest first): " + ",".join(str(x) for x in d.get("rs", [])))
-    if wifi and wifi.samples:
-        s = wifi.samples
-        L.append("")
-        L.append(f"== PC -> DMD link ({len(s)} samples over {s[-1]['t'] - s[0]['t']:.0f} s, {wifi.errors} read error(s)) ==")
-        L.append(f"HTTP /diag-data round trip: {_stats([x['http_ms'] for x in s])}")
-        pings = [x['ping_ms'] for x in s]
-        lost = sum(1 for x in pings if x is None)
-        L.append(f"ICMP ping: {_stats(pings)}, lost {lost}/{len(pings)}")
-        L.append(f"RSSI seen by the DMD: {_stats([x['rssi'] for x in s]).replace(' ms', ' dBm')}")
-    if wifi and wifi.reach:
-        L.append("")
-        L.append("== Reachability from the PC (4 pings each) ==")
-        for name, vals in wifi.reach.items():
-            ok = [v for v in vals if v is not None]
-            L.append(f"{name} {wifi.reach_ips.get(name, '')}: {len(ok)}/{len(vals)} answered" + (f", {min(ok):.0f}-{max(ok):.0f} ms" if ok else ""))
-    L.append("")
-    L.append(f"== USB serial log ({port_name or 'not used'} @ {baud or '-'}): {len(serial_lines)} line(s) ==")
-    if hidden:
-        L.append(f"{hidden} line(s) matching {hide} were dropped (flood filter), not counted above.")
-    if serial_lines:
-        L.extend(serial_summary(serial_lines))
-    crash = scan_crash(serial_lines)
-    if crash:
-        L.append("Crash / reboot markers:")
-        L.extend("  " + c for c in crash)
-    elif serial_lines:
-        L.append("No crash marker seen.")
-    tail = [ln for ln in list(serial_lines) if not ln.startswith(_NOISE)][-150:]
-    if tail:
-        L.append("--- last 150 lines (periodic [LOOPDIAG] lines left out, they are in serial_log.txt) ---")
-        L.extend(tail)
-    cfg = config_lines(load)
-    if cfg:
-        L.append("")
-        L.append(f"== Device configuration (/load, {len(cfg)} non-empty keys, secrets masked) ==")
-        L.extend(cfg)
-    return "\n".join(L)
+def build_report(pc: dict, ports: list[dict], ip: str, wifi: "WifiDiag | None", serial_lines, port_name: str = "", baud: int = 0,
+                 hidden: int = 0, hide: "list[str] | None" = None, lang: str = "fr") -> str:
+    """Rapport texte (resume des points d'attention + tableaux alignes). Voir RecalBoxDMD_diag_report.py."""
+    import RecalBoxDMD_diag_report as rp
+    return rp.render_text(rp.build_data(pc, ports, ip, wifi, serial_lines, port_name, baud, hidden, hide, lang))
 
 
-def export_zip(path: str, report: str, wifi: WifiDiag | None, serial_lines) -> str:
+def build_report_html(pc: dict, ports: list[dict], ip: str, wifi: "WifiDiag | None", serial_lines, port_name: str = "", baud: int = 0,
+                      hidden: int = 0, hide: "list[str] | None" = None, lang: str = "fr") -> str:
+    """Meme rapport en HTML autonome (couleurs, courbes, sections repliables)."""
+    import RecalBoxDMD_diag_report as rp
+    return rp.render_html(rp.build_data(pc, ports, ip, wifi, serial_lines, port_name, baud, hidden, hide, lang))
+
+
+def export_zip(path: str, report: str, wifi: WifiDiag | None, serial_lines, html: "str | None" = None) -> str:
     """Ecrit le .zip de diagnostic (rapport, journal serie complet, echantillons Wi-Fi, /load masque) et renvoie `path`."""
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        if html:
+            z.writestr("report.html", html)
         z.writestr("report.txt", report)
         if serial_lines:
             z.writestr("serial_log.txt", "\n".join(serial_lines))
