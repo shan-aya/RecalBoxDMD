@@ -1,4 +1,4 @@
-// v400 - 2026-10-31 - safe-modify - BUG REEL CORRIGE (depuis la v382) : DEBORDEMENT MEMOIRE du theme d'horloge Lava. decoClockAmbient() place la LavaSt (1264 o depuis le champ de chaleur F[8][32] de la v382) a s_amb.clk.state, offset 1024 du tampon partage de 2048 o : 240 o ecrits APRES s_amb (le static_assert ne verifiait que le widget, s_amb.sand a l'offset 0). Dans le binaire 3.99 ces 240 o couvrent g_otaLast (+4), g_otaForce, g_bootForOta, g_lastDateYmd, g_bootSeasonVer, apRecoveryIP (+88), apRecoveryActive (+104), apRecoveryStartMs (+108), g_lastGameArg... Symptomes observes sur DMD1 le 2026-10-31 : TASK_WDT dans GET /load (jsonEscape(g_otaLast) sur une String corrompue), « Secours WiFi N s » affiche par-dessus un GIF sans ligne 2 ni ligne serie, echec de la mise a jour 3.98 -> 3.99. Fix : ClkScratch.state 1024 -> 1280 (+256 o de RAM statique) + static_assert(sizeof(LavaSt) <= sizeof(ClkScratch::state)). FW_VERSION_NUM 399 -> 400. Test.
+// v400 - 2026-10-31 - safe-modify - BUG REEL CORRIGE (depuis la v382) : DEBORDEMENT MEMOIRE du theme d'horloge Lava. decoClockAmbient() place la LavaSt (1264 o depuis le champ de chaleur F[8][32] de la v382) a s_amb.clk.state, offset 1024 du tampon partage de 2048 o : 240 o ecrits APRES s_amb (le static_assert ne verifiait que le widget, s_amb.sand a l'offset 0). Dans le binaire 3.99 ces 240 o couvrent g_otaLast (+4), g_otaForce, g_bootForOta, g_lastDateYmd, g_bootSeasonVer, apRecoveryIP (+88), apRecoveryActive (+104), apRecoveryStartMs (+108), g_lastGameArg... Symptomes observes sur DMD1 le 2026-10-31 : TASK_WDT dans GET /load (jsonEscape(g_otaLast) sur une String corrompue), « Secours WiFi N s » affiche par-dessus un GIF sans ligne 2 ni ligne serie, echec de la mise a jour 3.98 -> 3.99. Fix : ClkScratch.state 1024 -> 1280 (+256 o de RAM statique) + static_assert(sizeof(LavaSt) <= sizeof(ClkScratch::state)). AJOUT (meme version) : commande UDP « CMD=diag » (script manuel « DMD Diagnostic.sh » de la Recalbox, scripts/manual/) : demarre le mode diagnostic Wi-Fi / Recalbox, l'arrete s'il tourne deja ou si ARG=0|stop, arret automatique apres 5 min (g_diagWebReq = 3, s_diagUntilMs) ; meme commande dans le demon Pi (engine.cpp handle(), udpserver.cpp). FW_VERSION_NUM 399 -> 400. Test.
 // v399 - 2026-10-29 - safe-modify - MESSAGES DE BOOT DANS LA LANGUE CHOISIE (retour testeur : un message en francais au demarrage alors que tout est en anglais) : « MISE A JOUR / Connexion... » (boot de mise a jour OTA), « RECALBOX / Mode natif » (mode Recalbox natif), « VPINBALL / Connexion... » et le resultat de l'OTA au redemarrage suivant (« MISE A JOUR », « MISE A JOUR KO », libelles courts) etaient ecrits en dur en francais ET affiches avant loadConfig(). language= est desormais lu dans la lecture EARLY de config.ini ; ota_update.h : otaTitle()/otaLine() (fr/en/es) et langue memorisee en RTC avec le message du boot suivant (g_otaRtcLang). Reste en francais : les journaux serie. FW_VERSION_NUM 398 -> 399. A tester sur dalle (langue en + es, boot OTA, mode natif).
 // v398 - 2026-10-27 - safe-modify - LOGOS REELS (branche dev/logos-reels-fw) : option feat_reels_mode (0 off / 1 tous les themes / 2 themes coches) + reels_themes / reels_seen / reels_auto_new (config.ini). Paquet /systems/_defaults/_themes/logos-reels/ (base monde + r_us / r_eu / r_jp, region annoncee par la Recalbox, us par defaut) : ordre de resolution = variante de LANGUE du theme, reels (region puis base), region du theme, base du theme, image par defaut ; feat_lang_priority garde son effet (image par defaut traduite avant les reels). Fonctionne meme sans dossier de theme sur la SD ; themeSelect() charge 2 index (~1 Ko) seulement si l'option concerne le theme. Themes annonces (CMD=theme) memorises dans reels_seen (24 max, 1 ecriture config.ini a la 1re apparition) ; coche d'office si reels_auto_new. FW_VERSION_NUM 397 -> 398. Test.
 // v396 - 2026-10-26 - safe-modify - PUBLICATION GROUPEE : fusion de dev/diag-wifi-screen (mode diagnostic Wi-Fi / Recalbox v390-v393, connexion au meilleur point d'acces v394) et de l'image de secours par Wi-Fi (v395). Aucun autre changement de code. FW_VERSION_NUM 395 / 394 -> 396 (numero commun ; demon Raspberry Pi 3.70). Test.
@@ -10231,6 +10231,8 @@ void sendUdpFeatureStatus(const char *featuresPayload)
   Serial.println("[UDP] features envoye a " + recalboxIP + ":" + String(UDP_HELLO_PORT) + " -> " + String(featuresPayload));
 }
 
+extern volatile bool g_diagActive;       // v400 -- definis plus loin (mode diagnostic Wi-Fi / Recalbox), lus par la commande UDP « diag »
+extern volatile uint8_t g_diagWebReq;
 void handleUdpCommand()
 {
   // v5 -- BUG REEL confirme en usage reel (retour utilisateur : navigation
@@ -10558,6 +10560,8 @@ void handleUdpCommand()
   else if (cmd=="game")    { g_pendingGameArg=arg; g_pendingGame=true; g_pendingGameRecvMs=millis(); strncpy(g_lastGameArg, arg.c_str(), sizeof(g_lastGameArg) - 1); g_lastGameArg[sizeof(g_lastGameArg) - 1] = 0; }   // v281 : pour les statistiques
   else if (cmd=="show_config")     pendingCmd=MqttCommand(MqttCommand::CMD_SHOW_CONFIG,"");
   else if (cmd=="wifi_recovery")   pendingCmd=MqttCommand(MqttCommand::CMD_WIFI_RECOVERY,"");
+  // v400 -- « CMD=diag » (script manuel « DMD Diagnostic » de la Recalbox) : demarre le mode diagnostic Wi-Fi / Recalbox (comme le bouton / la page web), ou l'arrete s'il tourne deja ou si ARG=0|stop. Demande consommee dans loop() (g_diagWebReq : 3 = demarrage par la Recalbox).
+  else if (cmd=="diag")            { if (g_diagActive || arg == "0" || arg == "stop") g_diagWebReq = 2; else g_diagWebReq = 3; }
   else if (cmd=="mem_probe")       pendingCmd=MqttCommand(MqttCommand::CMD_MEM_PROBE,"");
   else if (cmd=="reboot")          pendingCmd=MqttCommand(MqttCommand::CMD_REBOOT,"");
   else if (cmd=="brightness")      pendingCmd=MqttCommand(MqttCommand::CMD_BRIGHTNESS,arg);
@@ -15717,6 +15721,7 @@ volatile bool g_diagActive = false;          // le mode diagnostic occupe la dal
 volatile uint8_t g_diagWebReq = 0;           // 1 = demarrage demande par la page web, 2 = arret (consomme dans loop())
 volatile unsigned long g_diagWebSeenMs = 0;  // dernier signe de vie de la page web
 static bool s_diagFromWeb = false;
+static unsigned long s_diagUntilMs = 0;   // v400 -- echeance du mode diagnostic lance par la Recalbox (0 = aucune : bouton / page web)
 static uint16_t s_dLat[DIAG_N];
 static int8_t   s_dRssi[DIAG_N];
 static uint8_t  s_dN = 0, s_dHead = 0;
@@ -15837,6 +15842,7 @@ static void btnShowDiagScreen()
     { static unsigned long s_lastPoll = 0; if (millis() - s_lastPoll >= 75UL) { s_lastPoll = millis(); diagPollUdp(); } }   // v392 : reception UDP (voir diagPollUdp)
     if (btnDiagPressed()) { while (btnDiagPressed()) delay(10); break; }
     if (g_diagWebReq == 2) { g_diagWebReq = 0; break; }
+    if (s_diagUntilMs && (long)(millis() - s_diagUntilMs) > 0) { Serial.println("[DIAG-WIFI] delai de 5 min (demande par la Recalbox) ecoule : sortie"); break; }
     if (s_diagFromWeb && millis() - g_diagWebSeenMs > 8000UL) { Serial.println("[DIAG-WIFI] page web silencieuse > 8 s : sortie"); break; }
     if (lastTick == 0 || millis() - lastTick >= 1000UL) { lastTick = millis(); diagTick(); }
     if (millis() - pageAt >= 4000UL) { page = (page + 1) % 4; pageAt = millis(); }
@@ -16460,6 +16466,12 @@ void loop()
   pollPhysicalButton();   // v265 -- bouton physique (sortie immediate si desactive)
   pollBootButton();       // v390 -- BOOT (GPIO0) : appui court = diagnostic Wi-Fi / Recalbox
   if (g_diagWebReq == 1) { g_diagWebReq = 0; diagEnter(true); } else if (g_diagWebReq == 2) g_diagWebReq = 0;   // v391 : mode diagnostic demande / arrete par la page web
+  else if (g_diagWebReq == 3)   // v400 : demande par la Recalbox (CMD=diag) : pas de page web a surveiller -> sortie par 2e commande, bouton, ou apres 5 min
+  {
+    g_diagWebReq = 0;
+    if (!g_sdOpInProgress && !vpinballModeActive) { s_diagUntilMs = millis() + 300000UL; diagEnter(false); s_diagUntilMs = 0; }
+    else Serial.println("[DIAG-WIFI] demande par UDP ignoree (ecran de configuration / mode Pinball)");
+  }
   brightSchedTick();      // v357 -- planificateur de luminosite (sortie immediate si desactive)
   decoStatsService();     // v281 -- ecriture differee des statistiques (jamais pendant une partie)
   // Alerte "No wifi, No Recalbox" (2026-08-05, demande utilisateur) --

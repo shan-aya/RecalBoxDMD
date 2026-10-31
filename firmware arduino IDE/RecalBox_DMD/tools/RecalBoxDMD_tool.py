@@ -6179,7 +6179,7 @@ GITHUB_SCRIPTS_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDM
 # alphabetique du gestionnaire de contenu Recalbox, au lieu d'etre
 # disperses parmi d'autres scripts non-DMD). Marqueurs mis a jour en
 # consequence.
-_MANUAL_SCRIPT_MARKERS = ("DMD Config Web", "DMD WiFi Recovery", "DMD Reboot", "DMD Luminosite")
+_MANUAL_SCRIPT_MARKERS = ("DMD Config Web", "DMD WiFi Recovery", "DMD Reboot", "DMD Luminosite", "DMD Diagnostic")   # 2026-10-31 : « DMD Diagnostic.sh » (CMD=diag -> mode diagnostic Wi-Fi / Recalbox du DMD)
 
 # v38 -- noms D'AVANT le renommage ci-dessus -- utilises UNIQUEMENT pour
 # detecter et supprimer d'anciennes copies deja installees lors d'une
