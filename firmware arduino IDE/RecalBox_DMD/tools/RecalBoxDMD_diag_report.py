@@ -99,7 +99,7 @@ def serial_facts(lines) -> dict:
     L = list(lines)
     heap = [tuple(int(x) for x in m.groups()) for m in (dg._HEAP.search(ln) for ln in L) if m]
     return {"lines": len(L), "heap": heap,
-            "resets": [ln.strip()[:120] for ln in L if "rst:0x" in ln or ("[REBOOT]" in ln and ("detecte" in ln or "detected" in ln))],   # serie (rst:0x) ou suivi Wi-Fi ([REBOOT])
+            "resets": [ln.strip()[:120] for ln in L if "rst:0x" in ln or ("[REBOOT]" in ln and ("détecté" in ln or "detecte" in ln or "detected" in ln))],   # serie (rst:0x) ou suivi Wi-Fi ([REBOOT])
             "events": [ln.strip()[:140] for ln in L if "[EVENT]" in ln], "crash": dg.scan_crash(L),
             "tail": [ln for ln in L if not ln.startswith(dg._NOISE)][-150:]}
 

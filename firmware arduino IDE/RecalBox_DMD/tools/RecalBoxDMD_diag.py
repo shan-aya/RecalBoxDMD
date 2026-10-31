@@ -229,13 +229,13 @@ class WifiDiag:
 # ---------------------------------------------------------------- suivi Wi-Fi (DMD sans USB)
 _BAD_BOOT = re.compile(r"WDT|PANIC|BROWNOUT|ABORT", re.I)
 WLOG_TXT = {
-    "fr": {"start": "suivi de {ip} demarre : reseau {ssid}, AP {ap}, {rssi} dBm, en marche depuis {up}", "fw": "{kind} version {fw}, scripts Recalbox : {sc}, dernier demarrage : {br}, derniere mise a jour : {ota}",
-           "down": "plus de reponse du DMD ({err})", "still": "toujours sans reponse depuis {s} s", "back": "DMD de nouveau joignable apres {s} s",
-           "reboot": "redemarrage detecte (le DMD tournait depuis {a} s, repart de {b} s)", "cause": "cause du redemarrage : {br}", "causeok": "cause du redemarrage : {br}",
-           "disc": "deconnexion Wi-Fi n°{n} : {r}", "ap": "point d'acces change : {a} -> {b} ({rssi} dBm)", "wifidown": "Wi-Fi perdu", "wifiup": "Wi-Fi retabli ({rssi} dBm)",
-           "weak": "signal faible : {rssi} dBm", "weakok": "signal redevenu correct : {rssi} dBm", "rbnone": "la Recalbox {rb} ne repond plus aux tests ({n} essais)",
-           "rbloss": "pertes vers la Recalbox : {l} % ({g}/{n}), {a} ms en moyenne", "rbok": "liaison avec la Recalbox retablie ({a} ms)", "gap": "coupure de reception UDP n°{n}",
-           "mem": "memoire minimale en baisse : {m} octets (libre {f})", "ok": "etat : en marche depuis {up}, {rssi} dBm, perte {l} %, memoire libre {f} octets"},
+    "fr": {"start": "suivi de {ip} démarré : réseau {ssid}, AP {ap}, {rssi} dBm, en marche depuis {up}", "fw": "{kind} version {fw}, scripts Recalbox : {sc}, dernier démarrage : {br}, dernière mise à jour : {ota}",
+           "down": "plus de réponse du DMD ({err})", "still": "toujours sans réponse depuis {s} s", "back": "DMD de nouveau joignable après {s} s",
+           "reboot": "redémarrage détecté (le DMD tournait depuis {a} s, repart de {b} s)", "cause": "cause du redémarrage : {br}", "causeok": "cause du redémarrage : {br}",
+           "disc": "déconnexion Wi-Fi n°{n} : {r}", "ap": "point d'accès changé : {a} -> {b} ({rssi} dBm)", "wifidown": "Wi-Fi perdu", "wifiup": "Wi-Fi rétabli ({rssi} dBm)",
+           "weak": "signal faible : {rssi} dBm", "weakok": "signal redevenu correct : {rssi} dBm", "rbnone": "la Recalbox {rb} ne répond plus aux tests ({n} essais)",
+           "rbloss": "pertes vers la Recalbox : {l} % ({g}/{n}), {a} ms en moyenne", "rbok": "liaison avec la Recalbox rétablie ({a} ms)", "gap": "coupure de réception UDP n°{n}",
+           "mem": "mémoire minimale en baisse : {m} octets (libre {f})", "ok": "état : en marche depuis {up}, {rssi} dBm, perte {l} %, mémoire libre {f} octets"},
     "en": {"start": "following {ip} started: network {ssid}, AP {ap}, {rssi} dBm, up for {up}", "fw": "{kind} version {fw}, Recalbox scripts: {sc}, last reboot: {br}, last update: {ota}",
            "down": "the DMD stopped answering ({err})", "still": "still not answering after {s} s", "back": "DMD reachable again after {s} s",
            "reboot": "reboot detected (the DMD had been up {a} s, restarts from {b} s)", "cause": "reboot cause: {br}", "causeok": "reboot cause: {br}",
