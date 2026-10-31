@@ -23,6 +23,7 @@ T = {
         "wifi": " Wi-Fi ", "usb": " USB (série) ", "ip": "DMD :", "find": "Chercher", "searching": "Recherche du DMD…",
         "found": "DMD trouvé : {kind} v{ver} ({ip})", "notfound": "DMD introuvable (voir l'onglet Logs). Saisissez son adresse.",
         "start": "Démarrer la mesure", "stop": "Arrêter", "resume": "Reprendre DMD", "st_on": "Mesure active : le DMD affiche ses mesures sur la dalle",
+        "collecting": "Relevés pour le rapport (configuration du DMD, pings)…",
         "st_off": "Mesure arrêtée", "noip": "Adresse du DMD manquante", "err": "Erreur de communication : {e}",
         "k_rssi": "Signal", "k_q": "Qualité", "k_ssid": "Réseau", "k_ch": "Canal", "k_ap": "Point d'accès", "k_ip": "IP DMD / passerelle",
         "k_rb": "Recalbox testée", "k_loss": "Perte", "k_lat": "Latence min/moy/max", "k_jit": "Gigue", "k_age": "Dernier paquet",
@@ -43,6 +44,7 @@ T = {
         "wifi": " Wi-Fi ", "usb": " USB (serial) ", "ip": "DMD:", "find": "Search", "searching": "Searching for the DMD…",
         "found": "DMD found: {kind} v{ver} ({ip})", "notfound": "DMD not found (see the Logs tab). Type its address.",
         "start": "Start measuring", "stop": "Stop", "resume": "Resume DMD", "st_on": "Measuring: the DMD shows its readings on the panel",
+        "collecting": "Collecting report data (DMD configuration, pings)…",
         "st_off": "Measurement stopped", "noip": "DMD address missing", "err": "Communication error: {e}",
         "k_rssi": "Signal", "k_q": "Quality", "k_ssid": "Network", "k_ch": "Channel", "k_ap": "Access point", "k_ip": "DMD IP / gateway",
         "k_rb": "Recalbox tested", "k_loss": "Loss", "k_lat": "Latency min/avg/max", "k_jit": "Jitter", "k_age": "Last packet",
@@ -63,6 +65,7 @@ T = {
         "wifi": " Wi-Fi ", "usb": " USB (serie) ", "ip": "DMD:", "find": "Buscar", "searching": "Buscando el DMD…",
         "found": "DMD encontrado: {kind} v{ver} ({ip})", "notfound": "DMD no encontrado (ver pestaña Logs). Escriba su dirección.",
         "start": "Iniciar medición", "stop": "Detener", "resume": "Reanudar DMD", "st_on": "Midiendo: el DMD muestra sus lecturas en el panel",
+        "collecting": "Recopilando datos del informe (configuración del DMD, pings)…",
         "st_off": "Medición detenida", "noip": "Falta la dirección del DMD", "err": "Error de comunicación: {e}",
         "k_rssi": "Señal", "k_q": "Calidad", "k_ssid": "Red", "k_ch": "Canal", "k_ap": "Punto de acceso", "k_ip": "IP DMD / puerta de enlace",
         "k_rb": "Recalbox probada", "k_loss": "Pérdida", "k_lat": "Latencia mín/med/máx", "k_jit": "Jitter", "k_age": "Último paquete",
@@ -578,13 +581,39 @@ class DiagTab:
             lines, hidden, hide, port, baud = self._kept
         else:
             lines, hidden, hide, port, baud = [], 0, [], "", 0
-        try:
-            tool_id = self.gui.root.title()
+        try:                      # version lue dans le module du GUI (le titre de la fenetre change : suffixe de cible Pi)
+            import sys
+            tool_id = "build " + str(sys.modules["RecalBoxDMD_GUI"].TOOLKIT_RELEASE_VERSION)
         except Exception:   # noqa: BLE001
-            tool_id = ""
+            try:
+                tool_id = self.gui.root.title()
+            except Exception:   # noqa: BLE001
+                tool_id = ""
         return dg.build_report(dg.pc_info(tool_id), dg.list_serial_ports(), self.ip_var.get().strip(), self.wifi, lines, port, baud, hidden, hide)
 
+    def _collect(self, then):
+        """Releves ponctuels du rapport (config du DMD, pings PC -> DMD / passerelle / Recalbox) dans un fil, puis `then()` dans l'interface."""
+        ip = self.ip_var.get().strip()
+        if not ip:
+            then()
+            return
+        if self.wifi is None or self.wifi.ip != ip:
+            self.wifi = dg.WifiDiag(ip)
+        w = self.wifi
+        self.status.config(text=self.t("collecting"), fg=self.fg)
+
+        def work():
+            try:
+                w.collect_extra()
+            except Exception:   # noqa: BLE001
+                pass
+            self._post(then)
+        threading.Thread(target=work, daemon=True).start()
+
     def show_report(self):
+        self._collect(self._show_report)
+
+    def _show_report(self):
         win = tk.Toplevel(self.gui.root)
         win.title(self.t("rep_title"))
         win.configure(bg=self.bg)
@@ -602,9 +631,12 @@ class DiagTab:
         self.status.config(text=self.t("copied"), fg=GOOD)
 
     def copy_report(self):
-        self._clip(self._report())
+        self._collect(lambda: self._clip(self._report()))
 
     def export(self):
+        self._collect(self._export)
+
+    def _export(self):
         rep = self._report()
         name = f"diagnostic_dmd_{datetime.now():%Y%m%d_%H%M%S}.zip"
         path = filedialog.asksaveasfilename(parent=self.gui.root, defaultextension=".zip", initialfile=name, filetypes=[("ZIP", "*.zip")])

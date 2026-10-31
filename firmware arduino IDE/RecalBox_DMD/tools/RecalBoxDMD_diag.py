@@ -149,6 +149,8 @@ class WifiDiag:
         self.last: dict | None = None
         self.load: dict | None = None
         self.errors = 0
+        self.reach: dict = {}
+        self.reach_ips: dict = {}
         self._stop = threading.Event()
         self._th: threading.Thread | None = None
 
@@ -172,6 +174,26 @@ class WifiDiag:
         if resume:
             time.sleep(0.7)
             http_json(self.ip, "/dmd-resume", "POST", 4)
+
+    def collect_extra(self) -> None:
+        """Releves ponctuels pour le rapport (a lancer HORS du fil d'interface) : /load et /diag-data si la mesure ne tourne pas
+        (serveur mono-connexion : jamais en parallele de la mesure), puis ping du PC vers le DMD, la passerelle et la Recalbox."""
+        if not self.running:
+            d, _r, _e = http_json(self.ip, "/load", "GET", 8)
+            if d:
+                self.load = d
+            d, _r, _e = http_json(self.ip, "/diag-data", "GET", 5)
+            if d:
+                self.last = d
+        targets = {"DMD": self.ip}
+        gw = (self.last or {}).get("gw") or (self.load or {}).get("wifi_cur_gw")
+        if gw:
+            targets["gateway"] = gw
+        rb = (self.load or {}).get("recalbox_active") or (self.load or {}).get("recalbox_ip") or (self.last or {}).get("rb")
+        if rb:
+            targets["Recalbox"] = rb
+        self.reach = {name: [ping_ms(ip) for _ in range(4)] for name, ip in targets.items()}
+        self.reach_ips = targets
 
     def _run(self) -> None:
         d, _r, err = http_json(self.ip, "/load", "GET", 8)
@@ -219,6 +241,34 @@ def list_serial_ports() -> list[dict]:
 
 CRASH_PATTERNS = ("Guru Meditation", "Backtrace:", "abort()", "assert failed", "CORRUPT HEAP", "Task watchdog", "Brownout",
                   "rst:0x", "Rebooting...", "ELF file SHA256", "Stack smashing", "LoadProhibited", "StoreProhibited", "panic")
+
+
+_HEAP = re.compile(r"free=(\d+) maxalloc=(\d+) minFreeHeap=(\d+)")
+_NOISE = ("[LOOPDIAG]", "[LOOPDIAG2]")
+
+
+def serial_summary(lines) -> list[str]:
+    """Resume du journal serie : memoire (free / maxalloc / minFreeHeap vus dans [LOOPDIAG]), nombre de redemarrages, evenements Recalbox."""
+    L = list(lines)
+    heap = [tuple(int(x) for x in m.groups()) for m in (_HEAP.search(ln) for ln in L) if m]
+    out = []
+    if heap:
+        free, mx, mn = zip(*heap)
+        out.append(f"Heap ({len(heap)} readings): free first {free[0]} / last {free[-1]} / lowest {min(free)} ; largest block lowest {min(mx)} ; minFreeHeap lowest {min(mn)}")
+    resets = [ln.strip()[:120] for ln in L if "rst:0x" in ln]
+    out.append(f"Reboots seen in this log: {len(resets)}" + ("".join(f"\n  {r}" for r in resets[:5])))
+    ev = [ln.strip()[:140] for ln in L if "[EVENT]" in ln]
+    if ev:
+        out.append(f"Recalbox events seen: {len(ev)} (last 8):" + "".join(f"\n  {e}" for e in ev[-8:]))
+    return out
+
+
+def config_lines(load: dict | None, limit: int = 110) -> list[str]:
+    """Configuration complete du DMD (/load) : cles non vides, secrets masques, valeurs tronquees."""
+    if not load:
+        return []
+    r = redact(load)
+    return [f"{k}={str(v)[:limit]}" for k, v in sorted(r.items()) if v not in ("", None)]
 
 
 def scan_crash(lines) -> list[str]:
@@ -361,8 +411,16 @@ def _stats(vals):
 def build_report(pc: dict, ports: list[dict], ip: str, wifi: WifiDiag | None, serial_lines, port_name: str = "", baud: int = 0,
                 hidden: int = 0, hide: list[str] | None = None) -> str:
     L = ["RecalBox DMD - diagnostic report", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), ""]
+    load0, d0 = (wifi.load if wifi else None), (wifi.last if wifi else None)
+    kind0 = device_kind(load0, d0) if (load0 or d0) else "no device reached"
+    fw = (load0 or {}).get("fw_version") or "unknown"
+    sc = (load0 or {}).get("scripts_bundle") or "not reported"
+    L.append("== Versions ==")
+    L.append(f"Toolkit: {pc.get('toolkit', '') or 'unknown'}")
+    L.append(f"{'Pi daemon' if kind0 == 'Raspberry Pi' else 'Firmware'}: {fw} ({kind0})")
+    L.append(f"Recalbox scripts bundle: {sc}")
+    L.append("")
     L.append("== PC ==")
-    L.append(f"Toolkit: {pc.get('toolkit', '')}")
     L.append(f"OS: {pc.get('os')} ({pc.get('machine')}) / CPU: {pc.get('cpu')} / RAM: {pc.get('ram')} / Python {pc.get('python')} / pyserial {pc.get('pyserial')}")
     for w in pc.get("wifi", []):
         L.append(f"PC Wi-Fi: {w}")
@@ -404,20 +462,33 @@ def build_report(pc: dict, ports: list[dict], ip: str, wifi: WifiDiag | None, se
         lost = sum(1 for x in pings if x is None)
         L.append(f"ICMP ping: {_stats(pings)}, lost {lost}/{len(pings)}")
         L.append(f"RSSI seen by the DMD: {_stats([x['rssi'] for x in s]).replace(' ms', ' dBm')}")
+    if wifi and wifi.reach:
+        L.append("")
+        L.append("== Reachability from the PC (4 pings each) ==")
+        for name, vals in wifi.reach.items():
+            ok = [v for v in vals if v is not None]
+            L.append(f"{name} {wifi.reach_ips.get(name, '')}: {len(ok)}/{len(vals)} answered" + (f", {min(ok):.0f}-{max(ok):.0f} ms" if ok else ""))
     L.append("")
     L.append(f"== USB serial log ({port_name or 'not used'} @ {baud or '-'}): {len(serial_lines)} line(s) ==")
     if hidden:
         L.append(f"{hidden} line(s) matching {hide} were dropped (flood filter), not counted above.")
+    if serial_lines:
+        L.extend(serial_summary(serial_lines))
     crash = scan_crash(serial_lines)
     if crash:
         L.append("Crash / reboot markers:")
         L.extend("  " + c for c in crash)
     elif serial_lines:
         L.append("No crash marker seen.")
-    tail = list(serial_lines)[-150:]
+    tail = [ln for ln in list(serial_lines) if not ln.startswith(_NOISE)][-150:]
     if tail:
-        L.append("--- last lines ---")
+        L.append("--- last 150 lines (periodic [LOOPDIAG] lines left out, they are in serial_log.txt) ---")
         L.extend(tail)
+    cfg = config_lines(load)
+    if cfg:
+        L.append("")
+        L.append(f"== Device configuration (/load, {len(cfg)} non-empty keys, secrets masked) ==")
+        L.extend(cfg)
     return "\n".join(L)
 
 
