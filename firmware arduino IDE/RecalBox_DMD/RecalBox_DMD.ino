@@ -1,3 +1,4 @@
+// v400 - 2026-10-31 - safe-modify - BUG REEL CORRIGE (depuis la v382) : DEBORDEMENT MEMOIRE du theme d'horloge Lava. decoClockAmbient() place la LavaSt (1264 o depuis le champ de chaleur F[8][32] de la v382) a s_amb.clk.state, offset 1024 du tampon partage de 2048 o : 240 o ecrits APRES s_amb (le static_assert ne verifiait que le widget, s_amb.sand a l'offset 0). Dans le binaire 3.99 ces 240 o couvrent g_otaLast (+4), g_otaForce, g_bootForOta, g_lastDateYmd, g_bootSeasonVer, apRecoveryIP (+88), apRecoveryActive (+104), apRecoveryStartMs (+108), g_lastGameArg... Symptomes observes sur DMD1 le 2026-10-31 : TASK_WDT dans GET /load (jsonEscape(g_otaLast) sur une String corrompue), « Secours WiFi N s » affiche par-dessus un GIF sans ligne 2 ni ligne serie, echec de la mise a jour 3.98 -> 3.99. Fix : ClkScratch.state 1024 -> 1280 (+256 o de RAM statique) + static_assert(sizeof(LavaSt) <= sizeof(ClkScratch::state)). FW_VERSION_NUM 399 -> 400. Test.
 // v399 - 2026-10-29 - safe-modify - MESSAGES DE BOOT DANS LA LANGUE CHOISIE (retour testeur : un message en francais au demarrage alors que tout est en anglais) : « MISE A JOUR / Connexion... » (boot de mise a jour OTA), « RECALBOX / Mode natif » (mode Recalbox natif), « VPINBALL / Connexion... » et le resultat de l'OTA au redemarrage suivant (« MISE A JOUR », « MISE A JOUR KO », libelles courts) etaient ecrits en dur en francais ET affiches avant loadConfig(). language= est desormais lu dans la lecture EARLY de config.ini ; ota_update.h : otaTitle()/otaLine() (fr/en/es) et langue memorisee en RTC avec le message du boot suivant (g_otaRtcLang). Reste en francais : les journaux serie. FW_VERSION_NUM 398 -> 399. A tester sur dalle (langue en + es, boot OTA, mode natif).
 // v398 - 2026-10-27 - safe-modify - LOGOS REELS (branche dev/logos-reels-fw) : option feat_reels_mode (0 off / 1 tous les themes / 2 themes coches) + reels_themes / reels_seen / reels_auto_new (config.ini). Paquet /systems/_defaults/_themes/logos-reels/ (base monde + r_us / r_eu / r_jp, region annoncee par la Recalbox, us par defaut) : ordre de resolution = variante de LANGUE du theme, reels (region puis base), region du theme, base du theme, image par defaut ; feat_lang_priority garde son effet (image par defaut traduite avant les reels). Fonctionne meme sans dossier de theme sur la SD ; themeSelect() charge 2 index (~1 Ko) seulement si l'option concerne le theme. Themes annonces (CMD=theme) memorises dans reels_seen (24 max, 1 ecriture config.ini a la 1re apparition) ; coche d'office si reels_auto_new. FW_VERSION_NUM 397 -> 398. Test.
 // v396 - 2026-10-26 - safe-modify - PUBLICATION GROUPEE : fusion de dev/diag-wifi-screen (mode diagnostic Wi-Fi / Recalbox v390-v393, connexion au meilleur point d'acces v394) et de l'image de secours par Wi-Fi (v395). Aucun autre changement de code. FW_VERSION_NUM 395 / 394 -> 396 (numero commun ; demon Raspberry Pi 3.70). Test.
@@ -11902,7 +11903,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 399
+#define FW_VERSION_NUM 400
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -12268,8 +12269,9 @@ static bool getClockTime(int &h, int &m, int &s)
 // ==================================================================
 struct AmbRain { int16_t head[128]; uint8_t len[128], spd[128]; };
 struct AmbStar { float x, y, z; int16_t px, py; };
-struct ClkScratch { uint8_t mask[512]; uint8_t outl[512]; uint8_t state[1024]; };   // masque des chiffres, halo (1 px) et etat du fond
-union AmbScratch {   // 2 048 o au total
+struct ClkScratch { uint8_t mask[512]; uint8_t outl[512]; uint8_t state[1280]; };   // masque des chiffres, halo (1 px) et etat du fond ; v400 : state 1024 -> 1280 (LavaSt = 1264 o, voir static_assert ci-dessous)
+static_assert(sizeof(LavaSt) <= sizeof(ClkScratch::state), "LavaSt depasse ClkScratch::state : le theme d'horloge Lava ecraserait les variables suivant s_amb");   // v400 : le static_assert historique ne couvrait que le widget (s_amb.sand, offset 0), pas l'horloge (s_amb.clk.state, offset 1024)
+union AmbScratch {   // 2 304 o au total (v400 ; 2 048 o avant)
   uint16_t pal[256];                                   // plasma (ambiance)
   AmbRain  rain;                                       // pluie (ambiance)
   AmbStar  st[48];                                     // etoiles (ambiance)
