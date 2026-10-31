@@ -48,6 +48,8 @@ import RecalBoxDMD_md_renderer
 import RecalBoxDMD_prefs
 import RecalBoxDMD_pi
 import RecalBoxDMD_pi_gui   # noqa: F401  (Modes 16 / 17 : importe ici pour que PyInstaller l'embarque)
+import RecalBoxDMD_diag_gui   # noqa: F401  (onglet Diagnostic : importe ici pour que PyInstaller l'embarque)
+import RecalBoxDMD_diag_report   # noqa: F401  (rapport texte / HTML de l'onglet Diagnostic)
 
 import os
 

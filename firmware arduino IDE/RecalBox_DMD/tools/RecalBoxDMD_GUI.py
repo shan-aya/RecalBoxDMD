@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v143
 #
+# v144 - 2026-10-31 - safe-modify - ONGLET « DIAGNOSTIC » (dernier onglet, apres Aide : les index des autres onglets ne bougent pas) : mesure Wi-Fi identique a la page web /config/diag du DMD (ESP32 ET Raspberry Pi), moniteur serie USB (pyserial ; DTR/RTS bas : l'ouverture ne redemarre pas la carte) et export .zip (rapport PC + ports USB + DMD, journal serie, mesures en CSV, /load sans mots de passe). Interface RecalBoxDMD_diag_gui.py, logique RecalBoxDMD_diag.py ; la mesure s'arrete en quittant l'onglet / le toolkit. Non publie.
 # v143 - 2026-10-28 - safe-modify - ONGLET « PERSONNALISATION » (logos de jeux personnalises : custom_logos.py + RecalBoxDMD_custom_logos_gui.py, reapplication apres chaque copie SD), ONGLET LOGS (boutons Copier / Exporter, navigation Debut/Fin), MODE 3 : plus de cartes texte (images brutes pour DMD GIF Creator, run_extraction(text_cards=False)). Fusion de dev/custom-logos sur la base logos reels.
 # v142 - 2026-10-29 - safe-modify - MODE 3 : plus de cartes texte (run_extraction(text_cards=False)) ; les cartes etaient converties comme de vraies images par DMD GIF Creator.
 # v141 - 2026-10-28 - safe-modify - MODE 20 : si un DMD RASPBERRY PI (demon >= 3.74) repond sur le reseau, les logos reels lui sont envoyes directement par Wi-Fi apres le telechargement (_send_reels_to_pi_if_any, toolkit.find_pi_dmd / send_logos_reels_to_pi) ; aucun Pi = message, copie sur la carte SD comme avant ; textes d'aide FR/EN/ES. TOOLKIT_RELEASE_VERSION 14184. Non publie.
@@ -1634,6 +1635,7 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Avancé",
         "tab_playlist": "Playlist",
         "tab_custom": "Personnalisation",
+        "tab_diag": "Diagnostic",
         "tab_params": "Paramètres",
         "tab_help": "AIDE",
         "coffee_link": "Payez-moi un café",
@@ -2272,6 +2274,7 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Advanced",
         "tab_playlist": "Playlist",
         "tab_custom": "Customize",
+        "tab_diag": "Diagnostics",
         "tab_params": "Settings",
         "tab_help": "HELP",
         "coffee_link": "Buy me a coffee",
@@ -2892,6 +2895,7 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Avanzado",
         "tab_playlist": "Playlist",
         "tab_custom": "Personalizar",
+        "tab_diag": "Diagnóstico",
         "tab_params": "Configuración",
         "tab_help": "AYUDA",
         "coffee_link": "Invítame a un café",
@@ -3882,6 +3886,7 @@ class RetroBoxLEDGui:
         self.tab_logs = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_params = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_help = tk.Frame(self.nb_top, bg="#F3F3F3")
+        self.tab_diag = tk.Frame(self.nb_top, bg="#F3F3F3")   # v144 : dernier onglet (les index des autres onglets restent inchanges)
 
         # "Main"/"Logs" : identiques dans les 3 langues, pas besoin de cle.
         # Ordre : Main=0, Playlist=1, Personnalisation=2, Avance=3, Logs=4, Parametres=5, Aide=6
@@ -3893,12 +3898,36 @@ class RetroBoxLEDGui:
         self.nb_top.add(self.tab_logs, text="Logs")
         self.nb_top.add(self.tab_params, text=ui["tab_params"])
         self.nb_top.add(self.tab_help, text=ui["tab_help"])
+        self.nb_top.add(self.tab_diag, text=ui["tab_diag"])
 
         self._build_playlist_tab(self.tab_playlist)
         self._build_custom_tab(self.tab_custom)
         self._build_logs_tab(self.tab_logs)
         self._build_params_tab(self.tab_params)
         self._build_help_tab(self.tab_help)
+        self._build_diag_tab(self.tab_diag)
+
+    # ──────────────────────────────────────────────────────────────────────────
+    # ONGLET DIAGNOSTIC -- mesure Wi-Fi du DMD (comme la page web /config/diag), moniteur serie USB, export .zip
+    # (interface : RecalBoxDMD_diag_gui.py ; logique : RecalBoxDMD_diag.py). Une panne de ce module ne doit jamais
+    # empecher l'ouverture du toolkit.
+    # ──────────────────────────────────────────────────────────────────────────
+    def _build_diag_tab(self, parent: tk.Frame) -> None:
+        self._diag_tab = None
+        try:
+            import RecalBoxDMD_diag_gui as dgg
+            self._diag_tab = dgg.DiagTab(self, parent)
+        except Exception as e:   # noqa: BLE001
+            tk.Label(parent, text=f"Diagnostic indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
+                     justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
+
+    def _diag_shutdown(self) -> None:
+        """Arrete la mesure Wi-Fi (le DMD reprend) et ferme le port serie avant de quitter."""
+        if getattr(self, "_diag_tab", None) is not None:
+            try:
+                self._diag_tab.stop_all(resume=True)
+            except Exception:   # noqa: BLE001
+                pass
 
     # ──────────────────────────────────────────────────────────────────────────
     # ONGLET PERSONNALISATION -- remplacer le logo d'un jeu par sa propre image
@@ -7840,8 +7869,15 @@ class RetroBoxLEDGui:
             self.nb_top.tab(self.tab_advanced, text=ui["tab_advanced"])
             self.nb_top.tab(self.tab_params, text=ui["tab_params"])
             self.nb_top.tab(self.tab_help, text=ui["tab_help"])
+            self.nb_top.tab(self.tab_diag, text=ui["tab_diag"])
         except Exception:
             pass
+
+        if getattr(self, "_diag_tab", None) is not None:
+            try:
+                self._diag_tab.apply_language()
+            except Exception:
+                pass
 
         if getattr(self, "_custom_tab", None) is not None:
             try:
@@ -12514,6 +12550,8 @@ class RetroBoxLEDGui:
         self.root.after(450, self._playlist_apply_theme_colors)
         if getattr(self, "_custom_tab", None) is not None:
             self.root.after(450, self._custom_tab.apply_theme)
+        if getattr(self, "_diag_tab", None) is not None:
+            self.root.after(450, self._diag_tab.apply_theme)
 
     def _start_mode6_blinking(self) -> None:
         instances = self._mode6_instances()
@@ -14979,6 +15017,7 @@ class RetroBoxLEDGui:
         self._center_toplevel(dlg)
 
     def _wait_for_threads_then_exit(self) -> None:
+        self._diag_shutdown()
         if self._is_processing():
             self.root.after(300, self._wait_for_threads_then_exit)
             return
