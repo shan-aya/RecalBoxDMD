@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v143
 #
+# v145 - 2026-10-31 - safe-modify - BUILD 14588 (GUI v145 + outil v88) : l'onglet « PERSONNALISATION » reste dans le code mais n'est PAS affiche (constante CUSTOM_LOGOS_TAB = False, decision de publication du 2026-10-31 : il avait ete retire de la release du 28/10) ; _LOGS_TAB_INDEX = 3 sans lui (4 avec). Onglet « Diagnostic » publie.
 # v144 - 2026-10-31 - safe-modify - ONGLET « DIAGNOSTIC » (dernier onglet, apres Aide : les index des autres onglets ne bougent pas) : mesure Wi-Fi identique a la page web /config/diag du DMD (ESP32 ET Raspberry Pi), moniteur serie USB (pyserial ; DTR/RTS bas : l'ouverture ne redemarre pas la carte) et export .zip (rapport PC + ports USB + DMD, journal serie, mesures en CSV, /load sans mots de passe). Interface RecalBoxDMD_diag_gui.py, logique RecalBoxDMD_diag.py ; la mesure s'arrete en quittant l'onglet / le toolkit. Non publie.
 # v143 - 2026-10-28 - safe-modify - ONGLET « PERSONNALISATION » (logos de jeux personnalises : custom_logos.py + RecalBoxDMD_custom_logos_gui.py, reapplication apres chaque copie SD), ONGLET LOGS (boutons Copier / Exporter, navigation Debut/Fin), MODE 3 : plus de cartes texte (images brutes pour DMD GIF Creator, run_extraction(text_cards=False)). Fusion de dev/custom-logos sur la base logos reels.
 # v142 - 2026-10-29 - safe-modify - MODE 3 : plus de cartes texte (run_extraction(text_cards=False)) ; les cartes etaient converties comme de vraies images par DMD GIF Creator.
@@ -1442,7 +1443,8 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "14387"
+TOOLKIT_RELEASE_VERSION = "14588"
+CUSTOM_LOGOS_TAB = False   # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -3893,7 +3895,8 @@ class RetroBoxLEDGui:
         # (voir _LOGS_TAB_INDEX et _on_tab_changed).
         self.nb_top.add(self.tab_main, text="Main")
         self.nb_top.add(self.tab_playlist, text=ui["tab_playlist"])
-        self.nb_top.add(self.tab_custom, text=ui["tab_custom"])
+        if CUSTOM_LOGOS_TAB:
+            self.nb_top.add(self.tab_custom, text=ui["tab_custom"])
         self.nb_top.add(self.tab_advanced, text=ui["tab_advanced"])
         self.nb_top.add(self.tab_logs, text="Logs")
         self.nb_top.add(self.tab_params, text=ui["tab_params"])
@@ -3901,7 +3904,8 @@ class RetroBoxLEDGui:
         self.nb_top.add(self.tab_diag, text=ui["tab_diag"])
 
         self._build_playlist_tab(self.tab_playlist)
-        self._build_custom_tab(self.tab_custom)
+        if CUSTOM_LOGOS_TAB:
+            self._build_custom_tab(self.tab_custom)
         self._build_logs_tab(self.tab_logs)
         self._build_params_tab(self.tab_params)
         self._build_help_tab(self.tab_help)
@@ -7865,7 +7869,8 @@ class RetroBoxLEDGui:
         # Noms des onglets (Main/Logs identiques dans les 3 langues)
         try:
             self.nb_top.tab(self.tab_playlist, text=ui["tab_playlist"])
-            self.nb_top.tab(self.tab_custom, text=ui["tab_custom"])
+            if CUSTOM_LOGOS_TAB:
+                self.nb_top.tab(self.tab_custom, text=ui["tab_custom"])
             self.nb_top.tab(self.tab_advanced, text=ui["tab_advanced"])
             self.nb_top.tab(self.tab_params, text=ui["tab_params"])
             self.nb_top.tab(self.tab_help, text=ui["tab_help"])
@@ -15047,7 +15052,7 @@ class RetroBoxLEDGui:
     # Index de l'onglet Logs dans nb_top (Main=0, Playlist=1, Avance=2,
     # Logs=3, Parametres=4, AIDE=5) -- seul onglet utile pendant un
     # traitement (texte de log + Pause/Reprise/Passe/Stop).
-    _LOGS_TAB_INDEX = 4   # Main, Playlist, Personnalisation, Avance, Logs
+    _LOGS_TAB_INDEX = 4 if CUSTOM_LOGOS_TAB else 3   # Main, Playlist, [Personnalisation,] Avance, Logs
 
     def _on_tab_changed(self, event=None) -> None:
         """Reslice l'image de fond quand l'onglet change,

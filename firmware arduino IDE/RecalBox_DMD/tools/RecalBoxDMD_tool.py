@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v87
 #
+# v88 - 2026-10-31 - safe-modify - SCRIPTS MANUELS : « DMD Diagnostic » ajoute a _MANUAL_SCRIPT_MARKERS (route vers userscripts/manual) ; build 14588 (GUI v145 + outil v88).
 # v87 - 2026-10-29 - safe-modify - MISE A JOUR OTA : dmd_ota_start() envoie la langue du toolkit (POST /ota/start?lang=fr|en|es) ; le firmware 3.99 la memorise dans config.ini et affiche les messages du boot de mise a jour (jusque-la en francais en dur) dans cette langue. Sans effet sur les firmwares plus anciens.
 # v86 - 2026-10-29 - safe-modify - MODE 3 : run_extraction(text_cards=False) -> aucune carte texte (images brutes pour DMD GIF Creator) ; run_extraction() accepte text_cards (vrai par defaut, autres modes inchanges).
 # v85 - 2026-10-28 - safe-modify - MODE 3 : run_extraction(text_cards=False) -> aucune carte texte (images brutes pour DMD GIF Creator) ; run_extraction() accepte text_cards (vrai par defaut, autres modes inchanges). Fusion de dev/custom-logos (onglet Personnalisation, custom_logos.py).
