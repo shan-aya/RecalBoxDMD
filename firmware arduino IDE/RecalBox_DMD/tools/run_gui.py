@@ -1,10 +1,10 @@
-#!/usr/bin/env python3
-"""Point d'entrée pour la compilation PyInstaller."""
+﻿#!/usr/bin/env python3
+"""Point d'entrÃ©e pour la compilation PyInstaller."""
 
 import sys
 from pathlib import Path
 
-# Ajouter le répertoire tools/ au path
+# Ajouter le rÃ©pertoire tools/ au path
 _tools_dir = Path(__file__).resolve().parent
 if str(_tools_dir) not in sys.path:
     sys.path.insert(0, str(_tools_dir))
@@ -48,6 +48,7 @@ import RecalBoxDMD_md_renderer
 import RecalBoxDMD_prefs
 import RecalBoxDMD_pi
 import RecalBoxDMD_pi_gui   # noqa: F401  (Modes 16 / 17 : importe ici pour que PyInstaller l'embarque)
+import RecalBoxDMD_diag_gui   # noqa: F401  (onglet Diagnostic : importe ici pour que PyInstaller l'embarque)
 
 import os
 
