@@ -21,7 +21,7 @@ R = {
         "summary": "Résumé", "attn": "{n} point(s) d'attention", "allok": "Aucun problème détecté", "verdict": "Verdict",
         "sec_ver": "Versions", "sec_dev": "Appareil (par Wi-Fi)", "sec_wifi": "Wi-Fi et liaison Recalbox", "sec_reach": "Accessibilité depuis le PC",
         "sec_link": "Liaison PC → DMD", "sec_pc": "PC", "sec_usb": "Ports série USB", "sec_ser": "Journal série", "sec_cfg": "Configuration du DMD",
-        "sec_ev": "Historique Wi-Fi (le plus récent en haut)", "sec_tail": "Dernières lignes série", "none": "(aucun)", "noans": "(pas de réponse)",
+        "sec_ev": "Historique Wi-Fi (le plus récent en haut)", "sec_tail": "Dernières lignes série", "sec_wlog": "Journal des événements (suivi Wi-Fi)", "sec_tailw": "Derniers événements", "none": "(aucun)", "noans": "(pas de réponse)",
         "k_kind": "Matériel", "k_boot": "Dernier redémarrage", "k_up": "En marche depuis", "k_ota": "Dernière mise à jour", "k_rbip": "Recalbox",
         "k_ssid": "Réseau", "k_ap": "Point d'accès", "k_ch": "Canal", "k_rssi": "Signal", "k_q": "Qualité", "k_ip": "IP du DMD / passerelle",
         "k_loss": "Perte", "k_lat": "Latence min / moy / max", "k_jit": "Gigue", "k_age": "Dernier paquet", "k_gaps": "Coupures UDP",
@@ -52,7 +52,7 @@ R = {
         "summary": "Summary", "attn": "{n} point(s) need attention", "allok": "No problem detected", "verdict": "Verdict",
         "sec_ver": "Versions", "sec_dev": "Device (over Wi-Fi)", "sec_wifi": "Wi-Fi and Recalbox link", "sec_reach": "Reachability from the PC",
         "sec_link": "PC → DMD link", "sec_pc": "PC", "sec_usb": "USB serial ports", "sec_ser": "Serial log", "sec_cfg": "DMD configuration",
-        "sec_ev": "Wi-Fi history (most recent first)", "sec_tail": "Last serial lines", "none": "(none)", "noans": "(no answer)",
+        "sec_ev": "Wi-Fi history (most recent first)", "sec_tail": "Last serial lines", "sec_wlog": "Event log (Wi-Fi following)", "sec_tailw": "Last events", "none": "(none)", "noans": "(no answer)",
         "k_kind": "Hardware", "k_boot": "Last reboot", "k_up": "Running for", "k_ota": "Last update", "k_rbip": "Recalbox",
         "k_ssid": "Network", "k_ap": "Access point", "k_ch": "Channel", "k_rssi": "Signal", "k_q": "Quality", "k_ip": "DMD IP / gateway",
         "k_loss": "Loss", "k_lat": "Latency min / avg / max", "k_jit": "Jitter", "k_age": "Last packet", "k_gaps": "UDP gaps",
@@ -98,7 +98,8 @@ def _stat(vals):
 def serial_facts(lines) -> dict:
     L = list(lines)
     heap = [tuple(int(x) for x in m.groups()) for m in (dg._HEAP.search(ln) for ln in L) if m]
-    return {"lines": len(L), "heap": heap, "resets": [ln.strip()[:120] for ln in L if "rst:0x" in ln],
+    return {"lines": len(L), "heap": heap,
+            "resets": [ln.strip()[:120] for ln in L if "rst:0x" in ln or ("[REBOOT]" in ln and ("detecte" in ln or "detected" in ln))],   # serie (rst:0x) ou suivi Wi-Fi ([REBOOT])
             "events": [ln.strip()[:140] for ln in L if "[EVENT]" in ln], "crash": dg.scan_crash(L),
             "tail": [ln for ln in L if not ln.startswith(dg._NOISE)][-150:]}
 
@@ -263,7 +264,7 @@ def _rows(data):
 
 def _serial_rows(data):
     t, ser = data["t"], data["ser"]
-    rows = [(t["k_port"], f"{data['port'] or '-'} @ {data['baud'] or '-'}"), (t["k_lines"], ser["lines"])]
+    rows = [(t["k_port"], f"{data['port'] or '-'}" + (f" @ {data['baud']}" if data["baud"] else "")), (t["k_lines"], ser["lines"])]
     if ser["heap"]:
         free, mx, mn = zip(*ser["heap"])
         rows.append((t["k_heapser"], f"free {free[0]} → {free[-1]} (min {min(free)}), block max min {min(mx)}, minFreeHeap {min(mn)}"))
@@ -309,14 +310,15 @@ def render_text(data) -> str:
             if d and d.get("lat"):
                 L += [f"  {t['series_lat']} : " + ",".join(str(x) for x in d["lat"]), f"  {t['series_rssi']} : " + ",".join(str(x) for x in d["rs"]), ""]
     if data["ser"]["lines"] or data["port"]:
-        L += [t["sec_ser"].upper(), "-" * 72] + table(_serial_rows(data))
+        wl = str(data["port"]).startswith("Wi-Fi")      # source = suivi Wi-Fi (pas de journal serie brut)
+        L += [t["sec_wlog" if wl else "sec_ser"].upper(), "-" * 72] + table(_serial_rows(data))
         if data["hidden"]:
             L.append("  " + t["dropped"].format(n=data["hidden"], pat=", ".join(data["hide"])))
         for c in data["ser"]["crash"]:
             L.append(f"    ! {c}")
         L.append("")
         if data["ser"]["tail"]:
-            L += [f"{t['sec_tail']} ({t['tail_note']})", *[f"    {x[:200]}" for x in data["ser"]["tail"]], ""]
+            L += [f"{t['sec_tailw' if wl else 'sec_tail']}" + ("" if wl else f" ({t['tail_note']})"), *[f"    {x[:200]}" for x in data["ser"]["tail"]], ""]
     cfg = dg.config_lines(data["load"])
     if cfg:
         L += [t["sec_cfg"].upper() + f" ({t['cfg_note'].format(n=len(cfg))})", "-" * 72] + [f"  {x}" for x in cfg]
@@ -398,13 +400,14 @@ def render_html(data) -> str:
             P.append(f'<div class="spark">{_svg([x["http_ms"] for x in s], 0, max(50, max((x["http_ms"] or 0) for x in s)), "#7a5af8")}</div><div class="cap">{e(t["series_http"])}</div>')
         P.append("</div>")
     if data["ser"]["lines"] or data["port"]:
-        P.append(f'<div class="card"><h2>{e(t["sec_ser"])}</h2><table>' + "".join(f"<tr><td>{e(str(k))}</td><td>{e(str(v))}</td></tr>" for k, v in _serial_rows(data)) + "</table>")
+        wl = str(data["port"]).startswith("Wi-Fi")
+        P.append(f'<div class="card"><h2>{e(t["sec_wlog" if wl else "sec_ser"])}</h2><table>' + "".join(f"<tr><td>{e(str(k))}</td><td>{e(str(v))}</td></tr>" for k, v in _serial_rows(data)) + "</table>")
         if data["hidden"]:
             P.append(f'<div class="cap">{e(t["dropped"].format(n=data["hidden"], pat=", ".join(data["hide"])))}</div>')
         if data["ser"]["crash"]:
             P.append('<details open><summary class="bad">' + e(t["k_crash"]) + f' ({len(data["ser"]["crash"])})</summary><pre>' + e("\n".join(data["ser"]["crash"])) + "</pre></details>")
         if data["ser"]["tail"]:
-            P.append(f'<details><summary>{e(t["sec_tail"])}</summary><div class="cap">{e(t["tail_note"])}</div><pre>' + e("\n".join(x[:200] for x in data["ser"]["tail"])) + "</pre></details>")
+            P.append(f'<details{" open" if wl else ""}><summary>{e(t["sec_tailw" if wl else "sec_tail"])}</summary>' + ("" if wl else f'<div class="cap">{e(t["tail_note"])}</div>') + '<pre>' + e("\n".join(x[:200] for x in data["ser"]["tail"])) + "</pre></details>")
         P.append("</div>")
     cfg = dg.config_lines(data["load"])
     if cfg:

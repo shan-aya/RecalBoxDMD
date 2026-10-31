@@ -77,13 +77,18 @@ def fmt_ago(s) -> str:
 
 
 # ---------------------------------------------------------------- HTTP (sequentiel : le serveur du DMD est mono-connexion)
+_HTTP_LOCK = threading.Lock()   # mesure Wi-Fi, suivi des evenements et rapport partagent le MEME serveur mono-connexion : une requete a la fois, jamais en parallele
+
+
 def http_json(ip: str, path: str, method: str = "GET", timeout: float = 6.0):
     """(dict|None, rtt_ms|None, erreur|None). Jamais d'exception."""
     t0 = time.perf_counter()
     try:
         req = urllib.request.Request(f"http://{ip}{path}", data=(b"" if method == "POST" else None), method=method)
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            raw = r.read()
+        with _HTTP_LOCK:
+            t0 = time.perf_counter()   # le temps d'attente du verrou ne compte pas dans l'aller-retour mesure
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                raw = r.read()
         rtt = (time.perf_counter() - t0) * 1000.0
         if not raw.strip():
             return {}, rtt, None
@@ -221,6 +226,144 @@ class WifiDiag:
             self._stop.wait(2.0)
 
 
+# ---------------------------------------------------------------- suivi Wi-Fi (DMD sans USB)
+_BAD_BOOT = re.compile(r"WDT|PANIC|BROWNOUT|ABORT", re.I)
+WLOG_TXT = {
+    "fr": {"start": "suivi de {ip} demarre : reseau {ssid}, AP {ap}, {rssi} dBm, en marche depuis {up}", "fw": "{kind} version {fw}, scripts Recalbox : {sc}, dernier demarrage : {br}, derniere mise a jour : {ota}",
+           "down": "plus de reponse du DMD ({err})", "still": "toujours sans reponse depuis {s} s", "back": "DMD de nouveau joignable apres {s} s",
+           "reboot": "redemarrage detecte (le DMD tournait depuis {a} s, repart de {b} s)", "cause": "cause du redemarrage : {br}", "causeok": "cause du redemarrage : {br}",
+           "disc": "deconnexion Wi-Fi n°{n} : {r}", "ap": "point d'acces change : {a} -> {b} ({rssi} dBm)", "wifidown": "Wi-Fi perdu", "wifiup": "Wi-Fi retabli ({rssi} dBm)",
+           "weak": "signal faible : {rssi} dBm", "weakok": "signal redevenu correct : {rssi} dBm", "rbnone": "la Recalbox {rb} ne repond plus aux tests ({n} essais)",
+           "rbloss": "pertes vers la Recalbox : {l} % ({g}/{n}), {a} ms en moyenne", "rbok": "liaison avec la Recalbox retablie ({a} ms)", "gap": "coupure de reception UDP n°{n}",
+           "mem": "memoire minimale en baisse : {m} octets (libre {f})", "ok": "etat : en marche depuis {up}, {rssi} dBm, perte {l} %, memoire libre {f} octets"},
+    "en": {"start": "following {ip} started: network {ssid}, AP {ap}, {rssi} dBm, up for {up}", "fw": "{kind} version {fw}, Recalbox scripts: {sc}, last reboot: {br}, last update: {ota}",
+           "down": "the DMD stopped answering ({err})", "still": "still not answering after {s} s", "back": "DMD reachable again after {s} s",
+           "reboot": "reboot detected (the DMD had been up {a} s, restarts from {b} s)", "cause": "reboot cause: {br}", "causeok": "reboot cause: {br}",
+           "disc": "Wi-Fi disconnection #{n}: {r}", "ap": "access point changed: {a} -> {b} ({rssi} dBm)", "wifidown": "Wi-Fi lost", "wifiup": "Wi-Fi back ({rssi} dBm)",
+           "weak": "weak signal: {rssi} dBm", "weakok": "signal OK again: {rssi} dBm", "rbnone": "the Recalbox {rb} no longer answers the tests ({n} tries)",
+           "rbloss": "loss towards the Recalbox: {l} % ({g}/{n}), {a} ms average", "rbok": "Recalbox link restored ({a} ms)", "gap": "UDP reception gap #{n}",
+           "mem": "minimum memory dropping: {m} bytes (free {f})", "ok": "status: up {up}, {rssi} dBm, loss {l} %, free memory {f} bytes"},
+}
+
+
+class WifiLogger:
+    """Suivi d'un DMD SANS cable USB : /diag-data toutes les 3 s (leger), /load une seule fois au demarrage du suivi et apres chaque redemarrage
+    detecte. Reconstitue un journal horodate d'EVENEMENTS (redemarrage et sa cause, perte de liaison, deconnexions Wi-Fi, changement de point
+    d'acces, liaison Recalbox, memoire) -- ce n'est PAS le journal serie brut : ni l'ESP32 (3.98/4.00) ni le demon Pi n'exposent /log (404)."""
+
+    def __init__(self, ip: str, on_line=None, interval: float = 3.0, lang: str = "fr", maxlines: int = 20000):
+        self.ip, self.on_line, self.interval = ip, on_line, interval
+        self.t = WLOG_TXT.get(lang, WLOG_TXT["en"])
+        self.lang = lang if lang in WLOG_TXT else "en"
+        self.lines: deque = deque(maxlen=maxlines)
+        self.load: dict | None = None
+        self.last: dict | None = None
+        self._stop = threading.Event()
+        self._th: threading.Thread | None = None
+
+    @property
+    def running(self) -> bool:
+        return bool(self._th and self._th.is_alive())
+
+    def start(self) -> None:
+        if self.running:
+            return
+        self._stop.clear()
+        self._th = threading.Thread(target=self._run, daemon=True)
+        self._th.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._th and self._th is not threading.current_thread():
+            self._th.join(timeout=8)
+
+    def emit(self, tag: str, key: str, **kw) -> None:
+        ln = f"{time.strftime('%H:%M:%S')} [{tag}] {self.t[key].format(**kw)}"
+        self.lines.append(ln)
+        if self.on_line:
+            self.on_line(ln)
+
+    def _fetch_load(self, announce: bool, reboot: bool) -> None:
+        l, _r, _e = http_json(self.ip, "/load", "GET", 8)
+        if not l:
+            return
+        self.load = l
+        br = (l.get("boot_reason") or "-").strip()
+        if reboot:
+            bad = bool(_BAD_BOOT.search(br))
+            self.emit("CRASH" if bad else "REBOOT", "cause", br=br)
+        if announce:
+            self.emit("INFO", "fw", kind=device_kind(l, self.last), fw=l.get("fw_version") or "?", sc=l.get("scripts_bundle") or "-", br=br, ota=l.get("ota_last") or "-")
+
+    def _run(self) -> None:
+        prev = None
+        down_since = None
+        last_still = 0.0
+        last_status = time.time()
+        load_at = None
+        while not self._stop.is_set():
+            d, _rtt, err = http_json(self.ip, "/diag-data", "GET", 5)
+            now = time.time()
+            if d is None or not d:
+                if down_since is None:
+                    down_since = now
+                    last_still = now
+                    self.emit("LINK", "down", err=(err or "").split(":")[0] or "timeout")
+                elif now - last_still >= 30:
+                    last_still = now
+                    self.emit("LINK", "still", s=int(now - down_since))
+                self._stop.wait(self.interval)
+                continue
+            self.last = d
+            if down_since is not None:
+                self.emit("LINK", "back", s=int(now - down_since))
+                down_since = None
+            up_s = int(d.get("up_s", 0))
+            rssi = d.get("rssi", -127)
+            if prev is None:
+                self.emit("INFO", "start", ip=self.ip, ssid=d.get("ssid") or "-", ap=d.get("bssid") or "-", rssi=rssi, up=fmt_ago(up_s))
+                load_at = now + 0.1
+                self._fetch_load(True, False)
+                load_at = None
+            else:
+                if up_s + 5 < int(prev.get("up_s", 0)):
+                    self.emit("REBOOT", "reboot", a=int(prev.get("up_s", 0)), b=up_s)
+                    load_at = now + 8.0     # laisser le DMD finir son demarrage avant d'interroger /load
+                    prev = dict(prev, disc=0, gaps=0, minheap=d.get("minheap", 0))
+                if bool(prev.get("up")) and not d.get("up"):
+                    self.emit("WIFI", "wifidown")
+                elif not prev.get("up") and d.get("up"):
+                    self.emit("WIFI", "wifiup", rssi=rssi)
+                if d.get("disc", 0) > prev.get("disc", 0):
+                    self.emit("WIFI", "disc", n=d.get("disc"), r=reason_text(d.get("dr"), self.lang))
+                if d.get("up") and prev.get("bssid") and d.get("bssid") and d.get("bssid") != prev.get("bssid"):
+                    self.emit("WIFI", "ap", a=prev.get("bssid"), b=d.get("bssid"), rssi=rssi)
+                if d.get("up") and rssi < -75 <= prev.get("rssi", -127) and prev.get("up"):
+                    self.emit("WIFI", "weak", rssi=rssi)
+                elif d.get("up") and rssi >= -75 > prev.get("rssi", 0) and prev.get("up"):
+                    self.emit("WIFI", "weakok", rssi=rssi)
+                if d.get("rb") and d.get("n"):
+                    was_none = prev.get("n") and prev.get("got") == 0
+                    if d.get("got") == 0 and not was_none:
+                        self.emit("RB", "rbnone", rb=d.get("rb"), n=d.get("n"))
+                    elif d.get("got") and was_none:
+                        self.emit("RB", "rbok", a=d.get("avg"))
+                    elif d.get("got") and d.get("loss", 0) > 0 and d.get("loss", 0) != prev.get("loss", 0) and (d.get("loss", 0) >= 10 or prev.get("loss", 0) == 0):
+                        self.emit("RB", "rbloss", l=d.get("loss"), g=d.get("got"), n=d.get("n"), a=d.get("avg"))
+                if d.get("gaps", 0) > prev.get("gaps", 0):
+                    self.emit("UDP", "gap", n=d.get("gaps"))
+                if not d.get("pi") and up_s > 180 and d.get("minheap") and prev.get("minheap") and d["minheap"] <= prev["minheap"] - 4096:   # pas pendant le demarrage (la memoire minimale y baisse normalement)
+                    self.emit("MEM", "mem", m=d["minheap"], f=d.get("heap"))
+            if load_at is not None and now >= load_at:
+                load_at = None
+                self._fetch_load(False, True)
+            if now - last_status >= 60:
+                last_status = now
+                self.emit("OK", "ok", up=fmt_ago(up_s), rssi=rssi, l=d.get("loss", 0), f=d.get("heap"))
+            prev = d
+            self._stop.wait(self.interval)
+
+
 # ---------------------------------------------------------------- USB / serie
 USB_CHIPS = {(0x10C4, 0xEA60): "Silicon Labs CP210x (ESP32 DevKit)", (0x1A86, 0x7523): "WCH CH340 (ESP32 clone)",
              (0x1A86, 0x55D4): "WCH CH9102 (ESP32)", (0x0403, 0x6001): "FTDI FT232", (0x0403, 0x6015): "FTDI FT231X",
@@ -240,7 +383,7 @@ def list_serial_ports() -> list[dict]:
 
 
 CRASH_PATTERNS = ("Guru Meditation", "Backtrace:", "abort()", "assert failed", "CORRUPT HEAP", "Task watchdog", "Brownout",
-                  "rst:0x", "Rebooting...", "ELF file SHA256", "Stack smashing", "LoadProhibited", "StoreProhibited", "panic")
+                  "rst:0x", "Rebooting...", "ELF file SHA256", "Stack smashing", "LoadProhibited", "StoreProhibited", "panic", "[CRASH]")   # [CRASH] : ligne du suivi Wi-Fi (redemarrage a cause anormale)
 
 
 _HEAP = re.compile(r"free=(\d+) maxalloc=(\d+) minFreeHeap=(\d+)")
