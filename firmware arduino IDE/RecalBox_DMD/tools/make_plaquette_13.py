@@ -27,12 +27,12 @@ SUMMER = (60, 210, 150)
 T13 = {
  "fr": dict(
   badge1="NOUVEAUTÉS — FIRMWARE %s · PI %s · TOOLKIT" % (FW_VERSION, PI_VERSION), badge2="GRATUIT · PROJET COMMUNAUTAIRE", title="DIAGNOSTIC & SAISONS",
-  sub="Voyez ce que fait votre Wi-Fi, et laissez le DMD suivre les fêtes de l'année", foot=m.FOOT["fr"].replace("Rendus simulés du panneau 128×32 avec les algorithmes du firmware et du toolkit", "Rendus simulés, valeurs d'exemple"),
-  a1="DIAGNOSTIC SUR LE DMD", a1_note="ESP32 et Raspberry Pi · BOOT (appui court), action 12 du bouton, ou page web « Diagnostic »",
+  sub="Le moniteur série USB et la mesure Wi-Fi dans le toolkit — et des playlists qui suivent les fêtes de l'année", foot=m.FOOT["fr"].replace("Rendus simulés du panneau 128×32 avec les algorithmes du firmware et du toolkit", "Rendus simulés, valeurs d'exemple"),
+  a1="MONITEUR SÉRIE USB", a1_new="NOUVEAU", a1_items=["Le journal du DMD en direct, sans PuTTY ni autre logiciel", "Ouvrir le port ne redémarre PAS la carte", "Filtre de lignes, Redémarrer la carte, Effacer", "Aussi par Wi-Fi : suivi des événements"], ser=dict(src="Source :", usb="USB (série)", wifi="Wi-Fi (événements)", port="Port :", baud="Débit :", btns=["Connecter", "Redémarrer la carte", "Effacer"], mask="Masquer les lignes contenant :"),
   a2="DIAGNOSTIC DANS LE TOOLKIT", a2_cells=[("Signal", "-52 dBm", GREEN), ("Qualité", "Excellent", GREEN), ("Perte", "0 % (0/20)", GREEN), ("Latence moy.", "6 ms", GREEN),
                                             ("Gigue", "3 ms", GREEN), ("Reconnexions", "0", GREEN), ("Mémoire libre", "54 Ko", AMBER), ("En marche", "8 h 31", GREEN)],
   a2_btns=["Rapport (navigateur)", "Aperçu texte", "Copier le rapport", "Exporter (.zip)"], a2_graph="Signal (dBm)",
-  a2_items=["Mesure Wi-Fi identique à la page web du DMD", "Moniteur série USB intégré", "Rapport d'assistance avec ANALYSE automatique des points d'attention"],
+  a2_items=["Mêmes mesures que l'écran et la page web du DMD, maintenant dans le toolkit", "ESP32 et Raspberry Pi", "Rapport d'assistance avec ANALYSE automatique des points d'attention"],
   b1="PLAYLISTS SAISONNIÈRES", b1_sub="une période qui se répète chaque année",
   months=["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], fetes={"halloween": "Halloween", "noel": "Noël", "nouvelan": "Nouvel An", "valentin": "St-Valentin", "paques": "Pâques"},
   summer="Été (dates libres)",
@@ -44,12 +44,12 @@ T13 = {
                                ("ENREGISTRER", "Sur la carte SD ou par Wi-Fi : le DMD suit les saisons tout seul")]),
  "en": dict(
   badge1="WHAT'S NEW — FIRMWARE %s · PI %s · TOOLKIT" % (FW_VERSION, PI_VERSION), badge2="FREE · COMMUNITY PROJECT", title="DIAGNOSTICS & SEASONS",
-  sub="See what your Wi-Fi is doing, and let the DMD follow the holidays of the year", foot=m.FOOT["en"].replace("Simulated renders of the 128×32 panel using the firmware's and toolkit's own algorithms", "Simulated renders, example values"),
-  a1="DIAGNOSTICS ON THE DMD", a1_note="ESP32 and Raspberry Pi · BOOT (short press), button action 12, or the “Diagnostics” web page",
+  sub="The USB serial monitor and Wi-Fi measurement in the toolkit — and playlists that follow the holidays of the year", foot=m.FOOT["en"].replace("Simulated renders of the 128×32 panel using the firmware's and toolkit's own algorithms", "Simulated renders, example values"),
+  a1="USB SERIAL MONITOR", a1_new="NEW", a1_items=["The DMD's live log, no PuTTY or other software needed", "Opening the port does NOT restart the board", "Line filter, Restart the board, Clear", "Also over Wi-Fi: event tracking"], ser=dict(src="Source:", usb="USB (serial)", wifi="Wi-Fi (events)", port="Port:", baud="Baud:", btns=["Connect", "Restart the board", "Clear"], mask="Hide lines containing:"),
   a2="DIAGNOSTICS IN THE TOOLKIT", a2_cells=[("Signal", "-52 dBm", GREEN), ("Quality", "Excellent", GREEN), ("Loss", "0 % (0/20)", GREEN), ("Avg latency", "6 ms", GREEN),
                                             ("Jitter", "3 ms", GREEN), ("Reconnections", "0", GREEN), ("Free memory", "54 KB", AMBER), ("Uptime", "8 h 31", GREEN)],
   a2_btns=["Report (browser)", "Text preview", "Copy report", "Export (.zip)"], a2_graph="Signal (dBm)",
-  a2_items=["Wi-Fi measurement identical to the DMD's web page", "Built-in USB serial monitor", "Support report with AUTOMATIC analysis of the points to watch"],
+  a2_items=["Same measurements as the DMD's screen and web page, now in the toolkit", "ESP32 and Raspberry Pi", "Support report with AUTOMATIC analysis of the points to watch"],
   b1="SEASONAL PLAYLISTS", b1_sub="a period that repeats every year",
   months=["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], fetes={"halloween": "Halloween", "noel": "Christmas", "nouvelan": "New Year", "valentin": "Valentine's", "paques": "Easter"},
   summer="Summer (custom dates)",
@@ -61,12 +61,12 @@ T13 = {
                                ("SAVE", "To the SD card or over Wi-Fi: the DMD follows the seasons by itself")]),
  "es": dict(
   badge1="NOVEDADES — FIRMWARE %s · PI %s · TOOLKIT" % (FW_VERSION, PI_VERSION), badge2="GRATIS · PROYECTO COMUNITARIO", title="DIAGNÓSTICO Y TEMPORADAS",
-  sub="Mira qué hace tu Wi-Fi y deja que el DMD siga las fiestas del año", foot=m.FOOT["es"].replace("Renders simulados del panel 128×32 con los algoritmos del firmware y del toolkit", "Renders simulados, valores de ejemplo"),
-  a1="DIAGNÓSTICO EN EL DMD", a1_note="ESP32 y Raspberry Pi · BOOT (pulsación corta), acción 12 del botón o página web «Diagnóstico»",
+  sub="El monitor serie USB y la medida Wi-Fi en el toolkit — y listas que siguen las fiestas del año", foot=m.FOOT["es"].replace("Renders simulados del panel 128×32 con los algoritmos del firmware y del toolkit", "Renders simulados, valores de ejemplo"),
+  a1="MONITOR SERIE USB", a1_new="NUEVO", a1_items=["El registro del DMD en directo, sin PuTTY ni otro programa", "Abrir el puerto NO reinicia la placa", "Filtro de líneas, Reiniciar la placa, Borrar", "También por Wi-Fi: seguimiento de eventos"], ser=dict(src="Fuente:", usb="USB (serie)", wifi="Wi-Fi (eventos)", port="Puerto:", baud="Baudios:", btns=["Conectar", "Reiniciar la placa", "Borrar"], mask="Ocultar líneas que contengan:"),
   a2="DIAGNÓSTICO EN EL TOOLKIT", a2_cells=[("Señal", "-52 dBm", GREEN), ("Calidad", "Excelente", GREEN), ("Pérdida", "0 % (0/20)", GREEN), ("Latencia media", "6 ms", GREEN),
                                            ("Jitter", "3 ms", GREEN), ("Reconexiones", "0", GREEN), ("Memoria libre", "54 KB", AMBER), ("En marcha", "8 h 31", GREEN)],
   a2_btns=["Informe (navegador)", "Vista de texto", "Copiar informe", "Exportar (.zip)"], a2_graph="Señal (dBm)",
-  a2_items=["Medida Wi-Fi idéntica a la página web del DMD", "Monitor serie USB integrado", "Informe de soporte con ANÁLISIS automático de los puntos a vigilar"],
+  a2_items=["Las mismas medidas que la pantalla y la página web del DMD, ahora en el toolkit", "ESP32 y Raspberry Pi", "Informe de soporte con ANÁLISIS automático de los puntos a vigilar"],
   b1="LISTAS DE TEMPORADA", b1_sub="un período que se repite cada año",
   months=["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], fetes={"halloween": "Halloween", "noel": "Navidad", "nouvelan": "Año Nuevo", "valentin": "San Valentín", "paques": "Pascua"},
   summer="Verano (fechas libres)",
@@ -203,21 +203,76 @@ def box(d, x, y, w, h, head, body, hcol):
     m.text_block(d, x + 12, y + 30, w - 24, body, F(ARIAL_B, 14), CREAM, 17)
 
 
+SERIAL_LINES = [   # lignes REELLES du journal serie du firmware (memes formats), valeurs d'exemple
+    ("14:07:02.118", "[BOOT] firmware RawEdition v4.01", (170, 230, 170)),
+    ("14:07:04.931", "[WIFI] connected: 192.168.1.50 rssi=-52 ch=6", (170, 230, 170)),
+    ("14:07:10.402", "[CLOCK] NTP sync OK", (170, 230, 170)),
+    ("14:07:10.417", "[SEASON] playlist saisonniere exclusive Halloween.txt", (255, 190, 90)),
+    ("14:07:16.060", "[PLAYLIST] cached idx ok gifCount=20", (170, 230, 170)),
+    ("14:07:23.775", "[UDPCHK] pong recu, latence=6ms", (170, 230, 170)),
+    ("14:07:31.204", "[UDP] 192.168.1.40 -> CMD=game ARG=atari2600/Pitfall", (150, 200, 255)),
+    ("14:07:31.231", "[LATENCY] game recv->dispatch=27ms", (150, 200, 255)),
+]
+
+
+def draw_serial(bg, d, x, y, w, h, T):
+    """Console serie du toolkit (simulee) : source, port, debit, boutons, filtre, journal."""
+    S = T["ser"]
+    d.rectangle([x, y, x + w, y + h], fill=(30, 30, 34), outline=(70, 70, 76))
+    d.text((x + 10, y + 8), S["src"], font=F(ARIAL_B, 13), fill=(200, 200, 205))
+    for i, (lab, on) in enumerate(((S["usb"], True), (S["wifi"], False))):
+        cx = x + 10 + int(d.textlength(S["src"], font=F(ARIAL_B, 13))) + 12 + i * 150
+        d.ellipse([cx, y + 9, cx + 13, y + 22], outline=(200, 200, 205), width=2)
+        if on:
+            d.ellipse([cx + 3, y + 12, cx + 10, y + 19], fill=(255, 200, 40))
+        d.text((cx + 20, y + 8), lab, font=F(ARIAL_B, 13), fill=(235, 235, 240))
+    d.text((x + 10, y + 34), S["port"], font=F(ARIAL_B, 13), fill=(200, 200, 205))
+    px0 = x + 10 + int(d.textlength(S["port"], font=F(ARIAL_B, 13))) + 8
+    d.rectangle([px0, y + 31, px0 + 250, y + 52], fill=(245, 245, 245))
+    d.text((px0 + 6, y + 41), "COM4 — Silicon Labs CP210x (ESP32)", font=F(ARIAL_B, 12), fill=(30, 30, 30), anchor="lm")
+    bx = px0 + 262
+    d.text((bx, y + 34), S["baud"], font=F(ARIAL_B, 13), fill=(200, 200, 205))
+    bx += int(d.textlength(S["baud"], font=F(ARIAL_B, 13))) + 6
+    d.rectangle([bx, y + 31, bx + 70, y + 52], fill=(245, 245, 245))
+    d.text((bx + 6, y + 41), "115200", font=F(ARIAL_B, 12), fill=(30, 30, 30), anchor="lm")
+    by = y + 62
+    bx = x + 10
+    for lab in S["btns"]:
+        tw = int(d.textlength(lab, font=F(ARIAL_B, 13))) + 22
+        d.rectangle([bx, by, bx + tw, by + 26], fill=(48, 48, 54), outline=(120, 120, 130))
+        d.text((bx + tw / 2, by + 13), lab, font=F(ARIAL_B, 13), fill=(235, 235, 240), anchor="mm")
+        bx += tw + 8
+    my = y + 94
+    d.text((x + 10, my + 11), S["mask"], font=F(ARIAL_B, 12), fill=(170, 170, 176), anchor="lm")
+    fx = x + 10 + int(d.textlength(S["mask"], font=F(ARIAL_B, 12))) + 8
+    d.rectangle([fx, my, fx + 100, my + 22], fill=(245, 245, 245))
+    d.text((fx + 6, my + 11), "LOOPDIAG", font=F(ARIAL_B, 12), fill=(30, 30, 30), anchor="lm")
+    ly = y + 124
+    d.rectangle([x + 10, ly, x + w - 10, y + h - 10], fill=(8, 10, 8), outline=(60, 60, 64))
+    for i, (ts, txt, col) in enumerate(SERIAL_LINES):
+        yy = ly + 8 + i * 17
+        if yy + 14 > y + h - 12:
+            break
+        d.text((x + 18, yy), ts, font=F(MONO, 12), fill=(110, 120, 110))
+        d.text((x + 18 + 96, yy), txt, font=F(MONO, 12), fill=col)
+
+
 def build(lang):
     T = dict(T13[lang]); T["lang"] = lang
     bg, d = m.canvas(T)
     lx, lw, rx, rw = 60, 900, 990, 870
     top = 282
     # ---------------------------------------------------------------- colonne gauche : DIAGNOSTIC
-    m.panel(d, lx, top, lw, 272, T["a1"], color=GREEN)
-    shot = Image.open(os.path.join(HERE, "promo_assets", "diag_panel_%s.png" % lang)).convert("RGB")
-    sw = lw - 60
-    shot = shot.resize((sw, int(shot.height * sw / shot.width)), Image.LANCZOS)
-    bg.paste(shot, (lx + 14, top + 36))
-    d.text((lx + 16, top + 36 + shot.height + 6), T["a1_note"], font=F(ARIAL_B, 14), fill=DIM)
-    y2 = top + 272 + 10
-    m.panel(d, lx, y2, lw, 286, T["a2"], color=CYAN)
-    draw_tab_mock(bg, d, lx + 14, y2 + 34, 540, 236, T)
+    m.panel(d, lx, top, lw, 300, T["a1"], color=GREEN)
+    d.text((lx + 16 + d.textlength(T["a1"], font=F(BLACK, 19)) + 12, top + 9), T["a1_new"], font=F(MONO_B, 15), fill=(20, 40, 10))
+    nx = lx + 16 + int(d.textlength(T["a1"], font=F(BLACK, 19))) + 8
+    d.rectangle([nx, top + 6, nx + int(d.textlength(T["a1_new"], font=F(MONO_B, 15))) + 18, top + 28], fill=GREEN)
+    d.text((nx + 9, top + 9), T["a1_new"], font=F(MONO_B, 15), fill=(20, 40, 10))
+    draw_serial(bg, d, lx + 14, top + 36, 560, 252, T)
+    m.bullets(d, lx + 14 + 560 + 18, top + 46, lw - 560 - 14 - 18 - 14, T["a1_items"], size=16, lead=24)
+    y2 = top + 300 + 10
+    m.panel(d, lx, y2, lw, 258, T["a2"], color=CYAN)
+    draw_tab_mock(bg, d, lx + 14, y2 + 34, 540, 214, T)
     m.bullets(d, lx + 14 + 540 + 20, y2 + 44, lw - 540 - 14 - 20 - 14, T["a2_items"], size=17, lead=26)
     # ---------------------------------------------------------------- colonne droite : SAISONS
     m.panel(d, rx, top, rw, 196, T["b1"], color=ORANGE)
