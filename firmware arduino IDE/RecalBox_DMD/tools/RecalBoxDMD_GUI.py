@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v143
 #
+# v146 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : onglet Playlist, bouton « Playlists saisonnières... » (fenetre _on_playlist_seasons_clicked) : periodes annuelles recurrentes (fete du calendrier de boot ou dates libres) -> playlist, mode exclusive / mixee, alerte de chevauchement (bloquante entre deux exclusives), enregistrement sur la carte SD et/ou envoi au DMD par Wi-Fi (POST /season-rules), lecture depuis le DMD ; FR/EN/ES. Logique : RecalBoxDMD_tool.season_* (v89).
 # v145 - 2026-10-31 - safe-modify - BUILD 14588 (GUI v145 + outil v88) : l'onglet « PERSONNALISATION » reste dans le code mais n'est PAS affiche (constante CUSTOM_LOGOS_TAB = False, decision de publication du 2026-10-31 : il avait ete retire de la release du 28/10) ; _LOGS_TAB_INDEX = 3 sans lui (4 avec). Onglet « Diagnostic » publie.
 # v144 - 2026-10-31 - safe-modify - ONGLET « DIAGNOSTIC » (dernier onglet, apres Aide : les index des autres onglets ne bougent pas) : mesure Wi-Fi identique a la page web /config/diag du DMD (ESP32 ET Raspberry Pi), moniteur serie USB (pyserial ; DTR/RTS bas : l'ouverture ne redemarre pas la carte) et export .zip (rapport PC + ports USB + DMD, journal serie, mesures en CSV, /load sans mots de passe). Interface RecalBoxDMD_diag_gui.py, logique RecalBoxDMD_diag.py ; la mesure s'arrete en quittant l'onglet / le toolkit. Non publie.
 # v143 - 2026-10-28 - safe-modify - ONGLET « PERSONNALISATION » (logos de jeux personnalises : custom_logos.py + RecalBoxDMD_custom_logos_gui.py, reapplication apres chaque copie SD), ONGLET LOGS (boutons Copier / Exporter, navigation Debut/Fin), MODE 3 : plus de cartes texte (images brutes pour DMD GIF Creator, run_extraction(text_cards=False)). Fusion de dev/custom-logos sur la base logos reels.
@@ -1678,6 +1679,32 @@ UI_TRANSLATIONS = {
         "playlist_select_none_btn": "Rien",
         "playlist_add_external_folder_btn": "Ajouter un dossier PC...",
         "playlist_send_pi_btn": "Envoyer au Pi (Wi-Fi)...",
+        "playlist_season_btn": "Playlists saisonnières...",
+        "season_title": "Playlists saisonnières",
+        "season_help": "Planifiez une playlist sur une période qui se répète chaque année (fêtes du calendrier ou dates libres). EXCLUSIVE : elle remplace la playlist par défaut pendant la période. MIXÉE : elle s'ajoute à la playlist par défaut. Deux périodes exclusives ne peuvent pas se recouvrir ; un recouvrement avec une période mixée n'est qu'un avertissement (l'exclusive l'emporte). Pris en compte par le DMD (firmware 4.01 ou plus) au changement de jour ou au redémarrage.",
+        "season_free": "Dates libres",
+        "season_fete_halloween": "Halloween", "season_fete_noel": "Noël", "season_fete_nouvelan": "Nouvel An",
+        "season_fete_valentin": "Saint-Valentin", "season_fete_paques": "Pâques",
+        "season_easter_info": "Pâques : du dimanche -7 jours au lundi +1 jour",
+        "season_from": "du", "season_to": "au (JJ/MM)",
+        "season_mode_excl": "Exclusive", "season_mode_mix": "Mixée",
+        "season_add_btn": "+ Ajouter une période", "season_delete_btn": "Supprimer",
+        "season_save_sd_btn": "Enregistrer sur la carte SD", "season_send_dmd_btn": "Envoyer au DMD (Wi-Fi)",
+        "season_read_dmd_btn": "Lire depuis le DMD", "season_close_btn": "Fermer",
+        "season_none": "Aucune période planifiée.",
+        "season_conf_block": "⛔ Recouvre la période {n} : deux périodes exclusives ne peuvent pas se recouvrir.",
+        "season_conf_warn": "⚠ Recouvre la période {n} (autorisé : l'une est mixée ; l'exclusive l'emporte).",
+        "season_err_dates": "Période {n} : dates invalides (format JJ/MM ; les deux dates sont nécessaires pour des dates libres).",
+        "season_need_playlist": "Période {n} : choisissez une playlist.",
+        "season_err_overlap": "Enregistrement refusé : deux périodes exclusives se recouvrent.",
+        "season_max": "8 périodes au maximum.",
+        "season_no_sd": "Aucune carte SD sélectionnée : choisissez un lecteur dans l'onglet Playlist (ou utilisez l'envoi Wi-Fi).",
+        "season_saved_sd": "Périodes enregistrées sur la carte SD ({n} période(s)). Remettez la carte dans le DMD.",
+        "season_sent_dmd": "Périodes envoyées au DMD {ip} ({n} période(s)). Prises en compte au changement de jour ou au redémarrage.",
+        "season_read_dmd_done": "{n} période(s) lue(s) depuis le DMD {ip}.",
+        "season_dmd_not_found": "Aucun DMD trouvé sur le réseau.",
+        "season_old_fw": "Ce DMD ne gère pas les playlists saisonnières (firmware 4.01 ou plus requis).",
+        "season_dmd_error": "Le DMD a refusé ou n'a pas répondu : {detail}",
         "playlist_send_pi_dialog_title": "Envoyer des dossiers de GIF au Raspberry Pi",
         "playlist_send_pi_no_dmd": "Aucun DMD trouvé sur le réseau. Vérifiez que le Raspberry Pi est allumé et sur le même réseau que ce PC.",
         "playlist_send_pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, copiez les dossiers sur sa carte SD avec « Ajouter un dossier PC... ».",
@@ -2313,6 +2340,32 @@ UI_TRANSLATIONS = {
         "playlist_select_none_btn": "None",
         "playlist_add_external_folder_btn": "Add a PC folder...",
         "playlist_send_pi_btn": "Send to Pi (Wi-Fi)...",
+        "playlist_season_btn": "Seasonal playlists...",
+        "season_title": "Seasonal playlists",
+        "season_help": "Schedule a playlist for a period that repeats every year (calendar holidays or custom dates). EXCLUSIVE: replaces the default playlist during the period. MIXED: is added to the default playlist. Two exclusive periods cannot overlap; an overlap with a mixed period is only a warning (the exclusive one wins). Applied by the DMD (firmware 4.01 or later) at the day change or at restart.",
+        "season_free": "Custom dates",
+        "season_fete_halloween": "Halloween", "season_fete_noel": "Christmas", "season_fete_nouvelan": "New Year",
+        "season_fete_valentin": "Valentine's Day", "season_fete_paques": "Easter",
+        "season_easter_info": "Easter: from Sunday -7 days to Monday +1 day",
+        "season_from": "from", "season_to": "to (DD/MM)",
+        "season_mode_excl": "Exclusive", "season_mode_mix": "Mixed",
+        "season_add_btn": "+ Add a period", "season_delete_btn": "Delete",
+        "season_save_sd_btn": "Save to SD card", "season_send_dmd_btn": "Send to DMD (Wi-Fi)",
+        "season_read_dmd_btn": "Read from DMD", "season_close_btn": "Close",
+        "season_none": "No scheduled period.",
+        "season_conf_block": "⛔ Overlaps period {n}: two exclusive periods cannot overlap.",
+        "season_conf_warn": "⚠ Overlaps period {n} (allowed: one is mixed; the exclusive one wins).",
+        "season_err_dates": "Period {n}: invalid dates (DD/MM format; both dates are required for custom dates).",
+        "season_need_playlist": "Period {n}: choose a playlist.",
+        "season_err_overlap": "Save refused: two exclusive periods overlap.",
+        "season_max": "8 periods maximum.",
+        "season_no_sd": "No SD card selected: choose a drive in the Playlist tab (or use the Wi-Fi send).",
+        "season_saved_sd": "Periods saved to the SD card ({n} period(s)). Put the card back in the DMD.",
+        "season_sent_dmd": "Periods sent to DMD {ip} ({n} period(s)). Applied at the day change or at restart.",
+        "season_read_dmd_done": "{n} period(s) read from DMD {ip}.",
+        "season_dmd_not_found": "No DMD found on the network.",
+        "season_old_fw": "This DMD does not support seasonal playlists (firmware 4.01 or later required).",
+        "season_dmd_error": "The DMD refused or did not answer: {detail}",
         "playlist_send_pi_dialog_title": "Send GIF folders to the Raspberry Pi",
         "playlist_send_pi_no_dmd": "No DMD found on the network. Check that the Raspberry Pi is on and on the same network as this PC.",
         "playlist_send_pi_not_pi": "The DMD found ({ip}) is not a Raspberry Pi: sending over Wi-Fi only applies to the Pi.\n\nFor an ESP32 DMD, copy the folders to its SD card with \"Add a PC folder...\".",
@@ -2938,6 +2991,32 @@ UI_TRANSLATIONS = {
         "playlist_select_none_btn": "Nada",
         "playlist_add_external_folder_btn": "Añadir una carpeta del PC...",
         "playlist_send_pi_btn": "Enviar a la Pi (Wi-Fi)...",
+        "playlist_season_btn": "Listas de temporada...",
+        "season_title": "Listas de temporada",
+        "season_help": "Programa una lista para un período que se repite cada año (fiestas del calendario o fechas libres). EXCLUSIVA: sustituye a la lista predeterminada durante el período. MIXTA: se añade a la lista predeterminada. Dos períodos exclusivos no pueden solaparse; un solapamiento con un período mixto es solo un aviso (gana la exclusiva). Lo aplica el DMD (firmware 4.01 o superior) al cambiar de día o al reiniciar.",
+        "season_free": "Fechas libres",
+        "season_fete_halloween": "Halloween", "season_fete_noel": "Navidad", "season_fete_nouvelan": "Año Nuevo",
+        "season_fete_valentin": "San Valentín", "season_fete_paques": "Pascua",
+        "season_easter_info": "Pascua: del domingo -7 días al lunes +1 día",
+        "season_from": "del", "season_to": "al (DD/MM)",
+        "season_mode_excl": "Exclusiva", "season_mode_mix": "Mixta",
+        "season_add_btn": "+ Añadir un período", "season_delete_btn": "Eliminar",
+        "season_save_sd_btn": "Guardar en la tarjeta SD", "season_send_dmd_btn": "Enviar al DMD (Wi-Fi)",
+        "season_read_dmd_btn": "Leer desde el DMD", "season_close_btn": "Cerrar",
+        "season_none": "Ningún período programado.",
+        "season_conf_block": "⛔ Se solapa con el período {n}: dos períodos exclusivos no pueden solaparse.",
+        "season_conf_warn": "⚠ Se solapa con el período {n} (permitido: uno es mixto; gana el exclusivo).",
+        "season_err_dates": "Período {n}: fechas no válidas (formato DD/MM; hacen falta las dos fechas en fechas libres).",
+        "season_need_playlist": "Período {n}: elige una lista.",
+        "season_err_overlap": "Guardado rechazado: dos períodos exclusivos se solapan.",
+        "season_max": "Máximo 8 períodos.",
+        "season_no_sd": "Ninguna tarjeta SD seleccionada: elige una unidad en la pestaña Playlist (o usa el envío Wi-Fi).",
+        "season_saved_sd": "Períodos guardados en la tarjeta SD ({n} período(s)). Vuelve a poner la tarjeta en el DMD.",
+        "season_sent_dmd": "Períodos enviados al DMD {ip} ({n} período(s)). Se aplican al cambiar de día o al reiniciar.",
+        "season_read_dmd_done": "{n} período(s) leído(s) desde el DMD {ip}.",
+        "season_dmd_not_found": "No se encontró ningún DMD en la red.",
+        "season_old_fw": "Este DMD no admite listas de temporada (se requiere firmware 4.01 o superior).",
+        "season_dmd_error": "El DMD rechazó o no respondió: {detail}",
         "playlist_send_pi_dialog_title": "Enviar carpetas de GIF a la Raspberry Pi",
         "playlist_send_pi_no_dmd": "No se encontró ningún DMD en la red. Comprueba que la Raspberry Pi está encendida y en la misma red que este PC.",
         "playlist_send_pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, copia las carpetas a su tarjeta SD con « Añadir una carpeta del PC... ».",
@@ -4230,6 +4309,15 @@ class RetroBoxLEDGui:
         self._playlist_regen_cache_btn.pack(side="left", fill="x", expand=True, padx=(8, 0))
         self._playlist_regen_cache_btn._fixed_theme_colors = ("#FF9800", "#000000")
 
+        # v146 -- planification SAISONNIERE (fenetre dediee : l'onglet est deja plein, aucun risque de debordement)
+        self._playlist_seasons_btn = tk.Button(
+            bottom_row, text=ui["playlist_season_btn"], command=self._on_playlist_seasons_clicked,
+            bg="#7E57C2", fg="black", bd=2, relief="solid", padx=10, pady=4,
+            font=("TkDefaultFont", 11, "bold"),
+        )
+        self._playlist_seasons_btn.pack(side="left", fill="x", expand=True, padx=(8, 0))
+        self._playlist_seasons_btn._fixed_theme_colors = ("#7E57C2", "#000000")
+
         # Cree sans .pack() : masque par defaut (usage normal/standalone de
         # l'onglet), affiche uniquement pendant le mode temporaire Mode 1
         # (voir _enter_playlist_temp_mode()/_exit_playlist_temp_mode() --
@@ -5288,6 +5376,222 @@ class RetroBoxLEDGui:
 
         pairs = [(p, p.name) for p in chosen]
         self._start_worker(self._playlist_import_worker, args=(pairs,))
+
+    # ── v146 : PLAYLISTS SAISONNIERES (firmware >= 4.01) ─────────────────────────────────────────────────────
+    # Fenetre d'edition de /playlists/seasons.ini : periodes annuelles recurrentes (fete du calendrier de boot ou dates libres) -> playlist, mode EXCLUSIVE ou MIXEE,
+    # alerte de chevauchement (bloquante entre deux exclusives, simple avertissement si l'une est mixee). Enregistre sur la carte SD choisie dans l'onglet et/ou envoie
+    # au DMD par Wi-Fi. Logique (chevauchements, fichier) : RecalBoxDMD_tool.season_* (verifiee contre playlist_seasons.h du firmware par test_season_crosscheck.py).
+    @staticmethod
+    def _season_parse_md(text: str) -> int:
+        """'JJ/MM' -> MMDD ; vide -> 0 ; invalide -> -1."""
+        text = (text or "").strip()
+        if not text:
+            return 0
+        m = re.fullmatch(r"(\d{1,2})\s*[/.-]\s*(\d{1,2})", text)
+        if not m:
+            return -1
+        d, mo = int(m.group(1)), int(m.group(2))
+        return mo * 100 + d if 1 <= mo <= 12 and 1 <= d <= 31 else -1
+
+    @staticmethod
+    def _season_fmt_md(md: int) -> str:
+        return f"{md % 100:02d}/{md // 100:02d}" if md > 0 else ""
+
+    def _on_playlist_seasons_clicked(self) -> None:
+        ui = self._get_ui_t()
+        tkm = self.tkmod
+        sd_root = self._playlist_sd_root
+        try:
+            rules = tkm.read_season_rules(sd_root) if sd_root is not None else []
+        except Exception:
+            rules = []
+        playlists = tkm.list_existing_playlists(sd_root) if sd_root is not None else []
+        fete_keys = [""] + list(tkm.SEASON_FETES)
+        fete_labels = [ui["season_free"]] + [ui["season_fete_" + k] for k in tkm.SEASON_FETES]
+        mode_keys = ["excl", "mix"]
+        mode_labels = [ui["season_mode_excl"], ui["season_mode_mix"]]
+        bg = "#F3F3F3"
+        wrap = _dpi_px(760)
+
+        win = tk.Toplevel(self.root)
+        win.title(ui["season_title"])
+        win.configure(bg=bg)
+        win.transient(self.root)
+        tk.Label(win, text=ui["season_help"], bg=bg, fg="black", justify="left", anchor="w", wraplength=wrap,
+                 font=("TkDefaultFont", 9)).pack(fill="x", padx=12, pady=(10, 6))
+        rows_frame = tk.Frame(win, bg=bg)
+        rows_frame.pack(fill="x", padx=12)
+        msg_var = tk.StringVar(value="")
+        msg_lbl = tk.Label(win, textvariable=msg_var, bg=bg, fg="#0A7A2F", justify="left", anchor="w", wraplength=wrap)
+        msg_lbl.pack(fill="x", padx=12, pady=(6, 0))
+        infos: list = []
+
+        def say(text: str, ok: bool = True) -> None:
+            msg_var.set(text)
+            msg_lbl.config(fg="#0A7A2F" if ok else "#C62828")
+
+        def default_window_text(r: dict) -> str:
+            if r["fete"] == "paques" and not (r["start"] > 0 and r["end"] > 0):
+                return ui["season_easter_info"]
+            if r["fete"] and not (r["start"] > 0 and r["end"] > 0):
+                a, b = tkm.SEASON_FETES[r["fete"]]
+                return f"{self._season_fmt_md(a)} → {self._season_fmt_md(b)}"
+            return ""
+
+        def refresh_info() -> None:
+            for i, (r, info) in enumerate(zip(rules, infos)):
+                worst, other = 0, -1
+                for j, o in enumerate(rules):
+                    if j != i:
+                        c = tkm.season_conflict(r, o)
+                        if c > worst:
+                            worst, other = c, j
+                if worst:
+                    info.config(text=ui["season_conf_block" if worst == 2 else "season_conf_warn"].format(n=other + 1),
+                                fg="#C62828" if worst == 2 else "#B26A00")
+                else:
+                    info.config(text=default_window_text(r), fg="#555555")
+
+        def render() -> None:
+            for w in rows_frame.winfo_children():
+                w.destroy()
+            infos.clear()
+            if not rules:
+                tk.Label(rows_frame, text=ui["season_none"], bg=bg, fg="#555555").pack(anchor="w", pady=4)
+            for i, r in enumerate(rules):
+                box = tk.Frame(rows_frame, bg=bg, bd=1, relief="solid", padx=6, pady=4)
+                box.pack(fill="x", pady=3)
+                line = tk.Frame(box, bg=bg)
+                line.pack(fill="x")
+                tk.Label(line, text=f"{i + 1}.", bg=bg, fg="black", width=2).pack(side="left")
+                fcb = ttk.Combobox(line, values=fete_labels, state="readonly", width=14)
+                fcb.set(fete_labels[fete_keys.index(r["fete"])] if r["fete"] in fete_keys else fete_labels[0])
+                fcb.pack(side="left", padx=2)
+                tk.Label(line, text=ui["season_from"], bg=bg, fg="black").pack(side="left", padx=(8, 2))
+                sv = tk.StringVar(value=self._season_fmt_md(r["start"]))
+                tk.Entry(line, textvariable=sv, width=7).pack(side="left")
+                tk.Label(line, text=ui["season_to"], bg=bg, fg="black").pack(side="left", padx=(8, 2))
+                ev = tk.StringVar(value=self._season_fmt_md(r["end"]))
+                tk.Entry(line, textvariable=ev, width=7).pack(side="left")
+                pcb = ttk.Combobox(line, values=playlists, width=24)
+                pcb.set(r["playlist"])
+                pcb.pack(side="left", padx=(8, 2))
+                mcb = ttk.Combobox(line, values=mode_labels, state="readonly", width=10)
+                mcb.set(mode_labels[mode_keys.index(r["mode"])] if r["mode"] in mode_keys else mode_labels[0])
+                mcb.pack(side="left", padx=2)
+                tk.Button(line, text=ui["season_delete_btn"], bg="#FF5C5C", fg="black", bd=1, relief="solid",
+                          command=lambda i=i: (rules.pop(i), render())).pack(side="right")
+                info = tk.Label(box, text="", bg=bg, anchor="w", justify="left", wraplength=wrap)
+                info.pack(fill="x")
+                infos.append(info)
+
+                def on_fete(_e=None, r=r, fcb=fcb) -> None:
+                    r["fete"] = fete_keys[fcb.current()] if fcb.current() >= 0 else ""
+                    refresh_info()
+
+                def on_date(*_a, r=r, key="start", var=None) -> None:
+                    r[key] = self._season_parse_md(var.get())
+                    refresh_info()
+
+                def on_pl(_e=None, r=r, pcb=pcb) -> None:
+                    r["playlist"] = pcb.get().strip()
+                    refresh_info()   # une periode sans playlist n'est pas encore « valide » : son chevauchement n'apparait qu'une fois la playlist choisie
+
+                def on_mode(_e=None, r=r, mcb=mcb) -> None:
+                    r["mode"] = mode_keys[mcb.current()] if mcb.current() >= 0 else "excl"
+                    refresh_info()
+
+                fcb.bind("<<ComboboxSelected>>", on_fete)
+                sv.trace_add("write", lambda *a, r=r, v=sv: on_date(r=r, key="start", var=v))
+                ev.trace_add("write", lambda *a, r=r, v=ev: on_date(r=r, key="end", var=v))
+                pcb.bind("<<ComboboxSelected>>", on_pl)
+                pcb.bind("<KeyRelease>", on_pl)
+                mcb.bind("<<ComboboxSelected>>", on_mode)
+            refresh_info()
+            win.update_idletasks()
+
+        def validated() -> bool:
+            for i, r in enumerate(rules):
+                if not r["playlist"]:
+                    say(ui["season_need_playlist"].format(n=i + 1), False)
+                    return False
+                if not tkm.season_rule_valid(r):
+                    say(ui["season_err_dates"].format(n=i + 1), False)
+                    return False
+            if tkm.season_blocking_pairs(rules):
+                say(ui["season_err_overlap"], False)
+                return False
+            return True
+
+        def add_rule() -> None:
+            if len(rules) >= tkm.SEASON_MAX_RULES:
+                say(ui["season_max"], False)
+                return
+            rules.append({"fete": "noel", "start": 0, "end": 0, "playlist": "", "mode": "excl"})
+            say("")
+            render()
+
+        def save_sd() -> None:
+            if sd_root is None:
+                say(ui["season_no_sd"], False)
+                return
+            if not validated():
+                return
+            try:
+                tkm.write_season_rules(sd_root, rules)
+            except (ValueError, OSError) as e:
+                say(str(e), False)
+                return
+            say(ui["season_saved_sd"].format(n=len(rules)))
+
+        def find_dmd_ip():
+            try:
+                self.root.config(cursor="watch")
+                self.root.update_idletasks()
+                return tkm.find_dmd(prefs.get("dmd_ip"))
+            finally:
+                self.root.config(cursor="")
+
+        def send_dmd() -> None:
+            if not validated():
+                return
+            dmd = find_dmd_ip()
+            if not dmd:
+                say(ui["season_dmd_not_found"], False)
+                return
+            res = tkm.season_send_to_dmd(dmd["ip"], rules)
+            if res["ok"]:
+                say(ui["season_sent_dmd"].format(ip=dmd["ip"], n=len(rules)))
+            elif res["status"] == 404:
+                say(ui["season_old_fw"], False)
+            elif res["status"] == 409:
+                say(ui["season_err_overlap"], False)
+            else:
+                say(ui["season_dmd_error"].format(detail=res["detail"] or res["status"]), False)
+
+        def read_dmd() -> None:
+            dmd = find_dmd_ip()
+            if not dmd:
+                say(ui["season_dmd_not_found"], False)
+                return
+            try:
+                got = tkm.season_fetch_from_dmd(dmd["ip"])
+            except Exception as e:
+                code = getattr(e, "code", 0)
+                say(ui["season_old_fw"] if code == 404 else ui["season_dmd_error"].format(detail=str(e)), False)
+                return
+            rules[:] = got
+            render()
+            say(ui["season_read_dmd_done"].format(n=len(got), ip=dmd["ip"]))
+
+        btns = tk.Frame(win, bg=bg)
+        btns.pack(fill="x", padx=12, pady=(8, 10))
+        for text, cmd, colour in ((ui["season_add_btn"], add_rule, "#FFFFFF"), (ui["season_save_sd_btn"], save_sd, "#00D084"),
+                                  (ui["season_send_dmd_btn"], send_dmd, "#FF9800"), (ui["season_read_dmd_btn"], read_dmd, "#FFFFFF"),
+                                  (ui["season_close_btn"], win.destroy, "#FF5C5C")):
+            b = tk.Button(btns, text=text, command=cmd, bg=colour, fg="black", bd=2, relief="solid", padx=8, pady=3)
+            b.pack(side="left", padx=(0, 6))
+        render()
 
     def _on_playlist_send_pi_clicked(self) -> None:
         """v133 : onglet Playlist -> envoie des dossiers de GIF du PC dans gifs/ d'un DMD Raspberry Pi par Wi-Fi (Pi uniquement). Meme choix de dossiers que « Ajouter un
@@ -7893,6 +8197,8 @@ class RetroBoxLEDGui:
         # ── Onglet PLAYLIST : jamais repris jusqu'ici -- restait fige dans
         # la langue de demarrage apres un changement a chaud (rapporte par
         # l'utilisateur : boutons restes en FR apres bascule EN/ES).
+        if getattr(self, "_playlist_seasons_btn", None):
+            self._playlist_seasons_btn.config(text=ui["playlist_season_btn"])   # v146
         if getattr(self, "_playlist_sd_title_lbl", None):
             self._playlist_sd_title_lbl.config(text=ui["playlist_sd_section_title"])
         if getattr(self, "_playlist_refresh_drives_btn", None):

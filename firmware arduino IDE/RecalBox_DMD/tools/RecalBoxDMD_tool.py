@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v87
 #
+# v89 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : season_* (regles de /playlists/seasons.ini : lecture, ecriture, chevauchements 0/1/2 identiques a playlist_seasons.h -- test_season_crosscheck.py --, envoi et lecture Wi-Fi POST/GET /season-rules). Utilise par RecalBoxDMD_GUI v146.
 # v88 - 2026-10-31 - safe-modify - SCRIPTS MANUELS : « DMD Diagnostic » ajoute a _MANUAL_SCRIPT_MARKERS (route vers userscripts/manual) ; build 14588 (GUI v145 + outil v88).
 # v87 - 2026-10-29 - safe-modify - MISE A JOUR OTA : dmd_ota_start() envoie la langue du toolkit (POST /ota/start?lang=fr|en|es) ; le firmware 3.99 la memorise dans config.ini et affiche les messages du boot de mise a jour (jusque-la en francais en dur) dans cette langue. Sans effet sur les firmwares plus anciens.
 # v86 - 2026-10-29 - safe-modify - MODE 3 : run_extraction(text_cards=False) -> aucune carte texte (images brutes pour DMD GIF Creator) ; run_extraction() accepte text_cards (vrai par defaut, autres modes inchanges).
@@ -9524,6 +9525,190 @@ def delete_playlist(sd_root: Path, name: str) -> bool:
         return False
     path.unlink()
     return True
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Playlists SAISONNIERES (firmware >= 4.01) : /playlists/seasons.ini, une regle par
+# ligne  fete=noel|start=1210|end=1226|playlist=Noel.txt|mode=excl|mix
+# Meme logique que playlist_seasons.h (firmware) -- le test tools/test_season_crosscheck.py
+# compare les deux sur des paires de regles tirees au hasard.
+# Regle = dict {fete: "" ou nom de fete, start: MMDD (0 = dates de la fete), end: MMDD,
+#               playlist: nom de playlist SANS .txt, mode: "excl" | "mix"}.
+# ─────────────────────────────────────────────────────────────────────────────
+SEASON_INI_NAME = "seasons.ini"
+SEASON_MAX_RULES = 8
+SEASON_OVERLAP_YEARS = 40
+# Fetes du calendrier de boot (boot_seasons.h) : (debut MMDD, fin MMDD), None = Paques (dimanche -7 j / +1 j)
+SEASON_FETES = {"halloween": (1015, 1102), "noel": (1210, 1226), "nouvelan": (1227, 103), "valentin": (207, 214), "paques": None}
+
+
+def _season_days(y: int, m: int, d: int) -> int:
+    """Jours depuis 1970-01-01 (days_from_civil, tolere un jour 31 hors mois comme le C++)."""
+    y -= 1 if m <= 2 else 0
+    era = (y if y >= 0 else y - 399) // 400
+    yoe = y - era * 400
+    doy = (153 * (m + (-3 if m > 2 else 9)) + 2) // 5 + d - 1
+    doe = yoe * 365 + yoe // 4 - yoe // 100 + doy
+    return era * 146097 + doe - 719468
+
+
+def _season_easter(y: int) -> int:
+    a, b, c = y % 19, y // 100, y % 100
+    d, e, f = b // 4, b % 4, (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return _season_days(y, month, day)
+
+
+def _season_md_ok(md: int) -> bool:
+    return md == 0 or (1 <= md // 100 <= 12 and 1 <= md % 100 <= 31)
+
+
+def season_rule_valid(rule: dict) -> bool:
+    fete, start, end = rule.get("fete", ""), int(rule.get("start", 0)), int(rule.get("end", 0))
+    if not rule.get("playlist"):
+        return False
+    if fete and fete not in SEASON_FETES:
+        return False
+    if start < 0 or end < 0 or not _season_md_ok(start) or not _season_md_ok(end):
+        return False
+    return ((start > 0) == (end > 0)) if fete else (start > 0 and end > 0)
+
+
+def _season_span(rule: dict, y: int) -> tuple[int, int]:
+    fete, start, end = rule.get("fete", ""), int(rule.get("start", 0)), int(rule.get("end", 0))
+    if fete == "paques" and not (start > 0 and end > 0):
+        e = _season_easter(y)
+        return e - 7, e + 1
+    if not (start > 0 and end > 0):
+        start, end = SEASON_FETES[fete]
+    return (_season_days(y, start // 100, start % 100),
+            _season_days(y + (1 if end < start else 0), end // 100, end % 100))
+
+
+def season_conflict(a: dict, b: dict, from_year: Optional[int] = None) -> int:
+    """0 = aucun chevauchement, 1 = avertissement (l'une des deux est mixee), 2 = BLOQUANT (deux exclusives)."""
+    if not season_rule_valid(a) or not season_rule_valid(b):
+        return 0
+    if from_year is None:
+        import datetime
+        from_year = datetime.date.today().year
+    for y in range(from_year, from_year + SEASON_OVERLAP_YEARS):
+        sa, ea = _season_span(a, y)
+        for dy in (-1, 0, 1):
+            sb, eb = _season_span(b, y + dy)
+            if sa <= eb and sb <= ea:
+                return 2 if (a.get("mode") != "mix" and b.get("mode") != "mix") else 1
+    return 0
+
+
+def season_blocking_pairs(rules: list[dict], from_year: Optional[int] = None) -> list[tuple[int, int]]:
+    return [(i, j) for i in range(len(rules)) for j in range(i + 1, len(rules))
+            if season_conflict(rules[i], rules[j], from_year) == 2]
+
+
+def season_parse_line(line: str) -> Optional[dict]:
+    line = line.strip()
+    if not line or line[0] in "#;":
+        return None
+    kv = {}
+    for part in line.split("|"):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            kv[k.strip()] = v.strip()
+    pl = kv.get("playlist", "")
+    if not pl:
+        return None
+    if pl.lower().endswith(".txt"):
+        pl = pl[:-4]
+    fete = kv.get("fete", "")
+    try:
+        start, end = int(kv.get("start", 0) or 0), int(kv.get("end", 0) or 0)
+    except ValueError:
+        return None
+    return {"fete": fete if fete in SEASON_FETES else "", "start": start, "end": end,
+            "playlist": pl, "mode": "mix" if kv.get("mode") == "mix" else "excl"}
+
+
+def season_format_line(rule: dict) -> str:
+    parts = [f"fete={rule.get('fete', '')}"]
+    if int(rule.get("start", 0)) or int(rule.get("end", 0)):
+        parts += [f"start={int(rule['start']):04d}", f"end={int(rule['end']):04d}"]
+    parts += [f"playlist={rule['playlist']}.txt", f"mode={'mix' if rule.get('mode') == 'mix' else 'excl'}"]
+    return "|".join(parts)
+
+
+def season_rules_to_text(rules: list[dict]) -> str:
+    return "\n".join(season_format_line(r) for r in rules) + ("\n" if rules else "")
+
+
+def read_season_rules(sd_root: Path) -> list[dict]:
+    path = sd_root / PLAYLIST_DIR_NAME / SEASON_INI_NAME
+    if not path.exists():
+        return []
+    rules = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        r = season_parse_line(line)
+        if r and len(rules) < SEASON_MAX_RULES:
+            rules.append(r)
+    return rules
+
+
+def write_season_rules(sd_root: Path, rules: list[dict]) -> Optional[Path]:
+    """Ecrit <sd_root>/playlists/seasons.ini ; liste vide = fichier supprime. Leve ValueError si une regle est invalide,
+    si plus de SEASON_MAX_RULES regles, ou si deux regles EXCLUSIVES se recouvrent (chevauchement bloquant)."""
+    if len(rules) > SEASON_MAX_RULES:
+        raise ValueError("too_many")
+    for i, r in enumerate(rules):
+        if not season_rule_valid(r):
+            raise ValueError(f"bad_rule:{i + 1}")
+    pairs = season_blocking_pairs(rules)
+    if pairs:
+        raise ValueError("overlap:" + ",".join(f"{i + 1}-{j + 1}" for i, j in pairs))
+    pl_dir = sd_root / PLAYLIST_DIR_NAME
+    path = pl_dir / SEASON_INI_NAME
+    if not rules:
+        if path.exists():
+            path.unlink()
+        return None
+    pl_dir.mkdir(parents=True, exist_ok=True)
+    header = "# Playlists saisonnieres (une regle par ligne) : fete=<noel|halloween|nouvelan|valentin|paques ou vide>|start=MMJJ|end=MMJJ|playlist=<fichier.txt>|mode=<excl|mix>\n"
+    path.write_text(header + season_rules_to_text(rules), encoding="utf-8")
+    return path
+
+
+def season_fetch_from_dmd(ip: str) -> list[dict]:
+    """Regles actuellement enregistrees sur le DMD (GET /season-rules, firmware >= 4.01)."""
+    import json
+    d = json.loads(_dmd_http(ip, "/season-rules", "GET", 8.0))
+    out = []
+    for r in d.get("rules", []):
+        pl = str(r.get("playlist", ""))
+        out.append({"fete": str(r.get("fete", "")), "start": int(r.get("start", 0)), "end": int(r.get("end", 0)),
+                    "playlist": pl[:-4] if pl.lower().endswith(".txt") else pl, "mode": "mix" if r.get("mode") == "mix" else "excl"})
+    return out
+
+
+def season_send_to_dmd(ip: str, rules: list[dict]) -> dict:
+    """Envoie les regles au DMD par Wi-Fi (POST /season-rules). {"ok": bool, "status": int, "detail": str} ; 409 = chevauchement
+    bloquant refuse par le DMD, 400 = ligne invalide, 404 = firmware trop ancien (< 4.01)."""
+    import urllib.error
+    import urllib.request
+    body = season_rules_to_text(rules).encode("utf-8")
+    req = urllib.request.Request(f"http://{ip}/season-rules", data=body, method="POST",
+                                 headers={"Content-Type": "text/plain", "User-Agent": "recalbox-toolkit"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return {"ok": True, "status": resp.status, "detail": resp.read(2000).decode("utf-8", "replace")}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "status": e.code, "detail": e.read(2000).decode("utf-8", "replace")}
+    except Exception as e:
+        return {"ok": False, "status": 0, "detail": str(e)}
 
 
 def build_playlist_entries_from_folders(sd_root: Path, folder_names: list[str]) -> list[str]:
