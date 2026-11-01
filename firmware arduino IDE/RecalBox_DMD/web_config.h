@@ -6399,6 +6399,7 @@ static void handleWebConfigBootSeason()
 // Un corps vide supprime les regles. Refus 400 (ligne invalide, plus de PS_MAX_RULES regles) ou 409 (deux regles EXCLUSIVES qui se recouvrent : BLOQUANT ; un chevauchement avec une regle mixee n'est qu'un avertissement, enregistre).
 // Pris en compte au prochain demarrage du DMD.
 extern int seasonLoadRules(SeasonRule *rules, int maxN);
+extern uint32_t g_lastDateYmd;   // RecalBox_DMD.ino (v367)
 static int seasonYearNow()
 {
   const time_t now = time(nullptr);
@@ -6681,6 +6682,7 @@ static void handleWebConfigSave()
   f.println("theme_last=" + g_themeWanted);
   f.println("lang_last=" + g_themeLangWanted);
   f.println("region_last=" + g_themeRegionWanted);
+  if (g_lastDateYmd) f.println("last_date=" + String(g_lastDateYmd));   // v401 -- DOIT figurer ici sinon perdu a chaque sauvegarde web : le demarrage SUIVANT (« Enreg. & Redemarrer ») n'aurait aucune date avant la synchro NTP (animation de boot saisonniere et playlist saisonniere ignorees)
   // v1 - 2026-09-17 - safe-modify - meme bug que le commentaire pres du
   // handler /save juste au-dessus (webServer->arg) : cette liste EXPLICITE
   // est TOUT ce qui survit a une sauvegarde depuis BASIC/NETWORK/CLOCK/MEDIA
