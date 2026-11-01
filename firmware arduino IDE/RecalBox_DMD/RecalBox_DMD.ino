@@ -1,4 +1,4 @@
-// v401 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES, etape 1 (branche dev/seasonal-playlist, TEST sur DMD1) : playlist_seasons.h (regles annuelles recurrentes fete/plage libre, exclusive ou mixee, chevauchements) + lecture de /playlists/seasons.ini au demarrage (seasonChoosePlaylist) : une regle EXCLUSIVE active a la date (config.ini fake_date= puis last_date=) remplace la playlist par defaut pour CE demarrage ; playlistName (enregistre dans config.ini) n'est jamais modifie, seuls playlistSourcePath/Cache/Sig/Idx et le libelle (getPlaylistLabel) suivent g_seasonPlaylist. Routes GET/POST /season-rules (web_config.h : lecture, ecriture avec refus 400 ligne invalide / 409 chevauchement entre deux exclusives). BUG REEL corrige trouve par l'essai sur DMD1 : la reecriture COMPLETE de config.ini par /save (web_config.h) n'emettait pas last_date= ; apres « Enreg. & Redemarrer » le demarrage suivant n'avait donc AUCUNE date avant la synchro NTP (playlist saisonniere ET animation de boot saisonniere ignorees) ; last_date est maintenant reecrit. Pas encore : regles mixees, bascule a minuit sans redemarrage, page web, toolkit, Pi. FW_VERSION_NUM 400 -> 401.
+// v401 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES, etape 1 (branche dev/seasonal-playlist, TEST sur DMD1) : playlist_seasons.h (regles annuelles recurrentes fete/plage libre, exclusive ou mixee, chevauchements) + lecture de /playlists/seasons.ini au demarrage (seasonChoosePlaylist) : une regle EXCLUSIVE active a la date (config.ini fake_date= puis last_date=) remplace la playlist par defaut pour CE demarrage ; playlistName (enregistre dans config.ini) n'est jamais modifie, seuls playlistSourcePath/Cache/Sig/Idx et le libelle (getPlaylistLabel) suivent g_seasonPlaylist. Routes GET/POST /season-rules (web_config.h : lecture, ecriture avec refus 400 ligne invalide / 409 chevauchement entre deux exclusives). BUG REEL corrige trouve par l'essai sur DMD1 : la reecriture COMPLETE de config.ini par /save (web_config.h) n'emettait pas last_date= ; apres « Enreg. & Redemarrer » le demarrage suivant n'avait donc AUCUNE date avant la synchro NTP (playlist saisonniere ET animation de boot saisonniere ignorees) ; last_date est maintenant reecrit. ECRAN DE PLAYLIST (retour utilisateur : « RpiTeaM eLLuiGi... » tronque, le « +ALL » invisible) : playlist saisonniere active = 3 lignes de 21 caracteres (mixte : nom par defaut / « +ALL » orange / nombre de GIF ; exclusive : « SAISON » / nom / nombre de GIF), au lieu de 2 lignes tronquees a 18. Pas encore : regles mixees, bascule a minuit sans redemarrage, page web, toolkit, Pi. FW_VERSION_NUM 400 -> 401.
 // v400 - 2026-10-31 - safe-modify - BUG REEL CORRIGE (depuis la v382) : DEBORDEMENT MEMOIRE du theme d'horloge Lava. decoClockAmbient() place la LavaSt (1264 o depuis le champ de chaleur F[8][32] de la v382) a s_amb.clk.state, offset 1024 du tampon partage de 2048 o : 240 o ecrits APRES s_amb (le static_assert ne verifiait que le widget, s_amb.sand a l'offset 0). Dans le binaire 3.99 ces 240 o couvrent g_otaLast (+4), g_otaForce, g_bootForOta, g_lastDateYmd, g_bootSeasonVer, apRecoveryIP (+88), apRecoveryActive (+104), apRecoveryStartMs (+108), g_lastGameArg... Symptomes observes sur DMD1 le 2026-10-31 : TASK_WDT dans GET /load (jsonEscape(g_otaLast) sur une String corrompue), « Secours WiFi N s » affiche par-dessus un GIF sans ligne 2 ni ligne serie, echec de la mise a jour 3.98 -> 3.99. Fix : ClkScratch.state 1024 -> 1280 (+256 o de RAM statique) + static_assert(sizeof(LavaSt) <= sizeof(ClkScratch::state)). AJOUT (meme version) : commande UDP « CMD=diag » (script manuel « DMD Diagnostic.sh » de la Recalbox, scripts/manual/) : demarre le mode diagnostic Wi-Fi / Recalbox, l'arrete s'il tourne deja ou si ARG=0|stop, arret automatique apres 5 min (g_diagWebReq = 3, s_diagUntilMs) ; meme commande dans le demon Pi (engine.cpp handle(), udpserver.cpp). FW_VERSION_NUM 399 -> 400. Test.
 // v399 - 2026-10-29 - safe-modify - MESSAGES DE BOOT DANS LA LANGUE CHOISIE (retour testeur : un message en francais au demarrage alors que tout est en anglais) : « MISE A JOUR / Connexion... » (boot de mise a jour OTA), « RECALBOX / Mode natif » (mode Recalbox natif), « VPINBALL / Connexion... » et le resultat de l'OTA au redemarrage suivant (« MISE A JOUR », « MISE A JOUR KO », libelles courts) etaient ecrits en dur en francais ET affiches avant loadConfig(). language= est desormais lu dans la lecture EARLY de config.ini ; ota_update.h : otaTitle()/otaLine() (fr/en/es) et langue memorisee en RTC avec le message du boot suivant (g_otaRtcLang). Reste en francais : les journaux serie. FW_VERSION_NUM 398 -> 399. A tester sur dalle (langue en + es, boot OTA, mode natif).
 // v398 - 2026-10-27 - safe-modify - LOGOS REELS (branche dev/logos-reels-fw) : option feat_reels_mode (0 off / 1 tous les themes / 2 themes coches) + reels_themes / reels_seen / reels_auto_new (config.ini). Paquet /systems/_defaults/_themes/logos-reels/ (base monde + r_us / r_eu / r_jp, region annoncee par la Recalbox, us par defaut) : ordre de resolution = variante de LANGUE du theme, reels (region puis base), region du theme, base du theme, image par defaut ; feat_lang_priority garde son effet (image par defaut traduite avant les reels). Fonctionne meme sans dossier de theme sur la SD ; themeSelect() charge 2 index (~1 Ko) seulement si l'option concerne le theme. Themes annonces (CMD=theme) memorises dans reels_seen (24 max, 1 ecriture config.ini a la 1re apparition) ; coche d'office si reels_auto_new. FW_VERSION_NUM 397 -> 398. Test.
@@ -5255,6 +5255,7 @@ static volatile bool currentPngAsyncWanted = false;
 unsigned long asyncPngStartMs = 0;
 String playlistName       = "";
 String g_seasonPlaylist   = "";   // v401 -- playlist SAISONNIERE retenue au demarrage (vide = playlistName, la playlist par defaut enregistree dans config.ini)
+String g_seasonAdd        = "";   // v401 -- noms des playlists saisonnieres AJOUTEES en mode mixte (« Hiver+Ete »), pour l'ecran de playlist
 String g_seasonLabel      = "";   // v401 -- libelle affiche pour une playlist saisonniere MIXEE (ex. « RpiTeaM+Hiver »), vide = nom du fichier
 String g_seasonKey        = "";   // v401 -- cle du choix fait au demarrage : "" = defaut, "x:<fichier>" = exclusive, "m:<masque>" = mixees (sert a detecter un changement au changement de jour)
 uint32_t g_seasonYmd      = 0;    // v401 -- date (AAAAMMJJ) utilisee pour ce choix
@@ -6031,6 +6032,22 @@ void showMessage(const String &line1, const String &line2, uint16_t color = 0xFF
 void showPlaylistInfoScreen()
 {
   display->clearScreen(); display->setTextWrap(false); display->setTextSize(1);
+  // v401 -- playlist SAISONNIERE active : 3 lignes de 21 caracteres (128 px / 6) au lieu de 2 lignes tronquees a 18 :
+  //   mixte     : nom de la playlist par defaut / « +Hiver » (orange) / nombre de GIF
+  //   exclusive : « SAISON » (orange) / nom de la playlist saisonniere / nombre de GIF
+  const bool excl = g_seasonKey.startsWith("x:"), mix = g_seasonKey.startsWith("m:");
+  if (excl || mix) {
+    auto plain = [](String s) { int sl = s.lastIndexOf('/'); if (sl >= 0) s = s.substring(sl + 1); int d = s.lastIndexOf('.'); if (d > 0) s = s.substring(0, d); s.trim(); return s; };
+    const uint16_t orange = display->color565(255, 140, 0);
+    const String tag = (uiLanguage == "en") ? "SEASON" : (uiLanguage == "es") ? "TEMPORADA" : "SAISON";
+    display->setTextColor(mix ? display->color565(235, 235, 235) : orange);
+    display->setCursor(1, 1);  display->print(fitLabel(mix ? plain(playlistName) : tag, 21));
+    display->setTextColor(mix ? orange : display->color565(235, 235, 235));
+    display->setCursor(1, 12); display->print(fitLabel(mix ? "+" + g_seasonAdd : plain(g_seasonPlaylist), 21));
+    display->setTextColor(display->color565(255, 210, 70));
+    display->setCursor(1, 23); display->print(String(gifCount) + " GIFS");
+    return;
+  }
   display->setTextColor(display->color565(235, 235, 235));
   display->setCursor(1, 5);  display->print(fitLabel(getPlaylistLabel(), 18));
   display->setTextColor(display->color565(255, 210, 70));
@@ -11726,7 +11743,7 @@ static bool seasonBuildMix(const SeasonRule *rules, uint8_t mask)
 // Choix au demarrage (memorise : g_seasonKey / g_seasonYmd / g_seasonLabel). Retourne le nom du fichier de playlist a utiliser, "" = playlist par defaut.
 static String seasonChoosePlaylist()
 {
-  g_seasonLabel = ""; g_seasonKey = ""; g_seasonYmd = 0;
+  g_seasonLabel = ""; g_seasonAdd = ""; g_seasonKey = ""; g_seasonYmd = 0;
   SeasonRule rules[PS_MAX_RULES];
   const int n = seasonLoadRules(rules, PS_MAX_RULES);
   const uint32_t ymd = bootTodayYmd();
@@ -11743,7 +11760,7 @@ static String seasonChoosePlaylist()
   if (!seasonBuildMix(rules, c.mixMask)) return "";
   g_seasonKey = key;
   g_seasonLabel = seasonBase(playlistName);
-  for (int i = 0; i < PS_MAX_RULES; i++) if (c.mixMask & (1u << i)) g_seasonLabel += "+" + seasonBase(String(rules[i].playlist));
+  for (int i = 0; i < PS_MAX_RULES; i++) if (c.mixMask & (1u << i)) { const String nm = seasonBase(String(rules[i].playlist)); g_seasonLabel += "+" + nm; g_seasonAdd += (g_seasonAdd.length() ? "+" : "") + nm; }
   Serial.println("[SEASON] date " + String(ymd) + " : playlist MIXEE (defaut + saisonnieres) " + g_seasonLabel);
   return SEASON_MIX_FILE;
 }
