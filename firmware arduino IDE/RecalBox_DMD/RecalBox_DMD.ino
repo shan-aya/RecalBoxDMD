@@ -5255,6 +5255,10 @@ static volatile bool currentPngAsyncWanted = false;
 unsigned long asyncPngStartMs = 0;
 String playlistName       = "";
 String g_seasonPlaylist   = "";   // v401 -- playlist SAISONNIERE retenue au demarrage (vide = playlistName, la playlist par defaut enregistree dans config.ini)
+String g_seasonLabel      = "";   // v401 -- libelle affiche pour une playlist saisonniere MIXEE (ex. « RpiTeaM+Hiver »), vide = nom du fichier
+String g_seasonKey        = "";   // v401 -- cle du choix fait au demarrage : "" = defaut, "x:<fichier>" = exclusive, "m:<masque>" = mixees (sert a detecter un changement au changement de jour)
+uint32_t g_seasonYmd      = 0;    // v401 -- date (AAAAMMJJ) utilisee pour ce choix
+#define SEASON_MIX_FILE "_saison_mix.txt"   // v401 -- playlist GENEREE (defaut + mixees actives) dans /playlists ; masquee de la liste des playlists
 String playlistSourcePath = "";
 String playlistCachePath  = "";
 String playlistSigPath    = "";
@@ -5978,7 +5982,7 @@ void mqttLogAdd(const String &topic, const String &msg)
 // --------------------------------------------------
 String getPlaylistLabel()
 {
-  String label = g_seasonPlaylist.length() ? g_seasonPlaylist : playlistName;   // v401 : la playlist EN COURS (saisonniere ou par defaut)
+  String label = g_seasonLabel.length() ? g_seasonLabel : (g_seasonPlaylist.length() ? g_seasonPlaylist : playlistName);   // v401 : la playlist EN COURS (mixee, saisonniere ou par defaut)
   int slash = label.lastIndexOf('/'); if (slash >= 0) label = label.substring(slash + 1);
   int dot   = label.lastIndexOf('.'); if (dot > 0)   label = label.substring(0, dot);
   label.trim();
@@ -11642,6 +11646,7 @@ void maintainWiFi()
 // Config
 // --------------------------------------------------
 static uint32_t bootTodayYmd();   // defini plus bas (v367)
+extern uint32_t g_lastDateYmd;    // defini plus bas (v367)
 
 // v401 -- PLAYLIST SAISONNIERE : lit /playlists/seasons.ini (une regle par ligne, voir playlist_seasons.h) et retourne le nom de la playlist EXCLUSIVE active a la date connue au demarrage
 // (config.ini : fake_date= puis last_date=), "" si aucune regle active, date inconnue, ou fichier de playlist absent => playlist par defaut. Les regles MIXEES ne sont pas encore appliquees.
@@ -11664,18 +11669,106 @@ int seasonLoadRules(SeasonRule *rules, int maxN)
   return n;
 }
 
+static String seasonBase(String s) { const int sl = s.lastIndexOf('/'); if (sl >= 0) s = s.substring(sl + 1); const int d = s.lastIndexOf('.'); if (d > 0) s = s.substring(0, d); return s; }
+
+// Cle du choix a la date ymd : "" = playlist par defaut, "x:<fichier>" = exclusive, "m:<masque>" = playlists mixees actives (bit i = regle i). Une playlist saisonniere ABSENTE de la SD est ignoree.
+// Une exclusive absente => defaut (les mixees ne la remplacent pas). c recoit le choix retenu (masque reduit aux mixees dont le fichier existe).
+static String seasonKeyAt(uint32_t ymd, const SeasonRule *rules, int n, PsChoice &c)
+{
+  c = psChoose(rules, n, ymd);
+  if (c.excl >= 0) {
+    const String nm = rules[c.excl].playlist;
+    if (SD.exists(("/playlists/" + nm).c_str())) return "x:" + nm;
+    Serial.println("[SEASON] playlist saisonniere absente de la SD : " + nm + " -> playlist par defaut");
+    return "";
+  }
+  uint8_t m = 0;
+  for (int i = 0; i < n && i < PS_MAX_RULES; i++) if ((c.mixMask & (1u << i)) && SD.exists(("/playlists/" + String(rules[i].playlist)).c_str())) m |= (uint8_t)(1u << i);
+  c.mixMask = m;
+  return m ? "m:" + String(m) : String("");
+}
+
+// Genere /playlists/_saison_mix.txt = playlist par defaut + playlists mixees actives (concatenation). Entete « # MIX:<fichier>:<taille>|... » : le fichier n'est reecrit que si une des sources a change.
+static bool seasonBuildMix(const SeasonRule *rules, uint8_t mask)
+{
+  String srcs[PS_MAX_RULES + 1]; int ns = 0;
+  srcs[ns++] = playlistName;
+  for (int i = 0; i < PS_MAX_RULES; i++) if (mask & (1u << i)) srcs[ns++] = rules[i].playlist;
+  String header = "# MIX:";
+  for (int j = 0; j < ns; j++) {
+    File t = SD.open(("/playlists/" + srcs[j]).c_str(), FILE_READ);
+    header += srcs[j] + ":" + String(t ? (uint32_t)t.size() : 0u) + "|";
+    if (t) t.close();
+  }
+  const char *outPath = "/playlists/" SEASON_MIX_FILE;
+  bool upToDate = false;
+  { File o = SD.open(outPath, FILE_READ); if (o) { String first = o.readStringUntil('\n'); first.trim(); upToDate = (first == header); o.close(); } }
+  if (!upToDate) {
+    if (SD.exists(outPath)) SD.remove(outPath);
+    File o = SD.open(outPath, FILE_WRITE);
+    if (!o) { Serial.println("[SEASON] playlist mixee : ecriture impossible"); return false; }
+    o.println(header);
+    uint8_t buf[256];
+    for (int j = 0; j < ns; j++) {
+      File s = SD.open(("/playlists/" + srcs[j]).c_str(), FILE_READ);
+      if (!s) continue;
+      int last = '\n';
+      while (s.available()) { const size_t k = s.read(buf, sizeof(buf)); if (!k) break; o.write(buf, k); last = buf[k - 1]; }
+      s.close();
+      if (last != '\n') o.print("\n");
+    }
+    o.close();
+    Serial.println("[SEASON] playlist mixee regeneree : " + header);
+  }
+  return true;
+}
+
+// Choix au demarrage (memorise : g_seasonKey / g_seasonYmd / g_seasonLabel). Retourne le nom du fichier de playlist a utiliser, "" = playlist par defaut.
 static String seasonChoosePlaylist()
 {
+  g_seasonLabel = ""; g_seasonKey = ""; g_seasonYmd = 0;
   SeasonRule rules[PS_MAX_RULES];
   const int n = seasonLoadRules(rules, PS_MAX_RULES);
   const uint32_t ymd = bootTodayYmd();
   if (!n || !ymd) return "";
-  const PsChoice c = psChoose(rules, n, ymd);
-  if (c.excl < 0) { Serial.println("[SEASON] " + String(n) + " regle(s), date " + String(ymd) + " : aucune exclusive active -> playlist par defaut"); return ""; }
-  const String name = rules[c.excl].playlist;
-  if (!SD.exists(("/playlists/" + name).c_str())) { Serial.println("[SEASON] playlist saisonniere absente de la SD : " + name + " -> playlist par defaut"); return ""; }
-  Serial.println("[SEASON] date " + String(ymd) + " : playlist saisonniere exclusive " + name);
-  return name;
+  g_seasonYmd = ymd;
+  PsChoice c;
+  const String key = seasonKeyAt(ymd, rules, n, c);
+  if (!key.length()) { Serial.println("[SEASON] " + String(n) + " regle(s), date " + String(ymd) + " : aucune playlist saisonniere active -> playlist par defaut"); return ""; }
+  if (c.excl >= 0) {
+    g_seasonKey = key;
+    Serial.println("[SEASON] date " + String(ymd) + " : playlist saisonniere exclusive " + String(rules[c.excl].playlist));
+    return rules[c.excl].playlist;
+  }
+  if (!seasonBuildMix(rules, c.mixMask)) return "";
+  g_seasonKey = key;
+  g_seasonLabel = seasonBase(playlistName);
+  for (int i = 0; i < PS_MAX_RULES; i++) if (c.mixMask & (1u << i)) g_seasonLabel += "+" + seasonBase(String(rules[i].playlist));
+  Serial.println("[SEASON] date " + String(ymd) + " : playlist MIXEE (defaut + saisonnieres) " + g_seasonLabel);
+  return SEASON_MIX_FILE;
+}
+
+// RTC : date pour laquelle le DMD a deja redemarre a cause d'un changement de playlist saisonniere (survit au ESP.restart(), pas a une coupure) = jamais deux redemarrages pour la meme date.
+#define SEASON_RTC_MAGIC 0x5EA50001UL
+RTC_NOINIT_ATTR static uint32_t g_rtcSeasonMagic;
+RTC_NOINIT_ATTR static uint32_t g_rtcSeasonYmd;
+
+// Appelee quand la date change (boucle principale, juste apres bootDateTrack) : si le choix saisonnier du nouveau jour differe de celui du demarrage, REDEMARRAGE propre (le cache d'une
+// playlist ne se reconstruit pas a chaud : tas faible, acces SD concurrents). Seulement au repos (lecture de la playlist, aucune operation SD ni page de configuration).
+static void seasonDayCheck()
+{
+  if (!playlistName.length() || decoWidgetsOnly) return;
+  const uint32_t ymd = g_lastDateYmd;
+  if (!ymd || ymd == g_seasonYmd) return;
+  if (g_rtcSeasonMagic == SEASON_RTC_MAGIC && g_rtcSeasonYmd == ymd) return;
+  if (currentMode != MODE_PLAYLIST || g_sdOpInProgress) return;
+  SeasonRule rules[PS_MAX_RULES]; PsChoice c;
+  const int n = seasonLoadRules(rules, PS_MAX_RULES);
+  const String key = n ? seasonKeyAt(ymd, rules, n, c) : String("");
+  if (key == g_seasonKey) { g_seasonYmd = ymd; return; }
+  Serial.println("[SEASON] changement de jour " + String(g_seasonYmd) + " -> " + String(ymd) + " : choix '" + g_seasonKey + "' -> '" + key + "' : redemarrage");
+  g_rtcSeasonMagic = SEASON_RTC_MAGIC; g_rtcSeasonYmd = ymd;
+  rbRestart("season_day");
 }
 
 void loadConfig()
@@ -16084,7 +16177,7 @@ static void pollPhysicalButton()
 void loop()
 {
   { static unsigned long s_wdChk = 0; if ((unsigned long)(millis() - s_wdChk) >= 1000UL) { s_wdChk = millis(); webDmdWatchdog(); } }   // v388 : pages web fermees
-  { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > (s_dateChk == 0 ? 60000UL : 600000UL)) { s_dateChk = millis(); if (!g_sdOpInProgress) bootDateTrack(); } }   // v367 -- au plus une ecriture de last_date par jour
+  { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > (s_dateChk == 0 ? 60000UL : 600000UL)) { s_dateChk = millis(); if (!g_sdOpInProgress) { bootDateTrack(); seasonDayCheck(); } } }   // v367 -- au plus une ecriture de last_date par jour ; v401 -- puis changement de playlist saisonniere au changement de jour
   // v111 -- INSTRUMENTATION DIAGNOSTIC TEMPORAIRE (a retirer une fois la
   // cause confirmee) : detecteur GENERIQUE de changement de currentMode --
   // plus de 40 sites d'ecriture differents dans ce fichier, impossible a

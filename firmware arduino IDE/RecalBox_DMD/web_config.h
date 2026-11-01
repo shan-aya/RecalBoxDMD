@@ -4925,6 +4925,7 @@ static int vfsListNames(const char *dirPath, bool dirsOnly, const char *suffix, 
     const char *nm = e->d_name;
     if (nm[0] == '.' && (nm[1] == 0 || (nm[1] == '.' && nm[2] == 0))) continue;
     if ((e->d_type == DT_DIR) != dirsOnly) continue;
+    if (strncmp(nm, "_saison_", 8) == 0) continue;   // v401 -- playlist mixee GENEREE (_saison_mix.txt) : jamais proposee
     if (sl) { const size_t l = strlen(nm); if (l < sl || strcmp(nm + l - sl, suffix) != 0) continue; }
     if (n) json += ",";
     json += "\""; json += nm; json += "\""; n++;
@@ -4952,7 +4953,7 @@ static void handleWebConfigListPlaylists()
       String name = String(entry.name());
       int slash = name.lastIndexOf('/');
       if (slash >= 0) name = name.substring(slash + 1);
-      if (!entry.isDirectory() && name.endsWith(".txt")) {
+      if (!entry.isDirectory() && name.endsWith(".txt") && !name.startsWith("_saison_")) {   // v401 : sans la playlist mixee generee
         if (!first) json += ",";
         json += "\"" + name + "\""; first = false; n++;
       }
