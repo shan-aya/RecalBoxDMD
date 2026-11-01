@@ -5434,25 +5434,42 @@ class RetroBoxLEDGui:
         fete_labels = [ui["season_free"]] + [ui["season_fete_" + k] for k in tkm.SEASON_FETES]
         mode_keys = ["excl", "mix"]
         mode_labels = [ui["season_mode_excl"], ui["season_mode_mix"]]
-        bg = "#F3F3F3"
+        c = self._theme_colors()   # v146 : la fenetre suit le theme actif (clair / sombre), comme les autres popups
+        bg = c.get("bg_main", "#F3F3F3")
+        fg = c.get("fg_text", "#000000")
+        bg_normal = c.get("bg_button_normal", "#FFFFFF")
+        bg_entry = c.get("bg_listbox", "#FFFFFF")
+        fg_entry = c.get("fg_listbox", "#000000")
+
+        def _lum(hexcol: str) -> float:
+            try:
+                h = hexcol.lstrip("#")
+                return 0.299 * int(h[0:2], 16) + 0.587 * int(h[2:4], 16) + 0.114 * int(h[4:6], 16)
+            except Exception:
+                return 255.0
+
+        # messages : vert / rouge / orange / gris lisibles sur fond clair comme sur fond sombre
+        ok_col, err_col, warn_col, dim_col = (("#5CD68A", "#FF7B7B", "#FFB74D", "#B5B5B5") if _lum(bg) < 128
+                                              else ("#0A7A2F", "#C62828", "#B26A00", "#555555"))
         wrap = _dpi_px(760)
 
         win = tk.Toplevel(self.root)
         win.title(ui["season_title"])
         win.configure(bg=bg)
+        win._no_bg_slice = True   # fond plein : le moteur de themes ne decoupe pas son image de fond dans cette fenetre (voir RecalBoxDMD_themes._slice_widgets_later)
         win.transient(self.root)
-        tk.Label(win, text=ui["season_help"], bg=bg, fg="black", justify="left", anchor="w", wraplength=wrap,
+        tk.Label(win, text=ui["season_help"], bg=bg, fg=fg, justify="left", anchor="w", wraplength=wrap,
                  font=("TkDefaultFont", 9)).pack(fill="x", padx=12, pady=(10, 6))
         rows_frame = tk.Frame(win, bg=bg)
         rows_frame.pack(fill="x", padx=12)
         msg_var = tk.StringVar(value="")
-        msg_lbl = tk.Label(win, textvariable=msg_var, bg=bg, fg="#0A7A2F", justify="left", anchor="w", wraplength=wrap)
+        msg_lbl = tk.Label(win, textvariable=msg_var, bg=bg, fg=ok_col, justify="left", anchor="w", wraplength=wrap)
         msg_lbl.pack(fill="x", padx=12, pady=(6, 0))
         infos: list = []
 
         def say(text: str, ok: bool = True) -> None:
             msg_var.set(text)
-            msg_lbl.config(fg="#0A7A2F" if ok else "#C62828")
+            msg_lbl.config(fg=ok_col if ok else err_col)
 
         def default_window_text(r: dict) -> str:
             if r["fete"] == "paques" and not (r["start"] > 0 and r["end"] > 0):
@@ -5472,31 +5489,31 @@ class RetroBoxLEDGui:
                             worst, other = c, j
                 if worst:
                     info.config(text=ui["season_conf_block" if worst == 2 else "season_conf_warn"].format(n=other + 1),
-                                fg="#C62828" if worst == 2 else "#B26A00")
+                                fg=err_col if worst == 2 else warn_col)
                 else:
-                    info.config(text=default_window_text(r), fg="#555555")
+                    info.config(text=default_window_text(r), fg=dim_col)
 
         def render() -> None:
             for w in rows_frame.winfo_children():
                 w.destroy()
             infos.clear()
             if not rules:
-                tk.Label(rows_frame, text=ui["season_none"], bg=bg, fg="#555555").pack(anchor="w", pady=4)
+                tk.Label(rows_frame, text=ui["season_none"], bg=bg, fg=dim_col).pack(anchor="w", pady=4)
             for i, r in enumerate(rules):
                 box = tk.Frame(rows_frame, bg=bg, bd=1, relief="solid", padx=6, pady=4)
                 box.pack(fill="x", pady=3)
                 line = tk.Frame(box, bg=bg)
                 line.pack(fill="x")
-                tk.Label(line, text=f"{i + 1}.", bg=bg, fg="black", width=2).pack(side="left")
+                tk.Label(line, text=f"{i + 1}.", bg=bg, fg=fg, width=2).pack(side="left")
                 fcb = ttk.Combobox(line, values=fete_labels, state="readonly", width=14)
                 fcb.set(fete_labels[fete_keys.index(r["fete"])] if r["fete"] in fete_keys else fete_labels[0])
                 fcb.pack(side="left", padx=2)
-                tk.Label(line, text=ui["season_from"], bg=bg, fg="black").pack(side="left", padx=(8, 2))
+                tk.Label(line, text=ui["season_from"], bg=bg, fg=fg).pack(side="left", padx=(8, 2))
                 sv = tk.StringVar(value=self._season_fmt_md(r["start"]))
-                tk.Entry(line, textvariable=sv, width=7).pack(side="left")
-                tk.Label(line, text=ui["season_to"], bg=bg, fg="black").pack(side="left", padx=(8, 2))
+                tk.Entry(line, textvariable=sv, width=7, bg=bg_entry, fg=fg_entry, insertbackground=fg_entry).pack(side="left")
+                tk.Label(line, text=ui["season_to"], bg=bg, fg=fg).pack(side="left", padx=(8, 2))
                 ev = tk.StringVar(value=self._season_fmt_md(r["end"]))
-                tk.Entry(line, textvariable=ev, width=7).pack(side="left")
+                tk.Entry(line, textvariable=ev, width=7, bg=bg_entry, fg=fg_entry, insertbackground=fg_entry).pack(side="left")
                 pcb = ttk.Combobox(line, values=playlists, width=24)
                 pcb.set(r["playlist"])
                 pcb.pack(side="left", padx=(8, 2))
@@ -5611,12 +5628,13 @@ class RetroBoxLEDGui:
 
         btns = tk.Frame(win, bg=bg)
         btns.pack(fill="x", padx=12, pady=(8, 10))
-        for text, cmd, colour in ((ui["season_add_btn"], add_rule, "#FFFFFF"), (ui["season_save_sd_btn"], save_sd, "#00D084"),
-                                  (ui["season_send_dmd_btn"], send_dmd, "#FF9800"), (ui["season_read_dmd_btn"], read_dmd, "#FFFFFF"),
+        for text, cmd, colour in ((ui["season_add_btn"], add_rule, bg_normal), (ui["season_save_sd_btn"], save_sd, "#00D084"),
+                                  (ui["season_send_dmd_btn"], send_dmd, "#FF9800"), (ui["season_read_dmd_btn"], read_dmd, bg_normal),
                                   (ui["season_close_btn"], win.destroy, "#FF5C5C")):
-            b = tk.Button(btns, text=text, command=cmd, bg=colour, fg="black", bd=2, relief="solid", padx=8, pady=3)
+            b = tk.Button(btns, text=text, command=cmd, bg=colour, fg=(fg if colour == bg_normal else "#000000"), bd=2, relief="solid", padx=8, pady=3)
             b.pack(side="left", padx=(0, 6))
         render()
+        self._center_toplevel(win)
 
     def _on_playlist_send_pi_clicked(self) -> None:
         """v133 : onglet Playlist -> envoie des dossiers de GIF du PC dans gifs/ d'un DMD Raspberry Pi par Wi-Fi (Pi uniquement). Meme choix de dossiers que « Ajouter un

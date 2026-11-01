@@ -28,6 +28,12 @@ class Stub:
     def __init__(self, root, lang, sd_root):
         self.root, self.tkmod, self._playlist_sd_root, self._lang = root, tkm, sd_root, lang
 
+    def _theme_colors(self):                  # couleurs du theme actif (vide = valeurs par defaut de la fenetre)
+        return {}
+
+    def _center_toplevel(self, win):
+        pass
+
     def _refresh_playlist_existing_list(self):   # appelee apres l'enregistrement sur la SD (marqueurs saisonniers)
         self.refreshed = getattr(self, "refreshed", 0) + 1
 
