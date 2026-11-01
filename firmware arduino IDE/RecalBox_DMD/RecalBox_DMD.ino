@@ -1,3 +1,4 @@
+// v401 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES, etape 1 (branche dev/seasonal-playlist, TEST sur DMD1) : playlist_seasons.h (regles annuelles recurrentes fete/plage libre, exclusive ou mixee, chevauchements) + lecture de /playlists/seasons.ini au demarrage (seasonChoosePlaylist) : une regle EXCLUSIVE active a la date (config.ini fake_date= puis last_date=) remplace la playlist par defaut pour CE demarrage ; playlistName (enregistre dans config.ini) n'est jamais modifie, seuls playlistSourcePath/Cache/Sig/Idx et le libelle (getPlaylistLabel) suivent g_seasonPlaylist. Pas encore : regles mixees, bascule a minuit sans redemarrage, page web, toolkit, Pi. FW_VERSION_NUM 400 -> 401.
 // v400 - 2026-10-31 - safe-modify - BUG REEL CORRIGE (depuis la v382) : DEBORDEMENT MEMOIRE du theme d'horloge Lava. decoClockAmbient() place la LavaSt (1264 o depuis le champ de chaleur F[8][32] de la v382) a s_amb.clk.state, offset 1024 du tampon partage de 2048 o : 240 o ecrits APRES s_amb (le static_assert ne verifiait que le widget, s_amb.sand a l'offset 0). Dans le binaire 3.99 ces 240 o couvrent g_otaLast (+4), g_otaForce, g_bootForOta, g_lastDateYmd, g_bootSeasonVer, apRecoveryIP (+88), apRecoveryActive (+104), apRecoveryStartMs (+108), g_lastGameArg... Symptomes observes sur DMD1 le 2026-10-31 : TASK_WDT dans GET /load (jsonEscape(g_otaLast) sur une String corrompue), « Secours WiFi N s » affiche par-dessus un GIF sans ligne 2 ni ligne serie, echec de la mise a jour 3.98 -> 3.99. Fix : ClkScratch.state 1024 -> 1280 (+256 o de RAM statique) + static_assert(sizeof(LavaSt) <= sizeof(ClkScratch::state)). AJOUT (meme version) : commande UDP « CMD=diag » (script manuel « DMD Diagnostic.sh » de la Recalbox, scripts/manual/) : demarre le mode diagnostic Wi-Fi / Recalbox, l'arrete s'il tourne deja ou si ARG=0|stop, arret automatique apres 5 min (g_diagWebReq = 3, s_diagUntilMs) ; meme commande dans le demon Pi (engine.cpp handle(), udpserver.cpp). FW_VERSION_NUM 399 -> 400. Test.
 // v399 - 2026-10-29 - safe-modify - MESSAGES DE BOOT DANS LA LANGUE CHOISIE (retour testeur : un message en francais au demarrage alors que tout est en anglais) : « MISE A JOUR / Connexion... » (boot de mise a jour OTA), « RECALBOX / Mode natif » (mode Recalbox natif), « VPINBALL / Connexion... » et le resultat de l'OTA au redemarrage suivant (« MISE A JOUR », « MISE A JOUR KO », libelles courts) etaient ecrits en dur en francais ET affiches avant loadConfig(). language= est desormais lu dans la lecture EARLY de config.ini ; ota_update.h : otaTitle()/otaLine() (fr/en/es) et langue memorisee en RTC avec le message du boot suivant (g_otaRtcLang). Reste en francais : les journaux serie. FW_VERSION_NUM 398 -> 399. A tester sur dalle (langue en + es, boot OTA, mode natif).
 // v398 - 2026-10-27 - safe-modify - LOGOS REELS (branche dev/logos-reels-fw) : option feat_reels_mode (0 off / 1 tous les themes / 2 themes coches) + reels_themes / reels_seen / reels_auto_new (config.ini). Paquet /systems/_defaults/_themes/logos-reels/ (base monde + r_us / r_eu / r_jp, region annoncee par la Recalbox, us par defaut) : ordre de resolution = variante de LANGUE du theme, reels (region puis base), region du theme, base du theme, image par defaut ; feat_lang_priority garde son effet (image par defaut traduite avant les reels). Fonctionne meme sans dossier de theme sur la SD ; themeSelect() charge 2 index (~1 Ko) seulement si l'option concerne le theme. Themes annonces (CMD=theme) memorises dans reels_seen (24 max, 1 ecriture config.ini a la 1re apparition) ; coche d'office si reels_auto_new. FW_VERSION_NUM 397 -> 398. Test.
@@ -4224,6 +4225,7 @@ PlaylistGenStatus g_plGenStatus;
 #define VPINBALL_DMD_TOTAL_HEIGHT 32
 #define VPINBALL_DMD_UDP_PORT     3333
 
+#include "playlist_seasons.h"   // v401 -- playlists saisonnieres (regles /playlists/seasons.ini) ; utilise boot_seasons.h ci-dessous
 #include "boot_seasons.h"   // v367 -- animations de demarrage saisonnieres : table des fetes + dates (avant web_config.h : routes /boot-season et /boot-anim?s=)
 #include "web_config.h"
 
@@ -5252,6 +5254,7 @@ static String asyncPngPath = "";
 static volatile bool currentPngAsyncWanted = false;
 unsigned long asyncPngStartMs = 0;
 String playlistName       = "";
+String g_seasonPlaylist   = "";   // v401 -- playlist SAISONNIERE retenue au demarrage (vide = playlistName, la playlist par defaut enregistree dans config.ini)
 String playlistSourcePath = "";
 String playlistCachePath  = "";
 String playlistSigPath    = "";
@@ -5975,7 +5978,7 @@ void mqttLogAdd(const String &topic, const String &msg)
 // --------------------------------------------------
 String getPlaylistLabel()
 {
-  String label = playlistName;
+  String label = g_seasonPlaylist.length() ? g_seasonPlaylist : playlistName;   // v401 : la playlist EN COURS (saisonniere ou par defaut)
   int slash = label.lastIndexOf('/'); if (slash >= 0) label = label.substring(slash + 1);
   int dot   = label.lastIndexOf('.'); if (dot > 0)   label = label.substring(0, dot);
   label.trim();
@@ -11638,6 +11641,43 @@ void maintainWiFi()
 // --------------------------------------------------
 // Config
 // --------------------------------------------------
+static uint32_t bootTodayYmd();   // defini plus bas (v367)
+
+// v401 -- PLAYLIST SAISONNIERE : lit /playlists/seasons.ini (une regle par ligne, voir playlist_seasons.h) et retourne le nom de la playlist EXCLUSIVE active a la date connue au demarrage
+// (config.ini : fake_date= puis last_date=), "" si aucune regle active, date inconnue, ou fichier de playlist absent => playlist par defaut. Les regles MIXEES ne sont pas encore appliquees.
+// Lit /playlists/seasons.ini (lignes valides uniquement, au plus maxN regles) ; 0 si le fichier est absent. Partage avec la route web GET /season-rules (web_config.h).
+int seasonLoadRules(SeasonRule *rules, int maxN)
+{
+  File f = SD.open("/playlists/seasons.ini", FILE_READ);
+  if (!f) return 0;
+  int n = 0, k = 0; char b[192];
+  while (f.available() && n < maxN) {
+    const int ch = f.read();
+    if (ch == '\n' || k >= (int)sizeof(b) - 1) {
+      b[k] = 0; k = 0;
+      if (psParseLine(b, rules[n])) n++;
+      if (ch != '\n') { while (f.available() && f.read() != '\n') {} }   // ligne trop longue : on la saute
+    } else if (ch != '\r') b[k++] = (char)ch;
+  }
+  if (k > 0 && n < maxN) { b[k] = 0; if (psParseLine(b, rules[n])) n++; }   // derniere ligne sans saut de ligne
+  f.close();
+  return n;
+}
+
+static String seasonChoosePlaylist()
+{
+  SeasonRule rules[PS_MAX_RULES];
+  const int n = seasonLoadRules(rules, PS_MAX_RULES);
+  const uint32_t ymd = bootTodayYmd();
+  if (!n || !ymd) return "";
+  const PsChoice c = psChoose(rules, n, ymd);
+  if (c.excl < 0) { Serial.println("[SEASON] " + String(n) + " regle(s), date " + String(ymd) + " : aucune exclusive active -> playlist par defaut"); return ""; }
+  const String name = rules[c.excl].playlist;
+  if (!SD.exists(("/playlists/" + name).c_str())) { Serial.println("[SEASON] playlist saisonniere absente de la SD : " + name + " -> playlist par defaut"); return ""; }
+  Serial.println("[SEASON] date " + String(ymd) + " : playlist saisonniere exclusive " + name);
+  return name;
+}
+
 void loadConfig()
 {
   File cfg=SD.open("/config.ini"); if(!cfg) return;
@@ -11730,8 +11770,10 @@ void loadConfig()
   Serial.println("[CACHE] fichier jeux: " + gamesCacheFile);
 
   if(!playlistName.length()) return;
-  playlistSourcePath="/playlists/"+playlistName;
-  String base=playlistName; int dot=base.lastIndexOf('.');if(dot>0)base=base.substring(0,dot);
+  g_seasonPlaylist = seasonChoosePlaylist();   // v401 -- playlist saisonniere du jour (exclusive), "" = playlist par defaut
+  const String effPlaylist = g_seasonPlaylist.length() ? g_seasonPlaylist : playlistName;   // playlistName reste la valeur ENREGISTREE (config.ini, page web)
+  playlistSourcePath="/playlists/"+effPlaylist;
+  String base=effPlaylist; int dot=base.lastIndexOf('.');if(dot>0)base=base.substring(0,dot);
   playlistCachePath="/playlists/"+base+".cache";
   playlistSigPath  ="/playlists/"+base+".sig";
   playlistIdxPath  ="/playlists/"+base+".idx";
@@ -11907,7 +11949,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 400
+#define FW_VERSION_NUM 401
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),

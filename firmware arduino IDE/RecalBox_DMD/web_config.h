@@ -6395,6 +6395,65 @@ static void handleWebConfigBootSeason()
   webServer->send(200, "application/json", out);
 }
 
+// v401 -- PLAYLISTS SAISONNIERES : GET /season-rules = regles de /playlists/seasons.ini + gravite des chevauchements ; POST /season-rules (corps texte brut, une regle par ligne, ou champ "rules") = remplace tout le fichier.
+// Un corps vide supprime les regles. Refus 400 (ligne invalide, plus de PS_MAX_RULES regles) ou 409 (deux regles EXCLUSIVES qui se recouvrent : BLOQUANT ; un chevauchement avec une regle mixee n'est qu'un avertissement, enregistre).
+// Pris en compte au prochain demarrage du DMD.
+extern int seasonLoadRules(SeasonRule *rules, int maxN);
+static int seasonYearNow()
+{
+  const time_t now = time(nullptr);
+  if (now < 1700000000L) return 2026;
+  struct tm ti; localtime_r(&now, &ti);
+  return ti.tm_year + 1900;
+}
+static void handleSeasonRulesGet()
+{
+  SeasonRule rules[PS_MAX_RULES];
+  const int n = seasonLoadRules(rules, PS_MAX_RULES);
+  const int y = seasonYearNow();
+  String out = "{\"n\":" + String(n) + ",\"max\":" + String(PS_MAX_RULES) + ",\"blocking\":" + String(psBlockingPairs(rules, n, y)) + ",\"rules\":[";
+  for (int i = 0; i < n; i++) {
+    int other; const int worst = psWorstConflict(rules, n, i, y, other);
+    if (i) out += ",";
+    out += "{\"fete\":\"" + String(rules[i].fete >= 0 ? kBootSeasons[rules[i].fete].name : "") + "\",\"start\":" + String(rules[i].startMD) + ",\"end\":" + String(rules[i].endMD)
+         + ",\"playlist\":\"" + jsonEscape(String(rules[i].playlist)) + "\",\"mode\":\"" + (rules[i].mix ? "mix" : "excl") + "\",\"conflict\":" + String(worst) + ",\"with\":" + String(other) + "}";
+  }
+  out += "]}";
+  webServer->send(200, "application/json", out);
+}
+static void handleSeasonRulesPost()
+{
+  const String body = webServer->hasArg("rules") ? webServer->arg("rules") : webServer->arg("plain");
+  SeasonRule rules[PS_MAX_RULES]; int n = 0, lineNo = 0; int start = 0;
+  while (start <= (int)body.length()) {
+    int e = body.indexOf('\n', start); if (e < 0) e = body.length();
+    String ln = body.substring(start, e); ln.trim(); lineNo++;
+    start = e + 1;
+    if (!ln.length() || ln[0] == '#' || ln[0] == ';') continue;
+    if (n >= PS_MAX_RULES) { webServer->send(400, "application/json", "{\"error\":\"too_many\",\"max\":" + String(PS_MAX_RULES) + "}"); return; }
+    if (!psParseLine(ln.c_str(), rules[n]) || !psRuleValid(rules[n])) { webServer->send(400, "application/json", "{\"error\":\"bad_line\",\"line\":" + String(lineNo) + "}"); return; }
+    n++;
+  }
+  const int y = seasonYearNow();
+  String pairs = "";
+  for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) if (psConflict(rules[i], rules[j], y) == 2) { if (pairs.length()) pairs += ","; pairs += "[" + String(i) + "," + String(j) + "]"; }
+  if (pairs.length()) { webServer->send(409, "application/json", "{\"error\":\"overlap\",\"pairs\":[" + pairs + "]}"); return; }
+  int warn = 0;
+  for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) if (psConflict(rules[i], rules[j], y) == 1) warn++;
+  if (!SD.exists("/playlists")) SD.mkdir("/playlists");
+  if (SD.exists("/playlists/seasons.ini")) SD.remove("/playlists/seasons.ini");
+  if (n > 0) {
+    File f = SD.open("/playlists/seasons.ini", FILE_WRITE);
+    if (!f) { webServer->send(500, "application/json", "{\"error\":\"sd_write\"}"); return; }
+    f.println("# Playlists saisonnieres (une regle par ligne) : fete=<noel|halloween|nouvelan|valentin|paques ou vide>|start=MMJJ|end=MMJJ|playlist=<fichier.txt>|mode=<excl|mix>");
+    char buf[200];
+    for (int i = 0; i < n; i++) { if (psFormatLine(rules[i], buf, sizeof(buf))) f.println(buf); }
+    f.close();
+  }
+  Serial.println("[SEASON] /season-rules enregistre : " + String(n) + " regle(s), " + String(warn) + " avertissement(s)");
+  webServer->send(200, "application/json", "{\"ok\":1,\"n\":" + String(n) + ",\"warn\":" + String(warn) + "}");
+}
+
 static String g_saveNote = "";   // v352 -- complement de la reponse /save (RESTORED / NOPLAYLIST)
 static void handleWebConfigSave()
 {
@@ -7787,6 +7846,8 @@ void setupWebConfig()
   webServer->on("/quotes-list", HTTP_GET, handleQuotesList);
   webServer->on("/quotes-get", HTTP_GET, handleQuotesGet);
   webServer->on("/quotes-delete", HTTP_POST, handleQuotesDelete);
+  webServer->on("/season-rules", HTTP_GET, handleSeasonRulesGet);     // v401
+  webServer->on("/season-rules", HTTP_POST, handleSeasonRulesPost);   // v401
   webServer->on("/quotes-restore", HTTP_POST, handleQuotesRestore);
   webServer->on("/config/media", handleWebConfigMediaPage);
   webServer->on("/load", handleWebConfigLoad);
