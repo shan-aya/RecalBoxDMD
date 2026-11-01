@@ -51,7 +51,7 @@ int main() {
   // 4. mixte : defaut + Hiver => fichier genere
   put(root / "playlists" / "seasons.ini", "fete=|start=1201|end=0228|playlist=Hiver.txt|mode=mix\n");
   { Config c; cfgWith(c, "fake_date=20261215\n"); auto p = seasons::choose(sd, c, true);
-    CHECK(p.file == "_saison_mix.txt" && p.key == "m:1");
+    CHECK(p.file == "_saison_mix.txt" && p.key == "m:1" && p.add == "Hiver");
     const std::string mix = slurp(root / "playlists" / "_saison_mix.txt");
     CHECK(mix.rfind("# MIX:Defaut.txt:", 0) == 0);
     CHECK(mix.find("/gifs/a/2.gif\n/gifs/c/4.gif\n/gifs/c/5.gif\n") != std::string::npos);   // saut de ligne ajoute apres la playlist sans \n final

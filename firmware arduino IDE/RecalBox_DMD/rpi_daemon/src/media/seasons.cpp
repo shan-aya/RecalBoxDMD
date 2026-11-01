@@ -125,6 +125,13 @@ Pick choose(const SdFs &fs, const Config &cfg, bool quiet) {
   if (!buildMix(fs, cfg.playlistName, rules, c.mixMask, quiet)) return p;
   p.key = key;
   p.file = SEASON_MIX_FILE;
+  for (int i = 0; i < PS_MAX_RULES; i++)
+    if (c.mixMask & (1u << i)) {
+      std::string nm = rules[i].playlist;
+      const size_t dot = nm.find_last_of('.');
+      if (dot != std::string::npos && dot > 0) nm.resize(dot);
+      p.add += (p.add.empty() ? "" : "+") + nm;
+    }
   if (!quiet) logf("SEASON", "date %u : playlist MIXEE (defaut + saisonnieres), masque %d", (unsigned)ymd, (int)c.mixMask);
   return p;
 }

@@ -5,8 +5,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <chrono>
 #include <random>
 #include <sstream>
+#include <thread>
 
 #include "log.h"
 #include "brightsched.h"
@@ -701,8 +703,63 @@ void Engine::start() {
     showFirstBootScreen();
     return;
   }
+  showPlaylistInfo();
   resumePlaylist();
   d_.show();
+}
+
+// v3.77 -- ECRAN DE PLAYLIST au demarrage, comme le firmware ESP32 (showPlaylistInfoScreen, 1,3 s) : nom de la playlist et nombre de GIF. Playlist saisonniere active : 3 lignes de 21 caracteres,
+// meme texte sur les lignes de nom (blanc), seul le « + » du mixte est orange :
+//   mixte     : nom de la playlist par defaut / « +Hiver » / nombre de GIF       exclusive : « SAISON » / nom de la playlist saisonniere / nombre de GIF
+// Rien ne s'affiche sans playlist (widgets seuls) ni sans aucun GIF.
+void Engine::showPlaylistInfo() {
+  const int n = cfg_.playlistName.empty() ? 0 : playlist_.count(fs_);
+  if (n <= 0) return;
+  auto plain = [](std::string s) {
+    const size_t sl = s.find_last_of('/');
+    if (sl != std::string::npos) s = s.substr(sl + 1);
+    const size_t d = s.find_last_of('.');
+    if (d != std::string::npos && d > 0) s.resize(d);
+    return trim(s);
+  };
+  auto fit = [](std::string s, size_t m) {
+    s = trim(s);
+    if (s.size() <= m) return s;
+    return m <= 3 ? s.substr(0, m) : s.substr(0, m - 3) + "...";
+  };
+  const uint16_t white = Display::color565(235, 235, 235), orange = Display::color565(255, 140, 0), yellow = Display::color565(255, 210, 70);
+  const bool excl = seasonKey_.compare(0, 2, "x:") == 0, mix = seasonKey_.compare(0, 2, "m:") == 0;
+  d_.clearScreen();
+  d_.setTextWrap(false);
+  d_.setTextSize(1);
+  d_.setTextColor(white);
+  if (excl || mix) {
+    const std::string lang = cfg_.uiLanguage, tag = lang == "en" ? "SEASON" : lang == "es" ? "TEMPORADA" : "SAISON";
+    d_.setCursor(1, 1);
+    d_.print(fit(mix ? plain(cfg_.playlistName) : tag, 21));
+    if (mix) {
+      d_.setTextColor(orange);
+      d_.setCursor(1, 12);
+      d_.print("+");
+      d_.setTextColor(white);
+      d_.setCursor(7, 12);
+      d_.print(fit(seasonAdd_, 20));
+    } else {
+      d_.setCursor(1, 12);
+      d_.print(fit(plain(playlist_.name()), 21));
+    }
+    d_.setTextColor(yellow);
+    d_.setCursor(1, 23);
+    d_.print(std::to_string(n) + " GIFS");
+  } else {
+    d_.setCursor(1, 5);
+    d_.print(fit(plain(cfg_.playlistName), 18));
+    d_.setTextColor(yellow);
+    d_.setCursor(1, 18);
+    d_.print(std::to_string(n) + " GIFS");
+  }
+  d_.show();
+  std::this_thread::sleep_for(std::chrono::milliseconds(1300));
 }
 
 void Engine::begin() {
@@ -726,6 +783,7 @@ void Engine::applyPlaylist() {
   const seasons::Pick p = seasons::choose(fs_, cfg_, false);
   seasonKey_ = p.key;
   seasonYmd_ = p.ymd;
+  seasonAdd_ = p.add;
   playlist_.configure(p.file.empty() ? cfg_.playlistName : p.file, cfg_.playlistRandom);
 }
 

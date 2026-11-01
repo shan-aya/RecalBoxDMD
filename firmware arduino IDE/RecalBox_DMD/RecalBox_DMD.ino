@@ -6038,12 +6038,16 @@ void showPlaylistInfoScreen()
   const bool excl = g_seasonKey.startsWith("x:"), mix = g_seasonKey.startsWith("m:");
   if (excl || mix) {
     auto plain = [](String s) { int sl = s.lastIndexOf('/'); if (sl >= 0) s = s.substring(sl + 1); int d = s.lastIndexOf('.'); if (d > 0) s = s.substring(0, d); s.trim(); return s; };
-    const uint16_t orange = display->color565(255, 140, 0);
+    const uint16_t orange = display->color565(255, 140, 0), white = display->color565(235, 235, 235);
     const String tag = (uiLanguage == "en") ? "SEASON" : (uiLanguage == "es") ? "TEMPORADA" : "SAISON";
-    display->setTextColor(mix ? display->color565(235, 235, 235) : orange);
+    display->setTextColor(white);   // meme couleur sur les 2 lignes de nom (retour utilisateur) : seul le signe « + » du mixte est colore
     display->setCursor(1, 1);  display->print(fitLabel(mix ? plain(playlistName) : tag, 21));
-    display->setTextColor(mix ? orange : display->color565(235, 235, 235));
-    display->setCursor(1, 12); display->print(fitLabel(mix ? "+" + g_seasonAdd : plain(g_seasonPlaylist), 21));
+    if (mix) {
+      display->setTextColor(orange); display->setCursor(1, 12); display->print("+");
+      display->setTextColor(white);  display->setCursor(7, 12); display->print(fitLabel(g_seasonAdd, 20));
+    } else {
+      display->setCursor(1, 12); display->print(fitLabel(plain(g_seasonPlaylist), 21));
+    }
     display->setTextColor(display->color565(255, 210, 70));
     display->setCursor(1, 23); display->print(String(gifCount) + " GIFS");
     return;
