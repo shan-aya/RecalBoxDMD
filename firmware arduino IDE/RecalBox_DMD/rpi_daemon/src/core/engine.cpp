@@ -13,6 +13,7 @@
 #include "netutil.h"
 #include "pngdecode.h"
 #include "score.h"
+#include "seasons.h"
 #include "i18n.h"
 
 namespace {
@@ -283,7 +284,7 @@ bool Engine::mainTaskPending() {
 void Engine::reloadConfig() {
   cfg_.refreshTyped();
   d_.setBrightness8(cfg_.brightness8());
-  playlist_.configure(cfg_.playlistName, cfg_.playlistRandom);
+  applyPlaylist();  // v3.77 : playlist par defaut, ou saisonniere du jour
   clock_.configure(cfg_);
   loadDecoConfig();  // reglages du decor + widgets
   themes_.setLangPriority(cfg_.get("feat_lang_priority", "0") == "1");
@@ -707,7 +708,7 @@ void Engine::start() {
 void Engine::begin() {
   if (!sys_.loadOrBuild(fs_)) logf("CACHE", "systems_cache.dat absent et /systems introuvable : tous les systemes seront « inconnus »");
   d_.setBrightness8(cfg_.brightness8());
-  playlist_.configure(cfg_.playlistName, cfg_.playlistRandom);
+  applyPlaylist();  // v3.77 : playlist par defaut, ou saisonniere du jour
   clock_.attach(d_);
   clock_.configure(cfg_);
   zed_.configure();
@@ -716,7 +717,33 @@ void Engine::begin() {
   themeSeen_ = tctl_.version.load();
   loadDecoConfig();
   decoLastMs_ = nowMs();
-  logf("BOOT", "playlist='%s' : %d GIF", cfg_.playlistName.c_str(), cfg_.playlistName.empty() ? 0 : playlist_.count(fs_));
+  logf("BOOT", "playlist='%s' : %d GIF", playlist_.name().c_str(), cfg_.playlistName.empty() ? 0 : playlist_.count(fs_));
+}
+
+// v3.77 -- PLAYLISTS SAISONNIERES (portage du firmware ESP32 4.01). cfg_.playlistName reste la playlist PAR DEFAUT enregistree (config.ini, page web) ; Playlist lit la playlist effective.
+// Playlist::configure() ne repart de zero que si le NOM change : rappeler cette fonction sans changement de choix ne perturbe pas la lecture.
+void Engine::applyPlaylist() {
+  const seasons::Pick p = seasons::choose(fs_, cfg_, false);
+  seasonKey_ = p.key;
+  seasonYmd_ = p.ymd;
+  playlist_.configure(p.file.empty() ? cfg_.playlistName : p.file, cfg_.playlistRandom);
+}
+
+// Controle toutes les 60 s : la date a change et le choix saisonnier du nouveau jour differe de celui en cours => nouvelle playlist (visible au prochain GIF). Contrairement a l'ESP32
+// (qui redemarre : tas faible, caches de playlist), le demon recharge a chaud : la liste est tenue en memoire.
+void Engine::tickSeasonDay(uint64_t now) {
+  if (cfg_.playlistName.empty()) return;
+  if (seasonLastMs_ != 0 && now - seasonLastMs_ < 60000) return;
+  seasonLastMs_ = now ? now : 1;
+  const uint32_t ymd = seasons::todayYmd(cfg_);
+  if (!ymd || ymd == seasonYmd_) return;
+  const seasons::Pick p = seasons::choose(fs_, cfg_, true);
+  if (p.key == seasonKey_) {
+    seasonYmd_ = ymd;
+    return;
+  }
+  logf("SEASON", "changement de jour %u -> %u : choix '%s' -> '%s'", (unsigned)seasonYmd_, (unsigned)ymd, seasonKey_.c_str(), p.key.c_str());
+  applyPlaylist();
 }
 
 // ------------------------------------------------------------------ medias
@@ -1597,6 +1624,7 @@ void Engine::tickBrightSched(uint64_t now) {
 void Engine::tick() {
   diagTick(nowMs());
   tickBrightSched(nowMs());
+  tickSeasonDay(nowMs());   // v3.77
   tickWebWatchdog(nowMs());
   if (zed_.enabled()) {
     switch (zed_.poll(nowMs())) {
