@@ -1681,7 +1681,8 @@ UI_TRANSLATIONS = {
         "playlist_send_pi_btn": "Envoyer au Pi (Wi-Fi)...",
         "playlist_season_btn": "Playlists saisonnières...",
         "season_title": "Playlists saisonnières",
-        "season_help": "Planifiez une playlist sur une période qui se répète chaque année (fêtes du calendrier ou dates libres). EXCLUSIVE : elle remplace la playlist par défaut pendant la période. MIXÉE : elle s'ajoute à la playlist par défaut. Deux périodes exclusives ne peuvent pas se recouvrir ; un recouvrement avec une période mixée n'est qu'un avertissement (l'exclusive l'emporte). Pris en compte par le DMD (firmware 4.01 ou plus) au changement de jour ou au redémarrage.",
+        "season_help": "Planifiez une playlist sur une période qui se répète chaque année (fêtes du calendrier ou dates libres). EXCLUSIVE : elle remplace la playlist par défaut pendant la période. MIXÉE : elle s'ajoute à la playlist par défaut. Deux périodes exclusives ne peuvent pas se recouvrir ; un recouvrement avec une période mixée n'est qu'un avertissement (l'exclusive l'emporte). Pris en compte par le DMD (firmware 4.01 ou plus) au changement de jour ou au redémarrage. Dans la liste des playlists, un cadran 🕒 marque celles qui sont utilisées par une période.",
+        "playlist_delete_seasonal_warn": "La playlist « {name} » est utilisée par une période de playlists saisonnières.\n\nSi vous la supprimez, cette période sera ignorée (le DMD jouera la playlist par défaut).\n\nContinuer ?",
         "season_free": "Dates libres",
         "season_fete_halloween": "Halloween", "season_fete_noel": "Noël", "season_fete_nouvelan": "Nouvel An",
         "season_fete_valentin": "Saint-Valentin", "season_fete_paques": "Pâques",
@@ -2342,7 +2343,8 @@ UI_TRANSLATIONS = {
         "playlist_send_pi_btn": "Send to Pi (Wi-Fi)...",
         "playlist_season_btn": "Seasonal playlists...",
         "season_title": "Seasonal playlists",
-        "season_help": "Schedule a playlist for a period that repeats every year (calendar holidays or custom dates). EXCLUSIVE: replaces the default playlist during the period. MIXED: is added to the default playlist. Two exclusive periods cannot overlap; an overlap with a mixed period is only a warning (the exclusive one wins). Applied by the DMD (firmware 4.01 or later) at the day change or at restart.",
+        "season_help": "Schedule a playlist for a period that repeats every year (calendar holidays or custom dates). EXCLUSIVE: replaces the default playlist during the period. MIXED: is added to the default playlist. Two exclusive periods cannot overlap; an overlap with a mixed period is only a warning (the exclusive one wins). Applied by the DMD (firmware 4.01 or later) at the day change or at restart. In the playlist list, a 🕒 clock face marks the playlists used by a period.",
+        "playlist_delete_seasonal_warn": "The playlist “{name}” is used by a seasonal playlist period.\n\nIf you delete it, that period will be ignored (the DMD will play the default playlist).\n\nContinue?",
         "season_free": "Custom dates",
         "season_fete_halloween": "Halloween", "season_fete_noel": "Christmas", "season_fete_nouvelan": "New Year",
         "season_fete_valentin": "Valentine's Day", "season_fete_paques": "Easter",
@@ -2993,7 +2995,8 @@ UI_TRANSLATIONS = {
         "playlist_send_pi_btn": "Enviar a la Pi (Wi-Fi)...",
         "playlist_season_btn": "Listas de temporada...",
         "season_title": "Listas de temporada",
-        "season_help": "Programa una lista para un período que se repite cada año (fiestas del calendario o fechas libres). EXCLUSIVA: sustituye a la lista predeterminada durante el período. MIXTA: se añade a la lista predeterminada. Dos períodos exclusivos no pueden solaparse; un solapamiento con un período mixto es solo un aviso (gana la exclusiva). Lo aplica el DMD (firmware 4.01 o superior) al cambiar de día o al reiniciar.",
+        "season_help": "Programa una lista para un período que se repite cada año (fiestas del calendario o fechas libres). EXCLUSIVA: sustituye a la lista predeterminada durante el período. MIXTA: se añade a la lista predeterminada. Dos períodos exclusivos no pueden solaparse; un solapamiento con un período mixto es solo un aviso (gana la exclusiva). Lo aplica el DMD (firmware 4.01 o superior) al cambiar de día o al reiniciar. En la lista de playlists, un reloj 🕒 marca las que usa un período.",
+        "playlist_delete_seasonal_warn": "La playlist «{name}» la usa un período de playlists de temporada.\n\nSi la eliminas, ese período se ignorará (el DMD reproducirá la playlist por defecto).\n\n¿Continuar?",
         "season_free": "Fechas libres",
         "season_fete_halloween": "Halloween", "season_fete_noel": "Navidad", "season_fete_nouvelan": "Año Nuevo",
         "season_fete_valentin": "San Valentín", "season_fete_paques": "Pascua",
@@ -4535,7 +4538,24 @@ class RetroBoxLEDGui:
             names = self.tkmod.list_existing_playlists(self._playlist_sd_root)
         except Exception:
             names = []
-        self._playlist_name_combo["values"] = ["---"] + names
+        used = self._playlist_seasonal_names()
+        self._playlist_name_combo["values"] = ["---"] + [(self._SEASON_MARK + n) if n in used else n for n in names]   # v146 : cadran 🕒 devant les playlists utilisees par une periode saisonniere
+
+    _SEASON_MARK = "\U0001F552 "   # cadran d'horloge : playlist utilisee par une regle de playlists saisonnieres
+
+    def _playlist_plain(self, text: str) -> str:
+        """Nom de playlist sans le marqueur saisonnier (le menu deroulant affiche « 🕒 Nom », mais le nom reel ne le contient jamais)."""
+        text = (text or "").strip()
+        return text[len(self._SEASON_MARK.strip()):].strip() if text.startswith(self._SEASON_MARK.strip()) else text
+
+    def _playlist_seasonal_names(self) -> set:
+        """Noms (sans .txt) des playlists citees par /playlists/seasons.ini de la carte choisie."""
+        if self._playlist_sd_root is None:
+            return set()
+        try:
+            return {r["playlist"] for r in self.tkmod.read_season_rules(self._playlist_sd_root)}
+        except Exception:
+            return set()
 
     def _on_playlist_selected(self, event=None) -> None:
         """Une entree a ete choisie dans le menu deroulant. "---" = aucune
@@ -4545,6 +4565,10 @@ class RetroBoxLEDGui:
         individuels pour le reste (avec recalcul de l'etat partiel/
         tristate des dossiers ainsi touches)."""
         name = self._playlist_name_var.get()
+        plain = self._playlist_plain(name)
+        if plain != name:                       # v146 : « 🕒 Nom » choisi dans le menu -> le champ garde le nom reel
+            self._playlist_name_var.set(plain)
+            name = plain
         if name == "---" or not name or self._playlist_sd_root is None:
             return
         # Nom reel choisi dans le menu (pas une suggestion) -- ne doit
@@ -5543,6 +5567,7 @@ class RetroBoxLEDGui:
                 say(str(e), False)
                 return
             say(ui["season_saved_sd"].format(n=len(rules)))
+            self._refresh_playlist_existing_list()   # les marqueurs 🕒 suivent les regles
 
         def find_dmd_ip():
             try:
@@ -5986,7 +6011,7 @@ class RetroBoxLEDGui:
         if self._playlist_sd_root is None:
             messagebox.showwarning(ui["msg_warning_title"], ui["playlist_no_sd_msg"])
             return
-        name = self._playlist_name_var.get().strip()
+        name = self._playlist_plain(self._playlist_name_var.get())
         if not name or name == "---":
             messagebox.showwarning(ui["msg_warning_title"], ui["playlist_name_required_msg"])
             self._playlist_name_combo.focus_set()
@@ -6040,10 +6065,13 @@ class RetroBoxLEDGui:
 
     def _on_playlist_delete_clicked(self) -> None:
         ui = self._get_ui_t()
-        name = self._playlist_name_var.get().strip()
+        name = self._playlist_plain(self._playlist_name_var.get())
         if not name or name == "---" or self._playlist_sd_root is None:
             messagebox.showwarning(ui["msg_warning_title"], ui["playlist_name_required_msg"])
             return
+        if name in self._playlist_seasonal_names():   # v146 : playlist utilisee par une periode saisonniere -> avertissement avant la confirmation habituelle
+            if not self._themed_yesno(ui["playlist_delete_confirm_title"], ui["playlist_delete_seasonal_warn"].format(name=name)):
+                return
         if not self._themed_yesno(ui["playlist_delete_confirm_title"], ui["playlist_delete_confirm_msg"].format(name=name)):
             return
         ok = self.tkmod.delete_playlist(self._playlist_sd_root, name)
