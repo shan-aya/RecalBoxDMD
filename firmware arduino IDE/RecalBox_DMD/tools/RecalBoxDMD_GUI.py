@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v143
 #
+# v147 - 2026-11-02 - safe-modify - LIEN DISCORD en pied de fenetre : etiquette « Rejoindre le Discord » (FR/EN/ES, ouvre discord.gg/CYAyGJSvp4) placee a gauche du lien cafe (_place_discord_link, rappele au changement de langue). Aucun autre changement. Non publie.
 # v146 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : onglet Playlist, bouton « Playlists saisonnières... » (fenetre _on_playlist_seasons_clicked) : periodes annuelles recurrentes (fete du calendrier de boot ou dates libres) -> playlist, mode exclusive / mixee, alerte de chevauchement (bloquante entre deux exclusives), enregistrement sur la carte SD et/ou envoi au DMD par Wi-Fi (POST /season-rules), lecture depuis le DMD ; FR/EN/ES. Logique : RecalBoxDMD_tool.season_* (v89).
 # v145 - 2026-10-31 - safe-modify - BUILD 14588 (GUI v145 + outil v88) : l'onglet « PERSONNALISATION » reste dans le code mais n'est PAS affiche (constante CUSTOM_LOGOS_TAB = False, decision de publication du 2026-10-31 : il avait ete retire de la release du 28/10) ; _LOGS_TAB_INDEX = 3 sans lui (4 avec). Onglet « Diagnostic » publie.
 # v144 - 2026-10-31 - safe-modify - ONGLET « DIAGNOSTIC » (dernier onglet, apres Aide : les index des autres onglets ne bougent pas) : mesure Wi-Fi identique a la page web /config/diag du DMD (ESP32 ET Raspberry Pi), moniteur serie USB (pyserial ; DTR/RTS bas : l'ouverture ne redemarre pas la carte) et export .zip (rapport PC + ports USB + DMD, journal serie, mesures en CSV, /load sans mots de passe). Interface RecalBoxDMD_diag_gui.py, logique RecalBoxDMD_diag.py ; la mesure s'arrete en quittant l'onglet / le toolkit. Non publie.
@@ -1642,6 +1643,7 @@ UI_TRANSLATIONS = {
         "tab_params": "Paramètres",
         "tab_help": "AIDE",
         "coffee_link": "Payez-moi un café",
+        "discord_link": "Rejoindre le Discord",
         "playlist_sd_section_title": "Carte SD",
         "playlist_refresh_drives_btn": "🔄 Rafraîchir",
         "playlist_explanation_text_normal": (
@@ -2308,6 +2310,7 @@ UI_TRANSLATIONS = {
         "tab_params": "Settings",
         "tab_help": "HELP",
         "coffee_link": "Buy me a coffee",
+        "discord_link": "Join the Discord",
         "playlist_sd_section_title": "SD card",
         "playlist_refresh_drives_btn": "🔄 Refresh",
         "playlist_explanation_text_normal": (
@@ -2956,6 +2959,7 @@ UI_TRANSLATIONS = {
         "tab_params": "Configuración",
         "tab_help": "AYUDA",
         "coffee_link": "Invítame a un café",
+        "discord_link": "Únete al Discord",
         "playlist_sd_section_title": "Tarjeta SD",
         "playlist_refresh_drives_btn": "🔄 Actualizar",
         "playlist_explanation_text_normal": (
@@ -3889,6 +3893,17 @@ class RetroBoxLEDGui:
         self._footer_logo_photo = None
         self._footer_tip = None
         self._attach_footer_tip(self.silk_label)
+        self.discord_label = tk.Label(
+            self.root,
+            text=self._discord_text(),
+            bg="#F3F3F3",
+            fg="black",
+            font=("TkDefaultFont", 9, "bold"),
+            cursor="hand2",
+            padx=4,
+        )
+        self.discord_label.bind("<Button-1>", lambda _e: webbrowser.open_new_tab(self._DISCORD_URL))
+        self._place_discord_link()
         self.root.after(700, self._refresh_footer_logo)
 
         # Reslice l'image de fond quand l'utilisateur change d'onglet
@@ -8049,6 +8064,21 @@ class RetroBoxLEDGui:
         txt = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])["coffee_link"]
         return txt if getattr(self, "_coffee_icon_photo", None) else "\u2615 " + txt
 
+    _DISCORD_URL = "https://discord.gg/CYAyGJSvp4"
+
+    def _discord_text(self) -> str:
+        """Libelle du lien Discord (pied de fenetre), dans la langue de l'interface."""
+        return UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])["discord_link"]
+
+    def _place_discord_link(self) -> None:
+        """Pose l'etiquette Discord a gauche du lien cafe (la largeur de ce dernier depend de la langue)."""
+        try:
+            self.root.update_idletasks()
+            gap = _dpi_px(30 + 150 + 6) + self.silk_label.winfo_reqwidth() + _dpi_px(12)
+            self.discord_label.place(relx=1.0, rely=1.0, anchor="se", x=-gap, y=-10)
+        except Exception:
+            pass  # decoratif : jamais bloquant
+
     def _make_coffee_icon(self):
         """Tasse de cafe en couleur (police Segoe UI Emoji rendue par Pillow), plus grande que le glyphe texte."""
         try:
@@ -8213,6 +8243,8 @@ class RetroBoxLEDGui:
 
         try:
             self.silk_label.config(text=self._coffee_text())
+            self.discord_label.config(text=self._discord_text())
+            self._place_discord_link()
         except Exception:
             pass
 
