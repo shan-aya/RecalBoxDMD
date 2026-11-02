@@ -32,6 +32,11 @@ def _selftest(out_path):
         lit = sum(1 for i in range(0, len(data), 2) if data[i] or data[i + 1])
         lines.append("convert_bytes(SVG) -> %d octets, %d pixels allumes" % (len(data), lit))
         ok = len(data) == 8192 and lit > 500
+        # filigrane DGC : ce que ecrit la boite a outils doit etre reconnu par dgc_mark.detect
+        import dgc_mark
+        marked = dgc_mark.detect(data, "x.raw565")
+        lines.append("filigrane DGC sur le rendu SVG : %s" % (marked,))
+        ok = ok and bool(marked)
         # prefer_keys / detect_variants (fonctions utilisees par la fenetre) : simple verification d'appel
         lines.append("prefer_keys(fr_FR, eu) = %s" % (tl.prefer_keys("fr_FR", "eu"),))
     except Exception:
@@ -50,6 +55,7 @@ import RecalBoxDMD_pi
 import RecalBoxDMD_pi_gui   # noqa: F401  (Modes 16 / 17 : importe ici pour que PyInstaller l'embarque)
 import RecalBoxDMD_diag_gui   # noqa: F401  (onglet Diagnostic : importe ici pour que PyInstaller l'embarque)
 import RecalBoxDMD_diag_report   # noqa: F401  (rapport texte / HTML de l'onglet Diagnostic)
+import dgc_mark   # noqa: F401  (filigrane invisible DGC : importe ici pour que PyInstaller l'embarque)
 
 import os
 
