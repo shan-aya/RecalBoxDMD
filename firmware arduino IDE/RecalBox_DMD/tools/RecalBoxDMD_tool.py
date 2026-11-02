@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v87
+# Version actuelle : v90
 #
+# v90 - 2026-11-02 - safe-modify - FILIGRANE INVISIBLE « DGC » dans les visuels raw565 / raw565pack ecrits par la boite a outils (dgc_mark.py, meme fichier que DMD GIF Creator et le bot Discord) : _rgb_to_raw565_marked() = seul point d'ecriture (4 sites : image seule, pack, extraction, variantes) ; bit de poids faible du vert des pixels « porteurs » (jamais un noir), +-4/255, idempotent ; un echec du marquage ne bloque jamais la conversion. Egalement dans localization_compose.py et theme_logos.py (logos de themes / localises). Le bot Discord reagit aux fichiers marques.
 # v89 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : season_* (regles de /playlists/seasons.ini : lecture, ecriture, chevauchements 0/1/2 identiques a playlist_seasons.h -- test_season_crosscheck.py --, envoi et lecture Wi-Fi POST/GET /season-rules). Utilise par RecalBoxDMD_GUI v146.
 # v88 - 2026-10-31 - safe-modify - SCRIPTS MANUELS : « DMD Diagnostic » ajoute a _MANUAL_SCRIPT_MARKERS (route vers userscripts/manual) ; build 14588 (GUI v145 + outil v88).
 # v87 - 2026-10-29 - safe-modify - MISE A JOUR OTA : dmd_ota_start() envoie la langue du toolkit (POST /ota/start?lang=fr|en|es) ; le firmware 3.99 la memorise dans config.ini et affiche les messages du boot de mise a jour (jusque-la en francais en dur) dans cette langue. Sans effet sur les firmwares plus anciens.
@@ -3075,6 +3076,20 @@ def _convert_parallel(files, convert_one, report, batch: int = 64) -> bool:
     return True
 
 
+def _rgb_to_raw565_marked(raw_rgb: bytes) -> bytes:
+    """RGB888 (3 octets/pixel, ligne par ligne) -> RGB565 petit-boutiste avec le filigrane invisible DGC (dgc_mark.mark_raw565).
+    Seul point d'ecriture des visuels raw565 / raw565pack de ce module ; un echec du marquage ne doit jamais bloquer la conversion."""
+    out = b"".join(
+        struct.pack("<H", ((raw_rgb[i] & 0xF8) << 8) | ((raw_rgb[i + 1] & 0xFC) << 3) | (raw_rgb[i + 2] >> 3))
+        for i in range(0, len(raw_rgb), 3)
+    )
+    try:
+        import dgc_mark
+        return dgc_mark.mark_raw565(out)
+    except Exception:  # noqa: BLE001
+        return out
+
+
 def convert_image_file(src: Path, dst: Path):
     from PIL import Image
 
@@ -3087,10 +3102,7 @@ def convert_image_file(src: Path, dst: Path):
         raw_path = dst.with_suffix(".raw565")
         raw_bytes = rgb_img.tobytes()  # row-major
         with open(raw_path, "wb") as f:
-            for i in range(0, len(raw_bytes), 3):
-                r, g, b = raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]
-                rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-                f.write(struct.pack("<H", rgb565))
+            f.write(_rgb_to_raw565_marked(raw_bytes))
 
 
 def convert_png_to_raw565_only(src_png: Path, dst_raw565=None) -> Path:
@@ -3111,10 +3123,7 @@ def convert_png_to_raw565_only(src_png: Path, dst_raw565=None) -> Path:
         sub_raw_path = _alpha_subdir_if_needed(raw_path)
 
         with open(sub_raw_path, "wb") as f:
-            for i in range(0, len(raw_bytes), 3):
-                r, g, b = raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]
-                rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-                f.write(struct.pack("<H", rgb565))
+            f.write(_rgb_to_raw565_marked(raw_bytes))
 
     return sub_raw_path
 
@@ -3228,10 +3237,7 @@ def convert_png_to_raw565_cleaned(src_png: Path, dst_raw565=None, background_thr
 
         sub_raw_path = _alpha_subdir_if_needed(raw_path)
         with open(sub_raw_path, "wb") as f:
-            for i in range(0, len(raw_bytes), 3):
-                r, g, b = raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]
-                rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-                f.write(struct.pack("<H", rgb565))
+            f.write(_rgb_to_raw565_marked(raw_bytes))
 
     return sub_raw_path
 
@@ -3306,10 +3312,7 @@ def convert_gif_to_raw565pack_meta(
                 rgb_img = canvas.convert("RGB")
                 raw_bytes = rgb_img.tobytes()
 
-                for i in range(0, len(raw_bytes), 3):
-                    r, g, b = raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]
-                    rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-                    pack_f.write(struct.pack("<H", rgb565))
+                pack_f.write(_rgb_to_raw565_marked(raw_bytes))
 
                 # delay_ms per frame (fallback = durée globale GIF)
                 fallback_ms = im.info.get("duration", 50)
