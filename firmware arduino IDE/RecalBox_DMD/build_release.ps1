@@ -30,12 +30,12 @@
 # DECISIONS.md), ce script se limite a preparer les artefacts locaux.
 #
 # Usage :
-#   .\build_release.ps1                        # versions par defaut (v3.0 / build toolkit auto)
+#   .\build_release.ps1                        # versions par defaut (v4.x / build toolkit auto)
 #   .\build_release.ps1 -ToolkitBuild 7148      # force un numero de build toolkit (sinon auto)
 #   .\build_release.ps1 -SkipMsi                # saute carrement l'etape .msi (plus rapide)
 
 param(
-    [string]$FirmwareLabel = "v3.0",
+    [string]$FirmwareLabel = "v4.x",
     [string]$ToolkitBuild  = "",
     [switch]$SkipMsi
 )
