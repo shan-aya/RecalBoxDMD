@@ -117,3 +117,10 @@ assert T.validate_community_theme(out, "quiz") is None
 assert T.sanitize_community_theme(_long, "joke") == (_long, [])      # seul le quiz est concerne
 assert T.validate_community_theme(T.sanitize_community_theme(_long, "quiz")[0], "quiz") is not None   # plus rien d'utilisable -> theme refuse
 print("OK : question de quiz > 3 lignes retiree, theme conserve")
+
+# ---- auteur : ligne « # auteur: X » ajoutee en tete (une seule fois), sans casser la validation
+_h = T.with_author_header(_ok, "Jamyz | test\nx")
+assert _h.startswith(b"# auteur: Jamyz test x\n") and _h.endswith(_ok), _h
+assert T.with_author_header(_h, "Autre") == _h and T.with_author_header(_ok, "") == _ok
+assert T.validate_community_theme(_h, "quiz") is None
+print("OK : en-tete auteur")

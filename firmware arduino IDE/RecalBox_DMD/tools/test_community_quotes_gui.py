@@ -223,7 +223,7 @@ def main():
         c.invoke() if not c.getvar(c.cget("variable")) == "1" else None
     btn(win, ui["mode15_btn_install"]).invoke()
     check(pump(root, lambda: (sd / "widgets/quotes/fr/celebres-films.txt").exists() and (sd / "widgets/quotes/en/quiz-retro-games.txt").exists()), "installation sur la carte SD")
-    check((sd / "widgets/quotes/fr/celebres-films.txt").read_bytes() == COM_QUOTE, "contenu identique")
+    check((sd / "widgets/quotes/fr/celebres-films.txt").read_bytes() == b"# auteur: Jamyz\n" + COM_QUOTE, "contenu identique (+ en-tete auteur)")
     check(pump(root, lambda: stub.infos), "compte rendu affiche")
     check(any("2 thème" in i for i in stub.infos), f"compte rendu : {stub.infos}")
     check(pump(root, lambda: any("à jour" in t for t in texts(win))), "les themes installes passent « a jour »")
@@ -254,7 +254,7 @@ def main():
         c.select()
     btn(win, ui["mode21_btn_install_wifi"]).invoke()
     check(pump(root, lambda: "celebres-films" in DMD.store["fr"] and "quiz-retro-games" in DMD.store["en"], 15), "envoi Wi-Fi : themes presents sur le DMD")
-    check(DMD.store["fr"].get("celebres-films") == COM_QUOTE, "envoi Wi-Fi : contenu verifie")
+    check(DMD.store["fr"].get("celebres-films") == b"# auteur: Jamyz\n" + COM_QUOTE, "envoi Wi-Fi : contenu verifie (+ en-tete auteur)")
     check(pump(root, lambda: stub.infos and "Wi-Fi" in stub.infos[-1]), "compte rendu Wi-Fi")
     win.destroy()
 

@@ -4737,7 +4737,7 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None, base_url: s
             if hashlib.sha256(data).hexdigest() != th["sha256"]:
                 raise ValueError("sha256")
             if transform is not None:
-                data = transform(rel, data, th.get("kind", ""))   # apres le sha256 : retire les lignes inutilisables au lieu de refuser le theme
+                data = transform(rel, data, th.get("kind", ""), th.get("author", ""))   # apres le sha256 : retire les lignes inutilisables au lieu de refuser le theme
             if validate is not None:
                 bad = validate(data, th.get("kind", ""))
                 if bad:
@@ -4890,11 +4890,22 @@ def community_theme_states(sd_root, manifest) -> list:
     return quotes_theme_states(sd_root, manifest, index_name=QUOTES_COMMUNITY_INDEX)
 
 
-def _community_transform(rel: str, data: bytes, kind: str) -> bytes:
+AUTHOR_MARK = "# auteur: "   # 1re ligne d'un theme communautaire ; lue par la liste du web config (Pi et ESP32) pour distinguer communaute / officiel ; ignoree par l'affichage (lignes « # »)
+
+
+def with_author_header(data: bytes, author: str) -> bytes:
+    """Ajoute « # auteur: <pseudo> » en tete du theme s'il n'y est pas deja (pseudo nettoye : une ligne, 40 caracteres, sans « | »)."""
+    a = " ".join(str(author or "").replace("|", " ").split())[:40]
+    if not a or data.lstrip(b"\xef\xbb\xbf")[:12].lower().startswith((b"# auteur:", b"# author:", b"# autor:")):
+        return data
+    return (AUTHOR_MARK + a + "\n").encode("utf-8") + data
+
+
+def _community_transform(rel: str, data: bytes, kind: str, author: str = "") -> bytes:
     data, dropped = sanitize_community_theme(data, kind)
     if dropped:
         COMMUNITY_DROPPED[rel] = dropped
-    return data
+    return with_author_header(data, author)
 
 
 def install_community_themes(sd_root, manifest, picks, progress_cb=None):
@@ -5028,7 +5039,7 @@ def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=No
                 data = r.read(QUOTES_MAX_BYTES + 1)
             if hashlib.sha256(data).hexdigest() != th["sha256"]:
                 raise ValueError("sha256")
-            data = _community_transform(rel, data, th.get("kind", ""))
+            data = _community_transform(rel, data, th.get("kind", ""), th.get("author", ""))
             bad = validate_community_theme(data, th.get("kind", ""))
             if bad:
                 raise ValueError(bad)
