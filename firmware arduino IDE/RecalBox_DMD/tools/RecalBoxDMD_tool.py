@@ -4774,6 +4774,38 @@ QUOTES_MIN_PI = 358      # 1er demon Raspberry Pi qui accepte POST /upload?kind=
 QUOTES_MIN_ESP32 = 283   # 1er firmware ESP32 qui accepte POST /upload?kind=quote (page /config/quotes, 2.83)
 
 
+# Largeurs d'avance de la police TomThumb (ASCII 0x20-0x7E, rpi_daemon/src/display/TomThumb.h) : sert a mesurer une question de quiz comme le DMD.
+_TOMTHUMB_ADV = [int(x) for x in "2,2,4,4,4,4,4,2,3,3,4,4,3,4,2,4,4,3,4,4,4,4,4,4,4,4,2,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,3,4,4,4,4,4,4,4,4,2,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,2,4,4,2,4,4,4,4,2,4,4,4,4,3,4,3,4,4,4,4,4,4,3,4,4,4,4,2,4,3,4,4".split(",")][:95]
+
+
+def quiz_question_lines(question: str, max_px: int = 124) -> int:
+    """Nombre de lignes d'ecran d'une question de quiz (meme coupe que decoWrapTT du firmware : majuscules sans accent, 124 px, 38 car. par ligne).
+    Le QCM (3 choix + decompte) n'est affiche que si la question tient en 3 lignes ; au-dela le DMD retombe sur un affichage degrade (choix caches, « | n » visible)."""
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFKD", question) if not unicodedata.combining(c))
+    t = t.replace("\u0153", "oe").replace("\u0152", "OE").replace("\u2019", "'").upper()
+    adv = lambda c: 4 if ord(c) < 0x20 or ord(c) > 0x7E else _TOMTHUMB_ADV[ord(c) - 0x20]
+    n, i, ln = 0, 0, len(t)
+    while i < ln:
+        while i < ln and t[i] == " ":
+            i += 1
+        if i >= ln:
+            break
+        j, last, w = i, -1, 0
+        while j < ln and j - i < 38:
+            a = adv(t[j])
+            if w + a > max_px:
+                break
+            w += a
+            if t[j] == " ":
+                last = j
+            j += 1
+        cut = ln if j >= ln else (last if last > i else j)
+        n += 1
+        i = cut
+    return n
+
+
 def validate_community_theme(data: bytes, kind: str = ""):
     """Controle d'un theme telecharge avant de l'ecrire (contenu de tiers) : None si OK, sinon le motif. Memes limites que le firmware."""
     if not data or len(data) > QUOTES_MAX_BYTES:
@@ -4793,6 +4825,8 @@ def validate_community_theme(data: bytes, kind: str = ""):
         head, _, tail = s.partition(" | ")
         if len(head) > QUOTES_MAX_TEXT or len(tail) > QUOTES_MAX_SUITE:
             return "ligne trop longue"
+        if kind == "quiz" and tail.count(" | ") == 1 and quiz_question_lines(head) > 3:
+            return "question de quiz de plus de 3 lignes"   # le QCM ne s'afficherait pas (choix caches)
     return None if n else "vide"
 
 
