@@ -5052,7 +5052,42 @@ def community_wifi_states(ip: str, manifest: dict) -> list:
     return out
 
 
+def dmd_transfer_pause(ip: str, msg: str = "ENVOI DES THEMES") -> bool:
+    """Met le DMD en pause / mode web config avant un transfert (POST /dmd-pause) : le GIF en cours est ferme et la memoire liberee pour la copie ;
+    le message s'affiche sur la dalle. True si le DMD a accepte. Ne leve jamais."""
+    import urllib.parse
+    import urllib.request
+    try:
+        body = urllib.parse.urlencode({"msg": msg, "color": "1"}).encode()
+        req = urllib.request.Request(f"http://{ip}/dmd-pause", data=body, method="POST",
+                                     headers={"User-Agent": "recalbox-toolkit", "Content-Type": "application/x-www-form-urlencoded"})
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
+
+
+def dmd_transfer_resume(ip: str) -> bool:
+    """« Reprendre DMD » apres un transfert (POST /dmd-resume) : retour a l'affichage normal, sans redemarrage. True si accepte. Ne leve jamais."""
+    try:
+        return "OK" in _dmd_http(ip, "/dmd-resume", "POST", 10.0)
+    except Exception:
+        return False
+
+
 def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=None, backup_dir=None, base_url: str = None) -> dict:
+    """Mode 15 -> DMD par Wi-Fi : un ESP32 est mis en pause (mode web config) pendant tout l'envoi puis REPRIS a la fin (liberation des ressources pour la copie) ; un Raspberry Pi n'est pas mis en pause.
+    Detail : voir _install_community_themes_wifi_core."""
+    tgt = quotes_wifi_target(ip)
+    paused = bool(tgt.get("ok")) and tgt.get("platform") == "esp32" and dmd_transfer_pause(ip)   # ESP32 seulement : le Pi a assez de memoire, pas besoin de le mettre en pause
+    try:
+        return _install_community_themes_wifi_core(ip, manifest, picks, progress_cb, backup_dir, base_url)
+    finally:
+        if paused:
+            dmd_transfer_resume(ip)
+
+
+def _install_community_themes_wifi_core(ip: str, manifest: dict, picks, progress_cb=None, backup_dir=None, base_url: str = None) -> dict:
     """Mode 15 -> DMD par Wi-Fi (themes de la communaute ; base_url = paquet officiel pour les themes officiels) : telecharge chaque theme coche (sha256 + controle de contenu), sauvegarde celui qu'il remplace (backup_dir/<langue>/<nom>.txt),
     refuse de depasser 24 themes par langue, envoie UN theme a la fois puis le verifie. Un echec n'arrete pas les suivants (sauf DMD muet).
     -> {"state": "ok"|"partial"|"fail"|"unsupported", "installed": [rel], "failed": [(rel, motif)], "backup": dossier|None, "detail": str}."""

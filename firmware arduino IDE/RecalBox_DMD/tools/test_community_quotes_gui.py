@@ -75,6 +75,7 @@ class Raw(BaseHTTPRequestHandler):
 class DMD(BaseHTTPRequestHandler):
     store = {"fr": {}, "en": {}, "es": {}}
     platform, version, heap_fail = "rpi", "3.76", 0
+    calls = []      # journal : "pause" / "upload" / "resume" (ordre des appels)
 
     def log_message(self, *a):
         pass
@@ -103,7 +104,14 @@ class DMD(BaseHTTPRequestHandler):
         path, _, q = self.path.partition("?")
         a = dict(x.split("=", 1) for x in q.split("&") if "=" in x)
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if path == "/dmd-pause":
+            DMD.calls.append("pause")
+            return self._send(200, "OK", "text/plain")
+        if path == "/dmd-resume":
+            DMD.calls.append("resume")
+            return self._send(200, "OK", "text/plain")
         if path == "/upload" and a.get("kind") == "quote":
+            DMD.calls.append("upload")
             if DMD.heap_fail > 0:
                 DMD.heap_fail -= 1
                 return self._send(200, "ERR: heap critique, reessayez", "text/plain")
@@ -247,6 +255,7 @@ def main():
     win.destroy()
 
     # ---- 3) Wi-Fi (Pi)
+    DMD.calls.clear()
     stub, win = open_win(root, "fr", str(sd), community="only")
     pump(root, lambda: len(checks(win)) >= 2)
     next(w for w in walk(win) if isinstance(w, tk.Radiobutton) and w.cget("text") == ui["mode21_dest_wifi"]).invoke()
@@ -257,6 +266,7 @@ def main():
     btn(win, ui["mode21_btn_install_wifi"]).invoke()
     check(pump(root, lambda: "celebres-films" in DMD.store["fr"] and "quiz-retro-games" in DMD.store["en"], 15), "envoi Wi-Fi : themes presents sur le DMD")
     check(DMD.store["fr"].get("celebres-films") == b"# auteur: Jamyz\n" + COM_QUOTE, "envoi Wi-Fi : contenu verifie (+ en-tete auteur)")
+    check("pause" not in DMD.calls and "resume" not in DMD.calls and "upload" in DMD.calls, f"Raspberry Pi : ni pause ni reprise : {DMD.calls}")
     check(pump(root, lambda: stub.infos and "Wi-Fi" in stub.infos[-1]), "compte rendu Wi-Fi")
     win.destroy()
 
@@ -296,6 +306,22 @@ def main():
     g.RetroBoxLEDGui._open_quotes_window(stub, community="both")
     check(stub._quotes_win is not win and stub._quotes_win.winfo_exists(), "apres fermeture : la fenetre se rouvre")
     stub._quotes_win.destroy()
+
+    # ---- 3d) ESP32 : le DMD est mis en pause AVANT les envois et REPRIS apres
+    DMD.platform, DMD.version = "esp32", "4.01"
+    DMD.calls.clear(); DMD.store["fr"].clear(); DMD.store["en"].clear()
+    stub, win = open_win(root, "fr", str(sd), community="only")
+    pump(root, lambda: len(checks(win)) >= 2)
+    next(w for w in walk(win) if isinstance(w, tk.Radiobutton) and w.cget("text") == ui["mode21_dest_wifi"]).invoke()
+    check(pump(root, lambda: any(ui["mode21_btn_install_wifi"] == t for t in texts(win))), "ESP32 : destination Wi-Fi proposee")
+    [c.select() for c in checks(win)]
+    btn(win, ui["mode21_btn_install_wifi"]).invoke()
+    check(pump(root, lambda: DMD.calls and DMD.calls[-1] == "resume", 20), f"ESP32 : le DMD est REPRIS a la fin : {DMD.calls}")
+    check(DMD.calls[0] == "pause" and DMD.calls.count("pause") == 1 and DMD.calls.count("resume") == 1 and DMD.calls.count("upload") >= 2,
+          f"ESP32 : pause AVANT les envois, reprise APRES : {DMD.calls}")
+    win.destroy()
+    DMD.platform, DMD.version = "rpi", "3.76"
+    DMD.store["fr"].clear(); DMD.store["en"].clear()
 
     # ---- 4) Wi-Fi : firmware trop ancien, puis ESP32 (memoire critique, relance)
     DMD.platform, DMD.version = "rpi", "3.40"

@@ -126,3 +126,25 @@ assert _h.startswith(b"# auteur: Jamyz test x\n") and _h.endswith(_ok), _h
 assert T.with_author_header(_h, "Autre") == _h and T.with_author_header(_ok, "") == _ok
 assert T.validate_community_theme(_h, "quiz") is None
 print("OK : en-tete auteur")
+
+# ---- pause du DMD pendant l'envoi Wi-Fi, reprise a la fin (meme sur echec)
+_calls = []
+DMD.platform, DMD.version = "esp32", "4.01"      # ESP32 recent (la fin du script precedent avait mis le faux DMD en « Pi 3.40, trop ancien »)
+_orig_pause, _orig_resume = T.dmd_transfer_pause, T.dmd_transfer_resume
+T.dmd_transfer_pause = lambda ip_, msg="": (_calls.append("pause"), True)[1]
+T.dmd_transfer_resume = lambda ip_: (_calls.append("resume"), True)[1]
+_orig_core = T._install_community_themes_wifi_core
+T._install_community_themes_wifi_core = lambda *a, **k: (_calls.append("core"), (_ for _ in ()).throw(RuntimeError("boom")))[1]
+try:
+    T.install_community_themes_wifi(ip, {"themes": []}, [])
+except RuntimeError:
+    pass
+assert _calls == ["pause", "core", "resume"], _calls     # reprise garantie meme si l'envoi plante
+_calls.clear(); DMD.platform, DMD.version = "rpi", "3.76"
+try:
+    T.install_community_themes_wifi(ip, {"themes": []}, [])
+except RuntimeError:
+    pass
+assert _calls == ["core"], _calls                        # Raspberry Pi : ni pause ni reprise
+T.dmd_transfer_pause, T.dmd_transfer_resume, T._install_community_themes_wifi_core = _orig_pause, _orig_resume, _orig_core
+print("OK : pause avant, reprise apres (meme sur erreur)")
