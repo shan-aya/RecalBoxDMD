@@ -1,6 +1,8 @@
 """Test du Mode 15 fusionne « Citations » (themes officiels + communaute, SD ou Wi-Fi) (RecalBoxDMD_GUI) dans un VRAI mainloop Tk, contre un faux GitHub et un faux DMD :
 liste a cocher (nombre d'entrees + auteur), installation sur carte SD factice, Mode 1 (themes officiels + communaute dans la MEME fenetre),
 envoi Wi-Fi (Pi, puis ESP32 avec memoire critique), limite de 24 themes, FR/EN/ES. Usage : python test_community_quotes_gui.py"""
+import os as _os, tempfile as _tf
+_os.environ["RECALBOXDMD_INSTALLED_REC"] = _os.path.join(_tf.mkdtemp(prefix="rec_"), "_installed.json")   # trace isolee
 import hashlib
 import json
 import sys

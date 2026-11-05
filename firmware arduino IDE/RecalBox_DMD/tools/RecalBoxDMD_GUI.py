@@ -7959,6 +7959,16 @@ class RetroBoxLEDGui:
         """Mode 15 : themes du widget Citations (paquet officiel GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD.
         community="both" (Mode 15 ET Mode 1) : les themes de la COMMUNAUTE (Discord, valides par l'equipe) figurent dans la MEME fenetre, sous les themes officiels, avec leur nombre d'entrees et leur auteur.
         Hors Mode 1, la destination est au choix : carte SD ou Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83, un envoi a la fois)."""
+        old_win = getattr(self, "_quotes_win", None)
+        if old_win is not None and not modal:      # une seule fenetre Citations : un 2e declenchement (double clic, avis + bouton) ramene la premiere au premier plan
+            try:
+                if old_win.winfo_exists():
+                    old_win.deiconify()
+                    old_win.lift()
+                    old_win.focus_force()
+                    return
+            except tk.TclError:
+                pass
         ui = self._get_ui_t()
         c = self._theme_colors()
         bg = c.get("bg_main", "#F3F3F3")

@@ -1,4 +1,6 @@
 """Noyau des themes de la communaute (Mode 21) contre un faux GitHub et un faux DMD : manifeste + auteurs, controle du contenu, carte SD (index, sauvegarde), Wi-Fi Pi / ESP32 (relance memoire critique, ecriture tronquee, limite 24, versions minimales). Usage : python test_community_quotes_core.py"""
+import os as _os, tempfile as _tf
+_os.environ["RECALBOXDMD_INSTALLED_REC"] = _os.path.join(_tf.mkdtemp(prefix="rec_"), "_installed.json")   # trace isolee
 import hashlib, json, os, re, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

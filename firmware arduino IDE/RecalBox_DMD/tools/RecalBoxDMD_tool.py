@@ -4674,7 +4674,8 @@ def _quotes_sha256(path) -> str:
 
 
 def _inst_rec_path() -> Path:
-    return Path.home() / "RecalBoxDMD_backups" / "quotes" / "_installed.json"
+    env = os.environ.get("RECALBOXDMD_INSTALLED_REC")      # tests : fichier de trace isole (ne touche pas celui de l'utilisateur)
+    return Path(env) if env else Path.home() / "RecalBoxDMD_backups" / "quotes" / "_installed.json"
 
 
 def _inst_load() -> dict:
