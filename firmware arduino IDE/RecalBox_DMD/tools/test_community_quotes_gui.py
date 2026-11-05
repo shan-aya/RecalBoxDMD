@@ -276,6 +276,15 @@ def main():
     check(pump(root, lambda: any("citations-celebres" in k for k in DMD.store["fr"]), 15), "Mode 15 fusionne : theme officiel envoye par Wi-Fi")
     win.destroy()
 
+    # ---- 3b2) la fenetre n'apparait qu'une fois COMPLETE (cachee pendant le chargement, puis affichee avec la liste)
+    root.deiconify()       # une fenetre liee a une fenetre principale masquee reste masquee : on l'affiche pour ce controle
+    stub, win = open_win(root, "fr", str(sd), community="both")
+    check(win.state() == "withdrawn", "pendant le chargement : fenetre cachee (pas ouverte vide)")
+    check(pump(root, lambda: len(checks(win)) >= 3), "liste chargee")
+    check(pump(root, lambda: win.state() == "normal"), "liste prete : la fenetre est affichee, complete")
+    win.destroy()
+    root.withdraw()
+
     # ---- 3c) double declenchement (double clic, avis + bouton) : UNE seule fenetre Citations
     stub, win = open_win(root, "fr", str(sd), community="both")
     n_before = sum(1 for w in root.winfo_children() if isinstance(w, tk.Toplevel))

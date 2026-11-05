@@ -7963,9 +7963,10 @@ class RetroBoxLEDGui:
         if old_win is not None and not modal:      # une seule fenetre Citations : un 2e declenchement (double clic, avis + bouton) ramene la premiere au premier plan
             try:
                 if old_win.winfo_exists():
-                    old_win.deiconify()
-                    old_win.lift()
-                    old_win.focus_force()
+                    if old_win.state() != "withdrawn":      # encore en chargement (cachee) : elle s'ouvrira toute seule, complete
+                        old_win.deiconify()
+                        old_win.lift()
+                        old_win.focus_force()
                     return
             except tk.TclError:
                 pass
@@ -7982,6 +7983,8 @@ class RetroBoxLEDGui:
         win.title(ui["mode15_win_title"])
         win.configure(bg=bg)
         win.transient(self.root)
+        if not modal:
+            win.withdraw()       # ouverte une seule fois, COMPLETE : affichee quand la liste est chargee (_reveal), pas vide puis remplie
         body = tk.Frame(win, bg=bg, padx=16, pady=14)
         body.pack(fill="both", expand=True)
         status = tk.Label(body, text=ui["mode15_checking"], bg=bg, fg=fg, font=("TkDefaultFont", 10),
@@ -8146,6 +8149,25 @@ class RetroBoxLEDGui:
                 _build_list()
                 _set(ui["mode15_no_sd"])
 
+        def _reveal() -> None:
+            if st["closed"]:
+                return
+            try:
+                if win.state() == "withdrawn":
+                    win.update_idletasks()
+                    self._center_toplevel(win)
+                    win.deiconify()
+                    win.lift()
+                    win.focus_force()
+            except tk.TclError:
+                pass
+
+        def _loaded_then_reveal(manifest, cman, root) -> None:
+            try:
+                _loaded(manifest, cman, root)
+            finally:
+                _reveal()
+
         def _load_worker() -> None:
             manifest = tkmod.fetch_quotes_manifest() if show_off else None
             cman = tkmod.fetch_community_manifest() if show_com else None
@@ -8155,7 +8177,7 @@ class RetroBoxLEDGui:
                     root = self._find_dmd_sd_root()
                 except Exception:
                     root = None
-            _post(_loaded, manifest, cman, root)
+            _post(_loaded_then_reveal, manifest, cman, root)
 
         # ---- destination Wi-Fi (hors Mode 1)
         def _wifi_check() -> None:
@@ -8345,6 +8367,7 @@ class RetroBoxLEDGui:
         self._center_toplevel(win)
         self._quotes_win = win
         threading.Thread(target=_load_worker, daemon=True).start()
+        win.after(15000, _reveal)      # filet de securite : reseau lent -> la fenetre s'affiche quand meme (« recherche… »)
         if modal:      # lance depuis le Mode 1 : on attend la fermeture avant de poursuivre
             try:
                 win.grab_set()
