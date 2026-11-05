@@ -4673,6 +4673,50 @@ def _quotes_sha256(path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def _inst_rec_path() -> Path:
+    return Path.home() / "RecalBoxDMD_backups" / "quotes" / "_installed.json"
+
+
+def _inst_load() -> dict:
+    import json
+    try:
+        d = json.loads(_inst_rec_path().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _inst_put(target: str, rel: str, manifest_sha: str, written: bytes) -> None:
+    """Memorise (cote PC) ce qui a ete ECRIT pour `rel` sur `target` (« sd:<dossier> » ou « wifi:<ip> ») quand ce n'est pas le fichier du paquet tel quel
+    (lignes de quiz retirees, en-tete « # auteur »). Sans cela le theme serait vu « a mettre a jour » indefiniment."""
+    import hashlib
+    import json
+    sha = hashlib.sha256(written).hexdigest()
+    d = _inst_load()
+    if sha == manifest_sha:
+        d.get(target, {}).pop(rel, None)
+    else:
+        d.setdefault(target, {})[rel] = {"m": manifest_sha, "w": sha}
+    try:
+        pth = _inst_rec_path()
+        pth.parent.mkdir(parents=True, exist_ok=True)
+        pth.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _inst_matches(target: str, rel: str, manifest_sha: str, disk_sha: str) -> bool:
+    """Le fichier present est exactement celui que NOUS avons ecrit pour cette version du paquet."""
+    r = _inst_load().get(target, {}).get(rel)
+    return bool(r) and r.get("m") == manifest_sha and r.get("w") == disk_sha
+
+
+def _inst_written(target: str, rel: str, disk_sha: str) -> bool:
+    """Le fichier present est celui que nous avons ecrit (meme si le paquet a change depuis : -> « update », pas « modified »)."""
+    r = _inst_load().get(target, {}).get(rel)
+    return bool(r) and r.get("w") == disk_sha
+
+
 def quotes_theme_states(sd_root, manifest, index_name: str = "_pack.json") -> list:
     """Etat de chaque theme du paquet sur la carte SD (<sd_root>/widgets/quotes/<langue>/<theme>.txt) :
     "absent" (a installer) | "ok" (identique au paquet) | "update" (different du paquet, non modifie depuis notre installation
@@ -4695,9 +4739,9 @@ def quotes_theme_states(sd_root, manifest, index_name: str = "_pack.json") -> li
                 sha = _quotes_sha256(p)
             except OSError:
                 sha = ""
-            if sha == th["sha256"]:
+            if sha == th["sha256"] or _inst_matches("sd:" + str(base), rel, th["sha256"], sha):
                 state = "ok"
-            elif rel in recorded and recorded[rel] != sha:
+            elif rel in recorded and recorded[rel] != sha and not _inst_written("sd:" + str(base), rel, sha):
                 state = "modified"
             else:
                 state = "update"
@@ -4752,6 +4796,7 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None, base_url: s
             part = dst.with_name(dst.name + ".part")
             part.write_bytes(data)
             os.replace(part, dst)
+            _inst_put("sd:" + str(base), rel, th["sha256"], data)
             index["files"][rel] = th["sha256"]
             done.append(rel)
         except Exception:
@@ -5000,7 +5045,8 @@ def community_wifi_states(ip: str, manifest: dict) -> list:
             state = "absent"
         else:
             back = quotes_wifi_get(ip, lang, name)
-            state = "ok" if back is not None and hashlib.sha256(back).hexdigest() == th["sha256"] else "update"
+            bsha = hashlib.sha256(back).hexdigest() if back is not None else ""
+            state = "ok" if bsha and (bsha == th["sha256"] or _inst_matches("wifi:" + ip, th["file"], th["sha256"], bsha)) else "update"
         out.append(dict(th, state=state))
     return out
 
@@ -5061,6 +5107,7 @@ def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=No
                     pass
         ok, detail = quotes_wifi_send_theme(ip, lang, name, data, tgt["platform"])
         if ok:
+            _inst_put("wifi:" + ip, rel, th["sha256"], data)
             res["installed"].append(rel)
             counts[lang].add(name)
             dead = 0
