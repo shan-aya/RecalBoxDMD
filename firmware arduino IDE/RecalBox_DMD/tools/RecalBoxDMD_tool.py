@@ -4705,7 +4705,7 @@ def quotes_theme_states(sd_root, manifest, index_name: str = "_pack.json") -> li
     return out
 
 
-def install_quote_themes(sd_root, manifest, picks, progress_cb=None, base_url: str = None, index_name: str = "_pack.json", validate=None):
+def install_quote_themes(sd_root, manifest, picks, progress_cb=None, base_url: str = None, index_name: str = "_pack.json", validate=None, transform=None):
     """Telecharge les themes `picks` (liste de chemins « fr/blagues.txt ») dans <sd_root>/widgets/quotes/. Chaque fichier est verifie (sha256 du
     manifeste) avant d'etre ecrit (fichier .part puis remplacement) ; un fichier different deja present est copie dans
     widgets/quotes/_backup/<date>/ avant d'etre remplace. Retourne (installes, echecs, dossier_de_sauvegarde_ou_None)."""
@@ -4736,6 +4736,8 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None, base_url: s
                 data = resp.read()
             if hashlib.sha256(data).hexdigest() != th["sha256"]:
                 raise ValueError("sha256")
+            if transform is not None:
+                data = transform(rel, data, th.get("kind", ""))   # apres le sha256 : retire les lignes inutilisables au lieu de refuser le theme
             if validate is not None:
                 bad = validate(data, th.get("kind", ""))
                 if bad:
@@ -4806,6 +4808,30 @@ def quiz_question_lines(question: str, max_px: int = 124) -> int:
     return n
 
 
+COMMUNITY_DROPPED: dict = {}   # {« fr/nom.txt » : [questions retirees]} -- rempli par la derniere installation, lu par l'interface pour le compte rendu
+
+
+def sanitize_community_theme(data: bytes, kind: str = "") -> tuple:
+    """-> (octets nettoyes, [lignes retirees]). Quiz : une question de plus de 3 lignes d'ecran est RETIREE (le QCM ne s'afficherait pas : choix caches,
+    « | n » visible) plutot que de refuser tout le theme. Les autres lignes, commentaires et lignes vides sont conservees telles quelles."""
+    if kind != "quiz":
+        return data, []
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data, []
+    keep, dropped = [], []
+    for line in text.replace("\r\n", "\n").split("\n"):
+        s_ = line.strip()
+        if s_ and not s_.startswith("#"):
+            head, _, tail = s_.partition(" | ")
+            if tail.count(" | ") == 1 and quiz_question_lines(head) > 3:
+                dropped.append(head)
+                continue
+        keep.append(line)
+    return ("\n".join(keep)).encode("utf-8"), dropped
+
+
 def validate_community_theme(data: bytes, kind: str = ""):
     """Controle d'un theme telecharge avant de l'ecrire (contenu de tiers) : None si OK, sinon le motif. Memes limites que le firmware."""
     if not data or len(data) > QUOTES_MAX_BYTES:
@@ -4825,8 +4851,6 @@ def validate_community_theme(data: bytes, kind: str = ""):
         head, _, tail = s.partition(" | ")
         if len(head) > QUOTES_MAX_TEXT or len(tail) > QUOTES_MAX_SUITE:
             return "ligne trop longue"
-        if kind == "quiz" and tail.count(" | ") == 1 and quiz_question_lines(head) > 3:
-            return "question de quiz de plus de 3 lignes"   # le QCM ne s'afficherait pas (choix caches)
     return None if n else "vide"
 
 
@@ -4866,10 +4890,18 @@ def community_theme_states(sd_root, manifest) -> list:
     return quotes_theme_states(sd_root, manifest, index_name=QUOTES_COMMUNITY_INDEX)
 
 
+def _community_transform(rel: str, data: bytes, kind: str) -> bytes:
+    data, dropped = sanitize_community_theme(data, kind)
+    if dropped:
+        COMMUNITY_DROPPED[rel] = dropped
+    return data
+
+
 def install_community_themes(sd_root, manifest, picks, progress_cb=None):
     """Mode 15 -> carte SD : installe les themes communautaires coches (sha256 + controle de contenu, sauvegarde du fichier remplace)."""
+    COMMUNITY_DROPPED.clear()
     return install_quote_themes(sd_root, manifest, picks, progress_cb, base_url=QUOTES_COMMUNITY_RAW_BASE,
-                                index_name=QUOTES_COMMUNITY_INDEX, validate=validate_community_theme)
+                                index_name=QUOTES_COMMUNITY_INDEX, validate=validate_community_theme, transform=_community_transform)
 
 
 # --- Wi-Fi : meme serveur web que la page /config/quotes (Raspberry Pi >= 3.58 ; ESP32 >= 2.83, un envoi a la fois : sa memoire est comptee)
@@ -4969,6 +5001,7 @@ def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=No
     import hashlib
     import urllib.request
     res = {"state": "fail", "installed": [], "failed": [], "backup": None, "detail": ""}
+    COMMUNITY_DROPPED.clear()
     tgt = quotes_wifi_target(ip)
     if not tgt["ok"]:
         res.update(state="unsupported" if tgt["detail"].startswith("too_old") else "fail", detail=tgt["detail"])
@@ -4995,6 +5028,7 @@ def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=No
                 data = r.read(QUOTES_MAX_BYTES + 1)
             if hashlib.sha256(data).hexdigest() != th["sha256"]:
                 raise ValueError("sha256")
+            data = _community_transform(rel, data, th.get("kind", ""))
             bad = validate_community_theme(data, th.get("kind", ""))
             if bad:
                 raise ValueError(bad)

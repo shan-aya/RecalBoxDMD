@@ -2154,6 +2154,7 @@ UI_TRANSLATIONS = {
         "mode21_progress_wifi": "Envoi {i}/{n} : {name}…",
         "mode21_done_wifi": "{n} thème(s) envoyé(s) au DMD par Wi-Fi et vérifié(s).",
         "mode21_res_dest_wifi": "DMD : {ip}",
+        "mode21_res_dropped": "{n} question(s) de quiz de plus de 3 lignes retirée(s) (le QCM ne s'afficherait pas) : {theme}",
         "mode1_quotes_q_title": "Thèmes du widget Citations",
         "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nUne fenêtre s'ouvre : elle vous laisse cocher les thèmes à copier sur la carte SD, y compris ceux proposés par la communauté du Discord (avec leur nombre d'entrées et leur auteur). Vous pourrez la rouvrir à tout moment depuis l'onglet Avancé (Mode 15, aussi par Wi-Fi).",
         "mode13_rb_confirm_msg": lambda target: (
@@ -2832,6 +2833,7 @@ UI_TRANSLATIONS = {
         "mode21_progress_wifi": "Sending {i}/{n}: {name}…",
         "mode21_done_wifi": "{n} theme(s) sent to the DMD over Wi-Fi and verified.",
         "mode21_res_dest_wifi": "DMD: {ip}",
+        "mode21_res_dropped": "{n} quiz question(s) longer than 3 lines removed (the multiple-choice display would not work): {theme}",
         "mode1_quotes_q_title": "Quotes widget themes",
         "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nA window opens: it lets you tick the themes to copy to the SD card, including those proposed by the Discord community (with their entry count and author). You can reopen it at any time from the Advanced tab (Mode 15, also over Wi-Fi).",
         "mode13_rb_confirm_msg": lambda target: (
@@ -3521,6 +3523,7 @@ UI_TRANSLATIONS = {
         "mode21_progress_wifi": "Enviando {i}/{n}: {name}…",
         "mode21_done_wifi": "{n} tema(s) enviado(s) al DMD por Wi-Fi y verificado(s).",
         "mode21_res_dest_wifi": "DMD: {ip}",
+        "mode21_res_dropped": "{n} pregunta(s) de quiz de más de 3 líneas eliminada(s) (el QCM no se mostraría): {theme}",
         "mode1_quotes_q_title": "Temas del widget Citas",
         "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre una ventana: le deja marcar los temas que quiera copiar a la tarjeta SD, incluidos los propuestos por la comunidad de Discord (con su número de entradas y su autor). Podrá volver a abrirla cuando quiera desde la pestaña Avanzado (Modo 15, también por Wi-Fi).",
         "mode13_rb_confirm_msg": lambda target: (
@@ -8250,6 +8253,9 @@ class RetroBoxLEDGui:
             if done:
                 msg.append(ui["mode15_res_names"].format(names=", ".join(titles.get(f, f) for f in done)))
                 msg.append(ui["mode21_res_dest_wifi"].format(ip=ip) if where == "wifi" else ui["mode15_res_dest"].format(dest=str(Path(st["dest"]) / "widgets" / "quotes")))
+            for rel_, qs_ in sorted(getattr(tkmod, "COMMUNITY_DROPPED", {}).items()):
+                if rel_ in done:
+                    msg.append(ui["mode21_res_dropped"].format(n=len(qs_), theme=titles.get(rel_, rel_)))
             if failed:
                 why = "; ".join(f"{titles.get(f[0], f[0])} : {f[1]}" for f in failed if isinstance(f, (tuple, list)))
                 msg.append(ui["mode15_failed"].format(n=len(failed), names=(why or ", ".join(titles.get(f, f) for f in fl))))

@@ -103,13 +103,17 @@ r = T.install_community_themes_wifi(ip, man, ["en/quiz-retro-games.txt"]); print
 print("== firmware trop ancien"); DMD.version = "2.50"; r = T.install_community_themes_wifi(ip, man, ["en/quiz-retro-games.txt"]); print(r["state"], r["detail"])
 DMD.platform = "rpi"; DMD.version = "3.40"; r = T.install_community_themes_wifi(ip, man, ["en/quiz-retro-games.txt"]); print("Pi 3.40:", r["state"], r["detail"])
 
-# ---- quiz : question de plus de 3 lignes d'ecran refusee (le QCM ne s'afficherait pas)
-_long = ("Dans quel jeu les joueurs construisent-ils des structures avec des blocs cubiques et explorent-ils un monde genere aleatoirement ?"
-         " | MINECRAFT / TETRIS / ZELDA | 1\n").encode()
+# ---- quiz : une question de plus de 3 lignes d'ecran est RETIREE (le reste du theme est installe)
+_longq = "Dans quel jeu les joueurs construisent-ils des structures avec des blocs cubiques et explorent-ils un monde genere aleatoirement ?"
+_long = (_longq + " | MINECRAFT / TETRIS / ZELDA | 1\n").encode()
 _ok = "Quel MMORPG se deroule dans l'univers de Warcraft ? | WOW / LOL / DOTA | 1\n".encode()
 assert T.quiz_question_lines("Dans quel jeu construit-on avec des blocs cubiques dans un monde aleatoire ?") <= 3
-assert T.quiz_question_lines(_long.decode().split(" | ")[0]) > 3
-assert T.validate_community_theme(_long, "quiz") == "question de quiz de plus de 3 lignes", T.validate_community_theme(_long, "quiz")
-assert T.validate_community_theme(_ok, "quiz") is None
-assert T.validate_community_theme(_long, "joke") is None   # seul le quiz est concerne
-print("OK : question de quiz > 3 lignes")
+assert T.quiz_question_lines(_longq) > 3
+mix = b"# theme\n" + _ok + _long + _ok.replace(b"Warcraft", b"Diablo")
+out, dropped = T.sanitize_community_theme(mix, "quiz")
+assert dropped == [_longq], dropped
+assert out.count(b"\n") == mix.count(b"\n") - 1 and b"cubiques" not in out and b"# theme" in out and b"Diablo" in out
+assert T.validate_community_theme(out, "quiz") is None
+assert T.sanitize_community_theme(_long, "joke") == (_long, [])      # seul le quiz est concerne
+assert T.validate_community_theme(T.sanitize_community_theme(_long, "quiz")[0], "quiz") is not None   # plus rien d'utilisable -> theme refuse
+print("OK : question de quiz > 3 lignes retiree, theme conserve")
