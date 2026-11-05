@@ -276,6 +276,18 @@ def main():
     check(pump(root, lambda: any("citations-celebres" in k for k in DMD.store["fr"]), 15), "Mode 15 fusionne : theme officiel envoye par Wi-Fi")
     win.destroy()
 
+    # ---- 3c) double declenchement (double clic, avis + bouton) : UNE seule fenetre Citations
+    stub, win = open_win(root, "fr", str(sd), community="both")
+    n_before = sum(1 for w in root.winfo_children() if isinstance(w, tk.Toplevel))
+    g.RetroBoxLEDGui._open_quotes_window(stub, community="both")
+    n_after = sum(1 for w in root.winfo_children() if isinstance(w, tk.Toplevel))
+    check(n_after == n_before, f"2e declenchement : pas de 2e fenetre ({n_before} -> {n_after})")
+    check(stub._quotes_win is win, "2e declenchement : la fenetre existante est reutilisee")
+    win.destroy()
+    g.RetroBoxLEDGui._open_quotes_window(stub, community="both")
+    check(stub._quotes_win is not win and stub._quotes_win.winfo_exists(), "apres fermeture : la fenetre se rouvre")
+    stub._quotes_win.destroy()
+
     # ---- 4) Wi-Fi : firmware trop ancien, puis ESP32 (memoire critique, relance)
     DMD.platform, DMD.version = "rpi", "3.40"
     stub, win = open_win(root, "fr", str(sd), community="only")
