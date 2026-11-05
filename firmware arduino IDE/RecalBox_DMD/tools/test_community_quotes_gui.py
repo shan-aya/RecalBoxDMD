@@ -1,4 +1,4 @@
-"""Test du Mode 21 « Citations de la communaute » (RecalBoxDMD_GUI) dans un VRAI mainloop Tk, contre un faux GitHub et un faux DMD :
+"""Test du Mode 15 fusionne « Citations » (themes officiels + communaute, SD ou Wi-Fi) (RecalBoxDMD_GUI) dans un VRAI mainloop Tk, contre un faux GitHub et un faux DMD :
 liste a cocher (nombre d'entrees + auteur), installation sur carte SD factice, Mode 1 (themes officiels + communaute dans la MEME fenetre),
 envoi Wi-Fi (Pi, puis ESP32 avec memoire critique), limite de 24 themes, FR/EN/ES. Usage : python test_community_quotes_gui.py"""
 import hashlib
@@ -256,6 +256,22 @@ def main():
     check(pump(root, lambda: "celebres-films" in DMD.store["fr"] and "quiz-retro-games" in DMD.store["en"], 15), "envoi Wi-Fi : themes presents sur le DMD")
     check(DMD.store["fr"].get("celebres-films") == COM_QUOTE, "envoi Wi-Fi : contenu verifie")
     check(pump(root, lambda: stub.infos and "Wi-Fi" in stub.infos[-1]), "compte rendu Wi-Fi")
+    win.destroy()
+
+    # ---- 3b) Mode 15 fusionne (officiels + communaute, SD ou Wi-Fi) : envoi Wi-Fi d'un theme officiel ET d'un theme communautaire
+    DMD.store["fr"].clear(); DMD.store["en"].clear()
+    stub, win = open_win(root, "fr", str(sd), community="both")
+    pump(root, lambda: len(checks(win)) >= 3)
+    tx = texts(win)
+    check(ui["mode21_section_official"] in tx and ui["mode21_section"] in tx, "Mode 15 fusionne : deux sections")
+    next(w for w in walk(win) if isinstance(w, tk.Radiobutton) and w.cget("text") == ui["mode21_dest_wifi"]).invoke()
+    check(pump(root, lambda: any(ui["mode21_btn_install_wifi"] == t for t in texts(win))), "Mode 15 fusionne : destination Wi-Fi proposee")
+    for c in checks(win):
+        c.deselect()
+    [c.select() for c in checks(win) if c.cget("text").startswith(("Citations célèbres", "Citations de films"))]
+    btn(win, ui["mode21_btn_install_wifi"]).invoke()
+    check(pump(root, lambda: "celebres-films" in DMD.store["fr"], 15), "Mode 15 fusionne : theme communautaire envoye par Wi-Fi")
+    check(pump(root, lambda: any("citations-celebres" in k for k in DMD.store["fr"]), 15), "Mode 15 fusionne : theme officiel envoye par Wi-Fi")
     win.destroy()
 
     # ---- 4) Wi-Fi : firmware trop ancien, puis ESP32 (memoire critique, relance)

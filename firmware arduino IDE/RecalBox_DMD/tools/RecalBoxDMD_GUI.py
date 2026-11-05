@@ -4,7 +4,7 @@
 # ============================================
 # Version actuelle : v148
 #
-# v148 - 2026-11-05 - safe-modify - MODE 21 « Citations de la communaute » (themes proposes sur le Discord, valides par l'equipe, publies par le bot sur GitHub dans carte SD/widgets/quotes_community/) : _open_quotes_window(community="only"|"both") -- liste a cocher avec NOMBRE D'ENTREES + AUTEUR, destination carte SD ou Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83 un theme a la fois, relu apres envoi), limite de 24 themes par langue annoncee avant ecriture ; MODE 1 : la MEME fenetre liste aussi les themes de la communaute ; avis au lancement (revision du manifeste communautaire, pref quotes_comm_rev_seen) ; textes fr/en/es. Test : test_community_quotes_gui.py. Non publie.
+# v148 - 2026-11-05 - safe-modify - MODE 15 etendu aux themes de la COMMUNAUTE (themes proposes sur le Discord, valides par l'equipe, publies par le bot sur GitHub dans carte SD/widgets/quotes_community/) : _open_quotes_window(community="only"|"both") -- liste a cocher avec NOMBRE D'ENTREES + AUTEUR, destination carte SD ou Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83 un theme a la fois, relu apres envoi), limite de 24 themes par langue annoncee avant ecriture ; la MEME fenetre sert le Mode 1 ; avis au lancement (revision du manifeste communautaire, pref quotes_comm_rev_seen) ; textes fr/en/es. Test : test_community_quotes_gui.py. Non publie.
 # v147 - 2026-11-02 - safe-modify - LIEN DISCORD en pied de fenetre : etiquette « Rejoindre le Discord » (FR/EN/ES, ouvre discord.gg/CYAyGJSvp4) placee a gauche du lien cafe (_place_discord_link, rappele au changement de langue). Aucun autre changement. Non publie.
 # v146 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : onglet Playlist, bouton « Playlists saisonnières... » (fenetre _on_playlist_seasons_clicked) : periodes annuelles recurrentes (fete du calendrier de boot ou dates libres) -> playlist, mode exclusive / mixee, alerte de chevauchement (bloquante entre deux exclusives), enregistrement sur la carte SD et/ou envoi au DMD par Wi-Fi (POST /season-rules), lecture depuis le DMD ; FR/EN/ES. Logique : RecalBoxDMD_tool.season_* (v89).
 # v145 - 2026-10-31 - safe-modify - BUILD 14588 (GUI v145 + outil v88) : l'onglet « PERSONNALISATION » reste dans le code mais n'est PAS affiche (constante CUSTOM_LOGOS_TAB = False, decision de publication du 2026-10-31 : il avait ete retire de la release du 28/10) ; _LOGS_TAB_INDEX = 3 sans lui (4 avec). Onglet « Diagnostic » publie.
@@ -2127,7 +2127,6 @@ UI_TRANSLATIONS = {
         "mode15_res_names": "Installés : {names}",
         "mode15_res_dest": "Dossier : {dest}",
         "mode15_res_none": "Aucun thème n'a été copié.",
-        "mode21_short_title": "MODE 21 — Citations de la communauté",
         "mode21_win_title": "Thèmes de citations de la communauté",
         "mode21_checking": "Recherche des thèmes de la communauté publiés sur GitHub…",
         "mode21_offline": "La liste des thèmes publiés est introuvable (PC hors ligne ?). Réessayez plus tard.",
@@ -2156,7 +2155,7 @@ UI_TRANSLATIONS = {
         "mode21_done_wifi": "{n} thème(s) envoyé(s) au DMD par Wi-Fi et vérifié(s).",
         "mode21_res_dest_wifi": "DMD : {ip}",
         "mode1_quotes_q_title": "Thèmes du widget Citations",
-        "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nUne fenêtre s'ouvre : elle vous laisse cocher les thèmes à copier sur la carte SD, y compris ceux proposés par la communauté du Discord (avec leur nombre d'entrées et leur auteur). Vous pourrez la rouvrir à tout moment depuis l'onglet Avancé (Mode 15 : thèmes officiels ; Mode 21 : thèmes de la communauté, aussi par Wi-Fi).",
+        "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nUne fenêtre s'ouvre : elle vous laisse cocher les thèmes à copier sur la carte SD, y compris ceux proposés par la communauté du Discord (avec leur nombre d'entrées et leur auteur). Vous pourrez la rouvrir à tout moment depuis l'onglet Avancé (Mode 15, aussi par Wi-Fi).",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox détectée : {target}\n\n"
             "Si plusieurs Recalbox sont allumées sur le réseau, vérifiez "
@@ -2806,7 +2805,6 @@ UI_TRANSLATIONS = {
         "mode15_res_names": "Installed: {names}",
         "mode15_res_dest": "Folder: {dest}",
         "mode15_res_none": "No theme was copied.",
-        "mode21_short_title": "MODE 21 — Community quotes",
         "mode21_win_title": "Community quote themes",
         "mode21_checking": "Looking for the community themes published on GitHub…",
         "mode21_offline": "The list of published themes cannot be reached (PC offline?). Try again later.",
@@ -2835,7 +2833,7 @@ UI_TRANSLATIONS = {
         "mode21_done_wifi": "{n} theme(s) sent to the DMD over Wi-Fi and verified.",
         "mode21_res_dest_wifi": "DMD: {ip}",
         "mode1_quotes_q_title": "Quotes widget themes",
-        "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nA window opens: it lets you tick the themes to copy to the SD card, including those proposed by the Discord community (with their entry count and author). You can reopen it at any time from the Advanced tab (Mode 15: official themes; Mode 21: community themes, also over Wi-Fi).",
+        "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nA window opens: it lets you tick the themes to copy to the SD card, including those proposed by the Discord community (with their entry count and author). You can reopen it at any time from the Advanced tab (Mode 15, also over Wi-Fi).",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detected: {target}\n\n"
             "If several Recalbox units are powered on on the network, make "
@@ -3496,7 +3494,6 @@ UI_TRANSLATIONS = {
         "mode15_res_names": "Instalados: {names}",
         "mode15_res_dest": "Carpeta: {dest}",
         "mode15_res_none": "No se copió ningún tema.",
-        "mode21_short_title": "MODO 21 — Citas de la comunidad",
         "mode21_win_title": "Temas de citas de la comunidad",
         "mode21_checking": "Buscando los temas de la comunidad publicados en GitHub…",
         "mode21_offline": "No se alcanza la lista de temas publicados (¿PC sin conexión?). Inténtelo más tarde.",
@@ -3525,7 +3522,7 @@ UI_TRANSLATIONS = {
         "mode21_done_wifi": "{n} tema(s) enviado(s) al DMD por Wi-Fi y verificado(s).",
         "mode21_res_dest_wifi": "DMD: {ip}",
         "mode1_quotes_q_title": "Temas del widget Citas",
-        "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre una ventana: le deja marcar los temas que quiera copiar a la tarjeta SD, incluidos los propuestos por la comunidad de Discord (con su número de entradas y su autor). Podrá volver a abrirla cuando quiera desde la pestaña Avanzado (Modo 15: temas oficiales; Modo 21: temas de la comunidad, también por Wi-Fi).",
+        "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre una ventana: le deja marcar los temas que quiera copiar a la tarjeta SD, incluidos los propuestos por la comunidad de Discord (con su número de entradas y su autor). Podrá volver a abrirla cuando quiera desde la pestaña Avanzado (Modo 15, también por Wi-Fi).",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detectada: {target}\n\n"
             "Si hay varias Recalbox encendidas en la red, compruebe "
@@ -6850,9 +6847,8 @@ class RetroBoxLEDGui:
                 "17": "Installe ou met à jour le logiciel du DMD sur un Raspberry Pi déjà démarré (SSH) et copie le contenu de la carte SD du DMD vers le Pi (copie incrémentale ; la configuration du Pi n'est jamais écrasée).\n\nMarche à suivre :\n1. Le Pi doit être allumé et sur le même réseau que ce PC.\n2. « Démarrer », saisissez le mot de passe du Pi.\n3. Ouvrez ensuite la page de configuration indiquée.",
                 "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »",
                 "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
-                "21": "Installe les thèmes de citations PROPOSÉS PAR LA COMMUNAUTÉ du Discord (validés par l'équipe, publiés sur GitHub), dans la fenêtre à cocher : nombre d'entrées et auteur de chaque thème. Destination : la carte SD du DMD, ou le DMD par Wi-Fi (Raspberry Pi ; ESP32 un thème à la fois, avec vérification). Le DMD lit 24 thèmes par langue au plus ; un fichier remplacé est sauvegardé.",
                 "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte SD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte SD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte SD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte SD du DMD",
-                "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite.",
+                "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite. Les thèmes proposés par la communauté du Discord (validés par l'équipe) figurent dans la même fenêtre, sous les officiels, avec leur nombre d'entrées et leur auteur. Destination au choix : la carte SD, ou le DMD par Wi-Fi (Raspberry Pi ; ESP32 un thème à la fois, avec vérification) ; le DMD lit 24 thèmes par langue au plus.",
                 "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
                 "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
                 "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
@@ -6873,9 +6869,8 @@ class RetroBoxLEDGui:
                 "17": "Installs or updates the DMD software on a Raspberry Pi that is already running (SSH) and copies the DMD SD card content to the Pi (incremental copy; the Pi configuration is never overwritten).\n\nSteps:\n1. The Pi must be on and on the same network as this PC.\n2. « Start », enter the Pi password.\n3. Then open the configuration page shown.",
                 "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »",
                 "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
-                "21": "Installs the quote themes PROPOSED BY THE DISCORD COMMUNITY (validated by the team, published on GitHub), in the tick-list window: entry count and author of each theme. Destination: the DMD SD card, or the DMD over Wi-Fi (Raspberry Pi; ESP32 one theme at a time, with verification). The DMD reads 24 themes per language at most; a replaced file is backed up.",
                 "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the SD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the SD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its SD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD SD card",
-                "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away.",
+                "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away. The themes proposed by the Discord community (validated by the team) are in the same window, under the official ones, with their entry count and author. Destination of your choice: the SD card, or the DMD over Wi-Fi (Raspberry Pi; ESP32 one theme at a time, with verification); the DMD reads 24 themes per language at most.",
                 "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
                 "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
                 "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).",
@@ -6896,9 +6891,8 @@ class RetroBoxLEDGui:
                 "17": "Instala o actualiza el software del DMD en una Raspberry Pi ya arrancada (SSH) y copia el contenido de la tarjeta SD del DMD a la Pi (copia incremental; la configuración de la Pi nunca se sobrescribe).\n\nPasos:\n1. La Pi debe estar encendida y en la misma red que este PC.\n2. « Iniciar », escriba la contraseña de la Pi.\n3. Abra después la página de configuración indicada.",
                 "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »",
                 "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
-                "21": "Instala los temas de citas PROPUESTOS POR LA COMUNIDAD de Discord (validados por el equipo, publicados en GitHub), en la ventana con casillas: número de entradas y autor de cada tema. Destino: la tarjeta SD del DMD, o el DMD por Wi-Fi (Raspberry Pi; ESP32 un tema cada vez, con verificación). El DMD lee 24 temas por idioma como máximo; un archivo reemplazado se guarda.",
                 "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta SD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta SD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta SD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta SD del DMD",
-                "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida.",
+                "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida. Los temas propuestos por la comunidad de Discord (validados por el equipo) están en la misma ventana, bajo los oficiales, con su número de entradas y su autor. Destino a elegir: la tarjeta SD, o el DMD por Wi-Fi (Raspberry Pi; ESP32 un tema cada vez, con verificación); el DMD lee 24 temas por idioma como máximo.",
                 "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
                 "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
                 "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
@@ -6947,7 +6941,7 @@ class RetroBoxLEDGui:
             self._target_rbs[_v] = (_rb, _k)
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -7210,7 +7204,7 @@ class RetroBoxLEDGui:
         # mode, voir _on_mode_changed) -- risque le plus faible vis-a-vis
         # du decoupage d'image de fond par theme.
         self._accordion_categories: list[tuple[str, str, list[str]]] = [
-            ("github", "accordion_cat_github", ["2", "13", "15", "21", "11", "20"]),
+            ("github", "accordion_cat_github", ["2", "13", "15", "11", "20"]),
             ("gamelist", "accordion_cat_gamelist", ["3", "8", "18"]),
             ("images", "accordion_cat_images", ["4", "5", "10"]),
             ("caches", "accordion_cat_caches", ["6", "7"]),
@@ -7239,7 +7233,6 @@ class RetroBoxLEDGui:
             "18": ui["mode18_short_title"],
             "19": ui["mode19_short_title"],
             "20": ui["mode20_short_title"],
-            "21": ui["mode21_short_title"],
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -7961,8 +7954,8 @@ class RetroBoxLEDGui:
 
     def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None, community: str = "") -> None:
         """Mode 15 : themes du widget Citations (paquet officiel GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD.
-        community="both" (Mode 1) : les themes de la COMMUNAUTE (Discord, valides par l'equipe) figurent dans la MEME fenetre, avec leur nombre d'entrees et leur auteur ;
-        community="only" (Mode 21) : themes de la communaute seuls, vers la carte SD ou par Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83, un envoi a la fois)."""
+        community="both" (Mode 15 ET Mode 1) : les themes de la COMMUNAUTE (Discord, valides par l'equipe) figurent dans la MEME fenetre, sous les themes officiels, avec leur nombre d'entrees et leur auteur.
+        Hors Mode 1, la destination est au choix : carte SD ou Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83, un envoi a la fois)."""
         ui = self._get_ui_t()
         c = self._theme_colors()
         bg = c.get("bg_main", "#F3F3F3")
@@ -7973,16 +7966,16 @@ class RetroBoxLEDGui:
         show_off = community != "only"
         show_com = community in ("both", "only")
         win = tk.Toplevel(self.root)
-        win.title(ui["mode21_win_title"] if community == "only" else ui["mode15_win_title"])
+        win.title(ui["mode15_win_title"])
         win.configure(bg=bg)
         win.transient(self.root)
         body = tk.Frame(win, bg=bg, padx=16, pady=14)
         body.pack(fill="both", expand=True)
-        status = tk.Label(body, text=ui["mode21_checking"] if community == "only" else ui["mode15_checking"], bg=bg, fg=fg, font=("TkDefaultFont", 10),
+        status = tk.Label(body, text=ui["mode15_checking"], bg=bg, fg=fg, font=("TkDefaultFont", 10),
                           wraplength=_dpi_px(620), justify="left", anchor="w")
         status.pack(anchor="w", fill="x", pady=(0, 8))
-        dest_row = tk.Frame(body, bg=bg)          # Mode 21 : destination (carte SD ou Wi-Fi)
-        if community == "only":
+        dest_row = tk.Frame(body, bg=bg)          # destination (carte SD ou Wi-Fi), hors Mode 1 (dossier de travail)
+        if show_com and dest is None:
             dest_row.pack(fill="x", pady=(0, 6))
         list_box = tk.Frame(body, bg=bg)
         list_box.pack(fill="both", expand=True)
@@ -8038,7 +8031,7 @@ class RetroBoxLEDGui:
             cstates = tkmod.community_theme_states(st["dest"], st["cman"]) if (show_com and st["cman"] and st["target"] == "sd") else []
             return states, cstates
 
-        def _build_list(cstates=None) -> None:
+        def _build_list(cstates=None, ostates=None) -> None:
             """(Re)construit la liste a cocher : themes regroupes par langue, etat de chacun (carte SD ou DMD en Wi-Fi) ;
             themes officiels puis themes de la communaute (nombre d'entrees + auteur)."""
             for w in list_box.winfo_children():
@@ -8047,7 +8040,7 @@ class RetroBoxLEDGui:
                 states, sd_cstates = _sd_states()
                 cstates = sd_cstates if cstates is None else cstates
             else:
-                states = []
+                states = ostates or []
             ui_lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
             n_rows = len(states) + len(cstates or [])
             canvas = tk.Canvas(list_box, bg=bg, highlightthickness=0, width=_dpi_px(620), height=_dpi_px(min(340, 26 * (n_rows + 8))))
@@ -8100,13 +8093,11 @@ class RetroBoxLEDGui:
             self._center_toplevel(win)
 
         def _intro() -> str:
-            if community == "only" and st["target"] == "wifi":
+            if st["target"] == "wifi":
                 t = st["tgt"] or {}
                 return ui["mode21_intro_wifi"].format(ip=st["ip"], platform=("Raspberry Pi" if t.get("platform") == "pi" else "ESP32"), version=t.get("version") or "?")
             if quiet:
                 return ui["mode15_intro_temp"] if community != "both" else ui["mode21_intro_temp"]
-            if community == "only":
-                return ui["mode21_intro_sd"].format(dest=str(st["dest"]).rstrip("\\"))
             return ui["mode15_intro"].format(dest=str(st["dest"]).rstrip("\\"))
 
         def _set_dest(dest_: str, note: str = "") -> None:
@@ -8122,8 +8113,8 @@ class RetroBoxLEDGui:
         btn_pick.config(command=_pick_sd)
 
         def _loaded(manifest, cman, root) -> None:
-            if show_off and not manifest and not (show_com and cman):
-                _set(ui["mode21_offline"] if community == "only" else ui["mode15_offline"])
+            if not manifest and not (show_com and cman):
+                _set(ui["mode15_offline"])
                 return
             if show_com and cman is None and not manifest:
                 _set(ui["mode21_offline"])
@@ -8138,10 +8129,8 @@ class RetroBoxLEDGui:
                 pass
             if root:
                 _set_dest(root)
-            elif community == "only":
-                _build_list()
-                _set(ui["mode15_no_sd"])
             else:
+                _build_list()
                 _set(ui["mode15_no_sd"])
 
         def _load_worker() -> None:
@@ -8155,7 +8144,7 @@ class RetroBoxLEDGui:
                     root = None
             _post(_loaded, manifest, cman, root)
 
-        # ---- Mode 21 : destination Wi-Fi
+        # ---- destination Wi-Fi (hors Mode 1)
         def _wifi_check() -> None:
             ip = ip_var.get().strip()
             st["ip"] = ip
@@ -8165,10 +8154,11 @@ class RetroBoxLEDGui:
             def work():
                 tgt = tkmod.quotes_wifi_target(ip) if ip else {"ok": False, "detail": "unreachable"}
                 cst = tkmod.community_wifi_states(ip, st["cman"]) if tgt.get("ok") and st["cman"] else []
-                _post(_wifi_ready, tgt, cst)
+                ost = tkmod.community_wifi_states(ip, st["manifest"]) if tgt.get("ok") and st["manifest"] and show_off else []
+                _post(_wifi_ready, tgt, cst, ost)
             threading.Thread(target=work, daemon=True).start()
 
-        def _wifi_ready(tgt, cstates) -> None:
+        def _wifi_ready(tgt, cstates, ostates=None) -> None:
             st["tgt"], st["cstates"] = tgt, cstates
             if not tgt.get("ok"):
                 if str(tgt.get("detail", "")).startswith("too_old"):
@@ -8184,7 +8174,7 @@ class RetroBoxLEDGui:
             except Exception:
                 pass
             btn_install.config(text=ui["mode21_btn_install_wifi"])
-            _build_list(cstates)
+            _build_list(cstates, ostates)
             _set(_intro() + ("\n" + ui["mode21_wifi_esp"] if tgt.get("platform") == "esp32" else ""))
 
         def _on_target() -> None:
@@ -8220,7 +8210,7 @@ class RetroBoxLEDGui:
             else:
                 _set(ui["mode21_wifi_unreach"].format(ip=ip_var.get().strip() or "?"))
 
-        if community == "only":
+        if show_com and dest is None:
             tk.Label(dest_row, text=ui["mode21_dest"], bg=bg, fg=fg, font=("TkDefaultFont", 10, "bold")).pack(side="left", padx=(0, 8))
             for val, key in (("sd", "mode21_dest_sd"), ("wifi", "mode21_dest_wifi")):
                 tk.Radiobutton(dest_row, text=ui[key], variable=target_var, value=val, command=_on_target, bg=bg, fg=fg, activebackground=bg,
@@ -8277,7 +8267,7 @@ class RetroBoxLEDGui:
                 pass
             if not quiet:
                 try:
-                    self._themed_info(ui["mode21_win_title"] if community == "only" else ui["mode15_win_title"], "\n\n".join(msg))
+                    self._themed_info(ui["mode15_win_title"], "\n\n".join(msg))
                 except Exception:
                     pass
 
@@ -8288,27 +8278,32 @@ class RetroBoxLEDGui:
             com = [p for p in picks if p in com_files]
             done, failed, bak, detail = [], [], None, ""
             prog = lambda i, n, name: _post(_set, ui["mode15_progress"].format(i=i, n=n, name=name))
-            if off:
-                d, f, b = tkmod.install_quote_themes(st["dest"], st["manifest"], off, progress_cb=prog)
-                done += d
-                failed += f
-                bak = b or bak
             where, ip = "sd", ""
-            if com and st["target"] == "wifi":
+            if st["target"] == "wifi":
                 where, ip = "wifi", st["ip"]
                 bdir = Path.home() / "RecalBoxDMD_backups" / "quotes" / (time.strftime("%Y%m%d-%H%M%S") + "-" + ip.replace(":", "_"))
-                r = tkmod.install_community_themes_wifi(
-                    ip, st["cman"], com, backup_dir=bdir,
-                    progress_cb=lambda i, n, name: _post(_set, ui["mode21_progress_wifi"].format(i=i, n=n, name=name)))
-                done += r["installed"]
-                failed += r["failed"]
-                bak = r["backup"] or bak
-                detail = r["detail"]
-            elif com:
-                d, f, b = tkmod.install_community_themes(st["dest"], st["cman"], com, progress_cb=prog)
-                done += d
-                failed += f
-                bak = b or bak
+                wprog = lambda i, n, name: _post(_set, ui["mode21_progress_wifi"].format(i=i, n=n, name=name))
+                for manifest, files, base in ((st["manifest"], off, tkmod.QUOTES_RAW_BASE), (st["cman"], com, None)):
+                    if not files:
+                        continue
+                    r = tkmod.install_community_themes_wifi(ip, manifest, files, progress_cb=wprog, backup_dir=bdir, base_url=base)
+                    done += r["installed"]
+                    failed += r["failed"]
+                    bak = r["backup"] or bak
+                    detail = r["detail"] or detail
+                    if r["detail"] == "le DMD ne repond plus":
+                        break
+            else:
+                if off:
+                    d, f, b_ = tkmod.install_quote_themes(st["dest"], st["manifest"], off, progress_cb=prog)
+                    done += d
+                    failed += f
+                    bak = b_ or bak
+                if com:
+                    d, f, b_ = tkmod.install_community_themes(st["dest"], st["cman"], com, progress_cb=prog)
+                    done += d
+                    failed += f
+                    bak = b_ or bak
             _post(_finished, done, failed, bak, where, ip, detail)
 
         def _install_clicked() -> None:
@@ -8651,7 +8646,6 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["18"].config(text=ui["mode18_short_title"])
             self._mode_radios_adv["19"].config(text=ui["mode19_short_title"])
             self._mode_radios_adv["20"].config(text=ui["mode20_short_title"])
-            self._mode_radios_adv["21"].config(text=ui["mode21_short_title"])
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -9183,7 +9177,7 @@ class RetroBoxLEDGui:
         # Mode 1 : visible, label normal
         if hasattr(self, "btn_pick_roms_adv"):
             # Modes 2/9/10/11 : bouton désactivé (mais gardé visible pour la stabilité du fond)
-            if mode in ("2", "9", "10", "11", "12", "13", "14", "15", "16", "17", "20", "21"):
+            if mode in ("2", "9", "10", "11", "12", "13", "14", "15", "16", "17", "20"):
                 try:
                     self.btn_pick_roms_adv.config(state="disabled")
                 except Exception:
@@ -11665,12 +11659,8 @@ class RetroBoxLEDGui:
             return
 
         # v117 -- Mode 15 « Themes de citations » : action autonome -> fenetre (liste a cocher, installation directe sur la carte SD).
-        if mode == "15":
-            self._open_quotes_window()
-            return
-        # Mode 21 -- themes de citations de la COMMUNAUTE (Discord -> GitHub) : meme fenetre, carte SD ou Wi-Fi (Pi ; ESP32 un par un)
-        if mode == "21":
-            self._open_quotes_window(community="only")
+        if mode == "15":     # themes officiels + themes de la COMMUNAUTE (Discord -> GitHub) dans la meme fenetre, carte SD ou Wi-Fi (Pi ; ESP32 un par un)
+            self._open_quotes_window(community="both")
             return
 
         # Nouveau run : reaffiche le descriptif complet (avec "Marche a
@@ -13632,7 +13622,7 @@ class RetroBoxLEDGui:
             want_q = bool(q_latest) and int(q_latest) > int(prefs.get("quotes_rev_seen") or 0)
         except (TypeError, ValueError):
             want_q = False
-        c_latest = res.get("community_latest")      # Mode 21 : revision du manifeste des themes de la communaute (0 / absent = rien de publie)
+        c_latest = res.get("community_latest")      # Mode 15 : revision du manifeste des themes de la communaute (0 / absent = rien de publie)
         try:
             want_c = bool(c_latest) and int(c_latest) > int(prefs.get("quotes_comm_rev_seen") or 0)
         except (TypeError, ValueError):
@@ -13705,9 +13695,9 @@ class RetroBoxLEDGui:
             lines.append(S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest, ip=dmd.get("ip") or "?"))
         if want_q:
             lines.append(S[17])
-        SC = {"fr": ("De nouveaux thèmes de citations proposés par la communauté du Discord sont publiés : le Mode 21 les installe (carte SD ou Wi-Fi).", "Installer les thèmes de la communauté (Mode 21)"),
-              "en": ("New quote themes proposed by the Discord community are published: Mode 21 installs them (SD card or Wi-Fi).", "Install the community themes (Mode 21)"),
-              "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 21 los instala (tarjeta SD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 21)")}[lang]
+        SC = {"fr": ("De nouveaux themes de citations proposés par la communauté du Discord sont publiés : le Mode 15 les installe (carte SD ou Wi-Fi).", "Installer les thèmes de la communauté (Mode 15)"),
+              "en": ("New quote themes proposed by the Discord community are published: Mode 15 installs them (SD card or Wi-Fi).", "Install the community themes (Mode 15)"),
+              "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 15 los instala (tarjeta SD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 15)")}[lang]
         if want_c:
             lines.append(SC[0])
         actions = []            # (libelle, action) : v106 - quand plusieurs actions sont possibles, l'utilisateur choisit
@@ -13718,9 +13708,9 @@ class RetroBoxLEDGui:
         if want_fw and not is_pi:
             actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
         if want_q:
-            actions.append((S[18], self._open_quotes_window))
+            actions.append((S[18], lambda: self._open_quotes_window(community="both")))
         if want_c:
-            actions.append((SC[1], lambda: self._open_quotes_window(community="only")))
+            actions.append((SC[1], lambda: self._open_quotes_window(community="both")))
         # v124 : tous les avis passent par la fenetre a boutons nommes (lien « Notes de version » + changelog au survol) ; plus de question oui/non separee
         # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
         if want_tk:

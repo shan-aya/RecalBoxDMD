@@ -3,7 +3,7 @@
 # ============================================
 # Version actuelle : v91
 #
-# v91 - 2026-11-05 - safe-modify - THEMES DE LA COMMUNAUTE (Mode 21) : QUOTES_COMMUNITY_RAW_BASE, fetch_community_manifest() (manifeste au schema du paquet officiel + champ author ; repli CONTRIBUTORS.md), validate_community_theme() (contenu de tiers : taille, UTF-8, lignes <= 239 + 79), community_theme_states() / install_community_themes() (SD, index _pack_community.json) et Wi-Fi : quotes_wifi_target() (Pi >= 3.58, ESP32 >= 2.83), quotes_wifi_list/get/send_theme() (POST /upload?kind=quote&lang=&dir=, relecture /quotes-get et comparaison), community_wifi_states(), install_community_themes_wifi() (sauvegarde du theme remplace, un envoi a la fois, 3 essais ESP32 sur « heap critique », limite de 24 themes) ; fetch_quotes_manifest / quotes_theme_states / install_quote_themes acceptent base_url / index_name / validate (officiel inchange) ; check_for_updates() renvoie community_latest. Test : test_community_quotes_core.py. Non publie.
+# v91 - 2026-11-05 - safe-modify - THEMES DE LA COMMUNAUTE (fenetre du Mode 15, officiels + communaute) : QUOTES_COMMUNITY_RAW_BASE, fetch_community_manifest() (manifeste au schema du paquet officiel + champ author ; repli CONTRIBUTORS.md), validate_community_theme() (contenu de tiers : taille, UTF-8, lignes <= 239 + 79), community_theme_states() / install_community_themes() (SD, index _pack_community.json) et Wi-Fi : quotes_wifi_target() (Pi >= 3.58, ESP32 >= 2.83), quotes_wifi_list/get/send_theme() (POST /upload?kind=quote&lang=&dir=, relecture /quotes-get et comparaison), community_wifi_states(), install_community_themes_wifi() (sauvegarde du theme remplace, un envoi a la fois, 3 essais ESP32 sur « heap critique », limite de 24 themes) ; fetch_quotes_manifest / quotes_theme_states / install_quote_themes acceptent base_url / index_name / validate (officiel inchange) ; check_for_updates() renvoie community_latest. Test : test_community_quotes_core.py. Non publie.
 # v90 - 2026-11-02 - safe-modify - FILIGRANE INVISIBLE « DGC » dans les visuels raw565 / raw565pack ecrits par la boite a outils (dgc_mark.py, meme fichier que DMD GIF Creator et le bot Discord) : _rgb_to_raw565_marked() = seul point d'ecriture (4 sites : image seule, pack, extraction, variantes) ; bit de poids faible du vert des pixels « porteurs » (jamais un noir), +-4/255, idempotent ; un echec du marquage ne bloque jamais la conversion. Egalement dans localization_compose.py et theme_logos.py (logos de themes / localises). Le bot Discord reagit aux fichiers marques.
 # v89 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : season_* (regles de /playlists/seasons.ini : lecture, ecriture, chevauchements 0/1/2 identiques a playlist_seasons.h -- test_season_crosscheck.py --, envoi et lecture Wi-Fi POST/GET /season-rules). Utilise par RecalBoxDMD_GUI v146.
 # v88 - 2026-10-31 - safe-modify - SCRIPTS MANUELS : « DMD Diagnostic » ajoute a _MANUAL_SCRIPT_MARKERS (route vers userscripts/manual) ; build 14588 (GUI v145 + outil v88).
@@ -4764,7 +4764,7 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None, base_url: s
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  THEMES DE CITATIONS DE LA COMMUNAUTE (Mode 21) -- propositions des membres du Discord, validees par le staff et publiees par le bot
+#  THEMES DE CITATIONS DE LA COMMUNAUTE (fenetre du Mode 15) -- propositions des membres du Discord, validees par le staff et publiees par le bot
 #  dans carte SD/widgets/quotes_community/ (meme arborescence <langue>/<nom>.txt et meme schema de manifeste que le paquet officiel, + « author »)
 # ─────────────────────────────────────────────────────────────────────────────
 QUOTES_COMMUNITY_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/carte%20SD/widgets/quotes_community"
@@ -4833,7 +4833,7 @@ def community_theme_states(sd_root, manifest) -> list:
 
 
 def install_community_themes(sd_root, manifest, picks, progress_cb=None):
-    """Mode 21 -> carte SD : installe les themes communautaires coches (sha256 + controle de contenu, sauvegarde du fichier remplace)."""
+    """Mode 15 -> carte SD : installe les themes communautaires coches (sha256 + controle de contenu, sauvegarde du fichier remplace)."""
     return install_quote_themes(sd_root, manifest, picks, progress_cb, base_url=QUOTES_COMMUNITY_RAW_BASE,
                                 index_name=QUOTES_COMMUNITY_INDEX, validate=validate_community_theme)
 
@@ -4928,8 +4928,8 @@ def community_wifi_states(ip: str, manifest: dict) -> list:
     return out
 
 
-def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=None, backup_dir=None) -> dict:
-    """Mode 21 -> DMD par Wi-Fi : telecharge chaque theme coche (sha256 + controle de contenu), sauvegarde celui qu'il remplace (backup_dir/<langue>/<nom>.txt),
+def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=None, backup_dir=None, base_url: str = None) -> dict:
+    """Mode 15 -> DMD par Wi-Fi (themes de la communaute ; base_url = paquet officiel pour les themes officiels) : telecharge chaque theme coche (sha256 + controle de contenu), sauvegarde celui qu'il remplace (backup_dir/<langue>/<nom>.txt),
     refuse de depasser 24 themes par langue, envoie UN theme a la fois puis le verifie. Un echec n'arrete pas les suivants (sauf DMD muet).
     -> {"state": "ok"|"partial"|"fail"|"unsupported", "installed": [rel], "failed": [(rel, motif)], "backup": dossier|None, "detail": str}."""
     import hashlib
@@ -4956,7 +4956,7 @@ def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=No
             progress_cb(i, len(picks), th.get("title") or rel)
         name, lang = Path(rel).stem, th["lang"]
         try:
-            req = urllib.request.Request(f"{QUOTES_COMMUNITY_RAW_BASE}/{urllib.request.quote(rel)}", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+            req = urllib.request.Request(f"{base_url or QUOTES_COMMUNITY_RAW_BASE}/{urllib.request.quote(rel)}", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 data = r.read(QUOTES_MAX_BYTES + 1)
             if hashlib.sha256(data).hexdigest() != th["sha256"]:
@@ -5203,7 +5203,7 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     except Exception:
         pass
     try:
-        cm = fetch_quotes_manifest(timeout=timeout, base=QUOTES_COMMUNITY_RAW_BASE)      # Mode 21 : revision des themes de la communaute
+        cm = fetch_quotes_manifest(timeout=timeout, base=QUOTES_COMMUNITY_RAW_BASE)      # Mode 15 : revision des themes de la communaute
         if cm and str(cm.get("rev", "")).isdigit() and cm.get("themes"):
             out["community_latest"] = int(cm["rev"])
     except Exception:
