@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v90
+# Version actuelle : v91
 #
+# v91 - 2026-11-05 - safe-modify - THEMES DE LA COMMUNAUTE (Mode 21) : QUOTES_COMMUNITY_RAW_BASE, fetch_community_manifest() (manifeste au schema du paquet officiel + champ author ; repli CONTRIBUTORS.md), validate_community_theme() (contenu de tiers : taille, UTF-8, lignes <= 239 + 79), community_theme_states() / install_community_themes() (SD, index _pack_community.json) et Wi-Fi : quotes_wifi_target() (Pi >= 3.58, ESP32 >= 2.83), quotes_wifi_list/get/send_theme() (POST /upload?kind=quote&lang=&dir=, relecture /quotes-get et comparaison), community_wifi_states(), install_community_themes_wifi() (sauvegarde du theme remplace, un envoi a la fois, 3 essais ESP32 sur « heap critique », limite de 24 themes) ; fetch_quotes_manifest / quotes_theme_states / install_quote_themes acceptent base_url / index_name / validate (officiel inchange) ; check_for_updates() renvoie community_latest. Test : test_community_quotes_core.py. Non publie.
 # v90 - 2026-11-02 - safe-modify - FILIGRANE INVISIBLE « DGC » dans les visuels raw565 / raw565pack ecrits par la boite a outils (dgc_mark.py, meme fichier que DMD GIF Creator et le bot Discord) : _rgb_to_raw565_marked() = seul point d'ecriture (4 sites : image seule, pack, extraction, variantes) ; bit de poids faible du vert des pixels « porteurs » (jamais un noir), +-4/255, idempotent ; un echec du marquage ne bloque jamais la conversion. Egalement dans localization_compose.py et theme_logos.py (logos de themes / localises). Le bot Discord reagit aux fichiers marques.
 # v89 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : season_* (regles de /playlists/seasons.ini : lecture, ecriture, chevauchements 0/1/2 identiques a playlist_seasons.h -- test_season_crosscheck.py --, envoi et lecture Wi-Fi POST/GET /season-rules). Utilise par RecalBoxDMD_GUI v146.
 # v88 - 2026-10-31 - safe-modify - SCRIPTS MANUELS : « DMD Diagnostic » ajoute a _MANUAL_SCRIPT_MARKERS (route vers userscripts/manual) ; build 14588 (GUI v145 + outil v88).
@@ -5175,7 +5176,7 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     import re
     import urllib.request
     out = {"toolkit_latest": None, "toolkit_newer": False, "toolkit_url": UPDATE_RELEASES_PAGE,
-           "firmware_latest": None, "pi_latest": None, "scripts_latest": None, "quotes_latest": None, "installer_url": UPDATE_INSTALLER_URL}
+           "firmware_latest": None, "pi_latest": None, "scripts_latest": None, "quotes_latest": None, "community_latest": None, "installer_url": UPDATE_INSTALLER_URL}
 
     def _get(url):
         req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
@@ -5199,6 +5200,12 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
         qm = fetch_quotes_manifest(timeout=timeout)      # v71 : revision du paquet de themes de citations
         if qm and str(qm.get("rev", "")).isdigit():
             out["quotes_latest"] = int(qm["rev"])
+    except Exception:
+        pass
+    try:
+        cm = fetch_quotes_manifest(timeout=timeout, base=QUOTES_COMMUNITY_RAW_BASE)      # Mode 21 : revision des themes de la communaute
+        if cm and str(cm.get("rev", "")).isdigit() and cm.get("themes"):
+            out["community_latest"] = int(cm["rev"])
     except Exception:
         pass
     try:
