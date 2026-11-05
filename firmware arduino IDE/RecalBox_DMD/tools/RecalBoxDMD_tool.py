@@ -4652,12 +4652,12 @@ def fetch_theme_package_manifest(timeout: int = 20):
 QUOTES_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/carte%20SD/widgets/quotes"
 
 
-def fetch_quotes_manifest(timeout: int = 20):
+def fetch_quotes_manifest(timeout: int = 20, base: str = None):
     """Manifeste du paquet de themes de citations publie sur GitHub ({"rev": int, "themes": [...]}) ou None si injoignable / invalide."""
     import json
     import urllib.request
     try:
-        req = urllib.request.Request(f"{QUOTES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        req = urllib.request.Request(f"{base or QUOTES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             man = json.loads(resp.read().decode("utf-8"))
         if isinstance(man, dict) and isinstance(man.get("themes"), list) and man["themes"]:
@@ -4672,7 +4672,7 @@ def _quotes_sha256(path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def quotes_theme_states(sd_root, manifest) -> list:
+def quotes_theme_states(sd_root, manifest, index_name: str = "_pack.json") -> list:
     """Etat de chaque theme du paquet sur la carte SD (<sd_root>/widgets/quotes/<langue>/<theme>.txt) :
     "absent" (a installer) | "ok" (identique au paquet) | "update" (different du paquet, non modifie depuis notre installation
     ou sans trace d'installation) | "modified" (modifie par l'utilisateur depuis notre installation : un remplacement le sauvegarde)."""
@@ -4680,7 +4680,7 @@ def quotes_theme_states(sd_root, manifest) -> list:
     base = Path(sd_root) / "widgets" / "quotes"
     recorded = {}
     try:
-        recorded = json.loads((base / "_pack.json").read_text(encoding="utf-8")).get("files", {})
+        recorded = json.loads((base / index_name).read_text(encoding="utf-8")).get("files", {})
     except Exception:
         pass
     out = []
@@ -4704,7 +4704,7 @@ def quotes_theme_states(sd_root, manifest) -> list:
     return out
 
 
-def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
+def install_quote_themes(sd_root, manifest, picks, progress_cb=None, base_url: str = None, index_name: str = "_pack.json", validate=None):
     """Telecharge les themes `picks` (liste de chemins « fr/blagues.txt ») dans <sd_root>/widgets/quotes/. Chaque fichier est verifie (sha256 du
     manifeste) avant d'etre ecrit (fichier .part puis remplacement) ; un fichier different deja present est copie dans
     widgets/quotes/_backup/<date>/ avant d'etre remplace. Retourne (installes, echecs, dossier_de_sauvegarde_ou_None)."""
@@ -4713,7 +4713,7 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
     import urllib.request
     base = Path(sd_root) / "widgets" / "quotes"
     themes = {th["file"]: th for th in manifest.get("themes", [])}
-    idx_path = base / "_pack.json"
+    idx_path = base / index_name
     try:
         index = json.loads(idx_path.read_text(encoding="utf-8"))
         if not isinstance(index.get("files"), dict):
@@ -4730,11 +4730,15 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
         if progress_cb:
             progress_cb(i, len(picks), th.get("title") or rel)
         try:
-            req = urllib.request.Request(f"{QUOTES_RAW_BASE}/{urllib.request.quote(rel)}", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+            req = urllib.request.Request(f"{base_url or QUOTES_RAW_BASE}/{urllib.request.quote(rel)}", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = resp.read()
             if hashlib.sha256(data).hexdigest() != th["sha256"]:
                 raise ValueError("sha256")
+            if validate is not None:
+                bad = validate(data, th.get("kind", ""))
+                if bad:
+                    raise ValueError(bad)
             dst = base / rel.replace("/", os.sep)
             dst.parent.mkdir(parents=True, exist_ok=True)
             if dst.exists() and dst.read_bytes() != data:
@@ -4756,6 +4760,238 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
     except OSError:
         pass
     return done, failed, (bak_dir if backed else None)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  THEMES DE CITATIONS DE LA COMMUNAUTE (Mode 21) -- propositions des membres du Discord, validees par le staff et publiees par le bot
+#  dans carte SD/widgets/quotes_community/ (meme arborescence <langue>/<nom>.txt et meme schema de manifeste que le paquet officiel, + « author »)
+# ─────────────────────────────────────────────────────────────────────────────
+QUOTES_COMMUNITY_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/carte%20SD/widgets/quotes_community"
+QUOTES_COMMUNITY_INDEX = "_pack_community.json"
+QUOTES_MAX_BYTES, QUOTES_MAX_TEXT, QUOTES_MAX_SUITE, QUOTES_MAX_THEMES = 65536, 239, 79, 24   # limites du firmware (64 Ko par envoi, texte, suite, 24 themes par langue)
+QUOTES_MIN_PI = 358      # 1er demon Raspberry Pi qui accepte POST /upload?kind=quote (jalon 6, 3.58)
+QUOTES_MIN_ESP32 = 283   # 1er firmware ESP32 qui accepte POST /upload?kind=quote (page /config/quotes, 2.83)
+
+
+def validate_community_theme(data: bytes, kind: str = ""):
+    """Controle d'un theme telecharge avant de l'ecrire (contenu de tiers) : None si OK, sinon le motif. Memes limites que le firmware."""
+    if not data or len(data) > QUOTES_MAX_BYTES:
+        return "taille"
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return "utf8"
+    if any(ord(c) < 32 and c not in "\r\n\t" for c in text):
+        return "caracteres"
+    n = 0
+    for line in text.replace("\r\n", "\n").split("\n"):
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        n += 1
+        head, _, tail = s.partition(" | ")
+        if len(head) > QUOTES_MAX_TEXT or len(tail) > QUOTES_MAX_SUITE:
+            return "ligne trop longue"
+    return None if n else "vide"
+
+
+def _community_authors(timeout: int = 15) -> dict:
+    """{fichier « fr/nom.txt » : pseudo} lu dans CONTRIBUTORS.md (tableau tenu par le bot) -- repli quand le manifeste n'a pas de champ author."""
+    import re
+    import urllib.request
+    out = {}
+    try:
+        req = urllib.request.Request(f"{QUOTES_COMMUNITY_RAW_BASE}/CONTRIBUTORS.md", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            text = resp.read(400000).decode("utf-8", "replace")
+        for m in re.finditer(r"^\|[^|]*\|\s*(.+?)\s*\(([^()|]*)\)\s*\|\s*\[([^\]]+\.txt)\]", text, re.M):
+            out[m.group(3)] = m.group(1).strip()          # derniere ligne gagnante : un thème republié garde son dernier auteur
+    except Exception:
+        pass
+    return out
+
+
+def fetch_community_manifest(timeout: int = 20):
+    """Manifeste des themes de la communaute (meme schema que le paquet officiel, + author) ou None. Les auteurs absents sont completes depuis CONTRIBUTORS.md."""
+    man = fetch_quotes_manifest(timeout, base=QUOTES_COMMUNITY_RAW_BASE)
+    if not man:
+        return None
+    themes = [t for t in man.get("themes", []) if isinstance(t, dict) and t.get("file") and t.get("sha256") and t.get("lang") in ("fr", "en", "es")]
+    if any(not t.get("author") for t in themes):
+        authors = _community_authors(timeout)
+        for t in themes:
+            if not t.get("author"):
+                t["author"] = authors.get(t["file"], "")
+    man["themes"] = themes
+    return man
+
+
+def community_theme_states(sd_root, manifest) -> list:
+    """Etat de chaque theme communautaire sur la carte SD (comme quotes_theme_states, index _pack_community.json)."""
+    return quotes_theme_states(sd_root, manifest, index_name=QUOTES_COMMUNITY_INDEX)
+
+
+def install_community_themes(sd_root, manifest, picks, progress_cb=None):
+    """Mode 21 -> carte SD : installe les themes communautaires coches (sha256 + controle de contenu, sauvegarde du fichier remplace)."""
+    return install_quote_themes(sd_root, manifest, picks, progress_cb, base_url=QUOTES_COMMUNITY_RAW_BASE,
+                                index_name=QUOTES_COMMUNITY_INDEX, validate=validate_community_theme)
+
+
+# --- Wi-Fi : meme serveur web que la page /config/quotes (Raspberry Pi >= 3.58 ; ESP32 >= 2.83, un envoi a la fois : sa memoire est comptee)
+def quotes_wifi_target(ip: str) -> dict:
+    """Sonde le DMD et dit s'il peut recevoir des themes par Wi-Fi : {"ok": bool, "platform": "pi"|"esp32"|None, "version": str|None, "detail": str}."""
+    probe = _dmd_probe(ip, 8.0)
+    if not probe:
+        return {"ok": False, "platform": None, "version": None, "detail": "unreachable"}
+    plat = "pi" if probe.get("is_pi") else "esp32"
+    need = QUOTES_MIN_PI if plat == "pi" else QUOTES_MIN_ESP32
+    have = fw_version_num(probe.get("version"))
+    if have < need:
+        return {"ok": False, "platform": plat, "version": probe.get("version"), "detail": f"too_old:{need // 100}.{need % 100:02d}"}
+    return {"ok": True, "platform": plat, "version": probe.get("version"), "detail": ""}
+
+
+def quotes_wifi_list(ip: str, lang: str, timeout: float = 10.0) -> list:
+    """[{"n": nom, "s": taille}] des themes presents sur le DMD pour cette langue (le firmware en liste 24 au plus) ; leve en cas d'echec."""
+    import json
+    return json.loads(_dmd_http(ip, "/quotes-list?lang=" + lang, "GET", timeout) or "[]")
+
+
+def quotes_wifi_get(ip: str, lang: str, name: str, timeout: float = 10.0):
+    """Contenu (octets) d'un theme present sur le DMD, ou None."""
+    import urllib.parse
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"http://{ip}/quotes-get?lang={lang}&name=" + urllib.parse.quote(name), headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read(QUOTES_MAX_BYTES + 1)
+    except Exception:
+        return None
+
+
+def quotes_wifi_send_theme(ip: str, lang: str, name: str, data: bytes, platform: str = "pi", timeout: float = 60.0) -> tuple:
+    """POST /upload?kind=quote&lang=<l>&dir=<nom> (fichier <nom>.txt, 64 Ko max), puis RELECTURE (/quotes-get) et comparaison octet a octet. -> (ok, detail).
+    ESP32 : il ecrit directement le fichier (pas de .tmp) et peut refuser « heap critique » : jusqu'a 3 essais espaces de 2 s ; le theme est verifie apres envoi."""
+    import json
+    import time
+    import urllib.parse
+    import urllib.request
+    body, ctype = _multipart_file_utf8("file", name + ".txt", data)
+    last = "echec"
+    for attempt in range(3 if platform == "esp32" else 2):
+        try:
+            req = urllib.request.Request(f"http://{ip}/upload?kind=quote&lang={lang}&dir=" + urllib.parse.quote(name), data=body, method="POST",
+                                         headers={"Content-Type": ctype, "User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read(20000).decode("utf-8", "replace")
+            ok_ans = False
+            try:
+                ans = json.loads(raw)
+                files = ans.get("files") if isinstance(ans, dict) else None
+                ok_ans = bool(files and files[0].get("ok")) if files else bool(ans.get("ok"))
+                last = str((files[0].get("err") if files else ans.get("err")) or "reponse vide")
+            except (ValueError, AttributeError):
+                ok_ans = raw.strip().upper().startswith("OK")        # l'ESP32 repond en texte (« OK ... » ou « ERR: ... »)
+                last = raw.strip()[:120] or "reponse vide"
+            if ok_ans:
+                back = quotes_wifi_get(ip, lang, name)
+                if back == data:
+                    return True, "ok"
+                last = "verification : le theme relu sur le DMD ne correspond pas a l'envoi"
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+        if attempt < (2 if platform == "esp32" else 1):
+            time.sleep(2.0)
+    return False, last
+
+
+def community_wifi_states(ip: str, manifest: dict) -> list:
+    """Etat de chaque theme communautaire sur le DMD (par Wi-Fi) : absent | ok (meme contenu) | update (different). Lit /quotes-list puis /quotes-get des themes de meme nom."""
+    import hashlib
+    present = {}
+    for lang in ("fr", "en", "es"):
+        try:
+            present[lang] = {e["n"]: e.get("s", 0) for e in quotes_wifi_list(ip, lang)}
+        except Exception:
+            present[lang] = {}
+    out = []
+    for th in manifest.get("themes", []):
+        name = Path(th["file"]).stem
+        lang = th["lang"]
+        if name not in present.get(lang, {}):
+            state = "absent"
+        else:
+            back = quotes_wifi_get(ip, lang, name)
+            state = "ok" if back is not None and hashlib.sha256(back).hexdigest() == th["sha256"] else "update"
+        out.append(dict(th, state=state))
+    return out
+
+
+def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=None, backup_dir=None) -> dict:
+    """Mode 21 -> DMD par Wi-Fi : telecharge chaque theme coche (sha256 + controle de contenu), sauvegarde celui qu'il remplace (backup_dir/<langue>/<nom>.txt),
+    refuse de depasser 24 themes par langue, envoie UN theme a la fois puis le verifie. Un echec n'arrete pas les suivants (sauf DMD muet).
+    -> {"state": "ok"|"partial"|"fail"|"unsupported", "installed": [rel], "failed": [(rel, motif)], "backup": dossier|None, "detail": str}."""
+    import hashlib
+    import urllib.request
+    res = {"state": "fail", "installed": [], "failed": [], "backup": None, "detail": ""}
+    tgt = quotes_wifi_target(ip)
+    if not tgt["ok"]:
+        res.update(state="unsupported" if tgt["detail"].startswith("too_old") else "fail", detail=tgt["detail"])
+        return res
+    themes = {t["file"]: t for t in manifest.get("themes", [])}
+    counts = {}
+    for lang in ("fr", "en", "es"):
+        try:
+            counts[lang] = {e["n"] for e in quotes_wifi_list(ip, lang)}
+        except Exception:
+            counts[lang] = set()
+    dead = 0
+    for i, rel in enumerate(picks, 1):
+        th = themes.get(rel)
+        if th is None:
+            res["failed"].append((rel, "inconnu"))
+            continue
+        if progress_cb:
+            progress_cb(i, len(picks), th.get("title") or rel)
+        name, lang = Path(rel).stem, th["lang"]
+        try:
+            req = urllib.request.Request(f"{QUOTES_COMMUNITY_RAW_BASE}/{urllib.request.quote(rel)}", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = r.read(QUOTES_MAX_BYTES + 1)
+            if hashlib.sha256(data).hexdigest() != th["sha256"]:
+                raise ValueError("sha256")
+            bad = validate_community_theme(data, th.get("kind", ""))
+            if bad:
+                raise ValueError(bad)
+        except Exception as e:
+            res["failed"].append((rel, f"telechargement : {type(e).__name__}: {e}"))
+            continue
+        if name not in counts[lang] and len(counts[lang]) >= QUOTES_MAX_THEMES:
+            res["failed"].append((rel, f"limite de {QUOTES_MAX_THEMES} themes atteinte pour cette langue"))
+            continue
+        if name in counts[lang] and backup_dir:
+            old = quotes_wifi_get(ip, lang, name)
+            if old is not None and old != data:
+                try:
+                    dst = Path(backup_dir) / lang / (name + ".txt")
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    dst.write_bytes(old)
+                    res["backup"] = str(backup_dir)
+                except OSError:
+                    pass
+        ok, detail = quotes_wifi_send_theme(ip, lang, name, data, tgt["platform"])
+        if ok:
+            res["installed"].append(rel)
+            counts[lang].add(name)
+            dead = 0
+        else:
+            res["failed"].append((rel, detail))
+            dead = dead + 1 if any(k in detail for k in ("timed out", "refused", "unreachable", "reset")) else 0
+            if dead >= 3:
+                res["detail"] = "le DMD ne repond plus"
+                break
+    res["state"] = "ok" if res["installed"] and not res["failed"] else ("partial" if res["installed"] else "fail")
+    return res
 
 
 def fetch_quote_backgrounds(manifest, timeout: int = 20) -> dict:
