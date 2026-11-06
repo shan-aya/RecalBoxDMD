@@ -728,7 +728,7 @@ void WebConfig::registerMediaRoutes() {
     for (const std::string &e : names) {
       if (n >= 24) break;
       if (e.size() > 4 && e.compare(e.size() - 4, 4, ".txt") == 0 && !fs_.isDir("/widgets/quotes/" + lg + "/" + e)) {
-        // v-auteur : « l » = nombre d'entrees (lignes ni vides ni « # »), « a » = auteur d'un theme communautaire (1re ligne « # auteur: X »)
+        // v3.78 : « l » = nombre d'entrees (lignes ni vides ni « # »), « a » = auteur d'un theme communautaire (1re ligne « # auteur: X »)
         std::string author;
         int entries = 0;
         std::vector<uint8_t> body;
