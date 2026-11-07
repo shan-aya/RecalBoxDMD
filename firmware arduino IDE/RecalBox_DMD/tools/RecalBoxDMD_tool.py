@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v91
+# Version actuelle : v92
 #
+# v92 - 2026-11-07 - safe-modify - QUIZ (QCM) : quiz_truncated_answers() / _tt_width() -- une reponse tient sur 1 ligne (<= zw-2 px) ou 2 lignes (la derniere : 8 px de moins pour le chiffre du decompte), zw = 128 / nombre de choix ; au-dela le DMD la COUPE ; sanitize_community_theme() retire aussi les lignes dont une reponse serait coupee (meme verdict que le bot Discord, ttfit.py, verifie sur 450 lignes reelles). Mise en page du QCM : firmware 4.03 (ESP32) / demon Pi 3.79.
 # v91 - 2026-11-05 - safe-modify - THEMES DE LA COMMUNAUTE (fenetre du Mode 15, officiels + communaute) : QUOTES_COMMUNITY_RAW_BASE, fetch_community_manifest() (manifeste au schema du paquet officiel + champ author ; repli CONTRIBUTORS.md), validate_community_theme() (contenu de tiers : taille, UTF-8, lignes <= 239 + 79), community_theme_states() / install_community_themes() (SD, index _pack_community.json) et Wi-Fi : quotes_wifi_target() (Pi >= 3.58, ESP32 >= 2.83), quotes_wifi_list/get/send_theme() (POST /upload?kind=quote&lang=&dir=, relecture /quotes-get et comparaison), community_wifi_states(), install_community_themes_wifi() (sauvegarde du theme remplace, un envoi a la fois, 3 essais ESP32 sur « heap critique », limite de 24 themes) ; fetch_quotes_manifest / quotes_theme_states / install_quote_themes acceptent base_url / index_name / validate (officiel inchange) ; check_for_updates() renvoie community_latest. Test : test_community_quotes_core.py. Non publie. AJOUTS du 06/11 (build 14891) : (1) sanitize_community_theme() : une question de quiz de plus de 3 lignes d'ecran (quiz_question_lines(), avances TomThumb, meme coupe que decoWrapTT du firmware) est RETIREE au lieu de refuser le theme (le QCM ne s'afficherait pas) ; COMMUNITY_DROPPED ; (2) with_author_header() : ligne « # auteur: <pseudo> » en tete du theme installe (SD et Wi-Fi), lue par la liste du web config ; (3) trace cote PC de ce qui a ete ECRIT (_inst_put/_inst_matches, ~/RecalBoxDMD_backups/quotes/_installed.json) : un theme transforme n'est plus « a mettre a jour » indefiniment ; (4) dmd_transfer_pause()/dmd_transfer_resume() : ESP32 en pause pendant l'envoi Wi-Fi, repris a la fin (finally) ; Raspberry Pi non concerne.
 # v90 - 2026-11-02 - safe-modify - FILIGRANE INVISIBLE « DGC » dans les visuels raw565 / raw565pack ecrits par la boite a outils (dgc_mark.py, meme fichier que DMD GIF Creator et le bot Discord) : _rgb_to_raw565_marked() = seul point d'ecriture (4 sites : image seule, pack, extraction, variantes) ; bit de poids faible du vert des pixels « porteurs » (jamais un noir), +-4/255, idempotent ; un echec du marquage ne bloque jamais la conversion. Egalement dans localization_compose.py et theme_logos.py (logos de themes / localises). Le bot Discord reagit aux fichiers marques.
 # v89 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : season_* (regles de /playlists/seasons.ini : lecture, ecriture, chevauchements 0/1/2 identiques a playlist_seasons.h -- test_season_crosscheck.py --, envoi et lecture Wi-Fi POST/GET /season-rules). Utilise par RecalBoxDMD_GUI v146.
@@ -4871,11 +4872,39 @@ def sanitize_community_theme(data: bytes, kind: str = "") -> tuple:
         s_ = line.strip()
         if s_ and not s_.startswith("#"):
             head, _, tail = s_.partition(" | ")
-            if tail.count(" | ") == 1 and quiz_question_lines(head) > 3:
-                dropped.append(head)
-                continue
+            if tail.count(" | ") == 1:
+                _ch = [x.strip() for x in tail.rsplit(" | ", 1)[0].split(" / ")]
+                if quiz_question_lines(head) > 3 or quiz_truncated_answers(_ch):
+                    dropped.append(head)      # question de plus de 3 lignes OU reponse qui serait coupee (> 2 lignes)
+                    continue
         keep.append(line)
     return ("\n".join(keep)).encode("utf-8"), dropped
+
+
+def _tt_width(t: str) -> int:
+    return sum(4 if ord(c) < 0x20 or ord(c) > 0x7E else _TOMTHUMB_ADV[ord(c) - 0x20] for c in t)
+
+
+def quiz_truncated_answers(choices) -> list:
+    """Reponses d'un QCM que le DMD COUPERAIT (mise en page fixe, firmware >= 4.03) : une reponse tient sur 1 ligne (<= zw-2 px) ou sur 2 lignes ;
+    la derniere sur 2 lignes est plus etroite de 8 px (chiffre du decompte) ; au-dela de 2 lignes elle est coupee. zw = 128 / nombre de choix."""
+    import unicodedata
+    nc = len(choices)
+    zw = 128 // max(1, nc)
+    out = []
+    for k, c in enumerate(choices):
+        t = "".join(ch for ch in unicodedata.normalize("NFKD", c.strip()) if not unicodedata.combining(ch)).replace("\u2019", "'").upper()
+        if _tt_width(t) <= zw - 2:
+            continue
+        # memes coupes que quiz_question_lines (decoWrapTT) mais avec la largeur de la zone
+        def lines(maxpx):
+            return quiz_question_lines(t, maxpx)
+        n = lines(zw - 10 if k == nc - 1 else zw - 2)
+        if n > 2 and k == nc - 1:
+            n = lines(zw - 2)
+        if not (1 <= n <= 2):
+            out.append(c.strip())
+    return out
 
 
 def validate_community_theme(data: bytes, kind: str = ""):
