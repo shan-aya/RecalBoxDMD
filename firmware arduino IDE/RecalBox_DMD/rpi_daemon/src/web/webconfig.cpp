@@ -19,6 +19,7 @@
 #include "netutil.h"
 #include "wifimanager.h"
 #include "button.h"
+#include "clock.h"
 #include "i18n.h"
 
 namespace {
@@ -367,8 +368,13 @@ WebReply WebConfig::load() {
   add("uptime_s", std::to_string((unsigned long)(nowMs() / 1000UL)));
   add("recalbox_target", std::to_string(clampi(cfg_.getInt("recalbox_target", 0), 0, 4)));
   add("clock_enabled", b01(d.mode[0] != 0));
-  add("clock_theme", std::to_string(cfg_.getInt("clock_theme", -1)));
-  add("clock_themes_mask", std::to_string(cfg_.getInt("clock_themes_mask", 0x7FFF)));
+  {
+    int th = -1, mk = 0x1FF, ns = 0;   // v404 : valeurs migrees vers les 9 themes si la config est ancienne
+    Clock::readCfg(cfg_, th, mk, ns);
+    add("clock_theme", std::to_string(th));
+    add("clock_themes_mask", std::to_string(mk));
+    add("clock_neon_style", std::to_string(ns));
+  }
   {
     const int32_t nc = hexColor(s("clock_color"));
     const unsigned v = nc >= 0 ? (unsigned)nc : 0xFF2878u;  // rose du theme Neon par defaut
@@ -593,10 +599,18 @@ WebReply WebConfig::save(const WebRequest &r) {
   }
 
   // horloge
-  if (has("clock_theme")) kv["CLOCK_THEME"] = std::to_string(toInt(arg("clock_theme")));
+  if (has("clock_theme")) {   // v404 : CLOCK_SCHEMA=2 ecrit avec le theme, le masque et le style (numerotation compacte)
+    const int th = toInt(arg("clock_theme"));
+    kv["CLOCK_SCHEMA"] = "2";
+    kv["CLOCK_THEME"] = std::to_string((th >= -1 && th <= 8) ? th : -1);
+  }
   if (has("clock_themes_mask")) {
     const int m = toInt(arg("clock_themes_mask"));
-    kv["CLOCK_THEMES_MASK"] = std::to_string((m > 0 && m <= 0x7FFF) ? m : 0x7FFF);
+    kv["CLOCK_THEMES_MASK"] = std::to_string((m > 0 && m <= 0x1FF) ? m : 0x1FF);
+  }
+  if (has("clock_neon_style")) {
+    const int ns = toInt(arg("clock_neon_style"));
+    kv["CLOCK_NEON_STYLE"] = std::to_string((ns >= 0 && ns <= 3) ? ns : 0);
   }
   if (has("clock_neon_color_enabled") || has("clock_neon_color")) {
     int32_t cur = hexColor(cfg_.get("clock_color"));

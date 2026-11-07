@@ -213,7 +213,8 @@ void Engine::abortDeco() {
 void Engine::startClockPreview(const std::string &arg) {  // « clock_preview <0..14> » : session d'horloge forcee (test)
   modeAfterDeco_ = Mode::BLACK;
   decoQueue_.clear();
-  clock_.begin(nowMs(), arg.empty() ? -1 : std::atoi(arg.c_str()));
+  const size_t colon = arg.find(':');   // v404 : « <theme>:<style> » = theme Neon dans un de ses 4 styles (apercu)
+  clock_.begin(nowMs(), arg.empty() ? -1 : std::atoi(arg.c_str()), colon == std::string::npos ? -1 : std::atoi(arg.c_str() + colon + 1));
   mode_ = Mode::CLOCK;
 }
 

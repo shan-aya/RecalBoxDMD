@@ -1,3 +1,4 @@
+// v404 - 2026-11-07 - safe-modify - HORLOGES ALLEGEES, 15 -> 9 THEMES (branche dev/sports-widget, TEST) : Super Mario et Level 1-1 supprimes (sprites + themes, ~775 lignes de clock_themes.h) ; Matrix / Fire / Rainbow fusionnes dans le theme Neon (reglage clockNeonStyle, cle config.ini CLOCK_NEON_STYLE, apercu web « 4:<style> ») ; Lava retiree des horloges (reste un fond du widget Ambiance : branche kind==4 de decoClockAmbient supprimee) ; numerotation compacte 0 Tetris, 1 Pac-Man, 2 Invaders, 3 Pong, 4 Neon, 5 Plasma, 6 Vie, 7 Etoiles, 8 Pluie (CLOCK_THEME_TOTAL = RETRO_THEME_COUNT + 4 = 9, masque 0x1FF) ; MIGRATION de l'ancien config.ini (sans CLOCK_SCHEMA=2) : table old->new pour CLOCK_THEME et CLOCK_THEMES_MASK, theme supprime -> aleatoire. web_config.h v111. FW_VERSION_NUM 403 -> 404. Test.
 // v403 - 2026-11-07 - safe-modify - QUIZ (QCM), MISE EN PAGE FIXE (retour utilisateur : avec une question de 3 lignes les reponses a 2 lignes etaient toutes tronquees ; rendu simule sur images avec la vraie police avant codage) : la barre de decompte (2 px, lignes 18-19) ne bouge plus quelle que soit la longueur de la question ; la question est centree au-dessus (lignes 0-17), les reponses centrees en dessous (lignes 20-31) ; une reponse trop longue passe sur 2 LIGNES meme sous une question de 3 lignes (avant : seulement sous 1-2 lignes) ; le chiffre du decompte est aligne sur la barre (x 122, lignes 16-20 ; 17-21 si la 3e ligne de la question le touche) ; la QUESTION s'affiche en dore (couleur « question » du fond, comme le repli) au lieu de blanc (demande utilisateur : moins fatigant a lire) ; le soulignement de la bonne reponse n'est trace que s'il tient sur la dalle (jamais sous une reponse sur 2 lignes : couleur + clignotement). Une reponse qui exigerait 3 lignes reste tronquee (a verifier cote bot / boite a outils). FW_VERSION_NUM 402 -> 403 (demon Raspberry Pi 3.79). Test.
 // v402 - 2026-11-06 - safe-modify - WEB CONFIG, LISTE DES THEMES DE CITATIONS : GET /quotes-list renvoie en plus « l » (nombre d'entrees = lignes ni vides ni « # ») et « a » (auteur d'un theme communautaire, lu sur la 1re ligne non vide « # auteur: X » / « # author: » / « # autor: »), quoteScan() en flux (tampon de 128 octets : la pile de loopTask est comptee) ; les pages Widgets (cases a cocher) et Citations affichent « nom (12 entrees) · par Pseudo » (FR/EN/ES) : un theme officiel n'a pas d'auteur, c'est ce qui le distingue d'un theme de la communaute. Aucun changement d'affichage des citations (les lignes « # » sont deja ignorees). Valide sur DMD2 : envoi Wi-Fi d'un theme avec en-tete, l=7, a=Jamyz, theme supprime ensuite. FW_VERSION_NUM 401 -> 402 (demon Raspberry Pi 3.78).
 // v401 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES, etape 1 (branche dev/seasonal-playlist, TEST sur DMD1) : playlist_seasons.h (regles annuelles recurrentes fete/plage libre, exclusive ou mixee, chevauchements) + lecture de /playlists/seasons.ini au demarrage (seasonChoosePlaylist) : une regle EXCLUSIVE active a la date (config.ini fake_date= puis last_date=) remplace la playlist par defaut pour CE demarrage ; playlistName (enregistre dans config.ini) n'est jamais modifie, seuls playlistSourcePath/Cache/Sig/Idx et le libelle (getPlaylistLabel) suivent g_seasonPlaylist. Routes GET/POST /season-rules (web_config.h : lecture, ecriture avec refus 400 ligne invalide / 409 chevauchement entre deux exclusives). BUG REEL corrige trouve par l'essai sur DMD1 : la reecriture COMPLETE de config.ini par /save (web_config.h) n'emettait pas last_date= ; apres « Enreg. & Redemarrer » le demarrage suivant n'avait donc AUCUNE date avant la synchro NTP (playlist saisonniere ET animation de boot saisonniere ignorees) ; last_date est maintenant reecrit. ECRAN DE PLAYLIST (retour utilisateur : « RpiTeaM eLLuiGi... » tronque, le « +ALL » invisible) : playlist saisonniere active = 3 lignes de 21 caracteres (mixte : nom par defaut / « +ALL » orange / nombre de GIF ; exclusive : « SAISON » / nom / nombre de GIF), au lieu de 2 lignes tronquees a 18. Pas encore : regles mixees, bascule a minuit sans redemarrage, page web, toolkit, Pi. FW_VERSION_NUM 400 -> 401.
@@ -4165,7 +4166,7 @@ typedef uint8_t BitOrder; // Workaround: Adafruit_BusIO attend BitOrder (AVR) ma
 #include "mini_inflate.h"         // v217 -- inflateur zlib minimal (mode Pinball sans reboot)
 #include "clock_themes.h"
 #include "widget_bg_data.h"   // v326 -- fonds d'image des widgets embarques (ecrits sur la SD si absents)
-#define CLOCK_THEME_TOTAL (RETRO_THEME_COUNT + 5)   // v292 -- 10 themes generes + 4 themes d'horloge ambiants (voir decoClockAmbient())
+#define CLOCK_THEME_TOTAL (RETRO_THEME_COUNT + 4)   // v404 -- 5 themes retro (Tetris, Pac-Man, Invaders, Pong, Neon a style reglable) + 4 ambiants Plasma/Life/Stars/Rain (voir decoClockAmbient())
 #include <lwip/sockets.h> // v139 -- select()/send() bas niveau pour mqttSubscribeFast()
 #include <errno.h> // v139 -- EAGAIN/EWOULDBLOCK
 
@@ -5549,7 +5550,9 @@ int    btnActVLong  = 6;        // 6 = ecran info
 int    btnLongMs    = 1500;
 int    btnVLongMs   = 10000;
 uint8_t g_btnClockNow = 0;      // v269 -- 1 = sequence widgets maintenant, 2 = horloge seule forcee ; consommee dans loop() avant le switch(currentMode)
-int    clockThemeMask     = 0x7FFF;   // v262 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 0x3FF = tous ; 0 / hors plage = tous)
+int    clockThemeMask     = 0x1FF;    // v404 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 9 themes : 0x1FF = tous ; 0 / hors plage = tous)
+int    clockNeonStyle     = 0;        // v404 -- CLOCK_NEON_STYLE : 0 Neon, 1 Matrix, 2 Fire, 3 Rainbow (fusion des 4 themes d'horloge)
+bool   clockCfgV2         = false;    // v404 -- CLOCK_SCHEMA=2 lu : ids de themes compacts (sinon ancienne numerotation 0..14 a migrer)
 int    clockIntervalGifs  = 10;      // CLOCK_INTERVAL - nb GIFs entre chaque horloge
 int    clockIntervalMin   = 0;       // CLOCK_INTERVAL_MIN (0=desactive, utilise GIFs)
 int    clockDuration      = 60;      // CLOCK_DURATION - secondes d'affichage (v352 : defaut 60 s = widget horloge ; 8 avant)
@@ -9837,7 +9840,11 @@ void processPendingMqttCommand()
     currentMode=MODE_BLACK; display->clearScreen();
     g_clockPreviewShown = true;   // v241
     Serial.println("[CLOCK] preview theme=" + cmd.arg);
-    showClock(previewTheme); // bloquant, sans limite de duree -- voir showClock()
+    // v404 : « <theme>:<style> » = apercu du theme Neon dans un de ses 4 styles ; valeur temporaire, jamais gardee
+    { const int oldNeonStyle = clockNeonStyle; const int pc = cmd.arg.indexOf(':');
+      if (pc > 0) { const int ps = cmd.arg.substring(pc + 1).toInt(); if (ps >= 0 && ps <= 3) clockNeonStyle = ps; }
+      showClock(previewTheme); // bloquant, sans limite de duree -- voir showClock()
+      clockNeonStyle = oldNeonStyle; }
     break;
   }
 
@@ -12065,7 +12072,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 403
+#define FW_VERSION_NUM 404
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -12681,7 +12688,7 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
   uint8_t *st = s_amb.clk.state;
   uint16_t *pal = (uint16_t *)st;
   AmbRain *rn = (AmbRain *)st; AmbStar *stars = (AmbStar *)st; uint8_t (*life)[512] = (uint8_t (*)[512])st;
-  static int lifeCur = 0; static unsigned long lavaT0 = 0;
+  static int lifeCur = 0;
   static uint16_t lifeCol = 0, rainHead = 0, rainMid = 0, rainTail = 0, lastVer = 0xFFFF; static uint8_t aR = 255, aG = 255, aB = 255;   // v294 : couleurs de l'animation en cours
   const bool fresh = (ms < lastMs) || (kind != lastKind);
   const bool timeChanged = (h != lastHour) || (m != lastMin);
@@ -12702,8 +12709,7 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
     rainMid  = display->color565(aR, aG, aB);
     rainTail = display->color565(aR * 55 / 100, aG * 55 / 100, aB * 55 / 100);
     if (kind == 0) decoPlasmaPalette(pal, ac);
-    if (kind == 4) { LavaSt *LL = (LavaSt *)st; LL->wax[0] = aR; LL->wax[1] = aG; LL->wax[2] = aB; lavaOilFromWax(LL->wax, LL->oil); }   // v300 : couleur d'animation = cire, huile = complementaire sombre
-  };
+  };   // v404 : Lava retire des horloges (reste un fond du widget Ambiance)
   auto repaint = [&]() {   // fond complet + chiffres (au demarrage et a chaque minute)
     for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) {
       uint16_t c = 0; if (kind == 1 && lget(lifeCur, x, y)) c = lifeCol;
@@ -12718,7 +12724,6 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
     if (kind == 0) decoPlasmaInit(pal);
     else if (kind == 1) { lifeCur = 0; memset(life[0], 0, 512); for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (random(0, 100) < 28) lput(0, x, y, 1); }
     else if (kind == 2) { for (int i = 0; i < 48; i++) { stars[i].x = random(-640, 640) / 10.0f; stars[i].y = random(-160, 160) / 10.0f; stars[i].z = random(30, 100) / 10.0f; stars[i].px = -1; stars[i].py = -1; } }
-    else if (kind == 4) { static const uint8_t o0[3] = {40, 10, 80}, w0[3] = {255, 110, 0}; lavaInit((LavaSt *)st, o0, w0); lavaT0 = ms; }
     else { for (int x = 0; x < 128; x++) { rn->head[x] = -(int)random(0, 40); rn->len[x] = (uint8_t)random(6, 14); rn->spd[x] = (uint8_t)random(1, 3); } }
     style();
     repaint();
@@ -12754,12 +12759,6 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
       int b = (int)(255.0f * (1.0f - s.z / 10.0f)); if (b < 40) b = 40;
       clkPx(px, py, display->color565(aR * b / 255, aG * b / 255, aB * b / 255)); s.px = (int16_t)px; s.py = (int16_t)py;
     }
-  } else if (kind == 4) {   // lava lamp : toute l'image est reecrite a chaque image (un seul ecriture par pixel) ; temperature : 15 % -> 100 % en 40 s
-    if (ms - lastStep < 33) return; lastStep = ms;
-    LavaSt *LL = (LavaSt *)st; const float t = (ms - lavaT0) / 1000.0f, tg = (t < 6.0f) ? 0.0f : ((t - 6.0f) > 40.0f ? 1.0f : (t - 6.0f) / 40.0f);
-    lavaStep(LL, tg, t); lavaBuild(LL, tg, t);
-    uint8_t lv[128];
-    for (int y = 0; y < 32; y++) { lavaRow(y, lv); for (int x = 0; x < 128; x++) clkPx(x, y, lavaColor(LL, x, y, lv[x])); }
   } else {   // pluie : traînees vertes derriere les chiffres
     if (ms - lastStep < 45) return; lastStep = ms; static unsigned tick = 0; tick++;
     for (int x = 0; x < 128; x++) {
@@ -12777,7 +12776,8 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
 
 static const char *clockThemeName(int i)
 {
-  static const char *extra[5] = {"Plasma", "Life", "Stars", "Rain", "Lava"};
+  static const char *extra[4] = {"Plasma", "Life", "Stars", "Rain"};
+  if (i == 4) return neonStyleNames[(clockNeonStyle >= 0 && clockNeonStyle <= 3) ? clockNeonStyle : 0];   // v404 : le theme 4 porte le nom de son style
   return (i < RETRO_THEME_COUNT) ? retroThemeNames[i] : extra[i - RETRO_THEME_COUNT];
 }
 static void clockDrawTheme(int theme, int h, int m, int s, unsigned long ms)
@@ -13191,8 +13191,22 @@ void setup()
         // v104 -- parsing SCORE_ENABLED/SCORE_INTERVAL_SEC/SCORE_DURATION/
         // GAME_INFO_ENABLED/ACHIEVEMENT_ENABLED/GAME_INFO_EVERY_N retire
         // (hi-score port supprime, test empirique rc=-4).
-else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<CLOCK_THEME_TOTAL)clockTheme=s;}
-else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s==0x3FFF)s=0x7FFF;if(s>0&&s<=0x7FFF)clockThemeMask=s;}   // v300 : 15 themes ; l'ancien « tous » (0x3FFF) devient « tous »   // v262
+else if(line.startsWith("CLOCK_SCHEMA=")){clockCfgV2=(line.substring(line.indexOf('=')+1).toInt()>=2);}   // v404 : ecrit avant CLOCK_THEME par la sauvegarde
+else if(line.startsWith("CLOCK_NEON_STYLE=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=0&&s<=3)clockNeonStyle=s;}
+else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();
+  if(!clockCfgV2&&s>=0){   // v404 : migration de l'ancienne numerotation (0 Mario,1 Tetris,2 Pac-Man,3 Invaders,4 Pong,5 Neon,6 Matrix,7 Fire,8 Rainbow,9 Level 1-1,10 Plasma,11 Life,12 Stars,13 Rain,14 Lava)
+    static const int8_t MAP[15]={-1,0,1,2,3,4,4,4,4,-1,5,6,7,8,-1};
+    if(s>=5&&s<=8)clockNeonStyle=s-5;
+    s=(s<15)?MAP[s]:-1;   // theme supprime -> aleatoire
+  }
+  if(s>=-1&&s<CLOCK_THEME_TOTAL)clockTheme=s;}
+else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();
+  if(!clockCfgV2){   // v404 : migration du masque (bit i = ancien theme i) vers les 9 themes compacts
+    static const int8_t MAP[15]={-1,0,1,2,3,4,4,4,4,-1,5,6,7,8,-1};
+    int nm=0; for(int i=0;i<15;i++) if((s>>i)&1 && MAP[i]>=0) nm|=(1<<MAP[i]);
+    s=nm;
+  }
+  if(s>0&&s<=0x1FF)clockThemeMask=s;}   // masque nul / hors plage : on garde « tous »
         // v268 -- decor : options de sequence
         else if(line.startsWith("DECO_AMBC_") && line.length() > 12 && line[11] == '_'){ const int n = line[10] - '0'; String v = line.substring(line.indexOf('=') + 1); v.trim(); if (n >= 1 && n <= 8) decoAmbCol[n][(line[12] == 'b') ? 1 : 0] = hexColor(v); }   // v311
         else if(line.startsWith("DECO_LAVA_OIL=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoAmbCol[8][0]=hexColor(v); }   // v300
