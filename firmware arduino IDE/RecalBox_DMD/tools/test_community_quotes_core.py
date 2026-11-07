@@ -148,3 +148,29 @@ except RuntimeError:
 assert _calls == ["core"], _calls                        # Raspberry Pi : ni pause ni reprise
 T.dmd_transfer_pause, T.dmd_transfer_resume, T._install_community_themes_wifi_core = _orig_pause, _orig_resume, _orig_core
 print("OK : pause avant, reprise apres (meme sur erreur)")
+
+# ---- QCM : reponse qui serait coupee (> 2 lignes) -> la ligne est retiree ; meme verdict que le bot Discord (ttfit.py) sur de vrais fichiers
+assert T.quiz_truncated_answers(["COLLECTER DES PIECES", "FINIR UNE COURSE", "ETRE LE DERNIER EN VIE"]) == ["ETRE LE DERNIER EN VIE"]
+assert T.quiz_truncated_answers(["Crash Bandicoot", "Super Mario Bros.", "Sonic the Hedgehog"]) == []      # 2 lignes chacune : tient
+assert T.quiz_truncated_answers(["Game Boy", "Nintendo 64", "NES"]) == []
+_okq = "Quel MMORPG se deroule dans l'univers de Warcraft ? | WOW / LOL / DOTA | 1\n"
+_badq = "Dans Fortnite, quel est l'objectif principal du mode Battle Royale ? | COLLECTER DES PIECES / FINIR UNE COURSE / ETRE LE DERNIER EN VIE | 3\n"
+out2, dropped2 = T.sanitize_community_theme((_okq + _badq + _okq).encode(), "quiz")
+assert len(dropped2) == 1 and b"Fortnite" not in out2 and out2.count(b"Warcraft") == 2, dropped2
+import importlib.util, glob
+_sp = importlib.util.spec_from_file_location("ttfit_bot", r"F:\RETROBOXLED_discord\ttfit.py")
+if os.path.exists(_sp.origin):
+    _bot = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_bot)
+    _n = _diff = 0
+    for f in glob.glob(r"F:\RETROBOXLED_quiz\fr\quiz-jeux-video.txt*"):
+        for l in open(f, encoding="utf-8").read().splitlines():
+            parts = [x.strip() for x in l.split(" | ")]
+            if len(parts) == 3 and not l.startswith("#"):
+                ch = [c.strip() for c in parts[1].split(" / ")]
+                _n += 1
+                if T.quiz_truncated_answers(ch) != _bot.truncated_answers(ch) or (T.quiz_question_lines(parts[0]) != _bot.qcm_lines(parts[0])):
+                    _diff += 1
+    assert _n > 100 and _diff == 0, (_n, _diff)
+    print(f"OK : reponses coupees ; toolkit == bot sur {_n} lignes reelles")
+else:
+    print("OK : reponses coupees (bot absent : comparaison sautee)")

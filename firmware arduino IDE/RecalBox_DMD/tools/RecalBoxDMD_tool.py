@@ -4871,11 +4871,39 @@ def sanitize_community_theme(data: bytes, kind: str = "") -> tuple:
         s_ = line.strip()
         if s_ and not s_.startswith("#"):
             head, _, tail = s_.partition(" | ")
-            if tail.count(" | ") == 1 and quiz_question_lines(head) > 3:
-                dropped.append(head)
-                continue
+            if tail.count(" | ") == 1:
+                _ch = [x.strip() for x in tail.rsplit(" | ", 1)[0].split(" / ")]
+                if quiz_question_lines(head) > 3 or quiz_truncated_answers(_ch):
+                    dropped.append(head)      # question de plus de 3 lignes OU reponse qui serait coupee (> 2 lignes)
+                    continue
         keep.append(line)
     return ("\n".join(keep)).encode("utf-8"), dropped
+
+
+def _tt_width(t: str) -> int:
+    return sum(4 if ord(c) < 0x20 or ord(c) > 0x7E else _TOMTHUMB_ADV[ord(c) - 0x20] for c in t)
+
+
+def quiz_truncated_answers(choices) -> list:
+    """Reponses d'un QCM que le DMD COUPERAIT (mise en page fixe, firmware >= 4.03) : une reponse tient sur 1 ligne (<= zw-2 px) ou sur 2 lignes ;
+    la derniere sur 2 lignes est plus etroite de 8 px (chiffre du decompte) ; au-dela de 2 lignes elle est coupee. zw = 128 / nombre de choix."""
+    import unicodedata
+    nc = len(choices)
+    zw = 128 // max(1, nc)
+    out = []
+    for k, c in enumerate(choices):
+        t = "".join(ch for ch in unicodedata.normalize("NFKD", c.strip()) if not unicodedata.combining(ch)).replace("\u2019", "'").upper()
+        if _tt_width(t) <= zw - 2:
+            continue
+        # memes coupes que quiz_question_lines (decoWrapTT) mais avec la largeur de la zone
+        def lines(maxpx):
+            return quiz_question_lines(t, maxpx)
+        n = lines(zw - 10 if k == nc - 1 else zw - 2)
+        if n > 2 and k == nc - 1:
+            n = lines(zw - 2)
+        if not (1 <= n <= 2):
+            out.append(c.strip())
+    return out
 
 
 def validate_community_theme(data: bytes, kind: str = ""):
