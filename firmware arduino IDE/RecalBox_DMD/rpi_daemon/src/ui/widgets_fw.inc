@@ -1482,7 +1482,7 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
   // chiffre du decompte : ligne de base 21 (lignes 16-20, centre sur la barre) ; 1 px plus bas (22) si la 3e ligne de la question va jusqu'a lui (fin de ligne >= colonne 120 : 4 questions sur 63 du quiz de test)
   int dBase = 21;
   if (nql == 3 && (128 + qw[2]) / 2 >= 120) dBase = 22;
-  for (int i = 0; i < nql; i++) decoQText((128 - qw[i]) / 2, topQ + 5 + i * 6, white, ql[i]);
+  for (int i = 0; i < nql; i++) decoQText((128 - qw[i]) / 2, topQ + 5 + i * 6, g_qCq, ql[i]);   // v403 : question en couleur « question » du fond (dore par defaut, comme l'affichage de repli) au lieu de blanc : moins fatigant a lire
   // v340 -- une reponse trop longue passe sur 2 LIGNES (si la question tient sur 2 lignes au plus : sinon pas la place) au lieu d'etre tronquee ; plus de place nulle part = tronquee comme avant
   auto drawCh = [&](int k, uint16_t col) { for (int l = 0; l < an[k]; l++) decoQText(k * zw + (zw - aw[k][l]) / 2, ay[k] + 5 + l * 6, col, al[k][l]); };
   for (int k = 0; k < nc; k++) {
