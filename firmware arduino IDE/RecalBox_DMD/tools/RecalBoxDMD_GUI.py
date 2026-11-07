@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v148
+# Version actuelle : v149
 #
+# v149 - 2026-11-07 - safe-modify - QUIZ : une question de quiz dont une REPONSE serait coupee par le DMD (plus de 2 lignes en mise en page fixe, firmware >= 4.03 / Pi >= 3.79) est retiree a l'installation, comme une question de plus de 3 lignes ; le compte rendu (mode21_res_dropped) le precise en FR/EN/ES. Aucun autre changement d'interface. TOOLKIT_RELEASE_VERSION 14891 -> 14992.
 # v148 - 2026-11-05 - safe-modify - MODE 15 etendu aux themes de la COMMUNAUTE (themes proposes sur le Discord, valides par l'equipe, publies par le bot sur GitHub dans carte SD/widgets/quotes_community/) : _open_quotes_window(community="only"|"both") -- liste a cocher avec NOMBRE D'ENTREES + AUTEUR, destination carte SD ou Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83 un theme a la fois, relu apres envoi), limite de 24 themes par langue annoncee avant ecriture ; la MEME fenetre sert le Mode 1 ; avis au lancement (revision du manifeste communautaire, pref quotes_comm_rev_seen) ; textes fr/en/es. Test : test_community_quotes_gui.py. Non publie. AJOUTS du 06/11 (build 14891) : (1) Mode 21 FUSIONNE dans le Mode 15 : une seule fenetre, sections « officiels » / « communaute », destination carte SD ou Wi-Fi (Pi ; ESP32 un theme a la fois) ; (2) la fenetre n'apparait qu'une fois la liste chargee (cachee pendant le chargement, filet 15 s) et une seule fenetre Citations existe (2e declenchement = la 1re revient au premier plan) ; (3) compte rendu : questions de quiz retirees (mode21_res_dropped) ; (4) l'ESP32 est mis en PAUSE (mode web config) avant l'envoi Wi-Fi et REPRIS a la fin, jamais le Raspberry Pi. TOOLKIT_RELEASE_VERSION 14790 -> 14891.
 # v147 - 2026-11-02 - safe-modify - LIEN DISCORD en pied de fenetre : etiquette « Rejoindre le Discord » (FR/EN/ES, ouvre discord.gg/CYAyGJSvp4) placee a gauche du lien cafe (_place_discord_link, rappele au changement de langue). Aucun autre changement. Non publie.
 # v146 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : onglet Playlist, bouton « Playlists saisonnières... » (fenetre _on_playlist_seasons_clicked) : periodes annuelles recurrentes (fete du calendrier de boot ou dates libres) -> playlist, mode exclusive / mixee, alerte de chevauchement (bloquante entre deux exclusives), enregistrement sur la carte SD et/ou envoi au DMD par Wi-Fi (POST /season-rules), lecture depuis le DMD ; FR/EN/ES. Logique : RecalBoxDMD_tool.season_* (v89).
@@ -1446,7 +1447,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "14891"
+TOOLKIT_RELEASE_VERSION = "14992"
 CUSTOM_LOGOS_TAB = False   # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
