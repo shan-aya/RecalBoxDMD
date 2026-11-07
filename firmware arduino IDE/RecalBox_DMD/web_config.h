@@ -3,8 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v111
+// Version actuelle : v112
 //
+// v112 — 2026-11-07 — safe-modify — Widget Scores en direct (id 11) : DECO_MAX/DECO_ITEM_COUNT 12, nouvelle page /config/sports (competitions ESPN a cocher 3 max, equipes favorites 4 max avec liste proposee chargee par le NAVIGATEUR en HTTPS, prochains matchs), /load /save sports_leagues / sports_teams / sports_next, config.ini WIDGET_SPORTS_*, ligne « Scores en direct » + bouton « Equipes » dans la page Widgets (FR/EN/ES) (firmware v405).
 // v111 — 2026-11-07 — safe-modify — Page Horloge : 9 themes (Mario, Level 1-1 et Lava retires ; Matrix/Fire/Rainbow = styles du theme Neon via le nouveau selecteur clock_neon_style), masque 9 bits (511), cle CLOCK_SCHEMA=2 ecrite avant CLOCK_THEME, /load clock_neon_style, /save valide clock_theme (-1..8) et clock_neon_style (0..3), page Couleurs : 5 lignes (Neon, Plasma, Vie, Etoiles, Pluie) ; apercu « theme=4:<style> » (firmware v404).
 // v110 — 2026-10-27 — safe-modify — Section « Theme Recalbox » : « Logos reels des consoles » (feat_reels_mode : desactive / tous les themes / seulement les themes coches) + liste a cocher construite a partir des themes installes sur la SD (GET /reels_installed) et des themes deja annonces par la Recalbox (reels_seen), case « Cocher automatiquement les nouveaux themes » (reels_auto_new), aide FR/EN/ES. /load, /save (liste assainie, effet immediat), config.ini (feat_reels_mode, reels_auto_new, reels_themes, reels_seen) et brouillon de page. Firmware v398.
 // v109 — 2026-10-13 — safe-modify — Page Widgets : couleurs d'ambiance = pastilles + boutons AUTO (tirage lisible) / RAZ (couleurs d'origine) SOUS la liste des styles ; liste deroulante des themes de citations sous les boutons Apercu + Citations, a leur largeur (firmware v314).
@@ -1001,8 +1002,8 @@ extern int    clockNeonStyle;   // v404 : 0 Neon, 1 Matrix, 2 Fire, 3 Rainbow
 #define BTN_ACT_MAX 12
 extern bool   btnEnabled;
 // v85 -- decor : identifiants 0 = horloge, 1.. = widgets ; mode 0 off / 1 a la place de l'horloge / 2 en plus (RecalBox_DMD.ino, runDecoSequence())
-#define DECO_MAX 11
-#define DECO_ITEM_COUNT 11
+#define DECO_MAX 12
+#define DECO_ITEM_COUNT 12   // v405 : + widget Scores en direct (id 11)
 #define DECO_EV_COUNT 10    // v92 -- evenements du compte a rebours (5 jusqu'en v352 ; 10 depuis v353)
 extern uint8_t decoMode[DECO_MAX];
 extern uint8_t decoDur[DECO_MAX];
@@ -1018,6 +1019,29 @@ extern uint16_t g_clkColorVer;     // incremente a chaque changement en direct (
 static int32_t hexColor(const String &s) { if (s.length() != 7 || s[0] != '#') return -1; return (int32_t)(strtoul(s.c_str() + 1, NULL, 16) & 0xFFFFFF); }
 static String colorHex(int32_t c) { if (c < 0) return String(""); char b[8]; snprintf(b, sizeof(b), "#%06lX", (unsigned long)(c & 0xFFFFFF)); return String(b); }
 extern void decoStatsReset();   // v98 -- statistiques Recalbox (RecalBox_DMD.ino)
+extern String sportsLeagues;   // v405 -- widget Scores (id 11) : competitions ESPN « sport/ligue » separees par des virgules (3 max)
+extern String sportsTeams;     // v405 -- abreviations d'equipes favorites separees par des virgules (4 max), "" = tous les matchs
+extern bool   sportsNext;      // v405 -- afficher aussi les prochains matchs
+extern bool   g_sportsDirty;   // v405 -- reglages changes : le cache de scores est jete
+// v405 -- liste « a,b,c » nettoyee : upper=false -> chemins ESPN « sport/ligue » (minuscules, [a-z0-9/._-]) ; upper=true -> abreviations d'equipes (MAJUSCULES, [A-Z0-9], 5 car. max)
+static String sportsCleanList(const String &in, int maxItems, bool upper)
+{
+  String out; int start = 0, cnt = 0;
+  while (start <= (int)in.length() && cnt < maxItems) {
+    const int c = in.indexOf(',', start);
+    const String raw = (c < 0) ? in.substring(start) : in.substring(start, c);
+    String ok;
+    for (unsigned k = 0; k < raw.length() && ok.length() < (upper ? 5u : 40u); k++) {
+      char ch = raw[k];
+      if (upper) { if (ch >= 'a' && ch <= 'z') ch -= 32; if ((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) ok += ch; }
+      else { if (ch >= 'A' && ch <= 'Z') ch += 32; if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '/' || ch == '.' || ch == '_' || ch == '-') ok += ch; }
+    }
+    if (ok.length() >= 2 && (upper || ok.indexOf('/') > 0)) { if (out.length()) out += ","; out += ok; cnt++; }
+    if (c < 0) break;
+    start = c + 1;
+  }
+  return out;
+}
 extern String decoQuoteTheme;                       // v100/v104 -- themes de citations coches (liste separee par des virgules, "" = tous)
 extern int decoQuotesRestore(const String &lang);   // v100 -- copie les themes d'origine sur la SD
 // v100 -- nom de theme sur : minuscules, [a-z0-9_-], espaces -> '-', 24 caracteres max (sert de nom de fichier)
@@ -3430,11 +3454,11 @@ body{position:relative}
 <div id="msg" class="msg"></div>
 <script>
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'Le DMD joue une séquence à chaque déclenchement du cycle : un créneau principal (un seul élément parmi ceux réglés « à la place de »), puis les éléments réglés « en plus de ». L\'horloge est un widget comme les autres.',lbl_bg:'Fond',need_place:'Aucun lieu n\'est renseigné : l\'aperçu de la météo et de l\'éphéméride en a besoin. Choisir un lieu maintenant ?',draft_restored:'Sélections non enregistrées restaurées — pensez à enregistrer.',need_widget:'Fond « Widgets seuls » : sélectionnez au moins un widget (ou l\'horloge) avant d\'enregistrer — rien n\'a été enregistré.',rb_restart:'Playlist réactivée : redémarrage pour la charger…',no_pl:'Fond « Playlist de GIFs » activé, mais aucune playlist n\'est sélectionnée : choisissez-en une dans la page Playlist.',bg0:'Playlist de GIFs',bg1:'Widgets seuls (sans playlist)',hint_bg:'Widgets seuls : plus aucun GIF n\'est lu, les widgets s\'enchaînent en continu (le déclencheur est ignoré) et la playlist en cours est désélectionnée — elle est mémorisée et réactivée quand vous repassez à « Playlist de GIFs ». Les jeux, scores et alertes de la Recalbox restent prioritaires.',cont:'enchaînement continu, sans playlist',lbl_trig:'Déclencheur du cycle',tg0:'Nombre de GIFs',tg1:'Temps écoulé',lbl_every_gifs:'Tous les (GIFs)',lbl_every_min:'Toutes les (minutes)',cyc:'Cycle',every_gifs:'tous les {n} GIFs',every_min:'toutes les {n} min',inactive:'aucun élément actif : le cycle est arrêté',seq_main:'Créneau principal',seq_add:'Puis',clock:'Horloge',sec:'s',w0:'Horloge',w0d:'Thème, tirage aléatoire des thèmes, couleur Neon, fuseau horaire.',w1:'Date',w1d:'Jour, mois, numéro de semaine, jours fériés (français).',w2:'Éphéméride',w2d:'Lever et coucher du soleil, durée du jour, phase de la lune. Demande une position (bouton Lieu).',place_btn:'Lieu',w7:'Citations',w7d:'Une citation ou devinette par passage, en défilement vertical, tirée d\'un thème (fichier texte). La durée = nombre de citations affichées d\'affilée (1 par défaut). Thèmes : bouton Citations.',q_all:'Tous les thèmes',q_by:'par',q_ent:'entrées',quotes_btn:'Citations',q_hint:'Aucun thème coché = tous les thèmes. Plusieurs thèmes cochés : tirage au hasard entre eux.',q_n:'{n} thèmes',qn:'cit.',qdur:'Nombre de citations',defdur:'Durées par défaut',defdur_done:'Durées par défaut rétablies (pensez à enregistrer).',w8:'Recalbox : challenge',w8d:'Challenge en cours : jours restants, classement (top 3 et mouvements), votre rang et vos GG. Données envoyées par la Recalbox.',w9:'Recalbox : récompenses',w9d:'Récompenses à gagner dans le challenge en cours (icône, nom, condition).',w10:'Recalbox : santé',w10d:'Voyants température, alimentation, horloge, réseau, disque, mémoire et chiffres clés de la Recalbox.',w6:'Statistiques Recalbox',w6d:'Parties lancées aujourd\'hui et au total, jeu et système les plus joués (comptés par le DMD depuis son installation).',stats_reset:'Remettre à zéro',stats_confirm:'Effacer toutes les statistiques ?',stats_done:'Statistiques effacées',w3:'Compte à rebours',w3d:'Jours restants avant l\'événement le plus proche (bouton Événements).',w4:'Ambiance',w4d:'Animation décorative : plasma, pluie, étoiles, jeu de la vie, liquide ou sable (l\'aperçu utilise le style affiché).',ev_btn:'Événements',amb0:'Aléatoire',amb1:'Plasma',amb2:'Pluie',amb3:'Étoiles',amb4:'Vie',amb5:'Liquide',amb6:'Sable',amb7:'Sable 2 (strates)',amb8:'Lava lamp',lv_col:'Couleur',lv_col1:'Couleur 1',lv_col2:'Couleur 2',lv_oil:'Huile',lv_wax:'Cire',lv_auto:'Auto',w5:'Météo',w5d:'Température, mini/maxi et ciel (Open-Meteo, Internet requis). Position et nom : bouton Lieu.',m0:'Désactivé',m1:'À la place de',m2:'En plus de',dur:'Durée (s)',prev:'Aperçu',choose_clock:'Réglages horloge',lbl_main:'Créneau principal',mo0:'Aléatoire',mo1:'Dans l\'ordre (tourniquet)',hint_main:'Un seul élément par apparition du cycle, parmi ceux réglés « à la place de ».',lbl_add:'Éléments « en plus de »',am0:'Tous, dans l\'ordre',am1:'Aléatoire',hint_add:'En mode aléatoire : nombre d\'éléments affichés à chaque apparition, tirés parmi ceux réglés « en plus de ».',rr:'dans l\'ordre',rnd:'{n} au hasard parmi',load_err:'Impossible de charger la config'},
-en:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'The DMD plays a sequence each time the cycle fires: a main slot (a single item among those set « instead of »), then the items set « in addition to ». The clock is a widget like the others.',lbl_bg:'Background',need_place:'No place is set: the weather and ephemeris previews need one. Choose a place now?',draft_restored:'Unsaved selections restored — remember to save.',need_widget:'Background “Widgets only”: select at least one widget (or the clock) before saving — nothing was saved.',rb_restart:'Playlist reactivated: restarting to load it…',no_pl:'Background set to “GIF playlist”, but no playlist is selected: pick one on the Playlist page.',bg0:'GIF playlist',bg1:'Widgets only (no playlist)',hint_bg:'Widgets only: no GIF is played any more, widgets run back to back (the trigger is ignored) and the current playlist is deselected — it is remembered and reactivated when you switch back to “GIF playlist”. Recalbox games, scores and alerts still take priority.',cont:'continuous, no playlist',lbl_trig:'Cycle trigger',tg0:'Number of GIFs',tg1:'Elapsed time',lbl_every_gifs:'Every (GIFs)',lbl_every_min:'Every (minutes)',cyc:'Cycle',every_gifs:'every {n} GIFs',every_min:'every {n} min',inactive:'no active item: the cycle is stopped',seq_main:'Main slot',seq_add:'Then',clock:'Clock',sec:'s',w0:'Clock',w0d:'Theme, random theme draw, Neon color, time zone.',w1:'Date',w1d:'Day, month, week number, public holidays (French).',w2:'Ephemeris',w2d:'Sunrise and sunset, day length, moon phase. Needs a position (Place button).',place_btn:'Place',w7:'Quotes',w7d:'One quote or riddle per run, scrolling vertically, drawn from a theme (text file). The duration = number of quotes shown in a row (1 by default). Themes: Quotes button.',q_all:'All themes',q_by:'by',q_ent:'entries',quotes_btn:'Quotes',q_hint:'No theme ticked = all themes. Several ticked: random draw among them.',q_n:'{n} themes',qn:'quotes',qdur:'Number of quotes',defdur:'Default durations',defdur_done:'Default durations restored (remember to save).',w8:'Recalbox: challenge',w8d:'Current challenge: days left, leaderboard (top 3 and moves), your rank and GGs. Data sent by the Recalbox.',w9:'Recalbox: rewards',w9d:'Rewards to win in the current challenge (icon, name, condition).',w10:'Recalbox: health',w10d:'Temperature, power, clock, network, disk and memory lights plus key figures of the Recalbox.',w6:'Recalbox stats',w6d:'Games started today and in total, most played game and system (counted by the DMD since its installation).',stats_reset:'Reset',stats_confirm:'Erase all statistics?',stats_done:'Statistics erased',w3:'Countdown',w3d:'Days left before the nearest event (Events button).',w4:'Ambience',w4d:'Decorative animation: plasma, rain, stars, game of life, liquid or sand (the preview uses the displayed style).',ev_btn:'Events',amb0:'Random',amb1:'Plasma',amb2:'Rain',amb3:'Stars',amb4:'Life',amb5:'Liquid',amb6:'Sand',amb7:'Sand 2 (layers)',amb8:'Lava lamp',lv_col:'Color',lv_col1:'Color 1',lv_col2:'Color 2',lv_oil:'Oil',lv_wax:'Wax',lv_auto:'Auto',w5:'Weather',w5d:'Temperature, min/max and sky (Open-Meteo, Internet required). Position and name: Place button.',m0:'Disabled',m1:'Instead of',m2:'In addition to',dur:'Duration (s)',prev:'Preview',choose_clock:'Clock settings',lbl_main:'Main slot',mo0:'Random',mo1:'In order (round robin)',hint_main:'One item per cycle appearance, among those set « instead of ».',lbl_add:'« In addition to » items',am0:'All, in order',am1:'Random',hint_add:'In random mode: how many items are shown each time, drawn among those set « in addition to ».',rr:'in order',rnd:'{n} random among',load_err:'Unable to load config'},
-es:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'El DMD reproduce una secuencia cada vez que se activa el ciclo: un espacio principal (un solo elemento entre los marcados « en lugar de »), y después los marcados « además de ». El reloj es un widget como los demás.',lbl_bg:'Fondo',need_place:'No hay ningún lugar definido: la vista previa del tiempo y de las efemérides lo necesita. ¿Elegir un lugar ahora?',draft_restored:'Selecciones sin guardar restauradas — recuerde guardar.',need_widget:'Fondo « Solo widgets »: seleccione al menos un widget (o el reloj) antes de guardar — no se guardó nada.',rb_restart:'Lista reactivada: reiniciando para cargarla…',no_pl:'Fondo « Lista de GIFs » activado, pero no hay lista seleccionada: elija una en la página Lista.',bg0:'Lista de GIFs',bg1:'Solo widgets (sin lista)',hint_bg:'Solo widgets: ya no se reproduce ningún GIF, los widgets se encadenan sin parar (el disparador se ignora) y la lista actual se deselecciona — se recuerda y se reactiva al volver a « Lista de GIFs ». Los juegos, puntuaciones y alertas de Recalbox siguen siendo prioritarios.',cont:'continuo, sin lista',lbl_trig:'Disparador del ciclo',tg0:'Número de GIFs',tg1:'Tiempo transcurrido',lbl_every_gifs:'Cada (GIFs)',lbl_every_min:'Cada (minutos)',cyc:'Ciclo',every_gifs:'cada {n} GIFs',every_min:'cada {n} min',inactive:'ningún elemento activo: el ciclo está parado',seq_main:'Espacio principal',seq_add:'Luego',clock:'Reloj',sec:'s',w0:'Reloj',w0d:'Tema, sorteo aleatorio de temas, color Neon, zona horaria.',w1:'Fecha',w1d:'Día, mes, número de semana, festivos (franceses).',w2:'Efemérides',w2d:'Amanecer y atardecer, duración del día, fase de la luna. Requiere una posición (botón Lugar).',place_btn:'Lugar',w7:'Citas',w7d:'Una cita o adivinanza por pasada, con desplazamiento vertical, de un tema (archivo de texto). La duración = número de citas mostradas seguidas (1 por defecto). Temas: botón Citas.',q_all:'Todos los temas',q_by:'por',q_ent:'entradas',quotes_btn:'Citas',q_hint:'Ningún tema marcado = todos. Varios marcados: sorteo al azar entre ellos.',q_n:'{n} temas',qn:'citas',qdur:'Número de citas',defdur:'Duraciones por defecto',defdur_done:'Duraciones por defecto restauradas (no olvide guardar).',w8:'Recalbox: desafío',w8d:'Desafío en curso: días restantes, clasificación (top 3 y movimientos), su puesto y sus GG. Datos enviados por la Recalbox.',w9:'Recalbox: recompensas',w9d:'Recompensas por ganar en el desafío en curso (icono, nombre, condición).',w10:'Recalbox: salud',w10d:'Luces de temperatura, alimentación, reloj, red, disco y memoria, y cifras clave de la Recalbox.',w6:'Estadísticas Recalbox',w6d:'Partidas iniciadas hoy y en total, juego y sistema más jugados (contadas por el DMD desde su instalación).',stats_reset:'Poner a cero',stats_confirm:'¿Borrar todas las estadísticas?',stats_done:'Estadísticas borradas',w3:'Cuenta atrás',w3d:'Días que faltan para el evento más próximo (botón Eventos).',w4:'Ambiente',w4d:'Animación decorativa: plasma, lluvia, estrellas, juego de la vida, líquido o arena (la vista previa usa el estilo mostrado).',ev_btn:'Eventos',amb0:'Aleatorio',amb1:'Plasma',amb2:'Lluvia',amb3:'Estrellas',amb4:'Vida',amb5:'Líquido',amb6:'Arena',amb7:'Arena 2 (estratos)',amb8:'Lava lamp',lv_col:'Color',lv_col1:'Color 1',lv_col2:'Color 2',lv_oil:'Aceite',lv_wax:'Cera',lv_auto:'Auto',w5:'Tiempo',w5d:'Temperatura, mín/máx y cielo (Open-Meteo, requiere Internet). Posición y nombre: botón Lugar.',m0:'Desactivado',m1:'En lugar de',m2:'Además de',dur:'Duración (s)',prev:'Vista previa',choose_clock:'Ajustes del reloj',lbl_main:'Espacio principal',mo0:'Aleatorio',mo1:'En orden (rotación)',hint_main:'Un solo elemento por aparición del ciclo, entre los marcados « en lugar de ».',lbl_add:'Elementos « además de »',am0:'Todos, en orden',am1:'Aleatorio',hint_add:'En modo aleatorio: cuántos elementos se muestran cada vez, sorteados entre los marcados « además de ».',rr:'en orden',rnd:'{n} al azar entre',load_err:'No se pudo cargar la configuración'}
+fr:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'Le DMD joue une séquence à chaque déclenchement du cycle : un créneau principal (un seul élément parmi ceux réglés « à la place de »), puis les éléments réglés « en plus de ». L\'horloge est un widget comme les autres.',lbl_bg:'Fond',need_place:'Aucun lieu n\'est renseigné : l\'aperçu de la météo et de l\'éphéméride en a besoin. Choisir un lieu maintenant ?',draft_restored:'Sélections non enregistrées restaurées — pensez à enregistrer.',need_widget:'Fond « Widgets seuls » : sélectionnez au moins un widget (ou l\'horloge) avant d\'enregistrer — rien n\'a été enregistré.',rb_restart:'Playlist réactivée : redémarrage pour la charger…',no_pl:'Fond « Playlist de GIFs » activé, mais aucune playlist n\'est sélectionnée : choisissez-en une dans la page Playlist.',bg0:'Playlist de GIFs',bg1:'Widgets seuls (sans playlist)',hint_bg:'Widgets seuls : plus aucun GIF n\'est lu, les widgets s\'enchaînent en continu (le déclencheur est ignoré) et la playlist en cours est désélectionnée — elle est mémorisée et réactivée quand vous repassez à « Playlist de GIFs ». Les jeux, scores et alertes de la Recalbox restent prioritaires.',cont:'enchaînement continu, sans playlist',lbl_trig:'Déclencheur du cycle',tg0:'Nombre de GIFs',tg1:'Temps écoulé',lbl_every_gifs:'Tous les (GIFs)',lbl_every_min:'Toutes les (minutes)',cyc:'Cycle',every_gifs:'tous les {n} GIFs',every_min:'toutes les {n} min',inactive:'aucun élément actif : le cycle est arrêté',seq_main:'Créneau principal',seq_add:'Puis',clock:'Horloge',sec:'s',w0:'Horloge',w0d:'Thème, tirage aléatoire des thèmes, couleur Neon, fuseau horaire.',w1:'Date',w1d:'Jour, mois, numéro de semaine, jours fériés (français).',w2:'Éphéméride',w2d:'Lever et coucher du soleil, durée du jour, phase de la lune. Demande une position (bouton Lieu).',place_btn:'Lieu',w7:'Citations',w7d:'Une citation ou devinette par passage, en défilement vertical, tirée d\'un thème (fichier texte). La durée = nombre de citations affichées d\'affilée (1 par défaut). Thèmes : bouton Citations.',q_all:'Tous les thèmes',q_by:'par',q_ent:'entrées',quotes_btn:'Citations',q_hint:'Aucun thème coché = tous les thèmes. Plusieurs thèmes cochés : tirage au hasard entre eux.',q_n:'{n} thèmes',qn:'cit.',qdur:'Nombre de citations',defdur:'Durées par défaut',defdur_done:'Durées par défaut rétablies (pensez à enregistrer).',w8:'Recalbox : challenge',w8d:'Challenge en cours : jours restants, classement (top 3 et mouvements), votre rang et vos GG. Données envoyées par la Recalbox.',w9:'Recalbox : récompenses',w9d:'Récompenses à gagner dans le challenge en cours (icône, nom, condition).',w10:'Recalbox : santé',w10d:'Voyants température, alimentation, horloge, réseau, disque, mémoire et chiffres clés de la Recalbox.',w11:'Scores en direct',w11d:'Scores des matchs de vos équipes favorites ou de votre sélection nationale (en cours, terminés, à venir).',sp_btn:'Équipes',w6:'Statistiques Recalbox',w6d:'Parties lancées aujourd\'hui et au total, jeu et système les plus joués (comptés par le DMD depuis son installation).',stats_reset:'Remettre à zéro',stats_confirm:'Effacer toutes les statistiques ?',stats_done:'Statistiques effacées',w3:'Compte à rebours',w3d:'Jours restants avant l\'événement le plus proche (bouton Événements).',w4:'Ambiance',w4d:'Animation décorative : plasma, pluie, étoiles, jeu de la vie, liquide ou sable (l\'aperçu utilise le style affiché).',ev_btn:'Événements',amb0:'Aléatoire',amb1:'Plasma',amb2:'Pluie',amb3:'Étoiles',amb4:'Vie',amb5:'Liquide',amb6:'Sable',amb7:'Sable 2 (strates)',amb8:'Lava lamp',lv_col:'Couleur',lv_col1:'Couleur 1',lv_col2:'Couleur 2',lv_oil:'Huile',lv_wax:'Cire',lv_auto:'Auto',w5:'Météo',w5d:'Température, mini/maxi et ciel (Open-Meteo, Internet requis). Position et nom : bouton Lieu.',m0:'Désactivé',m1:'À la place de',m2:'En plus de',dur:'Durée (s)',prev:'Aperçu',choose_clock:'Réglages horloge',lbl_main:'Créneau principal',mo0:'Aléatoire',mo1:'Dans l\'ordre (tourniquet)',hint_main:'Un seul élément par apparition du cycle, parmi ceux réglés « à la place de ».',lbl_add:'Éléments « en plus de »',am0:'Tous, dans l\'ordre',am1:'Aléatoire',hint_add:'En mode aléatoire : nombre d\'éléments affichés à chaque apparition, tirés parmi ceux réglés « en plus de ».',rr:'dans l\'ordre',rnd:'{n} au hasard parmi',load_err:'Impossible de charger la config'},
+en:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'The DMD plays a sequence each time the cycle fires: a main slot (a single item among those set « instead of »), then the items set « in addition to ». The clock is a widget like the others.',lbl_bg:'Background',need_place:'No place is set: the weather and ephemeris previews need one. Choose a place now?',draft_restored:'Unsaved selections restored — remember to save.',need_widget:'Background “Widgets only”: select at least one widget (or the clock) before saving — nothing was saved.',rb_restart:'Playlist reactivated: restarting to load it…',no_pl:'Background set to “GIF playlist”, but no playlist is selected: pick one on the Playlist page.',bg0:'GIF playlist',bg1:'Widgets only (no playlist)',hint_bg:'Widgets only: no GIF is played any more, widgets run back to back (the trigger is ignored) and the current playlist is deselected — it is remembered and reactivated when you switch back to “GIF playlist”. Recalbox games, scores and alerts still take priority.',cont:'continuous, no playlist',lbl_trig:'Cycle trigger',tg0:'Number of GIFs',tg1:'Elapsed time',lbl_every_gifs:'Every (GIFs)',lbl_every_min:'Every (minutes)',cyc:'Cycle',every_gifs:'every {n} GIFs',every_min:'every {n} min',inactive:'no active item: the cycle is stopped',seq_main:'Main slot',seq_add:'Then',clock:'Clock',sec:'s',w0:'Clock',w0d:'Theme, random theme draw, Neon color, time zone.',w1:'Date',w1d:'Day, month, week number, public holidays (French).',w2:'Ephemeris',w2d:'Sunrise and sunset, day length, moon phase. Needs a position (Place button).',place_btn:'Place',w7:'Quotes',w7d:'One quote or riddle per run, scrolling vertically, drawn from a theme (text file). The duration = number of quotes shown in a row (1 by default). Themes: Quotes button.',q_all:'All themes',q_by:'by',q_ent:'entries',quotes_btn:'Quotes',q_hint:'No theme ticked = all themes. Several ticked: random draw among them.',q_n:'{n} themes',qn:'quotes',qdur:'Number of quotes',defdur:'Default durations',defdur_done:'Default durations restored (remember to save).',w8:'Recalbox: challenge',w8d:'Current challenge: days left, leaderboard (top 3 and moves), your rank and GGs. Data sent by the Recalbox.',w9:'Recalbox: rewards',w9d:'Rewards to win in the current challenge (icon, name, condition).',w10:'Recalbox: health',w10d:'Temperature, power, clock, network, disk and memory lights plus key figures of the Recalbox.',w11:'Live scores',w11d:'Scores of your favorite teams or national team matches (live, finished, upcoming).',sp_btn:'Teams',w6:'Recalbox stats',w6d:'Games started today and in total, most played game and system (counted by the DMD since its installation).',stats_reset:'Reset',stats_confirm:'Erase all statistics?',stats_done:'Statistics erased',w3:'Countdown',w3d:'Days left before the nearest event (Events button).',w4:'Ambience',w4d:'Decorative animation: plasma, rain, stars, game of life, liquid or sand (the preview uses the displayed style).',ev_btn:'Events',amb0:'Random',amb1:'Plasma',amb2:'Rain',amb3:'Stars',amb4:'Life',amb5:'Liquid',amb6:'Sand',amb7:'Sand 2 (layers)',amb8:'Lava lamp',lv_col:'Color',lv_col1:'Color 1',lv_col2:'Color 2',lv_oil:'Oil',lv_wax:'Wax',lv_auto:'Auto',w5:'Weather',w5d:'Temperature, min/max and sky (Open-Meteo, Internet required). Position and name: Place button.',m0:'Disabled',m1:'Instead of',m2:'In addition to',dur:'Duration (s)',prev:'Preview',choose_clock:'Clock settings',lbl_main:'Main slot',mo0:'Random',mo1:'In order (round robin)',hint_main:'One item per cycle appearance, among those set « instead of ».',lbl_add:'« In addition to » items',am0:'All, in order',am1:'Random',hint_add:'In random mode: how many items are shown each time, drawn among those set « in addition to ».',rr:'in order',rnd:'{n} random among',load_err:'Unable to load config'},
+es:{title:'RecalBox DMD - Widgets & Horloge',h1:'Widgets &amp; Horloge',intro:'El DMD reproduce una secuencia cada vez que se activa el ciclo: un espacio principal (un solo elemento entre los marcados « en lugar de »), y después los marcados « además de ». El reloj es un widget como los demás.',lbl_bg:'Fondo',need_place:'No hay ningún lugar definido: la vista previa del tiempo y de las efemérides lo necesita. ¿Elegir un lugar ahora?',draft_restored:'Selecciones sin guardar restauradas — recuerde guardar.',need_widget:'Fondo « Solo widgets »: seleccione al menos un widget (o el reloj) antes de guardar — no se guardó nada.',rb_restart:'Lista reactivada: reiniciando para cargarla…',no_pl:'Fondo « Lista de GIFs » activado, pero no hay lista seleccionada: elija una en la página Lista.',bg0:'Lista de GIFs',bg1:'Solo widgets (sin lista)',hint_bg:'Solo widgets: ya no se reproduce ningún GIF, los widgets se encadenan sin parar (el disparador se ignora) y la lista actual se deselecciona — se recuerda y se reactiva al volver a « Lista de GIFs ». Los juegos, puntuaciones y alertas de Recalbox siguen siendo prioritarios.',cont:'continuo, sin lista',lbl_trig:'Disparador del ciclo',tg0:'Número de GIFs',tg1:'Tiempo transcurrido',lbl_every_gifs:'Cada (GIFs)',lbl_every_min:'Cada (minutos)',cyc:'Ciclo',every_gifs:'cada {n} GIFs',every_min:'cada {n} min',inactive:'ningún elemento activo: el ciclo está parado',seq_main:'Espacio principal',seq_add:'Luego',clock:'Reloj',sec:'s',w0:'Reloj',w0d:'Tema, sorteo aleatorio de temas, color Neon, zona horaria.',w1:'Fecha',w1d:'Día, mes, número de semana, festivos (franceses).',w2:'Efemérides',w2d:'Amanecer y atardecer, duración del día, fase de la luna. Requiere una posición (botón Lugar).',place_btn:'Lugar',w7:'Citas',w7d:'Una cita o adivinanza por pasada, con desplazamiento vertical, de un tema (archivo de texto). La duración = número de citas mostradas seguidas (1 por defecto). Temas: botón Citas.',q_all:'Todos los temas',q_by:'por',q_ent:'entradas',quotes_btn:'Citas',q_hint:'Ningún tema marcado = todos. Varios marcados: sorteo al azar entre ellos.',q_n:'{n} temas',qn:'citas',qdur:'Número de citas',defdur:'Duraciones por defecto',defdur_done:'Duraciones por defecto restauradas (no olvide guardar).',w8:'Recalbox: desafío',w8d:'Desafío en curso: días restantes, clasificación (top 3 y movimientos), su puesto y sus GG. Datos enviados por la Recalbox.',w9:'Recalbox: recompensas',w9d:'Recompensas por ganar en el desafío en curso (icono, nombre, condición).',w10:'Recalbox: salud',w10d:'Luces de temperatura, alimentación, reloj, red, disco y memoria, y cifras clave de la Recalbox.',w11:'Marcadores en directo',w11d:'Resultados de los partidos de sus equipos favoritos o de su selección nacional (en juego, terminados, próximos).',sp_btn:'Equipos',w6:'Estadísticas Recalbox',w6d:'Partidas iniciadas hoy y en total, juego y sistema más jugados (contadas por el DMD desde su instalación).',stats_reset:'Poner a cero',stats_confirm:'¿Borrar todas las estadísticas?',stats_done:'Estadísticas borradas',w3:'Cuenta atrás',w3d:'Días que faltan para el evento más próximo (botón Eventos).',w4:'Ambiente',w4d:'Animación decorativa: plasma, lluvia, estrellas, juego de la vida, líquido o arena (la vista previa usa el estilo mostrado).',ev_btn:'Eventos',amb0:'Aleatorio',amb1:'Plasma',amb2:'Lluvia',amb3:'Estrellas',amb4:'Vida',amb5:'Líquido',amb6:'Arena',amb7:'Arena 2 (estratos)',amb8:'Lava lamp',lv_col:'Color',lv_col1:'Color 1',lv_col2:'Color 2',lv_oil:'Aceite',lv_wax:'Cera',lv_auto:'Auto',w5:'Tiempo',w5d:'Temperatura, mín/máx y cielo (Open-Meteo, requiere Internet). Posición y nombre: botón Lugar.',m0:'Desactivado',m1:'En lugar de',m2:'Además de',dur:'Duración (s)',prev:'Vista previa',choose_clock:'Ajustes del reloj',lbl_main:'Espacio principal',mo0:'Aleatorio',mo1:'En orden (rotación)',hint_main:'Un solo elemento por aparición del ciclo, entre los marcados « en lugar de ».',lbl_add:'Elementos « además de »',am0:'Todos, en orden',am1:'Aleatorio',hint_add:'En modo aleatorio: cuántos elementos se muestran cada vez, sorteados entre los marcados « además de ».',rr:'en orden',rnd:'{n} al azar entre',load_err:'No se pudo cargar la configuración'}
 };
-const WIDGETS=[0,1,2,3,5,4,7,8,9,10],DEFD=[60,10,15,10,60,15,8,1,15,30,15];   // durees par defaut (s) ; citations : nombre de citations   // identifiants (0 = horloge ; voir DECO_ITEM_COUNT dans le firmware)
+const WIDGETS=[0,1,2,3,5,11,4,7,8,9,10],DEFD=[60,10,15,10,60,15,8,1,15,30,15,15];
 const AMBC={1:['lv_col'],2:['lv_col'],3:['lv_col'],4:['lv_col'],5:['lv_col'],7:['lv_col1','lv_col2'],8:['lv_oil','lv_wax']};
 function ambKeys(n){return String(n)==='8'?['deco_lava_oil','deco_lava_wax']:['deco_amb_ca_'+n,'deco_amb_cb_'+n];}
 const GK={deco_lava_oil:'',deco_lava_wax:'',deco_bg:'0',deco_qtheme:'',deco_amb:'0',deco_trigger:'0',clock_interval:'10',clock_interval_min:'5',deco_main_order:'0',deco_add_mode:'0',deco_add_count:'1'};
@@ -3451,13 +3475,13 @@ function fillSel(id,pre,n){const s=document.getElementById(id);s.innerHTML='';fo
 function bindNum(id){const e=document.getElementById(id);e.value=V[id]||GK[id];e.oninput=function(){V[id]=e.value;sum();};}
 function glob(){
   document.getElementById('deco_add_count').style.display=(V.deco_add_mode==='1')?'':'none';
-  const wo=(V.deco_bg==='1');document.getElementById('rowT').style.display=wo?'none':'';   // widgets seuls : plus de declencheur (enchainement continu)
+  const wo=(V.deco_bg==='1');document.getElementById('rowT').style.display=wo?'none':'';
   document.getElementById('rowG').style.display=(wo||V.deco_trigger==='1')?'none':'';
   document.getElementById('rowM').style.display=(!wo&&V.deco_trigger==='1')?'':'none';
 }
-const AMBD={1:['#ff40a0'],2:['#00c828'],3:['#ffffff'],4:['#00be3c'],5:['#0078ff'],7:['#f5f5f5','#3c3c46'],8:['#081450','#ff6e00']};   // couleurs d'origine (distinctes quand il y en a deux)
+const AMBD={1:['#ff40a0'],2:['#00c828'],3:['#ffffff'],4:['#00be3c'],5:['#0078ff'],7:['#f5f5f5','#3c3c46'],8:['#081450','#ff6e00']};
 function hx(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=function(n){return(n+h/30)%12;},a=s*Math.min(l,1-l),f=function(n){const v=l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return('0'+Math.round(255*v).toString(16)).slice(-2);};return'#'+f(0)+f(8)+f(4);}
-function colRow(cd){   // couleurs de l'ambiance choisie, sur UNE ligne : pastilles (couleur choisie ou d'origine) + AUTO (tirage lisible pour toutes) + RAZ (couleurs d'origine)
+function colRow(cd){
   cd.innerHTML='';const st=V.deco_amb||'0',spec=AMBC[st];if(!spec){cd.style.display='none';return;}
   cd.style.display='flex';const ks=ambKeys(st),df=AMBD[st]||['#ff6e00','#3c3c46'],cis=[],n=spec.length;
   spec.forEach(function(lbl,i){const key=ks[i];const l=document.createElement('span');l.className='cl';l.appendChild(document.createTextNode(tr(lbl)));
@@ -3468,7 +3492,7 @@ function colRow(cd){   // couleurs de l'ambiance choisie, sur UNE ligne : pastil
   const bR=document.createElement('button');bR.type='button';bR.className='wb';bR.textContent='RAZ';
   bR.onclick=function(){spec.forEach(function(lbl,i){V[ks[i]]='';cis[i].value=df[i]||df[0];});};
   cd.appendChild(bA);cd.appendChild(bR);
-}function fitCols(){   // la ligne de couleurs va du bord gauche du champ duree au bord droit de la liste des styles (mesure reelle : largeur des boutons variable selon la langue)
+}function fitCols(){
   const cd=document.querySelector('.wcol'),num=document.getElementById('deco_dur_4'),sel=document.getElementById('deco_amb');
   if(!cd||!num||!sel||cd.style.display==='none')return;
   const W=sel.getBoundingClientRect().right-num.getBoundingClientRect().left;cd.style.width=(W>200?W:200)+'px';
@@ -3494,6 +3518,7 @@ function buildRows(){
     else{const p=wBtn('button',tr('prev'));p.onclick=function(){if((id===2||id===5)&&!placeOk()){placeAsk();return;}const ak=ambKeys(V.deco_amb||'0');fetch('/clock-preview',{method:'POST',body:'theme=w'+id+':'+(V.deco_amb||'0')+':'+(V['deco_dur_'+id]||DEFD[id])+':'+(V.deco_qtheme||'')+':'+(V[ak[0]]||'-')+':'+(V[ak[1]]||'-')+'@'+PLL(),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});};ac.appendChild(p);}
     if(id===3)ac.appendChild(wBtn('a',tr('ev_btn'),'/config/events'));
     if(id===2||id===5)ac.appendChild(wBtn('a',tr('place_btn'),'/config/place'));
+    if(id===11)ac.appendChild(wBtn('a',tr('sp_btn'),'/config/sports'));
     if(id===6){const q=wBtn('button',tr('stats_reset'));q.onclick=function(){if(confirm(tr('stats_confirm')))fetch('/stats-reset',{method:'POST'}).then(function(){msgLocal(tr('stats_done'),true);}).catch(function(){msgLocal(tr('save_err'),false);});};ac.appendChild(q);}
     if(id===7){r.classList.add('top');const grp=document.createElement('div');grp.style.cssText='display:inline-flex;flex-direction:column;align-items:stretch;gap:6px';const r1=document.createElement('div');r1.style.cssText='display:flex;gap:6px';const pv=ac.lastChild;if(pv)r1.appendChild(pv);r1.appendChild(wBtn('a',tr('quotes_btn'),'/config/quotes'));grp.appendChild(r1);
       const qb=document.createElement('details');qb.style.cssText='position:relative;width:100%';
@@ -3506,13 +3531,13 @@ function buildRows(){
         cb.onchange=function(){V.deco_qtheme=Array.from(qd.querySelectorAll('input:checked')).map(function(e){return e.dataset.n;}).join(',');qsum();};
         const qi=QTM[nm]||{};lb.appendChild(cb);lb.appendChild(document.createTextNode(nm+(qi.l?' ('+qi.l+' '+tr('q_ent')+')':'')+(qi.a?' \u00B7 '+tr('q_by')+' '+qi.a:'')));qd.appendChild(lb);});
       qb.appendChild(qs);qb.appendChild(qd);qsum();grp.appendChild(qb);ac.appendChild(grp);}
-    if(id===4){const a=document.createElement('select');a.id='deco_amb';a.className='wsel';for(let k=0;k<9;k++){const o=document.createElement('option');o.value=k;o.textContent=tr('amb'+k);a.appendChild(o);}a.value=V.deco_amb||'0';const acol=document.createElement('div');acol.className='acol';acol.appendChild(a);   // liste des styles a sa place d'origine ; les couleurs + AUTO / RAZ juste dessous, alignees sur son bord gauche
+    if(id===4){const a=document.createElement('select');a.id='deco_amb';a.className='wsel';for(let k=0;k<9;k++){const o=document.createElement('option');o.value=k;o.textContent=tr('amb'+k);a.appendChild(o);}a.value=V.deco_amb||'0';const acol=document.createElement('div');acol.className='acol';acol.appendChild(a);
       cd=document.createElement('div');cd.className='wcol';acol.appendChild(cd);ac.appendChild(acol);r.classList.add('top');ac.style.alignItems='flex-start';a.onchange=function(){V.deco_amb=a.value;colRow(cd);fitCols();};}
     if(cd)colRow(cd);
     const h=document.createElement('div');h.className='hint';h.textContent=tr('w'+id+'d');r.appendChild(h);
     box.appendChild(r);
     if(id===4)fitCols();
-    if(id===5||id===4){const g=document.createElement('div');g.className='wgap';box.appendChild(g);}   // sections : apres Meteo et apres Ambiance
+    if(id===5||id===4){const g=document.createElement('div');g.className='wgap';box.appendChild(g);}
   });
 }function defDur(){WIDGETS.forEach(function(id){V['deco_dur_'+id]=String(DEFD[id]);const e=document.getElementById('deco_dur_'+id);if(e)e.value=DEFD[id];});sum();msgLocal(tr('defdur_done'),true);}
 function sum(){
@@ -3547,8 +3572,8 @@ function PLL(){const d=D||{};return (V.deco_lat!==undefined?V.deco_lat:d.deco_la
 function placeAsk(){if(confirm(tr('need_place'))){showPageLoadingOverlay();location.href='/config/place';}}
 function saveDeco(){
   if(V.deco_bg==='1'&&!WIDGETS.some(function(id){return (V['deco_mode_'+id]||'0')!=='0';})){msgLocal(tr('need_widget'),false);alert(tr('need_widget'));return;}
-  syncFromDraftW();   // v353 : reprend le brouillon le plus recent pour les cles que cette page n'a pas changees
-  msg(tr('saving'),true);   // meme affichage que les autres pages : « Enregistrement... » sur le DMD des le clic
+  syncFromDraftW();
+  msg(tr('saving'),true);
   const p=new URLSearchParams();
   WIDGETS.forEach(function(id){p.set('deco_mode_'+id,V['deco_mode_'+id]||'0');p.set('deco_dur_'+id,V['deco_dur_'+id]||'8');});
   Object.keys(GK).forEach(function(k){p.set(k,V[k]||GK[k]);});
@@ -4017,6 +4042,136 @@ function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeo
 }).catch(()=>msgLocal(tr('load_err'),false));}
 for(let i=0;i<N;i++)E.push({n:'',d:'',y:false,a:true});
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
+</script>
+<script src="/native.js"></script>
+</body>
+</html>
+)rawliteral";
+
+static const char WEB_CONFIG_SPORTS_HTML[] PROGMEM = R"rawliteral(
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecalBox DMD - Scores</title>
+<link rel="stylesheet" href="/cfg.css?h=@@CFGCSS@@">
+<link rel="icon" href="data:,">
+<script src="/cfg.js?h=@@CFGJS@@" onerror="try{if(!sessionStorage.cfgR){sessionStorage.cfgR=1;location.reload();}}catch(e){}"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padding:16px;max-width:700px;margin:auto}
+.btn-row{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+.btn{padding:12px 20px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer}
+.btn-resume{background:#2d6a4f;color:#fff}
+body{position:relative}
+#pageLoadingOverlay{position:fixed;inset:0;background:#1a1a2e;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;z-index:99999;text-align:center;padding:20px;gap:14px}
+#pageLoadingOverlay .pgspin{width:34px;height:34px;border:4px solid #333;border-top-color:#8ab4f8;border-radius:50%;animation:pgspin .8s linear infinite}
+@keyframes pgspin{to{transform:rotate(360deg)}}
+.lgl{display:flex;align-items:center;gap:8px;font-size:14px;margin:5px 0;cursor:pointer}
+.lgl input{flex:0 0 18px;width:18px;height:18px;min-width:0;margin:0}
+.chip{display:inline-block;background:#2a2a4a;border:1px solid #556;border-radius:14px;padding:5px 12px;margin:3px 6px 3px 0;cursor:pointer;font-size:14px}
+</style>
+</head>
+<body>
+<div id="pageLoadingOverlay"><div class="pgspin"></div><div data-i18n="loading">Chargement en cours...</div></div>
+<select id="langSelect" onchange="setLang(this.value)"><option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option></select>
+<div class="topnav">
+<a href="/" onclick="showPageLoadingOverlay()" data-i18n="nav_home">&#x1F3E0; Accueil</a>
+<a href="/config/settings" onclick="showPageLoadingOverlay()" data-i18n="nav_settings">&#x2699; R&eacute;glages</a>
+<a href="/config/basic" onclick="showPageLoadingOverlay()" data-i18n="nav_basic">&#x1F4A1; Affichage</a>
+<a href="/config/playlist" onclick="showPageLoadingOverlay()" data-i18n="nav_playlist">&#x1F4BF; Playlist</a>
+<a href="/config/network" onclick="showPageLoadingOverlay()" data-i18n="nav_network">&#x1F4F6; Wi-Fi</a>
+<a href="/config/widgets" onclick="showPageLoadingOverlay()" data-i18n="nav_deco">&#x2728; Widgets &amp; Horloge</a>
+<a href="/config/media" onclick="showPageLoadingOverlay()" data-i18n="nav_media">&#x1F4BF; M&eacute;dias</a>
+<a href="/config/button" onclick="showPageLoadingOverlay()" data-i18n="nav_button">&#x1F518; Bouton</a>
+</div>
+<h1 data-i18n="h1">Scores en direct</h1>
+<div class="section"><p style="font-size:14px;line-height:1.5" data-i18n="intro"></p></div>
+<div class="section"><div style="font-size:14px;color:#ffd146;margin-bottom:6px" data-i18n="lg_t">Comp&eacute;titions</div><div id="lgbox"></div></div>
+<div class="section"><div style="font-size:14px;color:#ffd146;margin-bottom:6px" data-i18n="tm_t">&Eacute;quipes favorites</div>
+<div id="tmbox" style="font-size:13px;color:#aaa;margin-bottom:8px"></div>
+<div class="row"><input id="tin" list="tl" maxlength="5" autocomplete="off" style="max-width:190px;text-transform:uppercase"><datalist id="tl"></datalist><button type="button" class="btn btn-del" style="margin-left:6px;padding:8px 12px" onclick="addTm()" data-i18n="add">Ajouter</button></div>
+<div class="hint" id="thint" data-i18n="tm_h"></div>
+<label class="lgl" style="margin-top:12px"><input type="checkbox" id="nx" onchange="S.nx=this.checked"><span data-i18n="nx_l">Afficher aussi les prochains matchs</span></label>
+</div>
+<div class="btn-row">
+<button type="button" class="btn btn-save" onclick="saveSp(false)" data-i18n="save">Enregistrer</button>
+<button type="button" class="btn btn-del" onclick="saveSp(true)" data-i18n="prev">Aper&ccedil;u</button>
+<a class="btn btn-del" href="/config/widgets" onclick="showPageLoadingOverlay()" style="text-decoration:none" data-i18n="back">Retour</a>
+<button type="button" class="btn btn-resume" onclick="resumeDmd()" data-i18n="resume">Reprendre DMD</button>
+</div>
+<div id="msg" class="msg"></div>
+<script>
+const PAGE_I18N={
+fr:{title:'RecalBox DMD - Scores',h1:'Scores en direct',intro:'Choisissez jusqu\'à 3 compétitions et jusqu\'à 4 équipes favorites (sélection nationale ou clubs). Le DMD affiche leurs matchs en cours, terminés depuis moins d\'un jour et à venir. Sans équipe favorite, tous les matchs des compétitions choisies sont affichés. Les scores viennent d\'ESPN et se rafraîchissent chaque minute pendant un match.',lg_t:'Compétitions (3 max)',tm_t:'Équipes favorites (4 max)',ph:'Abréviation (ex. FRA)',add:'Ajouter',tm_h:'Tapez l\'abréviation de 2 à 5 lettres, ou choisissez dans la liste proposée (chargée depuis Internet pour les compétitions cochées).',tm_none:'Aucune équipe : tous les matchs sont affichés.',nx_l:'Afficher aussi les prochains matchs',save:'Enregistrer',prev:'Aperçu',back:'Retour',resume:'Reprendre DMD',saving:'Enregistrement...',save_err:'Erreur d\'enregistrement',load_err:'Erreur de chargement',resumed:'DMD repris',max_lg:'3 compétitions maximum',max_tm:'4 équipes maximum',t_err:'Liste d\'équipes indisponible : saisissez l\'abréviation à la main.'},
+en:{title:'RecalBox DMD - Scores',h1:'Live scores',intro:'Pick up to 3 competitions and up to 4 favorite teams (national team or clubs). The DMD shows their live matches, matches finished less than a day ago and upcoming ones. With no favorite team, every match of the chosen competitions is shown. Scores come from ESPN and refresh every minute during a match.',lg_t:'Competitions (3 max)',tm_t:'Favorite teams (4 max)',ph:'Code (e.g. FRA)',add:'Add',tm_h:'Type the 2 to 5 letter code, or pick one from the suggested list (loaded from the Internet for the ticked competitions).',tm_none:'No team: every match is shown.',nx_l:'Also show upcoming matches',save:'Save',prev:'Preview',back:'Back',resume:'Resume DMD',saving:'Saving...',save_err:'Save error',load_err:'Load error',resumed:'DMD resumed',max_lg:'3 competitions maximum',max_tm:'4 teams maximum',t_err:'Team list unavailable: type the code by hand.'},
+es:{title:'RecalBox DMD - Marcadores',h1:'Marcadores en directo',intro:'Elija hasta 3 competiciones y hasta 4 equipos favoritos (selección nacional o clubes). El DMD muestra sus partidos en juego, terminados hace menos de un día y próximos. Sin equipo favorito, se muestran todos los partidos de las competiciones elegidas. Los resultados vienen de ESPN y se actualizan cada minuto durante un partido.',lg_t:'Competiciones (máx. 3)',tm_t:'Equipos favoritos (máx. 4)',ph:'Código (p. ej. FRA)',add:'Añadir',tm_h:'Escriba el código de 2 a 5 letras, o elija uno de la lista propuesta (cargada desde Internet para las competiciones marcadas).',tm_none:'Ningún equipo: se muestran todos los partidos.',nx_l:'Mostrar también los próximos partidos',save:'Guardar',prev:'Vista previa',back:'Volver',resume:'Reanudar DMD',saving:'Guardando...',save_err:'Error al guardar',load_err:'Error de carga',resumed:'DMD reanudado',max_lg:'Máximo 3 competiciones',max_tm:'Máximo 4 equipos',t_err:'Lista de equipos no disponible: escriba el código a mano.'}
+};
+const LG=[["soccer/fifa.world","FIFA World Cup"],["soccer/fifa.friendly","International friendlies"],["soccer/uefa.nations","UEFA Nations League"],["soccer/uefa.euro","UEFA Euro"],["soccer/fifa.worldq.uefa","World Cup qualifiers (Europe)"],["soccer/uefa.champions","UEFA Champions League"],["soccer/fra.1","Ligue 1"],["soccer/eng.1","Premier League"],["soccer/esp.1","LaLiga"],["soccer/ita.1","Serie A"],["soccer/ger.1","Bundesliga"],["basketball/nba","NBA"],["football/nfl","NFL"],["hockey/nhl","NHL"],["baseball/mlb","MLB"],["rugby/180659","Six Nations"]];
+let currentLang='fr',S={lg:[],tm:[],nx:true};
+function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
+function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
+function tr(k){return (PAGE_I18N[currentLang]&&PAGE_I18N[currentLang][k])||(window.CFG_I18N&&CFG_I18N[currentLang]&&CFG_I18N[currentLang][k])||PAGE_I18N.fr[k]||(window.CFG_I18N&&CFG_I18N.fr&&CFG_I18N.fr[k])||k;}
+function $(i){return document.getElementById(i);}
+function stripAccents(s){return s.normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/[^ -~]/g,'?');}
+function msgLocal(t,ok){const el=$('msg');el.textContent=t;el.className='msg '+(ok?'ok':'err');el.style.display='block';clearTimeout(window._mt);window._mt=setTimeout(()=>{el.style.display='none';},4000);}
+function msg(t,ok){msgLocal(t,ok);fetch('/dmd-pause',{method:'POST',body:new URLSearchParams({msg:stripAccents(t),color:ok?'1':'2'}),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(()=>{});}
+function buildLg(){
+  const b=$('lgbox');b.innerHTML='';
+  const all=LG.slice();S.lg.forEach(function(p){if(!all.some(function(x){return x[0]===p;}))all.push([p,p]);});
+  all.forEach(function(x){
+    const l=document.createElement('label');l.className='lgl';
+    const c=document.createElement('input');c.type='checkbox';c.checked=S.lg.indexOf(x[0])>=0;
+    c.onchange=function(){const i=S.lg.indexOf(x[0]);if(c.checked){if(S.lg.length>=3){c.checked=false;msgLocal(tr('max_lg'),false);return;}S.lg.push(x[0]);}else if(i>=0)S.lg.splice(i,1);loadTeams();};
+    l.appendChild(c);l.appendChild(document.createTextNode(x[1]));b.appendChild(l);
+  });
+}
+function buildTm(){
+  const b=$('tmbox');b.innerHTML='';
+  if(!S.tm.length){b.textContent=tr('tm_none');return;}
+  S.tm.forEach(function(a,i){const s=document.createElement('span');s.className='chip';s.textContent=a+' ✕';s.onclick=function(){S.tm.splice(i,1);buildTm();};b.appendChild(s);});
+}
+function addTm(){
+  const v=$('tin').value.toUpperCase().replace(/[^A-Z0-9]/g,'').substring(0,5);
+  if(v.length<2)return;
+  if(S.tm.indexOf(v)>=0){$('tin').value='';return;}
+  if(S.tm.length>=4){msgLocal(tr('max_tm'),false);return;}
+  S.tm.push(v);$('tin').value='';buildTm();
+}
+function loadTeams(){
+  const dl=$('tl');dl.innerHTML='';$('thint').textContent=tr('tm_h');
+  S.lg.forEach(function(p){
+    fetch('https://site.api.espn.com/apis/site/v2/sports/'+p+'/teams?limit=300').then(function(r){return r.json();}).then(function(j){
+      const t=(j.sports&&j.sports[0]&&j.sports[0].leagues&&j.sports[0].leagues[0].teams)||[];
+      t.forEach(function(x){const o=document.createElement('option');o.value=x.team.abbreviation;o.textContent=x.team.displayName;dl.appendChild(o);});
+    }).catch(function(){$('thint').textContent=tr('t_err');});
+  });
+}
+function render(){document.documentElement.lang=currentLang;document.title=tr('title');document.querySelectorAll('[data-i18n]').forEach(function(el){el.innerHTML=tr(el.dataset.i18n);});$('tin').placeholder=tr('ph');$('langSelect').value=currentLang;buildLg();buildTm();$('nx').checked=S.nx;}
+function applyLang(backend){
+  const s=localStorage.getItem('dmd_lang');
+  if(s&&PAGE_I18N[s])currentLang=s;else if(backend&&PAGE_I18N[backend])currentLang=backend;else{const n=(navigator.language||'').substring(0,2);currentLang=PAGE_I18N[n]?n:'fr';}
+  render();
+}
+function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
+function saveSp(prev){
+  msg(tr('saving'),true);
+  const p=new URLSearchParams();
+  p.set('sports_leagues',S.lg.join(','));p.set('sports_teams',S.tm.join(','));p.set('sports_next',S.nx?'1':'0');
+  fetch('/save',{method:'POST',body:wdBodyAll(p),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>{
+    const ok=x.includes('OK');msg(ok?tr('saving'):x,ok);
+    if(ok){wdClearAll();if(prev)fetch('/clock-preview',{method:'POST',body:'theme=w11',headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
+  }).catch(()=>msgLocal(tr('save_err'),false));
+}
+function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
+function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
+function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{
+  S.lg=(d.sports_leagues||'').split(',').filter(Boolean);S.tm=(d.sports_teams||'').split(',').filter(Boolean);S.nx=d.sports_next!=='0';
+  render();loadTeams();
+}).catch(()=>msgLocal(tr('load_err'),false));}
+fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
+window.addEventListener('pagehide',function(){try{navigator.sendBeacon('/clock-preview',new Blob(['theme=stop'],{type:'application/x-www-form-urlencoded'}));}catch(e){}});
 </script>
 <script src="/native.js"></script>
 </body>
@@ -4953,6 +5108,7 @@ static void handleWebConfigLoad()
   json += ",\"bright_sched\":\"" + brightSchedStr + "\"";
   json += ",\"btn_vlong_ms\":\"" + String(btnVLongMs) + "\"";
   json += ",\"deco_qtheme\":\"" + jsonEscape(decoQuoteTheme) + "\"";   // v100
+  json += ",\"sports_leagues\":\"" + jsonEscape(sportsLeagues) + "\",\"sports_teams\":\"" + jsonEscape(sportsTeams) + "\",\"sports_next\":\"" + String(sportsNext ? 1 : 0) + "\"";   // v405
   json += ",\"deco_amb\":\"" + String(decoAmbStyle) + "\"";
   json += ",\"deco_lava_oil\":\"" + colorHex(decoAmbCol[8][0]) + "\"" + ",\"deco_lava_wax\":\"" + colorHex(decoAmbCol[8][1]) + "\"";   // v107
   for (int n = 1; n <= 7; n++) { json += ",\"deco_amb_ca_" + String(n) + "\":\"" + colorHex(decoAmbCol[n][0]) + "\",\"deco_amb_cb_" + String(n) + "\":\"" + colorHex(decoAmbCol[n][1]) + "\""; }   // v311   // v92
@@ -6668,6 +6824,9 @@ static void handleWebConfigSave()
   if (webServer->hasArg("btn_vlong_ms"))    { int v = webServer->arg("btn_vlong_ms").toInt();   if (v >= 3000 && v <= 30000) btnVLongMs = v; }
   // v85 -- decor (page /config/widgets)
   if (webServer->hasArg("deco_qtheme"))      decoQuoteTheme = quoteSlugList(webServer->arg("deco_qtheme"));   // v100/v104 : liste de themes coches
+  if (webServer->hasArg("sports_leagues")) { sportsLeagues = sportsCleanList(webServer->arg("sports_leagues"), 3, false); g_sportsDirty = true; }   // v405
+  if (webServer->hasArg("sports_teams"))   { sportsTeams = sportsCleanList(webServer->arg("sports_teams"), 4, true); g_sportsDirty = true; }   // v405
+  if (webServer->hasArg("sports_next"))    { sportsNext = (webServer->arg("sports_next") == "1"); g_sportsDirty = true; }   // v405
   if (webServer->hasArg("deco_amb"))         { int v = webServer->arg("deco_amb").toInt(); if (v >= 0 && v <= 8) decoAmbStyle = (uint8_t)v; }   // v92
   if (webServer->hasArg("deco_lava_oil")) decoAmbCol[8][0] = hexColor(webServer->arg("deco_lava_oil"));   // v107 : vide = hasard
   if (webServer->hasArg("deco_lava_wax")) decoAmbCol[8][1] = hexColor(webServer->arg("deco_lava_wax"));
@@ -6806,6 +6965,7 @@ static void handleWebConfigSave()
   f.println(); f.println("# Decor (page /config/widgets) : DECO_MODE_n 0=off 1=a la place de l'horloge 2=en plus ; DECO_DUR_n en secondes");
   f.println("[WIDGETS]");
   f.println("WIDGET_QTHEME=" + decoQuoteTheme);   // v100
+  f.println("WIDGET_SPORTS_LEAGUES=" + sportsLeagues); f.println("WIDGET_SPORTS_TEAMS=" + sportsTeams); f.println("WIDGET_SPORTS_NEXT=" + String(sportsNext ? 1 : 0));   // v405
   f.println("WIDGET_AMB=" + String(decoAmbStyle));   // v92
   for (int i = 0; i < DECO_EV_COUNT; i++) if (decoEvDate[i] && decoEvName[i].length()) f.println("WIDGET_EV_" + String(i + 1) + "=" + decoEvName[i] + "|" + String((unsigned long)decoEvDate[i]) + "|" + String(decoEvYearly[i] ? 1 : 0) + "|" + String(decoEvOn[i] ? 1 : 0));
   f.println("WIDGET_LAT=" + String(decoLat, 4)); f.println("WIDGET_LON=" + String(decoLon, 4)); f.println("WIDGET_PLACE=" + decoPlace);   // v91
@@ -7766,6 +7926,11 @@ static void handleStatsReset()   // v98
   webServer->send(200, "text/plain", "OK");
 }
 
+static void handleWebConfigSportsPage()   // v112 -- widget Scores
+{
+  triggerWebConfigModeSoft("WEB DMD CONFIG");
+  sendGzipHtml(WEB_CONFIG_SPORTS_HTML_GZ, WEB_CONFIG_SPORTS_HTML_GZ_LEN);
+}
 static void handleWebConfigEventsPage()   // v92
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
@@ -7946,6 +8111,7 @@ void setupWebConfig()
   webServer->on("/config/deco", handleWebConfigDecoPage);          // v100 : ancienne adresse conservee
   webServer->on("/config/place", handleWebConfigPlacePage);     // v91
   webServer->on("/config/events", handleWebConfigEventsPage);   // v92
+  webServer->on("/config/sports", handleWebConfigSportsPage);   // v112
   webServer->on("/stats-reset", HTTP_POST, handleStatsReset);   // v98
   webServer->on("/config/clockcolors", handleWebConfigClockColorsPage);   // v103
   webServer->on("/clock-color", HTTP_POST, handleClockColor);

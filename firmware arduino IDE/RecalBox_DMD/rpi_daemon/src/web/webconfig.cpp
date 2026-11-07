@@ -440,7 +440,10 @@ WebReply WebConfig::load() {
   add("deco_main_order", std::to_string(d.mainOrder));
   add("deco_add_mode", std::to_string(d.addMode));
   add("deco_add_count", std::to_string(d.addCount));
-  for (int i = 0; i < 11; i++) {
+  add("sports_leagues", Widgets::cleanSportsList(cfg_.get(cfg_.has("widget_sports_leagues") ? "widget_sports_leagues" : "deco_sports_leagues", "soccer/fifa.world"), 3, false));   // v405
+  add("sports_teams", Widgets::cleanSportsList(cfg_.get(cfg_.has("widget_sports_teams") ? "widget_sports_teams" : "deco_sports_teams", ""), 4, true));
+  add("sports_next", cfg_.getInt(cfg_.has("widget_sports_next") ? "widget_sports_next" : "deco_sports_next", 1) != 0 ? "1" : "0");
+  for (int i = 0; i < 12; i++) {
     add("deco_mode_" + std::to_string(i), std::to_string(d.mode[i]));
     add("deco_dur_" + std::to_string(i), std::to_string(d.dur[i]));
   }
@@ -474,7 +477,7 @@ WebReply WebConfig::save(const WebRequest &r) {
   }
   if (has("deco_bg") && toInt(arg("deco_bg")) == 1) {  // widgets seuls : au moins un widget actif (horloge comprise), refus AVANT toute modification
     bool any = false;
-    for (int i = 0; i < 11; i++) {
+    for (int i = 0; i < 12; i++) {
       if (i == 6) continue;
       const std::string km = "deco_mode_" + std::to_string(i);
       const int m = has(km.c_str()) ? toInt(arg(km.c_str())) : (int)d.mode[i];
@@ -492,7 +495,7 @@ WebReply WebConfig::save(const WebRequest &r) {
 
   {  // diagnostic : valeurs du decor reellement recues dans cette requete
     std::string seen;
-    for (int i = 0; i < 11; i++) {
+    for (int i = 0; i < 12; i++) {
       const std::string km = "deco_mode_" + std::to_string(i), kd = "deco_dur_" + std::to_string(i);
       if (has(km.c_str())) seen += " m" + std::to_string(i) + "=" + arg(km.c_str());
       if (has(kd.c_str())) seen += " d" + std::to_string(i) + "=" + arg(kd.c_str());
@@ -597,6 +600,11 @@ WebReply WebConfig::save(const WebRequest &r) {
     kv["recalbox_target"] = std::to_string(target);
     rbChanged = true;
   }
+
+  // widget Scores en direct (v405)
+  if (has("sports_leagues")) kv["WIDGET_SPORTS_LEAGUES"] = Widgets::cleanSportsList(arg("sports_leagues"), 3, false);
+  if (has("sports_teams")) kv["WIDGET_SPORTS_TEAMS"] = Widgets::cleanSportsList(arg("sports_teams"), 4, true);
+  if (has("sports_next")) kv["WIDGET_SPORTS_NEXT"] = arg("sports_next") == "1" ? "1" : "0";
 
   // horloge
   if (has("clock_theme")) {   // v404 : CLOCK_SCHEMA=2 ecrit avec le theme, le masque et le style (numerotation compacte)
@@ -723,7 +731,7 @@ WebReply WebConfig::save(const WebRequest &r) {
   }
   int mode0 = d.mode[0], dur0 = d.dur[0];
   bool anyW = false;
-  for (int i = 0; i < 11; i++) {
+  for (int i = 0; i < 12; i++) {
     const std::string km = "deco_mode_" + std::to_string(i), kd = "deco_dur_" + std::to_string(i);
     int m = d.mode[i];
     if (has(km.c_str())) {
@@ -797,7 +805,8 @@ void WebConfig::registerRoutes() {
   for (const auto &p : std::vector<std::pair<const char *, const char *>>{
            {"/config/settings", "settings.html"}, {"/config/basic", "basic.html"},   {"/config/playlist", "playlist.html"}, {"/config/network", "network.html"},
            {"/config/clock", "clock.html"},       {"/config/button", "button.html"}, {"/config/brightness", "brightness.html"}, {"/config/widgets", "widgets.html"},   {"/config/deco", "widgets.html"},
-           {"/config/place", "place.html"},       {"/config/events", "events.html"}, {"/config/clockcolors", "clockcolors.html"}, {"/config/diag", "diag.html"},
+           {"/config/sports", "sports.html"},   // v405 : widget Scores en direct
+    {"/config/place", "place.html"},       {"/config/events", "events.html"}, {"/config/clockcolors", "clockcolors.html"}, {"/config/diag", "diag.html"},
            {"/config/quotes", "quotes.html"},     {"/config/media", "media.html"}}) {
     const std::string file = p.second;
     web_.any(p.first, [this, file](const WebRequest &r) { return page(file, r); });
