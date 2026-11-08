@@ -394,47 +394,7 @@ static void decoScratchRelease() {
   }
 }
 
-// v414 : ECRAN « PAS DE DONNEES » (meme logique que le firmware ESP32 : un widget sans donnee affiche son titre + la raison au lieu d'etre saute ;
-// l'ecran noir quand il etait seul a ete signale par l'utilisateur). Sur le Pi les fonds / ballons des sports ne sont pas encore portes : Scores utilise le ciel.
-#define SPL3(f, e, s) (uiLanguage == "en" ? (e) : uiLanguage == "es" ? (s) : (f))
-static int spX(int c2, int len, int size) { const int vis = len * 6 * size - size; return (c2 - (vis - 1)) / 2; }   // centre visible = c2 / 2 (127 : centre reel de la dalle)
-static void spText(Adafruit_GFX &g, int x, int y, int size, uint16_t col, const char *t) {   // texte a contour noir complet
-  g.setTextWrap(false);
-  g.setTextSize(size);
-  g.setTextColor(0);
-  for (int dy = -1; dy <= 1; dy++)
-    for (int dx = -1; dx <= 1; dx++)
-      if (dx || dy) { g.setCursor(x + dx, y + dy); g.print(t); }
-  g.setTextColor(col);
-  g.setCursor(x, y);
-  g.print(t);
-}
-struct SpNoData { const char *t, *m1, *m2; };
-static void skyNoDataFg(Adafruit_GFX &g, int f, void *ctx) {
-  (void)f;
-  const SpNoData *c = (const SpNoData *)ctx;
-  spText(g, spX(127, (int)strlen(c->t), 1), 2, 1, display->color565(255, 210, 80), c->t);
-  if (c->m1 && c->m1[0]) spText(g, spX(127, (int)strlen(c->m1), 1), c->m2 ? 13 : 16, 1, display->color565(235, 235, 245), c->m1);
-  if (c->m2 && c->m2[0]) spText(g, spX(127, (int)strlen(c->m2), 1), 22, 1, display->color565(170, 170, 190), c->m2);
-}
-static bool decoNoData(int id, const char *m1, const char *m2, bool preview) {
-  static const char *const TF[] = {"HORLOGE", "DATE", "EPHEMERIDE", "COMPTE A REBOURS", "AMBIANCE", "METEO", "", "CITATIONS", "CHALLENGE RB", "RECOMPENSES RB", "SANTE RB", "SCORES"};
-  static const char *const TE[] = {"CLOCK", "DATE", "SUN TIMES", "COUNTDOWN", "AMBIENCE", "WEATHER", "", "QUOTES", "RB CHALLENGE", "RB REWARDS", "RB HEALTH", "SCORES"};
-  static const char *const TS[] = {"RELOJ", "FECHA", "EFEMERIDES", "CUENTA ATRAS", "AMBIENTE", "TIEMPO", "", "CITAS", "RETO RB", "LOGROS RB", "SALUD RB", "MARCADORES"};
-  const int ix = (id >= 0 && id < 12) ? id : 0;
-  SpNoData c;
-  c.t = SPL3(TF[ix], TE[ix], TS[ix]);
-  c.m1 = m1;
-  c.m2 = m2;
-  Serial.println(String("[DECO] widget ") + String(id) + " : pas de donnees (" + (m1 ? m1 : "") + "), ecran d'information");
-  unsigned long ms = (id == 7) ? 8000UL : (unsigned long)decoDur[id] * 1000UL;
-  if (ms < 4000UL) ms = 4000UL;
-  const int r = decoSkyRun(ms, preview, decoSkyClass(), skyNoDataFg, &c);
-  display->clearScreen();
-  display->show();
-  if (r < 0) return true;
-  return r == 1;
-}
+// v414 : ecran « PAS DE DONNEES » (SPL3, spText, spX, SpNoData, skyNoDataFg, decoNoData) : GENERE, voir widgets_fw.inc (tools/port_widgets.py).
 
 // Execute un widget (decoRunWidgetImpl du firmware). false = interrompu, true = termine ou saute faute de donnees.
 static bool decoRunWidgetImpl(int id, bool preview) {
@@ -518,7 +478,7 @@ static bool decoRunWidgetImpl(int id, bool preview) {
     return true;
   }
   if (id == 11) {  // v405 : scores en direct (ESPN) -- meme logique que le firmware
-    if (!sportsLeagues.length()) return decoNoData(11, SPL3("AUCUNE COMPETITION", "NO LEAGUE", "SIN LIGA"), nullptr, preview);
+    if (!sportsLeagues.length()) return decoNoData(11, SPL3("AUCUNE COMPETITION", "NO LEAGUE", "SIN LIGA"), nullptr, preview, 0);
     if (g_sportsDirty) { g_sportsDirty = false; s_spValid = false; s_spN = 0; s_spTried = false; }
     if (s_spValid && (millis() - s_spFetchedMs) > 3UL * 3600UL * 1000UL) { s_spValid = false; s_spN = 0; }
     const bool stale = !s_spValid || (millis() - s_spFetchedMs) > (s_spAnyLive ? 60000UL : 600000UL);
@@ -533,7 +493,12 @@ static bool decoRunWidgetImpl(int id, bool preview) {
       decoSportsFetch(preview);
       if (s_spAbort) return false;
     }
-    if (!s_spValid || s_spN == 0) return decoNoData(11, s_spValid ? SPL3("AUCUN MATCH", "NO MATCH", "SIN PARTIDOS") : SPL3("INDISPONIBLE", "UNAVAILABLE", "NO DISPONIBLE"), nullptr, preview);
+    if (!s_spValid || s_spN == 0) {   // v414 : ecran d'information (fond du sport, ballon, competitions suivies) au lieu d'un saut
+      char lbl[24]; lbl[0] = 0;
+      { const String lg = sportsLeagues; int st0 = 0; while (st0 <= (int)lg.length()) { const int cc = lg.indexOf(',', st0); const String pth = (cc < 0) ? lg.substring(st0) : lg.substring(st0, cc); const char *lb = spLeagueLabel(pth.c_str()); if (lb[0] && strlen(lbl) + strlen(lb) + 2 < sizeof(lbl)) { if (lbl[0]) strcat(lbl, " "); strcat(lbl, lb); } if (cc < 0) break; st0 = cc + 1; } }
+      const int ci0 = sportsLeagues.indexOf(','); const String p0 = (ci0 < 0) ? sportsLeagues : sportsLeagues.substring(0, ci0);
+      return decoNoData(11, s_spValid ? SPL3("AUCUN MATCH", "NO MATCH", "SIN PARTIDOS") : SPL3("INDISPONIBLE", "UNAVAILABLE", "NO DISPONIBLE"), lbl, preview, spSportKind(p0.c_str()));
+    }
     unsigned long spMs = (unsigned long)decoDur[11] * 1000UL;
     const unsigned long spNeed = (s_spN > 1) ? (unsigned long)s_spN * 5000UL : 0UL;
     if (spMs < spNeed) spMs = spNeed > 40000UL ? 40000UL : spNeed;
