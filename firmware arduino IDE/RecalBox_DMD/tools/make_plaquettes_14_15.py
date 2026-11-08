@@ -72,7 +72,7 @@ T15 = {
      ("EN COURS", "Développée puis testée sur le matériel"), ("LIVRÉE", "Annoncée avec la version : le nouveau widget est chez vous")],
   mock_ok="Publier", mock_no="Refuser", mock_orig="ORIGINAL", mock_conv="128×32", mock_by="par @pseudo", mock_type="Blague", mock_lang="FR", mock_title="Titre du thème", mock_limit=["≤ 239 caractères", "suite ≤ 79", "nom ≤ 25"],
   st=["À l'étude", "Validée", "En cours", "Livrée"], vote="votes", road="FEUILLE DE ROUTE", ann="ANNONCE", newwidget="NOUVEAU WIDGET",
-  cta="Rejoignez le serveur Discord — lien dans le README", bottom="Rien n'est publié sans relecture humaine. Les refus reçoivent toujours une explication."),
+  cta="Rejoignez le serveur Discord", mock_text="TEXTE (.txt)", bottom="Rien n'est publié sans relecture humaine. Les refus reçoivent toujours une explication."),
  "en": dict(
   badge1="COMMUNITY — DISCORD ↔ DMD", badge2=m.FREE["en"], title="DISCORD ↔ DMD",
   sub="Share a GIF, a quote or an idea: from the Discord channel all the way to your DMD's screen", foot=m.FOOT["en"].split(" · ")[0] + " · Community project, not affiliated with Recalbox or Discord",
@@ -85,7 +85,7 @@ T15 = {
      ("IN PROGRESS", "Built, then tested on the hardware"), ("SHIPPED", "Announced with the release: the new widget is yours")],
   mock_ok="Publish", mock_no="Decline", mock_orig="ORIGINAL", mock_conv="128×32", mock_by="by @nickname", mock_type="Joke", mock_lang="EN", mock_title="Theme title", mock_limit=["≤ 239 characters", "follow-up ≤ 79", "name ≤ 25"],
   st=["Under review", "Accepted", "In progress", "Shipped"], vote="votes", road="ROADMAP", ann="ANNOUNCEMENT", newwidget="NEW WIDGET",
-  cta="Join the Discord server — link in the README", bottom="Nothing is published without human review. Declines always come with an explanation."),
+  cta="Join the Discord server", mock_text="TEXT (.txt)", bottom="Nothing is published without human review. Declines always come with an explanation."),
  "es": dict(
   badge1="COMUNIDAD — DISCORD ↔ DMD", badge2=m.FREE["es"], title="DISCORD ↔ DMD",
   sub="Comparte un GIF, una cita o una idea: del canal de Discord hasta la pantalla de tu DMD", foot=m.FOOT["es"].split(" · ")[0] + " · Proyecto comunitario, no afiliado a Recalbox ni a Discord",
@@ -98,7 +98,7 @@ T15 = {
      ("EN CURSO", "Desarrollada y probada en el hardware"), ("ENTREGADA", "Anunciada con la versión: el nuevo widget ya es tuyo")],
   mock_ok="Publicar", mock_no="Rechazar", mock_orig="ORIGINAL", mock_conv="128×32", mock_by="por @apodo", mock_type="Chiste", mock_lang="ES", mock_title="Título del tema", mock_limit=["≤ 239 caracteres", "continuación ≤ 79", "nombre ≤ 25"],
   st=["En estudio", "Validada", "En curso", "Entregada"], vote="votos", road="HOJA DE RUTA", ann="ANUNCIO", newwidget="NUEVO WIDGET",
-  cta="Únete al servidor de Discord — enlace en el README", bottom="Nada se publica sin revisión humana. Los rechazos siempre llevan una explicación."),
+  cta="Únete al servidor de Discord", mock_text="TEXTO (.txt)", bottom="Nada se publica sin revisión humana. Los rechazos siempre llevan una explicación."),
 }
 
 LED_GRID = (10, 10, 10)
@@ -324,6 +324,17 @@ def build15(lang):
     def v_review(bg_, d_, x, y, w):
         mini_review(bg_, d_, x, y, w, T, [banner_image().resize((300, 50)), banner_image().crop((0, 0, 800, 200)).resize((300, 75))])
 
+    def v_review_quote(bg_, d_, x, y, w):
+        # relecture d'un theme de citations : le texte soumis (fichier .txt) a gauche, son rendu LED a droite -- pas de GIF ici
+        d_.rounded_rectangle([x, y, x + w, y + 92], radius=6, fill=SLATE, outline=(80, 82, 88))
+        d_.text((x + 10, y + 8), T["mock_text"], font=F(MONO_B, 11), fill=(170, 170, 176))
+        d_.text((x + w // 2 + 4, y + 8), T["mock_conv"], font=F(MONO_B, 11), fill=GREEN)
+        for k, ln in enumerate(["Insert coin", "| to continue"]):
+            d_.text((x + 10, y + 26 + k * 15), ln, font=F(MONO, 12), fill=CREAM)
+        bg_.paste(quote_led.resize((w // 2 - 18, (w // 2 - 18) // 4), Image.LANCZOS), (x + 10 + w // 2, y + 24))
+        chip(d_, x + 10, y + 62, T["mock_ok"], (60, 190, 90), (10, 30, 10), 12)
+        chip(d_, x + 100, y + 62, T["mock_no"], (200, 70, 70), (255, 255, 255), 12)
+
     def v_forum(tag, tcol):
         def f(bg_, d_, x, y, w):
             d_.rounded_rectangle([x, y + 6, x + w, y + 86], radius=6, fill=SLATE, outline=(80, 82, 88))
@@ -395,7 +406,7 @@ def build15(lang):
 
     visuals = [
         [v_slash("/gif", T["mock_ok"][:0] or {"fr": "Soumettre", "en": "Submit", "es": "Enviar"}[lang]), v_conv, v_review, v_forum({"fr": "Thème", "en": "Theme", "es": "Tema"}[lang], ORANGE), v_sd],
-        [v_slash("/citation", {"fr": "Soumettre", "en": "Submit", "es": "Enviar"}[lang]), v_checks, v_review, v_forum(T["mock_type"], CYAN), v_quote_dmd],
+        [v_slash("/citation", {"fr": "Soumettre", "en": "Submit", "es": "Enviar"}[lang]), v_checks, v_review_quote, v_forum(T["mock_type"], CYAN), v_quote_dmd],
         [v_post, v_vote, v_status, v_wip, v_ship],
     ]
     steps = [T["g"], T["q"], T["i"]]
@@ -411,7 +422,22 @@ def build15(lang):
             if k < 4:
                 arrow(d, colx[k] + CARD_W + 6, ly + 26 + CARD_H // 2, col)
     d.text((W // 2, 962), T["bottom"], font=F(ARIAL_B, 19), fill=(255, 255, 255), anchor="mm")
-    d.text((W // 2, 990), T["cta"], font=F(ARIAL_B, 16), fill=AMBER, anchor="mm")
+    # invitation PERMANENTE du serveur (ids.json du bot) : QR code + lien court
+    import segno
+    url = "https://discord.gg/CYAyGJSvp4"
+    qr = segno.make(url, error="l")
+    mod = 4
+    qs = (qr.symbol_size(border=0)[0]) * mod
+    qb = 8                                                        # zone de silence (2 modules)
+    box = qs + 2 * qb
+    qx, qy = 1860 - box, 1050 - box
+    d.rectangle([qx, qy, qx + box, qy + box], fill=(255, 255, 255))
+    for ry, row in enumerate(qr.matrix):
+        for rx_, v in enumerate(row):
+            if v:
+                d.rectangle([qx + qb + rx_ * mod, qy + qb + ry * mod, qx + qb + (rx_ + 1) * mod - 1, qy + qb + (ry + 1) * mod - 1], fill=(0, 0, 0))
+    d.text((qx - 16, qy + box // 2 - 22), T["cta"], font=F(ARIAL_B, 18), fill=AMBER, anchor="rm")
+    d.text((qx - 16, qy + box // 2 + 4), "discord.gg/CYAyGJSvp4", font=F(MONO_B, 22), fill=CYAN, anchor="rm")
     m.footer(d, T)
     return bg
 
