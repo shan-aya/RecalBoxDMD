@@ -66,18 +66,36 @@ page_names = [
     "WEB_CONFIG_AP_HTML",
 ]
 
+# v405 -- PAQUET DE PAGES SUR LA SD : toutes les pages (sauf la page du mode AP, indispensable sans Wi-Fi/SD) et cfg.js ne sont plus embarques dans le firmware (~170 Ko) mais concatenees (gzip) dans UN fichier
+# `pack_<hash>.bin` ecrit sur la SD (/web/) ; le firmware connait seulement l'annuaire (nom, decalage, longueur) genere ici + le hash. Le hash est celui du CONTENU : un firmware ne sert jamais le paquet d'un autre.
+# Le paquet est publie dans widget_assets/web/<hash>/ (pack.bin + index.json) ; le firmware le telecharge s'il manque (voir ota_update.h otaInstallBootAnim, g_webPackDl).
+EMBEDDED = {"WEB_CONFIG_AP_HTML"}
 parts = []
+pack = bytearray(); pack_dir = []
+def pack_add(key, gzdata):
+    pack_dir.append((key, len(pack), len(gzdata))); pack.extend(gzdata)
 for name in page_names:
     html = extract(name)
     gz = gzip.compress(html.encode("utf-8"), compresslevel=9, mtime=0)
     budget = PAGE_BUDGET_GZ.get(name)
     if budget and len(gz) > budget:
         raise SystemExit(f"ERREUR: {name} = {len(gz)} octets gzip > budget {budget} (poids des pages web, voir DECISIONS.md)")
-    parts.append(to_c_array(gz, f"{name}_GZ"))
+    if name in EMBEDDED: parts.append(to_c_array(gz, f"{name}_GZ"))
+    else: pack_add(name[len("WEB_CONFIG_"):-len("_HTML")].lower(), gz)
 
-# fichiers partages
+# fichiers partages : le CSS (1 Ko) reste embarque, le JS (12 Ko) va dans le paquet
 parts.append(to_c_array(gzip.compress(CFG_CSS, compresslevel=9, mtime=0), "WEB_CFG_CSS_GZ"))
-parts.append(to_c_array(gzip.compress(CFG_JS, compresslevel=9, mtime=0), "WEB_CFG_JS_GZ"))
+pack_add("cfgjs", gzip.compress(CFG_JS, compresslevel=9, mtime=0))
+PACK_HASH = hashlib.sha256(bytes(pack)).hexdigest()[:8]
+parts.append(f'#define WEB_PACK_HASH "{PACK_HASH}"')
+parts.append(f"static const size_t WEB_PACK_SIZE = {len(pack)};")
+parts.append("struct WebPackEnt { const char *name; uint32_t off; uint32_t len; };")
+parts.append("static const WebPackEnt WEB_PACK_DIR[] = {" + ", ".join(f'{{"{k}", {o}, {l}}}' for k, o, l in pack_dir) + "};")
+parts.append("#define WEB_PACK_COUNT ((unsigned)(sizeof(WEB_PACK_DIR) / sizeof(WEB_PACK_DIR[0])))")
+PACK_OUT = ROOT / "_web_pack" / PACK_HASH
+PACK_OUT.mkdir(parents=True, exist_ok=True)
+(PACK_OUT / "pack.bin").write_bytes(bytes(pack))
+(PACK_OUT / "index.json").write_text('{\n  "pack_size": %d,\n  "pack_sha256": "%s"\n}\n' % (len(pack), hashlib.sha256(bytes(pack)).hexdigest()), encoding="ascii", newline="\n")
 
 out = [
     "// Fichier GENERE -- ne pas editer a la main.",
@@ -102,4 +120,5 @@ for name in page_names:
     print(f"{name}: {len(html)} octets -> gzip {len(gz)} octets")
 print(f"cfg.css: {len(CFG_CSS)} octets -> gzip {len(gzip.compress(CFG_CSS, compresslevel=9, mtime=0))} octets (hash {CFG_CSS_HASH})")
 print(f"cfg.js: {len(CFG_JS)} octets -> gzip {len(gzip.compress(CFG_JS, compresslevel=9, mtime=0))} octets (hash {CFG_JS_HASH})")
+print(f"paquet SD : {len(pack)} octets, hash {PACK_HASH}, {len(pack_dir)} entrees -> {PACK_OUT}")
 print("Ecrit:", DST)

@@ -7602,7 +7602,53 @@ static void sendGzipAsset(const uint8_t *content, size_t len, const char *ctype,
 
 static void sendGzipHtml(const uint8_t *content, size_t len) { sendGzipAsset(content, len, "text/html", "no-store"); }
 // v336 -- fichier partage : ne declenche PAS le mode config (ce n'est pas une page), cache navigateur 1 an (l'URL change avec le hash du contenu)
-static void handleCfgJs() { sendGzipAsset(WEB_CFG_JS_GZ, WEB_CFG_JS_GZ_LEN, "application/javascript", "public, max-age=31536000, immutable"); }
+// v405 -- PAQUET DE PAGES SUR LA SD (voir tools/gen_web_config_gz.py) : /web/pack_<hash>.bin = pages gzip concatenees ; annuaire (nom, decalage, longueur) compile dans le firmware. Envoi par blocs de 1 Ko
+// (meme garde-fous que sendGzipAsset : TCP_NODELAY, tcpSendAll, abandon propre). Paquet absent / taille differente = page de secours qui propose de relancer le telechargement (/webpack-retry).
+static bool webPackOk()
+{
+  char p[40]; snprintf(p, sizeof(p), "/web/pack_%s.bin", WEB_PACK_HASH);
+  File f = SD.open(p, FILE_READ); if (!f) return false;
+  const bool ok = (f.size() == WEB_PACK_SIZE); f.close(); return ok;
+}
+static void sendWebFallback()
+{
+  webServer->send(200, "text/html; charset=utf-8", F("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>DMD</title><body style='font-family:sans-serif;background:#111;color:#eee;padding:1.2em'>"
+    "<h2>Pages de l'interface absentes de la carte SD</h2><p>Le DMD les t&eacute;l&eacute;charge au d&eacute;marrage (Wi-Fi et carte SD n&eacute;cessaires). / The DMD downloads them at boot (Wi-Fi and SD card needed). / El DMD las descarga al arrancar.</p>"
+    "<p><a style='color:#fc0' href='/webpack-retry'>R&eacute;essayer maintenant / Retry now / Reintentar</a></p>"));
+}
+static void handleWebPackRetry()
+{
+  writeConfigFlag("boot_anim_try", "0");
+  webServer->send(200, "text/plain", "REBOOT");
+  delay(500); rbRestart("webpack_retry");
+}
+static void sendWebPackEntry(const char *name, const char *ctype, const char *cache)
+{
+  const WebPackEnt *e = nullptr;
+  for (unsigned i = 0; i < WEB_PACK_COUNT; i++) if (strcmp(WEB_PACK_DIR[i].name, name) == 0) { e = &WEB_PACK_DIR[i]; break; }
+  webServer->client().setNoDelay(true);
+  if (ESP.getMaxAllocHeap() < 4096) { webServer->send(200, "text/plain", "Memoire faible, reessayez dans quelques secondes"); return; }
+  char p[40]; snprintf(p, sizeof(p), "/web/pack_%s.bin", WEB_PACK_HASH);
+  File f = e ? SD.open(p, FILE_READ) : File();
+  if (!f || f.size() != WEB_PACK_SIZE || !f.seek(e->off)) { if (f) f.close(); Serial.println(String("[WEB] paquet de pages absent ou invalide (") + name + ")"); sendWebFallback(); return; }
+  uint8_t *buf = (uint8_t *)malloc(1024);
+  if (!buf) { f.close(); webServer->send(200, "text/plain", "Memoire faible, reessayez dans quelques secondes"); return; }
+  const unsigned long t0 = millis();
+  String header = webServer->version() + " 200 " + WebServer::responseCodeToString(200) + "\r\n";
+  header += String("Content-Type: ") + ctype + "\r\nContent-Encoding: gzip\r\nContent-Length: " + String(e->len) + "\r\nCache-Control: " + cache + "\r\nConnection: close\r\n\r\n";
+  bool ok = tcpSendAll((const uint8_t *)header.c_str(), header.length(), 2000);
+  size_t sent = 0;
+  while (ok && sent < e->len) {
+    const size_t n = (e->len - sent < 1024) ? (e->len - sent) : 1024;
+    if (f.read(buf, n) != n) { ok = false; break; }
+    ok = tcpSendAll(buf, n, 2000); if (ok) sent += n;
+  }
+  free(buf); f.close();
+  if (!ok) { Serial.println(String("[WEB] sendWebPackEntry ") + name + ": abandon a " + String(sent) + "/" + String(e->len) + " octets"); tcpAbortClient(); }
+  else Serial.println(String("[WEB] page ") + name + " (SD) " + String(e->len) + " octets en " + String(millis() - t0) + "ms");
+}
+static void sendWebPage(const char *name) { sendWebPackEntry(name, "text/html", "no-store"); }
+static void handleCfgJs() { sendWebPackEntry("cfgjs", "application/javascript", "public, max-age=31536000, immutable"); }
 static void handleCfgCss() { sendGzipAsset(WEB_CFG_CSS_GZ, WEB_CFG_CSS_GZ_LEN, "text/css", "public, max-age=31536000, immutable"); }
 
 static void handleWebConfigRoot()
@@ -7611,7 +7657,7 @@ static void handleWebConfigRoot()
   if (WiFi.getMode() == WIFI_AP || WiFi.getMode() == WIFI_AP_STA) {
     sendGzipHtml(WEB_CONFIG_AP_HTML_GZ, WEB_CONFIG_AP_HTML_GZ_LEN);
   } else {
-    sendGzipHtml(WEB_CONFIG_MENU_HTML_GZ, WEB_CONFIG_MENU_HTML_GZ_LEN);
+    sendWebPage("menu");
   }
 }
 
@@ -7619,13 +7665,13 @@ static void handleWebConfigRoot()
 static void handleWebConfigSettingsPage()
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_SETTINGS_HTML_GZ, WEB_CONFIG_SETTINGS_HTML_GZ_LEN);
+  sendWebPage("settings");
 }
 
 static void handleWebConfigBasicPage()
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_BASIC_HTML_GZ, WEB_CONFIG_BASIC_HTML_GZ_LEN);
+  sendWebPage("basic");
 }
 
 // v112 -- page Playlist scindee depuis Basic (voir entete changelog pres de
@@ -7633,13 +7679,13 @@ static void handleWebConfigBasicPage()
 static void handleWebConfigPlaylistPage()
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_PLAYLIST_HTML_GZ, WEB_CONFIG_PLAYLIST_HTML_GZ_LEN);
+  sendWebPage("playlist");
 }
 
 static void handleWebConfigNetworkPage()
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_NETWORK_HTML_GZ, WEB_CONFIG_NETWORK_HTML_GZ_LEN);
+  sendWebPage("network");
 }
 
 // v100 -- citations : liste / lecture / suppression / restauration des themes (/widgets/quotes/<langue>/<theme>.txt)
@@ -7729,7 +7775,7 @@ static void handleQuotesRestore()
 static void handleWebConfigQuotesPage()
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_QUOTES_HTML_GZ, WEB_CONFIG_QUOTES_HTML_GZ_LEN);
+  sendWebPage("quotes");
 }
 
 // v103 -- couleur en direct (themes d'horloge ambiants + Neon), sans ecriture sur la SD : slot 0..3 (themes 10..13), a / d = couleur d'animation / de chiffres (#RRGGBB ou vide = auto) ; n = couleur Neon (#RRGGBB ou vide)
@@ -7752,7 +7798,7 @@ static void handleClockColor()
 static void handleWebConfigClockColorsPage()
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_CLOCKCOLORS_HTML_GZ, WEB_CONFIG_CLOCKCOLORS_HTML_GZ_LEN);
+  sendWebPage("clockcolors");
 }
 
 static void handleStatsReset()   // v98
@@ -7764,49 +7810,49 @@ static void handleStatsReset()   // v98
 static void handleWebConfigEventsPage()   // v92
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_EVENTS_HTML_GZ, WEB_CONFIG_EVENTS_HTML_GZ_LEN);
+  sendWebPage("events");
 }
 
 static void handleWebConfigDiagPage()    // v391
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_DIAG_HTML_GZ, WEB_CONFIG_DIAG_HTML_GZ_LEN);
+  sendWebPage("diag");
 }
 
 static void handleWebConfigPlacePage()   // v91
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_PLACE_HTML_GZ, WEB_CONFIG_PLACE_HTML_GZ_LEN);
+  sendWebPage("place");
 }
 
 static void handleWebConfigDecoPage()   // v84
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_DECO_HTML_GZ, WEB_CONFIG_DECO_HTML_GZ_LEN);
+  sendWebPage("deco");
 }
 
 static void handleWebConfigBrightPage()   // v357
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_BRIGHT_HTML_GZ, WEB_CONFIG_BRIGHT_HTML_GZ_LEN);
+  sendWebPage("bright");
 }
 
 static void handleWebConfigButtonPage()   // v82
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_BUTTON_HTML_GZ, WEB_CONFIG_BUTTON_HTML_GZ_LEN);
+  sendWebPage("button");
 }
 
 static void handleWebConfigClockPage()
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_CLOCK_HTML_GZ, WEB_CONFIG_CLOCK_HTML_GZ_LEN);
+  sendWebPage("clock");
 }
 
 static void handleWebConfigMediaPage()
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
-  sendGzipHtml(WEB_CONFIG_MEDIA_HTML_GZ, WEB_CONFIG_MEDIA_HTML_GZ_LEN);
+  sendWebPage("media");
 }
 
 // v67 -- script commun inclus dans les pages de config (route /native.js) : grise/desactive
@@ -7930,6 +7976,7 @@ void setupWebConfig()
   webServer->on("/", handleWebConfigRoot);
   webServer->on("/cfg.css", handleCfgCss);
   webServer->on("/cfg.js", handleCfgJs);
+  webServer->on("/webpack-retry", handleWebPackRetry);   // v405
   webServer->on("/config/settings", handleWebConfigSettingsPage);
   webServer->on("/config/basic", handleWebConfigBasicPage);
   webServer->on("/config/playlist", handleWebConfigPlaylistPage);

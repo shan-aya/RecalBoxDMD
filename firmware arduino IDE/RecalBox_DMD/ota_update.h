@@ -288,7 +288,7 @@ static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, 
   const long sizeWant = otaJsonField(manifest, (keyBase + "_size").c_str()).toInt();
   const int verWant = asset ? 1 : otaJsonField(manifest, (keyBase + "_ver").c_str()).toInt();
   Serial.println("[OTA] " + keyBase + " : version=" + String(verWant) + " taille=" + String(sizeWant) + " sha=" + shaWant);
-  if (asset) { if (shaWant.length() != 64 || sizeWant < 1 || sizeWant > 200000L) { err = "echec:manifeste(" + keyBase + ")"; return false; } }
+  if (asset) { if (shaWant.length() != 64 || sizeWant < 1 || sizeWant > 400000L) { err = "echec:manifeste(" + keyBase + ")"; return false; } }
   else if (shaWant.length() != 64 || sizeWant < 16384 || sizeWant > 4000000L || (sizeWant % 8192) != 0 || verWant <= 0) { err = "echec:manifeste(" + keyBase + ")"; return false; }
   if (verWant < minVer) { err = "echec:manifeste-trop-ancien(" + keyBase + ")"; return false; }
 
@@ -303,7 +303,7 @@ static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, 
   const int contentLen = http.getSize();
   if (contentLen > 0 && contentLen != sizeWant) { http.end(); err = "echec:taille(" + String(contentLen) + "!=" + String(sizeWant) + ")"; return false; }
 
-  if (asset) { SD.mkdir("/widgets"); SD.mkdir("/widgets/quotes"); SD.mkdir("/widgets/quotes/bg"); }
+  if (asset) { if (finalPath.startsWith("/web/")) SD.mkdir("/web"); else { SD.mkdir("/widgets"); SD.mkdir("/widgets/quotes"); SD.mkdir("/widgets/quotes/bg"); } }
   else { SD.mkdir("/gifs"); SD.mkdir("/gifs/_boot"); }
   const String tmpPath = finalPath.substring(0, finalPath.lastIndexOf('.')) + ".tmp";
   if (SD.exists(tmpPath.c_str())) SD.remove(tmpPath.c_str());
@@ -357,6 +357,21 @@ static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, 
   return true;
 }
 
+// v8 -- petit fichier texte (index.json du paquet de pages) en String ; borne 2 Ko.
+static bool otaFetchText(NetworkClientSecure &client, NetworkClient &plain, const String &url, String &out, String &err)
+{
+  HTTPClient http;
+  http.setConnectTimeout(15000); http.setTimeout(15000);
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  if (!otaHttpBegin(http, client, plain, url.c_str())) { err = "echec:url(index)"; return false; }
+  const int code = http.GET();
+  if (code != 200) { http.end(); err = "echec:http(" + String(code) + ") index"; return false; }
+  const int len = http.getSize();
+  if (len > 2048) { http.end(); err = "echec:index-trop-grand"; return false; }
+  out = http.getString(); http.end();
+  return out.length() > 0;
+}
+
 // Mode « animation » (g_otaForce == 3) : telecharge TOUS les fichiers demandes par setup() (g_bootAnimDlMask : bit 0 = animation par defaut, bit 1+i = fete i de kBootSeasons) en une seule
 // session (un seul redemarrage, dalle eteinte quelques secondes de plus par fichier), puis redemarre. Un echec n'annule pas les fichiers deja recus.
 static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain, const String &manifest)
@@ -382,6 +397,20 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
     const String fn = kWidgetBgFiles[i];
     if (otaFetchBootFile(client, plain, manifest, "wbg_" + fn, String(OTA_ASSET_BASE) + "bg/" + fn, "/widgets/quotes/bg/" + fn, "", 0, err, true)) okCount++;
     else { Serial.println("[OTA] fond " + fn + " : " + err); if (!firstErr.length()) firstErr = err; }
+  }
+  // v8 -- PAQUET DE PAGES WEB (g_webPackDl) : /web/pack_<hash>.bin, publie dans OTA_ASSET_BASE web/<hash>/ (index.json = taille + sha256). Les anciens paquets de /web sont supprimes une fois le nouveau valide.
+  if (g_webPackDl) {
+    tried++;
+    String err, idx;
+    const String base = String(OTA_ASSET_BASE) + "web/" + WEB_PACK_HASH + "/";
+    const String finalPath = String("/web/pack_") + WEB_PACK_HASH + ".bin";
+    bool ok = otaFetchText(client, plain, base + "index.json", idx, err);
+    if (ok) ok = otaFetchBootFile(client, plain, idx, "pack", base + "pack.bin", finalPath, "", 0, err, true);
+    if (ok) {
+      File dir = SD.open("/web");
+      if (dir) { for (File e = dir.openNextFile(); e; e = dir.openNextFile()) { String n = e.name(); e.close(); if (n.startsWith("pack_") && n.endsWith(".bin") && ("/web/" + n) != finalPath) SD.remove(("/web/" + n).c_str()); } dir.close(); }
+      okCount++;
+    } else { Serial.println("[OTA] paquet de pages : " + err); if (!firstErr.length()) firstErr = err; }
   }
   if (!firstErr.length()) { writeConfigFlag("boot_anim_try", "0"); otaFinishAnim("ok:" + String(okCount) + " fichier(s)", true, "ANIMATION OK"); }
   otaFinishAnim(firstErr + " (" + String(okCount) + "/" + String(tried) + ")", false, "ANIM KO");

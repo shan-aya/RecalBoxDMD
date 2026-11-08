@@ -1,3 +1,4 @@
+// v405 - 2026-11-08 - safe-modify - FLASH LIBEREE, ETAPE 2 (branche dev/assets-sd) : les PAGES DE L'INTERFACE WEB (~160 Ko gzip : menu, playlist, basic, media, deco, reglages, horloge, diag, reseau, bouton, luminosite, evenements, citations, lieu, couleurs + cfg.js) ne sont plus embarquees ; tools/gen_web_config_gz.py les concatene (gzip) dans UN paquet `pack_<hash>.bin` (hash = contenu) servi depuis la SD (/web/) par sendWebPackEntry() (blocs de 1 Ko, memes garde-fous que sendGzipAsset) ; le firmware ne garde que la page du mode AP, cfg.css et l'annuaire (nom, decalage, longueur). Paquet absent -> telecharge dans le mode silencieux de la v404 depuis widget_assets/web/<hash>/ (index.json = taille + sha256) puis anciens paquets supprimes ; en attendant, page de secours (/webpack-retry relance). Le hash etant celui du contenu, un firmware ne sert jamais les pages d'une autre version. FW_VERSION_NUM 404 -> 405.
 // v404 - 2026-11-08 - safe-modify - FLASH LIBEREE, ETAPE 1 (branche dev/assets-sd ; la flash etait a 98,9 %, ~21 Ko libres) : les 12 FONDS D'IMAGE des widgets (~74 Ko, widget_bg_data.h v326) ne sont plus embarques ; ils vivent sur la SD (/widgets/quotes/bg/) et les manquants sont TELECHARGES dans le mode mise a jour silencieux deja utilise pour les animations de demarrage (g_otaForce == 3, dalle liberee, TLS, sha256 + taille verifies, 2 essais par jour) depuis widget_assets/bg/ du depot (manifeste : wbg_<fichier>_size / _sha256). Un fichier present n'est jamais touche (fonds personnalises conserves). Sans fond : ciel / noir comme avant. decoBgEnsure() ne fait plus que constater. FW_VERSION_NUM 403 -> 404.
 // v403 - 2026-11-07 - safe-modify - QUIZ (QCM), MISE EN PAGE FIXE (retour utilisateur : avec une question de 3 lignes les reponses a 2 lignes etaient toutes tronquees ; rendu simule sur images avec la vraie police avant codage) : la barre de decompte (2 px, lignes 18-19) ne bouge plus quelle que soit la longueur de la question ; la question est centree au-dessus (lignes 0-17), les reponses centrees en dessous (lignes 20-31) ; une reponse trop longue passe sur 2 LIGNES meme sous une question de 3 lignes (avant : seulement sous 1-2 lignes) ; le chiffre du decompte est aligne sur la barre (x 122, lignes 16-20 ; 17-21 si la 3e ligne de la question le touche) ; la QUESTION s'affiche en dore (couleur « question » du fond, comme le repli) au lieu de blanc (demande utilisateur : moins fatigant a lire) ; le soulignement de la bonne reponse n'est trace que s'il tient sur la dalle (jamais sous une reponse sur 2 lignes : couleur + clignotement). Une reponse qui exigerait 3 lignes reste tronquee (a verifier cote bot / boite a outils). FW_VERSION_NUM 402 -> 403 (demon Raspberry Pi 3.79). Test.
 // v402 - 2026-11-06 - safe-modify - WEB CONFIG, LISTE DES THEMES DE CITATIONS : GET /quotes-list renvoie en plus « l » (nombre d'entrees = lignes ni vides ni « # ») et « a » (auteur d'un theme communautaire, lu sur la 1re ligne non vide « # auteur: X » / « # author: » / « # autor: »), quoteScan() en flux (tampon de 128 octets : la pile de loopTask est comptee) ; les pages Widgets (cases a cocher) et Citations affichent « nom (12 entrees) · par Pseudo » (FR/EN/ES) : un theme officiel n'a pas d'auteur, c'est ce qui le distingue d'un theme de la communaute. Aucun changement d'affichage des citations (les lignes « # » sont deja ignorees). Valide sur DMD2 : envoi Wi-Fi d'un theme avec en-tete, l=7, a=Jamyz, theme supprime ensuite. FW_VERSION_NUM 401 -> 402 (demon Raspberry Pi 3.78).
@@ -12066,7 +12067,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 404
+#define FW_VERSION_NUM 405
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -12088,6 +12089,7 @@ uint8_t  g_bootAnimDlMask = 0;
 static const char *const kWidgetBgFiles[] = {"biscuit-chinois.raw565", "blagues.col", "blagues.raw565", "citations-celebres.col", "citations-celebres.raw565", "devinettes.col", "devinettes.raw565", "quiz-retrogaming.raw565", "quiz.raw565", "rb-challenge.raw565", "rb-health.raw565", "rb-rewards.raw565"};
 #define WIDGET_BG_COUNT ((unsigned)(sizeof(kWidgetBgFiles) / sizeof(kWidgetBgFiles[0])))
 uint16_t g_widgetBgDlMask = 0;
+bool     g_webPackDl = false;   // v405 -- paquet de pages web (/web/pack_<hash>.bin) absent de la SD : a telecharger dans la meme session (voir otaInstallBootAnim)
 uint32_t g_lastDateYmd = 0;
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
@@ -13318,6 +13320,9 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
 #ifdef WBG_TEST_DELETE   // compilation d'ESSAI seulement (jamais publiee) : supprime deux fonds de la SD (une seule fois) pour exercer le telechargement, compteur d'essais remis a zero
   if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t404b.tmp")) { SD.remove("/widgets/quotes/bg/_t404.tmp"); SD.remove("/widgets/quotes/bg/quiz.raw565"); SD.remove("/widgets/quotes/bg/blagues.col"); File tm = SD.open("/widgets/quotes/bg/_t404b.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.printf("[TEST] fonds supprimes ; wifi=%d essais=%d\n", (int)g_cfgHasWifi, g_bootAnimTry); }
 #endif
+#ifdef WBG_TEST_DELETE   // idem pour le paquet de pages (v405) : supprime /web/pack_*.bin une seule fois
+  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t405.tmp")) { char pp[40]; snprintf(pp, sizeof(pp), "/web/pack_%s.bin", WEB_PACK_HASH); SD.remove(pp); File tm = SD.open("/widgets/quotes/bg/_t405.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] paquet de pages supprime"); }
+#endif
   if (!g_bootForOta && g_cfgHasWifi && g_bootAnimTry < 2) {
     uint8_t dl = 0;
     auto fileSize = [](const String &path) -> long { File bf = SD.open(path.c_str(), FILE_READ); if (!bf) return -1L; const long sz = (long)bf.size(); bf.close(); return sz; };
@@ -13334,8 +13339,10 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
     }
     uint16_t bgMask = 0;   // v404 -- fonds d'image des widgets absents de la SD (jamais d'ecrasement d'un fichier present) : meme session de telechargement, memes 2 essais par jour
     for (unsigned bi = 0; bi < WIDGET_BG_COUNT; bi++) { char bp[72]; snprintf(bp, sizeof(bp), "/widgets/quotes/bg/%s", kWidgetBgFiles[bi]); if (!SD.exists(bp)) bgMask |= (uint16_t)(1u << bi); }
-    if (dl || bgMask) {
-      Serial.printf("[BOOTANIM] fichiers a telecharger (masque 0x%02X, fonds 0x%03X, date %u) (tentative %d/2)\n", (unsigned)dl, (unsigned)bgMask, (unsigned)today, g_bootAnimTry + 1);
+    const bool wpMissing = !webPackOk();   // v405 -- les pages de l'interface web vivent sur la SD
+    if (dl || bgMask || wpMissing) {
+      g_webPackDl = wpMissing;
+      Serial.printf("[BOOTANIM] fichiers a telecharger (masque 0x%02X, fonds 0x%03X, pages %d, date %u) (tentative %d/2)\n", (unsigned)dl, (unsigned)bgMask, (int)wpMissing, (unsigned)today, g_bootAnimTry + 1);
       writeConfigFlag("boot_anim_try", String(g_bootAnimTry + 1)); writeConfigFlag("boot_anim_tryfw", String(FW_VERSION_NUM)); if (today) writeConfigFlag("boot_anim_tryday", String(today));
       g_bootAnimDlMask = dl; g_widgetBgDlMask = bgMask;
       g_bootForOta = true; g_otaForce = 3; g_skipPlaylistForConfig = true;
