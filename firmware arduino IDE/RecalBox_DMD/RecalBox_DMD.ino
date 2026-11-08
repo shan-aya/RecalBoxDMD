@@ -1,3 +1,5 @@
+// v413 - 2026-11-08 - safe-modify - WIDGET SCORES : ABANDON DES NOMS DE CLUBS au profit des SIGLES (retour utilisateur : tous les clubs europeens en ont ; les pays ont des codes normalises) : sigle usuel s'il est connu (table francaise : OM, PSG, OL, ASM, LOSC, SRFC, FCN...), sinon le code ESPN (ARS, CHE, RMA...). SportsM revient a l'ancienne taille, spTeamName supprime. FW_VERSION_NUM 412 -> 413. Test.
+// v412 - 2026-11-08 - safe-modify - WIDGET SCORES : SIGLES USUELS DES CLUBS FRANCAIS (OM, PSG, OL, ASM, LOSC, RCL, ASSE, OGCN) a la place du nom (retour utilisateur : « Marseille a une abreviation OM comme PSG »), spClubAlias ; les autres clubs gardent leur nom. FW_VERSION_NUM 411 -> 412. Test.
 // v411 - 2026-11-08 - safe-modify - WIDGET SCORES : BALLON CENTRE (centre y = 19, sur la bande des noms / scores ; il etait trop haut) et BASKET plus realiste (coutures fines : croix + deux courbes laterales, liseré noir). FW_VERSION_NUM 410 -> 411. Test.
 // v410 - 2026-11-08 - safe-modify - WIDGET SCORES : CLUBS EUROPEENS = NOM de l'equipe (ESPN shortDisplayName, ASCII majuscules, 2 lignes si besoin) au lieu du code a 3 lettres (les Europeens n'y sont pas habitues, contrairement aux sports US) ; equipes NATIONALES (FRA, ESP...) et sports US gardent les codes. SportsM +25 o. FW_VERSION_NUM 409 -> 410. Test.
 // v409 - 2026-11-08 - safe-modify - WIDGET SCORES (retours utilisateur) : (1) CENTRAGE AU PIXEL (le texte etait decale de 1 px a gauche : largeur comptee avec la colonne vide ; centre reel de la dalle = 63,5) : « VS » / heure / score sur la ligne mediane (2 px), noms des equipes symetriques ; (2) PANNEAU MECANIQUE entre deux matchs : les deux moities du texte se replient sur la charniere (y = 16), le terrain reste seul 0,35 s, puis le match suivant se deplie (SpFlapGfx : surface qui ramene les pixels vers la charniere) ; (3) matchs A VENIR : le ballon du sport tourne sur lui-meme au centre a la place du « VS » (calcul pur, 0 octet de RAM : sphere foot/basket/baseball, palet, ovales NFL/rugby). FW_VERSION_NUM 408 -> 409. Test.
@@ -12083,7 +12085,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 411
+#define FW_VERSION_NUM 413
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -15760,7 +15762,7 @@ static void skyRbwHlFg(Adafruit_GFX &g, int f, void *ctx)
 // elle est lue en flux par une machine a etats qui cherche des « aiguilles » (decoupage par match = "season":{"year": ; champs lus dans n'importe quel ordre, l'ordre
 // des cles differant selon le sport). Valide hors ligne sur 10 competitions reelles (foot, NBA, NFL, NHL, MLB, rugby, FIBA). Echec = on garde les derniers scores (3 h).
 #define SPORTS_MAXM 6
-struct SportsM { char h[6], a[6]; uint8_t hs, sa; uint8_t st; char det[12]; char lg[5]; uint8_t sp; uint8_t useName; char nh[12], na[12]; uint32_t t; };   // v410 : useName = clubs europeens (noms « Auxerre » plutot que le code « AUX »)   // sp : 0 foot, 1 basket, 2 hockey, 3 football US, 4 baseball, 5 rugby (fond)   // st : 0 a venir, 1 en cours, 2 termine ; t = debut du match (epoch UTC, 0 = inconnu)
+struct SportsM { char h[6], a[6]; uint8_t hs, sa; uint8_t st; char det[12]; char lg[5]; uint8_t sp; uint32_t t; };   // sp : 0 foot, 1 basket, 2 hockey, 3 football US, 4 baseball, 5 rugby (fond)   // st : 0 a venir, 1 en cours, 2 termine ; t = debut du match (epoch UTC, 0 = inconnu)
 static SportsM s_spM[SPORTS_MAXM]; static int32_t s_spKey[SPORTS_MAXM]; static uint8_t s_spN = 0;
 static bool s_spValid = false, s_spTried = false, s_spAbort = false, s_spAnyLive = false;
 static unsigned long s_spFetchedMs = 0, s_spLastTry = 0;
@@ -15850,7 +15852,16 @@ static void spFoldName(const char *in, char *out, size_t cap)
   while (k > 0 && out[k - 1] == ' ') k--;
   out[k] = 0;
 }
-static bool spNationalPath(const char *path) { return strstr(path, "fifa.") || strstr(path, "uefa.nations") || strstr(path, "uefa.euro") || strstr(path, "rugby/"); }   // equipes nationales : on garde les codes FRA / ESP
+// v413 : sigles USUELS des clubs francais (retour : « Marseille, c'est OM comme PSG » ; les clubs europeens ont tous un sigle). Nom ESPN (majuscules ASCII) -> sigle, ecrit dans out
+// seulement s'il est connu ; sinon le code ESPN (3 lettres : ARS, CHE, RMA...) est affiche. Les equipes NATIONALES gardent les codes normalises (FRA, ESP...).
+static void spClubAlias(const char *nm, char *out)
+{
+  static const char *const A[][2] = { {"MARSEILLE", "OM"}, {"OLYMPIQUE DE MARSEILLE", "OM"}, {"PARIS SAINT-GERMAIN", "PSG"}, {"PARIS SG", "PSG"}, {"LYON", "OL"}, {"OLYMPIQUE LYONNAIS", "OL"},
+    {"MONACO", "ASM"}, {"AS MONACO", "ASM"}, {"LILLE", "LOSC"}, {"LENS", "RCL"}, {"RC LENS", "RCL"}, {"SAINT-ETIENNE", "ASSE"}, {"ST-ETIENNE", "ASSE"}, {"NICE", "OGCN"}, {"OGC NICE", "OGCN"},
+    {"RENNES", "SRFC"}, {"STADE RENNAIS", "SRFC"}, {"NANTES", "FCN"}, {"STRASBOURG", "RCSA"}, {"TOULOUSE", "TFC"}, {"MONTPELLIER", "MHSC"}, {"REIMS", "SDR"}, {"STADE DE REIMS", "SDR"},
+    {"ANGERS", "SCO"}, {"LE HAVRE", "HAC"}, {"LORIENT", "FCL"}, {"METZ", "FCM"}, {"AUXERRE", "AJA"}, {"AJ AUXERRE", "AJA"}, {"PARIS FC", "PFC"}, {"TROYES", "ESTAC"}, {"BREST", "SB29"} };
+  for (size_t i = 0; i < sizeof(A) / sizeof(A[0]); i++) if (!strcmp(nm, A[i][0])) { strncpy(out, A[i][1], 5); out[5] = 0; return; }
+}static bool spNationalPath(const char *path) { return strstr(path, "fifa.") || strstr(path, "uefa.nations") || strstr(path, "uefa.euro") || strstr(path, "rugby/"); }   // equipes nationales : on garde les codes FRA / ESP
 static uint8_t spSportKind(const char *path)
 {
   if (!strncmp(path, "basketball/", 11)) return 1;
@@ -15921,7 +15932,7 @@ static int spFetchOne(const char *path, bool preview, bool tv, time_t nowT)
   SpStream s; s.c = &c; s.deadline = millis() + 8000UL; s.lastChk = millis(); s.preview = preview; s.aborted = false; s.noStop = false; s.len = 0; s.pos = 0; s.total = 0; s.wl = 0;
   static const char *const ND[] = { "\"season\":{\"year\":", "\"state\":\"", "\"shortDetail\":\"", "\"homeAway\":\"", "\"score\":\"", "\"team\":{\"id\":\"", "\"date\":\"", "\"shortDisplayName\":\"" };
   static const char *const NA[] = { "\"abbreviation\":\"" };
-  char val[24], last[20] = "", dt[20] = "", det[12] = "", ab[2][6] = {{0}, {0}}, nm[2][12] = {{0}, {0}}; bool nmWant[2] = {false, false};
+  char val[24], last[20] = "", dt[20] = "", det[12] = "", ab[2][6] = {{0}, {0}}, nm[2][6] = {{0}, {0}}; bool nmWant[2] = {false, false};
   bool open = false, home[2] = {false, false}; uint8_t st = 255; int nc = 0, sc[2] = {-1, -1}, ev = 0, kept = 0;
   auto fin = [&]() {
     if (!open) return;
@@ -15938,7 +15949,7 @@ static int spFetchOne(const char *path, bool preview, bool tv, time_t nowT)
     const int hi = (home[1] && !home[0]) ? 1 : 0;                         // equipe a domicile (sinon la premiere)
     strncpy(m.h, ab[hi], 5); strncpy(m.a, ab[1 - hi], 5);
     m.hs = (uint8_t)(sc[hi] > 255 ? 255 : sc[hi]); m.sa = (uint8_t)(sc[1 - hi] > 255 ? 255 : sc[1 - hi]);
-    m.st = st; strncpy(m.det, det, sizeof(m.det) - 1); m.t = hasT ? tt : 0; strncpy(m.lg, spLeagueLabel(path), sizeof(m.lg) - 1); m.sp = spSportKind(path); m.useName = (m.sp == 0 && !spNationalPath(path) && nm[hi][0] && nm[1 - hi][0]) ? 1 : 0; strncpy(m.nh, nm[hi], 11); strncpy(m.na, nm[1 - hi], 11);
+    m.st = st; strncpy(m.det, det, sizeof(m.det) - 1); m.t = hasT ? tt : 0; strncpy(m.lg, spLeagueLabel(path), sizeof(m.lg) - 1); m.sp = spSportKind(path); if (m.sp == 0 && !spNationalPath(path)) { if (nm[hi][0]) strncpy(m.h, nm[hi], 5); if (nm[1 - hi][0]) strncpy(m.a, nm[1 - hi], 5); }   // v413 : clubs de foot = sigle usuel s'il est connu
     const int32_t key = (st == 1) ? -1 : ((tv && hasT) ? (int32_t)labs((long)tt - (long)nowT) : 0x3FFFFFFF);
     if (s_spN < SPORTS_MAXM) { s_spM[s_spN] = m; s_spKey[s_spN++] = key; }   // garde les SPORTS_MAXM matchs les plus pertinents (en cours d'abord, puis les plus proches dans le temps)
     else { int w = 0; for (int i = 1; i < SPORTS_MAXM; i++) if (s_spKey[i] > s_spKey[w]) w = i; if (key < s_spKey[w]) { s_spM[w] = m; s_spKey[w] = key; } }
@@ -15954,7 +15965,7 @@ static int spFetchOne(const char *path, bool preview, bool tv, time_t nowT)
     else if (k == 2) { if (!det[0]) { strncpy(det, val, sizeof(det) - 1); det[sizeof(det) - 1] = 0; } }
     else if (k == 3) { nc++; if (nc <= 2) home[nc - 1] = !strcmp(val, "home"); }
     else if (k == 4) { const int ci = nc - 1; if (ci >= 0 && ci < 2 && sc[ci] < 0) sc[ci] = atoi(val); }
-    else if (k == 7) { const int ci = nc - 1; if (ci >= 0 && ci < 2 && nmWant[ci] && !nm[ci][0]) spFoldName(val, nm[ci], sizeof(nm[ci])); }   // v410 : « shortDisplayName » juste apres l'abbreviation de la meme equipe
+    else if (k == 7) { const int ci = nc - 1; if (ci >= 0 && ci < 2 && nmWant[ci] && !nm[ci][0]) { char fn[24]; spFoldName(val, fn, sizeof(fn)); spClubAlias(fn, nm[ci]); } }   // v410 : « shortDisplayName » juste apres l'abbreviation de la meme equipe
     else if (k == 5) {
       const int ci = nc - 1;
       if (ci >= 0 && ci < 2 && !ab[ci][0]) { char a[8]; if (s.seekAny(NA, 1, a, sizeof(a)) < 0) break; strncpy(ab[ci], a, 5); ab[ci][5] = 0; nmWant[ci] = true; }
@@ -16021,7 +16032,7 @@ static bool decoSportsFetch(bool preview)
   for (int i = 1; i < s_spN; i++) for (int j = i; j > 0 && s_spKey[j] < s_spKey[j - 1]; j--) { const SportsM tm = s_spM[j]; s_spM[j] = s_spM[j - 1]; s_spM[j - 1] = tm; const int32_t tk = s_spKey[j]; s_spKey[j] = s_spKey[j - 1]; s_spKey[j - 1] = tk; }
   s_spAnyLive = false; for (int i = 0; i < s_spN; i++) if (s_spM[i].st == 1) s_spAnyLive = true;
   s_spValid = true; s_spFetchedMs = millis();
-  for (int i = 0; i < s_spN; i++) Serial.println(String("[SPORTS]  ") + String(s_spM[i].lg) + " " + s_spM[i].h + (s_spM[i].useName ? String("(") + s_spM[i].nh + ")" : String("")) + " " + String(s_spM[i].hs) + "-" + String(s_spM[i].sa) + " " + s_spM[i].a + (s_spM[i].useName ? String("(") + s_spM[i].na + ")" : String("")) + " st=" + String(s_spM[i].st));   // v410 : controle des noms lus
+  for (int i = 0; i < s_spN; i++) Serial.println(String("[SPORTS]  ") + s_spM[i].lg + " " + s_spM[i].h + " " + String(s_spM[i].hs) + "-" + String(s_spM[i].sa) + " " + s_spM[i].a + " st=" + String(s_spM[i].st));   // controle des sigles lus
   Serial.println("[SPORTS] OK " + String(s_spN) + " match(s)" + (s_spAnyLive ? " dont en cours" : "") + " maxalloc avant=" + String(maxA) + " apres=" + String(ESP.getMaxAllocHeap()));
   return true;
 }
@@ -16113,22 +16124,6 @@ static void spBall(Adafruit_GFX &g, uint8_t sp, int f)
   }
 }
 
-// v410 : nom de club (majuscules ASCII, 11 car. au plus) dans la zone laterale (41 px = 7 caracteres de corps 1) : <= 3 car. en gros, <= 7 sur une ligne, sinon 2 lignes coupees a l'espace
-static void spTeamName(Adafruit_GFX &g, const char *nm, int c2, uint16_t col)
-{
-  const int len = (int)strlen(nm);
-  if (len <= 3) { spText(g, spX(c2, len, 2), 12, 2, col, nm); return; }
-  if (len <= 7) { spText(g, spX(c2, len, 1), 16, 1, col, nm); return; }
-  char a[9], b[9]; a[0] = b[0] = 0;
-  const char *sp1 = strchr(nm, ' ');
-  if (sp1) {
-    size_t l1 = (size_t)(sp1 - nm); if (l1 > 7) l1 = 7; memcpy(a, nm, l1); a[l1] = 0;
-    strncpy(b, sp1 + 1, 7); b[7] = 0;
-  } else { strncpy(a, nm, 7); a[7] = 0; }
-  if (!b[0]) { spText(g, spX(c2, (int)strlen(a), 1), 16, 1, col, a); return; }
-  spText(g, spX(c2, (int)strlen(a), 1), 12, 1, col, a);
-  spText(g, spX(c2, (int)strlen(b), 1), 21, 1, col, b);
-}
 // ---- affichage : un match a la fois (5 s chacun), equipes a gauche / droite, score (ou ballon) au centre, etat en haut ; transition « panneau mecanique » entre deux matchs ----
 static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
 {
@@ -16174,7 +16169,7 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
   if (m.lg[0]) spText(fg, 1, 2, 1, display->color565(255, 210, 80), m.lg);   // v406 : competition (ex. NHL, L1, CDM)
   if (m.st == 1 && ((f / 8) & 1)) { fg.fillCircle(tx - 6, 5, 2, 0); fg.fillCircle(tx - 7, 4, 2, red); }   // pastille « en direct » qui clignote
   auto team = [&](const char *ab, int c2) { const int len = (int)strlen(ab); if (len <= 3) spText(fg, spX(c2, len, 2), 12, 2, white, ab); else spText(fg, spX(c2, len, 1), 16, 1, white, ab); };
-  if (m.useName) { spTeamName(fg, m.nh, 41, white); spTeamName(fg, m.na, 213, white); } else { team(m.h, 41); team(m.a, 213); }   // v410 : clubs = noms ; centres 20,5 et 106,5 : symetriques par rapport a la ligne mediane
+  team(m.h, 41); team(m.a, 213);   // centres 20,5 et 106,5 : symetriques par rapport a la ligne mediane
   if (m.st == 0) spBall(fg, m.sp, f);   // v409 : match a venir = le ballon du sport tourne a la place du « VS »
   else {
     char sb[12]; snprintf(sb, sizeof(sb), "%u-%u", (unsigned)m.hs, (unsigned)m.sa);

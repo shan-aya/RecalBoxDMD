@@ -213,7 +213,7 @@ def foreground(sp, lg, h, a, hs, sa, st, top, f, n, idx, names=None):
 
 # 2 matchs par sport : (sp, lg, home, away, hs, sa, st, top, noms ou None)
 SPORTS = {
-    "foot":     [(0, "L1", "PSG", "MAR", 0, 0, 0, "DEMAIN 21:00", ("PSG", "MARSEILLE")), (0, "PL", "MCI", "RMA", 2, 1, 1, "67'", ("MAN CITY", "REAL MADRID"))],
+    "foot":     [(0, "L1", "PSG", "MAR", 0, 0, 0, "DEMAIN 21:00", ("PSG", "OM")), (0, "LDC", "MCI", "RMA", 2, 1, 1, "67'", None)],
     "basket":   [(1, "NBA", "LAL", "BOS", 0, 0, 0, "02:30", None), (1, "NBA", "MIA", "GS", 108, 102, 1, "4TH 3:12", None)],
     "hockey":   [(2, "NHL", "DAL", "SJ", 0, 0, 0, "01:30", None), (2, "NHL", "NSH", "STL", 2, 3, 1, "END OF 2ND", None)],
     "nfl":      [(3, "NFL", "DAL", "PHI", 0, 0, 0, "DEMAIN 19:00", None), (3, "NFL", "KC", "SF", 24, 17, 1, "Q3 8:41", None)],
