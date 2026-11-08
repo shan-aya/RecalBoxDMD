@@ -1,3 +1,4 @@
+// v407 - 2026-11-08 - safe-modify - WIDGET SCORES : FOND ASSOMBRI DE MOITIE (retour utilisateur sur DMD : le sigle de la competition etait parfois difficile a lire), les lignes gardent le sport reconnaissable ; sigle en jaune-orange plus clair. FW_VERSION_NUM 406 -> 407. Test.
 // v406 - 2026-11-08 - safe-modify - WIDGET SCORES : FOND PROPRE AU SPORT (pelouse foot/rugby, parquet, glace, terrain US, losange) a la place du ciel meteo (retour utilisateur) ; LISTE DES EQUIPES : ESPN n'envoie pas d'en-tete CORS (le navigateur ne pouvait pas la lire -> « liste indisponible »), le DMD la lit en HTTP et la sert via GET /sports-teams?l=<sport/ligue> ; la COMPETITION de chaque match est affichee en haut a gauche (sigle 2-3 lettres : CDM, AMI, LN, EUR, QUA, LDC, L1, PL, LL, SA, BUN, NBA, NFL, NHL, MLB, RUG), retour utilisateur apres essai de la v405 sur DMD2. SportsM +5 o x 6. FW_VERSION_NUM 405 -> 406. Test.
 // v405 - 2026-11-07 - safe-modify - WIDGET SCORES EN DIRECT (id 11, branche dev/sports-widget, TEST) : scores de matchs (selection nationale / equipes favorites) via l'API ESPN en HTTP simple (site.api.espn.com, sans cle ni TLS) ; reponse lue EN FLUX (jamais stockee, 5 a 270 Ko) par une machine a etats independante de l'ordre des champs, validee hors ligne sur 10 competitions reelles ; reglages sportsLeagues / sportsTeams / sportsNext (config.ini WIDGET_SPORTS_*), cache 1 min si match en cours sinon 10 min (valable 3 h), 6 matchs max affiches 5 s chacun ; DECO_MAX/DECO_ITEM_COUNT 11 -> 12. web_config.h v112. FW_VERSION_NUM 404 -> 405. Test.
 // v404 - 2026-11-07 - safe-modify - HORLOGES ALLEGEES, 15 -> 9 THEMES (branche dev/sports-widget, TEST) : Super Mario et Level 1-1 supprimes (sprites + themes, ~775 lignes de clock_themes.h) ; Matrix / Fire / Rainbow fusionnes dans le theme Neon (reglage clockNeonStyle, cle config.ini CLOCK_NEON_STYLE, apercu web « 4:<style> ») ; Lava retiree des horloges (reste un fond du widget Ambiance : branche kind==4 de decoClockAmbient supprimee) ; numerotation compacte 0 Tetris, 1 Pac-Man, 2 Invaders, 3 Pong, 4 Neon, 5 Plasma, 6 Vie, 7 Etoiles, 8 Pluie (CLOCK_THEME_TOTAL = RETRO_THEME_COUNT + 4 = 9, masque 0x1FF) ; MIGRATION de l'ancien config.ini (sans CLOCK_SCHEMA=2) : table old->new pour CLOCK_THEME et CLOCK_THEMES_MASK, theme supprime -> aleatoire. web_config.h v111. FW_VERSION_NUM 403 -> 404. Test.
@@ -12078,7 +12079,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 406
+#define FW_VERSION_NUM 407
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -15838,7 +15839,7 @@ static uint8_t spSportKind(const char *path)
 // fond du widget selon le sport (sombre pour garder le texte lisible) : terrain de foot / parquet / glace / terrain US / losange / terrain de rugby
 static void spDrawBg(Adafruit_GFX &g, uint8_t k)
 {
-  auto C = [&](int r, int gr, int b) { return display->color565(r, gr, b); };
+  auto C = [&](int r, int gr, int b) { return display->color565(r * 50 / 100, gr * 50 / 100, b * 50 / 100); };   // v407 : fond assombri de moitie (le sigle de la competition et les scores restent lisibles), le sport reste reconnaissable a ses lignes
   switch (k) {
     case 1: {   // basket : parquet, lignes du terrain
       g.fillRect(0, 0, 128, 32, C(105, 55, 18));
@@ -16027,7 +16028,7 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
   }
   const int tw = (int)strlen(top) * 6, tx = (128 - tw) / 2;
   skyText(g, tx, 2, 1, topCol, top);
-  if (m.lg[0]) skyText(g, 1, 2, 1, display->color565(255, 170, 60), m.lg);   // v406 : competition (ex. NHL, L1, CDM)
+  if (m.lg[0]) skyText(g, 1, 2, 1, display->color565(255, 200, 80), m.lg);   // v406 : competition (ex. NHL, L1, CDM)
   if (m.st == 1 && ((f / 8) & 1)) { g.fillCircle(tx - 6, 5, 2, 0); g.fillCircle(tx - 7, 4, 2, red); }   // pastille « en direct » qui clignote
   auto team = [&](const char *ab, int cx) { const int len = (int)strlen(ab); if (len <= 3) skyText(g, cx - len * 6, 12, 2, white, ab); else skyText(g, cx - len * 3, 16, 1, white, ab); };
   team(m.h, 21); team(m.a, 107);

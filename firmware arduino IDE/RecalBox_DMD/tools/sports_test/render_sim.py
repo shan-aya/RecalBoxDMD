@@ -10,7 +10,8 @@ data = open(FONT, encoding="utf8", errors="ignore").read()
 data = data[data.index("{"):data.index("};")]
 FB = [int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]{2}", data)]
 
-def c565(r, g, b): return (r, g, b)   # on garde du RGB 8 bits (le DMD quantifie en 565, ecart invisible ici)
+def c565(r, g, b): return (r, g, b)   # RGB 8 bits (le DMD quantifie en 565, ecart invisible ici)
+def dim(r, g, b): return (r * 50 // 100, g * 50 // 100, b * 50 // 100)   # v407 : fond assombri de moitie (comme spDrawBg)
 
 class Scr:
     def __init__(self): self.p = [[(0, 0, 0)] * W for _ in range(H)]
@@ -57,7 +58,7 @@ class Scr:
         self.text(x + 1, y + 1, size, (0, 0, 0), t); self.text(x, y, size, col, t)
 
 def spDrawBg(g, k):
-    C = c565
+    C = dim
     if k == 1:
         g.fillRect(0, 0, 128, 32, C(105, 55, 18))
         for x in range(0, 128, 8): g.vline(x, 0, 32, C(95, 48, 14))
@@ -85,7 +86,7 @@ def render(sp, lg, h, a, hs, sa, st, top, idx=1, n=3, frame=0):
     topCol = red if st == 1 else grey if st == 2 else (140, 240, 255)
     tx = (128 - len(top) * 6) // 2
     g.skyText(tx, 2, 1, topCol, top)
-    if lg: g.skyText(1, 2, 1, (255, 170, 60), lg)
+    if lg: g.skyText(1, 2, 1, (255, 200, 80), lg)
     if st == 1 and (frame // 8) & 1: g.fillCircle(tx - 6, 5, 2, (0, 0, 0)); g.fillCircle(tx - 7, 4, 2, red)
     def team(ab, cx):
         L = len(ab)
