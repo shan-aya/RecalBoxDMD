@@ -3581,7 +3581,7 @@ function saveDeco(){
   Object.keys(GK).forEach(function(k){p.set(k,V[k]||GK[k]);});
   if(!(Number(p.get('clock_interval'))>=1))p.set('clock_interval','10');
   if(!(Number(p.get('clock_interval_min'))>=1))p.set('clock_interval_min','5');
-  fetch('/save',{method:'POST',body:wdBodyAll(p),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>{const ok=x.includes('OK');msg(ok?tr('saving'):x,ok);if(ok){wdClearAll();}if(ok&&x.includes('RESTORED')){msg(tr('rb_restart'),true);setTimeout(function(){fetch('/reboot').catch(function(){});},900);}else if(ok&&x.includes('NOPLAYLIST')){msgLocal(tr('no_pl'),false);}}).catch(()=>msgLocal(tr('save_err'),false));
+  fetch('/save',{method:'POST',body:wdBodyAll(p),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>{const ok=x.includes('OK');msg(ok?tr('saving'):x,ok);if(ok){wdClearAll();Vbase=Object.assign({},V);Vseen=Object.assign({},V);}if(ok&&x.includes('RESTORED')){msg(tr('rb_restart'),true);setTimeout(function(){fetch('/reboot').catch(function(){});},900);}else if(ok&&x.includes('NOPLAYLIST')){msgLocal(tr('no_pl'),false);}}).catch(()=>msgLocal(tr('save_err'),false));
 }
 function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('resumed'),true)).catch(()=>msgLocal(tr('save_err'),false));}
 function loadQT(){fetch('/quotes-list?lang='+currentLang).then(r=>r.json()).then(function(L){QT=L.map(function(x){return x.n;});QTM={};L.forEach(function(x){QTM[x.n]=x;});buildRows();}).catch(function(){});}

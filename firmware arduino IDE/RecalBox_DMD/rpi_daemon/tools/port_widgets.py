@@ -72,6 +72,9 @@ gen = header + "\n".join(body) + "\n"
 PATCHES = [
     ("  const int r = decoSkyRun(ms, preview, decoSkyClass(), skyNoDataFg, &c);\n  display->clearScreen();\n  if (r < 0) return true;",
      "  const int r = decoSkyRun(ms, preview, decoSkyClass(), skyNoDataFg, &c);\n  display->clearScreen(); display->show();   // Pi : canevas valide par show()\n  if (r < 0) return true;"),
+    # Texte en corps >= 2 : Display::drawChar passe par fillRect (comme Adafruit_GFX::writeFillRect), il faut donc l'intercepter aussi -- sinon sigles et scores du widget Scores restent invisibles
+    ("  SpFlapGfx(Adafruit_GFX *tg, float st, float sb) : Adafruit_GFX(128, 32), t(tg), sT(st), sB(sb) {}\n",
+     "  SpFlapGfx(Adafruit_GFX *tg, float st, float sb) : Adafruit_GFX(128, 32), t(tg), sT(st), sB(sb) {}\n  void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) override { for (int16_t yy = y; yy < y + h; yy++) for (int16_t xx = x; xx < x + w; xx++) drawPixel(xx, yy, c); }   // Pi\n"),
 ]
 for old, new in PATCHES:
     if old not in gen:

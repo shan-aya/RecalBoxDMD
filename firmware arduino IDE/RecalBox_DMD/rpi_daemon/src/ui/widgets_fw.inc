@@ -1569,6 +1569,7 @@ static void spText(Adafruit_GFX &g, int x, int y, int size, uint16_t col, const 
 struct SpFlapGfx : public Adafruit_GFX {
   Adafruit_GFX *t; float sT, sB;
   SpFlapGfx(Adafruit_GFX *tg, float st, float sb) : Adafruit_GFX(128, 32), t(tg), sT(st), sB(sb) {}
+  void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) override { for (int16_t yy = y; yy < y + h; yy++) for (int16_t xx = x; xx < x + w; xx++) drawPixel(xx, yy, c); }   // Pi
   void drawPixel(int16_t x, int16_t y, uint16_t c) override
   {
     const float s = (y < 16) ? sT : sB;
