@@ -129,6 +129,7 @@ static uint16_t g_rawBuf[128 * 32];             // raw565FullBuf du firmware : t
 static uint16_t *raw565FullBuf = g_rawBuf;
 static bool decoQuoteBgTry(const char *name);   // definis plus bas (SD)
 static bool decoBgEnsure(const char *file);
+static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Adafruit_GFX &, int, void *), void *ctx);   // definie plus bas ; utilisee par decoNoData (genere)
 
 #include "widgets_fw.inc"
 
@@ -608,6 +609,15 @@ void Widgets::previewSpec(const std::string &specIn) {
 }
 
 std::string Widgets::cleanSportsList(const std::string &in, int maxItems, bool upper) { return std::string(sportsCleanList(String(in), maxItems, upper).c_str()); }   // v405 : sert a la page web (/save)
+int Widgets::sportsTeamList(const std::string &path, std::string &out) {   // v406 : meme controle que handleSportsTeams() du firmware
+  bool okp = path.size() > 2 && path.size() < 48 && path.find('/') != std::string::npos && path.find('/') > 0;
+  for (size_t i = 0; okp && i < path.size(); i++) { const char ch = path[i]; if (!(isalnum((unsigned char)ch) || ch == '/' || ch == '.' || ch == '_' || ch == '-')) okp = false; }
+  if (!okp) return 1;
+  String o; o.reserve(2048);
+  if (!sportsTeamsFetch(path.c_str(), o)) return 2;
+  out = std::string(o.c_str());
+  return 0;
+}
 
 int Widgets::restoreQuotes(const std::string &lang) { return decoQuotesRestore(String(lang)); }
 

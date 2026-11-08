@@ -841,7 +841,14 @@ void WebConfig::registerRoutes() {
     return r;
   });
   web_.post("/save", [this](const WebRequest &r) { return save(r); });
-  web_.any("/lang", [this](const WebRequest &) {
+  web_.any("/sports-teams", [](const WebRequest &r) {   // v406 : ESPN n'autorise pas le CORS, le DMD lit la liste des equipes (page /config/sports)
+    WebReply out;
+    const int rc = Widgets::sportsTeamList(r.arg("l"), out.body);
+    if (rc == 1) { out.status = 400; out.body = "BAD"; return out; }
+    if (rc == 2) { out.status = 502; out.body = "ERR"; return out; }
+    out.contentType = "text/plain; charset=utf-8";
+    return out;
+  });  web_.any("/lang", [this](const WebRequest &) {
     WebReply r;
     r.contentType = "application/json";
     r.body = "{\"language\":\"" + cfg_.uiLanguage + "\",\"first_boot\":\"" + b01(cfg_.getBool("first_boot", true)) + "\"}";
