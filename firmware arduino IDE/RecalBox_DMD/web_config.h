@@ -935,6 +935,7 @@
 #include <WebServer.h>
 #include <dirent.h>   // v343 : opendir/readdir (vfsListNames)
 #include <vector>
+#include <mbedtls/sha256.h>   // v406 : webPackOk(true)
 #include "web_config_html_gz.h"
 
 extern int    screenBrightness;
@@ -7604,11 +7605,24 @@ static void sendGzipHtml(const uint8_t *content, size_t len) { sendGzipAsset(con
 // v336 -- fichier partage : ne declenche PAS le mode config (ce n'est pas une page), cache navigateur 1 an (l'URL change avec le hash du contenu)
 // v405 -- PAQUET DE PAGES SUR LA SD (voir tools/gen_web_config_gz.py) : /web/pack_<hash>.bin = pages gzip concatenees ; annuaire (nom, decalage, longueur) compile dans le firmware. Envoi par blocs de 1 Ko
 // (meme garde-fous que sendGzipAsset : TCP_NODELAY, tcpSendAll, abandon propre). Paquet absent / taille differente = page de secours qui propose de relancer le telechargement (/webpack-retry).
-static bool webPackOk()
+// v406 -- full = true : relit TOUT le paquet (~170 Ko, ~0,3 s) et compare le sha256 compile dans le firmware (WEB_PACK_SHA256) : une alteration de MEME taille (secteur defectueux, copie interrompue,
+// edition) est detectee, le paquet est alors retelecharge. Appelee UNE fois au demarrage (setup) ; le service des pages ne verifie que la taille (sendWebPackEntry).
+static bool webPackOk(bool full = false)
 {
   char p[40]; snprintf(p, sizeof(p), "/web/pack_%s.bin", WEB_PACK_HASH);
   File f = SD.open(p, FILE_READ); if (!f) return false;
-  const bool ok = (f.size() == WEB_PACK_SIZE); f.close(); return ok;
+  bool ok = (f.size() == WEB_PACK_SIZE);
+  if (ok && full) {
+    uint8_t *buf = (uint8_t *)malloc(1024);
+    if (!buf) { f.close(); return true; }   // pas de tampon : on se contente de la taille plutot que de relancer un telechargement inutile
+    mbedtls_sha256_context sha; mbedtls_sha256_init(&sha); mbedtls_sha256_starts(&sha, 0);
+    size_t left = WEB_PACK_SIZE;
+    while (left > 0) { const size_t n = left < 1024 ? left : 1024; if (f.read(buf, n) != n) { ok = false; break; } mbedtls_sha256_update(&sha, buf, n); left -= n; }
+    uint8_t dg[32]; mbedtls_sha256_finish(&sha, dg); mbedtls_sha256_free(&sha); free(buf);
+    if (ok) { char hx[65]; for (int i = 0; i < 32; i++) snprintf(hx + 2 * i, 3, "%02x", dg[i]); ok = (strcmp(hx, WEB_PACK_SHA256) == 0); }
+    Serial.println(String("[WEB] paquet de pages : sha256 ") + (ok ? "OK" : "DIFFERENT -> sera retelecharge"));
+  }
+  f.close(); return ok;
 }
 static void sendWebFallback()
 {

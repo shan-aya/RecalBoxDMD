@@ -89,6 +89,7 @@ pack_add("cfgjs", gzip.compress(CFG_JS, compresslevel=9, mtime=0))
 PACK_HASH = hashlib.sha256(bytes(pack)).hexdigest()[:8]
 parts.append(f'#define WEB_PACK_HASH "{PACK_HASH}"')
 parts.append(f"static const size_t WEB_PACK_SIZE = {len(pack)};")
+parts.append(f'#define WEB_PACK_SHA256 "{hashlib.sha256(bytes(pack)).hexdigest()}"   // v406 : verifie au demarrage (webPackOk(true)) -- une altération de MEME taille est detectee et le paquet retelecharge'
 parts.append("struct WebPackEnt { const char *name; uint32_t off; uint32_t len; };")
 parts.append("static const WebPackEnt WEB_PACK_DIR[] = {" + ", ".join(f'{{"{k}", {o}, {l}}}' for k, o, l in pack_dir) + "};")
 parts.append("#define WEB_PACK_COUNT ((unsigned)(sizeof(WEB_PACK_DIR) / sizeof(WEB_PACK_DIR[0])))")
