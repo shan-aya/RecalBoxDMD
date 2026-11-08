@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v92
 #
+# v93 - 2026-11-08 - safe-modify - MODE 1 : RESSOURCES DU FIRMWARE >= 4.04 SUR LA SD (branche dev/assets-sd) -- fetch_update_manifest(), widget_assets_plan(), install_widget_assets() : les 12 fonds d'image des widgets (sd_card/widgets/quotes/bg/) et le PAQUET DE PAGES web du firmware publie (sd_card/web/pack_<hash>.bin) sont copies dans le dossier SD prepare (taille + sha256 du manifeste verifies, ecriture .part puis remplacement ; un fond deja present n'est jamais ecrase ; un ancien paquet est supprime). Echec ou hors ligne : simple avertissement, le DMD telecharge lui-meme ces fichiers au demarrage (Wi-Fi + SD).
 # v92 - 2026-11-07 - safe-modify - QUIZ (QCM) : quiz_truncated_answers() / _tt_width() -- une reponse tient sur 1 ligne (<= zw-2 px) ou 2 lignes (la derniere : 8 px de moins pour le chiffre du decompte), zw = 128 / nombre de choix ; au-dela le DMD la COUPE ; sanitize_community_theme() retire aussi les lignes dont une reponse serait coupee (meme verdict que le bot Discord, ttfit.py, verifie sur 450 lignes reelles). Mise en page du QCM : firmware 4.03 (ESP32) / demon Pi 3.79.
 # v91 - 2026-11-05 - safe-modify - THEMES DE LA COMMUNAUTE (fenetre du Mode 15, officiels + communaute) : QUOTES_COMMUNITY_RAW_BASE, fetch_community_manifest() (manifeste au schema du paquet officiel + champ author ; repli CONTRIBUTORS.md), validate_community_theme() (contenu de tiers : taille, UTF-8, lignes <= 239 + 79), community_theme_states() / install_community_themes() (SD, index _pack_community.json) et Wi-Fi : quotes_wifi_target() (Pi >= 3.58, ESP32 >= 2.83), quotes_wifi_list/get/send_theme() (POST /upload?kind=quote&lang=&dir=, relecture /quotes-get et comparaison), community_wifi_states(), install_community_themes_wifi() (sauvegarde du theme remplace, un envoi a la fois, 3 essais ESP32 sur « heap critique », limite de 24 themes) ; fetch_quotes_manifest / quotes_theme_states / install_quote_themes acceptent base_url / index_name / validate (officiel inchange) ; check_for_updates() renvoie community_latest. Test : test_community_quotes_core.py. Non publie. AJOUTS du 06/11 (build 14891) : (1) sanitize_community_theme() : une question de quiz de plus de 3 lignes d'ecran (quiz_question_lines(), avances TomThumb, meme coupe que decoWrapTT du firmware) est RETIREE au lieu de refuser le theme (le QCM ne s'afficherait pas) ; COMMUNITY_DROPPED ; (2) with_author_header() : ligne « # auteur: <pseudo> » en tete du theme installe (SD et Wi-Fi), lue par la liste du web config ; (3) trace cote PC de ce qui a ete ECRIT (_inst_put/_inst_matches, ~/RecalBoxDMD_backups/quotes/_installed.json) : un theme transforme n'est plus « a mettre a jour » indefiniment ; (4) dmd_transfer_pause()/dmd_transfer_resume() : ESP32 en pause pendant l'envoi Wi-Fi, repris a la fin (finally) ; Raspberry Pi non concerne.
 # v90 - 2026-11-02 - safe-modify - FILIGRANE INVISIBLE « DGC » dans les visuels raw565 / raw565pack ecrits par la boite a outils (dgc_mark.py, meme fichier que DMD GIF Creator et le bot Discord) : _rgb_to_raw565_marked() = seul point d'ecriture (4 sites : image seule, pack, extraction, variantes) ; bit de poids faible du vert des pixels « porteurs » (jamais un noir), +-4/255, idempotent ; un echec du marquage ne bloque jamais la conversion. Egalement dans localization_compose.py et theme_logos.py (logos de themes / localises). Le bot Discord reagit aux fichiers marques.
@@ -1207,6 +1208,9 @@ TRANSLATIONS = {
         "cache_build_header": lambda ts, tf: f"\n--- games_cache.bin ({ts} systèmes, {tf} jeux) ---",
         "cache_build_done": lambda name, ns, ng: f"   {name}  ({ns} systèmes, {ng} jeux)",
         "mode1_dl_phase": "\n⬇️  Téléchargement _defaults depuis GitHub...",
+        "mode1_assets_phase": "\n⬇️  Fonds d'image des widgets + pages de l'interface web (firmware 4.04+) vers la SD...",
+        "mode1_assets_res": lambda n, s, f: f"   ✅ {n} fichier(s) copié(s), {s} déjà présent(s)" + (f", ⚠️ {f} échec(s) : le DMD les téléchargera lui-même au démarrage (Wi-Fi + carte SD)" if f else ""),
+        "mode1_assets_offline": "   ⚠️  Manifeste GitHub injoignable : le DMD téléchargera lui-même ces fichiers au démarrage (Wi-Fi + carte SD).",
         "mode1_removed_files": lambda n: f"\n🗑️  {n} fichiers .png/.gif supprimés (remplacés par raw565)",
         "mode1_removed_errors": lambda n: f"⚠️  {n} fichiers .png/.gif n'ont pas pu être supprimés",
         "mode1_conv_errors": lambda n: f"\n⚠️  {n} erreur(s) de conversion (voir détails ci-dessus)",
@@ -1466,6 +1470,9 @@ TRANSLATIONS = {
         "cache_build_header": lambda ts, tf: f"\n--- games_cache.bin ({ts} systems, {tf} games) ---",
         "cache_build_done": lambda name, ns, ng: f"   {name}  ({ns} systems, {ng} games)",
         "mode1_dl_phase": "\n⬇️  Downloading _defaults from GitHub...",
+        "mode1_assets_phase": "\n⬇️  Widget background images + web interface pages (firmware 4.04+) to the SD...",
+        "mode1_assets_res": lambda n, s, f: f"   ✅ {n} file(s) copied, {s} already present" + (f", ⚠️ {f} failed: the DMD will download them itself at boot (Wi-Fi + SD card)" if f else ""),
+        "mode1_assets_offline": "   ⚠️  GitHub manifest unreachable: the DMD will download these files itself at boot (Wi-Fi + SD card).",
         "mode1_removed_files": lambda n: f"\n🗑️  {n} .png/.gif files removed (replaced by raw565)",
         "mode1_removed_errors": lambda n: f"⚠️  {n} .png/.gif files could not be removed",
         "mode1_conv_errors": lambda n: f"\n⚠️  {n} conversion error(s) (see details above)",
@@ -1726,6 +1733,9 @@ TRANSLATIONS = {
         "cache_build_header": lambda ts, tf: f"\n--- games_cache.bin ({ts} sistemas, {tf} juegos) ---",
         "cache_build_done": lambda name, ns, ng: f"   {name}  ({ns} sistemas, {ng} juegos)",
         "mode1_dl_phase": "\n⬇️  Descargando _defaults desde GitHub...",
+        "mode1_assets_phase": "\n⬇️  Imágenes de fondo de los widgets + páginas de la interfaz web (firmware 4.04+) a la SD...",
+        "mode1_assets_res": lambda n, s, f: f"   ✅ {n} archivo(s) copiado(s), {s} ya presente(s)" + (f", ⚠️ {f} fallo(s): el DMD los descargará él mismo al arrancar (Wi-Fi + tarjeta SD)" if f else ""),
+        "mode1_assets_offline": "   ⚠️  Manifiesto de GitHub inaccesible: el DMD descargará él mismo estos archivos al arrancar (Wi-Fi + tarjeta SD).",
         "mode1_removed_files": lambda n: f"\n🗑️  {n} archivos .png/.gif eliminados (reemplazados por raw565)",
         "mode1_removed_errors": lambda n: f"⚠️  {n} archivos .png/.gif no se pudieron eliminar",
         "mode1_conv_errors": lambda n: f"\n⚠️  {n} error(es) de conversión (ver detalles arriba)",
@@ -3943,6 +3953,15 @@ def mode_full(sd_dir: Path):
     print(tr("mode1_dl_phase"))
     download_defaults(sd_dir)
 
+    # v93 -- fonds d'image des widgets + paquet de pages web du firmware >= 4.04 (le DMD les telecharge sinon lui-meme au demarrage)
+    print(tr("mode1_assets_phase"))
+    _wa_man = fetch_update_manifest()
+    if not widget_assets_plan(_wa_man):
+        print(tr("mode1_assets_offline"))
+    else:
+        _wa_done, _wa_skip, _wa_fail = install_widget_assets(sd_dir, manifest=_wa_man)
+        print(tr("mode1_assets_res")(len(_wa_done), len(_wa_skip), len(_wa_fail)))
+
     sep("─")
     if PAUSE.should_stop():
         sep()
@@ -5356,6 +5375,89 @@ UPDATE_MANIFEST_URL = "https://shan-aya.github.io/RecalBoxDMD/install/manifest.j
 UPDATE_RELEASES_API = "https://api.github.com/repos/shan-aya/RecalBoxDMD/releases/latest"
 UPDATE_INSTALLER_URL = "https://shan-aya.github.io/RecalBoxDMD/install/"
 UPDATE_RELEASES_PAGE = "https://github.com/shan-aya/RecalBoxDMD/releases/latest"
+
+# v93 -- RESSOURCES DU FIRMWARE >= 4.04 : fonds d'image des widgets (widget_assets/bg/) + paquet de pages web (widget_assets/web/<hash>/pack.bin).
+# Le manifeste publie porte wbg_<fichier>_size / _sha256 et webpack_hash / _size / _sha256 (voir tools/gen_widget_assets_manifest.py).
+WIDGET_ASSETS_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/widget_assets"
+
+
+def fetch_update_manifest(timeout: int = 20, url: str = None):
+    """Manifeste d'installation publie (dict) ou None (hors ligne / illisible) -- ne leve jamais."""
+    import json
+    import urllib.request
+    try:
+        req = urllib.request.Request(url or UPDATE_MANIFEST_URL, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            man = json.loads(resp.read().decode("utf-8"))
+        return man if isinstance(man, dict) else None
+    except Exception:
+        return None
+
+
+def widget_assets_plan(man) -> list:
+    """Fichiers a copier sur la SD d'apres le manifeste : [{rel, url, size, sha256, kind}] ; rel est relatif a la racine de la SD, url a WIDGET_ASSETS_RAW_BASE.
+    Les entrees invalides (nom avec separateur, sha256 ou taille incoherents) sont ignorees."""
+    plan = []
+    if not isinstance(man, dict):
+        return plan
+    for k in sorted(man):
+        m = re.fullmatch(r"wbg_(.+)_sha256", k)
+        if not m:
+            continue
+        f = m.group(1)
+        size = man.get("wbg_%s_size" % f)
+        sha = str(man[k]).lower()
+        if "/" in f or "\\" in f or f.startswith(".") or not isinstance(size, int) or size < 1 or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            continue
+        plan.append({"rel": "widgets/quotes/bg/" + f, "url": "bg/" + f, "size": size, "sha256": sha, "kind": "bg"})
+    h = str(man.get("webpack_hash", ""))
+    psha = str(man.get("webpack_sha256", "")).lower()
+    psize = man.get("webpack_size")
+    if re.fullmatch(r"[0-9a-f]{8}", h) and isinstance(psize, int) and psize > 0 and re.fullmatch(r"[0-9a-f]{64}", psha):
+        plan.append({"rel": "web/pack_%s.bin" % h, "url": "web/%s/pack.bin" % h, "size": psize, "sha256": psha, "kind": "pack"})
+    return plan
+
+
+def install_widget_assets(sd_dir, manifest=None, base: str = None, timeout: int = 30, progress_cb=None):
+    """Copie dans <sd_dir> les fonds d'image des widgets et le paquet de pages web du firmware publie. Retourne (installes, ignores, echecs) : listes de chemins relatifs.
+    - un fond DEJA present n'est jamais ecrase (fonds personnalises) ; le paquet est identifie par son hash (nom de fichier) : present et complet = ignore, sinon ecrit ;
+    - taille ET sha256 du manifeste verifies avant d'ecrire (.part puis remplacement) ; un echec n'interrompt pas les autres fichiers ;
+    - apres un paquet valide, les anciens web/pack_*.bin sont supprimes ;
+    - hors ligne / manifeste illisible : ([], [], []) sans exception (le DMD telecharge ces fichiers au demarrage)."""
+    import hashlib
+    sd_dir = Path(sd_dir)
+    man = manifest if manifest is not None else fetch_update_manifest(timeout=timeout)
+    plan = widget_assets_plan(man)
+    base = (base or WIDGET_ASSETS_RAW_BASE).rstrip("/")
+    done, skipped, failed = [], [], []
+    for i, it in enumerate(plan, 1):
+        dest = sd_dir / it["rel"].replace("/", os.sep)
+        if progress_cb:
+            progress_cb(i, len(plan), it["rel"])
+        try:
+            if dest.exists():
+                if it["kind"] == "bg" or dest.stat().st_size == it["size"]:
+                    skipped.append(it["rel"])
+                    continue
+            data = _http_get_bytes(base + "/" + it["url"], timeout=timeout)
+            if data is None or len(data) != it["size"] or hashlib.sha256(data).hexdigest() != it["sha256"]:
+                failed.append(it["rel"])
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            part = dest.with_name(dest.name + ".part")
+            part.write_bytes(data)
+            os.replace(str(part), str(dest))
+            done.append(it["rel"])
+            if it["kind"] == "pack":
+                for old in dest.parent.glob("pack_*.bin"):
+                    if old.name != dest.name:
+                        try:
+                            old.unlink()
+                        except OSError:
+                            pass
+        except OSError:
+            failed.append(it["rel"])
+    return done, skipped, failed
 
 
 def check_for_updates(current_build, timeout: int = 6) -> dict:
