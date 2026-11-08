@@ -12067,7 +12067,14 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
+#ifndef WBG_TEST_TAG
+#define WBG_TEST_TAG "404"
+#endif
+#ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 405 depuis une pre-release
+#define FW_VERSION_NUM 404
+#else
 #define FW_VERSION_NUM 405
+#endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -13318,10 +13325,10 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   const uint32_t today = bootTodayYmd();
   if (g_bootAnimTryFw != FW_VERSION_NUM || (today && g_bootAnimTryDay != today)) g_bootAnimTry = 0;   // autre firmware, ou autre jour : on repart de zero
 #ifdef WBG_TEST_DELETE   // compilation d'ESSAI seulement (jamais publiee) : supprime deux fonds de la SD (une seule fois) pour exercer le telechargement, compteur d'essais remis a zero
-  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t404b.tmp")) { SD.remove("/widgets/quotes/bg/_t404.tmp"); SD.remove("/widgets/quotes/bg/quiz.raw565"); SD.remove("/widgets/quotes/bg/blagues.col"); File tm = SD.open("/widgets/quotes/bg/_t404b.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.printf("[TEST] fonds supprimes ; wifi=%d essais=%d\n", (int)g_cfgHasWifi, g_bootAnimTry); }
+  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "b.tmp")) { SD.remove("/widgets/quotes/bg/_t404.tmp"); SD.remove("/widgets/quotes/bg/quiz.raw565"); SD.remove("/widgets/quotes/bg/blagues.col"); File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "b.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.printf("[TEST] fonds supprimes ; wifi=%d essais=%d\n", (int)g_cfgHasWifi, g_bootAnimTry); }
 #endif
 #ifdef WBG_TEST_DELETE   // idem pour le paquet de pages (v405) : supprime /web/pack_*.bin une seule fois
-  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t405.tmp")) { char pp[40]; snprintf(pp, sizeof(pp), "/web/pack_%s.bin", WEB_PACK_HASH); SD.remove(pp); File tm = SD.open("/widgets/quotes/bg/_t405.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] paquet de pages supprime"); }
+  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "p.tmp")) { char pp[40]; snprintf(pp, sizeof(pp), "/web/pack_%s.bin", WEB_PACK_HASH); SD.remove(pp); File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "p.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] paquet de pages supprime"); }
 #endif
   if (!g_bootForOta && g_cfgHasWifi && g_bootAnimTry < 2) {
     uint8_t dl = 0;
