@@ -25,7 +25,7 @@ T14 = {
   badge1="NOUVEAUTÉS — WIDGET SCORES · DMD GIF CREATOR", badge2=m.FREE["fr"], title="SCORES & GIF",
   sub="Les scores en direct sur votre DMD — et convertissez n'importe quel GIF existant en 128×32", foot=m.FOOT["fr"],
   a="WIDGET SCORES", a_new="NOUVEAU",
-  tiles=["FOOT · EN DIRECT", "BASKET · EN DIRECT", "HOCKEY", "FOOTBALL US", "BASEBALL", "RUGBY"],
+  tiles=["FOOT", "BASKET", "HOCKEY", "FOOTBALL US", "BASEBALL", "RUGBY"], up_t="MATCHS À VENIR — LE BALLON TOURNE", live_t="EN DIRECT",
   a_items=["Matchs en direct, à venir (le ballon tourne) et terminés", "Foot, basket, hockey, football US, baseball, rugby", "Jusqu'à 3 compétitions et 4 équipes favorites", "Sigles usuels (OM, PSG, OL…), fond du terrain propre à chaque sport", "Sans compte ni clé · ESP32 et Raspberry Pi"],
   b="DMD GIF CREATOR — ONGLET GIF", b_new="NOUVEAU",
   b_tabs=["AUTO", "MANUEL", "TEXTSCROLL", "VIDÉO", "GIF"], b_src="GIF EXISTANT (ex. 600×100)", b_start="DÉPART", b_end="ARRIVÉE", b_res="RÉSULTAT 128×32",
@@ -37,7 +37,7 @@ T14 = {
   badge1="WHAT'S NEW — SCORES WIDGET · DMD GIF CREATOR", badge2=m.FREE["en"], title="SCORES & GIF",
   sub="Live scores on your DMD — and convert any existing GIF to 128×32", foot=m.FOOT["en"],
   a="SCORES WIDGET", a_new="NEW",
-  tiles=["SOCCER · LIVE", "BASKETBALL · LIVE", "HOCKEY", "AMERICAN FOOTBALL", "BASEBALL", "RUGBY"],
+  tiles=["SOCCER", "BASKETBALL", "HOCKEY", "AMERICAN FOOTBALL", "BASEBALL", "RUGBY"], up_t="UPCOMING MATCHES — THE BALL SPINS", live_t="LIVE",
   a_items=["Live, upcoming (the ball spins) and finished matches", "Soccer, basketball, hockey, American football, baseball, rugby", "Up to 3 competitions and 4 favourite teams", "Usual club codes (OM, PSG, OL…), a pitch background for each sport", "No account or key · ESP32 and Raspberry Pi"],
   b="DMD GIF CREATOR — GIF TAB", b_new="NEW",
   b_tabs=["AUTO", "MANUAL", "TEXTSCROLL", "VIDEO", "GIF"], b_src="EXISTING GIF (e.g. 600×100)", b_start="START", b_end="END", b_res="RESULT 128×32",
@@ -49,7 +49,7 @@ T14 = {
   badge1="NOVEDADES — WIDGET MARCADORES · DMD GIF CREATOR", badge2=m.FREE["es"], title="MARCADORES Y GIF",
   sub="Los marcadores en directo en tu DMD — y convierte cualquier GIF existente a 128×32", foot=m.FOOT["es"],
   a="WIDGET MARCADORES", a_new="NUEVO",
-  tiles=["FÚTBOL · EN DIRECTO", "BALONCESTO · EN DIRECTO", "HOCKEY", "FÚTBOL AMERICANO", "BÉISBOL", "RUGBY"],
+  tiles=["FÚTBOL", "BALONCESTO", "HOCKEY", "FÚTBOL AMERICANO", "BÉISBOL", "RUGBY"], up_t="PRÓXIMOS PARTIDOS — EL BALÓN GIRA", live_t="EN DIRECTO",
   a_items=["Partidos en directo, próximos (el balón gira) y terminados", "Fútbol, baloncesto, hockey, fútbol americano, béisbol, rugby", "Hasta 3 competiciones y 4 equipos favoritos", "Siglas habituales (OM, PSG, OL…), fondo de campo propio de cada deporte", "Sin cuenta ni clave · ESP32 y Raspberry Pi"],
   b="DMD GIF CREATOR — PESTAÑA GIF", b_new="NUEVO",
   b_tabs=["AUTO", "MANUAL", "TEXTSCROLL", "VÍDEO", "GIF"], b_src="GIF EXISTENTE (p. ej. 600×100)", b_start="INICIO", b_end="FIN", b_res="RESULTADO 128×32",
@@ -117,17 +117,23 @@ def led_tile(img, scale):
     return big
 
 
-def sim_frame(name, rng):
-    """Image 128x32 la plus lisible de la simulation dans [lo, hi] : celle qui a le plus de pixels clairs (les images de transition du panneau mecanique en ont peu)."""
+def _bright(fr):
+    return sum(1 for p in fr.getdata() if min(p) > 170)
+
+
+def sim_frame(name, idx):
+    """Image 128x32 numero idx de la simulation, REFUSEE si c'est une image de transition du panneau mecanique : une image complete garde le meme nombre de pixels
+    clairs que ses deux voisines (le ballon qui tourne varie tres peu), une image en cours de pliage / depliage non."""
     im = Image.open(os.path.join(GIFS, "widget_%s.gif" % name))
-    best, bi = -1, None
-    for i in range(rng[0], min(rng[1], im.n_frames - 1) + 1):
+    fr = []
+    for i in (idx - 1, idx, idx + 1):
         im.seek(i)
-        fr = im.convert("RGB").resize((128, 32), Image.NEAREST)
-        n = sum(1 for p in fr.getdata() if min(p) > 170 or (p[0] > 200 and p[1] > 170))
-        if n > best:
-            best, bi = n, fr.copy()
-    return bi
+        fr.append(im.convert("RGB").resize((128, 32), Image.NEAREST))
+    c = [_bright(f) for f in fr]
+    if c[1] < 30 or abs(c[1] - c[0]) > 0.05 * c[1] or abs(c[1] - c[2]) > 0.05 * c[1]:
+        raise SystemExit("image %d de widget_%s : transition du panneau mecanique (pixels clairs %s) -> choisir une image complete" % (idx, name, c))
+    return fr[1]
+
 
 def chip(d, x, y, text, col, fg=(20, 20, 20), size=13):
     tw = int(d.textlength(text, font=F(ARIAL_B, size))) + 18
@@ -164,15 +170,27 @@ def build14(lang):
     nw = int(d.textlength(T["a_new"], font=F(MONO_B, 15))) + 18
     d.rectangle([nx, top + 6, nx + nw, top + 28], fill=GREEN)
     d.text((nx + 9, top + 9), T["a_new"], font=F(MONO_B, 15), fill=(20, 40, 10))
-    tiles = [("foot", (100, 121)), ("basket", (100, 121)), ("hockey", (20, 70)), ("nfl", (20, 60)), ("baseball", (20, 100)), ("rugby", (20, 100))]
-    tw, th = 128 * 3, 32 * 3
-    for k, (name, idx) in enumerate(tiles):
-        cx = lx + 14 + (k % 2) * (tw + 22)
-        cy = top + 40 + (k // 2) * (th + 30)
-        d.text((cx, cy), T["tiles"][k], font=F(MONO_B, 13), fill=AMBER)
-        bg.paste(led_tile(sim_frame(name, idx), 3), (cx, cy + 17))
-        d.rectangle([cx - 1, cy + 16, cx + tw, cy + 17 + th], outline=PANEL_LN)
-    by = top + 40 + 3 * (th + 30) - 2
+    # images COMPLETES de la simulation (jamais une image de transition du panneau mecanique), verifiees par sim_frame : 6 matchs a venir (ballon / palet qui tourne) + 1 serie de scores en direct
+    upcoming = [("foot", 20), ("basket", 21), ("hockey", 9), ("nfl", 21), ("baseball", 22), ("rugby", 21)]
+    live = [("foot", 101, 0), ("basket", 103, 1), ("hockey", 57, 2), ("rugby", 100, 5)]      # (simulation, image, indice du libelle de sport)
+    tw, th = 128 * 2, 32 * 2
+    ux = lx + 14
+    d.text((ux, top + 36), T["up_t"], font=F(MONO_B, 14), fill=CYAN)
+    for k, (name, idx) in enumerate(upcoming):
+        cx = ux + (k % 2) * (tw + 12)
+        cy = top + 58 + (k // 2) * (4 * (th + 26) // 3)      # 3 rangees reparties sur la meme hauteur que les 4 tuiles « en direct »
+        d.text((cx, cy), T["tiles"][k], font=F(MONO_B, 12), fill=AMBER)
+        bg.paste(led_tile(sim_frame(name, idx), 2), (cx, cy + 16))
+        d.rectangle([cx - 1, cy + 15, cx + tw, cy + 16 + th], outline=PANEL_LN)
+    vx = ux + 2 * (tw + 12) + 26
+    d.text((vx, top + 36), T["live_t"], font=F(MONO_B, 14), fill=RED)
+    d.ellipse([vx - 18, top + 38, vx - 6, top + 50], fill=RED)
+    for k, (name, idx, ti) in enumerate(live):
+        cy = top + 58 + k * (th + 26)
+        d.text((vx, cy), T["tiles"][ti], font=F(MONO_B, 12), fill=AMBER)
+        bg.paste(led_tile(sim_frame(name, idx), 2), (vx, cy + 16))
+        d.rectangle([vx - 1, cy + 15, vx + tw, cy + 16 + th], outline=PANEL_LN)
+    by = top + 58 + 4 * (th + 26) + 6
     m.bullets(d, lx + 16, by, lw - 32, T["a_items"], size=15, lead=24)
     # ---- B : onglet GIF
     m.panel(d, rx, top, rw, ph, T["b"], color=CYAN)
