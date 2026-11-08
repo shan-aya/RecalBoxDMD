@@ -249,6 +249,10 @@ static int otaVersionNum(const String &v)   // "2.44" -> 244
 /* v6 : dossier propre aux animations (« binaries/ » est reserve au firmware) ; les firmwares 3.63 a 3.82 utilisent encore l'ancien binaries/boot_anim/, conserve */
 #define OTA_ANIM_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/boot_anim/"
 #endif
+#ifndef OTA_ASSET_BASE
+/* v7 : ressources (fonds d'image des widgets) : dossier widget_assets/ a la racine du depot public */
+#define OTA_ASSET_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/widget_assets/"
+#endif
 #ifndef OTA_ANIM_URL
 #define OTA_ANIM_URL OTA_ANIM_BASE "boot_anim.raw565pack"
 #endif
@@ -276,13 +280,16 @@ static bool otaHttpBegin(HTTPClient &http, NetworkClientSecure &tls, NetworkClie
 }
 
 // v5 -- telecharge UN fichier d'animation (manifeste : <keyBase>_ver / _size / _sha256) vers finalPath ; sha256 + taille RELUE sur la SD verifiees avant le renommage. true = ok, sinon err = cause.
-static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, const String &manifest, const String &keyBase, const String &url, const String &finalPath, const String &verCfgKey, int minVer, String &err)
+// v7 -- `asset` = true : fichier de RESSOURCE (fonds d'image des widgets, /widgets/quotes/bg/) au lieu d'une animation : pas de version (fichier identifie par son nom, jamais re-telecharge s'il existe),
+// taille libre (>= 1 octet), repertoire cree au besoin, aucune version notee dans config.ini.
+static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, const String &manifest, const String &keyBase, const String &url, const String &finalPath, const String &verCfgKey, int minVer, String &err, bool asset = false)
 {
   const String shaWant = otaJsonField(manifest, (keyBase + "_sha256").c_str());
   const long sizeWant = otaJsonField(manifest, (keyBase + "_size").c_str()).toInt();
-  const int verWant = otaJsonField(manifest, (keyBase + "_ver").c_str()).toInt();
+  const int verWant = asset ? 1 : otaJsonField(manifest, (keyBase + "_ver").c_str()).toInt();
   Serial.println("[OTA] " + keyBase + " : version=" + String(verWant) + " taille=" + String(sizeWant) + " sha=" + shaWant);
-  if (shaWant.length() != 64 || sizeWant < 16384 || sizeWant > 4000000L || (sizeWant % 8192) != 0 || verWant <= 0) { err = "echec:manifeste(" + keyBase + ")"; return false; }
+  if (asset) { if (shaWant.length() != 64 || sizeWant < 1 || sizeWant > 200000L) { err = "echec:manifeste(" + keyBase + ")"; return false; } }
+  else if (shaWant.length() != 64 || sizeWant < 16384 || sizeWant > 4000000L || (sizeWant % 8192) != 0 || verWant <= 0) { err = "echec:manifeste(" + keyBase + ")"; return false; }
   if (verWant < minVer) { err = "echec:manifeste-trop-ancien(" + keyBase + ")"; return false; }
 
   HTTPClient http;
@@ -296,7 +303,8 @@ static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, 
   const int contentLen = http.getSize();
   if (contentLen > 0 && contentLen != sizeWant) { http.end(); err = "echec:taille(" + String(contentLen) + "!=" + String(sizeWant) + ")"; return false; }
 
-  SD.mkdir("/gifs"); SD.mkdir("/gifs/_boot");
+  if (asset) { SD.mkdir("/widgets"); SD.mkdir("/widgets/quotes"); SD.mkdir("/widgets/quotes/bg"); }
+  else { SD.mkdir("/gifs"); SD.mkdir("/gifs/_boot"); }
   const String tmpPath = finalPath.substring(0, finalPath.lastIndexOf('.')) + ".tmp";
   if (SD.exists(tmpPath.c_str())) SD.remove(tmpPath.c_str());
   File f = SD.open(tmpPath.c_str(), FILE_WRITE);
@@ -345,7 +353,7 @@ static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, 
   if (onSd != sizeWant) { SD.remove(tmpPath.c_str()); err = "echec:sd-taille(" + String(onSd) + "!=" + String(sizeWant) + ")"; return false; }
   if (SD.exists(finalPath.c_str())) SD.remove(finalPath.c_str());
   if (!SD.rename(tmpPath.c_str(), finalPath.c_str())) { err = "echec:sd-renommage"; return false; }
-  writeConfigFlag(verCfgKey, String(verWant));
+  if (!asset) writeConfigFlag(verCfgKey, String(verWant));
   return true;
 }
 
@@ -364,6 +372,16 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
       ok = otaFetchBootFile(client, plain, manifest, "boot_" + nm, String(OTA_ANIM_BASE) + "boot_" + nm + ".raw565pack", "/gifs/_boot/boot_" + nm + ".raw565pack", "boot_ver_" + nm, g_bootSeasonWanted, err);
     }
     if (ok) okCount++; else { Serial.println("[OTA] animation : " + err); if (!firstErr.length()) firstErr = err; }
+  }
+  // v7 -- FONDS D'IMAGE DES WIDGETS absents de la SD (g_widgetBgDlMask : bit i = kWidgetBgFiles[i]) : plus embarques dans le firmware (~74 Ko de flash), telecharges ici depuis OTA_ASSET_BASE
+  // (manifeste : wbg_<fichier>_size / _sha256). Un fichier deja present n'est jamais touche.
+  for (unsigned i = 0; i < WIDGET_BG_COUNT; i++) {
+    if (!(g_widgetBgDlMask & (1u << i))) continue;
+    tried++;
+    String err;
+    const String fn = kWidgetBgFiles[i];
+    if (otaFetchBootFile(client, plain, manifest, "wbg_" + fn, String(OTA_ASSET_BASE) + "bg/" + fn, "/widgets/quotes/bg/" + fn, "", 0, err, true)) okCount++;
+    else { Serial.println("[OTA] fond " + fn + " : " + err); if (!firstErr.length()) firstErr = err; }
   }
   if (!firstErr.length()) { writeConfigFlag("boot_anim_try", "0"); otaFinishAnim("ok:" + String(okCount) + " fichier(s)", true, "ANIMATION OK"); }
   otaFinishAnim(firstErr + " (" + String(okCount) + "/" + String(tried) + ")", false, "ANIM KO");

@@ -1,3 +1,4 @@
+// v404 - 2026-11-08 - safe-modify - FLASH LIBEREE, ETAPE 1 (branche dev/assets-sd ; la flash etait a 98,9 %, ~21 Ko libres) : les 12 FONDS D'IMAGE des widgets (~74 Ko, widget_bg_data.h v326) ne sont plus embarques ; ils vivent sur la SD (/widgets/quotes/bg/) et les manquants sont TELECHARGES dans le mode mise a jour silencieux deja utilise pour les animations de demarrage (g_otaForce == 3, dalle liberee, TLS, sha256 + taille verifies, 2 essais par jour) depuis widget_assets/bg/ du depot (manifeste : wbg_<fichier>_size / _sha256). Un fichier present n'est jamais touche (fonds personnalises conserves). Sans fond : ciel / noir comme avant. decoBgEnsure() ne fait plus que constater. FW_VERSION_NUM 403 -> 404.
 // v403 - 2026-11-07 - safe-modify - QUIZ (QCM), MISE EN PAGE FIXE (retour utilisateur : avec une question de 3 lignes les reponses a 2 lignes etaient toutes tronquees ; rendu simule sur images avec la vraie police avant codage) : la barre de decompte (2 px, lignes 18-19) ne bouge plus quelle que soit la longueur de la question ; la question est centree au-dessus (lignes 0-17), les reponses centrees en dessous (lignes 20-31) ; une reponse trop longue passe sur 2 LIGNES meme sous une question de 3 lignes (avant : seulement sous 1-2 lignes) ; le chiffre du decompte est aligne sur la barre (x 122, lignes 16-20 ; 17-21 si la 3e ligne de la question le touche) ; la QUESTION s'affiche en dore (couleur « question » du fond, comme le repli) au lieu de blanc (demande utilisateur : moins fatigant a lire) ; le soulignement de la bonne reponse n'est trace que s'il tient sur la dalle (jamais sous une reponse sur 2 lignes : couleur + clignotement). Une reponse qui exigerait 3 lignes reste tronquee (a verifier cote bot / boite a outils). FW_VERSION_NUM 402 -> 403 (demon Raspberry Pi 3.79). Test.
 // v402 - 2026-11-06 - safe-modify - WEB CONFIG, LISTE DES THEMES DE CITATIONS : GET /quotes-list renvoie en plus « l » (nombre d'entrees = lignes ni vides ni « # ») et « a » (auteur d'un theme communautaire, lu sur la 1re ligne non vide « # auteur: X » / « # author: » / « # autor: »), quoteScan() en flux (tampon de 128 octets : la pile de loopTask est comptee) ; les pages Widgets (cases a cocher) et Citations affichent « nom (12 entrees) · par Pseudo » (FR/EN/ES) : un theme officiel n'a pas d'auteur, c'est ce qui le distingue d'un theme de la communaute. Aucun changement d'affichage des citations (les lignes « # » sont deja ignorees). Valide sur DMD2 : envoi Wi-Fi d'un theme avec en-tete, l=7, a=Jamyz, theme supprime ensuite. FW_VERSION_NUM 401 -> 402 (demon Raspberry Pi 3.78).
 // v401 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES, etape 1 (branche dev/seasonal-playlist, TEST sur DMD1) : playlist_seasons.h (regles annuelles recurrentes fete/plage libre, exclusive ou mixee, chevauchements) + lecture de /playlists/seasons.ini au demarrage (seasonChoosePlaylist) : une regle EXCLUSIVE active a la date (config.ini fake_date= puis last_date=) remplace la playlist par defaut pour CE demarrage ; playlistName (enregistre dans config.ini) n'est jamais modifie, seuls playlistSourcePath/Cache/Sig/Idx et le libelle (getPlaylistLabel) suivent g_seasonPlaylist. Routes GET/POST /season-rules (web_config.h : lecture, ecriture avec refus 400 ligne invalide / 409 chevauchement entre deux exclusives). BUG REEL corrige trouve par l'essai sur DMD1 : la reecriture COMPLETE de config.ini par /save (web_config.h) n'emettait pas last_date= ; apres « Enreg. & Redemarrer » le demarrage suivant n'avait donc AUCUNE date avant la synchro NTP (playlist saisonniere ET animation de boot saisonniere ignorees) ; last_date est maintenant reecrit. ECRAN DE PLAYLIST (retour utilisateur : « RpiTeaM eLLuiGi... » tronque, le « +ALL » invisible) : playlist saisonniere active = 3 lignes de 21 caracteres (mixte : nom par defaut / « +ALL » orange / nombre de GIF ; exclusive : « SAISON » / nom / nombre de GIF), au lieu de 2 lignes tronquees a 18. Pas encore : regles mixees, bascule a minuit sans redemarrage, page web, toolkit, Pi. FW_VERSION_NUM 400 -> 401.
@@ -4164,7 +4165,7 @@ typedef uint8_t BitOrder; // Workaround: Adafruit_BusIO attend BitOrder (AVR) ma
 #include "ff.h" // Partie C (plan cache_master_gifs) -- f_getlabel()/f_setlabel(), renommage etiquette volume SD au boot
 #include "mini_inflate.h"         // v217 -- inflateur zlib minimal (mode Pinball sans reboot)
 #include "clock_themes.h"
-#include "widget_bg_data.h"   // v326 -- fonds d'image des widgets embarques (ecrits sur la SD si absents)
+// v404 -- widget_bg_data.h supprime : les fonds d'image des widgets sont sur la SD (telecharges si absents, voir kWidgetBgFiles)
 #define CLOCK_THEME_TOTAL (RETRO_THEME_COUNT + 5)   // v292 -- 10 themes generes + 4 themes d'horloge ambiants (voir decoClockAmbient())
 #include <lwip/sockets.h> // v139 -- select()/send() bas niveau pour mqttSubscribeFast()
 #include <errno.h> // v139 -- EAGAIN/EWOULDBLOCK
@@ -12065,7 +12066,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 403
+#define FW_VERSION_NUM 404
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -12082,6 +12083,11 @@ bool g_cfgHasWifi     = false;
 int      g_bootSeasonWanted = 1;
 int      g_bootSeasonVer[BOOT_SEASON_COUNT] = {0};
 uint8_t  g_bootAnimDlMask = 0;
+// v404 -- FONDS D'IMAGE DES WIDGETS : plus dans le firmware (widget_bg_data.h supprime, ~74 Ko de flash) mais sur la SD (/widgets/quotes/bg/) ; manquants = telecharges dans le mode mise a jour (g_otaForce == 3, voir otaInstallBootAnim).
+// Liste FIXE (l'ordre = les bits de g_widgetBgDlMask) ; manifeste : wbg_<fichier>_size / _sha256 ; source : widget_assets/bg/ du depot (tools/gen_widget_assets_manifest.py).
+static const char *const kWidgetBgFiles[] = {"biscuit-chinois.raw565", "blagues.col", "blagues.raw565", "citations-celebres.col", "citations-celebres.raw565", "devinettes.col", "devinettes.raw565", "quiz-retrogaming.raw565", "quiz.raw565", "rb-challenge.raw565", "rb-health.raw565", "rb-rewards.raw565"};
+#define WIDGET_BG_COUNT ((unsigned)(sizeof(kWidgetBgFiles) / sizeof(kWidgetBgFiles[0])))
+uint16_t g_widgetBgDlMask = 0;
 uint32_t g_lastDateYmd = 0;
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
@@ -13309,6 +13315,9 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   // on note la version, rien a telecharger. TAILLE EXACTE exigee (des fichiers tronques a 4 et 22 images sur 100 passaient le test « multiple de 8192 »).
   const uint32_t today = bootTodayYmd();
   if (g_bootAnimTryFw != FW_VERSION_NUM || (today && g_bootAnimTryDay != today)) g_bootAnimTry = 0;   // autre firmware, ou autre jour : on repart de zero
+#ifdef WBG_TEST_DELETE   // compilation d'ESSAI seulement (jamais publiee) : supprime deux fonds de la SD (une seule fois) pour exercer le telechargement, compteur d'essais remis a zero
+  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t404b.tmp")) { SD.remove("/widgets/quotes/bg/_t404.tmp"); SD.remove("/widgets/quotes/bg/quiz.raw565"); SD.remove("/widgets/quotes/bg/blagues.col"); File tm = SD.open("/widgets/quotes/bg/_t404b.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.printf("[TEST] fonds supprimes ; wifi=%d essais=%d\n", (int)g_cfgHasWifi, g_bootAnimTry); }
+#endif
   if (!g_bootForOta && g_cfgHasWifi && g_bootAnimTry < 2) {
     uint8_t dl = 0;
     auto fileSize = [](const String &path) -> long { File bf = SD.open(path.c_str(), FILE_READ); if (!bf) return -1L; const long sz = (long)bf.size(); bf.close(); return sz; };
@@ -13323,10 +13332,12 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
       if (ok && g_bootSeasonVer[si] == 0) { writeConfigFlag("boot_ver_" + nm, String(g_bootSeasonWanted)); g_bootSeasonVer[si] = g_bootSeasonWanted; }
       if (!ok || g_bootSeasonVer[si] < g_bootSeasonWanted) dl |= (uint8_t)(2u << si);
     }
-    if (dl) {
-      Serial.printf("[BOOTANIM] fichiers a telecharger (masque 0x%02X, date %u) (tentative %d/2)\n", (unsigned)dl, (unsigned)today, g_bootAnimTry + 1);
+    uint16_t bgMask = 0;   // v404 -- fonds d'image des widgets absents de la SD (jamais d'ecrasement d'un fichier present) : meme session de telechargement, memes 2 essais par jour
+    for (unsigned bi = 0; bi < WIDGET_BG_COUNT; bi++) { char bp[72]; snprintf(bp, sizeof(bp), "/widgets/quotes/bg/%s", kWidgetBgFiles[bi]); if (!SD.exists(bp)) bgMask |= (uint16_t)(1u << bi); }
+    if (dl || bgMask) {
+      Serial.printf("[BOOTANIM] fichiers a telecharger (masque 0x%02X, fonds 0x%03X, date %u) (tentative %d/2)\n", (unsigned)dl, (unsigned)bgMask, (unsigned)today, g_bootAnimTry + 1);
       writeConfigFlag("boot_anim_try", String(g_bootAnimTry + 1)); writeConfigFlag("boot_anim_tryfw", String(FW_VERSION_NUM)); if (today) writeConfigFlag("boot_anim_tryday", String(today));
-      g_bootAnimDlMask = dl;
+      g_bootAnimDlMask = dl; g_widgetBgDlMask = bgMask;
       g_bootForOta = true; g_otaForce = 3; g_skipPlaylistForConfig = true;
     }
   }
@@ -14995,24 +15006,11 @@ static int decoTTWidth(const char *s) { int w = 0; for (; *s; s++) w += tomThumb
 // biscuit / fortune / galleta -> biscuit-chinois ; celebre / famous / citas -> citations-celebres ; blague / joke / chiste -> blagues ; devinette / riddle / adivin -> devinettes).
 // Aucun fichier = fond noir comme avant. Le fond est lu UNE fois par citation dans le tampon raw565FullBuf (8 Ko, deja alloue par drawRaw565) ; texte avec ombre portee.
 // ==================================================================
-// v326 -- ecrit /widgets/quotes/bg/<fichier> depuis le firmware (PROGMEM) s'il est ABSENT de la SD (jamais d'ecrasement). `file` = « nom.raw565 » ou « nom.col ». Retourne true si le fichier existe ensuite.
+// v404 -- les fonds ne sont PLUS dans le firmware (v326 les y embarquait, ~74 Ko) : un fond absent de la SD est telecharge au prochain demarrage (setup(), mode mise a jour g_otaForce == 3) ; ici on constate seulement.
 static bool decoBgEnsure(const char *file)
 {
   char path[72]; snprintf(path, sizeof(path), "/widgets/quotes/bg/%s", file);
-  if (SD.exists(path)) return true;
-  for (unsigned i = 0; i < sizeof(DECO_BG_ASSETS) / sizeof(DECO_BG_ASSETS[0]); i++) {
-    if (strcmp(DECO_BG_ASSETS[i].file, file) != 0) continue;
-    if (!SD.exists("/widgets")) SD.mkdir("/widgets");
-    if (!SD.exists("/widgets/quotes")) SD.mkdir("/widgets/quotes");
-    if (!SD.exists("/widgets/quotes/bg")) SD.mkdir("/widgets/quotes/bg");
-    File w = SD.open(path, FILE_WRITE); if (!w) return false;
-    const uint8_t *s = DECO_BG_ASSETS[i].data; const size_t len = DECO_BG_ASSETS[i].len; bool ok = true;
-    for (size_t o = 0; o < len; o += 256) { uint8_t tmp[256]; const size_t c = (len - o < 256) ? (len - o) : 256; memcpy_P(tmp, s + o, c); if (w.write(tmp, c) != c) { ok = false; break; } }
-    w.close(); if (!ok) SD.remove(path);
-    Serial.println(String("[DECO] fond ") + file + (ok ? " ecrit sur la SD (embarque dans le firmware)" : " : ECHEC d'ecriture"));
-    return ok;
-  }
-  return false;
+  return SD.exists(path);
 }
 static bool decoQuoteBgTry(const char *name)
 {
