@@ -1,4 +1,5 @@
-// v415 - 2026-11-08 - safe-modify - FUSION DE TEST (branche dev/assets-scores) : dev/assets-sd (v404-v405 : fonds d'image + pages web sur la SD, firmware 4.05) + dev/sports-widget (v404-v414 : widget Scores, horloges allegees 15 -> 9 themes, ecran « pas de donnees »). Les numeros v404-v405 des deux historiques ci-dessous designent des versions DIFFERENTES (une par branche). FW_VERSION_NUM 415.
+// v416 - 2026-11-08 - safe-modify - FUSION DE TEST (branche dev/assets-scores) : dev/assets-sd (v404-v405 : fonds d'image + pages web sur la SD, firmware 4.05) + dev/sports-widget (v404-v414 : widget Scores, horloges allegees 15 -> 9 themes, ecran « pas de donnees »). Les numeros v404-v405 des deux historiques ci-dessous designent des versions DIFFERENTES (une par branche). FW_VERSION_NUM 416 (v406 de dev/assets-sd : verification SHA-256 du paquet de pages).
+// v406 - 2026-11-08 - safe-modify - PAQUET DE PAGES : VERIFICATION SHA-256 AU DEMARRAGE (demande utilisateur apres « ces fichiers sont-ils proteges sur la SD ? » : la taille seule ne detecte pas une alteration de meme taille) : gen_web_config_gz.py emet WEB_PACK_SHA256 ; webPackOk(true) relit le paquet (~170 Ko, ~0,3 s) au demarrage et compare ; different -> retelechargement (meme session silencieuse, 2 essais/jour) ; le telechargement refuse un paquet publie dont le sha256 differe de celui du firmware (evite une boucle). Le service des pages ne verifie toujours que la taille. FW_VERSION_NUM 405 -> 406.
 // v405 - 2026-11-08 - safe-modify - FLASH LIBEREE, ETAPE 2 (branche dev/assets-sd) : les PAGES DE L'INTERFACE WEB (~160 Ko gzip : menu, playlist, basic, media, deco, reglages, horloge, diag, reseau, bouton, luminosite, evenements, citations, lieu, couleurs + cfg.js) ne sont plus embarquees ; tools/gen_web_config_gz.py les concatene (gzip) dans UN paquet `pack_<hash>.bin` (hash = contenu) servi depuis la SD (/web/) par sendWebPackEntry() (blocs de 1 Ko, memes garde-fous que sendGzipAsset) ; le firmware ne garde que la page du mode AP, cfg.css et l'annuaire (nom, decalage, longueur). Paquet absent -> telecharge dans le mode silencieux de la v404 depuis widget_assets/web/<hash>/ (index.json = taille + sha256) puis anciens paquets supprimes ; en attendant, page de secours (/webpack-retry relance). Le hash etant celui du contenu, un firmware ne sert jamais les pages d'une autre version. FW_VERSION_NUM 404 -> 405.
 // v404 - 2026-11-08 - safe-modify - FLASH LIBEREE, ETAPE 1 (branche dev/assets-sd ; la flash etait a 98,9 %, ~21 Ko libres) : les 12 FONDS D'IMAGE des widgets (~74 Ko, widget_bg_data.h v326) ne sont plus embarques ; ils vivent sur la SD (/widgets/quotes/bg/) et les manquants sont TELECHARGES dans le mode mise a jour silencieux deja utilise pour les animations de demarrage (g_otaForce == 3, dalle liberee, TLS, sha256 + taille verifies, 2 essais par jour) depuis widget_assets/bg/ du depot (manifeste : wbg_<fichier>_size / _sha256). Un fichier present n'est jamais touche (fonds personnalises conserves). Sans fond : ciel / noir comme avant. decoBgEnsure() ne fait plus que constater. FW_VERSION_NUM 403 -> 404.
 // v414 - 2026-11-08 - safe-modify - ECRAN « PAS DE DONNEES » pour TOUS les widgets qui dependent d'une donnee (retour utilisateur : un widget saute laissait l'ecran noir quand il etait seul) : decoNoData() affiche le titre du widget + la raison (3 langues) pendant sa duree habituelle (citations 8 s ; 4 s au moins) au lieu de sauter : date (heure non synchronisee), ephemeride, compte a rebours, meteo (lieu non defini), citations, scores (aucun match / indisponible / aucune competition : fond du sport + ballon + competitions suivies), challenge / recompenses / sante Recalbox. spBall recoit l'abscisse du centre. FW_VERSION_NUM 413 -> 414. Test.
@@ -12092,10 +12093,10 @@ int buildOffsetIndex()
 #ifndef WBG_TEST_TAG
 #define WBG_TEST_TAG "404"
 #endif
-#ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 415 depuis une pre-release
-#define FW_VERSION_NUM 414
-#else
+#ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
+#else
+#define FW_VERSION_NUM 416
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -13362,6 +13363,9 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
 #ifdef WBG_TEST_DELETE   // idem pour le paquet de pages (v405) : supprime /web/pack_*.bin une seule fois
   if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "p.tmp")) { char pp[40]; snprintf(pp, sizeof(pp), "/web/pack_%s.bin", WEB_PACK_HASH); SD.remove(pp); File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "p.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] paquet de pages supprime"); }
 #endif
+#ifdef WBG_TEST_FLIP   // compilation d'ESSAI seulement : altere UN octet du paquet de pages SANS changer sa taille, une seule fois (verification sha256 v406)
+  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "f.tmp")) { char pp[40]; snprintf(pp, sizeof(pp), "/web/pack_%s.bin", WEB_PACK_HASH); File pf = SD.open(pp, "r+"); if (pf) { uint8_t b = 0; pf.seek(1000); pf.read(&b, 1); b ^= 0x55; pf.seek(1000); pf.write(&b, 1); pf.close(); } File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "f.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] un octet du paquet altere (meme taille)"); }
+#endif
   if (!g_bootForOta && g_cfgHasWifi && g_bootAnimTry < 2) {
     uint8_t dl = 0;
     auto fileSize = [](const String &path) -> long { File bf = SD.open(path.c_str(), FILE_READ); if (!bf) return -1L; const long sz = (long)bf.size(); bf.close(); return sz; };
@@ -13378,7 +13382,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
     }
     uint16_t bgMask = 0;   // v404 -- fonds d'image des widgets absents de la SD (jamais d'ecrasement d'un fichier present) : meme session de telechargement, memes 2 essais par jour
     for (unsigned bi = 0; bi < WIDGET_BG_COUNT; bi++) { char bp[72]; snprintf(bp, sizeof(bp), "/widgets/quotes/bg/%s", kWidgetBgFiles[bi]); if (!SD.exists(bp)) bgMask |= (uint16_t)(1u << bi); }
-    const bool wpMissing = !webPackOk();   // v405 -- les pages de l'interface web vivent sur la SD
+    const bool wpMissing = !webPackOk(true);   // v406 : taille ET sha256   // v405 -- les pages de l'interface web vivent sur la SD
     if (dl || bgMask || wpMissing) {
       g_webPackDl = wpMissing;
       Serial.printf("[BOOTANIM] fichiers a telecharger (masque 0x%02X, fonds 0x%03X, pages %d, date %u) (tentative %d/2)\n", (unsigned)dl, (unsigned)bgMask, (int)wpMissing, (unsigned)today, g_bootAnimTry + 1);

@@ -2,6 +2,7 @@
 # gen_widget_assets_manifest.py -- ressources des widgets telechargees par le firmware >= 4.04 (remplace gen_widget_bg_header.py : les fonds ne sont plus embarques dans le firmware).
 # Copie sd_card/widgets/quotes/bg/* vers <sortie>/bg/ (dossier `widget_assets/` a la racine du depot public) et ecrit <sortie>/manifest_keys.json = les cles a FUSIONNER dans docs/install/manifest.json :
 #   "wbg_<fichier>_size": N, "wbg_<fichier>_sha256": "..."   (otaFetchBootFile(..., asset=true) dans ota_update.h)
+# + le PAQUET DE PAGES du firmware courant (tools/gen_web_config_gz.py -> _web_pack/<hash>/) : "webpack_hash" / "webpack_size" / "webpack_sha256" (le Mode 1 du toolkit le copie sur la SD : /web/pack_<hash>.bin) et widget_assets/web/<hash>/{pack.bin,index.json}.
 # La liste doit rester egale a kWidgetBgFiles[] de RecalBox_DMD.ino (verifiee ci-dessous). Usage : python gen_widget_assets_manifest.py [dossier_de_sortie]
 import hashlib, json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,5 +19,14 @@ for f in files:
     shutil.copyfile(os.path.join(SRC, f), os.path.join(out, "bg", f))
     d = open(os.path.join(SRC, f), "rb").read()
     keys["wbg_%s_size" % f] = len(d); keys["wbg_%s_sha256" % f] = hashlib.sha256(d).hexdigest()
+# paquet de pages (genere par gen_web_config_gz.py a chaque compilation)
+hdr = open(os.path.join(HERE, "..", "web_config_html_gz.h"), encoding="utf-8").read()
+mh = re.search(r'WEB_PACK_HASH "(\w+)"', hdr)
+if mh:
+    h = mh.group(1); pdir = os.path.join(HERE, "..", "_web_pack", h)
+    pk = open(os.path.join(pdir, "pack.bin"), "rb").read()
+    os.makedirs(os.path.join(out, "web", h), exist_ok=True)
+    shutil.copyfile(os.path.join(pdir, "pack.bin"), os.path.join(out, "web", h, "pack.bin")); shutil.copyfile(os.path.join(pdir, "index.json"), os.path.join(out, "web", h, "index.json"))
+    keys["webpack_hash"] = h; keys["webpack_size"] = len(pk); keys["webpack_sha256"] = hashlib.sha256(pk).hexdigest()
 open(os.path.join(out, "manifest_keys.json"), "w", encoding="utf-8", newline="\n").write(json.dumps(keys, indent=2) + "\n")
 print("ok :", len(files), "fichiers ->", out)

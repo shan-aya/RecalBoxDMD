@@ -405,6 +405,7 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
     const String base = String(OTA_ASSET_BASE) + "web/" + WEB_PACK_HASH + "/";
     const String finalPath = String("/web/pack_") + WEB_PACK_HASH + ".bin";
     bool ok = otaFetchText(client, plain, base + "index.json", idx, err);
+    if (ok && otaJsonField(idx, "pack_sha256") != WEB_PACK_SHA256) { ok = false; err = "echec:paquet-different(sha256 publie != firmware)"; }   // v406 : evite une boucle de retelechargement
     if (ok) ok = otaFetchBootFile(client, plain, idx, "pack", base + "pack.bin", finalPath, "", 0, err, true);
     if (ok) {
       File dir = SD.open("/web");
