@@ -92,9 +92,8 @@ function addTm(){
 function loadTeams(){
   const dl=$('tl');dl.innerHTML='';$('thint').textContent=tr('tm_h');
   S.lg.forEach(function(p){
-    fetch('https://site.api.espn.com/apis/site/v2/sports/'+p+'/teams?limit=300').then(function(r){return r.json();}).then(function(j){
-      const t=(j.sports&&j.sports[0]&&j.sports[0].leagues&&j.sports[0].leagues[0].teams)||[];
-      t.forEach(function(x){const o=document.createElement('option');o.value=x.team.abbreviation;o.textContent=x.team.displayName;dl.appendChild(o);});
+    fetch('/sports-teams?l='+encodeURIComponent(p)).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(x){
+      x.split('\n').forEach(function(l){const k=l.indexOf('|');if(k<1)return;const o=document.createElement('option');o.value=l.substring(0,k);o.textContent=l.substring(k+1);dl.appendChild(o);});
     }).catch(function(){$('thint').textContent=tr('t_err');});
   });
 }
