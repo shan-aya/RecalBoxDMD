@@ -1019,6 +1019,7 @@ extern uint16_t g_clkColorVer;     // incremente a chaque changement en direct (
 static int32_t hexColor(const String &s) { if (s.length() != 7 || s[0] != '#') return -1; return (int32_t)(strtoul(s.c_str() + 1, NULL, 16) & 0xFFFFFF); }
 static String colorHex(int32_t c) { if (c < 0) return String(""); char b[8]; snprintf(b, sizeof(b), "#%06lX", (unsigned long)(c & 0xFFFFFF)); return String(b); }
 extern void decoStatsReset();   // v98 -- statistiques Recalbox (RecalBox_DMD.ino)
+bool sportsTeamsFetch(const char *path, String &out);   // v406 -- defini dans le .ino (lecture HTTP en flux des equipes ESPN)
 extern String sportsLeagues;   // v405 -- widget Scores (id 11) : competitions ESPN « sport/ligue » separees par des virgules (3 max)
 extern String sportsTeams;     // v405 -- abreviations d'equipes favorites separees par des virgules (4 max), "" = tous les matchs
 extern bool   sportsNext;      // v405 -- afficher aussi les prochains matchs
@@ -4142,9 +4143,8 @@ function addTm(){
 function loadTeams(){
   const dl=$('tl');dl.innerHTML='';$('thint').textContent=tr('tm_h');
   S.lg.forEach(function(p){
-    fetch('https://site.api.espn.com/apis/site/v2/sports/'+p+'/teams?limit=300').then(function(r){return r.json();}).then(function(j){
-      const t=(j.sports&&j.sports[0]&&j.sports[0].leagues&&j.sports[0].leagues[0].teams)||[];
-      t.forEach(function(x){const o=document.createElement('option');o.value=x.team.abbreviation;o.textContent=x.team.displayName;dl.appendChild(o);});
+    fetch('/sports-teams?l='+encodeURIComponent(p)).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(x){
+      x.split('\n').forEach(function(l){const k=l.indexOf('|');if(k<1)return;const o=document.createElement('option');o.value=l.substring(0,k);o.textContent=l.substring(k+1);dl.appendChild(o);});
     }).catch(function(){$('thint').textContent=tr('t_err');});
   });
 }
@@ -7931,6 +7931,17 @@ static void handleWebConfigSportsPage()   // v112 -- widget Scores
   triggerWebConfigModeSoft("WEB DMD CONFIG");
   sendGzipHtml(WEB_CONFIG_SPORTS_HTML_GZ, WEB_CONFIG_SPORTS_HTML_GZ_LEN);
 }
+// v406 -- liste des equipes d'une competition : ESPN n'envoie PAS d'en-tete CORS, le navigateur ne peut pas la lire lui-meme ; le DMD la lit (HTTP) et renvoie « ABR|Nom » par ligne
+static void handleSportsTeams()
+{
+  const String p = webServer->arg("l");
+  bool okp = p.length() > 2 && p.length() < 48 && p.indexOf('/') > 0;
+  for (size_t i = 0; okp && i < p.length(); i++) { const char ch = p[i]; if (!(isalnum((unsigned char)ch) || ch == '/' || ch == '.' || ch == '_' || ch == '-')) okp = false; }
+  if (!okp) { webServer->send(400, "text/plain", "BAD"); return; }
+  String out; out.reserve(2048);
+  if (!sportsTeamsFetch(p.c_str(), out)) { webServer->send(502, "text/plain", "ERR"); return; }
+  webServer->send(200, "text/plain; charset=utf-8", out);
+}
 static void handleWebConfigEventsPage()   // v92
 {
   triggerWebConfigModeSoft("WEB DMD CONFIG");
@@ -8112,6 +8123,7 @@ void setupWebConfig()
   webServer->on("/config/place", handleWebConfigPlacePage);     // v91
   webServer->on("/config/events", handleWebConfigEventsPage);   // v92
   webServer->on("/config/sports", handleWebConfigSportsPage);   // v112
+  webServer->on("/sports-teams", HTTP_GET, handleSportsTeams);   // v406
   webServer->on("/stats-reset", HTTP_POST, handleStatsReset);   // v98
   webServer->on("/config/clockcolors", handleWebConfigClockColorsPage);   // v103
   webServer->on("/clock-color", HTTP_POST, handleClockColor);

@@ -1,3 +1,4 @@
+// v406 - 2026-11-08 - safe-modify - WIDGET SCORES : FOND PROPRE AU SPORT (pelouse foot/rugby, parquet, glace, terrain US, losange) a la place du ciel meteo (retour utilisateur) ; LISTE DES EQUIPES : ESPN n'envoie pas d'en-tete CORS (le navigateur ne pouvait pas la lire -> « liste indisponible »), le DMD la lit en HTTP et la sert via GET /sports-teams?l=<sport/ligue> ; la COMPETITION de chaque match est affichee en haut a gauche (sigle 2-3 lettres : CDM, AMI, LN, EUR, QUA, LDC, L1, PL, LL, SA, BUN, NBA, NFL, NHL, MLB, RUG), retour utilisateur apres essai de la v405 sur DMD2. SportsM +5 o x 6. FW_VERSION_NUM 405 -> 406. Test.
 // v405 - 2026-11-07 - safe-modify - WIDGET SCORES EN DIRECT (id 11, branche dev/sports-widget, TEST) : scores de matchs (selection nationale / equipes favorites) via l'API ESPN en HTTP simple (site.api.espn.com, sans cle ni TLS) ; reponse lue EN FLUX (jamais stockee, 5 a 270 Ko) par une machine a etats independante de l'ordre des champs, validee hors ligne sur 10 competitions reelles ; reglages sportsLeagues / sportsTeams / sportsNext (config.ini WIDGET_SPORTS_*), cache 1 min si match en cours sinon 10 min (valable 3 h), 6 matchs max affiches 5 s chacun ; DECO_MAX/DECO_ITEM_COUNT 11 -> 12. web_config.h v112. FW_VERSION_NUM 404 -> 405. Test.
 // v404 - 2026-11-07 - safe-modify - HORLOGES ALLEGEES, 15 -> 9 THEMES (branche dev/sports-widget, TEST) : Super Mario et Level 1-1 supprimes (sprites + themes, ~775 lignes de clock_themes.h) ; Matrix / Fire / Rainbow fusionnes dans le theme Neon (reglage clockNeonStyle, cle config.ini CLOCK_NEON_STYLE, apercu web « 4:<style> ») ; Lava retiree des horloges (reste un fond du widget Ambiance : branche kind==4 de decoClockAmbient supprimee) ; numerotation compacte 0 Tetris, 1 Pac-Man, 2 Invaders, 3 Pong, 4 Neon, 5 Plasma, 6 Vie, 7 Etoiles, 8 Pluie (CLOCK_THEME_TOTAL = RETRO_THEME_COUNT + 4 = 9, masque 0x1FF) ; MIGRATION de l'ancien config.ini (sans CLOCK_SCHEMA=2) : table old->new pour CLOCK_THEME et CLOCK_THEMES_MASK, theme supprime -> aleatoire. web_config.h v111. FW_VERSION_NUM 403 -> 404. Test.
 // v403 - 2026-11-07 - safe-modify - QUIZ (QCM), MISE EN PAGE FIXE (retour utilisateur : avec une question de 3 lignes les reponses a 2 lignes etaient toutes tronquees ; rendu simule sur images avec la vraie police avant codage) : la barre de decompte (2 px, lignes 18-19) ne bouge plus quelle que soit la longueur de la question ; la question est centree au-dessus (lignes 0-17), les reponses centrees en dessous (lignes 20-31) ; une reponse trop longue passe sur 2 LIGNES meme sous une question de 3 lignes (avant : seulement sous 1-2 lignes) ; le chiffre du decompte est aligne sur la barre (x 122, lignes 16-20 ; 17-21 si la 3e ligne de la question le touche) ; la QUESTION s'affiche en dore (couleur « question » du fond, comme le repli) au lieu de blanc (demande utilisateur : moins fatigant a lire) ; le soulignement de la bonne reponse n'est trace que s'il tient sur la dalle (jamais sous une reponse sur 2 lignes : couleur + clignotement). Une reponse qui exigerait 3 lignes reste tronquee (a verifier cote bot / boite a outils). FW_VERSION_NUM 402 -> 403 (demon Raspberry Pi 3.79). Test.
@@ -12077,7 +12078,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 405
+#define FW_VERSION_NUM 406
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -15754,20 +15755,20 @@ static void skyRbwHlFg(Adafruit_GFX &g, int f, void *ctx)
 // elle est lue en flux par une machine a etats qui cherche des « aiguilles » (decoupage par match = "season":{"year": ; champs lus dans n'importe quel ordre, l'ordre
 // des cles differant selon le sport). Valide hors ligne sur 10 competitions reelles (foot, NBA, NFL, NHL, MLB, rugby, FIBA). Echec = on garde les derniers scores (3 h).
 #define SPORTS_MAXM 6
-struct SportsM { char h[6], a[6]; uint8_t hs, sa; uint8_t st; char det[12]; uint32_t t; };   // st : 0 a venir, 1 en cours, 2 termine ; t = debut du match (epoch UTC, 0 = inconnu)
+struct SportsM { char h[6], a[6]; uint8_t hs, sa; uint8_t st; char det[12]; char lg[5]; uint8_t sp; uint32_t t; };   // sp : 0 foot, 1 basket, 2 hockey, 3 football US, 4 baseball, 5 rugby (fond)   // st : 0 a venir, 1 en cours, 2 termine ; t = debut du match (epoch UTC, 0 = inconnu)
 static SportsM s_spM[SPORTS_MAXM]; static int32_t s_spKey[SPORTS_MAXM]; static uint8_t s_spN = 0;
 static bool s_spValid = false, s_spTried = false, s_spAbort = false, s_spAnyLive = false;
 static unsigned long s_spFetchedMs = 0, s_spLastTry = 0;
 
 struct SpStream {
-  WiFiClient *c; unsigned long deadline, lastChk; bool preview, aborted; uint8_t buf[192]; int len, pos; uint32_t total; char win[20]; uint8_t wl;
+  WiFiClient *c; unsigned long deadline, lastChk; bool preview, aborted, noStop; uint8_t buf[192]; int len, pos; uint32_t total; char win[20]; uint8_t wl;
   int nb()
   {
     if (pos >= len) {
       for (;;) {
         const unsigned long now = millis();
         if ((long)(now - deadline) > 0) return -1;
-        if (now - lastChk > 120) { lastChk = now; if (decoStop(preview)) { aborted = true; return -1; } }   // une requete web en attente, une commande MQTT... : on abandonne
+        if (!noStop && now - lastChk > 120) { lastChk = now; if (decoStop(preview)) { aborted = true; return -1; } }   // une requete web en attente, une commande MQTT... : on abandonne
         const int a = c->available();
         if (a > 0) { const int r = c->read(buf, a < (int)sizeof(buf) ? a : (int)sizeof(buf)); if (r > 0) { len = r; pos = 0; break; } }
         else if (!c->connected()) return -1;
@@ -15817,6 +15818,62 @@ static bool spIsFav(const char *ab)   // liste d'equipes vide = tous les matchs
   }
   return false;
 }
+// v406 : sigle (3 lettres max) de la competition affiche en haut a gauche
+static const char *spLeagueLabel(const char *path)
+{
+  static const char *const T[][2] = { {"fifa.world", "CDM"}, {"fifa.friendly", "AMI"}, {"uefa.nations", "LN"}, {"uefa.euro", "EUR"}, {"fifa.worldq", "QUA"}, {"uefa.champions", "LDC"},
+    {"fra.1", "L1"}, {"eng.1", "PL"}, {"esp.1", "LL"}, {"ita.1", "SA"}, {"ger.1", "BUN"}, {"nba", "NBA"}, {"nfl", "NFL"}, {"nhl", "NHL"}, {"mlb", "MLB"}, {"rugby/", "RUG"} };
+  for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); i++) if (strstr(path, T[i][0])) return T[i][1];
+  return "";
+}
+static uint8_t spSportKind(const char *path)
+{
+  if (!strncmp(path, "basketball/", 11)) return 1;
+  if (!strncmp(path, "hockey/", 7)) return 2;
+  if (!strncmp(path, "football/", 9)) return 3;
+  if (!strncmp(path, "baseball/", 9)) return 4;
+  if (!strncmp(path, "rugby/", 6)) return 5;
+  return 0;
+}
+// fond du widget selon le sport (sombre pour garder le texte lisible) : terrain de foot / parquet / glace / terrain US / losange / terrain de rugby
+static void spDrawBg(Adafruit_GFX &g, uint8_t k)
+{
+  auto C = [&](int r, int gr, int b) { return display->color565(r, gr, b); };
+  switch (k) {
+    case 1: {   // basket : parquet, lignes du terrain
+      g.fillRect(0, 0, 128, 32, C(105, 55, 18));
+      for (int x = 0; x < 128; x += 8) g.drawFastVLine(x, 0, 32, C(95, 48, 14));
+      const uint16_t l = C(190, 120, 60);
+      g.drawRect(1, 1, 126, 30, l); g.drawFastVLine(64, 1, 30, l); g.drawCircle(64, 16, 9, l);
+      g.drawRect(1, 9, 20, 14, l); g.drawRect(107, 9, 20, 14, l);
+    } break;
+    case 2: {   // hockey : glace, ligne rouge centrale, lignes bleues
+      g.fillRect(0, 0, 128, 32, C(22, 52, 84));
+      const uint16_t red = C(150, 35, 35), blu = C(40, 75, 170);
+      g.drawFastVLine(63, 0, 32, red); g.drawFastVLine(64, 0, 32, red);
+      g.drawFastVLine(38, 0, 32, blu); g.drawFastVLine(89, 0, 32, blu);
+      g.drawCircle(64, 16, 9, blu); g.drawRect(0, 0, 128, 32, C(70, 110, 150));
+    } break;
+    case 3: {   // football US : herbe, lignes de yards
+      g.fillRect(0, 0, 128, 32, C(14, 70, 24));
+      for (int x = 8; x < 128; x += 12) g.drawFastVLine(x, 0, 32, C(55, 115, 62));
+      g.drawFastVLine(64, 0, 32, C(95, 150, 100));
+    } break;
+    case 4: {   // baseball : herbe et losange
+      g.fillRect(0, 0, 128, 32, C(18, 78, 28));
+      const uint16_t d = C(135, 95, 55);
+      g.drawLine(64, 2, 90, 16, d); g.drawLine(90, 16, 64, 30, d); g.drawLine(64, 30, 38, 16, d); g.drawLine(38, 16, 64, 2, d);
+    } break;
+    default: {  // 0 foot / 5 rugby : pelouse a bandes, lignes blanches discretes
+      g.fillRect(0, 0, 128, 32, C(0, 72, 26));
+      for (int x = 0; x < 128; x += 16) g.fillRect(x, 0, 8, 32, C(0, 62, 22));
+      const uint16_t l = C(60, 130, 75);
+      g.drawFastVLine(64, 0, 32, l); g.drawRect(0, 0, 128, 32, l);
+      if (k == 5) { g.drawFastVLine(12, 0, 32, l); g.drawFastVLine(115, 0, 32, l); }
+      else { g.drawCircle(64, 16, 9, l); g.drawRect(0, 8, 16, 16, l); g.drawRect(112, 8, 16, 16, l); }
+    } break;
+  }
+}
 // (pas de fonction a parametre de type SportsM : le generateur de prototypes d'Arduino les placerait AVANT la structure ; l'ajout est donc dans le lambda fin() de spFetchOne)
 
 
@@ -15830,7 +15887,7 @@ static int spFetchOne(const char *path, bool preview, bool tv, time_t nowT)
   const int rl = snprintf(req, sizeof(req), "GET /apis/site/v2/sports/%s/scoreboard HTTP/1.0\r\nHost: site.api.espn.com\r\nUser-Agent: RecalBoxDMD\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n", path);
   if (rl <= 0 || rl >= (int)sizeof(req)) { c.stop(); Serial.println("[SPORTS] requete tronquee"); return 0; }
   c.print(req);
-  SpStream s; s.c = &c; s.deadline = millis() + 8000UL; s.lastChk = millis(); s.preview = preview; s.aborted = false; s.len = 0; s.pos = 0; s.total = 0; s.wl = 0;
+  SpStream s; s.c = &c; s.deadline = millis() + 8000UL; s.lastChk = millis(); s.preview = preview; s.aborted = false; s.noStop = false; s.len = 0; s.pos = 0; s.total = 0; s.wl = 0;
   static const char *const ND[] = { "\"season\":{\"year\":", "\"state\":\"", "\"shortDetail\":\"", "\"homeAway\":\"", "\"score\":\"", "\"team\":{\"id\":\"", "\"date\":\"" };
   static const char *const NA[] = { "\"abbreviation\":\"" };
   char val[24], last[20] = "", dt[20] = "", det[12] = "", ab[2][6] = {{0}, {0}};
@@ -15850,7 +15907,7 @@ static int spFetchOne(const char *path, bool preview, bool tv, time_t nowT)
     const int hi = (home[1] && !home[0]) ? 1 : 0;                         // equipe a domicile (sinon la premiere)
     strncpy(m.h, ab[hi], 5); strncpy(m.a, ab[1 - hi], 5);
     m.hs = (uint8_t)(sc[hi] > 255 ? 255 : sc[hi]); m.sa = (uint8_t)(sc[1 - hi] > 255 ? 255 : sc[1 - hi]);
-    m.st = st; strncpy(m.det, det, sizeof(m.det) - 1); m.t = hasT ? tt : 0;
+    m.st = st; strncpy(m.det, det, sizeof(m.det) - 1); m.t = hasT ? tt : 0; strncpy(m.lg, spLeagueLabel(path), sizeof(m.lg) - 1); m.sp = spSportKind(path);
     const int32_t key = (st == 1) ? -1 : ((tv && hasT) ? (int32_t)labs((long)tt - (long)nowT) : 0x3FFFFFFF);
     if (s_spN < SPORTS_MAXM) { s_spM[s_spN] = m; s_spKey[s_spN++] = key; }   // garde les SPORTS_MAXM matchs les plus pertinents (en cours d'abord, puis les plus proches dans le temps)
     else { int w = 0; for (int i = 1; i < SPORTS_MAXM; i++) if (s_spKey[i] > s_spKey[w]) w = i; if (key < s_spKey[w]) { s_spM[w] = m; s_spKey[w] = key; } }
@@ -15876,6 +15933,34 @@ static int spFetchOne(const char *path, bool preview, bool tv, time_t nowT)
   Serial.println(String("[SPORTS] ") + path + " : " + String(ev) + " matchs, " + String(kept) + " gardes, " + String((unsigned long)s.total) + " o, " + String(millis() - t0) + " ms" + (s.aborted ? " (INTERROMPU)" : ""));
   if (s.aborted) return -1;
   return (s.total > 200) ? 1 : 0;
+}
+
+// v406 : liste des equipes d'une competition pour la page /config/sports (ESPN n'autorise pas le CORS : le navigateur ne peut pas l'interroger lui-meme).
+// Sortie « ABR|Nom\n » par equipe (HTTP en flux, rien n'est stocke hors de `out`, 6 Ko au plus).
+bool sportsTeamsFetch(const char *path, String &out)
+{
+  if (WiFi.status() != WL_CONNECTED) return false;
+  WiFiClient c;
+  if (!c.connect("site.api.espn.com", 80, 3000)) return false;
+  char req[260];
+  const int rl = snprintf(req, sizeof(req), "GET /apis/site/v2/sports/%s/teams?limit=300 HTTP/1.0\r\nHost: site.api.espn.com\r\nUser-Agent: RecalBoxDMD\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n", path);
+  if (rl <= 0 || rl >= (int)sizeof(req)) { c.stop(); return false; }
+  c.print(req);
+  SpStream s; s.c = &c; s.deadline = millis() + 9000UL; s.lastChk = millis(); s.preview = false; s.aborted = false; s.noStop = true; s.len = 0; s.pos = 0; s.total = 0; s.wl = 0;
+  static const char *const NA[] = { "\"abbreviation\":\"" };
+  static const char *const ND[] = { "\"displayName\":\"" };
+  char ab[8], nm[40]; int n = 0;
+  static const char *const NT[] = { "\"teams\":[" };
+  if (s.seekAny(NT, 1, nullptr, 0) < 0) { c.stop(); return false; }   // saute l'en-tete (sigle et nom de la COMPETITION, qui precedent la liste)
+  while (out.length() < 6000 && n < 80) {
+    if (s.seekAny(NA, 1, ab, sizeof(ab)) < 0) break;
+    if (s.seekAny(ND, 1, nm, sizeof(nm)) < 0) break;
+    if (!ab[0] || !nm[0]) continue;
+    out += ab; out += '|'; out += nm; out += '\n'; n++;
+  }
+  c.stop();
+  Serial.println(String("[SPORTS] equipes ") + path + " : " + String(n) + " (" + String((unsigned long)s.total) + " o)");
+  return n > 0;
 }
 
 static bool decoSportsFetch(bool preview)
@@ -15915,6 +16000,7 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
   if (!s_spN) return;
   const int n = s_spN, idx = (n > 1) ? (f / 100) % n : 0;
   const SportsM &m = s_spM[idx];
+  spDrawBg(g, m.sp);   // v406 : fond du sport (a la place du ciel meteo)
   const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
   const uint16_t white = display->color565(235, 235, 245), yel = display->color565(255, 240, 120), grey = display->color565(170, 170, 190), red = display->color565(255, 80, 80);
   time_t nw; time(&nw); struct tm nt; localtime_r(&nw, &nt);
@@ -15941,6 +16027,7 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
   }
   const int tw = (int)strlen(top) * 6, tx = (128 - tw) / 2;
   skyText(g, tx, 2, 1, topCol, top);
+  if (m.lg[0]) skyText(g, 1, 2, 1, display->color565(255, 170, 60), m.lg);   // v406 : competition (ex. NHL, L1, CDM)
   if (m.st == 1 && ((f / 8) & 1)) { g.fillCircle(tx - 6, 5, 2, 0); g.fillCircle(tx - 7, 4, 2, red); }   // pastille « en direct » qui clignote
   auto team = [&](const char *ab, int cx) { const int len = (int)strlen(ab); if (len <= 3) skyText(g, cx - len * 6, 12, 2, white, ab); else skyText(g, cx - len * 3, 16, 1, white, ab); };
   team(m.h, 21); team(m.a, 107);
