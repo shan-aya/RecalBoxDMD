@@ -1,3 +1,6 @@
+// v411 - 2026-11-08 - safe-modify - WIDGET SCORES : BALLON CENTRE (centre y = 19, sur la bande des noms / scores ; il etait trop haut) et BASKET plus realiste (coutures fines : croix + deux courbes laterales, liseré noir). FW_VERSION_NUM 410 -> 411. Test.
+// v410 - 2026-11-08 - safe-modify - WIDGET SCORES : CLUBS EUROPEENS = NOM de l'equipe (ESPN shortDisplayName, ASCII majuscules, 2 lignes si besoin) au lieu du code a 3 lettres (les Europeens n'y sont pas habitues, contrairement aux sports US) ; equipes NATIONALES (FRA, ESP...) et sports US gardent les codes. SportsM +25 o. FW_VERSION_NUM 409 -> 410. Test.
+// v409 - 2026-11-08 - safe-modify - WIDGET SCORES (retours utilisateur) : (1) CENTRAGE AU PIXEL (le texte etait decale de 1 px a gauche : largeur comptee avec la colonne vide ; centre reel de la dalle = 63,5) : « VS » / heure / score sur la ligne mediane (2 px), noms des equipes symetriques ; (2) PANNEAU MECANIQUE entre deux matchs : les deux moities du texte se replient sur la charniere (y = 16), le terrain reste seul 0,35 s, puis le match suivant se deplie (SpFlapGfx : surface qui ramene les pixels vers la charniere) ; (3) matchs A VENIR : le ballon du sport tourne sur lui-meme au centre a la place du « VS » (calcul pur, 0 octet de RAM : sphere foot/basket/baseball, palet, ovales NFL/rugby). FW_VERSION_NUM 408 -> 409. Test.
 // v408 - 2026-11-08 - safe-modify - WIDGET SCORES (retour utilisateur : le fond assombri de la v407 ne laissait voir que la couleur dominante, plus le type de terrain) : REMPLISSAGE sombre (40 %) mais MARQUAGES a pleine luminosite et plus nombreux (surfaces de reparation / raquettes + lancers francs / cercles de mise au jeu / yards + en-but / losange + marbre / lignes d'en-but) ; sigle de competition avec contour noir complet. FW_VERSION_NUM 407 -> 408. Test.
 // v407 - 2026-11-08 - safe-modify - WIDGET SCORES : FOND ASSOMBRI DE MOITIE (retour utilisateur sur DMD : le sigle de la competition etait parfois difficile a lire), les lignes gardent le sport reconnaissable ; sigle en jaune-orange plus clair. FW_VERSION_NUM 406 -> 407. Test.
 // v406 - 2026-11-08 - safe-modify - WIDGET SCORES : FOND PROPRE AU SPORT (pelouse foot/rugby, parquet, glace, terrain US, losange) a la place du ciel meteo (retour utilisateur) ; LISTE DES EQUIPES : ESPN n'envoie pas d'en-tete CORS (le navigateur ne pouvait pas la lire -> « liste indisponible »), le DMD la lit en HTTP et la sert via GET /sports-teams?l=<sport/ligue> ; la COMPETITION de chaque match est affichee en haut a gauche (sigle 2-3 lettres : CDM, AMI, LN, EUR, QUA, LDC, L1, PL, LL, SA, BUN, NBA, NFL, NHL, MLB, RUG), retour utilisateur apres essai de la v405 sur DMD2. SportsM +5 o x 6. FW_VERSION_NUM 405 -> 406. Test.
@@ -12080,7 +12083,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 408
+#define FW_VERSION_NUM 411
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -15757,7 +15760,7 @@ static void skyRbwHlFg(Adafruit_GFX &g, int f, void *ctx)
 // elle est lue en flux par une machine a etats qui cherche des « aiguilles » (decoupage par match = "season":{"year": ; champs lus dans n'importe quel ordre, l'ordre
 // des cles differant selon le sport). Valide hors ligne sur 10 competitions reelles (foot, NBA, NFL, NHL, MLB, rugby, FIBA). Echec = on garde les derniers scores (3 h).
 #define SPORTS_MAXM 6
-struct SportsM { char h[6], a[6]; uint8_t hs, sa; uint8_t st; char det[12]; char lg[5]; uint8_t sp; uint32_t t; };   // sp : 0 foot, 1 basket, 2 hockey, 3 football US, 4 baseball, 5 rugby (fond)   // st : 0 a venir, 1 en cours, 2 termine ; t = debut du match (epoch UTC, 0 = inconnu)
+struct SportsM { char h[6], a[6]; uint8_t hs, sa; uint8_t st; char det[12]; char lg[5]; uint8_t sp; uint8_t useName; char nh[12], na[12]; uint32_t t; };   // v410 : useName = clubs europeens (noms « Auxerre » plutot que le code « AUX »)   // sp : 0 foot, 1 basket, 2 hockey, 3 football US, 4 baseball, 5 rugby (fond)   // st : 0 a venir, 1 en cours, 2 termine ; t = debut du match (epoch UTC, 0 = inconnu)
 static SportsM s_spM[SPORTS_MAXM]; static int32_t s_spKey[SPORTS_MAXM]; static uint8_t s_spN = 0;
 static bool s_spValid = false, s_spTried = false, s_spAbort = false, s_spAnyLive = false;
 static unsigned long s_spFetchedMs = 0, s_spLastTry = 0;
@@ -15828,6 +15831,26 @@ static const char *spLeagueLabel(const char *path)
   for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); i++) if (strstr(path, T[i][0])) return T[i][1];
   return "";
 }
+// v410 : nom d'equipe -> majuscules ASCII (la police de la dalle n'a pas les accents : UTF-8 « é » -> E), 11 caracteres au plus
+static void spFoldName(const char *in, char *out, size_t cap)
+{
+  size_t k = 0;
+  for (const unsigned char *p = (const unsigned char *)in; *p && k + 1 < cap; p++) {
+    unsigned char c = *p; char o = 0;
+    if (c == 0xC3 && p[1]) {
+      const unsigned char d = (unsigned char)(p[1] & 0xDF);   // minuscule -> majuscule (0xA0.. -> 0x80..)
+      p++;
+      if (d >= 0x80 && d <= 0x85) o = 'A'; else if (d == 0x87) o = 'C'; else if (d >= 0x88 && d <= 0x8B) o = 'E'; else if (d >= 0x8C && d <= 0x8F) o = 'I';
+      else if (d == 0x91) o = 'N'; else if ((d >= 0x92 && d <= 0x96) || d == 0x98) o = 'O'; else if (d >= 0x99 && d <= 0x9C) o = 'U'; else if (d == 0x9D) o = 'Y'; else if (d == 0x9F) o = 'S';
+    } else if (c >= 0x80) { while (p[1] && (p[1] & 0xC0) == 0x80) p++; continue; }
+    else if (c >= 'a' && c <= 'z') o = (char)(c - 32);
+    else if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' || c == '-' || c == '.' || c == '\'') o = (char)c;
+    if (o && !(o == ' ' && (k == 0 || out[k - 1] == ' '))) out[k++] = o;
+  }
+  while (k > 0 && out[k - 1] == ' ') k--;
+  out[k] = 0;
+}
+static bool spNationalPath(const char *path) { return strstr(path, "fifa.") || strstr(path, "uefa.nations") || strstr(path, "uefa.euro") || strstr(path, "rugby/"); }   // equipes nationales : on garde les codes FRA / ESP
 static uint8_t spSportKind(const char *path)
 {
   if (!strncmp(path, "basketball/", 11)) return 1;
@@ -15847,7 +15870,7 @@ static void spDrawBg(Adafruit_GFX &g, uint8_t k)
       g.fillRect(0, 0, 128, 32, C(130, 68, 22));
       for (int x = 0; x < 128; x += 8) g.drawFastVLine(x, 0, 32, C(100, 50, 15));
       const uint16_t l = L(235, 150, 75);
-      g.drawRect(1, 1, 126, 30, l); g.drawFastVLine(64, 1, 9, l); g.drawFastVLine(64, 28, 3, l);
+      g.drawRect(1, 1, 126, 30, l); g.drawFastVLine(63, 1, 9, l); g.drawFastVLine(64, 1, 9, l); g.drawFastVLine(63, 28, 3, l); g.drawFastVLine(64, 28, 3, l);
       g.drawRect(1, 8, 22, 16, l); g.drawRect(105, 8, 22, 16, l);   // raquettes
       g.drawCircle(23, 16, 6, l); g.drawCircle(105, 16, 6, l);      // demi-cercles des lancers francs
     } break;
@@ -15859,24 +15882,25 @@ static void spDrawBg(Adafruit_GFX &g, uint8_t k)
       g.drawRect(0, 0, 128, 32, L(150, 190, 230));
       g.drawCircle(18, 16, 5, red); g.drawCircle(110, 16, 5, red);
     } break;
-    case 3: {   // football US : herbe, lignes de yards, zones d'en-but
+    case 3: {   // football US : herbe, lignes de yards (symetriques autour de la ligne mediane), lignes de but
       g.fillRect(0, 0, 128, 32, C(30, 140, 50));
       const uint16_t l = L(210, 235, 210);
-      for (int x = 10; x < 120; x += 12) g.drawFastVLine(x, 0, 32, C(90, 190, 100));
-      g.drawFastVLine(10, 0, 32, l); g.drawFastVLine(118, 0, 32, l); g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(64, 28, 4, l);
-      for (int x = 22; x < 118; x += 12) { g.drawPixel(x, 1, l); g.drawPixel(x, 30, l); g.drawPixel(x, 11, l); g.drawPixel(x, 20, l); }
+      for (int j = 1; j < 5; j++) { g.drawFastVLine(63 - 12 * j, 0, 32, C(90, 190, 100)); g.drawFastVLine(64 + 12 * j, 0, 32, C(90, 190, 100)); }
+      g.drawFastVLine(15, 0, 32, l); g.drawFastVLine(112, 0, 32, l);
+      g.drawFastVLine(63, 0, 10, l); g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(63, 28, 4, l); g.drawFastVLine(64, 28, 4, l);
+      for (int j = 0; j < 4; j++) for (int q = 0; q < 4; q++) { const int yy = (q == 0) ? 1 : (q == 1) ? 11 : (q == 2) ? 20 : 30; g.drawPixel(57 - 12 * j, yy, l); g.drawPixel(70 + 12 * j, yy, l); }
     } break;
     case 4: {   // baseball : herbe, terre du losange, lignes de fond
       g.fillRect(0, 0, 128, 32, C(35, 150, 55));
       const uint16_t d = L(215, 160, 90);
-      g.drawLine(64, 1, 91, 16, d); g.drawLine(91, 16, 64, 30, d); g.drawLine(64, 30, 37, 16, d); g.drawLine(37, 16, 64, 1, d);
+      g.drawLine(64, 1, 91, 16, d); g.drawLine(91, 16, 64, 30, d); g.drawLine(63, 30, 36, 16, d); g.drawLine(36, 16, 63, 1, d);
       g.fillRect(62, 28, 4, 3, L(240, 240, 240));
     } break;
     default: {  // 0 foot / 5 rugby : pelouse a bandes, marquages blancs
       g.fillRect(0, 0, 128, 32, C(30, 150, 55));
       for (int x = 0; x < 128; x += 16) g.fillRect(x, 0, 8, 32, C(20, 125, 45));
       const uint16_t l = L(225, 245, 225);
-      g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(64, 28, 4, l); g.drawRect(0, 0, 128, 32, l);
+      g.drawFastVLine(63, 0, 10, l); g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(63, 28, 4, l); g.drawFastVLine(64, 28, 4, l); g.drawRect(0, 0, 128, 32, l);
       if (k == 5) { g.drawFastVLine(12, 0, 32, l); g.drawFastVLine(115, 0, 32, l); g.drawFastVLine(24, 0, 32, C(150, 200, 150)); g.drawFastVLine(103, 0, 32, C(150, 200, 150)); }
       else { g.drawRect(0, 7, 18, 18, l); g.drawRect(110, 7, 18, 18, l); g.drawRect(0, 12, 7, 8, l); g.drawRect(121, 12, 7, 8, l); g.drawCircle(64, 16, 15, C(150, 215, 150)); }
     } break;
@@ -15895,9 +15919,9 @@ static int spFetchOne(const char *path, bool preview, bool tv, time_t nowT)
   if (rl <= 0 || rl >= (int)sizeof(req)) { c.stop(); Serial.println("[SPORTS] requete tronquee"); return 0; }
   c.print(req);
   SpStream s; s.c = &c; s.deadline = millis() + 8000UL; s.lastChk = millis(); s.preview = preview; s.aborted = false; s.noStop = false; s.len = 0; s.pos = 0; s.total = 0; s.wl = 0;
-  static const char *const ND[] = { "\"season\":{\"year\":", "\"state\":\"", "\"shortDetail\":\"", "\"homeAway\":\"", "\"score\":\"", "\"team\":{\"id\":\"", "\"date\":\"" };
+  static const char *const ND[] = { "\"season\":{\"year\":", "\"state\":\"", "\"shortDetail\":\"", "\"homeAway\":\"", "\"score\":\"", "\"team\":{\"id\":\"", "\"date\":\"", "\"shortDisplayName\":\"" };
   static const char *const NA[] = { "\"abbreviation\":\"" };
-  char val[24], last[20] = "", dt[20] = "", det[12] = "", ab[2][6] = {{0}, {0}};
+  char val[24], last[20] = "", dt[20] = "", det[12] = "", ab[2][6] = {{0}, {0}}, nm[2][12] = {{0}, {0}}; bool nmWant[2] = {false, false};
   bool open = false, home[2] = {false, false}; uint8_t st = 255; int nc = 0, sc[2] = {-1, -1}, ev = 0, kept = 0;
   auto fin = [&]() {
     if (!open) return;
@@ -15914,25 +15938,26 @@ static int spFetchOne(const char *path, bool preview, bool tv, time_t nowT)
     const int hi = (home[1] && !home[0]) ? 1 : 0;                         // equipe a domicile (sinon la premiere)
     strncpy(m.h, ab[hi], 5); strncpy(m.a, ab[1 - hi], 5);
     m.hs = (uint8_t)(sc[hi] > 255 ? 255 : sc[hi]); m.sa = (uint8_t)(sc[1 - hi] > 255 ? 255 : sc[1 - hi]);
-    m.st = st; strncpy(m.det, det, sizeof(m.det) - 1); m.t = hasT ? tt : 0; strncpy(m.lg, spLeagueLabel(path), sizeof(m.lg) - 1); m.sp = spSportKind(path);
+    m.st = st; strncpy(m.det, det, sizeof(m.det) - 1); m.t = hasT ? tt : 0; strncpy(m.lg, spLeagueLabel(path), sizeof(m.lg) - 1); m.sp = spSportKind(path); m.useName = (m.sp == 0 && !spNationalPath(path) && nm[hi][0] && nm[1 - hi][0]) ? 1 : 0; strncpy(m.nh, nm[hi], 11); strncpy(m.na, nm[1 - hi], 11);
     const int32_t key = (st == 1) ? -1 : ((tv && hasT) ? (int32_t)labs((long)tt - (long)nowT) : 0x3FFFFFFF);
     if (s_spN < SPORTS_MAXM) { s_spM[s_spN] = m; s_spKey[s_spN++] = key; }   // garde les SPORTS_MAXM matchs les plus pertinents (en cours d'abord, puis les plus proches dans le temps)
     else { int w = 0; for (int i = 1; i < SPORTS_MAXM; i++) if (s_spKey[i] > s_spKey[w]) w = i; if (key < s_spKey[w]) { s_spM[w] = m; s_spKey[w] = key; } }
     kept++;
   };
   for (;;) {
-    const int k = s.seekAny(ND, 7, val, sizeof(val));
+    const int k = s.seekAny(ND, 8, val, sizeof(val));
     if (k < 0) break;
     if (k == 6) { strncpy(last, val, sizeof(last) - 1); last[sizeof(last) - 1] = 0; continue; }     // dernier « date » vu = date du match quand « season » arrive
-    if (k == 0) { fin(); open = true; ev++; strncpy(dt, last, sizeof(dt) - 1); dt[sizeof(dt) - 1] = 0; st = 255; det[0] = 0; nc = 0; sc[0] = sc[1] = -1; ab[0][0] = ab[1][0] = 0; home[0] = home[1] = false; continue; }
+    if (k == 0) { fin(); open = true; ev++; strncpy(dt, last, sizeof(dt) - 1); dt[sizeof(dt) - 1] = 0; st = 255; det[0] = 0; nc = 0; sc[0] = sc[1] = -1; ab[0][0] = ab[1][0] = 0; nm[0][0] = nm[1][0] = 0; nmWant[0] = nmWant[1] = false; home[0] = home[1] = false; continue; }
     if (!open) continue;
     if (k == 1) { if (st == 255) { if (!strcmp(val, "pre")) st = 0; else if (!strcmp(val, "in")) st = 1; else if (!strcmp(val, "post")) st = 2; } }   // « state » existe aussi dans l'adresse du stade : seules ces 3 valeurs comptent
     else if (k == 2) { if (!det[0]) { strncpy(det, val, sizeof(det) - 1); det[sizeof(det) - 1] = 0; } }
     else if (k == 3) { nc++; if (nc <= 2) home[nc - 1] = !strcmp(val, "home"); }
     else if (k == 4) { const int ci = nc - 1; if (ci >= 0 && ci < 2 && sc[ci] < 0) sc[ci] = atoi(val); }
+    else if (k == 7) { const int ci = nc - 1; if (ci >= 0 && ci < 2 && nmWant[ci] && !nm[ci][0]) spFoldName(val, nm[ci], sizeof(nm[ci])); }   // v410 : « shortDisplayName » juste apres l'abbreviation de la meme equipe
     else if (k == 5) {
       const int ci = nc - 1;
-      if (ci >= 0 && ci < 2 && !ab[ci][0]) { char a[8]; if (s.seekAny(NA, 1, a, sizeof(a)) < 0) break; strncpy(ab[ci], a, 5); ab[ci][5] = 0; }
+      if (ci >= 0 && ci < 2 && !ab[ci][0]) { char a[8]; if (s.seekAny(NA, 1, a, sizeof(a)) < 0) break; strncpy(ab[ci], a, 5); ab[ci][5] = 0; nmWant[ci] = true; }
     }
   }
   fin();
@@ -15996,6 +16021,7 @@ static bool decoSportsFetch(bool preview)
   for (int i = 1; i < s_spN; i++) for (int j = i; j > 0 && s_spKey[j] < s_spKey[j - 1]; j--) { const SportsM tm = s_spM[j]; s_spM[j] = s_spM[j - 1]; s_spM[j - 1] = tm; const int32_t tk = s_spKey[j]; s_spKey[j] = s_spKey[j - 1]; s_spKey[j - 1] = tk; }
   s_spAnyLive = false; for (int i = 0; i < s_spN; i++) if (s_spM[i].st == 1) s_spAnyLive = true;
   s_spValid = true; s_spFetchedMs = millis();
+  for (int i = 0; i < s_spN; i++) Serial.println(String("[SPORTS]  ") + String(s_spM[i].lg) + " " + s_spM[i].h + (s_spM[i].useName ? String("(") + s_spM[i].nh + ")" : String("")) + " " + String(s_spM[i].hs) + "-" + String(s_spM[i].sa) + " " + s_spM[i].a + (s_spM[i].useName ? String("(") + s_spM[i].na + ")" : String("")) + " st=" + String(s_spM[i].st));   // v410 : controle des noms lus
   Serial.println("[SPORTS] OK " + String(s_spN) + " match(s)" + (s_spAnyLive ? " dont en cours" : "") + " maxalloc avant=" + String(maxA) + " apres=" + String(ESP.getMaxAllocHeap()));
   return true;
 }
@@ -16008,7 +16034,102 @@ static void spText(Adafruit_GFX &g, int x, int y, int size, uint16_t col, const 
   for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) { g.setCursor(x + dx, y + dy); g.print(t); }
   g.setTextColor(col); g.setCursor(x, y); g.print(t);
 }
-// ---- affichage : un match a la fois (5 s chacun), equipes a gauche / droite, score au centre, etat en haut ----
+// v409 : PANNEAU MECANIQUE. Cette surface intercepte les pixels du texte et les ramene vers la charnière (y = 16) avec un facteur d'echelle par moitie
+// (sT = moitie haute, sB = moitie basse) : 1 = normal, 0 = replie (invisible, le fond du terrain apparait en entier). Les fonds, eux, sont dessines sur la vraie surface.
+struct SpFlapGfx : public Adafruit_GFX {
+  Adafruit_GFX *t; float sT, sB;
+  SpFlapGfx(Adafruit_GFX *tg, float st, float sb) : Adafruit_GFX(128, 32), t(tg), sT(st), sB(sb) {}
+  void drawPixel(int16_t x, int16_t y, uint16_t c) override
+  {
+    const float s = (y < 16) ? sT : sB;
+    if (s >= 0.999f) { t->drawPixel(x, y, c); return; }
+    if (s <= 0.01f) return;
+    t->drawPixel(x, 16 + (int)lroundf((y - 16) * s), c);
+  }
+};
+// x de depart d'un texte de `len` caracteres (corps `size`) dont le centre visible est c2 / 2 (c2 = 127 : centre reel de la dalle, entre les colonnes 63 et 64)
+static int spX(int c2, int len, int size) { const int vis = len * 6 * size - size; return (c2 - (vis - 1)) / 2; }
+
+// v409 : ballon qui tourne sur lui-meme, calcule a chaque image (0 octet de RAM), au centre a la place du « VS » des matchs a venir
+static const float SP_ICO[12][3] = { {0, .5257f, .8507f}, {0, .5257f, -.8507f}, {0, -.5257f, .8507f}, {0, -.5257f, -.8507f}, {.5257f, .8507f, 0}, {.5257f, -.8507f, 0},
+  {-.5257f, .8507f, 0}, {-.5257f, -.8507f, 0}, {.8507f, 0, .5257f}, {.8507f, 0, -.5257f}, {-.8507f, 0, .5257f}, {-.8507f, 0, -.5257f} };
+static uint16_t spSh(int r, int gr, int b, float k)
+{
+  int rr = (int)(r * k), gg = (int)(gr * k), bb = (int)(b * k);
+  if (rr > 255) rr = 255; if (gg > 255) gg = 255; if (bb > 255) bb = 255;
+  return display->color565(rr, gg, bb);
+}
+static void spBall(Adafruit_GFX &g, uint8_t sp, int f)
+{
+  const float ang = f * 0.13f, ca = cosf(ang), sa = sinf(ang);
+  if (sp == 0 || sp == 1 || sp == 4) {   // spheres : foot, basket, baseball
+    const float ct = 0.9394f, st = 0.3429f;   // axe incline (sinon on ne verrait que des meridiens)
+    for (int py = -9; py < 9; py++) for (int px = -9; px < 9; px++) {
+      const float nx = (px + 0.5f) / 9.0f, ny = (py + 0.5f) / 9.0f, r2 = nx * nx + ny * ny;
+      if (r2 > 1.0f) continue;
+      const float nz = sqrtf(1.0f - r2);
+      const float y1 = ny * ct - nz * st, z1 = ny * st + nz * ct;
+      const float x2 = nx * ca + z1 * sa, z2 = -nx * sa + z1 * ca;
+      float lt = -nx * 0.4f - ny * 0.5f + nz * 0.77f; lt = 0.6f + 0.4f * (lt > 0 ? lt : 0);
+      uint16_t c;
+      if (sp == 0) {
+        bool blk = false; for (int i = 0; i < 12 && !blk; i++) if (x2 * SP_ICO[i][0] + y1 * SP_ICO[i][1] + z2 * SP_ICO[i][2] > 0.93f) blk = true;
+        c = blk ? spSh(25, 25, 30, lt) : spSh(245, 245, 245, lt);
+      } else if (sp == 1) {
+        const bool seam = fabsf(x2) < 0.065f || fabsf(y1) < 0.065f || fabsf(fabsf(x2) - (0.72f - 0.35f * y1 * y1)) < 0.05f;   // cross + deux courbes laterales « ( ) » (retour : les traits n'etaient pas realistes)
+        c = (seam || r2 > 0.74f) ? spSh(30, 16, 8, lt) : spSh(230, 110, 30, lt);   // liseré noir comme sur un ballon dessine
+      } else {
+        const bool s = fabsf(fabsf(x2) - (0.52f + 0.30f * cosf(y1 * 2.2f))) < 0.09f && ((int)((y1 + 1.0f) * 5.0f) % 2) == 0;
+        c = s ? spSh(210, 30, 30, lt) : spSh(245, 245, 240, lt);
+      }
+      g.drawPixel(64 + px, 19 + py, c);
+    }
+    return;
+  }
+  if (sp == 2) {   // palet de hockey : disque qui bascule (la hauteur de l'ellipse varie), tranche sombre visible
+    const int ry = 2 + (int)(6.0f * fabsf(sa));
+    for (int dy = -ry - 3; dy <= ry + 3; dy++) for (int dx = -11; dx < 11; dx++) {
+      const float ex = (dx + 0.5f) / 11.0f, e1 = ex * ex + ((dy + 0.5f) / ry) * ((dy + 0.5f) / ry), e2 = ex * ex + ((dy - 2.0f) / ry) * ((dy - 2.0f) / ry);
+      if (e1 <= 1.0f) g.drawPixel(64 + dx, 18 + dy, (e1 > 0.72f) ? spSh(150, 155, 175, 1.0f) : spSh(75, 78, 92, 1.0f));
+      else if (e2 <= 1.0f) g.drawPixel(64 + dx, 18 + dy, spSh(25, 25, 32, 1.0f));
+    }
+    return;
+  }
+  const int rx = 11, ry = (sp == 3) ? 6 : 7;   // ballons ovales : football US (3) / rugby (5)
+  for (int dy = -ry; dy < ry; dy++) for (int dx = -rx; dx < rx; dx++) {
+    const float ex = (dx + 0.5f) / rx, ey = (dy + 0.5f) / ry;
+    if (ex * ex + ey * ey > 1.0f) continue;
+    float lt = -ey * 0.7f + 0.5f; lt = 0.6f + 0.4f * (lt > 0 ? lt : 0);
+    g.drawPixel(64 + dx, 19 + dy, (sp == 3) ? spSh(150, 75, 30, lt) : spSh(230, 220, 195, lt));
+  }
+  for (int dx = -rx + 2; dx < rx - 2; dx++) {
+    const float ex = (dx + 0.5f) / rx, env = sqrtf(fmaxf(0.0f, 1.0f - ex * ex));
+    if (sp == 3) {
+      if (ca > 0.05f && abs(dx) <= 4) g.drawPixel(64 + dx, 19 + (int)lroundf(ry * env * sa), spSh(240, 240, 240, 1.0f));   // lacets : visibles quand ils font face
+      if (abs(dx + 1) >= 6 && abs(dx + 1) <= 7) for (int yy = -(int)(ry * env * 0.9f); yy <= (int)(ry * env * 0.9f); yy++) g.drawPixel(64 + dx, 19 + yy, spSh(235, 235, 235, 0.9f));   // bandes blanches
+    } else {
+      for (int k = 0; k < 4; k++) { const float a2 = ang + k * 1.5708f; if (cosf(a2) > 0.1f) g.drawPixel(64 + dx, 19 + (int)lroundf(ry * env * sinf(a2)), spSh(90, 70, 50, 1.0f)); }   // coutures
+    }
+  }
+}
+
+// v410 : nom de club (majuscules ASCII, 11 car. au plus) dans la zone laterale (41 px = 7 caracteres de corps 1) : <= 3 car. en gros, <= 7 sur une ligne, sinon 2 lignes coupees a l'espace
+static void spTeamName(Adafruit_GFX &g, const char *nm, int c2, uint16_t col)
+{
+  const int len = (int)strlen(nm);
+  if (len <= 3) { spText(g, spX(c2, len, 2), 12, 2, col, nm); return; }
+  if (len <= 7) { spText(g, spX(c2, len, 1), 16, 1, col, nm); return; }
+  char a[9], b[9]; a[0] = b[0] = 0;
+  const char *sp1 = strchr(nm, ' ');
+  if (sp1) {
+    size_t l1 = (size_t)(sp1 - nm); if (l1 > 7) l1 = 7; memcpy(a, nm, l1); a[l1] = 0;
+    strncpy(b, sp1 + 1, 7); b[7] = 0;
+  } else { strncpy(a, nm, 7); a[7] = 0; }
+  if (!b[0]) { spText(g, spX(c2, (int)strlen(a), 1), 16, 1, col, a); return; }
+  spText(g, spX(c2, (int)strlen(a), 1), 12, 1, col, a);
+  spText(g, spX(c2, (int)strlen(b), 1), 21, 1, col, b);
+}
+// ---- affichage : un match a la fois (5 s chacun), equipes a gauche / droite, score (ou ballon) au centre, etat en haut ; transition « panneau mecanique » entre deux matchs ----
 static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
 {
   (void)ctx;
@@ -16016,6 +16137,14 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
   const int n = s_spN, idx = (n > 1) ? (f / 100) % n : 0;
   const SportsM &m = s_spM[idx];
   spDrawBg(g, m.sp);   // v406 : fond du sport (a la place du ciel meteo)
+  float sT = 1.0f, sB = 1.0f;   // v409 : les deux moities du panneau se replient sur la charniere (0,3 s), le terrain reste seul 0,35 s, puis le match suivant se deplie
+  if (n > 1) {
+    const int p = f % 100;
+    auto cl = [](float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); };
+    if (p >= 88) { sT = cl(1.0f - (p - 88) / 6.0f); sB = cl(1.0f - (p - 91) / 6.0f); }
+    else if (p < 13) { sT = cl((p - 3) / 6.0f); sB = cl((p - 6) / 6.0f); }
+  }
+  SpFlapGfx fg(&g, sT, sB);
   const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
   const uint16_t white = display->color565(235, 235, 245), yel = display->color565(255, 240, 120), grey = display->color565(170, 170, 190), red = display->color565(255, 80, 80);
   time_t nw; time(&nw); struct tm nt; localtime_r(&nw, &nt);
@@ -16040,19 +16169,20 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
     else snprintf(top, sizeof(top), "%02d/%02d %02d:%02d", lt.tm_mday, lt.tm_mon + 1, lt.tm_hour, lt.tm_min);
     topCol = display->color565(140, 240, 255);
   }
-  const int tw = (int)strlen(top) * 6, tx = (128 - tw) / 2;
-  spText(g, tx, 2, 1, topCol, top);
-  if (m.lg[0]) spText(g, 1, 2, 1, display->color565(255, 210, 80), m.lg);   // v406 : competition (ex. NHL, L1, CDM)
-  if (m.st == 1 && ((f / 8) & 1)) { g.fillCircle(tx - 6, 5, 2, 0); g.fillCircle(tx - 7, 4, 2, red); }   // pastille « en direct » qui clignote
-  auto team = [&](const char *ab, int cx) { const int len = (int)strlen(ab); if (len <= 3) spText(g, cx - len * 6, 12, 2, white, ab); else spText(g, cx - len * 3, 16, 1, white, ab); };
-  team(m.h, 21); team(m.a, 107);
-  char sb[12]; uint16_t scol;
-  if (m.st == 0) { strcpy(sb, "VS"); scol = grey; } else { snprintf(sb, sizeof(sb), "%u-%u", (unsigned)m.hs, (unsigned)m.sa); scol = (m.st == 1) ? yel : white; }
-  const int sl = (int)strlen(sb);
-  if (sl * 12 <= 46) spText(g, 64 - sl * 6, 12, 2, scol, sb); else spText(g, 64 - sl * 3, 16, 1, scol, sb);   // scores a 3 chiffres (basket) : petit corps
-  if (n > 1) { char nb2[8]; snprintf(nb2, sizeof(nb2), "%d/%d", idx + 1, n); spText(g, 125 - (int)strlen(nb2) * 6, 2, 1, grey, nb2); }   // v406 : compteur en haut a droite (en bas il mordait sur le nom de l'equipe)
+  const int tx = spX(127, (int)strlen(top), 1);   // v409 : centre reel de la dalle (63,5), l'heure est donc sur la ligne mediane du terrain
+  spText(fg, tx, 2, 1, topCol, top);
+  if (m.lg[0]) spText(fg, 1, 2, 1, display->color565(255, 210, 80), m.lg);   // v406 : competition (ex. NHL, L1, CDM)
+  if (m.st == 1 && ((f / 8) & 1)) { fg.fillCircle(tx - 6, 5, 2, 0); fg.fillCircle(tx - 7, 4, 2, red); }   // pastille « en direct » qui clignote
+  auto team = [&](const char *ab, int c2) { const int len = (int)strlen(ab); if (len <= 3) spText(fg, spX(c2, len, 2), 12, 2, white, ab); else spText(fg, spX(c2, len, 1), 16, 1, white, ab); };
+  if (m.useName) { spTeamName(fg, m.nh, 41, white); spTeamName(fg, m.na, 213, white); } else { team(m.h, 41); team(m.a, 213); }   // v410 : clubs = noms ; centres 20,5 et 106,5 : symetriques par rapport a la ligne mediane
+  if (m.st == 0) spBall(fg, m.sp, f);   // v409 : match a venir = le ballon du sport tourne a la place du « VS »
+  else {
+    char sb[12]; snprintf(sb, sizeof(sb), "%u-%u", (unsigned)m.hs, (unsigned)m.sa);
+    const int sl = (int)strlen(sb), scol = (m.st == 1) ? yel : white;
+    if (sl * 12 <= 46) spText(fg, spX(127, sl, 2), 12, 2, scol, sb); else spText(fg, spX(127, sl, 1), 16, 1, scol, sb);   // scores a 3 chiffres (basket) : petit corps
+  }
+  if (n > 1) { char nb2[8]; snprintf(nb2, sizeof(nb2), "%d/%d", idx + 1, n); spText(fg, 127 - (int)strlen(nb2) * 6, 2, 1, grey, nb2); }   // v406 : compteur en haut a droite
 }
-
 // Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
 // v339 -- tampons de widgets alloues A LA DEMANDE : liberes a la fin de CHAQUE widget et a l'ouverture du mode config (statiques permanents = seuil reseau, DECISIONS.md 3.20)
 static void decoScratchRelease()
