@@ -15844,20 +15844,20 @@ static void spDrawBg(Adafruit_GFX &g, uint8_t k)
       g.fillRect(0, 0, 128, 32, C(105, 55, 18));
       for (int x = 0; x < 128; x += 8) g.drawFastVLine(x, 0, 32, C(95, 48, 14));
       const uint16_t l = C(190, 120, 60);
-      g.drawRect(1, 1, 126, 30, l); g.drawFastVLine(64, 1, 30, l); g.drawCircle(64, 16, 9, l);
+      g.drawRect(1, 1, 126, 30, l); g.drawFastVLine(64, 1, 9, l); g.drawFastVLine(64, 28, 3, l);
       g.drawRect(1, 9, 20, 14, l); g.drawRect(107, 9, 20, 14, l);
     } break;
     case 2: {   // hockey : glace, ligne rouge centrale, lignes bleues
       g.fillRect(0, 0, 128, 32, C(22, 52, 84));
       const uint16_t red = C(150, 35, 35), blu = C(40, 75, 170);
-      g.drawFastVLine(63, 0, 32, red); g.drawFastVLine(64, 0, 32, red);
+      g.drawFastVLine(63, 0, 10, red); g.drawFastVLine(64, 0, 10, red); g.drawFastVLine(63, 28, 4, red); g.drawFastVLine(64, 28, 4, red);   // ligne centrale interrompue derriere le score
       g.drawFastVLine(38, 0, 32, blu); g.drawFastVLine(89, 0, 32, blu);
-      g.drawCircle(64, 16, 9, blu); g.drawRect(0, 0, 128, 32, C(70, 110, 150));
+      g.drawRect(0, 0, 128, 32, C(70, 110, 150));
     } break;
     case 3: {   // football US : herbe, lignes de yards
       g.fillRect(0, 0, 128, 32, C(14, 70, 24));
       for (int x = 8; x < 128; x += 12) g.drawFastVLine(x, 0, 32, C(55, 115, 62));
-      g.drawFastVLine(64, 0, 32, C(95, 150, 100));
+      g.drawFastVLine(64, 0, 10, C(95, 150, 100)); g.drawFastVLine(64, 28, 4, C(95, 150, 100));
     } break;
     case 4: {   // baseball : herbe et losange
       g.fillRect(0, 0, 128, 32, C(18, 78, 28));
@@ -15868,9 +15868,9 @@ static void spDrawBg(Adafruit_GFX &g, uint8_t k)
       g.fillRect(0, 0, 128, 32, C(0, 72, 26));
       for (int x = 0; x < 128; x += 16) g.fillRect(x, 0, 8, 32, C(0, 62, 22));
       const uint16_t l = C(60, 130, 75);
-      g.drawFastVLine(64, 0, 32, l); g.drawRect(0, 0, 128, 32, l);
+      g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(64, 28, 4, l); g.drawRect(0, 0, 128, 32, l);   // ligne mediane interrompue derriere le score
       if (k == 5) { g.drawFastVLine(12, 0, 32, l); g.drawFastVLine(115, 0, 32, l); }
-      else { g.drawCircle(64, 16, 9, l); g.drawRect(0, 8, 16, 16, l); g.drawRect(112, 8, 16, 16, l); }
+      else { g.drawRect(0, 8, 16, 16, l); g.drawRect(112, 8, 16, 16, l); }
     } break;
   }
 }
@@ -16035,7 +16035,7 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
   if (m.st == 0) { strcpy(sb, "VS"); scol = grey; } else { snprintf(sb, sizeof(sb), "%u-%u", (unsigned)m.hs, (unsigned)m.sa); scol = (m.st == 1) ? yel : white; }
   const int sl = (int)strlen(sb);
   if (sl * 12 <= 46) skyText(g, 64 - sl * 6, 12, 2, scol, sb); else skyText(g, 64 - sl * 3, 16, 1, scol, sb);   // scores a 3 chiffres (basket) : petit corps
-  if (n > 1) { char nb2[8]; snprintf(nb2, sizeof(nb2), "%d/%d", idx + 1, n); skyText(g, 125 - (int)strlen(nb2) * 6, 24, 1, grey, nb2); }
+  if (n > 1) { char nb2[8]; snprintf(nb2, sizeof(nb2), "%d/%d", idx + 1, n); skyText(g, 125 - (int)strlen(nb2) * 6, 2, 1, grey, nb2); }   // v406 : compteur en haut a droite (en bas il mordait sur le nom de l'equipe)
 }
 
 // Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
