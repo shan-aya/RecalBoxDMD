@@ -120,7 +120,7 @@ def basket_seam(x2, y1, z2):
         return abs(x2) < w or abs(y1) < w or abs(abs(y1) - 0.60) < 0.05
     # modele 2 : meridien + equateur + deux courbes laterales « ( ) » qui se rapprochent du centre aux poles
     return abs(x2) < w or abs(y1) < w or abs(abs(x2) - (0.72 - 0.35 * y1 * y1)) < 0.05
-def sphere(g, sp, f):
+def sphere(g, sp, f, cx=64):
     ang = f * 0.13; ca, sa = math.cos(ang), math.sin(ang)
     ct, st = 0.9394, 0.3429
     for py in range(-9, 9):
@@ -139,18 +139,18 @@ def sphere(g, sp, f):
             else:
                 s = abs(abs(x2) - (0.52 + 0.30 * math.cos(y1 * 2.2))) < 0.09 and int((y1 + 1) * 5) % 2 == 0
                 c = SH((210, 30, 30) if s else (245, 245, 240), lt)
-            g.px(BCX + px, BCY + py, c)
+            g.px(cx + px, BCY + py, c)
 
-def ball(g, sp, f):
+def ball(g, sp, f, cx=64):
     ang = f * 0.13; ca, sa = math.cos(ang), math.sin(ang)
-    if sp in (0, 1, 4): sphere(g, sp, f); return
+    if sp in (0, 1, 4): sphere(g, sp, f, cx); return
     if sp == 2:
         ry = 2 + int(6 * abs(sa))
         for dy in range(-ry - 3, ry + 4):
             for dx in range(-11, 11):
                 ex = (dx + 0.5) / 11; e1 = ex * ex + ((dy + 0.5) / ry) ** 2; e2 = ex * ex + ((dy - 2.0) / ry) ** 2
-                if e1 <= 1: g.px(BCX + dx, BCY + dy - 1, SH((150, 155, 175), 1.0) if e1 > 0.72 else SH((75, 78, 92), 1.0))
-                elif e2 <= 1: g.px(BCX + dx, BCY + dy - 1, (25, 25, 32))
+                if e1 <= 1: g.px(cx + dx, BCY + dy - 1, SH((150, 155, 175), 1.0) if e1 > 0.72 else SH((75, 78, 92), 1.0))
+                elif e2 <= 1: g.px(cx + dx, BCY + dy - 1, (25, 25, 32))
         return
     rx, ry = 11, (6 if sp == 3 else 7)
     for dy in range(-ry, ry):
@@ -158,17 +158,17 @@ def ball(g, sp, f):
             ex, ey = (dx + 0.5) / rx, (dy + 0.5) / ry
             if ex * ex + ey * ey > 1: continue
             lt = -ey * 0.7 + 0.5; lt = 0.6 + 0.4 * max(lt, 0)
-            g.px(BCX + dx, BCY + dy, SH((150, 75, 30) if sp == 3 else (230, 220, 195), lt))
+            g.px(cx + dx, BCY + dy, SH((150, 75, 30) if sp == 3 else (230, 220, 195), lt))
     for dx in range(-rx + 2, rx - 2):
         ex = (dx + 0.5) / rx; env = math.sqrt(max(0.0, 1 - ex * ex))
         if sp == 3:
-            if ca > 0.05 and abs(dx) <= 4: g.px(BCX + dx, BCY + lround(ry * env * sa), (240, 240, 240))
+            if ca > 0.05 and abs(dx) <= 4: g.px(cx + dx, BCY + lround(ry * env * sa), (240, 240, 240))
             if 6 <= abs(dx + 1) <= 7:
-                for yy in range(-int(ry * env * 0.9), int(ry * env * 0.9) + 1): g.px(BCX + dx, BCY + yy, SH((235, 235, 235), 0.9))
+                for yy in range(-int(ry * env * 0.9), int(ry * env * 0.9) + 1): g.px(cx + dx, BCY + yy, SH((235, 235, 235), 0.9))
         else:
             for k in range(4):
                 a2 = ang + k * 1.5708
-                if math.cos(a2) > 0.1: g.px(BCX + dx, BCY + lround(ry * env * math.sin(a2)), (90, 70, 50))
+                if math.cos(a2) > 0.1: g.px(cx + dx, BCY + lround(ry * env * math.sin(a2)), (90, 70, 50))
 
 def spTeamName(g, nm, c2, col):
     ln = len(nm)
@@ -229,6 +229,20 @@ def to_img(g, S=5):
             for dy in range(S - 1):
                 for dx in range(S - 1): px[x * S + dx, y * S + dy] = c
     return im
+
+def nodata(title, m1, m2, sp, f):
+    """ecran « pas de donnees » (fw 414) : sp = indice de sport (fond + ballon a gauche) ou None (ciel sombre)."""
+    g = Scr()
+    if sp is None:
+        for y in range(32):
+            for x in range(128): g.p[y][x] = (10, 18 + y, 52 + y)
+    else:
+        spDrawBg(g, sp); ball(g, sp, f, 24)
+    c2 = 171 if sp is not None else 127
+    g.spText(spX(127, len(title), 1), 2, 1, (255, 210, 80), title)
+    if m1: g.spText(spX(c2, len(m1), 1), 13 if m2 else 16, 1, (235, 235, 245), m1)
+    if m2: g.spText(spX(c2, len(m2), 1), 22, 1, (170, 170, 190), m2)
+    return g
 
 def sport_frames(ms, nframes):
     out = []

@@ -394,6 +394,48 @@ static void decoScratchRelease() {
   }
 }
 
+// v414 : ECRAN « PAS DE DONNEES » (meme logique que le firmware ESP32 : un widget sans donnee affiche son titre + la raison au lieu d'etre saute ;
+// l'ecran noir quand il etait seul a ete signale par l'utilisateur). Sur le Pi les fonds / ballons des sports ne sont pas encore portes : Scores utilise le ciel.
+#define SPL3(f, e, s) (uiLanguage == "en" ? (e) : uiLanguage == "es" ? (s) : (f))
+static int spX(int c2, int len, int size) { const int vis = len * 6 * size - size; return (c2 - (vis - 1)) / 2; }   // centre visible = c2 / 2 (127 : centre reel de la dalle)
+static void spText(Adafruit_GFX &g, int x, int y, int size, uint16_t col, const char *t) {   // texte a contour noir complet
+  g.setTextWrap(false);
+  g.setTextSize(size);
+  g.setTextColor(0);
+  for (int dy = -1; dy <= 1; dy++)
+    for (int dx = -1; dx <= 1; dx++)
+      if (dx || dy) { g.setCursor(x + dx, y + dy); g.print(t); }
+  g.setTextColor(col);
+  g.setCursor(x, y);
+  g.print(t);
+}
+struct SpNoData { const char *t, *m1, *m2; };
+static void skyNoDataFg(Adafruit_GFX &g, int f, void *ctx) {
+  (void)f;
+  const SpNoData *c = (const SpNoData *)ctx;
+  spText(g, spX(127, (int)strlen(c->t), 1), 2, 1, display->color565(255, 210, 80), c->t);
+  if (c->m1 && c->m1[0]) spText(g, spX(127, (int)strlen(c->m1), 1), c->m2 ? 13 : 16, 1, display->color565(235, 235, 245), c->m1);
+  if (c->m2 && c->m2[0]) spText(g, spX(127, (int)strlen(c->m2), 1), 22, 1, display->color565(170, 170, 190), c->m2);
+}
+static bool decoNoData(int id, const char *m1, const char *m2, bool preview) {
+  static const char *const TF[] = {"HORLOGE", "DATE", "EPHEMERIDE", "COMPTE A REBOURS", "AMBIANCE", "METEO", "", "CITATIONS", "CHALLENGE RB", "RECOMPENSES RB", "SANTE RB", "SCORES"};
+  static const char *const TE[] = {"CLOCK", "DATE", "SUN TIMES", "COUNTDOWN", "AMBIENCE", "WEATHER", "", "QUOTES", "RB CHALLENGE", "RB REWARDS", "RB HEALTH", "SCORES"};
+  static const char *const TS[] = {"RELOJ", "FECHA", "EFEMERIDES", "CUENTA ATRAS", "AMBIENTE", "TIEMPO", "", "CITAS", "RETO RB", "LOGROS RB", "SALUD RB", "MARCADORES"};
+  const int ix = (id >= 0 && id < 12) ? id : 0;
+  SpNoData c;
+  c.t = SPL3(TF[ix], TE[ix], TS[ix]);
+  c.m1 = m1;
+  c.m2 = m2;
+  Serial.println(String("[DECO] widget ") + String(id) + " : pas de donnees (" + (m1 ? m1 : "") + "), ecran d'information");
+  unsigned long ms = (id == 7) ? 8000UL : (unsigned long)decoDur[id] * 1000UL;
+  if (ms < 4000UL) ms = 4000UL;
+  const int r = decoSkyRun(ms, preview, decoSkyClass(), skyNoDataFg, &c);
+  display->clearScreen();
+  display->show();
+  if (r < 0) return true;
+  return r == 1;
+}
+
 // Execute un widget (decoRunWidgetImpl du firmware). false = interrompu, true = termine ou saute faute de donnees.
 static bool decoRunWidgetImpl(int id, bool preview) {
   auto skyOrSkip = [&](const char *name, unsigned long ms, int cls, void (*fg)(Adafruit_GFX &, int, void *), void *ctx) -> bool {
@@ -407,7 +449,7 @@ static bool decoRunWidgetImpl(int id, bool preview) {
     struct tm ti;
     time(&now);
     localtime_r(&now, &ti);
-    if (ti.tm_year < 100) { Serial.println("[DECO] date : heure non synchronisee, widget saute"); return true; }
+    if (ti.tm_year < 100) return decoNoData(1, SPL3("HEURE NON SYNCHRO.", "TIME NOT SYNCED", "HORA SIN SINCRONIZAR"), nullptr, preview);
     Serial.println("[DECO] widget date (" + String((int)decoDur[1]) + " s)");
     SkyDateCtx dc;
     dc.t = ti;
@@ -415,14 +457,14 @@ static bool decoRunWidgetImpl(int id, bool preview) {
   }
   if (id == 2) {
     static SkyEphCtx ec;
-    if (!decoEphCompute(&ec)) { Serial.println("[DECO] ephemeride : position ou heure non definie, widget saute"); return true; }
+    if (!decoEphCompute(&ec)) return decoNoData(2, SPL3("LIEU OU HEURE ABSENT", "PLACE/TIME MISSING", "LUGAR U HORA AUSENTE"), nullptr, preview);
     Serial.println("[DECO] widget ephemeride (" + String((int)decoDur[2]) + " s)");
     return skyOrSkip("ephemeride", (unsigned long)decoDur[2] * 1000UL, decoSkyClass(), skyEphFg, &ec);
   }
   if (id == 3) {
     int idx, ey, em, ed;
     long days;
-    if (!decoPickEvent(idx, days, ey, em, ed)) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
+    if (!decoPickEvent(idx, days, ey, em, ed)) return decoNoData(3, SPL3("AUCUN EVENEMENT", "NO UPCOMING EVENT", "SIN EVENTOS PROXIMOS"), nullptr, preview);
     static SkyCdCtx cc;
     cc.days = days;
     String nm = decoEvName[idx];
@@ -437,7 +479,7 @@ static bool decoRunWidgetImpl(int id, bool preview) {
   }
   if (id == 4) return decoRunAmbiance(preview);
   if (id == 5) {
-    if (decoLat == 0.0f && decoLon == 0.0f) { Serial.println("[DECO] meteo : position non definie (page Lieu), widget saute"); return true; }
+    if (decoLat == 0.0f && decoLon == 0.0f) return decoNoData(5, SPL3("LIEU NON DEFINI", "PLACE NOT SET", "LUGAR SIN DEFINIR"), SPL3("PAGE LIEU", "PLACE PAGE", "PAGINA LUGAR"), preview);
     const bool moved = s_wx.valid && (fabsf(s_wx.lat - decoLat) > 0.005f || fabsf(s_wx.lon - decoLon) > 0.005f);   // autre lieu = valeurs gardees inutilisables
     if (moved) s_wx.valid = false;
     const bool stale = !s_wx.valid || (millis() - s_wx.fetchedMs) > 30UL * 60000UL;
@@ -459,7 +501,7 @@ static bool decoRunWidgetImpl(int id, bool preview) {
     char qt[240], qs[80];
     const int cnt = decoDur[7] < 1 ? 1 : (decoDur[7] > 10 ? 10 : decoDur[7]);   // la « duree » du widget = nombre de citations d'affilee (1 par defaut)
     for (int k = 0; k < cnt; k++) {
-      if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) { Serial.println("[DECO] citations : aucun theme / aucune citation, widget saute"); return true; }
+      if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) return decoNoData(7, SPL3("AUCUNE CITATION", "NO QUOTE", "SIN CITAS"), nullptr, preview);
       if (qs[0]) {  // QCM
         const int r = decoDrawQcm(qt, qs, preview);
         if (r >= 0) {
@@ -476,7 +518,7 @@ static bool decoRunWidgetImpl(int id, bool preview) {
     return true;
   }
   if (id == 11) {  // v405 : scores en direct (ESPN) -- meme logique que le firmware
-    if (!sportsLeagues.length()) { Serial.println("[DECO] scores : aucune competition choisie (page Scores), widget saute"); return true; }
+    if (!sportsLeagues.length()) return decoNoData(11, SPL3("AUCUNE COMPETITION", "NO LEAGUE", "SIN LIGA"), nullptr, preview);
     if (g_sportsDirty) { g_sportsDirty = false; s_spValid = false; s_spN = 0; s_spTried = false; }
     if (s_spValid && (millis() - s_spFetchedMs) > 3UL * 3600UL * 1000UL) { s_spValid = false; s_spN = 0; }
     const bool stale = !s_spValid || (millis() - s_spFetchedMs) > (s_spAnyLive ? 60000UL : 600000UL);
@@ -491,7 +533,7 @@ static bool decoRunWidgetImpl(int id, bool preview) {
       decoSportsFetch(preview);
       if (s_spAbort) return false;
     }
-    if (!s_spValid || s_spN == 0) { Serial.println("[DECO] scores : aucun match a afficher (ou donnees indisponibles), widget saute"); return true; }
+    if (!s_spValid || s_spN == 0) return decoNoData(11, s_spValid ? SPL3("AUCUN MATCH", "NO MATCH", "SIN PARTIDOS") : SPL3("INDISPONIBLE", "UNAVAILABLE", "NO DISPONIBLE"), nullptr, preview);
     unsigned long spMs = (unsigned long)decoDur[11] * 1000UL;
     const unsigned long spNeed = (s_spN > 1) ? (unsigned long)s_spN * 5000UL : 0UL;
     if (spMs < spNeed) spMs = spNeed > 40000UL ? 40000UL : spNeed;
@@ -499,7 +541,7 @@ static bool decoRunWidgetImpl(int id, bool preview) {
     return skyOrSkip("scores", spMs, decoSkyClass(), skySportsFg, nullptr);
   }
   if (id == 8) {
-    if (!g_rbw.ch) { Serial.println("[DECO] challenge Recalbox : aucune donnee (script RB absent ou pas de challenge), widget saute"); return true; }
+    if (!g_rbw.ch) return decoNoData(8, SPL3("PAS DE DONNEES", "NO DATA", "SIN DATOS"), "RECALBOX", preview);
     Serial.println("[DECO] widget challenge Recalbox (" + String((int)decoDur[8]) + " s)");
     decoRbBgLoad("rb-challenge");
     const bool r8 = skyOrSkip("challenge", (unsigned long)decoDur[8] * 1000UL, decoSkyClass(), skyRbwChFg, nullptr);
@@ -507,7 +549,7 @@ static bool decoRunWidgetImpl(int id, bool preview) {
     return r8;
   }
   if (id == 9) {
-    if (g_rbw.nRw == 0) { Serial.println("[DECO] recompenses Recalbox : aucune donnee, widget saute"); return true; }
+    if (g_rbw.nRw == 0) return decoNoData(9, SPL3("PAS DE DONNEES", "NO DATA", "SIN DATOS"), "RECALBOX", preview);
     Serial.println("[DECO] widget recompenses Recalbox (" + String((int)decoDur[9]) + " s)");
     unsigned long rwMs = (unsigned long)decoDur[9] * 1000UL;
     const unsigned long rwNeed = (unsigned long)rbwRwTotalFrames() * 50UL;
@@ -518,7 +560,7 @@ static bool decoRunWidgetImpl(int id, bool preview) {
     return r9;
   }
   if (id == 10) {
-    if (!g_rbw.hl) { Serial.println("[DECO] sante Recalbox : aucune donnee, widget saute"); return true; }
+    if (!g_rbw.hl) return decoNoData(10, SPL3("PAS DE DONNEES", "NO DATA", "SIN DATOS"), "RECALBOX", preview);
     Serial.println("[DECO] widget sante Recalbox (" + String((int)decoDur[10]) + " s)");
     decoRbBgLoad("rb-health");
     const bool r10 = skyOrSkip("sante", (unsigned long)decoDur[10] * 1000UL, decoSkyClass(), skyRbwHlFg, nullptr);

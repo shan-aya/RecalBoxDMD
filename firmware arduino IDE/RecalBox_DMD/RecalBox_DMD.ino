@@ -1,3 +1,4 @@
+// v414 - 2026-11-08 - safe-modify - ECRAN « PAS DE DONNEES » pour TOUS les widgets qui dependent d'une donnee (retour utilisateur : un widget saute laissait l'ecran noir quand il etait seul) : decoNoData() affiche le titre du widget + la raison (3 langues) pendant sa duree habituelle (citations 8 s ; 4 s au moins) au lieu de sauter : date (heure non synchronisee), ephemeride, compte a rebours, meteo (lieu non defini), citations, scores (aucun match / indisponible / aucune competition : fond du sport + ballon + competitions suivies), challenge / recompenses / sante Recalbox. spBall recoit l'abscisse du centre. FW_VERSION_NUM 413 -> 414. Test.
 // v413 - 2026-11-08 - safe-modify - WIDGET SCORES : ABANDON DES NOMS DE CLUBS au profit des SIGLES (retour utilisateur : tous les clubs europeens en ont ; les pays ont des codes normalises) : sigle usuel s'il est connu (table francaise : OM, PSG, OL, ASM, LOSC, SRFC, FCN...), sinon le code ESPN (ARS, CHE, RMA...). SportsM revient a l'ancienne taille, spTeamName supprime. FW_VERSION_NUM 412 -> 413. Test.
 // v412 - 2026-11-08 - safe-modify - WIDGET SCORES : SIGLES USUELS DES CLUBS FRANCAIS (OM, PSG, OL, ASM, LOSC, RCL, ASSE, OGCN) a la place du nom (retour utilisateur : « Marseille a une abreviation OM comme PSG »), spClubAlias ; les autres clubs gardent leur nom. FW_VERSION_NUM 411 -> 412. Test.
 // v411 - 2026-11-08 - safe-modify - WIDGET SCORES : BALLON CENTRE (centre y = 19, sur la bande des noms / scores ; il etait trop haut) et BASKET plus realiste (coutures fines : croix + deux courbes laterales, liseré noir). FW_VERSION_NUM 410 -> 411. Test.
@@ -12085,7 +12086,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 413
+#define FW_VERSION_NUM 414
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -16070,7 +16071,7 @@ static uint16_t spSh(int r, int gr, int b, float k)
   if (rr > 255) rr = 255; if (gg > 255) gg = 255; if (bb > 255) bb = 255;
   return display->color565(rr, gg, bb);
 }
-static void spBall(Adafruit_GFX &g, uint8_t sp, int f)
+static void spBall(Adafruit_GFX &g, uint8_t sp, int f, int cx)
 {
   const float ang = f * 0.13f, ca = cosf(ang), sa = sinf(ang);
   if (sp == 0 || sp == 1 || sp == 4) {   // spheres : foot, basket, baseball
@@ -16093,7 +16094,7 @@ static void spBall(Adafruit_GFX &g, uint8_t sp, int f)
         const bool s = fabsf(fabsf(x2) - (0.52f + 0.30f * cosf(y1 * 2.2f))) < 0.09f && ((int)((y1 + 1.0f) * 5.0f) % 2) == 0;
         c = s ? spSh(210, 30, 30, lt) : spSh(245, 245, 240, lt);
       }
-      g.drawPixel(64 + px, 19 + py, c);
+      g.drawPixel(cx + px, 19 + py, c);
     }
     return;
   }
@@ -16101,8 +16102,8 @@ static void spBall(Adafruit_GFX &g, uint8_t sp, int f)
     const int ry = 2 + (int)(6.0f * fabsf(sa));
     for (int dy = -ry - 3; dy <= ry + 3; dy++) for (int dx = -11; dx < 11; dx++) {
       const float ex = (dx + 0.5f) / 11.0f, e1 = ex * ex + ((dy + 0.5f) / ry) * ((dy + 0.5f) / ry), e2 = ex * ex + ((dy - 2.0f) / ry) * ((dy - 2.0f) / ry);
-      if (e1 <= 1.0f) g.drawPixel(64 + dx, 18 + dy, (e1 > 0.72f) ? spSh(150, 155, 175, 1.0f) : spSh(75, 78, 92, 1.0f));
-      else if (e2 <= 1.0f) g.drawPixel(64 + dx, 18 + dy, spSh(25, 25, 32, 1.0f));
+      if (e1 <= 1.0f) g.drawPixel(cx + dx, 18 + dy, (e1 > 0.72f) ? spSh(150, 155, 175, 1.0f) : spSh(75, 78, 92, 1.0f));
+      else if (e2 <= 1.0f) g.drawPixel(cx + dx, 18 + dy, spSh(25, 25, 32, 1.0f));
     }
     return;
   }
@@ -16111,15 +16112,15 @@ static void spBall(Adafruit_GFX &g, uint8_t sp, int f)
     const float ex = (dx + 0.5f) / rx, ey = (dy + 0.5f) / ry;
     if (ex * ex + ey * ey > 1.0f) continue;
     float lt = -ey * 0.7f + 0.5f; lt = 0.6f + 0.4f * (lt > 0 ? lt : 0);
-    g.drawPixel(64 + dx, 19 + dy, (sp == 3) ? spSh(150, 75, 30, lt) : spSh(230, 220, 195, lt));
+    g.drawPixel(cx + dx, 19 + dy, (sp == 3) ? spSh(150, 75, 30, lt) : spSh(230, 220, 195, lt));
   }
   for (int dx = -rx + 2; dx < rx - 2; dx++) {
     const float ex = (dx + 0.5f) / rx, env = sqrtf(fmaxf(0.0f, 1.0f - ex * ex));
     if (sp == 3) {
-      if (ca > 0.05f && abs(dx) <= 4) g.drawPixel(64 + dx, 19 + (int)lroundf(ry * env * sa), spSh(240, 240, 240, 1.0f));   // lacets : visibles quand ils font face
-      if (abs(dx + 1) >= 6 && abs(dx + 1) <= 7) for (int yy = -(int)(ry * env * 0.9f); yy <= (int)(ry * env * 0.9f); yy++) g.drawPixel(64 + dx, 19 + yy, spSh(235, 235, 235, 0.9f));   // bandes blanches
+      if (ca > 0.05f && abs(dx) <= 4) g.drawPixel(cx + dx, 19 + (int)lroundf(ry * env * sa), spSh(240, 240, 240, 1.0f));   // lacets : visibles quand ils font face
+      if (abs(dx + 1) >= 6 && abs(dx + 1) <= 7) for (int yy = -(int)(ry * env * 0.9f); yy <= (int)(ry * env * 0.9f); yy++) g.drawPixel(cx + dx, 19 + yy, spSh(235, 235, 235, 0.9f));   // bandes blanches
     } else {
-      for (int k = 0; k < 4; k++) { const float a2 = ang + k * 1.5708f; if (cosf(a2) > 0.1f) g.drawPixel(64 + dx, 19 + (int)lroundf(ry * env * sinf(a2)), spSh(90, 70, 50, 1.0f)); }   // coutures
+      for (int k = 0; k < 4; k++) { const float a2 = ang + k * 1.5708f; if (cosf(a2) > 0.1f) g.drawPixel(cx + dx, 19 + (int)lroundf(ry * env * sinf(a2)), spSh(90, 70, 50, 1.0f)); }   // coutures
     }
   }
 }
@@ -16170,7 +16171,7 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
   if (m.st == 1 && ((f / 8) & 1)) { fg.fillCircle(tx - 6, 5, 2, 0); fg.fillCircle(tx - 7, 4, 2, red); }   // pastille « en direct » qui clignote
   auto team = [&](const char *ab, int c2) { const int len = (int)strlen(ab); if (len <= 3) spText(fg, spX(c2, len, 2), 12, 2, white, ab); else spText(fg, spX(c2, len, 1), 16, 1, white, ab); };
   team(m.h, 41); team(m.a, 213);   // centres 20,5 et 106,5 : symetriques par rapport a la ligne mediane
-  if (m.st == 0) spBall(fg, m.sp, f);   // v409 : match a venir = le ballon du sport tourne a la place du « VS »
+  if (m.st == 0) spBall(fg, m.sp, f, 64);   // v409 : match a venir = le ballon du sport tourne a la place du « VS »
   else {
     char sb[12]; snprintf(sb, sizeof(sb), "%u-%u", (unsigned)m.hs, (unsigned)m.sa);
     const int sl = (int)strlen(sb), scol = (m.st == 1) ? yel : white;
@@ -16178,6 +16179,35 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
   }
   if (n > 1) { char nb2[8]; snprintf(nb2, sizeof(nb2), "%d/%d", idx + 1, n); spText(fg, 127 - (int)strlen(nb2) * 6, 2, 1, grey, nb2); }   // v406 : compteur en haut a droite
 }
+// v414 : ECRAN « PAS DE DONNEES » (retour utilisateur : un widget saute laissait l'ecran noir quand il etait seul). Tout widget qui depend d'une donnee
+// affiche, quand elle manque, son titre + la raison pendant sa duree habituelle, au lieu d'etre saute. Scores : fond du sport + ballon + competitions suivies.
+#define SPL3(f, e, s) (uiLanguage == "en" ? (e) : uiLanguage == "es" ? (s) : (f))
+struct SpNoData { const char *t, *m1, *m2; uint8_t sp; };   // sp 255 = pas de fond de sport
+static void skyNoDataFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  const SpNoData *c = (const SpNoData *)ctx;
+  const bool sport = (c->sp != 255);
+  if (sport) { spDrawBg(g, c->sp); spBall(g, c->sp, f, 24); }
+  const int c2 = sport ? 171 : 127;   // centre (x2) du bloc de texte : a droite du ballon, ou au milieu de la dalle
+  spText(g, spX(127, (int)strlen(c->t), 1), 2, 1, display->color565(255, 210, 80), c->t);
+  if (c->m1 && c->m1[0]) spText(g, spX(c2, (int)strlen(c->m1), 1), c->m2 ? 13 : 16, 1, display->color565(235, 235, 245), c->m1);
+  if (c->m2 && c->m2[0]) spText(g, spX(c2, (int)strlen(c->m2), 1), 22, 1, display->color565(170, 170, 190), c->m2);
+}
+static bool decoNoData(int id, const char *m1, const char *m2, bool preview, uint8_t sp = 255)
+{
+  static const char *const TF[] = {"HORLOGE", "DATE", "EPHEMERIDE", "COMPTE A REBOURS", "AMBIANCE", "METEO", "", "CITATIONS", "CHALLENGE RB", "RECOMPENSES RB", "SANTE RB", "SCORES"};
+  static const char *const TE[] = {"CLOCK", "DATE", "SUN TIMES", "COUNTDOWN", "AMBIENCE", "WEATHER", "", "QUOTES", "RB CHALLENGE", "RB REWARDS", "RB HEALTH", "SCORES"};
+  static const char *const TS[] = {"RELOJ", "FECHA", "EFEMERIDES", "CUENTA ATRAS", "AMBIENTE", "TIEMPO", "", "CITAS", "RETO RB", "LOGROS RB", "SALUD RB", "MARCADORES"};
+  const int ix = (id >= 0 && id < 12) ? id : 0;
+  SpNoData c; c.t = SPL3(TF[ix], TE[ix], TS[ix]); c.m1 = m1; c.m2 = m2; c.sp = sp;
+  Serial.println(String("[DECO] widget ") + String(id) + " : pas de donnees (" + (m1 ? m1 : "") + "), ecran d'information");
+  unsigned long ms = (id == 7) ? 8000UL : (unsigned long)decoDur[id] * 1000UL; if (ms < 4000UL) ms = 4000UL;
+  const int r = decoSkyRun(ms, preview, decoSkyClass(), skyNoDataFg, &c);
+  display->clearScreen();
+  if (r < 0) return true;
+  return r == 1;
+}
+
 // Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
 // v339 -- tampons de widgets alloues A LA DEMANDE : liberes a la fin de CHAQUE widget et a l'ouverture du mode config (statiques permanents = seuil reseau, DECISIONS.md 3.20)
 static void decoScratchRelease()
@@ -16202,20 +16232,20 @@ static bool decoRunWidgetImpl(int id, bool preview)
   if (id == 1) {
     time_t now; struct tm ti;
     time(&now); localtime_r(&now, &ti);
-    if (ti.tm_year < 100) { Serial.println("[DECO] date : heure non synchronisee, widget saute"); return true; }
+    if (ti.tm_year < 100) return decoNoData(1, SPL3("HEURE NON SYNCHRO.", "TIME NOT SYNCED", "HORA SIN SINCRONIZAR"), nullptr, preview);
     Serial.println("[DECO] widget date (" + String(decoDur[1]) + " s)");
     SkyDateCtx dc; dc.t = ti;
     return skyOrSkip("date", (unsigned long)decoDur[1] * 1000UL, decoSkyClass(), skyDateFg, &dc);
   }
   if (id == 2) {
     static SkyEphCtx ec;
-    if (!decoEphCompute(&ec)) { Serial.println("[DECO] ephemeride : position ou heure non definie, widget saute"); return true; }
+    if (!decoEphCompute(&ec)) return decoNoData(2, SPL3("LIEU OU HEURE ABSENT", "PLACE/TIME MISSING", "LUGAR U HORA AUSENTE"), nullptr, preview);
     Serial.println("[DECO] widget ephemeride (" + String(decoDur[2]) + " s)");
     return skyOrSkip("ephemeride", (unsigned long)decoDur[2] * 1000UL, decoSkyClass(), skyEphFg, &ec);
   }
   if (id == 3) {
     int idx, ey, em, ed; long days;
-    if (!decoPickEvent(idx, days, ey, em, ed)) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
+    if (!decoPickEvent(idx, days, ey, em, ed)) return decoNoData(3, SPL3("AUCUN EVENEMENT", "NO UPCOMING EVENT", "SIN EVENTOS PROXIMOS"), nullptr, preview);
     static SkyCdCtx cc; cc.days = days; String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 40) nm = nm.substring(0, 40); strncpy(cc.name, nm.c_str(), sizeof(cc.name) - 1); cc.name[sizeof(cc.name) - 1] = 0;
     if (uiLanguage == "en") snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", em, ed); else snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", ed, em);
     Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
@@ -16226,7 +16256,7 @@ static bool decoRunWidgetImpl(int id, bool preview)
     char qt[240], qs[80];   // v339 : plus statiques
     const int cnt = decoDur[7] < 1 ? 1 : (decoDur[7] > 10 ? 10 : decoDur[7]);   // v298 : la « duree » du widget = nombre de citations d'affilee (1 par defaut)
     for (int k = 0; k < cnt; k++) {
-      if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) { Serial.println("[DECO] citations : aucun theme / aucune citation, widget saute"); return true; }
+      if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) return decoNoData(7, SPL3("AUCUNE CITATION", "NO QUOTE", "SIN CITAS"), nullptr, preview);
       if (qs[0]) { const int r = decoDrawQcm(qt, qs, preview); if (r >= 0) { display->setFont(NULL); display->clearScreen(); if (r != 1) return false; continue; } }   // v287 : QCM
       const bool done = decoDrawQuote(qt, qs, preview);
       display->clearScreen();
@@ -16236,7 +16266,7 @@ static bool decoRunWidgetImpl(int id, bool preview)
   }
   if (id == 6) return true;   // v321 : widget « Statistiques Recalbox » RETIRE (decision utilisateur) : l'identifiant reste reserve, jamais joue
   if (id == 5) {
-    if (decoLat == 0.0f && decoLon == 0.0f) { Serial.println("[DECO] meteo : position non definie (page Lieu), widget saute"); return true; }
+    if (decoLat == 0.0f && decoLon == 0.0f) return decoNoData(5, SPL3("LIEU NON DEFINI", "PLACE NOT SET", "LUGAR SIN DEFINIR"), SPL3("PAGE LIEU", "PLACE PAGE", "PAGINA LUGAR"), preview);
     const bool moved = s_wx.valid && (fabsf(s_wx.lat - decoLat) > 0.005f || fabsf(s_wx.lon - decoLon) > 0.005f);   // v353 : autre lieu = valeurs gardees inutilisables (temperature identique quel que soit le lieu)
     if (moved) s_wx.valid = false;
     const bool stale = !s_wx.valid || (millis() - s_wx.fetchedMs) > 30UL * 60000UL;
@@ -16249,7 +16279,7 @@ static bool decoRunWidgetImpl(int id, bool preview)
     return skyOrSkip("meteo", (unsigned long)decoDur[5] * 1000UL, decoSkyClass(), skyWxFg, nullptr);
   }
   if (id == 11) {   // v405 : scores en direct (ESPN)
-    if (!sportsLeagues.length()) { Serial.println("[DECO] scores : aucune competition choisie (page Scores), widget saute"); return true; }
+    if (!sportsLeagues.length()) return decoNoData(11, SPL3("AUCUNE COMPETITION", "NO LEAGUE", "SIN LIGA"), nullptr, preview, 0);
     if (g_sportsDirty) { g_sportsDirty = false; s_spValid = false; s_spN = 0; s_spTried = false; }   // reglages changes : on repart de zero
     if (s_spValid && (millis() - s_spFetchedMs) > 3UL * 3600UL * 1000UL) { s_spValid = false; s_spN = 0; }   // donnees de plus de 3 h : inutilisables
     const bool stale = !s_spValid || (millis() - s_spFetchedMs) > (s_spAnyLive ? 60000UL : 600000UL);   // 1 min si un match est en cours, 10 min sinon
@@ -16259,25 +16289,29 @@ static bool decoRunWidgetImpl(int id, bool preview)
       decoSportsFetch(preview);
       if (s_spAbort) return false;
     }
-    if (!s_spValid || s_spN == 0) { Serial.println("[DECO] scores : aucun match a afficher (ou donnees indisponibles), widget saute"); return true; }
+    if (!s_spValid || s_spN == 0) {   // v414 : ecran d'information (fond du sport, ballon, competitions suivies) au lieu d'un saut
+      char lbl[24]; lbl[0] = 0; { const String lg = sportsLeagues; int st0 = 0; while (st0 <= (int)lg.length()) { const int cc = lg.indexOf(',', st0); const String pth = (cc < 0) ? lg.substring(st0) : lg.substring(st0, cc); const char *lb = spLeagueLabel(pth.c_str()); if (lb[0] && strlen(lbl) + strlen(lb) + 2 < sizeof(lbl)) { if (lbl[0]) strcat(lbl, " "); strcat(lbl, lb); } if (cc < 0) break; st0 = cc + 1; } }
+      const int ci0 = sportsLeagues.indexOf(','); const String p0 = (ci0 < 0) ? sportsLeagues : sportsLeagues.substring(0, ci0);
+      return decoNoData(11, s_spValid ? SPL3("AUCUN MATCH", "NO MATCH", "SIN PARTIDOS") : SPL3("INDISPONIBLE", "UNAVAILABLE", "NO DISPONIBLE"), lbl, preview, spSportKind(p0.c_str()));
+    }
     unsigned long spMs = (unsigned long)decoDur[11] * 1000UL; const unsigned long spNeed = (s_spN > 1) ? (unsigned long)s_spN * 5000UL : 0UL;
     if (spMs < spNeed) spMs = spNeed > 40000UL ? 40000UL : spNeed;   // chaque match est vu au moins une fois (5 s chacun)
     Serial.println("[DECO] widget scores (" + String(spMs / 1000UL) + " s, " + String(s_spN) + " match(s))");
     return skyOrSkip("scores", spMs, decoSkyClass(), skySportsFg, nullptr);
   }
   if (id == 8) {
-    if (!g_rbw.ch) { Serial.println("[DECO] challenge Recalbox : aucune donnee (script RB absent ou pas de challenge), widget saute"); return true; }
+    if (!g_rbw.ch) return decoNoData(8, SPL3("PAS DE DONNEES", "NO DATA", "SIN DATOS"), "RECALBOX", preview);
     Serial.println("[DECO] widget challenge Recalbox (" + String(decoDur[8]) + " s)");
     decoRbBgLoad("rb-challenge"); const bool r8 = skyOrSkip("challenge", (unsigned long)decoDur[8] * 1000UL, decoSkyClass(), skyRbwChFg, nullptr); g_skyBgImg = nullptr; return r8;
   }
   if (id == 9) {
-    if (g_rbw.nRw == 0) { Serial.println("[DECO] recompenses Recalbox : aucune donnee, widget saute"); return true; }
+    if (g_rbw.nRw == 0) return decoNoData(9, SPL3("PAS DE DONNEES", "NO DATA", "SIN DATOS"), "RECALBOX", preview);
     Serial.println("[DECO] widget recompenses Recalbox (" + String(decoDur[9]) + " s)");
     unsigned long rwMs = (unsigned long)decoDur[9] * 1000UL; const unsigned long rwNeed = (unsigned long)rbwRwTotalFrames() * 50UL; if (rwMs < rwNeed) rwMs = rwNeed;   // v324 : toutes les recompenses sont vues au moins une fois
     decoRbBgLoad("rb-rewards"); const bool r9 = skyOrSkip("recompenses", rwMs, decoSkyClass(), skyRbwRwFg, nullptr); g_skyBgImg = nullptr; return r9;
   }
   if (id == 10) {
-    if (!g_rbw.hl) { Serial.println("[DECO] sante Recalbox : aucune donnee, widget saute"); return true; }
+    if (!g_rbw.hl) return decoNoData(10, SPL3("PAS DE DONNEES", "NO DATA", "SIN DATOS"), "RECALBOX", preview);
     Serial.println("[DECO] widget sante Recalbox (" + String(decoDur[10]) + " s)");
     decoRbBgLoad("rb-health"); const bool r10 = skyOrSkip("sante", (unsigned long)decoDur[10] * 1000UL, decoSkyClass(), skyRbwHlFg, nullptr); g_skyBgImg = nullptr; return r10;
   }
