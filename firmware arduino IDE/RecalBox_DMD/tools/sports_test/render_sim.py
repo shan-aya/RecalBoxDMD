@@ -54,52 +54,65 @@ class Scr:
                 for cy in range(8):
                     if bits >> cy & 1:
                         self.fillRect(x + (k * 6 + cx) * size, y + cy * size, size, size, col)
+    def spText(self, x, y, size, col, t):   # contour noir complet (v408)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx or dy: self.text(x + dx, y + dy, size, (0, 0, 0), t)
+        self.text(x, y, size, col, t)
     def skyText(self, x, y, size, col, t):
         self.text(x + 1, y + 1, size, (0, 0, 0), t); self.text(x, y, size, col, t)
 
 def spDrawBg(g, k):
-    C = dim
+    C = lambda r, gr, b: (r * 40 // 100, gr * 40 // 100, b * 40 // 100)   # remplissage assombri (v408)
+    L = lambda r, gr, b: (r, gr, b)                                          # marquages a pleine luminosite
     if k == 1:
-        g.fillRect(0, 0, 128, 32, C(105, 55, 18))
-        for x in range(0, 128, 8): g.vline(x, 0, 32, C(95, 48, 14))
-        l = C(190, 120, 60); g.rect(1, 1, 126, 30, l); g.vline(64, 1, 9, l); g.vline(64, 28, 3, l); g.rect(1, 9, 20, 14, l); g.rect(107, 9, 20, 14, l)
+        g.fillRect(0, 0, 128, 32, C(130, 68, 22))
+        for x in range(0, 128, 8): g.vline(x, 0, 32, C(100, 50, 15))
+        l = L(235, 150, 75); g.rect(1, 1, 126, 30, l); g.vline(64, 1, 9, l); g.vline(64, 28, 3, l)
+        g.rect(1, 8, 22, 16, l); g.rect(105, 8, 22, 16, l); g.circle(23, 16, 6, l); g.circle(105, 16, 6, l)
     elif k == 2:
-        g.fillRect(0, 0, 128, 32, C(22, 52, 84)); red = C(150, 35, 35); blu = C(40, 75, 170)
-        g.vline(63, 0, 10, red); g.vline(64, 0, 10, red); g.vline(63, 28, 4, red); g.vline(64, 28, 4, red); g.vline(38, 0, 32, blu); g.vline(89, 0, 32, blu); g.rect(0, 0, 128, 32, C(70, 110, 150))
+        g.fillRect(0, 0, 128, 32, C(70, 110, 150)); red = L(230, 40, 40); blu = L(70, 120, 240)
+        g.vline(63, 0, 10, red); g.vline(64, 0, 10, red); g.vline(63, 28, 4, red); g.vline(64, 28, 4, red)
+        for x in (38, 39, 88, 89): g.vline(x, 0, 32, blu)
+        g.rect(0, 0, 128, 32, L(150, 190, 230)); g.circle(18, 16, 5, red); g.circle(110, 16, 5, red)
     elif k == 3:
-        g.fillRect(0, 0, 128, 32, C(14, 70, 24))
-        for x in range(8, 128, 12): g.vline(x, 0, 32, C(55, 115, 62))
-        g.vline(64, 0, 10, C(95, 150, 100)); g.vline(64, 28, 4, C(95, 150, 100))
+        g.fillRect(0, 0, 128, 32, C(30, 140, 50)); l = L(210, 235, 210)
+        for x in range(10, 120, 12): g.vline(x, 0, 32, C(90, 190, 100))
+        g.vline(10, 0, 32, l); g.vline(118, 0, 32, l); g.vline(64, 0, 10, l); g.vline(64, 28, 4, l)
+        for x in range(22, 118, 12):
+            for y in (1, 30, 11, 20): g.px(x, y, l)
     elif k == 4:
-        g.fillRect(0, 0, 128, 32, C(18, 78, 28)); d = C(135, 95, 55)
-        g.line(64, 2, 90, 16, d); g.line(90, 16, 64, 30, d); g.line(64, 30, 38, 16, d); g.line(38, 16, 64, 2, d)
+        g.fillRect(0, 0, 128, 32, C(35, 150, 55)); d = L(215, 160, 90)
+        g.line(64, 1, 91, 16, d); g.line(91, 16, 64, 30, d); g.line(64, 30, 37, 16, d); g.line(37, 16, 64, 1, d)
+        g.fillRect(62, 28, 4, 3, L(240, 240, 240))
     else:
-        g.fillRect(0, 0, 128, 32, C(0, 72, 26))
-        for x in range(0, 128, 16): g.fillRect(x, 0, 8, 32, C(0, 62, 22))
-        l = C(60, 130, 75); g.vline(64, 0, 10, l); g.vline(64, 28, 4, l); g.rect(0, 0, 128, 32, l)
-        if k == 5: g.vline(12, 0, 32, l); g.vline(115, 0, 32, l)
-        else: g.rect(0, 8, 16, 16, l); g.rect(112, 8, 16, 16, l)
-
+        g.fillRect(0, 0, 128, 32, C(30, 150, 55))
+        for x in range(0, 128, 16): g.fillRect(x, 0, 8, 32, C(20, 125, 45))
+        l = L(225, 245, 225); g.vline(64, 0, 10, l); g.vline(64, 28, 4, l); g.rect(0, 0, 128, 32, l)
+        if k == 5:
+            g.vline(12, 0, 32, l); g.vline(115, 0, 32, l); g.vline(24, 0, 32, C(150, 200, 150)); g.vline(103, 0, 32, C(150, 200, 150))
+        else:
+            g.rect(0, 7, 18, 18, l); g.rect(110, 7, 18, 18, l); g.rect(0, 12, 7, 8, l); g.rect(121, 12, 7, 8, l); g.circle(64, 16, 15, C(150, 215, 150))
 def render(sp, lg, h, a, hs, sa, st, top, idx=1, n=3, frame=0):
     g = Scr(); spDrawBg(g, sp)
     white, yel, grey, red = (235, 235, 245), (255, 240, 120), (170, 170, 190), (255, 80, 80)
     topCol = red if st == 1 else grey if st == 2 else (140, 240, 255)
     tx = (128 - len(top) * 6) // 2
-    g.skyText(tx, 2, 1, topCol, top)
-    if lg: g.skyText(1, 2, 1, (255, 200, 80), lg)
+    g.spText(tx, 2, 1, topCol, top)
+    if lg: g.spText(1, 2, 1, (255, 210, 80), lg)
     if st == 1 and (frame // 8) & 1: g.fillCircle(tx - 6, 5, 2, (0, 0, 0)); g.fillCircle(tx - 7, 4, 2, red)
     def team(ab, cx):
         L = len(ab)
-        if L <= 3: g.skyText(cx - L * 6, 12, 2, white, ab)
-        else: g.skyText(cx - L * 3, 16, 1, white, ab)
+        if L <= 3: g.spText(cx - L * 6, 12, 2, white, ab)
+        else: g.spText(cx - L * 3, 16, 1, white, ab)
     team(h, 21); team(a, 107)
     if st == 0: sb, scol = "VS", grey
     else: sb, scol = "%d-%d" % (hs, sa), (yel if st == 1 else white)
     sl = len(sb)
-    if sl * 12 <= 46: g.skyText(64 - sl * 6, 12, 2, scol, sb)
-    else: g.skyText(64 - sl * 3, 16, 1, scol, sb)
+    if sl * 12 <= 46: g.spText(64 - sl * 6, 12, 2, scol, sb)
+    else: g.spText(64 - sl * 3, 16, 1, scol, sb)
     if n > 1:
-        nb = "%d/%d" % (idx, n); g.skyText(125 - len(nb) * 6, 2, 1, grey, nb)
+        nb = "%d/%d" % (idx, n); g.spText(125 - len(nb) * 6, 2, 1, grey, nb)
     return g
 
 CASES = [  # sp, lg, home, away, hs, sa, st, top

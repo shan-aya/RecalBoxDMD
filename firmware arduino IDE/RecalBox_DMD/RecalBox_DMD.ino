@@ -1,3 +1,4 @@
+// v408 - 2026-11-08 - safe-modify - WIDGET SCORES (retour utilisateur : le fond assombri de la v407 ne laissait voir que la couleur dominante, plus le type de terrain) : REMPLISSAGE sombre (40 %) mais MARQUAGES a pleine luminosite et plus nombreux (surfaces de reparation / raquettes + lancers francs / cercles de mise au jeu / yards + en-but / losange + marbre / lignes d'en-but) ; sigle de competition avec contour noir complet. FW_VERSION_NUM 407 -> 408. Test.
 // v407 - 2026-11-08 - safe-modify - WIDGET SCORES : FOND ASSOMBRI DE MOITIE (retour utilisateur sur DMD : le sigle de la competition etait parfois difficile a lire), les lignes gardent le sport reconnaissable ; sigle en jaune-orange plus clair. FW_VERSION_NUM 406 -> 407. Test.
 // v406 - 2026-11-08 - safe-modify - WIDGET SCORES : FOND PROPRE AU SPORT (pelouse foot/rugby, parquet, glace, terrain US, losange) a la place du ciel meteo (retour utilisateur) ; LISTE DES EQUIPES : ESPN n'envoie pas d'en-tete CORS (le navigateur ne pouvait pas la lire -> « liste indisponible »), le DMD la lit en HTTP et la sert via GET /sports-teams?l=<sport/ligue> ; la COMPETITION de chaque match est affichee en haut a gauche (sigle 2-3 lettres : CDM, AMI, LN, EUR, QUA, LDC, L1, PL, LL, SA, BUN, NBA, NFL, NHL, MLB, RUG), retour utilisateur apres essai de la v405 sur DMD2. SportsM +5 o x 6. FW_VERSION_NUM 405 -> 406. Test.
 // v405 - 2026-11-07 - safe-modify - WIDGET SCORES EN DIRECT (id 11, branche dev/sports-widget, TEST) : scores de matchs (selection nationale / equipes favorites) via l'API ESPN en HTTP simple (site.api.espn.com, sans cle ni TLS) ; reponse lue EN FLUX (jamais stockee, 5 a 270 Ko) par une machine a etats independante de l'ordre des champs, validee hors ligne sur 10 competitions reelles ; reglages sportsLeagues / sportsTeams / sportsNext (config.ini WIDGET_SPORTS_*), cache 1 min si match en cours sinon 10 min (valable 3 h), 6 matchs max affiches 5 s chacun ; DECO_MAX/DECO_ITEM_COUNT 11 -> 12. web_config.h v112. FW_VERSION_NUM 404 -> 405. Test.
@@ -12079,7 +12080,7 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 407
+#define FW_VERSION_NUM 408
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -15836,46 +15837,51 @@ static uint8_t spSportKind(const char *path)
   if (!strncmp(path, "rugby/", 6)) return 5;
   return 0;
 }
-// fond du widget selon le sport (sombre pour garder le texte lisible) : terrain de foot / parquet / glace / terrain US / losange / terrain de rugby
+// fond du widget selon le sport : REMPLISSAGE sombre (texte lisible) mais MARQUAGES du terrain a pleine luminosite (le sport reste reconnaissable ; v408)
 static void spDrawBg(Adafruit_GFX &g, uint8_t k)
 {
-  auto C = [&](int r, int gr, int b) { return display->color565(r * 50 / 100, gr * 50 / 100, b * 50 / 100); };   // v407 : fond assombri de moitie (le sigle de la competition et les scores restent lisibles), le sport reste reconnaissable a ses lignes
+  auto C = [&](int r, int gr, int b) { return display->color565(r * 40 / 100, gr * 40 / 100, b * 40 / 100); };   // remplissage assombri
+  auto L = [&](int r, int gr, int b) { return display->color565(r, gr, b); };                                      // marquages : pleine luminosite
   switch (k) {
-    case 1: {   // basket : parquet, lignes du terrain
-      g.fillRect(0, 0, 128, 32, C(105, 55, 18));
-      for (int x = 0; x < 128; x += 8) g.drawFastVLine(x, 0, 32, C(95, 48, 14));
-      const uint16_t l = C(190, 120, 60);
+    case 1: {   // basket : parquet a lattes, lignes du terrain
+      g.fillRect(0, 0, 128, 32, C(130, 68, 22));
+      for (int x = 0; x < 128; x += 8) g.drawFastVLine(x, 0, 32, C(100, 50, 15));
+      const uint16_t l = L(235, 150, 75);
       g.drawRect(1, 1, 126, 30, l); g.drawFastVLine(64, 1, 9, l); g.drawFastVLine(64, 28, 3, l);
-      g.drawRect(1, 9, 20, 14, l); g.drawRect(107, 9, 20, 14, l);
+      g.drawRect(1, 8, 22, 16, l); g.drawRect(105, 8, 22, 16, l);   // raquettes
+      g.drawCircle(23, 16, 6, l); g.drawCircle(105, 16, 6, l);      // demi-cercles des lancers francs
     } break;
-    case 2: {   // hockey : glace, ligne rouge centrale, lignes bleues
-      g.fillRect(0, 0, 128, 32, C(22, 52, 84));
-      const uint16_t red = C(150, 35, 35), blu = C(40, 75, 170);
-      g.drawFastVLine(63, 0, 10, red); g.drawFastVLine(64, 0, 10, red); g.drawFastVLine(63, 28, 4, red); g.drawFastVLine(64, 28, 4, red);   // ligne centrale interrompue derriere le score
-      g.drawFastVLine(38, 0, 32, blu); g.drawFastVLine(89, 0, 32, blu);
-      g.drawRect(0, 0, 128, 32, C(70, 110, 150));
+    case 2: {   // hockey : glace, ligne rouge centrale, lignes bleues, cercles de mise au jeu
+      g.fillRect(0, 0, 128, 32, C(70, 110, 150));
+      const uint16_t red = L(230, 40, 40), blu = L(70, 120, 240);
+      g.drawFastVLine(63, 0, 10, red); g.drawFastVLine(64, 0, 10, red); g.drawFastVLine(63, 28, 4, red); g.drawFastVLine(64, 28, 4, red);
+      g.drawFastVLine(38, 0, 32, blu); g.drawFastVLine(39, 0, 32, blu); g.drawFastVLine(88, 0, 32, blu); g.drawFastVLine(89, 0, 32, blu);
+      g.drawRect(0, 0, 128, 32, L(150, 190, 230));
+      g.drawCircle(18, 16, 5, red); g.drawCircle(110, 16, 5, red);
     } break;
-    case 3: {   // football US : herbe, lignes de yards
-      g.fillRect(0, 0, 128, 32, C(14, 70, 24));
-      for (int x = 8; x < 128; x += 12) g.drawFastVLine(x, 0, 32, C(55, 115, 62));
-      g.drawFastVLine(64, 0, 10, C(95, 150, 100)); g.drawFastVLine(64, 28, 4, C(95, 150, 100));
+    case 3: {   // football US : herbe, lignes de yards, zones d'en-but
+      g.fillRect(0, 0, 128, 32, C(30, 140, 50));
+      const uint16_t l = L(210, 235, 210);
+      for (int x = 10; x < 120; x += 12) g.drawFastVLine(x, 0, 32, C(90, 190, 100));
+      g.drawFastVLine(10, 0, 32, l); g.drawFastVLine(118, 0, 32, l); g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(64, 28, 4, l);
+      for (int x = 22; x < 118; x += 12) { g.drawPixel(x, 1, l); g.drawPixel(x, 30, l); g.drawPixel(x, 11, l); g.drawPixel(x, 20, l); }
     } break;
-    case 4: {   // baseball : herbe et losange
-      g.fillRect(0, 0, 128, 32, C(18, 78, 28));
-      const uint16_t d = C(135, 95, 55);
-      g.drawLine(64, 2, 90, 16, d); g.drawLine(90, 16, 64, 30, d); g.drawLine(64, 30, 38, 16, d); g.drawLine(38, 16, 64, 2, d);
+    case 4: {   // baseball : herbe, terre du losange, lignes de fond
+      g.fillRect(0, 0, 128, 32, C(35, 150, 55));
+      const uint16_t d = L(215, 160, 90);
+      g.drawLine(64, 1, 91, 16, d); g.drawLine(91, 16, 64, 30, d); g.drawLine(64, 30, 37, 16, d); g.drawLine(37, 16, 64, 1, d);
+      g.fillRect(62, 28, 4, 3, L(240, 240, 240));
     } break;
-    default: {  // 0 foot / 5 rugby : pelouse a bandes, lignes blanches discretes
-      g.fillRect(0, 0, 128, 32, C(0, 72, 26));
-      for (int x = 0; x < 128; x += 16) g.fillRect(x, 0, 8, 32, C(0, 62, 22));
-      const uint16_t l = C(60, 130, 75);
-      g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(64, 28, 4, l); g.drawRect(0, 0, 128, 32, l);   // ligne mediane interrompue derriere le score
-      if (k == 5) { g.drawFastVLine(12, 0, 32, l); g.drawFastVLine(115, 0, 32, l); }
-      else { g.drawRect(0, 8, 16, 16, l); g.drawRect(112, 8, 16, 16, l); }
+    default: {  // 0 foot / 5 rugby : pelouse a bandes, marquages blancs
+      g.fillRect(0, 0, 128, 32, C(30, 150, 55));
+      for (int x = 0; x < 128; x += 16) g.fillRect(x, 0, 8, 32, C(20, 125, 45));
+      const uint16_t l = L(225, 245, 225);
+      g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(64, 28, 4, l); g.drawRect(0, 0, 128, 32, l);
+      if (k == 5) { g.drawFastVLine(12, 0, 32, l); g.drawFastVLine(115, 0, 32, l); g.drawFastVLine(24, 0, 32, C(150, 200, 150)); g.drawFastVLine(103, 0, 32, C(150, 200, 150)); }
+      else { g.drawRect(0, 7, 18, 18, l); g.drawRect(110, 7, 18, 18, l); g.drawRect(0, 12, 7, 8, l); g.drawRect(121, 12, 7, 8, l); g.drawCircle(64, 16, 15, C(150, 215, 150)); }
     } break;
   }
-}
-// (pas de fonction a parametre de type SportsM : le generateur de prototypes d'Arduino les placerait AVANT la structure ; l'ajout est donc dans le lambda fin() de spFetchOne)
+}// (pas de fonction a parametre de type SportsM : le generateur de prototypes d'Arduino les placerait AVANT la structure ; l'ajout est donc dans le lambda fin() de spFetchOne)
 
 
 // 1 = reponse lue, 0 = echec (reseau / pas de donnees), -1 = interrompu
@@ -15994,6 +16000,14 @@ static bool decoSportsFetch(bool preview)
   return true;
 }
 
+// v408 : texte avec CONTOUR noir complet (les marquages du terrain, a pleine luminosite, passent derriere : le texte les decoupe et reste lisible)
+static void spText(Adafruit_GFX &g, int x, int y, int size, uint16_t col, const char *t)
+{
+  g.setTextWrap(false); g.setTextSize(size);
+  g.setTextColor(0);
+  for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) { g.setCursor(x + dx, y + dy); g.print(t); }
+  g.setTextColor(col); g.setCursor(x, y); g.print(t);
+}
 // ---- affichage : un match a la fois (5 s chacun), equipes a gauche / droite, score au centre, etat en haut ----
 static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
 {
@@ -16027,16 +16041,16 @@ static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
     topCol = display->color565(140, 240, 255);
   }
   const int tw = (int)strlen(top) * 6, tx = (128 - tw) / 2;
-  skyText(g, tx, 2, 1, topCol, top);
-  if (m.lg[0]) skyText(g, 1, 2, 1, display->color565(255, 200, 80), m.lg);   // v406 : competition (ex. NHL, L1, CDM)
+  spText(g, tx, 2, 1, topCol, top);
+  if (m.lg[0]) spText(g, 1, 2, 1, display->color565(255, 210, 80), m.lg);   // v406 : competition (ex. NHL, L1, CDM)
   if (m.st == 1 && ((f / 8) & 1)) { g.fillCircle(tx - 6, 5, 2, 0); g.fillCircle(tx - 7, 4, 2, red); }   // pastille « en direct » qui clignote
-  auto team = [&](const char *ab, int cx) { const int len = (int)strlen(ab); if (len <= 3) skyText(g, cx - len * 6, 12, 2, white, ab); else skyText(g, cx - len * 3, 16, 1, white, ab); };
+  auto team = [&](const char *ab, int cx) { const int len = (int)strlen(ab); if (len <= 3) spText(g, cx - len * 6, 12, 2, white, ab); else spText(g, cx - len * 3, 16, 1, white, ab); };
   team(m.h, 21); team(m.a, 107);
   char sb[12]; uint16_t scol;
   if (m.st == 0) { strcpy(sb, "VS"); scol = grey; } else { snprintf(sb, sizeof(sb), "%u-%u", (unsigned)m.hs, (unsigned)m.sa); scol = (m.st == 1) ? yel : white; }
   const int sl = (int)strlen(sb);
-  if (sl * 12 <= 46) skyText(g, 64 - sl * 6, 12, 2, scol, sb); else skyText(g, 64 - sl * 3, 16, 1, scol, sb);   // scores a 3 chiffres (basket) : petit corps
-  if (n > 1) { char nb2[8]; snprintf(nb2, sizeof(nb2), "%d/%d", idx + 1, n); skyText(g, 125 - (int)strlen(nb2) * 6, 2, 1, grey, nb2); }   // v406 : compteur en haut a droite (en bas il mordait sur le nom de l'equipe)
+  if (sl * 12 <= 46) spText(g, 64 - sl * 6, 12, 2, scol, sb); else spText(g, 64 - sl * 3, 16, 1, scol, sb);   // scores a 3 chiffres (basket) : petit corps
+  if (n > 1) { char nb2[8]; snprintf(nb2, sizeof(nb2), "%d/%d", idx + 1, n); spText(g, 125 - (int)strlen(nb2) * 6, 2, 1, grey, nb2); }   // v406 : compteur en haut a droite (en bas il mordait sur le nom de l'equipe)
 }
 
 // Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
