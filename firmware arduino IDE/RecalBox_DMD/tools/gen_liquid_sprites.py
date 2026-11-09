@@ -164,7 +164,12 @@ def to_object(P, psi):
     return np.stack([P[:, 0] * c + P[:, 2] * s, P[:, 1], -P[:, 0] * s + P[:, 2] * c], axis=1)
 
 
-def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0, ambient=0.42):
+def rotz(P, th):   # rotation de l'espace autour de l'axe du regard (z) d'un angle th (sens trigonometrique vu du spectateur)
+    c, s = math.cos(th), math.sin(th)
+    return np.stack([P[:, 0] * c - P[:, 1] * s, P[:, 0] * s + P[:, 1] * c, P[:, 2]], axis=1)
+
+
+def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0, ambient=0.42, roll=False, pose=0.0):
     """une vue : lw x lh pixels logiques, SUPER texels par pixel, K x K rayons par texel. (cx, cy) = point de l'objet au centre de l'image, ppu = pixels par unite."""
     sw, sh = lw * SUPER, lh * SUPER
     W, H = sw * K, sh * K
@@ -172,11 +177,15 @@ def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0, ambient=0.42)
     ys = cy - ((np.arange(H) + 0.5) / (SUPER * K) - lh / 2.0) / ppu
     X, Y = np.meshgrid(xs, ys)
     P = np.stack([X.ravel(), Y.ravel(), np.full(X.size, 3.0)], axis=1)
+    if roll:   # objet qui ROULE : psi = angle de roulis (horaire vu du spectateur) autour de l'axe du regard ; `pose` = orientation de l'objet au repos (cap) ; l'ECLAIRAGE reste fixe : seul le motif tourne
+        to_obj = lambda Q: to_object(rotz(Q, psi), pose)
+    else:
+        to_obj = lambda Q: to_object(Q, psi)
     alive = np.ones(len(P), bool); hit = np.zeros(len(P), bool)
     for _ in range(90 if safety >= 1.0 else 140):   # 90 pas pour le canard (rendu valide sur la dalle : ne pas changer) ; plus pour les formes a distance approchee (Benchy)
         idx = np.where(alive)[0]
         if idx.size == 0: break
-        d, _m = scene(to_object(P[idx], psi))
+        d, _m = scene(to_obj(P[idx]))
         P[idx, 2] -= d * safety
         h = d < 0.0015
         hit[idx[h]] = True
@@ -185,10 +194,10 @@ def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0, ambient=0.42)
     col = np.zeros((len(P), 3)); H_idx = np.where(hit)[0]
     if H_idx.size:
         Ph = P[H_idx]; e = 0.004
-        def dist(Q): return scene(to_object(Q, psi))[0]
+        def dist(Q): return scene(to_obj(Q))[0]
         n = np.stack([dist(Ph + [e, 0, 0]) - dist(Ph - [e, 0, 0]), dist(Ph + [0, e, 0]) - dist(Ph - [0, e, 0]), dist(Ph + [0, 0, e]) - dist(Ph - [0, 0, e])], axis=1)
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-        mat = scene(to_object(Ph, psi))[1]
+        mat = scene(to_obj(Ph))[1]
         base = np.array([m[0] for m in mats], float)[mat]
         sp_s = np.array([m[1] for m in mats], float)[mat]
         diff = np.clip(n @ LIGHT, 0, 1)
@@ -211,12 +220,16 @@ def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0, ambient=0.42)
 # nom : (scene, matieres, lw, lh, cx, cy, ppu, draft%, sub%, yaw, securite de pas du lancer de rayons, plunge%, emerge%, caps des vues, drapeaux)
 # drapeaux : bit 0 = l'objet ROULE (le firmware tourne la vue au lieu de choisir une vue selon le cap)
 FULL = list(range(-90, 91, STEP))
+ROLL = list(range(0, 360, STEP))
 SPRITES = {"duck": (duck_scene, DUCK_MATS, 18, 13, 0.02, 0.20, 6.6, 27, 25, 3, 1.0, 80, 35, FULL, 0),     # canard agrandi de 14x11 a 18x13 et plus detaille (retour utilisateur)
            "benchy": (benchy_scene, BENCHY_MATS, 20, 14, 0.0, 0.48, 7.5, 29, 25, 8, 0.6, 30, 35, FULL, 0),   # Benchy agrandi de 25 % (16x11 -> 20x14) sur demande de l'utilisateur
            # ballon de plage : tres leger (gonflable) : 20 % d'enfoncement dans l'eau (14 % dans le miel) ; UNE vue, il roule
-           "beach": (beach_scene, BEACH_MATS, 16, 16, 0.0, 0.0, 7.2, 20, 25, 3, 1.0, 60, 35, [0], 1),
-           # Poke Ball : meme taille, elle roule ; dans le mercure (densite 13,5) elle flotte presque posee dessus
-           "poke": (poke_scene, POKE_MATS, 16, 16, 0.0, 0.0, 7.2, 20, 25, 3, 1.0, 40, 35, [0], 1)}
+           "beach": (beach_scene, BEACH_MATS, 16, 16, 0.0, 0.0, 7.2, 20, 25, 3, 1.0, 60, 35, ROLL, 3),
+           # Poke Ball : meme taille ; plus enfoncee (36 % dans l'eau, ~14 % dans le mercure : retour utilisateur « elle ne s'enfonce pas du tout, ca fait bizarre »)
+           "poke": (poke_scene, POKE_MATS, 16, 16, 0.0, 0.0, 7.2, 36, 25, 3, 1.0, 40, 35, ROLL, 3)}
+# RONDEUR : les objets qui roulent ont 24 VUES de roulis (0 a 345 degres par pas de 15) a ECLAIRAGE FIXE : le motif tourne en volume, l'ombrage et le reflet restent en place (retour utilisateur : « une animation 3D
+# de la Poke Ball dans son roulement » ; faire tourner l'image rendue d'un bloc faisait tourner aussi le reflet = rendu 2D). Drapeaux : bit 0 = roule, bit 1 = ADHERENCE (film de liquide sur le ballon).
+ROLLPOSE = {"poke": -50.0, "beach": 0.0}   # orientation au repos (cap, degres) : le bouton de la Poke Ball est a 50 degres de l'axe du regard -> il decrit un cercle en roulant (il ne reste pas fixe au centre)
 
 
 AMBIENT = {"poke": 0.62}   # eclairage ambiant propre a un objet : la moitie blanche de la Poke Ball se lit « blanche » et non « grise » (defaut 0,42 pour les autres)
@@ -225,7 +238,8 @@ AMBIENT = {"poke": 0.62}   # eclairage ambiant propre a un objet : la moitie bla
 def build(name):
     scene, mats, lw, lh, cx, cy, ppu, draft, sub, yaw, safety, plunge, emerge, angles, flags = SPRITES[name]
     amb = AMBIENT.get(name, 0.42)
-    views = [render_view(scene, mats, math.radians(a), lw, lh, cx, cy, ppu, safety, amb) for a in angles]
+    roll = bool(flags & 1)
+    views = [render_view(scene, mats, math.radians(a), lw, lh, cx, cy, ppu, safety, amb, roll, math.radians(ROLLPOSE.get(name, 0.0))) for a in angles]
     sw, sh = lw * SUPER, lh * SUPER
     data = struct.pack("<2sBBBBBBBBBBBBBB", b"LS", 3, len(views), sw, sh, lw, lh, draft, sub, yaw, STEP, plunge, emerge, flags, 0) + b"".join(v.tobytes() for v in views)
     assert len(data) == 16 + len(views) * sw * sh * 4

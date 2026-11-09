@@ -14219,7 +14219,9 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   // (1) ARCHIMEDE : l'enfoncement stocke dans le .spr (draft%) est celui dans l'EAU ; dans un liquide de densite rho il devient draft / rho (mercure : presque pose dessus ; huile et cire : plus enfonce ; sirop, miel : plus haut).
   // (2) REPONSE VERTICALE (heave) : la hauteur de l'objet suit la surface avec inertie (ressort kz, amortissement cz, par image) : liquide fluide = rebonds vifs, liquide epais = retard, l'objet est ENJAMBE quand la surface monte
   // vite (enfournement) et reste un instant en hauteur quand elle redescend. Valeurs reglees en simulation (F:\RETROBOXLED_sim_flottants\heave_tune2.py : enfournement p95 1 a 2 px, maximum borne a 50 % de la hauteur).
-  static const float LQ_RHO[6] = {1.00f, 0.92f, 1.30f, 1.42f, 0.90f, 13.5f};      // eau teintee, huile, sirop, miel, cire fondue, mercure (densite relative a l'eau)
+  static const float LQ_RHO[6] = {1.00f, 0.92f, 1.30f, 1.42f, 0.90f, 2.50f};      // eau teintee, huile, sirop, miel, cire fondue, mercure (densite relative a l'eau ; mercure 13,5 reel -> 2,5 STYLISE : a 13,5 la balle restait posee dessus sans s'enfoncer, « ca fait bizarre »)
+  static const float LQ_ADH[6] = {0.10f, 0.25f, 0.50f, 0.85f, 0.70f, 0.00f};      // ADHERENCE du liquide sur un ballon (opacite du film) : le miel colle, l'eau mouille peu, le mercure ne mouille pas
+  static const float LQ_DRN[6] = {0.08f, 0.04f, 0.012f, 0.003f, 0.006f, 0.00f};   // vitesse d'ecoulement du film (px / image) : l'eau s'egoutte vite, le miel tres lentement
   static const float LQ_KZ[6]  = {0.075f, 0.08f, 0.03f, 0.018f, 0.035f, 0.22f};   // raideur de la reponse verticale (eau 0,09 -> 0,075 : plus de retard = plus d'enfournement ; cire : reglage d'origine, le canard y convenait)
   static const float LQ_CZ[6]  = {0.11f, 0.20f, 0.30f, 0.35f, 0.28f, 0.16f};      // amortissement (eau 0,13 -> 0,11)
   static const float LQ_PK[6]  = {1.00f, 0.85f, 0.20f, 0.15f, 0.60f, 0.35f};      // facteur de la borne d'enfournement du .spr (valeur DANS L'EAU) : l'objet enfourne le plus dans l'eau (demande utilisateur), tres peu dans le sirop / le miel (la coque du Benchy y etait noyee)
@@ -14231,7 +14233,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   }
   float oU = (float)random(30, 95), oVel = 0.0f, oAng = 0.0f, oSuPrev = -1.0f; int oFace = 1;   // position dans le repere du bac, vitesse, inclinaison a l'ecran, hauteur precedente de la surface, sens du regard (derive du cap)
   float oLagMax = 0.0f, oLagSum = 0.0f; int oLagN = 0;   // v418 : statistiques du retard vertical (mesure reelle sur la dalle)
-  float oSpin = 0.0f;   // v418 : angle de roulis (objets qui ROULENT : ballon), rad
+  float oSpin = 0.0f, oWetTop = -1.0f;   // v418 : angle de roulis (objets qui ROULENT : ballon), rad ; hauteur du haut du film de liquide sur le ballon (-1 = pas encore)
   float oVo = -1.0f, oVv = 0.0f;   // v418 : hauteur de l'objet (repere du bac) et sa vitesse verticale (-1 = pas encore initialisee)
   float oFlowF = 0.0f; int oCool = 0;   // v418 : courant filtre sous l'objet ; delai de repos apres un coup de vague (images)
   float oPsi = random(0, 2) ? 0.0f : (float)M_PI, oOm = 0.0f;   // v418 : cap (lacet) de l'objet et sa vitesse angulaire, largeur relative du profil (0 = regarde a droite, PI = a gauche)
@@ -14339,7 +14341,10 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       if (oU < orad + 2.0f) { if (fabsf(oVel) > 0.05f) oOm += (random(0, 2) ? 1.0f : -1.0f) * (0.05f + 0.16f * fminf(fabsf(oVel), 1.0f)); oU = orad + 2.0f; oVel = fabsf(oVel) * 0.4f; }   // v418 : un choc contre la paroi donne un coup de lacet proportionnel a la vitesse d'impact
       if (oU > NW - orad - 2.0f) { if (fabsf(oVel) > 0.05f) oOm += (random(0, 2) ? 1.0f : -1.0f) * (0.05f + 0.16f * fminf(fabsf(oVel), 1.0f)); oU = NW - orad - 2.0f; oVel = -fabsf(oVel) * 0.4f; }
       int ia = (int)(oU - spr.lw * 0.35f), ib = (int)(oU + spr.lw * 0.35f); if (ia < 0) ia = 0; if (ib > NW - 1) ib = NW - 1;
-      float su = 0.0f; for (int k = ia; k <= ib; k++) su += sf[k]; su /= (float)(ib - ia + 1);
+      float su = 0.0f, mxs = 0.0f; for (int k = ia; k <= ib; k++) { su += sf[k]; if (sf[k] > mxs) mxs = sf[k]; } su /= (float)(ib - ia + 1);
+      // ADHERENCE (retour utilisateur : « une adherence des liquides sur les parois des ballons selon leur viscosite ») : le liquide GRIMPE sur le ballon (menisque, +25 % de la hauteur x adherence) et laisse un FILM
+      // qui ne s'ecoule que lentement (miel : tres peu ; eau : vite ; mercure : ne mouille pas). oWetTop = hauteur du haut du film (repere du bac) ; le fondu est dans la boucle de dessin.
+      if (spr.wet) { const float top = mxs + LQ_ADH[ti] * 0.25f * spr.lh; oWetTop = oWetTop < 0.0f ? top : fmaxf(oWetTop - LQ_DRN[ti], top); }
       // FLOTTAISON (heave) : l'objet suit la hauteur moyenne de la surface su avec inertie ; lag = su - oVo > 0 : la surface a depasse l'objet = ENFOURNEMENT (il est submerge, la fusion par pixel le montre tout seul)
       if (oVo < 0.0f) oVo = su;
       oVv += LQ_KZ[ti] * (su - oVo) - LQ_CZ[ti] * oVv; oVo += oVv;
@@ -14369,8 +14374,11 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       // seulement quand le cap change de vue (quelques lectures de 2,5 Ko par retournement).
       { float pd = oPsi * (180.0f / (float)M_PI); oFace = 1;
         if (pd > 90.0f) { pd = 180.0f - pd; oFace = -1; } else if (pd < -90.0f) { pd = -180.0f - pd; oFace = -1; }
-        lqSetView(spr, (int)lroundf((pd + 90.0f) / (float)spr.step));
-        if (spr.roll) { oFace = 1; oSpin += oVel / (spr.lw * 0.5f) * 0.9f; } }   // ballon : une seule vue, jamais en miroir ; il ROULE (angle = distance parcourue / rayon), sans rotation de cap
+        if (spr.roll) {   // BALLON : 24 vues de ROULIS a ECLAIRAGE FIXE (le motif tourne en volume, l'ombrage et le reflet restent en place : animation 3D) ; angle = distance parcourue / rayon (horaire vers la droite)
+          oFace = 1; oSpin += oVel / (spr.lw * 0.5f) * 0.9f;
+          float tn = oSpin / (2.0f * (float)M_PI); tn -= floorf(tn);
+          lqSetView(spr, (int)(tn * spr.nv + 0.5f) % spr.nv);
+        } else lqSetView(spr, (int)lroundf((pd + 90.0f) / (float)spr.step)); }
       auto fwd = [&](float uu, float vv, float &ex, float &ey) { const float u0 = uu - NW * 0.5f; ex = PX + u0 * cs + vv * sn; ey = PY - (-u0 * sn + vv * cs); };   // repere du bac -> ecran
       const int ua = (int)oU - 3 < 0 ? 0 : (int)oU - 3, ub = (int)oU + 3 > NW - 1 ? NW - 1 : (int)oU + 3;
       float ax, ay, bx, by, cx, cy; fwd((float)ua, sf[ua], ax, ay); fwd((float)ub, sf[ub], bx, by);
@@ -14378,7 +14386,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       oAng += 0.12f * (tgtA - oAng);   // v418 : inclinaison plus amortie (0,25 -> 0,12) : l'objet suit la houle sans a-coups
       fwd(oU, oVo, cx, cy);   // v418 : le centre suit la hauteur de l'OBJET (avec inertie), plus la surface instantanee
       const float off = (0.5f - draftF) * spr.lh;   // le centre du sprite est au-dessus de la ligne d'eau de (0,5 - immersion) x hauteur, le long de la normale
-      ocx = cx + sinf(oAng) * off; ocy = cy - cosf(oAng) * off; { const float rotA = spr.roll ? oSpin : oAng; sca = cosf(rotA); ssa = sinf(rotA); }   // un ballon tourne sur lui-meme (roulis) au lieu de s'incliner avec la houle
+      ocx = cx + sinf(oAng) * off; ocy = cy - cosf(oAng) * off; { const float rotA = spr.roll ? 0.0f : oAng; sca = cosf(rotA); ssa = sinf(rotA); }   // un ballon ne s'incline pas avec la houle : son roulis est dans le CHOIX DE LA VUE (rendu 3D), pas dans une rotation de l'image
       const float R = 0.5f * sqrtf((float)(spr.lw * spr.lw + spr.lh * spr.lh)) + 1.5f;
       sbx0 = (int)floorf(ocx - R); sbx1 = (int)ceilf(ocx + R); sby0 = (int)floorf(ocy - R); sby1 = (int)ceilf(ocy + R);
     }
@@ -14395,10 +14403,10 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         float cout = (fu + WT) < (NW + WT - fu) ? (fu + WT) : (NW + WT - fu); if (v + FL < cout) cout = v + FL; if (WH - v < cout) cout = WH - v;
         const float covIn = cin <= -0.5f ? 0.0f : (cin >= 0.5f ? 1.0f : cin + 0.5f);
         const float covOut = cout <= -0.5f ? 0.0f : (cout >= 0.5f ? 1.0f : cout + 0.5f);
-        float rr = 0, gg = 0, bb = 0, lcov = 0.0f;   // v418 : lcov = couverture du pixel par le liquide (0..1), pour la part immergee de l'objet
+        float rr = 0, gg = 0, bb = 0, lcov = 0.0f, hsl = 0.0f;   // hsl = hauteur locale de la surface (repere du bac), pour le film de liquide   // v418 : lcov = couverture du pixel par le liquide (0..1), pour la part immergee de l'objet
         if (covIn > 0.0f) {
           float fi = fu - 0.5f; if (fi < 0) fi = 0; if (fi > NW - 1.001f) fi = NW - 1.001f;
-          const int i0 = (int)fi; const float tt = fi - i0, hs = sf[i0] + (sf[i0 + 1] - sf[i0]) * tt;
+          const int i0 = (int)fi; const float tt = fi - i0, hs = sf[i0] + (sf[i0 + 1] - sf[i0]) * tt; hsl = hs;
           const float d = hs - v;
           if (hs > 0.15f && d > -0.5f) {
             const float cov = d > 0.5f ? 1.0f : d + 0.5f;
@@ -14426,6 +14434,10 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
           if (t4[3] > 0.5f) {
             const float fk = 1.0f - lcov * (1.0f - subF), aa = (t4[3] / 255.0f) * fk;
             rr = rr * (1.0f - aa) + t4[0] * fk; gg = gg * (1.0f - aa) + t4[1] * fk; bb = bb * (1.0f - aa) + t4[2] * fk;
+            if (spr.wet && lcov < 0.999f && v < oWetTop && v > hsl - 0.5f && LQ_ADH[ti] > 0.0f) {   // FILM de liquide au-dessus de la surface : teinte du liquide, plus dense en bas qu'en haut du film
+              const float tf = (v - hsl) / fmaxf(oWetTop - hsl, 0.5f), wa = LQ_ADH[ti] * (1.0f - 0.55f * (tf < 0.0f ? 0.0f : (tf > 1.0f ? 1.0f : tf))) * (t4[3] / 255.0f) * (1.0f - lcov);
+              rr = rr * (1.0f - wa) + oc[0] * wa; gg = gg * (1.0f - wa) + oc[1] * wa; bb = bb * (1.0f - wa) + oc[2] * wa;
+            }
           }
         }
         if (rr > 255) rr = 255;
