@@ -1371,12 +1371,18 @@ static void skyRbwChFg(Adafruit_GFX &g, int f, void *ctx)
 }
 // v324 -- recompenses : chaque page dure au moins 8 s (2 s de pause, defilement du texte trop long a 25 px/s, 3 s de pause finale) au lieu de 3 s ; la duree du widget couvre toutes les pages
 static int rbwRwOver(int i) { const int a = (int)strlen(g_rbw.rn[i]) * 6 - 93, c = (int)strlen(g_rbw.rc[i]) * 6 - 93; const int o = a > c ? a : c; return o > 0 ? o : 0; }
-static int rbwRwPageFrames(int i) { const int pf = 40 + rbwRwOver(i) + 60; return pf < 160 ? 160 : pf; }   // v329 : defilement 1 px / image (50 px/s) au lieu de 25 px/s
+static int rbwRwPageFrames(int i) { const int ov = rbwRwOver(i); const int share = g_rbw.nRw > 0 ? (int)decoDur[9] * 20 / g_rbw.nRw : 0; if (ov > 0) { const int cyc = 2 * ov + 60; int n = (share + cyc - 1) / cyc; if (n < 1) n = 1; return n * cyc; } return share > 160 ? share : 160; }   // v418 : la page dure un NOMBRE ENTIER d'aller-retours complets du texte le plus long (jamais coupee en plein defilement)   // v417 : une page dure (duree du widget / nb de recompenses), au moins un aller-retour complet : le ping-pong boucle pendant toute la page   // v329 : defilement 1 px / image (50 px/s) au lieu de 25 px/s
 static int rbwRwTotalFrames() { int t = 0; for (int i = 0; i < g_rbw.nRw; i++) t += rbwRwPageFrames(i); return t < 1 ? 1 : t; }
 static void rbwFitLocal(Adafruit_GFX &g, int x0, int x1, int fl, int y, uint16_t col, const char *t)
 {
   const int over = (int)strlen(t) * 6 - (x1 - x0); int off = 0;
-  if (over > 0) { off = fl - 40; if (off < 0) off = 0; if (off > over) off = over; }
+  if (over > 0) {   // v417 : PING-PONG EN BOUCLE (pause 30 images a chaque bout, aller, retour) pendant toute la page
+    const int pause = 30; const int cyc = 2 * (over + pause); const int tt = fl % cyc;
+    if (tt < pause) off = 0;
+    else if (tt < pause + over) off = tt - pause;
+    else if (tt < 2 * pause + over) off = over;
+    else off = over - (tt - 2 * pause - over);
+  }
   skyTextWin(g, x0, x1, off, y, col, t);
 }
 static void skyRbwRwFg(Adafruit_GFX &g, int f, void *ctx)
