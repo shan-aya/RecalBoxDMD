@@ -8,10 +8,14 @@
 // ============================================
 // v418 -- OBJETS FLOTTANTS du widget Liquide : sprites .spr sur la SD (/widgets/liquid/<nom>.spr, voir tools/gen_liquid_sprites.py), charges UNE FOIS au lancement du widget (un seul tampon de 3 a 5 Ko,
 // libere a la sortie), jamais dans la boucle d'affichage. Fichier absent / invalide / tas insuffisant => le widget tourne sans objet (comportement d'avant).
-// Format : en-tete de 12 octets 'L' 'S' version(1) 0 | sw sh (texels stockes) | lw lh (pixels a l'ecran) | draft% | sub% | 0 0, puis sw*sh*4 octets RGBA ; stocke en double resolution, tourne par echantillonnage bilineaire.
+// Format : en-tete de 12 octets 'L' 'S' version(1) 0 | sw sh (texels stockes) | lw lh (pixels a l'ecran) | draft% | sub% | yaw (couple de girouette, 0 = defaut 3) | 0, puis sw*sh*4 octets RGBA ; stocke en double resolution, tourne par echantillonnage bilineaire.
 #pragma once
 
-struct LqSpr { uint8_t sw = 0, sh = 0, lw = 0, lh = 0, draft = 30, sub = 25; uint8_t *px = nullptr; };
+// reglages du widget (definis dans RecalBox_DMD.ino ; lus aussi par la route d'essai /liquid-test de web_config.h)
+extern int decoLiqObj;     // 1 = avec objet flottant, 0 = sans
+extern int decoLiqForce;   // -1 = type de liquide tire au hasard, 0..5 = type force (essais)
+
+struct LqSpr { uint8_t sw = 0, sh = 0, lw = 0, lh = 0, draft = 30, sub = 25, yaw = 3; uint8_t *px = nullptr; };   // yaw : couple de girouette (x 0,001) : faible (3) = canard, ne se retourne que sur un evenement (choc, grosse vague) ; fort (8) = coque, suit les inversions du courant
 struct LqSprFree { LqSpr *s; ~LqSprFree() { if (s->px) { free(s->px); s->px = nullptr; } } };
 
 static bool lqLoadSpr(const char *name, LqSpr &s)
@@ -29,7 +33,7 @@ static bool lqLoadSpr(const char *name, LqSpr &s)
   f.close();
   if (!px) return false;
   for (size_t i = 0; i < n; i += 4) { const uint32_t a = px[i + 3]; px[i] = (uint8_t)((px[i] * a + 127) / 255); px[i + 1] = (uint8_t)((px[i + 1] * a + 127) / 255); px[i + 2] = (uint8_t)((px[i + 2] * a + 127) / 255); }   // premultiplie
-  s.sw = hd[4]; s.sh = hd[5]; s.lw = hd[6]; s.lh = hd[7]; s.draft = hd[8]; s.sub = hd[9]; s.px = px;
+  s.sw = hd[4]; s.sh = hd[5]; s.lw = hd[6]; s.lh = hd[7]; s.draft = hd[8]; s.sub = hd[9]; s.yaw = hd[10] ? hd[10] : 3; s.px = px;
   return true;
 }
 

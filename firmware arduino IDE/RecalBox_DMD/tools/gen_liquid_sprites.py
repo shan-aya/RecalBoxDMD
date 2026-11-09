@@ -39,7 +39,7 @@ def duck(d, w, h):   # canard de bain en plastique (variante C validee en simula
 
 
 # nom : (fonction, largeur logique, ratio largeur/hauteur, draft % (immersion), sub % (visibilite sous la surface))
-SPRITES = {"duck": (duck, 14, 1.02, 30, 25)}
+SPRITES = {"duck": (duck, 14, 1.02, 30, 25, 3)}   # dernier champ : yaw = couple de girouette (x 0,001) ; canard = 3 (ne se retourne que sur un evenement : choc, grosse vague), coque de bateau = 8 (suit les inversions du courant)
 
 
 def render(fn, lw, ratio):
@@ -58,9 +58,9 @@ def render(fn, lw, ratio):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name, (fn, lw, ratio, draft, sub) in SPRITES.items():
+    for name, (fn, lw, ratio, draft, sub, yaw) in SPRITES.items():
         lw, lh, sw, sh, px = render(fn, lw, ratio)
-        data = struct.pack("<2sBBBBBBBBBB", b"LS", 1, 0, sw, sh, lw, lh, draft, sub, 0, 0) + px.tobytes()
+        data = struct.pack("<2sBBBBBBBBBB", b"LS", 1, 0, sw, sh, lw, lh, draft, sub, yaw, 0) + px.tobytes()
         assert len(data) == 12 + sw * sh * 4
         with open(os.path.join(OUT, name + ".spr"), "wb") as f: f.write(data)
         print("%s.spr : %dx%d texels (logique %dx%d), %d octets" % (name, sw, sh, lw, lh, len(data)))

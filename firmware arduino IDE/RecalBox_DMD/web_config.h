@@ -3,8 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v112
+// Version actuelle : v113
 //
+// v113 — 2026-11-09 — safe-modify — Objets flottants du widget Liquide (dev/liquid-floaters, firmware v418) : envoi /upload kind=lqspr (dir = nom du sprite, ecrit /widgets/liquid/<nom>.spr, 12 a 16384 octets, jamais le nom du client). L'apercu des widgets (POST /clock-preview theme=w4:5:<duree>~<type>[,<objet>]) peut forcer le type de liquide (0..5) et avec / sans objet, le temps de l'apercu seulement (traite dans RecalBox_DMD.ino).
 // v112 — 2026-11-07 — safe-modify — Widget Scores en direct (id 11) : DECO_MAX/DECO_ITEM_COUNT 12, nouvelle page /config/sports (competitions ESPN a cocher 3 max, equipes favorites 4 max avec liste proposee chargee par le NAVIGATEUR en HTTPS, prochains matchs), /load /save sports_leagues / sports_teams / sports_next, config.ini WIDGET_SPORTS_*, ligne « Scores en direct » + bouton « Equipes » dans la page Widgets (FR/EN/ES) (firmware v405).
 // v111 — 2026-11-07 — safe-modify — Page Horloge : 9 themes (Mario, Level 1-1 et Lava retires ; Matrix/Fire/Rainbow = styles du theme Neon via le nouveau selecteur clock_neon_style), masque 9 bits (511), cle CLOCK_SCHEMA=2 ecrite avant CLOCK_THEME, /load clock_neon_style, /save valide clock_theme (-1..8) et clock_neon_style (0..3), page Couleurs : 5 lignes (Neon, Plasma, Vie, Etoiles, Pluie) ; apercu « theme=4:<style> » (firmware v404).
 // v110 — 2026-10-27 — safe-modify — Section « Theme Recalbox » : « Logos reels des consoles » (feat_reels_mode : desactive / tous les themes / seulement les themes coches) + liste a cocher construite a partir des themes installes sur la SD (GET /reels_installed) et des themes deja annonces par la Recalbox (reels_seen), case « Cocher automatiquement les nouveaux themes » (reels_auto_new), aide FR/EN/ES. /load, /save (liste assainie, effet immediat), config.ini (feat_reels_mode, reels_auto_new, reels_themes, reels_seen) et brouillon de page. Firmware v398.
@@ -1146,6 +1147,7 @@ static String uploadErrorMsg;
 static String uploadCurName;
 static bool uploadIsBg = false;   // v107 -- envoi d'un fond d'image de citations (kind=qbg) : /widgets/quotes/bg/<fond>.raw565, 8 192 octets exactement
 static bool uploadIsQuote = false;   // v100 -- envoi d'un theme de citations (/widgets/quotes/<langue>/<theme>.txt, 64 Ko max)
+static bool uploadIsSpr = false;     // v418 -- envoi d'un sprite d'objet flottant (kind=lqspr) : /widgets/liquid/<nom>.spr, 16 384 octets au plus (voir liquid_floaters.h)
 static bool uploadIsDef = false;     // image de secours (kind=defimg) : /systems/_defaults/default.raw565, 8 192 octets exactement ; ecrite en .tmp puis renommee
 static bool uploadDefOk = false;     // l'image de secours vient d'etre validee et renommee (resultat « ok » a rapporter alors que uploadFile est deja ferme)
 extern void defaultRaw565Invalidate();   // RecalBox_DMD.ino : recharge le cache RAM de default.raw565 au prochain affichage
@@ -6442,6 +6444,8 @@ static void handleWebConfigUploadFile()
     if (uploadIsBg) { const String th = quoteSlug(uploadDir); if (th.length() == 0) { uploadErrorMsg = "ERR: nom de fond invalide"; uploadIsBg = false; return; } uploadDir = th; uploadCurName = th + (webServer->arg("ext") == "col" ? ".col" : ".raw565"); }   // v107 : ext=col = fichier de couleurs du fond
     uploadIsDef = (webServer->arg("kind") == "defimg"); uploadDefOk = false;   // image de secours envoyee par le toolkit (Wi-Fi) : le nom est impose, jamais celui du client
     if (uploadIsDef) uploadCurName = "default.raw565";
+    uploadIsSpr = (webServer->arg("kind") == "lqspr");   // v418 : le nom du fichier est celui de `dir` nettoye (slug), jamais celui du client
+    if (uploadIsSpr) { const String th = quoteSlug(uploadDir); if (th.length() == 0) { uploadErrorMsg = "ERR: nom de sprite invalide"; uploadIsSpr = false; return; } uploadDir = th; uploadCurName = th + ".spr"; }
     if (uploadIsQuote) {
       const String lg = webServer->arg("lang"); const String th = quoteSlug(uploadDir);
       if (!(lg == "fr" || lg == "en" || lg == "es") || th.length() == 0) { uploadErrorMsg = "ERR: theme invalide"; uploadIsQuote = false; return; }
@@ -6479,6 +6483,10 @@ static void handleWebConfigUploadFile()
       if (!SD.exists("/widgets")) SD.mkdir("/widgets");
       if (!SD.exists("/widgets/quotes")) SD.mkdir("/widgets/quotes");
     }
+    if (uploadIsSpr) {   // v418
+      path = "/widgets/liquid/" + uploadCurName; dirPath = "/widgets/liquid";
+      if (!SD.exists("/widgets")) SD.mkdir("/widgets");
+    }
     if (uploadIsDef) {   // ecrit dans un fichier temporaire : un envoi interrompu ne doit jamais laisser une image de secours tronquee
       path = "/systems/_defaults/default.raw565.tmp"; dirPath = "/systems/_defaults";
       if (!SD.exists("/systems")) SD.mkdir("/systems");
@@ -6514,6 +6522,7 @@ static void handleWebConfigUploadFile()
     if (uploadFile) {
       if (uploadIsDef && uploadTotalBytes >= 8192U) { /* image de secours : exactement 8 192 octets, le reste est ignore (et refuse a la fin si le total n'etait pas 8 192) */ uploadTotalBytes += upload.currentSize; }
       else if (uploadIsBg && uploadTotalBytes >= (uploadCurName.endsWith(".col") ? 32U : 8192U)) { /* v107 : un fond fait exactement 8 192 octets */ }
+      else if (uploadIsSpr && uploadTotalBytes >= 16384U) { /* v418 : un sprite fait 16 Ko au plus, le reste est ignore (et refuse a la fin) */ uploadTotalBytes += upload.currentSize; }
       else if (uploadIsQuote && uploadTotalBytes >= 65536) { /* v100 : theme de citations limite a 64 Ko, le reste est ignore */ }
       else {
         size_t wr = uploadFile.write(upload.buf, upload.currentSize);
@@ -6534,6 +6543,10 @@ static void handleWebConfigUploadFile()
     if (uploadFile && uploadIsBg && !uploadCurName.endsWith(".col") && uploadTotalBytes != 8192) {   // v107 : fond de taille incorrecte = supprime et refuse
       uploadFile.close(); uploadFile = File(); SD.remove((String("/widgets/quotes/bg/") + uploadCurName).c_str());
       uploadErrorMsg = "ERR: un fond doit faire 8192 octets (128x32 raw565)";
+    }
+    if (uploadFile && uploadIsSpr && (uploadTotalBytes < 12 || uploadTotalBytes > 16384U)) {   // v418 : sprite de taille incorrecte = supprime et refuse
+      uploadFile.close(); uploadFile = File(); SD.remove((String("/widgets/liquid/") + uploadCurName).c_str());
+      uploadErrorMsg = "ERR: un sprite fait entre 12 et 16384 octets";
     }
     if (uploadFile && uploadIsDef) {   // image de secours : valide la taille, remplace default.raw565 par le temporaire, recharge le cache RAM
       const bool whole = (uploadTotalBytes == 8192);
@@ -6569,9 +6582,10 @@ static void handleWebConfigUploadFile()
       uploadBatchResults += "{\"name\":\"" + jsonEscape(uploadCurName) + "\",\"ok\":false,\"err\":\"" + jsonEscape(reason) + "\"}";
     }
     uploadErrorMsg = "";
-    uploadIsDef = false;
+    uploadIsDef = false; uploadIsSpr = false;
   } else if (upload.status == UPLOAD_FILE_ABORTED) {
     webServer->client().setTimeout(3000);
+    uploadIsSpr = false;   // v418
     if (uploadFile) { uploadFile.close(); uploadFile = File(); }
     if (uploadIsDef) { SD.remove("/systems/_defaults/default.raw565.tmp"); uploadIsDef = false; }   // envoi interrompu : le temporaire est jete, default.raw565 reste intact
     Serial.println("[WEB] Upload aborted: " + uploadCurName);
