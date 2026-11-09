@@ -1,0 +1,322 @@
+"""Tests de pi_logos.py (sans Tk) contre un faux demon Pi qui suit LOGOS_ROUTES_375.md : python test_pi_logos.py
+Test sur un vrai Pi (facultatif) : PI_LOGOS_LIVE=192.168.0.26 python test_pi_logos.py LiveTest  (cree puis supprime mame/zzpilogos*)"""
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from PIL import Image, ImageDraw  # noqa: E402
+
+import custom_logos as cl  # noqa: E402
+import pi_logos as pl  # noqa: E402
+
+
+class FakePi:
+    """Faux demon : memes statuts et memes corps que le vrai (verifie sur le Pi 3.75)."""
+
+    def __init__(self, version="3.75", platform="rpi"):
+        self.files = {}                      # (systeme, nom.raw565) -> octets
+        self.systems = {"mame", "nes"}
+        self.refreshes = []
+        self.version, self.platform = version, platform
+        self.fail_upload = False
+        fake = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _send(self, code, body=b"", ctype="text/plain"):
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def _args(self):
+                u = urllib.parse.urlparse(self.path)
+                return u.path, {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+
+            def do_GET(self):
+                path, q = self._args()
+                if path == "/load":
+                    return self._send(200, json.dumps({"brightness": 5, "fw_version": fake.version, "platform": fake.platform}).encode(), "application/json")
+                key = (q.get("dir", ""), q.get("name", ""))
+                if path == "/logo-info":
+                    d = fake.files.get(key)
+                    return self._send(200, json.dumps({"exists": False} if d is None else {"exists": True, "where": "letter", "size": len(d), "fnv": pl.fnv32(d)}).encode(), "application/json")
+                if path == "/logo":
+                    d = fake.files.get(key)
+                    return self._send(404, b"ERR: logo absent") if d is None else self._send(200, d, "application/octet-stream")
+                self._send(404)
+
+            def do_POST(self):
+                path, q = self._args()
+                n = int(self.headers.get("Content-Length") or 0)
+                body = self.rfile.read(n)
+                if path == "/upload":
+                    if q.get("kind") != "logo" or q.get("dir") not in fake.systems:
+                        return self._send(200, b'{"ok":0,"files":[{"name":"x","ok":false,"err":"ERR: systeme inconnu"}]}', "application/json")
+                    if fake.fail_upload:
+                        return self._send(200, b'{"ok":0,"files":[{"name":"x","ok":false,"err":"ERR: ecriture SD impossible"}]}', "application/json")
+                    head, _, rest = body.partition(b"\r\n\r\n")
+                    name = head.split(b'filename="')[1].split(b'"')[0].decode()
+                    data = rest.rsplit(b"\r\n--", 1)[0]
+                    if len(data) != 8192:
+                        return self._send(200, b'{"ok":0,"files":[{"name":"x","ok":false,"err":"ERR: un logo doit faire 8192 octets (128x32 raw565)"}]}', "application/json")
+                    fake.files[(q["dir"], name)] = data
+                    return self._send(200, json.dumps({"ok": 1, "files": [{"name": name, "ok": True}]}).encode(), "application/json")
+                if path == "/logo-delete":
+                    key = (q.get("dir", ""), q.get("name", ""))
+                    if key not in fake.files:
+                        return self._send(404, b"ERR: logo absent")
+                    del fake.files[key]
+                    return self._send(200, b'{"deleted":true,"where":"letter"}', "application/json")
+                if path == "/logos-refresh":
+                    form = {k: v[0] for k, v in urllib.parse.parse_qs(body.decode()).items()}
+                    fake.refreshes.append(form)
+                    return self._send(200, b'{"added":1,"known":0,"nologo":0,"invalid":0,"cache":"ok","identical":true}', "application/json")
+                self._send(404)
+
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.ip = f"127.0.0.1:{self.httpd.server_address[1]}"
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def _logo(path, fg=(255, 200, 0, 255)):
+    im = Image.new("RGBA", (256, 64), (0, 0, 0, 0))
+    ImageDraw.Draw(im).rectangle([32, 16, 224, 48], fill=fg)
+    im.save(path)
+    return path
+
+
+class PiLogosTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.src = _logo(self.tmp / "logo.png")
+        self.fake = FakePi()
+        self.ip = self.fake.ip
+
+    def tearDown(self):
+        self.fake.close()
+        self._tmp.cleanup()
+
+    def _store(self, *roms, system="mame", **kw):
+        store = cl.new_store()
+        for rom in roms:
+            item, _r, _i = cl.make_item(system, rom, self.src, **kw)
+            cl.put_item(store, item)
+        return store
+
+    def test_fnv_matches_the_daemon_value(self):
+        self.assertEqual(pl.fnv32((bytes([0x11, 0x22]) * 4096)), "52eebdc5")   # valeur rendue par GET /logo-info du vrai Pi pour ces octets
+        self.assertEqual(pl.fnv32(b""), "811c9dc5")
+
+    def test_name_rules_follow_the_daemon(self):
+        for ok in ("pacman", "Pac-Man_2", "a", "1942", "x" * 100):
+            self.assertTrue(pl.name_ok(ok), ok)
+        for bad in ("", "_x", ".x", "pac man", "é", "a/b", 'a"b', "a|b", "a:b", "x" * 121):
+            self.assertFalse(pl.name_ok(bad), bad)
+        self.assertTrue(pl.system_ok("mame") and pl.system_ok("neo-geo_2"))
+        for bad in ("", "_defaults", ".x", "../etc", "a b", "é", "x" * 49):
+            self.assertFalse(pl.system_ok(bad), bad)
+
+    def test_supported_requires_a_pi_with_the_routes(self):
+        self.assertEqual(pl.supported(pl.probe(self.ip)), (True, "ok"))
+        self.fake.version = "3.74"
+        self.assertEqual(pl.supported(pl.probe(self.ip)), (False, "too_old"))
+        self.fake.version, self.fake.platform = "3.98", "esp32"
+        self.assertEqual(pl.supported(pl.probe(self.ip)), (False, "not_pi"))
+        self.assertEqual(pl.supported(None), (False, "no_dmd"))
+
+    def test_push_sends_then_skips_what_the_pi_already_has(self):
+        store = self._store("Pac Man.zip", "Galaga.zip")
+        rep = pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertEqual(sorted(rep["sent"]), ["mame/Galaga", "mame/PacMan"])
+        self.assertEqual(rep["unchanged"] + rep["errors"] + rep["skipped_anim"], [])
+        self.assertEqual(len(self.fake.refreshes), 1)
+        self.assertEqual(sorted(self.fake.refreshes[0]["games"].split("|")), ["mame/Galaga", "mame/PacMan"])
+        self.assertEqual(self.fake.files[("mame", "PacMan.raw565")], cl.item_raw(store["items"][0]) if store["items"][0]["key"] == "mame/PacMan" else cl.item_raw(store["items"][1]))
+        again = pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertEqual(again["sent"], [])
+        self.assertEqual(sorted(again["unchanged"]), ["mame/Galaga", "mame/PacMan"])
+        self.assertEqual(len(self.fake.refreshes), 2)      # un seul refresh par lot, meme sans envoi
+
+    def test_push_only_the_requested_keys(self):
+        store = self._store("Pac Man.zip", "Galaga.zip")
+        rep = pl.push_store(self.ip, store, keys=["mame/galaga"], log=lambda *_: None)      # cles insensibles a la casse
+        self.assertEqual(rep["sent"], ["mame/Galaga"])
+        self.assertNotIn(("mame", "PacMan.raw565"), self.fake.files)
+
+    def test_push_reports_errors_and_never_raises(self):
+        store = self._store("Pac Man.zip")
+        store["items"].append(dict(store["items"][0], key="nosuch/Game"))                      # systeme inconnu du Pi
+        store["items"].append(dict(store["items"][0], key="mame/é"))                           # nom refuse (ASCII)
+        store["items"].append(dict(store["items"][0], key="../etc/x"))                         # cle invalide
+        rep = pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertEqual(rep["sent"], ["mame/PacMan"])
+        codes = dict(rep["errors"])
+        self.assertIn("systeme inconnu", codes["nosuch/Game"])
+        self.assertEqual(codes["mame/é"], "name")
+        self.assertEqual(codes["../etc/x"], "key")
+
+    def test_push_skips_animations(self):
+        store = self._store("Pac Man.zip")
+        store["items"][0]["pack_z"] = "x"
+        rep = pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertEqual(rep["skipped_anim"], ["mame/PacMan"])
+        self.assertEqual(rep["sent"], [])
+        self.assertEqual(self.fake.files, {})
+
+    def test_altered_item_is_reported_not_sent(self):
+        store = self._store("Pac Man.zip")
+        store["items"][0]["sha1"] = "0" * 40
+        rep = pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertEqual(rep["errors"], [("mame/PacMan", "item")])
+        self.assertEqual(self.fake.files, {})
+
+    def test_upload_failure_is_reported(self):
+        self.fake.fail_upload = True
+        rep = pl.push_store(self.ip, self._store("Pac Man.zip"), log=lambda *_: None)
+        self.assertEqual(rep["sent"], [])
+        self.assertIn("ecriture SD", rep["errors"][0][1])
+
+    def test_network_down_is_an_error_not_a_crash(self):
+        ok, detail = pl.put_logo("127.0.0.1:1", "mame", "x", b"\0" * 8192, retries=1)
+        self.assertFalse(ok)
+        self.assertIsNone(pl.refresh("127.0.0.1:1", [("mame", "x")]))
+        self.assertFalse(pl.delete_logo("127.0.0.1:1", "mame", "x")[0])
+
+    def test_get_and_info(self):
+        raw = bytes([1, 2]) * 4096
+        self.fake.files[("mame", "PacMan.raw565")] = raw
+        self.assertEqual(pl.get_logo(self.ip, "mame", "PacMan"), raw)
+        self.assertEqual(pl.logo_info(self.ip, "mame", "PacMan")["fnv"], pl.fnv32(raw))
+        self.assertIsNone(pl.get_logo(self.ip, "mame", "Absent"))
+        self.assertEqual(pl.logo_info(self.ip, "mame", "Absent"), {"exists": False})
+        self.assertIsNone(pl.get_logo(self.ip, "mame", "bad name"))        # refuse avant tout envoi reseau
+
+    def test_restore_gives_back_the_original_or_deletes(self):
+        store = self._store("Pac Man.zip")
+        item = store["items"][0]
+        self.fake.files[("mame", "PacMan.raw565")] = b"\xff" * 8192
+        self.assertEqual(pl.restore_on_pi(self.ip, item, log=lambda *_: None), "deleted")       # pas d'original gardee
+        self.assertNotIn(("mame", "PacMan.raw565"), self.fake.files)
+        from PIL import Image as I
+        orig = I.new("RGB", (128, 32), (10, 20, 30))
+        item["orig_b64"] = cl.image_to_png_b64(orig)
+        self.assertEqual(pl.restore_on_pi(self.ip, item, log=lambda *_: None), "restored")
+        self.assertEqual(self.fake.files[("mame", "PacMan.raw565")], cl.rgb_to_raw565(orig))
+        self.assertEqual(pl.delete_logo(self.ip, "mame", "Absent"), (True, "absent"))
+
+    def test_first_push_keeps_the_pi_original_and_marks_the_item(self):
+        from PIL import Image as I
+        orig = I.new("RGB", (128, 32), (10, 20, 30))
+        self.fake.files[("mame", "PacMan.raw565")] = cl.rgb_to_raw565(orig)
+        store = self._store("Pac Man.zip")
+        it = store["items"][0]
+        pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertTrue(it["pi_sent"] and it["pi_orig_done"])
+        self.assertEqual(cl.rgb_to_raw565(cl.png_b64_to_image(it["orig_b64"])), cl.rgb_to_raw565(orig))
+        first = it["orig_b64"]
+        it["png_b64"], it["sha1"] = cl.image_to_png_b64(I.new("RGB", (128, 32), (200, 0, 0))), __import__("hashlib").sha1(cl.rgb_to_raw565(I.new("RGB", (128, 32), (200, 0, 0)))).hexdigest()
+        pl.push_store(self.ip, store, log=lambda *_: None)             # 2e envoi : le Pi a deja NOTRE logo, l'original ne change pas
+        self.assertEqual(it["orig_b64"], first)
+        self.assertEqual(pl.restore_on_pi(self.ip, it, log=lambda *_: None), "restored")
+        self.assertEqual(self.fake.files[("mame", "PacMan.raw565")], cl.rgb_to_raw565(orig))
+
+    def test_game_without_pi_logo_has_no_original(self):
+        store = self._store("Pac Man.zip")
+        pl.push_store(self.ip, store, log=lambda *_: None)
+        it = store["items"][0]
+        self.assertNotIn("orig_b64", it)
+        self.assertTrue(it["pi_orig_done"])
+        self.assertEqual(pl.restore_on_pi(self.ip, it, log=lambda *_: None), "deleted")
+        self.assertNotIn(("mame", "PacMan.raw565"), self.fake.files)
+    def test_sync_copies_the_pi_into_a_sd_shaped_mirror(self):
+        root = self.tmp / "mirror"
+        for stem, b in (("PacMan", 1), ("Galaga", 2), ("1942", 3)):
+            self.fake.files[("mame", f"{stem}.raw565")] = bytes([b, b + 10]) * 4096
+        calls = []
+        stems = ["PacMan", "Galaga", "1942", "Absent", "bad name"]
+        rep = pl.sync_system(self.ip, root, "mame", stems, progress_cb=lambda n, tot: calls.append((n, tot)))
+        self.assertEqual((rep["present"], rep["downloaded"], rep["absent"], rep["skipped"], rep["errors"]), (3, 3, 1, 1, 0))
+        self.assertEqual(calls[-1], (4, 4))                      # le nom refuse n'est pas compte dans le total
+        for stem in ("PacMan", "Galaga", "1942"):
+            p = cl.target_path(root, f"mame/{stem}")             # meme chemin qu'une carte SD : systems/mame/<Lettre|#>/<jeu>.raw565
+            self.assertEqual(p.read_bytes(), self.fake.files[("mame", f"{stem}.raw565")])
+        self.assertTrue(cl.target_path(root, "mame/1942").parent.name == "#")
+        ex = cl.existing_logos(root, "mame")                     # le code de l'onglet voit le miroir comme une carte
+        self.assertEqual(sorted(ex), ["1942", "galaga", "pacman"])
+        again = pl.sync_system(self.ip, root, "mame", stems)
+        self.assertEqual((again["unchanged"], again["downloaded"]), (3, 0))
+        self.fake.files[("mame", "PacMan.raw565")] = b"\x55" * 8192          # le Pi a change
+        del self.fake.files[("mame", "Galaga.raw565")]                       # ... et n'a plus celui-la
+        third = pl.sync_system(self.ip, root, "mame", stems)
+        self.assertEqual((third["downloaded"], third["removed"], third["unchanged"]), (1, 1, 1))
+        self.assertFalse(cl.target_path(root, "mame/Galaga").exists())
+        self.assertEqual(cl.target_path(root, "mame/PacMan").read_bytes(), b"\x55" * 8192)
+
+    def test_sync_keeps_local_files_when_the_pi_is_unreachable(self):
+        root = self.tmp / "mirror"
+        p = cl.target_path(root, "mame/PacMan")
+        p.parent.mkdir(parents=True)
+        p.write_bytes(b"\x01" * 8192)
+        rep = pl.sync_system("127.0.0.1:1", root, "mame", ["PacMan", "Galaga"])
+        self.assertEqual((rep["errors"], rep["downloaded"], rep["removed"]), (2, 0, 0))
+        self.assertEqual(p.read_bytes(), b"\x01" * 8192)
+
+    def test_find_supported_pi(self):
+        self.assertEqual(pl.find_supported_pi(self.ip, scan=False)["ip"], self.ip)
+        self.fake.version = "3.74"
+        self.assertIsNone(pl.find_supported_pi(self.ip, scan=False))
+        self.assertIsNone(pl.find_supported_pi(None, scan=False))
+
+    def test_mirror_root_is_under_appdata(self):
+        os.environ["APPDATA"] = str(self.tmp / "ad")
+        r = pl.mirror_root("192.168.0.26")
+        self.assertEqual(r, self.tmp / "ad" / "RecalBoxDMD" / "pi_mirror" / "192.168.0.26")
+        self.assertEqual(pl.mirror_root("127.0.0.1:80").name, "127.0.0.1_80")
+    def test_refresh_dry_and_filtering(self):
+        ans = pl.refresh(self.ip, [("mame", "PacMan"), ("mame", "bad name"), ("../x", "a")], dry=True)
+        self.assertEqual(ans["cache"], "ok")
+        self.assertEqual(self.fake.refreshes[-1], {"games": "mame/PacMan", "dry": "1"})
+
+
+@unittest.skipUnless(os.environ.get("PI_LOGOS_LIVE"), "PI_LOGOS_LIVE=<ip du Pi> pour tester sur un vrai Pi")
+class LiveTest(unittest.TestCase):
+    def test_round_trip_on_the_real_pi(self):
+        ip = os.environ["PI_LOGOS_LIVE"]
+        self.assertEqual(pl.supported(pl.probe(ip)), (True, "ok"))
+        with tempfile.TemporaryDirectory() as t:
+            src = _logo(Path(t) / "l.png")
+            item, _r, _i = cl.make_item("mame", "zzpilogos live.zip", src)
+            store = cl.new_store()
+            cl.put_item(store, item)
+            try:
+                rep = pl.push_store(ip, store, log=print)
+                self.assertEqual(rep["sent"], ["mame/zzpilogoslive"], rep)
+                self.assertEqual(rep["refresh"]["cache"], "ok")
+                info = pl.logo_info(ip, "mame", "zzpilogoslive")
+                self.assertEqual(info["fnv"], pl.fnv32(cl.item_raw(item)))
+                again = pl.push_store(ip, store, log=print)
+                self.assertEqual((again["sent"], again["unchanged"]), ([], ["mame/zzpilogoslive"]))
+            finally:
+                print("nettoyage :", pl.delete_logo(ip, "mame", "zzpilogoslive"))
+                pl.refresh(ip, [])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
