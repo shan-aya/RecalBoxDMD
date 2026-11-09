@@ -1,22 +1,43 @@
 // ============================================
 // safe-modify -- Historique des modifications
 // ============================================
-// Version actuelle : v1
+// Version actuelle : v2
 //
+// v2 -- 2026-11-09 -- RENDU VOLUMIQUE (retour utilisateur : les objets sont en volume, la rotation d'un sprite plat ne peut pas donner ce rendu) : format .spr version 2 = serie de VUES autour de l'axe vertical
+//                    (plateau tournant, -90 a +90 degres) ; UNE SEULE vue en RAM a la fois (lue a la demande sur la SD quand le cap change de vue), les vues de 90 a 180 degres sont le miroir horizontal des vues 90 a 0.
 // v1 -- 2026-11-09 -- Creation (branche dev/liquid-floaters, firmware v418) : chargeur de sprites .spr et echantillonneur du widget Liquide.
 //                    Dans un .h (et non dans le .ino) : l'IDE Arduino genere les prototypes de fonctions AVANT les definitions de struct du .ino.
 // ============================================
-// v418 -- OBJETS FLOTTANTS du widget Liquide : sprites .spr sur la SD (/widgets/liquid/<nom>.spr, voir tools/gen_liquid_sprites.py), charges UNE FOIS au lancement du widget (un seul tampon de 3 a 5 Ko,
-// libere a la sortie), jamais dans la boucle d'affichage. Fichier absent / invalide / tas insuffisant => le widget tourne sans objet (comportement d'avant).
-// Format : en-tete de 12 octets 'L' 'S' version(1) 0 | sw sh (texels stockes) | lw lh (pixels a l'ecran) | draft% | sub% | yaw (couple de girouette, 0 = defaut 3) | 0, puis sw*sh*4 octets RGBA ; stocke en double resolution, tourne par echantillonnage bilineaire.
+// v418 -- OBJETS FLOTTANTS du widget Liquide : sprites .spr sur la SD (/widgets/liquid/<nom>.spr, voir tools/gen_liquid_sprites.py). Le widget ouvre le fichier UNE FOIS a son lancement et le referme a sa sortie ;
+// le tampon RAM ne contient qu'UNE vue (2,5 Ko pour le canard). Fichier absent / invalide / tas insuffisant => le widget tourne sans objet (comportement d'avant).
+// Format version 2 : en-tete de 12 octets 'L' 'S' 2 nv | sw sh (texels d'UNE vue) | lw lh (pixels a l'ecran) | draft% | sub% | yaw (couple de girouette, 0 = defaut 3) | pas (degres entre deux vues),
+// puis nv vues de sw*sh*4 octets RGBA, cap de -90 a +90 degres. Stocke en double resolution, tourne (houle) par echantillonnage bilineaire.
 #pragma once
 
-// reglages du widget (definis dans RecalBox_DMD.ino ; lus aussi par la route d'essai /liquid-test de web_config.h)
+// reglages du widget (definis dans RecalBox_DMD.ino)
 extern int decoLiqObj;     // 1 = avec objet flottant, 0 = sans
-extern int decoLiqForce;   // -1 = type de liquide tire au hasard, 0..5 = type force (essais)
+extern int decoLiqForce;   // -1 = type de liquide tire au hasard, 0..5 = type force (apercu de la page Widgets seulement)
 
-struct LqSpr { uint8_t sw = 0, sh = 0, lw = 0, lh = 0, draft = 30, sub = 25, yaw = 3; uint8_t *px = nullptr; };   // yaw : couple de girouette (x 0,001) : faible (3) = canard, ne se retourne que sur un evenement (choc, grosse vague) ; fort (8) = coque, suit les inversions du courant
-struct LqSprFree { LqSpr *s; ~LqSprFree() { if (s->px) { free(s->px); s->px = nullptr; } } };
+struct LqSpr {
+  uint8_t sw = 0, sh = 0, lw = 0, lh = 0, draft = 30, sub = 25, yaw = 3, nv = 0, step = 15;   // yaw : couple de girouette (x 0,001) : faible (3) = canard, ne se retourne que sur un evenement ; fort (8) = coque
+  uint8_t *px = nullptr;   // la vue COURANTE (sw*sh*4 octets, couleurs premultipliees)
+  File f; int cur = -1;    // fichier ouvert pendant le widget, indice de la vue en RAM
+  bool ok() const { return px != nullptr; }
+};
+struct LqSprFree { LqSpr *s; ~LqSprFree() { if (s->px) { free(s->px); s->px = nullptr; } if (s->f) s->f.close(); } };
+
+// lit la vue k (0..nv-1) dans le tampon ; false = echec (le tampon garde l'ancienne vue)
+static bool lqSetView(LqSpr &s, int k)
+{
+  if (k < 0) k = 0; if (k >= s.nv) k = s.nv - 1;
+  if (k == s.cur) return true;
+  const size_t n = (size_t)s.sw * s.sh * 4;
+  if (!s.f.seek(12 + (size_t)k * n)) return false;
+  if (s.f.read(s.px, n) != n) { s.cur = -1; return false; }
+  for (size_t i = 0; i < n; i += 4) { const uint32_t a = s.px[i + 3]; s.px[i] = (uint8_t)((s.px[i] * a + 127) / 255); s.px[i + 1] = (uint8_t)((s.px[i + 1] * a + 127) / 255); s.px[i + 2] = (uint8_t)((s.px[i + 2] * a + 127) / 255); }   // premultiplie
+  s.cur = k;
+  return true;
+}
 
 static bool lqLoadSpr(const char *name, LqSpr &s)
 {
@@ -24,20 +45,19 @@ static bool lqLoadSpr(const char *name, LqSpr &s)
   File f = SD.open(path, FILE_READ);
   if (!f) return false;
   uint8_t hd[12];
-  bool ok = (f.read(hd, 12) == 12) && hd[0] == 'L' && hd[1] == 'S' && hd[2] == 1 && hd[4] >= 8 && hd[4] <= 80 && hd[5] >= 8 && hd[5] <= 80 && hd[6] >= 4 && hd[7] >= 4;
+  bool ok = (f.read(hd, 12) == 12) && hd[0] == 'L' && hd[1] == 'S' && hd[2] == 2 && hd[3] >= 1 && hd[3] <= 32 && hd[4] >= 8 && hd[4] <= 80 && hd[5] >= 8 && hd[5] <= 80 && hd[6] >= 4 && hd[7] >= 4 && hd[11] >= 1;
   const size_t n = ok ? (size_t)hd[4] * hd[5] * 4 : 0;
-  if (ok && (size_t)f.size() != 12 + n) ok = false;
+  if (ok && (size_t)f.size() != 12 + (size_t)hd[3] * n) ok = false;
   if (ok && ESP.getMaxAllocHeap() < n + 8192) ok = false;   // garde-fou : ne jamais entamer la marge du tas
   uint8_t *px = ok ? (uint8_t *)malloc(n) : nullptr;
-  if (px && f.read(px, n) != n) { free(px); px = nullptr; }
-  f.close();
-  if (!px) return false;
-  for (size_t i = 0; i < n; i += 4) { const uint32_t a = px[i + 3]; px[i] = (uint8_t)((px[i] * a + 127) / 255); px[i + 1] = (uint8_t)((px[i + 1] * a + 127) / 255); px[i + 2] = (uint8_t)((px[i + 2] * a + 127) / 255); }   // premultiplie
-  s.sw = hd[4]; s.sh = hd[5]; s.lw = hd[6]; s.lh = hd[7]; s.draft = hd[8]; s.sub = hd[9]; s.yaw = hd[10] ? hd[10] : 3; s.px = px;
+  if (!px) { f.close(); return false; }
+  s.sw = hd[4]; s.sh = hd[5]; s.lw = hd[6]; s.lh = hd[7]; s.draft = hd[8]; s.sub = hd[9]; s.yaw = hd[10] ? hd[10] : 3; s.nv = hd[3]; s.step = hd[11];
+  s.px = px; s.f = f; s.cur = -1;
+  if (!lqSetView(s, s.nv / 2)) { free(s.px); s.px = nullptr; s.f.close(); return false; }   // vue de profil (cap 0) au depart
   return true;
 }
 
-// echantillon bilineaire du sprite (couleurs premultipliees, 0..255 ; o = r, g, b, a) au point (fx, fy) en texels ; hors sprite = transparent
+// echantillon bilineaire de la vue courante (couleurs premultipliees, 0..255 ; o = r, g, b, a) au point (fx, fy) en texels ; hors sprite = transparent
 static void lqSample(const LqSpr &s, float fx, float fy, float *o)
 {
   fx -= 0.5f; fy -= 0.5f;
