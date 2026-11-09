@@ -303,7 +303,7 @@ static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, 
   const int contentLen = http.getSize();
   if (contentLen > 0 && contentLen != sizeWant) { http.end(); err = "echec:taille(" + String(contentLen) + "!=" + String(sizeWant) + ")"; return false; }
 
-  if (asset) { if (finalPath.startsWith("/web/")) SD.mkdir("/web"); else { SD.mkdir("/widgets"); SD.mkdir("/widgets/quotes"); SD.mkdir("/widgets/quotes/bg"); } }
+  if (asset) { if (finalPath.startsWith("/web/")) SD.mkdir("/web"); else if (finalPath.startsWith("/widgets/liquid/")) { SD.mkdir("/widgets"); SD.mkdir("/widgets/liquid"); } else { SD.mkdir("/widgets"); SD.mkdir("/widgets/quotes"); SD.mkdir("/widgets/quotes/bg"); } }   // v9 : sprites des objets flottants
   else { SD.mkdir("/gifs"); SD.mkdir("/gifs/_boot"); }
   const String tmpPath = finalPath.substring(0, finalPath.lastIndexOf('.')) + ".tmp";
   if (SD.exists(tmpPath.c_str())) SD.remove(tmpPath.c_str());
@@ -397,6 +397,15 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
     const String fn = kWidgetBgFiles[i];
     if (otaFetchBootFile(client, plain, manifest, "wbg_" + fn, String(OTA_ASSET_BASE) + "bg/" + fn, "/widgets/quotes/bg/" + fn, "", 0, err, true)) okCount++;
     else { Serial.println("[OTA] fond " + fn + " : " + err); if (!firstErr.length()) firstErr = err; }
+  }
+  // v9 -- SPRITES DES OBJETS FLOTTANTS du widget Liquide absents de la SD (g_liqSprDlMask : bit i = kLiquidSprFiles[i]) : OTA_ASSET_BASE liq/<fichier> (manifeste : wspr_<fichier>_size / _sha256). Jamais d'ecrasement.
+  for (unsigned i = 0; i < LIQ_SPR_COUNT; i++) {
+    if (!(g_liqSprDlMask & (1u << i))) continue;
+    tried++;
+    String err;
+    const String fn = kLiquidSprFiles[i];
+    if (otaFetchBootFile(client, plain, manifest, "wspr_" + fn, String(OTA_ASSET_BASE) + "liq/" + fn, "/widgets/liquid/" + fn, "", 0, err, true)) okCount++;
+    else { Serial.println("[OTA] sprite " + fn + " : " + err); if (!firstErr.length()) firstErr = err; }
   }
   // v8 -- PAQUET DE PAGES WEB (g_webPackDl) : /web/pack_<hash>.bin, publie dans OTA_ASSET_BASE web/<hash>/ (index.json = taille + sha256). Les anciens paquets de /web sont supprimes une fois le nouveau valide.
   if (g_webPackDl) {

@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v92
+# Version actuelle : v94
+#
+# v94 - 2026-11-09 - safe-modify - MODE 1 : SPRITES DES OBJETS FLOTTANTS du widget Liquide (firmware >= 4.18, branche dev/liquid-floaters) -- widget_assets_plan() lit les cles wspr_<nom>.spr_size / _sha256 du manifeste (nom [a-z0-9]+.spr, 12 o a 400 Ko) et copie widget_assets/liq/<nom>.spr vers widgets/liquid/<nom>.spr (taille + sha256 verifies, un sprite de taille differente est reecrit, un sprite identique ignore).
 #
 # v93 - 2026-11-08 - safe-modify - MODE 1 : RESSOURCES DU FIRMWARE >= 4.04 SUR LA SD (branche dev/assets-sd) -- fetch_update_manifest(), widget_assets_plan(), install_widget_assets() : les 12 fonds d'image des widgets (sd_card/widgets/quotes/bg/) et le PAQUET DE PAGES web du firmware publie (sd_card/web/pack_<hash>.bin) sont copies dans le dossier SD prepare (taille + sha256 du manifeste verifies, ecriture .part puis remplacement ; un fond deja present n'est jamais ecrase ; un ancien paquet est supprime). Echec ou hors ligne : simple avertissement, le DMD telecharge lui-meme ces fichiers au demarrage (Wi-Fi + SD).
 # v92 - 2026-11-07 - safe-modify - QUIZ (QCM) : quiz_truncated_answers() / _tt_width() -- une reponse tient sur 1 ligne (<= zw-2 px) ou 2 lignes (la derniere : 8 px de moins pour le chiffre du decompte), zw = 128 / nombre de choix ; au-dela le DMD la COUPE ; sanitize_community_theme() retire aussi les lignes dont une reponse serait coupee (meme verdict que le bot Discord, ttfit.py, verifie sur 450 lignes reelles). Mise en page du QCM : firmware 4.03 (ESP32) / demon Pi 3.79.
@@ -5420,6 +5422,16 @@ def widget_assets_plan(man) -> list:
         if "/" in f or "\\" in f or f.startswith(".") or not isinstance(size, int) or size < 1 or not re.fullmatch(r"[0-9a-f]{64}", sha):
             continue
         plan.append({"rel": "widgets/quotes/bg/" + f, "url": "bg/" + f, "size": size, "sha256": sha, "kind": "bg"})
+    for k in sorted(man):   # v94 : sprites des objets flottants du widget Liquide (firmware >= 4.18) : wspr_<nom>.spr_size / _sha256 -> widgets/liquid/<nom>.spr
+        m = re.fullmatch(r"wspr_(.+)_sha256", k)
+        if not m:
+            continue
+        f = m.group(1)
+        size = man.get("wspr_%s_size" % f)
+        sha = str(man[k]).lower()
+        if not re.fullmatch(r"[a-z0-9]+\.spr", f) or not isinstance(size, int) or size < 12 or size > 400000 or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            continue
+        plan.append({"rel": "widgets/liquid/" + f, "url": "liq/" + f, "size": size, "sha256": sha, "kind": "liq"})
     h = str(man.get("webpack_hash", ""))
     psha = str(man.get("webpack_sha256", "")).lower()
     psize = man.get("webpack_size")

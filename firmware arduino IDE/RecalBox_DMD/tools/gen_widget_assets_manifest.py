@@ -19,6 +19,20 @@ for f in files:
     shutil.copyfile(os.path.join(SRC, f), os.path.join(out, "bg", f))
     d = open(os.path.join(SRC, f), "rb").read()
     keys["wbg_%s_size" % f] = len(d); keys["wbg_%s_sha256" % f] = hashlib.sha256(d).hexdigest()
+# v3 (2026-11-09) : SPRITES des objets flottants du widget Liquide : sd_card/widgets/liquid/*.spr -> <sortie>/liq/ ; cles "wspr_<fichier>_size" / "wspr_<fichier>_sha256" (otaFetchBootFile(..., asset=true)) ;
+# la liste doit etre egale a kLiquidSprFiles[] de RecalBox_DMD.ino (verifiee).
+SRC_LIQ = os.path.join(HERE, "..", "sd_card", "widgets", "liquid")
+ino_txt = open(INO, encoding="utf-8", errors="replace").read()
+ml = re.search(r"kLiquidSprFiles\[\]\s*=\s*\{([^}]*)\}", ino_txt)
+fw_liq = re.findall(r'"([^"]+)"', ml.group(1)) if ml else []
+liq_files = sorted(f for f in os.listdir(SRC_LIQ) if f.endswith(".spr")) if os.path.isdir(SRC_LIQ) else []
+assert sorted(fw_liq) == liq_files, "kLiquidSprFiles[] (firmware) != fichiers de sd_card/widgets/liquid : %s / %s" % (sorted(fw_liq), liq_files)
+os.makedirs(os.path.join(out, "liq"), exist_ok=True)
+for f in liq_files:
+    shutil.copyfile(os.path.join(SRC_LIQ, f), os.path.join(out, "liq", f))
+    d = open(os.path.join(SRC_LIQ, f), "rb").read()
+    assert 12 <= len(d) <= 400000, "sprite hors limites : " + f
+    keys["wspr_%s_size" % f] = len(d); keys["wspr_%s_sha256" % f] = hashlib.sha256(d).hexdigest()
 # paquet de pages (genere par gen_web_config_gz.py a chaque compilation)
 hdr = open(os.path.join(HERE, "..", "web_config_html_gz.h"), encoding="utf-8").read()
 mh = re.search(r'WEB_PACK_HASH "(\w+)"', hdr)
@@ -29,4 +43,4 @@ if mh:
     shutil.copyfile(os.path.join(pdir, "pack.bin"), os.path.join(out, "web", h, "pack.bin")); shutil.copyfile(os.path.join(pdir, "index.json"), os.path.join(out, "web", h, "index.json"))
     keys["webpack_hash"] = h; keys["webpack_size"] = len(pk); keys["webpack_sha256"] = hashlib.sha256(pk).hexdigest()
 open(os.path.join(out, "manifest_keys.json"), "w", encoding="utf-8", newline="\n").write(json.dumps(keys, indent=2) + "\n")
-print("ok :", len(files), "fichiers ->", out)
+print("ok :", len(files), "fonds +", len(liq_files), "sprites ->", out)
