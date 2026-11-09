@@ -138,6 +138,16 @@ def sd_fin(q, V, half_t, r=0.02):   # nageoire : polygone dans le plan (x, y) ex
     return np.minimum(np.maximum(d2, dz), 0.0) + np.hypot(np.maximum(d2, 0.0), np.maximum(dz, 0.0)) - r
 
 
+def sd_fin_h(q, V, y0, droop, half_t, r=0.02):
+    """nageoire HORIZONTALE (pectorale) : polygone dans le plan (x, |z|) extrude en y, symetrique de part et d'autre du corps, avec un DIEDRE NEGATIF (le bout est plus bas que la racine : droop). De face elle s'ouvre
+    comme une aile ; de profil c'est un fin triangle balaye sous le corps (retour utilisateur : « de face les pectorales sont bizarres, comme si elles etaient de profil » : l'ancien ellipsoide incline dans le plan vertical)."""
+    x, y, z = q[:, 0], q[:, 1], np.abs(q[:, 2])
+    d2 = sd_polygon_xy(x, z, V)
+    yy = y - y0 + droop * (z - V[0][1])
+    dy = np.abs(yy) - half_t
+    return np.minimum(np.maximum(d2, dy), 0.0) + np.hypot(np.maximum(d2, 0.0), np.maximum(dy, 0.0)) - r
+
+
 def shark_scene(q):
     """requin blanc (v2, retour utilisateur « on dirait une sardine ») : corps plus massif, grand aileron dorsal TRIANGULAIRE penche vers l'arriere, queue en CROISSANT a lobe superieur long, pectorales balayees,
     branchies et ligne de la machoire ; dos gris chaud brunatre, ventre creme (contraste avec l'eau cyan / bleue)."""
@@ -147,8 +157,8 @@ def shark_scene(q):
     ped = sd_ellipsoid(q, (-0.95, 0.02, 0.0), (0.42, 0.14, 0.15))
     fus = smin(smin(body, nose, 0.22), ped, 0.22)
     dfin = sd_fin(q, [(0.42, 0.20), (-0.06, 1.00), (-0.34, 0.22)], 0.045)                      # aileron dorsal : grand triangle penche vers l'arriere
-    pectL = sd_ellipsoid_rz(q, (0.38, -0.24, 0.46), (0.48, 0.06, 0.26), 30.0)
-    pectR = sd_ellipsoid_rz(q, (0.38, -0.24, -0.46), (0.48, 0.06, 0.26), 30.0)
+    pect = sd_fin_h(q, [(0.62, 0.22), (0.10, 0.22), (-0.14, 0.96)], -0.20, 0.38, 0.04)                 # pectorales : triangle balaye dans le plan horizontal, dièdre negatif (les deux cotes d'un coup)
+    pectL = pect; pectR = pect
     tail = sd_fin(q, [(-1.08, 0.13), (-1.86, 0.78), (-1.48, 0.0), (-1.70, -0.48), (-1.08, -0.11)], 0.04)   # queue en croissant : lobe superieur plus long
     eyes = np.minimum(sd_sphere(q, (0.92, 0.07, 0.19), 0.06), sd_sphere(q, (0.92, 0.07, -0.19), 0.06))
     ds = np.stack([fus, dfin, pectL, pectR, tail, eyes], axis=1)
