@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v151
+# Version actuelle : v152
+#
+# v152 - 2026-11-09 - safe-modify - ONGLETS PERSONNALISATION ET DIAGNOSTIC AGRANDIS : ils n'utilisent pas le cadre Progression, qui est retire (_set_wide_layout) ; le Notebook s'etire (+121 px) et une bande basse de 34 px garde le logo, le cafe et le Discord (poses en bas a droite). Le logo conserve sa position (_footer_logo_y0, mesuree quand la barre etait visible) et est recompose apres chaque bascule ; le pied de l'onglet Personnalisation laisse la place au logo (set_wide). Les autres onglets retrouvent le cadre Progression a l'identique ; si un traitement demarre, le retour force sur Logs le remet. Non publie.
 #
 # v151 - 2026-11-09 - safe-modify - FUSION de dev/custom-logos-pi dans dev/custom-logos (apres master 15093) : onglet PERSONNALISATION avec le Raspberry Pi dans la liste « Carte SD / Pi » + bouton « Envoyer au Pi (Wi-Fi) » (pi_logos.py, demon >= 3.75, images fixes). ESP32 : aucun envoi Wi-Fi (decision utilisateur). Les deux lignes marquees [dev/custom-logos-pi] (anciennement v144 / v145 de la branche Pi) sont conservees. CUSTOM_LOGOS_TAB reste False dans le depot. TOOLKIT_RELEASE_VERSION inchange (15093).
 # v150 - 2026-11-08 - safe-modify - BUILD 15093 (GUI v150 + outil v93) : Mode 1 copie sur la carte SD les fonds d'image des widgets et le paquet de pages web du firmware >= 4.05 (fonctions install_widget_assets / widget_assets_plan de l'outil, textes mode1_assets_* FR/EN/ES). Aucun autre changement d'interface. TOOLKIT_RELEASE_VERSION 14992 -> 15093.
@@ -3948,6 +3950,7 @@ class RetroBoxLEDGui:
         self._build_mode_area(self.tab_main)  # Mode 1 seulement
         self._build_mode_area_advanced(self.tab_advanced)  # Modes 2-7
         self._build_progress_frame(self.root)
+        self._build_footer_strip()
 
         self._poll_logs()
 
@@ -8521,7 +8524,11 @@ class RetroBoxLEDGui:
             x1 = w - _dpi_px(30)
             # le HAUT du logo est aligne sur le HAUT de la barre de progression (il ne depasse pas au-dessus)
             try:
-                y0 = self.progress.winfo_rooty() - self.root.winfo_rooty()
+                if getattr(self, "_wide_layout", False) and getattr(self, "_footer_logo_y0", None) is not None:
+                    y0 = self._footer_logo_y0          # cadre Progression retire : le logo garde sa place (mesuree quand la barre etait visible)
+                else:
+                    y0 = self.progress.winfo_rooty() - self.root.winfo_rooty()
+                    self._footer_logo_y0 = y0
             except Exception:
                 y0 = h - logo.height - _dpi_px(2)
             x0, y1 = x1 - logo.width, y0 + logo.height
@@ -9968,6 +9975,7 @@ class RetroBoxLEDGui:
         if getattr(self, "nb_top", None) is not None:
             pack_opts["before"] = self.nb_top
         frm.pack(**pack_opts)
+        self._progress_frm, self._progress_pack = frm, pack_opts      # v152 : retire / remis par _set_wide_layout (onglets Personnalisation et Diagnostic)
         # Fixe la largeur de la colonne texte (évite que les labels longs "poussent" la barre boutons)
         frm.grid_columnconfigure(0, minsize=420, weight=0)
         frm.grid_columnconfigure(1, weight=1)
@@ -15785,6 +15793,33 @@ class RetroBoxLEDGui:
     # traitement (texte de log + Pause/Reprise/Passe/Stop).
     _LOGS_TAB_INDEX = 4 if CUSTOM_LOGOS_TAB else 3   # Main, Playlist, [Personnalisation,] Avance, Logs
 
+    def _build_footer_strip(self) -> None:
+        """Bande basse (non posee tant qu'elle est inutile) qui remplace le cadre Progression sur les onglets Personnalisation et Diagnostic : le logo, le cafe et
+        le Discord y restent affiches (ils sont poses en bas a droite de la fenetre, voir _refresh_footer_logo)."""
+        self._footer_strip = tk.Frame(self.root, bg="#F3F3F3", height=_dpi_px(34))
+        self._wide_layout = False
+
+    def _set_wide_layout(self, wide: bool) -> None:
+        """v152 : Personnalisation et Diagnostic n'utilisent pas le cadre Progression : on le retire et l'onglet occupe sa place (le Notebook s'etire). Seule la
+        bande basse reste, pour le logo / cafe / Discord. Les autres onglets retrouvent le cadre Progression a l'identique."""
+        frm, strip = getattr(self, "_progress_frm", None), getattr(self, "_footer_strip", None)
+        if frm is None or strip is None or wide == self._wide_layout:
+            return
+        self._wide_layout = wide
+        if wide:
+            frm.pack_forget()
+            strip.pack(side="bottom", fill="x", padx=10, pady=(0, 6), before=self.nb_top)
+        else:
+            strip.pack_forget()
+            frm.pack(**self._progress_pack)
+        for tab in (getattr(self, "_custom_tab", None), getattr(self, "_diag_tab", None)):
+            if tab is not None and hasattr(tab, "set_wide"):
+                try:
+                    tab.set_wide(wide)
+                except Exception:   # noqa: BLE001
+                    pass
+        self.root.after(150, self._refresh_footer_logo)     # le logo est recompose sur ce qu'il y a maintenant dessous
+
     def _on_tab_changed(self, event=None) -> None:
         """Reslice l'image de fond quand l'onglet change,
         car les onglets non-visibles n'avaient pas leurs vraies dimensions."""
@@ -15802,6 +15837,13 @@ class RetroBoxLEDGui:
             if tab_idx != self._LOGS_TAB_INDEX:
                 self.nb_top.select(self._LOGS_TAB_INDEX)
                 return
+
+        try:
+            sel = self.nb_top.select()
+            wide_tabs = ((str(self.tab_custom),) if CUSTOM_LOGOS_TAB else ()) + (str(self.tab_diag),)
+            self._set_wide_layout(bool(sel) and str(sel) in wide_tabs)
+        except Exception:   # noqa: BLE001
+            pass
 
         from RecalBoxDMD_themes import _slice_widgets_later
 

@@ -444,6 +444,7 @@ class CustomLogosTab(_Base):
 
         foot = tk.Frame(p, bg=self.bg)
         foot.pack(fill="x", padx=10, pady=(3, 4))
+        self._foot = foot
         self.tools_btn = tk.Menubutton(foot, text=self.t("tools"), bg="#FFFFFF", fg="black", activebackground="#E6E6E6", activeforeground="black", bd=2, relief="solid", padx=8, pady=3)
         self.tools_btn.pack(side="left")
         self._i18n.append((self.tools_btn, "tools"))
@@ -461,6 +462,11 @@ class CustomLogosTab(_Base):
         self.source_lbl.pack(in_=foot, side="right")
         self._update_buttons()
         p.bind("<Map>", lambda e: self.apply_theme() if e.widget is p else None)
+
+    def set_wide(self, wide):
+        """Le cadre Progression est retire (onglet agrandi) : le logo, le cafe et le Discord occupent le coin bas-droit de la fenetre ; le pied de l'onglet
+        s'arrete avant eux (sinon le compteur de jeux a droite passerait dessous)."""
+        self._foot.pack_configure(padx=(10, 330 if wide else 10))
 
     def apply_theme(self):
         """Le theme du toolkit est applique APRES la construction de l'onglet (couleurs lues ici = theme par defaut) : le theme ne regle pas la couleur du carre
