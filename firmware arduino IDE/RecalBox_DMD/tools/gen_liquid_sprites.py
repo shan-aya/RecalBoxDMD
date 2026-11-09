@@ -155,8 +155,9 @@ def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0):
 
 
 # nom : (scene, matieres, lw, lh, cx, cy, ppu, draft%, sub%, yaw, securite de pas du lancer de rayons)
-SPRITES = {"duck": (duck_scene, DUCK_MATS, 14, 11, 0.065, 0.19, 5.6, 30, 25, 3, 1.0),
-           "benchy": (benchy_scene, BENCHY_MATS, 16, 11, 0.0, 0.48, 6.0, 22, 25, 8, 0.6)}
+# draft% = enfoncement dans l'EAU (le firmware le divise par la densite du liquide : Archimede) : canard 27 (= 30 % dans la cire, densite 0,9, comme valide), Benchy 29 (= 22 % dans le sirop, densite 1,3)
+SPRITES = {"duck": (duck_scene, DUCK_MATS, 14, 11, 0.065, 0.19, 5.6, 27, 25, 3, 1.0),
+           "benchy": (benchy_scene, BENCHY_MATS, 20, 14, 0.0, 0.48, 7.5, 29, 25, 8, 0.6)}   # Benchy agrandi de 25 % (16x11 -> 20x14) sur demande de l'utilisateur
 
 
 def build(name):
