@@ -1,3 +1,4 @@
+// v417 - 2026-11-09 - safe-modify - (1) WIDGET RECOMPENSES RECALBOX : un texte trop long fait un PING-PONG (aller, pause, retour) au lieu d'un defilement a sens unique ; duree de page = 40 + 2 x depassement + 60 images. (2) HORLOGES : suppression de la banniere du nom de theme (avant la 1re horloge et a chaque rotation) ; le nom reste dans le journal serie. FW_VERSION_NUM 416 -> 417. COMPILE, NON FLASHE.
 // v416 - 2026-11-08 - safe-modify - FUSION DE TEST (branche dev/assets-scores) : dev/assets-sd (v404-v405 : fonds d'image + pages web sur la SD, firmware 4.05) + dev/sports-widget (v404-v414 : widget Scores, horloges allegees 15 -> 9 themes, ecran « pas de donnees »). Les numeros v404-v405 des deux historiques ci-dessous designent des versions DIFFERENTES (une par branche). FW_VERSION_NUM 416 (v406 de dev/assets-sd : verification SHA-256 du paquet de pages).
 // v406 - 2026-11-08 - safe-modify - PAQUET DE PAGES : VERIFICATION SHA-256 AU DEMARRAGE (demande utilisateur apres « ces fichiers sont-ils proteges sur la SD ? » : la taille seule ne detecte pas une alteration de meme taille) : gen_web_config_gz.py emet WEB_PACK_SHA256 ; webPackOk(true) relit le paquet (~170 Ko, ~0,3 s) au demarrage et compare ; different -> retelechargement (meme session silencieuse, 2 essais/jour) ; le telechargement refuse un paquet publie dont le sha256 differe de celui du firmware (evite une boucle). Le service des pages ne verifie toujours que la taille. FW_VERSION_NUM 405 -> 406.
 // v405 - 2026-11-08 - safe-modify - FLASH LIBEREE, ETAPE 2 (branche dev/assets-sd) : les PAGES DE L'INTERFACE WEB (~160 Ko gzip : menu, playlist, basic, media, deco, reglages, horloge, diag, reseau, bouton, luminosite, evenements, citations, lieu, couleurs + cfg.js) ne sont plus embarquees ; tools/gen_web_config_gz.py les concatene (gzip) dans UN paquet `pack_<hash>.bin` (hash = contenu) servi depuis la SD (/web/) par sendWebPackEntry() (blocs de 1 Ko, memes garde-fous que sendGzipAsset) ; le firmware ne garde que la page du mode AP, cfg.css et l'annuaire (nom, decalage, longueur). Paquet absent -> telecharge dans le mode silencieux de la v404 depuis widget_assets/web/<hash>/ (index.json = taille + sha256) puis anciens paquets supprimes ; en attendant, page de secours (/webpack-retry relance). Le hash etant celui du contenu, un firmware ne sert jamais les pages d'une autre version. FW_VERSION_NUM 404 -> 405.
@@ -12096,7 +12097,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 416
+#define FW_VERSION_NUM 417
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -12889,39 +12890,8 @@ static bool showClock(int forceTheme)
   clockStartMs = millis();
   lastClockMs = clockStartMs;
 
-  // Afficher brievement le nom du theme
-  display->fillRect(0, 0, 128, 32, 0);
-  display->setTextSize(1);
-  display->setTextColor(display->color565(255,255,255));
-  int tx = (128 - strlen(clockThemeName(currentTheme)) * 6) / 2;
-  if (tx < 0) tx = 0;
-  display->setCursor(tx, 12);
-  display->print(clockThemeName(currentTheme));
-  {
-    unsigned long nameEnd = millis() + 800UL;
-    while (millis() < nameEnd) {
-      if (!previewMode && webServer && webServer->hasPendingClient()) { clockVisible = false; return true; }   // v349 : requete web en attente -> on cede la place (voir decoStop)
-      handleWebConfig();
-      yield();
-      // v179 -- voir commentaire complet en tete de fonction.
-      { unsigned long nowPollC=millis(); if(nowPollC-s_lastUdpPollInClockMs>=UDP_POLL_IN_CLOCK_MS && ESP.getFreeHeap()>=UDP_POLL_IN_WAIT_MIN_HEAP){s_lastUdpPollInClockMs=nowPollC;handleUdpCommand();} }
-      if (!previewMode && g_sdOpInProgress) { // v73 fix, voir plus haut
-        clockVisible = false;
-        return true;
-      }
-      if (previewMode && g_clockPreviewAbort) { // v75, voir webDmdResume()
-        g_clockPreviewAbort = false;
-        Serial.println("[CLOCK] preview interrupted by DMD resume");
-        clockVisible = false;
-        return true;
-      }
-      if (hasPendingMqttCommand()) {
-        clockVisible = false;
-        return true;
-      }
-      delay(1);
-    }
-  }
+  // v417 : plus de banniere du nom de theme avant/entre les horloges (demande utilisateur) ; le theme est seulement trace dans le journal serie
+  display->clearScreen();
   display->clearScreen();
 
   Serial.println("[CLOCK] Start retro theme=" + String(clockThemeName(currentTheme)) + " id=" + String(currentTheme));
@@ -12971,33 +12941,7 @@ static bool showClock(int forceTheme)
       int prevTheme = currentTheme;
       currentTheme = pickClockTheme(prevTheme);   // v262 -- tirage limite aux themes coches
       themeStartMs = millis();
-
-      // Afficher le nouveau nom
-      display->fillRect(0, 0, 128, 32, 0);
-      display->setTextSize(1);
-      display->setTextColor(display->color565(255,255,255));
-      int tx2 = (128 - strlen(clockThemeName(currentTheme)) * 6) / 2;
-      if (tx2 < 0) tx2 = 0;
-      display->setCursor(tx2, 12);
-      display->print(clockThemeName(currentTheme));
-      {
-        unsigned long nameEnd = millis() + 800UL;
-        while (millis() < nameEnd) {
-          yield();
-          // v179 -- voir commentaire complet en tete de fonction (3e sous-boucle, oubliee au 1er passage).
-          { unsigned long nowPollC=millis(); if(nowPollC-s_lastUdpPollInClockMs>=UDP_POLL_IN_CLOCK_MS && ESP.getFreeHeap()>=UDP_POLL_IN_WAIT_MIN_HEAP){s_lastUdpPollInClockMs=nowPollC;handleUdpCommand();} }
-          if (!previewMode && g_sdOpInProgress) { // v73 fix, voir plus haut
-            clockVisible = false;
-            return true;
-          }
-          if (hasPendingMqttCommand()) {
-            clockVisible = false;
-            return true;
-          }
-          delay(1);
-        }
-      }
-      display->clearScreen();
+      display->clearScreen();   // v417 : plus de banniere du nom, on efface seulement l'ancien theme
     }
 
     int h, m, s;
@@ -15720,12 +15664,19 @@ static void skyRbwChFg(Adafruit_GFX &g, int f, void *ctx)
 }
 // v324 -- recompenses : chaque page dure au moins 8 s (2 s de pause, defilement du texte trop long a 25 px/s, 3 s de pause finale) au lieu de 3 s ; la duree du widget couvre toutes les pages
 static int rbwRwOver(int i) { const int a = (int)strlen(g_rbw.rn[i]) * 6 - 93, c = (int)strlen(g_rbw.rc[i]) * 6 - 93; const int o = a > c ? a : c; return o > 0 ? o : 0; }
-static int rbwRwPageFrames(int i) { const int pf = 40 + rbwRwOver(i) + 60; return pf < 160 ? 160 : pf; }   // v329 : defilement 1 px / image (50 px/s) au lieu de 25 px/s
+static int rbwRwPageFrames(int i) { const int ov = rbwRwOver(i); const int pf = ov > 0 ? 40 + 2 * ov + 20 + 40 : 160; return pf < 160 ? 160 : pf; }   // v417 : aller-retour (ping-pong) = 2 x depassement   // v329 : defilement 1 px / image (50 px/s) au lieu de 25 px/s
 static int rbwRwTotalFrames() { int t = 0; for (int i = 0; i < g_rbw.nRw; i++) t += rbwRwPageFrames(i); return t < 1 ? 1 : t; }
 static void rbwFitLocal(Adafruit_GFX &g, int x0, int x1, int fl, int y, uint16_t col, const char *t)
 {
   const int over = (int)strlen(t) * 6 - (x1 - x0); int off = 0;
-  if (over > 0) { off = fl - 40; if (off < 0) off = 0; if (off > over) off = over; }
+  if (over > 0) {   // v417 : PING-PONG (pause 40 images, aller, pause 20, retour, pause) au lieu d'un defilement a sens unique
+    const int t0 = fl - 40; const int pause = 20;
+    if (t0 <= 0) off = 0;
+    else if (t0 < over) off = t0;
+    else if (t0 < over + pause) off = over;
+    else if (t0 < 2 * over + pause) off = over - (t0 - over - pause);
+    else off = 0;
+  }
   skyTextWin(g, x0, x1, off, y, col, t);
 }
 static void skyRbwRwFg(Adafruit_GFX &g, int f, void *ctx)
