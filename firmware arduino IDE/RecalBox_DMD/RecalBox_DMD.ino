@@ -14400,8 +14400,9 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       }
       const float off = (0.5f - draftNow) * spr.lh;   // le centre du sprite est au-dessus de la ligne d'eau de (0,5 - immersion) x hauteur, le long de la normale
       ocx = cx + sinf(oAng) * off; ocy = cy - cosf(oAng) * off; { const float rotA = spr.roll ? 0.0f : oAng; sca = cosf(rotA); ssa = sinf(rotA); }   // un ballon ne s'incline pas avec la houle : son roulis est dans le CHOIX DE LA VUE (rendu 3D), pas dans une rotation de l'image
-      const float R = 0.5f * sqrtf((float)(spr.lw * spr.lw + spr.lh * spr.lh)) + 1.5f;
-      sbx0 = (int)floorf(ocx - R); sbx1 = (int)ceilf(ocx + R); sby0 = (int)floorf(ocy - R); sby1 = (int)ceilf(ocy + R);
+      { const float cA = fabsf(sca), sA = fabsf(ssa);   // RECTANGLE ENGLOBANT SERRE (rectangle du sprite tourne) au lieu du disque circonscrit : ~3 x moins de pixels a echantillonner pour un objet allonge (requin : cadence 23,6 images / s avant)
+        const float hx = 0.5f * (cA * spr.lw + sA * spr.lh) + 1.5f, hy = 0.5f * (sA * spr.lw + cA * spr.lh) + 1.5f;
+        sbx0 = (int)floorf(ocx - hx); sbx1 = (int)ceilf(ocx + hx); sby0 = (int)floorf(ocy - hy); sby1 = (int)ceilf(ocy + hy); }
     }
     // dessin complet : chaque pixel de l'ecran est converti dans le repere du bac (rotation inverse autour du pivot)
     for (int y = 0; y < H; y++) {
@@ -14445,10 +14446,10 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
           const float ox = (x + 0.5f) - ocx, oy = (y + 0.5f) - ocy;
           float t4[4]; lqSample(spr, spx0 + oFace * (ox * sca + oy * ssa) * sS, spy0 + (-ox * ssa + oy * sca) * sS, t4);
           if (t4[3] > 0.5f) {
-            const float fk = 1.0f - lcov * (1.0f - subF), aa = (t4[3] / 255.0f) * fk;
+            const float fk = (1.0f - lcov * (1.0f - subF)) * covIn, aa = (t4[3] / 255.0f) * fk;   // x covIn : le sprite est ROGNE a l'interieur du bac (parois, sol : retour utilisateur « le requin sort du cadre physique du bac »)
             rr = rr * (1.0f - aa) + t4[0] * fk; gg = gg * (1.0f - aa) + t4[1] * fk; bb = bb * (1.0f - aa) + t4[2] * fk;
             if (spr.wet && lcov < 0.999f && v < oWetTop && v > hsl - 0.5f && LQ_ADH[ti] > 0.0f) {   // FILM de liquide au-dessus de la surface : teinte du liquide, plus dense en bas qu'en haut du film
-              const float tf = (v - hsl) / fmaxf(oWetTop - hsl, 0.5f), wa = LQ_ADH[ti] * (1.0f - 0.55f * (tf < 0.0f ? 0.0f : (tf > 1.0f ? 1.0f : tf))) * (t4[3] / 255.0f) * (1.0f - lcov);
+              const float tf = (v - hsl) / fmaxf(oWetTop - hsl, 0.5f), wa = LQ_ADH[ti] * (1.0f - 0.55f * (tf < 0.0f ? 0.0f : (tf > 1.0f ? 1.0f : tf))) * (t4[3] / 255.0f) * (1.0f - lcov) * covIn;
               rr = rr * (1.0f - wa) + oc[0] * wa; gg = gg * (1.0f - wa) + oc[1] * wa; bb = bb * (1.0f - wa) + oc[2] * wa;
             }
           }

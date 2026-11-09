@@ -115,28 +115,56 @@ BENCHY_MATS = [((205, 32, 32), 0.45), ((238, 238, 238), 0.50), ((20, 20, 20), 0.
 
 
 # ---------------------------------------------------------------- requin (il NAGE seul, quasi toujours sous la surface : aileron + bout de queue dehors, corps vu par transparence)
+def sd_polygon_xy(px, py, V):   # distance signee a un polygone 2D (formule d'I. Quilez), vectorisee
+    n = len(V)
+    d = (px - V[0][0]) ** 2 + (py - V[0][1]) ** 2
+    s = np.ones_like(px)
+    j = n - 1
+    for i in range(n):
+        ex, ey = V[j][0] - V[i][0], V[j][1] - V[i][1]
+        wx, wy = px - V[i][0], py - V[i][1]
+        t = np.clip((wx * ex + wy * ey) / (ex * ex + ey * ey), 0.0, 1.0)
+        bx, by = wx - ex * t, wy - ey * t
+        d = np.minimum(d, bx * bx + by * by)
+        c1 = py >= V[i][1]; c2 = py < V[j][1]; c3 = ex * wy > ey * wx
+        s = np.where((c1 & c2 & c3) | (~c1 & ~c2 & ~c3), -s, s)
+        j = i
+    return s * np.sqrt(d)
+
+
+def sd_fin(q, V, half_t, r=0.02):   # nageoire : polygone dans le plan (x, y) extrude en z, aretes arrondies
+    d2 = sd_polygon_xy(q[:, 0], q[:, 1], V)
+    dz = np.abs(q[:, 2]) - half_t
+    return np.minimum(np.maximum(d2, dz), 0.0) + np.hypot(np.maximum(d2, 0.0), np.maximum(dz, 0.0)) - r
+
+
 def shark_scene(q):
-    """requin blanc : fuselage effile a museau pointu, aileron dorsal incline vers l'arriere, nageoires pectorales, queue a grand lobe superieur ; dos bleu-gris, ventre clair."""
-    y = q[:, 1]
-    body = sd_ellipsoid(q, (0.0, 0.0, 0.0), (1.05, 0.30, 0.36))
-    nose = sd_ellipsoid(q, (1.08, -0.04, 0.0), (0.42, 0.14, 0.15))      # museau plus pointu
-    ped = sd_ellipsoid(q, (-1.05, 0.02, 0.0), (0.38, 0.13, 0.15))
-    fus = smin(smin(body, nose, 0.20), ped, 0.20)
-    dfin = sd_ellipsoid_rz(q, (0.10, 0.60, 0.0), (0.20, 0.50, 0.045), 24.0)   # aileron plus haut et plus penche vers l'arriere
-    pectL = sd_ellipsoid_rz(q, (0.42, -0.20, 0.42), (0.38, 0.055, 0.20), 25.0)
-    pectR = sd_ellipsoid_rz(q, (0.42, -0.20, -0.42), (0.38, 0.055, 0.20), 25.0)
-    tailU = sd_ellipsoid_rz(q, (-1.42, 0.28, 0.0), (0.40, 0.13, 0.035), -55.0)
-    tailL = sd_ellipsoid_rz(q, (-1.35, -0.20, 0.0), (0.28, 0.10, 0.035), 45.0)
-    eyes = np.minimum(sd_sphere(q, (0.88, 0.06, 0.17), 0.05), sd_sphere(q, (0.88, 0.06, -0.17), 0.05))
-    ds = np.stack([fus, dfin, pectL, pectR, tailU, tailL, eyes], axis=1)
+    """requin blanc (v2, retour utilisateur « on dirait une sardine ») : corps plus massif, grand aileron dorsal TRIANGULAIRE penche vers l'arriere, queue en CROISSANT a lobe superieur long, pectorales balayees,
+    branchies et ligne de la machoire ; dos gris chaud brunatre, ventre creme (contraste avec l'eau cyan / bleue)."""
+    x, y, z = q[:, 0], q[:, 1], q[:, 2]
+    body = sd_ellipsoid(q, (0.10, 0.0, 0.0), (1.00, 0.34, 0.38))
+    nose = sd_ellipsoid(q, (1.02, -0.03, 0.0), (0.50, 0.19, 0.20))
+    ped = sd_ellipsoid(q, (-0.95, 0.02, 0.0), (0.42, 0.14, 0.15))
+    fus = smin(smin(body, nose, 0.22), ped, 0.22)
+    dfin = sd_fin(q, [(0.42, 0.20), (-0.06, 1.00), (-0.34, 0.22)], 0.045)                      # aileron dorsal : grand triangle penche vers l'arriere
+    pectL = sd_ellipsoid_rz(q, (0.38, -0.24, 0.46), (0.48, 0.06, 0.26), 30.0)
+    pectR = sd_ellipsoid_rz(q, (0.38, -0.24, -0.46), (0.48, 0.06, 0.26), 30.0)
+    tail = sd_fin(q, [(-1.08, 0.13), (-1.86, 0.78), (-1.48, 0.0), (-1.70, -0.48), (-1.08, -0.11)], 0.04)   # queue en croissant : lobe superieur plus long
+    eyes = np.minimum(sd_sphere(q, (0.92, 0.07, 0.19), 0.06), sd_sphere(q, (0.92, 0.07, -0.19), 0.06))
+    ds = np.stack([fus, dfin, pectL, pectR, tail, eyes], axis=1)
     arg = ds.argmin(axis=1)
-    fus_idx = np.where(y > 0.03, 0, 1)                                 # dos / ventre (contre-ombrage) : le ventre clair remonte un peu sur le flanc
-    lut = np.array([2, 2, 2, 2, 2, 3])                                 # ailerons, queue : gris plus fonce ; yeux : noirs
-    idx = np.where(arg == 0, fus_idx, lut[np.clip(arg - 1, 0, 5)])
+    fus_idx = np.where(y > 0.03, 0, 1)                                                          # dos / ventre (contre-ombrage)
+    gill = np.zeros(len(x), bool)
+    for xi in (0.50, 0.58, 0.66):
+        gill |= (np.abs(x - xi) < 0.011) & (np.abs(y) < 0.18) & (np.abs(z) > 0.18)             # 3 fentes branchiales sur le flanc
+    mouth = (x > 0.74) & (np.abs(y + 0.095) < 0.014) & (np.abs(z) > 0.05)                      # ligne de la machoire
+    fus_idx = np.where(gill | mouth, 4, fus_idx)
+    lut = np.array([2, 2, 2, 2, 3])                                                             # aileron, pectorales, queue : gris des nageoires ; yeux : noirs
+    idx = np.where(arg == 0, fus_idx, lut[np.clip(arg - 1, 0, 4)])
     return ds.min(axis=1), idx
 
 
-SHARK_MATS = [((104, 120, 144), 0.40), ((226, 233, 241), 0.40), ((80, 94, 118), 0.30), ((14, 14, 18), 0.80)]
+SHARK_MATS = [((106, 100, 98), 0.25), ((240, 236, 226), 0.30), ((122, 118, 120), 0.30), ((10, 10, 12), 0.80), ((52, 48, 50), 0.15)]   # dos gris chaud, ventre creme, nageoires (plus claires : visibles sur le fond noir), yeux, details sombres
 
 
 # ---------------------------------------------------------------- ballon de plage (il ROULE : une seule vue, le firmware la fait tourner ; drapeau « roule » dans l'en-tete)
@@ -251,7 +279,7 @@ SPRITES = {"duck": (duck_scene, DUCK_MATS, 18, 13, 0.02, 0.20, 6.6, 27, 25, 3, 1
            # ballon de plage : tres leger (gonflable) : 20 % d'enfoncement dans l'eau (14 % dans le miel) ; UNE vue, il roule
            "beach": (beach_scene, BEACH_MATS, 16, 16, 0.0, 0.0, 7.2, 20, 25, 3, 1.0, 60, 35, ROLL, 3),
            # REQUIN : il NAGE seul (drapeau bit 2, vitesse dans l'octet 15), sous la surface la plupart du temps : draft 72 % (aileron + bout de queue dehors), ombre du corps visible a 55 % ; pas d'Archimede (il regle sa profondeur)
-           "shark": (shark_scene, SHARK_MATS, 32, 14, -0.2, 0.225, 9.2, 72, 55, 3, 0.6, 15, 20, FULL, 4),
+           "shark": (shark_scene, SHARK_MATS, 36, 16, -0.19, 0.26, 10.0, 70, 70, 3, 0.6, 15, 20, FULL, 4),   # v2 : 36x16, ombre du corps a 70 % (se voyait trop peu dans l'eau)
            # Poke Ball : meme taille ; plus enfoncee (36 % dans l'eau, ~14 % dans le mercure : retour utilisateur « elle ne s'enfonce pas du tout, ca fait bizarre »)
            "poke": (poke_scene, POKE_MATS, 16, 16, 0.0, 0.0, 7.2, 36, 25, 3, 1.0, 40, 35, ROLL, 3)}
 # RONDEUR : les objets qui roulent ont 24 VUES de roulis (0 a 345 degres par pas de 15) a ECLAIRAGE FIXE : le motif tourne en volume, l'ombrage et le reflet restent en place (retour utilisateur : « une animation 3D
