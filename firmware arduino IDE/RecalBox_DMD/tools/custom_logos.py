@@ -697,8 +697,26 @@ def _count_images(system_dir) -> int:
     return _images_info(system_dir)[0]
 
 
-def _snap_games(games: list) -> list:
-    return [dict({"r": g["rom"], "n": g["name"]}, **({"h": 1} if g["hidden"] else {})) for g in games]
+def _snap_games(games: list, cards=None) -> list:
+    """Jeux d'un instantane : {r: rom, n: nom, h: 1 si cache, c: 1 si le visuel ecrit au scrape est une CARTE TEXTE (nom de fichier dans `cards`, en minuscules)}."""
+    cards = cards or ()
+    out = []
+    for g in games:
+        stem = (g.get("stem") or stem_for_rom(g["rom"])).lower()
+        d = {"r": g["rom"], "n": g["name"]}
+        if g["hidden"]:
+            d["h"] = 1
+        if stem in cards or _safe_stem(stem) in cards:
+            d["c"] = 1
+        out.append(d)
+    return out
+
+
+def _safe_stem(stem: str) -> str:
+    try:
+        return _tool().sanitize_filename(stem).lower()
+    except Exception:   # noqa: BLE001
+        return stem.lower()
 
 
 def snapshot_missing_systems(sd_root, sd_systems, roms_map: dict, snap: dict) -> list:
@@ -731,7 +749,7 @@ def convert_snapshot(sd_root, roms_map: dict, systems: list, log=print) -> list:
     return added
 
 
-def write_snapshot(work_dir, roms_root, systems=None, log=print) -> int:
+def write_snapshot(work_dir, roms_root, systems=None, log=print, cards=None) -> int:
     """Fin du Mode 1 : note, dans le dossier de travail, la liste des jeux de chaque systeme traite (gamelist.xml lu a l'instant du scrape) et le nombre
     d'images produites. systems : dossiers de ROMs traites (None = tous ceux qui ont un gamelist.xml). Renvoie le nombre de systemes notes."""
     work, roms = Path(work_dir), Path(roms_root)
@@ -740,6 +758,7 @@ def write_snapshot(work_dir, roms_root, systems=None, log=print) -> int:
     snap = load_snapshot(stage)
     now = datetime.now().isoformat(timespec="seconds")
     done = 0
+    made = getattr(_tool(), "CARDS_MADE", {}) if cards is None else cards      # cartes texte ecrites par ce Mode 1 (voir CARDS_MADE de l'outil)
     for d in dirs:
         d = Path(d)
         if not _SYSTEM_RE.match(d.name) or d.name.lower() == "_defaults":
@@ -750,7 +769,8 @@ def write_snapshot(work_dir, roms_root, systems=None, log=print) -> int:
             log(f"[Instantane] {d.name} : gamelist.xml illisible ({e}), non note")
             continue
         snap["systems"][d.name] = {"date": now, "images": _count_images(work / "systems" / d.name),
-                                   "games": _snap_games(games)}
+                                   "games": _snap_games(games, made.get(d.name))}
+        made.pop(d.name, None)       # consomme : un Mode 1 suivant repart de zero
         done += 1
     if done:
         save_snapshot(stage, snap)
@@ -788,7 +808,33 @@ def games_from_snapshot(snap: dict, system: str):
         if not stem or stem.lower() in seen:
             continue
         seen.add(stem.lower())
-        out.append({"rom": rom, "stem": stem, "name": str(g.get("n") or re.sub(r"\.[^.]*$", "", rom)), "hidden": bool(g.get("h"))})
+        out.append({"rom": rom, "stem": stem, "name": str(g.get("n") or re.sub(r"\.[^.]*$", "", rom)), "hidden": bool(g.get("h")), "card": bool(g.get("c"))})
+    return out
+
+
+def rb_logos(xml_path, tag: str = "logo") -> dict:
+    """Logos que la RECALBOX possede AUJOURD'HUI : {stem en minuscules: Path du fichier}, d'apres la balise `tag` du profil Recalbox (« logo », « thumbnail » ou
+    « image », comme le Mode 1) du gamelist.xml, fichier existant seulement. Sert a signaler un jeu dont la SD affiche une carte texte (ou rien) alors que la
+    Recalbox a maintenant son logo : le remplacant est alors tout trouve. La liste des jeux, elle, reste celle de l'EXISTANT (instantane de la SD) : un jeu
+    absent de la SD veut dire un nouveau systeme, donc un nouveau Mode 1 / 3, pas un remplacement ici."""
+    from urllib.parse import unquote
+
+    out = {}
+    base = Path(xml_path).parent
+    tool = _tool()
+    for g in tool.parse_gamelist(Path(xml_path)):
+        p, img = g.find("path"), g.find(tag)
+        if p is None or img is None or not (p.text or "").strip() or not (img.text or "").strip():
+            continue
+        stem = stem_for_rom(rom_basename(unquote(p.text.strip())))
+        if not stem or stem.lower() in out:
+            continue
+        try:
+            src = tool.resolve_image_path(base, unquote(img.text.strip()))
+            if Path(src).is_file():
+                out[stem.lower()] = Path(src)
+        except Exception:   # noqa: BLE001
+            continue
     return out
 
 
@@ -814,7 +860,7 @@ def compare_games(old: list, new: list):
     return sorted(b - a), sorted(a - b)
 
 
-def system_rows(sd_root, system: str, games: list, store: dict) -> list:
+def system_rows(sd_root, system: str, games: list, store: dict, rb_logos: dict = None) -> list:
     """Lignes de la liste : etat custom (dans le store) / missing (aucun visuel) / anim (seulement une animation) / ok. « dark » est ajoute apres coup
     par scan_dark() (lire 8 Ko par jeu est trop lent pour la 1re apparition de la liste). Non-jeux (ZZZ…) et jeux caches exclus."""
     non_game = _non_game_fn()
@@ -830,10 +876,18 @@ def system_rows(sd_root, system: str, games: list, store: dict) -> list:
         if key.lower() in custom:
             state = "custom"
         elif hit is None:
-            state = "missing"
+            state = "missing"                                  # connu du scrape mais aucun visuel sur la SD
+        elif hit[1] == "anim":
+            state = "anim"
         else:
-            state = "anim" if hit[1] == "anim" else "ok"
-        rows.append({"key": key, "system": system, "rom": g["rom"], "stem": stem, "name": g["name"], "state": state, "path": hit[0] if hit else None})
+            state = "card" if g.get("card") else "ok"         # card = carte texte ecrite par le Mode 1 (drapeau « c » de l'instantane)
+        rb = None
+        if state in ("card", "missing") and rb_logos:
+            rb = rb_logos.get(stem.lower())
+            if rb is not None:
+                state = "avail"                                # la Recalbox a maintenant un logo pour ce jeu : remplacant tout trouve
+        rows.append({"key": key, "system": system, "rom": g["rom"], "stem": stem, "name": g["name"], "state": state, "path": hit[0] if hit else None,
+                     "rb_logo": str(rb) if rb is not None else None, "was_card": bool(g.get("card")) and hit is not None})
     rows.sort(key=lambda r: r["name"].lower())
     return rows
 
@@ -844,6 +898,16 @@ def read_logo_image(path):
         with open(path, "rb") as f:
             return raw565_to_image(f.read(RAW_SIZE))
     except (OSError, ValueError):
+        return None
+
+
+def preview_logo(path, mode: str = "pixel", bg=(0, 0, 0)):
+    """Image 128x32 RGB que donnerait le fichier `path` une fois convertie comme un logo (1re image d'un GIF), ou None s'il est illisible. Pour les apercus
+    (revue des logos que la Recalbox possede) : rien n'est ecrit."""
+    try:
+        with _tool()._open_image_tolerant(Path(path)) as im:
+            return render(im.convert("RGBA"), mode, tuple(bg))
+    except Exception:   # noqa: BLE001
         return None
 
 

@@ -551,6 +551,43 @@ class CustomLogosTest(unittest.TestCase):
         store, _item = self._store_with(rom="stranger.zip")
         self.assertEqual(cl.snapshot_extras(self.sd, "mame", old, store), [])    # une perso n'est pas « hors liste »
 
+    def test_snapshot_card_flag_and_states_card_new_missing(self):
+        """Refonte 2026-11-09 : la carte texte est un .raw565 comme un autre sur la SD ; seul le drapeau « c » de l'instantane la distingue d'un logo. L'existant
+        (scrape) fait la liste ; la Recalbox signale seulement les logos qu'elle possede (« avail »)."""
+        roms = self._roms({"mame": [("pacman.zip", "Pac-Man", False), ("galaga.zip", "Galaga", False), ("dig.zip", "Dig Dug", False)]})
+        work = self._work(["mame"])
+        cards = {"mame": {"pacman"}}
+        cl.write_snapshot(work, roms, None, log=lambda *_: None, cards=cards)
+        self.assertEqual(cards, {}, "le registre des cartes est consomme par le systeme note")
+        cl.merge_snapshot_to_drive(work, self.sd, log=lambda *_: None)
+        snap = cl.load_snapshot(cl.snapshot_path(self.sd))
+        games = {g["stem"]: g for g in cl.games_from_snapshot(snap, "mame")}
+        self.assertTrue(games["pacman"]["card"])
+        self.assertFalse(games["galaga"]["card"])
+        for stem in ("pacman", "galaga"):                      # dig n'a aucun fichier sur la SD
+            p = cl.target_path(self.sd, f"mame/{stem}")
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"\0" * cl.RAW_SIZE)
+        # Refonte : la liste reste l'EXISTANT (scrape). La Recalbox n'apporte que ses LOGOS : pacman (carte) et dig (aucun fichier) deviennent « avail » si la
+        # Recalbox possede maintenant leur logo ; galaga a deja un vrai logo : inchange.
+        media = self.tmp / "roms" / "mame" / "media" / "wheels"
+        media.mkdir(parents=True)
+        for stem in ("pacman", "dig", "galaga"):
+            (media / f"{stem}.png").write_bytes(b"png")
+        body = "".join(f"<game><path>./{s}.zip</path><name>{s}</name><logo>./media/wheels/{s}.png</logo></game>" for s in ("pacman", "dig", "galaga"))
+        body += "<game><path>./nologo.zip</path><name>nologo</name></game><game><path>./gone.zip</path><name>gone</name><logo>./media/wheels/absent.png</logo></game>"
+        (self.tmp / "roms" / "mame" / "gamelist.xml").write_text(f"<?xml version='1.0'?><gameList>{body}</gameList>", encoding="utf-8")
+        rb = cl.rb_logos(self.tmp / "roms" / "mame" / "gamelist.xml", "logo")
+        self.assertEqual(sorted(rb), ["dig", "galaga", "pacman"], "seuls les logos dont le fichier existe comptent")
+        snap_games = cl.games_from_snapshot(snap, "mame")
+        states = {r["stem"]: r["state"] for r in cl.system_rows(self.sd, "mame", snap_games, cl.new_store(), rb)}
+        self.assertEqual(states, {"pacman": "avail", "galaga": "ok", "dig": "avail"})
+        # sans logo cote Recalbox : l'etat reste « card » / « missing »
+        states = {r["stem"]: r["state"] for r in cl.system_rows(self.sd, "mame", snap_games, cl.new_store(), {})}
+        self.assertEqual(states, {"pacman": "card", "galaga": "ok", "dig": "missing"})
+        rows = {r["stem"]: r for r in cl.system_rows(self.sd, "mame", snap_games, cl.new_store(), rb)}
+        self.assertTrue(rows["pacman"]["rb_logo"].endswith("pacman.png") and rows["pacman"]["was_card"])
+        self.assertIsNone(rows["galaga"]["rb_logo"])
     def test_roms_systems_accepts_root_or_single_system_folder(self):
         roms = self._roms({"3do": [("a.chd", "A", False)], "snes": [("z.sfc", "Z", False)]})
         (roms / "vide").mkdir()

@@ -2677,6 +2677,15 @@ def ask_extraction_config():
     return [("logo", "")]
 
 
+# Cartes texte ecrites pendant CE processus : {systeme: {noms de fichier sans extension, en minuscules}}. Lu puis vide par custom_logos.write_snapshot() : sur la
+# SD une carte est un .raw565 comme un autre, seul l'instantane (custom/games.json, drapeau « c ») permet a l'onglet Personnalisation de la distinguer d'un logo.
+CARDS_MADE: dict = {}
+
+
+def _note_card_made(system: str, stem: str) -> None:
+    CARDS_MADE.setdefault(system, set()).add(str(stem).lower())
+
+
 def extract_system(
     sys_dir,
     systems_out,
@@ -2744,6 +2753,7 @@ def extract_system(
                     skipped += 1
                     return True
                 _tc.make_text_card(gname or Path(raw_path).stem, dst)
+                _note_card_made(sys_name, dst.stem)
                 carded += 1
                 print(f"   {i:4d}/{total} 🪧 carte texte : {game_name}.png")
                 return True
@@ -9546,6 +9556,7 @@ def regenerate_text_cards(roms_root, selected_systems, profile_name, systems_out
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 _tc.make_text_card(gname or stem, tmp_png)
                 convert_png_to_raw565_only(tmp_png, dst_raw565=dst)
+                _note_card_made(sys_name, dst.stem)
                 stats["carded"] += 1
                 print(f"   {i:5d}/{len(todo)} 🪧 [{sys_name}] {dst.name}")
             except Exception as e:   # noqa: BLE001

@@ -12770,6 +12770,15 @@ class RetroBoxLEDGui:
             )
             toolkit._write_log(log_file, cfg.roms_root, grand)
 
+        # Liste des jeux telle que ce scrape l'a vue, pour l'onglet Personnalisation (comme le Mode 1). Rangee dans le dossier de travail : elle ne rejoint la SD
+        # que si ce dossier est ensuite converti en .raw565 (Mode 5) puis copie (Mode 6), seuls les systemes qui ont des images y etant retenus.
+        try:
+            import custom_logos
+            n_snap = custom_logos.write_snapshot(sd_dir, cfg.roms_root, selected_systems, log=print)
+            print(f"[GUI] Liste des jeux notee pour l'onglet Personnalisation : {n_snap} système(s)")
+        except Exception as e:   # noqa: BLE001
+            print(f"⚠ [GUI] Liste des jeux non notée ({e})")
+
         print("[GUI] DONE mode 3 (extract only)")
 
     def _pipeline_mode_18(self, toolkit, cfg: GuiConfig) -> None:
