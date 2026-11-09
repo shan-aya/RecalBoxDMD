@@ -5,6 +5,8 @@
 #   couleurs gui._theme_colors(). Logique (HTTP, serie, rapport, zip) dans RecalBoxDMD_diag.py. Une panne de ce module ne doit
 #   jamais empecher l'ouverture du toolkit. Le serveur du DMD est mono-connexion : UNE seule mesure a la fois ; elle s'arrete en
 #   quittant l'onglet (comme la page web qui s'arrete quand elle est masquee) et a la fermeture du toolkit.
+#
+# v2 - 2026-11-09 - safe-modify - LISIBILITE (profite de l'onglet agrandi, voir _set_wide_layout de la GUI v152) : trois CARTES a fond sombre fixe (signal en dBm, latence moyenne, perte de paquets) en gros caracteres colores selon le seuil ; details GROUPES en deux colonnes (reseau et liaison | sante du DMD) au lieu de 18 petites cellules ; DEUX courbes de la hauteur disponible (signal : zones bon / moyen / faible derriere la courbe, graduations adaptees a la hauteur, points, pastille de la valeur courante, dernier / min / moy / max, echelle du temps ; latence : zones, mesures perdues en rouge) ; historique sur fond sombre, deconnexions en rouge et reconnexions en vert ; adresse + boutons sur une ligne ; panneau Wi-Fi 11/20 et journal 9/20 ; barre du bas (rapport + materiel + aide) prioritaire. Aucune valeur ne depend de la longueur d'un texte : valeurs coupees en pixels (_cell_clip), tailles fixes. set_wide() reserve le coin du logo.
 from __future__ import annotations
 
 import queue
@@ -30,7 +32,9 @@ T = {
         "k_gaps": "Coupures UDP", "k_disc": "Reconnexions Wi-Fi", "k_last": "Dernière déconnexion", "k_heap": "Mémoire libre (min)",
         "k_up": "En marche depuis", "k_ping": "Ping PC → DMD", "k_http": "HTTP PC → DMD", "none": "aucune réponse", "never": "aucune",
         "ago": "il y a", "ev_c": "connecté au point d'accès", "ev_d": "déconnecté — ", "hist": "Historique Wi-Fi (récent en haut)",
-        "rssi": "Signal (dBm)", "latc": "Latence Recalbox (ms)",
+        "rssi": "Signal Wi-Fi (dBm)", "latc": "Latence DMD → Recalbox (ms)", "pingc": "PC → DMD : ping (vert) · HTTP (ambre) (ms)", "c_rssi": "Signal Wi-Fi", "c_lat": "Latence moyenne", "c_loss": "Perte de paquets",
+        "c_lat_sub": "min {mn} · max {mx} ms", "c_loss_sub": "{got}/{n} paquets reçus", "st_stats": "dernier {last} · min {mn} · moy {avg} · max {mx}", "nlast": "← {n} dernières mesures", "now": "maintenant",
+        "sec_net": "Réseau et liaison", "sec_health": "Santé du DMD", "lost": "perdu",
         "port": "Port :", "refresh": "Actualiser", "baud": "Débit :", "connect": "Connecter", "disconnect": "Déconnecter",
         "reset": "Redémarrer la carte", "clear": "Effacer", "hide": "Masquer les lignes contenant :", "hidden": "{n} ligne(s) masquée(s)",
         "noport": "Aucun port série (branchez l'ESP32 en USB).", "opened": "Connecté à {p} ({b} bauds) — la carte n'est PAS redémarrée.",
@@ -51,7 +55,9 @@ T = {
         "k_gaps": "UDP gaps", "k_disc": "Wi-Fi reconnections", "k_last": "Last disconnection", "k_heap": "Free memory (min)",
         "k_up": "Running for", "k_ping": "PC → DMD ping", "k_http": "PC → DMD HTTP", "none": "no answer", "never": "none",
         "ago": "ago", "ev_c": "connected to the access point", "ev_d": "disconnected — ", "hist": "Wi-Fi history (latest on top)",
-        "rssi": "Signal (dBm)", "latc": "Recalbox latency (ms)",
+        "rssi": "Wi-Fi signal (dBm)", "latc": "DMD → Recalbox latency (ms)", "pingc": "PC → DMD: ping (green) · HTTP (amber) (ms)", "c_rssi": "Wi-Fi signal", "c_lat": "Average latency", "c_loss": "Packet loss",
+        "c_lat_sub": "min {mn} · max {mx} ms", "c_loss_sub": "{got}/{n} packets received", "st_stats": "last {last} · min {mn} · avg {avg} · max {mx}", "nlast": "← last {n} readings", "now": "now",
+        "sec_net": "Network and link", "sec_health": "DMD health", "lost": "lost",
         "port": "Port:", "refresh": "Refresh", "baud": "Baud:", "connect": "Connect", "disconnect": "Disconnect",
         "reset": "Reboot the board", "clear": "Clear", "hide": "Hide lines containing:", "hidden": "{n} line(s) hidden",
         "noport": "No serial port (plug the ESP32 in by USB).", "opened": "Connected to {p} ({b} baud) — the board is NOT rebooted.",
@@ -67,12 +73,14 @@ T = {
         "start": "Iniciar medición", "stop": "Detener", "resume": "Reanudar DMD", "st_on": "Midiendo: el DMD muestra sus lecturas en el panel",
         "collecting": "Recopilando datos del informe (configuración del DMD, pings)…",
         "st_off": "Medición detenida", "noip": "Falta la dirección del DMD", "err": "Error de comunicación: {e}",
-        "k_rssi": "Señal", "k_q": "Calidad", "k_ssid": "Red", "k_ch": "Canal", "k_ap": "Punto de acceso", "k_ip": "IP DMD / puerta de enlace",
+        "k_rssi": "Señal", "k_q": "Calidad", "k_ssid": "Red", "k_ch": "Canal", "k_ap": "Punto de acceso", "k_ip": "IP DMD / pasarela",
         "k_rb": "Recalbox probada", "k_loss": "Pérdida", "k_lat": "Latencia mín/med/máx", "k_jit": "Jitter", "k_age": "Último paquete",
         "k_gaps": "Cortes UDP", "k_disc": "Reconexiones Wi-Fi", "k_last": "Última desconexión", "k_heap": "Memoria libre (mín)",
         "k_up": "En marcha desde", "k_ping": "Ping PC → DMD", "k_http": "HTTP PC → DMD", "none": "sin respuesta", "never": "ninguna",
         "ago": "hace", "ev_c": "conectado al punto de acceso", "ev_d": "desconectado — ", "hist": "Historial Wi-Fi (reciente arriba)",
-        "rssi": "Señal (dBm)", "latc": "Latencia Recalbox (ms)",
+        "rssi": "Señal Wi-Fi (dBm)", "latc": "Latencia DMD → Recalbox (ms)", "pingc": "PC → DMD: ping (verde) · HTTP (ámbar) (ms)", "c_rssi": "Señal Wi-Fi", "c_lat": "Latencia media", "c_loss": "Pérdida de paquetes",
+        "c_lat_sub": "mín {mn} · máx {mx} ms", "c_loss_sub": "{got}/{n} paquetes recibidos", "st_stats": "último {last} · mín {mn} · med {avg} · máx {mx}", "nlast": "← últimas {n} lecturas", "now": "ahora",
+        "sec_net": "Red y enlace", "sec_health": "Salud del DMD", "lost": "perdido",
         "port": "Puerto:", "refresh": "Actualizar", "baud": "Baudios:", "connect": "Conectar", "disconnect": "Desconectar",
         "reset": "Reiniciar la placa", "clear": "Borrar", "hide": "Ocultar líneas que contengan:", "hidden": "{n} línea(s) oculta(s)",
         "noport": "Ningún puerto serie (conecte el ESP32 por USB).", "opened": "Conectado a {p} ({b} baudios) — la placa NO se reinicia.",
@@ -87,6 +95,8 @@ _PAL_LIGHT = ("#1B8A3A", "#B7791F", "#C62828")
 _PAL_DARK = ("#4ADE80", "#FACC15", "#F87171")   # fonds sombres du theme : les verts / rouges clairs restent lisibles
 GOOD, WARN, BAD = _PAL_LIGHT
 MAX_WIDGET_LINES = 3000
+CARD_BG, CARD_EDGE, CARD_KEY, CARD_TXT = "#16213E", "#2A3558", "#9CA3AF", "#E5E7EB"      # cartes : fond sombre FIXE (comme les courbes) -> grandes valeurs lisibles sur tous les themes
+CARD_KEYS = ("k_rssi", "k_q", "k_lat", "_lat_sub", "k_loss", "_loss_sub")
 
 
 class DiagTab:
@@ -110,6 +120,7 @@ class DiagTab:
         self.cells: dict[str, tk.Label] = {}
         self._keylbls: list = []     # libelles de cle des mesures (gris clair du theme)
         self._plain: list = []       # autres libelles dont la couleur de texte suit le theme
+        self._fixed: list = []       # widgets a fond sombre FIXE (cartes de mesure) : ni le theme ni la palette clair / sombre n'y touchent
         self._i18n: list = []
         self._last_d: dict | None = None
         self._build()
@@ -118,6 +129,13 @@ class DiagTab:
         try:
             gui.nb_top.bind("<<NotebookTabChanged>>", self._on_tab_changed, add="+")
         except Exception:   # noqa: BLE001
+            pass
+
+    def set_wide(self, wide):
+        """Onglet agrandi (cadre Progression retire) : reserve en bas a droite la place du logo / cafe / Discord, pour que rien ne passe dessous."""
+        try:
+            self._logbox.pack_configure(pady=(2, 12 if wide else 6))
+        except tk.TclError:
             pass
 
     # ------------------------------------------------------------------ utilitaires
@@ -143,8 +161,9 @@ class DiagTab:
         return w
 
     def _button(self, parent, key, command, action=False, **kw):
+        padx = kw.pop("padx", 8)
         b = tk.Button(parent, text=self.t(key), command=command, bg=(self.bg_action if action else self.bg_btn),
-                      fg="#000000" if action else self.fg, bd=2, relief="solid", padx=8, pady=2, **kw)
+                      fg="#000000" if action else self.fg, bd=2, relief="solid", padx=padx, pady=2, **kw)
         self._i18n.append((b, key))
         return b
 
@@ -160,11 +179,13 @@ class DiagTab:
         tk.Label(p, text=self.t("intro"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="w",
                  wraplength=1040).pack(fill="x", padx=10, pady=(4, 2))
         self._i18n.append((p.winfo_children()[-1], "intro"))
+        bar = tk.Frame(p, bg=self.bg)           # packee AVANT les colonnes (side=bottom) : jamais rognee quand les colonnes demandent beaucoup de hauteur
+        bar.pack(side="bottom", fill="x", padx=10, pady=(3, 3))
         cols = tk.Frame(p, bg=self.bg)
         cols.pack(fill="both", expand=True, padx=10)
         cols._no_bg_slice = True        # fond uni : le theme decoupe l'image de fond dans chaque Frame (carres blancs derriere les libelles)
-        cols.columnconfigure(0, weight=1, uniform="c")
-        cols.columnconfigure(1, weight=1, uniform="c")
+        cols.columnconfigure(0, weight=11, uniform="c")      # v2 : 11 / 9 (le panneau Wi-Fi porte les valeurs et les trois courbes)
+        cols.columnconfigure(1, weight=9, uniform="c")
         cols.rowconfigure(0, weight=1)
         left = tk.LabelFrame(cols, text=self.t("wifi"), bg=self.bg, fg=self.fg, bd=2, relief="solid")
         right = tk.LabelFrame(cols, text=self.t("log"), bg=self.bg, fg=self.fg, bd=2, relief="solid")
@@ -173,17 +194,22 @@ class DiagTab:
         self._frames = (left, right)
         self._build_wifi(left)
         self._build_usb(right)
-        bar = tk.Frame(p, bg=self.bg)
-        bar.pack(fill="x", padx=10, pady=(3, 3))
         bar._no_bg_slice = True
-        self._button(bar, "rep_html", self.open_html).pack(side="left")
-        self._button(bar, "rep_btn", self.show_report).pack(side="left", padx=(6, 0))
-        self._button(bar, "copy", self.copy_report).pack(side="left", padx=6)
-        self._button(bar, "export", self.export, action=True).pack(side="left")
-        self.hw_lbl = tk.Label(bar, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8))
-        self.hw_lbl.pack(side="right")
+        row = tk.Frame(bar, bg=self.bg)
+        row.pack(fill="x")
+        row._no_bg_slice = True
+        self._button(row, "rep_html", self.open_html).pack(side="left")
+        self._button(row, "rep_btn", self.show_report).pack(side="left", padx=(6, 0))
+        self._button(row, "copy", self.copy_report).pack(side="left", padx=6)
+        self._button(row, "export", self.export, action=True).pack(side="left")
+        self.hw_lbl = tk.Label(row, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 9, "bold"))
+        self.hw_lbl.pack(side="left", padx=14)
+        self.help_lbl = tk.Label(bar, text=self.t("r_help"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="w", wraplength=820)
+        self.help_lbl.pack(fill="x", pady=(2, 0))
+        self._i18n.append((self.help_lbl, "r_help"))
 
     def _build_wifi(self, f):
+        # v2 : adresse + boutons sur UNE ligne (le haut du panneau ne mange plus la place des courbes)
         top = tk.Frame(f, bg=self.bg)
         top.pack(fill="x", padx=6, pady=(4, 2))
         self._label(top, "ip").pack(side="left")
@@ -193,41 +219,74 @@ class DiagTab:
             self.ip_var.set(str(prefs.get("dmd_ip") or ""))
         except Exception:   # noqa: BLE001
             pass
-        ttk.Entry(top, textvariable=self.ip_var, width=22).pack(side="left", padx=4)      # ligne 1 : l'adresse du DMD, seule
-        btns = tk.Frame(f, bg=self.bg)                                                    # ligne 2 : tous les boutons
-        btns.pack(fill="x", padx=6, pady=(0, 2))
-        self._button(btns, "find", self.find).pack(side="left")
-        self.btn_run = self._button(btns, "start", self.toggle, action=True)
-        self.btn_run.pack(side="left", padx=6)
-        self._button(btns, "resume", self.resume).pack(side="left")
-        self.status = tk.Label(f, text=self.t("st_off"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))   # ligne 3 : etat
+        ttk.Entry(top, textvariable=self.ip_var, width=14).pack(side="left", padx=3)
+        self._button(top, "find", self.find, padx=6).pack(side="left")
+        self.btn_run = self._button(top, "start", self.toggle, action=True, padx=6)
+        self.btn_run.pack(side="left", padx=4)
+        self._button(top, "resume", self.resume, padx=6).pack(side="left")
+        self.status = tk.Label(f, text=self.t("st_off"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9))   # ligne 2 : etat
         self.status.pack(fill="x", padx=6)
-        grid = tk.Frame(f, bg=self.bg)
-        grid.pack(fill="x", padx=6, pady=2)
-        keys = ["k_rssi", "k_q", "k_ssid", "k_ch", "k_ap", "k_ip", "k_rb", "k_loss", "k_lat", "k_jit", "k_age", "k_gaps", "k_disc",
-                "k_last", "k_heap", "k_up", "k_ping", "k_http"]
-        for i, k in enumerate(keys):
-            r, c = divmod(i, 3)
-            cell = tk.Frame(grid, bg=self.bg)
-            cell.grid(row=r, column=c, sticky="w", padx=(0, 8), pady=0)
-            kl = tk.Label(cell, text=self.t(k), bg=self.bg, fg="#666666", font=("TkDefaultFont", 7), anchor="w")
-            kl.pack(anchor="w")
-            self._i18n.append((kl, k))
-            self._keylbls.append(kl)
-            v = tk.Label(cell, text="-", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 9, "bold"), anchor="w")
-            v.pack(anchor="w")
-            self.cells[k] = v
-        for c in range(3):
-            grid.columnconfigure(c, weight=1, uniform="g")
-        self.cv_rssi = tk.Canvas(f, height=28, bg="#16213E", highlightthickness=0)
-        self.cv_rssi.pack(fill="x", padx=6, pady=(4, 0))
-        self.cv_lat = tk.Canvas(f, height=28, bg="#16213E", highlightthickness=0)
-        self.cv_lat.pack(fill="x", padx=6, pady=(2, 0))
-        self.hist_lbl = self._label(f, "hist", font=("TkDefaultFont", 7), anchor="w")
-        self.hist_lbl.pack(fill="x", padx=6, pady=(2, 0))
-        self.hist = tk.Listbox(f, height=2, bg="#FFFFFF", fg="#000000", font=("TkDefaultFont", 8), activestyle="none")
-        self.hist.pack(fill="x", padx=6, pady=(0, 3))
 
+        # trois CARTES pour ce qui compte d'un coup d'oeil (signal, latence, perte) : gros caracteres, colores selon le seuil
+        cards = tk.Frame(f, bg=self.bg)
+        cards.pack(fill="x", padx=6, pady=(4, 2))
+        for c in range(3):
+            cards.columnconfigure(c, weight=1, uniform="card")
+        for i, (title, main, sub) in enumerate((("c_rssi", "k_rssi", "k_q"), ("c_lat", "k_lat", "_lat_sub"), ("c_loss", "k_loss", "_loss_sub"))):
+            card = tk.Frame(cards, bg=CARD_BG, highlightthickness=1, highlightbackground=CARD_EDGE)
+            card.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 4, 0))
+            kl = tk.Label(card, text=self.t(title), bg=CARD_BG, fg=CARD_KEY, font=("TkDefaultFont", 8), anchor="w")
+            kl.pack(anchor="w", padx=6, pady=(2, 0))
+            self._i18n.append((kl, title))
+            v = tk.Label(card, text="-", bg=CARD_BG, fg=CARD_TXT, font=("TkDefaultFont", 18, "bold"), anchor="w")
+            v.pack(anchor="w", padx=6)
+            sb = tk.Label(card, text="", bg=CARD_BG, fg=CARD_TXT, font=("TkDefaultFont", 9, "bold"), anchor="w")
+            sb.pack(anchor="w", padx=6, pady=(0, 2))
+            self.cells[main], self.cells[sub] = v, sb
+            self._fixed.extend((card, kl, v, sb))
+            for w in (card, kl, v, sb):
+                w._no_bg_slice = True          # le theme decoupe son image de fond derriere chaque Frame / Label : pas ici (fond sombre uni)
+            kl._fixed_theme_colors, v._fixed_theme_colors, sb._fixed_theme_colors = (CARD_BG, CARD_KEY), (CARD_BG, CARD_TXT), (CARD_BG, CARD_TXT)      # et il ne repeint pas leurs couleurs (voir _walk_and_apply)
+
+        # details en DEUX groupes cote a cote : « reseau et liaison » | « sante du DMD »
+        det = tk.Frame(f, bg=self.bg)
+        det.pack(fill="x", padx=6, pady=(4, 0))
+        det.columnconfigure(0, weight=6, uniform="grp")       # 6 / 5 : le groupe « reseau et liaison » porte les valeurs les plus longues (IP / passerelle)
+        det.columnconfigure(1, weight=5, uniform="grp")
+        for col, (title, keys) in enumerate((("sec_net", ("k_ssid", "k_ch", "k_ap", "k_ip", "k_rb", "k_jit", "k_age")),
+                                            ("sec_health", ("k_gaps", "k_disc", "k_last", "k_heap", "k_up", "k_ping", "k_http")))):
+            grp = tk.Frame(det, bg=self.bg)
+            grp.grid(row=0, column=col, sticky="nw", padx=(0 if col == 0 else 6, 0))
+            h = tk.Label(grp, text=self.t(title), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 9, "bold"), anchor="w")
+            h.grid(row=0, column=0, columnspan=2, sticky="w")
+            self._i18n.append((h, title))
+            for r, k in enumerate(keys, start=1):
+                self._kv(grp, r, 0, k)
+
+        # historique (bas) puis courbes (tout le reste de la hauteur) : packes dans cet ordre pour que l'historique ne soit jamais rogne
+        self.hist = tk.Listbox(f, height=2, bg=CARD_BG, fg=CARD_TXT, font=("TkDefaultFont", 9), activestyle="none", highlightthickness=1, highlightbackground=CARD_EDGE,
+                               selectbackground=CARD_EDGE, selectforeground=CARD_TXT)      # fond sombre FIXE (comme cartes et courbes) : texte colore lisible sur tous les themes
+        self.hist._fixed_theme_colors = (CARD_BG, CARD_TXT)
+        self.hist.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
+        self.hist_lbl = self._label(f, "hist", font=("TkDefaultFont", 8), anchor="w")
+        self.hist_lbl.pack(side="bottom", fill="x", padx=6, pady=(2, 0))
+        charts = tk.Frame(f, bg=self.bg)
+        charts.pack(fill="both", expand=True, padx=6, pady=(5, 0))
+        charts._no_bg_slice = True
+        self.cv_rssi, self.cv_lat = (tk.Canvas(charts, height=70, bg="#16213E", highlightthickness=0) for _i in range(2))
+        for cv in (self.cv_rssi, self.cv_lat):
+            cv.pack(fill="both", expand=True, pady=(0, 3))
+            cv.bind("<Configure>", lambda e: self._charts_soon())
+
+    def _kv(self, parent, row, col, key):
+        """Une ligne « libelle : valeur » (libelle gris a gauche, valeur en gras a droite) ; la valeur reste dans self.cells[key]."""
+        kl = tk.Label(parent, text=self.t(key), bg=self.bg, fg="#666666", font=("TkDefaultFont", 8), anchor="w")
+        kl.grid(row=row, column=col, sticky="nw", pady=0)
+        self._i18n.append((kl, key))
+        self._keylbls.append(kl)
+        v = tk.Label(parent, text="-", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 9, "bold"), anchor="w")
+        v.grid(row=row, column=col + 1, sticky="nw", padx=(8, 0), pady=0)
+        self.cells[key] = v
     def _build_usb(self, f):
         self.src_var = tk.StringVar(value="usb")
         rs = tk.Frame(f, bg=self.bg)                                   # source du journal : cable USB, ou Wi-Fi (DMD sans cable)
@@ -251,12 +310,12 @@ class DiagTab:
         self.baud_fr.pack(side="left")
         self._label(self.baud_fr, "baud").pack(side="left")
         self.baud_var = tk.StringVar(value="115200")
-        ttk.Combobox(self.baud_fr, textvariable=self.baud_var, values=["9600", "74880", "115200", "230400", "460800", "921600"], width=8).pack(side="left", padx=4)
-        self.btn_conn = self._button(self.r2, "connect", self.toggle_serial, action=True)
-        self.btn_conn.pack(side="left", padx=4)
-        self.btn_reset = self._button(self.r2, "reset", self.reset_board)
+        ttk.Combobox(self.baud_fr, textvariable=self.baud_var, values=["9600", "74880", "115200", "230400", "460800", "921600"], width=7).pack(side="left", padx=3)
+        self.btn_conn = self._button(self.r2, "connect", self.toggle_serial, action=True, padx=5)      # v2 : boutons un peu plus serres (le journal est plus etroit, 9 / 20)
+        self.btn_conn.pack(side="left", padx=3)
+        self.btn_reset = self._button(self.r2, "reset", self.reset_board, padx=5)
         self.btn_reset.pack(side="left")
-        self._button(self.r2, "clear", self.clear_log).pack(side="left", padx=4)
+        self._button(self.r2, "clear", self.clear_log, padx=5).pack(side="left", padx=3)
         self.r3 = tk.Frame(f, bg=self.bg)
         self.r3.pack(fill="x", padx=6, pady=2)
         self._label(self.r3, "hide", font=("TkDefaultFont", 8)).pack(side="left")
@@ -268,6 +327,7 @@ class DiagTab:
         self.ser_status.pack(fill="x", padx=6)
         box = tk.Frame(f, bg=self.bg)
         box.pack(fill="both", expand=True, padx=6, pady=(2, 6))
+        self._logbox = box
         self.log = tk.Text(box, height=8, wrap="none", bg="#101418", fg="#D8DEE9", insertbackground="#D8DEE9",
                            font=("Consolas", 8), state="disabled")
         sb = ttk.Scrollbar(box, orient="vertical", command=self.log.yview)
@@ -356,7 +416,7 @@ class DiagTab:
             return
         m = {o.lower(): n for o, n in zip(old, new)}
         GOOD, WARN, BAD = new
-        for w in list(self.cells.values()) + [self.status, self.ser_status]:
+        for w in [c for k, c in self.cells.items() if k not in CARD_KEYS] + [self.status, self.ser_status]:
             try:
                 fg = str(w.cget("fg")).lower()
                 if fg in m:
@@ -379,6 +439,8 @@ class DiagTab:
 
         def walk(w):
             for ch in w.winfo_children():
+                if ch in self._fixed:
+                    continue                       # carte de mesure : fond sombre fixe
                 cls = ch.winfo_class()
                 try:
                     if cls in ("Frame", "Labelframe"):
@@ -396,8 +458,13 @@ class DiagTab:
                 walk(ch)
         walk(self.parent)
         for k, v in self.cells.items():
-            if str(v.cget("fg")).lower() not in (GOOD.lower(), WARN.lower(), BAD.lower()):
+            if k not in CARD_KEYS and str(v.cget("fg")).lower() not in (GOOD.lower(), WARN.lower(), BAD.lower()):
                 v.config(fg=self.fg)
+        if self._last_d is not None:        # le theme remet les cartes a la couleur de base : on redessine les mesures (couleurs de seuil)
+            try:
+                self._draw(self._last_d)
+            except Exception:   # noqa: BLE001
+                pass
 
     # ------------------------------------------------------------------ Wi-Fi
     def find(self):
@@ -478,7 +545,25 @@ class DiagTab:
             pass
 
     def _cell(self, k, text, color=None):
+        if k in CARD_KEYS:      # carte a fond sombre fixe : palette claire fixe, quel que soit le theme
+            color = {GOOD.lower(): _PAL_DARK[0], WARN.lower(): _PAL_DARK[1], BAD.lower(): _PAL_DARK[2]}.get(str(color).lower(), CARD_TXT)
+            self.cells[k].config(text=text, fg=color)
+            return
         self.cells[k].config(text=text, fg=color or self.fg)
+
+    def _cell_clip(self, k, text, max_px, color=None):
+        """Valeur coupee EN PIXELS avec « … » : la hauteur d'une ligne ne depend jamais du texte (un texte sur plusieurs lignes poussait les courbes). Le texte complet est dans l'historique."""
+        import tkinter.font as tkfont
+        lbl = self.cells[k]
+        try:
+            font = tkfont.Font(root=lbl, font=lbl.cget("font"))
+            if font.measure(text) > max_px:
+                while text and font.measure(text + "…") > max_px:
+                    text = text[:-1]
+                text += "…"
+        except tk.TclError:
+            pass
+        self._cell(k, text, color)
 
     def _draw(self, d):
         self._last_d = d
@@ -497,17 +582,21 @@ class DiagTab:
         self._cell("k_ip", f"{d.get('ip')} / {d.get('gw')}" if up else "-")
         self._cell("k_rb", d.get("rb") or "-")
         if not d.get("rb") or not d.get("n"):
-            for k in ("k_loss", "k_lat", "k_jit"):
-                self._cell(k, "-")
+            for k in ("k_loss", "k_lat", "k_jit", "_lat_sub", "_loss_sub"):
+                self._cell(k, "-" if k in ("k_loss", "k_lat", "k_jit") else "")
         else:
             loss = d.get("loss", 0)
-            self._cell("k_loss", f"{loss} % ({d.get('got')}/{d.get('n')})", GOOD if loss == 0 else WARN if loss <= 10 else BAD)
+            self._cell("k_loss", f"{loss} %", GOOD if loss == 0 else WARN if loss <= 10 else BAD)
+            self._cell("_loss_sub", self.t("c_loss_sub", got=d.get("got"), n=d.get("n")), GOOD if loss == 0 else WARN if loss <= 10 else BAD)
             if not d.get("got"):
-                self._cell("k_lat", self.t("none"), BAD)
+                self._cell("k_lat", "-", BAD)
+                self._cell("_lat_sub", self.t("none"), BAD)
                 self._cell("k_jit", "-")
             else:
                 a = d.get("avg", 0)
-                self._cell("k_lat", f"{d.get('min')} / {a} / {d.get('max')} ms", GOOD if a < 80 else WARN if a < 200 else BAD)
+                col = GOOD if a < 80 else WARN if a < 200 else BAD
+                self._cell("k_lat", f"{a} ms", col)
+                self._cell("_lat_sub", self.t("c_lat_sub", mn=d.get("min"), mx=d.get("max")), col)
                 j = d.get("jit", 0)
                 self._cell("k_jit", f"{j} ms", GOOD if j < 10 else WARN if j <= 40 else BAD)
         age = d.get("age", -1)
@@ -516,45 +605,96 @@ class DiagTab:
         disc = d.get("disc", 0)
         self._cell("k_disc", disc, GOOD if disc == 0 else WARN if disc < 3 else BAD)
         ups = d.get("up_s", 0)
-        self._cell("k_last", (f"{dg.reason_text(d.get('dr'), self.lang)} ({self.t('ago')} {dg.fmt_ago(ups - d.get('da', 0))})" if disc else self.t("never")))
+        self._cell_clip("k_last", (f"{self.t('ago')} {dg.fmt_ago(ups - d.get('da', 0))} : {dg.reason_text(d.get('dr'), self.lang)}" if disc else self.t("never")), 125)
         self._cell("k_heap", f"{round(d.get('heap', 0) / 1024)} Ko ({round(d.get('minheap', 0) / 1024)} Ko)")
         self._cell("k_up", f"{ups // 3600} h {ups % 3600 // 60} min" if ups >= 3600 else f"{ups // 60} min")
         if self.wifi and self.wifi.samples:
             s = self.wifi.samples[-1]
             self._cell("k_ping", "-" if s["ping_ms"] is None else f"{s['ping_ms']:.0f} ms", BAD if s["ping_ms"] is None else None)
             self._cell("k_http", "-" if s["http_ms"] is None else f"{s['http_ms']:.0f} ms")
-        self._spark(self.cv_rssi, [None if v <= -127 else v for v in d.get("rs", [])], -95, -30, False)
-        self._spark(self.cv_lat, [None if v < 0 else v for v in d.get("lat", [])], 0, max(100, d.get("max", 0)), True)
+        self._charts_soon()
         self.hist.delete(0, "end")
-        for e in d.get("ev", []):
+        for i, e in enumerate(d.get("ev", [])):
             ago = f"{self.t('ago')} {dg.fmt_ago(ups - e[1])}"
             self.hist.insert("end", f"{ago} : " + (self.t("ev_d") + dg.reason_text(e[2], self.lang) if e[0] == "D" else f"{self.t('ev_c')} ({e[2]})"))
+            self.hist.itemconfig(i, fg=_PAL_DARK[2] if e[0] == "D" else _PAL_DARK[0])        # deconnexion en rouge, reconnexion en vert (palette claire : fond sombre fixe)
         if self.wifi and self.wifi.load:
             self.hw_lbl.config(text=self.t("hw", hw=dg.device_kind(self.wifi.load, d)))
 
-    def _spark(self, cv, vals, lo, hi, lost_mark):
-        cv.delete("all")
-        w, h = max(cv.winfo_width(), 200), int(cv.cget("height"))
-        if not vals:
-            return
-        for fr in (0.25, 0.5, 0.75):
-            cv.create_line(0, h * fr, w, h * fr, fill="#2A3558")
-        dx = w / max(19, len(vals) - 1)
-        pts, pen = [], False
-        for i, v in enumerate(vals):
-            if v is None:
-                if len(pts) >= 4:
-                    cv.create_line(*pts, fill="#8AB4F8", width=2)
-                pts = []
-                if lost_mark:
-                    cv.create_rectangle(i * dx - 2, h - 10, i * dx + 2, h - 2, fill="#F87171", outline="")
-                continue
-            y = h - 4 - (min(max(v, lo), hi) - lo) / (hi - lo) * (h - 8)
-            pts += [i * dx, y]
-        if len(pts) >= 4:
-            cv.create_line(*pts, fill="#8AB4F8", width=2)
-        cv.create_text(4, 2, anchor="nw", fill="#9CA3AF", font=("TkDefaultFont", 7), text=self.t("rssi" if cv is self.cv_rssi else "latc"))
+    # ------------------------------------------------------------------ courbes
+    _BAND_GOOD, _BAND_WARN, _BAND_BAD = "#12301E", "#33301A", "#33191C"      # zones de qualite derriere les courbes (fond sombre fixe)
 
+    def _charts_soon(self):
+        """Redessine les courbes (donnees de la derniere mesure) 40 ms apres le dernier evenement : changement de taille ou nouvelle mesure."""
+        if getattr(self, "_chart_job", None):
+            try:
+                self.parent.after_cancel(self._chart_job)
+            except tk.TclError:
+                pass
+        self._chart_job = self.parent.after(40, self._draw_charts)
+
+    def _draw_charts(self):
+        self._chart_job = None
+        d = self._last_d or {}
+        rs = [None if v <= -127 else v for v in d.get("rs", [])]
+        lat = [None if v < 0 else v for v in d.get("lat", [])]
+        self._chart(self.cv_rssi, [(rs, "#8AB4F8")], -95, -30, self.t("rssi"), levels=(-90, -80, -70, -60, -50, -40),
+                    bands=((-67, -30, self._BAND_GOOD), (-75, -67, self._BAND_WARN), (-95, -75, self._BAND_BAD)), nlast=len(rs))
+        hi = max(100, int((max([v for v in lat if v is not None] or [0])) * 1.15))
+        self._chart(self.cv_lat, [(lat, "#8AB4F8")], 0, hi, self.t("latc"), bands=((0, 80, self._BAND_GOOD), (80, 200, self._BAND_WARN), (200, max(hi, 201), self._BAND_BAD)),
+                    lost=True, nlast=len(lat))
+
+    def _chart(self, cv, series, lo, hi, title, levels=None, bands=None, lost=False, nlast=0, stats_series=0):
+        """Courbe lisible : titre + valeurs (dernier / min / moy / max), axe gradue a gauche, zones de qualite, points, valeur courante et echelle du temps.
+        series : [(valeurs, couleur)] ; None = mesure perdue (trait interrompu, repere rouge si lost)."""
+        cv.delete("all")
+        W, H = max(cv.winfo_width(), 200), max(cv.winfo_height(), 40)
+        L, R, T0, B = 36, 12, 15, 12
+        pw, ph = W - L - R, H - T0 - B
+        if ph < 18 or not series or not any(v is not None for vals, _c in series for v in vals):
+            cv.create_text(6, 2, anchor="nw", fill="#9CA3AF", font=("TkDefaultFont", 8, "bold"), text=title)
+            return
+        hi = hi if hi > lo else lo + 1
+
+        def Y(v):
+            return T0 + ph - (min(max(v, lo), hi) - lo) / (hi - lo) * ph
+        for a, b, col in (bands or ()):
+            cv.create_rectangle(L, Y(b), L + pw, Y(a), fill=col, outline="")
+        n_ticks = max(2, min(5, int(ph / 20)))          # une graduation tous les ~20 px au plus : jamais d'etiquettes qui se chevauchent
+        if levels and len(levels) > n_ticks:
+            levels = list(levels)[::-(-len(levels) // n_ticks)]
+        for v in (levels or [lo + (hi - lo) * i / (n_ticks - 1) for i in range(n_ticks)]):
+            y = Y(v)
+            cv.create_line(L, y, L + pw, y, fill="#2A3558")
+            cv.create_text(L - 4, y, anchor="e", fill="#9CA3AF", font=("TkDefaultFont", 7), text=f"{v:.0f}")
+        n = max(len(vals) for vals, _c in series)
+        dx = pw / max(1, n - 1)
+        for vals, col in series:
+            pts = []
+            for i, v in enumerate(vals):
+                if v is None:
+                    if len(pts) >= 4:
+                        cv.create_line(*pts, fill=col, width=2)
+                    pts = []
+                    if lost:
+                        cv.create_rectangle(L + i * dx - 2, T0 + ph - 8, L + i * dx + 2, T0 + ph, fill="#F87171", outline="")
+                    continue
+                x, y = L + i * dx, Y(v)
+                pts += [x, y]
+            if len(pts) >= 4:
+                cv.create_line(*pts, fill=col, width=2)
+            for k in range(0, len(pts), 2):
+                cv.create_oval(pts[k] - 2, pts[k + 1] - 2, pts[k] + 2, pts[k + 1] + 2, fill=col, outline="")
+            if pts and vals and vals[-1] is not None:        # valeur courante : pastille + etiquette au bout de la courbe
+                cv.create_oval(pts[-2] - 4, pts[-1] - 4, pts[-2] + 4, pts[-1] + 4, outline="#FFFFFF", width=2)
+        ref = [v for v in series[min(stats_series, len(series) - 1)][0] if v is not None]
+        cv.create_text(6, 2, anchor="nw", fill="#E5E7EB", font=("TkDefaultFont", 8, "bold"), text=title)
+        if ref:
+            cv.create_text(W - R, 2, anchor="ne", fill="#E5E7EB", font=("TkDefaultFont", 8),
+                           text=self.t("st_stats", last=f"{ref[-1]:.0f}", mn=f"{min(ref):.0f}", avg=f"{sum(ref) / len(ref):.0f}", mx=f"{max(ref):.0f}"))
+        if nlast:
+            cv.create_text(L, H - 1, anchor="sw", fill="#6B7280", font=("TkDefaultFont", 7), text=self.t("nlast", n=nlast))
+            cv.create_text(L + pw, H - 1, anchor="se", fill="#6B7280", font=("TkDefaultFont", 7), text=self.t("now"))
     # ------------------------------------------------------------------ USB
     def refresh_ports(self):
         self.ports = dg.list_serial_ports()
