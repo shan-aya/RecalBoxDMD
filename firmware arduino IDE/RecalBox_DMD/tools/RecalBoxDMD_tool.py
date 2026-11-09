@@ -1,8 +1,14 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v87
+# Version actuelle : v92
 #
+# v93 - 2026-11-08 - safe-modify - MODE 1 : RESSOURCES DU FIRMWARE >= 4.04 SUR LA SD (branche dev/assets-sd) -- fetch_update_manifest(), widget_assets_plan(), install_widget_assets() : les 12 fonds d'image des widgets (sd_card/widgets/quotes/bg/) et le PAQUET DE PAGES web du firmware publie (sd_card/web/pack_<hash>.bin) sont copies dans le dossier SD prepare (taille + sha256 du manifeste verifies, ecriture .part puis remplacement ; un fond deja present n'est jamais ecrase ; un ancien paquet est supprime). Echec ou hors ligne : simple avertissement, le DMD telecharge lui-meme ces fichiers au demarrage (Wi-Fi + SD).
+# v92 - 2026-11-07 - safe-modify - QUIZ (QCM) : quiz_truncated_answers() / _tt_width() -- une reponse tient sur 1 ligne (<= zw-2 px) ou 2 lignes (la derniere : 8 px de moins pour le chiffre du decompte), zw = 128 / nombre de choix ; au-dela le DMD la COUPE ; sanitize_community_theme() retire aussi les lignes dont une reponse serait coupee (meme verdict que le bot Discord, ttfit.py, verifie sur 450 lignes reelles). Mise en page du QCM : firmware 4.03 (ESP32) / demon Pi 3.79.
+# v91 - 2026-11-05 - safe-modify - THEMES DE LA COMMUNAUTE (fenetre du Mode 15, officiels + communaute) : QUOTES_COMMUNITY_RAW_BASE, fetch_community_manifest() (manifeste au schema du paquet officiel + champ author ; repli CONTRIBUTORS.md), validate_community_theme() (contenu de tiers : taille, UTF-8, lignes <= 239 + 79), community_theme_states() / install_community_themes() (SD, index _pack_community.json) et Wi-Fi : quotes_wifi_target() (Pi >= 3.58, ESP32 >= 2.83), quotes_wifi_list/get/send_theme() (POST /upload?kind=quote&lang=&dir=, relecture /quotes-get et comparaison), community_wifi_states(), install_community_themes_wifi() (sauvegarde du theme remplace, un envoi a la fois, 3 essais ESP32 sur « heap critique », limite de 24 themes) ; fetch_quotes_manifest / quotes_theme_states / install_quote_themes acceptent base_url / index_name / validate (officiel inchange) ; check_for_updates() renvoie community_latest. Test : test_community_quotes_core.py. Non publie. AJOUTS du 06/11 (build 14891) : (1) sanitize_community_theme() : une question de quiz de plus de 3 lignes d'ecran (quiz_question_lines(), avances TomThumb, meme coupe que decoWrapTT du firmware) est RETIREE au lieu de refuser le theme (le QCM ne s'afficherait pas) ; COMMUNITY_DROPPED ; (2) with_author_header() : ligne « # auteur: <pseudo> » en tete du theme installe (SD et Wi-Fi), lue par la liste du web config ; (3) trace cote PC de ce qui a ete ECRIT (_inst_put/_inst_matches, ~/RecalBoxDMD_backups/quotes/_installed.json) : un theme transforme n'est plus « a mettre a jour » indefiniment ; (4) dmd_transfer_pause()/dmd_transfer_resume() : ESP32 en pause pendant l'envoi Wi-Fi, repris a la fin (finally) ; Raspberry Pi non concerne.
+# v90 - 2026-11-02 - safe-modify - FILIGRANE INVISIBLE « DGC » dans les visuels raw565 / raw565pack ecrits par la boite a outils (dgc_mark.py, meme fichier que DMD GIF Creator et le bot Discord) : _rgb_to_raw565_marked() = seul point d'ecriture (4 sites : image seule, pack, extraction, variantes) ; bit de poids faible du vert des pixels « porteurs » (jamais un noir), +-4/255, idempotent ; un echec du marquage ne bloque jamais la conversion. Egalement dans localization_compose.py et theme_logos.py (logos de themes / localises). Le bot Discord reagit aux fichiers marques.
+# v89 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : season_* (regles de /playlists/seasons.ini : lecture, ecriture, chevauchements 0/1/2 identiques a playlist_seasons.h -- test_season_crosscheck.py --, envoi et lecture Wi-Fi POST/GET /season-rules). Utilise par RecalBoxDMD_GUI v146.
+# v88 - 2026-10-31 - safe-modify - SCRIPTS MANUELS : « DMD Diagnostic » ajoute a _MANUAL_SCRIPT_MARKERS (route vers userscripts/manual) ; build 14588 (GUI v145 + outil v88).
 # v87 - 2026-10-29 - safe-modify - MISE A JOUR OTA : dmd_ota_start() envoie la langue du toolkit (POST /ota/start?lang=fr|en|es) ; le firmware 3.99 la memorise dans config.ini et affiche les messages du boot de mise a jour (jusque-la en francais en dur) dans cette langue. Sans effet sur les firmwares plus anciens.
 # v86 - 2026-10-29 - safe-modify - MODE 3 : run_extraction(text_cards=False) -> aucune carte texte (images brutes pour DMD GIF Creator) ; run_extraction() accepte text_cards (vrai par defaut, autres modes inchanges).
 # v85 - 2026-10-28 - safe-modify - MODE 3 : run_extraction(text_cards=False) -> aucune carte texte (images brutes pour DMD GIF Creator) ; run_extraction() accepte text_cards (vrai par defaut, autres modes inchanges). Fusion de dev/custom-logos (onglet Personnalisation, custom_logos.py).
@@ -1202,6 +1208,9 @@ TRANSLATIONS = {
         "cache_build_header": lambda ts, tf: f"\n--- games_cache.bin ({ts} systèmes, {tf} jeux) ---",
         "cache_build_done": lambda name, ns, ng: f"   {name}  ({ns} systèmes, {ng} jeux)",
         "mode1_dl_phase": "\n⬇️  Téléchargement _defaults depuis GitHub...",
+        "mode1_assets_phase": "\n⬇️  Fonds d'image des widgets + pages de l'interface web (firmware 4.04+) vers la SD...",
+        "mode1_assets_res": lambda n, s, f: f"   ✅ {n} fichier(s) copié(s), {s} déjà présent(s)" + (f", ⚠️ {f} échec(s) : le DMD les téléchargera lui-même au démarrage (Wi-Fi + carte SD)" if f else ""),
+        "mode1_assets_offline": "   ⚠️  Manifeste GitHub injoignable : le DMD téléchargera lui-même ces fichiers au démarrage (Wi-Fi + carte SD).",
         "mode1_removed_files": lambda n: f"\n🗑️  {n} fichiers .png/.gif supprimés (remplacés par raw565)",
         "mode1_removed_errors": lambda n: f"⚠️  {n} fichiers .png/.gif n'ont pas pu être supprimés",
         "mode1_conv_errors": lambda n: f"\n⚠️  {n} erreur(s) de conversion (voir détails ci-dessus)",
@@ -1461,6 +1470,9 @@ TRANSLATIONS = {
         "cache_build_header": lambda ts, tf: f"\n--- games_cache.bin ({ts} systems, {tf} games) ---",
         "cache_build_done": lambda name, ns, ng: f"   {name}  ({ns} systems, {ng} games)",
         "mode1_dl_phase": "\n⬇️  Downloading _defaults from GitHub...",
+        "mode1_assets_phase": "\n⬇️  Widget background images + web interface pages (firmware 4.04+) to the SD...",
+        "mode1_assets_res": lambda n, s, f: f"   ✅ {n} file(s) copied, {s} already present" + (f", ⚠️ {f} failed: the DMD will download them itself at boot (Wi-Fi + SD card)" if f else ""),
+        "mode1_assets_offline": "   ⚠️  GitHub manifest unreachable: the DMD will download these files itself at boot (Wi-Fi + SD card).",
         "mode1_removed_files": lambda n: f"\n🗑️  {n} .png/.gif files removed (replaced by raw565)",
         "mode1_removed_errors": lambda n: f"⚠️  {n} .png/.gif files could not be removed",
         "mode1_conv_errors": lambda n: f"\n⚠️  {n} conversion error(s) (see details above)",
@@ -1721,6 +1733,9 @@ TRANSLATIONS = {
         "cache_build_header": lambda ts, tf: f"\n--- games_cache.bin ({ts} sistemas, {tf} juegos) ---",
         "cache_build_done": lambda name, ns, ng: f"   {name}  ({ns} sistemas, {ng} juegos)",
         "mode1_dl_phase": "\n⬇️  Descargando _defaults desde GitHub...",
+        "mode1_assets_phase": "\n⬇️  Imágenes de fondo de los widgets + páginas de la interfaz web (firmware 4.04+) a la SD...",
+        "mode1_assets_res": lambda n, s, f: f"   ✅ {n} archivo(s) copiado(s), {s} ya presente(s)" + (f", ⚠️ {f} fallo(s): el DMD los descargará él mismo al arrancar (Wi-Fi + tarjeta SD)" if f else ""),
+        "mode1_assets_offline": "   ⚠️  Manifiesto de GitHub inaccesible: el DMD descargará él mismo estos archivos al arrancar (Wi-Fi + tarjeta SD).",
         "mode1_removed_files": lambda n: f"\n🗑️  {n} archivos .png/.gif eliminados (reemplazados por raw565)",
         "mode1_removed_errors": lambda n: f"⚠️  {n} archivos .png/.gif no se pudieron eliminar",
         "mode1_conv_errors": lambda n: f"\n⚠️  {n} error(es) de conversión (ver detalles arriba)",
@@ -3073,6 +3088,20 @@ def _convert_parallel(files, convert_one, report, batch: int = 64) -> bool:
     return True
 
 
+def _rgb_to_raw565_marked(raw_rgb: bytes) -> bytes:
+    """RGB888 (3 octets/pixel, ligne par ligne) -> RGB565 petit-boutiste avec le filigrane invisible DGC (dgc_mark.mark_raw565).
+    Seul point d'ecriture des visuels raw565 / raw565pack de ce module ; un echec du marquage ne doit jamais bloquer la conversion."""
+    out = b"".join(
+        struct.pack("<H", ((raw_rgb[i] & 0xF8) << 8) | ((raw_rgb[i + 1] & 0xFC) << 3) | (raw_rgb[i + 2] >> 3))
+        for i in range(0, len(raw_rgb), 3)
+    )
+    try:
+        import dgc_mark
+        return dgc_mark.mark_raw565(out)
+    except Exception:  # noqa: BLE001
+        return out
+
+
 def convert_image_file(src: Path, dst: Path):
     from PIL import Image
 
@@ -3085,10 +3114,7 @@ def convert_image_file(src: Path, dst: Path):
         raw_path = dst.with_suffix(".raw565")
         raw_bytes = rgb_img.tobytes()  # row-major
         with open(raw_path, "wb") as f:
-            for i in range(0, len(raw_bytes), 3):
-                r, g, b = raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]
-                rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-                f.write(struct.pack("<H", rgb565))
+            f.write(_rgb_to_raw565_marked(raw_bytes))
 
 
 def convert_png_to_raw565_only(src_png: Path, dst_raw565=None) -> Path:
@@ -3109,10 +3135,7 @@ def convert_png_to_raw565_only(src_png: Path, dst_raw565=None) -> Path:
         sub_raw_path = _alpha_subdir_if_needed(raw_path)
 
         with open(sub_raw_path, "wb") as f:
-            for i in range(0, len(raw_bytes), 3):
-                r, g, b = raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]
-                rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-                f.write(struct.pack("<H", rgb565))
+            f.write(_rgb_to_raw565_marked(raw_bytes))
 
     return sub_raw_path
 
@@ -3226,10 +3249,7 @@ def convert_png_to_raw565_cleaned(src_png: Path, dst_raw565=None, background_thr
 
         sub_raw_path = _alpha_subdir_if_needed(raw_path)
         with open(sub_raw_path, "wb") as f:
-            for i in range(0, len(raw_bytes), 3):
-                r, g, b = raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]
-                rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-                f.write(struct.pack("<H", rgb565))
+            f.write(_rgb_to_raw565_marked(raw_bytes))
 
     return sub_raw_path
 
@@ -3304,10 +3324,7 @@ def convert_gif_to_raw565pack_meta(
                 rgb_img = canvas.convert("RGB")
                 raw_bytes = rgb_img.tobytes()
 
-                for i in range(0, len(raw_bytes), 3):
-                    r, g, b = raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]
-                    rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-                    pack_f.write(struct.pack("<H", rgb565))
+                pack_f.write(_rgb_to_raw565_marked(raw_bytes))
 
                 # delay_ms per frame (fallback = durée globale GIF)
                 fallback_ms = im.info.get("duration", 50)
@@ -3935,6 +3952,15 @@ def mode_full(sd_dir: Path):
     # ── Téléchargement _defaults depuis GitHub (AVANT la conversion) ────────
     print(tr("mode1_dl_phase"))
     download_defaults(sd_dir)
+
+    # v93 -- fonds d'image des widgets + paquet de pages web du firmware >= 4.04 (le DMD les telecharge sinon lui-meme au demarrage)
+    print(tr("mode1_assets_phase"))
+    _wa_man = fetch_update_manifest()
+    if not widget_assets_plan(_wa_man):
+        print(tr("mode1_assets_offline"))
+    else:
+        _wa_done, _wa_skip, _wa_fail = install_widget_assets(sd_dir, manifest=_wa_man)
+        print(tr("mode1_assets_res")(len(_wa_done), len(_wa_skip), len(_wa_fail)))
 
     sep("─")
     if PAUSE.should_stop():
@@ -4647,12 +4673,12 @@ def fetch_theme_package_manifest(timeout: int = 20):
 QUOTES_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/carte%20SD/widgets/quotes"
 
 
-def fetch_quotes_manifest(timeout: int = 20):
+def fetch_quotes_manifest(timeout: int = 20, base: str = None):
     """Manifeste du paquet de themes de citations publie sur GitHub ({"rev": int, "themes": [...]}) ou None si injoignable / invalide."""
     import json
     import urllib.request
     try:
-        req = urllib.request.Request(f"{QUOTES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        req = urllib.request.Request(f"{base or QUOTES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             man = json.loads(resp.read().decode("utf-8"))
         if isinstance(man, dict) and isinstance(man.get("themes"), list) and man["themes"]:
@@ -4667,7 +4693,52 @@ def _quotes_sha256(path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def quotes_theme_states(sd_root, manifest) -> list:
+def _inst_rec_path() -> Path:
+    env = os.environ.get("RECALBOXDMD_INSTALLED_REC")      # tests : fichier de trace isole (ne touche pas celui de l'utilisateur)
+    return Path(env) if env else Path.home() / "RecalBoxDMD_backups" / "quotes" / "_installed.json"
+
+
+def _inst_load() -> dict:
+    import json
+    try:
+        d = json.loads(_inst_rec_path().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _inst_put(target: str, rel: str, manifest_sha: str, written: bytes) -> None:
+    """Memorise (cote PC) ce qui a ete ECRIT pour `rel` sur `target` (« sd:<dossier> » ou « wifi:<ip> ») quand ce n'est pas le fichier du paquet tel quel
+    (lignes de quiz retirees, en-tete « # auteur »). Sans cela le theme serait vu « a mettre a jour » indefiniment."""
+    import hashlib
+    import json
+    sha = hashlib.sha256(written).hexdigest()
+    d = _inst_load()
+    if sha == manifest_sha:
+        d.get(target, {}).pop(rel, None)
+    else:
+        d.setdefault(target, {})[rel] = {"m": manifest_sha, "w": sha}
+    try:
+        pth = _inst_rec_path()
+        pth.parent.mkdir(parents=True, exist_ok=True)
+        pth.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _inst_matches(target: str, rel: str, manifest_sha: str, disk_sha: str) -> bool:
+    """Le fichier present est exactement celui que NOUS avons ecrit pour cette version du paquet."""
+    r = _inst_load().get(target, {}).get(rel)
+    return bool(r) and r.get("m") == manifest_sha and r.get("w") == disk_sha
+
+
+def _inst_written(target: str, rel: str, disk_sha: str) -> bool:
+    """Le fichier present est celui que nous avons ecrit (meme si le paquet a change depuis : -> « update », pas « modified »)."""
+    r = _inst_load().get(target, {}).get(rel)
+    return bool(r) and r.get("w") == disk_sha
+
+
+def quotes_theme_states(sd_root, manifest, index_name: str = "_pack.json") -> list:
     """Etat de chaque theme du paquet sur la carte SD (<sd_root>/widgets/quotes/<langue>/<theme>.txt) :
     "absent" (a installer) | "ok" (identique au paquet) | "update" (different du paquet, non modifie depuis notre installation
     ou sans trace d'installation) | "modified" (modifie par l'utilisateur depuis notre installation : un remplacement le sauvegarde)."""
@@ -4675,7 +4746,7 @@ def quotes_theme_states(sd_root, manifest) -> list:
     base = Path(sd_root) / "widgets" / "quotes"
     recorded = {}
     try:
-        recorded = json.loads((base / "_pack.json").read_text(encoding="utf-8")).get("files", {})
+        recorded = json.loads((base / index_name).read_text(encoding="utf-8")).get("files", {})
     except Exception:
         pass
     out = []
@@ -4689,9 +4760,9 @@ def quotes_theme_states(sd_root, manifest) -> list:
                 sha = _quotes_sha256(p)
             except OSError:
                 sha = ""
-            if sha == th["sha256"]:
+            if sha == th["sha256"] or _inst_matches("sd:" + str(base), rel, th["sha256"], sha):
                 state = "ok"
-            elif rel in recorded and recorded[rel] != sha:
+            elif rel in recorded and recorded[rel] != sha and not _inst_written("sd:" + str(base), rel, sha):
                 state = "modified"
             else:
                 state = "update"
@@ -4699,7 +4770,7 @@ def quotes_theme_states(sd_root, manifest) -> list:
     return out
 
 
-def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
+def install_quote_themes(sd_root, manifest, picks, progress_cb=None, base_url: str = None, index_name: str = "_pack.json", validate=None, transform=None):
     """Telecharge les themes `picks` (liste de chemins « fr/blagues.txt ») dans <sd_root>/widgets/quotes/. Chaque fichier est verifie (sha256 du
     manifeste) avant d'etre ecrit (fichier .part puis remplacement) ; un fichier different deja present est copie dans
     widgets/quotes/_backup/<date>/ avant d'etre remplace. Retourne (installes, echecs, dossier_de_sauvegarde_ou_None)."""
@@ -4708,7 +4779,7 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
     import urllib.request
     base = Path(sd_root) / "widgets" / "quotes"
     themes = {th["file"]: th for th in manifest.get("themes", [])}
-    idx_path = base / "_pack.json"
+    idx_path = base / index_name
     try:
         index = json.loads(idx_path.read_text(encoding="utf-8"))
         if not isinstance(index.get("files"), dict):
@@ -4725,11 +4796,17 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
         if progress_cb:
             progress_cb(i, len(picks), th.get("title") or rel)
         try:
-            req = urllib.request.Request(f"{QUOTES_RAW_BASE}/{urllib.request.quote(rel)}", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+            req = urllib.request.Request(f"{base_url or QUOTES_RAW_BASE}/{urllib.request.quote(rel)}", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = resp.read()
             if hashlib.sha256(data).hexdigest() != th["sha256"]:
                 raise ValueError("sha256")
+            if transform is not None:
+                data = transform(rel, data, th.get("kind", ""), th.get("author", ""))   # apres le sha256 : retire les lignes inutilisables au lieu de refuser le theme
+            if validate is not None:
+                bad = validate(data, th.get("kind", ""))
+                if bad:
+                    raise ValueError(bad)
             dst = base / rel.replace("/", os.sep)
             dst.parent.mkdir(parents=True, exist_ok=True)
             if dst.exists() and dst.read_bytes() != data:
@@ -4740,6 +4817,7 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
             part = dst.with_name(dst.name + ".part")
             part.write_bytes(data)
             os.replace(part, dst)
+            _inst_put("sd:" + str(base), rel, th["sha256"], data)
             index["files"][rel] = th["sha256"]
             done.append(rel)
         except Exception:
@@ -4751,6 +4829,380 @@ def install_quote_themes(sd_root, manifest, picks, progress_cb=None):
     except OSError:
         pass
     return done, failed, (bak_dir if backed else None)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  THEMES DE CITATIONS DE LA COMMUNAUTE (fenetre du Mode 15) -- propositions des membres du Discord, validees par le staff et publiees par le bot
+#  dans carte SD/widgets/quotes_community/ (meme arborescence <langue>/<nom>.txt et meme schema de manifeste que le paquet officiel, + « author »)
+# ─────────────────────────────────────────────────────────────────────────────
+QUOTES_COMMUNITY_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/carte%20SD/widgets/quotes_community"
+QUOTES_COMMUNITY_INDEX = "_pack_community.json"
+QUOTES_MAX_BYTES, QUOTES_MAX_TEXT, QUOTES_MAX_SUITE, QUOTES_MAX_THEMES = 65536, 239, 79, 24   # limites du firmware (64 Ko par envoi, texte, suite, 24 themes par langue)
+QUOTES_MIN_PI = 358      # 1er demon Raspberry Pi qui accepte POST /upload?kind=quote (jalon 6, 3.58)
+QUOTES_MIN_ESP32 = 283   # 1er firmware ESP32 qui accepte POST /upload?kind=quote (page /config/quotes, 2.83)
+
+
+# Largeurs d'avance de la police TomThumb (ASCII 0x20-0x7E, rpi_daemon/src/display/TomThumb.h) : sert a mesurer une question de quiz comme le DMD.
+_TOMTHUMB_ADV = [int(x) for x in "2,2,4,4,4,4,4,2,3,3,4,4,3,4,2,4,4,3,4,4,4,4,4,4,4,4,2,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,3,4,4,4,4,4,4,4,4,2,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,2,4,4,2,4,4,4,4,2,4,4,4,4,3,4,3,4,4,4,4,4,4,3,4,4,4,4,2,4,3,4,4".split(",")][:95]
+
+
+def quiz_question_lines(question: str, max_px: int = 124) -> int:
+    """Nombre de lignes d'ecran d'une question de quiz (meme coupe que decoWrapTT du firmware : majuscules sans accent, 124 px, 38 car. par ligne).
+    Le QCM (3 choix + decompte) n'est affiche que si la question tient en 3 lignes ; au-dela le DMD retombe sur un affichage degrade (choix caches, « | n » visible)."""
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFKD", question) if not unicodedata.combining(c))
+    t = t.replace("\u0153", "oe").replace("\u0152", "OE").replace("\u2019", "'").upper()
+    adv = lambda c: 4 if ord(c) < 0x20 or ord(c) > 0x7E else _TOMTHUMB_ADV[ord(c) - 0x20]
+    n, i, ln = 0, 0, len(t)
+    while i < ln:
+        while i < ln and t[i] == " ":
+            i += 1
+        if i >= ln:
+            break
+        j, last, w = i, -1, 0
+        while j < ln and j - i < 38:
+            a = adv(t[j])
+            if w + a > max_px:
+                break
+            w += a
+            if t[j] == " ":
+                last = j
+            j += 1
+        cut = ln if j >= ln else (last if last > i else j)
+        n += 1
+        i = cut
+    return n
+
+
+COMMUNITY_DROPPED: dict = {}   # {« fr/nom.txt » : [questions retirees]} -- rempli par la derniere installation, lu par l'interface pour le compte rendu
+
+
+def sanitize_community_theme(data: bytes, kind: str = "") -> tuple:
+    """-> (octets nettoyes, [lignes retirees]). Quiz : une question de plus de 3 lignes d'ecran est RETIREE (le QCM ne s'afficherait pas : choix caches,
+    « | n » visible) plutot que de refuser tout le theme. Les autres lignes, commentaires et lignes vides sont conservees telles quelles."""
+    if kind != "quiz":
+        return data, []
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data, []
+    keep, dropped = [], []
+    for line in text.replace("\r\n", "\n").split("\n"):
+        s_ = line.strip()
+        if s_ and not s_.startswith("#"):
+            head, _, tail = s_.partition(" | ")
+            if tail.count(" | ") == 1:
+                _ch = [x.strip() for x in tail.rsplit(" | ", 1)[0].split(" / ")]
+                if quiz_question_lines(head) > 3 or quiz_truncated_answers(_ch):
+                    dropped.append(head)      # question de plus de 3 lignes OU reponse qui serait coupee (> 2 lignes)
+                    continue
+        keep.append(line)
+    return ("\n".join(keep)).encode("utf-8"), dropped
+
+
+def _tt_width(t: str) -> int:
+    return sum(4 if ord(c) < 0x20 or ord(c) > 0x7E else _TOMTHUMB_ADV[ord(c) - 0x20] for c in t)
+
+
+def quiz_truncated_answers(choices) -> list:
+    """Reponses d'un QCM que le DMD COUPERAIT (mise en page fixe, firmware >= 4.03) : une reponse tient sur 1 ligne (<= zw-2 px) ou sur 2 lignes ;
+    la derniere sur 2 lignes est plus etroite de 8 px (chiffre du decompte) ; au-dela de 2 lignes elle est coupee. zw = 128 / nombre de choix."""
+    import unicodedata
+    nc = len(choices)
+    zw = 128 // max(1, nc)
+    out = []
+    for k, c in enumerate(choices):
+        t = "".join(ch for ch in unicodedata.normalize("NFKD", c.strip()) if not unicodedata.combining(ch)).replace("\u2019", "'").upper()
+        if _tt_width(t) <= zw - 2:
+            continue
+        # memes coupes que quiz_question_lines (decoWrapTT) mais avec la largeur de la zone
+        def lines(maxpx):
+            return quiz_question_lines(t, maxpx)
+        n = lines(zw - 10 if k == nc - 1 else zw - 2)
+        if n > 2 and k == nc - 1:
+            n = lines(zw - 2)
+        if not (1 <= n <= 2):
+            out.append(c.strip())
+    return out
+
+
+def validate_community_theme(data: bytes, kind: str = ""):
+    """Controle d'un theme telecharge avant de l'ecrire (contenu de tiers) : None si OK, sinon le motif. Memes limites que le firmware."""
+    if not data or len(data) > QUOTES_MAX_BYTES:
+        return "taille"
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return "utf8"
+    if any(ord(c) < 32 and c not in "\r\n\t" for c in text):
+        return "caracteres"
+    n = 0
+    for line in text.replace("\r\n", "\n").split("\n"):
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        n += 1
+        head, _, tail = s.partition(" | ")
+        if len(head) > QUOTES_MAX_TEXT or len(tail) > QUOTES_MAX_SUITE:
+            return "ligne trop longue"
+    return None if n else "vide"
+
+
+def _community_authors(timeout: int = 15) -> dict:
+    """{fichier « fr/nom.txt » : pseudo} lu dans CONTRIBUTORS.md (tableau tenu par le bot) -- repli quand le manifeste n'a pas de champ author."""
+    import re
+    import urllib.request
+    out = {}
+    try:
+        req = urllib.request.Request(f"{QUOTES_COMMUNITY_RAW_BASE}/CONTRIBUTORS.md", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            text = resp.read(400000).decode("utf-8", "replace")
+        for m in re.finditer(r"^\|[^|]*\|\s*(.+?)\s*\(([^()|]*)\)\s*\|\s*\[([^\]]+\.txt)\]", text, re.M):
+            out[m.group(3)] = m.group(1).strip()          # derniere ligne gagnante : un thème republié garde son dernier auteur
+    except Exception:
+        pass
+    return out
+
+
+def fetch_community_manifest(timeout: int = 20):
+    """Manifeste des themes de la communaute (meme schema que le paquet officiel, + author) ou None. Les auteurs absents sont completes depuis CONTRIBUTORS.md."""
+    man = fetch_quotes_manifest(timeout, base=QUOTES_COMMUNITY_RAW_BASE)
+    if not man:
+        return None
+    themes = [t for t in man.get("themes", []) if isinstance(t, dict) and t.get("file") and t.get("sha256") and t.get("lang") in ("fr", "en", "es")]
+    if any(not t.get("author") for t in themes):
+        authors = _community_authors(timeout)
+        for t in themes:
+            if not t.get("author"):
+                t["author"] = authors.get(t["file"], "")
+    man["themes"] = themes
+    return man
+
+
+def community_theme_states(sd_root, manifest) -> list:
+    """Etat de chaque theme communautaire sur la carte SD (comme quotes_theme_states, index _pack_community.json)."""
+    return quotes_theme_states(sd_root, manifest, index_name=QUOTES_COMMUNITY_INDEX)
+
+
+AUTHOR_MARK = "# auteur: "   # 1re ligne d'un theme communautaire ; lue par la liste du web config (Pi et ESP32) pour distinguer communaute / officiel ; ignoree par l'affichage (lignes « # »)
+
+
+def with_author_header(data: bytes, author: str) -> bytes:
+    """Ajoute « # auteur: <pseudo> » en tete du theme s'il n'y est pas deja (pseudo nettoye : une ligne, 40 caracteres, sans « | »)."""
+    a = " ".join(str(author or "").replace("|", " ").split())[:40]
+    if not a or data.lstrip(b"\xef\xbb\xbf")[:12].lower().startswith((b"# auteur:", b"# author:", b"# autor:")):
+        return data
+    return (AUTHOR_MARK + a + "\n").encode("utf-8") + data
+
+
+def _community_transform(rel: str, data: bytes, kind: str, author: str = "") -> bytes:
+    data, dropped = sanitize_community_theme(data, kind)
+    if dropped:
+        COMMUNITY_DROPPED[rel] = dropped
+    return with_author_header(data, author)
+
+
+def install_community_themes(sd_root, manifest, picks, progress_cb=None):
+    """Mode 15 -> carte SD : installe les themes communautaires coches (sha256 + controle de contenu, sauvegarde du fichier remplace)."""
+    COMMUNITY_DROPPED.clear()
+    return install_quote_themes(sd_root, manifest, picks, progress_cb, base_url=QUOTES_COMMUNITY_RAW_BASE,
+                                index_name=QUOTES_COMMUNITY_INDEX, validate=validate_community_theme, transform=_community_transform)
+
+
+# --- Wi-Fi : meme serveur web que la page /config/quotes (Raspberry Pi >= 3.58 ; ESP32 >= 2.83, un envoi a la fois : sa memoire est comptee)
+def quotes_wifi_target(ip: str) -> dict:
+    """Sonde le DMD et dit s'il peut recevoir des themes par Wi-Fi : {"ok": bool, "platform": "pi"|"esp32"|None, "version": str|None, "detail": str}."""
+    probe = _dmd_probe(ip, 8.0)
+    if not probe:
+        return {"ok": False, "platform": None, "version": None, "detail": "unreachable"}
+    plat = "pi" if probe.get("is_pi") else "esp32"
+    need = QUOTES_MIN_PI if plat == "pi" else QUOTES_MIN_ESP32
+    have = fw_version_num(probe.get("version"))
+    if have < need:
+        return {"ok": False, "platform": plat, "version": probe.get("version"), "detail": f"too_old:{need // 100}.{need % 100:02d}"}
+    return {"ok": True, "platform": plat, "version": probe.get("version"), "detail": ""}
+
+
+def quotes_wifi_list(ip: str, lang: str, timeout: float = 10.0) -> list:
+    """[{"n": nom, "s": taille}] des themes presents sur le DMD pour cette langue (le firmware en liste 24 au plus) ; leve en cas d'echec."""
+    import json
+    return json.loads(_dmd_http(ip, "/quotes-list?lang=" + lang, "GET", timeout) or "[]")
+
+
+def quotes_wifi_get(ip: str, lang: str, name: str, timeout: float = 10.0):
+    """Contenu (octets) d'un theme present sur le DMD, ou None."""
+    import urllib.parse
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"http://{ip}/quotes-get?lang={lang}&name=" + urllib.parse.quote(name), headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read(QUOTES_MAX_BYTES + 1)
+    except Exception:
+        return None
+
+
+def quotes_wifi_send_theme(ip: str, lang: str, name: str, data: bytes, platform: str = "pi", timeout: float = 60.0) -> tuple:
+    """POST /upload?kind=quote&lang=<l>&dir=<nom> (fichier <nom>.txt, 64 Ko max), puis RELECTURE (/quotes-get) et comparaison octet a octet. -> (ok, detail).
+    ESP32 : il ecrit directement le fichier (pas de .tmp) et peut refuser « heap critique » : jusqu'a 3 essais espaces de 2 s ; le theme est verifie apres envoi."""
+    import json
+    import time
+    import urllib.parse
+    import urllib.request
+    body, ctype = _multipart_file_utf8("file", name + ".txt", data)
+    last = "echec"
+    for attempt in range(3 if platform == "esp32" else 2):
+        try:
+            req = urllib.request.Request(f"http://{ip}/upload?kind=quote&lang={lang}&dir=" + urllib.parse.quote(name), data=body, method="POST",
+                                         headers={"Content-Type": ctype, "User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read(20000).decode("utf-8", "replace")
+            ok_ans = False
+            try:
+                ans = json.loads(raw)
+                files = ans.get("files") if isinstance(ans, dict) else None
+                ok_ans = bool(files and files[0].get("ok")) if files else bool(ans.get("ok"))
+                last = str((files[0].get("err") if files else ans.get("err")) or "reponse vide")
+            except (ValueError, AttributeError):
+                ok_ans = raw.strip().upper().startswith("OK")        # l'ESP32 repond en texte (« OK ... » ou « ERR: ... »)
+                last = raw.strip()[:120] or "reponse vide"
+            if ok_ans:
+                back = quotes_wifi_get(ip, lang, name)
+                if back == data:
+                    return True, "ok"
+                last = "verification : le theme relu sur le DMD ne correspond pas a l'envoi"
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+        if attempt < (2 if platform == "esp32" else 1):
+            time.sleep(2.0)
+    return False, last
+
+
+def community_wifi_states(ip: str, manifest: dict) -> list:
+    """Etat de chaque theme communautaire sur le DMD (par Wi-Fi) : absent | ok (meme contenu) | update (different). Lit /quotes-list puis /quotes-get des themes de meme nom."""
+    import hashlib
+    present = {}
+    for lang in ("fr", "en", "es"):
+        try:
+            present[lang] = {e["n"]: e.get("s", 0) for e in quotes_wifi_list(ip, lang)}
+        except Exception:
+            present[lang] = {}
+    out = []
+    for th in manifest.get("themes", []):
+        name = Path(th["file"]).stem
+        lang = th["lang"]
+        if name not in present.get(lang, {}):
+            state = "absent"
+        else:
+            back = quotes_wifi_get(ip, lang, name)
+            bsha = hashlib.sha256(back).hexdigest() if back is not None else ""
+            state = "ok" if bsha and (bsha == th["sha256"] or _inst_matches("wifi:" + ip, th["file"], th["sha256"], bsha)) else "update"
+        out.append(dict(th, state=state))
+    return out
+
+
+def dmd_transfer_pause(ip: str, msg: str = "ENVOI DES THEMES") -> bool:
+    """Met le DMD en pause / mode web config avant un transfert (POST /dmd-pause) : le GIF en cours est ferme et la memoire liberee pour la copie ;
+    le message s'affiche sur la dalle. True si le DMD a accepte. Ne leve jamais."""
+    import urllib.parse
+    import urllib.request
+    try:
+        body = urllib.parse.urlencode({"msg": msg, "color": "1"}).encode()
+        req = urllib.request.Request(f"http://{ip}/dmd-pause", data=body, method="POST",
+                                     headers={"User-Agent": "recalbox-toolkit", "Content-Type": "application/x-www-form-urlencoded"})
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
+
+
+def dmd_transfer_resume(ip: str) -> bool:
+    """« Reprendre DMD » apres un transfert (POST /dmd-resume) : retour a l'affichage normal, sans redemarrage. True si accepte. Ne leve jamais."""
+    try:
+        return "OK" in _dmd_http(ip, "/dmd-resume", "POST", 10.0)
+    except Exception:
+        return False
+
+
+def install_community_themes_wifi(ip: str, manifest: dict, picks, progress_cb=None, backup_dir=None, base_url: str = None) -> dict:
+    """Mode 15 -> DMD par Wi-Fi : un ESP32 est mis en pause (mode web config) pendant tout l'envoi puis REPRIS a la fin (liberation des ressources pour la copie) ; un Raspberry Pi n'est pas mis en pause.
+    Detail : voir _install_community_themes_wifi_core."""
+    tgt = quotes_wifi_target(ip)
+    paused = bool(tgt.get("ok")) and tgt.get("platform") == "esp32" and dmd_transfer_pause(ip)   # ESP32 seulement : le Pi a assez de memoire, pas besoin de le mettre en pause
+    try:
+        return _install_community_themes_wifi_core(ip, manifest, picks, progress_cb, backup_dir, base_url)
+    finally:
+        if paused:
+            dmd_transfer_resume(ip)
+
+
+def _install_community_themes_wifi_core(ip: str, manifest: dict, picks, progress_cb=None, backup_dir=None, base_url: str = None) -> dict:
+    """Mode 15 -> DMD par Wi-Fi (themes de la communaute ; base_url = paquet officiel pour les themes officiels) : telecharge chaque theme coche (sha256 + controle de contenu), sauvegarde celui qu'il remplace (backup_dir/<langue>/<nom>.txt),
+    refuse de depasser 24 themes par langue, envoie UN theme a la fois puis le verifie. Un echec n'arrete pas les suivants (sauf DMD muet).
+    -> {"state": "ok"|"partial"|"fail"|"unsupported", "installed": [rel], "failed": [(rel, motif)], "backup": dossier|None, "detail": str}."""
+    import hashlib
+    import urllib.request
+    res = {"state": "fail", "installed": [], "failed": [], "backup": None, "detail": ""}
+    COMMUNITY_DROPPED.clear()
+    tgt = quotes_wifi_target(ip)
+    if not tgt["ok"]:
+        res.update(state="unsupported" if tgt["detail"].startswith("too_old") else "fail", detail=tgt["detail"])
+        return res
+    themes = {t["file"]: t for t in manifest.get("themes", [])}
+    counts = {}
+    for lang in ("fr", "en", "es"):
+        try:
+            counts[lang] = {e["n"] for e in quotes_wifi_list(ip, lang)}
+        except Exception:
+            counts[lang] = set()
+    dead = 0
+    for i, rel in enumerate(picks, 1):
+        th = themes.get(rel)
+        if th is None:
+            res["failed"].append((rel, "inconnu"))
+            continue
+        if progress_cb:
+            progress_cb(i, len(picks), th.get("title") or rel)
+        name, lang = Path(rel).stem, th["lang"]
+        try:
+            req = urllib.request.Request(f"{base_url or QUOTES_COMMUNITY_RAW_BASE}/{urllib.request.quote(rel)}", headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = r.read(QUOTES_MAX_BYTES + 1)
+            if hashlib.sha256(data).hexdigest() != th["sha256"]:
+                raise ValueError("sha256")
+            data = _community_transform(rel, data, th.get("kind", ""), th.get("author", ""))
+            bad = validate_community_theme(data, th.get("kind", ""))
+            if bad:
+                raise ValueError(bad)
+        except Exception as e:
+            res["failed"].append((rel, f"telechargement : {type(e).__name__}: {e}"))
+            continue
+        if name not in counts[lang] and len(counts[lang]) >= QUOTES_MAX_THEMES:
+            res["failed"].append((rel, f"limite de {QUOTES_MAX_THEMES} themes atteinte pour cette langue"))
+            continue
+        if name in counts[lang] and backup_dir:
+            old = quotes_wifi_get(ip, lang, name)
+            if old is not None and old != data:
+                try:
+                    dst = Path(backup_dir) / lang / (name + ".txt")
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    dst.write_bytes(old)
+                    res["backup"] = str(backup_dir)
+                except OSError:
+                    pass
+        ok, detail = quotes_wifi_send_theme(ip, lang, name, data, tgt["platform"])
+        if ok:
+            _inst_put("wifi:" + ip, rel, th["sha256"], data)
+            res["installed"].append(rel)
+            counts[lang].add(name)
+            dead = 0
+        else:
+            res["failed"].append((rel, detail))
+            dead = dead + 1 if any(k in detail for k in ("timed out", "refused", "unreachable", "reset")) else 0
+            if dead >= 3:
+                res["detail"] = "le DMD ne repond plus"
+                break
+    res["state"] = "ok" if res["installed"] and not res["failed"] else ("partial" if res["installed"] else "fail")
+    return res
 
 
 def fetch_quote_backgrounds(manifest, timeout: int = 20) -> dict:
@@ -4924,6 +5376,89 @@ UPDATE_RELEASES_API = "https://api.github.com/repos/shan-aya/RecalBoxDMD/release
 UPDATE_INSTALLER_URL = "https://shan-aya.github.io/RecalBoxDMD/install/"
 UPDATE_RELEASES_PAGE = "https://github.com/shan-aya/RecalBoxDMD/releases/latest"
 
+# v93 -- RESSOURCES DU FIRMWARE >= 4.04 : fonds d'image des widgets (widget_assets/bg/) + paquet de pages web (widget_assets/web/<hash>/pack.bin).
+# Le manifeste publie porte wbg_<fichier>_size / _sha256 et webpack_hash / _size / _sha256 (voir tools/gen_widget_assets_manifest.py).
+WIDGET_ASSETS_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/widget_assets"
+
+
+def fetch_update_manifest(timeout: int = 20, url: str = None):
+    """Manifeste d'installation publie (dict) ou None (hors ligne / illisible) -- ne leve jamais."""
+    import json
+    import urllib.request
+    try:
+        req = urllib.request.Request(url or UPDATE_MANIFEST_URL, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            man = json.loads(resp.read().decode("utf-8"))
+        return man if isinstance(man, dict) else None
+    except Exception:
+        return None
+
+
+def widget_assets_plan(man) -> list:
+    """Fichiers a copier sur la SD d'apres le manifeste : [{rel, url, size, sha256, kind}] ; rel est relatif a la racine de la SD, url a WIDGET_ASSETS_RAW_BASE.
+    Les entrees invalides (nom avec separateur, sha256 ou taille incoherents) sont ignorees."""
+    plan = []
+    if not isinstance(man, dict):
+        return plan
+    for k in sorted(man):
+        m = re.fullmatch(r"wbg_(.+)_sha256", k)
+        if not m:
+            continue
+        f = m.group(1)
+        size = man.get("wbg_%s_size" % f)
+        sha = str(man[k]).lower()
+        if "/" in f or "\\" in f or f.startswith(".") or not isinstance(size, int) or size < 1 or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            continue
+        plan.append({"rel": "widgets/quotes/bg/" + f, "url": "bg/" + f, "size": size, "sha256": sha, "kind": "bg"})
+    h = str(man.get("webpack_hash", ""))
+    psha = str(man.get("webpack_sha256", "")).lower()
+    psize = man.get("webpack_size")
+    if re.fullmatch(r"[0-9a-f]{8}", h) and isinstance(psize, int) and psize > 0 and re.fullmatch(r"[0-9a-f]{64}", psha):
+        plan.append({"rel": "web/pack_%s.bin" % h, "url": "web/%s/pack.bin" % h, "size": psize, "sha256": psha, "kind": "pack"})
+    return plan
+
+
+def install_widget_assets(sd_dir, manifest=None, base: str = None, timeout: int = 30, progress_cb=None):
+    """Copie dans <sd_dir> les fonds d'image des widgets et le paquet de pages web du firmware publie. Retourne (installes, ignores, echecs) : listes de chemins relatifs.
+    - un fond DEJA present n'est jamais ecrase (fonds personnalises) ; le paquet est identifie par son hash (nom de fichier) : present et complet = ignore, sinon ecrit ;
+    - taille ET sha256 du manifeste verifies avant d'ecrire (.part puis remplacement) ; un echec n'interrompt pas les autres fichiers ;
+    - apres un paquet valide, les anciens web/pack_*.bin sont supprimes ;
+    - hors ligne / manifeste illisible : ([], [], []) sans exception (le DMD telecharge ces fichiers au demarrage)."""
+    import hashlib
+    sd_dir = Path(sd_dir)
+    man = manifest if manifest is not None else fetch_update_manifest(timeout=timeout)
+    plan = widget_assets_plan(man)
+    base = (base or WIDGET_ASSETS_RAW_BASE).rstrip("/")
+    done, skipped, failed = [], [], []
+    for i, it in enumerate(plan, 1):
+        dest = sd_dir / it["rel"].replace("/", os.sep)
+        if progress_cb:
+            progress_cb(i, len(plan), it["rel"])
+        try:
+            if dest.exists():
+                if it["kind"] == "bg" or dest.stat().st_size == it["size"]:
+                    skipped.append(it["rel"])
+                    continue
+            data = _http_get_bytes(base + "/" + it["url"], timeout=timeout)
+            if data is None or len(data) != it["size"] or hashlib.sha256(data).hexdigest() != it["sha256"]:
+                failed.append(it["rel"])
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            part = dest.with_name(dest.name + ".part")
+            part.write_bytes(data)
+            os.replace(str(part), str(dest))
+            done.append(it["rel"])
+            if it["kind"] == "pack":
+                for old in dest.parent.glob("pack_*.bin"):
+                    if old.name != dest.name:
+                        try:
+                            old.unlink()
+                        except OSError:
+                            pass
+        except OSError:
+            failed.append(it["rel"])
+    return done, skipped, failed
+
 
 def check_for_updates(current_build, timeout: int = 6) -> dict:
     """Derniere version publiee, sans jamais lever d'exception (hors ligne => champs None).
@@ -4934,7 +5469,7 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     import re
     import urllib.request
     out = {"toolkit_latest": None, "toolkit_newer": False, "toolkit_url": UPDATE_RELEASES_PAGE,
-           "firmware_latest": None, "pi_latest": None, "scripts_latest": None, "quotes_latest": None, "installer_url": UPDATE_INSTALLER_URL}
+           "firmware_latest": None, "pi_latest": None, "scripts_latest": None, "quotes_latest": None, "community_latest": None, "installer_url": UPDATE_INSTALLER_URL}
 
     def _get(url):
         req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
@@ -4958,6 +5493,12 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
         qm = fetch_quotes_manifest(timeout=timeout)      # v71 : revision du paquet de themes de citations
         if qm and str(qm.get("rev", "")).isdigit():
             out["quotes_latest"] = int(qm["rev"])
+    except Exception:
+        pass
+    try:
+        cm = fetch_quotes_manifest(timeout=timeout, base=QUOTES_COMMUNITY_RAW_BASE)      # Mode 15 : revision des themes de la communaute
+        if cm and str(cm.get("rev", "")).isdigit() and cm.get("themes"):
+            out["community_latest"] = int(cm["rev"])
     except Exception:
         pass
     try:
@@ -6179,7 +6720,7 @@ GITHUB_SCRIPTS_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDM
 # alphabetique du gestionnaire de contenu Recalbox, au lieu d'etre
 # disperses parmi d'autres scripts non-DMD). Marqueurs mis a jour en
 # consequence.
-_MANUAL_SCRIPT_MARKERS = ("DMD Config Web", "DMD WiFi Recovery", "DMD Reboot", "DMD Luminosite")
+_MANUAL_SCRIPT_MARKERS = ("DMD Config Web", "DMD WiFi Recovery", "DMD Reboot", "DMD Luminosite", "DMD Diagnostic")   # 2026-10-31 : « DMD Diagnostic.sh » (CMD=diag -> mode diagnostic Wi-Fi / Recalbox du DMD)
 
 # v38 -- noms D'AVANT le renommage ci-dessus -- utilises UNIQUEMENT pour
 # detecter et supprimer d'anciennes copies deja installees lors d'une
@@ -9523,6 +10064,190 @@ def delete_playlist(sd_root: Path, name: str) -> bool:
         return False
     path.unlink()
     return True
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Playlists SAISONNIERES (firmware >= 4.01) : /playlists/seasons.ini, une regle par
+# ligne  fete=noel|start=1210|end=1226|playlist=Noel.txt|mode=excl|mix
+# Meme logique que playlist_seasons.h (firmware) -- le test tools/test_season_crosscheck.py
+# compare les deux sur des paires de regles tirees au hasard.
+# Regle = dict {fete: "" ou nom de fete, start: MMDD (0 = dates de la fete), end: MMDD,
+#               playlist: nom de playlist SANS .txt, mode: "excl" | "mix"}.
+# ─────────────────────────────────────────────────────────────────────────────
+SEASON_INI_NAME = "seasons.ini"
+SEASON_MAX_RULES = 8
+SEASON_OVERLAP_YEARS = 40
+# Fetes du calendrier de boot (boot_seasons.h) : (debut MMDD, fin MMDD), None = Paques (dimanche -7 j / +1 j)
+SEASON_FETES = {"halloween": (1015, 1102), "noel": (1210, 1226), "nouvelan": (1227, 103), "valentin": (207, 214), "paques": None}
+
+
+def _season_days(y: int, m: int, d: int) -> int:
+    """Jours depuis 1970-01-01 (days_from_civil, tolere un jour 31 hors mois comme le C++)."""
+    y -= 1 if m <= 2 else 0
+    era = (y if y >= 0 else y - 399) // 400
+    yoe = y - era * 400
+    doy = (153 * (m + (-3 if m > 2 else 9)) + 2) // 5 + d - 1
+    doe = yoe * 365 + yoe // 4 - yoe // 100 + doy
+    return era * 146097 + doe - 719468
+
+
+def _season_easter(y: int) -> int:
+    a, b, c = y % 19, y // 100, y % 100
+    d, e, f = b // 4, b % 4, (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return _season_days(y, month, day)
+
+
+def _season_md_ok(md: int) -> bool:
+    return md == 0 or (1 <= md // 100 <= 12 and 1 <= md % 100 <= 31)
+
+
+def season_rule_valid(rule: dict) -> bool:
+    fete, start, end = rule.get("fete", ""), int(rule.get("start", 0)), int(rule.get("end", 0))
+    if not rule.get("playlist"):
+        return False
+    if fete and fete not in SEASON_FETES:
+        return False
+    if start < 0 or end < 0 or not _season_md_ok(start) or not _season_md_ok(end):
+        return False
+    return ((start > 0) == (end > 0)) if fete else (start > 0 and end > 0)
+
+
+def _season_span(rule: dict, y: int) -> tuple[int, int]:
+    fete, start, end = rule.get("fete", ""), int(rule.get("start", 0)), int(rule.get("end", 0))
+    if fete == "paques" and not (start > 0 and end > 0):
+        e = _season_easter(y)
+        return e - 7, e + 1
+    if not (start > 0 and end > 0):
+        start, end = SEASON_FETES[fete]
+    return (_season_days(y, start // 100, start % 100),
+            _season_days(y + (1 if end < start else 0), end // 100, end % 100))
+
+
+def season_conflict(a: dict, b: dict, from_year: Optional[int] = None) -> int:
+    """0 = aucun chevauchement, 1 = avertissement (l'une des deux est mixee), 2 = BLOQUANT (deux exclusives)."""
+    if not season_rule_valid(a) or not season_rule_valid(b):
+        return 0
+    if from_year is None:
+        import datetime
+        from_year = datetime.date.today().year
+    for y in range(from_year, from_year + SEASON_OVERLAP_YEARS):
+        sa, ea = _season_span(a, y)
+        for dy in (-1, 0, 1):
+            sb, eb = _season_span(b, y + dy)
+            if sa <= eb and sb <= ea:
+                return 2 if (a.get("mode") != "mix" and b.get("mode") != "mix") else 1
+    return 0
+
+
+def season_blocking_pairs(rules: list[dict], from_year: Optional[int] = None) -> list[tuple[int, int]]:
+    return [(i, j) for i in range(len(rules)) for j in range(i + 1, len(rules))
+            if season_conflict(rules[i], rules[j], from_year) == 2]
+
+
+def season_parse_line(line: str) -> Optional[dict]:
+    line = line.strip()
+    if not line or line[0] in "#;":
+        return None
+    kv = {}
+    for part in line.split("|"):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            kv[k.strip()] = v.strip()
+    pl = kv.get("playlist", "")
+    if not pl:
+        return None
+    if pl.lower().endswith(".txt"):
+        pl = pl[:-4]
+    fete = kv.get("fete", "")
+    try:
+        start, end = int(kv.get("start", 0) or 0), int(kv.get("end", 0) or 0)
+    except ValueError:
+        return None
+    return {"fete": fete if fete in SEASON_FETES else "", "start": start, "end": end,
+            "playlist": pl, "mode": "mix" if kv.get("mode") == "mix" else "excl"}
+
+
+def season_format_line(rule: dict) -> str:
+    parts = [f"fete={rule.get('fete', '')}"]
+    if int(rule.get("start", 0)) or int(rule.get("end", 0)):
+        parts += [f"start={int(rule['start']):04d}", f"end={int(rule['end']):04d}"]
+    parts += [f"playlist={rule['playlist']}.txt", f"mode={'mix' if rule.get('mode') == 'mix' else 'excl'}"]
+    return "|".join(parts)
+
+
+def season_rules_to_text(rules: list[dict]) -> str:
+    return "\n".join(season_format_line(r) for r in rules) + ("\n" if rules else "")
+
+
+def read_season_rules(sd_root: Path) -> list[dict]:
+    path = sd_root / PLAYLIST_DIR_NAME / SEASON_INI_NAME
+    if not path.exists():
+        return []
+    rules = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        r = season_parse_line(line)
+        if r and len(rules) < SEASON_MAX_RULES:
+            rules.append(r)
+    return rules
+
+
+def write_season_rules(sd_root: Path, rules: list[dict]) -> Optional[Path]:
+    """Ecrit <sd_root>/playlists/seasons.ini ; liste vide = fichier supprime. Leve ValueError si une regle est invalide,
+    si plus de SEASON_MAX_RULES regles, ou si deux regles EXCLUSIVES se recouvrent (chevauchement bloquant)."""
+    if len(rules) > SEASON_MAX_RULES:
+        raise ValueError("too_many")
+    for i, r in enumerate(rules):
+        if not season_rule_valid(r):
+            raise ValueError(f"bad_rule:{i + 1}")
+    pairs = season_blocking_pairs(rules)
+    if pairs:
+        raise ValueError("overlap:" + ",".join(f"{i + 1}-{j + 1}" for i, j in pairs))
+    pl_dir = sd_root / PLAYLIST_DIR_NAME
+    path = pl_dir / SEASON_INI_NAME
+    if not rules:
+        if path.exists():
+            path.unlink()
+        return None
+    pl_dir.mkdir(parents=True, exist_ok=True)
+    header = "# Playlists saisonnieres (une regle par ligne) : fete=<noel|halloween|nouvelan|valentin|paques ou vide>|start=MMJJ|end=MMJJ|playlist=<fichier.txt>|mode=<excl|mix>\n"
+    path.write_text(header + season_rules_to_text(rules), encoding="utf-8")
+    return path
+
+
+def season_fetch_from_dmd(ip: str) -> list[dict]:
+    """Regles actuellement enregistrees sur le DMD (GET /season-rules, firmware >= 4.01)."""
+    import json
+    d = json.loads(_dmd_http(ip, "/season-rules", "GET", 8.0))
+    out = []
+    for r in d.get("rules", []):
+        pl = str(r.get("playlist", ""))
+        out.append({"fete": str(r.get("fete", "")), "start": int(r.get("start", 0)), "end": int(r.get("end", 0)),
+                    "playlist": pl[:-4] if pl.lower().endswith(".txt") else pl, "mode": "mix" if r.get("mode") == "mix" else "excl"})
+    return out
+
+
+def season_send_to_dmd(ip: str, rules: list[dict]) -> dict:
+    """Envoie les regles au DMD par Wi-Fi (POST /season-rules). {"ok": bool, "status": int, "detail": str} ; 409 = chevauchement
+    bloquant refuse par le DMD, 400 = ligne invalide, 404 = firmware trop ancien (< 4.01)."""
+    import urllib.error
+    import urllib.request
+    body = season_rules_to_text(rules).encode("utf-8")
+    req = urllib.request.Request(f"http://{ip}/season-rules", data=body, method="POST",
+                                 headers={"Content-Type": "text/plain", "User-Agent": "recalbox-toolkit"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return {"ok": True, "status": resp.status, "detail": resp.read(2000).decode("utf-8", "replace")}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "status": e.code, "detail": e.read(2000).decode("utf-8", "replace")}
+    except Exception as e:
+        return {"ok": False, "status": 0, "detail": str(e)}
 
 
 def build_playlist_entries_from_folders(sd_root: Path, folder_names: list[str]) -> list[str]:

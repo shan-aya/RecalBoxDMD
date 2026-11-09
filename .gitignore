@@ -11,3 +11,4 @@ firmware arduino IDE/RecalBox_DMD/web_config_html_gz.h
 # ce depot (evite un sous-module/gitlink mal configure) -- seul un patch
 # texte du fichier modifie est committe separement si besoin.
 zedmd_src/
+firmware arduino IDE/RecalBox_DMD/_web_pack/

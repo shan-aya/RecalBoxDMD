@@ -1,3 +1,22 @@
+// v416 - 2026-11-08 - safe-modify - FUSION DE TEST (branche dev/assets-scores) : dev/assets-sd (v404-v405 : fonds d'image + pages web sur la SD, firmware 4.05) + dev/sports-widget (v404-v414 : widget Scores, horloges allegees 15 -> 9 themes, ecran « pas de donnees »). Les numeros v404-v405 des deux historiques ci-dessous designent des versions DIFFERENTES (une par branche). FW_VERSION_NUM 416 (v406 de dev/assets-sd : verification SHA-256 du paquet de pages).
+// v406 - 2026-11-08 - safe-modify - PAQUET DE PAGES : VERIFICATION SHA-256 AU DEMARRAGE (demande utilisateur apres « ces fichiers sont-ils proteges sur la SD ? » : la taille seule ne detecte pas une alteration de meme taille) : gen_web_config_gz.py emet WEB_PACK_SHA256 ; webPackOk(true) relit le paquet (~170 Ko, ~0,3 s) au demarrage et compare ; different -> retelechargement (meme session silencieuse, 2 essais/jour) ; le telechargement refuse un paquet publie dont le sha256 differe de celui du firmware (evite une boucle). Le service des pages ne verifie toujours que la taille. FW_VERSION_NUM 405 -> 406.
+// v405 - 2026-11-08 - safe-modify - FLASH LIBEREE, ETAPE 2 (branche dev/assets-sd) : les PAGES DE L'INTERFACE WEB (~160 Ko gzip : menu, playlist, basic, media, deco, reglages, horloge, diag, reseau, bouton, luminosite, evenements, citations, lieu, couleurs + cfg.js) ne sont plus embarquees ; tools/gen_web_config_gz.py les concatene (gzip) dans UN paquet `pack_<hash>.bin` (hash = contenu) servi depuis la SD (/web/) par sendWebPackEntry() (blocs de 1 Ko, memes garde-fous que sendGzipAsset) ; le firmware ne garde que la page du mode AP, cfg.css et l'annuaire (nom, decalage, longueur). Paquet absent -> telecharge dans le mode silencieux de la v404 depuis widget_assets/web/<hash>/ (index.json = taille + sha256) puis anciens paquets supprimes ; en attendant, page de secours (/webpack-retry relance). Le hash etant celui du contenu, un firmware ne sert jamais les pages d'une autre version. FW_VERSION_NUM 404 -> 405.
+// v404 - 2026-11-08 - safe-modify - FLASH LIBEREE, ETAPE 1 (branche dev/assets-sd ; la flash etait a 98,9 %, ~21 Ko libres) : les 12 FONDS D'IMAGE des widgets (~74 Ko, widget_bg_data.h v326) ne sont plus embarques ; ils vivent sur la SD (/widgets/quotes/bg/) et les manquants sont TELECHARGES dans le mode mise a jour silencieux deja utilise pour les animations de demarrage (g_otaForce == 3, dalle liberee, TLS, sha256 + taille verifies, 2 essais par jour) depuis widget_assets/bg/ du depot (manifeste : wbg_<fichier>_size / _sha256). Un fichier present n'est jamais touche (fonds personnalises conserves). Sans fond : ciel / noir comme avant. decoBgEnsure() ne fait plus que constater. FW_VERSION_NUM 403 -> 404.
+// v414 - 2026-11-08 - safe-modify - ECRAN « PAS DE DONNEES » pour TOUS les widgets qui dependent d'une donnee (retour utilisateur : un widget saute laissait l'ecran noir quand il etait seul) : decoNoData() affiche le titre du widget + la raison (3 langues) pendant sa duree habituelle (citations 8 s ; 4 s au moins) au lieu de sauter : date (heure non synchronisee), ephemeride, compte a rebours, meteo (lieu non defini), citations, scores (aucun match / indisponible / aucune competition : fond du sport + ballon + competitions suivies), challenge / recompenses / sante Recalbox. spBall recoit l'abscisse du centre. FW_VERSION_NUM 413 -> 414. Test.
+// v413 - 2026-11-08 - safe-modify - WIDGET SCORES : ABANDON DES NOMS DE CLUBS au profit des SIGLES (retour utilisateur : tous les clubs europeens en ont ; les pays ont des codes normalises) : sigle usuel s'il est connu (table francaise : OM, PSG, OL, ASM, LOSC, SRFC, FCN...), sinon le code ESPN (ARS, CHE, RMA...). SportsM revient a l'ancienne taille, spTeamName supprime. FW_VERSION_NUM 412 -> 413. Test.
+// v412 - 2026-11-08 - safe-modify - WIDGET SCORES : SIGLES USUELS DES CLUBS FRANCAIS (OM, PSG, OL, ASM, LOSC, RCL, ASSE, OGCN) a la place du nom (retour utilisateur : « Marseille a une abreviation OM comme PSG »), spClubAlias ; les autres clubs gardent leur nom. FW_VERSION_NUM 411 -> 412. Test.
+// v411 - 2026-11-08 - safe-modify - WIDGET SCORES : BALLON CENTRE (centre y = 19, sur la bande des noms / scores ; il etait trop haut) et BASKET plus realiste (coutures fines : croix + deux courbes laterales, liseré noir). FW_VERSION_NUM 410 -> 411. Test.
+// v410 - 2026-11-08 - safe-modify - WIDGET SCORES : CLUBS EUROPEENS = NOM de l'equipe (ESPN shortDisplayName, ASCII majuscules, 2 lignes si besoin) au lieu du code a 3 lettres (les Europeens n'y sont pas habitues, contrairement aux sports US) ; equipes NATIONALES (FRA, ESP...) et sports US gardent les codes. SportsM +25 o. FW_VERSION_NUM 409 -> 410. Test.
+// v409 - 2026-11-08 - safe-modify - WIDGET SCORES (retours utilisateur) : (1) CENTRAGE AU PIXEL (le texte etait decale de 1 px a gauche : largeur comptee avec la colonne vide ; centre reel de la dalle = 63,5) : « VS » / heure / score sur la ligne mediane (2 px), noms des equipes symetriques ; (2) PANNEAU MECANIQUE entre deux matchs : les deux moities du texte se replient sur la charniere (y = 16), le terrain reste seul 0,35 s, puis le match suivant se deplie (SpFlapGfx : surface qui ramene les pixels vers la charniere) ; (3) matchs A VENIR : le ballon du sport tourne sur lui-meme au centre a la place du « VS » (calcul pur, 0 octet de RAM : sphere foot/basket/baseball, palet, ovales NFL/rugby). FW_VERSION_NUM 408 -> 409. Test.
+// v408 - 2026-11-08 - safe-modify - WIDGET SCORES (retour utilisateur : le fond assombri de la v407 ne laissait voir que la couleur dominante, plus le type de terrain) : REMPLISSAGE sombre (40 %) mais MARQUAGES a pleine luminosite et plus nombreux (surfaces de reparation / raquettes + lancers francs / cercles de mise au jeu / yards + en-but / losange + marbre / lignes d'en-but) ; sigle de competition avec contour noir complet. FW_VERSION_NUM 407 -> 408. Test.
+// v407 - 2026-11-08 - safe-modify - WIDGET SCORES : FOND ASSOMBRI DE MOITIE (retour utilisateur sur DMD : le sigle de la competition etait parfois difficile a lire), les lignes gardent le sport reconnaissable ; sigle en jaune-orange plus clair. FW_VERSION_NUM 406 -> 407. Test.
+// v406 - 2026-11-08 - safe-modify - WIDGET SCORES : FOND PROPRE AU SPORT (pelouse foot/rugby, parquet, glace, terrain US, losange) a la place du ciel meteo (retour utilisateur) ; LISTE DES EQUIPES : ESPN n'envoie pas d'en-tete CORS (le navigateur ne pouvait pas la lire -> « liste indisponible »), le DMD la lit en HTTP et la sert via GET /sports-teams?l=<sport/ligue> ; la COMPETITION de chaque match est affichee en haut a gauche (sigle 2-3 lettres : CDM, AMI, LN, EUR, QUA, LDC, L1, PL, LL, SA, BUN, NBA, NFL, NHL, MLB, RUG), retour utilisateur apres essai de la v405 sur DMD2. SportsM +5 o x 6. FW_VERSION_NUM 405 -> 406. Test.
+// v405 - 2026-11-07 - safe-modify - WIDGET SCORES EN DIRECT (id 11, branche dev/sports-widget, TEST) : scores de matchs (selection nationale / equipes favorites) via l'API ESPN en HTTP simple (site.api.espn.com, sans cle ni TLS) ; reponse lue EN FLUX (jamais stockee, 5 a 270 Ko) par une machine a etats independante de l'ordre des champs, validee hors ligne sur 10 competitions reelles ; reglages sportsLeagues / sportsTeams / sportsNext (config.ini WIDGET_SPORTS_*), cache 1 min si match en cours sinon 10 min (valable 3 h), 6 matchs max affiches 5 s chacun ; DECO_MAX/DECO_ITEM_COUNT 11 -> 12. web_config.h v112. FW_VERSION_NUM 404 -> 405. Test.
+// v404 - 2026-11-07 - safe-modify - HORLOGES ALLEGEES, 15 -> 9 THEMES (branche dev/sports-widget, TEST) : Super Mario et Level 1-1 supprimes (sprites + themes, ~775 lignes de clock_themes.h) ; Matrix / Fire / Rainbow fusionnes dans le theme Neon (reglage clockNeonStyle, cle config.ini CLOCK_NEON_STYLE, apercu web « 4:<style> ») ; Lava retiree des horloges (reste un fond du widget Ambiance : branche kind==4 de decoClockAmbient supprimee) ; numerotation compacte 0 Tetris, 1 Pac-Man, 2 Invaders, 3 Pong, 4 Neon, 5 Plasma, 6 Vie, 7 Etoiles, 8 Pluie (CLOCK_THEME_TOTAL = RETRO_THEME_COUNT + 4 = 9, masque 0x1FF) ; MIGRATION de l'ancien config.ini (sans CLOCK_SCHEMA=2) : table old->new pour CLOCK_THEME et CLOCK_THEMES_MASK, theme supprime -> aleatoire. web_config.h v111. FW_VERSION_NUM 403 -> 404. Test.
+// v403 - 2026-11-07 - safe-modify - QUIZ (QCM), MISE EN PAGE FIXE (retour utilisateur : avec une question de 3 lignes les reponses a 2 lignes etaient toutes tronquees ; rendu simule sur images avec la vraie police avant codage) : la barre de decompte (2 px, lignes 18-19) ne bouge plus quelle que soit la longueur de la question ; la question est centree au-dessus (lignes 0-17), les reponses centrees en dessous (lignes 20-31) ; une reponse trop longue passe sur 2 LIGNES meme sous une question de 3 lignes (avant : seulement sous 1-2 lignes) ; le chiffre du decompte est aligne sur la barre (x 122, lignes 16-20 ; 17-21 si la 3e ligne de la question le touche) ; la QUESTION s'affiche en dore (couleur « question » du fond, comme le repli) au lieu de blanc (demande utilisateur : moins fatigant a lire) ; le soulignement de la bonne reponse n'est trace que s'il tient sur la dalle (jamais sous une reponse sur 2 lignes : couleur + clignotement). Une reponse qui exigerait 3 lignes reste tronquee (a verifier cote bot / boite a outils). FW_VERSION_NUM 402 -> 403 (demon Raspberry Pi 3.79). Test.
+// v402 - 2026-11-06 - safe-modify - WEB CONFIG, LISTE DES THEMES DE CITATIONS : GET /quotes-list renvoie en plus « l » (nombre d'entrees = lignes ni vides ni « # ») et « a » (auteur d'un theme communautaire, lu sur la 1re ligne non vide « # auteur: X » / « # author: » / « # autor: »), quoteScan() en flux (tampon de 128 octets : la pile de loopTask est comptee) ; les pages Widgets (cases a cocher) et Citations affichent « nom (12 entrees) · par Pseudo » (FR/EN/ES) : un theme officiel n'a pas d'auteur, c'est ce qui le distingue d'un theme de la communaute. Aucun changement d'affichage des citations (les lignes « # » sont deja ignorees). Valide sur DMD2 : envoi Wi-Fi d'un theme avec en-tete, l=7, a=Jamyz, theme supprime ensuite. FW_VERSION_NUM 401 -> 402 (demon Raspberry Pi 3.78).
+// v401 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES, etape 1 (branche dev/seasonal-playlist, TEST sur DMD1) : playlist_seasons.h (regles annuelles recurrentes fete/plage libre, exclusive ou mixee, chevauchements) + lecture de /playlists/seasons.ini au demarrage (seasonChoosePlaylist) : une regle EXCLUSIVE active a la date (config.ini fake_date= puis last_date=) remplace la playlist par defaut pour CE demarrage ; playlistName (enregistre dans config.ini) n'est jamais modifie, seuls playlistSourcePath/Cache/Sig/Idx et le libelle (getPlaylistLabel) suivent g_seasonPlaylist. Routes GET/POST /season-rules (web_config.h : lecture, ecriture avec refus 400 ligne invalide / 409 chevauchement entre deux exclusives). BUG REEL corrige trouve par l'essai sur DMD1 : la reecriture COMPLETE de config.ini par /save (web_config.h) n'emettait pas last_date= ; apres « Enreg. & Redemarrer » le demarrage suivant n'avait donc AUCUNE date avant la synchro NTP (playlist saisonniere ET animation de boot saisonniere ignorees) ; last_date est maintenant reecrit. ECRAN DE PLAYLIST (retour utilisateur : « RpiTeaM eLLuiGi... » tronque, le « +ALL » invisible) : playlist saisonniere active = 3 lignes de 21 caracteres (mixte : nom par defaut / « +ALL » orange / nombre de GIF ; exclusive : « SAISON » / nom / nombre de GIF), au lieu de 2 lignes tronquees a 18. Pas encore : regles mixees, bascule a minuit sans redemarrage, page web, toolkit, Pi. FW_VERSION_NUM 400 -> 401.
+// v400 - 2026-10-31 - safe-modify - BUG REEL CORRIGE (depuis la v382) : DEBORDEMENT MEMOIRE du theme d'horloge Lava. decoClockAmbient() place la LavaSt (1264 o depuis le champ de chaleur F[8][32] de la v382) a s_amb.clk.state, offset 1024 du tampon partage de 2048 o : 240 o ecrits APRES s_amb (le static_assert ne verifiait que le widget, s_amb.sand a l'offset 0). Dans le binaire 3.99 ces 240 o couvrent g_otaLast (+4), g_otaForce, g_bootForOta, g_lastDateYmd, g_bootSeasonVer, apRecoveryIP (+88), apRecoveryActive (+104), apRecoveryStartMs (+108), g_lastGameArg... Symptomes observes sur DMD1 le 2026-10-31 : TASK_WDT dans GET /load (jsonEscape(g_otaLast) sur une String corrompue), « Secours WiFi N s » affiche par-dessus un GIF sans ligne 2 ni ligne serie, echec de la mise a jour 3.98 -> 3.99. Fix : ClkScratch.state 1024 -> 1280 (+256 o de RAM statique) + static_assert(sizeof(LavaSt) <= sizeof(ClkScratch::state)). AJOUT (meme version) : commande UDP « CMD=diag » (script manuel « DMD Diagnostic.sh » de la Recalbox, scripts/manual/) : demarre le mode diagnostic Wi-Fi / Recalbox, l'arrete s'il tourne deja ou si ARG=0|stop, arret automatique apres 5 min (g_diagWebReq = 3, s_diagUntilMs) ; meme commande dans le demon Pi (engine.cpp handle(), udpserver.cpp). FW_VERSION_NUM 399 -> 400. Test.
 // v399 - 2026-10-29 - safe-modify - MESSAGES DE BOOT DANS LA LANGUE CHOISIE (retour testeur : un message en francais au demarrage alors que tout est en anglais) : « MISE A JOUR / Connexion... » (boot de mise a jour OTA), « RECALBOX / Mode natif » (mode Recalbox natif), « VPINBALL / Connexion... » et le resultat de l'OTA au redemarrage suivant (« MISE A JOUR », « MISE A JOUR KO », libelles courts) etaient ecrits en dur en francais ET affiches avant loadConfig(). language= est desormais lu dans la lecture EARLY de config.ini ; ota_update.h : otaTitle()/otaLine() (fr/en/es) et langue memorisee en RTC avec le message du boot suivant (g_otaRtcLang). Reste en francais : les journaux serie. FW_VERSION_NUM 398 -> 399. A tester sur dalle (langue en + es, boot OTA, mode natif).
 // v398 - 2026-10-27 - safe-modify - LOGOS REELS (branche dev/logos-reels-fw) : option feat_reels_mode (0 off / 1 tous les themes / 2 themes coches) + reels_themes / reels_seen / reels_auto_new (config.ini). Paquet /systems/_defaults/_themes/logos-reels/ (base monde + r_us / r_eu / r_jp, region annoncee par la Recalbox, us par defaut) : ordre de resolution = variante de LANGUE du theme, reels (region puis base), region du theme, base du theme, image par defaut ; feat_lang_priority garde son effet (image par defaut traduite avant les reels). Fonctionne meme sans dossier de theme sur la SD ; themeSelect() charge 2 index (~1 Ko) seulement si l'option concerne le theme. Themes annonces (CMD=theme) memorises dans reels_seen (24 max, 1 ecriture config.ini a la 1re apparition) ; coche d'office si reels_auto_new. FW_VERSION_NUM 397 -> 398. Test.
 // v396 - 2026-10-26 - safe-modify - PUBLICATION GROUPEE : fusion de dev/diag-wifi-screen (mode diagnostic Wi-Fi / Recalbox v390-v393, connexion au meilleur point d'acces v394) et de l'image de secours par Wi-Fi (v395). Aucun autre changement de code. FW_VERSION_NUM 395 / 394 -> 396 (numero commun ; demon Raspberry Pi 3.70). Test.
@@ -4160,8 +4179,8 @@ typedef uint8_t BitOrder; // Workaround: Adafruit_BusIO attend BitOrder (AVR) ma
 #include "ff.h" // Partie C (plan cache_master_gifs) -- f_getlabel()/f_setlabel(), renommage etiquette volume SD au boot
 #include "mini_inflate.h"         // v217 -- inflateur zlib minimal (mode Pinball sans reboot)
 #include "clock_themes.h"
-#include "widget_bg_data.h"   // v326 -- fonds d'image des widgets embarques (ecrits sur la SD si absents)
-#define CLOCK_THEME_TOTAL (RETRO_THEME_COUNT + 5)   // v292 -- 10 themes generes + 4 themes d'horloge ambiants (voir decoClockAmbient())
+// v404 -- widget_bg_data.h supprime : les fonds d'image des widgets sont sur la SD (telecharges si absents, voir kWidgetBgFiles)
+#define CLOCK_THEME_TOTAL (RETRO_THEME_COUNT + 4)   // v404 -- 5 themes retro (Tetris, Pac-Man, Invaders, Pong, Neon a style reglable) + 4 ambiants Plasma/Life/Stars/Rain (voir decoClockAmbient())
 #include <lwip/sockets.h> // v139 -- select()/send() bas niveau pour mqttSubscribeFast()
 #include <errno.h> // v139 -- EAGAIN/EWOULDBLOCK
 
@@ -4223,6 +4242,7 @@ PlaylistGenStatus g_plGenStatus;
 #define VPINBALL_DMD_TOTAL_HEIGHT 32
 #define VPINBALL_DMD_UDP_PORT     3333
 
+#include "playlist_seasons.h"   // v401 -- playlists saisonnieres (regles /playlists/seasons.ini) ; utilise boot_seasons.h ci-dessous
 #include "boot_seasons.h"   // v367 -- animations de demarrage saisonnieres : table des fetes + dates (avant web_config.h : routes /boot-season et /boot-anim?s=)
 #include "web_config.h"
 
@@ -5251,6 +5271,12 @@ static String asyncPngPath = "";
 static volatile bool currentPngAsyncWanted = false;
 unsigned long asyncPngStartMs = 0;
 String playlistName       = "";
+String g_seasonPlaylist   = "";   // v401 -- playlist SAISONNIERE retenue au demarrage (vide = playlistName, la playlist par defaut enregistree dans config.ini)
+String g_seasonAdd        = "";   // v401 -- noms des playlists saisonnieres AJOUTEES en mode mixte (« Hiver+Ete »), pour l'ecran de playlist
+String g_seasonLabel      = "";   // v401 -- libelle affiche pour une playlist saisonniere MIXEE (ex. « RpiTeaM+Hiver »), vide = nom du fichier
+String g_seasonKey        = "";   // v401 -- cle du choix fait au demarrage : "" = defaut, "x:<fichier>" = exclusive, "m:<masque>" = mixees (sert a detecter un changement au changement de jour)
+uint32_t g_seasonYmd      = 0;    // v401 -- date (AAAAMMJJ) utilisee pour ce choix
+#define SEASON_MIX_FILE "_saison_mix.txt"   // v401 -- playlist GENEREE (defaut + mixees actives) dans /playlists ; masquee de la liste des playlists
 String playlistSourcePath = "";
 String playlistCachePath  = "";
 String playlistSigPath    = "";
@@ -5379,8 +5405,8 @@ int    clockTheme         = -1;      // -1=random, 0..RETRO_THEME_COUNT-1=theme 
 // v265 -- bouton physique (voir pollPhysicalButton()) : config.ini BTN_*. Desactive par defaut (aucun materiel suppose).
 // BTN_ACT_MAX (= 10, identifiants d'action 0..10, voir btnRunAction()) est defini dans web_config.h
 // v267 -- decor (DECO_MAX / DECO_ITEM_COUNT definis dans web_config.h) : etat et duree de chaque widget (index 0 = horloge, non utilise)
-uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
-uint8_t decoDur[DECO_MAX]  = {60, 10, 15, 10, 60, 15, 8, 1, 15, 30, 15};   // v352 : horloge 60 s, date 10, ephemeride 15, compte a rebours 10, meteo 15 (ordre = identifiants : 0 horloge, 1 date, 2 ephemeride, 3 compte a rebours, 4 ambiance, 5 meteo, 6 stats, 7 citations, 8-10 Recalbox)
+uint8_t decoMode[DECO_MAX] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};   // 0 = desactive, 1 = a la place de l'horloge, 2 = en plus de l'horloge
+uint8_t decoDur[DECO_MAX]  = {60, 10, 15, 10, 60, 15, 8, 1, 15, 30, 15, 15};   // v352 : horloge 60 s, date 10, ephemeride 15, compte a rebours 10, meteo 15 (ordre = identifiants : 0 horloge, 1 date, 2 ephemeride, 3 compte a rebours, 4 ambiance, 5 meteo, 6 stats, 7 citations, 8-10 Recalbox)
 // (anciennes valeurs : {10, 6, 8, 6, 60, 8, 8, 1, 15, 30, 15})
 //   // v327 : widgets Recalbox : challenge 15 s, recompenses 30 s, sante 15 s   // secondes ; v298 : defauts adaptes au contenu (horloge, date, ephemeride, compte a rebours, ambiance, meteo, stats) ; citations (id 7) : NOMBRE de citations d'affilee
 // v315 -- donnees des widgets Recalbox (id 8 challenge, 9 recompenses, 10 sante), recues par UDP « CMD=rbw ARG=<C|R|H>|... » (voir dmd_helpers/dmd_rbwidgets.py) et gardees en RAM
@@ -5445,6 +5471,10 @@ uint8_t decoAddMode    = 0;   // v268 -- widgets « en plus » : 0 = tous dans l
 uint8_t decoAddCount   = 1;
 float  decoLat = 0.0f, decoLon = 0.0f;   // v273 -- position de l'ephemeride (0,0 = non definie)
 String decoQuoteTheme = "";   // v283 -- theme de citations ("" = tous), nom de fichier sans .txt, voir decoQuotePick()
+String sportsLeagues = "soccer/fifa.world";   // v405 -- widget Scores (id 11) : competitions ESPN « sport/ligue » (3 max)
+String sportsTeams = "";                      // v405 -- abreviations d'equipes favorites (4 max) ; "" = tous les matchs
+bool   sportsNext = true;                    // v405 -- afficher aussi les prochains matchs
+bool   g_sportsDirty = false;                // v405 -- reglages changes : cache de scores jete au prochain passage
 String decoPlace = "";                    // v273 -- nom affiche (ASCII, 24 car. max)
 String   decoEvName[DECO_EV_COUNT];       // v274 -- evenements du compte a rebours (nom ASCII 14 car. max)
 uint32_t decoEvDate[DECO_EV_COUNT] = {0};   // AAAAMMJJ, 0 = vide
@@ -5538,7 +5568,9 @@ int    btnActVLong  = 6;        // 6 = ecran info
 int    btnLongMs    = 1500;
 int    btnVLongMs   = 10000;
 uint8_t g_btnClockNow = 0;      // v269 -- 1 = sequence widgets maintenant, 2 = horloge seule forcee ; consommee dans loop() avant le switch(currentMode)
-int    clockThemeMask     = 0x7FFF;   // v262 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 0x3FF = tous ; 0 / hors plage = tous)
+int    clockThemeMask     = 0x1FF;    // v404 -- CLOCK_THEMES_MASK : themes admis au tirage « aleatoire » (1 bit par theme, 9 themes : 0x1FF = tous ; 0 / hors plage = tous)
+int    clockNeonStyle     = 0;        // v404 -- CLOCK_NEON_STYLE : 0 Neon, 1 Matrix, 2 Fire, 3 Rainbow (fusion des 4 themes d'horloge)
+bool   clockCfgV2         = false;    // v404 -- CLOCK_SCHEMA=2 lu : ids de themes compacts (sinon ancienne numerotation 0..14 a migrer)
 int    clockIntervalGifs  = 10;      // CLOCK_INTERVAL - nb GIFs entre chaque horloge
 int    clockIntervalMin   = 0;       // CLOCK_INTERVAL_MIN (0=desactive, utilise GIFs)
 int    clockDuration      = 60;      // CLOCK_DURATION - secondes d'affichage (v352 : defaut 60 s = widget horloge ; 8 avant)
@@ -5974,7 +6006,7 @@ void mqttLogAdd(const String &topic, const String &msg)
 // --------------------------------------------------
 String getPlaylistLabel()
 {
-  String label = playlistName;
+  String label = g_seasonLabel.length() ? g_seasonLabel : (g_seasonPlaylist.length() ? g_seasonPlaylist : playlistName);   // v401 : la playlist EN COURS (mixee, saisonniere ou par defaut)
   int slash = label.lastIndexOf('/'); if (slash >= 0) label = label.substring(slash + 1);
   int dot   = label.lastIndexOf('.'); if (dot > 0)   label = label.substring(0, dot);
   label.trim();
@@ -6023,6 +6055,26 @@ void showMessage(const String &line1, const String &line2, uint16_t color = 0xFF
 void showPlaylistInfoScreen()
 {
   display->clearScreen(); display->setTextWrap(false); display->setTextSize(1);
+  // v401 -- playlist SAISONNIERE active : 3 lignes de 21 caracteres (128 px / 6) au lieu de 2 lignes tronquees a 18 :
+  //   mixte     : nom de la playlist par defaut / « +Hiver » (orange) / nombre de GIF
+  //   exclusive : « SAISON » (orange) / nom de la playlist saisonniere / nombre de GIF
+  const bool excl = g_seasonKey.startsWith("x:"), mix = g_seasonKey.startsWith("m:");
+  if (excl || mix) {
+    auto plain = [](String s) { int sl = s.lastIndexOf('/'); if (sl >= 0) s = s.substring(sl + 1); int d = s.lastIndexOf('.'); if (d > 0) s = s.substring(0, d); s.trim(); return s; };
+    const uint16_t orange = display->color565(255, 140, 0), white = display->color565(235, 235, 235);
+    const String tag = (uiLanguage == "en") ? "SEASON" : (uiLanguage == "es") ? "TEMPORADA" : "SAISON";
+    display->setTextColor(white);   // meme couleur sur les 2 lignes de nom (retour utilisateur) : seul le signe « + » du mixte est colore
+    display->setCursor(1, 1);  display->print(fitLabel(mix ? plain(playlistName) : tag, 21));
+    if (mix) {
+      display->setTextColor(orange); display->setCursor(1, 12); display->print("+");
+      display->setTextColor(white);  display->setCursor(7, 12); display->print(fitLabel(g_seasonAdd, 20));
+    } else {
+      display->setCursor(1, 12); display->print(fitLabel(plain(g_seasonPlaylist), 21));
+    }
+    display->setTextColor(display->color565(255, 210, 70));
+    display->setCursor(1, 23); display->print(String(gifCount) + " GIFS");
+    return;
+  }
   display->setTextColor(display->color565(235, 235, 235));
   display->setCursor(1, 5);  display->print(fitLabel(getPlaylistLabel(), 18));
   display->setTextColor(display->color565(255, 210, 70));
@@ -9806,7 +9858,11 @@ void processPendingMqttCommand()
     currentMode=MODE_BLACK; display->clearScreen();
     g_clockPreviewShown = true;   // v241
     Serial.println("[CLOCK] preview theme=" + cmd.arg);
-    showClock(previewTheme); // bloquant, sans limite de duree -- voir showClock()
+    // v404 : « <theme>:<style> » = apercu du theme Neon dans un de ses 4 styles ; valeur temporaire, jamais gardee
+    { const int oldNeonStyle = clockNeonStyle; const int pc = cmd.arg.indexOf(':');
+      if (pc > 0) { const int ps = cmd.arg.substring(pc + 1).toInt(); if (ps >= 0 && ps <= 3) clockNeonStyle = ps; }
+      showClock(previewTheme); // bloquant, sans limite de duree -- voir showClock()
+      clockNeonStyle = oldNeonStyle; }
     break;
   }
 
@@ -10230,6 +10286,8 @@ void sendUdpFeatureStatus(const char *featuresPayload)
   Serial.println("[UDP] features envoye a " + recalboxIP + ":" + String(UDP_HELLO_PORT) + " -> " + String(featuresPayload));
 }
 
+extern volatile bool g_diagActive;       // v400 -- definis plus loin (mode diagnostic Wi-Fi / Recalbox), lus par la commande UDP « diag »
+extern volatile uint8_t g_diagWebReq;
 void handleUdpCommand()
 {
   // v5 -- BUG REEL confirme en usage reel (retour utilisateur : navigation
@@ -10557,6 +10615,8 @@ void handleUdpCommand()
   else if (cmd=="game")    { g_pendingGameArg=arg; g_pendingGame=true; g_pendingGameRecvMs=millis(); strncpy(g_lastGameArg, arg.c_str(), sizeof(g_lastGameArg) - 1); g_lastGameArg[sizeof(g_lastGameArg) - 1] = 0; }   // v281 : pour les statistiques
   else if (cmd=="show_config")     pendingCmd=MqttCommand(MqttCommand::CMD_SHOW_CONFIG,"");
   else if (cmd=="wifi_recovery")   pendingCmd=MqttCommand(MqttCommand::CMD_WIFI_RECOVERY,"");
+  // v400 -- « CMD=diag » (script manuel « DMD Diagnostic » de la Recalbox) : demarre le mode diagnostic Wi-Fi / Recalbox (comme le bouton / la page web), ou l'arrete s'il tourne deja ou si ARG=0|stop. Demande consommee dans loop() (g_diagWebReq : 3 = demarrage par la Recalbox).
+  else if (cmd=="diag")            { if (g_diagActive || arg == "0" || arg == "stop") g_diagWebReq = 2; else g_diagWebReq = 3; }
   else if (cmd=="mem_probe")       pendingCmd=MqttCommand(MqttCommand::CMD_MEM_PROBE,"");
   else if (cmd=="reboot")          pendingCmd=MqttCommand(MqttCommand::CMD_REBOOT,"");
   else if (cmd=="brightness")      pendingCmd=MqttCommand(MqttCommand::CMD_BRIGHTNESS,arg);
@@ -11633,6 +11693,132 @@ void maintainWiFi()
 // --------------------------------------------------
 // Config
 // --------------------------------------------------
+static uint32_t bootTodayYmd();   // defini plus bas (v367)
+extern uint32_t g_lastDateYmd;    // defini plus bas (v367)
+
+// v401 -- PLAYLIST SAISONNIERE : lit /playlists/seasons.ini (une regle par ligne, voir playlist_seasons.h) et retourne le nom de la playlist EXCLUSIVE active a la date connue au demarrage
+// (config.ini : fake_date= puis last_date=), "" si aucune regle active, date inconnue, ou fichier de playlist absent => playlist par defaut. Les regles MIXEES ne sont pas encore appliquees.
+// Lit /playlists/seasons.ini (lignes valides uniquement, au plus maxN regles) ; 0 si le fichier est absent. Partage avec la route web GET /season-rules (web_config.h).
+int seasonLoadRules(SeasonRule *rules, int maxN)
+{
+  File f = SD.open("/playlists/seasons.ini", FILE_READ);
+  if (!f) return 0;
+  int n = 0, k = 0; char b[192];
+  while (f.available() && n < maxN) {
+    const int ch = f.read();
+    if (ch == '\n' || k >= (int)sizeof(b) - 1) {
+      b[k] = 0; k = 0;
+      if (psParseLine(b, rules[n])) n++;
+      if (ch != '\n') { while (f.available() && f.read() != '\n') {} }   // ligne trop longue : on la saute
+    } else if (ch != '\r') b[k++] = (char)ch;
+  }
+  if (k > 0 && n < maxN) { b[k] = 0; if (psParseLine(b, rules[n])) n++; }   // derniere ligne sans saut de ligne
+  f.close();
+  return n;
+}
+
+static String seasonBase(String s) { const int sl = s.lastIndexOf('/'); if (sl >= 0) s = s.substring(sl + 1); const int d = s.lastIndexOf('.'); if (d > 0) s = s.substring(0, d); return s; }
+
+// Cle du choix a la date ymd : "" = playlist par defaut, "x:<fichier>" = exclusive, "m:<masque>" = playlists mixees actives (bit i = regle i). Une playlist saisonniere ABSENTE de la SD est ignoree.
+// Une exclusive absente => defaut (les mixees ne la remplacent pas). c recoit le choix retenu (masque reduit aux mixees dont le fichier existe).
+static String seasonKeyAt(uint32_t ymd, const SeasonRule *rules, int n, PsChoice &c)
+{
+  c = psChoose(rules, n, ymd);
+  if (c.excl >= 0) {
+    const String nm = rules[c.excl].playlist;
+    if (SD.exists(("/playlists/" + nm).c_str())) return "x:" + nm;
+    Serial.println("[SEASON] playlist saisonniere absente de la SD : " + nm + " -> playlist par defaut");
+    return "";
+  }
+  uint8_t m = 0;
+  for (int i = 0; i < n && i < PS_MAX_RULES; i++) if ((c.mixMask & (1u << i)) && SD.exists(("/playlists/" + String(rules[i].playlist)).c_str())) m |= (uint8_t)(1u << i);
+  c.mixMask = m;
+  return m ? "m:" + String(m) : String("");
+}
+
+// Genere /playlists/_saison_mix.txt = playlist par defaut + playlists mixees actives (concatenation). Entete « # MIX:<fichier>:<taille>|... » : le fichier n'est reecrit que si une des sources a change.
+static bool seasonBuildMix(const SeasonRule *rules, uint8_t mask)
+{
+  String srcs[PS_MAX_RULES + 1]; int ns = 0;
+  srcs[ns++] = playlistName;
+  for (int i = 0; i < PS_MAX_RULES; i++) if (mask & (1u << i)) srcs[ns++] = rules[i].playlist;
+  String header = "# MIX:";
+  for (int j = 0; j < ns; j++) {
+    File t = SD.open(("/playlists/" + srcs[j]).c_str(), FILE_READ);
+    header += srcs[j] + ":" + String(t ? (uint32_t)t.size() : 0u) + "|";
+    if (t) t.close();
+  }
+  const char *outPath = "/playlists/" SEASON_MIX_FILE;
+  bool upToDate = false;
+  { File o = SD.open(outPath, FILE_READ); if (o) { String first = o.readStringUntil('\n'); first.trim(); upToDate = (first == header); o.close(); } }
+  if (!upToDate) {
+    if (SD.exists(outPath)) SD.remove(outPath);
+    File o = SD.open(outPath, FILE_WRITE);
+    if (!o) { Serial.println("[SEASON] playlist mixee : ecriture impossible"); return false; }
+    o.println(header);
+    uint8_t buf[256];
+    for (int j = 0; j < ns; j++) {
+      File s = SD.open(("/playlists/" + srcs[j]).c_str(), FILE_READ);
+      if (!s) continue;
+      int last = '\n';
+      while (s.available()) { const size_t k = s.read(buf, sizeof(buf)); if (!k) break; o.write(buf, k); last = buf[k - 1]; }
+      s.close();
+      if (last != '\n') o.print("\n");
+    }
+    o.close();
+    Serial.println("[SEASON] playlist mixee regeneree : " + header);
+  }
+  return true;
+}
+
+// Choix au demarrage (memorise : g_seasonKey / g_seasonYmd / g_seasonLabel). Retourne le nom du fichier de playlist a utiliser, "" = playlist par defaut.
+static String seasonChoosePlaylist()
+{
+  g_seasonLabel = ""; g_seasonAdd = ""; g_seasonKey = ""; g_seasonYmd = 0;
+  SeasonRule rules[PS_MAX_RULES];
+  const int n = seasonLoadRules(rules, PS_MAX_RULES);
+  const uint32_t ymd = bootTodayYmd();
+  if (!n || !ymd) return "";
+  g_seasonYmd = ymd;
+  PsChoice c;
+  const String key = seasonKeyAt(ymd, rules, n, c);
+  if (!key.length()) { Serial.println("[SEASON] " + String(n) + " regle(s), date " + String(ymd) + " : aucune playlist saisonniere active -> playlist par defaut"); return ""; }
+  if (c.excl >= 0) {
+    g_seasonKey = key;
+    Serial.println("[SEASON] date " + String(ymd) + " : playlist saisonniere exclusive " + String(rules[c.excl].playlist));
+    return rules[c.excl].playlist;
+  }
+  if (!seasonBuildMix(rules, c.mixMask)) return "";
+  g_seasonKey = key;
+  g_seasonLabel = seasonBase(playlistName);
+  for (int i = 0; i < PS_MAX_RULES; i++) if (c.mixMask & (1u << i)) { const String nm = seasonBase(String(rules[i].playlist)); g_seasonLabel += "+" + nm; g_seasonAdd += (g_seasonAdd.length() ? "+" : "") + nm; }
+  Serial.println("[SEASON] date " + String(ymd) + " : playlist MIXEE (defaut + saisonnieres) " + g_seasonLabel);
+  return SEASON_MIX_FILE;
+}
+
+// RTC : date pour laquelle le DMD a deja redemarre a cause d'un changement de playlist saisonniere (survit au ESP.restart(), pas a une coupure) = jamais deux redemarrages pour la meme date.
+#define SEASON_RTC_MAGIC 0x5EA50001UL
+RTC_NOINIT_ATTR static uint32_t g_rtcSeasonMagic;
+RTC_NOINIT_ATTR static uint32_t g_rtcSeasonYmd;
+
+// Appelee quand la date change (boucle principale, juste apres bootDateTrack) : si le choix saisonnier du nouveau jour differe de celui du demarrage, REDEMARRAGE propre (le cache d'une
+// playlist ne se reconstruit pas a chaud : tas faible, acces SD concurrents). Seulement au repos (lecture de la playlist, aucune operation SD ni page de configuration).
+static void seasonDayCheck()
+{
+  if (!playlistName.length() || decoWidgetsOnly) return;
+  const uint32_t ymd = g_lastDateYmd;
+  if (!ymd || ymd == g_seasonYmd) return;
+  if (g_rtcSeasonMagic == SEASON_RTC_MAGIC && g_rtcSeasonYmd == ymd) return;
+  if (currentMode != MODE_PLAYLIST || g_sdOpInProgress) return;
+  SeasonRule rules[PS_MAX_RULES]; PsChoice c;
+  const int n = seasonLoadRules(rules, PS_MAX_RULES);
+  const String key = n ? seasonKeyAt(ymd, rules, n, c) : String("");
+  if (key == g_seasonKey) { g_seasonYmd = ymd; return; }
+  Serial.println("[SEASON] changement de jour " + String(g_seasonYmd) + " -> " + String(ymd) + " : choix '" + g_seasonKey + "' -> '" + key + "' : redemarrage");
+  g_rtcSeasonMagic = SEASON_RTC_MAGIC; g_rtcSeasonYmd = ymd;
+  rbRestart("season_day");
+}
+
 void loadConfig()
 {
   File cfg=SD.open("/config.ini"); if(!cfg) return;
@@ -11725,8 +11911,10 @@ void loadConfig()
   Serial.println("[CACHE] fichier jeux: " + gamesCacheFile);
 
   if(!playlistName.length()) return;
-  playlistSourcePath="/playlists/"+playlistName;
-  String base=playlistName; int dot=base.lastIndexOf('.');if(dot>0)base=base.substring(0,dot);
+  g_seasonPlaylist = seasonChoosePlaylist();   // v401 -- playlist saisonniere du jour (exclusive), "" = playlist par defaut
+  const String effPlaylist = g_seasonPlaylist.length() ? g_seasonPlaylist : playlistName;   // playlistName reste la valeur ENREGISTREE (config.ini, page web)
+  playlistSourcePath="/playlists/"+effPlaylist;
+  String base=effPlaylist; int dot=base.lastIndexOf('.');if(dot>0)base=base.substring(0,dot);
   playlistCachePath="/playlists/"+base+".cache";
   playlistSigPath  ="/playlists/"+base+".sig";
   playlistIdxPath  ="/playlists/"+base+".idx";
@@ -11902,7 +12090,14 @@ int buildOffsetIndex()
 // 231 -> "v2.31" (centaines = majeur, deux derniers chiffres = mineur). A METTRE A JOUR
 // A CHAQUE VERSION en meme temps que l'en-tete (le README, le manifeste du Web Installer
 // et le splash du DMD affichent tous cette version).
-#define FW_VERSION_NUM 399
+#ifndef WBG_TEST_TAG
+#define WBG_TEST_TAG "404"
+#endif
+#ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
+#define FW_VERSION_NUM 415
+#else
+#define FW_VERSION_NUM 416
+#endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 // v363 -- animation de demarrage telechargee en silence (voir ota_update.h otaInstallBootAnim) : version attendue par CE firmware, version installee (config.ini boot_anim_ver),
@@ -11919,6 +12114,12 @@ bool g_cfgHasWifi     = false;
 int      g_bootSeasonWanted = 1;
 int      g_bootSeasonVer[BOOT_SEASON_COUNT] = {0};
 uint8_t  g_bootAnimDlMask = 0;
+// v404 -- FONDS D'IMAGE DES WIDGETS : plus dans le firmware (widget_bg_data.h supprime, ~74 Ko de flash) mais sur la SD (/widgets/quotes/bg/) ; manquants = telecharges dans le mode mise a jour (g_otaForce == 3, voir otaInstallBootAnim).
+// Liste FIXE (l'ordre = les bits de g_widgetBgDlMask) ; manifeste : wbg_<fichier>_size / _sha256 ; source : widget_assets/bg/ du depot (tools/gen_widget_assets_manifest.py).
+static const char *const kWidgetBgFiles[] = {"biscuit-chinois.raw565", "blagues.col", "blagues.raw565", "citations-celebres.col", "citations-celebres.raw565", "devinettes.col", "devinettes.raw565", "quiz-retrogaming.raw565", "quiz.raw565", "rb-challenge.raw565", "rb-health.raw565", "rb-rewards.raw565"};
+#define WIDGET_BG_COUNT ((unsigned)(sizeof(kWidgetBgFiles) / sizeof(kWidgetBgFiles[0])))
+uint16_t g_widgetBgDlMask = 0;
+bool     g_webPackDl = false;   // v405 -- paquet de pages web (/web/pack_<hash>.bin) absent de la SD : a telecharger dans la meme session (voir otaInstallBootAnim)
 uint32_t g_lastDateYmd = 0;
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
 
@@ -12268,8 +12469,9 @@ static bool getClockTime(int &h, int &m, int &s)
 // ==================================================================
 struct AmbRain { int16_t head[128]; uint8_t len[128], spd[128]; };
 struct AmbStar { float x, y, z; int16_t px, py; };
-struct ClkScratch { uint8_t mask[512]; uint8_t outl[512]; uint8_t state[1024]; };   // masque des chiffres, halo (1 px) et etat du fond
-union AmbScratch {   // 2 048 o au total
+struct ClkScratch { uint8_t mask[512]; uint8_t outl[512]; uint8_t state[1280]; };   // masque des chiffres, halo (1 px) et etat du fond ; v400 : state 1024 -> 1280 (LavaSt = 1264 o, voir static_assert ci-dessous)
+static_assert(sizeof(LavaSt) <= sizeof(ClkScratch::state), "LavaSt depasse ClkScratch::state : le theme d'horloge Lava ecraserait les variables suivant s_amb");   // v400 : le static_assert historique ne couvrait que le widget (s_amb.sand, offset 0), pas l'horloge (s_amb.clk.state, offset 1024)
+union AmbScratch {   // 2 304 o au total (v400 ; 2 048 o avant)
   uint16_t pal[256];                                   // plasma (ambiance)
   AmbRain  rain;                                       // pluie (ambiance)
   AmbStar  st[48];                                     // etoiles (ambiance)
@@ -12517,7 +12719,7 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
   uint8_t *st = s_amb.clk.state;
   uint16_t *pal = (uint16_t *)st;
   AmbRain *rn = (AmbRain *)st; AmbStar *stars = (AmbStar *)st; uint8_t (*life)[512] = (uint8_t (*)[512])st;
-  static int lifeCur = 0; static unsigned long lavaT0 = 0;
+  static int lifeCur = 0;
   static uint16_t lifeCol = 0, rainHead = 0, rainMid = 0, rainTail = 0, lastVer = 0xFFFF; static uint8_t aR = 255, aG = 255, aB = 255;   // v294 : couleurs de l'animation en cours
   const bool fresh = (ms < lastMs) || (kind != lastKind);
   const bool timeChanged = (h != lastHour) || (m != lastMin);
@@ -12538,8 +12740,7 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
     rainMid  = display->color565(aR, aG, aB);
     rainTail = display->color565(aR * 55 / 100, aG * 55 / 100, aB * 55 / 100);
     if (kind == 0) decoPlasmaPalette(pal, ac);
-    if (kind == 4) { LavaSt *LL = (LavaSt *)st; LL->wax[0] = aR; LL->wax[1] = aG; LL->wax[2] = aB; lavaOilFromWax(LL->wax, LL->oil); }   // v300 : couleur d'animation = cire, huile = complementaire sombre
-  };
+  };   // v404 : Lava retire des horloges (reste un fond du widget Ambiance)
   auto repaint = [&]() {   // fond complet + chiffres (au demarrage et a chaque minute)
     for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) {
       uint16_t c = 0; if (kind == 1 && lget(lifeCur, x, y)) c = lifeCol;
@@ -12554,7 +12755,6 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
     if (kind == 0) decoPlasmaInit(pal);
     else if (kind == 1) { lifeCur = 0; memset(life[0], 0, 512); for (int y = 0; y < 32; y++) for (int x = 0; x < 128; x++) if (random(0, 100) < 28) lput(0, x, y, 1); }
     else if (kind == 2) { for (int i = 0; i < 48; i++) { stars[i].x = random(-640, 640) / 10.0f; stars[i].y = random(-160, 160) / 10.0f; stars[i].z = random(30, 100) / 10.0f; stars[i].px = -1; stars[i].py = -1; } }
-    else if (kind == 4) { static const uint8_t o0[3] = {40, 10, 80}, w0[3] = {255, 110, 0}; lavaInit((LavaSt *)st, o0, w0); lavaT0 = ms; }
     else { for (int x = 0; x < 128; x++) { rn->head[x] = -(int)random(0, 40); rn->len[x] = (uint8_t)random(6, 14); rn->spd[x] = (uint8_t)random(1, 3); } }
     style();
     repaint();
@@ -12590,12 +12790,6 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
       int b = (int)(255.0f * (1.0f - s.z / 10.0f)); if (b < 40) b = 40;
       clkPx(px, py, display->color565(aR * b / 255, aG * b / 255, aB * b / 255)); s.px = (int16_t)px; s.py = (int16_t)py;
     }
-  } else if (kind == 4) {   // lava lamp : toute l'image est reecrite a chaque image (un seul ecriture par pixel) ; temperature : 15 % -> 100 % en 40 s
-    if (ms - lastStep < 33) return; lastStep = ms;
-    LavaSt *LL = (LavaSt *)st; const float t = (ms - lavaT0) / 1000.0f, tg = (t < 6.0f) ? 0.0f : ((t - 6.0f) > 40.0f ? 1.0f : (t - 6.0f) / 40.0f);
-    lavaStep(LL, tg, t); lavaBuild(LL, tg, t);
-    uint8_t lv[128];
-    for (int y = 0; y < 32; y++) { lavaRow(y, lv); for (int x = 0; x < 128; x++) clkPx(x, y, lavaColor(LL, x, y, lv[x])); }
   } else {   // pluie : traînees vertes derriere les chiffres
     if (ms - lastStep < 45) return; lastStep = ms; static unsigned tick = 0; tick++;
     for (int x = 0; x < 128; x++) {
@@ -12613,7 +12807,8 @@ static void decoClockAmbient(int kind, int h, int m, unsigned long ms)
 
 static const char *clockThemeName(int i)
 {
-  static const char *extra[5] = {"Plasma", "Life", "Stars", "Rain", "Lava"};
+  static const char *extra[4] = {"Plasma", "Life", "Stars", "Rain"};
+  if (i == 4) return neonStyleNames[(clockNeonStyle >= 0 && clockNeonStyle <= 3) ? clockNeonStyle : 0];   // v404 : le theme 4 porte le nom de son style
   return (i < RETRO_THEME_COUNT) ? retroThemeNames[i] : extra[i - RETRO_THEME_COUNT];
 }
 static void clockDrawTheme(int theme, int h, int m, int s, unsigned long ms)
@@ -13027,8 +13222,22 @@ void setup()
         // v104 -- parsing SCORE_ENABLED/SCORE_INTERVAL_SEC/SCORE_DURATION/
         // GAME_INFO_ENABLED/ACHIEVEMENT_ENABLED/GAME_INFO_EVERY_N retire
         // (hi-score port supprime, test empirique rc=-4).
-else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=-1&&s<CLOCK_THEME_TOTAL)clockTheme=s;}
-else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s==0x3FFF)s=0x7FFF;if(s>0&&s<=0x7FFF)clockThemeMask=s;}   // v300 : 15 themes ; l'ancien « tous » (0x3FFF) devient « tous »   // v262
+else if(line.startsWith("CLOCK_SCHEMA=")){clockCfgV2=(line.substring(line.indexOf('=')+1).toInt()>=2);}   // v404 : ecrit avant CLOCK_THEME par la sauvegarde
+else if(line.startsWith("CLOCK_NEON_STYLE=")){int s=line.substring(line.indexOf('=')+1).toInt();if(s>=0&&s<=3)clockNeonStyle=s;}
+else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+1).toInt();
+  if(!clockCfgV2&&s>=0){   // v404 : migration de l'ancienne numerotation (0 Mario,1 Tetris,2 Pac-Man,3 Invaders,4 Pong,5 Neon,6 Matrix,7 Fire,8 Rainbow,9 Level 1-1,10 Plasma,11 Life,12 Stars,13 Rain,14 Lava)
+    static const int8_t MAP[15]={-1,0,1,2,3,4,4,4,4,-1,5,6,7,8,-1};
+    if(s>=5&&s<=8)clockNeonStyle=s-5;
+    s=(s<15)?MAP[s]:-1;   // theme supprime -> aleatoire
+  }
+  if(s>=-1&&s<CLOCK_THEME_TOTAL)clockTheme=s;}
+else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf('=')+1).toInt();
+  if(!clockCfgV2){   // v404 : migration du masque (bit i = ancien theme i) vers les 9 themes compacts
+    static const int8_t MAP[15]={-1,0,1,2,3,4,4,4,4,-1,5,6,7,8,-1};
+    int nm=0; for(int i=0;i<15;i++) if((s>>i)&1 && MAP[i]>=0) nm|=(1<<MAP[i]);
+    s=nm;
+  }
+  if(s>0&&s<=0x1FF)clockThemeMask=s;}   // masque nul / hors plage : on garde « tous »
         // v268 -- decor : options de sequence
         else if(line.startsWith("DECO_AMBC_") && line.length() > 12 && line[11] == '_'){ const int n = line[10] - '0'; String v = line.substring(line.indexOf('=') + 1); v.trim(); if (n >= 1 && n <= 8) decoAmbCol[n][(line[12] == 'b') ? 1 : 0] = hexColor(v); }   // v311
         else if(line.startsWith("DECO_LAVA_OIL=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoAmbCol[8][0]=hexColor(v); }   // v300
@@ -13050,6 +13259,9 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         // v273 -- decor : position de l'ephemeride
         else if(line.startsWith("DECO_LAT=")){ decoLat=line.substring(line.indexOf('=')+1).toFloat(); }
         else if(line.startsWith("DECO_LON=")){ decoLon=line.substring(line.indexOf('=')+1).toFloat(); }
+        else if(line.startsWith("DECO_SPORTS_LEAGUES=")){ sportsLeagues=sportsCleanList(line.substring(line.indexOf('=')+1),3,false); }   // v405
+        else if(line.startsWith("DECO_SPORTS_TEAMS=")){ sportsTeams=sportsCleanList(line.substring(line.indexOf('=')+1),4,true); }   // v405
+        else if(line.startsWith("DECO_SPORTS_NEXT=")){ sportsNext=(line.substring(line.indexOf('=')+1).toInt()!=0); }   // v405
         else if(line.startsWith("DECO_PLACE=")){ decoPlace=line.substring(line.indexOf('=')+1); decoPlace.trim(); if(decoPlace.length()>24) decoPlace=decoPlace.substring(0,24); }
         // v267 -- decor : DECO_MODE_n / DECO_DUR_n
         else if(line.startsWith("DECO_MODE_")||line.startsWith("DECO_DUR_")){
@@ -13145,6 +13357,15 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   // on note la version, rien a telecharger. TAILLE EXACTE exigee (des fichiers tronques a 4 et 22 images sur 100 passaient le test « multiple de 8192 »).
   const uint32_t today = bootTodayYmd();
   if (g_bootAnimTryFw != FW_VERSION_NUM || (today && g_bootAnimTryDay != today)) g_bootAnimTry = 0;   // autre firmware, ou autre jour : on repart de zero
+#ifdef WBG_TEST_DELETE   // compilation d'ESSAI seulement (jamais publiee) : supprime deux fonds de la SD (une seule fois) pour exercer le telechargement, compteur d'essais remis a zero
+  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "b.tmp")) { SD.remove("/widgets/quotes/bg/_t404.tmp"); SD.remove("/widgets/quotes/bg/quiz.raw565"); SD.remove("/widgets/quotes/bg/blagues.col"); File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "b.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.printf("[TEST] fonds supprimes ; wifi=%d essais=%d\n", (int)g_cfgHasWifi, g_bootAnimTry); }
+#endif
+#ifdef WBG_TEST_DELETE   // idem pour le paquet de pages (v405) : supprime /web/pack_*.bin une seule fois
+  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "p.tmp")) { char pp[40]; snprintf(pp, sizeof(pp), "/web/pack_%s.bin", WEB_PACK_HASH); SD.remove(pp); File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "p.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] paquet de pages supprime"); }
+#endif
+#ifdef WBG_TEST_FLIP   // compilation d'ESSAI seulement : altere UN octet du paquet de pages SANS changer sa taille, une seule fois (verification sha256 v406)
+  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "f.tmp")) { char pp[40]; snprintf(pp, sizeof(pp), "/web/pack_%s.bin", WEB_PACK_HASH); File pf = SD.open(pp, "r+"); if (pf) { uint8_t b = 0; pf.seek(1000); pf.read(&b, 1); b ^= 0x55; pf.seek(1000); pf.write(&b, 1); pf.close(); } File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "f.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] un octet du paquet altere (meme taille)"); }
+#endif
   if (!g_bootForOta && g_cfgHasWifi && g_bootAnimTry < 2) {
     uint8_t dl = 0;
     auto fileSize = [](const String &path) -> long { File bf = SD.open(path.c_str(), FILE_READ); if (!bf) return -1L; const long sz = (long)bf.size(); bf.close(); return sz; };
@@ -13159,10 +13380,14 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
       if (ok && g_bootSeasonVer[si] == 0) { writeConfigFlag("boot_ver_" + nm, String(g_bootSeasonWanted)); g_bootSeasonVer[si] = g_bootSeasonWanted; }
       if (!ok || g_bootSeasonVer[si] < g_bootSeasonWanted) dl |= (uint8_t)(2u << si);
     }
-    if (dl) {
-      Serial.printf("[BOOTANIM] fichiers a telecharger (masque 0x%02X, date %u) (tentative %d/2)\n", (unsigned)dl, (unsigned)today, g_bootAnimTry + 1);
+    uint16_t bgMask = 0;   // v404 -- fonds d'image des widgets absents de la SD (jamais d'ecrasement d'un fichier present) : meme session de telechargement, memes 2 essais par jour
+    for (unsigned bi = 0; bi < WIDGET_BG_COUNT; bi++) { char bp[72]; snprintf(bp, sizeof(bp), "/widgets/quotes/bg/%s", kWidgetBgFiles[bi]); if (!SD.exists(bp)) bgMask |= (uint16_t)(1u << bi); }
+    const bool wpMissing = !webPackOk(true);   // v406 : taille ET sha256   // v405 -- les pages de l'interface web vivent sur la SD
+    if (dl || bgMask || wpMissing) {
+      g_webPackDl = wpMissing;
+      Serial.printf("[BOOTANIM] fichiers a telecharger (masque 0x%02X, fonds 0x%03X, pages %d, date %u) (tentative %d/2)\n", (unsigned)dl, (unsigned)bgMask, (int)wpMissing, (unsigned)today, g_bootAnimTry + 1);
       writeConfigFlag("boot_anim_try", String(g_bootAnimTry + 1)); writeConfigFlag("boot_anim_tryfw", String(FW_VERSION_NUM)); if (today) writeConfigFlag("boot_anim_tryday", String(today));
-      g_bootAnimDlMask = dl;
+      g_bootAnimDlMask = dl; g_widgetBgDlMask = bgMask;
       g_bootForOta = true; g_otaForce = 3; g_skipPlaylistForConfig = true;
     }
   }
@@ -14831,24 +15056,11 @@ static int decoTTWidth(const char *s) { int w = 0; for (; *s; s++) w += tomThumb
 // biscuit / fortune / galleta -> biscuit-chinois ; celebre / famous / citas -> citations-celebres ; blague / joke / chiste -> blagues ; devinette / riddle / adivin -> devinettes).
 // Aucun fichier = fond noir comme avant. Le fond est lu UNE fois par citation dans le tampon raw565FullBuf (8 Ko, deja alloue par drawRaw565) ; texte avec ombre portee.
 // ==================================================================
-// v326 -- ecrit /widgets/quotes/bg/<fichier> depuis le firmware (PROGMEM) s'il est ABSENT de la SD (jamais d'ecrasement). `file` = « nom.raw565 » ou « nom.col ». Retourne true si le fichier existe ensuite.
+// v404 -- les fonds ne sont PLUS dans le firmware (v326 les y embarquait, ~74 Ko) : un fond absent de la SD est telecharge au prochain demarrage (setup(), mode mise a jour g_otaForce == 3) ; ici on constate seulement.
 static bool decoBgEnsure(const char *file)
 {
   char path[72]; snprintf(path, sizeof(path), "/widgets/quotes/bg/%s", file);
-  if (SD.exists(path)) return true;
-  for (unsigned i = 0; i < sizeof(DECO_BG_ASSETS) / sizeof(DECO_BG_ASSETS[0]); i++) {
-    if (strcmp(DECO_BG_ASSETS[i].file, file) != 0) continue;
-    if (!SD.exists("/widgets")) SD.mkdir("/widgets");
-    if (!SD.exists("/widgets/quotes")) SD.mkdir("/widgets/quotes");
-    if (!SD.exists("/widgets/quotes/bg")) SD.mkdir("/widgets/quotes/bg");
-    File w = SD.open(path, FILE_WRITE); if (!w) return false;
-    const uint8_t *s = DECO_BG_ASSETS[i].data; const size_t len = DECO_BG_ASSETS[i].len; bool ok = true;
-    for (size_t o = 0; o < len; o += 256) { uint8_t tmp[256]; const size_t c = (len - o < 256) ? (len - o) : 256; memcpy_P(tmp, s + o, c); if (w.write(tmp, c) != c) { ok = false; break; } }
-    w.close(); if (!ok) SD.remove(path);
-    Serial.println(String("[DECO] fond ") + file + (ok ? " ecrit sur la SD (embarque dans le firmware)" : " : ECHEC d'ecriture"));
-    return ok;
-  }
-  return false;
+  return SD.exists(path);
 }
 static bool decoQuoteBgTry(const char *name)
 {
@@ -14921,16 +15133,26 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
 
   const uint16_t white = 0xFFFF, red = display->color565(255, 50, 50), green = display->color565(0, 230, 70), grey = display->color565(55, 55, 55), blueBar = display->color565(0, 110, 255), gold = display->color565(255, 200, 0);
   const uint16_t cc[3] = {red, white, green}, c2[2] = {red, green};
-  const int zw = 128 / nc, cy = nql * 6 + 3;   // zone de chaque choix ; ordonnee du haut de la ligne des choix
+  const int zw = 128 / nc;   // zone de chaque choix
+  // v403 -- MISE EN PAGE FIXE DU QCM (simulee et validee sur images avant codage) : la barre de decompte (2 px, lignes 18-19) ne bouge JAMAIS ; la question est centree dans la zone au-dessus (lignes 0-17),
+  // les reponses dans la zone en dessous (lignes 20-31) ; une reponse trop longue passe sur 2 lignes quelle que soit la question (avant : 2 lignes seulement sous une question de 1-2 lignes) ; le chiffre du decompte
+  // est aligne sur la barre (x 122, lignes 16-20 ; 17-21 si la 3e ligne de la question le touche). Pire cas (question 3 lignes + reponses 2 lignes) : 1 px libre de chaque cote de la barre.
+  const int BAR_Y = 18, BAR_H = 2;
+  auto blockH = [](int n) { return 5 + 6 * (n - 1); };
+  int ay[3] = {0, 0, 0};   // ordonnee du haut du bloc de chaque reponse
   decoQuoteBgLoad();   // v304 : fond d'image du theme (ou noir)
   if (g_qBg) decoQBgRect(0, 0, 128, 32); else display->clearScreen();
   display->setTextWrap(false); display->setFont(&TomThumb);
-  for (int i = 0; i < nql; i++) decoQText((128 - qw[i]) / 2, i * 6 + 5, white, ql[i]);
+  const int topQ = (BAR_Y - blockH(nql)) / 2;   // question centree au-dessus de la barre (3 lignes : 0 ; 2 lignes : 3 ; 1 ligne : 6)
+  // chiffre du decompte : ligne de base 21 (lignes 16-20, centre sur la barre) ; 1 px plus bas (22) si la 3e ligne de la question va jusqu'a lui (fin de ligne >= colonne 120 : 4 questions sur 63 du quiz de test)
+  int dBase = 21;
+  if (nql == 3 && (128 + qw[2]) / 2 >= 120) dBase = 22;
+  for (int i = 0; i < nql; i++) decoQText((128 - qw[i]) / 2, topQ + 5 + i * 6, g_qCq, ql[i]);   // v403 : question en couleur « question » du fond (dore par defaut, comme l'affichage de repli) au lieu de blanc : moins fatigant a lire
   // v340 -- une reponse trop longue passe sur 2 LIGNES (si la question tient sur 2 lignes au plus : sinon pas la place) au lieu d'etre tronquee ; plus de place nulle part = tronquee comme avant
-  auto drawCh = [&](int k, uint16_t col) { for (int l = 0; l < an[k]; l++) decoQText(k * zw + (zw - aw[k][l]) / 2, cy + 5 + l * 6, col, al[k][l]); };
+  auto drawCh = [&](int k, uint16_t col) { for (int l = 0; l < an[k]; l++) decoQText(k * zw + (zw - aw[k][l]) / 2, ay[k] + 5 + l * 6, col, al[k][l]); };
   for (int k = 0; k < nc; k++) {
     an[k] = 0;
-    if (nql <= 2 && decoTTWidth(ch[k]) > zw - 2) {
+    if (decoTTWidth(ch[k]) > zw - 2) {      // v403 : 2 lignes possibles sous une question de 3 lignes aussi
       char tmp[80]; strncpy(tmp, ch[k], sizeof(tmp) - 1); tmp[sizeof(tmp) - 1] = 0;
       // v350 : la DERNIERE reponse sur 2 lignes est plus etroite de 8 px (le chiffre du decompte occupe x 119-127, y 25-31)
       int r = decoWrapTT(tmp, al[k], aw[k], 2, (k == nc - 1) ? zw - 10 : zw - 2);
@@ -14941,9 +15163,16 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
       while (strlen(ch[k]) > 1 && decoTTWidth(ch[k]) > zw - 2) ch[k][strlen(ch[k]) - 1] = 0;
       strncpy(al[k][0], ch[k], sizeof(al[k][0]) - 1); al[k][0][sizeof(al[k][0]) - 1] = 0; aw[k][0] = (uint8_t)decoTTWidth(al[k][0]); an[k] = 1;
     }
+  }
+  int na = 1; for (int k = 0; k < nc; k++) if (an[k] > na) na = an[k];
+  const int areaTop = BAR_Y + BAR_H, areaH = 32 - areaTop;
+  const int topA = areaTop + (areaH - blockH(na) + 1) / 2;   // reponses centrees sous la barre (2 lignes : 21 ; 1 ligne : 24)
+  for (int k = 0; k < nc; k++) {
+    ay[k] = topA + (blockH(na) - blockH(an[k])) / 2;       // une reponse sur 1 ligne se centre dans le bloc de 2 lignes
     int mn = 128, mx = 0;
     for (int l = 0; l < an[k]; l++) { const int x = k * zw + (zw - aw[k][l]) / 2; if (x < mn) mn = x; if (x + aw[k][l] > mx) mx = x + aw[k][l]; }
-    bx[k] = mn; bw[k] = mx - mn; bh[k] = 7 + (an[k] - 1) * 6;
+    bx[k] = mn; bw[k] = mx - mn;
+    bh[k] = blockH(an[k]) + ((ay[k] + blockH(an[k]) + 2 <= 31) ? 3 : 0);   // + la ligne du soulignement si elle tient encore sur la dalle (jamais sous une reponse sur 2 lignes)
     drawCh(k, nc == 2 ? c2[k] : cc[k]);
   }
   Serial.println("[DECO] qcm reponses : lignes=" + String(an[0]) + "/" + String(an[1]) + "/" + String(nc > 2 ? an[2] : 0) + " largeurs=" + String(aw[0][0]) + "," + String(aw[0][1]) + " " + String(aw[1][0]) + "," + String(aw[1][1]) + " " + String(nc > 2 ? aw[2][0] : 0) + "," + String(nc > 2 ? aw[2][1] : 0) + " zone=" + String(zw) + " | " + String(al[0][0]) + (an[0] > 1 ? String(" / ") + al[0][1] : String("")) + " ; " + String(al[1][0]) + (an[1] > 1 ? String(" / ") + al[1][1] : String("")) + " ; " + String(nc > 2 ? al[2][0] : "") + ((nc > 2 && an[2] > 1) ? String(" / ") + al[2][1] : String("")));
@@ -14951,28 +15180,29 @@ static int decoDrawQcm(const char *qIn, const char *sIn, bool preview)
   // decompte : barre (118 px) + chiffre des secondes
   const unsigned long totalMs = (nql >= 3 ? 9000UL : 7000UL), t0 = millis();
   int lastW = 118, lastSec = -1; bool red3 = false;
-  display->fillRect(0, 28, 118, 3, blueBar);
+  display->fillRect(0, BAR_Y, 118, BAR_H, blueBar);
   while (millis() - t0 < totalMs) {
     if (decoStop(preview)) { display->setFont(NULL); return 0; }
     const unsigned long el = millis() - t0, left = totalMs - el;
     const int w = (int)(118UL * left / totalMs);
-    if (w < lastW) decoQBgRect(w, 28, lastW - w, 3);
+    if (w < lastW) decoQBgRect(w, BAR_Y, lastW - w, BAR_H);
     lastW = w;
-    if (left <= 3000UL && !red3) { red3 = true; display->fillRect(0, 28, w > 0 ? w : 0, 3, red); }
+    if (left <= 3000UL && !red3) { red3 = true; display->fillRect(0, BAR_Y, w > 0 ? w : 0, BAR_H, red); }
     const int sec = (int)((left + 999UL) / 1000UL);
-    if (sec != lastSec) { lastSec = sec; decoQBgRect(119, 25, 9, 7); char sb[6]; snprintf(sb, sizeof(sb), "%d", sec); decoQText(122, 31, red3 ? red : gold, sb); }
+    if (sec != lastSec) { lastSec = sec; decoQBgRect(119, dBase - 5, 9, 5); char sb[6]; snprintf(sb, sizeof(sb), "%d", sec); decoQText(122, dBase, red3 ? red : gold, sb); }
     delay(40);
   }
   // reponse : les mauvais choix s'eteignent, le bon clignote puis reste souligne
-  decoQBgRect(0, 25, 128, 7);
+  decoQBgRect(0, BAR_Y, 128, BAR_H); decoQBgRect(119, dBase - 6, 9, 7);   // la barre et le chiffre disparaissent
   const int a = correct - 1;
-  for (int k = 0; k < nc; k++) if (k != a) { decoQBgRect(bx[k], cy, bw[k] + 2, bh[k]); drawCh(k, grey); }
+  auto ulY = [&](int k) { return ay[k] + blockH(an[k]) + 2; };   // ligne du soulignement (2 lignes sous le texte) ; > 31 : pas de soulignement
+  for (int k = 0; k < nc; k++) if (k != a) { decoQBgRect(bx[k], ay[k], bw[k] + 2, bh[k]); drawCh(k, grey); }
   for (int b = 0; b < 6; b++) {
-    decoQBgRect(bx[a], cy, bw[a] + 2, bh[a] + 2);
-    if (b % 2 == 0) { drawCh(a, green); display->drawFastHLine(bx[a], cy + bh[a], bw[a], green); }
+    decoQBgRect(bx[a], ay[a], bw[a] + 2, bh[a]);
+    if (b % 2 == 0) { drawCh(a, green); if (ulY(a) <= 31) display->drawFastHLine(bx[a], ulY(a), bw[a], green); }
     const unsigned long e = millis() + 250UL; while (millis() < e) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
   }
-  decoQBgRect(bx[a], cy, bw[a] + 2, bh[a] + 2); drawCh(a, green); display->drawFastHLine(bx[a], cy + bh[a], bw[a], green);   // v313 : la bonne reponse RESTE affichee (soulignee) apres le clignotement
+  decoQBgRect(bx[a], ay[a], bw[a] + 2, bh[a]); drawCh(a, green); if (ulY(a) <= 31) display->drawFastHLine(bx[a], ulY(a), bw[a], green);   // v313 : la bonne reponse RESTE affichee (soulignee) apres le clignotement
   const unsigned long e2 = millis() + 4500UL; while (millis() < e2) { if (decoStop(preview)) { display->setFont(NULL); return 0; } delay(20); }
   display->setFont(NULL);
   return 1;
@@ -15545,6 +15775,456 @@ static void skyRbwHlFg(Adafruit_GFX &g, int f, void *ctx)
   if (g_rbw.disk >= 0) snprintf(b, sizeof(b), "SD %d%%", g_rbw.disk); else snprintf(b, sizeof(b), "SD --");
   skyText(g, 86, 24, 1, g_rbw.hs[4] > '0' ? display->color565(255, 150, 60) : ct, b);
 }
+// ============ v405 -- Widget SCORES EN DIRECT (id 11) : API ESPN en HTTP simple (sans cle, sans TLS) ============
+// GET http://site.api.espn.com/apis/site/v2/sports/<sport>/<ligue>/scoreboard (HTTP/1.0 : pas de chunked). La reponse fait de 5 a 270 Ko : elle n'est JAMAIS stockee,
+// elle est lue en flux par une machine a etats qui cherche des « aiguilles » (decoupage par match = "season":{"year": ; champs lus dans n'importe quel ordre, l'ordre
+// des cles differant selon le sport). Valide hors ligne sur 10 competitions reelles (foot, NBA, NFL, NHL, MLB, rugby, FIBA). Echec = on garde les derniers scores (3 h).
+#define SPORTS_MAXM 6
+struct SportsM { char h[6], a[6]; uint8_t hs, sa; uint8_t st; char det[12]; char lg[5]; uint8_t sp; uint32_t t; };   // sp : 0 foot, 1 basket, 2 hockey, 3 football US, 4 baseball, 5 rugby (fond)   // st : 0 a venir, 1 en cours, 2 termine ; t = debut du match (epoch UTC, 0 = inconnu)
+static SportsM s_spM[SPORTS_MAXM]; static int32_t s_spKey[SPORTS_MAXM]; static uint8_t s_spN = 0;
+static bool s_spValid = false, s_spTried = false, s_spAbort = false, s_spAnyLive = false;
+static unsigned long s_spFetchedMs = 0, s_spLastTry = 0;
+
+struct SpStream {
+  WiFiClient *c; unsigned long deadline, lastChk; bool preview, aborted, noStop; uint8_t buf[192]; int len, pos; uint32_t total; char win[20]; uint8_t wl;
+  int nb()
+  {
+    if (pos >= len) {
+      for (;;) {
+        const unsigned long now = millis();
+        if ((long)(now - deadline) > 0) return -1;
+        if (!noStop && now - lastChk > 120) { lastChk = now; if (decoStop(preview)) { aborted = true; return -1; } }   // une requete web en attente, une commande MQTT... : on abandonne
+        const int a = c->available();
+        if (a > 0) { const int r = c->read(buf, a < (int)sizeof(buf) ? a : (int)sizeof(buf)); if (r > 0) { len = r; pos = 0; break; } }
+        else if (!c->connected()) return -1;
+        else delay(2);
+      }
+    }
+    total++; return buf[pos++];
+  }
+  // lit jusqu'a une des `n` aiguilles ; retourne son indice (-1 = fin / delai) et copie la valeur qui suit (jusqu'au guillemet) dans out
+  int seekAny(const char *const *nd, uint8_t n, char *out, size_t outLen)
+  {
+    uint8_t ln[8]; for (uint8_t i = 0; i < n; i++) ln[i] = (uint8_t)strlen(nd[i]);
+    for (;;) {
+      int ch = nb(); if (ch < 0) return -1;
+      if (wl < sizeof(win)) win[wl++] = (char)ch; else { memmove(win, win + 1, sizeof(win) - 1); win[sizeof(win) - 1] = (char)ch; }
+      for (uint8_t i = 0; i < n; i++) {
+        if (wl >= ln[i] && memcmp(win + wl - ln[i], nd[i], ln[i]) == 0) {
+          size_t k = 0;
+          while ((ch = nb()) >= 0 && ch != '"') { if (out && k + 1 < outLen) out[k++] = (char)ch; }
+          if (out) out[k] = 0;
+          wl = 0;
+          return i;
+        }
+      }
+    }
+  }
+};
+
+static bool spParseIso(const char *s, uint32_t &t)   // « 2026-11-07T22:00Z » (UTC) -> epoch
+{
+  if (strlen(s) < 16 || s[4] != '-' || s[10] != 'T') return false;
+  const int y = atoi(s), mo = atoi(s + 5), d = atoi(s + 8), h = atoi(s + 11), mi = atoi(s + 14);
+  if (y < 2020 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  t = (uint32_t)(decoJdn(y, mo, d) * 86400L + h * 3600L + mi * 60L);
+  return true;
+}
+static bool spIsFav(const char *ab)   // liste d'equipes vide = tous les matchs
+{
+  const String &f = sportsTeams; if (!f.length()) return true;
+  int start = 0; const int L = (int)f.length();
+  while (start <= L) {
+    const int c = f.indexOf(',', start);
+    const String tok = (c < 0) ? f.substring(start) : f.substring(start, c);
+    if (tok.equalsIgnoreCase(ab)) return true;
+    if (c < 0) break;
+    start = c + 1;
+  }
+  return false;
+}
+// v406 : sigle (3 lettres max) de la competition affiche en haut a gauche
+static const char *spLeagueLabel(const char *path)
+{
+  static const char *const T[][2] = { {"fifa.world", "CDM"}, {"fifa.friendly", "AMI"}, {"uefa.nations", "LN"}, {"uefa.euro", "EUR"}, {"fifa.worldq", "QUA"}, {"uefa.champions", "LDC"},
+    {"fra.1", "L1"}, {"eng.1", "PL"}, {"esp.1", "LL"}, {"ita.1", "SA"}, {"ger.1", "BUN"}, {"nba", "NBA"}, {"nfl", "NFL"}, {"nhl", "NHL"}, {"mlb", "MLB"}, {"rugby/", "RUG"} };
+  for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); i++) if (strstr(path, T[i][0])) return T[i][1];
+  return "";
+}
+// v410 : nom d'equipe -> majuscules ASCII (la police de la dalle n'a pas les accents : UTF-8 « é » -> E), 11 caracteres au plus
+static void spFoldName(const char *in, char *out, size_t cap)
+{
+  size_t k = 0;
+  for (const unsigned char *p = (const unsigned char *)in; *p && k + 1 < cap; p++) {
+    unsigned char c = *p; char o = 0;
+    if (c == 0xC3 && p[1]) {
+      const unsigned char d = (unsigned char)(p[1] & 0xDF);   // minuscule -> majuscule (0xA0.. -> 0x80..)
+      p++;
+      if (d >= 0x80 && d <= 0x85) o = 'A'; else if (d == 0x87) o = 'C'; else if (d >= 0x88 && d <= 0x8B) o = 'E'; else if (d >= 0x8C && d <= 0x8F) o = 'I';
+      else if (d == 0x91) o = 'N'; else if ((d >= 0x92 && d <= 0x96) || d == 0x98) o = 'O'; else if (d >= 0x99 && d <= 0x9C) o = 'U'; else if (d == 0x9D) o = 'Y'; else if (d == 0x9F) o = 'S';
+    } else if (c >= 0x80) { while (p[1] && (p[1] & 0xC0) == 0x80) p++; continue; }
+    else if (c >= 'a' && c <= 'z') o = (char)(c - 32);
+    else if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' || c == '-' || c == '.' || c == '\'') o = (char)c;
+    if (o && !(o == ' ' && (k == 0 || out[k - 1] == ' '))) out[k++] = o;
+  }
+  while (k > 0 && out[k - 1] == ' ') k--;
+  out[k] = 0;
+}
+// v413 : sigles USUELS des clubs francais (retour : « Marseille, c'est OM comme PSG » ; les clubs europeens ont tous un sigle). Nom ESPN (majuscules ASCII) -> sigle, ecrit dans out
+// seulement s'il est connu ; sinon le code ESPN (3 lettres : ARS, CHE, RMA...) est affiche. Les equipes NATIONALES gardent les codes normalises (FRA, ESP...).
+static void spClubAlias(const char *nm, char *out)
+{
+  static const char *const A[][2] = { {"MARSEILLE", "OM"}, {"OLYMPIQUE DE MARSEILLE", "OM"}, {"PARIS SAINT-GERMAIN", "PSG"}, {"PARIS SG", "PSG"}, {"LYON", "OL"}, {"OLYMPIQUE LYONNAIS", "OL"},
+    {"MONACO", "ASM"}, {"AS MONACO", "ASM"}, {"LILLE", "LOSC"}, {"LENS", "RCL"}, {"RC LENS", "RCL"}, {"SAINT-ETIENNE", "ASSE"}, {"ST-ETIENNE", "ASSE"}, {"NICE", "OGCN"}, {"OGC NICE", "OGCN"},
+    {"RENNES", "SRFC"}, {"STADE RENNAIS", "SRFC"}, {"NANTES", "FCN"}, {"STRASBOURG", "RCSA"}, {"TOULOUSE", "TFC"}, {"MONTPELLIER", "MHSC"}, {"REIMS", "SDR"}, {"STADE DE REIMS", "SDR"},
+    {"ANGERS", "SCO"}, {"LE HAVRE", "HAC"}, {"LORIENT", "FCL"}, {"METZ", "FCM"}, {"AUXERRE", "AJA"}, {"AJ AUXERRE", "AJA"}, {"PARIS FC", "PFC"}, {"TROYES", "ESTAC"}, {"BREST", "SB29"} };
+  for (size_t i = 0; i < sizeof(A) / sizeof(A[0]); i++) if (!strcmp(nm, A[i][0])) { strncpy(out, A[i][1], 5); out[5] = 0; return; }
+}static bool spNationalPath(const char *path) { return strstr(path, "fifa.") || strstr(path, "uefa.nations") || strstr(path, "uefa.euro") || strstr(path, "rugby/"); }   // equipes nationales : on garde les codes FRA / ESP
+static uint8_t spSportKind(const char *path)
+{
+  if (!strncmp(path, "basketball/", 11)) return 1;
+  if (!strncmp(path, "hockey/", 7)) return 2;
+  if (!strncmp(path, "football/", 9)) return 3;
+  if (!strncmp(path, "baseball/", 9)) return 4;
+  if (!strncmp(path, "rugby/", 6)) return 5;
+  return 0;
+}
+// fond du widget selon le sport : REMPLISSAGE sombre (texte lisible) mais MARQUAGES du terrain a pleine luminosite (le sport reste reconnaissable ; v408)
+static void spDrawBg(Adafruit_GFX &g, uint8_t k)
+{
+  auto C = [&](int r, int gr, int b) { return display->color565(r * 40 / 100, gr * 40 / 100, b * 40 / 100); };   // remplissage assombri
+  auto L = [&](int r, int gr, int b) { return display->color565(r, gr, b); };                                      // marquages : pleine luminosite
+  switch (k) {
+    case 1: {   // basket : parquet a lattes, lignes du terrain
+      g.fillRect(0, 0, 128, 32, C(130, 68, 22));
+      for (int x = 0; x < 128; x += 8) g.drawFastVLine(x, 0, 32, C(100, 50, 15));
+      const uint16_t l = L(235, 150, 75);
+      g.drawRect(1, 1, 126, 30, l); g.drawFastVLine(63, 1, 9, l); g.drawFastVLine(64, 1, 9, l); g.drawFastVLine(63, 28, 3, l); g.drawFastVLine(64, 28, 3, l);
+      g.drawRect(1, 8, 22, 16, l); g.drawRect(105, 8, 22, 16, l);   // raquettes
+      g.drawCircle(23, 16, 6, l); g.drawCircle(105, 16, 6, l);      // demi-cercles des lancers francs
+    } break;
+    case 2: {   // hockey : glace, ligne rouge centrale, lignes bleues, cercles de mise au jeu
+      g.fillRect(0, 0, 128, 32, C(70, 110, 150));
+      const uint16_t red = L(230, 40, 40), blu = L(70, 120, 240);
+      g.drawFastVLine(63, 0, 10, red); g.drawFastVLine(64, 0, 10, red); g.drawFastVLine(63, 28, 4, red); g.drawFastVLine(64, 28, 4, red);
+      g.drawFastVLine(38, 0, 32, blu); g.drawFastVLine(39, 0, 32, blu); g.drawFastVLine(88, 0, 32, blu); g.drawFastVLine(89, 0, 32, blu);
+      g.drawRect(0, 0, 128, 32, L(150, 190, 230));
+      g.drawCircle(18, 16, 5, red); g.drawCircle(110, 16, 5, red);
+    } break;
+    case 3: {   // football US : herbe, lignes de yards (symetriques autour de la ligne mediane), lignes de but
+      g.fillRect(0, 0, 128, 32, C(30, 140, 50));
+      const uint16_t l = L(210, 235, 210);
+      for (int j = 1; j < 5; j++) { g.drawFastVLine(63 - 12 * j, 0, 32, C(90, 190, 100)); g.drawFastVLine(64 + 12 * j, 0, 32, C(90, 190, 100)); }
+      g.drawFastVLine(15, 0, 32, l); g.drawFastVLine(112, 0, 32, l);
+      g.drawFastVLine(63, 0, 10, l); g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(63, 28, 4, l); g.drawFastVLine(64, 28, 4, l);
+      for (int j = 0; j < 4; j++) for (int q = 0; q < 4; q++) { const int yy = (q == 0) ? 1 : (q == 1) ? 11 : (q == 2) ? 20 : 30; g.drawPixel(57 - 12 * j, yy, l); g.drawPixel(70 + 12 * j, yy, l); }
+    } break;
+    case 4: {   // baseball : herbe, terre du losange, lignes de fond
+      g.fillRect(0, 0, 128, 32, C(35, 150, 55));
+      const uint16_t d = L(215, 160, 90);
+      g.drawLine(64, 1, 91, 16, d); g.drawLine(91, 16, 64, 30, d); g.drawLine(63, 30, 36, 16, d); g.drawLine(36, 16, 63, 1, d);
+      g.fillRect(62, 28, 4, 3, L(240, 240, 240));
+    } break;
+    default: {  // 0 foot / 5 rugby : pelouse a bandes, marquages blancs
+      g.fillRect(0, 0, 128, 32, C(30, 150, 55));
+      for (int x = 0; x < 128; x += 16) g.fillRect(x, 0, 8, 32, C(20, 125, 45));
+      const uint16_t l = L(225, 245, 225);
+      g.drawFastVLine(63, 0, 10, l); g.drawFastVLine(64, 0, 10, l); g.drawFastVLine(63, 28, 4, l); g.drawFastVLine(64, 28, 4, l); g.drawRect(0, 0, 128, 32, l);
+      if (k == 5) { g.drawFastVLine(12, 0, 32, l); g.drawFastVLine(115, 0, 32, l); g.drawFastVLine(24, 0, 32, C(150, 200, 150)); g.drawFastVLine(103, 0, 32, C(150, 200, 150)); }
+      else { g.drawRect(0, 7, 18, 18, l); g.drawRect(110, 7, 18, 18, l); g.drawRect(0, 12, 7, 8, l); g.drawRect(121, 12, 7, 8, l); g.drawCircle(64, 16, 15, C(150, 215, 150)); }
+    } break;
+  }
+}// (pas de fonction a parametre de type SportsM : le generateur de prototypes d'Arduino les placerait AVANT la structure ; l'ajout est donc dans le lambda fin() de spFetchOne)
+
+
+// 1 = reponse lue, 0 = echec (reseau / pas de donnees), -1 = interrompu
+static int spFetchOne(const char *path, bool preview, bool tv, time_t nowT)
+{
+  WiFiClient c;
+  const unsigned long t0 = millis();
+  if (!c.connect("site.api.espn.com", 80, 3000)) { Serial.println(String("[SPORTS] connexion impossible : ") + path + " (" + String(millis() - t0) + " ms)"); return 0; }
+  char req[260];
+  const int rl = snprintf(req, sizeof(req), "GET /apis/site/v2/sports/%s/scoreboard HTTP/1.0\r\nHost: site.api.espn.com\r\nUser-Agent: RecalBoxDMD\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n", path);
+  if (rl <= 0 || rl >= (int)sizeof(req)) { c.stop(); Serial.println("[SPORTS] requete tronquee"); return 0; }
+  c.print(req);
+  SpStream s; s.c = &c; s.deadline = millis() + 8000UL; s.lastChk = millis(); s.preview = preview; s.aborted = false; s.noStop = false; s.len = 0; s.pos = 0; s.total = 0; s.wl = 0;
+  static const char *const ND[] = { "\"season\":{\"year\":", "\"state\":\"", "\"shortDetail\":\"", "\"homeAway\":\"", "\"score\":\"", "\"team\":{\"id\":\"", "\"date\":\"", "\"shortDisplayName\":\"" };
+  static const char *const NA[] = { "\"abbreviation\":\"" };
+  char val[24], last[20] = "", dt[20] = "", det[12] = "", ab[2][6] = {{0}, {0}}, nm[2][6] = {{0}, {0}}; bool nmWant[2] = {false, false};
+  bool open = false, home[2] = {false, false}; uint8_t st = 255; int nc = 0, sc[2] = {-1, -1}, ev = 0, kept = 0;
+  auto fin = [&]() {
+    if (!open) return;
+    open = false;
+    if (nc != 2 || st == 255 || !ab[0][0] || !ab[1][0] || sc[0] < 0 || sc[1] < 0) return;
+    if (!spIsFav(ab[0]) && !spIsFav(ab[1])) return;
+    uint32_t tt = 0; const bool hasT = spParseIso(dt, tt);
+    if (tv && hasT) {
+      const long dts = (long)tt - (long)nowT;
+      if (st == 2 && dts < -36L * 3600L) return;                          // termine depuis plus d'un jour et demi : plus d'interet
+      if (st == 0 && (!sportsNext || dts > 14L * 86400L)) return;         // a venir : seulement si demande, et dans les 14 jours
+    }
+    SportsM m; memset(&m, 0, sizeof(m));
+    const int hi = (home[1] && !home[0]) ? 1 : 0;                         // equipe a domicile (sinon la premiere)
+    strncpy(m.h, ab[hi], 5); strncpy(m.a, ab[1 - hi], 5);
+    m.hs = (uint8_t)(sc[hi] > 255 ? 255 : sc[hi]); m.sa = (uint8_t)(sc[1 - hi] > 255 ? 255 : sc[1 - hi]);
+    m.st = st; strncpy(m.det, det, sizeof(m.det) - 1); m.t = hasT ? tt : 0; strncpy(m.lg, spLeagueLabel(path), sizeof(m.lg) - 1); m.sp = spSportKind(path); if (m.sp == 0 && !spNationalPath(path)) { if (nm[hi][0]) strncpy(m.h, nm[hi], 5); if (nm[1 - hi][0]) strncpy(m.a, nm[1 - hi], 5); }   // v413 : clubs de foot = sigle usuel s'il est connu
+    const int32_t key = (st == 1) ? -1 : ((tv && hasT) ? (int32_t)labs((long)tt - (long)nowT) : 0x3FFFFFFF);
+    if (s_spN < SPORTS_MAXM) { s_spM[s_spN] = m; s_spKey[s_spN++] = key; }   // garde les SPORTS_MAXM matchs les plus pertinents (en cours d'abord, puis les plus proches dans le temps)
+    else { int w = 0; for (int i = 1; i < SPORTS_MAXM; i++) if (s_spKey[i] > s_spKey[w]) w = i; if (key < s_spKey[w]) { s_spM[w] = m; s_spKey[w] = key; } }
+    kept++;
+  };
+  for (;;) {
+    const int k = s.seekAny(ND, 8, val, sizeof(val));
+    if (k < 0) break;
+    if (k == 6) { strncpy(last, val, sizeof(last) - 1); last[sizeof(last) - 1] = 0; continue; }     // dernier « date » vu = date du match quand « season » arrive
+    if (k == 0) { fin(); open = true; ev++; strncpy(dt, last, sizeof(dt) - 1); dt[sizeof(dt) - 1] = 0; st = 255; det[0] = 0; nc = 0; sc[0] = sc[1] = -1; ab[0][0] = ab[1][0] = 0; nm[0][0] = nm[1][0] = 0; nmWant[0] = nmWant[1] = false; home[0] = home[1] = false; continue; }
+    if (!open) continue;
+    if (k == 1) { if (st == 255) { if (!strcmp(val, "pre")) st = 0; else if (!strcmp(val, "in")) st = 1; else if (!strcmp(val, "post")) st = 2; } }   // « state » existe aussi dans l'adresse du stade : seules ces 3 valeurs comptent
+    else if (k == 2) { if (!det[0]) { strncpy(det, val, sizeof(det) - 1); det[sizeof(det) - 1] = 0; } }
+    else if (k == 3) { nc++; if (nc <= 2) home[nc - 1] = !strcmp(val, "home"); }
+    else if (k == 4) { const int ci = nc - 1; if (ci >= 0 && ci < 2 && sc[ci] < 0) sc[ci] = atoi(val); }
+    else if (k == 7) { const int ci = nc - 1; if (ci >= 0 && ci < 2 && nmWant[ci] && !nm[ci][0]) { char fn[24]; spFoldName(val, fn, sizeof(fn)); spClubAlias(fn, nm[ci]); } }   // v410 : « shortDisplayName » juste apres l'abbreviation de la meme equipe
+    else if (k == 5) {
+      const int ci = nc - 1;
+      if (ci >= 0 && ci < 2 && !ab[ci][0]) { char a[8]; if (s.seekAny(NA, 1, a, sizeof(a)) < 0) break; strncpy(ab[ci], a, 5); ab[ci][5] = 0; nmWant[ci] = true; }
+    }
+  }
+  fin();
+  c.stop();
+  Serial.println(String("[SPORTS] ") + path + " : " + String(ev) + " matchs, " + String(kept) + " gardes, " + String((unsigned long)s.total) + " o, " + String(millis() - t0) + " ms" + (s.aborted ? " (INTERROMPU)" : ""));
+  if (s.aborted) return -1;
+  return (s.total > 200) ? 1 : 0;
+}
+
+// v406 : liste des equipes d'une competition pour la page /config/sports (ESPN n'autorise pas le CORS : le navigateur ne peut pas l'interroger lui-meme).
+// Sortie « ABR|Nom\n » par equipe (HTTP en flux, rien n'est stocke hors de `out`, 6 Ko au plus).
+bool sportsTeamsFetch(const char *path, String &out)
+{
+  if (WiFi.status() != WL_CONNECTED) return false;
+  WiFiClient c;
+  if (!c.connect("site.api.espn.com", 80, 3000)) return false;
+  char req[260];
+  const int rl = snprintf(req, sizeof(req), "GET /apis/site/v2/sports/%s/teams?limit=300 HTTP/1.0\r\nHost: site.api.espn.com\r\nUser-Agent: RecalBoxDMD\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n", path);
+  if (rl <= 0 || rl >= (int)sizeof(req)) { c.stop(); return false; }
+  c.print(req);
+  SpStream s; s.c = &c; s.deadline = millis() + 9000UL; s.lastChk = millis(); s.preview = false; s.aborted = false; s.noStop = true; s.len = 0; s.pos = 0; s.total = 0; s.wl = 0;
+  static const char *const NA[] = { "\"abbreviation\":\"" };
+  static const char *const ND[] = { "\"displayName\":\"" };
+  char ab[8], nm[40]; int n = 0;
+  static const char *const NT[] = { "\"teams\":[" };
+  if (s.seekAny(NT, 1, nullptr, 0) < 0) { c.stop(); return false; }   // saute l'en-tete (sigle et nom de la COMPETITION, qui precedent la liste)
+  while (out.length() < 6000 && n < 80) {
+    if (s.seekAny(NA, 1, ab, sizeof(ab)) < 0) break;
+    if (s.seekAny(ND, 1, nm, sizeof(nm)) < 0) break;
+    if (!ab[0] || !nm[0]) continue;
+    out += ab; out += '|'; out += nm; out += '\n'; n++;
+  }
+  c.stop();
+  Serial.println(String("[SPORTS] equipes ") + path + " : " + String(n) + " (" + String((unsigned long)s.total) + " o)");
+  return n > 0;
+}
+
+static bool decoSportsFetch(bool preview)
+{
+  s_spTried = true; s_spLastTry = millis(); s_spAbort = false;
+  if (WiFi.status() != WL_CONNECTED) { Serial.println("[SPORTS] pas de Wi-Fi"); return false; }
+  const uint32_t maxA = ESP.getMaxAllocHeap();
+  if (maxA < 12000) { Serial.println("[SPORTS] tas insuffisant maxalloc=" + String(maxA)); return false; }
+  time_t nowT; time(&nowT); const bool tv = (nowT > 1700000000L);   // heure synchronisee (apres nov. 2023) ?
+  SportsM oldM[SPORTS_MAXM]; int32_t oldK[SPORTS_MAXM]; const uint8_t oldN = s_spN;   // sauvegarde : un echec total garde les derniers scores
+  memcpy(oldM, s_spM, sizeof(oldM)); memcpy(oldK, s_spKey, sizeof(oldK));
+  s_spN = 0;
+  int okL = 0; const String lg = sportsLeagues; int start = 0;
+  while (start <= (int)lg.length()) {
+    const int c = lg.indexOf(',', start);
+    const String path = (c < 0) ? lg.substring(start) : lg.substring(start, c);
+    if (path.length()) {
+      const int r = spFetchOne(path.c_str(), preview, tv, nowT);
+      if (r < 0) { s_spAbort = true; memcpy(s_spM, oldM, sizeof(oldM)); memcpy(s_spKey, oldK, sizeof(oldK)); s_spN = oldN; return false; }
+      if (r > 0) okL++;
+    }
+    if (c < 0) break;
+    start = c + 1;
+  }
+  if (okL == 0) { memcpy(s_spM, oldM, sizeof(oldM)); memcpy(s_spKey, oldK, sizeof(oldK)); s_spN = oldN; return false; }
+  for (int i = 1; i < s_spN; i++) for (int j = i; j > 0 && s_spKey[j] < s_spKey[j - 1]; j--) { const SportsM tm = s_spM[j]; s_spM[j] = s_spM[j - 1]; s_spM[j - 1] = tm; const int32_t tk = s_spKey[j]; s_spKey[j] = s_spKey[j - 1]; s_spKey[j - 1] = tk; }
+  s_spAnyLive = false; for (int i = 0; i < s_spN; i++) if (s_spM[i].st == 1) s_spAnyLive = true;
+  s_spValid = true; s_spFetchedMs = millis();
+  for (int i = 0; i < s_spN; i++) Serial.println(String("[SPORTS]  ") + s_spM[i].lg + " " + s_spM[i].h + " " + String(s_spM[i].hs) + "-" + String(s_spM[i].sa) + " " + s_spM[i].a + " st=" + String(s_spM[i].st));   // controle des sigles lus
+  Serial.println("[SPORTS] OK " + String(s_spN) + " match(s)" + (s_spAnyLive ? " dont en cours" : "") + " maxalloc avant=" + String(maxA) + " apres=" + String(ESP.getMaxAllocHeap()));
+  return true;
+}
+
+// v408 : texte avec CONTOUR noir complet (les marquages du terrain, a pleine luminosite, passent derriere : le texte les decoupe et reste lisible)
+static void spText(Adafruit_GFX &g, int x, int y, int size, uint16_t col, const char *t)
+{
+  g.setTextWrap(false); g.setTextSize(size);
+  g.setTextColor(0);
+  for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) { g.setCursor(x + dx, y + dy); g.print(t); }
+  g.setTextColor(col); g.setCursor(x, y); g.print(t);
+}
+// v409 : PANNEAU MECANIQUE. Cette surface intercepte les pixels du texte et les ramene vers la charnière (y = 16) avec un facteur d'echelle par moitie
+// (sT = moitie haute, sB = moitie basse) : 1 = normal, 0 = replie (invisible, le fond du terrain apparait en entier). Les fonds, eux, sont dessines sur la vraie surface.
+struct SpFlapGfx : public Adafruit_GFX {
+  Adafruit_GFX *t; float sT, sB;
+  SpFlapGfx(Adafruit_GFX *tg, float st, float sb) : Adafruit_GFX(128, 32), t(tg), sT(st), sB(sb) {}
+  void drawPixel(int16_t x, int16_t y, uint16_t c) override
+  {
+    const float s = (y < 16) ? sT : sB;
+    if (s >= 0.999f) { t->drawPixel(x, y, c); return; }
+    if (s <= 0.01f) return;
+    t->drawPixel(x, 16 + (int)lroundf((y - 16) * s), c);
+  }
+};
+// x de depart d'un texte de `len` caracteres (corps `size`) dont le centre visible est c2 / 2 (c2 = 127 : centre reel de la dalle, entre les colonnes 63 et 64)
+static int spX(int c2, int len, int size) { const int vis = len * 6 * size - size; return (c2 - (vis - 1)) / 2; }
+
+// v409 : ballon qui tourne sur lui-meme, calcule a chaque image (0 octet de RAM), au centre a la place du « VS » des matchs a venir
+static const float SP_ICO[12][3] = { {0, .5257f, .8507f}, {0, .5257f, -.8507f}, {0, -.5257f, .8507f}, {0, -.5257f, -.8507f}, {.5257f, .8507f, 0}, {.5257f, -.8507f, 0},
+  {-.5257f, .8507f, 0}, {-.5257f, -.8507f, 0}, {.8507f, 0, .5257f}, {.8507f, 0, -.5257f}, {-.8507f, 0, .5257f}, {-.8507f, 0, -.5257f} };
+static uint16_t spSh(int r, int gr, int b, float k)
+{
+  int rr = (int)(r * k), gg = (int)(gr * k), bb = (int)(b * k);
+  if (rr > 255) rr = 255; if (gg > 255) gg = 255; if (bb > 255) bb = 255;
+  return display->color565(rr, gg, bb);
+}
+static void spBall(Adafruit_GFX &g, uint8_t sp, int f, int cx)
+{
+  const float ang = f * 0.13f, ca = cosf(ang), sa = sinf(ang);
+  if (sp == 0 || sp == 1 || sp == 4) {   // spheres : foot, basket, baseball
+    const float ct = 0.9394f, st = 0.3429f;   // axe incline (sinon on ne verrait que des meridiens)
+    for (int py = -9; py < 9; py++) for (int px = -9; px < 9; px++) {
+      const float nx = (px + 0.5f) / 9.0f, ny = (py + 0.5f) / 9.0f, r2 = nx * nx + ny * ny;
+      if (r2 > 1.0f) continue;
+      const float nz = sqrtf(1.0f - r2);
+      const float y1 = ny * ct - nz * st, z1 = ny * st + nz * ct;
+      const float x2 = nx * ca + z1 * sa, z2 = -nx * sa + z1 * ca;
+      float lt = -nx * 0.4f - ny * 0.5f + nz * 0.77f; lt = 0.6f + 0.4f * (lt > 0 ? lt : 0);
+      uint16_t c;
+      if (sp == 0) {
+        bool blk = false; for (int i = 0; i < 12 && !blk; i++) if (x2 * SP_ICO[i][0] + y1 * SP_ICO[i][1] + z2 * SP_ICO[i][2] > 0.93f) blk = true;
+        c = blk ? spSh(25, 25, 30, lt) : spSh(245, 245, 245, lt);
+      } else if (sp == 1) {
+        const bool seam = fabsf(x2) < 0.065f || fabsf(y1) < 0.065f || fabsf(fabsf(x2) - (0.72f - 0.35f * y1 * y1)) < 0.05f;   // cross + deux courbes laterales « ( ) » (retour : les traits n'etaient pas realistes)
+        c = (seam || r2 > 0.74f) ? spSh(30, 16, 8, lt) : spSh(230, 110, 30, lt);   // liseré noir comme sur un ballon dessine
+      } else {
+        const bool s = fabsf(fabsf(x2) - (0.52f + 0.30f * cosf(y1 * 2.2f))) < 0.09f && ((int)((y1 + 1.0f) * 5.0f) % 2) == 0;
+        c = s ? spSh(210, 30, 30, lt) : spSh(245, 245, 240, lt);
+      }
+      g.drawPixel(cx + px, 19 + py, c);
+    }
+    return;
+  }
+  if (sp == 2) {   // palet de hockey : disque qui bascule (la hauteur de l'ellipse varie), tranche sombre visible
+    const int ry = 2 + (int)(6.0f * fabsf(sa));
+    for (int dy = -ry - 3; dy <= ry + 3; dy++) for (int dx = -11; dx < 11; dx++) {
+      const float ex = (dx + 0.5f) / 11.0f, e1 = ex * ex + ((dy + 0.5f) / ry) * ((dy + 0.5f) / ry), e2 = ex * ex + ((dy - 2.0f) / ry) * ((dy - 2.0f) / ry);
+      if (e1 <= 1.0f) g.drawPixel(cx + dx, 18 + dy, (e1 > 0.72f) ? spSh(150, 155, 175, 1.0f) : spSh(75, 78, 92, 1.0f));
+      else if (e2 <= 1.0f) g.drawPixel(cx + dx, 18 + dy, spSh(25, 25, 32, 1.0f));
+    }
+    return;
+  }
+  const int rx = 11, ry = (sp == 3) ? 6 : 7;   // ballons ovales : football US (3) / rugby (5)
+  for (int dy = -ry; dy < ry; dy++) for (int dx = -rx; dx < rx; dx++) {
+    const float ex = (dx + 0.5f) / rx, ey = (dy + 0.5f) / ry;
+    if (ex * ex + ey * ey > 1.0f) continue;
+    float lt = -ey * 0.7f + 0.5f; lt = 0.6f + 0.4f * (lt > 0 ? lt : 0);
+    g.drawPixel(cx + dx, 19 + dy, (sp == 3) ? spSh(150, 75, 30, lt) : spSh(230, 220, 195, lt));
+  }
+  for (int dx = -rx + 2; dx < rx - 2; dx++) {
+    const float ex = (dx + 0.5f) / rx, env = sqrtf(fmaxf(0.0f, 1.0f - ex * ex));
+    if (sp == 3) {
+      if (ca > 0.05f && abs(dx) <= 4) g.drawPixel(cx + dx, 19 + (int)lroundf(ry * env * sa), spSh(240, 240, 240, 1.0f));   // lacets : visibles quand ils font face
+      if (abs(dx + 1) >= 6 && abs(dx + 1) <= 7) for (int yy = -(int)(ry * env * 0.9f); yy <= (int)(ry * env * 0.9f); yy++) g.drawPixel(cx + dx, 19 + yy, spSh(235, 235, 235, 0.9f));   // bandes blanches
+    } else {
+      for (int k = 0; k < 4; k++) { const float a2 = ang + k * 1.5708f; if (cosf(a2) > 0.1f) g.drawPixel(cx + dx, 19 + (int)lroundf(ry * env * sinf(a2)), spSh(90, 70, 50, 1.0f)); }   // coutures
+    }
+  }
+}
+
+// ---- affichage : un match a la fois (5 s chacun), equipes a gauche / droite, score (ou ballon) au centre, etat en haut ; transition « panneau mecanique » entre deux matchs ----
+static void skySportsFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  (void)ctx;
+  if (!s_spN) return;
+  const int n = s_spN, idx = (n > 1) ? (f / 100) % n : 0;
+  const SportsM &m = s_spM[idx];
+  spDrawBg(g, m.sp);   // v406 : fond du sport (a la place du ciel meteo)
+  float sT = 1.0f, sB = 1.0f;   // v409 : les deux moities du panneau se replient sur la charniere (0,3 s), le terrain reste seul 0,35 s, puis le match suivant se deplie
+  if (n > 1) {
+    const int p = f % 100;
+    auto cl = [](float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); };
+    if (p >= 88) { sT = cl(1.0f - (p - 88) / 6.0f); sB = cl(1.0f - (p - 91) / 6.0f); }
+    else if (p < 13) { sT = cl((p - 3) / 6.0f); sB = cl((p - 6) / 6.0f); }
+  }
+  SpFlapGfx fg(&g, sT, sB);
+  const bool en = (uiLanguage == "en"), es = (uiLanguage == "es");
+  const uint16_t white = display->color565(235, 235, 245), yel = display->color565(255, 240, 120), grey = display->color565(170, 170, 190), red = display->color565(255, 80, 80);
+  time_t nw; time(&nw); struct tm nt; localtime_r(&nw, &nt);
+  struct tm lt; memset(&lt, 0, sizeof(lt)); const time_t tt = (time_t)m.t; if (m.t) localtime_r(&tt, &lt);
+  const bool tOk = m.t && nt.tm_year >= 100;
+  const long dd = tOk ? decoJdn(lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday) - decoJdn(nt.tm_year + 1900, nt.tm_mon + 1, nt.tm_mday) : 0;
+  char top[28]; uint16_t topCol = white;
+  if (m.st == 1) {
+    snprintf(top, sizeof(top), "%s", m.det[0] ? m.det : "LIVE");
+    for (char *p = top; *p; p++) if (*p >= 'a' && *p <= 'z') *p -= 32;
+    topCol = red;
+  } else if (m.st == 2) {
+    const char *fl = (en || es) ? "FINAL" : "TERMINE";
+    if (tOk && dd < 0) { if (en) snprintf(top, sizeof(top), "%s %02d/%02d", fl, lt.tm_mon + 1, lt.tm_mday); else snprintf(top, sizeof(top), "%s %02d/%02d", fl, lt.tm_mday, lt.tm_mon + 1); }
+    else snprintf(top, sizeof(top), "%s", fl);
+    topCol = grey;
+  } else {
+    if (!tOk) snprintf(top, sizeof(top), "--:--");
+    else if (dd <= 0) snprintf(top, sizeof(top), "%02d:%02d", lt.tm_hour, lt.tm_min);
+    else if (dd == 1) snprintf(top, sizeof(top), "%s %02d:%02d", en ? "TOMORROW" : es ? "MANANA" : "DEMAIN", lt.tm_hour, lt.tm_min);
+    else if (en) snprintf(top, sizeof(top), "%02d/%02d %02d:%02d", lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min);
+    else snprintf(top, sizeof(top), "%02d/%02d %02d:%02d", lt.tm_mday, lt.tm_mon + 1, lt.tm_hour, lt.tm_min);
+    topCol = display->color565(140, 240, 255);
+  }
+  const int tx = spX(127, (int)strlen(top), 1);   // v409 : centre reel de la dalle (63,5), l'heure est donc sur la ligne mediane du terrain
+  spText(fg, tx, 2, 1, topCol, top);
+  if (m.lg[0]) spText(fg, 1, 2, 1, display->color565(255, 210, 80), m.lg);   // v406 : competition (ex. NHL, L1, CDM)
+  if (m.st == 1 && ((f / 8) & 1)) { fg.fillCircle(tx - 6, 5, 2, 0); fg.fillCircle(tx - 7, 4, 2, red); }   // pastille « en direct » qui clignote
+  auto team = [&](const char *ab, int c2) { const int len = (int)strlen(ab); if (len <= 3) spText(fg, spX(c2, len, 2), 12, 2, white, ab); else spText(fg, spX(c2, len, 1), 16, 1, white, ab); };
+  team(m.h, 41); team(m.a, 213);   // centres 20,5 et 106,5 : symetriques par rapport a la ligne mediane
+  if (m.st == 0) spBall(fg, m.sp, f, 64);   // v409 : match a venir = le ballon du sport tourne a la place du « VS »
+  else {
+    char sb[12]; snprintf(sb, sizeof(sb), "%u-%u", (unsigned)m.hs, (unsigned)m.sa);
+    const int sl = (int)strlen(sb), scol = (m.st == 1) ? yel : white;
+    if (sl * 12 <= 46) spText(fg, spX(127, sl, 2), 12, 2, scol, sb); else spText(fg, spX(127, sl, 1), 16, 1, scol, sb);   // scores a 3 chiffres (basket) : petit corps
+  }
+  if (n > 1) { char nb2[8]; snprintf(nb2, sizeof(nb2), "%d/%d", idx + 1, n); spText(fg, 127 - (int)strlen(nb2) * 6, 2, 1, grey, nb2); }   // v406 : compteur en haut a droite
+}
+// v414 : ECRAN « PAS DE DONNEES » (retour utilisateur : un widget saute laissait l'ecran noir quand il etait seul). Tout widget qui depend d'une donnee
+// affiche, quand elle manque, son titre + la raison pendant sa duree habituelle, au lieu d'etre saute. Scores : fond du sport + ballon + competitions suivies.
+#define SPL3(f, e, s) (uiLanguage == "en" ? (e) : uiLanguage == "es" ? (s) : (f))
+struct SpNoData { const char *t, *m1, *m2; uint8_t sp; };   // sp 255 = pas de fond de sport
+static void skyNoDataFg(Adafruit_GFX &g, int f, void *ctx)
+{
+  const SpNoData *c = (const SpNoData *)ctx;
+  const bool sport = (c->sp != 255);
+  if (sport) { spDrawBg(g, c->sp); spBall(g, c->sp, f, 24); }
+  const int c2 = sport ? 171 : 127;   // centre (x2) du bloc de texte : a droite du ballon, ou au milieu de la dalle
+  spText(g, spX(127, (int)strlen(c->t), 1), 2, 1, display->color565(255, 210, 80), c->t);
+  if (c->m1 && c->m1[0]) spText(g, spX(c2, (int)strlen(c->m1), 1), c->m2 ? 13 : 16, 1, display->color565(235, 235, 245), c->m1);
+  if (c->m2 && c->m2[0]) spText(g, spX(c2, (int)strlen(c->m2), 1), 22, 1, display->color565(170, 170, 190), c->m2);
+}
+static bool decoNoData(int id, const char *m1, const char *m2, bool preview, uint8_t sp = 255)
+{
+  static const char *const TF[] = {"HORLOGE", "DATE", "EPHEMERIDE", "COMPTE A REBOURS", "AMBIANCE", "METEO", "", "CITATIONS", "CHALLENGE RB", "RECOMPENSES RB", "SANTE RB", "SCORES"};
+  static const char *const TE[] = {"CLOCK", "DATE", "SUN TIMES", "COUNTDOWN", "AMBIENCE", "WEATHER", "", "QUOTES", "RB CHALLENGE", "RB REWARDS", "RB HEALTH", "SCORES"};
+  static const char *const TS[] = {"RELOJ", "FECHA", "EFEMERIDES", "CUENTA ATRAS", "AMBIENTE", "TIEMPO", "", "CITAS", "RETO RB", "LOGROS RB", "SALUD RB", "MARCADORES"};
+  const int ix = (id >= 0 && id < 12) ? id : 0;
+  SpNoData c; c.t = SPL3(TF[ix], TE[ix], TS[ix]); c.m1 = m1; c.m2 = m2; c.sp = sp;
+  Serial.println(String("[DECO] widget ") + String(id) + " : pas de donnees (" + (m1 ? m1 : "") + "), ecran d'information");
+  unsigned long ms = (id == 7) ? 8000UL : (unsigned long)decoDur[id] * 1000UL; if (ms < 4000UL) ms = 4000UL;
+  const int r = decoSkyRun(ms, preview, decoSkyClass(), skyNoDataFg, &c);
+  display->clearScreen();
+  if (r < 0) return true;
+  return r == 1;
+}
+
 // Execute un widget. Retourne false si interrompu (la sequence s'arrete), true sinon (y compris widget sans donnees : saute).
 // v339 -- tampons de widgets alloues A LA DEMANDE : liberes a la fin de CHAQUE widget et a l'ouverture du mode config (statiques permanents = seuil reseau, DECISIONS.md 3.20)
 static void decoScratchRelease()
@@ -15569,20 +16249,20 @@ static bool decoRunWidgetImpl(int id, bool preview)
   if (id == 1) {
     time_t now; struct tm ti;
     time(&now); localtime_r(&now, &ti);
-    if (ti.tm_year < 100) { Serial.println("[DECO] date : heure non synchronisee, widget saute"); return true; }
+    if (ti.tm_year < 100) return decoNoData(1, SPL3("HEURE NON SYNCHRO.", "TIME NOT SYNCED", "HORA SIN SINCRONIZAR"), nullptr, preview);
     Serial.println("[DECO] widget date (" + String(decoDur[1]) + " s)");
     SkyDateCtx dc; dc.t = ti;
     return skyOrSkip("date", (unsigned long)decoDur[1] * 1000UL, decoSkyClass(), skyDateFg, &dc);
   }
   if (id == 2) {
     static SkyEphCtx ec;
-    if (!decoEphCompute(&ec)) { Serial.println("[DECO] ephemeride : position ou heure non definie, widget saute"); return true; }
+    if (!decoEphCompute(&ec)) return decoNoData(2, SPL3("LIEU OU HEURE ABSENT", "PLACE/TIME MISSING", "LUGAR U HORA AUSENTE"), nullptr, preview);
     Serial.println("[DECO] widget ephemeride (" + String(decoDur[2]) + " s)");
     return skyOrSkip("ephemeride", (unsigned long)decoDur[2] * 1000UL, decoSkyClass(), skyEphFg, &ec);
   }
   if (id == 3) {
     int idx, ey, em, ed; long days;
-    if (!decoPickEvent(idx, days, ey, em, ed)) { Serial.println("[DECO] compte a rebours : aucun evenement a venir (ou heure non definie), widget saute"); return true; }
+    if (!decoPickEvent(idx, days, ey, em, ed)) return decoNoData(3, SPL3("AUCUN EVENEMENT", "NO UPCOMING EVENT", "SIN EVENTOS PROXIMOS"), nullptr, preview);
     static SkyCdCtx cc; cc.days = days; String nm = decoEvName[idx]; nm.toUpperCase(); if (nm.length() > 40) nm = nm.substring(0, 40); strncpy(cc.name, nm.c_str(), sizeof(cc.name) - 1); cc.name[sizeof(cc.name) - 1] = 0;
     if (uiLanguage == "en") snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", em, ed); else snprintf(cc.ds, sizeof(cc.ds), "%02d/%02d", ed, em);
     Serial.println("[DECO] widget compte a rebours (" + String(decoDur[3]) + " s)");
@@ -15593,7 +16273,7 @@ static bool decoRunWidgetImpl(int id, bool preview)
     char qt[240], qs[80];   // v339 : plus statiques
     const int cnt = decoDur[7] < 1 ? 1 : (decoDur[7] > 10 ? 10 : decoDur[7]);   // v298 : la « duree » du widget = nombre de citations d'affilee (1 par defaut)
     for (int k = 0; k < cnt; k++) {
-      if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) { Serial.println("[DECO] citations : aucun theme / aucune citation, widget saute"); return true; }
+      if (!decoQuotePick(qt, sizeof(qt), qs, sizeof(qs))) return decoNoData(7, SPL3("AUCUNE CITATION", "NO QUOTE", "SIN CITAS"), nullptr, preview);
       if (qs[0]) { const int r = decoDrawQcm(qt, qs, preview); if (r >= 0) { display->setFont(NULL); display->clearScreen(); if (r != 1) return false; continue; } }   // v287 : QCM
       const bool done = decoDrawQuote(qt, qs, preview);
       display->clearScreen();
@@ -15603,7 +16283,7 @@ static bool decoRunWidgetImpl(int id, bool preview)
   }
   if (id == 6) return true;   // v321 : widget « Statistiques Recalbox » RETIRE (decision utilisateur) : l'identifiant reste reserve, jamais joue
   if (id == 5) {
-    if (decoLat == 0.0f && decoLon == 0.0f) { Serial.println("[DECO] meteo : position non definie (page Lieu), widget saute"); return true; }
+    if (decoLat == 0.0f && decoLon == 0.0f) return decoNoData(5, SPL3("LIEU NON DEFINI", "PLACE NOT SET", "LUGAR SIN DEFINIR"), SPL3("PAGE LIEU", "PLACE PAGE", "PAGINA LUGAR"), preview);
     const bool moved = s_wx.valid && (fabsf(s_wx.lat - decoLat) > 0.005f || fabsf(s_wx.lon - decoLon) > 0.005f);   // v353 : autre lieu = valeurs gardees inutilisables (temperature identique quel que soit le lieu)
     if (moved) s_wx.valid = false;
     const bool stale = !s_wx.valid || (millis() - s_wx.fetchedMs) > 30UL * 60000UL;
@@ -15615,19 +16295,40 @@ static bool decoRunWidgetImpl(int id, bool preview)
     Serial.println("[DECO] widget meteo (" + String(decoDur[5]) + " s)");
     return skyOrSkip("meteo", (unsigned long)decoDur[5] * 1000UL, decoSkyClass(), skyWxFg, nullptr);
   }
+  if (id == 11) {   // v405 : scores en direct (ESPN)
+    if (!sportsLeagues.length()) return decoNoData(11, SPL3("AUCUNE COMPETITION", "NO LEAGUE", "SIN LIGA"), nullptr, preview, 0);
+    if (g_sportsDirty) { g_sportsDirty = false; s_spValid = false; s_spN = 0; s_spTried = false; }   // reglages changes : on repart de zero
+    if (s_spValid && (millis() - s_spFetchedMs) > 3UL * 3600UL * 1000UL) { s_spValid = false; s_spN = 0; }   // donnees de plus de 3 h : inutilisables
+    const bool stale = !s_spValid || (millis() - s_spFetchedMs) > (s_spAnyLive ? 60000UL : 600000UL);   // 1 min si un match est en cours, 10 min sinon
+    if (stale && (preview || !s_spTried || (millis() - s_spLastTry) > 90000UL)) {   // apres un echec : pas de nouvel essai avant 90 s (sauf apercu)
+      display->clearScreen(); display->setTextWrap(false); display->setTextSize(1); display->setTextColor(display->color565(150, 150, 150));
+      display->setCursor(37, 12); display->print("SCORES...");
+      decoSportsFetch(preview);
+      if (s_spAbort) return false;
+    }
+    if (!s_spValid || s_spN == 0) {   // v414 : ecran d'information (fond du sport, ballon, competitions suivies) au lieu d'un saut
+      char lbl[24]; lbl[0] = 0; { const String lg = sportsLeagues; int st0 = 0; while (st0 <= (int)lg.length()) { const int cc = lg.indexOf(',', st0); const String pth = (cc < 0) ? lg.substring(st0) : lg.substring(st0, cc); const char *lb = spLeagueLabel(pth.c_str()); if (lb[0] && strlen(lbl) + strlen(lb) + 2 < sizeof(lbl)) { if (lbl[0]) strcat(lbl, " "); strcat(lbl, lb); } if (cc < 0) break; st0 = cc + 1; } }
+      const int ci0 = sportsLeagues.indexOf(','); const String p0 = (ci0 < 0) ? sportsLeagues : sportsLeagues.substring(0, ci0);
+      return decoNoData(11, s_spValid ? SPL3("AUCUN MATCH", "NO MATCH", "SIN PARTIDOS") : SPL3("INDISPONIBLE", "UNAVAILABLE", "NO DISPONIBLE"), lbl, preview, spSportKind(p0.c_str()));
+    }
+    unsigned long spMs = (unsigned long)decoDur[11] * 1000UL; const unsigned long spNeed = (s_spN > 1) ? (unsigned long)s_spN * 5000UL : 0UL;
+    if (spMs < spNeed) spMs = spNeed > 40000UL ? 40000UL : spNeed;   // chaque match est vu au moins une fois (5 s chacun)
+    Serial.println("[DECO] widget scores (" + String(spMs / 1000UL) + " s, " + String(s_spN) + " match(s))");
+    return skyOrSkip("scores", spMs, decoSkyClass(), skySportsFg, nullptr);
+  }
   if (id == 8) {
-    if (!g_rbw.ch) { Serial.println("[DECO] challenge Recalbox : aucune donnee (script RB absent ou pas de challenge), widget saute"); return true; }
+    if (!g_rbw.ch) return decoNoData(8, SPL3("PAS DE DONNEES", "NO DATA", "SIN DATOS"), "RECALBOX", preview);
     Serial.println("[DECO] widget challenge Recalbox (" + String(decoDur[8]) + " s)");
     decoRbBgLoad("rb-challenge"); const bool r8 = skyOrSkip("challenge", (unsigned long)decoDur[8] * 1000UL, decoSkyClass(), skyRbwChFg, nullptr); g_skyBgImg = nullptr; return r8;
   }
   if (id == 9) {
-    if (g_rbw.nRw == 0) { Serial.println("[DECO] recompenses Recalbox : aucune donnee, widget saute"); return true; }
+    if (g_rbw.nRw == 0) return decoNoData(9, SPL3("PAS DE DONNEES", "NO DATA", "SIN DATOS"), "RECALBOX", preview);
     Serial.println("[DECO] widget recompenses Recalbox (" + String(decoDur[9]) + " s)");
     unsigned long rwMs = (unsigned long)decoDur[9] * 1000UL; const unsigned long rwNeed = (unsigned long)rbwRwTotalFrames() * 50UL; if (rwMs < rwNeed) rwMs = rwNeed;   // v324 : toutes les recompenses sont vues au moins une fois
     decoRbBgLoad("rb-rewards"); const bool r9 = skyOrSkip("recompenses", rwMs, decoSkyClass(), skyRbwRwFg, nullptr); g_skyBgImg = nullptr; return r9;
   }
   if (id == 10) {
-    if (!g_rbw.hl) { Serial.println("[DECO] sante Recalbox : aucune donnee, widget saute"); return true; }
+    if (!g_rbw.hl) return decoNoData(10, SPL3("PAS DE DONNEES", "NO DATA", "SIN DATOS"), "RECALBOX", preview);
     Serial.println("[DECO] widget sante Recalbox (" + String(decoDur[10]) + " s)");
     decoRbBgLoad("rb-health"); const bool r10 = skyOrSkip("sante", (unsigned long)decoDur[10] * 1000UL, decoSkyClass(), skyRbwHlFg, nullptr); g_skyBgImg = nullptr; return r10;
   }
@@ -15715,6 +16416,7 @@ volatile bool g_diagActive = false;          // le mode diagnostic occupe la dal
 volatile uint8_t g_diagWebReq = 0;           // 1 = demarrage demande par la page web, 2 = arret (consomme dans loop())
 volatile unsigned long g_diagWebSeenMs = 0;  // dernier signe de vie de la page web
 static bool s_diagFromWeb = false;
+static unsigned long s_diagUntilMs = 0;   // v400 -- echeance du mode diagnostic lance par la Recalbox (0 = aucune : bouton / page web)
 static uint16_t s_dLat[DIAG_N];
 static int8_t   s_dRssi[DIAG_N];
 static uint8_t  s_dN = 0, s_dHead = 0;
@@ -15835,6 +16537,7 @@ static void btnShowDiagScreen()
     { static unsigned long s_lastPoll = 0; if (millis() - s_lastPoll >= 75UL) { s_lastPoll = millis(); diagPollUdp(); } }   // v392 : reception UDP (voir diagPollUdp)
     if (btnDiagPressed()) { while (btnDiagPressed()) delay(10); break; }
     if (g_diagWebReq == 2) { g_diagWebReq = 0; break; }
+    if (s_diagUntilMs && (long)(millis() - s_diagUntilMs) > 0) { Serial.println("[DIAG-WIFI] delai de 5 min (demande par la Recalbox) ecoule : sortie"); break; }
     if (s_diagFromWeb && millis() - g_diagWebSeenMs > 8000UL) { Serial.println("[DIAG-WIFI] page web silencieuse > 8 s : sortie"); break; }
     if (lastTick == 0 || millis() - lastTick >= 1000UL) { lastTick = millis(); diagTick(); }
     if (millis() - pageAt >= 4000UL) { page = (page + 1) % 4; pageAt = millis(); }
@@ -16034,7 +16737,7 @@ static void pollPhysicalButton()
 void loop()
 {
   { static unsigned long s_wdChk = 0; if ((unsigned long)(millis() - s_wdChk) >= 1000UL) { s_wdChk = millis(); webDmdWatchdog(); } }   // v388 : pages web fermees
-  { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > (s_dateChk == 0 ? 60000UL : 600000UL)) { s_dateChk = millis(); if (!g_sdOpInProgress) bootDateTrack(); } }   // v367 -- au plus une ecriture de last_date par jour
+  { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > (s_dateChk == 0 ? 60000UL : 600000UL)) { s_dateChk = millis(); if (!g_sdOpInProgress) { bootDateTrack(); seasonDayCheck(); } } }   // v367 -- au plus une ecriture de last_date par jour ; v401 -- puis changement de playlist saisonniere au changement de jour
   // v111 -- INSTRUMENTATION DIAGNOSTIC TEMPORAIRE (a retirer une fois la
   // cause confirmee) : detecteur GENERIQUE de changement de currentMode --
   // plus de 40 sites d'ecriture differents dans ce fichier, impossible a
@@ -16458,6 +17161,12 @@ void loop()
   pollPhysicalButton();   // v265 -- bouton physique (sortie immediate si desactive)
   pollBootButton();       // v390 -- BOOT (GPIO0) : appui court = diagnostic Wi-Fi / Recalbox
   if (g_diagWebReq == 1) { g_diagWebReq = 0; diagEnter(true); } else if (g_diagWebReq == 2) g_diagWebReq = 0;   // v391 : mode diagnostic demande / arrete par la page web
+  else if (g_diagWebReq == 3)   // v400 : demande par la Recalbox (CMD=diag) : pas de page web a surveiller -> sortie par 2e commande, bouton, ou apres 5 min
+  {
+    g_diagWebReq = 0;
+    if (!g_sdOpInProgress && !vpinballModeActive) { s_diagUntilMs = millis() + 300000UL; diagEnter(false); s_diagUntilMs = 0; }
+    else Serial.println("[DIAG-WIFI] demande par UDP ignoree (ecran de configuration / mode Pinball)");
+  }
   brightSchedTick();      // v357 -- planificateur de luminosite (sortie immediate si desactive)
   decoStatsService();     // v281 -- ecriture differee des statistiques (jamais pendant une partie)
   // Alerte "No wifi, No Recalbox" (2026-08-05, demande utilisateur) --

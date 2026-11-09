@@ -895,7 +895,12 @@ def convert_bytes(data, is_svg, widen=0.0, cut=None, lighten=None):
         big = Image.open(io.BytesIO(data)).convert("RGBA")
     a = np.asarray(_fit(big, widen, cut, lighten), dtype=np.uint16)
     v = ((a[..., 0] & 0xF8) << 8) | ((a[..., 1] & 0xFC) << 3) | (a[..., 2] >> 3)
-    return v.astype("<u2").tobytes()
+    out = v.astype("<u2").tobytes()
+    try:
+        import dgc_mark                      # filigrane invisible DGC (voir dgc_mark.py)
+        return dgc_mark.mark_raw565(out)
+    except Exception:  # noqa: BLE001
+        return out
 
 
 # --------------------------------------------------------------------------- apercu

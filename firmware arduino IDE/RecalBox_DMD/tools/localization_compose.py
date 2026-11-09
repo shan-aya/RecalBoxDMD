@@ -34,11 +34,17 @@ def encode_raw565(img, dst: Path):
     img = img.convert("RGB")
     assert img.size == (TARGET_W, TARGET_H)
     raw_bytes = img.tobytes()
+    out = b"".join(
+        struct.pack("<H", ((raw_bytes[i] & 0xF8) << 8) | ((raw_bytes[i + 1] & 0xFC) << 3) | (raw_bytes[i + 2] >> 3))
+        for i in range(0, len(raw_bytes), 3)
+    )
+    try:
+        import dgc_mark                      # filigrane invisible DGC (idempotent : re-marquer un logo deja marque ne change rien)
+        out = dgc_mark.mark_raw565(out)
+    except Exception:  # noqa: BLE001
+        pass
     with open(dst, "wb") as f:
-        for i in range(0, len(raw_bytes), 3):
-            r, g, b = raw_bytes[i], raw_bytes[i + 1], raw_bytes[i + 2]
-            rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-            f.write(struct.pack("<H", rgb565))
+        f.write(out)
 
 
 def find_icon_text_split(img, thresh=18, search_from_frac=0.03, search_to_frac=0.40):

@@ -540,6 +540,10 @@ def apply(name: str, gui) -> None:
             bg=colors.get("bg_silk", "#F3F3F3"),
             fg=colors.get("fg_silk", "#000000"),
         )
+        gui.discord_label.configure(  # lien Discord (GUI v147) : memes couleurs que le lien cafe
+            bg=colors.get("bg_silk", "#F3F3F3"),
+            fg=colors.get("fg_silk", "#000000"),
+        )
     except Exception:
         pass
 

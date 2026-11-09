@@ -2,8 +2,15 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v143
+# Version actuelle : v150
 #
+# v150 - 2026-11-08 - safe-modify - BUILD 15093 (GUI v150 + outil v93) : Mode 1 copie sur la carte SD les fonds d'image des widgets et le paquet de pages web du firmware >= 4.05 (fonctions install_widget_assets / widget_assets_plan de l'outil, textes mode1_assets_* FR/EN/ES). Aucun autre changement d'interface. TOOLKIT_RELEASE_VERSION 14992 -> 15093.
+# v149 - 2026-11-07 - safe-modify - QUIZ : une question de quiz dont une REPONSE serait coupee par le DMD (plus de 2 lignes en mise en page fixe, firmware >= 4.03 / Pi >= 3.79) est retiree a l'installation, comme une question de plus de 3 lignes ; le compte rendu (mode21_res_dropped) le precise en FR/EN/ES. Aucun autre changement d'interface. TOOLKIT_RELEASE_VERSION 14891 -> 14992.
+# v148 - 2026-11-05 - safe-modify - MODE 15 etendu aux themes de la COMMUNAUTE (themes proposes sur le Discord, valides par l'equipe, publies par le bot sur GitHub dans carte SD/widgets/quotes_community/) : _open_quotes_window(community="only"|"both") -- liste a cocher avec NOMBRE D'ENTREES + AUTEUR, destination carte SD ou Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83 un theme a la fois, relu apres envoi), limite de 24 themes par langue annoncee avant ecriture ; la MEME fenetre sert le Mode 1 ; avis au lancement (revision du manifeste communautaire, pref quotes_comm_rev_seen) ; textes fr/en/es. Test : test_community_quotes_gui.py. Non publie. AJOUTS du 06/11 (build 14891) : (1) Mode 21 FUSIONNE dans le Mode 15 : une seule fenetre, sections « officiels » / « communaute », destination carte SD ou Wi-Fi (Pi ; ESP32 un theme a la fois) ; (2) la fenetre n'apparait qu'une fois la liste chargee (cachee pendant le chargement, filet 15 s) et une seule fenetre Citations existe (2e declenchement = la 1re revient au premier plan) ; (3) compte rendu : questions de quiz retirees (mode21_res_dropped) ; (4) l'ESP32 est mis en PAUSE (mode web config) avant l'envoi Wi-Fi et REPRIS a la fin, jamais le Raspberry Pi. TOOLKIT_RELEASE_VERSION 14790 -> 14891.
+# v147 - 2026-11-02 - safe-modify - LIEN DISCORD en pied de fenetre : etiquette « Rejoindre le Discord » (FR/EN/ES, ouvre discord.gg/CYAyGJSvp4) placee a gauche du lien cafe (_place_discord_link, rappele au changement de langue). Aucun autre changement. Non publie.
+# v146 - 2026-11-01 - safe-modify - PLAYLISTS SAISONNIERES (firmware 4.01) : onglet Playlist, bouton « Playlists saisonnières... » (fenetre _on_playlist_seasons_clicked) : periodes annuelles recurrentes (fete du calendrier de boot ou dates libres) -> playlist, mode exclusive / mixee, alerte de chevauchement (bloquante entre deux exclusives), enregistrement sur la carte SD et/ou envoi au DMD par Wi-Fi (POST /season-rules), lecture depuis le DMD ; FR/EN/ES. Logique : RecalBoxDMD_tool.season_* (v89).
+# v145 - 2026-10-31 - safe-modify - BUILD 14588 (GUI v145 + outil v88) : l'onglet « PERSONNALISATION » reste dans le code mais n'est PAS affiche (constante CUSTOM_LOGOS_TAB = False, decision de publication du 2026-10-31 : il avait ete retire de la release du 28/10) ; _LOGS_TAB_INDEX = 3 sans lui (4 avec). Onglet « Diagnostic » publie.
+# v144 - 2026-10-31 - safe-modify - ONGLET « DIAGNOSTIC » (dernier onglet, apres Aide : les index des autres onglets ne bougent pas) : mesure Wi-Fi identique a la page web /config/diag du DMD (ESP32 ET Raspberry Pi), moniteur serie USB (pyserial ; DTR/RTS bas : l'ouverture ne redemarre pas la carte) et export .zip (rapport PC + ports USB + DMD, journal serie, mesures en CSV, /load sans mots de passe). Interface RecalBoxDMD_diag_gui.py, logique RecalBoxDMD_diag.py ; la mesure s'arrete en quittant l'onglet / le toolkit. Non publie.
 # v143 - 2026-10-28 - safe-modify - ONGLET « PERSONNALISATION » (logos de jeux personnalises : custom_logos.py + RecalBoxDMD_custom_logos_gui.py, reapplication apres chaque copie SD), ONGLET LOGS (boutons Copier / Exporter, navigation Debut/Fin), MODE 3 : plus de cartes texte (images brutes pour DMD GIF Creator, run_extraction(text_cards=False)). Fusion de dev/custom-logos sur la base logos reels.
 # v142 - 2026-10-29 - safe-modify - MODE 3 : plus de cartes texte (run_extraction(text_cards=False)) ; les cartes etaient converties comme de vraies images par DMD GIF Creator.
 # v141 - 2026-10-28 - safe-modify - MODE 20 : si un DMD RASPBERRY PI (demon >= 3.74) repond sur le reseau, les logos reels lui sont envoyes directement par Wi-Fi apres le telechargement (_send_reels_to_pi_if_any, toolkit.find_pi_dmd / send_logos_reels_to_pi) ; aucun Pi = message, copie sur la carte SD comme avant ; textes d'aide FR/EN/ES. TOOLKIT_RELEASE_VERSION 14184. Non publie.
@@ -1441,7 +1448,8 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "14387"
+TOOLKIT_RELEASE_VERSION = "15093"
+CUSTOM_LOGOS_TAB = False   # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -1634,9 +1642,11 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Avancé",
         "tab_playlist": "Playlist",
         "tab_custom": "Personnalisation",
+        "tab_diag": "Diagnostic",
         "tab_params": "Paramètres",
         "tab_help": "AIDE",
         "coffee_link": "Payez-moi un café",
+        "discord_link": "Rejoindre le Discord",
         "playlist_sd_section_title": "Carte SD",
         "playlist_refresh_drives_btn": "🔄 Rafraîchir",
         "playlist_explanation_text_normal": (
@@ -1674,6 +1684,33 @@ UI_TRANSLATIONS = {
         "playlist_select_none_btn": "Rien",
         "playlist_add_external_folder_btn": "Ajouter un dossier PC...",
         "playlist_send_pi_btn": "Envoyer au Pi (Wi-Fi)...",
+        "playlist_season_btn": "Playlists saisonnières...",
+        "season_title": "Playlists saisonnières",
+        "season_help": "Planifiez une playlist sur une période qui se répète chaque année (fêtes du calendrier ou dates libres). EXCLUSIVE : elle remplace la playlist par défaut pendant la période. MIXÉE : elle s'ajoute à la playlist par défaut. Deux périodes exclusives ne peuvent pas se recouvrir ; un recouvrement avec une période mixée n'est qu'un avertissement (l'exclusive l'emporte). Pris en compte par le DMD (firmware 4.01 ou plus) au changement de jour ou au redémarrage. Dans la liste des playlists, un cadran 🕒 marque celles qui sont utilisées par une période.",
+        "playlist_delete_seasonal_warn": "La playlist « {name} » est utilisée par une période de playlists saisonnières.\n\nSi vous la supprimez, cette période sera ignorée (le DMD jouera la playlist par défaut).\n\nContinuer ?",
+        "season_free": "Dates libres",
+        "season_fete_halloween": "Halloween", "season_fete_noel": "Noël", "season_fete_nouvelan": "Nouvel An",
+        "season_fete_valentin": "Saint-Valentin", "season_fete_paques": "Pâques",
+        "season_easter_info": "Pâques : du dimanche -7 jours au lundi +1 jour",
+        "season_from": "du", "season_to": "au (JJ/MM)",
+        "season_mode_excl": "Exclusive", "season_mode_mix": "Mixée",
+        "season_add_btn": "+ Ajouter une période", "season_delete_btn": "Supprimer",
+        "season_save_sd_btn": "Enregistrer sur la carte SD", "season_send_dmd_btn": "Envoyer au DMD (Wi-Fi)",
+        "season_read_dmd_btn": "Lire depuis le DMD", "season_close_btn": "Fermer",
+        "season_none": "Aucune période planifiée.",
+        "season_conf_block": "⛔ Recouvre la période {n} : deux périodes exclusives ne peuvent pas se recouvrir.",
+        "season_conf_warn": "⚠ Recouvre la période {n} (autorisé : l'une est mixée ; l'exclusive l'emporte).",
+        "season_err_dates": "Période {n} : dates invalides (format JJ/MM ; les deux dates sont nécessaires pour des dates libres).",
+        "season_need_playlist": "Période {n} : choisissez une playlist.",
+        "season_err_overlap": "Enregistrement refusé : deux périodes exclusives se recouvrent.",
+        "season_max": "8 périodes au maximum.",
+        "season_no_sd": "Aucune carte SD sélectionnée : choisissez un lecteur dans l'onglet Playlist (ou utilisez l'envoi Wi-Fi).",
+        "season_saved_sd": "Périodes enregistrées sur la carte SD ({n} période(s)). Remettez la carte dans le DMD.",
+        "season_sent_dmd": "Périodes envoyées au DMD {ip} ({n} période(s)). Prises en compte au changement de jour ou au redémarrage.",
+        "season_read_dmd_done": "{n} période(s) lue(s) depuis le DMD {ip}.",
+        "season_dmd_not_found": "Aucun DMD trouvé sur le réseau.",
+        "season_old_fw": "Ce DMD ne gère pas les playlists saisonnières (firmware 4.01 ou plus requis).",
+        "season_dmd_error": "Le DMD a refusé ou n'a pas répondu : {detail}",
         "playlist_send_pi_dialog_title": "Envoyer des dossiers de GIF au Raspberry Pi",
         "playlist_send_pi_no_dmd": "Aucun DMD trouvé sur le réseau. Vérifiez que le Raspberry Pi est allumé et sur le même réseau que ce PC.",
         "playlist_send_pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, copiez les dossiers sur sa carte SD avec « Ajouter un dossier PC... ».",
@@ -2092,8 +2129,36 @@ UI_TRANSLATIONS = {
         "mode15_res_names": "Installés : {names}",
         "mode15_res_dest": "Dossier : {dest}",
         "mode15_res_none": "Aucun thème n'a été copié.",
+        "mode21_win_title": "Thèmes de citations de la communauté",
+        "mode21_checking": "Recherche des thèmes de la communauté publiés sur GitHub…",
+        "mode21_offline": "La liste des thèmes publiés est introuvable (PC hors ligne ?). Réessayez plus tard.",
+        "mode21_empty": "Aucun thème de la communauté n'est publié pour l'instant. Vous pouvez en proposer sur le serveur Discord (commande /citation).",
+        "mode21_section": "Thèmes de la communauté",
+        "mode21_section_official": "Thèmes officiels",
+        "mode21_row": "{title}  ({n} entrées) — par {author}   — {state}",
+        "mode21_row_noauthor": "{title}  ({n} entrées)   — {state}",
+        "mode21_intro_sd": "Thèmes proposés par les membres du Discord et validés par l'équipe. Cochez ceux à installer ou à mettre à jour : ils sont copiés dans widgets/quotes/<langue>/ de {dest}. Le DMD en lit 24 par langue au plus.",
+        "mode21_intro_wifi": "Thèmes de la communauté à envoyer par Wi-Fi au DMD {ip} ({platform} {version}). Un thème est envoyé à la fois puis relu pour vérification ; celui qu'il remplace est sauvegardé sur ce PC.",
+        "mode21_intro_temp": "Cochez les thèmes à installer, officiels ou proposés par la communauté du Discord (nombre d'entrées et auteur indiqués). Ils sont préparés dans le dossier de travail du Mode 1 (widgets/quotes/<langue>/) et copiés sur la carte avec le reste, à la fin.",
+        "mode21_dest": "Destination :",
+        "mode21_dest_sd": "Carte SD",
+        "mode21_dest_wifi": "Wi-Fi (Raspberry Pi ou ESP32)",
+        "mode21_ip": "Adresse du DMD :",
+        "mode21_find": "Chercher le DMD",
+        "mode21_check": "Vérifier",
+        "mode21_wifi_checking": "Vérification du DMD {ip}…",
+        "mode21_wifi_finding": "Recherche du DMD sur le réseau…",
+        "mode21_wifi_unreach": "DMD injoignable à l'adresse {ip}. Vérifiez qu'il est allumé et sur le même réseau.",
+        "mode21_wifi_old": "Ce DMD ({platform} {version}) est trop ancien pour recevoir des thèmes par Wi-Fi (version {need} minimum). Utilisez la carte SD.",
+        "mode21_wifi_esp": "ESP32 : les thèmes sont envoyés un par un, avec une vérification après chaque envoi (sa mémoire est comptée).",
+        "mode21_limit": "Limite atteinte : le DMD ne lit que {max} thèmes par langue ({lang} : {have} présents + {add} à ajouter). Décochez-en ou supprimez-en.",
+        "mode21_btn_install_wifi": "Envoyer la sélection au DMD",
+        "mode21_progress_wifi": "Envoi {i}/{n} : {name}…",
+        "mode21_done_wifi": "{n} thème(s) envoyé(s) au DMD par Wi-Fi et vérifié(s).",
+        "mode21_res_dest_wifi": "DMD : {ip}",
+        "mode21_res_dropped": "{n} question(s) de quiz retirée(s) (plus de 3 lignes, ou réponse qui serait coupée : le QCM ne s'afficherait pas correctement) : {theme}",
         "mode1_quotes_q_title": "Thèmes du widget Citations",
-        "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nLe Mode 15 s'ouvre : il vous laisse cocher les thèmes à copier sur la carte SD. Vous pourrez le relancer à tout moment depuis l'onglet Avancé.",
+        "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nUne fenêtre s'ouvre : elle vous laisse cocher les thèmes à copier sur la carte SD, y compris ceux proposés par la communauté du Discord (avec leur nombre d'entrées et leur auteur). Vous pourrez la rouvrir à tout moment depuis l'onglet Avancé (Mode 15, aussi par Wi-Fi).",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox détectée : {target}\n\n"
             "Si plusieurs Recalbox sont allumées sur le réseau, vérifiez "
@@ -2272,9 +2337,11 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Advanced",
         "tab_playlist": "Playlist",
         "tab_custom": "Customize",
+        "tab_diag": "Diagnostics",
         "tab_params": "Settings",
         "tab_help": "HELP",
         "coffee_link": "Buy me a coffee",
+        "discord_link": "Join the Discord",
         "playlist_sd_section_title": "SD card",
         "playlist_refresh_drives_btn": "🔄 Refresh",
         "playlist_explanation_text_normal": (
@@ -2308,6 +2375,33 @@ UI_TRANSLATIONS = {
         "playlist_select_none_btn": "None",
         "playlist_add_external_folder_btn": "Add a PC folder...",
         "playlist_send_pi_btn": "Send to Pi (Wi-Fi)...",
+        "playlist_season_btn": "Seasonal playlists...",
+        "season_title": "Seasonal playlists",
+        "season_help": "Schedule a playlist for a period that repeats every year (calendar holidays or custom dates). EXCLUSIVE: replaces the default playlist during the period. MIXED: is added to the default playlist. Two exclusive periods cannot overlap; an overlap with a mixed period is only a warning (the exclusive one wins). Applied by the DMD (firmware 4.01 or later) at the day change or at restart. In the playlist list, a 🕒 clock face marks the playlists used by a period.",
+        "playlist_delete_seasonal_warn": "The playlist “{name}” is used by a seasonal playlist period.\n\nIf you delete it, that period will be ignored (the DMD will play the default playlist).\n\nContinue?",
+        "season_free": "Custom dates",
+        "season_fete_halloween": "Halloween", "season_fete_noel": "Christmas", "season_fete_nouvelan": "New Year",
+        "season_fete_valentin": "Valentine's Day", "season_fete_paques": "Easter",
+        "season_easter_info": "Easter: from Sunday -7 days to Monday +1 day",
+        "season_from": "from", "season_to": "to (DD/MM)",
+        "season_mode_excl": "Exclusive", "season_mode_mix": "Mixed",
+        "season_add_btn": "+ Add a period", "season_delete_btn": "Delete",
+        "season_save_sd_btn": "Save to SD card", "season_send_dmd_btn": "Send to DMD (Wi-Fi)",
+        "season_read_dmd_btn": "Read from DMD", "season_close_btn": "Close",
+        "season_none": "No scheduled period.",
+        "season_conf_block": "⛔ Overlaps period {n}: two exclusive periods cannot overlap.",
+        "season_conf_warn": "⚠ Overlaps period {n} (allowed: one is mixed; the exclusive one wins).",
+        "season_err_dates": "Period {n}: invalid dates (DD/MM format; both dates are required for custom dates).",
+        "season_need_playlist": "Period {n}: choose a playlist.",
+        "season_err_overlap": "Save refused: two exclusive periods overlap.",
+        "season_max": "8 periods maximum.",
+        "season_no_sd": "No SD card selected: choose a drive in the Playlist tab (or use the Wi-Fi send).",
+        "season_saved_sd": "Periods saved to the SD card ({n} period(s)). Put the card back in the DMD.",
+        "season_sent_dmd": "Periods sent to DMD {ip} ({n} period(s)). Applied at the day change or at restart.",
+        "season_read_dmd_done": "{n} period(s) read from DMD {ip}.",
+        "season_dmd_not_found": "No DMD found on the network.",
+        "season_old_fw": "This DMD does not support seasonal playlists (firmware 4.01 or later required).",
+        "season_dmd_error": "The DMD refused or did not answer: {detail}",
         "playlist_send_pi_dialog_title": "Send GIF folders to the Raspberry Pi",
         "playlist_send_pi_no_dmd": "No DMD found on the network. Check that the Raspberry Pi is on and on the same network as this PC.",
         "playlist_send_pi_not_pi": "The DMD found ({ip}) is not a Raspberry Pi: sending over Wi-Fi only applies to the Pi.\n\nFor an ESP32 DMD, copy the folders to its SD card with \"Add a PC folder...\".",
@@ -2714,8 +2808,36 @@ UI_TRANSLATIONS = {
         "mode15_res_names": "Installed: {names}",
         "mode15_res_dest": "Folder: {dest}",
         "mode15_res_none": "No theme was copied.",
+        "mode21_win_title": "Community quote themes",
+        "mode21_checking": "Looking for the community themes published on GitHub…",
+        "mode21_offline": "The list of published themes cannot be reached (PC offline?). Try again later.",
+        "mode21_empty": "No community theme is published yet. You can propose some on the Discord server (command /citation).",
+        "mode21_section": "Community themes",
+        "mode21_section_official": "Official themes",
+        "mode21_row": "{title}  ({n} entries) — by {author}   — {state}",
+        "mode21_row_noauthor": "{title}  ({n} entries)   — {state}",
+        "mode21_intro_sd": "Themes proposed by Discord members and validated by the team. Tick the ones to install or update: they are copied to widgets/quotes/<language>/ on {dest}. The DMD reads 24 per language at most.",
+        "mode21_intro_wifi": "Community themes to send over Wi-Fi to the DMD {ip} ({platform} {version}). One theme is sent at a time, then read back to check it; the one it replaces is backed up on this PC.",
+        "mode21_intro_temp": "Tick the themes to install, official or proposed by the Discord community (entry count and author shown). They are prepared in the Mode 1 working folder (widgets/quotes/<language>/) and copied to the card with everything else at the end.",
+        "mode21_dest": "Destination:",
+        "mode21_dest_sd": "SD card",
+        "mode21_dest_wifi": "Wi-Fi (Raspberry Pi or ESP32)",
+        "mode21_ip": "DMD address:",
+        "mode21_find": "Find the DMD",
+        "mode21_check": "Check",
+        "mode21_wifi_checking": "Checking the DMD {ip}…",
+        "mode21_wifi_finding": "Looking for the DMD on the network…",
+        "mode21_wifi_unreach": "DMD unreachable at {ip}. Check that it is on and on the same network.",
+        "mode21_wifi_old": "This DMD ({platform} {version}) is too old to receive themes over Wi-Fi (version {need} minimum). Use the SD card.",
+        "mode21_wifi_esp": "ESP32: themes are sent one by one, with a check after each one (its memory is limited).",
+        "mode21_limit": "Limit reached: the DMD only reads {max} themes per language ({lang}: {have} present + {add} to add). Untick some or delete some.",
+        "mode21_btn_install_wifi": "Send the selection to the DMD",
+        "mode21_progress_wifi": "Sending {i}/{n}: {name}…",
+        "mode21_done_wifi": "{n} theme(s) sent to the DMD over Wi-Fi and verified.",
+        "mode21_res_dest_wifi": "DMD: {ip}",
+        "mode21_res_dropped": "{n} quiz question(s) removed (more than 3 lines, or an answer that would be cut off: the multiple-choice display would not work properly): {theme}",
         "mode1_quotes_q_title": "Quotes widget themes",
-        "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nMode 15 opens: it lets you tick the themes to copy to the SD card. You can run it again at any time from the Advanced tab.",
+        "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nA window opens: it lets you tick the themes to copy to the SD card, including those proposed by the Discord community (with their entry count and author). You can reopen it at any time from the Advanced tab (Mode 15, also over Wi-Fi).",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detected: {target}\n\n"
             "If several Recalbox units are powered on on the network, make "
@@ -2892,9 +3014,11 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Avanzado",
         "tab_playlist": "Playlist",
         "tab_custom": "Personalizar",
+        "tab_diag": "Diagnóstico",
         "tab_params": "Configuración",
         "tab_help": "AYUDA",
         "coffee_link": "Invítame a un café",
+        "discord_link": "Únete al Discord",
         "playlist_sd_section_title": "Tarjeta SD",
         "playlist_refresh_drives_btn": "🔄 Actualizar",
         "playlist_explanation_text_normal": (
@@ -2932,6 +3056,33 @@ UI_TRANSLATIONS = {
         "playlist_select_none_btn": "Nada",
         "playlist_add_external_folder_btn": "Añadir una carpeta del PC...",
         "playlist_send_pi_btn": "Enviar a la Pi (Wi-Fi)...",
+        "playlist_season_btn": "Listas de temporada...",
+        "season_title": "Listas de temporada",
+        "season_help": "Programa una lista para un período que se repite cada año (fiestas del calendario o fechas libres). EXCLUSIVA: sustituye a la lista predeterminada durante el período. MIXTA: se añade a la lista predeterminada. Dos períodos exclusivos no pueden solaparse; un solapamiento con un período mixto es solo un aviso (gana la exclusiva). Lo aplica el DMD (firmware 4.01 o superior) al cambiar de día o al reiniciar. En la lista de playlists, un reloj 🕒 marca las que usa un período.",
+        "playlist_delete_seasonal_warn": "La playlist «{name}» la usa un período de playlists de temporada.\n\nSi la eliminas, ese período se ignorará (el DMD reproducirá la playlist por defecto).\n\n¿Continuar?",
+        "season_free": "Fechas libres",
+        "season_fete_halloween": "Halloween", "season_fete_noel": "Navidad", "season_fete_nouvelan": "Año Nuevo",
+        "season_fete_valentin": "San Valentín", "season_fete_paques": "Pascua",
+        "season_easter_info": "Pascua: del domingo -7 días al lunes +1 día",
+        "season_from": "del", "season_to": "al (DD/MM)",
+        "season_mode_excl": "Exclusiva", "season_mode_mix": "Mixta",
+        "season_add_btn": "+ Añadir un período", "season_delete_btn": "Eliminar",
+        "season_save_sd_btn": "Guardar en la tarjeta SD", "season_send_dmd_btn": "Enviar al DMD (Wi-Fi)",
+        "season_read_dmd_btn": "Leer desde el DMD", "season_close_btn": "Cerrar",
+        "season_none": "Ningún período programado.",
+        "season_conf_block": "⛔ Se solapa con el período {n}: dos períodos exclusivos no pueden solaparse.",
+        "season_conf_warn": "⚠ Se solapa con el período {n} (permitido: uno es mixto; gana el exclusivo).",
+        "season_err_dates": "Período {n}: fechas no válidas (formato DD/MM; hacen falta las dos fechas en fechas libres).",
+        "season_need_playlist": "Período {n}: elige una lista.",
+        "season_err_overlap": "Guardado rechazado: dos períodos exclusivos se solapan.",
+        "season_max": "Máximo 8 períodos.",
+        "season_no_sd": "Ninguna tarjeta SD seleccionada: elige una unidad en la pestaña Playlist (o usa el envío Wi-Fi).",
+        "season_saved_sd": "Períodos guardados en la tarjeta SD ({n} período(s)). Vuelve a poner la tarjeta en el DMD.",
+        "season_sent_dmd": "Períodos enviados al DMD {ip} ({n} período(s)). Se aplican al cambiar de día o al reiniciar.",
+        "season_read_dmd_done": "{n} período(s) leído(s) desde el DMD {ip}.",
+        "season_dmd_not_found": "No se encontró ningún DMD en la red.",
+        "season_old_fw": "Este DMD no admite listas de temporada (se requiere firmware 4.01 o superior).",
+        "season_dmd_error": "El DMD rechazó o no respondió: {detail}",
         "playlist_send_pi_dialog_title": "Enviar carpetas de GIF a la Raspberry Pi",
         "playlist_send_pi_no_dmd": "No se encontró ningún DMD en la red. Comprueba que la Raspberry Pi está encendida y en la misma red que este PC.",
         "playlist_send_pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, copia las carpetas a su tarjeta SD con « Añadir una carpeta del PC... ».",
@@ -3347,8 +3498,36 @@ UI_TRANSLATIONS = {
         "mode15_res_names": "Instalados: {names}",
         "mode15_res_dest": "Carpeta: {dest}",
         "mode15_res_none": "No se copió ningún tema.",
+        "mode21_win_title": "Temas de citas de la comunidad",
+        "mode21_checking": "Buscando los temas de la comunidad publicados en GitHub…",
+        "mode21_offline": "No se alcanza la lista de temas publicados (¿PC sin conexión?). Inténtelo más tarde.",
+        "mode21_empty": "Todavía no hay ningún tema de la comunidad publicado. Puede proponer alguno en el servidor de Discord (comando /citation).",
+        "mode21_section": "Temas de la comunidad",
+        "mode21_section_official": "Temas oficiales",
+        "mode21_row": "{title}  ({n} entradas) — por {author}   — {state}",
+        "mode21_row_noauthor": "{title}  ({n} entradas)   — {state}",
+        "mode21_intro_sd": "Temas propuestos por miembros de Discord y validados por el equipo. Marque los que quiera instalar o actualizar: se copian en widgets/quotes/<idioma>/ de {dest}. El DMD lee 24 por idioma como máximo.",
+        "mode21_intro_wifi": "Temas de la comunidad que se enviarán por Wi-Fi al DMD {ip} ({platform} {version}). Se envía un tema cada vez y se relee para comprobarlo; el que reemplaza se guarda en este PC.",
+        "mode21_intro_temp": "Marque los temas que quiera instalar, oficiales o propuestos por la comunidad de Discord (se indican las entradas y el autor). Se preparan en la carpeta de trabajo del Modo 1 (widgets/quotes/<idioma>/) y se copian a la tarjeta con el resto al final.",
+        "mode21_dest": "Destino:",
+        "mode21_dest_sd": "Tarjeta SD",
+        "mode21_dest_wifi": "Wi-Fi (Raspberry Pi o ESP32)",
+        "mode21_ip": "Dirección del DMD:",
+        "mode21_find": "Buscar el DMD",
+        "mode21_check": "Comprobar",
+        "mode21_wifi_checking": "Comprobando el DMD {ip}…",
+        "mode21_wifi_finding": "Buscando el DMD en la red…",
+        "mode21_wifi_unreach": "DMD inaccesible en {ip}. Compruebe que está encendido y en la misma red.",
+        "mode21_wifi_old": "Este DMD ({platform} {version}) es demasiado antiguo para recibir temas por Wi-Fi (versión {need} como mínimo). Use la tarjeta SD.",
+        "mode21_wifi_esp": "ESP32: los temas se envían de uno en uno, con una comprobación tras cada envío (su memoria es limitada).",
+        "mode21_limit": "Límite alcanzado: el DMD solo lee {max} temas por idioma ({lang}: {have} presentes + {add} por añadir). Desmarque o elimine algunos.",
+        "mode21_btn_install_wifi": "Enviar la selección al DMD",
+        "mode21_progress_wifi": "Enviando {i}/{n}: {name}…",
+        "mode21_done_wifi": "{n} tema(s) enviado(s) al DMD por Wi-Fi y verificado(s).",
+        "mode21_res_dest_wifi": "DMD: {ip}",
+        "mode21_res_dropped": "{n} pregunta(s) de quiz eliminada(s) (más de 3 líneas, o una respuesta que se cortaría: el QCM no se mostraría bien): {theme}",
         "mode1_quotes_q_title": "Temas del widget Citas",
-        "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre el Modo 15: le deja marcar los temas que quiera copiar a la tarjeta SD. Podrá volver a abrirlo cuando quiera desde la pestaña Avanzado.",
+        "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre una ventana: le deja marcar los temas que quiera copiar a la tarjeta SD, incluidos los propuestos por la comunidad de Discord (con su número de entradas y su autor). Podrá volver a abrirla cuando quiera desde la pestaña Avanzado (Modo 15, también por Wi-Fi).",
         "mode13_rb_confirm_msg": lambda target: (
             f"Recalbox detectada: {target}\n\n"
             "Si hay varias Recalbox encendidas en la red, compruebe "
@@ -3801,6 +3980,17 @@ class RetroBoxLEDGui:
         self._footer_logo_photo = None
         self._footer_tip = None
         self._attach_footer_tip(self.silk_label)
+        self.discord_label = tk.Label(
+            self.root,
+            text=self._discord_text(),
+            bg="#F3F3F3",
+            fg="black",
+            font=("TkDefaultFont", 9, "bold"),
+            cursor="hand2",
+            padx=4,
+        )
+        self.discord_label.bind("<Button-1>", lambda _e: webbrowser.open_new_tab(self._DISCORD_URL))
+        self._place_discord_link()
         self.root.after(700, self._refresh_footer_logo)
 
         # Reslice l'image de fond quand l'utilisateur change d'onglet
@@ -3882,23 +4072,50 @@ class RetroBoxLEDGui:
         self.tab_logs = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_params = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_help = tk.Frame(self.nb_top, bg="#F3F3F3")
+        self.tab_diag = tk.Frame(self.nb_top, bg="#F3F3F3")   # v144 : dernier onglet (les index des autres onglets restent inchanges)
 
         # "Main"/"Logs" : identiques dans les 3 langues, pas besoin de cle.
         # Ordre : Main=0, Playlist=1, Personnalisation=2, Avance=3, Logs=4, Parametres=5, Aide=6
         # (voir _LOGS_TAB_INDEX et _on_tab_changed).
         self.nb_top.add(self.tab_main, text="Main")
         self.nb_top.add(self.tab_playlist, text=ui["tab_playlist"])
-        self.nb_top.add(self.tab_custom, text=ui["tab_custom"])
+        if CUSTOM_LOGOS_TAB:
+            self.nb_top.add(self.tab_custom, text=ui["tab_custom"])
         self.nb_top.add(self.tab_advanced, text=ui["tab_advanced"])
         self.nb_top.add(self.tab_logs, text="Logs")
         self.nb_top.add(self.tab_params, text=ui["tab_params"])
         self.nb_top.add(self.tab_help, text=ui["tab_help"])
+        self.nb_top.add(self.tab_diag, text=ui["tab_diag"])
 
         self._build_playlist_tab(self.tab_playlist)
-        self._build_custom_tab(self.tab_custom)
+        if CUSTOM_LOGOS_TAB:
+            self._build_custom_tab(self.tab_custom)
         self._build_logs_tab(self.tab_logs)
         self._build_params_tab(self.tab_params)
         self._build_help_tab(self.tab_help)
+        self._build_diag_tab(self.tab_diag)
+
+    # ──────────────────────────────────────────────────────────────────────────
+    # ONGLET DIAGNOSTIC -- mesure Wi-Fi du DMD (comme la page web /config/diag), moniteur serie USB, export .zip
+    # (interface : RecalBoxDMD_diag_gui.py ; logique : RecalBoxDMD_diag.py). Une panne de ce module ne doit jamais
+    # empecher l'ouverture du toolkit.
+    # ──────────────────────────────────────────────────────────────────────────
+    def _build_diag_tab(self, parent: tk.Frame) -> None:
+        self._diag_tab = None
+        try:
+            import RecalBoxDMD_diag_gui as dgg
+            self._diag_tab = dgg.DiagTab(self, parent)
+        except Exception as e:   # noqa: BLE001
+            tk.Label(parent, text=f"Diagnostic indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
+                     justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
+
+    def _diag_shutdown(self) -> None:
+        """Arrete la mesure Wi-Fi (le DMD reprend) et ferme le port serie avant de quitter."""
+        if getattr(self, "_diag_tab", None) is not None:
+            try:
+                self._diag_tab.stop_all(resume=True)
+            except Exception:   # noqa: BLE001
+                pass
 
     # ──────────────────────────────────────────────────────────────────────────
     # ONGLET PERSONNALISATION -- remplacer le logo d'un jeu par sa propre image
@@ -4197,6 +4414,15 @@ class RetroBoxLEDGui:
         self._playlist_regen_cache_btn.pack(side="left", fill="x", expand=True, padx=(8, 0))
         self._playlist_regen_cache_btn._fixed_theme_colors = ("#FF9800", "#000000")
 
+        # v146 -- planification SAISONNIERE (fenetre dediee : l'onglet est deja plein, aucun risque de debordement)
+        self._playlist_seasons_btn = tk.Button(
+            bottom_row, text=ui["playlist_season_btn"], command=self._on_playlist_seasons_clicked,
+            bg="#7E57C2", fg="black", bd=2, relief="solid", padx=10, pady=4,
+            font=("TkDefaultFont", 11, "bold"),
+        )
+        self._playlist_seasons_btn.pack(side="left", fill="x", expand=True, padx=(8, 0))
+        self._playlist_seasons_btn._fixed_theme_colors = ("#7E57C2", "#000000")
+
         # Cree sans .pack() : masque par defaut (usage normal/standalone de
         # l'onglet), affiche uniquement pendant le mode temporaire Mode 1
         # (voir _enter_playlist_temp_mode()/_exit_playlist_temp_mode() --
@@ -4414,7 +4640,24 @@ class RetroBoxLEDGui:
             names = self.tkmod.list_existing_playlists(self._playlist_sd_root)
         except Exception:
             names = []
-        self._playlist_name_combo["values"] = ["---"] + names
+        used = self._playlist_seasonal_names()
+        self._playlist_name_combo["values"] = ["---"] + [(self._SEASON_MARK + n) if n in used else n for n in names]   # v146 : cadran 🕒 devant les playlists utilisees par une periode saisonniere
+
+    _SEASON_MARK = "\U0001F552 "   # cadran d'horloge : playlist utilisee par une regle de playlists saisonnieres
+
+    def _playlist_plain(self, text: str) -> str:
+        """Nom de playlist sans le marqueur saisonnier (le menu deroulant affiche « 🕒 Nom », mais le nom reel ne le contient jamais)."""
+        text = (text or "").strip()
+        return text[len(self._SEASON_MARK.strip()):].strip() if text.startswith(self._SEASON_MARK.strip()) else text
+
+    def _playlist_seasonal_names(self) -> set:
+        """Noms (sans .txt) des playlists citees par /playlists/seasons.ini de la carte choisie."""
+        if self._playlist_sd_root is None:
+            return set()
+        try:
+            return {r["playlist"] for r in self.tkmod.read_season_rules(self._playlist_sd_root)}
+        except Exception:
+            return set()
 
     def _on_playlist_selected(self, event=None) -> None:
         """Une entree a ete choisie dans le menu deroulant. "---" = aucune
@@ -4424,6 +4667,10 @@ class RetroBoxLEDGui:
         individuels pour le reste (avec recalcul de l'etat partiel/
         tristate des dossiers ainsi touches)."""
         name = self._playlist_name_var.get()
+        plain = self._playlist_plain(name)
+        if plain != name:                       # v146 : « 🕒 Nom » choisi dans le menu -> le champ garde le nom reel
+            self._playlist_name_var.set(plain)
+            name = plain
         if name == "---" or not name or self._playlist_sd_root is None:
             return
         # Nom reel choisi dans le menu (pas une suggestion) -- ne doit
@@ -5256,6 +5503,241 @@ class RetroBoxLEDGui:
         pairs = [(p, p.name) for p in chosen]
         self._start_worker(self._playlist_import_worker, args=(pairs,))
 
+    # ── v146 : PLAYLISTS SAISONNIERES (firmware >= 4.01) ─────────────────────────────────────────────────────
+    # Fenetre d'edition de /playlists/seasons.ini : periodes annuelles recurrentes (fete du calendrier de boot ou dates libres) -> playlist, mode EXCLUSIVE ou MIXEE,
+    # alerte de chevauchement (bloquante entre deux exclusives, simple avertissement si l'une est mixee). Enregistre sur la carte SD choisie dans l'onglet et/ou envoie
+    # au DMD par Wi-Fi. Logique (chevauchements, fichier) : RecalBoxDMD_tool.season_* (verifiee contre playlist_seasons.h du firmware par test_season_crosscheck.py).
+    @staticmethod
+    def _season_parse_md(text: str) -> int:
+        """'JJ/MM' -> MMDD ; vide -> 0 ; invalide -> -1."""
+        text = (text or "").strip()
+        if not text:
+            return 0
+        m = re.fullmatch(r"(\d{1,2})\s*[/.-]\s*(\d{1,2})", text)
+        if not m:
+            return -1
+        d, mo = int(m.group(1)), int(m.group(2))
+        return mo * 100 + d if 1 <= mo <= 12 and 1 <= d <= 31 else -1
+
+    @staticmethod
+    def _season_fmt_md(md: int) -> str:
+        return f"{md % 100:02d}/{md // 100:02d}" if md > 0 else ""
+
+    def _on_playlist_seasons_clicked(self) -> None:
+        ui = self._get_ui_t()
+        tkm = self.tkmod
+        sd_root = self._playlist_sd_root
+        try:
+            rules = tkm.read_season_rules(sd_root) if sd_root is not None else []
+        except Exception:
+            rules = []
+        playlists = tkm.list_existing_playlists(sd_root) if sd_root is not None else []
+        fete_keys = [""] + list(tkm.SEASON_FETES)
+        fete_labels = [ui["season_free"]] + [ui["season_fete_" + k] for k in tkm.SEASON_FETES]
+        mode_keys = ["excl", "mix"]
+        mode_labels = [ui["season_mode_excl"], ui["season_mode_mix"]]
+        c = self._theme_colors()   # v146 : la fenetre suit le theme actif (clair / sombre), comme les autres popups
+        bg = c.get("bg_main", "#F3F3F3")
+        fg = c.get("fg_text", "#000000")
+        bg_normal = c.get("bg_button_normal", "#FFFFFF")
+        bg_entry = c.get("bg_listbox", "#FFFFFF")
+        fg_entry = c.get("fg_listbox", "#000000")
+
+        def _lum(hexcol: str) -> float:
+            try:
+                h = hexcol.lstrip("#")
+                return 0.299 * int(h[0:2], 16) + 0.587 * int(h[2:4], 16) + 0.114 * int(h[4:6], 16)
+            except Exception:
+                return 255.0
+
+        # messages : vert / rouge / orange / gris lisibles sur fond clair comme sur fond sombre
+        ok_col, err_col, warn_col, dim_col = (("#5CD68A", "#FF7B7B", "#FFB74D", "#B5B5B5") if _lum(bg) < 128
+                                              else ("#0A7A2F", "#C62828", "#B26A00", "#555555"))
+        wrap = _dpi_px(760)
+
+        win = tk.Toplevel(self.root)
+        win.title(ui["season_title"])
+        win.configure(bg=bg)
+        win._no_bg_slice = True   # fond plein : le moteur de themes ne decoupe pas son image de fond dans cette fenetre (voir RecalBoxDMD_themes._slice_widgets_later)
+        win.transient(self.root)
+        tk.Label(win, text=ui["season_help"], bg=bg, fg=fg, justify="left", anchor="w", wraplength=wrap,
+                 font=("TkDefaultFont", 9)).pack(fill="x", padx=12, pady=(10, 6))
+        rows_frame = tk.Frame(win, bg=bg)
+        rows_frame.pack(fill="x", padx=12)
+        msg_var = tk.StringVar(value="")
+        msg_lbl = tk.Label(win, textvariable=msg_var, bg=bg, fg=ok_col, justify="left", anchor="w", wraplength=wrap)
+        msg_lbl.pack(fill="x", padx=12, pady=(6, 0))
+        infos: list = []
+
+        def say(text: str, ok: bool = True) -> None:
+            msg_var.set(text)
+            msg_lbl.config(fg=ok_col if ok else err_col)
+
+        def default_window_text(r: dict) -> str:
+            if r["fete"] == "paques" and not (r["start"] > 0 and r["end"] > 0):
+                return ui["season_easter_info"]
+            if r["fete"] and not (r["start"] > 0 and r["end"] > 0):
+                a, b = tkm.SEASON_FETES[r["fete"]]
+                return f"{self._season_fmt_md(a)} → {self._season_fmt_md(b)}"
+            return ""
+
+        def refresh_info() -> None:
+            for i, (r, info) in enumerate(zip(rules, infos)):
+                worst, other = 0, -1
+                for j, o in enumerate(rules):
+                    if j != i:
+                        c = tkm.season_conflict(r, o)
+                        if c > worst:
+                            worst, other = c, j
+                if worst:
+                    info.config(text=ui["season_conf_block" if worst == 2 else "season_conf_warn"].format(n=other + 1),
+                                fg=err_col if worst == 2 else warn_col)
+                else:
+                    info.config(text=default_window_text(r), fg=dim_col)
+
+        def render() -> None:
+            for w in rows_frame.winfo_children():
+                w.destroy()
+            infos.clear()
+            if not rules:
+                tk.Label(rows_frame, text=ui["season_none"], bg=bg, fg=dim_col).pack(anchor="w", pady=4)
+            for i, r in enumerate(rules):
+                box = tk.Frame(rows_frame, bg=bg, bd=1, relief="solid", padx=6, pady=4)
+                box.pack(fill="x", pady=3)
+                line = tk.Frame(box, bg=bg)
+                line.pack(fill="x")
+                tk.Label(line, text=f"{i + 1}.", bg=bg, fg=fg, width=2).pack(side="left")
+                fcb = ttk.Combobox(line, values=fete_labels, state="readonly", width=14)
+                fcb.set(fete_labels[fete_keys.index(r["fete"])] if r["fete"] in fete_keys else fete_labels[0])
+                fcb.pack(side="left", padx=2)
+                tk.Label(line, text=ui["season_from"], bg=bg, fg=fg).pack(side="left", padx=(8, 2))
+                sv = tk.StringVar(value=self._season_fmt_md(r["start"]))
+                tk.Entry(line, textvariable=sv, width=7, bg=bg_entry, fg=fg_entry, insertbackground=fg_entry).pack(side="left")
+                tk.Label(line, text=ui["season_to"], bg=bg, fg=fg).pack(side="left", padx=(8, 2))
+                ev = tk.StringVar(value=self._season_fmt_md(r["end"]))
+                tk.Entry(line, textvariable=ev, width=7, bg=bg_entry, fg=fg_entry, insertbackground=fg_entry).pack(side="left")
+                pcb = ttk.Combobox(line, values=playlists, width=24)
+                pcb.set(r["playlist"])
+                pcb.pack(side="left", padx=(8, 2))
+                mcb = ttk.Combobox(line, values=mode_labels, state="readonly", width=10)
+                mcb.set(mode_labels[mode_keys.index(r["mode"])] if r["mode"] in mode_keys else mode_labels[0])
+                mcb.pack(side="left", padx=2)
+                tk.Button(line, text=ui["season_delete_btn"], bg="#FF5C5C", fg="black", bd=1, relief="solid",
+                          command=lambda i=i: (rules.pop(i), render())).pack(side="right")
+                info = tk.Label(box, text="", bg=bg, anchor="w", justify="left", wraplength=wrap)
+                info.pack(fill="x")
+                infos.append(info)
+
+                def on_fete(_e=None, r=r, fcb=fcb) -> None:
+                    r["fete"] = fete_keys[fcb.current()] if fcb.current() >= 0 else ""
+                    refresh_info()
+
+                def on_date(*_a, r=r, key="start", var=None) -> None:
+                    r[key] = self._season_parse_md(var.get())
+                    refresh_info()
+
+                def on_pl(_e=None, r=r, pcb=pcb) -> None:
+                    r["playlist"] = pcb.get().strip()
+                    refresh_info()   # une periode sans playlist n'est pas encore « valide » : son chevauchement n'apparait qu'une fois la playlist choisie
+
+                def on_mode(_e=None, r=r, mcb=mcb) -> None:
+                    r["mode"] = mode_keys[mcb.current()] if mcb.current() >= 0 else "excl"
+                    refresh_info()
+
+                fcb.bind("<<ComboboxSelected>>", on_fete)
+                sv.trace_add("write", lambda *a, r=r, v=sv: on_date(r=r, key="start", var=v))
+                ev.trace_add("write", lambda *a, r=r, v=ev: on_date(r=r, key="end", var=v))
+                pcb.bind("<<ComboboxSelected>>", on_pl)
+                pcb.bind("<KeyRelease>", on_pl)
+                mcb.bind("<<ComboboxSelected>>", on_mode)
+            refresh_info()
+            win.update_idletasks()
+
+        def validated() -> bool:
+            for i, r in enumerate(rules):
+                if not r["playlist"]:
+                    say(ui["season_need_playlist"].format(n=i + 1), False)
+                    return False
+                if not tkm.season_rule_valid(r):
+                    say(ui["season_err_dates"].format(n=i + 1), False)
+                    return False
+            if tkm.season_blocking_pairs(rules):
+                say(ui["season_err_overlap"], False)
+                return False
+            return True
+
+        def add_rule() -> None:
+            if len(rules) >= tkm.SEASON_MAX_RULES:
+                say(ui["season_max"], False)
+                return
+            rules.append({"fete": "noel", "start": 0, "end": 0, "playlist": "", "mode": "excl"})
+            say("")
+            render()
+
+        def save_sd() -> None:
+            if sd_root is None:
+                say(ui["season_no_sd"], False)
+                return
+            if not validated():
+                return
+            try:
+                tkm.write_season_rules(sd_root, rules)
+            except (ValueError, OSError) as e:
+                say(str(e), False)
+                return
+            say(ui["season_saved_sd"].format(n=len(rules)))
+            self._refresh_playlist_existing_list()   # les marqueurs 🕒 suivent les regles
+
+        def find_dmd_ip():
+            try:
+                self.root.config(cursor="watch")
+                self.root.update_idletasks()
+                return tkm.find_dmd(prefs.get("dmd_ip"))
+            finally:
+                self.root.config(cursor="")
+
+        def send_dmd() -> None:
+            if not validated():
+                return
+            dmd = find_dmd_ip()
+            if not dmd:
+                say(ui["season_dmd_not_found"], False)
+                return
+            res = tkm.season_send_to_dmd(dmd["ip"], rules)
+            if res["ok"]:
+                say(ui["season_sent_dmd"].format(ip=dmd["ip"], n=len(rules)))
+            elif res["status"] == 404:
+                say(ui["season_old_fw"], False)
+            elif res["status"] == 409:
+                say(ui["season_err_overlap"], False)
+            else:
+                say(ui["season_dmd_error"].format(detail=res["detail"] or res["status"]), False)
+
+        def read_dmd() -> None:
+            dmd = find_dmd_ip()
+            if not dmd:
+                say(ui["season_dmd_not_found"], False)
+                return
+            try:
+                got = tkm.season_fetch_from_dmd(dmd["ip"])
+            except Exception as e:
+                code = getattr(e, "code", 0)
+                say(ui["season_old_fw"] if code == 404 else ui["season_dmd_error"].format(detail=str(e)), False)
+                return
+            rules[:] = got
+            render()
+            say(ui["season_read_dmd_done"].format(n=len(got), ip=dmd["ip"]))
+
+        btns = tk.Frame(win, bg=bg)
+        btns.pack(fill="x", padx=12, pady=(8, 10))
+        for text, cmd, colour in ((ui["season_add_btn"], add_rule, bg_normal), (ui["season_save_sd_btn"], save_sd, "#00D084"),
+                                  (ui["season_send_dmd_btn"], send_dmd, "#FF9800"), (ui["season_read_dmd_btn"], read_dmd, bg_normal),
+                                  (ui["season_close_btn"], win.destroy, "#FF5C5C")):
+            b = tk.Button(btns, text=text, command=cmd, bg=colour, fg=(fg if colour == bg_normal else "#000000"), bd=2, relief="solid", padx=8, pady=3)
+            b.pack(side="left", padx=(0, 6))
+        render()
+        self._center_toplevel(win)
+
     def _on_playlist_send_pi_clicked(self) -> None:
         """v133 : onglet Playlist -> envoie des dossiers de GIF du PC dans gifs/ d'un DMD Raspberry Pi par Wi-Fi (Pi uniquement). Meme choix de dossiers que « Ajouter un
         dossier PC... » (racine, puis cases a cocher des sous-dossiers qui contiennent des .gif) ; le DMD est cherche sur le reseau, refuse s'il n'est pas un Pi."""
@@ -5649,7 +6131,7 @@ class RetroBoxLEDGui:
         if self._playlist_sd_root is None:
             messagebox.showwarning(ui["msg_warning_title"], ui["playlist_no_sd_msg"])
             return
-        name = self._playlist_name_var.get().strip()
+        name = self._playlist_plain(self._playlist_name_var.get())
         if not name or name == "---":
             messagebox.showwarning(ui["msg_warning_title"], ui["playlist_name_required_msg"])
             self._playlist_name_combo.focus_set()
@@ -5703,10 +6185,13 @@ class RetroBoxLEDGui:
 
     def _on_playlist_delete_clicked(self) -> None:
         ui = self._get_ui_t()
-        name = self._playlist_name_var.get().strip()
+        name = self._playlist_plain(self._playlist_name_var.get())
         if not name or name == "---" or self._playlist_sd_root is None:
             messagebox.showwarning(ui["msg_warning_title"], ui["playlist_name_required_msg"])
             return
+        if name in self._playlist_seasonal_names():   # v146 : playlist utilisee par une periode saisonniere -> avertissement avant la confirmation habituelle
+            if not self._themed_yesno(ui["playlist_delete_confirm_title"], ui["playlist_delete_seasonal_warn"].format(name=name)):
+                return
         if not self._themed_yesno(ui["playlist_delete_confirm_title"], ui["playlist_delete_confirm_msg"].format(name=name)):
             return
         ok = self.tkmod.delete_playlist(self._playlist_sd_root, name)
@@ -6368,7 +6853,7 @@ class RetroBoxLEDGui:
                 "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »",
                 "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
                 "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte SD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte SD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte SD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte SD du DMD",
-                "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite.",
+                "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite. Les thèmes proposés par la communauté du Discord (validés par l'équipe) figurent dans la même fenêtre, sous les officiels, avec leur nombre d'entrées et leur auteur. Destination au choix : la carte SD, ou le DMD par Wi-Fi (Raspberry Pi ; ESP32 un thème à la fois, avec vérification) ; le DMD lit 24 thèmes par langue au plus.",
                 "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
                 "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
                 "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
@@ -6390,7 +6875,7 @@ class RetroBoxLEDGui:
                 "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »",
                 "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
                 "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the SD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the SD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its SD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD SD card",
-                "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away.",
+                "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away. The themes proposed by the Discord community (validated by the team) are in the same window, under the official ones, with their entry count and author. Destination of your choice: the SD card, or the DMD over Wi-Fi (Raspberry Pi; ESP32 one theme at a time, with verification); the DMD reads 24 themes per language at most.",
                 "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
                 "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
                 "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).",
@@ -6412,7 +6897,7 @@ class RetroBoxLEDGui:
                 "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »",
                 "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
                 "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta SD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta SD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta SD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta SD del DMD",
-                "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida.",
+                "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida. Los temas propuestos por la comunidad de Discord (validados por el equipo) están en la misma ventana, bajo los oficiales, con su número de entradas y su autor. Destino a elegir: la tarjeta SD, o el DMD por Wi-Fi (Raspberry Pi; ESP32 un tema cada vez, con verificación); el DMD lee 24 temas por idioma como máximo.",
                 "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
                 "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
                 "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
@@ -7472,8 +7957,21 @@ class RetroBoxLEDGui:
         self._boot_anim_win = win
         threading.Thread(target=_check_worker, daemon=True).start()
 
-    def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None) -> None:
-        """Mode 15 : themes du widget Citations (paquet GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD."""
+    def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None, community: str = "") -> None:
+        """Mode 15 : themes du widget Citations (paquet officiel GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD.
+        community="both" (Mode 15 ET Mode 1) : les themes de la COMMUNAUTE (Discord, valides par l'equipe) figurent dans la MEME fenetre, sous les themes officiels, avec leur nombre d'entrees et leur auteur.
+        Hors Mode 1, la destination est au choix : carte SD ou Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83, un envoi a la fois)."""
+        old_win = getattr(self, "_quotes_win", None)
+        if old_win is not None and not modal:      # une seule fenetre Citations : un 2e declenchement (double clic, avis + bouton) ramene la premiere au premier plan
+            try:
+                if old_win.winfo_exists():
+                    if old_win.state() != "withdrawn":      # encore en chargement (cachee) : elle s'ouvrira toute seule, complete
+                        old_win.deiconify()
+                        old_win.lift()
+                        old_win.focus_force()
+                    return
+            except tk.TclError:
+                pass
         ui = self._get_ui_t()
         c = self._theme_colors()
         bg = c.get("bg_main", "#F3F3F3")
@@ -7481,15 +7979,22 @@ class RetroBoxLEDGui:
         bg_action = c.get("bg_button_action", "#FFD400")
         bg_normal = c.get("bg_button_normal", "#FFFFFF")
         tkmod = self.tkmod
+        show_off = community != "only"
+        show_com = community in ("both", "only")
         win = tk.Toplevel(self.root)
         win.title(ui["mode15_win_title"])
         win.configure(bg=bg)
         win.transient(self.root)
+        if not modal:
+            win.withdraw()       # ouverte une seule fois, COMPLETE : affichee quand la liste est chargee (_reveal), pas vide puis remplie
         body = tk.Frame(win, bg=bg, padx=16, pady=14)
         body.pack(fill="both", expand=True)
         status = tk.Label(body, text=ui["mode15_checking"], bg=bg, fg=fg, font=("TkDefaultFont", 10),
                           wraplength=_dpi_px(620), justify="left", anchor="w")
         status.pack(anchor="w", fill="x", pady=(0, 8))
+        dest_row = tk.Frame(body, bg=bg)          # destination (carte SD ou Wi-Fi), hors Mode 1 (dossier de travail)
+        if show_com and dest is None:
+            dest_row.pack(fill="x", pady=(0, 6))
         list_box = tk.Frame(body, bg=bg)
         list_box.pack(fill="both", expand=True)
         tools_row = tk.Frame(body, bg=bg)
@@ -7497,7 +8002,9 @@ class RetroBoxLEDGui:
         btns = tk.Frame(body, bg=bg)
         btns.pack(fill="x")
         quiet = dest is not None      # lance par le Mode 1 : travail dans le dossier temporaire, aucune confirmation intermediaire
-        st = {"closed": False, "busy": False, "dest": None, "manifest": None, "vars": {}}
+        st = {"closed": False, "busy": False, "dest": None, "manifest": None, "cman": None, "vars": {}, "target": "sd", "ip": "", "tgt": None, "cstates": None}
+        target_var = tk.StringVar(value="sd")
+        ip_var = tk.StringVar(value=str(prefs.get("dmd_ip") or ""))
 
         def _on_destroy(e=None) -> None:
             if e is None or e.widget is win:
@@ -7534,13 +8041,27 @@ class RetroBoxLEDGui:
         if quiet:
             btn_pick.config(state="disabled")
 
-        def _build_list() -> None:
-            """(Re)construit la liste a cocher : themes regroupes par langue, etat de chacun sur la carte SD."""
+        def _sd_states():
+            if not st["dest"]:      # carte SD non detectee : on affiche quand meme les themes (etat « a installer »)
+                return ([dict(t, state="absent") for t in (st["manifest"] or {}).get("themes", [])] if show_off else [],
+                        [dict(t, state="absent") for t in (st["cman"] or {}).get("themes", [])] if (show_com and st["target"] == "sd") else [])
+            states = tkmod.quotes_theme_states(st["dest"], st["manifest"]) if (show_off and st["manifest"]) else []
+            cstates = tkmod.community_theme_states(st["dest"], st["cman"]) if (show_com and st["cman"] and st["target"] == "sd") else []
+            return states, cstates
+
+        def _build_list(cstates=None, ostates=None) -> None:
+            """(Re)construit la liste a cocher : themes regroupes par langue, etat de chacun (carte SD ou DMD en Wi-Fi) ;
+            themes officiels puis themes de la communaute (nombre d'entrees + auteur)."""
             for w in list_box.winfo_children():
                 w.destroy()
-            states = tkmod.quotes_theme_states(st["dest"], st["manifest"])
+            if st["target"] == "sd" or cstates is None:
+                states, sd_cstates = _sd_states()
+                cstates = sd_cstates if cstates is None else cstates
+            else:
+                states = ostates or []
             ui_lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
-            canvas = tk.Canvas(list_box, bg=bg, highlightthickness=0, width=_dpi_px(620), height=_dpi_px(min(340, 26 * (len(states) + 6))))
+            n_rows = len(states) + len(cstates or [])
+            canvas = tk.Canvas(list_box, bg=bg, highlightthickness=0, width=_dpi_px(620), height=_dpi_px(min(340, 26 * (n_rows + 8))))
             sb = tk.Scrollbar(list_box, orient="vertical", command=canvas.yview)
             inner = tk.Frame(canvas, bg=bg)
             inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
@@ -7550,6 +8071,8 @@ class RetroBoxLEDGui:
             sb.pack(side="right", fill="y")
             win.bind("<MouseWheel>", lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"))
             st["vars"] = {}
+            if states and community == "both":
+                tk.Label(inner, text=ui["mode21_section_official"], bg=bg, fg=fg, font=("TkDefaultFont", 11, "bold"), anchor="w").pack(fill="x", pady=(2, 0))
             for lang in ("fr", "en", "es"):
                 rows = [s for s in states if s["lang"] == lang]
                 if not rows:
@@ -7564,63 +8087,222 @@ class RetroBoxLEDGui:
                     st["vars"][s["file"]] = v
                     tk.Checkbutton(inner, text=label, variable=v, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
                                    selectcolor=bg, anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w", padx=(12, 0))
-            btn_install.config(state="normal")
+            if show_com:
+                if community == "both":
+                    tk.Label(inner, text=ui["mode21_section"], bg=bg, fg=fg, font=("TkDefaultFont", 11, "bold"), anchor="w").pack(fill="x", pady=(10, 0))
+                if st["cman"] is not None and not (cstates or []):
+                    tk.Label(inner, text=ui["mode21_empty"], bg=bg, fg=fg, font=("TkDefaultFont", 10), anchor="w", justify="left",
+                             wraplength=_dpi_px(580)).pack(fill="x", pady=(6, 0))
+                for lang in ("fr", "en", "es"):
+                    rows = [s for s in (cstates or []) if s["lang"] == lang]
+                    if not rows:
+                        continue
+                    tk.Label(inner, text=ui[f"mode15_lang_{lang}"], bg=bg, fg=fg, font=("TkDefaultFont", 10, "bold"), anchor="w").pack(fill="x", pady=(6, 0))
+                    for s in rows:
+                        key = "mode21_row" if s.get("author") else "mode21_row_noauthor"
+                        label = ui[key].format(title=s.get("title") or s["file"], n=s.get("lines", "?"), author=s.get("author", ""),
+                                               state=ui["mode15_st_" + s["state"]])
+                        v = tk.BooleanVar(value=(s["state"] == "update"))       # la communaute est facultative : seules les mises a jour sont pre-cochees
+                        st["vars"][s["file"]] = v
+                        tk.Checkbutton(inner, text=label, variable=v, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
+                                       selectcolor=bg, anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w", padx=(12, 0))
+            btn_install.config(state="normal" if st["vars"] else "disabled")
             win.update_idletasks()
             self._center_toplevel(win)
 
-        def _set_dest(dest: str, note: str = "") -> None:
-            st["dest"] = dest
+        def _intro() -> str:
+            if st["target"] == "wifi":
+                t = st["tgt"] or {}
+                return ui["mode21_intro_wifi"].format(ip=st["ip"], platform=("Raspberry Pi" if t.get("platform") == "pi" else "ESP32"), version=t.get("version") or "?")
+            if quiet:
+                return ui["mode15_intro_temp"] if community != "both" else ui["mode21_intro_temp"]
+            return ui["mode15_intro"].format(dest=str(st["dest"]).rstrip("\\"))
+
+        def _set_dest(dest_: str, note: str = "") -> None:
+            st["dest"] = dest_
             _build_list()
-            _set((note + "\n\n" if note else "") + (ui["mode15_intro_temp"] if quiet else ui["mode15_intro"].format(dest=str(dest).rstrip("\\"))))
+            _set((note + "\n\n" if note else "") + _intro())
 
         def _pick_sd() -> None:
             from tkinter import filedialog
             d = filedialog.askdirectory(title=ui["mode15_pick_sd_title"], parent=win)
-            if d and st["manifest"]:
+            if d and (st["manifest"] or st["cman"] is not None):
                 _set_dest(d)
         btn_pick.config(command=_pick_sd)
 
-        def _loaded(manifest, root) -> None:
-            if not manifest:
+        def _loaded(manifest, cman, root) -> None:
+            if not manifest and not (show_com and cman):
                 _set(ui["mode15_offline"])
                 return
-            st["manifest"] = manifest
+            if show_com and cman is None and not manifest:
+                _set(ui["mode21_offline"])
+                return
+            st["manifest"], st["cman"] = manifest, cman
             try:
-                prefs.set("quotes_rev_seen", str(manifest.get("rev", "")))      # l'utilisateur a vu la revision : plus d'avis au lancement
+                if show_off and manifest:
+                    prefs.set("quotes_rev_seen", str(manifest.get("rev", "")))      # l'utilisateur a vu la revision : plus d'avis au lancement
+                if show_com and cman:
+                    prefs.set("quotes_comm_rev_seen", str(cman.get("rev", "")))
             except Exception:
                 pass
             if root:
                 _set_dest(root)
             else:
+                _build_list()
                 _set(ui["mode15_no_sd"])
 
+        def _reveal() -> None:
+            if st["closed"]:
+                return
+            try:
+                if win.state() == "withdrawn":
+                    win.update_idletasks()
+                    self._center_toplevel(win)
+                    win.deiconify()
+                    win.lift()
+                    win.focus_force()
+            except tk.TclError:
+                pass
+
+        def _loaded_then_reveal(manifest, cman, root) -> None:
+            try:
+                _loaded(manifest, cman, root)
+            finally:
+                _reveal()
+
         def _load_worker() -> None:
-            manifest = tkmod.fetch_quotes_manifest()
+            manifest = tkmod.fetch_quotes_manifest() if show_off else None
+            cman = tkmod.fetch_community_manifest() if show_com else None
             root = dest      # Mode 1 : dossier de travail (copie ensuite avec le reste), jamais la carte directement
-            if manifest and not root:
+            if (manifest or cman) and not root:
                 try:
                     root = self._find_dmd_sd_root()
                 except Exception:
                     root = None
-            _post(_loaded, manifest, root)
+            _post(_loaded_then_reveal, manifest, cman, root)
 
-        def _finished(done, failed, bak) -> None:
+        # ---- destination Wi-Fi (hors Mode 1)
+        def _wifi_check() -> None:
+            ip = ip_var.get().strip()
+            st["ip"] = ip
+            _set(ui["mode21_wifi_checking"].format(ip=ip or "?"))
+            btn_install.config(state="disabled")
+
+            def work():
+                tgt = tkmod.quotes_wifi_target(ip) if ip else {"ok": False, "detail": "unreachable"}
+                cst = tkmod.community_wifi_states(ip, st["cman"]) if tgt.get("ok") and st["cman"] else []
+                ost = tkmod.community_wifi_states(ip, st["manifest"]) if tgt.get("ok") and st["manifest"] and show_off else []
+                _post(_wifi_ready, tgt, cst, ost)
+            threading.Thread(target=work, daemon=True).start()
+
+        def _wifi_ready(tgt, cstates, ostates=None) -> None:
+            st["tgt"], st["cstates"] = tgt, cstates
+            if not tgt.get("ok"):
+                if str(tgt.get("detail", "")).startswith("too_old"):
+                    need = tgt["detail"].split(":", 1)[1]
+                    _set(ui["mode21_wifi_old"].format(platform=("Raspberry Pi" if tgt.get("platform") == "pi" else "ESP32"), version=tgt.get("version") or "?", need=need))
+                else:
+                    _set(ui["mode21_wifi_unreach"].format(ip=st["ip"] or "?"))
+                _build_list([])
+                btn_install.config(state="disabled")
+                return
+            try:
+                prefs.set("dmd_ip", st["ip"])
+            except Exception:
+                pass
+            btn_install.config(text=ui["mode21_btn_install_wifi"])
+            _build_list(cstates, ostates)
+            _set(_intro() + ("\n" + ui["mode21_wifi_esp"] if tgt.get("platform") == "esp32" else ""))
+
+        def _on_target() -> None:
+            st["target"] = target_var.get()
+            btn_pick.config(state="disabled" if (quiet or st["target"] == "wifi") else "normal")
+            if st["target"] == "wifi":
+                if not ip_var.get().strip():
+                    _find_dmd()
+                else:
+                    _wifi_check()
+            else:
+                btn_install.config(text=ui["mode15_btn_install"])
+                if st["dest"]:
+                    _set_dest(st["dest"])
+                else:
+                    _set(ui["mode15_no_sd"])
+
+        def _find_dmd() -> None:
+            _set(ui["mode21_wifi_finding"])
+
+            def work():
+                try:
+                    r = tkmod.find_dmd(known_ip=ip_var.get().strip() or prefs.get("dmd_ip"))
+                except Exception:
+                    r = None
+                _post(_found, r)
+            threading.Thread(target=work, daemon=True).start()
+
+        def _found(r) -> None:
+            if r and r.get("ip"):
+                ip_var.set(r["ip"])
+                _wifi_check()
+            else:
+                _set(ui["mode21_wifi_unreach"].format(ip=ip_var.get().strip() or "?"))
+
+        if show_com and dest is None:
+            tk.Label(dest_row, text=ui["mode21_dest"], bg=bg, fg=fg, font=("TkDefaultFont", 10, "bold")).pack(side="left", padx=(0, 8))
+            for val, key in (("sd", "mode21_dest_sd"), ("wifi", "mode21_dest_wifi")):
+                tk.Radiobutton(dest_row, text=ui[key], variable=target_var, value=val, command=_on_target, bg=bg, fg=fg, activebackground=bg,
+                               selectcolor=bg, font=("TkDefaultFont", 10)).pack(side="left", padx=(0, 8))
+            ip_box = tk.Frame(body, bg=bg)
+            ip_box.pack(fill="x", pady=(0, 6), after=dest_row)
+            tk.Label(ip_box, text=ui["mode21_ip"], bg=bg, fg=fg, font=("TkDefaultFont", 10)).pack(side="left", padx=(0, 6))
+            ip_entry = tk.Entry(ip_box, textvariable=ip_var, width=18)
+            ip_entry.pack(side="left", padx=(0, 6))
+            tk.Button(ip_box, text=ui["mode21_find"], bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=2, command=_find_dmd).pack(side="left", padx=(0, 6))
+            tk.Button(ip_box, text=ui["mode21_check"], bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=2,
+                      command=lambda: (target_var.set("wifi"), _on_target() if not ip_var.get().strip() else _wifi_check())).pack(side="left")
+
+        def _sd_limit_msg(picks):
+            """Carte SD : le DMD ne lit que 24 themes par langue -- on previent avant d'ecrire (hors Wi-Fi : l'envoi controle lui-meme)."""
+            if not st["dest"]:
+                return None
+            themes = {t["file"]: t for t in ((st["manifest"] or {}).get("themes", []) + (st["cman"] or {}).get("themes", []))}
+            for lang in ("fr", "en", "es"):
+                d = Path(st["dest"]) / "widgets" / "quotes" / lang
+                have = {p.stem for p in d.glob("*.txt")} if d.is_dir() else set()
+                new = {Path(f).stem for f in picks if f in themes and themes[f]["lang"] == lang} - have
+                if len(have) + len(new) > tkmod.QUOTES_MAX_THEMES:
+                    return ui["mode21_limit"].format(max=tkmod.QUOTES_MAX_THEMES, lang=ui[f"mode15_lang_{lang}"], have=len(have), add=len(new))
+            return None
+
+        def _finished(done, failed, bak, where="sd", ip="", detail="") -> None:
             st["busy"] = False
             try:
-                btn_install.config(text=ui["mode15_btn_install"])
+                btn_install.config(text=ui["mode21_btn_install_wifi"] if where == "wifi" else ui["mode15_btn_install"])
             except tk.TclError:
                 pass
-            titles = {th["file"]: th.get("title") or th["file"] for th in (st["manifest"] or {}).get("themes", [])}
-            msg = [ui["mode15_done"].format(n=len(done)) if done else ui["mode15_res_none"]]
+            titles = {th["file"]: th.get("title") or th["file"]
+                      for th in ((st["manifest"] or {}).get("themes", []) + (st["cman"] or {}).get("themes", []))}
+            fl = [f[0] if isinstance(f, (tuple, list)) else f for f in failed]
+            msg = [(ui["mode21_done_wifi"] if where == "wifi" else ui["mode15_done"]).format(n=len(done)) if done else ui["mode15_res_none"]]
             if done:
                 msg.append(ui["mode15_res_names"].format(names=", ".join(titles.get(f, f) for f in done)))
-                msg.append(ui["mode15_res_dest"].format(dest=str(Path(st["dest"]) / "widgets" / "quotes")))
+                msg.append(ui["mode21_res_dest_wifi"].format(ip=ip) if where == "wifi" else ui["mode15_res_dest"].format(dest=str(Path(st["dest"]) / "widgets" / "quotes")))
+            for rel_, qs_ in sorted(getattr(tkmod, "COMMUNITY_DROPPED", {}).items()):
+                if rel_ in done:
+                    msg.append(ui["mode21_res_dropped"].format(n=len(qs_), theme=titles.get(rel_, rel_)))
             if failed:
-                msg.append(ui["mode15_failed"].format(n=len(failed), names=", ".join(titles.get(f, f) for f in failed)))
+                why = "; ".join(f"{titles.get(f[0], f[0])} : {f[1]}" for f in failed if isinstance(f, (tuple, list)))
+                msg.append(ui["mode15_failed"].format(n=len(failed), names=(why or ", ".join(titles.get(f, f) for f in fl))))
+            if detail:
+                msg.append(detail)
             if bak:
                 msg.append(ui["mode15_backup"].format(dir=bak))
             try:
-                _set_dest(st["dest"], msg[0])
+                if where == "wifi":
+                    _wifi_check()
+                    _set(msg[0])
+                else:
+                    _set_dest(st["dest"], msg[0])
             except tk.TclError:
                 pass
             if not quiet:
@@ -7630,18 +8312,54 @@ class RetroBoxLEDGui:
                     pass
 
         def _install_worker(picks) -> None:
-            done, failed, bak = tkmod.install_quote_themes(
-                st["dest"], st["manifest"], picks,
-                progress_cb=lambda i, n, name: _post(_set, ui["mode15_progress"].format(i=i, n=n, name=name)))
-            _post(_finished, done, failed, bak)
+            off_files = {t["file"] for t in (st["manifest"] or {}).get("themes", [])}
+            com_files = {t["file"] for t in (st["cman"] or {}).get("themes", [])}
+            off = [p for p in picks if p in off_files]
+            com = [p for p in picks if p in com_files]
+            done, failed, bak, detail = [], [], None, ""
+            prog = lambda i, n, name: _post(_set, ui["mode15_progress"].format(i=i, n=n, name=name))
+            where, ip = "sd", ""
+            if st["target"] == "wifi":
+                where, ip = "wifi", st["ip"]
+                bdir = Path.home() / "RecalBoxDMD_backups" / "quotes" / (time.strftime("%Y%m%d-%H%M%S") + "-" + ip.replace(":", "_"))
+                wprog = lambda i, n, name: _post(_set, ui["mode21_progress_wifi"].format(i=i, n=n, name=name))
+                for manifest, files, base in ((st["manifest"], off, tkmod.QUOTES_RAW_BASE), (st["cman"], com, None)):
+                    if not files:
+                        continue
+                    r = tkmod.install_community_themes_wifi(ip, manifest, files, progress_cb=wprog, backup_dir=bdir, base_url=base)
+                    done += r["installed"]
+                    failed += r["failed"]
+                    bak = r["backup"] or bak
+                    detail = r["detail"] or detail
+                    if r["detail"] == "le DMD ne repond plus":
+                        break
+            else:
+                if off:
+                    d, f, b_ = tkmod.install_quote_themes(st["dest"], st["manifest"], off, progress_cb=prog)
+                    done += d
+                    failed += f
+                    bak = b_ or bak
+                if com:
+                    d, f, b_ = tkmod.install_community_themes(st["dest"], st["cman"], com, progress_cb=prog)
+                    done += d
+                    failed += f
+                    bak = b_ or bak
+            _post(_finished, done, failed, bak, where, ip, detail)
 
         def _install_clicked() -> None:
-            if st["busy"] or not st["dest"] or not st["manifest"]:
+            if st["busy"] or not st["vars"]:
+                return
+            if st["target"] == "sd" and (not st["dest"] or not (st["manifest"] or st["cman"])):
                 return
             picks = [k for k, v in st["vars"].items() if v.get()]
             if not picks:
                 _set(ui["mode15_nothing"])
                 return
+            if st["target"] == "sd":
+                warn = _sd_limit_msg(picks)
+                if warn:
+                    _set(warn)
+                    return
             st["busy"] = True
             btn_install.config(state="disabled", text=ui["mode15_installing"])
             threading.Thread(target=_install_worker, args=(picks,), daemon=True).start()
@@ -7651,6 +8369,7 @@ class RetroBoxLEDGui:
         self._center_toplevel(win)
         self._quotes_win = win
         threading.Thread(target=_load_worker, daemon=True).start()
+        win.after(15000, _reveal)      # filet de securite : reseau lent -> la fenetre s'affiche quand meme (« recherche… »)
         if modal:      # lance depuis le Mode 1 : on attend la fermeture avant de poursuivre
             try:
                 win.grab_set()
@@ -7665,6 +8384,21 @@ class RetroBoxLEDGui:
         image (_make_coffee_icon) ; sans elle (police emoji absente), on retombe sur le caractere ☕ dans le texte."""
         txt = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])["coffee_link"]
         return txt if getattr(self, "_coffee_icon_photo", None) else "\u2615 " + txt
+
+    _DISCORD_URL = "https://discord.gg/CYAyGJSvp4"
+
+    def _discord_text(self) -> str:
+        """Libelle du lien Discord (pied de fenetre), dans la langue de l'interface."""
+        return UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])["discord_link"]
+
+    def _place_discord_link(self) -> None:
+        """Pose l'etiquette Discord a gauche du lien cafe (la largeur de ce dernier depend de la langue)."""
+        try:
+            self.root.update_idletasks()
+            gap = _dpi_px(30 + 150 + 6) + self.silk_label.winfo_reqwidth() + _dpi_px(12)
+            self.discord_label.place(relx=1.0, rely=1.0, anchor="se", x=-gap, y=-10)
+        except Exception:
+            pass  # decoratif : jamais bloquant
 
     def _make_coffee_icon(self):
         """Tasse de cafe en couleur (police Segoe UI Emoji rendue par Pillow), plus grande que le glyphe texte."""
@@ -7830,18 +8564,28 @@ class RetroBoxLEDGui:
 
         try:
             self.silk_label.config(text=self._coffee_text())
+            self.discord_label.config(text=self._discord_text())
+            self._place_discord_link()
         except Exception:
             pass
 
         # Noms des onglets (Main/Logs identiques dans les 3 langues)
         try:
             self.nb_top.tab(self.tab_playlist, text=ui["tab_playlist"])
-            self.nb_top.tab(self.tab_custom, text=ui["tab_custom"])
+            if CUSTOM_LOGOS_TAB:
+                self.nb_top.tab(self.tab_custom, text=ui["tab_custom"])
             self.nb_top.tab(self.tab_advanced, text=ui["tab_advanced"])
             self.nb_top.tab(self.tab_params, text=ui["tab_params"])
             self.nb_top.tab(self.tab_help, text=ui["tab_help"])
+            self.nb_top.tab(self.tab_diag, text=ui["tab_diag"])
         except Exception:
             pass
+
+        if getattr(self, "_diag_tab", None) is not None:
+            try:
+                self._diag_tab.apply_language()
+            except Exception:
+                pass
 
         if getattr(self, "_custom_tab", None) is not None:
             try:
@@ -7852,6 +8596,8 @@ class RetroBoxLEDGui:
         # ── Onglet PLAYLIST : jamais repris jusqu'ici -- restait fige dans
         # la langue de demarrage apres un changement a chaud (rapporte par
         # l'utilisateur : boutons restes en FR apres bascule EN/ES).
+        if getattr(self, "_playlist_seasons_btn", None):
+            self._playlist_seasons_btn.config(text=ui["playlist_season_btn"])   # v146
         if getattr(self, "_playlist_sd_title_lbl", None):
             self._playlist_sd_title_lbl.config(text=ui["playlist_sd_section_title"])
         if getattr(self, "_playlist_refresh_drives_btn", None):
@@ -10954,8 +11700,8 @@ class RetroBoxLEDGui:
             return
 
         # v117 -- Mode 15 « Themes de citations » : action autonome -> fenetre (liste a cocher, installation directe sur la carte SD).
-        if mode == "15":
-            self._open_quotes_window()
+        if mode == "15":     # themes officiels + themes de la COMMUNAUTE (Discord -> GitHub) dans la meme fenetre, carte SD ou Wi-Fi (Pi ; ESP32 un par un)
+            self._open_quotes_window(community="both")
             return
 
         # Nouveau run : reaffiche le descriptif complet (avec "Marche a
@@ -11343,7 +12089,7 @@ class RetroBoxLEDGui:
             # v118 -- themes de citations du DMD : proposition oui/non, « oui » ouvre le Mode 15 (modal, sur la carte SD verifiee ci-dessus)
             try:
                 if self._themed_yesno(ui_pre["mode1_quotes_q_title"], ui_pre["mode1_quotes_q_msg"], images=self._quotes_offer_previews()):
-                    self._open_quotes_window(modal=True, dest=str(self.sd_dir))
+                    self._open_quotes_window(modal=True, dest=str(self.sd_dir), community="both")
             except Exception as e:
                 print(f"[GUI] Themes de citations : {type(e).__name__}: {e}")
 
@@ -12514,6 +13260,8 @@ class RetroBoxLEDGui:
         self.root.after(450, self._playlist_apply_theme_colors)
         if getattr(self, "_custom_tab", None) is not None:
             self.root.after(450, self._custom_tab.apply_theme)
+        if getattr(self, "_diag_tab", None) is not None:
+            self.root.after(450, self._diag_tab.apply_theme)
 
     def _start_mode6_blinking(self) -> None:
         instances = self._mode6_instances()
@@ -12891,7 +13639,7 @@ class RetroBoxLEDGui:
             prefs.set("dmd_ip", dmd["ip"])
         sc_latest = res.get("scripts_latest")
         q_latest = res.get("quotes_latest")
-        if not tk_latest and not fw_latest and not sc_latest and not q_latest:
+        if not tk_latest and not fw_latest and not sc_latest and not q_latest and not res.get("community_latest"):
             return  # hors ligne : silence total
         num = self.tkmod.fw_version_num
         dmd_txt = "non trouve" if not dmd else f"{dmd['ip']} firmware {dmd['version'] or 'anterieur a 2.37'}"
@@ -12915,7 +13663,12 @@ class RetroBoxLEDGui:
             want_q = bool(q_latest) and int(q_latest) > int(prefs.get("quotes_rev_seen") or 0)
         except (TypeError, ValueError):
             want_q = False
-        if not (want_tk or want_fw or want_sc or want_q):
+        c_latest = res.get("community_latest")      # Mode 15 : revision du manifeste des themes de la communaute (0 / absent = rien de publie)
+        try:
+            want_c = bool(c_latest) and int(c_latest) > int(prefs.get("quotes_comm_rev_seen") or 0)
+        except (TypeError, ValueError):
+            want_c = False
+        if not (want_tk or want_fw or want_sc or want_q or want_c):
             return
         lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
         S = {
@@ -12983,6 +13736,11 @@ class RetroBoxLEDGui:
             lines.append(S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest, ip=dmd.get("ip") or "?"))
         if want_q:
             lines.append(S[17])
+        SC = {"fr": ("De nouveaux themes de citations proposés par la communauté du Discord sont publiés : le Mode 15 les installe (carte SD ou Wi-Fi).", "Installer les thèmes de la communauté (Mode 15)"),
+              "en": ("New quote themes proposed by the Discord community are published: Mode 15 installs them (SD card or Wi-Fi).", "Install the community themes (Mode 15)"),
+              "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 15 los instala (tarjeta SD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 15)")}[lang]
+        if want_c:
+            lines.append(SC[0])
         actions = []            # (libelle, action) : v106 - quand plusieurs actions sont possibles, l'utilisateur choisit
         if want_tk:
             actions.append((S[15], lambda: webbrowser.open(res.get("toolkit_url"))))
@@ -12991,7 +13749,9 @@ class RetroBoxLEDGui:
         if want_fw and not is_pi:
             actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
         if want_q:
-            actions.append((S[18], self._open_quotes_window))
+            actions.append((S[18], lambda: self._open_quotes_window(community="both")))
+        if want_c:
+            actions.append((SC[1], lambda: self._open_quotes_window(community="both")))
         # v124 : tous les avis passent par la fenetre a boutons nommes (lien « Notes de version » + changelog au survol) ; plus de question oui/non separee
         # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
         if want_tk:
@@ -13000,6 +13760,8 @@ class RetroBoxLEDGui:
             prefs.set(seen_key, fw_ref)
         if want_q:
             prefs.set("quotes_rev_seen", str(q_latest))
+        if want_c:
+            prefs.set("quotes_comm_rev_seen", str(c_latest))
         try:
             k = self._ask_update_choice(S[0], "\n\n".join(lines), [a[0] for a in actions], S[16] if actions else "OK", notes_lang=lang,
                                         download_url=(res.get("toolkit_url") or "") if want_tk else "")   # scripts seuls : information, rien a telecharger (bouton « OK »)
@@ -14979,6 +15741,7 @@ class RetroBoxLEDGui:
         self._center_toplevel(dlg)
 
     def _wait_for_threads_then_exit(self) -> None:
+        self._diag_shutdown()
         if self._is_processing():
             self.root.after(300, self._wait_for_threads_then_exit)
             return
@@ -15008,7 +15771,7 @@ class RetroBoxLEDGui:
     # Index de l'onglet Logs dans nb_top (Main=0, Playlist=1, Avance=2,
     # Logs=3, Parametres=4, AIDE=5) -- seul onglet utile pendant un
     # traitement (texte de log + Pause/Reprise/Passe/Stop).
-    _LOGS_TAB_INDEX = 4   # Main, Playlist, Personnalisation, Avance, Logs
+    _LOGS_TAB_INDEX = 4 if CUSTOM_LOGOS_TAB else 3   # Main, Playlist, [Personnalisation,] Avance, Logs
 
     def _on_tab_changed(self, event=None) -> None:
         """Reslice l'image de fond quand l'onglet change,

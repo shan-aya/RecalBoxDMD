@@ -30,12 +30,12 @@
 # DECISIONS.md), ce script se limite a preparer les artefacts locaux.
 #
 # Usage :
-#   .\build_release.ps1                        # versions par defaut (v3.0 / build toolkit auto)
+#   .\build_release.ps1                        # versions par defaut (v4.x / build toolkit auto)
 #   .\build_release.ps1 -ToolkitBuild 7148      # force un numero de build toolkit (sinon auto)
 #   .\build_release.ps1 -SkipMsi                # saute carrement l'etape .msi (plus rapide)
 
 param(
-    [string]$FirmwareLabel = "v3.0",
+    [string]$FirmwareLabel = "v4.x",
     [string]$ToolkitBuild  = "",
     [switch]$SkipMsi
 )
@@ -257,7 +257,7 @@ Step "7/9 Construction du zip source"
 $stageDir = Join-Path $env:TEMP "rbdmd_source_stage_$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
 try {
-    foreach ($f in @("HELP.md","HELP.fr.md","HELP.es.md","RecalBoxDMD_GUI.py","RecalBoxDMD_md_renderer.py","RecalBoxDMD_prefs.py","RecalBoxDMD_themes.py","RecalBoxDMD_tool.py","install_and_run.bat","run_gui.py","theme_logos.py","RecalBoxDMD_theme_logos_gui.py","text_card.py","RecalBoxDMD_pi.py","RecalBoxDMD_pi_gui.py")) {   # v5 (2026-10-20) : + text_card.py, RecalBoxDMD_pi.py, RecalBoxDMD_pi_gui.py (Raspberry Pi, cartes texte) ; v4 (2026-10-03) : + theme_logos.py et la fenetre des themes (Mode 12), sinon l archive source ne les contenait pas
+    foreach ($f in @("HELP.md","HELP.fr.md","HELP.es.md","RecalBoxDMD_GUI.py","RecalBoxDMD_md_renderer.py","RecalBoxDMD_prefs.py","RecalBoxDMD_themes.py","RecalBoxDMD_tool.py","install_and_run.bat","run_gui.py","theme_logos.py","RecalBoxDMD_theme_logos_gui.py","text_card.py","RecalBoxDMD_pi.py","RecalBoxDMD_pi_gui.py","RecalBoxDMD_diag.py","RecalBoxDMD_diag_gui.py","RecalBoxDMD_diag_report.py","dgc_mark.py")) {   # 2026-11-02 : + dgc_mark.py (filigrane DGC) ; 2026-10-31 : + les 3 modules de l'onglet Diagnostic   # v5 (2026-10-20) : + text_card.py, RecalBoxDMD_pi.py, RecalBoxDMD_pi_gui.py (Raspberry Pi, cartes texte) ; v4 (2026-10-03) : + theme_logos.py et la fenetre des themes (Mode 12), sinon l archive source ne les contenait pas
         $src = Join-Path $tools $f
         if (Test-Path $src) { Copy-Item $src (Join-Path $stageDir $f) -Force }
         else { Warn "$f absent de tools/, ignore dans le zip source." }
