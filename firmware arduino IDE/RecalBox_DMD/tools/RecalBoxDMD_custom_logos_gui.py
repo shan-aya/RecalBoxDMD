@@ -253,6 +253,20 @@ def _fg_on(bg_hex: str) -> str:
     return "black" if (0.299 * r + 0.587 * g + 0.114 * b) > 140 else "white"
 
 
+def _clip_px(widget, text, max_px):
+    """`text` coupe avec « … » pour tenir dans max_px pixels avec la police de `widget` (la taille d'un cadre ne doit pas dependre du nom qu'il affiche)."""
+    import tkinter.font as tkfont
+    try:
+        font = tkfont.Font(root=widget, font=widget.cget("font"))
+        if font.measure(text) <= max_px:
+            return text
+        while text and font.measure(text + "…") > max_px:
+            text = text[:-1]
+        return text + "…"
+    except tk.TclError:
+        return text[:30]
+
+
 class _StubButton:
     """Remplace un bouton retire de la fenetre (son action est dans un menu) : accepte les config(state=...) du code qui le pilotait encore."""
 
@@ -391,9 +405,10 @@ class CustomLogosTab(_Base):
 
         right = tk.Frame(body, bg=self.bg)
         right.pack(side="left", fill="y", padx=(10, 0))
-        trow = tk.Frame(right, bg=self.bg)
+        trow = tk.Frame(right, bg=self.bg, width=386, height=22)
         trow.pack(fill="x")
-        self.title_lbl = tk.Label(trow, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 10, "bold"), anchor="w", wraplength=270, justify="left")
+        trow.pack_propagate(False)       # taille figee : un nom long ne doit JAMAIS decaler les apercus (le titre est coupe en pixels, voir _set_title)
+        self.title_lbl = tk.Label(trow, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 10, "bold"), anchor="w")
         self.title_lbl.pack(side="left")
         self.key_lbl = tk.Label(trow, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="e")
         self.key_lbl.pack(side="right")
@@ -900,11 +915,9 @@ class CustomLogosTab(_Base):
     def _show_row(self, row):
         self.row = row
         if row is None:
-            self.title_lbl.config(text="")
-            self.key_lbl.config(text="")
+            self._set_title()
         else:
-            self.title_lbl.config(text=row["name"])
-            self.key_lbl.config(text=row["key"])
+            self._set_title(row["name"], row["key"])
             if row.get("off_sd"):
                 self.status_lbl.config(text=self.t("off_sd"))
         self._redraw()
@@ -978,6 +991,11 @@ class CustomLogosTab(_Base):
                     self.picker = None
         self._bright_job = self.parent.after(90, go)
 
+    def _set_title(self, name="", key=""):
+        """Titre et cle au-dessus des apercus, coupes EN PIXELS (ellipse) : la zone garde une taille fixe quel que soit le nom survole."""
+        self.title_lbl.config(text=_clip_px(self.title_lbl, name, 250))
+        self.key_lbl.config(text=_clip_px(self.key_lbl, key, 128))
+
     def _original_image(self, r):
         """(image, personnalise) : l'image d'avant toute personnalisation (celle que « Réinitialiser » rendrait) ; sans personnalisation, l'existant lui-meme."""
         it = cl.find_item(self.store, r["key"]) if r else None
@@ -1039,12 +1057,10 @@ class CustomLogosTab(_Base):
         r = self.by_iid.get(self._hover_iid) if self._hover_iid else None
         sel = getattr(self, "row", None)
         if r is None or (sel is not None and r["key"] == sel["key"]):
-            self.title_lbl.config(text=sel["name"] if sel else "")
-            self.key_lbl.config(text=sel["key"] if sel else "")
+            self._set_title(sel["name"] if sel else "", sel["key"] if sel else "")
             self._redraw()
         else:
-            self.title_lbl.config(text=r["name"])
-            self.key_lbl.config(text=r["key"])
+            self._set_title(r["name"], r["key"])
             self._redraw(row=r, hover=True)
     def _update_buttons(self):
         r = getattr(self, "row", None)
@@ -2029,7 +2045,7 @@ class ReplacementWindow(_Base):
         self.pv_cv = tk.Canvas(right, width=258, height=66, bg="black", highlightthickness=1, highlightbackground="#888888")
         self.pv_cv._no_bg_slice = True
         self.pv_cv.pack(anchor="w")
-        self.pv_lbl = tk.Label(right, text=self.t("rw_hoverhint"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="w", wraplength=258)
+        self.pv_lbl = tk.Label(right, text=self.t("rw_hoverhint"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="nw", wraplength=258, height=3)      # 3 lignes fixes : un nom long ne decale pas ce qui est dessous
         self.pv_lbl.pack(anchor="w", pady=2)
         self.mode_box = tk.Frame(right, bg=self.bg)
         tk.Label(self.mode_box, text=self.t("rw_mode"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
