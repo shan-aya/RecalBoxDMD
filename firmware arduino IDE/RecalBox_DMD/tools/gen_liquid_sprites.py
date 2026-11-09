@@ -16,7 +16,7 @@
 # ============================================
 # Format .spr version 3 (lu par lqLoadSpr() dans liquid_floaters.h) : en-tete de 16 octets
 #   'L' 'S' version(=3) nv | sw sh (taille d'UNE vue stockee, en texels) | lw lh (taille logique a l'ecran, en pixels) | draft% | sub% | yaw (couple de girouette) | pas (degres entre deux vues)
-#   | plunge% (enfournement max, % de la hauteur) | emerge% (emergence max) | 0 0
+#   | plunge% (enfournement max, % de la hauteur) | emerge% (emergence max) | drapeaux (bit 0 = l'objet ROULE : une seule vue, tournee par le firmware) | 0
 # puis nv vues de sw*sh*4 octets RGBA (non premultiplie), cap de -90 a +90 degres par pas de `pas` (nv = 180 / pas + 1).
 # Cap 0 = l'objet regarde a DROITE de profil ; cap > 0 = le museau se tourne vers le spectateur (on voit le visage) ; cap < 0 = il s'en eloigne (on voit le dos).
 # Stocke en double resolution (sw = 2 * lw) : le firmware tourne la vue (houle) par echantillonnage bilineaire.
@@ -114,6 +114,28 @@ def benchy_scene(q):
 BENCHY_MATS = [((205, 32, 32), 0.45), ((238, 238, 238), 0.50), ((20, 20, 20), 0.40), ((28, 58, 130), 0.90)]
 
 
+# ---------------------------------------------------------------- ballon de plage (il ROULE : une seule vue, le firmware la fait tourner ; drapeau « roule » dans l'en-tete)
+def beach_scene(q):
+    """sphere a 6 panneaux de couleur le long des meridiens, calottes blanches aux poles, fines coutures ; axe des poles incline de 28 degres vers le spectateur."""
+    r = np.linalg.norm(q, axis=1)
+    d = r - 1.0
+    g = math.radians(20.0); cg, sg = math.cos(g), math.sin(g)             # axe des poles incline de 20 degres dans le plan de l'ecran (comme pose de travers)
+    a = math.radians(14.0); ca, sa = math.cos(a), math.sin(a)             # et de 14 degres vers le spectateur : petites calottes, panneaux en bandes
+    x = q[:, 0] * cg - q[:, 1] * sg; y = q[:, 0] * sg + q[:, 1] * cg; z = q[:, 2]
+    yp = y * ca - z * sa; zp = y * sa + z * ca
+    t = (np.arctan2(zp, x) + math.pi) / (2 * math.pi) * 6.0
+    sector = np.floor(t).astype(int) % 6
+    frac = t % 1.0
+    idx = sector.copy()
+    cap = np.abs(yp) / np.maximum(r, 1e-9) > 0.955
+    idx[(frac < 0.035) | (frac > 0.965)] = 7
+    idx[cap] = 6
+    return d, idx
+
+
+BEACH_MATS = [((225, 40, 40), 0.35), ((245, 245, 245), 0.40), ((40, 110, 230), 0.35), ((255, 205, 0), 0.35), ((245, 245, 245), 0.40), ((40, 170, 70), 0.35), ((250, 250, 250), 0.40), ((40, 40, 55), 0.20)]
+
+
 # ---------------------------------------------------------------- rendu
 LIGHT = np.array([-0.45, 0.80, 0.55]); LIGHT /= np.linalg.norm(LIGHT)    # lumiere fixe : haut, gauche, devant (dans le repere de l'ecran)
 VIEW = np.array([0.0, 0.0, 1.0])
@@ -166,19 +188,23 @@ def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0):
 
 # nom : (scene, matieres, lw, lh, cx, cy, ppu, draft%, sub%, yaw, securite de pas du lancer de rayons)
 # draft% = enfoncement dans l'EAU (le firmware le divise par la densite du liquide : Archimede) : canard 27 (= 30 % dans la cire, densite 0,9, comme valide), Benchy 29 (= 22 % dans le sirop, densite 1,3)
-# plunge% = enfournement MAXIMUM (la surface peut depasser l'objet de ce pourcentage de sa hauteur) : canard 50 (valide par l'utilisateur), Benchy 6 (sa coque ne depasse la ligne d'eau que d'environ 1 px :
-#           au-dela l'eau passe PAR-DESSUS la coque) ; emerge% = remontee maximale au-dessus de la surface.
-# nom : (scene, matieres, lw, lh, cx, cy, ppu, draft%, sub%, yaw, securite de pas du lancer de rayons, plunge%, emerge%)
-SPRITES = {"duck": (duck_scene, DUCK_MATS, 18, 13, 0.02, 0.20, 6.6, 27, 25, 3, 1.0, 50, 35),     # canard agrandi de 14x11 a 18x13 et plus detaille (retour utilisateur)
-           "benchy": (benchy_scene, BENCHY_MATS, 20, 14, 0.0, 0.48, 7.5, 29, 25, 8, 0.6, 6, 35)}   # Benchy agrandi de 25 % (16x11 -> 20x14) sur demande de l'utilisateur
+# plunge% = enfournement MAXIMUM DANS L'EAU (la surface peut depasser l'objet de ce pourcentage de sa hauteur) ; le firmware le MULTIPLIE par un facteur du liquide (eau 1, huile 0,85, sirop 0,2, miel 0,15,
+#           cire 0,6, mercure 0,7) : l'objet enfourne le plus dans l'eau, tres peu dans les liquides epais. Canard 80 (= 48 % dans la cire, comme valide), Benchy 30 (= 6 % dans le sirop : sa coque ne depasse
+#           la ligne d'eau que d'environ 1 px, au-dela l'eau passait PAR-DESSUS la coque, valide) ; emerge% = remontee maximale au-dessus de la surface.
+# nom : (scene, matieres, lw, lh, cx, cy, ppu, draft%, sub%, yaw, securite de pas du lancer de rayons, plunge%, emerge%, caps des vues, drapeaux)
+# drapeaux : bit 0 = l'objet ROULE (le firmware tourne la vue au lieu de choisir une vue selon le cap)
+FULL = list(range(-90, 91, STEP))
+SPRITES = {"duck": (duck_scene, DUCK_MATS, 18, 13, 0.02, 0.20, 6.6, 27, 25, 3, 1.0, 80, 35, FULL, 0),     # canard agrandi de 14x11 a 18x13 et plus detaille (retour utilisateur)
+           "benchy": (benchy_scene, BENCHY_MATS, 20, 14, 0.0, 0.48, 7.5, 29, 25, 8, 0.6, 30, 35, FULL, 0),   # Benchy agrandi de 25 % (16x11 -> 20x14) sur demande de l'utilisateur
+           # ballon de plage : tres leger (gonflable) : 20 % d'enfoncement dans l'eau (14 % dans le miel) ; UNE vue, il roule
+           "beach": (beach_scene, BEACH_MATS, 16, 16, 0.0, 0.0, 7.2, 20, 25, 3, 1.0, 60, 35, [0], 1)}
 
 
 def build(name):
-    scene, mats, lw, lh, cx, cy, ppu, draft, sub, yaw, safety, plunge, emerge = SPRITES[name]
-    angles = list(range(-90, 91, STEP))
+    scene, mats, lw, lh, cx, cy, ppu, draft, sub, yaw, safety, plunge, emerge, angles, flags = SPRITES[name]
     views = [render_view(scene, mats, math.radians(a), lw, lh, cx, cy, ppu, safety) for a in angles]
     sw, sh = lw * SUPER, lh * SUPER
-    data = struct.pack("<2sBBBBBBBBBBBBBB", b"LS", 3, len(views), sw, sh, lw, lh, draft, sub, yaw, STEP, plunge, emerge, 0, 0) + b"".join(v.tobytes() for v in views)
+    data = struct.pack("<2sBBBBBBBBBBBBBB", b"LS", 3, len(views), sw, sh, lw, lh, draft, sub, yaw, STEP, plunge, emerge, flags, 0) + b"".join(v.tobytes() for v in views)
     assert len(data) == 16 + len(views) * sw * sh * 4
     return data, views, angles, (lw, lh)
 

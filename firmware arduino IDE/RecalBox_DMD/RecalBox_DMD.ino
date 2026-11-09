@@ -5460,6 +5460,7 @@ static void rbwParse(const String &arg)
   }
 }
 int decoLiqObj = 1;     // v418 -- widget Liquide : 1 = avec objet flottant (defaut), 0 = sans objet (config.ini DECO_LIQ_OBJ)
+char decoLiqObjName[16] = "";   // v418 -- apercu seulement : nom du sprite impose (vide = celui du liquide)
 int decoLiqForce = -1;  // v418 -- -1 = type de liquide tire au hasard ; 0..5 = type force, UNIQUEMENT pendant un apercu de la page Widgets (suffixe ~<type> de l'argument w4:..., jamais enregistre)
 int32_t decoAmbCol[9][2] = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};   // v311 -- couleurs d'ambiance par style (0xRRGGBB, -1 = automatique) : 1 plasma, 2 pluie, 3 etoiles, 4 vie, 5 liquide, 7 sable 2 (2 couleurs), 8 lava lamp (huile, cire)
 String  playlistLast = "";      // v352 -- derniere playlist selectionnee, memorisee quand le fond passe a « widgets seuls » (config.ini : playlist_last)
@@ -9829,7 +9830,7 @@ void processPendingMqttCommand()
     // v267 -- apercu d'un widget du decor (arg « w<id> ») : une duree, puis retour a l'ecran de config
     if (cmd.arg.length() > 1 && cmd.arg[0] == 'w') {
       String wa = cmd.arg.substring(1); String pLL;
-      int pLq = -2, pLqObj = -1; { const int tl = wa.lastIndexOf('~'); if (tl >= 0) { const String t = wa.substring(tl + 1); wa = wa.substring(0, tl); const int cm = t.indexOf(','); pLq = t.substring(0, cm < 0 ? t.length() : cm).toInt(); if (cm >= 0) pLqObj = t.substring(cm + 1).toInt(); } }   // v418 : « ~<type>[,<objet>] » = type de liquide force (0..5, -1 = hasard) et objet flottant 0 / 1, pour CET apercu seulement
+      int pLq = -2, pLqObj = -1; String pLqName; { const int tl = wa.lastIndexOf('~'); if (tl >= 0) { const String t = wa.substring(tl + 1); wa = wa.substring(0, tl); const int cm = t.indexOf(','); pLq = t.substring(0, cm < 0 ? t.length() : cm).toInt(); if (cm >= 0) { const int cm2 = t.indexOf(',', cm + 1); pLqObj = t.substring(cm + 1, cm2 < 0 ? t.length() : cm2).toInt(); if (cm2 >= 0) { pLqName = t.substring(cm2 + 1); pLqName.toLowerCase(); for (unsigned i = 0; i < pLqName.length(); i++) if (!((pLqName[i] >= 'a' && pLqName[i] <= 'z') || (pLqName[i] >= '0' && pLqName[i] <= '9'))) { pLqName = ""; break; } } } } }   // v418 : 3e champ = nom du sprite impose (a-z0-9 seulement)   // v418 : « ~<type>[,<objet>] » = type de liquide force (0..5, -1 = hasard) et objet flottant 0 / 1, pour CET apercu seulement
       { const int at = wa.indexOf('@'); if (at >= 0) { pLL = wa.substring(at + 1); wa = wa.substring(0, at); } }   // v353 : « @lat,lon » = lieu affiche dans la page (brouillon non enregistre), pour l'apercu meteo / ephemeride
       int c1 = wa.indexOf(':');
       int wid = wa.substring(0, c1 < 0 ? wa.length() : c1).toInt();
@@ -9845,12 +9846,13 @@ void processPendingMqttCommand()
           if (wid == 7 && pHasTheme) decoQuoteTheme = pTheme;
           const int pSt = (pStyle >= 1 && pStyle <= 8) ? pStyle : 0; const int32_t oldCa = decoAmbCol[pSt][0], oldCb = decoAmbCol[pSt][1]; if (wid == 4 && pSt > 0 && (pLo.length() || pLw.length())) { decoAmbCol[pSt][0] = hexColor(pLo); decoAmbCol[pSt][1] = hexColor(pLw); }   // v311 : couleurs du style apercu, non enregistrees (vide / « - » = auto)
           const float oldLa = decoLat, oldLo = decoLon; { const int cm = pLL.indexOf(','); if (cm > 0 && (wid == 2 || wid == 5)) { decoLat = pLL.substring(0, cm).toFloat(); decoLon = pLL.substring(cm + 1).toFloat(); } }   // v353 : lieu temporaire, jamais garde
-          const int oldLqF = decoLiqForce, oldLqO = decoLiqObj;   // v418 : valeurs temporaires du widget Liquide, restaurees apres l'apercu
+          const int oldLqF = decoLiqForce, oldLqO = decoLiqObj; char oldLqN[16]; strlcpy(oldLqN, decoLiqObjName, sizeof(oldLqN));   // v418 : valeurs temporaires du widget Liquide, restaurees apres l'apercu
+          if (wid == 4 && pLqName.length() && pLqName.length() < sizeof(decoLiqObjName)) strlcpy(decoLiqObjName, pLqName.c_str(), sizeof(decoLiqObjName));
           if (wid == 4 && pLq >= -1 && pLq <= 5) decoLiqForce = pLq;
           if (wid == 4 && pLqObj >= 0) decoLiqObj = pLqObj ? 1 : 0;
           g_clockPreviewAbort = false;   // v306g : on repart d'un drapeau propre (la requete suivante le levera pour interrompre CET apercu)
           decoRunWidget(wid, true);
-          decoLat = oldLa; decoLon = oldLo; decoLiqForce = oldLqF; decoLiqObj = oldLqO;
+          decoLat = oldLa; decoLon = oldLo; decoLiqForce = oldLqF; decoLiqObj = oldLqO; strlcpy(decoLiqObjName, oldLqN, sizeof(decoLiqObjName));
           decoDur[wid] = oldDur; decoAmbStyle = oldAmb; decoQuoteTheme = oldQ; decoAmbCol[pSt][0] = oldCa; decoAmbCol[pSt][1] = oldCb; }        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
         g_clockPreviewShown = false;
       }
@@ -14212,21 +14214,24 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   for (int i = 0; i < NW - 1; i++) q[i] = 0;
   for (int i = 0; i < ND; i++) dal[i] = false;
   // v418 -- OBJET FLOTTANT (canard dans la cire fondue, Benchy dans le sirop ; les autres liquides : etapes suivantes). Table liquide -> sprite (nullptr = aucun) ; le sprite est charge ici, une seule fois.
-  static const char *const LQ_OBJ[6] = {nullptr, nullptr, "benchy", nullptr, "duck", nullptr};   // eau teintee, huile, SIROP = Benchy, miel, CIRE FONDUE = canard, mercure (les autres : aux etapes suivantes)
+  static const char *const LQ_OBJ[6] = {nullptr, nullptr, "benchy", "beach", "duck", nullptr};   // eau teintee, huile, SIROP = Benchy, MIEL = ballon de plage, CIRE FONDUE = canard, mercure (les autres : aux etapes suivantes)
   // v418 -- FLOTTAISON SELON LE LIQUIDE (retour utilisateur : « tiens compte de la flottaison en fonction du liquide pour les mouvements verticaux de montee / descente et l'enfournement »).
   // (1) ARCHIMEDE : l'enfoncement stocke dans le .spr (draft%) est celui dans l'EAU ; dans un liquide de densite rho il devient draft / rho (mercure : presque pose dessus ; huile et cire : plus enfonce ; sirop, miel : plus haut).
   // (2) REPONSE VERTICALE (heave) : la hauteur de l'objet suit la surface avec inertie (ressort kz, amortissement cz, par image) : liquide fluide = rebonds vifs, liquide epais = retard, l'objet est ENJAMBE quand la surface monte
   // vite (enfournement) et reste un instant en hauteur quand elle redescend. Valeurs reglees en simulation (F:\RETROBOXLED_sim_flottants\heave_tune2.py : enfournement p95 1 a 2 px, maximum borne a 50 % de la hauteur).
   static const float LQ_RHO[6] = {1.00f, 0.92f, 1.30f, 1.42f, 0.90f, 13.5f};      // eau teintee, huile, sirop, miel, cire fondue, mercure (densite relative a l'eau)
-  static const float LQ_KZ[6]  = {0.09f, 0.08f, 0.03f, 0.018f, 0.035f, 0.22f};    // raideur de la reponse verticale (cire : retour au reglage d'origine, le canard y convenait ; le probleme etait la COQUE du Benchy)
-  static const float LQ_CZ[6]  = {0.13f, 0.20f, 0.30f, 0.35f, 0.28f, 0.16f};      // amortissement
+  static const float LQ_KZ[6]  = {0.075f, 0.08f, 0.03f, 0.018f, 0.035f, 0.22f};   // raideur de la reponse verticale (eau 0,09 -> 0,075 : plus de retard = plus d'enfournement ; cire : reglage d'origine, le canard y convenait)
+  static const float LQ_CZ[6]  = {0.11f, 0.20f, 0.30f, 0.35f, 0.28f, 0.16f};      // amortissement (eau 0,13 -> 0,11)
+  static const float LQ_PK[6]  = {1.00f, 0.85f, 0.20f, 0.15f, 0.60f, 0.70f};      // facteur de la borne d'enfournement du .spr (valeur DANS L'EAU) : l'objet enfourne le plus dans l'eau (demande utilisateur), tres peu dans le sirop / le miel (la coque du Benchy y etait noyee)
   LqSpr spr; LqSprFree sprFree = { &spr };
-  if (decoLiqObj && LQ_OBJ[ti]) {
-    if (lqLoadSpr(LQ_OBJ[ti], spr)) Serial.println(String("[DECO] liquide : objet ") + LQ_OBJ[ti] + " charge (" + String(spr.lw) + "x" + String(spr.lh) + " px, " + String((unsigned)spr.sw * spr.sh * 4) + " o, heap=" + String(ESP.getFreeHeap()) + ")");
-    else Serial.println(String("[DECO] liquide : objet ") + LQ_OBJ[ti] + " absent de la SD (/widgets/liquid/) : widget sans objet");
+  const char *objName = decoLiqObjName[0] ? decoLiqObjName : LQ_OBJ[ti];   // v418 : l'apercu peut imposer un objet (suffixe ~<type>,<objet>,<nom>) pour tester un objet dans un liquide qui n'en a pas encore
+  if (decoLiqObj && objName) {
+    if (lqLoadSpr(objName, spr)) Serial.println(String("[DECO] liquide : objet ") + objName + " charge (" + String(spr.lw) + "x" + String(spr.lh) + " px, " + String((unsigned)spr.sw * spr.sh * 4) + " o, heap=" + String(ESP.getFreeHeap()) + ")");
+    else Serial.println(String("[DECO] liquide : objet ") + objName + " absent de la SD (/widgets/liquid/) : widget sans objet");
   }
   float oU = (float)random(30, 95), oVel = 0.0f, oAng = 0.0f, oSuPrev = -1.0f; int oFace = 1;   // position dans le repere du bac, vitesse, inclinaison a l'ecran, hauteur precedente de la surface, sens du regard (derive du cap)
   float oLagMax = 0.0f, oLagSum = 0.0f; int oLagN = 0;   // v418 : statistiques du retard vertical (mesure reelle sur la dalle)
+  float oSpin = 0.0f;   // v418 : angle de roulis (objets qui ROULENT : ballon), rad
   float oVo = -1.0f, oVv = 0.0f;   // v418 : hauteur de l'objet (repere du bac) et sa vitesse verticale (-1 = pas encore initialisee)
   float oFlowF = 0.0f; int oCool = 0;   // v418 : courant filtre sous l'objet ; delai de repos apres un coup de vague (images)
   float oPsi = random(0, 2) ? 0.0f : (float)M_PI, oOm = 0.0f;   // v418 : cap (lacet) de l'objet et sa vitesse angulaire, largeur relative du profil (0 = regarde a droite, PI = a gauche)
@@ -14338,7 +14343,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       // FLOTTAISON (heave) : l'objet suit la hauteur moyenne de la surface su avec inertie ; lag = su - oVo > 0 : la surface a depasse l'objet = ENFOURNEMENT (il est submerge, la fusion par pixel le montre tout seul)
       if (oVo < 0.0f) oVo = su;
       oVv += LQ_KZ[ti] * (su - oVo) - LQ_CZ[ti] * oVv; oVo += oVv;
-      { const float lag = su - oVo, hi = spr.plunge / 100.0f * spr.lh, lo = spr.emerge / 100.0f * spr.lh;   // bornes PROPRES A L'OBJET (en-tete du .spr) : canard 50 % / 35 % ; Benchy 6 % / 35 % (sa coque ne depasse la ligne d'eau que de ~1 px : l'eau passait par-dessus)
+      { const float lag = su - oVo, hi = spr.plunge / 100.0f * LQ_PK[ti] * spr.lh, lo = spr.emerge / 100.0f * spr.lh;   // bornes PROPRES A L'OBJET (en-tete du .spr, valeur dans l'eau) x facteur du liquide : canard 80 % -> 48 % dans la cire ; Benchy 30 % -> 6 % dans le sirop (sa coque ne depasse la ligne d'eau que de ~1 px)
         if (lag > hi) { oVo = su - hi; if (oVv < 0.0f) oVv = 0.0f; } else if (lag < -lo) { oVo = su + lo; if (oVv > 0.0f) oVv = 0.0f; }
         if (oVo < 0.0f) { oVo = 0.0f; if (oVv < 0.0f) oVv = 0.0f; }
         const float lg = su - oVo; if (lg > oLagMax) oLagMax = lg; oLagSum += lg > 0.0f ? lg : 0.0f; oLagN++;   // mesure : retard (enfournement) en px, journal serie toutes les ~10 s
@@ -14364,7 +14369,8 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       // seulement quand le cap change de vue (quelques lectures de 2,5 Ko par retournement).
       { float pd = oPsi * (180.0f / (float)M_PI); oFace = 1;
         if (pd > 90.0f) { pd = 180.0f - pd; oFace = -1; } else if (pd < -90.0f) { pd = -180.0f - pd; oFace = -1; }
-        lqSetView(spr, (int)lroundf((pd + 90.0f) / (float)spr.step)); }
+        lqSetView(spr, (int)lroundf((pd + 90.0f) / (float)spr.step));
+        if (spr.roll) { oFace = 1; oSpin += oVel / (spr.lw * 0.5f) * 0.9f; } }   // ballon : une seule vue, jamais en miroir ; il ROULE (angle = distance parcourue / rayon), sans rotation de cap
       auto fwd = [&](float uu, float vv, float &ex, float &ey) { const float u0 = uu - NW * 0.5f; ex = PX + u0 * cs + vv * sn; ey = PY - (-u0 * sn + vv * cs); };   // repere du bac -> ecran
       const int ua = (int)oU - 3 < 0 ? 0 : (int)oU - 3, ub = (int)oU + 3 > NW - 1 ? NW - 1 : (int)oU + 3;
       float ax, ay, bx, by, cx, cy; fwd((float)ua, sf[ua], ax, ay); fwd((float)ub, sf[ub], bx, by);
@@ -14372,7 +14378,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       oAng += 0.12f * (tgtA - oAng);   // v418 : inclinaison plus amortie (0,25 -> 0,12) : l'objet suit la houle sans a-coups
       fwd(oU, oVo, cx, cy);   // v418 : le centre suit la hauteur de l'OBJET (avec inertie), plus la surface instantanee
       const float off = (0.5f - draftF) * spr.lh;   // le centre du sprite est au-dessus de la ligne d'eau de (0,5 - immersion) x hauteur, le long de la normale
-      ocx = cx + sinf(oAng) * off; ocy = cy - cosf(oAng) * off; sca = cosf(oAng); ssa = sinf(oAng);
+      ocx = cx + sinf(oAng) * off; ocy = cy - cosf(oAng) * off; { const float rotA = spr.roll ? oSpin : oAng; sca = cosf(rotA); ssa = sinf(rotA); }   // un ballon tourne sur lui-meme (roulis) au lieu de s'incliner avec la houle
       const float R = 0.5f * sqrtf((float)(spr.lw * spr.lw + spr.lh * spr.lh)) + 1.5f;
       sbx0 = (int)floorf(ocx - R); sbx1 = (int)ceilf(ocx + R); sby0 = (int)floorf(ocy - R); sby1 = (int)ceilf(ocy + R);
     }
