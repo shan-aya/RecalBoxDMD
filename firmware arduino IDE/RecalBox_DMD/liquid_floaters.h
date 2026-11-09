@@ -10,8 +10,9 @@
 // ============================================
 // v418 -- OBJETS FLOTTANTS du widget Liquide : sprites .spr sur la SD (/widgets/liquid/<nom>.spr, voir tools/gen_liquid_sprites.py). Le widget ouvre le fichier UNE FOIS a son lancement et le referme a sa sortie ;
 // le tampon RAM ne contient qu'UNE vue (2,5 Ko pour le canard). Fichier absent / invalide / tas insuffisant => le widget tourne sans objet (comportement d'avant).
-// Format version 2 : en-tete de 12 octets 'L' 'S' 2 nv | sw sh (texels d'UNE vue) | lw lh (pixels a l'ecran) | draft% | sub% | yaw (couple de girouette, 0 = defaut 3) | pas (degres entre deux vues),
-// puis nv vues de sw*sh*4 octets RGBA, cap de -90 a +90 degres. Stocke en double resolution, tourne (houle) par echantillonnage bilineaire.
+// Format version 3 : en-tete de 16 octets 'L' 'S' 3 nv | sw sh (texels d'UNE vue) | lw lh (pixels a l'ecran) | draft% | sub% | yaw (couple de girouette, 0 = defaut 3) | pas (degres entre deux vues)
+// | plunge% (enfournement max, % de la hauteur) | emerge% | 0 0, puis nv vues de sw*sh*4 octets RGBA, cap de -90 a +90 degres. Stocke en double resolution, tourne (houle) par echantillonnage bilineaire.
+// v3 du .h (2026-11-09) : en-tete de 16 octets, bornes d'enfournement / d'emergence PROPRES A CHAQUE OBJET (le canard supporte 50 %, la coque du Benchy 6 % : l'eau passait par-dessus la coque).
 #pragma once
 
 // reglages du widget (definis dans RecalBox_DMD.ino)
@@ -19,6 +20,7 @@ extern int decoLiqObj;     // 1 = avec objet flottant, 0 = sans
 extern int decoLiqForce;   // -1 = type de liquide tire au hasard, 0..5 = type force (apercu de la page Widgets seulement)
 
 struct LqSpr {
+  uint8_t plunge = 30, emerge = 35;   // bornes de la reponse verticale, en % de la hauteur : enfournement max (la surface depasse l'objet) / emergence max ; propres a chaque objet (canard 50, Benchy 6)
   uint8_t sw = 0, sh = 0, lw = 0, lh = 0, draft = 30, sub = 25, yaw = 3, nv = 0, step = 15;   // yaw : couple de girouette (x 0,001) : faible (3) = canard, ne se retourne que sur un evenement ; fort (8) = coque
   uint8_t *px = nullptr;   // la vue COURANTE (sw*sh*4 octets, couleurs premultipliees)
   File f; int cur = -1;    // fichier ouvert pendant le widget, indice de la vue en RAM
@@ -32,7 +34,7 @@ static bool lqSetView(LqSpr &s, int k)
   if (k < 0) k = 0; if (k >= s.nv) k = s.nv - 1;
   if (k == s.cur) return true;
   const size_t n = (size_t)s.sw * s.sh * 4;
-  if (!s.f.seek(12 + (size_t)k * n)) return false;
+  if (!s.f.seek(16 + (size_t)k * n)) return false;
   if (s.f.read(s.px, n) != n) { s.cur = -1; return false; }
   for (size_t i = 0; i < n; i += 4) { const uint32_t a = s.px[i + 3]; s.px[i] = (uint8_t)((s.px[i] * a + 127) / 255); s.px[i + 1] = (uint8_t)((s.px[i + 1] * a + 127) / 255); s.px[i + 2] = (uint8_t)((s.px[i + 2] * a + 127) / 255); }   // premultiplie
   s.cur = k;
@@ -44,14 +46,14 @@ static bool lqLoadSpr(const char *name, LqSpr &s)
   char path[48]; snprintf(path, sizeof(path), "/widgets/liquid/%s.spr", name);
   File f = SD.open(path, FILE_READ);
   if (!f) return false;
-  uint8_t hd[12];
-  bool ok = (f.read(hd, 12) == 12) && hd[0] == 'L' && hd[1] == 'S' && hd[2] == 2 && hd[3] >= 1 && hd[3] <= 32 && hd[4] >= 8 && hd[4] <= 80 && hd[5] >= 8 && hd[5] <= 80 && hd[6] >= 4 && hd[7] >= 4 && hd[11] >= 1;
+  uint8_t hd[16];
+  bool ok = (f.read(hd, 16) == 16) && hd[0] == 'L' && hd[1] == 'S' && hd[2] == 3 && hd[3] >= 1 && hd[3] <= 32 && hd[4] >= 8 && hd[4] <= 80 && hd[5] >= 8 && hd[5] <= 80 && hd[6] >= 4 && hd[7] >= 4 && hd[11] >= 1;
   const size_t n = ok ? (size_t)hd[4] * hd[5] * 4 : 0;
-  if (ok && (size_t)f.size() != 12 + (size_t)hd[3] * n) ok = false;
+  if (ok && (size_t)f.size() != 16 + (size_t)hd[3] * n) ok = false;
   if (ok && ESP.getMaxAllocHeap() < n + 8192) ok = false;   // garde-fou : ne jamais entamer la marge du tas
   uint8_t *px = ok ? (uint8_t *)malloc(n) : nullptr;
   if (!px) { f.close(); return false; }
-  s.sw = hd[4]; s.sh = hd[5]; s.lw = hd[6]; s.lh = hd[7]; s.draft = hd[8]; s.sub = hd[9]; s.yaw = hd[10] ? hd[10] : 3; s.nv = hd[3]; s.step = hd[11];
+  s.sw = hd[4]; s.sh = hd[5]; s.lw = hd[6]; s.lh = hd[7]; s.draft = hd[8]; s.sub = hd[9]; s.yaw = hd[10] ? hd[10] : 3; s.nv = hd[3]; s.step = hd[11]; s.plunge = hd[12] ? hd[12] : 30; s.emerge = hd[13] ? hd[13] : 35;
   s.px = px; s.f = f; s.cur = -1;
   if (!lqSetView(s, s.nv / 2)) { free(s.px); s.px = nullptr; s.f.close(); return false; }   // vue de profil (cap 0) au depart
   return true;

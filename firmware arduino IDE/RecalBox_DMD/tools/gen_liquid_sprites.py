@@ -2,7 +2,10 @@
 # ============================================
 # safe-modify -- Historique des modifications
 # ============================================
-# Version actuelle : v3
+# Version actuelle : v4
+#
+# v4 -- 2026-11-09 -- .spr VERSION 3 (en-tete de 16 octets : + plunge% et emerge%, bornes d'enfournement / d'emergence PROPRES A CHAQUE OBJET : le canard supporte 50 %, la coque du Benchy 6 %, l'eau passait par-dessus)
+#                     et CANARD AGRANDI (14x11 -> 18x13) et plus detaille (retour utilisateur : yeux plus gros, bec plus net, queue relevee et pointue, ailes repliees sur les flancs en relief et plus foncees).
 #
 # v3 -- 2026-11-09 -- Generateur multi-objets : chaque objet porte ses matieres (couleur + brillance) ; le canard est INCHANGE (valide sur la dalle) ; ajout du BENCHY (coque rouge effilee vers l'etrave,
 #                     cabine blanche, toit rouge, cheminee a bout noir, hublots) avec un couple de girouette plus fort (yaw 8 : il suit les inversions du courant).
@@ -11,8 +14,9 @@
 #                     de -90 a +90 degres par pas de 15 : format .spr version 2 (voir plus bas). Les vues de 90 a 180 degres sont le MIROIR HORIZONTAL des vues de 90 a 0 (objet symetrique) : elles ne sont pas stockees.
 # v1 -- 2026-11-09 -- Creation (branche dev/liquid-floaters, firmware v418) : sprites .spr plats (canard de bain, vue de profil seule).
 # ============================================
-# Format .spr version 2 (lu par lqLoadSpr() dans liquid_floaters.h) : en-tete de 12 octets
-#   'L' 'S' version(=2) nv | sw sh (taille d'UNE vue stockee, en texels) | lw lh (taille logique a l'ecran, en pixels) | draft% | sub% | yaw (couple de girouette) | pas (degres entre deux vues)
+# Format .spr version 3 (lu par lqLoadSpr() dans liquid_floaters.h) : en-tete de 16 octets
+#   'L' 'S' version(=3) nv | sw sh (taille d'UNE vue stockee, en texels) | lw lh (taille logique a l'ecran, en pixels) | draft% | sub% | yaw (couple de girouette) | pas (degres entre deux vues)
+#   | plunge% (enfournement max, % de la hauteur) | emerge% (emergence max) | 0 0
 # puis nv vues de sw*sh*4 octets RGBA (non premultiplie), cap de -90 a +90 degres par pas de `pas` (nv = 180 / pas + 1).
 # Cap 0 = l'objet regarde a DROITE de profil ; cap > 0 = le museau se tourne vers le spectateur (on voit le visage) ; cap < 0 = il s'en eloigne (on voit le dos).
 # Stocke en double resolution (sw = 2 * lw) : le firmware tourne la vue (houle) par echantillonnage bilineaire.
@@ -51,6 +55,12 @@ def sd_cyl_y(P, c, r, hh):   # cylindre d'axe vertical
     return np.minimum(np.maximum(dx, dy), 0.0) + np.hypot(np.maximum(dx, 0.0), np.maximum(dy, 0.0))
 
 
+def sd_ellipsoid_rz(P, c, r, phi_deg):   # ellipsoide dont le grand axe (x) est incline de phi autour de l'axe z (phi < 0 : l'arriere monte)
+    p = P - np.array(c); a = math.radians(phi_deg); ca, sa = math.cos(a), math.sin(a)
+    q = np.stack([p[:, 0] * ca + p[:, 1] * sa, -p[:, 0] * sa + p[:, 1] * ca, p[:, 2]], axis=1) / np.array(r)
+    return (np.linalg.norm(q, axis=1) - 1.0) * min(r)
+
+
 def smin(a, b, k):   # union lissee (polynomiale)
     h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
     return b * (1 - h) + a * h - k * h * (1 - h)
@@ -68,19 +78,19 @@ YEL, ORG, BLK = (255, 208, 0), (255, 112, 0), (18, 18, 18)
 def duck_scene(q):
     """canard de bain en plastique, repere de l'objet : x = vers l'avant (museau), y = haut, z = lateral. Retourne (distance, indice de matiere)."""
     body = sd_ellipsoid(q, (-0.05, -0.05, 0.0), (0.95, 0.60, 0.72))
-    tail = sd_ellipsoid(q, (-0.90, 0.30, 0.0), (0.30, 0.18, 0.22))
+    tail = sd_ellipsoid_rz(q, (-0.92, 0.36, 0.0), (0.36, 0.17, 0.20), -28.0)           # queue relevee et pointue
     head = sd_sphere(q, (0.50, 0.58, 0.0), 0.48)
-    wingL = sd_ellipsoid(q, (-0.05, 0.02, 0.60), (0.46, 0.30, 0.17))
-    wingR = sd_ellipsoid(q, (-0.05, 0.02, -0.60), (0.46, 0.30, 0.17))
-    yellow = smin(smin(smin(smin(body, tail, 0.25), head, 0.20), wingL, 0.10), wingR, 0.10)
-    beak = sd_ellipsoid(q, (0.98, 0.50, 0.0), (0.30, 0.11, 0.25))
-    eyeL = sd_sphere(q, (0.80, 0.72, 0.36), 0.085)
-    eyeR = sd_sphere(q, (0.80, 0.72, -0.36), 0.085)
-    ds = np.stack([yellow, beak, np.minimum(eyeL, eyeR)], axis=1)
+    yellow = smin(smin(body, tail, 0.22), head, 0.20)
+    wingL = sd_ellipsoid_rz(q, (-0.12, 0.05, 0.52), (0.52, 0.30, 0.30), -12.0)         # AILES REPLIEES sur les flancs : en relief, teinte plus foncee, pointe vers l'arriere
+    wingR = sd_ellipsoid_rz(q, (-0.12, 0.05, -0.52), (0.52, 0.30, 0.30), -12.0)
+    beak = sd_ellipsoid(q, (1.00, 0.50, 0.0), (0.34, 0.12, 0.27))                     # bec plus grand et plus net
+    eyeL = sd_sphere(q, (0.79, 0.73, 0.34), 0.10)                                      # yeux plus gros
+    eyeR = sd_sphere(q, (0.79, 0.73, -0.34), 0.10)
+    ds = np.stack([yellow, beak, np.minimum(eyeL, eyeR), np.minimum(wingL, wingR)], axis=1)
     return ds.min(axis=1), ds.argmin(axis=1)
 
 
-DUCK_MATS = [(YEL, 0.55), (ORG, 0.55), (BLK, 0.9)]   # (couleur, intensite du reflet)
+DUCK_MATS = [(YEL, 0.55), (ORG, 0.55), (BLK, 0.9), ((236, 168, 0), 0.50)]   # (couleur, intensite du reflet) : jaune, bec, yeux, ailes (jaune plus fonce)
 
 
 # ---------------------------------------------------------------- Benchy (le bateau d'essai des imprimantes 3D)
@@ -156,17 +166,20 @@ def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0):
 
 # nom : (scene, matieres, lw, lh, cx, cy, ppu, draft%, sub%, yaw, securite de pas du lancer de rayons)
 # draft% = enfoncement dans l'EAU (le firmware le divise par la densite du liquide : Archimede) : canard 27 (= 30 % dans la cire, densite 0,9, comme valide), Benchy 29 (= 22 % dans le sirop, densite 1,3)
-SPRITES = {"duck": (duck_scene, DUCK_MATS, 14, 11, 0.065, 0.19, 5.6, 27, 25, 3, 1.0),
-           "benchy": (benchy_scene, BENCHY_MATS, 20, 14, 0.0, 0.48, 7.5, 29, 25, 8, 0.6)}   # Benchy agrandi de 25 % (16x11 -> 20x14) sur demande de l'utilisateur
+# plunge% = enfournement MAXIMUM (la surface peut depasser l'objet de ce pourcentage de sa hauteur) : canard 50 (valide par l'utilisateur), Benchy 6 (sa coque ne depasse la ligne d'eau que d'environ 1 px :
+#           au-dela l'eau passe PAR-DESSUS la coque) ; emerge% = remontee maximale au-dessus de la surface.
+# nom : (scene, matieres, lw, lh, cx, cy, ppu, draft%, sub%, yaw, securite de pas du lancer de rayons, plunge%, emerge%)
+SPRITES = {"duck": (duck_scene, DUCK_MATS, 18, 13, 0.02, 0.20, 6.6, 27, 25, 3, 1.0, 50, 35),     # canard agrandi de 14x11 a 18x13 et plus detaille (retour utilisateur)
+           "benchy": (benchy_scene, BENCHY_MATS, 20, 14, 0.0, 0.48, 7.5, 29, 25, 8, 0.6, 6, 35)}   # Benchy agrandi de 25 % (16x11 -> 20x14) sur demande de l'utilisateur
 
 
 def build(name):
-    scene, mats, lw, lh, cx, cy, ppu, draft, sub, yaw, safety = SPRITES[name]
+    scene, mats, lw, lh, cx, cy, ppu, draft, sub, yaw, safety, plunge, emerge = SPRITES[name]
     angles = list(range(-90, 91, STEP))
     views = [render_view(scene, mats, math.radians(a), lw, lh, cx, cy, ppu, safety) for a in angles]
     sw, sh = lw * SUPER, lh * SUPER
-    data = struct.pack("<2sBBBBBBBBBB", b"LS", 2, len(views), sw, sh, lw, lh, draft, sub, yaw, STEP) + b"".join(v.tobytes() for v in views)
-    assert len(data) == 12 + len(views) * sw * sh * 4
+    data = struct.pack("<2sBBBBBBBBBBBBBB", b"LS", 3, len(views), sw, sh, lw, lh, draft, sub, yaw, STEP, plunge, emerge, 0, 0) + b"".join(v.tobytes() for v in views)
+    assert len(data) == 16 + len(views) * sw * sh * 4
     return data, views, angles, (lw, lh)
 
 

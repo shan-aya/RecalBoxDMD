@@ -14218,8 +14218,8 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   // (2) REPONSE VERTICALE (heave) : la hauteur de l'objet suit la surface avec inertie (ressort kz, amortissement cz, par image) : liquide fluide = rebonds vifs, liquide epais = retard, l'objet est ENJAMBE quand la surface monte
   // vite (enfournement) et reste un instant en hauteur quand elle redescend. Valeurs reglees en simulation (F:\RETROBOXLED_sim_flottants\heave_tune2.py : enfournement p95 1 a 2 px, maximum borne a 50 % de la hauteur).
   static const float LQ_RHO[6] = {1.00f, 0.92f, 1.30f, 1.42f, 0.90f, 13.5f};      // eau teintee, huile, sirop, miel, cire fondue, mercure (densite relative a l'eau)
-  static const float LQ_KZ[6]  = {0.09f, 0.08f, 0.03f, 0.018f, 0.08f, 0.22f};     // raideur de la reponse verticale (cire 0,035 -> 0,08 : retour utilisateur « submerge dans la cire »)
-  static const float LQ_CZ[6]  = {0.13f, 0.20f, 0.30f, 0.35f, 0.22f, 0.16f};      // amortissement (cire 0,28 -> 0,22)
+  static const float LQ_KZ[6]  = {0.09f, 0.08f, 0.03f, 0.018f, 0.035f, 0.22f};    // raideur de la reponse verticale (cire : retour au reglage d'origine, le canard y convenait ; le probleme etait la COQUE du Benchy)
+  static const float LQ_CZ[6]  = {0.13f, 0.20f, 0.30f, 0.35f, 0.28f, 0.16f};      // amortissement
   LqSpr spr; LqSprFree sprFree = { &spr };
   if (decoLiqObj && LQ_OBJ[ti]) {
     if (lqLoadSpr(LQ_OBJ[ti], spr)) Serial.println(String("[DECO] liquide : objet ") + LQ_OBJ[ti] + " charge (" + String(spr.lw) + "x" + String(spr.lh) + " px, " + String((unsigned)spr.sw * spr.sh * 4) + " o, heap=" + String(ESP.getFreeHeap()) + ")");
@@ -14338,7 +14338,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       // FLOTTAISON (heave) : l'objet suit la hauteur moyenne de la surface su avec inertie ; lag = su - oVo > 0 : la surface a depasse l'objet = ENFOURNEMENT (il est submerge, la fusion par pixel le montre tout seul)
       if (oVo < 0.0f) oVo = su;
       oVv += LQ_KZ[ti] * (su - oVo) - LQ_CZ[ti] * oVv; oVo += oVv;
-      { const float lag = su - oVo, hi = 0.30f * spr.lh, lo = 0.35f * spr.lh;   // bornes : enfournement <= 30 % de la hauteur (50 % noyait le canard dans la cire), emergence <= 35 %
+      { const float lag = su - oVo, hi = spr.plunge / 100.0f * spr.lh, lo = spr.emerge / 100.0f * spr.lh;   // bornes PROPRES A L'OBJET (en-tete du .spr) : canard 50 % / 35 % ; Benchy 6 % / 35 % (sa coque ne depasse la ligne d'eau que de ~1 px : l'eau passait par-dessus)
         if (lag > hi) { oVo = su - hi; if (oVv < 0.0f) oVv = 0.0f; } else if (lag < -lo) { oVo = su + lo; if (oVv > 0.0f) oVv = 0.0f; }
         if (oVo < 0.0f) { oVo = 0.0f; if (oVv < 0.0f) oVv = 0.0f; }
         const float lg = su - oVo; if (lg > oLagMax) oLagMax = lg; oLagSum += lg > 0.0f ? lg : 0.0f; oLagN++;   // mesure : retard (enfournement) en px, journal serie toutes les ~10 s
