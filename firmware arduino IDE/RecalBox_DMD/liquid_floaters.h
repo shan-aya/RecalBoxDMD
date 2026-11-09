@@ -31,7 +31,15 @@ struct LqSpr {
 };
 struct LqSprFree { LqSpr *s; ~LqSprFree() { if (s->px) { free(s->px); s->px = nullptr; } if (s->f) s->f.close(); } };
 
-// lit la vue k (0..nv-1) dans le tampon ; false = echec (le tampon garde l'ancienne vue)
+// ETAT COMPLET d'un objet flottant (sprite + position, vitesse, cap, flottaison, film de liquide, rectangle englobant...) : le widget en gere JUSQU'A DEUX (le requin + un flottant tire au hasard).
+// Le destructeur libere le tampon et ferme le fichier a la sortie du widget.
+struct LqObj {
+  LqSpr spr;
+  float oU = 64.0f, oVel = 0.0f, oAng = 0.0f, oSuPrev = -1.0f, oFloorW = 0.0f, oLagMax = 0.0f, oLagSum = 0.0f, oSpin = 0.0f, oWetTop = -1.0f, oVo = -1.0f, oVv = 0.0f, oFlowF = 0.0f, oPsi = 0.0f, oOm = 0.0f, oDir = 1.0f;
+  float ocx = 0.0f, ocy = 0.0f, sca = 1.0f, ssa = 0.0f, sS = 1.0f, subF = 0.25f, draftF = 0.3f, spx0 = 0.0f, spy0 = 0.0f;
+  int oFace = 1, oFloorN = 0, oLagN = 0, oCool = 0, sbx0 = 0, sbx1 = -1, sby0 = 0, sby1 = -1;
+  ~LqObj() { if (spr.px) { free(spr.px); spr.px = nullptr; } if (spr.f) spr.f.close(); }
+};
 static bool lqSetView(LqSpr &s, int k)
 {
   if (k < 0) k = 0; if (k >= s.nv) k = s.nv - 1;

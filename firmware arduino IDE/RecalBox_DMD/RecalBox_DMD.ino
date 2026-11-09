@@ -9830,7 +9830,7 @@ void processPendingMqttCommand()
     // v267 -- apercu d'un widget du decor (arg « w<id> ») : une duree, puis retour a l'ecran de config
     if (cmd.arg.length() > 1 && cmd.arg[0] == 'w') {
       String wa = cmd.arg.substring(1); String pLL;
-      int pLq = -2, pLqObj = -1; String pLqName; { const int tl = wa.lastIndexOf('~'); if (tl >= 0) { const String t = wa.substring(tl + 1); wa = wa.substring(0, tl); const int cm = t.indexOf(','); pLq = t.substring(0, cm < 0 ? t.length() : cm).toInt(); if (cm >= 0) { const int cm2 = t.indexOf(',', cm + 1); pLqObj = t.substring(cm + 1, cm2 < 0 ? t.length() : cm2).toInt(); if (cm2 >= 0) { pLqName = t.substring(cm2 + 1); pLqName.toLowerCase(); for (unsigned i = 0; i < pLqName.length(); i++) if (!((pLqName[i] >= 'a' && pLqName[i] <= 'z') || (pLqName[i] >= '0' && pLqName[i] <= '9'))) { pLqName = ""; break; } } } } }   // v418 : 3e champ = nom du sprite impose (a-z0-9 seulement)   // v418 : « ~<type>[,<objet>] » = type de liquide force (0..5, -1 = hasard) et objet flottant 0 / 1, pour CET apercu seulement
+      int pLq = -2, pLqObj = -1; String pLqName; { const int tl = wa.lastIndexOf('~'); if (tl >= 0) { const String t = wa.substring(tl + 1); wa = wa.substring(0, tl); const int cm = t.indexOf(','); pLq = t.substring(0, cm < 0 ? t.length() : cm).toInt(); if (cm >= 0) { const int cm2 = t.indexOf(',', cm + 1); pLqObj = t.substring(cm + 1, cm2 < 0 ? t.length() : cm2).toInt(); if (cm2 >= 0) { pLqName = t.substring(cm2 + 1); pLqName.toLowerCase(); for (unsigned i = 0; i < pLqName.length(); i++) if (!((pLqName[i] >= 'a' && pLqName[i] <= 'z') || (pLqName[i] >= '0' && pLqName[i] <= '9') || pLqName[i] == '+')) { pLqName = ""; break; } } } } }   // v418 : 3e champ = nom du sprite impose (a-z0-9 ; « + » pour un 2e objet : shark+duck)   // v418 : « ~<type>[,<objet>] » = type de liquide force (0..5, -1 = hasard) et objet flottant 0 / 1, pour CET apercu seulement
       { const int at = wa.indexOf('@'); if (at >= 0) { pLL = wa.substring(at + 1); wa = wa.substring(0, at); } }   // v353 : « @lat,lon » = lieu affiche dans la page (brouillon non enregistre), pour l'apercu meteo / ephemeride
       int c1 = wa.indexOf(':');
       int wid = wa.substring(0, c1 < 0 ? wa.length() : c1).toInt();
@@ -14225,21 +14225,28 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   static const float LQ_KZ[6]  = {0.075f, 0.08f, 0.03f, 0.018f, 0.035f, 0.22f};   // raideur de la reponse verticale (eau 0,09 -> 0,075 : plus de retard = plus d'enfournement ; cire : reglage d'origine, le canard y convenait)
   static const float LQ_CZ[6]  = {0.11f, 0.20f, 0.30f, 0.35f, 0.28f, 0.16f};      // amortissement (eau 0,13 -> 0,11)
   static const float LQ_PK[6]  = {1.00f, 0.85f, 0.20f, 0.15f, 0.60f, 0.35f};      // facteur de la borne d'enfournement du .spr (valeur DANS L'EAU) : l'objet enfourne le plus dans l'eau (demande utilisateur), tres peu dans le sirop / le miel (la coque du Benchy y etait noyee)
-  LqSpr spr; LqSprFree sprFree = { &spr };
-  const char *objName = decoLiqObjName[0] ? decoLiqObjName : LQ_OBJ[ti];   // v418 : l'apercu peut imposer un objet (suffixe ~<type>,<objet>,<nom>) pour tester un objet dans un liquide qui n'en a pas encore
-  if (decoLiqObj && objName) {
-    if (lqLoadSpr(objName, spr)) Serial.println(String("[DECO] liquide : objet ") + objName + " charge (" + String(spr.lw) + "x" + String(spr.lh) + " px, " + String((unsigned)spr.sw * spr.sh * 4) + " o, heap=" + String(ESP.getFreeHeap()) + ")");
-    else Serial.println(String("[DECO] liquide : objet ") + objName + " absent de la SD (/widgets/liquid/) : widget sans objet");
+  LqObj ob[2]; int nob = 0;   // v418 : JUSQU'A DEUX objets : l'objet du liquide (requin, Benchy, ballon...) + (avec le requin) 1 chance sur 2 d'un flottant tire au hasard dans la liste
+  auto lqLoadObj = [&](LqObj &o, const char *nm) -> bool {
+    if (!lqLoadSpr(nm, o.spr)) { Serial.println(String("[DECO] liquide : objet ") + nm + " absent de la SD (/widgets/liquid/) : widget sans cet objet"); return false; }
+    Serial.println(String("[DECO] liquide : objet ") + nm + " charge (" + String(o.spr.lw) + "x" + String(o.spr.lh) + " px, " + String((unsigned)o.spr.sw * o.spr.sh * 4) + " o, heap=" + String(ESP.getFreeHeap()) + ")");
+    return true; };
+  { String nmMain, nmFloat;
+    if (decoLiqObj) {
+      const char *cfg = decoLiqObjName[0] ? decoLiqObjName : LQ_OBJ[ti];   // l'apercu peut imposer « principal » ou « principal+flottant » (ex. shark+duck)
+      if (cfg) { String s = cfg; const int pl = s.indexOf('+'); nmMain = pl >= 0 ? s.substring(0, pl) : s; if (pl >= 0) nmFloat = s.substring(pl + 1); }
+      if (nmMain.length() && lqLoadObj(ob[0], nmMain.c_str())) nob = 1;
+      if (nob == 1) {
+        static const char *const LQ_FLOAT[4] = {"duck", "benchy", "beach", "poke"};   // la liste des flottants
+        if (!nmFloat.length() && ob[0].spr.swim && random(0, 2) == 0) nmFloat = LQ_FLOAT[random(0, 4)];   // TIRAGE : avec le requin, 1 chance sur 2 d'avoir AUSSI un flottant, un seul, tire au hasard dans la liste
+        if (nmFloat.length() && lqLoadObj(ob[1], nmFloat.c_str())) nob = 2;
+      }
+    } }
+  for (int io = 0; io < nob; io++) {   // etat initial de chaque objet
+    LqObj &o = ob[io]; const LqSpr &sp = o.spr;
+    o.oU = (float)random(30, 95); if (io == 1) o.oU = ob[0].oU < 64.0f ? (float)random(84, 100) : (float)random(24, 44);   // le flottant demarre loin du requin
+    o.oPsi = random(0, 2) ? 0.0f : (float)M_PI; o.oDir = (o.oPsi == 0.0f) ? 1.0f : -1.0f;   // cap initial = sens de nage
+    o.sS = (float)sp.sw / sp.lw; o.subF = sp.sub / 100.0f; o.draftF = fminf(0.9f, sp.draft / 100.0f / LQ_RHO[ti]); o.spx0 = sp.sw * 0.5f; o.spy0 = sp.sh * 0.5f;
   }
-  float oU = (float)random(30, 95), oVel = 0.0f, oAng = 0.0f, oSuPrev = -1.0f; int oFace = 1;   // position dans le repere du bac, vitesse, inclinaison a l'ecran, hauteur precedente de la surface, sens du regard (derive du cap)
-  float oFloorW = 0.0f; int oFloorN = 0;   // v418 : pose sur le fond (0 = suit la surface, 1 = a plat sur le fond), nombre d'images en appui sur le fond
-  float oLagMax = 0.0f, oLagSum = 0.0f; int oLagN = 0;   // v418 : statistiques du retard vertical (mesure reelle sur la dalle)
-  float oSpin = 0.0f, oWetTop = -1.0f;   // v418 : angle de roulis (objets qui ROULENT : ballon), rad ; hauteur du haut du film de liquide sur le ballon (-1 = pas encore)
-  float oVo = -1.0f, oVv = 0.0f;   // v418 : hauteur de l'objet (repere du bac) et sa vitesse verticale (-1 = pas encore initialisee)
-  float oFlowF = 0.0f; int oCool = 0;   // v418 : courant filtre sous l'objet ; delai de repos apres un coup de vague (images)
-  float oPsi = random(0, 2) ? 0.0f : (float)M_PI, oOm = 0.0f; float oDir = (oPsi == 0.0f) ? 1.0f : -1.0f;   // oDir : sens de nage (+1 = vers la droite) ; le cap initial regarde dans ce sens   // v418 : cap (lacet) de l'objet et sa vitesse angulaire, largeur relative du profil (0 = regarde a droite, PI = a gauche)
-  float ocx = 0.0f, ocy = 0.0f, sca = 1.0f, ssa = 0.0f; int sbx0 = 0, sbx1 = -1, sby0 = 0, sby1 = -1;   // centre a l'ecran, cos / sin de l'inclinaison, rectangle englobant
-  const float sS = spr.px ? (float)spr.sw / spr.lw : 1.0f, subF = spr.sub / 100.0f, draftF = fminf(0.9f, spr.draft / 100.0f / LQ_RHO[ti]), spx0 = spr.sw * 0.5f, spy0 = spr.sh * 0.5f;
   display->clearScreen();
   const float wR = 95, wG = 105, wB = 130, hR = 160, hG = 170, hB = 200;   // bac : couleur de base et liseré clair cote interieur
   const uint16_t triC = display->color565(70, 55, 40);
@@ -14332,7 +14339,11 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
     }
     // v418 -- OBJET FLOTTANT : il suit l'ecoulement (derive), flotte a la hauteur moyenne de la surface sous lui, s'incline avec la pente de la surface A L'ECRAN et rebondit sur les parois
     // (memes lois que la simulation Python validee ; cout : une dizaine de flottants par image, rien hors du rectangle englobant)
-    if (spr.px) {
+    for (int io = 0; io < nob; io++) {   // PHYSIQUE de chaque objet (memes lois pour tous ; les noms d'etat sont des references vers l'objet courant)
+      LqObj &ob_ = ob[io]; LqSpr &spr = ob_.spr;
+      float &oU = ob_.oU, &oVel = ob_.oVel, &oAng = ob_.oAng, &oSuPrev = ob_.oSuPrev, &oFloorW = ob_.oFloorW, &oLagMax = ob_.oLagMax, &oLagSum = ob_.oLagSum, &oSpin = ob_.oSpin, &oWetTop = ob_.oWetTop;
+      float &oVo = ob_.oVo, &oVv = ob_.oVv, &oFlowF = ob_.oFlowF, &oPsi = ob_.oPsi, &oOm = ob_.oOm, &oDir = ob_.oDir, &ocx = ob_.ocx, &ocy = ob_.ocy, &sca = ob_.sca, &ssa = ob_.ssa;
+      int &oFace = ob_.oFace, &oFloorN = ob_.oFloorN, &oLagN = ob_.oLagN, &oCool = ob_.oCool, &sbx0 = ob_.sbx0, &sbx1 = ob_.sbx1, &sby0 = ob_.sby0, &sby1 = ob_.sby1; const float draftF = ob_.draftF;
       const int oi = (int)oU < 0 ? 0 : ((int)oU > NW - 2 ? NW - 2 : (int)oU);
       const float slope = (sf[oi + 2 > NW - 1 ? NW - 1 : oi + 2] - sf[oi - 2 < 0 ? 0 : oi - 2]) * 0.25f;
       const float flowV = q[oi] / fmaxf(h[oi], 1.0f);   // vitesse de l'eau sous l'objet (px / image)
@@ -14361,7 +14372,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         if (lag > hi) { oVo = su - hi; if (oVv < 0.0f) oVv = 0.0f; } else if (lag < -lo) { oVo = su + lo; if (oVv > 0.0f) oVv = 0.0f; }
         if (oVo < 0.0f) { oVo = 0.0f; if (oVv < 0.0f) oVv = 0.0f; }
         const float lg = su - oVo; if (lg > oLagMax) oLagMax = lg; oLagSum += lg > 0.0f ? lg : 0.0f; oLagN++;   // mesure : retard (enfournement) en px, journal serie toutes les ~10 s
-        if (oLagN >= 300) { Serial.println(String("[DECO] objet : enfournement max ") + String(oLagMax, 1) + " px, moyen " + String(oLagSum / oLagN, 2) + " px sur " + String(oLagN) + " images, appui sur le fond " + String(oFloorN * 100 / oLagN) + " %"); oFloorN = 0; oLagMax = 0.0f; oLagSum = 0.0f; oLagN = 0; } }
+        if (oLagN >= 300) { Serial.println(String("[DECO] objet ") + String(io) + String(" : enfournement max ") + String(oLagMax, 1) + " px, moyen " + String(oLagSum / oLagN, 2) + " px sur " + String(oLagN) + " images, appui sur le fond " + String(oFloorN * 100 / oLagN) + " %"); oFloorN = 0; oLagMax = 0.0f; oLagSum = 0.0f; oLagN = 0; } }
       // v418 -- LACET (cap de l'objet) : un vrai angle AVEC INERTIE, jamais un retournement. Couples : GIROUETTE vers le sens de l'eau (proportionnel a la vitesse de l'eau, nul quand elle est lente ; plus fort pour un profil
       // de coque, voir "yaw" du .spr), CHOCS contre les parois (ci-dessus), PASSAGE D'UNE GROSSE VAGUE (variation brusque de la hauteur de la surface sous l'objet), petit bruit lie a l'agitation locale ; amortissement.
       // L'objet est un VOLUME : le cap choisit une vue du plateau tournant (on voit tour a tour le dos, le profil, le visage), voir plus bas.
@@ -14416,6 +14427,11 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         const float hx = 0.5f * (cA * spr.lw + sA * spr.lh) + 1.5f, hy = 0.5f * (sA * spr.lw + cA * spr.lh) + 1.5f;
         sbx0 = (int)floorf(ocx - hx); sbx1 = (int)ceilf(ocx + hx); sby0 = (int)floorf(ocy - hy); sby1 = (int)ceilf(ocy + hy); }
     }
+    if (nob == 2) {   // le requin (sous l'eau) et le flottant ne se superposent pas : le flottant est POUSSE (et reçoit un coup de lacet) quand le requin le heurte
+      LqObj &A = ob[0], &B = ob[1];
+      const float dmin = 0.5f * (A.spr.lw + B.spr.lw) * 0.55f, dxo = B.oU - A.oU;
+      if (fabsf(dxo) < dmin) { const float sgn = dxo >= 0.0f ? 1.0f : -1.0f, pen = dmin - fabsf(dxo); B.oU += sgn * pen * 0.5f; B.oVel += sgn * 0.12f; B.oOm += (random(0, 2) ? 1.0f : -1.0f) * 0.02f; }
+    }
     // dessin complet : chaque pixel de l'ecran est converti dans le repere du bac (rotation inverse autour du pivot)
     for (int y = 0; y < H; y++) {
       const float dy = PY - (y + 0.5f);
@@ -14454,7 +14470,11 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
           }
           rr += wr * wc; gg += wg * wc; bb += wb * wc;
         }
-        if (spr.px && x >= sbx0 && x <= sbx1 && y >= sby0 && y <= sby1) {   // v418 : objet flottant, fondu sur le pixel (la part sous la surface n'est visible qu'a "sub" %)
+        for (int io = 0; io < nob; io++) {   // fondu de chaque objet sur le pixel (le 2e est dessine par-dessus le 1er)
+          const LqObj &ob_ = ob[io]; const LqSpr &spr = ob_.spr;
+          if (x < ob_.sbx0 || x > ob_.sbx1 || y < ob_.sby0 || y > ob_.sby1) continue;
+          const float ocx = ob_.ocx, ocy = ob_.ocy, sca = ob_.sca, ssa = ob_.ssa, sS = ob_.sS, subF = ob_.subF, spx0 = ob_.spx0, spy0 = ob_.spy0, oWetTop = ob_.oWetTop; const int oFace = ob_.oFace;
+          {   // v418 : objet flottant, fondu sur le pixel (la part sous la surface n'est visible qu'a "sub" %)
           const float ox = (x + 0.5f) - ocx, oy = (y + 0.5f) - ocy;
           float t4[4]; lqSample(spr, spx0 + oFace * (ox * sca + oy * ssa) * sS, spy0 + (-ox * ssa + oy * sca) * sS, t4);
           if (t4[3] > 0.5f) {
@@ -14465,6 +14485,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
               rr = rr * (1.0f - wa) + oc[0] * wa; gg = gg * (1.0f - wa) + oc[1] * wa; bb = bb * (1.0f - wa) + oc[2] * wa;
             }
           }
+        }
         }
         if (rr > 255) rr = 255;
         if (gg > 255) gg = 255;
