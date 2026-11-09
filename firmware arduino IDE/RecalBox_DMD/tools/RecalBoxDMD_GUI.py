@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v154
+# Version actuelle : v155
+#
+# v155 - 2026-11-09 - safe-modify - ONGLET PERSONNALISATION : (1) un logo NOIR sur la SD dont la Recalbox possede un vrai logo est propose en « Logo dispo » (le noir n'est connu qu'apres le scan en arriere-plan : _row_category / _is_avail) ; (2) PI EN WI-FI : l'instantane du Pi (demon >= 3.81, GET /games-snapshot, pi_logos.fetch_snapshot) est recupere en arriere-plan quand le Pi devient la source, pour reconnaitre ses cartes texte ; silencieux sur un demon plus ancien. Non publie.
 #
 # v154 - 2026-11-09 - safe-modify - ONGLET PERSONNALISATION : apercus LED de la fenetre principale agrandis (512 x 128, echelle 4, au lieu de 384 x 96) grace a la place gagnee ; MODE 18 : les cartes texte regenerees sont marquees dans l'instantane (write_snapshot(add_cards=True), ajoutees aux marques existantes a la copie Mode 6 : merge_snapshots), l'onglet ne les prend plus pour de vrais logos. Non publie.
 #

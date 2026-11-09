@@ -587,7 +587,9 @@ class CustomLogosTest(unittest.TestCase):
         self.assertEqual(states, {"pacman": "card", "galaga": "ok", "dig": "missing"})
         rows = {r["stem"]: r for r in cl.system_rows(self.sd, "mame", snap_games, cl.new_store(), rb)}
         self.assertTrue(rows["pacman"]["rb_logo"].endswith("pacman.png") and rows["pacman"]["was_card"])
-        self.assertIsNone(rows["galaga"]["rb_logo"])
+        # galaga a deja un vrai logo : son etat reste « ok » ; le logo de la Recalbox est connu quand meme (si le logo de la SD se revele NOIR apres coup, la GUI le propose)
+        self.assertEqual(rows["galaga"]["state"], "ok")
+        self.assertTrue(rows["galaga"]["rb_logo"].endswith("galaga.png"))
     def test_mode18_adds_card_marks_without_replacing_the_scrape(self):
         """Mode 18 (cartes texte regenerees) : ses marques « c » S'AJOUTENT a celles d'un Mode 1 precedent, la liste des jeux et la date du scrape ne changent pas ;
         un Mode 1 suivant, lui, remplace l'entree."""

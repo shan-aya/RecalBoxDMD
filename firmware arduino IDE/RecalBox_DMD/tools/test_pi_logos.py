@@ -27,6 +27,7 @@ class FakePi:
         self.refreshes = []
         self.version, self.platform = version, platform
         self.fail_upload = False
+        self.snapshot, self.snapshot_html = None, False
         fake = self
 
         class H(BaseHTTPRequestHandler):
@@ -55,6 +56,10 @@ class FakePi:
                 if path == "/logo":
                     d = fake.files.get(key)
                     return self._send(404, b"ERR: logo absent") if d is None else self._send(200, d, "application/octet-stream")
+                if path == "/games-snapshot":          # demon >= 3.81 : octets de /custom/games.json ; 404 si absent ; un demon ancien repond sa page web (200)
+                    if fake.snapshot_html:
+                        return self._send(200, b"<html><body>DMD</body></html>", "text/html")
+                    return self._send(404, b"ERR: instantane absent") if fake.snapshot is None else self._send(200, fake.snapshot, "application/json")
                 self._send(404)
 
             def do_POST(self):
@@ -277,6 +282,31 @@ class PiLogosTest(unittest.TestCase):
         rep = pl.sync_system("127.0.0.1:1", root, "mame", ["PacMan", "Galaga"])
         self.assertEqual((rep["errors"], rep["downloaded"], rep["removed"]), (2, 0, 0))
         self.assertEqual(p.read_bytes(), b"\x01" * 8192)
+
+    def test_fetch_snapshot_copies_the_pi_snapshot_into_the_mirror(self):
+        """Demon >= 3.81 : l'instantane du Pi (liste des jeux + drapeau « c » des cartes texte) est copie dans le miroir, ou l'onglet le lit comme sur une carte SD."""
+        snap = {"version": 1, "systems": {"mame": {"date": "2026-11-05T10:00:00", "images": 2, "games": [{"r": "pacman.zip", "n": "Pac-Man", "c": 1}, {"r": "galaga.zip", "n": "Galaga"}]}}}
+        self.fake.snapshot = json.dumps(snap).encode()
+        root = self.tmp / "mirror"
+        self.assertEqual(pl.fetch_snapshot(self.ip, root), "ok")
+        got = cl.load_snapshot(cl.snapshot_path(root))
+        games = {g["stem"]: g["card"] for g in cl.games_from_snapshot(got, "mame")}
+        self.assertEqual(games, {"pacman": True, "galaga": False})
+
+    def test_fetch_snapshot_never_overwrites_with_nothing(self):
+        """Pas de route (404), page web d'un demon ancien (200 sans JSON) ou reseau en panne : rien n'est ecrit, l'instantane local deja present est conserve."""
+        root = self.tmp / "mirror"
+        local = cl.new_snapshot()
+        local["systems"]["snes"] = {"date": "2026-01-01T00:00:00", "images": 1, "games": [{"r": "zelda.sfc", "n": "Zelda"}]}
+        cl.save_snapshot(cl.snapshot_path(root), local)
+        before = cl.snapshot_path(root).read_bytes()
+        self.assertEqual(pl.fetch_snapshot(self.ip, root), "absent")                    # 404
+        self.fake.snapshot_html = True
+        self.assertEqual(pl.fetch_snapshot(self.ip, root), "invalid")                   # demon ancien : sa page web
+        self.fake.snapshot_html, self.fake.snapshot = False, b'{"systems": {}}'
+        self.assertEqual(pl.fetch_snapshot(self.ip, root), "invalid")                   # JSON sans aucun systeme
+        self.assertEqual(pl.fetch_snapshot("127.0.0.1:1", root, timeout=2.0), "error")  # reseau en panne
+        self.assertEqual(cl.snapshot_path(root).read_bytes(), before)
 
     def test_find_supported_pi(self):
         self.assertEqual(pl.find_supported_pi(self.ip, scan=False)["ip"], self.ip)

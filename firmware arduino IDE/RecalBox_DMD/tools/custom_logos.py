@@ -894,11 +894,9 @@ def system_rows(sd_root, system: str, games: list, store: dict, rb_logos: dict =
             state = "anim"
         else:
             state = "card" if g.get("card") else "ok"         # card = carte texte ecrite par le Mode 1 (drapeau « c » de l'instantane)
-        rb = None
-        if state in ("card", "missing") and rb_logos:
-            rb = rb_logos.get(stem.lower())
-            if rb is not None:
-                state = "avail"                                # la Recalbox a maintenant un logo pour ce jeu : remplacant tout trouve
+        rb = rb_logos.get(stem.lower()) if (rb_logos and state != "custom") else None
+        if rb is not None and state in ("card", "missing"):
+            state = "avail"                                    # la Recalbox a maintenant un logo pour ce jeu : remplacant tout trouve (un logo NOIR le devient aussi, apres coup : voir scan_dark et la GUI)
         rows.append({"key": key, "system": system, "rom": g["rom"], "stem": stem, "name": g["name"], "state": state, "path": hit[0] if hit else None,
                      "rb_logo": str(rb) if rb is not None else None, "was_card": bool(g.get("card")) and hit is not None})
     rows.sort(key=lambda r: r["name"].lower())

@@ -505,6 +505,17 @@ void WebConfig::registerMediaRoutes() {
     return rep;
   });
 
+  // v3.81 (non publiee) : GET /games-snapshot -> les octets de /custom/games.json, la liste des jeux du dernier scrape (Mode 1) avec le drapeau « c » des cartes texte ; 404 si absent.
+  // Lecture SEULE : l'onglet Personnalisation du toolkit s'en sert pour reconnaitre les cartes texte d'un Pi en Wi-Fi (une carte est un .raw565 comme un autre, rien d'autre ne la distingue d'un logo).
+  // Plafond 16 Mo (environ 200 000 jeux) ; au-dela, 404 : le toolkit retombe sur son comportement sans instantane.
+  web_.get("/games-snapshot", [this](const WebRequest &) {
+    std::vector<uint8_t> data;
+    if (!fs_.readAll("/custom/games.json", data) || data.empty() || data.size() > 16u * 1024u * 1024u) return text(404, "ERR: instantane absent");
+    WebReply rep;
+    rep.contentType = "application/json";
+    rep.body.assign(reinterpret_cast<const char *>(data.data()), data.size());
+    return rep;
+  });
   // POST /logo-delete?dir=<systeme>&name=<jeu>.raw565 : supprime CE fichier de logo (jamais un dossier) -> {"deleted":true,"where":"letter"|"flat"} ; 404 si absent. Le toolkit s'en sert pour « Retablir l'original »
   // apres avoir garde l'original (GET /logo) : le jeu retombe sinon sur l'image par defaut du systeme.
   web_.post("/logo-delete", [this, real, logoExisting](const WebRequest &r) {

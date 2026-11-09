@@ -19,3 +19,10 @@ Notes :
 - Un jeu SANS logo d'origine : `logo-delete` suffit à revenir à l'état initial (l'entrée du cache reste, sans effet : fichier absent → repli).
 - Détection du Pi : `find_pi_dmd()` du toolkit (`GET /load` → `is_pi`). Démon ≥ 3.75 requis (un démon plus ancien répond 200 mais range le fichier comme un GIF : tester la version avant tout envoi, comme `REELS_MIN_PI`).
 - Le serveur du Pi est multi-fils mais l'ESP32 NON : ces routes n'existent pas sur l'ESP32 (carte SD retirée, comme aujourd'hui).
+## Ajout 3.81 (non publié) : `GET /games-snapshot`
+
+Lecture seule. Renvoie les octets de `/custom/games.json` (JSON, ≤ 16 Mo), l'instantané du dernier scrape (Mode 1 du toolkit) : liste des jeux par système, avec le drapeau `"c":1` des jeux dont le visuel est une **carte texte** (un `.raw565` comme un autre, que rien d'autre ne distingue d'un logo). 404 `ERR: instantane absent` si le fichier n'existe pas, est vide ou dépasse 16 Mo.
+
+Le toolkit (`pi_logos.fetch_snapshot`) le copie dans le miroir du Pi quand le Pi devient la source de l'onglet Personnalisation ; sur un démon plus ancien (404, ou page web en 200 sans JSON), il ne fait rien et garde l'instantané local. Le fichier arrive sur le Pi avec la copie du Mode 6 (`custom/games.json` de la partition médias).
+
+**Non compilé** : aucun compilateur sur le PC de développement. À compiler et tester sur le Pi avant la release 3.81 (`PI_VERSION` n'a PAS été changé).

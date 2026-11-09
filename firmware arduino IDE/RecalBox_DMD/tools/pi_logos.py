@@ -270,6 +270,38 @@ def _atomic_write(path, data: bytes) -> None:
     os.replace(tmp, p)
 
 
+SNAP_MAX = 16 * 1024 * 1024         # meme plafond que le demon (GET /games-snapshot)
+
+
+def fetch_snapshot(ip: str, root, timeout: float = 60.0) -> str:
+    """Copie dans le miroir `root` l'instantane du dernier Mode 1 du Pi (GET /games-snapshot, demon >= 3.81 : la liste des jeux du scrape et le drapeau « c » des cartes texte,
+    que rien d'autre ne distingue d'un logo). -> "ok" | "absent" (404 : demon plus ancien ou pas d'instantane) | "invalid" (pas un instantane : un demon ancien peut repondre 200 avec sa
+    page web) | "error" (reseau). Ne leve jamais ; n'ecrit RIEN hors "ok" (un instantane local deja present est conserve)."""
+    import tempfile
+    from pathlib import Path
+    req = urllib.request.Request(f"http://{ip}/games-snapshot", headers={"User-Agent": "recalbox-toolkit"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            body = r.read(SNAP_MAX + 1)
+    except urllib.error.HTTPError as e:
+        e.close()
+        return "absent" if e.code in (400, 404, 405, 501) else "error"
+    except (urllib.error.URLError, OSError, ValueError):
+        return "error"
+    if not body or len(body) > SNAP_MAX:
+        return "invalid"
+    cl = _cl()
+    with tempfile.TemporaryDirectory() as d:
+        probe_file = Path(d) / "games.json"
+        probe_file.write_bytes(body)
+        if not cl.load_snapshot(probe_file)["systems"]:
+            return "invalid"
+    try:
+        _atomic_write(Path(root) / cl.SNAP_REL, body)
+    except OSError:
+        return "error"
+    return "ok"
+
 def sync_system(ip: str, root, system: str, stems, progress_cb=None, workers: int = 4) -> dict:
     """Copie dans le miroir `root` les logos du Pi pour les jeux `stems` d'un systeme : GET /logo-info (existence + empreinte) puis GET /logo seulement si le fichier local est absent
     ou different. Un logo que le Pi n'a plus est retire du miroir (le Pi fait foi). Un jeu dont le nom n'est pas accepte par le Pi est ignore. Reseau en panne pour un jeu : erreur, le
