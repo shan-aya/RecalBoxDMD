@@ -2,8 +2,10 @@
 # ============================================
 # safe-modify -- Historique des modifications
 # ============================================
-# Version actuelle : v2
+# Version actuelle : v3
 #
+# v3 -- 2026-11-09 -- Generateur multi-objets : chaque objet porte ses matieres (couleur + brillance) ; le canard est INCHANGE (valide sur la dalle) ; ajout du BENCHY (coque rouge effilee vers l'etrave,
+#                     cabine blanche, toit rouge, cheminee a bout noir, hublots) avec un couple de girouette plus fort (yaw 8 : il suit les inversions du courant).
 # v2 -- 2026-11-09 -- RENDU VOLUMIQUE (retour utilisateur : « les objets sont en volume, pas en 2D, la rotation ne peut pas donner ce rendu ») : l'objet est un modele 3D (champs de distance :
 #                     ellipsoides, spheres, lissage), eclaire (ambiant + diffus + reflet de plastique) et rendu en LANCER DE RAYONS ; on genere une serie de VUES autour de l'axe vertical (plateau tournant)
 #                     de -90 a +90 degres par pas de 15 : format .spr version 2 (voir plus bas). Les vues de 90 a 180 degres sont le MIROIR HORIZONTAL des vues de 90 a 0 (objet symetrique) : elles ne sont pas stockees.
@@ -14,7 +16,7 @@
 # puis nv vues de sw*sh*4 octets RGBA (non premultiplie), cap de -90 a +90 degres par pas de `pas` (nv = 180 / pas + 1).
 # Cap 0 = l'objet regarde a DROITE de profil ; cap > 0 = le museau se tourne vers le spectateur (on voit le visage) ; cap < 0 = il s'en eloigne (on voit le dos).
 # Stocke en double resolution (sw = 2 * lw) : le firmware tourne la vue (houle) par echantillonnage bilineaire.
-# Usage : python gen_liquid_sprites.py [dossier_de_sortie] [--sheet planche.png]
+# Usage : python gen_liquid_sprites.py [dossier_de_sortie] [--only=nom] [--sheet=planche.png]
 import math, os, struct, sys
 import numpy as np
 from PIL import Image
@@ -22,6 +24,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = os.path.abspath(args[0] if args else os.path.join(HERE, "..", "sd_card", "widgets", "liquid"))
+ONLY = next((a[7:] for a in sys.argv[1:] if a.startswith("--only=")), None)
 SUPER = 2      # texels par pixel d'ecran
 K = 6          # sur-echantillonnage du lancer de rayons (par texel)
 STEP = 15      # degres entre deux vues
@@ -37,11 +40,28 @@ def sd_sphere(P, c, r):
     return np.linalg.norm(P - np.array(c), axis=1) - r
 
 
+def sd_box(P, c, h, r=0.0):   # boite aux aretes arrondies (demi-dimensions h, rayon r)
+    q = np.abs(P - np.array(c)) - (np.array(h) - r)
+    return np.linalg.norm(np.maximum(q, 0.0), axis=1) + np.minimum(q.max(axis=1), 0.0) - r
+
+
+def sd_cyl_y(P, c, r, hh):   # cylindre d'axe vertical
+    dx = np.hypot(P[:, 0] - c[0], P[:, 2] - c[2]) - r
+    dy = np.abs(P[:, 1] - c[1]) - hh
+    return np.minimum(np.maximum(dx, dy), 0.0) + np.hypot(np.maximum(dx, 0.0), np.maximum(dy, 0.0))
+
+
 def smin(a, b, k):   # union lissee (polynomiale)
     h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
     return b * (1 - h) + a * h - k * h * (1 - h)
 
 
+def union(parts, ids):   # union dure de plusieurs parties : (distance, indice de matiere)
+    ds = np.stack(parts, axis=1)
+    return ds.min(axis=1), np.array(ids)[ds.argmin(axis=1)]
+
+
+# ---------------------------------------------------------------- canard de bain (VALIDE sur la dalle : ne pas modifier)
 YEL, ORG, BLK = (255, 208, 0), (255, 112, 0), (18, 18, 18)
 
 
@@ -60,7 +80,31 @@ def duck_scene(q):
     return ds.min(axis=1), ds.argmin(axis=1)
 
 
-MATS = [YEL, ORG, BLK]
+DUCK_MATS = [(YEL, 0.55), (ORG, 0.55), (BLK, 0.9)]   # (couleur, intensite du reflet)
+
+
+# ---------------------------------------------------------------- Benchy (le bateau d'essai des imprimantes 3D)
+def benchy_scene(q):
+    """coque effilee vers l'etrave (+x) avec etrave relevee, cabine, toit, cheminee, hublots. Retourne (distance, indice de matiere)."""
+    x, y, z = q[:, 0], q[:, 1], q[:, 2]
+    t = np.clip((x - 0.25) / 1.0, 0.0, 1.0)
+    taper = np.maximum(np.sqrt(np.maximum(1.0 - t ** 1.6, 0.0)), 0.10)        # largeur relative de la coque (1 a l'arriere, ~0 a l'etrave)
+    qh = np.stack([x, y - 0.16 * t ** 2, z / taper], axis=1)                  # etrave relevee
+    hull = sd_box(qh, (0.0, -0.06, 0.0), (1.25, 0.28, 0.50), 0.14) * 0.55
+    cabin = sd_box(q, (-0.30, 0.46, 0.0), (0.46, 0.28, 0.36), 0.05)
+    roof = sd_box(q, (-0.30, 0.78, 0.0), (0.56, 0.05, 0.44), 0.03)
+    chim = sd_cyl_y(q, (-0.62, 1.00, 0.0), 0.12, 0.24)
+    chimtop = sd_cyl_y(q, (-0.62, 1.22, 0.0), 0.13, 0.045)
+    winL = sd_box(q, (-0.30, 0.50, 0.36), (0.17, 0.09, 0.03))
+    winR = sd_box(q, (-0.30, 0.50, -0.36), (0.17, 0.09, 0.03))
+    winF = sd_box(q, (0.16, 0.50, 0.0), (0.03, 0.09, 0.20))
+    return union([hull, cabin, roof, chim, chimtop, winL, winR, winF], [0, 1, 0, 0, 2, 3, 3, 3])
+
+
+BENCHY_MATS = [((205, 32, 32), 0.45), ((238, 238, 238), 0.50), ((20, 20, 20), 0.40), ((28, 58, 130), 0.90)]
+
+
+# ---------------------------------------------------------------- rendu
 LIGHT = np.array([-0.45, 0.80, 0.55]); LIGHT /= np.linalg.norm(LIGHT)    # lumiere fixe : haut, gauche, devant (dans le repere de l'ecran)
 VIEW = np.array([0.0, 0.0, 1.0])
 HALF = (LIGHT + VIEW) / np.linalg.norm(LIGHT + VIEW)
@@ -71,7 +115,7 @@ def to_object(P, psi):
     return np.stack([P[:, 0] * c + P[:, 2] * s, P[:, 1], -P[:, 0] * s + P[:, 2] * c], axis=1)
 
 
-def render_view(scene, psi, lw, lh, cx, cy, ppu):
+def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0):
     """une vue : lw x lh pixels logiques, SUPER texels par pixel, K x K rayons par texel. (cx, cy) = point de l'objet au centre de l'image, ppu = pixels par unite."""
     sw, sh = lw * SUPER, lh * SUPER
     W, H = sw * K, sh * K
@@ -80,11 +124,11 @@ def render_view(scene, psi, lw, lh, cx, cy, ppu):
     X, Y = np.meshgrid(xs, ys)
     P = np.stack([X.ravel(), Y.ravel(), np.full(X.size, 3.0)], axis=1)
     alive = np.ones(len(P), bool); hit = np.zeros(len(P), bool)
-    for _ in range(90):
+    for _ in range(90 if safety >= 1.0 else 140):   # 90 pas pour le canard (rendu valide sur la dalle : ne pas changer) ; plus pour les formes a distance approchee (Benchy)
         idx = np.where(alive)[0]
         if idx.size == 0: break
         d, _m = scene(to_object(P[idx], psi))
-        P[idx, 2] -= d
+        P[idx, 2] -= d * safety
         h = d < 0.0015
         hit[idx[h]] = True
         alive[idx[h]] = False
@@ -96,12 +140,12 @@ def render_view(scene, psi, lw, lh, cx, cy, ppu):
         n = np.stack([dist(Ph + [e, 0, 0]) - dist(Ph - [e, 0, 0]), dist(Ph + [0, e, 0]) - dist(Ph - [0, e, 0]), dist(Ph + [0, 0, e]) - dist(Ph - [0, 0, e])], axis=1)
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         mat = scene(to_object(Ph, psi))[1]
-        base = np.array(MATS, float)[mat]
+        base = np.array([m[0] for m in mats], float)[mat]
+        sp_s = np.array([m[1] for m in mats], float)[mat]
         diff = np.clip(n @ LIGHT, 0, 1)
         spec = np.clip(n @ HALF, 0, 1) ** 28
         shade = 0.42 + 0.68 * diff
-        c = base * shade[:, None] + 255.0 * (0.55 * spec)[:, None] * (mat != 2)[:, None] + 255.0 * (0.9 * spec)[:, None] * (mat == 2)[:, None]
-        col[H_idx] = np.clip(c, 0, 255)
+        col[H_idx] = np.clip(base * shade[:, None] + 255.0 * (sp_s * spec)[:, None], 0, 255)
     cov = hit.reshape(sh, K, sw, K).astype(float)
     colb = col.reshape(sh, K, sw, K, 3)
     a = cov.mean(axis=(1, 3))
@@ -110,14 +154,15 @@ def render_view(scene, psi, lw, lh, cx, cy, ppu):
     return np.rint(np.concatenate([np.clip(rgb, 0, 255), (a * 255)[..., None]], axis=2)).astype(np.uint8)
 
 
-# nom : (scene, lw, lh, cx, cy, ppu, draft%, sub%, yaw)
-SPRITES = {"duck": (duck_scene, 14, 11, 0.065, 0.19, 5.6, 30, 25, 3)}
+# nom : (scene, matieres, lw, lh, cx, cy, ppu, draft%, sub%, yaw, securite de pas du lancer de rayons)
+SPRITES = {"duck": (duck_scene, DUCK_MATS, 14, 11, 0.065, 0.19, 5.6, 30, 25, 3, 1.0),
+           "benchy": (benchy_scene, BENCHY_MATS, 16, 11, 0.0, 0.48, 6.0, 22, 25, 8, 0.6)}
 
 
 def build(name):
-    scene, lw, lh, cx, cy, ppu, draft, sub, yaw = SPRITES[name]
+    scene, mats, lw, lh, cx, cy, ppu, draft, sub, yaw, safety = SPRITES[name]
     angles = list(range(-90, 91, STEP))
-    views = [render_view(scene, math.radians(a), lw, lh, cx, cy, ppu) for a in angles]
+    views = [render_view(scene, mats, math.radians(a), lw, lh, cx, cy, ppu, safety) for a in angles]
     sw, sh = lw * SUPER, lh * SUPER
     data = struct.pack("<2sBBBBBBBBBB", b"LS", 2, len(views), sw, sh, lw, lh, draft, sub, yaw, STEP) + b"".join(v.tobytes() for v in views)
     assert len(data) == 12 + len(views) * sw * sh * 4
@@ -130,7 +175,7 @@ def sheet(views, angles, size, path, bg=(6, 8, 20)):
     S = Image.new("RGB", (n * (lw * k + 8) + 8, 2 * (lh * k + 8) + 8), (24, 24, 28))
     for i, (v, a) in enumerate(zip(views, angles)):
         im = Image.fromarray(v, "RGBA")
-        for row, (scale, label) in enumerate(((SUPER, "2x"), (1, "1x"))):
+        for row in (0, 1):
             tile = Image.new("RGBA", im.size, bg + (255,)); tile.alpha_composite(im)
             t = tile.convert("RGB")
             if row == 1: t = t.resize((lw, lh), Image.BOX)
@@ -142,8 +187,9 @@ def sheet(views, angles, size, path, bg=(6, 8, 20)):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in SPRITES:
+        if ONLY and name != ONLY: continue
         data, views, angles, size = build(name)
         with open(os.path.join(OUT, name + ".spr"), "wb") as f: f.write(data)
         print("%s.spr : %d vues (%d a %d deg, pas %d), %d octets" % (name, len(views), angles[0], angles[-1], STEP, len(data)))
         for a in sys.argv[1:]:
-            if a.startswith("--sheet="): sheet(views, angles, size, a[8:])
+            if a.startswith("--sheet="): sheet(views, angles, size, a[8:].replace(".png", "_" + name + ".png"))

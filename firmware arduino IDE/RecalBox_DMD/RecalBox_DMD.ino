@@ -14211,8 +14211,8 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   for (int i = 0; i < NW; i++) { h[i] = hm; r[i] = 0; rv[i] = 0; sf[i] = hm; }
   for (int i = 0; i < NW - 1; i++) q[i] = 0;
   for (int i = 0; i < ND; i++) dal[i] = false;
-  // v418 -- OBJET FLOTTANT (etape 1 : le canard, dans la cire fondue seulement). Table liquide -> sprite (nullptr = aucun) ; le sprite est charge ici, une seule fois.
-  static const char *const LQ_OBJ[6] = {nullptr, nullptr, nullptr, nullptr, "duck", nullptr};
+  // v418 -- OBJET FLOTTANT (canard dans la cire fondue, Benchy dans le sirop ; les autres liquides : etapes suivantes). Table liquide -> sprite (nullptr = aucun) ; le sprite est charge ici, une seule fois.
+  static const char *const LQ_OBJ[6] = {nullptr, nullptr, "benchy", nullptr, "duck", nullptr};   // eau teintee, huile, SIROP = Benchy, miel, CIRE FONDUE = canard, mercure (les autres : aux etapes suivantes)
   LqSpr spr; LqSprFree sprFree = { &spr };
   if (decoLiqObj && LQ_OBJ[ti]) {
     if (lqLoadSpr(LQ_OBJ[ti], spr)) Serial.println(String("[DECO] liquide : objet ") + LQ_OBJ[ti] + " charge (" + String(spr.lw) + "x" + String(spr.lh) + " px, " + String((unsigned)spr.sw * spr.sh * 4) + " o, heap=" + String(ESP.getFreeHeap()) + ")");
