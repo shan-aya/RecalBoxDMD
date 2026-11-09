@@ -1,3 +1,4 @@
+// v418 - 2026-11-09 - safe-modify - OBJETS FLOTTANTS DU WIDGET LIQUIDE, ETAPE 1 (branche dev/liquid-floaters, base master = publication 4.16) : un objet flotte sur le liquide (simule en Python puis valide : F:\RETROBOXLED_sim_flottants). Sprite .spr sur la SD (/widgets/liquid/<nom>.spr, tools/gen_liquid_sprites.py), charge une fois au lancement, jamais dans la boucle ; derive avec l'ecoulement, hauteur et inclinaison de la surface, rebond aux parois, fusion par pixel (la part immergee reste visible a 25 %). ETAPE 1 = le canard, dans la cire fondue seulement ; sans sprite sur la SD le widget reste comme avant. Reglages : DECO_LIQ_OBJ=0/1 (defaut 1), DECO_LIQ_FORCE=0..5 (essais : force le type de liquide). FW_VERSION_NUM 416 -> 418 (417 = dev/widget-polish).
 // v416 - 2026-11-08 - safe-modify - FUSION DE TEST (branche dev/assets-scores) : dev/assets-sd (v404-v405 : fonds d'image + pages web sur la SD, firmware 4.05) + dev/sports-widget (v404-v414 : widget Scores, horloges allegees 15 -> 9 themes, ecran « pas de donnees »). Les numeros v404-v405 des deux historiques ci-dessous designent des versions DIFFERENTES (une par branche). FW_VERSION_NUM 416 (v406 de dev/assets-sd : verification SHA-256 du paquet de pages).
 // v406 - 2026-11-08 - safe-modify - PAQUET DE PAGES : VERIFICATION SHA-256 AU DEMARRAGE (demande utilisateur apres « ces fichiers sont-ils proteges sur la SD ? » : la taille seule ne detecte pas une alteration de meme taille) : gen_web_config_gz.py emet WEB_PACK_SHA256 ; webPackOk(true) relit le paquet (~170 Ko, ~0,3 s) au demarrage et compare ; different -> retelechargement (meme session silencieuse, 2 essais/jour) ; le telechargement refuse un paquet publie dont le sha256 differe de celui du firmware (evite une boucle). Le service des pages ne verifie toujours que la taille. FW_VERSION_NUM 405 -> 406.
 // v405 - 2026-11-08 - safe-modify - FLASH LIBEREE, ETAPE 2 (branche dev/assets-sd) : les PAGES DE L'INTERFACE WEB (~160 Ko gzip : menu, playlist, basic, media, deco, reglages, horloge, diag, reseau, bouton, luminosite, evenements, citations, lieu, couleurs + cfg.js) ne sont plus embarquees ; tools/gen_web_config_gz.py les concatene (gzip) dans UN paquet `pack_<hash>.bin` (hash = contenu) servi depuis la SD (/web/) par sendWebPackEntry() (blocs de 1 Ko, memes garde-fous que sendGzipAsset) ; le firmware ne garde que la page du mode AP, cfg.css et l'annuaire (nom, decalage, longueur). Paquet absent -> telecharge dans le mode silencieux de la v404 depuis widget_assets/web/<hash>/ (index.json = taille + sha256) puis anciens paquets supprimes ; en attendant, page de secours (/webpack-retry relance). Le hash etant celui du contenu, un firmware ne sert jamais les pages d'une autre version. FW_VERSION_NUM 404 -> 405.
@@ -4244,6 +4245,7 @@ PlaylistGenStatus g_plGenStatus;
 
 #include "playlist_seasons.h"   // v401 -- playlists saisonnieres (regles /playlists/seasons.ini) ; utilise boot_seasons.h ci-dessous
 #include "boot_seasons.h"   // v367 -- animations de demarrage saisonnieres : table des fetes + dates (avant web_config.h : routes /boot-season et /boot-anim?s=)
+#include "liquid_floaters.h"   // v418 -- objets flottants du widget Liquide : chargeur de sprites .spr (SD) + echantillonneur
 #include "web_config.h"
 
 // --------------------------------------------------
@@ -5457,6 +5459,8 @@ static void rbwParse(const String &arg)
     Serial.println("[RBW] sante : " + String(g_rbw.hs) + " temp=" + String(g_rbw.temp) + " mem=" + String(g_rbw.mem) + " disk=" + String(g_rbw.disk));
   }
 }
+int decoLiqObj = 1;     // v418 -- widget Liquide : 1 = avec objet flottant (defaut), 0 = sans objet (config.ini DECO_LIQ_OBJ)
+int decoLiqForce = -1;  // v418 -- essais : -1 = type de liquide tire au hasard, 0..5 = type force (config.ini DECO_LIQ_FORCE)
 int32_t decoAmbCol[9][2] = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};   // v311 -- couleurs d'ambiance par style (0xRRGGBB, -1 = automatique) : 1 plasma, 2 pluie, 3 etoiles, 4 vie, 5 liquide, 7 sable 2 (2 couleurs), 8 lava lamp (huile, cire)
 String  playlistLast = "";      // v352 -- derniere playlist selectionnee, memorisee quand le fond passe a « widgets seuls » (config.ini : playlist_last)
 bool    g_seenBg = false;         // v352 -- cle WIDGET_BG / DECO_BG presente dans config.ini (sinon : 1er demarrage -> valeurs par defaut)
@@ -12096,7 +12100,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 416
+#define FW_VERSION_NUM 418
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -13240,6 +13244,8 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   if(s>0&&s<=0x1FF)clockThemeMask=s;}   // masque nul / hors plage : on garde « tous »
         // v268 -- decor : options de sequence
         else if(line.startsWith("DECO_AMBC_") && line.length() > 12 && line[11] == '_'){ const int n = line[10] - '0'; String v = line.substring(line.indexOf('=') + 1); v.trim(); if (n >= 1 && n <= 8) decoAmbCol[n][(line[12] == 'b') ? 1 : 0] = hexColor(v); }   // v311
+        else if(line.startsWith("DECO_LIQ_OBJ=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoLiqObj = (v == "0") ? 0 : 1; }   // v418
+        else if(line.startsWith("DECO_LIQ_FORCE=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); const int n = v.toInt(); decoLiqForce = (v.length() && n >= 0 && n <= 5) ? n : -1; }   // v418 : essais
         else if(line.startsWith("DECO_LAVA_OIL=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoAmbCol[8][0]=hexColor(v); }   // v300
         else if(line.startsWith("DECO_LAVA_WAX=")){ String v=line.substring(line.indexOf('=')+1); v.trim(); decoAmbCol[8][1]=hexColor(v); }
         else if(line.startsWith("DECO_BG=")){ decoWidgetsOnly = (line.substring(line.indexOf('=')+1).toInt() == 1); g_seenBg = true; }   // v299
@@ -14185,7 +14191,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   float (&h)[NW] = lb->h; float (&hn)[NW] = lb->hn; float (&q)[NW - 1] = lb->q; float (&r)[NW] = lb->r; float (&rv)[NW] = lb->rv; float (&sf)[NW] = lb->sf;
   float (&dpx)[ND] = lb->dpx; float (&dpy)[ND] = lb->dpy; float (&dvx)[ND] = lb->dvx; float (&dvy)[ND] = lb->dvy; bool (&dal)[ND] = lb->dal;
   static int s_lastLq = -1;
-  int ti; do { ti = (int)random(0, 6); } while (ti == s_lastLq); s_lastLq = ti;
+  int ti; if (decoLiqForce >= 0 && decoLiqForce < 6) ti = decoLiqForce; else { do { ti = (int)random(0, 6); } while (ti == s_lastLq); } s_lastLq = ti;   // v418 : DECO_LIQ_FORCE = type force (essais)
   const LiquidType &L = LQT[ti];
   const float jit = random(85, 120) / 100.0f;
   const float hm = (float)random(L.dMin, L.dMax + 1);
@@ -14201,6 +14207,16 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   for (int i = 0; i < NW; i++) { h[i] = hm; r[i] = 0; rv[i] = 0; sf[i] = hm; }
   for (int i = 0; i < NW - 1; i++) q[i] = 0;
   for (int i = 0; i < ND; i++) dal[i] = false;
+  // v418 -- OBJET FLOTTANT (etape 1 : le canard, dans la cire fondue seulement). Table liquide -> sprite (nullptr = aucun) ; le sprite est charge ici, une seule fois.
+  static const char *const LQ_OBJ[6] = {nullptr, nullptr, nullptr, nullptr, "duck", nullptr};
+  LqSpr spr; LqSprFree sprFree = { &spr };
+  if (decoLiqObj && LQ_OBJ[ti]) {
+    if (lqLoadSpr(LQ_OBJ[ti], spr)) Serial.println(String("[DECO] liquide : objet ") + LQ_OBJ[ti] + " charge (" + String(spr.lw) + "x" + String(spr.lh) + " px, " + String((unsigned)spr.sw * spr.sh * 4) + " o, heap=" + String(ESP.getFreeHeap()) + ")");
+    else Serial.println(String("[DECO] liquide : objet ") + LQ_OBJ[ti] + " absent de la SD (/widgets/liquid/) : widget sans objet");
+  }
+  float oU = (float)random(30, 95), oVel = 0.0f, oAng = 0.0f; int oFace = 1;   // position dans le repere du bac, vitesse, inclinaison a l'ecran, sens du regard
+  float ocx = 0.0f, ocy = 0.0f, sca = 1.0f, ssa = 0.0f; int sbx0 = 0, sbx1 = -1, sby0 = 0, sby1 = -1;   // centre a l'ecran, cos / sin de l'inclinaison, rectangle englobant
+  const float sS = spr.px ? (float)spr.sw / spr.lw : 1.0f, subF = spr.sub / 100.0f, draftF = spr.draft / 100.0f, spx0 = spr.sw * 0.5f, spy0 = spr.sh * 0.5f;
   display->clearScreen();
   const float wR = 95, wG = 105, wB = 130, hR = 160, hG = 170, hB = 200;   // bac : couleur de base et liseré clair cote interieur
   const uint16_t triC = display->color565(70, 55, 40);
@@ -14290,6 +14306,30 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         else { wetH[sd] -= 0.004f + 0.05f * (1.0f - adh); if (wetH[sd] < lv[sd]) wetH[sd] = lv[sd]; }
       }
     }
+    // v418 -- OBJET FLOTTANT : il suit l'ecoulement (derive), flotte a la hauteur moyenne de la surface sous lui, s'incline avec la pente de la surface A L'ECRAN et rebondit sur les parois
+    // (memes lois que la simulation Python validee ; cout : une dizaine de flottants par image, rien hors du rectangle englobant)
+    if (spr.px) {
+      const int oi = (int)oU < 0 ? 0 : ((int)oU > NW - 2 ? NW - 2 : (int)oU);
+      const float slope = (sf[oi + 2 > NW - 1 ? NW - 1 : oi + 2] - sf[oi - 2 < 0 ? 0 : oi - 2]) * 0.25f;
+      oVel += 0.12f * (q[oi] / fmaxf(h[oi], 1.0f) - oVel) - 0.08f * g * slope;
+      oVel *= 0.995f; oU += oVel;
+      const float orad = spr.lw * 0.5f + 1.0f;
+      if (oU < orad + 2.0f) { oU = orad + 2.0f; oVel = fabsf(oVel) * 0.4f; }
+      if (oU > NW - orad - 2.0f) { oU = NW - orad - 2.0f; oVel = -fabsf(oVel) * 0.4f; }
+      if (fabsf(oVel) > 0.08f) oFace = oVel > 0.0f ? 1 : -1;
+      int ia = (int)(oU - spr.lw * 0.35f), ib = (int)(oU + spr.lw * 0.35f); if (ia < 0) ia = 0; if (ib > NW - 1) ib = NW - 1;
+      float su = 0.0f; for (int k = ia; k <= ib; k++) su += sf[k]; su /= (float)(ib - ia + 1);
+      auto fwd = [&](float uu, float vv, float &ex, float &ey) { const float u0 = uu - NW * 0.5f; ex = PX + u0 * cs + vv * sn; ey = PY - (-u0 * sn + vv * cs); };   // repere du bac -> ecran
+      const int ua = (int)oU - 3 < 0 ? 0 : (int)oU - 3, ub = (int)oU + 3 > NW - 1 ? NW - 1 : (int)oU + 3;
+      float ax, ay, bx, by, cx, cy; fwd((float)ua, sf[ua], ax, ay); fwd((float)ub, sf[ub], bx, by);
+      float tgtA = atan2f(by - ay, bx - ax); if (tgtA > 0.55f) tgtA = 0.55f; else if (tgtA < -0.55f) tgtA = -0.55f;
+      oAng += 0.25f * (tgtA - oAng);
+      fwd(oU, su, cx, cy);
+      const float off = (0.5f - draftF) * spr.lh;   // le centre du sprite est au-dessus de la ligne d'eau de (0,5 - immersion) x hauteur, le long de la normale
+      ocx = cx + sinf(oAng) * off; ocy = cy - cosf(oAng) * off; sca = cosf(oAng); ssa = sinf(oAng);
+      const float R = 0.5f * sqrtf((float)(spr.lw * spr.lw + spr.lh * spr.lh)) + 1.5f;
+      sbx0 = (int)floorf(ocx - R); sbx1 = (int)ceilf(ocx + R); sby0 = (int)floorf(ocy - R); sby1 = (int)ceilf(ocy + R);
+    }
     // dessin complet : chaque pixel de l'ecran est converti dans le repere du bac (rotation inverse autour du pivot)
     for (int y = 0; y < H; y++) {
       const float dy = PY - (y + 0.5f);
@@ -14303,7 +14343,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         float cout = (fu + WT) < (NW + WT - fu) ? (fu + WT) : (NW + WT - fu); if (v + FL < cout) cout = v + FL; if (WH - v < cout) cout = WH - v;
         const float covIn = cin <= -0.5f ? 0.0f : (cin >= 0.5f ? 1.0f : cin + 0.5f);
         const float covOut = cout <= -0.5f ? 0.0f : (cout >= 0.5f ? 1.0f : cout + 0.5f);
-        float rr = 0, gg = 0, bb = 0;
+        float rr = 0, gg = 0, bb = 0, lcov = 0.0f;   // v418 : lcov = couverture du pixel par le liquide (0..1), pour la part immergee de l'objet
         if (covIn > 0.0f) {
           float fi = fu - 0.5f; if (fi < 0) fi = 0; if (fi > NW - 1.001f) fi = NW - 1.001f;
           const int i0 = (int)fi; const float tt = fi - i0, hs = sf[i0] + (sf[i0 + 1] - sf[i0]) * tt;
@@ -14314,7 +14354,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
             const float k = 1.0f - 0.35f * dep;
             rr = oc[0] * k; gg = oc[1] * k; bb = oc[2] * k;
             if (d < 1.0f) { rr = rr * 0.55f + 255 * 0.45f; gg = gg * 0.55f + 255 * 0.45f; bb = bb * 0.55f + 255 * 0.45f; }
-            rr *= cov; gg *= cov; bb *= cov;
+            rr *= cov; gg *= cov; bb *= cov; lcov = cov * covIn;
           }
           rr *= covIn; gg *= covIn; bb *= covIn;
         }
@@ -14327,6 +14367,14 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
             if (v < wetH[sd]) { const float fa = adh * 0.75f * (1.0f - 0.5f * v / (wetH[sd] + 0.001f)); wr += (oc[0] - wr) * fa; wg += (oc[1] - wg) * fa; wb += (oc[2] - wb) * fa; }
           }
           rr += wr * wc; gg += wg * wc; bb += wb * wc;
+        }
+        if (spr.px && x >= sbx0 && x <= sbx1 && y >= sby0 && y <= sby1) {   // v418 : objet flottant, fondu sur le pixel (la part sous la surface n'est visible qu'a "sub" %)
+          const float ox = (x + 0.5f) - ocx, oy = (y + 0.5f) - ocy;
+          float t4[4]; lqSample(spr, spx0 + oFace * (ox * sca + oy * ssa) * sS, spy0 + (-ox * ssa + oy * sca) * sS, t4);
+          if (t4[3] > 0.5f) {
+            const float fk = 1.0f - lcov * (1.0f - subF), aa = (t4[3] / 255.0f) * fk;
+            rr = rr * (1.0f - aa) + t4[0] * fk; gg = gg * (1.0f - aa) + t4[1] * fk; bb = bb * (1.0f - aa) + t4[2] * fk;
+          }
         }
         if (rr > 255) rr = 255;
         if (gg > 255) gg = 255;
