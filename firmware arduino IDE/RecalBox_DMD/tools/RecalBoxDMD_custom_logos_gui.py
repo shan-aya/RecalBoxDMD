@@ -27,7 +27,7 @@ T = {
         "col_name": "Jeu", "col_state": "État",
         "st_ok": "OK", "st_anim": "animé", "st_card": "Carte texte", "st_avail": "logo dispo", "st_missing": "sans visuel", "st_dark": "NOIR ⚠", "st_custom": "perso",
         "cur": "Sur la SD", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
-        "pick": "Choisir une image…", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Retirer la perso", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "info_anim": "animation : {n} images, {s} s", "ask_anim": "Ce fichier contient une animation de {n} images.\n\nOui = garder l'animation (écrite en .raw565pack + .meta)\nNon = utiliser seulement la 1re image", "too_many": "Animation refusée : {err}", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
+        "pick": "Choisir un remplaçant…", "orig_tab": "Original", "orig_same": "Original : identique à l'existant (jamais personnalisé).", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Réinitialiser à l'original", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "info_anim": "animation : {n} images, {s} s", "ask_anim": "Ce fichier contient une animation de {n} images.\n\nOui = garder l'animation (écrite en .raw565pack + .meta)\nNon = utiliser seulement la 1re image", "too_many": "Animation refusée : {err}", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
         "all_sys": "Tous les systèmes", "source_snap": "{n} jeux · liste du Mode 1 du {date}", "source_all": "{n} jeux · {s} systèmes",
         "snap_extra": "⚠ {n} hors liste (SD)", "av_bar": "Comparaison avec la Recalbox : {n} jeu(x) affiché(s) en carte texte ou sans visuel sur la SD ont maintenant un logo sur la Recalbox.", "av_btn": "Voir les nouveaux logos…", "av_head": "NOUVEAUX LOGOS SUR LA RECALBOX", "av_hint": "cochez ceux à utiliser ; rien n'est modifié avant « Appliquer »", "av_all": "Tout cocher", "av_none": "Tout décocher", "av_sys": "Système :", "av_every": "Tous ({n} systèmes)", "av_col_game": "Jeu", "av_col_cur": "Sur la SD (actuel)", "av_col_new": "Sur la Recalbox (proposé)", "av_cur_card": "carte texte", "av_cur_none": "sans visuel", "av_apply": "Appliquer les {n} cochés", "av_count": "{n} coché(s) sur {t} — l'original de chaque jeu est conservé (Réinitialiser possible)", "av_close": "Fermer", "av_done": "{n} logo(s) de la Recalbox appliqué(s) ({e} erreur(s)).", "av_title": "Nouveaux logos sur la Recalbox", "av_note": "Seuls les jeux déjà présents sur la SD sont proposés.", "snap_cmp": "Bibliothèque Recalbox : {new} jeu(x) de plus et {gone} de moins depuis le scrape de la SD", "snap_cmp_ok": "Bibliothèque Recalbox = scrape de la SD", "cap": "{shown} premiers affichés sur {total} : filtrez pour affiner.", "snap_done": "Liste de référence créée pour {n} système(s).",
@@ -71,7 +71,7 @@ T = {
         "col_name": "Game", "col_state": "Status",
         "st_ok": "OK", "st_anim": "animated", "st_card": "Text card", "st_avail": "logo avail.", "st_missing": "no image", "st_dark": "BLACK ⚠", "st_custom": "custom",
         "cur": "On the SD", "repl": "Replacement", "none": "—", "led": "LED brightness",
-        "pick": "Choose an image…", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Remove custom", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "info_anim": "animation: {n} frames, {s} s", "ask_anim": "This file contains an animation of {n} frames.\n\nYes = keep the animation (written as .raw565pack + .meta)\nNo = use only the first frame", "too_many": "Animation refused: {err}", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
+        "pick": "Choose a replacement…", "orig_tab": "Original", "orig_same": "Original: same as the existing one (never customized).", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Reset to original", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "info_anim": "animation: {n} frames, {s} s", "ask_anim": "This file contains an animation of {n} frames.\n\nYes = keep the animation (written as .raw565pack + .meta)\nNo = use only the first frame", "too_many": "Animation refused: {err}", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
         "all_sys": "All systems", "source_snap": "{n} games · list from the Mode 1 of {date}", "source_all": "{n} games · {s} systems",
         "snap_extra": "⚠ {n} not listed (SD)", "av_bar": "Comparison with the Recalbox: {n} game(s) shown as a text card or with no image on the SD now have a logo on the Recalbox.", "av_btn": "See the new logos…", "av_head": "NEW LOGOS ON THE RECALBOX", "av_hint": "tick the ones to use; nothing changes before « Apply »", "av_all": "Tick all", "av_none": "Untick all", "av_sys": "System:", "av_every": "All ({n} systems)", "av_col_game": "Game", "av_col_cur": "On the SD (current)", "av_col_new": "On the Recalbox (proposed)", "av_cur_card": "text card", "av_cur_none": "no image", "av_apply": "Apply the {n} ticked", "av_count": "{n} ticked out of {t} — each game's original is kept (Reset possible)", "av_close": "Close", "av_done": "{n} Recalbox logo(s) applied ({e} error(s)).", "av_title": "New logos on the Recalbox", "av_note": "Only games already on the SD are offered.", "snap_cmp": "Recalbox library: {new} more and {gone} fewer games than the SD scrape", "snap_cmp_ok": "Recalbox library = SD scrape", "cap": "First {shown} of {total} shown: filter to narrow.", "snap_done": "Reference list created for {n} system(s).",
@@ -115,7 +115,7 @@ T = {
         "col_name": "Juego", "col_state": "Estado",
         "st_ok": "OK", "st_anim": "animado", "st_card": "Tarjeta texto", "st_avail": "logo disp.", "st_missing": "sin imagen", "st_dark": "NEGRO ⚠", "st_custom": "perso",
         "cur": "En la SD", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
-        "pick": "Elegir una imagen…", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Quitar perso", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "info_anim": "animación: {n} imágenes, {s} s", "ask_anim": "Este archivo contiene una animación de {n} imágenes.\n\nSí = conservar la animación (escrita en .raw565pack + .meta)\nNo = usar solo la 1.ª imagen", "too_many": "Animación rechazada: {err}", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
+        "pick": "Elegir un sustituto…", "orig_tab": "Original", "orig_same": "Original: igual al existente (nunca personalizado).", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Restablecer el original", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "info_anim": "animación: {n} imágenes, {s} s", "ask_anim": "Este archivo contiene una animación de {n} imágenes.\n\nSí = conservar la animación (escrita en .raw565pack + .meta)\nNo = usar solo la 1.ª imagen", "too_many": "Animación rechazada: {err}", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
         "all_sys": "Todos los sistemas", "source_snap": "{n} juegos · lista del Modo 1 del {date}", "source_all": "{n} juegos · {s} sistemas",
         "snap_extra": "⚠ {n} fuera de lista (SD)", "av_bar": "Comparación con la Recalbox: {n} juego(s) mostrado(s) como tarjeta de texto o sin imagen en la SD ahora tienen un logo en la Recalbox.", "av_btn": "Ver los nuevos logos…", "av_head": "NUEVOS LOGOS EN LA RECALBOX", "av_hint": "marque los que desea usar; nada cambia antes de « Aplicar »", "av_all": "Marcar todo", "av_none": "Desmarcar todo", "av_sys": "Sistema:", "av_every": "Todos ({n} sistemas)", "av_col_game": "Juego", "av_col_cur": "En la SD (actual)", "av_col_new": "En la Recalbox (propuesto)", "av_cur_card": "tarjeta de texto", "av_cur_none": "sin imagen", "av_apply": "Aplicar los {n} marcados", "av_count": "{n} marcado(s) de {t} — se conserva el original de cada juego (Reiniciar posible)", "av_close": "Cerrar", "av_done": "{n} logo(s) de la Recalbox aplicado(s) ({e} error(es)).", "av_title": "Nuevos logos en la Recalbox", "av_note": "Solo se ofrecen los juegos que ya están en la SD.", "snap_cmp": "Biblioteca Recalbox: {new} juego(s) más y {gone} menos que el scrape de la SD", "snap_cmp_ok": "Biblioteca Recalbox = scrape de la SD", "cap": "Primeros {shown} de {total}: filtre para acotar.", "snap_done": "Lista de referencia creada para {n} sistema(s).",
@@ -377,6 +377,9 @@ class CustomLogosTab(_Base):
         for cat, col in STATE_COLORS.items():
             self.tree.tag_configure(cat, foreground=col)
         self.tree.bind("<<TreeviewSelect>>", lambda e: self._on_select())
+        self._hover_iid, self._hover_job = None, None
+        self.tree.bind("<Motion>", self._on_hover)         # l'apercu se remplit au SURVOL de la liste, sans attendre la selection
+        self.tree.bind("<Leave>", self._on_hover_leave)
         self.source_lbl = tk.Label(p, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w")
 
         right = tk.Frame(body, bg=self.bg)
@@ -388,15 +391,22 @@ class CustomLogosTab(_Base):
         self.key_lbl = tk.Label(trow, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="e")
         self.key_lbl.pack(side="right")
         self.canvases = {}
-        for name, key in (("cur", "cur"), ("repl", "repl")):
-            lb = self._label(right, key, font=("TkDefaultFont", 8, "bold"))
-            lb.pack(anchor="w", pady=(4, 0))
-            if name == "cur":
-                self._cur_lbl = lb
-            cv = tk.Canvas(right, width=384, height=96, bg="black", highlightthickness=1, highlightbackground="#888888")
+        lb = self._label(right, "cur", font=("TkDefaultFont", 8, "bold"))      # l'EXISTANT (SD / Pi) : toujours visible, jamais confondu avec le remplacant
+        lb.pack(anchor="w", pady=(4, 0))
+        self._cur_lbl = lb
+        cv = tk.Canvas(right, width=384, height=96, bg="black", highlightthickness=1, highlightbackground="#888888")
+        cv._no_bg_slice = True
+        cv.pack(anchor="w")
+        self.canvases["cur"] = cv
+        self.nb = ttk.Notebook(right)           # Remplacant | Original : l'original est montre pour reinitialiser en connaissance de cause
+        self.nb.pack(anchor="w", pady=(4, 0))
+        for name, key in (("repl", "repl"), ("orig", "orig_tab")):
+            fr = tk.Frame(self.nb, bg=self.bg)
+            cv = tk.Canvas(fr, width=384, height=96, bg="black", highlightthickness=1, highlightbackground="#888888")
             cv._no_bg_slice = True
-            cv.pack(anchor="w")
+            cv.pack(padx=2, pady=2)
             self.canvases[name] = cv
+            self.nb.add(fr, text=self.t(key))
         try:
             bright = max(0.0, min(1.0, float(_pref_get("custom_led_brightness", "0.5"))))
         except ValueError:
@@ -454,6 +464,8 @@ class CustomLogosTab(_Base):
                 pass
         self.tree.heading("name", text=self.t("col_name"))
         self.tree.heading("state", text=self.t("col_state"))
+        self.nb.tab(0, text=self.t("repl"))
+        self.nb.tab(1, text=self.t("orig_tab"))
         self.system_combo["values"] = [self.t("all_sys")] + self.systems
         if self.system == ALL:
             self.system_var.set(self.t("all_sys"))
@@ -863,7 +875,13 @@ class CustomLogosTab(_Base):
 
     def _on_select(self):
         self.pending = None
-        self._show_row(self._selected())
+        r = self._selected()
+        if r and r["state"] == "avail" and r.get("rb_logo") and self.sd_root and self.store_ok and not r.get("off_sd"):
+            try:      # la Recalbox a un logo pour ce jeu : le remplacant est deja pret, il ne reste qu'a valider
+                self.pending = cl.make_best_item(r["system"], r["rom"], r["rb_logo"], name=r["name"], mode="pixel", bg=(0, 0, 0), stem=r["stem"])
+            except Exception:   # noqa: BLE001
+                self.pending = None
+        self._show_row(r)
 
     def _show_row(self, row):
         self.row = row
@@ -946,11 +964,30 @@ class CustomLogosTab(_Base):
                     self.picker = None
         self._bright_job = self.parent.after(90, go)
 
-    def _redraw(self):
-        self._draw("cur", self._current_image())
-        repl, pend = self._replacement_image()
+    def _original_image(self, r):
+        """(image, personnalise) : l'image d'avant toute personnalisation (celle que « Réinitialiser » rendrait) ; sans personnalisation, l'existant lui-meme."""
+        it = cl.find_item(self.store, r["key"]) if r else None
+        if it and it.get("orig_b64"):
+            return cl.png_b64_to_image(it["orig_b64"]), True
+        return (cl.read_logo_image(r["path"]) if r and r.get("path") else None), False
+
+    def _redraw(self, row=None, hover=False):
+        """Redessine les trois apercus (Existant, Remplacant, Original). hover : ligne SURVOLEE (ni selectionnee ni en attente : rien d'en attente n'est montre)."""
+        r = row if row is not None else getattr(self, "row", None)
+        pend = None if hover else self.pending
+        self._draw("cur", cl.read_logo_image(r["path"]) if r and r.get("path") else None)
+        it = cl.find_item(self.store, r["key"]) if r else None
+        if pend:
+            repl = pend[2]
+        elif it:
+            repl = cl.png_b64_to_image(it["png_b64"])
+        elif hover and r and r.get("rb_logo"):
+            repl = cl.preview_logo(r["rb_logo"])        # « Logo dispo » : le logo de la Recalbox, montre des le survol
+        else:
+            repl = None
         self._draw("repl", repl)
-        r = getattr(self, "row", None)
+        orig, customised = self._original_image(r)
+        self._draw("orig", orig)
         text = ""
         if pend:
             item, rep, _img = pend
@@ -958,15 +995,43 @@ class CustomLogosTab(_Base):
             if cl.is_anim(item):
                 text += " · " + self.t("info_anim", n=len(item["delays"]), s=f"{sum(item['delays']) / 1000:.1f}")
             text += "".join("\n" + self.t("w_" + w) for w in rep["warnings"] if w != "transparent" or True)
-        elif r:
-            it = cl.find_item(self.store, r["key"])
-            if it:
-                text = self.t("info_item", mode=it["mode"], bg=it["bg"], src=it.get("src", "?"))
-                if cl.is_anim(it):
-                    text += " · " + self.t("info_anim", n=len(it["delays"]), s=f"{sum(it['delays']) / 1000:.1f}")
+        elif it:
+            text = self.t("info_item", mode=it["mode"], bg=it["bg"], src=it.get("src", "?"))
+            if cl.is_anim(it):
+                text += " · " + self.t("info_anim", n=len(it["delays"]), s=f"{sum(it['delays']) / 1000:.1f}")
+        if r and not customised:
+            text = (text + "\n" if text else "") + self.t("orig_same")
         self.info_lbl.config(text=text)
-        self._anim_start(pend[0] if pend else (cl.find_item(self.store, r["key"]) if r else None))
+        self._anim_start(pend[0] if pend else it)
 
+    def _on_hover(self, e):
+        """Survol de la liste : apercu de la ligne sous le curseur (debounce 40 ms) ; hors ligne ou sur la selection : retour a la selection."""
+        iid = self.tree.identify_row(e.y)
+        if iid == self._hover_iid:
+            return
+        self._hover_iid = iid
+        if self._hover_job:
+            self.parent.after_cancel(self._hover_job)
+        self._hover_job = self.parent.after(40, self._apply_hover)
+
+    def _on_hover_leave(self, _e):
+        self._hover_iid = None
+        if self._hover_job:
+            self.parent.after_cancel(self._hover_job)
+        self._hover_job = self.parent.after(40, self._apply_hover)
+
+    def _apply_hover(self):
+        self._hover_job = None
+        r = self.by_iid.get(self._hover_iid) if self._hover_iid else None
+        sel = getattr(self, "row", None)
+        if r is None or (sel is not None and r["key"] == sel["key"]):
+            self.title_lbl.config(text=sel["name"] if sel else "")
+            self.key_lbl.config(text=sel["key"] if sel else "")
+            self._redraw()
+        else:
+            self.title_lbl.config(text=r["name"])
+            self.key_lbl.config(text=r["key"])
+            self._redraw(row=r, hover=True)
     def _update_buttons(self):
         r = getattr(self, "row", None)
         has = r is not None and self.sd_root is not None and self.store_ok and not r.get("off_sd")
