@@ -12130,6 +12130,11 @@ uint8_t  g_bootAnimDlMask = 0;
 static const char *const kWidgetBgFiles[] = {"biscuit-chinois.raw565", "blagues.col", "blagues.raw565", "citations-celebres.col", "citations-celebres.raw565", "devinettes.col", "devinettes.raw565", "quiz-retrogaming.raw565", "quiz.raw565", "rb-challenge.raw565", "rb-health.raw565", "rb-rewards.raw565"};
 #define WIDGET_BG_COUNT ((unsigned)(sizeof(kWidgetBgFiles) / sizeof(kWidgetBgFiles[0])))
 uint16_t g_widgetBgDlMask = 0;
+// v418 -- SPRITES des objets flottants du widget Liquide (/widgets/liquid/<nom>.spr) : meme mecanisme que les fonds (telecharges en silence si absents, jamais ecrases, sha256 + taille verifies) ; manifeste : wspr_<fichier>_size /
+// _sha256, source : widget_assets/liq/ du depot (tools/gen_widget_assets_manifest.py). Liste FIXE (l'ordre = les bits de g_liqSprDlMask), egale a sd_card/widgets/liquid/ (verifiee par le generateur). Un sprite MODIFIE doit changer de NOM.
+static const char *const kLiquidSprFiles[] = {"beach.spr", "benchy.spr", "duck.spr", "poke.spr", "shark.spr"};
+#define LIQ_SPR_COUNT ((unsigned)(sizeof(kLiquidSprFiles) / sizeof(kLiquidSprFiles[0])))
+uint8_t g_liqSprDlMask = 0;
 bool     g_webPackDl = false;   // v405 -- paquet de pages web (/web/pack_<hash>.bin) absent de la SD : a telecharger dans la meme session (voir otaInstallBootAnim)
 uint32_t g_lastDateYmd = 0;
 #include "ota_update.h"   // v244 -- mise a jour OTA depuis GitHub (apres FW_VERSION_NUM, utilise par runOtaUpdate())
@@ -13375,6 +13380,9 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
 #ifdef WBG_TEST_DELETE   // idem pour le paquet de pages (v405) : supprime /web/pack_*.bin une seule fois
   if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "p.tmp")) { char pp[40]; snprintf(pp, sizeof(pp), "/web/pack_%s.bin", WEB_PACK_HASH); SD.remove(pp); File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "p.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] paquet de pages supprime"); }
 #endif
+#ifdef WBG_TEST_DELETE_LIQ   // v418 -- macro DEDIEE aux sprites (ne touche NI aux fonds NI au paquet de pages) : supprime duck.spr et poke.spr UNE SEULE FOIS pour exercer le telechargement (compilation d'ESSAI seulement, jamais publiee)
+  if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "l.tmp")) { SD.remove("/widgets/liquid/duck.spr"); SD.remove("/widgets/liquid/poke.spr"); File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "l.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] sprites duck.spr et poke.spr supprimes"); }
+#endif
 #ifdef WBG_TEST_FLIP   // compilation d'ESSAI seulement : altere UN octet du paquet de pages SANS changer sa taille, une seule fois (verification sha256 v406)
   if (!g_bootForOta && !SD.exists("/widgets/quotes/bg/_t" WBG_TEST_TAG "f.tmp")) { char pp[40]; snprintf(pp, sizeof(pp), "/web/pack_%s.bin", WEB_PACK_HASH); File pf = SD.open(pp, "r+"); if (pf) { uint8_t b = 0; pf.seek(1000); pf.read(&b, 1); b ^= 0x55; pf.seek(1000); pf.write(&b, 1); pf.close(); } File tm = SD.open("/widgets/quotes/bg/_t" WBG_TEST_TAG "f.tmp", FILE_WRITE); if (tm) { tm.print("x"); tm.close(); } g_bootAnimTry = 0; Serial.println("[TEST] un octet du paquet altere (meme taille)"); }
 #endif
@@ -13394,12 +13402,15 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
     }
     uint16_t bgMask = 0;   // v404 -- fonds d'image des widgets absents de la SD (jamais d'ecrasement d'un fichier present) : meme session de telechargement, memes 2 essais par jour
     for (unsigned bi = 0; bi < WIDGET_BG_COUNT; bi++) { char bp[72]; snprintf(bp, sizeof(bp), "/widgets/quotes/bg/%s", kWidgetBgFiles[bi]); if (!SD.exists(bp)) bgMask |= (uint16_t)(1u << bi); }
+    uint8_t liqMask = 0;   // v418 -- sprites des objets flottants absents de la SD (jamais d'ecrasement d'un fichier present) : meme session de telechargement, memes 2 essais par jour
+    for (unsigned li = 0; li < LIQ_SPR_COUNT; li++) { char lp[56]; snprintf(lp, sizeof(lp), "/widgets/liquid/%s", kLiquidSprFiles[li]); if (!SD.exists(lp)) liqMask |= (uint8_t)(1u << li); }
     const bool wpMissing = !webPackOk(true);   // v406 : taille ET sha256   // v405 -- les pages de l'interface web vivent sur la SD
-    if (dl || bgMask || wpMissing) {
+    if (dl || bgMask || wpMissing || liqMask) {
       g_webPackDl = wpMissing;
       Serial.printf("[BOOTANIM] fichiers a telecharger (masque 0x%02X, fonds 0x%03X, pages %d, date %u) (tentative %d/2)\n", (unsigned)dl, (unsigned)bgMask, (int)wpMissing, (unsigned)today, g_bootAnimTry + 1);
       writeConfigFlag("boot_anim_try", String(g_bootAnimTry + 1)); writeConfigFlag("boot_anim_tryfw", String(FW_VERSION_NUM)); if (today) writeConfigFlag("boot_anim_tryday", String(today));
-      g_bootAnimDlMask = dl; g_widgetBgDlMask = bgMask;
+      g_bootAnimDlMask = dl; g_widgetBgDlMask = bgMask; g_liqSprDlMask = liqMask;
+      Serial.printf("[BOOTANIM] sprites des objets flottants a telecharger : masque 0x%02X\n", (unsigned)liqMask);
       g_bootForOta = true; g_otaForce = 3; g_skipPlaylistForConfig = true;
     }
   }

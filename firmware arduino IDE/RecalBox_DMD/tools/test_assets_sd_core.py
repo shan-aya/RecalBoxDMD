@@ -64,6 +64,29 @@ done, skipped, failed = T.install_widget_assets(sd3, manifest=MAN, base=BASE)
 check("fichier absent du depot : echec isole, les autres copies", failed == ["widgets/quotes/bg/blagues.col"] and len(done) == 2, (done, failed))
 check("hors ligne (manifeste None, URL morte) : aucune exception", T.install_widget_assets(tmp / "sd4", manifest={}, base="file:///inexistant") == ([], [], []))
 
+# --- sprites des objets flottants (firmware >= 4.18) : widget_assets/liq/<nom>.spr -> widgets/liquid/<nom>.spr
+(gh / "liq").mkdir(exist_ok=True)
+SPR = {"duck.spr": b"LS\x03" + bytes(300), "shark.spr": b"LS\x03" + bytes(range(256)) * 3}
+for n, d in SPR.items(): (gh / "liq" / n).write_bytes(d)
+MAN5 = {"version": "4.18"}
+for n, d in SPR.items(): MAN5["wspr_%s_size" % n] = len(d); MAN5["wspr_%s_sha256" % n] = hashlib.sha256(d).hexdigest()
+plan5 = T.widget_assets_plan(MAN5)
+check("sprites : plan = 2 sprites de type liq", len(plan5) == 2 and all(p["kind"] == "liq" for p in plan5) and {p["rel"] for p in plan5} == {"widgets/liquid/duck.spr", "widgets/liquid/shark.spr"}, plan5)
+bad5 = dict(MAN5); bad5["wspr_../evil.spr_size"] = 5; bad5["wspr_../evil.spr_sha256"] = "0" * 64; bad5["wspr_x.exe_size"] = 30; bad5["wspr_x.exe_sha256"] = "0" * 64; bad5["wspr_big.spr_size"] = 999999; bad5["wspr_big.spr_sha256"] = "0" * 64
+check("sprites : nom avec separateur, extension autre, taille hors limites ignores", len(T.widget_assets_plan(bad5)) == 2)
+sd5 = tmp / "sd5"
+done, skipped, failed = T.install_widget_assets(sd5, manifest=MAN5, base=BASE)
+check("sprites : 2 ecrits dans widgets/liquid", sorted(done) == ["widgets/liquid/duck.spr", "widgets/liquid/shark.spr"] and not skipped and not failed, (done, skipped, failed))
+check("sprites : contenu identique", all((sd5 / "widgets/liquid" / n).read_bytes() == d for n, d in SPR.items()))
+done, skipped, failed = T.install_widget_assets(sd5, manifest=MAN5, base=BASE)
+check("sprites : relance, tout ignore (meme taille)", not done and len(skipped) == 2 and not failed, (done, skipped, failed))
+(sd5 / "widgets/liquid/duck.spr").write_bytes(b"tronque")
+done, skipped, failed = T.install_widget_assets(sd5, manifest=MAN5, base=BASE)
+check("sprites : sprite tronque reecrit", done == ["widgets/liquid/duck.spr"] and (sd5 / "widgets/liquid/duck.spr").read_bytes() == SPR["duck.spr"], (done, skipped, failed))
+bad_s = dict(MAN5); bad_s["wspr_shark.spr_sha256"] = "0" * 64
+done, skipped, failed = T.install_widget_assets(tmp / "sd6", manifest=bad_s, base=BASE)
+check("sprites : sha256 faux refuse, l'autre copie", failed == ["widgets/liquid/shark.spr"] and done == ["widgets/liquid/duck.spr"], (done, failed))
+
 # --- textes
 for lang in ("fr", "en", "es"):
     T.CURRENT_LANG = lang
