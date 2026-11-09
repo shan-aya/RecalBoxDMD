@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v153
+# Version actuelle : v154
+#
+# v154 - 2026-11-09 - safe-modify - ONGLET PERSONNALISATION : apercus LED de la fenetre principale agrandis (512 x 128, echelle 4, au lieu de 384 x 96) grace a la place gagnee ; MODE 18 : les cartes texte regenerees sont marquees dans l'instantane (write_snapshot(add_cards=True), ajoutees aux marques existantes a la copie Mode 6 : merge_snapshots), l'onglet ne les prend plus pour de vrais logos. Non publie.
 #
 # v153 - 2026-11-09 - safe-modify - LOGO DU PIED DE FENETRE PLUS PETIT : son haut passe SOUS la barre de progression (il ne la chevauche plus), son bas ne bouge pas (il chevauche toujours le cadre du bas) ; taille = ce qui reste entre la barre et ce bas (environ 117 x 86 au lieu de 146 x 107), proportions de l'original conservees (largeur arrondie, ecart < 0,5 %), le cafe et le Discord se rangent contre le logo (_footer_right_offset). Boite du logo memorisee dans _footer_logo_box (remplace _footer_logo_y0) pour les onglets agrandis. Non publie.
 #
@@ -12831,6 +12833,14 @@ class RetroBoxLEDGui:
             systems_out,
             progress_cb=self._progress_cb,
         )
+        # Les cartes regenerees sont marquees dans l'instantane (custom/games.json) : sans cela l'onglet Personnalisation les prendrait pour de vrais logos. L'apport
+        # est « ajoute » aux marques existantes a la copie vers la SD (Mode 6), il ne remplace pas la liste des jeux du scrape.
+        try:
+            import custom_logos
+            n_snap = custom_logos.write_snapshot(systems_out_root, cfg.roms_root, None, log=print, add_cards=True)
+            print(f"[GUI] Cartes texte marquees pour l'onglet Personnalisation : {n_snap} système(s)")
+        except Exception as e:   # noqa: BLE001
+            print(f"⚠ [GUI] Cartes texte non marquées ({e})")
         print("[GUI] DONE mode 18 (cartes texte)")
 
     def _pipeline_mode_4(self, toolkit, cfg: GuiConfig) -> None:

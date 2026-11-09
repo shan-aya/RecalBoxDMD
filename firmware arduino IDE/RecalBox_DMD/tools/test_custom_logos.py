@@ -588,6 +588,43 @@ class CustomLogosTest(unittest.TestCase):
         rows = {r["stem"]: r for r in cl.system_rows(self.sd, "mame", snap_games, cl.new_store(), rb)}
         self.assertTrue(rows["pacman"]["rb_logo"].endswith("pacman.png") and rows["pacman"]["was_card"])
         self.assertIsNone(rows["galaga"]["rb_logo"])
+    def test_mode18_adds_card_marks_without_replacing_the_scrape(self):
+        """Mode 18 (cartes texte regenerees) : ses marques « c » S'AJOUTENT a celles d'un Mode 1 precedent, la liste des jeux et la date du scrape ne changent pas ;
+        un Mode 1 suivant, lui, remplace l'entree."""
+        import shutil
+        roms = self._roms({"mame": [("pacman.zip", "Pac-Man", False), ("galaga.zip", "Galaga", False), ("dig.zip", "Dig Dug", False)]})
+        work = self._work(["mame"])
+        cl.write_snapshot(work, roms, None, log=lambda *_: None, cards={"mame": {"pacman"}})
+        cl.merge_snapshot_to_drive(work, self.sd, log=lambda *_: None)
+        before = cl.load_snapshot(cl.snapshot_path(self.sd))["systems"]["mame"]
+        shutil.rmtree(work / "_snapshot")
+        n = cl.write_snapshot(work, roms, None, log=lambda *_: None, cards={"mame": {"galaga"}}, add_cards=True)
+        self.assertEqual(n, 1)
+        staged = cl.load_snapshot(work / "_snapshot" / "games.json")["systems"]["mame"]
+        self.assertTrue(staged.get("add_cards"), "l'apport du Mode 18 est marque")
+        self.assertTrue(cl.merge_snapshot_to_drive(work, self.sd, log=lambda *_: None))
+        after = cl.load_snapshot(cl.snapshot_path(self.sd))["systems"]["mame"]
+        cards = {g["r"]: bool(g.get("c")) for g in after["games"]}
+        self.assertEqual(cards, {"pacman.zip": True, "galaga.zip": True, "dig.zip": False}, "pacman reste une carte, galaga le devient, dig non")
+        self.assertEqual(after["date"], before["date"], "la date du scrape ne bouge pas")
+        self.assertNotIn("add_cards", after)
+        # un Mode 1 suivant remplace l'entree (les cartes regenerees sont de nouveau a zero)
+        shutil.rmtree(work / "_snapshot")
+        cl.write_snapshot(work, roms, None, log=lambda *_: None, cards={"mame": {"dig"}})
+        cl.merge_snapshot_to_drive(work, self.sd, log=lambda *_: None)
+        again = {g["r"]: bool(g.get("c")) for g in cl.load_snapshot(cl.snapshot_path(self.sd))["systems"]["mame"]["games"]}
+        self.assertEqual(again, {"pacman.zip": False, "galaga.zip": False, "dig.zip": True})
+        # Mode 18 sur un systeme que le scrape ne connait pas : l'entree est creee (sans marque d'apport)
+        shutil.rmtree(work / "_snapshot")
+        self._roms({"mame": [("pacman.zip", "Pac-Man", False)], "snes": [("zelda.sfc", "Zelda", False)]})
+        (work / "systems" / "snes" / "Z").mkdir(parents=True)
+        (work / "systems" / "snes" / "Z" / "zelda.raw565").write_bytes(b"\0" * cl.RAW_SIZE)
+        cl.write_snapshot(work, roms, None, log=lambda *_: None, cards={"snes": {"zelda"}}, add_cards=True)
+        cl.merge_snapshot_to_drive(work, self.sd, log=lambda *_: None)
+        snes = cl.load_snapshot(cl.snapshot_path(self.sd))["systems"]["snes"]
+        self.assertTrue(snes["games"][0].get("c"))
+        self.assertNotIn("add_cards", snes)
+
     def test_make_raw_item_clone_and_gifs_folder(self):
         """Remplacant deja au format de la dalle (logo d'un autre jeu de la SD, fichier du dossier gifs) : octets repris tels quels, delais du .meta."""
         import struct

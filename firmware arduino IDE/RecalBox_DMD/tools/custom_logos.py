@@ -658,6 +658,8 @@ def load_snapshot(path) -> dict:
                 continue
             out["systems"][system] = {"date": str(ent.get("date", "")), "images": int(ent.get("images", 0)),
                                       "games": [g for g in ent["games"] if isinstance(g, dict) and isinstance(g.get("r"), str)]}
+            if ent.get("add_cards"):
+                out["systems"][system]["add_cards"] = True      # apport du Mode 18 : voir merge_snapshots
     except (OSError, ValueError, AttributeError, TypeError):
         return new_snapshot()
     return out
@@ -673,8 +675,15 @@ def merge_snapshots(a: dict, b: dict) -> dict:
     out = new_snapshot()
     out["systems"] = dict(a["systems"])
     for system, ent in b["systems"].items():
-        if system not in out["systems"] or ent["date"] >= out["systems"][system]["date"]:
-            out["systems"][system] = ent
+        if ent.get("add_cards") and system in out["systems"]:
+            # apport du Mode 18 (cartes texte regenerees) : il AJOUTE ses marques « c » a l'entree existante au lieu de la remplacer (la liste des jeux et la date
+            # du scrape ne changent pas, les cartes deja marquees par un Mode 1 restent marquees)
+            old = dict(out["systems"][system])
+            carded = {g["r"] for g in ent["games"] if g.get("c")}
+            old["games"] = [dict(g, c=1) if g["r"] in carded else g for g in old["games"]]
+            out["systems"][system] = old
+        elif system not in out["systems"] or ent["date"] >= out["systems"][system]["date"]:
+            out["systems"][system] = {k: v for k, v in ent.items() if k != "add_cards"}
     return out
 
 
@@ -749,7 +758,7 @@ def convert_snapshot(sd_root, roms_map: dict, systems: list, log=print) -> list:
     return added
 
 
-def write_snapshot(work_dir, roms_root, systems=None, log=print, cards=None) -> int:
+def write_snapshot(work_dir, roms_root, systems=None, log=print, cards=None, add_cards=False) -> int:
     """Fin du Mode 1 : note, dans le dossier de travail, la liste des jeux de chaque systeme traite (gamelist.xml lu a l'instant du scrape) et le nombre
     d'images produites. systems : dossiers de ROMs traites (None = tous ceux qui ont un gamelist.xml). Renvoie le nombre de systemes notes."""
     work, roms = Path(work_dir), Path(roms_root)
@@ -763,6 +772,8 @@ def write_snapshot(work_dir, roms_root, systems=None, log=print, cards=None) -> 
         d = Path(d)
         if not _SYSTEM_RE.match(d.name) or d.name.lower() == "_defaults":
             continue
+        if add_cards and not made.get(d.name):
+            continue            # Mode 18 : seuls les systemes dont des cartes ont ete regenerees comptent
         try:
             games = games_from_gamelist(d / "gamelist.xml")
         except Exception as e:   # noqa: BLE001
@@ -770,6 +781,8 @@ def write_snapshot(work_dir, roms_root, systems=None, log=print, cards=None) -> 
             continue
         snap["systems"][d.name] = {"date": now, "images": _count_images(work / "systems" / d.name),
                                    "games": _snap_games(games, made.get(d.name))}
+        if add_cards:
+            snap["systems"][d.name]["add_cards"] = True
         made.pop(d.name, None)       # consomme : un Mode 1 suivant repart de zero
         done += 1
     if done:

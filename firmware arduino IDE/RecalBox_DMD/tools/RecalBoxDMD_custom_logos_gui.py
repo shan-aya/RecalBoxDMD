@@ -155,6 +155,8 @@ T = {
 }
 
 IMG_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff"}
+PV_SCALE = 4                         # echelle des apercus LED de la fenetre principale (onglet agrandi : 512 x 128 au lieu de 384 x 96)
+PV_W, PV_H = 128 * PV_SCALE, 32 * PV_SCALE
 AVAIL_BG, AVAIL_EDGE, AVAIL_BTN = "#EFE3F5", "#B58BC9", "#E1CFF0"      # bandeau « logos disponibles sur la Recalbox » (fixe : lisible quel que soit le theme)
 STATE_ORDER = ("avail", "card", "missing", "dark", "custom", "ok")
 STATE_COLORS = {"avail": "#7B1FA2", "card": "#B26A00", "missing": "#8A6D3B", "dark": "#C62828", "custom": "#1B7F3B", "anim": "#1F5FBF", "ok": "#000000"}
@@ -405,7 +407,7 @@ class CustomLogosTab(_Base):
 
         right = tk.Frame(body, bg=self.bg)
         right.pack(side="left", fill="y", padx=(10, 0))
-        trow = tk.Frame(right, bg=self.bg, width=386, height=22)
+        trow = tk.Frame(right, bg=self.bg, width=PV_W + 2, height=22)
         trow.pack(fill="x")
         trow.pack_propagate(False)       # taille figee : un nom long ne doit JAMAIS decaler les apercus (le titre est coupe en pixels, voir _set_title)
         self.title_lbl = tk.Label(trow, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 10, "bold"), anchor="w")
@@ -416,7 +418,7 @@ class CustomLogosTab(_Base):
         lb = self._label(right, "cur", font=("TkDefaultFont", 8, "bold"))      # l'EXISTANT (SD / Pi) : toujours visible, jamais confondu avec le remplacant
         lb.pack(anchor="w", pady=(4, 0))
         self._cur_lbl = lb
-        cv = tk.Canvas(right, width=384, height=96, bg="black", highlightthickness=1, highlightbackground="#888888")
+        cv = tk.Canvas(right, width=PV_W, height=PV_H, bg="black", highlightthickness=1, highlightbackground="#888888")
         cv._no_bg_slice = True
         cv.pack(anchor="w")
         self.canvases["cur"] = cv
@@ -424,7 +426,7 @@ class CustomLogosTab(_Base):
         self.nb.pack(anchor="w", pady=(4, 0))
         for name, key in (("repl", "repl"), ("orig", "orig_tab")):
             fr = tk.Frame(self.nb, bg=self.bg)
-            cv = tk.Canvas(fr, width=384, height=96, bg="black", highlightthickness=1, highlightbackground="#888888")
+            cv = tk.Canvas(fr, width=PV_W, height=PV_H, bg="black", highlightthickness=1, highlightbackground="#888888")
             cv._no_bg_slice = True
             cv.pack(padx=2, pady=2)
             self.canvases[name] = cv
@@ -439,7 +441,7 @@ class CustomLogosTab(_Base):
         brow.pack(fill="x")
         self._label(brow, "led", font=("TkDefaultFont", 8)).pack(side="left")
         ttk.Scale(brow, from_=0.0, to=1.0, variable=self.bright_var, orient="horizontal", length=160, command=self._on_bright).pack(side="left", padx=6)
-        self.info_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="nw", wraplength=384, height=1)
+        self.info_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="nw", wraplength=PV_W, height=1)
         self.info_lbl.pack(fill="x")
 
         foot = tk.Frame(p, bg=self.bg)
@@ -946,9 +948,9 @@ class CustomLogosTab(_Base):
         cv = self.canvases[name]
         cv.delete("all")
         if img is None:
-            cv.create_text(192, 48, text=self.t("none"), fill="#888888", font=("TkDefaultFont", 16))
+            cv.create_text(PV_W // 2, PV_H // 2, text=self.t("none"), fill="#888888", font=("TkDefaultFont", 16))
             return
-        ph = _photo(cl.led_style(img, 3, self.bright_var.get()))
+        ph = _photo(cl.led_style(img, PV_SCALE, self.bright_var.get()))
         self._photos[name] = ph
         cv.create_image(0, 0, image=ph, anchor="nw")
 
@@ -969,7 +971,7 @@ class CustomLogosTab(_Base):
                 return
             try:
                 if i not in cache:
-                    cache[i] = _photo(cl.led_style(cl.raw565_to_image(pack[i * cl.RAW_SIZE:(i + 1) * cl.RAW_SIZE]), 3, self.bright_var.get()))
+                    cache[i] = _photo(cl.led_style(cl.raw565_to_image(pack[i * cl.RAW_SIZE:(i + 1) * cl.RAW_SIZE]), PV_SCALE, self.bright_var.get()))
                 self._photos["repl"] = cache[i]
                 cv = self.canvases["repl"]
                 cv.delete("all")
@@ -999,8 +1001,8 @@ class CustomLogosTab(_Base):
 
     def _set_title(self, name="", key=""):
         """Titre et cle au-dessus des apercus, coupes EN PIXELS (ellipse) : la zone garde une taille fixe quel que soit le nom survole."""
-        self.title_lbl.config(text=_clip_px(self.title_lbl, name, 250))
-        self.key_lbl.config(text=_clip_px(self.key_lbl, key, 128))
+        self.title_lbl.config(text=_clip_px(self.title_lbl, name, PV_W - 150))
+        self.key_lbl.config(text=_clip_px(self.key_lbl, key, 140))
 
     def _original_image(self, r):
         """(image, personnalise) : l'image d'avant toute personnalisation (celle que « Réinitialiser » rendrait) ; sans personnalisation, l'existant lui-meme."""
