@@ -1180,6 +1180,63 @@ def _anim_pack(frames_rgb: list) -> bytes:
     return b"".join(rgb_to_raw565(f) for f in frames_rgb)
 
 
+def make_raw_item(system: str, rom: str, path, name: str = "", stem: str = None):
+    """Visuel DEJA au format de la dalle (.raw565 ou .raw565pack [+ .meta] : un logo d'un autre jeu de la SD, un fichier du dossier gifs) -> (entree, rapport, 1re image),
+    sans re-conversion : les octets sont repris tels quels (clone exact). Delais : .meta voisin (uint16 LE par image), sinon 100 ms. ValueError si le fichier est
+    incoherent ou depasse MAX_ANIM_FRAMES."""
+    import struct
+    import tempfile
+
+    p = Path(path)
+    data = p.read_bytes()
+    if not data or len(data) % RAW_SIZE:
+        raise ValueError(f"{p.name} : taille incoherente ({len(data)} octets, multiple de {RAW_SIZE} attendu)")
+    n = len(data) // RAW_SIZE
+    if n > MAX_ANIM_FRAMES:
+        raise ValueError(f"{n} images : maximum {MAX_ANIM_FRAMES} (heap/SD du DMD)")
+    first = raw565_to_image(data[:RAW_SIZE])
+    fd, tmp = tempfile.mkstemp(suffix=".png")
+    os.close(fd)
+    try:
+        first.save(tmp, "PNG")
+        item, rep, out = make_item(system, rom, tmp, name=name, mode="pixel", bg=(0, 0, 0), stem=stem)
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    item["src"] = p.name
+    if n == 1:
+        return item, rep, out
+    delays = [100] * n
+    meta = p.with_suffix(".meta")
+    if meta.is_file():
+        raw = meta.read_bytes()
+        if len(raw) == 2 * n:
+            delays = [max(1, d) for d in struct.unpack(f"<{n}H", raw)]
+    item["pack_z"] = base64.b64encode(zlib.compress(data, 9)).decode("ascii")
+    item["delays"] = delays
+    item["sha1"] = hashlib.sha1(data).hexdigest()
+    rep["frames"], rep["duration_ms"] = n, sum(delays)
+    return item, rep, out
+
+
+def list_gifs(sd_root) -> list:
+    """Visuels du dossier gifs/ de la SD (playlist) : [{"label": chemin relatif sans extension, "path", "kind": 'raw'|'anim'}], tries. .raw565 l'emporte sur .raw565pack
+    de meme nom. Vide si le dossier n'existe pas (ou si la source est un Pi : son dossier gifs n'est pas lu)."""
+    base = Path(sd_root) / "gifs"
+    out = {}
+    if base.is_dir():
+        for p in base.rglob("*"):
+            ext = p.suffix.lower()
+            if ext not in (".raw565", ".raw565pack") or not p.is_file():
+                continue
+            label = p.relative_to(base).with_suffix("").as_posix()
+            kind = "raw" if ext == ".raw565" else "anim"
+            if label.lower() not in out or kind == "raw":
+                out[label.lower()] = {"label": label, "path": p, "kind": kind}
+    return sorted(out.values(), key=lambda d: d["label"].lower())
+
 def gif_frame_count(path) -> int:
     """Nombre d'images d'un GIF/WebP animé (1 si fixe ou illisible)."""
     try:

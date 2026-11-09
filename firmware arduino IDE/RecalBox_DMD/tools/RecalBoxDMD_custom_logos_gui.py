@@ -30,7 +30,7 @@ T = {
         "pick": "Choisir un remplaçant…", "orig_tab": "Original", "orig_same": "Original : identique à l'existant (jamais personnalisé).", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Réinitialiser à l'original", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "info_anim": "animation : {n} images, {s} s", "ask_anim": "Ce fichier contient une animation de {n} images.\n\nOui = garder l'animation (écrite en .raw565pack + .meta)\nNon = utiliser seulement la 1re image", "too_many": "Animation refusée : {err}", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
         "all_sys": "Tous les systèmes", "source_snap": "{n} jeux · liste du Mode 1 du {date}", "source_all": "{n} jeux · {s} systèmes",
-        "snap_extra": "⚠ {n} hors liste (SD)", "av_bar": "Comparaison avec la Recalbox : {n} jeu(x) affiché(s) en carte texte ou sans visuel sur la SD ont maintenant un logo sur la Recalbox.", "av_btn": "Voir les nouveaux logos…", "av_head": "NOUVEAUX LOGOS SUR LA RECALBOX", "av_hint": "cochez ceux à utiliser ; rien n'est modifié avant « Appliquer »", "av_all": "Tout cocher", "av_none": "Tout décocher", "av_sys": "Système :", "av_every": "Tous ({n} systèmes)", "av_col_game": "Jeu", "av_col_cur": "Sur la SD (actuel)", "av_col_new": "Sur la Recalbox (proposé)", "av_cur_card": "carte texte", "av_cur_none": "sans visuel", "av_apply": "Appliquer les {n} cochés", "av_count": "{n} coché(s) sur {t} — l'original de chaque jeu est conservé (Réinitialiser possible)", "av_close": "Fermer", "av_done": "{n} logo(s) de la Recalbox appliqué(s) ({e} erreur(s)).", "av_title": "Nouveaux logos sur la Recalbox", "av_note": "Seuls les jeux déjà présents sur la SD sont proposés.", "snap_cmp": "Bibliothèque Recalbox : {new} jeu(x) de plus et {gone} de moins depuis le scrape de la SD", "snap_cmp_ok": "Bibliothèque Recalbox = scrape de la SD", "cap": "{shown} premiers affichés sur {total} : filtrez pour affiner.", "snap_done": "Liste de référence créée pour {n} système(s).",
+        "snap_extra": "⚠ {n} hors liste (SD)", "av_bar": "Comparaison avec la Recalbox : {n} jeu(x) affiché(s) en carte texte ou sans visuel sur la SD ont maintenant un logo sur la Recalbox.", "av_btn": "Voir les nouveaux logos…", "av_head": "NOUVEAUX LOGOS SUR LA RECALBOX", "av_hint": "cochez ceux à utiliser ; rien n'est modifié avant « Appliquer »", "av_all": "Tout cocher", "av_none": "Tout décocher", "av_sys": "Système :", "av_every": "Tous ({n} systèmes)", "av_col_game": "Jeu", "av_col_cur": "Sur la SD (actuel)", "av_col_new": "Sur la Recalbox (proposé)", "av_cur_card": "carte texte", "av_cur_none": "sans visuel", "av_apply": "Appliquer les {n} cochés", "av_count": "{n} coché(s) sur {t} — l'original de chaque jeu est conservé (Réinitialiser possible)", "av_close": "Fermer", "av_done": "{n} logo(s) de la Recalbox appliqué(s) ({e} erreur(s)).", "av_title": "Nouveaux logos sur la Recalbox", "av_note": "Seuls les jeux déjà présents sur la SD sont proposés.", "rw_title": "Choisir le remplaçant", "rw_head": "CHOISIR LE REMPLAÇANT", "rw_hint": "rien n'est modifié avant « Utiliser ce remplaçant », puis « Valider »", "rw_target": "CIBLE (ce qui sera remplacé)", "rw_now": "Actuellement : {state}", "rw_where": "Où chercher le remplaçant", "rw_s_roms": "Logos des ROMs (gamelist.xml)", "rw_s_sd": "Carte SD / Pi : logos des autres jeux", "rw_s_gifs": "Carte SD : dossier gifs", "rw_s_file": "Fichier, dossier, presse-papiers…", "rw_s_card": "Carte texte (titre au choix)", "rw_system": "Système :", "rw_found": "{n} résultat(s)", "rw_preview": "Aperçu du remplaçant (au survol)", "rw_mode": "Mode d'adaptation :", "rw_mode_note": "(images des ROMs seulement)", "rw_gif_note": "GIF hors format : à préparer dans DMD GIF Creator (onglet GIF), puis choisir le fichier ici.", "rw_use": "Utiliser ce remplaçant", "rw_hoverhint": "Survolez une image ; cliquez pour la choisir.", "rw_empty": "Rien à proposer ici.", "rw_na_roms": "Indiquez le dossier ROMs de la Recalbox (gamelist.xml) dans la fenêtre principale.", "rw_na_sd": "Aucune carte SD / Pi chargée.", "rw_na_gifs": "Le dossier gifs n'est lu que sur une carte SD (pas sur un Pi).", "rw_file_text": "Choisir une image, un GIF ou un dossier sur le PC ou le réseau, ou coller depuis le presse-papiers. Le sélecteur propose les modes d'adaptation.", "rw_file_btn": "Ouvrir le sélecteur…", "rw_card_title": "Titre de la carte :", "rw_err": "Remplaçant illisible : {err}", "snap_cmp": "Bibliothèque Recalbox : {new} jeu(x) de plus et {gone} de moins depuis le scrape de la SD", "snap_cmp_ok": "Bibliothèque Recalbox = scrape de la SD", "cap": "{shown} premiers affichés sur {total} : filtrez pour affiner.", "snap_done": "Liste de référence créée pour {n} système(s).",
         "snap_ask": "{n} système(s) de la SD n'ont pas de liste de référence (SD scrapée avant cette fonction).\n\nLa créer depuis le dossier ROMs actuel ? Les images de la SD ne sont pas modifiées.\nLa liste reflète le gamelist.xml d'aujourd'hui, pas celui du scrape : l'état de chaque jeu reste calculé d'après les fichiers de la SD, et les écarts apparaissent comme « hors liste » ou « sans logo ».",
         "pick_system": "Choisissez d'abord un système précis (pas « Tous les systèmes ») pour importer un dossier.", "no_sd_states": "Aucune carte SD choisie : l'état des logos (sans logo, noir…) n'est pas connu.", "off_sd": "Ce système n'a pas de dossier sur la SD : lancez d'abord le Mode 1 pour le créer.", "roms_none": "Aucun gamelist.xml trouvé dans « {path} » ni dans ses sous-dossiers.",
         "source_gl": "{n} jeux (gamelist.xml)", "source_sd": "{n} jeux (visuels présents sur la SD ; indiquez le dossier ROMs pour voir aussi les jeux sans logo)",
@@ -74,7 +74,7 @@ T = {
         "pick": "Choose a replacement…", "orig_tab": "Original", "orig_same": "Original: same as the existing one (never customized).", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Reset to original", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "info_anim": "animation: {n} frames, {s} s", "ask_anim": "This file contains an animation of {n} frames.\n\nYes = keep the animation (written as .raw565pack + .meta)\nNo = use only the first frame", "too_many": "Animation refused: {err}", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
         "all_sys": "All systems", "source_snap": "{n} games · list from the Mode 1 of {date}", "source_all": "{n} games · {s} systems",
-        "snap_extra": "⚠ {n} not listed (SD)", "av_bar": "Comparison with the Recalbox: {n} game(s) shown as a text card or with no image on the SD now have a logo on the Recalbox.", "av_btn": "See the new logos…", "av_head": "NEW LOGOS ON THE RECALBOX", "av_hint": "tick the ones to use; nothing changes before « Apply »", "av_all": "Tick all", "av_none": "Untick all", "av_sys": "System:", "av_every": "All ({n} systems)", "av_col_game": "Game", "av_col_cur": "On the SD (current)", "av_col_new": "On the Recalbox (proposed)", "av_cur_card": "text card", "av_cur_none": "no image", "av_apply": "Apply the {n} ticked", "av_count": "{n} ticked out of {t} — each game's original is kept (Reset possible)", "av_close": "Close", "av_done": "{n} Recalbox logo(s) applied ({e} error(s)).", "av_title": "New logos on the Recalbox", "av_note": "Only games already on the SD are offered.", "snap_cmp": "Recalbox library: {new} more and {gone} fewer games than the SD scrape", "snap_cmp_ok": "Recalbox library = SD scrape", "cap": "First {shown} of {total} shown: filter to narrow.", "snap_done": "Reference list created for {n} system(s).",
+        "snap_extra": "⚠ {n} not listed (SD)", "av_bar": "Comparison with the Recalbox: {n} game(s) shown as a text card or with no image on the SD now have a logo on the Recalbox.", "av_btn": "See the new logos…", "av_head": "NEW LOGOS ON THE RECALBOX", "av_hint": "tick the ones to use; nothing changes before « Apply »", "av_all": "Tick all", "av_none": "Untick all", "av_sys": "System:", "av_every": "All ({n} systems)", "av_col_game": "Game", "av_col_cur": "On the SD (current)", "av_col_new": "On the Recalbox (proposed)", "av_cur_card": "text card", "av_cur_none": "no image", "av_apply": "Apply the {n} ticked", "av_count": "{n} ticked out of {t} — each game's original is kept (Reset possible)", "av_close": "Close", "av_done": "{n} Recalbox logo(s) applied ({e} error(s)).", "av_title": "New logos on the Recalbox", "av_note": "Only games already on the SD are offered.", "rw_title": "Choose the replacement", "rw_head": "CHOOSE THE REPLACEMENT", "rw_hint": "nothing changes before « Use this replacement », then « Validate »", "rw_target": "TARGET (what will be replaced)", "rw_now": "Currently: {state}", "rw_where": "Where to look for the replacement", "rw_s_roms": "ROM logos (gamelist.xml)", "rw_s_sd": "SD card / Pi: other games' logos", "rw_s_gifs": "SD card: gifs folder", "rw_s_file": "File, folder, clipboard…", "rw_s_card": "Text card (any title)", "rw_system": "System:", "rw_found": "{n} result(s)", "rw_preview": "Replacement preview (on hover)", "rw_mode": "Fit mode:", "rw_mode_note": "(ROM images only)", "rw_gif_note": "GIF out of format: prepare it in DMD GIF Creator (GIF tab), then choose the file here.", "rw_use": "Use this replacement", "rw_hoverhint": "Hover an image; click to choose it.", "rw_empty": "Nothing to offer here.", "rw_na_roms": "Set the Recalbox ROMs folder (gamelist.xml) in the main window.", "rw_na_sd": "No SD card / Pi loaded.", "rw_na_gifs": "The gifs folder is only read on an SD card (not on a Pi).", "rw_file_text": "Pick an image, a GIF or a folder on the PC or network, or paste from the clipboard. The picker offers the fit modes.", "rw_file_btn": "Open the picker…", "rw_card_title": "Card title:", "rw_err": "Unreadable replacement: {err}", "snap_cmp": "Recalbox library: {new} more and {gone} fewer games than the SD scrape", "snap_cmp_ok": "Recalbox library = SD scrape", "cap": "First {shown} of {total} shown: filter to narrow.", "snap_done": "Reference list created for {n} system(s).",
         "snap_ask": "{n} system(s) on the SD have no reference list (SD scraped before this feature).\n\nCreate it from the current ROMs folder? SD images are not modified.\nThe list reflects today's gamelist.xml, not the one used at scrape time: each game's state is still computed from the files on the SD, and differences show up as « not listed » or « no logo ».",
         "pick_system": "First choose a single system (not « All systems ») to import a folder.", "no_sd_states": "No SD card chosen: logo states (no logo, black…) are unknown.", "off_sd": "This system has no folder on the SD: run Mode 1 first to create it.", "roms_none": "No gamelist.xml found in « {path} » or its subfolders.",
         "source_gl": "{n} games (gamelist.xml)", "source_sd": "{n} games (visuals present on the SD; set the ROMs folder to also see games without a logo)",
@@ -118,7 +118,7 @@ T = {
         "pick": "Elegir un sustituto…", "orig_tab": "Original", "orig_same": "Original: igual al existente (nunca personalizado).", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Restablecer el original", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "info_anim": "animación: {n} imágenes, {s} s", "ask_anim": "Este archivo contiene una animación de {n} imágenes.\n\nSí = conservar la animación (escrita en .raw565pack + .meta)\nNo = usar solo la 1.ª imagen", "too_many": "Animación rechazada: {err}", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
         "all_sys": "Todos los sistemas", "source_snap": "{n} juegos · lista del Modo 1 del {date}", "source_all": "{n} juegos · {s} sistemas",
-        "snap_extra": "⚠ {n} fuera de lista (SD)", "av_bar": "Comparación con la Recalbox: {n} juego(s) mostrado(s) como tarjeta de texto o sin imagen en la SD ahora tienen un logo en la Recalbox.", "av_btn": "Ver los nuevos logos…", "av_head": "NUEVOS LOGOS EN LA RECALBOX", "av_hint": "marque los que desea usar; nada cambia antes de « Aplicar »", "av_all": "Marcar todo", "av_none": "Desmarcar todo", "av_sys": "Sistema:", "av_every": "Todos ({n} sistemas)", "av_col_game": "Juego", "av_col_cur": "En la SD (actual)", "av_col_new": "En la Recalbox (propuesto)", "av_cur_card": "tarjeta de texto", "av_cur_none": "sin imagen", "av_apply": "Aplicar los {n} marcados", "av_count": "{n} marcado(s) de {t} — se conserva el original de cada juego (Reiniciar posible)", "av_close": "Cerrar", "av_done": "{n} logo(s) de la Recalbox aplicado(s) ({e} error(es)).", "av_title": "Nuevos logos en la Recalbox", "av_note": "Solo se ofrecen los juegos que ya están en la SD.", "snap_cmp": "Biblioteca Recalbox: {new} juego(s) más y {gone} menos que el scrape de la SD", "snap_cmp_ok": "Biblioteca Recalbox = scrape de la SD", "cap": "Primeros {shown} de {total}: filtre para acotar.", "snap_done": "Lista de referencia creada para {n} sistema(s).",
+        "snap_extra": "⚠ {n} fuera de lista (SD)", "av_bar": "Comparación con la Recalbox: {n} juego(s) mostrado(s) como tarjeta de texto o sin imagen en la SD ahora tienen un logo en la Recalbox.", "av_btn": "Ver los nuevos logos…", "av_head": "NUEVOS LOGOS EN LA RECALBOX", "av_hint": "marque los que desea usar; nada cambia antes de « Aplicar »", "av_all": "Marcar todo", "av_none": "Desmarcar todo", "av_sys": "Sistema:", "av_every": "Todos ({n} sistemas)", "av_col_game": "Juego", "av_col_cur": "En la SD (actual)", "av_col_new": "En la Recalbox (propuesto)", "av_cur_card": "tarjeta de texto", "av_cur_none": "sin imagen", "av_apply": "Aplicar los {n} marcados", "av_count": "{n} marcado(s) de {t} — se conserva el original de cada juego (Reiniciar posible)", "av_close": "Cerrar", "av_done": "{n} logo(s) de la Recalbox aplicado(s) ({e} error(es)).", "av_title": "Nuevos logos en la Recalbox", "av_note": "Solo se ofrecen los juegos que ya están en la SD.", "rw_title": "Elegir el sustituto", "rw_head": "ELEGIR EL SUSTITUTO", "rw_hint": "nada cambia antes de « Usar este sustituto » y luego « Validar »", "rw_target": "OBJETIVO (lo que se sustituirá)", "rw_now": "Actualmente: {state}", "rw_where": "Dónde buscar el sustituto", "rw_s_roms": "Logos de las ROM (gamelist.xml)", "rw_s_sd": "Tarjeta SD / Pi: logos de otros juegos", "rw_s_gifs": "Tarjeta SD: carpeta gifs", "rw_s_file": "Archivo, carpeta, portapapeles…", "rw_s_card": "Tarjeta de texto (título a elegir)", "rw_system": "Sistema:", "rw_found": "{n} resultado(s)", "rw_preview": "Vista previa del sustituto (al pasar)", "rw_mode": "Modo de ajuste:", "rw_mode_note": "(solo imágenes de las ROM)", "rw_gif_note": "GIF fuera de formato: prepárelo en DMD GIF Creator (pestaña GIF) y elija aquí el archivo.", "rw_use": "Usar este sustituto", "rw_hoverhint": "Pase sobre una imagen; haga clic para elegirla.", "rw_empty": "Nada que proponer aquí.", "rw_na_roms": "Indique la carpeta de ROM de la Recalbox (gamelist.xml) en la ventana principal.", "rw_na_sd": "Ninguna tarjeta SD / Pi cargada.", "rw_na_gifs": "La carpeta gifs solo se lee en una tarjeta SD (no en una Pi).", "rw_file_text": "Elija una imagen, un GIF o una carpeta en el PC o la red, o pegue desde el portapapeles. El selector ofrece los modos de ajuste.", "rw_file_btn": "Abrir el selector…", "rw_card_title": "Título de la tarjeta:", "rw_err": "Sustituto ilegible: {err}", "snap_cmp": "Biblioteca Recalbox: {new} juego(s) más y {gone} menos que el scrape de la SD", "snap_cmp_ok": "Biblioteca Recalbox = scrape de la SD", "cap": "Primeros {shown} de {total}: filtre para acotar.", "snap_done": "Lista de referencia creada para {n} sistema(s).",
         "snap_ask": "{n} sistema(s) de la SD no tienen lista de referencia (SD creada antes de esta función).\n\n¿Crearla desde la carpeta de ROMs actual? Las imágenes de la SD no se modifican.\nLa lista refleja el gamelist.xml de hoy, no el del scrape: el estado de cada juego se sigue calculando con los archivos de la SD y las diferencias aparecen como « fuera de lista » o « sin logo ».",
         "pick_system": "Elija primero un sistema concreto (no « Todos los sistemas ») para importar una carpeta.", "no_sd_states": "Ninguna tarjeta SD elegida: se desconoce el estado de los logos (sin logo, negro…).", "off_sd": "Este sistema no tiene carpeta en la SD: ejecute primero el Modo 1 para crearla.", "roms_none": "No se encontró ningún gamelist.xml en « {path} » ni en sus subcarpetas.",
         "source_gl": "{n} juegos (gamelist.xml)", "source_sd": "{n} juegos (visuales presentes en la SD; indique la carpeta de ROMs para ver también los juegos sin logo)",
@@ -1045,7 +1045,27 @@ class CustomLogosTab(_Base):
             return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
         if getattr(self, "row", None) is None:
             return messagebox.showinfo(self.t("sd"), self.t("no_sel"), parent=self.parent)
+        ReplacementWindow(self, self.row)
+
+    def _open_legacy_picker(self):
+        """Source « Fichier, dossier, presse-papiers » : le selecteur d'image historique (miniatures d'un dossier, coller, modes d'adaptation, controles)."""
         self.picker = ImagePicker(self, self.row, self._on_picked)
+
+    def _set_pending(self, tup):
+        self.pending = tup
+        self._redraw()
+        self._update_buttons()
+
+    def _on_raw_picked(self, cand):
+        """Remplacant deja au format de la dalle (logo d'un autre jeu de la SD, dossier gifs) : clone exact, sans re-conversion."""
+        r = self.row
+        try:
+            self._set_pending(cl.make_raw_item(r["system"], r["rom"], cand["path"], name=r["name"], stem=r["stem"]))
+        except Exception as e:   # noqa: BLE001
+            self.pending = None
+            messagebox.showerror(self.t("sd"), self.t("rw_err", err=e), parent=self.parent)
+            self._redraw()
+            self._update_buttons()
 
     def _on_picked(self, path, mode, bg):
         r = self.row
@@ -1935,3 +1955,367 @@ class NewLogosWindow(_Base):
         tab._pi_after_write(keys)
         tab._load_system(tab.system, note=False)
         self.win.destroy()
+
+
+class ReplacementWindow(_Base):
+    """Fenetre « Choisir le remplacant » : la CIBLE (le jeu et son visuel actuel sur la SD / le Pi) reste figee dans un bandeau, les SOURCES du remplacant sont a
+    gauche (logos des ROMs de la Recalbox, logos des autres jeux de la SD = clone, dossier gifs, fichier / dossier / presse-papiers, carte texte), les miniatures
+    au centre, l'apercu du remplacant (au survol) a droite. Rien n'est modifie ici : « Utiliser ce remplacant » place le choix en attente dans la fenetre
+    principale, ou « Valider » l'ecrit (et l'envoie au Pi)."""
+    PAGE, COLS = 60, 3
+    HEAD = "#1F5FBF"       # bleu : la fenetre principale est grise, la revue des logos de la Recalbox violette
+    SOURCES = (("roms", "rw_s_roms"), ("sd", "rw_s_sd"), ("gifs", "rw_s_gifs"), ("file", "rw_s_file"), ("card", "rw_s_card"))
+
+    def __init__(self, tab, row):
+        super().__init__(tab.gui)
+        self.tab, self.row = tab, row
+        self.cands, self.vis, self.shown = [], [], 0
+        self.sel = None
+        self._photos, self._token, self._pv_photo = [], 0, None
+        self.source = None
+        w = self.win = tk.Toplevel(tab.gui.root)
+        w.title(self.t("rw_title"))
+        w.configure(bg=self.bg)
+        w.geometry("1120x620")
+        w.minsize(980, 500)
+        w.transient(tab.gui.root)
+
+        head = tk.Frame(w, bg=self.HEAD)
+        head.pack(fill="x")
+        tk.Label(head, text=self.t("rw_head"), bg=self.HEAD, fg="#FFFFFF", font=("TkDefaultFont", 11, "bold")).pack(side="left", padx=10, pady=4)
+        tk.Label(head, text=self.t("rw_hint"), bg=self.HEAD, fg="#DDE8FF").pack(side="left", padx=6)
+
+        tgt = tk.Frame(w, bg="#E3E8EC", highlightthickness=1, highlightbackground="#9AA5AD")      # CIBLE : fixe, jamais melangee a ce qu'on parcourt
+        tgt.pack(fill="x", padx=10, pady=(6, 4))
+        cv = tk.Canvas(tgt, width=258, height=66, bg="black", highlightthickness=1, highlightbackground="#888888")
+        cv._no_bg_slice = True
+        cv.pack(side="left", padx=6, pady=4)
+        self._draw_on(cv, cl.read_logo_image(row["path"]) if row.get("path") else None)
+        txt = tk.Frame(tgt, bg="#E3E8EC")
+        txt.pack(side="left", padx=6)
+        tk.Label(txt, text=self.t("rw_target"), bg="#E3E8EC", fg="#000000", font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+        tk.Label(txt, text=f"{row['name']}  —  {row['system']}", bg="#E3E8EC", fg="#000000", font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
+        where = tab.pi_ip and f"Raspberry Pi {tab.pi_ip}" or "SD"
+        tk.Label(txt, text=self.t("rw_now", state=tab._state_text(row)) + f"      →  {where}", bg="#E3E8EC", fg="#000000", font=("TkDefaultFont", 8)).pack(anchor="w")
+
+        body = tk.Frame(w, bg=self.bg)
+        body.pack(fill="both", expand=True, padx=10, pady=2)
+        src = tk.Frame(body, bg=self.bg)
+        src.pack(side="left", fill="y")
+        tk.Label(src, text=self.t("rw_where"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+        self.lb = tk.Listbox(src, width=34, height=len(self.SOURCES), exportselection=False, activestyle="none", selectbackground=self.HEAD, selectforeground="white")
+        for _k, key in self.SOURCES:
+            self.lb.insert("end", self.t(key))
+        self.lb.pack(anchor="w")
+        self.lb.bind("<<ListboxSelect>>", lambda e: self._on_source())
+
+        right = tk.Frame(body, bg=self.bg)           # empaquete AVANT le centre : il garde sa largeur quand la fenetre se reduit
+        right.pack(side="right", fill="y", padx=(8, 0))
+        tk.Label(right, text=self.t("rw_preview"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+        self.pv_cv = tk.Canvas(right, width=258, height=66, bg="black", highlightthickness=1, highlightbackground="#888888")
+        self.pv_cv._no_bg_slice = True
+        self.pv_cv.pack(anchor="w")
+        self.pv_lbl = tk.Label(right, text=self.t("rw_hoverhint"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="w", wraplength=258)
+        self.pv_lbl.pack(anchor="w", pady=2)
+        self.mode_box = tk.Frame(right, bg=self.bg)
+        tk.Label(self.mode_box, text=self.t("rw_mode"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+        self.mode_var = tk.StringVar(master=w, value=self.t("m_pixel"))
+        self.mode_cb = ttk.Combobox(self.mode_box, textvariable=self.mode_var, values=[self.t("m_" + m) for m in cl.MODES], state="readonly", width=26)
+        self.mode_cb.pack(anchor="w")
+        self.mode_cb.bind("<<ComboboxSelected>>", lambda e: self._show_preview(self.sel))
+        tk.Label(self.mode_box, text=self.t("rw_mode_note"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8)).pack(anchor="w")
+        tk.Label(right, text=self.t("rw_gif_note"), bg="#FFF4D6", fg="#000000", font=("TkDefaultFont", 8), justify="left", wraplength=258, highlightthickness=1,
+                 highlightbackground="#D9B84A").pack(anchor="w", fill="x", pady=(14, 0))
+
+        mid = tk.Frame(body, bg=self.bg)
+        mid.pack(side="left", fill="both", expand=True, padx=8)
+        self.ctl = tk.Frame(mid, bg=self.bg)
+        self.ctl.pack(fill="x")
+        tk.Label(self.ctl, text=self.t("rw_system"), bg=self.bg, fg=self.fg).pack(side="left")
+        self.sys_var = tk.StringVar(master=w)
+        self.sys_cb = ttk.Combobox(self.ctl, textvariable=self.sys_var, state="readonly", width=15)
+        self.sys_cb.pack(side="left", padx=4)
+        self.sys_cb.bind("<<ComboboxSelected>>", lambda e: self._load())
+        tk.Label(self.ctl, text=tab.t("filter"), bg=self.bg, fg=self.fg).pack(side="left", padx=(8, 0))
+        self.flt_var = tk.StringVar(master=w)
+        self.flt_var.trace_add("write", lambda *a: self._render())
+        tk.Entry(self.ctl, textvariable=self.flt_var, width=13).pack(side="left", padx=4)
+        self.found_lbl = tk.Label(self.ctl, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8))
+        self.found_lbl.pack(side="left", padx=8)
+
+        self.host = tk.Frame(mid, bg="#FFFFFF", bd=1, relief="solid")
+        self.host._no_bg_slice = True
+        self.host.pack(fill="both", expand=True, pady=4)
+        self.canvas = tk.Canvas(self.host, bg="#FFFFFF", highlightthickness=0)
+        sb = tk.Scrollbar(self.host, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=sb.set)
+        self.canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.inner = tk.Frame(self.canvas, bg="#FFFFFF")
+        self.inner._no_bg_slice = True
+        self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
+        self.inner.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<Enter>", lambda e: self.canvas.bind_all("<MouseWheel>", lambda ev: self.canvas.yview_scroll(int(-ev.delta / 120), "units")))
+        self.canvas.bind("<Leave>", lambda e: self.canvas.unbind_all("<MouseWheel>"))
+        self.more_btn = self._btn(self.inner, "br_more", self._more)
+        self.panel = tk.Frame(self.host, bg="#FFFFFF")       # messages, source « fichier », source « carte texte » (remplace la grille)
+        self.panel_lbl = tk.Label(self.panel, text="", bg="#FFFFFF", fg="#000000", justify="left", wraplength=480, anchor="w")
+        self.panel_lbl.pack(anchor="w", padx=14, pady=(14, 6))
+        self.panel_btn = tk.Button(self.panel, text="", command=self._legacy, bg=self.bg_action, fg=self.fg, padx=10)
+        self.card_row = tk.Frame(self.panel, bg="#FFFFFF")
+        tk.Label(self.card_row, text=self.t("rw_card_title"), bg="#FFFFFF", fg="#000000").pack(side="left")
+        self.card_var = tk.StringVar(master=w, value=row["name"])
+        self.card_var.trace_add("write", lambda *a: self._card_soon())
+        tk.Entry(self.card_row, textvariable=self.card_var, width=40).pack(side="left", padx=6)
+        self._card_job = None
+
+        foot = tk.Frame(w, bg=self.bg)
+        foot.pack(fill="x", padx=10, pady=(2, 8))
+        self._btn(foot, "cancel", w.destroy).pack(side="right")
+        self.use_btn = tk.Button(foot, text=self.t("rw_use"), bg=self.bg_action, fg=self.fg, padx=10, command=self._use, state="disabled")
+        self.use_btn.pack(side="right", padx=6)
+
+        self.lb.selection_set(0)
+        self._on_source()
+
+    # ------------------------------------------------------------------ utilitaires
+    def _draw_on(self, cv, img):
+        cv.delete("all")
+        if img is None:
+            cv.create_text(129, 33, text=self.t("none"), fill="#888888", font=("TkDefaultFont", 14))
+            return
+        ph = _photo(cl.led_style(img, 2, self.tab.bright_var.get()))
+        self._photos.append(ph)
+        cv.create_image(0, 0, image=ph, anchor="nw")
+
+    def _mode(self):
+        for m in cl.MODES:
+            if self.t("m_" + m) == self.mode_var.get():
+                return m
+        return "pixel"
+
+    def _img(self, c, mode="pixel"):
+        """Image 128x32 d'un candidat : fichier de la Recalbox (converti comme un logo) ou visuel deja au format de la dalle (1re image)."""
+        if c["kind"] == "file":
+            return cl.preview_logo(c["path"], mode=mode)
+        if c["kind"] == "card":
+            return c["item"][2]
+        return cl.read_logo_image(c["path"])
+
+    # ------------------------------------------------------------------ sources
+    def _notice(self, text, button=None, card=False):
+        """Remplace la grille par un message (source indisponible), le selecteur de fichiers ou la saisie du titre de la carte."""
+        self.ctl.pack_forget()
+        self.canvas.pack_forget()
+        self.panel.pack(fill="both", expand=True)
+        self.panel_lbl.config(text=text)
+        self.panel_btn.pack_forget()
+        self.card_row.pack_forget()
+        if button:
+            self.panel_btn.config(text=button)
+            self.panel_btn.pack(anchor="w", padx=14, pady=4)
+        if card:
+            self.card_row.pack(anchor="w", padx=14, pady=4)
+
+    def _grid_mode(self, with_system=True):
+        self.panel.pack_forget()
+        self.canvas.pack(side="left", fill="both", expand=True)
+        for w in (self.ctl,):
+            w.pack_forget()
+            w.pack(fill="x", before=self.host)
+        for child in self.ctl.winfo_children()[:2]:
+            (child.pack if with_system else child.pack_forget)(**({"side": "left", "padx": 4} if with_system else {}))
+
+    def _on_source(self):
+        sel = self.lb.curselection()
+        if not sel:
+            return
+        self.source = self.SOURCES[sel[0]][0]
+        self._token += 1
+        self.cands, self.vis = [], []
+        self._set_sel(None)
+        tab = self.tab
+        if self.source == "roms":
+            systems = sorted(tab.roms_map)
+            if not systems:
+                return self._notice(self.t("rw_na_roms"))
+            self._systems(systems)
+        elif self.source == "sd":
+            systems = sorted(tab.sd_systems)
+            if not (tab.sd_root and systems):
+                return self._notice(self.t("rw_na_sd"))
+            self._systems(systems)
+        elif self.source == "gifs":
+            if not tab.sd_root:
+                return self._notice(self.t("rw_na_sd"))
+            if tab.pi_ip:
+                return self._notice(self.t("rw_na_gifs"))
+            self._grid_mode(with_system=False)
+            self.cands = [{"kind": "raw" if g["kind"] == "raw" else "pack", "path": g["path"], "label": g["label"], "sub": "gifs"} for g in cl.list_gifs(tab.sd_root)]
+            self._render()
+        elif self.source == "file":
+            self._notice(self.t("rw_file_text"), button=self.t("rw_file_btn"))
+        else:
+            self._notice("", card=True)
+            self._card_now()
+
+    def _systems(self, systems):
+        self._grid_mode(with_system=True)
+        self.sys_cb["values"] = systems
+        self.sys_var.set(self.row["system"] if self.row["system"] in systems else systems[0])
+        self._load()
+
+    def _load(self):
+        """Candidats du systeme choisi (hors thread d'interface : un dossier ROMs sur le reseau peut etre lent)."""
+        tab, system, source, row = self.tab, self.sys_var.get(), self.source, self.row
+        self._token += 1
+        token = self._token
+        self.found_lbl.config(text=self.t("loading"))
+
+        def work():
+            out = []
+            if source == "roms":
+                xml = tab.roms_map[system]
+                rb = cl.rb_logos(xml, tab._rb_tag())
+                for g in cl.games_from_gamelist(xml):
+                    stem = (g.get("stem") or cl.stem_for_rom(g["rom"])).lower()
+                    if stem in rb and not (system == row["system"] and stem == row["stem"].lower()):
+                        out.append({"kind": "file", "path": rb[stem], "label": g["name"], "sub": system})
+            else:
+                for stem, (path, kind) in cl.existing_logos(tab.sd_root, system).items():
+                    if not (system == row["system"] and stem == row["stem"].lower()):
+                        out.append({"kind": "raw" if kind == "raw" else "pack", "path": path, "label": path.stem, "sub": system})
+            return sorted(out, key=lambda c: c["label"].lower())
+
+        def done(res, err):
+            if token != self._token:
+                return
+            self.cands = [] if err is not None else res
+            self._render()
+        self.bg_run(self.win, work, done)
+
+    # ------------------------------------------------------------------ grille
+    def _render(self):
+        self._token += 1
+        for c in self.inner.winfo_children():
+            if c is not self.more_btn:
+                c.destroy()
+        self.more_btn.grid_forget()
+        self._photos.clear()
+        self.shown = 0
+        flt = self.flt_var.get().strip().lower()
+        self.vis = [c for c in self.cands if not flt or flt in c["label"].lower()]
+        self.found_lbl.config(text=self.t("rw_found", n=len(self.vis)) if self.vis else self.t("rw_empty"))
+        self._more()
+
+    def _more(self):
+        from PIL import Image
+        chunk = self.vis[self.shown:self.shown + self.PAGE]
+        labels = []
+        for c in chunk:
+            n = self.shown
+            cell = tk.Frame(self.inner, bg="#FFFFFF", padx=3, pady=3, highlightthickness=2, highlightbackground="#FFFFFF", cursor="hand2")
+            cell.grid(row=n // self.COLS, column=n % self.COLS, sticky="w", padx=2, pady=2)
+            ph = _photo(NewLogosWindow._dash())
+            self._photos.append(ph)
+            img_lbl = tk.Label(cell, image=ph, bg="black", bd=1, relief="solid")
+            img_lbl.pack(anchor="w")
+            cap = tk.Label(cell, text=c["label"] if len(c["label"]) < 28 else c["label"][:25] + "…", bg="#FFFFFF", fg="#000000", font=("TkDefaultFont", 8), anchor="w")
+            cap.pack(anchor="w")
+            c["_cell"] = cell
+            for wdg in (cell, img_lbl, cap):
+                wdg.bind("<Enter>", lambda e, cc=c: self._show_preview(cc))
+                wdg.bind("<Leave>", lambda e: self._show_preview(self.sel))
+                wdg.bind("<Button-1>", lambda e, cc=c: self._set_sel(cc))
+            labels.append(img_lbl)
+            self.shown += 1
+        self.more_btn.grid_forget()
+        if self.shown < len(self.vis):
+            self.more_btn.grid(row=(self.shown // self.COLS) + 1, column=0, columnspan=self.COLS, pady=6)
+        token = self._token
+
+        def work():
+            res = []
+            for c in chunk:
+                img = self._img(c)
+                c["img"] = img
+                res.append(img.resize((cl.W + 32, cl.H + 8), Image.NEAREST) if img is not None else None)
+            return res
+
+        def done(res, err):
+            if token != self._token or err is not None:
+                return
+            for lbl, img in zip(labels, res):
+                try:
+                    ph = _photo(img if img is not None else NewLogosWindow._dash())
+                    self._photos.append(ph)
+                    lbl.configure(image=ph)
+                except tk.TclError:
+                    pass
+        self.bg_run(self.win, work, done)
+
+    # ------------------------------------------------------------------ apercu / choix
+    def _show_preview(self, c):
+        if c is None:
+            self.pv_cv.delete("all")
+            self.pv_lbl.config(text=self.t("rw_hoverhint"))
+            self.mode_box.pack_forget()
+            return
+        img = c.get("img") if (c["kind"] != "file" or self._mode() == "pixel") else None
+        if img is None:
+            img = self._img(c, self._mode())
+        self._draw_on(self.pv_cv, img)
+        self.pv_lbl.config(text=f"{c['label']} — {c.get('sub', '')}".rstrip(" —"))
+        if c["kind"] == "file":
+            self.mode_box.pack(anchor="w", pady=(8, 0), before=self.pv_lbl.master.winfo_children()[-1])
+        else:
+            self.mode_box.pack_forget()
+
+    def _set_sel(self, c):
+        if self.sel is not None and self.sel.get("_cell") is not None:
+            try:
+                self.sel["_cell"].configure(highlightbackground="#FFFFFF")
+            except tk.TclError:
+                pass
+        self.sel = c
+        if c is not None and c.get("_cell") is not None:
+            c["_cell"].configure(highlightbackground=self.HEAD)
+        self.use_btn.config(state="normal" if c is not None else "disabled")
+        self._show_preview(c)
+
+    def _card_soon(self):
+        if self._card_job:
+            self.win.after_cancel(self._card_job)
+        self._card_job = self.win.after(250, self._card_now)
+
+    def _card_now(self):
+        self._card_job = None
+        if self.source != "card":
+            return
+        title = self.card_var.get().strip()
+        if not title:
+            return self._set_sel(None)
+        try:
+            tup = cl.make_card_item(self.row["system"], self.row["rom"], title, stem=self.row["stem"])
+        except Exception as e:   # noqa: BLE001
+            self.panel_lbl.config(text=self.t("rw_err", err=e))
+            return self._set_sel(None)
+        self.panel_lbl.config(text="")
+        self._set_sel({"kind": "card", "item": tup, "label": title, "sub": ""})
+
+    def _legacy(self):
+        self.win.destroy()
+        self.tab._open_legacy_picker()
+
+    def _use(self):
+        c = self.sel
+        if c is None:
+            return
+        tab, mode = self.tab, self._mode()          # le mode est lu AVANT la destruction de la fenetre (les variables Tk disparaissent avec elle)
+        self.win.destroy()
+        if c["kind"] == "file":
+            tab._on_picked(str(c["path"]), mode, (0, 0, 0))
+        elif c["kind"] == "card":
+            tab._set_pending(c["item"])
+        else:
+            tab._on_raw_picked(c)

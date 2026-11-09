@@ -588,6 +588,30 @@ class CustomLogosTest(unittest.TestCase):
         rows = {r["stem"]: r for r in cl.system_rows(self.sd, "mame", snap_games, cl.new_store(), rb)}
         self.assertTrue(rows["pacman"]["rb_logo"].endswith("pacman.png") and rows["pacman"]["was_card"])
         self.assertIsNone(rows["galaga"]["rb_logo"])
+    def test_make_raw_item_clone_and_gifs_folder(self):
+        """Remplacant deja au format de la dalle (logo d'un autre jeu de la SD, fichier du dossier gifs) : octets repris tels quels, delais du .meta."""
+        import struct
+        frame = lambda b: bytes([b, 0xF8]) * (cl.RAW_SIZE // 2)      # noqa: E731
+        sub = self.sd / "gifs" / "sub"
+        sub.mkdir(parents=True)
+        pack = frame(1) + frame(2) + frame(3)
+        (sub / "anim.raw565pack").write_bytes(pack)
+        (sub / "anim.meta").write_bytes(struct.pack("<3H", 40, 50, 60))
+        (self.sd / "gifs" / "fixe.raw565").write_bytes(frame(9))
+        self.assertEqual([(d["label"], d["kind"]) for d in cl.list_gifs(self.sd)], [("fixe", "raw"), ("sub/anim", "anim")])
+        self.assertEqual(cl.list_gifs(self.tmp / "absent"), [])
+        item, rep, _first = cl.make_raw_item("mame", "pacman.zip", sub / "anim.raw565pack", name="Pac-Man", stem="pacman")
+        self.assertTrue(cl.is_anim(item))
+        self.assertEqual((item["delays"], rep["frames"], item["key"]), ([40, 50, 60], 3, "mame/pacman"))
+        self.assertEqual(dict(cl.item_files(item))[".raw565pack"], pack)
+        item1, _r, _i = cl.make_raw_item("mame", "pacman.zip", self.sd / "gifs" / "fixe.raw565", stem="pacman")
+        self.assertFalse(cl.is_anim(item1))
+        self.assertEqual(cl.item_raw(item1), frame(9), "clone exact d'un visuel fixe")
+        bad = self.tmp / "bad.raw565pack"
+        bad.write_bytes(b"x" * 100)
+        with self.assertRaises(ValueError):
+            cl.make_raw_item("mame", "p.zip", bad, stem="p")
+
     def test_roms_systems_accepts_root_or_single_system_folder(self):
         roms = self._roms({"3do": [("a.chd", "A", False)], "snes": [("z.sfc", "Z", False)]})
         (roms / "vide").mkdir()
