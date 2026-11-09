@@ -136,6 +136,23 @@ def beach_scene(q):
 BEACH_MATS = [((225, 40, 40), 0.35), ((245, 245, 245), 0.40), ((40, 110, 230), 0.35), ((255, 205, 0), 0.35), ((245, 245, 245), 0.40), ((40, 170, 70), 0.35), ((250, 250, 250), 0.40), ((40, 40, 55), 0.20)]
 
 
+# ---------------------------------------------------------------- Poke Ball (elle ROULE : une seule vue ; le bouton est tourne vers le spectateur)
+def poke_scene(q):
+    """sphere : calotte rouge en haut, blanche en bas, bande noire a l'equateur, bouton (blanc cercle de noir) au centre de la face avant."""
+    r = np.maximum(np.linalg.norm(q, axis=1), 1e-9)
+    d = r - 1.0
+    y = q[:, 1] / r; z = q[:, 2] / r
+    ang = np.arccos(np.clip(z, -1.0, 1.0))                       # angle depuis l'axe du regard : le bouton est le disque de 0,36 rad autour de la face avant
+    idx = np.where(y > 0.0, 0, 1)
+    idx[np.abs(y) < 0.075] = 2                                    # bande noire
+    idx[ang < 0.36] = 2                                           # cercle noir du bouton
+    idx[ang < 0.25] = 3                                           # centre blanc du bouton
+    return d, idx
+
+
+POKE_MATS = [((228, 38, 38), 0.45), ((246, 246, 246), 0.50), ((24, 24, 28), 0.30), ((252, 252, 252), 0.60)]
+
+
 # ---------------------------------------------------------------- rendu
 LIGHT = np.array([-0.45, 0.80, 0.55]); LIGHT /= np.linalg.norm(LIGHT)    # lumiere fixe : haut, gauche, devant (dans le repere de l'ecran)
 VIEW = np.array([0.0, 0.0, 1.0])
@@ -147,7 +164,7 @@ def to_object(P, psi):
     return np.stack([P[:, 0] * c + P[:, 2] * s, P[:, 1], -P[:, 0] * s + P[:, 2] * c], axis=1)
 
 
-def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0):
+def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0, ambient=0.42):
     """une vue : lw x lh pixels logiques, SUPER texels par pixel, K x K rayons par texel. (cx, cy) = point de l'objet au centre de l'image, ppu = pixels par unite."""
     sw, sh = lw * SUPER, lh * SUPER
     W, H = sw * K, sh * K
@@ -176,7 +193,7 @@ def render_view(scene, mats, psi, lw, lh, cx, cy, ppu, safety=1.0):
         sp_s = np.array([m[1] for m in mats], float)[mat]
         diff = np.clip(n @ LIGHT, 0, 1)
         spec = np.clip(n @ HALF, 0, 1) ** 28
-        shade = 0.42 + 0.68 * diff
+        shade = ambient + (1.10 - ambient) * diff          # ambient 0,42 par defaut : identique a la version validee
         col[H_idx] = np.clip(base * shade[:, None] + 255.0 * (sp_s * spec)[:, None], 0, 255)
     cov = hit.reshape(sh, K, sw, K).astype(float)
     colb = col.reshape(sh, K, sw, K, 3)
@@ -197,12 +214,18 @@ FULL = list(range(-90, 91, STEP))
 SPRITES = {"duck": (duck_scene, DUCK_MATS, 18, 13, 0.02, 0.20, 6.6, 27, 25, 3, 1.0, 80, 35, FULL, 0),     # canard agrandi de 14x11 a 18x13 et plus detaille (retour utilisateur)
            "benchy": (benchy_scene, BENCHY_MATS, 20, 14, 0.0, 0.48, 7.5, 29, 25, 8, 0.6, 30, 35, FULL, 0),   # Benchy agrandi de 25 % (16x11 -> 20x14) sur demande de l'utilisateur
            # ballon de plage : tres leger (gonflable) : 20 % d'enfoncement dans l'eau (14 % dans le miel) ; UNE vue, il roule
-           "beach": (beach_scene, BEACH_MATS, 16, 16, 0.0, 0.0, 7.2, 20, 25, 3, 1.0, 60, 35, [0], 1)}
+           "beach": (beach_scene, BEACH_MATS, 16, 16, 0.0, 0.0, 7.2, 20, 25, 3, 1.0, 60, 35, [0], 1),
+           # Poke Ball : meme taille, elle roule ; dans le mercure (densite 13,5) elle flotte presque posee dessus
+           "poke": (poke_scene, POKE_MATS, 16, 16, 0.0, 0.0, 7.2, 20, 25, 3, 1.0, 40, 35, [0], 1)}
+
+
+AMBIENT = {"poke": 0.62}   # eclairage ambiant propre a un objet : la moitie blanche de la Poke Ball se lit « blanche » et non « grise » (defaut 0,42 pour les autres)
 
 
 def build(name):
     scene, mats, lw, lh, cx, cy, ppu, draft, sub, yaw, safety, plunge, emerge, angles, flags = SPRITES[name]
-    views = [render_view(scene, mats, math.radians(a), lw, lh, cx, cy, ppu, safety) for a in angles]
+    amb = AMBIENT.get(name, 0.42)
+    views = [render_view(scene, mats, math.radians(a), lw, lh, cx, cy, ppu, safety, amb) for a in angles]
     sw, sh = lw * SUPER, lh * SUPER
     data = struct.pack("<2sBBBBBBBBBBBBBB", b"LS", 3, len(views), sw, sh, lw, lh, draft, sub, yaw, STEP, plunge, emerge, flags, 0) + b"".join(v.tobytes() for v in views)
     assert len(data) == 16 + len(views) * sw * sh * 4

@@ -14214,7 +14214,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   for (int i = 0; i < NW - 1; i++) q[i] = 0;
   for (int i = 0; i < ND; i++) dal[i] = false;
   // v418 -- OBJET FLOTTANT (canard dans la cire fondue, Benchy dans le sirop ; les autres liquides : etapes suivantes). Table liquide -> sprite (nullptr = aucun) ; le sprite est charge ici, une seule fois.
-  static const char *const LQ_OBJ[6] = {nullptr, nullptr, "benchy", "beach", "duck", nullptr};   // eau teintee, huile, SIROP = Benchy, MIEL = ballon de plage, CIRE FONDUE = canard, mercure (les autres : aux etapes suivantes)
+  static const char *const LQ_OBJ[6] = {nullptr, nullptr, "benchy", "beach", "duck", "poke"};   // eau teintee, huile (requin : etape suivante), SIROP = Benchy, MIEL = ballon de plage, CIRE FONDUE = canard, MERCURE = Poke Ball
   // v418 -- FLOTTAISON SELON LE LIQUIDE (retour utilisateur : « tiens compte de la flottaison en fonction du liquide pour les mouvements verticaux de montee / descente et l'enfournement »).
   // (1) ARCHIMEDE : l'enfoncement stocke dans le .spr (draft%) est celui dans l'EAU ; dans un liquide de densite rho il devient draft / rho (mercure : presque pose dessus ; huile et cire : plus enfonce ; sirop, miel : plus haut).
   // (2) REPONSE VERTICALE (heave) : la hauteur de l'objet suit la surface avec inertie (ressort kz, amortissement cz, par image) : liquide fluide = rebonds vifs, liquide epais = retard, l'objet est ENJAMBE quand la surface monte
@@ -14222,7 +14222,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
   static const float LQ_RHO[6] = {1.00f, 0.92f, 1.30f, 1.42f, 0.90f, 13.5f};      // eau teintee, huile, sirop, miel, cire fondue, mercure (densite relative a l'eau)
   static const float LQ_KZ[6]  = {0.075f, 0.08f, 0.03f, 0.018f, 0.035f, 0.22f};   // raideur de la reponse verticale (eau 0,09 -> 0,075 : plus de retard = plus d'enfournement ; cire : reglage d'origine, le canard y convenait)
   static const float LQ_CZ[6]  = {0.11f, 0.20f, 0.30f, 0.35f, 0.28f, 0.16f};      // amortissement (eau 0,13 -> 0,11)
-  static const float LQ_PK[6]  = {1.00f, 0.85f, 0.20f, 0.15f, 0.60f, 0.70f};      // facteur de la borne d'enfournement du .spr (valeur DANS L'EAU) : l'objet enfourne le plus dans l'eau (demande utilisateur), tres peu dans le sirop / le miel (la coque du Benchy y etait noyee)
+  static const float LQ_PK[6]  = {1.00f, 0.85f, 0.20f, 0.15f, 0.60f, 0.35f};      // facteur de la borne d'enfournement du .spr (valeur DANS L'EAU) : l'objet enfourne le plus dans l'eau (demande utilisateur), tres peu dans le sirop / le miel (la coque du Benchy y etait noyee)
   LqSpr spr; LqSprFree sprFree = { &spr };
   const char *objName = decoLiqObjName[0] ? decoLiqObjName : LQ_OBJ[ti];   // v418 : l'apercu peut imposer un objet (suffixe ~<type>,<objet>,<nom>) pour tester un objet dans un liquide qui n'en a pas encore
   if (decoLiqObj && objName) {
