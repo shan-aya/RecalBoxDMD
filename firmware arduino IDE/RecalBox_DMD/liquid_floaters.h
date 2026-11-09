@@ -23,6 +23,7 @@ struct LqSpr {
   uint8_t plunge = 30, emerge = 35;   // bornes de la reponse verticale, en % de la hauteur : enfournement max DANS L'EAU (multiplie par un facteur du liquide : eau 1, sirop 0,2...) / emergence max ; propres a chaque objet
   bool roll = false;                  // l'objet ROULE (ballon) : ses vues sont des angles de ROULIS (24 vues, eclairage fixe), choisies selon la distance parcourue, au lieu d'un cap
   bool wet = false;                   // l'objet garde un FILM de liquide (adherence) selon la viscosite : ballons
+  bool swim = false; float swimV = 0.0f;   // l'objet NAGE seul (requin) : vitesse de nage en px / image (octet 15 de l'en-tete / 100) ; demi-tour aux parois, sillage, cycle de remontee / plongee
   uint8_t sw = 0, sh = 0, lw = 0, lh = 0, draft = 30, sub = 25, yaw = 3, nv = 0, step = 15;   // yaw : couple de girouette (x 0,001) : faible (3) = canard, ne se retourne que sur un evenement ; fort (8) = coque
   uint8_t *px = nullptr;   // la vue COURANTE (sw*sh*4 octets, couleurs premultipliees)
   File f; int cur = -1;    // fichier ouvert pendant le widget, indice de la vue en RAM
@@ -55,7 +56,7 @@ static bool lqLoadSpr(const char *name, LqSpr &s)
   if (ok && ESP.getMaxAllocHeap() < n + 8192) ok = false;   // garde-fou : ne jamais entamer la marge du tas
   uint8_t *px = ok ? (uint8_t *)malloc(n) : nullptr;
   if (!px) { f.close(); return false; }
-  s.sw = hd[4]; s.sh = hd[5]; s.lw = hd[6]; s.lh = hd[7]; s.draft = hd[8]; s.sub = hd[9]; s.yaw = hd[10] ? hd[10] : 3; s.nv = hd[3]; s.step = hd[11]; s.plunge = hd[12] ? hd[12] : 30; s.emerge = hd[13] ? hd[13] : 35; s.roll = (hd[14] & 1) != 0; s.wet = (hd[14] & 2) != 0;
+  s.sw = hd[4]; s.sh = hd[5]; s.lw = hd[6]; s.lh = hd[7]; s.draft = hd[8]; s.sub = hd[9]; s.yaw = hd[10] ? hd[10] : 3; s.nv = hd[3]; s.step = hd[11]; s.plunge = hd[12] ? hd[12] : 30; s.emerge = hd[13] ? hd[13] : 35; s.roll = (hd[14] & 1) != 0; s.wet = (hd[14] & 2) != 0; s.swim = (hd[14] & 4) != 0; s.swimV = hd[15] / 100.0f;
   s.px = px; s.f = f; s.cur = -1;
   if (!lqSetView(s, s.nv / 2)) { free(s.px); s.px = nullptr; s.f.close(); return false; }   // vue de profil (cap 0) au depart
   return true;

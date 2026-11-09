@@ -114,6 +114,31 @@ def benchy_scene(q):
 BENCHY_MATS = [((205, 32, 32), 0.45), ((238, 238, 238), 0.50), ((20, 20, 20), 0.40), ((28, 58, 130), 0.90)]
 
 
+# ---------------------------------------------------------------- requin (il NAGE seul, quasi toujours sous la surface : aileron + bout de queue dehors, corps vu par transparence)
+def shark_scene(q):
+    """requin blanc : fuselage effile a museau pointu, aileron dorsal incline vers l'arriere, nageoires pectorales, queue a grand lobe superieur ; dos bleu-gris, ventre clair."""
+    y = q[:, 1]
+    body = sd_ellipsoid(q, (0.0, 0.0, 0.0), (1.05, 0.30, 0.36))
+    nose = sd_ellipsoid(q, (1.08, -0.04, 0.0), (0.42, 0.14, 0.15))      # museau plus pointu
+    ped = sd_ellipsoid(q, (-1.05, 0.02, 0.0), (0.38, 0.13, 0.15))
+    fus = smin(smin(body, nose, 0.20), ped, 0.20)
+    dfin = sd_ellipsoid_rz(q, (0.10, 0.60, 0.0), (0.20, 0.50, 0.045), 24.0)   # aileron plus haut et plus penche vers l'arriere
+    pectL = sd_ellipsoid_rz(q, (0.42, -0.20, 0.42), (0.38, 0.055, 0.20), 25.0)
+    pectR = sd_ellipsoid_rz(q, (0.42, -0.20, -0.42), (0.38, 0.055, 0.20), 25.0)
+    tailU = sd_ellipsoid_rz(q, (-1.42, 0.28, 0.0), (0.40, 0.13, 0.035), -55.0)
+    tailL = sd_ellipsoid_rz(q, (-1.35, -0.20, 0.0), (0.28, 0.10, 0.035), 45.0)
+    eyes = np.minimum(sd_sphere(q, (0.88, 0.06, 0.17), 0.05), sd_sphere(q, (0.88, 0.06, -0.17), 0.05))
+    ds = np.stack([fus, dfin, pectL, pectR, tailU, tailL, eyes], axis=1)
+    arg = ds.argmin(axis=1)
+    fus_idx = np.where(y > 0.03, 0, 1)                                 # dos / ventre (contre-ombrage) : le ventre clair remonte un peu sur le flanc
+    lut = np.array([2, 2, 2, 2, 2, 3])                                 # ailerons, queue : gris plus fonce ; yeux : noirs
+    idx = np.where(arg == 0, fus_idx, lut[np.clip(arg - 1, 0, 5)])
+    return ds.min(axis=1), idx
+
+
+SHARK_MATS = [((104, 120, 144), 0.40), ((226, 233, 241), 0.40), ((80, 94, 118), 0.30), ((14, 14, 18), 0.80)]
+
+
 # ---------------------------------------------------------------- ballon de plage (il ROULE : une seule vue, le firmware la fait tourner ; drapeau « roule » dans l'en-tete)
 def beach_scene(q):
     """sphere a 6 panneaux de couleur le long des meridiens, calottes blanches aux poles, fines coutures ; axe des poles incline de 28 degres vers le spectateur."""
@@ -225,6 +250,8 @@ SPRITES = {"duck": (duck_scene, DUCK_MATS, 18, 13, 0.02, 0.20, 6.6, 27, 25, 3, 1
            "benchy": (benchy_scene, BENCHY_MATS, 20, 14, 0.0, 0.48, 7.5, 29, 25, 8, 0.6, 30, 35, FULL, 0),   # Benchy agrandi de 25 % (16x11 -> 20x14) sur demande de l'utilisateur
            # ballon de plage : tres leger (gonflable) : 20 % d'enfoncement dans l'eau (14 % dans le miel) ; UNE vue, il roule
            "beach": (beach_scene, BEACH_MATS, 16, 16, 0.0, 0.0, 7.2, 20, 25, 3, 1.0, 60, 35, ROLL, 3),
+           # REQUIN : il NAGE seul (drapeau bit 2, vitesse dans l'octet 15), sous la surface la plupart du temps : draft 72 % (aileron + bout de queue dehors), ombre du corps visible a 55 % ; pas d'Archimede (il regle sa profondeur)
+           "shark": (shark_scene, SHARK_MATS, 32, 14, -0.2, 0.225, 9.2, 72, 55, 3, 0.6, 15, 20, FULL, 4),
            # Poke Ball : meme taille ; plus enfoncee (36 % dans l'eau, ~14 % dans le mercure : retour utilisateur « elle ne s'enfonce pas du tout, ca fait bizarre »)
            "poke": (poke_scene, POKE_MATS, 16, 16, 0.0, 0.0, 7.2, 36, 25, 3, 1.0, 40, 35, ROLL, 3)}
 # RONDEUR : les objets qui roulent ont 24 VUES de roulis (0 a 345 degres par pas de 15) a ECLAIRAGE FIXE : le motif tourne en volume, l'ombrage et le reflet restent en place (retour utilisateur : « une animation 3D
@@ -232,7 +259,8 @@ SPRITES = {"duck": (duck_scene, DUCK_MATS, 18, 13, 0.02, 0.20, 6.6, 27, 25, 3, 1
 ROLLPOSE = {"poke": -50.0, "beach": 0.0}   # orientation au repos (cap, degres) : le bouton de la Poke Ball est a 50 degres de l'axe du regard -> il decrit un cercle en roulant (il ne reste pas fixe au centre)
 
 
-AMBIENT = {"poke": 0.62}   # eclairage ambiant propre a un objet : la moitie blanche de la Poke Ball se lit « blanche » et non « grise » (defaut 0,42 pour les autres)
+SWIM = {"shark": 26}   # vitesse de nage (x 0,01 px / image) des objets qui nagent (octet 15 de l'en-tete)
+AMBIENT = {"poke": 0.62, "shark": 0.58}   # eclairage ambiant propre a un objet : la moitie blanche de la Poke Ball se lit « blanche » et non « grise » (defaut 0,42 pour les autres)
 
 
 def build(name):
@@ -241,7 +269,7 @@ def build(name):
     roll = bool(flags & 1)
     views = [render_view(scene, mats, math.radians(a), lw, lh, cx, cy, ppu, safety, amb, roll, math.radians(ROLLPOSE.get(name, 0.0))) for a in angles]
     sw, sh = lw * SUPER, lh * SUPER
-    data = struct.pack("<2sBBBBBBBBBBBBBB", b"LS", 3, len(views), sw, sh, lw, lh, draft, sub, yaw, STEP, plunge, emerge, flags, 0) + b"".join(v.tobytes() for v in views)
+    data = struct.pack("<2sBBBBBBBBBBBBBB", b"LS", 3, len(views), sw, sh, lw, lh, draft, sub, yaw, STEP, plunge, emerge, flags, SWIM.get(name, 0)) + b"".join(v.tobytes() for v in views)
     assert len(data) == 16 + len(views) * sw * sh * 4
     return data, views, angles, (lw, lh)
 
