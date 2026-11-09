@@ -282,7 +282,7 @@ static bool otaHttpBegin(HTTPClient &http, NetworkClientSecure &tls, NetworkClie
 // v5 -- telecharge UN fichier d'animation (manifeste : <keyBase>_ver / _size / _sha256) vers finalPath ; sha256 + taille RELUE sur la SD verifiees avant le renommage. true = ok, sinon err = cause.
 // v7 -- `asset` = true : fichier de RESSOURCE (fonds d'image des widgets, /widgets/quotes/bg/) au lieu d'une animation : pas de version (fichier identifie par son nom, jamais re-telecharge s'il existe),
 // taille libre (>= 1 octet), repertoire cree au besoin, aucune version notee dans config.ini.
-static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, const String &manifest, const String &keyBase, const String &url, const String &finalPath, const String &verCfgKey, int minVer, String &err, bool asset = false)
+static bool otaFetchBootFileOnce(NetworkClientSecure &client, NetworkClient &plain, const String &manifest, const String &keyBase, const String &url, const String &finalPath, const String &verCfgKey, int minVer, String &err, bool asset)
 {
   const String shaWant = otaJsonField(manifest, (keyBase + "_sha256").c_str());
   const long sizeWant = otaJsonField(manifest, (keyBase + "_size").c_str()).toInt();
@@ -355,6 +355,22 @@ static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, 
   if (!SD.rename(tmpPath.c_str(), finalPath.c_str())) { err = "echec:sd-renommage"; return false; }
   if (!asset) writeConfigFlag(verCfgKey, String(verWant));
   return true;
+}
+
+// v419 -- ECRITURES SD PERDUES PAR INTERMITTENCE (mesure sur DMD2 : 15 fichiers sur 75 incomplets dans une boucle d'essai, tailles multiples de 4096, aucune erreur FatFs ; meme defaut a l'envoi web) :
+// un fichier qui echoue sur la SD (echec:sd-*) est RECOMMENCE jusqu'a 3 fois dans la meme session (nouvelle requete, pause 500 ms). Les echecs reseau / manifeste / sha256 ne sont pas rejoues ici.
+static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, const String &manifest, const String &keyBase, const String &url, const String &finalPath, const String &verCfgKey, int minVer, String &err, bool asset = false)
+{
+  for (int attempt = 1; ; attempt++) {
+    err = "";
+    if (otaFetchBootFileOnce(client, plain, manifest, keyBase, url, finalPath, verCfgKey, minVer, err, asset)) {
+      if (attempt > 1) Serial.println("[OTA] " + keyBase + " : reussi a l'essai " + String(attempt) + "/3");
+      return true;
+    }
+    if (attempt >= 3 || !err.startsWith("echec:sd-")) return false;
+    Serial.println("[OTA] " + keyBase + " : " + err + " -> nouvel essai (" + String(attempt + 1) + "/3)");
+    delay(500);
+  }
 }
 
 // v8 -- petit fichier texte (index.json du paquet de pages) en String ; borne 2 Ko.
