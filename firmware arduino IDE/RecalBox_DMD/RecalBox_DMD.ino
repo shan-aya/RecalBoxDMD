@@ -14232,6 +14232,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
     else Serial.println(String("[DECO] liquide : objet ") + objName + " absent de la SD (/widgets/liquid/) : widget sans objet");
   }
   float oU = (float)random(30, 95), oVel = 0.0f, oAng = 0.0f, oSuPrev = -1.0f; int oFace = 1;   // position dans le repere du bac, vitesse, inclinaison a l'ecran, hauteur precedente de la surface, sens du regard (derive du cap)
+  float oFloorW = 0.0f; int oFloorN = 0;   // v418 : pose sur le fond (0 = suit la surface, 1 = a plat sur le fond), nombre d'images en appui sur le fond
   float oLagMax = 0.0f, oLagSum = 0.0f; int oLagN = 0;   // v418 : statistiques du retard vertical (mesure reelle sur la dalle)
   float oSpin = 0.0f, oWetTop = -1.0f;   // v418 : angle de roulis (objets qui ROULENT : ballon), rad ; hauteur du haut du film de liquide sur le ballon (-1 = pas encore)
   float oVo = -1.0f, oVv = 0.0f;   // v418 : hauteur de l'objet (repere du bac) et sa vitesse verticale (-1 = pas encore initialisee)
@@ -14344,7 +14345,8 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         oVel *= 0.995f;
       }
       oU += oVel;
-      const float orad = spr.lw * 0.5f + 1.0f;
+      const float bet0 = oAng - th;   // angle du sprite PAR RAPPORT AU BAC : un objet allonge incline occupe plus de largeur dans le repere du bac (paroi)
+      const float orad = (spr.roll ? spr.lw * 0.5f : 0.5f * (fabsf(cosf(bet0)) * spr.lw + fabsf(sinf(bet0)) * spr.lh)) + 1.0f;
       if (oU < orad + 2.0f) { if (fabsf(oVel) > 0.05f) oOm += (random(0, 2) ? 1.0f : -1.0f) * (0.05f + 0.16f * fminf(fabsf(oVel), 1.0f)); oU = orad + 2.0f; oVel = fabsf(oVel) * 0.4f; if (spr.swim) oDir = 1.0f; }   // v418 : un choc contre la paroi donne un coup de lacet proportionnel a la vitesse d'impact
       if (oU > NW - orad - 2.0f) { if (fabsf(oVel) > 0.05f) oOm += (random(0, 2) ? 1.0f : -1.0f) * (0.05f + 0.16f * fminf(fabsf(oVel), 1.0f)); oU = NW - orad - 2.0f; oVel = -fabsf(oVel) * 0.4f; if (spr.swim) oDir = -1.0f; }
       int ia = (int)(oU - spr.lw * 0.35f), ib = (int)(oU + spr.lw * 0.35f); if (ia < 0) ia = 0; if (ib > NW - 1) ib = NW - 1;
@@ -14359,7 +14361,7 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         if (lag > hi) { oVo = su - hi; if (oVv < 0.0f) oVv = 0.0f; } else if (lag < -lo) { oVo = su + lo; if (oVv > 0.0f) oVv = 0.0f; }
         if (oVo < 0.0f) { oVo = 0.0f; if (oVv < 0.0f) oVv = 0.0f; }
         const float lg = su - oVo; if (lg > oLagMax) oLagMax = lg; oLagSum += lg > 0.0f ? lg : 0.0f; oLagN++;   // mesure : retard (enfournement) en px, journal serie toutes les ~10 s
-        if (oLagN >= 300) { Serial.println(String("[DECO] objet : enfournement max ") + String(oLagMax, 1) + " px, moyen " + String(oLagSum / oLagN, 2) + " px sur " + String(oLagN) + " images"); oLagMax = 0.0f; oLagSum = 0.0f; oLagN = 0; } }
+        if (oLagN >= 300) { Serial.println(String("[DECO] objet : enfournement max ") + String(oLagMax, 1) + " px, moyen " + String(oLagSum / oLagN, 2) + " px sur " + String(oLagN) + " images, appui sur le fond " + String(oFloorN * 100 / oLagN) + " %"); oFloorN = 0; oLagMax = 0.0f; oLagSum = 0.0f; oLagN = 0; } }
       // v418 -- LACET (cap de l'objet) : un vrai angle AVEC INERTIE, jamais un retournement. Couples : GIROUETTE vers le sens de l'eau (proportionnel a la vitesse de l'eau, nul quand elle est lente ; plus fort pour un profil
       // de coque, voir "yaw" du .spr), CHOCS contre les parois (ci-dessus), PASSAGE D'UNE GROSSE VAGUE (variation brusque de la hauteur de la surface sous l'objet), petit bruit lie a l'agitation locale ; amortissement.
       // L'objet est un VOLUME : le cap choisit une vue du plateau tournant (on voit tour a tour le dos, le profil, le visage), voir plus bas.
@@ -14390,8 +14392,8 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
       const int ua = (int)oU - 3 < 0 ? 0 : (int)oU - 3, ub = (int)oU + 3 > NW - 1 ? NW - 1 : (int)oU + 3;
       float ax, ay, bx, by, cx, cy; fwd((float)ua, sf[ua], ax, ay); fwd((float)ub, sf[ub], bx, by);
       float tgtA = atan2f(by - ay, bx - ax); if (tgtA > 0.55f) tgtA = 0.55f; else if (tgtA < -0.55f) tgtA = -0.55f;
+      { const float tf = fmaxf(-0.55f, fminf(0.55f, th)); tgtA = tgtA * (1.0f - oFloorW) + tf * oFloorW; }   // POSE SUR LE FOND : quand l'objet touche le sol il prend la pente du FOND du bac (angle th) au lieu de celle de la surface
       oAng += 0.12f * (tgtA - oAng);   // v418 : inclinaison plus amortie (0,25 -> 0,12) : l'objet suit la houle sans a-coups
-      fwd(oU, oVo, cx, cy);   // v418 : le centre suit la hauteur de l'OBJET (avec inertie), plus la surface instantanee
       float draftNow = draftF;
       if (spr.swim) {   // REQUIN : il regle lui-meme sa profondeur (pas d'Archimede) : aileron + bout de queue dehors (72 %), une remontee (dos visible) vers 30 % du cycle de 40 s, une plongee vers 78 %
         const float ph = fmodf((float)(millis() - t0) / 40000.0f, 1.0f);
@@ -14399,6 +14401,16 @@ static bool decoAmbLiquid(unsigned long durMs, bool preview)
         draftNow = spr.draft / 100.0f - 0.27f * upc + 0.30f * dvc;
       }
       const float off = (0.5f - draftNow) * spr.lh;   // le centre du sprite est au-dessus de la ligne d'eau de (0,5 - immersion) x hauteur, le long de la normale
+      // COLLISION AVEC LE FOND (retour utilisateur : « le requin deborde a l'exterieur au lieu de se poser sur le fond dur ») : dans le repere du bac le sol est la droite v = 0 ; le point le plus bas du sprite
+      // (rectangle tourne de l'angle bet par rapport au bac) ne descend jamais dessous : l'objet est releve et sa vitesse verticale descendante annulee ; en contact (ecart < 3 px) l'objet s'incline progressivement
+      // sur la pente du FOND (oFloorW : 0 = suit la surface, 1 = pose a plat sur le fond), plongee du requin comprise.
+      { const float bet = oAng - th, cb = cosf(bet), sb = sinf(bet);
+        const float hv = spr.roll ? spr.lh * 0.5f : 0.5f * (fabsf(sb) * spr.lw + fabsf(cb) * spr.lh);   // demi-hauteur du sprite dans le repere du bac (un ballon est un disque)
+        const float vc = oVo + off * cb;
+        float gap = vc - hv;
+        if (gap < 0.0f) { oVo = hv - off * cb; if (oVv < 0.0f) oVv = 0.0f; gap = 0.0f; }
+        oFloorW = fmaxf(0.0f, fminf(1.0f, 1.0f - gap / 3.0f)); if (gap < 0.3f) oFloorN++; }
+      fwd(oU, oVo, cx, cy);   // v418 : le centre suit la hauteur de l'OBJET (avec inertie, releve par le fond), plus la surface instantanee
       ocx = cx + sinf(oAng) * off; ocy = cy - cosf(oAng) * off; { const float rotA = spr.roll ? 0.0f : oAng; sca = cosf(rotA); ssa = sinf(rotA); }   // un ballon ne s'incline pas avec la houle : son roulis est dans le CHOIX DE LA VUE (rendu 3D), pas dans une rotation de l'image
       { const float cA = fabsf(sca), sA = fabsf(ssa);   // RECTANGLE ENGLOBANT SERRE (rectangle du sprite tourne) au lieu du disque circonscrit : ~3 x moins de pixels a echantillonner pour un objet allonge (requin : cadence 23,6 images / s avant)
         const float hx = 0.5f * (cA * spr.lw + sA * spr.lh) + 1.5f, hy = 0.5f * (sA * spr.lw + cA * spr.lh) + 1.5f;
