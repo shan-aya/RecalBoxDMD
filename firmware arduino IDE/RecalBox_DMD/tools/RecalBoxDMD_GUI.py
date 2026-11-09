@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v152
+# Version actuelle : v153
+#
+# v153 - 2026-11-09 - safe-modify - LOGO DU PIED DE FENETRE PLUS PETIT : son haut passe SOUS la barre de progression (il ne la chevauche plus), son bas ne bouge pas (il chevauche toujours le cadre du bas) ; taille = ce qui reste entre la barre et ce bas (environ 117 x 86 au lieu de 146 x 107), proportions de l'original conservees (largeur arrondie, ecart < 0,5 %), le cafe et le Discord se rangent contre le logo (_footer_right_offset). Boite du logo memorisee dans _footer_logo_box (remplace _footer_logo_y0) pour les onglets agrandis. Non publie.
 #
 # v152 - 2026-11-09 - safe-modify - ONGLETS PERSONNALISATION ET DIAGNOSTIC AGRANDIS : ils n'utilisent pas le cadre Progression, qui est retire (_set_wide_layout) ; le Notebook s'etire (+121 px) et une bande basse de 34 px garde le logo, le cafe et le Discord (poses en bas a droite). Le logo conserve sa position (_footer_logo_y0, mesuree quand la barre etait visible) et est recompose apres chaque bascule ; le pied de l'onglet Personnalisation laisse la place au logo (set_wide). Les autres onglets retrouvent le cadre Progression a l'identique ; si un traitement demarre, le retour force sur Logs le remet. Non publie.
 #
@@ -3980,7 +3982,7 @@ class RetroBoxLEDGui:
             compound="left",
             padx=4,
         )
-        self.silk_label.place(relx=1.0, rely=1.0, anchor="se", x=-_dpi_px(30 + 150 + 6), y=-10)
+        self.silk_label.place(relx=1.0, rely=1.0, anchor="se", x=-self._footer_right_offset(), y=-10)
         self.silk_label.bind("<Button-1>", lambda _e: webbrowser.open_new_tab(self._COFFEE_URL))
         self._footer_logo_label = None
         self._footer_logo_photo = None
@@ -8397,11 +8399,15 @@ class RetroBoxLEDGui:
         """Libelle du lien Discord (pied de fenetre), dans la langue de l'interface."""
         return UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])["discord_link"]
 
+    def _footer_right_offset(self) -> int:
+        """Distance (px) entre le bord droit de la fenetre et le lien cafe : marge + largeur reelle du logo (un logo plus petit rapproche le cafe et le Discord)."""
+        return _dpi_px(30 + 6) + int(getattr(self, "_footer_logo_w", 0) or _dpi_px(150))
+
     def _place_discord_link(self) -> None:
         """Pose l'etiquette Discord a gauche du lien cafe (la largeur de ce dernier depend de la langue)."""
         try:
             self.root.update_idletasks()
-            gap = _dpi_px(30 + 150 + 6) + self.silk_label.winfo_reqwidth() + _dpi_px(12)
+            gap = self._footer_right_offset() + self.silk_label.winfo_reqwidth() + _dpi_px(12)
             self.discord_label.place(relx=1.0, rely=1.0, anchor="se", x=-gap, y=-10)
         except Exception:
             pass  # decoratif : jamais bloquant
@@ -8516,22 +8522,35 @@ class RetroBoxLEDGui:
             if src is None:
                 path = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "assets" / "shan_aya_logo.png"
                 src = self._footer_logo_src = Image.open(path).convert("RGBA")
-            lw = _dpi_px(146)
-            logo = src.resize((lw, max(1, int(lw * src.height / src.width))), Image.LANCZOS)
+            nominal_h = max(1, int(_dpi_px(146) * src.height / src.width))
             self.root.update_idletasks()
             w = max(self.root.winfo_width(), 2)
             h = max(self.root.winfo_height(), 2)
             x1 = w - _dpi_px(30)
-            # le HAUT du logo est aligne sur le HAUT de la barre de progression (il ne depasse pas au-dessus)
+            # v153 : le HAUT du logo passe SOUS la barre de progression (il ne la chevauche plus) ; son BAS ne bouge pas (il chevauche toujours le cadre du bas) :
+            # le logo est donc plus petit, a la taille qui reste entre la barre et ce bas. Cadre Progression retire (onglets agrandis) : on garde la boite mesuree
+            # quand la barre etait visible.
             try:
-                if getattr(self, "_wide_layout", False) and getattr(self, "_footer_logo_y0", None) is not None:
-                    y0 = self._footer_logo_y0          # cadre Progression retire : le logo garde sa place (mesuree quand la barre etait visible)
+                box = getattr(self, "_footer_logo_box", None)
+                if getattr(self, "_wide_layout", False) and box is not None:
+                    y0, y1 = box
                 else:
-                    y0 = self.progress.winfo_rooty() - self.root.winfo_rooty()
-                    self._footer_logo_y0 = y0
+                    bar_top = self.progress.winfo_rooty() - self.root.winfo_rooty()
+                    y1 = bar_top + nominal_h                                    # bas inchange (position de l'ancien logo)
+                    y0 = bar_top + self.progress.winfo_height() + _dpi_px(3)    # haut : juste sous la barre
+                    self._footer_logo_box = (y0, y1)
             except Exception:
-                y0 = h - logo.height - _dpi_px(2)
-            x0, y1 = x1 - logo.width, y0 + logo.height
+                y1 = h - _dpi_px(2)
+                y0 = y1 - nominal_h
+            lh = max(1, y1 - y0)
+            logo = src.resize((max(1, round(lh * src.width / src.height)), lh), Image.LANCZOS)      # proportions du logo conservees (aucune deformation)
+            x0 = x1 - logo.width
+            self._footer_logo_w = logo.width                                    # le cafe et le Discord se rangent contre le logo (voir _footer_right_offset)
+            try:
+                self.silk_label.place_configure(x=-self._footer_right_offset())
+                self._place_discord_link()
+            except Exception:
+                pass
             if self._footer_logo_label is None:
                 self._footer_logo_label = tk.Label(self.root, bd=0, highlightthickness=0, cursor="hand2")
                 self._footer_logo_label.bind("<Button-1>", lambda _e: webbrowser.open_new_tab(self._COFFEE_URL))
