@@ -15,6 +15,24 @@
 // v3 du .h (2026-11-09) : en-tete de 16 octets, bornes d'enfournement / d'emergence PROPRES A CHAQUE OBJET (le canard supporte 50 %, la coque du Benchy 6 % : l'eau passait par-dessus la coque).
 #pragma once
 
+// ACCES AUX FICHIERS : sur l'ESP32 ce sont les fichiers de la carte SD (classe File) ; sur le Raspberry Pi (compile avec LQ_RPI, voir rpi_daemon/src/ui/widgets.cpp) ce sont des fichiers stdio dont le chemin reel est resolu par
+// le demon (SdFs : chemins insensibles a la casse comme la FAT). Meme API des deux cotes : seek / read / size / close / operator bool.
+#ifdef LQ_RPI
+#include <cstdio>
+struct LqFile {
+  FILE *fp = nullptr;
+  explicit operator bool() const { return fp != nullptr; }
+  bool seek(size_t p) { return fp && std::fseek(fp, (long)p, SEEK_SET) == 0; }
+  size_t read(uint8_t *b, size_t n) { return fp ? std::fread(b, 1, n, fp) : 0; }
+  size_t size() { if (!fp) return 0; const long c = std::ftell(fp); std::fseek(fp, 0, SEEK_END); const long e = std::ftell(fp); std::fseek(fp, c, SEEK_SET); return (size_t)(e < 0 ? 0 : e); }
+  void close() { if (fp) { std::fclose(fp); fp = nullptr; } }
+};
+LqFile lqOpen(const char *sdPath);   // defini dans widgets.cpp (ecrit d'abord le sprite embarque s'il manque)
+#else
+typedef File LqFile;
+static inline LqFile lqOpen(const char *sdPath) { return SD.open(sdPath, FILE_READ); }
+#endif
+
 // reglages du widget (definis dans RecalBox_DMD.ino)
 extern int decoLiqObj;     // 1 = avec objet flottant, 0 = sans
 extern int decoLiqForce;   // -1 = type de liquide tire au hasard, 0..5 = type force (apercu de la page Widgets seulement)
@@ -26,7 +44,7 @@ struct LqSpr {
   bool swim = false; float swimV = 0.0f;   // l'objet NAGE seul (requin) : vitesse de nage en px / image (octet 15 de l'en-tete / 100) ; demi-tour aux parois, sillage, cycle de remontee / plongee
   uint8_t sw = 0, sh = 0, lw = 0, lh = 0, draft = 30, sub = 25, yaw = 3, nv = 0, step = 15;   // yaw : couple de girouette (x 0,001) : faible (3) = canard, ne se retourne que sur un evenement ; fort (8) = coque
   uint8_t *px = nullptr;   // la vue COURANTE (sw*sh*4 octets, couleurs premultipliees)
-  File f; int cur = -1;    // fichier ouvert pendant le widget, indice de la vue en RAM
+  LqFile f; int cur = -1;  // fichier ouvert pendant le widget, indice de la vue en RAM
   bool ok() const { return px != nullptr; }
 };
 struct LqSprFree { LqSpr *s; ~LqSprFree() { if (s->px) { free(s->px); s->px = nullptr; } if (s->f) s->f.close(); } };
@@ -55,7 +73,7 @@ static bool lqSetView(LqSpr &s, int k)
 static bool lqLoadSpr(const char *name, LqSpr &s)
 {
   char path[48]; snprintf(path, sizeof(path), "/widgets/liquid/%s.spr", name);
-  File f = SD.open(path, FILE_READ);
+  LqFile f = lqOpen(path);
   if (!f) return false;
   uint8_t hd[16];
   bool ok = (f.read(hd, 16) == 16) && hd[0] == 'L' && hd[1] == 'S' && hd[2] == 3 && hd[3] >= 1 && hd[3] <= 32 && hd[4] >= 8 && hd[4] <= 80 && hd[5] >= 8 && hd[5] <= 80 && hd[6] >= 4 && hd[7] >= 4 && hd[11] >= 1;
