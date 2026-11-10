@@ -26,7 +26,7 @@ T = {
         "system": "Système :", "filter": "Filtre :", "f_card": "Carte texte", "f_avail": "Logo dispo", "f_missing": "Sans visuel", "f_dark": "Noirs", "f_custom": "Perso", "f_ok": "Logo",
         "col_name": "Jeu", "col_state": "État",
         "st_ok": "OK", "st_anim": "animé", "st_card": "Carte texte", "st_avail": "logo dispo", "st_missing": "sans visuel", "st_dark": "NOIR ⚠", "st_custom": "perso",
-        "cur": "Sur la SD", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
+        "cur": "Existant (sur la SD)", "view": "Afficher :", "v_all": "Tous les jeux", "v_todo": "À améliorer (pas de vrai logo)", "v_avail": "Logo dispo sur la Recalbox", "v_card": "Cartes texte", "v_missing": "Sans visuel", "v_dark": "Logos noirs", "v_custom": "Personnalisés par vous", "v_ok": "Logos d'origine", "ex_logo": "logo", "ex_card": "carte texte", "ex_none": "aucun visuel", "ex_dark": "logo noir", "ex_custom": "personnalisé", "ex_anim": "animation", "note_repl": "Remplaçant : {src}", "note_repl_none": "Remplaçant : aucun choisi (« Choisir un remplaçant… » ou « Carte texte »).", "note_repl_rb": "Remplaçant : logo de la Recalbox ({src}).", "note_repl_saved": "Remplaçant : {src} (enregistré).", "note_orig_kept": "Original : l'image d'avant toute personnalisation (conservée).", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
         "pick": "Choisir un remplaçant…", "lbl_source": "Source :", "lbl_library": "Bibliothèque (Recalbox) :", "tools": "Outils ▾", "orig_tab": "Original", "orig_same": "Original : identique à l'existant (jamais personnalisé).", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Réinitialiser à l'original", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "info_anim": "animation : {n} images, {s} s", "ask_anim": "Ce fichier contient une animation de {n} images.\n\nOui = garder l'animation (écrite en .raw565pack + .meta)\nNon = utiliser seulement la 1re image", "too_many": "Animation refusée : {err}", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
         "all_sys": "Tous les systèmes", "source_snap": "{n} jeux · liste du Mode 1 du {date}", "source_all": "{n} jeux · {s} systèmes",
@@ -58,7 +58,7 @@ T = {
         "pi_done": "Pi {ip} : {s} envoyé(s), {u} déjà à jour, {a} animation(s) ignorée(s), {e} erreur(s).",
         "pi_cache_ko": " ⚠ Le Pi n'a pas pu compléter son index (games_cache.bin) : un logo ajouté à un jeu sans logo peut rester invisible tant que le Mode 6 n'a pas été relancé sur sa carte.",
         "pi_errors": "Erreurs d'envoi : {list}",
-        "cur_pi": "Sur le Pi", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Lecture du Pi {ip} : {done}/{total}…", "pi_pushing": "Envoi au Pi {ip}…",
+        "cur_pi": "Existant (sur le Raspberry Pi)", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Lecture du Pi {ip} : {done}/{total}…", "pi_pushing": "Envoi au Pi {ip}…",
         "pi_read_done": "Pi {ip} lu : {n} logo(s), {d} copié(s).", "pi_read_ko": "⚠ Pi {ip} : lecture incomplète ({e} erreur(s)) — l'état des logos peut être faux. « Actualiser » pour réessayer.",
         "pi_need_roms": "Indiquez le dossier ROMs (gamelist.xml) : le Pi ne fournit pas la liste des jeux, seulement leurs logos.",
         "pi_restore_ask": "Cette personnalisation avait été envoyée au Raspberry Pi.\n\nLa retirer aussi du Pi (par Wi-Fi) ?",
@@ -70,7 +70,7 @@ T = {
         "system": "System:", "filter": "Filter:", "f_card": "Text card", "f_avail": "Logo avail.", "f_missing": "No image", "f_dark": "Black", "f_custom": "Custom", "f_ok": "Logo",
         "col_name": "Game", "col_state": "Status",
         "st_ok": "OK", "st_anim": "animated", "st_card": "Text card", "st_avail": "logo avail.", "st_missing": "no image", "st_dark": "BLACK ⚠", "st_custom": "custom",
-        "cur": "On the SD", "repl": "Replacement", "none": "—", "led": "LED brightness",
+        "cur": "Existing (on the SD)", "view": "Show:", "v_all": "All games", "v_todo": "To improve (no real logo)", "v_avail": "Logo available on the Recalbox", "v_card": "Text cards", "v_missing": "No image", "v_dark": "Black logos", "v_custom": "Customized by you", "v_ok": "Original logos", "ex_logo": "logo", "ex_card": "text card", "ex_none": "no image", "ex_dark": "black logo", "ex_custom": "customized", "ex_anim": "animation", "note_repl": "Replacement: {src}", "note_repl_none": "Replacement: none chosen (« Choose a replacement… » or « Text card »).", "note_repl_rb": "Replacement: Recalbox logo ({src}).", "note_repl_saved": "Replacement: {src} (saved).", "note_orig_kept": "Original: the image from before any customization (kept).", "repl": "Replacement", "none": "—", "led": "LED brightness",
         "pick": "Choose a replacement…", "lbl_source": "Source:", "lbl_library": "Library (Recalbox):", "tools": "Tools ▾", "orig_tab": "Original", "orig_same": "Original: same as the existing one (never customized).", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Reset to original", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "info_anim": "animation: {n} frames, {s} s", "ask_anim": "This file contains an animation of {n} frames.\n\nYes = keep the animation (written as .raw565pack + .meta)\nNo = use only the first frame", "too_many": "Animation refused: {err}", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
         "all_sys": "All systems", "source_snap": "{n} games · list from the Mode 1 of {date}", "source_all": "{n} games · {s} systems",
@@ -102,7 +102,7 @@ T = {
         "pi_done": "Pi {ip}: {s} sent, {u} already up to date, {a} animation(s) skipped, {e} error(s).",
         "pi_cache_ko": " ⚠ The Pi could not complete its index (games_cache.bin): a logo added to a game that had none may stay invisible until Mode 6 is run again on its card.",
         "pi_errors": "Send errors: {list}",
-        "cur_pi": "On the Pi", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Reading the Pi {ip}: {done}/{total}…", "pi_pushing": "Sending to the Pi {ip}…",
+        "cur_pi": "Existing (on the Raspberry Pi)", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Reading the Pi {ip}: {done}/{total}…", "pi_pushing": "Sending to the Pi {ip}…",
         "pi_read_done": "Pi {ip} read: {n} logo(s), {d} copied.", "pi_read_ko": "⚠ Pi {ip}: incomplete read ({e} error(s)) — logo states may be wrong. Click “Refresh” to retry.",
         "pi_need_roms": "Set the ROMs folder (gamelist.xml): the Pi does not provide the game list, only their logos.",
         "pi_restore_ask": "This customization had been sent to the Raspberry Pi.\n\nRemove it from the Pi as well (over Wi-Fi)?",
@@ -114,7 +114,7 @@ T = {
         "system": "Sistema:", "filter": "Filtro:", "f_card": "Tarjeta texto", "f_avail": "Logo disp.", "f_missing": "Sin imagen", "f_dark": "Negros", "f_custom": "Perso", "f_ok": "Logo",
         "col_name": "Juego", "col_state": "Estado",
         "st_ok": "OK", "st_anim": "animado", "st_card": "Tarjeta texto", "st_avail": "logo disp.", "st_missing": "sin imagen", "st_dark": "NEGRO ⚠", "st_custom": "perso",
-        "cur": "En la SD", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
+        "cur": "Existente (en la SD)", "view": "Mostrar:", "v_all": "Todos los juegos", "v_todo": "A mejorar (sin logo real)", "v_avail": "Logo disponible en la Recalbox", "v_card": "Tarjetas de texto", "v_missing": "Sin imagen", "v_dark": "Logos negros", "v_custom": "Personalizados por usted", "v_ok": "Logos originales", "ex_logo": "logo", "ex_card": "tarjeta de texto", "ex_none": "sin imagen", "ex_dark": "logo negro", "ex_custom": "personalizado", "ex_anim": "animación", "note_repl": "Sustituto: {src}", "note_repl_none": "Sustituto: ninguno elegido (« Elegir un sustituto… » o « Tarjeta de texto »).", "note_repl_rb": "Sustituto: logo de la Recalbox ({src}).", "note_repl_saved": "Sustituto: {src} (guardado).", "note_orig_kept": "Original: la imagen de antes de toda personalización (conservada).", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
         "pick": "Elegir un sustituto…", "lbl_source": "Fuente:", "lbl_library": "Biblioteca (Recalbox):", "tools": "Herramientas ▾", "orig_tab": "Original", "orig_same": "Original: igual al existente (nunca personalizado).", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Restablecer el original", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "info_anim": "animación: {n} imágenes, {s} s", "ask_anim": "Este archivo contiene una animación de {n} imágenes.\n\nSí = conservar la animación (escrita en .raw565pack + .meta)\nNo = usar solo la 1.ª imagen", "too_many": "Animación rechazada: {err}", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
         "all_sys": "Todos los sistemas", "source_snap": "{n} juegos · lista del Modo 1 del {date}", "source_all": "{n} juegos · {s} sistemas",
@@ -146,7 +146,7 @@ T = {
         "pi_done": "Pi {ip}: {s} enviado(s), {u} ya al día, {a} animación(es) omitida(s), {e} error(es).",
         "pi_cache_ko": " ⚠ La Pi no pudo completar su índice (games_cache.bin): un logo añadido a un juego sin logo puede seguir invisible hasta que se vuelva a ejecutar el Modo 6 en su tarjeta.",
         "pi_errors": "Errores de envío: {list}",
-        "cur_pi": "En la Pi", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Leyendo la Pi {ip}: {done}/{total}…", "pi_pushing": "Enviando a la Pi {ip}…",
+        "cur_pi": "Existente (en la Raspberry Pi)", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Leyendo la Pi {ip}: {done}/{total}…", "pi_pushing": "Enviando a la Pi {ip}…",
         "pi_read_done": "Pi {ip} leída: {n} logo(s), {d} copiado(s).", "pi_read_ko": "⚠ Pi {ip}: lectura incompleta ({e} error(es)) — el estado de los logos puede ser incorrecto. « Actualizar » para reintentar.",
         "pi_need_roms": "Indique la carpeta de ROMs (gamelist.xml): la Pi no da la lista de juegos, solo sus logos.",
         "pi_restore_ask": "Esta personalización se había enviado a la Raspberry Pi.\n\n¿Quitarla también de la Pi (por Wi-Fi)?",
@@ -155,7 +155,7 @@ T = {
 }
 
 IMG_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff"}
-PV_SCALE = 4                         # echelle des apercus LED de la fenetre principale (onglet agrandi : 512 x 128 au lieu de 384 x 96)
+PV_SCALE = 3                         # echelle des apercus LED de la fenetre principale (384 x 96, comme la maquette validee)
 PV_W, PV_H = 128 * PV_SCALE, 32 * PV_SCALE
 AVAIL_BG, AVAIL_EDGE, AVAIL_BTN = "#EFE3F5", "#B58BC9", "#E1CFF0"      # bandeau « logos disponibles sur la Recalbox » (fixe : lisible quel que soit le theme)
 STATE_ORDER = ("avail", "card", "missing", "dark", "custom", "ok")
@@ -197,6 +197,57 @@ def _row_category(r):
     if r.get("dark"):
         return "avail" if r.get("rb_logo") else "dark"      # logo NOIR : « Logo dispo » si la Recalbox en possede un vrai, sinon « Noir »
     return "ok"
+
+
+class _ViewFilter:
+    """Menu « Afficher » : UN choix, formule en toutes lettres et suivi de son effectif (« Cartes texte (3) »), a la place d'une rangee de cases a cocher dont le role
+    ne se devine pas avant de les essayer. Sert la fenetre principale et le parcours des logos."""
+    KEYS = ("all", "todo", "avail", "card", "missing", "dark", "custom", "ok")
+    _CATS = {"all": None, "todo": ("avail", "card", "missing", "dark"), "avail": ("avail",), "card": ("card",), "missing": ("missing",), "dark": ("dark",),
+             "custom": ("custom",), "ok": ("ok",)}
+
+    def __init__(self, parent, t, on_change, bg, fg, width=32):
+        self.t, self.on_change, self.key, self.counts = t, on_change, "all", {}
+        self.label = tk.Label(parent, text=t("view"), bg=bg, fg=fg)
+        self.var = tk.StringVar()
+        self.cb = ttk.Combobox(parent, textvariable=self.var, state="readonly", width=width)
+        self.cb.bind("<<ComboboxSelected>>", self._picked)
+        self.refresh()
+
+    def _text(self, k):
+        n = self.counts.get(k)
+        return self.t("v_" + k) + (f" ({n})" if n is not None else "")
+
+    def refresh(self, counts=None):
+        if counts is not None:
+            self.counts = counts
+        self.label.config(text=self.t("view"))
+        self.cb["values"] = [self._text(k) for k in self.KEYS]
+        self.var.set(self._text(self.key))
+
+    def _picked(self, _e=None):
+        i = self.cb.current()
+        if 0 <= i < len(self.KEYS):
+            self.key = self.KEYS[i]
+        self.refresh()
+        self.on_change()
+
+    def shows(self, cat):
+        cats = self._CATS[self.key]
+        return cats is None or cat in cats
+
+    def reset(self):
+        self.key = "all"
+        self.refresh()
+
+    @staticmethod
+    def count(rows):
+        c = {k: 0 for k in ("avail", "card", "missing", "dark", "custom", "ok")}
+        for r in rows:
+            c[_row_category(r)] += 1
+        c["all"] = len(rows)
+        c["todo"] = c["avail"] + c["card"] + c["missing"] + c["dark"]
+        return c
 
 
 def _is_avail(r):
@@ -327,48 +378,40 @@ class CustomLogosTab(_Base):
 
     def _build(self):
         p = self.parent
-        self.intro = tk.Label(p, text=self.t("intro"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="w", wraplength=1040, height=1)
-        self.intro.pack(fill="x", padx=10, pady=(4, 2))
-        self._i18n.append((self.intro, "intro"))
-
+        BW = 13              # largeur (caracteres) des boutons des deux lignes du haut : identiques et alignes en colonnes
         top = tk.Frame(p, bg=self.bg)
-        top.pack(fill="x", padx=10, pady=1)
+        top.pack(fill="x", padx=10, pady=(6, 1))
+        top.columnconfigure(1, weight=1)
         self._label(top, "lbl_source").grid(row=0, column=0, sticky="w")
         self.drive_var = tk.StringVar()
-        self.drive_combo = ttk.Combobox(top, textvariable=self.drive_var, state="readonly", width=42)
-        self.drive_combo.grid(row=0, column=1, padx=4, sticky="w")
+        self.drive_combo = ttk.Combobox(top, textvariable=self.drive_var, state="readonly")
+        self.drive_combo.grid(row=0, column=1, padx=6, pady=1, sticky="we")
         self.drive_combo.bind("<<ComboboxSelected>>", lambda e: self._on_drive_selected())
-        self._button(top, "refresh", self.refresh_drives, padx=6, pady=1).grid(row=0, column=2)
-        self._button(top, "folder", self._pick_sd_folder, padx=6, pady=1).grid(row=0, column=3, padx=(4, 0))
+        self._button(top, "refresh", self.refresh_drives, padx=6, pady=1, width=BW).grid(row=0, column=2, padx=(0, 4))
+        self._button(top, "folder", self._pick_sd_folder, padx=6, pady=1, width=BW).grid(row=0, column=3)
         self.send_pi_btn = _StubButton()      # « Envoyer tout au Pi » est dans le menu Outils ; _on_send_pi / _pi_pushed pilotent encore l'etat de ce bouton
         self._label(top, "lbl_library").grid(row=1, column=0, sticky="w")
         self.roms_var = tk.StringVar(value=_pref_get("custom_roms_dir"))
-        roms_entry = tk.Entry(top, textvariable=self.roms_var, width=60)
-        roms_entry.grid(row=1, column=1, columnspan=2, padx=4, sticky="we", pady=1)
+        roms_entry = tk.Entry(top, textvariable=self.roms_var)
+        roms_entry.grid(row=1, column=1, padx=6, pady=1, sticky="we")
         roms_entry.bind("<Return>", lambda e: self._reload())
-        self._button(top, "browse", self._pick_roms, padx=6, pady=1).grid(row=1, column=3, padx=(4, 0))
-        self._button(top, "load", self._reload, padx=6, pady=1).grid(row=1, column=4, padx=(4, 0))
+        self._button(top, "browse", self._pick_roms, padx=6, pady=1, width=BW).grid(row=1, column=2, padx=(0, 4))
+        self._button(top, "load", self._reload, padx=6, pady=1, width=BW).grid(row=1, column=3)
 
         bar = tk.Frame(p, bg=self.bg)
-        bar.pack(fill="x", padx=10, pady=(3, 1))
+        bar.pack(fill="x", padx=10, pady=(4, 2))
         self._label(bar, "system").pack(side="left")
         self.system_var = tk.StringVar()
         self.system_combo = ttk.Combobox(bar, textvariable=self.system_var, state="readonly", width=18)
-        self.system_combo.pack(side="left", padx=(4, 10))
+        self.system_combo.pack(side="left", padx=(4, 14))
         self.system_combo.bind("<<ComboboxSelected>>", lambda e: self._load_system(self._sys_arg()))
+        self.view = _ViewFilter(bar, self.t, self._refill, self.bg, self.fg)        # « Afficher : » -- UN menu clair au lieu de six cases a cocher
+        self.view.label.pack(side="left")
+        self.view.cb.pack(side="left", padx=(4, 14))
         self._label(bar, "filter").pack(side="left")
         self.filter_var = tk.StringVar()
         self.filter_var.trace_add("write", lambda *a: self._refill_soon())
-        tk.Entry(bar, textvariable=self.filter_var, width=16).pack(side="left", padx=(4, 10))
-        self.cat_vars = {}
-        for cat, key in (("avail", "f_avail"), ("card", "f_card"), ("missing", "f_missing"), ("dark", "f_dark"), ("custom", "f_custom"), ("ok", "f_ok")):
-            v = tk.BooleanVar(value=True)
-            v.trace_add("write", lambda *a: self._refill())
-            self.cat_vars[cat] = v
-            cb = tk.Checkbutton(bar, text=self.t(key), variable=v, bg=self.bg, fg=STATE_COLORS[cat] if cat != "ok" else self.fg, activebackground=self.bg, selectcolor=self.bg)
-            cb.pack(side="left", padx=2)
-            self._i18n.append((cb, key))
-            self._toggles.append(cb)
+        tk.Entry(bar, textvariable=self.filter_var, width=16).pack(side="left", padx=(4, 0))
         self.stats_lbl = tk.Label(bar, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8))
         self.stats_lbl.pack(side="right")
 
@@ -377,22 +420,15 @@ class CustomLogosTab(_Base):
         self.avail_lbl.pack(side="left", padx=6, pady=2)
         self.avail_btn = tk.Button(self.avail_bar, text="", bg=AVAIL_BTN, fg="#000000", activebackground=AVAIL_BTN, padx=8, pady=0, command=self._on_avail)
         self.avail_btn.pack(side="right", padx=6, pady=1)
+        self.avail_lbl._fixed_theme_colors = (AVAIL_BG, "#000000")      # bandeau lilas : exempte du recoloriage du theme (RecalBoxDMD_themes._walk_and_apply)
+        self.avail_btn._fixed_theme_colors = (AVAIL_BTN, "#000000")
         body = tk.Frame(p, bg=self.bg)
         body.pack(fill="both", expand=True, padx=10, pady=2)
         self._body = body
 
-        left = tk.Frame(body, bg=self.bg)
+        left = tk.Frame(body, bg=self.bg)           # la liste prend toute la hauteur : les boutons d'action sont avec l'apercu, a droite
         left.pack(side="left", fill="both", expand=True)
         left._no_bg_slice = True
-        # boutons d'action SOUS la liste (rangee unique) : la colonne de droite ne garde que les apercus, sinon le tout depasse la hauteur du Notebook
-        b1 = tk.Frame(left, bg=self.bg)
-        b1.pack(side="bottom", fill="x", pady=(4, 0))
-        self.pick_btn = self._button(b1, "pick", self._on_pick)
-        self.pick_btn.pack(side="left", fill="x", expand=True)
-        self.validate_btn = self._button(b1, "validate", self._on_validate, bg=self.bg_action)
-        self.validate_btn.pack(side="left", fill="x", expand=True, padx=(4, 0))
-        self.remove_btn = self._button(b1, "remove", self._on_remove)
-        self.remove_btn.pack(side="left", fill="x", expand=True, padx=(4, 0))
         treebox = tk.Frame(left, bg=self.bg)
         treebox.pack(side="top", fill="both", expand=True)
         self.tree = ttk.Treeview(treebox, columns=("name", "state"), show="headings", height=7, selectmode="browse")
@@ -422,8 +458,8 @@ class CustomLogosTab(_Base):
         self.key_lbl = tk.Label(trow, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="e")
         self.key_lbl.pack(side="right")
         self.canvases = {}
-        lb = self._label(right, "cur", font=("TkDefaultFont", 8, "bold"))      # l'EXISTANT (SD / Pi) : toujours visible, jamais confondu avec le remplacant
-        lb.pack(anchor="w", pady=(4, 0))
+        lb = self._label(right, "cur", font=("TkDefaultFont", 8, "bold"), anchor="w")      # l'EXISTANT (SD / Pi) et ce qu'il est : « Existant (sur la SD) — carte texte »
+        lb.pack(anchor="w", fill="x", pady=(4, 0))
         self._cur_lbl = lb
         cv = tk.Canvas(right, width=PV_W, height=PV_H, bg="black", highlightthickness=1, highlightbackground="#888888")
         cv._no_bg_slice = True
@@ -438,6 +474,11 @@ class CustomLogosTab(_Base):
             cv.pack(padx=2, pady=2)
             self.canvases[name] = cv
             self.nb.add(fr, text=self.t(key))
+        # legendes sous les apercus : tailles FIXES (2 lignes puis 1), rien ne se decale quelle que soit la longueur du texte
+        self.note_repl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="nw", wraplength=PV_W, height=2)
+        self.note_repl.pack(fill="x", anchor="w", pady=(2, 0))
+        self.info_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="nw", wraplength=PV_W, height=1)
+        self.info_lbl.pack(fill="x", anchor="w")        # ligne « Original : … »
         try:
             bright = max(0.0, min(1.0, float(_pref_get("custom_led_brightness", "0.5"))))
         except ValueError:
@@ -445,11 +486,22 @@ class CustomLogosTab(_Base):
         self.bright_var = tk.DoubleVar(value=bright)
         self._bright_job = None
         brow = tk.Frame(right, bg=self.bg)
-        brow.pack(fill="x")
+        brow.pack(fill="x", pady=(2, 0))
         self._label(brow, "led", font=("TkDefaultFont", 8)).pack(side="left")
         ttk.Scale(brow, from_=0.0, to=1.0, variable=self.bright_var, orient="horizontal", length=160, command=self._on_bright).pack(side="left", padx=6)
-        self.info_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="nw", wraplength=PV_W, height=1)
-        self.info_lbl.pack(fill="x")
+        # TOUS les boutons d'action du jeu selectionne, ensemble sous ses apercus : grille 2 x 2, memes dimensions
+        act = tk.Frame(right, bg=self.bg)
+        act.pack(fill="x", pady=(6, 0))
+        act.columnconfigure(0, weight=1, uniform="act")
+        act.columnconfigure(1, weight=1, uniform="act")
+        self.pick_btn = self._button(act, "pick", self._on_pick, pady=5)
+        self.pick_btn.grid(row=0, column=0, sticky="we", padx=(0, 3), pady=(0, 5))
+        self.card_btn = self._button(act, "card", self._on_card, pady=5)        # carte texte du jeu SELECTIONNE, en un clic (passe en attente comme tout remplacant)
+        self.card_btn.grid(row=0, column=1, sticky="we", padx=(3, 0), pady=(0, 5))
+        self.validate_btn = self._button(act, "validate", self._on_validate, bg=self.bg_action, pady=5)
+        self.validate_btn.grid(row=1, column=0, sticky="we", padx=(0, 3))
+        self.remove_btn = self._button(act, "remove", self._on_remove, pady=5)
+        self.remove_btn.grid(row=1, column=1, sticky="we", padx=(3, 0))
 
         foot = tk.Frame(p, bg=self.bg)
         foot.pack(fill="x", padx=10, pady=(3, 4))
@@ -471,7 +523,6 @@ class CustomLogosTab(_Base):
         self.source_lbl.pack(in_=foot, side="right")
         self._update_buttons()
         p.bind("<Map>", lambda e: self.apply_theme() if e.widget is p else None)
-
     def set_wide(self, wide):
         """Le cadre Progression est retire (onglet agrandi) : le logo, le cafe et le Discord occupent le coin bas-droit de la fenetre ; le pied de l'onglet
         s'arrete avant eux (sinon le compteur de jeux a droite passerait dessous)."""
@@ -495,6 +546,7 @@ class CustomLogosTab(_Base):
             except tk.TclError:
                 pass
 
+
     def apply_language(self):
         for w, key in self._i18n:
             try:
@@ -508,6 +560,7 @@ class CustomLogosTab(_Base):
             if it is not None:
                 self.tools_menu.entryconfigure(idx, label=self.t(it[0]))
             idx += 1
+        self.view.refresh()
         self.nb.tab(0, text=self.t("repl"))
         self.nb.tab(1, text=self.t("orig_tab"))
         self.system_combo["values"] = [self.t("all_sys")] + self.systems
@@ -515,6 +568,7 @@ class CustomLogosTab(_Base):
             self.system_var.set(self.t("all_sys"))
         self.drive_combo["values"] = self._drive_values()
         self._refill()
+        self._redraw()
 
     # ------------------------------------------------------------------ SD / sources
     def _drive_values(self):
@@ -872,7 +926,7 @@ class CustomLogosTab(_Base):
             cat = _row_category(r)
             if cat in counts:
                 counts[cat] += 1
-            if not self.cat_vars[cat].get() or (flt and flt not in r["name"].lower() and flt not in r["stem"].lower() and flt not in r["system"].lower()):
+            if not self.view.shows(cat) or (flt and flt not in r["name"].lower() and flt not in r["stem"].lower() and flt not in r["system"].lower()):
                 continue
             matched += 1
             if shown >= MAX_SHOWN:      # « Tous les systemes » : des dizaines de milliers de lignes ; le Treeview les insere une a une
@@ -887,6 +941,7 @@ class CustomLogosTab(_Base):
                 self.tree.see(iid)
         if matched > shown:
             self.status_lbl.config(text=self.t("cap", shown=shown, total=matched))
+        self.view.refresh(_ViewFilter.count(self.rows))        # effectifs a jour dans le menu « Afficher »
         self._update_avail_bar(counts["avail"])
         self.stats_lbl.config(text=self.t("stats", shown=shown, custom=counts["custom"], missing=counts["missing"], dark=counts["dark"], card=counts["card"], avail=counts["avail"]) if self.rows else "")
 
@@ -921,8 +976,7 @@ class CustomLogosTab(_Base):
             self._select_after_load = key
             self._load_system(system)
         elif not self.select_key(key):
-            for var in self.cat_vars.values():     # le jeu est masque par un filtre : on les rouvre
-                var.set(True)
+            self.view.reset()           # le jeu est masque par le menu « Afficher » : on revient a « Tous les jeux »
             self.filter_var.set("")
             self._refill()
             self.select_key(key)
@@ -1026,6 +1080,20 @@ class CustomLogosTab(_Base):
         self.title_lbl.config(text=_clip_px(self.title_lbl, name, PV_W - 150))
         self.key_lbl.config(text=_clip_px(self.key_lbl, key, 140))
 
+    def _cur_caption(self, r):
+        """Legende de l'aperçu « Existant » : « Existant (sur la SD) — carte texte » : ce que le DMD affiche pour ce jeu."""
+        base = self.t("cur_pi" if self.pi_ip else "cur")
+        if not r:
+            return base
+        cat = _row_category(r)
+        if cat == "avail":
+            what = "ex_dark" if r.get("dark") else ("ex_card" if r.get("was_card") else "ex_none")
+        elif cat == "ok":
+            what = "ex_anim" if r.get("state") == "anim" else "ex_logo"
+        else:
+            what = {"card": "ex_card", "missing": "ex_none", "dark": "ex_dark", "custom": "ex_custom"}.get(cat, "ex_logo")
+        return base + " — " + self.t(what)
+
     def _original_image(self, r):
         """(image, personnalise) : l'image d'avant toute personnalisation (celle que « Réinitialiser » rendrait) ; sans personnalisation, l'existant lui-meme."""
         it = cl.find_item(self.store, r["key"]) if r else None
@@ -1050,20 +1118,23 @@ class CustomLogosTab(_Base):
         self._draw("repl", repl)
         orig, customised = self._original_image(r)
         self._draw("orig", orig)
-        text = ""
+        self._cur_lbl.config(text=self._cur_caption(r))
+        # legendes SOUS les apercus (tailles fixes) : ce que montre chaque onglet, en clair (plus de « pixel · fond #000000 · source… »)
         if pend:
             item, rep, _img = pend
-            text = self.t("info_item", mode=item["mode"], bg=item["bg"], src=item["src"])
-            if cl.is_anim(item):
-                text += " · " + self.t("info_anim", n=len(item["delays"]), s=f"{sum(item['delays']) / 1000:.1f}")
-            text += "".join("\n" + self.t("w_" + w) for w in rep["warnings"] if w != "transparent" or True)
+            src = item["src"] + (" · " + self.t("info_anim", n=len(item["delays"]), s=f"{sum(item['delays']) / 1000:.1f}") if cl.is_anim(item) else "")
+            note = self.t("note_repl_rb", src=item["src"]) if (r and r.get("rb_logo") and Path(r["rb_logo"]).name == item["src"]) else self.t("note_repl", src=src)
+            warns = [self.t("w_" + w) for w in rep["warnings"] if w != "transparent"]
+            if warns:
+                note += "\n⚠ " + warns[0]
         elif it:
-            text = self.t("info_item", mode=it["mode"], bg=it["bg"], src=it.get("src", "?"))
-            if cl.is_anim(it):
-                text += " · " + self.t("info_anim", n=len(it["delays"]), s=f"{sum(it['delays']) / 1000:.1f}")
-        if r and not customised:
-            text = (text + "\n" if text else "") + self.t("orig_same")
-        self.info_lbl.config(text=text)
+            note = self.t("note_repl_saved", src=it.get("src", "?"))
+        elif r and r.get("rb_logo") and _is_avail(r):
+            note = self.t("note_repl_rb", src=Path(r["rb_logo"]).name)
+        else:
+            note = self.t("note_repl_none") if r else ""
+        self.note_repl.config(text=note)
+        self.info_lbl.config(text=(self.t("note_orig_kept") if customised else self.t("orig_same")) if r else "")
         self._anim_start(pend[0] if pend else it)
 
     def _on_hover(self, e):
@@ -1096,6 +1167,7 @@ class CustomLogosTab(_Base):
         r = getattr(self, "row", None)
         has = r is not None and self.sd_root is not None and self.store_ok and not r.get("off_sd")
         self.pick_btn.config(state="normal" if has else "disabled")
+        self.card_btn.config(state="normal" if has else "disabled")
         self.validate_btn.config(state="normal" if has and self.pending else "disabled")
         self.remove_btn.config(state="normal" if has and cl.find_item(self.store, r["key"]) else "disabled")
 
@@ -1738,12 +1810,9 @@ class BrowseWindow(_Base):
         self.flt_var = tk.StringVar()
         self.flt_var.trace_add("write", lambda *a: self._render())
         tk.Entry(f, textvariable=self.flt_var, width=22).pack(side="left", padx=4)
-        self.cat_vars = {}
-        for cat, key in (("avail", "f_avail"), ("card", "f_card"), ("missing", "f_missing"), ("dark", "f_dark"), ("custom", "f_custom"), ("ok", "f_ok")):
-            v = tk.BooleanVar(value=True)
-            v.trace_add("write", lambda *a: self._render())
-            self.cat_vars[cat] = v
-            tk.Checkbutton(f, text=tab.t(key), variable=v, bg=self.bg, fg=STATE_COLORS[cat] if cat != "ok" else self.fg, activebackground=self.bg, selectcolor=self.bg).pack(side="left", padx=2)
+        self.view = _ViewFilter(f, tab.t, self._render, self.bg, self.fg, width=30)     # meme menu « Afficher » que la fenetre principale
+        self.view.label.pack(side="left", padx=(10, 0))
+        self.view.cb.pack(side="left", padx=4)
         host = tk.Frame(right, bg="#202020", bd=1, relief="solid")
         host._no_bg_slice = True
         host.pack(fill="both", expand=True, pady=(6, 0))
@@ -1791,7 +1860,7 @@ class BrowseWindow(_Base):
 
     def _visible(self):
         flt = self.flt_var.get().strip().lower()
-        return [r for r in self.rows if self.cat_vars[_row_category(r)].get() and (not flt or flt in r["name"].lower() or flt in r["stem"].lower())]
+        return [r for r in self.rows if self.view.shows(_row_category(r)) and (not flt or flt in r["name"].lower() or flt in r["stem"].lower())]
 
     def _render(self):
         for c in self.inner.winfo_children():
@@ -1799,6 +1868,7 @@ class BrowseWindow(_Base):
         self._photos.clear()
         self.shown = 0
         self.more_btn.pack_forget()
+        self.view.refresh(_ViewFilter.count(self.rows))
         self.vis = self._visible()
         self.msg.config(text="" if self.vis else self.t("br_none"))
         self._more()

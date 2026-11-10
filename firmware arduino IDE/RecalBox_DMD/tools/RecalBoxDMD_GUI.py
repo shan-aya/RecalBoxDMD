@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v155
+# Version actuelle : v156
+#
+# v156 - 2026-11-10 - safe-modify - ONGLET PERSONNALISATION : DISPOSITION ET CONTENU REPRIS SUR LA MAQUETTE (retours utilisateur : « brouillon », « cases moches dont on ne comprend pas le role », « boutons disparates et disperses ») : plus de ligne d'introduction ; les deux lignes du haut (Source / Bibliotheque Recalbox) alignees en colonnes avec des boutons de meme largeur ; les SIX cases a cocher remplacees par UN menu « Afficher : » (Tous les jeux, A ameliorer, Logo dispo sur la Recalbox, Cartes texte, Sans visuel, Logos noirs, Personnalises par vous, Logos d'origine) avec l'effectif de chaque choix (_ViewFilter, aussi dans le parcours des logos) ; TOUS les boutons d'action du jeu selectionne (Choisir un remplacant, Carte texte, Valider, Reinitialiser) en grille 2 x 2 sous ses apercus, la liste prenant toute la hauteur ; legende « Existant (sur la SD) — carte texte » et notes explicites (« Remplacant : logo de la Recalbox (x.png) », « Original : ... ») a la place de « pixel · fond #000000 · source » ; apercus a l'echelle de la maquette (384 x 96). Le fond SUIT LE THEME (decision utilisateur : pas de fond uni). Bouton « Carte texte » (un jeu, un clic) retabli. Non publie.
 #
 # v155 - 2026-11-09 - safe-modify - ONGLET PERSONNALISATION : (1) un logo NOIR sur la SD dont la Recalbox possede un vrai logo est propose en « Logo dispo » (le noir n'est connu qu'apres le scan en arriere-plan : _row_category / _is_avail) ; (2) PI EN WI-FI : l'instantane du Pi (demon >= 3.81, GET /games-snapshot, pi_logos.fetch_snapshot) est recupere en arriere-plan quand le Pi devient la source, pour reconnaitre ses cartes texte ; silencieux sur un demon plus ancien. Non publie.
 #
