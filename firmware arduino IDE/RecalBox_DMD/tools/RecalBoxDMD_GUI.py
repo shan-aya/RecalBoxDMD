@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v156
+# Version actuelle : v157
+#
+# v157 - 2026-11-10 - safe-modify - FOND DES ONGLETS PERSONNALISATION ET DIAGNOSTIC : le fond SUIT LE THEME (l'image est decoupee autour comme sur les autres onglets), MAIS les cadres de DONNEES restent pleins (couleur du theme), l'image ne passe jamais derriere les valeurs : Diagnostic = les deux LabelFrame « Wi-Fi » et « Journal » en _no_bg_slice (leurs sous-cadres etaient decoupes : morceaux d'image et carres blancs) ; Personnalisation = la colonne d'apercus / legendes / boutons (_data_col, recoloree au theme dans apply_theme). Non publie.
 #
 # v156 - 2026-11-10 - safe-modify - ONGLET PERSONNALISATION : DISPOSITION ET CONTENU REPRIS SUR LA MAQUETTE (retours utilisateur : « brouillon », « cases moches dont on ne comprend pas le role », « boutons disparates et disperses ») : plus de ligne d'introduction ; les deux lignes du haut (Source / Bibliotheque Recalbox) alignees en colonnes avec des boutons de meme largeur ; les SIX cases a cocher remplacees par UN menu « Afficher : » (Tous les jeux, A ameliorer, Logo dispo sur la Recalbox, Cartes texte, Sans visuel, Logos noirs, Personnalises par vous, Logos d'origine) avec l'effectif de chaque choix (_ViewFilter, aussi dans le parcours des logos) ; TOUS les boutons d'action du jeu selectionne (Choisir un remplacant, Carte texte, Valider, Reinitialiser) en grille 2 x 2 sous ses apercus, la liste prenant toute la hauteur ; legende « Existant (sur la SD) — carte texte » et notes explicites (« Remplacant : logo de la Recalbox (x.png) », « Original : ... ») a la place de « pixel · fond #000000 · source » ; apercus a l'echelle de la maquette (384 x 96). Le fond SUIT LE THEME (decision utilisateur : pas de fond uni). Bouton « Carte texte » (un jeu, un clic) retabli. Non publie.
 #

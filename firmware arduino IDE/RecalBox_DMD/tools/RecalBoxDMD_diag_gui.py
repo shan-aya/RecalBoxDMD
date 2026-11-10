@@ -183,7 +183,6 @@ class DiagTab:
         bar.pack(side="bottom", fill="x", padx=10, pady=(3, 3))
         cols = tk.Frame(p, bg=self.bg)
         cols.pack(fill="both", expand=True, padx=10)
-        cols._no_bg_slice = True        # fond uni : le theme decoupe l'image de fond dans chaque Frame (carres blancs derriere les libelles)
         cols.columnconfigure(0, weight=11, uniform="c")      # v2 : 11 / 9 (le panneau Wi-Fi porte les valeurs et les trois courbes)
         cols.columnconfigure(1, weight=9, uniform="c")
         cols.rowconfigure(0, weight=1)
@@ -191,13 +190,13 @@ class DiagTab:
         right = tk.LabelFrame(cols, text=self.t("log"), bg=self.bg, fg=self.fg, bd=2, relief="solid")
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
         right.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
+        for fr in (left, right):
+            fr._no_bg_slice = True      # cadres DE DONNEES : fond plein (couleur du theme), jamais l'image decoupee derriere les valeurs ; le conteneur autour et la barre du bas, eux, suivent le theme
         self._frames = (left, right)
         self._build_wifi(left)
         self._build_usb(right)
-        bar._no_bg_slice = True
         row = tk.Frame(bar, bg=self.bg)
         row.pack(fill="x")
-        row._no_bg_slice = True
         self._button(row, "rep_html", self.open_html).pack(side="left")
         self._button(row, "rep_btn", self.show_report).pack(side="left", padx=(6, 0))
         self._button(row, "copy", self.copy_report).pack(side="left", padx=6)
@@ -272,7 +271,6 @@ class DiagTab:
         self.hist_lbl.pack(side="bottom", fill="x", padx=6, pady=(2, 0))
         charts = tk.Frame(f, bg=self.bg)
         charts.pack(fill="both", expand=True, padx=6, pady=(5, 0))
-        charts._no_bg_slice = True
         self.cv_rssi, self.cv_lat = (tk.Canvas(charts, height=70, bg="#16213E", highlightthickness=0) for _i in range(2))
         for cv in (self.cv_rssi, self.cv_lat):
             cv.pack(fill="both", expand=True, pady=(0, 3))

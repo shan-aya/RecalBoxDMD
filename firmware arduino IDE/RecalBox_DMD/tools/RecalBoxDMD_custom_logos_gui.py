@@ -450,6 +450,8 @@ class CustomLogosTab(_Base):
 
         right = tk.Frame(body, bg=self.bg)
         right.pack(side="left", fill="y", padx=(10, 0))
+        right._no_bg_slice = True      # colonne DE DONNEES (apercus, legendes, boutons) : fond plein de la couleur du theme, jamais l'image decoupee derriere (voir apply_theme) ; le reste de l'onglet suit le theme
+        self._data_col = right
         trow = tk.Frame(right, bg=self.bg, width=PV_W + 2, height=22)
         trow.pack(fill="x")
         trow.pack_propagate(False)       # taille figee : un nom long ne doit JAMAIS decaler les apercus (le titre est coupe en pixels, voir _set_title)
@@ -545,6 +547,26 @@ class CustomLogosTab(_Base):
                 cb.configure(selectcolor=self.bg)
             except tk.TclError:
                 pass
+
+        def solid(w):
+            """La colonne de donnees est pleine : cadres et libelles prennent la couleur COURANTE du theme (le theme ne decoupe pas son image dans un sous-arbre _no_bg_slice)."""
+            for ch in w.winfo_children():
+                try:
+                    cls = ch.winfo_class()
+                    if cls == "Frame":
+                        ch.config(bg=self.bg)
+                    elif cls == "Label":
+                        ch.config(bg=self.bg, fg=self.fg)
+                except tk.TclError:
+                    pass
+                solid(ch)
+        dc = getattr(self, "_data_col", None)
+        if dc is not None:
+            try:
+                dc.config(bg=self.bg)
+            except tk.TclError:
+                pass
+            solid(dc)
 
 
     def apply_language(self):
