@@ -1,4 +1,4 @@
-﻿"""Logos de jeux PERSONNALISES (2026-10-28) : importer une image, la controler, la convertir au format de la dalle et la rejouer apres tout ecrasement.
+"""Logos de jeux PERSONNALISES (2026-10-28) : importer une image, la controler, la convertir au format de la dalle et la rejouer apres tout ecrasement.
 
 Pourquoi : un logo faux/manquant ne se corrigeait qu'en retouchant le scrape puis en relancant les Modes 1/8 ; aucune retouche manuelle ne survivait a un
 nouveau scrape destructeur. Ici chaque remplacement est consigne dans UN SEUL fichier `custom/logos.json` a la racine de la SD (FAT32 : un petit fichier par
@@ -27,7 +27,7 @@ RAW_SIZE = W * H * 2
 STORE_VERSION = 1
 STORE_REL = Path("custom") / "logos.json"
 MODES = ("pixel", "fit", "fill", "crop")
-MAX_ANIM_FRAMES = 150          # 150 images = 1,2 Mo de raw565pack sur la SD ; ~100 Ko compresse dans le store (le firmware garde 2 o/image en heap)
+MAX_ANIM_FRAMES = 600          # 600 images = 4,9 Mo de raw565pack sur la SD ; ~250 Ko compresse dans le store. Le firmware lit les images une a une sur la SD (2 o/image en heap) : pas de plafond cote ESP32 ; 94 % du pack Ultimate GIFs tient dans 600
 TYPE_STATIC, TYPE_ANIM = 0x70, 0x67   # octet « type » du games_cache.bin (EXTENSIONS_CACHE du toolkit)
 # jeu de noms de systeme Recalbox : lettres/chiffres/_/- (le `custom` du JSON peut venir d'un paquet partage : rien d'autre ne doit atteindre le disque)
 _SYSTEM_RE = re.compile(r"^[A-Za-z0-9_-]+$")
