@@ -386,6 +386,26 @@ class CustomLogosTest(unittest.TestCase):
         frames[0].save(p, save_all=True, append_images=frames[1:], duration=list(durations[:n]), loop=0)
         return p
 
+    def test_gif_clip_and_frame_capture(self):
+        gif = self._gif()
+        # extrait images 1..2 (la 2e et la 3e) : 2 images, delais correspondants
+        item, rep, img = cl.make_gif_item("mame", "pacman.zip", gif, start=1, end=2)
+        self.assertEqual((rep["frames"], item["delays"]), (2, [120, 60]))
+        self.assertEqual(item["src"], "a.gif")
+        full, _r, _i = cl.make_gif_item("mame", "pacman.zip", gif)
+        raw = cl.item_files(item)[0][1]
+        self.assertEqual(raw, cl.item_files(full)[0][1][cl.RAW_SIZE:3 * cl.RAW_SIZE])      # memes octets que dans le GIF entier
+        # fin None = jusqu'a la fin ; extrait d'une seule image = image FIXE (capture), source numerotee
+        self.assertEqual(cl.make_gif_item("mame", "p.zip", gif, start=2)[1]["frames"], 2)
+        still, srep, simg = cl.make_gif_item("mame", "p.zip", gif, start=3, end=3)
+        self.assertFalse(cl.is_anim(still))
+        self.assertEqual(still["src"], "a.gif#4")
+        self.assertEqual(cl.raw565_to_image(cl.item_raw(still)).tobytes(), cl.raw565_to_image(cl.item_files(full)[0][1][3 * cl.RAW_SIZE:]).tobytes())
+        with self.assertRaises(ValueError):
+            cl.make_gif_item("mame", "p.zip", gif, start=3, end=1)
+        with self.assertRaises(IndexError):
+            cl.gif_frame(gif, 9)
+
     def test_animated_gif_item_apply_restore_and_pack(self):
         import struct
 

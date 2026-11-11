@@ -1257,22 +1257,69 @@ def gif_frame_count(path) -> int:
         return 1
 
 
-def make_gif_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None):
+def gif_frame(path, index: int):
+    """Image `index` (0 = la 1re) d'un GIF/WebP animé, composee, en RGBA. IndexError hors limites."""
+    from PIL import ImageSequence
+
+    with _tool()._open_image_tolerant(Path(path)) as im:
+        n = max(1, int(getattr(im, "n_frames", 1)))
+        if not 0 <= index < n:
+            raise IndexError(f"image {index} hors de 0..{n - 1}")
+        if n == 1:
+            return im.convert("RGBA")
+        im.seek(index)
+        return im.convert("RGBA")
+
+
+def _item_from_frame(system, rom, path, index, name, mode, bg, stem):
+    """Image FIXE tiree de l'image `index` d'un GIF (capture) : meme chemin que les fixes, le nom de la source garde le numero (« x.gif#12 »)."""
+    import tempfile
+
+    fd, tmp = tempfile.mkstemp(suffix=".png")
+    os.close(fd)
+    try:
+        gif_frame(path, index).save(tmp, "PNG")
+        item, rep, out = make_item(system, rom, tmp, name=name, mode=mode, bg=bg, stem=stem)
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    item["src"] = f"{Path(path).name}#{index + 1}"
+    return item, rep, out
+
+
+def make_gif_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None, start: int = 0, end: int = None):
     """GIF animé -> (entree, rapport, 1re image RGB). Chaque image passe par le meme moteur que les fixes (render : pixel-perfect...). Delai de chaque image
     = sa duree dans le GIF (comme convert_gif_to_raw565pack_meta du toolkit : defaut 10 ms si absente, plafonne a 65535). Une seule image = image fixe.
-    ValueError au-dela de MAX_ANIM_FRAMES."""
+    start / end : EXTRAIT (images numerotees depuis 0, `end` inclus ; None = jusqu'a la fin) ; un extrait d'une seule image est une image fixe.
+    ValueError au-dela de MAX_ANIM_FRAMES (comptees sur l'extrait)."""
     from PIL import ImageSequence
 
     n = gif_frame_count(path)
     if n <= 1:
         return make_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)
-    if n > MAX_ANIM_FRAMES:
-        raise ValueError(f"{n} images : maximum {MAX_ANIM_FRAMES} (heap/SD du DMD)")
-    item, rep, first = make_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)   # 1re image : apercu + cle + controles de base
+    a = max(0, int(start or 0))
+    b = n - 1 if end is None else min(n - 1, int(end))
+    if a > b:
+        raise ValueError(f"extrait vide ({a} > {b})")
+    if a == b:
+        return _item_from_frame(system, rom, path, a, name, mode, bg, stem)
+    if b - a + 1 > MAX_ANIM_FRAMES:
+        raise ValueError(f"{b - a + 1} images : maximum {MAX_ANIM_FRAMES} (heap/SD du DMD)")
+    if a == 0:
+        item, rep, first = make_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)   # 1re image : apercu + cle + controles de base
+    else:
+        item, rep, first = _item_from_frame(system, rom, path, a, name, mode, bg, stem)
+        item["src"] = Path(path).name
     frames, delays, lit = [], [], 0
     with _tool()._open_image_tolerant(Path(path)) as im:
         fallback = im.info.get("duration", 50)
-        for fr in ImageSequence.Iterator(im):
+        for i, fr in enumerate(ImageSequence.Iterator(im)):
+            if i < a:
+                continue
+            if i > b:
+                break
             out = render(fr.convert("RGBA"), mode, tuple(bg))
             frames.append(out)
             lit += 0 if is_dark(out) else 1
@@ -1292,10 +1339,10 @@ def make_gif_item(system: str, rom: str, path, name: str = "", mode: str = "pixe
     return item, rep, first
 
 
-def make_best_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None, animate: bool = True):
-    """Image fixe, ou animation si le fichier en contient une et que animate est vrai."""
+def make_best_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None, animate: bool = True, start: int = 0, end: int = None):
+    """Image fixe, ou animation si le fichier en contient une et que animate est vrai (start / end : extrait, voir make_gif_item)."""
     if animate and gif_frame_count(path) > 1:
-        return make_gif_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)
+        return make_gif_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem, start=start, end=end)
     return make_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)
 
 
