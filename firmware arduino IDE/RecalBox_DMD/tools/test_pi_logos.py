@@ -27,6 +27,7 @@ class FakePi:
         self.refreshes = []
         self.version, self.platform = version, platform
         self.fail_upload = False
+        self.anim_ok = tuple(int(x) for x in version.split(".")) >= (3, 82)
         self.snapshot, self.snapshot_html = None, False
         fake = self
 
@@ -51,6 +52,8 @@ class FakePi:
                     return self._send(200, json.dumps({"brightness": 5, "fw_version": fake.version, "platform": fake.platform}).encode(), "application/json")
                 key = (q.get("dir", ""), q.get("name", ""))
                 if path == "/logo-info":
+                    if (key[1].endswith(".raw565pack") or key[1].endswith(".meta")) and not fake.anim_ok:
+                        return self._send(400, b"ERR: systeme ou nom de logo invalide")
                     d = fake.files.get(key)
                     return self._send(200, json.dumps({"exists": False} if d is None else {"exists": True, "where": "letter", "size": len(d), "fnv": pl.fnv32(d)}).encode(), "application/json")
                 if path == "/logo":
@@ -74,7 +77,13 @@ class FakePi:
                     head, _, rest = body.partition(b"\r\n\r\n")
                     name = head.split(b'filename="')[1].split(b'"')[0].decode()
                     data = rest.rsplit(b"\r\n--", 1)[0]
-                    if len(data) != 8192:
+                    is_anim = name.endswith(".raw565pack") or name.endswith(".meta")
+                    if is_anim and fake.anim_ok:                        # demon >= 3.82 : animation (2 a 600 images) et delais (2 octets par image)
+                        if name.endswith(".raw565pack") and (len(data) % 8192 or not 16384 <= len(data) <= 600 * 8192):
+                            return self._send(200, b'{"ok":0,"files":[{"name":"x","ok":false,"err":"ERR: une animation fait 2 a 600 images de 8192 octets"}]}', "application/json")
+                        fake.files[(q["dir"], name)] = data
+                        return self._send(200, json.dumps({"ok": 1, "files": [{"name": name, "ok": True}]}).encode(), "application/json")
+                    if len(data) != 8192 or is_anim:
                         return self._send(200, b'{"ok":0,"files":[{"name":"x","ok":false,"err":"ERR: un logo doit faire 8192 octets (128x32 raw565)"}]}', "application/json")
                     fake.files[(q["dir"], name)] = data
                     return self._send(200, json.dumps({"ok": 1, "files": [{"name": name, "ok": True}]}).encode(), "application/json")
@@ -83,6 +92,8 @@ class FakePi:
                     if key not in fake.files:
                         return self._send(404, b"ERR: logo absent")
                     del fake.files[key]
+                    if key[1].endswith(".raw565pack"):                  # le demon retire aussi le .meta
+                        fake.files.pop((key[0], key[1][:-11] + ".meta"), None)
                     return self._send(200, b'{"deleted":true,"where":"letter"}', "application/json")
                 if path == "/logos-refresh":
                     form = {k: v[0] for k, v in urllib.parse.parse_qs(body.decode()).items()}
@@ -176,6 +187,74 @@ class PiLogosTest(unittest.TestCase):
         self.assertIn("systeme inconnu", codes["nosuch/Game"])
         self.assertEqual(codes["mame/é"], "name")
         self.assertEqual(codes["../etc/x"], "key")
+
+    def _anim_item(self, rom="Iss.zip", n=3):
+        frames = []
+        for i in range(n):
+            im = Image.new("RGB", (160, 40), (0, 0, 0))
+            ImageDraw.Draw(im).rectangle([10 + i * 30, 8, 40 + i * 30, 32], fill=(255, 60 + i * 40, 20))
+            frames.append(im)
+        gif = self.tmp / "anim.gif"
+        frames[0].save(gif, save_all=True, append_images=frames[1:], duration=[80] * n, loop=0)
+        return cl.make_gif_item("mame", rom, gif)[0]
+
+    def test_push_sends_animation_pack_and_meta_and_removes_the_static_logo(self):
+        self.fake.version = "3.82"
+        self.fake.anim_ok = True
+        store = cl.new_store()
+        item = self._anim_item()
+        cl.put_item(store, item)
+        self.fake.files[("mame", "Iss.raw565")] = b"\x01" * 8192                      # logo fixe d'origine du Pi
+        rep = pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertEqual((rep["sent"], rep["errors"], rep["skipped_anim"]), (["mame/Iss"], [], []))
+        (_e1, pack), (_e2, meta) = cl.item_files(item)
+        self.assertEqual(self.fake.files[("mame", "Iss.raw565pack")], pack)
+        self.assertEqual(self.fake.files[("mame", "Iss.meta")], meta)
+        self.assertNotIn(("mame", "Iss.raw565"), self.fake.files)                       # sinon le demon dessinerait le fixe avant l'animation
+        self.assertTrue(store["items"][0].get("orig_b64"))                               # l'original du Pi est garde pour « Retirer »
+        again = pl.push_store(self.ip, store, log=lambda *_: None)                      # empreinte identique : rien n'est renvoye
+        self.assertEqual((again["sent"], again["unchanged"]), ([], ["mame/Iss"]))
+
+    def test_static_replaces_a_previous_animation_and_restore_removes_it(self):
+        self.fake.version = "3.82"
+        self.fake.anim_ok = True
+        store = cl.new_store()
+        cl.put_item(store, self._anim_item())
+        pl.push_store(self.ip, store, log=lambda *_: None)
+        fixed, _r, _i = cl.make_item("mame", "Iss.zip", self.src)
+        store = cl.new_store()
+        cl.put_item(store, fixed)
+        rep = pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertEqual(rep["errors"], [])
+        self.assertIn(("mame", "Iss.raw565"), self.fake.files)
+        self.assertNotIn(("mame", "Iss.raw565pack"), self.fake.files)
+        self.assertNotIn(("mame", "Iss.meta"), self.fake.files)
+        anim = self._anim_item()
+        cl.put_item(store, anim)
+        pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertEqual(pl.restore_on_pi(self.ip, store["items"][0], log=lambda *_: None) in ("restored", "deleted"), True)
+        self.assertNotIn(("mame", "Iss.raw565pack"), self.fake.files)
+        self.assertNotIn(("mame", "Iss.meta"), self.fake.files)
+
+    def test_old_daemon_never_receives_an_animation(self):
+        self.fake.version = "3.80"
+        store = cl.new_store()
+        cl.put_item(store, self._anim_item())
+        rep = pl.push_store(self.ip, store, log=lambda *_: None)
+        self.assertEqual((rep["skipped_anim"], rep["sent"]), (["mame/Iss"], []))
+        self.assertEqual(self.fake.files, {})
+        self.assertFalse(pl.anim_supported(pl.probe(self.ip)))
+        self.fake.version = "3.82"
+        self.assertTrue(pl.anim_supported(pl.probe(self.ip)))
+
+    def test_put_anim_validates_before_sending(self):
+        self.fake.version = "3.82"
+        self.fake.anim_ok = True
+        self.assertEqual(pl.put_anim(self.ip, "mame", "Iss", b"\0" * 8192, b"\1\0")[0], False)                       # une seule image
+        self.assertEqual(pl.put_anim(self.ip, "mame", "Iss", b"\0" * 16384, b"\1\0")[0], False)                      # delais incoherents
+        self.assertEqual(pl.put_anim(self.ip, "mame", "Iss", b"\0" * (601 * 8192), b"\1\0" * 601)[1], "size")      # au-dela de 600
+        self.assertEqual(pl.put_anim(self.ip, "mame", "é", b"\0" * 16384, b"\1\0\1\0")[1], "name")
+        self.assertEqual(pl.put_anim(self.ip, "mame", "Iss", b"\0" * 16384, b"\1\0\1\0")[0], True)
 
     def test_push_skips_animations(self):
         store = self._store("Pac Man.zip")

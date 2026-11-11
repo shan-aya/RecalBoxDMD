@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v157
 #
+# v158 - 2026-11-11 - safe-modify - ONGLET PERSONNALISATION (retours utilisateur) : (1) selecteur d'image avec NAVIGATION DANS LES SOUS-DOSSIERS (tuiles de dossiers, dossier parent, recherche par mots dans tout un pack, bouton « Nom du jeu », miniatures par lots de 150 ; teste sur le pack Ultimate GIFs de 11 004 GIF) ; (2) EXTRAIT d'un GIF (debut / fin) et CAPTURE d'une image fixe depuis un GIF ; (3) limite d'animation 150 -> 600 images (le firmware lit le pack image par image : pas de plafond cote ESP32 ; lecture en navigation NON validee sur dalle) ; (4) les ANIMATIONS partent aussi vers le Pi (demon >= 3.82 : <jeu>.raw565pack + <jeu>.meta, logo fixe retire, original garde dans le store) ; un demon plus ancien les ignore comme avant ; (5) CORRECTIF : le logo Recalbox n'est plus montre comme remplacant au survol d'un jeu qui n'est pas « Logo dispo ».
 # v157 - 2026-11-10 - safe-modify - FOND DES ONGLETS PERSONNALISATION ET DIAGNOSTIC : le fond SUIT LE THEME (l'image est decoupee autour comme sur les autres onglets), MAIS les cadres de DONNEES restent pleins (couleur du theme), l'image ne passe jamais derriere les valeurs : Diagnostic = les deux LabelFrame « Wi-Fi » et « Journal » en _no_bg_slice (leurs sous-cadres etaient decoupes : morceaux d'image et carres blancs) ; Personnalisation = la colonne d'apercus / legendes / boutons (_data_col, recoloree au theme dans apply_theme). Non publie.
 #
 # v156 - 2026-11-10 - safe-modify - ONGLET PERSONNALISATION : DISPOSITION ET CONTENU REPRIS SUR LA MAQUETTE (retours utilisateur : « brouillon », « cases moches dont on ne comprend pas le role », « boutons disparates et disperses ») : plus de ligne d'introduction ; les deux lignes du haut (Source / Bibliotheque Recalbox) alignees en colonnes avec des boutons de meme largeur ; les SIX cases a cocher remplacees par UN menu « Afficher : » (Tous les jeux, A ameliorer, Logo dispo sur la Recalbox, Cartes texte, Sans visuel, Logos noirs, Personnalises par vous, Logos d'origine) avec l'effectif de chaque choix (_ViewFilter, aussi dans le parcours des logos) ; TOUS les boutons d'action du jeu selectionne (Choisir un remplacant, Carte texte, Valider, Reinitialiser) en grille 2 x 2 sous ses apercus, la liste prenant toute la hauteur ; legende « Existant (sur la SD) — carte texte » et notes explicites (« Remplacant : logo de la Recalbox (x.png) », « Original : ... ») a la place de « pixel · fond #000000 · source » ; apercus a l'echelle de la maquette (384 x 96). Le fond SUIT LE THEME (decision utilisateur : pas de fond uni). Bouton « Carte texte » (un jeu, un clic) retabli. Non publie.
@@ -1463,8 +1464,8 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "15794"
-CUSTOM_LOGOS_TAB = False   # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
+TOOLKIT_RELEASE_VERSION = "15894"
+CUSTOM_LOGOS_TAB = False    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,

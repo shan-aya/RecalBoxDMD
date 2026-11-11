@@ -52,9 +52,9 @@ T = {
         "pi_no_dmd": "Aucun DMD trouvé sur le réseau. Vérifiez que le Raspberry Pi est allumé et sur le même réseau que ce PC.",
         "pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, retirez sa carte SD et utilisez « Appliquer tout à la SD ».",
         "pi_too_old": "Le démon du Raspberry Pi ({ip}) est en version {v} : l'envoi des logos exige la 3.75 ou plus. Mettez-le à jour (Mode 17, ou bouton « Mettre à jour » de la page Réglages).",
-        "pi_nothing": "Aucune personnalisation d'image fixe à envoyer au Pi.",
+        "pi_nothing": "Aucune personnalisation à envoyer au Pi.",
         "pi_confirm": "Envoyer {n} logo(s) au Raspberry Pi {ip} (démon {v}) ?\n\nLes logos déjà identiques sur le Pi ne sont pas renvoyés. Pour chaque jeu, le Pi garde son logo d'origine : « Retirer la perso » le rendra.{anim}",
-        "pi_anim_note": "\n\n{a} animation(s) ne seront pas envoyées : le Pi ne reçoit que les images fixes (pour un GIF animé, utilisez la carte SD).",
+        "pi_anim_note": "\n\n{a} animation(s) ne seront pas envoyées : ce démon ne reçoit que les images fixes (mettez le Pi à jour — démon 3.82 ou plus — ou utilisez la carte SD).",
         "pi_done": "Pi {ip} : {s} envoyé(s), {u} déjà à jour, {a} animation(s) ignorée(s), {e} erreur(s).",
         "pi_cache_ko": " ⚠ Le Pi n'a pas pu compléter son index (games_cache.bin) : un logo ajouté à un jeu sans logo peut rester invisible tant que le Mode 6 n'a pas été relancé sur sa carte.",
         "pi_errors": "Erreurs d'envoi : {list}",
@@ -96,9 +96,9 @@ T = {
         "pi_no_dmd": "No DMD found on the network. Check that the Raspberry Pi is on and on the same network as this PC.",
         "pi_not_pi": "The DMD found ({ip}) is not a Raspberry Pi: sending over Wi-Fi only applies to the Pi.\n\nFor an ESP32 DMD, take its SD card out and use « Apply all to the SD ».",
         "pi_too_old": "The Raspberry Pi daemon ({ip}) is version {v}: sending logos requires 3.75 or later. Update it (Mode 17, or the “Update” button on the Settings page).",
-        "pi_nothing": "No still-image customization to send to the Pi.",
+        "pi_nothing": "No customization to send to the Pi.",
         "pi_confirm": "Send {n} logo(s) to the Raspberry Pi {ip} (daemon {v})?\n\nLogos already identical on the Pi are not sent again. For each game the Pi keeps its original logo: “Remove custom” will restore it.{anim}",
-        "pi_anim_note": "\n\n{a} animation(s) will not be sent: the Pi only receives still images (for an animated GIF, use the SD card).",
+        "pi_anim_note": "\n\n{a} animation(s) will not be sent: this daemon only receives still images (update the Pi — daemon 3.82 or later — or use the SD card).",
         "pi_done": "Pi {ip}: {s} sent, {u} already up to date, {a} animation(s) skipped, {e} error(s).",
         "pi_cache_ko": " ⚠ The Pi could not complete its index (games_cache.bin): a logo added to a game that had none may stay invisible until Mode 6 is run again on its card.",
         "pi_errors": "Send errors: {list}",
@@ -140,9 +140,9 @@ T = {
         "pi_no_dmd": "No se encontró ningún DMD en la red. Compruebe que la Raspberry Pi está encendida y en la misma red que este PC.",
         "pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, saque su tarjeta SD y use « Aplicar todo a la SD ».",
         "pi_too_old": "El demonio de la Raspberry Pi ({ip}) es la versión {v}: el envío de logos exige la 3.75 o superior. Actualícelo (Modo 17, o el botón «Actualizar» de la página Ajustes).",
-        "pi_nothing": "No hay personalizaciones de imagen fija que enviar a la Pi.",
+        "pi_nothing": "No hay personalizaciones que enviar a la Pi.",
         "pi_confirm": "¿Enviar {n} logo(s) a la Raspberry Pi {ip} (demonio {v})?\n\nLos logos ya idénticos en la Pi no se reenvían. Para cada juego la Pi conserva su logo original: « Quitar perso » lo restablecerá.{anim}",
-        "pi_anim_note": "\n\n{a} animación(es) no se enviarán: la Pi solo recibe imágenes fijas (para un GIF animado, use la tarjeta SD).",
+        "pi_anim_note": "\n\n{a} animación(es) no se enviarán: este demonio solo recibe imágenes fijas (actualice la Pi — demonio 3.82 o superior — o use la tarjeta SD).",
         "pi_done": "Pi {ip}: {s} enviado(s), {u} ya al día, {a} animación(es) omitida(s), {e} error(es).",
         "pi_cache_ko": " ⚠ La Pi no pudo completar su índice (games_cache.bin): un logo añadido a un juego sin logo puede seguir invisible hasta que se vuelva a ejecutar el Modo 6 en su tarjeta.",
         "pi_errors": "Errores de envío: {list}",
@@ -1467,9 +1467,7 @@ class CustomLogosTab(_Base):
     def _on_send_pi(self):
         if not self.store_ok:
             return
-        items = [it for it in self.store["items"] if not cl.is_anim(it)]
-        anims = len(self.store["items"]) - len(items)
-        if not items:
+        if not self.store["items"]:
             return messagebox.showinfo(self.t("pi_title"), self.t("pi_nothing"), parent=self.parent)
         self.send_pi_btn.config(state="disabled")
         self.status_lbl.config(text=self.t("pi_search"))
@@ -1484,6 +1482,13 @@ class CustomLogosTab(_Base):
                 self.send_pi_btn.config(state="normal")
                 self.status_lbl.config(text="")
                 return messagebox.showwarning(self.t("pi_title"), self._pi_problem(ip, info, why), parent=self.parent)
+            can_anim = pil.anim_supported(info)       # demon >= 3.82 : les animations partent aussi (pack + delais)
+            items = [it for it in self.store["items"] if can_anim or not cl.is_anim(it)]
+            anims = len(self.store["items"]) - len(items)
+            if not items:
+                self.send_pi_btn.config(state="normal")
+                self.status_lbl.config(text="")
+                return messagebox.showinfo(self.t("pi_title"), self.t("pi_nothing") + (self.t("pi_anim_note", a=anims) if anims else ""), parent=self.parent)
             anim = self.t("pi_anim_note", a=anims) if anims else ""
             if not messagebox.askyesno(self.t("pi_title"), self.t("pi_confirm", n=len(items), ip=ip, v=info.get("version") or "?", anim=anim), parent=self.parent):
                 self.send_pi_btn.config(state="normal")

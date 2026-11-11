@@ -7,7 +7,8 @@ Le demon Raspberry Pi >= 3.75 expose cinq routes sur le port 80 (contrat : raspb
   POST /logo-delete?dir=&name=           -> supprime ce fichier (jamais un dossier)
   POST /logos-refresh                    -> UNE fois en fin de lot : le Pi complete son games_cache.bin et redessine l'ecran
 Ici : l'envoi des entrees du store (custom_logos) avec comparaison d'empreinte (rien n'est renvoye si le Pi a deja le bon fichier), la lecture de
-l'original avant le premier remplacement, et la restauration. Images FIXES seulement : le demon ne recoit ni .raw565pack ni .meta (animations : SD).
+l'original avant le premier remplacement, et la restauration. Demon >= 3.82 (PI_ANIM_MIN) : ANIMATIONS aussi, en <jeu>.raw565pack + <jeu>.meta (memes routes ; logo-info donne en plus "frames") ; le logo fixe du jeu est alors
+supprime (le demon dessine le logo fixe AVANT l'animation) et l'original reste dans le store (orig_b64). Un demon plus ancien ne recoit que les images fixes (animations : SD).
 Aucun etat global : l'adresse du Pi est un parametre. Jamais d'envoi vers un demon plus ancien que PI_LOGOS_MIN (il rangerait le fichier comme un GIF).
 """
 import json
@@ -18,7 +19,9 @@ import urllib.request
 import uuid
 
 PI_LOGOS_MIN = 375          # premier demon Raspberry Pi qui connait kind=logo (3.75)
+PI_ANIM_MIN = 382           # premier demon qui recoit <jeu>.raw565pack / <jeu>.meta par kind=logo (3.82)
 RAW_SIZE = 128 * 32 * 2
+MAX_PACK_BYTES = 600 * RAW_SIZE
 _FORBIDDEN = set('\\/:*?"<>|')
 
 
@@ -68,8 +71,8 @@ def _request(ip: str, method: str, path: str, body: bytes = None, headers: dict 
         raise OSError(str(e.reason)) from None
 
 
-def _q(system: str, stem: str) -> str:
-    return "dir=" + urllib.parse.quote(system) + "&name=" + urllib.parse.quote(f"{stem}.raw565")
+def _q(system: str, stem: str, ext: str = ".raw565") -> str:
+    return "dir=" + urllib.parse.quote(system) + "&name=" + urllib.parse.quote(f"{stem}{ext}")
 
 
 def _err(body: bytes) -> str:
@@ -79,6 +82,12 @@ def _err(body: bytes) -> str:
 def probe(ip: str):
     """Reponse de GET /load si l'hote est un DMD (voir RecalBoxDMD_tool._dmd_probe), sinon None."""
     return _tool()._dmd_probe(ip, 6.0)
+
+
+def anim_supported(info) -> bool:
+    """Le demon (probe) recoit-il les animations ? Raspberry Pi >= PI_ANIM_MIN."""
+    ok, _why = supported(info)
+    return ok and _tool().fw_version_num(info.get("version")) >= PI_ANIM_MIN
 
 
 def supported(info) -> tuple:
@@ -119,12 +128,54 @@ def put_logo(ip: str, system: str, stem: str, raw: bytes, retries: int = 2) -> t
         return False, "size"
     if not (system_ok(system) and name_ok(stem)):
         return False, "name"
+    return _put_file(ip, system, f"{stem}.raw565", raw, retries, 30.0)
+
+
+def anim_info(ip: str, system: str, stem: str):
+    """Comme logo_info, pour l'animation du jeu (<jeu>.raw565pack) : {"exists", "where", "size", "fnv", "frames"} ; None si la requete echoue (demon < 3.82...)."""
+    if not (system_ok(system) and name_ok(stem)):
+        return None
+    st, body = _request(ip, "GET", "/logo-info?" + _q(system, stem, ".raw565pack"), timeout=10.0)
+    if st != 200:
+        return None
+    try:
+        return json.loads(body.decode("utf-8", "replace"))
+    except ValueError:
+        return None
+
+
+def put_anim(ip: str, system: str, stem: str, pack: bytes, meta: bytes, retries: int = 2) -> tuple:
+    """(ok, detail) : l'animation d'un jeu = <jeu>.raw565pack (2 a 600 images) PUIS <jeu>.meta (2 octets de delai par image). Chaque fichier est ecrit en .tmp puis renomme."""
+    if not pack or len(pack) % RAW_SIZE or len(pack) < 2 * RAW_SIZE or len(pack) > MAX_PACK_BYTES or len(meta) != 2 * (len(pack) // RAW_SIZE):
+        return False, "size"
+    if not (system_ok(system) and name_ok(stem)):
+        return False, "name"
+    ok, detail = _put_file(ip, system, f"{stem}.raw565pack", pack, retries, 120.0)
+    if not ok:
+        return False, detail
+    return _put_file(ip, system, f"{stem}.meta", meta, retries, 30.0)
+
+
+def delete_anim(ip: str, system: str, stem: str) -> tuple:
+    """(ok, detail) : supprime l'animation du jeu (le demon retire aussi son .meta). Deja absente = reussi."""
+    if not (system_ok(system) and name_ok(stem)):
+        return False, "name"
+    try:
+        st, ans = _request(ip, "POST", "/logo-delete?" + _q(system, stem, ".raw565pack"), b"", None, 15.0)
+    except OSError as e:
+        return False, str(e)
+    if st == 200 or st == 404:
+        return True, "ok" if st == 200 else "absent"
+    return False, _err(ans)
+
+
+def _put_file(ip: str, system: str, filename: str, raw: bytes, retries: int, timeout: float) -> tuple:
     boundary = uuid.uuid4().hex
-    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{stem}.raw565"\r\nContent-Type: application/octet-stream\r\n\r\n').encode("ascii") + raw + f"\r\n--{boundary}--\r\n".encode("ascii")
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n').encode("ascii") + raw + f"\r\n--{boundary}--\r\n".encode("ascii")
     last = "net"
     for _ in range(max(1, retries)):
         try:
-            st, ans = _request(ip, "POST", "/upload?kind=logo&dir=" + urllib.parse.quote(system), body, {"Content-Type": f"multipart/form-data; boundary={boundary}"}, 30.0)
+            st, ans = _request(ip, "POST", "/upload?kind=logo&dir=" + urllib.parse.quote(system), body, {"Content-Type": f"multipart/form-data; boundary={boundary}"}, timeout)
             if st == 200:
                 files = (json.loads(ans.decode("utf-8", "replace")).get("files") or [])
                 if files and files[0].get("ok"):
@@ -173,6 +224,7 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None) -> 
     rep = {"sent": [], "unchanged": [], "skipped_anim": [], "errors": [], "refresh": None}
     wanted = {k.lower() for k in keys} if keys is not None else None
     todo = [it for it in store.get("items", []) if wanted is None or it.get("key", "").lower() in wanted]
+    anim_ok = anim_supported(probe(ip)) if todo else False      # un seul GET /load : ce demon recoit-il les animations ?
     for n, it in enumerate(todo, 1):
         key = it.get("key", "")
         if progress_cb:
@@ -183,26 +235,39 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None) -> 
             rep["errors"].append((key, "key"))
             log(f"   ✖ {key} : {e}")
             continue
-        if cl.is_anim(it):
-            rep["skipped_anim"].append(key)
-            log(f"   ? {key} : animation, non envoyee (le Pi ne recoit que les images fixes)")
-            continue
+        anim = cl.is_anim(it)
+        if anim:
+            if not anim_ok:
+                rep["skipped_anim"].append(key)
+                log(f"   ? {key} : animation, non envoyee (ce demon ne recoit que les images fixes : mise a jour >= 3.82 requise)")
+                continue
         if not (system_ok(system) and name_ok(stem)):
             rep["errors"].append((key, "name"))
             log(f"   ✖ {key} : nom refuse par le Pi (ASCII sans espace uniquement)")
             continue
         try:
-            raw = cl.item_raw(it)
+            if anim:
+                (_e1, pack), (_e2, meta) = cl.item_files(it)
+                raw = pack
+            else:
+                raw = cl.item_raw(it)
         except (ValueError, KeyError, OSError) as e:
             rep["errors"].append((key, "item"))
             log(f"   ✖ {key} : {e}")
             continue
-        info = logo_info(ip, system, stem)
-        if info and info.get("exists") and info.get("fnv") == fnv32(raw):
+        info = logo_info(ip, system, stem)                   # logo FIXE actuel du Pi
+        ainfo = anim_info(ip, system, stem) if anim_ok else None   # animation actuelle (demon >= 3.82 seulement)
+        has_static = bool(info and info.get("exists"))
+        has_anim = bool(ainfo and ainfo.get("exists"))
+        if anim:
+            same = has_anim and not has_static and ainfo.get("fnv") == fnv32(pack)
+        else:
+            same = has_static and not has_anim and info.get("fnv") == fnv32(raw)
+        if same:
             rep["unchanged"].append(key)
             it["pi_sent"] = True
             continue
-        if not it.get("orig_b64") and not it.get("pi_orig_done") and info and info.get("exists"):
+        if not it.get("orig_b64") and not it.get("pi_orig_done") and has_static:
             # premier envoi : garder le visuel que le Pi affiche AVANT de l'ecraser, pour pouvoir le rendre (« Retirer la perso »)
             old = get_logo(ip, system, stem)
             if old:
@@ -211,7 +276,14 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None) -> 
                 except (ValueError, OSError):
                     pass
         it["pi_orig_done"] = True
-        ok, detail = put_logo(ip, system, stem, raw)
+        if anim:
+            ok, detail = put_anim(ip, system, stem, pack, meta)
+            if ok and has_static:
+                ok, detail = delete_logo(ip, system, stem)   # le demon dessine le logo fixe AVANT l'animation : il faut le retirer (l'original est dans le store)
+        else:
+            ok, detail = put_logo(ip, system, stem, raw)
+            if ok and has_anim:
+                ok, detail = delete_anim(ip, system, stem)   # l'ancienne animation masquerait le nouveau logo fixe
         if ok:
             rep["sent"].append(key)
             it["pi_sent"] = True
@@ -229,6 +301,11 @@ def restore_on_pi(ip: str, item: dict, log=print) -> str:
     -> 'restored' | 'deleted' | 'error'. Appeler ensuite refresh(). Les originaux animes (orig_pack_z) ne sont pas rendables par Wi-Fi : on supprime."""
     cl = _cl()
     system, stem = cl.split_key(item["key"])
+    if cl.is_anim(item):                                   # une animation du Pi : retiree d'abord (le demon retire aussi son .meta)
+        ok_a, detail_a = delete_anim(ip, system, stem)
+        if not ok_a:
+            log(f"   ✖ {item['key']} : {detail_a}")
+            return "error"
     if item.get("orig_b64"):
         try:
             raw = cl.rgb_to_raw565(cl.png_b64_to_image(item["orig_b64"]))
