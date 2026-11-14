@@ -406,6 +406,32 @@ class CustomLogosTest(unittest.TestCase):
         with self.assertRaises(IndexError):
             cl.gif_frame(gif, 9)
 
+    def test_long_gif_is_sampled_not_cut_when_fit(self):
+        durs = (80, 120, 60, 200, 40, 40, 90, 30, 70, 50)
+        frames = []
+        for i in range(10):                                    # 10 images toutes DIFFERENTES (PIL fusionne les images identiques consecutives)
+            im = Image.new("RGB", (160, 40), (0, 0, 0))
+            ImageDraw.Draw(im).rectangle([5 + i * 14, 8, 15 + i * 14, 32], fill=(255, 60 + i * 15, 20))
+            frames.append(im)
+        gif = self.tmp / "long.gif"
+        frames[0].save(gif, save_all=True, append_images=frames[1:], duration=list(durs), loop=0)
+        self.assertEqual(cl.gif_frame_count(gif), 10)
+        old = cl.MAX_ANIM_FRAMES
+        cl.MAX_ANIM_FRAMES = 4
+        try:
+            with self.assertRaises(ValueError):                                          # sans fit : refus, comme avant
+                cl.make_gif_item("mame", "p.zip", gif)
+            item, rep, _img = cl.make_gif_item("mame", "p.zip", gif, fit=True)
+            self.assertEqual((rep["frames"], rep["resampled"], rep["src_frames"]), (4, 3, 10))
+            self.assertEqual(sum(item["delays"]), sum(durs))                              # la DUREE TOTALE est conservee
+            self.assertEqual(item["delays"], [80 + 120 + 60, 200 + 40 + 40, 90 + 30 + 70, 50])
+            # un extrait qui tient n'est jamais echantillonne
+            short, srep, _i = cl.make_gif_item("mame", "p.zip", gif, start=2, end=5, fit=True)
+            self.assertEqual((srep["frames"], short["delays"]), (4, [60, 200, 40, 40]))
+            self.assertNotIn("resampled", srep)
+        finally:
+            cl.MAX_ANIM_FRAMES = old
+
     def test_animated_gif_item_apply_restore_and_pack(self):
         import struct
 

@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v157
 #
+# v159 - 2026-11-14 - safe-modify - ONGLET PERSONNALISATION : un GIF de plus de 600 images n'est PLUS COUPE (retour utilisateur : « la conversion ne respecte pas la longueur et coupe les gifs ») : le selecteur garde TOUT le GIF par defaut (la v158 le tronquait silencieusement a 600 images) et, au-dela de 600, echantillonne 1 image sur k en SOMMANT les delais : la DUREE TOTALE est conservee (4 958 images / 192 s -> 551 images / 192 s). Un extrait choisi a la main n'est jamais echantillonne s'il tient dans 600 images. Non publie.
 # v158 - 2026-11-11 - safe-modify - ONGLET PERSONNALISATION (retours utilisateur) : (1) selecteur d'image avec NAVIGATION DANS LES SOUS-DOSSIERS (tuiles de dossiers, dossier parent, recherche par mots dans tout un pack, bouton « Nom du jeu », miniatures par lots de 150 ; teste sur le pack Ultimate GIFs de 11 004 GIF) ; (2) EXTRAIT d'un GIF (debut / fin) et CAPTURE d'une image fixe depuis un GIF ; (3) limite d'animation 150 -> 600 images (le firmware lit le pack image par image : pas de plafond cote ESP32 ; lecture en navigation NON validee sur dalle) ; (4) les ANIMATIONS partent aussi vers le Pi (demon >= 3.82 : <jeu>.raw565pack + <jeu>.meta, logo fixe retire, original garde dans le store) ; un demon plus ancien les ignore comme avant ; (5) CORRECTIF : le logo Recalbox n'est plus montre comme remplacant au survol d'un jeu qui n'est pas « Logo dispo ».
 # v157 - 2026-11-10 - safe-modify - FOND DES ONGLETS PERSONNALISATION ET DIAGNOSTIC : le fond SUIT LE THEME (l'image est decoupee autour comme sur les autres onglets), MAIS les cadres de DONNEES restent pleins (couleur du theme), l'image ne passe jamais derriere les valeurs : Diagnostic = les deux LabelFrame « Wi-Fi » et « Journal » en _no_bg_slice (leurs sous-cadres etaient decoupes : morceaux d'image et carres blancs) ; Personnalisation = la colonne d'apercus / legendes / boutons (_data_col, recoloree au theme dans apply_theme). Non publie.
 #
@@ -1464,7 +1465,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "15894"
+TOOLKIT_RELEASE_VERSION = "15994"
 CUSTOM_LOGOS_TAB = False    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour

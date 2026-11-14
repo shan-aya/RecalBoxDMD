@@ -1289,11 +1289,12 @@ def _item_from_frame(system, rom, path, index, name, mode, bg, stem):
     return item, rep, out
 
 
-def make_gif_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None, start: int = 0, end: int = None):
+def make_gif_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None, start: int = 0, end: int = None, fit: bool = False):
     """GIF animé -> (entree, rapport, 1re image RGB). Chaque image passe par le meme moteur que les fixes (render : pixel-perfect...). Delai de chaque image
     = sa duree dans le GIF (comme convert_gif_to_raw565pack_meta du toolkit : defaut 10 ms si absente, plafonne a 65535). Une seule image = image fixe.
     start / end : EXTRAIT (images numerotees depuis 0, `end` inclus ; None = jusqu'a la fin) ; un extrait d'une seule image est une image fixe.
-    ValueError au-dela de MAX_ANIM_FRAMES (comptees sur l'extrait)."""
+    ValueError au-dela de MAX_ANIM_FRAMES (comptees sur l'extrait) SAUF fit=True : l'extrait est alors ECHANTILLONNE (1 image sur `k`, k = ceil(images / MAX_ANIM_FRAMES)) et le
+    delai de chaque image gardee est la SOMME des delais du groupe : la DUREE TOTALE est conservee (rep["resampled"] = k, rep["src_frames"] = images de l'extrait) ; jamais de coupe."""
     from PIL import ImageSequence
 
     n = gif_frame_count(path)
@@ -1305,8 +1306,12 @@ def make_gif_item(system: str, rom: str, path, name: str = "", mode: str = "pixe
         raise ValueError(f"extrait vide ({a} > {b})")
     if a == b:
         return _item_from_frame(system, rom, path, a, name, mode, bg, stem)
-    if b - a + 1 > MAX_ANIM_FRAMES:
-        raise ValueError(f"{b - a + 1} images : maximum {MAX_ANIM_FRAMES} (heap/SD du DMD)")
+    count = b - a + 1
+    step = 1
+    if count > MAX_ANIM_FRAMES:
+        if not fit:
+            raise ValueError(f"{count} images : maximum {MAX_ANIM_FRAMES} (heap/SD du DMD)")
+        step = -(-count // MAX_ANIM_FRAMES)             # plafond entier : 1 image gardee sur `step`
     if a == 0:
         item, rep, first = make_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)   # 1re image : apercu + cle + controles de base
     else:
@@ -1320,14 +1325,18 @@ def make_gif_item(system: str, rom: str, path, name: str = "", mode: str = "pixe
                 continue
             if i > b:
                 break
-            out = render(fr.convert("RGBA"), mode, tuple(bg))
-            frames.append(out)
-            lit += 0 if is_dark(out) else 1
             try:
                 d = int(fr.info.get("duration", fallback))
             except (TypeError, ValueError):
                 d = 10
-            delays.append(max(1, min(0xFFFF, d if d > 0 else 10)))
+            d = max(1, d if d > 0 else 10)
+            if (i - a) % step:                          # image ecartee par l'echantillonnage : son delai s'ajoute a la derniere image gardee (duree totale conservee)
+                delays[-1] = min(0xFFFF, delays[-1] + d)
+                continue
+            out = render(fr.convert("RGBA"), mode, tuple(bg))
+            frames.append(out)
+            lit += 0 if is_dark(out) else 1
+            delays.append(min(0xFFFF, d))
     pack = _anim_pack(frames)
     item["pack_z"] = base64.b64encode(zlib.compress(pack, 9)).decode("ascii")
     item["delays"] = delays
@@ -1336,13 +1345,15 @@ def make_gif_item(system: str, rom: str, path, name: str = "", mode: str = "pixe
         rep["warnings"].remove("dark")      # la 1re image peut etre noire (fondu) : seul compte « toutes noires »
     rep["frames"] = len(frames)
     rep["duration_ms"] = sum(delays)
+    if step > 1:
+        rep["resampled"], rep["src_frames"] = step, count
     return item, rep, first
 
 
-def make_best_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None, animate: bool = True, start: int = 0, end: int = None):
-    """Image fixe, ou animation si le fichier en contient une et que animate est vrai (start / end : extrait, voir make_gif_item)."""
+def make_best_item(system: str, rom: str, path, name: str = "", mode: str = "pixel", bg=(0, 0, 0), stem: str = None, animate: bool = True, start: int = 0, end: int = None, fit: bool = False):
+    """Image fixe, ou animation si le fichier en contient une et que animate est vrai (start / end : extrait, fit : echantillonnage au-dela du maximum, voir make_gif_item)."""
     if animate and gif_frame_count(path) > 1:
-        return make_gif_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem, start=start, end=end)
+        return make_gif_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem, start=start, end=end, fit=fit)
     return make_item(system, rom, path, name=name, mode=mode, bg=bg, stem=stem)
 
 
