@@ -1,3 +1,4 @@
+// v420 - 2026-11-14 - safe-modify - WIDGETS SANS DONNEES (Recalbox, scores, meteo, citations, date...) : l'ecran d'information dure 3 s au lieu de la duree programmee (decoNoData ; meteo hors ligne dans decoRunWidgetImpl). Branche dev/widget-nodata-3s.
 // v419 - 2026-11-09 - safe-modify - TELECHARGEMENT OTA (ota_update.h) : un fichier qui echoue sur la SD (echec:sd-ecriture / sd-taille / ...) est recommence jusqu'a 3 fois dans la meme session ; cause : ecritures SD perdues par intermittence (15 fichiers sur 75 incomplets en boucle d'essai, voir DECISIONS.md).
 // v418 - 2026-11-09 - safe-modify - OBJETS FLOTTANTS DU WIDGET LIQUIDE, ETAPE 1 (branche dev/liquid-floaters, base master = publication 4.16) : un objet flotte sur le liquide (simule en Python puis valide : F:\RETROBOXLED_sim_flottants). Sprite .spr sur la SD (/widgets/liquid/<nom>.spr, tools/gen_liquid_sprites.py), charge une fois au lancement, jamais dans la boucle ; derive avec l'ecoulement, hauteur et inclinaison de la surface, rebond aux parois, fusion par pixel (la part immergee reste visible a 25 %). ETAPE 1 = le canard, dans la cire fondue seulement ; RETOUR UTILISATEUR (retournement « peremptoire » selon la pente) : le sens du regard n'est plus un miroir bascule sur le signe de la vitesse mais un CAP physique (lacet, inertie) : couples de girouette (courant soutenu), chocs aux parois, grosses vagues, pente + vitesse d'inclinaison du bac au maximum (demande utilisateur), deux caps stables ; FLOTTAISON SELON LE LIQUIDE (retour utilisateur, Benchy) : enfoncement = draft de l'eau / densite du liquide (Archimede ; mercure 13,5, miel 1,42, sirop 1,3, eau 1, huile 0,92, cire 0,9) + REPONSE VERTICALE a ressort (kz, cz par liquide) : montee / descente avec inertie et ENFOURNEMENT (l'objet est enjambe quand la surface monte vite), bornes 50 % / 35 % de la hauteur ; Benchy agrandi de 25 % (20x14) ; RETOUR UTILISATEUR (« les objets sont en volume, pas en 2D ») : l'objet est un MODELE 3D rendu en vues de plateau tournant (-90 a +90 degres par pas de 15, .spr version 2, miroir au-dela de 90) : le cap choisit la vue, on voit tour a tour le dos, le profil, le visage (constantes de lacet reglees en simulation) ; sans sprite sur la SD le widget reste comme avant. Reglage : DECO_LIQ_OBJ=0/1 (defaut 1). ESSAIS : l'APERCU de la page Widgets accepte le suffixe ~<type>[,<objet>] (POST /clock-preview theme=w4:5:<duree>~4 force la cire fondue, ~4,0 sans objet), valeurs temporaires restaurees apres l'apercu. Envoi des sprites en Wi-Fi : /upload kind=lqspr (web_config.h v113). FW_VERSION_NUM 416 -> 418 (417 = dev/widget-polish).
 // v416 - 2026-11-08 - safe-modify - FUSION DE TEST (branche dev/assets-scores) : dev/assets-sd (v404-v405 : fonds d'image + pages web sur la SD, firmware 4.05) + dev/sports-widget (v404-v414 : widget Scores, horloges allegees 15 -> 9 themes, ecran « pas de donnees »). Les numeros v404-v405 des deux historiques ci-dessous designent des versions DIFFERENTES (une par branche). FW_VERSION_NUM 416 (v406 de dev/assets-sd : verification SHA-256 du paquet de pages).
@@ -12108,7 +12109,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 419
+#define FW_VERSION_NUM 420
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -16342,7 +16343,7 @@ static bool decoNoData(int id, const char *m1, const char *m2, bool preview, uin
   const int ix = (id >= 0 && id < 12) ? id : 0;
   SpNoData c; c.t = SPL3(TF[ix], TE[ix], TS[ix]); c.m1 = m1; c.m2 = m2; c.sp = sp;
   Serial.println(String("[DECO] widget ") + String(id) + " : pas de donnees (" + (m1 ? m1 : "") + "), ecran d'information");
-  unsigned long ms = (id == 7) ? 8000UL : (unsigned long)decoDur[id] * 1000UL; if (ms < 4000UL) ms = 4000UL;
+  const unsigned long ms = 3000UL;   // v420 : widget SANS DONNEES = ecran d'information de 3 s, quel que soit la duree programmee (avant : duree du widget, 8 s pour les citations, 4 s minimum)
   const int r = decoSkyRun(ms, preview, decoSkyClass(), skyNoDataFg, &c);
   display->clearScreen();
   if (r < 0) return true;
@@ -16416,8 +16417,10 @@ static bool decoRunWidgetImpl(int id, bool preview)
       display->setCursor(40, 12); display->print("METEO...");
       decoWeatherFetch();
     }
-    Serial.println("[DECO] widget meteo (" + String(decoDur[5]) + " s)");
-    return skyOrSkip("meteo", (unsigned long)decoDur[5] * 1000UL, decoSkyClass(), skyWxFg, nullptr);
+    const bool wxOk = s_wx.valid && (millis() - s_wx.fetchedMs) <= 3UL * 3600UL * 1000UL;   // v420 : meteo injoignable (« HORS LIGNE ») = 3 s au lieu de la duree programmee
+    const unsigned long wxMs = wxOk ? (unsigned long)decoDur[5] * 1000UL : 3000UL;
+    Serial.println("[DECO] widget meteo (" + String(wxMs / 1000UL) + " s" + (wxOk ? "" : ", sans donnees") + ")");
+    return skyOrSkip("meteo", wxMs, decoSkyClass(), skyWxFg, nullptr);
   }
   if (id == 11) {   // v405 : scores en direct (ESPN)
     if (!sportsLeagues.length()) return decoNoData(11, SPL3("AUCUNE COMPETITION", "NO LEAGUE", "SIN LIGA"), nullptr, preview, 0);

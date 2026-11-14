@@ -479,8 +479,10 @@ static bool decoRunWidgetImpl(int id, bool preview) {
       display->show();
       decoWeatherFetch();
     }
-    Serial.println("[DECO] widget meteo (" + String((int)decoDur[5]) + " s)");
-    return skyOrSkip("meteo", (unsigned long)decoDur[5] * 1000UL, decoSkyClass(), skyWxFg, nullptr);
+    const bool wxOk = s_wx.valid && (millis() - s_wx.fetchedMs) <= 3UL * 3600UL * 1000UL;   // v420 : meteo injoignable = 3 s au lieu de la duree programmee
+    const unsigned long wxMs = wxOk ? (unsigned long)decoDur[5] * 1000UL : 3000UL;
+    Serial.println("[DECO] widget meteo (" + String((int)(wxMs / 1000UL)) + " s" + (wxOk ? "" : ", sans donnees") + ")");
+    return skyOrSkip("meteo", wxMs, decoSkyClass(), skyWxFg, nullptr);
   }
   if (id == 6) return true;  // widget « Statistiques Recalbox » retire du firmware : identifiant reserve, jamais joue
   if (id == 7) {
