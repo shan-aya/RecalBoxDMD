@@ -16344,9 +16344,11 @@ static bool decoNoData(int id, const char *m1, const char *m2, bool preview, uin
   SpNoData c; c.t = SPL3(TF[ix], TE[ix], TS[ix]); c.m1 = m1; c.m2 = m2; c.sp = sp;
   Serial.println(String("[DECO] widget ") + String(id) + " : pas de donnees (" + (m1 ? m1 : "") + "), ecran d'information");
   const unsigned long ms = 3000UL;   // v420 : widget SANS DONNEES = ecran d'information de 3 s, quel que soit la duree programmee (avant : duree du widget, 8 s pour les citations, 4 s minimum)
+  const unsigned long ndT0 = millis();
   const int r = decoSkyRun(ms, preview, decoSkyClass(), skyNoDataFg, &c);
   display->clearScreen();
   if (r < 0) return true;
+  Serial.println(String("[DECO] widget ") + String(id) + " : ecran d'information termine apres " + String(millis() - ndT0) + " ms");   // v420 : mesure de la duree reelle
   return r == 1;
 }
 
