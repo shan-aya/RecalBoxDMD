@@ -28,6 +28,7 @@ T = {
         "rename": "Renommer ce GIF…", "import": "Importer un GIF pour ce jeu…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
         "rename_ok_match": "Après renommage, ce GIF correspondra EXACTEMENT au titre « {name} ».", "rename_weak": "Après renommage, ce GIF ne correspondra pas à ce jeu.",
         "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
+        "suggest_none": "Aucun nom sûr trouvé : le titre de ce jeu contient le titre d'un autre jeu, tout nom qui lui correspond correspondra aussi à l'autre. Saisissez un nom à la main.",
         "coll_excluded": "Ce nom de GIF est EXCLU pour ce jeu (fichier d'exclusions) : il ne serait pas joué.",
         "coll_warn": "Attention, ce nom correspond aussi à {n} autre(s) jeu(x) (faux positifs) :\n{list}", "coll_more": "\n  … et {n} autre(s)",
         "coll_keep": "Conserver quand même ce nom ? (« Non » pour le modifier : ajoutez par exemple le sous-titre ou le numéro du jeu)",
@@ -48,6 +49,7 @@ T = {
         "rename": "Rename this GIF…", "import": "Import a GIF for this game…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
         "rename_ok_match": "After renaming, this GIF will match the title “{name}” EXACTLY.", "rename_weak": "After renaming, this GIF will not match this game.",
         "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
+        "suggest_none": "No safe name found: this game's title contains another game's title, so any name matching it will match the other one too. Type a name by hand.",
         "coll_excluded": "This GIF name is EXCLUDED for this game (exclusions file): it would not be played.",
         "coll_warn": "Warning, this name also matches {n} other game(s) (false positives):\n{list}", "coll_more": "\n  … and {n} more",
         "coll_keep": "Keep this name anyway? (“No” to change it: e.g. add the game's subtitle or number)",
@@ -68,6 +70,7 @@ T = {
         "rename": "Renombrar este GIF…", "import": "Importar un GIF para este juego…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
         "rename_ok_match": "Tras renombrar, este GIF coincidirá EXACTAMENTE con el título «{name}».", "rename_weak": "Tras renombrar, este GIF no coincidirá con este juego.",
         "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
+        "suggest_none": "No hay un nombre seguro: el título de este juego contiene el de otro juego, cualquier nombre que le corresponda coincidirá también con el otro. Escriba un nombre a mano.",
         "coll_excluded": "Este nombre de GIF está EXCLUIDO para este juego (archivo de exclusiones): no se reproduciría.",
         "coll_warn": "Atención, este nombre también coincide con {n} juego(s) más (falsos positivos):\n{list}", "coll_more": "\n  … y {n} más",
         "coll_keep": "¿Conservar este nombre de todos modos? («No» para modificarlo: p. ej. añada el subtítulo o el número del juego)",
@@ -510,7 +513,7 @@ class GameGifsWindow:
 
         row = tk.Frame(dlg, bg=self.bg)
         row.pack(fill="x", padx=12, pady=6)
-        self._btn(row, "rename_suggest", lambda: var.set(gg.clean_title_filename(game["name"]) + ".gif")).pack(side="left")
+        self._btn(row, "rename_suggest", lambda: self._suggest(var, game["name"], str(Path(gif["file"]).parent), dlg)).pack(side="left")
         ok_btn = self._btn(row, "ok", lambda: go())
         ok_btn.pack(side="right")
         self._btn(row, "cancel", dlg.destroy).pack(side="right", padx=6)
@@ -534,13 +537,24 @@ class GameGifsWindow:
         dlg.grab_set()
 
     # ------------------------------------------------------------------ controle des faux positifs (autres jeux)
-    def _confirm_collateral(self, parent, file_name, title) -> bool:
-        """Un nom de GIF vaut pour TOUS les jeux de la bibliotheque : si ce nom correspond aussi a d'autres titres (tous systemes de l'instantane), on previent ;
-        la reponse par defaut est de revenir modifier le nom. True = continuer."""
+    def _get_titles(self):
         if getattr(self, "_titles_snap", None) is not self.snap:
             self._titles = gg.all_titles(self.snap)
             self._titles_snap = self.snap
-        res = gg.check_name(file_name, title, self._titles, self.excl_text)
+        return self._titles
+
+    def _suggest(self, var, title, folder_dir, parent):
+        """Remplit `var` avec un nom qui correspond au jeu sans correspondre a un autre (voir game_gifs.suggest_name)."""
+        name = gg.suggest_name(title, self._get_titles(), self.excl_text, self.system or "", folder_dir)
+        if not name:
+            messagebox.showinfo(self.t("title"), self.t("suggest_none"), parent=parent)
+            return
+        var.set(name)
+
+    def _confirm_collateral(self, parent, file_name, title) -> bool:
+        """Un nom de GIF vaut pour TOUS les jeux de la bibliotheque : si ce nom correspond aussi a d'autres titres (tous systemes de l'instantane), on previent ;
+        la reponse par defaut est de revenir modifier le nom. True = continuer."""
+        res = gg.check_name(file_name, title, self._get_titles(), self.excl_text)
         if res["rank"] == 0:
             messagebox.showerror(self.t("title"), self.t("err", why=self.t("rename_weak")), parent=parent)
             return False
@@ -603,6 +617,7 @@ class GameGifsWindow:
         refresh()
         row = tk.Frame(dlg, bg=self.bg)
         row.pack(fill="x", padx=12, pady=8)
+        self._btn(row, "rename_suggest", lambda: self._suggest(nvar, game["name"], str(Path(self.sd_root) / "gifs" / dvar.get().strip()), dlg)).pack(side="left")
 
         def go():
             name = nvar.get().strip()

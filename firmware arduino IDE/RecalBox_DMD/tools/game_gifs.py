@@ -363,6 +363,26 @@ def check_name(new_name: str, title: str, titles: dict = None, excl_text: str = 
     return {"rank": rank, "excluded": excluded, "collateral": coll, "collateral_n": n}
 
 
+def suggest_name(title: str, titles: dict = None, excl_text: str = "", system: str = "", folder_dir=None) -> str:
+    """Nom de GIF propose pour ce jeu SANS faux positif : le premier candidat (titre, titre + numero, prefixe SYSTEME_) qui correspond au jeu, n'est pas exclu et ne correspond
+    a aucun autre titre de `titles`. Un nom deja pris dans `folder_dir` recoit un numero. '' si aucun candidat n'est sur (ex. le titre contient le titre d'un autre jeu)."""
+    stem = clean_title_filename(title)
+    if len(gm.norm(stem)) < 3:
+        return ""
+    sysp = re.sub(r"[^A-Za-z0-9]", "", system or "").upper()
+    cands = [stem] + [f"{stem} {n:02d}" for n in range(1, 6)]
+    if sysp:
+        cands += [f"{sysp}_{stem}"] + [f"{sysp}_{stem} {n:02d}" for n in range(1, 6)]
+    for c in cands:
+        name = unique_name(folder_dir, c) if folder_dir else c + ".gif"
+        if check_new_name(name):
+            continue
+        r = check_name(name, title, titles, excl_text, limit=0)
+        if r["rank"] and not r["excluded"] and not r["collateral_n"]:
+            return name
+    return ""
+
+
 # --------------------------------------------------------------------------- renommage / import
 def _replace_lines(path: Path, mapping: dict) -> int:
     """Remplace, ligne a ligne, les chemins de `mapping` dans un fichier texte (UTF-8, fins de ligne conservees). Retourne le nombre de lignes changees."""

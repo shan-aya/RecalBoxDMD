@@ -198,6 +198,17 @@ def test_check_name():
 
 test_check_name()
 
+def test_suggest_name():
+    snap = {"systems": {"fbneo": {"games": [{"r": "a", "n": "Alien Storm"}, {"r": "b", "n": "Storm"}, {"r": "c", "n": "Pang"}, {"r": "d", "n": "Super Pang"}]}}}
+    t = gg.all_titles(snap)
+    assert gg.suggest_name("Pang", t, "", "fbneo") == "Pang 01.gif"      # « Pang.gif » serait aussi joue pour « Super Pang »
+    assert gg.suggest_name("Super Pang", t, "", "fbneo") == ""           # contient le titre « Pang » : aucun nom sur
+    assert gg.suggest_name("Zelda", t) == "Zelda.gif"
+    print("suggest_name OK")
+
+
+test_suggest_name()
+
 if __name__ == "__main__":
     test_detect_equivalence()
     test_rename_and_import()
