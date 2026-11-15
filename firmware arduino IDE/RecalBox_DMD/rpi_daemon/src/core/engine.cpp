@@ -1937,11 +1937,23 @@ bool Engine::ggPick(std::string &out) {
   }
   const std::string t = ggNorm(raw);
   if (t.size() < 3) return false;  // nom trop court : correspondances arbitraires
+  // exclusions (v3.85) : /playlists/game_gifs_exclude.txt, cree par le toolkit (Mode 21) ; relu a chaque recherche (petit fichier)
+  GgExcl ex;
+  {
+    std::vector<uint8_t> raw_ex;
+    if (fs_.readAll("/playlists/game_gifs_exclude.txt", raw_ex, 65536) && !raw_ex.empty()) ex = ggParseExclusions(std::string(raw_ex.begin(), raw_ex.end()), raw);
+  }
+  if (ex.all) return false;  // « titre;* » : aucun GIF pour ce titre
   const std::vector<GgEntry> &idx = ggIndex();
   const GgEntry *last = nullptr;
   std::vector<const GgEntry *> cands;
   int best = 0;
   for (const GgEntry &e : idx) {
+    if (!ex.names.empty()) {  // GIF exclu pour ce titre : ecarte AVANT le choix du rang
+      std::string base = e.path.substr(e.path.find_last_of('/') + 1);
+      for (char &c : base) if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
+      if (ex.has(base)) continue;
+    }
     const int r = ggRank(t, e.key, e.wb);
     if (r == 0 || r < best) continue;
     if (std::find(ggPlayed_.begin(), ggPlayed_.end(), e.path) != ggPlayed_.end()) continue;  // deja joue dans ce bloc

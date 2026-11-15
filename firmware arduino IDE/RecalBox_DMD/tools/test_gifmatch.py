@@ -53,8 +53,34 @@ WORDS = [
 ]
 
 
+# exclusions (v423) : (texte du fichier, titre, GIFs candidats, rang attendu, GIFs attendus)
+EXCL_FILE = """# commentaire
+Kong;ARCADE_DonkeyKong06.gif
+Aliens ; arcade_alienstorm01
+Jeu Sans GIF;*
+*;ARCADE_1Player.gif
+; sans titre
+titre;
+"""
+EXCL = [
+    ("Kong", ["/gifs/a/ARCADE_DonkeyKong06.gif", "/gifs/a/ARCADE_DonkeyKong07.gif"], 1, ["/gifs/a/ARCADE_DonkeyKong07.gif"]),   # le GIF exclu disparait, l'autre reste
+    ("KONG", ["/gifs/a/ARCADE_DonkeyKong06.gif"], 0, []),                      # titre normalise : meme exclusion, plus aucun GIF
+    ("Kong (USA)", ["/gifs/a/ARCADE_DonkeyKong06.gif"], 0, []),                # etiquette ignoree
+    ("Aliens", ["/gifs/a/ARCADE_Aliens.gif"], 1, ["/gifs/a/ARCADE_Aliens.gif"]),         # regle « Aliens;arcade_alienstorm01 » : sans effet sur un autre GIF
+    ("Jeu Sans GIF", ["/gifs/a/JeuSansGIF.gif"], 0, []),                       # « titre;* » : aucun GIF pour ce titre
+    ("Tetris", ["/gifs/a/ARCADE_1Player.gif", "/gifs/a/ARCADE_Tetris.gif"], 1, ["/gifs/a/ARCADE_Tetris.gif"]),   # exclusion globale
+    ("1Player", ["/gifs/a/ARCADE_1Player.gif"], 0, []),                        # exclusion globale aussi pour son propre titre
+    ("Pang", ["/gifs/a/Pang.gif"], 3, ["/gifs/a/Pang.gif"]),                   # aucune regle pour ce titre
+]
+
+
 def main():
     bad = 0
+    for title, gifs, wr, wp in EXCL:
+        r, p = gm.best_matches_excl(title, gifs, EXCL_FILE)
+        if r != wr or p != wp:
+            bad += 1
+            print(f"EXCL ECHEC {title!r}: rang {r} {p} != rang {wr} {wp}")
     for text, want in NORM:
         got = gm.norm(text)
         if got != want:

@@ -135,3 +135,42 @@ def best_matches(title, gif_paths):
             best, found = r, []
         found.append(p)
     return best, found
+
+# --------------------------------------------------------------------------- exclusions (v423)
+EXCLUDE_FILE = "game_gifs_exclude.txt"      # /playlists/game_gifs_exclude.txt sur la SD, cree et gere par le toolkit (Mode 21)
+
+
+def parse_exclusions(text, title):
+    """Exclusions qui s'appliquent a ce TITRE : (exclure_tout, {noms de GIF en minuscules}).
+    Fichier : une regle par ligne « titre;GIF », `#` = commentaire, espaces autour ignores.
+      Kong;ARCADE_DonkeyKong06.gif   ce GIF n'est jamais joue pour ce titre (compare sur le titre NORMALISE : tous les clones / regions)
+      Kong;*                         aucun GIF pour ce titre
+      *;ARCADE_1Player.gif           ce GIF n'est jamais joue en partie, pour aucun jeu
+    Le nom du GIF est celui du FICHIER (sans dossier), sans casse ; « .gif » facultatif ; « *;* » est ignore."""
+    tn = norm(title)
+    names, everything = set(), False
+    for raw in text.splitlines():
+        ln = raw.strip()
+        if not ln or ln.startswith("#") or ";" not in ln:
+            continue
+        left, right = (s.strip() for s in ln.split(";", 1))
+        if not left or not right:
+            continue
+        if left != "*" and not (len(tn) >= 3 and norm(left) == tn):
+            continue
+        if right == "*":
+            if left != "*":
+                everything = True
+            continue
+        right = right.replace("\\", "/").rsplit("/", 1)[-1].lower()
+        names.add(right if right.endswith(".gif") else right + ".gif")
+    return everything, names
+
+
+def best_matches_excl(title, gif_paths, exclusions_text=""):
+    """Comme best_matches, en ecartant les GIFs exclus pour ce titre AVANT le choix du rang (comme le firmware : un GIF exclu ne bloque pas un GIF de rang inferieur)."""
+    everything, names = parse_exclusions(exclusions_text, title)
+    if everything:
+        return 0, []
+    kept = [p for p in gif_paths if p.replace("\\", "/").rsplit("/", 1)[-1].lower() not in names]
+    return best_matches(title, kept)

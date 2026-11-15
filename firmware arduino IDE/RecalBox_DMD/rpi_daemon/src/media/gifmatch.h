@@ -113,3 +113,53 @@ inline int ggRank(const std::string &t, const std::string &g, const std::vector<
   if (tl >= 4 && tl < gl && g.find(t) != std::string::npos && ggWholeWords(t, g, wb)) return 1;
   return 0;
 }
+// ----------------------------------------------------------------------------- exclusions (v423 / Pi 3.85)
+// /playlists/game_gifs_exclude.txt (cree et gere par le toolkit, Mode 21) : une regle par ligne « titre;GIF », `#` = commentaire.
+//   Kong;ARCADE_DonkeyKong06.gif  ce GIF n'est jamais joue pour ce titre (compare sur le titre NORMALISE : tous les clones / regions)
+//   Kong;*                        aucun GIF pour ce titre
+//   *;ARCADE_1Player.gif          ce GIF n'est jamais joue en partie, pour aucun jeu
+// Nom du GIF = celui du FICHIER (sans dossier), sans casse, « .gif » facultatif ; « *;* » est ignore. Meme resultat que gifmatch.parse_exclusions().
+struct GgExcl {
+  bool all = false;                     // aucun GIF pour ce titre
+  std::vector<std::string> names;       // noms de fichier en minuscules, avec .gif
+  bool has(const std::string &fileNameLower) const {
+    for (const std::string &n : names) if (n == fileNameLower) return true;
+    return false;
+  }
+};
+
+inline GgExcl ggParseExclusions(const std::string &text, const std::string &title) {
+  GgExcl ex;
+  const std::string tn = ggNorm(title);
+  size_t pos = 0;
+  while (pos <= text.size()) {
+    size_t e = text.find('\n', pos);
+    if (e == std::string::npos) e = text.size();
+    std::string ln = text.substr(pos, e - pos);
+    pos = e + 1;
+    auto trim = [](std::string s) {
+      size_t a = 0, b = s.size();
+      while (a < b && (s[a] == ' ' || s[a] == '\t' || s[a] == '\r')) a++;
+      while (b > a && (s[b - 1] == ' ' || s[b - 1] == '\t' || s[b - 1] == '\r')) b--;
+      return s.substr(a, b - a);
+    };
+    ln = trim(ln);
+    if (ln.empty() || ln[0] == '#') continue;
+    const size_t semi = ln.find(';');
+    if (semi == std::string::npos) continue;
+    const std::string left = trim(ln.substr(0, semi));
+    std::string right = trim(ln.substr(semi + 1));
+    if (left.empty() || right.empty()) continue;
+    if (left != "*" && !(tn.size() >= 3 && ggNorm(left) == tn)) continue;
+    if (right == "*") {
+      if (left != "*") ex.all = true;
+      continue;
+    }
+    const size_t sl = right.find_last_of("/\\");
+    if (sl != std::string::npos) right = right.substr(sl + 1);
+    for (char &c : right) if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
+    if (right.size() < 4 || right.compare(right.size() - 4, 4, ".gif") != 0) right += ".gif";
+    ex.names.push_back(right);
+  }
+  return ex;
+}

@@ -711,6 +711,34 @@ void WebConfig::registerMediaRoutes() {
     return json("{\"ok\":1,\"n\":" + std::to_string(n) + ",\"warn\":" + std::to_string(warn) + "}");
   });
 
+  // v3.85 -- EXCLUSIONS DE GIFS (meme contrat que le firmware ESP32 v423) : GET /game-gifs-exclude = /playlists/game_gifs_exclude.txt ; POST (corps texte brut ou champ « rules », 8 000 octets au plus)
+  // remplace tout le fichier (temporaire puis renommage ; corps vide = fichier supprime). Cree et gere par le toolkit (Mode 21) ; relu par le moteur a chaque recherche, prise en compte immediate.
+  web_.get("/game-gifs-exclude", [this, real](const WebRequest &) {
+    std::ifstream in(real("/playlists/game_gifs_exclude.txt"), std::ios::binary);
+    std::string body((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    return text(200, body);
+  });
+  web_.post("/game-gifs-exclude", [this, real, ensureDir](const WebRequest &r) {
+    if (gen_->active) return text(409, "ERR: generation de playlist en cours");
+    const std::string body = r.has("rules") ? r.arg("rules") : r.body;
+    if (body.size() > 8000) return text(413, "ERR: fichier trop gros (8 000 octets au plus)");
+    ensureDir("/playlists");
+    const std::string path = real("/playlists/game_gifs_exclude.txt"), tmp = path + ".tmp";
+    std::error_code ec;
+    if (body.empty()) {
+      fs::remove(path, ec);
+      return json("{\"ok\":1,\"n\":0}");
+    }
+    {
+      std::ofstream o(tmp, std::ios::binary | std::ios::trunc);
+      if (!o) return text(500, "ERR: ecriture impossible");
+      o << body;
+    }
+    fs::rename(tmp, path, ec);
+    if (ec) return text(500, "ERR: renommage impossible");
+    logf("GAMEGIF", "/game-gifs-exclude enregistre : %zu octets", body.size());
+    return json("{\"ok\":1,\"bytes\":" + std::to_string(body.size()) + "}");
+  });
   // suppression de dossiers de GIF, puis nettoyage des playlists qui les referencaient
   web_.post("/delete-folders", [this, real](const WebRequest &r) {
     if (gen_->active) return text(409, "ERR: generation de playlist en cours");
