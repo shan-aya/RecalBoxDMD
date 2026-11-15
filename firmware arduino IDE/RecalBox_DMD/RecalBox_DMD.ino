@@ -1,4 +1,4 @@
-// v421 - 2026-11-15 - safe-modify - GIFS DU JEU DANS LA ROTATION DU JEU (branche dev/game-gifs, base dev/custom-logos v420) : retour utilisateur « plutot qu'un timer, une alternance avec le pack deja regle (logo / hi-score / infos...), on/off + nombre de GIFs a lire avant de revenir au pack ; en demo : 1 logo / 1 GIF aleatoire en boucle, sans reglage ». Le script Recalbox dmd_score v55 ajoute un panneau « gifs » a sa rotation (round_robin, contexte ingame, aussi pour rundemo ; derniere position) et envoie « CMD=gamegif ARG=<n> » (n = game_gif_count 1-5 ; 1 en demo) puis ATTEND la fin reelle (aucune duree estimee) : le firmware joue n GIFs du jeu courant (nouveau MODE_GAMEGIF, plafond 60 s par GIF, GIFs enchaines sans repasser par le logo) puis revient au logo et envoie « GGDONE » en UDP a la Recalbox (aussi si aucun GIF, abandon, score ; dmd_udp_resync v21 pose /tmp/dmd_gamegif_done, que le script attend, delai de garde n x 70 s + 10 s) (PNG : pngDrawn=false comme apres un score ; GIF : rejeu du dernier CMD_GAME via g_pendingGame, drapeau g_ggReplay). Un score recu pendant un GIF l'interrompt (les GIFs restants sont abandonnes). Correspondance : /playlists/game_gifs.txt (« rom;/gifs/dossier/fichier.gif », cle « systeme/rom » acceptee) en priorite, sinon balayage en flux de cache_master_gifs.dat (nom sans .gif contenant le nom de la ROM, normalise minuscules/alphanumerique, sans « (...) »/« [...] ») ; tirage uniforme (reservoir, une passe), jamais deux fois le meme GIF de suite ; resultat negatif memorise par jeu. Aucune table en RAM ; garde heap OPEN_NEXT_GIF_MIN_HEAP + try/catch ; jamais pendant une page web, vpinball ou mode natif. Reglages config.ini : feat_game_gifs (defaut 0 = comportement inchange), game_gif_count ; diffuses a la Recalbox (FEATURES : game_gifs, game_gif_count) ; page Affichage : section « GIFs du jeu » + editeur (GET /game-gifs, POST /game-gifs-set, GET /game-gifs-find). Independant du reglage « repetition en jeu » (a 0, la rotation ne contient que les GIFs, intervalle de base) ; prerequis : scripts Recalbox a jour (SCRIPTS_BUNDLE 11). Compile, NON valide sur dalle. FW_VERSION_NUM 420 -> 421.
+// v421 - 2026-11-15 - safe-modify - GIFS DU JEU DANS LA ROTATION DU JEU (branche dev/game-gifs, base dev/custom-logos v420) : retour utilisateur « plutot qu'un timer, une alternance avec le pack deja regle (logo / hi-score / infos...), on/off + nombre de GIFs a lire avant de revenir au pack ; en demo : 1 logo / 1 GIF aleatoire en boucle, sans reglage ». Le script Recalbox dmd_score v55 ajoute un panneau « gifs » a sa rotation (round_robin, contexte ingame, aussi pour rundemo ; derniere position) et envoie « CMD=gamegif ARG=<n> » (n = game_gif_count 1-5 ; 1 en demo) puis ATTEND la fin reelle (aucune duree estimee) : le firmware joue n GIFs du jeu courant (nouveau MODE_GAMEGIF, plafond 60 s par GIF, GIFs enchaines sans repasser par le logo) puis revient au logo et envoie « GGDONE » en UDP a la Recalbox (aussi si aucun GIF, abandon, score ; dmd_udp_resync v21 pose /tmp/dmd_gamegif_done, que le script attend, delai de garde n x 70 s + 10 s) (PNG : pngDrawn=false comme apres un score ; GIF : rejeu du dernier CMD_GAME via g_pendingGame, drapeau g_ggReplay). Un score recu pendant un GIF l'interrompt (les GIFs restants sont abandonnes). Correspondance AUTOMATIQUE par TITRE (retour utilisateur : 500 000 roms, aucune liste) : la demande porte le titre du jeu (CMD=gamegif ARG=n|titre, balise <name> de la gamelist, repli : la rom) ; balayage en flux de cache_master_gifs.dat, meilleur rang (nom identique, GIF contenu dans le titre, titre contenu dans le GIF ; normalisation minuscules/alphanumerique, accents replies, sans (...)/[...]) ; tirage uniforme parmi le meilleur rang, jamais deux fois le meme GIF de suite ; resultat negatif memorise par jeu. Corriger = renommer le GIF. Aucune table en RAM ; garde heap OPEN_NEXT_GIF_MIN_HEAP + try/catch ; jamais pendant une page web, vpinball ou mode natif. Reglages config.ini : feat_game_gifs (defaut 0 = comportement inchange), game_gif_count ; diffuses a la Recalbox (FEATURES : game_gifs, game_gif_count) ; page Affichage : section « GIFs du jeu » (case + curseur ; plus d'editeur de liste). Independant du reglage « repetition en jeu » (a 0, la rotation ne contient que les GIFs, intervalle de base) ; prerequis : scripts Recalbox a jour (SCRIPTS_BUNDLE 11). Compile, NON valide sur dalle. FW_VERSION_NUM 420 -> 421.
 // v420 - 2026-11-14 - safe-modify - WIDGETS SANS DONNEES (Recalbox, scores, meteo, citations, date...) : l'ecran d'information dure 3 s au lieu de la duree programmee (decoNoData ; meteo hors ligne dans decoRunWidgetImpl). Branche dev/widget-nodata-3s.
 // v419 - 2026-11-09 - safe-modify - TELECHARGEMENT OTA (ota_update.h) : un fichier qui echoue sur la SD (echec:sd-ecriture / sd-taille / ...) est recommence jusqu'a 3 fois dans la meme session ; cause : ecritures SD perdues par intermittence (15 fichiers sur 75 incomplets en boucle d'essai, voir DECISIONS.md).
 // v418 - 2026-11-09 - safe-modify - OBJETS FLOTTANTS DU WIDGET LIQUIDE, ETAPE 1 (branche dev/liquid-floaters, base master = publication 4.16) : un objet flotte sur le liquide (simule en Python puis valide : F:\RETROBOXLED_sim_flottants). Sprite .spr sur la SD (/widgets/liquid/<nom>.spr, tools/gen_liquid_sprites.py), charge une fois au lancement, jamais dans la boucle ; derive avec l'ecoulement, hauteur et inclinaison de la surface, rebond aux parois, fusion par pixel (la part immergee reste visible a 25 %). ETAPE 1 = le canard, dans la cire fondue seulement ; RETOUR UTILISATEUR (retournement « peremptoire » selon la pente) : le sens du regard n'est plus un miroir bascule sur le signe de la vitesse mais un CAP physique (lacet, inertie) : couples de girouette (courant soutenu), chocs aux parois, grosses vagues, pente + vitesse d'inclinaison du bac au maximum (demande utilisateur), deux caps stables ; FLOTTAISON SELON LE LIQUIDE (retour utilisateur, Benchy) : enfoncement = draft de l'eau / densite du liquide (Archimede ; mercure 13,5, miel 1,42, sirop 1,3, eau 1, huile 0,92, cire 0,9) + REPONSE VERTICALE a ressort (kz, cz par liquide) : montee / descente avec inertie et ENFOURNEMENT (l'objet est enjambe quand la surface monte vite), bornes 50 % / 35 % de la hauteur ; Benchy agrandi de 25 % (20x14) ; RETOUR UTILISATEUR (« les objets sont en volume, pas en 2D ») : l'objet est un MODELE 3D rendu en vues de plateau tournant (-90 a +90 degres par pas de 15, .spr version 2, miroir au-dela de 90) : le cap choisit la vue, on voit tour a tour le dos, le profil, le visage (constantes de lacet reglees en simulation) ; sans sprite sur la SD le widget reste comme avant. Reglage : DECO_LIQ_OBJ=0/1 (defaut 1). ESSAIS : l'APERCU de la page Widgets accepte le suffixe ~<type>[,<objet>] (POST /clock-preview theme=w4:5:<duree>~4 force la cire fondue, ~4,0 sans objet), valeurs temporaires restaurees apres l'apercu. Envoi des sprites en Wi-Fi : /upload kind=lqspr (web_config.h v113). FW_VERSION_NUM 416 -> 418 (417 = dev/widget-polish).
@@ -5331,7 +5331,6 @@ bool featHiscoreIngame     = true;
 // v421 -- GIFS DU JEU dans la rotation du jeu (config.ini : feat_game_gifs, game_gif_count). Defaut OFF : comportement inchange.
 bool featGameGifs          = false;
 int  gameGifCount          = 1;       // 1..5 GIFs joues a chaque passage du panneau « gifs » (ignore en demo : 1)
-bool g_ggDirty             = false;   // pose par la web config quand /playlists/game_gifs.txt change : oublie le cache « aucune correspondance »
 bool featHiscoreBrowse     = false;
 bool featInfoIngame        = false;
 bool featInfoBrowse        = true;
@@ -8571,7 +8570,9 @@ unsigned long g_scoreShowUntilMs = 0;
 // v421 -- GIFS DU JEU (voir ggTick()/ggPick()/ggFinish() avant loop()). Etat 100 % statique, tailles fixes : aucune
 // allocation permanente (heap : voir DECISIONS.md, plateau maxalloc ~4596 o).
 static char          g_ggArg[48]     = {0};     // dernier « sys/rom » recu par CMD_GAME
-static char          g_ggNoneArg[48] = {0};     // « sys/rom » pour lequel le dernier balayage n'a trouve aucun GIF
+static char          g_ggNoneArg[64] = {0};     // cle (titre ou rom) pour laquelle le dernier balayage n'a trouve aucun GIF
+static char          g_ggTitle[64]   = {0};     // titre du jeu (gamelist) recu avec « CMD=gamegif ARG=n|titre » ; vide = on apparie sur la rom
+static char          g_ggReqTitle[64]= {0};     // titre de la demande en attente (copie dans g_ggTitle quand ggTick() la consomme)
 static char          g_ggPath[112]   = {0};     // dernier GIF joue (evite de le rejouer deux fois de suite)
 static bool          g_ggReplay      = false;   // le CMD_GAME en cours est NOTRE rejeu (retour au logo) : ne touche pas l'argument
 static volatile bool g_ggAbort       = false;   // « CMD=gamegif ARG=0 » : le script annule le bloc de GIFs (fin de jeu, retour en navigation, veille...)
@@ -9055,7 +9056,7 @@ void processPendingMqttCommand()
   case MqttCommand::CMD_GAME:
     // v421 -- GIFs du jeu : memorise le jeu courant (sauf si c'est notre propre rejeu apres un GIF). Avant le test web : le drapeau de rejeu ne doit jamais rester pose.
     if (g_ggReplay) { g_ggReplay = false; if (g_ggEnded) break; }   // rejeu arrive apres la fin de la partie : abandonne (sinon il passerait apres la commande « system » de retour en navigation)
-    else { g_ggEnded = false; strncpy(g_ggArg, cmd.arg.c_str(), sizeof(g_ggArg) - 1); g_ggArg[sizeof(g_ggArg) - 1] = 0; g_ggNoneArg[0] = 0; }
+    else { g_ggEnded = false; strncpy(g_ggArg, cmd.arg.c_str(), sizeof(g_ggArg) - 1); g_ggArg[sizeof(g_ggArg) - 1] = 0; g_ggNoneArg[0] = 0; g_ggTitle[0] = 0; }
     if (g_sdOpInProgress) { Serial.println("[CMD] game ignored (web open)"); break; }
     g_mqttConnectedScreenUntilMs = 0;
     // Idem pour l'alerte "No wifi, No Recalbox" (2026-08-05) : un vrai
@@ -10045,7 +10046,7 @@ void onMqttMessage(char *topic, byte *payload, unsigned int length)
     // avant cette decouverte). Fix : retire du filtre, meme traitement
     // que default depuis v45.
     else if(cmd=="system")  { lastSysName=arg; g_pendingSystemArg=arg; g_pendingSystem=true; }
-    else if(cmd=="gamegif") { int n=arg.toInt(); if(n>=1){ g_ggReq=(n>5)?5:n; g_ggReqMs=millis(); } else if(arg=="0") g_ggAbort=true; } else if(cmd=="game")    { g_pendingGameArg=arg; g_pendingGame=true; }
+    else if(cmd=="gamegif") { int n=arg.toInt(); if(n>=1){ int bar=arg.indexOf('|'); if(bar>=0){ strlcpy(g_ggReqTitle, arg.c_str()+bar+1, sizeof(g_ggReqTitle)); } else g_ggReqTitle[0]=0; g_ggReq=(n>5)?5:n; g_ggReqMs=millis(); } else if(arg=="0") g_ggAbort=true; } else if(cmd=="game")    { g_pendingGameArg=arg; g_pendingGame=true; }
     else if(cmd=="show_config") pendingCmd=MqttCommand(MqttCommand::CMD_SHOW_CONFIG,"");
     else if(cmd=="wifi_recovery") pendingCmd=MqttCommand(MqttCommand::CMD_WIFI_RECOVERY,"");
     else if(cmd=="reboot")        pendingCmd=MqttCommand(MqttCommand::CMD_REBOOT,"");
@@ -10665,7 +10666,7 @@ void handleUdpCommand()
   if      (cmd=="stop")    pendingCmd=MqttCommand(MqttCommand::CMD_STOP,"");
   else if (cmd=="default") g_pendingDefault = true;
   else if (cmd=="system")  { lastSysName=arg; g_pendingSystemArg=arg; g_pendingSystem=true; }
-  else if (cmd=="gamegif") { int n=arg.toInt(); if (n>=1) { g_ggReq=(n>5)?5:n; g_ggReqMs=millis(); } else if (arg=="0") g_ggAbort=true; }   // v421 : n GIFs du jeu (panneau « gifs » de la rotation)
+  else if (cmd=="gamegif") { int n=arg.toInt(); if (n>=1) { int bar=arg.indexOf('|'); if (bar>=0) strlcpy(g_ggReqTitle, arg.c_str()+bar+1, sizeof(g_ggReqTitle)); else g_ggReqTitle[0]=0; g_ggReq=(n>5)?5:n; g_ggReqMs=millis(); } else if (arg=="0") g_ggAbort=true; }   // v421 : n GIFs du jeu (panneau « gifs » de la rotation)
   else if (cmd=="game")    { g_pendingGameArg=arg; g_pendingGame=true; g_pendingGameRecvMs=millis(); strncpy(g_lastGameArg, arg.c_str(), sizeof(g_lastGameArg) - 1); g_lastGameArg[sizeof(g_lastGameArg) - 1] = 0; }   // v281 : pour les statistiques
   else if (cmd=="show_config")     pendingCmd=MqttCommand(MqttCommand::CMD_SHOW_CONFIG,"");
   else if (cmd=="wifi_recovery")   pendingCmd=MqttCommand(MqttCommand::CMD_WIFI_RECOVERY,"");
@@ -16916,29 +16917,44 @@ static void pollPhysicalButton()
 // Aucune table en RAM : lecture en flux (buffers de pile), tirage uniforme parmi les correspondances (echantillonnage
 // a reservoir, une seule passe), le GIF precedent n'est pas rejoue deux fois de suite. Voir DECISIONS.md (v421).
 // ==========================================================================================
-#define GG_LIST_PATH "/playlists/game_gifs.txt"
-
+// Normalisation commune au titre du jeu et au nom du GIF (le toolkit PC applique la MEME regle, cas de test communs) :
+// minuscules, lettres/chiffres ASCII seuls, accents UTF-8 courants replies sur la lettre de base (e, a, o, u...), « (...) » et « [...] » ignores.
 static size_t ggNorm(const char *s, size_t n, char *out, size_t outN)
 {
   size_t o = 0; int depth = 0;
   for (size_t i = 0; i < n && s[i] && o + 1 < outN; i++)
   {
-    char c = s[i];
+    unsigned char c = (unsigned char)s[i];
     if (c == '(' || c == '[') { depth++; continue; }
     if (c == ')' || c == ']') { if (depth > 0) depth--; continue; }
     if (depth > 0) continue;
-    if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
-    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out[o++] = c;
+    const char *fold = nullptr;
+    if (c == 0xC3 && i + 1 < n)   // lettres accentuees latines (U+00C0..U+00FF) : 2 octets UTF-8
+    {
+      const unsigned char d = (unsigned char)s[i + 1]; i++;
+      static const char *const F[32] = { "a","a","a","a","a","a","ae","c","e","e","e","e","i","i","i","i","d","n","o","o","o","o","o","","o","u","u","u","u","y","","ss" };
+      fold = F[(d >= 0xA0 ? d - 0xA0 : d - 0x80) & 31];
+      if (d == 0xBF) fold = "y";   // ÿ (le dernier de la rangee des minuscules ; 0x9F = ß -> ss)
+    }
+    else if (c == 0xC5 && i + 1 < n) { const unsigned char d = (unsigned char)s[i + 1]; i++; fold = (d == 0x92 || d == 0x93) ? "oe" : ""; }
+    else if (c >= 0x80) continue;   // autre octet non ASCII : ignore
+    if (fold) { for (const char *p = fold; *p && o + 1 < outN; p++) out[o++] = *p; continue; }
+    if (c >= 'A' && c <= 'Z') c = (unsigned char)(c + 32);
+    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out[o++] = (char)c;
   }
   out[o] = 0;
   return o;
 }
 
-static uint16_t ggScanFile(const char *fname, bool isList, const char *sysN, const char *romN, char *out, size_t outN, bool &sawLast)
+// Parcourt le cache maitre des GIFs (/playlists/cache_master_gifs.dat, un chemin par ligne) et choisit un GIF dont le nom correspond au titre normalise tN :
+// rang 3 = nom identique au titre, rang 2 = le nom du GIF est contenu dans le titre, rang 1 = le titre est contenu dans le nom du GIF (le plus petit des deux : 4 caracteres minimum).
+// Seul le meilleur rang trouve est retenu ; tirage uniforme parmi eux (reservoir, une passe) ; le GIF precedent (g_ggPath) est evite s'il y a un autre choix.
+static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLast)
 {
-  File f = SD.open(fname, FILE_READ);
+  File f = SD.open(TOUS_MASTER_PATH, FILE_READ);
   if (!f) return 0;
-  uint16_t k = 0;
+  const size_t tl = strlen(tN);
+  uint16_t k = 0; int best = 0;
   char line[160];
   char nb[96];
   while (f.available())
@@ -16947,59 +16963,45 @@ static uint16_t ggScanFile(const char *fname, bool isList, const char *sysN, con
     if (len == (int)sizeof(line) - 1) { while (f.available() && f.read() != '\n') {} }   // ligne trop longue : ignoree
     line[len] = 0;
     while (len > 0 && (line[len - 1] == '\r' || line[len - 1] == ' ')) line[--len] = 0;
-    if (len < 5 || line[0] == '#') continue;
-    const char *path = line;
-    if (isList)
-    {
-      char *semi = strchr(line, ';');
-      if (!semi) continue;
-      *semi = 0; path = semi + 1;
-      while (*path == ' ') path++;
-      const char *kRom = line;
-      char kSys[24]; kSys[0] = 0;
-      char *sl = strchr(line, '/');
-      if (sl) { ggNorm(line, (size_t)(sl - line), kSys, sizeof(kSys)); kRom = sl + 1; }
-      ggNorm(kRom, strlen(kRom), nb, sizeof(nb));
-      if (strcmp(nb, romN) != 0) continue;
-      if (sl && kSys[0] && strcmp(kSys, sysN) != 0) continue;
-      size_t pl = strlen(path);
-      if (pl < 6 || path[0] != '/' || strcasecmp(path + pl - 4, ".gif") != 0) continue;
-    }
-    else
-    {
-      const char *b = strrchr(path, '/'); b = b ? b + 1 : path;
-      size_t bl = strlen(b);
-      if (bl < 5 || strcasecmp(b + bl - 4, ".gif") != 0) continue;
-      ggNorm(b, bl - 4, nb, sizeof(nb));
-      if (!strstr(nb, romN)) continue;
-    }
-    if (strlen(path) >= outN) continue;
-    if (strcmp(path, g_ggPath) == 0) { sawLast = true; continue; }
+    const char *b = strrchr(line, '/'); b = b ? b + 1 : line;
+    const size_t bl = strlen(b);
+    if (len < 6 || bl < 5 || strcasecmp(b + bl - 4, ".gif") != 0) continue;
+    const size_t gl = ggNorm(b, bl - 4, nb, sizeof(nb));
+    if (gl < 3) continue;
+    int rank = 0;
+    if (gl == tl && strcmp(nb, tN) == 0) rank = 3;
+    else if (gl >= 4 && gl < tl && strstr(tN, nb)) rank = 2;
+    else if (tl >= 4 && tl < gl && strstr(nb, tN)) rank = 1;
+    if (rank == 0 || rank < best) continue;
+    if (strlen(line) >= outN) continue;
+    if (strcmp(line, g_ggPath) == 0) { sawLast = true; continue; }
+    if (rank > best) { best = rank; k = 0; }
     k++;
-    if (random(k) == 0) strcpy(out, path);
+    if (random(k) == 0) strcpy(out, line);
   }
   f.close();
   return k;
 }
 
-// Choisit le GIF a jouer pour g_ggArg. false = aucune correspondance (ou jeu non eligible).
+// Titre a apparier : celui envoye par la Recalbox (gamelist), a defaut le nom de la rom.
+static const char *ggKey() { return g_ggTitle[0] ? g_ggTitle : g_ggArg; }
+
+// Choisit le GIF a jouer pour le jeu courant. false = aucune correspondance (ou jeu non eligible).
 static bool ggPick(char *out, size_t outN)
 {
   if (!g_ggArg[0] || g_ggArg[0] == '!') return false;
-  char sysN[24], romN[64];
-  const char *sl = strchr(g_ggArg, '/');
-  if (sl) { ggNorm(g_ggArg, (size_t)(sl - g_ggArg), sysN, sizeof(sysN)); ggNorm(sl + 1, strlen(sl + 1), romN, sizeof(romN)); }
-  else    { sysN[0] = 0; ggNorm(g_ggArg, strlen(g_ggArg), romN, sizeof(romN)); }
-  if (strlen(romN) < 3) return false;   // nom trop court : correspondances arbitraires
+  char tN[96];
+  const char *key = ggKey();
+  const char *sl = g_ggTitle[0] ? nullptr : strchr(g_ggArg, '/');   // rom : « systeme/rom » -> la rom seule
+  ggNorm(sl ? sl + 1 : key, strlen(sl ? sl + 1 : key), tN, sizeof(tN));
+  if (strlen(tN) < 3) return false;   // nom trop court : correspondances arbitraires
   out[0] = 0;
   bool sawLast = false;
   uint16_t k = 0;
-  if (SD.exists(GG_LIST_PATH)) k = ggScanFile(GG_LIST_PATH, true, sysN, romN, out, outN, sawLast);
-  if (!k && !sawLast && SD.exists(TOUS_MASTER_PATH)) k = ggScanFile(TOUS_MASTER_PATH, false, sysN, romN, out, outN, sawLast);
+  if (SD.exists(TOUS_MASTER_PATH)) k = ggScanMaster(tN, out, outN, sawLast);
   if (!k && sawLast) { strlcpy(out, g_ggPath, outN); return true; }   // une seule correspondance : on la rejoue
   return k > 0 && out[0];
 }
-
 // Rejoue le dernier CMD_GAME (meme chemin que la reception normale : logo, masque, garde-fous heap...).
 static void ggQueueReplay()
 {
@@ -17046,12 +17048,12 @@ static void ggRestore()
 static int ggStartOne()
 {
   if (ESP.getMaxAllocHeap() < OPEN_NEXT_GIF_MIN_HEAP) return 0;
-  if (strcmp(g_ggNoneArg, g_ggArg) == 0) return 0;   // deja balaye sans resultat pour ce jeu
+  if (strcmp(g_ggNoneArg, ggKey()) == 0) return 0;   // deja balaye sans resultat pour ce jeu
   char path[sizeof(g_ggPath)];
   bool found = false;
   try { found = ggPick(path, sizeof(path)); }
   catch (...) { Serial.println("[GAMEGIF] exception pendant la recherche (heap critique)"); return 0; }
-  if (!found) { strlcpy(g_ggNoneArg, g_ggArg, sizeof(g_ggNoneArg)); Serial.println("[GAMEGIF] aucun GIF pour " + String(g_ggArg)); return 0; }
+  if (!found) { strlcpy(g_ggNoneArg, ggKey(), sizeof(g_ggNoneArg)); Serial.println("[GAMEGIF] aucun GIF pour " + String(ggKey())); return 0; }
   strlcpy(g_ggPath, path, sizeof(g_ggPath));
   Serial.println("[GAMEGIF] " + String(g_ggArg) + " -> " + String(path) + " (restant=" + String(g_ggRemaining) + ", maxalloc=" + String(ESP.getMaxAllocHeap()) + ")");
   if (!openGif(String(path), true, true, true)) { Serial.println("[GAMEGIF] ouverture impossible : " + String(path)); return 2; }
@@ -17085,7 +17087,6 @@ static void ggTick()
   }
   if (g_ggPlaying && currentMode != MODE_GAMEGIF)   // preempte par une commande (jeu, default...) : la Recalbox peut reprendre sa rotation
   { g_ggPlaying = false; if (currentMode != MODE_SCORE) { g_ggRemaining = 0; sendUdpGameGifDone(); } }   // score : ggRestore() s'en charge a la fin du score
-  if (g_ggDirty) { g_ggDirty = false; g_ggNoneArg[0] = 0; }             // game_gifs.txt modifie depuis la web : on rebalaye
   int req = g_ggReq;
   if (req <= 0) return;
   // Toute demande qui n'aboutit pas est rendue a la Recalbox (GGDONE) pour qu'elle ne l'attende pas.
@@ -17096,6 +17097,7 @@ static void ggTick()
   if (g_sdOpInProgress || vpinballModeActive || recalboxNativeMode || g_webPaused) { g_ggReq = 0; sendUdpGameGifDone(); return; }
   if (hasPendingMqttCommand()) return;   // une commande (nouveau jeu, score) arrive : elle passe d'abord
   g_ggReq = 0;
+  if (g_ggReqTitle[0]) { strlcpy(g_ggTitle, g_ggReqTitle, sizeof(g_ggTitle)); g_ggReqTitle[0] = 0; }   // titre du jeu envoye par la Recalbox (sinon : la rom)
   if (req > 5) req = 5;
   g_ggRemaining = req;
   g_ggModeBefore = currentMode;

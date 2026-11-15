@@ -856,6 +856,7 @@ SLIDESHOW_GAP_S=7
 # les n GIFs demandes, puis envoie « GGDONE » ; dmd_udp_resync.py (v21) pose ce drapeau, que le panneau attend avant de
 # rendre la main a la rotation (aucune duree estimee). Efface avant chaque demande.
 GAMEGIF_DONE_FILE="/tmp/dmd_gamegif_done"
+_GT_KEY=""; _GT_VAL=""   # cache du titre du jeu (un appel python par jeu et par processus round_robin)
 # 1 = la rotation « ingame » courante est une DEMO (rundemo) : un seul GIF par passage, sans reglage.
 RR_IS_DEMO=0
 # v6 -- durees d'affichage PAR PAGE, DIFFERENCIEES par type de contenu
@@ -1778,8 +1779,15 @@ publish_one_panel() {
             [ "$n" -ge 1 ] 2>/dev/null || n=1
             [ "$n" -gt 5 ] && n=5
             [ "$RR_IS_DEMO" = "1" ] && n=1
+            # Titre du jeu (gamelist) : le DMD apparie les GIFs de /gifs sur ce titre (recherche automatique, aucune liste) ; vide = il se rabat sur la rom.
+            if [ "$sys|$gpath" = "$_GT_KEY" ]; then
+                gg_title="$_GT_VAL"
+            else
+                gg_title=$(python3 "${PYHELP_DIR}/dmd_game_info.py" "$sys" "$gpath" --name 2>>"$LOG")
+                _GT_KEY="$sys|$gpath"; _GT_VAL="$gg_title"
+            fi
             rm -f "$GAMEGIF_DONE_FILE" 2>/dev/null   # AVANT l'envoi : un « GGDONE » d'une demande precedente ne doit pas terminer celle-ci
-            send_udp "CMD=gamegif ARG=${n}"
+            if [ -n "$gg_title" ]; then send_udp "CMD=gamegif ARG=${n}|${gg_title}"; else send_udp "CMD=gamegif ARG=${n}"; fi
             echo "$(date '+%H:%M:%S') [$(precise_ts)] SEND gamegif n=${n} sys=${sys} rom=${rom}" >> "$LOG"
             # Attente de la FIN REELLE du dernier GIF : le DMD envoie « GGDONE » (dmd_udp_resync.py pose le drapeau).
             # Delai de garde seulement (DMD eteint / paquet perdu) : n x 70 s + 10 s, par pas de 0,5 s.
