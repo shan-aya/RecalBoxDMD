@@ -5423,7 +5423,7 @@ struct RbwData {
   bool ch, hl; uint8_t nTop, nRw;
   char chName[32]; int days, rank, ggs;
   char tn[3][12]; uint32_t ts[3]; int8_t tm[3];
-  char rk[4][8], rn[4][24], rc[4][48];
+  char rk[4][8], rn[4][24], rc[4][64];   // v421 : rc 48 -> 64 (condition « Marquer 1 000 000 points en une partie (sans continue) » coupee apres SANS)
   char hs[8]; int temp, mem, disk;
 };
 RbwData g_rbw;
