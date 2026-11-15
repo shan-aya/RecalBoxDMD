@@ -205,6 +205,14 @@ def test_folder():
         rm = gg.remove_from_folder(sd, "/gifs_jeux/#/7th Saga.gif")
         check(rm["ok"] and not (sd / "gifs_jeux/#").exists() and "7th Saga" not in (sd / "gifs_jeux/_index.dat").read_text(), f"retrait + dossier de lettre vide supprime : {rm}")
         check(not gg.remove_from_folder(sd, "/gifs/Arcade/ARCADE_AlienStorm01.gif")["ok"], "refuse de retirer un original")
+        # dernier GIF retire : le dossier disparait (retour au mode auto)
+        for g in gg.list_folder_gifs(sd):
+            check(gg.remove_from_folder(sd, g["sd"])["ok"], "retrait de " + g["sd"])
+        check(not (sd / "gifs_jeux").exists() and not gg.has_folder(sd), "dossier vide supprime : mode auto")
+        check([g["sd"] for g in gg.active_gifs(sd)] == [g["sd"] for g in gg.list_gif_files(sd)], "retour au mode auto : /gifs est lu")
+        (sd / "gifs_jeux/A").mkdir(parents=True)
+        check(not gg.has_folder(sd) and [g["sd"] for g in gg.active_gifs(sd)] == [g["sd"] for g in gg.list_gif_files(sd)], "un dossier SANS GIF n'est pas le mode dossier")
+        check(gg.reset_if_empty(sd) and not (sd / "gifs_jeux").exists(), "reset_if_empty supprime le dossier vide")
         check(gg.letter_dir("alien.gif") == "A" and gg.letter_dir("7th.gif") == "#" and gg.letter_dir("_x.gif") == "#", "lettre de rangement")
 
 

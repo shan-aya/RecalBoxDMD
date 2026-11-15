@@ -307,7 +307,43 @@ def folder_dir(sd_root) -> Path:
 
 
 def has_folder(sd_root) -> bool:
-    return as_store(sd_root).ls("/" + FOLDER)[0]
+    """Le dossier dedie est ACTIF s'il existe ET contient au moins un GIF ; un dossier vide = mode auto (comme le firmware v425 / le demon Pi 3.88)."""
+    st = as_store(sd_root)
+    ok, top = st.ls("/" + FOLDER)
+    if not ok:
+        return False
+    for name, isd, _sz in top:
+        if isd:
+            if any(not d and n.lower().endswith(".gif") for n, d, _s in st.ls(f"/{FOLDER}/{name}")[1]):
+                return True
+        elif name.lower().endswith(".gif"):
+            return True
+    return False
+
+
+def reset_if_empty(sd_root) -> bool:
+    """Plus aucun GIF dans le dossier dedie : on le supprime (index compris) pour revenir au mode AUTO. Retourne True si c'est fait / deja le cas. Sur le Pi (pas de suppression de
+    dossier par l'API) seul l'index est retire : un dossier sans .gif vaut le mode auto pour le demon."""
+    st = as_store(sd_root)
+    ok, top = st.ls("/" + FOLDER)
+    if not ok:
+        return True
+    if has_folder(st):
+        return False
+    try:
+        for name, isd, _sz in top:
+            if not isd and name == INDEX_NAME:
+                st.rm(f"/{FOLDER}/{name}")
+        if st.kind == "sd":
+            d = st.p("/" + FOLDER)
+            for sub in list(d.iterdir()):
+                if sub.is_dir() and not any(sub.iterdir()):
+                    sub.rmdir()
+            if not any(d.iterdir()):
+                d.rmdir()
+    except OSError:
+        return False
+    return True
 
 
 def letter_dir(name: str) -> str:
@@ -550,7 +586,10 @@ def remove_from_folder(sd_root, sd_path: str) -> dict:
         return {"ok": False, "error": "GIF hors du dossier " + FOLDER}
     try:
         st.rm(sd_path)
-        write_index(st)
+        if has_folder(st):
+            write_index(st)
+        else:
+            reset_if_empty(st)                 # dernier GIF retire : retour au mode auto
     except OSError as e:
         return {"ok": False, "error": str(e)}
     return {"ok": True, "error": ""}
