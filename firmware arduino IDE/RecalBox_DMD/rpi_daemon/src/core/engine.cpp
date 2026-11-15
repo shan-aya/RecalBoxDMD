@@ -1913,6 +1913,20 @@ const std::vector<Engine::GgEntry> &Engine::ggIndex() {
   const uint64_t now = nowMs();
   if (!ggIndex_.empty() && now - ggIndexMs_ < 120000ULL) return ggIndex_;
   ggIndex_.clear();
+  // v3.86 : dossier DEDIE /gifs_jeux (hors /gifs : ni playlists ni cache maitre ne le voient). S'il existe, on ne lit que lui, avec la regle large (rangs 3/2/1) ;
+  // sinon mode auto strict sur /gifs (ggStrictMatch : nom identique au titre, hors prefixes XXX_ et numero final).
+  ggFolder_ = fs_.isDir("/gifs_jeux");
+  if (ggFolder_) {
+    for (const std::string &n : fs_.list("/gifs_jeux")) {
+      std::string key;
+      std::vector<uint8_t> wb;
+      if (!ggGifInfo(n, key, wb)) continue;
+      ggIndex_.push_back({"/gifs_jeux/" + n, key, wb});
+    }
+    ggIndexMs_ = now;
+    logf("GAMEGIF", "index du dossier /gifs_jeux : %zu fichiers", ggIndex_.size());
+    return ggIndex_;
+  }
   for (const std::string &dir : fs_.list("/gifs")) {
     if (toLower(dir) == "_boot" || !fs_.isDir("/gifs/" + dir)) continue;  // /gifs/_boot = animations de demarrage (protegees)
     for (const std::string &n : fs_.list("/gifs/" + dir)) {
@@ -1954,7 +1968,13 @@ bool Engine::ggPick(std::string &out) {
       for (char &c : base) if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
       if (ex.has(base)) continue;
     }
-    const int r = ggRank(t, e.key, e.wb);
+    int r = 0;
+    if (ggFolder_) r = ggRank(t, e.key, e.wb);
+    else {  // mode auto strict (v3.86)
+      const size_t sl = e.path.find_last_of('/');
+      const std::string fn = e.path.substr(sl == std::string::npos ? 0 : sl + 1);
+      if (fn.size() > 4 && ggStrictMatch(fn.substr(0, fn.size() - 4), t)) r = 3;
+    }
     if (r == 0 || r < best) continue;
     if (std::find(ggPlayed_.begin(), ggPlayed_.end(), e.path) != ggPlayed_.end()) continue;  // deja joue dans ce bloc
     if (ggPlayed_.empty() && e.path == ggPath_) { last = &e; continue; }

@@ -84,7 +84,20 @@ int main() {
       {"1Player", {"/gifs/a/ARCADE_1Player.gif"}, 0, {}},
       {"Pang", {"/gifs/a/Pang.gif"}, 3, {"/gifs/a/Pang.gif"}},
   };
+  struct StrictCase { const char *title, *gif; bool want; };
+  const StrictCase stricts[] = {
+      {"Pinball", "PINBALL_Pinball_01", true}, {"Pinball", "PINBALL_Short_Xyz", false}, {"Alien", "ARCADE_Alien_Storm_01", false},
+      {"Alien Storm", "ARCADE_Alien_Storm_01", true}, {"Halloween", "HALLOWEEN_Halloween", false}, {"Mario", "NES_Mario_Bros", false},
+      {"Sonic 2", "MD_Sonic2", true}, {"Sonic", "MD_Sonic205", true}, {"The Legend of Zelda", "The_Legend_of_Zelda", true},
+      {"Legend of Zelda", "The_Legend_of_Zelda", true}, {"1942", "ARCADE_1942_01", true}, {"Pang", "Super Pang", false}, {"ab", "ab", false},
+      {"Puzzle Bobble", "ARCADE_NEOGEO_PuzzleBobble01", true}, {"Tetris", "SIGN_eLLuiGi07_ARCADE_Tetris", true},
+      {"Pang", "ARCADE_Pang_clivefrog", false}, {"Quiz", "QUIZ_Quiz", false},
+  };
   int bad = 0;
+  for (const StrictCase &c : stricts) {
+    const bool got = ggStrictMatch(c.gif, ggNorm(c.title));
+    if (got != c.want) { bad++; std::printf("STRICT ECHEC '%s' / '%s': %d != %d\n", c.title, c.gif, got, c.want); }
+  }
   for (const ExclCase &c : excls) {
     const GgExcl ex = ggParseExclusions(exclFile, c.title);
     std::vector<const char *> kept;

@@ -163,3 +163,36 @@ inline GgExcl ggParseExclusions(const std::string &text, const std::string &titl
   }
   return ex;
 }
+
+// ----------------------------------------------------------------------------- MODE AUTO STRICT (v424 / Pi 3.86)
+// Sans dossier dedie /gifs_jeux : nom du GIF IDENTIQUE au titre apres retrait des prefixes « XXX_ » (jusqu'a 3) et d'un numero final de 1 a 3 chiffres ; les GIFs de collection
+// (premier prefixe HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues automatiquement. Meme regle que gifmatch.py strict_match() et le firmware ggStrict().
+// base = nom de fichier SANS « .gif », tN = titre normalise.
+inline bool ggStrictMatch(const std::string &base, const std::string &tN) {
+  if (tN.size() < 3) return false;
+  size_t pos[4];
+  unsigned np = 1;
+  pos[0] = 0;
+  const size_t n = base.size();
+  for (size_t p = 0; np < 4;) {
+    size_t q = p;
+    while (q < n && q - p < 10 && ((base[q] >= '0' && base[q] <= '9') || (base[q] >= 'a' && base[q] <= 'z') || (base[q] >= 'A' && base[q] <= 'Z'))) q++;
+    if (q == p || q >= n || base[q] != '_') break;
+    if (np == 1) {
+      std::string tok = base.substr(p, q - p);
+      for (char &c : tok) if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
+      for (const char *coll : {"halloween", "xmas", "quiz", "logo", "movies", "xxx", "happy"}) if (tok == coll) return false;
+    }
+    p = q + 1;
+    pos[np++] = p;
+  }
+  for (unsigned k = 0; k < np; k++) {
+    const std::string s = base.substr(pos[k]);
+    if (s.empty()) break;
+    if (ggNorm(s) == tN) return true;
+    size_t e = s.size(), d = 0;
+    while (e > 0 && d < 3 && s[e - 1] >= '0' && s[e - 1] <= '9') { e--; d++; }
+    if (d > 0 && e > 0 && ggNorm(s.substr(0, e)) == tN) return true;
+  }
+  return false;
+}
