@@ -1,3 +1,4 @@
+// v422 - 2026-11-15 - safe-modify - GIFS DU JEU : CORRESPONDANCES SURES (decision utilisateur apres essai sur 600 GIFs reels x gamelists de RB1 : « privilegier des correspondances sures plutot que d'afficher le mauvais jeu ») : le rang 1 (titre contenu dans le nom du GIF) ne vaut plus que si le titre couvre des MOTS ENTIERS du nom (il commence et finit a une frontiere de mot : separateur, minuscule -> Majuscule, lettre <-> chiffre, fin de sigle) ; « Aliens » ne recoit plus les GIFs d'Alien Storm / Alien Syndrome / Alien Soldier, « Tron » plus Robotron, « Darius » plus Gdarius ; « Mortal Kombat » garde ARCADE_MortalKombat05SubZero. Mesure : -3 % de detections (fbneo 748 -> 721), aucune correspondance sure perdue. Nouveau ggNormW() (texte normalise + debuts de mots), ggWholeWords(). Regle identique dans tools/gifmatch.py (cas communs test_gifmatch.py) et le demon Pi 3.84 (gifmatch.h, test_gifmatch.cpp). FW_VERSION_NUM 421 -> 422.
 // v421 - 2026-11-15 - safe-modify - GIFS DU JEU DANS LA ROTATION DU JEU (branche dev/game-gifs, base dev/custom-logos v420) : retour utilisateur « plutot qu'un timer, une alternance avec le pack deja regle (logo / hi-score / infos...), on/off + nombre de GIFs a lire avant de revenir au pack ; en demo : 1 logo / 1 GIF aleatoire en boucle, sans reglage ». Le script Recalbox dmd_score v55 ajoute un panneau « gifs » a sa rotation (round_robin, contexte ingame, aussi pour rundemo ; derniere position) et envoie « CMD=gamegif ARG=<n> » (n = game_gif_count 1-5 ; 1 en demo) puis ATTEND la fin reelle (aucune duree estimee) : le firmware joue n GIFs du jeu courant (nouveau MODE_GAMEGIF, plafond 60 s par GIF, GIFs enchaines sans repasser par le logo) puis revient au logo et envoie « GGDONE » en UDP a la Recalbox (aussi si aucun GIF, abandon, score ; dmd_udp_resync v21 pose /tmp/dmd_gamegif_done, que le script attend, delai de garde n x 70 s + 10 s) (PNG : pngDrawn=false comme apres un score ; GIF : rejeu du dernier CMD_GAME via g_pendingGame, drapeau g_ggReplay). Un score recu pendant un GIF l'interrompt (les GIFs restants sont abandonnes). Correspondance AUTOMATIQUE par TITRE (retour utilisateur : 500 000 roms, aucune liste) : la demande porte le titre du jeu (CMD=gamegif ARG=n|titre, balise <name> de la gamelist, repli : la rom) ; balayage en flux de cache_master_gifs.dat, meilleur rang (nom identique, GIF contenu dans le titre, titre contenu dans le GIF ; normalisation minuscules/alphanumerique, accents replies, sans (...)/[...]) ; tirage uniforme parmi le meilleur rang, jamais deux fois le meme GIF de suite ; resultat negatif memorise par jeu. Corriger = renommer le GIF. Aucune table en RAM ; garde heap OPEN_NEXT_GIF_MIN_HEAP + try/catch ; jamais pendant une page web, vpinball ou mode natif. Reglages config.ini : feat_game_gifs (defaut 0 = comportement inchange), game_gif_count ; diffuses a la Recalbox (FEATURES : game_gifs, game_gif_count) ; page Affichage : section « GIFs du jeu » (case + curseur ; plus d'editeur de liste). Independant du reglage « repetition en jeu » (a 0, la rotation ne contient que les GIFs, intervalle de base) ; prerequis : scripts Recalbox a jour (SCRIPTS_BUNDLE 11). Compile, NON valide sur dalle. FW_VERSION_NUM 420 -> 421.
 // v420 - 2026-11-14 - safe-modify - WIDGETS SANS DONNEES (Recalbox, scores, meteo, citations, date...) : l'ecran d'information dure 3 s au lieu de la duree programmee (decoNoData ; meteo hors ligne dans decoRunWidgetImpl). Branche dev/widget-nodata-3s.
 // v419 - 2026-11-09 - safe-modify - TELECHARGEMENT OTA (ota_update.h) : un fichier qui echoue sur la SD (echec:sd-ecriture / sd-taille / ...) est recommence jusqu'a 3 fois dans la meme session ; cause : ecritures SD perdues par intermittence (15 fichiers sur 75 incomplets en boucle d'essai, voir DECISIONS.md).
@@ -12157,7 +12158,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 421
+#define FW_VERSION_NUM 422
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -16921,35 +16922,62 @@ static void pollPhysicalButton()
 // Aucune table en RAM : lecture en flux (buffers de pile), tirage uniforme parmi les correspondances (echantillonnage
 // a reservoir, une seule passe), le GIF precedent n'est pas rejoue deux fois de suite. Voir DECISIONS.md (v421).
 // ==========================================================================================
-// Normalisation commune au titre du jeu et au nom du GIF (le toolkit PC applique la MEME regle, cas de test communs) :
+// Normalisation commune au titre du jeu et au nom du GIF (le toolkit PC et le demon Pi appliquent la MEME regle, cas de test communs : tools/gifmatch.py, test_gifmatch.cpp) :
 // minuscules, lettres/chiffres ASCII seuls, accents UTF-8 courants replies sur la lettre de base (e, a, o, u...), « (...) » et « [...] » ignores.
-static size_t ggNorm(const char *s, size_t n, char *out, size_t outN)
+// wb (optionnel) recoit les DEBUTS DE MOTS : un mot commence apres un separateur, a un passage minuscule -> Majuscule (AlienStorm), lettre <-> chiffre (Storm01) et
+// en fin de sigle (NEOGEOMetal -> NEOGEO + Metal) ; wb[i] = 1 si un mot commence au caractere i du texte normalise (v422 : rang 1 = MOTS ENTIERS seulement).
+static size_t ggNormW(const char *s, size_t n, char *out, uint8_t *wb, size_t outN)
 {
-  size_t o = 0; int depth = 0;
+  static const char *const F[32] = { "a","a","a","a","a","a","ae","c","e","e","e","e","i","i","i","i","d","n","o","o","o","o","o","","o","u","u","u","u","y","","ss" };
+  size_t o = 0; int depth = 0; uint8_t prev = 0, prev2 = 0;   // classes : 0 aucune / separateur, 1 minuscule, 2 Majuscule, 3 chiffre
   for (size_t i = 0; i < n && s[i] && o + 1 < outN; i++)
   {
     unsigned char c = (unsigned char)s[i];
-    if (c == '(' || c == '[') { depth++; continue; }
-    if (c == ')' || c == ']') { if (depth > 0) depth--; continue; }
+    if (c == '(' || c == '[') { depth++; prev = prev2 = 0; continue; }
+    if (c == ')' || c == ']') { if (depth > 0) depth--; prev = prev2 = 0; continue; }
     if (depth > 0) continue;
-    const char *fold = nullptr;
+    const char *fold = nullptr; uint8_t cls = 1;
     if (c == 0xC3 && i + 1 < n)   // lettres accentuees latines (U+00C0..U+00FF) : 2 octets UTF-8
     {
       const unsigned char d = (unsigned char)s[i + 1]; i++;
-      static const char *const F[32] = { "a","a","a","a","a","a","ae","c","e","e","e","e","i","i","i","i","d","n","o","o","o","o","o","","o","u","u","u","u","y","","ss" };
       fold = F[(d >= 0xA0 ? d - 0xA0 : d - 0x80) & 31];
-      if (d == 0xBF) fold = "y";   // ÿ (le dernier de la rangee des minuscules ; 0x9F = ß -> ss)
+      if (d == 0xBF) fold = "y";   // ÿ (0x9F = ß -> ss)
     }
     else if (c == 0xC5 && i + 1 < n) { const unsigned char d = (unsigned char)s[i + 1]; i++; fold = (d == 0x92 || d == 0x93) ? "oe" : ""; }
-    else if (c >= 0x80) continue;   // autre octet non ASCII : ignore
-    if (fold) { for (const char *p = fold; *p && o + 1 < outN; p++) out[o++] = *p; continue; }
-    if (c >= 'A' && c <= 'Z') c = (unsigned char)(c + 32);
-    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out[o++] = (char)c;
+    else if (c >= 0x80) { prev = prev2 = 0; continue; }   // autre octet non ASCII : separateur
+    else if (c >= 'A' && c <= 'Z') { cls = 2; c = (unsigned char)(c + 32); }
+    else if (c >= 'a' && c <= 'z') cls = 1;
+    else if (c >= '0' && c <= '9') cls = 3;
+    else { prev = prev2 = 0; continue; }   // separateur
+    const char one[2] = { (char)c, 0 };
+    for (const char *p = fold ? fold : one; *p && o + 1 < outN; p++)
+    {
+      bool start = false;
+      if (prev == 0) start = true;
+      else if (cls == 3 && prev != 3) start = true;         // lettre -> chiffre
+      else if (cls != 3 && prev == 3) start = true;         // chiffre -> lettre
+      else if (cls == 2 && prev == 1) start = true;         // minuscule -> Majuscule
+      else if (cls == 1 && prev == 2 && prev2 == 2 && o > 0 && wb) wb[o - 1] = 1;   // fin de sigle : la derniere majuscule ouvre le mot suivant
+      out[o] = *p;
+      if (wb) wb[o] = start ? 1 : 0;
+      o++; prev2 = prev; prev = cls;
+    }
   }
   out[o] = 0;
   return o;
 }
+static size_t ggNorm(const char *s, size_t n, char *out, size_t outN) { return ggNormW(s, n, out, nullptr, outN); }
 
+// Le titre `t` apparait dans le nom `g` en commençant ET en finissant a une frontiere de mot (au moins une occurrence).
+static bool ggWholeWords(const char *t, size_t tl, const char *g, size_t gl, const uint8_t *wb)
+{
+  for (const char *p = strstr(g, t); p; p = strstr(p + 1, t))
+  {
+    const size_t at = (size_t)(p - g);
+    if (wb[at] && (at + tl == gl || wb[at + tl])) return true;
+  }
+  return false;
+}
 // Parcourt le cache maitre des GIFs (/playlists/cache_master_gifs.dat, un chemin par ligne) et choisit un GIF dont le nom correspond au titre normalise tN :
 // rang 3 = nom identique au titre, rang 2 = le nom du GIF est contenu dans le titre, rang 1 = le titre est contenu dans le nom du GIF (le plus petit des deux : 4 caracteres minimum).
 // Seul le meilleur rang trouve est retenu ; tirage uniforme parmi eux (reservoir, une passe) ; le GIF precedent (g_ggPath) est evite s'il y a un autre choix.
@@ -16961,6 +16989,7 @@ static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLa
   uint16_t k = 0; int best = 0;
   char line[160];
   char nb[96];
+  uint8_t wb[96];
   while (f.available())
   {
     int len = f.readBytesUntil('\n', line, sizeof(line) - 1);
@@ -16970,12 +16999,12 @@ static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLa
     const char *b = strrchr(line, '/'); b = b ? b + 1 : line;
     const size_t bl = strlen(b);
     if (len < 6 || bl < 5 || strcasecmp(b + bl - 4, ".gif") != 0) continue;
-    const size_t gl = ggNorm(b, bl - 4, nb, sizeof(nb));
+    const size_t gl = ggNormW(b, bl - 4, nb, wb, sizeof(nb));
     if (gl < 3) continue;
     int rank = 0;
     if (gl == tl && strcmp(nb, tN) == 0) rank = 3;
     else if (gl >= 4 && gl < tl && strstr(tN, nb)) rank = 2;
-    else if (tl >= 4 && tl < gl && strstr(nb, tN)) rank = 1;
+    else if (tl >= 4 && tl < gl && strstr(nb, tN) && ggWholeWords(tN, tl, nb, gl, wb)) rank = 1;   // titre en MOTS ENTIERS du nom du GIF (v422)
     if (rank == 0 || rank < best) continue;
     if (strlen(line) >= outN) continue;
     { uint32_t h = 2166136261u; for (const char *q = line; *q; q++) { h ^= (uint8_t)*q; h *= 16777619u; }

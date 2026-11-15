@@ -1,17 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Correspondance titre de jeu <-> nom de GIF : COPIE EXACTE de la regle du firmware (RecalBox_DMD.ino v421 : ggNorm / ggScanMaster).
+"""Correspondance titre de jeu <-> nom de GIF : COPIE EXACTE de la regle du firmware (RecalBox_DMD.ino v422 : ggNormW / ggScanMaster) et du demon Pi (src/media/gifmatch.h).
 
 Le DMD recoit le titre du jeu (gamelist) et cherche dans /playlists/cache_master_gifs.dat les GIFs dont le nom correspond.
-Le toolkit PC applique la MEME regle pour montrer ce que le DMD jouera. test_gifmatch.py verifie les cas communs
-(gifmatch_cases.json) ; toute modification de la regle doit etre faite des DEUX cotes.
+Le toolkit PC applique la MEME regle pour montrer ce que le DMD jouera. test_gifmatch.py (Python), rpi_daemon/tools/test_gifmatch.cpp (Pi) et le firmware partagent les memes
+cas ; toute modification de la regle doit etre faite PARTOUT.
 
-Regle :
-  - normalisation : minuscules, lettres/chiffres ASCII seuls, accents latins courants replies sur la lettre de base
-    (e, a, o, u... ; ae, oe, ss), texte entre (...) et [...] ignore, tout autre caractere ignore ;
-  - rang 3 : nom du GIF (normalise) identique au titre ; rang 2 : le nom du GIF est contenu dans le titre ;
-    rang 1 : le titre est contenu dans le nom du GIF ; le plus court des deux doit avoir au moins 4 caracteres
-    (identite : 3) ; un GIF dont le nom normalise a moins de 3 caracteres est ignore ;
-  - seul le meilleur rang trouve est retenu (le DMD tire au hasard parmi eux).
+Regle (v422, decision utilisateur : « privilegier des correspondances SURES plutot que d'afficher le mauvais jeu ») :
+  - normalisation : minuscules, lettres/chiffres ASCII seuls, accents latins courants replies sur la lettre de base (e, a, o, u... ; ae, oe, ss), texte entre (...) et [...]
+    ignore, tout autre caractere ignore ;
+  - MOTS d'un nom : coupes aux separateurs (tout caractere ignore ci-dessus), aux passages minuscule -> Majuscule (AlienStorm), lettre <-> chiffre (Storm01) et en fin de sigle
+    (NEOGEOMetal -> NEOGEO + Metal) ;
+  - rang 3 : nom du GIF (normalise) identique au titre ;
+  - rang 2 : le nom du GIF est contenu dans le titre (4 caracteres au moins, strictement plus court) ;
+  - rang 1 : le titre est contenu dans le nom du GIF ET couvre des MOTS ENTIERS (il commence et finit a une frontiere de mot du GIF) : « Aliens » ne correspond plus a
+    ARCADE_AlienStorm01, « Tron » a Robotron, « Darius » a Gdarius ; « Mortal Kombat » correspond toujours a ARCADE_MortalKombat05SubZero (titre >= 4 caracteres, strictement plus court) ;
+  - un GIF dont le nom normalise a moins de 3 caracteres est ignore ; seul le meilleur rang trouve est retenu (le DMD tire au hasard parmi eux).
 """
 import unicodedata
 
@@ -22,46 +25,95 @@ _FOLD = {  # U+00C0..U+00FF (comme la table du firmware)
     "ß": "ss", "×": "", "÷": "", "þ": "", "Þ": "", "œ": "oe", "Œ": "oe",
 }
 
+_NONE, _LOWER, _UPPER, _DIGIT = 0, 1, 2, 3
 
-def norm(text):
-    out, depth = [], 0
+
+def norm_words(text):
+    """(texte normalise, debuts de mots) : `wb[i]` vaut 1 si un mot commence au caractere i du texte normalise. Meme algorithme octet par octet que le firmware (ggNormW)."""
+    out, wb, depth, prev, prev2 = [], [], 0, _NONE, _NONE
     for ch in unicodedata.normalize("NFC", text):
         if ch in "([":
             depth += 1
+            prev = prev2 = _NONE
             continue
         if ch in ")]":
             depth = max(0, depth - 1)
+            prev = prev2 = _NONE
             continue
         if depth:
             continue
         if ch in _FOLD:
-            out.append(_FOLD[ch])
+            folded, cls = _FOLD[ch], _LOWER          # lettre accentuee : minuscule, continue le mot en cours
+        elif ord(ch) >= 0x80:
+            prev = prev2 = _NONE                     # autre caractere non ASCII : separateur
             continue
-        if ord(ch) >= 0x80:
-            continue
-        ch = ch.lower()
-        if ("a" <= ch <= "z") or ("0" <= ch <= "9"):
-            out.append(ch)
-    return "".join(out)
+        else:
+            if "A" <= ch <= "Z":
+                folded, cls = ch.lower(), _UPPER
+            elif "a" <= ch <= "z":
+                folded, cls = ch, _LOWER
+            elif "0" <= ch <= "9":
+                folded, cls = ch, _DIGIT
+            else:
+                prev = prev2 = _NONE                 # separateur
+                continue
+        for k, c in enumerate(folded):
+            c_cls = cls
+            start = False
+            if prev == _NONE:
+                start = True
+            elif c_cls == _DIGIT and prev != _DIGIT:
+                start = True                         # lettre -> chiffre
+            elif c_cls != _DIGIT and prev == _DIGIT:
+                start = True                         # chiffre -> lettre
+            elif c_cls == _UPPER and prev == _LOWER:
+                start = True                         # minuscule -> Majuscule
+            elif c_cls == _LOWER and prev == _UPPER and prev2 == _UPPER and out:
+                wb[len(out) - 1] = 1                 # fin de sigle : la derniere majuscule ouvre le mot suivant
+            out.append(c)
+            wb.append(1 if start else 0)
+            prev2, prev = prev, c_cls
+    return "".join(out), wb
 
 
-def gif_key(path):
-    """Cle normalisee d'un chemin de GIF (nom de fichier sans .gif) ; None si ce n'est pas un .gif exploitable."""
+def norm(text):
+    return norm_words(text)[0]
+
+
+def gif_info(path):
+    """(cle normalisee, debuts de mots) du nom de fichier d'un GIF (sans dossier ni .gif) ; None si ce n'est pas un .gif exploitable (nom normalise < 3 caracteres)."""
     base = path.replace("\\", "/").rsplit("/", 1)[-1]
     if len(base) < 5 or base[-4:].lower() != ".gif":
         return None
-    g = norm(base[:-4])
-    return g if len(g) >= 3 else None
+    g, wb = norm_words(base[:-4])
+    return (g, wb) if len(g) >= 3 else None
 
 
-def rank(title_norm, gif_norm):
-    """3 identique, 2 le GIF est contenu dans le titre, 1 le titre est contenu dans le GIF, 0 aucun."""
+def gif_key(path):
+    """Cle normalisee d'un chemin de GIF ; None si ce n'est pas un .gif exploitable."""
+    info = gif_info(path)
+    return info[0] if info else None
+
+
+def whole_words(title_norm, gif_norm, gif_wb):
+    """Le titre apparait dans le nom du GIF en commencant ET en finissant a une frontiere de mot (au moins une de ses occurrences)."""
+    tl, gl = len(title_norm), len(gif_norm)
+    p = gif_norm.find(title_norm)
+    while p != -1:
+        if gif_wb[p] and (p + tl == gl or gif_wb[p + tl]):
+            return True
+        p = gif_norm.find(title_norm, p + 1)
+    return False
+
+
+def rank(title_norm, gif_norm, gif_wb):
+    """3 identique, 2 le GIF est contenu dans le titre, 1 le titre est contenu dans le GIF en MOTS ENTIERS, 0 aucun."""
     tl, gl = len(title_norm), len(gif_norm)
     if gl == tl and gif_norm == title_norm:
         return 3
     if gl >= 4 and gl < tl and gif_norm in title_norm:
         return 2
-    if tl >= 4 and tl < gl and title_norm in gif_norm:
+    if tl >= 4 and tl < gl and title_norm in gif_norm and whole_words(title_norm, gif_norm, gif_wb):
         return 1
     return 0
 
@@ -73,10 +125,10 @@ def best_matches(title, gif_paths):
         return 0, []
     best, found = 0, []
     for p in gif_paths:
-        g = gif_key(p)
-        if g is None:
+        info = gif_info(p)
+        if info is None:
             continue
-        r = rank(t, g)
+        r = rank(t, info[0], info[1])
         if r == 0 or r < best:
             continue
         if r > best:

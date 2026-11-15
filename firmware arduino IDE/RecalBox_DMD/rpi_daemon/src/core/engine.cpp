@@ -1916,9 +1916,10 @@ const std::vector<Engine::GgEntry> &Engine::ggIndex() {
   for (const std::string &dir : fs_.list("/gifs")) {
     if (toLower(dir) == "_boot" || !fs_.isDir("/gifs/" + dir)) continue;  // /gifs/_boot = animations de demarrage (protegees)
     for (const std::string &n : fs_.list("/gifs/" + dir)) {
-      const std::string key = ggGifKey(n);
-      if (key.empty()) continue;
-      ggIndex_.push_back({"/gifs/" + dir + "/" + n, key});
+      std::string key;
+      std::vector<uint8_t> wb;
+      if (!ggGifInfo(n, key, wb)) continue;
+      ggIndex_.push_back({"/gifs/" + dir + "/" + n, key, wb});
     }
   }
   ggIndexMs_ = now;
@@ -1941,7 +1942,7 @@ bool Engine::ggPick(std::string &out) {
   std::vector<const GgEntry *> cands;
   int best = 0;
   for (const GgEntry &e : idx) {
-    const int r = ggRank(t, e.key);
+    const int r = ggRank(t, e.key, e.wb);
     if (r == 0 || r < best) continue;
     if (std::find(ggPlayed_.begin(), ggPlayed_.end(), e.path) != ggPlayed_.end()) continue;  // deja joue dans ce bloc
     if (ggPlayed_.empty() && e.path == ggPath_) { last = &e; continue; }
