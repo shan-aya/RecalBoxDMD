@@ -852,11 +852,10 @@ FEATURES_FILE="/tmp/dmd_features_cache"
 # round-robin -- sert aussi d'unite d'approximation pour "un affichage
 # marquee" (aucune notion firmware de "marquee affiche N fois" n'existe).
 SLIDESHOW_GAP_S=7
-# v55 -- GIFS DU JEU (panneau « gifs » de la rotation, voir enabled_panel_types()/publish_one_panel()) : duree
-# ESTIMEE d'un GIF, par GIF demande. Le firmware joue les GIFs lui-meme et ne rend pas la main a ce script ; ce delai
-# sert a ne pas publier le panneau suivant par-dessus (un score recu pendant un GIF l'interrompt, voir v421 firmware).
-# GIF plus court : le logo du jeu reste simplement affiche le temps restant.
-GAMEGIF_SLOT_S=8
+# v55 -- GIFS DU JEU (panneau « gifs » de la rotation, voir enabled_panel_types()/publish_one_panel()) : le firmware joue
+# les n GIFs demandes, puis envoie « GGDONE » ; dmd_udp_resync.py (v21) pose ce drapeau, que le panneau attend avant de
+# rendre la main a la rotation (aucune duree estimee). Efface avant chaque demande.
+GAMEGIF_DONE_FILE="/tmp/dmd_gamegif_done"
 # 1 = la rotation « ingame » courante est une DEMO (rundemo) : un seul GIF par passage, sans reglage.
 RR_IS_DEMO=0
 # v6 -- durees d'affichage PAR PAGE, DIFFERENCIEES par type de contenu
@@ -1772,12 +1771,18 @@ publish_one_panel() {
             [ "$n" -ge 1 ] 2>/dev/null || n=1
             [ "$n" -gt 5 ] && n=5
             [ "$RR_IS_DEMO" = "1" ] && n=1
+            rm -f "$GAMEGIF_DONE_FILE" 2>/dev/null   # AVANT l'envoi : un « GGDONE » d'une demande precedente ne doit pas terminer celle-ci
             send_udp "CMD=gamegif ARG=${n}"
             echo "$(date '+%H:%M:%S') [$(precise_ts)] SEND gamegif n=${n} sys=${sys} rom=${rom}" >> "$LOG"
-            gg_t=0; gg_total=$((n * GAMEGIF_SLOT_S))
-            while [ "$gg_t" -lt "$gg_total" ]; do
-                sleep 1; gg_t=$((gg_t + 1))
-                state_still_valid "$sf" "$exp" || return 0
+            # Attente de la FIN REELLE du dernier GIF : le DMD envoie « GGDONE » (dmd_udp_resync.py pose le drapeau).
+            # Delai de garde seulement (DMD eteint / paquet perdu) : n x 70 s + 10 s, par pas de 0,5 s.
+            gg_t=0; gg_max=$((n * 140 + 20))
+            while [ ! -f "$GAMEGIF_DONE_FILE" ] && [ "$gg_t" -lt "$gg_max" ]; do
+                sleep 0.5; gg_t=$((gg_t + 1))
+                # Fin de jeu / retour en navigation / veille / nouveau jeu (etat de session change) : ordre d'ANNULATION au DMD
+                # (« CMD=gamegif ARG=0 »), il coupe le GIF en cours et abandonne les suivants. Le firmware coupe aussi de lui-meme
+                # sur ingame 1 -> 0 et sur toute commande game / system / default.
+                state_still_valid "$sf" "$exp" || { send_udp "CMD=gamegif ARG=0"; return 0; }
             done
             return 0
             ;;

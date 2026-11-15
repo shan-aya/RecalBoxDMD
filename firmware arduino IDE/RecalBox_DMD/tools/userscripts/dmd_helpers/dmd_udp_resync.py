@@ -150,6 +150,7 @@ LOG_PATH = "/recalbox/share/system/logs/dmd_udp_resync.log"
 # ET dmd_achievement.sh sans aucun changement de leur cote.
 FEATURES_CACHE_PATH = "/tmp/dmd_features_cache"
 FEATURES_PREFIX = "FEATURES:"
+GAMEGIF_DONE_PATH = "/tmp/dmd_gamegif_done"   # v21 -- pose a la reception de « GGDONE » (voir main()), lu/efface par dmd_score.sh
 # v5 -- IP source reelle du DMD, apprise de chaque paquet recu sur ce port
 # (hello/PING/FEATURES, peu importe le type) -- lue par marquee.sh/
 # dmd_score.sh/dmd_achievement.sh au lieu de leur ancienne IP codee en dur.
@@ -385,6 +386,13 @@ def main():
             if addr[0] not in _scriptver_announced:   # v13 -- 1er PING apres le demarrage de ce script : le DMD n'a peut-etre jamais recu le numero (voir l'en-tete)
                 send_udp(send_sock, addr[0], "scriptver", str(SCRIPTS_BUNDLE))
                 _scriptver_announced.add(addr[0])
+            continue
+        if text == "GGDONE":   # v21 -- le DMD a fini de jouer les GIFs du jeu demandes (CMD=gamegif) : leve le drapeau attendu par le panneau « gifs » de dmd_score
+            try:
+                with open(GAMEGIF_DONE_PATH, "w") as f:
+                    f.write("1\n")
+            except Exception as e:
+                log(f"ERREUR ecriture {GAMEGIF_DONE_PATH}: {e}")
             continue
         if text.startswith(FEATURES_PREFIX):
             payload = text[len(FEATURES_PREFIX):]
