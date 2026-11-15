@@ -1315,11 +1315,18 @@ round_robin() {
     hiscore_ok=1
     while true; do
         ratio=$(feat_value "$ratio_key")
-        [ "$ratio" -le 0 ] && return
+        # v55 -- « repetition en jeu » a 0 = plus de rotation des panneaux (hi-score / infos...), MAIS les GIFs du jeu
+        # (reglage « GIFs du jeu », 1 a 5 par passage, donc au moins 1) restent une rotation a eux seuls : intervalle
+        # de base SLIDESHOW_GAP_S, panneaux = « gifs » uniquement. Sans GIFs du jeu : comportement inchange (on sort).
+        only_gifs=0
+        if [ "$ratio" -le 0 ]; then
+            if [ "$ctx" = "ingame" ] && feat_enabled "game_gifs"; then ratio=1; only_gifs=1; else return; fi
+        fi
         sleep $((ratio * SLIDESHOW_GAP_S))
         current=$(cat "$state_file" 2>/dev/null)
         [ "$current" = "$expected" ] || return
         types=$(enabled_panel_types "$ctx")
+        [ "$only_gifs" -eq 1 ] && types="gifs "
         # v38 -- retour utilisateur explicite : "si hi-score n'existe pas il
         # ne faut pas le compter dans les temps de rotation et passer au
         # panneau suivant" -- jusqu'ici, un rom sans hi-score gardait quand
