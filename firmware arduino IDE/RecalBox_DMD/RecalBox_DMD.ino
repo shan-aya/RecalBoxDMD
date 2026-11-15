@@ -8573,7 +8573,9 @@ static char          g_ggArg[48]     = {0};     // dernier « sys/rom » recu pa
 static char          g_ggNoneArg[64] = {0};     // cle (titre ou rom) pour laquelle le dernier balayage n'a trouve aucun GIF
 static char          g_ggTitle[64]   = {0};     // titre du jeu (gamelist) recu avec « CMD=gamegif ARG=n|titre » ; vide = on apparie sur la rom
 static char          g_ggReqTitle[64]= {0};     // titre de la demande en attente (copie dans g_ggTitle quand ggTick() la consomme)
-static char          g_ggPath[112]   = {0};     // dernier GIF joue (evite de le rejouer deux fois de suite)
+static char          g_ggPath[112]   = {0};     // dernier GIF joue (un nouveau bloc ne commence pas par lui s'il y a un autre choix)
+static uint32_t      g_ggPlayed[5]   = {0};     // empreintes (FNV-1a) des GIFs deja joues dans le bloc en cours : jamais rejoues dans le meme bloc
+static uint8_t       g_ggPlayedN     = 0;
 static bool          g_ggReplay      = false;   // le CMD_GAME en cours est NOTRE rejeu (retour au logo) : ne touche pas l'argument
 static volatile bool g_ggAbort       = false;   // « CMD=gamegif ARG=0 » : le script annule le bloc de GIFs (fin de jeu, retour en navigation, veille...)
 static bool          g_ggEnded       = false;   // ingame est repasse a 0 : la partie est finie, plus aucun retour au logo du jeu (ni rejeu de CMD_GAME)
@@ -16974,7 +16976,11 @@ static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLa
     else if (tl >= 4 && tl < gl && strstr(nb, tN)) rank = 1;
     if (rank == 0 || rank < best) continue;
     if (strlen(line) >= outN) continue;
-    if (strcmp(line, g_ggPath) == 0) { sawLast = true; continue; }
+    { uint32_t h = 2166136261u; for (const char *q = line; *q; q++) { h ^= (uint8_t)*q; h *= 16777619u; }
+      bool done = false; for (uint8_t i = 0; i < g_ggPlayedN; i++) if (g_ggPlayed[i] == h) { done = true; break; }
+      if (done) continue;   // deja joue dans ce bloc
+    }
+    if (g_ggPlayedN == 0 && strcmp(line, g_ggPath) == 0) { sawLast = true; continue; }   // debut de bloc : on evite le dernier GIF du bloc precedent s'il y a un autre choix
     if (rank > best) { best = rank; k = 0; }
     k++;
     if (random(k) == 0) strcpy(out, line);
@@ -16999,7 +17005,7 @@ static bool ggPick(char *out, size_t outN)
   bool sawLast = false;
   uint16_t k = 0;
   if (SD.exists(TOUS_MASTER_PATH)) k = ggScanMaster(tN, out, outN, sawLast);
-  if (!k && sawLast) { strlcpy(out, g_ggPath, outN); return true; }   // une seule correspondance : on la rejoue
+  if (!k && sawLast && g_ggPlayedN == 0) { strlcpy(out, g_ggPath, outN); return true; }   // debut de bloc, un seul GIF possible (celui du bloc precedent) : on le rejoue ; plus tard dans le bloc : il n'y a plus rien a jouer
   return k > 0 && out[0];
 }
 // Rejoue le dernier CMD_GAME (meme chemin que la reception normale : logo, masque, garde-fous heap...).
@@ -17053,10 +17059,17 @@ static int ggStartOne()
   bool found = false;
   try { found = ggPick(path, sizeof(path)); }
   catch (...) { Serial.println("[GAMEGIF] exception pendant la recherche (heap critique)"); return 0; }
-  if (!found) { strlcpy(g_ggNoneArg, ggKey(), sizeof(g_ggNoneArg)); Serial.println("[GAMEGIF] aucun GIF pour " + String(ggKey())); return 0; }
+  if (!found)
+  {
+    if (g_ggPlayedN == 0) { strlcpy(g_ggNoneArg, ggKey(), sizeof(g_ggNoneArg)); Serial.println("[GAMEGIF] aucun GIF pour " + String(ggKey())); }
+    else Serial.println("[GAMEGIF] plus de GIF distinct pour " + String(ggKey()) + " : " + String(g_ggPlayedN) + " joue(s) sur " + String(g_ggRemaining) + " restant(s) demande(s) -> fin du bloc");
+    return 0;
+  }
   strlcpy(g_ggPath, path, sizeof(g_ggPath));
   Serial.println("[GAMEGIF] " + String(g_ggArg) + " -> " + String(path) + " (restant=" + String(g_ggRemaining) + ", maxalloc=" + String(ESP.getMaxAllocHeap()) + ")");
   if (!openGif(String(path), true, true, true)) { Serial.println("[GAMEGIF] ouverture impossible : " + String(path)); return 2; }
+  { uint32_t h = 2166136261u; for (const char *q = g_ggPath; *q; q++) { h ^= (uint8_t)*q; h *= 16777619u; }
+    if (g_ggPlayedN < 5) g_ggPlayed[g_ggPlayedN++] = h; }   // memorise ce GIF : plus jamais rejoue dans ce bloc
   g_ggPlaying = true;
   g_ggDeadlineMs = millis() + GG_MAX_PLAY_MS;
   currentMode = MODE_GAMEGIF;
@@ -17097,6 +17110,7 @@ static void ggTick()
   if (g_sdOpInProgress || vpinballModeActive || recalboxNativeMode || g_webPaused) { g_ggReq = 0; sendUdpGameGifDone(); return; }
   if (hasPendingMqttCommand()) return;   // une commande (nouveau jeu, score) arrive : elle passe d'abord
   g_ggReq = 0;
+  g_ggPlayedN = 0;   // nouveau bloc : plus aucun GIF « deja joue »
   if (g_ggReqTitle[0]) { strlcpy(g_ggTitle, g_ggReqTitle, sizeof(g_ggTitle)); g_ggReqTitle[0] = 0; }   // titre du jeu envoye par la Recalbox (sinon : la rom)
   if (req > 5) req = 5;
   g_ggRemaining = req;
