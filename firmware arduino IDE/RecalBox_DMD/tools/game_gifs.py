@@ -113,6 +113,28 @@ def detect(games: list, gifs: list) -> dict:
     return out
 
 
+_PREFIX_RE = re.compile(r"^[A-Za-z0-9]{1,8}_")
+_TAIL_NUM_RE = re.compile(r"\s*\d{1,3}$")
+
+
+def confident(title: str, gif_name: str) -> bool:
+    """Correspondance SURE, pour l'AFFICHAGE seulement (la regle du DMD, elle, est dans gifmatch.py et ne change pas) : le nom du GIF est identique au titre, ou l'est une fois retires
+    un prefixe « SYSTEME_ » (ARCADE_AfterBurner, MD_Sonic2) et un numero final (AfterBurner02). Sinon la detection est APPROXIMATIVE (ex. Pang.gif pour « Super Pang »)."""
+    t = gm.norm(title)
+    if not t:
+        return False
+    base = gif_name[:-4] if gif_name.lower().endswith(".gif") else gif_name
+    base = base.replace("\\", "/").rsplit("/", 1)[-1]
+    cands = {gm.norm(base)}
+    stripped = _PREFIX_RE.sub("", base, count=1)
+    cands.add(gm.norm(stripped))
+    for b in (base, stripped):
+        nb = _TAIL_NUM_RE.sub("", b)
+        if nb and nb != b:
+            cands.add(gm.norm(nb))
+    return t in cands
+
+
 # --------------------------------------------------------------------------- noms de fichiers
 def clean_title_filename(title: str) -> str:
     """Nom de fichier propose pour un GIF de ce titre : accents replies (le DMD / le Pi lisent la FAT en ASCII), caracteres interdits retires, espaces normalises, sans .gif."""

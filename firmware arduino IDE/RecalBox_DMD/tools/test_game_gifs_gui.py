@@ -77,7 +77,7 @@ def main():
             check(pump(root, lambda: len(w.tree.get_children()) > 0), "la liste des jeux se charge")
             titles = {w.tree.item(i, "text"): w.tree.item(i, "values")[0] for i in w.tree.get_children()}
             check(set(titles) == {"After Burner", "Pang", "Super Pang", "Street Fighter II", "Hidden"}, f"jeux affiches (cache exclu) : {sorted(titles)}")
-            check(titles.get("After Burner") == "2 ?" and titles.get("Pang") == "1" and titles.get("Super Pang") == "1 ?", f"nombre de GIFs : {titles}")
+            check(titles.get("After Burner") == "2" and titles.get("Pang") == "1" and titles.get("Super Pang") == "1 ?", f"nombre de GIFs : {titles}")
             check(w.systems and w.system == "arcade", "systeme choisi")
             # filtre « Sans GIF »
             w.view_var.set(w.t("v_none"))
@@ -85,7 +85,7 @@ def main():
             check({w.tree.item(i, "text") for i in w.tree.get_children()} == {"Street Fighter II", "Hidden"}, "filtre Sans GIF")
             w.view_var.set(w.t("v_weak"))
             w._refill()
-            check({w.tree.item(i, "text") for i in w.tree.get_children()} == {"After Burner", "Super Pang"}, "filtre Detection approximative")
+            check({w.tree.item(i, "text") for i in w.tree.get_children()} == {"Super Pang"}, "filtre Detection approximative")
             w.view_var.set(w.t("v_all"))
             w.filter_var.set("super")
             w._refill()

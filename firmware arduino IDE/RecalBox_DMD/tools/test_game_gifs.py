@@ -87,6 +87,13 @@ def test_rename_and_import():
         check(gg.detect([{"name": "Pokemon Rouge"}], gg.list_gif_files(sd)).get(0, (0,))[0] >= 1, "le GIF importe est detecte")
 
 
+def test_confident():
+    cases = [("After Burner", "ARCADE_AfterBurner.gif", True), ("After Burner", "SMS_AfterBurner02.gif", True), ("1942", "ARCADE_1942.gif", True), ("Sonic 2", "MD_Sonic2.gif", True),
+             ("Pang", "Super Pang.gif", False), ("Super Pang", "Pang.gif", False), ("R-Type", "R-Type II.gif", False), ("Street Fighter II", "Street Fighter II.gif", True), ("", "x.gif", False)]
+    for title, name, want in cases:
+        check(gg.confident(title, name) == want, f"confident({title!r}, {name!r}) != {want}")
+
+
 def test_performance():
     rnd = random.Random(3)
     syll = ["ka", "to", "mi", "ra", "ne", "so", "lu", "fi", "go", "da", "pe", "xu", "bi", "zo", "ha", "wa"]
@@ -103,6 +110,7 @@ def test_performance():
 if __name__ == "__main__":
     test_detect_equivalence()
     test_rename_and_import()
+    test_confident()
     test_performance()
     print("OK" if not bad else f"{bad} echec(s)")
     sys.exit(1 if bad else 0)

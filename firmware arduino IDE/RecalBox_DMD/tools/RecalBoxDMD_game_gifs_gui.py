@@ -20,11 +20,11 @@ MAX_PREVIEW_FRAMES = 150
 T = {
     "fr": {
         "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "roms": "Dossier ROMs :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
-        "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_weak": "Détection approximative",
+        "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_weak": "Détection approximative (à vérifier)",
         "col_title": "Jeu", "col_gifs": "GIFs", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_roms": "Choisissez le dossier ROMs (gamelist.xml par système).",
         "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs sur la SD", "shown": " (affichés : {s})",
         "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
-        "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
+        "sure": "correspondance sûre (nom identique au titre, au préfixe système et au numéro près)", "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
         "rename": "Renommer ce GIF…", "import": "Importer un GIF pour ce jeu…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
         "rename_ok_match": "Après renommage, ce GIF correspondra EXACTEMENT au titre « {name} ».", "rename_weak": "Après renommage, ce GIF ne correspondra pas à ce jeu.",
         "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
@@ -34,11 +34,11 @@ T = {
     },
     "en": {
         "title": "Game GIFs — title matching", "sd": "DMD SD card:", "roms": "ROMs folder:", "browse": "Browse…", "auto": "Detect", "load": "Load",
-        "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_weak": "Approximate match",
+        "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_weak": "Approximate match (to check)",
         "col_title": "Game", "col_gifs": "GIFs", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_roms": "Choose the ROMs folder (gamelist.xml per system).",
         "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
         "sel_none": "Select a game.", "sel_title": "Game: {name}", "none_found": "No GIF matches this title.",
-        "rank3": "name identical to the title", "rank2": "the GIF name is contained in the title (approximate: it may also serve another game)", "rank1": "the title is contained in the GIF name (uncertain)",
+        "sure": "reliable match (name identical to the title, ignoring the system prefix and the number)", "rank3": "name identical to the title", "rank2": "the GIF name is contained in the title (approximate: it may also serve another game)", "rank1": "the title is contained in the GIF name (uncertain)",
         "rename": "Rename this GIF…", "import": "Import a GIF for this game…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
         "rename_ok_match": "After renaming, this GIF will match the title “{name}” EXACTLY.", "rename_weak": "After renaming, this GIF will not match this game.",
         "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
@@ -48,11 +48,11 @@ T = {
     },
     "es": {
         "title": "GIFs del juego — detección por título", "sd": "Tarjeta SD del DMD:", "roms": "Carpeta de ROMs:", "browse": "Examinar…", "auto": "Detectar", "load": "Cargar",
-        "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_weak": "Detección aproximada",
+        "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_weak": "Detección aproximada (a verificar)",
         "col_title": "Juego", "col_gifs": "GIFs", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_roms": "Elija la carpeta de ROMs (gamelist.xml por sistema).",
         "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
         "sel_none": "Seleccione un juego.", "sel_title": "Juego: {name}", "none_found": "Ningún GIF coincide con este título.",
-        "rank3": "nombre idéntico al título", "rank2": "el nombre del GIF está contenido en el título (aproximado: también puede servir a otro juego)", "rank1": "el título está contenido en el nombre del GIF (incierto)",
+        "sure": "coincidencia segura (nombre idéntico al título, salvo el prefijo del sistema y el número)", "rank3": "nombre idéntico al título", "rank2": "el nombre del GIF está contenido en el título (aproximado: también puede servir a otro juego)", "rank1": "el título está contenido en el nombre del GIF (incierto)",
         "rename": "Renombrar este GIF…", "import": "Importar un GIF para este juego…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
         "rename_ok_match": "Tras renombrar, este GIF coincidirá EXACTAMENTE con el título «{name}».", "rename_weak": "Tras renombrar, este GIF no coincidirá con este juego.",
         "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
@@ -328,6 +328,11 @@ class GameGifsWindow:
         except ValueError:
             return "v_all"
 
+    def _sure(self, i, d):
+        """Au moins un GIF detecte pour le jeu `i` est une correspondance SURE (voir game_gifs.confident)."""
+        name = self.games[i]["name"]
+        return any(gg.confident(name, g["name"]) for g in d[1])
+
     def _refill(self):
         for i in self.tree.get_children():
             self.tree.delete(i)
@@ -342,15 +347,15 @@ class GameGifsWindow:
                 continue
             if vk == "v_has" and not d:
                 continue
-            if vk == "v_weak" and not (d and d[0] < 3):
+            if vk == "v_weak" and not (d and not self._sure(i, d)):
                 continue
             if raw_flt and raw_flt not in g["name"].lower() and (not flt or flt not in gm.norm(g["name"])):
                 continue
             self.shown.append(i)
         for i in self.shown[:MAX_SHOWN]:
             d = self.det.get(i)
-            label = "—" if not d else (f"{len(d[1])}" + (" ?" if d[0] < 3 else ""))
-            self.tree.insert("", "end", iid=str(i), text=self.games[i]["name"], values=(label,), tags=(("none",) if not d else (("weak",) if d[0] < 3 else ())))
+            label = "—" if not d else (f"{len(d[1])}" + ("" if self._sure(i, d) else " ?"))
+            self.tree.insert("", "end", iid=str(i), text=self.games[i]["name"], values=(label,), tags=(("none",) if not d else (() if self._sure(i, d) else ("weak",))))
         tail = self.t("shown", s=len(self.shown)) if len(self.shown) != len(self.games) else ""
         self.stats.configure(text=self.t("stats", n=len(self.games), has=n_has, none=len(self.games) - n_has, gifs=len(self.gifs)) + tail + (f" — {self.t('sd_gifs0')}" if not self.gifs else ""))
 
@@ -404,7 +409,8 @@ class GameGifsWindow:
         if gif is None:
             return
         rank = self.det[self.sel][0]
-        self.rank_lbl.configure(text=f"{self.t('rank_lbl')} : " + self.t(f"rank{rank}"), fg=("#B26A00" if rank < 3 else self.fg))
+        sure = gg.confident(self.games[self.sel]["name"], gif["name"])
+        self.rank_lbl.configure(text=f"{self.t('rank_lbl')} : " + (self.t("sure") if sure else self.t(f"rank{rank}")), fg=(self.fg if sure else "#B26A00"))
         self._play(gif["file"])
 
     # ------------------------------------------------------------------ apercu anime
