@@ -12023,7 +12023,7 @@ void broadcastFeatureStatus()
   // structurellement impossible qu'un echec de realloc EN COURS DE CHAINE
   // le corrompe. 256o : chaine complete ~178 caracteres au maximum
   // (repeat_cycles/repeat_browse_cycles a 2 chiffres, marge large).
-  char buf[256];
+  char buf[320];   // v421 : 256 -> 320 (le message complet fait ~266 caracteres depuis game_gifs/game_gif_count : a 256 il etait ABANDONNE et plus AUCUN reglage n'atteignait la Recalbox)
   int n = snprintf(buf, sizeof(buf),
     "hiscore_ingame=%d;hiscore_browse=%d;info_ingame=%d;info_browse=%d;"
     "description_ingame=%d;description_browse=%d;ra_ingame=%d;ra_browse=%d;"

@@ -355,7 +355,7 @@ def main():
 
     while True:
         try:
-            data, addr = listen_sock.recvfrom(256)
+            data, addr = listen_sock.recvfrom(1024)   # v21 : 256 -> 1024 (le message FEATURES fait ~275 octets depuis game_gifs / game_gif_count : a 256 il etait tronque, queue perdue)
         except socket.timeout:
             prune_dmd_targets()   # v20 -- retrait des afficheurs muets
             continue
