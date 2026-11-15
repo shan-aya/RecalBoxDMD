@@ -1913,8 +1913,8 @@ const std::vector<Engine::GgEntry> &Engine::ggIndex() {
   const uint64_t now = nowMs();
   if (!ggIndex_.empty() && now - ggIndexMs_ < 120000ULL) return ggIndex_;
   ggIndex_.clear();
-  // v3.86 : dossier DEDIE /gifs_jeux (hors /gifs : ni playlists ni cache maitre ne le voient). S'il existe, on ne lit que lui, avec la regle large (rangs 3/2/1) ;
-  // sinon mode auto strict sur /gifs (ggStrictMatch : nom identique au titre, hors prefixes XXX_ et numero final).
+  // v3.86 : dossier DEDIE /gifs_jeux (hors /gifs : ni playlists ni cache maitre ne le voient). S'il existe, on ne lit que lui ; sinon /gifs.
+  // Meme regle STRICTE dans les deux cas (ggStrictMatch : nom identique au titre, hors prefixes XXX_ et numero de serie 01).
   ggFolder_ = fs_.isDir("/gifs_jeux");
   if (ggFolder_) {
     // sous-dossiers par PREMIERE LETTRE du nom (A-Z, « # » : comme les logos) ; les GIFs a plat dans /gifs_jeux sont lus aussi
@@ -1979,8 +1979,7 @@ bool Engine::ggPick(std::string &out) {
       if (ex.has(base)) continue;
     }
     int r = 0;
-    if (ggFolder_) r = ggRank(t, e.key, e.wb);
-    else {  // mode auto strict (v3.86)
+    {  // v3.86 : regle STRICTE dans les deux modes (auto sur /gifs, dossier dedie) : nom identique au titre
       const size_t sl = e.path.find_last_of('/');
       const std::string fn = e.path.substr(sl == std::string::npos ? 0 : sl + 1);
       if (fn.size() > 4 && ggStrictMatch(fn.substr(0, fn.size() - 4), t)) r = 3;
