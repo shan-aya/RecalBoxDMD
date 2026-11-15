@@ -59,7 +59,7 @@ Le bouton **Nettoyer les dossiers avant scrape** supprime les images déjà scra
 
 ## 3. La fenêtre en un coup d'œil
 
-La fenêtre comporte **six onglets** :
+La fenêtre comporte **sept onglets** :
 
 | Onglet | À quoi il sert |
 |---|---|
@@ -69,6 +69,7 @@ La fenêtre comporte **six onglets** :
 | **Logs** | Toute la sortie texte de ce que fait la boîte à outils, avec un filtre de niveau. |
 | **Paramètres** | Langue (français / anglais / espagnol), thème de couleurs, profil de version Recalbox, seuil flag L (systèmes lents). |
 | **Aide** | Cette page. |
+| **Diagnostic** | Mesure la qualité de la liaison Wi-Fi avec le DMD (ESP32 ou Raspberry Pi), moniteur série USB et rapport à envoyer en cas de problème. |
 
 En bas, le panneau **Progression** montre l'étape en cours avec quatre boutons : **Pause / Reprise**, **Passe** (saute l'étape en cours) et **Stop**. Le numéro dans la barre de titre est le **numéro de build** de votre boîte à outils — indiquez-le quand vous demandez de l'aide.
 
@@ -178,6 +179,7 @@ C'est dans la page web du DMD (page Playlist) que l'on choisit **quelle** playli
 - **Paramètres** — *Langue* (Français / English / Español, s'applique à toute l'application), *Thème* (couleurs de la fenêtre), *Version Recalbox* (le profil de scraping, partagé avec l'onglet Main) et le *Seuil flag L (systèmes lents)*. Vos choix sont mémorisés.
 - **Logs** — tout ce que la boîte à outils écrit pendant son travail. Le filtre **Niveau** affiche *Tout*, *Alertes+Erreurs* ou *Erreurs* seulement. En cas de problème, c'est le premier endroit à regarder, et ce qu'il faut copier pour signaler un souci.
 - **Aide** — ce manuel. **Ouvrir dans le navigateur** l'affiche dans votre navigateur web.
+- **Diagnostic** (dernier onglet) — mesure en continu la liaison avec le DMD : **signal**, **latence** et **perte de paquets** (trois cartes colorées selon la qualité), deux courbes avec leur historique coloré, les valeurs courantes et les statistiques. Il intègre aussi un **moniteur série USB** (l'ouverture du port ne redémarre pas la carte) et un bouton d'**export .zip** (rapport du PC, ports USB, informations du DMD sans mots de passe, journal série, mesures en CSV) à joindre à une demande d'aide. La mesure s'arrête quand vous quittez l'onglet.
 
 ---
 
@@ -195,6 +197,8 @@ Le champ d'adresse accepte **plusieurs Recalbox séparées par des virgules** (p
 - **Widgets Recalbox** (se lancent tout seuls) : `dmd_rbwidgets[watch](permanent).sh` et `dmd_helpers/dmd_rbwidgets.py` envoient toutes les 2 minutes au DMD un résumé du **challenge en cours**, des **récompenses à gagner** et de la **santé** de la Recalbox (température, alimentation, horloge, réseau, disque, mémoire) ; les trois widgets Recalbox de la page web *Widgets* du DMD les affichent. Tant que rien n'est arrivé, ces widgets sont simplement sautés.
 - **Scripts manuels** (dans le menu Recalbox **Scripts utilisateur**) : *DMD Config Web*, *DMD Luminosité +10 % / −10 %*, *DMD Reboot* et *DMD WiFi Recovery*.
 - **Fichiers de hi-score (`.hi`)** : le Mode 1 et le Mode 9 copient aussi environ 3000 fichiers de hi-score (FBNeo et MAME 0.278) dans le dossier `share/saves` de la Recalbox, pour que le DMD ait des scores à afficher pour des jeux auxquels vous n'avez pas encore joué. **Un `.hi` déjà présent sur votre Recalbox n'est jamais écrasé** — seuls les manquants sont ajoutés. Le journal se termine par une ligne du type *N .hi copiés, M déjà présents*. Les tables de hi-score (JSON) voyagent avec les scripts, dans `dmd_helpers/`.
+
+**Plusieurs DMD sur une même Recalbox** (par exemple un ESP32 et un Raspberry Pi) : chaque DMD qui s'annonce à la Recalbox est alimenté par ses scripts (marquee, scores, succès, widgets), même avec une seule adresse. Chaque DMD choisit sa Recalbox dans sa propre page web (liste d'adresses Recalbox et cible) ; avec 2 Recalbox et 2 DMD, chacun suit la sienne. Un DMD muet depuis 2 minutes n'est plus alimenté. Cette fonction demande les scripts de la version 10 : relancez simplement le Mode 9.
 
 > **Redémarrez EmulationStation** (ou la Recalbox) après l'installation, sinon le menu **Scripts utilisateur** reste grisé : Recalbox ne cherche les scripts qu'à son démarrage.
 

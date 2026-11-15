@@ -59,7 +59,7 @@ El botón **Limpiar carpetas antes del scrape** borra las imágenes ya obtenidas
 
 ## 3. La ventana de un vistazo
 
-La ventana tiene **seis pestañas**:
+La ventana tiene **siete pestañas**:
 
 | Pestaña | Para qué sirve |
 |---|---|
@@ -69,6 +69,7 @@ La ventana tiene **seis pestañas**:
 | **Logs** | Toda la salida de texto de lo que hace la caja de herramientas, con un filtro de nivel. |
 | **Configuración** | Idioma (francés / inglés / español), tema de colores, perfil de versión de Recalbox, umbral flag L (sistemas lentos). |
 | **Ayuda** | Esta página. |
+| **Diagnóstico** | Mide la calidad del enlace Wi-Fi con el DMD (ESP32 o Raspberry Pi), monitor serie USB e informe para adjuntar cuando pides ayuda. |
 
 Abajo, el panel **Progreso** muestra el paso actual con cuatro botones: **Pausar / Reanudar**, **Saltar** (salta el paso actual) y **Parar**. El número de la barra de título es el **número de compilación** de tu caja de herramientas — indícalo al pedir ayuda.
 
@@ -178,6 +179,7 @@ En la página web del DMD (página Playlist) se elige **cuál** playlist está a
 - **Configuración** — *Idioma* (Français / English / Español, se aplica a toda la aplicación), *Tema* (colores de la ventana), *Versión de Recalbox* (el perfil de scraping, compartido con la pestaña Main) y el *Umbral flag L (sistemas lentos)*. Tus elecciones se recuerdan.
 - **Logs** — todo lo que la caja de herramientas escribe mientras trabaja. El filtro **Nivel** muestra *Todo*, *Alertas+Errores* o solo *Errores*. Cuando algo va mal, es el primer sitio donde mirar y lo que hay que copiar al informar de un problema.
 - **Ayuda** — este manual. **Abrir en el navegador** lo muestra en tu navegador web.
+- **Diagnóstico** (última pestaña) — mide de forma continua el enlace con el DMD: **señal**, **latencia** y **pérdida de paquetes** (tres tarjetas coloreadas según la calidad), dos curvas con su historial en color, valores actuales y estadísticas. Incluye también un **monitor serie USB** (abrir el puerto no reinicia la placa) y un botón de **exportar .zip** (informe del PC, puertos USB, información del DMD sin contraseñas, registro serie, mediciones en CSV) para adjuntar a una petición de ayuda. La medición se detiene al salir de la pestaña.
 
 ---
 
@@ -195,6 +197,8 @@ El campo de dirección acepta **varias Recalbox separadas por comas** (por ejemp
 - **Widgets Recalbox** (se ejecutan solos): `dmd_rbwidgets[watch](permanent).sh` y `dmd_helpers/dmd_rbwidgets.py` envían al DMD cada 2 minutos un resumen del **desafío en curso**, de las **recompensas por ganar** y de la **salud** de la Recalbox (temperatura, alimentación, reloj, red, disco, memoria); los tres widgets Recalbox de la página web *Widgets* del DMD los muestran. Mientras no llegue nada, esos widgets simplemente se omiten.
 - **Scripts manuales** (en el menú de Recalbox **Scripts de usuario**): *DMD Config Web*, *DMD Brillo +10 % / −10 %*, *DMD Reboot* y *DMD WiFi Recovery*.
 - **Archivos de récords (`.hi`)**: el Modo 1 y el Modo 9 también copian unos 3000 archivos de récords (FBNeo y MAME 0.278) en la carpeta `share/saves` de la Recalbox, para que el DMD tenga puntuaciones que mostrar de juegos que aún no has jugado. **Un `.hi` que ya existe en tu Recalbox nunca se sobrescribe** — solo se añaden los que faltan. El registro termina con una línea del tipo *N .hi copiados, M ya presentes*. Las tablas de récords (JSON) viajan con los scripts, en `dmd_helpers/`.
+
+**Varios DMD en una misma Recalbox** (por ejemplo un ESP32 y una Raspberry Pi): cada DMD que se anuncia a la Recalbox es alimentado por sus scripts (marquesina, marcadores, logros, widgets), incluso con una sola dirección. Cada DMD elige su Recalbox en su propia página web (lista de direcciones Recalbox y objetivo); con 2 Recalbox y 2 DMD, cada uno sigue la suya. Un DMD callado durante 2 minutos deja de recibir datos. Esta función requiere los scripts de la versión 10: vuelve a ejecutar el Modo 9.
 
 > **Reinicia EmulationStation** (o la Recalbox) tras instalar, si no el menú **Scripts de usuario** sigue en gris: Recalbox solo busca los scripts al arrancar.
 

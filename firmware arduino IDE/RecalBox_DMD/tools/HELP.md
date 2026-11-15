@@ -59,7 +59,7 @@ The button **Clean folders before scraping** deletes the already-scraped picture
 
 ## 3. The window at a glance
 
-The window has **six tabs**:
+The window has **seven tabs**:
 
 | Tab | What it is for |
 |---|---|
@@ -69,6 +69,7 @@ The window has **six tabs**:
 | **Logs** | The full text output of what the Toolkit is doing, with a level filter. |
 | **Settings** | Language (French / English / Spanish), colour theme, Recalbox version profile, "slow" threshold. |
 | **Help** | This page. |
+| **Diagnostic** | Measures the quality of the Wi-Fi link to the DMD (ESP32 or Raspberry Pi), USB serial monitor and a report to send when you ask for help. |
 
 At the bottom, the **Progress** panel shows the current step with four buttons: **Pause / Resume**, **Skip** (skip the current step) and **Stop**. The number in the window's title bar is the **build number** of your Toolkit — quote it when you ask for help.
 
@@ -178,6 +179,7 @@ The DMD's web page (Playlist page) is where you pick **which** playlist is activ
 - **Settings** — *Language* (Français / English / Español, applies to the whole application), *Theme* (colour skin of the window), *Recalbox version* (the scraping profile, shared with the Main tab) and the *Slow-flag threshold*. Your choices are remembered.
 - **Logs** — everything the Toolkit prints while it works. The **Level** filter shows *All*, *Warnings+Errors* or *Errors* only. When something goes wrong, this is the first place to look, and what to copy when reporting a problem.
 - **Help** — this manual. **Open in browser** shows it in your web browser.
+- **Diagnostic** (last tab) — continuously measures the link to the DMD: **signal**, **latency** and **packet loss** (three cards coloured by quality), two curves with a coloured history, current values and statistics. It also includes a **USB serial monitor** (opening the port does not restart the board) and an **export .zip** button (PC report, USB ports, DMD information without passwords, serial log, measurements as CSV) to attach to a help request. The measurement stops when you leave the tab.
 
 ---
 
@@ -195,6 +197,8 @@ The address field accepts **several Recalbox units separated by commas** (for ex
 - **Recalbox widgets** (run by themselves): `dmd_rbwidgets[watch](permanent).sh` and `dmd_helpers/dmd_rbwidgets.py` send the DMD, every 2 minutes, a summary of the **current challenge**, the **rewards to win** and the Recalbox **health** (temperature, power, clock, network, disk, memory); the three Recalbox widgets of the DMD's *Widgets* web page display them. Until something has arrived those widgets are simply skipped.
 - **Manual scripts** (in the Recalbox menu **Userscripts**): *DMD Config Web*, *DMD Brightness +10 % / −10 %*, *DMD Reboot* and *DMD WiFi Recovery*.
 - **Hi-score files (`.hi`)**: Mode 1 and Mode 9 also copy about 3000 hi-score files (FBNeo and MAME 0.278) into the Recalbox's `share/saves` folder, so the DMD has scores to show for games you have not played yet. **A `.hi` that already exists on your Recalbox is never overwritten** — only the missing ones are added. The log ends with a line such as *N .hi copied, M already present*. The hi-score tables (JSON) travel with the scripts, in `dmd_helpers/`.
+
+**Several DMDs on one Recalbox** (for example an ESP32 and a Raspberry Pi): every DMD that announces itself to the Recalbox is fed by its scripts (marquee, scores, achievements, widgets), even with a single address. Each DMD picks its Recalbox in its own web page (Recalbox address list and target); with 2 Recalbox and 2 DMDs, each follows its own. A DMD silent for 2 minutes is no longer fed. This needs the version 10 scripts: just re-run Mode 9.
 
 > **Restart EmulationStation** (or reboot the Recalbox) after installing, otherwise the **Userscripts** menu stays greyed out: Recalbox only looks for scripts when it starts.
 
