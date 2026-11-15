@@ -64,21 +64,22 @@ def main():
         make_gif(sd / "gifs/Consoles/SMS_AfterBurner02.gif", 5)
         make_gif(sd / "gifs/Consoles/Pang.gif")
         (sd / "gifs/_boot").mkdir(parents=True, exist_ok=True)
-        (roms / "arcade").mkdir(parents=True)
-        (roms / "arcade/gamelist.xml").write_text(
-            "<gameList>" + "".join(f"<game><path>./{p}.zip</path><name>{n}</name></game>" for p, n in
-                                  [("afterbrn", "After Burner"), ("pang", "Pang"), ("spang", "Super Pang"), ("sf2", "Street Fighter II"), ("hid", "Hidden")]) +
-            "<game><path>./hid2.zip</path><name>Cache</name><hidden>true</hidden></game></gameList>", encoding="utf-8")
+        # liste des jeux = instantane du dernier Mode 1 RANGE SUR LA SD (custom/games.json), pas un dossier ROMs
+        (sd / "custom").mkdir(parents=True)
+        games = [("afterbrn.zip", "After Burner", 0), ("pang.zip", "Pang", 0), ("spang.zip", "Super Pang", 0), ("sf2.zip", "Street Fighter II", 0), ("hid.zip", "Hidden", 0), ("hid2.zip", "Cache", 1)]
+        import json
+        (sd / "custom/games.json").write_text(json.dumps({"version": 1, "systems": {"arcade": {"date": "2026-11-15", "images": 0, "games": [({"r": r, "n": n, "h": 1} if h else {"r": r, "n": n}) for r, n, h in games]}}}), encoding="utf-8")
         root = tk.Tk()
         root.withdraw()
         app = FakeApp(root, str(sd))
-        with mock.patch.object(gui, "_pref_get", lambda k, d="": str(roms) if k == "custom_roms_dir" else d), mock.patch.object(gui, "_pref_set", lambda k, v: None):
+        with mock.patch.object(gui, "_pref_get", lambda k, d="": d), mock.patch.object(gui, "_pref_set", lambda k, v: None):
             w = gui.open_window(app)
             check(pump(root, lambda: len(w.tree.get_children()) > 0), "la liste des jeux se charge")
             titles = {w.tree.item(i, "text"): w.tree.item(i, "values")[0] for i in w.tree.get_children()}
             check(set(titles) == {"After Burner", "Pang", "Super Pang", "Street Fighter II", "Hidden"}, f"jeux affiches (cache exclu) : {sorted(titles)}")
+            check("2026-11-15" in w.src_lbl.cget("text"), f"source de la liste : {w.src_lbl.cget('text')!r}")
             check(titles.get("After Burner") == "2" and titles.get("Pang") == "1" and titles.get("Super Pang") == "1 ?", f"nombre de GIFs : {titles}")
-            check(w.systems and w.system == "arcade", "systeme choisi")
+            check(w.system == "arcade", "systeme choisi")
             # filtre « Sans GIF »
             w.view_var.set(w.t("v_none"))
             w._refill()

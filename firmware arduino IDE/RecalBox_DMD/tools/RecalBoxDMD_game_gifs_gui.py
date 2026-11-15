@@ -19,9 +19,9 @@ MAX_PREVIEW_FRAMES = 150
 
 T = {
     "fr": {
-        "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "roms": "Dossier ROMs :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
+        "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
         "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_weak": "Détection approximative (à vérifier)",
-        "col_title": "Jeu", "col_gifs": "GIFs", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_roms": "Choisissez le dossier ROMs (gamelist.xml par système).",
+        "col_title": "Jeu", "col_gifs": "GIFs", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_games": "Aucune liste de jeux sur cette carte SD (instantané du Mode 1 absent) : lancez le Mode 1 sur cette carte, puis revenez ici.", "src_snap": "Liste des jeux : dernier Mode 1 de cette carte ({date})", "src_sd": "Pas d'instantané du Mode 1 : liste = jeux ayant un visuel sur la SD (titres = noms de fichier)",
         "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs sur la SD", "shown": " (affichés : {s})",
         "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
         "sure": "correspondance sûre (nom identique au titre, au préfixe système et au numéro près)", "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
@@ -36,9 +36,9 @@ T = {
         "close": "Fermer", "confirm_rename": "Renommer « {old} » en « {new} » ?\nLes playlists et le cache maître qui le citent seront mis à jour.",
     },
     "en": {
-        "title": "Game GIFs — title matching", "sd": "DMD SD card:", "roms": "ROMs folder:", "browse": "Browse…", "auto": "Detect", "load": "Load",
+        "title": "Game GIFs — title matching", "sd": "DMD SD card:", "browse": "Browse…", "auto": "Detect", "load": "Load",
         "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_weak": "Approximate match (to check)",
-        "col_title": "Game", "col_gifs": "GIFs", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_roms": "Choose the ROMs folder (gamelist.xml per system).",
+        "col_title": "Game", "col_gifs": "GIFs", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_games": "No game list on this SD card (no Mode 1 snapshot): run Mode 1 on this card, then come back.", "src_snap": "Game list: last Mode 1 of this card ({date})", "src_sd": "No Mode 1 snapshot: list = games that have a visual on the SD (titles = file names)",
         "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
         "sel_none": "Select a game.", "sel_title": "Game: {name}", "none_found": "No GIF matches this title.",
         "sure": "reliable match (name identical to the title, ignoring the system prefix and the number)", "rank3": "name identical to the title", "rank2": "the GIF name is contained in the title (approximate: it may also serve another game)", "rank1": "the title is contained in the GIF name (uncertain)",
@@ -53,9 +53,9 @@ T = {
         "close": "Close", "confirm_rename": "Rename “{old}” to “{new}”?\nPlaylists and the master cache that mention it will be updated.",
     },
     "es": {
-        "title": "GIFs del juego — detección por título", "sd": "Tarjeta SD del DMD:", "roms": "Carpeta de ROMs:", "browse": "Examinar…", "auto": "Detectar", "load": "Cargar",
+        "title": "GIFs del juego — detección por título", "sd": "Tarjeta SD del DMD:", "browse": "Examinar…", "auto": "Detectar", "load": "Cargar",
         "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_weak": "Detección aproximada (a verificar)",
-        "col_title": "Juego", "col_gifs": "GIFs", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_roms": "Elija la carpeta de ROMs (gamelist.xml por sistema).",
+        "col_title": "Juego", "col_gifs": "GIFs", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_games": "No hay lista de juegos en esta tarjeta SD (sin instantánea del Modo 1): ejecute el Modo 1 en esta tarjeta y vuelva aquí.", "src_snap": "Lista de juegos: último Modo 1 de esta tarjeta ({date})", "src_sd": "Sin instantánea del Modo 1: lista = juegos con imagen en la SD (títulos = nombres de archivo)",
         "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
         "sel_none": "Seleccione un juego.", "sel_title": "Juego: {name}", "none_found": "Ningún GIF coincide con este título.",
         "sure": "coincidencia segura (nombre idéntico al título, salvo el prefijo del sistema y el número)", "rank3": "nombre idéntico al título", "rank2": "el nombre del GIF está contenido en el título (aproximado: también puede servir a otro juego)", "rank1": "el título está contenido en el nombre del GIF (incierto)",
@@ -108,7 +108,7 @@ class GameGifsWindow:
         self.app = app
         self.root = app.root
         self.sd_root = None
-        self.systems = {}           # {systeme: gamelist.xml}
+        self.snap = cl.new_snapshot()   # instantane du dernier Mode 1 de la carte (custom/games.json)
         self.system = ""
         self.games = []             # jeux du systeme courant
         self.gifs = []              # GIFs de la SD
@@ -141,8 +141,7 @@ class GameGifsWindow:
         except Exception:   # noqa: BLE001
             pass
         self.sd_var.set(sd or _pref_get("game_gifs_sd"))
-        self.roms_var.set(_pref_get("custom_roms_dir"))
-        if self.sd_var.get() and self.roms_var.get():
+        if self.sd_var.get():
             self.win.after(200, self._reload)
 
     # ------------------------------------------------------------------ textes
@@ -168,12 +167,8 @@ class GameGifsWindow:
         tk.Entry(top, textvariable=self.sd_var).grid(row=0, column=1, padx=6, sticky="we")
         self._btn(top, "browse", self._pick_sd, width=12).grid(row=0, column=2, padx=(0, 4))
         self._btn(top, "auto", self._auto_sd, width=12).grid(row=0, column=3)
-        tk.Label(top, text=self.t("roms"), bg=self.bg, fg=self.fg).grid(row=1, column=0, sticky="w")
-        self.roms_var = tk.StringVar()
-        e = tk.Entry(top, textvariable=self.roms_var)
-        e.grid(row=1, column=1, padx=6, pady=2, sticky="we")
-        e.bind("<Return>", lambda ev: self._reload())
-        self._btn(top, "browse", self._pick_roms, width=12).grid(row=1, column=2, padx=(0, 4))
+        self.src_lbl = tk.Label(top, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
+        self.src_lbl.grid(row=1, column=0, columnspan=3, sticky="we", padx=0, pady=2)
         self._btn(top, "load", self._reload, width=12).grid(row=1, column=3)
 
         bar = tk.Frame(w, bg=self.bg)
@@ -263,34 +258,25 @@ class GameGifsWindow:
         else:
             messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
 
-    def _pick_roms(self):
-        d = filedialog.askdirectory(parent=self.win, title=self.t("roms"))
-        if d:
-            self.roms_var.set(d)
-            self._reload()
-
     # ------------------------------------------------------------------ chargement
     def _reload(self):
-        sd, roms = self.sd_var.get().strip(), self.roms_var.get().strip()
+        """La liste des jeux vient de la CARTE SD du DMD (instantane du dernier Mode 1 : custom/games.json, comme l'onglet Personnalisation), pas d'un dossier ROMs
+        qui peut differer de ce que le DMD possede. Sans instantane : les jeux qui ont un visuel sur la SD (titre = nom de fichier)."""
+        sd = self.sd_var.get().strip()
         if not sd or not (Path(sd) / "gifs").is_dir():
             messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
             return
-        if not roms:
-            messagebox.showinfo(self.t("title"), self.t("no_roms"), parent=self.win)
-            return
-        _pref_set("custom_roms_dir", roms)
         _pref_set("game_gifs_sd", sd)
         self.sd_root = sd
-        self.systems = cl.roms_systems(roms)
-        names = sorted(self.systems, key=str.lower)
+        self.snap = cl.load_snapshot(cl.snapshot_path(sd))
+        names = sorted(set(self.snap["systems"]) | set(cl.list_systems_sd(sd)), key=str.lower)
         self.system_combo["values"] = names
         if not names:
-            messagebox.showinfo(self.t("title"), self.t("no_roms"), parent=self.win)
+            messagebox.showinfo(self.t("title"), self.t("no_games"), parent=self.win)
             return
         keep = self.system if self.system in names else names[0]
         self.system_var.set(keep)
         self._load_system(keep)
-
     def _load_system(self, system):
         self.system = system
         self._token += 1
@@ -301,11 +287,14 @@ class GameGifsWindow:
         self._clear_detail()
 
         def work():
-            games = cl.games_from_gamelist(self.systems[system])
+            games = cl.games_from_snapshot(self.snap, system)
+            source = ("snap", self.snap["systems"][system].get("date", "")) if games is not None else ("sd", "")
+            if games is None:
+                games = cl.games_from_sd(self.sd_root, system)
             games = [g for g in games if not g.get("hidden")]
             gifs = gg.list_gif_files(self.sd_root)
             excl = gg.read_exclusions_text(self.sd_root)
-            return games, gifs, gg.detect(games, gifs, excl), excl
+            return games, gifs, gg.detect(games, gifs, excl), excl, source
 
         def done(res, err):
             if token != self._token:
@@ -314,7 +303,8 @@ class GameGifsWindow:
                 self.stats.configure(text="")
                 messagebox.showerror(self.t("title"), str(err), parent=self.win)
                 return
-            self.games, self.gifs, self.det, self.excl_text = res
+            self.games, self.gifs, self.det, self.excl_text, source = res
+            self.src_lbl.configure(text=self.t("src_snap", date=source[1] or "?") if source[0] == "snap" else self.t("src_sd"), fg=(self.fg if source[0] == "snap" else "#B26A00"))
             self._refill()
 
         self._bg(work, done)
