@@ -960,6 +960,9 @@ extern bool   showInfo;
 // v110 -- reglages hi-score/info/description/RA (voir declaration/changelog
 // complet dans RecalBox_DMD.ino, pres de showInfo).
 extern bool   featHiscoreIngame;
+extern bool   featGameGifs;        // v421 : GIFs du jeu intercales pendant la partie
+extern int    gameGifIntervalS;
+extern bool   g_ggDirty;
 extern bool   featHiscoreBrowse;
 extern bool   featInfoIngame;
 extern bool   featInfoBrowse;
@@ -1670,6 +1673,19 @@ body{position:relative}
 <div class="row"><label data-i18n="lbl_clip_follow">Clips vid&eacute;o de jeux</label><span class="featinfo" onmouseenter="showFeatInfo('clip_follow')" onmouseleave="closeFeatInfo()">?</span><input id="feat_clip_follow" type="checkbox"></div>
 </div>
 <div class="section">
+<h2 data-i18n="sec_gg">&#x1F39E; GIFs du jeu</h2>
+<div class="desc" data-i18n="desc_gg">Pendant une partie, le DMD intercale de temps en temps un GIF du dossier /gifs dont le nom contient celui du jeu, puis revient au logo du jeu. Les GIFs viennent de la liste ci-dessous, ou &agrave; d&eacute;faut du nom du jeu (recherche automatique).</div>
+<div class="row"><label data-i18n="lbl_gg">GIFs du jeu en partie</label><input id="feat_game_gifs" type="checkbox"></div>
+<div class="row"><label data-i18n="lbl_gg_int">Toutes les</label><input id="game_gif_interval" type="range" min="15" max="600" step="5" value="60" oninput="document.getElementById('ggIntVal').textContent=this.value+'s'"><span id="ggIntVal" style="margin-left:8px;color:#ffd146;min-width:48px;font-size:12px">60s</span></div>
+<div class="desc" data-i18n="gg_edit_h">Liste des jeux (enregistr&eacute;e imm&eacute;diatement, sans le bouton Enregistrer) :</div>
+<div id="gg_list" class="desc"></div>
+<div class="row"><label data-i18n="gg_rom_l">Jeu</label><input id="gg_rom" type="text" maxlength="47" style="flex:1" placeholder="sf2  /  mame/sf2"></div>
+<div class="row"><label data-i18n="gg_q_l">Chercher</label><input id="gg_q" type="text" maxlength="40" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();ggFind();}"><button type="button" class="btn" onclick="ggFind()" data-i18n="gg_find">Chercher</button></div>
+<div id="gg_found" class="desc" style="max-height:120px;overflow:auto"></div>
+<textarea id="gg_gifs" rows="4" style="width:100%;box-sizing:border-box" placeholder="/gifs/dossier/fichier.gif"></textarea>
+<div class="btn-row"><button type="button" class="btn btn-save" onclick="ggSave(false)" data-i18n="gg_save">Enregistrer ce jeu</button><button type="button" class="btn btn-del" onclick="ggSave(true)" data-i18n="gg_del">Supprimer ce jeu</button></div>
+</div>
+<div class="section">
 <h2 data-i18n="sec_theme">&#x1F3A8; Th&egrave;me Recalbox</h2>
 <div class="desc" data-i18n="desc_theme">Logos syst&egrave;me du th&egrave;me choisi dans Recalbox. Coch&eacute; (par d&eacute;faut) : le DMD affiche les logos de ce th&egrave;me pr&eacute;sents sur la carte SD. D&eacute;coch&eacute; : toujours les logos par d&eacute;faut.</div>
 <div class="row"><label data-i18n="lbl_theme_follow">Suivre le th&egrave;me Recalbox</label><span class="featinfo" onmouseenter="showFeatInfo('theme_follow')" onmouseleave="closeFeatInfo()">?</span><input id="feat_theme_follow" type="checkbox"></div>
@@ -1805,6 +1821,41 @@ fr:{title:'RecalBox DMD - Affichage',h1:'Affichage',sec_veille:'&#x1F4A4; Veille
 en:{title:'RecalBox DMD - Display',h1:'Display',sec_veille:'&#x1F4A4; Recalbox sleep',desc_veille:'What to show on the DMD during the Recalbox \'game\' sleep modes. Checked: the logo of the game shown during sleep is followed. Unchecked: playlist + widgets/clock (per your settings), like during the other sleep modes (bouncing...).',lbl_demo_follow:'Game demos',lbl_clip_follow:'Game video clips',sec_theme:'&#x1F3A8; Recalbox theme',desc_theme:'System logos of the theme selected in Recalbox. Checked (default): the DMD shows the logos of that theme found on the SD card. Unchecked: always the default logos.',lbl_theme_follow:'Follow the Recalbox theme',lbl_reels_mode:'Real console logos',opt_reels_off:'Disabled',opt_reels_all:'All themes',opt_reels_sel:'Only checked themes',lbl_reels_auto:'Tick new themes automatically',reels_hint:'Themes concerned (installed on the SD or already announced by the Recalbox):',reels_none:'No known theme yet: select a theme in Recalbox.',lbl_lang_priority:'Language first (theme without variant)',sec_features:'&#x1F3C6; Hi-score / Info / RetroAchievements',desc_features:'Choose what shows on the DMD, and in which context. The Recalbox decides when to send it -- these checkboxes just allow or block each content type.',lbl_feat_hiscore:'Hi-score',lbl_feat_info:'Game info',lbl_feat_description:'Description',lbl_feat_ra:'RetroAchievements',lbl_col_ingame:'In-game',lbl_col_browse:'Browsing',lbl_repeat_cycles:'In-game repeat',lbl_repeat_browse_cycles:'Browse repeat',lbl_dwell_seconds:'Dwell delay (browsing)',lbl_repeat_never:'Never',lbl_repeat_every:'every {0} cycles',msg_confirm_reboot:'Reboot the ESP32?',msg_rebooting:'Rebooting...',...HELP_I18N.en},
 es:{title:'RecalBox DMD - Pantalla',h1:'Pantalla',sec_veille:'&#x1F4A4; Reposo de Recalbox',desc_veille:'Qué mostrar en el DMD durante los reposos « juego » de Recalbox. Marcado: se sigue el logo del juego mostrado en reposo. Desmarcado: playlist + widgets/reloj (según tus ajustes), como en los demás reposos (bouncing...).',lbl_demo_follow:'Demos de juegos',lbl_clip_follow:'Clips de vídeo de juegos',sec_theme:'&#x1F3A8; Tema de Recalbox',desc_theme:'Logos de sistema del tema elegido en Recalbox. Marcado (por defecto): el DMD muestra los logos de ese tema presentes en la tarjeta SD. Desmarcado: siempre los logos por defecto.',lbl_theme_follow:'Seguir el tema de Recalbox',lbl_reels_mode:'Logos reales de consolas',opt_reels_off:'Desactivado',opt_reels_all:'Todos los temas',opt_reels_sel:'Solo los temas marcados',lbl_reels_auto:'Marcar automáticamente los temas nuevos',reels_hint:'Temas afectados (instalados en la SD o ya anunciados por Recalbox):',reels_none:'Ningún tema conocido por ahora: seleccione un tema en Recalbox.',lbl_lang_priority:'Idioma prioritario (tema sin variante)',sec_features:'&#x1F3C6; Hi-score / Info / RetroAchievements',desc_features:'Elija qué se muestra en el DMD, y en qué contexto. Recalbox decide cuándo enviarlo -- estas casillas solo permiten o bloquean cada tipo de contenido.',lbl_feat_hiscore:'Hi-score',lbl_feat_info:'Info del juego',lbl_feat_description:'Descripción',lbl_feat_ra:'RetroAchievements',lbl_col_ingame:'En juego',lbl_col_browse:'Navegación',lbl_repeat_cycles:'Repetición en juego',lbl_repeat_browse_cycles:'Repetición en navegación',lbl_dwell_seconds:'Retardo de inmovilidad (navegación)',lbl_repeat_never:'Nunca',lbl_repeat_every:'cada {0} ciclos',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',...HELP_I18N.es}
 };
+/* v421 -- GIFs du jeu : traductions + editeur de /playlists/game_gifs.txt (enregistrement immediat, routes /game-gifs*) */
+Object.assign(PAGE_I18N.fr,{sec_gg:'&#x1F39E; GIFs du jeu',desc_gg:'Pendant une partie, le DMD intercale de temps en temps un GIF du dossier /gifs dont le nom contient celui du jeu, puis revient au logo du jeu. Les GIFs viennent de la liste ci-dessous, ou &agrave; d&eacute;faut du nom du jeu (recherche automatique).',lbl_gg:'GIFs du jeu en partie',lbl_gg_int:'Toutes les',gg_edit_h:'Liste des jeux (enregistr&eacute;e imm&eacute;diatement, sans le bouton Enregistrer) :',gg_rom_l:'Jeu',gg_q_l:'Chercher',gg_find:'Chercher',gg_save:'Enregistrer ce jeu',gg_del:'Supprimer ce jeu',gg_none:'Aucun jeu dans la liste : la recherche automatique par nom est utilis&eacute;e.',gg_err:'Erreur de communication avec le DMD',gg_nofound:'Aucun GIF trouv&eacute;',gg_needrom:'Indiquez le nom du jeu (ex. sf2 ou mame/sf2)',gg_saved:'Jeu enregistré',gg_deleted:'Jeu supprimé'});
+Object.assign(PAGE_I18N.en,{sec_gg:'&#x1F39E; Game GIFs',desc_gg:'During a game, the DMD occasionally plays a GIF from the /gifs folder whose name contains the game name, then returns to the game logo. GIFs come from the list below, or otherwise from the game name (automatic search).',lbl_gg:'Game GIFs while playing',lbl_gg_int:'Every',gg_edit_h:'Game list (saved immediately, no need for the Save button):',gg_rom_l:'Game',gg_q_l:'Search',gg_find:'Search',gg_save:'Save this game',gg_del:'Delete this game',gg_none:'No game in the list: automatic search by name is used.',gg_err:'Communication error with the DMD',gg_nofound:'No GIF found',gg_needrom:'Enter the game name (e.g. sf2 or mame/sf2)',gg_saved:'Game saved',gg_deleted:'Game deleted'});
+Object.assign(PAGE_I18N.es,{sec_gg:'&#x1F39E; GIFs del juego',desc_gg:'Durante una partida, el DMD intercala de vez en cuando un GIF de la carpeta /gifs cuyo nombre contiene el del juego, y vuelve al logo del juego. Los GIFs salen de la lista de abajo o, si no, del nombre del juego (b&uacute;squeda autom&aacute;tica).',lbl_gg:'GIFs del juego en partida',lbl_gg_int:'Cada',gg_edit_h:'Lista de juegos (se guarda al instante, sin el bot&oacute;n Guardar):',gg_rom_l:'Juego',gg_q_l:'Buscar',gg_find:'Buscar',gg_save:'Guardar este juego',gg_del:'Eliminar este juego',gg_none:'Ning&uacute;n juego en la lista: se usa la b&uacute;squeda autom&aacute;tica por nombre.',gg_err:'Error de comunicación con el DMD',gg_nofound:'Ningún GIF encontrado',gg_needrom:'Indique el nombre del juego (p. ej. sf2 o mame/sf2)',gg_saved:'Juego guardado',gg_deleted:'Juego eliminado'});
+async function ggLoad(){
+  const box=document.getElementById('gg_list');if(!box)return;
+  box.textContent='';
+  try{
+    const r=await fetchTimeout('/game-gifs',{},8000);if(!r.ok)throw 0;const t=await r.text();
+    const m={};
+    t.split('\n').forEach(function(l){l=l.trim();if(!l||l[0]==='#')return;const i=l.indexOf(';');if(i<1)return;const k=l.slice(0,i),p=l.slice(i+1);(m[k]=m[k]||[]).push(p);});
+    const keys=Object.keys(m).sort();
+    if(!keys.length){box.innerHTML=tr('gg_none');return;}
+    keys.forEach(function(k){const d=document.createElement('div');const a=document.createElement('a');a.href='#';a.textContent=k+' ('+m[k].length+')';a.onclick=function(e){e.preventDefault();document.getElementById('gg_rom').value=k;document.getElementById('gg_gifs').value=m[k].join('\n');};d.appendChild(a);box.appendChild(d);});
+  }catch(e){box.innerHTML=tr('gg_err');}
+}
+async function ggFind(){
+  const q=document.getElementById('gg_q').value.trim();const box=document.getElementById('gg_found');box.textContent='';if(q.length<2)return;
+  try{
+    const r=await fetchTimeout('/game-gifs-find?q='+encodeURIComponent(q),{},20000);if(!r.ok)throw 0;const a=await r.json();
+    if(!a.length){box.innerHTML=tr('gg_nofound');return;}
+    a.forEach(function(p){const d=document.createElement('div');const x=document.createElement('a');x.href='#';x.textContent=p;x.onclick=function(e){e.preventDefault();const t=document.getElementById('gg_gifs');const cur=t.value.split('\n').map(function(s){return s.trim();}).filter(Boolean);if(cur.indexOf(p)<0)cur.push(p);t.value=cur.join('\n');};d.appendChild(x);box.appendChild(d);});
+  }catch(e){box.innerHTML=tr('gg_err');}
+}
+async function ggSave(del){
+  const rom=document.getElementById('gg_rom').value.trim();
+  if(!rom){showMsgLocal(tr('gg_needrom'),false);return;}
+  try{
+    const r=await fetchTimeout('/game-gifs-set',{method:'POST',body:new URLSearchParams({rom:rom,gifs:del?'':document.getElementById('gg_gifs').value})},15000);
+    if(!r.ok)throw 0;
+    showMsgLocal(tr(del?'gg_deleted':'gg_saved'),true);
+    if(del)document.getElementById('gg_gifs').value='';
+    ggLoad();
+  }catch(e){showMsgLocal(tr('gg_err'),false);}
+}
 let currentLang='fr';
 // Overlay "Chargement en cours..." (2026-08-05, demande utilisateur :
 // ~3s d'attente sur mobile avant affichage, impression de plantage/envie
@@ -1867,7 +1918,7 @@ function showMsg(txt,ok){const el=document.getElementById('msg');el.textContent=
 // ce qui annulait la reprise a peine effectuee (ecran fige juste apres
 // "DMD repris", confirme en test reel).
 function showMsgLocal(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);}
-function serialize(){return new URLSearchParams({feat_hiscore_ingame:document.getElementById('feat_hiscore_ingame').checked?'1':'0',feat_hiscore_browse:document.getElementById('feat_hiscore_browse').checked?'1':'0',feat_info_ingame:document.getElementById('feat_info_ingame').checked?'1':'0',feat_info_browse:document.getElementById('feat_info_browse').checked?'1':'0',feat_description_ingame:document.getElementById('feat_description_ingame').checked?'1':'0',feat_description_browse:document.getElementById('feat_description_browse').checked?'1':'0',feat_ra_ingame:document.getElementById('feat_ra_ingame').checked?'1':'0',feat_ra_browse:document.getElementById('feat_ra_browse').checked?'1':'0',feat_repeat_cycles:document.getElementById('feat_repeat_cycles').value,feat_repeat_browse_cycles:document.getElementById('feat_repeat_browse_cycles').value,feat_dwell_seconds:document.getElementById('feat_dwell_seconds').value,feat_demo_follow:document.getElementById('feat_demo_follow').checked?'1':'0',feat_clip_follow:document.getElementById('feat_clip_follow').checked?'1':'0',feat_theme_follow:document.getElementById('feat_theme_follow').checked?'1':'0',feat_lang_priority:document.getElementById('feat_lang_priority').checked?'1':'0',feat_reels_mode:document.getElementById('feat_reels_mode').value,reels_auto_new:document.getElementById('reels_auto_new').checked?'1':'0',...(window._reels?{reels_themes:reelsCsv()}:{})});}
+function serialize(){return new URLSearchParams({feat_game_gifs:document.getElementById('feat_game_gifs').checked?'1':'0',game_gif_interval:document.getElementById('game_gif_interval').value,feat_hiscore_ingame:document.getElementById('feat_hiscore_ingame').checked?'1':'0',feat_hiscore_browse:document.getElementById('feat_hiscore_browse').checked?'1':'0',feat_info_ingame:document.getElementById('feat_info_ingame').checked?'1':'0',feat_info_browse:document.getElementById('feat_info_browse').checked?'1':'0',feat_description_ingame:document.getElementById('feat_description_ingame').checked?'1':'0',feat_description_browse:document.getElementById('feat_description_browse').checked?'1':'0',feat_ra_ingame:document.getElementById('feat_ra_ingame').checked?'1':'0',feat_ra_browse:document.getElementById('feat_ra_browse').checked?'1':'0',feat_repeat_cycles:document.getElementById('feat_repeat_cycles').value,feat_repeat_browse_cycles:document.getElementById('feat_repeat_browse_cycles').value,feat_dwell_seconds:document.getElementById('feat_dwell_seconds').value,feat_demo_follow:document.getElementById('feat_demo_follow').checked?'1':'0',feat_clip_follow:document.getElementById('feat_clip_follow').checked?'1':'0',feat_theme_follow:document.getElementById('feat_theme_follow').checked?'1':'0',feat_lang_priority:document.getElementById('feat_lang_priority').checked?'1':'0',feat_reels_mode:document.getElementById('feat_reels_mode').value,reels_auto_new:document.getElementById('reels_auto_new').checked?'1':'0',...(window._reels?{reels_themes:reelsCsv()}:{})});}
 // v398 -- logos reels : liste des themes a cocher = themes installes sur la SD (/reels_installed) + themes deja annonces par la Recalbox (reels_seen) + deja coches. Aucune liste a maintenir.
 function reelsCsv(){const c=(window._reels&&window._reels.checked)||[];return c.length?(','+c.join(',')+','):'';}
 function reelsToggle(){document.getElementById('reelsBox').style.display=document.getElementById('feat_reels_mode').value==='2'?'block':'none';}
@@ -1932,6 +1983,9 @@ function loadConfig(){const draft=loadDraft();return fetchLoadRetry().then(d=>{
   reelsToggle();reelsRender();
   fetchTimeout('/reels_installed',{},15000).then(r=>r.json()).then(a=>{window._reels.installed=a;reelsRender();}).catch(()=>{});
   document.getElementById('feat_hiscore_ingame').checked=g('feat_hiscore_ingame',d.feat_hiscore_ingame==='1');
+  document.getElementById('feat_game_gifs').checked=(d.feat_game_gifs==='1');   // v421 (hors brouillon : toujours la valeur du DMD)
+  {const gi=parseInt(d.game_gif_interval,10)||60;document.getElementById('game_gif_interval').value=gi;document.getElementById('ggIntVal').textContent=gi+'s';}
+  if(!window._ggInit){window._ggInit=1;setTimeout(ggLoad,1200);}
   document.getElementById('feat_hiscore_browse').checked=g('feat_hiscore_browse',d.feat_hiscore_browse==='1');
   document.getElementById('feat_info_ingame').checked=g('feat_info_ingame',d.feat_info_ingame==='1');
   document.getElementById('feat_info_browse').checked=g('feat_info_browse',d.feat_info_browse==='1');
@@ -5046,6 +5100,7 @@ static void handleWebConfigLoad()
   json += ",\"recalbox_native_mode\":\"" + String(recalboxNativeMode ? '1' : '0') + "\""; // v66
   json += ",\"feat_ra_window\":\"" + String(featRaWindow ? '1' : '0') + "\""; // v72
   json += ",\"feat_hiscore_ingame\":\"" + String(featHiscoreIngame ? '1' : '0') + "\"";
+  json += ",\"feat_game_gifs\":\"" + String(featGameGifs ? '1' : '0') + "\",\"game_gif_interval\":\"" + String(gameGifIntervalS) + "\"";   // v421
   json += ",\"feat_hiscore_browse\":\"" + String(featHiscoreBrowse ? '1' : '0') + "\"";
   json += ",\"feat_info_ingame\":\"" + String(featInfoIngame ? '1' : '0') + "\"";
   json += ",\"feat_info_browse\":\"" + String(featInfoBrowse ? '1' : '0') + "\"";
@@ -6713,6 +6768,101 @@ static void handleSeasonRulesPost()
   webServer->send(200, "application/json", "{\"ok\":1,\"n\":" + String(n) + ",\"warn\":" + String(warn) + "}");
 }
 
+// v421 -- GIFS DU JEU : editeur de /playlists/game_gifs.txt (lignes « rom;/gifs/dossier/fichier.gif », « systeme/rom » accepte comme cle).
+// GET /game-gifs = fichier tel quel (flux, jamais charge en RAM) ; POST /game-gifs-set (rom=<cle>, gifs=<un chemin par ligne>, vide = supprime la cle) reecrit le fichier en flux via un fichier temporaire
+// (petits corps : la RAM libre est tres limitee, pas d'envoi du fichier entier) ; GET /game-gifs-find?q=<texte> = jusqu'a 40 chemins de cache_master_gifs.dat dont le nom contient le texte (aide a la saisie).
+#define GGW_LIST_PATH "/playlists/game_gifs.txt"
+#define GGW_TMP_PATH  "/playlists/game_gifs.tmp"
+static void handleGameGifsGet()
+{
+  if (plGenIsActive()) { webServer->send(409, "text/plain", "busy"); return; }
+  File f = SD.exists(GGW_LIST_PATH) ? SD.open(GGW_LIST_PATH, FILE_READ) : File();
+  if (!f) { webServer->send(200, "text/plain; charset=utf-8", ""); return; }
+  webServer->streamFile(f, "text/plain; charset=utf-8");
+  f.close();
+}
+static void handleGameGifsSet()
+{
+  if (plGenIsActive()) { webServer->send(409, "application/json", "{\"error\":\"busy\"}"); return; }
+  String rom = webServer->arg("rom"); rom.trim();
+  if (rom.length() < 1 || rom.length() > 47 || rom.indexOf(';') >= 0 || rom.indexOf('\n') >= 0 || rom.indexOf('\r') >= 0 || rom[0] == '#')
+  { webServer->send(400, "application/json", "{\"error\":\"bad_rom\"}"); return; }
+  const String gifs = webServer->arg("gifs");
+  if (gifs.length() > 3000) { webServer->send(400, "application/json", "{\"error\":\"too_big\"}"); return; }
+  if (!SD.exists("/playlists")) SD.mkdir("/playlists");
+  if (SD.exists(GGW_TMP_PATH)) SD.remove(GGW_TMP_PATH);
+  File out = SD.open(GGW_TMP_PATH, FILE_WRITE);
+  if (!out) { webServer->send(500, "application/json", "{\"error\":\"sd_write\"}"); return; }
+  int kept = 0, added = 0;
+  if (SD.exists(GGW_LIST_PATH))
+  {
+    File in = SD.open(GGW_LIST_PATH, FILE_READ);
+    char line[160];
+    while (in && in.available())
+    {
+      int len = in.readBytesUntil('\n', line, sizeof(line) - 1);
+      if (len == (int)sizeof(line) - 1) { while (in.available() && in.read() != '\n') {} }
+      line[len] = 0;
+      while (len > 0 && (line[len - 1] == '\r' || line[len - 1] == ' ')) line[--len] = 0;
+      if (len == 0) continue;
+      if (line[0] != '#')
+      {
+        char *semi = strchr(line, ';');
+        if (semi) { *semi = 0; const bool same = (strcasecmp(line, rom.c_str()) == 0); *semi = ';'; if (same) continue; }
+      }
+      out.println(line); kept++;
+    }
+    if (in) in.close();
+  }
+  int s = 0;
+  while (s <= (int)gifs.length() && added < 20)
+  {
+    int e = gifs.indexOf('\n', s); if (e < 0) e = gifs.length();
+    String p = gifs.substring(s, e); p.trim(); s = e + 1;
+    if (p.length() < 6 || p.length() > 110 || p[0] != '/' || p.indexOf(';') >= 0 || !p.endsWith(".gif") || !p.startsWith("/gifs/")) continue;
+    out.println(rom + ";" + p); added++;
+  }
+  out.close();
+  SD.remove(GGW_LIST_PATH);
+  if (kept + added > 0) { if (!SD.rename(GGW_TMP_PATH, GGW_LIST_PATH)) { webServer->send(500, "application/json", "{\"error\":\"sd_rename\"}"); return; } }
+  else SD.remove(GGW_TMP_PATH);
+  g_ggDirty = true;
+  Serial.println("[GAMEGIF] /game-gifs-set rom=" + rom + " : " + String(added) + " GIF(s), " + String(kept) + " autre(s) ligne(s) conservee(s)");
+  webServer->send(200, "application/json", "{\"ok\":1,\"n\":" + String(added) + "}");
+}
+static void handleGameGifsFind()
+{
+  if (plGenIsActive()) { webServer->send(409, "application/json", "{\"error\":\"busy\"}"); return; }
+  String q = webServer->arg("q"); q.trim(); q.toLowerCase();
+  char qn[48]; size_t qo = 0;
+  for (size_t i = 0; i < q.length() && qo + 1 < sizeof(qn); i++) { char c = q[i]; if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) qn[qo++] = c; }
+  qn[qo] = 0;
+  if (qo < 2) { webServer->send(200, "application/json", "[]"); return; }
+  File f = SD.exists(TOUS_MASTER_PATH) ? SD.open(TOUS_MASTER_PATH, FILE_READ) : File();
+  String out = "[";
+  int n = 0;
+  char line[160], nb[96];
+  while (f && f.available() && n < 40)
+  {
+    int len = f.readBytesUntil('\n', line, sizeof(line) - 1);
+    if (len == (int)sizeof(line) - 1) { while (f.available() && f.read() != '\n') {} }
+    line[len] = 0;
+    while (len > 0 && (line[len - 1] == '\r' || line[len - 1] == ' ')) line[--len] = 0;
+    const char *b = strrchr(line, '/'); b = b ? b + 1 : line;
+    size_t bl = strlen(b);
+    if (len < 6 || bl < 5 || strcasecmp(b + bl - 4, ".gif") != 0) continue;
+    size_t o = 0;
+    for (size_t i = 0; i < bl - 4 && o + 1 < sizeof(nb); i++) { char c = b[i]; if (c >= 'A' && c <= 'Z') c = (char)(c + 32); if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) nb[o++] = c; }
+    nb[o] = 0;
+    if (!strstr(nb, qn)) continue;
+    if (n) out += ",";
+    out += "\"" + jsonEscape(String(line)) + "\""; n++;
+  }
+  if (f) f.close();
+  out += "]";
+  webServer->send(200, "application/json", out);
+}
+
 static String g_saveNote = "";   // v352 -- complement de la reponse /save (RESTORED / NOPLAYLIST)
 static void handleWebConfigSave()
 {
@@ -6759,6 +6909,8 @@ static void handleWebConfigSave()
   if (webServer->hasArg("info"))            showInfo = webServer->arg("info") == "1";
   // v110 -- reglages hi-score/info/description/RA (voir declaration).
   if (webServer->hasArg("feat_hiscore_ingame"))     featHiscoreIngame     = webServer->arg("feat_hiscore_ingame") == "1";
+  if (webServer->hasArg("feat_game_gifs"))          featGameGifs          = webServer->arg("feat_game_gifs") == "1";   // v421
+  if (webServer->hasArg("game_gif_interval"))       { int v = webServer->arg("game_gif_interval").toInt(); gameGifIntervalS = (v < 15) ? 15 : ((v > 600) ? 600 : v); }   // v421
   if (webServer->hasArg("feat_hiscore_browse"))     featHiscoreBrowse     = webServer->arg("feat_hiscore_browse") == "1";
   if (webServer->hasArg("feat_info_ingame"))        featInfoIngame        = webServer->arg("feat_info_ingame") == "1";
   if (webServer->hasArg("feat_info_browse"))        featInfoBrowse        = webServer->arg("feat_info_browse") == "1";
@@ -6922,6 +7074,8 @@ static void handleWebConfigSave()
   // v110 -- reglages hi-score/info/description/RA (voir declaration) --
   // remplace la reecriture SCORE_ENABLED/... retiree en v104.
   f.println("feat_hiscore_ingame=" + String(featHiscoreIngame ? "1" : "0"));
+  f.println("feat_game_gifs=" + String(featGameGifs ? "1" : "0"));          // v421 : sinon perdu a la prochaine sauvegarde (reecriture complete)
+  f.println("game_gif_interval=" + String(gameGifIntervalS));              // v421
   f.println("feat_hiscore_browse=" + String(featHiscoreBrowse ? "1" : "0"));
   f.println("feat_info_ingame=" + String(featInfoIngame ? "1" : "0"));
   f.println("feat_info_browse=" + String(featInfoBrowse ? "1" : "0"));
@@ -8227,6 +8381,9 @@ void setupWebConfig()
   webServer->on("/quotes-delete", HTTP_POST, handleQuotesDelete);
   webServer->on("/season-rules", HTTP_GET, handleSeasonRulesGet);     // v401
   webServer->on("/season-rules", HTTP_POST, handleSeasonRulesPost);   // v401
+  webServer->on("/game-gifs", HTTP_GET, handleGameGifsGet);            // v421
+  webServer->on("/game-gifs-set", HTTP_POST, handleGameGifsSet);       // v421
+  webServer->on("/game-gifs-find", HTTP_GET, handleGameGifsFind);      // v421
   webServer->on("/quotes-restore", HTTP_POST, handleQuotesRestore);
   webServer->on("/config/media", handleWebConfigMediaPage);
   webServer->on("/load", handleWebConfigLoad);
