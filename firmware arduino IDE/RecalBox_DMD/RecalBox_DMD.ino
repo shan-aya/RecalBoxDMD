@@ -5331,6 +5331,7 @@ bool featHiscoreIngame     = true;
 // v421 -- GIFS DU JEU dans la rotation du jeu (config.ini : feat_game_gifs, game_gif_count). Defaut OFF : comportement inchange.
 bool featGameGifs          = false;
 int  gameGifCount          = 1;       // 1..5 GIFs joues a chaque passage du panneau « gifs » (ignore en demo : 1)
+bool featDemoGifs          = true;    // feat_demo_gifs (COCHE par defaut ; feat_game_gifs, lui, est decoche par defaut) : GIFs du jeu pendant la veille « demo de jeux » (pas les clips video), 1 GIF par passage, reglage independant de feat_game_gifs
 bool featHiscoreBrowse     = false;
 bool featInfoIngame        = false;
 bool featInfoBrowse        = true;
@@ -11919,6 +11920,7 @@ void loadConfig()
     // v110 -- reglages hi-score/info/description/RA (voir declaration).
     else if(key=="feat_hiscore_ingame")                  featHiscoreIngame    =(value!="0");
     else if(key=="feat_game_gifs")                       featGameGifs         =(value=="1");   // v421
+    else if(key=="feat_demo_gifs")                       featDemoGifs         =(value!="0");   // v421 : veille demo de jeux (defaut : actif)
     else if(key=="game_gif_count")                       { int v=value.toInt(); gameGifCount=(v<1)?1:((v>5)?5:v); }   // v421
     else if(key=="feat_hiscore_browse")                  featHiscoreBrowse    =(value!="0");
     else if(key=="feat_info_ingame")                     featInfoIngame       =(value!="0");
@@ -12030,13 +12032,13 @@ void broadcastFeatureStatus()
     "hiscore_ingame=%d;hiscore_browse=%d;info_ingame=%d;info_browse=%d;"
     "description_ingame=%d;description_browse=%d;ra_ingame=%d;ra_browse=%d;"
     "repeat_cycles=%d;repeat_browse_cycles=%d;dwell_seconds=%d;"
-    "demo_follow=%d;clip_follow=%d;vpinball_dmd=%d;ra_window=%d;game_gifs=%d;game_gif_count=%d",
+    "demo_follow=%d;clip_follow=%d;vpinball_dmd=%d;ra_window=%d;game_gifs=%d;game_gif_count=%d;demo_gifs=%d",
     featHiscoreIngame ? 1 : 0, featHiscoreBrowse ? 1 : 0,
     featInfoIngame ? 1 : 0, featInfoBrowse ? 1 : 0,
     featDescriptionIngame ? 1 : 0, featDescriptionBrowse ? 1 : 0,
     featRaIngame ? 1 : 0, featRaBrowse ? 1 : 0,
     featRepeatCycles, featRepeatBrowseCycles, featDwellSeconds,
-    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, (featVpinballDmd && !recalboxNativeMode) ? 1 : 0, (featRaWindow && !recalboxNativeMode) ? 1 : 0, featGameGifs ? 1 : 0, gameGifCount);   // v249 ; v421 : game_gifs / game_gif_count -- mode natif : ces deux options n'ont aucun effet
+    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, (featVpinballDmd && !recalboxNativeMode) ? 1 : 0, (featRaWindow && !recalboxNativeMode) ? 1 : 0, featGameGifs ? 1 : 0, gameGifCount, featDemoGifs ? 1 : 0);   // v249 ; v421 : game_gifs / game_gif_count / demo_gifs -- mode natif : ces deux options n'ont aucun effet
   // v126 -- garde de sanite CONSERVEE en filet de securite complementaire
   // (defense en profondeur, cout negligeable) : n<0 = erreur snprintf,
   // n>=sizeof(buf) = aurait ete tronque par la taille du buffer (jamais
@@ -17103,7 +17105,7 @@ static void ggTick()
   int req = g_ggReq;
   if (req <= 0) return;
   // Toute demande qui n'aboutit pas est rendue a la Recalbox (GGDONE) pour qu'elle ne l'attende pas.
-  if (!featGameGifs || !g_ggArg[0] || g_ggPlaying || g_ggEnded) { g_ggReq = 0; sendUdpGameGifDone(); return; }   // option coupee / jeu inconnu / deja en cours
+  if (!(featGameGifs || featDemoGifs) || !g_ggArg[0] || g_ggPlaying || g_ggEnded) { g_ggReq = 0; sendUdpGameGifDone(); return; }   // option coupee / jeu inconnu / deja en cours
   if (currentMode != MODE_GIF && currentMode != MODE_PNG) { g_ggReq = 0; sendUdpGameGifDone(); return; }   // pas sur le logo du jeu (playlist, score, config...)
   if (currentMode == MODE_PNG && (!pngDrawn || asyncPngInProgress || currentPngAsyncWanted))
   { if ((long)(millis() - g_ggReqMs) > (long)GG_REQ_MAX_WAIT_MS) { g_ggReq = 0; sendUdpGameGifDone(); } return; }   // logo encore en cours de dessin : on attend un peu

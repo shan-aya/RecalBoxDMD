@@ -31,7 +31,7 @@ std::string featuresPayload(const Config &c) {
                 "hiscore_ingame=%d;hiscore_browse=%d;info_ingame=%d;info_browse=%d;"
                 "description_ingame=%d;description_browse=%d;ra_ingame=%d;ra_browse=%d;"
                 "repeat_cycles=%d;repeat_browse_cycles=%d;dwell_seconds=%d;"
-                "demo_follow=%d;clip_follow=%d;vpinball_dmd=%d;ra_window=%d;game_gifs=%d;game_gif_count=%d",
+                "demo_follow=%d;clip_follow=%d;vpinball_dmd=%d;ra_window=%d;game_gifs=%d;game_gif_count=%d;demo_gifs=%d",
                 c.getBool("feat_hiscore_ingame", true), c.getBool("feat_hiscore_browse", false),
                 c.getBool("feat_info_ingame", false), c.getBool("feat_info_browse", true),
                 c.getBool("feat_description_ingame", false), c.getBool("feat_description_browse", true),
@@ -41,7 +41,7 @@ std::string featuresPayload(const Config &c) {
                 clampInt(c.getInt("feat_dwell_seconds", 5), 3, 30), c.getBool("feat_demo_follow", true),
                 c.getBool("feat_clip_follow", true), (c.getBool("feat_vpinball_dmd", true) && !native) ? 1 : 0,
                 (c.getBool("feat_ra_window", true) && !native) ? 1 : 0, c.getBool("feat_game_gifs", false) ? 1 : 0,
-                clampInt(c.getInt("game_gif_count", 1), 1, 5));
+                clampInt(c.getInt("game_gif_count", 1), 1, 5), c.getBool("feat_demo_gifs", true) ? 1 : 0);
   return buf;
 }
 

@@ -973,6 +973,12 @@ feat_value() {
 # ce contexte ("ingame" ou "browse"), dans l'ordre fixe hiscore/description/
 # infos -- recalculee a CHAQUE appel de round_robin() pour suivre tout
 # changement de reglage en direct.
+# v56 -- GIFs du jeu : reglage selon le contexte. DEMO de jeux (rundemo, RR_IS_DEMO=1) : « demo_gifs » (case de la section Veille Recalbox, 1 GIF
+# par passage, independante de la case des parties) ; PARTIE (rungame) : « game_gifs » (nombre = game_gif_count). Jamais en navigation.
+gifs_feature_on() {
+    if [ "$RR_IS_DEMO" = "1" ]; then feat_enabled "demo_gifs"; else feat_enabled "game_gifs"; fi
+}
+
 enabled_panel_types() {
     ctx="$1"
     types=""
@@ -980,7 +986,7 @@ enabled_panel_types() {
     feat_enabled "description_${ctx}" && types="${types}description "
     feat_enabled "info_${ctx}" && types="${types}info "
     # v55 -- GIFs du jeu : un panneau de plus, EN JEU / DEMO uniquement (jamais en navigation), dernier de la rotation.
-    [ "$ctx" = "ingame" ] && feat_enabled "game_gifs" && types="${types}gifs "
+    [ "$ctx" = "ingame" ] && gifs_feature_on && types="${types}gifs "
     echo "$types"
 }
 
@@ -1321,7 +1327,7 @@ round_robin() {
         # de base SLIDESHOW_GAP_S, panneaux = « gifs » uniquement. Sans GIFs du jeu : comportement inchange (on sort).
         only_gifs=0
         if [ "$ratio" -le 0 ]; then
-            if [ "$ctx" = "ingame" ] && feat_enabled "game_gifs"; then ratio=1; only_gifs=1; else return; fi
+            if [ "$ctx" = "ingame" ] && gifs_feature_on; then ratio=1; only_gifs=1; else return; fi
         fi
         sleep $((ratio * SLIDESHOW_GAP_S))
         current=$(cat "$state_file" 2>/dev/null)
@@ -1825,7 +1831,7 @@ publish_one_panel() {
     return 1
 }
 
-echo "$(date) - DMD score bridge started (v55, UDP seul vers le DMD ; v55 = panneau « gifs » : GIFs du jeu dans la rotation)" >> "$LOG"
+echo "$(date) - DMD score bridge started (v56, UDP seul vers le DMD ; v55 = panneau « gifs » : GIFs du jeu dans la rotation ; v56 = case « GIFs du jeu en demo », 1 GIF)" >> "$LOG"
 # Efface une session/etat perime d'un lancement precedent.
 : > "$GAME_SESSION_FILE"
 : > "$BROWSE_STATE_FILE"

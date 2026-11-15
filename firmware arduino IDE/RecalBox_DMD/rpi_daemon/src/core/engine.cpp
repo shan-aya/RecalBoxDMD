@@ -2059,7 +2059,7 @@ void Engine::tickGameGif(uint64_t now) {
     ggctl_.takeTitle();
     if (ggDoneHook_) ggDoneHook_();
   };
-  if (!cfg_.getBool("feat_game_gifs", false) || ggArg_.empty() || ggPlaying_ || ggEnded_) { drop(); return; }
+  if (!(cfg_.getBool("feat_game_gifs", false) || cfg_.getBool("feat_demo_gifs", true)) || ggArg_.empty() || ggPlaying_ || ggEnded_) { drop(); return; }
   if (mode_ != Mode::GIF && mode_ != Mode::PNG) { drop(); return; }  // pas sur le logo du jeu (playlist, score, config...)
   if (mode_ == Mode::PNG && !pngDrawn_) {                            // logo encore en cours de dessin : on attend un peu
     if (now - ggctl_.reqMs.load() > 3000ULL) drop();
