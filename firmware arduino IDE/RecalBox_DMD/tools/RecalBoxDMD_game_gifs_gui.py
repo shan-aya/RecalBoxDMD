@@ -28,6 +28,14 @@ T = {
         "rename": "Renommer ce GIF…", "import": "Importer un GIF pour ce jeu…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
         "rename_ok_match": "Après renommage, ce GIF correspondra EXACTEMENT au titre « {name} ».", "rename_weak": "Après renommage, ce GIF ne correspondra pas à ce jeu.",
         "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
+        "cleanup_btn": "Nettoyer les noms…", "cleanup_title": "Nettoyage des noms de GIFs", "cleanup_wait": "Analyse de la bibliothèque (tous les systèmes)…",
+        "cleanup_intro": "GIFs de la carte SD liés à un jeu dont le nom est approximatif ou serait joué pour plusieurs jeux (faux positifs). Les noms sûrs ne sont pas touchés. Cliquez sur une ligne pour la cocher/décocher ; le renommage met à jour les playlists, le cache maître et les exclusions.",
+        "cleanup_c_sel": "", "cleanup_c_kind": "Problème", "cleanup_c_folder": "Dossier", "cleanup_c_old": "Nom actuel", "cleanup_c_new": "Nouveau nom", "cleanup_c_title": "Jeu",
+        "cleanup_k_approx": "Approximatif", "cleanup_k_multi": "Faux positifs", "cleanup_k_manual": "À la main", "cleanup_nonew": "(aucun nom sûr — voir : {others})",
+        "cleanup_stats": "{n} GIF(s) à revoir, {ok} avec un nom proposé, {sel} coché(s).", "cleanup_none": "Rien à nettoyer : aucun GIF lié à un jeu n'a de nom approximatif ou ambigu.",
+        "cleanup_confirm": "Renommer {n} GIF(s) ?\nLes playlists, le cache maître et les exclusions qui les citent seront mis à jour (un journal est écrit dans custom/).",
+        "cleanup_done": "{n} GIF(s) renommé(s). Journal : {log}", "cleanup_failed": "{n} échec(s), par ex. {first}",
+        "cleanup_all": "Tout cocher", "cleanup_nothing": "Tout décocher", "cleanup_apply": "Renommer la sélection",
         "suggest_none": "Aucun nom sûr trouvé : le titre de ce jeu contient le titre d'un autre jeu, tout nom qui lui correspond correspondra aussi à l'autre. Saisissez un nom à la main.",
         "coll_excluded": "Ce nom de GIF est EXCLU pour ce jeu (fichier d'exclusions) : il ne serait pas joué.",
         "coll_warn": "Attention, ce nom correspond aussi à {n} autre(s) jeu(x) (faux positifs) :\n{list}", "coll_more": "\n  … et {n} autre(s)",
@@ -49,6 +57,14 @@ T = {
         "rename": "Rename this GIF…", "import": "Import a GIF for this game…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
         "rename_ok_match": "After renaming, this GIF will match the title “{name}” EXACTLY.", "rename_weak": "After renaming, this GIF will not match this game.",
         "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
+        "cleanup_btn": "Clean up names…", "cleanup_title": "GIF name cleanup", "cleanup_wait": "Analysing the library (all systems)…",
+        "cleanup_intro": "GIFs on the SD card linked to a game whose name is approximate or would play for several games (false positives). Safe names are left alone. Click a row to tick/untick it; renaming updates playlists, the master cache and exclusions.",
+        "cleanup_c_sel": "", "cleanup_c_kind": "Issue", "cleanup_c_folder": "Folder", "cleanup_c_old": "Current name", "cleanup_c_new": "New name", "cleanup_c_title": "Game",
+        "cleanup_k_approx": "Approximate", "cleanup_k_multi": "False positives", "cleanup_k_manual": "By hand", "cleanup_nonew": "(no safe name — see: {others})",
+        "cleanup_stats": "{n} GIF(s) to review, {ok} with a proposed name, {sel} ticked.", "cleanup_none": "Nothing to clean: no GIF linked to a game has an approximate or ambiguous name.",
+        "cleanup_confirm": "Rename {n} GIF(s)?\nPlaylists, the master cache and exclusions that mention them will be updated (a log is written in custom/).",
+        "cleanup_done": "{n} GIF(s) renamed. Log: {log}", "cleanup_failed": "{n} failure(s), e.g. {first}",
+        "cleanup_all": "Tick all", "cleanup_nothing": "Untick all", "cleanup_apply": "Rename selection",
         "suggest_none": "No safe name found: this game's title contains another game's title, so any name matching it will match the other one too. Type a name by hand.",
         "coll_excluded": "This GIF name is EXCLUDED for this game (exclusions file): it would not be played.",
         "coll_warn": "Warning, this name also matches {n} other game(s) (false positives):\n{list}", "coll_more": "\n  … and {n} more",
@@ -70,6 +86,14 @@ T = {
         "rename": "Renombrar este GIF…", "import": "Importar un GIF para este juego…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
         "rename_ok_match": "Tras renombrar, este GIF coincidirá EXACTAMENTE con el título «{name}».", "rename_weak": "Tras renombrar, este GIF no coincidirá con este juego.",
         "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
+        "cleanup_btn": "Limpiar nombres…", "cleanup_title": "Limpieza de nombres de GIF", "cleanup_wait": "Analizando la biblioteca (todos los sistemas)…",
+        "cleanup_intro": "GIF de la tarjeta SD vinculados a un juego cuyo nombre es aproximado o se reproduciría para varios juegos (falsos positivos). Los nombres seguros no se tocan. Haga clic en una fila para marcarla/desmarcarla; el cambio actualiza listas, caché maestra y exclusiones.",
+        "cleanup_c_sel": "", "cleanup_c_kind": "Problema", "cleanup_c_folder": "Carpeta", "cleanup_c_old": "Nombre actual", "cleanup_c_new": "Nombre nuevo", "cleanup_c_title": "Juego",
+        "cleanup_k_approx": "Aproximado", "cleanup_k_multi": "Falsos positivos", "cleanup_k_manual": "A mano", "cleanup_nonew": "(sin nombre seguro — ver: {others})",
+        "cleanup_stats": "{n} GIF por revisar, {ok} con nombre propuesto, {sel} marcado(s).", "cleanup_none": "Nada que limpiar: ningún GIF vinculado a un juego tiene nombre aproximado o ambiguo.",
+        "cleanup_confirm": "¿Renombrar {n} GIF?\nSe actualizarán listas, caché maestra y exclusiones que los citan (se escribe un registro en custom/).",
+        "cleanup_done": "{n} GIF renombrado(s). Registro: {log}", "cleanup_failed": "{n} fallo(s), p. ej. {first}",
+        "cleanup_all": "Marcar todo", "cleanup_nothing": "Desmarcar todo", "cleanup_apply": "Renombrar la selección",
         "suggest_none": "No hay un nombre seguro: el título de este juego contiene el de otro juego, cualquier nombre que le corresponda coincidirá también con el otro. Escriba un nombre a mano.",
         "coll_excluded": "Este nombre de GIF está EXCLUIDO para este juego (archivo de exclusiones): no se reproduciría.",
         "coll_warn": "Atención, este nombre también coincide con {n} juego(s) más (falsos positivos):\n{list}", "coll_more": "\n  … y {n} más",
@@ -247,7 +271,8 @@ class GameGifsWindow:
         self.excl_gif_btn.pack(side="left", padx=(0, 8))
         self.excl_all_btn = self._btn(btns2, "excl_btn_all", self._exclude_all)
         self.excl_all_btn.pack(side="left", padx=(0, 8))
-        self._btn(btns2, "excl_btn_list", self._open_exclusions).pack(side="left")
+        self._btn(btns2, "excl_btn_list", self._open_exclusions).pack(side="left", padx=(0, 8))
+        self._btn(btns2, "cleanup_btn", self._cleanup).pack(side="left")
         self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=620)
         self.msg.pack(fill="x")
         self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
@@ -534,6 +559,90 @@ class GameGifsWindow:
             self._after_change(self.t("renamed", old=gif["name"], new=Path(res["new_sd"]).name, pl=res["playlists"], ma=res["master"]))
 
         ent.focus_set()
+        dlg.grab_set()
+
+    # ------------------------------------------------------------------ nettoyage complet des noms
+    def _cleanup(self):
+        if not self.sd_root:
+            messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
+            return
+        dlg = tk.Toplevel(self.win)
+        dlg.configure(bg=self.bg)
+        dlg.title(self.t("cleanup_title"))
+        dlg.transient(self.win)
+        dlg.geometry("980x520")
+        top = tk.Label(dlg, text=self.t("cleanup_intro"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=940)
+        top.pack(fill="x", padx=12, pady=(10, 4))
+        cols = ("sel", "kind", "folder", "old", "new", "title")
+        tv = ttk.Treeview(dlg, columns=cols, show="headings", selectmode="browse")
+        for c, w, k in (("sel", 40, "cleanup_c_sel"), ("kind", 110, "cleanup_c_kind"), ("folder", 110, "cleanup_c_folder"), ("old", 230, "cleanup_c_old"), ("new", 230, "cleanup_c_new"), ("title", 220, "cleanup_c_title")):
+            tv.heading(c, text=self.t(k))
+            tv.column(c, width=w, anchor="w", stretch=(c in ("old", "new", "title")))
+        sb = ttk.Scrollbar(dlg, orient="vertical", command=tv.yview)
+        tv.configure(yscrollcommand=sb.set)
+        tv.pack(side="top", fill="both", expand=True, padx=(12, 0), pady=4)
+        status = tk.Label(dlg, text=self.t("cleanup_wait"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=940)
+        status.pack(fill="x", padx=12)
+        row = tk.Frame(dlg, bg=self.bg)
+        row.pack(fill="x", padx=12, pady=8)
+        plan, checked = [], {}
+        kinds = {"approx": self.t("cleanup_k_approx"), "multi": self.t("cleanup_k_multi"), "manual": self.t("cleanup_k_manual")}
+
+        def paint():
+            tv.delete(*tv.get_children())
+            for i, r in enumerate(plan):
+                tv.insert("", "end", iid=str(i), values=("☑" if checked.get(i) else ("☐" if r["new"] else "—"), kinds[r["kind"]], r["folder"], r["name"],
+                                                          r["new"] or self.t("cleanup_nonew", others=", ".join(r["others"])), r["title"] or ", ".join(r["others"])))
+            n = sum(1 for v in checked.values() if v)
+            status.configure(text=self.t("cleanup_stats", n=len(plan), ok=sum(1 for r in plan if r["new"]), sel=n) if plan else self.t("cleanup_none"))
+            apply_btn.configure(state="normal" if n else "disabled")
+
+        def toggle(ev):
+            iid = tv.identify_row(ev.y)
+            if iid and plan[int(iid)]["new"]:
+                checked[int(iid)] = not checked.get(int(iid))
+                paint()
+
+        def all_set(v):
+            for i, r in enumerate(plan):
+                checked[i] = bool(v and r["new"])
+            paint()
+
+        def apply():
+            rows = [plan[i] for i, v in checked.items() if v]
+            if not rows or not messagebox.askyesno(self.t("cleanup_title"), self.t("cleanup_confirm", n=len(rows)), icon="warning", default="no", parent=dlg):
+                return
+            res = gg.apply_cleanup(self.sd_root, rows)
+            dlg.destroy()
+            msg = self.t("cleanup_done", n=res["done"], log=res["log"] or "—")
+            if res["failed"]:
+                msg += "\n" + self.t("cleanup_failed", n=len(res["failed"]), first=f'{res["failed"][0][0]["name"]} : {res["failed"][0][1]}')
+            self._after_change(msg)
+
+        tv.bind("<Button-1>", toggle)
+        self._btn(row, "cleanup_all", lambda: all_set(True)).pack(side="left")
+        self._btn(row, "cleanup_nothing", lambda: all_set(False)).pack(side="left", padx=6)
+        apply_btn = self._btn(row, "cleanup_apply", apply)
+        apply_btn.pack(side="right")
+        apply_btn.configure(state="disabled")
+        self._btn(row, "close", dlg.destroy).pack(side="right", padx=6)
+
+        def work():
+            return gg.cleanup_plan(gg.list_gif_files(self.sd_root), self._get_titles(), gg.read_exclusions_text(self.sd_root))
+
+        def done(res, err):
+            if not dlg.winfo_exists():
+                return
+            if err is not None:
+                status.configure(text=self.t("err", why=str(err)), fg="#C62828")
+                return
+            plan[:] = res
+            checked.clear()
+            checked.update({i: bool(r["new"]) for i, r in enumerate(plan)})
+            paint()
+
+        self._get_titles()          # indexe les titres avant le thread (acces a self.snap)
+        self._bg(work, done)
         dlg.grab_set()
 
     # ------------------------------------------------------------------ controle des faux positifs (autres jeux)

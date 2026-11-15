@@ -265,6 +265,21 @@ _PREFIX_RE = re.compile(r"^[A-Za-z0-9]{1,8}_")
 _TAIL_NUM_RE = re.compile(r"\s*\d{1,3}$")
 
 
+def confident_deep(title: str, gif_name: str) -> bool:
+    """Comme confident(), mais accepte PLUSIEURS prefixes (ARCADE_NEOGEO_PuzzleBobble01 pour « Puzzle Bobble ») : le titre normalise est egal au nom une fois retires des mots de tete
+    (jusqu'a 3) et le numero final."""
+    if confident(title, gif_name):
+        return True
+    t = gm.norm(title)
+    base = gif_name[:-4] if gif_name.lower().endswith(".gif") else gif_name
+    base = base.replace("\\", "/").rsplit("/", 1)[-1]
+    for _ in range(3):                         # prefixes « XXX_ » seulement (pas les mots collés : WormsArmageddon n'est pas Armageddon)
+        base = _PREFIX_RE.sub("", base, count=1)
+        if gm.norm(base) == t or gm.norm(_TAIL_NUM_RE.sub("", base)) == t:
+            return True
+    return False
+
+
 def confident(title: str, gif_name: str) -> bool:
     """Correspondance SURE, pour l'AFFICHAGE seulement (la regle du DMD, elle, est dans gifmatch.py et ne change pas) : le nom du GIF est identique au titre, ou l'est une fois retires
     un prefixe « SYSTEME_ » (ARCADE_AfterBurner, MD_Sonic2) et un numero final (AfterBurner02). Sinon la detection est APPROXIMATIVE (ex. Pang.gif pour « Super Pang »)."""
@@ -289,6 +304,10 @@ def clean_title_filename(title: str) -> str:
     s = unicodedata.normalize("NFKD", title or "")
     s = "".join(c for c in s if not unicodedata.combining(c))
     s = s.replace("’", "'").replace("–", "-").replace("—", "-")
+    s0 = s
+    s = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", s)         # etiquettes (USA), [!]... : ignorees par la regle, inutiles dans un nom
+    if len(gm.norm(s)) < 3:
+        s = s0
     s = _BAD_NAME.sub(" ", s)
     s = "".join(c for c in s if 32 <= ord(c) < 127)
     s = re.sub(r"\s+", " ", s).strip(" .")
@@ -363,7 +382,7 @@ def check_name(new_name: str, title: str, titles: dict = None, excl_text: str = 
     return {"rank": rank, "excluded": excluded, "collateral": coll, "collateral_n": n}
 
 
-def suggest_name(title: str, titles: dict = None, excl_text: str = "", system: str = "", folder_dir=None) -> str:
+def suggest_name(title: str, titles: dict = None, excl_text: str = "", system: str = "", folder_dir=None, taken=None) -> str:
     """Nom de GIF propose pour ce jeu SANS faux positif : le premier candidat (titre, titre + numero, prefixe SYSTEME_) qui correspond au jeu, n'est pas exclu et ne correspond
     a aucun autre titre de `titles`. Un nom deja pris dans `folder_dir` recoit un numero. '' si aucun candidat n'est sur (ex. le titre contient le titre d'un autre jeu)."""
     stem = clean_title_filename(title)
@@ -373,9 +392,12 @@ def suggest_name(title: str, titles: dict = None, excl_text: str = "", system: s
     cands = [stem] + [f"{stem} {n:02d}" for n in range(1, 6)]
     if sysp:
         cands += [f"{sysp}_{stem}"] + [f"{sysp}_{stem} {n:02d}" for n in range(1, 6)]
+    used = {n.lower() for n in (taken or ())}
+    if folder_dir and Path(folder_dir).is_dir():
+        used |= {p.name.lower() for p in Path(folder_dir).iterdir()}
     for c in cands:
-        name = unique_name(folder_dir, c) if folder_dir else c + ".gif"
-        if check_new_name(name):
+        name = c + ".gif"
+        if name.lower() in used or check_new_name(name):
             continue
         r = check_name(name, title, titles, excl_text, limit=0)
         if r["rank"] and not r["excluded"] and not r["collateral_n"]:
@@ -442,7 +464,105 @@ def rename_gif(sd_root, sd_path: str, new_name: str, title: str = "") -> dict:
         for p in pdir.glob("*.txt"):
             pl += 1 if _replace_lines(p, mapping) else 0
     master = _replace_lines(pdir / MASTER_NAME, mapping) if (pdir / MASTER_NAME).is_file() else 0
+    _rename_in_exclusions(sd_root, old_name, new_name)
     return {"ok": True, "error": "", "new_sd": new_sd, "playlists": pl, "master": master}
+
+
+def _rename_in_exclusions(sd_root, old_name: str, new_name: str) -> int:
+    """Les regles d'exclusion citent le GIF par son nom de fichier : elles suivent un renommage (« titre;ancien » -> « titre;nouveau »). Retourne le nombre de lignes changees."""
+    text = read_exclusions_text(sd_root)
+    if not text:
+        return 0
+    base = lambda s: s.replace("\\", "/").rsplit("/", 1)[-1].lower().removesuffix(".gif")
+    n, out = 0, []
+    for ln in text.split("\n"):
+        s = ln.strip()
+        if s and not s.startswith("#") and ";" in s:
+            left, right = (x.strip() for x in s.split(";", 1))
+            if right != "*" and base(right) == base(old_name):
+                ln = f"{left};{new_name}"
+                n += 1
+        out.append(ln)
+    if n:
+        write_exclusions_text(sd_root, "\n".join(out))
+    return n
+
+
+def apply_cleanup(sd_root, rows: list) -> dict:
+    """Applique les lignes choisies du plan (rename_gif : playlists, cache maitre et exclusions mis a jour) et ecrit le journal « ancien -> nouveau » dans
+    <SD>/custom/game_gifs_cleanup_<date>.log (jamais dans /playlists : les .txt de ce dossier sont des playlists). Retourne {"done", "failed": [(row, raison)], "log"}."""
+    import datetime
+    done, failed, lines = 0, [], []
+    for r in rows:
+        if not r.get("new"):
+            continue
+        res = rename_gif(sd_root, r["sd"], r["new"], title=r["title"])
+        if res["ok"]:
+            done += 1
+            lines.append(f'{r["sd"]} -> {res["new_sd"]}  ({r["title"]})')
+        else:
+            failed.append((r, res["error"]))
+    log = ""
+    if lines:
+        d = Path(sd_root) / "custom"
+        d.mkdir(parents=True, exist_ok=True)
+        log = str(d / f"game_gifs_cleanup_{datetime.datetime.now():%Y%m%d_%H%M%S}.log")
+        Path(log).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"done": done, "failed": failed, "log": log}
+
+
+def cleanup_plan(gifs: list, titles: dict, excl_text: str = "") -> list:
+    """Nettoyage des noms de GIFs lies a un jeu de la bibliotheque (`titles` = all_titles(snapshot), tous systemes). Ne touche QUE les GIFs probleme :
+      - « approx » : un seul jeu, mais correspondance approximative (nom different du titre) -> renomme d'apres le titre ;
+      - « multi »  : le GIF serait joue pour plusieurs jeux (faux positifs) -> renomme d'apres son jeu proprietaire (nom identique, sinon meilleur rang) ;
+      - « manual » : plusieurs jeux sans proprietaire evident, ou aucun nom sur possible -> a traiter a la main.
+    Les GIFs a correspondance sure (nom identique au titre, au prefixe SYSTEME_ et au numero final pres) et ceux qui ne servent a aucun jeu ne sont pas touches.
+    Retourne [{"sd","folder","name","new","title","system","kind","others":[titres]}] (new == "" pour « manual »)."""
+    items = list(titles.values())
+    games = [{"name": d, "system": s} for d, s in items]
+    det = detect(games, gifs, excl_text)
+    owners = defaultdict(list)
+    for i, (rank, gl) in det.items():
+        for g in gl:
+            owners[g["sd"]].append((i, rank))
+    taken = defaultdict(set)
+    for g in gifs:
+        taken[g["folder"]].add(g["name"].lower())
+    plan = []
+    for g in gifs:
+        own = owners.get(g["sd"])
+        if not own:
+            continue
+        if len(own) == 1:
+            kind, o = "approx", own[0][0]
+            if confident_deep(games[o]["name"], g["name"]):
+                continue
+        else:
+            kind = "multi"
+            conf = [i for i, _r in own if confident_deep(games[i]["name"], g["name"])]
+            if len(conf) == 1:
+                o = conf[0]
+            else:
+                best = max(r for _i, r in own)
+                top = [i for i, r in own if r == best]
+                o = top[0] if len(top) == 1 else None
+        row = {"sd": g["sd"], "folder": g["folder"], "name": g["name"], "new": "", "kind": kind, "title": "", "system": "",
+               "others": sorted({games[i]["name"] for i, _r in own if i != o})[:6]}
+        if o is not None and not confident_deep(games[o]["name"], g["name"]) and dict(own).get(o, 0) < 2:
+            o = None            # nom du GIF PLUS precis que le titre (rang 1) : il appartient sans doute a un autre jeu absent de la liste -> a la main (ex. exclusion)
+        if o is None:
+            row["kind"] = "manual"
+            row["others"] = sorted({games[i]["name"] for i, _r in own})[:6]
+        else:
+            row["title"], row["system"] = games[o]["name"], games[o]["system"]
+            new = suggest_name(row["title"], titles, excl_text, row["system"], None, taken[g["folder"]])
+            if new and new.lower() != g["name"].lower():
+                row["new"] = new
+                taken[g["folder"]].add(new.lower())
+            else:
+                row["kind"] = "manual"
+        plan.append(row)
+    return plan
 
 
 def import_gif(sd_root, src_file, folder: str, title: str, name: str = "") -> dict:

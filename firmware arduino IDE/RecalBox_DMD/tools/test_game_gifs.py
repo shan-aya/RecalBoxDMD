@@ -80,9 +80,9 @@ def test_rename_and_import():
         src = sd / "src.gif"
         src.write_bytes(GIF_BYTES)
         ri = gg.import_gif(sd, src, "Arcade", "Pokémon Rouge (USA)")
-        check(ri["ok"] and ri["new_sd"] == "/gifs/Arcade/Pokemon Rouge (USA).gif", f"import : {ri}")
+        check(ri["ok"] and ri["new_sd"] == "/gifs/Arcade/Pokemon Rouge.gif", f"import : {ri}")
         ri2 = gg.import_gif(sd, src, "Arcade", "Pokémon Rouge (USA)")
-        check(ri2["ok"] and ri2["new_sd"] == "/gifs/Arcade/Pokemon Rouge (USA) 2.gif", f"import sans ecraser : {ri2}")
+        check(ri2["ok"] and ri2["new_sd"] == "/gifs/Arcade/Pokemon Rouge 2.gif", f"import sans ecraser : {ri2}")
         check(not gg.import_gif(sd, src, "_boot", "Titre long")["ok"], "import refuse _boot")
         check(not gg.import_gif(sd, src, "Arcade", "ab")["ok"], "import refuse un titre trop court")
         check(gg.detect([{"name": "Pokemon Rouge"}], gg.list_gif_files(sd)).get(0, (0,))[0] >= 1, "le GIF importe est detecte")
@@ -208,6 +208,32 @@ def test_suggest_name():
 
 
 test_suggest_name()
+
+def test_cleanup():
+    import tempfile, pathlib, shutil
+    d = pathlib.Path(tempfile.mkdtemp())
+    try:
+        (d / "gifs" / "Arcade").mkdir(parents=True)
+        (d / "playlists").mkdir()
+        for n in ["Pang.gif", "ARCADE_NEOGEO_PuzzleBobble01.gif", "Zelda.gif", "PC_WormsArmageddon01.gif", "Orphelin.gif"]:
+            (d / "gifs" / "Arcade" / n).write_bytes(b"GIF89a")
+        (d / "playlists" / "p.txt").write_text("/gifs/Arcade/Pang.gif\n")
+        (d / "playlists" / "game_gifs_exclude.txt").write_text("Super Pang;Pang.gif\n")
+        snap = {"systems": {"x": {"games": [{"r": "c", "n": "Pang"}, {"r": "d", "n": "Super Pang"}, {"r": "p", "n": "Puzzle Bobble"}, {"r": "e", "n": "The Legend of Zelda"}, {"r": "f", "n": "Armageddon"}]}}}
+        plan = gg.cleanup_plan(gg.list_gif_files(d), gg.all_titles(snap))
+        got = {r["name"]: (r["kind"], r["new"]) for r in plan}
+        assert got == {"Pang.gif": ("multi", "Pang 01.gif"), "Zelda.gif": ("approx", "The Legend of Zelda.gif"), "PC_WormsArmageddon01.gif": ("manual", "")}, got
+        res = gg.apply_cleanup(d, plan)
+        assert res["done"] == 2 and not res["failed"] and res["log"], res
+        assert (d / "gifs" / "Arcade" / "Pang 01.gif").is_file() and not (d / "gifs" / "Arcade" / "Pang.gif").exists()
+        assert (d / "playlists" / "p.txt").read_text().strip() == "/gifs/Arcade/Pang 01.gif"
+        assert "Super Pang;Pang 01.gif" in (d / "playlists" / "game_gifs_exclude.txt").read_text()   # l'exclusion suit le renommage
+        print("cleanup OK")
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+test_cleanup()
 
 if __name__ == "__main__":
     test_detect_equivalence()
