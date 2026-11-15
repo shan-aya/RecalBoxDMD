@@ -186,6 +186,18 @@ def test_performance():
     check(dt < 60, f"detection trop lente : {dt:.1f} s")
 
 
+def test_check_name():
+    snap = {"systems": {"fbneo": {"games": [{"r": "a.zip", "n": "Alien Storm"}, {"r": "b.zip", "n": "Storm"}]}, "snes": {"games": [{"r": "c.sfc", "n": "Alien Storm II"}]}}}
+    t = gg.all_titles(snap)
+    r = gg.check_name("Storm.gif", "Alien Storm", t)
+    assert r["rank"] == 2 and {c[0] for c in r["collateral"]} == {"Storm", "Alien Storm II"}, r
+    assert gg.check_name("Zelda.gif", "Alien Storm", t)["rank"] == 0
+    assert gg.check_name("AlienStorm.gif", "Alien Storm", t, "alien storm;alienstorm.gif")["excluded"]
+    print("check_name OK")
+
+
+test_check_name()
+
 if __name__ == "__main__":
     test_detect_equivalence()
     test_rename_and_import()

@@ -28,6 +28,9 @@ T = {
         "rename": "Renommer ce GIF…", "import": "Importer un GIF pour ce jeu…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
         "rename_ok_match": "Après renommage, ce GIF correspondra EXACTEMENT au titre « {name} ».", "rename_weak": "Après renommage, ce GIF ne correspondra pas à ce jeu.",
         "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
+        "coll_excluded": "Ce nom de GIF est EXCLU pour ce jeu (fichier d'exclusions) : il ne serait pas joué.",
+        "coll_warn": "Attention, ce nom correspond aussi à {n} autre(s) jeu(x) (faux positifs) :\n{list}", "coll_more": "\n  … et {n} autre(s)",
+        "coll_keep": "Conserver quand même ce nom ? (« Non » pour le modifier : ajoutez par exemple le sous-titre ou le numéro du jeu)",
         "err": "Impossible : {why}", "import_title": "Importer un GIF", "import_dest": "Dossier de destination dans /gifs :", "import_name": "Nom du fichier :", "import_pick": "Choisir le GIF…",
         "import_done": "Importé : {sd}", "pick_gif": "GIF à importer", "rank_lbl": "détection", "preview_none": "(aucun aperçu)", "frames": "{n} image(s)", "sd_gifs0": "Aucun GIF trouvé dans « gifs » de cette carte.",
         "excl_btn_gif": "Exclure ce GIF pour ce jeu", "excl_btn_all": "Aucun GIF pour ce jeu", "excl_btn_list": "Exclusions…", "excl_title": "Exclusions de GIFs", "excl_col_title": "Jeu (titre)", "excl_col_gif": "GIF exclu",
@@ -45,6 +48,9 @@ T = {
         "rename": "Rename this GIF…", "import": "Import a GIF for this game…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
         "rename_ok_match": "After renaming, this GIF will match the title “{name}” EXACTLY.", "rename_weak": "After renaming, this GIF will not match this game.",
         "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
+        "coll_excluded": "This GIF name is EXCLUDED for this game (exclusions file): it would not be played.",
+        "coll_warn": "Warning, this name also matches {n} other game(s) (false positives):\n{list}", "coll_more": "\n  … and {n} more",
+        "coll_keep": "Keep this name anyway? (“No” to change it: e.g. add the game's subtitle or number)",
         "err": "Not possible: {why}", "import_title": "Import a GIF", "import_dest": "Destination folder in /gifs:", "import_name": "File name:", "import_pick": "Choose the GIF…",
         "import_done": "Imported: {sd}", "pick_gif": "GIF to import", "rank_lbl": "match", "preview_none": "(no preview)", "frames": "{n} frame(s)", "sd_gifs0": "No GIF found in this card's “gifs” folder.",
         "excl_btn_gif": "Exclude this GIF for this game", "excl_btn_all": "No GIF for this game", "excl_btn_list": "Exclusions…", "excl_title": "GIF exclusions", "excl_col_title": "Game (title)", "excl_col_gif": "Excluded GIF",
@@ -62,6 +68,9 @@ T = {
         "rename": "Renombrar este GIF…", "import": "Importar un GIF para este juego…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
         "rename_ok_match": "Tras renombrar, este GIF coincidirá EXACTAMENTE con el título «{name}».", "rename_weak": "Tras renombrar, este GIF no coincidirá con este juego.",
         "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
+        "coll_excluded": "Este nombre de GIF está EXCLUIDO para este juego (archivo de exclusiones): no se reproduciría.",
+        "coll_warn": "Atención, este nombre también coincide con {n} juego(s) más (falsos positivos):\n{list}", "coll_more": "\n  … y {n} más",
+        "coll_keep": "¿Conservar este nombre de todos modos? («No» para modificarlo: p. ej. añada el subtítulo o el número del juego)",
         "err": "No es posible: {why}", "import_title": "Importar un GIF", "import_dest": "Carpeta de destino en /gifs:", "import_name": "Nombre del archivo:", "import_pick": "Elegir el GIF…",
         "import_done": "Importado: {sd}", "pick_gif": "GIF a importar", "rank_lbl": "detección", "preview_none": "(sin vista previa)", "frames": "{n} imagen(es)", "sd_gifs0": "Ningún GIF en la carpeta «gifs» de esta tarjeta.",
         "excl_btn_gif": "Excluir este GIF para este juego", "excl_btn_all": "Ningún GIF para este juego", "excl_btn_list": "Exclusiones…", "excl_title": "Exclusiones de GIFs", "excl_col_title": "Juego (título)", "excl_col_gif": "GIF excluido",
@@ -510,9 +519,11 @@ class GameGifsWindow:
 
         def go():
             new = var.get().strip()
+            if not self._confirm_collateral(dlg, new, game["name"]):
+                return
             if not messagebox.askyesno(self.t("rename_title"), self.t("confirm_rename", old=gif["name"], new=new), parent=dlg):
                 return
-            res = gg.rename_gif(self.sd_root, gif["sd"], new)
+            res = gg.rename_gif(self.sd_root, gif["sd"], new, title=game["name"])
             if not res["ok"]:
                 messagebox.showerror(self.t("rename_title"), self.t("err", why=res["error"]), parent=dlg)
                 return
@@ -521,6 +532,28 @@ class GameGifsWindow:
 
         ent.focus_set()
         dlg.grab_set()
+
+    # ------------------------------------------------------------------ controle des faux positifs (autres jeux)
+    def _confirm_collateral(self, parent, file_name, title) -> bool:
+        """Un nom de GIF vaut pour TOUS les jeux de la bibliotheque : si ce nom correspond aussi a d'autres titres (tous systemes de l'instantane), on previent ;
+        la reponse par defaut est de revenir modifier le nom. True = continuer."""
+        if getattr(self, "_titles_snap", None) is not self.snap:
+            self._titles = gg.all_titles(self.snap)
+            self._titles_snap = self.snap
+        res = gg.check_name(file_name, title, self._titles, self.excl_text)
+        if res["rank"] == 0:
+            messagebox.showerror(self.t("title"), self.t("err", why=self.t("rename_weak")), parent=parent)
+            return False
+        msgs = []
+        if res["excluded"]:
+            msgs.append(self.t("coll_excluded"))
+        if res["collateral_n"]:
+            lst = "\n".join(f"  • {t} ({s})" for t, s, _r in res["collateral"])
+            more = res["collateral_n"] - len(res["collateral"])
+            msgs.append(self.t("coll_warn", n=res["collateral_n"], list=lst) + (self.t("coll_more", n=more) if more > 0 else ""))
+        if not msgs:
+            return True
+        return messagebox.askyesno(self.t("title"), "\n\n".join(msgs) + "\n\n" + self.t("coll_keep"), icon="warning", default="no", parent=parent)
 
     # ------------------------------------------------------------------ importer
     def _import(self):
@@ -551,12 +584,31 @@ class GameGifsWindow:
         tk.Label(dlg, text=self.t("import_name"), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12)
         nvar = tk.StringVar(value=gg.clean_title_filename(game["name"]) + ".gif")
         tk.Entry(dlg, textvariable=nvar, width=60).pack(fill="x", padx=12, pady=2)
+        title_n = gm.norm(game["name"])
+        info = tk.Label(dlg, text="", bg=self.bg, anchor="w", justify="left", wraplength=520)
+        info.pack(fill="x", padx=12, pady=4)
+
+        def refresh(*a):
+            nm = nvar.get().strip()
+            nm = nm if nm.lower().endswith(".gif") else nm + ".gif"
+            why = gg.check_new_name(nm)
+            if why:
+                info.configure(text=self.t("err", why=why), fg="#C62828")
+                return
+            ginfo = gm.gif_info(nm)
+            r = gm.rank(title_n, ginfo[0], ginfo[1]) if ginfo else 0
+            info.configure(text=self.t("rename_ok_match", name=game["name"]) if r == 3 else (self.t(f"rank{r}") if r else self.t("rename_weak")), fg=("#1B7F3B" if r == 3 else ("#B26A00" if r else "#C62828")))
+
+        nvar.trace_add("write", refresh)
+        refresh()
         row = tk.Frame(dlg, bg=self.bg)
         row.pack(fill="x", padx=12, pady=8)
 
         def go():
             name = nvar.get().strip()
             stem = name[:-4] if name.lower().endswith(".gif") else name
+            if not self._confirm_collateral(dlg, stem + ".gif", game["name"]):
+                return
             res = gg.import_gif(self.sd_root, src, dvar.get().strip(), game["name"], name=stem)
             if not res["ok"]:
                 messagebox.showerror(self.t("import_title"), self.t("err", why=res["error"]), parent=dlg)

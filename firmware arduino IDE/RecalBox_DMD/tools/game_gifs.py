@@ -319,6 +319,50 @@ def check_new_name(new_name: str) -> str:
     return ""
 
 
+# --------------------------------------------------------------------------- controle d'un nom (ajout / renommage)
+def all_titles(snap) -> dict:
+    """Titres de TOUS les systemes de l'instantane : {titre normalise: (titre affiche, systeme)}. Un GIF est cherche par le DMD pour n'importe quel jeu, pas seulement
+    pour ceux du systeme affiche : le controle des faux positifs doit porter sur toute la bibliotheque."""
+    out = {}
+    for system, ent in (snap or {}).get("systems", {}).items():
+        for g in ent.get("games", []):
+            if g.get("h"):
+                continue
+            name = str(g.get("n") or re.sub(r"\.[^.]*$", "", str(g.get("r", ""))))
+            tn = gm.norm(name)
+            if len(tn) >= 3 and tn not in out:
+                out[tn] = (name, system)
+    return out
+
+
+def check_name(new_name: str, title: str, titles: dict = None, excl_text: str = "", limit: int = 8) -> dict:
+    """Controle d'un nom de GIF (ajout ou renommage) pour le jeu `title` :
+    {"rank": rang obtenu pour CE jeu (0 = le DMD ne le jouera pas), "excluded": le nom est exclu pour ce jeu,
+     "collateral": [(titre, systeme, rang)] AUTRES jeux (titre normalise different) que ce nom ferait aussi correspondre (faux positifs), "collateral_n": leur nombre total}.
+    `titles` = all_titles(snapshot) ; absent = pas de controle des autres jeux."""
+    info = gm.gif_info(new_name)
+    tn = gm.norm(title)
+    rank = gm.rank(tn, info[0], info[1]) if (info and len(tn) >= 3) else 0
+    excluded = False
+    if excl_text and new_name:
+        everything, names = gm.parse_exclusions(excl_text, title)
+        excluded = everything or new_name.lower() in names
+    coll = []
+    n = 0
+    if info and titles:
+        key, wb = info
+        for t2, (disp, system) in titles.items():
+            if t2 == tn:
+                continue
+            r = gm.rank(t2, key, wb)
+            if r:
+                n += 1
+                if len(coll) < limit:
+                    coll.append((disp, system, r))
+        coll.sort(key=lambda c: (-c[2], c[0].lower()))
+    return {"rank": rank, "excluded": excluded, "collateral": coll, "collateral_n": n}
+
+
 # --------------------------------------------------------------------------- renommage / import
 def _replace_lines(path: Path, mapping: dict) -> int:
     """Remplace, ligne a ligne, les chemins de `mapping` dans un fichier texte (UTF-8, fins de ligne conservees). Retourne le nombre de lignes changees."""
@@ -343,7 +387,7 @@ def _replace_lines(path: Path, mapping: dict) -> int:
     return n
 
 
-def rename_gif(sd_root, sd_path: str, new_name: str) -> dict:
+def rename_gif(sd_root, sd_path: str, new_name: str, title: str = "") -> dict:
     """Renomme un GIF de la SD ET met a jour ce qui le reference : les playlists (/playlists/*.txt) et le cache maitre (cache_master_gifs.dat).
     Les .cache / .idx / .sig des playlists sont reconstruits par le firmware au demarrage (signature du .txt changee). Retourne {"ok", "error", "new_sd", "playlists", "master"}."""
     sd_root = Path(sd_root)
@@ -354,6 +398,8 @@ def rename_gif(sd_root, sd_path: str, new_name: str) -> dict:
     why = check_new_name(new_name)
     if why:
         return {"ok": False, "error": why}
+    if title and check_name(new_name, title)["rank"] == 0:
+        return {"ok": False, "error": "ce nom ne correspondrait pas au jeu : le DMD ne jouerait jamais ce GIF pour lui"}
     src = sd_root / GIFS_DIR / folder / old_name
     dst = sd_root / GIFS_DIR / folder / new_name
     if not src.is_file():
@@ -390,6 +436,8 @@ def import_gif(sd_root, src_file, folder: str, title: str, name: str = "") -> di
     stem = clean_title_filename(name or title)
     if len(gm.norm(stem)) < 3:
         return {"ok": False, "error": "titre trop court pour une detection fiable"}
+    if title and check_name(stem + ".gif", title)["rank"] == 0:
+        return {"ok": False, "error": "ce nom ne correspondrait pas au jeu : le DMD ne jouerait jamais ce GIF pour lui"}
     dest_dir = sd_root / GIFS_DIR / folder
     dest_dir.mkdir(parents=True, exist_ok=True)
     fname = unique_name(dest_dir, stem)
