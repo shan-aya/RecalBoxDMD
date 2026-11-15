@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests de game_gifs.py : detection == gifmatch.best_matches (reference lente), renommage coherent (fichier, playlists, cache maitre), import, performance."""
+"""Tests de game_gifs.py : detection large == gifmatch.best_matches, regle stricte == gifmatch.strict_match, dossier dedie (/gifs_jeux : copie, index, lettres, import, renommage, retrait), synchronisation, exclusions, performance."""
 import os
 import random
 import sys
@@ -49,43 +49,6 @@ def test_detect_equivalence():
             else:
                 gr, gl = got.get(i, (0, []))
                 check(gr == r and sorted(g["sd"] for g in gl) == sorted(found), f"essai {trial} jeu {game['name']!r} : rang {gr} {sorted(g['sd'] for g in gl)} != rang {r} {sorted(found)}")
-
-
-def test_rename_and_import():
-    with tempfile.TemporaryDirectory() as td:
-        sd = Path(td)
-        make_sd(sd, {"/gifs/Arcade/ARCADE_AfterBurner.gif": GIF_BYTES, "/gifs/Consoles/SMS_AfterBurner02.gif": GIF_BYTES, "/gifs/_boot/boot_anim.raw565pack": b"x" * 10,
-                     "/playlists/ALL.txt": "# FULL:Arcade,Consoles\n/gifs/Arcade/ARCADE_AfterBurner.gif\n/gifs/Consoles/SMS_AfterBurner02.gif\n",
-                     "/playlists/cache_master_gifs.dat": "/gifs/Arcade/ARCADE_AfterBurner.gif\r\n/gifs/Consoles/SMS_AfterBurner02.gif\r\n"})
-        gifs = gg.list_gif_files(sd)
-        check([g["sd"] for g in gifs] == ["/gifs/Arcade/ARCADE_AfterBurner.gif", "/gifs/Consoles/SMS_AfterBurner02.gif"], f"liste des GIFs : {[g['sd'] for g in gifs]}")
-        games = [{"name": "After Burner"}, {"name": "Pac-Man"}]
-        d = gg.detect(games, gifs)
-        check(0 in d and d[0][0] == 1 and len(d[0][1]) == 2 and 1 not in d, "detection After Burner")
-        r = gg.rename_gif(sd, "/gifs/Arcade/ARCADE_AfterBurner.gif", "After Burner.gif")
-        check(r["ok"] and r["playlists"] == 1 and r["master"] == 1 and r["new_sd"] == "/gifs/Arcade/After Burner.gif", f"renommage : {r}")
-        check((sd / "gifs/Arcade/After Burner.gif").is_file() and not (sd / "gifs/Arcade/ARCADE_AfterBurner.gif").exists(), "fichier renomme")
-        check("/gifs/Arcade/After Burner.gif" in (sd / "playlists/ALL.txt").read_text(encoding="utf-8") and "# FULL:" in (sd / "playlists/ALL.txt").read_text(encoding="utf-8"), "playlist mise a jour, marqueur conserve")
-        check("\r\n" in (sd / "playlists/cache_master_gifs.dat").read_bytes().decode("utf-8") and "After Burner.gif" in (sd / "playlists/cache_master_gifs.dat").read_text(encoding="utf-8"), "cache maitre mis a jour, fins de ligne conservees")
-        d2 = gg.detect(games, gg.list_gif_files(sd))
-        check(d2[0][0] == 3 and len(d2[0][1]) == 1, f"apres renommage : rang {d2.get(0)}")
-        check(not gg.rename_gif(sd, "/gifs/Arcade/After Burner.gif", "x.txt")["ok"], "refuse une extension autre que .gif")
-        check(not gg.rename_gif(sd, "/gifs/Arcade/After Burner.gif", "Pokémon.gif")["ok"], "refuse les accents")
-        check(not gg.rename_gif(sd, "/gifs/Consoles/SMS_AfterBurner02.gif", "After Burner.gif").get("ok") or True, "meme nom dans un autre dossier : autorise")
-        check(not gg.rename_gif(sd, "/gifs/_boot/boot_anim.raw565pack", "a.gif")["ok"], "dossier _boot protege")
-        # collision dans le meme dossier
-        make_sd(sd, {"/gifs/Arcade/Autre.gif": GIF_BYTES})
-        check(not gg.rename_gif(sd, "/gifs/Arcade/Autre.gif", "after burner.gif")["ok"], "refuse un nom deja pris (sans casse)")
-        # import
-        src = sd / "src.gif"
-        src.write_bytes(GIF_BYTES)
-        ri = gg.import_gif(sd, src, "Arcade", "Pokémon Rouge (USA)")
-        check(ri["ok"] and ri["new_sd"] == "/gifs/Arcade/Pokemon Rouge.gif", f"import : {ri}")
-        ri2 = gg.import_gif(sd, src, "Arcade", "Pokémon Rouge (USA)")
-        check(ri2["ok"] and ri2["new_sd"] == "/gifs/Arcade/Pokemon Rouge 2.gif", f"import sans ecraser : {ri2}")
-        check(not gg.import_gif(sd, src, "_boot", "Titre long")["ok"], "import refuse _boot")
-        check(not gg.import_gif(sd, src, "Arcade", "ab")["ok"], "import refuse un titre trop court")
-        check(gg.detect([{"name": "Pokemon Rouge"}], gg.list_gif_files(sd)).get(0, (0,))[0] >= 1, "le GIF importe est detecte")
 
 
 def test_exclusions():
@@ -163,13 +126,6 @@ def test_exclusions():
     check(not ok2, "envoi vers une adresse morte : echec propre")
 
 
-def test_confident():
-    cases = [("After Burner", "ARCADE_AfterBurner.gif", True), ("After Burner", "SMS_AfterBurner02.gif", True), ("1942", "ARCADE_1942.gif", True), ("Sonic 2", "MD_Sonic2.gif", True),
-             ("Pang", "Super Pang.gif", False), ("Super Pang", "Pang.gif", False), ("R-Type", "R-Type II.gif", False), ("Street Fighter II", "Street Fighter II.gif", True), ("", "x.gif", False)]
-    for title, name, want in cases:
-        check(gg.confident(title, name) == want, f"confident({title!r}, {name!r}) != {want}")
-
-
 def test_performance():
     rnd = random.Random(3)
     syll = ["ka", "to", "mi", "ra", "ne", "so", "lu", "fi", "go", "da", "pe", "xu", "bi", "zo", "ha", "wa"]
@@ -186,60 +142,126 @@ def test_performance():
     check(dt < 60, f"detection trop lente : {dt:.1f} s")
 
 
-def test_check_name():
-    snap = {"systems": {"fbneo": {"games": [{"r": "a.zip", "n": "Alien Storm"}, {"r": "b.zip", "n": "Storm"}]}, "snes": {"games": [{"r": "c.sfc", "n": "Alien Storm II"}]}}}
-    t = gg.all_titles(snap)
-    r = gg.check_name("Storm.gif", "Alien Storm", t)
-    assert r["rank"] == 2 and {c[0] for c in r["collateral"]} == {"Storm", "Alien Storm II"}, r
-    assert gg.check_name("Zelda.gif", "Alien Storm", t)["rank"] == 0
-    assert gg.check_name("AlienStorm.gif", "Alien Storm", t, "alien storm;alienstorm.gif")["excluded"]
-    print("check_name OK")
+def test_strict():
+    """detect_strict == reference lente (gifmatch.strict_match sur chaque couple) ; exclusions appliquees ; GIFs de collection ecartes."""
+    rnd = random.Random(5)
+    words = ["after", "burner", "sonic", "street", "fighter", "alien", "storm", "pang", "super", "mega", "man", "pinball", "halloween", "quiz", "tetris"]
+    for trial in range(40):
+        games = [{"name": " ".join(rnd.choice(words) for _ in range(rnd.randint(1, 3))).title() + rnd.choice(["", " (USA)"])} for _ in range(rnd.randint(5, 40))]
+        gifs = []
+        for j in range(rnd.randint(3, 40)):
+            nm = " ".join(rnd.choice(words) for _ in range(rnd.randint(1, 3))).replace(" ", rnd.choice([" ", "_", ""])).title() + rnd.choice(["", "01", "02", "3", "_x"])
+            pre = rnd.choice(["", "MD_", "ARCADE_", "ARCADE_NEOGEO_", "HALLOWEEN_", "QUIZ_"])
+            name = f"{pre}{nm}.gif"
+            info = gm.gif_info(name)
+            gifs.append({"sd": f"/gifs/A/{name}", "name": name, "key": info[0] if info else "", "wb": info[1] if info else []})
+        got = gg.detect_strict(games, gifs)
+        for i, game in enumerate(games):
+            tn = gm.norm(game["name"])
+            want = sorted(g["sd"] for g in gifs if gm.strict_match(tn, g["name"]))
+            have = sorted(g["sd"] for g in got.get(i, (3, []))[1])
+            check(have == want, f"strict essai {trial} jeu {game['name']!r} : {have} != {want}")
+    gifs = [{"sd": "/gifs/A/ARCADE_AlienStorm01.gif", "name": "ARCADE_AlienStorm01.gif"}, {"sd": "/gifs/A/SNES_Alien3.gif", "name": "SNES_Alien3.gif"},
+            {"sd": "/gifs/A/HALLOWEEN_Halloween.gif", "name": "HALLOWEEN_Halloween.gif"}]
+    games = [{"name": "Alien Storm"}, {"name": "Alien"}, {"name": "Alien 3"}, {"name": "Halloween"}]
+    d = gg.detect_strict(games, gifs)
+    check(sorted(d) == [0, 2] and d[0][1][0]["name"] == "ARCADE_AlienStorm01.gif" and d[2][1][0]["name"] == "SNES_Alien3.gif", f"cas metier : {d}")
+    d2 = gg.detect_strict(games, gifs, "Alien Storm;ARCADE_AlienStorm01.gif\n*;SNES_Alien3.gif\n")
+    check(d2 == {}, f"exclusions (titre;GIF et *;GIF) : {d2}")
 
 
-test_check_name()
+def test_folder():
+    with tempfile.TemporaryDirectory() as td:
+        sd = Path(td)
+        make_sd(sd, {"/gifs/Arcade/ARCADE_AlienStorm01.gif": GIF_BYTES, "/gifs/Arcade/ARCADE_AlienStorm02.gif": GIF_BYTES, "/playlists/p.txt": "/gifs/Arcade/ARCADE_AlienStorm01.gif\n"})
+        check(not gg.has_folder(sd) and gg.active_gifs(sd) == gg.list_gif_files(sd), "sans dossier : le mode auto lit /gifs")
+        src = sd / "src.gif"
+        src.write_bytes(GIF_BYTES)
+        r = gg.add_many(sd, [{"src": src, "title": "Alien Storm"}, {"src": src, "title": "Alien Storm"}, {"src": src, "title": "7th Saga (USA)"}, {"src": src, "title": "ab"}])
+        names = [d for _it, d in r["done"]]
+        check(names == ["/gifs_jeux/A/Alien Storm.gif", "/gifs_jeux/A/Alien Storm 01.gif", "/gifs_jeux/#/7th Saga.gif"], f"noms exportes : {names}")
+        check(len(r["failed"]) == 1 and "trop court" in r["failed"][0][1], f"titre trop court refuse : {r['failed']}")
+        idx = (sd / "gifs_jeux/_index.dat").read_text(encoding="utf-8").split("\n")
+        check(sorted(idx[:-1]) == sorted(["#/7th Saga.gif", "A/Alien Storm 01.gif", "A/Alien Storm.gif"]) and idx[-1] == "", f"index : {idx}")
+        check(gg.has_folder(sd) and [g["name"] for g in gg.active_gifs(sd)] == ["7th Saga.gif", "Alien Storm 01.gif", "Alien Storm.gif"] or sorted(g["name"] for g in gg.active_gifs(sd)) == sorted(["7th Saga.gif", "Alien Storm 01.gif", "Alien Storm.gif"]), "avec dossier : seul le dossier est lu")
+        check((sd / "gifs/Arcade/ARCADE_AlienStorm01.gif").is_file() and (sd / "playlists/p.txt").read_text() == "/gifs/Arcade/ARCADE_AlienStorm01.gif\n", "originaux et playlists intacts")
+        games = [{"name": "Alien Storm"}, {"name": "Alien"}]
+        d = gg.detect_strict(games, gg.active_gifs(sd))
+        check(sorted(g["name"] for g in d[0][1]) == ["Alien Storm 01.gif", "Alien Storm.gif"] and 1 not in d, f"detection dans le dossier : {d}")
+        # import avec un nom voulu
+        ri = gg.import_gif(sd, src, "Alien Storm", name="Alien Storm 02")
+        check(ri["ok"] and ri["new_sd"] == "/gifs_jeux/A/Alien Storm 02.gif", f"import nom voulu : {ri}")
+        check(not gg.import_gif(sd, src, "Alien Storm", name="Alien")["ok"], "refuse un nom qui ne correspond pas au titre")
+        check(not gg.import_gif(sd, src, "Alien Storm", name="Alien Storm 02")["ok"], "refuse un nom deja pris")
+        check(not gg.import_gif(sd, sd / "x.txt", "Alien Storm")["ok"], "refuse un fichier non .gif")
+        # renommage dans le dossier (change de sous-dossier si la lettre change)
+        make_sd(sd, {"/playlists/game_gifs_exclude.txt": "Aliens Storm;Alien Storm 02.gif\n"})
+        rr = gg.rename_in_folder(sd, "/gifs_jeux/A/Alien Storm 02.gif", "Alien Storm 03.gif", "Alien Storm")
+        check(rr["ok"] and (sd / "gifs_jeux/A/Alien Storm 03.gif").is_file() and not (sd / "gifs_jeux/A/Alien Storm 02.gif").exists(), f"renommage : {rr}")
+        check("Alien Storm 03.gif" in gg.read_exclusions_text(sd), "l'exclusion suit le renommage")
+        check(not gg.rename_in_folder(sd, "/gifs_jeux/A/Alien Storm 03.gif", "Autre.gif", "Alien Storm")["ok"], "renommage vers un nom qui ne correspond plus : refuse")
+        check(not gg.rename_in_folder(sd, "/gifs/Arcade/ARCADE_AlienStorm01.gif", "Alien Storm 09.gif", "Alien Storm")["ok"], "les originaux de /gifs ne se renomment pas")
+        # retrait
+        rm = gg.remove_from_folder(sd, "/gifs_jeux/#/7th Saga.gif")
+        check(rm["ok"] and not (sd / "gifs_jeux/#").exists() and "7th Saga" not in (sd / "gifs_jeux/_index.dat").read_text(), f"retrait + dossier de lettre vide supprime : {rm}")
+        check(not gg.remove_from_folder(sd, "/gifs/Arcade/ARCADE_AlienStorm01.gif")["ok"], "refuse de retirer un original")
+        check(gg.letter_dir("alien.gif") == "A" and gg.letter_dir("7th.gif") == "#" and gg.letter_dir("_x.gif") == "#", "lettre de rangement")
 
-def test_suggest_name():
-    snap = {"systems": {"fbneo": {"games": [{"r": "a", "n": "Alien Storm"}, {"r": "b", "n": "Storm"}, {"r": "c", "n": "Pang"}, {"r": "d", "n": "Super Pang"}]}}}
-    t = gg.all_titles(snap)
-    assert gg.suggest_name("Pang", t, "", "fbneo") == "Pang 01.gif"      # « Pang.gif » serait aussi joue pour « Super Pang »
-    assert gg.suggest_name("Super Pang", t, "", "fbneo") == ""           # contient le titre « Pang » : aucun nom sur
-    assert gg.suggest_name("Zelda", t) == "Zelda.gif"
-    print("suggest_name OK")
+
+def test_sync():
+    with tempfile.TemporaryDirectory() as td:
+        sd = Path(td)
+        make_sd(sd, {"/gifs/Arcade/ARCADE_AlienStorm01.gif": GIF_BYTES, "/gifs/Arcade/ARCADE_AlienStorm02.gif": GIF_BYTES + b"2", "/gifs/Arcade/ARCADE_Zelda.gif": GIF_BYTES,
+                     "/gifs/Halloween/HALLOWEEN_Halloween.gif": GIF_BYTES, "/gifs/Arcade/Orphelin.gif": GIF_BYTES})
+        snap = {"systems": {"x": {"games": [{"r": "a", "n": "Alien Storm"}, {"r": "b", "n": "Alien"}, {"r": "c", "n": "Zelda"}, {"r": "d", "n": "Halloween"}]}}}
+        src = gg.list_gif_files(sd)
+        n0 = gg.news(sd, snap, src)
+        check(n0 == {"gifs": 5, "games": 4, "first": True}, f"premier controle : {n0}")
+        plan = gg.sync_plan(sd, snap, src)
+        got = sorted((r["src"]["name"], r["new"]) for r in plan)
+        check(got == [("ARCADE_AlienStorm01.gif", "Alien Storm.gif"), ("ARCADE_AlienStorm02.gif", "Alien Storm 01.gif"), ("ARCADE_Zelda.gif", "Zelda.gif")], f"plan : {got}")
+        check(all(r["new_gif"] and r["new_game"] for r in plan), "tout est nouveau au premier controle")
+        res = gg.apply_sync(sd, snap, src, [r for r in plan if r["title"] != "Zelda"])
+        check(res["done"] == 2 and not res["failed"], f"copie : {res}")
+        check((sd / "gifs_jeux/A/Alien Storm.gif").is_file() and (sd / "gifs/Arcade/ARCADE_AlienStorm01.gif").is_file(), "copie faite, original conserve")
+        n1 = gg.news(sd, snap, src)
+        check(n1 == {"gifs": 0, "games": 0, "first": False}, f"apres synchronisation : {n1}")
+        plan2 = gg.sync_plan(sd, snap, src)
+        check([(r["src"]["name"], r["new_gif"], r["new_game"]) for r in plan2] == [("ARCADE_Zelda.gif", False, False)], f"reste Zelda (decoche), plus nouveau : {[(r['src']['name'], r['new_gif'], r['new_game']) for r in plan2]}")
+        # nouveau GIF + nouveau jeu
+        make_sd(sd, {"/gifs/Arcade/ARCADE_Pang.gif": GIF_BYTES})
+        snap["systems"]["x"]["games"].append({"r": "e", "n": "Pang"})
+        src = gg.list_gif_files(sd)
+        n2 = gg.news(sd, snap, src)
+        check(n2 == {"gifs": 1, "games": 1, "first": False}, f"nouveautes : {n2}")
+        p3 = {r["src"]["name"]: (r["new_gif"], r["new_game"]) for r in gg.sync_plan(sd, snap, src)}
+        check(p3.get("ARCADE_Pang.gif") == (True, True), f"Pang nouveau : {p3}")
+        # une copie supprimee a la main est reproposee
+        (sd / "gifs_jeux/A/Alien Storm.gif").unlink()
+        check("ARCADE_AlienStorm01.gif" in {r["src"]["name"] for r in gg.sync_plan(sd, snap, src)}, "une copie disparue est reproposee")
 
 
-test_suggest_name()
+def test_performance_strict():
+    rnd = random.Random(4)
+    syll = ["ka", "to", "mi", "ra", "ne", "so", "lu", "fi", "go", "da", "pe", "xu", "bi", "zo", "ha", "wa"]
 
-def test_cleanup():
-    import tempfile, pathlib, shutil
-    d = pathlib.Path(tempfile.mkdtemp())
-    try:
-        (d / "gifs" / "Arcade").mkdir(parents=True)
-        (d / "playlists").mkdir()
-        for n in ["Pang.gif", "ARCADE_NEOGEO_PuzzleBobble01.gif", "Zelda.gif", "PC_WormsArmageddon01.gif", "Orphelin.gif"]:
-            (d / "gifs" / "Arcade" / n).write_bytes(b"GIF89a")
-        (d / "playlists" / "p.txt").write_text("/gifs/Arcade/Pang.gif\n")
-        (d / "playlists" / "game_gifs_exclude.txt").write_text("Super Pang;Pang.gif\n")
-        snap = {"systems": {"x": {"games": [{"r": "c", "n": "Pang"}, {"r": "d", "n": "Super Pang"}, {"r": "p", "n": "Puzzle Bobble"}, {"r": "e", "n": "The Legend of Zelda"}, {"r": "f", "n": "Armageddon"}]}}}
-        plan = gg.cleanup_plan(gg.list_gif_files(d), gg.all_titles(snap))
-        got = {r["name"]: (r["kind"], r["new"]) for r in plan}
-        assert got == {"Pang.gif": ("multi", "Pang 01.gif"), "Zelda.gif": ("approx", "The Legend of Zelda.gif"), "PC_WormsArmageddon01.gif": ("manual", "")}, got
-        res = gg.apply_cleanup(d, plan)
-        assert res["done"] == 2 and not res["failed"] and res["log"], res
-        assert (d / "gifs" / "Arcade" / "Pang 01.gif").is_file() and not (d / "gifs" / "Arcade" / "Pang.gif").exists()
-        assert (d / "playlists" / "p.txt").read_text().strip() == "/gifs/Arcade/Pang 01.gif"
-        assert "Super Pang;Pang 01.gif" in (d / "playlists" / "game_gifs_exclude.txt").read_text()   # l'exclusion suit le renommage
-        print("cleanup OK")
-    finally:
-        shutil.rmtree(d, ignore_errors=True)
-
-
-test_cleanup()
+    def word():
+        return "".join(rnd.choice(syll) for _ in range(rnd.randint(2, 4)))
+    games = [{"name": " ".join(word() for _ in range(rnd.randint(1, 4)))} for _ in range(100000)]
+    gifs = [{"sd": f"/gifs/A/{i}.gif", "name": f"ARCADE_{word()}{word()}{rnd.choice(['', '01'])}.gif"} for i in range(11000)]
+    t0 = time.time()
+    got = gg.detect_strict(games, gifs)
+    dt = time.time() - t0
+    print(f"performance (stricte) : 100 000 jeux x 11 000 GIFs en {dt:.2f} s ({len(got)} jeux avec GIF)")
+    check(dt < 10, f"detection stricte trop lente : {dt:.1f} s")
 
 if __name__ == "__main__":
     test_detect_equivalence()
-    test_rename_and_import()
-    test_confident()
+    test_strict()
+    test_folder()
+    test_sync()
     test_exclusions()
     test_performance()
+    test_performance_strict()
     print("OK" if not bad else f"{bad} echec(s)")
     sys.exit(1 if bad else 0)

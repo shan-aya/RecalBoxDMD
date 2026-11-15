@@ -23,30 +23,26 @@ T = {
         "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
         "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_weak": "Détection approximative (à vérifier)",
         "col_title": "Jeu", "col_gifs": "GIFs", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_games": "Aucune liste de jeux sur cette carte SD (instantané du Mode 1 absent) : lancez le Mode 1 sur cette carte, puis revenez ici.", "src_snap": "Liste des jeux : dernier Mode 1 de cette carte ({date})", "src_sd": "Pas d'instantané du Mode 1 : liste = jeux ayant un visuel sur la SD (titres = noms de fichier)",
-        "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs sur la SD", "shown": " (affichés : {s})",
+        "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs dans /gifs", "shown": " (affichés : {s})",
         "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
         "sure": "correspondance sûre (nom identique au titre, au préfixe système et au numéro près)", "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
         "rename": "Renommer ce GIF…", "import": "Importer un GIF pour ce jeu…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
         "rename_ok_match": "Après renommage, ce GIF correspondra EXACTEMENT au titre « {name} ».", "rename_weak": "Après renommage, ce GIF ne correspondra pas à ce jeu.",
         "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
-        "cleanup_btn": "Nettoyer les noms…", "cleanup_title": "Nettoyage des noms de GIFs", "cleanup_wait": "Analyse de la bibliothèque (tous les systèmes)…",
-        "cleanup_intro": "GIFs de la carte SD liés à un jeu dont le nom est approximatif ou serait joué pour plusieurs jeux (faux positifs). Les noms sûrs ne sont pas touchés. Cliquez sur une ligne pour la cocher/décocher ; le renommage met à jour les playlists, le cache maître et les exclusions.",
-        "cleanup_c_sel": "", "cleanup_c_kind": "Problème", "cleanup_c_folder": "Dossier", "cleanup_c_old": "Nom actuel", "cleanup_c_new": "Nouveau nom", "cleanup_c_title": "Jeu",
-        "cleanup_k_approx": "Approximatif", "cleanup_k_multi": "Faux positifs", "cleanup_k_manual": "À la main", "cleanup_nonew": "(aucun nom sûr — voir : {others})",
-        "cleanup_stats": "{n} GIF(s) à revoir, {ok} avec un nom proposé, {sel} coché(s).", "cleanup_none": "Rien à nettoyer : aucun GIF lié à un jeu n'a de nom approximatif ou ambigu.",
-        "cleanup_confirm": "Renommer {n} GIF(s) ?\nLes playlists, le cache maître et les exclusions qui les citent seront mis à jour (un journal est écrit dans custom/).",
-        "cleanup_done": "{n} GIF(s) renommé(s). Journal : {log}", "cleanup_failed": "{n} échec(s), par ex. {first}",
-        "cleanup_all": "Tout cocher", "cleanup_nothing": "Tout décocher", "cleanup_apply": "Appliquer la sélection",
-        "cleanup_m_rename": "Renommer les GIFs d'origine", "cleanup_m_copy": "Copier sous le nouveau nom dans le dossier :", "cleanup_m_copy_short": "copie", "cleanup_m_rename_short": "renommage",
-        "cleanup_space": "Espace nécessaire : {need} Mo — libre sur la carte : {free} Mo. Les originaux sont conservés mais exclus de la lecture en partie (fichier d'exclusions).",
-        "cleanup_badfolder": "nom de dossier invalide (ASCII, sans \\ / : * ? \" < > |, pas _boot)",
-        "cleanup_confirm_copy": "Copier {n} GIF(s) sous leur nouveau nom dans /gifs/{folder} ?\nLes originaux ne sont pas modifiés ; ils sont exclus de la lecture en partie (« *;nom » dans les exclusions). Un journal permet d'annuler.",
-        "undo_btn": "Annuler un nettoyage…", "undo_title": "Annuler un nettoyage", "undo_intro": "Nettoyages enregistrés sur cette carte (journaux custom/game_gifs_cleanup_*.json). L'annulation remet les anciens noms (ou supprime les copies) et met à jour playlists, cache maître et exclusions.",
-        "undo_row": "{date} — {mode} — {n} GIF(s) — dossier : {folder}", "undo_none": "Aucun nettoyage à annuler sur cette carte.", "undo_confirm": "Annuler ce nettoyage ({n} GIF(s)) ?", "undo_done": "{n} GIF(s) restauré(s).", "undo_apply": "Annuler ce nettoyage",
-        "suggest_none": "Aucun nom sûr trouvé : le titre de ce jeu contient le titre d'un autre jeu, tout nom qui lui correspond correspondra aussi à l'autre. Saisissez un nom à la main.",
-        "coll_excluded": "Ce nom de GIF est EXCLU pour ce jeu (fichier d'exclusions) : il ne serait pas joué.",
-        "coll_warn": "Attention, ce nom correspond aussi à {n} autre(s) jeu(x) (faux positifs) :\n{list}", "coll_more": "\n  … et {n} autre(s)",
-        "coll_keep": "Conserver quand même ce nom ? (« Non » pour le modifier : ajoutez par exemple le sous-titre ou le numéro du jeu)",
+        "mode_folder": "Dossier dédié /gifs_jeux présent : le DMD ne lit QUE lui ({n} GIF(s)).", "mode_auto": "Pas de dossier /gifs_jeux : mode auto (correspondances strictes sur /gifs).",
+        "news": " — nouveautés : {gifs} GIF(s), {games} jeu(x)", "news_first": " — aucun contrôle encore : tout est à examiner",
+        "playing": "GIFs joués pour ce jeu :", "cands": "Candidats dans /gifs (nom approximatif, à vérifier) :", "cand_hint": "Aucun GIF sûr. Des candidats existent : sélectionnez-en un, vérifiez l'aperçu, puis copiez-le dans le dossier.",
+        "copy_btn": "Copier dans le dossier", "remove_btn": "Retirer du dossier", "copied": "Copié : {sd}", "removed": "Retiré du dossier : {sd}", "copy_fail": "Copie impossible : {why}",
+        "renamed2": "Renommé : {old} → {new}", "confirm_remove": "Retirer « {name} » du dossier ?\n(la copie seulement ; l'original de /gifs n'est pas touché)",
+        "name_ok": "Ce nom correspond au titre « {name} ».", "name_bad": "Ce nom ne correspond pas au titre : il doit être identique au titre, à un numéro 01, 02 près.",
+        "in_folder": "(dans le dossier)", "import_hint": "Le GIF est COPIÉ dans /gifs_jeux/<lettre>/ ; laissez le nom proposé (titre du jeu) ou saisissez-en un qui correspond au titre.",
+        "sync_btn": "Mettre à jour le dossier…", "sync_title": "Mettre à jour le dossier /gifs_jeux", "sync_wait": "Analyse de la bibliothèque (tous les systèmes)…",
+        "sync_intro": "GIFs de /gifs qui correspondent SÛREMENT à un jeu de la bibliothèque et ne sont pas encore dans le dossier. Cliquez sur une ligne pour la cocher/décocher. Les originaux ne sont pas touchés.",
+        "sync_c_sel": "", "sync_c_title": "Jeu", "sync_c_sys": "Système", "sync_c_old": "GIF d'origine", "sync_c_new": "Copie", "sync_c_flag": "Nouveau",
+        "sync_flag_gif": "GIF", "sync_flag_game": "jeu", "sync_stats": "{n} copie(s) proposée(s), {sel} cochée(s), {mb} Mo ({gifs} nouveau(x) GIF(s), {games} nouveau(x) jeu(x)).",
+        "sync_none": "Rien à copier : tous les GIFs qui correspondent sûrement à un jeu sont déjà dans le dossier.", "sync_space": "Espace libre sur la carte : {free} Mo.",
+        "sync_confirm": "Copier {n} GIF(s) dans /gifs_jeux ?\nLes originaux ne sont pas modifiés ; l'index du dossier sera réécrit.", "sync_done": "{n} GIF(s) copié(s) dans le dossier.",
+        "sync_failed": "{n} échec(s), par ex. {first}", "sync_all": "Tout cocher", "sync_nothing": "Tout décocher", "sync_apply": "Copier la sélection", "sync_seen": "Marquer comme vu", "sync_seen_done": "Nouveautés marquées comme vues.",
         "err": "Impossible : {why}", "import_title": "Importer un GIF", "import_dest": "Dossier de destination dans /gifs :", "import_name": "Nom du fichier :", "import_pick": "Choisir le GIF…",
         "import_done": "Importé : {sd}", "pick_gif": "GIF à importer", "rank_lbl": "détection", "preview_none": "(aucun aperçu)", "frames": "{n} image(s)", "sd_gifs0": "Aucun GIF trouvé dans « gifs » de cette carte.",
         "excl_btn_gif": "Exclure ce GIF pour ce jeu", "excl_btn_all": "Aucun GIF pour ce jeu", "excl_btn_list": "Exclusions…", "excl_title": "Exclusions de GIFs", "excl_col_title": "Jeu (titre)", "excl_col_gif": "GIF exclu",
@@ -64,24 +60,20 @@ T = {
         "rename": "Rename this GIF…", "import": "Import a GIF for this game…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
         "rename_ok_match": "After renaming, this GIF will match the title “{name}” EXACTLY.", "rename_weak": "After renaming, this GIF will not match this game.",
         "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
-        "cleanup_btn": "Clean up names…", "cleanup_title": "GIF name cleanup", "cleanup_wait": "Analysing the library (all systems)…",
-        "cleanup_intro": "GIFs on the SD card linked to a game whose name is approximate or would play for several games (false positives). Safe names are left alone. Click a row to tick/untick it; renaming updates playlists, the master cache and exclusions.",
-        "cleanup_c_sel": "", "cleanup_c_kind": "Issue", "cleanup_c_folder": "Folder", "cleanup_c_old": "Current name", "cleanup_c_new": "New name", "cleanup_c_title": "Game",
-        "cleanup_k_approx": "Approximate", "cleanup_k_multi": "False positives", "cleanup_k_manual": "By hand", "cleanup_nonew": "(no safe name — see: {others})",
-        "cleanup_stats": "{n} GIF(s) to review, {ok} with a proposed name, {sel} ticked.", "cleanup_none": "Nothing to clean: no GIF linked to a game has an approximate or ambiguous name.",
-        "cleanup_confirm": "Rename {n} GIF(s)?\nPlaylists, the master cache and exclusions that mention them will be updated (a log is written in custom/).",
-        "cleanup_done": "{n} GIF(s) renamed. Log: {log}", "cleanup_failed": "{n} failure(s), e.g. {first}",
-        "cleanup_all": "Tick all", "cleanup_nothing": "Untick all", "cleanup_apply": "Apply selection",
-        "cleanup_m_rename": "Rename the original GIFs", "cleanup_m_copy": "Copy under the new name into folder:", "cleanup_m_copy_short": "copy", "cleanup_m_rename_short": "rename",
-        "cleanup_space": "Space needed: {need} MB — free on the card: {free} MB. Originals are kept but excluded from in-game playback (exclusions file).",
-        "cleanup_badfolder": "invalid folder name (ASCII, no \\ / : * ? \" < > |, not _boot)",
-        "cleanup_confirm_copy": "Copy {n} GIF(s) under their new name into /gifs/{folder}?\nOriginals are not modified; they are excluded from in-game playback (“*;name” in exclusions). A log lets you undo.",
-        "undo_btn": "Undo a cleanup…", "undo_title": "Undo a cleanup", "undo_intro": "Cleanups recorded on this card (logs custom/game_gifs_cleanup_*.json). Undoing restores the old names (or deletes the copies) and updates playlists, master cache and exclusions.",
-        "undo_row": "{date} — {mode} — {n} GIF(s) — folder: {folder}", "undo_none": "No cleanup to undo on this card.", "undo_confirm": "Undo this cleanup ({n} GIF(s))?", "undo_done": "{n} GIF(s) restored.", "undo_apply": "Undo this cleanup",
-        "suggest_none": "No safe name found: this game's title contains another game's title, so any name matching it will match the other one too. Type a name by hand.",
-        "coll_excluded": "This GIF name is EXCLUDED for this game (exclusions file): it would not be played.",
-        "coll_warn": "Warning, this name also matches {n} other game(s) (false positives):\n{list}", "coll_more": "\n  … and {n} more",
-        "coll_keep": "Keep this name anyway? (“No” to change it: e.g. add the game's subtitle or number)",
+        "mode_folder": "Dedicated /gifs_jeux folder present: the DMD reads ONLY it ({n} GIF(s)).", "mode_auto": "No /gifs_jeux folder: auto mode (strict matches on /gifs).",
+        "news": " — new: {gifs} GIF(s), {games} game(s)", "news_first": " — nothing checked yet: everything is to review",
+        "playing": "GIFs played for this game:", "cands": "Candidates in /gifs (approximate name, to check):", "cand_hint": "No sure GIF. Candidates exist: pick one, check the preview, then copy it into the folder.",
+        "copy_btn": "Copy to the folder", "remove_btn": "Remove from the folder", "copied": "Copied: {sd}", "removed": "Removed from the folder: {sd}", "copy_fail": "Copy failed: {why}",
+        "renamed2": "Renamed: {old} → {new}", "confirm_remove": "Remove “{name}” from the folder?\n(the copy only; the original in /gifs is not touched)",
+        "name_ok": "This name matches the title “{name}”.", "name_bad": "This name does not match the title: it must be identical to the title, apart from a 01, 02 number.",
+        "in_folder": "(in the folder)", "import_hint": "The GIF is COPIED into /gifs_jeux/<letter>/; keep the proposed name (the game title) or type one that matches the title.",
+        "sync_btn": "Update the folder…", "sync_title": "Update the /gifs_jeux folder", "sync_wait": "Analysing the library (all systems)…",
+        "sync_intro": "GIFs in /gifs that SURELY match a game of the library and are not in the folder yet. Click a row to tick/untick it. Originals are not touched.",
+        "sync_c_sel": "", "sync_c_title": "Game", "sync_c_sys": "System", "sync_c_old": "Original GIF", "sync_c_new": "Copy", "sync_c_flag": "New",
+        "sync_flag_gif": "GIF", "sync_flag_game": "game", "sync_stats": "{n} copy(ies) proposed, {sel} ticked, {mb} MB ({gifs} new GIF(s), {games} new game(s)).",
+        "sync_none": "Nothing to copy: every GIF that surely matches a game is already in the folder.", "sync_space": "Free space on the card: {free} MB.",
+        "sync_confirm": "Copy {n} GIF(s) into /gifs_jeux?\nOriginals are not modified; the folder index will be rewritten.", "sync_done": "{n} GIF(s) copied into the folder.",
+        "sync_failed": "{n} failure(s), e.g. {first}", "sync_all": "Tick all", "sync_nothing": "Untick all", "sync_apply": "Copy selection", "sync_seen": "Mark as seen", "sync_seen_done": "News marked as seen.",
         "err": "Not possible: {why}", "import_title": "Import a GIF", "import_dest": "Destination folder in /gifs:", "import_name": "File name:", "import_pick": "Choose the GIF…",
         "import_done": "Imported: {sd}", "pick_gif": "GIF to import", "rank_lbl": "match", "preview_none": "(no preview)", "frames": "{n} frame(s)", "sd_gifs0": "No GIF found in this card's “gifs” folder.",
         "excl_btn_gif": "Exclude this GIF for this game", "excl_btn_all": "No GIF for this game", "excl_btn_list": "Exclusions…", "excl_title": "GIF exclusions", "excl_col_title": "Game (title)", "excl_col_gif": "Excluded GIF",
@@ -99,24 +91,20 @@ T = {
         "rename": "Renombrar este GIF…", "import": "Importar un GIF para este juego…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
         "rename_ok_match": "Tras renombrar, este GIF coincidirá EXACTAMENTE con el título «{name}».", "rename_weak": "Tras renombrar, este GIF no coincidirá con este juego.",
         "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
-        "cleanup_btn": "Limpiar nombres…", "cleanup_title": "Limpieza de nombres de GIF", "cleanup_wait": "Analizando la biblioteca (todos los sistemas)…",
-        "cleanup_intro": "GIF de la tarjeta SD vinculados a un juego cuyo nombre es aproximado o se reproduciría para varios juegos (falsos positivos). Los nombres seguros no se tocan. Haga clic en una fila para marcarla/desmarcarla; el cambio actualiza listas, caché maestra y exclusiones.",
-        "cleanup_c_sel": "", "cleanup_c_kind": "Problema", "cleanup_c_folder": "Carpeta", "cleanup_c_old": "Nombre actual", "cleanup_c_new": "Nombre nuevo", "cleanup_c_title": "Juego",
-        "cleanup_k_approx": "Aproximado", "cleanup_k_multi": "Falsos positivos", "cleanup_k_manual": "A mano", "cleanup_nonew": "(sin nombre seguro — ver: {others})",
-        "cleanup_stats": "{n} GIF por revisar, {ok} con nombre propuesto, {sel} marcado(s).", "cleanup_none": "Nada que limpiar: ningún GIF vinculado a un juego tiene nombre aproximado o ambiguo.",
-        "cleanup_confirm": "¿Renombrar {n} GIF?\nSe actualizarán listas, caché maestra y exclusiones que los citan (se escribe un registro en custom/).",
-        "cleanup_done": "{n} GIF renombrado(s). Registro: {log}", "cleanup_failed": "{n} fallo(s), p. ej. {first}",
-        "cleanup_all": "Marcar todo", "cleanup_nothing": "Desmarcar todo", "cleanup_apply": "Aplicar la selección",
-        "cleanup_m_rename": "Renombrar los GIF originales", "cleanup_m_copy": "Copiar con el nombre nuevo en la carpeta:", "cleanup_m_copy_short": "copia", "cleanup_m_rename_short": "renombrado",
-        "cleanup_space": "Espacio necesario: {need} MB — libre en la tarjeta: {free} MB. Los originales se conservan pero se excluyen de la reproducción en partida (archivo de exclusiones).",
-        "cleanup_badfolder": "nombre de carpeta no válido (ASCII, sin \\ / : * ? \" < > |, no _boot)",
-        "cleanup_confirm_copy": "¿Copiar {n} GIF con su nombre nuevo en /gifs/{folder}?\nLos originales no se modifican; se excluyen de la reproducción en partida («*;nombre» en exclusiones). Un registro permite deshacer.",
-        "undo_btn": "Deshacer una limpieza…", "undo_title": "Deshacer una limpieza", "undo_intro": "Limpiezas registradas en esta tarjeta (registros custom/game_gifs_cleanup_*.json). Deshacer restaura los nombres antiguos (o borra las copias) y actualiza listas, caché maestra y exclusiones.",
-        "undo_row": "{date} — {mode} — {n} GIF — carpeta: {folder}", "undo_none": "No hay limpiezas que deshacer en esta tarjeta.", "undo_confirm": "¿Deshacer esta limpieza ({n} GIF)?", "undo_done": "{n} GIF restaurado(s).", "undo_apply": "Deshacer esta limpieza",
-        "suggest_none": "No hay un nombre seguro: el título de este juego contiene el de otro juego, cualquier nombre que le corresponda coincidirá también con el otro. Escriba un nombre a mano.",
-        "coll_excluded": "Este nombre de GIF está EXCLUIDO para este juego (archivo de exclusiones): no se reproduciría.",
-        "coll_warn": "Atención, este nombre también coincide con {n} juego(s) más (falsos positivos):\n{list}", "coll_more": "\n  … y {n} más",
-        "coll_keep": "¿Conservar este nombre de todos modos? («No» para modificarlo: p. ej. añada el subtítulo o el número del juego)",
+        "mode_folder": "Carpeta dedicada /gifs_jeux presente: el DMD lee SOLO ella ({n} GIF).", "mode_auto": "Sin carpeta /gifs_jeux: modo auto (coincidencias estrictas en /gifs).",
+        "news": " — novedades: {gifs} GIF, {games} juego(s)", "news_first": " — aún sin revisar: todo está por examinar",
+        "playing": "GIF reproducidos para este juego:", "cands": "Candidatos en /gifs (nombre aproximado, a verificar):", "cand_hint": "Ningún GIF seguro. Hay candidatos: elija uno, compruebe la vista previa y cópielo a la carpeta.",
+        "copy_btn": "Copiar a la carpeta", "remove_btn": "Quitar de la carpeta", "copied": "Copiado: {sd}", "removed": "Quitado de la carpeta: {sd}", "copy_fail": "No se pudo copiar: {why}",
+        "renamed2": "Renombrado: {old} → {new}", "confirm_remove": "¿Quitar «{name}» de la carpeta?\n(solo la copia; el original de /gifs no se toca)",
+        "name_ok": "Este nombre coincide con el título «{name}».", "name_bad": "Este nombre no coincide con el título: debe ser idéntico al título, salvo un número 01, 02.",
+        "in_folder": "(en la carpeta)", "import_hint": "El GIF se COPIA en /gifs_jeux/<letra>/; deje el nombre propuesto (título del juego) o escriba uno que coincida con el título.",
+        "sync_btn": "Actualizar la carpeta…", "sync_title": "Actualizar la carpeta /gifs_jeux", "sync_wait": "Analizando la biblioteca (todos los sistemas)…",
+        "sync_intro": "GIF de /gifs que coinciden CON SEGURIDAD con un juego de la biblioteca y aún no están en la carpeta. Haga clic en una fila para marcarla/desmarcarla. Los originales no se tocan.",
+        "sync_c_sel": "", "sync_c_title": "Juego", "sync_c_sys": "Sistema", "sync_c_old": "GIF original", "sync_c_new": "Copia", "sync_c_flag": "Nuevo",
+        "sync_flag_gif": "GIF", "sync_flag_game": "juego", "sync_stats": "{n} copia(s) propuesta(s), {sel} marcada(s), {mb} MB ({gifs} GIF nuevo(s), {games} juego(s) nuevo(s)).",
+        "sync_none": "Nada que copiar: todos los GIF que coinciden con seguridad con un juego ya están en la carpeta.", "sync_space": "Espacio libre en la tarjeta: {free} MB.",
+        "sync_confirm": "¿Copiar {n} GIF en /gifs_jeux?\nLos originales no se modifican; se reescribirá el índice de la carpeta.", "sync_done": "{n} GIF copiado(s) en la carpeta.",
+        "sync_failed": "{n} fallo(s), p. ej. {first}", "sync_all": "Marcar todo", "sync_nothing": "Desmarcar todo", "sync_apply": "Copiar la selección", "sync_seen": "Marcar como visto", "sync_seen_done": "Novedades marcadas como vistas.",
         "err": "No es posible: {why}", "import_title": "Importar un GIF", "import_dest": "Carpeta de destino en /gifs:", "import_name": "Nombre del archivo:", "import_pick": "Elegir el GIF…",
         "import_done": "Importado: {sd}", "pick_gif": "GIF a importar", "rank_lbl": "detección", "preview_none": "(sin vista previa)", "frames": "{n} imagen(es)", "sd_gifs0": "Ningún GIF en la carpeta «gifs» de esta tarjeta.",
         "excl_btn_gif": "Excluir este GIF para este juego", "excl_btn_all": "Ningún GIF para este juego", "excl_btn_list": "Exclusiones…", "excl_title": "Exclusiones de GIFs", "excl_col_title": "Juego (título)", "excl_col_gif": "GIF excluido",
@@ -167,7 +155,10 @@ class GameGifsWindow:
         self.system = ""
         self.games = []             # jeux du systeme courant
         self.gifs = []              # GIFs de la SD
-        self.det = {}               # {indice de jeu: (rang, [gif])}
+        self.active = []            # GIFs que le DMD lit reellement (dossier dedie s'il existe, sinon /gifs)
+        self.det = {}               # {indice de jeu: (3, [gif])} : regle STRICTE sur ce que le DMD lit
+        self.cand = {}              # {indice de jeu: (rang, [gif])} : candidats approximatifs de /gifs (regle large) a verifier
+        self._cands = []
         self.excl_text = ""         # contenu de playlists/game_gifs_exclude.txt (applique a la detection, comme le DMD)
         self.shown = []             # indices affiches (ordre de la liste)
         self.sel = None
@@ -224,6 +215,8 @@ class GameGifsWindow:
         self._btn(top, "auto", self._auto_sd, width=12).grid(row=0, column=3)
         self.src_lbl = tk.Label(top, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
         self.src_lbl.grid(row=1, column=0, columnspan=3, sticky="we", padx=0, pady=2)
+        self.mode_lbl = tk.Label(top, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold"))
+        self.mode_lbl.grid(row=2, column=0, columnspan=4, sticky="we", padx=0, pady=(0, 2))
         self._btn(top, "load", self._reload, width=12).grid(row=1, column=3)
 
         bar = tk.Frame(w, bg=self.bg)
@@ -267,9 +260,14 @@ class GameGifsWindow:
         body.add(right, minsize=560)
         self.sel_lbl = tk.Label(right, text=self.t("sel_none"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 11, "bold"), anchor="w", wraplength=620, justify="left")
         self.sel_lbl.pack(fill="x", pady=(0, 6))
-        self.gif_list = tk.Listbox(right, height=6, exportselection=False)
+        tk.Label(right, text=self.t("playing"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8)).pack(fill="x")
+        self.gif_list = tk.Listbox(right, height=4, exportselection=False)
         self.gif_list.pack(fill="x")
         self.gif_list.bind("<<ListboxSelect>>", lambda ev: self._on_gif_select())
+        tk.Label(right, text=self.t("cands"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8)).pack(fill="x")
+        self.cand_list = tk.Listbox(right, height=3, exportselection=False)
+        self.cand_list.pack(fill="x")
+        self.cand_list.bind("<<ListboxSelect>>", lambda ev: self._on_cand_select())
         self.rank_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9))
         self.rank_lbl.pack(fill="x", pady=(2, 2))
         self.excl_lbl = tk.Label(right, text="", bg=self.bg, fg="#B26A00", anchor="w", justify="left", wraplength=620, font=("TkDefaultFont", 8))
@@ -280,10 +278,14 @@ class GameGifsWindow:
         self.frames_lbl.pack(fill="x")
         btns = tk.Frame(right, bg=self.bg)
         btns.pack(fill="x", pady=10)
-        self.rename_btn = self._btn(btns, "rename", self._rename)
-        self.rename_btn.pack(side="left", padx=(0, 8))
+        self.copy_btn = self._btn(btns, "copy_btn", self._copy_to_folder)
+        self.copy_btn.pack(side="left", padx=(0, 8))
         self.import_btn = self._btn(btns, "import", self._import)
         self.import_btn.pack(side="left", padx=(0, 8))
+        self.rename_btn = self._btn(btns, "rename", self._rename)
+        self.rename_btn.pack(side="left", padx=(0, 8))
+        self.remove_btn = self._btn(btns, "remove_btn", self._remove_from_folder)
+        self.remove_btn.pack(side="left", padx=(0, 8))
         btns2 = tk.Frame(right, bg=self.bg)
         btns2.pack(fill="x")
         self.excl_gif_btn = self._btn(btns2, "excl_btn_gif", self._exclude_gif)
@@ -291,8 +293,7 @@ class GameGifsWindow:
         self.excl_all_btn = self._btn(btns2, "excl_btn_all", self._exclude_all)
         self.excl_all_btn.pack(side="left", padx=(0, 8))
         self._btn(btns2, "excl_btn_list", self._open_exclusions).pack(side="left", padx=(0, 8))
-        self._btn(btns2, "cleanup_btn", self._cleanup).pack(side="left", padx=(0, 8))
-        self._btn(btns2, "undo_btn", self._undo_cleanup).pack(side="left")
+        self._btn(btns2, "sync_btn", self._sync).pack(side="left")
         self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=620)
         self.msg.pack(fill="x")
         self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
@@ -349,9 +350,7 @@ class GameGifsWindow:
             if games is None:
                 games = cl.games_from_sd(self.sd_root, system)
             games = [g for g in games if not g.get("hidden")]
-            gifs = gg.list_gif_files(self.sd_root)
-            excl = gg.read_exclusions_text(self.sd_root)
-            return games, gifs, gg.detect(games, gifs, excl), excl, source
+            return (games,) + self._analyse(games) + (source,)
 
         def done(res, err):
             if token != self._token:
@@ -360,11 +359,25 @@ class GameGifsWindow:
                 self.stats.configure(text="")
                 messagebox.showerror(self.t("title"), str(err), parent=self.win)
                 return
-            self.games, self.gifs, self.det, self.excl_text, source = res
+            self.games, self.gifs, self.active, self.det, self.cand, self.excl_text, nw, source = res
             self.src_lbl.configure(text=self.t("src_snap", date=source[1] or "?") if source[0] == "snap" else self.t("src_sd"), fg=(self.fg if source[0] == "snap" else "#B26A00"))
+            self._set_mode_label(nw)
             self._refill()
 
         self._bg(work, done)
+
+    def _analyse(self, games):
+        """(GIFs de /gifs, GIFs lus par le DMD, detection STRICTE sur ce que le DMD lit, candidats approximatifs de /gifs, exclusions, nouveautes)."""
+        src = gg.list_gif_files(self.sd_root)
+        active = gg.active_gifs(self.sd_root)
+        excl = gg.read_exclusions_text(self.sd_root)
+        return src, active, gg.detect_strict(games, active, excl), gg.detect(games, src, excl), excl, gg.news(self.sd_root, self.snap, src)
+
+    def _set_mode_label(self, nw):
+        txt = self.t("mode_folder", n=len(self.active)) if gg.has_folder(self.sd_root) else self.t("mode_auto")
+        if nw["first"] or nw["gifs"] or nw["games"]:
+            txt += self.t("news_first") if nw["first"] else self.t("news", gifs=nw["gifs"], games=nw["games"])
+        self.mode_lbl.configure(text=txt, fg=("#1B7F3B" if gg.has_folder(self.sd_root) else self.fg))
 
     def _bg(self, work, done):
         def run():
@@ -395,11 +408,6 @@ class GameGifsWindow:
         except ValueError:
             return "v_all"
 
-    def _sure(self, i, d):
-        """Au moins un GIF detecte pour le jeu `i` est une correspondance SURE (voir game_gifs.confident)."""
-        name = self.games[i]["name"]
-        return any(gg.confident(name, g["name"]) for g in d[1])
-
     def _refill(self):
         for i in self.tree.get_children():
             self.tree.delete(i)
@@ -414,32 +422,31 @@ class GameGifsWindow:
                 continue
             if vk == "v_has" and not d:
                 continue
-            if vk == "v_weak" and not (d and not self._sure(i, d)):
+            if vk == "v_weak" and not (not d and i in self.cand):
                 continue
             if raw_flt and raw_flt not in g["name"].lower() and (not flt or flt not in gm.norm(g["name"])):
                 continue
             self.shown.append(i)
         for i in self.shown[:MAX_SHOWN]:
             d = self.det.get(i)
-            label = "—" if not d else (f"{len(d[1])}" + ("" if self._sure(i, d) else " ?"))
-            self.tree.insert("", "end", iid=str(i), text=self.games[i]["name"], values=(label,), tags=(("none",) if not d else (() if self._sure(i, d) else ("weak",))))
+            label = f"{len(d[1])}" if d else ("?" if i in self.cand else "—")
+            self.tree.insert("", "end", iid=str(i), text=self.games[i]["name"], values=(label,), tags=(() if d else (("weak",) if i in self.cand else ("none",))))
         tail = self.t("shown", s=len(self.shown)) if len(self.shown) != len(self.games) else ""
         self.stats.configure(text=self.t("stats", n=len(self.games), has=n_has, none=len(self.games) - n_has, gifs=len(self.gifs)) + tail + (f" — {self.t('sd_gifs0')}" if not self.gifs else ""))
 
-    # ------------------------------------------------------------------ detail
     def _clear_detail(self):
         self.sel = None
         self.sel_lbl.configure(text=self.t("sel_none"))
         self.gif_list.delete(0, "end")
+        self.cand_list.delete(0, "end")
+        self._cands = []
         self.rank_lbl.configure(text="")
         self.msg.configure(text="")
         self._stop_anim()
         self.canvas.delete("all")
         self.frames_lbl.configure(text="")
-        self.rename_btn.configure(state="disabled")
-        self.import_btn.configure(state="disabled")
-        self.excl_gif_btn.configure(state="disabled")
-        self.excl_all_btn.configure(state="disabled")
+        for b in (self.rename_btn, self.import_btn, self.copy_btn, self.remove_btn, self.excl_gif_btn, self.excl_all_btn):
+            b.configure(state="disabled")
         self.excl_lbl.configure(text="")
 
     def _on_select(self):
@@ -450,45 +457,67 @@ class GameGifsWindow:
         g = self.games[self.sel]
         self.sel_lbl.configure(text=self.t("sel_title", name=g["name"]))
         self.gif_list.delete(0, "end")
+        self.cand_list.delete(0, "end")
         d = self.det.get(self.sel)
+        playing = {x["sd"] for x in d[1]} if d else set()
+        self._cands = [x for x in (self.cand.get(self.sel, (0, []))[1]) if x["sd"] not in playing]
+        for gif in (d[1] if d else []):
+            self.gif_list.insert("end", gif["sd"] + ("  " + self.t("in_folder") if gif["sd"].startswith(f"/{gg.FOLDER}/") else ""))
+        for gif in self._cands:
+            self.cand_list.insert("end", gif["sd"])
         self.import_btn.configure(state="normal")
+        for b in (self.rename_btn, self.copy_btn, self.remove_btn):
+            b.configure(state="disabled")
+        self.excl_gif_btn.configure(state="normal" if d else "disabled")
+        self.excl_all_btn.configure(state="normal" if (d or self._cands) else "disabled")
         self._show_excl_info(g["name"])
-        if not d:
-            self.rank_lbl.configure(text=self.t("none_found"))
-            self.rename_btn.configure(state="disabled")
-            self.excl_gif_btn.configure(state="disabled")
-            self.excl_all_btn.configure(state="disabled")
-            self._stop_anim()
-            self.canvas.delete("all")
-            self.frames_lbl.configure(text="")
-            return
-        for gif in d[1]:
-            self.gif_list.insert("end", gif["sd"])
-        self.gif_list.selection_set(0)
-        self.rename_btn.configure(state="normal")
-        self.excl_gif_btn.configure(state="normal")
-        self.excl_all_btn.configure(state="normal")
-        self._on_gif_select()
+        self._stop_anim()
+        self.canvas.delete("all")
+        self.frames_lbl.configure(text="")
+        if d:
+            self.rank_lbl.configure(text=self.t("rank3"), fg=self.fg)
+            self.gif_list.selection_set(0)
+            self._on_gif_select()
+        elif self._cands:
+            self.rank_lbl.configure(text=self.t("cand_hint"), fg="#B26A00")
+            self.cand_list.selection_set(0)
+            self._on_cand_select()
+        else:
+            self.rank_lbl.configure(text=self.t("none_found"), fg=self.fg)
 
     def _cur_gif(self):
-        if self.sel is None:
-            return None
-        d = self.det.get(self.sel)
+        """GIF joue (liste du haut) selectionne."""
+        d = self.det.get(self.sel) if self.sel is not None else None
         sel = self.gif_list.curselection()
         if not d or not sel:
             return None
         return d[1][sel[0]]
 
+    def _cur_cand(self):
+        sel = self.cand_list.curselection()
+        return self._cands[sel[0]] if sel and sel[0] < len(self._cands) else None
+
     def _on_gif_select(self):
         gif = self._cur_gif()
         if gif is None:
             return
-        rank = self.det[self.sel][0]
-        sure = gg.confident(self.games[self.sel]["name"], gif["name"])
-        self.rank_lbl.configure(text=f"{self.t('rank_lbl')} : " + (self.t("sure") if sure else self.t(f"rank{rank}")), fg=(self.fg if sure else "#B26A00"))
+        self.cand_list.selection_clear(0, "end")
+        in_folder = gif["sd"].startswith(f"/{gg.FOLDER}/")
+        self.rename_btn.configure(state="normal" if in_folder else "disabled")
+        self.remove_btn.configure(state="normal" if in_folder else "disabled")
+        self.copy_btn.configure(state="disabled" if in_folder else "normal")
         self._play(gif["file"])
 
-    # ------------------------------------------------------------------ apercu anime
+    def _on_cand_select(self):
+        gif = self._cur_cand()
+        if gif is None:
+            return
+        self.gif_list.selection_clear(0, "end")
+        for b in (self.rename_btn, self.remove_btn):
+            b.configure(state="disabled")
+        self.copy_btn.configure(state="normal")
+        self._play(gif["file"])
+
     def _stop_anim(self):
         if self._anim_after:
             try:
@@ -527,8 +556,9 @@ class GameGifsWindow:
 
     # ------------------------------------------------------------------ renommer
     def _rename(self):
+        """Renomme un GIF DU DOSSIER dedie ; le nouveau nom doit correspondre au titre du jeu (regle stricte)."""
         gif = self._cur_gif()
-        if gif is None:
+        if gif is None or not gif["sd"].startswith(f"/{gg.FOLDER}/"):
             return
         game = self.games[self.sel]
         title_n = gm.norm(game["name"])
@@ -551,14 +581,14 @@ class GameGifsWindow:
                 info.configure(text=self.t("err", why=why), fg="#C62828")
                 ok_btn.configure(state="disabled")
                 return
-            ok_btn.configure(state="normal")
-            ginfo = gm.gif_info(nm)
-            r = gm.rank(title_n, ginfo[0], ginfo[1]) if ginfo else 0
-            info.configure(text=self.t("rename_ok_match", name=game["name"]) if r == 3 else (self.t(f"rank{r}") if r else self.t("rename_weak")), fg=("#1B7F3B" if r == 3 else ("#B26A00" if r else "#C62828")))
+            good = gm.strict_match(title_n, nm)
+            ok_btn.configure(state="normal" if good else "disabled")
+            info.configure(text=self.t("name_ok", name=game["name"]) if good else self.t("name_bad"), fg=("#1B7F3B" if good else "#C62828"))
 
         row = tk.Frame(dlg, bg=self.bg)
         row.pack(fill="x", padx=12, pady=6)
-        self._btn(row, "rename_suggest", lambda: self._suggest(var, game["name"], str(Path(gif["file"]).parent), dlg)).pack(side="left")
+        taken = {g["name"].lower() for g in self.active if g["sd"] != gif["sd"]}
+        self._btn(row, "rename_suggest", lambda: var.set(gg.export_name(game["name"], taken) or var.get())).pack(side="left")
         ok_btn = self._btn(row, "ok", lambda: go())
         ok_btn.pack(side="right")
         self._btn(row, "cancel", dlg.destroy).pack(side="right", padx=6)
@@ -567,207 +597,26 @@ class GameGifsWindow:
 
         def go():
             new = var.get().strip()
-            if not self._confirm_collateral(dlg, new, game["name"]):
-                return
-            if not messagebox.askyesno(self.t("rename_title"), self.t("confirm_rename", old=gif["name"], new=new), parent=dlg):
-                return
-            res = gg.rename_gif(self.sd_root, gif["sd"], new, title=game["name"])
+            res = gg.rename_in_folder(self.sd_root, gif["sd"], new, game["name"])
             if not res["ok"]:
                 messagebox.showerror(self.t("rename_title"), self.t("err", why=res["error"]), parent=dlg)
                 return
             dlg.destroy()
-            self._after_change(self.t("renamed", old=gif["name"], new=Path(res["new_sd"]).name, pl=res["playlists"], ma=res["master"]))
+            self._after_change(self.t("renamed2", old=gif["name"], new=Path(res["new_sd"]).name))
 
         ent.focus_set()
         dlg.grab_set()
 
-    # ------------------------------------------------------------------ nettoyage complet des noms
-    def _cleanup(self):
-        if not self.sd_root:
-            messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
-            return
-        dlg = tk.Toplevel(self.win)
-        dlg.configure(bg=self.bg)
-        dlg.title(self.t("cleanup_title"))
-        dlg.transient(self.win)
-        dlg.geometry("980x520")
-        top = tk.Label(dlg, text=self.t("cleanup_intro"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=940)
-        top.pack(fill="x", padx=12, pady=(10, 4))
-        cols = ("sel", "kind", "folder", "old", "new", "title")
-        tv = ttk.Treeview(dlg, columns=cols, show="headings", selectmode="browse")
-        for c, w, k in (("sel", 40, "cleanup_c_sel"), ("kind", 110, "cleanup_c_kind"), ("folder", 110, "cleanup_c_folder"), ("old", 230, "cleanup_c_old"), ("new", 230, "cleanup_c_new"), ("title", 220, "cleanup_c_title")):
-            tv.heading(c, text=self.t(k))
-            tv.column(c, width=w, anchor="w", stretch=(c in ("old", "new", "title")))
-        sb = ttk.Scrollbar(dlg, orient="vertical", command=tv.yview)
-        tv.configure(yscrollcommand=sb.set)
-        tv.pack(side="top", fill="both", expand=True, padx=(12, 0), pady=4)
-        status = tk.Label(dlg, text=self.t("cleanup_wait"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=940)
-        status.pack(fill="x", padx=12)
-        modef = tk.Frame(dlg, bg=self.bg)
-        modef.pack(fill="x", padx=12, pady=(4, 0))
-        mode_var = tk.StringVar(value="rename")
-        fold_var = tk.StringVar(value="Noms_nettoyes")
-        space_lbl = tk.Label(dlg, text="", bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=940)
-        for val, key in (("rename", "cleanup_m_rename"), ("copy", "cleanup_m_copy")):
-            tk.Radiobutton(modef, text=self.t(key), variable=mode_var, value=val, bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg, anchor="w",
-                           command=lambda: paint()).pack(side="left", padx=(0, 12))
-        tk.Entry(modef, textvariable=fold_var, width=24).pack(side="left")
-        space_lbl.pack(fill="x", padx=12)
-        row = tk.Frame(dlg, bg=self.bg)
-        row.pack(fill="x", padx=12, pady=8)
-        plan, checked = [], {}
-        kinds = {"approx": self.t("cleanup_k_approx"), "multi": self.t("cleanup_k_multi"), "manual": self.t("cleanup_k_manual")}
-
-        def paint():
-            tv.delete(*tv.get_children())
-            for i, r in enumerate(plan):
-                tv.insert("", "end", iid=str(i), values=("☑" if checked.get(i) else ("☐" if r["new"] else "—"), kinds[r["kind"]], r["folder"], r["name"],
-                                                          r["new"] or self.t("cleanup_nonew", others=", ".join(r["others"])), r["title"] or ", ".join(r["others"])))
-            n = sum(1 for v in checked.values() if v)
-            status.configure(text=self.t("cleanup_stats", n=len(plan), ok=sum(1 for r in plan if r["new"]), sel=n) if plan else self.t("cleanup_none"))
-            apply_btn.configure(state="normal" if n else "disabled")
-            if mode_var.get() == "copy" and n:
-                need = gg.cleanup_size(self.sd_root, [plan[i] for i, v in checked.items() if v])
-                try:
-                    free = shutil.disk_usage(self.sd_root).free
-                except OSError:
-                    free = None
-                ok = free is None or need * 1.1 < free
-                space_lbl.configure(text=self.t("cleanup_space", need=f"{need / 1048576:.1f}", free=("?" if free is None else f"{free / 1048576:.0f}")), fg=(self.fg if ok else "#C62828"))
-                if not ok:
-                    apply_btn.configure(state="disabled")
-            else:
-                space_lbl.configure(text="")
-
-        def toggle(ev):
-            iid = tv.identify_row(ev.y)
-            if iid and plan[int(iid)]["new"]:
-                checked[int(iid)] = not checked.get(int(iid))
-                paint()
-
-        def all_set(v):
-            for i, r in enumerate(plan):
-                checked[i] = bool(v and r["new"])
-            paint()
-
-        def apply():
-            rows = [plan[i] for i, v in checked.items() if v]
-            mode, fold = mode_var.get(), fold_var.get().strip()
-            if mode == "copy" and (not fold or fold.lower() in gg.PROTECTED_DIRS or any(ord(c) > 126 for c in fold) or gg._BAD_NAME.search(fold)):
-                messagebox.showerror(self.t("cleanup_title"), self.t("err", why=self.t("cleanup_badfolder")), parent=dlg)
-                return
-            ask = self.t("cleanup_confirm_copy", n=len(rows), folder=fold) if mode == "copy" else self.t("cleanup_confirm", n=len(rows))
-            if not rows or not messagebox.askyesno(self.t("cleanup_title"), ask, icon="warning", default="no", parent=dlg):
-                return
-            res = gg.apply_cleanup(self.sd_root, rows, mode, fold, self._get_titles())
-            dlg.destroy()
-            msg = self.t("cleanup_done", n=res["done"], log=res["log"] or "—")
-            if res["failed"]:
-                msg += "\n" + self.t("cleanup_failed", n=len(res["failed"]), first=f'{res["failed"][0][0]["name"]} : {res["failed"][0][1]}')
-            self._after_change(msg)
-
-        tv.bind("<Button-1>", toggle)
-        self._btn(row, "cleanup_all", lambda: all_set(True)).pack(side="left")
-        self._btn(row, "cleanup_nothing", lambda: all_set(False)).pack(side="left", padx=6)
-        apply_btn = self._btn(row, "cleanup_apply", apply)
-        apply_btn.pack(side="right")
-        apply_btn.configure(state="disabled")
-        self._btn(row, "close", dlg.destroy).pack(side="right", padx=6)
-
-        def work():
-            return gg.cleanup_plan(gg.list_gif_files(self.sd_root), self._get_titles(), gg.read_exclusions_text(self.sd_root))
-
-        def done(res, err):
-            if not dlg.winfo_exists():
-                return
-            if err is not None:
-                status.configure(text=self.t("err", why=str(err)), fg="#C62828")
-                return
-            plan[:] = res
-            checked.clear()
-            checked.update({i: bool(r["new"]) for i, r in enumerate(plan)})
-            paint()
-
-        self._get_titles()          # indexe les titres avant le thread (acces a self.snap)
-        self._bg(work, done)
-        dlg.grab_set()
-
-    def _undo_cleanup(self):
-        """Liste les nettoyages enregistres (journaux custom/game_gifs_cleanup_*.json) et annule celui qui est choisi."""
-        if not self.sd_root:
-            messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
-            return
-        jr = [j for j in gg.list_journals(self.sd_root) if not j["undone"]]
-        if not jr:
-            messagebox.showinfo(self.t("title"), self.t("undo_none"), parent=self.win)
-            return
-        dlg = tk.Toplevel(self.win)
-        dlg.configure(bg=self.bg)
-        dlg.title(self.t("undo_title"))
-        dlg.transient(self.win)
-        tk.Label(dlg, text=self.t("undo_intro"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=620).pack(fill="x", padx=12, pady=(10, 4))
-        lb = tk.Listbox(dlg, width=80, height=min(12, len(jr)), exportselection=False)
-        for j in jr:
-            lb.insert("end", self.t("undo_row", date=j["date"].replace("T", " "), mode=self.t("cleanup_m_copy_short") if j["mode"] == "copy" else self.t("cleanup_m_rename_short"), n=j["n"], folder=j["folder"] or "—"))
-        lb.pack(fill="both", expand=True, padx=12, pady=4)
-        lb.selection_set(0)
-        row = tk.Frame(dlg, bg=self.bg)
-        row.pack(fill="x", padx=12, pady=8)
-
-        def go():
-            sel = lb.curselection()
-            if not sel or not messagebox.askyesno(self.t("undo_title"), self.t("undo_confirm", n=jr[sel[0]]["n"]), icon="warning", default="no", parent=dlg):
-                return
-            res = gg.undo_cleanup(self.sd_root, jr[sel[0]]["path"])
-            dlg.destroy()
-            self._after_change(self.t("undo_done", n=res["restored"]) + (("\n" + self.t("cleanup_failed", n=len(res["skipped"]), first=res["skipped"][0])) if res["skipped"] else ""))
-
-        self._btn(row, "undo_apply", go).pack(side="right")
-        self._btn(row, "close", dlg.destroy).pack(side="right", padx=6)
-        dlg.grab_set()
-
-    # ------------------------------------------------------------------ controle des faux positifs (autres jeux)
-    def _get_titles(self):
-        if getattr(self, "_titles_snap", None) is not self.snap:
-            self._titles = gg.all_titles(self.snap)
-            self._titles_snap = self.snap
-        return self._titles
-
-    def _suggest(self, var, title, folder_dir, parent):
-        """Remplit `var` avec un nom qui correspond au jeu sans correspondre a un autre (voir game_gifs.suggest_name)."""
-        name = gg.suggest_name(title, self._get_titles(), self.excl_text, self.system or "", folder_dir)
-        if not name:
-            messagebox.showinfo(self.t("title"), self.t("suggest_none"), parent=parent)
-            return
-        var.set(name)
-
-    def _confirm_collateral(self, parent, file_name, title) -> bool:
-        """Un nom de GIF vaut pour TOUS les jeux de la bibliotheque : si ce nom correspond aussi a d'autres titres (tous systemes de l'instantane), on previent ;
-        la reponse par defaut est de revenir modifier le nom. True = continuer."""
-        res = gg.check_name(file_name, title, self._get_titles(), self.excl_text)
-        if res["rank"] == 0:
-            messagebox.showerror(self.t("title"), self.t("err", why=self.t("rename_weak")), parent=parent)
-            return False
-        msgs = []
-        if res["excluded"]:
-            msgs.append(self.t("coll_excluded"))
-        if res["collateral_n"]:
-            lst = "\n".join(f"  • {t} ({s})" for t, s, _r in res["collateral"])
-            more = res["collateral_n"] - len(res["collateral"])
-            msgs.append(self.t("coll_warn", n=res["collateral_n"], list=lst) + (self.t("coll_more", n=more) if more > 0 else ""))
-        if not msgs:
-            return True
-        return messagebox.askyesno(self.t("title"), "\n\n".join(msgs) + "\n\n" + self.t("coll_keep"), icon="warning", default="no", parent=parent)
-
-    # ------------------------------------------------------------------ importer
     def _import(self):
+        """Importe un GIF du PC : il est COPIE dans /gifs_jeux/<lettre>/ sous le nom du jeu (ou un nom qui correspond au titre)."""
         if self.sel is None:
             return
         game = self.games[self.sel]
         src = filedialog.askopenfilename(parent=self.win, title=self.t("pick_gif"), filetypes=[("GIF", "*.gif")])
         if not src:
             return
-        folders = sorted({g["folder"] for g in self.gifs} | {p.name for p in (Path(self.sd_root) / "gifs").iterdir() if p.is_dir() and p.name.lower() not in gg.PROTECTED_DIRS}, key=str.lower)
+        title_n = gm.norm(game["name"])
+        taken = {g["name"].lower() for g in gg.list_folder_gifs(self.sd_root)}
         dlg = tk.Toplevel(self.win)
         dlg.configure(bg=self.bg)
         dlg.title(self.t("import_title"))
@@ -782,50 +631,167 @@ class GameGifsWindow:
             ph = ImageTk.PhotoImage(im.resize((max(1, int(im.size[0] * k)), max(1, int(im.size[1] * k))), Image.NEAREST))
             cv.image = ph
             cv.create_image(PV_W // 4, PV_H // 4, image=ph)
-        tk.Label(dlg, text=self.t("import_dest"), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12)
-        dvar = tk.StringVar(value=(folders[0] if folders else "Arcade"))
-        ttk.Combobox(dlg, textvariable=dvar, values=folders, width=40).pack(fill="x", padx=12, pady=2)
+        tk.Label(dlg, text=self.t("import_hint"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=520).pack(fill="x", padx=12)
         tk.Label(dlg, text=self.t("import_name"), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12)
-        nvar = tk.StringVar(value=gg.clean_title_filename(game["name"]) + ".gif")
+        nvar = tk.StringVar(value=gg.export_name(game["name"], taken))
         tk.Entry(dlg, textvariable=nvar, width=60).pack(fill="x", padx=12, pady=2)
-        title_n = gm.norm(game["name"])
         info = tk.Label(dlg, text="", bg=self.bg, anchor="w", justify="left", wraplength=520)
         info.pack(fill="x", padx=12, pady=4)
+        row = tk.Frame(dlg, bg=self.bg)
+        row.pack(fill="x", padx=12, pady=8)
+        ok_btn = self._btn(row, "ok", lambda: go())
 
         def refresh(*a):
             nm = nvar.get().strip()
             nm = nm if nm.lower().endswith(".gif") else nm + ".gif"
             why = gg.check_new_name(nm)
-            if why:
-                info.configure(text=self.t("err", why=why), fg="#C62828")
-                return
-            ginfo = gm.gif_info(nm)
-            r = gm.rank(title_n, ginfo[0], ginfo[1]) if ginfo else 0
-            info.configure(text=self.t("rename_ok_match", name=game["name"]) if r == 3 else (self.t(f"rank{r}") if r else self.t("rename_weak")), fg=("#1B7F3B" if r == 3 else ("#B26A00" if r else "#C62828")))
-
-        nvar.trace_add("write", refresh)
-        refresh()
-        row = tk.Frame(dlg, bg=self.bg)
-        row.pack(fill="x", padx=12, pady=8)
-        self._btn(row, "rename_suggest", lambda: self._suggest(nvar, game["name"], str(Path(self.sd_root) / "gifs" / dvar.get().strip()), dlg)).pack(side="left")
+            good = not why and gm.strict_match(title_n, nm) and nm.lower() not in taken
+            ok_btn.configure(state="normal" if good else "disabled")
+            info.configure(text=self.t("err", why=why) if why else (self.t("name_ok", name=game["name"]) if good else self.t("name_bad")), fg=("#1B7F3B" if good else "#C62828"))
 
         def go():
-            name = nvar.get().strip()
-            stem = name[:-4] if name.lower().endswith(".gif") else name
-            if not self._confirm_collateral(dlg, stem + ".gif", game["name"]):
-                return
-            res = gg.import_gif(self.sd_root, src, dvar.get().strip(), game["name"], name=stem)
+            res = gg.import_gif(self.sd_root, src, game["name"], name=nvar.get().strip())
             if not res["ok"]:
                 messagebox.showerror(self.t("import_title"), self.t("err", why=res["error"]), parent=dlg)
                 return
             dlg.destroy()
-            self._after_change(self.t("import_done", sd=res["new_sd"]) + (f"\n{res['error']}" if res["error"] else ""))
+            self._after_change(self.t("import_done", sd=res["new_sd"]))
 
-        self._btn(row, "ok", go).pack(side="right")
+        nvar.trace_add("write", refresh)
+        refresh()
+        ok_btn.pack(side="right")
         self._btn(row, "cancel", dlg.destroy).pack(side="right", padx=6)
         dlg.grab_set()
 
-    # ------------------------------------------------------------------ exclusions (fichier cree par le toolkit, lu par le DMD)
+    def _copy_to_folder(self):
+        """Copie un GIF de /gifs (candidat ou GIF sur joue en mode auto) dans le dossier dedie, sous le nom du jeu. L'original n'est pas touche."""
+        gif = self._cur_cand() or self._cur_gif()
+        if gif is None or self.sel is None or gif["sd"].startswith(f"/{gg.FOLDER}/"):
+            return
+        title = self.games[self.sel]["name"]
+        r = gg.add_many(self.sd_root, [{"src": gif["file"], "title": title}])
+        if not r["done"]:
+            messagebox.showerror(self.t("title"), self.t("copy_fail", why=r["failed"][0][1] if r["failed"] else "?"), parent=self.win)
+            return
+        dest = r["done"][0][1]
+        gg.record_export(self.sd_root, gif["sd"], dest, title)
+        self._after_change(self.t("copied", sd=dest))
+
+    def _remove_from_folder(self):
+        gif = self._cur_gif()
+        if gif is None or not gif["sd"].startswith(f"/{gg.FOLDER}/"):
+            return
+        if not messagebox.askyesno(self.t("title"), self.t("confirm_remove", name=gif["name"]), parent=self.win):
+            return
+        r = gg.remove_from_folder(self.sd_root, gif["sd"])
+        if not r["ok"]:
+            messagebox.showerror(self.t("title"), self.t("err", why=r["error"]), parent=self.win)
+            return
+        self._after_change(self.t("removed", sd=gif["sd"]))
+
+    def _get_titles(self):
+        if getattr(self, "_titles_snap", None) is not self.snap:
+            self._titles = gg.all_titles(self.snap)
+            self._titles_snap = self.snap
+        return self._titles
+
+    # ------------------------------------------------------------------ mise a jour du dossier (copies des GIFs surs + nouveautes)
+    def _sync(self):
+        if not self.sd_root:
+            messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
+            return
+        dlg = tk.Toplevel(self.win)
+        dlg.configure(bg=self.bg)
+        dlg.title(self.t("sync_title"))
+        dlg.transient(self.win)
+        dlg.geometry("1000x540")
+        tk.Label(dlg, text=self.t("sync_intro"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=960).pack(fill="x", padx=12, pady=(10, 4))
+        cols = ("sel", "title", "sys", "old", "new", "flag")
+        tv = ttk.Treeview(dlg, columns=cols, show="headings", selectmode="browse")
+        for c, w in (("sel", 40), ("title", 230), ("sys", 90), ("old", 260), ("new", 230), ("flag", 90)):
+            tv.heading(c, text=self.t("sync_c_" + {"sel": "sel", "title": "title", "sys": "sys", "old": "old", "new": "new", "flag": "flag"}[c]))
+            tv.column(c, width=w, anchor="w", stretch=(c in ("title", "old", "new")))
+        tv.pack(side="top", fill="both", expand=True, padx=12, pady=4)
+        status = tk.Label(dlg, text=self.t("sync_wait"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=960)
+        status.pack(fill="x", padx=12)
+        row = tk.Frame(dlg, bg=self.bg)
+        row.pack(fill="x", padx=12, pady=8)
+        plan, checked = [], {}
+        src_gifs = []
+
+        def paint():
+            tv.delete(*tv.get_children())
+            for i, r in enumerate(plan):
+                flag = " ".join(x for x in ((self.t("sync_flag_gif") if r["new_gif"] else ""), (self.t("sync_flag_game") if r["new_game"] else "")) if x)
+                tv.insert("", "end", iid=str(i), values=("☑" if checked.get(i) else "☐", r["title"], r["system"], r["src"]["name"], r["new"], flag))
+            sel = [plan[i] for i, v in checked.items() if v]
+            mb = sum(r["size"] for r in sel) / 1048576
+            try:
+                free = shutil.disk_usage(self.sd_root).free / 1048576
+            except OSError:
+                free = None
+            ok = free is None or mb * 1.1 < free
+            txt = self.t("sync_stats", n=len(plan), sel=len(sel), mb=f"{mb:.1f}", gifs=sum(1 for r in plan if r["new_gif"]), games=len({r["title"] for r in plan if r["new_game"]})) if plan else self.t("sync_none")
+            if free is not None and plan:
+                txt += " " + self.t("sync_space", free=f"{free:.0f}")
+            status.configure(text=txt, fg=(self.fg if ok else "#C62828"))
+            apply_btn.configure(state="normal" if (sel and ok) else "disabled")
+
+        def toggle(ev):
+            iid = tv.identify_row(ev.y)
+            if iid:
+                checked[int(iid)] = not checked.get(int(iid))
+                paint()
+
+        def all_set(v):
+            for i in range(len(plan)):
+                checked[i] = bool(v)
+            paint()
+
+        def apply():
+            rows = [plan[i] for i, v in checked.items() if v]
+            if not rows or not messagebox.askyesno(self.t("sync_title"), self.t("sync_confirm", n=len(rows)), icon="warning", default="no", parent=dlg):
+                return
+            res = gg.apply_sync(self.sd_root, self.snap, src_gifs, rows)
+            dlg.destroy()
+            msg = self.t("sync_done", n=res["done"])
+            if res["failed"]:
+                msg += "\n" + self.t("sync_failed", n=len(res["failed"]), first=f"{res['failed'][0][0]['title']} : {res['failed'][0][1]}")
+            self._after_change(msg)
+
+        def seen():
+            gg.mark_seen(self.sd_root, self.snap, src_gifs)
+            dlg.destroy()
+            self._after_change(self.t("sync_seen_done"))
+
+        tv.bind("<Button-1>", toggle)
+        self._btn(row, "sync_all", lambda: all_set(True)).pack(side="left")
+        self._btn(row, "sync_nothing", lambda: all_set(False)).pack(side="left", padx=6)
+        self._btn(row, "sync_seen", seen).pack(side="left", padx=6)
+        apply_btn = self._btn(row, "sync_apply", apply)
+        apply_btn.pack(side="right")
+        apply_btn.configure(state="disabled")
+        self._btn(row, "close", dlg.destroy).pack(side="right", padx=6)
+
+        def work():
+            src = gg.list_gif_files(self.sd_root)
+            return src, gg.sync_plan(self.sd_root, self.snap, src, gg.read_exclusions_text(self.sd_root))
+
+        def done(res, err):
+            if not dlg.winfo_exists():
+                return
+            if err is not None:
+                status.configure(text=self.t("err", why=str(err)), fg="#C62828")
+                return
+            src_gifs[:] = res[0]
+            plan[:] = res[1]
+            checked.clear()
+            checked.update({i: True for i in range(len(plan))})
+            paint()
+
+        self._bg(work, done)
+        dlg.grab_set()
+
     def _entries_for(self, title):
         """Regles du fichier qui visent ce titre (ou tous les jeux) : [(titre affiche, GIF)]."""
         tn = gm.norm(title)
@@ -937,20 +903,19 @@ class GameGifsWindow:
         fill()
 
     def _after_change(self, message):
-        """Relit /gifs et refait la detection du systeme (un GIF a change de nom ou vient d'arriver), puis reselectionne le jeu courant."""
+        """Relit /gifs et le dossier dedie et refait la detection du systeme (un GIF a ete copie, retire, renomme ou vient d'arriver), puis reselectionne le jeu courant."""
         keep = self.sel
         self._token += 1
         token = self._token
 
         def work():
-            gifs = gg.list_gif_files(self.sd_root)
-            excl = gg.read_exclusions_text(self.sd_root)
-            return gifs, gg.detect(self.games, gifs, excl), excl
+            return self._analyse(self.games)
 
         def done(res, err):
             if token != self._token or err is not None:
                 return
-            self.gifs, self.det, self.excl_text = res
+            self.gifs, self.active, self.det, self.cand, self.excl_text, nw = res
+            self._set_mode_label(nw)
             self._refill()
             self.msg.configure(text=message)
             if keep is not None and str(keep) in self.tree.get_children():

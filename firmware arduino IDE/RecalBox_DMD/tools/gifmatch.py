@@ -185,10 +185,9 @@ _TAIL_NUM_RE = re.compile(r"\s*0\d{1,2}$")      # numero de SERIE : 2 ou 3 chiff
 COLLECTION_PREFIXES = ("halloween", "xmas", "quiz", "logo", "movies", "xxx", "happy")
 
 
-def strict_match(title_norm, gif_name):
-    """True si le GIF `gif_name` (nom de fichier ou chemin) est une correspondance SURE du titre normalise `title_norm` (mode auto strict)."""
-    if len(title_norm) < 3:
-        return False
+def strict_keys(gif_name):
+    """Cles normalisees sous lesquelles un GIF correspond SUREMENT a un titre (mode auto strict) : son nom, et ce nom apres retrait de 1 a 3 prefixes « XXX_ », chacun avec et sans numero
+    de serie final. Ensemble VIDE pour un GIF de collection (premier prefixe HALLOWEEN_, XMAS_...). Un titre correspond au GIF si son titre normalise est dans cet ensemble."""
     base = gif_name.replace("\\", "/").rsplit("/", 1)[-1]
     if base[-4:].lower() == ".gif":
         base = base[:-4]
@@ -198,18 +197,23 @@ def strict_match(title_norm, gif_name):
         if not m:
             break
         if i == 0 and m.group(0)[:-1].lower() in COLLECTION_PREFIXES:
-            return False
+            return set()
         cur = cur[m.end():]
         cands.append(cur)
+    keys = set()
     for c in cands:
         if not c:
             continue
-        if norm(c) == title_norm:
-            return True
+        keys.add(norm(c))
         t = _TAIL_NUM_RE.sub("", c)
-        if t and t != c and norm(t) == title_norm:
-            return True
-    return False
+        if t and t != c:
+            keys.add(norm(t))
+    return keys
+
+
+def strict_match(title_norm, gif_name):
+    """True si le GIF `gif_name` (nom de fichier ou chemin) est une correspondance SURE du titre normalise `title_norm` (mode auto strict, dossier dedie)."""
+    return len(title_norm) >= 3 and title_norm in strict_keys(gif_name)
 
 
 def best_matches_strict(title, gif_paths):

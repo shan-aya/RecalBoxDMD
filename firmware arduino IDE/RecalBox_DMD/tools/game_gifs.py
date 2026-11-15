@@ -1,18 +1,22 @@
 # -*- coding: utf-8 -*-
-"""GIFs du jeu (2026-11-15) : voir quel GIF le DMD jouera pour chaque jeu, corriger une detection fausse (renommer le GIF), importer un GIF pour un jeu.
+"""GIFs du jeu (2026-11-15, v424) : voir quel GIF le DMD jouera pour chaque jeu, copier / importer des GIFs dans le DOSSIER DEDIE /gifs_jeux, les renommer.
 
-Principe (decision utilisateur) : AUCUNE liste a maintenir. Le DMD cherche lui-meme, dans /gifs/<dossier>/*.gif, les GIFs dont le NOM correspond au TITRE du jeu
-(<name> de la gamelist) ; la regle est dans gifmatch.py (copie exacte de celle du firmware v421 et du demon Pi 3.83). Corriger une detection = RENOMMER le GIF :
-le nom du fichier est la seule donnee. Ce module (sans Tk, testable seul : test_game_gifs.py) fait le travail ; la fenetre est RecalBoxDMD_game_gifs_gui.py.
+Fonctionnement (decision utilisateur) :
+  - pas de dossier /gifs_jeux sur la SD -> MODE AUTO : le DMD cherche dans /gifs avec la regle STRICTE (nom du GIF identique au titre, hors prefixes XXX_ et numero de serie 01) ;
+  - le dossier /gifs_jeux existe -> le DMD ne lit QUE lui (aucun repli), meme regle stricte. Il contient des COPIES (les originaux de /gifs ne sont jamais touches), nommees
+    d'apres le titre du jeu, rangees en sous-dossiers par PREMIERE LETTRE du nom (A-Z, « # » sinon) ; /gifs_jeux/_index.dat liste leurs chemins relatifs (le firmware ESP32 ne parcourt
+    jamais de repertoire) et DOIT etre reecrit a chaque changement (write_index).
+La regle est dans gifmatch.py (copie exacte du firmware v424 et du demon Pi 3.86). Ce module (sans Tk, testable seul : test_game_gifs.py) fait le travail ; la fenetre est RecalBoxDMD_game_gifs_gui.py.
 
-Bibliotheque de 500 000 roms : la detection est faite SYSTEME PAR SYSTEME, a la demande, avec des recherches de sous-chaines sur des textes concatenes (str.find en C)
-au lieu d'un double parcours jeux x GIFs.
+Bibliotheque de 500 000 roms : la detection est faite SYSTEME PAR SYSTEME, a la demande ; la regle stricte s'applique par INDEX (cle normalisee -> GIFs), sans double parcours jeux x GIFs.
 """
 import bisect
+import json
 import os
 import re
 import shutil
 import unicodedata
+import zlib
 from collections import defaultdict
 from pathlib import Path
 
@@ -20,17 +24,14 @@ import gifmatch as gm
 
 GIFS_DIR = "gifs"
 PLAYLIST_DIR = "playlists"
-MASTER_NAME = "cache_master_gifs.dat"
+FOLDER = "gifs_jeux"                       # dossier dedie (racine de la SD, hors /gifs)
+INDEX_NAME = "_index.dat"
+STATE_REL = Path("custom") / "game_gifs_state.json"
 PROTECTED_DIRS = {"_boot"}                 # animations de demarrage : jamais touchees (comme le firmware / les routes web)
 _BAD_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
 
-def _tool():
-    import RecalBoxDMD_tool
-    return RecalBoxDMD_tool
-
-
-# --------------------------------------------------------------------------- index des GIFs
+# --------------------------------------------------------------------------- index des GIFs de /gifs (originaux)
 def list_gif_files(sd_root) -> list:
     """GIFs de <SD>/gifs/<dossier>/*.gif (un seul niveau, comme le cache maitre du firmware), hors dossiers proteges :
     [{"sd": "/gifs/Arcade/x.gif", "file": Path, "folder": "Arcade", "name": "x.gif", "key": cle normalisee, "wb": debuts de mots}]. Les noms sans cle exploitable (< 3 car.) sont gardes avec key == ""."""
@@ -46,7 +47,7 @@ def list_gif_files(sd_root) -> list:
     return out
 
 
-# --------------------------------------------------------------------------- detection
+# --------------------------------------------------------------------------- detection LARGE (candidats : noms approximatifs a verifier)
 def detect(games: list, gifs: list, exclusions_text: str = "") -> dict:
     """Avec `exclusions_text` (contenu de /playlists/game_gifs_exclude.txt) : applique les exclusions COMME LE DMD (un GIF exclu est ecarte AVANT le choix du rang).
     Pour chaque jeu ({"name"|"stem"}), le meilleur rang et les GIFs que le DMD jouerait : {indice du jeu: (rang, [gif, ...])} ; les jeux sans GIF sont ABSENTS.
@@ -261,42 +262,6 @@ def send_exclusions(ip: str, text: str, timeout: float = 8.0):
     except Exception as e:   # noqa: BLE001
         return False, f"{type(e).__name__}: {e}"
 
-_PREFIX_RE = re.compile(r"^[A-Za-z0-9]{1,8}_")
-_TAIL_NUM_RE = re.compile(r"\s*\d{1,3}$")
-
-
-def confident_deep(title: str, gif_name: str) -> bool:
-    """Comme confident(), mais accepte PLUSIEURS prefixes (ARCADE_NEOGEO_PuzzleBobble01 pour « Puzzle Bobble ») : le titre normalise est egal au nom une fois retires des mots de tete
-    (jusqu'a 3) et le numero final."""
-    if confident(title, gif_name):
-        return True
-    t = gm.norm(title)
-    base = gif_name[:-4] if gif_name.lower().endswith(".gif") else gif_name
-    base = base.replace("\\", "/").rsplit("/", 1)[-1]
-    for _ in range(3):                         # prefixes « XXX_ » seulement (pas les mots collés : WormsArmageddon n'est pas Armageddon)
-        base = _PREFIX_RE.sub("", base, count=1)
-        if gm.norm(base) == t or gm.norm(_TAIL_NUM_RE.sub("", base)) == t:
-            return True
-    return False
-
-
-def confident(title: str, gif_name: str) -> bool:
-    """Correspondance SURE, pour l'AFFICHAGE seulement (la regle du DMD, elle, est dans gifmatch.py et ne change pas) : le nom du GIF est identique au titre, ou l'est une fois retires
-    un prefixe « SYSTEME_ » (ARCADE_AfterBurner, MD_Sonic2) et un numero final (AfterBurner02). Sinon la detection est APPROXIMATIVE (ex. Pang.gif pour « Super Pang »)."""
-    t = gm.norm(title)
-    if not t:
-        return False
-    base = gif_name[:-4] if gif_name.lower().endswith(".gif") else gif_name
-    base = base.replace("\\", "/").rsplit("/", 1)[-1]
-    cands = {gm.norm(base)}
-    stripped = _PREFIX_RE.sub("", base, count=1)
-    cands.add(gm.norm(stripped))
-    for b in (base, stripped):
-        nb = _TAIL_NUM_RE.sub("", b)
-        if nb and nb != b:
-            cands.add(gm.norm(nb))
-    return t in cands
-
 
 # --------------------------------------------------------------------------- noms de fichiers
 def clean_title_filename(title: str) -> str:
@@ -314,17 +279,6 @@ def clean_title_filename(title: str) -> str:
     return s[:80]
 
 
-def unique_name(folder_dir, stem: str, ext: str = ".gif") -> str:
-    """`stem + ext`, ou `stem 2 + ext`... si le nom existe deja (comparaison SANS casse, comme la FAT)."""
-    folder_dir = Path(folder_dir)
-    taken = {p.name.lower() for p in folder_dir.iterdir()} if folder_dir.is_dir() else set()
-    cand, n = stem + ext, 2
-    while cand.lower() in taken:
-        cand = f"{stem} {n}{ext}"
-        n += 1
-    return cand
-
-
 def check_new_name(new_name: str) -> str:
     """'' si le nom convient, sinon la raison (FR) : .gif obligatoire, ASCII, caracteres interdits, longueur."""
     if not new_name.lower().endswith(".gif") or len(new_name) < 5:
@@ -338,7 +292,6 @@ def check_new_name(new_name: str) -> str:
     return ""
 
 
-# --------------------------------------------------------------------------- controle d'un nom (ajout / renommage)
 def all_titles(snap) -> dict:
     """Titres de TOUS les systemes de l'instantane : {titre normalise: (titre affiche, systeme)}. Un GIF est cherche par le DMD pour n'importe quel jeu, pas seulement
     pour ceux du systeme affiche : le controle des faux positifs doit porter sur toute la bibliotheque."""
@@ -354,122 +307,226 @@ def all_titles(snap) -> dict:
     return out
 
 
-def check_name(new_name: str, title: str, titles: dict = None, excl_text: str = "", limit: int = 8) -> dict:
-    """Controle d'un nom de GIF (ajout ou renommage) pour le jeu `title` :
-    {"rank": rang obtenu pour CE jeu (0 = le DMD ne le jouera pas), "excluded": le nom est exclu pour ce jeu,
-     "collateral": [(titre, systeme, rang)] AUTRES jeux (titre normalise different) que ce nom ferait aussi correspondre (faux positifs), "collateral_n": leur nombre total}.
-    `titles` = all_titles(snapshot) ; absent = pas de controle des autres jeux."""
-    info = gm.gif_info(new_name)
-    tn = gm.norm(title)
-    rank = gm.rank(tn, info[0], info[1]) if (info and len(tn) >= 3) else 0
-    excluded = False
-    if excl_text and new_name:
-        everything, names = gm.parse_exclusions(excl_text, title)
-        excluded = everything or new_name.lower() in names
-    coll = []
-    n = 0
-    if info and titles:
-        key, wb = info
-        for t2, (disp, system) in titles.items():
-            if t2 == tn:
+# --------------------------------------------------------------------------- dossier dedie /gifs_jeux
+def folder_dir(sd_root) -> Path:
+    return Path(sd_root) / FOLDER
+
+
+def has_folder(sd_root) -> bool:
+    return folder_dir(sd_root).is_dir()
+
+
+def letter_dir(name: str) -> str:
+    """Sous-dossier d'un fichier : sa premiere lettre en majuscule (A-Z), « # » sinon (meme regle que les logos du firmware : alphaSubdirPath)."""
+    c = (name[:1] or "#").upper()
+    return c if "A" <= c <= "Z" else "#"
+
+
+def list_folder_gifs(sd_root) -> list:
+    """GIFs de <SD>/gifs_jeux (sous-dossiers par lettre + a plat), meme format que list_gif_files ; "folder" = lettre ('' si a plat)."""
+    base = folder_dir(sd_root)
+    out = []
+    if not base.is_dir():
+        return out
+
+    def add(f, sub):
+        info = gm.gif_info(f.name)
+        out.append({"sd": f"/{FOLDER}/{sub}/{f.name}" if sub else f"/{FOLDER}/{f.name}", "file": f, "folder": sub, "name": f.name,
+                    "key": info[0] if info else "", "wb": info[1] if info else []})
+    for p in sorted(base.iterdir(), key=lambda q: q.name.lower()):
+        if p.is_dir():
+            for f in sorted(p.iterdir(), key=lambda q: q.name.lower()):
+                if f.is_file() and f.suffix.lower() == ".gif":
+                    add(f, p.name)
+        elif p.is_file() and p.suffix.lower() == ".gif":
+            add(p, "")
+    return out
+
+
+def write_index(sd_root) -> int:
+    """Reecrit /gifs_jeux/_index.dat (un chemin RELATIF par ligne, « A/Alien Storm.gif ») de facon atomique ; sans dossier, ne fait rien. Retourne le nombre de lignes.
+    Le firmware ESP32 ne lit QUE cet index (il ne parcourt jamais le dossier) : toute modification du dossier doit finir par cet appel."""
+    base = folder_dir(sd_root)
+    if not base.is_dir():
+        return 0
+    rels = [g["sd"][len(f"/{FOLDER}/"):] for g in list_folder_gifs(sd_root)]
+    tmp = base / (INDEX_NAME + ".tmp")
+    tmp.write_bytes(("\n".join(rels) + ("\n" if rels else "")).encode("utf-8"))
+    os.replace(tmp, base / INDEX_NAME)
+    return len(rels)
+
+
+def active_gifs(sd_root) -> list:
+    """GIFs que le DMD lit REELLEMENT : ceux du dossier dedie s'il existe (aucun repli), sinon ceux de /gifs."""
+    return list_folder_gifs(sd_root) if has_folder(sd_root) else list_gif_files(sd_root)
+
+
+# --------------------------------------------------------------------------- regle stricte (mode auto ET dossier dedie)
+def _excl_tables(text: str):
+    """(noms de GIF exclus pour tous les jeux, {titre normalise: {"all": bool, "names": {noms}}}) du fichier d'exclusions."""
+    base = lambda s: s.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    glob_names, by_title = set(), {}
+    for e in parse_entries(text):
+        gname = e["gif"] if e["gif"] == "*" else base(e["gif"])
+        if gname != "*" and not gname.endswith(".gif"):
+            gname += ".gif"
+        if e["title"] == "*":
+            if gname != "*":
+                glob_names.add(gname)
+            continue
+        tn = gm.norm(e["title"])
+        if len(tn) < 3:
+            continue
+        ent = by_title.setdefault(tn, {"all": False, "names": set()})
+        if gname == "*":
+            ent["all"] = True
+        else:
+            ent["names"].add(gname)
+    return glob_names, by_title
+
+
+def detect_strict(games: list, gifs: list, exclusions_text: str = "") -> dict:
+    """Ce que le DMD jouera : {indice du jeu: (3, [gif, ...])} (les jeux sans GIF sont ABSENTS), regle stricte (gifmatch.strict_keys) et exclusions appliquees."""
+    glob_names, by_title = _excl_tables(exclusions_text) if exclusions_text.strip() else (set(), {})
+    idx = defaultdict(list)
+    for g in gifs:
+        if g["name"].lower() in glob_names:
+            continue
+        for k in gm.strict_keys(g["name"]):
+            if len(k) >= 3:
+                idx[k].append(g)
+    out = {}
+    for i, game in enumerate(games):
+        tn = gm.norm(game.get("name") or game.get("stem") or "")
+        lst = idx.get(tn) if len(tn) >= 3 else None
+        if not lst:
+            continue
+        ent = by_title.get(tn)
+        if ent is not None:
+            if ent["all"]:
                 continue
-            r = gm.rank(t2, key, wb)
-            if r:
-                n += 1
-                if len(coll) < limit:
-                    coll.append((disp, system, r))
-        coll.sort(key=lambda c: (-c[2], c[0].lower()))
-    return {"rank": rank, "excluded": excluded, "collateral": coll, "collateral_n": n}
+            lst = [g for g in lst if g["name"].lower() not in ent["names"]]
+        seen, uniq = set(), []
+        for g in lst:
+            if id(g) not in seen:
+                seen.add(id(g))
+                uniq.append(g)
+        if uniq:
+            out[i] = (3, uniq)
+    return out
 
 
-def suggest_name(title: str, titles: dict = None, excl_text: str = "", system: str = "", folder_dir=None, taken=None) -> str:
-    """Nom de GIF propose pour ce jeu SANS faux positif : le premier candidat (titre, titre + numero, prefixe SYSTEME_) qui correspond au jeu, n'est pas exclu et ne correspond
-    a aucun autre titre de `titles`. Un nom deja pris dans `folder_dir` recoit un numero. '' si aucun candidat n'est sur (ex. le titre contient le titre d'un autre jeu)."""
-    stem = clean_title_filename(title)
-    if len(gm.norm(stem)) < 3:
+def export_name(title: str, taken) -> str:
+    """Nom de fichier d'un GIF du dossier pour ce jeu : le titre (« Alien Storm.gif »), puis « Alien Storm 01.gif », « 02 »... jusqu'a un nom libre (`taken` = noms deja pris, en minuscules).
+    Retourne '' si aucun nom ne correspond (titre trop court). Le nom correspond TOUJOURS au titre pour la regle stricte (verifie)."""
+    stem = clean_title_filename(title).replace("_", " ").strip()
+    tn = gm.norm(title)
+    if len(gm.norm(stem)) < 3 or len(tn) < 3:
         return ""
-    sysp = re.sub(r"[^A-Za-z0-9]", "", system or "").upper()
-    cands = [stem] + [f"{stem} {n:02d}" for n in range(1, 6)]
-    if sysp:
-        cands += [f"{sysp}_{stem}"] + [f"{sysp}_{stem} {n:02d}" for n in range(1, 6)]
-    used = {n.lower() for n in (taken or ())}
-    if folder_dir and Path(folder_dir).is_dir():
-        used |= {p.name.lower() for p in Path(folder_dir).iterdir()}
+    cands = [stem] + [f"{stem} {n:02d}" for n in range(1, 100)]
     for c in cands:
         name = c + ".gif"
-        if name.lower() in used or check_new_name(name):
+        if name.lower() in taken or check_new_name(name):
             continue
-        r = check_name(name, title, titles, excl_text, limit=0)
-        if r["rank"] and not r["excluded"] and not r["collateral_n"]:
+        if gm.strict_match(tn, name):
             return name
     return ""
 
 
-# --------------------------------------------------------------------------- renommage / import
-def _replace_lines(path: Path, mapping: dict) -> int:
-    """Remplace, ligne a ligne, les chemins de `mapping` dans un fichier texte (UTF-8, fins de ligne conservees). Retourne le nombre de lignes changees."""
-    try:
-        raw = path.read_bytes().decode("utf-8", errors="replace")
-    except OSError:
-        return 0
-    n = 0
-    out = []
-    for ln in raw.splitlines(keepends=True):
-        core = ln.rstrip("\r\n")
-        if core.strip() in mapping:
-            tail = ln[len(core):]
-            out.append(mapping[core.strip()] + tail)
-            n += 1
-        else:
-            out.append(ln)
-    if n:
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_bytes("".join(out).encode("utf-8"))
-        os.replace(tmp, path)
-    return n
+def _copy_atomic(src: Path, dest: Path):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".tmp")
+    shutil.copyfile(src, tmp)
+    os.replace(tmp, dest)
 
 
-def rename_gif(sd_root, sd_path: str, new_name: str, title: str = "") -> dict:
-    """Renomme un GIF de la SD ET met a jour ce qui le reference : les playlists (/playlists/*.txt) et le cache maitre (cache_master_gifs.dat).
-    Les .cache / .idx / .sig des playlists sont reconstruits par le firmware au demarrage (signature du .txt changee). Retourne {"ok", "error", "new_sd", "playlists", "master"}."""
+def add_many(sd_root, items: list) -> dict:
+    """Copie des GIFs dans le dossier dedie (cree si besoin) : items = [{"src": chemin du GIF, "title": titre du jeu, "name": nom voulu (facultatif)}]. Les originaux ne sont jamais
+    modifies. Un nom voulu doit correspondre au titre (regle stricte), sinon l'element est refuse. L'index est reecrit UNE fois a la fin.
+    Retourne {"done": [(item, new_sd)], "failed": [(item, raison)]}."""
     sd_root = Path(sd_root)
-    m = re.fullmatch(r"/gifs/([^/]+)/([^/]+)", sd_path)
-    if not m or m.group(1).lower() in PROTECTED_DIRS:
-        return {"ok": False, "error": "GIF hors d'un dossier modifiable de /gifs"}
-    folder, old_name = m.group(1), m.group(2)
+    base = folder_dir(sd_root)
+    base.mkdir(parents=True, exist_ok=True)
+    taken = {g["name"].lower() for g in list_folder_gifs(sd_root)}
+    done, failed = [], []
+    for it in items:
+        src, title = Path(it["src"]), it["title"]
+        if not src.is_file() or src.suffix.lower() != ".gif":
+            failed.append((it, "fichier .gif introuvable"))
+            continue
+        name = it.get("name") or ""
+        if name:
+            if not name.lower().endswith(".gif"):
+                name += ".gif"
+            why = check_new_name(name)
+            if why:
+                failed.append((it, why))
+                continue
+            if not gm.strict_match(gm.norm(title), name):
+                failed.append((it, "ce nom ne correspond pas au titre du jeu (il doit etre identique au titre, a un numero 01, 02 pres)"))
+                continue
+            if name.lower() in taken:
+                failed.append((it, "un GIF porte deja ce nom dans le dossier"))
+                continue
+        else:
+            name = export_name(title, taken)
+            if not name:
+                failed.append((it, "titre trop court pour un nom fiable"))
+                continue
+        try:
+            _copy_atomic(src, base / letter_dir(name) / name)
+        except OSError as e:
+            failed.append((it, str(e)))
+            continue
+        taken.add(name.lower())
+        done.append((it, f"/{FOLDER}/{letter_dir(name)}/{name}"))
+    write_index(sd_root)
+    return {"done": done, "failed": failed}
+
+
+def import_gif(sd_root, src_file, title: str, name: str = "") -> dict:
+    """Importe un GIF du PC dans le dossier dedie pour ce jeu (nom = titre du jeu, ou `name` s'il correspond au titre). Retourne {"ok", "error", "new_sd"}."""
+    r = add_many(sd_root, [{"src": src_file, "title": title, "name": name}])
+    if r["done"]:
+        return {"ok": True, "error": "", "new_sd": r["done"][0][1]}
+    return {"ok": False, "error": r["failed"][0][1] if r["failed"] else "echec"}
+
+
+def rename_in_folder(sd_root, sd_path: str, new_name: str, title: str) -> dict:
+    """Renomme un GIF DU DOSSIER dedie (il peut changer de sous-dossier) ; le nouveau nom doit correspondre au titre du jeu. Les exclusions qui citent l'ancien nom suivent.
+    Retourne {"ok", "error", "new_sd"}."""
+    sd_root = Path(sd_root)
+    m = re.fullmatch(rf"/{FOLDER}/(?:([^/]+)/)?([^/]+)", sd_path)
+    if not m:
+        return {"ok": False, "error": "GIF hors du dossier " + FOLDER}
+    old_name = m.group(2)
     why = check_new_name(new_name)
     if why:
         return {"ok": False, "error": why}
-    if title and check_name(new_name, title)["rank"] == 0:
-        return {"ok": False, "error": "ce nom ne correspondrait pas au jeu : le DMD ne jouerait jamais ce GIF pour lui"}
-    src = sd_root / GIFS_DIR / folder / old_name
-    dst = sd_root / GIFS_DIR / folder / new_name
+    if not gm.strict_match(gm.norm(title), new_name):
+        return {"ok": False, "error": "ce nom ne correspond pas au titre du jeu (identique au titre, a un numero 01, 02 pres)"}
+    src = sd_root / sd_path.lstrip("/")
     if not src.is_file():
         return {"ok": False, "error": "fichier introuvable"}
-    if dst.exists() and dst.name.lower() != src.name.lower():
-        return {"ok": False, "error": "un GIF porte deja ce nom dans ce dossier"}
-    new_sd = f"/{GIFS_DIR}/{folder}/{new_name}"
-    if new_name == old_name:
-        return {"ok": True, "error": "", "new_sd": new_sd, "playlists": 0, "master": 0}
+    dst = folder_dir(sd_root) / letter_dir(new_name) / new_name
+    if dst.exists() and dst.resolve() != src.resolve() and dst.name.lower() != src.name.lower():
+        return {"ok": False, "error": "un GIF porte deja ce nom dans le dossier"}
+    dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.exists():                           # meme nom a la casse pres (FAT) : passage par un nom temporaire
         tmp = src.with_name(src.name + ".renaming")
         os.replace(src, tmp)
         os.replace(tmp, dst)
     else:
         os.replace(src, dst)
-    mapping = {sd_path: new_sd}
-    pl = 0
-    pdir = sd_root / PLAYLIST_DIR
-    if pdir.is_dir():
-        for p in pdir.glob("*.txt"):
-            pl += 1 if _replace_lines(p, mapping) else 0
-    master = _replace_lines(pdir / MASTER_NAME, mapping) if (pdir / MASTER_NAME).is_file() else 0
+    if src.parent != dst.parent and src.parent.is_dir() and not any(src.parent.iterdir()):
+        src.parent.rmdir()
     _rename_in_exclusions(sd_root, old_name, new_name)
-    return {"ok": True, "error": "", "new_sd": new_sd, "playlists": pl, "master": master}
+    write_index(sd_root)
+    return {"ok": True, "error": "", "new_sd": f"/{FOLDER}/{letter_dir(new_name)}/{new_name}"}
 
 
 def _rename_in_exclusions(sd_root, old_name: str, new_name: str) -> int:
-    """Les regles d'exclusion citent le GIF par son nom de fichier : elles suivent un renommage (« titre;ancien » -> « titre;nouveau »). Retourne le nombre de lignes changees."""
+    """Les regles d'exclusion citent le GIF par son nom de fichier : elles suivent un renommage. Retourne le nombre de lignes changees."""
     text = read_exclusions_text(sd_root)
     if not text:
         return 0
@@ -488,257 +545,104 @@ def _rename_in_exclusions(sd_root, old_name: str, new_name: str) -> int:
     return n
 
 
-JOURNAL_GLOB = "game_gifs_cleanup_*.json"
-
-
-def _journal_dir(sd_root) -> Path:
-    return Path(sd_root) / "custom"      # jamais /playlists : les .txt de ce dossier sont des playlists
-
-
-def cleanup_size(sd_root, rows: list) -> int:
-    """Octets a copier si les lignes cochees sont COPIEES dans un dossier (mode « copie »)."""
-    total = 0
-    for r in rows:
-        if r.get("new"):
-            try:
-                total += (Path(sd_root) / r["sd"].lstrip("/")).stat().st_size
-            except OSError:
-                pass
-    return total
-
-
-def _remove_lines(path: Path, wanted: set) -> int:
-    """Retire d'un fichier texte les lignes (chemins /gifs/...) de `wanted` ; retourne le nombre de lignes retirees."""
-    try:
-        raw = path.read_bytes().decode("utf-8", errors="replace")
-    except OSError:
-        return 0
-    keep, n = [], 0
-    for ln in raw.splitlines(keepends=True):
-        if ln.rstrip("\r\n").strip() in wanted:
-            n += 1
-        else:
-            keep.append(ln)
-    if n:
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_bytes("".join(keep).encode("utf-8"))
-        os.replace(tmp, path)
-    return n
-
-
-def apply_cleanup(sd_root, rows: list, mode: str = "rename", folder: str = "", titles: dict = None) -> dict:
-    """Applique les lignes choisies du plan et ecrit un JOURNAL (custom/game_gifs_cleanup_<date>.json) qui permet de revenir en arriere (undo_cleanup).
-      mode « rename » : renomme les GIFs d'origine (rename_gif : playlists, cache maitre et exclusions suivent) ;
-      mode « copy »   : COPIE chaque GIF sous son nouveau nom dans /gifs/<folder> (cree si besoin, ajoute au cache maitre) et exclut l'ORIGINAL de la lecture en partie
-                        (« *;ancien nom » dans les exclusions : il reste dans /gifs et dans les playlists). Pour qui a la place sur la SD.
-    Retourne {"done", "failed": [(row, raison)], "log": chemin du journal}."""
-    import datetime
-    import json
+def remove_from_folder(sd_root, sd_path: str) -> dict:
+    """Retire un GIF du dossier dedie (la copie seulement : l'original de /gifs n'est pas touche) et reecrit l'index."""
     sd_root = Path(sd_root)
-    ops, failed = [], []
-    created = False
-    names = []
-    if mode == "copy":
-        if not folder or folder.lower() in PROTECTED_DIRS or _BAD_NAME.search(folder) or any(ord(c) > 126 for c in folder):
-            return {"done": 0, "failed": [({"name": ""}, "dossier de destination invalide")], "log": ""}
-        dest = sd_root / GIFS_DIR / folder
-        created = not dest.is_dir()
-        dest.mkdir(parents=True, exist_ok=True)
-        taken = {p.name.lower() for p in dest.iterdir()}
-    for r in rows:
-        if not r.get("new"):
-            continue
-        if mode == "rename":
-            res = rename_gif(sd_root, r["sd"], r["new"], title=r["title"])
-            if res["ok"]:
-                ops.append({"op": "rename", "old_sd": r["sd"], "new_sd": res["new_sd"], "title": r["title"]})
-            else:
-                failed.append((r, res["error"]))
-            continue
-        src = sd_root / r["sd"].lstrip("/")
-        new = r["new"]
-        if new.lower() in taken:      # meme nom propose depuis deux dossiers : on en cherche un autre, sans faux positif
-            new = suggest_name(r["title"], titles, "", r.get("system", ""), None, taken) or ""
-        if not new or not src.is_file():
-            failed.append((r, "nom deja pris dans le dossier de destination" if src.is_file() else "fichier introuvable"))
-            continue
-        tmp = dest / (new + ".tmp")
-        try:
-            shutil.copyfile(src, tmp)
-            os.replace(tmp, dest / new)
-        except OSError as e:
-            failed.append((r, str(e)))
-            continue
-        taken.add(new.lower())
-        names.append(new)
-        excl_added = False
-        try:
-            excl_added = add_exclusion(sd_root, "*", r["name"])
-        except (ValueError, OSError):
-            pass
-        ops.append({"op": "copy", "src_sd": r["sd"], "new_sd": f"/{GIFS_DIR}/{folder}/{new}", "title": r["title"], "excl_name": r["name"], "excl_added": bool(excl_added)})
-    if mode == "copy" and names:
-        try:
-            t = _tool()
-            t.append_to_master_gifs_cache(sd_root, folder, names)
-            t.update_playlists_referencing_folder(sd_root, folder, names)
-        except Exception as e:   # noqa: BLE001 -- fichiers copies : le cache se reconstruira (Regenerer le cache playlist)
-            failed.append(({"name": "cache"}, f"copie faite, cache non mis a jour : {e}"))
-    log = ""
-    if ops:
-        d = _journal_dir(sd_root)
-        d.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.datetime.now()
-        log = str(d / f"game_gifs_cleanup_{stamp:%Y%m%d_%H%M%S}.json")
-        Path(log).write_text(json.dumps({"version": 1, "date": stamp.isoformat(timespec="seconds"), "mode": mode, "folder": folder, "folder_created": created,
-                                         "undone": None, "ops": ops}, ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"done": len(ops), "failed": failed, "log": log}
+    if not re.fullmatch(rf"/{FOLDER}/(?:[^/]+/)?[^/]+", sd_path):
+        return {"ok": False, "error": "GIF hors du dossier " + FOLDER}
+    f = sd_root / sd_path.lstrip("/")
+    try:
+        f.unlink()
+        if f.parent != folder_dir(sd_root) and not any(f.parent.iterdir()):
+            f.parent.rmdir()
+    except OSError as e:
+        return {"ok": False, "error": str(e)}
+    write_index(sd_root)
+    return {"ok": True, "error": ""}
 
 
-def list_journals(sd_root) -> list:
-    """Journaux de nettoyage de la SD, du plus recent au plus ancien : [{"path", "date", "mode", "folder", "n", "undone"}]."""
-    import json
-    out = []
-    d = _journal_dir(sd_root)
-    for p in sorted(d.glob(JOURNAL_GLOB), reverse=True) if d.is_dir() else []:
-        try:
-            j = json.loads(p.read_text(encoding="utf-8"))
-            out.append({"path": str(p), "date": j.get("date", ""), "mode": j.get("mode", ""), "folder": j.get("folder", ""), "n": len(j.get("ops", [])), "undone": j.get("undone")})
-        except (OSError, ValueError):
-            continue
-    return out
+# --------------------------------------------------------------------------- nouveautes + synchronisation (export des originaux vers le dossier)
+def read_state(sd_root) -> dict:
+    """Etat memorise dans <SD>/custom/game_gifs_state.json : {"exported": {"<chemin source>|<titre normalise>": chemin dans le dossier} (un meme GIF peut servir plusieurs titres), "seen_gifs": [...], "seen_titles": [crc32 du titre normalise]}."""
+    try:
+        d = json.loads((Path(sd_root) / STATE_REL).read_text(encoding="utf-8"))
+        return {"exported": dict(d.get("exported", {})), "seen_gifs": set(d.get("seen_gifs", [])), "seen_titles": set(d.get("seen_titles", [])), "known": True}
+    except (OSError, ValueError):
+        return {"exported": {}, "seen_gifs": set(), "seen_titles": set(), "known": False}
 
 
-def undo_cleanup(sd_root, journal_path) -> dict:
-    """Annule un nettoyage d'apres son journal, dans l'ordre inverse. « rename » : le GIF reprend son ancien nom (playlists, cache maitre et exclusions suivent) ;
-    « copy » : les copies sont supprimees (et retirees du cache maitre / des playlists), les exclusions d'originaux ajoutees par le nettoyage sont retirees, le dossier est
-    supprime s'il a ete cree par le nettoyage et qu'il est vide. Ce qui ne peut pas etre annule (fichier deja modifie) est signale. Retourne {"ok", "restored", "skipped": [raison]}."""
-    import datetime
-    import json
-    sd_root, jp = Path(sd_root), Path(journal_path)
-    j = json.loads(jp.read_text(encoding="utf-8"))
-    if j.get("undone"):
-        return {"ok": False, "restored": 0, "skipped": ["ce nettoyage est deja annule"]}
-    restored, skipped, gone = 0, [], set()
-    for op in reversed(j.get("ops", [])):
-        if op["op"] == "rename":
-            old_name = op["old_sd"].rsplit("/", 1)[-1]
-            res = rename_gif(sd_root, op["new_sd"], old_name)
-            if res["ok"]:
-                restored += 1
-            else:
-                skipped.append(f'{op["new_sd"]} : {res["error"]}')
-        else:
-            f = sd_root / op["new_sd"].lstrip("/")
-            try:
-                if f.is_file():
-                    f.unlink()
-                gone.add(op["new_sd"])
-                restored += 1
-            except OSError as e:
-                skipped.append(f'{op["new_sd"]} : {e}')
-            if op.get("excl_added"):
-                try:
-                    remove_exclusion(sd_root, "*", op["excl_name"])
-                except OSError:
-                    pass
-    if gone:
-        pdir = sd_root / PLAYLIST_DIR
-        if pdir.is_dir():
-            for p in pdir.glob("*.txt"):
-                if p.name != gm.EXCLUDE_FILE:
-                    _remove_lines(p, gone)
-            if (pdir / MASTER_NAME).is_file():
-                _remove_lines(pdir / MASTER_NAME, gone)
-    if j.get("mode") == "copy" and j.get("folder_created") and j.get("folder"):
-        d = sd_root / GIFS_DIR / j["folder"]
-        try:
-            if d.is_dir() and not any(d.iterdir()):
-                d.rmdir()
-        except OSError:
-            pass
-    j["undone"] = datetime.datetime.now().isoformat(timespec="seconds")
-    jp.write_text(json.dumps(j, ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"ok": True, "restored": restored, "skipped": skipped}
+def write_state(sd_root, st: dict) -> None:
+    p = Path(sd_root) / STATE_REL
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps({"exported": st["exported"], "seen_gifs": sorted(st["seen_gifs"]), "seen_titles": sorted(st["seen_titles"])}), encoding="utf-8")
+    os.replace(tmp, p)
 
 
-def cleanup_plan(gifs: list, titles: dict, excl_text: str = "") -> list:
-    """Nettoyage des noms de GIFs lies a un jeu de la bibliotheque (`titles` = all_titles(snapshot), tous systemes). Ne touche QUE les GIFs probleme :
-      - « approx » : un seul jeu, mais correspondance approximative (nom different du titre) -> renomme d'apres le titre ;
-      - « multi »  : le GIF serait joue pour plusieurs jeux (faux positifs) -> renomme d'apres son jeu proprietaire (nom identique, sinon meilleur rang) ;
-      - « manual » : plusieurs jeux sans proprietaire evident, ou aucun nom sur possible -> a traiter a la main.
-    Les GIFs a correspondance sure (nom identique au titre, au prefixe SYSTEME_ et au numero final pres) et ceux qui ne servent a aucun jeu ne sont pas touches.
-    Retourne [{"sd","folder","name","new","title","system","kind","others":[titres]}] (new == "" pour « manual »)."""
-    items = list(titles.values())
-    games = [{"name": d, "system": s} for d, s in items]
-    det = detect(games, gifs, excl_text)
-    owners = defaultdict(list)
-    for i, (rank, gl) in det.items():
-        for g in gl:
-            owners[g["sd"]].append((i, rank))
-    taken = defaultdict(set)
-    for g in gifs:
-        taken[g["folder"]].add(g["name"].lower())
+def _thash(tn: str) -> int:
+    return zlib.crc32(tn.encode("utf-8"))
+
+
+def news(sd_root, snap, src_gifs: list) -> dict:
+    """Nouveautes depuis le dernier controle : {"gifs": n, "games": n, "first": True si aucun controle encore}. `src_gifs` = list_gif_files (originaux de /gifs)."""
+    st = read_state(sd_root)
+    titles = all_titles(snap)
+    return {"gifs": sum(1 for g in src_gifs if g["sd"] not in st["seen_gifs"]), "games": sum(1 for tn in titles if _thash(tn) not in st["seen_titles"]), "first": not st["known"]}
+
+
+def sync_plan(sd_root, snap, src_gifs: list, exclusions_text: str = "") -> list:
+    """Copies proposees vers le dossier : pour chaque jeu de la bibliotheque (tous systemes), les GIFs de /gifs qui correspondent SUREMENT a son titre (regle stricte) et qui n'ont pas
+    deja ete copies. [{"src": gif, "title", "system", "new": nom propose, "new_gif": bool, "new_game": bool, "size": octets}] ; les noms sont provisoires (add_many les recalcule)."""
+    st = read_state(sd_root)
+    titles = all_titles(snap)
+    items = list(titles.items())
+    games = [{"name": d, "system": s} for _tn, (d, s) in items]
+    det = detect_strict(games, src_gifs, exclusions_text)
+    sd_root = Path(sd_root)
+    taken = {g["name"].lower() for g in list_folder_gifs(sd_root)}
     plan = []
-    for g in gifs:
-        own = owners.get(g["sd"])
-        if not own:
-            continue
-        if len(own) == 1:
-            kind, o = "approx", own[0][0]
-            if confident_deep(games[o]["name"], g["name"]):
+    for i, (_rank, gl) in sorted(det.items()):
+        tn, (disp, system) = items[i]
+        for g in gl:
+            dest = st["exported"].get(f"{g['sd']}|{tn}")
+            if dest and (sd_root / dest.lstrip("/")).is_file():
+                continue                       # deja copie (et toujours la)
+            name = export_name(disp, taken)
+            if not name:
                 continue
-        else:
-            kind = "multi"
-            conf = [i for i, _r in own if confident_deep(games[i]["name"], g["name"])]
-            if len(conf) == 1:
-                o = conf[0]
-            else:
-                best = max(r for _i, r in own)
-                top = [i for i, r in own if r == best]
-                o = top[0] if len(top) == 1 else None
-        row = {"sd": g["sd"], "folder": g["folder"], "name": g["name"], "new": "", "kind": kind, "title": "", "system": "",
-               "others": sorted({games[i]["name"] for i, _r in own if i != o})[:6]}
-        if o is not None and not confident_deep(games[o]["name"], g["name"]) and dict(own).get(o, 0) < 2:
-            o = None            # nom du GIF PLUS precis que le titre (rang 1) : il appartient sans doute a un autre jeu absent de la liste -> a la main (ex. exclusion)
-        if o is None:
-            row["kind"] = "manual"
-            row["others"] = sorted({games[i]["name"] for i, _r in own})[:6]
-        else:
-            row["title"], row["system"] = games[o]["name"], games[o]["system"]
-            new = suggest_name(row["title"], titles, excl_text, row["system"], None, taken[g["folder"]])
-            if new and new.lower() != g["name"].lower():
-                row["new"] = new
-                taken[g["folder"]].add(new.lower())
-            else:
-                row["kind"] = "manual"
-        plan.append(row)
+            taken.add(name.lower())
+            try:
+                size = g["file"].stat().st_size
+            except OSError:
+                size = 0
+            plan.append({"src": g, "title": disp, "system": system, "new": name, "new_gif": g["sd"] not in st["seen_gifs"], "new_game": _thash(tn) not in st["seen_titles"], "size": size})
     return plan
 
 
-def import_gif(sd_root, src_file, folder: str, title: str, name: str = "") -> dict:
-    """Copie un GIF du PC dans /gifs/<folder>/ sous un nom construit sur le TITRE du jeu (donc detecte automatiquement par le DMD), puis l'ajoute au cache maitre
-    (et aux playlists qui prennent ce dossier en entier, comme le toolkit le fait deja). Retourne {"ok", "error", "new_sd"}."""
-    sd_root, src_file = Path(sd_root), Path(src_file)
-    if not src_file.is_file() or src_file.suffix.lower() != ".gif":
-        return {"ok": False, "error": "choisissez un fichier .gif"}
-    if not folder or folder.lower() in PROTECTED_DIRS or _BAD_NAME.search(folder) or any(ord(c) > 126 for c in folder):
-        return {"ok": False, "error": "dossier de destination invalide"}
-    stem = clean_title_filename(name or title)
-    if len(gm.norm(stem)) < 3:
-        return {"ok": False, "error": "titre trop court pour une detection fiable"}
-    if title and check_name(stem + ".gif", title)["rank"] == 0:
-        return {"ok": False, "error": "ce nom ne correspondrait pas au jeu : le DMD ne jouerait jamais ce GIF pour lui"}
-    dest_dir = sd_root / GIFS_DIR / folder
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    fname = unique_name(dest_dir, stem)
-    tmp = dest_dir / (fname + ".tmp")
-    shutil.copyfile(src_file, tmp)
-    os.replace(tmp, dest_dir / fname)
-    try:
-        t = _tool()
-        t.append_to_master_gifs_cache(sd_root, folder, [fname])
-        t.update_playlists_referencing_folder(sd_root, folder, [fname])
-    except Exception as e:   # noqa: BLE001 -- le fichier est copie : le cache se reconstruira (Regenerer le cache playlist)
-        return {"ok": True, "error": f"copie faite, cache non mis a jour : {e}", "new_sd": f"/{GIFS_DIR}/{folder}/{fname}"}
-    return {"ok": True, "error": "", "new_sd": f"/{GIFS_DIR}/{folder}/{fname}"}
+def apply_sync(sd_root, snap, src_gifs: list, rows: list) -> dict:
+    """Copie les lignes choisies du plan dans le dossier, memorise ce qui a ete copie et marque TOUT l'etat courant comme « vu ». Retourne {"done", "failed"}."""
+    res = add_many(sd_root, [{"src": r["src"]["file"], "title": r["title"]} for r in rows])
+    st = read_state(sd_root)
+    for it, dest in res["done"]:
+        for r in rows:
+            if r["src"]["file"] == it["src"] and r["title"] == it["title"]:
+                st["exported"][f"{r['src']['sd']}|{gm.norm(r['title'])}"] = dest
+                break
+    st["seen_gifs"] = {g["sd"] for g in src_gifs}
+    st["seen_titles"] = {_thash(tn) for tn in all_titles(snap)}
+    write_state(sd_root, st)
+    return {"done": len(res["done"]), "failed": res["failed"]}
+
+
+def mark_seen(sd_root, snap, src_gifs: list) -> None:
+    """Marque les GIFs et jeux actuels comme « vus » (sans rien copier)."""
+    st = read_state(sd_root)
+    st["seen_gifs"] = {g["sd"] for g in src_gifs}
+    st["seen_titles"] = {_thash(tn) for tn in all_titles(snap)}
+    write_state(sd_root, st)
+
+def record_export(sd_root, src_sd: str, dest_sd: str, title: str) -> None:
+    """Memorise qu'un GIF de /gifs a ete copie dans le dossier pour ce titre (pour ne pas le reproposer a la prochaine mise a jour)."""
+    st = read_state(sd_root)
+    st["exported"][f"{src_sd}|{gm.norm(title)}"] = dest_sd
+    write_state(sd_root, st)
