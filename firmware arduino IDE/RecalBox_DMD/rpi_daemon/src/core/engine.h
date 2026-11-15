@@ -170,7 +170,7 @@ class Engine {
   void ggStopNoRestore();       // fin de partie / annulation : plus de GIF, plus de retour au logo (la navigation qui suit prend la main)
   bool ggPick(std::string &out);
   const std::string &ggKey() const { return ggTitle_.empty() ? ggArg_ : ggTitle_; }
-  struct GgEntry { std::string path, key; };
+  struct GgEntry { std::string path, key; std::vector<uint8_t> wb; };   // wb : debuts de mots de la cle (regle des mots entiers, v3.84)
   const std::vector<GgEntry> &ggIndex();   // GIFs de /gifs/<dossier>/*.gif avec leur cle normalisee (reconstruit toutes les 2 min)
 
   // --- commandes ---

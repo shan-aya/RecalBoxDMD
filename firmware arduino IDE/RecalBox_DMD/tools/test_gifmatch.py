@@ -27,6 +27,29 @@ MATCH = [
     ("1942", ["/gifs/a/1942.gif", "/gifs/a/1942 Joint Strike.gif"], 3, ["/gifs/a/1942.gif"]),
     ("ab", ["/gifs/a/ab.gif"], 0, []),                 # titre normalise < 3
     ("Sonic The Hedgehog", ["/gifs/a/x.txt", "/gifs/a/Sonic.gif"], 2, ["/gifs/a/Sonic.gif"]),
+    # v422 : rang 1 = MOTS ENTIERS seulement (correspondances sures plutot que le mauvais jeu)
+    ("Aliens", ["/gifs/a/ARCADE_AlienStorm01.gif", "/gifs/a/MD_AlienSoldier01.gif"], 0, []),
+    ("Tron", ["/gifs/a/ARCADE_Robotron.gif"], 0, []),
+    ("Darius", ["/gifs/a/ARCADE_Gdarius.gif"], 0, []),
+    ("Bomber", ["/gifs/a/ARCADE_Bomberman.gif"], 0, []),
+    ("Ship", ["/gifs/a/PINBALL_Starship.gif"], 0, []),
+    ("Splat!", ["/gifs/a/PCE_SplatterHouse01.gif"], 0, []),
+    ("Mortal Kombat", ["/gifs/a/ARCADE_MortalKombat05SubZero.gif"], 1, ["/gifs/a/ARCADE_MortalKombat05SubZero.gif"]),
+    ("Cyber-Lip", ["/gifs/a/ARCADE_NEOGEO_Cyberlip01.gif", "/gifs/a/ARCADE_NEOGEO_Cyberlip02.gif"], 1, ["/gifs/a/ARCADE_NEOGEO_Cyberlip01.gif", "/gifs/a/ARCADE_NEOGEO_Cyberlip02.gif"]),
+    ("Tetris", ["/gifs/a/SIGN_eLLuiGi07_ARCADE_Tetris.gif"], 1, ["/gifs/a/SIGN_eLLuiGi07_ARCADE_Tetris.gif"]),
+    ("Sonic 2", ["/gifs/a/MD_Sonic2.gif", "/gifs/a/MD_Sonic205.gif"], 1, ["/gifs/a/MD_Sonic2.gif"]),
+    ("Metal Slug", ["/gifs/a/ARCADE_NEOGEO_MetalSlugDie01.gif", "/gifs/a/ARCADE_NEOGEO_Metalslug3marspeople02.gif"], 1, ["/gifs/a/ARCADE_NEOGEO_MetalSlugDie01.gif", "/gifs/a/ARCADE_NEOGEO_Metalslug3marspeople02.gif"]),   # « Metalslug » = mot entier : les deux, la suite aussi (approximatif, a verifier dans le toolkit)
+    ("Neo Turf Masters", ["/gifs/a/ARCADE_NEOGEO_NeoTurfMasters_ga12.gif"], 1, ["/gifs/a/ARCADE_NEOGEO_NeoTurfMasters_ga12.gif"]),
+    ("Alien", ["/gifs/a/NEOGEOAlien.gif", "/gifs/a/ARCADE_NEOGEOMetal.gif"], 1, ["/gifs/a/NEOGEOAlien.gif"]),
+]
+# (nom de GIF sans .gif, mots attendus) : coupures aux separateurs, minuscule->Majuscule, lettre<->chiffre, fin de sigle
+WORDS = [
+    ("ARCADE_AlienStorm01", ["arcade", "alien", "storm", "01"]),
+    ("NEOGEOMetal", ["neogeo", "metal"]),
+    ("SIGN_eLLuiGi07_ARCADE_Tetris", ["sign", "e", "l", "lui", "gi", "07", "arcade", "tetris"]),
+    ("MD_Sonic2", ["md", "sonic", "2"]),
+    ("Pok\u00e9mon Rouge (USA)", ["pokemon", "rouge"]),
+    ("R-Type II", ["r", "type", "ii"]),
 ]
 
 
@@ -37,6 +60,13 @@ def main():
         if got != want:
             bad += 1
             print(f"NORM ECHEC {text!r}: {got!r} != {want!r}")
+    for name, want in WORDS:
+        nb, wb = gm.norm_words(name)
+        cuts = [i for i, b in enumerate(wb) if b] + [len(nb)]
+        got = [nb[cuts[k]:cuts[k + 1]] for k in range(len(cuts) - 1)]
+        if got != want:
+            bad += 1
+            print(f"WORDS ECHEC {name!r}: {got} != {want}")
     for title, gifs, wr, wp in MATCH:
         r, p = gm.best_matches(title, gifs)
         if r != wr or p != wp:

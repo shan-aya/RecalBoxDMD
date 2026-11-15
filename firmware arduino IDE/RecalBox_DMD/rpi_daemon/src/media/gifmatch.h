@@ -1,27 +1,34 @@
-// gifmatch.h -- correspondance TITRE DU JEU <-> NOM DE GIF (GIFs du jeu, firmware v421).
-// COPIE EXACTE de la regle du firmware ESP32 (RecalBox_DMD.ino : ggNorm / ggScanMaster) et de tools/gifmatch.py ; cas de test communs :
+// gifmatch.h -- correspondance TITRE DU JEU <-> NOM DE GIF (GIFs du jeu, firmware v422 / demon Pi 3.84).
+// COPIE EXACTE de la regle du firmware ESP32 (RecalBox_DMD.ino : ggNormW / ggScanMaster) et de tools/gifmatch.py ; cas de test communs :
 // tools/test_gifmatch.py (Python) et rpi_daemon/tools/test_gifmatch.cpp (celui-ci). Toute modification de la regle doit etre faite PARTOUT.
 //
 //  - normalisation : minuscules, lettres/chiffres ASCII seuls, accents latins courants replies sur la lettre de base (e, a, o, u... ; ae, oe, ss),
 //    texte entre (...) et [...] ignore, tout autre caractere ignore ;
-//  - rang 3 : nom du GIF identique au titre ; rang 2 : le nom du GIF est contenu dans le titre ; rang 1 : le titre est contenu dans le nom du GIF ;
-//    le plus court des deux doit avoir au moins 4 caracteres (identite : 3) ; un GIF dont le nom normalise a moins de 3 caracteres est ignore ;
-//  - seul le meilleur rang trouve est retenu (le DMD tire au hasard parmi eux).
+//  - MOTS d'un nom : coupes aux separateurs, aux passages minuscule -> Majuscule, lettre <-> chiffre et en fin de sigle (NEOGEOMetal -> NEOGEO + Metal) ;
+//  - rang 3 : nom du GIF identique au titre ; rang 2 : le nom du GIF est contenu dans le titre ; rang 1 : le titre est contenu dans le nom du GIF ET couvre des MOTS
+//    ENTIERS (« Aliens » ne correspond plus a ARCADE_AlienStorm01) ; le plus court des deux doit avoir au moins 4 caracteres (identite : 3) ;
+//    un GIF dont le nom normalise a moins de 3 caracteres est ignore ; seul le meilleur rang est retenu (le DMD tire au hasard parmi eux).
 #pragma once
 #include <cstddef>
+#include <cstdint>
 #include <string>
+#include <vector>
 
-inline std::string ggNorm(const std::string &s) {
+// Texte normalise + debuts de mots (wb[i] = 1 si un mot commence au caractere i). Meme algorithme octet par octet que le firmware.
+inline std::string ggNormW(const std::string &s, std::vector<uint8_t> *wbOut = nullptr) {
   static const char *const F[32] = {"a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",
                                     "d", "n", "o", "o", "o", "o", "o",  "",  "o", "u", "u", "u", "u", "y", "",  "ss"};
+  enum { NONE = 0, LOWER = 1, UPPER = 2, DIGIT = 3 };
   std::string out;
-  int depth = 0;
+  std::vector<uint8_t> wb;
+  int depth = 0, prev = NONE, prev2 = NONE;
   for (size_t i = 0; i < s.size(); i++) {
     unsigned char c = (unsigned char)s[i];
-    if (c == '(' || c == '[') { depth++; continue; }
-    if (c == ')' || c == ']') { if (depth > 0) depth--; continue; }
+    if (c == '(' || c == '[') { depth++; prev = prev2 = NONE; continue; }
+    if (c == ')' || c == ']') { if (depth > 0) depth--; prev = prev2 = NONE; continue; }
     if (depth > 0) continue;
     const char *fold = nullptr;
+    int cls = LOWER;
     if (c == 0xC3 && i + 1 < s.size()) {  // lettres accentuees latines U+00C0..U+00FF
       const unsigned char d = (unsigned char)s[i + 1];
       i++;
@@ -36,31 +43,73 @@ inline std::string ggNorm(const std::string &s) {
       i++;
       fold = (d == 0x92 || d == 0x93) ? "oe" : "";
     } else if (c >= 0x80) {
-      continue;  // autre octet non ASCII : ignore
+      prev = prev2 = NONE;  // autre octet non ASCII : separateur
+      continue;
+    } else if (c >= 'A' && c <= 'Z') {
+      cls = UPPER;
+      c = (unsigned char)(c + 32);
+    } else if (c >= 'a' && c <= 'z') {
+      cls = LOWER;
+    } else if (c >= '0' && c <= '9') {
+      cls = DIGIT;
+    } else {
+      prev = prev2 = NONE;  // separateur
+      continue;
     }
-    if (fold) { out += fold; continue; }
-    if (c >= 'A' && c <= 'Z') c = (unsigned char)(c + 32);
-    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out += (char)c;
+    const char one[2] = {(char)c, 0};
+    for (const char *p = fold ? fold : one; *p; p++) {
+      bool start = false;
+      if (prev == NONE) start = true;
+      else if (cls == DIGIT && prev != DIGIT) start = true;               // lettre -> chiffre
+      else if (cls != DIGIT && prev == DIGIT) start = true;               // chiffre -> lettre
+      else if (cls == UPPER && prev == LOWER) start = true;               // minuscule -> Majuscule
+      else if (cls == LOWER && prev == UPPER && prev2 == UPPER && !out.empty()) wb[out.size() - 1] = 1;  // fin de sigle
+      out += *p;
+      wb.push_back(start ? 1 : 0);
+      prev2 = prev;
+      prev = cls;
+    }
   }
+  if (wbOut) *wbOut = wb;
   return out;
 }
 
-// Cle normalisee du nom de fichier d'un GIF (sans dossier ni .gif) ; "" si ce n'est pas un .gif exploitable (nom normalise < 3).
-inline std::string ggGifKey(const std::string &path) {
+inline std::string ggNorm(const std::string &s) { return ggNormW(s, nullptr); }
+
+// Cle normalisee + debuts de mots du nom de fichier d'un GIF (sans dossier ni .gif) ; false si ce n'est pas un .gif exploitable (nom normalise < 3).
+inline bool ggGifInfo(const std::string &path, std::string &key, std::vector<uint8_t> &wb) {
   const size_t sl = path.find_last_of("/\\");
   const std::string base = (sl == std::string::npos) ? path : path.substr(sl + 1);
-  if (base.size() < 5) return "";
+  if (base.size() < 5) return false;
   const std::string ext = base.substr(base.size() - 4);
-  if (!(ext[0] == '.' && (ext[1] == 'g' || ext[1] == 'G') && (ext[2] == 'i' || ext[2] == 'I') && (ext[3] == 'f' || ext[3] == 'F'))) return "";
-  const std::string g = ggNorm(base.substr(0, base.size() - 4));
-  return g.size() >= 3 ? g : "";
+  if (!(ext[0] == '.' && (ext[1] == 'g' || ext[1] == 'G') && (ext[2] == 'i' || ext[2] == 'I') && (ext[3] == 'f' || ext[3] == 'F'))) return false;
+  key = ggNormW(base.substr(0, base.size() - 4), &wb);
+  return key.size() >= 3;
 }
 
-// 3 identique, 2 le GIF est contenu dans le titre, 1 le titre est contenu dans le GIF, 0 aucun.
-inline int ggRank(const std::string &t, const std::string &g) {
+// Cle seule (compatibilite) ; "" si inexploitable.
+inline std::string ggGifKey(const std::string &path) {
+  std::string k;
+  std::vector<uint8_t> wb;
+  return ggGifInfo(path, k, wb) ? k : std::string();
+}
+
+// Le titre apparait dans le nom du GIF en commencant ET en finissant a une frontiere de mot (au moins une occurrence).
+inline bool ggWholeWords(const std::string &t, const std::string &g, const std::vector<uint8_t> &wb) {
+  const size_t tl = t.size(), gl = g.size();
+  size_t p = g.find(t);
+  while (p != std::string::npos) {
+    if (wb[p] && (p + tl == gl || wb[p + tl])) return true;
+    p = g.find(t, p + 1);
+  }
+  return false;
+}
+
+// 3 identique, 2 le GIF est contenu dans le titre, 1 le titre est contenu dans le GIF en MOTS ENTIERS, 0 aucun.
+inline int ggRank(const std::string &t, const std::string &g, const std::vector<uint8_t> &wb) {
   const size_t tl = t.size(), gl = g.size();
   if (gl == tl && g == t) return 3;
   if (gl >= 4 && gl < tl && t.find(g) != std::string::npos) return 2;
-  if (tl >= 4 && tl < gl && g.find(t) != std::string::npos) return 1;
+  if (tl >= 4 && tl < gl && g.find(t) != std::string::npos && ggWholeWords(t, g, wb)) return 1;
   return 0;
 }
