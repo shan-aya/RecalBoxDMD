@@ -1,0 +1,235 @@
+# -*- coding: utf-8 -*-
+"""GIFs du jeu (2026-11-15) : voir quel GIF le DMD jouera pour chaque jeu, corriger une detection fausse (renommer le GIF), importer un GIF pour un jeu.
+
+Principe (decision utilisateur) : AUCUNE liste a maintenir. Le DMD cherche lui-meme, dans /gifs/<dossier>/*.gif, les GIFs dont le NOM correspond au TITRE du jeu
+(<name> de la gamelist) ; la regle est dans gifmatch.py (copie exacte de celle du firmware v421 et du demon Pi 3.83). Corriger une detection = RENOMMER le GIF :
+le nom du fichier est la seule donnee. Ce module (sans Tk, testable seul : test_game_gifs.py) fait le travail ; la fenetre est RecalBoxDMD_game_gifs_gui.py.
+
+Bibliotheque de 500 000 roms : la detection est faite SYSTEME PAR SYSTEME, a la demande, avec des recherches de sous-chaines sur des textes concatenes (str.find en C)
+au lieu d'un double parcours jeux x GIFs.
+"""
+import bisect
+import os
+import re
+import shutil
+import unicodedata
+from collections import defaultdict
+from pathlib import Path
+
+import gifmatch as gm
+
+GIFS_DIR = "gifs"
+PLAYLIST_DIR = "playlists"
+MASTER_NAME = "cache_master_gifs.dat"
+PROTECTED_DIRS = {"_boot"}                 # animations de demarrage : jamais touchees (comme le firmware / les routes web)
+_BAD_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+def _tool():
+    import RecalBoxDMD_tool
+    return RecalBoxDMD_tool
+
+
+# --------------------------------------------------------------------------- index des GIFs
+def list_gif_files(sd_root) -> list:
+    """GIFs de <SD>/gifs/<dossier>/*.gif (un seul niveau, comme le cache maitre du firmware), hors dossiers proteges :
+    [{"sd": "/gifs/Arcade/x.gif", "file": Path, "folder": "Arcade", "name": "x.gif", "key": cle normalisee}]. Les noms sans cle exploitable (< 3 car.) sont gardes avec key == ""."""
+    base = Path(sd_root) / GIFS_DIR
+    out = []
+    if not base.is_dir():
+        return out
+    for d in sorted((p for p in base.iterdir() if p.is_dir() and p.name.lower() not in PROTECTED_DIRS), key=lambda p: p.name.lower()):
+        for f in sorted(d.iterdir(), key=lambda p: p.name.lower()):
+            if f.is_file() and f.suffix.lower() == ".gif":
+                out.append({"sd": f"/{GIFS_DIR}/{d.name}/{f.name}", "file": f, "folder": d.name, "name": f.name, "key": gm.gif_key(f.name) or ""})
+    return out
+
+
+# --------------------------------------------------------------------------- detection
+def detect(games: list, gifs: list) -> dict:
+    """Pour chaque jeu ({"name"|"stem"}), le meilleur rang et les GIFs que le DMD jouerait : {indice du jeu: (rang, [gif, ...])} ; les jeux sans GIF sont ABSENTS.
+    Meme resultat que gifmatch.best_matches(titre, tous les chemins), calcule sans le double parcours."""
+    by_key = defaultdict(list)
+    for g in gifs:
+        if g.get("key"):
+            by_key[g["key"]].append(g)
+    titles = defaultdict(list)                 # titre normalise -> indices de jeux
+    for i, game in enumerate(games):
+        tn = gm.norm(game.get("name") or game.get("stem") or "")
+        if len(tn) >= 3:
+            titles[tn].append(i)
+    best = {}                                  # titre normalise -> (rang, [cles de GIF])
+    for tn in titles:
+        if tn in by_key:
+            best[tn] = (3, [tn])
+    t_list = sorted(titles)                    # parcours deterministe
+    # rang 2 : le nom du GIF est contenu dans le titre (nom >= 4 car., strictement plus court)
+    if t_list:
+        big = "\x00".join(t_list)
+        starts, pos = [], 0
+        for t in t_list:
+            starts.append(pos)
+            pos += len(t) + 1
+        rank2 = defaultdict(list)
+        for gk in by_key:
+            if len(gk) < 4:
+                continue
+            p = big.find(gk)
+            while p != -1:
+                tn = t_list[bisect.bisect_right(starts, p) - 1]
+                if len(gk) < len(tn) and gk not in rank2[tn]:
+                    rank2[tn].append(gk)
+                p = big.find(gk, p + 1)
+        for tn, keys in rank2.items():
+            if tn not in best:             # un nom identique (rang 3) l'emporte
+                best[tn] = (2, keys)
+    # rang 1 : le titre est contenu dans le nom du GIF (titre >= 4 car., strictement plus court), seulement si rien de mieux
+    gkeys = sorted(by_key)
+    if gkeys:
+        gbig = "\x00".join(gkeys)
+        gstarts, pos = [], 0
+        for k in gkeys:
+            gstarts.append(pos)
+            pos += len(k) + 1
+        for tn in t_list:
+            if len(tn) < 4 or (tn in best and best[tn][0] >= 2):
+                continue
+            hits, p = [], gbig.find(tn)
+            while p != -1:
+                k = gkeys[bisect.bisect_right(gstarts, p) - 1]
+                if len(tn) < len(k) and k not in hits:
+                    hits.append(k)
+                p = gbig.find(tn, p + 1)
+            if hits:
+                best[tn] = (1, hits)
+    out = {}
+    for tn, idxs in titles.items():
+        if tn not in best:
+            continue
+        rank, keys = best[tn]
+        found = [g for k in keys for g in by_key[k]]
+        for i in idxs:
+            out[i] = (rank, found)
+    return out
+
+
+# --------------------------------------------------------------------------- noms de fichiers
+def clean_title_filename(title: str) -> str:
+    """Nom de fichier propose pour un GIF de ce titre : accents replies (le DMD / le Pi lisent la FAT en ASCII), caracteres interdits retires, espaces normalises, sans .gif."""
+    s = unicodedata.normalize("NFKD", title or "")
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    s = s.replace("’", "'").replace("–", "-").replace("—", "-")
+    s = _BAD_NAME.sub(" ", s)
+    s = "".join(c for c in s if 32 <= ord(c) < 127)
+    s = re.sub(r"\s+", " ", s).strip(" .")
+    return s[:80]
+
+
+def unique_name(folder_dir, stem: str, ext: str = ".gif") -> str:
+    """`stem + ext`, ou `stem 2 + ext`... si le nom existe deja (comparaison SANS casse, comme la FAT)."""
+    folder_dir = Path(folder_dir)
+    taken = {p.name.lower() for p in folder_dir.iterdir()} if folder_dir.is_dir() else set()
+    cand, n = stem + ext, 2
+    while cand.lower() in taken:
+        cand = f"{stem} {n}{ext}"
+        n += 1
+    return cand
+
+
+def check_new_name(new_name: str) -> str:
+    """'' si le nom convient, sinon la raison (FR) : .gif obligatoire, ASCII, caracteres interdits, longueur."""
+    if not new_name.lower().endswith(".gif") or len(new_name) < 5:
+        return "le nom doit se terminer par .gif"
+    if _BAD_NAME.search(new_name):
+        return "caracteres interdits : \\ / : * ? \" < > |"
+    if any(ord(c) > 126 for c in new_name):
+        return "caracteres accentues interdits (la carte SD est lue en ASCII)"
+    if len(new_name) > 100:
+        return "nom trop long"
+    return ""
+
+
+# --------------------------------------------------------------------------- renommage / import
+def _replace_lines(path: Path, mapping: dict) -> int:
+    """Remplace, ligne a ligne, les chemins de `mapping` dans un fichier texte (UTF-8, fins de ligne conservees). Retourne le nombre de lignes changees."""
+    try:
+        raw = path.read_bytes().decode("utf-8", errors="replace")
+    except OSError:
+        return 0
+    n = 0
+    out = []
+    for ln in raw.splitlines(keepends=True):
+        core = ln.rstrip("\r\n")
+        if core.strip() in mapping:
+            tail = ln[len(core):]
+            out.append(mapping[core.strip()] + tail)
+            n += 1
+        else:
+            out.append(ln)
+    if n:
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_bytes("".join(out).encode("utf-8"))
+        os.replace(tmp, path)
+    return n
+
+
+def rename_gif(sd_root, sd_path: str, new_name: str) -> dict:
+    """Renomme un GIF de la SD ET met a jour ce qui le reference : les playlists (/playlists/*.txt) et le cache maitre (cache_master_gifs.dat).
+    Les .cache / .idx / .sig des playlists sont reconstruits par le firmware au demarrage (signature du .txt changee). Retourne {"ok", "error", "new_sd", "playlists", "master"}."""
+    sd_root = Path(sd_root)
+    m = re.fullmatch(r"/gifs/([^/]+)/([^/]+)", sd_path)
+    if not m or m.group(1).lower() in PROTECTED_DIRS:
+        return {"ok": False, "error": "GIF hors d'un dossier modifiable de /gifs"}
+    folder, old_name = m.group(1), m.group(2)
+    why = check_new_name(new_name)
+    if why:
+        return {"ok": False, "error": why}
+    src = sd_root / GIFS_DIR / folder / old_name
+    dst = sd_root / GIFS_DIR / folder / new_name
+    if not src.is_file():
+        return {"ok": False, "error": "fichier introuvable"}
+    if dst.exists() and dst.name.lower() != src.name.lower():
+        return {"ok": False, "error": "un GIF porte deja ce nom dans ce dossier"}
+    new_sd = f"/{GIFS_DIR}/{folder}/{new_name}"
+    if new_name == old_name:
+        return {"ok": True, "error": "", "new_sd": new_sd, "playlists": 0, "master": 0}
+    if dst.exists():                           # meme nom a la casse pres (FAT) : passage par un nom temporaire
+        tmp = src.with_name(src.name + ".renaming")
+        os.replace(src, tmp)
+        os.replace(tmp, dst)
+    else:
+        os.replace(src, dst)
+    mapping = {sd_path: new_sd}
+    pl = 0
+    pdir = sd_root / PLAYLIST_DIR
+    if pdir.is_dir():
+        for p in pdir.glob("*.txt"):
+            pl += 1 if _replace_lines(p, mapping) else 0
+    master = _replace_lines(pdir / MASTER_NAME, mapping) if (pdir / MASTER_NAME).is_file() else 0
+    return {"ok": True, "error": "", "new_sd": new_sd, "playlists": pl, "master": master}
+
+
+def import_gif(sd_root, src_file, folder: str, title: str, name: str = "") -> dict:
+    """Copie un GIF du PC dans /gifs/<folder>/ sous un nom construit sur le TITRE du jeu (donc detecte automatiquement par le DMD), puis l'ajoute au cache maitre
+    (et aux playlists qui prennent ce dossier en entier, comme le toolkit le fait deja). Retourne {"ok", "error", "new_sd"}."""
+    sd_root, src_file = Path(sd_root), Path(src_file)
+    if not src_file.is_file() or src_file.suffix.lower() != ".gif":
+        return {"ok": False, "error": "choisissez un fichier .gif"}
+    if not folder or folder.lower() in PROTECTED_DIRS or _BAD_NAME.search(folder) or any(ord(c) > 126 for c in folder):
+        return {"ok": False, "error": "dossier de destination invalide"}
+    stem = clean_title_filename(name or title)
+    if len(gm.norm(stem)) < 3:
+        return {"ok": False, "error": "titre trop court pour une detection fiable"}
+    dest_dir = sd_root / GIFS_DIR / folder
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    fname = unique_name(dest_dir, stem)
+    tmp = dest_dir / (fname + ".tmp")
+    shutil.copyfile(src_file, tmp)
+    os.replace(tmp, dest_dir / fname)
+    try:
+        t = _tool()
+        t.append_to_master_gifs_cache(sd_root, folder, [fname])
+        t.update_playlists_referencing_folder(sd_root, folder, [fname])
+    except Exception as e:   # noqa: BLE001 -- le fichier est copie : le cache se reconstruira (Regenerer le cache playlist)
+        return {"ok": True, "error": f"copie faite, cache non mis a jour : {e}", "new_sd": f"/{GIFS_DIR}/{folder}/{fname}"}
+    return {"ok": True, "error": "", "new_sd": f"/{GIFS_DIR}/{folder}/{fname}"}
