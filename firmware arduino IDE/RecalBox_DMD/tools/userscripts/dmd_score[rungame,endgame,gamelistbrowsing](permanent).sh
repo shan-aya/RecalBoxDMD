@@ -852,6 +852,13 @@ FEATURES_FILE="/tmp/dmd_features_cache"
 # round-robin -- sert aussi d'unite d'approximation pour "un affichage
 # marquee" (aucune notion firmware de "marquee affiche N fois" n'existe).
 SLIDESHOW_GAP_S=7
+# v55 -- GIFS DU JEU (panneau « gifs » de la rotation, voir enabled_panel_types()/publish_one_panel()) : duree
+# ESTIMEE d'un GIF, par GIF demande. Le firmware joue les GIFs lui-meme et ne rend pas la main a ce script ; ce delai
+# sert a ne pas publier le panneau suivant par-dessus (un score recu pendant un GIF l'interrompt, voir v421 firmware).
+# GIF plus court : le logo du jeu reste simplement affiche le temps restant.
+GAMEGIF_SLOT_S=8
+# 1 = la rotation « ingame » courante est une DEMO (rundemo) : un seul GIF par passage, sans reglage.
+RR_IS_DEMO=0
 # v6 -- durees d'affichage PAR PAGE, DIFFERENCIEES par type de contenu
 # (voir en-tete changelog point 4) -- VALEURS DE DEPART a AJUSTER ICI selon
 # retour utilisateur ("on teste ma vitesse de lecture et on reajuste"), pas
@@ -972,6 +979,8 @@ enabled_panel_types() {
     feat_enabled "hiscore_${ctx}" && types="${types}hiscore "
     feat_enabled "description_${ctx}" && types="${types}description "
     feat_enabled "info_${ctx}" && types="${types}info "
+    # v55 -- GIFs du jeu : un panneau de plus, EN JEU / DEMO uniquement (jamais en navigation), dernier de la rotation.
+    [ "$ctx" = "ingame" ] && feat_enabled "game_gifs" && types="${types}gifs "
     echo "$types"
 }
 
@@ -1754,6 +1763,24 @@ publish_one_panel() {
             send_paginated_lines "$title" "$content" "$HISCORE_INFO_PAGE_DURATION_MS" "$HISCORE_INFO_PAGE_DURATION_S" "$sf" "$exp"
             return 0
             ;;
+        gifs)
+            # v55 -- GIFs du jeu (reglage « GIFs du jeu » de la page Affichage du DMD) : « CMD=gamegif ARG=<n> » demande
+            # au firmware de jouer <n> GIFs lies au jeu courant (liste /playlists/game_gifs.txt, sinon nom du jeu), puis de
+            # revenir au logo. n = reglage game_gif_count (1 a 5) ; en DEMO toujours 1 (pas de reglage). Aucun GIF trouve
+            # pour ce jeu : le firmware ne fait rien, le logo reste affiche.
+            n=$(feat_value "game_gif_count")
+            [ "$n" -ge 1 ] 2>/dev/null || n=1
+            [ "$n" -gt 5 ] && n=5
+            [ "$RR_IS_DEMO" = "1" ] && n=1
+            send_udp "CMD=gamegif ARG=${n}"
+            echo "$(date '+%H:%M:%S') [$(precise_ts)] SEND gamegif n=${n} sys=${sys} rom=${rom}" >> "$LOG"
+            gg_t=0; gg_total=$((n * GAMEGIF_SLOT_S))
+            while [ "$gg_t" -lt "$gg_total" ]; do
+                sleep 1; gg_t=$((gg_t + 1))
+                state_still_valid "$sf" "$exp" || return 0
+            done
+            return 0
+            ;;
         challenge)
             # v17 -- classement communautaire du Challenge Recalbox du
             # mois -- voir changelog v17/v23 + dmd_challenge.py.
@@ -1778,7 +1805,7 @@ publish_one_panel() {
     return 1
 }
 
-echo "$(date) - DMD score bridge started (v54, UDP seul vers le DMD)" >> "$LOG"
+echo "$(date) - DMD score bridge started (v55, UDP seul vers le DMD ; v55 = panneau « gifs » : GIFs du jeu dans la rotation)" >> "$LOG"
 # Efface une session/etat perime d'un lancement precedent.
 : > "$GAME_SESSION_FILE"
 : > "$BROWSE_STATE_FILE"
@@ -1902,6 +1929,7 @@ while IFS= read -r event; do
                 # v49 -- tue l'ancienne instance round_robin("ingame") AVANT
                 # d'en lancer une nouvelle, voir kill_previous_round_robin().
                 kill_previous_round_robin "$ROUNDROBIN_PID_FILE_INGAME"
+                RR_IS_DEMO=0; [ "$event" = "rundemo" ] && RR_IS_DEMO=1   # v55 : lu par le panneau « gifs » (1 seul GIF en demo)
                 round_robin "ingame" "$system" "$game_path" "$rom" "$GAME_SESSION_FILE" "$session" "repeat_cycles" &
                 echo $! > "$ROUNDROBIN_PID_FILE_INGAME"
             fi
