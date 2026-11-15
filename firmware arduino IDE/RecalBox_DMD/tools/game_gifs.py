@@ -47,10 +47,13 @@ def list_gif_files(sd_root) -> list:
 
 
 # --------------------------------------------------------------------------- detection
-def detect(games: list, gifs: list) -> dict:
-    """Pour chaque jeu ({"name"|"stem"}), le meilleur rang et les GIFs que le DMD jouerait : {indice du jeu: (rang, [gif, ...])} ; les jeux sans GIF sont ABSENTS.
+def detect(games: list, gifs: list, exclusions_text: str = "") -> dict:
+    """Avec `exclusions_text` (contenu de /playlists/game_gifs_exclude.txt) : applique les exclusions COMME LE DMD (un GIF exclu est ecarte AVANT le choix du rang).
+    Pour chaque jeu ({"name"|"stem"}), le meilleur rang et les GIFs que le DMD jouerait : {indice du jeu: (rang, [gif, ...])} ; les jeux sans GIF sont ABSENTS.
     Meme resultat que gifmatch.best_matches(titre, tous les chemins) (regle v422 : rang 1 = MOTS ENTIERS), calcule sans le double parcours.
     Chaque gif porte "key" et "wb" (debuts de mots, voir gifmatch.norm_words)."""
+    if exclusions_text and exclusions_text.strip():
+        return _detect_with_exclusions(games, gifs, exclusions_text)
     by_key = defaultdict(list)
     for g in gifs:
         if g.get("key"):
@@ -117,6 +120,146 @@ def detect(games: list, gifs: list) -> dict:
             for i in idxs:
                 out[i] = best[tn]
     return out
+
+# --------------------------------------------------------------------------- exclusions (v423)
+EXCL_REL = Path(PLAYLIST_DIR) / gm.EXCLUDE_FILE
+EXCL_HEADER = ("# Exclusions de GIFs du jeu (cree par le toolkit, Mode 21).\n"
+               "# titre;GIF  : ce GIF n'est jamais joue pour ce titre   |   titre;*  : aucun GIF pour ce titre   |   *;GIF  : ce GIF n'est jamais joue en partie\n")
+
+
+def exclusions_path(sd_root) -> Path:
+    return Path(sd_root) / EXCL_REL
+
+
+def read_exclusions_text(sd_root) -> str:
+    try:
+        return exclusions_path(sd_root).read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
+    except OSError:
+        return ""
+
+
+def write_exclusions_text(sd_root, text: str) -> None:
+    """Ecrit le fichier (UTF-8, fins de ligne LF) de facon atomique ; texte vide = fichier supprime."""
+    p = exclusions_path(sd_root)
+    text = text.replace("\r\n", "\n")
+    if not text.strip():
+        try:
+            p.unlink()
+        except OSError:
+            pass
+        return
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_bytes(text.encode("utf-8"))
+    os.replace(tmp, p)
+
+
+def parse_entries(text: str) -> list:
+    """Regles du fichier : [{"title", "gif", "line"}] ('*' = tous / tous les jeux) ; commentaires et lignes invalides ignores."""
+    out = []
+    for i, raw in enumerate(text.splitlines()):
+        ln = raw.strip()
+        if not ln or ln.startswith("#") or ";" not in ln:
+            continue
+        left, right = (s.strip() for s in ln.split(";", 1))
+        if left and right:
+            out.append({"title": left, "gif": right, "line": i})
+    return out
+
+
+def _same_rule(e, title: str, gif: str) -> bool:
+    gk = lambda s: s.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    t_e = e["title"] if e["title"] == "*" else gm.norm(e["title"])
+    t_n = title if title == "*" else gm.norm(title)
+    return t_e == t_n and (e["gif"] == "*" and gif == "*" or (e["gif"] != "*" and gif != "*" and gk(e["gif"]).removesuffix(".gif") == gk(gif).removesuffix(".gif")))
+
+
+def add_exclusion(sd_root, title: str, gif: str = "*") -> bool:
+    """Ajoute « titre;gif » (gif = nom de fichier du GIF, ou '*' = aucun GIF pour ce titre ; title = '*' + gif = jamais ce GIF en partie). False si la regle existait deja."""
+    title = title.replace(";", " ").replace("\n", " ").strip()
+    gif = gif.replace(";", " ").replace("\n", " ").strip().replace("\\", "/").rsplit("/", 1)[-1] if gif != "*" else "*"
+    if not title or not gif or (title == "*" and gif == "*") or (title != "*" and len(gm.norm(title)) < 3):
+        raise ValueError("regle invalide")
+    text = read_exclusions_text(sd_root)
+    if any(_same_rule(e, title, gif) for e in parse_entries(text)):
+        return False
+    if not text.strip():
+        text = EXCL_HEADER
+    if not text.endswith("\n"):
+        text += "\n"
+    write_exclusions_text(sd_root, text + f"{title};{gif}\n")
+    return True
+
+
+def remove_exclusion(sd_root, title: str, gif: str) -> bool:
+    """Retire la regle « titre;gif » ; True si une ligne a ete retiree (les commentaires sont conserves)."""
+    text = read_exclusions_text(sd_root)
+    ents = [e for e in parse_entries(text) if _same_rule(e, title, gif)]
+    if not ents:
+        return False
+    drop = {e["line"] for e in ents}
+    lines = text.split("\n")
+    kept = [ln for i, ln in enumerate(lines) if i not in drop]
+    rest = "\n".join(kept)
+    # il ne reste que l'en-tete et des commentaires : le fichier est supprime
+    write_exclusions_text(sd_root, rest if parse_entries(rest) else "")
+    return True
+
+
+def _detect_with_exclusions(games: list, gifs: list, text: str) -> dict:
+    """detect() avec exclusions : exclusions globales (« *;GIF ») retirees de la liste, puis detection rapide ; les titres qui ont une regle propre sont recalcules avec la
+    reference gifmatch.best_matches sur les GIFs restants (un GIF exclu ne bloque pas un GIF de rang inferieur, comme le DMD)."""
+    base = lambda s: s.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    glob_names, by_title = set(), {}
+    for e in parse_entries(text):
+        gname = e["gif"] if e["gif"] == "*" else base(e["gif"])
+        if gname != "*" and not gname.endswith(".gif"):
+            gname += ".gif"
+        if e["title"] == "*":
+            if gname != "*":
+                glob_names.add(gname)
+            continue
+        tn = gm.norm(e["title"])
+        if len(tn) < 3:
+            continue
+        ent = by_title.setdefault(tn, {"all": False, "names": set()})
+        if gname == "*":
+            ent["all"] = True
+        else:
+            ent["names"].add(gname)
+    kept = [g for g in gifs if g["name"].lower() not in glob_names]
+    out = detect(games, kept)
+    if not by_title:
+        return out
+    by_path = {g["sd"]: g for g in kept}
+    paths = list(by_path)
+    for i, game in enumerate(games):
+        tn = gm.norm(game.get("name") or game.get("stem") or "")
+        ent = by_title.get(tn)
+        if ent is None:
+            continue
+        if ent["all"]:
+            out.pop(i, None)
+            continue
+        allowed = [p for p in paths if base(p) not in ent["names"]]
+        rank, found = gm.best_matches(game.get("name") or game.get("stem") or "", allowed)
+        if rank:
+            out[i] = (rank, [by_path[p] for p in found])
+        else:
+            out.pop(i, None)
+    return out
+
+
+def send_exclusions(ip: str, text: str, timeout: float = 8.0):
+    """Envoie le fichier d'exclusions au DMD (ESP32 >= 4.23 ou demon Pi >= 3.85) : POST /game-gifs-exclude. Retourne (ok, detail)."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"http://{ip}/game-gifs-exclude", data=text.encode("utf-8"), method="POST", headers={"Content-Type": "text/plain; charset=utf-8"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            body = r.read().decode("utf-8", "replace")
+            return (200 <= r.status < 300), body[:200]
+    except Exception as e:   # noqa: BLE001
+        return False, f"{type(e).__name__}: {e}"
 
 _PREFIX_RE = re.compile(r"^[A-Za-z0-9]{1,8}_")
 _TAIL_NUM_RE = re.compile(r"\s*\d{1,3}$")

@@ -131,6 +131,54 @@ def main():
             w._after_change("importe")
             check(pump(root, lambda: w.msg.cget("text") == "importe"), "rafraichissement apres import")
             check(w.tree.item(iid2, "values")[0] == "1", f"Street Fighter II detecte apres import : {w.tree.item(iid2, 'values')}")
+            # ---- exclusions (v423) : un GIF exclu laisse la place a un GIF de rang inferieur, « aucun GIF » vide le jeu, la liste permet de retirer, envoi Wi-Fi
+            w.tree.selection_set(iid)
+            root.update()
+            check(w.gif_list.size() == 1 and "After Burner.gif" in w.gif_list.get(0), f"avant exclusion : {w.gif_list.get(0, 'end')}")
+            w.gif_list.selection_set(0)
+            w._exclude_gif()
+            check(pump(root, lambda: "After Burner.gif" in w.excl_text), "exclusion d'un GIF ecrite")
+            pump(root, lambda: w.msg.cget("text") != "", 5)
+            root.update()
+            check((sd / "playlists/game_gifs_exclude.txt").is_file() and "After Burner;After Burner.gif" in (sd / "playlists/game_gifs_exclude.txt").read_text(encoding="utf-8"), "fichier cree par le toolkit")
+            pump(root, lambda: w.gif_list.size() == 1 and "SMS_AfterBurner02" in w.gif_list.get(0), 8)
+            check(w.gif_list.size() == 1 and "SMS_AfterBurner02" in w.gif_list.get(0), f"apres exclusion : le GIF de rang inferieur reste : {w.gif_list.get(0, 'end')}")
+            check("After Burner.gif" in w.excl_lbl.cget("text"), f"info d'exclusion : {w.excl_lbl.cget('text')!r}")
+            w._exclude_all()
+            check(pump(root, lambda: w.tree.item(iid, "values")[0] == "—"), "« aucun GIF pour ce jeu » : plus de detection")
+            # liste des exclusions + retrait
+            w._open_exclusions()
+            root.update()
+            rows = [(w._excl_tree.item(i, "text"), w._excl_tree.item(i, "values")[0]) for i in w._excl_tree.get_children()]
+            check(len(rows) == 2, f"liste des exclusions : {rows}")
+            # envoi Wi-Fi vers un faux DMD
+            import http.server, threading
+            got = {}
+
+            class H(http.server.BaseHTTPRequestHandler):
+                def do_POST(self):
+                    n = int(self.headers.get("Content-Length", 0)); got["body"] = self.rfile.read(n).decode("utf-8"); got["path"] = self.path
+                    self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+
+                def log_message(self, *a): pass
+            srv = http.server.HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+            class FakeTool:
+                @staticmethod
+                def find_dmd(ip): return {"ip": f"127.0.0.1:{srv.server_address[1]}"}
+            app.tkmod = FakeTool()
+            send_btn = [b for b in w._excl_dlg.winfo_children()[-1].winfo_children() if "Wi-Fi" in str(b.cget("text"))][0]
+            send_btn.invoke()
+            check(pump(root, lambda: got.get("path") == "/game-gifs-exclude"), "envoi Wi-Fi declenche par le bouton")
+            srv.shutdown()
+            check("After Burner;After Burner.gif" in got.get("body", ""), "le fichier envoye contient les regles")
+            w._excl_tree.selection_set("0")
+            [b for b in w._excl_dlg.winfo_children()[-1].winfo_children() if str(b.cget("text")) == w.t("excl_remove")][0].invoke()
+            w._excl_tree.selection_set("0")
+            [b for b in w._excl_dlg.winfo_children()[-1].winfo_children() if str(b.cget("text")) == w.t("excl_remove")][0].invoke()
+            check(not (sd / "playlists/game_gifs_exclude.txt").exists(), "plus aucune regle : fichier supprime")
+            check(pump(root, lambda: w.tree.item(iid, "values")[0] == "1"), "apres retrait des exclusions le jeu retrouve son GIF")
+            w._excl_dlg.destroy()
             w._close()
         root.destroy()
     print("OK" if not bad else f"{bad} echec(s)")

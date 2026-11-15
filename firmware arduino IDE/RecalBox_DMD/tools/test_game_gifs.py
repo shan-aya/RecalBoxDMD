@@ -88,6 +88,81 @@ def test_rename_and_import():
         check(gg.detect([{"name": "Pokemon Rouge"}], gg.list_gif_files(sd)).get(0, (0,))[0] >= 1, "le GIF importe est detecte")
 
 
+def test_exclusions():
+    # 1) equivalence avec la reference (gifmatch.best_matches_excl) sur des tirages aleatoires
+    rnd = random.Random(11)
+    words = ["after", "burner", "sonic", "street", "fighter", "ii", "turbo", "rtype", "pang", "super", "1942", "alien", "storm", "mega", "man", "kong", "donkey"]
+    for trial in range(30):
+        games = [{"name": " ".join(rnd.choice(words) for _ in range(rnd.randint(1, 3))).title(), "stem": f"g{i}"} for i in range(rnd.randint(5, 40))]
+        gifs = []
+        for j in range(rnd.randint(3, 30)):
+            nm = " ".join(rnd.choice(words) for _ in range(rnd.randint(1, 3))) + rnd.choice(["", "02", " 5"])
+            sysc = rnd.choice(["", "MD_", "ARCADE_"])
+            info = gm.gif_info(f"{sysc}{nm}.gif")
+            gifs.append({"sd": f"/gifs/{rnd.choice('ABC')}/{sysc}{nm}_{j}.gif", "name": f"{sysc}{nm}_{j}.gif", "key": gm.gif_info(f"{sysc}{nm}_{j}.gif")[0] if gm.gif_info(f"{sysc}{nm}_{j}.gif") else "", "wb": (gm.gif_info(f"{sysc}{nm}_{j}.gif") or ("", []))[1]})
+        rules = []
+        for _ in range(rnd.randint(1, 5)):
+            g = rnd.choice(games)["name"]
+            kind = rnd.choice(["gif", "gif", "all", "glob"])
+            if kind == "gif" and gifs:
+                rules.append(f"{g};{rnd.choice(gifs)['name']}")
+            elif kind == "all":
+                rules.append(f"{g};*")
+            elif gifs:
+                rules.append(f"*;{rnd.choice(gifs)['name']}")
+        text = "# t\n" + "\n".join(rules) + "\n"
+        got = gg.detect(games, gifs, text)
+        paths = [g["sd"] for g in gifs]
+        for i, game in enumerate(games):
+            r, found = gm.best_matches_excl(game["name"], paths, text)
+            gr, gl = got.get(i, (0, []))
+            check(gr == r and sorted(g["sd"] for g in gl) == sorted(found), f"exclusions essai {trial} jeu {game['name']!r} : rang {gr} != {r}")
+    # 2) fichier : ajout, doublons, retrait, suppression, en-tete
+    with tempfile.TemporaryDirectory() as td:
+        sd = Path(td)
+        check(gg.add_exclusion(sd, "Kong", "ARCADE_DonkeyKong06.gif") is True, "ajout")
+        check(gg.add_exclusion(sd, "KONG (USA)", "arcade_donkeykong06.gif") is False, "doublon (titre normalise, GIF sans casse) ignore")
+        check(gg.add_exclusion(sd, "Kong", "*") is True and gg.add_exclusion(sd, "*", "ARCADE_1Player.gif") is True, "ajouts titre;* et *;GIF")
+        txt = gg.read_exclusions_text(sd)
+        check(txt.startswith("# Exclusions de GIFs du jeu") and txt.count("\n") >= 5, f"en-tete + 3 regles : {txt!r}")
+        check(len(gg.parse_entries(txt)) == 3, "3 regles lues")
+        for bad_t, bad_g in (("", "x.gif"), ("ab", "x.gif"), ("*", "*")):
+            try:
+                gg.add_exclusion(sd, bad_t, bad_g)
+                check(False, f"regle invalide acceptee : {bad_t!r};{bad_g!r}")
+            except ValueError:
+                pass
+        check(gg.remove_exclusion(sd, "kong", "arcade_donkeykong06.gif") and not gg.remove_exclusion(sd, "kong", "arcade_donkeykong06.gif"), "retrait (une seule fois)")
+        gg.remove_exclusion(sd, "Kong", "*")
+        gg.remove_exclusion(sd, "*", "ARCADE_1Player.gif")
+        check(not gg.exclusions_path(sd).exists(), "plus aucune regle : le fichier est supprime")
+        (sd / "playlists").mkdir(exist_ok=True)
+        gg.exclusions_path(sd).write_bytes(b"Kong;a.gif\r\n# note\r\n")
+        gg.add_exclusion(sd, "Tron", "t.gif")
+        check(b"\r" not in gg.exclusions_path(sd).read_bytes() and "# note" in gg.read_exclusions_text(sd), "fins de ligne normalisees, commentaires conserves")
+    # 3) envoi Wi-Fi vers un faux DMD
+    import http.server
+    import threading
+    got_body = {}
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length", 0))
+            got_body["path"], got_body["body"] = self.path, self.rfile.read(n).decode("utf-8")
+            self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b'{"ok":1}')
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    ok, detail = gg.send_exclusions(f"127.0.0.1:{srv.server_address[1]}", "Kong;*\n")
+    srv.shutdown()
+    check(ok and got_body.get("path") == "/game-gifs-exclude" and got_body.get("body") == "Kong;*\n", f"envoi Wi-Fi : {ok} {detail} {got_body}")
+    ok2, d2 = gg.send_exclusions("127.0.0.1:9", "x", timeout=1.0)
+    check(not ok2, "envoi vers une adresse morte : echec propre")
+
+
 def test_confident():
     cases = [("After Burner", "ARCADE_AfterBurner.gif", True), ("After Burner", "SMS_AfterBurner02.gif", True), ("1942", "ARCADE_1942.gif", True), ("Sonic 2", "MD_Sonic2.gif", True),
              ("Pang", "Super Pang.gif", False), ("Super Pang", "Pang.gif", False), ("R-Type", "R-Type II.gif", False), ("Street Fighter II", "Street Fighter II.gif", True), ("", "x.gif", False)]
@@ -115,6 +190,7 @@ if __name__ == "__main__":
     test_detect_equivalence()
     test_rename_and_import()
     test_confident()
+    test_exclusions()
     test_performance()
     print("OK" if not bad else f"{bad} echec(s)")
     sys.exit(1 if bad else 0)

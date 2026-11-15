@@ -30,6 +30,9 @@ T = {
         "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
         "err": "Impossible : {why}", "import_title": "Importer un GIF", "import_dest": "Dossier de destination dans /gifs :", "import_name": "Nom du fichier :", "import_pick": "Choisir le GIF…",
         "import_done": "Importé : {sd}", "pick_gif": "GIF à importer", "rank_lbl": "détection", "preview_none": "(aucun aperçu)", "frames": "{n} image(s)", "sd_gifs0": "Aucun GIF trouvé dans « gifs » de cette carte.",
+        "excl_btn_gif": "Exclure ce GIF pour ce jeu", "excl_btn_all": "Aucun GIF pour ce jeu", "excl_btn_list": "Exclusions…", "excl_title": "Exclusions de GIFs", "excl_col_title": "Jeu (titre)", "excl_col_gif": "GIF exclu",
+        "excl_all_label": "(aucun GIF)", "excl_glob_title": "(tous les jeux)", "excl_remove": "Retirer", "excl_send": "Envoyer au DMD (Wi-Fi)", "excl_sent": "Exclusions envoyées au DMD {ip}.", "excl_send_fail": "Envoi impossible : {detail}", "excl_no_dmd": "Aucun DMD trouvé sur le réseau.",
+        "excl_none": "Aucune exclusion.", "excl_added": "Exclusion enregistrée : {what}", "excl_info": "Exclusions pour ce titre : {list}", "excl_file": "Fichier : playlists/game_gifs_exclude.txt sur la carte SD (créé par le toolkit, lu par le DMD à chaque recherche).",
         "close": "Fermer", "confirm_rename": "Renommer « {old} » en « {new} » ?\nLes playlists et le cache maître qui le citent seront mis à jour.",
     },
     "en": {
@@ -44,6 +47,9 @@ T = {
         "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
         "err": "Not possible: {why}", "import_title": "Import a GIF", "import_dest": "Destination folder in /gifs:", "import_name": "File name:", "import_pick": "Choose the GIF…",
         "import_done": "Imported: {sd}", "pick_gif": "GIF to import", "rank_lbl": "match", "preview_none": "(no preview)", "frames": "{n} frame(s)", "sd_gifs0": "No GIF found in this card's “gifs” folder.",
+        "excl_btn_gif": "Exclude this GIF for this game", "excl_btn_all": "No GIF for this game", "excl_btn_list": "Exclusions…", "excl_title": "GIF exclusions", "excl_col_title": "Game (title)", "excl_col_gif": "Excluded GIF",
+        "excl_all_label": "(no GIF)", "excl_glob_title": "(all games)", "excl_remove": "Remove", "excl_send": "Send to the DMD (Wi-Fi)", "excl_sent": "Exclusions sent to the DMD {ip}.", "excl_send_fail": "Could not send: {detail}", "excl_no_dmd": "No DMD found on the network.",
+        "excl_none": "No exclusions.", "excl_added": "Exclusion saved: {what}", "excl_info": "Exclusions for this title: {list}", "excl_file": "File: playlists/game_gifs_exclude.txt on the SD card (created by the toolkit, read by the DMD at every search).",
         "close": "Close", "confirm_rename": "Rename “{old}” to “{new}”?\nPlaylists and the master cache that mention it will be updated.",
     },
     "es": {
@@ -58,6 +64,9 @@ T = {
         "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
         "err": "No es posible: {why}", "import_title": "Importar un GIF", "import_dest": "Carpeta de destino en /gifs:", "import_name": "Nombre del archivo:", "import_pick": "Elegir el GIF…",
         "import_done": "Importado: {sd}", "pick_gif": "GIF a importar", "rank_lbl": "detección", "preview_none": "(sin vista previa)", "frames": "{n} imagen(es)", "sd_gifs0": "Ningún GIF en la carpeta «gifs» de esta tarjeta.",
+        "excl_btn_gif": "Excluir este GIF para este juego", "excl_btn_all": "Ningún GIF para este juego", "excl_btn_list": "Exclusiones…", "excl_title": "Exclusiones de GIFs", "excl_col_title": "Juego (título)", "excl_col_gif": "GIF excluido",
+        "excl_all_label": "(ningún GIF)", "excl_glob_title": "(todos los juegos)", "excl_remove": "Quitar", "excl_send": "Enviar al DMD (Wi-Fi)", "excl_sent": "Exclusiones enviadas al DMD {ip}.", "excl_send_fail": "No se pudo enviar: {detail}", "excl_no_dmd": "No se encontró ningún DMD en la red.",
+        "excl_none": "Sin exclusiones.", "excl_added": "Exclusión guardada: {what}", "excl_info": "Exclusiones para este título: {list}", "excl_file": "Archivo: playlists/game_gifs_exclude.txt en la tarjeta SD (creado por el toolkit, leído por el DMD en cada búsqueda).",
         "close": "Cerrar", "confirm_rename": "¿Renombrar «{old}» a «{new}»?\nSe actualizarán las listas y la caché maestra que lo citan.",
     },
 }
@@ -104,6 +113,7 @@ class GameGifsWindow:
         self.games = []             # jeux du systeme courant
         self.gifs = []              # GIFs de la SD
         self.det = {}               # {indice de jeu: (rang, [gif])}
+        self.excl_text = ""         # contenu de playlists/game_gifs_exclude.txt (applique a la detection, comme le DMD)
         self.shown = []             # indices affiches (ordre de la liste)
         self.sel = None
         self._token = 0
@@ -211,7 +221,9 @@ class GameGifsWindow:
         self.gif_list.pack(fill="x")
         self.gif_list.bind("<<ListboxSelect>>", lambda ev: self._on_gif_select())
         self.rank_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9))
-        self.rank_lbl.pack(fill="x", pady=(2, 6))
+        self.rank_lbl.pack(fill="x", pady=(2, 2))
+        self.excl_lbl = tk.Label(right, text="", bg=self.bg, fg="#B26A00", anchor="w", justify="left", wraplength=620, font=("TkDefaultFont", 8))
+        self.excl_lbl.pack(fill="x", pady=(0, 4))
         self.canvas = tk.Canvas(right, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
         self.canvas.pack(anchor="w")
         self.frames_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
@@ -221,7 +233,14 @@ class GameGifsWindow:
         self.rename_btn = self._btn(btns, "rename", self._rename)
         self.rename_btn.pack(side="left", padx=(0, 8))
         self.import_btn = self._btn(btns, "import", self._import)
-        self.import_btn.pack(side="left")
+        self.import_btn.pack(side="left", padx=(0, 8))
+        btns2 = tk.Frame(right, bg=self.bg)
+        btns2.pack(fill="x")
+        self.excl_gif_btn = self._btn(btns2, "excl_btn_gif", self._exclude_gif)
+        self.excl_gif_btn.pack(side="left", padx=(0, 8))
+        self.excl_all_btn = self._btn(btns2, "excl_btn_all", self._exclude_all)
+        self.excl_all_btn.pack(side="left", padx=(0, 8))
+        self._btn(btns2, "excl_btn_list", self._open_exclusions).pack(side="left")
         self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=620)
         self.msg.pack(fill="x")
         self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
@@ -285,7 +304,8 @@ class GameGifsWindow:
             games = cl.games_from_gamelist(self.systems[system])
             games = [g for g in games if not g.get("hidden")]
             gifs = gg.list_gif_files(self.sd_root)
-            return games, gifs, gg.detect(games, gifs)
+            excl = gg.read_exclusions_text(self.sd_root)
+            return games, gifs, gg.detect(games, gifs, excl), excl
 
         def done(res, err):
             if token != self._token:
@@ -294,7 +314,7 @@ class GameGifsWindow:
                 self.stats.configure(text="")
                 messagebox.showerror(self.t("title"), str(err), parent=self.win)
                 return
-            self.games, self.gifs, self.det = res
+            self.games, self.gifs, self.det, self.excl_text = res
             self._refill()
 
         self._bg(work, done)
@@ -371,6 +391,9 @@ class GameGifsWindow:
         self.frames_lbl.configure(text="")
         self.rename_btn.configure(state="disabled")
         self.import_btn.configure(state="disabled")
+        self.excl_gif_btn.configure(state="disabled")
+        self.excl_all_btn.configure(state="disabled")
+        self.excl_lbl.configure(text="")
 
     def _on_select(self):
         s = self.tree.selection()
@@ -382,9 +405,12 @@ class GameGifsWindow:
         self.gif_list.delete(0, "end")
         d = self.det.get(self.sel)
         self.import_btn.configure(state="normal")
+        self._show_excl_info(g["name"])
         if not d:
             self.rank_lbl.configure(text=self.t("none_found"))
             self.rename_btn.configure(state="disabled")
+            self.excl_gif_btn.configure(state="disabled")
+            self.excl_all_btn.configure(state="disabled")
             self._stop_anim()
             self.canvas.delete("all")
             self.frames_lbl.configure(text="")
@@ -393,6 +419,8 @@ class GameGifsWindow:
             self.gif_list.insert("end", gif["sd"])
         self.gif_list.selection_set(0)
         self.rename_btn.configure(state="normal")
+        self.excl_gif_btn.configure(state="normal")
+        self.excl_all_btn.configure(state="normal")
         self._on_gif_select()
 
     def _cur_gif(self):
@@ -550,6 +578,117 @@ class GameGifsWindow:
         self._btn(row, "cancel", dlg.destroy).pack(side="right", padx=6)
         dlg.grab_set()
 
+    # ------------------------------------------------------------------ exclusions (fichier cree par le toolkit, lu par le DMD)
+    def _entries_for(self, title):
+        """Regles du fichier qui visent ce titre (ou tous les jeux) : [(titre affiche, GIF)]."""
+        tn = gm.norm(title)
+        out = []
+        for e in gg.parse_entries(self.excl_text):
+            if e["title"] == "*" or (len(tn) >= 3 and gm.norm(e["title"]) == tn):
+                out.append((e["title"], e["gif"]))
+        return out
+
+    def _show_excl_info(self, title):
+        ents = self._entries_for(title)
+        if not ents:
+            self.excl_lbl.configure(text="")
+            return
+        parts = [self.t("excl_all_label") if g == "*" else (g if t != "*" else f"{g} {self.t('excl_glob_title')}") for t, g in ents]
+        self.excl_lbl.configure(text=self.t("excl_info", list=", ".join(parts)))
+
+    def _exclude_gif(self):
+        gif = self._cur_gif()
+        if gif is None or self.sel is None:
+            return
+        title = self.games[self.sel]["name"]
+        try:
+            gg.add_exclusion(self.sd_root, title, gif["name"])
+        except (ValueError, OSError) as e:
+            messagebox.showerror(self.t("excl_title"), self.t("err", why=str(e)), parent=self.win)
+            return
+        self._after_change(self.t("excl_added", what=f"{title} ; {gif['name']}"))
+
+    def _exclude_all(self):
+        if self.sel is None:
+            return
+        title = self.games[self.sel]["name"]
+        try:
+            gg.add_exclusion(self.sd_root, title, "*")
+        except (ValueError, OSError) as e:
+            messagebox.showerror(self.t("excl_title"), self.t("err", why=str(e)), parent=self.win)
+            return
+        self._after_change(self.t("excl_added", what=f"{title} ; {self.t('excl_all_label')}"))
+
+    def _open_exclusions(self):
+        if not self.sd_root:
+            messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
+            return
+        dlg = tk.Toplevel(self.win)
+        dlg.configure(bg=self.bg)
+        dlg.title(self.t("excl_title"))
+        dlg.geometry("760x420")
+        dlg.transient(self.win)
+        tk.Label(dlg, text=self.t("excl_file"), bg=self.bg, fg=self.fg, anchor="w", wraplength=720, justify="left", font=("TkDefaultFont", 8)).pack(fill="x", padx=12, pady=(10, 4))
+        tree = ttk.Treeview(dlg, columns=("gif",), show="tree headings", selectmode="browse")
+        tree.heading("#0", text=self.t("excl_col_title"))
+        tree.heading("gif", text=self.t("excl_col_gif"))
+        tree.column("#0", width=300)
+        tree.column("gif", width=380)
+        tree.pack(fill="both", expand=True, padx=12, pady=4)
+        msg = tk.Label(dlg, text="", bg=self.bg, fg="#1B7F3B", anchor="w", wraplength=720, justify="left")
+        msg.pack(fill="x", padx=12)
+        self._excl_dlg = dlg
+        self._excl_tree = tree
+
+        def fill():
+            for i in tree.get_children():
+                tree.delete(i)
+            text = gg.read_exclusions_text(self.sd_root)
+            ents = gg.parse_entries(text)
+            for k, e in enumerate(ents):
+                tree.insert("", "end", iid=str(k), text=(self.t("excl_glob_title") if e["title"] == "*" else e["title"]), values=(self.t("excl_all_label") if e["gif"] == "*" else e["gif"],))
+            if not ents:
+                msg.configure(text=self.t("excl_none"), fg=self.fg)
+            self._excl_entries = ents
+
+        def remove():
+            s = tree.selection()
+            if not s:
+                return
+            e = self._excl_entries[int(s[0])]
+            gg.remove_exclusion(self.sd_root, e["title"], e["gif"])
+            fill()
+            self._after_change(self.t("excl_none") if not gg.parse_entries(gg.read_exclusions_text(self.sd_root)) else "")
+
+        def send():
+            text = gg.read_exclusions_text(self.sd_root)
+
+            def work():
+                tk_mod = getattr(self.app, "tkmod", None)
+                dmd = tk_mod.find_dmd(_pref_get("dmd_ip")) if tk_mod else None
+                if not dmd:
+                    return None, ""
+                ok, detail = gg.send_exclusions(dmd["ip"], text)
+                return dmd["ip"], (ok, detail)
+
+            def done(res, err):
+                if err is not None:
+                    msg.configure(text=self.t("excl_send_fail", detail=str(err)), fg="#C62828")
+                elif res[0] is None:
+                    msg.configure(text=self.t("excl_no_dmd"), fg="#C62828")
+                elif res[1][0]:
+                    msg.configure(text=self.t("excl_sent", ip=res[0]), fg="#1B7F3B")
+                else:
+                    msg.configure(text=self.t("excl_send_fail", detail=res[1][1]), fg="#C62828")
+            self._bg(work, done)
+
+        row = tk.Frame(dlg, bg=self.bg)
+        row.pack(fill="x", padx=12, pady=8)
+        self._btn(row, "excl_remove", remove).pack(side="left", padx=(0, 8))
+        self._btn(row, "excl_send", send).pack(side="left")
+        self._btn(row, "close", dlg.destroy).pack(side="right")
+        fill()
+
     def _after_change(self, message):
         """Relit /gifs et refait la detection du systeme (un GIF a change de nom ou vient d'arriver), puis reselectionne le jeu courant."""
         keep = self.sel
@@ -558,12 +697,13 @@ class GameGifsWindow:
 
         def work():
             gifs = gg.list_gif_files(self.sd_root)
-            return gifs, gg.detect(self.games, gifs)
+            excl = gg.read_exclusions_text(self.sd_root)
+            return gifs, gg.detect(self.games, gifs, excl), excl
 
         def done(res, err):
             if token != self._token or err is not None:
                 return
-            self.gifs, self.det = res
+            self.gifs, self.det, self.excl_text = res
             self._refill()
             self.msg.configure(text=message)
             if keep is not None and str(keep) in self.tree.get_children():
