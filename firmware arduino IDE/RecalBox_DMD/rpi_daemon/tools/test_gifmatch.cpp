@@ -71,7 +71,38 @@ int main() {
       {"Neo Turf Masters", {"/gifs/a/ARCADE_NEOGEO_NeoTurfMasters_ga12.gif"}, 1, {"/gifs/a/ARCADE_NEOGEO_NeoTurfMasters_ga12.gif"}},
       {"Alien", {"/gifs/a/NEOGEOAlien.gif", "/gifs/a/ARCADE_NEOGEOMetal.gif"}, 1, {"/gifs/a/NEOGEOAlien.gif"}},
   };
+  // exclusions (v423) : memes cas que tools/test_gifmatch.py
+  const char *exclFile = "# commentaire\nKong;ARCADE_DonkeyKong06.gif\nAliens ; arcade_alienstorm01\nJeu Sans GIF;*\n*;ARCADE_1Player.gif\n; sans titre\ntitre;\n";
+  struct ExclCase { const char *title; std::vector<const char *> gifs; int rank; std::vector<const char *> want; };
+  const ExclCase excls[] = {
+      {"Kong", {"/gifs/a/ARCADE_DonkeyKong06.gif", "/gifs/a/ARCADE_DonkeyKong07.gif"}, 1, {"/gifs/a/ARCADE_DonkeyKong07.gif"}},
+      {"KONG", {"/gifs/a/ARCADE_DonkeyKong06.gif"}, 0, {}},
+      {"Kong (USA)", {"/gifs/a/ARCADE_DonkeyKong06.gif"}, 0, {}},
+      {"Aliens", {"/gifs/a/ARCADE_Aliens.gif"}, 1, {"/gifs/a/ARCADE_Aliens.gif"}},
+      {"Jeu Sans GIF", {"/gifs/a/JeuSansGIF.gif"}, 0, {}},
+      {"Tetris", {"/gifs/a/ARCADE_1Player.gif", "/gifs/a/ARCADE_Tetris.gif"}, 1, {"/gifs/a/ARCADE_Tetris.gif"}},
+      {"1Player", {"/gifs/a/ARCADE_1Player.gif"}, 0, {}},
+      {"Pang", {"/gifs/a/Pang.gif"}, 3, {"/gifs/a/Pang.gif"}},
+  };
   int bad = 0;
+  for (const ExclCase &c : excls) {
+    const GgExcl ex = ggParseExclusions(exclFile, c.title);
+    std::vector<const char *> kept;
+    if (!ex.all) {
+      for (const char *p : c.gifs) {
+        std::string base = p;
+        const size_t sl = base.find_last_of("/");
+        if (sl != std::string::npos) base = base.substr(sl + 1);
+        for (char &ch : base) if (ch >= 'A' && ch <= 'Z') ch = (char)(ch + 32);
+        if (!ex.has(base)) kept.push_back(p);
+      }
+    }
+    std::vector<std::string> found;
+    const int r = ex.all ? 0 : bestMatches(c.title, kept, found);
+    bool same = r == c.rank && found.size() == c.want.size();
+    for (size_t i = 0; same && i < found.size(); i++) same = found[i] == c.want[i];
+    if (!same) { bad++; std::printf("EXCL ECHEC '%s': rang %d (%zu) != rang %d (%zu)\n", c.title, r, found.size(), c.rank, c.want.size()); }
+  }
   for (const NormCase &c : norms) {
     const std::string got = ggNorm(c.in);
     if (got != c.want) { bad++; std::printf("NORM ECHEC '%s': '%s' != '%s'\n", c.in, got.c_str(), c.want); }

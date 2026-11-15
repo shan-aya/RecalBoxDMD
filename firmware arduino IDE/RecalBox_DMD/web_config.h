@@ -6740,6 +6740,43 @@ static void handleSeasonRulesPost()
   webServer->send(200, "application/json", "{\"ok\":1,\"n\":" + String(n) + ",\"warn\":" + String(warn) + "}");
 }
 
+// v423 -- EXCLUSIONS DE GIFS : GET /game-gifs-exclude = /playlists/game_gifs_exclude.txt tel quel ; POST (corps texte brut ou champ « rules », 8 000 octets au plus) remplace tout le fichier
+// (ecrit en .tmp puis renomme : un envoi interrompu ne laisse jamais un fichier tronque ; corps vide = fichier supprime). Le fichier est cree et gere par le toolkit (Mode 21) ; lu par le
+// firmware a chaque recherche de GIF (voir ggLoadExcl()). Prise en compte immediate, sans redemarrage.
+#define GGX_PATH "/playlists/game_gifs_exclude.txt"
+#define GGX_TMP  "/playlists/game_gifs_exclude.tmp"
+static void handleGameGifsExcludeGet()
+{
+  if (plGenIsActive()) { webServer->send(409, "text/plain", "busy"); return; }
+  File f = SD.exists(GGX_PATH) ? SD.open(GGX_PATH, FILE_READ) : File();
+  if (!f) { webServer->send(200, "text/plain; charset=utf-8", ""); return; }
+  webServer->streamFile(f, "text/plain; charset=utf-8");
+  f.close();
+}
+static void handleGameGifsExcludePost()
+{
+  if (plGenIsActive()) { webServer->send(409, "application/json", "{\"error\":\"busy\"}"); return; }
+  const String body = webServer->hasArg("rules") ? webServer->arg("rules") : webServer->arg("plain");
+  if (body.length() > 8000) { webServer->send(413, "application/json", "{\"error\":\"too_big\",\"max\":8000}"); return; }
+  if (!SD.exists("/playlists")) SD.mkdir("/playlists");
+  if (body.length() == 0)
+  {
+    if (SD.exists(GGX_PATH)) SD.remove(GGX_PATH);
+    webServer->send(200, "application/json", "{\"ok\":1,\"n\":0}");
+    return;
+  }
+  if (SD.exists(GGX_TMP)) SD.remove(GGX_TMP);
+  File out = SD.open(GGX_TMP, FILE_WRITE);
+  if (!out) { webServer->send(500, "application/json", "{\"error\":\"sd_write\"}"); return; }
+  const size_t w = out.write((const uint8_t *)body.c_str(), body.length());
+  out.close();
+  if (w != body.length()) { SD.remove(GGX_TMP); webServer->send(500, "application/json", "{\"error\":\"sd_write\"}"); return; }
+  if (SD.exists(GGX_PATH)) SD.remove(GGX_PATH);
+  if (!SD.rename(GGX_TMP, GGX_PATH)) { webServer->send(500, "application/json", "{\"error\":\"sd_rename\"}"); return; }
+  int n = 0; for (size_t i = 0; i < body.length(); i++) if (body[i] == '\n') n++;
+  Serial.println("[GAMEGIF] /game-gifs-exclude enregistre : " + String(body.length()) + " octets, ~" + String(n) + " ligne(s)");
+  webServer->send(200, "application/json", "{\"ok\":1,\"bytes\":" + String(body.length()) + "}");
+}
 static String g_saveNote = "";   // v352 -- complement de la reponse /save (RESTORED / NOPLAYLIST)
 static void handleWebConfigSave()
 {
@@ -8263,6 +8300,8 @@ void setupWebConfig()
   webServer->on("/quotes-delete", HTTP_POST, handleQuotesDelete);
   webServer->on("/season-rules", HTTP_GET, handleSeasonRulesGet);     // v401
   webServer->on("/season-rules", HTTP_POST, handleSeasonRulesPost);   // v401
+  webServer->on("/game-gifs-exclude", HTTP_GET, handleGameGifsExcludeGet);     // v423
+  webServer->on("/game-gifs-exclude", HTTP_POST, handleGameGifsExcludePost);   // v423
   webServer->on("/quotes-restore", HTTP_POST, handleQuotesRestore);
   webServer->on("/config/media", handleWebConfigMediaPage);
   webServer->on("/load", handleWebConfigLoad);
