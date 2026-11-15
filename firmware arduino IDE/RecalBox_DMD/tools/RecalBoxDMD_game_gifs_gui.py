@@ -1,0 +1,587 @@
+# -*- coding: utf-8 -*-
+"""Fenetre « GIFs du jeu » (Mode 21) : voir, pour chaque jeu d'un systeme, quels GIFs de /gifs le DMD jouera (detection par TITRE = regle du firmware, gifmatch.py),
+corriger une detection fausse en RENOMMANT le GIF, importer un GIF pour un jeu qui n'en a pas, lister les jeux sans GIF. Logique : game_gifs.py (sans Tk, testee).
+
+Aucune liste a maintenir : le nom du fichier GIF est la seule donnee. Bibliotheque de 500 000 roms : un systeme a la fois, detection en arriere-plan.
+"""
+import threading
+import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+import custom_logos as cl
+import game_gifs as gg
+import gifmatch as gm
+
+MAX_SHOWN = 2500          # lignes inserees au plus (le reste s'atteint en filtrant)
+PV_W, PV_H = 512, 128     # apercu : 128x32 x 4
+MAX_PREVIEW_FRAMES = 150
+
+T = {
+    "fr": {
+        "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "roms": "Dossier ROMs :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
+        "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_weak": "Détection approximative",
+        "col_title": "Jeu", "col_gifs": "GIFs", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_roms": "Choisissez le dossier ROMs (gamelist.xml par système).",
+        "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs sur la SD", "shown": " (affichés : {s})",
+        "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
+        "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
+        "rename": "Renommer ce GIF…", "import": "Importer un GIF pour ce jeu…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
+        "rename_ok_match": "Après renommage, ce GIF correspondra EXACTEMENT au titre « {name} ».", "rename_weak": "Après renommage, ce GIF ne correspondra pas à ce jeu.",
+        "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
+        "err": "Impossible : {why}", "import_title": "Importer un GIF", "import_dest": "Dossier de destination dans /gifs :", "import_name": "Nom du fichier :", "import_pick": "Choisir le GIF…",
+        "import_done": "Importé : {sd}", "pick_gif": "GIF à importer", "rank_lbl": "détection", "preview_none": "(aucun aperçu)", "frames": "{n} image(s)", "sd_gifs0": "Aucun GIF trouvé dans « gifs » de cette carte.",
+        "close": "Fermer", "confirm_rename": "Renommer « {old} » en « {new} » ?\nLes playlists et le cache maître qui le citent seront mis à jour.",
+    },
+    "en": {
+        "title": "Game GIFs — title matching", "sd": "DMD SD card:", "roms": "ROMs folder:", "browse": "Browse…", "auto": "Detect", "load": "Load",
+        "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_weak": "Approximate match",
+        "col_title": "Game", "col_gifs": "GIFs", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_roms": "Choose the ROMs folder (gamelist.xml per system).",
+        "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
+        "sel_none": "Select a game.", "sel_title": "Game: {name}", "none_found": "No GIF matches this title.",
+        "rank3": "name identical to the title", "rank2": "the GIF name is contained in the title (approximate: it may also serve another game)", "rank1": "the title is contained in the GIF name (uncertain)",
+        "rename": "Rename this GIF…", "import": "Import a GIF for this game…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
+        "rename_ok_match": "After renaming, this GIF will match the title “{name}” EXACTLY.", "rename_weak": "After renaming, this GIF will not match this game.",
+        "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
+        "err": "Not possible: {why}", "import_title": "Import a GIF", "import_dest": "Destination folder in /gifs:", "import_name": "File name:", "import_pick": "Choose the GIF…",
+        "import_done": "Imported: {sd}", "pick_gif": "GIF to import", "rank_lbl": "match", "preview_none": "(no preview)", "frames": "{n} frame(s)", "sd_gifs0": "No GIF found in this card's “gifs” folder.",
+        "close": "Close", "confirm_rename": "Rename “{old}” to “{new}”?\nPlaylists and the master cache that mention it will be updated.",
+    },
+    "es": {
+        "title": "GIFs del juego — detección por título", "sd": "Tarjeta SD del DMD:", "roms": "Carpeta de ROMs:", "browse": "Examinar…", "auto": "Detectar", "load": "Cargar",
+        "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_weak": "Detección aproximada",
+        "col_title": "Juego", "col_gifs": "GIFs", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_roms": "Elija la carpeta de ROMs (gamelist.xml por sistema).",
+        "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
+        "sel_none": "Seleccione un juego.", "sel_title": "Juego: {name}", "none_found": "Ningún GIF coincide con este título.",
+        "rank3": "nombre idéntico al título", "rank2": "el nombre del GIF está contenido en el título (aproximado: también puede servir a otro juego)", "rank1": "el título está contenido en el nombre del GIF (incierto)",
+        "rename": "Renombrar este GIF…", "import": "Importar un GIF para este juego…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
+        "rename_ok_match": "Tras renombrar, este GIF coincidirá EXACTAMENTE con el título «{name}».", "rename_weak": "Tras renombrar, este GIF no coincidirá con este juego.",
+        "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
+        "err": "No es posible: {why}", "import_title": "Importar un GIF", "import_dest": "Carpeta de destino en /gifs:", "import_name": "Nombre del archivo:", "import_pick": "Elegir el GIF…",
+        "import_done": "Importado: {sd}", "pick_gif": "GIF a importar", "rank_lbl": "detección", "preview_none": "(sin vista previa)", "frames": "{n} imagen(es)", "sd_gifs0": "Ningún GIF en la carpeta «gifs» de esta tarjeta.",
+        "close": "Cerrar", "confirm_rename": "¿Renombrar «{old}» a «{new}»?\nSe actualizarán las listas y la caché maestra que lo citan.",
+    },
+}
+
+
+def _pref_get(key, default=""):
+    try:
+        import RecalBoxDMD_prefs as p
+        return p.get(key) or default
+    except Exception:   # noqa: BLE001
+        return default
+
+
+def _pref_set(key, value):
+    try:
+        import RecalBoxDMD_prefs as p
+        p.set(key, value)
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def load_frames(path, max_frames=MAX_PREVIEW_FRAMES):
+    """[(image PIL RGB, delai ms)] d'un GIF (les `max_frames` premieres images) ; [] si illisible."""
+    from PIL import Image, ImageSequence
+    out = []
+    try:
+        with Image.open(str(path)) as im:
+            for i, fr in enumerate(ImageSequence.Iterator(im)):
+                if i >= max_frames:
+                    break
+                out.append((fr.convert("RGB").copy(), max(20, int(fr.info.get("duration", 100) or 100))))
+    except Exception:   # noqa: BLE001
+        return []
+    return out
+
+
+class GameGifsWindow:
+    def __init__(self, app):
+        self.app = app
+        self.root = app.root
+        self.sd_root = None
+        self.systems = {}           # {systeme: gamelist.xml}
+        self.system = ""
+        self.games = []             # jeux du systeme courant
+        self.gifs = []              # GIFs de la SD
+        self.det = {}               # {indice de jeu: (rang, [gif])}
+        self.shown = []             # indices affiches (ordre de la liste)
+        self.sel = None
+        self._token = 0
+        self._anim_after = None
+        self._anim_frames = []
+        self._anim_i = 0
+        self._photo = None
+        c = {}
+        try:
+            c = app._theme_colors()
+        except Exception:   # noqa: BLE001
+            pass
+        self.bg = c.get("bg_main", "#F3F3F3")
+        self.fg = c.get("fg_text", "#000000")
+        self.win = tk.Toplevel(self.root)
+        self.win.configure(bg=self.bg)
+        self.win.geometry("1180x700")
+        self.win.minsize(900, 520)
+        self._build()
+        self.win.title(self.t("title"))
+        self.win.protocol("WM_DELETE_WINDOW", self._close)
+        sd = ""
+        try:
+            sd = app._find_dmd_sd_root() or ""
+        except Exception:   # noqa: BLE001
+            pass
+        self.sd_var.set(sd or _pref_get("game_gifs_sd"))
+        self.roms_var.set(_pref_get("custom_roms_dir"))
+        if self.sd_var.get() and self.roms_var.get():
+            self.win.after(200, self._reload)
+
+    # ------------------------------------------------------------------ textes
+    def t(self, key, /, **kw):
+        try:
+            lang = self.app.lang_var.get()
+        except Exception:   # noqa: BLE001
+            lang = "fr"
+        s = T.get(lang, T["fr"]).get(key) or T["fr"][key]
+        return s.format(**kw) if kw else s
+
+    # ------------------------------------------------------------------ construction
+    def _btn(self, parent, key, command, **kw):
+        return tk.Button(parent, text=self.t(key), command=command, bg="#FFFFFF", fg="black", bd=2, relief="solid", padx=8, pady=2, **kw)
+
+    def _build(self):
+        w = self.win
+        top = tk.Frame(w, bg=self.bg)
+        top.pack(fill="x", padx=10, pady=(8, 2))
+        top.columnconfigure(1, weight=1)
+        tk.Label(top, text=self.t("sd"), bg=self.bg, fg=self.fg).grid(row=0, column=0, sticky="w")
+        self.sd_var = tk.StringVar()
+        tk.Entry(top, textvariable=self.sd_var).grid(row=0, column=1, padx=6, sticky="we")
+        self._btn(top, "browse", self._pick_sd, width=12).grid(row=0, column=2, padx=(0, 4))
+        self._btn(top, "auto", self._auto_sd, width=12).grid(row=0, column=3)
+        tk.Label(top, text=self.t("roms"), bg=self.bg, fg=self.fg).grid(row=1, column=0, sticky="w")
+        self.roms_var = tk.StringVar()
+        e = tk.Entry(top, textvariable=self.roms_var)
+        e.grid(row=1, column=1, padx=6, pady=2, sticky="we")
+        e.bind("<Return>", lambda ev: self._reload())
+        self._btn(top, "browse", self._pick_roms, width=12).grid(row=1, column=2, padx=(0, 4))
+        self._btn(top, "load", self._reload, width=12).grid(row=1, column=3)
+
+        bar = tk.Frame(w, bg=self.bg)
+        bar.pack(fill="x", padx=10, pady=(4, 2))
+        tk.Label(bar, text=self.t("system"), bg=self.bg, fg=self.fg).pack(side="left")
+        self.system_var = tk.StringVar()
+        self.system_combo = ttk.Combobox(bar, textvariable=self.system_var, state="readonly", width=18)
+        self.system_combo.pack(side="left", padx=(4, 14))
+        self.system_combo.bind("<<ComboboxSelected>>", lambda ev: self._load_system(self.system_var.get()))
+        tk.Label(bar, text=self.t("view"), bg=self.bg, fg=self.fg).pack(side="left")
+        self.view_keys = ["v_all", "v_none", "v_has", "v_weak"]
+        self.view_var = tk.StringVar(value=self.t("v_all"))
+        self.view_combo = ttk.Combobox(bar, textvariable=self.view_var, state="readonly", width=20, values=[self.t(k) for k in self.view_keys])
+        self.view_combo.pack(side="left", padx=(4, 14))
+        self.view_combo.bind("<<ComboboxSelected>>", lambda ev: self._refill())
+        tk.Label(bar, text=self.t("filter"), bg=self.bg, fg=self.fg).pack(side="left")
+        self.filter_var = tk.StringVar()
+        self.filter_var.trace_add("write", lambda *a: self._refill_soon())
+        tk.Entry(bar, textvariable=self.filter_var, width=22).pack(side="left", padx=(4, 0))
+        self.stats = tk.Label(bar, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8))
+        self.stats.pack(side="right")
+
+        body = tk.PanedWindow(w, orient="horizontal", bg=self.bg, sashwidth=6)
+        body.pack(fill="both", expand=True, padx=10, pady=6)
+        left = tk.Frame(body, bg=self.bg)
+        body.add(left, minsize=380)
+        self.tree = ttk.Treeview(left, columns=("gifs",), show="tree headings", selectmode="browse")
+        self.tree.heading("#0", text=self.t("col_title"))
+        self.tree.heading("gifs", text=self.t("col_gifs"))
+        self.tree.column("#0", width=340, stretch=True)
+        self.tree.column("gifs", width=90, anchor="center", stretch=False)
+        sb = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.tree.bind("<<TreeviewSelect>>", lambda ev: self._on_select())
+        self.tree.tag_configure("none", foreground="#C62828")
+        self.tree.tag_configure("weak", foreground="#B26A00")
+
+        right = tk.Frame(body, bg=self.bg)
+        body.add(right, minsize=560)
+        self.sel_lbl = tk.Label(right, text=self.t("sel_none"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 11, "bold"), anchor="w", wraplength=620, justify="left")
+        self.sel_lbl.pack(fill="x", pady=(0, 6))
+        self.gif_list = tk.Listbox(right, height=6, exportselection=False)
+        self.gif_list.pack(fill="x")
+        self.gif_list.bind("<<ListboxSelect>>", lambda ev: self._on_gif_select())
+        self.rank_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9))
+        self.rank_lbl.pack(fill="x", pady=(2, 6))
+        self.canvas = tk.Canvas(right, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
+        self.canvas.pack(anchor="w")
+        self.frames_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
+        self.frames_lbl.pack(fill="x")
+        btns = tk.Frame(right, bg=self.bg)
+        btns.pack(fill="x", pady=10)
+        self.rename_btn = self._btn(btns, "rename", self._rename)
+        self.rename_btn.pack(side="left", padx=(0, 8))
+        self.import_btn = self._btn(btns, "import", self._import)
+        self.import_btn.pack(side="left")
+        self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=620)
+        self.msg.pack(fill="x")
+        self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
+
+    # ------------------------------------------------------------------ choix des dossiers
+    def _pick_sd(self):
+        d = filedialog.askdirectory(parent=self.win, title=self.t("sd"))
+        if d:
+            self.sd_var.set(d)
+            self._reload()
+
+    def _auto_sd(self):
+        try:
+            d = self.app._find_dmd_sd_root() or ""
+        except Exception:   # noqa: BLE001
+            d = ""
+        if d:
+            self.sd_var.set(d)
+            self._reload()
+        else:
+            messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
+
+    def _pick_roms(self):
+        d = filedialog.askdirectory(parent=self.win, title=self.t("roms"))
+        if d:
+            self.roms_var.set(d)
+            self._reload()
+
+    # ------------------------------------------------------------------ chargement
+    def _reload(self):
+        sd, roms = self.sd_var.get().strip(), self.roms_var.get().strip()
+        if not sd or not (Path(sd) / "gifs").is_dir():
+            messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
+            return
+        if not roms:
+            messagebox.showinfo(self.t("title"), self.t("no_roms"), parent=self.win)
+            return
+        _pref_set("custom_roms_dir", roms)
+        _pref_set("game_gifs_sd", sd)
+        self.sd_root = sd
+        self.systems = cl.roms_systems(roms)
+        names = sorted(self.systems, key=str.lower)
+        self.system_combo["values"] = names
+        if not names:
+            messagebox.showinfo(self.t("title"), self.t("no_roms"), parent=self.win)
+            return
+        keep = self.system if self.system in names else names[0]
+        self.system_var.set(keep)
+        self._load_system(keep)
+
+    def _load_system(self, system):
+        self.system = system
+        self._token += 1
+        token = self._token
+        self.stats.configure(text=self.t("loading"))
+        for i in self.tree.get_children():
+            self.tree.delete(i)
+        self._clear_detail()
+
+        def work():
+            games = cl.games_from_gamelist(self.systems[system])
+            games = [g for g in games if not g.get("hidden")]
+            gifs = gg.list_gif_files(self.sd_root)
+            return games, gifs, gg.detect(games, gifs)
+
+        def done(res, err):
+            if token != self._token:
+                return
+            if err is not None:
+                self.stats.configure(text="")
+                messagebox.showerror(self.t("title"), str(err), parent=self.win)
+                return
+            self.games, self.gifs, self.det = res
+            self._refill()
+
+        self._bg(work, done)
+
+    def _bg(self, work, done):
+        def run():
+            try:
+                res, err = work(), None
+            except Exception as e:   # noqa: BLE001
+                res, err = None, e
+            try:
+                self.win.after(0, lambda: done(res, err))
+            except Exception:   # noqa: BLE001
+                pass
+        threading.Thread(target=run, daemon=True).start()
+
+    # ------------------------------------------------------------------ liste
+    _refill_job = None
+
+    def _refill_soon(self):
+        if self._refill_job:
+            try:
+                self.win.after_cancel(self._refill_job)
+            except Exception:   # noqa: BLE001
+                pass
+        self._refill_job = self.win.after(250, self._refill)
+
+    def _view_key(self):
+        try:
+            return self.view_keys[list(self.view_combo["values"]).index(self.view_var.get())]
+        except ValueError:
+            return "v_all"
+
+    def _refill(self):
+        for i in self.tree.get_children():
+            self.tree.delete(i)
+        flt = gm.norm(self.filter_var.get())
+        raw_flt = self.filter_var.get().strip().lower()
+        vk = self._view_key()
+        self.shown = []
+        n_has = sum(1 for i in range(len(self.games)) if i in self.det)
+        for i, g in enumerate(self.games):
+            d = self.det.get(i)
+            if vk == "v_none" and d:
+                continue
+            if vk == "v_has" and not d:
+                continue
+            if vk == "v_weak" and not (d and d[0] < 3):
+                continue
+            if raw_flt and raw_flt not in g["name"].lower() and (not flt or flt not in gm.norm(g["name"])):
+                continue
+            self.shown.append(i)
+        for i in self.shown[:MAX_SHOWN]:
+            d = self.det.get(i)
+            label = "—" if not d else (f"{len(d[1])}" + (" ?" if d[0] < 3 else ""))
+            self.tree.insert("", "end", iid=str(i), text=self.games[i]["name"], values=(label,), tags=(("none",) if not d else (("weak",) if d[0] < 3 else ())))
+        tail = self.t("shown", s=len(self.shown)) if len(self.shown) != len(self.games) else ""
+        self.stats.configure(text=self.t("stats", n=len(self.games), has=n_has, none=len(self.games) - n_has, gifs=len(self.gifs)) + tail + (f" — {self.t('sd_gifs0')}" if not self.gifs else ""))
+
+    # ------------------------------------------------------------------ detail
+    def _clear_detail(self):
+        self.sel = None
+        self.sel_lbl.configure(text=self.t("sel_none"))
+        self.gif_list.delete(0, "end")
+        self.rank_lbl.configure(text="")
+        self.msg.configure(text="")
+        self._stop_anim()
+        self.canvas.delete("all")
+        self.frames_lbl.configure(text="")
+        self.rename_btn.configure(state="disabled")
+        self.import_btn.configure(state="disabled")
+
+    def _on_select(self):
+        s = self.tree.selection()
+        if not s:
+            return
+        self.sel = int(s[0])
+        g = self.games[self.sel]
+        self.sel_lbl.configure(text=self.t("sel_title", name=g["name"]))
+        self.gif_list.delete(0, "end")
+        d = self.det.get(self.sel)
+        self.import_btn.configure(state="normal")
+        if not d:
+            self.rank_lbl.configure(text=self.t("none_found"))
+            self.rename_btn.configure(state="disabled")
+            self._stop_anim()
+            self.canvas.delete("all")
+            self.frames_lbl.configure(text="")
+            return
+        for gif in d[1]:
+            self.gif_list.insert("end", gif["sd"])
+        self.gif_list.selection_set(0)
+        self.rename_btn.configure(state="normal")
+        self._on_gif_select()
+
+    def _cur_gif(self):
+        if self.sel is None:
+            return None
+        d = self.det.get(self.sel)
+        sel = self.gif_list.curselection()
+        if not d or not sel:
+            return None
+        return d[1][sel[0]]
+
+    def _on_gif_select(self):
+        gif = self._cur_gif()
+        if gif is None:
+            return
+        rank = self.det[self.sel][0]
+        self.rank_lbl.configure(text=f"{self.t('rank_lbl')} : " + self.t(f"rank{rank}"), fg=("#B26A00" if rank < 3 else self.fg))
+        self._play(gif["file"])
+
+    # ------------------------------------------------------------------ apercu anime
+    def _stop_anim(self):
+        if self._anim_after:
+            try:
+                self.win.after_cancel(self._anim_after)
+            except Exception:   # noqa: BLE001
+                pass
+            self._anim_after = None
+
+    def _play(self, path):
+        self._stop_anim()
+        from PIL import Image, ImageTk
+        frames = load_frames(path)
+        self.canvas.delete("all")
+        if not frames:
+            self.canvas.create_text(PV_W // 2, PV_H // 2, text=self.t("preview_none"), fill="#AAAAAA")
+            self.frames_lbl.configure(text="")
+            return
+        photos = []
+        for im, ms in frames:
+            w, h = im.size
+            k = min(PV_W / w, PV_H / h)
+            photos.append((ImageTk.PhotoImage(im.resize((max(1, int(w * k)), max(1, int(h * k))), Image.NEAREST)), ms))
+        self._anim_frames, self._anim_i = photos, 0
+        self.frames_lbl.configure(text=self.t("frames", n=len(frames)) + f" · {Path(path).name}")
+        self._tick()
+
+    def _tick(self):
+        if not self._anim_frames:
+            return
+        ph, ms = self._anim_frames[self._anim_i % len(self._anim_frames)]
+        self._photo = ph
+        self.canvas.delete("all")
+        self.canvas.create_image(PV_W // 2, PV_H // 2, image=ph)
+        self._anim_i += 1
+        self._anim_after = self.win.after(ms, self._tick)
+
+    # ------------------------------------------------------------------ renommer
+    def _rename(self):
+        gif = self._cur_gif()
+        if gif is None:
+            return
+        game = self.games[self.sel]
+        title_n = gm.norm(game["name"])
+        dlg = tk.Toplevel(self.win)
+        dlg.configure(bg=self.bg)
+        dlg.title(self.t("rename_title"))
+        dlg.transient(self.win)
+        tk.Label(dlg, text=gif["sd"], bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12, pady=(10, 2))
+        tk.Label(dlg, text=self.t("rename_ask"), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12)
+        var = tk.StringVar(value=gif["name"])
+        ent = tk.Entry(dlg, textvariable=var, width=60)
+        ent.pack(fill="x", padx=12, pady=2)
+        info = tk.Label(dlg, text="", bg=self.bg, anchor="w", justify="left", wraplength=520)
+        info.pack(fill="x", padx=12, pady=4)
+
+        def refresh(*a):
+            nm = var.get().strip()
+            why = gg.check_new_name(nm)
+            if why:
+                info.configure(text=self.t("err", why=why), fg="#C62828")
+                ok_btn.configure(state="disabled")
+                return
+            ok_btn.configure(state="normal")
+            r = gm.rank(title_n, gm.gif_key(nm) or "")
+            info.configure(text=self.t("rename_ok_match", name=game["name"]) if r == 3 else (self.t(f"rank{r}") if r else self.t("rename_weak")), fg=("#1B7F3B" if r == 3 else ("#B26A00" if r else "#C62828")))
+
+        row = tk.Frame(dlg, bg=self.bg)
+        row.pack(fill="x", padx=12, pady=6)
+        self._btn(row, "rename_suggest", lambda: var.set(gg.clean_title_filename(game["name"]) + ".gif")).pack(side="left")
+        ok_btn = self._btn(row, "ok", lambda: go())
+        ok_btn.pack(side="right")
+        self._btn(row, "cancel", dlg.destroy).pack(side="right", padx=6)
+        var.trace_add("write", refresh)
+        refresh()
+
+        def go():
+            new = var.get().strip()
+            if not messagebox.askyesno(self.t("rename_title"), self.t("confirm_rename", old=gif["name"], new=new), parent=dlg):
+                return
+            res = gg.rename_gif(self.sd_root, gif["sd"], new)
+            if not res["ok"]:
+                messagebox.showerror(self.t("rename_title"), self.t("err", why=res["error"]), parent=dlg)
+                return
+            dlg.destroy()
+            self._after_change(self.t("renamed", old=gif["name"], new=Path(res["new_sd"]).name, pl=res["playlists"], ma=res["master"]))
+
+        ent.focus_set()
+        dlg.grab_set()
+
+    # ------------------------------------------------------------------ importer
+    def _import(self):
+        if self.sel is None:
+            return
+        game = self.games[self.sel]
+        src = filedialog.askopenfilename(parent=self.win, title=self.t("pick_gif"), filetypes=[("GIF", "*.gif")])
+        if not src:
+            return
+        folders = sorted({g["folder"] for g in self.gifs} | {p.name for p in (Path(self.sd_root) / "gifs").iterdir() if p.is_dir() and p.name.lower() not in gg.PROTECTED_DIRS}, key=str.lower)
+        dlg = tk.Toplevel(self.win)
+        dlg.configure(bg=self.bg)
+        dlg.title(self.t("import_title"))
+        dlg.transient(self.win)
+        cv = tk.Canvas(dlg, width=PV_W // 2, height=PV_H // 2, bg="#000000", highlightthickness=1)
+        cv.pack(padx=12, pady=(10, 4))
+        frames = load_frames(src, 40)
+        if frames:
+            from PIL import Image, ImageTk
+            im = frames[0][0]
+            k = min((PV_W // 2) / im.size[0], (PV_H // 2) / im.size[1])
+            ph = ImageTk.PhotoImage(im.resize((max(1, int(im.size[0] * k)), max(1, int(im.size[1] * k))), Image.NEAREST))
+            cv.image = ph
+            cv.create_image(PV_W // 4, PV_H // 4, image=ph)
+        tk.Label(dlg, text=self.t("import_dest"), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12)
+        dvar = tk.StringVar(value=(folders[0] if folders else "Arcade"))
+        ttk.Combobox(dlg, textvariable=dvar, values=folders, width=40).pack(fill="x", padx=12, pady=2)
+        tk.Label(dlg, text=self.t("import_name"), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12)
+        nvar = tk.StringVar(value=gg.clean_title_filename(game["name"]) + ".gif")
+        tk.Entry(dlg, textvariable=nvar, width=60).pack(fill="x", padx=12, pady=2)
+        row = tk.Frame(dlg, bg=self.bg)
+        row.pack(fill="x", padx=12, pady=8)
+
+        def go():
+            name = nvar.get().strip()
+            stem = name[:-4] if name.lower().endswith(".gif") else name
+            res = gg.import_gif(self.sd_root, src, dvar.get().strip(), game["name"], name=stem)
+            if not res["ok"]:
+                messagebox.showerror(self.t("import_title"), self.t("err", why=res["error"]), parent=dlg)
+                return
+            dlg.destroy()
+            self._after_change(self.t("import_done", sd=res["new_sd"]) + (f"\n{res['error']}" if res["error"] else ""))
+
+        self._btn(row, "ok", go).pack(side="right")
+        self._btn(row, "cancel", dlg.destroy).pack(side="right", padx=6)
+        dlg.grab_set()
+
+    def _after_change(self, message):
+        """Relit /gifs et refait la detection du systeme (un GIF a change de nom ou vient d'arriver), puis reselectionne le jeu courant."""
+        keep = self.sel
+        self._token += 1
+        token = self._token
+
+        def work():
+            gifs = gg.list_gif_files(self.sd_root)
+            return gifs, gg.detect(self.games, gifs)
+
+        def done(res, err):
+            if token != self._token or err is not None:
+                return
+            self.gifs, self.det = res
+            self._refill()
+            self.msg.configure(text=message)
+            if keep is not None and str(keep) in self.tree.get_children():
+                self.tree.selection_set(str(keep))
+                self.tree.see(str(keep))
+                self.msg.configure(text=message)
+
+        self._bg(work, done)
+
+    def _close(self):
+        self._stop_anim()
+        try:
+            self.win.destroy()
+        except Exception:   # noqa: BLE001
+            pass
+
+
+def open_window(app):
+    """Mode 21 : ouvre la fenetre (une seule a la fois)."""
+    w = getattr(app, "_game_gifs_win", None)
+    try:
+        if w is not None and w.win.winfo_exists():
+            w.win.lift()
+            return w
+    except Exception:   # noqa: BLE001
+        pass
+    app._game_gifs_win = GameGifsWindow(app)
+    return app._game_gifs_win

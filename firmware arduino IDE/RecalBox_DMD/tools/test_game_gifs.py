@@ -65,7 +65,7 @@ def test_rename_and_import():
         check(r["ok"] and r["playlists"] == 1 and r["master"] == 1 and r["new_sd"] == "/gifs/Arcade/After Burner.gif", f"renommage : {r}")
         check((sd / "gifs/Arcade/After Burner.gif").is_file() and not (sd / "gifs/Arcade/ARCADE_AfterBurner.gif").exists(), "fichier renomme")
         check("/gifs/Arcade/After Burner.gif" in (sd / "playlists/ALL.txt").read_text(encoding="utf-8") and "# FULL:" in (sd / "playlists/ALL.txt").read_text(encoding="utf-8"), "playlist mise a jour, marqueur conserve")
-        check("\r\n" in (sd / "playlists/cache_master_gifs.dat").read_text(encoding="utf-8", newline="") and "After Burner.gif" in (sd / "playlists/cache_master_gifs.dat").read_text(encoding="utf-8"), "cache maitre mis a jour, fins de ligne conservees")
+        check("\r\n" in (sd / "playlists/cache_master_gifs.dat").read_bytes().decode("utf-8") and "After Burner.gif" in (sd / "playlists/cache_master_gifs.dat").read_text(encoding="utf-8"), "cache maitre mis a jour, fins de ligne conservees")
         d2 = gg.detect(games, gg.list_gif_files(sd))
         check(d2[0][0] == 3 and len(d2[0][1]) == 1, f"apres renommage : rang {d2.get(0)}")
         check(not gg.rename_gif(sd, "/gifs/Arcade/After Burner.gif", "x.txt")["ok"], "refuse une extension autre que .gif")
