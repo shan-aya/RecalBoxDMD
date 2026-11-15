@@ -263,7 +263,36 @@ def test_performance_strict():
     print(f"performance (stricte) : 100 000 jeux x 11 000 GIFs en {dt:.2f} s ({len(got)} jeux avec GIF)")
     check(dt < 10, f"detection stricte trop lente : {dt:.1f} s")
 
+def test_create_and_convert():
+    from PIL import Image
+    with tempfile.TemporaryDirectory() as t:
+        sd = Path(t) / "sd"
+        (sd / "gifs").mkdir(parents=True)
+        check(gg.create_folder(sd) is True and (sd / "gifs_jeux").is_dir(), "dossier cree")
+        check(gg.create_folder(sd) is False, "deja present : rien a faire")
+        check(not gg.has_folder(sd), "dossier vide = pas de mode dossier (auto)")
+        # conversion : image trop grande -> 128x32 ; GIF deja au bon format -> copie telle quelle
+        big = Path(t) / "big.gif"
+        fr = [Image.new("RGB", (300, 80), (30 * i, 90, 200 - 30 * i)) for i in range(5)]
+        fr[0].save(big, save_all=True, append_images=fr[1:], duration=70, loop=0)
+        check(not gg.native_ok(big), "300x80 : conversion necessaire")
+        out = Path(t) / "out.gif"
+        rep = gg.convert_gif(big, out, mode="fit")
+        with Image.open(out) as im:
+            check(im.size == (128, 32) and getattr(im, "n_frames", 1) == 5, f"converti 128x32, 5 images : {im.size} {getattr(im, 'n_frames', 1)}")
+        check(rep["frames"] == 5 and rep["duration_ms"] >= 5 * 20, f"rapport : {rep}")
+        check(gg.native_ok(out), "le resultat est au format natif")
+        extrait = Path(t) / "ext.gif"
+        r2 = gg.convert_gif(big, extrait, start=1, end=3)
+        check(r2["frames"] == 3, "extrait des images 2 a 4")
+        r3 = gg.convert_gif(big, Path(t) / "still.gif", still=2)
+        check(r3["frames"] == 1, "capture d'une image fixe")
+        res = gg.import_gif(sd, out, "Street Fighter II")
+        check(res["ok"] and (sd / "gifs_jeux/S/Street Fighter II.gif").is_file() and gg.has_folder(sd), f"import dans le dossier : {res}")
+
+
 if __name__ == "__main__":
+    test_create_and_convert()
     test_detect_equivalence()
     test_strict()
     test_folder()

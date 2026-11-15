@@ -252,16 +252,26 @@ def main(mode="sd"):
             make_gif(src)
             w.tree.selection_set(iid_sf)
             root.update()
-            with mock.patch.object(gui.filedialog, "askopenfilename", lambda **k: str(src)):
+            import RecalBoxDMD_custom_logos_gui as clg
+            cap = {}
+
+            class FakePicker:                      # le selecteur d'image de l'onglet de remplacement de logo (meme moteur) : on simule le choix du fichier
+                def __init__(self, tab, row, on_pick):
+                    cap["row"], cap["cb"] = row, on_pick
+            with mock.patch.object(clg, "ImagePicker", FakePicker):
                 w._import()
-            root.update()
+            check(cap.get("row", {}).get("name") == "Street Fighter II", "selecteur d'image ouvert pour ce jeu")
+            cap["cb"](str(src), "pixel", (0, 0, 0), None)
+            check(pump(root, lambda: len(toplevels(w)) == 1), "dialogue d'import ouvert")
             dl = toplevels(w)
-            check(len(dl) == 1, "dialogue d'import ouvert")
             ent = find(dl[0], "Entry")[0]
             check(ent.get() == "Street Fighter II.gif", f"nom propose : {ent.get()!r}")
             next(b for b in find(dl[0], "Button") if b.cget("text") == w.t("ok")).invoke()
             check(pump(root, lambda: vals(w).get("Street Fighter II") == "1"), "SF2 importe et detecte")
             check((sd / "gifs_jeux/S/Street Fighter II.gif").is_file(), "fichier dans le sous-dossier S")
+            from PIL import Image as _Im
+            with _Im.open(sd / "gifs_jeux/S/Street Fighter II.gif") as _g:
+                check(_g.size == (128, 32), f"GIF converti au format de la dalle : {_g.size}")
             # ---- renommage dans le dossier
             w.tree.selection_set(iid_sf)
             root.update()

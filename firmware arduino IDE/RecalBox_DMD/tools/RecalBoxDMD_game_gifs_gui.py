@@ -28,7 +28,7 @@ T = {
         "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs dans /gifs", "shown": " (affichés : {s})",
         "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
         "sure": "correspondance sûre (nom identique au titre, au préfixe système et au numéro près)", "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
-        "rename": "Renommer ce GIF…", "import": "Importer un GIF pour ce jeu…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
+        "rename": "Renommer ce GIF…", "import": "Ajouter un GIF pour ce jeu…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
         "rename_ok_match": "Après renommage, ce GIF correspondra EXACTEMENT au titre « {name} ».", "rename_weak": "Après renommage, ce GIF ne correspondra pas à ce jeu.",
         "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
         "mode_folder": "Dossier dédié /gifs_jeux présent : le DMD ne lit QUE lui ({n} GIF(s)).", "mode_auto": "Pas de dossier /gifs_jeux : mode auto (correspondances strictes sur /gifs).",
@@ -51,6 +51,8 @@ T = {
         "excl_pi_note": "Raspberry Pi : le fichier est enregistré directement sur le Pi, il n'y a rien à envoyer.",
         "err": "Impossible : {why}", "import_title": "Importer un GIF", "import_dest": "Dossier de destination dans /gifs :", "import_name": "Nom du fichier :", "import_pick": "Choisir le GIF…",
         "import_done": "Importé : {sd}", "pick_gif": "GIF à importer", "rank_lbl": "détection", "preview_none": "(aucun aperçu)", "frames": "{n} image(s)", "sd_gifs0": "Aucun GIF trouvé dans « gifs » de cette carte.",
+        "mkdir_btn": "Créer le dossier /gifs_jeux", "mkdir_done": "Dossier /gifs_jeux créé. Il est vide : le DMD reste en mode auto tant qu'il ne contient aucun GIF.", "mkdir_exists": "Le dossier /gifs_jeux existe déjà.",
+        "conv_native": "GIF déjà au format du DMD (128×32) : copié tel quel.", "conv_done": "Converti au format du DMD (128×32) : {n} image(s), {s} s.", "conv_resampled": " (1 image sur {k}, durée conservée)", "conv_fail": "Conversion impossible : {why}", "add_title": "Ajouter un GIF — {name}",
         "excl_btn_gif": "Exclure ce GIF pour ce jeu", "excl_btn_all": "Aucun GIF pour ce jeu", "excl_btn_list": "Exclusions…", "excl_title": "Exclusions de GIFs", "excl_col_title": "Jeu (titre)", "excl_col_gif": "GIF exclu",
         "excl_all_label": "(aucun GIF)", "excl_glob_title": "(tous les jeux)", "excl_remove": "Retirer", "excl_send": "Envoyer au DMD (Wi-Fi)", "excl_sent": "Exclusions envoyées au DMD {ip}.", "excl_send_fail": "Envoi impossible : {detail}", "excl_no_dmd": "Aucun DMD trouvé sur le réseau.",
         "excl_none": "Aucune exclusion.", "excl_added": "Exclusion enregistrée : {what}", "excl_info": "Exclusions pour ce titre : {list}", "excl_file": "Fichier : playlists/game_gifs_exclude.txt sur la carte SD (créé par le toolkit, lu par le DMD à chaque recherche).",
@@ -63,7 +65,7 @@ T = {
         "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
         "sel_none": "Select a game.", "sel_title": "Game: {name}", "none_found": "No GIF matches this title.",
         "sure": "reliable match (name identical to the title, ignoring the system prefix and the number)", "rank3": "name identical to the title", "rank2": "the GIF name is contained in the title (approximate: it may also serve another game)", "rank1": "the title is contained in the GIF name (uncertain)",
-        "rename": "Rename this GIF…", "import": "Import a GIF for this game…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
+        "rename": "Rename this GIF…", "import": "Add a GIF for this game…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
         "rename_ok_match": "After renaming, this GIF will match the title “{name}” EXACTLY.", "rename_weak": "After renaming, this GIF will not match this game.",
         "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
         "mode_folder": "Dedicated /gifs_jeux folder present: the DMD reads ONLY it ({n} GIF(s)).", "mode_auto": "No /gifs_jeux folder: auto mode (strict matches on /gifs).",
@@ -86,6 +88,8 @@ T = {
         "excl_pi_note": "Raspberry Pi: the file is saved directly on the Pi, nothing to send.",
         "err": "Not possible: {why}", "import_title": "Import a GIF", "import_dest": "Destination folder in /gifs:", "import_name": "File name:", "import_pick": "Choose the GIF…",
         "import_done": "Imported: {sd}", "pick_gif": "GIF to import", "rank_lbl": "match", "preview_none": "(no preview)", "frames": "{n} frame(s)", "sd_gifs0": "No GIF found in this card's “gifs” folder.",
+        "mkdir_btn": "Create the /gifs_jeux folder", "mkdir_done": "/gifs_jeux folder created. It is empty: the DMD stays in auto mode until it contains a GIF.", "mkdir_exists": "The /gifs_jeux folder already exists.",
+        "conv_native": "GIF already in the DMD format (128×32): copied as is.", "conv_done": "Converted to the DMD format (128×32): {n} frame(s), {s} s.", "conv_resampled": " (1 frame out of {k}, duration kept)", "conv_fail": "Conversion impossible: {why}", "add_title": "Add a GIF — {name}",
         "excl_btn_gif": "Exclude this GIF for this game", "excl_btn_all": "No GIF for this game", "excl_btn_list": "Exclusions…", "excl_title": "GIF exclusions", "excl_col_title": "Game (title)", "excl_col_gif": "Excluded GIF",
         "excl_all_label": "(no GIF)", "excl_glob_title": "(all games)", "excl_remove": "Remove", "excl_send": "Send to the DMD (Wi-Fi)", "excl_sent": "Exclusions sent to the DMD {ip}.", "excl_send_fail": "Could not send: {detail}", "excl_no_dmd": "No DMD found on the network.",
         "excl_none": "No exclusions.", "excl_added": "Exclusion saved: {what}", "excl_info": "Exclusions for this title: {list}", "excl_file": "File: playlists/game_gifs_exclude.txt on the SD card (created by the toolkit, read by the DMD at every search).",
@@ -98,7 +102,7 @@ T = {
         "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
         "sel_none": "Seleccione un juego.", "sel_title": "Juego: {name}", "none_found": "Ningún GIF coincide con este título.",
         "sure": "coincidencia segura (nombre idéntico al título, salvo el prefijo del sistema y el número)", "rank3": "nombre idéntico al título", "rank2": "el nombre del GIF está contenido en el título (aproximado: también puede servir a otro juego)", "rank1": "el título está contenido en el nombre del GIF (incierto)",
-        "rename": "Renombrar este GIF…", "import": "Importar un GIF para este juego…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
+        "rename": "Renombrar este GIF…", "import": "Añadir un GIF para este juego…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
         "rename_ok_match": "Tras renombrar, este GIF coincidirá EXACTAMENTE con el título «{name}».", "rename_weak": "Tras renombrar, este GIF no coincidirá con este juego.",
         "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
         "mode_folder": "Carpeta dedicada /gifs_jeux presente: el DMD lee SOLO ella ({n} GIF).", "mode_auto": "Sin carpeta /gifs_jeux: modo auto (coincidencias estrictas en /gifs).",
@@ -121,6 +125,8 @@ T = {
         "excl_pi_note": "Raspberry Pi: el archivo se guarda directamente en la Pi, no hay nada que enviar.",
         "err": "No es posible: {why}", "import_title": "Importar un GIF", "import_dest": "Carpeta de destino en /gifs:", "import_name": "Nombre del archivo:", "import_pick": "Elegir el GIF…",
         "import_done": "Importado: {sd}", "pick_gif": "GIF a importar", "rank_lbl": "detección", "preview_none": "(sin vista previa)", "frames": "{n} imagen(es)", "sd_gifs0": "Ningún GIF en la carpeta «gifs» de esta tarjeta.",
+        "mkdir_btn": "Crear la carpeta /gifs_jeux", "mkdir_done": "Carpeta /gifs_jeux creada. Está vacía: el DMD sigue en modo auto mientras no contenga ningún GIF.", "mkdir_exists": "La carpeta /gifs_jeux ya existe.",
+        "conv_native": "GIF ya en el formato del DMD (128×32): copiado tal cual.", "conv_done": "Convertido al formato del DMD (128×32): {n} imagen(es), {s} s.", "conv_resampled": " (1 imagen de cada {k}, duración conservada)", "conv_fail": "Conversión imposible: {why}", "add_title": "Añadir un GIF — {name}",
         "excl_btn_gif": "Excluir este GIF para este juego", "excl_btn_all": "Ningún GIF para este juego", "excl_btn_list": "Exclusiones…", "excl_title": "Exclusiones de GIFs", "excl_col_title": "Juego (título)", "excl_col_gif": "GIF excluido",
         "excl_all_label": "(ningún GIF)", "excl_glob_title": "(todos los juegos)", "excl_remove": "Quitar", "excl_send": "Enviar al DMD (Wi-Fi)", "excl_sent": "Exclusiones enviadas al DMD {ip}.", "excl_send_fail": "No se pudo enviar: {detail}", "excl_no_dmd": "No se encontró ningún DMD en la red.",
         "excl_none": "Sin exclusiones.", "excl_added": "Exclusión guardada: {what}", "excl_info": "Exclusiones para este título: {list}", "excl_file": "Archivo: playlists/game_gifs_exclude.txt en la tarjeta SD (creado por el toolkit, leído por el DMD en cada búsqueda).",
@@ -266,6 +272,7 @@ class GameGifsWindow:
         tk.Entry(bar, textvariable=self.filter_var, width=22).pack(side="left", padx=(4, 0))
         self.stats = tk.Label(bar, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8))
         self.stats.pack(side="right")
+        self._btn(bar, "mkdir_btn", self._create_folder).pack(side="right", padx=(0, 10))
 
         body = tk.PanedWindow(w, orient="horizontal", bg=self.bg, sashwidth=6)
         body.pack(fill="both", expand=True, padx=10, pady=6)
@@ -288,24 +295,8 @@ class GameGifsWindow:
         body.add(right, minsize=560)
         self.sel_lbl = tk.Label(right, text=self.t("sel_none"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 11, "bold"), anchor="w", wraplength=620, justify="left")
         self.sel_lbl.pack(fill="x", pady=(0, 6))
-        tk.Label(right, text=self.t("playing"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8)).pack(fill="x")
-        self.gif_list = tk.Listbox(right, height=4, exportselection=False)
-        self.gif_list.pack(fill="x")
-        self.gif_list.bind("<<ListboxSelect>>", lambda ev: self._on_gif_select())
-        tk.Label(right, text=self.t("cands"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8)).pack(fill="x")
-        self.cand_list = tk.Listbox(right, height=3, exportselection=False)
-        self.cand_list.pack(fill="x")
-        self.cand_list.bind("<<ListboxSelect>>", lambda ev: self._on_cand_select())
-        self.rank_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9))
-        self.rank_lbl.pack(fill="x", pady=(2, 2))
-        self.excl_lbl = tk.Label(right, text="", bg=self.bg, fg="#B26A00", anchor="w", justify="left", wraplength=620, font=("TkDefaultFont", 8))
-        self.excl_lbl.pack(fill="x", pady=(0, 4))
-        self.canvas = tk.Canvas(right, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
-        self.canvas.pack(anchor="w")
-        self.frames_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
-        self.frames_lbl.pack(fill="x")
         btns = tk.Frame(right, bg=self.bg)
-        btns.pack(fill="x", pady=10)
+        btns.pack(fill="x", pady=(0, 4))
         self.copy_btn = self._btn(btns, "copy_btn", self._copy_to_folder)
         self.copy_btn.pack(side="left", padx=(0, 8))
         self.import_btn = self._btn(btns, "import", self._import)
@@ -322,6 +313,22 @@ class GameGifsWindow:
         self.excl_all_btn.pack(side="left", padx=(0, 8))
         self._btn(btns2, "excl_btn_list", self._open_exclusions).pack(side="left", padx=(0, 8))
         self._btn(btns2, "sync_btn", self._sync).pack(side="left")
+        tk.Label(right, text=self.t("playing"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8)).pack(fill="x")
+        self.gif_list = tk.Listbox(right, height=4, exportselection=False)
+        self.gif_list.pack(fill="x")
+        self.gif_list.bind("<<ListboxSelect>>", lambda ev: self._on_gif_select())
+        tk.Label(right, text=self.t("cands"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8)).pack(fill="x")
+        self.cand_list = tk.Listbox(right, height=3, exportselection=False)
+        self.cand_list.pack(fill="x")
+        self.cand_list.bind("<<ListboxSelect>>", lambda ev: self._on_cand_select())
+        self.rank_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9))
+        self.rank_lbl.pack(fill="x", pady=(2, 2))
+        self.excl_lbl = tk.Label(right, text="", bg=self.bg, fg="#B26A00", anchor="w", justify="left", wraplength=620, font=("TkDefaultFont", 8))
+        self.excl_lbl.pack(fill="x", pady=(0, 4))
+        self.canvas = tk.Canvas(right, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
+        self.canvas.pack(anchor="w")
+        self.frames_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
+        self.frames_lbl.pack(fill="x")
         self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=620)
         self.msg.pack(fill="x")
         if not self.embedded:
@@ -444,6 +451,14 @@ class GameGifsWindow:
             if games is None:
                 games = cl.games_from_sd(self.sd_root.root, system) if self.sd_root.kind == "sd" else []
             games = [g for g in games if not g.get("hidden")]
+            seen, uniq = set(), []                       # plusieurs ROMs du meme jeu (regions, versions) : la regle ne regarde que le TITRE -> une seule ligne
+            for g in games:
+                key = gm.norm(g["name"]) or g["name"].lower()
+                if key in seen:
+                    continue
+                seen.add(key)
+                uniq.append(g)
+            games = uniq
             return (games,) + self._analyse(games) + (source,)
 
         def done(res, err):
@@ -701,19 +716,74 @@ class GameGifsWindow:
         ent.focus_set()
         dlg.grab_set()
 
+    def _create_folder(self):
+        if self.sd_root is None:
+            messagebox.showinfo(self.t("title"), self.t("no_pi" if self.src_mode.get() == "pi" else "no_sd"), parent=self.win)
+            return
+        try:
+            made = gg.create_folder(self.sd_root)
+        except OSError as e:
+            messagebox.showerror(self.t("title"), self.t("err", why=str(e)), parent=self.win)
+            return
+        if not made:
+            messagebox.showinfo(self.t("title"), self.t("mkdir_exists"), parent=self.win)
+            return
+        self._after_change(self.t("mkdir_done"))
+
     def _import(self):
-        """Importe un GIF du PC : il est COPIE dans /gifs_jeux/<lettre>/ sous le nom du jeu (ou un nom qui correspond au titre)."""
+        """Ajoute un GIF pour le jeu choisi avec le MEME selecteur que l'onglet de remplacement de logo (miniatures, extrait, modes pixel / ajuster / remplir / recadrer, fond) ;
+        le fichier est converti au format de la dalle si besoin (game_gifs.convert_gif = meme moteur custom_logos.render), puis copie dans /gifs_jeux/<lettre>/."""
         if self.sel is None:
             return
-        game = self.games[self.sel]
-        src = filedialog.askopenfilename(parent=self.win, title=self.t("pick_gif"), filetypes=[("GIF", "*.gif")])
-        if not src:
+        if self.sd_root is None:
+            messagebox.showinfo(self.t("title"), self.t("no_pi" if self.src_mode.get() == "pi" else "no_sd"), parent=self.win)
             return
+        game = self.games[self.sel]
+        import RecalBoxDMD_custom_logos_gui as clg
+
+        class _Host:                       # ce que le selecteur attend de l'onglet qui l'ouvre
+            gui = self.app
+            bright_var = tk.DoubleVar(value=0.5)
+        clg.ImagePicker(_Host, {"name": game["name"], "stem": game["name"]}, lambda path, mode, bg, sel: self._import_picked(game, path, mode, bg, sel))
+
+    def _import_picked(self, game, path, mode, bg, sel):
+        import custom_logos as cl
+        tmpd = Path(tempfile.mkdtemp(prefix="gg_add_"))
+        tmp = tmpd / "import.gif"
+        n_src = cl.gif_frame_count(path)
+        whole = sel is None or (sel[0] == "anim" and sel[1] == 0 and sel[2] >= n_src - 1)
+        self.win.configure(cursor="watch")
+
+        def work():
+            if whole and gg.native_ok(path):
+                shutil.copyfile(path, tmp)
+                return {"native": True}
+            a, b = (sel[1], sel[2]) if sel and sel[0] == "anim" else (0, None)
+            still = sel[1] if sel and sel[0] == "still" else None
+            return gg.convert_gif(path, tmp, mode=mode, bg=bg, start=a, end=b, still=still)
+
+        def done(rep, err):
+            self.win.configure(cursor="")
+            if err is not None:
+                shutil.rmtree(tmpd, ignore_errors=True)
+                messagebox.showerror(self.t("title"), self.t("conv_fail", why=str(err)), parent=self.win)
+                return
+            if rep.get("native"):
+                note = self.t("conv_native")
+            else:
+                note = self.t("conv_done", n=rep["frames"], s=f"{rep['duration_ms'] / 1000:.1f}") + (self.t("conv_resampled", k=rep["resampled"]) if rep["resampled"] else "")
+            self._import_dialog(game, str(tmp), note, tmpd)
+
+        self._bg(work, done)
+
+    def _import_dialog(self, game, src, note, tmpd):
+        """Nom du fichier (doit correspondre au titre) puis copie dans le dossier dedie (SD ou Pi) ; `tmpd` (fichier converti) est supprime a la fermeture."""
         title_n = gm.norm(game["name"])
         taken = {g["name"].lower() for g in gg.list_folder_gifs(self.sd_root)}
         dlg = tk.Toplevel(self.win)
         dlg.configure(bg=self.bg)
-        dlg.title(self.t("import_title"))
+        dlg.title(self.t("add_title", name=game["name"]))
+        dlg.bind("<Destroy>", lambda e: shutil.rmtree(tmpd, ignore_errors=True) if e.widget is dlg else None)
         dlg.transient(self.win.winfo_toplevel())
         cv = tk.Canvas(dlg, width=PV_W // 2, height=PV_H // 2, bg="#000000", highlightthickness=1)
         cv.pack(padx=12, pady=(10, 4))
@@ -725,6 +795,7 @@ class GameGifsWindow:
             ph = ImageTk.PhotoImage(im.resize((max(1, int(im.size[0] * k)), max(1, int(im.size[1] * k))), Image.NEAREST))
             cv.image = ph
             cv.create_image(PV_W // 4, PV_H // 4, image=ph)
+        tk.Label(dlg, text=note, bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=520).pack(fill="x", padx=12, pady=(0, 4))
         tk.Label(dlg, text=self.t("import_hint"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=520).pack(fill="x", padx=12)
         tk.Label(dlg, text=self.t("import_name"), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12)
         nvar = tk.StringVar(value=gg.export_name(game["name"], taken))

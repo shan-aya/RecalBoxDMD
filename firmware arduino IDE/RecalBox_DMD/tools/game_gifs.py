@@ -523,6 +523,73 @@ def add_many(sd_root, items: list) -> dict:
     return {"done": done, "failed": failed}
 
 
+def create_folder(sd_root) -> bool:
+    """Cree le dossier dedie (vide, avec un index vide) sur la SD ou, en Wi-Fi, sur le Pi. Retourne False s'il existe deja. Un dossier SANS GIF = mode auto (firmware >= 4.25 /
+    demon >= 3.88) : le mode dossier ne s'active qu'au premier GIF ajoute."""
+    st = as_store(sd_root)
+    if st.ls("/" + FOLDER)[0]:
+        return False
+    st.put(f"/{FOLDER}/{INDEX_NAME}", b"")
+    return True
+
+
+DMD_SIZE = (128, 32)
+
+
+def native_ok(path) -> bool:
+    """Le fichier est deja un GIF au format de la dalle (128x32) et ne depasse pas le maximum d'images : copie telle quelle, sans re-conversion."""
+    import custom_logos as cl
+    from PIL import Image
+    try:
+        with Image.open(path) as im:
+            return im.format == "GIF" and im.size == DMD_SIZE and int(getattr(im, "n_frames", 1)) <= cl.MAX_ANIM_FRAMES
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def convert_gif(src, dst, mode: str = "pixel", bg=(0, 0, 0), start: int = 0, end=None, still=None) -> dict:
+    """MEME MOTEUR que l'onglet de remplacement de logo (custom_logos.render : pixel-perfect / ajuster / remplir / recadrer, fond) : chaque image du fichier (GIF, WebP, PNG, JPEG...)
+    est rendue en 128x32 puis ecrite en GIF anime. start / end : extrait (images depuis 0, `end` inclus) ; still : numero d'UNE image a capturer (GIF fixe). Au-dela de
+    MAX_ANIM_FRAMES : 1 image sur k, delais SOMMES (duree totale conservee, jamais de coupe). Retourne {"frames", "duration_ms", "resampled"}."""
+    import custom_logos as cl
+    from PIL import Image, ImageSequence
+    frames, delays = [], []
+    n = cl.gif_frame_count(src)
+    if still is not None:
+        a = b = max(0, min(int(still), n - 1))
+    else:
+        a = max(0, int(start or 0))
+        b = n - 1 if end is None else min(n - 1, int(end))
+    if a > b:
+        raise ValueError(f"extrait vide ({a} > {b})")
+    count = b - a + 1
+    step = -(-count // cl.MAX_ANIM_FRAMES) if count > cl.MAX_ANIM_FRAMES else 1
+    with cl._tool()._open_image_tolerant(Path(src)) as im:
+        fallback = im.info.get("duration", 100)
+        for i, fr in enumerate(ImageSequence.Iterator(im)):
+            if i < a:
+                continue
+            if i > b:
+                break
+            try:
+                d = int(fr.info.get("duration", fallback))
+            except (TypeError, ValueError):
+                d = 100
+            d = max(20, d if d > 0 else 100)
+            if (i - a) % step:
+                delays[-1] = min(0xFFFF, delays[-1] + d)
+                continue
+            frames.append(cl.render(fr.convert("RGBA"), mode, tuple(bg)))
+            delays.append(min(0xFFFF, d))
+    if not frames:
+        raise ValueError("aucune image lisible")
+    if len(frames) == 1:
+        delays = [1000]
+    pal = [f.convert("RGB").quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for f in frames]
+    pal[0].save(str(dst), save_all=True, append_images=pal[1:], duration=delays, loop=0, optimize=False, disposal=1)
+    return {"frames": len(frames), "duration_ms": sum(delays), "resampled": step if step > 1 else 0}
+
+
 def import_gif(sd_root, src_file, title: str, name: str = "") -> dict:
     """Importe un GIF du PC dans le dossier dedie pour ce jeu (nom = titre du jeu, ou `name` s'il correspond au titre). Retourne {"ok", "error", "new_sd"}."""
     r = add_many(sd_root, [{"src": src_file, "title": title, "name": name}])
