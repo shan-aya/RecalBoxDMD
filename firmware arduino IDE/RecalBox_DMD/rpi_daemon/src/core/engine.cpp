@@ -1917,11 +1917,21 @@ const std::vector<Engine::GgEntry> &Engine::ggIndex() {
   // sinon mode auto strict sur /gifs (ggStrictMatch : nom identique au titre, hors prefixes XXX_ et numero final).
   ggFolder_ = fs_.isDir("/gifs_jeux");
   if (ggFolder_) {
+    // sous-dossiers par PREMIERE LETTRE du nom (A-Z, « # » : comme les logos) ; les GIFs a plat dans /gifs_jeux sont lus aussi
     for (const std::string &n : fs_.list("/gifs_jeux")) {
+      const std::string p = "/gifs_jeux/" + n;
+      if (fs_.isDir(p)) {
+        for (const std::string &m : fs_.list(p)) {
+          std::string key;
+          std::vector<uint8_t> wb;
+          if (ggGifInfo(m, key, wb)) ggIndex_.push_back({p + "/" + m, key, wb});
+        }
+        continue;
+      }
       std::string key;
       std::vector<uint8_t> wb;
       if (!ggGifInfo(n, key, wb)) continue;
-      ggIndex_.push_back({"/gifs_jeux/" + n, key, wb});
+      ggIndex_.push_back({p, key, wb});
     }
     ggIndexMs_ = now;
     logf("GAMEGIF", "index du dossier /gifs_jeux : %zu fichiers", ggIndex_.size());
