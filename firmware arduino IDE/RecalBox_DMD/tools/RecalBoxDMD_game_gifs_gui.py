@@ -5,6 +5,7 @@ corriger une detection fausse en RENOMMANT le GIF, importer un GIF pour un jeu q
 Aucune liste a maintenir : le nom du fichier GIF est la seule donnee. Bibliotheque de 500 000 roms : un systeme a la fois, detection en arriere-plan.
 """
 import shutil
+import tempfile
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -12,6 +13,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import custom_logos as cl
 import game_gifs as gg
+import game_gifs_store as gs
 import gifmatch as gm
 
 MAX_SHOWN = 2500          # lignes inserees au plus (le reste s'atteint en filtrant)
@@ -43,6 +45,10 @@ T = {
         "sync_none": "Rien à copier : tous les GIFs qui correspondent sûrement à un jeu sont déjà dans le dossier.", "sync_space": "Espace libre sur la carte : {free} Mo.",
         "sync_confirm": "Copier {n} GIF(s) dans /gifs_jeux ?\nLes originaux ne sont pas modifiés ; l'index du dossier sera réécrit.", "sync_done": "{n} GIF(s) copié(s) dans le dossier.",
         "sync_failed": "{n} échec(s), par ex. {first}", "sync_all": "Tout cocher", "sync_nothing": "Tout décocher", "sync_apply": "Copier la sélection", "sync_seen": "Marquer comme vu", "sync_seen_done": "Nouveautés marquées comme vues.",
+        "src_kind_sd": "Carte SD", "src_kind_pi": "Raspberry Pi (Wi-Fi)", "pi_ip": "IP du Raspberry Pi :", "no_pi": "Saisissez l'adresse IP du Raspberry Pi (ou cliquez sur Détecter).",
+        "no_pi_found": "Aucun Raspberry Pi trouvé sur le réseau.", "pi_unreachable": "Raspberry Pi injoignable, ou démon trop ancien (il faut la version 3.87 ou plus) : {why}",
+        "no_games_pi": "Aucune liste de jeux sur ce Raspberry Pi (instantané du Mode 1 absent) : lancez le Mode 1 vers le Pi, puis revenez ici.", "src_snap_pi": "Liste des jeux : dernier Mode 1 du Pi ({date})",
+        "excl_pi_note": "Raspberry Pi : le fichier est enregistré directement sur le Pi, il n'y a rien à envoyer.",
         "err": "Impossible : {why}", "import_title": "Importer un GIF", "import_dest": "Dossier de destination dans /gifs :", "import_name": "Nom du fichier :", "import_pick": "Choisir le GIF…",
         "import_done": "Importé : {sd}", "pick_gif": "GIF à importer", "rank_lbl": "détection", "preview_none": "(aucun aperçu)", "frames": "{n} image(s)", "sd_gifs0": "Aucun GIF trouvé dans « gifs » de cette carte.",
         "excl_btn_gif": "Exclure ce GIF pour ce jeu", "excl_btn_all": "Aucun GIF pour ce jeu", "excl_btn_list": "Exclusions…", "excl_title": "Exclusions de GIFs", "excl_col_title": "Jeu (titre)", "excl_col_gif": "GIF exclu",
@@ -74,6 +80,10 @@ T = {
         "sync_none": "Nothing to copy: every GIF that surely matches a game is already in the folder.", "sync_space": "Free space on the card: {free} MB.",
         "sync_confirm": "Copy {n} GIF(s) into /gifs_jeux?\nOriginals are not modified; the folder index will be rewritten.", "sync_done": "{n} GIF(s) copied into the folder.",
         "sync_failed": "{n} failure(s), e.g. {first}", "sync_all": "Tick all", "sync_nothing": "Untick all", "sync_apply": "Copy selection", "sync_seen": "Mark as seen", "sync_seen_done": "News marked as seen.",
+        "src_kind_sd": "SD card", "src_kind_pi": "Raspberry Pi (Wi-Fi)", "pi_ip": "Raspberry Pi IP:", "no_pi": "Enter the Raspberry Pi's IP address (or click Detect).",
+        "no_pi_found": "No Raspberry Pi found on the network.", "pi_unreachable": "Raspberry Pi unreachable, or daemon too old (version 3.87 or later is required): {why}",
+        "no_games_pi": "No game list on this Raspberry Pi (Mode 1 snapshot missing): run Mode 1 towards the Pi, then come back.", "src_snap_pi": "Game list: last Mode 1 of the Pi ({date})",
+        "excl_pi_note": "Raspberry Pi: the file is saved directly on the Pi, nothing to send.",
         "err": "Not possible: {why}", "import_title": "Import a GIF", "import_dest": "Destination folder in /gifs:", "import_name": "File name:", "import_pick": "Choose the GIF…",
         "import_done": "Imported: {sd}", "pick_gif": "GIF to import", "rank_lbl": "match", "preview_none": "(no preview)", "frames": "{n} frame(s)", "sd_gifs0": "No GIF found in this card's “gifs” folder.",
         "excl_btn_gif": "Exclude this GIF for this game", "excl_btn_all": "No GIF for this game", "excl_btn_list": "Exclusions…", "excl_title": "GIF exclusions", "excl_col_title": "Game (title)", "excl_col_gif": "Excluded GIF",
@@ -105,6 +115,10 @@ T = {
         "sync_none": "Nada que copiar: todos los GIF que coinciden con seguridad con un juego ya están en la carpeta.", "sync_space": "Espacio libre en la tarjeta: {free} MB.",
         "sync_confirm": "¿Copiar {n} GIF en /gifs_jeux?\nLos originales no se modifican; se reescribirá el índice de la carpeta.", "sync_done": "{n} GIF copiado(s) en la carpeta.",
         "sync_failed": "{n} fallo(s), p. ej. {first}", "sync_all": "Marcar todo", "sync_nothing": "Desmarcar todo", "sync_apply": "Copiar la selección", "sync_seen": "Marcar como visto", "sync_seen_done": "Novedades marcadas como vistas.",
+        "src_kind_sd": "Tarjeta SD", "src_kind_pi": "Raspberry Pi (Wi-Fi)", "pi_ip": "IP de la Raspberry Pi:", "no_pi": "Introduzca la dirección IP de la Raspberry Pi (o pulse Detectar).",
+        "no_pi_found": "No se encontró ninguna Raspberry Pi en la red.", "pi_unreachable": "Raspberry Pi inaccesible, o demonio demasiado antiguo (hace falta la versión 3.87 o superior): {why}",
+        "no_games_pi": "Ninguna lista de juegos en esta Raspberry Pi (falta la instantánea del Modo 1): ejecute el Modo 1 hacia la Pi y vuelva.", "src_snap_pi": "Lista de juegos: último Modo 1 de la Pi ({date})",
+        "excl_pi_note": "Raspberry Pi: el archivo se guarda directamente en la Pi, no hay nada que enviar.",
         "err": "No es posible: {why}", "import_title": "Importar un GIF", "import_dest": "Carpeta de destino en /gifs:", "import_name": "Nombre del archivo:", "import_pick": "Elegir el GIF…",
         "import_done": "Importado: {sd}", "pick_gif": "GIF a importar", "rank_lbl": "detección", "preview_none": "(sin vista previa)", "frames": "{n} imagen(es)", "sd_gifs0": "Ningún GIF en la carpeta «gifs» de esta tarjeta.",
         "excl_btn_gif": "Excluir este GIF para este juego", "excl_btn_all": "Ningún GIF para este juego", "excl_btn_list": "Exclusiones…", "excl_title": "Exclusiones de GIFs", "excl_col_title": "Juego (título)", "excl_col_gif": "GIF excluido",
@@ -208,16 +222,24 @@ class GameGifsWindow:
         top = tk.Frame(w, bg=self.bg)
         top.pack(fill="x", padx=10, pady=(8, 2))
         top.columnconfigure(1, weight=1)
-        tk.Label(top, text=self.t("sd"), bg=self.bg, fg=self.fg).grid(row=0, column=0, sticky="w")
+        self.sd_lbl = tk.Label(top, text=self.t("sd"), bg=self.bg, fg=self.fg)
+        self.sd_lbl.grid(row=1, column=0, sticky="w")
         self.sd_var = tk.StringVar()
-        tk.Entry(top, textvariable=self.sd_var).grid(row=0, column=1, padx=6, sticky="we")
-        self._btn(top, "browse", self._pick_sd, width=12).grid(row=0, column=2, padx=(0, 4))
-        self._btn(top, "auto", self._auto_sd, width=12).grid(row=0, column=3)
+        tk.Entry(top, textvariable=self.sd_var).grid(row=1, column=1, padx=6, sticky="we")
+        self.browse_btn = self._btn(top, "browse", self._pick_sd, width=12)
+        self.browse_btn.grid(row=1, column=2, padx=(0, 4))
+        self._btn(top, "auto", self._auto_sd, width=12).grid(row=1, column=3)
+        kinds = tk.Frame(top, bg=self.bg)
+        kinds.grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 2))
+        self.src_mode = tk.StringVar(value="sd")
+        for val, key in (("sd", "src_kind_sd"), ("pi", "src_kind_pi")):
+            tk.Radiobutton(kinds, text=self.t(key), variable=self.src_mode, value=val, bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg,
+                           command=self._on_src_mode).pack(side="left", padx=(0, 14))
         self.src_lbl = tk.Label(top, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
-        self.src_lbl.grid(row=1, column=0, columnspan=3, sticky="we", padx=0, pady=2)
+        self.src_lbl.grid(row=2, column=0, columnspan=3, sticky="we", padx=0, pady=2)
         self.mode_lbl = tk.Label(top, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold"))
-        self.mode_lbl.grid(row=2, column=0, columnspan=4, sticky="we", padx=0, pady=(0, 2))
-        self._btn(top, "load", self._reload, width=12).grid(row=1, column=3)
+        self.mode_lbl.grid(row=3, column=0, columnspan=4, sticky="we", padx=0, pady=(0, 2))
+        self._btn(top, "load", self._reload, width=12).grid(row=2, column=3)
 
         bar = tk.Frame(w, bg=self.bg)
         bar.pack(fill="x", padx=10, pady=(4, 2))
@@ -299,13 +321,37 @@ class GameGifsWindow:
         self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
 
     # ------------------------------------------------------------------ choix des dossiers
+    def _on_src_mode(self):
+        pi = self.src_mode.get() == "pi"
+        self.sd_lbl.configure(text=self.t("pi_ip") if pi else self.t("sd"))
+        self.browse_btn.configure(state="disabled" if pi else "normal")
+        self.sd_var.set(_pref_get("game_gifs_pi") if pi else (_pref_get("game_gifs_sd") or ""))
+
     def _pick_sd(self):
+        if self.src_mode.get() == "pi":
+            return
         d = filedialog.askdirectory(parent=self.win, title=self.t("sd"))
         if d:
             self.sd_var.set(d)
             self._reload()
 
     def _auto_sd(self):
+        if self.src_mode.get() == "pi":
+            tk_mod = getattr(self.app, "tkmod", None)
+            self.win.configure(cursor="watch")
+            self.win.update_idletasks()
+            try:
+                pi = tk_mod.find_pi_dmd(_pref_get("game_gifs_pi") or _pref_get("dmd_ip")) if tk_mod else None
+            except Exception:   # noqa: BLE001
+                pi = None
+            finally:
+                self.win.configure(cursor="")
+            if pi and pi.get("ip"):
+                self.sd_var.set(pi["ip"])
+                self._reload()
+            else:
+                messagebox.showinfo(self.t("title"), self.t("no_pi_found"), parent=self.win)
+            return
         try:
             d = self.app._find_dmd_sd_root() or ""
         except Exception:   # noqa: BLE001
@@ -318,23 +364,64 @@ class GameGifsWindow:
 
     # ------------------------------------------------------------------ chargement
     def _reload(self):
-        """La liste des jeux vient de la CARTE SD du DMD (instantane du dernier Mode 1 : custom/games.json, comme l'onglet Personnalisation), pas d'un dossier ROMs
-        qui peut differer de ce que le DMD possede. Sans instantane : les jeux qui ont un visuel sur la SD (titre = nom de fichier)."""
-        sd = self.sd_var.get().strip()
-        if not sd or not (Path(sd) / "gifs").is_dir():
-            messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
-            return
-        _pref_set("game_gifs_sd", sd)
-        self.sd_root = sd
-        self.snap = cl.load_snapshot(cl.snapshot_path(sd))
-        names = sorted(set(self.snap["systems"]) | set(cl.list_systems_sd(sd)), key=str.lower)
+        """La liste des jeux vient de la CARTE SD du DMD (instantane du dernier Mode 1 : custom/games.json, comme l'onglet Personnalisation) ou du Pi en Wi-Fi (GET /games-snapshot),
+        pas d'un dossier ROMs qui peut differer de ce que le DMD possede. Sur SD sans instantane : les jeux qui ont un visuel sur la SD (titre = nom de fichier)."""
+        pi = self.src_mode.get() == "pi"
+        val = self.sd_var.get().strip()
+        if not pi:
+            if not val or not (Path(val) / "gifs").is_dir():
+                messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
+                return
+            _pref_set("game_gifs_sd", val)
+            store = gs.SdStore(val)
+            self.snap = cl.load_snapshot(cl.snapshot_path(val))
+            names = sorted(set(self.snap["systems"]) | set(cl.list_systems_sd(val)), key=str.lower)
+        else:
+            if not val:
+                messagebox.showinfo(self.t("title"), self.t("no_pi"), parent=self.win)
+                return
+            store = gs.PiStore(val)
+            self.win.configure(cursor="watch")
+            self.win.update_idletasks()
+            try:
+                store.ls("/gifs")                 # 404 = demon trop ancien (routes /gg-* absentes) ; erreur reseau = injoignable
+                data = store.snapshot_bytes()
+            except OSError as e:
+                messagebox.showerror(self.t("title"), self.t("pi_unreachable", why=str(e)), parent=self.win)
+                return
+            finally:
+                self.win.configure(cursor="")
+            _pref_set("game_gifs_pi", val)
+            self.snap = cl.new_snapshot()
+            if data:
+                tmpd = Path(tempfile.mkdtemp(prefix="gifs_snap_"))
+                try:
+                    (tmpd / "games.json").write_bytes(data)
+                    self.snap = cl.load_snapshot(tmpd / "games.json")
+                finally:
+                    shutil.rmtree(tmpd, ignore_errors=True)
+            names = sorted(self.snap["systems"], key=str.lower)
+        self._release_store()
+        self.sd_root = store
         self.system_combo["values"] = names
         if not names:
-            messagebox.showinfo(self.t("title"), self.t("no_games"), parent=self.win)
+            messagebox.showinfo(self.t("title"), self.t("no_games_pi" if pi else "no_games"), parent=self.win)
             return
         keep = self.system if self.system in names else names[0]
         self.system_var.set(keep)
         self._load_system(keep)
+
+    def _release_store(self):
+        """Libere l'ancien magasin (cache de telechargement du Pi) et rend la main au Pi (il ignore les commandes de jeu tant qu'une page de configuration est « ouverte »)."""
+        old = self.sd_root
+        if old is not None and getattr(old, "kind", "") == "pi":
+            try:
+                import urllib.request
+                urllib.request.urlopen(urllib.request.Request(f"http://{old.ip}/dmd-resume", data=b"", method="POST"), timeout=5).read()
+            except Exception:   # noqa: BLE001
+                pass
+            old.close()
+
     def _load_system(self, system):
         self.system = system
         self._token += 1
@@ -348,7 +435,7 @@ class GameGifsWindow:
             games = cl.games_from_snapshot(self.snap, system)
             source = ("snap", self.snap["systems"][system].get("date", "")) if games is not None else ("sd", "")
             if games is None:
-                games = cl.games_from_sd(self.sd_root, system)
+                games = cl.games_from_sd(self.sd_root.root, system) if self.sd_root.kind == "sd" else []
             games = [g for g in games if not g.get("hidden")]
             return (games,) + self._analyse(games) + (source,)
 
@@ -360,7 +447,7 @@ class GameGifsWindow:
                 messagebox.showerror(self.t("title"), str(err), parent=self.win)
                 return
             self.games, self.gifs, self.active, self.det, self.cand, self.excl_text, nw, source = res
-            self.src_lbl.configure(text=self.t("src_snap", date=source[1] or "?") if source[0] == "snap" else self.t("src_sd"), fg=(self.fg if source[0] == "snap" else "#B26A00"))
+            self.src_lbl.configure(text=self.t("src_snap_pi" if self.sd_root.kind == "pi" else "src_snap", date=source[1] or "?") if source[0] == "snap" else self.t("src_sd"), fg=(self.fg if source[0] == "snap" else "#B26A00"))
             self._set_mode_label(nw)
             self._refill()
 
@@ -506,7 +593,7 @@ class GameGifsWindow:
         self.rename_btn.configure(state="normal" if in_folder else "disabled")
         self.remove_btn.configure(state="normal" if in_folder else "disabled")
         self.copy_btn.configure(state="disabled" if in_folder else "normal")
-        self._play(gif["file"])
+        self._play(gg.local_file(self.sd_root, gif))
 
     def _on_cand_select(self):
         gif = self._cur_cand()
@@ -516,7 +603,7 @@ class GameGifsWindow:
         for b in (self.rename_btn, self.remove_btn):
             b.configure(state="disabled")
         self.copy_btn.configure(state="normal")
-        self._play(gif["file"])
+        self._play(gg.local_file(self.sd_root, gif))
 
     def _stop_anim(self):
         if self._anim_after:
@@ -669,7 +756,7 @@ class GameGifsWindow:
         if gif is None or self.sel is None or gif["sd"].startswith(f"/{gg.FOLDER}/"):
             return
         title = self.games[self.sel]["name"]
-        r = gg.add_many(self.sd_root, [{"src": gif["file"], "title": title}])
+        r = gg.add_many(self.sd_root, [{"src_sd": gif["sd"], "title": title}])
         if not r["done"]:
             messagebox.showerror(self.t("title"), self.t("copy_fail", why=r["failed"][0][1] if r["failed"] else "?"), parent=self.win)
             return
@@ -726,10 +813,8 @@ class GameGifsWindow:
                 tv.insert("", "end", iid=str(i), values=("☑" if checked.get(i) else "☐", r["title"], r["system"], r["src"]["name"], r["new"], flag))
             sel = [plan[i] for i, v in checked.items() if v]
             mb = sum(r["size"] for r in sel) / 1048576
-            try:
-                free = shutil.disk_usage(self.sd_root).free / 1048576
-            except OSError:
-                free = None
+            fb = self.sd_root.free()
+            free = None if fb is None else fb / 1048576
             ok = free is None or mb * 1.1 < free
             txt = self.t("sync_stats", n=len(plan), sel=len(sel), mb=f"{mb:.1f}", gifs=sum(1 for r in plan if r["new_gif"]), games=len({r["title"] for r in plan if r["new_game"]})) if plan else self.t("sync_none")
             if free is not None and plan:
@@ -898,7 +983,10 @@ class GameGifsWindow:
         row = tk.Frame(dlg, bg=self.bg)
         row.pack(fill="x", padx=12, pady=8)
         self._btn(row, "excl_remove", remove).pack(side="left", padx=(0, 8))
-        self._btn(row, "excl_send", send).pack(side="left")
+        if self.sd_root.kind == "sd":
+            self._btn(row, "excl_send", send).pack(side="left")
+        else:
+            tk.Label(row, text=self.t("excl_pi_note"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w", justify="left", wraplength=480).pack(side="left")
         self._btn(row, "close", dlg.destroy).pack(side="right")
         fill()
 
@@ -927,6 +1015,7 @@ class GameGifsWindow:
 
     def _close(self):
         self._stop_anim()
+        self._release_store()
         try:
             self.win.destroy()
         except Exception:   # noqa: BLE001

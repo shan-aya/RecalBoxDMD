@@ -21,6 +21,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import gifmatch as gm
+from game_gifs_store import as_store
 
 GIFS_DIR = "gifs"
 PLAYLIST_DIR = "playlists"
@@ -34,16 +35,23 @@ _BAD_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 # --------------------------------------------------------------------------- index des GIFs de /gifs (originaux)
 def list_gif_files(sd_root) -> list:
     """GIFs de <SD>/gifs/<dossier>/*.gif (un seul niveau, comme le cache maitre du firmware), hors dossiers proteges :
-    [{"sd": "/gifs/Arcade/x.gif", "file": Path, "folder": "Arcade", "name": "x.gif", "key": cle normalisee, "wb": debuts de mots}]. Les noms sans cle exploitable (< 3 car.) sont gardes avec key == ""."""
-    base = Path(sd_root) / GIFS_DIR
+    [{"sd": "/gifs/Arcade/x.gif", "file": Path (SD locale) ou None (Pi en Wi-Fi), "folder": "Arcade", "name": "x.gif", "size": octets, "key": cle normalisee, "wb": debuts de mots}].
+    Les noms sans cle exploitable (< 3 car.) sont gardes avec key == ""."""
+    st = as_store(sd_root)
+    ok, dirs = st.ls("/gifs")
     out = []
-    if not base.is_dir():
+    if not ok:
         return out
-    for d in sorted((p for p in base.iterdir() if p.is_dir() and p.name.lower() not in PROTECTED_DIRS), key=lambda p: p.name.lower()):
-        for f in sorted(d.iterdir(), key=lambda p: p.name.lower()):
-            if f.is_file() and f.suffix.lower() == ".gif":
-                info = gm.gif_info(f.name)
-                out.append({"sd": f"/{GIFS_DIR}/{d.name}/{f.name}", "file": f, "folder": d.name, "name": f.name, "key": info[0] if info else "", "wb": info[1] if info else []})
+    for dname, isd, _sz in sorted(dirs, key=lambda d: d[0].lower()):
+        if not isd or dname.lower() in PROTECTED_DIRS:
+            continue
+        _ok, files = st.ls(f"/{GIFS_DIR}/{dname}")
+        for fname, fisd, size in sorted(files, key=lambda d: d[0].lower()):
+            if not fisd and fname.lower().endswith(".gif"):
+                info = gm.gif_info(fname)
+                sd = f"/{GIFS_DIR}/{dname}/{fname}"
+                out.append({"sd": sd, "file": st.local_file(sd) if st.kind == "sd" else None, "folder": dname, "name": fname, "size": size,
+                            "key": info[0] if info else "", "wb": info[1] if info else []})
     return out
 
 
@@ -133,26 +141,12 @@ def exclusions_path(sd_root) -> Path:
 
 
 def read_exclusions_text(sd_root) -> str:
-    try:
-        return exclusions_path(sd_root).read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
-    except OSError:
-        return ""
+    return as_store(sd_root).read_excl()
 
 
 def write_exclusions_text(sd_root, text: str) -> None:
-    """Ecrit le fichier (UTF-8, fins de ligne LF) de facon atomique ; texte vide = fichier supprime."""
-    p = exclusions_path(sd_root)
-    text = text.replace("\r\n", "\n")
-    if not text.strip():
-        try:
-            p.unlink()
-        except OSError:
-            pass
-        return
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_bytes(text.encode("utf-8"))
-    os.replace(tmp, p)
+    """Ecrit le fichier d'exclusions (UTF-8, fins de ligne LF) de facon atomique ; texte vide = fichier supprime."""
+    as_store(sd_root).write_excl(text)
 
 
 def parse_entries(text: str) -> list:
@@ -313,7 +307,7 @@ def folder_dir(sd_root) -> Path:
 
 
 def has_folder(sd_root) -> bool:
-    return folder_dir(sd_root).is_dir()
+    return as_store(sd_root).ls("/" + FOLDER)[0]
 
 
 def letter_dir(name: str) -> str:
@@ -324,35 +318,36 @@ def letter_dir(name: str) -> str:
 
 def list_folder_gifs(sd_root) -> list:
     """GIFs de <SD>/gifs_jeux (sous-dossiers par lettre + a plat), meme format que list_gif_files ; "folder" = lettre ('' si a plat)."""
-    base = folder_dir(sd_root)
+    st = as_store(sd_root)
+    ok, top = st.ls("/" + FOLDER)
     out = []
-    if not base.is_dir():
+    if not ok:
         return out
 
-    def add(f, sub):
-        info = gm.gif_info(f.name)
-        out.append({"sd": f"/{FOLDER}/{sub}/{f.name}" if sub else f"/{FOLDER}/{f.name}", "file": f, "folder": sub, "name": f.name,
+    def add(fname, sub, size):
+        info = gm.gif_info(fname)
+        sd = f"/{FOLDER}/{sub}/{fname}" if sub else f"/{FOLDER}/{fname}"
+        out.append({"sd": sd, "file": st.local_file(sd) if st.kind == "sd" else None, "folder": sub, "name": fname, "size": size,
                     "key": info[0] if info else "", "wb": info[1] if info else []})
-    for p in sorted(base.iterdir(), key=lambda q: q.name.lower()):
-        if p.is_dir():
-            for f in sorted(p.iterdir(), key=lambda q: q.name.lower()):
-                if f.is_file() and f.suffix.lower() == ".gif":
-                    add(f, p.name)
-        elif p.is_file() and p.suffix.lower() == ".gif":
-            add(p, "")
+    for name, isd, size in sorted(top, key=lambda d: d[0].lower()):
+        if isd:
+            _ok, files = st.ls(f"/{FOLDER}/{name}")
+            for fname, fisd, fsize in sorted(files, key=lambda d: d[0].lower()):
+                if not fisd and fname.lower().endswith(".gif"):
+                    add(fname, name, fsize)
+        elif name.lower().endswith(".gif"):
+            add(name, "", size)
     return out
 
 
 def write_index(sd_root) -> int:
-    """Reecrit /gifs_jeux/_index.dat (un chemin RELATIF par ligne, « A/Alien Storm.gif ») de facon atomique ; sans dossier, ne fait rien. Retourne le nombre de lignes.
-    Le firmware ESP32 ne lit QUE cet index (il ne parcourt jamais le dossier) : toute modification du dossier doit finir par cet appel."""
-    base = folder_dir(sd_root)
-    if not base.is_dir():
+    """Reecrit /gifs_jeux/_index.dat (un chemin RELATIF par ligne, « A/Alien Storm.gif ») ; sans dossier, ne fait rien. Retourne le nombre de lignes.
+    Le firmware ESP32 ne lit QUE cet index (il ne parcourt jamais le dossier) : toute modification du dossier doit finir par cet appel. (Le demon Pi parcourt le dossier ; l'index lui sert si la carte change d'appareil.)"""
+    st = as_store(sd_root)
+    if not has_folder(st):
         return 0
-    rels = [g["sd"][len(f"/{FOLDER}/"):] for g in list_folder_gifs(sd_root)]
-    tmp = base / (INDEX_NAME + ".tmp")
-    tmp.write_bytes(("\n".join(rels) + ("\n" if rels else "")).encode("utf-8"))
-    os.replace(tmp, base / INDEX_NAME)
+    rels = [g["sd"][len(f"/{FOLDER}/"):] for g in list_folder_gifs(st)]
+    st.put(f"/{FOLDER}/{INDEX_NAME}", ("\n".join(rels) + ("\n" if rels else "")).encode("utf-8"))
     return len(rels)
 
 
@@ -441,19 +436,20 @@ def _copy_atomic(src: Path, dest: Path):
 
 
 def add_many(sd_root, items: list) -> dict:
-    """Copie des GIFs dans le dossier dedie (cree si besoin) : items = [{"src": chemin du GIF, "title": titre du jeu, "name": nom voulu (facultatif)}]. Les originaux ne sont jamais
-    modifies. Un nom voulu doit correspondre au titre (regle stricte), sinon l'element est refuse. L'index est reecrit UNE fois a la fin.
+    """Copie des GIFs dans le dossier dedie (cree si besoin) : items = [{"src": fichier local (Path) OU "src_sd": chemin dans la SD / le Pi (copie sur place), "title": titre du jeu,
+    "name": nom voulu (facultatif)}]. Les originaux ne sont jamais modifies. Un nom voulu doit correspondre au titre (regle stricte), sinon l'element est refuse. L'index est reecrit UNE fois.
     Retourne {"done": [(item, new_sd)], "failed": [(item, raison)]}."""
-    sd_root = Path(sd_root)
-    base = folder_dir(sd_root)
-    base.mkdir(parents=True, exist_ok=True)
-    taken = {g["name"].lower() for g in list_folder_gifs(sd_root)}
+    st = as_store(sd_root)
+    taken = {g["name"].lower() for g in list_folder_gifs(st)}
     done, failed = [], []
     for it in items:
-        src, title = Path(it["src"]), it["title"]
-        if not src.is_file() or src.suffix.lower() != ".gif":
-            failed.append((it, "fichier .gif introuvable"))
-            continue
+        title = it["title"]
+        src_sd = it.get("src_sd")
+        if not src_sd:
+            src = Path(it["src"])
+            if not src.is_file() or src.suffix.lower() != ".gif":
+                failed.append((it, "fichier .gif introuvable"))
+                continue
         name = it.get("name") or ""
         if name:
             if not name.lower().endswith(".gif"):
@@ -473,14 +469,21 @@ def add_many(sd_root, items: list) -> dict:
             if not name:
                 failed.append((it, "titre trop court pour un nom fiable"))
                 continue
+        dest = f"/{FOLDER}/{letter_dir(name)}/{name}"
         try:
-            _copy_atomic(src, base / letter_dir(name) / name)
+            if src_sd:
+                st.cp(src_sd, dest)
+            else:
+                st.put_file(src, dest)
         except OSError as e:
             failed.append((it, str(e)))
             continue
         taken.add(name.lower())
-        done.append((it, f"/{FOLDER}/{letter_dir(name)}/{name}"))
-    write_index(sd_root)
+        done.append((it, dest))
+    try:
+        write_index(st)
+    except OSError as e:
+        failed.append(({"title": "", "name": INDEX_NAME}, f"index non ecrit : {e}"))
     return {"done": done, "failed": failed}
 
 
@@ -495,7 +498,7 @@ def import_gif(sd_root, src_file, title: str, name: str = "") -> dict:
 def rename_in_folder(sd_root, sd_path: str, new_name: str, title: str) -> dict:
     """Renomme un GIF DU DOSSIER dedie (il peut changer de sous-dossier) ; le nouveau nom doit correspondre au titre du jeu. Les exclusions qui citent l'ancien nom suivent.
     Retourne {"ok", "error", "new_sd"}."""
-    sd_root = Path(sd_root)
+    st = as_store(sd_root)
     m = re.fullmatch(rf"/{FOLDER}/(?:([^/]+)/)?([^/]+)", sd_path)
     if not m:
         return {"ok": False, "error": "GIF hors du dossier " + FOLDER}
@@ -505,24 +508,19 @@ def rename_in_folder(sd_root, sd_path: str, new_name: str, title: str) -> dict:
         return {"ok": False, "error": why}
     if not gm.strict_match(gm.norm(title), new_name):
         return {"ok": False, "error": "ce nom ne correspond pas au titre du jeu (identique au titre, a un numero 01, 02 pres)"}
-    src = sd_root / sd_path.lstrip("/")
-    if not src.is_file():
+    existing = {g["sd"] for g in list_folder_gifs(st)}
+    if sd_path not in existing:
         return {"ok": False, "error": "fichier introuvable"}
-    dst = folder_dir(sd_root) / letter_dir(new_name) / new_name
-    if dst.exists() and dst.resolve() != src.resolve() and dst.name.lower() != src.name.lower():
+    dst = f"/{FOLDER}/{letter_dir(new_name)}/{new_name}"
+    if dst.lower() in {e.lower() for e in existing} and dst.lower() != sd_path.lower():
         return {"ok": False, "error": "un GIF porte deja ce nom dans le dossier"}
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.exists():                           # meme nom a la casse pres (FAT) : passage par un nom temporaire
-        tmp = src.with_name(src.name + ".renaming")
-        os.replace(src, tmp)
-        os.replace(tmp, dst)
-    else:
-        os.replace(src, dst)
-    if src.parent != dst.parent and src.parent.is_dir() and not any(src.parent.iterdir()):
-        src.parent.rmdir()
-    _rename_in_exclusions(sd_root, old_name, new_name)
-    write_index(sd_root)
-    return {"ok": True, "error": "", "new_sd": f"/{FOLDER}/{letter_dir(new_name)}/{new_name}"}
+    try:
+        st.mv(sd_path, dst)
+        _rename_in_exclusions(st, old_name, new_name)
+        write_index(st)
+    except OSError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "error": "", "new_sd": dst}
 
 
 def _rename_in_exclusions(sd_root, old_name: str, new_name: str) -> int:
@@ -547,36 +545,30 @@ def _rename_in_exclusions(sd_root, old_name: str, new_name: str) -> int:
 
 def remove_from_folder(sd_root, sd_path: str) -> dict:
     """Retire un GIF du dossier dedie (la copie seulement : l'original de /gifs n'est pas touche) et reecrit l'index."""
-    sd_root = Path(sd_root)
+    st = as_store(sd_root)
     if not re.fullmatch(rf"/{FOLDER}/(?:[^/]+/)?[^/]+", sd_path):
         return {"ok": False, "error": "GIF hors du dossier " + FOLDER}
-    f = sd_root / sd_path.lstrip("/")
     try:
-        f.unlink()
-        if f.parent != folder_dir(sd_root) and not any(f.parent.iterdir()):
-            f.parent.rmdir()
+        st.rm(sd_path)
+        write_index(st)
     except OSError as e:
         return {"ok": False, "error": str(e)}
-    write_index(sd_root)
     return {"ok": True, "error": ""}
 
 
 # --------------------------------------------------------------------------- nouveautes + synchronisation (export des originaux vers le dossier)
 def read_state(sd_root) -> dict:
-    """Etat memorise dans <SD>/custom/game_gifs_state.json : {"exported": {"<chemin source>|<titre normalise>": chemin dans le dossier} (un meme GIF peut servir plusieurs titres), "seen_gifs": [...], "seen_titles": [crc32 du titre normalise]}."""
+    """Etat memorise dans <SD>/custom/game_gifs_state.json : {"exported": {"<chemin source>|<titre normalise>": chemin dans le dossier} (un meme GIF peut servir plusieurs titres),
+    "seen_gifs": [...], "seen_titles": [crc32 du titre normalise]}."""
     try:
-        d = json.loads((Path(sd_root) / STATE_REL).read_text(encoding="utf-8"))
+        d = json.loads(as_store(sd_root).get("/" + STATE_REL.as_posix()).decode("utf-8"))
         return {"exported": dict(d.get("exported", {})), "seen_gifs": set(d.get("seen_gifs", [])), "seen_titles": set(d.get("seen_titles", [])), "known": True}
     except (OSError, ValueError):
         return {"exported": {}, "seen_gifs": set(), "seen_titles": set(), "known": False}
 
 
 def write_state(sd_root, st: dict) -> None:
-    p = Path(sd_root) / STATE_REL
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps({"exported": st["exported"], "seen_gifs": sorted(st["seen_gifs"]), "seen_titles": sorted(st["seen_titles"])}), encoding="utf-8")
-    os.replace(tmp, p)
+    as_store(sd_root).put("/" + STATE_REL.as_posix(), json.dumps({"exported": st["exported"], "seen_gifs": sorted(st["seen_gifs"]), "seen_titles": sorted(st["seen_titles"])}).encode("utf-8"))
 
 
 def _thash(tn: str) -> int:
@@ -598,36 +590,30 @@ def sync_plan(sd_root, snap, src_gifs: list, exclusions_text: str = "") -> list:
     items = list(titles.items())
     games = [{"name": d, "system": s} for _tn, (d, s) in items]
     det = detect_strict(games, src_gifs, exclusions_text)
-    sd_root = Path(sd_root)
-    taken = {g["name"].lower() for g in list_folder_gifs(sd_root)}
+    folder = list_folder_gifs(sd_root)
+    taken = {g["name"].lower() for g in folder}
+    existing = {g["sd"] for g in folder}
     plan = []
     for i, (_rank, gl) in sorted(det.items()):
         tn, (disp, system) = items[i]
         for g in gl:
             dest = st["exported"].get(f"{g['sd']}|{tn}")
-            if dest and (sd_root / dest.lstrip("/")).is_file():
+            if dest and dest in existing:
                 continue                       # deja copie (et toujours la)
             name = export_name(disp, taken)
             if not name:
                 continue
             taken.add(name.lower())
-            try:
-                size = g["file"].stat().st_size
-            except OSError:
-                size = 0
-            plan.append({"src": g, "title": disp, "system": system, "new": name, "new_gif": g["sd"] not in st["seen_gifs"], "new_game": _thash(tn) not in st["seen_titles"], "size": size})
+            plan.append({"src": g, "title": disp, "system": system, "new": name, "new_gif": g["sd"] not in st["seen_gifs"], "new_game": _thash(tn) not in st["seen_titles"], "size": g.get("size", 0)})
     return plan
 
 
 def apply_sync(sd_root, snap, src_gifs: list, rows: list) -> dict:
     """Copie les lignes choisies du plan dans le dossier, memorise ce qui a ete copie et marque TOUT l'etat courant comme « vu ». Retourne {"done", "failed"}."""
-    res = add_many(sd_root, [{"src": r["src"]["file"], "title": r["title"]} for r in rows])
+    res = add_many(sd_root, [{"src_sd": r["src"]["sd"], "title": r["title"]} for r in rows])
     st = read_state(sd_root)
     for it, dest in res["done"]:
-        for r in rows:
-            if r["src"]["file"] == it["src"] and r["title"] == it["title"]:
-                st["exported"][f"{r['src']['sd']}|{gm.norm(r['title'])}"] = dest
-                break
+        st["exported"][f"{it['src_sd']}|{gm.norm(it['title'])}"] = dest
     st["seen_gifs"] = {g["sd"] for g in src_gifs}
     st["seen_titles"] = {_thash(tn) for tn in all_titles(snap)}
     write_state(sd_root, st)
@@ -646,3 +632,8 @@ def record_export(sd_root, src_sd: str, dest_sd: str, title: str) -> None:
     st = read_state(sd_root)
     st["exported"][f"{src_sd}|{gm.norm(title)}"] = dest_sd
     write_state(sd_root, st)
+
+
+def local_file(sd_root, gif: dict) -> Path:
+    """Fichier local d'un GIF de la liste (apercu, copie) : le fichier meme sur une SD, ou une copie telechargee depuis le Pi."""
+    return gif["file"] or as_store(sd_root).local_file(gif["sd"])

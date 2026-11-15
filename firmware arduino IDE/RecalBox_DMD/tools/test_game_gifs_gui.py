@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 import RecalBoxDMD_game_gifs_gui as gui
 import game_gifs as gg
+import game_gifs_store as gs
 
 bad = 0
 
@@ -58,6 +59,95 @@ class FakeApp:
         return self._sd
 
 
+def start_fake_pi(sd):
+    """Faux demon Pi (memes routes /gg-* que le demon >= 3.87, memes regles de chemins) au-dessus d'un dossier local : le Mode 21 en Wi-Fi s'y branche comme sur le vrai Pi."""
+    import http.server
+    import threading
+    import urllib.parse
+    st = gs.SdStore(sd)
+
+    def ok(p, write):
+        if not p.startswith("/") or ".." in p or "//" in p or "\\" in p:
+            return False
+        if p == "/custom/game_gifs_state.json":
+            return True
+        jeux = p == "/gifs_jeux" or p.startswith("/gifs_jeux/")
+        if write:
+            return jeux
+        lp = p.lower()
+        if lp == "/gifs/_boot" or lp.startswith("/gifs/_boot/"):
+            return False
+        return jeux or p == "/gifs" or p.startswith("/gifs/")
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def q(self):
+            u = urllib.parse.urlparse(self.path)
+            return u.path, {k: v[0] for k, v in urllib.parse.parse_qs(u.query, keep_blank_values=True).items()}
+
+        def send(self, code, body=b"", ctype="application/json"):
+            if isinstance(body, str):
+                body = body.encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            path, a = self.q()
+            if path == "/gg-ls":
+                p = a.get("path", "")
+                if not ok(p, False):
+                    return self.send(400, "ERR")
+                exists, items = st.ls(p)
+                items = [i for i in items if not (p == "/gifs" and i[0].lower() == "_boot") and not i[0].startswith(".")]
+                return self.send(200, json.dumps({"exists": exists, "items": [[n, 1 if d else 0, sz] for n, d, sz in items]}))
+            if path == "/gg-get":
+                p = a.get("path", "")
+                if not ok(p, False) or not st.p(p).is_file():
+                    return self.send(404 if ok(p, False) else 400, "ERR")
+                return self.send(200, st.p(p).read_bytes(), "application/octet-stream")
+            if path == "/gg-info":
+                return self.send(200, json.dumps({"free": 10 ** 10}))
+            if path == "/game-gifs-exclude":
+                return self.send(200, st.read_excl(), "text/plain")
+            if path == "/games-snapshot":
+                f = st.p("/custom/games.json")
+                return self.send(200, f.read_bytes()) if f.is_file() else self.send(404, "ERR")
+            self.send(404, "ERR")
+
+        def do_POST(self):
+            path, a = self.q()
+            n = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(n) if n else b""
+            try:
+                if path == "/gg-put" and ok(a.get("path", ""), True):
+                    st.put(a["path"], body)
+                elif path == "/gg-cp" and ok(a.get("src", ""), False) and ok(a.get("dst", ""), True):
+                    if st.p(a["dst"]).exists():
+                        return self.send(409, "ERR")
+                    st.cp(a["src"], a["dst"])
+                elif path == "/gg-mv" and ok(a.get("src", ""), True) and ok(a.get("dst", ""), True):
+                    st.mv(a["src"], a["dst"])
+                elif path == "/gg-rm" and ok(a.get("path", ""), True):
+                    st.rm(a["path"])
+                elif path == "/game-gifs-exclude":
+                    st.write_excl(body.decode("utf-8"))
+                elif path == "/dmd-resume":
+                    pass
+                else:
+                    return self.send(400, "ERR")
+            except OSError:
+                return self.send(500, "ERR")
+            self.send(200, '{"ok":1}')
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
 def toplevels(w):
     return [c for c in w.win.winfo_children() if isinstance(c, tk.Toplevel)]
 
@@ -75,7 +165,7 @@ def vals(w):
     return {w.tree.item(i, "text"): w.tree.item(i, "values")[0] for i in w.tree.get_children()}
 
 
-def main():
+def main(mode="sd"):
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         sd = td / "sd"
@@ -90,12 +180,18 @@ def main():
         (sd / "custom/games.json").write_text(json.dumps({"version": 1, "systems": {"arcade": {"date": "2026-11-15", "images": 0, "games": [({"r": r, "n": n, "h": 1} if h else {"r": r, "n": n}) for r, n, h in games]}}}), encoding="utf-8")
         root = tk.Tk()
         root.withdraw()
-        app = FakeApp(root, str(sd))
+        pisrv = start_fake_pi(sd) if mode == "pi" else None
+        app = FakeApp(root, "" if mode == "pi" else str(sd))
         with mock.patch.object(gui, "_pref_get", lambda k, d="": d), mock.patch.object(gui, "_pref_set", lambda k, v: None), \
                 mock.patch.object(gui.messagebox, "askyesno", lambda *a, **k: True), mock.patch.object(gui.messagebox, "showinfo", lambda *a, **k: None), \
                 mock.patch.object(gui.messagebox, "showerror", lambda *a, **k: print("showerror", a[1:2]) or None):
             w = gui.open_window(app)
-            check(pump(root, lambda: len(w.tree.get_children()) > 0), "la liste des jeux se charge")
+            if mode == "pi":
+                w.src_mode.set("pi")
+                w._on_src_mode()
+                w.sd_var.set(f"127.0.0.1:{pisrv.server_address[1]}")
+                w._reload()
+            check(pump(root, lambda: len(w.tree.get_children()) > 0), f"la liste des jeux se charge ({mode})")
             v = vals(w)
             check(set(v) == {"After Burner", "Pang", "Super Pang", "Street Fighter II", "Hidden"}, f"jeux affiches (cache exclu) : {sorted(v)}")
             check("2026-11-15" in w.src_lbl.cget("text"), f"source de la liste : {w.src_lbl.cget('text')!r}")
@@ -216,25 +312,26 @@ def main():
             root.update()
             rows = [(w._excl_tree.item(i, "text"), w._excl_tree.item(i, "values")[0]) for i in w._excl_tree.get_children()]
             check(len(rows) == 1, f"liste des exclusions : {rows}")
-            import http.server, threading
-            got = {}
+            if mode == "sd":
+                import http.server, threading
+                got = {}
 
-            class H(http.server.BaseHTTPRequestHandler):
-                def do_POST(self):
-                    n = int(self.headers.get("Content-Length", 0)); got["body"] = self.rfile.read(n).decode("utf-8"); got["path"] = self.path
-                    self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+                class H(http.server.BaseHTTPRequestHandler):
+                    def do_POST(self):
+                        n = int(self.headers.get("Content-Length", 0)); got["body"] = self.rfile.read(n).decode("utf-8"); got["path"] = self.path
+                        self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
 
-                def log_message(self, *a): pass
-            srv = http.server.HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+                    def log_message(self, *a): pass
+                srv = http.server.HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-            class FakeTool:
-                @staticmethod
-                def find_dmd(ip): return {"ip": f"127.0.0.1:{srv.server_address[1]}"}
-            app.tkmod = FakeTool()
-            send_btn = [b for b in w._excl_dlg.winfo_children()[-1].winfo_children() if "Wi-Fi" in str(b.cget("text"))][0]
-            send_btn.invoke()
-            check(pump(root, lambda: got.get("path") == "/game-gifs-exclude"), "envoi Wi-Fi declenche par le bouton")
-            srv.shutdown()
+                class FakeTool:
+                    @staticmethod
+                    def find_dmd(ip): return {"ip": f"127.0.0.1:{srv.server_address[1]}"}
+                app.tkmod = FakeTool()
+                send_btn = [b for b in w._excl_dlg.winfo_children()[-1].winfo_children() if "Wi-Fi" in str(b.cget("text"))][0]
+                send_btn.invoke()
+                check(pump(root, lambda: got.get("path") == "/game-gifs-exclude"), "envoi Wi-Fi declenche par le bouton")
+                srv.shutdown()
             w._excl_tree.selection_set("0")
             [b for b in w._excl_dlg.winfo_children()[-1].winfo_children() if str(b.cget("text")) == w.t("excl_remove")][0].invoke()
             check(not (sd / "playlists/game_gifs_exclude.txt").exists(), "plus aucune regle : fichier supprime")
@@ -247,4 +344,6 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    rc = main("sd")
+    rc2 = main("pi")
+    sys.exit(1 if (rc or rc2) else 0)

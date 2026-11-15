@@ -43,7 +43,7 @@ def _selftest(out_path):
         import custom_logos as cl
         import pi_logos as pil
         import RecalBoxDMD_custom_logos_gui as clg   # noqa: F401
-        import game_gifs, gifmatch, RecalBoxDMD_game_gifs_gui   # noqa: F401  (Mode 21 GIFs du jeu : modules embarques ; regle de correspondance verifiee)
+        import game_gifs, game_gifs_store, gifmatch, RecalBoxDMD_game_gifs_gui   # noqa: F401  (Mode 21 GIFs du jeu : modules embarques ; regle de correspondance verifiee)
         _gi = gifmatch.gif_info('ARCADE_AfterBurner.gif')
         assert gifmatch.rank(gifmatch.norm('After Burner'), _gi[0], _gi[1]) == 1
         raw = cl.rgb_to_raw565(PIL.Image.new("RGB", (128, 32), (255, 0, 0)))
