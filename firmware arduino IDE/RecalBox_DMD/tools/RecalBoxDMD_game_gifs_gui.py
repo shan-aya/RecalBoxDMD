@@ -52,6 +52,8 @@ T = {
         "err": "Impossible : {why}", "import_title": "Importer un GIF", "import_dest": "Dossier de destination dans /gifs :", "import_name": "Nom du fichier :", "import_pick": "Choisir le GIF…",
         "import_done": "Importé : {sd}", "pick_gif": "GIF à importer", "rank_lbl": "détection", "preview_none": "(aucun aperçu)", "frames": "{n} image(s)", "sd_gifs0": "Aucun GIF trouvé dans « gifs » de cette carte.",
         "mkdir_btn": "Créer le dossier /gifs_jeux", "mkdir_done": "Dossier /gifs_jeux créé. Il est vide : le DMD reste en mode auto tant qu'il ne contient aucun GIF.", "mkdir_exists": "Le dossier /gifs_jeux existe déjà.",
+        "check_all": "Tous", "check_none": "Aucun",
+        "zone_title": "GIFs de ce jeu (cochez les fichiers visés par les boutons du dessous)",
         "conv_native": "GIF déjà au format du DMD (128×32) : copié tel quel.", "conv_done": "Converti au format du DMD (128×32) : {n} image(s), {s} s.", "conv_resampled": " (1 image sur {k}, durée conservée)", "conv_fail": "Conversion impossible : {why}", "add_title": "Ajouter un GIF — {name}",
         "excl_btn_gif": "Exclure ce GIF pour ce jeu", "excl_btn_all": "Aucun GIF pour ce jeu", "excl_btn_list": "Exclusions…", "excl_title": "Exclusions de GIFs", "excl_col_title": "Jeu (titre)", "excl_col_gif": "GIF exclu",
         "excl_all_label": "(aucun GIF)", "excl_glob_title": "(tous les jeux)", "excl_remove": "Retirer", "excl_send": "Envoyer au DMD (Wi-Fi)", "excl_sent": "Exclusions envoyées au DMD {ip}.", "excl_send_fail": "Envoi impossible : {detail}", "excl_no_dmd": "Aucun DMD trouvé sur le réseau.",
@@ -89,6 +91,8 @@ T = {
         "err": "Not possible: {why}", "import_title": "Import a GIF", "import_dest": "Destination folder in /gifs:", "import_name": "File name:", "import_pick": "Choose the GIF…",
         "import_done": "Imported: {sd}", "pick_gif": "GIF to import", "rank_lbl": "match", "preview_none": "(no preview)", "frames": "{n} frame(s)", "sd_gifs0": "No GIF found in this card's “gifs” folder.",
         "mkdir_btn": "Create the /gifs_jeux folder", "mkdir_done": "/gifs_jeux folder created. It is empty: the DMD stays in auto mode until it contains a GIF.", "mkdir_exists": "The /gifs_jeux folder already exists.",
+        "check_all": "All", "check_none": "None",
+        "zone_title": "GIFs for this game (tick the files the buttons below act on)",
         "conv_native": "GIF already in the DMD format (128×32): copied as is.", "conv_done": "Converted to the DMD format (128×32): {n} frame(s), {s} s.", "conv_resampled": " (1 frame out of {k}, duration kept)", "conv_fail": "Conversion impossible: {why}", "add_title": "Add a GIF — {name}",
         "excl_btn_gif": "Exclude this GIF for this game", "excl_btn_all": "No GIF for this game", "excl_btn_list": "Exclusions…", "excl_title": "GIF exclusions", "excl_col_title": "Game (title)", "excl_col_gif": "Excluded GIF",
         "excl_all_label": "(no GIF)", "excl_glob_title": "(all games)", "excl_remove": "Remove", "excl_send": "Send to the DMD (Wi-Fi)", "excl_sent": "Exclusions sent to the DMD {ip}.", "excl_send_fail": "Could not send: {detail}", "excl_no_dmd": "No DMD found on the network.",
@@ -126,6 +130,8 @@ T = {
         "err": "No es posible: {why}", "import_title": "Importar un GIF", "import_dest": "Carpeta de destino en /gifs:", "import_name": "Nombre del archivo:", "import_pick": "Elegir el GIF…",
         "import_done": "Importado: {sd}", "pick_gif": "GIF a importar", "rank_lbl": "detección", "preview_none": "(sin vista previa)", "frames": "{n} imagen(es)", "sd_gifs0": "Ningún GIF en la carpeta «gifs» de esta tarjeta.",
         "mkdir_btn": "Crear la carpeta /gifs_jeux", "mkdir_done": "Carpeta /gifs_jeux creada. Está vacía: el DMD sigue en modo auto mientras no contenga ningún GIF.", "mkdir_exists": "La carpeta /gifs_jeux ya existe.",
+        "check_all": "Todos", "check_none": "Ninguno",
+        "zone_title": "GIFs de este juego (marque los archivos a los que se aplican los botones de abajo)",
         "conv_native": "GIF ya en el formato del DMD (128×32): copiado tal cual.", "conv_done": "Convertido al formato del DMD (128×32): {n} imagen(es), {s} s.", "conv_resampled": " (1 imagen de cada {k}, duración conservada)", "conv_fail": "Conversión imposible: {why}", "add_title": "Añadir un GIF — {name}",
         "excl_btn_gif": "Excluir este GIF para este juego", "excl_btn_all": "Ningún GIF para este juego", "excl_btn_list": "Exclusiones…", "excl_title": "Exclusiones de GIFs", "excl_col_title": "Juego (título)", "excl_col_gif": "GIF excluido",
         "excl_all_label": "(ningún GIF)", "excl_glob_title": "(todos los juegos)", "excl_remove": "Quitar", "excl_send": "Enviar al DMD (Wi-Fi)", "excl_sent": "Exclusiones enviadas al DMD {ip}.", "excl_send_fail": "No se pudo enviar: {detail}", "excl_no_dmd": "No se encontró ningún DMD en la red.",
@@ -296,37 +302,65 @@ class GameGifsWindow:
         body.add(right, minsize=520)
         self.sel_lbl = tk.Label(right, text=self.t("sel_none"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 11, "bold"), anchor="w", wraplength=700, justify="left")
         self.sel_lbl.pack(fill="x", pady=(0, 3))
-        btns = tk.Frame(right, bg=self.bg)
+        btns = tk.Frame(right, bg=self.bg)           # actions sur le JEU (pas sur un fichier)
         btns.pack(fill="x")
-        for c in range(3):
+        for c in range(4):
             btns.columnconfigure(c, weight=1, uniform="gg")
 
-        def put(btn, r, c):
+        def put(parent, btn, r, c):
             btn.grid(row=r, column=c, sticky="we", padx=2, pady=2)
             return btn
-        self.copy_btn = put(self._btn(btns, "copy_btn", self._copy_to_folder, pady=1), 0, 0)
-        self.import_btn = put(self._btn(btns, "import", self._import, pady=1), 0, 1)
-        self.rename_btn = put(self._btn(btns, "rename", self._rename, pady=1), 0, 2)
-        self.remove_btn = put(self._btn(btns, "remove_btn", self._remove_from_folder, pady=1), 1, 0)
-        self.excl_gif_btn = put(self._btn(btns, "excl_btn_gif", self._exclude_gif, pady=1), 1, 1)
-        self.excl_all_btn = put(self._btn(btns, "excl_btn_all", self._exclude_all, pady=1), 1, 2)
-        put(self._btn(btns, "excl_btn_list", self._open_exclusions, pady=1), 2, 0)
-        put(self._btn(btns, "sync_btn", self._sync, pady=1), 2, 1)
-        put(self._btn(btns, "mkdir_btn", self._create_folder, pady=1), 2, 2)
+        self.excl_all_btn = put(btns, self._btn(btns, "excl_btn_all", self._exclude_all, pady=1), 0, 0)
+        put(btns, self._btn(btns, "excl_btn_list", self._open_exclusions, pady=1), 0, 1)
+        put(btns, self._btn(btns, "sync_btn", self._sync, pady=1), 0, 2)
+        put(btns, self._btn(btns, "mkdir_btn", self._create_folder, pady=1), 0, 3)
         self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=700)
         self.msg.pack(fill="x")
-        tk.Label(right, text=self.t("playing"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8)).pack(fill="x")
-        self.gif_list = tk.Listbox(right, height=3, exportselection=False)
-        self.gif_list.pack(fill="x")
-        self.gif_list.bind("<<ListboxSelect>>", lambda ev: self._on_gif_select())
-        tk.Label(right, text=self.t("cands"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8)).pack(fill="x")
-        self.cand_list = tk.Listbox(right, height=2, exportselection=False)
-        self.cand_list.pack(fill="x")
-        self.cand_list.bind("<<ListboxSelect>>", lambda ev: self._on_cand_select())
+        # zone des GIFs du jeu : cases a cocher (GIFs joues + candidats) et Tous / Aucun
+        head = tk.Frame(right, bg=self.bg)
+        head.pack(fill="x", pady=(2, 0))
+        tk.Label(head, text=self.t("zone_title"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold")).pack(side="left")
+        self._btn(head, "check_none", self._check_none, pady=0, padx=10).pack(side="right")
+        self._btn(head, "check_all", self._check_all, pady=0, padx=10).pack(side="right", padx=4)
+        host = tk.Frame(right, bg="#FFFFFF", bd=1, relief="solid")
+        host._no_bg_slice = True
+        host.pack(fill="x")
+        self.rows_cv = tk.Canvas(host, height=140, bg="#FFFFFF", highlightthickness=0)
+        self.rows_cv._no_bg_slice = True
+        vsb = ttk.Scrollbar(host, orient="vertical", command=self.rows_cv.yview)
+        self.rows_cv.configure(yscrollcommand=vsb.set)
+        self.rows_cv.pack(side="left", fill="x", expand=True)
+        vsb.pack(side="right", fill="y")
+        self.rows_in = tk.Frame(self.rows_cv, bg="#FFFFFF")
+        self.rows_in._no_bg_slice = True
+        self.rows_cv.create_window((0, 0), window=self.rows_in, anchor="nw", tags="inner")
+        self.rows_in.bind("<Configure>", lambda e: self.rows_cv.configure(scrollregion=self.rows_cv.bbox("all")))
+        self.rows_cv.bind("<Configure>", lambda e: self.rows_cv.itemconfigure("inner", width=e.width))
+
+        def wheel_on(_e):
+            self.rows_cv.bind_all("<MouseWheel>", lambda ev: self.rows_cv.yview_scroll(int(-ev.delta / 120), "units"))
+
+        def wheel_off(e):
+            w = self.win.winfo_containing(e.x_root, e.y_root)
+            if w is None or not str(w).startswith(str(host)):
+                self.rows_cv.unbind_all("<MouseWheel>")
+        host.bind("<Enter>", wheel_on)
+        host.bind("<Leave>", wheel_off)
+        self.rows = []
+        self._prev = None
         self.rank_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9))
         self.rank_lbl.pack(fill="x")
         self.excl_lbl = tk.Label(right, text="", bg=self.bg, fg="#B26A00", anchor="w", justify="left", wraplength=700, font=("TkDefaultFont", 8))
         self.excl_lbl.pack(fill="x")
+        acts = tk.Frame(right, bg=self.bg)           # actions sur les FICHIERS coches, juste au-dessus de l'apercu
+        acts.pack(fill="x")
+        for c in range(3):
+            acts.columnconfigure(c, weight=1, uniform="gf")
+        self.import_btn = put(acts, self._btn(acts, "import", self._import, pady=1), 0, 0)
+        self.copy_btn = put(acts, self._btn(acts, "copy_btn", self._copy_to_folder, pady=1), 0, 1)
+        self.remove_btn = put(acts, self._btn(acts, "remove_btn", self._remove_from_folder, pady=1), 0, 2)
+        self.rename_btn = put(acts, self._btn(acts, "rename", self._rename, pady=1), 1, 0)
+        self.excl_gif_btn = put(acts, self._btn(acts, "excl_btn_gif", self._exclude_gif, pady=1), 1, 1)
         self.canvas = tk.Canvas(right, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
         self.canvas.pack(anchor="w")
         self.frames_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
@@ -546,16 +580,14 @@ class GameGifsWindow:
     def _clear_detail(self):
         self.sel = None
         self.sel_lbl.configure(text=self.t("sel_none"))
-        self.gif_list.delete(0, "end")
-        self.cand_list.delete(0, "end")
+        self._fill_rows([], [])
         self._cands = []
         self.rank_lbl.configure(text="")
         self.msg.configure(text="")
         self._stop_anim()
         self.canvas.delete("all")
         self.frames_lbl.configure(text="")
-        for b in (self.rename_btn, self.import_btn, self.copy_btn, self.remove_btn, self.excl_gif_btn, self.excl_all_btn):
-            b.configure(state="disabled")
+        self._update_buttons()
         self.excl_lbl.configure(text="")
 
     def _on_select(self):
@@ -565,67 +597,91 @@ class GameGifsWindow:
         self.sel = int(s[0])
         g = self.games[self.sel]
         self.sel_lbl.configure(text=self.t("sel_title", name=g["name"]))
-        self.gif_list.delete(0, "end")
-        self.cand_list.delete(0, "end")
         d = self.det.get(self.sel)
         playing = {x["sd"] for x in d[1]} if d else set()
         self._cands = [x for x in (self.cand.get(self.sel, (0, []))[1]) if x["sd"] not in playing]
-        for gif in (d[1] if d else []):
-            self.gif_list.insert("end", gif["sd"] + ("  " + self.t("in_folder") if gif["sd"].startswith(f"/{gg.FOLDER}/") else ""))
-        for gif in self._cands:
-            self.cand_list.insert("end", gif["sd"])
-        self.import_btn.configure(state="normal")
-        for b in (self.rename_btn, self.copy_btn, self.remove_btn):
-            b.configure(state="disabled")
-        self.excl_gif_btn.configure(state="normal" if d else "disabled")
-        self.excl_all_btn.configure(state="normal" if (d or self._cands) else "disabled")
+        self._fill_rows(d[1] if d else [], self._cands)
         self._show_excl_info(g["name"])
         self._stop_anim()
         self.canvas.delete("all")
         self.frames_lbl.configure(text="")
-        if d:
-            self.rank_lbl.configure(text=self.t("rank3"), fg=self.fg)
-            self.gif_list.selection_set(0)
-            self._on_gif_select()
-        elif self._cands:
-            self.rank_lbl.configure(text=self.t("cand_hint"), fg="#B26A00")
-            self.cand_list.selection_set(0)
-            self._on_cand_select()
+        if self.rows:
+            self._preview_row(self.rows[0])
         else:
             self.rank_lbl.configure(text=self.t("none_found"), fg=self.fg)
+        self._update_buttons()
 
-    def _cur_gif(self):
-        """GIF joue (liste du haut) selectionne."""
-        d = self.det.get(self.sel) if self.sel is not None else None
-        sel = self.gif_list.curselection()
-        if not d or not sel:
-            return None
-        return d[1][sel[0]]
+    # ---- zone a cases a cocher
+    def _fill_rows(self, play, cands):
+        for w in self.rows_in.winfo_children():
+            w.destroy()
+        self.rows, self._prev = [], None
 
-    def _cur_cand(self):
-        sel = self.cand_list.curselection()
-        return self._cands[sel[0]] if sel and sel[0] < len(self._cands) else None
+        def section(text):
+            tk.Label(self.rows_in, text=text, bg="#E6E6E6", fg="#333333", anchor="w", font=("TkDefaultFont", 8)).pack(fill="x")
 
-    def _on_gif_select(self):
-        gif = self._cur_gif()
-        if gif is None:
-            return
-        self.cand_list.selection_clear(0, "end")
-        in_folder = gif["sd"].startswith(f"/{gg.FOLDER}/")
-        self.rename_btn.configure(state="normal" if in_folder else "disabled")
-        self.remove_btn.configure(state="normal" if in_folder else "disabled")
-        self.copy_btn.configure(state="disabled" if in_folder else "normal")
-        self._play(gg.local_file(self.sd_root, gif))
+        def add(gif, kind):
+            var = tk.BooleanVar(value=False)
+            fr = tk.Frame(self.rows_in, bg="#FFFFFF")
+            fr.pack(fill="x")
+            tk.Checkbutton(fr, variable=var, bg="#FFFFFF", activebackground="#FFFFFF", bd=0, highlightthickness=0, command=self._update_buttons).pack(side="left")
+            folder = gif["sd"].startswith(f"/{gg.FOLDER}/")
+            lb = tk.Label(fr, text=gif["sd"] + ("  " + self.t("in_folder") if folder else ""), bg="#FFFFFF", fg="black", anchor="w", cursor="hand2")
+            lb.pack(side="left", fill="x", expand=True)
+            row = {"gif": gif, "kind": kind, "var": var, "lbl": lb, "folder": folder}
+            lb.bind("<Button-1>", lambda e, r=row: self._preview_row(r))
+            self.rows.append(row)
+        if play:
+            section(self.t("playing"))
+            for gif in play:
+                add(gif, "play")
+        if cands:
+            section(self.t("cands"))
+            for gif in cands:
+                add(gif, "cand")
+        self.rows_cv.yview_moveto(0)
 
-    def _on_cand_select(self):
-        gif = self._cur_cand()
-        if gif is None:
-            return
-        self.gif_list.selection_clear(0, "end")
-        for b in (self.rename_btn, self.remove_btn):
-            b.configure(state="disabled")
-        self.copy_btn.configure(state="normal")
-        self._play(gg.local_file(self.sd_root, gif))
+    def _preview_row(self, row):
+        if self._prev is not None:
+            try:
+                self._prev["lbl"].configure(bg="#FFFFFF")
+            except tk.TclError:
+                pass
+        self._prev = row
+        row["lbl"].configure(bg="#CFE3FF")
+        self.rank_lbl.configure(text=self.t("rank3") if row["kind"] == "play" else self.t("cand_hint"), fg=self.fg if row["kind"] == "play" else "#B26A00")
+        self._play(gg.local_file(self.sd_root, row["gif"]))
+
+    def _checked(self):
+        return [r for r in self.rows if r["var"].get()]
+
+    def _check_all(self):
+        for r in self.rows:
+            r["var"].set(True)
+        self._update_buttons()
+
+    def _check_none(self):
+        for r in self.rows:
+            r["var"].set(False)
+        self._update_buttons()
+
+    def _update_buttons(self):
+        ok = self.sel is not None
+        ch = self._checked()
+        in_f = [r for r in ch if r["folder"]]
+        out_f = [r for r in ch if not r["folder"]]
+        plays = [r for r in ch if r["kind"] == "play"]
+        st = lambda cond: "normal" if cond else "disabled"   # noqa: E731
+        self.import_btn.configure(state=st(ok))
+        self.copy_btn.configure(state=st(ok and out_f))
+        self.remove_btn.configure(state=st(ok and in_f))
+        self.rename_btn.configure(state=st(ok and len(in_f) == 1))
+        self.excl_gif_btn.configure(state=st(ok and plays))
+        self.excl_all_btn.configure(state=st(ok and (any(r["kind"] == "play" for r in self.rows) or self._cands)))
+
+    def _rename_target(self):
+        in_f = [r["gif"] for r in self._checked() if r["folder"]]
+        return in_f[0] if len(in_f) == 1 else None
 
     def _stop_anim(self):
         if self._anim_after:
@@ -666,8 +722,8 @@ class GameGifsWindow:
     # ------------------------------------------------------------------ renommer
     def _rename(self):
         """Renomme un GIF DU DOSSIER dedie ; le nouveau nom doit correspondre au titre du jeu (regle stricte)."""
-        gif = self._cur_gif()
-        if gif is None or not gif["sd"].startswith(f"/{gg.FOLDER}/"):
+        gif = self._rename_target()
+        if gif is None:
             return
         game = self.games[self.sel]
         title_n = gm.norm(game["name"])
@@ -829,30 +885,31 @@ class GameGifsWindow:
         dlg.grab_set()
 
     def _copy_to_folder(self):
-        """Copie un GIF de /gifs (candidat ou GIF sur joue en mode auto) dans le dossier dedie, sous le nom du jeu. L'original n'est pas touche."""
-        gif = self._cur_cand() or self._cur_gif()
-        if gif is None or self.sel is None or gif["sd"].startswith(f"/{gg.FOLDER}/"):
+        """Copie les GIFs COCHES de /gifs (candidats ou GIFs joues en mode auto) dans le dossier dedie, sous le nom du jeu. Les originaux ne sont pas touches."""
+        todo = [r["gif"] for r in self._checked() if not r["folder"]]
+        if not todo or self.sel is None:
             return
         title = self.games[self.sel]["name"]
-        r = gg.add_many(self.sd_root, [{"src_sd": gif["sd"], "title": title}])
-        if not r["done"]:
-            messagebox.showerror(self.t("title"), self.t("copy_fail", why=r["failed"][0][1] if r["failed"] else "?"), parent=self.win)
-            return
-        dest = r["done"][0][1]
-        gg.record_export(self.sd_root, gif["sd"], dest, title)
-        self._after_change(self.t("copied", sd=dest))
+        r = gg.add_many(self.sd_root, [{"src_sd": g["sd"], "title": title} for g in todo])
+        for it, dest in r["done"]:
+            gg.record_export(self.sd_root, it["src_sd"], dest, title)
+        if r["failed"]:
+            messagebox.showerror(self.t("title"), self.t("copy_fail", why=r["failed"][0][1]), parent=self.win)
+        if r["done"]:
+            self._after_change(self.t("copied", sd=", ".join(d for _i, d in r["done"])))
 
     def _remove_from_folder(self):
-        gif = self._cur_gif()
-        if gif is None or not gif["sd"].startswith(f"/{gg.FOLDER}/"):
+        todo = [r["gif"] for r in self._checked() if r["folder"]]
+        if not todo:
             return
-        if not messagebox.askyesno(self.t("title"), self.t("confirm_remove", name=gif["name"]), parent=self.win):
+        if not messagebox.askyesno(self.t("title"), self.t("confirm_remove", name=todo[0]["name"] if len(todo) == 1 else f"{len(todo)} GIFs"), parent=self.win):
             return
-        r = gg.remove_from_folder(self.sd_root, gif["sd"])
-        if not r["ok"]:
-            messagebox.showerror(self.t("title"), self.t("err", why=r["error"]), parent=self.win)
-            return
-        self._after_change(self.t("removed", sd=gif["sd"]))
+        for g in todo:
+            r = gg.remove_from_folder(self.sd_root, g["sd"])
+            if not r["ok"]:
+                messagebox.showerror(self.t("title"), self.t("err", why=r["error"]), parent=self.win)
+                break
+        self._after_change(self.t("removed", sd=", ".join(g["sd"] for g in todo)))
 
     def _get_titles(self):
         if getattr(self, "_titles_snap", None) is not self.snap:
@@ -973,16 +1030,18 @@ class GameGifsWindow:
         self.excl_lbl.configure(text=self.t("excl_info", list=", ".join(parts)))
 
     def _exclude_gif(self):
-        gif = self._cur_gif()
-        if gif is None or self.sel is None:
+        """Exclut pour ce jeu les GIFs joues COCHES."""
+        todo = [r["gif"] for r in self._checked() if r["kind"] == "play"]
+        if not todo or self.sel is None:
             return
         title = self.games[self.sel]["name"]
-        try:
-            gg.add_exclusion(self.sd_root, title, gif["name"])
-        except (ValueError, OSError) as e:
-            messagebox.showerror(self.t("excl_title"), self.t("err", why=str(e)), parent=self.win)
-            return
-        self._after_change(self.t("excl_added", what=f"{title} ; {gif['name']}"))
+        for g in todo:
+            try:
+                gg.add_exclusion(self.sd_root, title, g["name"])
+            except (ValueError, OSError) as e:
+                messagebox.showerror(self.t("excl_title"), self.t("err", why=str(e)), parent=self.win)
+                break
+        self._after_change(self.t("excl_added", what=f"{title} ; " + ", ".join(g["name"] for g in todo)))
 
     def _exclude_all(self):
         if self.sel is None:
