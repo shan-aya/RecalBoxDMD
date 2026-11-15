@@ -1328,7 +1328,7 @@ static void skyEphFg(Adafruit_GFX &g, int f, void *ctx)
   }
 }
 
-// ---- avant-plans des widgets Recalbox : challenge, recompenses, sante (firmware, lignes 15848-16402) ----
+// ---- avant-plans des widgets Recalbox : challenge, recompenses, sante (firmware, lignes 15848-16405) ----
 // ---- v315 : widgets RECALBOX (8 challenge, 9 recompenses, 10 sante) sur le ciel ----
 // decalage (px) d'un texte trop long dans une fenetre : pause, defilement, pause, retour
 static int rbwPing(int f, int over)
@@ -1534,7 +1534,10 @@ static void spClubAlias(const char *nm, char *out)
   static const char *const A[][2] = { {"MARSEILLE", "OM"}, {"OLYMPIQUE DE MARSEILLE", "OM"}, {"PARIS SAINT-GERMAIN", "PSG"}, {"PARIS SG", "PSG"}, {"LYON", "OL"}, {"OLYMPIQUE LYONNAIS", "OL"},
     {"MONACO", "ASM"}, {"AS MONACO", "ASM"}, {"LILLE", "LOSC"}, {"LENS", "RCL"}, {"RC LENS", "RCL"}, {"SAINT-ETIENNE", "ASSE"}, {"ST-ETIENNE", "ASSE"}, {"NICE", "OGCN"}, {"OGC NICE", "OGCN"},
     {"RENNES", "SRFC"}, {"STADE RENNAIS", "SRFC"}, {"NANTES", "FCN"}, {"STRASBOURG", "RCSA"}, {"TOULOUSE", "TFC"}, {"MONTPELLIER", "MHSC"}, {"REIMS", "SDR"}, {"STADE DE REIMS", "SDR"},
-    {"ANGERS", "SCO"}, {"LE HAVRE", "HAC"}, {"LORIENT", "FCL"}, {"METZ", "FCM"}, {"AUXERRE", "AJA"}, {"AJ AUXERRE", "AJA"}, {"PARIS FC", "PFC"}, {"TROYES", "ESTAC"}, {"BREST", "SB29"} };
+    {"ANGERS", "SCO"}, {"LE HAVRE", "HAC"}, {"LE HAVRE AC", "HAC"}, {"LORIENT", "FCL"}, {"METZ", "FCM"}, {"AUXERRE", "AJA"}, {"AJ AUXERRE", "AJA"}, {"PARIS FC", "PFC"}, {"TROYES", "ESTAC"}, {"BREST", "SB29"},
+    // codes ESPN qui s'ecartent de l'usage (releves sur fra.1 eng.1 esp.1 ita.1 ger.1 por.1 ned.1 bel.1 uefa.champions) : MUN = Bayern et MAN = Man Utd chez ESPN, MNC = Man City, DOR, BAR, ROMA
+    {"MAN UTD", "MUN"}, {"MANCHESTER UNITED", "MUN"}, {"MAN CITY", "MCI"}, {"MANCHESTER CITY", "MCI"}, {"BAYERN", "BAY"}, {"BAYERN MUNICH", "BAY"}, {"BAYERN MUNCHEN", "BAY"}, {"DORTMUND", "BVB"}, {"BORUSSIA DORTMUND", "BVB"},
+    {"BARCELONA", "FCB"}, {"FC BARCELONA", "FCB"}, {"AS ROMA", "ASR"}, {"ROMA", "ASR"} };
   for (size_t i = 0; i < sizeof(A) / sizeof(A[0]); i++) if (!strcmp(nm, A[i][0])) { strncpy(out, A[i][1], 5); out[5] = 0; return; }
 }static bool spNationalPath(const char *path) { return strstr(path, "fifa.") || strstr(path, "uefa.nations") || strstr(path, "uefa.euro") || strstr(path, "rugby/"); }   // equipes nationales : on garde les codes FRA / ESP
 static uint8_t spSportKind(const char *path)
