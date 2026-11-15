@@ -90,6 +90,7 @@ class Engine {
   bool mainTaskPending();
   void loadBrightSched();                                  // BRIGHT_SCHED* relus (demarrage, rechargement de config.ini)
   void reloadConfig();                                    // config.ini vient d'etre modifie : relit et applique en direct
+  void ggInvalidateIndex() { ggIndexMs_ = 0; ggIndex_.clear(); ggNoneKey_.clear(); }  // v3.87 : /gifs ou /gifs_jeux viennent de changer (Mode 21 en Wi-Fi) : l'index des GIFs du jeu est refait a la prochaine demande
   void widenSystemTypes(const std::vector<std::pair<std::string, bool>> &need);  // v3.82 : (systeme, animation?) -> type p/g elargi a B (voir SysCache::widen)
   void gameLogosChanged(const std::vector<std::string> &games);  // v3.75 : logos de jeux envoyes/supprimes par le toolkit (« systeme/jeu ») : redessine l'ecran si le jeu affiche en fait partie
   void reelsRefresh();                                 // v3.74 : logos reels envoyes par le toolkit : recharge les index et redessine le logo a l'ecran
