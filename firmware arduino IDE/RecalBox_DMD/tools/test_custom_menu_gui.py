@@ -1,0 +1,54 @@
+﻿# -*- coding: utf-8 -*-
+"""Test de l'application REELLE : onglet Personnalisation = menu a deux entrees (Remplacement de logo / Gestion des GIFs des jeux), Mode 21 supprime.
+Usage : python test_custom_menu_gui.py"""
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import RecalBoxDMD_GUI as g  # noqa: E402
+import RecalBoxDMD_tool as tkm  # noqa: E402
+
+fails = 0
+
+
+def check(cond, what):
+    global fails
+    print(("ok     " if cond else "ECHEC  ") + what, file=sys.__stdout__, flush=True)
+    if not cond:
+        fails += 1
+
+
+app = g.RetroBoxLEDGui(tkm, Path(tempfile.mkdtemp()))
+app.root.update()
+check(g.CUSTOM_LOGOS_TAB, "onglet Personnalisation affiche")
+check("21" not in app._mode_radios_adv, "Mode 21 supprime du menu avance")
+check(all("21" not in m for _k, _u, m in app._accordion_categories), "Mode 21 absent des categories")
+check(set(app._custom_page_btns) == {"logos", "gifs"}, "menu : deux entrees")
+check(app._custom_tab is not None, "page Remplacement de logo construite")
+check(app._game_gifs_win is None, "page GIFs construite a la demande")
+for lang, a, b in (("fr", "Remplacement", "Gestion"), ("en", "Logo", "Game GIFs"), ("es", "Reemplazo", "Gestión")):
+    app.lang_var.set(lang)
+    app._on_language_changed()
+    app.root.update()
+    check(app._custom_page_btns["logos"].cget("text").startswith(a) and app._custom_page_btns["gifs"].cget("text").startswith(b), f"libelles {lang}")
+app.lang_var.set("fr")
+app._on_language_changed()
+app.nb_top.select(app.tab_custom)
+app.root.update()
+app._custom_page.set("gifs")
+app._show_custom_page()
+app.root.update()
+w = app._game_gifs_win
+check(w and w.embedded and w.win.winfo_ismapped(), "page GIFs affichee dans l'onglet")
+check(not app._custom_pages["logos"].winfo_ismapped(), "page logos masquee")
+app._custom_page.set("logos")
+app._show_custom_page()
+app.root.update()
+check(app._custom_pages["logos"].winfo_ismapped() and not app._custom_pages["gifs"].winfo_ismapped(), "retour a la page logos")
+app.root.destroy()
+print("OK" if not fails else f"{fails} echec(s)", file=sys.__stdout__, flush=True)
+sys.exit(1 if fails else 0)
+
+

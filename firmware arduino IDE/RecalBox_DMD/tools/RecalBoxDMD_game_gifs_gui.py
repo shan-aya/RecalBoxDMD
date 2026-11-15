@@ -161,8 +161,9 @@ def load_frames(path, max_frames=MAX_PREVIEW_FRAMES):
 
 
 class GameGifsWindow:
-    def __init__(self, app):
+    def __init__(self, app, parent=None):
         self.app = app
+        self.embedded = parent is not None   # page de l'onglet Personnalisation (sinon fenetre separee)
         self.root = app.root
         self.sd_root = None
         self.snap = cl.new_snapshot()   # instantane du dernier Mode 1 de la carte (custom/games.json)
@@ -188,13 +189,18 @@ class GameGifsWindow:
             pass
         self.bg = c.get("bg_main", "#F3F3F3")
         self.fg = c.get("fg_text", "#000000")
-        self.win = tk.Toplevel(self.root)
-        self.win.configure(bg=self.bg)
-        self.win.geometry("1180x700")
-        self.win.minsize(900, 520)
-        self._build()
-        self.win.title(self.t("title"))
-        self.win.protocol("WM_DELETE_WINDOW", self._close)
+        if self.embedded:
+            self.win = tk.Frame(parent, bg=self.bg)
+            self.win.pack(fill="both", expand=True)
+            self._build()
+        else:
+            self.win = tk.Toplevel(self.root)
+            self.win.configure(bg=self.bg)
+            self.win.geometry("1180x700")
+            self.win.minsize(900, 520)
+            self._build()
+            self.win.title(self.t("title"))
+            self.win.protocol("WM_DELETE_WINDOW", self._close)
         sd = ""
         try:
             sd = app._find_dmd_sd_root() or ""
@@ -318,7 +324,8 @@ class GameGifsWindow:
         self._btn(btns2, "sync_btn", self._sync).pack(side="left")
         self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=620)
         self.msg.pack(fill="x")
-        self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
+        if not self.embedded:
+            self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
 
     # ------------------------------------------------------------------ choix des dossiers
     def _on_src_mode(self):
@@ -652,7 +659,7 @@ class GameGifsWindow:
         dlg = tk.Toplevel(self.win)
         dlg.configure(bg=self.bg)
         dlg.title(self.t("rename_title"))
-        dlg.transient(self.win)
+        dlg.transient(self.win.winfo_toplevel())
         tk.Label(dlg, text=gif["sd"], bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12, pady=(10, 2))
         tk.Label(dlg, text=self.t("rename_ask"), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=12)
         var = tk.StringVar(value=gif["name"])
@@ -707,7 +714,7 @@ class GameGifsWindow:
         dlg = tk.Toplevel(self.win)
         dlg.configure(bg=self.bg)
         dlg.title(self.t("import_title"))
-        dlg.transient(self.win)
+        dlg.transient(self.win.winfo_toplevel())
         cv = tk.Canvas(dlg, width=PV_W // 2, height=PV_H // 2, bg="#000000", highlightthickness=1)
         cv.pack(padx=12, pady=(10, 4))
         frames = load_frames(src, 40)
@@ -790,7 +797,7 @@ class GameGifsWindow:
         dlg = tk.Toplevel(self.win)
         dlg.configure(bg=self.bg)
         dlg.title(self.t("sync_title"))
-        dlg.transient(self.win)
+        dlg.transient(self.win.winfo_toplevel())
         dlg.geometry("1000x540")
         tk.Label(dlg, text=self.t("sync_intro"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=960).pack(fill="x", padx=12, pady=(10, 4))
         cols = ("sel", "title", "sys", "old", "new", "flag")
@@ -925,7 +932,7 @@ class GameGifsWindow:
         dlg.configure(bg=self.bg)
         dlg.title(self.t("excl_title"))
         dlg.geometry("760x420")
-        dlg.transient(self.win)
+        dlg.transient(self.win.winfo_toplevel())
         tk.Label(dlg, text=self.t("excl_file"), bg=self.bg, fg=self.fg, anchor="w", wraplength=720, justify="left", font=("TkDefaultFont", 8)).pack(fill="x", padx=12, pady=(10, 4))
         tree = ttk.Treeview(dlg, columns=("gif",), show="tree headings", selectmode="browse")
         tree.heading("#0", text=self.t("excl_col_title"))

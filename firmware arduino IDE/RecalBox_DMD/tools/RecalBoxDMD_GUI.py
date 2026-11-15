@@ -1468,7 +1468,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
 TOOLKIT_RELEASE_VERSION = "15994"
-CUSTOM_LOGOS_TAB = False    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
+CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -1661,6 +1661,8 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Avancé",
         "tab_playlist": "Playlist",
         "tab_custom": "Personnalisation",
+        "custom_page_logos": "Remplacement de logo",
+        "custom_page_gifs": "Gestion des GIFs des jeux",
         "tab_diag": "Diagnostic",
         "tab_params": "Paramètres",
         "tab_help": "AIDE",
@@ -2109,7 +2111,6 @@ UI_TRANSLATIONS = {
         "mode14_timeout": "Le DMD ne répond plus après 6 minutes. Vérifiez son alimentation et son Wi-Fi, puis relancez ce mode.",
         "mode19_short_title": "MODE 19 — Animations de démarrage (Wi-Fi)",
         "mode20_short_title": "MODE 20 — Logos réels (consoles)",
-        "mode21_short_title": "MODE 21 — GIFs du jeu (détection par titre)",
         "mode19_win_title": "Animations de démarrage du DMD",
         "mode19_checking": "Recherche du DMD sur le réseau…",
         "mode19_ready": "DMD {ip} trouvé (firmware {cur}).\n\nLe bouton envoie l'animation par défaut Shan_ayA et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub et vérifiées. Celles que le DMD possède déjà ne sont pas renvoyées.",
@@ -2357,6 +2358,8 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Advanced",
         "tab_playlist": "Playlist",
         "tab_custom": "Customize",
+        "custom_page_logos": "Logo replacement",
+        "custom_page_gifs": "Game GIFs management",
         "tab_diag": "Diagnostics",
         "tab_params": "Settings",
         "tab_help": "HELP",
@@ -2789,7 +2792,6 @@ UI_TRANSLATIONS = {
         "mode14_timeout": "The DMD has not answered for 6 minutes. Check its power and Wi-Fi, then run this mode again.",
         "mode19_short_title": "MODE 19 — Boot animations (Wi-Fi)",
         "mode20_short_title": "MODE 20 — Real console logos",
-        "mode21_short_title": "MODE 21 — Game GIFs (title matching)",
         "mode19_win_title": "DMD boot animations",
         "mode19_checking": "Looking for the DMD on the network…",
         "mode19_ready": "DMD {ip} found (firmware {cur}).\n\nThe button sends the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub and verified. Those the DMD already has are not sent again.",
@@ -3035,6 +3037,8 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Avanzado",
         "tab_playlist": "Playlist",
         "tab_custom": "Personalizar",
+        "custom_page_logos": "Reemplazo de logo",
+        "custom_page_gifs": "Gestión de los GIFs de los juegos",
         "tab_diag": "Diagnóstico",
         "tab_params": "Configuración",
         "tab_help": "AYUDA",
@@ -3480,7 +3484,6 @@ UI_TRANSLATIONS = {
         "mode14_timeout": "El DMD no responde desde hace 6 minutos. Compruebe su alimentación y su Wi-Fi, y vuelva a lanzar este modo.",
         "mode19_short_title": "MODO 19 — Animaciones de arranque (Wi-Fi)",
         "mode20_short_title": "MODO 20 — Logos reales de consolas",
-        "mode21_short_title": "MODO 21 — GIFs del juego (detección por título)",
         "mode19_win_title": "Animaciones de arranque del DMD",
         "mode19_checking": "Buscando el DMD en la red…",
         "mode19_ready": "DMD {ip} encontrado (firmware {cur}).\n\nEl botón envía la animación predeterminada Shan_ayA y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub y verificadas. Las que el DMD ya tiene no se vuelven a enviar.",
@@ -4146,13 +4149,54 @@ class RetroBoxLEDGui:
     # Une panne de ce module ne doit jamais empecher l'ouverture du toolkit.
     # ──────────────────────────────────────────────────────────────────────────
     def _build_custom_tab(self, parent: tk.Frame) -> None:
+        """Onglet Personnalisation = un menu a DEUX entrees : « Remplacement de logo » (RecalBoxDMD_custom_logos_gui) et « Gestion des GIFs des jeux »
+        (RecalBoxDMD_game_gifs_gui, construite au premier affichage). Une panne d'un module ne doit jamais empecher l'ouverture du toolkit."""
         self._custom_tab = None
+        self._game_gifs_win = None
+        ui = self._get_ui_t()
+        bar = tk.Frame(parent, bg="#F3F3F3")
+        bar.pack(fill="x", padx=10, pady=(6, 2))
+        self._custom_page = tk.StringVar(value="logos")
+        self._custom_page_btns = {}
+        for key in ("logos", "gifs"):
+            rb = tk.Radiobutton(bar, text=ui["custom_page_" + key], variable=self._custom_page, value=key, indicatoron=0,
+                                command=self._show_custom_page, bg="#FFFFFF", fg="black", selectcolor="#FFD400", activebackground="#FFE766",
+                                bd=2, relief="solid", padx=16, pady=4, font=("TkDefaultFont", 10, "bold"))
+            rb.pack(side="left", padx=(0, 6))
+            self._custom_page_btns[key] = rb
+        self._custom_pages = {k: tk.Frame(parent, bg="#F3F3F3") for k in ("logos", "gifs")}
         try:
             import RecalBoxDMD_custom_logos_gui as clg
-            self._custom_tab = clg.CustomLogosTab(self, parent)
+            self._custom_tab = clg.CustomLogosTab(self, self._custom_pages["logos"])
         except Exception as e:   # noqa: BLE001
-            tk.Label(parent, text=f"Personnalisation indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
+            tk.Label(self._custom_pages["logos"], text=f"Personnalisation indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
                      justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
+        self._custom_pages["logos"].pack(fill="both", expand=True)
+
+    def _show_custom_page(self) -> None:
+        key = self._custom_page.get()
+        if key != "gifs" and getattr(self._game_gifs_win, "_release_store", None):
+            try:
+                self._game_gifs_win._release_store()      # quitte la page : le Pi reprend l'affichage du jeu
+            except Exception:   # noqa: BLE001
+                pass
+        for k, f in self._custom_pages.items():
+            if k != key:
+                f.pack_forget()
+        self._custom_pages[key].pack(fill="both", expand=True)
+        if key == "gifs" and self._game_gifs_win is None:
+            try:
+                import RecalBoxDMD_game_gifs_gui as ggg
+                self._game_gifs_win = ggg.GameGifsWindow(self, parent=self._custom_pages["gifs"])
+            except Exception as e:   # noqa: BLE001
+                tk.Label(self._custom_pages["gifs"], text=f"GIFs du jeu indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
+                         justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
+                self._game_gifs_win = False
+        elif key == "logos" and self._custom_tab is not None:
+            try:
+                self._custom_tab.apply_theme()
+            except Exception:   # noqa: BLE001
+                pass
 
     # ──────────────────────────────────────────────────────────────────────────
     # ONGLET PLAYLIST -- construction de playlists DMD (gifs/) depuis la
@@ -6876,7 +6920,6 @@ class RetroBoxLEDGui:
                 "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »",
                 "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
                 "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte SD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte SD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte SD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte SD du DMD",
-                "21": "Montre, pour chaque jeu d'un système, quels GIFs du dossier /gifs de la carte SD le DMD jouera pendant la partie ou en veille démo (détection par TITRE du jeu, la même règle que le DMD, aucune liste à maintenir). Corrige une détection fausse en renommant le GIF (playlists et cache maître mis à jour), importe un GIF pour un jeu qui n'en a pas, liste les jeux sans GIF. Aperçu animé. Demande le dossier ROMs (gamelist.xml) et la carte SD du DMD.",
                 "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite. Les thèmes proposés par la communauté du Discord (validés par l'équipe) figurent dans la même fenêtre, sous les officiels, avec leur nombre d'entrées et leur auteur. Destination au choix : la carte SD, ou le DMD par Wi-Fi (Raspberry Pi ; ESP32 un thème à la fois, avec vérification) ; le DMD lit 24 thèmes par langue au plus.",
                 "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
                 "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
@@ -6899,7 +6942,6 @@ class RetroBoxLEDGui:
                 "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »",
                 "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
                 "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the SD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the SD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its SD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD SD card",
-                "21": "Shows, for each game of a system, which GIFs from the SD card's /gifs folder the DMD will play during a game or in demo sleep (matching on the game TITLE, the same rule as the DMD, no list to maintain). Fixes a wrong match by renaming the GIF (playlists and master cache are updated), imports a GIF for a game that has none, lists games without a GIF. Animated preview. Needs the ROMs folder (gamelist.xml) and the DMD SD card.",
                 "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away. The themes proposed by the Discord community (validated by the team) are in the same window, under the official ones, with their entry count and author. Destination of your choice: the SD card, or the DMD over Wi-Fi (Raspberry Pi; ESP32 one theme at a time, with verification); the DMD reads 24 themes per language at most.",
                 "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
                 "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
@@ -6922,7 +6964,6 @@ class RetroBoxLEDGui:
                 "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »",
                 "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
                 "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta SD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta SD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta SD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta SD del DMD",
-                "21": "Muestra, para cada juego de un sistema, qué GIFs de la carpeta /gifs de la tarjeta SD reproducirá el DMD durante la partida o en reposo demo (detección por TÍTULO del juego, la misma regla que el DMD, sin listas que mantener). Corrige una detección errónea renombrando el GIF (listas y caché maestra actualizadas), importa un GIF para un juego que no tiene, lista los juegos sin GIF. Vista previa animada. Requiere la carpeta de ROMs (gamelist.xml) y la tarjeta SD del DMD.",
                 "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida. Los temas propuestos por la comunidad de Discord (validados por el equipo) están en la misma ventana, bajo los oficiales, con su número de entradas y su autor. Destino a elegir: la tarjeta SD, o el DMD por Wi-Fi (Raspberry Pi; ESP32 un tema cada vez, con verificación); el DMD lee 24 temas por idioma como máximo.",
                 "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
                 "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
@@ -6972,7 +7013,7 @@ class RetroBoxLEDGui:
             self._target_rbs[_v] = (_rb, _k)
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -7236,7 +7277,7 @@ class RetroBoxLEDGui:
         # du decoupage d'image de fond par theme.
         self._accordion_categories: list[tuple[str, str, list[str]]] = [
             ("github", "accordion_cat_github", ["2", "13", "15", "11", "20"]),
-            ("gamelist", "accordion_cat_gamelist", ["3", "8", "18", "21"]),
+            ("gamelist", "accordion_cat_gamelist", ["3", "8", "18"]),
             ("images", "accordion_cat_images", ["4", "5", "10"]),
             ("caches", "accordion_cat_caches", ["6", "7"]),
             ("scripts", "accordion_cat_scripts", ["9"]),
@@ -7264,7 +7305,6 @@ class RetroBoxLEDGui:
             "18": ui["mode18_short_title"],
             "19": ui["mode19_short_title"],
             "20": ui["mode20_short_title"],
-            "21": ui["mode21_short_title"],
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -8622,6 +8662,8 @@ class RetroBoxLEDGui:
             self.nb_top.tab(self.tab_playlist, text=ui["tab_playlist"])
             if CUSTOM_LOGOS_TAB:
                 self.nb_top.tab(self.tab_custom, text=ui["tab_custom"])
+                for _k, _b in getattr(self, "_custom_page_btns", {}).items():
+                    _b.config(text=ui["custom_page_" + _k])
             self.nb_top.tab(self.tab_advanced, text=ui["tab_advanced"])
             self.nb_top.tab(self.tab_params, text=ui["tab_params"])
             self.nb_top.tab(self.tab_help, text=ui["tab_help"])
@@ -8735,7 +8777,6 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["18"].config(text=ui["mode18_short_title"])
             self._mode_radios_adv["19"].config(text=ui["mode19_short_title"])
             self._mode_radios_adv["20"].config(text=ui["mode20_short_title"])
-            self._mode_radios_adv["21"].config(text=ui["mode21_short_title"])
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -11733,15 +11774,6 @@ class RetroBoxLEDGui:
         # v102 -- Mode 14 « Firmware du DMD (Wi-Fi) » : action autonome, lancee par « Demarrer » -> ouvre la fenetre de mise a jour.
         if mode == "14":
             self._open_dmd_update_window()
-            return
-
-        # v160 -- Mode 21 « GIFs du jeu » : action autonome, lancee par « Demarrer » -> fenetre (detection par titre, apercus, renommage, import ; module RecalBoxDMD_game_gifs_gui).
-        if mode == "21":
-            try:
-                import RecalBoxDMD_game_gifs_gui as ggg
-                self._game_gifs_win = ggg.open_window(self)
-            except Exception as e:
-                messagebox.showerror("GIFs du jeu", f"{type(e).__name__}: {e}", parent=self.root)
             return
 
         # v129 -- Mode 19 « Animations de demarrage (Wi-Fi) » : action autonome, lancee par « Demarrer » -> fenetre d'envoi.
