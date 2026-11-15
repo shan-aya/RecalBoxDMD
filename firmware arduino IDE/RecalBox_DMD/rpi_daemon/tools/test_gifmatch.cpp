@@ -88,7 +88,7 @@ int main() {
   const StrictCase stricts[] = {
       {"Pinball", "PINBALL_Pinball_01", true}, {"Pinball", "PINBALL_Short_Xyz", false}, {"Alien", "ARCADE_Alien_Storm_01", false},
       {"Alien Storm", "ARCADE_Alien_Storm_01", true}, {"Halloween", "HALLOWEEN_Halloween", false}, {"Mario", "NES_Mario_Bros", false},
-      {"Sonic 2", "MD_Sonic2", true}, {"Sonic", "MD_Sonic205", true}, {"The Legend of Zelda", "The_Legend_of_Zelda", true},
+      {"Sonic 2", "MD_Sonic2", true}, {"Sonic", "MD_Sonic205", false}, {"Alien", "SNES_Alien3", false}, {"Alien", "ARCADE_Alien03", true}, {"Sonic", "MD_Sonic2", false}, {"1942", "ARCADE_1942", true}, {"The Legend of Zelda", "The_Legend_of_Zelda", true},
       {"Legend of Zelda", "The_Legend_of_Zelda", true}, {"1942", "ARCADE_1942_01", true}, {"Pang", "Super Pang", false}, {"ab", "ab", false},
       {"Puzzle Bobble", "ARCADE_NEOGEO_PuzzleBobble01", true}, {"Tetris", "SIGN_eLLuiGi07_ARCADE_Tetris", true},
       {"Pang", "ARCADE_Pang_clivefrog", false}, {"Quiz", "QUIZ_Quiz", false},

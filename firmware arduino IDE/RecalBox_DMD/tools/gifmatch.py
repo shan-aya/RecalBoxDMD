@@ -177,11 +177,11 @@ def best_matches_excl(title, gif_paths, exclusions_text=""):
     return best_matches(title, kept)
 
 # --------------------------------------------------------------------------- MODE AUTO STRICT (v424)
-# Sans dossier dedie /gifs_jeux, le DMD ne joue que les correspondances SURES : nom du GIF IDENTIQUE au titre une fois retires les prefixes « XXX_ » (jusqu'a 3) et un numero final
-# de 1 a 3 chiffres. Les GIFs de collection (premier prefixe HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues automatiquement.
+# Sans dossier dedie /gifs_jeux, le DMD ne joue que les correspondances SURES : nom du GIF IDENTIQUE au titre une fois retires les prefixes « XXX_ » (jusqu'a 3) et un numero de serie final
+# de 2 ou 3 chiffres commencant par 0 (01, 02 ; pas « Alien3 » ni « Sonic2 » : ce sont des suites). Les GIFs de collection (premier prefixe HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues automatiquement.
 # Avec le dossier dedie, la regle large (rank / best_matches ci-dessus) s'applique, mais seulement a ce dossier.
 _PREFIX_RE = re.compile(r"^[A-Za-z0-9]{1,10}_")
-_TAIL_NUM_RE = re.compile(r"\s*\d{1,3}$")
+_TAIL_NUM_RE = re.compile(r"\s*0\d{1,2}$")      # numero de SERIE : 2 ou 3 chiffres commencant par 0 (01, 02, 003)
 COLLECTION_PREFIXES = ("halloween", "xmas", "quiz", "logo", "movies", "xxx", "happy")
 
 

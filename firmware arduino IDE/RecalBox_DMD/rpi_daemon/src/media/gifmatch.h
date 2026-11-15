@@ -165,7 +165,7 @@ inline GgExcl ggParseExclusions(const std::string &text, const std::string &titl
 }
 
 // ----------------------------------------------------------------------------- MODE AUTO STRICT (v424 / Pi 3.86)
-// Sans dossier dedie /gifs_jeux : nom du GIF IDENTIQUE au titre apres retrait des prefixes « XXX_ » (jusqu'a 3) et d'un numero final de 1 a 3 chiffres ; les GIFs de collection
+// Sans dossier dedie /gifs_jeux : nom du GIF IDENTIQUE au titre apres retrait des prefixes « XXX_ » (jusqu'a 3) et d'un numero de serie final de 2 ou 3 chiffres commencant par 0 ; les GIFs de collection
 // (premier prefixe HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues automatiquement. Meme regle que gifmatch.py strict_match() et le firmware ggStrict().
 // base = nom de fichier SANS « .gif », tN = titre normalise.
 inline bool ggStrictMatch(const std::string &base, const std::string &tN) {
@@ -190,9 +190,13 @@ inline bool ggStrictMatch(const std::string &base, const std::string &tN) {
     const std::string s = base.substr(pos[k]);
     if (s.empty()) break;
     if (ggNorm(s) == tN) return true;
-    size_t e = s.size(), d = 0;
-    while (e > 0 && d < 3 && s[e - 1] >= '0' && s[e - 1] <= '9') { e--; d++; }
-    if (d > 0 && e > 0 && ggNorm(s.substr(0, e)) == tN) return true;
+    // numero de SERIE final : 2 ou 3 chiffres commencant par 0 (01, 02, 003) ; « Alien3 », « Sonic2 » sont des suites
+    const size_t m = s.size();
+    auto dg = [&](size_t i) { return s[i] >= '0' && s[i] <= '9'; };
+    size_t e = m;
+    if (m >= 4 && dg(m - 1) && dg(m - 2) && dg(m - 3) && s[m - 3] == '0') e = m - 3;
+    else if (m >= 3 && dg(m - 1) && dg(m - 2) && s[m - 2] == '0') e = m - 2;
+    if (e < m && ggNorm(s.substr(0, e)) == tN) return true;
   }
   return false;
 }

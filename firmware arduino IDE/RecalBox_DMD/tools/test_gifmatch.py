@@ -83,7 +83,11 @@ STRICT = [
     ("Halloween", "HALLOWEEN_Halloween.gif", False),      # collection : jamais en automatique
     ("Mario", "NES_Mario_Bros.gif", False),
     ("Sonic 2", "MD_Sonic2.gif", True),
-    ("Sonic", "MD_Sonic205.gif", True),                    # numero final de 1 a 3 chiffres retire
+    ("Sonic", "MD_Sonic205.gif", False),                   # 205 ne commence pas par 0 : ce n'est pas un numero de serie
+    ("Alien", "SNES_Alien3.gif", False),                   # une suite n'est pas le jeu
+    ("Alien", "ARCADE_Alien03.gif", True),                 # numero de serie zero-padde
+    ("Sonic", "MD_Sonic2.gif", False),
+    ("1942", "ARCADE_1942.gif", True),
     ("The Legend of Zelda", "The_Legend_of_Zelda.gif", True),
     ("Legend of Zelda", "The_Legend_of_Zelda.gif", True),
     ("1942", "ARCADE_1942_01.gif", True),
