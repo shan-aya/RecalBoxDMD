@@ -1915,8 +1915,8 @@ const std::vector<Engine::GgEntry> &Engine::ggIndex() {
   ggIndex_.clear();
   // v3.86 : dossier DEDIE /gifs_jeux (hors /gifs : ni playlists ni cache maitre ne le voient). S'il existe, on ne lit que lui ; sinon /gifs.
   // Meme regle STRICTE dans les deux cas (ggStrictMatch : nom identique au titre, hors prefixes XXX_ et numero de serie 01).
-  ggFolder_ = fs_.isDir("/gifs_jeux");
-  if (ggFolder_) {
+  ggFolder_ = false;
+  if (fs_.isDir("/gifs_jeux")) {
     // sous-dossiers par PREMIERE LETTRE du nom (A-Z, « # » : comme les logos) ; les GIFs a plat dans /gifs_jeux sont lus aussi
     for (const std::string &n : fs_.list("/gifs_jeux")) {
       const std::string p = "/gifs_jeux/" + n;
@@ -1933,9 +1933,12 @@ const std::vector<Engine::GgEntry> &Engine::ggIndex() {
       if (!ggGifInfo(n, key, wb)) continue;
       ggIndex_.push_back({p, key, wb});
     }
-    ggIndexMs_ = now;
-    logf("GAMEGIF", "index du dossier /gifs_jeux : %zu fichiers", ggIndex_.size());
-    return ggIndex_;
+    if (!ggIndex_.empty()) {  // v3.88 : un dossier SANS aucun .gif (ou vide) = mode AUTO sur /gifs
+      ggFolder_ = true;
+      ggIndexMs_ = now;
+      logf("GAMEGIF", "index du dossier /gifs_jeux : %zu fichiers", ggIndex_.size());
+      return ggIndex_;
+    }
   }
   for (const std::string &dir : fs_.list("/gifs")) {
     if (toLower(dir) == "_boot" || !fs_.isDir("/gifs/" + dir)) continue;  // /gifs/_boot = animations de demarrage (protegees)
