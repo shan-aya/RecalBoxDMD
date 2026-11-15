@@ -24,7 +24,7 @@ T = {
   boxes=[("CHACUN CHOISIT SA RECALBOX", "Dans la page web de chaque DMD : sa liste d'adresses Recalbox et sa cible. Avec 2 Recalbox et 2 DMD, chacun suit la sienne."),
          ("UNE ADRESSE, PLUSIEURS DMD", "Tout DMD qui s'annonce à une Recalbox est alimenté par elle : marquee, scores, succès, widgets. Un DMD muet depuis 2 min est retiré."),
          ("À FAIRE UNE SEULE FOIS", "Relancez le Mode 9 de la boîte à outils : il installe les scripts Recalbox version 10. Rien d'autre à régler.")],
-  also="ET AUSSI", also_t="Widget Récompenses : un texte trop long fait l'aller-retour  ·  Les horloges n'annoncent plus le nom du thème"),
+  also="ET AUSSI", also_t=["Liquide : un objet flotte dans le bac (canard, Benchy, ballon de plage, Poké Ball, requin)  ·  Récompenses : le texte trop long fait l'aller-retour", "Horloges sans nom de thème  ·  Aide et onglet Diagnostic du toolkit à jour  ·  Téléchargements SD plus fiables"]),
  "en": dict(
   badge1="WHAT'S NEW — SEVERAL DMDs, ONE RECALBOX", badge2=m.FREE["en"], title="2 DMDs · 1 RECALBOX",
   sub="An ESP32 and a Raspberry Pi show the same Recalbox at the same time", foot=m.FOOT["en"],
@@ -32,7 +32,7 @@ T = {
   boxes=[("EACH ONE PICKS ITS RECALBOX", "In each DMD's web page: its Recalbox address list and its target. With 2 Recalbox and 2 DMDs, each follows its own."),
          ("ONE ADDRESS, SEVERAL DMDs", "Every DMD that announces itself to a Recalbox is fed by it: marquee, scores, achievements, widgets. A DMD silent for 2 min is dropped."),
          ("DO IT ONCE", "Re-run the toolkit's Mode 9: it installs the version 10 Recalbox scripts. Nothing else to set up.")],
-  also="ALSO", also_t="Rewards widget: a text that is too long now scrolls back and forth  ·  Clocks no longer announce the theme name"),
+  also="ALSO", also_t=["Liquid: an object floats in the tank (duck, Benchy, beach ball, Poké Ball, shark)  ·  Rewards: a text that is too long now scrolls back and forth", "Clocks without a theme name  ·  Toolkit help and Diagnostic tab up to date  ·  More reliable SD downloads"]),
  "es": dict(
   badge1="NOVEDAD — VARIOS DMD, UNA RECALBOX", badge2=m.FREE["es"], title="2 DMD · 1 RECALBOX",
   sub="Un ESP32 y una Raspberry Pi muestran la misma Recalbox a la vez", foot=m.FOOT["es"],
@@ -40,7 +40,7 @@ T = {
   boxes=[("CADA UNO ELIGE SU RECALBOX", "En la página web de cada DMD: su lista de direcciones Recalbox y su objetivo. Con 2 Recalbox y 2 DMD, cada uno sigue la suya."),
          ("UNA DIRECCIÓN, VARIOS DMD", "Todo DMD que se anuncia a una Recalbox es alimentado por ella: marquesina, marcadores, logros, widgets. Un DMD callado 2 min se retira."),
          ("SE HACE UNA SOLA VEZ", "Vuelve a ejecutar el Modo 9 de la caja de herramientas: instala los scripts Recalbox versión 10. Nada más que ajustar.")],
-  also="Y TAMBIÉN", also_t="Widget Recompensas: un texto demasiado largo ahora va y vuelve  ·  Los relojes ya no anuncian el nombre del tema"),
+  also="Y TAMBIÉN", also_t=["Líquido: un objeto flota en la cubeta (pato, Benchy, balón de playa, Poké Ball, tiburón)  ·  Recompensas: el texto demasiado largo va y vuelve", "Relojes sin nombre de tema  ·  Ayuda y pestaña Diagnóstico de la caja de herramientas al día  ·  Descargas a la SD más fiables"]),
 }
 
 
@@ -109,11 +109,12 @@ def build(lang):
         m.small_box(d, left + i * (bw + gx), by, bw, 150, h1, body, (CYAN, GREEN, AMBER)[i], 21)
     # clin d'oeil widget (bandeau discret)
     wy = by + 150 + 18
-    d.rectangle([left, wy, left + full, wy + 52], fill=(30, 16, 10), outline=PANEL_LN, width=2)
+    d.rectangle([left, wy, left + full, wy + 84], fill=(30, 16, 10), outline=PANEL_LN, width=2)
     cw = int(d.textlength(t["also"], font=F(MONO_B, 16))) + 24
-    d.rectangle([left + 12, wy + 12, left + 12 + cw, wy + 40], fill=AMBER)
-    d.text((left + 12 + cw / 2, wy + 26), t["also"], font=F(MONO_B, 16), fill=(40, 20, 5), anchor="mm")
-    d.text((left + 12 + cw + 20, wy + 26), t["also_t"], font=F(ARIAL_B, 18), fill=CREAM, anchor="lm")
+    d.rectangle([left + 12, wy + 28, left + 12 + cw, wy + 56], fill=AMBER)
+    d.text((left + 12 + cw / 2, wy + 42), t["also"], font=F(MONO_B, 16), fill=(40, 20, 5), anchor="mm")
+    for k, line in enumerate(t["also_t"]):
+        d.text((left + 12 + cw + 20, wy + 24 + k * 36), line, font=F(ARIAL_B, 19), fill=CREAM, anchor="lm")
     m.footer(d, t)
     return bg
 
