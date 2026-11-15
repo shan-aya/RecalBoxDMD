@@ -199,6 +199,7 @@ class Engine {
   bool ggPlaying_ = false, ggEnded_ = false, ggPrevIn_ = false, ggReplay_ = false;
   Mode ggModeBefore_ = Mode::BLACK;
   uint64_t ggDeadlineMs_ = 0, ggIndexMs_ = 0;
+  bool ggFolder_ = false;  // v3.86 : le dossier dedie /gifs_jeux existe -> on ne lit QUE lui (regle large) ; sinon mode auto strict sur /gifs
   std::vector<GgEntry> ggIndex_;
   uint64_t scoreUntilMs_ = 0;
 

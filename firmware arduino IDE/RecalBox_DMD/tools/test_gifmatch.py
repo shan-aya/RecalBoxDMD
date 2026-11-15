@@ -74,8 +74,40 @@ EXCL = [
 ]
 
 
+# mode auto strict (v424) : (titre, nom de GIF, attendu)
+STRICT = [
+    ("Pinball", "PINBALL_Pinball_01.gif", True),
+    ("Pinball", "PINBALL_Short_Xyz.gif", False),
+    ("Alien", "ARCADE_Alien_Storm_01.gif", False),
+    ("Alien Storm", "ARCADE_Alien_Storm_01.gif", True),
+    ("Halloween", "HALLOWEEN_Halloween.gif", False),      # collection : jamais en automatique
+    ("Mario", "NES_Mario_Bros.gif", False),
+    ("Sonic 2", "MD_Sonic2.gif", True),
+    ("Sonic", "MD_Sonic205.gif", False),                   # 205 ne commence pas par 0 : ce n'est pas un numero de serie
+    ("Alien", "SNES_Alien3.gif", False),                   # une suite n'est pas le jeu
+    ("Alien", "ARCADE_Alien03.gif", True),                 # numero de serie zero-padde
+    ("Sonic", "MD_Sonic2.gif", False),
+    ("1942", "ARCADE_1942.gif", True),
+    ("The Legend of Zelda", "The_Legend_of_Zelda.gif", True),
+    ("Legend of Zelda", "The_Legend_of_Zelda.gif", True),
+    ("1942", "ARCADE_1942_01.gif", True),
+    ("Pang", "Super Pang.gif", False),
+    ("ab", "ab.gif", False),
+    ("Puzzle Bobble", "ARCADE_NEOGEO_PuzzleBobble01.gif", True),
+    ("Tetris", "SIGN_eLLuiGi07_ARCADE_Tetris.gif", True),  # 3 prefixes retires
+    ("Pang", "/gifs/Arcade/ARCADE_Pang.GIF", True),
+    ("Pang", "ARCADE_Pang_clivefrog.gif", False),
+    ("Quiz", "QUIZ_Quiz.gif", False),
+]
+
+
 def main():
     bad = 0
+    for title, name, want in STRICT:
+        got = gm.strict_match(gm.norm(title), name)
+        if got != want:
+            bad += 1
+            print(f"STRICT ECHEC {title!r} / {name!r}: {got} != {want}")
     for title, gifs, wr, wp in EXCL:
         r, p = gm.best_matches_excl(title, gifs, EXCL_FILE)
         if r != wr or p != wp:

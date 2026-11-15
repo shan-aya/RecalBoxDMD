@@ -16,6 +16,7 @@ Regle (v422, decision utilisateur : « privilegier des correspondances SURES plu
     ARCADE_AlienStorm01, « Tron » a Robotron, « Darius » a Gdarius ; « Mortal Kombat » correspond toujours a ARCADE_MortalKombat05SubZero (titre >= 4 caracteres, strictement plus court) ;
   - un GIF dont le nom normalise a moins de 3 caracteres est ignore ; seul le meilleur rang trouve est retenu (le DMD tire au hasard parmi eux).
 """
+import re
 import unicodedata
 
 _FOLD = {  # U+00C0..U+00FF (comme la table du firmware)
@@ -174,3 +175,44 @@ def best_matches_excl(title, gif_paths, exclusions_text=""):
         return 0, []
     kept = [p for p in gif_paths if p.replace("\\", "/").rsplit("/", 1)[-1].lower() not in names]
     return best_matches(title, kept)
+
+# --------------------------------------------------------------------------- MODE AUTO STRICT (v424)
+# Sans dossier dedie /gifs_jeux, le DMD ne joue que les correspondances SURES : nom du GIF IDENTIQUE au titre une fois retires les prefixes « XXX_ » (jusqu'a 3) et un numero de serie final
+# de 2 ou 3 chiffres commencant par 0 (01, 02 ; pas « Alien3 » ni « Sonic2 » : ce sont des suites). Les GIFs de collection (premier prefixe HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues automatiquement.
+# Avec le dossier dedie, la regle large (rank / best_matches ci-dessus) s'applique, mais seulement a ce dossier.
+_PREFIX_RE = re.compile(r"^[A-Za-z0-9]{1,10}_")
+_TAIL_NUM_RE = re.compile(r"\s*0\d{1,2}$")      # numero de SERIE : 2 ou 3 chiffres commencant par 0 (01, 02, 003)
+COLLECTION_PREFIXES = ("halloween", "xmas", "quiz", "logo", "movies", "xxx", "happy")
+
+
+def strict_match(title_norm, gif_name):
+    """True si le GIF `gif_name` (nom de fichier ou chemin) est une correspondance SURE du titre normalise `title_norm` (mode auto strict)."""
+    if len(title_norm) < 3:
+        return False
+    base = gif_name.replace("\\", "/").rsplit("/", 1)[-1]
+    if base[-4:].lower() == ".gif":
+        base = base[:-4]
+    cands, cur = [base], base
+    for i in range(3):
+        m = _PREFIX_RE.match(cur)
+        if not m:
+            break
+        if i == 0 and m.group(0)[:-1].lower() in COLLECTION_PREFIXES:
+            return False
+        cur = cur[m.end():]
+        cands.append(cur)
+    for c in cands:
+        if not c:
+            continue
+        if norm(c) == title_norm:
+            return True
+        t = _TAIL_NUM_RE.sub("", c)
+        if t and t != c and norm(t) == title_norm:
+            return True
+    return False
+
+
+def best_matches_strict(title, gif_paths):
+    """Mode auto strict : les GIFs qui correspondent SUREMENT a ce titre (tous de meme rang ; le DMD en tire un au hasard)."""
+    t = norm(title)
+    return [p for p in gif_paths if gif_info(p) is not None and strict_match(t, p)]

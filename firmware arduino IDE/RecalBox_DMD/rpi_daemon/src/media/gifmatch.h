@@ -163,3 +163,40 @@ inline GgExcl ggParseExclusions(const std::string &text, const std::string &titl
   }
   return ex;
 }
+
+// ----------------------------------------------------------------------------- MODE AUTO STRICT (v424 / Pi 3.86)
+// Sans dossier dedie /gifs_jeux : nom du GIF IDENTIQUE au titre apres retrait des prefixes « XXX_ » (jusqu'a 3) et d'un numero de serie final de 2 ou 3 chiffres commencant par 0 ; les GIFs de collection
+// (premier prefixe HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues automatiquement. Meme regle que gifmatch.py strict_match() et le firmware ggStrict().
+// base = nom de fichier SANS « .gif », tN = titre normalise.
+inline bool ggStrictMatch(const std::string &base, const std::string &tN) {
+  if (tN.size() < 3) return false;
+  size_t pos[4];
+  unsigned np = 1;
+  pos[0] = 0;
+  const size_t n = base.size();
+  for (size_t p = 0; np < 4;) {
+    size_t q = p;
+    while (q < n && q - p < 10 && ((base[q] >= '0' && base[q] <= '9') || (base[q] >= 'a' && base[q] <= 'z') || (base[q] >= 'A' && base[q] <= 'Z'))) q++;
+    if (q == p || q >= n || base[q] != '_') break;
+    if (np == 1) {
+      std::string tok = base.substr(p, q - p);
+      for (char &c : tok) if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
+      for (const char *coll : {"halloween", "xmas", "quiz", "logo", "movies", "xxx", "happy"}) if (tok == coll) return false;
+    }
+    p = q + 1;
+    pos[np++] = p;
+  }
+  for (unsigned k = 0; k < np; k++) {
+    const std::string s = base.substr(pos[k]);
+    if (s.empty()) break;
+    if (ggNorm(s) == tN) return true;
+    // numero de SERIE final : 2 ou 3 chiffres commencant par 0 (01, 02, 003) ; « Alien3 », « Sonic2 » sont des suites
+    const size_t m = s.size();
+    auto dg = [&](size_t i) { return s[i] >= '0' && s[i] <= '9'; };
+    size_t e = m;
+    if (m >= 4 && dg(m - 1) && dg(m - 2) && dg(m - 3) && s[m - 3] == '0') e = m - 3;
+    else if (m >= 3 && dg(m - 1) && dg(m - 2) && s[m - 2] == '0') e = m - 2;
+    if (e < m && ggNorm(s.substr(0, e)) == tN) return true;
+  }
+  return false;
+}
