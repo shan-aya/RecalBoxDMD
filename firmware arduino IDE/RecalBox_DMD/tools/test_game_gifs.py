@@ -38,7 +38,8 @@ def test_detect_equivalence():
         for j in range(rnd.randint(3, 40)):
             nm = " ".join(rnd.choice(words) for _ in range(rnd.randint(1, 3))) + rnd.choice(["", "02", " 5"])
             sysc = rnd.choice(["", "MD_", "ARCADE_"])
-            gifs.append({"sd": f"/gifs/{rnd.choice('ABC')}/{sysc}{nm}.gif", "key": gm.gif_key(f"{sysc}{nm}.gif") or ""})
+            info = gm.gif_info(f"{sysc}{nm}.gif")
+            gifs.append({"sd": f"/gifs/{rnd.choice('ABC')}/{sysc}{nm}.gif", "key": info[0] if info else "", "wb": info[1] if info else []})
         got = gg.detect(games, gifs)
         paths = [g["sd"] for g in gifs]
         for i, game in enumerate(games):
@@ -99,7 +100,10 @@ def test_performance():
     syll = ["ka", "to", "mi", "ra", "ne", "so", "lu", "fi", "go", "da", "pe", "xu", "bi", "zo", "ha", "wa"]
     def word(): return "".join(rnd.choice(syll) for _ in range(rnd.randint(2, 4)))
     games = [{"name": " ".join(word() for _ in range(rnd.randint(1, 4))) + rnd.choice(["", " (Europe)"]), "stem": f"s{i}"} for i in range(50000)]
-    gifs = [{"sd": f"/gifs/A/{i}.gif", "key": gm.norm(" ".join(word() for _ in range(rnd.randint(1, 3))))} for i in range(5000)]
+    gifs = []
+    for i in range(5000):
+        k, wb = gm.norm_words(" ".join(word() for _ in range(rnd.randint(1, 3))))
+        gifs.append({"sd": f"/gifs/A/{i}.gif", "key": k, "wb": wb})
     t0 = time.time()
     got = gg.detect(games, gifs)
     dt = time.time() - t0

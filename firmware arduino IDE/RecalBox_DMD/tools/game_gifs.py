@@ -33,7 +33,7 @@ def _tool():
 # --------------------------------------------------------------------------- index des GIFs
 def list_gif_files(sd_root) -> list:
     """GIFs de <SD>/gifs/<dossier>/*.gif (un seul niveau, comme le cache maitre du firmware), hors dossiers proteges :
-    [{"sd": "/gifs/Arcade/x.gif", "file": Path, "folder": "Arcade", "name": "x.gif", "key": cle normalisee}]. Les noms sans cle exploitable (< 3 car.) sont gardes avec key == ""."""
+    [{"sd": "/gifs/Arcade/x.gif", "file": Path, "folder": "Arcade", "name": "x.gif", "key": cle normalisee, "wb": debuts de mots}]. Les noms sans cle exploitable (< 3 car.) sont gardes avec key == ""."""
     base = Path(sd_root) / GIFS_DIR
     out = []
     if not base.is_dir():
@@ -41,14 +41,16 @@ def list_gif_files(sd_root) -> list:
     for d in sorted((p for p in base.iterdir() if p.is_dir() and p.name.lower() not in PROTECTED_DIRS), key=lambda p: p.name.lower()):
         for f in sorted(d.iterdir(), key=lambda p: p.name.lower()):
             if f.is_file() and f.suffix.lower() == ".gif":
-                out.append({"sd": f"/{GIFS_DIR}/{d.name}/{f.name}", "file": f, "folder": d.name, "name": f.name, "key": gm.gif_key(f.name) or ""})
+                info = gm.gif_info(f.name)
+                out.append({"sd": f"/{GIFS_DIR}/{d.name}/{f.name}", "file": f, "folder": d.name, "name": f.name, "key": info[0] if info else "", "wb": info[1] if info else []})
     return out
 
 
 # --------------------------------------------------------------------------- detection
 def detect(games: list, gifs: list) -> dict:
     """Pour chaque jeu ({"name"|"stem"}), le meilleur rang et les GIFs que le DMD jouerait : {indice du jeu: (rang, [gif, ...])} ; les jeux sans GIF sont ABSENTS.
-    Meme resultat que gifmatch.best_matches(titre, tous les chemins), calcule sans le double parcours."""
+    Meme resultat que gifmatch.best_matches(titre, tous les chemins) (regle v422 : rang 1 = MOTS ENTIERS), calcule sans le double parcours.
+    Chaque gif porte "key" et "wb" (debuts de mots, voir gifmatch.norm_words)."""
     by_key = defaultdict(list)
     for g in gifs:
         if g.get("key"):
@@ -58,10 +60,10 @@ def detect(games: list, gifs: list) -> dict:
         tn = gm.norm(game.get("name") or game.get("stem") or "")
         if len(tn) >= 3:
             titles[tn].append(i)
-    best = {}                                  # titre normalise -> (rang, [cles de GIF])
+    best = {}                                  # titre normalise -> (rang, [gifs])
     for tn in titles:
         if tn in by_key:
-            best[tn] = (3, [tn])
+            best[tn] = (3, list(by_key[tn]))
     t_list = sorted(titles)                    # parcours deterministe
     # rang 2 : le nom du GIF est contenu dans le titre (nom >= 4 car., strictement plus court)
     if t_list:
@@ -82,8 +84,8 @@ def detect(games: list, gifs: list) -> dict:
                 p = big.find(gk, p + 1)
         for tn, keys in rank2.items():
             if tn not in best:             # un nom identique (rang 3) l'emporte
-                best[tn] = (2, keys)
-    # rang 1 : le titre est contenu dans le nom du GIF (titre >= 4 car., strictement plus court), seulement si rien de mieux
+                best[tn] = (2, [g for k in keys for g in by_key[k]])
+    # rang 1 : le titre est contenu dans le nom du GIF en MOTS ENTIERS (titre >= 4 car., strictement plus court), seulement si rien de mieux
     gkeys = sorted(by_key)
     if gkeys:
         gbig = "\x00".join(gkeys)
@@ -94,24 +96,27 @@ def detect(games: list, gifs: list) -> dict:
         for tn in t_list:
             if len(tn) < 4 or (tn in best and best[tn][0] >= 2):
                 continue
-            hits, p = [], gbig.find(tn)
+            tl = len(tn)
+            hits, seen = [], set()
+            p = gbig.find(tn)
             while p != -1:
-                k = gkeys[bisect.bisect_right(gstarts, p) - 1]
-                if len(tn) < len(k) and k not in hits:
-                    hits.append(k)
+                gi = bisect.bisect_right(gstarts, p) - 1
+                k, off = gkeys[gi], p - gstarts[gi]
+                if tl < len(k):
+                    for gif in by_key[k]:
+                        wb = gif["wb"]
+                        if wb[off] and (off + tl == len(k) or wb[off + tl]) and id(gif) not in seen:
+                            seen.add(id(gif))
+                            hits.append(gif)
                 p = gbig.find(tn, p + 1)
             if hits:
                 best[tn] = (1, hits)
     out = {}
     for tn, idxs in titles.items():
-        if tn not in best:
-            continue
-        rank, keys = best[tn]
-        found = [g for k in keys for g in by_key[k]]
-        for i in idxs:
-            out[i] = (rank, found)
+        if tn in best:
+            for i in idxs:
+                out[i] = best[tn]
     return out
-
 
 _PREFIX_RE = re.compile(r"^[A-Za-z0-9]{1,8}_")
 _TAIL_NUM_RE = re.compile(r"\s*\d{1,3}$")

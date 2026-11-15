@@ -477,7 +477,8 @@ class GameGifsWindow:
                 ok_btn.configure(state="disabled")
                 return
             ok_btn.configure(state="normal")
-            r = gm.rank(title_n, gm.gif_key(nm) or "")
+            ginfo = gm.gif_info(nm)
+            r = gm.rank(title_n, ginfo[0], ginfo[1]) if ginfo else 0
             info.configure(text=self.t("rename_ok_match", name=game["name"]) if r == 3 else (self.t(f"rank{r}") if r else self.t("rename_weak")), fg=("#1B7F3B" if r == 3 else ("#B26A00" if r else "#C62828")))
 
         row = tk.Frame(dlg, bg=self.bg)

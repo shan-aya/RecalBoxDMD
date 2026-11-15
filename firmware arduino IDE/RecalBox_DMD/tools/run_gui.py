@@ -44,7 +44,8 @@ def _selftest(out_path):
         import pi_logos as pil
         import RecalBoxDMD_custom_logos_gui as clg   # noqa: F401
         import game_gifs, gifmatch, RecalBoxDMD_game_gifs_gui   # noqa: F401  (Mode 21 GIFs du jeu : modules embarques ; regle de correspondance verifiee)
-        assert gifmatch.rank(gifmatch.norm('After Burner'), gifmatch.gif_key('ARCADE_AfterBurner.gif')) == 1
+        _gi = gifmatch.gif_info('ARCADE_AfterBurner.gif')
+        assert gifmatch.rank(gifmatch.norm('After Burner'), _gi[0], _gi[1]) == 1
         raw = cl.rgb_to_raw565(PIL.Image.new("RGB", (128, 32), (255, 0, 0)))
         lines.append("onglet Personnalisation : custom_logos + pi_logos + fenetre importes, fnv32(vide)=%s, raw565=%d octets" % (pil.fnv32(b""), len(raw)))
         ok = ok and pil.fnv32(b"") == "811c9dc5" and len(raw) == 8192
