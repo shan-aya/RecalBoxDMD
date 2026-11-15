@@ -488,27 +488,178 @@ def _rename_in_exclusions(sd_root, old_name: str, new_name: str) -> int:
     return n
 
 
-def apply_cleanup(sd_root, rows: list) -> dict:
-    """Applique les lignes choisies du plan (rename_gif : playlists, cache maitre et exclusions mis a jour) et ecrit le journal « ancien -> nouveau » dans
-    <SD>/custom/game_gifs_cleanup_<date>.log (jamais dans /playlists : les .txt de ce dossier sont des playlists). Retourne {"done", "failed": [(row, raison)], "log"}."""
+JOURNAL_GLOB = "game_gifs_cleanup_*.json"
+
+
+def _journal_dir(sd_root) -> Path:
+    return Path(sd_root) / "custom"      # jamais /playlists : les .txt de ce dossier sont des playlists
+
+
+def cleanup_size(sd_root, rows: list) -> int:
+    """Octets a copier si les lignes cochees sont COPIEES dans un dossier (mode « copie »)."""
+    total = 0
+    for r in rows:
+        if r.get("new"):
+            try:
+                total += (Path(sd_root) / r["sd"].lstrip("/")).stat().st_size
+            except OSError:
+                pass
+    return total
+
+
+def _remove_lines(path: Path, wanted: set) -> int:
+    """Retire d'un fichier texte les lignes (chemins /gifs/...) de `wanted` ; retourne le nombre de lignes retirees."""
+    try:
+        raw = path.read_bytes().decode("utf-8", errors="replace")
+    except OSError:
+        return 0
+    keep, n = [], 0
+    for ln in raw.splitlines(keepends=True):
+        if ln.rstrip("\r\n").strip() in wanted:
+            n += 1
+        else:
+            keep.append(ln)
+    if n:
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_bytes("".join(keep).encode("utf-8"))
+        os.replace(tmp, path)
+    return n
+
+
+def apply_cleanup(sd_root, rows: list, mode: str = "rename", folder: str = "", titles: dict = None) -> dict:
+    """Applique les lignes choisies du plan et ecrit un JOURNAL (custom/game_gifs_cleanup_<date>.json) qui permet de revenir en arriere (undo_cleanup).
+      mode « rename » : renomme les GIFs d'origine (rename_gif : playlists, cache maitre et exclusions suivent) ;
+      mode « copy »   : COPIE chaque GIF sous son nouveau nom dans /gifs/<folder> (cree si besoin, ajoute au cache maitre) et exclut l'ORIGINAL de la lecture en partie
+                        (« *;ancien nom » dans les exclusions : il reste dans /gifs et dans les playlists). Pour qui a la place sur la SD.
+    Retourne {"done", "failed": [(row, raison)], "log": chemin du journal}."""
     import datetime
-    done, failed, lines = 0, [], []
+    import json
+    sd_root = Path(sd_root)
+    ops, failed = [], []
+    created = False
+    names = []
+    if mode == "copy":
+        if not folder or folder.lower() in PROTECTED_DIRS or _BAD_NAME.search(folder) or any(ord(c) > 126 for c in folder):
+            return {"done": 0, "failed": [({"name": ""}, "dossier de destination invalide")], "log": ""}
+        dest = sd_root / GIFS_DIR / folder
+        created = not dest.is_dir()
+        dest.mkdir(parents=True, exist_ok=True)
+        taken = {p.name.lower() for p in dest.iterdir()}
     for r in rows:
         if not r.get("new"):
             continue
-        res = rename_gif(sd_root, r["sd"], r["new"], title=r["title"])
-        if res["ok"]:
-            done += 1
-            lines.append(f'{r["sd"]} -> {res["new_sd"]}  ({r["title"]})')
-        else:
-            failed.append((r, res["error"]))
+        if mode == "rename":
+            res = rename_gif(sd_root, r["sd"], r["new"], title=r["title"])
+            if res["ok"]:
+                ops.append({"op": "rename", "old_sd": r["sd"], "new_sd": res["new_sd"], "title": r["title"]})
+            else:
+                failed.append((r, res["error"]))
+            continue
+        src = sd_root / r["sd"].lstrip("/")
+        new = r["new"]
+        if new.lower() in taken:      # meme nom propose depuis deux dossiers : on en cherche un autre, sans faux positif
+            new = suggest_name(r["title"], titles, "", r.get("system", ""), None, taken) or ""
+        if not new or not src.is_file():
+            failed.append((r, "nom deja pris dans le dossier de destination" if src.is_file() else "fichier introuvable"))
+            continue
+        tmp = dest / (new + ".tmp")
+        try:
+            shutil.copyfile(src, tmp)
+            os.replace(tmp, dest / new)
+        except OSError as e:
+            failed.append((r, str(e)))
+            continue
+        taken.add(new.lower())
+        names.append(new)
+        excl_added = False
+        try:
+            excl_added = add_exclusion(sd_root, "*", r["name"])
+        except (ValueError, OSError):
+            pass
+        ops.append({"op": "copy", "src_sd": r["sd"], "new_sd": f"/{GIFS_DIR}/{folder}/{new}", "title": r["title"], "excl_name": r["name"], "excl_added": bool(excl_added)})
+    if mode == "copy" and names:
+        try:
+            t = _tool()
+            t.append_to_master_gifs_cache(sd_root, folder, names)
+            t.update_playlists_referencing_folder(sd_root, folder, names)
+        except Exception as e:   # noqa: BLE001 -- fichiers copies : le cache se reconstruira (Regenerer le cache playlist)
+            failed.append(({"name": "cache"}, f"copie faite, cache non mis a jour : {e}"))
     log = ""
-    if lines:
-        d = Path(sd_root) / "custom"
+    if ops:
+        d = _journal_dir(sd_root)
         d.mkdir(parents=True, exist_ok=True)
-        log = str(d / f"game_gifs_cleanup_{datetime.datetime.now():%Y%m%d_%H%M%S}.log")
-        Path(log).write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return {"done": done, "failed": failed, "log": log}
+        stamp = datetime.datetime.now()
+        log = str(d / f"game_gifs_cleanup_{stamp:%Y%m%d_%H%M%S}.json")
+        Path(log).write_text(json.dumps({"version": 1, "date": stamp.isoformat(timespec="seconds"), "mode": mode, "folder": folder, "folder_created": created,
+                                         "undone": None, "ops": ops}, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"done": len(ops), "failed": failed, "log": log}
+
+
+def list_journals(sd_root) -> list:
+    """Journaux de nettoyage de la SD, du plus recent au plus ancien : [{"path", "date", "mode", "folder", "n", "undone"}]."""
+    import json
+    out = []
+    d = _journal_dir(sd_root)
+    for p in sorted(d.glob(JOURNAL_GLOB), reverse=True) if d.is_dir() else []:
+        try:
+            j = json.loads(p.read_text(encoding="utf-8"))
+            out.append({"path": str(p), "date": j.get("date", ""), "mode": j.get("mode", ""), "folder": j.get("folder", ""), "n": len(j.get("ops", [])), "undone": j.get("undone")})
+        except (OSError, ValueError):
+            continue
+    return out
+
+
+def undo_cleanup(sd_root, journal_path) -> dict:
+    """Annule un nettoyage d'apres son journal, dans l'ordre inverse. « rename » : le GIF reprend son ancien nom (playlists, cache maitre et exclusions suivent) ;
+    « copy » : les copies sont supprimees (et retirees du cache maitre / des playlists), les exclusions d'originaux ajoutees par le nettoyage sont retirees, le dossier est
+    supprime s'il a ete cree par le nettoyage et qu'il est vide. Ce qui ne peut pas etre annule (fichier deja modifie) est signale. Retourne {"ok", "restored", "skipped": [raison]}."""
+    import datetime
+    import json
+    sd_root, jp = Path(sd_root), Path(journal_path)
+    j = json.loads(jp.read_text(encoding="utf-8"))
+    if j.get("undone"):
+        return {"ok": False, "restored": 0, "skipped": ["ce nettoyage est deja annule"]}
+    restored, skipped, gone = 0, [], set()
+    for op in reversed(j.get("ops", [])):
+        if op["op"] == "rename":
+            old_name = op["old_sd"].rsplit("/", 1)[-1]
+            res = rename_gif(sd_root, op["new_sd"], old_name)
+            if res["ok"]:
+                restored += 1
+            else:
+                skipped.append(f'{op["new_sd"]} : {res["error"]}')
+        else:
+            f = sd_root / op["new_sd"].lstrip("/")
+            try:
+                if f.is_file():
+                    f.unlink()
+                gone.add(op["new_sd"])
+                restored += 1
+            except OSError as e:
+                skipped.append(f'{op["new_sd"]} : {e}')
+            if op.get("excl_added"):
+                try:
+                    remove_exclusion(sd_root, "*", op["excl_name"])
+                except OSError:
+                    pass
+    if gone:
+        pdir = sd_root / PLAYLIST_DIR
+        if pdir.is_dir():
+            for p in pdir.glob("*.txt"):
+                if p.name != gm.EXCLUDE_FILE:
+                    _remove_lines(p, gone)
+            if (pdir / MASTER_NAME).is_file():
+                _remove_lines(pdir / MASTER_NAME, gone)
+    if j.get("mode") == "copy" and j.get("folder_created") and j.get("folder"):
+        d = sd_root / GIFS_DIR / j["folder"]
+        try:
+            if d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
+        except OSError:
+            pass
+    j["undone"] = datetime.datetime.now().isoformat(timespec="seconds")
+    jp.write_text(json.dumps(j, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"ok": True, "restored": restored, "skipped": skipped}
 
 
 def cleanup_plan(gifs: list, titles: dict, excl_text: str = "") -> list:

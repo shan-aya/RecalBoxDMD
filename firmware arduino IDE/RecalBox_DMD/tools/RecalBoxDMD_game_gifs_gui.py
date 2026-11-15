@@ -4,6 +4,7 @@ corriger une detection fausse en RENOMMANT le GIF, importer un GIF pour un jeu q
 
 Aucune liste a maintenir : le nom du fichier GIF est la seule donnee. Bibliotheque de 500 000 roms : un systeme a la fois, detection en arriere-plan.
 """
+import shutil
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -35,7 +36,13 @@ T = {
         "cleanup_stats": "{n} GIF(s) à revoir, {ok} avec un nom proposé, {sel} coché(s).", "cleanup_none": "Rien à nettoyer : aucun GIF lié à un jeu n'a de nom approximatif ou ambigu.",
         "cleanup_confirm": "Renommer {n} GIF(s) ?\nLes playlists, le cache maître et les exclusions qui les citent seront mis à jour (un journal est écrit dans custom/).",
         "cleanup_done": "{n} GIF(s) renommé(s). Journal : {log}", "cleanup_failed": "{n} échec(s), par ex. {first}",
-        "cleanup_all": "Tout cocher", "cleanup_nothing": "Tout décocher", "cleanup_apply": "Renommer la sélection",
+        "cleanup_all": "Tout cocher", "cleanup_nothing": "Tout décocher", "cleanup_apply": "Appliquer la sélection",
+        "cleanup_m_rename": "Renommer les GIFs d'origine", "cleanup_m_copy": "Copier sous le nouveau nom dans le dossier :", "cleanup_m_copy_short": "copie", "cleanup_m_rename_short": "renommage",
+        "cleanup_space": "Espace nécessaire : {need} Mo — libre sur la carte : {free} Mo. Les originaux sont conservés mais exclus de la lecture en partie (fichier d'exclusions).",
+        "cleanup_badfolder": "nom de dossier invalide (ASCII, sans \\ / : * ? \" < > |, pas _boot)",
+        "cleanup_confirm_copy": "Copier {n} GIF(s) sous leur nouveau nom dans /gifs/{folder} ?\nLes originaux ne sont pas modifiés ; ils sont exclus de la lecture en partie (« *;nom » dans les exclusions). Un journal permet d'annuler.",
+        "undo_btn": "Annuler un nettoyage…", "undo_title": "Annuler un nettoyage", "undo_intro": "Nettoyages enregistrés sur cette carte (journaux custom/game_gifs_cleanup_*.json). L'annulation remet les anciens noms (ou supprime les copies) et met à jour playlists, cache maître et exclusions.",
+        "undo_row": "{date} — {mode} — {n} GIF(s) — dossier : {folder}", "undo_none": "Aucun nettoyage à annuler sur cette carte.", "undo_confirm": "Annuler ce nettoyage ({n} GIF(s)) ?", "undo_done": "{n} GIF(s) restauré(s).", "undo_apply": "Annuler ce nettoyage",
         "suggest_none": "Aucun nom sûr trouvé : le titre de ce jeu contient le titre d'un autre jeu, tout nom qui lui correspond correspondra aussi à l'autre. Saisissez un nom à la main.",
         "coll_excluded": "Ce nom de GIF est EXCLU pour ce jeu (fichier d'exclusions) : il ne serait pas joué.",
         "coll_warn": "Attention, ce nom correspond aussi à {n} autre(s) jeu(x) (faux positifs) :\n{list}", "coll_more": "\n  … et {n} autre(s)",
@@ -64,7 +71,13 @@ T = {
         "cleanup_stats": "{n} GIF(s) to review, {ok} with a proposed name, {sel} ticked.", "cleanup_none": "Nothing to clean: no GIF linked to a game has an approximate or ambiguous name.",
         "cleanup_confirm": "Rename {n} GIF(s)?\nPlaylists, the master cache and exclusions that mention them will be updated (a log is written in custom/).",
         "cleanup_done": "{n} GIF(s) renamed. Log: {log}", "cleanup_failed": "{n} failure(s), e.g. {first}",
-        "cleanup_all": "Tick all", "cleanup_nothing": "Untick all", "cleanup_apply": "Rename selection",
+        "cleanup_all": "Tick all", "cleanup_nothing": "Untick all", "cleanup_apply": "Apply selection",
+        "cleanup_m_rename": "Rename the original GIFs", "cleanup_m_copy": "Copy under the new name into folder:", "cleanup_m_copy_short": "copy", "cleanup_m_rename_short": "rename",
+        "cleanup_space": "Space needed: {need} MB — free on the card: {free} MB. Originals are kept but excluded from in-game playback (exclusions file).",
+        "cleanup_badfolder": "invalid folder name (ASCII, no \\ / : * ? \" < > |, not _boot)",
+        "cleanup_confirm_copy": "Copy {n} GIF(s) under their new name into /gifs/{folder}?\nOriginals are not modified; they are excluded from in-game playback (“*;name” in exclusions). A log lets you undo.",
+        "undo_btn": "Undo a cleanup…", "undo_title": "Undo a cleanup", "undo_intro": "Cleanups recorded on this card (logs custom/game_gifs_cleanup_*.json). Undoing restores the old names (or deletes the copies) and updates playlists, master cache and exclusions.",
+        "undo_row": "{date} — {mode} — {n} GIF(s) — folder: {folder}", "undo_none": "No cleanup to undo on this card.", "undo_confirm": "Undo this cleanup ({n} GIF(s))?", "undo_done": "{n} GIF(s) restored.", "undo_apply": "Undo this cleanup",
         "suggest_none": "No safe name found: this game's title contains another game's title, so any name matching it will match the other one too. Type a name by hand.",
         "coll_excluded": "This GIF name is EXCLUDED for this game (exclusions file): it would not be played.",
         "coll_warn": "Warning, this name also matches {n} other game(s) (false positives):\n{list}", "coll_more": "\n  … and {n} more",
@@ -93,7 +106,13 @@ T = {
         "cleanup_stats": "{n} GIF por revisar, {ok} con nombre propuesto, {sel} marcado(s).", "cleanup_none": "Nada que limpiar: ningún GIF vinculado a un juego tiene nombre aproximado o ambiguo.",
         "cleanup_confirm": "¿Renombrar {n} GIF?\nSe actualizarán listas, caché maestra y exclusiones que los citan (se escribe un registro en custom/).",
         "cleanup_done": "{n} GIF renombrado(s). Registro: {log}", "cleanup_failed": "{n} fallo(s), p. ej. {first}",
-        "cleanup_all": "Marcar todo", "cleanup_nothing": "Desmarcar todo", "cleanup_apply": "Renombrar la selección",
+        "cleanup_all": "Marcar todo", "cleanup_nothing": "Desmarcar todo", "cleanup_apply": "Aplicar la selección",
+        "cleanup_m_rename": "Renombrar los GIF originales", "cleanup_m_copy": "Copiar con el nombre nuevo en la carpeta:", "cleanup_m_copy_short": "copia", "cleanup_m_rename_short": "renombrado",
+        "cleanup_space": "Espacio necesario: {need} MB — libre en la tarjeta: {free} MB. Los originales se conservan pero se excluyen de la reproducción en partida (archivo de exclusiones).",
+        "cleanup_badfolder": "nombre de carpeta no válido (ASCII, sin \\ / : * ? \" < > |, no _boot)",
+        "cleanup_confirm_copy": "¿Copiar {n} GIF con su nombre nuevo en /gifs/{folder}?\nLos originales no se modifican; se excluyen de la reproducción en partida («*;nombre» en exclusiones). Un registro permite deshacer.",
+        "undo_btn": "Deshacer una limpieza…", "undo_title": "Deshacer una limpieza", "undo_intro": "Limpiezas registradas en esta tarjeta (registros custom/game_gifs_cleanup_*.json). Deshacer restaura los nombres antiguos (o borra las copias) y actualiza listas, caché maestra y exclusiones.",
+        "undo_row": "{date} — {mode} — {n} GIF — carpeta: {folder}", "undo_none": "No hay limpiezas que deshacer en esta tarjeta.", "undo_confirm": "¿Deshacer esta limpieza ({n} GIF)?", "undo_done": "{n} GIF restaurado(s).", "undo_apply": "Deshacer esta limpieza",
         "suggest_none": "No hay un nombre seguro: el título de este juego contiene el de otro juego, cualquier nombre que le corresponda coincidirá también con el otro. Escriba un nombre a mano.",
         "coll_excluded": "Este nombre de GIF está EXCLUIDO para este juego (archivo de exclusiones): no se reproduciría.",
         "coll_warn": "Atención, este nombre también coincide con {n} juego(s) más (falsos positivos):\n{list}", "coll_more": "\n  … y {n} más",
@@ -272,7 +291,8 @@ class GameGifsWindow:
         self.excl_all_btn = self._btn(btns2, "excl_btn_all", self._exclude_all)
         self.excl_all_btn.pack(side="left", padx=(0, 8))
         self._btn(btns2, "excl_btn_list", self._open_exclusions).pack(side="left", padx=(0, 8))
-        self._btn(btns2, "cleanup_btn", self._cleanup).pack(side="left")
+        self._btn(btns2, "cleanup_btn", self._cleanup).pack(side="left", padx=(0, 8))
+        self._btn(btns2, "undo_btn", self._undo_cleanup).pack(side="left")
         self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=620)
         self.msg.pack(fill="x")
         self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
@@ -583,6 +603,16 @@ class GameGifsWindow:
         tv.pack(side="top", fill="both", expand=True, padx=(12, 0), pady=4)
         status = tk.Label(dlg, text=self.t("cleanup_wait"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=940)
         status.pack(fill="x", padx=12)
+        modef = tk.Frame(dlg, bg=self.bg)
+        modef.pack(fill="x", padx=12, pady=(4, 0))
+        mode_var = tk.StringVar(value="rename")
+        fold_var = tk.StringVar(value="Noms_nettoyes")
+        space_lbl = tk.Label(dlg, text="", bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=940)
+        for val, key in (("rename", "cleanup_m_rename"), ("copy", "cleanup_m_copy")):
+            tk.Radiobutton(modef, text=self.t(key), variable=mode_var, value=val, bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg, anchor="w",
+                           command=lambda: paint()).pack(side="left", padx=(0, 12))
+        tk.Entry(modef, textvariable=fold_var, width=24).pack(side="left")
+        space_lbl.pack(fill="x", padx=12)
         row = tk.Frame(dlg, bg=self.bg)
         row.pack(fill="x", padx=12, pady=8)
         plan, checked = [], {}
@@ -596,6 +626,18 @@ class GameGifsWindow:
             n = sum(1 for v in checked.values() if v)
             status.configure(text=self.t("cleanup_stats", n=len(plan), ok=sum(1 for r in plan if r["new"]), sel=n) if plan else self.t("cleanup_none"))
             apply_btn.configure(state="normal" if n else "disabled")
+            if mode_var.get() == "copy" and n:
+                need = gg.cleanup_size(self.sd_root, [plan[i] for i, v in checked.items() if v])
+                try:
+                    free = shutil.disk_usage(self.sd_root).free
+                except OSError:
+                    free = None
+                ok = free is None or need * 1.1 < free
+                space_lbl.configure(text=self.t("cleanup_space", need=f"{need / 1048576:.1f}", free=("?" if free is None else f"{free / 1048576:.0f}")), fg=(self.fg if ok else "#C62828"))
+                if not ok:
+                    apply_btn.configure(state="disabled")
+            else:
+                space_lbl.configure(text="")
 
         def toggle(ev):
             iid = tv.identify_row(ev.y)
@@ -610,9 +652,14 @@ class GameGifsWindow:
 
         def apply():
             rows = [plan[i] for i, v in checked.items() if v]
-            if not rows or not messagebox.askyesno(self.t("cleanup_title"), self.t("cleanup_confirm", n=len(rows)), icon="warning", default="no", parent=dlg):
+            mode, fold = mode_var.get(), fold_var.get().strip()
+            if mode == "copy" and (not fold or fold.lower() in gg.PROTECTED_DIRS or any(ord(c) > 126 for c in fold) or gg._BAD_NAME.search(fold)):
+                messagebox.showerror(self.t("cleanup_title"), self.t("err", why=self.t("cleanup_badfolder")), parent=dlg)
                 return
-            res = gg.apply_cleanup(self.sd_root, rows)
+            ask = self.t("cleanup_confirm_copy", n=len(rows), folder=fold) if mode == "copy" else self.t("cleanup_confirm", n=len(rows))
+            if not rows or not messagebox.askyesno(self.t("cleanup_title"), ask, icon="warning", default="no", parent=dlg):
+                return
+            res = gg.apply_cleanup(self.sd_root, rows, mode, fold, self._get_titles())
             dlg.destroy()
             msg = self.t("cleanup_done", n=res["done"], log=res["log"] or "—")
             if res["failed"]:
@@ -643,6 +690,40 @@ class GameGifsWindow:
 
         self._get_titles()          # indexe les titres avant le thread (acces a self.snap)
         self._bg(work, done)
+        dlg.grab_set()
+
+    def _undo_cleanup(self):
+        """Liste les nettoyages enregistres (journaux custom/game_gifs_cleanup_*.json) et annule celui qui est choisi."""
+        if not self.sd_root:
+            messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
+            return
+        jr = [j for j in gg.list_journals(self.sd_root) if not j["undone"]]
+        if not jr:
+            messagebox.showinfo(self.t("title"), self.t("undo_none"), parent=self.win)
+            return
+        dlg = tk.Toplevel(self.win)
+        dlg.configure(bg=self.bg)
+        dlg.title(self.t("undo_title"))
+        dlg.transient(self.win)
+        tk.Label(dlg, text=self.t("undo_intro"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=620).pack(fill="x", padx=12, pady=(10, 4))
+        lb = tk.Listbox(dlg, width=80, height=min(12, len(jr)), exportselection=False)
+        for j in jr:
+            lb.insert("end", self.t("undo_row", date=j["date"].replace("T", " "), mode=self.t("cleanup_m_copy_short") if j["mode"] == "copy" else self.t("cleanup_m_rename_short"), n=j["n"], folder=j["folder"] or "—"))
+        lb.pack(fill="both", expand=True, padx=12, pady=4)
+        lb.selection_set(0)
+        row = tk.Frame(dlg, bg=self.bg)
+        row.pack(fill="x", padx=12, pady=8)
+
+        def go():
+            sel = lb.curselection()
+            if not sel or not messagebox.askyesno(self.t("undo_title"), self.t("undo_confirm", n=jr[sel[0]]["n"]), icon="warning", default="no", parent=dlg):
+                return
+            res = gg.undo_cleanup(self.sd_root, jr[sel[0]]["path"])
+            dlg.destroy()
+            self._after_change(self.t("undo_done", n=res["restored"]) + (("\n" + self.t("cleanup_failed", n=len(res["skipped"]), first=res["skipped"][0])) if res["skipped"] else ""))
+
+        self._btn(row, "undo_apply", go).pack(side="right")
+        self._btn(row, "close", dlg.destroy).pack(side="right", padx=6)
         dlg.grab_set()
 
     # ------------------------------------------------------------------ controle des faux positifs (autres jeux)
