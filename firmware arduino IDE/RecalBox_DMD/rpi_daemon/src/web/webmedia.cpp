@@ -739,6 +739,127 @@ void WebConfig::registerMediaRoutes() {
     logf("GAMEGIF", "/game-gifs-exclude enregistre : %zu octets", body.size());
     return json("{\"ok\":1,\"bytes\":" + std::to_string(body.size()) + "}");
   });
+  // v3.87 -- MODE 21 (GIFs du jeu) EN WI-FI : petite API de FICHIERS, limitee aux GIFs, pour que le toolkit gere /gifs_jeux sans retirer la carte. Lecture dans /gifs (hors _boot) et /gifs_jeux ;
+  // ECRITURE seulement dans /gifs_jeux (jamais dans /gifs : les originaux ne sont pas touches) + /custom/game_gifs_state.json (memoire des nouveautes du toolkit). Chemins ASCII, sans « .. ».
+  //   GET  /gg-ls?path=/gifs/Arcade   -> {"exists":true,"items":[["nom",0|1 (dossier),taille],...]}     GET /gg-get?path=...  -> octets du fichier (32 Mo au plus)
+  //   POST /gg-put?path=/gifs_jeux/A/x.gif (corps = octets)    POST /gg-cp?src=/gifs/A/x.gif&dst=/gifs_jeux/A/y.gif    POST /gg-mv?src=...&dst=...    POST /gg-rm?path=...    GET /gg-info -> {"free":octets}
+  // Chaque modification invalide l'index des GIFs du jeu (prise en compte a la demande suivante).
+  auto ggPathOk = [](const std::string &p, bool write) -> bool {
+    if (p.empty() || p.size() > 220 || p[0] != '/') return false;
+    for (unsigned char c : p)
+      if (c < 0x20 || c >= 0x7f || c == '\\') return false;
+    if (p.find("..") != std::string::npos || p.find("//") != std::string::npos) return false;
+    if (p == "/custom/game_gifs_state.json") return true;
+    const bool inJeux = p == "/gifs_jeux" || p.compare(0, 11, "/gifs_jeux/") == 0;
+    if (write) return inJeux;
+    const std::string lp = toLower(p);
+    if (lp == "/gifs/_boot" || lp.compare(0, 12, "/gifs/_boot/") == 0) return false;  // animations de demarrage : protegees
+    return inJeux || p == "/gifs" || p.compare(0, 6, "/gifs/") == 0;
+  };
+  auto ggNameOk = [](const std::string &p) {  // fichier ecrit dans /gifs_jeux : un .gif, l'index ou la memoire du toolkit
+    const std::string b = baseName(p);
+    return endsWithNoCase(b, ".gif") || b == "_index.dat" || b == "game_gifs_state.json";
+  };
+  auto ggDrop = [this] { eng_.runOnMain([this] { eng_.ggInvalidateIndex(); }); };
+  auto ggPrune = [real](const std::string &sdFile) {  // supprime le sous-dossier de lettre devenu vide (jamais /gifs_jeux lui-meme)
+    const size_t sl = sdFile.find_last_of('/');
+    const std::string dir = sdFile.substr(0, sl);
+    if (dir.size() > 11 && dir.compare(0, 11, "/gifs_jeux/") == 0) {
+      std::error_code ec;
+      if (fs::is_directory(real(dir), ec) && fs::is_empty(real(dir), ec)) fs::remove(real(dir), ec);
+    }
+  };
+  web_.get("/gg-ls", [this, real, ggPathOk](const WebRequest &r) {
+    const std::string p = r.arg("path");
+    if (!ggPathOk(p, false)) return text(400, "ERR: chemin refuse");
+    if (!fs_.isDir(p)) return json("{\"exists\":false,\"items\":[]}");
+    std::string out = "{\"exists\":true,\"items\":[";
+    bool first = true;
+    for (const std::string &n : fs_.list(p)) {
+      if (n.empty() || n[0] == '.' || (p == "/gifs" && bootDirProtected(n))) continue;
+      const std::string q = p + "/" + n;
+      const bool d = fs_.isDir(q);
+      std::error_code ec;
+      const uintmax_t sz = d ? 0 : fs::file_size(real(q), ec);
+      out += std::string(first ? "" : ",") + "[\"" + jsonEsc(n) + "\"," + (d ? "1" : "0") + "," + std::to_string(ec ? 0 : (unsigned long long)sz) + "]";
+      first = false;
+    }
+    return json(out + "]}");
+  });
+  web_.get("/gg-get", [this, ggPathOk](const WebRequest &r) {
+    const std::string p = r.arg("path");
+    if (!ggPathOk(p, false) || fs_.isDir(p)) return text(400, "ERR: chemin refuse");
+    std::vector<uint8_t> data;
+    if (!fs_.readAll(p, data, 32u * 1024u * 1024u)) return text(404, "ERR: fichier absent");
+    WebReply rep;
+    rep.contentType = "application/octet-stream";
+    rep.body.assign(reinterpret_cast<const char *>(data.data()), data.size());
+    return rep;
+  });
+  web_.get("/gg-info", [this](const WebRequest &) {
+    std::error_code ec;
+    const auto sp = fs::space(fs_.root(), ec);
+    return json("{\"free\":" + std::to_string(ec ? 0ULL : (unsigned long long)sp.available) + "}");
+  });
+  web_.post("/gg-put", [this, real, ensureDir, ggPathOk, ggNameOk, ggDrop](const WebRequest &r) {
+    if (gen_->active) return text(409, "ERR: generation de playlist en cours");
+    const std::string p = r.arg("path");
+    if (!ggPathOk(p, true) || !ggNameOk(p)) return text(400, "ERR: chemin refuse");
+    if (r.body.size() > 32u * 1024u * 1024u) return text(413, "ERR: fichier trop gros");
+    ensureDir(p.substr(0, p.find_last_of('/')));
+    const std::string path = real(p), tmp = path + ".tmp";
+    {
+      std::ofstream o(tmp, std::ios::binary | std::ios::trunc);
+      if (!o) return text(500, "ERR: ecriture impossible");
+      o.write(r.body.data(), (std::streamsize)r.body.size());
+    }
+    std::error_code ec;
+    fs::rename(tmp, path, ec);
+    if (ec) return text(500, "ERR: renommage impossible");
+    ggDrop();
+    return json("{\"ok\":1,\"bytes\":" + std::to_string(r.body.size()) + "}");
+  });
+  web_.post("/gg-cp", [this, real, ensureDir, ggPathOk, ggNameOk, ggDrop](const WebRequest &r) {
+    if (gen_->active) return text(409, "ERR: generation de playlist en cours");
+    const std::string s = r.arg("src"), d = r.arg("dst");
+    if (!ggPathOk(s, false) || !ggPathOk(d, true) || !ggNameOk(d) || fs_.isDir(s)) return text(400, "ERR: chemin refuse");
+    if (!fs_.exists(s)) return text(404, "ERR: source absente");
+    if (fs_.exists(d)) return text(409, "ERR: la destination existe deja");
+    ensureDir(d.substr(0, d.find_last_of('/')));
+    const std::string dst = real(d), tmp = dst + ".tmp";
+    std::error_code ec;
+    fs::copy_file(real(s), tmp, fs::copy_options::overwrite_existing, ec);
+    if (!ec) fs::rename(tmp, dst, ec);
+    if (ec) { std::error_code e2; fs::remove(tmp, e2); return text(500, "ERR: copie impossible"); }
+    ggDrop();
+    return json("{\"ok\":1}");
+  });
+  web_.post("/gg-mv", [this, real, ensureDir, ggPathOk, ggNameOk, ggDrop, ggPrune](const WebRequest &r) {
+    if (gen_->active) return text(409, "ERR: generation de playlist en cours");
+    const std::string s = r.arg("src"), d = r.arg("dst");
+    if (!ggPathOk(s, true) || !ggPathOk(d, true) || !ggNameOk(d) || !ggNameOk(s) || fs_.isDir(s)) return text(400, "ERR: chemin refuse");
+    if (!fs_.exists(s)) return text(404, "ERR: source absente");
+    if (fs_.exists(d) && toLower(s) != toLower(d)) return text(409, "ERR: la destination existe deja");  // meme nom a la casse pres (FAT) : autorise
+    ensureDir(d.substr(0, d.find_last_of('/')));
+    std::error_code ec;
+    fs::rename(real(s), real(d), ec);
+    if (ec) return text(500, "ERR: renommage impossible");
+    if (toLower(s.substr(0, s.find_last_of('/'))) != toLower(d.substr(0, d.find_last_of('/')))) ggPrune(s);
+    ggDrop();
+    return json("{\"ok\":1}");
+  });
+  web_.post("/gg-rm", [this, real, ggPathOk, ggNameOk, ggDrop, ggPrune](const WebRequest &r) {
+    if (gen_->active) return text(409, "ERR: generation de playlist en cours");
+    const std::string p = r.arg("path");
+    if (!ggPathOk(p, true) || !ggNameOk(p) || fs_.isDir(p)) return text(400, "ERR: chemin refuse");
+    if (!fs_.exists(p)) return text(404, "ERR: fichier absent");
+    std::error_code ec;
+    fs::remove(real(p), ec);
+    if (ec) return text(500, "ERR: suppression impossible");
+    ggPrune(p);
+    ggDrop();
+    return json("{\"ok\":1}");
+  });
   // suppression de dossiers de GIF, puis nettoyage des playlists qui les referencaient
   web_.post("/delete-folders", [this, real](const WebRequest &r) {
     if (gen_->active) return text(409, "ERR: generation de playlist en cours");
