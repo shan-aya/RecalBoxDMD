@@ -196,6 +196,10 @@ def main(mode="sd"):
             check("mode auto" in w.mode_lbl.cget("text"), f"mode auto : {w.mode_lbl.cget('text')!r}")
             # mode auto STRICT : After Burner 2 GIFs (prefixe retire, numero de serie 02), Pang 1, Super Pang = candidat seulement (« ? »), SF2 rien
             check(v.get("After Burner") == "2" and v.get("Pang") == "1" and v.get("Super Pang") == "?" and v.get("Street Fighter II") == "—", f"detection stricte : {v}")
+            check(w.t("sys_all") in w.system_combo["values"], "« Tous » dans la liste des systemes")
+            w.system_var.set(w.t("sys_all"))
+            w.system_combo.event_generate("<<ComboboxSelected>>")
+            check(pump(root, lambda: w.system == gui.ALL_KEY and set(vals(w)) == set(v)), f"systeme « Tous » : {sorted(vals(w))}")
             w.view_var.set(w.t("v_none"))
             w._refill()
             check({w.tree.item(i, "text") for i in w.tree.get_children()} == {"Super Pang", "Street Fighter II", "Hidden"}, "filtre Sans GIF")

@@ -17,13 +17,14 @@ import game_gifs_store as gs
 import gifmatch as gm
 
 MAX_SHOWN = 2500          # lignes inserees au plus (le reste s'atteint en filtrant)
-PV_W, PV_H = 512, 128     # apercu : 128x32 x 4 (meme echelle que les apercus de l'onglet de remplacement de logo)
+ALL_KEY = "\x00all"       # valeur interne de « Tous » dans la liste des systemes
+PV_W, PV_H = 512, 128    # apercu : 128x32 x 4 (meme echelle que les apercus de l'onglet de remplacement de logo)
 MAX_PREVIEW_FRAMES = 150
 
 T = {
     "fr": {
         "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
-        "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_dir": "Copié dans /gifs_jeux", "v_weak": "Détection approximative (à vérifier)",
+        "system": "Système :", "sys_all": "Tous", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_dir": "Copié dans /gifs_jeux", "v_weak": "Détection approximative (à vérifier)",
         "col_title": "Jeu", "col_gifs": "GIFs", "col_dir": "Dossier", "sec_dir": "Dans le dossier /gifs_jeux (lu par le DMD en mode dossier) :", "sec_sd": "Sur la carte SD, dans /gifs (correspondance sûre) :", "sec_pi": "Sur le Raspberry Pi, dans /gifs (correspondance sûre) :", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_games": "Aucune liste de jeux sur cette carte SD (instantané du Mode 1 absent) : lancez le Mode 1 sur cette carte, puis revenez ici.", "src_snap": "Liste des jeux : dernier Mode 1 de cette carte ({date})", "src_sd": "Pas d'instantané du Mode 1 : liste = jeux ayant un visuel sur la SD (titres = noms de fichier)",
         "clear_btn": "Tout supprimer", "tip_clear_btn": "Supprime TOUS les GIFs du dossier /gifs_jeux (après confirmation) : le DMD repasse en mode auto. Les originaux de /gifs ne sont pas touchés.", "clear_confirm": "Supprimer les {n} GIF(s) du dossier /gifs_jeux ?\n\nLe dossier sera vidé et le DMD repassera en mode auto. Les originaux de /gifs ne sont pas touchés.", "clear_done": "Dossier vidé : {n} GIF(s) supprimé(s). Retour au mode auto.", "clear_empty": "Le dossier /gifs_jeux est déjà vide (ou absent) : rien à supprimer.",
         "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs dans /gifs", "shown": " (affichés : {s})",
@@ -64,7 +65,7 @@ T = {
     },
     "en": {
         "title": "Game GIFs — title matching", "sd": "DMD SD card:", "browse": "Browse…", "auto": "Detect", "load": "Load",
-        "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_dir": "Copied into /gifs_jeux", "v_weak": "Approximate match (to check)",
+        "system": "System:", "sys_all": "All", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_dir": "Copied into /gifs_jeux", "v_weak": "Approximate match (to check)",
         "col_title": "Game", "col_gifs": "GIFs", "col_dir": "Folder", "sec_dir": "In the /gifs_jeux folder (read by the DMD in folder mode):", "sec_sd": "On the SD card, in /gifs (sure match):", "sec_pi": "On the Raspberry Pi, in /gifs (sure match):", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_games": "No game list on this SD card (no Mode 1 snapshot): run Mode 1 on this card, then come back.", "src_snap": "Game list: last Mode 1 of this card ({date})", "src_sd": "No Mode 1 snapshot: list = games that have a visual on the SD (titles = file names)",
         "clear_btn": "Delete all", "tip_clear_btn": "Deletes ALL the GIFs of the /gifs_jeux folder (after confirmation): the DMD goes back to auto mode. The originals in /gifs are not touched.", "clear_confirm": "Delete the {n} GIF(s) of the /gifs_jeux folder?\n\nThe folder will be emptied and the DMD will go back to auto mode. The originals in /gifs are not touched.", "clear_done": "Folder emptied: {n} GIF(s) deleted. Back to auto mode.", "clear_empty": "The /gifs_jeux folder is already empty (or missing): nothing to delete.",
         "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
@@ -105,7 +106,7 @@ T = {
     },
     "es": {
         "title": "GIFs del juego — detección por título", "sd": "Tarjeta SD del DMD:", "browse": "Examinar…", "auto": "Detectar", "load": "Cargar",
-        "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_dir": "Copiado en /gifs_jeux", "v_weak": "Detección aproximada (a verificar)",
+        "system": "Sistema:", "sys_all": "Todos", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_dir": "Copiado en /gifs_jeux", "v_weak": "Detección aproximada (a verificar)",
         "col_title": "Juego", "col_gifs": "GIFs", "col_dir": "Carpeta", "sec_dir": "En la carpeta /gifs_jeux (leída por el DMD en modo carpeta):", "sec_sd": "En la tarjeta SD, en /gifs (coincidencia segura):", "sec_pi": "En la Raspberry Pi, en /gifs (coincidencia segura):", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_games": "No hay lista de juegos en esta tarjeta SD (sin instantánea del Modo 1): ejecute el Modo 1 en esta tarjeta y vuelva aquí.", "src_snap": "Lista de juegos: último Modo 1 de esta tarjeta ({date})", "src_sd": "Sin instantánea del Modo 1: lista = juegos con imagen en la SD (títulos = nombres de archivo)",
         "clear_btn": "Eliminar todo", "tip_clear_btn": "Elimina TODOS los GIFs de la carpeta /gifs_jeux (tras confirmación): el DMD vuelve al modo auto. Los originales de /gifs no se tocan.", "clear_confirm": "¿Eliminar los {n} GIF(s) de la carpeta /gifs_jeux?\n\nLa carpeta se vaciará y el DMD volverá al modo auto. Los originales de /gifs no se tocan.", "clear_done": "Carpeta vaciada: {n} GIF(s) eliminado(s). Vuelta al modo auto.", "clear_empty": "La carpeta /gifs_jeux ya está vacía (o no existe): nada que eliminar.",
         "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
@@ -421,7 +422,7 @@ class GameGifsWindow:
         self.system_var = tk.StringVar()
         self.system_combo = ttk.Combobox(bar, textvariable=self.system_var, state="readonly", width=16)
         self.system_combo.pack(side="left", padx=(4, 12))
-        self.system_combo.bind("<<ComboboxSelected>>", lambda ev: self._load_system(self.system_var.get()))
+        self.system_combo.bind("<<ComboboxSelected>>", lambda ev: self._load_system(self._sys_key(self.system_var.get())))
         tk.Label(bar, text=self.t("view"), bg=self.bg, fg=self.fg).pack(side="left")
         self.view_keys = ["v_all", "v_none", "v_has", "v_dir", "v_weak"]
         self.view_var = tk.StringVar(value=self.t("v_all"))
@@ -629,13 +630,16 @@ class GameGifsWindow:
             names = sorted(self.snap["systems"], key=str.lower)
         self._release_store()
         self.sd_root = store
-        self.system_combo["values"] = names
+        self.system_combo["values"] = [self.t("sys_all")] + names
         if not names:
             messagebox.showinfo(self.t("title"), self.t("no_games_pi" if pi else "no_games"), parent=self.win)
             return
-        keep = self.system if self.system in names else names[0]
-        self.system_var.set(keep)
+        keep = self.system if (self.system in names or self.system == ALL_KEY) else names[0]
+        self.system_var.set(self.t("sys_all") if keep == ALL_KEY else keep)
         self._load_system(keep)
+
+    def _sys_key(self, shown):
+        return ALL_KEY if shown == self.t("sys_all") else shown
 
     def _release_store(self):
         """Libere l'ancien magasin (cache de telechargement du Pi) et rend la main au Pi (il ignore les commandes de jeu tant qu'une page de configuration est « ouverte »)."""
@@ -658,8 +662,13 @@ class GameGifsWindow:
         self._clear_detail()
 
         def work():
-            games = cl.games_from_snapshot(self.snap, system)
-            source = ("snap", self.snap["systems"][system].get("date", "")) if games is not None else ("sd", "")
+            if system == ALL_KEY:                        # « Tous » : les jeux de tous les systemes (instantane + visuels de la SD)
+                lib = self._lib_snap()
+                games = [g for s in sorted(lib["systems"], key=str.lower) for g in (cl.games_from_snapshot(lib, s) or [])]
+                source = ("snap", "")
+            else:
+                games = cl.games_from_snapshot(self.snap, system)
+                source = ("snap", self.snap["systems"][system].get("date", "")) if games is not None else ("sd", "")
             if games is None:
                 games = cl.games_from_sd(self.sd_root.root, system) if self.sd_root.kind == "sd" else []
             games = [g for g in games if not g.get("hidden")]
