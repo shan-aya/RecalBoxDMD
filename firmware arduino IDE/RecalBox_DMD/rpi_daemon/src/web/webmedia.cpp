@@ -88,7 +88,7 @@ bool logoAnimNameOk(const std::string &n, bool *meta) {
 bool defaultsNameOk(const std::string &n) {
   if (n.empty() || n.size() > 96 || n == "." || n == ".." || n[0] == '.') return false;
   for (char c : n)
-    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == '@')) return false;
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == '@' || c == '+')) return false;   // « + » : msx2+.raw565
   return true;
 }
 bool defaultsRelOk(const std::string &rel, std::string *norm) {
