@@ -227,7 +227,8 @@ class GameGifsWindow:
         self.games = []             # jeux du systeme courant
         self.gifs = []              # GIFs de la SD
         self.active = []            # GIFs que le DMD lit reellement (dossier dedie s'il existe, sinon /gifs)
-        self.det = {}               # {indice de jeu: (3, [gif])} : regle STRICTE sur ce que le DMD lit
+        self.det = {}               # {indice de jeu: (3, [gif])} : regle STRICTE sur /gifs de la carte SD ou du Pi (c'est ce que la liste des jeux affiche, jamais le dossier)
+        self.det_dir = {}           # idem sur le dossier dedie /gifs_jeux (mode dossier seulement) : affiche dans la zone des GIFs du jeu, pre-coche
         self.cand = {}              # {indice de jeu: (rang, [gif])} : candidats approximatifs de /gifs (regle large) a verifier
         self._cands = []
         self.excl_text = ""         # contenu de playlists/game_gifs_exclude.txt (applique a la detection, comme le DMD)
@@ -575,7 +576,7 @@ class GameGifsWindow:
                 self.stats.configure(text="")
                 messagebox.showerror(self.t("title"), str(err), parent=self.win)
                 return
-            self.games, self.gifs, self.active, self.det, self.cand, self.excl_text, nw, source = res
+            self.games, self.gifs, self.active, self.det, self.det_dir, self.cand, self.excl_text, nw, source = res
             self.src_lbl.configure(text=self.t("src_snap_pi" if self.sd_root.kind == "pi" else "src_snap", date=source[1] or "?") if source[0] == "snap" else self.t("src_sd"), fg=(self.fg if source[0] == "snap" else "#B26A00"))
             self._set_mode_label(nw)
             self._refill()
@@ -583,11 +584,13 @@ class GameGifsWindow:
         self._bg(work, done)
 
     def _analyse(self, games):
-        """(GIFs de /gifs, GIFs lus par le DMD, detection STRICTE sur ce que le DMD lit, candidats approximatifs de /gifs, exclusions, nouveautes)."""
+        """(GIFs de /gifs, GIFs lus par le DMD, detection STRICTE sur /gifs (carte SD ou Pi), detection STRICTE sur le dossier dedie (mode dossier, sinon vide),
+        candidats approximatifs de /gifs, exclusions, nouveautes). La liste des jeux montre toujours la carte SD / le Pi ; le dossier n'apparait que dans la zone des GIFs du jeu."""
         src = gg.list_gif_files(self.sd_root)
         active = gg.active_gifs(self.sd_root)
         excl = gg.read_exclusions_text(self.sd_root)
-        return src, active, gg.detect_strict(games, active, excl), gg.detect(games, src, excl), excl, gg.news(self.sd_root, self.snap, src)
+        det_dir = gg.detect_strict(games, active, excl) if active is not src and gg.has_folder(self.sd_root) else {}
+        return src, active, gg.detect_strict(games, src, excl), det_dir, gg.detect(games, src, excl), excl, gg.news(self.sd_root, self.snap, src)
 
     def _set_mode_label(self, nw):
         self._folder_mode = gg.has_folder(self.sd_root)
@@ -678,10 +681,11 @@ class GameGifsWindow:
         self.sel = int(s[0])
         g = self.games[self.sel]
         self.sel_lbl.configure(text=self.t("sel_title", name=g["name"]))
-        d = self.det.get(self.sel)
-        playing = {x["sd"] for x in d[1]} if d else set()
+        dd, ds = self.det_dir.get(self.sel), self.det.get(self.sel)
+        play = (list(dd[1]) if dd else []) + (list(ds[1]) if ds else [])      # d'abord ceux du dossier (pre-coches), puis ceux de la carte SD / du Pi
+        playing = {x["sd"] for x in play}
         self._cands = [x for x in (self.cand.get(self.sel, (0, []))[1]) if x["sd"] not in playing]
-        self._fill_rows(d[1] if d else [], self._cands)
+        self._fill_rows(play, self._cands)
         self._show_excl_info(g["name"])
         self._stop_anim()
         self.canvas.delete("all")
@@ -1223,7 +1227,7 @@ class GameGifsWindow:
         def done(res, err):
             if token != self._token or err is not None:
                 return
-            self.gifs, self.active, self.det, self.cand, self.excl_text, nw = res
+            self.gifs, self.active, self.det, self.det_dir, self.cand, self.excl_text, nw = res
             self._set_mode_label(nw)
             self._refill()
             self.msg.configure(text=message)

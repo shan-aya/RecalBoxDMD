@@ -246,9 +246,12 @@ def main(mode="sd"):
             check((sd / "gifs_jeux/S/Super Pang.gif").is_file() and (sd / "gifs/Consoles/Pang.gif").is_file(), "copie dans /gifs_jeux/S/, original conserve")
             check((sd / "gifs_jeux/_index.dat").read_text(encoding="utf-8") == "S/Super Pang.gif\n", f"index : {(sd / 'gifs_jeux/_index.dat').read_text(encoding='utf-8')!r}")
             check((sd / "playlists/p.txt").read_text() == "/gifs/Consoles/Pang.gif\n", "playlists intactes")
-            pump(root, lambda: vals(w).get("Super Pang") == "1")
+            pump(root, lambda: len(w.det_dir) == 1)
             v = vals(w)
-            check(v.get("Super Pang") == "1" and v.get("After Burner") == "?" and v.get("Pang") == "?", f"en mode dossier seul le dossier est lu (les originaux ne sont plus que des candidats) : {v}")
+            check(v.get("After Burner") == "2" and v.get("Pang") == "1" and v.get("Super Pang") == "?", f"la liste des jeux montre la carte SD / le Pi, jamais le dossier : {v}")
+            w.tree.selection_set(iid_sp)
+            root.update()
+            check([(r["folder"], r["var"].get()) for r in w.rows if "Super Pang" in r["gif"]["sd"]] == [(True, True)], "le GIF du dossier est dans la zone des GIFs du jeu, pre-coche")
             st = gg.read_state(sd)
             check(st["exported"].get("/gifs/Consoles/Pang.gif|superpang") == "/gifs_jeux/S/Super Pang.gif", f"copie memorisee : {st['exported']}")
             # ---- import pour SF2 (nom propose = titre)
@@ -271,7 +274,8 @@ def main(mode="sd"):
             ent = find(dl[0], "Entry")[0]
             check(ent.get() == "Street Fighter II.gif", f"nom propose : {ent.get()!r}")
             next(b for b in find(dl[0], "Button") if b.cget("text") == w.t("ok")).invoke()
-            check(pump(root, lambda: vals(w).get("Street Fighter II") == "1"), "SF2 importe et detecte")
+            check(pump(root, lambda: any(r["folder"] and r["var"].get() for r in w.rows)), "SF2 importe : GIF du dossier dans la zone, pre-coche")
+            check(vals(w).get("Street Fighter II") == "\u2014", "la liste des jeux ne change pas (carte SD / Pi)")
             check((sd / "gifs_jeux/S/Street Fighter II.gif").is_file(), "fichier dans le sous-dossier S")
             from PIL import Image as _Im
             with _Im.open(sd / "gifs_jeux/S/Street Fighter II.gif") as _g:
@@ -302,7 +306,7 @@ def main(mode="sd"):
             root.update()
             w._check_all()
             w._remove_from_folder()
-            check(pump(root, lambda: vals(w).get("Street Fighter II") == "—"), "retire du dossier")
+            check(pump(root, lambda: not (sd / "gifs_jeux/S/Street Fighter II 01.gif").exists()), "retire du dossier")
             check(not (sd / "gifs_jeux/S/Street Fighter II 01.gif").exists() and (sd / "gifs_jeux/_index.dat").read_text(encoding="utf-8") == "S/Super Pang.gif\n", "copie retiree, index reecrit")
             # ---- mise a jour du dossier : nouveautes
             check("nouveaut" in w.mode_lbl.cget("text") or "tout est" in w.mode_lbl.cget("text"), f"nouveautes annoncees : {w.mode_lbl.cget('text')!r}")
@@ -314,12 +318,12 @@ def main(mode="sd"):
             rows = sorted((tv.item(i, "values")[3], tv.item(i, "values")[4]) for i in tv.get_children())
             check(rows == [("ARCADE_AfterBurner.gif", "After Burner.gif"), ("Pang.gif", "Pang.gif"), ("SMS_AfterBurner02.gif", "After Burner 01.gif")], f"copies proposees : {rows}")
             next(b for b in find(dl[-1], "Button") if b.cget("text") == w.t("sync_apply")).invoke()
-            check(pump(root, lambda: vals(w).get("After Burner") == "2" and vals(w).get("Pang") == "1"), f"apres synchronisation : {vals(w)}")
+            check(pump(root, lambda: (sd / "gifs_jeux/P/Pang.gif").is_file() and "Pang" in {w.games[i]["name"] for i in w.det_dir}), f"apres synchronisation : {sorted(w.games[i]['name'] for i in w.det_dir)}")
             check(gg.news(sd, w.snap, gg.list_gif_files(sd)) == {"gifs": 0, "games": 0, "first": False}, "plus de nouveautes apres synchronisation")
             # ---- exclusions (restent appliquees) : Pang exclu -> plus de GIF
             w.tree.selection_set(iid_pg)
             root.update()
-            check(len([r for r in w.rows if r["kind"] == "play"]) == 1, f"avant exclusion : {[r['gif']['sd'] for r in w.rows]}")
+            check(len([r for r in w.rows if r["kind"] == "play"]) == 2, f"avant exclusion (GIF du dossier + GIF de /gifs) : {[r['gif']['sd'] for r in w.rows]}")
             w._check_all()
             w._exclude_gif()
             check(pump(root, lambda: "Pang.gif" in w.excl_text), "exclusion ecrite")
