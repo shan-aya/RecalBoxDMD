@@ -694,7 +694,7 @@ class GameGifsWindow:
         active = gg.active_gifs(self.sd_root)
         excl = gg.read_exclusions_text(self.sd_root)
         det_dir = gg.detect_strict(games, active, excl) if active is not src and gg.has_folder(self.sd_root) else {}
-        return src, active, gg.detect_strict(games, src, excl), det_dir, gg.detect(games, src, excl), excl, gg.news(self.sd_root, self.snap, src)
+        return src, active, gg.detect_strict(games, src, excl), det_dir, gg.detect(games, src, excl), excl, gg.news(self.sd_root, self._lib_snap(), src)
 
     def _set_mode_label(self, nw):
         self._folder_mode = gg.has_folder(self.sd_root)
@@ -834,11 +834,14 @@ class GameGifsWindow:
             var = tk.BooleanVar(value=folder)          # un GIF qui est deja dans le dossier est pre-coche
             fr = tk.Frame(self.rows_in, bg="#FFFFFF")
             fr.pack(fill="x")
-            tk.Checkbutton(fr, variable=var, bg="#FFFFFF", activebackground="#FFFFFF", bd=0, highlightthickness=0, command=self._update_buttons).pack(side="left")
+            cb = tk.Checkbutton(fr, variable=var, bg="#FFFFFF", activebackground="#FFFFFF", bd=0, highlightthickness=0, command=self._update_buttons)
+            cb.pack(side="left")
             lb = tk.Label(fr, text=gif["sd"] + ("  " + self.t("in_folder") if folder else ""), bg="#FFFFFF", fg="black", anchor="w", cursor="hand2")
             lb.pack(side="left", fill="x", expand=True)
             row = {"gif": gif, "kind": kind, "var": var, "lbl": lb, "folder": folder}
-            lb.bind("<Button-1>", lambda e, r=row: self._preview_row(r))
+            lb.bind("<Button-1>", lambda e, r=row: self._toggle_row(r))        # clic sur le nom = coche / decoche
+            for w in (fr, cb, lb):                                               # la barre coloree et l'apercu suivent le survol
+                w.bind("<Enter>", lambda e, r=row: self._hover_row(r), add="+")
             self.rows.append(row)
         in_dir = [g for g in play if g["sd"].startswith(f"/{gg.FOLDER}/")]
         in_src = [g for g in play if not g["sd"].startswith(f"/{gg.FOLDER}/")]
@@ -856,8 +859,30 @@ class GameGifsWindow:
                 add(gif, "cand")
         self.rows_cv.yview_moveto(0)
 
-    def _preview_row(self, row):
+    def _toggle_row(self, row):
+        row["var"].set(not row["var"].get())
+        self._update_buttons()
+
+    def _hover_row(self, row):
+        """Survol : la barre coloree suit tout de suite ; l'apercu (rendu LED, couteux) demarre apres 150 ms sans changer de ligne."""
+        if self._prev is row:
+            return
         if self._prev is not None:
+            try:
+                self._prev["lbl"].configure(bg="#FFFFFF")
+            except tk.TclError:
+                pass
+        self._prev = row
+        row["lbl"].configure(bg="#CFE3FF")
+        if getattr(self, "_hover_after", None):
+            try:
+                self.win.after_cancel(self._hover_after)
+            except Exception:   # noqa: BLE001
+                pass
+        self._hover_after = self.win.after(150, lambda r=row: self._preview_row(r) if self._prev is r else None)
+
+    def _preview_row(self, row):
+        if self._prev is not None and self._prev is not row:
             try:
                 self._prev["lbl"].configure(bg="#FFFFFF")
             except tk.TclError:
@@ -1173,6 +1198,26 @@ class GameGifsWindow:
             self._after_change(self.t("removed", sd=", ".join(g["sd"] for g in todo)))
         self._do(work, finished)
 
+    def _lib_snap(self):
+        """Bibliotheque complete pour l'ajout auto / les nouveautes : l'instantane du Mode 1 + (carte SD seulement) les systemes absents de l'instantane, lus par leurs visuels
+        sur la SD (titre = nom de fichier) comme la liste des jeux. Sans cela, une SD sans instantane donnait une liste vide."""
+        snap = self.snap or cl.new_snapshot()
+        if self.sd_root is None or getattr(self.sd_root, "kind", "") != "sd":
+            return snap
+        key = (id(snap), str(self.sd_root.root))
+        if getattr(self, "_lib_cache", (None,))[0] == key:
+            return self._lib_cache[1]
+        systems = dict(snap.get("systems", {}))
+        for s in cl.list_systems_sd(self.sd_root.root):
+            if s in systems and systems[s].get("games"):
+                continue
+            games = cl.games_from_sd(self.sd_root.root, s)
+            if games:
+                systems[s] = {"date": "", "games": [{"n": g["name"], "r": g["rom"]} for g in games]}
+        lib = {**snap, "systems": systems}
+        self._lib_cache = (key, lib)
+        return lib
+
     def _get_titles(self):
         if getattr(self, "_titles_snap", None) is not self.snap:
             self._titles = gg.all_titles(self.snap)
@@ -1202,6 +1247,7 @@ class GameGifsWindow:
         row.pack(fill="x", padx=12, pady=8)
         plan, checked = [], {}
         src_gifs = []
+        lib = self.snap                        # bibliotheque de jeux (remplacee par la version complete une fois calculee en arriere-plan)
 
         def paint():
             tv.delete(*tv.get_children())
@@ -1234,7 +1280,7 @@ class GameGifsWindow:
             rows = [plan[i] for i, v in checked.items() if v]
             if not rows or not messagebox.askyesno(self.t("sync_title"), self.t("sync_confirm", n=len(rows)), icon="warning", default="no", parent=dlg):
                 return
-            res = gg.apply_sync(self.sd_root, self.snap, src_gifs, rows)
+            res = gg.apply_sync(self.sd_root, lib, src_gifs, rows)
             dlg.destroy()
             msg = self.t("sync_done", n=res["done"])
             if res["failed"]:
@@ -1242,7 +1288,7 @@ class GameGifsWindow:
             self._after_change(msg)
 
         def seen():
-            gg.mark_seen(self.sd_root, self.snap, src_gifs)
+            gg.mark_seen(self.sd_root, lib, src_gifs)
             dlg.destroy()
             self._after_change(self.t("sync_seen_done"))
 
@@ -1256,10 +1302,12 @@ class GameGifsWindow:
         self._btn(row, "close", dlg.destroy).pack(side="right", padx=6)
 
         def work():
+            lb = self._lib_snap()
             src = gg.list_gif_files(self.sd_root)
-            return src, gg.sync_plan(self.sd_root, self.snap, src, gg.read_exclusions_text(self.sd_root))
+            return src, gg.sync_plan(self.sd_root, lb, src, gg.read_exclusions_text(self.sd_root)), lb
 
         def done(res, err):
+            nonlocal lib
             if not dlg.winfo_exists():
                 return
             if err is not None:
@@ -1267,6 +1315,7 @@ class GameGifsWindow:
                 return
             src_gifs[:] = res[0]
             plan[:] = res[1]
+            lib = res[2]
             checked.clear()
             checked.update({i: True for i in range(len(plan))})
             paint()
