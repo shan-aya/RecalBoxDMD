@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-# make_plaquette_17.py -- plaquette publicitaire n°17 : GIFS DES JEUX (le DMD joue le GIF qui porte le nom du jeu lance ; dossier /gifs_jeux ; boite a outils > Personnalisation > Gestion des GIFs).
-# 1920x1080, FR / EN / ES, meme charte que les plaquettes 6 a 16 (fonctions de make_plaquettes_9_10.py). Rendus SIMULES (panneaux 128x32 en points ; sprite dessine par le script,
-# aucune image tierce).
+# make_plaquette_17.py -- plaquette publicitaire n°17 : GIFS DU JEU PENDANT LA PARTIE (option « GIFs du jeu en partie » de la page web du DMD ; alternance logo / scores / GIF ; boite a outils >
+# Personnalisation > Gestion des GIFs). Refaite a la demande de l'utilisateur : « on ne comprend pas la fonction : montrer l'option de la web config, a quoi ca sert, quand ca se declenche ».
+# 1920x1080, FR / EN / ES, meme charte que les plaquettes 6 a 16 (fonctions de make_plaquettes_9_10.py). Rendus SIMULES (panneaux 128x32 en points ; sprite et page web dessines par le script,
+# aucune image tierce). Textes de la page web = ceux du firmware (lbl_gg / lbl_gg_cnt / sec_gg / desc_gg).
 # Usage : python make_plaquette_17.py [fr|en|es]     Sortie : promo_assets/marketing/plaquette_17_gifs_jeux_<lang>.png
 import os
 import sys
@@ -20,122 +21,161 @@ BLACK, ARIAL_B, MONO, MONO_B = m.BLACK, m.ARIAL_B, m.MONO, m.MONO_B
 T = {
  "fr": dict(
   badge1="NOUVEAUTÉ — GIFS DES JEUX", badge2=m.FREE["fr"], title="LE GIF DE VOTRE JEU",
-  sub="Le DMD joue le GIF qui porte le nom du jeu lancé — tout se gère depuis la boîte à outils", foot=m.FOOT["fr"],
-  game="ALIEN STORM", ingame="EN JEU", pan="PANNEAU 128×32", sd="CARTE SD", pi="RASPBERRY PI · WI-FI", folder="/gifs_jeux", film="LE GIF, IMAGE PAR IMAGE", rec="RECALBOX",
-  boxes=[("LE NOM DU GIF = LE TITRE", "ARCADE_AlienStorm03.gif joue pour Alien Storm, pas pour Alien. Aucune liste à tenir à jour : le titre suffit."),
-         ("VOTRE DOSSIER /gifs_jeux", "Importez un GIF (converti en 128×32, aperçu LED) ou « Ajout auto » : tous les GIFs sûrs copiés d'un coup. Vos originaux ne sont jamais touchés."),
-         ("SD OU PI, EN WI-FI", "Boîte à outils › Personnalisation › Gestion des GIFs : jeux, cases à cocher, exclusions par jeu. Carte SD du DMD, ou Raspberry Pi en Wi-Fi.")],
-  also="ET AUSSI", also_t=["Aperçu LED fidèle avec réglage de luminosité  ·  Filtre et colonne « Copié dans /gifs_jeux »  ·  Aide au survol des boutons", "Remplacement de logo : l'aperçu joue le GIF en boucle  ·  Interface en 3 langues, aux couleurs de vos thèmes"]),
+  sub="Pendant que vous jouez, le DMD affiche aussi le GIF animé du jeu en cours", foot=m.FOOT["fr"],
+  game="ALIEN STORM", score="HI 125400",
+  cyc_title="QUAND ? PENDANT TOUTE LA PARTIE, DANS LA ROTATION DU DMD", steps=["1 · LOGO DU JEU", "2 · SCORES, INFOS…", "3 · LE GIF DU JEU  (×1 à 5)"],
+  loop="…puis retour au logo, et ça recommence jusqu'à la fin de la partie",
+  web_title="ACTIVER : PAGE WEB DU DMD › BASIC", card_h="GIFs du jeu", card_d="Après les autres écrans, le DMD joue le nombre de GIFs choisi puis revient au logo.",
+  lbl1="GIFs du jeu en partie", lbl2="GIFs par passage", off="Désactivé par défaut : une case à cocher, un curseur de 1 à 5.",
+  use_title="À QUOI ÇA SERT",
+  use=["Le DMD ne montre plus seulement le logo du jeu : il joue aussi son GIF animé", "Les GIFs sont trouvés tout seuls : leur nom est le titre du jeu (carte SD ou Raspberry Pi)", "En veille démo : 1 GIF à chaque passage, sans aucun réglage", "Un score ou la fin de partie interrompt le GIF : l'affichage n'est jamais bloqué"],
+  boxes=[("TROUVÉS TOUT SEULS", "ARCADE_AlienStorm03.gif joue pour Alien Storm, pas pour Alien. Aucune liste à tenir à jour : le titre suffit."),
+         ("VOUS CHOISISSEZ", "Boîte à outils › Personnalisation › Gestion des GIFs : importer, « Ajout auto », exclusions par jeu. Vos originaux ne sont jamais touchés."),
+         ("À FAIRE UNE FOIS", "Relancez le Mode 9 de la boîte à outils (scripts Recalbox), puis cochez « GIFs du jeu en partie » dans la page web du DMD.")]),
  "en": dict(
   badge1="WHAT'S NEW — GAME GIFS", badge2=m.FREE["en"], title="YOUR GAME'S OWN GIF",
-  sub="The DMD plays the GIF named after the game being played — all managed from the toolkit", foot=m.FOOT["en"],
-  game="ALIEN STORM", ingame="IN GAME", pan="128×32 PANEL", sd="SD CARD", pi="RASPBERRY PI · WI-FI", folder="/gifs_jeux", film="THE GIF, FRAME BY FRAME", rec="RECALBOX",
-  boxes=[("GIF NAME = GAME TITLE", "ARCADE_AlienStorm03.gif plays for Alien Storm, not for Alien. No list to maintain: the title is enough."),
-         ("YOUR /gifs_jeux FOLDER", "Import a GIF (converted to 128×32, LED preview) or use “Auto add”: every sure GIF copied at once. Your originals are never touched."),
-         ("SD OR PI, OVER WI-FI", "Toolkit › Customize › Game GIFs: games, tick boxes, per-game exclusions. The DMD's SD card, or a Raspberry Pi over Wi-Fi.")],
-  also="ALSO", also_t=["Faithful LED preview with brightness control  ·  “Copied into /gifs_jeux” filter and column  ·  Hover help on every button", "Logo replacement: the preview now loops the GIF  ·  Interface in 3 languages, in your theme colours"]),
+  sub="While you play, the DMD also shows the animated GIF of the game being played", foot=m.FOOT["en"],
+  game="ALIEN STORM", score="HI 125400",
+  cyc_title="WHEN? THROUGHOUT THE GAME, IN THE DMD'S ROTATION", steps=["1 · GAME LOGO", "2 · SCORES, INFO…", "3 · THE GAME'S GIF  (×1 to 5)"],
+  loop="…then back to the logo, and it starts over until the game ends",
+  web_title="TURN IT ON: DMD WEB PAGE › BASIC", card_h="Game GIFs", card_d="After the other screens, the DMD plays the chosen number of GIFs, then returns to the logo.",
+  lbl1="Game GIFs while playing", lbl2="GIFs per pass", off="Off by default: one tick box, one slider from 1 to 5.",
+  use_title="WHAT IT'S FOR",
+  use=["The DMD no longer shows only the game's logo: it also plays its animated GIF", "GIFs are found on their own: their name is the game's title (SD card or Raspberry Pi)", "In demo sleep: 1 GIF per pass, nothing to set", "A score or the end of the game interrupts the GIF: the display is never stuck"],
+  boxes=[("FOUND ON THEIR OWN", "ARCADE_AlienStorm03.gif plays for Alien Storm, not for Alien. No list to maintain: the title is enough."),
+         ("YOU CHOOSE", "Toolkit › Customize › Game GIFs: import, “Auto add”, per-game exclusions. Your originals are never touched."),
+         ("DO IT ONCE", "Re-run the toolkit's Mode 9 (Recalbox scripts), then tick “Game GIFs while playing” in the DMD's web page.")]),
  "es": dict(
   badge1="NOVEDAD — GIFS DE LOS JUEGOS", badge2=m.FREE["es"], title="EL GIF DE TU JUEGO",
-  sub="El DMD reproduce el GIF que lleva el nombre del juego en curso — todo se gestiona desde la caja de herramientas", foot=m.FOOT["es"],
-  game="ALIEN STORM", ingame="EN JUEGO", pan="PANEL 128×32", sd="TARJETA SD", pi="RASPBERRY PI · WI-FI", folder="/gifs_jeux", film="EL GIF, IMAGEN A IMAGEN", rec="RECALBOX",
-  boxes=[("NOMBRE DEL GIF = TÍTULO", "ARCADE_AlienStorm03.gif suena para Alien Storm, no para Alien. Ninguna lista que mantener: basta el título."),
-         ("TU CARPETA /gifs_jeux", "Importa un GIF (convertido a 128×32, vista LED) o usa «Añadir auto»: todos los GIFs seguros copiados de una vez. Tus originales nunca se tocan."),
-         ("SD O PI, POR WI-FI", "Caja de herramientas › Personalización › Gestión de GIFs: juegos, casillas, exclusiones por juego. Tarjeta SD del DMD o Raspberry Pi por Wi-Fi.")],
-  also="Y TAMBIÉN", also_t=["Vista LED fiel con control de brillo  ·  Filtro y columna «Copiado en /gifs_jeux»  ·  Ayuda al pasar el ratón por cada botón", "Reemplazo de logo: la vista previa reproduce el GIF en bucle  ·  Interfaz en 3 idiomas, con los colores de tus temas"]),
+  sub="Mientras juegas, el DMD muestra también el GIF animado del juego en curso", foot=m.FOOT["es"],
+  game="ALIEN STORM", score="HI 125400",
+  cyc_title="¿CUÁNDO? DURANTE TODA LA PARTIDA, EN LA ROTACIÓN DEL DMD", steps=["1 · LOGO DEL JUEGO", "2 · MARCADORES, INFO…", "3 · EL GIF DEL JUEGO  (×1 a 5)"],
+  loop="…y vuelve al logo, y se repite hasta el final de la partida",
+  web_title="ACTIVAR: PÁGINA WEB DEL DMD › BASIC", card_h="GIFs del juego", card_d="Tras las demás pantallas, el DMD reproduce el número de GIFs elegido y vuelve al logo.",
+  lbl1="GIFs del juego en partida", lbl2="GIFs por pasada", off="Desactivado por defecto: una casilla y un control de 1 a 5.",
+  use_title="PARA QUÉ SIRVE",
+  use=["El DMD ya no muestra solo el logo del juego: también reproduce su GIF animado", "Los GIFs se encuentran solos: su nombre es el título del juego (tarjeta SD o Raspberry Pi)", "En reposo demo: 1 GIF por pasada, sin ningún ajuste", "Un marcador o el final de la partida interrumpe el GIF: la pantalla nunca se bloquea"],
+  boxes=[("SE ENCUENTRAN SOLOS", "ARCADE_AlienStorm03.gif suena para Alien Storm, no para Alien. Ninguna lista que mantener: basta el título."),
+         ("TÚ ELIGES", "Caja de herramientas › Personalización › Gestión de GIFs: importar, «Añadir auto», exclusiones por juego. Tus originales nunca se tocan."),
+         ("SE HACE UNA VEZ", "Vuelve a ejecutar el Modo 9 de la caja de herramientas (scripts Recalbox) y marca «GIFs del juego en partida» en la página web del DMD.")]),
 }
 
-# sprite (invader 11x8) : deux positions des pattes pour l'animation
+# sprite (invader 11x8) : deux poses
 _A = ["..#.....#..", "...#...#...", "..#######..", ".##.###.##.", "###########", "#.#######.#", "#.#.....#.#", "...##.##..."]
 _B = ["..#.....#..", "#..#...#..#", "#.#######.#", "###.###.###", "###########", ".#########.", "..#.....#..", ".#.......#."]
 
 
-def sprite_screen(frame, pitch=5, x_off=0):
-    """Panneau 128x32 en points : un envahisseur (2 poses) qui traverse, quelques etoiles. Rendu simule, dessine par le script."""
+def _grid(pitch):
     img = Image.new("RGB", (128 * pitch, 32 * pitch), (6, 6, 8))
     dd = ImageDraw.Draw(img)
 
     def dot(x, y, col):
         if 0 <= x < 128 and 0 <= y < 32:
-            if pitch < 4:                              # petits pas : un carre par point (une ellipse de 1-2 px n'est pas valide)
+            if pitch < 4:
                 dd.rectangle([x * pitch, y * pitch, x * pitch + pitch - 2, y * pitch + pitch - 2], fill=col)
             else:
                 dd.ellipse([x * pitch + 1, y * pitch + 1, x * pitch + pitch - 2, y * pitch + pitch - 2], fill=col)
     for y in range(32):
         for x in range(128):
             dot(x, y, (20, 20, 24))
+    return img, dd, dot
+
+
+def sprite_screen(frame, pitch=4, x_off=0):
+    """Panneau 128x32 en points : un envahisseur (2 poses) et quelques etoiles. Rendu simule, dessine par le script."""
+    img, dd, dot = _grid(pitch)
     for sx, sy in ((10, 5), (30, 24), (52, 9), (78, 27), (101, 6), (118, 20), (66, 3), (22, 14)):
         dot(sx, sy, (120, 120, 150))
     pat = _A if frame % 2 == 0 else _B
-    ox, oy = 10 + x_off, 12
+    ox, oy = 46 + x_off, 8
     for r, row in enumerate(pat):
         for c, ch in enumerate(row):
             if ch == "#":
-                for k in range(2):                    # sprite agrandi x2
+                for k in range(2):
                     for l in range(2):
-                        dot(ox + c * 2 + k, oy - 4 + r * 2 + l, (60, 255, 90))
-    # tir
+                        dot(ox + c * 2 + k, oy + r * 2 + l, (60, 255, 90))
     for yy in range(26, 31):
         dot(64 + x_off // 2, yy, (255, 224, 60))
     return img
 
 
-def arrow(d, x0, y0, x1, y1, col):
-    d.line([(x0, y0), (x1 - 14, y1)], fill=col, width=7)
-    d.polygon([(x1, y1), (x1 - 24, y1 - 14), (x1 - 24, y1 + 14)], fill=col)
+def text_screen(text, color, pitch=4):
+    """Texte en points LED : m.led_text exige un pas >= 5 ; on le rend a 5 puis on reduit l'image au pas voulu."""
+    img, _dd, _dot = _grid(5)
+    tt = m.led_text(text, 14, 5, color)
+    img.paste(tt, ((img.width - tt.width) // 2, (img.height - tt.height) // 2), tt)
+    return img.resize((128 * pitch, 32 * pitch), Image.LANCZOS) if pitch != 5 else img
+
+
+def arrow(d, x0, y0, x1, y1, col, w=6):
+    d.line([(x0, y0), (x1 - 12, y1)], fill=col, width=w)
+    d.polygon([(x1, y1), (x1 - 20, y1 - 12), (x1 - 20, y1 + 12)], fill=col)
+
+
+def check(d, x, y, s, on=True):
+    d.rounded_rectangle([x, y, x + s, y + s], radius=5, fill=(30, 30, 36), outline=CYAN, width=3)
+    if on:
+        d.line([(x + s * .2, y + s * .55), (x + s * .42, y + s * .78), (x + s * .82, y + s * .24)], fill=GREEN, width=5)
 
 
 def build(lang):
     t = T[lang]
     bg, d = m.canvas(t)
-    top, left, full = 278, 72, 1776
-    ph = 436
-    m.panel(d, left, top, full, ph, t["ingame"] + " : " + t["game"], AMBER)
-    # Recalbox (gauche)
-    rx, ry, rw, rh = left + 50, top + 120, 300, 190
-    d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=14, fill=(46, 24, 14), outline=ORANGE, width=3)
-    d.text((rx + rw / 2, ry + 36), t["rec"], font=F(BLACK, 30), fill=ORANGE, anchor="mm")
-    d.rectangle([rx + 30, ry + 70, rx + rw - 30, ry + 140], fill=(10, 10, 14), outline=PANEL_LN)
-    d.text((rx + rw / 2, ry + 105), t["game"], font=F(MONO_B, 26), fill=(255, 224, 60), anchor="mm")
-    cw = int(d.textlength(t["ingame"], font=F(MONO_B, 15))) + 20
-    d.rectangle([rx + rw / 2 - cw / 2, ry + 154, rx + rw / 2 + cw / 2, ry + 178], fill=GREEN)
-    d.text((rx + rw / 2, ry + 166), t["ingame"], font=F(MONO_B, 15), fill=(10, 30, 10), anchor="mm")
-    # grand panneau : le GIF joue
-    sx, sy = left + 640, top + 60
-    scr = sprite_screen(0, 5, 0)
-    d.rectangle([sx - 6, sy - 6, sx + scr.width + 6, sy + scr.height + 6], fill=(30, 30, 36), outline=PANEL_LN, width=2)
-    bg.paste(scr, (sx, sy))
-    arrow(d, rx + rw + 12, ry + 95, sx - 22, sy + 80, GREEN)
-    # pellicule : 4 images du meme GIF
-    fy = sy + scr.height + 112
-    d.text((sx, fy - 30), t["film"], font=F(MONO_B, 16), fill=AMBER)
-    fw = 128 * 2
-    for i in range(4):
-        fr = sprite_screen(i, 2, x_off=i * 6)
-        fx = sx + i * (fw + 24)
-        d.rectangle([fx - 3, fy - 3, fx + fr.width + 3, fy + fr.height + 3], fill=(30, 30, 36), outline=PANEL_LN, width=2)
-        bg.paste(fr, (fx, fy))
-    # sources a droite : carte SD et Raspberry Pi
-    lx = sx + 128 * 5 + 44
-    m.draw_sd(d, lx, sy - 4, 0.9, label="DMD")
-    d.text((lx + 130, sy + 14), t["sd"], font=F(BLACK, 22), fill=CYAN)
-    d.text((lx + 130, sy + 48), t["folder"], font=F(MONO_B, 17), fill=DIM)
-    m.draw_pi(d, lx, sy + 92, 0.9)
-    d.text((lx + 160, sy + 108), t["pi"], font=F(BLACK, 20), fill=GREEN)
-    d.text((lx + 160, sy + 142), t["folder"], font=F(MONO_B, 17), fill=DIM)
-    # trois encarts
-    by = top + ph + 16
+    left, full = 72, 1776
+    # --- 1) QUAND : l'alternance du DMD pendant la partie
+    top = 278
+    ph = 290
+    m.panel(d, left, top, full, ph, t["cyc_title"], AMBER)
+    pitch = 4
+    pw = 128 * pitch
+    gap = (full - 2 * 40 - 3 * pw) // 2
+    px = [left + 40 + i * (pw + gap) for i in range(3)]
+    py = top + 52
+    screens = [text_screen(t["game"], (255, 224, 60), pitch), text_screen(t["score"], (80, 220, 255), pitch), sprite_screen(0, pitch)]
+    cols = (AMBER, CYAN, GREEN)
+    for i in range(3):
+        sc = screens[i]
+        d.rectangle([px[i] - 6, py - 6, px[i] + pw + 6, py + sc.height + 6], fill=(30, 30, 36), outline=cols[i] if i == 2 else PANEL_LN, width=3 if i == 2 else 2)
+        bg.paste(sc, (px[i], py))
+        d.text((px[i] + pw / 2, py + sc.height + 28), t["steps"][i], font=F(MONO_B, 19), fill=cols[i], anchor="mm")
+    for i in range(2):
+        arrow(d, px[i] + pw + 14, py + 64, px[i + 1] - 12, py + 64, GREEN)
+    # retour a la boucle
+    ly = py + 128 + 84
+    d.line([(px[2] + pw / 2, ly - 14), (px[2] + pw / 2, ly + 14), (px[0] + pw / 2 + 12, ly + 14)], fill=GREEN, width=5)
+    d.polygon([(px[0] + pw / 2, ly + 14), (px[0] + pw / 2 + 20, ly + 2), (px[0] + pw / 2 + 20, ly + 26)], fill=GREEN)
+    d.text(((px[0] + px[2] + pw) / 2, ly - 20), t["loop"], font=F(ARIAL_B, 21), fill=CREAM, anchor="mm")
+    # --- 2) OPTION de la page web + A QUOI CA SERT
+    y0 = top + ph + 14
+    h2 = 238
+    wpw = 880
+    m.panel(d, left, y0, wpw, h2, t["web_title"], CYAN)
+    cx, cy, cw_, ch_ = left + 22, y0 + 44, wpw - 44, 160
+    d.rounded_rectangle([cx, cy, cx + cw_, cy + ch_], radius=10, fill=(20, 20, 26), outline=PANEL_LN, width=2)
+    d.polygon([(cx + 18, cy + 12), (cx + 18, cy + 32), (cx + 34, cy + 22)], fill=AMBER)
+    d.text((cx + 46, cy + 22), t["card_h"], font=F(ARIAL_B, 22), fill=AMBER, anchor="lm")
+    for k, line in enumerate(m.wrap(d, t["card_d"], F(ARIAL_B, 15), cw_ - 40)[:2]):
+        d.text((cx + 18, cy + 50 + k * 20), line, font=F(ARIAL_B, 15), fill=DIM, anchor="lm")
+    d.text((cx + 18, cy + 106), t["lbl1"], font=F(ARIAL_B, 20), fill=CREAM, anchor="lm")
+    check(d, cx + cw_ - 60, cy + 90, 30)
+    d.text((cx + 18, cy + 144), t["lbl2"], font=F(ARIAL_B, 20), fill=CREAM, anchor="lm")
+    sx0, sx1 = cx + 300, cx + cw_ - 90
+    d.rounded_rectangle([sx0, cy + 140, sx1, cy + 148], radius=4, fill=(60, 60, 72))
+    kx = sx0 + (sx1 - sx0) * 2 / 4
+    d.rounded_rectangle([sx0, cy + 140, kx, cy + 148], radius=4, fill=CYAN)
+    d.ellipse([kx - 11, cy + 133, kx + 11, cy + 155], fill=CREAM, outline=CYAN, width=3)
+    d.text((sx1 + 30, cy + 144), "3", font=F(MONO_B, 22), fill=(255, 209, 70), anchor="mm")
+    d.text((left + wpw / 2, y0 + h2 - 16), t["off"], font=F(ARIAL_B, 16), fill=DIM, anchor="mm")
+    ux = left + wpw + 24
+    uw = full - wpw - 24
+    m.panel(d, ux, y0, uw, h2, t["use_title"], GREEN)
+    m.bullets(d, ux + 20, y0 + 54, uw - 40, t["use"], size=21, dot=GREEN)
+    # --- 3) trois encarts
+    by = y0 + h2 + 14
     gx = 24
     bw = (full - 2 * gx) // 3
     for i, (h1, body) in enumerate(t["boxes"]):
         m.small_box(d, left + i * (bw + gx), by, bw, 150, h1, body, (CYAN, GREEN, AMBER)[i], 21)
-    # et aussi
-    wy = by + 150 + 18
-    d.rectangle([left, wy, left + full, wy + 84], fill=(30, 16, 10), outline=PANEL_LN, width=2)
-    cw = int(d.textlength(t["also"], font=F(MONO_B, 16))) + 24
-    d.rectangle([left + 12, wy + 28, left + 12 + cw, wy + 56], fill=AMBER)
-    d.text((left + 12 + cw / 2, wy + 42), t["also"], font=F(MONO_B, 16), fill=(40, 20, 5), anchor="mm")
-    for k, line in enumerate(t["also_t"]):
-        d.text((left + 12 + cw + 20, wy + 24 + k * 36), line, font=F(ARIAL_B, 19), fill=CREAM, anchor="lm")
     m.footer(d, t)
     return bg
 
