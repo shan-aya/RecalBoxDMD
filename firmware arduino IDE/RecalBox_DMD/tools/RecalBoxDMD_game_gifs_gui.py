@@ -24,7 +24,7 @@ T = {
     "fr": {
         "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
         "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_weak": "Détection approximative (à vérifier)",
-        "col_title": "Jeu", "col_gifs": "GIFs", "col_dir": "Dossier", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_games": "Aucune liste de jeux sur cette carte SD (instantané du Mode 1 absent) : lancez le Mode 1 sur cette carte, puis revenez ici.", "src_snap": "Liste des jeux : dernier Mode 1 de cette carte ({date})", "src_sd": "Pas d'instantané du Mode 1 : liste = jeux ayant un visuel sur la SD (titres = noms de fichier)",
+        "col_title": "Jeu", "col_gifs": "GIFs", "col_dir": "Dossier", "sec_dir": "Dans le dossier /gifs_jeux (lu par le DMD en mode dossier) :", "sec_sd": "Sur la carte SD, dans /gifs (correspondance sûre) :", "sec_pi": "Sur le Raspberry Pi, dans /gifs (correspondance sûre) :", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_games": "Aucune liste de jeux sur cette carte SD (instantané du Mode 1 absent) : lancez le Mode 1 sur cette carte, puis revenez ici.", "src_snap": "Liste des jeux : dernier Mode 1 de cette carte ({date})", "src_sd": "Pas d'instantané du Mode 1 : liste = jeux ayant un visuel sur la SD (titres = noms de fichier)",
         "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs dans /gifs", "shown": " (affichés : {s})",
         "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
         "sure": "correspondance sûre (nom identique au titre, au préfixe système et au numéro près)", "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
@@ -64,7 +64,7 @@ T = {
     "en": {
         "title": "Game GIFs — title matching", "sd": "DMD SD card:", "browse": "Browse…", "auto": "Detect", "load": "Load",
         "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_weak": "Approximate match (to check)",
-        "col_title": "Game", "col_gifs": "GIFs", "col_dir": "Folder", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_games": "No game list on this SD card (no Mode 1 snapshot): run Mode 1 on this card, then come back.", "src_snap": "Game list: last Mode 1 of this card ({date})", "src_sd": "No Mode 1 snapshot: list = games that have a visual on the SD (titles = file names)",
+        "col_title": "Game", "col_gifs": "GIFs", "col_dir": "Folder", "sec_dir": "In the /gifs_jeux folder (read by the DMD in folder mode):", "sec_sd": "On the SD card, in /gifs (sure match):", "sec_pi": "On the Raspberry Pi, in /gifs (sure match):", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_games": "No game list on this SD card (no Mode 1 snapshot): run Mode 1 on this card, then come back.", "src_snap": "Game list: last Mode 1 of this card ({date})", "src_sd": "No Mode 1 snapshot: list = games that have a visual on the SD (titles = file names)",
         "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
         "sel_none": "Select a game.", "sel_title": "Game: {name}", "none_found": "No GIF matches this title.",
         "sure": "reliable match (name identical to the title, ignoring the system prefix and the number)", "rank3": "name identical to the title", "rank2": "the GIF name is contained in the title (approximate: it may also serve another game)", "rank1": "the title is contained in the GIF name (uncertain)",
@@ -104,7 +104,7 @@ T = {
     "es": {
         "title": "GIFs del juego — detección por título", "sd": "Tarjeta SD del DMD:", "browse": "Examinar…", "auto": "Detectar", "load": "Cargar",
         "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_weak": "Detección aproximada (a verificar)",
-        "col_title": "Juego", "col_gifs": "GIFs", "col_dir": "Carpeta", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_games": "No hay lista de juegos en esta tarjeta SD (sin instantánea del Modo 1): ejecute el Modo 1 en esta tarjeta y vuelva aquí.", "src_snap": "Lista de juegos: último Modo 1 de esta tarjeta ({date})", "src_sd": "Sin instantánea del Modo 1: lista = juegos con imagen en la SD (títulos = nombres de archivo)",
+        "col_title": "Juego", "col_gifs": "GIFs", "col_dir": "Carpeta", "sec_dir": "En la carpeta /gifs_jeux (leída por el DMD en modo carpeta):", "sec_sd": "En la tarjeta SD, en /gifs (coincidencia segura):", "sec_pi": "En la Raspberry Pi, en /gifs (coincidencia segura):", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_games": "No hay lista de juegos en esta tarjeta SD (sin instantánea del Modo 1): ejecute el Modo 1 en esta tarjeta y vuelva aquí.", "src_snap": "Lista de juegos: último Modo 1 de esta tarjeta ({date})", "src_sd": "Sin instantánea del Modo 1: lista = juegos con imagen en la SD (títulos = nombres de archivo)",
         "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
         "sel_none": "Seleccione un juego.", "sel_title": "Juego: {name}", "none_found": "Ningún GIF coincide con este título.",
         "sure": "coincidencia segura (nombre idéntico al título, salvo el prefijo del sistema y el número)", "rank3": "nombre idéntico al título", "rank2": "el nombre del GIF está contenido en el título (aproximado: también puede servir a otro juego)", "rank1": "el título está contenido en el nombre del GIF (incierto)",
@@ -720,9 +720,15 @@ class GameGifsWindow:
             row = {"gif": gif, "kind": kind, "var": var, "lbl": lb, "folder": folder}
             lb.bind("<Button-1>", lambda e, r=row: self._preview_row(r))
             self.rows.append(row)
-        if play:
-            section(self.t("playing"))
-            for gif in play:
+        in_dir = [g for g in play if g["sd"].startswith(f"/{gg.FOLDER}/")]
+        in_src = [g for g in play if not g["sd"].startswith(f"/{gg.FOLDER}/")]
+        if in_dir:
+            section(self.t("sec_dir"))
+            for gif in in_dir:
+                add(gif, "play")
+        if in_src:
+            section(self.t("sec_pi" if getattr(self.sd_root, "kind", "") == "pi" else "sec_sd"))
+            for gif in in_src:
                 add(gif, "play")
         if cands:
             section(self.t("cands"))
