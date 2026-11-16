@@ -22,40 +22,40 @@ T = {
  "fr": dict(
   badge1="NOUVEAUTÉ — GIFS DES JEUX", badge2=m.FREE["fr"], title="LES GIFS DE VOTRE JEU",
   sub="Pendant la partie et en veille démo, le DMD lit aussi les GIFs du jeu en cours (carte SD ou Pi)", foot=m.FOOT["fr"],
-  game="ALIEN STORM", score="HI 125400",
+  game="SPACE INVADERS", score="HI 125400",
   cyc_title="QUAND ? PENDANT LA PARTIE ET EN VEILLE DÉMO DES JEUX, DANS LA ROTATION DU DMD", steps=["1 · LOGO DU JEU", "2 · SCORES, INFOS…", "3 · LES GIFS DU JEU  (×1 à 5)"],
   loop="…puis retour au logo, et ça recommence jusqu'à la fin de la partie ou de la veille démo",
   web_title="ACTIVER : PAGE WEB DU DMD › BASIC", card_h="GIFs du jeu", card_d="Après les autres écrans, le DMD joue le nombre de GIFs choisi puis revient au logo.",
   lbl1="GIFs du jeu en partie", lbl2="GIFs par passage", off="Désactivé par défaut : une case à cocher, un curseur de 1 à 5.",
   use_title="À QUOI ÇA SERT",
   use=["Le DMD ne montre plus seulement le logo du jeu : il lit aussi ses GIFs animés", "Il lit les GIFs du jeu présents sur la carte SD ou le Raspberry Pi : ceux dont le nom est le titre du jeu", "Aussi en veille démo des jeux : 1 GIF à chaque passage, sans aucun réglage", "Un score ou la fin de partie interrompt la lecture : l'affichage n'est jamais bloqué"],
-  boxes=[("LUS TOUT SEULS", "Tous les GIFs nommés comme le jeu sont lus : ARCADE_AlienStorm03.gif pour Alien Storm, pas pour Alien. Aucune liste à tenir à jour."),
+  boxes=[("LUS TOUT SEULS", "Tous les GIFs nommés comme le jeu sont lus : ARCADE_SpaceInvaders02.gif pour Space Invaders, pas pour Space Invaders Deluxe. Aucune liste à tenir à jour."),
          ("VOUS CHOISISSEZ", "Boîte à outils › Personnalisation › Gestion des GIFs : importer, « Ajout auto », exclusions par jeu. Vos originaux ne sont jamais touchés."),
          ("À FAIRE UNE FOIS", "Relancez le Mode 9 de la boîte à outils (scripts Recalbox), puis cochez « GIFs du jeu en partie » dans la page web du DMD.")]),
  "en": dict(
   badge1="WHAT'S NEW — GAME GIFS", badge2=m.FREE["en"], title="YOUR GAME'S GIFS",
   sub="During the game and in demo sleep, the DMD also plays the current game's GIFs (SD card or Pi)", foot=m.FOOT["en"],
-  game="ALIEN STORM", score="HI 125400",
+  game="SPACE INVADERS", score="HI 125400",
   cyc_title="WHEN? DURING THE GAME AND IN THE GAMES' DEMO SLEEP, IN THE DMD'S ROTATION", steps=["1 · GAME LOGO", "2 · SCORES, INFO…", "3 · THE GAME'S GIFS  (×1 to 5)"],
   loop="…then back to the logo, and it starts over until the game or the demo sleep ends",
   web_title="TURN IT ON: DMD WEB PAGE › BASIC", card_h="Game GIFs", card_d="After the other screens, the DMD plays the chosen number of GIFs, then returns to the logo.",
   lbl1="Game GIFs while playing", lbl2="GIFs per pass", off="Off by default: one tick box, one slider from 1 to 5.",
   use_title="WHAT IT'S FOR",
   use=["The DMD no longer shows only the game's logo: it also plays its animated GIFs", "It plays the game's GIFs found on the SD card or the Raspberry Pi: those named after the game's title", "Also in the games' demo sleep: 1 GIF per pass, nothing to set", "A score or the end of the game interrupts playback: the display is never stuck"],
-  boxes=[("READ ON THEIR OWN", "Every GIF named like the game is played: ARCADE_AlienStorm03.gif for Alien Storm, not for Alien. No list to maintain."),
+  boxes=[("READ ON THEIR OWN", "Every GIF named like the game is played: ARCADE_SpaceInvaders02.gif for Space Invaders, not for Space Invaders Deluxe. No list to maintain."),
          ("YOU CHOOSE", "Toolkit › Customize › Game GIFs: import, “Auto add”, per-game exclusions. Your originals are never touched."),
          ("DO IT ONCE", "Re-run the toolkit's Mode 9 (Recalbox scripts), then tick “Game GIFs while playing” in the DMD's web page.")]),
  "es": dict(
   badge1="NOVEDAD — GIFS DE LOS JUEGOS", badge2=m.FREE["es"], title="LOS GIFS DE TU JUEGO",
   sub="Durante la partida y en reposo demo, el DMD reproduce también los GIFs del juego en curso (SD o Pi)", foot=m.FOOT["es"],
-  game="ALIEN STORM", score="HI 125400",
+  game="SPACE INVADERS", score="HI 125400",
   cyc_title="¿CUÁNDO? EN LA PARTIDA Y EN EL REPOSO DEMO DE LOS JUEGOS, EN LA ROTACIÓN DEL DMD", steps=["1 · LOGO DEL JUEGO", "2 · MARCADORES, INFO…", "3 · LOS GIFS DEL JUEGO  (×1 a 5)"],
   loop="…y vuelve al logo, y se repite hasta el final de la partida o del reposo demo",
   web_title="ACTIVAR: PÁGINA WEB DEL DMD › BASIC", card_h="GIFs del juego", card_d="Tras las demás pantallas, el DMD reproduce el número de GIFs elegido y vuelve al logo.",
   lbl1="GIFs del juego en partida", lbl2="GIFs por pasada", off="Desactivado por defecto: una casilla y un control de 1 a 5.",
   use_title="PARA QUÉ SIRVE",
   use=["El DMD ya no muestra solo el logo: también reproduce sus GIFs", "Reproduce los GIFs del juego de la tarjeta SD o la Raspberry Pi: los que se llaman como el título", "También en el reposo demo de los juegos: 1 GIF por pasada, sin ajustes", "Un marcador o el fin de la partida interrumpe la reproducción: nunca se bloquea"],
-  boxes=[("SE LEEN SOLOS", "Se reproducen todos los GIFs que se llaman como el juego: ARCADE_AlienStorm03.gif para Alien Storm, no para Alien. Ninguna lista que mantener."),
+  boxes=[("SE LEEN SOLOS", "Se reproducen todos los GIFs que se llaman como el juego: ARCADE_SpaceInvaders02.gif para Space Invaders, no para Space Invaders Deluxe. Ninguna lista que mantener."),
          ("TÚ ELIGES", "Caja de herramientas › Personalización › Gestión de GIFs: importar, «Añadir auto», exclusiones por juego. Tus originales nunca se tocan."),
          ("SE HACE UNA VEZ", "Vuelve a ejecutar el Modo 9 de la caja de herramientas (scripts Recalbox) y marca «GIFs del juego en partida» en la página web del DMD.")]),
 }
@@ -102,7 +102,10 @@ def sprite_screen(frame, pitch=4, x_off=0):
 def text_screen(text, color, pitch=4):
     """Texte en points LED : m.led_text exige un pas >= 5 ; on le rend a 5 puis on reduit l'image au pas voulu."""
     img, _dd, _dot = _grid(5)
-    tt = m.led_text(text, 14, 5, color)
+    for size in (14, 12, 11, 10, 9, 8):                  # le texte le plus grand qui tient dans les 128 points (600 px a pas 5)
+        tt = m.led_text(text, size, 5, color)
+        if tt.width <= 590:
+            break
     img.paste(tt, ((img.width - tt.width) // 2, (img.height - tt.height) // 2), tt)
     return img.resize((128 * pitch, 32 * pitch), Image.LANCZOS) if pitch != 5 else img
 
