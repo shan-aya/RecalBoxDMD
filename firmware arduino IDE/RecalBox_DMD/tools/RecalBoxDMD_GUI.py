@@ -2,12 +2,16 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v161
+# Version actuelle : v162
+#
+# v162 - 2026-11-16 - safe-modify - FUSION DE dev/toolkit-game-gifs DANS master (apres dev/toolkit-pi-wifi v160 et dev/toolkit-theme-notice v161, deja fusionnes) : GIFS DU JEU = page « Gestion des GIFs des jeux » de l'onglet Personnalisation (menu a 2 entrees, Mode 21 SUPPRIME), sources Carte SD / Pi Wi-Fi, dossier /gifs_jeux, importer / ajout auto / exclusions / « Tous » les systemes, apercu LED, theme et langue suivis, decoupage de l'image du theme rejoue au premier affichage. NUMEROTATION : les v160 et v161 plus bas, datees du 15/11 (Mode 21 puis exclusions), sont celles de la branche dev/toolkit-game-gifs ; elles precedent les v160 / v161 du 16/11 (Wi-Fi Pi, theme par defaut) malgre le meme numero.
 #
 # v161 - 2026-11-16 - safe-modify - THEME PAR DEFAUT MIS A JOUR (branche dev/toolkit-theme-notice, NON publie ; demande utilisateur : le paquet GitHub de recalbox-next est reconstruit depuis la Recalbox alpha, les utilisateurs doivent le retelecharger). MODE 12 : bandeau orange au-dessus du tableau, phrase d'avertissement dans la proposition de mise a jour de la SD, detail « thème par défaut mis à jour : à retélécharger depuis GitHub » ; MODE 1 : mention dans le selecteur de themes. Detection dans RecalBoxDMD_tool.compare_sd_with_theme_package (outil v96).
 #
 # v160 - 2026-11-16 - safe-modify - CIBLE RASPBERRY PI : LES MODES QUI ECRIVENT SUR LA SD ECRIVENT AUSSI PAR WI-FI (branche dev/toolkit-pi-wifi, NON publie ; demande utilisateur : « le mode 12 ne marche qu'avec une carte SD inseree »). MODE 12 : la fenetre lit l'etat des themes DU PI (image legere : marqueurs + un fichier vide par theme) et lui envoie les themes par Wi-Fi, sans carte SD (demon >= 3.84). MODES 13, 2 (_defaults sans les themes), 11 (GIF, meme envoi que l'onglet Playlist) et 18 (cartes texte, route des logos de jeux) : envoi automatique au Pi en fin de traitement quand la cible est « Raspberry Pi » et qu'un Pi repond ; sinon message et panneau « Copier sur la carte SD » comme avant. Modes 1, 3, 6, 7 : restent sur la carte ou le Mode 17 (SSH). Aides FR/EN/ES completees.
 #
+# v161 - 2026-11-15 - safe-modify - MODE 21 : EXCLUSIONS DE GIFS (demande utilisateur « un moyen de gerer des exclusions de gifs / jeu facilement », fichier cree par le toolkit) : boutons « Exclure ce GIF pour ce jeu » / « Aucun GIF pour ce jeu » et fenetre « Exclusions… » (liste, retrait, envoi Wi-Fi au DMD : POST /game-gifs-exclude, ESP32 >= 4.23 / Pi >= 3.85) ; fichier playlists/game_gifs_exclude.txt (titre;GIF, titre;*, *;GIF) lu par le DMD a chaque recherche ; la detection du toolkit applique les memes exclusions (un GIF exclu laisse la place a un GIF de rang inferieur). Regle des mots entiers (v422) appliquee. GUI v160 -> v161.
+# v160 - 2026-11-15 - safe-modify - MODE 21 « GIFS DU JEU » (categorie GAMELIST) : fenetre RecalBoxDMD_game_gifs_gui (module game_gifs.py + gifmatch.py, regle IDENTIQUE a celle du firmware v421 / demon Pi 3.83) : liste des jeux d'un systeme (gamelist.xml du dossier ROMs) avec le nombre de GIFs que le DMD jouera (detection par TITRE, sans aucune liste a maintenir), apercu anime, filtres (sans GIF / avec GIF / detection approximative), RENOMMER un GIF pour corriger une detection (playlists + cache maitre mis a jour), IMPORTER un GIF pour un jeu (nom construit sur le titre). Une seule fenetre, un systeme a la fois (bibliotheque de 500 000 roms). Banc : tools/test_game_gifs_gui.py (vrai mainloop). GUI v159 -> v160.
 # v159 - 2026-11-14 - safe-modify - ONGLET PERSONNALISATION : un GIF de plus de 600 images n'est PLUS COUPE (retour utilisateur : « la conversion ne respecte pas la longueur et coupe les gifs ») : le selecteur garde TOUT le GIF par defaut (la v158 le tronquait silencieusement a 600 images) et, au-dela de 600, echantillonne 1 image sur k en SOMMANT les delais : la DUREE TOTALE est conservee (4 958 images / 192 s -> 551 images / 192 s). Un extrait choisi a la main n'est jamais echantillonne s'il tient dans 600 images. Non publie.
 # v158 - 2026-11-11 - safe-modify - ONGLET PERSONNALISATION (retours utilisateur) : (1) selecteur d'image avec NAVIGATION DANS LES SOUS-DOSSIERS (tuiles de dossiers, dossier parent, recherche par mots dans tout un pack, bouton « Nom du jeu », miniatures par lots de 150 ; teste sur le pack Ultimate GIFs de 11 004 GIF) ; (2) EXTRAIT d'un GIF (debut / fin) et CAPTURE d'une image fixe depuis un GIF ; (3) limite d'animation 150 -> 600 images (le firmware lit le pack image par image : pas de plafond cote ESP32 ; lecture en navigation NON validee sur dalle) ; (4) les ANIMATIONS partent aussi vers le Pi (demon >= 3.82 : <jeu>.raw565pack + <jeu>.meta, logo fixe retire, original garde dans le store) ; un demon plus ancien les ignore comme avant ; (5) CORRECTIF : le logo Recalbox n'est plus montre comme remplacant au survol d'un jeu qui n'est pas « Logo dispo ».
 # v157 - 2026-11-10 - safe-modify - FOND DES ONGLETS PERSONNALISATION ET DIAGNOSTIC : le fond SUIT LE THEME (l'image est decoupee autour comme sur les autres onglets), MAIS les cadres de DONNEES restent pleins (couleur du theme), l'image ne passe jamais derriere les valeurs : Diagnostic = les deux LabelFrame « Wi-Fi » et « Journal » en _no_bg_slice (leurs sous-cadres etaient decoupes : morceaux d'image et carres blancs) ; Personnalisation = la colonne d'apercus / legendes / boutons (_data_col, recoloree au theme dans apply_theme). Non publie.
@@ -1470,7 +1474,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
 TOOLKIT_RELEASE_VERSION = "15994"
-CUSTOM_LOGOS_TAB = False    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
+CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -1663,6 +1667,8 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Avancé",
         "tab_playlist": "Playlist",
         "tab_custom": "Personnalisation",
+        "custom_page_logos": "Remplacement de logo",
+        "custom_page_gifs": "Gestion des GIFs des jeux",
         "tab_diag": "Diagnostic",
         "tab_params": "Paramètres",
         "tab_help": "AIDE",
@@ -2359,6 +2365,8 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Advanced",
         "tab_playlist": "Playlist",
         "tab_custom": "Customize",
+        "custom_page_logos": "Logo replacement",
+        "custom_page_gifs": "Game GIFs management",
         "tab_diag": "Diagnostics",
         "tab_params": "Settings",
         "tab_help": "HELP",
@@ -3037,6 +3045,8 @@ UI_TRANSLATIONS = {
         "tab_advanced": "Avanzado",
         "tab_playlist": "Playlist",
         "tab_custom": "Personalizar",
+        "custom_page_logos": "Reemplazo de logo",
+        "custom_page_gifs": "Gestión de los GIFs de los juegos",
         "tab_diag": "Diagnóstico",
         "tab_params": "Configuración",
         "tab_help": "AYUDA",
@@ -4148,13 +4158,73 @@ class RetroBoxLEDGui:
     # Une panne de ce module ne doit jamais empecher l'ouverture du toolkit.
     # ──────────────────────────────────────────────────────────────────────────
     def _build_custom_tab(self, parent: tk.Frame) -> None:
+        """Onglet Personnalisation = un menu a DEUX entrees : « Remplacement de logo » (RecalBoxDMD_custom_logos_gui) et « Gestion des GIFs des jeux »
+        (RecalBoxDMD_game_gifs_gui, construite au premier affichage). Une panne d'un module ne doit jamais empecher l'ouverture du toolkit."""
         self._custom_tab = None
+        self._game_gifs_win = None
+        ui = self._get_ui_t()
+        bar = tk.Frame(parent, bg="#F3F3F3")
+        bar.pack(fill="x", padx=10, pady=(6, 2))
+        self._custom_page = tk.StringVar(value="logos")
+        self._custom_page_btns = {}
+        for key in ("logos", "gifs"):
+            rb = tk.Radiobutton(bar, text=ui["custom_page_" + key], variable=self._custom_page, value=key, indicatoron=0,
+                                command=self._show_custom_page, bg="#FFFFFF", fg="black", selectcolor="#FFD400", activebackground="#FFE766",
+                                bd=2, relief="solid", padx=16, pady=4, font=("TkDefaultFont", 10, "bold"))
+            rb.pack(side="left", padx=(0, 6))
+            self._custom_page_btns[key] = rb
+        self._custom_pages = {k: tk.Frame(parent, bg="#F3F3F3") for k in ("logos", "gifs")}
         try:
             import RecalBoxDMD_custom_logos_gui as clg
-            self._custom_tab = clg.CustomLogosTab(self, parent)
+            self._custom_tab = clg.CustomLogosTab(self, self._custom_pages["logos"])
         except Exception as e:   # noqa: BLE001
-            tk.Label(parent, text=f"Personnalisation indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
+            tk.Label(self._custom_pages["logos"], text=f"Personnalisation indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
                      justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
+        self._custom_pages["logos"].pack(fill="both", expand=True)
+
+    def _reslice_theme_background(self) -> None:
+        """Rejoue le decoupage de l'image de fond du theme sur tous les cadres (RecalBoxDMD_themes._slice_widgets_later). Ce decoupage ne se relance que sur
+        <<NotebookTabChanged>> : une page creee a la demande (Gestion des GIFs des jeux) restait sans l'image du theme au premier affichage (constate au premier lancement,
+        theme gameboy). Une 2e passe apres la mise en page definitive couvre les cadres encore sans taille."""
+        try:
+            from RecalBoxDMD_themes import _slice_widgets_later
+            self.root.update_idletasks()
+            _slice_widgets_later(self)
+            self.root.after(400, lambda: _slice_widgets_later(self))
+        except Exception:   # noqa: BLE001
+            pass
+
+    def _show_custom_page(self) -> None:
+        key = self._custom_page.get()
+        if key != "gifs" and getattr(self._game_gifs_win, "_release_store", None):
+            try:
+                self._game_gifs_win._release_store()      # quitte la page : le Pi reprend l'affichage du jeu
+            except Exception:   # noqa: BLE001
+                pass
+        for k, f in self._custom_pages.items():
+            if k != key:
+                f.pack_forget()
+        self._custom_pages[key].pack(fill="both", expand=True)
+        if key == "gifs" and self._game_gifs_win is None:
+            try:
+                import RecalBoxDMD_game_gifs_gui as ggg
+                self._game_gifs_win = ggg.GameGifsWindow(self, parent=self._custom_pages["gifs"])
+                self._game_gifs_win.apply_theme()
+                self._reslice_theme_background()      # page construite APRES la passe de decoupage de l'image du theme (faite au changement d'onglet) : la refaire
+            except Exception as e:   # noqa: BLE001
+                tk.Label(self._custom_pages["gifs"], text=f"GIFs du jeu indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
+                         justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
+                self._game_gifs_win = False
+        elif key == "gifs" and getattr(self._game_gifs_win, "apply_theme", None):
+            try:
+                self._game_gifs_win.apply_theme()
+            except Exception:   # noqa: BLE001
+                pass
+        elif key == "logos" and self._custom_tab is not None:
+            try:
+                self._custom_tab.apply_theme()
+            except Exception:   # noqa: BLE001
+                pass
 
     # ──────────────────────────────────────────────────────────────────────────
     # ONGLET PLAYLIST -- construction de playlists DMD (gifs/) depuis la
@@ -8620,6 +8690,8 @@ class RetroBoxLEDGui:
             self.nb_top.tab(self.tab_playlist, text=ui["tab_playlist"])
             if CUSTOM_LOGOS_TAB:
                 self.nb_top.tab(self.tab_custom, text=ui["tab_custom"])
+                for _k, _b in getattr(self, "_custom_page_btns", {}).items():
+                    _b.config(text=ui["custom_page_" + _k])
             self.nb_top.tab(self.tab_advanced, text=ui["tab_advanced"])
             self.nb_top.tab(self.tab_params, text=ui["tab_params"])
             self.nb_top.tab(self.tab_help, text=ui["tab_help"])
@@ -8637,6 +8709,23 @@ class RetroBoxLEDGui:
             try:
                 self._custom_tab.apply_language()
             except Exception:
+                pass
+        # Page « Gestion des GIFs des jeux » : ses textes sont poses a la construction -> on la reconstruit dans la nouvelle langue (meme source Carte SD / Pi).
+        gg_win = getattr(self, "_game_gifs_win", None)
+        if gg_win and hasattr(gg_win, "src_mode"):
+            try:
+                mode = gg_win.src_mode.get()
+                gg_win._release_store()
+                gg_win._stop_anim()
+                for ch in self._custom_pages["gifs"].winfo_children():
+                    ch.destroy()
+                self._game_gifs_win = None
+                if self._custom_page.get() == "gifs" and self.nb_top.select() == str(self.tab_custom):
+                    self._show_custom_page()
+                    if self._game_gifs_win and mode != "sd":
+                        self._game_gifs_win.src_mode.set(mode)
+                        self._game_gifs_win._on_src_mode()
+            except Exception:   # noqa: BLE001
                 pass
 
         # ── Onglet PLAYLIST : jamais repris jusqu'ici -- restait fige dans
@@ -13475,6 +13564,8 @@ class RetroBoxLEDGui:
         self.root.after(450, self._playlist_apply_theme_colors)
         if getattr(self, "_custom_tab", None) is not None:
             self.root.after(450, self._custom_tab.apply_theme)
+        if getattr(getattr(self, "_game_gifs_win", None), "apply_theme", None):
+            self.root.after(450, self._game_gifs_win.apply_theme)
         if getattr(self, "_diag_tab", None) is not None:
             self.root.after(450, self._diag_tab.apply_theme)
 

@@ -1,3 +1,7 @@
+// v425 - 2026-11-15 - safe-modify - GIFS DU JEU : DOSSIER VIDE = MODE AUTO (decision utilisateur : « si le dossier est vide on reset en mode auto »). Le mode dossier exige un /gifs_jeux/_index.dat qui existe ET n'est pas vide ; sans index, ou index vide (dernier GIF retire), le DMD retombe sur le mode auto strict de /gifs au lieu de ne plus rien jouer. Demon Pi 3.88 : meme regle (dossier sans aucun .gif = mode auto). FW_VERSION_NUM 425.
+// v424 - 2026-11-15 - safe-modify - GIFS DU JEU : DOSSIER DEDIE + MODE AUTO STRICT (decision utilisateur : « si pas de dossier sur la SD -> mode auto avec regles strictes ; si le dossier existe, on travaille que dans ce dossier »). (1) /gifs_jeux existe -> on ne lit QUE lui, via /gifs_jeux/_index.dat (un nom de fichier par ligne, ecrit par le toolkit ; sans index : aucun GIF, trace serie ; les lignes de l'index sont des chemins RELATIFS « A/Alien Storm.gif » : sous-dossier par premiere lettre du nom, A-Z ou « # », comme les logos), avec la MEME regle stricte (nom identique au titre : un nom plus long ne correspond jamais a un titre plus court, « Alien Storm » n'est pas « Alien ») ; hors de /gifs : ni playlists ni cache maitre ne le voient, aucun reglage. (2) pas de dossier -> mode AUTO STRICT sur le cache maitre : nom du GIF IDENTIQUE au titre apres retrait de 1 a 3 prefixes « XXX_ » et d'un numero de serie final de 2 ou 3 chiffres commencant par 0 (01, 02 ; pas Alien3 : une suite) (ggStrict) ; les GIFs de collection (HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues automatiquement. Mesure sur le pack de 11 004 GIFs x 35 344 titres : 1 318 titres / 4 527 GIFs couverts au lieu de 8 841 GIFs (dont des milliers de faux positifs : « Pinball » 2 451 GIFs, « Halloween » 718...). Les exclusions restent appliquees dans les deux modes. Meme regle : gifmatch.py strict_match(), gifmatch.h ggStrictMatch() (cas communs test_gifmatch.py / .cpp). FW_VERSION_NUM 424 ; demon Pi 3.86.
+// v423 - 2026-11-15 - safe-modify - GIFS DU JEU : EXCLUSIONS (demande utilisateur : « un moyen de gerer des exclusions de gifs / jeu facilement », fichier « cree par le toolkit ») : /playlists/game_gifs_exclude.txt, une regle par ligne « titre;GIF » (`Kong;ARCADE_DonkeyKong06.gif` ce GIF jamais pour ce titre, `Kong;*` aucun GIF pour ce titre, `*;ARCADE_1Player.gif` jamais ce GIF en partie), titre compare NORMALISE (tous les clones / regions), lu en flux a chaque recherche (ggLoadExcl : 16 empreintes FNV de 4 octets au plus, aucune table en RAM), GIF exclu ecarte AVANT le choix du rang. Meme regle : tools/gifmatch.py (parse_exclusions / best_matches_excl) et demon Pi 3.85 (gifmatch.h ggParseExclusions), cas communs. FW_VERSION_NUM 422 -> 423.
+// v422 - 2026-11-15 - safe-modify - GIFS DU JEU : CORRESPONDANCES SURES (decision utilisateur apres essai sur 600 GIFs reels x gamelists de RB1 : « privilegier des correspondances sures plutot que d'afficher le mauvais jeu ») : le rang 1 (titre contenu dans le nom du GIF) ne vaut plus que si le titre couvre des MOTS ENTIERS du nom (il commence et finit a une frontiere de mot : separateur, minuscule -> Majuscule, lettre <-> chiffre, fin de sigle) ; « Aliens » ne recoit plus les GIFs d'Alien Storm / Alien Syndrome / Alien Soldier, « Tron » plus Robotron, « Darius » plus Gdarius ; « Mortal Kombat » garde ARCADE_MortalKombat05SubZero. Mesure : -3 % de detections (fbneo 748 -> 721), aucune correspondance sure perdue. Nouveau ggNormW() (texte normalise + debuts de mots), ggWholeWords(). Regle identique dans tools/gifmatch.py (cas communs test_gifmatch.py) et le demon Pi 3.84 (gifmatch.h, test_gifmatch.cpp). FW_VERSION_NUM 421 -> 422.
 // v421 - 2026-11-15 - safe-modify - GIFS DU JEU DANS LA ROTATION DU JEU (branche dev/game-gifs, base dev/custom-logos v420) : retour utilisateur « plutot qu'un timer, une alternance avec le pack deja regle (logo / hi-score / infos...), on/off + nombre de GIFs a lire avant de revenir au pack ; en demo : 1 logo / 1 GIF aleatoire en boucle, sans reglage ». Le script Recalbox dmd_score v55 ajoute un panneau « gifs » a sa rotation (round_robin, contexte ingame, aussi pour rundemo ; derniere position) et envoie « CMD=gamegif ARG=<n> » (n = game_gif_count 1-5 ; 1 en demo) puis ATTEND la fin reelle (aucune duree estimee) : le firmware joue n GIFs du jeu courant (nouveau MODE_GAMEGIF, plafond 60 s par GIF, GIFs enchaines sans repasser par le logo) puis revient au logo et envoie « GGDONE » en UDP a la Recalbox (aussi si aucun GIF, abandon, score ; dmd_udp_resync v21 pose /tmp/dmd_gamegif_done, que le script attend, delai de garde n x 70 s + 10 s) (PNG : pngDrawn=false comme apres un score ; GIF : rejeu du dernier CMD_GAME via g_pendingGame, drapeau g_ggReplay). Un score recu pendant un GIF l'interrompt (les GIFs restants sont abandonnes). Correspondance AUTOMATIQUE par TITRE (retour utilisateur : 500 000 roms, aucune liste) : la demande porte le titre du jeu (CMD=gamegif ARG=n|titre, balise <name> de la gamelist, repli : la rom) ; balayage en flux de cache_master_gifs.dat, meilleur rang (nom identique, GIF contenu dans le titre, titre contenu dans le GIF ; normalisation minuscules/alphanumerique, accents replies, sans (...)/[...]) ; tirage uniforme parmi le meilleur rang, jamais deux fois le meme GIF de suite ; resultat negatif memorise par jeu. Corriger = renommer le GIF. Aucune table en RAM ; garde heap OPEN_NEXT_GIF_MIN_HEAP + try/catch ; jamais pendant une page web, vpinball ou mode natif. Reglages config.ini : feat_game_gifs (defaut 0 = comportement inchange), game_gif_count ; diffuses a la Recalbox (FEATURES : game_gifs, game_gif_count) ; page Affichage : section « GIFs du jeu » (case + curseur ; plus d'editeur de liste). Independant du reglage « repetition en jeu » (a 0, la rotation ne contient que les GIFs, intervalle de base) ; prerequis : scripts Recalbox a jour (SCRIPTS_BUNDLE 11). Compile, NON valide sur dalle. FW_VERSION_NUM 420 -> 421.
 // v420 - 2026-11-14 - safe-modify - WIDGETS SANS DONNEES (Recalbox, scores, meteo, citations, date...) : l'ecran d'information dure 3 s au lieu de la duree programmee (decoNoData ; meteo hors ligne dans decoRunWidgetImpl). Branche dev/widget-nodata-3s.
 // v419 - 2026-11-09 - safe-modify - TELECHARGEMENT OTA (ota_update.h) : un fichier qui echoue sur la SD (echec:sd-ecriture / sd-taille / ...) est recommence jusqu'a 3 fois dans la meme session ; cause : ecritures SD perdues par intermittence (15 fichiers sur 75 incomplets en boucle d'essai, voir DECISIONS.md).
@@ -12157,7 +12161,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 421
+#define FW_VERSION_NUM 425
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -16050,7 +16054,10 @@ static void spClubAlias(const char *nm, char *out)
   static const char *const A[][2] = { {"MARSEILLE", "OM"}, {"OLYMPIQUE DE MARSEILLE", "OM"}, {"PARIS SAINT-GERMAIN", "PSG"}, {"PARIS SG", "PSG"}, {"LYON", "OL"}, {"OLYMPIQUE LYONNAIS", "OL"},
     {"MONACO", "ASM"}, {"AS MONACO", "ASM"}, {"LILLE", "LOSC"}, {"LENS", "RCL"}, {"RC LENS", "RCL"}, {"SAINT-ETIENNE", "ASSE"}, {"ST-ETIENNE", "ASSE"}, {"NICE", "OGCN"}, {"OGC NICE", "OGCN"},
     {"RENNES", "SRFC"}, {"STADE RENNAIS", "SRFC"}, {"NANTES", "FCN"}, {"STRASBOURG", "RCSA"}, {"TOULOUSE", "TFC"}, {"MONTPELLIER", "MHSC"}, {"REIMS", "SDR"}, {"STADE DE REIMS", "SDR"},
-    {"ANGERS", "SCO"}, {"LE HAVRE", "HAC"}, {"LORIENT", "FCL"}, {"METZ", "FCM"}, {"AUXERRE", "AJA"}, {"AJ AUXERRE", "AJA"}, {"PARIS FC", "PFC"}, {"TROYES", "ESTAC"}, {"BREST", "SB29"} };
+    {"ANGERS", "SCO"}, {"LE HAVRE", "HAC"}, {"LE HAVRE AC", "HAC"}, {"LORIENT", "FCL"}, {"METZ", "FCM"}, {"AUXERRE", "AJA"}, {"AJ AUXERRE", "AJA"}, {"PARIS FC", "PFC"}, {"TROYES", "ESTAC"}, {"BREST", "SB29"},
+    // codes ESPN qui s'ecartent de l'usage (releves sur fra.1 eng.1 esp.1 ita.1 ger.1 por.1 ned.1 bel.1 uefa.champions) : MUN = Bayern et MAN = Man Utd chez ESPN, MNC = Man City, DOR, BAR, ROMA
+    {"MAN UTD", "MUN"}, {"MANCHESTER UNITED", "MUN"}, {"MAN CITY", "MCI"}, {"MANCHESTER CITY", "MCI"}, {"BAYERN", "BAY"}, {"BAYERN MUNICH", "BAY"}, {"BAYERN MUNCHEN", "BAY"}, {"DORTMUND", "BVB"}, {"BORUSSIA DORTMUND", "BVB"},
+    {"BARCELONA", "FCB"}, {"FC BARCELONA", "FCB"}, {"AS ROMA", "ASR"}, {"ROMA", "ASR"} };
   for (size_t i = 0; i < sizeof(A) / sizeof(A[0]); i++) if (!strcmp(nm, A[i][0])) { strncpy(out, A[i][1], 5); out[5] = 0; return; }
 }static bool spNationalPath(const char *path) { return strstr(path, "fifa.") || strstr(path, "uefa.nations") || strstr(path, "uefa.euro") || strstr(path, "rugby/"); }   // equipes nationales : on garde les codes FRA / ESP
 static uint8_t spSportKind(const char *path)
@@ -16921,46 +16928,152 @@ static void pollPhysicalButton()
 // Aucune table en RAM : lecture en flux (buffers de pile), tirage uniforme parmi les correspondances (echantillonnage
 // a reservoir, une seule passe), le GIF precedent n'est pas rejoue deux fois de suite. Voir DECISIONS.md (v421).
 // ==========================================================================================
-// Normalisation commune au titre du jeu et au nom du GIF (le toolkit PC applique la MEME regle, cas de test communs) :
+// Normalisation commune au titre du jeu et au nom du GIF (le toolkit PC et le demon Pi appliquent la MEME regle, cas de test communs : tools/gifmatch.py, test_gifmatch.cpp) :
 // minuscules, lettres/chiffres ASCII seuls, accents UTF-8 courants replies sur la lettre de base (e, a, o, u...), « (...) » et « [...] » ignores.
-static size_t ggNorm(const char *s, size_t n, char *out, size_t outN)
+// wb (optionnel) recoit les DEBUTS DE MOTS : un mot commence apres un separateur, a un passage minuscule -> Majuscule (AlienStorm), lettre <-> chiffre (Storm01) et
+// en fin de sigle (NEOGEOMetal -> NEOGEO + Metal) ; wb[i] = 1 si un mot commence au caractere i du texte normalise (v422 : rang 1 = MOTS ENTIERS seulement).
+static size_t ggNormW(const char *s, size_t n, char *out, uint8_t *wb, size_t outN)
 {
-  size_t o = 0; int depth = 0;
+  static const char *const F[32] = { "a","a","a","a","a","a","ae","c","e","e","e","e","i","i","i","i","d","n","o","o","o","o","o","","o","u","u","u","u","y","","ss" };
+  size_t o = 0; int depth = 0; uint8_t prev = 0, prev2 = 0;   // classes : 0 aucune / separateur, 1 minuscule, 2 Majuscule, 3 chiffre
   for (size_t i = 0; i < n && s[i] && o + 1 < outN; i++)
   {
     unsigned char c = (unsigned char)s[i];
-    if (c == '(' || c == '[') { depth++; continue; }
-    if (c == ')' || c == ']') { if (depth > 0) depth--; continue; }
+    if (c == '(' || c == '[') { depth++; prev = prev2 = 0; continue; }
+    if (c == ')' || c == ']') { if (depth > 0) depth--; prev = prev2 = 0; continue; }
     if (depth > 0) continue;
-    const char *fold = nullptr;
+    const char *fold = nullptr; uint8_t cls = 1;
     if (c == 0xC3 && i + 1 < n)   // lettres accentuees latines (U+00C0..U+00FF) : 2 octets UTF-8
     {
       const unsigned char d = (unsigned char)s[i + 1]; i++;
-      static const char *const F[32] = { "a","a","a","a","a","a","ae","c","e","e","e","e","i","i","i","i","d","n","o","o","o","o","o","","o","u","u","u","u","y","","ss" };
       fold = F[(d >= 0xA0 ? d - 0xA0 : d - 0x80) & 31];
-      if (d == 0xBF) fold = "y";   // ÿ (le dernier de la rangee des minuscules ; 0x9F = ß -> ss)
+      if (d == 0xBF) fold = "y";   // ÿ (0x9F = ß -> ss)
     }
     else if (c == 0xC5 && i + 1 < n) { const unsigned char d = (unsigned char)s[i + 1]; i++; fold = (d == 0x92 || d == 0x93) ? "oe" : ""; }
-    else if (c >= 0x80) continue;   // autre octet non ASCII : ignore
-    if (fold) { for (const char *p = fold; *p && o + 1 < outN; p++) out[o++] = *p; continue; }
-    if (c >= 'A' && c <= 'Z') c = (unsigned char)(c + 32);
-    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out[o++] = (char)c;
+    else if (c >= 0x80) { prev = prev2 = 0; continue; }   // autre octet non ASCII : separateur
+    else if (c >= 'A' && c <= 'Z') { cls = 2; c = (unsigned char)(c + 32); }
+    else if (c >= 'a' && c <= 'z') cls = 1;
+    else if (c >= '0' && c <= '9') cls = 3;
+    else { prev = prev2 = 0; continue; }   // separateur
+    const char one[2] = { (char)c, 0 };
+    for (const char *p = fold ? fold : one; *p && o + 1 < outN; p++)
+    {
+      bool start = false;
+      if (prev == 0) start = true;
+      else if (cls == 3 && prev != 3) start = true;         // lettre -> chiffre
+      else if (cls != 3 && prev == 3) start = true;         // chiffre -> lettre
+      else if (cls == 2 && prev == 1) start = true;         // minuscule -> Majuscule
+      else if (cls == 1 && prev == 2 && prev2 == 2 && o > 0 && wb) wb[o - 1] = 1;   // fin de sigle : la derniere majuscule ouvre le mot suivant
+      out[o] = *p;
+      if (wb) wb[o] = start ? 1 : 0;
+      o++; prev2 = prev; prev = cls;
+    }
   }
   out[o] = 0;
   return o;
 }
+static size_t ggNorm(const char *s, size_t n, char *out, size_t outN) { return ggNormW(s, n, out, nullptr, outN); }
 
+// Le titre `t` apparait dans le nom `g` en commençant ET en finissant a une frontiere de mot (au moins une occurrence).
+static bool ggWholeWords(const char *t, size_t tl, const char *g, size_t gl, const uint8_t *wb)
+{
+  for (const char *p = strstr(g, t); p; p = strstr(p + 1, t))
+  {
+    const size_t at = (size_t)(p - g);
+    if (wb[at] && (at + tl == gl || wb[at + tl])) return true;
+  }
+  return false;
+}
+// ---- v424 : MODE AUTO STRICT (pas de dossier dedie). Le nom du GIF doit etre IDENTIQUE au titre, une fois retires les prefixes « XXX_ » (jusqu'a 3 : ARCADE_, NEOGEO_...)
+// et un numero de serie final de 2 ou 3 chiffres commencant par 0 (01, 02 ; pas Alien3 : une suite) (Pang 01, AfterBurner02). Les GIFs de collection (HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues
+// automatiquement. Meme regle : gifmatch.py strict_match(), gifmatch.h ggStrictMatch() (cas de test communs).
+// b = nom de fichier SANS « .gif » (n octets), tN = titre normalise.
+static bool ggStrict(const char *b, size_t n, const char *tN, size_t tl)
+{
+  size_t pos[4]; uint8_t np = 1; pos[0] = 0;
+  for (size_t p = 0; np < 4; )
+  {
+    size_t q = p;
+    while (q < n && q - p < 10 && isalnum((unsigned char)b[q])) q++;
+    if (q == p || q >= n || b[q] != '_') break;   // prefixe = 1 a 10 caracteres alphanumeriques suivis de « _ »
+    if (np == 1)
+    {
+      static const char *const COLL[] = { "halloween", "xmas", "quiz", "logo", "movies", "xxx", "happy" };
+      for (size_t c = 0; c < sizeof(COLL) / sizeof(COLL[0]); c++) if (strlen(COLL[c]) == q - p && strncasecmp(b + p, COLL[c], q - p) == 0) return false;
+    }
+    p = q + 1; pos[np++] = p;
+  }
+  char nb[96];
+  for (uint8_t k = 0; k < np; k++)
+  {
+    const char *s = b + pos[k]; const size_t m = n - pos[k];
+    if (m == 0) break;
+    size_t gl = ggNorm(s, m, nb, sizeof(nb));
+    if (gl == tl && strcmp(nb, tN) == 0) return true;
+    // numero de SERIE final : 2 ou 3 chiffres commencant par 0 (01, 02, 003) ; « Alien3 », « Sonic2 » sont des suites, pas des numeros de serie
+    size_t e = m;
+    if (m >= 4 && isdigit((unsigned char)s[m - 1]) && isdigit((unsigned char)s[m - 2]) && isdigit((unsigned char)s[m - 3]) && s[m - 3] == '0') e = m - 3;
+    else if (m >= 3 && isdigit((unsigned char)s[m - 1]) && isdigit((unsigned char)s[m - 2]) && s[m - 2] == '0') e = m - 2;
+    if (e < m) { gl = ggNorm(s, e, nb, sizeof(nb)); if (gl == tl && strcmp(nb, tN) == 0) return true; }
+  }
+  return false;
+}
+// Dossier DEDIE (v424) : s'il existe, on ne lit QUE lui (liste /gifs_jeux/_index.dat = un chemin relatif par ligne, « A/Alien Storm.gif » : sous-dossier par PREMIERE LETTRE du nom (A-Z, « # » sinon), comme les logos ; ecrite par le toolkit) avec la regle large (rangs 3/2/1),
+// le contenu etant choisi par l'utilisateur. Hors de /gifs : ni playlists ni cache maitre ne le voient.
+static const char GG_FOLDER[]       = "/gifs_jeux";
+static const char GG_FOLDER_INDEX[] = "/gifs_jeux/_index.dat";
+// ---- exclusions (v423) : /playlists/game_gifs_exclude.txt, cree et gere par le toolkit (Mode 21). Une regle par ligne « titre;GIF » (`#` = commentaire) :
+//   Kong;ARCADE_DonkeyKong06.gif  ce GIF n'est jamais joue pour ce titre (compare sur le titre NORMALISE : tous les clones / regions) ; Kong;*  aucun GIF pour ce titre ;
+//   *;ARCADE_1Player.gif  ce GIF n'est jamais joue en partie, pour aucun jeu. Nom du GIF = nom de FICHIER sans dossier, sans casse, « .gif » facultatif. Meme regle que gifmatch.py / gifmatch.h.
+// Lu en flux a chaque recherche (petit fichier, aucune table en RAM : 16 empreintes de 4 octets au plus).
+// (pas de struct dans les signatures : l'IDE Arduino genere les prototypes AVANT la definition d'un type declare ici)
+static uint32_t ggFnvLower(const char *s, size_t n) { uint32_t h = 2166136261u; for (size_t i = 0; i < n; i++) { char c = s[i]; if (c >= 'A' && c <= 'Z') c = (char)(c + 32); h ^= (uint8_t)c; h *= 16777619u; } return h; }
+static void ggLoadExcl(const char *tN, bool &exAll, uint32_t *exH, uint8_t &exN)
+{
+  exAll = false; exN = 0;
+  if (!SD.exists("/playlists/game_gifs_exclude.txt")) return;
+  File f = SD.open("/playlists/game_gifs_exclude.txt", FILE_READ);
+  if (!f) return;
+  char line[160], nb[96];
+  const size_t tl = strlen(tN);
+  while (f.available())
+  {
+    int len = f.readBytesUntil('\n', line, sizeof(line) - 1);
+    if (len == (int)sizeof(line) - 1) { while (f.available() && f.read() != '\n') {} }
+    line[len] = 0;
+    char *a = line; while (*a == ' ' || *a == '\t') a++;
+    if (!*a || *a == '#') continue;
+    char *semi = strchr(a, ';');
+    if (!semi) continue;
+    char *le = semi; while (le > a && (le[-1] == ' ' || le[-1] == '\t')) le--;
+    char *r = semi + 1; while (*r == ' ' || *r == '\t') r++;
+    size_t rl = strlen(r); while (rl > 0 && (r[rl - 1] == ' ' || r[rl - 1] == '\t' || r[rl - 1] == '\r')) rl--;
+    if (le == a || rl == 0) continue;
+    const bool glob = (le - a == 1 && *a == '*');
+    if (!glob) { if (tl < 3) continue; ggNorm(a, (size_t)(le - a), nb, sizeof(nb)); if (strcmp(nb, tN) != 0) continue; }
+    if (rl == 1 && *r == '*') { if (!glob) exAll = true; continue; }
+    const char *base = r;
+    for (size_t i = 0; i < rl; i++) if (r[i] == '/' || r[i] == '\\') base = r + i + 1;
+    size_t bl = (size_t)(r + rl - base);
+    if (exN >= 16 || bl == 0 || bl > 90) continue;
+    char nm[100]; memcpy(nm, base, bl);
+    if (bl < 4 || strncasecmp(nm + bl - 4, ".gif", 4) != 0) { memcpy(nm + bl, ".gif", 4); bl += 4; }
+    exH[exN++] = ggFnvLower(nm, bl);
+  }
+  f.close();
+}
 // Parcourt le cache maitre des GIFs (/playlists/cache_master_gifs.dat, un chemin par ligne) et choisit un GIF dont le nom correspond au titre normalise tN :
 // rang 3 = nom identique au titre, rang 2 = le nom du GIF est contenu dans le titre, rang 1 = le titre est contenu dans le nom du GIF (le plus petit des deux : 4 caracteres minimum).
 // Seul le meilleur rang trouve est retenu ; tirage uniforme parmi eux (reservoir, une passe) ; le GIF precedent (g_ggPath) est evite s'il y a un autre choix.
-static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLast)
+static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLast, const uint32_t *exH, uint8_t exN, bool folder)
 {
-  File f = SD.open(TOUS_MASTER_PATH, FILE_READ);
+  File f = SD.open(folder ? GG_FOLDER_INDEX : TOUS_MASTER_PATH, FILE_READ);
   if (!f) return 0;
   const size_t tl = strlen(tN);
   uint16_t k = 0; int best = 0;
   char line[160];
   char nb[96];
+  uint8_t wb[96];
   while (f.available())
   {
     int len = f.readBytesUntil('\n', line, sizeof(line) - 1);
@@ -16970,22 +17083,24 @@ static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLa
     const char *b = strrchr(line, '/'); b = b ? b + 1 : line;
     const size_t bl = strlen(b);
     if (len < 6 || bl < 5 || strcasecmp(b + bl - 4, ".gif") != 0) continue;
-    const size_t gl = ggNorm(b, bl - 4, nb, sizeof(nb));
+    char pbuf[112];
+    const char *path = line;   // chemin complet du GIF (dossier dedie : /gifs_jeux/<nom>)
+    if (folder) { const char *rel = line; while (*rel == '/') rel++; if (snprintf(pbuf, sizeof(pbuf), "%s/%s", GG_FOLDER, rel) >= (int)sizeof(pbuf)) continue; path = pbuf; }   // ligne de l'index = chemin RELATIF : « A/Alien Storm.gif » (sous-dossier par lettre, comme les logos) ou nom seul (a plat)
+    if (exN) { const uint32_t fh = ggFnvLower(b, bl); bool skip = false; for (uint8_t q = 0; q < exN; q++) if (exH[q] == fh) { skip = true; break; } if (skip) continue; }   // GIF exclu pour ce titre (v423) : ecarte AVANT le choix du rang
+    const size_t gl = ggNormW(b, bl - 4, nb, wb, sizeof(nb));
     if (gl < 3) continue;
     int rank = 0;
-    if (gl == tl && strcmp(nb, tN) == 0) rank = 3;
-    else if (gl >= 4 && gl < tl && strstr(tN, nb)) rank = 2;
-    else if (tl >= 4 && tl < gl && strstr(nb, tN)) rank = 1;
+    if (ggStrict(b, bl - 4, tN, tl)) rank = 3;   // v424 : correspondances SURES seulement, dans les deux modes (auto sur /gifs, ou dossier dedie) : nom identique au titre
     if (rank == 0 || rank < best) continue;
-    if (strlen(line) >= outN) continue;
-    { uint32_t h = 2166136261u; for (const char *q = line; *q; q++) { h ^= (uint8_t)*q; h *= 16777619u; }
+    if (strlen(path) >= outN) continue;
+    { uint32_t h = 2166136261u; for (const char *q = path; *q; q++) { h ^= (uint8_t)*q; h *= 16777619u; }
       bool done = false; for (uint8_t i = 0; i < g_ggPlayedN; i++) if (g_ggPlayed[i] == h) { done = true; break; }
       if (done) continue;   // deja joue dans ce bloc
     }
-    if (g_ggPlayedN == 0 && strcmp(line, g_ggPath) == 0) { sawLast = true; continue; }   // debut de bloc : on evite le dernier GIF du bloc precedent s'il y a un autre choix
+    if (g_ggPlayedN == 0 && strcmp(path, g_ggPath) == 0) { sawLast = true; continue; }   // debut de bloc : on evite le dernier GIF du bloc precedent s'il y a un autre choix
     if (rank > best) { best = rank; k = 0; }
     k++;
-    if (random(k) == 0) strcpy(out, line);
+    if (random(k) == 0) strcpy(out, path);
   }
   f.close();
   return k;
@@ -17006,7 +17121,13 @@ static bool ggPick(char *out, size_t outN)
   out[0] = 0;
   bool sawLast = false;
   uint16_t k = 0;
-  if (SD.exists(TOUS_MASTER_PATH)) k = ggScanMaster(tN, out, outN, sawLast);
+  bool exAll; uint32_t exH[16]; uint8_t exN;
+  ggLoadExcl(tN, exAll, exH, exN);
+  if (exAll) return false;   // « titre;* » : aucun GIF pour ce titre
+  bool folderMode = false;   // v425 : dossier dedie = un /gifs_jeux/_index.dat qui existe ET n'est pas vide ; dossier vide ou sans index -> retour au mode AUTO
+  { File ix = SD.open(GG_FOLDER_INDEX, FILE_READ); if (ix) { folderMode = ix.size() > 0; ix.close(); } }
+  if (folderMode) k = ggScanMaster(tN, out, outN, sawLast, exH, exN, true);   // dossier dedie : on ne lit QUE lui
+  else if (SD.exists(TOUS_MASTER_PATH)) k = ggScanMaster(tN, out, outN, sawLast, exH, exN, false);   // mode auto strict
   if (!k && sawLast && g_ggPlayedN == 0) { strlcpy(out, g_ggPath, outN); return true; }   // debut de bloc, un seul GIF possible (celui du bloc precedent) : on le rejoue ; plus tard dans le bloc : il n'y a plus rien a jouer
   return k > 0 && out[0];
 }
