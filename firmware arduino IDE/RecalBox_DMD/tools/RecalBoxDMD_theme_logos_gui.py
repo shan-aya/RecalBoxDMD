@@ -41,6 +41,8 @@ T = {
         "sd_update_prompt": "La carte SD ({drive}) contient {n} thème(s) à mettre à jour d'après le paquet du projet sur GitHub :\n{lines}\n\nMettre à jour la carte SD maintenant ?",
         "sd_updating": "Mise à jour de la carte SD ({drive})…",
         "sd_updated": "Carte SD mise à jour : {n} fichier(s) téléchargé(s).",
+        "default_updated": "⚠ Le thème par défaut de Recalbox (Recalbox NEXT 2025, « recalbox-next ») a été mis à jour : nouveaux logos (favoris, tous les jeux, derniers jeux…) et nouveaux systèmes. Retéléchargez-le depuis GitHub : « Mettre à jour les périmés ».",
+        "default_updated_note": "⚠ Le thème PAR DÉFAUT de Recalbox a été mis à jour (nouveaux logos et nouveaux systèmes) : il faut le retélécharger depuis GitHub.\n\n",
         "sd_none": "Carte SD du DMD non détectée : comparaison avec le paquet GitHub ignorée.",
         "sd_nopkg": "Paquet de logos GitHub injoignable : comparaison avec la carte SD ignorée.",
         "sd_log": "Carte SD {drive} : {n} thème(s) du paquet présent(s), {m} à mettre à jour.",
@@ -100,6 +102,8 @@ T = {
         "sd_update_prompt": "The SD card ({drive}) has {n} theme(s) to update according to the project package on GitHub:\n{lines}\n\nUpdate the SD card now?",
         "sd_updating": "Updating the SD card ({drive})…",
         "sd_updated": "SD card updated: {n} file(s) downloaded.",
+        "default_updated": "⚠ The Recalbox default theme (Recalbox NEXT 2025, \"recalbox-next\") has been updated: new logos (favorites, all games, last played…) and new systems. Download it again from GitHub: \"Update outdated\".",
+        "default_updated_note": "⚠ The Recalbox DEFAULT theme has been updated (new logos and new systems): it must be downloaded again from GitHub.\n\n",
         "sd_none": "DMD SD card not detected: comparison with the GitHub package skipped.",
         "sd_nopkg": "GitHub logo package unreachable: comparison with the SD card skipped.",
         "sd_log": "SD card {drive}: {n} package theme(s) present, {m} to update.",
@@ -159,6 +163,8 @@ T = {
         "sd_update_prompt": "La tarjeta SD ({drive}) tiene {n} tema(s) por actualizar según el paquete del proyecto en GitHub:\n{lines}\n\n¿Actualizar la tarjeta SD ahora?",
         "sd_updating": "Actualizando la tarjeta SD ({drive})…",
         "sd_updated": "Tarjeta SD actualizada: {n} archivo(s) descargado(s).",
+        "default_updated": "⚠ El tema por defecto de Recalbox (Recalbox NEXT 2025, « recalbox-next ») se ha actualizado: logos nuevos (favoritos, todos los juegos, últimos juegos…) y sistemas nuevos. Vuelva a descargarlo de GitHub: « Actualizar los obsoletos ».",
+        "default_updated_note": "⚠ El tema POR DEFECTO de Recalbox se ha actualizado (logos y sistemas nuevos): hay que volver a descargarlo de GitHub.\n\n",
         "sd_none": "Tarjeta SD del DMD no detectada: comparación con el paquete de GitHub omitida.",
         "sd_nopkg": "Paquete de logos de GitHub inaccesible: comparación con la tarjeta SD omitida.",
         "sd_log": "Tarjeta SD {drive}: {n} tema(s) del paquete presente(s), {m} por actualizar.",
@@ -278,6 +284,7 @@ class ThemeLogosWindow:
         self._btn(bar, tr["open_out"], self._on_open_out)
 
         tk.Label(w, text=tr["check_hint"], bg=self.bg, fg="#555555", wraplength=900, justify="left").pack(anchor="w", padx=12)
+        self.default_banner = tk.Label(w, text=tr["default_updated"], bg="#FFF1CC", fg="#7A4B00", wraplength=900, justify="left", anchor="w", padx=8, pady=4, bd=1, relief="solid")   # v161 : theme par defaut mis a jour
 
         # v19 : le journal et la ligne d'etat sont empiles EN BAS d'abord (side="bottom") : ils gardent leur hauteur, c'est le tableau (expand) qui se reduit
         logbox = tk.Frame(w, bg=self.bg)
@@ -674,7 +681,8 @@ class ThemeLogosWindow:
         root, rows = todo
         self._sd_todo = None
         lines = "\n".join(f"• {r['theme']} — {r['detail']}" for r in rows)
-        if self._ask_exclusive(self.tr["sd_update_prompt"].format(drive=self._drive_label(), n=len(rows), lines=lines)):
+        note = self.tr["default_updated_note"] if any(r.get("default") for r in rows) else ""
+        if self._ask_exclusive(note + self.tr["sd_update_prompt"].format(drive=self._drive_label(), n=len(rows), lines=lines)):
             self._post("busy", True)
             threading.Thread(target=self._sd_update_worker, args=(root, [r["theme"] for r in rows], self._pkg_lang()), daemon=True).start()
 
@@ -758,7 +766,7 @@ class ThemeLogosWindow:
             if m and m.get("rb"):
                 continue                # v18 : la Recalbox est la reference, pas le paquet GitHub
             if m and r["state"] in ("MAJ", "INCONNU") and m["state"] in ("A JOUR", "DIFFERENT", "SANS LOGOS", "NOUVEAU", None):
-                m["state"], m["detail"] = "MAJ", "paquet GitHub : " + r["detail"]
+                m["state"], m["detail"] = "MAJ", (r["detail"] if r.get("default") else "paquet GitHub : " + r["detail"])
 
     def _mark_package_equivalents(self, merged):
         """v26 : un theme a (re)installer dont le paquet GitHub est EQUIVALENT (meme version que la copie de la Recalbox, ou du hub / de Recalbox pour les themes sans copie ; rendu du paquet
@@ -829,6 +837,12 @@ class ThemeLogosWindow:
     def _refresh_update_count(self):
         n = sum(1 for r in self.rows.values() if r["state"] == "MAJ")
         self.btn_update.config(text=f"{self.tr['update']} ({n})")
+        dflt = self.rows.get(getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next"))
+        show = bool(dflt and dflt["state"] == "MAJ" and str(dflt.get("detail", "")).find("par défaut") >= 0)
+        if show and not self.default_banner.winfo_manager():
+            self.default_banner.pack(fill="x", padx=12, pady=(4, 0), before=self.tree.master)      # au-dessus du tableau
+        elif not show and self.default_banner.winfo_manager():
+            self.default_banner.pack_forget()
 
     def _row_copyfail(self, folder):
         """v28 : theme prepare mais copie interrompue : la ligne le dit (il reste a mettre a jour) ; le bouton « Copier vers la SD (n) » reprend."""

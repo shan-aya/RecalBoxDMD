@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v160
+# Version actuelle : v161
+#
+# v161 - 2026-11-16 - safe-modify - THEME PAR DEFAUT MIS A JOUR (branche dev/toolkit-theme-notice, NON publie ; demande utilisateur : le paquet GitHub de recalbox-next est reconstruit depuis la Recalbox alpha, les utilisateurs doivent le retelecharger). MODE 12 : bandeau orange au-dessus du tableau, phrase d'avertissement dans la proposition de mise a jour de la SD, detail « thème par défaut mis à jour : à retélécharger depuis GitHub » ; MODE 1 : mention dans le selecteur de themes. Detection dans RecalBoxDMD_tool.compare_sd_with_theme_package (outil v96).
 #
 # v160 - 2026-11-16 - safe-modify - CIBLE RASPBERRY PI : LES MODES QUI ECRIVENT SUR LA SD ECRIVENT AUSSI PAR WI-FI (branche dev/toolkit-pi-wifi, NON publie ; demande utilisateur : « le mode 12 ne marche qu'avec une carte SD inseree »). MODE 12 : la fenetre lit l'etat des themes DU PI (image legere : marqueurs + un fichier vide par theme) et lui envoie les themes par Wi-Fi, sans carte SD (demon >= 3.84). MODES 13, 2 (_defaults sans les themes), 11 (GIF, meme envoi que l'onglet Playlist) et 18 (cartes texte, route des logos de jeux) : envoi automatique au Pi en fin de traitement quand la cible est « Raspberry Pi » et qu'un Pi repond ; sinon message et panneau « Copier sur la carte SD » comme avant. Modes 1, 3, 6, 7 : restent sur la carte ou le Mode 17 (SSH). Aides FR/EN/ES completees.
 #
@@ -1895,6 +1897,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_on_rb": "installé sur la Recalbox",
         "mode1_theme_pick_sd_ok": "à jour sur la SD",
         "mode1_theme_pick_sd_old": "à mettre à jour sur la SD",
+        "mode1_theme_pick_default_updated": "THÈME PAR DÉFAUT MIS À JOUR : à retélécharger depuis GitHub",
         "mode1_theme_pick_sd_local": "déjà converti sur la SD (Mode 12, depuis la Recalbox)",
         "mode1_theme_pick_active": "thème actif de la Recalbox",
         "mode1_theme_pick_sd_note": "Les thèmes déjà à jour sur la carte SD ({drive}) ne sont pas cochés : inutile de les retélécharger ni de les réécrire.",
@@ -2583,6 +2586,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_on_rb": "installed on the Recalbox",
         "mode1_theme_pick_sd_ok": "up to date on the SD",
         "mode1_theme_pick_sd_old": "to update on the SD",
+        "mode1_theme_pick_default_updated": "DEFAULT THEME UPDATED: download it again from GitHub",
         "mode1_theme_pick_sd_local": "already converted on the SD (Mode 12, from the Recalbox)",
         "mode1_theme_pick_active": "active theme on the Recalbox",
         "mode1_theme_pick_sd_note": "Themes already up to date on the SD card ({drive}) are not ticked: no need to download or write them again.",
@@ -3267,6 +3271,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_on_rb": "instalado en la Recalbox",
         "mode1_theme_pick_sd_ok": "al día en la SD",
         "mode1_theme_pick_sd_old": "por actualizar en la SD",
+        "mode1_theme_pick_default_updated": "TEMA POR DEFECTO ACTUALIZADO: vuelva a descargarlo de GitHub",
         "mode1_theme_pick_sd_local": "ya convertido en la SD (Modo 12, desde la Recalbox)",
         "mode1_theme_pick_active": "tema activo en la Recalbox",
         "mode1_theme_pick_sd_note": "Los temas ya actualizados en la tarjeta SD ({drive}) no están marcados: no hace falta descargarlos ni escribirlos de nuevo.",
@@ -11517,7 +11522,7 @@ class RetroBoxLEDGui:
             if sd_state.get(p["name"]) == "A JOUR":
                 label += f"   — {ui['mode1_theme_pick_sd_ok']}"
             elif sd_state.get(p["name"]) in ("MAJ", "INCONNU"):
-                label += f"   — {ui['mode1_theme_pick_sd_old']}"
+                label += f"   — {ui['mode1_theme_pick_default_updated'] if p['name'] == self.tkmod.DEFAULT_THEME else ui['mode1_theme_pick_sd_old']}"
             elif sd_state.get(p["name"]) == "LOCAL":
                 label += f"   — {ui['mode1_theme_pick_sd_local']}"
             if p["name"] == self.tkmod.LOGOS_REELS_THEME:      # v139 : paquet « Logos reels » (pas un theme Recalbox) : explique son role
