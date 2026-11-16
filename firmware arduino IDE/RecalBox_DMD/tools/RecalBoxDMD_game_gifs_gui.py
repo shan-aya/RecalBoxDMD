@@ -17,7 +17,7 @@ import game_gifs_store as gs
 import gifmatch as gm
 
 MAX_SHOWN = 2500          # lignes inserees au plus (le reste s'atteint en filtrant)
-PV_W, PV_H = 384, 96      # apercu : 128x32 x 3
+PV_W, PV_H = 512, 128     # apercu : 128x32 x 4 (meme echelle que les apercus de l'onglet de remplacement de logo)
 MAX_PREVIEW_FRAMES = 150
 
 T = {
@@ -371,14 +371,44 @@ class GameGifsWindow:
         small = {"pady": 0, "padx": 4, "width": 5, "font": ("TkDefaultFont", 7), "bd": 1}
         self._btn(head, "check_none", self._check_none, **small).pack(side="right")
         self._btn(head, "check_all", self._check_all, **small).pack(side="right", padx=3)
+        # bas du panneau : empile depuis le bas (pack side=bottom AVANT la zone extensible) -> la zone des GIFs prend toute la place restante, sans rien masquer
+        self.frames_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
+        self.frames_lbl.pack(side="bottom", fill="x")
+        pvbox = tk.Frame(right, bg=self.bg)
+        pvbox.pack(side="bottom", anchor="w")
+        self.canvas = tk.Canvas(pvbox, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
+        self.canvas.pack(side="left")
+        try:
+            self.bright = max(0.1, min(1.0, float(_pref_get("custom_led_brightness") or 0.5)))
+        except ValueError:
+            self.bright = 0.5
+        self.bright_scale = tk.Scale(pvbox, from_=1.0, to=0.1, resolution=0.05, orient="vertical", showvalue=False, length=PV_H, width=14, command=self._on_bright,
+                                     bg=self.bg, fg=self.fg, highlightthickness=0, bd=0)
+        self.bright_scale.set(self.bright)
+        self.bright_scale.pack(side="left", padx=(6, 0))
+        _Tip(self.bright_scale, lambda: self.t("bright"))
+        acts = tk.Frame(right, bg=self.bg)           # actions sur les FICHIERS coches, collees a la ligne de texte, alignees a droite
+        acts.pack(side="bottom", fill="x", pady=(0, 6))
+        sm = {"pady": 0, "padx": 6, "width": 9, "font": ("TkDefaultFont", 8), "bd": 1}
+        self.copy_btn = self._btn(acts, "copy_btn", self._copy_to_folder, **sm)
+        self.remove_btn = self._btn(acts, "remove_btn", self._remove_from_folder, **sm)
+        self.rename_btn = self._btn(acts, "rename", self._rename, **sm)
+        self.excl_gif_btn = self._btn(acts, "excl_btn_gif", self._exclude_gif, **sm)
+        for b_ in (self.excl_gif_btn, self.rename_btn, self.remove_btn, self.copy_btn):     # pack a droite : l'ordre visible reste Copier / Retirer / Renommer / Exclure
+            b_.pack(side="right", padx=(4, 0))
+        txt = tk.Frame(right, bg=self.bg)
+        txt.pack(side="bottom", fill="x")
+        self.rank_lbl = tk.Label(txt, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9))
+        self.rank_lbl.pack(fill="x")
+        self.excl_lbl = tk.Label(txt, text="", bg=self.bg, fg="#B26A00", anchor="w", justify="left", wraplength=700, font=("TkDefaultFont", 8))
         host = tk.Frame(right, bg="#FFFFFF", bd=1, relief="solid")
         host._no_bg_slice = True
-        host.pack(fill="x")
-        self.rows_cv = tk.Canvas(host, height=150, bg="#FFFFFF", highlightthickness=0)
+        host.pack(side="top", fill="both", expand=True)
+        self.rows_cv = tk.Canvas(host, height=40, bg="#FFFFFF", highlightthickness=0)
         self.rows_cv._no_bg_slice = True
         vsb = ttk.Scrollbar(host, orient="vertical", command=self.rows_cv.yview)
         self.rows_cv.configure(yscrollcommand=vsb.set)
-        self.rows_cv.pack(side="left", fill="x", expand=True)
+        self.rows_cv.pack(side="left", fill="both", expand=True)
         vsb.pack(side="right", fill="y")
         self.rows_in = tk.Frame(self.rows_cv, bg="#FFFFFF")
         self.rows_in._no_bg_slice = True
@@ -397,34 +427,6 @@ class GameGifsWindow:
         host.bind("<Leave>", wheel_off)
         self.rows = []
         self._prev = None
-        self.rank_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9))
-        self.rank_lbl.pack(fill="x")
-        self.excl_lbl = tk.Label(right, text="", bg=self.bg, fg="#B26A00", anchor="w", justify="left", wraplength=700, font=("TkDefaultFont", 8))
-        self.excl_lbl.pack(fill="x")
-        acts = tk.Frame(right, bg=self.bg)           # actions sur les FICHIERS coches, juste au-dessus de l'apercu
-        acts.pack(fill="x")
-        sm = {"pady": 0, "padx": 6, "width": 9, "font": ("TkDefaultFont", 8), "bd": 1}
-        self.copy_btn = self._btn(acts, "copy_btn", self._copy_to_folder, **sm)
-        self.remove_btn = self._btn(acts, "remove_btn", self._remove_from_folder, **sm)
-        self.rename_btn = self._btn(acts, "rename", self._rename, **sm)
-        self.excl_gif_btn = self._btn(acts, "excl_btn_gif", self._exclude_gif, **sm)
-        for b_ in (self.excl_gif_btn, self.rename_btn, self.remove_btn, self.copy_btn):     # pack a droite : l'ordre visible reste Copier / Retirer / Renommer / Exclure
-            b_.pack(side="right", padx=(4, 0), pady=(2, 8))
-        pvbox = tk.Frame(right, bg=self.bg)
-        pvbox.pack(anchor="w")
-        self.canvas = tk.Canvas(pvbox, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
-        self.canvas.pack(side="left")
-        try:
-            self.bright = max(0.1, min(1.0, float(_pref_get("custom_led_brightness") or 0.5)))
-        except ValueError:
-            self.bright = 0.5
-        self.bright_scale = tk.Scale(pvbox, from_=1.0, to=0.1, resolution=0.05, orient="vertical", showvalue=False, length=PV_H, width=14, command=self._on_bright,
-                                     bg=self.bg, fg=self.fg, highlightthickness=0, bd=0)
-        self.bright_scale.set(self.bright)
-        self.bright_scale.pack(side="left", padx=(6, 0))
-        _Tip(self.bright_scale, lambda: self.t("bright"))
-        self.frames_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
-        self.frames_lbl.pack(fill="x")
         if not self.embedded:
             self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
 
@@ -649,6 +651,13 @@ class GameGifsWindow:
         tail = self.t("shown", s=len(self.shown)) if len(self.shown) != len(self.games) else ""
         self.stats.configure(text=self.t("stats", n=len(self.games), has=n_has, none=len(self.games) - n_has, gifs=len(self.gifs)) + tail + (f" — {self.t('sd_gifs0')}" if not self.gifs else ""))
 
+    def _set_excl(self, text):
+        self.excl_lbl.configure(text=text)
+        if text:
+            self.excl_lbl.pack(fill="x")
+        else:
+            self.excl_lbl.pack_forget()
+
     def _clear_detail(self):
         self.sel = None
         self.sel_lbl.configure(text=self.t("sel_none"))
@@ -660,7 +669,7 @@ class GameGifsWindow:
         self.canvas.delete("all")
         self.frames_lbl.configure(text="")
         self._update_buttons()
-        self.excl_lbl.configure(text="")
+        self._set_excl("")
 
     def _on_select(self):
         s = self.tree.selection()
@@ -786,7 +795,7 @@ class GameGifsWindow:
         try:
             if i not in self._led_cache:
                 from PIL import ImageTk
-                self._led_cache[i] = ImageTk.PhotoImage(cl.led_style(img, 3, self.bright))
+                self._led_cache[i] = ImageTk.PhotoImage(cl.led_style(img, 4, self.bright))
             self._photo = self._led_cache[i]
             self.canvas.delete("all")
             self.canvas.create_image(0, 0, image=self._photo, anchor="nw")
@@ -1106,10 +1115,10 @@ class GameGifsWindow:
     def _show_excl_info(self, title):
         ents = self._entries_for(title)
         if not ents:
-            self.excl_lbl.configure(text="")
+            self._set_excl("")
             return
         parts = [self.t("excl_all_label") if g == "*" else (g if t != "*" else f"{g} {self.t('excl_glob_title')}") for t, g in ents]
-        self.excl_lbl.configure(text=self.t("excl_info", list=", ".join(parts)))
+        self._set_excl(self.t("excl_info", list=", ".join(parts)))
 
     def _exclude_gif(self):
         """Exclut pour ce jeu les GIFs joues COCHES."""
