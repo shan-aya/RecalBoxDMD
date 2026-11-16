@@ -174,6 +174,22 @@ C'est dans la page web du DMD (page Playlist) que l'on choisit **quelle** playli
 
 ---
 
+### Personnalisation — Gestion des GIFs des jeux
+
+L'onglet **Personnalisation** a deux pages : **Remplacement de logo** et **Gestion des GIFs des jeux**. La seconde choisit les GIFs que le DMD joue pendant une partie (et en veille démo) pour **le jeu en cours** : choisissez la **source** (carte SD du DMD ou Raspberry Pi en Wi-Fi), un système (ou **Tous**), puis un jeu. La zone à cases à cocher montre les GIFs du jeu : ceux déjà copiés dans le dossier **/gifs_jeux** (cochés), ceux de la carte / du Pi, puis les candidats approximatifs.
+
+- **Importer un GIF…** : prend une image ou un GIF de votre PC, le convertit en 128×32 (aperçu LED en boucle) et le range dans le dossier pour ce jeu.
+- **Ajout auto…** : copie d'un coup tous les GIFs dont le nom correspond **sûrement** au titre d'un jeu. **Exclusions…** : GIFs à ne jamais jouer pour un jeu. **Tout supprimer** : vide le dossier (retour au mode auto).
+- **Copier / Retirer / Renommer / Exclure** agissent sur les GIFs cochés. Les originaux de /gifs ne sont jamais modifiés.
+
+**Trois modes de lecture sur le DMD**, selon le contenu de /gifs_jeux :
+
+- **Auto** — pas de dossier, ou dossier sans GIF : le DMD cherche dans /gifs les GIFs dont le nom est **exactement** le titre du jeu.
+- **Exclusif** — le dossier contient au moins un GIF (case décochée) : le DMD ne lit **que** le dossier ; un jeu absent du dossier n'a aucun GIF.
+- **Mixte** — case **« GIFs du jeu : mode mixte »** cochée dans la configuration web du DMD (page *Affichage* > *GIFs du jeu*, avec son « ? ») : un jeu qui a des GIFs dans le dossier ne lit **que ceux-là** ; un jeu qui n'en a aucun dans le dossier retombe sur la recherche automatique dans /gifs.
+
+Le réglage « mixte » est dans le DMD (ou le Pi), pas dans la boîte à outils : la page n'affiche que le contenu du dossier. Le bouton **? Aide** de la page rappelle ces trois modes.
+
 ## 8. Les onglets Paramètres, Logs et Aide
 
 - **Paramètres** — *Langue* (Français / English / Español, s'applique à toute l'application), *Thème* (couleurs de la fenêtre), *Version Recalbox* (le profil de scraping, partagé avec l'onglet Main) et le *Seuil flag L (systèmes lents)*. Vos choix sont mémorisés.

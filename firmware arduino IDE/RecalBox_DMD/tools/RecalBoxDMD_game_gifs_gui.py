@@ -34,6 +34,7 @@ T = {
         "rename_ok_match": "Après renommage, ce GIF correspondra EXACTEMENT au titre « {name} ».", "rename_weak": "Après renommage, ce GIF ne correspondra pas à ce jeu.",
         "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
         "mode_folder": "Dossier dédié /gifs_jeux présent : le DMD ne lit QUE lui ({n} GIF(s)).", "mode_auto": "Pas de dossier /gifs_jeux : mode auto (correspondances strictes sur /gifs).",
+        "help_btn": "? Aide", "help_text": "Trois modes de lecture sur le DMD, selon le contenu du dossier /gifs_jeux :\n\n• AUTO — pas de dossier, ou dossier sans GIF : le DMD cherche dans /gifs les GIFs dont le nom est exactement le titre du jeu.\n\n• EXCLUSIF — le dossier contient au moins un GIF (réglage « mode mixte » décoché) : le DMD ne lit QUE le dossier ; un jeu absent du dossier n'a aucun GIF.\n\n• MIXTE — case « GIFs du jeu : mode mixte » cochée dans la configuration web du DMD (page Affichage > GIFs du jeu, avec son « ? ») : un jeu qui a des GIFs dans le dossier ne lit QUE ceux-là (aucune recherche automatique pour lui) ; un jeu qui n'en a aucun dans le dossier retombe sur la recherche automatique dans /gifs.\n\nLe réglage « mixte » est dans le DMD (ou le Pi), pas dans la boîte à outils : cette page n'affiche que le contenu du dossier.",
         "news": " — nouveautés : {gifs} GIF(s), {games} jeu(x)", "news_first": " — aucun contrôle encore : tout est à examiner",
         "playing": "GIFs joués pour ce jeu :", "cands": "Candidats dans /gifs (nom approximatif, à vérifier) :", "cand_hint": "Aucun GIF sûr. Des candidats existent : sélectionnez-en un, vérifiez l'aperçu, puis copiez-le dans le dossier.",
         "copy_btn": "Copier", "remove_btn": "Retirer", "copied": "Copié : {sd}", "removed": "Retiré du dossier : {sd}", "copy_fail": "Copie impossible : {why}",
@@ -75,6 +76,7 @@ T = {
         "rename_ok_match": "After renaming, this GIF will match the title “{name}” EXACTLY.", "rename_weak": "After renaming, this GIF will not match this game.",
         "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
         "mode_folder": "Dedicated /gifs_jeux folder present: the DMD reads ONLY it ({n} GIF(s)).", "mode_auto": "No /gifs_jeux folder: auto mode (strict matches on /gifs).",
+        "help_btn": "? Help", "help_text": "Three playback modes on the DMD, depending on what the /gifs_jeux folder contains:\n\n• AUTO — no folder, or a folder with no GIF: the DMD looks in /gifs for GIFs whose name is exactly the game title.\n\n• EXCLUSIVE — the folder holds at least one GIF (\"mixed mode\" setting unticked): the DMD reads ONLY the folder; a game missing from it gets no GIF.\n\n• MIXED — \"Game GIFs: mixed mode\" ticked in the DMD web configuration (Display page > Game GIFs, with its \"?\"): a game that has GIFs in the folder plays ONLY those (no automatic search for it); a game with none in the folder falls back to the automatic search in /gifs.\n\nThe \"mixed\" setting lives in the DMD (or the Pi), not in the toolkit: this page only shows the folder contents.",
         "news": " — new: {gifs} GIF(s), {games} game(s)", "news_first": " — nothing checked yet: everything is to review",
         "playing": "GIFs played for this game:", "cands": "Candidates in /gifs (approximate name, to check):", "cand_hint": "No sure GIF. Candidates exist: pick one, check the preview, then copy it into the folder.",
         "copy_btn": "Copy", "remove_btn": "Remove", "copied": "Copied: {sd}", "removed": "Removed from the folder: {sd}", "copy_fail": "Copy failed: {why}",
@@ -116,6 +118,7 @@ T = {
         "rename_ok_match": "Tras renombrar, este GIF coincidirá EXACTAMENTE con el título «{name}».", "rename_weak": "Tras renombrar, este GIF no coincidirá con este juego.",
         "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
         "mode_folder": "Carpeta dedicada /gifs_jeux presente: el DMD lee SOLO ella ({n} GIF).", "mode_auto": "Sin carpeta /gifs_jeux: modo auto (coincidencias estrictas en /gifs).",
+        "help_btn": "? Ayuda", "help_text": "Tres modos de reproducción en el DMD, según el contenido de la carpeta /gifs_jeux:\n\n• AUTO — sin carpeta, o carpeta sin GIF: el DMD busca en /gifs los GIFs cuyo nombre es exactamente el título del juego.\n\n• EXCLUSIVO — la carpeta tiene al menos un GIF (ajuste « modo mixto » desmarcado): el DMD lee SOLO la carpeta; un juego ausente de ella no tiene GIF.\n\n• MIXTO — casilla « GIFs del juego: modo mixto » marcada en la configuración web del DMD (página Pantalla > GIFs del juego, con su « ? »): un juego que tiene GIFs en la carpeta reproduce SOLO esos (sin búsqueda automática); un juego sin ninguno en la carpeta vuelve a la búsqueda automática en /gifs.\n\nEl ajuste « mixto » está en el DMD (o la Pi), no en la caja de herramientas: esta página solo muestra el contenido de la carpeta.",
         "news": " — novedades: {gifs} GIF, {games} juego(s)", "news_first": " — aún sin revisar: todo está por examinar",
         "playing": "GIF reproducidos para este juego:", "cands": "Candidatos en /gifs (nombre aproximado, a verificar):", "cand_hint": "Ningún GIF seguro. Hay candidatos: elija uno, compruebe la vista previa y cópielo a la carpeta.",
         "copy_btn": "Copiar", "remove_btn": "Quitar", "copied": "Copiado: {sd}", "removed": "Quitado de la carpeta: {sd}", "copy_fail": "No se pudo copiar: {why}",
@@ -399,6 +402,7 @@ class GameGifsWindow:
         for val, key in (("sd", "src_kind_sd"), ("pi", "src_kind_pi")):
             tk.Radiobutton(kinds, text=self.t(key), variable=self.src_mode, value=val, bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg,
                            command=self._on_src_mode).pack(side="left", padx=(0, 14))
+        self._btn(kinds, "help_btn", self._show_help, pady=0).pack(side="left", padx=(6, 0))
         self.src_lbl = tk.Label(top, text="", bg=self.bg, fg=self.fg, anchor="e", font=("TkDefaultFont", 8))
         self.src_lbl.grid(row=0, column=2, columnspan=3, sticky="e")
         self.sd_lbl = tk.Label(top, text=self.t("sd"), bg=self.bg, fg=self.fg)
@@ -704,6 +708,10 @@ class GameGifsWindow:
         excl = gg.read_exclusions_text(self.sd_root)
         det_dir = gg.detect_strict(games, active, excl) if active is not src and gg.has_folder(self.sd_root) else {}
         return src, active, gg.detect_strict(games, src, excl), det_dir, gg.detect(games, src, excl), excl, gg.news(self.sd_root, self._lib_snap(), src)
+
+    def _show_help(self):
+        """Aide : les trois modes de lecture du DMD (auto / exclusif / mixte) et ou se regle le mode mixte (configuration web du DMD ou du Pi)."""
+        messagebox.showinfo(self.t("title"), self.t("help_text"), parent=self.win)
 
     def _set_mode_label(self, nw):
         self._folder_mode = gg.has_folder(self.sd_root)
