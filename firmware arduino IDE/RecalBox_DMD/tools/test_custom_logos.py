@@ -663,6 +663,33 @@ class CustomLogosTest(unittest.TestCase):
         self.assertEqual({r["stem"]: r["state"] for r in rows}, {"pacman": "card", "galaga": "ok"})
         self.assertFalse([r for r in rows if r["stem"] == "galaga"][0]["was_card"])
 
+    def test_undo_previous_one_level_then_original(self):
+        """Bouton « Annuler » : revient a la personnalisation PRECEDENTE (un niveau, ecrite sur la SD, date du jour), puis le coup suivant rend l'original."""
+        store = cl.new_store()
+        log = lambda *_: None  # noqa: E731
+        dst = cl.target_path(self.sd, "mame/pacman")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(b"\x01\x02" * (cl.RAW_SIZE // 2))                                      # logo d'origine sur la SD
+        a, _r, _i = cl.make_item("mame", "pacman.zip", _logo(self.tmp / "a.png", fg=(255, 200, 0, 255)), name="Pac-Man")
+        b, _r, _i = cl.make_item("mame", "pacman.zip", _logo(self.tmp / "b.png", fg=(0, 200, 255, 255)), name="Pac-Man")
+        cl.commit_item(self.sd, store, a, log=log)
+        bytes_a = dst.read_bytes()
+        self.assertFalse(cl.has_previous(cl.find_item(store, a["key"])), "1re personnalisation : rien de precedent")
+        cl.commit_item(self.sd, store, b, log=log)
+        bytes_b = dst.read_bytes()
+        self.assertNotEqual(bytes_a, bytes_b)
+        self.assertTrue(cl.has_previous(cl.find_item(store, a["key"])))
+        self.assertTrue(cl.undo_previous(self.sd, store, a["key"], log=log))
+        it = cl.find_item(store, a["key"])
+        self.assertEqual(dst.read_bytes(), bytes_a, "la SD retrouve la version precedente")
+        self.assertEqual(it["sha1"], a["sha1"])
+        self.assertFalse(cl.has_previous(it), "un seul niveau : pas de « refaire »")
+        self.assertGreaterEqual(it["date"], b["date"], "date du jour : la fusion SD / miroir ne ramene pas la version annulee")
+        self.assertIn("orig_b64", it, "l'original sauvegarde est conserve")
+        self.assertFalse(cl.undo_previous(self.sd, store, a["key"], log=log), "2e appel : plus rien a annuler")
+        self.assertEqual(cl.restore_original(self.sd, store, a["key"]), "restored")             # le coup suivant : l'original
+        self.assertEqual(dst.read_bytes(), b"\x01\x02" * (cl.RAW_SIZE // 2))
+
     def test_one_frame_of_an_animation_pack_becomes_a_still(self):
         """Choisir UNE image d'un .raw565pack (fenetre « Choisir le remplacant ») : image fixe reprise telle quelle ; le paquet entier reste une animation."""
         frames = []

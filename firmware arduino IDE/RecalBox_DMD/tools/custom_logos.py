@@ -308,6 +308,32 @@ def put_item(store: dict, item: dict) -> list:
     return warnings
 
 
+_PREV_FIELDS = ("png_b64", "sha1", "date", "mode", "bg", "src", "pack_z", "delays")      # champs que put_item() range dans `prev`
+
+
+def has_previous(item) -> bool:
+    """L'entree a une version precedente (un seul niveau) a laquelle revenir."""
+    return bool(item and item.get("prev"))
+
+
+def undo_previous(sd_root, store: dict, key: str, log=print) -> bool:
+    """Revient a la version PRECEDENTE de `key` (un seul niveau : `prev`, rempli par put_item a chaque remplacement d'une personnalisation existante). L'entree retrouve
+    l'image (ou l'animation) d'avant avec la date d'AUJOURD'HUI (la fusion SD / miroir PC garde l'entree la plus recente : une date ancienne perdrait contre la version
+    annulee), l'original sauvegarde (orig_*) est conserve et `prev` est vide : un second appel ne « refait » pas, le bouton propose ensuite l'original. Ecrit sur la SD
+    comme une validation (une animation remplacee par une fixe, ou l'inverse, est geree par stage_item). Renvoie False si rien a annuler. N'enregistre pas le store."""
+    cur = find_item(store, key)
+    if not has_previous(cur):
+        return False
+    new = {k: v for k, v in cur.items() if k not in _PREV_FIELDS and k != "prev"}
+    new.update(cur["prev"])
+    new["date"] = datetime.now().isoformat(timespec="seconds")
+    commit_item(sd_root, store, new, log=log)
+    done = find_item(store, key)
+    if done is not None:
+        done.pop("prev", None)          # put_item y avait range la version annulee : un seul niveau, pas de « refaire »
+    return True
+
+
 def remove_item(store: dict, key: str) -> bool:
     it = find_item(store, key)
     if it is None:
