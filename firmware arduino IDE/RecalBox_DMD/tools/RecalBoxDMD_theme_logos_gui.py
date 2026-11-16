@@ -34,6 +34,9 @@ T = {
         "check": "Vérifier les thèmes",
         "refresh": "Actualiser",
         "target_sd": "Cible : carte SD {drive}",
+"target_pi": "Cible : Raspberry Pi {ip} (Wi-Fi) — envoi direct, sans carte SD",
+"pi_label": "Raspberry Pi {ip} (Wi-Fi)",
+"copy_confirm_pi": "Envoyer {n} thème(s) ({size} Mo) par Wi-Fi vers le Raspberry Pi {ip} ?",
         "target_work": "Cible : dossier de travail du toolkit (aucune carte SD du DMD détectée)",
         "sd_update_prompt": "La carte SD ({drive}) contient {n} thème(s) à mettre à jour d'après le paquet du projet sur GitHub :\n{lines}\n\nMettre à jour la carte SD maintenant ?",
         "sd_updating": "Mise à jour de la carte SD ({drive})…",
@@ -90,6 +93,9 @@ T = {
         "check": "Check themes",
         "refresh": "Refresh",
         "target_sd": "Target: SD card {drive}",
+"target_pi": "Target: Raspberry Pi {ip} (Wi-Fi) — sent directly, no SD card",
+"pi_label": "Raspberry Pi {ip} (Wi-Fi)",
+"copy_confirm_pi": "Send {n} theme(s) ({size} MB) over Wi-Fi to the Raspberry Pi {ip}?",
         "target_work": "Target: toolkit working folder (no DMD SD card detected)",
         "sd_update_prompt": "The SD card ({drive}) has {n} theme(s) to update according to the project package on GitHub:\n{lines}\n\nUpdate the SD card now?",
         "sd_updating": "Updating the SD card ({drive})…",
@@ -146,6 +152,9 @@ T = {
         "check": "Comprobar temas",
         "refresh": "Actualizar",
         "target_sd": "Destino: tarjeta SD {drive}",
+"target_pi": "Destino: Raspberry Pi {ip} (Wi-Fi) — envío directo, sin tarjeta SD",
+"pi_label": "Raspberry Pi {ip} (Wi-Fi)",
+"copy_confirm_pi": "¿Enviar {n} tema(s) ({size} MB) por Wi-Fi a la Raspberry Pi {ip}?",
         "target_work": "Destino: carpeta de trabajo del toolkit (ninguna tarjeta SD del DMD detectada)",
         "sd_update_prompt": "La tarjeta SD ({drive}) tiene {n} tema(s) por actualizar según el paquete del proyecto en GitHub:\n{lines}\n\n¿Actualizar la tarjeta SD ahora?",
         "sd_updating": "Actualizando la tarjeta SD ({drive})…",
@@ -220,6 +229,7 @@ class ThemeLogosWindow:
         self.work_default = self.sd_dir / "systems" / "_defaults"
         self.sd_root = None
         self.on_sd = False
+        self.pi, self.pi_why = None, ""    # v29 : DMD Raspberry Pi joignable en Wi-Fi (voir _find_pi_target)
         self._no_logos = {}      # themes dont la conversion a echoue faute de logo de systeme (cette session)
         self.default_dir = self.sd_dir / "systems" / "_defaults"
         self.known = tl.known_systems_from_dir(str(self.default_dir))
@@ -428,7 +438,10 @@ class ThemeLogosWindow:
         (self._pending_dir() / (name + ".json")).write_text(json.dumps({"theme": name, "staged": time.strftime("%Y-%m-%d %H:%M:%S")}), encoding="utf-8")
 
     def _publish_to_sd(self, name, root, progress=None):
-        """Copie le theme prepare vers <root>/systems/_defaults/_themes/<name> (reprise possible), marqueurs en dernier, puis efface le journal. Leve RuntimeError si incomplet."""
+        """Copie le theme prepare vers <root>/systems/_defaults/_themes/<name> (reprise possible), marqueurs en dernier, puis efface le journal. Leve RuntimeError si incomplet.
+        v29 : cible Raspberry Pi = envoi par Wi-Fi (_publish_to_pi) ; <root> est alors l'image legere du Pi, mise a jour avec les marqueurs une fois l'envoi complet."""
+        if self.pi:
+            return self._publish_to_pi(name, root, progress)
         dst = Path(root) / "systems" / "_defaults" / "_themes" / name
         dst.mkdir(parents=True, exist_ok=True)
         for m in self.MARKERS:                     # ancien marqueur retire : tant que la copie n'est pas finie, la carte ne pretend pas etre a jour
@@ -451,6 +464,45 @@ class ThemeLogosWindow:
             pass
         shutil.rmtree(mk, ignore_errors=True)
         return copied
+
+    def _publish_to_pi(self, name, root, progress=None):
+        """v29 : meme contrat que la copie vers une carte SD, mais par Wi-Fi vers systems/_defaults/_themes/<name> du Pi : ancien marqueur retire AVANT, logos puis index, marqueurs EN DERNIER
+        (un envoi interrompu laisse un theme « a mettre a jour », jamais un theme a moitie ecrit declare a jour). Met a jour l'image legere (<root>) une fois l'envoi complet."""
+        ip, tk_ = self.pi["ip"], self.tkmod
+        rel = f"_themes/{name}"
+        for m in self.MARKERS:
+            tk_.pi_defaults_delete(ip, rel, m)
+
+        def cb(i, n, label):
+            if progress:
+                progress("copy", i, n, label)
+
+        r = tk_.send_defaults_tree_to_pi(ip, self.work_root / name, rel, progress_cb=cb, probe=self.pi, refresh=False)
+        if r["state"] != "ok":
+            raise RuntimeError(f"envoi Wi-Fi incomplet ({r['sent']}/{r['total']} fichier(s) envoyé(s)" + (f", {r['detail']}" if r["detail"] else "")
+                               + (f", premier échec : {r['failed'][0][0]} — {r['failed'][0][1]}" if r["failed"] else "") + ")")
+        mk = self._pending_dir() / (name + "_markers")
+        for m in self.MARKERS:
+            if (mk / m).exists():
+                good, detail = tk_.pi_defaults_send_file(ip, rel, mk / m)
+                if not good:
+                    raise RuntimeError(f"marqueur {m} non envoyé : {detail}")
+        try:
+            tk_._dmd_http(ip, "/reels-refresh", "POST", 20.0)
+        except Exception:
+            pass
+        shadow = Path(root) / "systems" / "_defaults" / "_themes" / name     # image legere : le theme est desormais « present » avec ses marqueurs
+        shadow.mkdir(parents=True, exist_ok=True)
+        (shadow / "_pi.raw565").write_bytes(b"")
+        for m in self.MARKERS:
+            if (mk / m).exists():
+                shutil.copyfile(str(mk / m), str(shadow / m))
+        try:
+            (self._pending_dir() / (name + ".json")).unlink()
+        except FileNotFoundError:
+            pass
+        shutil.rmtree(mk, ignore_errors=True)
+        return r["sent"]
 
     def _publish_progress(self, label, i, n):
         def cb(_kind, done, total, _name, _i=i, _n=n):
@@ -509,9 +561,47 @@ class ThemeLogosWindow:
                 return letter
         return None
 
+    def _find_pi_target(self):
+        """v29 : DMD Raspberry Pi joignable en Wi-Fi (demon >= 3.84) quand la cible du toolkit est « Raspberry Pi » ; None sinon. L'etat des themes du Pi est reconstitue dans
+        une image legere (pi_theme_shadow : marqueurs + un fichier vide par theme) : tout le reste de la fenetre la lit comme une carte SD. Les copies partent par Wi-Fi (_publish_to_pi)."""
+        self.pi, self.pi_why = None, ""
+        try:
+            if self.tkmod.get_sd_target() != "pi":
+                return None
+            try:
+                import RecalBoxDMD_prefs as _p
+                known = _p.get("dmd_ip")
+            except Exception:
+                known = None
+            probe = self.tkmod.find_pi_dmd(known)
+            if not probe:
+                self.pi_why = "aucun Raspberry Pi ne répond sur le réseau"
+                return None
+            ok, why = self.tkmod.pi_defaults_supported(probe)
+            if not ok:
+                self.pi_why = why
+                self._log(f"Raspberry Pi {probe['ip']} : {why}")
+                return None
+            try:
+                import RecalBoxDMD_prefs as _p
+                _p.set("dmd_ip", probe["ip"])
+            except Exception:
+                pass
+            shadow = self.work_root.parent.parent.parent / "_pi_shadow"
+            n = self.tkmod.pi_theme_shadow(probe["ip"], shadow)
+            if n < 0:
+                self.pi_why = "lecture des thèmes du Pi impossible"
+                return None
+            self._log(f"Raspberry Pi {probe['ip']} (démon {probe.get('version')}) : {n} thème(s) présent(s).")
+            self.pi = probe
+            return str(shadow) + "\\"
+        except Exception as e:
+            self.pi_why = f"{type(e).__name__}: {e}"
+            return None
+
     def _resolve_target(self):
-        """Fixe la reference des etats et la cible des conversions : carte SD du DMD si detectee, sinon dossier de travail. Appele a chaque actualisation."""
-        root = self._find_sd_root()
+        """Fixe la reference des etats et la cible des conversions : DMD Raspberry Pi en Wi-Fi (cible « Raspberry Pi »), sinon carte SD du DMD si detectee, sinon dossier de travail. Appele a chaque actualisation."""
+        root = self._find_pi_target() or self._find_sd_root()
         self.sd_root, self.on_sd = root, bool(root)
         if root:
             self.default_dir = Path(root) / "systems" / "_defaults"
@@ -519,10 +609,16 @@ class ThemeLogosWindow:
         else:
             self.default_dir = self.work_default
             self.out_root = self.work_root
-        self.known = self.tl.known_systems_from_dir(str(self.default_dir))
+        self.known = self.tl.known_systems_from_dir(str(self.work_default if self.pi else self.default_dir))   # l'image legere du Pi n'a pas les logos de systemes
 
     def _target_text(self):
+        if self.on_sd and self.pi:
+            return self.tr["target_pi"].format(ip=self.pi["ip"])
         return self.tr["target_sd"].format(drive=self.sd_root.rstrip("\\")) if self.on_sd else self.tr["target_work"]
+
+    def _drive_label(self):
+        """Libelle de la destination dans les messages : « Raspberry Pi 192.168.x.y (Wi-Fi) » ou la lettre de la carte SD."""
+        return self.tr["pi_label"].format(ip=self.pi["ip"]) if (self.on_sd and self.pi) else (self.sd_root or "").rstrip("\\")
 
     def _pkg_lang(self):
         """v17 : plus de langue a choisir (toutes les variantes sont installees) -- valeur conservee pour les appels existants."""
@@ -550,7 +646,7 @@ class ThemeLogosWindow:
         total = len(rows)
         rows = [r for r in rows if r["theme"] not in rb_dirs]
         todo = [r for r in rows if r["state"] in ("MAJ", "INCONNU")]
-        drv = root.rstrip("\\")
+        drv = self._drive_label()
         if total > len(rows):      # v24 : une partie de la carte est jugee par la Recalbox (reference) : le dire, sinon « 0 present » laisse croire que la carte est vide
             self._log(tr["sd_log_rb"].format(drive=drv, t=total, r=total - len(rows), n=len(rows), m=len(todo)))
         else:
@@ -578,15 +674,32 @@ class ThemeLogosWindow:
         root, rows = todo
         self._sd_todo = None
         lines = "\n".join(f"• {r['theme']} — {r['detail']}" for r in rows)
-        if self._ask_exclusive(self.tr["sd_update_prompt"].format(drive=root.rstrip("\\"), n=len(rows), lines=lines)):
+        if self._ask_exclusive(self.tr["sd_update_prompt"].format(drive=self._drive_label(), n=len(rows), lines=lines)):
             self._post("busy", True)
             threading.Thread(target=self._sd_update_worker, args=(root, [r["theme"] for r in rows], self._pkg_lang()), daemon=True).start()
 
     def _sd_update_worker(self, root, names, lang):
-        drive = root.rstrip("\\")
+        drive = self._drive_label()
         self._post("status", self.tr["sd_updating"].format(drive=drive))
         try:
-            n = self.tkmod.download_theme_logos(Path(root), progress_cb=None, listen_keyboard=False, lang=lang, themes=names, force=True)
+            if self.pi:      # v29 : Raspberry Pi en Wi-Fi : telechargement dans le dossier de travail, puis envoi theme par theme (<root> n'est que l'image legere du Pi)
+                n = 0
+                for i, name in enumerate(names):
+                    self._post("status", self.tr["sd_updating"].format(drive=drive) + f" — {name} ({i + 1}/{len(names)})")
+                    shutil.rmtree(self.work_root / name, ignore_errors=True)
+                    got = self.tkmod.download_theme_logos(Path(self.sd_dir), progress_cb=None, listen_keyboard=False, lang=lang, themes=[name], force=True)
+                    if got <= 0 or not (self.work_root / name / "_package.json").exists():
+                        self._log(f"ÉCHEC mise à jour de {name} depuis le paquet : téléchargement incomplet")
+                        continue
+                    self._stage_done(name)
+                    try:
+                        self._publish_to_sd(name, root, self._publish_progress("copy", i, len(names)))
+                        n += got
+                    except Exception as e:
+                        self._log(f"ÉCHEC envoi de {name} : {e}")
+                        self._log(self.tr["copy_resume"].format(name=name))
+            else:
+                n = self.tkmod.download_theme_logos(Path(root), progress_cb=None, listen_keyboard=False, lang=lang, themes=names, force=True)
             self._post("status", self.tr["sd_updated"].format(n=n))
             self._log(self.tr["sd_updated"].format(n=n))
         except Exception as e:
@@ -808,7 +921,7 @@ class ThemeLogosWindow:
             total_n = len(pkg) + len(conv)
             for i, f in enumerate(pkg):      # v27 : un theme a la fois -> sa ligne passe a « A JOUR » des qu'il est telecharge
                 name = self.tl.theme_dir_name(f)
-                self._post("status", self.tr["sd_updating"].format(drive=self.sd_root.rstrip(chr(92))) + f" — {f} ({i + 1}/{total_n})")
+                self._post("status", self.tr["sd_updating"].format(drive=self._drive_label()) + f" — {f} ({i + 1}/{total_n})")
                 self._post("pct", 100.0 * i / total_n)
                 try:
                     shutil.rmtree(self.work_root / name, ignore_errors=True)      # v28 : telechargement d'abord dans le dossier de travail (jamais directement sur la carte)
@@ -818,7 +931,7 @@ class ThemeLogosWindow:
                     self._log(f"{f} : {self.tr['sd_updated'].format(n=n)}")
                     self._stage_done(name)
                     copied = self._publish_to_sd(name, self.sd_root, self._publish_progress("copy", i, total_n))
-                    self._log(f"→ carte SD {self.sd_root.rstrip(chr(92))} : {copied} fichier(s) copié(s)")
+                    self._log(f"→ {self._drive_label()} : {copied} fichier(s) copié(s)" if self.pi else f"→ carte SD {self._drive_label()} : {copied} fichier(s) copié(s)")
                     self._post("rowdone", f, "téléchargé depuis le paquet GitHub et copié sur la carte SD")
                 except Exception as e:
                     self._log(f"ÉCHEC mise à jour de {f} depuis le paquet : {type(e).__name__}: {e}")
@@ -942,10 +1055,10 @@ class ThemeLogosWindow:
                 tdir = tl.theme_dir_name(folder)
                 self._stage_done(tdir)       # v28 : prepare dans le dossier de travail ; la copie sur la carte (reprenable) vient ensuite
                 if self.on_sd:
-                    self._post("status", self.tr["copying"].format(name=folder, drive=self.sd_root.rstrip(chr(92))))
+                    self._post("status", self.tr["copying"].format(name=folder, drive=self._drive_label()))
                     try:
                         copied = self._publish_to_sd(tdir, self.sd_root, self._publish_progress("copy", idx, len(folders)))
-                        self._log(f"→ carte SD {self.sd_root.rstrip(chr(92))} : {copied} fichier(s) copié(s)")
+                        self._log(f"→ {self._drive_label()} : {copied} fichier(s) copié(s)" if self.pi else f"→ carte SD {self._drive_label()} : {copied} fichier(s) copié(s)")
                     except Exception as e:
                         self._log(f"ÉCHEC copie {folder} : {e}")
                         self._log(self.tr["copy_resume"].format(name=folder))
@@ -954,7 +1067,7 @@ class ThemeLogosWindow:
                         continue
                 ok += 1
                 last_ok = folder
-                self._post("rowdone", folder, "converti à l'instant" + (" (copié sur la carte SD)" if self.on_sd else " (à copier sur la carte SD)"))
+                self._post("rowdone", folder, "converti à l'instant" + ((" (envoyé au Raspberry Pi)" if self.pi else " (copié sur la carte SD)") if self.on_sd else " (à copier sur la carte SD)"))
             except Exception as e:
                 ko += 1
                 self._log(f"ÉCHEC {folder} : {e}")
@@ -977,7 +1090,7 @@ class ThemeLogosWindow:
     def _show_preview(self, folder):
         tl = self.tl
         d = self.out_root / tl.theme_dir_name(folder)
-        if not d.is_dir():
+        if self.pi or not d.is_dir():
             d = self.work_root / tl.theme_dir_name(folder)
         if not d.is_dir() or not any(f.endswith(".raw565") for f in os.listdir(d)):
             messagebox.showinfo(self.tr["title"], self.tr["no_conv"], parent=self.win)
@@ -1016,7 +1129,8 @@ class ThemeLogosWindow:
         if not letter:
             return
         size = sum(f.stat().st_size for n in names for f in (self.work_root / n).rglob("*") if f.is_file()) / 1e6
-        if not messagebox.askyesno(self.tr["title"], self.tr["copy_confirm"].format(n=len(names), size=f"{size:.1f}", drive=letter.rstrip("\\")), parent=self.win):
+        ask = self.tr["copy_confirm_pi"].format(n=len(names), size=f"{size:.1f}", ip=self.pi["ip"]) if self.pi else self.tr["copy_confirm"].format(n=len(names), size=f"{size:.1f}", drive=letter.rstrip("\\"))
+        if not messagebox.askyesno(self.tr["title"], ask, parent=self.win):
             return
         self._post("busy", True)
         threading.Thread(target=self._copy_worker, args=(names, letter), daemon=True).start()
@@ -1069,7 +1183,7 @@ class ThemeLogosWindow:
     def _copy_worker(self, names, letter):
         n_ok = 0
         for k, name in enumerate(names):
-            self._post("status", self.tr["copying"].format(name=name, drive=letter.rstrip("\\")) + (f"  ({k + 1}/{len(names)})" if len(names) > 1 else ""))
+            self._post("status", self.tr["copying"].format(name=name, drive=(self._drive_label() if self.pi else letter.rstrip("\\"))) + (f"  ({k + 1}/{len(names)})" if len(names) > 1 else ""))
             self._post("pct", 100.0 * k / len(names))
             try:
                 copied = self._publish_to_sd(name, letter, self._publish_progress("copy", k, len(names)))
@@ -1077,7 +1191,7 @@ class ThemeLogosWindow:
                 n_ok += 1
                 folder = next((f for f in self.rows if self.tl.theme_dir_name(f) == name), None)
                 if folder:
-                    self._post("rowdone", folder, "copié sur la carte SD")
+                    self._post("rowdone", folder, "envoyé au Raspberry Pi" if self.pi else "copié sur la carte SD")
             except Exception as e:
                 self._log(f"ÉCHEC copie {name} : {e}")
                 self._log(self.tr["copy_resume"].format(name=name))

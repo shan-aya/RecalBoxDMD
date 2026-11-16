@@ -83,6 +83,39 @@ bool logoAnimNameOk(const std::string &n, bool *meta) {
   if (meta) *meta = m;
   return logoNameOk(n.substr(0, n.size() - ext) + ".raw565");
 }
+// v3.84 : contenu de /systems/_defaults/ envoye par le toolkit (Wi-Fi) : themes de logos (_themes/<theme>/[l_xx|r_xx/]<systeme>.raw565, _index.bin, _source.json, _package.json), images par defaut, caches.
+// rel = chemin RELATIF sous /systems/_defaults ("." = la racine) : 1 a 4 composants de [A-Za-z0-9._@-] (64 max), jamais « .. » ni composant cache. Les noms de fichiers suivent les memes regles.
+bool defaultsNameOk(const std::string &n) {
+  if (n.empty() || n.size() > 96 || n == "." || n == ".." || n[0] == '.') return false;
+  for (char c : n)
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == '@')) return false;
+  return true;
+}
+bool defaultsRelOk(const std::string &rel, std::string *norm) {
+  std::string out;
+  if (rel != ".") {
+    size_t start = 0;
+    int depth = 0;
+    while (start <= rel.size()) {
+      const size_t sl = rel.find('/', start);
+      const std::string seg = sl == std::string::npos ? rel.substr(start) : rel.substr(start, sl - start);
+      if (!defaultsNameOk(seg) || seg.size() > 64 || ++depth > 4) return false;
+      out += "/" + seg;
+      if (sl == std::string::npos) break;
+      start = sl + 1;
+    }
+  }
+  if (norm) *norm = out;
+  return true;
+}
+// extensions admises dans _defaults et plafond de taille de chacune (octets)
+bool endsWithNoCase(const std::string &s, const std::string &suf);
+size_t defaultsLimit(const std::string &n) {
+  if (endsWithNoCase(n, ".raw565")) return 16384;
+  if (endsWithNoCase(n, ".raw565pack")) return 600u * 8192u;
+  if (endsWithNoCase(n, ".bin") || endsWithNoCase(n, ".dat") || endsWithNoCase(n, ".json") || endsWithNoCase(n, ".txt")) return 262144;
+  return 0;
+}
 std::string slug(const std::string &in) {  // minuscules, [a-z0-9_-], espaces -> '-', 24 car. max
   std::string o;
   for (size_t i = 0; i < in.size() && o.size() < 24; i++) {
@@ -376,7 +409,7 @@ void WebConfig::registerMediaRoutes() {
       std::string name = baseName(wf.filename), dir = trim(r.arg("dir"));
       std::string err, path, dirPath;
       const std::string kind = r.arg("kind");
-      bool isBg = kind == "qbg", isQuote = kind == "quote", isDef = kind == "defimg", isReels = kind == "reels", isLogo = kind == "logo";
+      bool isBg = kind == "qbg", isQuote = kind == "quote", isDef = kind == "defimg", isReels = kind == "reels", isLogo = kind == "logo", isDefaults = kind == "defaults";
       const bool reelsRaw = isReels && name.size() > 7 && name.compare(name.size() - 7, 7, ".raw565") == 0;
       size_t limit = 0;
       bool animMeta = false;
@@ -396,6 +429,11 @@ void WebConfig::registerMediaRoutes() {
           dirPath = "/systems/_defaults/_themes/logos-reels" + (dir == "base" ? std::string() : "/" + dir);
           limit = reelsRaw ? 8192 : 16384;
         }
+      } else if (isDefaults) {   // v3.84 : contenu de systems/_defaults envoye par le toolkit (themes de logos...) ; dir = chemin relatif ("." = racine)
+        std::string norm;
+        if (!defaultsRelOk(dir, &norm) || !defaultsNameOk(name)) err = "ERR: chemin _defaults invalide";
+        else if (!(limit = defaultsLimit(name))) err = "ERR: type de fichier non admis";
+        else dirPath = "/systems/_defaults" + norm;
       } else if (isLogo) {   // v3.75 : logo d'un jeu envoye par le toolkit. dir = systeme (doit deja exister) ; ecrit la ou le logo du jeu est deja (plat ou sous-dossier de lettre), sinon dans <lettre|#>/
         if (!logoSysOk(dir) || !fs_.isDir("/systems/" + dir)) err = "ERR: systeme inconnu";
         else if (!animFile && !logoNameOk(name)) err = "ERR: nom de logo invalide";
@@ -452,7 +490,9 @@ void WebConfig::registerMediaRoutes() {
           err = animMeta ? "ERR: delais invalides (2 octets par image, 2 images au moins)" : "ERR: une animation fait 2 a 600 images de 8192 octets";
         } else if (isLogo && !animFile && sent != 8192) {
           err = "ERR: un logo doit faire 8192 octets (128x32 raw565)";
-        } else if (isReels || isLogo) {   // temporaire puis renommage : un envoi interrompu ne laisse jamais un logo tronque
+        } else if (isDefaults && sent > limit) {
+          err = "ERR: fichier trop gros pour ce type";
+        } else if (isReels || isLogo || isDefaults) {   // temporaire puis renommage : un envoi interrompu ne laisse jamais un logo tronque
           const std::string tmp = real(path) + ".tmp";
           {
             std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
@@ -487,6 +527,52 @@ void WebConfig::registerMediaRoutes() {
     }
     if (results.empty()) return text(400, "ERR: aucun fichier recu");
     return json("{\"ok\":" + std::to_string(okCount) + ",\"files\":[" + results + "]}");
+  });
+
+  // v3.84 : lecture / suppression dans systems/_defaults pour le toolkit (Mode 12 : etat des themes d'un Pi en Wi-Fi). Memes regles de chemin que l'envoi (kind=defaults).
+  // GET /defaults-list?dir=<rel|.>  -> {"dirs":["a","b"],"files":[{"n":"x.raw565","s":8192}]} (5000 entrees au plus ; dossier absent : listes vides)
+  // GET /defaults-file?dir=&name=   -> les octets (404 si absent, 413 au-dela de 256 Ko : jamais de gros fichier lu en memoire)
+  // POST /defaults-delete?dir=&name= -> supprime CE fichier (jamais un dossier)
+  web_.get("/defaults-list", [this](const WebRequest &r) {
+    std::string norm;
+    if (!defaultsRelOk(trim(r.arg("dir")), &norm)) return text(400, "ERR: chemin _defaults invalide");
+    const std::string base = "/systems/_defaults" + norm;
+    std::string dirs, files;
+    int n = 0;
+    std::vector<std::string> names = fs_.list(base);
+    std::sort(names.begin(), names.end());
+    for (const std::string &e : names) {
+      if (++n > 5000) break;
+      if (fs_.isDir(base + "/" + e)) dirs += (dirs.empty() ? "" : ",") + std::string("\"") + jsonEsc(e) + "\"";
+      else files += (files.empty() ? "" : ",") + std::string("{\"n\":\"") + jsonEsc(e) + "\",\"s\":" + std::to_string((long long)fs_.fileSize(base + "/" + e)) + "}";
+    }
+    return json("{\"dirs\":[" + dirs + "],\"files\":[" + files + "]}");
+  });
+  web_.get("/defaults-file", [this](const WebRequest &r) {
+    std::string norm;
+    const std::string name = baseName(r.arg("name"));
+    if (!defaultsRelOk(trim(r.arg("dir")), &norm) || !defaultsNameOk(name)) return text(400, "ERR: chemin _defaults invalide");
+    const std::string path = "/systems/_defaults" + norm + "/" + name;
+    const int64_t sz = fs_.fileSize(path);
+    if (sz < 0) return text(404, "ERR: fichier absent");
+    if (sz > 262144) return text(413, "ERR: fichier trop gros");
+    std::vector<uint8_t> data;
+    if (!fs_.readAll(path, data)) return text(404, "ERR: fichier illisible");
+    WebReply rep;
+    rep.contentType = "application/octet-stream";
+    rep.body.assign(reinterpret_cast<const char *>(data.data()), data.size());
+    return rep;
+  });
+  web_.post("/defaults-delete", [this, real](const WebRequest &r) {
+    std::string norm;
+    const std::string name = baseName(r.arg("name"));
+    if (!defaultsRelOk(trim(r.arg("dir")), &norm) || !defaultsNameOk(name) || !defaultsLimit(name)) return text(400, "ERR: chemin _defaults invalide");
+    if (gen_->active) return text(409, "ERR: generation de playlist en cours");
+    const std::string path = "/systems/_defaults" + norm + "/" + name;
+    if (!fs_.exists(path) || fs_.isDir(path)) return text(404, "ERR: fichier absent");
+    if (std::remove(real(path).c_str()) != 0) return text(500, "ERR: suppression impossible");
+    logf("WEB", "defaults supprime : %s", path.c_str());
+    return json("{\"deleted\":true}");
   });
 
   // v3.75 : lecture du logo d'un jeu (onglet Personnalisation du toolkit). Memes regles de nom que l'envoi (kind=logo) ; le logo est cherche dans le sous-dossier de sa lettre, puis a plat.

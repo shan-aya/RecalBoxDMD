@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v94
+# Version actuelle : v95
+#
+# v95 - 2026-11-16 - safe-modify - ENVOI WI-FI VERS UN RASPBERRY PI (branche dev/toolkit-pi-wifi, demon Pi 3.84, NON publie) : pi_defaults_supported / pi_defaults_send_file / pi_defaults_list / pi_defaults_get / pi_defaults_delete / defaults_tree_files / send_defaults_tree_to_pi / pi_theme_shadow -- ecriture et lecture de systems/_defaults du Pi par HTTP (POST /upload?kind=defaults, GET /defaults-list, /defaults-file, POST /defaults-delete). Support teste par la ROUTE elle-meme (pas par le numero de version : un demon de developpement a un numero plus eleve sans cette route). Sert les Modes 2, 12 et 13.
 #
 # v94 - 2026-11-09 - safe-modify - MODE 1 : SPRITES DES OBJETS FLOTTANTS du widget Liquide (firmware >= 4.18, branche dev/liquid-floaters) -- widget_assets_plan() lit les cles wspr_<nom>.spr_size / _sha256 du manifeste (nom [a-z0-9]+.spr, 12 o a 400 Ko) et copie widget_assets/liq/<nom>.spr vers widgets/liquid/<nom>.spr (taille + sha256 verifies, un sprite de taille differente est reecrit, un sprite identique ignore).
 #
@@ -6365,6 +6367,176 @@ def send_logos_reels_to_pi(ip: str, src_dir, progress_cb=None) -> dict:
     return res
 
 
+DEFAULTS_MIN_PI = 384   # v95 : premier demon Raspberry Pi qui accepte POST /upload?kind=defaults et GET /defaults-list|file (3.84)
+_DEFAULTS_EXTS = (".raw565", ".raw565pack", ".bin", ".dat", ".json", ".txt")
+_DEFAULTS_LAST = ("_index.bin", "_source.json", "_package.json")   # envoyes EN DERNIER : un index ou un marqueur qui arrive avant ses logos ferait croire le theme complet
+_DEFAULTS_MARKERS = ("_source.json", "_package.json")
+
+
+def pi_defaults_supported(probe) -> tuple:
+    """v95 : (ok, raison) -- le demon repond-il aux routes systems/_defaults ? probe = resultat de _dmd_probe()/find_pi_dmd()."""
+    if not probe:
+        return False, "DMD injoignable"
+    if not probe.get("is_pi"):
+        return False, "cet appareil n'est pas un Raspberry Pi"
+    # la VERSION ne suffit pas (des demons de developpement ont un numero superieur sans cette route) : on interroge la route elle-meme
+    if pi_defaults_list(probe["ip"], ".", 8.0) is None:
+        return False, f"demon Raspberry Pi {probe.get('version') or '?'} sans l'envoi Wi-Fi des themes (>= {DEFAULTS_MIN_PI // 100}.{DEFAULTS_MIN_PI % 100:02d} requis : mettez le Pi a jour par le Mode 17 ou la page web du Pi)"
+    return True, ""
+
+
+def _pi_defaults_query(rel: str, name: str = "") -> str:
+    import urllib.parse
+    q = "dir=" + urllib.parse.quote(rel or ".", safe="/")
+    if name:
+        q += "&name=" + urllib.parse.quote(name)
+    return q
+
+
+def pi_defaults_send_file(ip: str, rel: str, path, timeout: float = 60.0) -> tuple:
+    """v95 : envoie UN fichier dans systems/_defaults/<rel>/ du Pi (POST /upload?kind=defaults). rel = chemin relatif (« . » = la racine). Le demon ecrit un .tmp puis renomme. -> (ok, detail). Une reprise."""
+    import json
+    import urllib.request
+    p = Path(path)
+    try:
+        data = p.read_bytes()
+    except OSError as e:
+        return False, f"lecture impossible : {e}"
+    body, ctype = _multipart_file_utf8("file", p.name, data)
+    last = "echec"
+    for _ in (1, 2):
+        try:
+            req = urllib.request.Request(f"http://{ip}/upload?kind=defaults&" + _pi_defaults_query(rel), data=body, method="POST",
+                                         headers={"Content-Type": ctype, "User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                ans = json.loads(resp.read(20000).decode("utf-8", "replace"))
+            files = ans.get("files") or []
+            if files and files[0].get("ok"):
+                return True, "ok"
+            last = str((files[0].get("err") if files else "") or "reponse vide")
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+    return False, last
+
+
+def pi_defaults_list(ip: str, rel: str = ".", timeout: float = 15.0):
+    """v95 : GET /defaults-list -> {"dirs": [...], "files": [{"n", "s"}]} ou None si le Pi ne repond pas / refuse (demon < 3.84)."""
+    import json
+    try:
+        return json.loads(_dmd_http(ip, "/defaults-list?" + _pi_defaults_query(rel), "GET", timeout))
+    except Exception:
+        return None
+
+
+def pi_defaults_get(ip: str, rel: str, name: str, timeout: float = 15.0):
+    """v95 : GET /defaults-file -> octets du fichier, ou None (absent, trop gros, Pi injoignable)."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"http://{ip}/defaults-file?" + _pi_defaults_query(rel, name), headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read(300000)
+    except Exception:
+        return None
+
+
+def pi_defaults_delete(ip: str, rel: str, name: str, timeout: float = 15.0) -> bool:
+    """v95 : POST /defaults-delete : supprime CE fichier (jamais un dossier). True s'il a ete supprime."""
+    try:
+        return '"deleted":true' in _dmd_http(ip, "/defaults-delete?" + _pi_defaults_query(rel, name), "POST", timeout).replace(" ", "")
+    except Exception:
+        return False
+
+
+def defaults_tree_files(src, skip_top=()) -> list:
+    """v95 : fichiers d'un dossier a envoyer sous systems/_defaults : [(dossier_relatif_au_dossier_source en « / » ou ".", chemin)]. Extensions admises par le demon seulement ;
+    ni dossier ni fichier cache ou commencant par « _pending » ; l'ordre place _index.bin puis les marqueurs EN DERNIER."""
+    root = Path(src)
+    out = []
+    skip_low = {s.lower() for s in skip_top}      # skip_top : dossiers de PREMIER niveau a ignorer (ex. « _themes » pour l'envoi de _defaults)
+    if not root.is_dir():
+        return out
+    for dp, dn, fn in os.walk(str(root)):
+        dn[:] = sorted(d for d in dn if not d.startswith(".") and not d.startswith("_pending") and not (Path(dp) == root and d.lower() in skip_low))
+        rel = os.path.relpath(dp, str(root)).replace("\\", "/")
+        for f in fn:
+            if f.startswith(".") or not f.lower().endswith(_DEFAULTS_EXTS):
+                continue
+            out.append((rel, Path(dp) / f))
+    out.sort(key=lambda t: (2 if t[1].name in _DEFAULTS_MARKERS else (1 if t[1].name == "_index.bin" else 0), t[0], t[1].name.lower()))
+    return out
+
+
+def send_defaults_tree_to_pi(ip: str, src_dir, dest_rel: str = ".", progress_cb=None, probe=None, refresh: bool = True, skip_top=()) -> dict:
+    """v95 : envoie un dossier du PC (ex. systems/_defaults/_themes/<theme>) dans systems/_defaults/<dest_rel>/ d'un DMD **Raspberry Pi** par Wi-Fi, sans sortir sa carte SD.
+    dest_rel : destination relative a systems/_defaults (« . » = la racine ; « _themes/midnight » pour un theme). Les sous-dossiers (l_fr, r_us...) sont recrees.
+    Refuse ("unsupported") si l'appareil n'est pas un Pi ou si le demon est < 3.84. Un fichier qui echoue n'arrete pas les suivants (sauf si le Pi ne repond plus) ;
+    en fin d'envoi POST /reels-refresh (best effort : le demon recharge ses index et redessine). progress_cb(idx, total, "<dossier>/<fichier>") facultatif.
+    -> {"state": "ok"|"partial"|"fail"|"unsupported"|"empty", "sent", "total", "failed": [(fichier, detail)], "detail"}."""
+    res = {"state": "fail", "sent": 0, "total": 0, "failed": [], "detail": ""}
+    probe = probe or _dmd_probe(ip, 8.0)
+    ok, why = pi_defaults_supported(probe)
+    if not ok:
+        res.update(state="unsupported" if probe else "fail", detail=why)
+        return res
+    files = defaults_tree_files(src_dir, skip_top)
+    res["total"] = len(files)
+    if not files:
+        res.update(state="empty", detail="aucun fichier a envoyer (dossier absent ou vide)")
+        return res
+    base = (dest_rel or ".").strip("/")
+    dead = 0
+    for i, (sub, fp) in enumerate(files, 1):
+        rel = base if sub in (".", "") else (sub if base in (".", "") else f"{base}/{sub}")
+        label = f"{rel}/{fp.name}"
+        if progress_cb:
+            progress_cb(i, len(files), label)
+        good, detail = pi_defaults_send_file(ip, rel or ".", fp)
+        if good:
+            res["sent"] += 1
+            dead = 0
+        else:
+            res["failed"].append((label, detail))
+            dead = dead + 1 if ("timed out" in detail or "refused" in detail or "unreachable" in detail.lower()) else 0
+            if dead >= 3:
+                res["detail"] = "le Pi ne repond plus"
+                break
+    if refresh and res["sent"]:
+        try:
+            _dmd_http(ip, "/reels-refresh", "POST", 20.0)
+        except Exception as e:
+            res["detail"] = (res["detail"] + " ; " if res["detail"] else "") + f"rechargement non confirme ({type(e).__name__})"
+    res["state"] = "ok" if res["sent"] == res["total"] else ("partial" if res["sent"] else "fail")
+    return res
+
+
+def pi_theme_shadow(ip: str, shadow_root, progress_cb=None) -> int:
+    """v95 : reconstruit dans <shadow_root>/systems/_defaults/_themes/ une IMAGE LEGERE de ce que le Pi contient (Mode 12 : etats des themes d'un Pi en Wi-Fi) : pour chaque theme
+    du Pi, ses marqueurs _source.json / _package.json (copies) et un fichier vide _pi.raw565 s'il a des logos. Meme arborescence qu'une carte SD : le reste de la fenetre n'a rien a changer.
+    -> nombre de themes vus ; -1 si le Pi ne repond pas / demon trop ancien. shadow_root est vide d'abord (jamais de theme fantome)."""
+    import shutil
+    top = pi_defaults_list(ip, "_themes")
+    if top is None:
+        return -1
+    tdir = Path(shadow_root) / "systems" / "_defaults" / "_themes"
+    shutil.rmtree(tdir, ignore_errors=True)
+    tdir.mkdir(parents=True, exist_ok=True)
+    dirs = [d for d in top.get("dirs", []) if d != "logos-reels" and not d.startswith("_")]
+    for k, name in enumerate(dirs, 1):
+        if progress_cb:
+            progress_cb(k, len(dirs), name)
+        (tdir / name).mkdir(parents=True, exist_ok=True)
+        sub = pi_defaults_list(ip, f"_themes/{name}") or {}
+        names = {f.get("n") for f in sub.get("files", [])}
+        if any(str(n).lower().endswith(".raw565") for n in names):
+            (tdir / name / "_pi.raw565").write_bytes(b"")
+        for m in _DEFAULTS_MARKERS:
+            if m in names:
+                data = pi_defaults_get(ip, f"_themes/{name}", m)
+                if data is not None:
+                    (tdir / name / m).write_bytes(data)
+    return len(dirs)
+
+
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:
     """Compare les themes presents dans <root>/systems/_defaults/_themes/ (carte SD ou dossier de travail) avec le paquet GitHub.
 
@@ -8617,7 +8789,7 @@ def read_copy_manifest(manifest_path: Path) -> Optional[dict]:
 #   "_snapshot" (liste des jeux du dernier Mode 1, custom_logos.py) est FUSIONNE
 #   dans custom/games.json de la SD apres la copie, jamais copie tel quel : un
 #   Mode 1 sur quelques systemes ecraserait la liste des autres.
-_SD_COPY_EXCLUDED_DIRS = ("recalbox_userscripts", "_snapshot")
+_SD_COPY_EXCLUDED_DIRS = ("recalbox_userscripts", "_snapshot", "_pi_shadow")   # _pi_shadow : image legere d'un Pi en Wi-Fi (Mode 12), jamais copiee sur une carte
 
 
 def _walk_for_sd_copy(src: Path):
