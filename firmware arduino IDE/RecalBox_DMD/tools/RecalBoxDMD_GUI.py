@@ -8688,6 +8688,23 @@ class RetroBoxLEDGui:
                 self._custom_tab.apply_language()
             except Exception:
                 pass
+        # Page « Gestion des GIFs des jeux » : ses textes sont poses a la construction -> on la reconstruit dans la nouvelle langue (meme source Carte SD / Pi).
+        gg_win = getattr(self, "_game_gifs_win", None)
+        if gg_win and hasattr(gg_win, "src_mode"):
+            try:
+                mode = gg_win.src_mode.get()
+                gg_win._release_store()
+                gg_win._stop_anim()
+                for ch in self._custom_pages["gifs"].winfo_children():
+                    ch.destroy()
+                self._game_gifs_win = None
+                if self._custom_page.get() == "gifs" and self.nb_top.select() == str(self.tab_custom):
+                    self._show_custom_page()
+                    if self._game_gifs_win and mode != "sd":
+                        self._game_gifs_win.src_mode.set(mode)
+                        self._game_gifs_win._on_src_mode()
+            except Exception:   # noqa: BLE001
+                pass
 
         # ── Onglet PLAYLIST : jamais repris jusqu'ici -- restait fige dans
         # la langue de demarrage apres un changement a chaud (rapporte par

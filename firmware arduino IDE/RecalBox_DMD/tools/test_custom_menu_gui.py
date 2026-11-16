@@ -60,6 +60,16 @@ for theme in ("gameboy", "atari2600", "neogeo"):
     bgm = app._theme_colors().get("bg_main")
     got = set(plain_frames(w.win))
     check(got == {bgm}, f"la page des GIFs suit le theme {theme} : {sorted(got)} / {bgm}")
+# changement de langue a chaud : la page des GIFs est reconstruite dans la nouvelle langue
+app.lang_var.set("en")
+app._on_language_changed()
+app.root.update()
+w2 = app._game_gifs_win
+check(w2 and w2 is not w and w2.import_btn.cget("text").startswith("Import"), f"page des GIFs reconstruite en anglais : {w2.import_btn.cget('text') if w2 else None}")
+app.lang_var.set("fr")
+app._on_language_changed()
+app.root.update()
+check(app._game_gifs_win.import_btn.cget("text").startswith("Importer"), "retour au francais")
 app._custom_page.set("logos")
 app._show_custom_page()
 app.root.update()
