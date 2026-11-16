@@ -216,6 +216,28 @@ class _Tip:
             self.top = None
 
 
+class _Msg:
+    """Ligne de message : n'occupe de la place que si elle a un texte (le cadre des GIFs recupere le reste)."""
+
+    def __init__(self, label, before):
+        self.label, self.before = label, before
+
+    def configure(self, text=None, **kw):
+        if text is not None:
+            self.label.configure(text=text)
+            if text:
+                self.label.pack(fill="x", before=self.before)
+            else:
+                self.label.pack_forget()
+        if kw:
+            self.label.configure(**kw)
+
+    config = configure
+
+    def cget(self, key):
+        return self.label.cget(key)
+
+
 class GameGifsWindow:
     def __init__(self, app, parent=None):
         self.app = app
@@ -352,24 +374,22 @@ class GameGifsWindow:
 
         right = tk.Frame(body, bg=self.bg)
         body.add(right, minsize=520)
-        self.sel_lbl = tk.Label(right, text=self.t("sel_none"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 11, "bold"), anchor="w", wraplength=700, justify="left")
-        self.sel_lbl.pack(fill="x", pady=(0, 3))
-        btns = tk.Frame(right, bg=self.bg)           # actions sur le JEU (pas sur un fichier)
-        btns.pack(fill="x")
-        for c in range(3):
-            btns.columnconfigure(c, weight=1, uniform="gg")
-
-        def put(parent, btn, r, c):
-            btn.grid(row=r, column=c, sticky="we", padx=2, pady=2)
-            return btn
-        self.import_btn = put(btns, self._btn(btns, "import", self._import, pady=1), 0, 0)
-        put(btns, self._btn(btns, "excl_btn_list", self._open_exclusions, pady=1), 0, 1)
-        put(btns, self._btn(btns, "sync_btn", self._sync, pady=1), 0, 2)
-        self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=700)
-        self.msg.pack(fill="x")
+        toprow = tk.Frame(right, bg=self.bg)          # « Jeu : ... » a gauche, actions sur le JEU a droite (petits boutons)
+        toprow.pack(fill="x", pady=(0, 2))
+        self.sel_lbl = tk.Label(toprow, text=self.t("sel_none"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 11, "bold"), anchor="w")
+        self.sel_lbl.pack(side="left", fill="x", expand=True)
+        sg = {"pady": 0, "padx": 8, "font": ("TkDefaultFont", 8), "bd": 1}
+        sync_btn = self._btn(toprow, "sync_btn", self._sync, **sg)
+        sync_btn.pack(side="right", padx=(4, 0))
+        excl_list_btn = self._btn(toprow, "excl_btn_list", self._open_exclusions, **sg)
+        excl_list_btn.pack(side="right", padx=(4, 0))
+        self.import_btn = self._btn(toprow, "import", self._import, **sg)
+        self.import_btn.pack(side="right", padx=(4, 0))
+        msg_lbl = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=700)
         # zone des GIFs du jeu : cases a cocher (GIFs joues + candidats) et Tous / Aucun
         head = tk.Frame(right, bg=self.bg)
         head.pack(fill="x", pady=(2, 0))
+        self.msg = _Msg(msg_lbl, head)
         tk.Label(head, text=self.t("zone_title"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold")).pack(side="left")
         small = {"pady": 0, "padx": 4, "width": 5, "font": ("TkDefaultFont", 7), "bd": 1}
         self._btn(head, "check_none", self._check_none, **small).pack(side="right")
