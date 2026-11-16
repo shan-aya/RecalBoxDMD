@@ -90,7 +90,7 @@ class Engine {
   bool mainTaskPending();
   void loadBrightSched();                                  // BRIGHT_SCHED* relus (demarrage, rechargement de config.ini)
   void reloadConfig();                                    // config.ini vient d'etre modifie : relit et applique en direct
-  void ggInvalidateIndex() { ggIndexMs_ = 0; ggIndex_.clear(); ggNoneKey_.clear(); }  // v3.87 : /gifs ou /gifs_jeux viennent de changer (Mode 21 en Wi-Fi) : l'index des GIFs du jeu est refait a la prochaine demande
+  void ggInvalidateIndex() { ggIndexMs_ = 0; ggIndex_.clear(); ggAutoIndexMs_ = 0; ggAutoIndex_.clear(); ggNoneKey_.clear(); }  // v3.87 : /gifs ou /gifs_jeux viennent de changer (Mode 21 en Wi-Fi) : l'index des GIFs du jeu est refait a la prochaine demande
   void widenSystemTypes(const std::vector<std::pair<std::string, bool>> &need);  // v3.82 : (systeme, animation?) -> type p/g elargi a B (voir SysCache::widen)
   void gameLogosChanged(const std::vector<std::string> &games);  // v3.75 : logos de jeux envoyes/supprimes par le toolkit (« systeme/jeu ») : redessine l'ecran si le jeu affiche en fait partie
   void reelsRefresh();                                 // v3.74 : logos reels envoyes par le toolkit : recharge les index et redessine le logo a l'ecran
@@ -172,6 +172,7 @@ class Engine {
   bool ggPick(std::string &out);
   const std::string &ggKey() const { return ggTitle_.empty() ? ggArg_ : ggTitle_; }
   struct GgEntry { std::string path, key; std::vector<uint8_t> wb; };   // wb : debuts de mots de la cle (regle des mots entiers, v3.84)
+  const std::vector<GgEntry> &ggAutoIndex();   // v3.90 : index de /gifs SEUL (repli du mode mixte quand le dossier /gifs_jeux est actif)
   const std::vector<GgEntry> &ggIndex();   // GIFs de /gifs/<dossier>/*.gif avec leur cle normalisee (reconstruit toutes les 2 min)
 
   // --- commandes ---
@@ -202,6 +203,8 @@ class Engine {
   uint64_t ggDeadlineMs_ = 0, ggIndexMs_ = 0;
   bool ggFolder_ = false;  // v3.86 : le dossier dedie /gifs_jeux existe -> on ne lit QUE lui (regle large) ; sinon mode auto strict sur /gifs
   std::vector<GgEntry> ggIndex_;
+  std::vector<GgEntry> ggAutoIndex_;
+  uint64_t ggAutoIndexMs_ = 0;
   uint64_t scoreUntilMs_ = 0;
 
   Deco deco_;
