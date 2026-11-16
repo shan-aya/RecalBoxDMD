@@ -289,6 +289,11 @@ def test_create_and_convert():
         check(r3["frames"] == 1, "capture d'une image fixe")
         res = gg.import_gif(sd, out, "Street Fighter II")
         check(res["ok"] and (sd / "gifs_jeux/S/Street Fighter II.gif").is_file() and gg.has_folder(sd), f"import dans le dossier : {res}")
+        (sd / "gifs/Consoles").mkdir(parents=True)
+        (sd / "gifs/Consoles/Orig.gif").write_bytes(out.read_bytes())
+        check(gg.clear_folder(sd) == 1 and not (sd / "gifs_jeux").exists() and not gg.has_folder(sd), "Tout supprimer : dossier et index retires, mode auto")
+        check((sd / "gifs/Consoles/Orig.gif").is_file(), "originaux intacts")
+        check(gg.clear_folder(sd) == 0, "dossier absent : rien a supprimer")
 
 
 if __name__ == "__main__":

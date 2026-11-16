@@ -662,6 +662,17 @@ def remove_from_folder(sd_root, sd_path: str) -> dict:
     return {"ok": True, "error": ""}
 
 
+def clear_folder(sd_root) -> int:
+    """Vide le dossier dedie : supprime tous ses GIFs (les originaux de /gifs ne sont pas touches), puis le dossier et son index (retour au mode AUTO ; sur le Pi seul l'index
+    est retire, un dossier sans GIF vaut deja le mode auto). Retourne le nombre de GIFs supprimes. Les exclusions ne sont pas touchees."""
+    st = as_store(sd_root)
+    gifs = list_folder_gifs(st)
+    for g in gifs:
+        st.rm(g["sd"])
+    reset_if_empty(st)
+    return len(gifs)
+
+
 # --------------------------------------------------------------------------- nouveautes + synchronisation (export des originaux vers le dossier)
 def read_state(sd_root) -> dict:
     """Etat memorise dans <SD>/custom/game_gifs_state.json : {"exported": {"<chemin source>|<titre normalise>": chemin dans le dossier} (un meme GIF peut servir plusieurs titres),

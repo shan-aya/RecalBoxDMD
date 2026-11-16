@@ -25,6 +25,7 @@ T = {
         "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
         "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_dir": "Copié dans /gifs_jeux", "v_weak": "Détection approximative (à vérifier)",
         "col_title": "Jeu", "col_gifs": "GIFs", "col_dir": "Dossier", "sec_dir": "Dans le dossier /gifs_jeux (lu par le DMD en mode dossier) :", "sec_sd": "Sur la carte SD, dans /gifs (correspondance sûre) :", "sec_pi": "Sur le Raspberry Pi, dans /gifs (correspondance sûre) :", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_games": "Aucune liste de jeux sur cette carte SD (instantané du Mode 1 absent) : lancez le Mode 1 sur cette carte, puis revenez ici.", "src_snap": "Liste des jeux : dernier Mode 1 de cette carte ({date})", "src_sd": "Pas d'instantané du Mode 1 : liste = jeux ayant un visuel sur la SD (titres = noms de fichier)",
+        "clear_btn": "Tout supprimer", "tip_clear_btn": "Supprime TOUS les GIFs du dossier /gifs_jeux (après confirmation) : le DMD repasse en mode auto. Les originaux de /gifs ne sont pas touchés.", "clear_confirm": "Supprimer les {n} GIF(s) du dossier /gifs_jeux ?\n\nLe dossier sera vidé et le DMD repassera en mode auto. Les originaux de /gifs ne sont pas touchés.", "clear_done": "Dossier vidé : {n} GIF(s) supprimé(s). Retour au mode auto.", "clear_empty": "Le dossier /gifs_jeux est déjà vide (ou absent) : rien à supprimer.",
         "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs dans /gifs", "shown": " (affichés : {s})",
         "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
         "sure": "correspondance sûre (nom identique au titre, au préfixe système et au numéro près)", "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
@@ -65,6 +66,7 @@ T = {
         "title": "Game GIFs — title matching", "sd": "DMD SD card:", "browse": "Browse…", "auto": "Detect", "load": "Load",
         "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_dir": "Copied into /gifs_jeux", "v_weak": "Approximate match (to check)",
         "col_title": "Game", "col_gifs": "GIFs", "col_dir": "Folder", "sec_dir": "In the /gifs_jeux folder (read by the DMD in folder mode):", "sec_sd": "On the SD card, in /gifs (sure match):", "sec_pi": "On the Raspberry Pi, in /gifs (sure match):", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_games": "No game list on this SD card (no Mode 1 snapshot): run Mode 1 on this card, then come back.", "src_snap": "Game list: last Mode 1 of this card ({date})", "src_sd": "No Mode 1 snapshot: list = games that have a visual on the SD (titles = file names)",
+        "clear_btn": "Delete all", "tip_clear_btn": "Deletes ALL the GIFs of the /gifs_jeux folder (after confirmation): the DMD goes back to auto mode. The originals in /gifs are not touched.", "clear_confirm": "Delete the {n} GIF(s) of the /gifs_jeux folder?\n\nThe folder will be emptied and the DMD will go back to auto mode. The originals in /gifs are not touched.", "clear_done": "Folder emptied: {n} GIF(s) deleted. Back to auto mode.", "clear_empty": "The /gifs_jeux folder is already empty (or missing): nothing to delete.",
         "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
         "sel_none": "Select a game.", "sel_title": "Game: {name}", "none_found": "No GIF matches this title.",
         "sure": "reliable match (name identical to the title, ignoring the system prefix and the number)", "rank3": "name identical to the title", "rank2": "the GIF name is contained in the title (approximate: it may also serve another game)", "rank1": "the title is contained in the GIF name (uncertain)",
@@ -105,6 +107,7 @@ T = {
         "title": "GIFs del juego — detección por título", "sd": "Tarjeta SD del DMD:", "browse": "Examinar…", "auto": "Detectar", "load": "Cargar",
         "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_dir": "Copiado en /gifs_jeux", "v_weak": "Detección aproximada (a verificar)",
         "col_title": "Juego", "col_gifs": "GIFs", "col_dir": "Carpeta", "sec_dir": "En la carpeta /gifs_jeux (leída por el DMD en modo carpeta):", "sec_sd": "En la tarjeta SD, en /gifs (coincidencia segura):", "sec_pi": "En la Raspberry Pi, en /gifs (coincidencia segura):", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_games": "No hay lista de juegos en esta tarjeta SD (sin instantánea del Modo 1): ejecute el Modo 1 en esta tarjeta y vuelva aquí.", "src_snap": "Lista de juegos: último Modo 1 de esta tarjeta ({date})", "src_sd": "Sin instantánea del Modo 1: lista = juegos con imagen en la SD (títulos = nombres de archivo)",
+        "clear_btn": "Eliminar todo", "tip_clear_btn": "Elimina TODOS los GIFs de la carpeta /gifs_jeux (tras confirmación): el DMD vuelve al modo auto. Los originales de /gifs no se tocan.", "clear_confirm": "¿Eliminar los {n} GIF(s) de la carpeta /gifs_jeux?\n\nLa carpeta se vaciará y el DMD volverá al modo auto. Los originales de /gifs no se tocan.", "clear_done": "Carpeta vaciada: {n} GIF(s) eliminado(s). Vuelta al modo auto.", "clear_empty": "La carpeta /gifs_jeux ya está vacía (o no existe): nada que eliminar.",
         "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
         "sel_none": "Seleccione un juego.", "sel_title": "Juego: {name}", "none_found": "Ningún GIF coincide con este título.",
         "sure": "coincidencia segura (nombre idéntico al título, salvo el prefijo del sistema y el número)", "rank3": "nombre idéntico al título", "rank2": "el nombre del GIF está contenido en el título (aproximado: también puede servir a otro juego)", "rank1": "el título está contenido en el nombre del GIF (incierto)",
@@ -379,6 +382,8 @@ class GameGifsWindow:
         self.sel_lbl = tk.Label(toprow, text=self.t("sel_none"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 11, "bold"), anchor="w")
         self.sel_lbl.pack(side="left", fill="x", expand=True)
         sg = {"pady": 0, "padx": 8, "font": ("TkDefaultFont", 8), "bd": 1}
+        clear_btn = self._btn(toprow, "clear_btn", self._clear_folder, **sg)
+        clear_btn.pack(side="right", padx=(4, 0))
         sync_btn = self._btn(toprow, "sync_btn", self._sync, **sg)
         sync_btn.pack(side="right", padx=(4, 0))
         excl_list_btn = self._btn(toprow, "excl_btn_list", self._open_exclusions, **sg)
@@ -930,6 +935,19 @@ class GameGifsWindow:
 
         ent.focus_set()
         dlg.grab_set()
+
+    def _clear_folder(self):
+        """« Tout supprimer » : vide /gifs_jeux apres confirmation (les originaux de /gifs ne sont pas touches)."""
+        if self.sd_root is None:
+            messagebox.showinfo(self.t("title"), self.t("no_pi" if self.src_mode.get() == "pi" else "no_sd"), parent=self.win)
+            return
+        if not self._folder_mode:
+            messagebox.showinfo(self.t("title"), self.t("clear_empty"), parent=self.win)
+            return
+        n = len(self.active)
+        if not messagebox.askyesno(self.t("title"), self.t("clear_confirm", n=n), icon="warning", parent=self.win):
+            return
+        self._do(lambda: gg.clear_folder(self.sd_root), lambda cnt: self._after_change(self.t("clear_done", n=cnt)))
 
     def _import(self):
         """Ajoute un GIF pour le jeu choisi avec le MEME selecteur que l'onglet de remplacement de logo (miniatures, extrait, modes pixel / ajuster / remplir / recadrer, fond) ;

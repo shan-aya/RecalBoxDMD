@@ -363,6 +363,13 @@ def main(mode="sd"):
             check(not (sd / "playlists/game_gifs_exclude.txt").exists(), "plus aucune regle : fichier supprime")
             check(pump(root, lambda: vals(w).get("Pang") == "1"), "apres retrait de l'exclusion le jeu retrouve son GIF")
             w._excl_dlg.destroy()
+            # ---- Tout supprimer : vide le dossier apres confirmation, retour au mode auto, originaux intacts
+            check(len(list((sd / "gifs_jeux").rglob("*.gif"))) >= 1, "le dossier contient des GIFs avant")
+            w._clear_folder()
+            check(pump(root, lambda: not list((sd / "gifs_jeux").rglob("*.gif"))), "dossier vide apres Tout supprimer")
+            check(pump(root, lambda: "mode auto" in w.mode_lbl.cget("text")), f"retour au mode auto : {w.mode_lbl.cget('text')!r}")
+            check((sd / "gifs/Consoles/Pang.gif").is_file(), "originaux de /gifs intacts")
+            w._clear_folder()                  # deja vide : simple message
             w._close()
         root.destroy()
     print("OK" if not bad else f"{bad} echec(s)")
