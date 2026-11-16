@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v157
+# Version actuelle : v160
+#
+# v160 - 2026-11-16 - safe-modify - CIBLE RASPBERRY PI : LES MODES QUI ECRIVENT SUR LA SD ECRIVENT AUSSI PAR WI-FI (branche dev/toolkit-pi-wifi, NON publie ; demande utilisateur : « le mode 12 ne marche qu'avec une carte SD inseree »). MODE 12 : la fenetre lit l'etat des themes DU PI (image legere : marqueurs + un fichier vide par theme) et lui envoie les themes par Wi-Fi, sans carte SD (demon >= 3.84). MODES 13, 2 (_defaults sans les themes), 11 (GIF, meme envoi que l'onglet Playlist) et 18 (cartes texte, route des logos de jeux) : envoi automatique au Pi en fin de traitement quand la cible est « Raspberry Pi » et qu'un Pi repond ; sinon message et panneau « Copier sur la carte SD » comme avant. Modes 1, 3, 6, 7 : restent sur la carte ou le Mode 17 (SSH). Aides FR/EN/ES completees.
 #
 # v159 - 2026-11-14 - safe-modify - ONGLET PERSONNALISATION : un GIF de plus de 600 images n'est PLUS COUPE (retour utilisateur : « la conversion ne respecte pas la longueur et coupe les gifs ») : le selecteur garde TOUT le GIF par defaut (la v158 le tronquait silencieusement a 600 images) et, au-dela de 600, echantillonne 1 image sur k en SOMMANT les delais : la DUREE TOTALE est conservee (4 958 images / 192 s -> 551 images / 192 s). Un extrait choisi a la main n'est jamais echantillonne s'il tient dans 600 images. Non publie.
 # v158 - 2026-11-11 - safe-modify - ONGLET PERSONNALISATION (retours utilisateur) : (1) selecteur d'image avec NAVIGATION DANS LES SOUS-DOSSIERS (tuiles de dossiers, dossier parent, recherche par mots dans tout un pack, bouton « Nom du jeu », miniatures par lots de 150 ; teste sur le pack Ultimate GIFs de 11 004 GIF) ; (2) EXTRAIT d'un GIF (debut / fin) et CAPTURE d'une image fixe depuis un GIF ; (3) limite d'animation 150 -> 600 images (le firmware lit le pack image par image : pas de plafond cote ESP32 ; lecture en navigation NON validee sur dalle) ; (4) les ANIMATIONS partent aussi vers le Pi (demon >= 3.82 : <jeu>.raw565pack + <jeu>.meta, logo fixe retire, original garde dans le store) ; un demon plus ancien les ignore comme avant ; (5) CORRECTIF : le logo Recalbox n'est plus montre comme remplacant au survol d'un jeu qui n'est pas « Logo dispo ».
@@ -6856,7 +6858,7 @@ class RetroBoxLEDGui:
         self._detail_templates = {
             "fr": {
                 "1": "Le mode AUTO extrait les images à partir de vos gamelists, convertit les PNG en 128x32 (raw565) et les GIF en raw565pack/meta, construit le cache, télécharge les images par défaut et génère systems_cache.dat. Installe aussi les scripts Recalbox et transmet la langue au DMD, en tout début de pipeline.\n\nImportant : choisissez d'abord la « Version Recalbox » ci-dessous (11.x-10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée (logo/thumbnail/image). Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Choisir dossier ROMs » (détection des systèmes automatique)\n2. Sélectionnez les systèmes à traiter\n3. « Démarrer »",
-                "2": "Le mode 2 télécharge uniquement les images situées dans “systems/_defaults” depuis GitHub. Il ne réalise aucune extraction ni conversion d’images.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des images système/genres (EN/FR/ES, avec aperçu comparatif) — les genres pas encore traduits dans la langue choisie restent en anglais.\n3. La galerie d'image de secours s'ouvre systématiquement — choisissez-en une, ou fermez sans choisir pour revenir au visuel par défaut du projet.\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
+                "2": "Le mode 2 télécharge uniquement les images situées dans “systems/_defaults” depuis GitHub. Il ne réalise aucune extraction ni conversion d’images.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des images système/genres (EN/FR/ES, avec aperçu comparatif) — les genres pas encore traduits dans la langue choisie restent en anglais.\n3. La galerie d'image de secours s'ouvre systématiquement — choisissez-en une, ou fermez sans choisir pour revenir au visuel par défaut du projet.\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\nCible « Raspberry Pi » : le dossier _defaults (sans les thèmes ni les logos des jeux) est envoyé par Wi-Fi au Pi (démon 3.84 ou plus), sans sortir sa carte SD.",
                 "3": "Le mode 3 récupère exclusivement les images présentes dans votre dossier ROMS, en se basant sur le fichier gamelist.xml.\n\nImportant : choisissez d'abord la « Version Recalbox » ci-dessous (11.x-10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée. Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. « Détection des systèmes (gamelist.xml) »\n3. Sélectionnez les systèmes à traiter\n4. « Démarrer »",
                 "4": "Le mode 4 convertit les images PNG en raw565 et les GIF en raw565pack accompagnés de méta-données. Cette conversion concerne uniquement les formats raw.\n\nMarche à suivre :\n1. « Choisir dossier IMAGES »\n2. « Sélection des dossiers images »\n3. Sélectionnez les dossiers à convertir\n4. « Démarrer » (un dossier de sortie vous sera demandé)",
                 "5": "Le mode 5 convertit les images PNG et raw565 pour les redimensionner en 128x32 pixels.\n\nMarche à suivre :\n1. « Choisir dossier IMAGES »\n2. « Sélection des dossiers images »\n3. Sélectionnez les dossiers à convertir\n4. « Démarrer » (un dossier de sortie vous sera demandé)",
@@ -6868,17 +6870,17 @@ class RetroBoxLEDGui:
                 "14": "Met à jour le firmware du DMD par Wi-Fi, directement depuis GitHub : le DMD télécharge lui-même la dernière version publiée, la vérifie (taille + SHA-256) et redémarre dessus. Si la nouvelle version ne démarre pas, il revient seul à l'ancienne. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Le DMD doit être allumé et sur le même réseau que ce PC.\n2. Cliquez sur « Démarrer » : la fenêtre cherche le DMD et compare sa version à la dernière publiée.\n3. « Mettre à jour maintenant » (environ 2 minutes, l'écran du DMD s'éteint un moment).\nPour un DMD en firmware 2.43 ou antérieur, une réinstallation USB unique avec le Web Installer est d'abord nécessaire.",
                 "16": "Prépare une carte SD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD, et une partition MÉDIA (étiquette RECALBOXDMD) lisible sous Windows pour le contenu du DMD.\n\nMarche à suivre :\n1. Insérez la carte (16 Go minimum, 32 Go conseillés) et choisissez-la dans la fenêtre.\n2. Saisissez nom, utilisateur, mot de passe et Wi-Fi.\n3. « Démarrer », puis acceptez l'autorisation administrateur de Windows.\n4. Copiez le contenu du DMD sur la partition média avec le MODE 1 (cible Raspberry Pi).\n5. Mettez la carte dans le Pi et alimentez-le : il s'installe tout seul (environ 3 à 4 minutes).",
                 "17": "Installe ou met à jour le logiciel du DMD sur un Raspberry Pi déjà démarré (SSH) et copie le contenu de la carte SD du DMD vers le Pi (copie incrémentale ; la configuration du Pi n'est jamais écrasée).\n\nMarche à suivre :\n1. Le Pi doit être allumé et sur le même réseau que ce PC.\n2. « Démarrer », saisissez le mot de passe du Pi.\n3. Ouvrez ensuite la page de configuration indiquée.",
-                "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »",
+                "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »\n\nCible « Raspberry Pi » : les cartes texte régénérées sont envoyées par Wi-Fi au Pi (démon 3.75 ou plus), sans sortir sa carte SD.",
                 "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
                 "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte SD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte SD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte SD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte SD du DMD",
                 "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite. Les thèmes proposés par la communauté du Discord (validés par l'équipe) figurent dans la même fenêtre, sous les officiels, avec leur nombre d'entrées et leur auteur. Destination au choix : la carte SD, ou le DMD par Wi-Fi (Raspberry Pi ; ESP32 un thème à la fois, avec vérification) ; le DMD lit 24 thèmes par langue au plus.",
-                "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
-                "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.",
-                "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).",
+                "13": "Le mode 13 télécharge depuis GitHub les logos des thèmes Recalbox (paquet du dépôt) dans le dossier de travail, pour les copier ensuite sur la carte SD. Indépendant du Mode 2 (qui télécharge « _defaults »). Aucune extraction ni conversion.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des logos (EN/FR/ES).\n3. Cochez les thèmes à télécharger (ceux installés sur votre Recalbox sont pré-cochés si elle est joignable).\n4. Copiez ensuite le résultat sur la carte SD (panneau « Copier sur la carte SD »).\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\nCible « Raspberry Pi » : les thèmes téléchargés sont envoyés par Wi-Fi au Pi (démon 3.84 ou plus), sans sortir sa carte SD.",
+                "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.\n\nCible « Raspberry Pi » : la fenêtre lit l'état des thèmes directement sur le Pi et leur envoie les mises à jour par Wi-Fi (démon 3.84 ou plus) — aucune carte SD n'est nécessaire.",
+                "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\nCible « Raspberry Pi » : les dossiers de GIF sont envoyés par Wi-Fi au Pi, sans sortir sa carte SD.",
             },
             "en": {
                 "1": "Auto Mode extracts images from your gamelists, converts PNG to 128x32 (raw565) and GIF to raw565pack/meta, builds the cache, downloads the default images and generates systems_cache.dat. Also installs the Recalbox scripts and sends the language to the DMD, right at the start of the pipeline.\n\nImportant: pick the \"Recalbox version\" below first (11.x-10.x / 9.x / legacy) — it determines which gamelist.xml tag is used (logo/thumbnail/image). Click \"How to scrape?\" to see exactly what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Choose ROMs folder » (systems auto-detected)\n2. Select the systems to process\n3. « Start »",
-                "2": "Mode 2: downloads “systems/_defaults” from GitHub only (no extraction or conversion).\n\nSteps:\n1. Click « Start » directly.\n2. Choose the system/genre images language (EN/FR/ES, with a comparison preview) — genres not yet translated into the chosen language stay in English.\n3. The fallback image gallery always opens — pick one, or close without choosing to revert to the project's default visual.\nNo ROMs folder or system selection needed (button disabled).",
+                "2": "Mode 2: downloads “systems/_defaults” from GitHub only (no extraction or conversion).\n\nSteps:\n1. Click « Start » directly.\n2. Choose the system/genre images language (EN/FR/ES, with a comparison preview) — genres not yet translated into the chosen language stay in English.\n3. The fallback image gallery always opens — pick one, or close without choosing to revert to the project's default visual.\nNo ROMs folder or system selection needed (button disabled).\n\n“Raspberry Pi” target: the _defaults folder (without the themes or the game logos) is sent over Wi-Fi to the Pi (daemon 3.84 or later), without taking its SD card out.",
                 "3": "Mode 3: pulls images only from your ROM folder via gamelist.xml.\n\nImportant: pick the \"Recalbox version\" below first (11.x-10.x / 9.x / legacy) — it determines which gamelist.xml tag is used. Click \"How to scrape?\" to see what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Choose ROMs folder »\n2. « Detect systems (gamelist.xml) »\n3. Select the systems to process\n4. « Start »",
                 "4": "Mode 4: converts PNG → raw565 and GIF → raw565pack + meta (raw-only conversion).\n\nSteps:\n1. « Choose images folder »\n2. « Select image folders »\n3. Select the folders to convert\n4. « Start » (you'll be asked for an output folder)",
                 "5": "Mode 5: converts PNG and raw565 images to 128x32.\n\nSteps:\n1. « Choose images folder »\n2. « Select image folders »\n3. Select the folders to convert\n4. « Start » (you'll be asked for an output folder)",
@@ -6890,17 +6892,17 @@ class RetroBoxLEDGui:
                 "14": "Updates the DMD firmware over Wi-Fi, straight from GitHub: the DMD downloads the latest published version itself, verifies it (size + SHA-256) and restarts on it. If the new version does not start, it automatically goes back to the old one. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. The DMD must be on and on the same network as this PC.\n2. Click « Start »: the window looks for the DMD and compares its version with the latest published one.\n3. « Update now » (about 2 minutes, the DMD screen goes dark for a while).\nA DMD running firmware 2.43 or older first needs a one-time USB reinstall with the Web Installer.",
                 "16": "Prepares a complete SD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software, and a MEDIA partition (label RECALBOXDMD) readable from Windows for the DMD content.\n\nSteps:\n1. Insert the card (16 GB minimum, 32 GB recommended) and choose it in the window.\n2. Enter name, user, password and Wi-Fi.\n3. « Start », then accept the Windows administrator prompt.\n4. Copy the DMD content to the media partition with MODE 1 (Raspberry Pi target).\n5. Put the card in the Pi and power it: it installs itself (about 3 to 4 minutes).",
                 "17": "Installs or updates the DMD software on a Raspberry Pi that is already running (SSH) and copies the DMD SD card content to the Pi (incremental copy; the Pi configuration is never overwritten).\n\nSteps:\n1. The Pi must be on and on the same network as this PC.\n2. « Start », enter the Pi password.\n3. Then open the configuration page shown.",
-                "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »",
+                "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »\n\n“Raspberry Pi” target: the regenerated text cards are sent over Wi-Fi to the Pi (daemon 3.75 or later), without taking its SD card out.",
                 "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
                 "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the SD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the SD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its SD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD SD card",
                 "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away. The themes proposed by the Discord community (validated by the team) are in the same window, under the official ones, with their entry count and author. Destination of your choice: the SD card, or the DMD over Wi-Fi (Raspberry Pi; ESP32 one theme at a time, with verification); the DMD reads 24 themes per language at most.",
-                "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).",
-                "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.",
-                "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).",
+                "13": "Mode 13 downloads the Recalbox theme logos (repository package) from GitHub into the working folder, to be copied to the SD card afterwards. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nSteps:\n1. Click « Start » directly.\n2. Choose the logo language (EN/FR/ES).\n3. Tick the themes to download (those installed on your Recalbox are pre-ticked if it is reachable).\n4. Then copy the result to the SD card (« Copy to the SD card » panel).\nNo ROMs folder or system selection needed (button disabled).\n\n“Raspberry Pi” target: the downloaded themes are sent over Wi-Fi to the Pi (daemon 3.84 or later), without taking its SD card out.",
+                "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.\n\n“Raspberry Pi” target: the window reads the theme status straight from the Pi and sends it the updates over Wi-Fi (daemon 3.84 or later) — no SD card needed.",
+                "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).\n\n“Raspberry Pi” target: the GIF folders are sent over Wi-Fi to the Pi, without taking its SD card out.",
             },
             "es": {
                 "1": "Modo 1 (AUTO): extrae imágenes desde tus gamelists, convierte PNG a 128x32 (raw565) y GIF a raw565pack/meta, crea la caché, descarga las imágenes por defecto y genera systems_cache.dat. También instala los scripts de Recalbox y transmite el idioma al DMD, al principio del proceso.\n\nImportante: elige primero la « Versión de Recalbox » abajo (11.x-10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada (logo/thumbnail/image). Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Elegir carpeta ROMs » (detección de sistemas automática)\n2. Seleccione los sistemas a procesar\n3. « Iniciar »",
-                "2": "Modo 2: descarga “systems/_defaults” desde GitHub solo (sin extracción ni conversión).\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de las imágenes de sistemas/géneros (EN/FR/ES, con vista previa comparativa) — los géneros aún no traducidos al idioma elegido se muestran en inglés.\n3. La galería de imagen de respaldo se abre siempre — elija una, o ciérrela sin elegir para volver al visual predeterminado del proyecto.\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
+                "2": "Modo 2: descarga “systems/_defaults” desde GitHub solo (sin extracción ni conversión).\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de las imágenes de sistemas/géneros (EN/FR/ES, con vista previa comparativa) — los géneros aún no traducidos al idioma elegido se muestran en inglés.\n3. La galería de imagen de respaldo se abre siempre — elija una, o ciérrela sin elegir para volver al visual predeterminado del proyecto.\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).\n\nDestino «Raspberry Pi»: la carpeta _defaults (sin los temas ni los logos de los juegos) se envía por Wi-Fi a la Pi (demonio 3.84 o posterior), sin sacar su tarjeta SD.",
                 "3": "Modo 3: extrae solo imágenes desde tu carpeta ROMs vía gamelist.xml.\n\nImportante: elige primero la « Versión de Recalbox » abajo (11.x-10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada. Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. « Detectar sistemas (gamelist.xml) »\n3. Seleccione los sistemas a procesar\n4. « Iniciar »",
                 "4": "Modo 4: convierte PNG → raw565 y GIF → raw565pack + meta (conversión “raw-only”).\n\nPasos:\n1. « Elegir carpeta de imágenes »\n2. « Selección de carpetas de imágenes »\n3. Seleccione las carpetas a convertir\n4. « Iniciar » (se le pedirá una carpeta de salida)",
                 "5": "Modo 5: convierte las imágenes PNG y raw565 a 128x32.\n\nPasos:\n1. « Elegir carpeta de imágenes »\n2. « Selección de carpetas de imágenes »\n3. Seleccione las carpetas a convertir\n4. « Iniciar » (se le pedirá una carpeta de salida)",
@@ -6912,13 +6914,13 @@ class RetroBoxLEDGui:
                 "14": "Actualiza el firmware del DMD por Wi-Fi, directamente desde GitHub: el DMD descarga él mismo la última versión publicada, la verifica (tamaño + SHA-256) y se reinicia con ella. Si la nueva versión no arranca, vuelve sola a la anterior. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC.\n2. Haga clic en « Iniciar »: la ventana busca el DMD y compara su versión con la última publicada.\n3. « Actualizar ahora » (unos 2 minutos, la pantalla del DMD se apaga un rato).\nUn DMD con firmware 2.43 o anterior necesita antes una reinstalación única por USB con el Web Installer.",
                 "16": "Prepara una tarjeta SD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS (etiqueta RECALBOXDMD) legible desde Windows para el contenido del DMD.\n\nPasos:\n1. Inserte la tarjeta (16 GB como mínimo, 32 GB recomendados) y elíjala en la ventana.\n2. Escriba nombre, usuario, contraseña y Wi-Fi.\n3. « Iniciar », y acepte el permiso de administrador de Windows.\n4. Copie el contenido del DMD en la partición de medios con el MODO 1 (destino Raspberry Pi).\n5. Ponga la tarjeta en la Pi y conéctela: se instala sola (unos 3 a 4 minutos).",
                 "17": "Instala o actualiza el software del DMD en una Raspberry Pi ya arrancada (SSH) y copia el contenido de la tarjeta SD del DMD a la Pi (copia incremental; la configuración de la Pi nunca se sobrescribe).\n\nPasos:\n1. La Pi debe estar encendida y en la misma red que este PC.\n2. « Iniciar », escriba la contraseña de la Pi.\n3. Abra después la página de configuración indicada.",
-                "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »",
+                "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »\n\nDestino «Raspberry Pi»: las tarjetas de texto regeneradas se envían por Wi-Fi a la Pi (demonio 3.75 o posterior), sin sacar su tarjeta SD.",
                 "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
                 "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta SD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta SD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta SD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta SD del DMD",
                 "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida. Los temas propuestos por la comunidad de Discord (validados por el equipo) están en la misma ventana, bajo los oficiales, con su número de entradas y su autor. Destino a elegir: la tarjeta SD, o el DMD por Wi-Fi (Raspberry Pi; ESP32 un tema cada vez, con verificación); el DMD lee 24 temas por idioma como máximo.",
-                "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
-                "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.",
-                "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).",
+                "13": "El modo 13 descarga desde GitHub los logos de los temas de Recalbox (paquete del repositorio) en la carpeta de trabajo, para copiarlos después a la tarjeta SD. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de los logos (EN/FR/ES).\n3. Marque los temas que descargar (los instalados en su Recalbox están premarcados si es accesible).\n4. Copie después el resultado a la tarjeta SD (panel « Copiar a la tarjeta SD »).\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).\n\nDestino «Raspberry Pi»: los temas descargados se envían por Wi-Fi a la Pi (demonio 3.84 o posterior), sin sacar su tarjeta SD.",
+                "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.\n\nDestino «Raspberry Pi»: la ventana lee el estado de los temas directamente en la Pi y le envía las actualizaciones por Wi-Fi (demonio 3.84 o posterior); no hace falta tarjeta SD.",
+                "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).\n\nDestino «Raspberry Pi»: las carpetas de GIF se envían por Wi-Fi a la Pi, sin sacar su tarjeta SD.",
             },
         }
 
@@ -12691,6 +12693,7 @@ class RetroBoxLEDGui:
             lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
         )
         self._apply_custom_default_fallback(sd_dir)
+        self._send_defaults_to_pi_if_any(toolkit, sd_dir)      # v160 : cible Raspberry Pi -> envoi Wi-Fi de systems/_defaults
 
         print("[GUI] DONE mode 2 (extract + download _defaults)")
 
@@ -12727,6 +12730,7 @@ class RetroBoxLEDGui:
         except Exception as e:
             print(f"[GUI] Themes systeme : {type(e).__name__}: {e}")
         self._print_theme_workdir_summary(sd_dir, "a copier sur la carte SD (panneau « Copier sur la carte SD »)")
+        self._send_themes_to_pi_if_any(toolkit, sd_dir, sel)      # v160 : cible Raspberry Pi -> envoi Wi-Fi
         print("[GUI] DONE mode 13 (themes Recalbox depuis GitHub)")
 
     def _pipeline_mode_20(self, toolkit, cfg: GuiConfig) -> None:
@@ -12759,6 +12763,153 @@ class RetroBoxLEDGui:
         for name, detail in r["failed"][:20]:
             print(f"[GUI]   echec {name} : {detail}")
 
+    def _pi_wifi_probe(self, toolkit, need: str = "defaults"):
+        """v160 : cible « Raspberry Pi » + un Pi joignable en Wi-Fi dont le demon sait recevoir ce qu'on veut lui envoyer (need = "defaults" : systems/_defaults, themes ; "gifs") -> sa sonde, sinon None
+        (message dans le journal : la copie vers la carte du Pi, panneau habituel, reste la voie de repli). Ne fait rien si la cible est l'ESP32 : sa seule voie est la carte SD."""
+        try:
+            if not self._target_is_pi():
+                return None
+        except Exception:
+            return None
+        try:
+            pi = toolkit.find_pi_dmd(prefs.get("dmd_ip"))
+        except Exception:
+            pi = None
+        if not pi:
+            print("[GUI] Cible Raspberry Pi : aucun Pi ne repond sur le reseau -> copiez le resultat sur sa carte (panneau « Copier sur la carte SD »).")
+            return None
+        if need == "defaults":
+            ok, why = toolkit.pi_defaults_supported(pi)
+            if not ok:
+                print(f"[GUI] Raspberry Pi {pi['ip']} : envoi Wi-Fi impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte SD »).")
+                return None
+        try:
+            prefs.set("dmd_ip", pi["ip"])
+        except Exception:
+            pass
+        return pi
+
+    def _send_dir_to_pi(self, toolkit, pi: dict, src: Path, dest_rel: str, label: str, markers: bool = False, skip_top=()) -> bool:
+        """v160 : envoie <src> dans systems/_defaults/<dest_rel> du Pi (envoi Wi-Fi), avec progression et resume dans le journal. markers=True : retire d'abord les anciens marqueurs de theme
+        (_source.json / _package.json) du Pi -- ils repartent EN DERNIER avec l'envoi : un envoi interrompu laisse un theme « a mettre a jour », jamais un theme a moitie ecrit declare a jour."""
+        if markers:
+            for m in ("_source.json", "_package.json"):
+                toolkit.pi_defaults_delete(pi["ip"], dest_rel, m)
+
+        def cb(i, n, lab):
+            self._progress_cb("send_pi", i, n, f"{label} · {i}/{n} · {lab}")
+
+        r = toolkit.send_defaults_tree_to_pi(pi["ip"], src, dest_rel, progress_cb=cb, probe=pi, refresh=False, skip_top=skip_top)
+        print(f"[GUI] Envoi Wi-Fi « {label} » au Raspberry Pi {pi['ip']} : {r['state']} ({r['sent']}/{r['total']}) {r['detail']}".rstrip())
+        for name, detail in r["failed"][:20]:
+            print(f"[GUI]   echec {name} : {detail}")
+        return r["state"] in ("ok", "empty")
+
+    def _send_themes_to_pi_if_any(self, toolkit, sd_dir: Path, names) -> None:
+        """v160 : Mode 13 -- les themes telecharges dans le dossier de travail partent par Wi-Fi vers un Raspberry Pi (cible « Raspberry Pi ») au lieu de sa carte SD."""
+        pi = self._pi_wifi_probe(toolkit, "defaults")
+        if not pi:
+            return
+        themes_dir = sd_dir / "systems" / "_defaults" / "_themes"
+        done = 0
+        for n in names:
+            name = toolkit._package_theme_name(n) or n
+            src = themes_dir / name
+            if not src.is_dir():
+                print(f"[GUI]   theme {n} : absent du dossier de travail (telechargement incomplet ?), non envoye")
+                continue
+            if self._send_dir_to_pi(toolkit, pi, src, f"_themes/{name}", name, markers=True):
+                done += 1
+        try:
+            toolkit._dmd_http(pi["ip"], "/reels-refresh", "POST", 20.0)
+        except Exception:
+            pass
+        print(f"[GUI] {done}/{len(list(names))} theme(s) envoye(s) au Raspberry Pi {pi['ip']} par Wi-Fi.")
+
+    def _send_defaults_to_pi_if_any(self, toolkit, sd_dir: Path) -> None:
+        """v160 : Mode 2 -- le dossier systems/_defaults (images par defaut, genres, systemes ; SANS les themes, qui ont leurs Modes 12 / 13) part par Wi-Fi vers un Raspberry Pi."""
+        pi = self._pi_wifi_probe(toolkit, "defaults")
+        if not pi:
+            return
+        src = sd_dir / "systems" / "_defaults"
+        if self._send_dir_to_pi(toolkit, pi, src, ".", "_defaults", markers=False, skip_top=("_themes",)):
+            try:
+                toolkit._dmd_http(pi["ip"], "/reels-refresh", "POST", 20.0)
+            except Exception:
+                pass
+
+    def _send_cards_to_pi_if_any(self, toolkit, systems_out: Path) -> None:
+        """v160 : Mode 18 -- les cartes texte qui viennent d'etre regenerees (toolkit.CARDS_MADE) partent par Wi-Fi vers un Raspberry Pi (route des logos de jeux, demon >= 3.75), puis le
+        demon complete son index (POST /logos-refresh). Un systeme absent du Pi (jamais scrape) est compte a part : ses cartes ne peuvent pas etre rangees."""
+        try:
+            if not self._target_is_pi():
+                return
+        except Exception:
+            return
+        try:
+            import pi_logos as pil
+            pi = toolkit.find_pi_dmd(prefs.get("dmd_ip"))
+            ok, why = pil.supported(pi)
+        except Exception as e:
+            print(f"[GUI] Envoi Wi-Fi des cartes impossible ({type(e).__name__}: {e}) -> copiez le resultat sur la carte du Pi.")
+            return
+        if not ok:
+            print(f"[GUI] Cible Raspberry Pi : envoi Wi-Fi des cartes impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte SD »).")
+            return
+        made = {s: set(v) for s, v in (getattr(toolkit, "CARDS_MADE", None) or {}).items()}
+        files = []
+        for sd in sorted(p for p in systems_out.iterdir() if p.is_dir() and not p.name.startswith("_")) if systems_out.is_dir() else []:
+            for f in sd.rglob("*.raw565"):
+                if f.stem.lower() in made.get(sd.name, ()) and pil.system_ok(sd.name) and pil.name_ok(f.stem):
+                    files.append((sd.name, f))
+        if not files:
+            print("[GUI] Aucune carte texte a envoyer au Raspberry Pi.")
+            return
+        try:
+            prefs.set("dmd_ip", pi["ip"])
+        except Exception:
+            pass
+        print(f"[GUI] Raspberry Pi {pi['ip']} : envoi Wi-Fi de {len(files)} carte(s) texte...")
+        sent, failed, games = 0, [], []
+        for i, (sysn, f) in enumerate(files, 1):
+            self._progress_cb("send_pi", i, len(files), f"{i}/{len(files)} · {sysn}/{f.name}")
+            good, detail = pil.put_logo(pi["ip"], sysn, f.stem, f.read_bytes())
+            if good:
+                sent += 1
+                games.append((sysn, f.stem))
+            else:
+                failed.append((f"{sysn}/{f.name}", detail))
+                if len(failed) >= 20 and not sent:
+                    print("[GUI]   trop d'echecs d'affilee : arret de l'envoi.")
+                    break
+        if games:
+            pil.refresh(pi["ip"], games)
+        print(f"[GUI] Envoi Wi-Fi des cartes texte au Raspberry Pi {pi['ip']} : {sent}/{len(files)} envoyee(s).")
+        for name, detail in failed[:20]:
+            print(f"[GUI]   echec {name} : {detail}")
+
+    def _send_gifs_to_pi_if_any(self, toolkit, sd_dir: Path) -> None:
+        """v160 : Mode 11 -- le pack de GIF (dossiers de <dossier de travail>/gifs) part par Wi-Fi vers un Raspberry Pi (meme envoi que l'onglet Playlist)."""
+        pi = self._pi_wifi_probe(toolkit, "gifs")
+        if not pi:
+            return
+        gdir = sd_dir / "gifs"
+        pairs = [(d, d.name) for d in sorted(gdir.iterdir()) if d.is_dir() and not d.name.startswith("_")] if gdir.is_dir() else []
+        if not pairs:
+            print("[GUI] Aucun dossier de GIF dans le dossier de travail : rien a envoyer au Raspberry Pi.")
+            return
+        print(f"[GUI] Raspberry Pi {pi['ip']} : envoi Wi-Fi de {len(pairs)} dossier(s) de GIF...")
+
+        def cb(di, nd, fi, nf, fname):
+            self._progress_cb("send_pi", (di - 1) * 1000 + int(1000 * (fi - 1) / max(nf, 1)), nd * 1000, f"{di}/{nd} · {fi}/{nf} · {fname}")
+
+        results = toolkit.send_gif_folders_to_pi(pi["ip"], pairs, progress_cb=cb)
+        ok = sum(1 for r in results if r["state"] == "ok")
+        print(f"[GUI] Envoi Wi-Fi des GIF au Raspberry Pi {pi['ip']} : {ok}/{len(results)} dossier(s) complet(s).")
+        for r in results:
+            if r["state"] != "ok":
+                print(f"[GUI]   {r['name']} : {r['state']} ({r['sent']}/{r['total']}) {r['detail']}".rstrip())
+
     def _pipeline_mode_11(self, toolkit, cfg: GuiConfig) -> None:
         # Pack GitHub (~600 GIFs) -- unifie sur le meme fonctionnement que
         # Mode 2 (2026-08-11, demande utilisateur) : passe desormais par
@@ -12769,6 +12920,7 @@ class RetroBoxLEDGui:
         sd_dir = self.sd_dir
         sd_dir.mkdir(parents=True, exist_ok=True)
         toolkit.download_gif_pack(sd_dir, progress_cb=self._progress_cb, listen_keyboard=False)
+        self._send_gifs_to_pi_if_any(toolkit, sd_dir)      # v160 : cible Raspberry Pi -> envoi Wi-Fi
         print("[GUI] DONE mode 11 (download pack GIFs GitHub)")
 
     def _pipeline_mode_3(self, toolkit, cfg: GuiConfig) -> None:
@@ -12849,6 +13001,7 @@ class RetroBoxLEDGui:
             print(f"[GUI] Cartes texte marquees pour l'onglet Personnalisation : {n_snap} système(s)")
         except Exception as e:   # noqa: BLE001
             print(f"⚠ [GUI] Cartes texte non marquées ({e})")
+        self._send_cards_to_pi_if_any(toolkit, systems_out)      # v160 : cible Raspberry Pi -> envoi Wi-Fi
         print("[GUI] DONE mode 18 (cartes texte)")
 
     def _pipeline_mode_4(self, toolkit, cfg: GuiConfig) -> None:
