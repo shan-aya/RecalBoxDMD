@@ -24,7 +24,7 @@ T = {
     "fr": {
         "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
         "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_weak": "Détection approximative (à vérifier)",
-        "col_title": "Jeu", "col_gifs": "GIFs", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_games": "Aucune liste de jeux sur cette carte SD (instantané du Mode 1 absent) : lancez le Mode 1 sur cette carte, puis revenez ici.", "src_snap": "Liste des jeux : dernier Mode 1 de cette carte ({date})", "src_sd": "Pas d'instantané du Mode 1 : liste = jeux ayant un visuel sur la SD (titres = noms de fichier)",
+        "col_title": "Jeu", "col_gifs": "GIFs", "col_dir": "Dossier", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_games": "Aucune liste de jeux sur cette carte SD (instantané du Mode 1 absent) : lancez le Mode 1 sur cette carte, puis revenez ici.", "src_snap": "Liste des jeux : dernier Mode 1 de cette carte ({date})", "src_sd": "Pas d'instantané du Mode 1 : liste = jeux ayant un visuel sur la SD (titres = noms de fichier)",
         "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs dans /gifs", "shown": " (affichés : {s})",
         "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
         "sure": "correspondance sûre (nom identique au titre, au préfixe système et au numéro près)", "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
@@ -64,7 +64,7 @@ T = {
     "en": {
         "title": "Game GIFs — title matching", "sd": "DMD SD card:", "browse": "Browse…", "auto": "Detect", "load": "Load",
         "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_weak": "Approximate match (to check)",
-        "col_title": "Game", "col_gifs": "GIFs", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_games": "No game list on this SD card (no Mode 1 snapshot): run Mode 1 on this card, then come back.", "src_snap": "Game list: last Mode 1 of this card ({date})", "src_sd": "No Mode 1 snapshot: list = games that have a visual on the SD (titles = file names)",
+        "col_title": "Game", "col_gifs": "GIFs", "col_dir": "Folder", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_games": "No game list on this SD card (no Mode 1 snapshot): run Mode 1 on this card, then come back.", "src_snap": "Game list: last Mode 1 of this card ({date})", "src_sd": "No Mode 1 snapshot: list = games that have a visual on the SD (titles = file names)",
         "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
         "sel_none": "Select a game.", "sel_title": "Game: {name}", "none_found": "No GIF matches this title.",
         "sure": "reliable match (name identical to the title, ignoring the system prefix and the number)", "rank3": "name identical to the title", "rank2": "the GIF name is contained in the title (approximate: it may also serve another game)", "rank1": "the title is contained in the GIF name (uncertain)",
@@ -104,7 +104,7 @@ T = {
     "es": {
         "title": "GIFs del juego — detección por título", "sd": "Tarjeta SD del DMD:", "browse": "Examinar…", "auto": "Detectar", "load": "Cargar",
         "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_weak": "Detección aproximada (a verificar)",
-        "col_title": "Juego", "col_gifs": "GIFs", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_games": "No hay lista de juegos en esta tarjeta SD (sin instantánea del Modo 1): ejecute el Modo 1 en esta tarjeta y vuelva aquí.", "src_snap": "Lista de juegos: último Modo 1 de esta tarjeta ({date})", "src_sd": "Sin instantánea del Modo 1: lista = juegos con imagen en la SD (títulos = nombres de archivo)",
+        "col_title": "Juego", "col_gifs": "GIFs", "col_dir": "Carpeta", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_games": "No hay lista de juegos en esta tarjeta SD (sin instantánea del Modo 1): ejecute el Modo 1 en esta tarjeta y vuelva aquí.", "src_snap": "Lista de juegos: último Modo 1 de esta tarjeta ({date})", "src_sd": "Sin instantánea del Modo 1: lista = juegos con imagen en la SD (títulos = nombres de archivo)",
         "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
         "sel_none": "Seleccione un juego.", "sel_title": "Juego: {name}", "none_found": "Ningún GIF coincide con este título.",
         "sure": "coincidencia segura (nombre idéntico al título, salvo el prefijo del sistema y el número)", "rank3": "nombre idéntico al título", "rank2": "el nombre del GIF está contenido en el título (aproximado: también puede servir a otro juego)", "rank1": "el título está contenido en el nombre del GIF (incierto)",
@@ -334,12 +334,14 @@ class GameGifsWindow:
         body = tk.PanedWindow(w, orient="horizontal", bg=self.bg, sashwidth=6)
         body.pack(fill="both", expand=True, padx=10, pady=(2, 4))
         left = tk.Frame(body, bg=self.bg)
-        body.add(left, minsize=260, width=300)
-        self.tree = ttk.Treeview(left, columns=("gifs",), show="tree headings", selectmode="browse")
+        body.add(left, minsize=280, width=340)
+        self.tree = ttk.Treeview(left, columns=("gifs", "dir"), show="tree headings", selectmode="browse")
         self.tree.heading("#0", text=self.t("col_title"))
         self.tree.heading("gifs", text=self.t("col_gifs"))
-        self.tree.column("#0", width=210, stretch=True)
-        self.tree.column("gifs", width=60, anchor="center", stretch=False)
+        self.tree.heading("dir", text=self.t("col_dir"))
+        self.tree.column("#0", width=200, stretch=True)
+        self.tree.column("gifs", width=56, anchor="center", stretch=False)
+        self.tree.column("dir", width=66, anchor="center", stretch=False)
         sb = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         self.tree.pack(side="left", fill="both", expand=True)
@@ -650,7 +652,9 @@ class GameGifsWindow:
         for i in self.shown[:MAX_SHOWN]:
             d = self.det.get(i)
             label = f"{len(d[1])}" if d else ("?" if i in self.cand else "—")
-            self.tree.insert("", "end", iid=str(i), text=self.games[i]["name"], values=(label,), tags=(() if d else (("weak",) if i in self.cand else ("none",))))
+            dd = self.det_dir.get(i)
+            dlabel = (f"{len(dd[1])}" if dd else "—") if self._folder_mode else ""      # colonne « Dossier » : GIFs de /gifs_jeux (mode dossier seulement)
+            self.tree.insert("", "end", iid=str(i), text=self.games[i]["name"], values=(label, dlabel), tags=(() if d else (("weak",) if i in self.cand else ("none",))))
         tail = self.t("shown", s=len(self.shown)) if len(self.shown) != len(self.games) else ""
         self.stats.configure(text=self.t("stats", n=len(self.games), has=n_has, none=len(self.games) - n_has, gifs=len(self.gifs)) + tail + (f" — {self.t('sd_gifs0')}" if not self.gifs else ""))
 

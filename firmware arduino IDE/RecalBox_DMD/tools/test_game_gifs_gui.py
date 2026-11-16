@@ -249,6 +249,7 @@ def main(mode="sd"):
             pump(root, lambda: len(w.det_dir) == 1)
             v = vals(w)
             check(v.get("After Burner") == "2" and v.get("Pang") == "1" and v.get("Super Pang") == "?", f"la liste des jeux montre la carte SD / le Pi, jamais le dossier : {v}")
+            check(w.tree.item(iid_sp, "values")[1] == "1" and w.tree.item(iid_ab, "values")[1] == "\u2014", f"colonne Dossier : {w.tree.item(iid_sp, 'values')} / {w.tree.item(iid_ab, 'values')}")
             w.tree.selection_set(iid_sp)
             root.update()
             check([(r["folder"], r["var"].get()) for r in w.rows if "Super Pang" in r["gif"]["sd"]] == [(True, True)], "le GIF du dossier est dans la zone des GIFs du jeu, pre-coche")
