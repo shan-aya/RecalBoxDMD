@@ -101,9 +101,9 @@ body{position:relative}
 <div class="section">
 <h2 data-i18n="sec_gg">&#x1F39E; GIFs du jeu</h2>
 <div class="desc" data-i18n="desc_gg">Les GIFs du jeu s'ajoutent &agrave; la rotation r&eacute;gl&eacute;e plus haut (logo, hi-score, infos...) : apr&egrave;s les autres &eacute;crans, le DMD joue le nombre de GIFs choisi puis revient au logo. Fonctionne aussi quand la r&eacute;p&eacute;tition en jeu est &agrave; 0 (la rotation ne contient alors que les GIFs). Recherche automatique : le DMD cherche dans /gifs les GIFs dont le nom correspond au titre du jeu ; pour corriger une mauvaise d&eacute;tection, renommez le GIF. En mode d&eacute;mo : 1 GIF &agrave; chaque passage.</div>
-<div class="row"><label data-i18n="lbl_gg">GIFs du jeu en partie</label><input id="feat_game_gifs" type="checkbox"></div>
+<div class="row"><label data-i18n="lbl_gg">GIFs du jeu en partie</label><span class="featinfo" style="visibility:hidden">?</span><input id="feat_game_gifs" type="checkbox"></div>
 <div class="row"><label data-i18n="lbl_gg_mixed">GIFs du jeu : mode mixte</label><span class="featinfo" onmouseenter="showFeatInfo('gg_mixed')" onmouseleave="closeFeatInfo()">?</span><input id="feat_game_gifs_mixed" type="checkbox"></div>
-<div class="row"><label data-i18n="lbl_gg_cnt">GIFs par passage</label><input id="game_gif_count" type="range" min="1" max="5" step="1" value="1" oninput="document.getElementById('ggIntVal').textContent=this.value"><span id="ggIntVal" style="margin-left:8px;color:#ffd146;min-width:24px;font-size:12px">1</span></div>
+<div class="row"><label data-i18n="lbl_gg_cnt">GIFs par passage</label><span class="featinfo" style="visibility:hidden">?</span><input id="game_gif_count" type="range" min="1" max="5" step="1" value="1" oninput="document.getElementById('ggIntVal').textContent=this.value"><span id="ggIntVal" style="margin-left:8px;color:#ffd146;min-width:24px;font-size:12px">1</span></div>
 </div>
 <div class="section">
 <h2 data-i18n="sec_theme">&#x1F3A8; Th&egrave;me Recalbox</h2>
