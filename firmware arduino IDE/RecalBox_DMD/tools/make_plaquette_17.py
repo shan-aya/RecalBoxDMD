@@ -28,7 +28,7 @@ T = {
   web_title="ACTIVER : PAGE WEB DU DMD › BASIC", card_h="GIFs du jeu", card_d="Après les autres écrans, le DMD joue le nombre de GIFs choisi puis revient au logo.",
   lbl1="GIFs du jeu en partie", lbl2="GIFs par passage", off="Désactivé par défaut : une case à cocher, un curseur de 1 à 5.",
   use_title="À QUOI ÇA SERT",
-  use=["Le DMD ne montre plus seulement le logo du jeu : il lit aussi ses GIFs animés", "Il lit les GIFs du jeu présents sur la carte SD ou le Raspberry Pi : ceux dont le nom est le titre du jeu", "Aussi en veille démo des jeux : 1 GIF à chaque passage, sans aucun réglage", "Un score ou la fin de partie interrompt la lecture : l'affichage n'est jamais bloqué"],
+  use=["Le DMD ne montre plus seulement le logo du jeu : il lit aussi ses GIFs animés", "Il lit les GIFs du jeu présents sur la carte SD ou le Raspberry Pi : ceux dont le nom est le titre du jeu (ARCADE_SpaceInvaders02.gif pour Space Invaders, pas pour Space Invaders Deluxe)", "Aussi en veille démo des jeux : 1 GIF à chaque passage, sans aucun réglage", "Un score ou la fin de partie interrompt la lecture : l'affichage n'est jamais bloqué"],
   boxes=[("LUS TOUT SEULS", "Tous les GIFs nommés comme le jeu sont lus : ARCADE_SpaceInvaders02.gif pour Space Invaders, pas pour Space Invaders Deluxe. Aucune liste à tenir à jour."),
          ("VOUS CHOISISSEZ", "Boîte à outils › Personnalisation › Gestion des GIFs : importer, « Ajout auto », exclusions par jeu. Vos originaux ne sont jamais touchés."),
          ("À FAIRE UNE FOIS", "Relancez le Mode 9 de la boîte à outils (scripts Recalbox), puis cochez « GIFs du jeu en partie » dans la page web du DMD.")]),
@@ -41,7 +41,7 @@ T = {
   web_title="TURN IT ON: DMD WEB PAGE › BASIC", card_h="Game GIFs", card_d="After the other screens, the DMD plays the chosen number of GIFs, then returns to the logo.",
   lbl1="Game GIFs while playing", lbl2="GIFs per pass", off="Off by default: one tick box, one slider from 1 to 5.",
   use_title="WHAT IT'S FOR",
-  use=["The DMD no longer shows only the game's logo: it also plays its animated GIFs", "It plays the game's GIFs found on the SD card or the Raspberry Pi: those named after the game's title", "Also in the games' demo sleep: 1 GIF per pass, nothing to set", "A score or the end of the game interrupts playback: the display is never stuck"],
+  use=["The DMD no longer shows only the game's logo: it also plays its animated GIFs", "It plays the game's GIFs found on the SD card or the Raspberry Pi: those named after the game's title (ARCADE_SpaceInvaders02.gif for Space Invaders, not for Space Invaders Deluxe)", "Also in the games' demo sleep: 1 GIF per pass, nothing to set", "A score or the end of the game interrupts playback: the display is never stuck"],
   boxes=[("READ ON THEIR OWN", "Every GIF named like the game is played: ARCADE_SpaceInvaders02.gif for Space Invaders, not for Space Invaders Deluxe. No list to maintain."),
          ("YOU CHOOSE", "Toolkit › Customize › Game GIFs: import, “Auto add”, per-game exclusions. Your originals are never touched."),
          ("DO IT ONCE", "Re-run the toolkit's Mode 9 (Recalbox scripts), then tick “Game GIFs while playing” in the DMD's web page.")]),
@@ -54,11 +54,22 @@ T = {
   web_title="ACTIVAR: PÁGINA WEB DEL DMD › BASIC", card_h="GIFs del juego", card_d="Tras las demás pantallas, el DMD reproduce el número de GIFs elegido y vuelve al logo.",
   lbl1="GIFs del juego en partida", lbl2="GIFs por pasada", off="Desactivado por defecto: una casilla y un control de 1 a 5.",
   use_title="PARA QUÉ SIRVE",
-  use=["El DMD ya no muestra solo el logo: también reproduce sus GIFs", "Reproduce los GIFs del juego de la tarjeta SD o la Raspberry Pi: los que se llaman como el título", "También en el reposo demo de los juegos: 1 GIF por pasada, sin ajustes", "Un marcador o el fin de la partida interrumpe la reproducción: nunca se bloquea"],
+  use=["El DMD ya no muestra solo el logo: también reproduce sus GIFs", "Reproduce los GIFs del juego de la tarjeta SD o la Raspberry Pi: los que se llaman como el título (ARCADE_SpaceInvaders02.gif para Space Invaders, no para Space Invaders Deluxe)", "También en el reposo demo de los juegos: 1 GIF por pasada, sin ajustes", "Un marcador o el fin de la partida interrumpe la reproducción: nunca se bloquea"],
   boxes=[("SE LEEN SOLOS", "Se reproducen todos los GIFs que se llaman como el juego: ARCADE_SpaceInvaders02.gif para Space Invaders, no para Space Invaders Deluxe. Ninguna lista que mantener."),
          ("TÚ ELIGES", "Caja de herramientas › Personalización › Gestión de GIFs: importar, «Añadir auto», exclusiones por juego. Tus originales nunca se tocan."),
          ("SE HACE UNA VEZ", "Vuelve a ejecutar el Modo 9 de la caja de herramientas (scripts Recalbox) y marca «GIFs del juego en partida» en la página web del DMD.")]),
 }
+
+X = {
+ "fr": dict(tk_title="GESTION AVANCÉE : ONGLET PERSONNALISATION DE LA BOÎTE À OUTILS", tk_cols=("Jeu", "GIFs", "Dossier"), tk_h1="Dans le dossier /gifs_jeux", tk_h2="Sur la carte SD, dans /gifs",
+            tk_feat=["Importer un GIF : converti en 128×32, aperçu LED en boucle", "Ajout auto : tous les GIFs sûrs copiés d'un coup", "Exclusions par jeu · filtre « Copié dans /gifs_jeux »", "Carte SD ou Raspberry Pi en Wi-Fi · originaux jamais touchés"]),
+ "en": dict(tk_title="ADVANCED MANAGEMENT: THE TOOLKIT'S CUSTOMIZE TAB", tk_cols=("Game", "GIFs", "Folder"), tk_h1="In the /gifs_jeux folder", tk_h2="On the SD card, in /gifs",
+            tk_feat=["Import a GIF: converted to 128×32, looping LED preview", "Auto add: every sure GIF copied at once", "Per-game exclusions · “Copied into /gifs_jeux” filter", "SD card or Raspberry Pi over Wi-Fi · originals never touched"]),
+ "es": dict(tk_title="GESTIÓN AVANZADA: PESTAÑA PERSONALIZACIÓN DE LA CAJA DE HERRAMIENTAS", tk_cols=("Juego", "GIFs", "Carpeta"), tk_h1="En la carpeta /gifs_jeux", tk_h2="En la tarjeta SD, en /gifs",
+            tk_feat=["Importar un GIF: convertido a 128×32, vista LED en bucle", "Añadir auto: todos los GIFs seguros copiados de una vez", "Exclusiones por juego · filtro «Copiado en /gifs_jeux»", "Tarjeta SD o Raspberry Pi por Wi-Fi · originales nunca tocados"]),
+}
+for _k in T:
+    T[_k].update(X[_k])
 
 # sprite (invader 11x8) : deux poses
 _A = ["..#.....#..", "...#...#...", "..#######..", ".##.###.##.", "###########", "#.#######.#", "#.#.....#.#", "...##.##..."]
@@ -150,7 +161,7 @@ def build(lang):
     d.text(((px[0] + px[2] + pw) / 2, ly - 20), t["loop"], font=F(ARIAL_B, 21), fill=CREAM, anchor="mm")
     # --- 2) OPTION de la page web + A QUOI CA SERT
     y0 = top + ph + 14
-    h2 = 238
+    h2 = 230
     wpw = 880
     m.panel(d, left, y0, wpw, h2, t["web_title"], CYAN)
     cx, cy, cw_, ch_ = left + 22, y0 + 44, wpw - 44, 160
@@ -173,12 +184,44 @@ def build(lang):
     uw = full - wpw - 24
     m.panel(d, ux, y0, uw, h2, t["use_title"], GREEN)
     m.bullets(d, ux + 20, y0 + 52, uw - 40, t["use"], size=20, dot=GREEN)
-    # --- 3) trois encarts
-    by = y0 + h2 + 14
-    gx = 24
-    bw = (full - 2 * gx) // 3
-    for i, (h1, body) in enumerate(t["boxes"]):
-        m.small_box(d, left + i * (bw + gx), by, bw, 150, h1, body, (CYAN, GREEN, AMBER)[i], 21)
+    # --- 3) « a faire une fois » + GESTION AVANCEE (onglet du toolkit, maquette dessinee)
+    by = y0 + h2 + 12
+    bh = 164
+    bw1 = 520
+    m.small_box(d, left, by, bw1, bh, t["boxes"][2][0], t["boxes"][2][1], AMBER, 21)
+    tx = left + bw1 + 20
+    tw = full - bw1 - 20
+    m.panel(d, tx, by, tw, bh, t["tk_title"], CYAN)
+    iy = by + 38
+    # liste des jeux (colonnes Jeu / GIFs / Dossier)
+    lx, lw = tx + 14, 330
+    d.rectangle([lx, iy, lx + lw, iy + 116], fill=(250, 250, 250), outline=PANEL_LN)
+    d.rectangle([lx, iy, lx + lw, iy + 22], fill=(210, 210, 214))
+    for cxp, lab in ((lx + 8, t["tk_cols"][0]), (lx + 205, t["tk_cols"][1]), (lx + 262, t["tk_cols"][2])):
+        d.text((cxp, iy + 11), lab, font=F(ARIAL_B, 14), fill=(30, 30, 30), anchor="lm")
+    for k, (g, a1, a2, col) in enumerate((("Space Invaders", "2", "2", (30, 30, 30)), ("Pac-Man", "1", "\u2014", (30, 30, 30)), ("Galaga", "\u2014", "\u2014", (200, 50, 50)), ("Asteroids", "?", "\u2014", (200, 120, 0)))):
+        yy = iy + 34 + k * 20
+        if k == 0:
+            d.rectangle([lx + 1, yy - 10, lx + lw - 1, yy + 10], fill=(200, 220, 250))
+        d.text((lx + 8, yy), g, font=F(ARIAL_B, 15), fill=col, anchor="lm")
+        d.text((lx + 218, yy), a1, font=F(ARIAL_B, 15), fill=col, anchor="mm")
+        d.text((lx + 295, yy), a2, font=F(ARIAL_B, 15), fill=col, anchor="mm")
+    # zone des GIFs du jeu (cases a cocher, dossier puis SD)
+    zx, zw = lx + lw + 16, 340
+    d.rectangle([zx, iy, zx + zw, iy + 116], fill=(255, 255, 255), outline=PANEL_LN)
+    d.rectangle([zx, iy, zx + zw, iy + 18], fill=(230, 230, 230))
+    d.text((zx + 6, iy + 9), t["tk_h1"], font=F(ARIAL_B, 13), fill=(60, 60, 60), anchor="lm")
+    for k, nm in enumerate(("SpaceInvaders.gif", "SpaceInvaders 01.gif")):
+        yy = iy + 32 + k * 20
+        check(d, zx + 8, yy - 8, 16)
+        d.text((zx + 34, yy), nm, font=F(ARIAL_B, 15), fill=(0, 0, 0), anchor="lm")
+    d.rectangle([zx, iy + 66, zx + zw, iy + 84], fill=(230, 230, 230))
+    d.text((zx + 6, iy + 75), t["tk_h2"], font=F(ARIAL_B, 13), fill=(60, 60, 60), anchor="lm")
+    check(d, zx + 8, iy + 92, 16, on=False)
+    d.text((zx + 34, iy + 100), "ARCADE_SpaceInvaders02.gif", font=F(ARIAL_B, 15), fill=(0, 0, 0), anchor="lm")
+    # ce que permet l'onglet
+    fx = zx + zw + 22
+    m.bullets(d, fx, iy + 4, tx + tw - fx - 14, t["tk_feat"], size=17, dot=CYAN)
     m.footer(d, t)
     return bg
 
