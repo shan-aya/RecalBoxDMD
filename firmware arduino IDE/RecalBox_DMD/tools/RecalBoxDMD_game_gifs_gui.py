@@ -621,6 +621,22 @@ class GameGifsWindow:
             txt += self.t("news_first") if nw["first"] else self.t("news", gifs=nw["gifs"], games=nw["games"])
         self.mode_lbl.configure(text=txt, fg=("#1B7F3B" if self._folder_mode else self.fg))
 
+    def _do(self, work, ok, fail=None, parent=None):
+        """Execute `work()` HORS du thread d'interface (curseur d'attente), puis `ok(resultat)` dans l'interface. Une erreur (Pi eteint ou injoignable, disque...) affiche un message
+        au lieu de figer la fenetre pendant les delais reseau ; `fail()` est appele apres le message (nettoyage)."""
+        self.win.configure(cursor="watch")
+
+        def done(res, err):
+            self.win.configure(cursor="")
+            if err is not None:
+                why = self.t("pi_unreachable", why=str(err)) if (isinstance(err, OSError) and getattr(self.sd_root, "kind", "") == "pi") else self.t("err", why=str(err))
+                messagebox.showerror(self.t("title"), why, parent=parent or self.win)
+                if fail:
+                    fail()
+                return
+            ok(res)
+        self._bg(work, done)
+
     def _bg(self, work, done):
         def run():
             try:
@@ -903,12 +919,14 @@ class GameGifsWindow:
 
         def go():
             new = var.get().strip()
-            res = gg.rename_in_folder(self.sd_root, gif["sd"], new, game["name"])
-            if not res["ok"]:
-                messagebox.showerror(self.t("rename_title"), self.t("err", why=res["error"]), parent=dlg)
-                return
-            dlg.destroy()
-            self._after_change(self.t("renamed2", old=gif["name"], new=Path(res["new_sd"]).name))
+
+            def finished(res):
+                if not res["ok"]:
+                    messagebox.showerror(self.t("rename_title"), self.t("err", why=res["error"]), parent=dlg)
+                    return
+                dlg.destroy()
+                self._after_change(self.t("renamed2", old=gif["name"], new=Path(res["new_sd"]).name))
+            self._do(lambda: gg.rename_in_folder(self.sd_root, gif["sd"], new, game["name"]), finished, parent=dlg)
 
         ent.focus_set()
         dlg.grab_set()
@@ -960,9 +978,14 @@ class GameGifsWindow:
         self._bg(work, done)
 
     def _import_dialog(self, game, src, note, tmpd):
+        """Lit d'abord (en arriere-plan) les noms deja pris dans le dossier : un Pi eteint ne fige plus la fenetre."""
+        self._do(lambda: {g["name"].lower() for g in gg.list_folder_gifs(self.sd_root)},
+                 lambda taken: self._import_dialog_build(game, src, note, tmpd, taken),
+                 fail=lambda: shutil.rmtree(tmpd, ignore_errors=True))
+
+    def _import_dialog_build(self, game, src, note, tmpd, taken):
         """Nom du fichier (doit correspondre au titre) puis copie dans le dossier dedie (SD ou Pi) ; `tmpd` (fichier converti) est supprime a la fermeture."""
         title_n = gm.norm(game["name"])
-        taken = {g["name"].lower() for g in gg.list_folder_gifs(self.sd_root)}
         dlg = tk.Toplevel(self.win)
         dlg.configure(bg=self.bg)
         dlg.title(self.t("add_title", name=game["name"]))
@@ -998,12 +1021,17 @@ class GameGifsWindow:
             info.configure(text=self.t("err", why=why) if why else (self.t("name_ok", name=game["name"]) if good else self.t("name_bad")), fg=("#1B7F3B" if good else "#C62828"))
 
         def go():
-            res = gg.import_gif(self.sd_root, src, game["name"], name=nvar.get().strip())
-            if not res["ok"]:
-                messagebox.showerror(self.t("import_title"), self.t("err", why=res["error"]), parent=dlg)
-                return
-            dlg.destroy()
-            self._after_change(self.t("import_done", sd=res["new_sd"]))
+            name = nvar.get().strip()
+            ok_btn.configure(state="disabled")
+
+            def finished(res):
+                if not res["ok"]:
+                    messagebox.showerror(self.t("import_title"), self.t("err", why=res["error"]), parent=dlg)
+                    refresh()
+                    return
+                dlg.destroy()
+                self._after_change(self.t("import_done", sd=res["new_sd"]))
+            self._do(lambda: gg.import_gif(self.sd_root, src, game["name"], name=name), finished, fail=refresh, parent=dlg)
 
         nvar.trace_add("write", refresh)
         refresh()
@@ -1017,13 +1045,19 @@ class GameGifsWindow:
         if not todo or self.sel is None:
             return
         title = self.games[self.sel]["name"]
-        r = gg.add_many(self.sd_root, [{"src_sd": g["sd"], "title": title} for g in todo])
-        for it, dest in r["done"]:
-            gg.record_export(self.sd_root, it["src_sd"], dest, title)
-        if r["failed"]:
-            messagebox.showerror(self.t("title"), self.t("copy_fail", why=r["failed"][0][1]), parent=self.win)
-        if r["done"]:
-            self._after_change(self.t("copied", sd=", ".join(d for _i, d in r["done"])))
+
+        def work():
+            r = gg.add_many(self.sd_root, [{"src_sd": g["sd"], "title": title} for g in todo])
+            for it, dest in r["done"]:
+                gg.record_export(self.sd_root, it["src_sd"], dest, title)
+            return r
+
+        def finished(r):
+            if r["failed"]:
+                messagebox.showerror(self.t("title"), self.t("copy_fail", why=r["failed"][0][1]), parent=self.win)
+            if r["done"]:
+                self._after_change(self.t("copied", sd=", ".join(d for _i, d in r["done"])))
+        self._do(work, finished)
 
     def _remove_from_folder(self):
         todo = [r["gif"] for r in self._checked() if r["folder"]]
@@ -1031,12 +1065,18 @@ class GameGifsWindow:
             return
         if not messagebox.askyesno(self.t("title"), self.t("confirm_remove", name=todo[0]["name"] if len(todo) == 1 else f"{len(todo)} GIFs"), parent=self.win):
             return
-        for g in todo:
-            r = gg.remove_from_folder(self.sd_root, g["sd"])
+        def work():
+            for g in todo:
+                r = gg.remove_from_folder(self.sd_root, g["sd"])
+                if not r["ok"]:
+                    return r
+            return {"ok": True}
+
+        def finished(r):
             if not r["ok"]:
                 messagebox.showerror(self.t("title"), self.t("err", why=r["error"]), parent=self.win)
-                break
-        self._after_change(self.t("removed", sd=", ".join(g["sd"] for g in todo)))
+            self._after_change(self.t("removed", sd=", ".join(g["sd"] for g in todo)))
+        self._do(work, finished)
 
     def _get_titles(self):
         if getattr(self, "_titles_snap", None) is not self.snap:
@@ -1162,17 +1202,23 @@ class GameGifsWindow:
         if not todo or self.sel is None:
             return
         title = self.games[self.sel]["name"]
-        try:
-            gg.create_folder(self.sd_root)          # le dossier /gifs_jeux est cree des qu'un fichier lie a cette fonction est ecrit
-        except OSError:
-            pass
-        for g in todo:
+        def work():
             try:
-                gg.add_exclusion(self.sd_root, title, g["name"])
-            except (ValueError, OSError) as e:
-                messagebox.showerror(self.t("excl_title"), self.t("err", why=str(e)), parent=self.win)
-                break
-        self._after_change(self.t("excl_added", what=f"{title} ; " + ", ".join(g["name"] for g in todo)))
+                gg.create_folder(self.sd_root)          # le dossier /gifs_jeux est cree des qu'un fichier lie a cette fonction est ecrit
+            except OSError:
+                pass
+            for g in todo:
+                try:
+                    gg.add_exclusion(self.sd_root, title, g["name"])
+                except ValueError as e:
+                    return str(e)
+            return ""
+
+        def finished(why):
+            if why:
+                messagebox.showerror(self.t("excl_title"), self.t("err", why=why), parent=self.win)
+            self._after_change(self.t("excl_added", what=f"{title} ; " + ", ".join(g["name"] for g in todo)))
+        self._do(work, finished)
 
     def _open_exclusions(self):
         if not self.sd_root:

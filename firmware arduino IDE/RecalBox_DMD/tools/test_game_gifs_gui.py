@@ -306,7 +306,7 @@ def main(mode="sd"):
             check(str(ok_btn.cget("state")) == "normal", "numero de serie accepte")
             ok_btn.invoke()
             check(pump(root, lambda: (sd / "gifs_jeux/S/Street Fighter II 01.gif").is_file()), "renomme")
-            pump(root, lambda: w.msg.cget("text") != "", 5)
+            pump(root, lambda: any("Street Fighter II 01.gif" in r["gif"]["sd"] for r in w.rows), 8)      # attend la relecture apres renommage (les lignes de la zone portent le nouveau nom)
             # ---- retrait
             w.tree.selection_set(iid_sf)
             root.update()

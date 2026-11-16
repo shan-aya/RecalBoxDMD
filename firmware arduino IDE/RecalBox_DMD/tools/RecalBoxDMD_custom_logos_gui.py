@@ -1955,7 +1955,7 @@ class ImagePicker(_Base):
             self.src_rgba = cl.gif_frame(self.src_path, self.pos_var.get())
         except Exception:   # noqa: BLE001
             return
-        self._update_preview()
+        self._update_preview(still=True)
 
     def _pick_bg(self):
         from tkinter import colorchooser
@@ -1980,10 +1980,66 @@ class ImagePicker(_Base):
 
     def refresh_preview(self):
         """Redessin avec la luminosite LED de l'onglet (curseur partage)."""
+        self._anim_cache = {}
         if getattr(self, "_last_out", None) is not None:
             self._draw_preview(self._last_out)
 
-    def _update_preview(self):
+    MAX_PREVIEW_FRAMES = 120      # images rendues pour la boucle d'apercu (echantillonnage 1 sur k au-dela, delais sommes : meme duree)
+
+    def _anim_stop(self):
+        self._anim_token = getattr(self, "_anim_token", 0) + 1
+
+    def _anim_start(self):
+        """Joue en BOUCLE l'extrait choisi d'un GIF anime dans le cadre « Remplacant » (rendu LED, images rendues a la demande, delai >= 100 ms)."""
+        self._anim_stop()
+        self._anim_cache = {}
+        if self.n_frames <= 1 or self.src_path is None:
+            return
+        from PIL import ImageSequence
+        token, mode, bg = self._anim_token, self.mode_var.get(), self.bg_rgb
+        a, b = self.clip_a, self.clip_b
+        step = max(1, -(-(b - a + 1) // self.MAX_PREVIEW_FRAMES))
+        frames, delays = [], []
+        try:
+            with cl._tool()._open_image_tolerant(self.src_path) as im:
+                fallback = im.info.get("duration", 100)
+                for i, fr in enumerate(ImageSequence.Iterator(im)):
+                    if i < a:
+                        continue
+                    if i > b:
+                        break
+                    try:
+                        d = int(fr.info.get("duration", fallback))
+                    except (TypeError, ValueError):
+                        d = 100
+                    d = max(20, d if d > 0 else 100)
+                    if (i - a) % step:
+                        delays[-1] += d
+                        continue
+                    frames.append(cl.render(fr.convert("RGBA"), mode, tuple(bg)))
+                    delays.append(d)
+        except Exception:   # noqa: BLE001
+            return
+        if len(frames) < 2:
+            return
+
+        def tick(i):
+            if token != self._anim_token:
+                return
+            try:
+                if i not in self._anim_cache:
+                    self._anim_cache[i] = _photo(cl.led_style(frames[i], 3, self.tab.bright_var.get()))
+                self._photos["prev"] = self._anim_cache[i]
+                self._last_out = frames[i]
+                self.prev_cv.delete("all")
+                self.prev_cv.create_image(0, 0, image=self._anim_cache[i], anchor="nw")
+                self.win.after(max(100, delays[i]), lambda: tick((i + 1) % len(frames)))
+            except tk.TclError:
+                pass        # fenetre fermee
+        self.win.after(max(100, delays[0]), lambda: tick(1))
+
+    def _update_preview(self, still=False):
+        """still=True : image fixe (curseur de position : on regarde UNE image, la boucle est suspendue jusqu'au prochain changement d'extrait, de mode ou de fond)."""
         if self.src_rgba is None:
             return
         try:
@@ -1994,6 +2050,10 @@ class ImagePicker(_Base):
             self.use_btn.config(state="disabled")
             return
         self._draw_preview(out)
+        if still:
+            self._anim_stop()
+        else:
+            self._anim_start()
         lines = [f"{self.src_path.name} — {rep['src_size'][0]}×{rep['src_size'][1]}"] + [self.t("w_" + w) for w in rep["warnings"]]
         count = self.clip_b - self.clip_a + 1
         if self.n_frames > 1 and count > cl.MAX_ANIM_FRAMES:          # pas de coupe : 1 image sur k, la duree totale est conservee
@@ -2008,6 +2068,7 @@ class ImagePicker(_Base):
         if sel is None and self.n_frames > 1:
             sel = ("anim", self.clip_a, self.clip_b)
         path, mode, bg = self.src_path, self.mode_var.get(), self.bg_rgb
+        self._anim_stop()
         self.win.destroy()
         self.on_pick(path, mode, bg, sel)
 
