@@ -3,7 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v115
+// Version actuelle : v116
+//
+// v116 — 2026-11-16 — safe-modify — PAGE DE SECOURS DU PAQUET DE PAGES (retour utilisateur : « réessayer » génère plusieurs redémarrages sans information, l'URL reste sur /webpack-retry (texte brut REBOOT), et on revient en boucle sur la page de secours) : page de secours réécrite (FR/EN/ES, bouton = POST /webpack-retry, plus de redémarrage par simple GET), GET /webpack-status (état + cause du dernier échec + essais) interrogé toutes les 3 s pendant les redémarrages, temps écoulé, redirection automatique vers / quand les pages sont là, message d'échec explicite (paquet non publié / Wi-Fi / heure / mémoire) avec le nom du fichier à copier à la main. Cause conservée en mémoire RTC par ota_update.h v10 (webPackLastErr).
 //
 // v115 — 2026-11-16 — safe-modify — GIFS DU JEU : MODE MIXTE (page Affichage > GIFs du jeu) : case feat_game_gifs_mixed + « ? » (info-bulle FR/EN/ES), /load, /save, config.ini (firmware v426). Coche : un jeu qui a des GIFs dans /gifs_jeux ne lit que ceux-la ; sans GIF dans le dossier -> recherche automatique dans /gifs. Decoche (defaut) : dossier non vide = exclusif, sinon auto.
 //
@@ -1170,6 +1172,8 @@ static int uploadBatchOkCount = 0;
 extern String g_scriptBundle;            // v70, RecalBox_DMD.ino (CMD=scriptver)
 extern unsigned long g_firstUdpSeenMs;    // v70
 extern String g_otaLast;                  // v71, ota_update.h (resultat de la derniere mise a jour OTA)
+String webPackLastErr();                  // v116, ota_update.h (cause du dernier echec de telechargement du paquet de pages)
+extern int  g_bootAnimTry;                // v116, RecalBox_DMD.ino (essais de telechargement du jour : 0..2)
 extern void otaRequestFromWeb(bool force); // v71, ota_update.h
 extern const char FW_VERSION_MARKER[];  // v67 : "RBDMD_FWVER=M.mm;" (defini dans RecalBox_DMD.ino) -> fw_version de GET /load
 static const char WEB_CONFIG_MENU_HTML[] PROGMEM = R"rawliteral(
@@ -7905,19 +7909,48 @@ static bool webPackOk(bool full = false)
   }
   f.close(); return ok;
 }
+static const char WEB_FALLBACK_HTML[] PROGMEM = R"rawliteral(<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DMD</title>
+<style>body{font-family:sans-serif;background:#111;color:#eee;padding:1.2em;max-width:42em;margin:auto}h2{color:#fc0}a,button{font-size:1em}button{background:#fc0;border:0;border-radius:6px;padding:.6em 1.2em;cursor:pointer}button:disabled{opacity:.5;cursor:default}#c{background:#2a1a1a;border-left:4px solid #e55;padding:.6em .9em;margin:1em 0}#w{background:#1a2a3a;border-left:4px solid #5af;padding:.6em .9em;margin:1em 0}small{color:#9ab}</style></head><body>
+<h2 id="t"></h2><p id="i"></p><div id="c" style="display:none"></div><div id="w" style="display:none"></div><p><button id="b"></button></p><p id="m"></p><p><small id="f"></small></p>
+<script>
+var D={fr:{t:"Pages de l'interface absentes de la carte SD",i:"Le DMD t&eacute;l&eacute;charge ces pages au d&eacute;marrage (Wi-Fi et carte SD n&eacute;cessaires).",b:"R&eacute;essayer le t&eacute;l&eacute;chargement",c:"Cause du dernier &eacute;chec : ",n404:"le paquet de pages de cette version n'est pas (encore) publi&eacute; sur GitHub.",nwifi:"pas de Wi-Fi au moment du t&eacute;l&eacute;chargement.",ntime:"heure r&eacute;seau indisponible (certificats).",nmem:"m&eacute;moire insuffisante.",w:"Le DMD red&eacute;marre et t&eacute;l&eacute;charge les pages : jusqu'&agrave; 3 red&eacute;marrages, 1 &agrave; 2 minutes. Cette page se met &agrave; jour toute seule, ne la fermez pas. Temps &eacute;coul&eacute; : ",to:"Le DMD ne r&eacute;pond plus : v&eacute;rifiez son alimentation et le Wi-Fi, puis rechargez cette page.",fail:"Le t&eacute;l&eacute;chargement a &eacute;chou&eacute;.",m:"Sinon : avec la Bo&icirc;te &agrave; outils PC, ou en copiant le fichier ",m2:" dans le dossier /web de la carte SD."},
+en:{t:"Interface pages missing from the SD card",i:"The DMD downloads these pages at boot (Wi-Fi and SD card needed).",b:"Retry the download",c:"Cause of the last failure: ",n404:"the page package for this version is not (yet) published on GitHub.",nwifi:"no Wi-Fi during the download.",ntime:"network time unavailable (certificates).",nmem:"not enough memory.",w:"The DMD is restarting and downloading the pages: up to 3 restarts, 1 to 2 minutes. This page updates by itself, do not close it. Elapsed: ",to:"The DMD no longer answers: check its power and Wi-Fi, then reload this page.",fail:"The download failed.",m:"Otherwise: with the PC Toolkit, or by copying the file ",m2:" into the /web folder of the SD card."},
+es:{t:"Faltan las p&aacute;ginas de la interfaz en la tarjeta SD",i:"El DMD descarga estas p&aacute;ginas al arrancar (Wi-Fi y tarjeta SD necesarios).",b:"Reintentar la descarga",c:"Causa del &uacute;ltimo fallo: ",n404:"el paquete de p&aacute;ginas de esta versi&oacute;n a&uacute;n no est&aacute; publicado en GitHub.",nwifi:"sin Wi-Fi durante la descarga.",ntime:"hora de red no disponible (certificados).",nmem:"memoria insuficiente.",w:"El DMD se reinicia y descarga las p&aacute;ginas: hasta 3 reinicios, 1 a 2 minutos. Esta p&aacute;gina se actualiza sola, no la cierre. Tiempo: ",to:"El DMD ya no responde: compruebe la alimentaci&oacute;n y el Wi-Fi y recargue esta p&aacute;gina.",fail:"La descarga ha fallado.",m:"Si no: con la Caja de herramientas del PC, o copiando el archivo ",m2:" en la carpeta /web de la tarjeta SD."}};
+var t=D[(navigator.language||"fr").slice(0,2)]||D.fr,$=function(x){return document.getElementById(x)},st=null,waiting=false,t0=0,off=false;
+function why(l){if(!l)return"";if(/404/.test(l))return t.n404;if(/wifi/i.test(l))return t.nwifi;if(/heure/i.test(l))return t.ntime;if(/memoire/i.test(l))return t.nmem;return l.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function draw(){$("t").innerHTML=t.t;$("i").innerHTML=t.i;$("b").innerHTML=t.b;$("b").disabled=waiting;var c=$("c");if(!waiting&&st&&st.last){c.style.display="block";c.innerHTML="<b>"+t.fail+"</b><br>"+t.c+why(st.last)}else if(!waiting&&c.getAttribute("data-to")!=="1")c.style.display="none";
+var w=$("w");if(waiting){w.style.display="block";w.innerHTML=t.w+Math.round((Date.now()-t0)/1000)+" s"}else w.style.display="none";
+$("m").innerHTML=st?t.m+"<b>pack_"+st.hash+".bin</b>"+t.m2:"";$("f").innerHTML=st?"firmware "+st.fw:""}
+function poll(){var a=new AbortController(),k=setTimeout(function(){a.abort()},2500);fetch("/webpack-status",{signal:a.signal,cache:"no-store"}).then(function(r){return r.json()}).then(function(s){clearTimeout(k);st=s;
+ if(s.ok){location.replace("/");return}
+ if(waiting&&off&&s["try"]>=2){waiting=false}
+ draw()}).catch(function(){off=true;draw()})}
+function tick(){if(waiting&&Date.now()-t0>240000){waiting=false;$("c").setAttribute("data-to","1");$("c").style.display="block";$("c").innerHTML=t.to}poll()}
+$("b").onclick=function(){waiting=true;off=false;t0=Date.now();$("c").setAttribute("data-to","0");draw();fetch("/webpack-retry",{method:"POST"}).catch(function(){})};
+poll();setInterval(tick,3000);setInterval(function(){if(waiting)draw()},1000);draw();
+</script></body></html>)rawliteral";
 static void sendWebFallback()
 {
-  webServer->send(200, "text/html; charset=utf-8", F("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>DMD</title><body style='font-family:sans-serif;background:#111;color:#eee;padding:1.2em'>"
-    "<h2>Pages de l'interface absentes de la carte SD</h2><p>Le DMD les t&eacute;l&eacute;charge au d&eacute;marrage (Wi-Fi et carte SD n&eacute;cessaires). / The DMD downloads them at boot (Wi-Fi and SD card needed). / El DMD las descarga al arrancar.</p>"
-    "<p><a style='color:#fc0' href='/webpack-retry'>R&eacute;essayer maintenant / Retry now / Reintentar</a></p>"));
+  webServer->send_P(200, "text/html; charset=utf-8", WEB_FALLBACK_HTML);
+}
+// v116 -- GET /webpack-status : etat du paquet de pages, SANS dependre de lui (la page de secours l'interroge toutes les 3 s pendant les redemarrages) : {"ok":0|1,"last":"<cause>","try":0..2,"hash":"...","fw":"..."}
+static void handleWebPackStatus()
+{
+  String last = webPackLastErr(); last.replace("\\", "/"); last.replace("\"", "'");
+  String j = String("{\"ok\":") + (webPackOk() ? "1" : "0") + ",\"last\":\"" + last + "\",\"try\":" + String(g_bootAnimTry) + ",\"hash\":\"" + WEB_PACK_HASH + "\",\"fw\":\"" + String(FW_VERSION_MARKER).substring(12, 16) + "\"}";   // meme source que fw_version de /load (FW_VERSION_NUM n'est defini qu'apres l'inclusion de ce fichier)
+  webServer->sendHeader("Cache-Control", "no-store");
+  webServer->send(200, "application/json", j);
 }
 static void handleWebPackRetry()
 {
   // v421 -- BOUCLE DE REDEMARRAGE constatee : un onglet de navigateur reste sur /webpack-retry et le recharge tout seul des que le DMD revient (Chrome relance une page en erreur) ;
   // chaque requete redemarrait le DMD, indefiniment. Pages presentes et valides (taille) : rien a retelecharger, on repond sans redemarrer.
-  if (webPackOk()) { webServer->send(200, "text/plain", "OK : pages deja presentes, rien a faire"); return; }
+  // v116 -- le redemarrage n'est declenche QUE par un POST (le bouton de la page de secours) : un simple GET (lien, favori, onglet recharge) affiche la page de secours au lieu de redemarrer le DMD,
+  // et l'URL reste celle de la page (plus de texte brut « REBOOT » a /webpack-retry).
+  if (webServer->method() != HTTP_POST) { sendWebFallback(); return; }
+  if (webPackOk()) { webServer->send(200, "application/json", "{\"ok\":1,\"reboot\":0}"); return; }
   writeConfigFlag("boot_anim_try", "0");
-  webServer->send(200, "text/plain", "REBOOT");
+  webServer->send(200, "application/json", "{\"ok\":1,\"reboot\":1}");
   delay(500); rbRestart("webpack_retry");
 }
 static void sendWebPackEntry(const char *name, const char *ctype, const char *cache)
@@ -8290,7 +8323,8 @@ void setupWebConfig()
   webServer->on("/", handleWebConfigRoot);
   webServer->on("/cfg.css", handleCfgCss);
   webServer->on("/cfg.js", handleCfgJs);
-  webServer->on("/webpack-retry", handleWebPackRetry);   // v405
+  webServer->on("/webpack-retry", handleWebPackRetry);   // v405 (v116 : POST = relancer le telechargement ; GET = page de secours)
+  webServer->on("/webpack-status", HTTP_GET, handleWebPackStatus);   // v116
   webServer->on("/config/settings", handleWebConfigSettingsPage);
   webServer->on("/config/basic", handleWebConfigBasicPage);
   webServer->on("/config/playlist", handleWebConfigPlaylistPage);

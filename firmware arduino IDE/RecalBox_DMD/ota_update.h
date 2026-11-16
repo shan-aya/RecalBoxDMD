@@ -175,11 +175,18 @@ static String otaLine(uint8_t lg, const String &fr)
     {"ANIM MANIFESTE", "ANIM MANIFEST", "ANIM MANIFIESTO"}, {"MANIFESTE", "MANIFEST", "MANIFIESTO"}, {"RESEAU/TLS", "NETWORK/TLS", "RED/TLS"},
     {"DEJA A JOUR", "UP TO DATE", "AL DIA"}, {"TROP GROS", "TOO BIG", "DEMASIADO GRANDE"}, {"TAILLE", "SIZE", "TAMANO"},
     {"ECRITURE", "WRITE FAIL", "ESCRITURA KO"}, {"DELAI", "TIMEOUT", "TIEMPO AGOTADO"}, {"COUPURE", "LINK LOST", "CONEXION PERDIDA"},
-    {"IMAGE KO", "IMAGE FAIL", "IMAGEN KO"}, {"BASCULE KO", "SWITCH FAIL", "CAMBIO KO"}};
+    {"IMAGE KO", "IMAGE FAIL", "IMAGEN KO"}, {"BASCULE KO", "SWITCH FAIL", "CAMBIO KO"}, {"PAGES WEB KO", "WEB PAGES FAIL", "PAGINAS WEB KO"}};
   for (size_t i = 0; i < sizeof(T) / sizeof(T[0]); i++) if (fr == T[i][0]) return T[i][lg];
   return fr;   // WIFI KO, PARTITION, FIRMWARE, SHA-256 KO, ANIMATION OK, ANIM KO, vX OK : identiques dans les 3 langues
 }
 RTC_NOINIT_ATTR static char     g_otaRtcLine[20];
+// v10 -- CAUSE du dernier echec de telechargement du PAQUET DE PAGES WEB, gardee en memoire RTC (survit aux redemarrages logiciels de la serie d'essais, pas a une coupure de courant) : la page de secours
+// (/webpack-status, web_config.h) l'affiche au lieu de redemarrer sans rien dire. Avant, un echec n'etait visible que sur la liaison serie.
+RTC_NOINIT_ATTR static uint32_t g_wpRtcMagic;
+RTC_NOINIT_ATTR static char     g_wpRtcErr[56];
+static const uint32_t WP_RTC_MAGIC = 0x57504552UL;
+static bool g_wpFailed = false;   // le paquet de pages est la cause de l'echec de CETTE session de telechargement : le prochain demarrage normal affiche « PAGES WEB KO »
+String webPackLastErr() { return g_wpRtcMagic == WP_RTC_MAGIC ? String(g_wpRtcErr) : String(""); }
 
 static void otaFinish(const String &result, bool ok, const String &line2)
 {
@@ -263,10 +270,11 @@ extern uint8_t g_bootAnimDlMask; // fichiers a telecharger (voir otaInstallBootA
 static void otaFinishAnim(const String &result, bool ok, const String &line2)
 {
   Serial.println("[OTA] animation de demarrage : " + result);
-  if (ok) {   // v5 -- un ECHEC reste silencieux (journal serie seulement) : une alerte rouge « MISE A JOUR KO » serait disproportionnee pour un logo ; reessai le lendemain (voir setup())
-    g_otaRtcOk = 1;
+  if (ok || g_wpFailed) {   // v5 -- un ECHEC d'animation reste silencieux (journal serie seulement) : une alerte rouge « MISE A JOUR KO » serait disproportionnee pour un logo ; reessai le lendemain (voir setup())
+    // v10 -- mais l'echec du PAQUET DE PAGES WEB est annonce (au prochain demarrage normal) : sans lui l'interface web est inutilisable et rien ne disait pourquoi
+    g_otaRtcOk = ok ? 1 : 0;
     g_otaRtcLang = otaLangIdx();
-    strlcpy(g_otaRtcLine, otaLine(g_otaRtcLang, line2).c_str(), sizeof(g_otaRtcLine));
+    strlcpy(g_otaRtcLine, otaLine(g_otaRtcLang, ok ? line2 : String("PAGES WEB KO")).c_str(), sizeof(g_otaRtcLine));
     g_otaRtcMagic = OTA_RTC_MAGIC;
   }
   delay(500);
@@ -436,7 +444,11 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
       File dir = SD.open("/web");
       if (dir) { for (File e = dir.openNextFile(); e; e = dir.openNextFile()) { String n = e.name(); e.close(); if (n.startsWith("pack_") && n.endsWith(".bin") && ("/web/" + n) != finalPath) SD.remove(("/web/" + n).c_str()); } dir.close(); }
       okCount++;
-    } else { Serial.println("[OTA] paquet de pages : " + err); if (!firstErr.length()) firstErr = err; }
+      g_wpRtcMagic = 0;   // v10 : plus d'erreur a signaler
+    } else {
+      Serial.println("[OTA] paquet de pages : " + err); if (!firstErr.length()) firstErr = err;
+      strlcpy(g_wpRtcErr, err.c_str(), sizeof(g_wpRtcErr)); g_wpRtcMagic = WP_RTC_MAGIC; g_wpFailed = true;   // v10 : cause conservee pour la page de secours
+    }
   }
   if (!firstErr.length()) { writeConfigFlag("boot_anim_try", "0"); otaFinishAnim("ok:" + String(okCount) + " fichier(s)", true, "ANIMATION OK"); }
   otaFinishAnim(firstErr + " (" + String(okCount) + "/" + String(tried) + ")", false, "ANIM KO");

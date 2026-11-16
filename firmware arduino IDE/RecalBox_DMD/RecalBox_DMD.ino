@@ -1,3 +1,4 @@
+// v427 - 2026-11-16 - safe-modify - writeConfigFlags() : GARDE-FOU contre un config.ini reecrit trop court (perte de tous les reglages constatee le 16/11 apres un prepare-upload : 2846 -> 20 octets, DMD2 en mode AP) ; abandon sans ecrire si le nouveau contenu est plus court de plus de 128 octets que l'ancien.
 // v426 - 2026-11-16 - safe-modify - GIFS DU JEU : MODE MIXTE (demande utilisateur : « si le jeu est dans le dossier, pas de recherche auto dessus ; si absent -> mode auto », avec une case de reglage au web config et un « ? ») : option feat_game_gifs_mixed (config.ini, defaut OFF = comportement v425 inchange : dossier non vide = EXCLUSIF, sinon auto). Coche : ggPick() lit d'abord /gifs_jeux ; si AUCUN GIF du dossier ne correspond a ce titre (hors exclusions ; un GIF deja joue dans le bloc compte comme correspondance, sinon le jeu retomberait en auto au 2e GIF), la recherche automatique stricte dans /gifs prend le relais pour CE jeu seulement. Sans effet si le dossier est vide ou absent (auto). ggScanMaster() recoit un indicateur de correspondance.
 // v425 - 2026-11-15 - safe-modify - GIFS DU JEU : DOSSIER VIDE = MODE AUTO (decision utilisateur : « si le dossier est vide on reset en mode auto »). Le mode dossier exige un /gifs_jeux/_index.dat qui existe ET n'est pas vide ; sans index, ou index vide (dernier GIF retire), le DMD retombe sur le mode auto strict de /gifs au lieu de ne plus rien jouer. Demon Pi 3.88 : meme regle (dossier sans aucun .gif = mode auto). FW_VERSION_NUM 425.
 // v424 - 2026-11-15 - safe-modify - GIFS DU JEU : DOSSIER DEDIE + MODE AUTO STRICT (decision utilisateur : « si pas de dossier sur la SD -> mode auto avec regles strictes ; si le dossier existe, on travaille que dans ce dossier »). (1) /gifs_jeux existe -> on ne lit QUE lui, via /gifs_jeux/_index.dat (un nom de fichier par ligne, ecrit par le toolkit ; sans index : aucun GIF, trace serie ; les lignes de l'index sont des chemins RELATIFS « A/Alien Storm.gif » : sous-dossier par premiere lettre du nom, A-Z ou « # », comme les logos), avec la MEME regle stricte (nom identique au titre : un nom plus long ne correspond jamais a un titre plus court, « Alien Storm » n'est pas « Alien ») ; hors de /gifs : ni playlists ni cache maitre ne le voient, aucun reglage. (2) pas de dossier -> mode AUTO STRICT sur le cache maitre : nom du GIF IDENTIQUE au titre apres retrait de 1 a 3 prefixes « XXX_ » et d'un numero de serie final de 2 ou 3 chiffres commencant par 0 (01, 02 ; pas Alien3 : une suite) (ggStrict) ; les GIFs de collection (HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues automatiquement. Mesure sur le pack de 11 004 GIFs x 35 344 titres : 1 318 titres / 4 527 GIFs couverts au lieu de 8 841 GIFs (dont des milliers de faux positifs : « Pinball » 2 451 GIFs, « Halloween » 718...). Les exclusions restent appliquees dans les deux modes. Meme regle : gifmatch.py strict_match(), gifmatch.h ggStrictMatch() (cas communs test_gifmatch.py / .cpp). FW_VERSION_NUM 424 ; demon Pi 3.86.
@@ -8253,6 +8254,7 @@ void writeConfigFlags(const String keys[], const String values[], int count)
     return;
   }
   if (!readOk) Serial.println("[CFGWRITE] config.ini absent : il sera cree");
+  const size_t oldLen = all.length();   // v427 : garde-fou (voir plus bas)
   for (int i = 0; i < count; i++) {
     String needle = keys[i] + "=";
     int pos = all.indexOf(needle);
@@ -8264,6 +8266,14 @@ void writeConfigFlags(const String keys[], const String values[], int count)
       if (all.length() > 0 && all[all.length()-1] != '\n') all += "\n";
       all += needle + values[i] + "\n";
     }
+  }
+  // v427 -- GARDE-FOU CONTRE LA PERTE DU config.ini (16/11/2026, constate : un prepare-upload a relu 2846 octets puis REECRIT 20 octets (« force_config_boot=1 » seul) -> plus de Wi-Fi, DMD en mode AP,
+  // tous les reglages perdus ; cause exacte du contenu reduit non identifiee (les 2 prepare-upload precedents avaient conserve 2821 puis 2846 octets), l'ecriture atomique v318 ne protege que d'une coupure
+  // de courant). Cette fonction ne fait que REMPLACER une valeur ou AJOUTER une cle : le contenu ne peut pas retrecir de plus de quelques dizaines d'octets (une valeur longue remplacee par une courte).
+  // Si le nouveau contenu est nettement plus court que l'ancien, on n'ecrit RIEN : config.ini reste intact.
+  if (oldLen > 200 && all.length() + 128 < oldLen) {
+    Serial.println("[CFGWRITE] ABANDON (contenu reduit anormalement : " + String(oldLen) + " -> " + String(all.length()) + " octets, config.ini conserve)");
+    return;
   }
   unsigned long t1 = millis();
   // v318 -- ECRITURE ATOMIQUE : le contenu complet est d'abord ecrit dans /config.tmp, puis seulement remplace config.ini (cfgCommitTmp). Une coupure d'alimentation pendant l'ecriture
@@ -12164,7 +12174,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 426
+#define FW_VERSION_NUM 427
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
