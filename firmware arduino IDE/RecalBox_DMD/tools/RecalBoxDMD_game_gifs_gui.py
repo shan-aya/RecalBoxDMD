@@ -219,26 +219,60 @@ class _Tip:
             self.top = None
 
 
-class _Msg:
-    """Ligne de message : n'occupe de la place que si elle a un texte (le cadre des GIFs recupere le reste)."""
+class _Ticker:
+    """Ligne de message (confirmations d'action) sur la ligne de mode, en haut : taille fixe, le texte trop long DEFILE (pause, defilement jusqu'a la fin, pause, retour)."""
 
-    def __init__(self, label, before):
-        self.label, self.before = label, before
+    def __init__(self, parent, bg, fg, font):
+        self.cv = tk.Canvas(parent, height=18, bg=bg, highlightthickness=0)
+        self.item = self.cv.create_text(2, 9, text="", anchor="w", fill=fg, font=font)
+        self.text, self.job = "", None
+        self.cv.bind("<Configure>", lambda e: self._restart())
 
     def configure(self, text=None, **kw):
+        if "fg" in kw:
+            self.cv.itemconfigure(self.item, fill=kw["fg"])
         if text is not None:
-            self.label.configure(text=text)
-            if text:
-                self.label.pack(fill="x", before=self.before)
-            else:
-                self.label.pack_forget()
-        if kw:
-            self.label.configure(**kw)
+            self.text = text
+            self.cv.itemconfigure(self.item, text=text)
+            self._restart()
 
     config = configure
 
     def cget(self, key):
-        return self.label.cget(key)
+        return self.text if key == "text" else self.cv.cget(key)
+
+    def _cancel(self):
+        if self.job is not None:
+            try:
+                self.cv.after_cancel(self.job)
+            except tk.TclError:
+                pass
+            self.job = None
+
+    def _restart(self):
+        self._cancel()
+        try:
+            self.cv.coords(self.item, 2, 9)
+            box = self.cv.bbox(self.item)
+            if not box:
+                return
+            width, view = box[2] - box[0], self.cv.winfo_width()
+            if view > 1 and width + 6 > view:
+                self.job = self.cv.after(1500, lambda: self._step(2, view - width - 6))
+        except tk.TclError:
+            pass
+
+    def _step(self, x, end):
+        """Fait defiler vers la gauche jusqu'a x = end (fin du texte visible), puis pause et retour au debut."""
+        try:
+            if x > end:
+                x -= 2
+                self.cv.coords(self.item, x, 9)
+                self.job = self.cv.after(30, lambda: self._step(x, end))
+            else:
+                self.job = self.cv.after(1500, self._restart)
+        except tk.TclError:
+            pass
 
 
 class GameGifsWindow:
@@ -333,8 +367,12 @@ class GameGifsWindow:
         self.browse_btn.grid(row=1, column=2, padx=(0, 4))
         self._btn(top, "auto", self._auto_sd, width=11, pady=0).grid(row=1, column=3, padx=(0, 4))
         self._btn(top, "load", self._reload, width=11, pady=0).grid(row=1, column=4)
-        self.mode_lbl = tk.Label(top, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold"), wraplength=980, justify="left")
-        self.mode_lbl.grid(row=2, column=0, columnspan=5, sticky="we", pady=(2, 0))
+        moderow = tk.Frame(top, bg=self.bg)
+        moderow.grid(row=2, column=0, columnspan=5, sticky="we", pady=(2, 0))
+        self.mode_lbl = tk.Label(moderow, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold"), justify="left")
+        self.mode_lbl.pack(side="left")
+        self.msg = _Ticker(moderow, self.bg, "#1B7F3B", ("TkDefaultFont", 9))
+        self.msg.cv.pack(side="left", fill="x", expand=True, padx=(14, 0))
 
         bar = tk.Frame(w, bg=self.bg)
         bar.pack(fill="x", padx=10, pady=(4, 0))
@@ -390,11 +428,9 @@ class GameGifsWindow:
         excl_list_btn.pack(side="right", padx=(4, 0))
         self.import_btn = self._btn(toprow, "import", self._import, **sg)
         self.import_btn.pack(side="right", padx=(4, 0))
-        msg_lbl = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=700)
         # zone des GIFs du jeu : cases a cocher (GIFs joues + candidats) et Tous / Aucun
         head = tk.Frame(right, bg=self.bg)
         head.pack(fill="x", pady=(2, 0))
-        self.msg = _Msg(msg_lbl, head)
         tk.Label(head, text=self.t("zone_title"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold")).pack(side="left")
         small = {"pady": 0, "padx": 4, "width": 5, "font": ("TkDefaultFont", 7), "bd": 1}
         self._btn(head, "check_none", self._check_none, **small).pack(side="right")
