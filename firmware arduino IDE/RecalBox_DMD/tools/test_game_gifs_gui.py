@@ -182,15 +182,13 @@ def main(mode="sd"):
         root.withdraw()
         pisrv = start_fake_pi(sd) if mode == "pi" else None
         app = FakeApp(root, "" if mode == "pi" else str(sd))
-        with mock.patch.object(gui, "_pref_get", lambda k, d="": d), mock.patch.object(gui, "_pref_set", lambda k, v: None), \
+        with mock.patch.object(gui, "_pref_get", lambda k, d="": (f"127.0.0.1:{pisrv.server_address[1]}" if (k == "game_gifs_pi" and pisrv) else d)), mock.patch.object(gui, "_pref_set", lambda k, v: None), \
                 mock.patch.object(gui.messagebox, "askyesno", lambda *a, **k: True), mock.patch.object(gui.messagebox, "showinfo", lambda *a, **k: None), \
                 mock.patch.object(gui.messagebox, "showerror", lambda *a, **k: print("showerror", a[1:2]) or None):
             w = gui.open_window(app)
             if mode == "pi":
                 w.src_mode.set("pi")
-                w._on_src_mode()
-                w.sd_var.set(f"127.0.0.1:{pisrv.server_address[1]}")
-                w._reload()
+                w._on_src_mode()                     # la liste se charge toute seule (adresse memorisee)
             check(pump(root, lambda: len(w.tree.get_children()) > 0), f"la liste des jeux se charge ({mode})")
             v = vals(w)
             check(set(v) == {"After Burner", "Pang", "Super Pang", "Street Fighter II", "Hidden"}, f"jeux affiches (cache exclu) : {sorted(v)}")

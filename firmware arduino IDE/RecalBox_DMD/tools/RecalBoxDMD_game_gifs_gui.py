@@ -28,7 +28,7 @@ T = {
         "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs dans /gifs", "shown": " (affichés : {s})",
         "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
         "sure": "correspondance sûre (nom identique au titre, au préfixe système et au numéro près)", "rank3": "nom identique au titre", "rank2": "le nom du GIF est contenu dans le titre (approximatif : il peut aussi servir à un autre jeu)", "rank1": "le titre est contenu dans le nom du GIF (incertain)",
-        "rename": "Renommer…", "import": "Ajouter un GIF…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
+        "rename": "Renommer…", "import": "Importer un GIF…", "rename_title": "Renommer le GIF", "rename_ask": "Nouveau nom (.gif) :",
         "rename_ok_match": "Après renommage, ce GIF correspondra EXACTEMENT au titre « {name} ».", "rename_weak": "Après renommage, ce GIF ne correspondra pas à ce jeu.",
         "rename_suggest": "Proposer le titre", "ok": "Valider", "cancel": "Annuler", "renamed": "Renommé : {old} → {new}\nPlaylists mises à jour : {pl} · cache maître : {ma} ligne(s).",
         "mode_folder": "Dossier dédié /gifs_jeux présent : le DMD ne lit QUE lui ({n} GIF(s)).", "mode_auto": "Pas de dossier /gifs_jeux : mode auto (correspondances strictes sur /gifs).",
@@ -38,7 +38,7 @@ T = {
         "renamed2": "Renommé : {old} → {new}", "confirm_remove": "Retirer « {name} » du dossier ?\n(la copie seulement ; l'original de /gifs n'est pas touché)",
         "name_ok": "Ce nom correspond au titre « {name} ».", "name_bad": "Ce nom ne correspond pas au titre : il doit être identique au titre, à un numéro 01, 02 près.",
         "in_folder": "(dans le dossier)", "import_hint": "Le GIF est COPIÉ dans /gifs_jeux/<lettre>/ ; laissez le nom proposé (titre du jeu) ou saisissez-en un qui correspond au titre.",
-        "sync_btn": "Mettre à jour…", "sync_title": "Mettre à jour le dossier /gifs_jeux", "sync_wait": "Analyse de la bibliothèque (tous les systèmes)…",
+        "sync_btn": "Actualiser la liste", "sync_title": "Mettre à jour le dossier /gifs_jeux", "sync_wait": "Analyse de la bibliothèque (tous les systèmes)…",
         "sync_intro": "GIFs de /gifs qui correspondent SÛREMENT à un jeu de la bibliothèque et ne sont pas encore dans le dossier. Cliquez sur une ligne pour la cocher/décocher. Les originaux ne sont pas touchés.",
         "sync_c_sel": "", "sync_c_title": "Jeu", "sync_c_sys": "Système", "sync_c_old": "GIF d'origine", "sync_c_new": "Copie", "sync_c_flag": "Nouveau",
         "sync_flag_gif": "GIF", "sync_flag_game": "jeu", "sync_stats": "{n} copie(s) proposée(s), {sel} cochée(s), {mb} Mo ({gifs} nouveau(x) GIF(s), {games} nouveau(x) jeu(x)).",
@@ -53,7 +53,7 @@ T = {
         "import_done": "Importé : {sd}", "pick_gif": "GIF à importer", "rank_lbl": "détection", "preview_none": "(aucun aperçu)", "frames": "{n} image(s)", "sd_gifs0": "Aucun GIF trouvé dans « gifs » de cette carte.",
         "mkdir_btn": "Créer /gifs_jeux", "mkdir_done": "Dossier /gifs_jeux créé. Il est vide : le DMD reste en mode auto tant qu'il ne contient aucun GIF.", "mkdir_exists": "Le dossier /gifs_jeux existe déjà.",
         "check_all": "Tous", "check_none": "Aucun",
-        "tip_import": "Ajoute un GIF de votre PC pour le jeu sélectionné : choix de l'image, conversion au format du DMD si besoin, puis copie dans /gifs_jeux.", "tip_excl_btn_all": "Le DMD ne jouera aucun GIF pour le jeu sélectionné (règle d'exclusion « titre ; * »).", "tip_excl_btn_list": "Liste, retire ou envoie au DMD les règles d'exclusion.", "tip_sync_btn": "Détecte les nouveaux jeux et GIFs depuis la dernière fois et propose de les copier dans /gifs_jeux.", "tip_mkdir_btn": "Crée le dossier /gifs_jeux. Vide, il laisse le DMD en mode auto ; le mode dossier démarre au premier GIF.", "tip_copy_btn": "Copie les GIFs cochés de /gifs dans /gifs_jeux, sous le nom du jeu. Les originaux ne sont pas touchés.", "tip_remove_btn": "Supprime de /gifs_jeux les GIFs cochés (les originaux de /gifs ne sont pas touchés).", "tip_rename": "Renomme le GIF coché de /gifs_jeux ; le nom doit correspondre au titre du jeu. Un seul GIF coché.", "tip_excl_btn_gif": "Le DMD ne jouera plus les GIFs cochés pour le jeu sélectionné.", "tip_check_all": "Coche tous les GIFs de la liste.", "tip_check_none": "Décoche tous les GIFs de la liste.",
+        "tip_excl_btn_list": "Liste, retire ou envoie au DMD les règles d'exclusion.", "tip_copy_btn": "Copie les GIFs cochés de /gifs dans /gifs_jeux, sous le nom du jeu. Les originaux ne sont pas touchés.", "tip_remove_btn": "Supprime de /gifs_jeux les GIFs cochés (les originaux de /gifs ne sont pas touchés).", "tip_rename": "Renomme le GIF coché de /gifs_jeux ; le nom doit correspondre au titre du jeu. Un seul GIF coché.", "tip_excl_btn_gif": "Le DMD ne jouera plus les GIFs cochés pour le jeu sélectionné.", "tip_check_all": "Coche tous les GIFs de la liste.", "tip_check_none": "Décoche tous les GIFs de la liste.", "tip_import": "Importe un GIF de votre PC pour le jeu sélectionné : choix de l'image, conversion au format du DMD si besoin, puis copie dans /gifs_jeux (créé au besoin).", "tip_sync_btn": "Relit la liste (jeux, GIFs, dossier, exclusions) ; si des jeux ou des GIFs sont apparus depuis la dernière fois, propose de les copier dans /gifs_jeux.", "refreshed": "Liste actualisée : rien de nouveau depuis la dernière fois.", "bright": "Luminosité",
         "zone_title": "GIFs de ce jeu (cochez les fichiers visés par les boutons du dessous)",
         "conv_native": "GIF déjà au format du DMD (128×32) : copié tel quel.", "conv_done": "Converti au format du DMD (128×32) : {n} image(s), {s} s.", "conv_resampled": " (1 image sur {k}, durée conservée)", "conv_fail": "Conversion impossible : {why}", "add_title": "Ajouter un GIF — {name}",
         "excl_btn_gif": "Exclure", "excl_btn_all": "Aucun GIF", "excl_btn_list": "Exclusions…", "excl_title": "Exclusions de GIFs", "excl_col_title": "Jeu (titre)", "excl_col_gif": "GIF exclu",
@@ -68,7 +68,7 @@ T = {
         "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
         "sel_none": "Select a game.", "sel_title": "Game: {name}", "none_found": "No GIF matches this title.",
         "sure": "reliable match (name identical to the title, ignoring the system prefix and the number)", "rank3": "name identical to the title", "rank2": "the GIF name is contained in the title (approximate: it may also serve another game)", "rank1": "the title is contained in the GIF name (uncertain)",
-        "rename": "Rename…", "import": "Add a GIF…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
+        "rename": "Rename…", "import": "Import a GIF…", "rename_title": "Rename the GIF", "rename_ask": "New name (.gif):",
         "rename_ok_match": "After renaming, this GIF will match the title “{name}” EXACTLY.", "rename_weak": "After renaming, this GIF will not match this game.",
         "rename_suggest": "Use the title", "ok": "OK", "cancel": "Cancel", "renamed": "Renamed: {old} → {new}\nPlaylists updated: {pl} · master cache: {ma} line(s).",
         "mode_folder": "Dedicated /gifs_jeux folder present: the DMD reads ONLY it ({n} GIF(s)).", "mode_auto": "No /gifs_jeux folder: auto mode (strict matches on /gifs).",
@@ -78,7 +78,7 @@ T = {
         "renamed2": "Renamed: {old} → {new}", "confirm_remove": "Remove “{name}” from the folder?\n(the copy only; the original in /gifs is not touched)",
         "name_ok": "This name matches the title “{name}”.", "name_bad": "This name does not match the title: it must be identical to the title, apart from a 01, 02 number.",
         "in_folder": "(in the folder)", "import_hint": "The GIF is COPIED into /gifs_jeux/<letter>/; keep the proposed name (the game title) or type one that matches the title.",
-        "sync_btn": "Update…", "sync_title": "Update the /gifs_jeux folder", "sync_wait": "Analysing the library (all systems)…",
+        "sync_btn": "Refresh the list", "sync_title": "Update the /gifs_jeux folder", "sync_wait": "Analysing the library (all systems)…",
         "sync_intro": "GIFs in /gifs that SURELY match a game of the library and are not in the folder yet. Click a row to tick/untick it. Originals are not touched.",
         "sync_c_sel": "", "sync_c_title": "Game", "sync_c_sys": "System", "sync_c_old": "Original GIF", "sync_c_new": "Copy", "sync_c_flag": "New",
         "sync_flag_gif": "GIF", "sync_flag_game": "game", "sync_stats": "{n} copy(ies) proposed, {sel} ticked, {mb} MB ({gifs} new GIF(s), {games} new game(s)).",
@@ -93,7 +93,7 @@ T = {
         "import_done": "Imported: {sd}", "pick_gif": "GIF to import", "rank_lbl": "match", "preview_none": "(no preview)", "frames": "{n} frame(s)", "sd_gifs0": "No GIF found in this card's “gifs” folder.",
         "mkdir_btn": "Create /gifs_jeux", "mkdir_done": "/gifs_jeux folder created. It is empty: the DMD stays in auto mode until it contains a GIF.", "mkdir_exists": "The /gifs_jeux folder already exists.",
         "check_all": "All", "check_none": "None",
-        "tip_import": "Adds a GIF from your PC for the selected game: pick the image, converted to the DMD format if needed, then copied into /gifs_jeux.", "tip_excl_btn_all": "The DMD will play no GIF for the selected game (exclusion rule \"title ; *\").", "tip_excl_btn_list": "Lists, removes or sends the exclusion rules to the DMD.", "tip_sync_btn": "Finds the games and GIFs that are new since last time and offers to copy them into /gifs_jeux.", "tip_mkdir_btn": "Creates the /gifs_jeux folder. While empty the DMD stays in auto mode; folder mode starts with the first GIF.", "tip_copy_btn": "Copies the ticked GIFs from /gifs into /gifs_jeux, named after the game. Originals are not touched.", "tip_remove_btn": "Deletes the ticked GIFs from /gifs_jeux (the originals in /gifs are not touched).", "tip_rename": "Renames the ticked GIF of /gifs_jeux; the name must match the game title. One ticked GIF only.", "tip_excl_btn_gif": "The DMD will no longer play the ticked GIFs for the selected game.", "tip_check_all": "Ticks every GIF in the list.", "tip_check_none": "Unticks every GIF in the list.",
+        "tip_excl_btn_list": "Lists, removes or sends the exclusion rules to the DMD.", "tip_copy_btn": "Copies the ticked GIFs from /gifs into /gifs_jeux, named after the game. Originals are not touched.", "tip_remove_btn": "Deletes the ticked GIFs from /gifs_jeux (the originals in /gifs are not touched).", "tip_rename": "Renames the ticked GIF of /gifs_jeux; the name must match the game title. One ticked GIF only.", "tip_excl_btn_gif": "The DMD will no longer play the ticked GIFs for the selected game.", "tip_check_all": "Ticks every GIF in the list.", "tip_check_none": "Unticks every GIF in the list.", "tip_import": "Imports a GIF from your PC for the selected game: pick the image, converted to the DMD format if needed, then copied into /gifs_jeux (created if needed).", "tip_sync_btn": "Reloads the list (games, GIFs, folder, exclusions); if games or GIFs are new since last time, offers to copy them into /gifs_jeux.", "refreshed": "List refreshed: nothing new since last time.", "bright": "Brightness",
         "zone_title": "GIFs for this game (tick the files the buttons below act on)",
         "conv_native": "GIF already in the DMD format (128×32): copied as is.", "conv_done": "Converted to the DMD format (128×32): {n} frame(s), {s} s.", "conv_resampled": " (1 frame out of {k}, duration kept)", "conv_fail": "Conversion impossible: {why}", "add_title": "Add a GIF — {name}",
         "excl_btn_gif": "Exclude", "excl_btn_all": "No GIF", "excl_btn_list": "Exclusions…", "excl_title": "GIF exclusions", "excl_col_title": "Game (title)", "excl_col_gif": "Excluded GIF",
@@ -108,7 +108,7 @@ T = {
         "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
         "sel_none": "Seleccione un juego.", "sel_title": "Juego: {name}", "none_found": "Ningún GIF coincide con este título.",
         "sure": "coincidencia segura (nombre idéntico al título, salvo el prefijo del sistema y el número)", "rank3": "nombre idéntico al título", "rank2": "el nombre del GIF está contenido en el título (aproximado: también puede servir a otro juego)", "rank1": "el título está contenido en el nombre del GIF (incierto)",
-        "rename": "Renombrar…", "import": "Añadir un GIF…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
+        "rename": "Renombrar…", "import": "Importar un GIF…", "rename_title": "Renombrar el GIF", "rename_ask": "Nuevo nombre (.gif):",
         "rename_ok_match": "Tras renombrar, este GIF coincidirá EXACTAMENTE con el título «{name}».", "rename_weak": "Tras renombrar, este GIF no coincidirá con este juego.",
         "rename_suggest": "Usar el título", "ok": "Aceptar", "cancel": "Cancelar", "renamed": "Renombrado: {old} → {new}\nListas actualizadas: {pl} · caché maestra: {ma} línea(s).",
         "mode_folder": "Carpeta dedicada /gifs_jeux presente: el DMD lee SOLO ella ({n} GIF).", "mode_auto": "Sin carpeta /gifs_jeux: modo auto (coincidencias estrictas en /gifs).",
@@ -118,7 +118,7 @@ T = {
         "renamed2": "Renombrado: {old} → {new}", "confirm_remove": "¿Quitar «{name}» de la carpeta?\n(solo la copia; el original de /gifs no se toca)",
         "name_ok": "Este nombre coincide con el título «{name}».", "name_bad": "Este nombre no coincide con el título: debe ser idéntico al título, salvo un número 01, 02.",
         "in_folder": "(en la carpeta)", "import_hint": "El GIF se COPIA en /gifs_jeux/<letra>/; deje el nombre propuesto (título del juego) o escriba uno que coincida con el título.",
-        "sync_btn": "Actualizar…", "sync_title": "Actualizar la carpeta /gifs_jeux", "sync_wait": "Analizando la biblioteca (todos los sistemas)…",
+        "sync_btn": "Actualizar la lista", "sync_title": "Actualizar la carpeta /gifs_jeux", "sync_wait": "Analizando la biblioteca (todos los sistemas)…",
         "sync_intro": "GIF de /gifs que coinciden CON SEGURIDAD con un juego de la biblioteca y aún no están en la carpeta. Haga clic en una fila para marcarla/desmarcarla. Los originales no se tocan.",
         "sync_c_sel": "", "sync_c_title": "Juego", "sync_c_sys": "Sistema", "sync_c_old": "GIF original", "sync_c_new": "Copia", "sync_c_flag": "Nuevo",
         "sync_flag_gif": "GIF", "sync_flag_game": "juego", "sync_stats": "{n} copia(s) propuesta(s), {sel} marcada(s), {mb} MB ({gifs} GIF nuevo(s), {games} juego(s) nuevo(s)).",
@@ -133,7 +133,7 @@ T = {
         "import_done": "Importado: {sd}", "pick_gif": "GIF a importar", "rank_lbl": "detección", "preview_none": "(sin vista previa)", "frames": "{n} imagen(es)", "sd_gifs0": "Ningún GIF en la carpeta «gifs» de esta tarjeta.",
         "mkdir_btn": "Crear /gifs_jeux", "mkdir_done": "Carpeta /gifs_jeux creada. Está vacía: el DMD sigue en modo auto mientras no contenga ningún GIF.", "mkdir_exists": "La carpeta /gifs_jeux ya existe.",
         "check_all": "Todos", "check_none": "Ninguno",
-        "tip_import": "Añade un GIF de su PC para el juego seleccionado: elección de la imagen, conversión al formato del DMD si hace falta y copia en /gifs_jeux.", "tip_excl_btn_all": "El DMD no reproducirá ningún GIF para el juego seleccionado (regla de exclusión «título ; *»).", "tip_excl_btn_list": "Lista, quita o envía al DMD las reglas de exclusión.", "tip_sync_btn": "Detecta los juegos y GIFs nuevos desde la última vez y propone copiarlos en /gifs_jeux.", "tip_mkdir_btn": "Crea la carpeta /gifs_jeux. Vacía, el DMD sigue en modo auto; el modo carpeta empieza con el primer GIF.", "tip_copy_btn": "Copia los GIFs marcados de /gifs a /gifs_jeux, con el nombre del juego. Los originales no se tocan.", "tip_remove_btn": "Elimina de /gifs_jeux los GIFs marcados (los originales de /gifs no se tocan).", "tip_rename": "Renombra el GIF marcado de /gifs_jeux; el nombre debe coincidir con el título del juego. Un solo GIF marcado.", "tip_excl_btn_gif": "El DMD ya no reproducirá los GIFs marcados para el juego seleccionado.", "tip_check_all": "Marca todos los GIFs de la lista.", "tip_check_none": "Desmarca todos los GIFs de la lista.",
+        "tip_excl_btn_list": "Lista, quita o envía al DMD las reglas de exclusión.", "tip_copy_btn": "Copia los GIFs marcados de /gifs a /gifs_jeux, con el nombre del juego. Los originales no se tocan.", "tip_remove_btn": "Elimina de /gifs_jeux los GIFs marcados (los originales de /gifs no se tocan).", "tip_rename": "Renombra el GIF marcado de /gifs_jeux; el nombre debe coincidir con el título del juego. Un solo GIF marcado.", "tip_excl_btn_gif": "El DMD ya no reproducirá los GIFs marcados para el juego seleccionado.", "tip_check_all": "Marca todos los GIFs de la lista.", "tip_check_none": "Desmarca todos los GIFs de la lista.", "tip_import": "Importa un GIF de su PC para el juego seleccionado: elección de la imagen, conversión al formato del DMD si hace falta y copia en /gifs_jeux (se crea si hace falta).", "tip_sync_btn": "Vuelve a leer la lista (juegos, GIFs, carpeta, exclusiones); si hay juegos o GIFs nuevos desde la última vez, propone copiarlos en /gifs_jeux.", "refreshed": "Lista actualizada: nada nuevo desde la última vez.", "bright": "Brillo",
         "zone_title": "GIFs de este juego (marque los archivos a los que se aplican los botones de abajo)",
         "conv_native": "GIF ya en el formato del DMD (128×32): copiado tal cual.", "conv_done": "Convertido al formato del DMD (128×32): {n} imagen(es), {s} s.", "conv_resampled": " (1 imagen de cada {k}, duración conservada)", "conv_fail": "Conversión imposible: {why}", "add_title": "Añadir un GIF — {name}",
         "excl_btn_gif": "Excluir", "excl_btn_all": "Ningún GIF", "excl_btn_list": "Exclusiones…", "excl_title": "Exclusiones de GIFs", "excl_col_title": "Juego (título)", "excl_col_gif": "GIF excluido",
@@ -233,6 +233,8 @@ class GameGifsWindow:
         self.excl_text = ""         # contenu de playlists/game_gifs_exclude.txt (applique a la detection, comme le DMD)
         self.shown = []             # indices affiches (ordre de la liste)
         self.sel = None
+        self.autoload = True        # choisir Carte SD / Pi charge la liste tout seul
+        self._sync_after = False    # « Actualiser la liste » : apres relecture, propose les nouveautes
         self._token = 0
         self._anim_after = None
         self._anim_frames = []
@@ -351,29 +353,28 @@ class GameGifsWindow:
         self.sel_lbl.pack(fill="x", pady=(0, 3))
         btns = tk.Frame(right, bg=self.bg)           # actions sur le JEU (pas sur un fichier)
         btns.pack(fill="x")
-        for c in range(5):
+        for c in range(3):
             btns.columnconfigure(c, weight=1, uniform="gg")
 
         def put(parent, btn, r, c):
             btn.grid(row=r, column=c, sticky="we", padx=2, pady=2)
             return btn
         self.import_btn = put(btns, self._btn(btns, "import", self._import, pady=1), 0, 0)
-        self.excl_all_btn = put(btns, self._btn(btns, "excl_btn_all", self._exclude_all, pady=1), 0, 1)
-        put(btns, self._btn(btns, "excl_btn_list", self._open_exclusions, pady=1), 0, 2)
-        put(btns, self._btn(btns, "sync_btn", self._sync, pady=1), 0, 3)
-        put(btns, self._btn(btns, "mkdir_btn", self._create_folder, pady=1), 0, 4)
+        put(btns, self._btn(btns, "excl_btn_list", self._open_exclusions, pady=1), 0, 1)
+        put(btns, self._btn(btns, "sync_btn", self._refresh_list, pady=1), 0, 2)
         self.msg = tk.Label(right, text="", bg=self.bg, fg="#1B7F3B", anchor="w", justify="left", wraplength=700)
         self.msg.pack(fill="x")
         # zone des GIFs du jeu : cases a cocher (GIFs joues + candidats) et Tous / Aucun
         head = tk.Frame(right, bg=self.bg)
         head.pack(fill="x", pady=(2, 0))
         tk.Label(head, text=self.t("zone_title"), bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold")).pack(side="left")
-        self._btn(head, "check_none", self._check_none, pady=0, padx=10).pack(side="right")
-        self._btn(head, "check_all", self._check_all, pady=0, padx=10).pack(side="right", padx=4)
+        small = {"pady": 0, "padx": 4, "width": 5, "font": ("TkDefaultFont", 7), "bd": 1}
+        self._btn(head, "check_none", self._check_none, **small).pack(side="right")
+        self._btn(head, "check_all", self._check_all, **small).pack(side="right", padx=3)
         host = tk.Frame(right, bg="#FFFFFF", bd=1, relief="solid")
         host._no_bg_slice = True
         host.pack(fill="x")
-        self.rows_cv = tk.Canvas(host, height=140, bg="#FFFFFF", highlightthickness=0)
+        self.rows_cv = tk.Canvas(host, height=185, bg="#FFFFFF", highlightthickness=0)
         self.rows_cv._no_bg_slice = True
         vsb = ttk.Scrollbar(host, orient="vertical", command=self.rows_cv.yview)
         self.rows_cv.configure(yscrollcommand=vsb.set)
@@ -402,16 +403,28 @@ class GameGifsWindow:
         self.excl_lbl.pack(fill="x")
         acts = tk.Frame(right, bg=self.bg)           # actions sur les FICHIERS coches, juste au-dessus de l'apercu
         acts.pack(fill="x")
-        for c in range(4):
-            acts.columnconfigure(c, weight=1, uniform="gf")
-        self.copy_btn = put(acts, self._btn(acts, "copy_btn", self._copy_to_folder, pady=1), 0, 0)
-        self.remove_btn = put(acts, self._btn(acts, "remove_btn", self._remove_from_folder, pady=1), 0, 1)
-        self.rename_btn = put(acts, self._btn(acts, "rename", self._rename, pady=1), 0, 2)
-        self.excl_gif_btn = put(acts, self._btn(acts, "excl_btn_gif", self._exclude_gif, pady=1), 0, 3)
+        sm = {"pady": 0, "padx": 6, "width": 9, "font": ("TkDefaultFont", 8), "bd": 1}
+        self.copy_btn = self._btn(acts, "copy_btn", self._copy_to_folder, **sm)
+        self.remove_btn = self._btn(acts, "remove_btn", self._remove_from_folder, **sm)
+        self.rename_btn = self._btn(acts, "rename", self._rename, **sm)
+        self.excl_gif_btn = self._btn(acts, "excl_btn_gif", self._exclude_gif, **sm)
+        for b_ in (self.copy_btn, self.remove_btn, self.rename_btn, self.excl_gif_btn):
+            b_.pack(side="left", padx=(0, 4), pady=2)
         self.canvas = tk.Canvas(right, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
         self.canvas.pack(anchor="w")
-        self.frames_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
-        self.frames_lbl.pack(fill="x")
+        pvrow = tk.Frame(right, bg=self.bg)
+        pvrow.pack(fill="x")
+        self.frames_lbl = tk.Label(pvrow, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
+        try:
+            self.bright = max(0.1, min(1.0, float(_pref_get("custom_led_brightness") or 0.5)))
+        except ValueError:
+            self.bright = 0.5
+        self.bright_scale = tk.Scale(pvrow, from_=0.1, to=1.0, resolution=0.05, orient="horizontal", showvalue=False, length=110, command=self._on_bright,
+                                     bg=self.bg, fg=self.fg, highlightthickness=0, bd=0)
+        self.bright_scale.set(self.bright)
+        tk.Label(pvrow, text=self.t("bright"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8)).pack(side="left")
+        self.bright_scale.pack(side="left", padx=(4, 10))
+        self.frames_lbl.pack(side="left")
         if not self.embedded:
             self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
 
@@ -421,6 +434,13 @@ class GameGifsWindow:
         self.sd_lbl.configure(text=self.t("pi_ip") if pi else self.t("sd"))
         self.browse_btn.configure(state="disabled" if pi else "normal")
         self.sd_var.set(_pref_get("game_gifs_pi") if pi else (_pref_get("game_gifs_sd") or ""))
+        if not self.autoload:
+            return
+        val = self.sd_var.get().strip()
+        if val and (pi or (Path(val) / "gifs").is_dir()):
+            self._reload()                       # la liste se charge toute seule des qu'on choisit la source
+        else:
+            self._auto_sd(quiet=True)
 
     def _pick_sd(self):
         if self.src_mode.get() == "pi":
@@ -430,7 +450,7 @@ class GameGifsWindow:
             self.sd_var.set(d)
             self._reload()
 
-    def _auto_sd(self):
+    def _auto_sd(self, quiet=False):
         if self.src_mode.get() == "pi":
             tk_mod = getattr(self.app, "tkmod", None)
             self.win.configure(cursor="watch")
@@ -444,6 +464,8 @@ class GameGifsWindow:
             if pi and pi.get("ip"):
                 self.sd_var.set(pi["ip"])
                 self._reload()
+            elif quiet:
+                self.mode_lbl.configure(text=self.t("no_pi_found"), fg="#C62828")
             else:
                 messagebox.showinfo(self.t("title"), self.t("no_pi_found"), parent=self.win)
             return
@@ -454,6 +476,8 @@ class GameGifsWindow:
         if d:
             self.sd_var.set(d)
             self._reload()
+        elif quiet:
+            self.mode_lbl.configure(text=self.t("no_sd"), fg="#C62828")
         else:
             messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
 
@@ -553,8 +577,19 @@ class GameGifsWindow:
             self.src_lbl.configure(text=self.t("src_snap_pi" if self.sd_root.kind == "pi" else "src_snap", date=source[1] or "?") if source[0] == "snap" else self.t("src_sd"), fg=(self.fg if source[0] == "snap" else "#B26A00"))
             self._set_mode_label(nw)
             self._refill()
+            if self._sync_after:
+                self._sync_after = False
+                if nw["first"] or nw["gifs"] or nw["games"]:
+                    self.win.after(100, self._sync)
+                else:
+                    self.msg.configure(text=self.t("refreshed"))
 
         self._bg(work, done)
+
+    def _refresh_list(self):
+        """« Actualiser la liste » : relit la source (SD ou Pi), puis, si des jeux ou des GIFs sont apparus depuis la derniere fois, propose de les copier dans /gifs_jeux."""
+        self._sync_after = True
+        self._reload()
 
     def _analyse(self, games):
         """(GIFs de /gifs, GIFs lus par le DMD, detection STRICTE sur ce que le DMD lit, candidats approximatifs de /gifs, exclusions, nouveautes)."""
@@ -724,7 +759,6 @@ class GameGifsWindow:
         self.remove_btn.configure(state=st(ok and in_f))
         self.rename_btn.configure(state=st(ok and len(in_f) == 1))
         self.excl_gif_btn.configure(state=st(ok and plays))
-        self.excl_all_btn.configure(state=st(ok and (any(r["kind"] == "play" for r in self.rows) or self._cands)))
 
     def _rename_target(self):
         in_f = [r["gif"] for r in self._checked() if r["folder"]]
@@ -739,32 +773,57 @@ class GameGifsWindow:
             self._anim_after = None
 
     def _play(self, path):
+        """Apercu = SIMULATION DU RENDU DMD comme l'onglet de remplacement de logo : chaque image est rendue en 128x32 (custom_logos.render, memes regles) puis dessinee
+        en points LED (custom_logos.led_style) a la luminosite choisie ; images rendues a la demande (delai >= 100 ms : le rendu LED prend du temps)."""
         self._stop_anim()
-        from PIL import Image, ImageTk
         frames = load_frames(path)
         self.canvas.delete("all")
         if not frames:
             self.canvas.create_text(PV_W // 2, PV_H // 2, text=self.t("preview_none"), fill="#AAAAAA")
             self.frames_lbl.configure(text="")
             return
-        photos = []
-        for im, ms in frames:
-            w, h = im.size
-            k = min(PV_W / w, PV_H / h)
-            photos.append((ImageTk.PhotoImage(im.resize((max(1, int(w * k)), max(1, int(h * k))), Image.NEAREST)), ms))
-        self._anim_frames, self._anim_i = photos, 0
+        self._anim_frames = [(cl.render(im.convert("RGBA"), "fit", (0, 0, 0)), ms) for im, ms in frames]
+        self._anim_i, self._led_cache = 0, {}
         self.frames_lbl.configure(text=self.t("frames", n=len(frames)) + f" · {Path(path).name}")
         self._tick()
 
     def _tick(self):
         if not self._anim_frames:
             return
-        ph, ms = self._anim_frames[self._anim_i % len(self._anim_frames)]
-        self._photo = ph
-        self.canvas.delete("all")
-        self.canvas.create_image(PV_W // 2, PV_H // 2, image=ph)
+        n = len(self._anim_frames)
+        i = self._anim_i % n
+        img, ms = self._anim_frames[i]
+        try:
+            if i not in self._led_cache:
+                from PIL import ImageTk
+                self._led_cache[i] = ImageTk.PhotoImage(cl.led_style(img, 3, self.bright))
+            self._photo = self._led_cache[i]
+            self.canvas.delete("all")
+            self.canvas.create_image(0, 0, image=self._photo, anchor="nw")
+        except tk.TclError:
+            return
         self._anim_i += 1
-        self._anim_after = self.win.after(ms, self._tick)
+        self._anim_after = self.win.after(max(100, ms), self._tick)
+
+    _bright_job = None
+
+    def _on_bright(self, v=None):
+        """Curseur de luminosite LED (meme preference que l'onglet de remplacement de logo) : redessin differe tant que le curseur bouge."""
+        try:
+            self.bright = float(self.bright_scale.get())
+        except (ValueError, tk.TclError):
+            return
+        if self._bright_job is not None:
+            try:
+                self.win.after_cancel(self._bright_job)
+            except Exception:   # noqa: BLE001
+                pass
+
+        def go():
+            self._bright_job = None
+            _pref_set("custom_led_brightness", f"{self.bright:.2f}")
+            self._led_cache = {}
+        self._bright_job = self.win.after(120, go)
 
     # ------------------------------------------------------------------ renommer
     def _rename(self):
@@ -818,20 +877,6 @@ class GameGifsWindow:
 
         ent.focus_set()
         dlg.grab_set()
-
-    def _create_folder(self):
-        if self.sd_root is None:
-            messagebox.showinfo(self.t("title"), self.t("no_pi" if self.src_mode.get() == "pi" else "no_sd"), parent=self.win)
-            return
-        try:
-            made = gg.create_folder(self.sd_root)
-        except OSError as e:
-            messagebox.showerror(self.t("title"), self.t("err", why=str(e)), parent=self.win)
-            return
-        if not made:
-            messagebox.showinfo(self.t("title"), self.t("mkdir_exists"), parent=self.win)
-            return
-        self._after_change(self.t("mkdir_done"))
 
     def _import(self):
         """Ajoute un GIF pour le jeu choisi avec le MEME selecteur que l'onglet de remplacement de logo (miniatures, extrait, modes pixel / ajuster / remplir / recadrer, fond) ;
@@ -1082,6 +1127,10 @@ class GameGifsWindow:
         if not todo or self.sel is None:
             return
         title = self.games[self.sel]["name"]
+        try:
+            gg.create_folder(self.sd_root)          # le dossier /gifs_jeux est cree des qu'un fichier lie a cette fonction est ecrit
+        except OSError:
+            pass
         for g in todo:
             try:
                 gg.add_exclusion(self.sd_root, title, g["name"])
@@ -1089,17 +1138,6 @@ class GameGifsWindow:
                 messagebox.showerror(self.t("excl_title"), self.t("err", why=str(e)), parent=self.win)
                 break
         self._after_change(self.t("excl_added", what=f"{title} ; " + ", ".join(g["name"] for g in todo)))
-
-    def _exclude_all(self):
-        if self.sel is None:
-            return
-        title = self.games[self.sel]["name"]
-        try:
-            gg.add_exclusion(self.sd_root, title, "*")
-        except (ValueError, OSError) as e:
-            messagebox.showerror(self.t("excl_title"), self.t("err", why=str(e)), parent=self.win)
-            return
-        self._after_change(self.t("excl_added", what=f"{title} ; {self.t('excl_all_label')}"))
 
     def _open_exclusions(self):
         if not self.sd_root:
