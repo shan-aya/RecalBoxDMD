@@ -4173,6 +4173,18 @@ class RetroBoxLEDGui:
                      justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
         self._custom_pages["logos"].pack(fill="both", expand=True)
 
+    def _reslice_theme_background(self) -> None:
+        """Rejoue le decoupage de l'image de fond du theme sur tous les cadres (RecalBoxDMD_themes._slice_widgets_later). Ce decoupage ne se relance que sur
+        <<NotebookTabChanged>> : une page creee a la demande (Gestion des GIFs des jeux) restait sans l'image du theme au premier affichage (constate au premier lancement,
+        theme gameboy). Une 2e passe apres la mise en page definitive couvre les cadres encore sans taille."""
+        try:
+            from RecalBoxDMD_themes import _slice_widgets_later
+            self.root.update_idletasks()
+            _slice_widgets_later(self)
+            self.root.after(400, lambda: _slice_widgets_later(self))
+        except Exception:   # noqa: BLE001
+            pass
+
     def _show_custom_page(self) -> None:
         key = self._custom_page.get()
         if key != "gifs" and getattr(self._game_gifs_win, "_release_store", None):
@@ -4189,6 +4201,7 @@ class RetroBoxLEDGui:
                 import RecalBoxDMD_game_gifs_gui as ggg
                 self._game_gifs_win = ggg.GameGifsWindow(self, parent=self._custom_pages["gifs"])
                 self._game_gifs_win.apply_theme()
+                self._reslice_theme_background()      # page construite APRES la passe de decoupage de l'image du theme (faite au changement d'onglet) : la refaire
             except Exception as e:   # noqa: BLE001
                 tk.Label(self._custom_pages["gifs"], text=f"GIFs du jeu indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
                          justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
