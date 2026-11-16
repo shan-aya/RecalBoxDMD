@@ -233,6 +233,7 @@ class GameGifsWindow:
         self.excl_text = ""         # contenu de playlists/game_gifs_exclude.txt (applique a la detection, comme le DMD)
         self.shown = []             # indices affiches (ordre de la liste)
         self.sel = None
+        self._folder_mode = False
         self.autoload = True        # choisir Carte SD / Pi charge la liste tout seul
         self._sync_after = False    # « Actualiser la liste » : apres relecture, propose les nouveautes
         self._token = 0
@@ -408,23 +409,23 @@ class GameGifsWindow:
         self.remove_btn = self._btn(acts, "remove_btn", self._remove_from_folder, **sm)
         self.rename_btn = self._btn(acts, "rename", self._rename, **sm)
         self.excl_gif_btn = self._btn(acts, "excl_btn_gif", self._exclude_gif, **sm)
-        for b_ in (self.copy_btn, self.remove_btn, self.rename_btn, self.excl_gif_btn):
-            b_.pack(side="left", padx=(0, 4), pady=2)
-        self.canvas = tk.Canvas(right, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
-        self.canvas.pack(anchor="w")
-        pvrow = tk.Frame(right, bg=self.bg)
-        pvrow.pack(fill="x")
-        self.frames_lbl = tk.Label(pvrow, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
+        for b_ in (self.excl_gif_btn, self.rename_btn, self.remove_btn, self.copy_btn):     # pack a droite : l'ordre visible reste Copier / Retirer / Renommer / Exclure
+            b_.pack(side="right", padx=(4, 0), pady=(2, 12))
+        pvbox = tk.Frame(right, bg=self.bg)
+        pvbox.pack(anchor="w")
+        self.canvas = tk.Canvas(pvbox, width=PV_W, height=PV_H, bg="#000000", highlightthickness=1, highlightbackground="#888888")
+        self.canvas.pack(side="left")
         try:
             self.bright = max(0.1, min(1.0, float(_pref_get("custom_led_brightness") or 0.5)))
         except ValueError:
             self.bright = 0.5
-        self.bright_scale = tk.Scale(pvrow, from_=0.1, to=1.0, resolution=0.05, orient="horizontal", showvalue=False, length=110, command=self._on_bright,
+        self.bright_scale = tk.Scale(pvbox, from_=1.0, to=0.1, resolution=0.05, orient="vertical", showvalue=False, length=PV_H, width=14, command=self._on_bright,
                                      bg=self.bg, fg=self.fg, highlightthickness=0, bd=0)
         self.bright_scale.set(self.bright)
-        tk.Label(pvrow, text=self.t("bright"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8)).pack(side="left")
-        self.bright_scale.pack(side="left", padx=(4, 10))
-        self.frames_lbl.pack(side="left")
+        self.bright_scale.pack(side="left", padx=(6, 0))
+        _Tip(self.bright_scale, lambda: self.t("bright"))
+        self.frames_lbl = tk.Label(right, text="", bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8))
+        self.frames_lbl.pack(fill="x")
         if not self.embedded:
             self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
 
@@ -599,10 +600,11 @@ class GameGifsWindow:
         return src, active, gg.detect_strict(games, active, excl), gg.detect(games, src, excl), excl, gg.news(self.sd_root, self.snap, src)
 
     def _set_mode_label(self, nw):
-        txt = self.t("mode_folder", n=len(self.active)) if gg.has_folder(self.sd_root) else self.t("mode_auto")
+        self._folder_mode = gg.has_folder(self.sd_root)
+        txt = self.t("mode_folder", n=len(self.active)) if self._folder_mode else self.t("mode_auto")
         if nw["first"] or nw["gifs"] or nw["games"]:
             txt += self.t("news_first") if nw["first"] else self.t("news", gifs=nw["gifs"], games=nw["games"])
-        self.mode_lbl.configure(text=txt, fg=("#1B7F3B" if gg.has_folder(self.sd_root) else self.fg))
+        self.mode_lbl.configure(text=txt, fg=("#1B7F3B" if self._folder_mode else self.fg))
 
     def _bg(self, work, done):
         def run():
@@ -1225,7 +1227,10 @@ class GameGifsWindow:
             if token != self._token or err is not None:
                 return
             self.gifs, self.active, self.det, self.cand, self.excl_text, nw = res
+            was_folder = self._folder_mode
             self._set_mode_label(nw)
+            if self._folder_mode and not was_folder and self._view_key() != "v_all":
+                self.view_var.set(self.t("v_all"))       # le mode dossier ne lit que le dossier : la vue filtree masquerait tous les autres jeux
             self._refill()
             self.msg.configure(text=message)
             if keep is not None and str(keep) in self.tree.get_children():
