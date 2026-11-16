@@ -215,6 +215,34 @@ class PiLogosTest(unittest.TestCase):
         again = pl.push_store(self.ip, store, log=lambda *_: None)                      # empreinte identique : rien n'est renvoye
         self.assertEqual((again["sent"], again["unchanged"]), ([], ["mame/Iss"]))
 
+    def test_push_animation_also_drops_the_static_logo_from_the_local_mirror(self):
+        """2026-11-16 (3DO Shock Wave) : le demon retire le .raw565 fixe quand il recoit l'animation ; le MIROIR local (que l'onglet lit comme une carte, ou le fixe l'emporte
+        sur le pack) doit le perdre aussi, sinon « Existant » montre l'ancien logo (quasi noir = « vide ») au lieu de l'animation. Aussi quand le Pi a deja l'animation."""
+        self.fake.version = "3.82"
+        self.fake.anim_ok = True
+        store = cl.new_store()
+        item = self._anim_item()
+        cl.put_item(store, item)
+        self.fake.files[("mame", "Iss.raw565")] = b"\x01" * 8192
+        mirror = self.tmp / "mirror"
+        static = cl.target_path(mirror, "mame/Iss")
+        static.parent.mkdir(parents=True, exist_ok=True)
+        static.write_bytes(b"\x01" * 8192)
+        rep = pl.push_store(self.ip, store, log=lambda *_: None, mirror=mirror)
+        self.assertEqual(rep["mirror_changed"], ["mame/Iss"])
+        self.assertFalse(static.exists())
+        static.write_bytes(b"\x01" * 8192)                                              # miroir perime, le Pi a deja l'animation : « unchanged » nettoie aussi
+        again = pl.push_store(self.ip, store, log=lambda *_: None, mirror=mirror)
+        self.assertEqual((again["sent"], again["unchanged"], again["mirror_changed"]), ([], ["mame/Iss"], ["mame/Iss"]))
+        self.assertFalse(static.exists())
+        fixed, _r, _i = cl.make_item("mame", "Iss.zip", self.src)                       # une image FIXE ne retire jamais rien du miroir
+        store2 = cl.new_store()
+        cl.put_item(store2, fixed)
+        static.write_bytes(b"\x02" * 8192)
+        rep2 = pl.push_store(self.ip, store2, log=lambda *_: None, mirror=mirror)
+        self.assertEqual(rep2["mirror_changed"], [])
+        self.assertTrue(static.exists())
+
     def test_static_replaces_a_previous_animation_and_restore_removes_it(self):
         self.fake.version = "3.82"
         self.fake.anim_ok = True

@@ -32,6 +32,7 @@ T = {
         "st_ok": "OK", "st_anim": "animé", "st_card": "Carte texte", "st_avail": "logo dispo", "st_missing": "sans visuel", "st_dark": "NOIR ⚠", "st_custom": "perso",
         "cur": "Existant (sur la SD)", "view": "Afficher :", "v_all": "Tous les jeux", "v_todo": "À améliorer (pas de vrai logo)", "v_avail": "Logo dispo sur la Recalbox", "v_card": "Cartes texte", "v_missing": "Sans visuel", "v_dark": "Logos noirs", "v_custom": "Personnalisés par vous", "v_ok": "Logos d'origine", "ex_logo": "logo", "ex_card": "carte texte", "ex_none": "aucun visuel", "ex_dark": "logo noir", "ex_custom": "personnalisé", "ex_anim": "animation", "note_repl": "Remplaçant : {src}", "note_repl_none": "Remplaçant : aucun choisi (« Choisir un remplaçant… » ou « Carte texte »).", "note_repl_rb": "Remplaçant : logo de la Recalbox ({src}).", "note_repl_saved": "Remplaçant : {src} (enregistré).", "note_orig_kept": "Original : l'image d'avant toute personnalisation (conservée).", "repl": "Remplaçant", "none": "—", "led": "Luminosité LED",
         "pick": "Choisir un remplaçant…", "lbl_source": "Source :", "lbl_library": "Bibliothèque (Recalbox) :", "tools": "Outils ▾", "orig_tab": "Original", "clip_range": "Extrait : images {a} à {b} sur {n}", "clip_start": "Début ici", "clip_end": "Fin ici", "clip_all": "Tout le GIF", "clip_snap": "Capturer cette image", "clip_pos": "Position : image {p}", "clip_resample": "i {c} images (maximum {m}) : 1 image sur {k} est gardée, la durée totale est conservée. Pour tout garder, raccourcissez l'extrait.", "pk_up": "↑ Dossier parent", "pk_sub": "Inclure les sous-dossiers", "pk_suggest": "Nom du jeu", "pk_found": "{d} dossier(s), {i} image(s)", "pk_more": "Afficher la suite ({n} restantes)", "pk_cap": "Premiers {n} résultats : précisez la recherche.", "orig_same": "Original : identique à l'existant (jamais personnalisé).", "browse_logos": "Parcourir les logos…", "validate": "Valider", "remove": "Réinitialiser à l'original", "cancel_idle": "Annuler", "cancel_choice": "Annuler le choix", "cancel_prev": "Annuler : logo précédent", "cancel_orig": "Annuler : rendre l'original", "cancel_del": "Annuler : retirer la perso",
+        "ask_twins": "{n} autre(s) ROM de ce système portent aussi le nom « {name} » et ont chacune leur propre logo (c'est celui du ROM LANCÉ que le DMD affiche) :\n\n{roms}\n\nAppliquer ce remplaçant aussi à ces ROM ?", "twins_done": "+ {n} autre(s) ROM de même nom.",
         "choice_cancelled": "Choix annulé : rien n'a été modifié.", "undone_prev": "Logo précédent rétabli : {key}",
         "confirm_prev": "Revenir au logo précédent de « {name} » ?\n\nLe remplaçant actuel est abandonné (un seul niveau d'annulation : ensuite, « Annuler » rendra l'original).", "apply_all": "Appliquer tout à la SD", "batch": "Importer un dossier…", "info_anim": "animation : {n} images, {s} s", "ask_anim": "Ce fichier contient une animation de {n} images.\n\nOui = garder l'animation (écrite en .raw565pack + .meta)\nNon = utiliser seulement la 1re image", "too_many": "Animation refusée : {err}", "card": "Carte texte", "cards": "Cartes : sans logo + noirs", "cards_ask": "Système « {sys} » : générer une carte texte (nom du jeu) pour {n} jeu(x) sans logo ou à logo noir ?\nLes originaux sont gardés : « Retirer la perso » les rend.", "cards_none": "Aucun jeu sans logo ni à logo noir dans ce système (la détection des noirs peut prendre quelques secondes après le chargement).", "cards_done": "Cartes texte : {n} écrite(s) sur la SD, {e} erreur(s).", "pk_export": "Exporter paquet…", "pk_import": "Importer paquet…", "pack_empty": "Aucune personnalisation à exporter.", "pack_exported": "Paquet exporté : {n} logo(s) → {path}", "pack_bad": "Paquet refusé : {err}", "pack_ask": "Paquet : {n} logo(s) valides, {bad} rejeté(s) (entrées invalides).\n{known} existent déjà dans vos personnalisations.\n\nOui = importer et remplacer les existants\nNon = importer seulement les nouveaux\nAnnuler = ne rien faire", "pack_done": "Paquet importé : {a} ajouté(s), {r} remplacé(s), {s} conservé(s).", "pack_types": "Paquet de logos",
         "no_sd": "Choisissez d'abord la carte SD (ou un dossier qui en tient lieu).", "no_sel": "Sélectionnez d'abord un jeu dans la liste.",
@@ -81,6 +82,7 @@ T = {
         "st_ok": "OK", "st_anim": "animated", "st_card": "Text card", "st_avail": "logo avail.", "st_missing": "no image", "st_dark": "BLACK ⚠", "st_custom": "custom",
         "cur": "Existing (on the SD)", "view": "Show:", "v_all": "All games", "v_todo": "To improve (no real logo)", "v_avail": "Logo available on the Recalbox", "v_card": "Text cards", "v_missing": "No image", "v_dark": "Black logos", "v_custom": "Customized by you", "v_ok": "Original logos", "ex_logo": "logo", "ex_card": "text card", "ex_none": "no image", "ex_dark": "black logo", "ex_custom": "customized", "ex_anim": "animation", "note_repl": "Replacement: {src}", "note_repl_none": "Replacement: none chosen (« Choose a replacement… » or « Text card »).", "note_repl_rb": "Replacement: Recalbox logo ({src}).", "note_repl_saved": "Replacement: {src} (saved).", "note_orig_kept": "Original: the image from before any customization (kept).", "repl": "Replacement", "none": "—", "led": "LED brightness",
         "pick": "Choose a replacement…", "lbl_source": "Source:", "lbl_library": "Library (Recalbox):", "tools": "Tools ▾", "orig_tab": "Original", "clip_range": "Clip: frames {a} to {b} of {n}", "clip_start": "Start here", "clip_end": "End here", "clip_all": "Whole GIF", "clip_snap": "Capture this frame", "clip_pos": "Position: frame {p}", "clip_resample": "i {c} frames (maximum {m}): 1 frame in {k} is kept, the total duration is preserved. To keep them all, shorten the clip.", "pk_up": "↑ Parent folder", "pk_sub": "Include subfolders", "pk_suggest": "Game name", "pk_found": "{d} folder(s), {i} image(s)", "pk_more": "Show more ({n} left)", "pk_cap": "First {n} results: refine the search.", "orig_same": "Original: same as the existing one (never customized).", "browse_logos": "Browse logos…", "validate": "Validate", "remove": "Reset to original", "cancel_idle": "Cancel", "cancel_choice": "Cancel the choice", "cancel_prev": "Cancel: previous logo", "cancel_orig": "Cancel: restore original", "cancel_del": "Cancel: remove custom",
+        "ask_twins": "{n} other ROM(s) of this system are also named “{name}” and each has its own logo (the DMD shows the logo of the ROM that was LAUNCHED):\n\n{roms}\n\nApply this replacement to those ROMs too?", "twins_done": "+ {n} other ROM(s) with the same name.",
         "choice_cancelled": "Choice cancelled: nothing was changed.", "undone_prev": "Previous logo restored: {key}",
         "confirm_prev": "Go back to the previous logo of “{name}”?\n\nThe current replacement is dropped (one undo level only: afterwards, « Cancel » will restore the original).", "apply_all": "Apply all to the SD", "batch": "Import a folder…", "info_anim": "animation: {n} frames, {s} s", "ask_anim": "This file contains an animation of {n} frames.\n\nYes = keep the animation (written as .raw565pack + .meta)\nNo = use only the first frame", "too_many": "Animation refused: {err}", "card": "Text card", "cards": "Cards: no logo + black", "cards_ask": "System « {sys} »: generate a text card (game name) for {n} game(s) without a logo or with a black logo?\nOriginals are kept: « Remove custom » restores them.", "cards_none": "No game without a logo or with a black logo in this system (black detection may take a few seconds after loading).", "cards_done": "Text cards: {n} written to the SD, {e} error(s).", "pk_export": "Export pack…", "pk_import": "Import pack…", "pack_empty": "No customization to export.", "pack_exported": "Pack exported: {n} logo(s) → {path}", "pack_bad": "Pack rejected: {err}", "pack_ask": "Pack: {n} valid logo(s), {bad} rejected (invalid entries).\n{known} already exist in your customizations.\n\nYes = import and replace existing ones\nNo = import only the new ones\nCancel = do nothing", "pack_done": "Pack imported: {a} added, {r} replaced, {s} kept.", "pack_types": "Logo pack",
         "no_sd": "First choose the SD card (or a folder standing in for it).", "no_sel": "First select a game in the list.",
@@ -130,6 +132,7 @@ T = {
         "st_ok": "OK", "st_anim": "animado", "st_card": "Tarjeta texto", "st_avail": "logo disp.", "st_missing": "sin imagen", "st_dark": "NEGRO ⚠", "st_custom": "perso",
         "cur": "Existente (en la SD)", "view": "Mostrar:", "v_all": "Todos los juegos", "v_todo": "A mejorar (sin logo real)", "v_avail": "Logo disponible en la Recalbox", "v_card": "Tarjetas de texto", "v_missing": "Sin imagen", "v_dark": "Logos negros", "v_custom": "Personalizados por usted", "v_ok": "Logos originales", "ex_logo": "logo", "ex_card": "tarjeta de texto", "ex_none": "sin imagen", "ex_dark": "logo negro", "ex_custom": "personalizado", "ex_anim": "animación", "note_repl": "Sustituto: {src}", "note_repl_none": "Sustituto: ninguno elegido (« Elegir un sustituto… » o « Tarjeta de texto »).", "note_repl_rb": "Sustituto: logo de la Recalbox ({src}).", "note_repl_saved": "Sustituto: {src} (guardado).", "note_orig_kept": "Original: la imagen de antes de toda personalización (conservada).", "repl": "Sustituto", "none": "—", "led": "Brillo LED",
         "pick": "Elegir un sustituto…", "lbl_source": "Fuente:", "lbl_library": "Biblioteca (Recalbox):", "tools": "Herramientas ▾", "orig_tab": "Original", "clip_range": "Fragmento: imágenes {a} a {b} de {n}", "clip_start": "Inicio aquí", "clip_end": "Fin aquí", "clip_all": "Todo el GIF", "clip_snap": "Capturar esta imagen", "clip_pos": "Posición: imagen {p}", "clip_resample": "i {c} imágenes (máximo {m}): se conserva 1 de cada {k}, la duración total se mantiene. Para conservarlas todas, acorte el fragmento.", "pk_up": "↑ Carpeta superior", "pk_sub": "Incluir subcarpetas", "pk_suggest": "Nombre del juego", "pk_found": "{d} carpeta(s), {i} imagen(es)", "pk_more": "Mostrar más ({n} restantes)", "pk_cap": "Primeros {n} resultados: afine la búsqueda.", "orig_same": "Original: igual al existente (nunca personalizado).", "browse_logos": "Explorar logos…", "validate": "Validar", "remove": "Restablecer el original", "cancel_idle": "Cancelar", "cancel_choice": "Cancelar la elección", "cancel_prev": "Cancelar: logo anterior", "cancel_orig": "Cancelar: devolver original", "cancel_del": "Cancelar: quitar perso",
+        "ask_twins": "Otras {n} ROM de este sistema también se llaman «{name}» y cada una tiene su propio logo (el DMD muestra el de la ROM LANZADA):\n\n{roms}\n\n¿Aplicar este reemplazo también a esas ROM?", "twins_done": "+ {n} ROM más con el mismo nombre.",
         "choice_cancelled": "Elección cancelada: no se modificó nada.", "undone_prev": "Logo anterior restablecido: {key}",
         "confirm_prev": "¿Volver al logo anterior de «{name}»?\n\nSe abandona el reemplazo actual (un solo nivel de cancelación: después, « Cancelar » devolverá el original).", "apply_all": "Aplicar todo a la SD", "batch": "Importar una carpeta…", "info_anim": "animación: {n} imágenes, {s} s", "ask_anim": "Este archivo contiene una animación de {n} imágenes.\n\nSí = conservar la animación (escrita en .raw565pack + .meta)\nNo = usar solo la 1.ª imagen", "too_many": "Animación rechazada: {err}", "card": "Tarjeta de texto", "cards": "Tarjetas: sin logo + negros", "cards_ask": "Sistema « {sys} »: ¿generar una tarjeta de texto (nombre del juego) para {n} juego(s) sin logo o con logo negro?\nSe conservan los originales: « Quitar perso » los restablece.", "cards_none": "Ningún juego sin logo ni con logo negro en este sistema (la detección de negros puede tardar unos segundos tras la carga).", "cards_done": "Tarjetas de texto: {n} escrita(s) en la SD, {e} error(es).", "pk_export": "Exportar paquete…", "pk_import": "Importar paquete…", "pack_empty": "No hay personalizaciones que exportar.", "pack_exported": "Paquete exportado: {n} logo(s) → {path}", "pack_bad": "Paquete rechazado: {err}", "pack_ask": "Paquete: {n} logo(s) válidos, {bad} rechazado(s) (entradas no válidas).\n{known} ya existen en sus personalizaciones.\n\nSí = importar y reemplazar los existentes\nNo = importar solo los nuevos\nCancelar = no hacer nada", "pack_done": "Paquete importado: {a} añadido(s), {r} reemplazado(s), {s} conservado(s).", "pack_types": "Paquete de logos",
         "no_sd": "Elija primero la tarjeta SD (o una carpeta que la sustituya).", "no_sel": "Seleccione primero un juego de la lista.",
@@ -1010,6 +1013,10 @@ class CustomLogosTab(_Base):
         self._hover_marked = None
         counts = {"custom": 0, "missing": 0, "dark": 0, "card": 0, "avail": 0}
         matched = 0
+        # plusieurs ROM peuvent porter le MEME nom (versions, formats .chd / .cue : 3DO « Shock Wave » x2) et ont chacune leur logo : le ROM est affiche pour les distinguer
+        same_name = {}
+        for r in self.rows:
+            same_name[(r["system"], r["name"].lower())] = same_name.get((r["system"], r["name"].lower()), 0) + 1
         for r in self.rows:
             cat = _row_category(r)
             if cat in counts:
@@ -1021,6 +1028,9 @@ class CustomLogosTab(_Base):
                 continue
             tag = "anim" if (cat == "ok" and r["state"] == "anim") else cat
             label = f"{r['name']}   ({r['system']})" if self.system == ALL else r["name"]
+            if same_name[(r["system"], r["name"].lower())] > 1:
+                rom = Path(r["rom"]).stem
+                label += f"   [{rom if len(rom) <= 44 else rom[:41] + '…'}]"
             iid = self.tree.insert("", "end", values=(label, self._state_text(r)), tags=(tag,))
             self.by_iid[iid] = r
             shown += 1
@@ -1146,6 +1156,44 @@ class CustomLogosTab(_Base):
 
         self.parent.after(max(100, delays[0]), lambda: step(1))
 
+    def _anim_cur_start(self, path):
+        """Aperçu « Existant » : si le visuel present sur la SD / le Pi est une ANIMATION (.raw565pack), il joue en boucle comme le remplaçant (sinon on n'en voyait que la 1re image)."""
+        import struct
+        self._anim_cur_token = getattr(self, "_anim_cur_token", 0) + 1
+        if not path or not str(path).lower().endswith(".raw565pack"):
+            return
+        token = self._anim_cur_token
+        try:
+            data = Path(path).read_bytes()
+            n = len(data) // cl.RAW_SIZE
+            if n < 2 or len(data) % cl.RAW_SIZE:
+                return
+            delays = [100] * n
+            meta = Path(path).with_suffix(".meta")
+            if meta.is_file():
+                raw = meta.read_bytes()
+                if len(raw) == 2 * n:
+                    delays = [max(1, d) for d in struct.unpack(f"<{n}H", raw)]
+        except OSError:
+            return
+        cache = {}
+
+        def step(i):
+            if token != self._anim_cur_token:
+                return
+            try:
+                if i not in cache:
+                    cache[i] = _photo(cl.led_style(cl.raw565_to_image(data[i * cl.RAW_SIZE:(i + 1) * cl.RAW_SIZE]), PV_SCALE, self.bright_var.get()))
+                self._photos["cur_anim"] = cache[i]
+                cv = self.canvases["cur"]
+                cv.delete("all")
+                cv.create_image(0, 0, image=cache[i], anchor="nw")
+                self.parent.after(max(100, delays[i]), lambda: step((i + 1) % n))
+            except tk.TclError:
+                pass
+
+        self.parent.after(max(100, delays[0]), lambda: step(1))
+
     def _on_bright(self, _v=None):
         """Curseur de luminosite LED (comme DMD GIF Creator) : redessin differe tant que le curseur bouge, preference memorisee au relachement."""
         if self._bright_job is not None:
@@ -1194,6 +1242,7 @@ class CustomLogosTab(_Base):
         r = row if row is not None else getattr(self, "row", None)
         pend = None if hover else self.pending
         self._draw("cur", cl.read_logo_image(r["path"]) if r and r.get("path") else None)
+        self._anim_cur_start(r.get("path") if r else None)
         it = cl.find_item(self.store, r["key"]) if r else None
         if pend:
             repl = pend[2]
@@ -1404,14 +1453,33 @@ class CustomLogosTab(_Base):
         cl.save_store(cl.store_path(self.sd_root), self.store)
         cl.save_store(cl.mirror_path(), self.store)
 
+    def _twins(self, r):
+        """Autres ROM du MEME systeme et du MEME nom que `r` (versions, .chd / .cue...) : chacune a son logo, et c'est celui du ROM LANCE que le DMD affiche."""
+        if not r or r.get("off_sd"):
+            return []
+        return [o for o in self.rows if o["system"] == r["system"] and o["name"].lower() == r["name"].lower() and o["key"] != r["key"] and not o.get("off_sd")
+                and o["state"] != "custom"]
+
     def _on_validate(self):
         if not (self.pending and self.sd_root and self.store_ok):
             return
         item, rep, _img = self.pending
         if "dark" in rep["warnings"] and not messagebox.askyesno(self.t("sd"), self.t("confirm_dark"), parent=self.parent):
             return
+        # copie PROPRE de l'entree AVANT l'ecriture (commit_item y range l'original du jeu et la version precedente, qui ne valent que pour CE jeu) : sert aux autres ROM de meme nom
+        base = {k: v for k, v in item.items() if not (k in ("prev", "pi_sent", "pi_orig_done") or k.startswith("orig_"))}
+        twins = self._twins(getattr(self, "row", None))
+        apply_twins = bool(twins) and messagebox.askyesno(
+            self.t("sd"), self.t("ask_twins", name=twins[0]["name"], n=len(twins), roms="\n".join("• " + t["rom"] for t in twins[:8])), parent=self.parent)
         try:
             warns = cl.commit_item(self.sd_root, self.store, item, log=self._log)
+            extra = []
+            for t in (twins if apply_twins else []):
+                tw = dict(base)
+                tw.update(key=t["key"], rom=t["rom"], name=t["name"])
+                cl.split_key(tw["key"])
+                cl.commit_item(self.sd_root, self.store, tw, log=self._log)
+                extra.append(tw["key"])
             self._save_stores()
         except Exception as e:   # noqa: BLE001
             messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
@@ -1419,9 +1487,9 @@ class CustomLogosTab(_Base):
         if "collision" in warns:
             messagebox.showwarning(self.t("sd"), self.t("collision", key=item["key"]), parent=self.parent)
         self.pending = None
-        self.status_lbl.config(text=self.t("saved", key=item["key"]))
-        self._log(self.t("saved", key=item["key"]))
-        self._pi_after_write([item["key"]])
+        self.status_lbl.config(text=self.t("saved", key=item["key"]) + (" " + self.t("twins_done", n=len(extra)) if extra else ""))
+        self._log(self.t("saved", key=item["key"]) + ((" " + self.t("twins_done", n=len(extra))) if extra else ""))
+        self._pi_after_write([item["key"]] + extra)
         self._load_system(self.system, note=False)
         self._select_after_load = item["key"]
 
@@ -1636,7 +1704,8 @@ class CustomLogosTab(_Base):
                 self.status_lbl.config(text="")
                 return
             self.status_lbl.config(text=self.t("loading"))
-            self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, log=self._log), lambda r, e: self._pi_pushed(ip, r, e))
+            mirror = self.sd_root
+            self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, log=self._log, mirror=mirror), lambda r, e: self._pi_pushed(ip, r, e))
         self.bg_run(self.parent, self._find_pi, found)
 
     def _pi_after_write(self, keys=None):
@@ -1645,7 +1714,8 @@ class CustomLogosTab(_Base):
             return
         ip = self.pi_ip
         self.status_lbl.config(text=self.t("pi_pushing", ip=ip))
-        self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, keys=keys, log=self._log), lambda r, e: self._pi_pushed(ip, r, e, quiet=True))
+        mirror = self.sd_root
+        self.bg_run(self.parent, lambda: pil.push_store(ip, self.store, keys=keys, log=self._log, mirror=mirror), lambda r, e: self._pi_pushed(ip, r, e, quiet=True))
 
     def _pi_pushed(self, ip, rep, err, quiet=False):
         """Fin d'un envoi au Pi. quiet : pas de boite de dialogue quand tout va bien (envoi automatique apres une ecriture)."""
@@ -1669,6 +1739,12 @@ class CustomLogosTab(_Base):
         if detail or not quiet:
             (messagebox.showwarning if detail else messagebox.showinfo)(self.t("pi_title"), msg + detail, parent=self.parent)
         if not quiet:
+            self._load_system(self.system, note=False)
+        elif rep.get("mirror_changed"):
+            # le miroir vient de perdre le .raw565 fixe que le Pi n'a plus (il n'a que l'animation) : « Existant » doit montrer ce que le Pi affiche, on recharge la liste
+            row = getattr(self, "row", None)
+            if row is not None:
+                self._select_after_load = row["key"]
             self._load_system(self.system, note=False)
 
     def _pi_restore(self, item):

@@ -215,13 +215,27 @@ def refresh(ip: str, games, dry: bool = False):
 
 
 # --------------------------------------------------------------------------- store -> Pi
-def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None) -> dict:
+def _drop_mirror_static(mirror, key) -> bool:
+    """Le demon retire le .raw565 FIXE d'un jeu quand il recoit son animation (le fixe est dessine avant l'animation). Le miroir local (image du Pi, lue par l'onglet comme
+    une carte SD ou le .raw565 l'emporte sur le .raw565pack) doit faire pareil, sinon l'apercu « Existant » montre l'ancien logo fixe au lieu de l'animation du Pi.
+    True si un fichier a ete supprime."""
+    if mirror is None:
+        return False
+    try:
+        _cl().target_path(mirror, key).unlink()
+        return True
+    except OSError:
+        return False
+
+
+def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None, mirror=None) -> dict:
     """Envoie les entrees du store (images FIXES) vers le Pi. keys : limiter a ces cles.
     Modifie les entrees (orig_b64, pi_orig_done, pi_sent) : l'appelant enregistre le store ensuite.
-    Rapport : sent / unchanged / skipped_anim (animations : SD seulement) / errors [(cle, code)] / refresh (reponse de /logos-refresh ou None).
+    Rapport : sent / unchanged / skipped_anim (animations : SD seulement) / errors [(cle, code)] / refresh (reponse de /logos-refresh ou None) / mirror_changed (cles dont le
+    .raw565 fixe a ete retire du miroir `mirror` parce que le Pi n'a plus que l'animation).
     Une entree dont l'empreinte est deja celle du Pi n'est pas renvoyee. Un seul /logos-refresh en fin de lot, meme si tout a ete ignore."""
     cl = _cl()
-    rep = {"sent": [], "unchanged": [], "skipped_anim": [], "errors": [], "refresh": None}
+    rep = {"sent": [], "unchanged": [], "skipped_anim": [], "errors": [], "refresh": None, "mirror_changed": []}
     wanted = {k.lower() for k in keys} if keys is not None else None
     todo = [it for it in store.get("items", []) if wanted is None or it.get("key", "").lower() in wanted]
     anim_ok = anim_supported(probe(ip)) if todo else False      # un seul GET /load : ce demon recoit-il les animations ?
@@ -266,6 +280,8 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None) -> 
         if same:
             rep["unchanged"].append(key)
             it["pi_sent"] = True
+            if anim and _drop_mirror_static(mirror, key):
+                rep["mirror_changed"].append(key)
             continue
         if not it.get("orig_b64") and not it.get("pi_orig_done") and has_static:
             # premier envoi : garder le visuel que le Pi affiche AVANT de l'ecraser, pour pouvoir le rendre (« Retirer la perso »)
@@ -287,6 +303,8 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None) -> 
         if ok:
             rep["sent"].append(key)
             it["pi_sent"] = True
+            if anim and _drop_mirror_static(mirror, key):
+                rep["mirror_changed"].append(key)
             log(f"   ✔ {key}")
         else:
             rep["errors"].append((key, detail))
