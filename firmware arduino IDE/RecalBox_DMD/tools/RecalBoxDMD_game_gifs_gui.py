@@ -23,7 +23,7 @@ MAX_PREVIEW_FRAMES = 150
 T = {
     "fr": {
         "title": "GIFs du jeu — détection par titre", "sd": "Carte SD du DMD :", "browse": "Parcourir…", "auto": "Détecter", "load": "Charger",
-        "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_weak": "Détection approximative (à vérifier)",
+        "system": "Système :", "filter": "Filtrer :", "view": "Afficher :", "v_all": "Tous les jeux", "v_none": "Sans GIF", "v_has": "Avec GIF", "v_dir": "Copié dans /gifs_jeux", "v_weak": "Détection approximative (à vérifier)",
         "col_title": "Jeu", "col_gifs": "GIFs", "col_dir": "Dossier", "sec_dir": "Dans le dossier /gifs_jeux (lu par le DMD en mode dossier) :", "sec_sd": "Sur la carte SD, dans /gifs (correspondance sûre) :", "sec_pi": "Sur le Raspberry Pi, dans /gifs (correspondance sûre) :", "no_sd": "Choisissez la carte SD du DMD (dossier qui contient « gifs »).", "no_games": "Aucune liste de jeux sur cette carte SD (instantané du Mode 1 absent) : lancez le Mode 1 sur cette carte, puis revenez ici.", "src_snap": "Liste des jeux : dernier Mode 1 de cette carte ({date})", "src_sd": "Pas d'instantané du Mode 1 : liste = jeux ayant un visuel sur la SD (titres = noms de fichier)",
         "loading": "Lecture des jeux et détection…", "stats": "{n} jeux · {has} avec GIF · {none} sans GIF · {gifs} GIFs dans /gifs", "shown": " (affichés : {s})",
         "sel_none": "Sélectionnez un jeu.", "sel_title": "Jeu : {name}", "none_found": "Aucun GIF ne correspond à ce titre.",
@@ -63,7 +63,7 @@ T = {
     },
     "en": {
         "title": "Game GIFs — title matching", "sd": "DMD SD card:", "browse": "Browse…", "auto": "Detect", "load": "Load",
-        "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_weak": "Approximate match (to check)",
+        "system": "System:", "filter": "Filter:", "view": "Show:", "v_all": "All games", "v_none": "No GIF", "v_has": "With GIF", "v_dir": "Copied into /gifs_jeux", "v_weak": "Approximate match (to check)",
         "col_title": "Game", "col_gifs": "GIFs", "col_dir": "Folder", "sec_dir": "In the /gifs_jeux folder (read by the DMD in folder mode):", "sec_sd": "On the SD card, in /gifs (sure match):", "sec_pi": "On the Raspberry Pi, in /gifs (sure match):", "no_sd": "Choose the DMD SD card (the folder that contains “gifs”).", "no_games": "No game list on this SD card (no Mode 1 snapshot): run Mode 1 on this card, then come back.", "src_snap": "Game list: last Mode 1 of this card ({date})", "src_sd": "No Mode 1 snapshot: list = games that have a visual on the SD (titles = file names)",
         "loading": "Reading games and matching…", "stats": "{n} games · {has} with GIF · {none} without · {gifs} GIFs on the SD", "shown": " (shown: {s})",
         "sel_none": "Select a game.", "sel_title": "Game: {name}", "none_found": "No GIF matches this title.",
@@ -103,7 +103,7 @@ T = {
     },
     "es": {
         "title": "GIFs del juego — detección por título", "sd": "Tarjeta SD del DMD:", "browse": "Examinar…", "auto": "Detectar", "load": "Cargar",
-        "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_weak": "Detección aproximada (a verificar)",
+        "system": "Sistema:", "filter": "Filtrar:", "view": "Mostrar:", "v_all": "Todos los juegos", "v_none": "Sin GIF", "v_has": "Con GIF", "v_dir": "Copiado en /gifs_jeux", "v_weak": "Detección aproximada (a verificar)",
         "col_title": "Juego", "col_gifs": "GIFs", "col_dir": "Carpeta", "sec_dir": "En la carpeta /gifs_jeux (leída por el DMD en modo carpeta):", "sec_sd": "En la tarjeta SD, en /gifs (coincidencia segura):", "sec_pi": "En la Raspberry Pi, en /gifs (coincidencia segura):", "no_sd": "Elija la tarjeta SD del DMD (la carpeta que contiene «gifs»).", "no_games": "No hay lista de juegos en esta tarjeta SD (sin instantánea del Modo 1): ejecute el Modo 1 en esta tarjeta y vuelva aquí.", "src_snap": "Lista de juegos: último Modo 1 de esta tarjeta ({date})", "src_sd": "Sin instantánea del Modo 1: lista = juegos con imagen en la SD (títulos = nombres de archivo)",
         "loading": "Leyendo juegos y detectando…", "stats": "{n} juegos · {has} con GIF · {none} sin GIF · {gifs} GIFs en la SD", "shown": " (mostrados: {s})",
         "sel_none": "Seleccione un juego.", "sel_title": "Juego: {name}", "none_found": "Ningún GIF coincide con este título.",
@@ -319,7 +319,7 @@ class GameGifsWindow:
         self.system_combo.pack(side="left", padx=(4, 12))
         self.system_combo.bind("<<ComboboxSelected>>", lambda ev: self._load_system(self.system_var.get()))
         tk.Label(bar, text=self.t("view"), bg=self.bg, fg=self.fg).pack(side="left")
-        self.view_keys = ["v_all", "v_none", "v_has", "v_weak"]
+        self.view_keys = ["v_all", "v_none", "v_has", "v_dir", "v_weak"]
         self.view_var = tk.StringVar(value=self.t("v_all"))
         self.view_combo = ttk.Combobox(bar, textvariable=self.view_var, state="readonly", width=18, values=[self.t(k) for k in self.view_keys])
         self.view_combo.pack(side="left", padx=(4, 12))
@@ -641,6 +641,8 @@ class GameGifsWindow:
         for i, g in enumerate(self.games):
             d = self.det.get(i)
             if vk == "v_none" and d:
+                continue
+            if vk == "v_dir" and i not in self.det_dir:        # au moins un GIF dans /gifs_jeux
                 continue
             if vk == "v_has" and not d:
                 continue
