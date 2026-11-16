@@ -313,7 +313,7 @@ def main(mode="sd"):
             w._check_all()
             w._remove_from_folder()
             check(pump(root, lambda: not (sd / "gifs_jeux/S/Street Fighter II 01.gif").exists()), "retire du dossier")
-            check(not (sd / "gifs_jeux/S/Street Fighter II 01.gif").exists() and (sd / "gifs_jeux/_index.dat").read_text(encoding="utf-8") == "S/Super Pang.gif\n", "copie retiree, index reecrit")
+            check(pump(root, lambda: (sd / "gifs_jeux/_index.dat").read_text(encoding="utf-8") == "S/Super Pang.gif\n") and not (sd / "gifs_jeux/S/Street Fighter II 01.gif").exists(), "copie retiree, index reecrit")      # l'index est reecrit APRES la suppression du fichier (arriere-plan)
             # ---- mise a jour du dossier : nouveautes
             check("nouveaut" in w.mode_lbl.cget("text") or "tout est" in w.mode_lbl.cget("text"), f"nouveautes annoncees : {w.mode_lbl.cget('text')!r}")
             w._sync()

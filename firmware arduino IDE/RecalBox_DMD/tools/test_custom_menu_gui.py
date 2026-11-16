@@ -43,6 +43,23 @@ app.root.update()
 w = app._game_gifs_win
 check(w and w.embedded and w.win.winfo_ismapped(), "page GIFs affichee dans l'onglet")
 check(not app._custom_pages["logos"].winfo_ismapped(), "page logos masquee")
+import time
+def plain_frames(x):
+    for c in x.winfo_children():
+        if getattr(c, "_no_bg_slice", False):
+            continue
+        if c.winfo_class() == "Frame":
+            yield str(c.cget("bg"))
+        yield from plain_frames(c)
+for theme in ("gameboy", "atari2600", "neogeo"):
+    app._theme_var.set(theme)
+    app._on_theme_selected()
+    for _ in range(60):
+        app.root.update()
+        time.sleep(0.03)
+    bgm = app._theme_colors().get("bg_main")
+    got = set(plain_frames(w.win))
+    check(got == {bgm}, f"la page des GIFs suit le theme {theme} : {sorted(got)} / {bgm}")
 app._custom_page.set("logos")
 app._show_custom_page()
 app.root.update()

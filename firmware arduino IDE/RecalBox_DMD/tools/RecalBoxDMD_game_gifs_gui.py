@@ -328,6 +328,47 @@ class GameGifsWindow:
         if self.sd_var.get():
             self.win.after(200, self._reload)
 
+    # ------------------------------------------------------------------ theme
+    _SEMANTIC_FG = {"#1B7F3B", "#B26A00", "#C62828", "#333333", "#AAAAAA"}      # couleurs de texte voulues (vert / orange / rouge...) : jamais recolorees
+
+    def apply_theme(self):
+        """Le theme est applique APRES la construction de la page (page construite au premier affichage) et peut changer ensuite : les cadres dont la couleur n'est plus celle
+        du theme (le theme garde un cadre « deja personnalise ») ne suivaient pas. On relit les couleurs COURANTES et on recolore cadres, libelles, boutons radio, curseur et
+        bandeau de message ; les zones blanches voulues (_no_bg_slice : liste des GIFs) et les textes de couleur sont conserves."""
+        c = {}
+        try:
+            c = self.app._theme_colors()
+        except Exception:   # noqa: BLE001
+            pass
+        self.bg = c.get("bg_main", self.bg)
+        self.fg = c.get("fg_text", self.fg)
+
+        def walk(w):
+            for ch in w.winfo_children():
+                if getattr(ch, "_no_bg_slice", False):
+                    continue
+                try:
+                    cls = ch.winfo_class()
+                    if cls in ("Frame", "Canvas") and ch is not getattr(self, "canvas", None):
+                        ch.configure(bg=self.bg)
+                    elif cls == "Label":
+                        opts = {"bg": self.bg}
+                        if str(ch.cget("fg")).upper() not in self._SEMANTIC_FG:
+                            opts["fg"] = self.fg
+                        ch.configure(**opts)
+                    elif cls in ("Radiobutton", "Checkbutton"):
+                        ch.configure(bg=self.bg, fg=self.fg, activebackground=self.bg, selectcolor=self.bg)
+                    elif cls == "Scale":
+                        ch.configure(bg=self.bg, fg=self.fg)
+                except tk.TclError:
+                    pass
+                walk(ch)
+        try:
+            self.win.configure(bg=self.bg)
+        except tk.TclError:
+            pass
+        walk(self.win)
+
     # ------------------------------------------------------------------ textes
     def t(self, key, /, **kw):
         try:

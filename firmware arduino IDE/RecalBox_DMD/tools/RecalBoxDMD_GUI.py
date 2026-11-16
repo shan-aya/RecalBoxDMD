@@ -4188,10 +4188,16 @@ class RetroBoxLEDGui:
             try:
                 import RecalBoxDMD_game_gifs_gui as ggg
                 self._game_gifs_win = ggg.GameGifsWindow(self, parent=self._custom_pages["gifs"])
+                self._game_gifs_win.apply_theme()
             except Exception as e:   # noqa: BLE001
                 tk.Label(self._custom_pages["gifs"], text=f"GIFs du jeu indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
                          justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
                 self._game_gifs_win = False
+        elif key == "gifs" and getattr(self._game_gifs_win, "apply_theme", None):
+            try:
+                self._game_gifs_win.apply_theme()
+            except Exception:   # noqa: BLE001
+                pass
         elif key == "logos" and self._custom_tab is not None:
             try:
                 self._custom_tab.apply_theme()
@@ -13368,6 +13374,8 @@ class RetroBoxLEDGui:
         self.root.after(450, self._playlist_apply_theme_colors)
         if getattr(self, "_custom_tab", None) is not None:
             self.root.after(450, self._custom_tab.apply_theme)
+        if getattr(getattr(self, "_game_gifs_win", None), "apply_theme", None):
+            self.root.after(450, self._game_gifs_win.apply_theme)
         if getattr(self, "_diag_tab", None) is not None:
             self.root.after(450, self._diag_tab.apply_theme)
 
