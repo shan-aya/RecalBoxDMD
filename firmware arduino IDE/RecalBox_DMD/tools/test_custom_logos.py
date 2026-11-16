@@ -636,6 +636,67 @@ class CustomLogosTest(unittest.TestCase):
         # galaga a deja un vrai logo : son etat reste « ok » ; le logo de la Recalbox est connu quand meme (si le logo de la SD se revele NOIR apres coup, la GUI le propose)
         self.assertEqual(rows["galaga"]["state"], "ok")
         self.assertTrue(rows["galaga"]["rb_logo"].endswith("galaga.png"))
+
+    def test_stale_card_flag_is_corrected_from_the_file(self):
+        """2026-11-16 : le drapeau « c » de l'instantane date du scrape ; un vrai logo arrive ensuite (3DO Alone in the Dark...) et le drapeau reste. scan_cards() compare le
+        fichier a la carte rendue du nom : vraie carte = conservee, vrai logo = remis a « ok »."""
+        import text_card
+        roms = self._roms({"mame": [("pacman.zip", "Pac-Man", False), ("galaga.zip", "Galaga", False)]})
+        work = self._work(["mame"])
+        cl.write_snapshot(work, roms, None, log=lambda *_: None, cards={"mame": {"pacman", "galaga"}})
+        cl.merge_snapshot_to_drive(work, self.sd, log=lambda *_: None)
+        snap_games = cl.games_from_snapshot(cl.load_snapshot(cl.snapshot_path(self.sd)), "mame")
+        for stem, name in (("pacman", "Pac-Man"), ("galaga", "Galaga")):
+            p = cl.target_path(self.sd, f"mame/{stem}")
+            p.parent.mkdir(parents=True, exist_ok=True)
+            if stem == "pacman":
+                p.write_bytes(cl.rgb_to_raw565(text_card.render_card(name)))           # une vraie carte
+            else:
+                im = Image.new("RGB", (cl.W, cl.H), (0, 0, 0))                        # un vrai logo qui a remplace la carte
+                ImageDraw.Draw(im).rectangle([10, 6, 118, 24], fill=(255, 200, 0))
+                p.write_bytes(cl.rgb_to_raw565(im))
+        rows = cl.system_rows(self.sd, "mame", snap_games, cl.new_store(), {})
+        self.assertEqual({r["stem"]: r["state"] for r in rows}, {"pacman": "card", "galaga": "card"}, "avant verification : l'instantane dit « carte » pour les deux")
+        verdict = {r["stem"]: real for r, real in cl.scan_cards(rows)}
+        self.assertEqual(verdict, {"pacman": True, "galaga": False})
+        self.assertEqual(cl.apply_card_check(rows, {r["key"] for r, real in cl.scan_cards(rows) if not real}), 1)
+        self.assertEqual({r["stem"]: r["state"] for r in rows}, {"pacman": "card", "galaga": "ok"})
+        self.assertFalse([r for r in rows if r["stem"] == "galaga"][0]["was_card"])
+
+    def test_one_frame_of_an_animation_pack_becomes_a_still(self):
+        """Choisir UNE image d'un .raw565pack (fenetre « Choisir le remplacant ») : image fixe reprise telle quelle ; le paquet entier reste une animation."""
+        frames = []
+        for i, col in enumerate(((255, 0, 0), (0, 255, 0), (0, 0, 255))):
+            im = Image.new("RGB", (cl.W, cl.H), (0, 0, 0))
+            ImageDraw.Draw(im).rectangle([10 + i * 4, 6, 100, 24], fill=col)
+            frames.append(cl.rgb_to_raw565(im))
+        pack = self.tmp / "anim.raw565pack"
+        pack.write_bytes(b"".join(frames))
+        self.assertEqual(cl.pack_frame_count(pack), 3)
+        self.assertEqual(cl.pack_frame_count(self.tmp / "absent.raw565pack"), 0)
+        self.assertEqual(cl.rgb_to_raw565(cl.pack_frame_image(pack, 1)), frames[1])
+        self.assertIsNone(cl.pack_frame_image(pack, 3))
+        item, rep, _img = cl.make_raw_frame_item("mame", "pacman.zip", pack, 1, name="Pac-Man", stem="pacman")
+        self.assertFalse(cl.is_anim(item), "une image choisie = image fixe")
+        self.assertEqual(item["src"], "anim.raw565pack#2")
+        files = dict(cl.item_files(item))
+        self.assertEqual(files[".raw565"], frames[1], "octets repris tels quels")
+        whole, _r, _i = cl.make_raw_item("mame", "pacman.zip", pack, name="Pac-Man", stem="pacman")
+        self.assertTrue(cl.is_anim(whole))
+        with self.assertRaises(ValueError):
+            cl.make_raw_frame_item("mame", "pacman.zip", pack, 3, name="x", stem="pacman")
+
+    def test_dim_but_readable_logo_is_not_dark(self):
+        """3DO Striker - World Cup Special : maximum 49 (< 60) mais 28 % des LED allumees = lisible, pas « noir » ; un logo presque eteint (Shockwave : 0,7 %) l'est."""
+        dim = Image.new("RGB", (cl.W, cl.H), (0, 0, 0))
+        ImageDraw.Draw(dim).rectangle([8, 4, 100, 12], fill=(49, 49, 49))
+        self.assertFalse(cl.is_dark(dim))
+        faint = Image.new("RGB", (cl.W, cl.H), (0, 0, 0))
+        ImageDraw.Draw(faint).rectangle([8, 4, 10, 6], fill=(37, 37, 37))
+        self.assertTrue(cl.is_dark(faint))
+        self.assertTrue(cl.is_dark(Image.new("RGB", (cl.W, cl.H), (0, 0, 0))))
+        self.assertFalse(cl.is_dark(Image.new("RGB", (cl.W, cl.H), (255, 255, 255))))
+
     def test_mode18_adds_card_marks_without_replacing_the_scrape(self):
         """Mode 18 (cartes texte regenerees) : ses marques « c » S'AJOUTENT a celles d'un Mode 1 precedent, la liste des jeux et la date du scrape ne changent pas ;
         un Mode 1 suivant, lui, remplace l'entree."""

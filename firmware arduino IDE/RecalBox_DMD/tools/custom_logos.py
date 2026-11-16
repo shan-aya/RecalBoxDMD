@@ -35,6 +35,7 @@ _SYSTEM_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 DARK_MAX_LUMA = 60
 DARK_LIT_LUMA = 24
 DARK_LIT_SHARE = 0.01
+DARK_DIM_SHARE = 0.10   # un logo dont le maximum est < DARK_MAX_LUMA n'est « noir » que si moins de 10 % des LED sont allumees
 
 
 def _tool():
@@ -128,11 +129,32 @@ def render(img_rgba, mode: str = "pixel", bg=(0, 0, 0)):
 
 
 def is_dark(img_rgb) -> bool:
-    """Logo « presque noir » sur la dalle : rien d'allume au-dessus de DARK_MAX_LUMA, ou moins de 1 % des LED allumees."""
+    """Logo « presque noir » sur la dalle : moins de 1 % des LED allumees (> DARK_LIT_LUMA), ou rien au-dessus de DARK_MAX_LUMA ET moins de DARK_DIM_SHARE des LED
+    allumees. 2026-11-16 : l'ancienne regle « rien au-dessus de DARK_MAX_LUMA » seule classait « noir » un logo sombre mais lisible (3DO Striker - World Cup Special :
+    maximum 49, 28 % des LED allumees) ; un logo sombre n'est noir que s'il n'allume presque rien."""
     import numpy as np
 
     luma = np.asarray(img_rgb.convert("L"), dtype=np.float32)
-    return bool(luma.max() < DARK_MAX_LUMA or (luma > DARK_LIT_LUMA).mean() < DARK_LIT_SHARE)
+    lit = float((luma > DARK_LIT_LUMA).mean())
+    return bool(lit < DARK_LIT_SHARE or (luma.max() < DARK_MAX_LUMA and lit < DARK_DIM_SHARE))
+
+
+CARD_MAX_DIFF = 14.0   # ecart moyen (0-255 par canal) sous lequel un visuel est la carte texte du jeu ; une carte rendue de nouveau tombe a ~1-3, un vrai logo reste > 35
+
+
+def looks_like_card(img_rgb, name: str) -> bool:
+    """Le visuel est-il vraiment la CARTE TEXTE de `name` ? Le drapeau « c » de l'instantane date du scrape (Mode 1 / Mode 18) : si un vrai logo a remplace la carte depuis
+    (Mode 1 relance, logos reels envoyes au Pi...), le drapeau reste. On rend donc la carte du nom (text_card.render_card, deterministe) et on la compare au fichier."""
+    import numpy as np
+
+    try:
+        import text_card
+        ref = text_card.render_card(name)
+    except Exception:   # noqa: BLE001
+        return True      # impossible de verifier : on garde l'etat annonce par l'instantane
+    a = np.asarray(img_rgb.convert("RGB"), dtype=np.int16)
+    b = np.asarray(ref.convert("RGB"), dtype=np.int16)
+    return a.shape == b.shape and float(np.abs(a - b).mean()) < CARD_MAX_DIFF
 
 
 def analyze(src_rgba, out_rgb) -> dict:
@@ -922,13 +944,88 @@ def preview_logo(path, mode: str = "pixel", bg=(0, 0, 0)):
         return None
 
 
-def scan_dark(rows: list):
-    """Generateur (ligne, est_noir) pour les lignes « ok »/« custom » qui ont un fichier : a appeler hors thread d'interface."""
+def preview_frame(path, index: int, mode: str = "pixel", bg=(0, 0, 0)):
+    """Image 128x32 RGB de l'image `index` (0 = la 1re) d'un GIF / WebP anime, convertie comme un logo ; None si illisible ou hors limites. Pour l'apercu du choix d'UNE image."""
+    try:
+        return render(gif_frame(path, index), mode, tuple(bg))
+    except Exception:   # noqa: BLE001
+        return None
+
+
+def pack_frame_count(path) -> int:
+    """Nombre d'images d'un .raw565 / .raw565pack (taille / 8192) ; 0 si la taille est incoherente ou le fichier illisible."""
+    try:
+        size = Path(path).stat().st_size
+    except OSError:
+        return 0
+    return size // RAW_SIZE if size and not size % RAW_SIZE else 0
+
+
+def pack_frame_image(path, index: int):
+    """Image RGB 128x32 de l'image `index` d'un .raw565 / .raw565pack, ou None."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(index * RAW_SIZE)
+            data = f.read(RAW_SIZE)
+        return raw565_to_image(data) if len(data) == RAW_SIZE else None
+    except (OSError, ValueError):
+        return None
+
+
+def make_raw_frame_item(system: str, rom: str, path, index: int, name: str = "", stem: str = None):
+    """UNE image (`index`, 0 = la 1re) d'un .raw565pack deja au format de la dalle -> image FIXE (entree, rapport, image), octets repris tels quels. Le nom de la source garde
+    le numero (« x.raw565pack#12 »). ValueError si l'index est hors du paquet."""
+    import tempfile
+
+    p = Path(path)
+    n = pack_frame_count(p)
+    if not 0 <= index < n:
+        raise ValueError(f"image {index + 1} hors de 1..{n}")
+    with open(p, "rb") as f:
+        f.seek(index * RAW_SIZE)
+        data = f.read(RAW_SIZE)
+    fd, tmp = tempfile.mkstemp(suffix=".raw565")
+    os.close(fd)
+    try:
+        Path(tmp).write_bytes(data)
+        item, rep, out = make_raw_item(system, rom, tmp, name=name, stem=stem)
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    item["src"] = f"{p.name}#{index + 1}"
+    return item, rep, out
+
+
+def scan_dark(rows: list, extra_keys=()):
+    """Generateur (ligne, est_noir) pour les lignes « ok »/« anim » qui ont un fichier (+ les lignes de `extra_keys`, ex. fausses cartes redevenues « ok ») : a appeler
+    hors thread d'interface."""
     for r in rows:
-        if r["state"] in ("ok", "anim") and r["path"]:
+        if (r["state"] in ("ok", "anim") or r["key"] in extra_keys) and r["path"]:
             img = read_logo_image(r["path"])
             if img is not None:
                 yield r, is_dark(img)
+
+
+def scan_cards(rows: list):
+    """Generateur (ligne, est_vraie_carte) pour les lignes que l'instantane donne pour une carte texte (`was_card`, etat « card » ou « avail ») et qui ont un fichier.
+    Une ligne dont le fichier n'est PAS la carte du jeu porte un drapeau perime : l'appelant la remet a « ok » (voir apply_card_check). A appeler hors thread d'interface."""
+    for r in rows:
+        if r.get("was_card") and r["state"] in ("card", "avail") and r["path"]:
+            img = read_logo_image(r["path"])
+            if img is not None:
+                yield r, looks_like_card(img, r["name"])
+
+
+def apply_card_check(rows: list, not_card_keys) -> int:
+    """Remet a « ok » (etat reel : un vrai logo est la) les lignes de `not_card_keys` ; renvoie leur nombre. Thread d'interface."""
+    n = 0
+    for r in rows:
+        if r["key"] in not_card_keys and r["state"] in ("card", "avail"):
+            r["state"], r["was_card"] = "ok", False
+            n += 1
+    return n
 
 
 def capture_original(sd_root, system: str, stem: str):
