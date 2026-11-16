@@ -186,7 +186,7 @@ La pestaña **Personalización** tiene dos páginas: **Reemplazo de logo** y **G
 
 - **Auto** — sin carpeta, o carpeta sin GIF: el DMD busca en /gifs los GIFs cuyo nombre es **exactamente** el título del juego.
 - **Exclusivo** — la carpeta tiene al menos un GIF (casilla desmarcada): el DMD lee **solo** la carpeta; un juego ausente de ella no tiene GIF.
-- **Mixto** — casilla **« GIFs del juego: modo mixto »** marcada en la configuración web del DMD (página *Pantalla* > *GIFs del juego*, con su « ? »): un juego que tiene GIFs en la carpeta reproduce **solo esos**; un juego sin ninguno en la carpeta vuelve a la búsqueda automática en /gifs.
+- **Mixto** — casilla **« Modo mixto »** marcada en la configuración web del DMD (página *Pantalla* > *GIFs del juego*, con su « ? »): un juego que tiene GIFs en la carpeta reproduce **solo esos**; un juego sin ninguno en la carpeta vuelve a la búsqueda automática en /gifs.
 
 El ajuste « mixto » está en el DMD (o la Pi), no en la caja de herramientas: la página solo muestra el contenido de la carpeta. El botón **? Ayuda** de la página recuerda estos tres modos.
 

@@ -186,7 +186,7 @@ L'onglet **Personnalisation** a deux pages : **Remplacement de logo** et **Gesti
 
 - **Auto** — pas de dossier, ou dossier sans GIF : le DMD cherche dans /gifs les GIFs dont le nom est **exactement** le titre du jeu.
 - **Exclusif** — le dossier contient au moins un GIF (case décochée) : le DMD ne lit **que** le dossier ; un jeu absent du dossier n'a aucun GIF.
-- **Mixte** — case **« GIFs du jeu : mode mixte »** cochée dans la configuration web du DMD (page *Affichage* > *GIFs du jeu*, avec son « ? ») : un jeu qui a des GIFs dans le dossier ne lit **que ceux-là** ; un jeu qui n'en a aucun dans le dossier retombe sur la recherche automatique dans /gifs.
+- **Mixte** — case **« Mode mixte »** cochée dans la configuration web du DMD (page *Affichage* > *GIFs du jeu*, avec son « ? ») : un jeu qui a des GIFs dans le dossier ne lit **que ceux-là** ; un jeu qui n'en a aucun dans le dossier retombe sur la recherche automatique dans /gifs.
 
 Le réglage « mixte » est dans le DMD (ou le Pi), pas dans la boîte à outils : la page n'affiche que le contenu du dossier. Le bouton **? Aide** de la page rappelle ces trois modes.
 

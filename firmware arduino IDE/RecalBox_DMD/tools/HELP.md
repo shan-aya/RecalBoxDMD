@@ -186,7 +186,7 @@ The **Customization** tab has two pages: **Logo replacement** and **Game GIFs ma
 
 - **Auto** — no folder, or a folder with no GIF: the DMD looks in /gifs for GIFs whose name is **exactly** the game title.
 - **Exclusive** — the folder holds at least one GIF (box unticked): the DMD reads **only** the folder; a game missing from it gets no GIF.
-- **Mixed** — **"Game GIFs: mixed mode"** ticked in the DMD web configuration (*Display* page > *Game GIFs*, with its "?"): a game that has GIFs in the folder plays **only those**; a game with none in the folder falls back to the automatic search in /gifs.
+- **Mixed** — **"Mixed mode"** ticked in the DMD web configuration (*Display* page > *Game GIFs*, with its "?"): a game that has GIFs in the folder plays **only those**; a game with none in the folder falls back to the automatic search in /gifs.
 
 The "mixed" setting lives in the DMD (or the Pi), not in the toolkit: the page only shows the folder contents. The page's **? Help** button recalls these three modes.
 
