@@ -200,6 +200,10 @@ def main(mode="sd"):
             w.system_var.set(w.t("sys_all"))
             w.system_combo.event_generate("<<ComboboxSelected>>")
             check(pump(root, lambda: w.system == gui.ALL_KEY and set(vals(w)) == set(v)), f"systeme « Tous » : {sorted(vals(w))}")
+            _shown = []
+            with mock.patch.object(gui.messagebox, "showinfo", lambda *a, **k: _shown.append(a)):
+                w._show_help()
+            check(bool(_shown) and "MIXTE" in _shown[0][1] and "EXCLUSIF" in _shown[0][1] and "AUTO" in _shown[0][1], "aide : les trois modes (auto / exclusif / mixte)")
             w.view_var.set(w.t("v_none"))
             w._refill()
             check({w.tree.item(i, "text") for i in w.tree.get_children()} == {"Super Pang", "Street Fighter II", "Hidden"}, "filtre Sans GIF")

@@ -174,6 +174,22 @@ The DMD's web page (Playlist page) is where you pick **which** playlist is activ
 
 ---
 
+### Customization — Game GIFs management
+
+The **Customization** tab has two pages: **Logo replacement** and **Game GIFs management**. The second one chooses the GIFs the DMD plays during a game (and in demo sleep) for **the current game**: pick the **source** (the DMD SD card or a Raspberry Pi over Wi-Fi), a system (or **All**), then a game. The checkbox area lists the game's GIFs: those already copied into the **/gifs_jeux** folder (ticked), those on the card / Pi, then approximate candidates.
+
+- **Import a GIF…**: takes an image or GIF from your PC, converts it to 128×32 (looping LED preview) and stores it in the folder for this game.
+- **Auto add…**: copies in one go every GIF whose name **surely** matches a game title. **Exclusions…**: GIFs never to play for a game. **Delete all**: empties the folder (back to auto mode).
+- **Copy / Remove / Rename / Exclude** act on the ticked GIFs. The originals in /gifs are never modified.
+
+**Three playback modes on the DMD**, depending on what /gifs_jeux contains:
+
+- **Auto** — no folder, or a folder with no GIF: the DMD looks in /gifs for GIFs whose name is **exactly** the game title.
+- **Exclusive** — the folder holds at least one GIF (box unticked): the DMD reads **only** the folder; a game missing from it gets no GIF.
+- **Mixed** — **"Mixed mode"** ticked in the DMD web configuration (*Display* page > *Game GIFs*, with its "?"): a game that has GIFs in the folder plays **only those**; a game with none in the folder falls back to the automatic search in /gifs.
+
+The "mixed" setting lives in the DMD (or the Pi), not in the toolkit: the page only shows the folder contents. The page's **? Help** button recalls these three modes.
+
 ## 8. Settings, Logs and Help tabs
 
 - **Settings** — *Language* (Français / English / Español, applies to the whole application), *Theme* (colour skin of the window), *Recalbox version* (the scraping profile, shared with the Main tab) and the *Slow-flag threshold*. Your choices are remembered.

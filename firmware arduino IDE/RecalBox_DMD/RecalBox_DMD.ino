@@ -1,3 +1,5 @@
+// v427 - 2026-11-16 - safe-modify - writeConfigFlags() : GARDE-FOU contre un config.ini reecrit trop court (perte de tous les reglages constatee le 16/11 apres un prepare-upload : 2846 -> 20 octets, DMD2 en mode AP) ; abandon sans ecrire si le nouveau contenu est plus court de plus de 128 octets que l'ancien.
+// v426 - 2026-11-16 - safe-modify - GIFS DU JEU : MODE MIXTE (demande utilisateur : « si le jeu est dans le dossier, pas de recherche auto dessus ; si absent -> mode auto », avec une case de reglage au web config et un « ? ») : option feat_game_gifs_mixed (config.ini, defaut OFF = comportement v425 inchange : dossier non vide = EXCLUSIF, sinon auto). Coche : ggPick() lit d'abord /gifs_jeux ; si AUCUN GIF du dossier ne correspond a ce titre (hors exclusions ; un GIF deja joue dans le bloc compte comme correspondance, sinon le jeu retomberait en auto au 2e GIF), la recherche automatique stricte dans /gifs prend le relais pour CE jeu seulement. Sans effet si le dossier est vide ou absent (auto). ggScanMaster() recoit un indicateur de correspondance.
 // v425 - 2026-11-15 - safe-modify - GIFS DU JEU : DOSSIER VIDE = MODE AUTO (decision utilisateur : « si le dossier est vide on reset en mode auto »). Le mode dossier exige un /gifs_jeux/_index.dat qui existe ET n'est pas vide ; sans index, ou index vide (dernier GIF retire), le DMD retombe sur le mode auto strict de /gifs au lieu de ne plus rien jouer. Demon Pi 3.88 : meme regle (dossier sans aucun .gif = mode auto). FW_VERSION_NUM 425.
 // v424 - 2026-11-15 - safe-modify - GIFS DU JEU : DOSSIER DEDIE + MODE AUTO STRICT (decision utilisateur : « si pas de dossier sur la SD -> mode auto avec regles strictes ; si le dossier existe, on travaille que dans ce dossier »). (1) /gifs_jeux existe -> on ne lit QUE lui, via /gifs_jeux/_index.dat (un nom de fichier par ligne, ecrit par le toolkit ; sans index : aucun GIF, trace serie ; les lignes de l'index sont des chemins RELATIFS « A/Alien Storm.gif » : sous-dossier par premiere lettre du nom, A-Z ou « # », comme les logos), avec la MEME regle stricte (nom identique au titre : un nom plus long ne correspond jamais a un titre plus court, « Alien Storm » n'est pas « Alien ») ; hors de /gifs : ni playlists ni cache maitre ne le voient, aucun reglage. (2) pas de dossier -> mode AUTO STRICT sur le cache maitre : nom du GIF IDENTIQUE au titre apres retrait de 1 a 3 prefixes « XXX_ » et d'un numero de serie final de 2 ou 3 chiffres commencant par 0 (01, 02 ; pas Alien3 : une suite) (ggStrict) ; les GIFs de collection (HALLOWEEN_, XMAS_, QUIZ_, LOGO_, MOVIES_, XXX_, HAPPY_) ne sont jamais joues automatiquement. Mesure sur le pack de 11 004 GIFs x 35 344 titres : 1 318 titres / 4 527 GIFs couverts au lieu de 8 841 GIFs (dont des milliers de faux positifs : « Pinball » 2 451 GIFs, « Halloween » 718...). Les exclusions restent appliquees dans les deux modes. Meme regle : gifmatch.py strict_match(), gifmatch.h ggStrictMatch() (cas communs test_gifmatch.py / .cpp). FW_VERSION_NUM 424 ; demon Pi 3.86.
 // v423 - 2026-11-15 - safe-modify - GIFS DU JEU : EXCLUSIONS (demande utilisateur : « un moyen de gerer des exclusions de gifs / jeu facilement », fichier « cree par le toolkit ») : /playlists/game_gifs_exclude.txt, une regle par ligne « titre;GIF » (`Kong;ARCADE_DonkeyKong06.gif` ce GIF jamais pour ce titre, `Kong;*` aucun GIF pour ce titre, `*;ARCADE_1Player.gif` jamais ce GIF en partie), titre compare NORMALISE (tous les clones / regions), lu en flux a chaque recherche (ggLoadExcl : 16 empreintes FNV de 4 octets au plus, aucune table en RAM), GIF exclu ecarte AVANT le choix du rang. Meme regle : tools/gifmatch.py (parse_exclusions / best_matches_excl) et demon Pi 3.85 (gifmatch.h ggParseExclusions), cas communs. FW_VERSION_NUM 422 -> 423.
@@ -5334,6 +5336,7 @@ int    screenBrightness = 120;  // 0..255 (map depuis 0-100% dans config.ini: br
 bool featHiscoreIngame     = true;
 // v421 -- GIFS DU JEU dans la rotation du jeu (config.ini : feat_game_gifs, game_gif_count). Defaut OFF : comportement inchange.
 bool featGameGifs          = false;
+bool featGameGifsMixed     = false;   // v426 : feat_game_gifs_mixed -- mode MIXTE : un jeu present dans /gifs_jeux ne lit que le dossier, un jeu absent du dossier retombe sur la recherche auto de /gifs (defaut OFF : dossier non vide = exclusif)
 int  gameGifCount          = 1;       // 1..5 GIFs joues a chaque passage du panneau « gifs » (ignore en demo : 1)
 bool featDemoGifs          = true;    // feat_demo_gifs (COCHE par defaut ; feat_game_gifs, lui, est decoche par defaut) : GIFs du jeu pendant la veille « demo de jeux » (pas les clips video), 1 GIF par passage, reglage independant de feat_game_gifs
 bool featHiscoreBrowse     = false;
@@ -8251,6 +8254,7 @@ void writeConfigFlags(const String keys[], const String values[], int count)
     return;
   }
   if (!readOk) Serial.println("[CFGWRITE] config.ini absent : il sera cree");
+  const size_t oldLen = all.length();   // v427 : garde-fou (voir plus bas)
   for (int i = 0; i < count; i++) {
     String needle = keys[i] + "=";
     int pos = all.indexOf(needle);
@@ -8262,6 +8266,14 @@ void writeConfigFlags(const String keys[], const String values[], int count)
       if (all.length() > 0 && all[all.length()-1] != '\n') all += "\n";
       all += needle + values[i] + "\n";
     }
+  }
+  // v427 -- GARDE-FOU CONTRE LA PERTE DU config.ini (16/11/2026, constate : un prepare-upload a relu 2846 octets puis REECRIT 20 octets (« force_config_boot=1 » seul) -> plus de Wi-Fi, DMD en mode AP,
+  // tous les reglages perdus ; cause exacte du contenu reduit non identifiee (les 2 prepare-upload precedents avaient conserve 2821 puis 2846 octets), l'ecriture atomique v318 ne protege que d'une coupure
+  // de courant). Cette fonction ne fait que REMPLACER une valeur ou AJOUTER une cle : le contenu ne peut pas retrecir de plus de quelques dizaines d'octets (une valeur longue remplacee par une courte).
+  // Si le nouveau contenu est nettement plus court que l'ancien, on n'ecrit RIEN : config.ini reste intact.
+  if (oldLen > 200 && all.length() + 128 < oldLen) {
+    Serial.println("[CFGWRITE] ABANDON (contenu reduit anormalement : " + String(oldLen) + " -> " + String(all.length()) + " octets, config.ini conserve)");
+    return;
   }
   unsigned long t1 = millis();
   // v318 -- ECRITURE ATOMIQUE : le contenu complet est d'abord ecrit dans /config.tmp, puis seulement remplace config.ini (cfgCommitTmp). Une coupure d'alimentation pendant l'ecriture
@@ -11924,6 +11936,7 @@ void loadConfig()
     // v110 -- reglages hi-score/info/description/RA (voir declaration).
     else if(key=="feat_hiscore_ingame")                  featHiscoreIngame    =(value!="0");
     else if(key=="feat_game_gifs")                       featGameGifs         =(value=="1");   // v421
+    else if(key=="feat_game_gifs_mixed")                 featGameGifsMixed    =(value=="1");   // v426
     else if(key=="feat_demo_gifs")                       featDemoGifs         =(value!="0");   // v421 : veille demo de jeux (defaut : actif)
     else if(key=="game_gif_count")                       { int v=value.toInt(); gameGifCount=(v<1)?1:((v>5)?5:v); }   // v421
     else if(key=="feat_hiscore_browse")                  featHiscoreBrowse    =(value!="0");
@@ -12161,7 +12174,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 425
+#define FW_VERSION_NUM 427
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -17065,7 +17078,7 @@ static void ggLoadExcl(const char *tN, bool &exAll, uint32_t *exH, uint8_t &exN)
 // Parcourt le cache maitre des GIFs (/playlists/cache_master_gifs.dat, un chemin par ligne) et choisit un GIF dont le nom correspond au titre normalise tN :
 // rang 3 = nom identique au titre, rang 2 = le nom du GIF est contenu dans le titre, rang 1 = le titre est contenu dans le nom du GIF (le plus petit des deux : 4 caracteres minimum).
 // Seul le meilleur rang trouve est retenu ; tirage uniforme parmi eux (reservoir, une passe) ; le GIF precedent (g_ggPath) est evite s'il y a un autre choix.
-static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLast, const uint32_t *exH, uint8_t exN, bool folder)
+static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLast, const uint32_t *exH, uint8_t exN, bool folder, bool *anyMatch)
 {
   File f = SD.open(folder ? GG_FOLDER_INDEX : TOUS_MASTER_PATH, FILE_READ);
   if (!f) return 0;
@@ -17091,6 +17104,7 @@ static uint16_t ggScanMaster(const char *tN, char *out, size_t outN, bool &sawLa
     if (gl < 3) continue;
     int rank = 0;
     if (ggStrict(b, bl - 4, tN, tl)) rank = 3;   // v424 : correspondances SURES seulement, dans les deux modes (auto sur /gifs, ou dossier dedie) : nom identique au titre
+    if (rank == 3 && anyMatch) *anyMatch = true;   // v426 : le dossier A des GIFs pour ce titre (apres exclusions, AVANT les filtres « deja joue » / « dernier du bloc ») : mode mixte -> pas de repli sur /gifs
     if (rank == 0 || rank < best) continue;
     if (strlen(path) >= outN) continue;
     { uint32_t h = 2166136261u; for (const char *q = path; *q; q++) { h ^= (uint8_t)*q; h *= 16777619u; }
@@ -17126,8 +17140,14 @@ static bool ggPick(char *out, size_t outN)
   if (exAll) return false;   // « titre;* » : aucun GIF pour ce titre
   bool folderMode = false;   // v425 : dossier dedie = un /gifs_jeux/_index.dat qui existe ET n'est pas vide ; dossier vide ou sans index -> retour au mode AUTO
   { File ix = SD.open(GG_FOLDER_INDEX, FILE_READ); if (ix) { folderMode = ix.size() > 0; ix.close(); } }
-  if (folderMode) k = ggScanMaster(tN, out, outN, sawLast, exH, exN, true);   // dossier dedie : on ne lit QUE lui
-  else if (SD.exists(TOUS_MASTER_PATH)) k = ggScanMaster(tN, out, outN, sawLast, exH, exN, false);   // mode auto strict
+  if (folderMode)
+  {
+    bool anyF = false;
+    k = ggScanMaster(tN, out, outN, sawLast, exH, exN, true, &anyF);   // dossier dedie : on lit d'abord LUI
+    if (!anyF && featGameGifsMixed && SD.exists(TOUS_MASTER_PATH))   // v426 MODE MIXTE : aucun GIF de ce jeu dans le dossier -> recherche auto stricte dans /gifs pour CE jeu
+    { sawLast = false; k = ggScanMaster(tN, out, outN, sawLast, exH, exN, false, nullptr); }
+  }
+  else if (SD.exists(TOUS_MASTER_PATH)) k = ggScanMaster(tN, out, outN, sawLast, exH, exN, false, nullptr);   // mode auto strict
   if (!k && sawLast && g_ggPlayedN == 0) { strlcpy(out, g_ggPath, outN); return true; }   // debut de bloc, un seul GIF possible (celui du bloc precedent) : on le rejoue ; plus tard dans le bloc : il n'y a plus rien a jouer
   return k > 0 && out[0];
 }

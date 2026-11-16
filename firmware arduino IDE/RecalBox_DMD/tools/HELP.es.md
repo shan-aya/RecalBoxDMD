@@ -174,6 +174,22 @@ En la página web del DMD (página Playlist) se elige **cuál** playlist está a
 
 ---
 
+### Personalización — Gestión de los GIFs de los juegos
+
+La pestaña **Personalización** tiene dos páginas: **Reemplazo de logo** y **Gestión de los GIFs de los juegos**. La segunda elige los GIFs que el DMD reproduce durante una partida (y en reposo demo) para **el juego en curso**: elija la **fuente** (la tarjeta SD del DMD o una Raspberry Pi por Wi-Fi), un sistema (o **Todos**) y un juego. La zona de casillas muestra los GIFs del juego: los ya copiados en la carpeta **/gifs_jeux** (marcados), los de la tarjeta / de la Pi y los candidatos aproximados.
+
+- **Importar un GIF…**: toma una imagen o un GIF de su PC, lo convierte a 128×32 (vista LED en bucle) y lo guarda en la carpeta para este juego.
+- **Añadir auto…**: copia de una vez todos los GIFs cuyo nombre coincide **con seguridad** con el título de un juego. **Exclusiones…**: GIFs que nunca se reproducen para un juego. **Borrar todo**: vacía la carpeta (vuelta al modo auto).
+- **Copiar / Quitar / Renombrar / Excluir** actúan sobre los GIFs marcados. Los originales de /gifs nunca se modifican.
+
+**Tres modos de reproducción en el DMD**, según el contenido de /gifs_jeux:
+
+- **Auto** — sin carpeta, o carpeta sin GIF: el DMD busca en /gifs los GIFs cuyo nombre es **exactamente** el título del juego.
+- **Exclusivo** — la carpeta tiene al menos un GIF (casilla desmarcada): el DMD lee **solo** la carpeta; un juego ausente de ella no tiene GIF.
+- **Mixto** — casilla **« Modo mixto »** marcada en la configuración web del DMD (página *Pantalla* > *GIFs del juego*, con su « ? »): un juego que tiene GIFs en la carpeta reproduce **solo esos**; un juego sin ninguno en la carpeta vuelve a la búsqueda automática en /gifs.
+
+El ajuste « mixto » está en el DMD (o la Pi), no en la caja de herramientas: la página solo muestra el contenido de la carpeta. El botón **? Ayuda** de la página recuerda estos tres modos.
+
 ## 8. Las pestañas Configuración, Logs y Ayuda
 
 - **Configuración** — *Idioma* (Français / English / Español, se aplica a toda la aplicación), *Tema* (colores de la ventana), *Versión de Recalbox* (el perfil de scraping, compartido con la pestaña Main) y el *Umbral flag L (sistemas lentos)*. Tus elecciones se recuerdan.

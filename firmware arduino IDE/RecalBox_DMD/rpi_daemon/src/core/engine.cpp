@@ -1909,6 +1909,24 @@ void Engine::tick() {
 // jeu (gifmatch.h, meme regle que le firmware) sont joues a la suite, chacun UNE fois, jamais deux fois le meme dans le bloc ; puis retour au logo du jeu et « GGDONE » vers la
 // Recalbox, qui reprend sa rotation. Interrompu par : fin de partie (ingame 1 -> 0), « ARG=0 » du script, toute commande game / system / default / stop, un score (retour a sa fin).
 
+// v3.90 : index de /gifs seul (mode mixte : repli pour un jeu absent du dossier /gifs_jeux). Meme contenu que la fin de ggIndex() en mode auto.
+const std::vector<Engine::GgEntry> &Engine::ggAutoIndex() {
+  const uint64_t now = nowMs();
+  if (!ggAutoIndex_.empty() && now - ggAutoIndexMs_ < 120000ULL) return ggAutoIndex_;
+  ggAutoIndex_.clear();
+  for (const std::string &dir : fs_.list("/gifs")) {
+    if (toLower(dir) == "_boot" || !fs_.isDir("/gifs/" + dir)) continue;
+    for (const std::string &n : fs_.list("/gifs/" + dir)) {
+      std::string key;
+      std::vector<uint8_t> wb;
+      if (!ggGifInfo(n, key, wb)) continue;
+      ggAutoIndex_.push_back({"/gifs/" + dir + "/" + n, key, wb});
+    }
+  }
+  ggAutoIndexMs_ = now;
+  return ggAutoIndex_;
+}
+
 const std::vector<Engine::GgEntry> &Engine::ggIndex() {
   const uint64_t now = nowMs();
   if (!ggIndex_.empty() && now - ggIndexMs_ < 120000ULL) return ggIndex_;
@@ -1975,7 +1993,11 @@ bool Engine::ggPick(std::string &out) {
   const GgEntry *last = nullptr;
   std::vector<const GgEntry *> cands;
   int best = 0;
-  for (const GgEntry &e : idx) {
+  bool anyMatch = false;  // v3.90 : le dossier /gifs_jeux A des GIFs pour ce titre (apres exclusions, AVANT « deja joue » / « dernier du bloc »)
+  // v3.90 MODE MIXTE : passe sur l'index du dossier (ou de /gifs), puis, si le dossier est actif, qu'il n'a AUCUN GIF pour ce titre et que feat_game_gifs_mixed est coche,
+  // seconde passe sur /gifs seul pour CE jeu. Sinon comportement inchange (dossier = exclusif, sans dossier = auto).
+  auto scan = [&](const std::vector<GgEntry> &list) {
+  for (const GgEntry &e : list) {
     if (!ex.names.empty()) {  // GIF exclu pour ce titre : ecarte AVANT le choix du rang
       std::string base = e.path.substr(e.path.find_last_of('/') + 1);
       for (char &c : base) if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
@@ -1987,11 +2009,20 @@ bool Engine::ggPick(std::string &out) {
       const std::string fn = e.path.substr(sl == std::string::npos ? 0 : sl + 1);
       if (fn.size() > 4 && ggStrictMatch(fn.substr(0, fn.size() - 4), t)) r = 3;
     }
+    if (r == 3) anyMatch = true;
     if (r == 0 || r < best) continue;
     if (std::find(ggPlayed_.begin(), ggPlayed_.end(), e.path) != ggPlayed_.end()) continue;  // deja joue dans ce bloc
     if (ggPlayed_.empty() && e.path == ggPath_) { last = &e; continue; }
     if (r > best) { best = r; cands.clear(); }
     cands.push_back(&e);
+  }
+  };
+  scan(idx);
+  if (ggFolder_ && !anyMatch && cfg_.getBool("feat_game_gifs_mixed", false)) {
+    last = nullptr;
+    cands.clear();
+    best = 0;
+    scan(ggAutoIndex());
   }
   if (cands.empty()) {
     if (last && ggPlayed_.empty()) { out = last->path; return true; }  // debut de bloc, un seul GIF possible : on le rejoue

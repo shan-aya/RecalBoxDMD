@@ -3,7 +3,11 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v114
+// Version actuelle : v116
+//
+// v116 — 2026-11-16 — safe-modify — PAGE DE SECOURS DU PAQUET DE PAGES (retour utilisateur : « réessayer » génère plusieurs redémarrages sans information, l'URL reste sur /webpack-retry (texte brut REBOOT), et on revient en boucle sur la page de secours) : page de secours réécrite (FR/EN/ES, bouton = POST /webpack-retry, plus de redémarrage par simple GET), GET /webpack-status (état + cause du dernier échec + essais) interrogé toutes les 3 s pendant les redémarrages, temps écoulé, redirection automatique vers / quand les pages sont là, message d'échec explicite (paquet non publié / Wi-Fi / heure / mémoire) avec le nom du fichier à copier à la main. Cause conservée en mémoire RTC par ota_update.h v10 (webPackLastErr).
+//
+// v115 — 2026-11-16 — safe-modify — GIFS DU JEU : MODE MIXTE (page Affichage > GIFs du jeu) : case feat_game_gifs_mixed + « ? » (info-bulle FR/EN/ES), /load, /save, config.ini (firmware v426). Coche : un jeu qui a des GIFs dans /gifs_jeux ne lit que ceux-la ; sans GIF dans le dossier -> recherche automatique dans /gifs. Decoche (defaut) : dossier non vide = exclusif, sinon auto.
 //
 // v114 — 2026-11-09 — safe-modify — Page Widgets : case « Objet flottant » (widget Liquide, styles Liquide et Aleatoire ; FR/EN/ES), cle deco_liqobj dans GK / /load / /save, config.ini WIDGET_LIQ_OBJ ; l'apercu envoie « ~-1,<0|1> » (hasard + avec / sans objet, pour cet apercu seulement). Envoi /upload kind=webpack : paquet de pages /web/pack_<8 hex>.bin (nom strictement controle, 1 Ko a 256 Ko) pour les essais et pour l'installation Wi-Fi (firmware v418).
 //
@@ -961,6 +965,7 @@ extern bool   showInfo;
 // complet dans RecalBox_DMD.ino, pres de showInfo).
 extern bool   featHiscoreIngame;
 extern bool   featGameGifs;        // v421 : GIFs du jeu intercales pendant la partie
+extern bool   featGameGifsMixed;   // v426 : mode mixte (dossier /gifs_jeux + repli auto)
 extern int    gameGifCount;
 extern bool   featDemoGifs;        // v421 : GIFs du jeu pendant la veille « demo de jeux »
 extern bool   featHiscoreBrowse;
@@ -1167,6 +1172,8 @@ static int uploadBatchOkCount = 0;
 extern String g_scriptBundle;            // v70, RecalBox_DMD.ino (CMD=scriptver)
 extern unsigned long g_firstUdpSeenMs;    // v70
 extern String g_otaLast;                  // v71, ota_update.h (resultat de la derniere mise a jour OTA)
+String webPackLastErr();                  // v116, ota_update.h (cause du dernier echec de telechargement du paquet de pages)
+extern int  g_bootAnimTry;                // v116, RecalBox_DMD.ino (essais de telechargement du jour : 0..2)
 extern void otaRequestFromWeb(bool force); // v71, ota_update.h
 extern const char FW_VERSION_MARKER[];  // v67 : "RBDMD_FWVER=M.mm;" (defini dans RecalBox_DMD.ino) -> fw_version de GET /load
 static const char WEB_CONFIG_MENU_HTML[] PROGMEM = R"rawliteral(
@@ -1679,9 +1686,10 @@ body{position:relative}
 </div>
 <div class="section">
 <h2 data-i18n="sec_gg">&#x1F39E; GIFs du jeu</h2>
-<div class="desc" data-i18n="desc_gg">Les GIFs du jeu s'ajoutent &agrave; la rotation r&eacute;gl&eacute;e plus haut (logo, hi-score, infos...) : apr&egrave;s les autres &eacute;crans, le DMD joue le nombre de GIFs choisi puis revient au logo. Fonctionne aussi quand la r&eacute;p&eacute;tition en jeu est &agrave; 0 (la rotation ne contient alors que les GIFs). Recherche automatique : le DMD cherche dans /gifs les GIFs dont le nom correspond au titre du jeu ; pour corriger une mauvaise d&eacute;tection, renommez le GIF. En mode d&eacute;mo : 1 GIF &agrave; chaque passage.</div>
-<div class="row"><label data-i18n="lbl_gg">GIFs du jeu en partie</label><input id="feat_game_gifs" type="checkbox"></div>
-<div class="row"><label data-i18n="lbl_gg_cnt">GIFs par passage</label><input id="game_gif_count" type="range" min="1" max="5" step="1" value="1" oninput="document.getElementById('ggIntVal').textContent=this.value"><span id="ggIntVal" style="margin-left:8px;color:#ffd146;min-width:24px;font-size:12px">1</span></div>
+<div class="desc" data-i18n="desc_gg">Les GIFs du jeu s'ajoutent &agrave; la rotation r&eacute;gl&eacute;e plus haut (logo, hi-score, infos...) : apr&egrave;s les autres &eacute;crans, le DMD joue le nombre de GIFs choisi puis revient au logo. Pour corriger une mauvaise d&eacute;tection, utilisez le Toolkit sur PC, onglet personnalisation.</div>
+<div class="row"><label data-i18n="lbl_gg">GIFs en cours de jeu</label><span class="featinfo" onmouseenter="showFeatInfo('gg_play')" onmouseleave="closeFeatInfo()">?</span><input id="feat_game_gifs" type="checkbox"></div>
+<div class="row"><label data-i18n="lbl_gg_mixed">Mode mixte</label><span class="featinfo" onmouseenter="showFeatInfo('gg_mixed')" onmouseleave="closeFeatInfo()">?</span><input id="feat_game_gifs_mixed" type="checkbox"></div>
+<div class="row"><label data-i18n="lbl_gg_cnt">GIFs par passage</label><span class="featinfo" style="visibility:hidden">?</span><input id="game_gif_count" type="range" min="1" max="5" step="1" value="1" oninput="document.getElementById('ggIntVal').textContent=this.value"><span id="ggIntVal" style="margin-left:8px;color:#ffd146;min-width:24px;font-size:12px">1</span></div>
 </div>
 <div class="section">
 <h2 data-i18n="sec_theme">&#x1F3A8; Th&egrave;me Recalbox</h2>
@@ -1726,6 +1734,8 @@ fr:{
   lang_priority:{t:'Langue prioritaire (theme sans variante)',b:'Decoche (par defaut) : le DMD affiche ce que la Recalbox affiche : logo du theme pour votre langue, puis pour votre region, puis logo de base du theme (souvent en anglais). L image par defaut traduite ne sert que si le theme n a aucun logo pour ce systeme.\n\nCoche : si le theme n a pas de variante pour la langue de la Recalbox, le DMD prefere l image par defaut traduite (dossier systems/_defaults/fr ou es, installe par le Mode 2 du toolkit) au logo de base du theme. Le DMD peut alors differer de l ecran de la Recalbox. Une variante de langue fournie par le theme reste toujours prioritaire. S applique au prochain changement de systeme.'},
   theme_follow:{t:'Suivi du theme Recalbox',b:'Coche (par defaut) : quand la Recalbox annonce son theme, le DMD affiche les logos systeme de ce theme presents sur la carte SD (dossier systems/_defaults/_themes). Un logo absent retombe sur le logo par defaut.\n\nDecoche : le DMD ignore le theme et affiche toujours les logos par defaut. Le theme annonce par la Recalbox est conserve et s applique des que la case est recochee.'},
   clip_follow:{t:'Veille : clips video de jeux',b:'Quand la Recalbox est en veille "clips video de jeux" (lit des extraits video pre-enregistres).\n\nCoche (par defaut) : le DMD affiche le logo/marquee du jeu du clip en cours.\nDecoche : le DMD reste sur la playlist (avec widgets et horloge selon vos reglages), comme pendant les autres veilles (bouncing, etc.).'},
+  gg_mixed:{t:'Mode mixte',b:'Decoche (par defaut) : si le dossier /gifs_jeux contient au moins un GIF, le DMD ne lit QUE ce dossier (mode exclusif) : un jeu qui n\'y a aucun GIF n\'a pas de GIF. Sans dossier, ou dossier vide : recherche automatique dans /gifs (mode auto).\n\nCoche (mode mixte) : un jeu qui a des GIFs dans /gifs_jeux ne lit QUE ceux-la (aucune recherche automatique pour lui) ; un jeu qui n\'en a aucun dans ce dossier retombe sur la recherche automatique dans /gifs. Sans effet si le dossier /gifs_jeux est vide ou absent.'},
+  gg_play:{t:'GIFs en cours de jeu',b:'Coche : pendant une partie, le DMD joue des GIFs du jeu en cours dans la rotation (apres les autres ecrans : logo, hi-score, infos...), puis revient au logo. Le nombre de GIFs par passage se regle juste en dessous. Recherche automatique : le DMD cherche dans /gifs les GIFs dont le nom est exactement le titre du jeu ; voir aussi « Mode mixte » et le dossier /gifs_jeux. Fonctionne aussi quand la repetition en jeu est a 0 (la rotation ne contient alors que les GIFs). En veille demo des jeux : 1 GIF a chaque passage.\n\nDecoche (par defaut) : aucun GIF du jeu.'},
   hiscore:{t:'Hi-score',b:'Affiche le meilleur score enregistre pour le jeu en cours (uniquement les jeux reconnus par le DMD -- voir dmd_score.sh). Exemple affiche :\n\nHI-SCORE\n1 MAA 283200\n2 CAP 30000\n3 COM 29000'},
   info:{t:'Infos jeu',b:'Affiche developpeur, editeur, annee, nombre de joueurs et note du jeu (si disponibles dans la base Recalbox). Exemple affiche :\n\nDeveloppeur: Capcom\nEditeur: Capcom\nAnnee: 1990\nJoueurs: 1-2\nNote: 4/5'},
   description:{t:'Description',b:'Affiche le resume/synopsis du jeu (si disponible dans la base Recalbox). Exemple affiche :\n\n"1941 est la suite directe de 1943 sorti sur la generation precedente de borne..."'},
@@ -1741,6 +1751,8 @@ en:{
   lang_priority:{t:'Language first (theme without variant)',b:'Unchecked (default): the DMD shows what the Recalbox shows: the theme logo for your language, then for your region, then the theme base logo (often English). The translated default image is only used when the theme has no logo at all for that system.\n\nChecked: when the theme has no variant for the Recalbox language, the DMD prefers the translated default image (systems/_defaults/fr or es folder, installed by the toolkit Mode 2) over the theme base logo. The DMD may then differ from the Recalbox screen. A language variant provided by the theme always wins. Applies at the next system change.'},
   theme_follow:{t:'Following the Recalbox theme',b:'Checked (default): when the Recalbox announces its theme, the DMD shows the system logos of that theme found on the SD card (systems/_defaults/_themes folder). A missing logo falls back to the default logo.\n\nUnchecked: the DMD ignores the theme and always shows the default logos. The theme announced by the Recalbox is remembered and applied as soon as the box is ticked again.'},
   clip_follow:{t:'Sleep: game video clips',b:'When the Recalbox is in the "game video clips" sleep mode (plays pre-recorded video excerpts).\n\nChecked (default): the DMD shows the logo/marquee of the game in the current clip.\nUnchecked: the DMD stays on the playlist (with widgets and clock per your settings), like during the other sleep modes (bouncing, etc.).'},
+  gg_mixed:{t:'Mixed mode',b:'Unchecked (default): if the /gifs_jeux folder contains at least one GIF, the DMD reads ONLY that folder (exclusive mode): a game with no GIF in it gets no GIF. No folder, or an empty folder: automatic search in /gifs (auto mode).\n\nChecked (mixed mode): a game that has GIFs in /gifs_jeux plays ONLY those (no automatic search for it); a game with none in that folder falls back to the automatic search in /gifs. No effect if the /gifs_jeux folder is empty or missing.'},
+  gg_play:{t:'In-game GIFs',b:'Checked: during a game, the DMD plays GIFs of the current game in the rotation (after the other screens: logo, hi-score, info...), then returns to the logo. The number of GIFs per pass is set just below. Automatic search: the DMD looks in /gifs for GIFs whose name is exactly the game title; see also "Mixed mode" and the /gifs_jeux folder. Also works when in-game repetition is 0 (the rotation then only contains the GIFs). In the games\' demo sleep: 1 GIF per pass.\n\nUnchecked (default): no game GIFs.'},
   hiscore:{t:'Hi-score',b:'Shows the best recorded score for the current game (only games recognized by the DMD). Example shown:\n\nHI-SCORE\n1 MAA 283200\n2 CAP 30000\n3 COM 29000'},
   info:{t:'Game info',b:'Shows developer, publisher, year, player count and rating (if available in the Recalbox database). Example shown:\n\nDeveloper: Capcom\nPublisher: Capcom\nYear: 1990\nPlayers: 1-2\nRating: 4/5'},
   description:{t:'Description',b:'Shows the game synopsis (if available in the Recalbox database). Example shown:\n\n"1941 is the direct sequel to 1943 from the previous cabinet generation..."'},
@@ -1756,6 +1768,8 @@ es:{
   lang_priority:{t:'Idioma prioritario (tema sin variante)',b:'Desmarcado (por defecto): el DMD muestra lo que muestra Recalbox: logo del tema para su idioma, luego para su region, luego logo base del tema (a menudo en ingles). La imagen por defecto traducida solo se usa si el tema no tiene ningun logo para ese sistema.\n\nMarcado: si el tema no tiene variante para el idioma de Recalbox, el DMD prefiere la imagen por defecto traducida (carpeta systems/_defaults/fr o es, instalada por el Modo 2 del toolkit) al logo base del tema. El DMD puede entonces diferir de la pantalla de Recalbox. Una variante de idioma del propio tema siempre tiene prioridad. Se aplica en el proximo cambio de sistema.'},
   theme_follow:{t:'Seguir el tema de Recalbox',b:'Marcado (por defecto): cuando Recalbox anuncia su tema, el DMD muestra los logos de sistema de ese tema presentes en la tarjeta SD (carpeta systems/_defaults/_themes). Un logo ausente vuelve al logo por defecto.\n\nDesmarcado: el DMD ignora el tema y muestra siempre los logos por defecto. El tema anunciado por Recalbox se conserva y se aplica en cuanto se vuelve a marcar.'},
   clip_follow:{t:'Reposo: clips de video de juegos',b:'Cuando Recalbox esta en reposo "clips de video de juegos" (reproduce extractos de video pregrabados).\n\nMarcado (por defecto): el DMD muestra el logo/marquee del juego del clip en curso.\nDesmarcado: el DMD se queda en la playlist (con widgets y reloj segun tus ajustes), como en los demas reposos (bouncing, etc.).'},
+  gg_mixed:{t:'Modo mixto',b:'Desmarcado (por defecto): si la carpeta /gifs_jeux contiene al menos un GIF, el DMD lee SOLO esa carpeta (modo exclusivo): un juego sin GIF en ella no tiene GIF. Sin carpeta, o carpeta vacia: busqueda automatica en /gifs (modo auto).\n\nMarcado (modo mixto): un juego que tiene GIFs en /gifs_jeux reproduce SOLO esos (sin busqueda automatica); un juego sin ninguno en esa carpeta vuelve a la busqueda automatica en /gifs. Sin efecto si la carpeta /gifs_jeux esta vacia o no existe.'},
+  gg_play:{t:'GIFs durante el juego',b:'Marcado: durante una partida, el DMD reproduce GIFs del juego en curso en la rotacion (tras las demas pantallas: logo, hi-score, info...) y vuelve al logo. El numero de GIFs por pasada se ajusta justo debajo. Busqueda automatica: el DMD busca en /gifs los GIFs cuyo nombre es exactamente el titulo del juego; ver tambien "Modo mixto" y la carpeta /gifs_jeux. Funciona tambien con la repeticion en juego a 0 (la rotacion solo contiene los GIFs). En el reposo demo de los juegos: 1 GIF por pasada.\n\nDesmarcado (por defecto): ningun GIF del juego.'},
   hiscore:{t:'Hi-score',b:'Muestra la mejor puntuacion registrada para el juego actual (solo juegos reconocidos por el DMD). Ejemplo mostrado:\n\nHI-SCORE\n1 MAA 283200\n2 CAP 30000\n3 COM 29000'},
   info:{t:'Info del juego',b:'Muestra desarrollador, editor, ano, numero de jugadores y valoracion (si estan disponibles en la base de Recalbox). Ejemplo mostrado:\n\nDesarrollador: Capcom\nEditor: Capcom\nAno: 1990\nJugadores: 1-2\nValoracion: 4/5'},
   description:{t:'Descripcion',b:'Muestra la sinopsis del juego (si esta disponible en la base de Recalbox). Ejemplo mostrado:\n\n"1941 es la secuela directa de 1943 de la generacion anterior de recreativa..."'},
@@ -1823,9 +1837,9 @@ en:{title:'RecalBox DMD - Display',h1:'Display',sec_veille:'&#x1F4A4; Recalbox s
 es:{title:'RecalBox DMD - Pantalla',h1:'Pantalla',sec_veille:'&#x1F4A4; Reposo de Recalbox',desc_veille:'Qué mostrar en el DMD durante los reposos « juego » de Recalbox. Marcado: se sigue el logo del juego mostrado en reposo. Desmarcado: playlist + widgets/reloj (según tus ajustes), como en los demás reposos (bouncing...).',lbl_demo_follow:'Demos de juegos',lbl_clip_follow:'Clips de vídeo de juegos',sec_theme:'&#x1F3A8; Tema de Recalbox',desc_theme:'Logos de sistema del tema elegido en Recalbox. Marcado (por defecto): el DMD muestra los logos de ese tema presentes en la tarjeta SD. Desmarcado: siempre los logos por defecto.',lbl_theme_follow:'Seguir el tema de Recalbox',lbl_reels_mode:'Logos reales de consolas',opt_reels_off:'Desactivado',opt_reels_all:'Todos los temas',opt_reels_sel:'Solo los temas marcados',lbl_reels_auto:'Marcar automáticamente los temas nuevos',reels_hint:'Temas afectados (instalados en la SD o ya anunciados por Recalbox):',reels_none:'Ningún tema conocido por ahora: seleccione un tema en Recalbox.',lbl_lang_priority:'Idioma prioritario (tema sin variante)',sec_features:'&#x1F3C6; Hi-score / Info / RetroAchievements',desc_features:'Elija qué se muestra en el DMD, y en qué contexto. Recalbox decide cuándo enviarlo -- estas casillas solo permiten o bloquean cada tipo de contenido.',lbl_feat_hiscore:'Hi-score',lbl_feat_info:'Info del juego',lbl_feat_description:'Descripción',lbl_feat_ra:'RetroAchievements',lbl_col_ingame:'En juego',lbl_col_browse:'Navegación',lbl_repeat_cycles:'Repetición en juego',lbl_repeat_browse_cycles:'Repetición en navegación',lbl_dwell_seconds:'Retardo de inmovilidad (navegación)',lbl_repeat_never:'Nunca',lbl_repeat_every:'cada {0} ciclos',msg_confirm_reboot:'¿Reiniciar el ESP32?',msg_rebooting:'Reiniciando...',...HELP_I18N.es}
 };
 /* v421 -- GIFs du jeu : traductions (recherche automatique par titre, aucune liste) */
-Object.assign(PAGE_I18N.fr,{sec_gg:'&#x1F39E; GIFs du jeu',desc_gg:'Les GIFs du jeu s\'ajoutent &agrave; la rotation r&eacute;gl&eacute;e plus haut (logo, hi-score, infos...) : apr&egrave;s les autres &eacute;crans, le DMD joue le nombre de GIFs choisi puis revient au logo. Fonctionne aussi quand la r&eacute;p&eacute;tition en jeu est &agrave; 0 (la rotation ne contient alors que les GIFs). Recherche automatique : le DMD cherche dans /gifs les GIFs dont le nom correspond au titre du jeu ; pour corriger une mauvaise d&eacute;tection, renommez le GIF. En mode d&eacute;mo : 1 GIF &agrave; chaque passage.',lbl_gg:'GIFs du jeu en partie',lbl_gg_cnt:'GIFs par passage',lbl_col_logo:'Logo',lbl_col_gifs:'GIFs'});
-Object.assign(PAGE_I18N.en,{sec_gg:'&#x1F39E; Game GIFs',desc_gg:'Game GIFs are added to the rotation set above (logo, hi-score, info...): after the other screens, the DMD plays the chosen number of GIFs, then returns to the logo. Works even when in-game repetition is 0 (the rotation then only contains the GIFs). Automatic search: the DMD looks in /gifs for GIFs whose name matches the game title; to fix a wrong detection, rename the GIF. In demo mode: 1 GIF per pass.',lbl_gg:'Game GIFs while playing',lbl_gg_cnt:'GIFs per pass',lbl_col_logo:'Logo',lbl_col_gifs:'GIFs'});
-Object.assign(PAGE_I18N.es,{sec_gg:'&#x1F39E; GIFs del juego',desc_gg:'Los GIFs del juego se a&ntilde;aden a la rotaci&oacute;n ajustada arriba (logo, hi-score, info...): tras las dem&aacute;s pantallas, el DMD reproduce el n&uacute;mero de GIFs elegido y vuelve al logo. Funciona tambi&eacute;n con la repetici&oacute;n en juego a 0 (la rotaci&oacute;n solo contiene los GIFs). B&uacute;squeda autom&aacute;tica: el DMD busca en /gifs los GIFs cuyo nombre coincide con el t&iacute;tulo del juego; para corregir una detecci&oacute;n errónea, renombre el GIF. En modo demo: 1 GIF por pasada.',lbl_gg:'GIFs del juego en partida',lbl_gg_cnt:'GIFs por pasada',lbl_col_logo:'Logo',lbl_col_gifs:'GIFs'});
+Object.assign(PAGE_I18N.fr,{sec_gg:'&#x1F39E; GIFs du jeu',desc_gg:'Les GIFs du jeu s\'ajoutent &agrave; la rotation r&eacute;gl&eacute;e plus haut (logo, hi-score, infos...) : apr&egrave;s les autres &eacute;crans, le DMD joue le nombre de GIFs choisi puis revient au logo. Pour corriger une mauvaise d&eacute;tection, utilisez le Toolkit sur PC, onglet personnalisation.',lbl_gg:'GIFs en cours de jeu',lbl_gg_mixed:'Mode mixte',lbl_gg_cnt:'GIFs par passage',lbl_col_logo:'Logo',lbl_col_gifs:'GIFs'});
+Object.assign(PAGE_I18N.en,{sec_gg:'&#x1F39E; Game GIFs',desc_gg:'Game GIFs are added to the rotation set above (logo, hi-score, info...): after the other screens, the DMD plays the chosen number of GIFs, then returns to the logo. To fix a wrong detection, use the PC Toolkit, Customization tab.',lbl_gg:'In-game GIFs',lbl_gg_mixed:'Mixed mode',lbl_gg_cnt:'GIFs per pass',lbl_col_logo:'Logo',lbl_col_gifs:'GIFs'});
+Object.assign(PAGE_I18N.es,{sec_gg:'&#x1F39E; GIFs del juego',desc_gg:'Los GIFs del juego se a&ntilde;aden a la rotaci&oacute;n ajustada arriba (logo, hi-score, info...): tras las dem&aacute;s pantallas, el DMD reproduce el n&uacute;mero de GIFs elegido y vuelve al logo. Para corregir una detecci&oacute;n err&oacute;nea, use la Caja de herramientas del PC, pesta&ntilde;a Personalizaci&oacute;n.',lbl_gg:'GIFs durante el juego',lbl_gg_mixed:'Modo mixto',lbl_gg_cnt:'GIFs por pasada',lbl_col_logo:'Logo',lbl_col_gifs:'GIFs'});
 function demoGifsSync(){const l=document.getElementById('feat_demo_follow'),g=document.getElementById('feat_demo_gifs'),c=document.getElementById('demoGifsCol');if(!l||!g)return;g.disabled=!l.checked;if(c)c.style.opacity=l.checked?'':'.4';}   /* sans mode Logo en veille demo, la veille suit la playlist + les widgets : aucun GIF du jeu */
 let currentLang='fr';
 // Overlay "Chargement en cours..." (2026-08-05, demande utilisateur :
@@ -1889,7 +1903,7 @@ function showMsg(txt,ok){const el=document.getElementById('msg');el.textContent=
 // ce qui annulait la reprise a peine effectuee (ecran fige juste apres
 // "DMD repris", confirme en test reel).
 function showMsgLocal(txt,ok){const el=document.getElementById('msg');el.textContent=txt;el.className='msg '+(ok?'ok':'err');el.style.display='block';if(window._msgTimer)clearTimeout(window._msgTimer);window._msgTimer=setTimeout(()=>{el.style.display='none';},5000);}
-function serialize(){return new URLSearchParams({feat_demo_gifs:document.getElementById('feat_demo_gifs').checked?'1':'0',feat_game_gifs:document.getElementById('feat_game_gifs').checked?'1':'0',game_gif_count:document.getElementById('game_gif_count').value,feat_hiscore_ingame:document.getElementById('feat_hiscore_ingame').checked?'1':'0',feat_hiscore_browse:document.getElementById('feat_hiscore_browse').checked?'1':'0',feat_info_ingame:document.getElementById('feat_info_ingame').checked?'1':'0',feat_info_browse:document.getElementById('feat_info_browse').checked?'1':'0',feat_description_ingame:document.getElementById('feat_description_ingame').checked?'1':'0',feat_description_browse:document.getElementById('feat_description_browse').checked?'1':'0',feat_ra_ingame:document.getElementById('feat_ra_ingame').checked?'1':'0',feat_ra_browse:document.getElementById('feat_ra_browse').checked?'1':'0',feat_repeat_cycles:document.getElementById('feat_repeat_cycles').value,feat_repeat_browse_cycles:document.getElementById('feat_repeat_browse_cycles').value,feat_dwell_seconds:document.getElementById('feat_dwell_seconds').value,feat_demo_follow:document.getElementById('feat_demo_follow').checked?'1':'0',feat_clip_follow:document.getElementById('feat_clip_follow').checked?'1':'0',feat_theme_follow:document.getElementById('feat_theme_follow').checked?'1':'0',feat_lang_priority:document.getElementById('feat_lang_priority').checked?'1':'0',feat_reels_mode:document.getElementById('feat_reels_mode').value,reels_auto_new:document.getElementById('reels_auto_new').checked?'1':'0',...(window._reels?{reels_themes:reelsCsv()}:{})});}
+function serialize(){return new URLSearchParams({feat_demo_gifs:document.getElementById('feat_demo_gifs').checked?'1':'0',feat_game_gifs:document.getElementById('feat_game_gifs').checked?'1':'0',game_gif_count:document.getElementById('game_gif_count').value,feat_game_gifs_mixed:document.getElementById('feat_game_gifs_mixed').checked?'1':'0',feat_hiscore_ingame:document.getElementById('feat_hiscore_ingame').checked?'1':'0',feat_hiscore_browse:document.getElementById('feat_hiscore_browse').checked?'1':'0',feat_info_ingame:document.getElementById('feat_info_ingame').checked?'1':'0',feat_info_browse:document.getElementById('feat_info_browse').checked?'1':'0',feat_description_ingame:document.getElementById('feat_description_ingame').checked?'1':'0',feat_description_browse:document.getElementById('feat_description_browse').checked?'1':'0',feat_ra_ingame:document.getElementById('feat_ra_ingame').checked?'1':'0',feat_ra_browse:document.getElementById('feat_ra_browse').checked?'1':'0',feat_repeat_cycles:document.getElementById('feat_repeat_cycles').value,feat_repeat_browse_cycles:document.getElementById('feat_repeat_browse_cycles').value,feat_dwell_seconds:document.getElementById('feat_dwell_seconds').value,feat_demo_follow:document.getElementById('feat_demo_follow').checked?'1':'0',feat_clip_follow:document.getElementById('feat_clip_follow').checked?'1':'0',feat_theme_follow:document.getElementById('feat_theme_follow').checked?'1':'0',feat_lang_priority:document.getElementById('feat_lang_priority').checked?'1':'0',feat_reels_mode:document.getElementById('feat_reels_mode').value,reels_auto_new:document.getElementById('reels_auto_new').checked?'1':'0',...(window._reels?{reels_themes:reelsCsv()}:{})});}
 // v398 -- logos reels : liste des themes a cocher = themes installes sur la SD (/reels_installed) + themes deja annonces par la Recalbox (reels_seen) + deja coches. Aucune liste a maintenir.
 function reelsCsv(){const c=(window._reels&&window._reels.checked)||[];return c.length?(','+c.join(',')+','):'';}
 function reelsToggle(){document.getElementById('reelsBox').style.display=document.getElementById('feat_reels_mode').value==='2'?'block':'none';}
@@ -1955,6 +1969,7 @@ function loadConfig(){const draft=loadDraft();return fetchLoadRetry().then(d=>{
   fetchTimeout('/reels_installed',{},15000).then(r=>r.json()).then(a=>{window._reels.installed=a;reelsRender();}).catch(()=>{});
   document.getElementById('feat_hiscore_ingame').checked=g('feat_hiscore_ingame',d.feat_hiscore_ingame==='1');
   document.getElementById('feat_game_gifs').checked=(d.feat_game_gifs==='1');
+  document.getElementById('feat_game_gifs_mixed').checked=(d.feat_game_gifs_mixed==='1');
   document.getElementById('feat_demo_gifs').checked=(d.feat_demo_gifs!=='0');   // defaut : coche
   demoGifsSync(); setTimeout(demoGifsSync,60);   // grise « GIFs » si « Logo » est decoche (la veille suit alors la playlist + les widgets)   // v421 (hors brouillon : toujours la valeur du DMD)
   {const gi=parseInt(d.game_gif_count,10)||1;document.getElementById('game_gif_count').value=gi;document.getElementById('ggIntVal').textContent=gi;}
@@ -5072,7 +5087,7 @@ static void handleWebConfigLoad()
   json += ",\"recalbox_native_mode\":\"" + String(recalboxNativeMode ? '1' : '0') + "\""; // v66
   json += ",\"feat_ra_window\":\"" + String(featRaWindow ? '1' : '0') + "\""; // v72
   json += ",\"feat_hiscore_ingame\":\"" + String(featHiscoreIngame ? '1' : '0') + "\"";
-  json += ",\"feat_game_gifs\":\"" + String(featGameGifs ? '1' : '0') + "\",\"game_gif_count\":\"" + String(gameGifCount) + "\",\"feat_demo_gifs\":\"" + String(featDemoGifs ? '1' : '0') + "\"";   // v421
+  json += ",\"feat_game_gifs\":\"" + String(featGameGifs ? '1' : '0') + "\",\"feat_game_gifs_mixed\":\"" + String(featGameGifsMixed ? '1' : '0') + "\",\"game_gif_count\":\"" + String(gameGifCount) + "\",\"feat_demo_gifs\":\"" + String(featDemoGifs ? '1' : '0') + "\"";   // v421
   json += ",\"feat_hiscore_browse\":\"" + String(featHiscoreBrowse ? '1' : '0') + "\"";
   json += ",\"feat_info_ingame\":\"" + String(featInfoIngame ? '1' : '0') + "\"";
   json += ",\"feat_info_browse\":\"" + String(featInfoBrowse ? '1' : '0') + "\"";
@@ -6824,6 +6839,7 @@ static void handleWebConfigSave()
   // v110 -- reglages hi-score/info/description/RA (voir declaration).
   if (webServer->hasArg("feat_hiscore_ingame"))     featHiscoreIngame     = webServer->arg("feat_hiscore_ingame") == "1";
   if (webServer->hasArg("feat_game_gifs"))          featGameGifs          = webServer->arg("feat_game_gifs") == "1";   // v421
+  if (webServer->hasArg("feat_game_gifs_mixed"))    featGameGifsMixed     = webServer->arg("feat_game_gifs_mixed") == "1";   // v426
   if (webServer->hasArg("feat_demo_gifs"))          featDemoGifs          = webServer->arg("feat_demo_gifs") == "1";   // v421 : veille demo de jeux
   if (webServer->hasArg("game_gif_count"))          { int v = webServer->arg("game_gif_count").toInt(); gameGifCount = (v < 1) ? 1 : ((v > 5) ? 5 : v); }   // v421
   if (webServer->hasArg("feat_hiscore_browse"))     featHiscoreBrowse     = webServer->arg("feat_hiscore_browse") == "1";
@@ -6991,6 +7007,7 @@ static void handleWebConfigSave()
   f.println("feat_hiscore_ingame=" + String(featHiscoreIngame ? "1" : "0"));
   f.println("feat_game_gifs=" + String(featGameGifs ? "1" : "0"));          // v421 : sinon perdu a la prochaine sauvegarde (reecriture complete)
   f.println("feat_demo_gifs=" + String(featDemoGifs ? "1" : "0"));          // v421 : GIFs du jeu en veille demo de jeux
+  f.println("feat_game_gifs_mixed=" + String(featGameGifsMixed ? "1" : "0"));   // v426 : DOIT figurer ici sinon perdu a la prochaine sauvegarde
   f.println("game_gif_count=" + String(gameGifCount));                    // v421
   f.println("feat_hiscore_browse=" + String(featHiscoreBrowse ? "1" : "0"));
   f.println("feat_info_ingame=" + String(featInfoIngame ? "1" : "0"));
@@ -7892,19 +7909,48 @@ static bool webPackOk(bool full = false)
   }
   f.close(); return ok;
 }
+static const char WEB_FALLBACK_HTML[] PROGMEM = R"rawliteral(<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DMD</title>
+<style>body{font-family:sans-serif;background:#111;color:#eee;padding:1.2em;max-width:42em;margin:auto}h2{color:#fc0}a,button{font-size:1em}button{background:#fc0;border:0;border-radius:6px;padding:.6em 1.2em;cursor:pointer}button:disabled{opacity:.5;cursor:default}#c{background:#2a1a1a;border-left:4px solid #e55;padding:.6em .9em;margin:1em 0}#w{background:#1a2a3a;border-left:4px solid #5af;padding:.6em .9em;margin:1em 0}small{color:#9ab}</style></head><body>
+<h2 id="t"></h2><p id="i"></p><div id="c" style="display:none"></div><div id="w" style="display:none"></div><p><button id="b"></button></p><p id="m"></p><p><small id="f"></small></p>
+<script>
+var D={fr:{t:"Pages de l'interface absentes de la carte SD",i:"Le DMD t&eacute;l&eacute;charge ces pages au d&eacute;marrage (Wi-Fi et carte SD n&eacute;cessaires).",b:"R&eacute;essayer le t&eacute;l&eacute;chargement",c:"Cause du dernier &eacute;chec : ",n404:"le paquet de pages de cette version n'est pas (encore) publi&eacute; sur GitHub.",nwifi:"pas de Wi-Fi au moment du t&eacute;l&eacute;chargement.",ntime:"heure r&eacute;seau indisponible (certificats).",nmem:"m&eacute;moire insuffisante.",w:"Le DMD red&eacute;marre et t&eacute;l&eacute;charge les pages : jusqu'&agrave; 3 red&eacute;marrages, 1 &agrave; 2 minutes. Cette page se met &agrave; jour toute seule, ne la fermez pas. Temps &eacute;coul&eacute; : ",to:"Le DMD ne r&eacute;pond plus : v&eacute;rifiez son alimentation et le Wi-Fi, puis rechargez cette page.",fail:"Le t&eacute;l&eacute;chargement a &eacute;chou&eacute;.",m:"Sinon : avec la Bo&icirc;te &agrave; outils PC, ou en copiant le fichier ",m2:" dans le dossier /web de la carte SD."},
+en:{t:"Interface pages missing from the SD card",i:"The DMD downloads these pages at boot (Wi-Fi and SD card needed).",b:"Retry the download",c:"Cause of the last failure: ",n404:"the page package for this version is not (yet) published on GitHub.",nwifi:"no Wi-Fi during the download.",ntime:"network time unavailable (certificates).",nmem:"not enough memory.",w:"The DMD is restarting and downloading the pages: up to 3 restarts, 1 to 2 minutes. This page updates by itself, do not close it. Elapsed: ",to:"The DMD no longer answers: check its power and Wi-Fi, then reload this page.",fail:"The download failed.",m:"Otherwise: with the PC Toolkit, or by copying the file ",m2:" into the /web folder of the SD card."},
+es:{t:"Faltan las p&aacute;ginas de la interfaz en la tarjeta SD",i:"El DMD descarga estas p&aacute;ginas al arrancar (Wi-Fi y tarjeta SD necesarios).",b:"Reintentar la descarga",c:"Causa del &uacute;ltimo fallo: ",n404:"el paquete de p&aacute;ginas de esta versi&oacute;n a&uacute;n no est&aacute; publicado en GitHub.",nwifi:"sin Wi-Fi durante la descarga.",ntime:"hora de red no disponible (certificados).",nmem:"memoria insuficiente.",w:"El DMD se reinicia y descarga las p&aacute;ginas: hasta 3 reinicios, 1 a 2 minutos. Esta p&aacute;gina se actualiza sola, no la cierre. Tiempo: ",to:"El DMD ya no responde: compruebe la alimentaci&oacute;n y el Wi-Fi y recargue esta p&aacute;gina.",fail:"La descarga ha fallado.",m:"Si no: con la Caja de herramientas del PC, o copiando el archivo ",m2:" en la carpeta /web de la tarjeta SD."}};
+var t=D[(navigator.language||"fr").slice(0,2)]||D.fr,$=function(x){return document.getElementById(x)},st=null,waiting=false,t0=0,off=false;
+function why(l){if(!l)return"";if(/404/.test(l))return t.n404;if(/wifi/i.test(l))return t.nwifi;if(/heure/i.test(l))return t.ntime;if(/memoire/i.test(l))return t.nmem;return l.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function draw(){$("t").innerHTML=t.t;$("i").innerHTML=t.i;$("b").innerHTML=t.b;$("b").disabled=waiting;var c=$("c");if(!waiting&&st&&st.last){c.style.display="block";c.innerHTML="<b>"+t.fail+"</b><br>"+t.c+why(st.last)}else if(!waiting&&c.getAttribute("data-to")!=="1")c.style.display="none";
+var w=$("w");if(waiting){w.style.display="block";w.innerHTML=t.w+Math.round((Date.now()-t0)/1000)+" s"}else w.style.display="none";
+$("m").innerHTML=st?t.m+"<b>pack_"+st.hash+".bin</b>"+t.m2:"";$("f").innerHTML=st?"firmware "+st.fw:""}
+function poll(){var a=new AbortController(),k=setTimeout(function(){a.abort()},2500);fetch("/webpack-status",{signal:a.signal,cache:"no-store"}).then(function(r){return r.json()}).then(function(s){clearTimeout(k);st=s;
+ if(s.ok){location.replace("/");return}
+ if(waiting&&off&&s["try"]>=2){waiting=false}
+ draw()}).catch(function(){off=true;draw()})}
+function tick(){if(waiting&&Date.now()-t0>240000){waiting=false;$("c").setAttribute("data-to","1");$("c").style.display="block";$("c").innerHTML=t.to}poll()}
+$("b").onclick=function(){waiting=true;off=false;t0=Date.now();$("c").setAttribute("data-to","0");draw();fetch("/webpack-retry",{method:"POST"}).catch(function(){})};
+poll();setInterval(tick,3000);setInterval(function(){if(waiting)draw()},1000);draw();
+</script></body></html>)rawliteral";
 static void sendWebFallback()
 {
-  webServer->send(200, "text/html; charset=utf-8", F("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>DMD</title><body style='font-family:sans-serif;background:#111;color:#eee;padding:1.2em'>"
-    "<h2>Pages de l'interface absentes de la carte SD</h2><p>Le DMD les t&eacute;l&eacute;charge au d&eacute;marrage (Wi-Fi et carte SD n&eacute;cessaires). / The DMD downloads them at boot (Wi-Fi and SD card needed). / El DMD las descarga al arrancar.</p>"
-    "<p><a style='color:#fc0' href='/webpack-retry'>R&eacute;essayer maintenant / Retry now / Reintentar</a></p>"));
+  webServer->send_P(200, "text/html; charset=utf-8", WEB_FALLBACK_HTML);
+}
+// v116 -- GET /webpack-status : etat du paquet de pages, SANS dependre de lui (la page de secours l'interroge toutes les 3 s pendant les redemarrages) : {"ok":0|1,"last":"<cause>","try":0..2,"hash":"...","fw":"..."}
+static void handleWebPackStatus()
+{
+  String last = webPackLastErr(); last.replace("\\", "/"); last.replace("\"", "'");
+  String j = String("{\"ok\":") + (webPackOk() ? "1" : "0") + ",\"last\":\"" + last + "\",\"try\":" + String(g_bootAnimTry) + ",\"hash\":\"" + WEB_PACK_HASH + "\",\"fw\":\"" + String(FW_VERSION_MARKER).substring(12, 16) + "\"}";   // meme source que fw_version de /load (FW_VERSION_NUM n'est defini qu'apres l'inclusion de ce fichier)
+  webServer->sendHeader("Cache-Control", "no-store");
+  webServer->send(200, "application/json", j);
 }
 static void handleWebPackRetry()
 {
   // v421 -- BOUCLE DE REDEMARRAGE constatee : un onglet de navigateur reste sur /webpack-retry et le recharge tout seul des que le DMD revient (Chrome relance une page en erreur) ;
   // chaque requete redemarrait le DMD, indefiniment. Pages presentes et valides (taille) : rien a retelecharger, on repond sans redemarrer.
-  if (webPackOk()) { webServer->send(200, "text/plain", "OK : pages deja presentes, rien a faire"); return; }
+  // v116 -- le redemarrage n'est declenche QUE par un POST (le bouton de la page de secours) : un simple GET (lien, favori, onglet recharge) affiche la page de secours au lieu de redemarrer le DMD,
+  // et l'URL reste celle de la page (plus de texte brut « REBOOT » a /webpack-retry).
+  if (webServer->method() != HTTP_POST) { sendWebFallback(); return; }
+  if (webPackOk()) { webServer->send(200, "application/json", "{\"ok\":1,\"reboot\":0}"); return; }
   writeConfigFlag("boot_anim_try", "0");
-  webServer->send(200, "text/plain", "REBOOT");
+  webServer->send(200, "application/json", "{\"ok\":1,\"reboot\":1}");
   delay(500); rbRestart("webpack_retry");
 }
 static void sendWebPackEntry(const char *name, const char *ctype, const char *cache)
@@ -8277,7 +8323,8 @@ void setupWebConfig()
   webServer->on("/", handleWebConfigRoot);
   webServer->on("/cfg.css", handleCfgCss);
   webServer->on("/cfg.js", handleCfgJs);
-  webServer->on("/webpack-retry", handleWebPackRetry);   // v405
+  webServer->on("/webpack-retry", handleWebPackRetry);   // v405 (v116 : POST = relancer le telechargement ; GET = page de secours)
+  webServer->on("/webpack-status", HTTP_GET, handleWebPackStatus);   // v116
   webServer->on("/config/settings", handleWebConfigSettingsPage);
   webServer->on("/config/basic", handleWebConfigBasicPage);
   webServer->on("/config/playlist", handleWebConfigPlaylistPage);
