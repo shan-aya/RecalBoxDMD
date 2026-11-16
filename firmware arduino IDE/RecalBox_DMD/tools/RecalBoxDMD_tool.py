@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v95
+# Version actuelle : v96
 #
+# v96 - 2026-11-16 - safe-modify - THEME PAR DEFAUT MIS A JOUR (branche dev/toolkit-theme-notice, NON publie) : compare_sd_with_theme_package() marque le theme par defaut (DEFAULT_THEME = recalbox-next ; champ row["default"]) et lui donne le message « thème par défaut mis à jour : à retélécharger depuis GitHub » ; une copie convertie localement depuis le hub (source "hub") n'est plus ignorée (LOCAL) quand le paquet vient d'une Recalbox alpha (packaged_from "rb") : elle est perimee (MAJ).
 # v95 - 2026-11-16 - safe-modify - ENVOI WI-FI VERS UN RASPBERRY PI (branche dev/toolkit-pi-wifi, demon Pi 3.84, NON publie) : pi_defaults_supported / pi_defaults_send_file / pi_defaults_list / pi_defaults_get / pi_defaults_delete / defaults_tree_files / send_defaults_tree_to_pi / pi_theme_shadow -- ecriture et lecture de systems/_defaults du Pi par HTTP (POST /upload?kind=defaults, GET /defaults-list, /defaults-file, POST /defaults-delete). Support teste par la ROUTE elle-meme (pas par le numero de version : un demon de developpement a un numero plus eleve sans cette route). Sert les Modes 2, 12 et 13.
 #
 # v94 - 2026-11-09 - safe-modify - MODE 1 : SPRITES DES OBJETS FLOTTANTS du widget Liquide (firmware >= 4.18, branche dev/liquid-floaters) -- widget_assets_plan() lit les cles wspr_<nom>.spr_size / _sha256 du manifeste (nom [a-z0-9]+.spr, 12 o a 400 Ko) et copie widget_assets/liq/<nom>.spr vers widgets/liquid/<nom>.spr (taille + sha256 verifies, un sprite de taille differente est reecrit, un sprite identique ignore).
@@ -6537,6 +6538,9 @@ def pi_theme_shadow(ip: str, shadow_root, progress_cb=None) -> int:
     return len(dirs)
 
 
+DEFAULT_THEME = "recalbox-next"      # v96 : theme PAR DEFAUT de Recalbox (« Recalbox NEXT 2025 », de Bounitos) : son paquet GitHub est reconstruit depuis chaque Recalbox alpha
+
+
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:
     """Compare les themes presents dans <root>/systems/_defaults/_themes/ (carte SD ou dossier de travail) avec le paquet GitHub.
 
@@ -6564,12 +6568,19 @@ def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> lis
         pkg_v = entry.get("version")
         sd_v = (src or {}).get("hub_version")
         row = {"theme": name, "sd_version": sd_v, "pkg_version": pkg_v}
-        if src and src.get("source") in ("hub", "rb"):
+        row["default"] = (name == DEFAULT_THEME)
+        if name == DEFAULT_THEME and entry.get("packaged_from") == "rb" and src and src.get("source") == "hub":
+            # v96 : le paquet GitHub du theme par defaut vient maintenant d'une Recalbox alpha (plus recent que l'archive publique dont la copie LOCALE a ete convertie) :
+            # une copie convertie depuis le hub n'est plus « locale a ne pas comparer », elle est perimee.
+            row.update(state="MAJ", detail="thème par défaut mis à jour : à retélécharger depuis GitHub")
+        elif src and src.get("source") in ("hub", "rb"):
             row.update(state="LOCAL", detail="converti localement (non comparé au paquet)")
         elif not src or not src.get("package_rev"):
             row.update(state="INCONNU", detail="version inconnue (copie manuelle ou ancien format)")
         elif src.get("package_rev") != entry.get("rev"):
             row.update(state="MAJ", detail=f"v{sd_v} → v{pkg_v}" if str(sd_v) != str(pkg_v) else "paquet régénéré")
+            if name == DEFAULT_THEME:
+                row["detail"] = "thème par défaut mis à jour : à retélécharger depuis GitHub"
         else:
             row.update(state="A JOUR", detail=f"v{sd_v}")
         out.append(row)
