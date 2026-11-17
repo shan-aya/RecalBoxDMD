@@ -3638,6 +3638,30 @@ def _apply_custom_logos_after_copy(dst_drive: str, work_dir=None) -> None:
         print(f"⚠ [GUI] Logos personnalisés : réapplication impossible ({e})")
 
 
+def _refresh_gif_cache_after_copy(dst_drive: str, work_dir=None, toolkit=None) -> list:
+    """Apres la copie d'un dossier de travail contenant des GIFs (Mode 11 : pack de GIFs) vers la SD : le cache maitre des GIFs (playlists/cache_master_gifs.dat, lu par le firmware pour
+    generer ses playlists) et la playlist « ALL » (si elle existe deja) sont recalcules SUR LA SD -- qui contient deja d'anciens GIFs perso --, jamais dans le dossier de travail
+    (le cache copie ecraserait la liste des GIFs deja presents). Un cache perime ferait generer au DMD des playlists incompletes. Idempotent, ne leve jamais ; renvoie les actions faites."""
+    done = []
+    try:
+        if toolkit is None:
+            import RecalBoxDMD_tool as toolkit
+        from pathlib import Path as _P
+        gifs = _P(work_dir) / "gifs" if work_dir is not None else None
+        if not (gifs and gifs.is_dir() and any(p.is_dir() for p in gifs.iterdir())):
+            return done
+        sd = _P(dst_drive)
+        toolkit.regenerate_playlist_gifs_cache(sd)
+        done.append("cache_master_gifs.dat")
+        if (sd / "playlists" / "ALL.txt").is_file():
+            toolkit.create_all_gifs_playlist(sd, "ALL")
+            done.append("ALL.txt")
+        print("[GUI] Cache des GIFs mis à jour sur la carte SD : " + ", ".join(done))
+    except Exception as e:   # noqa: BLE001
+        print(f"⚠ [GUI] Cache des GIFs : mise à jour sur la SD impossible ({e}) — relancez le Mode 1 ou la génération de playlist pour le recalculer")
+    return done
+
+
 def _detect_system_language() -> str:
     """Detecte la langue de l'interface Windows (v62, safe-modify) et la
     mappe sur l'une des 3 langues supportees par l'outil (fr/en/es) --
@@ -15494,6 +15518,7 @@ class RetroBoxLEDGui:
                     "et qu'il reste de l'espace libre."
                 )
             _apply_custom_logos_after_copy(dst_drive, self.sd_dir)
+            _refresh_gif_cache_after_copy(dst_drive, self.sd_dir, getattr(self, "tkmod", None))
         except Exception as e:
             print(f"❌ [GUI] Erreur copie SD : {e}")
             self.root.after(0, self._on_mode6_flash_error, str(e))
