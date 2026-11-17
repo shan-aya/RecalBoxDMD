@@ -1,6 +1,14 @@
 # HANDOFF — 2026-11-17 — validation de l'onglet Personnalisation, puis bascule globale ESP32 / Raspberry Pi
 
-## Où reprendre (à lire en premier)
+## MISE A JOUR 2026-11-17 (soir) — état réel, à lire AVANT le reste de ce fichier
+
+- **Branche : `master`**, checkout `F:\RETROBOXLED`. HEAD = `18e620cf` (fusion de `dev/pi-fat-utf8` = juste son handoff). Rien n'est poussé ni publié. Les anciens « HEAD 3bda5f46 » et « modifications non commitées » ci-dessous sont PÉRIMÉS : tout est commité.
+- **Fait depuis** : validation de l'onglet Personnalisation terminée sur ESP32 (appliquer / afficher / annuler, `I:`) et sur Pi (batterie réelle : 25 vérifications, 0 échec) ; build local **16297** installé (`D:\_build_local_16297\`, GUI v162 / outil v96), non publié ; correctif « 2 systèmes seulement sur le Pi » (`pi_logos.KNOWN_SYSTEMS`) et progression du chargement ; **Partie A faite** (`_refresh_gif_cache_after_copy`, commit 5a320723, test `tools/test_gif_cache_after_copy.py`) — reste : mention dans l'aide du Mode 11 (3 langues, texte d'aide introuvable par grep simple) et essai réel d'une copie Mode 11 sur la carte ESP32 ; le « retry » de copie ne recalcule pas le cache (pas de dossier de travail).
+- **Reste = Partie B (bandeau global ESP32 / Pi, phases P1→P4)**, confiée à une AUTRE session. Partir de `master` 18e620cf ; une phase validée avant la suivante.
+- Worktrees avancés à 18e620cf : `dev/pi-fat-utf8`, `dev/toolkit-game-gifs`, `dev/toolkit-theme-notice`, `dev/toolkit-pi-wifi`, `dev/game-gifs-mixed`. `main` / `dev/theme-system-check` = lignée séparée (fusion = procédure de publication, sur ordre).
+- Recalbox de banc 192.168.0.35 : `emulationstation.debuglogs` mis à 0 (lag) ; ne JAMAIS enchaîner `S31emulationstation restart` puis `start` (2 instances). Voir DECISIONS.md.
+
+## Où reprendre (à lire en premier) — version d'origine, partiellement périmée
 
 - **Branche : `master`**, checkout `F:\RETROBOXLED` (PAS un worktree). HEAD = `3bda5f46`. Rien n'est poussé ni publié (« on publiera plus tard » : d'autres branches à fusionner avant, voir plus bas).
 - **Modifications NON commitées** (à relire puis commiter si l'utilisateur dit « commit ») : `DECISIONS.md` (entrée « Aide des modes 2 / 11 / 12 / 13 / 18 ») et `tools/RecalBoxDMD_GUI.py` (textes d'aide uniquement : blocs « Envoi direct au Raspberry Pi » des Modes 2, 11, 13 + repère « à choisir à gauche, sous la liste des modes » dans 12 et 18, en fr/en/es).
