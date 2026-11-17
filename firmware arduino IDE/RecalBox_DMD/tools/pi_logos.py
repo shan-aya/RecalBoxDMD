@@ -114,6 +114,39 @@ def logo_info(ip: str, system: str, stem: str):
         return None
 
 
+def list_logos(ip: str, system: str, timeout: float = 30.0):
+    """GET /logos-list?dir=<systeme> (demon >= 3.91) -> (le Pi possede ce systeme?, {stems .raw565}, {stems .raw565pack}) EN MINUSCULES, ou None (route absente = demon plus ancien, reseau
+    en panne, reponse illisible). Un seul aller-retour pour tout un systeme au lieu d'un /logo-info par jeu. Lecture complete de la reponse (plusieurs centaines de Ko pour mame)."""
+    try:
+        req = urllib.request.Request(f"http://{ip}/logos-list?dir=" + urllib.parse.quote(system), headers={"User-Agent": "recalbox-toolkit"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            if r.status != 200:
+                return None
+            d = json.loads(r.read(16 * 1024 * 1024).decode("utf-8", "replace"))
+        return bool(d.get("sys")), {str(s).lower() for s in d.get("static", [])}, {str(s).lower() for s in d.get("anim", [])}
+    except (OSError, ValueError):
+        return None
+
+
+def list_many(ip: str, systems, workers: int = 6) -> dict:
+    """{systeme: (existe, statiques, animations)} pour chaque systeme dont la liste a ete lue ; {} si le demon n'a pas la route (le 1er essai echoue : on n'insiste pas)."""
+    from concurrent.futures import ThreadPoolExecutor
+    systems = [s for s in systems if system_ok(s)]
+    if not systems:
+        return {}
+    first = list_logos(ip, systems[0])
+    if first is None:
+        return {}
+    out = {systems[0]: first}
+    rest = systems[1:]
+    if rest:
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+            for s, res in zip(rest, ex.map(lambda x: list_logos(ip, x), rest)):
+                if res is not None:
+                    out[s] = res
+    return out
+
+
 def get_logo(ip: str, system: str, stem: str):
     """Les 8192 octets du logo actuel, ou None s'il n'y en a pas."""
     if not (system_ok(system) and name_ok(stem)):
@@ -397,10 +430,11 @@ def fetch_snapshot(ip: str, root, timeout: float = 60.0) -> str:
         return "error"
     return "ok"
 
-def sync_system(ip: str, root, system: str, stems, progress_cb=None, workers: int = 4) -> dict:
+def sync_system(ip: str, root, system: str, stems, progress_cb=None, workers: int = 4, present=None) -> dict:
     """Copie dans le miroir `root` les logos du Pi pour les jeux `stems` d'un systeme : GET /logo-info (existence + empreinte) puis GET /logo seulement si le fichier local est absent
     ou different. Un logo que le Pi n'a plus est retire du miroir (le Pi fait foi). Un jeu dont le nom n'est pas accepte par le Pi est ignore. Reseau en panne pour un jeu : erreur, le
-    fichier local est laisse tel quel. progress_cb(fait, total) facultatif. -> {"present", "downloaded", "unchanged", "absent", "removed", "skipped", "errors"} (compteurs)."""
+    fichier local est laisse tel quel. progress_cb(fait, total) facultatif. present : ensemble (minuscules) des stems .raw565 du Pi, s'il est connu (list_logos) : les autres jeux sont
+    declares absents sans requete. -> {"present", "downloaded", "unchanged", "absent", "removed", "skipped", "errors"} (compteurs)."""
     from concurrent.futures import ThreadPoolExecutor
     cl = _cl()
     rep = dict(present=0, downloaded=0, unchanged=0, absent=0, removed=0, skipped=0, errors=0)
@@ -417,7 +451,8 @@ def sync_system(ip: str, root, system: str, stems, progress_cb=None, workers: in
         out = "error"
         try:
             local = cl.target_path(root, f"{system}/{stem}")
-            info = logo_info(ip, system, stem)
+            # present = stems .raw565 que le Pi possede (liste /logos-list, demon >= 3.91) : un jeu qui n'y figure pas est absent SANS requete (la plupart des jeux d'un gros systeme)
+            info = {"exists": False} if (present is not None and stem.lower() not in present) else logo_info(ip, system, stem)
             if info is None:
                 out = "error"
             elif not info.get("exists"):

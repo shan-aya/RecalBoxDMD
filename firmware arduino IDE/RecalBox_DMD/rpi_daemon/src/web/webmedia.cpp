@@ -613,6 +613,43 @@ void WebConfig::registerMediaRoutes() {
     return rep;
   });
 
+  // v3.91 (non publiee) : GET /logos-list?dir=<systeme> -> {"sys":true,"static":["jeu1",...],"anim":["jeu2",...]} : les jeux du systeme qui ont un logo (.raw565) ou une animation (.raw565pack) SUR LE PI,
+  // a plat ou dans un sous-dossier de lettre (« A », « # »). {"sys":false,...} si le dossier du systeme n'existe pas (le Pi ne le possede pas : /upload?kind=logo le refuserait aussi). Un seul aller-retour
+  // a la place d'un /logo-info par jeu : le toolkit (onglet Personnalisation) lisait jusqu'a 12 000 jeux un par un pour savoir lesquels avaient un logo. Lecture SEULE, 200 000 noms au plus.
+  web_.get("/logos-list", [this](const WebRequest &r) {
+    const std::string dir = trim(r.arg("dir"));
+    if (!logoSysOk(dir)) return text(400, "ERR: systeme invalide");
+    const std::string base = "/systems/" + dir;
+    if (!fs_.isDir(base)) return json("{\"sys\":false,\"static\":[],\"anim\":[]}");
+    std::string st, an;
+    size_t count = 0;
+    auto add = [&](const std::string &name) {
+      std::string *dst = nullptr;
+      size_t cut = 0;
+      if (endsWithNoCase(name, ".raw565pack")) {
+        dst = &an;
+        cut = 11;
+      } else if (endsWithNoCase(name, ".raw565")) {
+        dst = &st;
+        cut = 7;
+      } else {
+        return;
+      }
+      if (count++ >= 200000) return;
+      if (!dst->empty()) *dst += ",";
+      *dst += "\"" + jsonEsc(name.substr(0, name.size() - cut)) + "\"";
+    };
+    for (const std::string &e : fs_.list(base)) {
+      if (fs_.isDir(base + "/" + e)) {
+        if (e.size() <= 2)
+          for (const std::string &f : fs_.list(base + "/" + e)) add(f);
+      } else {
+        add(e);
+      }
+    }
+    return json("{\"sys\":true,\"static\":[" + st + "],\"anim\":[" + an + "]}");
+  });
+
   // v3.81 (non publiee) : GET /games-snapshot -> les octets de /custom/games.json, la liste des jeux du dernier scrape (Mode 1) avec le drapeau « c » des cartes texte ; 404 si absent.
   // Lecture SEULE : l'onglet Personnalisation du toolkit s'en sert pour reconnaitre les cartes texte d'un Pi en Wi-Fi (une carte est un .raw565 comme un autre, rien d'autre ne la distingue d'un logo).
   // Plafond 16 Mo (environ 200 000 jeux) ; au-dela, 404 : le toolkit retombe sur son comportement sans instantane.

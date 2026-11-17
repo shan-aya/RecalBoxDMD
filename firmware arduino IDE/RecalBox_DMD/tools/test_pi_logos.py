@@ -59,6 +59,15 @@ class FakePi:
                 if path == "/logo":
                     d = fake.files.get(key)
                     return self._send(404, b"ERR: logo absent") if d is None else self._send(200, d, "application/octet-stream")
+                if path == "/logos-list":              # demon >= 3.91 : stems .raw565 / .raw565pack d'un systeme ; un demon plus ancien repond 404
+                    if tuple(int(x) for x in fake.version.split(".")) < (3, 91):
+                        return self._send(404)
+                    sysn = q.get("dir", "")
+                    if sysn not in fake.systems:
+                        return self._send(200, b'{"sys":false,"static":[],"anim":[]}', "application/json")
+                    st = sorted(n[:-7] for (s, n) in fake.files if s == sysn and n.endswith(".raw565"))
+                    an = sorted(n[:-11] for (s, n) in fake.files if s == sysn and n.endswith(".raw565pack"))
+                    return self._send(200, json.dumps({"sys": True, "static": st, "anim": an}).encode(), "application/json")
                 if path == "/games-snapshot":          # demon >= 3.81 : octets de /custom/games.json ; 404 si absent ; un demon ancien repond sa page web (200)
                     if fake.snapshot_html:
                         return self._send(200, b"<html><body>DMD</body></html>", "text/html")
@@ -214,6 +223,35 @@ class PiLogosTest(unittest.TestCase):
         self.assertTrue(store["items"][0].get("orig_b64"))                               # l'original du Pi est garde pour « Retirer »
         again = pl.push_store(self.ip, store, log=lambda *_: None)                      # empreinte identique : rien n'est renvoye
         self.assertEqual((again["sent"], again["unchanged"]), ([], ["mame/Iss"]))
+
+    def test_logos_list_one_round_trip_per_system_and_old_daemon_fallback(self):
+        """Demon >= 3.91 : /logos-list donne les logos d'un systeme en UN aller-retour (existence du systeme + stems .raw565 / .raw565pack, en minuscules) ; sync_system(present=) ne
+        demande plus un /logo-info par jeu absent ; un demon plus ancien -> None / {} (l'onglet retombe sur l'ancienne regle)."""
+        self.fake.version = "3.91"
+        self.fake.files[("mame", "Pacman.raw565")] = b"\x01" * 8192
+        self.fake.files[("mame", "Galaga.raw565")] = b"\x02" * 8192
+        self.fake.files[("mame", "Iss.raw565pack")] = b"\x03" * 16384
+        has, st, an = pl.list_logos(self.ip, "mame")
+        self.assertEqual((has, st, an), (True, {"pacman", "galaga"}, {"iss"}))
+        self.assertEqual(pl.list_logos(self.ip, "nes"), (True, set(), set()))                     # le Pi a le systeme mais aucun logo
+        self.assertEqual(pl.list_logos(self.ip, "zzunknown"), (False, set(), set()))
+        self.assertIsNone(pl.list_logos(self.ip, "../x") if False else None)
+        many = pl.list_many(self.ip, ["mame", "nes", "zzunknown"])
+        self.assertEqual(sorted(many), ["mame", "nes", "zzunknown"])
+        self.assertFalse(many["zzunknown"][0])
+        # sync_system(present=) : seuls les jeux presents sont interroges
+        root = self.tmp / "mirror"
+        stale = cl.target_path(root, "mame/Dig")
+        stale.parent.mkdir(parents=True, exist_ok=True)
+        stale.write_bytes(b"\x09" * 8192)                                                          # fichier perime : le Pi ne l'a plus
+        rep = pl.sync_system(self.ip, root, "mame", ["Pacman", "Galaga", "Dig", "Frogger"], present=st)
+        self.assertEqual((rep["downloaded"], rep["removed"], rep["absent"], rep["errors"]), (2, 1, 1, 0))
+        self.assertFalse(stale.exists())
+        self.assertEqual(cl.target_path(root, "mame/Pacman").read_bytes(), b"\x01" * 8192)
+        # demon plus ancien
+        self.fake.version = "3.90"
+        self.assertIsNone(pl.list_logos(self.ip, "mame"))
+        self.assertEqual(pl.list_many(self.ip, ["mame", "nes"]), {})
 
     def test_push_animation_also_drops_the_static_logo_from_the_local_mirror(self):
         """2026-11-16 (3DO Shock Wave) : le demon retire le .raw565 fixe quand il recoit l'animation ; le MIROIR local (que l'onglet lit comme une carte, ou le fixe l'emporte

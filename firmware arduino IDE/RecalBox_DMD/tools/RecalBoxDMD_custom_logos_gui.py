@@ -379,6 +379,7 @@ class CustomLogosTab(_Base):
         self.pi_ip = None            # adresse du Raspberry Pi quand il est la source (liste « Carte SD / Pi ») : sd_root est alors son MIROIR local (voir pi_logos.mirror_root)
         self._pi_info = None         # Pi detecte (info de GET /load) : propose dans la liste
         self._pi_synced = set()      # systemes deja lus sur le Pi pendant cette selection
+        self._pi_lists = {}          # {systeme: (le Pi le possede?, stems .raw565, stems .raw565pack)} d'apres /logos-list (demon >= 3.91) ; {} = demon sans la route
         self._pi_note = ""
         self._cur_lbl = None
         self._build()
@@ -741,6 +742,7 @@ class CustomLogosTab(_Base):
         self.sd_root = root
         self.pi_ip = pi_ip
         self._pi_synced = set()
+        self._pi_lists = {}
         self._pi_note = ""
         self._set_cur_label()
         self.store_ok = True
@@ -796,7 +798,14 @@ class CustomLogosTab(_Base):
                 # systemes » montrait 70 936 jeux dont 18 389 « sans visuel » et 49 577 « Logo dispo » qui ne correspondaient a rien sur le Pi, et « Cartes » en aurait propose des
                 # milliers (le demon refuse un systeme inconnu). Les autres systemes restent proposes dans le menu en LECTURE SEULE (off_sd).
                 snap_systems = {s.lower() for s in self.snap["systems"]}
-                sd_systems = [s for s in cl.list_systems_sd(sd) if s.lower() in snap_systems or cl.existing_logos(sd, s)]
+                # demon >= 3.91 : /logos-list donne, par systeme, « le Pi le possede-t-il ? » et la LISTE exacte de ses logos en un seul aller-retour -> etat exact sans lire jeu par jeu
+                cands = sorted(set(roms_map) | set(cl.list_systems_sd(sd)) | set(self.snap["systems"]))
+                lists = pil.list_many(self.pi_ip, cands)
+                self._pi_lists = lists
+                if lists:
+                    sd_systems = [s for s in cands if lists.get(s, (False,))[0]]
+                else:       # demon plus ancien : regle de repli (instantane du Pi, ou logos deja lus dans le miroir)
+                    sd_systems = [s for s in cl.list_systems_sd(sd) if s.lower() in snap_systems or cl.existing_logos(sd, s)]
             missing = cl.snapshot_missing_systems(sd, sd_systems, roms_map, self.snap) if (offer and sd and roms_map) else []
             return sd_systems, roms_map, missing
 
@@ -851,7 +860,8 @@ class CustomLogosTab(_Base):
                 self.parent.after(0, lambda: self.stats_lbl.config(text=self.t("pi_reading", ip=ip, done=done, total=total)))
             except Exception:   # noqa: BLE001
                 pass
-        rep = pil.sync_system(ip, self.sd_root, system, stems, progress_cb=prog)
+        lst = self._pi_lists.get(system)
+        rep = pil.sync_system(ip, self.sd_root, system, stems, progress_cb=prog, present=(lst[1] if lst else None))
         if rep["errors"]:
             self._pi_note = self.t("pi_read_ko", ip=ip, e=rep["errors"])
         else:
@@ -887,6 +897,19 @@ class CustomLogosTab(_Base):
             except Exception:   # noqa: BLE001
                 rb = None
         rows = cl.system_rows(self.sd_root, system, games, self.store, rb)
+        lst = self._pi_lists.get(system) if self.pi_ip else None
+        if lst:
+            # Pi : la liste du demon (/logos-list) FAIT FOI sur l'existence d'un logo, sans lire le Pi jeu par jeu ni remplir le miroir : un jeu qui y figure est « OK » meme si son fichier n'est
+            # pas encore dans le miroir (apercu vide jusqu'a l'ouverture du systeme) ; un fichier du miroir que le Pi n'a plus est perime
+            present = lst[1] | lst[2]
+            for r in rows:
+                if r["state"] == "custom":
+                    continue
+                on_pi = r["stem"].lower() in present
+                if on_pi and r["state"] in ("missing", "avail"):
+                    r["state"] = "ok"
+                elif not on_pi and r["state"] in ("ok", "card", "anim"):
+                    r["state"], r["path"], r["was_card"] = ("avail" if r.get("rb_logo") else "missing"), None, False
         if system not in self.sd_systems:
             for r in rows:
                 r["off_sd"] = True
