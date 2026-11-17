@@ -655,6 +655,13 @@ class CustomLogosTab(_Base):
         """Au lancement (scan=False) : retrouve la cible memorisee sans balayer le reseau ; scan=True = bouton Detecter."""
         self._on_src_mode(initial=not scan)
 
+    def follow_target(self, pi: bool):
+        """Cible globale du toolkit (bandeau ESP32 / Pi) : la source suit la bascule ; le choix manuel dans cet onglet reste possible ensuite."""
+        want = "pi" if pi else "sd"
+        if self.src_mode.get() != want:
+            self.src_mode.set(want)
+            self._on_src_mode()
+
     def _on_src_mode(self, initial=False):
         pi = self.src_mode.get() == "pi"
         self.browse_sd_btn.configure(state="disabled" if pi else "normal")

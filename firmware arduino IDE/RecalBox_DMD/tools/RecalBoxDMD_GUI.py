@@ -7434,6 +7434,8 @@ class RetroBoxLEDGui:
                 body.pack(anchor="w", fill="x")
         self._install_mode_previews()   # v123 : infobulles d'apercu (Download from GitHub)
         self.root.after(0, self._refresh_mode_availability)   # P3 : grisage initial selon la cible
+        self.root.after(700, self._follow_target_in_tabs)      # P3 : sources des onglets Personnalisation / GIFs = cible globale au demarrage
+        self.root.after(300, self._sync_mode6_texts)          # P3 : titres du panneau de copie selon la cible (preference Pi au demarrage)
         # Espaceur qui pousse les boutons en bas
         spacer = tk.Frame(left, bg="#F3F3F3")
         spacer.pack(fill="both", expand=True)
@@ -8280,6 +8282,10 @@ class RetroBoxLEDGui:
             else:
                 _build_list()
                 _set(ui["mode15_no_sd"])
+            # P3 : cible globale Raspberry Pi -> destination par defaut = Wi-Fi (le choix reste libre avec les radios de la fenetre)
+            if show_com and dest is None and st["target"] != "wifi" and self._target_is_pi():
+                target_var.set("wifi")
+                _on_target()
 
         def _reveal() -> None:
             if st["closed"]:
@@ -8947,7 +8953,7 @@ class RetroBoxLEDGui:
 
         for inst in self._mode6_instances():
             if inst["drives_title_lbl"]:
-                inst["drives_title_lbl"].config(text=ui["mode6_drives_title"])
+                inst["drives_title_lbl"].config(text=self._copy_panel_texts(ui)[1])
             if inst["explore_btn"]:
                 inst["explore_btn"].config(text=ui["mode6_explore_output_btn"])
 
@@ -11791,6 +11797,37 @@ class RetroBoxLEDGui:
                 pass
             self._mode_tip_win = None
 
+    def _follow_target_in_tabs(self) -> None:
+        """P3 : la source des onglets Personnalisation (logos) et Gestion des GIFs prend la cible globale par defaut (carte SD <-> Raspberry Pi)."""
+        def _go(wifi: bool) -> None:
+            for tab in (getattr(self, "_custom_tab", None), getattr(self, "_game_gifs_win", None)):
+                f = getattr(tab, "follow_target", None)
+                if f:
+                    try:
+                        f(wifi)
+                    except Exception:
+                        pass
+
+        if not self._target_is_pi():
+            _go(False)   # ESP32 : source = carte SD
+            return
+
+        # Cible Pi : une carte RBPIDMD inseree dans le PC PRIME (source « Carte SD » = cette carte), sinon Wi-Fi (comme la presélection de cible).
+        def _w() -> None:
+            try:
+                card = bool(self._find_dmd_sd_root())
+            except Exception:
+                card = False
+
+            def _apply() -> None:
+                if not self._target_is_pi():
+                    return   # rebascule entre-temps : _apply_target a deja relance le suivi
+                _go(not card)
+                if card:
+                    self._log_q.put("[Cible] carte du Raspberry Pi (RBPIDMD) inseree : les onglets Personnalisation / GIFs travaillent sur la carte (pas en Wi-Fi)\n")
+            self.root.after(0, _apply)
+        threading.Thread(target=_w, daemon=True).start()
+
     def _apply_target(self, v: str, save: bool = True) -> None:
         self.target_var.set(v)
         if save:
@@ -11801,6 +11838,8 @@ class RetroBoxLEDGui:
         try:
             self._update_mode_desc()   # P2 : l'aide des modes depend de la cible
             self._refresh_mode_availability()   # P3 : modes grises selon la cible
+            self._sync_mode6_texts()            # P3 : titres du panneau de copie selon la cible
+            self._follow_target_in_tabs()       # P3 : onglets Personnalisation / GIFs de jeux
         except Exception:
             pass
 
@@ -13031,7 +13070,11 @@ class RetroBoxLEDGui:
 
     def _send_reels_to_pi_if_any(self, toolkit, sd_dir: Path) -> None:
         """v141 : Mode 20 -- si un DMD Raspberry Pi (demon >= 3.74) repond sur le reseau, lui envoie les logos reels par Wi-Fi (rien a copier sur sa carte SD).
-        Aucun Pi : simple message (la copie sur la carte SD reste la voie, et la seule pour un ESP32)."""
+        Aucun Pi : simple message (la copie sur la carte SD reste la voie, et la seule pour un ESP32).
+        P3 : n'envoie QUE si la cible globale est le Raspberry Pi (avant : envoi automatique des qu'un Pi repondait, quelle que soit la cible)."""
+        if not self._target_is_pi():
+            print("[GUI] Cible DMD ESP32 : copiez le dossier sur la carte SD du DMD (panneau « Copier sur la carte SD »). Pour un envoi Wi-Fi au Raspberry Pi, choisissez la cible Raspberry Pi.")
+            return
         try:
             pi = toolkit.find_pi_dmd(prefs.get("dmd_ip"))
         except Exception:
@@ -13691,11 +13734,26 @@ class RetroBoxLEDGui:
             if self._mode6_drives:
                 dl.selection_set(sel_idx)
 
+    _COPY_PANEL_PI = {
+        "fr": ("Copier sur la carte du Raspberry Pi", "Partition média du Pi (carte RBPIDMD)"),
+        "en": ("Copy to the Raspberry Pi card", "Pi media partition (RBPIDMD card)"),
+        "es": ("Copiar a la tarjeta de la Raspberry Pi", "Partición de medios de la Pi (tarjeta RBPIDMD)"),
+    }
+
+    def _copy_panel_texts(self, ui: dict) -> tuple:
+        """P3 : titres du panneau de copie selon la cible (carte SD du DMD ESP32 / carte du Raspberry Pi)."""
+        if self._target_is_pi():
+            return self._COPY_PANEL_PI.get(self.lang_var.get(), self._COPY_PANEL_PI["fr"])
+        return ui["mode6_panel_title"], ui["mode6_drives_title"]
+
     def _sync_mode6_texts(self) -> None:
         ui = self._get_ui_t()
+        _title, _drives = self._copy_panel_texts(ui)
         for inst in self._mode6_instances():
+            if inst["drives_title_lbl"]:
+                inst["drives_title_lbl"].config(text=_drives)
             if inst["panel_title_lbl"]:
-                inst["panel_title_lbl"].config(text=ui["mode6_panel_title"])
+                inst["panel_title_lbl"].config(text=_title)
             if inst["btn"]:
                 inst["btn"].config(text=ui["mode6_btn_start"])
             _rb = getattr(inst["frame"], "refresh_btn", None)

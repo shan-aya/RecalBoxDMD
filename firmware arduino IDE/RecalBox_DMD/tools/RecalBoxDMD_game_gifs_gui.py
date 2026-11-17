@@ -398,7 +398,7 @@ class GameGifsWindow:
         top.columnconfigure(1, weight=1)
         kinds = tk.Frame(top, bg=self.bg)
         kinds.grid(row=0, column=0, columnspan=2, sticky="w")
-        self.src_mode = tk.StringVar(value="sd")
+        self.src_mode = tk.StringVar(value="pi" if getattr(self.app, "_target_is_pi", lambda: False)() else "sd")   # defaut = cible globale du toolkit
         for val, key in (("sd", "src_kind_sd"), ("pi", "src_kind_pi")):
             tk.Radiobutton(kinds, text=self.t(key), variable=self.src_mode, value=val, bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg,
                            command=self._on_src_mode).pack(side="left", padx=(0, 14))
@@ -541,6 +541,13 @@ class GameGifsWindow:
             self._btn(w, "close", self._close).pack(anchor="e", padx=10, pady=(0, 8))
 
     # ------------------------------------------------------------------ choix des dossiers
+    def follow_target(self, pi: bool):
+        """Cible globale du toolkit (bandeau ESP32 / Pi) : la source suit la bascule ; le choix manuel dans cette page reste possible ensuite."""
+        want = "pi" if pi else "sd"
+        if self.src_mode.get() != want:
+            self.src_mode.set(want)
+            self._on_src_mode()
+
     def _on_src_mode(self):
         pi = self.src_mode.get() == "pi"
         self.sd_lbl.configure(text=self.t("pi_ip") if pi else self.t("sd"))

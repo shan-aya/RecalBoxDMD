@@ -12795,3 +12795,8 @@ ohup setsid python3 ..., lance a l'origine par marquee.sh) sans redemarrer la Re
 - Pas de detection periodique (insertion de carte apres le demarrage non detectee ; seul le choix manuel declenche le controle).
 ## Bascule de cible globale - P3a : modes grises selon la cible (2026-11-18)
 - `_refresh_mode_availability` (appele par `_apply_target` et a l'ouverture) : modes 16 / 17 (Pi seulement) grises en cible ESP32, mode 14 (MAJ firmware ESP32) grise en cible Pi ; info-bulle fr/en/es (`_TIP_ONLY`) ; mode courant grise -> retour au Mode 1. Table `_MODES_ONLY_FOR`. Valide par l'utilisateur.
+## Bascule de cible globale - P3b : panneau de copie + defauts des onglets (2026-11-18)
+- Panneau « Copier sur la carte SD » : titres selon la cible (`_copy_panel_texts`, `_COPY_PANEL_PI`) ; rafraichi par `_apply_target` / `_sync_mode6_texts`.
+- Onglets Personnalisation (logos) et Gestion des GIFs : source = cible globale (`follow_target(pi)` dans chaque classe, appele par `_follow_target_in_tabs` a la bascule et 700 ms apres le demarrage ; la page GIFs prend la cible a sa creation). Cible Pi + carte RBPIDMD inseree dans le PC : la carte PRIME (source « Carte SD » = cette carte, via `_find_dmd_sd_root` qui filtre par cible), sinon Wi-Fi. Les radios locaux restent utilisables (dossier de travail, sauvegarde, travail sur la carte du Pi hors ligne).
+- Mode 15 : cible Pi -> destination par defaut Wi-Fi (radios de la fenetre libres). Mode 20 : `_send_reels_to_pi_if_any` n'envoie plus au Pi automatiquement : seulement en cible Pi (message pour l'ESP32).
+- Onglet Playlist : pas de selecteur de cible (juste un bouton « envoyer au Pi ») -> rien a caler.
