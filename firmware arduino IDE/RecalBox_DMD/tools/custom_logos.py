@@ -1436,6 +1436,28 @@ def import_cards(sd_root, store: dict, rows: list, states=("missing",), dark_key
     return res
 
 
+def import_cards_for(sd_root, store: dict, rows: list, log=print) -> dict:
+    """Carte texte pour CHAQUE ligne donnee (selection multiple de l'interface), meme deja personnalisee : l'ancien remplacant passe en `prev` (annulable).
+    N'enregistre pas le store. Renvoie {done, errors}."""
+    res = {"done": 0, "errors": []}
+    keys = []
+    dropped_any = False
+    for r in rows:
+        try:
+            item, _rep, _img = make_card_item(r["system"], r["rom"], r["name"], stem=r["stem"])
+            dropped_any = stage_item(sd_root, store, item)[1] or dropped_any
+        except Exception as e:   # noqa: BLE001
+            res["errors"].append((r["key"], str(e)))
+            continue
+        keys.append(item["key"])
+        res["done"] += 1
+    if keys:
+        apply_store(sd_root, store, keys=keys, log=log)
+        if dropped_any:
+            _rebuild_cache(sd_root)
+    return res
+
+
 # --------------------------------------------------------------------------- animations (GIF -> .raw565pack + .meta)
 def _anim_pack(frames_rgb: list) -> bytes:
     return b"".join(rgb_to_raw565(f) for f in frames_rgb)

@@ -56,7 +56,7 @@ T = {
         "pk_pick_first": "Cliquez sur une image à gauche.", "pk_note": "Le fond sert aux zones transparentes et aux bandes des modes « Ajuster », « Étirer » et « Rogner ».",
         "batch_pick": "Dossier d'images nommées comme les jeux (pacman.png → Pac-Man)", "batch_empty": "Aucune image de ce dossier ne correspond à un jeu du système « {sys} » ({unk} sans jeu, {amb} ambiguës).", "batch_ask": "Système « {sys} » : {n} image(s) à importer (conversion pixel-perfect, fond noir).\n{amb} ambiguë(s) et {unk} sans jeu seront ignorées.\n\nImporter ?", "batch_done": "Import : {n} logo(s) écrits sur la SD, {e} erreur(s), {d} presque noir(s).", "batch_dark": "À vérifier (presque noirs) : {keys}",
         "br_title": "Parcourir les logos existants", "br_systems": "Systèmes", "br_more": "Afficher la suite", "br_none": "Aucun jeu.",
-        "send_pi": "Envoyer au Pi (Wi-Fi)", "restore_sd": "Remettre en état mes logos sur la carte (après scrape / maj / Mode 1)", "restore_pi": "Remettre en état mes logos sur le Pi (renvoi Wi-Fi)", "backup": "Sauvegarder toutes mes personnalisations (zip)…", "restore_zip": "Restaurer depuis une sauvegarde (zip)…", "backup_empty": "Aucune personnalisation à sauvegarder.", "restore_none": "Aucune personnalisation n'a été trouvée sur la carte ni sur ce PC.\n\nRestaurer depuis une sauvegarde (zip) ?", "backup_done": "{n} personnalisation(s) sauvegardée(s) dans {path}", "backup_bad": "Ce fichier n'est pas une sauvegarde utilisable :\n{err}", "backup_ask": "Restaurer {n} personnalisation(s) depuis cette sauvegarde ?\n\n{known} remplaceront celles déjà présentes ; les autres sont conservées.\n{bad} entrée(s) invalide(s) ignorée(s).", "backup_restored": "Sauvegarde restaurée : {n} personnalisation(s) ({r} remplacée(s)).", "pi_title": "Raspberry Pi", "pi_search": "Recherche du Raspberry Pi…",
+        "send_pi": "Envoyer au Pi (Wi-Fi)", "restore_sd": "Remettre en état mes logos sur la carte (après scrape / maj / Mode 1)", "restore_pi": "Remettre en état mes logos sur le Pi (renvoi Wi-Fi)", "backup": "Sauvegarder toutes mes personnalisations (zip)…", "restore_zip": "Restaurer depuis une sauvegarde (zip)…", "backup_empty": "Aucune personnalisation à sauvegarder.", "multi_title": "{n} jeux sélectionnés", "multi_hint": "Sélection multiple : « Carte texte » et « Annuler » s'appliquent au groupe.", "cancel_multi": "Annuler ({n})", "multi_cards_ask": "Appliquer une carte texte à {n} jeu(x) ?\n\n{known} déjà personnalisé(s) : leur remplaçant sera remplacé (annulable avec « Annuler »).", "multi_cards_done": "{n} carte(s) texte appliquée(s) ({e} erreur(s)).", "multi_cancel_ask": "Annuler la personnalisation de {n} jeu(x) ?\n\n• {prev} reviennent à leur version précédente\n• {orig} retrouvent leur logo d'origine\n• {dele} sont retirés (aucun original sauvegardé : le DMD retombe sur son logo par défaut).", "multi_cancel_done": "{n} personnalisation(s) annulée(s) ({e} erreur(s)).", "multi_pi_done": "Pi {ip} : {n} retrait(s) envoyé(s).", "restore_none": "Aucune personnalisation n'a été trouvée sur la carte ni sur ce PC.\n\nRestaurer depuis une sauvegarde (zip) ?", "backup_done": "{n} personnalisation(s) sauvegardée(s) dans {path}", "backup_bad": "Ce fichier n'est pas une sauvegarde utilisable :\n{err}", "backup_ask": "Restaurer {n} personnalisation(s) depuis cette sauvegarde ?\n\n{known} remplaceront celles déjà présentes ; les autres sont conservées.\n{bad} entrée(s) invalide(s) ignorée(s).", "backup_restored": "Sauvegarde restaurée : {n} personnalisation(s) ({r} remplacée(s)).", "pi_title": "Raspberry Pi", "pi_search": "Recherche du Raspberry Pi…",
         "pi_no_dmd": "Aucun DMD trouvé sur le réseau. Vérifiez que le Raspberry Pi est allumé et sur le même réseau que ce PC.",
         "pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, retirez sa carte SD et utilisez « Appliquer tout à la SD ».",
         "pi_too_old": "Le démon du Raspberry Pi ({ip}) est en version {v} : l'envoi des logos exige la 3.75 ou plus. Mettez-le à jour (Mode 17, ou bouton « Mettre à jour » de la page Réglages).",
@@ -106,7 +106,7 @@ T = {
         "pk_pick_first": "Click an image on the left.", "pk_note": "The background fills transparent areas and the bars of the “Fit”, “Stretch” and “Crop” modes.",
         "batch_pick": "Folder of images named like the games (pacman.png → Pac-Man)", "batch_empty": "No image in this folder matches a game of system « {sys} » ({unk} without game, {amb} ambiguous).", "batch_ask": "System « {sys} »: {n} image(s) to import (pixel-perfect conversion, black background).\n{amb} ambiguous and {unk} without a game will be skipped.\n\nImport?", "batch_done": "Import: {n} logo(s) written to the SD, {e} error(s), {d} almost black.", "batch_dark": "To check (almost black): {keys}",
         "br_title": "Browse existing logos", "br_systems": "Systems", "br_more": "Show more", "br_none": "No games.",
-        "send_pi": "Send to the Pi (Wi-Fi)", "restore_sd": "Restore my logos on the card (after scrape / update / Mode 1)", "restore_pi": "Restore my logos on the Pi (Wi-Fi resend)", "backup": "Back up all my customizations (zip)…", "restore_zip": "Restore from a backup (zip)…", "backup_empty": "No customization to back up.", "restore_none": "No customization was found on the card or on this PC.\n\nRestore from a backup (zip)?", "backup_done": "{n} customization(s) backed up to {path}", "backup_bad": "This file is not a usable backup:\n{err}", "backup_ask": "Restore {n} customization(s) from this backup?\n\n{known} will replace the ones already present; the others are kept.\n{bad} invalid entr(y/ies) ignored.", "backup_restored": "Backup restored: {n} customization(s) ({r} replaced).", "pi_title": "Raspberry Pi", "pi_search": "Looking for the Raspberry Pi…",
+        "send_pi": "Send to the Pi (Wi-Fi)", "restore_sd": "Restore my logos on the card (after scrape / update / Mode 1)", "restore_pi": "Restore my logos on the Pi (Wi-Fi resend)", "backup": "Back up all my customizations (zip)…", "restore_zip": "Restore from a backup (zip)…", "backup_empty": "No customization to back up.", "multi_title": "{n} games selected", "multi_hint": "Multiple selection: “Text card” and “Cancel” apply to the group.", "cancel_multi": "Cancel ({n})", "multi_cards_ask": "Apply a text card to {n} game(s)?\n\n{known} already customized: their replacement will be replaced (can be undone with “Cancel”).", "multi_cards_done": "{n} text card(s) applied ({e} error(s)).", "multi_cancel_ask": "Cancel the customization of {n} game(s)?\n\n• {prev} go back to their previous version\n• {orig} get their original logo back\n• {dele} are removed (no saved original: the DMD falls back to its default logo).", "multi_cancel_done": "{n} customization(s) cancelled ({e} error(s)).", "multi_pi_done": "Pi {ip}: {n} removal(s) sent.", "restore_none": "No customization was found on the card or on this PC.\n\nRestore from a backup (zip)?", "backup_done": "{n} customization(s) backed up to {path}", "backup_bad": "This file is not a usable backup:\n{err}", "backup_ask": "Restore {n} customization(s) from this backup?\n\n{known} will replace the ones already present; the others are kept.\n{bad} invalid entr(y/ies) ignored.", "backup_restored": "Backup restored: {n} customization(s) ({r} replaced).", "pi_title": "Raspberry Pi", "pi_search": "Looking for the Raspberry Pi…",
         "pi_no_dmd": "No DMD found on the network. Check that the Raspberry Pi is on and on the same network as this PC.",
         "pi_not_pi": "The DMD found ({ip}) is not a Raspberry Pi: sending over Wi-Fi only applies to the Pi.\n\nFor an ESP32 DMD, take its SD card out and use « Apply all to the SD ».",
         "pi_too_old": "The Raspberry Pi daemon ({ip}) is version {v}: sending logos requires 3.75 or later. Update it (Mode 17, or the “Update” button on the Settings page).",
@@ -156,7 +156,7 @@ T = {
         "pk_pick_first": "Haga clic en una imagen a la izquierda.", "pk_note": "El fondo rellena las zonas transparentes y las bandas de los modos «Ajustar», «Estirar» y «Recortar».",
         "batch_pick": "Carpeta de imágenes con el nombre de los juegos (pacman.png → Pac-Man)", "batch_empty": "Ninguna imagen de esta carpeta corresponde a un juego del sistema « {sys} » ({unk} sin juego, {amb} ambiguas).", "batch_ask": "Sistema « {sys} »: {n} imagen(es) por importar (conversión pixel-perfect, fondo negro).\n{amb} ambigua(s) y {unk} sin juego se ignorarán.\n\n¿Importar?", "batch_done": "Importación: {n} logo(s) escritos en la SD, {e} error(es), {d} casi negro(s).", "batch_dark": "A revisar (casi negros): {keys}",
         "br_title": "Explorar los logos existentes", "br_systems": "Sistemas", "br_more": "Mostrar más", "br_none": "Ningún juego.",
-        "send_pi": "Enviar a la Pi (Wi-Fi)", "restore_sd": "Restaurar mis logos en la tarjeta (tras scrape / actualización / Modo 1)", "restore_pi": "Restaurar mis logos en la Pi (reenvío Wi-Fi)", "backup": "Guardar todas mis personalizaciones (zip)…", "restore_zip": "Restaurar desde una copia de seguridad (zip)…", "backup_empty": "No hay personalizaciones que guardar.", "restore_none": "No se encontró ninguna personalización en la tarjeta ni en este PC.\n\n¿Restaurar desde una copia de seguridad (zip)?", "backup_done": "{n} personalización(es) guardada(s) en {path}", "backup_bad": "Este archivo no es una copia de seguridad utilizable:\n{err}", "backup_ask": "¿Restaurar {n} personalización(es) desde esta copia?\n\n{known} reemplazarán las ya presentes; las demás se conservan.\n{bad} entrada(s) no válida(s) ignorada(s).", "backup_restored": "Copia restaurada: {n} personalización(es) ({r} reemplazada(s)).", "pi_title": "Raspberry Pi", "pi_search": "Buscando la Raspberry Pi…",
+        "send_pi": "Enviar a la Pi (Wi-Fi)", "restore_sd": "Restaurar mis logos en la tarjeta (tras scrape / actualización / Modo 1)", "restore_pi": "Restaurar mis logos en la Pi (reenvío Wi-Fi)", "backup": "Guardar todas mis personalizaciones (zip)…", "restore_zip": "Restaurar desde una copia de seguridad (zip)…", "backup_empty": "No hay personalizaciones que guardar.", "multi_title": "{n} juegos seleccionados", "multi_hint": "Selección múltiple: «Tarjeta de texto» y «Cancelar» se aplican al grupo.", "cancel_multi": "Cancelar ({n})", "multi_cards_ask": "¿Aplicar una tarjeta de texto a {n} juego(s)?\n\n{known} ya personalizado(s): su reemplazo será reemplazado (se puede deshacer con «Cancelar»).", "multi_cards_done": "{n} tarjeta(s) de texto aplicada(s) ({e} error(es)).", "multi_cancel_ask": "¿Cancelar la personalización de {n} juego(s)?\n\n• {prev} vuelven a su versión anterior\n• {orig} recuperan su logo original\n• {dele} se eliminan (sin original guardado: el DMD vuelve a su logo por defecto).", "multi_cancel_done": "{n} personalización(es) cancelada(s) ({e} error(es)).", "multi_pi_done": "Pi {ip}: {n} eliminación(es) enviada(s).", "restore_none": "No se encontró ninguna personalización en la tarjeta ni en este PC.\n\n¿Restaurar desde una copia de seguridad (zip)?", "backup_done": "{n} personalización(es) guardada(s) en {path}", "backup_bad": "Este archivo no es una copia de seguridad utilizable:\n{err}", "backup_ask": "¿Restaurar {n} personalización(es) desde esta copia?\n\n{known} reemplazarán las ya presentes; las demás se conservan.\n{bad} entrada(s) no válida(s) ignorada(s).", "backup_restored": "Copia restaurada: {n} personalización(es) ({r} reemplazada(s)).", "pi_title": "Raspberry Pi", "pi_search": "Buscando la Raspberry Pi…",
         "pi_no_dmd": "No se encontró ningún DMD en la red. Compruebe que la Raspberry Pi está encendida y en la misma red que este PC.",
         "pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, saque su tarjeta SD y use « Aplicar todo a la SD ».",
         "pi_too_old": "El demonio de la Raspberry Pi ({ip}) es la versión {v}: el envío de logos exige la 3.75 o superior. Actualícelo (Modo 17, o el botón «Actualizar» de la página Ajustes).",
@@ -482,7 +482,7 @@ class CustomLogosTab(_Base):
         left._no_bg_slice = True
         treebox = tk.Frame(left, bg=self.bg)
         treebox.pack(side="top", fill="both", expand=True)
-        self.tree = ttk.Treeview(treebox, columns=("name", "state"), show="headings", height=7, selectmode="browse")
+        self.tree = ttk.Treeview(treebox, columns=("name", "state"), show="headings", height=7, selectmode="extended")
         self.tree.heading("name", text=self.t("col_name"))
         self.tree.heading("state", text=self.t("col_state"))
         self.tree.column("name", width=420, anchor="w")
@@ -861,7 +861,7 @@ class CustomLogosTab(_Base):
             self.systems = sorted(self.sd_systems | set(roms_map), key=str.lower)
             self._rows_cache = {}        # liste des systemes / dossier ROMs / listes du Pi rechargees : les lignes memorisees peuvent etre perimees
             self.system_combo["values"] = [self.t("all_sys")] + self.systems
-            pick = keep if (keep == ALL or keep in self.systems) else (self.systems[0] if self.systems else "")
+            pick = keep if (keep == ALL or keep in self.systems) else (ALL if self.systems else "")      # ouverture de l'onglet : « Tous les systemes » par defaut
             self.system_var.set(self.t("all_sys") if pick == ALL else pick)
             if err is not None:
                 self.status_lbl.config(text=self.t("err", err=err))
@@ -1306,11 +1306,22 @@ class CustomLogosTab(_Base):
 
     # ------------------------------------------------------------------ selection / apercus
     def _selected(self):
+        """Le jeu selectionne quand UN SEUL l'est (None si aucun ou plusieurs : voir _selected_rows)."""
         sel = self.tree.selection()
-        return self.by_iid.get(sel[0]) if sel else None
+        return self.by_iid.get(sel[0]) if len(sel) == 1 else None
+
+    def _selected_rows(self):
+        return [self.by_iid[i] for i in self.tree.selection() if i in self.by_iid]
 
     def _on_select(self):
         self.pending = None
+        rows = self._selected_rows()
+        self._multi = rows if len(rows) > 1 else []
+        if self._multi:           # selection multiple : pas d'apercu, les actions de groupe (carte texte, annuler) s'appliquent a tous
+            self._show_row(None)
+            self._set_title(self.t("multi_title", n=len(rows)))
+            self.status_lbl.config(text=self.t("multi_hint"))
+            return
         r = self._selected()
         if r and _is_avail(r) and self.sd_root and self.store_ok and not r.get("off_sd"):
             try:      # la Recalbox a un logo pour ce jeu : le remplacant est deja pret, il ne reste qu'a valider
@@ -1545,6 +1556,15 @@ class CustomLogosTab(_Base):
             self._ensure_logo(r)          # Pi : logo pas encore dans le miroir -> recupere au survol
             self._redraw(row=r, hover=True)
     def _update_buttons(self):
+        multi = [r for r in getattr(self, "_multi", []) if not r.get("off_sd")]
+        if getattr(self, "_multi", []):
+            ok = bool(multi and self.sd_root and self.store_ok)
+            self.pick_btn.config(state="disabled")
+            self.validate_btn.config(state="disabled")
+            self.card_btn.config(state="normal" if ok else "disabled")
+            n_c = sum(1 for r in multi if cl.find_item(self.store, r["key"])) if ok else 0
+            self.cancel_btn.config(text=self.t("cancel_multi", n=n_c), state="normal" if n_c else "disabled")
+            return
         r = getattr(self, "row", None)
         has = r is not None and self.sd_root is not None and self.store_ok and not r.get("off_sd")
         self.pick_btn.config(state="normal" if has else "disabled")
@@ -1638,7 +1658,99 @@ class CustomLogosTab(_Base):
         self._redraw()
         self._update_buttons()
 
+    def _on_card_multi(self):
+        rows = [r for r in self._multi if not r.get("off_sd") and (not self.pi_ip or pil.name_ok(r["stem"]))]
+        if not rows:
+            return
+        known = sum(1 for r in rows if cl.find_item(self.store, r["key"]))
+        if not messagebox.askyesno(self.t("sd"), self.t("multi_cards_ask", n=len(rows), known=known), parent=self.parent):
+            return
+        self.status_lbl.config(text=self.t("loading"))
+        self.parent.update_idletasks()
+        try:
+            res = cl.import_cards_for(self.sd_root, self.store, rows, log=self._log)
+            self._save_stores()
+        except Exception as e:   # noqa: BLE001
+            return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        msg = self.t("multi_cards_done", n=res["done"], e=len(res["errors"]))
+        self.status_lbl.config(text=msg)
+        self._log(msg)
+        for k, err in res["errors"]:
+            self._log(f"  {k} : {err}")
+        self._pi_after_write([r["key"] for r in rows])
+        self._load_system(self.system, note=False)
+
+    def _on_cancel_multi(self):
+        """« Annuler » sur un GROUPE de jeux : meme logique que pour un seul (version precedente, sinon original, sinon retrait), une seule confirmation."""
+        plan = []
+        for r in self._multi:
+            it = None if r.get("off_sd") else cl.find_item(self.store, r["key"])
+            if it is not None:
+                plan.append((r, it, "prev" if cl.has_previous(it) else ("orig" if (it.get("orig_b64") or it.get("orig_pack_z")) else "del")))
+        if not plan:
+            return
+        cnt = {k: sum(1 for _r, _i, kind in plan if kind == k) for k in ("prev", "orig", "del")}
+        if not messagebox.askyesno(self.t("sd"), self.t("multi_cancel_ask", n=len(plan), prev=cnt["prev"], orig=cnt["orig"], dele=cnt["del"]), parent=self.parent):
+            return
+        self.status_lbl.config(text=self.t("loading"))
+        self.parent.update_idletasks()
+        done_prev, removed, errors = [], [], 0
+        for r, it, kind in plan:
+            snapshot = dict(it)               # l'entree avant retrait : le Pi en a besoin (original, animation)
+            try:
+                if kind == "prev":
+                    cl.undo_previous(self.sd_root, self.store, r["key"], log=self._log)
+                    done_prev.append(r["key"])
+                else:
+                    cl.restore_original(self.sd_root, self.store, r["key"])
+                    removed.append(snapshot)
+            except Exception as e:   # noqa: BLE001
+                errors += 1
+                self._log(f"  {r['key']} : {e}")
+        try:
+            self._save_stores()
+        except Exception as e:   # noqa: BLE001
+            return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        msg = self.t("multi_cancel_done", n=len(done_prev) + len(removed), e=errors)
+        self.status_lbl.config(text=msg)
+        self._log(msg)
+        if self.pi_ip:
+            if done_prev:
+                self._pi_after_write(done_prev)
+            if removed:
+                self._pi_restore_many(removed)
+        self._load_system(self.system, note=False)
+
+    def _pi_restore_many(self, items):
+        """Retire PLUSIEURS personnalisations sur le Pi en une seule recherche du Pi, puis un seul rafraichissement."""
+        def work():
+            ip, info, why = self._find_pi()
+            if why != "ok":
+                return ip, info, why, 0
+            n, games = 0, []
+            for it in items:
+                out = pil.restore_on_pi(ip, it, log=self._log)
+                if out in ("restored", "deleted"):
+                    n += 1
+                    games.append(cl.split_key(it["key"]))
+            pil.refresh(ip, games)
+            return ip, info, why, n
+
+        def done(res, err):
+            if err is not None:
+                self.status_lbl.config(text=self.t("err", err=err))
+                return
+            ip, info, why, n = res
+            if why != "ok":
+                return messagebox.showwarning(self.t("pi_title"), self._pi_problem(ip, info, why), parent=self.parent)
+            msg = self.t("multi_pi_done", ip=ip, n=n)
+            self.status_lbl.config(text=msg)
+            self._log(msg)
+        self.bg_run(self.parent, work, done)
+
     def _on_card(self):
+        if getattr(self, "_multi", []):
+            return self._on_card_multi()
         if not (self.sd_root and self.store_ok):
             return self._no_target()
         r = getattr(self, "row", None)
@@ -1735,6 +1847,8 @@ class CustomLogosTab(_Base):
 
     def _on_cancel(self):
         """« Annuler », selon la situation : le choix en attente, sinon le dernier changement valide (un niveau), sinon retour a l'original (voir _cancel_mode)."""
+        if getattr(self, "_multi", []):
+            return self._on_cancel_multi()
         mode = self._cancel_mode()
         r = getattr(self, "row", None)
         if mode is None or r is None:
