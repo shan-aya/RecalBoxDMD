@@ -268,7 +268,7 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None, mir
     .raw565 fixe a ete retire du miroir `mirror` parce que le Pi n'a plus que l'animation).
     Une entree dont l'empreinte est deja celle du Pi n'est pas renvoyee. Un seul /logos-refresh en fin de lot, meme si tout a ete ignore."""
     cl = _cl()
-    rep = {"sent": [], "unchanged": [], "skipped_anim": [], "errors": [], "refresh": None, "mirror_changed": []}
+    rep = {"sent": [], "unchanged": [], "skipped_anim": [], "skipped_name": [], "errors": [], "refresh": None, "mirror_changed": []}
     wanted = {k.lower() for k in keys} if keys is not None else None
     todo = [it for it in store.get("items", []) if wanted is None or it.get("key", "").lower() in wanted]
     anim_ok = anim_supported(probe(ip)) if todo else False      # un seul GET /load : ce demon recoit-il les animations ?
@@ -289,8 +289,10 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None, mir
                 log(f"   ? {key} : animation, non envoyee (ce demon ne recoit que les images fixes : mise a jour >= 3.82 requise)")
                 continue
         if not (system_ok(system) and name_ok(stem)):
-            rep["errors"].append((key, "name"))
-            log(f"   ✖ {key} : nom refuse par le Pi (ASCII sans espace uniquement)")
+            # NOM que le Pi ne sait pas enregistrer (ASCII imprimable sans espace ni \ / : * ? " < > |) : ce n'est pas une panne d'envoi. Ex. vpinball : « Checkpoint<U+00A0>(Data East 1991).vpx »,
+            # l'espace INSECABLE du nom de ROM devient « ? » dans le nom du fichier sur la carte du Pi (iocharset=ascii) : le demon refuse « ? » a l'envoi. Compte a part, pas dans les erreurs.
+            rep["skipped_name"].append(key)
+            log(f"   ? {key} : nom non enregistrable par le Pi (caractere non ASCII, espace ou interdit) : a ecrire par la carte SD")
             continue
         try:
             if anim:
@@ -380,13 +382,82 @@ def find_supported_pi(known_ip=None, scan: bool = True):
     return info if info and info.get("is_pi") and supported(info)[0] else None
 
 
-def mirror_root(ip: str):
-    """Dossier miroir d'un Pi sur ce PC : il a la forme d'une carte SD (systems/<systeme>/<Lettre|#>/<jeu>.raw565, custom/logos.json) pour que l'onglet lise le Pi avec le meme code
-    que pour une carte. Dans %APPDATA% (jamais Temp). Les logos y sont copies a la demande, systeme par systeme (sync_system)."""
+def _app_dir():
+    """Dossier de l'application : a cote de l'EXE (version portable) ou du module en developpement -- meme convention que les preferences (RecalBoxDMD_prefs.py)."""
+    import sys
+    from pathlib import Path
+    return Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+
+
+def _dir_writable(folder) -> bool:
+    import tempfile
+    try:
+        with tempfile.TemporaryFile(dir=str(folder)):
+            pass
+        return True
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _safe_ip(ip: str) -> str:
+    return "".join(c if (c.isalnum() or c in ".-") else "_" for c in str(ip))
+
+
+def local_mirror_root(ip: str):
+    """Repli quand le dossier de l'application n'est pas modifiable (version INSTALLEE dans Program Files) : %LOCALAPPDATA%\\RecalBoxDMD\\pi_mirror\\<ip>. LOCAL et non Roaming : c'est un cache de
+    centaines de Mo, recreable, qui ne doit pas suivre un profil itinerant."""
+    from pathlib import Path
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(Path.home())
+    return Path(base) / "RecalBoxDMD" / "pi_mirror" / _safe_ip(ip)
+
+
+def legacy_mirror_root(ip: str):
+    """Ancien emplacement du miroir (avant le 2026-11-17) : %APPDATA% (Roaming)\\RecalBoxDMD\\pi_mirror\\<ip>."""
     from pathlib import Path
     base = os.environ.get("APPDATA") or str(Path.home())
-    safe = "".join(c if (c.isalnum() or c in ".-") else "_" for c in str(ip))
-    return Path(base) / "RecalBoxDMD" / "pi_mirror" / safe
+    return Path(base) / "RecalBoxDMD" / "pi_mirror" / _safe_ip(ip)
+
+
+def mirror_root(ip: str):
+    """Dossier miroir d'un Pi sur ce PC : il a la forme d'une carte SD (systems/<systeme>/<Lettre|#>/<jeu>.raw565, custom/logos.json) pour que l'onglet lise le Pi avec le meme code
+    que pour une carte. DANS LE DOSSIER DE L'APPLICATION (`pi_mirror/<ip>/`, comme les preferences) pour que le remplissage de fond reprenne a chaque lancement en ne telechargeant que ce qui
+    manque (jamais Temp, que Windows vide) ; repli %LOCALAPPDATA%\\RecalBoxDMD\\pi_mirror si ce dossier n'est pas modifiable (version installee dans Program Files). RBDMD_MIRROR_DIR (variable
+    d'environnement) impose un autre dossier de base : tests et bancs d'essai."""
+    from pathlib import Path
+    forced = os.environ.get("RBDMD_MIRROR_DIR")
+    if forced:
+        return Path(forced) / _safe_ip(ip)
+    app = _app_dir() / "pi_mirror" / _safe_ip(ip)
+    local = local_mirror_root(ip)
+    if app.exists():
+        return app
+    if local.exists():
+        return local          # deja utilise par la version installee
+    return app if _dir_writable(_app_dir()) else local         # portable / developpement : a cote de l'application ; installee (Program Files) : %LOCALAPPDATA%
+
+
+def migrate_mirror(ip: str, log=print) -> str:
+    """Deplace l'ancien miroir (%APPDATA%) vers le dossier de l'application, une seule fois. -> 'moved' | 'none' (rien a deplacer / deja fait) | 'error'. Ne perd jamais de fichiers :
+    copie complete, verification du nombre de fichiers, PUIS suppression de l'ancien dossier."""
+    import shutil
+    forced = os.environ.get("RBDMD_MIRROR_DIR")
+    new, old = mirror_root(ip), legacy_mirror_root(ip)
+    if forced or new == old or not old.exists() or (new.exists() and any(new.iterdir())):
+        return "none"
+    try:
+        n_old = sum(1 for p in old.rglob("*") if p.is_file())
+        new.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(old, new, dirs_exist_ok=True)          # le dossier cible peut exister VIDE (cree par l'onglet avant la migration)
+        n_new = sum(1 for p in new.rglob("*") if p.is_file())
+        if n_new < n_old:
+            log(f"[Miroir] migration incomplete ({n_new}/{n_old} fichiers) : ancien dossier conserve")
+            return "error"
+        shutil.rmtree(old, ignore_errors=True)
+        log(f"[Miroir] {n_new} fichier(s) deplaces vers {new}")
+        return "moved"
+    except OSError as e:
+        log(f"[Miroir] migration impossible : {e}")
+        return "error"
 
 
 def _atomic_write(path, data: bytes) -> None:

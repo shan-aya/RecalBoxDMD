@@ -12,6 +12,7 @@ Construite par RetroBoxLEDGui._build_custom_tab() ; la langue suit gui.lang_var,
 import os
 import re
 import threading
+import time
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
@@ -62,7 +63,7 @@ T = {
         "pi_nothing": "Aucune personnalisation à envoyer au Pi.",
         "pi_confirm": "Envoyer {n} logo(s) au Raspberry Pi {ip} (démon {v}) ?\n\nLes logos déjà identiques sur le Pi ne sont pas renvoyés. Pour chaque jeu, le Pi garde son logo d'origine : « Retirer la perso » le rendra.{anim}",
         "pi_anim_note": "\n\n{a} animation(s) ne seront pas envoyées : ce démon ne reçoit que les images fixes (mettez le Pi à jour — démon 3.82 ou plus — ou utilisez la carte SD).",
-        "pi_done": "Pi {ip} : {s} envoyé(s), {u} déjà à jour, {a} animation(s) ignorée(s), {e} erreur(s).",
+        "pi_bg": "Lecture du Pi en arrière-plan : {done} / {total}", "loading_row": "⏳ Chargement de la liste…", "loading_row_pct": "⏳ Chargement… {done} / {total} systèmes ({pct} %) — les premiers s'affichent déjà", "loading_pct": "Chargement… {done}/{total} systèmes ({pct} %) · {games} jeux", "pi_done": "Pi {ip} : {s} envoyé(s), {u} déjà à jour, {a} animation(s) ignorée(s), {e} erreur(s).", "pi_names": "{n} jeu(x) non envoyé(s) : leur nom contient un caractère que le Pi ne sait pas enregistrer (espace insécable, accent…) — à écrire par la carte SD du Pi.", "cards_pi_skip": "\n\n{n} autre(s) jeu(x) seront ignorés : leur nom ne peut pas être enregistré sur le Pi (caractère non ASCII, ex. espace insécable).",
         "pi_cache_ko": " ⚠ Le Pi n'a pas pu compléter son index (games_cache.bin) : un logo ajouté à un jeu sans logo peut rester invisible tant que le Mode 6 n'a pas été relancé sur sa carte.",
         "pi_errors": "Erreurs d'envoi : {list}",
         "cur_pi": "Existant (sur le Raspberry Pi)", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Lecture du Pi {ip} : {done}/{total}…", "pi_pushing": "Envoi au Pi {ip}…",
@@ -112,7 +113,7 @@ T = {
         "pi_nothing": "No customization to send to the Pi.",
         "pi_confirm": "Send {n} logo(s) to the Raspberry Pi {ip} (daemon {v})?\n\nLogos already identical on the Pi are not sent again. For each game the Pi keeps its original logo: “Remove custom” will restore it.{anim}",
         "pi_anim_note": "\n\n{a} animation(s) will not be sent: this daemon only receives still images (update the Pi — daemon 3.82 or later — or use the SD card).",
-        "pi_done": "Pi {ip}: {s} sent, {u} already up to date, {a} animation(s) skipped, {e} error(s).",
+        "pi_bg": "Reading the Pi in the background: {done} / {total}", "loading_row": "⏳ Loading the list…", "loading_row_pct": "⏳ Loading… {done} / {total} systems ({pct} %) — the first ones are already shown", "loading_pct": "Loading… {done}/{total} systems ({pct} %) · {games} games", "pi_done": "Pi {ip}: {s} sent, {u} already up to date, {a} animation(s) skipped, {e} error(s).", "pi_names": "{n} game(s) not sent: their name contains a character the Pi cannot store (non-breaking space, accent…) — write them through the Pi's SD card.", "cards_pi_skip": "\n\n{n} other game(s) will be skipped: their name cannot be stored on the Pi (non-ASCII character, e.g. non-breaking space).",
         "pi_cache_ko": " ⚠ The Pi could not complete its index (games_cache.bin): a logo added to a game that had none may stay invisible until Mode 6 is run again on its card.",
         "pi_errors": "Send errors: {list}",
         "cur_pi": "Existing (on the Raspberry Pi)", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Reading the Pi {ip}: {done}/{total}…", "pi_pushing": "Sending to the Pi {ip}…",
@@ -162,7 +163,7 @@ T = {
         "pi_nothing": "No hay personalizaciones que enviar a la Pi.",
         "pi_confirm": "¿Enviar {n} logo(s) a la Raspberry Pi {ip} (demonio {v})?\n\nLos logos ya idénticos en la Pi no se reenvían. Para cada juego la Pi conserva su logo original: « Quitar perso » lo restablecerá.{anim}",
         "pi_anim_note": "\n\n{a} animación(es) no se enviarán: este demonio solo recibe imágenes fijas (actualice la Pi — demonio 3.82 o superior — o use la tarjeta SD).",
-        "pi_done": "Pi {ip}: {s} enviado(s), {u} ya al día, {a} animación(es) omitida(s), {e} error(es).",
+        "pi_bg": "Leyendo la Pi en segundo plano: {done} / {total}", "loading_row": "⏳ Cargando la lista…", "loading_row_pct": "⏳ Cargando… {done} / {total} sistemas ({pct} %) — los primeros ya se muestran", "loading_pct": "Cargando… {done}/{total} sistemas ({pct} %) · {games} juegos", "pi_done": "Pi {ip}: {s} enviado(s), {u} ya al día, {a} animación(es) omitida(s), {e} error(es).", "pi_names": "{n} juego(s) no enviado(s): su nombre contiene un carácter que la Pi no puede guardar (espacio de no separación, acento…) — escríbalos con la tarjeta SD de la Pi.", "cards_pi_skip": "\n\n{n} juego(s) más se omitirán: su nombre no se puede guardar en la Pi (carácter no ASCII, p. ej. espacio de no separación).",
         "pi_cache_ko": " ⚠ La Pi no pudo completar su índice (games_cache.bin): un logo añadido a un juego sin logo puede seguir invisible hasta que se vuelva a ejecutar el Modo 6 en su tarjeta.",
         "pi_errors": "Errores de envío: {list}",
         "cur_pi": "Existente (en la Raspberry Pi)", "pi_entry": "Raspberry Pi  {ip}  (Wi-Fi, {v})", "pi_reading": "Leyendo la Pi {ip}: {done}/{total}…", "pi_pushing": "Enviando a la Pi {ip}…",
@@ -380,10 +381,29 @@ class CustomLogosTab(_Base):
         self._pi_info = None         # Pi detecte (info de GET /load) : propose dans la liste
         self._pi_synced = set()      # systemes deja lus sur le Pi pendant cette selection
         self._pi_lists = {}          # {systeme: (le Pi le possede?, stems .raw565, stems .raw565pack)} d'apres /logos-list (demon >= 3.91) ; {} = demon sans la route
+        self._rows_cache = {}        # {systeme: (lignes, source, infos)} : systemes deja visites, affiches tout de suite puis recalcules en fond (voir _load_system)
         self._pi_note = ""
         self._cur_lbl = None
+        self._clean_old_temp()
         self._build()
         self.refresh_drives(scan=False)      # au lancement : seulement le Pi deja connu (pas de balayage du reseau) ; « Actualiser » balaie
+
+    @staticmethod
+    def _clean_old_temp():
+        """Les GIF du Pi telecharges pour l'apercu vont dans %TEMP%\\gifs_pi_* ; un toolkit ferme brutalement les laissait (30 dossiers constates le 2026-11-17). Au lancement : on supprime ceux
+        de plus de 12 h (ceux d'une session en cours sont plus recents)."""
+        import shutil
+        import tempfile
+        try:
+            limit = time.time() - 12 * 3600
+            for d in Path(tempfile.gettempdir()).glob("gifs_pi_*"):
+                try:
+                    if d.is_dir() and d.stat().st_mtime < limit:
+                        shutil.rmtree(d, ignore_errors=True)
+                except OSError:
+                    continue
+        except Exception:   # noqa: BLE001
+            pass
 
     # ------------------------------------------------------------------ construction
     def _label(self, parent, key, **kw):
@@ -435,7 +455,7 @@ class CustomLogosTab(_Base):
         self.system_var = tk.StringVar()
         self.system_combo = ttk.Combobox(bar, textvariable=self.system_var, state="readonly", width=18)
         self.system_combo.pack(side="left", padx=(4, 14))
-        self.system_combo.bind("<<ComboboxSelected>>", lambda e: self._load_system(self._sys_arg()))
+        self.system_combo.bind("<<ComboboxSelected>>", lambda e: self._load_system(self._sys_arg(), use_cache=True))
         self.view = _ViewFilter(bar, self.t, self._refill, self.bg, self.fg)        # « Afficher : » -- UN menu clair au lieu de six cases a cocher
         self.view.label.pack(side="left")
         self.view.cb.pack(side="left", padx=(4, 14))
@@ -473,6 +493,7 @@ class CustomLogosTab(_Base):
         sb.pack(side="right", fill="y")
         for cat, col in STATE_COLORS.items():
             self.tree.tag_configure(cat, foreground=col)
+        self.tree.tag_configure("hint", foreground="#7A7A7A")          # ligne d'attente « Chargement... » (voir _loading_hint)
         self.tree.tag_configure("hover", background="#CFE3FF")   # barre de survol : meme bleu que l'onglet GIFs de jeux
         self._hover_marked = None
         self.tree.bind("<<TreeviewSelect>>", lambda e: self._on_select())
@@ -648,7 +669,10 @@ class CustomLogosTab(_Base):
             typed = self.drive_var.get().strip() or _pref_get("custom_pi_ip")
 
             def work_pi():
-                return pil.find_supported_pi(typed or None, scan=scan)
+                found = pil.find_supported_pi(typed or None, scan=scan)
+                if found:
+                    pil.migrate_mirror(found["ip"], log=self._log)      # une seule fois : ancien miroir (%APPDATA%) -> dossier de l'application
+                return found
 
             def done_pi(res, err):
                 self._log(f"Cible Raspberry Pi {typed or '?'} (balayage {'oui' if scan else 'non'}) : " + (f"trouve {res['ip']} (demon {res.get('version') or '?'})" if (err is None and res) else
@@ -707,7 +731,7 @@ class CustomLogosTab(_Base):
             messagebox.showinfo(self.t("sd"), self.t("bad_folder", path=d), parent=self.parent)
 
     def _select_pi(self, info):
-        """Le Raspberry Pi comme « carte SD » : son miroir local (forme d'une carte, dans %APPDATA%) sert de racine ; les logos y sont copies depuis le Pi systeme par systeme."""
+        """Le Raspberry Pi comme « carte SD » : son miroir local (forme d'une carte, dans le dossier de l'application : pi_mirror/<ip>/) sert de racine ; les logos y sont copies depuis le Pi."""
         ip = info["ip"]
         _pref_set("custom_pi_ip", ip)
         root = pil.mirror_root(ip)
@@ -743,6 +767,7 @@ class CustomLogosTab(_Base):
         self.pi_ip = pi_ip
         self._pi_synced = set()
         self._pi_lists = {}
+        self._rows_cache = {}        # autre cible = autres lignes
         self._pi_note = ""
         self._set_cur_label()
         self.store_ok = True
@@ -815,6 +840,7 @@ class CustomLogosTab(_Base):
             sd_systems, roms_map, missing = res if err is None else ([], {}, [])
             self.sd_systems, self.roms_map = set(sd_systems), roms_map
             self.systems = sorted(self.sd_systems | set(roms_map), key=str.lower)
+            self._rows_cache = {}        # liste des systemes / dossier ROMs / listes du Pi rechargees : les lignes memorisees peuvent etre perimees
             self.system_combo["values"] = [self.t("all_sys")] + self.systems
             pick = keep if (keep == ALL or keep in self.systems) else (self.systems[0] if self.systems else "")
             self.system_var.set(self.t("all_sys") if pick == ALL else pick)
@@ -825,6 +851,99 @@ class CustomLogosTab(_Base):
             if missing and self._offer_snapshot(missing, pick):
                 return          # la creation recharge la liste elle-meme
             self._load_system(pick, note=err is None and not (roms and not roms_map))
+            self._bg_fill_start()        # Pi : peuple le miroir en arriere-plan
+        self.bg_run(self.parent, work, done)
+
+    # ---- Pi : miroir peuple en arriere-plan + logo recupere au survol / a la selection
+    def _bg_fill_start(self):
+        """Pi (demon >= 3.91, listes /logos-list connues) : telecharge en arriere-plan, 2 a la fois, les logos que le Pi possede et que le miroir n'a pas encore ; le systeme affiche passe en premier.
+        Redemarre (jeton) a chaque changement de cible / de liste ; le toolkit reste utilisable pendant ce temps (aperçus : voir _ensure_logo)."""
+        self._bg_token = getattr(self, "_bg_token", 0) + 1
+        token = self._bg_token
+        if not (self.pi_ip and self._pi_lists and self.sd_root):
+            return
+        ip, root, lists = self.pi_ip, self.sd_root, dict(self._pi_lists)
+        first = self.system if self.system in lists else None
+        self._bg_first = first
+        status = {"total": 0, "done": 0}
+
+        def prog():
+            try:
+                self.parent.after(0, lambda: self.source_lbl.config(text=self.t("pi_bg", done=status["done"], total=status["total"])) if self._bg_token == token else None)
+            except Exception:   # noqa: BLE001
+                pass
+
+        def work():
+            from concurrent.futures import ThreadPoolExecutor
+            order = ([first] if first else []) + [s for s in sorted(lists) if s != first]
+            todo = []
+            for s in order:
+                has, st, _an = lists[s]
+                if not has or self._bg_token != token:
+                    continue
+                local = cl.existing_logos(root, s)
+                todo += [(s, stem) for stem in sorted(st) if stem not in local and pil.name_ok(stem)]
+            status["total"] = len(todo)
+            lock = threading.Lock()
+
+            def one(it):
+                if self._bg_token != token:
+                    return
+                s, stem = it
+                raw = pil.get_logo(ip, s, stem)
+                if raw and len(raw) == cl.RAW_SIZE:
+                    pil._atomic_write(cl.target_path(root, f"{s}/{stem}"), raw)
+                with lock:
+                    status["done"] += 1
+                    n = status["done"]
+                if n % 40 == 0:
+                    prog()
+            with ThreadPoolExecutor(max_workers=2) as ex:
+                list(ex.map(one, todo))
+            return status["total"]
+
+        def done(res, err):
+            if self._bg_token != token:
+                return
+            self.source_lbl.config(text="")
+            if err is None and res:
+                self._log(f"Miroir du Pi peuple en arriere-plan : {res} logo(s) lu(s)")
+                self._load_system(self.system, note=False)        # les apercus des jeux lus apparaissent
+        self.bg_run(self.parent, work, done)
+
+    def _ensure_logo(self, r):
+        """Ligne « OK » dont le logo est sur le Pi (liste /logos-list) mais pas encore dans le miroir : on le recupere TOUT DE SUITE (apercu au survol / a la selection), sans attendre le
+        remplissage de fond."""
+        if not (r and self.pi_ip and not r.get("path") and r.get("state") == "ok"):
+            return
+        lst = self._pi_lists.get(r["system"])
+        stem = r["stem"]
+        if not (lst and stem.lower() in lst[1] and pil.name_ok(stem)):
+            return
+        fetching = self.__dict__.setdefault("_fetching", set())
+        if r["key"] in fetching:
+            return
+        fetching.add(r["key"])
+        ip, root = self.pi_ip, self.sd_root
+
+        def work():
+            raw = pil.get_logo(ip, r["system"], stem)
+            if not raw or len(raw) != cl.RAW_SIZE:
+                return None
+            p = cl.target_path(root, r["key"])
+            pil._atomic_write(p, raw)
+            return p
+
+        def done(p, err):
+            fetching.discard(r["key"])
+            if err is not None or p is None or self.pi_ip != ip:
+                return
+            r["path"] = p
+            sel = getattr(self, "row", None)
+            if sel is not None and sel["key"] == r["key"]:
+                self._redraw()
+            elif self._hover_iid and self.by_iid.get(self._hover_iid) is r:
+                self._apply_hover()
         self.bg_run(self.parent, work, done)
 
     def _offer_snapshot(self, missing, pick):
@@ -888,7 +1007,10 @@ class CustomLogosTab(_Base):
             games, source = gl_games, "gl"
         else:
             games, source = (cl.games_from_sd(self.sd_root, system) if self.sd_root else []), "sd"
-        if self.pi_ip and sync and system != ALL and system not in self._pi_synced and system in self.sd_systems:      # jamais de lecture d'un systeme que le Pi n'a pas (des milliers de requetes pour rien)
+        if (self.pi_ip and sync and system != ALL and system not in self._pi_synced and system in self.sd_systems      # jamais de lecture d'un systeme que le Pi n'a pas (des milliers de requetes pour rien)
+                and not self._pi_lists.get(system)):
+            # SANS la liste du demon (< 3.91) : lecture jeu par jeu AVANT l'affichage (bloquant, plusieurs secondes). AVEC la liste (>= 3.91) : l'etat vient de la liste, les apercus sont
+            # recuperes au survol (_ensure_logo) et par le remplissage de fond (_bg_fill_start) : la liste s'affiche tout de suite.
             self._pi_sync(system, games)
         rb = None
         if system in self.roms_map and self.sd_root:
@@ -921,16 +1043,18 @@ class CustomLogosTab(_Base):
         tags = {"11.x-10.x": "logo", "9.x": "thumbnail", "legacy": "image"}
         return tags.get(_pref_get("recalbox_profile", "11.x-10.x"), "logo")
 
-    def compute_rows(self, system):
-        """(lignes, source, infos) -- hors thread d'interface. ALL = tous les systemes du menu, agreges (chaque ligne garde son systeme)."""
+    def compute_rows(self, system, progress=None):
+        """(lignes, source, infos) -- hors thread d'interface. ALL = tous les systemes du menu, agreges (chaque ligne garde son systeme). progress(fait, total, lignes_deja_calculees) :
+        appele apres chaque systeme de « Tous les systemes » (le thread d'interface en fait un pourcentage et un affichage PROGRESSIF)."""
         if system != ALL:
             return self._rows_for(system)
         rows, tot = [], {"systems": 0, "snap": 0, "extras": 0, "new": 0, "gone": 0, "cmp": False}
-        for s in list(self.systems):
-            if self.pi_ip and s not in self.sd_systems:
-                continue          # Pi : « Tous les systemes » = ceux que le Pi possede (les autres : leurs jeux n'existent pas sur le Pi, voir _refresh_systems)
-            r, src, inf = self._rows_for(s, sync=False)      # « Tous les systemes » : jamais de lecture du Pi (des milliers de requetes) -- seulement ce qui est deja dans le miroir
+        todo = [s for s in list(self.systems) if not (self.pi_ip and s not in self.sd_systems)]      # Pi : « Tous les systemes » = ceux que le Pi possede (les autres : voir _refresh_systems)
+        for i, s in enumerate(todo, 1):
+            r, src, inf = self._rows_for(s, sync=False)      # « Tous les systemes » : jamais de lecture du Pi jeu par jeu (des milliers de requetes) -- liste du demon + miroir
             rows += r
+            if progress:
+                progress(i, len(todo), rows)
             tot["systems"] += 1
             tot["snap"] += src == "snap"
             for k in ("extras", "new", "gone"):
@@ -962,11 +1086,19 @@ class CustomLogosTab(_Base):
             msgs.append(self.t("snap_cmp", new=info["new"], gone=info["gone"]) if info["new"] or info["gone"] else self.t("snap_cmp_ok"))
         return foot, " · ".join(msgs)
 
-    def _load_system(self, system, note=True):
-        """Charge la liste. note=False apres une action (le statut qu'elle vient d'afficher ne doit pas etre ecrase)."""
+    @staticmethod
+    def _rows_sig(rows):
+        """Signature d'une liste de lignes (cle, etat, fichier present?) : sert a savoir si le recalcul de fond a change quelque chose."""
+        return tuple((r["key"], r["state"], bool(r.get("path"))) for r in rows)
+
+    def _load_system(self, system, note=True, use_cache=False):
+        """Charge la liste. note=False apres une action (le statut qu'elle vient d'afficher ne doit pas etre ecrase). use_cache (choix d'un systeme dans le menu) : un systeme DEJA VISITE
+        s'affiche tout de suite depuis le cache de lignes, puis il est recalcule en arriere-plan ; si rien n'a change l'affichage (et la selection) ne bouge pas. Les actions (valider, annuler,
+        importer...) rechargent SANS cache : leurs lignes doivent etre a jour."""
         self.system = system
         self._token += 1
         token = self._token
+        cached = self._rows_cache.get(system) if (use_cache and system) else None
         self.rows, self.by_iid = [], {}
         self.tree.delete(*self.tree.get_children())
         self._show_row(None)
@@ -974,15 +1106,49 @@ class CustomLogosTab(_Base):
             self.stats_lbl.config(text="")
             self.source_lbl.config(text="")
             return
-        self.stats_lbl.config(text=self.t("loading"))
+        if cached:
+            self.rows = cached[0]
+            foot, _status = self._notes(cached[1], cached[2], len(self.rows))
+            self.source_lbl.config(text=foot)
+            self._refill()
+        else:
+            self.stats_lbl.config(text=self.t("loading"))
+            self._loading_hint(self.t("loading_row"))      # ligne d'attente DANS la liste : un cadre blanc muet pendant plusieurs secondes laissait croire a un blocage
+        last = {"t": 0.0}
+        finished = {"v": False}
+
+        def on_progress(i, n, rows_so_far):
+            """Thread de fond : au plus un affichage progressif par seconde et demie (reconstruire la liste a chaque systeme couterait plus que le calcul)."""
+            now = time.time()
+            if i < n and now - last["t"] < 1.5:
+                return
+            last["t"] = now
+            snap = sorted(rows_so_far, key=lambda r: (r["name"].lower(), r["system"]))
+            try:
+                self.parent.after(0, lambda: partial(i, n, snap))
+            except Exception:   # noqa: BLE001
+                pass
+
+        def partial(i, n, snap):
+            if token != self._token or finished["v"]:
+                return          # chargement remplace ou deja termine : un affichage partiel tardif ne doit pas ecraser le resultat final
+            self.rows = snap
+            self._refill()                                  # les premiers systemes s'affichent deja (le reste arrive au fur et a mesure)
+            self.stats_lbl.config(text=self.t("loading_pct", done=i, total=n, pct=int(100 * i / max(n, 1)), games=len(snap)))
+            self._loading_hint(self.t("loading_row_pct", done=i, total=n, pct=int(100 * i / max(n, 1))))
 
         def done(res, err):
             if token != self._token:
                 return
+            finished["v"] = True
             if err is not None:
                 self.status_lbl.config(text=self.t("err", err=err))
                 return
             rows, source, info = res
+            if cached and self._rows_sig(rows) == self._rows_sig(cached[0]):
+                self._rows_cache[system] = (cached[0], source, info)      # rien n'a change : on garde l'affichage, la selection et les drapeaux deja calcules (noir...)
+                return
+            self._rows_cache[system] = res
             self.rows = rows
             foot, status = self._notes(source, info, len(rows))
             self.source_lbl.config(text=foot)
@@ -993,7 +1159,16 @@ class CustomLogosTab(_Base):
             if self._select_after_load:
                 self.select_key(self._select_after_load)
                 self._select_after_load = None
-        self.bg_run(self.parent, lambda: self.compute_rows(system), done)
+            if self.pi_ip and self._pi_lists and system != ALL and system != getattr(self, "_bg_first", None):
+                self._bg_fill_start()                       # le systeme choisi passe en tete du remplissage de fond
+        self.bg_run(self.parent, lambda: self.compute_rows(system, progress=on_progress if (system == ALL and not cached) else None), done)
+
+    def _loading_hint(self, text):
+        """Ligne grise EN TETE de la liste (« Chargement... 23 / 88 systemes (26 %) ») tant qu'un chargement est en cours ; _refill la remplace par les vraies lignes."""
+        for iid in self.tree.get_children():
+            if "hint" in self.tree.item(iid, "tags"):
+                self.tree.delete(iid)
+        self.tree.insert("", 0, values=(text, ""), tags=("hint",))
 
     def _start_dark_scan(self, token):
         rows = list(self.rows)
@@ -1133,6 +1308,7 @@ class CustomLogosTab(_Base):
             self._set_title(row["name"], row["key"])
             if row.get("off_sd"):
                 self.status_lbl.config(text=self.t("off_sd"))
+            self._ensure_logo(row)
         self._redraw()
         self._update_buttons()
 
@@ -1347,6 +1523,7 @@ class CustomLogosTab(_Base):
             self._redraw()
         else:
             self._set_title(r["name"], r["key"])
+            self._ensure_logo(r)          # Pi : logo pas encore dans le miroir -> recupere au survol
             self._redraw(row=r, hover=True)
     def _update_buttons(self):
         r = getattr(self, "row", None)
@@ -1460,12 +1637,17 @@ class CustomLogosTab(_Base):
         if not (self.sd_root and self.store_ok):
             return self._no_target()
         todo = [r for r in self.rows if not r.get("off_sd") and (r["state"] == "missing" or (r.get("dark") and r["state"] != "custom"))]
+        skipped_names = 0
+        if self.pi_ip:        # Pi : un jeu dont le nom n'est pas enregistrable (ex. espace insecable des ROM vpinball) ne peut pas recevoir de carte par Wi-Fi : inutile de la creer
+            ok_todo = [r for r in todo if pil.name_ok(r["stem"])]
+            skipped_names, todo = len(todo) - len(ok_todo), ok_todo
         if not todo:
             return messagebox.showinfo(self.t("sd"), self.t("cards_none"), parent=self.parent)
-        if not messagebox.askyesno(self.t("sd"), self.t("cards_ask", sys=self._sys_label(), n=len(todo)), parent=self.parent):
+        if not messagebox.askyesno(self.t("sd"), self.t("cards_ask", sys=self._sys_label(), n=len(todo)) + (self.t("cards_pi_skip", n=skipped_names) if skipped_names else ""), parent=self.parent):
             return
         try:
-            res = cl.import_cards(self.sd_root, self.store, [r for r in self.rows if not r.get("off_sd")], dark_keys=[r["key"] for r in todo if r.get("dark")], log=self._log)
+            res = cl.import_cards(self.sd_root, self.store, [r for r in self.rows if not r.get("off_sd") and (not self.pi_ip or pil.name_ok(r["stem"]))],
+                                  dark_keys=[r["key"] for r in todo if r.get("dark")], log=self._log)
             self._save_stores()
         except Exception as e:   # noqa: BLE001
             return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
@@ -1767,6 +1949,9 @@ class CustomLogosTab(_Base):
         except Exception as e:   # noqa: BLE001
             self._log(self.t("err", err=e))
         msg = self.t("pi_done", ip=ip, s=len(rep["sent"]), u=len(rep["unchanged"]), a=len(rep["skipped_anim"]), e=len(rep["errors"]))
+        if rep.get("skipped_name"):          # noms que le Pi ne sait pas enregistrer : information, pas une erreur (pas de fenetre d'avertissement)
+            msg += " " + self.t("pi_names", n=len(rep["skipped_name"]))
+            self._log("Noms non enregistrables par le Pi : " + ", ".join(rep["skipped_name"][:15]) + (" ..." if len(rep["skipped_name"]) > 15 else ""))
         self.status_lbl.config(text=msg)
         self._log(msg)
         detail = ""

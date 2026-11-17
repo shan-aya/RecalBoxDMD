@@ -194,8 +194,10 @@ class PiLogosTest(unittest.TestCase):
         self.assertEqual(rep["sent"], ["mame/PacMan"])
         codes = dict(rep["errors"])
         self.assertIn("systeme inconnu", codes["nosuch/Game"])
-        self.assertEqual(codes["mame/é"], "name")
         self.assertEqual(codes["../etc/x"], "key")
+        # 2026-11-17 : un nom que le Pi ne sait pas enregistrer (non ASCII, espace insecable des ROM vpinball...) n'est PAS une erreur d'envoi : compte a part
+        self.assertNotIn("mame/é", codes)
+        self.assertEqual(rep["skipped_name"], ["mame/é"])
 
     def _anim_item(self, rom="Iss.zip", n=3):
         frames = []
@@ -459,11 +461,44 @@ class PiLogosTest(unittest.TestCase):
         self.assertIsNone(pl.find_supported_pi(self.ip, scan=False))
         self.assertIsNone(pl.find_supported_pi(None, scan=False))
 
-    def test_mirror_root_is_under_appdata(self):
+    def test_mirror_root_location_and_migration(self):
+        """2026-11-17 : le miroir vit DANS LE DOSSIER DE L'APPLICATION (pi_mirror/<ip>/, comme les preferences) ; repli %APPDATA% si ce dossier n'est pas modifiable ;
+        RBDMD_MIRROR_DIR impose une base (tests) ; migrate_mirror() deplace l'ancien miroir %APPDATA% une seule fois, sans rien perdre."""
         os.environ["APPDATA"] = str(self.tmp / "ad")
-        r = pl.mirror_root("192.168.0.26")
-        self.assertEqual(r, self.tmp / "ad" / "RecalBoxDMD" / "pi_mirror" / "192.168.0.26")
+        os.environ["LOCALAPPDATA"] = str(self.tmp / "lad")
+        os.environ.pop("RBDMD_MIRROR_DIR", None)
+        app_dir = Path(pl.__file__).resolve().parent
+        legacy = self.tmp / "ad" / "RecalBoxDMD" / "pi_mirror" / "10.9.9.9"
+        local = self.tmp / "lad" / "RecalBoxDMD" / "pi_mirror" / "10.9.9.9"
+        self.assertEqual(pl.legacy_mirror_root("10.9.9.9"), legacy)
+        self.assertEqual(pl.local_mirror_root("10.9.9.9"), local)                                     # repli INSTALLEE : Local, pas Roaming (cache de centaines de Mo)
         self.assertEqual(pl.mirror_root("127.0.0.1:80").name, "127.0.0.1_80")
+        self.assertIn(pl.mirror_root("10.9.9.9"), (app_dir / "pi_mirror" / "10.9.9.9", local))        # app si modifiable, sinon repli Local
+        # base imposee : jamais dans le dossier de l'application
+        os.environ["RBDMD_MIRROR_DIR"] = str(self.tmp / "forced")
+        self.assertEqual(pl.mirror_root("10.9.9.9"), self.tmp / "forced" / "10.9.9.9")
+        self.assertEqual(pl.migrate_mirror("10.9.9.9", log=lambda *_: None), "none")                 # base imposee : pas de migration
+        os.environ.pop("RBDMD_MIRROR_DIR", None)
+        # migration reelle vers un dossier d'application factice
+        real_app_dir, real_dir = pl._app_dir, pl.mirror_root
+        fake_app = self.tmp / "app"
+        fake_app.mkdir()
+        pl._app_dir = lambda: fake_app
+        try:
+            (legacy / "systems" / "mame" / "P").mkdir(parents=True)
+            (legacy / "systems" / "mame" / "P" / "Pacman.raw565").write_bytes(b"\x07" * 8192)
+            (legacy / "custom").mkdir()
+            (legacy / "custom" / "logos.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(pl.mirror_root("10.9.9.9"), fake_app / "pi_mirror" / "10.9.9.9")
+            (fake_app / "pi_mirror" / "10.9.9.9").mkdir(parents=True)                                  # cree VIDE par l'onglet avant la migration
+            msgs = []
+            self.assertEqual(pl.migrate_mirror("10.9.9.9", log=msgs.append), "moved")
+            self.assertEqual((fake_app / "pi_mirror" / "10.9.9.9" / "systems" / "mame" / "P" / "Pacman.raw565").read_bytes(), b"\x07" * 8192)
+            self.assertFalse(legacy.exists(), "l'ancien dossier n'est supprime qu'APRES la copie verifiee")
+            self.assertEqual(pl.migrate_mirror("10.9.9.9", log=lambda *_: None), "none")                 # deja fait
+            self.assertEqual(pl.mirror_root("10.9.9.9"), fake_app / "pi_mirror" / "10.9.9.9")
+        finally:
+            pl._app_dir = real_app_dir
     def test_refresh_dry_and_filtering(self):
         ans = pl.refresh(self.ip, [("mame", "PacMan"), ("mame", "bad name"), ("../x", "a")], dry=True)
         self.assertEqual(ans["cache"], "ok")
