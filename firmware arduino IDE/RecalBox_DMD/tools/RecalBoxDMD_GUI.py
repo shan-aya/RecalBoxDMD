@@ -7057,6 +7057,8 @@ class RetroBoxLEDGui:
         import RecalBoxDMD_pi_gui as _pig
         self.target_var = tk.StringVar(value="pi" if prefs.get("mode1_target") == "pi" else "esp")
         self.root.after(0, self._refresh_target_badge)
+        self._target_prev = self.target_var.get()
+        self.root.after(1500, self._autodetect_target)   # presélection de la cible (carte SD inseree prioritaire, sinon Pi joignable)
         self.tkmod.set_sd_target(self.target_var.get())   # cible globale : filtre les lecteurs de tous les modes qui ecrivent sur une carte
         # P1 : les radios vivent dans le bandeau global (self._target_banner, cree par _build_top_tabs), visible sur tous les onglets
         self._target_frame = tk.Frame(self._target_banner, bg=self._TARGET_COLORS["esp"][0])
@@ -11713,15 +11715,86 @@ class RetroBoxLEDGui:
         trace.append("suivi des themes Recalbox : ACTIVE (feat_theme_follow=1)")
         self._mode1_theme_selection = list(self._choose_repo_themes(trace, getattr(self, "_mode1_scripts_target", None), ignore_sd=self._target_is_pi()) or [])
 
-    def _on_target_change(self):
-        v = self.target_var.get()
-        prefs.set("mode1_target", v)
+    _TARGET_MSG = {
+        "fr": {"confirm_title": "Changer de cible ?", "confirm": "Une carte SD du DMD ESP32 (RECALBOXDMD) est insérée dans ce PC.\n\nPasser quand même en cible Raspberry Pi ?",
+               "alert_title": "Aucune carte SD du DMD", "alert": "Aucune carte SD du DMD ESP32 (RECALBOXDMD) n'est insérée dans ce PC.\n\nInsérez-la avant de lancer un mode qui écrit sur la carte SD.",
+               "log_card": "cible ESP32 présélectionnée : carte SD du DMD détectée ({d})", "log_picard": "cible Raspberry Pi présélectionnée : carte du Pi détectée ({d})", "log_pi": "cible Raspberry Pi présélectionnée : Pi joignable ({ip})"},
+        "en": {"confirm_title": "Change target?", "confirm": "An ESP32 DMD SD card (RECALBOXDMD) is inserted in this PC.\n\nSwitch to the Raspberry Pi target anyway?",
+               "alert_title": "No DMD SD card", "alert": "No ESP32 DMD SD card (RECALBOXDMD) is inserted in this PC.\n\nInsert it before running a mode that writes to the SD card.",
+               "log_card": "ESP32 target preselected: DMD SD card detected ({d})", "log_picard": "Raspberry Pi target preselected: Pi card detected ({d})", "log_pi": "Raspberry Pi target preselected: Pi reachable ({ip})"},
+        "es": {"confirm_title": "¿Cambiar de destino?", "confirm": "Hay una tarjeta SD del DMD ESP32 (RECALBOXDMD) insertada en este PC.\n\n¿Cambiar de todos modos al destino Raspberry Pi?",
+               "alert_title": "Sin tarjeta SD del DMD", "alert": "No hay ninguna tarjeta SD del DMD ESP32 (RECALBOXDMD) insertada en este PC.\n\nInsértela antes de lanzar un modo que escriba en la tarjeta SD.",
+               "log_card": "destino ESP32 preseleccionado: tarjeta SD del DMD detectada ({d})", "log_picard": "destino Raspberry Pi preseleccionado: tarjeta de la Pi detectada ({d})", "log_pi": "destino Raspberry Pi preseleccionado: Pi accesible ({ip})"},
+    }
+
+    def _tmsg(self, key: str) -> str:
+        return self._TARGET_MSG.get(self.lang_var.get(), self._TARGET_MSG["fr"])[key]
+
+    def _apply_target(self, v: str, save: bool = True) -> None:
+        self.target_var.set(v)
+        if save:
+            prefs.set("mode1_target", v)
         self.tkmod.set_sd_target(v)
+        self._target_prev = v
         self._refresh_target_badge()
         try:
             self._update_mode_desc()   # P2 : l'aide des modes depend de la cible
         except Exception:
             pass
+
+    def _on_target_change(self):
+        """Choix MANUEL de l'utilisateur (libre) ; garde-fous : cible Pi avec une carte SD ESP32 inseree -> confirmation ; cible ESP32 sans carte -> alerte."""
+        v = self.target_var.get()
+        prev = getattr(self, "_target_prev", "esp" if v == "pi" else "pi")
+        self._apply_target(v)
+
+        def _check():
+            try:
+                labels = [(d[1] or "").upper() for d in self.tkmod._list_removable_drives(any_target=True)]
+            except Exception:
+                labels = []
+            has_esp = "RECALBOXDMD" in labels
+            self.root.after(0, lambda: self._target_guard(v, prev, has_esp))
+        threading.Thread(target=_check, daemon=True).start()
+
+    def _target_guard(self, v: str, prev: str, has_esp_card: bool) -> None:
+        if self.target_var.get() != v:
+            return   # l'utilisateur a deja rebascule entre-temps
+        if v == "pi" and has_esp_card:
+            if not messagebox.askyesno(self._tmsg("confirm_title"), self._tmsg("confirm")):
+                self._apply_target(prev if prev != "pi" else "esp")
+        elif v == "esp" and not has_esp_card:
+            messagebox.showwarning(self._tmsg("alert_title"), self._tmsg("alert"))
+
+    def _autodetect_target(self) -> None:
+        """Presélection (jamais imposee) de la cible au demarrage : 1) carte SD inseree = prioritaire (RECALBOXDMD -> ESP32, RBPIDMD -> Pi) ; 2) sinon Pi joignable -> Pi ; 3) sinon on garde la preference enregistree."""
+        def _run():
+            choice, info = None, ""
+            try:
+                drives = self.tkmod._list_removable_drives(any_target=True)
+            except Exception:
+                drives = []
+            esp = [d for d in drives if (d[1] or "").upper() == "RECALBOXDMD"]
+            pic = [d for d in drives if (d[1] or "").upper() == self.tkmod.PI_MEDIA_LABEL]
+            if esp:
+                choice, key, info = "esp", "log_card", esp[0][0]
+            elif pic:
+                choice, key, info = "pi", "log_picard", pic[0][0]
+            else:
+                try:
+                    pi = self.tkmod.find_pi_dmd(prefs.get("dmd_ip"))
+                except Exception:
+                    pi = None
+                if pi:
+                    choice, key, info = "pi", "log_pi", pi.get("ip", "")
+            if choice:
+                def _apply():
+                    if choice != self.target_var.get():
+                        self._apply_target(choice, save=False)   # presélection : la preference de l'utilisateur n'est pas ecrasee
+                    msg = self._tmsg(key).format(d=info, ip=info)
+                    self._log_q.put(f"[Cible] {msg}\n")
+                self.root.after(0, _apply)
+        threading.Thread(target=_run, daemon=True).start()
 
     # Couleurs FIXES du bandeau de cible (fond ambre = ESP32, vert framboise = Pi), volontairement hors theme.
     _TARGET_COLORS = {"esp": ("#F2B134",), "pi": ("#7BC47F",)}
