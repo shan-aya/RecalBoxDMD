@@ -7433,6 +7433,7 @@ class RetroBoxLEDGui:
             if cat_key == self._accordion_open_category:
                 body.pack(anchor="w", fill="x")
         self._install_mode_previews()   # v123 : infobulles d'apercu (Download from GitHub)
+        self.root.after(0, self._refresh_mode_availability)   # P3 : grisage initial selon la cible
         # Espaceur qui pousse les boutons en bas
         spacer = tk.Frame(left, bg="#F3F3F3")
         spacer.pack(fill="both", expand=True)
@@ -11730,6 +11731,66 @@ class RetroBoxLEDGui:
     def _tmsg(self, key: str) -> str:
         return self._TARGET_MSG.get(self.lang_var.get(), self._TARGET_MSG["fr"])[key]
 
+    # P3 : modes grises (jamais masques) selon la cible : 16 / 17 = Raspberry Pi seulement, 14 = mise a jour du firmware de l'ESP32 seulement.
+    _MODES_ONLY_FOR = {"16": "pi", "17": "pi", "14": "esp"}
+    _TIP_ONLY = {
+        "fr": {"pi": "Réservé à la cible « Raspberry Pi » : choisissez-la dans la pastille colorée en haut à droite.",
+               "esp": "Réservé à la cible « DMD ESP32 » : choisissez-la dans la pastille colorée en haut à droite."},
+        "en": {"pi": "Only for the “Raspberry Pi” target: choose it in the coloured badge at the top right.",
+               "esp": "Only for the “ESP32 DMD” target: choose it in the coloured badge at the top right."},
+        "es": {"pi": "Solo para el destino «Raspberry Pi»: elíjalo en la pastilla de color de arriba a la derecha.",
+               "esp": "Solo para el destino «DMD ESP32»: elíjalo en la pastilla de color de arriba a la derecha."},
+    }
+
+    def _mode_enabled_for_target(self, mode: str) -> bool:
+        need = self._MODES_ONLY_FOR.get(mode)
+        return need is None or need == ("pi" if self._target_is_pi() else "esp")
+
+    def _refresh_mode_availability(self) -> None:
+        """Grise (state=disabled) les radios des modes qui ne concernent pas la cible courante ; info-bulle au survol ; si le mode choisi est grise, retour au Mode 1."""
+        radios = getattr(self, "_mode_radios_adv", None)
+        if not radios:
+            return
+        for m, need in self._MODES_ONLY_FOR.items():
+            rb = radios.get(m)
+            if rb is None:
+                continue
+            ok = self._mode_enabled_for_target(m)
+            rb.config(state="normal" if ok else "disabled")
+            if not getattr(rb, "_tip_bound", False):
+                rb._tip_bound = True
+                rb.bind("<Enter>", lambda e, mm=m, w=rb: self._show_mode_tip(mm, w), add="+")
+                rb.bind("<Leave>", lambda e: self._hide_mode_tip(), add="+")
+                rb.bind("<ButtonPress>", lambda e: self._hide_mode_tip(), add="+")
+        if not self._mode_enabled_for_target(self.mode_var.get()):
+            self.mode_var.set("1")
+            self._on_mode_changed()
+
+    def _show_mode_tip(self, mode: str, widget) -> None:
+        self._hide_mode_tip()
+        if self._mode_enabled_for_target(mode):
+            return
+        need = self._MODES_ONLY_FOR[mode]
+        try:
+            win = tk.Toplevel(self.root)
+            win.wm_overrideredirect(True)
+            win.attributes("-topmost", True)
+            tk.Label(win, text=self._TIP_ONLY.get(self.lang_var.get(), self._TIP_ONLY["fr"])[need], bg="#FFFFE0", fg="black", relief="solid", bd=1,
+                     padx=6, pady=3, wraplength=_dpi_px(320), justify="left").pack()
+            win.wm_geometry(f"+{widget.winfo_rootx() + 20}+{widget.winfo_rooty() + widget.winfo_height() + 2}")
+            self._mode_tip_win = win
+        except Exception:
+            self._mode_tip_win = None
+
+    def _hide_mode_tip(self) -> None:
+        w = getattr(self, "_mode_tip_win", None)
+        if w is not None:
+            try:
+                w.destroy()
+            except Exception:
+                pass
+            self._mode_tip_win = None
+
     def _apply_target(self, v: str, save: bool = True) -> None:
         self.target_var.set(v)
         if save:
@@ -11739,6 +11800,7 @@ class RetroBoxLEDGui:
         self._refresh_target_badge()
         try:
             self._update_mode_desc()   # P2 : l'aide des modes depend de la cible
+            self._refresh_mode_availability()   # P3 : modes grises selon la cible
         except Exception:
             pass
 
