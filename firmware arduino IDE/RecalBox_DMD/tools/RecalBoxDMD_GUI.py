@@ -4121,8 +4121,14 @@ class RetroBoxLEDGui:
     # ──────────────────────────────────────────────────────────────────────────
     def _build_top_tabs(self) -> None:
         ui = self._get_ui_t()
+        # P1 bascule de cible : bandeau global (couleurs fixes, hors theme) au-dessus des onglets ; les radios y sont creees par _build_mode_area
         self.nb_top = ttk.Notebook(self.root)
         self.nb_top.pack(fill="both", expand=True, padx=10, pady=(8, 2))
+        # le bandeau est une pastille posee sur la ligne des onglets, calee a droite (aucune hauteur perdue)
+        self._target_banner = tk.Frame(self.nb_top, bg=self._TARGET_COLORS["esp"][0])
+        self._target_banner.place(relx=1.0, x=-2, y=1, anchor="ne")
+        self._target_banner._no_bg_slice = True    # pas d'image de fond decoupee derriere (transparence)
+        self._target_banner._theme_exempt = True   # ni recoloration des Label / Radiobutton par le theme
 
         self.tab_main = tk.Frame(self.nb_top, bg="#F3F3F3")
         self.tab_playlist = tk.Frame(self.nb_top, bg="#F3F3F3")
@@ -7052,17 +7058,19 @@ class RetroBoxLEDGui:
         self.target_var = tk.StringVar(value="pi" if prefs.get("mode1_target") == "pi" else "esp")
         self.root.after(0, self._refresh_target_badge)
         self.tkmod.set_sd_target(self.target_var.get())   # cible globale : filtre les lecteurs de tous les modes qui ecrivent sur une carte
-        self._target_frame = tk.Frame(left, bg="#F3F3F3")
-        self._target_frame.pack(anchor="w", padx=(22, 0), pady=(0, 4))
-        self._target_label = tk.Label(self._target_frame, text=_pig.target_text(self, "target_label"), bg="#F3F3F3", fg="black", font=("TkDefaultFont", 10))
+        # P1 : les radios vivent dans le bandeau global (self._target_banner, cree par _build_top_tabs), visible sur tous les onglets
+        self._target_frame = tk.Frame(self._target_banner, bg=self._TARGET_COLORS["esp"][0])
+        self._target_frame.pack(side="left", padx=8, pady=2)
+        self._target_label = tk.Label(self._target_frame, text=_pig.target_text(self, "target_label"), bg=self._TARGET_COLORS["esp"][0], fg="black", font=("TkDefaultFont", 10, "bold"))
         self._target_label.pack(side="left")
         self._target_rbs = {}
         for _v, _k in (("esp", "target_esp"), ("pi", "target_pi")):
-            _rb = tk.Radiobutton(self._target_frame, text=_pig.target_text(self, _k), variable=self.target_var, value=_v, bg="#F3F3F3", fg="black",
-                                 activebackground="#E7E7E7", font=("TkDefaultFont", 10), highlightthickness=0, takefocus=0,
+            _rb = tk.Radiobutton(self._target_frame, text=_pig.target_text(self, _k), variable=self.target_var, value=_v, bg=self._TARGET_COLORS["esp"][0], fg="black",
+                                 activebackground=self._TARGET_COLORS["esp"][0], selectcolor="white", font=("TkDefaultFont", 10, "bold"), highlightthickness=0, takefocus=0,
                                  command=self._on_target_change)
             _rb.pack(side="left", padx=(8, 0))
             self._target_rbs[_v] = (_rb, _k)
+        self._recolor_target_banner()
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
         for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"):
@@ -11704,7 +11712,22 @@ class RetroBoxLEDGui:
         self.tkmod.set_sd_target(v)
         self._refresh_target_badge()
 
+    # Couleurs FIXES du bandeau de cible (fond ambre = ESP32, vert framboise = Pi), volontairement hors theme.
+    _TARGET_COLORS = {"esp": ("#F2B134",), "pi": ("#7BC47F",)}
+
+    def _recolor_target_banner(self):
+        try:
+            bg = self._TARGET_COLORS["pi" if self._target_is_pi() else "esp"][0]
+            self._target_banner.config(bg=bg)
+            self._target_frame.config(bg=bg)
+            self._target_label.config(bg=bg)
+            for _rb, _k in self._target_rbs.values():
+                _rb.config(bg=bg, activebackground=bg)
+        except Exception:
+            pass
+
     def _refresh_target_badge(self):
+        self._recolor_target_banner()
         """Badge permanent de la cible (barre de titre) : on voit toujours si les modes qui ecrivent sur une carte visent l'ESP32 ou le Raspberry Pi."""
         try:
             import RecalBoxDMD_pi_gui as _pig

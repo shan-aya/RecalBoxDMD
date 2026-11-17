@@ -188,6 +188,10 @@ def _walk_and_apply(widget, theme: dict, path: str = "", has_bg: bool = False):
     """
     colors = theme.get("colors", {})
 
+    # Sous-arbre exempte du theme (couleurs fixes, ex. pastille de cible ESP32 / Pi) : ni recoloration ni enfants.
+    if getattr(widget, "_theme_exempt", False):
+        return
+
     # Court-circuit couleurs fixes : deduction du role par SUFFIXE DE NOM
     # DE WIDGET ("...danger"/"...start"/"...action" plus bas) ne fonctionne
     # QUE si le widget a recu un name= explicite a sa creation -- verifie
