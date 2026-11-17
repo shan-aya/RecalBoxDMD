@@ -128,8 +128,19 @@ def list_logos(ip: str, system: str, timeout: float = 30.0):
         return None
 
 
-def list_many(ip: str, systems, workers: int = 6) -> dict:
-    """{systeme: (existe, statiques, animations)} pour chaque systeme dont la liste a ete lue ; {} si le demon n'a pas la route (le 1er essai echoue : on n'insiste pas)."""
+# Noms de systemes Recalbox connus : le demon n'a pas de route « liste des systemes » (seulement /logos-list?dir=<systeme>, qui dit si UN systeme existe sur le Pi). Sans dossier de ROMs
+# configure et avec un miroir vide (version fraichement INSTALLEE, 2026-11-17) l'onglet ne connaissait que les systemes de l'instantane du Pi (2 sur 86) : on interroge donc aussi cette liste
+# (123 noms, ~2 s) et on garde ceux que le Pi possede. Un systeme hors liste est ajoute par le dossier de ROMs, le miroir ou l'instantane.
+KNOWN_SYSTEMS = tuple("""3do 64dd amiga1200 amiga600 amigacd32 amstradcpc apple2 apple2gs arcadia2001 archimedes atari2600 atari5200 atari7800 atari800 atarist atomiswave bk c64 cavestory cdi
+channelf colecovision cplus4 daphne dos dragon dreamcast fbneo fds gamecom gamecube gamegear gb gba gbc gw gx4000 hatari hng64 intellivision jaguar jaguarcd lowresnx lutro lynx mame mastersystem
+megadrive megaduck model1 model2 model3 moonlight mrboom msx1 msx2 msxturbor multivision n-gage n64 namcos22 naomi naomi2 naomigd nds neogeo neogeocd nes ngp ngpc o2em openbor oricatmos palm pc88
+pc98 pcengine pcenginecd pcfx pcv2 pet pico pokemini prboom ps2 psp psx pv1000 satellaview scummvm scv sega32x segacd sg1000 snes solarus spectravideo stv sufami supergrafx supervision switch
+thomson ti994a tic80 triforce uzebox vc4000 vectrex vic20 videopacplus virtualboy vpinball vsmile wasm4 wswan wswanc x1 x68000 xbox zx81 zxspectrum""".split())
+
+
+def list_many(ip: str, systems, workers: int = 12, progress=None) -> dict:
+    """{systeme: (existe, statiques, animations)} pour chaque systeme dont la liste a ete lue ; {} si le demon n'a pas la route (le 1er essai echoue : on n'insiste pas).
+    progress(fait, total) : appele au fil de l'eau (thread de fond) pour afficher une progression (123 interrogations = ~18 s a 6 en parallele, 2026-11-17)."""
     from concurrent.futures import ThreadPoolExecutor
     systems = [s for s in systems if system_ok(s)]
     if not systems:
@@ -139,11 +150,16 @@ def list_many(ip: str, systems, workers: int = 6) -> dict:
         return {}
     out = {systems[0]: first}
     rest = systems[1:]
+    total = len(systems)
+    if progress:
+        progress(1, total)
     if rest:
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
-            for s, res in zip(rest, ex.map(lambda x: list_logos(ip, x), rest)):
+            for n, (s, res) in enumerate(zip(rest, ex.map(lambda x: list_logos(ip, x), rest)), 2):
                 if res is not None:
                     out[s] = res
+                if progress:
+                    progress(n, total)
     return out
 
 

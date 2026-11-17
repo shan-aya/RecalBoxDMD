@@ -506,6 +506,27 @@ class PiLogosTest(unittest.TestCase):
 
 
 @unittest.skipUnless(os.environ.get("PI_LOGOS_LIVE"), "PI_LOGOS_LIVE=<ip du Pi> pour tester sur un vrai Pi")
+class KnownSystemsTest(unittest.TestCase):
+    def test_known_systems_are_valid_unique_names(self):
+        self.assertGreaterEqual(len(pl.KNOWN_SYSTEMS), 120)
+        self.assertEqual(len(set(pl.KNOWN_SYSTEMS)), len(pl.KNOWN_SYSTEMS))
+        self.assertTrue(all(pl.system_ok(s) for s in pl.KNOWN_SYSTEMS))
+        self.assertIn("snes", pl.KNOWN_SYSTEMS)
+
+    def test_list_many_reports_progress_up_to_total(self):
+        calls = []
+        orig = pl.list_logos
+        pl.list_logos = lambda ip, s: (True, [], [])
+        try:
+            out = pl.list_many("x", ["a", "b", "c", "d"], progress=lambda i, n: calls.append((i, n)))
+        finally:
+            pl.list_logos = orig
+        self.assertEqual(len(out), 4)
+        self.assertEqual(calls[-1], (4, 4))
+        self.assertEqual([c[0] for c in calls], sorted(c[0] for c in calls))
+
+
+@unittest.skipUnless(os.environ.get("PI_LOGOS_LIVE"), "PI_LOGOS_LIVE=<ip du Pi> pour tester sur un vrai Pi")
 class LiveTest(unittest.TestCase):
     def test_round_trip_on_the_real_pi(self):
         ip = os.environ["PI_LOGOS_LIVE"]

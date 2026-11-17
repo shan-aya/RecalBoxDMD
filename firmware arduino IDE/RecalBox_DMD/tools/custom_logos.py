@@ -627,8 +627,10 @@ def roms_systems(roms) -> dict:
     return out
 
 
-def existing_logos(sd_root, system: str) -> dict:
-    """{stem en minuscules: (chemin, 'raw'|'anim')} des visuels d'un systeme sur la SD ; .raw565 l'emporte sur .raw565pack (ordre du firmware)."""
+def existing_logos(sd_root, system: str, prefer_anim=frozenset()) -> dict:
+    """{stem en minuscules: (chemin, 'raw'|'anim')} des visuels d'un systeme sur la SD ; par defaut .raw565 l'emporte sur .raw565pack. `prefer_anim` (stems en minuscules) : l'animation
+    l'emporte pour ces jeux -- ceux dont la personnalisation EST une animation : dans un systeme de type g / B le firmware ESP32 tente d'abord le .raw565pack (RecalBox_DMD.ino, `sysT == 'g' ||
+    sysT == 'B'` -> `cached = 'g'`), et le Pi n'a plus de fixe (push_store le retire) ; sans cela « Existant » montrait l'ancien logo fixe voisin alors que le DMD joue l'animation."""
     out = {}
     base = Path(sd_root) / "systems" / system
     if not base.is_dir():
@@ -639,7 +641,10 @@ def existing_logos(sd_root, system: str) -> dict:
             continue
         kind = "raw" if ext == ".raw565" else "anim"
         k = p.stem.lower()
-        if k not in out or kind == "raw":
+        if k in prefer_anim:
+            if kind == "anim" or k not in out:
+                out[k] = (p, kind)          # animation PERSONNALISEE : c'est elle que le DMD joue (voir ci-dessous), pas le .raw565 voisin
+        elif k not in out or kind == "raw":
             out[k] = (p, kind)
     return out
 
@@ -945,7 +950,8 @@ def system_rows(sd_root, system: str, games: list, store: dict, rb_logos: dict =
     """Lignes de la liste : etat custom (dans le store) / missing (aucun visuel) / anim (seulement une animation) / ok. « dark » est ajoute apres coup
     par scan_dark() (lire 8 Ko par jeu est trop lent pour la 1re apparition de la liste). Non-jeux (ZZZ…) et jeux caches exclus."""
     non_game = _non_game_fn()
-    ex = existing_logos(sd_root, system) if sd_root else {}
+    anim_stems = {it["key"].split("/", 1)[1].lower() for it in store["items"] if it.get("key", "").lower().startswith(system.lower() + "/") and "/" in it["key"] and is_anim(it)}
+    ex = existing_logos(sd_root, system, prefer_anim=anim_stems) if sd_root else {}
     custom = {it.get("key", "").lower() for it in store["items"]}
     rows = []
     for g in games:

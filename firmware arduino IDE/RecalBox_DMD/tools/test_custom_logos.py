@@ -697,6 +697,30 @@ class CustomLogosTest(unittest.TestCase):
         self.assertEqual(cl.restore_original(self.sd, store, a["key"]), "restored")             # le coup suivant : l'original
         self.assertEqual(dst.read_bytes(), b"\x01\x02" * (cl.RAW_SIZE // 2))
 
+    def test_custom_animation_wins_over_the_neighbouring_fixed_logo_in_the_list(self):
+        """2026-11-17 (batterie ESP32) : pour un jeu dont la personnalisation est une ANIMATION et qui a deja un .raw565 voisin, l'aperçu « Existant » doit montrer l'animation (le firmware
+        ESP32 des systemes g / B tente le .raw565pack en premier) et non l'ancien logo fixe ; un jeu sans animation perso garde la regle « le .raw565 l'emporte »."""
+        sysd = self.sd / "systems" / "mame"
+        for stem in ("pacman", "galaga"):
+            p = cl.target_path(self.sd, f"mame/{stem}")
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"\x01" * cl.RAW_SIZE)
+            p.with_suffix(".raw565pack").write_bytes(b"\x02" * (2 * cl.RAW_SIZE))
+        store = cl.new_store()
+        frames = []
+        for i in range(2):
+            im = Image.new("RGB", (160, 40), (0, 0, 0)); ImageDraw.Draw(im).rectangle([10 + i * 30, 8, 40 + i * 30, 32], fill=(255, 60, 20)); frames.append(im)
+        gif = self.tmp / "anim2.gif"
+        frames[0].save(gif, save_all=True, append_images=frames[1:], duration=[80] * 2, loop=0)
+        item = cl.make_gif_item("mame", "pacman.zip", gif, name="Pac-Man", stem="pacman")[0]
+        cl.put_item(store, item)
+        games = [{"rom": "pacman.zip", "name": "Pac-Man", "hidden": False, "stem": "pacman"}, {"rom": "galaga.zip", "name": "Galaga", "hidden": False, "stem": "galaga"}]
+        rows = {r["stem"]: r for r in cl.system_rows(self.sd, "mame", games, store)}
+        self.assertTrue(str(rows["pacman"]["path"]).endswith(".raw565pack"), rows["pacman"]["path"])      # animation perso : le pack
+        self.assertEqual(rows["pacman"]["state"], "custom")
+        self.assertTrue(str(rows["galaga"]["path"]).endswith(".raw565"), rows["galaga"]["path"])          # pas d'animation perso : regle inchangee
+        self.assertEqual(sysd.exists(), True)
+
     def test_one_frame_of_an_animation_pack_becomes_a_still(self):
         """Choisir UNE image d'un .raw565pack (fenetre « Choisir le remplacant ») : image fixe reprise telle quelle ; le paquet entier reste une animation."""
         frames = []

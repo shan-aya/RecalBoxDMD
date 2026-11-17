@@ -43,7 +43,7 @@ T = {
         "pick_system": "Choisissez d'abord un système précis (pas « Tous les systèmes ») pour importer un dossier.", "no_sd_states": "Aucune carte SD choisie : l'état des logos (sans logo, noir…) n'est pas connu.", "off_sd": "Ce système n'a pas de dossier sur la SD : lancez d'abord le Mode 1 pour le créer.", "roms_none": "Aucun gamelist.xml trouvé dans « {path} » ni dans ses sous-dossiers.",
         "source_gl": "{n} jeux (gamelist.xml)", "source_sd": "{n} jeux (visuels présents sur la SD ; indiquez le dossier ROMs pour voir aussi les jeux sans logo)",
         "stats": "{shown} affichés",
-        "loading": "Chargement…", "sd_bad_store": "Le fichier custom/logos.json est illisible :\n{err}\n\nIl n'est pas modifié. Corrigez-le ou renommez-le, puis actualisez.",
+        "loading": "Chargement…", "step_roms": "Lecture du dossier de la bibliothèque Recalbox…", "step_pi": "Interrogation du Raspberry Pi : {done} / {total} systèmes ({pct} %)", "sd_bad_store": "Le fichier custom/logos.json est illisible :\n{err}\n\nIl n'est pas modifié. Corrigez-le ou renommez-le, puis actualisez.",
         "w_dark": "⚠ image presque noire sur la dalle", "w_transparent": "transparence aplatie sur le fond choisi", "w_upscaled": "image plus petite que la dalle (agrandie)", "w_narrow": "proportions très éloignées de 4:1",
         "info_item": "{mode} · fond {bg} · source {src}", "confirm_dark": "Cette image est presque noire sur la dalle : le logo risque d'être invisible.\n\nValider quand même ?",
         "collision": "Attention : une autre ROM donne le même nom de visuel ({key}) une fois les espaces retirés. Le logo sera partagé par les deux.",
@@ -93,7 +93,7 @@ T = {
         "pick_system": "First choose a single system (not « All systems ») to import a folder.", "no_sd_states": "No SD card chosen: logo states (no logo, black…) are unknown.", "off_sd": "This system has no folder on the SD: run Mode 1 first to create it.", "roms_none": "No gamelist.xml found in « {path} » or its subfolders.",
         "source_gl": "{n} games (gamelist.xml)", "source_sd": "{n} games (visuals present on the SD; set the ROMs folder to also see games without a logo)",
         "stats": "{shown} shown",
-        "loading": "Loading…", "sd_bad_store": "The file custom/logos.json is unreadable:\n{err}\n\nIt has not been modified. Fix or rename it, then refresh.",
+        "loading": "Loading…", "step_roms": "Reading the Recalbox library folder…", "step_pi": "Querying the Raspberry Pi: {done} / {total} systems ({pct} %)", "sd_bad_store": "The file custom/logos.json is unreadable:\n{err}\n\nIt has not been modified. Fix or rename it, then refresh.",
         "w_dark": "⚠ image almost black on the panel", "w_transparent": "transparency flattened onto the chosen background", "w_upscaled": "image smaller than the panel (enlarged)", "w_narrow": "proportions far from 4:1",
         "info_item": "{mode} · background {bg} · source {src}", "confirm_dark": "This image is almost black on the panel: the logo may be invisible.\n\nValidate anyway?",
         "collision": "Warning: another ROM gives the same visual name ({key}) once spaces are removed. The logo will be shared by both.",
@@ -143,7 +143,7 @@ T = {
         "pick_system": "Elija primero un sistema concreto (no « Todos los sistemas ») para importar una carpeta.", "no_sd_states": "Ninguna tarjeta SD elegida: se desconoce el estado de los logos (sin logo, negro…).", "off_sd": "Este sistema no tiene carpeta en la SD: ejecute primero el Modo 1 para crearla.", "roms_none": "No se encontró ningún gamelist.xml en « {path} » ni en sus subcarpetas.",
         "source_gl": "{n} juegos (gamelist.xml)", "source_sd": "{n} juegos (visuales presentes en la SD; indique la carpeta de ROMs para ver también los juegos sin logo)",
         "stats": "{shown} mostrados",
-        "loading": "Cargando…", "sd_bad_store": "El archivo custom/logos.json es ilegible:\n{err}\n\nNo se ha modificado. Corríjalo o renómbrelo y actualice.",
+        "loading": "Cargando…", "step_roms": "Leyendo la carpeta de la biblioteca Recalbox…", "step_pi": "Consultando la Raspberry Pi: {done} / {total} sistemas ({pct} %)", "sd_bad_store": "El archivo custom/logos.json es ilegible:\n{err}\n\nNo se ha modificado. Corríjalo o renómbrelo y actualice.",
         "w_dark": "⚠ imagen casi negra en la pantalla", "w_transparent": "transparencia aplanada sobre el fondo elegido", "w_upscaled": "imagen más pequeña que la pantalla (ampliada)", "w_narrow": "proporciones muy alejadas de 4:1",
         "info_item": "{mode} · fondo {bg} · origen {src}", "confirm_dark": "Esta imagen es casi negra en la pantalla: el logo podría ser invisible.\n\n¿Validar de todos modos?",
         "collision": "Atención: otra ROM da el mismo nombre de visual ({key}) sin espacios. El logo será compartido por ambas.",
@@ -815,7 +815,22 @@ class CustomLogosTab(_Base):
         token = self._token
         self.stats_lbl.config(text=self.t("loading"))
 
+        last = {"t": 0.0}
+
+        def step(text, force=True):
+            """Thread de fond -> libelle d'etat (au plus ~5 mises a jour par seconde) : le chargement n'est plus un « Chargement… » fige de plusieurs secondes."""
+            now = time.time()
+            if not force and now - last["t"] < 0.2:
+                return
+            last["t"] = now
+            try:
+                self.parent.after(0, lambda: token == self._token and (self.stats_lbl.config(text=text), self._loading_hint(text)))      # libelle + ligne grise dans la liste
+            except Exception:   # noqa: BLE001
+                pass
+
         def work():
+            if roms:
+                step(self.t("step_roms"))
             sd_systems, roms_map = (cl.list_systems_sd(sd) if sd else []), (cl.roms_systems(roms) if roms else {})
             if self.pi_ip and sd:
                 # PI : « systeme du Pi » = un systeme QUE LE PI POSSEDE (present dans son instantane custom/games.json, ou dont le miroir contient deja des logos lus sur lui). Avant
@@ -824,8 +839,8 @@ class CustomLogosTab(_Base):
                 # milliers (le demon refuse un systeme inconnu). Les autres systemes restent proposes dans le menu en LECTURE SEULE (off_sd).
                 snap_systems = {s.lower() for s in self.snap["systems"]}
                 # demon >= 3.91 : /logos-list donne, par systeme, « le Pi le possede-t-il ? » et la LISTE exacte de ses logos en un seul aller-retour -> etat exact sans lire jeu par jeu
-                cands = sorted(set(roms_map) | set(cl.list_systems_sd(sd)) | set(self.snap["systems"]))
-                lists = pil.list_many(self.pi_ip, cands)
+                cands = sorted(set(roms_map) | set(cl.list_systems_sd(sd)) | set(self.snap["systems"]) | set(pil.KNOWN_SYSTEMS))      # + noms connus : sans dossier de ROMs ni miroir (version installee)
+                lists = pil.list_many(self.pi_ip, cands, progress=lambda i, n: step(self.t("step_pi", done=i, total=n, pct=int(100 * i / max(n, 1))), force=(i >= n)))
                 self._pi_lists = lists
                 if lists:
                     sd_systems = [s for s in cands if lists.get(s, (False,))[0]]
