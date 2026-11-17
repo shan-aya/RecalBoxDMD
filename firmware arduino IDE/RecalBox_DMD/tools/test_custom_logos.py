@@ -327,6 +327,13 @@ class CustomLogosTest(unittest.TestCase):
         self.assertEqual(cl.export_pack(store, pk), 2)
         with zipfile.ZipFile(pk) as z:
             self.assertNotIn("SECRET", z.read("logos.json").decode())          # pas d'original de la SD dans le paquet
+            # 2026-11-17 : le zip ne contenait que du JSON (aucun logo « visible ») -> un apercu PNG par logo, agrandi x4, que l'import ne lit pas
+            previews = sorted(n for n in z.namelist() if n.startswith("apercus/"))
+            self.assertEqual(previews, ["apercus/mame/PacMan.png", "apercus/mame/galaga.png"])
+            from PIL import Image
+            import io
+            self.assertEqual(Image.open(io.BytesIO(z.read(previews[0]))).size, (cl.W * 4, cl.H * 4))
+            self.assertIn("apercus/", z.read("LISEZMOI.txt").decode("utf-8"))
         self.assertEqual(cl.export_pack(store, self.tmp / "p1.zip", keys=["MAME/galaga"]), 1)
         items, bad = cl.read_pack(pk)
         self.assertEqual((len(items), bad), (2, []))

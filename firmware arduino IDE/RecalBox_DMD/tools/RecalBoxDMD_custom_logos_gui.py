@@ -24,7 +24,7 @@ T = {
     "fr": {
         "intro": "Repérez les jeux dont la SD affiche une carte texte (ou rien) et choisissez un remplaçant. Chaque remplacement est conservé et réappliqué après chaque copie vers la SD.",
         "src_kind_sd": "Carte SD", "src_kind_pi": "Raspberry Pi (Wi-Fi)", "lbl_sd": "Carte SD :", "lbl_pi_ip": "IP du Raspberry Pi :", "detect": "Détecter",
-        "no_drive_found": "Aucune carte SD du DMD détectée : insérez-la ou choisissez son dossier avec « Parcourir… ».", "no_pi_found": "Aucun Raspberry Pi joignable : saisissez son adresse IP (démon 3.75 ou plus récent).",
+        "no_drive_found": "Aucune carte SD du DMD détectée : insérez-la ou choisissez son dossier avec « Parcourir… ».", "no_pi_connected": "Le Raspberry Pi n'est pas connecté : vérifiez qu'il est allumé et sur le même réseau, puis cliquez sur « Détecter ». Une nouvelle tentative de connexion vient d'être lancée.", "no_pi_found": "Aucun Raspberry Pi joignable : saisissez son adresse IP (démon 3.75 ou plus récent).",
         "bad_folder": "Ce dossier n'existe pas : {path}",
         "sd": "Carte SD / Pi :", "refresh": "Actualiser", "folder": "Dossier…", "roms": "Dossier ROMs (gamelist.xml) :", "browse": "Parcourir…", "load": "Charger",
         "system": "Système :", "filter": "Filtre :", "f_card": "Carte texte", "f_avail": "Logo dispo", "f_missing": "Sans visuel", "f_dark": "Noirs", "f_custom": "Perso", "f_ok": "Logo",
@@ -74,7 +74,7 @@ T = {
     "en": {
         "intro": "Spot the games the SD shows as a text card (or nothing) and choose a replacement. Every replacement is kept and re-applied after each copy to the SD.",
         "src_kind_sd": "SD card", "src_kind_pi": "Raspberry Pi (Wi-Fi)", "lbl_sd": "SD card:", "lbl_pi_ip": "Raspberry Pi IP:", "detect": "Detect",
-        "no_drive_found": "No DMD SD card detected: insert it or pick its folder with « Browse… ».", "no_pi_found": "No Raspberry Pi reachable: enter its IP address (daemon 3.75 or later).",
+        "no_drive_found": "No DMD SD card detected: insert it or pick its folder with « Browse… ».", "no_pi_connected": "The Raspberry Pi is not connected: check that it is on and on the same network, then click « Detect ». A new connection attempt has just been started.", "no_pi_found": "No Raspberry Pi reachable: enter its IP address (daemon 3.75 or later).",
         "bad_folder": "This folder does not exist: {path}",
         "sd": "SD card / Pi:", "refresh": "Refresh", "folder": "Folder…", "roms": "ROMs folder (gamelist.xml):", "browse": "Browse…", "load": "Load",
         "system": "System:", "filter": "Filter:", "f_card": "Text card", "f_avail": "Logo avail.", "f_missing": "No image", "f_dark": "Black", "f_custom": "Custom", "f_ok": "Logo",
@@ -124,7 +124,7 @@ T = {
     "es": {
         "intro": "Localice los juegos que la SD muestra como tarjeta de texto (o nada) y elija un sustituto. Cada sustitución se conserva y se reaplica tras cada copia a la SD.",
         "src_kind_sd": "Tarjeta SD", "src_kind_pi": "Raspberry Pi (Wi-Fi)", "lbl_sd": "Tarjeta SD:", "lbl_pi_ip": "IP de la Raspberry Pi:", "detect": "Detectar",
-        "no_drive_found": "No se detectó ninguna tarjeta SD del DMD: insértala o elige su carpeta con « Examinar… ».", "no_pi_found": "Ninguna Raspberry Pi accesible: introduce su dirección IP (demonio 3.75 o posterior).",
+        "no_drive_found": "No se detectó ninguna tarjeta SD del DMD: insértala o elige su carpeta con « Examinar… ».", "no_pi_connected": "La Raspberry Pi no está conectada: compruebe que está encendida y en la misma red, y pulse « Detectar ». Se acaba de iniciar un nuevo intento de conexión.", "no_pi_found": "Ninguna Raspberry Pi accesible: introduce su dirección IP (demonio 3.75 o posterior).",
         "bad_folder": "Esta carpeta no existe: {path}",
         "sd": "Tarjeta SD / Pi:", "refresh": "Actualizar", "folder": "Carpeta…", "roms": "Carpeta de ROMs (gamelist.xml):", "browse": "Examinar…", "load": "Cargar",
         "system": "Sistema:", "filter": "Filtro:", "f_card": "Tarjeta texto", "f_avail": "Logo disp.", "f_missing": "Sin imagen", "f_dark": "Negros", "f_custom": "Perso", "f_ok": "Logo",
@@ -416,17 +416,17 @@ class CustomLogosTab(_Base):
         target_entry = tk.Entry(top, textvariable=self.drive_var)
         target_entry.grid(row=0, column=1, padx=6, pady=1, sticky="we")
         target_entry.bind("<Return>", lambda e: self._apply_typed_target())
-        self.browse_sd_btn = self._button(top, "browse", self._pick_sd_folder, padx=6, pady=1, width=BW)
+        self.browse_sd_btn = self._button(top, "browse", self._pick_sd_folder, padx=6, pady=0, bd=1, width=BW)      # bd=1 / pady=0 : les deux rangees du haut gagnent ~12 px (hauteur utile de l'onglet)
         self.browse_sd_btn.grid(row=0, column=2, padx=(0, 4))
-        self._button(top, "detect", self._auto_target, padx=6, pady=1, width=BW).grid(row=0, column=3)
+        self._button(top, "detect", self._auto_target, padx=6, pady=0, bd=1, width=BW).grid(row=0, column=3)
         self.send_pi_btn = _StubButton()      # « Envoyer tout au Pi » est dans le menu Outils ; _on_send_pi / _pi_pushed pilotent encore l'etat de ce bouton
         self._label(top, "lbl_library").grid(row=1, column=0, sticky="w")
         self.roms_var = tk.StringVar(value=_pref_get("custom_roms_dir"))
         roms_entry = tk.Entry(top, textvariable=self.roms_var)
         roms_entry.grid(row=1, column=1, padx=6, pady=1, sticky="we")
         roms_entry.bind("<Return>", lambda e: self._reload())
-        self._button(top, "browse", self._pick_roms, padx=6, pady=1, width=BW).grid(row=1, column=2, padx=(0, 4))
-        self._button(top, "load", self._reload, padx=6, pady=1, width=BW).grid(row=1, column=3)
+        self._button(top, "browse", self._pick_roms, padx=6, pady=0, bd=1, width=BW).grid(row=1, column=2, padx=(0, 4))
+        self._button(top, "load", self._reload, padx=6, pady=0, bd=1, width=BW).grid(row=1, column=3)
 
         bar = tk.Frame(p, bg=self.bg)
         bar.pack(fill="x", padx=10, pady=(4, 2))
@@ -448,7 +448,7 @@ class CustomLogosTab(_Base):
         self.avail_bar = tk.Frame(p, bg=AVAIL_BG, highlightthickness=1, highlightbackground=AVAIL_EDGE)      # affiche seulement s'il y a des logos a proposer (voir _update_avail_bar)
         self.avail_lbl = tk.Label(self.avail_bar, text="", bg=AVAIL_BG, fg="#000000", font=("TkDefaultFont", 8), anchor="w")
         self.avail_lbl.pack(side="left", padx=6, pady=2)
-        self.avail_btn = tk.Button(self.avail_bar, text="", bg=AVAIL_BTN, fg="#000000", activebackground=AVAIL_BTN, padx=8, pady=0, command=self._on_avail)
+        self.avail_btn = tk.Button(self.avail_bar, text="", bg=AVAIL_BTN, fg="#000000", activebackground=AVAIL_BTN, padx=8, pady=0, font=("TkDefaultFont", 8), command=self._on_avail)
         self.avail_btn.pack(side="right", padx=6, pady=1)
         self.avail_lbl._fixed_theme_colors = (AVAIL_BG, "#000000")      # bandeau lilas : exempte du recoloriage du theme (RecalBoxDMD_themes._walk_and_apply)
         self.avail_btn._fixed_theme_colors = (AVAIL_BTN, "#000000")
@@ -528,18 +528,20 @@ class CustomLogosTab(_Base):
         act.pack(fill="x", pady=(6, 0))
         act.columnconfigure(0, weight=1, uniform="act")
         act.columnconfigure(1, weight=1, uniform="act")
-        self.pick_btn = self._button(act, "pick", self._on_pick, pady=5)
-        self.pick_btn.grid(row=0, column=0, sticky="we", padx=(0, 3), pady=(0, 5))
-        self.card_btn = self._button(act, "card", self._on_card, pady=5)        # carte texte du jeu SELECTIONNE, en un clic (passe en attente comme tout remplacant)
-        self.card_btn.grid(row=0, column=1, sticky="we", padx=(3, 0), pady=(0, 5))
-        self.validate_btn = self._button(act, "validate", self._on_validate, bg=self.bg_action, pady=5)
+        self.pick_btn = self._button(act, "pick", self._on_pick, pady=3)
+        self.pick_btn.grid(row=0, column=0, sticky="we", padx=(0, 3), pady=(0, 4))
+        self.card_btn = self._button(act, "card", self._on_card, pady=3)        # carte texte du jeu SELECTIONNE, en un clic (passe en attente comme tout remplacant)
+        self.card_btn.grid(row=0, column=1, sticky="we", padx=(3, 0), pady=(0, 4))
+        self.validate_btn = self._button(act, "validate", self._on_validate, bg=self.bg_action, pady=3)
         self.validate_btn.grid(row=1, column=0, sticky="we", padx=(0, 3))
         # « Annuler » : un seul bouton dont le libelle et l'effet suivent la situation (voir _cancel_mode) ; pas dans _i18n : _update_buttons reecrit son texte
-        self.cancel_btn = self._btn(act, "cancel_idle", self._on_cancel, pady=5)
+        self.cancel_btn = self._btn(act, "cancel_idle", self._on_cancel, pady=3)
         self.cancel_btn.grid(row=1, column=1, sticky="we", padx=(3, 0))
 
         foot = tk.Frame(p, bg=self.bg)
-        foot.pack(fill="x", padx=10, pady=(3, 4))
+        # PIED (menu Outils + statut) empaquete en BAS et AVANT le corps : sans cela le corps (colonne d'apercus de ~460 px) prend toute la place et le pied, empaquete en dernier,
+        # est rogne des que le bandeau « Comparaison avec la Recalbox » est affiche (constate le 2026-11-17 : bouton Outils invisible)
+        foot.pack(side="bottom", fill="x", padx=10, pady=(3, 4), before=body)
         self._foot = foot
         self.tools_btn = tk.Menubutton(foot, text=self.t("tools"), bg="#FFFFFF", fg="black", activebackground="#E6E6E6", activeforeground="black", bd=2, relief="solid", padx=8, pady=3)
         self.tools_btn.pack(side="left")
@@ -648,6 +650,8 @@ class CustomLogosTab(_Base):
                 return pil.find_supported_pi(typed or None, scan=scan)
 
             def done_pi(res, err):
+                self._log(f"Cible Raspberry Pi {typed or '?'} (balayage {'oui' if scan else 'non'}) : " + (f"trouve {res['ip']} (demon {res.get('version') or '?'})" if (err is None and res) else
+                                                                                                          (f"erreur {type(err).__name__}: {err}" if err is not None else "aucun Pi joignable / demon sans routes de logos")))
                 if self.src_mode.get() != "pi":
                     return
                 if err is None and res:
@@ -787,10 +791,12 @@ class CustomLogosTab(_Base):
         def work():
             sd_systems, roms_map = (cl.list_systems_sd(sd) if sd else []), (cl.roms_systems(roms) if roms else {})
             if self.pi_ip and sd:
-                # le miroir d'un Pi ne contient que ce qui a deja ete lu : les systemes du dossier ROMs y sont crees (vides) pour etre proposes ; un systeme que le Pi n'a pas sera refuse a l'envoi
-                for sysname in roms_map:
-                    (Path(sd) / "systems" / sysname).mkdir(parents=True, exist_ok=True)
-                sd_systems = cl.list_systems_sd(sd)
+                # PI : « systeme du Pi » = un systeme QUE LE PI POSSEDE (present dans son instantane custom/games.json, ou dont le miroir contient deja des logos lus sur lui). Avant
+                # (2026-11-17), tous les systemes du dossier ROMs etaient crees vides dans le miroir et comptes comme « du Pi » : sur le Pi de banc (3 systemes sur 88) « Tous les
+                # systemes » montrait 70 936 jeux dont 18 389 « sans visuel » et 49 577 « Logo dispo » qui ne correspondaient a rien sur le Pi, et « Cartes » en aurait propose des
+                # milliers (le demon refuse un systeme inconnu). Les autres systemes restent proposes dans le menu en LECTURE SEULE (off_sd).
+                snap_systems = {s.lower() for s in self.snap["systems"]}
+                sd_systems = [s for s in cl.list_systems_sd(sd) if s.lower() in snap_systems or cl.existing_logos(sd, s)]
             missing = cl.snapshot_missing_systems(sd, sd_systems, roms_map, self.snap) if (offer and sd and roms_map) else []
             return sd_systems, roms_map, missing
 
@@ -872,7 +878,7 @@ class CustomLogosTab(_Base):
             games, source = gl_games, "gl"
         else:
             games, source = (cl.games_from_sd(self.sd_root, system) if self.sd_root else []), "sd"
-        if self.pi_ip and sync and system != ALL and system not in self._pi_synced:
+        if self.pi_ip and sync and system != ALL and system not in self._pi_synced and system in self.sd_systems:      # jamais de lecture d'un systeme que le Pi n'a pas (des milliers de requetes pour rien)
             self._pi_sync(system, games)
         rb = None
         if system in self.roms_map and self.sd_root:
@@ -898,6 +904,8 @@ class CustomLogosTab(_Base):
             return self._rows_for(system)
         rows, tot = [], {"systems": 0, "snap": 0, "extras": 0, "new": 0, "gone": 0, "cmp": False}
         for s in list(self.systems):
+            if self.pi_ip and s not in self.sd_systems:
+                continue          # Pi : « Tous les systemes » = ceux que le Pi possede (les autres : leurs jeux n'existent pas sur le Pi, voir _refresh_systems)
             r, src, inf = self._rows_for(s, sync=False)      # « Tous les systemes » : jamais de lecture du Pi (des milliers de requetes) -- seulement ce qui est deja dans le miroir
             rows += r
             tot["systems"] += 1
@@ -1343,9 +1351,17 @@ class CustomLogosTab(_Base):
         return "orig" if (it.get("orig_b64") or it.get("orig_pack_z")) else "del"
 
     # ------------------------------------------------------------------ actions
+    def _no_target(self):
+        """Aucune cible connectee (sd_root vide) : message ADAPTE au mode choisi (en mode Pi, « choisissez la carte SD » etait faux et trompeur) et, en mode Pi, nouvelle tentative de connexion
+        en arriere-plan (adresse saisie ou memorisee) pour que l'action suivante trouve le Pi."""
+        if self.src_mode.get() == "pi":
+            self._auto_target(scan=True, quiet=True)
+            return messagebox.showinfo(self.t("sd"), self.t("no_pi_connected"), parent=self.parent)
+        return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+
     def _on_pick(self):
         if not self.sd_root:
-            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+            return self._no_target()
         if getattr(self, "row", None) is None:
             return messagebox.showinfo(self.t("sd"), self.t("no_sel"), parent=self.parent)
         ReplacementWindow(self, self.row)
@@ -1405,7 +1421,7 @@ class CustomLogosTab(_Base):
 
     def _on_card(self):
         if not (self.sd_root and self.store_ok):
-            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+            return self._no_target()
         r = getattr(self, "row", None)
         if r is None:
             return messagebox.showinfo(self.t("sd"), self.t("no_sel"), parent=self.parent)
@@ -1419,7 +1435,7 @@ class CustomLogosTab(_Base):
 
     def _on_cards_bulk(self):
         if not (self.sd_root and self.store_ok):
-            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+            return self._no_target()
         todo = [r for r in self.rows if not r.get("off_sd") and (r["state"] == "missing" or (r.get("dark") and r["state"] != "custom"))]
         if not todo:
             return messagebox.showinfo(self.t("sd"), self.t("cards_none"), parent=self.parent)
@@ -1440,7 +1456,7 @@ class CustomLogosTab(_Base):
 
     def _on_browse(self):
         if not self.sd_root:
-            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+            return self._no_target()
         BrowseWindow(self)
 
     def _log(self, msg):
@@ -1551,7 +1567,7 @@ class CustomLogosTab(_Base):
 
     def _on_batch(self):
         if not (self.sd_root and self.store_ok):
-            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+            return self._no_target()
         if self.system == ALL:
             return messagebox.showinfo(self.t("sd"), self.t("pick_system"), parent=self.parent)
         if not self.system or not self.rows:
@@ -1603,7 +1619,7 @@ class CustomLogosTab(_Base):
 
     def _on_pack_import(self):
         if not (self.sd_root and self.store_ok):
-            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+            return self._no_target()
         path = filedialog.askopenfilename(parent=self.parent, filetypes=[(self.t("pack_types"), "*.zip")])
         if not path:
             return
@@ -1633,7 +1649,7 @@ class CustomLogosTab(_Base):
 
     def _on_apply_all(self):
         if not self.sd_root:
-            return messagebox.showinfo(self.t("sd"), self.t("no_sd"), parent=self.parent)
+            return self._no_target()
         if not self.store_ok:
             return
         self.status_lbl.config(text=self.t("loading"))

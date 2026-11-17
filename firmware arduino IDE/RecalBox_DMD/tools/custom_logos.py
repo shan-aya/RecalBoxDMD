@@ -880,23 +880,43 @@ def rb_logos(xml_path, tag: str = "logo") -> dict:
     absent de la SD veut dire un nouveau systeme, donc un nouveau Mode 1 / 3, pas un remplacement ici."""
     from urllib.parse import unquote
 
-    out = {}
     base = Path(xml_path).parent
     tool = _tool()
+    cand = {}                                  # stem en minuscules -> fichier candidat (le 1er jeu de ce nom gagne, comme avant)
     for g in tool.parse_gamelist(Path(xml_path)):
         p, img = g.find("path"), g.find(tag)
         if p is None or img is None or not (p.text or "").strip() or not (img.text or "").strip():
             continue
         stem = stem_for_rom(rom_basename(unquote(p.text.strip())))
-        if not stem or stem.lower() in out:
+        if not stem or stem.lower() in cand:
             continue
         try:
-            src = tool.resolve_image_path(base, unquote(img.text.strip()))
-            if Path(src).is_file():
-                out[stem.lower()] = Path(src)
+            cand[stem.lower()] = Path(tool.resolve_image_path(base, unquote(img.text.strip())))
         except Exception:   # noqa: BLE001
             continue
-    return out
+
+    # 2026-11-17 : un test d'existence PAR jeu sur le NAS (~1,2 ms chacun) = 83 s pour « Tous les systemes » (70 936 jeux). On LISTE chaque dossier d'images UNE fois
+    # (os.listdir : un aller-retour reseau par dossier au lieu d'un par jeu) et on teste l'appartenance ; repli sur is_file() pour un dossier illisible.
+    listings = {}
+
+    def names_in(folder):
+        if folder not in listings:
+            try:
+                listings[folder] = {n.lower() for n in os.listdir(folder)}
+            except OSError:
+                listings[folder] = None
+        return listings[folder]
+
+    def exists(src):
+        names = names_in(src.parent)
+        if names is None:
+            try:
+                return src.is_file()
+            except OSError:
+                return False
+        return src.name.lower() in names           # le systeme de fichiers de Windows ne distingue pas les majuscules
+
+    return {k: v for k, v in cand.items() if exists(v)}
 
 
 def snapshot_extras(sd_root, system: str, games: list, store: dict) -> list:
@@ -1186,11 +1206,27 @@ def export_pack(store: dict, path, keys=None) -> int:
     items = [{k: it[k] for k in _PACK_KEEP + ("delays",) if k in it} for it in store["items"] if want is None or it["key"].lower() in want]
     data = {"version": STORE_VERSION, "panel": [W, H], "items": sorted(items, key=lambda it: it["key"].lower())}
     readme = ("Paquet de logos RecalBoxDMD (dalle 128x32).\nImportez-le avec l'onglet Personnalisation > Importer un paquet.\n"
-              f"{len(items)} logo(s) : cle = <systeme>/<nom du visuel>.\n")
+              f"{len(items)} logo(s) : cle = <systeme>/<nom du visuel>.\n\n"
+              "Contenu du zip :\n"
+              "- logos.json : les logos (images PNG encodees en base64, delais et images des animations). C'est CE fichier que lit « Importer un paquet » : ne le modifiez pas.\n"
+              "- apercus/<systeme>/<nom>.png : les memes logos en images, agrandis x4, pour les VOIR et les partager (une animation y est representee par sa 1re image).\n"
+              "  Ces apercus ne sont pas lus a l'import.\n")
     part = Path(str(path) + ".part")
     with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("logos.json", json.dumps(data, ensure_ascii=False, indent=1))
         z.writestr("LISEZMOI.txt", readme)
+        for it in items:                      # apercus lisibles : le zip ne contenait que du JSON, on n'y « voyait » aucun logo
+            try:
+                import io
+                from PIL import Image
+
+                system, stem = split_key(it["key"])
+                img = png_b64_to_image(it["png_b64"]).resize((W * 4, H * 4), Image.NEAREST)
+                buf = io.BytesIO()
+                img.save(buf, "PNG")
+                z.writestr(f"apercus/{system}/{stem}.png", buf.getvalue())
+            except Exception:   # noqa: BLE001 - un apercu manquant ne doit jamais empecher l'export
+                continue
     os.replace(part, path)
     return len(items)
 
