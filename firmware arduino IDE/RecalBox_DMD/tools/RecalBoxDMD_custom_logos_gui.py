@@ -56,7 +56,7 @@ T = {
         "pk_pick_first": "Cliquez sur une image à gauche.", "pk_note": "Le fond sert aux zones transparentes et aux bandes des modes « Ajuster », « Étirer » et « Rogner ».",
         "batch_pick": "Dossier d'images nommées comme les jeux (pacman.png → Pac-Man)", "batch_empty": "Aucune image de ce dossier ne correspond à un jeu du système « {sys} » ({unk} sans jeu, {amb} ambiguës).", "batch_ask": "Système « {sys} » : {n} image(s) à importer (conversion pixel-perfect, fond noir).\n{amb} ambiguë(s) et {unk} sans jeu seront ignorées.\n\nImporter ?", "batch_done": "Import : {n} logo(s) écrits sur la SD, {e} erreur(s), {d} presque noir(s).", "batch_dark": "À vérifier (presque noirs) : {keys}",
         "br_title": "Parcourir les logos existants", "br_systems": "Systèmes", "br_more": "Afficher la suite", "br_none": "Aucun jeu.",
-        "send_pi": "Envoyer au Pi (Wi-Fi)", "pi_title": "Raspberry Pi", "pi_search": "Recherche du Raspberry Pi…",
+        "send_pi": "Envoyer au Pi (Wi-Fi)", "restore_sd": "Remettre en état mes logos sur la carte (après scrape / maj / Mode 1)", "restore_pi": "Remettre en état mes logos sur le Pi (renvoi Wi-Fi)", "backup": "Sauvegarder toutes mes personnalisations (zip)…", "restore_zip": "Restaurer depuis une sauvegarde (zip)…", "backup_empty": "Aucune personnalisation à sauvegarder.", "restore_none": "Aucune personnalisation n'a été trouvée sur la carte ni sur ce PC.\n\nRestaurer depuis une sauvegarde (zip) ?", "backup_done": "{n} personnalisation(s) sauvegardée(s) dans {path}", "backup_bad": "Ce fichier n'est pas une sauvegarde utilisable :\n{err}", "backup_ask": "Restaurer {n} personnalisation(s) depuis cette sauvegarde ?\n\n{known} remplaceront celles déjà présentes ; les autres sont conservées.\n{bad} entrée(s) invalide(s) ignorée(s).", "backup_restored": "Sauvegarde restaurée : {n} personnalisation(s) ({r} remplacée(s)).", "pi_title": "Raspberry Pi", "pi_search": "Recherche du Raspberry Pi…",
         "pi_no_dmd": "Aucun DMD trouvé sur le réseau. Vérifiez que le Raspberry Pi est allumé et sur le même réseau que ce PC.",
         "pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, retirez sa carte SD et utilisez « Appliquer tout à la SD ».",
         "pi_too_old": "Le démon du Raspberry Pi ({ip}) est en version {v} : l'envoi des logos exige la 3.75 ou plus. Mettez-le à jour (Mode 17, ou bouton « Mettre à jour » de la page Réglages).",
@@ -106,7 +106,7 @@ T = {
         "pk_pick_first": "Click an image on the left.", "pk_note": "The background fills transparent areas and the bars of the “Fit”, “Stretch” and “Crop” modes.",
         "batch_pick": "Folder of images named like the games (pacman.png → Pac-Man)", "batch_empty": "No image in this folder matches a game of system « {sys} » ({unk} without game, {amb} ambiguous).", "batch_ask": "System « {sys} »: {n} image(s) to import (pixel-perfect conversion, black background).\n{amb} ambiguous and {unk} without a game will be skipped.\n\nImport?", "batch_done": "Import: {n} logo(s) written to the SD, {e} error(s), {d} almost black.", "batch_dark": "To check (almost black): {keys}",
         "br_title": "Browse existing logos", "br_systems": "Systems", "br_more": "Show more", "br_none": "No games.",
-        "send_pi": "Send to the Pi (Wi-Fi)", "pi_title": "Raspberry Pi", "pi_search": "Looking for the Raspberry Pi…",
+        "send_pi": "Send to the Pi (Wi-Fi)", "restore_sd": "Restore my logos on the card (after scrape / update / Mode 1)", "restore_pi": "Restore my logos on the Pi (Wi-Fi resend)", "backup": "Back up all my customizations (zip)…", "restore_zip": "Restore from a backup (zip)…", "backup_empty": "No customization to back up.", "restore_none": "No customization was found on the card or on this PC.\n\nRestore from a backup (zip)?", "backup_done": "{n} customization(s) backed up to {path}", "backup_bad": "This file is not a usable backup:\n{err}", "backup_ask": "Restore {n} customization(s) from this backup?\n\n{known} will replace the ones already present; the others are kept.\n{bad} invalid entr(y/ies) ignored.", "backup_restored": "Backup restored: {n} customization(s) ({r} replaced).", "pi_title": "Raspberry Pi", "pi_search": "Looking for the Raspberry Pi…",
         "pi_no_dmd": "No DMD found on the network. Check that the Raspberry Pi is on and on the same network as this PC.",
         "pi_not_pi": "The DMD found ({ip}) is not a Raspberry Pi: sending over Wi-Fi only applies to the Pi.\n\nFor an ESP32 DMD, take its SD card out and use « Apply all to the SD ».",
         "pi_too_old": "The Raspberry Pi daemon ({ip}) is version {v}: sending logos requires 3.75 or later. Update it (Mode 17, or the “Update” button on the Settings page).",
@@ -156,7 +156,7 @@ T = {
         "pk_pick_first": "Haga clic en una imagen a la izquierda.", "pk_note": "El fondo rellena las zonas transparentes y las bandas de los modos «Ajustar», «Estirar» y «Recortar».",
         "batch_pick": "Carpeta de imágenes con el nombre de los juegos (pacman.png → Pac-Man)", "batch_empty": "Ninguna imagen de esta carpeta corresponde a un juego del sistema « {sys} » ({unk} sin juego, {amb} ambiguas).", "batch_ask": "Sistema « {sys} »: {n} imagen(es) por importar (conversión pixel-perfect, fondo negro).\n{amb} ambigua(s) y {unk} sin juego se ignorarán.\n\n¿Importar?", "batch_done": "Importación: {n} logo(s) escritos en la SD, {e} error(es), {d} casi negro(s).", "batch_dark": "A revisar (casi negros): {keys}",
         "br_title": "Explorar los logos existentes", "br_systems": "Sistemas", "br_more": "Mostrar más", "br_none": "Ningún juego.",
-        "send_pi": "Enviar a la Pi (Wi-Fi)", "pi_title": "Raspberry Pi", "pi_search": "Buscando la Raspberry Pi…",
+        "send_pi": "Enviar a la Pi (Wi-Fi)", "restore_sd": "Restaurar mis logos en la tarjeta (tras scrape / actualización / Modo 1)", "restore_pi": "Restaurar mis logos en la Pi (reenvío Wi-Fi)", "backup": "Guardar todas mis personalizaciones (zip)…", "restore_zip": "Restaurar desde una copia de seguridad (zip)…", "backup_empty": "No hay personalizaciones que guardar.", "restore_none": "No se encontró ninguna personalización en la tarjeta ni en este PC.\n\n¿Restaurar desde una copia de seguridad (zip)?", "backup_done": "{n} personalización(es) guardada(s) en {path}", "backup_bad": "Este archivo no es una copia de seguridad utilizable:\n{err}", "backup_ask": "¿Restaurar {n} personalización(es) desde esta copia?\n\n{known} reemplazarán las ya presentes; las demás se conservan.\n{bad} entrada(s) no válida(s) ignorada(s).", "backup_restored": "Copia restaurada: {n} personalización(es) ({r} reemplazada(s)).", "pi_title": "Raspberry Pi", "pi_search": "Buscando la Raspberry Pi…",
         "pi_no_dmd": "No se encontró ningún DMD en la red. Compruebe que la Raspberry Pi está encendida y en la misma red que este PC.",
         "pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, saque su tarjeta SD y use « Aplicar todo a la SD ».",
         "pi_too_old": "El demonio de la Raspberry Pi ({ip}) es la versión {v}: el envío de logos exige la 3.75 o superior. Actualícelo (Modo 17, o el botón «Actualizar» de la página Ajustes).",
@@ -570,13 +570,13 @@ class CustomLogosTab(_Base):
         self._i18n.append((self.tools_btn, "tools"))
         self.tools_menu = tk.Menu(self.tools_btn, tearoff=0)
         self.tools_btn.configure(menu=self.tools_menu)
-        self._tools = (("browse_logos", self._on_browse), ("cards", self._on_cards_bulk), ("batch", self._on_batch), ("apply_all", self._on_apply_all), None,
-                       ("pk_export", self._on_pack_export), ("pk_import", self._on_pack_import), None, ("send_pi", self._on_send_pi))
+        self._tools = (("browse_logos", self._on_browse), ("cards", self._on_cards_bulk), ("batch", self._on_batch), ("restore", self._on_restore), ("backup", self._on_backup), ("restore_zip", self._on_backup_restore), None,
+                       ("pk_export", self._on_pack_export), ("pk_import", self._on_pack_import))
         for it in self._tools:
             if it is None:
                 self.tools_menu.add_separator()
             else:
-                self.tools_menu.add_command(label=self.t(it[0]), command=it[1])
+                self.tools_menu.add_command(label=self._tool_label(it[0]), command=it[1])
         self.status_lbl = tk.Label(foot, text="", bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=800)
         self.status_lbl.pack(side="left", padx=10, fill="x", expand=True)
         self.source_lbl.pack(in_=foot, side="right")
@@ -634,11 +634,7 @@ class CustomLogosTab(_Base):
                 pass
         self.tree.heading("name", text=self.t("col_name"))
         self.tree.heading("state", text=self.t("col_state"))
-        idx = 0
-        for it in self._tools:
-            if it is not None:
-                self.tools_menu.entryconfigure(idx, label=self.t(it[0]))
-            idx += 1
+        self._refresh_tools_labels()
         self.view.refresh()
         self.nb.tab(0, text=self.t("repl"))
         self.nb.tab(1, text=self.t("orig_tab"))
@@ -664,6 +660,7 @@ class CustomLogosTab(_Base):
 
     def _on_src_mode(self, initial=False):
         pi = self.src_mode.get() == "pi"
+        self._refresh_tools_labels()      # le libelle « Remettre en etat » depend de la source
         self.browse_sd_btn.configure(state="disabled" if pi else "normal")
         if initial and self.sd_root:
             return
@@ -1873,6 +1870,88 @@ class CustomLogosTab(_Base):
         self._pi_after_write()
         if self.system:
             self._load_system(self.system, note=False)
+
+    def _on_backup(self):
+        """Sauvegarde COMPLETE (logos, animations, originaux, version precedente) dans un zip relisible par « Restaurer depuis une sauvegarde »."""
+        if not self.store_ok or not self.store["items"]:
+            return messagebox.showinfo(self.t("sd"), self.t("backup_empty"), parent=self.parent)
+        path = filedialog.asksaveasfilename(parent=self.parent, defaultextension=".zip", initialfile=time.strftime("logos_perso_sauvegarde_%Y%m%d.zip"), filetypes=[(self.t("pack_types"), "*.zip")])
+        if not path:
+            return
+        try:
+            n = cl.export_backup(self.store, path)
+        except Exception as e:   # noqa: BLE001
+            return messagebox.showerror(self.t("sd"), self.t("err", err=e), parent=self.parent)
+        _pref_set("custom_last_backup", path)
+        msg = self.t("backup_done", n=n, path=path)
+        self.status_lbl.config(text=msg)
+        self._log(msg)
+
+    def _on_backup_restore(self):
+        if not (self.sd_root and self.store_ok):
+            return self._no_target()
+        last = _pref_get("custom_last_backup") or ""
+        opts = {"initialdir": os.path.dirname(last), "initialfile": os.path.basename(last)} if last and os.path.isfile(last) else {}
+        path = filedialog.askopenfilename(parent=self.parent, filetypes=[(self.t("pack_types"), "*.zip")], **opts)
+        if not path:
+            return
+        try:
+            items, bad = cl.read_backup(path)
+        except ValueError as e:
+            return messagebox.showerror(self.t("sd"), self.t("backup_bad", err=e), parent=self.parent)
+        for key, why in bad:
+            self._log(f"  {key} : {why}")
+        if not items:
+            return messagebox.showinfo(self.t("sd"), self.t("backup_bad", err=f"0 / {len(bad)}"), parent=self.parent)
+        known = sum(1 for it in items if cl.find_item(self.store, it["key"]) is not None)
+        if not messagebox.askyesno(self.t("sd"), self.t("backup_ask", n=len(items), known=known, bad=len(bad)), parent=self.parent):
+            return
+        self.status_lbl.config(text=self.t("loading"))
+
+        def done(res, err):
+            if err is not None:
+                self.status_lbl.config(text=self.t("err", err=err))
+                return
+            try:
+                self._save_stores()
+            except Exception as e:   # noqa: BLE001
+                self.status_lbl.config(text=self.t("err", err=e))
+                return
+            msg = self.t("backup_restored", n=res["restored"], r=res["replaced"])
+            self.status_lbl.config(text=msg)
+            self._log(msg)
+            self._pi_after_write()
+            if self.system:
+                self._load_system(self.system, note=False)
+        self.bg_run(self.parent, lambda: cl.restore_backup(self.sd_root, self.store, items, log=self._log), done)
+
+    def _tool_label(self, key):
+        """Libelle d'une entree du menu Outils ; « restore » s'adapte a la source (carte SD / Raspberry Pi Wi-Fi)."""
+        if key == "restore":
+            return self.t("restore_pi" if self.src_mode.get() == "pi" else "restore_sd")
+        return self.t(key)
+
+    def _refresh_tools_labels(self):
+        menu = getattr(self, "tools_menu", None)
+        if menu is None:
+            return
+        idx = 0
+        for it in self._tools:
+            if it is not None:
+                menu.entryconfigure(idx, label=self._tool_label(it[0]))
+            idx += 1
+
+    def _on_restore(self):
+        """REMISE EN ETAT de mes logos (a lancer apres un scrape / une mise a jour / un Mode 1 qui a ecrase les logos, ou apres une panne reseau) :
+        source Carte SD -> reecrit toutes mes personnalisations sur la carte ; source Pi (Wi-Fi) -> les renvoie au Pi (empreintes comparees)."""
+        if self.store_ok and not self.store["items"]:
+            # 3e voie : ni la carte ni le miroir du PC ne contiennent de personnalisation -> proposer la derniere sauvegarde (zip)
+            if messagebox.askyesno(self.t("sd"), self.t("restore_none"), parent=self.parent):
+                self._on_backup_restore()
+            return
+        if self.src_mode.get() == "pi":
+            return self._on_send_pi()
+        return self._on_apply_all()
 
     def _on_apply_all(self):
         if not self.sd_root:

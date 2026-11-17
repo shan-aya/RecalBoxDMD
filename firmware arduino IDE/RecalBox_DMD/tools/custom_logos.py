@@ -1283,6 +1283,91 @@ def read_pack(path) -> tuple:
     return ok, bad
 
 
+BACKUP_KIND = "recalboxdmd-logos-backup"
+
+
+def export_backup(store: dict, path) -> int:
+    """SAUVEGARDE COMPLETE de toutes mes personnalisations dans un zip (backup.json + logos.json = le store entier, avec les logos d'ORIGINE `orig_*` et la
+    version precedente `prev`, contrairement au paquet partageable d'export_pack). Relue par read_backup() / restore_backup(). Renvoie le nombre d'entrees."""
+    import zipfile
+
+    items = sorted(store["items"], key=lambda it: it["key"].lower())
+    data = {"version": STORE_VERSION, "panel": [W, H], "items": items}
+    meta = {"kind": BACKUP_KIND, "date": datetime.now().isoformat(timespec="seconds"), "count": len(items), "version": STORE_VERSION}
+    readme = ("Sauvegarde RecalBoxDMD de mes personnalisations de logos (dalle 128x32).\n"
+              "Restaurez-la avec l'onglet Personnalisation > Outils > Restaurer depuis une sauvegarde.\n"
+              f"{len(items)} personnalisation(s). logos.json contient les images (PNG en base64), les animations, les logos d'origine et la version precedente : ne le modifiez pas.\n")
+    part = Path(str(path) + ".part")
+    with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("backup.json", json.dumps(meta, ensure_ascii=False, indent=1))
+        z.writestr("logos.json", json.dumps(data, ensure_ascii=False, indent=1))
+        z.writestr("LISEZMOI.txt", readme)
+    os.replace(part, path)
+    return len(items)
+
+
+def read_backup(path) -> tuple:
+    """Lit et VALIDE une sauvegarde faite par export_backup : (items complets valides, [(cle, raison)] rejetes). ValueError si ce n'est pas une sauvegarde
+    (un paquet partageable n'en est pas une : il n'a pas backup.json). Cle verifiee (pas de traversee de dossier), PNG 128x32 decodable."""
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(path) as z:
+            meta = json.loads(z.read("backup.json").decode("utf-8"))
+            if not isinstance(meta, dict) or meta.get("kind") != BACKUP_KIND:
+                raise ValueError("ce zip n'est pas une sauvegarde de personnalisations")
+            info = z.getinfo("logos.json")
+            if info.file_size > PACK_MAX_BYTES:
+                raise ValueError("logos.json trop gros")
+            with z.open(info) as f:
+                data = json.loads(f.read(PACK_MAX_BYTES + 1).decode("utf-8"))
+    except (OSError, KeyError, zipfile.BadZipFile) as e:
+        raise ValueError(f"sauvegarde illisible : {e}") from None
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ValueError(f"sauvegarde illisible : {e}") from None
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list) or data.get("version", 0) > STORE_VERSION:
+        raise ValueError("structure de sauvegarde inattendue")
+    ok, bad, seen = [], [], set()
+    for raw in data["items"]:
+        key = str(raw.get("key", "")) if isinstance(raw, dict) else ""
+        try:
+            split_key(key)
+            if key.lower() in seen:
+                raise ValueError("doublon")
+            it = dict(raw)
+            it["key"] = key
+            img = png_b64_to_image(it["png_b64"])
+            if img.size != (W, H):
+                raise ValueError(f"taille {img.size[0]}x{img.size[1]}")
+            if not it.get("sha1"):
+                it["sha1"] = hashlib.sha1(rgb_to_raw565(img)).hexdigest()
+            item_raw(it)
+        except Exception as e:   # noqa: BLE001
+            bad.append((key or "?", str(e)))
+            continue
+        seen.add(key.lower())
+        ok.append(it)
+    return ok, bad
+
+
+def restore_backup(sd_root, store: dict, items: list, log=print) -> dict:
+    """Remet les entrees de read_backup() dans le store (la sauvegarde PREND LE PAS sur une entree de meme cle, les autres entrees sont conservees) et les ecrit
+    sur la SD / le miroir. N'enregistre pas le store. Renvoie {restored, replaced}."""
+    res = {"restored": 0, "replaced": 0}
+    keys = []
+    for it in items:
+        old = find_item(store, it["key"])
+        if old is not None:
+            store["items"].remove(old)
+            res["replaced"] += 1
+        store["items"].append(it)
+        keys.append(it["key"])
+        res["restored"] += 1
+    if keys:
+        apply_store(sd_root, store, keys=keys, log=log)
+    return res
+
+
 def import_pack(sd_root, store: dict, items: list, overwrite: bool = False, log=print) -> dict:
     """Ajoute les entrees validees de read_pack() au store et les ecrit sur la SD. overwrite=False : une cle deja personnalisee est conservee.
     N'enregistre pas le store. Renvoie {added, replaced, skipped: [cles]}."""
