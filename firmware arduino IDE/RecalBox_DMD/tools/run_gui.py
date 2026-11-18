@@ -49,6 +49,10 @@ def _selftest(out_path):
         raw = cl.rgb_to_raw565(PIL.Image.new("RGB", (128, 32), (255, 0, 0)))
         lines.append("onglet Personnalisation : custom_logos + pi_logos + fenetre importes, fnv32(vide)=%s, raw565=%d octets" % (pil.fnv32(b""), len(raw)))
         ok = ok and pil.fnv32(b"") == "811c9dc5" and len(raw) == 8192
+        import pi_playlist as pipl   # onglet Playlist par Wi-Fi (demon 3.92) : module embarque
+        _sup = (pipl.supported({"is_pi": True, "version": "3.92"}), pipl.supported({"is_pi": True, "version": "3.91"}), pipl.supported({"is_pi": False, "version": "3.99"}))
+        lines.append("onglet Playlist (Pi Wi-Fi) : pi_playlist importe, PL_MIN=%d, supported(3.92 / 3.91 / non-Pi)=%s" % (pipl.PL_MIN, _sup))
+        ok = ok and pipl.PL_MIN == 392 and _sup == (True, False, False)
     except Exception:
         ok = False
         lines.append(traceback.format_exc())
