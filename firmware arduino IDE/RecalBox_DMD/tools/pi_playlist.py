@@ -134,12 +134,11 @@ def delete_folders(ip: str, folders) -> tuple:
 
 
 def delete_files(ip: str, folder: str, files) -> tuple:
-    """Un nom de fichier contenant une virgule ne peut pas etre transmis (liste CSV) : il est signale en echec."""
-    ok_names = [f for f in files if "," not in f]
-    if not ok_names:
-        return False, "aucun nom transmissible"
-    ok, msg = _post_form(ip, "/delete-files", {"dir": folder, "files": ",".join(ok_names)}, 120.0)
-    return ok and len(ok_names) == len(files), msg
+    """Supprime des .gif de gifs/<dossier>/ sur le Pi (/delete-files, sep=nl : un nom par ligne, les noms avec virgule passent). -> (ok, detail)."""
+    files = [f for f in files if f]
+    if not files:
+        return False, "aucun fichier"
+    return _post_form(ip, "/delete-files", {"dir": folder, "files": "\n".join(files), "sep": "nl"}, 120.0)
 
 
 def add_to_playlists(ip: str, folder: str, files) -> int:
@@ -147,7 +146,7 @@ def add_to_playlists(ip: str, folder: str, files) -> int:
     n = 0
     files = list(files)
     for i in range(0, len(files), 64):
-        ok, msg = _post_form(ip, "/add-to-playlists-batch", {"dir": folder, "files": ",".join(f for f in files[i:i + 64] if "," not in f)}, 60.0)
+        ok, msg = _post_form(ip, "/add-to-playlists-batch", {"dir": folder, "files": "\n".join(files[i:i + 64]), "sep": "nl"}, 60.0)
         if ok and ":" in msg:
             try:
                 n += int(msg.split(":", 1)[1].strip().split()[0])

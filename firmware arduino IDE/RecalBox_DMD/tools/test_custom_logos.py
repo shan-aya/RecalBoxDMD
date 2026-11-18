@@ -889,6 +889,53 @@ class CustomLogosTest(unittest.TestCase):
         import RecalBoxDMD_tool as tool
         self.assertIn(cl.SNAP_STAGE_DIR, tool._SD_COPY_EXCLUDED_DIRS)
 
+    # ---- sauvegarde complete en zip (export_backup / read_backup / restore_backup) et cartes texte de groupe (import_cards_for)
+    def test_backup_roundtrip_keeps_originals_and_previous(self):
+        quiet = dict(log=lambda *_: None)
+        store = cl.new_store()
+        first, _r, _i = cl.make_item("mame", "alpha.zip", self.src)
+        cl.commit_item(self.sd, store, first, **quiet)
+        other = _logo(self.tmp / "other.png", fg=(10, 10, 250, 255))
+        second, _r, _i = cl.make_item("mame", "alpha.zip", other)
+        cl.commit_item(self.sd, store, second, **quiet)              # 2e personnalisation : `prev` rempli
+        self.assertTrue(cl.has_previous(cl.find_item(store, "mame/alpha")))
+        zp = self.tmp / "b.zip"
+        self.assertEqual(cl.export_backup(store, zp), 1)
+        items, bad = cl.read_backup(zp)
+        self.assertEqual((len(items), bad), (1, []))
+        self.assertTrue(items[0].get("prev"))                        # contrairement au paquet partageable, la sauvegarde garde `prev`
+        # restauration dans un store qui a deja une AUTRE entree : celle-ci est conservee, la sauvegarde l'emporte sur la meme cle
+        target = cl.new_store()
+        keep, _r, _i = cl.make_item("mame", "gamma.zip", self.src)
+        cl.commit_item(self.sd, target, keep, **quiet)
+        res = cl.restore_backup(self.sd, target, items, **quiet)
+        self.assertEqual(res, {"restored": 1, "replaced": 0})
+        self.assertEqual(sorted(i["key"] for i in target["items"]), ["mame/alpha", "mame/gamma"])
+
+    def test_read_backup_refuses_a_shareable_pack(self):
+        store = cl.new_store()
+        it, _r, _i = cl.make_item("mame", "alpha.zip", self.src)
+        cl.commit_item(self.sd, store, it, log=lambda *_: None)
+        zp = self.tmp / "pack.zip"
+        cl.export_pack(store, zp)
+        with self.assertRaises(ValueError):
+            cl.read_backup(zp)
+
+    def test_import_cards_for_replaces_even_a_customised_game_and_keeps_undo(self):
+        quiet = dict(log=lambda *_: None)
+        store = cl.new_store()
+        it, _r, _i = cl.make_item("mame", "alpha.zip", self.src)
+        cl.commit_item(self.sd, store, it, **quiet)
+        rows = [dict(system="mame", rom="alpha.zip", name="Alpha", stem="alpha", key="mame/alpha"),
+                dict(system="mame", rom="beta.zip", name="Beta", stem="beta", key="mame/beta")]
+        res = cl.import_cards_for(self.sd, store, rows, **quiet)
+        self.assertEqual((res["done"], res["errors"]), (2, []))
+        alpha = cl.find_item(store, "mame/alpha")
+        self.assertEqual(alpha["mode"], "card")
+        self.assertTrue(cl.has_previous(alpha))                      # l'ancien remplacant reste annulable
+        self.assertTrue(cl.undo_previous(self.sd, store, "mame/alpha", **quiet))
+        self.assertNotEqual(cl.find_item(store, "mame/alpha")["mode"], "card")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

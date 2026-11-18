@@ -138,6 +138,19 @@ std::vector<std::string> splitCsv(const std::string &s) {
   }
   return v;
 }
+// v3.92 : liste de noms de fichiers d'une requete. sep=nl : UN NOM PAR LIGNE (accepte les virgules) ; sinon liste CSV comme avant.
+std::vector<std::string> splitFileList(const WebRequest &r, const char *key) {
+  const std::string v = r.arg(key);
+  if (r.arg("sep") != "nl") return splitCsv(v);
+  std::vector<std::string> out;
+  std::istringstream in(v);
+  std::string line;
+  while (std::getline(in, line)) {
+    while (!line.empty() && (line.back() == '\r')) line.pop_back();
+    if (!line.empty()) out.push_back(line);
+  }
+  return out;
+}
 bool endsWithNoCase(const std::string &s, const std::string &suf) {
   if (s.size() < suf.size()) return false;
   for (size_t i = 0; i < suf.size(); i++)
@@ -348,7 +361,7 @@ void WebConfig::registerMediaRoutes() {
     const std::string folder = trim(r.arg("dir"));
     if (!safeName(folder)) return text(200, "OK:0");
     std::vector<std::string> cands;
-    for (const std::string &f : splitCsv(r.arg("files")))
+    for (const std::string &f : splitFileList(r, "files"))
       if (safeName(f) && cands.size() < 64) cands.push_back("/gifs/" + folder + "/" + f);
     if (cands.empty()) return text(200, "OK:0");
     int appended = 0;
@@ -1103,7 +1116,7 @@ void WebConfig::registerMediaRoutes() {
     if (!safeName(dir) || bootDirProtected(dir) || !r.has("files")) return text(400, "ERR: parametres invalides");
     std::set<std::string> gone;
     int count = 0, fail = 0;
-    for (const std::string &f : splitCsv(r.arg("files"))) {
+    for (const std::string &f : splitFileList(r, "files")) {
       if (!safeName(f) || !endsWithNoCase(f, ".gif")) { fail++; continue; }
       const std::string p = "/gifs/" + dir + "/" + f;
       if (!fs_.exists(p) || fs_.isDir(p)) continue;

@@ -75,6 +75,15 @@ En bas, le panneau **Progression** montre l'étape en cours avec quatre boutons 
 
 Un dossier de travail temporaire (`sd_card`) sert à tout préparer avant la copie sur la carte SD. Quand vous quittez, la boîte à outils propose de le supprimer (cochez *Conserver le dossier temporaire* pour le garder).
 
+### La cible : DMD ESP32 ou Raspberry Pi
+
+Une **pastille colorée**, à droite de la rangée d'onglets, indique l'appareil visé : **ambre = DMD ESP32** (carte SD), **vert = Raspberry Pi**.
+
+- Sur l'onglet **Main**, elle affiche **Dossier de travail (sans carte)** en gris : c'est seulement un affichage. Le **Mode 1** vous demande l'appareil dans une fenêtre d'alerte quand vous appuyez sur DÉMARRER (une fois le dossier ROMs choisi).
+- Ailleurs, la pastille propose ESP32 et Raspberry Pi. Au lancement, elle est **présélectionnée** : une carte insérée dans le PC a la priorité (`RECALBOXDMD` → ESP32, `RBPIDMD` → Pi), sinon un Pi joignable sur le réseau, sinon la dernière cible. Vous pouvez la changer à tout moment : Pi alors qu'une carte de l'ESP32 est insérée → confirmation ; ESP32 sans carte → alerte.
+- La cible règle le texte de l'aide des modes, le titre du panneau de copie et la source par défaut des pages Personnalisation et GIFs, et **grise** ce qui ne concerne pas l'appareil (modes 16 et 17 pour le Pi, mode 14 pour l'ESP32 : survolez-les pour savoir pourquoi).
+- Au DÉMARRER des modes 2, 3, 11, 13, 18 et 20, la boîte à outils vérifie que la cible colle à ce qui est branché (carte de l'autre appareil insérée, ou Pi injoignable) et propose de corriger.
+
 ---
 
 ## 4. Première utilisation — la méthode simple (Mode 1)
@@ -93,6 +102,8 @@ Un dossier de travail temporaire (`sd_card`) sert à tout préparer avant la cop
 ### Les questions posées quand vous appuyez sur DÉMARRER
 
 Dans cet ordre :
+
+**Avant les questions** : une fenêtre d'alerte vous demande de choisir l'appareil — **DMD ESP32** (carte SD du DMD) ou **Raspberry Pi** (carte neuve pour le Pi, avec son assistant). Votre choix est repris par la pastille de cible.
 
 1. **WiFi du DMD (facultatif)** — choisissez le réseau **2,4 GHz**, saisissez le mot de passe et appuyez sur **Vérifier** : le PC se connecte brièvement à ce réseau pour prouver que le mot de passe est bon. *Ignorer (configurer plus tard)* est possible : le DMD proposera alors son propre point d'accès au premier démarrage.
    - **Définir aussi une IP fixe pour le DMD (avancé)** — uniquement si votre box/routeur ne donne *pas* déjà une adresse fixe au DMD. Utilisez **une seule** des deux méthodes (une réservation sur le routeur, **ou** cette IP fixe), jamais les deux. Les champs sont pré-remplis d'après le réseau de votre PC, à titre indicatif : vérifiez-les.
@@ -165,10 +176,10 @@ Une **playlist** est la liste des GIFs que le DMD joue quand rien ne se passe su
 - **Carte SD** — choisissez le lecteur (🔄 *Actualiser*). L'onglet montre les dossiers `gifs/` et leurs fichiers.
 - **Cochez un dossier entier** pour prendre tous ses GIFs, ou **cliquez sur son nom** pour cocher les fichiers un par un (survol d'un fichier = aperçu animé). Une ligne **orange** indique une sélection partielle ; le dossier affiché est souligné.
 - **Ajouter un dossier PC…** importe un ou plusieurs dossiers de GIFs de votre ordinateur (plusieurs à la fois possible). Décochez les fichiers dont vous ne voulez pas, puis **Copier la sélection**.
-- **Envoyer au Pi (Wi-Fi)…** (Raspberry Pi **uniquement**) envoie des dossiers de GIFs de votre ordinateur dans `gifs/` du Pi, par Wi-Fi, sans sortir sa carte : même choix de dossiers que ci-dessus, confirmation, barre de progression puis résumé. Le Pi est cherché sur le réseau ; un DMD ESP32 est refusé (utilisez **Ajouter un dossier PC…** sur sa carte SD). Les fichiers de même nom sont remplacés ; la carte du Pi n'accepte que l'ASCII, donc les accents des noms de dossiers et de fichiers sont convertis (é devient e). Pensez ensuite à régénérer la playlist depuis la page web du DMD.
+- **Écriture automatique** — en cible **ESP32** ou **Raspberry Pi**, l'onglet agit directement : construire, supprimer, ajouter un dossier PC… s'écrivent tout de suite sur la carte choisie. Pour le Pi, une **carte `RBPIDMD` insérée** dans le PC est utilisée en priorité ; sinon, si le Pi répond sur le réseau, l'onglet travaille **par Wi-Fi** (la liste affiche « Raspberry Pi … (Wi-Fi) » ; démon **3.92 ou plus**). Par Wi-Fi, les noms envoyés sont convertis en ASCII (é devient e). Le dossier technique `_boot` (animations de démarrage) est masqué.
 - **Supprimer** retire les dossiers/fichiers cochés (définitif, avec confirmation ; les playlists qui les utilisaient sont mises à jour).
 - **Nom de la playlist** + **Construire la playlist** enregistre votre sélection sous ce nom (existant ou nouveau).
-- **Régénérer le cache playlist** (bouton orange) reconstruit `cache_master_gifs.dat`, un récapitulatif de tous les GIFs de la carte (usage interne).
+- **Régénérer le cache playlist** (bouton orange) reconstruit `cache_master_gifs.dat`, un récapitulatif de tous les GIFs de la carte (usage interne). Inutile pour un Raspberry Pi, qui relit ses dossiers directement : le bouton est alors grisé.
 
 C'est dans la page web du DMD (page Playlist) que l'on choisit **quelle** playlist est active.
 
@@ -177,6 +188,8 @@ C'est dans la page web du DMD (page Playlist) que l'on choisit **quelle** playli
 ### Personnalisation — Gestion des GIFs des jeux
 
 L'onglet **Personnalisation** a deux pages : **Remplacement de logo** et **Gestion des GIFs des jeux**. La seconde choisit les GIFs que le DMD joue pendant une partie (et en veille démo) pour **le jeu en cours** : choisissez la **source** (carte SD du DMD ou Raspberry Pi en Wi-Fi), un système (ou **Tous**), puis un jeu. La zone à cases à cocher montre les GIFs du jeu : ceux déjà copiés dans le dossier **/gifs_jeux** (cochés), ceux de la carte / du Pi, puis les candidats approximatifs.
+
+- **Remplacement de logo** — la liste des jeux accepte la **sélection multiple** (Ctrl ou Maj + clic) : **Carte texte** et **Annuler (N)** s'appliquent alors à tout le groupe. L'onglet s'ouvre sur **Tous les systèmes**. Menu **Outils** : **Remettre en état mes logos** (réécrit vos personnalisations sur la carte, ou les renvoie au Pi par Wi-Fi ; si la carte et le PC n'en ont plus aucune, propose votre dernière sauvegarde), **Sauvegarder toutes mes personnalisations (zip)** et **Restaurer depuis une sauvegarde (zip)**.
 
 - **Importer un GIF…** : prend une image ou un GIF de votre PC, le convertit en 128×32 (aperçu LED en boucle) et le range dans le dossier pour ce jeu.
 - **Ajout auto…** : copie d'un coup tous les GIFs dont le nom correspond **sûrement** au titre d'un jeu. **Exclusions…** : GIFs à ne jamais jouer pour un jeu. **Tout supprimer** : vide le dossier (retour au mode auto).

@@ -75,6 +75,15 @@ At the bottom, the **Progress** panel shows the current step with four buttons: 
 
 A temporary working folder (`sd_card`) is used to prepare everything before the copy to the SD card. When you quit, the Toolkit offers to delete it (tick *Keep the temporary folder* to keep it).
 
+### The target: ESP32 DMD or Raspberry Pi
+
+A **coloured badge**, at the right of the tab row, shows the device you are aiming at: **amber = ESP32 DMD** (SD card), **green = Raspberry Pi**.
+
+- On the **Main** tab it shows **Work folder (no card)** in grey: this is only a display. **Mode 1** asks you for the device in an alert window when you press START (once the ROMs folder is chosen).
+- Elsewhere the badge offers ESP32 and Raspberry Pi. At launch it is **preselected**: a card inserted in the PC has priority (`RECALBOXDMD` → ESP32, `RBPIDMD` → Pi), otherwise a Pi reachable on the network, otherwise the last target. You can change it at any time: Pi while an ESP32 card is inserted → confirmation; ESP32 with no card → alert.
+- The target sets the text of the mode help, the title of the copy panel and the default source of the Personalization and GIFs pages, and **greys out** what does not apply to the device (modes 16 and 17 for the Pi, mode 14 for the ESP32: hover them to see why).
+- When you START modes 2, 3, 11, 13, 18 and 20, the toolbox checks that the target matches what is plugged in (card of the other device inserted, or Pi unreachable) and offers to fix it.
+
 ---
 
 ## 4. First run — the easy way (Mode 1)
@@ -93,6 +102,8 @@ A temporary working folder (`sd_card`) is used to prepare everything before the 
 ### The questions asked when you press START
 
 In this order:
+
+**Before the questions**: an alert window asks you to choose the device — **ESP32 DMD** (the DMD's SD card) or **Raspberry Pi** (a new card for the Pi, with its wizard). Your choice is taken over by the target badge.
 
 1. **DMD WiFi (optional)** — pick the **2.4 GHz** network, type the password and press **Verify**: the PC briefly connects to that network to prove the password is right. *Skip (configure later)* is fine: the DMD then offers its own access point on first boot.
    - **Also set a fixed IP for the DMD (advanced)** — only if your router does *not* already give the DMD a fixed address. Do **one** of the two methods (a reservation on the router, **or** this fixed IP), never both. The fields are pre-filled from your PC's network for reference: check them.
@@ -165,10 +176,10 @@ A **playlist** is the list of GIFs the DMD plays when nothing is happening on th
 - **SD card** — pick the drive (🔄 *Refresh*). The tab shows the `gifs/` folders and their files.
 - **Check a whole folder** to take all its GIFs, or **click its name** to check files one by one (hover a file = animated preview). An **orange** row means a partial selection; the folder being displayed is underlined.
 - **Add a PC folder…** imports one or more GIF folders from your computer (several at once are possible). Uncheck the files you do not want, then **Copy selection**.
-- **Send to Pi (Wi-Fi)…** (Raspberry Pi **only**) sends GIF folders from your computer into the Pi's `gifs/` folder over Wi-Fi, without taking its card out: same folder picking as above, confirmation, progress bar, then a summary. The Pi is looked up on the network; an ESP32 DMD is refused (use **Add a PC folder…** on its SD card). Files with the same name are replaced; the Pi's card only accepts ASCII, so accents in folder and file names are converted (é becomes e). Then remember to regenerate the playlist from the DMD's web page.
+- **Automatic writing** — with the **ESP32** or **Raspberry Pi** target, the tab acts directly: building, deleting, adding a PC folder… are written at once to the chosen card. For the Pi, a **`RBPIDMD` card inserted** in the PC is used first; otherwise, if the Pi answers on the network, the tab works **over Wi-Fi** (the list shows “Raspberry Pi … (Wi-Fi)”; daemon **3.92 or later**). Over Wi-Fi, the names sent are converted to ASCII (é becomes e). The technical `_boot` folder (start-up animations) is hidden.
 - **Delete** removes the checked folders/files (permanent, with a confirmation; playlists that used them are updated).
 - **Playlist name** + **Build playlist** saves your selection under that name (existing or new).
-- **Regenerate playlist cache** (orange button) rebuilds `cache_master_gifs.dat`, a summary of all GIFs on the card (internal use).
+- **Regenerate playlist cache** (orange button) rebuilds `cache_master_gifs.dat`, a summary of all GIFs on the card (internal use). Not needed for a Raspberry Pi, which reads its folders directly: the button is greyed out.
 
 The DMD's web page (Playlist page) is where you pick **which** playlist is active.
 
@@ -177,6 +188,8 @@ The DMD's web page (Playlist page) is where you pick **which** playlist is activ
 ### Customization — Game GIFs management
 
 The **Customization** tab has two pages: **Logo replacement** and **Game GIFs management**. The second one chooses the GIFs the DMD plays during a game (and in demo sleep) for **the current game**: pick the **source** (the DMD SD card or a Raspberry Pi over Wi-Fi), a system (or **All**), then a game. The checkbox area lists the game's GIFs: those already copied into the **/gifs_jeux** folder (ticked), those on the card / Pi, then approximate candidates.
+
+- **Logo replacement** — the game list accepts **multiple selection** (Ctrl or Shift + click): **Text card** and **Cancel (N)** then apply to the whole group. The tab opens on **All systems**. **Tools** menu: **Restore my logos** (rewrites your customizations to the card, or resends them to the Pi over Wi-Fi; if neither the card nor the PC has any left, offers your last backup), **Back up all my customizations (zip)** and **Restore from a backup (zip)**.
 
 - **Import a GIF…**: takes an image or GIF from your PC, converts it to 128×32 (looping LED preview) and stores it in the folder for this game.
 - **Auto add…**: copies in one go every GIF whose name **surely** matches a game title. **Exclusions…**: GIFs never to play for a game. **Delete all**: empties the folder (back to auto mode).

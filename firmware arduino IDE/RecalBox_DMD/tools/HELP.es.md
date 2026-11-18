@@ -75,6 +75,15 @@ Abajo, el panel **Progreso** muestra el paso actual con cuatro botones: **Pausar
 
 Una carpeta de trabajo temporal (`sd_card`) sirve para preparar todo antes de copiarlo a la tarjeta SD. Al salir, la caja de herramientas ofrece borrarla (marca *Conservar la carpeta temporal* para mantenerla).
 
+### El destino: DMD ESP32 o Raspberry Pi
+
+Una **pastilla de color**, a la derecha de la fila de pestañas, indica el dispositivo elegido: **ámbar = DMD ESP32** (tarjeta SD), **verde = Raspberry Pi**.
+
+- En la pestaña **Main** muestra **Carpeta de trabajo (sin tarjeta)** en gris: es solo una indicación. El **Modo 1** te pide el dispositivo en una ventana de alerta al pulsar INICIAR (una vez elegida la carpeta de ROMs).
+- En las demás pestañas, la pastilla ofrece ESP32 y Raspberry Pi. Al iniciar queda **preseleccionada**: una tarjeta insertada en el PC tiene prioridad (`RECALBOXDMD` → ESP32, `RBPIDMD` → Pi), si no una Pi accesible en la red, si no el último destino. Puedes cambiarla en cualquier momento: Pi con una tarjeta del ESP32 insertada → confirmación; ESP32 sin tarjeta → alerta.
+- El destino ajusta el texto de la ayuda de los modos, el título del panel de copia y el origen por defecto de las páginas Personalización y GIFs, y **atenúa** lo que no corresponde al dispositivo (modos 16 y 17 para la Pi, modo 14 para el ESP32: pasa el ratón para saber por qué).
+- Al INICIAR los modos 2, 3, 11, 13, 18 y 20, la caja de herramientas comprueba que el destino coincide con lo conectado (tarjeta del otro dispositivo insertada, o Pi inaccesible) y propone corregirlo.
+
 ---
 
 ## 4. Primer uso — la forma fácil (Modo 1)
@@ -93,6 +102,8 @@ Una carpeta de trabajo temporal (`sd_card`) sirve para preparar todo antes de co
 ### Las preguntas al pulsar INICIAR
 
 En este orden:
+
+**Antes de las preguntas**: una ventana de alerta te pide elegir el dispositivo — **DMD ESP32** (la tarjeta SD del DMD) o **Raspberry Pi** (una tarjeta nueva para la Pi, con su asistente). Tu elección la recoge la pastilla de destino.
 
 1. **WiFi del DMD (opcional)** — elige la red de **2,4 GHz**, escribe la contraseña y pulsa **Verificar**: el PC se conecta brevemente a esa red para comprobar que la contraseña es correcta. *Omitir (configurar más tarde)* es válido: el DMD ofrecerá entonces su propio punto de acceso en el primer arranque.
    - **Definir también una IP fija para el DMD (avanzado)** — solo si tu router *no* da ya una dirección fija al DMD. Usa **uno solo** de los dos métodos (una reserva en el router, **o** esta IP fija), nunca ambos. Los campos se rellenan según la red de tu PC, a modo orientativo: compruébalos.
@@ -165,10 +176,10 @@ Una **playlist** es la lista de GIFs que reproduce el DMD cuando no ocurre nada 
 - **Tarjeta SD** — elige la unidad (🔄 *Actualizar*). La pestaña muestra las carpetas `gifs/` y sus archivos.
 - **Marca una carpeta entera** para tomar todos sus GIFs, o **haz clic en su nombre** para marcar archivos uno a uno (pasar el ratón por un archivo = vista previa animada). Una fila **naranja** indica una selección parcial; la carpeta mostrada aparece subrayada.
 - **Añadir una carpeta del PC…** importa una o varias carpetas de GIFs de tu ordenador (varias a la vez es posible). Desmarca los archivos que no quieras y pulsa **Copiar selección**.
-- **Enviar a la Pi (Wi-Fi)…** (Raspberry Pi **únicamente**) envía carpetas de GIFs de tu ordenador a `gifs/` de la Pi por Wi-Fi, sin sacar su tarjeta: misma selección de carpetas que arriba, confirmación, barra de progreso y resumen. La Pi se busca en la red; un DMD ESP32 se rechaza (usa **Añadir una carpeta del PC…** en su tarjeta SD). Los archivos con el mismo nombre se reemplazan; la tarjeta de la Pi solo acepta ASCII, así que los acentos de los nombres de carpetas y archivos se convierten (é pasa a e). Después, regenera la playlist desde la página web del DMD.
+- **Escritura automática** — con el destino **ESP32** o **Raspberry Pi**, la pestaña actúa directamente: construir, borrar, añadir una carpeta del PC… se escriben al instante en la tarjeta elegida. Para la Pi se usa primero una **tarjeta `RBPIDMD` insertada** en el PC; si no, y si la Pi responde en la red, la pestaña trabaja **por Wi-Fi** (la lista muestra «Raspberry Pi … (Wi-Fi)»; demonio **3.92 o posterior**). Por Wi-Fi, los nombres enviados se convierten a ASCII (é pasa a e). La carpeta técnica `_boot` (animaciones de arranque) está oculta.
 - **Eliminar** quita las carpetas/archivos marcados (definitivo, con confirmación; las playlists que los usaban se actualizan).
 - **Nombre de la playlist** + **Construir playlist** guarda tu selección con ese nombre (existente o nuevo).
-- **Regenerar caché de playlist** (botón naranja) reconstruye `cache_master_gifs.dat`, un resumen de todos los GIFs de la tarjeta (uso interno).
+- **Regenerar caché de playlist** (botón naranja) reconstruye `cache_master_gifs.dat`, un resumen de todos los GIFs de la tarjeta (uso interno). No hace falta para una Raspberry Pi, que lee sus carpetas directamente: el botón está atenuado.
 
 En la página web del DMD (página Playlist) se elige **cuál** playlist está activa.
 
@@ -177,6 +188,8 @@ En la página web del DMD (página Playlist) se elige **cuál** playlist está a
 ### Personalización — Gestión de los GIFs de los juegos
 
 La pestaña **Personalización** tiene dos páginas: **Reemplazo de logo** y **Gestión de los GIFs de los juegos**. La segunda elige los GIFs que el DMD reproduce durante una partida (y en reposo demo) para **el juego en curso**: elija la **fuente** (la tarjeta SD del DMD o una Raspberry Pi por Wi-Fi), un sistema (o **Todos**) y un juego. La zona de casillas muestra los GIFs del juego: los ya copiados en la carpeta **/gifs_jeux** (marcados), los de la tarjeta / de la Pi y los candidatos aproximados.
+
+- **Reemplazo de logo** — la lista de juegos admite **selección múltiple** (Ctrl o Mayús + clic): **Tarjeta de texto** y **Cancelar (N)** se aplican entonces a todo el grupo. La pestaña se abre en **Todos los sistemas**. Menú **Herramientas**: **Restaurar mis logos** (reescribe tus personalizaciones en la tarjeta, o las reenvía a la Pi por Wi-Fi; si ni la tarjeta ni el PC tienen ninguna, ofrece tu última copia), **Guardar todas mis personalizaciones (zip)** y **Restaurar desde una copia (zip)**.
 
 - **Importar un GIF…**: toma una imagen o un GIF de su PC, lo convierte a 128×32 (vista LED en bucle) y lo guarda en la carpeta para este juego.
 - **Añadir auto…**: copia de una vez todos los GIFs cuyo nombre coincide **con seguridad** con el título de un juego. **Exclusiones…**: GIFs que nunca se reproducen para un juego. **Borrar todo**: vacía la carpeta (vuelta al modo auto).
