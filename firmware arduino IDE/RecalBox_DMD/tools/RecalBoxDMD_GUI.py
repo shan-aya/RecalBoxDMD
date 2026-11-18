@@ -7055,9 +7055,11 @@ class RetroBoxLEDGui:
 
         # v123 -- cible du Mode 1 : DMD ESP32 (carte SD) ou Raspberry Pi (partition MEDIA de la carte preparee par le Mode 16)
         import RecalBoxDMD_pi_gui as _pig
-        self.target_var = tk.StringVar(value="pi" if prefs.get("mode1_target") == "pi" else "esp")
+        self.target_var = tk.StringVar(value=prefs.get("mode1_target") if prefs.get("mode1_target") in ("pi", "work") else "esp")
         self.root.after(0, self._refresh_target_badge)
         self._target_prev = self.target_var.get()
+        self._view_var, self._view_work = tk.StringVar(value=""), False     # affichage « Dossier de travail » sur l'onglet Main (cosmetique : la vraie cible n'est pas touchee)
+        self.root.after(200, self._sync_target_with_tab)
         self.root.after(1500, self._autodetect_target)   # presélection de la cible (carte SD inseree prioritaire, sinon Pi joignable)
         self.tkmod.set_sd_target(self.target_var.get())   # cible globale : filtre les lecteurs de tous les modes qui ecrivent sur une carte
         # P1 : les radios vivent dans le bandeau global (self._target_banner, cree par _build_top_tabs), visible sur tous les onglets
@@ -7066,10 +7068,10 @@ class RetroBoxLEDGui:
         self._target_label = tk.Label(self._target_frame, text=_pig.target_text(self, "target_label"), bg=self._TARGET_COLORS["esp"][0], fg="black", font=("TkDefaultFont", 10, "bold"))
         self._target_label.pack(side="left")
         self._target_rbs = {}
-        for _v, _k in (("esp", "target_esp"), ("pi", "target_pi")):
+        for _v, _k in (("esp", "target_esp"), ("pi", "target_pi"), ("work", "target_work")):
             _rb = tk.Radiobutton(self._target_frame, text=_pig.target_text(self, _k), variable=self.target_var, value=_v, bg=self._TARGET_COLORS["esp"][0], fg="black",
                                  activebackground=self._TARGET_COLORS["esp"][0], selectcolor="white", font=("TkDefaultFont", 10, "bold"), highlightthickness=0, takefocus=0,
-                                 command=self._on_target_change)
+                                 command=lambda v=_v: self._on_radio_click(v))
             _rb.pack(side="left", padx=(8, 0))
             self._target_rbs[_v] = (_rb, _k)
         self._recolor_target_banner()
@@ -9136,8 +9138,8 @@ class RetroBoxLEDGui:
 
     def _filter_target_markers(self, text: str) -> str:
         """P2 bascule de cible : garde [[esp]]..[[/esp]] en cible ESP32 et [[pi]]..[[/pi]] en cible Pi, retire l'autre bloc et les balises."""
-        drop = "esp" if self._target_is_pi() else "pi"
-        text = re.sub(r"\[\[%s\]\].*?\[\[/%s\]\]" % (drop, drop), "", text, flags=re.S)
+        for drop in (("esp", "pi") if self._target_is_work() else (("esp",) if self._target_is_pi() else ("pi",))):
+            text = re.sub(r"\[\[%s\]\].*?\[\[/%s\]\]" % (drop, drop), "", text, flags=re.S)
         return re.sub(r"\[\[/?(?:esp|pi)\]\]", "", text)
 
     def _update_mode_desc(self) -> None:
@@ -11722,16 +11724,117 @@ class RetroBoxLEDGui:
         trace.append("suivi des themes Recalbox : ACTIVE (feat_theme_follow=1)")
         self._mode1_theme_selection = list(self._choose_repo_themes(trace, getattr(self, "_mode1_scripts_target", None), ignore_sd=self._target_is_pi()) or [])
 
+    _M1_TARGET_MSG = {
+        "fr": {"title": "Mode 1 — choisissez l'appareil", "alert": "⚠  CHOISISSEZ L'APPAREIL AVANT DE CONTINUER  ⚠",
+               "text": "Le Mode 1 prépare une carte différente selon l'appareil :\n• DMD ESP32 : la carte SD du DMD (étiquette RECALBOXDMD)\n• Raspberry Pi : une carte neuve pour le Pi (assistant de création)\n\nVotre choix remplace la cible actuelle.",
+               "esp": "DMD ESP32\n(carte SD)", "pi": "Raspberry Pi", "cancel": "Annuler", "current": "actuel"},
+        "en": {"title": "Mode 1 — choose the device", "alert": "⚠  CHOOSE THE DEVICE BEFORE CONTINUING  ⚠",
+               "text": "Mode 1 prepares a different card depending on the device:\n• ESP32 DMD: the DMD SD card (label RECALBOXDMD)\n• Raspberry Pi: a new card for the Pi (creation wizard)\n\nYour choice replaces the current target.",
+               "esp": "ESP32 DMD\n(SD card)", "pi": "Raspberry Pi", "cancel": "Cancel", "current": "current"},
+        "es": {"title": "Modo 1 — elija el dispositivo", "alert": "⚠  ELIJA EL DISPOSITIVO ANTES DE CONTINUAR  ⚠",
+               "text": "El Modo 1 prepara una tarjeta distinta según el dispositivo:\n• DMD ESP32: la tarjeta SD del DMD (etiqueta RECALBOXDMD)\n• Raspberry Pi: una tarjeta nueva para la Pi (asistente de creación)\n\nSu elección sustituye al destino actual.",
+               "esp": "DMD ESP32\n(tarjeta SD)", "pi": "Raspberry Pi", "cancel": "Cancelar", "current": "actual"},
+    }
+
+    def _prompt_mode1_target(self) -> Optional[str]:
+        """Popup modal (apres « Demarrer » et dossier ROMs valide) : l'utilisateur choisit ESP32 ou Raspberry Pi pour le deroule du Mode 1. -> "esp" | "pi" | None (annule)."""
+        m = self._M1_TARGET_MSG.get(self.lang_var.get(), self._M1_TARGET_MSG["fr"])
+        win = tk.Toplevel(self.root)
+        win.title(m["title"])
+        win.transient(self.root)
+        win.resizable(False, False)
+        win.configure(bg="#FFFFFF")
+        result = {"v": None}
+        tk.Label(win, text=m["alert"], bg="#C62828", fg="white", font=("TkDefaultFont", 12, "bold"), padx=16, pady=10).pack(fill="x")
+        tk.Label(win, text=m["text"], bg="#FFFFFF", fg="black", font=("TkDefaultFont", 10), justify="left", padx=18, pady=12, wraplength=_dpi_px(460)).pack(fill="x")
+        row = tk.Frame(win, bg="#FFFFFF")
+        row.pack(padx=18, pady=(0, 10))
+        cur = self._target_key()
+        for key in ("esp", "pi"):
+            txt = m[key] + (f"\n({m['current']})" if cur == key else "")
+            tk.Button(row, text=txt, bg=self._TARGET_COLORS[key][0], fg="black", activebackground=self._TARGET_COLORS[key][0], font=("TkDefaultFont", 12, "bold"),
+                      bd=3, relief="solid", width=18, height=3, command=lambda k=key: (result.__setitem__("v", k), win.destroy())).pack(side="left", padx=8)
+        tk.Button(win, text=m["cancel"], command=win.destroy, bd=1, relief="solid", padx=14).pack(pady=(0, 14))
+        win.protocol("WM_DELETE_WINDOW", win.destroy)
+        win.update_idletasks()
+        try:
+            self._center_toplevel(win)
+        except Exception:
+            pass
+        win.grab_set()
+        self.root.wait_window(win)
+        return result["v"]
+
+    _P4_MODES = ("2", "3", "11", "13", "18", "20")
+    _P4_MSG = {
+        "fr": {"title": "Cible du DMD",
+               "esp_card": "Une carte du Raspberry Pi (RBPIDMD) est insérée dans ce PC, mais la cible est « DMD ESP32 ».\n\nBasculer sur la cible Raspberry Pi ?",
+               "pi_card": "Une carte SD du DMD ESP32 (RECALBOXDMD) est insérée dans ce PC, mais la cible est « Raspberry Pi ».\n\nBasculer sur la cible DMD ESP32 ?",
+               "no_pi": "La cible est « Raspberry Pi » mais aucun Pi ne répond sur le réseau et aucune carte RBPIDMD n'est insérée.\n\nLe résultat sera préparé dans le dossier de travail : copiez-le ensuite sur la carte du Pi (panneau de copie), ou relancez quand le Pi est allumé.\n\nContinuer ?"},
+        "en": {"title": "DMD target",
+               "esp_card": "A Raspberry Pi card (RBPIDMD) is inserted in this PC, but the target is “ESP32 DMD”.\n\nSwitch to the Raspberry Pi target?",
+               "pi_card": "An ESP32 DMD SD card (RECALBOXDMD) is inserted in this PC, but the target is “Raspberry Pi”.\n\nSwitch to the ESP32 DMD target?",
+               "no_pi": "The target is “Raspberry Pi” but no Pi answers on the network and no RBPIDMD card is inserted.\n\nThe result will be prepared in the work folder: copy it to the Pi card afterwards (copy panel), or run again when the Pi is on.\n\nContinue?"},
+        "es": {"title": "Destino del DMD",
+               "esp_card": "Hay una tarjeta de la Raspberry Pi (RBPIDMD) insertada en este PC, pero el destino es «DMD ESP32».\n\n¿Cambiar al destino Raspberry Pi?",
+               "pi_card": "Hay una tarjeta SD del DMD ESP32 (RECALBOXDMD) insertada en este PC, pero el destino es «Raspberry Pi».\n\n¿Cambiar al destino DMD ESP32?",
+               "no_pi": "El destino es «Raspberry Pi» pero ninguna Pi responde en la red y no hay tarjeta RBPIDMD insertada.\n\nEl resultado se preparará en la carpeta de trabajo: cópielo después a la tarjeta de la Pi (panel de copia), o vuelva a lanzar cuando la Pi esté encendida.\n\n¿Continuar?"},
+    }
+
+    def _p4_preflight(self) -> None:
+        """P4 : au « Demarrer », verifie que la cible colle a ce qui est branche. Carte de l'AUTRE appareil inseree -> propose de basculer ; cible Pi sans Pi joignable ni carte RBPIDMD -> message + repli carte (dossier de travail).
+        Controle en arriere-plan (liste des lecteurs, sonde du Pi) puis relance « Demarrer » ; les dialogues restent sur le thread principal."""
+        if getattr(self, "_p4_busy", False):
+            return
+        if self._target_is_work():          # dossier de travail : aucun appareil attendu, rien a verifier
+            self._p4_ok = True
+            self._on_start_clicked()
+            return
+        self._p4_busy = True
+        was_pi = self._target_is_pi()
+
+        def _work() -> None:
+            try:
+                labels = [(d[1] or "").upper() for d in self.tkmod._list_removable_drives(any_target=True)]
+            except Exception:
+                labels = []
+            has_esp, has_pi_card = "RECALBOXDMD" in labels, self.tkmod.PI_MEDIA_LABEL in labels
+            pi_up = None
+            if was_pi and not has_pi_card and not has_esp:
+                try:
+                    pi_up = bool(self.tkmod.find_pi_dmd(prefs.get("dmd_ip")))
+                except Exception:
+                    pi_up = False
+            self.root.after(0, lambda: _decide(has_esp, has_pi_card, pi_up))
+
+        def _decide(has_esp: bool, has_pi_card: bool, pi_up) -> None:
+            self._p4_busy = False
+            if self._target_is_pi() != was_pi:
+                return    # l'utilisateur a rebascule entre-temps : on ne decide pas a sa place
+            m = self._P4_MSG.get(self.lang_var.get(), self._P4_MSG["fr"])
+            if not was_pi and has_pi_card and not has_esp:
+                if messagebox.askyesno(m["title"], m["esp_card"]):
+                    self._apply_target("pi")
+            elif was_pi and has_esp and not has_pi_card:
+                if messagebox.askyesno(m["title"], m["pi_card"]):
+                    self._apply_target("esp")
+            elif was_pi and pi_up is False:
+                if not messagebox.askokcancel(m["title"], m["no_pi"]):
+                    return
+            self._p4_ok = True
+            self._on_start_clicked()
+        threading.Thread(target=_work, daemon=True).start()
+
     _TARGET_MSG = {
         "fr": {"confirm_title": "Changer de cible ?", "confirm": "Une carte SD du DMD ESP32 (RECALBOXDMD) est insérée dans ce PC.\n\nPasser quand même en cible Raspberry Pi ?",
                "alert_title": "Aucune carte SD du DMD", "alert": "Aucune carte SD du DMD ESP32 (RECALBOXDMD) n'est insérée dans ce PC.\n\nInsérez-la avant de lancer un mode qui écrit sur la carte SD.",
-               "log_card": "cible ESP32 présélectionnée : carte SD du DMD détectée ({d})", "log_picard": "cible Raspberry Pi présélectionnée : carte du Pi détectée ({d})", "log_pi": "cible Raspberry Pi présélectionnée : Pi joignable ({ip})"},
+               "log_card": "cible ESP32 présélectionnée : carte SD du DMD détectée ({d})", "log_picard": "cible Raspberry Pi présélectionnée : carte du Pi détectée ({d})", "log_pi": "cible Raspberry Pi présélectionnée : Pi joignable ({ip})", "log_none": "aucun appareil détecté (ni carte SD, ni Pi sur le réseau) : cible conservée : {t}"},
         "en": {"confirm_title": "Change target?", "confirm": "An ESP32 DMD SD card (RECALBOXDMD) is inserted in this PC.\n\nSwitch to the Raspberry Pi target anyway?",
                "alert_title": "No DMD SD card", "alert": "No ESP32 DMD SD card (RECALBOXDMD) is inserted in this PC.\n\nInsert it before running a mode that writes to the SD card.",
-               "log_card": "ESP32 target preselected: DMD SD card detected ({d})", "log_picard": "Raspberry Pi target preselected: Pi card detected ({d})", "log_pi": "Raspberry Pi target preselected: Pi reachable ({ip})"},
+               "log_card": "ESP32 target preselected: DMD SD card detected ({d})", "log_picard": "Raspberry Pi target preselected: Pi card detected ({d})", "log_pi": "Raspberry Pi target preselected: Pi reachable ({ip})", "log_none": "no device detected (no SD card, no Pi on the network): target kept: {t}"},
         "es": {"confirm_title": "¿Cambiar de destino?", "confirm": "Hay una tarjeta SD del DMD ESP32 (RECALBOXDMD) insertada en este PC.\n\n¿Cambiar de todos modos al destino Raspberry Pi?",
                "alert_title": "Sin tarjeta SD del DMD", "alert": "No hay ninguna tarjeta SD del DMD ESP32 (RECALBOXDMD) insertada en este PC.\n\nInsértela antes de lanzar un modo que escriba en la tarjeta SD.",
-               "log_card": "destino ESP32 preseleccionado: tarjeta SD del DMD detectada ({d})", "log_picard": "destino Raspberry Pi preseleccionado: tarjeta de la Pi detectada ({d})", "log_pi": "destino Raspberry Pi preseleccionado: Pi accesible ({ip})"},
+               "log_card": "destino ESP32 preseleccionado: tarjeta SD del DMD detectada ({d})", "log_picard": "destino Raspberry Pi preseleccionado: tarjeta de la Pi detectada ({d})", "log_pi": "destino Raspberry Pi preseleccionado: Pi accesible ({ip})", "log_none": "ningún dispositivo detectado (ni tarjeta SD, ni Pi en la red): destino conservado: {t}"},
     }
 
     def _tmsg(self, key: str) -> str:
@@ -11750,7 +11853,7 @@ class RetroBoxLEDGui:
 
     def _mode_enabled_for_target(self, mode: str) -> bool:
         need = self._MODES_ONLY_FOR.get(mode)
-        return need is None or need == ("pi" if self._target_is_pi() else "esp")
+        return need is None or need == self._target_key()
 
     def _refresh_mode_availability(self) -> None:
         """Grise (state=disabled) les radios des modes qui ne concernent pas la cible courante ; info-bulle au survol ; si le mode choisi est grise, retour au Mode 1."""
@@ -11828,7 +11931,7 @@ class RetroBoxLEDGui:
             self.root.after(0, _apply)
         threading.Thread(target=_w, daemon=True).start()
 
-    def _apply_target(self, v: str, save: bool = True) -> None:
+    def _apply_target(self, v: str, save: bool = True, resync: bool = True) -> None:
         self.target_var.set(v)
         if save:
             prefs.set("mode1_target", v)
@@ -11842,12 +11945,14 @@ class RetroBoxLEDGui:
             self._follow_target_in_tabs()       # P3 : onglets Personnalisation / GIFs de jeux
         except Exception:
             pass
+        if resync:
+            self._sync_target_with_tab()        # presélection / bascule programmee : Main garde son affichage « Dossier de travail »
 
     def _on_target_change(self):
         """Choix MANUEL de l'utilisateur (libre) ; garde-fous : cible Pi avec une carte SD ESP32 inseree -> confirmation ; cible ESP32 sans carte -> alerte."""
         v = self.target_var.get()
         prev = getattr(self, "_target_prev", "esp" if v == "pi" else "pi")
-        self._apply_target(v)
+        self._apply_target(v, resync=False)         # choix manuel : l'utilisateur voit SA cible
 
         def _check():
             try:
@@ -11863,7 +11968,7 @@ class RetroBoxLEDGui:
             return   # l'utilisateur a deja rebascule entre-temps
         if v == "pi" and has_esp_card:
             if not messagebox.askyesno(self._tmsg("confirm_title"), self._tmsg("confirm")):
-                self._apply_target(prev if prev != "pi" else "esp")
+                self._apply_target(prev if prev != "pi" else "esp", resync=False)
         elif v == "esp" and not has_esp_card:
             messagebox.showwarning(self._tmsg("alert_title"), self._tmsg("alert"))
 
@@ -11895,14 +12000,20 @@ class RetroBoxLEDGui:
                     msg = self._tmsg(key).format(d=info, ip=info)
                     self._log_q.put(f"[Cible] {msg}\n")
                 self.root.after(0, _apply)
+            else:
+                def _none():
+                    import RecalBoxDMD_pi_gui as _pig3
+                    t = _pig3.target_text(self, "target_" + self._target_key())
+                    self._log_q.put(f"[Cible] {self._tmsg('log_none').format(t=t)}\n")
+                self.root.after(0, _none)
         threading.Thread(target=_run, daemon=True).start()
 
     # Couleurs FIXES du bandeau de cible (fond ambre = ESP32, vert framboise = Pi), volontairement hors theme.
-    _TARGET_COLORS = {"esp": ("#F2B134",), "pi": ("#7BC47F",)}
+    _TARGET_COLORS = {"esp": ("#F2B134",), "pi": ("#7BC47F",), "work": ("#C9C9C9",)}
 
     def _recolor_target_banner(self):
         try:
-            bg = self._TARGET_COLORS["pi" if self._target_is_pi() else "esp"][0]
+            bg = self._TARGET_COLORS[self._display_key()][0]
             self._target_banner.config(bg=bg)
             self._target_frame.config(bg=bg)
             self._target_label.config(bg=bg)
@@ -11916,13 +12027,49 @@ class RetroBoxLEDGui:
         """Badge permanent de la cible (barre de titre) : on voit toujours si les modes qui ecrivent sur une carte visent l'ESP32 ou le Raspberry Pi."""
         try:
             import RecalBoxDMD_pi_gui as _pig
-            k = "target_pi" if self._target_is_pi() else "target_esp"
+            k = "target_" + self._display_key()
             self.root.title(f"RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION})  -  [{_pig.target_text(self, k)}]")
         except Exception:
             pass
 
     def _target_is_pi(self) -> bool:
         return getattr(self, "target_var", None) is not None and self.target_var.get() == "pi"
+
+    def _target_is_work(self) -> bool:
+        """3e etat « Dossier de travail (sans carte) » : on prepare le contenu sans appareil cible (aucune carte demandee, aucun envoi) ; copie a faire plus tard a la main."""
+        return getattr(self, "target_var", None) is not None and self.target_var.get() == "work"
+
+    def _display_key(self) -> str:
+        """Cle affichee par la pastille : « work » sur l'onglet Main (affichage seulement), sinon la vraie cible."""
+        return "work" if getattr(self, "_view_work", False) else self._target_key()
+
+    def _set_view_work(self, on: bool) -> None:
+        """Onglet Main : la pastille AFFICHE « Dossier de travail » (le Mode 1 demande l'appareil au « Demarrer » : pas de confusion avec la cible) ; target_var, set_sd_target et toute la logique restent inchanges."""
+        if on == getattr(self, "_view_work", False) or not getattr(self, "_target_rbs", None):
+            return
+        self._view_work = on
+        if on:
+            self._view_var.set("work")
+        for _v, (_rb, _k) in self._target_rbs.items():
+            _rb.config(variable=self._view_var if on else self.target_var)
+        self._refresh_target_badge()
+
+    def _sync_target_with_tab(self) -> None:
+        try:
+            on_main = self.nb_top.select() == str(self.tab_main)
+        except Exception:
+            return
+        self._set_view_work(bool(on_main and self.target_var.get() in ("esp", "pi")))
+
+    def _on_radio_click(self, v: str) -> None:
+        """Clic de l'utilisateur sur la pastille : il reprend la main (la vue « Dossier de travail » de Main s'efface) puis le choix suit le chemin habituel."""
+        self.target_var.set(v)
+        self._set_view_work(False)
+        self._on_target_change()
+
+    def _target_key(self) -> str:
+        v = self.target_var.get() if getattr(self, "target_var", None) is not None else "esp"
+        return v if v in ("pi", "work") else "esp"
 
     def _prompt_sd_card_dialog(self, min_gb: float = 8.0) -> Optional[str]:
         """Popup themee : liste les lecteurs amovibles (via
@@ -12043,6 +12190,12 @@ class RetroBoxLEDGui:
 
         mode = self.mode_var.get()
 
+        # P4 : detrompeur de cible AVANT les modes qui ecrivent / envoient vers un appareil (le Mode 1 a son propre selecteur : traite a part)
+        if mode in self._P4_MODES and not getattr(self, "_p4_ok", False):
+            self._p4_preflight()
+            return
+        self._p4_ok = False
+
         # v88 -- Mode 12 « Gestion des themes Recalbox » : action autonome, lancee par « Demarrer » (pas de pipeline) -> ouvre la fenetre.
         if mode == "12":
             self._open_theme_logos_window()
@@ -12148,6 +12301,13 @@ class RetroBoxLEDGui:
             if roms_root is None:
                 return
             is_unc = str(roms_root).startswith("\\\\")
+            if mode == "1":
+                # Le Mode 1 se deroule differemment selon l'appareil (carte SD de l'ESP32 / carte du Raspberry Pi) : choix EXPLICITE a chaque lancement, apres validation du dossier ROMs.
+                _m1 = self._prompt_mode1_target()
+                if _m1 is None:
+                    return
+                if _m1 != self._target_key():
+                    self._apply_target(_m1)
 
         # 2026-10-20 -- Modes bases sur le gamelist.xml (1, 3, 18) : prevenir AVANT la conversion que le panneau « description » du DMD est affiche tel quel,
         # dans la langue utilisee lors du scrape sous Recalbox (jamais traduit) -> a corriger (re-scrape) avant la conversion si besoin.
@@ -16376,6 +16536,7 @@ class RetroBoxLEDGui:
                 self.nb_top.select(self._LOGS_TAB_INDEX)
                 return
 
+        self._sync_target_with_tab()
         try:
             sel = self.nb_top.select()
             wide_tabs = ((str(self.tab_custom),) if CUSTOM_LOGOS_TAB else ()) + (str(self.tab_diag),)
