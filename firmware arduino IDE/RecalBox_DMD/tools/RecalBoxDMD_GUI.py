@@ -3908,6 +3908,8 @@ class RetroBoxLEDGui:
         # _build_top_tabs() (qui construit l'onglet Playlist et reference
         # ces attributs).
         self._playlist_sd_root: Optional[Path] = None
+        self._playlist_remote_ip: Optional[str] = None      # cible Pi sans carte : l'onglet Playlist travaille par Wi-Fi sur un squelette local du Pi (pi_playlist.py)
+        self._playlist_pi_busy = False
         self._playlist_drives: list = []
         self._playlist_name_var = tk.StringVar(value="")
         # True tant que le texte de _playlist_name_var est notre propre
@@ -4291,7 +4293,7 @@ class RetroBoxLEDGui:
         self._playlist_drive_list.bind("<<ListboxSelect>>", self._on_playlist_drive_selected)
 
         self._playlist_refresh_drives_btn = tk.Button(
-            self._playlist_sd_frame, text=ui["playlist_refresh_drives_btn"], command=self._refresh_playlist_drives,
+            self._playlist_sd_frame, text=ui["playlist_refresh_drives_btn"], command=lambda: self._refresh_playlist_drives(force_remote=True),
             bg="#FFFFFF", fg="black", bd=2, relief="solid", padx=8, pady=3,
         )
         self._playlist_refresh_drives_btn.pack(anchor="w", pady=(4, 0))
@@ -4448,12 +4450,7 @@ class RetroBoxLEDGui:
             bg="#FFFFFF", fg="black", bd=2, relief="solid", padx=8, pady=3,
         )
         self._playlist_add_external_btn.pack(side="left", fill="x", expand=True)
-        # v133 : envoi de dossiers de GIF du PC vers gifs/ d'un Raspberry Pi par Wi-Fi (Pi uniquement ; l'ESP32 passe par sa carte SD)
-        self._playlist_send_pi_btn = tk.Button(
-            folders_btn_row, text=ui["playlist_send_pi_btn"], command=self._on_playlist_send_pi_clicked,
-            bg="#FFFFFF", fg="black", bd=2, relief="solid", padx=8, pady=3,
-        )
-        self._playlist_send_pi_btn.pack(side="left", fill="x", expand=True, padx=(6, 0))
+        # (bouton « Envoyer au Pi (Wi-Fi) » retire : le Pi se traite comme l'ESP32, sur sa carte RBPIDMD, voir _refresh_playlist_target_ui)
         self._playlist_delete_gif_btn = tk.Button(
             folders_btn_row, text=ui["playlist_delete_gif_btn"], command=self._on_playlist_delete_gif_clicked,
             bg="#FF5C5C", fg="black", bd=2, relief="solid", padx=8, pady=3,
@@ -4570,6 +4567,7 @@ class RetroBoxLEDGui:
         "GIFs perso" = Oui)."""
         ui = self._get_ui_t()
         self._playlist_temp_mode = True
+        self.root.after(0, self._refresh_playlist_target_ui)
         self._playlist_temp_submode = "add"
         self._playlist_pending_folders = {}
         self._playlist_sd_root = self.sd_dir
@@ -4616,6 +4614,7 @@ class RetroBoxLEDGui:
         reelle choisie manuellement)."""
         ui = self._get_ui_t()
         self._playlist_temp_mode = False
+        self.root.after(0, self._refresh_playlist_target_ui)
         self._playlist_temp_submode = "add"
         self._playlist_pending_folders = {}
         self._playlist_temp_note_lbl.pack_forget()
@@ -4689,7 +4688,74 @@ class RetroBoxLEDGui:
         except (tk.TclError, AttributeError):
             pass
 
-    def _refresh_playlist_drives(self) -> None:
+    _PL_PI_MSG = {
+        "fr": {"search": "Recherche du Raspberry Pi (Wi-Fi)…", "none": "Aucune carte du Pi ni Pi joignable en Wi-Fi", "old": "Pi trouvé ({ip}) : démon {v}, version 3.92 requise pour les playlists par Wi-Fi",
+               "label": "Raspberry Pi {ip} (Wi-Fi)", "sizes": "{d} dossier(s), {g} GIF"},
+        "en": {"search": "Looking for the Raspberry Pi (Wi-Fi)…", "none": "No Pi card and no Pi reachable over Wi-Fi", "old": "Pi found ({ip}): daemon {v}, version 3.92 required for playlists over Wi-Fi",
+               "label": "Raspberry Pi {ip} (Wi-Fi)", "sizes": "{d} folder(s), {g} GIF"},
+        "es": {"search": "Buscando la Raspberry Pi (Wi-Fi)…", "none": "Ninguna tarjeta de la Pi ni Pi accesible por Wi-Fi", "old": "Pi encontrada ({ip}): demonio {v}, se requiere la versión 3.92 para listas por Wi-Fi",
+               "label": "Raspberry Pi {ip} (Wi-Fi)", "sizes": "{d} carpeta(s), {g} GIF"},
+    }
+
+    def _plmsg(self, key: str) -> str:
+        return self._PL_PI_MSG.get(self.lang_var.get(), self._PL_PI_MSG["fr"])[key]
+
+    def _playlist_connect_pi(self, force: bool = False) -> None:
+        """Cible Pi SANS carte inseree : l'onglet travaille par Wi-Fi. Cherche le Pi, relit ses dossiers / playlists (squelette local, voir pi_playlist.py) en arriere-plan."""
+        import pi_playlist as pipl
+        if getattr(self, "_playlist_temp_mode", False) or self._playlist_pi_busy:
+            return
+        if not force and self._playlist_remote_ip and pipl.is_skeleton(self._playlist_sd_root):
+            return
+        self._playlist_pi_busy = True
+        self._playlist_drive_list.delete(0, "end")
+        self._playlist_drive_list.insert("end", self._plmsg("search"))
+
+        def _work() -> None:
+            res = ("none", None, None)
+            try:
+                info = self.tkmod.find_pi_dmd(prefs.get("dmd_ip"))
+                if info and pipl.supported(info):
+                    res = ("ok", info["ip"], pipl.pull(info["ip"], log=self._playlist_log))
+                elif info:
+                    res = ("old", info, None)
+            except Exception as e:   # noqa: BLE001
+                self._playlist_log(f"Pi (Wi-Fi) : {type(e).__name__}: {e}")
+            self.root.after(0, lambda: _done(*res))
+
+        def _done(kind, a, b) -> None:
+            self._playlist_pi_busy = False
+            if not self._target_is_pi() or getattr(self, "_playlist_temp_mode", False):
+                return
+            self._playlist_drive_list.delete(0, "end")
+            if kind != "ok":
+                self._playlist_sd_root, self._playlist_remote_ip, self._playlist_drives = None, None, []
+                if kind == "old":
+                    self._playlist_drive_list.insert("end", self._plmsg("old").format(ip=a.get("ip", "?"), v=a.get("version") or "?"))
+                else:
+                    self._playlist_drive_list.insert("end", self._plmsg("none"))
+                self._clear_playlist_checklist()
+                self._refresh_playlist_existing_list()
+                self._refresh_playlist_folders()
+                return
+            ip = a
+            self._playlist_remote_ip = ip
+            self._playlist_sd_root = pipl.skeleton_root(ip)
+            self._playlist_drives = [("PI", self._plmsg("label").format(ip=ip), self._plmsg("sizes").format(d=b["dirs"], g=b["gifs"]))]
+            self._playlist_drive_list.insert("end", f"1 → {self._playlist_drives[0][1]}  [{self._playlist_drives[0][2]}]")
+            self._playlist_drive_list.selection_set(0)
+            self._playlist_log(f"Pi (Wi-Fi) {ip} : {b['dirs']} dossier(s), {b['gifs']} GIF, {b['playlists']} playlist(s)")
+            self._playlist_checked.clear()
+            self._playlist_folder_checked.clear()
+            self._playlist_browsed_folder = None
+            self._playlist_folders_cache.clear()
+            self._playlist_files_cache.clear()
+            self._clear_playlist_checklist()
+            self._refresh_playlist_existing_list()
+            self._refresh_playlist_folders()
+        threading.Thread(target=_work, daemon=True).start()
+
+    def _refresh_playlist_drives(self, force_remote: bool = False) -> None:
         # En mode temporaire (banque de GIFs, Mode 1), _playlist_sd_root
         # cible volontairement self.sd_dir (pas une carte reelle) --
         # _on_tab_changed() appelle cette methode a chaque selection de
@@ -4702,6 +4768,10 @@ class RetroBoxLEDGui:
             drives = self.tkmod._list_removable_drives()  # type: ignore[attr-defined]
         except Exception:
             drives = []
+        if not drives and self._target_is_pi():
+            self._playlist_connect_pi(force=force_remote)          # pas de carte du Pi : Wi-Fi
+            return
+        self._playlist_remote_ip = None
         self._playlist_drives = list(drives)
         self._playlist_drive_list.delete(0, "end")
         for i, (letter, label, size) in enumerate(self._playlist_drives):
@@ -4735,6 +4805,8 @@ class RetroBoxLEDGui:
         if not sel or sel[0] >= len(self._playlist_drives):
             return
         letter = self._playlist_drives[sel[0]][0]
+        if letter == "PI":
+            return          # entree Wi-Fi unique : rien a changer
         new_root = Path(f"{letter}\\")
         prefs.set("playlist_last_drive", letter)
         if self._playlist_sd_root == new_root:
@@ -4871,7 +4943,7 @@ class RetroBoxLEDGui:
             folders = cached
         else:
             try:
-                folders = self.tkmod.list_playlist_gif_folders(root)
+                folders = [f for f in self.tkmod.list_playlist_gif_folders(root) if f[0].lower() != "_boot"]   # _boot = animations de demarrage du DMD : masque
             except Exception:
                 folders = []
             self._playlist_folders_cache[key] = folders
@@ -5240,6 +5312,12 @@ class RetroBoxLEDGui:
         pending = self._playlist_pending_folders.get(folder_name)
         if pending is not None:
             return pending["src"] / fname
+        if self._playlist_remote_ip:
+            try:
+                import pi_playlist as pipl
+                return pipl.fetch_gif(self._playlist_remote_ip, folder_name, fname)      # apercu : telecharge une fois, mis en cache
+            except Exception:   # noqa: BLE001
+                pass
         return self._playlist_sd_root / self.tkmod.PLAYLIST_GIFS_DIRNAME / folder_name / fname
 
     def _refresh_playlist_files_for_folder(self, folder_name: str) -> None:
@@ -5650,6 +5728,11 @@ class RetroBoxLEDGui:
 
     def _on_playlist_seasons_clicked(self) -> None:
         ui = self._get_ui_t()
+        if self._playlist_remote_ip:
+            messagebox.showinfo(ui["msg_warning_title"], {"fr": "Les playlists saisonnières ne se règlent pas par Wi-Fi depuis cet onglet : utilisez la page web du Pi ou la carte du Pi.",
+                                                          "en": "Seasonal playlists cannot be set over Wi-Fi from this tab: use the Pi's web page or the Pi card.",
+                                                          "es": "Las listas de temporada no se configuran por Wi-Fi desde esta pestaña: use la página web de la Pi o la tarjeta de la Pi."}.get(self.lang_var.get(), ""))
+            return
         tkm = self.tkmod
         sd_root = self._playlist_sd_root
         try:
@@ -5942,7 +6025,40 @@ class RetroBoxLEDGui:
             lines = ["—"]
         self._themed_info(ui["playlist_send_pi_dialog_title"], ui["playlist_send_pi_done"].format(ip=ip, lines="\n".join(lines)))
 
+    def _playlist_import_worker_remote(self, pairs: list) -> None:
+        """Cible Pi par Wi-Fi : televersement (/create-folder + /upload, noms convertis en ASCII), ajout des nouveaux GIF aux playlists qui referencent deja le dossier, puis relecture du Pi."""
+        import pi_playlist as pipl
+        log_writer = QueueWriter(self._log_q)
+        old_stdout, old_stderr = sys.stdout, sys.stderr
+        results: list = []
+        ip = self._playlist_remote_ip
+
+        def cb(di, nd, fi, nf, fname):
+            self._progress_cb("send_pi", (di - 1) * 1000 + int(1000 * (fi - 1) / max(nf, 1)), nd * 1000, f"{di}/{nd} · {fi}/{nf} · {fname}")
+
+        try:
+            sys.stdout = log_writer  # type: ignore[assignment]
+            sys.stderr = log_writer  # type: ignore[assignment]
+            sent = self.tkmod.send_gif_folders_to_pi(ip, pairs, progress_cb=cb)
+            pipl.pull(ip, log=print)
+            for r in sent:
+                names = [f.name for f in (self._playlist_sd_root / self.tkmod.PLAYLIST_GIFS_DIRNAME / r["name"]).glob("*.gif")] if r["sent"] else []
+                n_updated = pipl.add_to_playlists(ip, r["name"], names) if names else 0
+                results.append((r["name"], r["sent"], 0, r["renamed"], n_updated))
+                print(f"[GUI] Import Pi '{r['name']}' : {r['sent']}/{r['total']} GIF, {r['renamed']} renomme(s), {len(r['failed'])} echec(s), {n_updated} ligne(s) ajoutee(s) aux playlists {r['detail']}")
+                for fname, detail in r["failed"][:20]:
+                    print(f"[GUI]   echec {fname} : {detail}")
+            if results:
+                pipl.pull(ip, log=print)
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Erreur import vers le Pi : {e}")
+        finally:
+            sys.stdout, sys.stderr = old_stdout, old_stderr
+        self.root.after(0, self._on_playlist_import_done, results)
+
     def _playlist_import_worker(self, pairs: list) -> None:
+        if self._playlist_remote_ip:
+            return self._playlist_import_worker_remote(pairs)
         log_writer = QueueWriter(self._log_q)
         old_stdout = sys.stdout
         old_stderr = sys.stderr
@@ -6150,7 +6266,52 @@ class RetroBoxLEDGui:
 
         self._start_worker(self._playlist_delete_gif_worker, args=(folders_to_delete, files_to_delete))
 
+    def _playlist_delete_gif_worker_remote(self, folders_to_delete: list, files_to_delete: dict) -> None:
+        """Cible Pi par Wi-Fi : suppression par les routes du demon (/delete-folders, /delete-files : elles nettoient aussi les playlists), puis relecture du Pi (il fait foi) ;
+        ce qui est TOUJOURS la apres relecture est signale en echec."""
+        import pi_playlist as pipl
+        log_writer = QueueWriter(self._log_q)
+        old_stdout, old_stderr = sys.stdout, sys.stderr
+        failed: list = []
+        ip, root = self._playlist_remote_ip, self._playlist_sd_root
+        try:
+            sys.stdout = log_writer  # type: ignore[assignment]
+            sys.stderr = log_writer  # type: ignore[assignment]
+            gifs_dir = self.tkmod.PLAYLIST_GIFS_DIRNAME
+            before = {f: len(self.tkmod.list_gif_files_in_folder(root, f)) for f in folders_to_delete}
+            if folders_to_delete:
+                ok, msg = pipl.delete_folders(ip, folders_to_delete)
+                print(f"[GUI] Pi {ip} : suppression de {len(folders_to_delete)} dossier(s) : {msg}")
+            for folder, fnames in files_to_delete.items():
+                ok, msg = pipl.delete_files(ip, folder, fnames)
+                print(f"[GUI] Pi {ip} : suppression de {len(fnames)} fichier(s) dans {folder} : {msg}")
+            pipl.pull(ip, log=print)
+            n_ok_folders = n_ok_files = n_ok_gifs = 0
+            for folder in folders_to_delete:
+                if (root / gifs_dir / folder).exists():
+                    failed.append(folder)
+                else:
+                    n_ok_folders += 1
+                    n_ok_gifs += max(before.get(folder, 0), 0)
+            for folder, fnames in files_to_delete.items():
+                for fname in fnames:
+                    if (root / gifs_dir / folder / fname).exists():
+                        failed.append(f"{folder}/{fname}")
+                    else:
+                        n_ok_files += 1
+                        n_ok_gifs += 1
+            self._playlist_last_delete_stats = {"folders": n_ok_folders, "files": n_ok_files, "gifs": n_ok_gifs}
+            print(f"[GUI] Playlist (Pi) : suppression terminee, {n_ok_folders} dossier(s) et {n_ok_files} fichier(s) isole(s) ({n_ok_gifs} GIF), {len(failed)} echec(s)")
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Erreur suppression (Pi) : {e}")
+            failed.append(str(e))
+        finally:
+            sys.stdout, sys.stderr = old_stdout, old_stderr
+        self.root.after(0, self._on_playlist_delete_gif_done, folders_to_delete, files_to_delete, failed)
+
     def _playlist_delete_gif_worker(self, folders_to_delete: list, files_to_delete: dict) -> None:
+        if self._playlist_remote_ip:
+            return self._playlist_delete_gif_worker_remote(folders_to_delete, files_to_delete)
         log_writer = QueueWriter(self._log_q)
         old_stdout = sys.stdout
         old_stderr = sys.stderr
@@ -6291,6 +6452,12 @@ class RetroBoxLEDGui:
             n_entries = len(entries)
             self.tkmod.write_playlist(self._playlist_sd_root, name, entries, full_folders=full_folders or None)
             print(f"[GUI] Playlist '{name}' ecrite : {n_entries} entree(s), {len(full_folders)} dossier(s) complet(s)")
+            if self._playlist_remote_ip:
+                import pi_playlist as pipl
+                ok_pi, msg_pi = pipl.push_playlist(self._playlist_remote_ip, self._playlist_sd_root, name)
+                print(f"[GUI] Playlist '{name}' envoyee au Pi {self._playlist_remote_ip} : {msg_pi}")
+                if not ok_pi:
+                    raise RuntimeError("envoi au Pi refuse : " + msg_pi)
         except Exception as e:
             print(f"[GUI] Erreur construction playlist : {e}")
             n_entries = -1
@@ -6319,6 +6486,16 @@ class RetroBoxLEDGui:
                 return
         if not self._themed_yesno(ui["playlist_delete_confirm_title"], ui["playlist_delete_confirm_msg"].format(name=name)):
             return
+        if self._playlist_remote_ip:
+            import pi_playlist as pipl
+            try:
+                ok_pi, msg_pi = pipl.delete_playlist(self._playlist_remote_ip, name)
+            except Exception as e:   # noqa: BLE001
+                ok_pi, msg_pi = False, str(e)
+            self._playlist_log(f"playlist '{name}' supprimee sur le Pi : {msg_pi}")
+            if not ok_pi:
+                messagebox.showwarning(ui["msg_warning_title"], msg_pi)
+                return
         ok = self.tkmod.delete_playlist(self._playlist_sd_root, name)
         self._playlist_log(f"playlist '{name}' " + ("supprimee" if ok else "introuvable (rien a supprimer)"))
         self._playlist_name_var.set("---")
@@ -7055,7 +7232,7 @@ class RetroBoxLEDGui:
 
         # v123 -- cible du Mode 1 : DMD ESP32 (carte SD) ou Raspberry Pi (partition MEDIA de la carte preparee par le Mode 16)
         import RecalBoxDMD_pi_gui as _pig
-        self.target_var = tk.StringVar(value=prefs.get("mode1_target") if prefs.get("mode1_target") in ("pi", "work") else "esp")
+        self.target_var = tk.StringVar(value="pi" if prefs.get("mode1_target") == "pi" else "esp")   # « Dossier de travail » n'est plus une vraie cible : simple affichage de l'onglet Main
         self.root.after(0, self._refresh_target_badge)
         self._target_prev = self.target_var.get()
         self._view_var, self._view_work = tk.StringVar(value=""), False     # affichage « Dossier de travail » sur l'onglet Main (cosmetique : la vraie cible n'est pas touchee)
@@ -7072,7 +7249,8 @@ class RetroBoxLEDGui:
             _rb = tk.Radiobutton(self._target_frame, text=_pig.target_text(self, _k), variable=self.target_var, value=_v, bg=self._TARGET_COLORS["esp"][0], fg="black",
                                  activebackground=self._TARGET_COLORS["esp"][0], selectcolor="white", font=("TkDefaultFont", 10, "bold"), highlightthickness=0, takefocus=0,
                                  command=lambda v=_v: self._on_radio_click(v))
-            _rb.pack(side="left", padx=(8, 0))
+            if _v != "work":
+                _rb.pack(side="left", padx=(8, 0))      # « work » : visible seulement sur Main (_set_view_work)
             self._target_rbs[_v] = (_rb, _k)
         self._recolor_target_banner()
 
@@ -7436,6 +7614,7 @@ class RetroBoxLEDGui:
                 body.pack(anchor="w", fill="x")
         self._install_mode_previews()   # v123 : infobulles d'apercu (Download from GitHub)
         self.root.after(0, self._refresh_mode_availability)   # P3 : grisage initial selon la cible
+        self.root.after(900, self._refresh_playlist_target_ui)
         self.root.after(700, self._follow_target_in_tabs)      # P3 : sources des onglets Personnalisation / GIFs = cible globale au demarrage
         self.root.after(300, self._sync_mode6_texts)          # P3 : titres du panneau de copie selon la cible (preference Pi au demarrage)
         # Espaceur qui pousse les boutons en bas
@@ -8777,7 +8956,7 @@ class RetroBoxLEDGui:
         if getattr(self, "_playlist_seasons_btn", None):
             self._playlist_seasons_btn.config(text=ui["playlist_season_btn"])   # v146
         if getattr(self, "_playlist_sd_title_lbl", None):
-            self._playlist_sd_title_lbl.config(text=ui["playlist_sd_section_title"])
+            self._playlist_sd_title_lbl.config(text=self._playlist_section_title(ui))
         if getattr(self, "_playlist_refresh_drives_btn", None):
             self._playlist_refresh_drives_btn.config(text=ui["playlist_refresh_drives_btn"])
         if getattr(self, "_playlist_temp_note_lbl", None) and getattr(self, "_playlist_temp_mode", False):
@@ -8798,8 +8977,7 @@ class RetroBoxLEDGui:
             self._playlist_folders_select_all_btn.config(text=ui["playlist_select_all_btn"])
         if getattr(self, "_playlist_add_external_btn", None):
             self._playlist_add_external_btn.config(text=ui["playlist_add_external_folder_btn"])
-        if getattr(self, "_playlist_send_pi_btn", None):
-            self._playlist_send_pi_btn.config(text=ui["playlist_send_pi_btn"])
+        self._refresh_playlist_target_ui()
         if getattr(self, "_playlist_delete_gif_btn", None):
             self._playlist_delete_gif_btn.config(text=ui["playlist_delete_gif_btn"])
         if getattr(self, "_playlist_files_title_lbl", None):
@@ -11875,16 +12053,52 @@ class RetroBoxLEDGui:
             self.mode_var.set("1")
             self._on_mode_changed()
 
+    _TIP_NO_CACHE = {
+        "fr": "Inutile en cible Raspberry Pi : le Pi relit directement ses dossiers de GIF (il n'a pas de cache maître).",
+        "en": "Not needed with the Raspberry Pi target: the Pi reads its GIF folders directly (it has no master cache).",
+        "es": "No hace falta con el destino Raspberry Pi: la Pi lee directamente sus carpetas de GIF (no tiene caché maestra).",
+    }
+    _PLAYLIST_PI_TITLE = {"fr": "Carte du Raspberry Pi (partition média)", "en": "Raspberry Pi card (media partition)", "es": "Tarjeta de la Raspberry Pi (partición de medios)"}
+
+    def _playlist_section_title(self, ui: dict) -> str:
+        """Onglet Playlist : titre de la section des cartes selon la cible (la liste des lecteurs suit deja la cible via _list_removable_drives)."""
+        if self._target_is_pi():
+            return self._PLAYLIST_PI_TITLE.get(self.lang_var.get(), self._PLAYLIST_PI_TITLE["fr"])
+        return ui["playlist_sd_section_title"]
+
+    def _refresh_playlist_target_ui(self) -> None:
+        """P3 : onglet Playlist suit la cible : titre de la section et liste des lecteurs (carte SD de l'ESP32 / carte RBPIDMD du Pi : memes actions, ecriture directe sur la carte)."""
+        try:
+            ui = self._get_ui_t()
+            if getattr(self, "_playlist_sd_title_lbl", None):
+                self._playlist_sd_title_lbl.config(text=self._playlist_section_title(ui))
+            rb = getattr(self, "_playlist_regen_cache_btn", None)
+            if rb is not None:
+                off = self._target_is_pi() and not getattr(self, "_playlist_temp_mode", False)     # mode temporaire du Mode 1 : le bouton y est « Continuer », jamais grise
+                rb.config(state="disabled" if off else "normal")
+                if not getattr(rb, "_tip_bound", False):
+                    rb._tip_bound = True
+                    rb.bind("<Enter>", lambda e, w=rb: self._show_tip_text(self._TIP_NO_CACHE.get(self.lang_var.get(), self._TIP_NO_CACHE["fr"]), w) if str(w.cget("state")) == "disabled" else None, add="+")
+                    rb.bind("<Leave>", lambda e: self._hide_mode_tip(), add="+")
+                    rb.bind("<ButtonPress>", lambda e: self._hide_mode_tip(), add="+")
+            if getattr(self, "_playlist_drive_list", None) is not None and self.nb_top.select() == str(self.tab_playlist):   # sinon : rafraichi a l'arrivee sur l'onglet (_on_tab_changed)
+                self._refresh_playlist_drives()
+        except Exception:
+            pass
+
     def _show_mode_tip(self, mode: str, widget) -> None:
-        self._hide_mode_tip()
         if self._mode_enabled_for_target(mode):
+            self._hide_mode_tip()
             return
-        need = self._MODES_ONLY_FOR[mode]
+        self._show_tip_text(self._TIP_ONLY.get(self.lang_var.get(), self._TIP_ONLY["fr"])[self._MODES_ONLY_FOR[mode]], widget)
+
+    def _show_tip_text(self, text: str, widget) -> None:
+        self._hide_mode_tip()
         try:
             win = tk.Toplevel(self.root)
             win.wm_overrideredirect(True)
             win.attributes("-topmost", True)
-            tk.Label(win, text=self._TIP_ONLY.get(self.lang_var.get(), self._TIP_ONLY["fr"])[need], bg="#FFFFE0", fg="black", relief="solid", bd=1,
+            tk.Label(win, text=text, bg="#FFFFE0", fg="black", relief="solid", bd=1,
                      padx=6, pady=3, wraplength=_dpi_px(320), justify="left").pack()
             win.wm_geometry(f"+{widget.winfo_rootx() + 20}+{widget.winfo_rooty() + widget.winfo_height() + 2}")
             self._mode_tip_win = win
@@ -11943,6 +12157,7 @@ class RetroBoxLEDGui:
             self._refresh_mode_availability()   # P3 : modes grises selon la cible
             self._sync_mode6_texts()            # P3 : titres du panneau de copie selon la cible
             self._follow_target_in_tabs()       # P3 : onglets Personnalisation / GIFs de jeux
+            self._refresh_playlist_target_ui()  # P3 : onglet Playlist
         except Exception:
             pass
         if resync:
@@ -12052,6 +12267,11 @@ class RetroBoxLEDGui:
             self._view_var.set("work")
         for _v, (_rb, _k) in self._target_rbs.items():
             _rb.config(variable=self._view_var if on else self.target_var)
+        _w = self._target_rbs["work"][0]
+        if on:
+            _w.pack(side="left", padx=(8, 0))
+        else:
+            _w.pack_forget()
         self._refresh_target_badge()
 
     def _sync_target_with_tab(self) -> None:
@@ -12063,6 +12283,8 @@ class RetroBoxLEDGui:
 
     def _on_radio_click(self, v: str) -> None:
         """Clic de l'utilisateur sur la pastille : il reprend la main (la vue « Dossier de travail » de Main s'efface) puis le choix suit le chemin habituel."""
+        if v == "work":
+            return              # simple affichage de Main : le choix ESP32 / Pi se fait au « Demarrer » du Mode 1 (popup)
         self.target_var.set(v)
         self._set_view_work(False)
         self._on_target_change()

@@ -1038,6 +1038,112 @@ void WebConfig::registerMediaRoutes() {
     return text(200, msg);
   });
 
+  // --- v3.92 : onglet Playlist du toolkit par Wi-Fi (meme comportement que sur une carte : lecture / ecriture de playlists composees de fichiers individuels, suppression de GIF)
+  // GET /playlist-get?name=<nom> : contenu brut de /playlists/<nom>.txt (pre-cochage des fichiers quand on modifie une playlist).
+  web_.get("/playlist-get", [this](const WebRequest &r) {
+    std::string name = baseName(r.arg("name"));
+    const size_t dot = name.find_last_of('.');
+    if (dot != std::string::npos && dot > 0) name = name.substr(0, dot);
+    if (!safeName(name)) return text(400, "ERR: nom invalide");
+    std::vector<uint8_t> data;
+    if (!fs_.readAll("/playlists/" + name + ".txt", data, 4u * 1024u * 1024u)) return text(404, "ERR: playlist absente");
+    WebReply rep;
+    rep.contentType = "text/plain; charset=utf-8";
+    rep.body.assign(reinterpret_cast<const char *>(data.data()), data.size());
+    return rep;
+  });
+  // POST /playlist-write?name=<nom>[&full=<dossier,dossier>] : le CORPS est la liste, une entree /gifs/<dossier>/<fichier>.gif par ligne. Ecrit /playlists/<nom>.txt
+  // (precede de « # FULL:<dossiers> » si full est donne) et supprime les fichiers .cache/.sig/.idx de cette playlist. Entrees invalides ignorees (comptees).
+  web_.post("/playlist-write", [this, real, ensureDir](const WebRequest &r) {
+    if (gen_->active) return text(409, "ERR: generation de playlist en cours");
+    const std::string name = trim(r.arg("name"));
+    if (!safeName(name) || name.size() > 80) return text(400, "ERR: nom de playlist invalide");
+    if (r.body.size() > 4u * 1024u * 1024u) return text(413, "ERR: liste trop grosse");
+    std::string full;
+    for (const std::string &d : splitCsv(r.arg("full")))
+      if (safeName(d) && !bootDirProtected(d)) full += (full.empty() ? "" : ",") + d;
+    std::istringstream in(r.body);
+    std::string line, out;
+    int kept = 0, bad = 0;
+    while (std::getline(in, line)) {
+      const std::string t = trim(line);
+      if (t.empty()) continue;
+      bool ok = t.size() <= 220 && t.compare(0, 6, "/gifs/") == 0 && t.find("..") == std::string::npos && t.find('\\') == std::string::npos && t.find("//") == std::string::npos;
+      for (unsigned char c : t)
+        if (c < 0x20) ok = false;
+      if (ok) {
+        const size_t s2 = t.find('/', 6);
+        ok = s2 != std::string::npos && s2 > 6 && !bootDirProtected(t.substr(6, s2 - 6)) && endsWithNoCase(t, ".gif");
+      }
+      if (!ok) { bad++; continue; }
+      out += t + "\n";
+      kept++;
+    }
+    ensureDir("/playlists");
+    const std::string path = real("/playlists/" + name + ".txt"), tmp = path + ".tmp";
+    {
+      std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+      if (!f) return text(500, "ERR: ecriture impossible");
+      if (!full.empty()) f << "# FULL:" << full << "\n";
+      f << out;
+    }
+    std::error_code ec;
+    fs::rename(tmp, path, ec);
+    if (ec) return text(500, "ERR: renommage impossible");
+    for (const char *ext : {".cache", ".sig", ".idx"}) {
+      const std::string sd = "/playlists/" + name + ext;
+      if (fs_.exists(sd)) { std::error_code e2; fs::remove(real(sd), e2); }
+    }
+    return text(200, "OK: " + std::to_string(kept) + " entree(s)" + (bad ? ", " + std::to_string(bad) + " ignoree(s)" : ""));
+  });
+  // POST /delete-files  dir=<dossier>  files=<f1,f2,...> : supprime des .gif de /gifs/<dossier>/ puis retire leurs lignes des playlists (comme /delete-folders).
+  web_.post("/delete-files", [this, real](const WebRequest &r) {
+    if (gen_->active) return text(409, "ERR: generation de playlist en cours");
+    const std::string dir = trim(r.arg("dir"));
+    if (!safeName(dir) || bootDirProtected(dir) || !r.has("files")) return text(400, "ERR: parametres invalides");
+    std::set<std::string> gone;
+    int count = 0, fail = 0;
+    for (const std::string &f : splitCsv(r.arg("files"))) {
+      if (!safeName(f) || !endsWithNoCase(f, ".gif")) { fail++; continue; }
+      const std::string p = "/gifs/" + dir + "/" + f;
+      if (!fs_.exists(p) || fs_.isDir(p)) continue;
+      std::error_code ec;
+      fs::remove(real(p), ec);
+      if (!ec && !fs_.exists(p)) { count++; gone.insert(p); }
+      else fail++;
+    }
+    int plModified = 0, linesRemoved = 0;
+    if (!gone.empty()) {
+      for (const std::string &n : fs_.list("/playlists")) {
+        if (n.size() <= 4 || n.compare(n.size() - 4, 4, ".txt") != 0) continue;
+        const std::string sd = "/playlists/" + n;
+        std::vector<uint8_t> data;
+        if (!fs_.readAll(sd, data)) continue;
+        std::istringstream in(std::string(data.begin(), data.end()));
+        std::string line, out;
+        int removed = 0;
+        while (std::getline(in, line)) {
+          if (gone.count(trim(line))) removed++;
+          else out += line + "\n";
+        }
+        if (!removed) continue;
+        {
+          std::ofstream f(real(sd), std::ios::binary | std::ios::trunc);
+          f << out;
+        }
+        const std::string stem = "/playlists/" + n.substr(0, n.size() - 4);
+        for (const char *ext : {".cache", ".sig", ".idx"}) {
+          std::error_code ec;
+          if (fs_.exists(stem + ext)) fs::remove(real(stem + ext), ec);
+        }
+        plModified++;
+        linesRemoved += removed;
+      }
+    }
+    return text(200, "OK: " + std::to_string(count) + " supprime(s)" + (fail > 0 ? ", " + std::to_string(fail) + " echec(s)" : "") +
+                         (plModified > 0 ? ", " + std::to_string(plModified) + " playlist(s) mise(s) a jour (" + std::to_string(linesRemoved) + " ligne(s) retiree(s))" : ""));
+  });
+
   // --- citations : /widgets/quotes/<langue>/<theme>.txt
   web_.any("/quotes-list", [this](const WebRequest &r) {
     const std::string lg = r.arg("lang");
