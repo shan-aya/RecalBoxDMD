@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v96
 #
+# v97 - 2026-11-18 - safe-modify - BUG REEL (retour utilisateur : « Mode 13 sur le Pi et sur l'ESP32, Favoris garde son coeur ; Derniers jeux joues au lieu de Last played ») : le Mode 13 (et le Mode 1) telechargeaient le paquet GitHub de recalbox-next (issu de la Recalbox ALPHA : etoile, variantes l_fr a jour) puis `convert_system_themes()` le RECONVERTISSAIT depuis l'archive PUBLIQUE du hub (figee a fevrier 2026, ancien design a coeur) + les logos embarques de l'archive publique 11.0-patron-1, ECRASANT le paquet (_source.json source « hub », 194 logos). Correctif : `convert_system_themes()` saute un theme systeme que le paquet GitHub fournit avec packaged_from « rb » quand la copie du dossier est celle du paquet (_source.json source « package ») ; `download_theme_logos()` ne considere plus une copie « a jour » si son _source.json n'est pas de source « package » (une copie convertie depuis le hub la remplace donc au lancement suivant). Voir DECISIONS.md (2026-11-18).
 # v96 - 2026-11-16 - safe-modify - THEME PAR DEFAUT MIS A JOUR (branche dev/toolkit-theme-notice, NON publie) : compare_sd_with_theme_package() marque le theme par defaut (DEFAULT_THEME = recalbox-next ; champ row["default"]) et lui donne le message « thème par défaut mis à jour : à retélécharger depuis GitHub » ; une copie convertie localement depuis le hub (source "hub") n'est plus ignorée (LOCAL) quand le paquet vient d'une Recalbox alpha (packaged_from "rb") : elle est perimee (MAJ).
 # v95 - 2026-11-16 - safe-modify - ENVOI WI-FI VERS UN RASPBERRY PI (branche dev/toolkit-pi-wifi, demon Pi 3.84, NON publie) : pi_defaults_supported / pi_defaults_send_file / pi_defaults_list / pi_defaults_get / pi_defaults_delete / defaults_tree_files / send_defaults_tree_to_pi / pi_theme_shadow -- ecriture et lecture de systems/_defaults du Pi par HTTP (POST /upload?kind=defaults, GET /defaults-list, /defaults-file, POST /defaults-delete). Support teste par la ROUTE elle-meme (pas par le numero de version : un demon de developpement a un numero plus eleve sans cette route). Sert les Modes 2, 12 et 13.
 #
@@ -4607,9 +4608,10 @@ def download_theme_logos(
         key = {"rev": entry.get("rev") or gen, "n": len(entry.get("files", [])) + sum(len(v) for v in (entry.get("overlays") or {}).values())}
         if not force and marker.exists() and (tdir / "_index.bin").exists():
             try:
-                if json.loads(marker.read_text(encoding="utf-8")) == key:
+                _src_kind = json.loads((tdir / "_source.json").read_text(encoding="utf-8")).get("source") if (tdir / "_source.json").exists() else "package"
+                if json.loads(marker.read_text(encoding="utf-8")) == key and _src_kind == "package":
                     uptodate_names.append(name)
-                    continue            # deja a jour, meme langue
+                    continue            # deja a jour, meme langue (v97 : et fichiers vraiment ceux du paquet, pas une reconversion depuis le hub)
             except Exception:
                 pass
         plan = {f: f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{q(f)}" for f in entry.get("files", []) + ["_index.bin"]}
@@ -6707,6 +6709,7 @@ def convert_system_themes(sd_dir: Path, names: list, log=print) -> int:
         log(f"[THEMES] catalogue des themes systeme injoignable : {e}")
         return 0
     known = tl.known_systems_from_dir(str(sd_dir / "systems" / "_defaults"))
+    pkg = None
     for name in wanted:
         h = cat.get(name)
         if not h:
@@ -6717,6 +6720,14 @@ def convert_system_themes(sd_dir: Path, names: list, log=print) -> int:
             src_json = json.loads((out / "_source.json").read_text(encoding="utf-8"))
         except Exception:
             src_json = {}
+        if src_json.get("source") == "package":
+            # v97 : le paquet GitHub peut venir d'une Recalbox ALPHA (packaged_from « rb » : theme par defaut, plus recent que l'archive publique figee) : le reconvertir depuis le hub l'ECRASERAIT par l'ancien design
+            if pkg is None:
+                pkg = fetch_theme_package_manifest() or {}
+            ent = (pkg.get("themes") or {}).get(name) or (pkg.get("themes") or {}).get(tl.theme_dir_name(name)) or {}
+            if ent.get("packaged_from") == "rb":
+                log(f"[THEMES] {name} : fourni par le paquet GitHub (issu d'une Recalbox alpha, plus recent que l'archive publique) : conversion locale IGNOREE")
+                continue
         if src_json.get("pipeline", 0) >= tl.PIPELINE_VERSION and str(src_json.get("hub_version")) == str(h["version"]) and (out / "_index.bin").exists():
             log(f"[THEMES] {name} : deja converti et a jour ({h['version']})")
             continue
