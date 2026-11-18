@@ -6467,19 +6467,35 @@ def defaults_tree_files(src, skip_top=()) -> list:
     return out
 
 
+def pi_defaults_name_ok(name: str) -> bool:
+    """Meme regle que defaultsNameOk() du demon Pi (webmedia.cpp) : 1 a 96 caracteres [A-Za-z0-9_.@+-], jamais « . » / « .. » ni un nom commencant par un point. Un nom avec une ESPACE
+    (ex. « arcade-manufacturer-data east.raw565 ») est refuse par le demon : inutile de l'envoyer (il serait compte en echec a tort)."""
+    return 0 < len(name) <= 96 and name not in (".", "..") and not name.startswith(".") and all(ch.isascii() and (ch.isalnum() or ch in "_-.@+") for ch in name)
+
+
+def pi_defaults_path_ok(sub: str, name: str) -> bool:
+    segs = [x for x in (sub or ".").split("/") if x not in ("", ".")]
+    return pi_defaults_name_ok(name) and len(segs) <= 4 and all(pi_defaults_name_ok(x) and len(x) <= 64 for x in segs)
+
+
 def send_defaults_tree_to_pi(ip: str, src_dir, dest_rel: str = ".", progress_cb=None, probe=None, refresh: bool = True, skip_top=()) -> dict:
     """v95 : envoie un dossier du PC (ex. systems/_defaults/_themes/<theme>) dans systems/_defaults/<dest_rel>/ d'un DMD **Raspberry Pi** par Wi-Fi, sans sortir sa carte SD.
     dest_rel : destination relative a systems/_defaults (« . » = la racine ; « _themes/midnight » pour un theme). Les sous-dossiers (l_fr, r_us...) sont recrees.
     Refuse ("unsupported") si l'appareil n'est pas un Pi ou si le demon est < 3.84. Un fichier qui echoue n'arrete pas les suivants (sauf si le Pi ne repond plus) ;
     en fin d'envoi POST /reels-refresh (best effort : le demon recharge ses index et redessine). progress_cb(idx, total, "<dossier>/<fichier>") facultatif.
     -> {"state": "ok"|"partial"|"fail"|"unsupported"|"empty", "sent", "total", "failed": [(fichier, detail)], "detail"}."""
-    res = {"state": "fail", "sent": 0, "total": 0, "failed": [], "detail": ""}
+    res = {"state": "fail", "sent": 0, "total": 0, "failed": [], "detail": "", "skipped": []}
     probe = probe or _dmd_probe(ip, 8.0)
     ok, why = pi_defaults_supported(probe)
     if not ok:
         res.update(state="unsupported" if probe else "fail", detail=why)
         return res
-    files = defaults_tree_files(src_dir, skip_top)
+    files = []
+    for sub, fp in defaults_tree_files(src_dir, skip_top):
+        if pi_defaults_path_ok(sub, fp.name):
+            files.append((sub, fp))
+        else:
+            res["skipped"].append((f"{sub}/{fp.name}" if sub not in (".", "") else fp.name))      # nom que le demon refuse : ignore, pas un echec d'envoi
     res["total"] = len(files)
     if not files:
         res.update(state="empty", detail="aucun fichier a envoyer (dossier absent ou vide)")
