@@ -21,7 +21,9 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
   /* v353 : lien vers les notes de version (CHANGELOG dans la langue de la page) a cote de chaque avis de mise a jour ; l'adresse s'affiche aussi au survol */
   var CL = { fr: ['Notes de version', '.fr'], en: ['Release notes', ''], es: ['Notas de versión', '.es'] };
   function clLang() { var l = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); return CL[l] ? l : 'fr'; }
-  function clUrl() { return 'https://github.com/shan-aya/RecalBoxDMD/blob/main/CHANGELOG' + CL[clLang()][1] + '.md'; }
+  /* v428 : CANAL DU BUILD (stable | alpha, verrouille a la compilation) : adresses recues dans /load (fw_ru = releases, fw_channel -> branche du CHANGELOG) ; stable par defaut */
+  var UR = { ru: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', br: 'main' };
+  function clUrl() { return 'https://github.com/shan-aya/RecalBoxDMD/blob/' + UR.br + '/CHANGELOG' + CL[clLang()][1] + '.md'; }
   var DL = { fr: 'Télécharger le toolkit', en: 'Download the toolkit', es: 'Descargar el toolkit' };   /* v387 : lien vers la derniere version du toolkit PC, a cote des notes de version (avis scripts / toolkit) */
   window.cfgNotes = function () { return '<a class="cfgcl" href="' + clUrl() + '" target="_blank" rel="noopener">' + CL[clLang()][0] + '</a>'; };
   /* survol : le TEXTE du changelog (dernieres entrees, mise en forme retiree) s'affiche dans une bulle ; lu une fois sur GitHub (raw) par le navigateur, hors ligne : silence */
@@ -45,7 +47,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     };
     if (clTxt[lg]) { put(clTxt[lg]); return; }
     put('…');
-    fetch('https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/CHANGELOG' + CL[lg][1] + '.md').then(function (r) { return r.text(); }).then(function (m) { clTxt[lg] = clParse(m); if (clTip && clTip.style.display === 'block') put(clTxt[lg]); }).catch(function () { if (clTip) clTip.style.display = 'none'; });
+    fetch('https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/' + UR.br + '/CHANGELOG' + CL[lg][1] + '.md').then(function (r) { return r.text(); }).then(function (m) { clTxt[lg] = clParse(m); if (clTip && clTip.style.display === 'block') put(clTxt[lg]); }).catch(function () { if (clTip) clTip.style.display = 'none'; });
   }
   document.addEventListener('mouseover', function (e) { var t = e.target && e.target.closest ? e.target.closest('.cfgcl') : null; if (t) clShow(t); });
   document.addEventListener('mouseout', function (e) { var t = e.target && e.target.closest ? e.target.closest('.cfgcl') : null; if (t && clTip) clTip.style.display = 'none'; });
@@ -65,9 +67,9 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
       };
       if (document.body) badge(); else document.addEventListener('DOMContentLoaded', badge);
     }
-    if (!onSet && sl > 0 && have >= 0 && have < sl) items.push({ k: 'sc', v: sl, c: have, t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true });
+    if (!onSet && sl > 0 && have >= 0 && have < sl) items.push({ k: 'sc', v: sl, c: have, t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: UR.ru, b: true });
     var tkn = parseInt(tkLatest, 10) || 0, tks = 0; try { tks = parseInt(localStorage.getItem(TKS) || '0', 10) || 0; } catch (e) {}
-    if (tkn > 0 && tkn > tks) items.push({ k: 'tk', v: tkn, t: TXT.tk[lg].replace('{v}', tkn), h: 'https://github.com/shan-aya/RecalBoxDMD/releases/latest', b: true, tk: tkn });
+    if (tkn > 0 && tkn > tks) items.push({ k: 'tk', v: tkn, t: TXT.tk[lg].replace('{v}', tkn), h: UR.ru, b: true, tk: tkn });
     if (!items.length) return;
     var show = function () {
       if (document.getElementById('cfgFwBar') || !document.body) return;
@@ -77,7 +79,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
         a.href = it.h; if (it.b) { a.target = '_blank'; a.rel = 'noopener'; } a.textContent = it.t; a.style.cssText = 'color:inherit;text-decoration:none';
         n.href = clUrl(); n.target = '_blank'; n.rel = 'noopener'; n.className = 'cfgcl'; n.textContent = CL[clLang()][0]; n.style.cssText = 'color:inherit;text-decoration:underline';
         var nr = document.createElement('div'); nr.style.cssText = 'margin-top:3px'; nr.appendChild(n);
-        if (it.b) { var dl = document.createElement('a'); dl.href = 'https://github.com/shan-aya/RecalBoxDMD/releases/latest'; dl.target = '_blank'; dl.rel = 'noopener'; dl.style.cssText = 'color:inherit;text-decoration:underline;margin-left:16px'; dl.textContent = DL[clLang()]; it.d = dl; nr.appendChild(dl); }
+        if (it.b) { var dl = document.createElement('a'); dl.href = UR.ru; dl.target = '_blank'; dl.rel = 'noopener'; dl.style.cssText = 'color:inherit;text-decoration:underline;margin-left:16px'; dl.textContent = DL[clLang()]; it.d = dl; nr.appendChild(dl); }
         r.style.cssText = 'text-align:center;background:#7a4a12;color:#ffcf8a;font:700 13px "Segoe UI",Tahoma,sans-serif;padding:8px 10px;margin:0 0 4px;border-radius:8px';
         it.a = a; it.n = n;   /* v384 : references gardees pour retraduire le bandeau quand la langue de la page change */
         r.appendChild(a); r.appendChild(nr); w.appendChild(r);
@@ -96,13 +98,20 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
   }
   function fwCheck(d) {
     if (!d || !d.fw_version) return;
+    if (d.fw_ru) UR.ru = d.fw_ru;
+    UR.br = d.fw_channel === 'alpha' ? 'alpha' : 'main';
+    if (UR.br === 'alpha' && !document.getElementById('rbAlpha')) {   /* ruban ALPHA sur toutes les pages : build de test identifiable d'un coup d'oeil (captures du support) */
+      var ab = document.createElement('div'); ab.id = 'rbAlpha'; ab.textContent = 'ALPHA';
+      ab.style.cssText = 'position:fixed;top:0;right:0;z-index:9999;background:#b91c1c;color:#fff;font:bold 12px sans-serif;padding:3px 10px;border-radius:0 0 0 6px';
+      document.body.appendChild(ab);
+    }
     /* v3.97 : un Pi se compare a la version du demon Pi (cle pi), un ESP32 a celle du firmware (cle version) ; window._cfgPi est aussi lu par la page Reglages */
     var isPi = window._cfgPi = d.platform === 'rpi' || (!d.platform && d.boot_reason === 'raspberry-pi');
     var now = Date.now(), t = 0, latest = '', scr = '', tk = '';
     try { t = parseInt(localStorage.getItem(FWT) || '0', 10) || 0; latest = localStorage.getItem(FWK) || ''; scr = localStorage.getItem(SCK) || ''; tk = localStorage.getItem(TKK) || ''; } catch (e) {}
     if (latest && now - t < 5 * 60 * 1000) { updBar(d, latest, scr, tk); return; }
     var c = new AbortController(), to = setTimeout(function () { c.abort(); }, 6000);
-    of('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json', { cache: 'no-store', signal: c.signal }).then(function (r) { return r.json(); }).then(function (m) {
+    of(d.fw_mu || 'https://shan-aya.github.io/RecalBoxDMD/install/manifest.json', { cache: 'no-store', signal: c.signal }).then(function (r) { return r.json(); }).then(function (m) {
       latest =String((m && (isPi && m.pi ? m.pi : m.version)) || ''); scr = String((m && m.scripts) || ''); tk = String((m && m.toolkit) || '');
       try { localStorage.setItem(FWK, latest); localStorage.setItem(SCK, scr); localStorage.setItem(TKK, tk); localStorage.setItem(FWT, String(now)); } catch (e) {}
       updBar(d, latest, scr, tk);

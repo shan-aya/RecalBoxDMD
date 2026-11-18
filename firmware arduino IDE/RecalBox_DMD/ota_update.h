@@ -30,11 +30,12 @@ void otaReleaseDisplay();   // defini avec showMessage()
 void showMessage(const String &line1, const String &line2, uint16_t color);   // defini plus loin (valeur par defaut de color la-bas)
 
 // URL du depot CODEES EN DUR (aucune surcharge a l'execution). Pour un essai : compiler avec -DOTA_MANIFEST_URL=\"...\" -DOTA_APP_URL=\"...\" (compiler.cpp.extra_flags).
+#include "fw_channel.h"   // v8 : canal du build (stable = main, alpha = alpha), verrouille a la compilation
 #ifndef OTA_MANIFEST_URL
-#define OTA_MANIFEST_URL "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json"
+#define OTA_MANIFEST_URL FW_MANIFEST_URL
 #endif
 #ifndef OTA_APP_URL
-#define OTA_APP_URL      "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/RecalBoxDMD_app.bin"
+#define OTA_APP_URL      "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/" FW_BRANCH "/binaries/RecalBoxDMD_app.bin"
 #endif
 #define client client
 
@@ -254,11 +255,11 @@ static int otaVersionNum(const String &v)   // "2.44" -> 244
 // (/gifs/_boot/boot_anim.raw565pack) puis redemarrage. Manifeste : boot_anim_ver / boot_anim_size / boot_anim_sha256. N'ecrase JAMAIS ota_last (la boite a outils lit « ok:<version> » apres une mise a jour du firmware).
 #ifndef OTA_ANIM_BASE
 /* v6 : dossier propre aux animations (« binaries/ » est reserve au firmware) ; les firmwares 3.63 a 3.82 utilisent encore l'ancien binaries/boot_anim/, conserve */
-#define OTA_ANIM_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/boot_anim/"
+#define OTA_ANIM_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/" FW_BRANCH "/boot_anim/"
 #endif
 #ifndef OTA_ASSET_BASE
 /* v7 : ressources (fonds d'image des widgets) : dossier widget_assets/ a la racine du depot public */
-#define OTA_ASSET_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/widget_assets/"
+#define OTA_ASSET_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/" FW_BRANCH "/widget_assets/"
 #endif
 #ifndef OTA_ANIM_URL
 #define OTA_ANIM_URL OTA_ANIM_BASE "boot_anim.raw565pack"

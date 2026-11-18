@@ -57,14 +57,20 @@ def restart_service() -> None:
         subprocess.run(["systemctl", "restart", "recalboxdmd"], timeout=60)
 
 
+def channel() -> str:
+    """Canal de CE build (fichier PI_CHANNEL ecrit par la charge utile : « stable » | « alpha »), verrouille ; absent ou inconnu = stable."""
+    return "alpha" if read(os.path.join(PREFIX, "PI_CHANNEL"), "stable") == "alpha" else "stable"
+
+
 def latest_release():
     req = urllib.request.Request(API, headers={**UA, "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=20) as r:
         rels = json.load(r)
     best = None
+    alpha = channel() == "alpha"   # canal alpha : releases ET pre-releases (la plus recente) ; canal stable : jamais une pre-release
     for rel in rels:
         m = re.fullmatch(r"pi-v(\d+\.\d+)", str(rel.get("tag_name", "")))
-        if not m or rel.get("draft") or rel.get("prerelease"):
+        if not m or rel.get("draft") or (rel.get("prerelease") and not alpha):
             continue
         assets = {a.get("name"): a.get("browser_download_url") for a in rel.get("assets", [])}
         if ASSET not in assets or ASSET + ".sha256" not in assets:

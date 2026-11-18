@@ -1,3 +1,4 @@
+// v428 - 2026-11-18 - safe-modify - CANAL DU BUILD stable / alpha, VERROUILLE A LA COMPILATION (decision utilisateur : « le build alpha est verrouille en alpha et le build stable en stable, pas de choix » ; fw_channel.h, -DFW_ALPHA=1). Un build alpha lit manifeste / binaire OTA / animations / ressources sur la branche `alpha` du depot public (ota_update.h : OTA_MANIFEST_URL, OTA_APP_URL, OTA_ANIM_BASE, OTA_ASSET_BASE derivent de FW_BRANCH) ; le build stable garde EXACTEMENT les adresses de la v427 (main). GET /load expose fw_channel ; la web config interroge le manifeste du canal et propose l'installateur USB du canal (install / install-alpha). Marquage ALPHA = affichage seul (ruban rouge « ALPHA » sur toutes les pages web, cfg.js ; titre du toolkit ; TITRE SUR LA DALLE « ALPHA v4.28 » en rouge / « STABLE v4.28 » en blanc au demarrage et sur l'ecran d'infos du bouton, a la place de « RawEdition v4.28 » (decision utilisateur) ; Pi : « Pi ALPHA v3.93 » / « Pi STABLE v3.93 » ; MARQUEUR RBDMD_CHAN=<canal>; dans le binaire, verifie par le workflow : un binaire dont le canal differe de la branche est refuse) : le NUMERO de version reste M.mm (lu par le workflow, le manifeste, le toolkit : RBDMD_FWVER, tags pi-vM.mm). Demon Pi 3.93 : meme principe (fichier PI_CHANNEL de la charge utile, verrouille par le workflow sync-installer-version ; dmd_update.py accepte les pre-releases pi-v seulement en alpha ; /load : fw_channel / fw_mu / fw_iu / fw_ru). Aucune nouvelle allocation, aucun nouveau point chaud. FW_VERSION_NUM 427 -> 428.
 // v427 - 2026-11-16 - safe-modify - writeConfigFlags() : GARDE-FOU contre un config.ini reecrit trop court (perte de tous les reglages constatee le 16/11 apres un prepare-upload : 2846 -> 20 octets, DMD2 en mode AP) ; abandon sans ecrire si le nouveau contenu est plus court de plus de 128 octets que l'ancien.
 // v426 - 2026-11-16 - safe-modify - GIFS DU JEU : MODE MIXTE (demande utilisateur : « si le jeu est dans le dossier, pas de recherche auto dessus ; si absent -> mode auto », avec une case de reglage au web config et un « ? ») : option feat_game_gifs_mixed (config.ini, defaut OFF = comportement v425 inchange : dossier non vide = EXCLUSIF, sinon auto). Coche : ggPick() lit d'abord /gifs_jeux ; si AUCUN GIF du dossier ne correspond a ce titre (hors exclusions ; un GIF deja joue dans le bloc compte comme correspondance, sinon le jeu retomberait en auto au 2e GIF), la recherche automatique stricte dans /gifs prend le relais pour CE jeu seulement. Sans effet si le dossier est vide ou absent (auto). ggScanMaster() recoit un indicateur de correspondance.
 // v425 - 2026-11-15 - safe-modify - GIFS DU JEU : DOSSIER VIDE = MODE AUTO (decision utilisateur : « si le dossier est vide on reset en mode auto »). Le mode dossier exige un /gifs_jeux/_index.dat qui existe ET n'est pas vide ; sans index, ou index vide (dernier GIF retire), le DMD retombe sur le mode auto strict de /gifs au lieu de ne plus rien jouer. Demon Pi 3.88 : meme regle (dossier sans aucun .gif = mode auto). FW_VERSION_NUM 425.
@@ -12174,7 +12175,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 427
+#define FW_VERSION_NUM 428
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -12226,7 +12227,7 @@ static void bootAnimDrawTitle(GFXcanvas16 &cv)
 {
   cv.setTextWrap(false); cv.setTextSize(1);
   char verLine[24];
-  snprintf(verLine, sizeof(verLine), "RawEdition v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);
+  snprintf(verLine, sizeof(verLine), FW_EDITION " v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);   // v428 : « ALPHA v4.28 » (rouge) dans un build alpha
   const int x1 = 31, y1 = 8, x2 = (128 - (int)strlen(verLine) * 6) / 2, y2 = 21;
   // liseré noir (8 voisins) pour rester lisible sur les lettres argentees du logo
   for (int dy = -1; dy <= 1; dy++)
@@ -12241,7 +12242,7 @@ static void bootAnimDrawTitle(GFXcanvas16 &cv)
   cv.setTextColor(display->color565(60, 130, 255));  cv.print("Box");
   cv.setTextColor(display->color565(50, 220, 80));   cv.print("DMD");
   cv.setCursor(x2, y2);
-  cv.setTextColor(display->color565(235, 235, 235)); cv.print(verLine);
+  cv.setTextColor(display->color565(FW_TITLE_R, FW_TITLE_G, FW_TITLE_B)); cv.print(verLine);
 }
 
 // v367 -- date connue AU DEMARRAGE (avant tout WiFi/NTP) : config.ini lit en 2 lignes seulement (fake_date= pour les essais, last_date= ecrite par bootDateTrack() apres chaque synchro NTP).
@@ -12335,7 +12336,7 @@ static void playBootAnimation()
 void showSplashScreen()
 {
   if (g_bootAnimPlayed && showInfo) {   // le titre vient d'etre montre par l'animation : juste le log, puis ecran vide comme avant
-    Serial.printf("[BOOT] firmware RawEdition v%d.%02d (build interne v%d, marqueur binaire %.4s)%s\n", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100, FW_VERSION_NUM, FW_VERSION_MARKER + 12, recalboxNativeMode ? " -- MODE RECALBOX NATIF" : "");
+    Serial.printf("[BOOT] firmware " FW_EDITION " v%d.%02d (build interne v%d, marqueur binaire %.4s, canal %s)%s\n", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100, FW_VERSION_NUM, FW_VERSION_MARKER + 12, FW_CHANNEL_MARKER + 11, recalboxNativeMode ? " -- MODE RECALBOX NATIF" : "");
     display->clearScreen();
     return;
   }
@@ -12361,12 +12362,12 @@ void showSplashScreen()
 
   // Ligne 2 : "RawEdition vM.NN", centree (6 px par caractere)
   char verLine[24];
-  snprintf(verLine, sizeof(verLine), "RawEdition v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);
-  Serial.printf("[BOOT] firmware %s (build interne v%d, marqueur binaire %.4s)%s\n", verLine, FW_VERSION_NUM, FW_VERSION_MARKER + 12, recalboxNativeMode ? " -- MODE RECALBOX NATIF" : "");  // la reference garde aussi le marqueur dans le binaire (l'editeur de liens le supprimerait sinon)
+  snprintf(verLine, sizeof(verLine), FW_EDITION " v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);
+  Serial.printf("[BOOT] firmware %s (build interne v%d, marqueur binaire %.4s, canal %s)%s\n", verLine, FW_VERSION_NUM, FW_VERSION_MARKER + 12, FW_CHANNEL_MARKER + 11, recalboxNativeMode ? " -- MODE RECALBOX NATIF" : "");  // la reference garde aussi les marqueurs (version, canal) dans le binaire (l'editeur de liens les supprimerait sinon)
   // v233 -- mode Recalbox natif : autre titre que "RawEdition" pour signaler le mode compatibilite Recalbox.
   if (recalboxNativeMode) snprintf(verLine, sizeof(verLine), "ZeDMD compatible"); // 16 car. x 6 px = 96 px < 128 (retour utilisateur : "compatible")
   display->setCursor((128 - (int)strlen(verLine) * 6) / 2, 21);
-  display->setTextColor(white);
+  display->setTextColor(!recalboxNativeMode ? display->color565(FW_TITLE_R, FW_TITLE_G, FW_TITLE_B) : white);   // v428 : titre ALPHA en rouge, STABLE en blanc
   display->print(verLine);
 
   if (!g_bootAnimPlayed) delay(2500);   // v361 -- deja montre pendant l'animation de demarrage
@@ -16584,8 +16585,8 @@ static void btnShowInfoScreen()
   if (!display) return;
   String ip = WiFi.localIP().toString();
   if (ip == "0.0.0.0") ip = WiFi.softAPIP().toString();
-  char ver[12];
-  snprintf(ver, sizeof(ver), "v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);
+  char ver[16];
+  snprintf(ver, sizeof(ver), FW_VER_PREFIX "v%d.%02d", FW_VERSION_NUM / 100, FW_VERSION_NUM % 100);   // v428 : « STABLE v4.28 » / « ALPHA v4.28 » (12 car. max + NUL)
   String l2 = String(ver) + (WiFi.status() == WL_CONNECTED ? " " + String(WiFi.RSSI()) + "dBm" : String(" WiFi?"));
   String p2a = "HEAP " + String(ESP.getFreeHeap() / 1024) + "K";
   String p2b = "UP " + String((unsigned long)(millis() / 60000UL)) + "min";
