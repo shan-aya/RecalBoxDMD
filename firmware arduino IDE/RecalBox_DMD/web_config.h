@@ -1175,7 +1175,7 @@ extern unsigned long g_firstUdpSeenMs;    // v70
 extern String g_otaLast;                  // v71, ota_update.h (resultat de la derniere mise a jour OTA)
 String webPackLastErr();                  // v116, ota_update.h (cause du dernier echec de telechargement du paquet de pages)
 extern int  g_bootAnimTry;                // v116, RecalBox_DMD.ino (essais de telechargement du jour : 0..2)
-extern void otaRequestFromWeb(bool force); // v71, ota_update.h
+extern void otaRequestFromWeb(bool force, const String &chan); // v71, ota_update.h (v428 : chan = changement de canal alpha|stable)
 extern const char FW_VERSION_MARKER[];  // v67 : "RBDMD_FWVER=M.mm;" (defini dans RecalBox_DMD.ino) -> fw_version de GET /load
 static const char WEB_CONFIG_MENU_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -7388,7 +7388,7 @@ static void handleOtaStart()
   if (webServer->hasArg("lang")) { String lg = webServer->arg("lang"); if ((lg == "fr" || lg == "en" || lg == "es") && lg != uiLanguage) { uiLanguage = lg; writeConfigFlag("language", lg); } }
   webServer->send(200, "text/plain", "OK");
   delay(250);
-  otaRequestFromWeb(webServer->hasArg("force"));
+  otaRequestFromWeb(webServer->hasArg("force"), webServer->arg("chan"));   // v428 : chan=alpha|stable = changement de canal (jeux d'adresses fixes, voir ota_update.h)
 }
 
 // v388 -- battement des pages ouvertes (20 s) et annonce de depart (pagehide : croix, fermeture du navigateur) : voir webDmdWatchdog() dans RecalBox_DMD.ino

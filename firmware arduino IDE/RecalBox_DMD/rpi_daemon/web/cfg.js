@@ -96,8 +96,52 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     };
     if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
   }
+  /* v428 : CHANGEMENT DE CANAL stable <-> alpha, sur la page Reglages (bloc sous l'avis de mise a jour du firmware) : telecharge et installe le firmware de l'AUTRE canal
+     (le DMD choisit entre deux jeux d'adresses FIXES : /ota/start?chan=alpha|stable, mise a jour forcee), puis redemarre. Le build installe est alors celui du nouveau canal (titre, ruban, alertes). */
+  var CHT = {
+    fr: { cur: 'Canal du firmware : ', sw: 'Passer au canal ', c: 'Le DMD va télécharger et installer le firmware du canal {c}{v}, puis redémarrer (environ 1 minute). La version du canal choisi peut être plus ancienne que celle installée. Continuer ?', run: 'Mise à jour en cours… ne débranchez pas le DMD.', ok: 'Terminé : firmware v{v} installé.', ko: 'Échec : {e}', to: 'Délai dépassé : vérifiez le DMD.' },
+    en: { cur: 'Firmware channel: ', sw: 'Switch to channel ', c: 'The DMD will download and install the {c} channel firmware{v}, then restart (about 1 minute). The chosen channel may be older than the installed version. Continue?', run: 'Updating… do not unplug the DMD.', ok: 'Done: firmware v{v} installed.', ko: 'Failed: {e}', to: 'Timed out: check the DMD.' },
+    es: { cur: 'Canal del firmware: ', sw: 'Cambiar al canal ', c: 'El DMD descargará e instalará el firmware del canal {c}{v} y se reiniciará (aprox. 1 minuto). La versión del canal elegido puede ser más antigua que la instalada. ¿Continuar?', run: 'Actualizando… no desconecte el DMD.', ok: 'Listo: firmware v{v} instalado.', ko: 'Error: {e}', to: 'Tiempo agotado: compruebe el DMD.' }
+  };
+  var M_STABLE = 'https://shan-aya.github.io/RecalBoxDMD/install/manifest.json', M_ALPHA = 'https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/alpha/docs/install/manifest.json';
+  function chanPanel(d) {
+    var nw = document.getElementById('fwNew');
+    if (!nw || !d.fw_channel || document.getElementById('rbChan')) return;       /* page Reglages seulement (#fwNew), une seule fois */
+    var lg = clLang(), T = CHT[lg], cur = d.fw_channel === 'alpha' ? 'alpha' : 'stable', other = cur === 'alpha' ? 'stable' : 'alpha';
+    var isPi = d.platform === 'rpi';
+    var box = document.createElement('div'); box.id = 'rbChan'; box.style.cssText = 'margin:8px 0;padding:8px 10px;border:1px solid #888;border-radius:6px;font-size:13px';
+    var line = document.createElement('div'); line.textContent = T.cur + cur.toUpperCase() + (d.fw_version ? ' (v' + d.fw_version + ')' : '');
+    var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = T.sw + other.toUpperCase() + '…'; btn.style.marginTop = '6px';
+    var st = document.createElement('div'); st.style.marginTop = '6px';
+    box.appendChild(line); box.appendChild(btn); box.appendChild(st);
+    nw.parentNode.insertBefore(box, nw.nextSibling);
+    function run() {
+      btn.disabled = true; st.textContent = T.run;
+      window.fetch('/ota/start?lang=' + lg + '&chan=' + other, { method: 'POST' }).catch(function () {});
+      var t0 = Date.now();
+      (function poll() {
+        setTimeout(function () {
+          if (Date.now() - t0 > 360000) { st.textContent = T.to; btn.disabled = false; return; }
+          of('/load?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (x) {
+            var o = String(x.ota_last || '');
+            if (o === '' || o === 'en-cours') { poll(); return; }
+            if (o.indexOf('ok:') === 0) { st.textContent = T.ok.replace('{v}', o.replace(/^ok:(deja-a-jour\()?/, '').replace(/\)$/, '')); setTimeout(function () { location.reload(); }, 4000); return; }
+            st.textContent = T.ko.replace('{e}', o.replace(/^echec:/, '')); btn.disabled = false;
+          }).catch(poll);
+        }, 3000);
+      })();
+    }
+    btn.onclick = function () {
+      var ask = function (v) { if (window.confirm(T.c.replace('{c}', other.toUpperCase()).replace('{v}', v ? ' (v' + v + ')' : ''))) run(); };
+      var c = new AbortController(), to = setTimeout(function () { c.abort(); }, 6000);
+      of(other === 'alpha' ? M_ALPHA : M_STABLE, { cache: 'no-store', signal: c.signal }).then(function (r) { return r.json(); }).then(function (m) {
+        clearTimeout(to); ask(String((m && (isPi && m.pi ? m.pi : m.version)) || ''));
+      }).catch(function () { clearTimeout(to); ask(''); });
+    };
+  }
   function fwCheck(d) {
     if (!d || !d.fw_version) return;
+    try { chanPanel(d); } catch (e) {}
     if (d.fw_ru) UR.ru = d.fw_ru;
     UR.br = d.fw_channel === 'alpha' ? 'alpha' : 'main';
     if (UR.br === 'alpha' && !document.getElementById('rbAlpha')) {   /* ruban ALPHA sur toutes les pages : build de test identifiable d'un coup d'oeil (captures du support) */

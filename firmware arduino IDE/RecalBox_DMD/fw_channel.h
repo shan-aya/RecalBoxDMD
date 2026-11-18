@@ -27,6 +27,13 @@
 #define FW_TITLE_B       235
 #endif
 
+// DEUX JEUX D'ADRESSES FIXES (aucune adresse fournie par un client) : le build utilise le sien par defaut ; un CHANGEMENT DE CANAL demande depuis la web config
+// (/ota/start?chan=alpha|stable, config.ini ota_chan=) bascule UNE SEULE mise a jour sur l'autre jeu (ota_update.h : otaBranch(), otaManifestUrl()).
+#define FW_BRANCH_STABLE    "main"
+#define FW_BRANCH_ALPHA     "alpha"
+#define FW_MANIFEST_STABLE  "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json"
+#define FW_MANIFEST_ALPHA   "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/alpha/docs/install/manifest.json"
+
 #if FW_ALPHA
 #define FW_CHANNEL       "alpha"
 #define FW_BRANCH        "alpha"

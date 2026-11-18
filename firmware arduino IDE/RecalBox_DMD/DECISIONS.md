@@ -12855,3 +12855,9 @@ ohup setsid python3 ..., lance a l'origine par marquee.sh) sans redemarrer la Re
 - **Regle de bascule alpha -> stable** : on RECONSTRUIT (firmware sans `-Channel alpha`, Pi et toolkit depuis main) ; le workflow remet `BUILD_CHANNEL` / `PI_CHANNEL` / le chemin du manifeste et REFUSE un binaire du mauvais canal.
 - Piege rencontre : envoi `/upload kind=webpack` juste apres un demarrage = 1re tentative tronquee (ecriture SD), 2e tentative OK.
 - Non verifie : code C++ du demon Pi (pas de compilateur sur le PC de dev : a construire sur la machine de build), OTA Wi-Fi alpha de bout en bout.
+
+### Complement 2026-11-18 (soir) - changement de canal depuis la web config + alerte toolkit
+- **Decision utilisateur** : le build alpha ne recoit que des alertes alpha, le stable que des alertes stables ; MAIS la page Reglages permet de **changer de canal**, ce qui telecharge et installe le firmware du canal choisi. Le toolkit lit `fw_channel` du firmware, signale un ecart de canal (firmware / toolkit) et propose le bon telechargement ; **la pre-release du toolkit ne comporte que le Portable**.
+- Firmware : `POST /ota/start?chan=alpha|stable` -> `config.ini ota_chan=` -> mise a jour forcee depuis un jeu d'adresses FIXE (jamais d'adresse fournie par le client). Valide sur DMD2 : stable -> alpha (journal `canal cible=alpha (CHANGEMENT DE CANAL)`, 4.28 -> 4.20) et alpha -> stable (`ok:4.20`, l'adresse de ce sens n'est prouvee que par le resultat : les deux manifestes annoncent 4.20).
+- Demon Pi : `dmd_update.py --channel alpha|stable` (teste hors Pi sur 8 combinaisons) ; panneau et pages = cfg.js partage. NON teste sur le Pi.
+- Memoire / poids : RAM statique inchangee (89 016 o) ; page Reglages 12 225 o gzip (budget 12 288) car le panneau vit dans cfg.js.

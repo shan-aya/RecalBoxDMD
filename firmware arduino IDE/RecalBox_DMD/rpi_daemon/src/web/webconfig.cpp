@@ -981,8 +981,11 @@ void WebConfig::registerRoutes() {
   web_.any("/handshake", [this](const WebRequest &r) { return handshake(r); });
   // reseau et mise a jour : geres par le systeme du Pi, sans objet ici
   // mise a jour du demon depuis la derniere release GitHub « pi-v... » : dmd_update.py tourne DETACHE du service (systemd-run) car le service est redemarre
-  web_.post("/ota/start", [this](const WebRequest &) {
+  web_.post("/ota/start", [this](const WebRequest &req) {
     WebReply r;
+    // v3.93 : chan=alpha|stable = CHANGEMENT DE CANAL (dmd_update.py --channel ...) ; toute autre valeur est ignoree (mise a jour du canal du build)
+    const std::string chan = req.arg("chan");
+    const bool chg = (chan == "alpha" || chan == "stable");
     const std::string prefix = installPrefix();
     const std::string script = prefix + "/bin/dmd_update.py";
     if (prefix.empty() || access(script.c_str(), X_OK) != 0) {
@@ -995,7 +998,8 @@ void WebConfig::registerRoutes() {
       st << "en-cours\n";
     }
     int rc = -1;
-    runArgs({"systemd-run", "--no-block", "--collect", "--unit=recalboxdmd-update", script}, 15000, &rc);
+    if (chg) runArgs({"systemd-run", "--no-block", "--collect", "--unit=recalboxdmd-update", script, "--channel", chan}, 15000, &rc);
+    else runArgs({"systemd-run", "--no-block", "--collect", "--unit=recalboxdmd-update", script}, 15000, &rc);
     if (rc != 0) {  // deja en cours (unite existante) ou systemd-run indisponible
       std::ofstream st(prefix + "/ota_last", std::ios::trunc);
       st << "echec:busy\n";
