@@ -30,11 +30,21 @@ void otaReleaseDisplay();   // defini avec showMessage()
 void showMessage(const String &line1, const String &line2, uint16_t color);   // defini plus loin (valeur par defaut de color la-bas)
 
 // URL du depot CODEES EN DUR (aucune surcharge a l'execution). Pour un essai : compiler avec -DOTA_MANIFEST_URL=\"...\" -DOTA_APP_URL=\"...\" (compiler.cpp.extra_flags).
-#ifndef OTA_MANIFEST_URL
-#define OTA_MANIFEST_URL "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json"
+#include "fw_channel.h"   // v8 : canal du build (stable = main, alpha = alpha), verrouille a la compilation
+// v8b -- CANAL CIBLE de la mise a jour : celui du build par defaut ; « ota_chan=alpha|stable » (config.ini, pose par /ota/start?chan=) pour UN changement de canal
+// (consomme au demarrage comme force_ota_boot). Deux jeux d'adresses FIXES ; une valeur inconnue est ignoree. Compiler avec -DOTA_MANIFEST_URL / -DOTA_APP_URL (essais) les remplace.
+static bool g_otaChanAlpha = (FW_ALPHA != 0);
+static bool g_otaChanSet   = false;      // ota_chan present dans config.ini : a effacer apres lecture
+static String otaRepoBase() { return String("https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/") + (g_otaChanAlpha ? FW_BRANCH_ALPHA : FW_BRANCH_STABLE) + "/"; }
+#ifdef OTA_MANIFEST_URL
+static String otaManifestUrl() { return String(OTA_MANIFEST_URL); }
+#else
+static String otaManifestUrl() { return String(g_otaChanAlpha ? FW_MANIFEST_ALPHA : FW_MANIFEST_STABLE); }
 #endif
-#ifndef OTA_APP_URL
-#define OTA_APP_URL      "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/binaries/RecalBoxDMD_app.bin"
+#ifdef OTA_APP_URL
+static String otaAppUrl() { return String(OTA_APP_URL); }
+#else
+static String otaAppUrl() { return otaRepoBase() + "binaries/RecalBoxDMD_app.bin"; }
 #endif
 #define client client
 
@@ -245,17 +255,9 @@ static int otaVersionNum(const String &v)   // "2.44" -> 244
 
 // v4 -- ANIMATION DE DEMARRAGE telechargee en silence dans le MEME mode (g_otaForce == 3, pose par setup() quand l'animation manque ou est ancienne) : dalle liberee, TLS, fichier ecrit sur la SD
 // (/gifs/_boot/boot_anim.raw565pack) puis redemarrage. Manifeste : boot_anim_ver / boot_anim_size / boot_anim_sha256. N'ecrase JAMAIS ota_last (la boite a outils lit « ok:<version> » apres une mise a jour du firmware).
-#ifndef OTA_ANIM_BASE
-/* v6 : dossier propre aux animations (« binaries/ » est reserve au firmware) ; les firmwares 3.63 a 3.82 utilisent encore l'ancien binaries/boot_anim/, conserve */
-#define OTA_ANIM_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/boot_anim/"
-#endif
-#ifndef OTA_ASSET_BASE
-/* v7 : ressources (fonds d'image des widgets) : dossier widget_assets/ a la racine du depot public */
-#define OTA_ASSET_BASE "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/widget_assets/"
-#endif
-#ifndef OTA_ANIM_URL
-#define OTA_ANIM_URL OTA_ANIM_BASE "boot_anim.raw565pack"
-#endif
+/* v6 : dossier propre aux animations (« binaries/ » est reserve au firmware) ; v7 : ressources (fonds d'image des widgets) dans widget_assets/ ; v8b : branche = canal cible (otaRepoBase()) */
+static String otaAnimBase()  { return otaRepoBase() + "boot_anim/"; }
+static String otaAssetBase() { return otaRepoBase() + "widget_assets/"; }
 extern int g_bootAnimWanted;     // version de l'animation par defaut compilee dans ce firmware (definie dans RecalBox_DMD.ino)
 extern int g_bootSeasonWanted;   // idem pour les fichiers saisonniers
 extern uint8_t g_bootAnimDlMask; // fichiers a telecharger (voir otaInstallBootAnim)
@@ -397,10 +399,10 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
     if (!(g_bootAnimDlMask & (1u << bit))) continue;
     tried++;
     String err; bool ok;
-    if (bit == 0) ok = otaFetchBootFile(client, plain, manifest, "boot_anim", OTA_ANIM_URL, "/gifs/_boot/boot_anim.raw565pack", "boot_anim_ver", g_bootAnimWanted, err);
+    if (bit == 0) ok = otaFetchBootFile(client, plain, manifest, "boot_anim", otaAnimBase() + "boot_anim.raw565pack", "/gifs/_boot/boot_anim.raw565pack", "boot_anim_ver", g_bootAnimWanted, err);
     else {
       const String nm = kBootSeasons[bit - 1].name;
-      ok = otaFetchBootFile(client, plain, manifest, "boot_" + nm, String(OTA_ANIM_BASE) + "boot_" + nm + ".raw565pack", "/gifs/_boot/boot_" + nm + ".raw565pack", "boot_ver_" + nm, g_bootSeasonWanted, err);
+      ok = otaFetchBootFile(client, plain, manifest, "boot_" + nm, otaAnimBase() + "boot_" + nm + ".raw565pack", "/gifs/_boot/boot_" + nm + ".raw565pack", "boot_ver_" + nm, g_bootSeasonWanted, err);
     }
     if (ok) okCount++; else { Serial.println("[OTA] animation : " + err); if (!firstErr.length()) firstErr = err; }
   }
@@ -411,7 +413,7 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
     tried++;
     String err;
     const String fn = kWidgetBgFiles[i];
-    if (otaFetchBootFile(client, plain, manifest, "wbg_" + fn, String(OTA_ASSET_BASE) + "bg/" + fn, "/widgets/quotes/bg/" + fn, "", 0, err, true)) okCount++;
+    if (otaFetchBootFile(client, plain, manifest, "wbg_" + fn, otaAssetBase() + "bg/" + fn, "/widgets/quotes/bg/" + fn, "", 0, err, true)) okCount++;
     else { Serial.println("[OTA] fond " + fn + " : " + err); if (!firstErr.length()) firstErr = err; }
   }
   // v9 -- SPRITES DES OBJETS FLOTTANTS du widget Liquide absents de la SD (g_liqSprDlMask : bit i = kLiquidSprFiles[i]) : OTA_ASSET_BASE liq/<fichier> (manifeste : wspr_<fichier>_size / _sha256). Jamais d'ecrasement.
@@ -420,14 +422,14 @@ static void otaInstallBootAnim(NetworkClientSecure &client, NetworkClient &plain
     tried++;
     String err;
     const String fn = kLiquidSprFiles[i];
-    if (otaFetchBootFile(client, plain, manifest, "wspr_" + fn, String(OTA_ASSET_BASE) + "liq/" + fn, "/widgets/liquid/" + fn, "", 0, err, true)) okCount++;
+    if (otaFetchBootFile(client, plain, manifest, "wspr_" + fn, otaAssetBase() + "liq/" + fn, "/widgets/liquid/" + fn, "", 0, err, true)) okCount++;
     else { Serial.println("[OTA] sprite " + fn + " : " + err); if (!firstErr.length()) firstErr = err; }
   }
   // v8 -- PAQUET DE PAGES WEB (g_webPackDl) : /web/pack_<hash>.bin, publie dans OTA_ASSET_BASE web/<hash>/ (index.json = taille + sha256). Les anciens paquets de /web sont supprimes une fois le nouveau valide.
   if (g_webPackDl) {
     tried++;
     String err, idx;
-    const String base = String(OTA_ASSET_BASE) + "web/" + WEB_PACK_HASH + "/";
+    const String base = otaAssetBase() + "web/" + WEB_PACK_HASH + "/";
     const String finalPath = String("/web/pack_") + WEB_PACK_HASH + ".bin";
     bool ok = otaFetchText(client, plain, base + "index.json", idx, err);
     if (ok && otaJsonField(idx, "pack_sha256") != WEB_PACK_SHA256) { ok = false; err = "echec:paquet-different(sha256 publie != firmware)"; }   // v406 : evite une boucle de retelechargement
@@ -474,7 +476,9 @@ void runOtaUpdate()
     http.setConnectTimeout(15000);
     http.setTimeout(15000);
     http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-    if (!otaHttpBegin(http, client, plainClient, OTA_MANIFEST_URL)) { if (g_otaForce == 3) otaFinishAnim("echec:manifeste(url)", false, "ANIM MANIFESTE"); otaFinish("echec:manifeste(url)", false, "MANIFESTE"); }
+    Serial.println(String("[OTA] canal cible=") + (g_otaChanAlpha ? "alpha" : "stable") + ((g_otaChanAlpha != (FW_ALPHA != 0)) ? " (CHANGEMENT DE CANAL)" : "") + " manifeste=" + otaManifestUrl());
+    const String mUrl = otaManifestUrl();
+    if (!otaHttpBegin(http, client, plainClient, mUrl.c_str())) { if (g_otaForce == 3) otaFinishAnim("echec:manifeste(url)", false, "ANIM MANIFESTE"); otaFinish("echec:manifeste(url)", false, "MANIFESTE"); }
     int code = http.GET();
     Serial.println("[OTA] manifeste HTTP " + String(code) + " tas=" + String(ESP.getFreeHeap()) + " minlibre=" + String(ESP.getMinFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()) + " tls=" + otaTlsErr(client));
     if (code != 200) { http.end(); if (g_otaForce == 3) otaFinishAnim("echec:manifeste(http " + String(code) + " " + otaTlsErr(client) + ")", false, code < 0 ? "RESEAU/TLS" : "ANIM MANIFESTE"); otaFinish("echec:manifeste(http " + String(code) + " " + otaTlsErr(client) + ")", false, code < 0 ? "RESEAU/TLS" : "MANIFESTE"); }
@@ -497,7 +501,8 @@ void runOtaUpdate()
   http.setConnectTimeout(15000);
   http.setTimeout(20000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  if (!otaHttpBegin(http, client, plainClient, OTA_APP_URL)) otaFinish("echec:firmware(url)", false, "FIRMWARE");
+  const String appUrl = otaAppUrl();
+  if (!otaHttpBegin(http, client, plainClient, appUrl.c_str())) otaFinish("echec:firmware(url)", false, "FIRMWARE");
   int code = http.GET();
   Serial.println("[OTA] firmware HTTP " + String(code) + " tls=" + otaTlsErr(client) + " taille=" + String(http.getSize()) + " tas=" + String(ESP.getFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()));
   if (code != 200) { http.end(); otaFinish("echec:firmware(http " + String(code) + " " + otaTlsErr(client) + ")", false, code < 0 ? "RESEAU/TLS" : "FIRMWARE"); }
@@ -558,11 +563,14 @@ void runOtaUpdate()
 }
 
 // Demande de mise a jour recue par la page web (/ota/start) : pose le drapeau et redemarre.
-void otaRequestFromWeb(bool force)
+void otaRequestFromWeb(bool force, const String &chan)
 {
   g_otaLast = "en-cours";
   writeConfigFlag("ota_last", "en-cours");   // la page web interroge /load jusqu'a ce que cette valeur change
-  writeConfigFlag("force_ota_boot", force ? "2" : "1");
+  // v8b : CHANGEMENT DE CANAL (chan = « alpha » | « stable », tout le reste est ignore) : pose ota_chan, consomme au demarrage ; la mise a jour est alors forcee (version possiblement plus ancienne)
+  const bool chg = (chan == "alpha" || chan == "stable");
+  if (chg) writeConfigFlag("ota_chan", chan);
+  writeConfigFlag("force_ota_boot", (force || chg) ? "2" : "1");
   showMessage("MISE A JOUR", "Redemarrage", 0xFFE0);
   delay(600);
   rbRestart("ota_up:312");

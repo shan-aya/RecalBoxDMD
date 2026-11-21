@@ -942,6 +942,7 @@
 #include <vector>
 #include <mbedtls/sha256.h>   // v406 : webPackOk(true)
 #include "web_config_html_gz.h"
+#include "fw_channel.h"   // v428 : FW_CHANNEL (stable | alpha), verrouille a la compilation
 
 extern int    screenBrightness;
 extern void   requestClockPreview(const String &arg); // v72, RecalBox_DMD.ino
@@ -1164,7 +1165,7 @@ static int uploadBatchOkCount = 0;
 extern String g_scriptBundle;            // v70, RecalBox_DMD.ino (CMD=scriptver)
 extern unsigned long g_firstUdpSeenMs;    // v70
 extern String g_otaLast;                  // v71, ota_update.h (resultat de la derniere mise a jour OTA)
-extern void otaRequestFromWeb(bool force); // v71, ota_update.h
+extern void otaRequestFromWeb(bool force, const String &chan); // v71, ota_update.h (v421 : chan = changement de canal alpha|stable)
 extern const char FW_VERSION_MARKER[];  // v67 : "RBDMD_FWVER=M.mm;" (defini dans RecalBox_DMD.ino) -> fw_version de GET /load
 static const char WEB_CONFIG_MENU_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -1491,7 +1492,7 @@ function sendBrightness(val,force){
 }
 function onBrightnessInput(el){document.getElementById('bval').textContent=el.value;sendBrightness(el.value,false);}
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(function(){c.abort();},ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(function(){clearTimeout(t);});}
-let _fwCur='',_fwLatest='',_fwChecked=false,_scrCur='',_scrLatest='',_rbAge=0,_otaBusy=false;
+let _mu='',_iu='',_ru='',_fwCur='',_fwLatest='',_fwChecked=false,_scrCur='',_scrLatest='',_rbAge=0,_otaBusy=false;
 // v72 -- mise a jour OTA : le DMD redemarre en mode mise a jour (ecran eteint ~1 min), telecharge depuis GitHub, redemarre ; la page attend son retour et lit ota_last.
 function otaPop(on){var p=document.getElementById('otaPop');if(!p)return;if(on){document.getElementById('otaPopTxt').innerHTML=tr('ota_popup');p.style.display='flex';}else{p.style.display='none';}}
 function startOta(){
@@ -1523,16 +1524,16 @@ function renderFw(){
   var sn=document.getElementById('scrNew');
   var fwNewer=vnum(_fwCur)>0&&vnum(_fwLatest)>vnum(_fwCur);
   if(_otaBusy)return;
-  if(fwNewer){nw.innerHTML=tr('fw_new').replace('{v}',_fwLatest)+'<br><button type="button" id="otaBtn" class="otabtn" onclick="startOta()">'+tr('fw_ota_btn')+'</button><a href="https://shan-aya.github.io/RecalBoxDMD/install/" target="_blank" rel="noopener">'+tr('fw_usb')+'</a><div id="otaState"></div>'+'<br>'+cfgNotes();nw.style.display='block';}
+  if(fwNewer){nw.innerHTML=tr('fw_new').replace('{v}',_fwLatest)+'<br><button type="button" id="otaBtn" class="otabtn" onclick="startOta()">'+tr('fw_ota_btn')+'</button><a href="'+_iu+'" target="_blank" rel="noopener">'+tr('fw_usb')+'</a><div id="otaState"></div>'+'<br>'+cfgNotes();nw.style.display='block';}
   else{nw.style.display='none';}
   // scripts Recalbox : version annoncee par dmd_udp_resync (vide = anciens scripts si la Recalbox parle depuis >= 90 s, sinon inconnue -> pas d'avis) ; avis independant du firmware (la consigne Mode 9 n'apparait que si les scripts publies sont plus recents)
   var latest=parseInt(_scrLatest,10)||0,have=_scrCur!==''?parseInt(_scrCur,10):(_rbAge>=90?0:-1);
-  if(sn){if(latest>0&&have>=0&&have<latest){sn.innerHTML=tr('scr_new')+' &ndash; <a href="https://github.com/shan-aya/RecalBoxDMD/releases/latest" target="_blank" rel="noopener">'+tr('scr_dl')+'</a> &ndash; '+cfgNotes();sn.style.display='block';}else{sn.style.display='none';}}
+  if(sn){if(latest>0&&have>=0&&have<latest){sn.innerHTML=tr('scr_new')+' &ndash; <a href="'+_ru+'" target="_blank" rel="noopener">'+tr('scr_dl')+'</a> &ndash; '+cfgNotes();sn.style.display='block';}else{sn.style.display='none';}}
 }
 function checkFwOnline(){
   if(_fwChecked||!_fwCur)return;
   _fwChecked=true;
-  fetchTimeout('https://shan-aya.github.io/RecalBoxDMD/install/manifest.json',{cache:'no-store'},6000).then(function(r){return r.json();}).then(function(m){_fwLatest=String((m&&(self._cfgPi&&m.pi||m.version))||'');_scrLatest=String((m&&m.scripts)||'');renderFw();}).catch(function(){});
+  fetchTimeout(_mu,{cache:'no-store'},6000).then(function(r){return r.json();}).then(function(m){_fwLatest=String((m&&(self._cfgPi&&m.pi||m.version))||'');_scrLatest=String((m&&m.scripts)||'');renderFw();}).catch(function(){});
 }
 function loadDisplay(){
   return fetchTimeout('/load',{},45000).catch(function(){return fetchTimeout('/load',{},45000);}).then(function(r){return r.json();}).then(function(d){
@@ -1546,7 +1547,7 @@ function loadDisplay(){
     document.getElementById('feat_vpinball_dmd').checked=(hv('feat_vpinball_dmd',d.feat_vpinball_dmd)==='1');
     document.getElementById('recalbox_native_mode').checked=(hv('recalbox_native_mode',d.recalbox_native_mode)==='1');window._nativeInit=(d.recalbox_native_mode==='1');
     document.getElementById('feat_ra_window').checked=(hv('feat_ra_window',d.feat_ra_window)==='1');
-    _fwCur=String(d.fw_version||'');_scrCur=String(d.scripts_bundle||'');_rbAge=parseInt(d.rb_age||'0',10)||0;renderFw();checkFwOnline();
+    _mu=String(d.fw_mu||'');_iu=String(d.fw_iu||'');_ru=String(d.fw_ru||'');_fwCur=String(d.fw_version||'');_scrCur=String(d.scripts_bundle||'');_rbAge=parseInt(d.rb_age||'0',10)||0;renderFw();checkFwOnline();
   }).catch(function(){showMsgLocal(tr('msg_net_error'),false);});
 }
 function saveDisplay(reboot){
@@ -5065,6 +5066,9 @@ static void handleWebConfigLoad()
   json += ",\"reels_themes\":\"" + g_reelsChecked + "\"";   // noms assainis [A-Za-z0-9._-] : pas d'echappement JSON necessaire
   json += ",\"reels_seen\":\"" + g_reelsSeen + "\"";
   json += ",\"fw_version\":\"" + String(FW_VERSION_MARKER).substring(12, 16) + "\"";
+  json += ",\"rgb_order\":\"" + String(kRgbOrders[g_rgbOrder]) + "\"";   // v429 : ordre des couleurs de la dalle (RGB | RBG | GRB | GBR | BRG | BGR)
+  // v428 : canal du build (stable | alpha), verrouille a la compilation ; adresses du canal pour la page (manifeste, installateur USB, releases)
+  json += ",\"fw_channel\":\"" FW_CHANNEL "\",\"fw_mu\":\"" FW_MANIFEST_URL "\",\"fw_iu\":\"" FW_INSTALL_URL "\",\"fw_ru\":\"" FW_RELEASES_URL "\"";
   json += ",\"platform\":\"esp32\"";   // v3.97 : materiel annonce au toolkit (le Pi annonce "rpi") : compare la bonne version publiee (cle version / pi du manifeste)
   json += ",\"scripts_bundle\":\"" + g_scriptBundle + "\"";
   json += ",\"ota_last\":\"" + jsonEscape(g_otaLast) + "\"";
@@ -7293,12 +7297,24 @@ static void handleDmdPause()
 }
 
 // v71 -- POST /ota/start : mise a jour du firmware depuis GitHub (le DMD redemarre en mode mise a jour). force=1 reinstalle la version publiee meme si elle n'est pas plus recente ; v399 : lang=fr|en|es (langue de la page) est memorisee dans config.ini (language=) pour que les messages du boot de mise a jour, affiches avant toute lecture complete de la config, soient dans la langue de l'utilisateur meme si la boite a outils ne l'a jamais ecrite.
+// v429 -- POST /rgb-order?v=RGB|RBG|GRB|GBR|BRG|BGR : ordre des couleurs de la dalle (NVS + copie config.ini), puis redemarrage (la dalle est creee au demarrage). Valeur inconnue = 400.
+static void handleRgbOrder()
+{
+  const int idx = rgbOrderIndex(webServer->arg("v"));
+  if (idx < 0) { webServer->send(400, "text/plain", "ERR: ordre invalide"); return; }
+  if (idx == (int)g_rgbOrder) { webServer->send(200, "text/plain", "OK"); return; }   // deja applique : rien a redemarrer
+  if (!rgbOrderNvsWrite((uint8_t)idx)) { webServer->send(500, "text/plain", "ERR: NVS"); return; }
+  writeConfigFlag("rgb_order", kRgbOrders[idx]);
+  webServer->send(200, "text/plain", "OK");
+  delay(250);
+  rbRestart("rgb_order:web");
+}
 static void handleOtaStart()
 {
   if (webServer->hasArg("lang")) { String lg = webServer->arg("lang"); if ((lg == "fr" || lg == "en" || lg == "es") && lg != uiLanguage) { uiLanguage = lg; writeConfigFlag("language", lg); } }
   webServer->send(200, "text/plain", "OK");
   delay(250);
-  otaRequestFromWeb(webServer->hasArg("force"));
+  otaRequestFromWeb(webServer->hasArg("force"), webServer->arg("chan"));   // v428 : chan=alpha|stable = changement de canal (jeux d'adresses fixes, voir ota_update.h)
 }
 
 // v388 -- battement des pages ouvertes (20 s) et annonce de depart (pagehide : croix, fermeture du navigateur) : voir webDmdWatchdog() dans RecalBox_DMD.ino
@@ -8264,6 +8280,7 @@ void setupWebConfig()
   webServer->on("/diag-start", HTTP_POST, handleDiagStart);
   webServer->on("/diag-stop", HTTP_POST, handleDiagStop);
   webServer->on("/ota/start", HTTP_POST, handleOtaStart);   // v71
+  webServer->on("/rgb-order", HTTP_POST, handleRgbOrder);   // v429 : ordre des couleurs de la dalle
   webServer->on("/dmd-open", HTTP_POST, handleDmdOpen);
   webServer->on("/set-brightness", HTTP_POST, handleWebConfigSetBrightness);
   webServer->on("/clock-preview", HTTP_POST, handleWebConfigClockPreview);

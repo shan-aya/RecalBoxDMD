@@ -8,8 +8,11 @@
 # version SILENCIEUSEMENT, sans erreur de compilation). Ce script rend cet
 # oubli impossible en le rendant automatique a chaque compilation.
 #
-# Usage : .\compile.ps1
+# Usage : .\compile.ps1                  (build STABLE : adresses OTA sur la branche main)
+#         .\compile.ps1 -Channel alpha   (build ALPHA : -DFW_ALPHA=1, adresses OTA sur la branche alpha ; sortie dans compiled_alpha\)
+# Le canal est VERROUILLE a la compilation (fw_channel.h) : aucun reglage utilisateur.
 # ============================================
+param([ValidateSet("stable", "alpha")][string]$Channel = "stable")
 
 $dir = $PSScriptRoot
 
@@ -26,4 +29,9 @@ $FQBN = "esp32:esp32:esp32:UploadSpeed=921600,CPUFreq=240,FlashFreq=40,FlashMode
 # Arduino ("d:\CROQUIS ARDUINO IDE", voir arduino-cli config) -- les
 # librairies utilisees ici sont donc desormais exactement les memes que
 # celles de l'IDE, plus de --libraries explicite necessaire.
-arduino-cli compile --clean --fqbn $FQBN --output-dir "$dir\compiled" "$dir"
+if ($Channel -eq "alpha") {
+    Write-Host "Canal : ALPHA (-DFW_ALPHA=1)" -ForegroundColor Yellow
+    arduino-cli compile --clean --fqbn $FQBN --build-property "compiler.cpp.extra_flags=-DFW_ALPHA=1" --output-dir "$dir\compiled_alpha" "$dir"
+} else {
+    arduino-cli compile --clean --fqbn $FQBN --output-dir "$dir\compiled" "$dir"
+}
