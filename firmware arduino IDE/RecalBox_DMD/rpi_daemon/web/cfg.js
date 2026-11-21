@@ -171,6 +171,19 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     var ch1 = txt(mk('div', 'hint'), 'chanHint'), cst = mk('div', 'hint', 'color:#ffd146');
     cs.appendChild(r1); cs.appendChild(ch1); cs.appendChild(cst);
     fwbox.parentNode.insertBefore(cs, fwbox.nextSibling);
+    /* boutons « Passer au canal », « Appliquer et redemarrer » et « Configurer » : meme taille, alignes sur la meme colonne */
+    function alignBtns() {
+      var cf = document.querySelector('#bright_sched_on ~ a.hbtn'); if (!cf || !cf.offsetParent) return;
+      var BW = '190px', all = [cb, btn, cf].filter(Boolean);
+      all.forEach(function (b) { b.style.width = BW; b.style.boxSizing = 'border-box'; b.style.textAlign = 'center'; b.style.padding = '9px 0'; b.style.lineHeight = '1.2'; b.style.marginLeft = '14px'; b.style.flex = '0 0 ' + BW; });
+      var x = cf.getBoundingClientRect().left;
+      [[cv, cb], [sel, btn]].forEach(function (p) {
+        var lead = p[0], b = p[1]; if (!lead || !b || !b.parentNode) return;
+        lead.style.flex = '0 0 auto'; lead.style.width = 'auto';
+        var w = x - lead.getBoundingClientRect().left - 14; if (w > 60) { lead.style.width = w + 'px'; lead.style.display = 'inline-block'; }
+      });
+    }
+    alignBtns(); window.addEventListener('resize', alignBtns); setTimeout(alignBtns, 400);
     function runSwitch() {
       cb.disabled = true; cst.textContent = T('chanRun');
       window.fetch('/ota/start?lang=' + clLang() + '&chan=' + other, { method: 'POST' }).catch(function () {});
