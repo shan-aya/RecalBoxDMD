@@ -176,11 +176,11 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
       var cf = document.querySelector('#bright_sched_on ~ a.hbtn'); if (!cf || !cf.offsetParent || !sel || !sel.parentNode) return;
       var W = 190, all = [cb, btn, cf];
       all.forEach(function (b) { b.style.cssText += ';width:' + W + 'px;box-sizing:border-box;text-align:center;padding:9px 0;line-height:1.2;flex:0 0 ' + W + 'px;margin-left:0'; });
-      sel.style.width = '100px'; sel.style.flex = '0 0 100px'; cv.style.cssText += ';display:inline-block;width:100px;flex:0 0 100px';
+      sel.style.width = '130px'; sel.style.flex = '0 0 130px'; cv.style.cssText += ';display:inline-block;width:130px;flex:0 0 130px';
       var rr = sel.parentNode.getBoundingClientRect(), sl = sel.getBoundingClientRect().left;
-      var bl = (sl + rr.right - 8) / 2 - W / 2;                              /* bouton « Appliquer » CENTRE dans l'espace disponible (a droite du libelle) */
-      var sw = bl - sl - 14; if (sw > 60) { sel.style.width = sw + 'px'; sel.style.flex = '0 0 ' + sw + 'px'; cv.style.width = sw + 'px'; cv.style.flex = '0 0 ' + sw + 'px'; }
-      btn.style.marginLeft = '14px'; cb.style.marginLeft = '14px';
+      var bl = ((sl + 130) + (rr.right - 8)) / 2 - W / 2;                              /* bouton « Appliquer » CENTRE entre le selecteur RGB et le bord droit du cadre */
+      
+      btn.style.marginLeft = Math.max(0, bl - sl - 130) + 'px'; cb.style.marginLeft = btn.style.marginLeft;
       var cl = cf.getBoundingClientRect().left; cf.style.marginLeft = (bl - cl) + 'px';
       var cl2 = cf.getBoundingClientRect().left; if (Math.abs(cl2 - bl) > 1) cf.style.marginLeft = (bl - cl + (bl - cl2)) + 'px';   /* 2e passe : corrige l'ecart residuel */   /* « Configurer » aligne sur le meme x */
     }
