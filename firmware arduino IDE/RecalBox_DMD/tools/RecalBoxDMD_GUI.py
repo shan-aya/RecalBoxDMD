@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v169
+# Version actuelle : v170
 #
+# v170 - 2026-11-21 - safe-modify - MODE 1 : ALERTE « VERSION RECALBOX / MEDIAS SCRAPES » -- avant le traitement, mesure (echantillon) combien de jeux ont leur logo selon chaque version ; si la version choisie en couvre moins de 20 % : soit une autre version convient nettement mieux (proposition de la prendre), soit aucune (scraper d'abord) ; sinon rien. Jamais bloquant sur une erreur de mesure ; sautee pour un dossier reseau a identifiants. Voir DECISIONS.md (2026-11-21).
 # v169 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » : ordre des etapes INVERSE -- « Demarrer » ouvre le dossier ROMs + les systemes, « Suivant » la version Recalbox (« Nettoyer les dossiers avant scrape » a besoin du dossier ROMs), « Continuer » deroule la suite. Voir DECISIONS.md (2026-11-21).
 # v168 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » ALLEGEE : a l'ouverture, ni profil Recalbox, ni dossier ROMs, ni liste des systemes. « Demarrer » ouvre le cadre de la version Recalbox (scrape), « Suivant » le cadre du dossier ROMs + des systemes, « Continuer » deroule la suite habituelle (inchangee) ; la page se replie quand le traitement part. Descriptifs du Mode 1 reecrits. Voir DECISIONS.md (2026-11-21).
 # v167 - 2026-11-21 - safe-modify - NETTOYAGE : l'affichage « Dossier de travail » de la pastille de cible (_set_view_work, _display_key, _view_var, _target_is_work, 3e radio « work ») est RETIRE -- devenu inutile depuis que la pastille est masquee sur l'onglet Installation ; seules les vraies cibles ESP32 / Raspberry Pi restent. Voir DECISIONS.md (2026-11-21).
@@ -1480,7 +1481,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "169101"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
+TOOLKIT_RELEASE_VERSION = "170102"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -11989,6 +11990,50 @@ class RetroBoxLEDGui:
                "esp": "DMD ESP32\n(tarjeta SD)", "pi": "Raspberry Pi", "cancel": "Cancelar", "current": "actual"},
     }
 
+    # v170 -- alerte « version Recalbox / medias scrapes » (Mode 1, page « Avec une Recalbox »)
+    _PROFILE_LOW, _PROFILE_MARGIN = 0.20, 0.10
+    _PROFILE_MSG = {
+        "fr": {"title": "Version Recalbox",
+               "mismatch": "Les médias scrapés de ces systèmes ne correspondent pas à la version choisie.\n\nVersion « {cur} » : {c_cur} jeux sur {n} examinés ont leur logo.\nVersion « {best} » : {c_best} jeux sur {n}.\n\nPasser à la version « {best} » ?",
+               "keep": "Continuer quand même avec « {cur} » ?\n\n(les jeux sans logo recevront une carte texte avec leur nom)",
+               "none": "Presque aucun logo trouvé ({c_cur} jeux sur {n} examinés) avec la version « {cur} », et aucune autre version ne convient mieux.\n\nScrapez d'abord les logos dans Recalbox (bouton « Comment scraper ? »). Sinon, les jeux sans logo recevront une carte texte avec leur nom.\n\nContinuer quand même ?"},
+        "en": {"title": "Recalbox version",
+               "mismatch": "The scraped media of these systems do not match the chosen version.\n\nVersion \"{cur}\": {c_cur} of {n} games examined have their logo.\nVersion \"{best}\": {c_best} of {n}.\n\nSwitch to version \"{best}\"?",
+               "keep": "Continue anyway with \"{cur}\"?\n\n(games without a logo will get a text card with their name)",
+               "none": "Almost no logo found ({c_cur} of {n} games examined) with version \"{cur}\", and no other version fits better.\n\nScrape the logos in Recalbox first (\"How to scrape?\" button). Otherwise games without a logo will get a text card with their name.\n\nContinue anyway?"},
+        "es": {"title": "Versión de Recalbox",
+               "mismatch": "Los medios descargados de estos sistemas no corresponden a la versión elegida.\n\nVersión «{cur}»: {c_cur} de {n} juegos examinados tienen su logo.\nVersión «{best}»: {c_best} de {n}.\n\n¿Cambiar a la versión «{best}»?",
+               "keep": "¿Continuar de todos modos con «{cur}»?\n\n(los juegos sin logo recibirán una tarjeta de texto con su nombre)",
+               "none": "Casi ningún logo encontrado ({c_cur} de {n} juegos examinados) con la versión «{cur}», y ninguna otra versión encaja mejor.\n\nHaga primero el scrape de los logos en Recalbox (botón « Cómo hacer el scrape? »). Si no, los juegos sin logo recibirán una tarjeta de texto con su nombre.\n\n¿Continuar de todos modos?"},
+    }
+
+    def _check_profile_vs_media(self, roms_root, systems) -> bool:
+        """True = continuer. Mesure (echantillon) combien de jeux ont leur logo selon chaque version Recalbox ; alerte si la version choisie en couvre tres peu :
+        soit une autre version convient nettement mieux (proposition de changer), soit aucune (scraper d'abord). Ne bloque jamais sur une erreur de mesure."""
+        try:
+            cov = self.tkmod.scan_profile_coverage(roms_root, systems)
+            n = cov["games"]
+            if n <= 0:
+                return True
+            cur = self._mode1_profile_var.get()
+            if cur not in cov["profiles"]:
+                return True
+            c_cur = cov["profiles"][cur]
+            if c_cur / n >= self._PROFILE_LOW:
+                return True
+            best, c_best = max(((k, v) for k, v in cov["profiles"].items() if k != cur), key=lambda kv: kv[1], default=(None, 0))
+            m = self._PROFILE_MSG.get(self.lang_var.get(), self._PROFILE_MSG["fr"])
+            fmt = dict(cur=cur, best=best, c_cur=c_cur, c_best=c_best, n=n)
+            if best and c_best / n >= self._PROFILE_LOW and (c_best - c_cur) / n >= self._PROFILE_MARGIN:
+                if self._themed_yesno(m["title"], m["mismatch"].format(**fmt)):
+                    self._mode1_profile_var.set(best)
+                    return True
+                return bool(self._themed_yesno(m["title"], m["keep"].format(**fmt)))
+            return bool(self._themed_yesno(m["title"], m["none"].format(**fmt)))
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Controle version Recalbox / medias ignore : {type(e).__name__}: {e}")
+            return True
+
     def _prompt_mode1_target(self) -> Optional[str]:
         """Popup modal (apres « Demarrer » et dossier ROMs valide) : l'utilisateur choisit ESP32 ou Raspberry Pi pour le deroule du Mode 1. -> "esp" | "pi" | None (annule)."""
         m = self._M1_TARGET_MSG.get(self.lang_var.get(), self._M1_TARGET_MSG["fr"])
@@ -12717,6 +12762,10 @@ class RetroBoxLEDGui:
                     self.sys_list.focus_set()
                 except Exception:
                     pass
+                return
+
+        if mode == "1" and not no_rb and systems_selected and not connect_unc_for_worker:      # (dossier reseau a identifiants : la mesure ne peut pas lire les fichiers hors de la connexion temporaire)
+            if not self._check_profile_vs_media(roms_root, systems_selected):
                 return
 
         if mode == "1":

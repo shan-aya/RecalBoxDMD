@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v101
+# Version actuelle : v102
 #
+# v102 - 2026-11-21 - safe-modify - scan_profile_coverage() : mesure, par profil Recalbox, combien de jeux examines (echantillon) ont leur logo (balise du profil + fichier present) ; sert a l'alerte « version Recalbox / medias » du Mode 1. Voir DECISIONS.md (2026-11-21).
 # v101 - 2026-11-21 - safe-modify - clear_dmd_recalbox_ip() : retire recalbox_ip= / recalbox_ips= de config.ini (page « Sans Recalbox » de l'onglet Installation). Voir DECISIONS.md (2026-11-21).
 # v100 - 2026-11-18 - safe-modify - CANAUX STABLE / ALPHA : BUILD_CHANNEL (verrouille), UPDATE_CHANNELS / channel_cfg() / widget_assets_base() ; check_for_updates, fetch_update_manifest, fonds d'image et CHANGELOG suivent le canal du build (alpha = manifeste de la branche alpha, pre-releases GitHub) ; _dmd_probe lit fw_channel du DMD (absent = stable). Alertes communes (citations, themes) inchangees.
 # v99 - 2026-11-18 - safe-modify - download_theme_logos() : apres un telechargement COMPLET d'un theme, les fichiers perimes du dossier (reste d'une reconversion depuis le hub, logo retire du paquet) sont supprimes -- ils pouvaient partir vers le Pi / la SD. Voir DECISIONS.md (2026-11-18).
@@ -9504,6 +9505,60 @@ RECALBOX_PROFILES = {
         "description": "Legacy -- marquee dans media/images/ (champ image du scraper)",
     },
 }
+
+
+def scan_profile_coverage(roms_root, selected_systems=None, per_system: int = 150, budget_s: float = 10.0) -> dict:
+    """Pour chaque profil Recalbox (RECALBOX_PROFILES), combien de jeux EXAMINES ont leur logo : balise du profil renseignee dans le gamelist.xml ET fichier present.
+    Echantillon regulier de `per_system` jeux par systeme (jeux caches et non-jeux exclus), duree plafonnee a `budget_s` secondes (dossier ROMs reseau).
+    -> {"games": n examines, "systems": k lus, "profiles": {nom: jeux avec logo}} ; ne leve jamais."""
+    out = {"games": 0, "systems": 0, "profiles": {name: 0 for name in RECALBOX_PROFILES}}
+    t0 = time.monotonic()
+    try:
+        systems = list(selected_systems) if selected_systems is not None else [
+            d for d in Path(roms_root).iterdir() if d.is_dir() and (d / "gamelist.xml").exists()]
+    except Exception:   # noqa: BLE001
+        return out
+    try:
+        import text_card as _tc
+    except Exception:   # noqa: BLE001
+        _tc = None
+    for sd in systems:
+        if time.monotonic() - t0 > budget_s:
+            break
+        try:
+            games = parse_gamelist(Path(sd) / "gamelist.xml")
+        except Exception:   # noqa: BLE001
+            continue
+        keep = []
+        for g in games:
+            pe = g.find("path")
+            if pe is None or not (pe.text or "").strip():
+                continue
+            hidden = (g.findtext("hidden") or "").strip().lower() == "true"
+            if hidden:
+                continue
+            try:
+                if _tc is not None and _tc.is_non_game((g.findtext("name") or "").strip(), Path((pe.text or "").strip()).stem, hidden):
+                    continue
+            except Exception:   # noqa: BLE001
+                pass
+            keep.append(g)
+        if not keep:
+            continue
+        out["systems"] += 1
+        step = max(1, len(keep) // max(1, per_system))
+        for g in keep[::step][:per_system]:
+            out["games"] += 1
+            for name, prof in RECALBOX_PROFILES.items():
+                el = g.find(prof["tag"])
+                if el is None or not (el.text or "").strip():
+                    continue
+                try:
+                    if resolve_image_path(Path(sd), unquote(el.text.strip())).exists():
+                        out["profiles"][name] += 1
+                except Exception:   # noqa: BLE001
+                    pass
+    return out
 
 
 def _detect_profile_systems(
