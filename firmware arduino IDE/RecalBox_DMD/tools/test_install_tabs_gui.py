@@ -87,11 +87,11 @@ check(not app._mode1_profile_frame.winfo_ismapped() and not app._mode1_path_box.
 # deroule : « Demarrer » -> cadre de la version Recalbox ; « Suivant » -> dossier ROMs + systemes
 app._on_start_clicked()
 pump(0.3)
-check(app._rb_step == 1 and app._mode1_profile_frame.winfo_ismapped() and not app._mode1_path_box.winfo_ismapped() and not app.middle.winfo_ismapped(), "etape 1 : seul le cadre de la version Recalbox s'ouvre")
+check(app._rb_step == 1 and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped() and not app._mode1_profile_frame.winfo_ismapped(), "etape 1 : dossier ROMs et systemes s'ouvrent (la version Recalbox pas encore)")
 check(app.btn_start.cget("text") == "Suivant", f"etape 1 : bouton « Suivant » ({app.btn_start.cget('text')})")
 app._on_start_clicked()
 pump(0.3)
-check(app._rb_step == 2 and app._mode1_profile_frame.winfo_ismapped() and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "etape 2 : dossier ROMs et systemes s'ouvrent")
+check(app._rb_step == 2 and app._mode1_profile_frame.winfo_ismapped() and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "etape 2 : le cadre de la version Recalbox s'ouvre (dossier ROMs deja la)")
 check(app.btn_start.cget("text") == "Continuer", f"etape 2 : bouton « Continuer » ({app.btn_start.cget('text')})")
 order = [str(w) for w in left.pack_slaves()]
 ip, isp, ipath, istart = (order.index(str(w)) for w in (app._mode1_profile_frame, app._mode1_spacer, app._mode1_path_box, app.btn_start))
