@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v96
+# Version actuelle : v101
 #
+# v101 - 2026-11-21 - safe-modify - clear_dmd_recalbox_ip() : retire recalbox_ip= / recalbox_ips= de config.ini (page « Sans Recalbox » de l'onglet Installation). Voir DECISIONS.md (2026-11-21).
 # v100 - 2026-11-18 - safe-modify - CANAUX STABLE / ALPHA : BUILD_CHANNEL (verrouille), UPDATE_CHANNELS / channel_cfg() / widget_assets_base() ; check_for_updates, fetch_update_manifest, fonds d'image et CHANGELOG suivent le canal du build (alpha = manifeste de la branche alpha, pre-releases GitHub) ; _dmd_probe lit fw_channel du DMD (absent = stable). Alertes communes (citations, themes) inchangees.
 # v99 - 2026-11-18 - safe-modify - download_theme_logos() : apres un telechargement COMPLET d'un theme, les fichiers perimes du dossier (reste d'une reconversion depuis le hub, logo retire du paquet) sont supprimes -- ils pouvaient partir vers le Pi / la SD. Voir DECISIONS.md (2026-11-18).
 # v98 - 2026-11-18 - safe-modify - MODE 12 (fenetre des themes, RecalBoxDMD_theme_logos_gui.py) : meme defaut que le Mode 13 sur un autre chemin -- les boutons « Mettre a jour » et « Convertir » et la proposition « nouveau theme » envoyaient recalbox-next vers la CONVERSION (hub public fige, ancien design) parce que la ligne du theme par defaut ne portait pas la mention « paquet GitHub ». Nouveau `_is_alpha_default()` : le theme par defaut dont le paquet GitHub est issu d'une Recalbox alpha (packaged_from « rb ») est TOUJOURS telecharge depuis le paquet (SD / Pi), jamais reconverti depuis le hub. (La proposition affichee a l'ouverture de la fenetre passait deja par le telechargement.) Voir DECISIONS.md (2026-11-18).
@@ -2117,6 +2118,18 @@ def write_dmd_recalbox_ip(sd_dir: Path, ip: str, all_ips=None) -> None:
         else:
             lines.append(f"{key}={value}")
     cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def clear_dmd_recalbox_ip(sd_dir: Path) -> None:
+    """Retire recalbox_ip= et recalbox_ips= de sd_dir/config.ini (installation SANS Recalbox : une adresse d'un traitement precedent ne doit pas partir sur la carte).
+    Le reste du fichier est conserve ; sans effet si le fichier ou les cles sont absents."""
+    cfg_path = sd_dir / "config.ini"
+    if not cfg_path.exists():
+        return
+    lines = cfg_path.read_text(encoding="utf-8").splitlines()
+    kept = [l for l in lines if not (l.startswith("recalbox_ip=") or l.startswith("recalbox_ips="))]
+    if len(kept) != len(lines):
+        cfg_path.write_text("\n".join(kept) + "\n", encoding="utf-8")
 
 
 def write_dmd_theme_follow(sd_dir: Path, enabled: bool) -> None:

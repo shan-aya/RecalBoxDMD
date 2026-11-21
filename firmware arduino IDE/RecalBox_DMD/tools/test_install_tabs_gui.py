@@ -1,0 +1,152 @@
+# -*- coding: utf-8 -*-
+"""Test de l'application REELLE (vrai mainloop Tk) : onglet INSTALLATION = deux pages « Sans Recalbox » / « Avec une Recalbox ».
+Verifie : nom de l'onglet (3 langues), widgets masques / restaures, largeur de la colonne de gauche, memorisation de la page, parcours de « Demarrer » sans aucune
+question Recalbox, pipeline « Sans Recalbox » (restes retires, aucun reglage Recalbox ecrit). Usage : python test_install_tabs_gui.py"""
+import os
+import sys
+import tempfile
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import RecalBoxDMD_prefs as P  # noqa: E402
+
+_tmp = Path(tempfile.mkdtemp())
+P.PREFS_FILE = _tmp / "prefs.json"          # preferences isolees (jamais les vraies)
+os.environ["APPDATA"] = str(_tmp)
+import RecalBoxDMD_GUI as g  # noqa: E402
+import RecalBoxDMD_tool as tkm  # noqa: E402
+
+fails = 0
+
+
+def check(cond, what):
+    global fails
+    print(("ok     " if cond else "ECHEC  ") + what, file=sys.__stdout__, flush=True)
+    if not cond:
+        fails += 1
+
+
+work = Path(tempfile.mkdtemp())
+app = g.RetroBoxLEDGui(tkm, work)
+app.root.update()
+nb = app.nb_top
+
+# 1) nom de l'onglet, boutons de page
+for lang, tab, norb, rb in (("fr", "Installation", "Sans Recalbox", "Avec une Recalbox"), ("en", "Installation", "Without Recalbox", "With a Recalbox"),
+                            ("es", "Instalación", "Sin Recalbox", "Con una Recalbox")):
+    app.lang_var.set(lang)
+    app._on_language_changed()
+    app.root.update()
+    check(nb.tab(app.tab_main, "text") == tab, f"onglet {lang} : {nb.tab(app.tab_main, 'text')}")
+    check(app._install_page_btns["norb"].cget("text") == norb and app._install_page_btns["rb"].cget("text") == rb, f"boutons de page {lang}")
+app.lang_var.set("fr")
+app._on_language_changed()
+app.root.update()
+
+# 2) page par defaut = « Avec une Recalbox » (chemin d'origine)
+check(app._install_page.get() == "rb" and not app._install_norb_view, "page par defaut : Avec une Recalbox")
+left = app._mode1_profile_frame.master
+w_rb = left.winfo_width()
+check(app._mode1_profile_frame.winfo_ismapped() and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "page rb : profil, dossier ROMs et colonne des systemes visibles")
+check(app._mode_radios["1"].cget("text") == tkm.tr("mode1_title"), "page rb : titre du Mode 1 d'origine")
+
+# 3) page « Sans Recalbox »
+app._install_page.set("norb")
+app._show_install_page()
+for _ in range(5):
+    app.root.update()
+check(app._install_norb_view and P.get("install_page") == "norb", "page memorisee (prefs install_page=norb)")
+check(not app._mode1_profile_frame.winfo_ismapped(), "norb : profil Recalbox masque")
+check(not app._mode1_path_box.winfo_ismapped(), "norb : dossier ROMs masque")
+check(not app.middle.winfo_ismapped(), "norb : colonne des systemes masquee")
+check(app.btn_start.winfo_ismapped() and app.btn_quit_app.winfo_ismapped(), "norb : Demarrer et Quitter visibles")
+check("SANS RECALBOX" in app._mode_radios["1"].cget("text"), "norb : titre du mode")
+check("SANS Recalbox" in app.mode_desc_label.get("1.0", "end"), "norb : descriptif de la page")
+w_norb = left.winfo_width()
+check(app.mode_var.get() == "1", "mode courant = 1")
+
+# 4) retour a « Avec une Recalbox » : ordre d'empilement restaure
+app._install_page.set("rb")
+app._show_install_page()
+for _ in range(5):
+    app.root.update()
+order = [str(w) for w in left.pack_slaves()]
+ip, isp, ipath, istart = (order.index(str(w)) for w in (app._mode1_profile_frame, app._mode1_spacer, app._mode1_path_box, app.btn_start))
+check(ip < isp < ipath < istart, f"rb : ordre profil < espaceur < dossier ROMs < Demarrer ({ip},{isp},{ipath},{istart})")
+check(app._mode1_profile_frame.winfo_ismapped() and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "rb : tout revenu")
+check(app._mode_radios["1"].cget("text") == tkm.tr("mode1_title") and "SANS Recalbox" not in app.mode_desc_label.get("1.0", "end"), "rb : titre et descriptif d'origine")
+check(abs(left.winfo_width() - w_norb) <= 2, f"largeur de la colonne de gauche identique dans les deux pages ({w_norb} / {left.winfo_width()}) ; origine {w_rb}")
+check(left.winfo_width() - w_rb <= 12, "la page rb ne s'elargit presque pas par rapport a l'origine")
+
+# 5) « Demarrer » en page norb : aucune question Recalbox, aucun dossier ROMs
+app._install_page.set("norb")
+app._show_install_page()
+app.root.update()
+calls = []
+launched = {}
+
+
+def rec(name, ret=None):
+    def f(*a, **k):
+        calls.append(name)
+        return ret
+    return f
+
+
+with mock.patch.object(app, "_get_roms_root_or_warn", rec("roms")), mock.patch.object(app, "_find_systems", rec("find_systems", [])), \
+        mock.patch.object(app, "_prompt_mode1_target", rec("target", "esp")), mock.patch.object(app, "_prompt_wifi_dialog", rec("wifi")), \
+        mock.patch.object(app, "_prompt_recalbox_ip_dialog", rec("rb_ip")), mock.patch.object(app, "_prompt_systems_image_lang_dialog", rec("img_lang")), \
+        mock.patch.object(app, "_prompt_mode1_themes", rec("themes")), mock.patch.object(app, "_prompt_sd_card_dialog", rec("sd", "E:")), \
+        mock.patch.object(app, "_themed_yesno", rec("yesno", False)), mock.patch.object(app, "_themed_choice", rec("choice", False)), \
+        mock.patch.object(app, "_on_default_image_picker_clicked", rec("fallback")), mock.patch.object(app, "_set_sd_copy_locked", rec("lock")), \
+        mock.patch.object(app, "_launch_pipeline_worker", lambda cfg: launched.update(cfg=cfg)), \
+        mock.patch.object(tkm, "detect_recalbox_share", rec("detect_rb")), mock.patch.object(tkm, "is_recalbox_reachable", rec("reach_rb", False)):
+    app._on_start_clicked()
+check(launched.get("cfg") is not None and launched["cfg"].mode_choice == "1", "norb : le pipeline est lance (mode 1)")
+check(app._mode1_no_rb is True, "norb : drapeau _mode1_no_rb")
+for bad in ("roms", "find_systems", "wifi_never", "rb_ip", "img_lang", "themes", "fallback", "detect_rb", "reach_rb"):
+    if bad == "wifi_never":
+        continue
+    check(bad not in calls, f"norb : aucun appel « {bad} »")
+check("target" in calls and "sd" in calls, f"norb : popup d'appareil et carte SD demandes ({calls})")
+check(app._mode1_theme_follow is False and app._mode1_theme_selection == [] and app._mode1_scripts_target is None, "norb : aucun theme ni cible Recalbox")
+
+# 6) « Demarrer » en page rb : le chemin d'origine demande toujours le dossier ROMs
+app._install_page.set("rb")
+app._show_install_page()
+app.root.update()
+calls.clear()
+with mock.patch.object(app, "_get_roms_root_or_warn", rec("roms")):
+    app._on_start_clicked()
+check(calls == ["roms"] and app._mode1_no_rb is False, f"rb : dossier ROMs demande d'abord ({calls})")
+
+# 7) pipeline « Sans Recalbox »
+sd = app.sd_dir
+sd.mkdir(parents=True, exist_ok=True)
+(sd / "systems" / "snes").mkdir(parents=True, exist_ok=True)
+(sd / "systems" / "snes" / "a.raw565").write_bytes(b"x" * 8)
+(sd / "recalbox_userscripts").mkdir(exist_ok=True)
+(sd / "recalbox_userscripts" / "marquee.sh").write_text("x")
+(sd / "systems_cache.dat").write_text("x")
+(sd / "games_cache.bin").write_bytes(b"x")
+(sd / "images_manquantes.txt").write_text("x")
+(sd / "config.ini").write_text("wifi_ssid=Box\nrecalbox_ip=192.168.0.10\nrecalbox_ips=192.168.0.10,192.168.0.11\nfeat_theme_follow=1\n", encoding="utf-8")
+(sd / "gifs" / "mes").mkdir(parents=True, exist_ok=True)
+(sd / "gifs" / "mes" / "a.raw565pack").write_bytes(b"x" * 8)
+app._mode1_download_pack, app._mode1_add_custom_gifs = False, False
+with mock.patch.object(tkm, "fetch_boot_anims", lambda *a, **k: ([], [])), mock.patch.object(app, "_target_is_pi", lambda: False):
+    app._pipeline_mode_1_norb(tkm, None)
+check(not (sd / "systems").exists() and not (sd / "recalbox_userscripts").exists(), "pipeline norb : systems/ et scripts retires")
+check(not any((sd / n).exists() for n in ("systems_cache.dat", "games_cache.bin", "images_manquantes.txt")), "pipeline norb : caches et rapports retires")
+ini = (sd / "config.ini").read_text(encoding="utf-8")
+check("recalbox_ip" not in ini and "recalbox_ips" not in ini, "pipeline norb : adresses Recalbox retirees de config.ini")
+check("feat_theme_follow=0" in ini and "wifi_ssid=Box" in ini and "language=fr" in ini, f"pipeline norb : suivi du theme coupe, reste conserve, langue ecrite ({ini!r})")
+check((sd / "gifs" / "mes" / "a.raw565pack").exists(), "pipeline norb : les GIFs sont conserves")
+
+# 8) page memorisee au prochain lancement
+check(P.get("install_page") == "rb", "page rb memorisee")
+app.root.destroy()
+print("OK" if not fails else f"{fails} echec(s)", file=sys.__stdout__, flush=True)
+sys.exit(1 if fails else 0)

@@ -50,6 +50,7 @@ T = {
         "sync_failed": "{n} échec(s), par ex. {first}", "sync_all": "Tout cocher", "sync_nothing": "Tout décocher", "sync_apply": "Copier la sélection", "sync_seen": "Marquer comme vu", "sync_seen_done": "Nouveautés marquées comme vues.",
         "src_kind_sd": "Carte SD", "src_kind_pi": "Raspberry Pi (Wi-Fi)", "pi_ip": "IP du Raspberry Pi :", "no_pi": "Saisissez l'adresse IP du Raspberry Pi (ou cliquez sur Détecter).",
         "no_pi_found": "Aucun Raspberry Pi trouvé sur le réseau.", "pi_unreachable": "Raspberry Pi injoignable, ou démon trop ancien (il faut la version 3.87 ou plus) : {why}",
+        "pi_too_old": "Le Raspberry Pi est en version {v} : cette page demande le démon 3.87 ou plus (canal ALPHA ; les versions 3.83 et antérieures n'ont pas les GIFs du jeu). Passez le Pi sur le canal alpha (page Réglages du DMD), puis réessayez.",
         "no_games_pi": "Aucune liste de jeux sur ce Raspberry Pi (instantané du Mode 1 absent) : lancez le Mode 1 vers le Pi, puis revenez ici.", "src_snap_pi": "Liste des jeux : dernier Mode 1 du Pi ({date})",
         "excl_pi_note": "Raspberry Pi : le fichier est enregistré directement sur le Pi, il n'y a rien à envoyer.",
         "err": "Impossible : {why}", "import_title": "Importer un GIF", "import_dest": "Dossier de destination dans /gifs :", "import_name": "Nom du fichier :", "import_pick": "Choisir le GIF…",
@@ -92,6 +93,7 @@ T = {
         "sync_failed": "{n} failure(s), e.g. {first}", "sync_all": "Tick all", "sync_nothing": "Untick all", "sync_apply": "Copy selection", "sync_seen": "Mark as seen", "sync_seen_done": "News marked as seen.",
         "src_kind_sd": "SD card", "src_kind_pi": "Raspberry Pi (Wi-Fi)", "pi_ip": "Raspberry Pi IP:", "no_pi": "Enter the Raspberry Pi's IP address (or click Detect).",
         "no_pi_found": "No Raspberry Pi found on the network.", "pi_unreachable": "Raspberry Pi unreachable, or daemon too old (version 3.87 or later is required): {why}",
+        "pi_too_old": "The Raspberry Pi runs version {v}: this page needs daemon 3.87 or later (ALPHA channel; versions 3.83 and earlier do not have the game GIFs). Switch the Pi to the alpha channel (DMD Settings page), then try again.",
         "no_games_pi": "No game list on this Raspberry Pi (Mode 1 snapshot missing): run Mode 1 towards the Pi, then come back.", "src_snap_pi": "Game list: last Mode 1 of the Pi ({date})",
         "excl_pi_note": "Raspberry Pi: the file is saved directly on the Pi, nothing to send.",
         "err": "Not possible: {why}", "import_title": "Import a GIF", "import_dest": "Destination folder in /gifs:", "import_name": "File name:", "import_pick": "Choose the GIF…",
@@ -134,6 +136,7 @@ T = {
         "sync_failed": "{n} fallo(s), p. ej. {first}", "sync_all": "Marcar todo", "sync_nothing": "Desmarcar todo", "sync_apply": "Copiar la selección", "sync_seen": "Marcar como visto", "sync_seen_done": "Novedades marcadas como vistas.",
         "src_kind_sd": "Tarjeta SD", "src_kind_pi": "Raspberry Pi (Wi-Fi)", "pi_ip": "IP de la Raspberry Pi:", "no_pi": "Introduzca la dirección IP de la Raspberry Pi (o pulse Detectar).",
         "no_pi_found": "No se encontró ninguna Raspberry Pi en la red.", "pi_unreachable": "Raspberry Pi inaccesible, o demonio demasiado antiguo (hace falta la versión 3.87 o superior): {why}",
+        "pi_too_old": "La Raspberry Pi está en la versión {v}: esta página necesita el demonio 3.87 o superior (canal ALPHA; las versiones 3.83 y anteriores no tienen los GIFs del juego). Pase la Pi al canal alpha (página Ajustes del DMD) y vuelva a intentarlo.",
         "no_games_pi": "Ninguna lista de juegos en esta Raspberry Pi (falta la instantánea del Modo 1): ejecute el Modo 1 hacia la Pi y vuelva.", "src_snap_pi": "Lista de juegos: último Modo 1 de la Pi ({date})",
         "excl_pi_note": "Raspberry Pi: el archivo se guarda directamente en la Pi, no hay nada que enviar.",
         "err": "No es posible: {why}", "import_title": "Importar un GIF", "import_dest": "Carpeta de destino en /gifs:", "import_name": "Nombre del archivo:", "import_pick": "Elegir el GIF…",
@@ -600,6 +603,20 @@ class GameGifsWindow:
         else:
             messagebox.showinfo(self.t("title"), self.t("no_sd"), parent=self.win)
 
+    def _pi_fail_msg(self, err) -> str:
+        """Message d'un echec sur le Pi : si le demon repond mais n'a pas les routes /gg-* (version < 3.87, ex. la 3.83 du canal stable), on dit QUELLE version
+        il a et qu'il faut le canal alpha, au lieu du message generique « injoignable ou trop ancien »."""
+        try:
+            import pi_logos as _pl
+            info = _pl.probe(self.sd_var.get().strip())
+            if info and info.get("is_pi"):
+                _num = _pl._tool().fw_version_num
+                if _num(info.get("version")) < _num("3.87"):
+                    return self.t("pi_too_old", v=info.get("version"))
+        except Exception:   # noqa: BLE001
+            pass
+        return self.t("pi_unreachable", why=str(err))
+
     # ------------------------------------------------------------------ chargement
     def _reload(self):
         """La liste des jeux vient de la CARTE SD du DMD (instantane du dernier Mode 1 : custom/games.json, comme l'onglet Personnalisation) ou du Pi en Wi-Fi (GET /games-snapshot),
@@ -625,7 +642,7 @@ class GameGifsWindow:
                 store.ls("/gifs")                 # 404 = demon trop ancien (routes /gg-* absentes) ; erreur reseau = injoignable
                 data = store.snapshot_bytes()
             except OSError as e:
-                messagebox.showerror(self.t("title"), self.t("pi_unreachable", why=str(e)), parent=self.win)
+                messagebox.showerror(self.t("title"), self._pi_fail_msg(e), parent=self.win)
                 return
             finally:
                 self.win.configure(cursor="")
@@ -735,7 +752,7 @@ class GameGifsWindow:
         def done(res, err):
             self.win.configure(cursor="")
             if err is not None:
-                why = self.t("pi_unreachable", why=str(err)) if (isinstance(err, OSError) and getattr(self.sd_root, "kind", "") == "pi") else self.t("err", why=str(err))
+                why = self._pi_fail_msg(err) if (isinstance(err, OSError) and getattr(self.sd_root, "kind", "") == "pi") else self.t("err", why=str(err))
                 messagebox.showerror(self.t("title"), why, parent=parent or self.win)
                 if fail:
                     fail()

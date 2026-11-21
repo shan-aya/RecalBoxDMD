@@ -2,9 +2,10 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v162
+# Version actuelle : v166
 #
-# v164 - 2026-11-18 - safe-modify - CANAUX STABLE / ALPHA : le canal du build est verrouille (BUILD_CHANNEL de l'outil, reecrit par le workflow sync-installer-version) ; le titre de la fenetre porte « ALPHA » dans un build alpha ; alerte d'ecart de canal firmware / toolkit (le DMD annonce fw_channel dans /load) avec telechargement de la boite a outils du canal du DMD ; Mode 14 (mise a jour Wi-Fi) desactive seulement si les canaux different. TOOLKIT_RELEASE_VERSION 16399 -> 164100.
+# v166 - 2026-11-21 - safe-modify - BUILD ALPHA : la barre de titre commence par « *** ALPHA *** » (aucun element ajoute dans la fenetre : la mise en page ne bouge pas). Voir DECISIONS.md (2026-11-21).
+TOOLKIT_RELEASE_VERSION = "166101"      # build du 2026-11-21 : canal ALPHA (GUI v165 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages
 # v163 - 2026-11-18 - safe-modify - BASCULE DE CIBLE ESP32 / RASPBERRY PI : pastille coloree sur la ligne des onglets (ambre = ESP32, vert = Pi ; « Dossier de travail » = simple affichage de l'onglet Main), aide des modes filtree par cible, presélection automatique (carte RECALBOXDMD / RBPIDMD inseree prioritaire, sinon Pi joignable) avec confirmation / alerte au changement manuel, modes 14 / 16 / 17 grises, detrompeur au Demarrer (modes 2 / 3 / 11 / 13 / 18 / 20), popup de choix ESP32 / Pi du Mode 1 ; ONGLET PLAYLIST sur la cible (ecriture directe sur la carte, ou PAR WI-FI sur un Pi sans carte : pi_playlist.py + demon 3.92), bouton « Envoyer au Pi » retire, dossier _boot masque, cache grise pour le Pi, playlists saisonnieres par Wi-Fi ; ONGLET PERSONNALISATION : selection multiple (carte texte / Annuler de groupe), menu Outils (Remettre en etat adaptatif, sauvegarde / restauration en zip), ouverture sur « Tous les systemes », source calee sur la cible (carte du Pi prioritaire) ; aide du Mode 11 (cache + playlist ALL) et HELP*.md mis a jour ; FIN DES ENVOIS WI-FI AU PI (Modes 2 / 11 / 13 / 18 / 20) : confirmation de reussite, plus de panneau de copie sur une carte absente, noms refuses par le demon ignores. Voir DECISIONS.md (2026-11-18).
 # v162 - 2026-11-16 - safe-modify - FUSION DE dev/toolkit-game-gifs DANS master (apres dev/toolkit-pi-wifi v160 et dev/toolkit-theme-notice v161, deja fusionnes) : GIFS DU JEU = page « Gestion des GIFs des jeux » de l'onglet Personnalisation (menu a 2 entrees, Mode 21 SUPPRIME), sources Carte SD / Pi Wi-Fi, dossier /gifs_jeux, importer / ajout auto / exclusions / « Tous » les systemes, apercu LED, theme et langue suivis, decoupage de l'image du theme rejoue au premier affichage. NUMEROTATION : les v160 et v161 plus bas, datees du 15/11 (Mode 21 puis exclusions), sont celles de la branche dev/toolkit-game-gifs ; elles precedent les v160 / v161 du 16/11 (Wi-Fi Pi, theme par defaut) malgre le meme numero.
 #
@@ -1475,7 +1476,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "164100"      # build du 2026-11-18 : PRE-RELEASE ALPHA (GUI v164 + outil v100)
+TOOLKIT_RELEASE_VERSION = "165101"      # build du 2026-11-21 : canal ALPHA (GUI v165 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -1671,6 +1672,10 @@ UI_TRANSLATIONS = {
         "tab_custom": "Personnalisation",
         "custom_page_logos": "Remplacement de logo",
         "custom_page_gifs": "Gestion des GIFs des jeux",
+        "tab_main": "Installation",
+        "install_page_norb": "Sans Recalbox",
+        "install_page_rb": "Avec une Recalbox",
+        "mode1n_title": "INSTALLATION SANS RECALBOX — GIFs + playlists + widgets + animations de démarrage + copie vers la SD",
         "tab_diag": "Diagnostic",
         "tab_params": "Paramètres",
         "tab_help": "AIDE",
@@ -2370,6 +2375,10 @@ UI_TRANSLATIONS = {
         "tab_custom": "Customize",
         "custom_page_logos": "Logo replacement",
         "custom_page_gifs": "Game GIFs management",
+        "tab_main": "Installation",
+        "install_page_norb": "Without Recalbox",
+        "install_page_rb": "With a Recalbox",
+        "mode1n_title": "INSTALL WITHOUT RECALBOX — GIFs + playlists + widgets + boot animations + copy to SD",
         "tab_diag": "Diagnostics",
         "tab_params": "Settings",
         "tab_help": "HELP",
@@ -3051,6 +3060,10 @@ UI_TRANSLATIONS = {
         "tab_custom": "Personalizar",
         "custom_page_logos": "Reemplazo de logo",
         "custom_page_gifs": "Gestión de los GIFs de los juegos",
+        "tab_main": "Instalación",
+        "install_page_norb": "Sin Recalbox",
+        "install_page_rb": "Con una Recalbox",
+        "mode1n_title": "INSTALACIÓN SIN RECALBOX — GIFs + playlists + widgets + animaciones de arranque + copia a la SD",
         "tab_diag": "Diagnóstico",
         "tab_params": "Configuración",
         "tab_help": "AYUDA",
@@ -3772,7 +3785,7 @@ class RetroBoxLEDGui:
 
         self.root = tk.Tk()
 
-        self.root.title(f"RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION}" + (" ALPHA" if toolkit_module.ACTIVE_CHANNEL == "alpha" else "") + ")")   # canal du build verrouille : un build alpha est identifiable dans la barre de titre et les captures
+        self.root.title(("*** ALPHA ***  " if toolkit_module.ACTIVE_CHANNEL == "alpha" else "") + f"RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION}" + (" ALPHA" if toolkit_module.ACTIVE_CHANNEL == "alpha" else "") + ")")   # canal du build verrouille : un build alpha est identifiable dans la barre de titre et les captures
         self.root.configure(bg="#F3F3F3")
 
         self.style = ttk.Style(self.root)
@@ -4149,7 +4162,7 @@ class RetroBoxLEDGui:
         # "Main"/"Logs" : identiques dans les 3 langues, pas besoin de cle.
         # Ordre : Main=0, Playlist=1, Personnalisation=2, Avance=3, Logs=4, Parametres=5, Aide=6
         # (voir _LOGS_TAB_INDEX et _on_tab_changed).
-        self.nb_top.add(self.tab_main, text="Main")
+        self.nb_top.add(self.tab_main, text=ui["tab_main"])      # v165 : « Main » devient « Installation »
         self.nb_top.add(self.tab_playlist, text=ui["tab_playlist"])
         if CUSTOM_LOGOS_TAB:
             self.nb_top.add(self.tab_custom, text=ui["tab_custom"])
@@ -7038,6 +7051,21 @@ class RetroBoxLEDGui:
 
     def _build_mode_area(self, parent: tk.Frame) -> None:
         ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
+        # v165 -- onglet INSTALLATION = deux pages (comme Personnalisation) : « Sans Recalbox » (GIFs / playlists / widgets, aucun reglage Recalbox) et
+        # « Avec une Recalbox » (le Mode 1 d'origine). Une seule mise en page : la page « Sans Recalbox » masque dossier ROMs, systemes et profil Recalbox
+        # (_apply_install_view) et garde le meme bouton Demarrer, le meme panneau de copie sur la carte SD.
+        _saved_page = prefs.get("install_page")
+        self._install_page = tk.StringVar(value=_saved_page if _saved_page in ("norb", "rb") else "rb")
+        self._install_norb_view = False          # applique par _show_install_page (apres la construction complete)
+        self._install_page_btns = {}
+        _ibar = tk.Frame(parent, bg="#F3F3F3")
+        _ibar.pack(fill="x", padx=10, pady=(6, 0))
+        for _k in ("norb", "rb"):
+            _irb = tk.Radiobutton(_ibar, text=ui["install_page_" + _k], variable=self._install_page, value=_k, indicatoron=0,
+                                  command=self._show_install_page, bg="#FFFFFF", fg="black", selectcolor="#FFD400", activebackground="#FFE766",
+                                  bd=2, relief="solid", padx=16, pady=4, font=("TkDefaultFont", 10, "bold"))
+            _irb.pack(side="left", padx=(0, 6))
+            self._install_page_btns[_k] = _irb
         outer = tk.Frame(parent, bg="#F3F3F3", bd=2, relief="solid", padx=10, pady=10)
         outer.pack(fill="both", expand=True, padx=10, pady=(10, 8))
 
@@ -7142,6 +7170,19 @@ class RetroBoxLEDGui:
             },
         }
 
+        self._detail_templates["fr"]["1n"] = ("Prépare une carte SD (ESP32) ou la carte d'un Raspberry Pi pour un DMD utilisé SANS Recalbox : ni dossier ROMs, ni système, ni script, ni thème, ni adresse Recalbox.\n\n"
+            "Contenu : langue et premier démarrage Wi-Fi, animations de démarrage, thèmes de citations, pack de 600 GIFs et vos GIFs (facultatifs), playlist par défaut.\n\n"
+            "Marche à suivre :\n1. « Démarrer »\n2. Choisissez l'appareil (ESP32 ou Raspberry Pi), puis répondez aux questions\n3. Copiez le résultat sur la carte SD\n\n"
+            "Pour une Recalbox : page « Avec une Recalbox ».")
+        self._detail_templates["en"]["1n"] = ("Prepares an SD card (ESP32) or a Raspberry Pi card for a DMD used WITHOUT Recalbox: no ROMs folder, no systems, no scripts, no themes, no Recalbox address.\n\n"
+            "Content: language and first Wi-Fi start, boot animations, quote themes, the 600-GIF pack and your own GIFs (optional), default playlist.\n\n"
+            "Steps:\n1. « Start »\n2. Choose the device (ESP32 or Raspberry Pi), then answer the questions\n3. Copy the result to the SD card\n\n"
+            "For a Recalbox: « With a Recalbox » page.")
+        self._detail_templates["es"]["1n"] = ("Prepara una tarjeta SD (ESP32) o la de una Raspberry Pi para un DMD usado SIN Recalbox: sin carpeta ROMs, sin sistemas, sin scripts, sin temas, sin dirección de Recalbox.\n\n"
+            "Contenido: idioma y primer arranque Wi-Fi, animaciones de arranque, temas de citas, pack de 600 GIFs y sus GIFs (opcionales), lista por defecto.\n\n"
+            "Pasos:\n1. « Iniciar »\n2. Elija el dispositivo (ESP32 o Raspberry Pi) y responda a las preguntas\n3. Copie el resultado a la tarjeta SD\n\n"
+            "Para una Recalbox: página « Con una Recalbox ».")
+
         # Titles from toolkit translations
         modes = [
             ("1", self.tkmod.tr("mode1_title")),
@@ -7215,10 +7256,12 @@ class RetroBoxLEDGui:
         # Espaceur qui pousse les boutons en bas
         spacer = tk.Frame(left, bg="#F3F3F3")
         spacer.pack(fill="both", expand=True)
+        self._mode1_spacer = spacer
 
         # ROMs folder
         path_box = tk.Frame(left, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=8)
         path_box.pack(fill="x", pady=(12, 0))
+        self._mode1_path_box = path_box
 
         self.roms_path_var = tk.StringVar(value=str(self.sd_dir / "systems"))
 
@@ -7383,6 +7426,55 @@ class RetroBoxLEDGui:
         self._mode6_explore_output_btn = self._mode6_ui_frame.explore_btn
 
         self._on_mode_changed()
+        if self._install_page.get() == "norb":
+            self.root.after(120, lambda: self._show_install_page(persist=False))
+
+    def _mode1_radio_text(self) -> str:
+        """Titre du Mode 1 : celui de la page « Avec une Recalbox », ou celui de la page « Sans Recalbox »."""
+        if getattr(self, "_install_norb_view", False):
+            return self._get_ui_t()["mode1n_title"]
+        return self.tkmod.tr("mode1_title")
+
+    def _show_install_page(self, persist: bool = True) -> None:
+        """Onglet Installation : bascule entre « Sans Recalbox » et « Avec une Recalbox » (v165)."""
+        key = self._install_page.get()
+        self._install_norb_view = (key == "norb")
+        if persist:
+            try:
+                prefs.set("install_page", key)
+            except Exception:   # noqa: BLE001
+                pass
+        self.mode_var.set("1")
+        self._apply_install_view()
+
+    def _apply_install_view(self) -> None:
+        """Page « Sans Recalbox » : masque le profil Recalbox, le dossier ROMs et la colonne des systemes ; la colonne de gauche garde sa largeur (le decoupage du fond du theme en depend)."""
+        norb = bool(getattr(self, "_install_norb_view", False))
+        try:
+            if getattr(self, "_mode1_left_strut", None) is None:
+                self.root.update_idletasks()
+                _left = self._mode1_profile_frame.master
+                _w = _left.winfo_reqwidth()
+                _rb_txt = self._mode_radios["1"].cget("text")
+                for _t in (self._get_ui_t()["mode1n_title"], self.tkmod.tr("mode1_title")):      # les deux titres (retours a la ligne differents) : la plus large des deux largeurs
+                    self._mode_radios["1"].config(text=_t)
+                    self.root.update_idletasks()
+                    _w = max(_w, _left.winfo_reqwidth())
+                self._mode_radios["1"].config(text=_rb_txt)
+                self._mode1_left_strut = tk.Frame(_left, width=_w, height=0, bg="#F3F3F3")
+                self._mode1_left_strut.pack(side="bottom")
+            if norb:
+                self._mode1_profile_frame.pack_forget()
+                self._mode1_path_box.pack_forget()
+            else:
+                self._mode1_profile_frame.pack(fill="x", pady=(12, 0), before=self._mode1_spacer)
+                self._mode1_path_box.pack(fill="x", pady=(12, 0), before=self.btn_start)
+        except Exception:   # noqa: BLE001
+            pass
+        self._mode_radios["1"].config(text=self._mode1_radio_text())
+        self._on_mode_changed()
+        self._update_mode_desc()
+        self._reslice_theme_background()
 
     def _build_mode_area_advanced(self, parent: tk.Frame) -> None:
         """Onglet Avancé : modes 2 a 7."""
@@ -8847,6 +8939,9 @@ class RetroBoxLEDGui:
 
         # Noms des onglets (Main/Logs identiques dans les 3 langues)
         try:
+            self.nb_top.tab(self.tab_main, text=ui["tab_main"])
+            for _k, _b in getattr(self, "_install_page_btns", {}).items():
+                _b.config(text=ui["install_page_" + _k])
             self.nb_top.tab(self.tab_playlist, text=ui["tab_playlist"])
             if CUSTOM_LOGOS_TAB:
                 self.nb_top.tab(self.tab_custom, text=ui["tab_custom"])
@@ -8950,7 +9045,7 @@ class RetroBoxLEDGui:
                 pass
 
         # update titles for radios (toolkit) - Main tab
-        self._mode_radios["1"].config(text=self.tkmod.tr("mode1_title"))
+        self._mode_radios["1"].config(text=self._mode1_radio_text())
         try:
             import RecalBoxDMD_pi_gui as _pig2
             self._target_label.config(text=_pig2.target_text(self, "target_label"))
@@ -9261,8 +9356,9 @@ class RetroBoxLEDGui:
     def _update_mode_desc(self) -> None:
         mode = self.mode_var.get()
         lang = self.lang_var.get()
+        _key = "1n" if (mode == "1" and getattr(self, "_install_norb_view", False)) else mode
         text = self._detail_templates.get(lang, self._detail_templates["fr"]).get(
-            mode, ""
+            _key, ""
         )
         text = self._filter_target_markers(text)
         # Une fois le panneau "copie SD" revele (_start_mode6_blinking), le
@@ -9620,7 +9716,7 @@ class RetroBoxLEDGui:
         self._prev_mode_for_path = mode
 
         # Colonne systèmes visible seulement pour modes qui en ont besoin.
-        show_sys_col = mode in ("1", "3", "4", "5", "8", "18")
+        show_sys_col = mode in ("1", "3", "4", "5", "8", "18") and not (mode == "1" and getattr(self, "_install_norb_view", False))
         if show_sys_col:
             try:
                 self.middle.grid()
@@ -9810,6 +9906,8 @@ class RetroBoxLEDGui:
                 themes.make_frame_opaque(box, bg_listbox)
 
     def _maybe_autodetect_systems(self) -> None:
+        if self.mode_var.get() == "1" and getattr(self, "_install_norb_view", False):
+            return            # page « Sans Recalbox » : pas de dossier ROMs
         path_str = self.roms_path_var.get().strip()
         if not path_str:
             return
@@ -12181,7 +12279,7 @@ class RetroBoxLEDGui:
         try:
             import RecalBoxDMD_pi_gui as _pig
             k = "target_" + self._display_key()
-            self.root.title(f"RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION}{' ALPHA' if self.tkmod.ACTIVE_CHANNEL == 'alpha' else ''})  -  [{_pig.target_text(self, k)}]")   # canal du build : la mention ALPHA doit survivre a la mise a jour du titre (cible ESP32 / Pi)
+            self.root.title(f"{'*** ALPHA ***  ' if self.tkmod.ACTIVE_CHANNEL == 'alpha' else ''}RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION}{' ALPHA' if self.tkmod.ACTIVE_CHANNEL == 'alpha' else ''})  -  [{_pig.target_text(self, k)}]")   # canal du build : la mention ALPHA doit survivre a la mise a jour du titre (cible ESP32 / Pi)
         except Exception:
             pass
 
@@ -12349,6 +12447,8 @@ class RetroBoxLEDGui:
             return
 
         mode = self.mode_var.get()
+        no_rb = mode == "1" and bool(getattr(self, "_install_norb_view", False))      # v165 : page « Sans Recalbox » de l'onglet Installation
+        self._mode1_no_rb = no_rb
 
         # P4 : detrompeur de cible AVANT les modes qui ecrivent / envoient vers un appareil (le Mode 1 a son propre selecteur : traite a part)
         if mode in self._P4_MODES and not getattr(self, "_p4_ok", False):
@@ -12395,7 +12495,7 @@ class RetroBoxLEDGui:
 
         # Mode 2/11 : pas besoin de dossier ROMs (telechargements GitHub
         # uniquement -- _defaults pour Mode 2, pack ~600 GIFs pour Mode 11).
-        if mode in ("2", "11", "13", "20"):
+        if mode in ("2", "11", "13", "20") or no_rb:
             roms_root = self.sd_dir / "systems"
             is_unc = False
 
@@ -12451,6 +12551,13 @@ class RetroBoxLEDGui:
                     self._themed_info(_ui13["mode1_theme_pick_title"], _ui13["mode13_nothing"])
                     return
                 self._mode13_selection = list(_sel13)
+            if no_rb:
+                # Installation SANS Recalbox : ni dossier ROMs ni systemes ; seul l'appareil est a choisir (meme popup que le Mode 1 avec Recalbox)
+                _m1 = self._prompt_mode1_target()
+                if _m1 is None:
+                    return
+                if _m1 != self._target_key():
+                    self._apply_target(_m1)
         else:
             # Verifie/alerte sur le dossier ROMs AVANT tout prompt Mode 1
             # (RB/image de secours, ci-dessous) : si aucun dossier n'est
@@ -12471,7 +12578,7 @@ class RetroBoxLEDGui:
 
         # 2026-10-20 -- Modes bases sur le gamelist.xml (1, 3, 18) : prevenir AVANT la conversion que le panneau « description » du DMD est affiche tel quel,
         # dans la langue utilisee lors du scrape sous Recalbox (jamais traduit) -> a corriger (re-scrape) avant la conversion si besoin.
-        if mode in ("1", "3", "18"):
+        if mode in ("1", "3", "18") and not no_rb:
             _lg = self.lang_var.get()
             _t, _m = {
                 "fr": ("Langue de la description",
@@ -12508,7 +12615,7 @@ class RetroBoxLEDGui:
 
         # On construit la liste système selon le mode, pour appliquer la sélection
         # Tout / Rien / Manuel.
-        if mode in ("1", "3", "4", "5", "8", "18"):
+        if mode in ("1", "3", "4", "5", "8", "18") and not no_rb:
             try:
                 systems_all = (
                     self._find_systems_images(roms_root)
@@ -12652,106 +12759,112 @@ class RetroBoxLEDGui:
             #    choix : ressaisir l'IP (boucle sur 2) ou passer en Mode 9
             #    plus tard (abandon, PAS de saisie forcee, PAS d'arret du
             #    pipeline).
-            self._mode1_scripts_target = None
-            # IP numerique resolue de la cible validee -- distincte de
-            # _mode1_scripts_target qui peut etre "RECALBOX" (nom NetBIOS,
-            # resolvable par Windows mais pas forcement par l'ESP32) : c'est
-            # cette IP qui doit etre ecrite dans config.ini (recalbox_ip=,
-            # deja utilisee par le firmware pour le MQTT + pre-remplissage
-            # de la page web config).
-            self._mode1_scripts_target_ip = None
-            staged_dir_preview = self.sd_dir / "recalbox_userscripts"
+            if not no_rb:      # page « Sans Recalbox » : ni adresse Recalbox, ni scripts, ni image de secours, ni langue des images systeme, ni themes
+                self._mode1_scripts_target = None
+                # IP numerique resolue de la cible validee -- distincte de
+                # _mode1_scripts_target qui peut etre "RECALBOX" (nom NetBIOS,
+                # resolvable par Windows mais pas forcement par l'ESP32) : c'est
+                # cette IP qui doit etre ecrite dans config.ini (recalbox_ip=,
+                # deja utilisee par le firmware pour le MQTT + pre-remplissage
+                # de la page web config).
+                self._mode1_scripts_target_ip = None
+                staged_dir_preview = self.sd_dir / "recalbox_userscripts"
 
-            pref_ips = self.tkmod.split_recalbox_ips(prefs.get("recalbox_ip"))
-            self._mode1_extra_ips = pref_ips[1:]   # v315 firmware : autres Recalbox connues (le DMD bascule seul)
-            target = self.tkmod.detect_recalbox_share() or (pref_ips[0] if pref_ips else "")
-            confirmed = False
-            if target and self.tkmod.is_recalbox_reachable(target):
-                # Affiche l'IP (pas "RECALBOX", identique quelle que soit
-                # la Recalbox physique detectee via son nom NetBIOS) pour
-                # que l'utilisateur puisse verifier qu'il s'agit bien de LA
-                # sienne parmi plusieurs sur le reseau.
-                display_ip = self.tkmod.resolve_recalbox_ip(target)
+                pref_ips = self.tkmod.split_recalbox_ips(prefs.get("recalbox_ip"))
+                self._mode1_extra_ips = pref_ips[1:]   # v315 firmware : autres Recalbox connues (le DMD bascule seul)
+                target = self.tkmod.detect_recalbox_share() or (pref_ips[0] if pref_ips else "")
+                confirmed = False
+                if target and self.tkmod.is_recalbox_reachable(target):
+                    # Affiche l'IP (pas "RECALBOX", identique quelle que soit
+                    # la Recalbox physique detectee via son nom NetBIOS) pour
+                    # que l'utilisateur puisse verifier qu'il s'agit bien de LA
+                    # sienne parmi plusieurs sur le reseau.
+                    display_ip = self.tkmod.resolve_recalbox_ip(target)
+                    if self._themed_yesno(
+                        ui_pre["mode1_rb_confirm_title"],
+                        ui_pre["mode1_rb_confirm_msg"](display_ip),
+                    ):
+                        self._mode1_scripts_target = target
+                        self._mode1_scripts_target_ip = display_ip
+                        confirmed = True
+
+                if not confirmed:
+                    manual_default = target or ""
+                    while True:
+                        manual_raw = self._prompt_recalbox_ip_dialog(default=manual_default)
+                        manual_list = self.tkmod.split_recalbox_ips(manual_raw)
+                        manual_ip = manual_list[0] if manual_list else None
+                        self._mode1_extra_ips = manual_list[1:]
+                        if not manual_ip:
+                            # Saisie annulee/vide : pas de saisie forcee, pas
+                            # d'arret du pipeline -- juste informer et
+                            # continuer normalement.
+                            self._themed_info(
+                                ui_pre["mode1_rb_declined_title"],
+                                ui_pre["mode1_rb_declined_msg"],
+                            )
+                            break
+                        if self.tkmod.is_recalbox_reachable(manual_ip):
+                            prefs.set("recalbox_ip", ",".join([manual_ip] + self._mode1_extra_ips))
+                            self._mode1_scripts_target = manual_ip
+                            self._mode1_scripts_target_ip = self.tkmod.resolve_recalbox_ip(manual_ip)
+                            break
+                        manual_default = ", ".join([manual_ip] + self._mode1_extra_ips)
+                        retry = self._themed_choice(
+                            ui_pre["mode1_rb_unreachable_title"],
+                            ui_pre["mode1_rb_unreachable_msg"](manual_ip, staged_dir_preview),
+                            ui_pre["mode1_rb_retry_ip_btn"],
+                            ui_pre["mode1_rb_use_mode9_btn"],
+                        )
+                        if not retry:
+                            self._themed_info(
+                                ui_pre["mode1_rb_declined_title"],
+                                ui_pre["mode1_rb_declined_msg"],
+                            )
+                            break
+                        # sinon : reboucle et redemande une IP
+
+                # v315 firmware (multi-Recalbox) : Recalbox detectee / confirmee -> propose d'en ajouter d'autres (le DMD bascule seul sur celle qui est allumee)
+                if confirmed:
+                    extra_raw = self._prompt_recalbox_ip_dialog(
+                        default=", ".join(self._mode1_extra_ips), prompt_key="mode1_extra_ip_prompt")
+                    self._mode1_extra_ips = [
+                        ip for ip in self.tkmod.split_recalbox_ips(extra_raw)
+                        if ip != self._mode1_scripts_target_ip and ip != self._mode1_scripts_target
+                    ]
+                    prefs.set("recalbox_ip", ",".join(
+                        [self._mode1_scripts_target_ip or self._mode1_scripts_target] + self._mode1_extra_ips))
+
+                # v61, safe-modify -- retour utilisateur : ce prompt ne se
+                # posait plus une fois une image de secours personnalisee deja
+                # enregistree (condition "if not prefs.get(...)"), silencieux
+                # ensuite a chaque Mode 1 suivant. Demande desormais a CHAQUE
+                # lancement de Mode 1, sans condition -- l'utilisateur peut
+                # ainsi reconsiderer/changer son choix a tout moment plutot
+                # que de devoir passer par le Mode 10 dedie pour le modifier.
+                # Repondre "Non" ne touche a rien (garde la preference/le
+                # visuel deja en place, exactement comme avant ce fix).
                 if self._themed_yesno(
-                    ui_pre["mode1_rb_confirm_title"],
-                    ui_pre["mode1_rb_confirm_msg"](display_ip),
+                    ui_pre["mode1_fallback_image_title"], ui_pre["mode1_fallback_image_msg"]
                 ):
-                    self._mode1_scripts_target = target
-                    self._mode1_scripts_target_ip = display_ip
-                    confirmed = True
+                    self._on_default_image_picker_clicked()
 
-            if not confirmed:
-                manual_default = target or ""
-                while True:
-                    manual_raw = self._prompt_recalbox_ip_dialog(default=manual_default)
-                    manual_list = self.tkmod.split_recalbox_ips(manual_raw)
-                    manual_ip = manual_list[0] if manual_list else None
-                    self._mode1_extra_ips = manual_list[1:]
-                    if not manual_ip:
-                        # Saisie annulee/vide : pas de saisie forcee, pas
-                        # d'arret du pipeline -- juste informer et
-                        # continuer normalement.
-                        self._themed_info(
-                            ui_pre["mode1_rb_declined_title"],
-                            ui_pre["mode1_rb_declined_msg"],
-                        )
-                        break
-                    if self.tkmod.is_recalbox_reachable(manual_ip):
-                        prefs.set("recalbox_ip", ",".join([manual_ip] + self._mode1_extra_ips))
-                        self._mode1_scripts_target = manual_ip
-                        self._mode1_scripts_target_ip = self.tkmod.resolve_recalbox_ip(manual_ip)
-                        break
-                    manual_default = ", ".join([manual_ip] + self._mode1_extra_ips)
-                    retry = self._themed_choice(
-                        ui_pre["mode1_rb_unreachable_title"],
-                        ui_pre["mode1_rb_unreachable_msg"](manual_ip, staged_dir_preview),
-                        ui_pre["mode1_rb_retry_ip_btn"],
-                        ui_pre["mode1_rb_use_mode9_btn"],
-                    )
-                    if not retry:
-                        self._themed_info(
-                            ui_pre["mode1_rb_declined_title"],
-                            ui_pre["mode1_rb_declined_msg"],
-                        )
-                        break
-                    # sinon : reboucle et redemande une IP
+                # Langue des images systemes/genres telechargees depuis GitHub
+                # (voir toolkit.download_defaults(lang=...)) -- meme question
+                # qu'en Mode 2 (onglet Avance), posee ici pour le Mode 1 auto.
+                self._systems_image_lang = self._prompt_systems_image_lang_dialog()
 
-            # v315 firmware (multi-Recalbox) : Recalbox detectee / confirmee -> propose d'en ajouter d'autres (le DMD bascule seul sur celle qui est allumee)
-            if confirmed:
-                extra_raw = self._prompt_recalbox_ip_dialog(
-                    default=", ".join(self._mode1_extra_ips), prompt_key="mode1_extra_ip_prompt")
-                self._mode1_extra_ips = [
-                    ip for ip in self.tkmod.split_recalbox_ips(extra_raw)
-                    if ip != self._mode1_scripts_target_ip and ip != self._mode1_scripts_target
-                ]
-                prefs.set("recalbox_ip", ",".join(
-                    [self._mode1_scripts_target_ip or self._mode1_scripts_target] + self._mode1_extra_ips))
-
-            # v61, safe-modify -- retour utilisateur : ce prompt ne se
-            # posait plus une fois une image de secours personnalisee deja
-            # enregistree (condition "if not prefs.get(...)"), silencieux
-            # ensuite a chaque Mode 1 suivant. Demande desormais a CHAQUE
-            # lancement de Mode 1, sans condition -- l'utilisateur peut
-            # ainsi reconsiderer/changer son choix a tout moment plutot
-            # que de devoir passer par le Mode 10 dedie pour le modifier.
-            # Repondre "Non" ne touche a rien (garde la preference/le
-            # visuel deja en place, exactement comme avant ce fix).
-            if self._themed_yesno(
-                ui_pre["mode1_fallback_image_title"], ui_pre["mode1_fallback_image_msg"]
-            ):
-                self._on_default_image_picker_clicked()
-
-            # Langue des images systemes/genres telechargees depuis GitHub
-            # (voir toolkit.download_defaults(lang=...)) -- meme question
-            # qu'en Mode 2 (onglet Avance), posee ici pour le Mode 1 auto.
-            self._systems_image_lang = self._prompt_systems_image_lang_dialog()
-
-            # v83 -- suivi des themes Recalbox + choix des themes a installer (depuis le depot GitHub). Pose AVANT tout worker.
-            try:
-                self._prompt_mode1_themes()
-            except Exception as e:
-                print(f"[GUI] Themes Recalbox : {type(e).__name__}: {e}")
-                self._mode1_theme_follow, self._mode1_theme_selection = True, None   # repli : comportement v82 (tout le paquet)
+                # v83 -- suivi des themes Recalbox + choix des themes a installer (depuis le depot GitHub). Pose AVANT tout worker.
+                try:
+                    self._prompt_mode1_themes()
+                except Exception as e:
+                    print(f"[GUI] Themes Recalbox : {type(e).__name__}: {e}")
+                    self._mode1_theme_follow, self._mode1_theme_selection = True, None   # repli : comportement v82 (tout le paquet)
+            else:
+                self._mode1_scripts_target = None
+                self._mode1_scripts_target_ip = None
+                self._mode1_extra_ips = []
+                self._mode1_theme_follow, self._mode1_theme_selection = False, []
 
             # Banque de GIFs (pack GitHub + GIFs perso via l'onglet
             # Playlist) : question posee ICI (thread principal, avant
@@ -12977,6 +13090,9 @@ class RetroBoxLEDGui:
     # pipelines
     # ──────────────────────────────────────────────────────────────────────────
     def _pipeline_mode_1(self, toolkit, cfg: GuiConfig) -> None:
+        if getattr(self, "_mode1_no_rb", False):
+            self._pipeline_mode_1_norb(toolkit, cfg)
+            return
         sd_dir = self.sd_dir
         sd_dir.mkdir(parents=True, exist_ok=True)
         toolkit.prepare_sd_card(sd_dir, interactive=False)
@@ -13191,6 +13307,32 @@ class RetroBoxLEDGui:
             print("[GUI] Logos de theme : aucun theme a installer (suivi desactive ou aucune selection).")
         self._print_theme_workdir_summary(sd_dir, "copies vers la carte SD en fin de Mode 1")
 
+        if self._mode1_boot_anims_gifs_playlist(toolkit, sd_dir):
+            return
+
+        sysc_out = sd_dir / "systems_cache.dat"
+        toolkit.build_systems_cache(
+            systems_out, sysc_out, progress_cb=self._progress_cb
+        )
+
+        # Nettoyer les dossiers logs/log inutiles avant copie SD
+        for d in (self.sd_dir / "logs", self.sd_dir / "log"):
+            if d.exists():
+                shutil.rmtree(d)
+                print(f"[GUI] Dossier {d.name} supprimé du cache de travail")
+
+        if self._target_is_pi() and getattr(self, "_pi_card", None) is not None:   # assistant Pi : copie dans la partition media de la carte creee
+            import RecalBoxDMD_pi_gui as _pig
+            try:
+                self._pi_final_msg = _pig.finish_card(self, toolkit, sd_dir)
+            except Exception as e:   # noqa: BLE001
+                print(f"❌ [Pi] {e}")
+                self._pi_final_msg = str(e)
+        print("[GUI] DONE mode 1")
+
+    def _mode1_boot_anims_gifs_playlist(self, toolkit, sd_dir) -> bool:
+        """Fin commune des deux pages de l'onglet Installation : animations de demarrage, banque de GIFs (pack GitHub + GIFs perso), playlist par defaut.
+        Renvoie True si l'utilisateur a demande l'arret (le pipeline s'arrete alors)."""
         # v128 -- animations de demarrage du DMD (logo Shan_ayA, firmware >= 3.61 ; par defaut + 5 fetes, firmware >= 3.67) : copiees dans <carte>/gifs/_boot/ puis relues et verifiees
         # (taille + empreinte). Best-effort : un echec (reseau, fichier absent) n'interrompt jamais le pipeline ; le DMD sait de toute facon les telecharger lui-meme (au premier demarrage
         # de son firmware, puis quelques semaines avant chaque fete). Une carte de Raspberry Pi les recoit avec la charge utile du demon (install.sh : Modes 16 / 17 et mise a jour depuis GitHub), rien a copier ici. RBDMD_BOOT_ANIM = dossier (ou fichier) local pour les essais.
@@ -13207,7 +13349,7 @@ class RetroBoxLEDGui:
 
         if toolkit.PAUSE.should_stop():
             print("[GUI] Stop demandé.")
-            return
+            return True
         if toolkit.PAUSE.should_skip():
             toolkit.PAUSE.request_resume()
 
@@ -13246,7 +13388,7 @@ class RetroBoxLEDGui:
                 print(f"[GUI] Échec téléchargement pack GIFs (non bloquant) : {e}")
         if toolkit.PAUSE.should_stop():
             print("[GUI] Stop demandé.")
-            return
+            return True
         if toolkit.PAUSE.should_skip():
             toolkit.PAUSE.request_resume()
         if getattr(self, "_mode1_download_pack", False) or getattr(self, "_mode1_add_custom_gifs", False):
@@ -13271,18 +13413,45 @@ class RetroBoxLEDGui:
         if not default_playlist_name:
             default_playlist_name = all_playlist_name or ""
         toolkit.write_dmd_default_playlist(sd_dir, default_playlist_name)
+        return False
 
-        sysc_out = sd_dir / "systems_cache.dat"
-        toolkit.build_systems_cache(
-            systems_out, sysc_out, progress_cb=self._progress_cb
-        )
-
-        # Nettoyer les dossiers logs/log inutiles avant copie SD
+    def _pipeline_mode_1_norb(self, toolkit, cfg: GuiConfig) -> None:
+        """Mode 1, page « Sans Recalbox » (v165) : carte pour un DMD utilise sans Recalbox -- langue, premier demarrage, animations de demarrage, GIFs, playlists
+        (+ themes de citations choisis avant). AUCUN reglage Recalbox : pas de dossier ROMs, de systeme, de script, de .hi, de theme Recalbox, d'adresse Recalbox.
+        Les restes d'un Mode 1 « avec Recalbox » du dossier de travail (systems/, caches, scripts, adresse) sont retires pour ne pas partir sur la carte."""
+        sd_dir = self.sd_dir
+        sd_dir.mkdir(parents=True, exist_ok=True)
+        toolkit.prepare_sd_card(sd_dir, interactive=False)
+        print("[GUI] Installation SANS Recalbox : aucun dossier ROMs, système, script ni thème Recalbox.")
+        removed = []
+        for _name in ("systems", "recalbox_userscripts"):
+            _p = sd_dir / _name
+            if _p.exists():
+                shutil.rmtree(_p, ignore_errors=True)
+                removed.append(_name + "/")
+        for _name in ("systems_cache.dat", "games_cache.bin", "images_manquantes.txt"):
+            _p = sd_dir / _name
+            if _p.exists():
+                try:
+                    _p.unlink()
+                    removed.append(_name)
+                except Exception:   # noqa: BLE001
+                    pass
+        if removed:
+            print("[GUI] Restes d'un traitement avec Recalbox retirés du dossier de travail : " + ", ".join(removed))
+        toolkit.clear_dmd_recalbox_ip(sd_dir)
+        toolkit.write_dmd_language(sd_dir, toolkit.CURRENT_LANG)
+        toolkit.write_dmd_first_boot(sd_dir)
+        toolkit.write_dmd_theme_follow(sd_dir, False)
+        if toolkit.PAUSE.should_stop():
+            print("[GUI] Stop demandé.")
+            return
+        if self._mode1_boot_anims_gifs_playlist(toolkit, sd_dir):
+            return
         for d in (self.sd_dir / "logs", self.sd_dir / "log"):
             if d.exists():
                 shutil.rmtree(d)
                 print(f"[GUI] Dossier {d.name} supprimé du cache de travail")
-
         if self._target_is_pi() and getattr(self, "_pi_card", None) is not None:   # assistant Pi : copie dans la partition media de la carte creee
             import RecalBoxDMD_pi_gui as _pig
             try:
@@ -13290,7 +13459,7 @@ class RetroBoxLEDGui:
             except Exception as e:   # noqa: BLE001
                 print(f"❌ [Pi] {e}")
                 self._pi_final_msg = str(e)
-        print("[GUI] DONE mode 1")
+        print("[GUI] DONE mode 1 (sans Recalbox)")
 
     def _pipeline_mode_2(self, toolkit, cfg: GuiConfig) -> None:
         sd_dir = self.sd_dir
@@ -15882,7 +16051,7 @@ class RetroBoxLEDGui:
         if getattr(self, "_pi_final_msg", None):
             self._themed_info("Raspberry Pi", self._pi_final_msg)
             self._pi_final_msg = None
-        if current_mode == "1" and not getattr(self, "_mode1_scripts_installed_ok", False):
+        if current_mode == "1" and not getattr(self, "_mode1_scripts_installed_ok", False) and not getattr(self, "_mode1_no_rb", False):
             # Scripts Recalbox non installes automatiquement (RB non
             # confirmee, injoignable, ou installation reseau echouee) --
             # rappel explicite en fin de process (demande utilisateur).
