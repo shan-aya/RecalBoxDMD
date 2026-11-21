@@ -30,7 +30,17 @@ def check(cond, what):
 
 work = Path(tempfile.mkdtemp())
 app = g.RetroBoxLEDGui(tkm, work)
-app.root.update()
+import time
+
+
+def pump(sec=0.4):
+    t0 = time.time()
+    while time.time() - t0 < sec:
+        app.root.update()
+        time.sleep(0.02)
+
+
+pump(0.5)          # laisse passer le repli des cadres a l'ouverture (after 120 ms)
 nb = app.nb_top
 
 # 1) nom de l'onglet, boutons de page
@@ -49,7 +59,9 @@ app.root.update()
 check(app._install_page.get() == "rb" and not app._install_norb_view, "page par defaut : Avec une Recalbox")
 left = app._mode1_profile_frame.master
 w_rb = left.winfo_width()
-check(app._mode1_profile_frame.winfo_ismapped() and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "page rb : profil, dossier ROMs et colonne des systemes visibles")
+check(not app._mode1_profile_frame.winfo_ismapped() and not app._mode1_path_box.winfo_ismapped() and not app.middle.winfo_ismapped(), "page rb a l'ouverture : profil, dossier ROMs et systemes masques")
+check(app.btn_start.cget("text") == "DÉMARRER" or app.btn_start.cget("text").lower().startswith("d"), f"page rb : bouton Demarrer ({app.btn_start.cget('text')})")
+check(app.btn_start.winfo_ismapped() and app.btn_quit_app.winfo_ismapped(), "page rb : Demarrer et Quitter visibles")
 check(app._mode_radios["1"].cget("text") == tkm.tr("mode1_title"), "page rb : titre du Mode 1 d'origine")
 
 # 3) page « Sans Recalbox »
@@ -70,12 +82,20 @@ check(app.mode_var.get() == "1", "mode courant = 1")
 # 4) retour a « Avec une Recalbox » : ordre d'empilement restaure
 app._install_page.set("rb")
 app._show_install_page()
-for _ in range(5):
-    app.root.update()
+pump(0.3)
+check(not app._mode1_profile_frame.winfo_ismapped() and not app._mode1_path_box.winfo_ismapped() and not app.middle.winfo_ismapped(), "retour en rb : tout replie (etape 0)")
+# deroule : « Demarrer » -> cadre de la version Recalbox ; « Suivant » -> dossier ROMs + systemes
+app._on_start_clicked()
+pump(0.3)
+check(app._rb_step == 1 and app._mode1_profile_frame.winfo_ismapped() and not app._mode1_path_box.winfo_ismapped() and not app.middle.winfo_ismapped(), "etape 1 : seul le cadre de la version Recalbox s'ouvre")
+check(app.btn_start.cget("text") == "Suivant", f"etape 1 : bouton « Suivant » ({app.btn_start.cget('text')})")
+app._on_start_clicked()
+pump(0.3)
+check(app._rb_step == 2 and app._mode1_profile_frame.winfo_ismapped() and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "etape 2 : dossier ROMs et systemes s'ouvrent")
+check(app.btn_start.cget("text") == "Continuer", f"etape 2 : bouton « Continuer » ({app.btn_start.cget('text')})")
 order = [str(w) for w in left.pack_slaves()]
 ip, isp, ipath, istart = (order.index(str(w)) for w in (app._mode1_profile_frame, app._mode1_spacer, app._mode1_path_box, app.btn_start))
 check(ip < isp < ipath < istart, f"rb : ordre profil < espaceur < dossier ROMs < Demarrer ({ip},{isp},{ipath},{istart})")
-check(app._mode1_profile_frame.winfo_ismapped() and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "rb : tout revenu")
 check(app._mode_radios["1"].cget("text") == tkm.tr("mode1_title") and "SANS Recalbox" not in app.mode_desc_label.get("1.0", "end"), "rb : titre et descriptif d'origine")
 check(abs(left.winfo_width() - w_norb) <= 2, f"largeur de la colonne de gauche identique dans les deux pages ({w_norb} / {left.winfo_width()}) ; origine {w_rb}")
 check(left.winfo_width() - w_rb <= 12, "la page rb ne s'elargit presque pas par rapport a l'origine")
@@ -116,11 +136,17 @@ check(app._mode1_theme_follow is False and app._mode1_theme_selection == [] and 
 # 6) « Demarrer » en page rb : le chemin d'origine demande toujours le dossier ROMs
 app._install_page.set("rb")
 app._show_install_page()
-app.root.update()
+pump(0.3)
 calls.clear()
+app._on_start_clicked(); app._on_start_clicked(); pump(0.2)       # etapes 1 et 2 (aucun appel de dialogue)
+check(calls == [] and app._rb_step == 2, f"rb : etapes 1 et 2 sans aucune question ({calls})")
 with mock.patch.object(app, "_get_roms_root_or_warn", rec("roms")):
     app._on_start_clicked()
-check(calls == ["roms"] and app._mode1_no_rb is False, f"rb : dossier ROMs demande d'abord ({calls})")
+check(calls == ["roms"] and app._mode1_no_rb is False, f"rb : « Continuer » deroule le chemin habituel : dossier ROMs verifie ({calls})")
+launched2 = {}
+with mock.patch.object(app, "_start_worker", lambda *a, **k: None):
+    app._launch_pipeline_worker(g.GuiConfig("1", Path(work), [], "", "", False))
+check(app._rb_step == 0 and not app._mode1_profile_frame.winfo_ismapped(), "rb : la page se replie quand le traitement part")
 
 # 7) pipeline « Sans Recalbox »
 sd = app.sd_dir

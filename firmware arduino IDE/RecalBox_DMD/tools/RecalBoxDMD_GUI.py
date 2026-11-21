@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v167
+# Version actuelle : v168
 #
+# v168 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » ALLEGEE : a l'ouverture, ni profil Recalbox, ni dossier ROMs, ni liste des systemes. « Demarrer » ouvre le cadre de la version Recalbox (scrape), « Suivant » le cadre du dossier ROMs + des systemes, « Continuer » deroule la suite habituelle (inchangee) ; la page se replie quand le traitement part. Descriptifs du Mode 1 reecrits. Voir DECISIONS.md (2026-11-21).
 # v167 - 2026-11-21 - safe-modify - NETTOYAGE : l'affichage « Dossier de travail » de la pastille de cible (_set_view_work, _display_key, _view_var, _target_is_work, 3e radio « work ») est RETIRE -- devenu inutile depuis que la pastille est masquee sur l'onglet Installation ; seules les vraies cibles ESP32 / Raspberry Pi restent. Voir DECISIONS.md (2026-11-21).
 # v166 - 2026-11-21 - safe-modify - BUILD ALPHA : barre de titre Windows ROUGE (DwmSetWindowAttribute, Windows 11), titre commencant par « *** ALPHA *** » ; PASTILLE DE CIBLE masquee sur l'onglet Installation (la cible n'y sert pas ; elle recouvrait Aide / Diagnostic ; test_tabs_banner_gui.py). Aucun element ajoute dans la fenetre. Voir DECISIONS.md (2026-11-21).
 # v165 - 2026-11-21 - safe-modify - ONGLET « MAIN » RENOMME « INSTALLATION », DEUX PAGES comme Personnalisation : « Sans Recalbox » (carte pour un DMD sans Recalbox : langue, premier demarrage, animations de demarrage, themes de citations, GIFs, playlists ; AUCUN dossier ROMs / systeme / script / theme / adresse Recalbox ; les restes d'un Mode 1 avec Recalbox sont retires du dossier de travail) et « Avec une Recalbox » (le Mode 1 d'origine, inchange). Meme bouton Demarrer, meme popup d'appareil, meme panneau de copie. Page memorisee (prefs install_page). Blocs communs du pipeline extraits (_mode1_boot_anims_gifs_playlist). Voir DECISIONS.md (2026-11-21).
@@ -1478,7 +1479,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "167101"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
+TOOLKIT_RELEASE_VERSION = "168101"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -1677,6 +1678,8 @@ UI_TRANSLATIONS = {
         "tab_main": "Installation",
         "install_page_norb": "Sans Recalbox",
         "install_page_rb": "Avec une Recalbox",
+        "install_next_btn": "Suivant",
+        "install_continue_btn": "Continuer",
         "mode1n_title": "INSTALLATION SANS RECALBOX — GIFs + playlists + widgets + animations de démarrage + copie vers la SD",
         "tab_diag": "Diagnostic",
         "tab_params": "Paramètres",
@@ -2380,6 +2383,8 @@ UI_TRANSLATIONS = {
         "tab_main": "Installation",
         "install_page_norb": "Without Recalbox",
         "install_page_rb": "With a Recalbox",
+        "install_next_btn": "Next",
+        "install_continue_btn": "Continue",
         "mode1n_title": "INSTALL WITHOUT RECALBOX — GIFs + playlists + widgets + boot animations + copy to SD",
         "tab_diag": "Diagnostics",
         "tab_params": "Settings",
@@ -3065,6 +3070,8 @@ UI_TRANSLATIONS = {
         "tab_main": "Instalación",
         "install_page_norb": "Sin Recalbox",
         "install_page_rb": "Con una Recalbox",
+        "install_next_btn": "Siguiente",
+        "install_continue_btn": "Continuar",
         "mode1n_title": "INSTALACIÓN SIN RECALBOX — GIFs + playlists + widgets + animaciones de arranque + copia a la SD",
         "tab_diag": "Diagnóstico",
         "tab_params": "Configuración",
@@ -7122,7 +7129,7 @@ class RetroBoxLEDGui:
         # et par l'ancrage en bas du panneau Mode 8 (voir right_adv).
         self._detail_templates = {
             "fr": {
-                "1": "Le mode AUTO extrait les images à partir de vos gamelists, convertit les PNG en 128x32 (raw565) et les GIF en raw565pack/meta, construit le cache, télécharge les images par défaut et génère systems_cache.dat. Installe aussi les scripts Recalbox et transmet la langue au DMD, en tout début de pipeline.\n\nImportant : choisissez d'abord la « Version Recalbox » ci-dessous (11.x-10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée (logo/thumbnail/image). Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Choisir dossier ROMs » (détection des systèmes automatique)\n2. Sélectionnez les systèmes à traiter\n3. « Démarrer »",
+                "1": "Le mode AUTO extrait les images à partir de vos gamelists, convertit les PNG en 128x32 (raw565) et les GIF en raw565pack/meta, construit le cache, télécharge les images par défaut et génère systems_cache.dat. Installe aussi les scripts Recalbox et transmet la langue au DMD, en tout début de pipeline.\n\nImportant : à la première étape, choisissez la « Version Recalbox » (11.x-10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée (logo/thumbnail/image). Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Démarrer » : choisissez la version Recalbox\n2. « Suivant » : choisissez le dossier ROMs (détection des systèmes automatique) et les systèmes à traiter\n3. « Continuer » : le traitement se déroule",
                 "2": "Le mode 2 télécharge uniquement les images situées dans “systems/_defaults” depuis GitHub. Il ne réalise aucune extraction ni conversion d’images.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des images système/genres (EN/FR/ES, avec aperçu comparatif) — les genres pas encore traduits dans la langue choisie restent en anglais.\n3. La galerie d'image de secours s'ouvre systématiquement — choisissez-en une, ou fermez sans choisir pour revenir au visuel par défaut du projet.\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\n[[esp]]Envoi direct au Raspberry Pi (Wi-Fi, sans sortir sa carte SD) : choisissez la cible « Raspberry Pi » dans la pastille colorée en haut à droite de la fenêtre.[[/esp]][[pi]]Envoi direct au Raspberry Pi (Wi-Fi, sans sortir sa carte SD) :\n1. Le Pi doit être allumé, sur le même réseau, avec le démon 3.84 ou plus.\n2. Lancez le mode 2 comme d'habitude : à la fin, le dossier _defaults (images par défaut, genres, systèmes ; sans les thèmes) est envoyé au Pi. La progression et le résultat s'affichent dans le journal ; « Copier sur la carte SD » n'est pas nécessaire.[[/pi]]",
                 "3": "Le mode 3 récupère exclusivement les images présentes dans votre dossier ROMS, en se basant sur le fichier gamelist.xml.\n\nImportant : choisissez d'abord la « Version Recalbox » ci-dessous (11.x-10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée. Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. « Détection des systèmes (gamelist.xml) »\n3. Sélectionnez les systèmes à traiter\n4. « Démarrer »",
                 "4": "Le mode 4 convertit les images PNG en raw565 et les GIF en raw565pack accompagnés de méta-données. Cette conversion concerne uniquement les formats raw.\n\nMarche à suivre :\n1. « Choisir dossier IMAGES »\n2. « Sélection des dossiers images »\n3. Sélectionnez les dossiers à convertir\n4. « Démarrer » (un dossier de sortie vous sera demandé)",
@@ -7144,7 +7151,7 @@ class RetroBoxLEDGui:
                 "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\n[[esp]]Après la copie sur la carte SD du DMD ESP32, le cache des GIFs (playlists/cache_master_gifs.dat) et la playlist ALL sont recalculés automatiquement sur la carte : les nouveaux GIF apparaissent sans autre manipulation.[[/esp]]\n\n[[esp]]Envoi direct au Raspberry Pi (Wi-Fi) : choisissez la cible « Raspberry Pi » dans la pastille colorée en haut à droite de la fenêtre.[[/esp]][[pi]]Envoi direct au Raspberry Pi (Wi-Fi) : le Pi doit être allumé, sur le même réseau. À la fin du mode, les dossiers de GIF sont envoyés au Pi (progression dans le journal), sans sortir sa carte SD ni passer par « Copier sur la carte SD ».[[/pi]]",
             },
             "en": {
-                "1": "Auto Mode extracts images from your gamelists, converts PNG to 128x32 (raw565) and GIF to raw565pack/meta, builds the cache, downloads the default images and generates systems_cache.dat. Also installs the Recalbox scripts and sends the language to the DMD, right at the start of the pipeline.\n\nImportant: pick the \"Recalbox version\" below first (11.x-10.x / 9.x / legacy) — it determines which gamelist.xml tag is used (logo/thumbnail/image). Click \"How to scrape?\" to see exactly what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Choose ROMs folder » (systems auto-detected)\n2. Select the systems to process\n3. « Start »",
+                "1": "Auto Mode extracts images from your gamelists, converts PNG to 128x32 (raw565) and GIF to raw565pack/meta, builds the cache, downloads the default images and generates systems_cache.dat. Also installs the Recalbox scripts and sends the language to the DMD, right at the start of the pipeline.\n\nImportant: at the first step, pick the \"Recalbox version\" (11.x-10.x / 9.x / legacy) — it determines which gamelist.xml tag is used (logo/thumbnail/image). Click \"How to scrape?\" to see exactly what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Start »: pick the Recalbox version\n2. « Next »: choose the ROMs folder (systems auto-detected) and the systems to process\n3. « Continue »: processing runs",
                 "2": "Mode 2: downloads “systems/_defaults” from GitHub only (no extraction or conversion).\n\nSteps:\n1. Click « Start » directly.\n2. Choose the system/genre images language (EN/FR/ES, with a comparison preview) — genres not yet translated into the chosen language stay in English.\n3. The fallback image gallery always opens — pick one, or close without choosing to revert to the project's default visual.\nNo ROMs folder or system selection needed (button disabled).\n\n[[esp]]Direct send to the Raspberry Pi (Wi-Fi, without taking its SD card out): choose the “Raspberry Pi” target in the coloured badge at the top right of the window.[[/esp]][[pi]]Direct send to the Raspberry Pi (Wi-Fi, without taking its SD card out):\n1. The Pi must be powered on, on the same network, running daemon 3.84 or later.\n2. Run mode 2 as usual: at the end, the _defaults folder (default images, genres, systems; without the themes) is sent to the Pi. Progress and result appear in the log; “Copy to the SD card” is not needed.[[/pi]]",
                 "3": "Mode 3: pulls images only from your ROM folder via gamelist.xml.\n\nImportant: pick the \"Recalbox version\" below first (11.x-10.x / 9.x / legacy) — it determines which gamelist.xml tag is used. Click \"How to scrape?\" to see what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Choose ROMs folder »\n2. « Detect systems (gamelist.xml) »\n3. Select the systems to process\n4. « Start »",
                 "4": "Mode 4: converts PNG → raw565 and GIF → raw565pack + meta (raw-only conversion).\n\nSteps:\n1. « Choose images folder »\n2. « Select image folders »\n3. Select the folders to convert\n4. « Start » (you'll be asked for an output folder)",
@@ -7166,7 +7173,7 @@ class RetroBoxLEDGui:
                 "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).\n\n[[esp]]After copying to the ESP32 DMD SD card, the GIF cache (playlists/cache_master_gifs.dat) and the ALL playlist are recalculated automatically on the card: the new GIFs show up with no further steps.[[/esp]]\n\n[[esp]]Direct send to the Raspberry Pi (Wi-Fi): choose the “Raspberry Pi” target in the coloured badge at the top right of the window.[[/esp]][[pi]]Direct send to the Raspberry Pi (Wi-Fi): the Pi must be powered on, on the same network. At the end of the mode, the GIF folders are sent to the Pi (progress in the log), without taking its SD card out or using “Copy to the SD card”.[[/pi]]",
             },
             "es": {
-                "1": "Modo 1 (AUTO): extrae imágenes desde tus gamelists, convierte PNG a 128x32 (raw565) y GIF a raw565pack/meta, crea la caché, descarga las imágenes por defecto y genera systems_cache.dat. También instala los scripts de Recalbox y transmite el idioma al DMD, al principio del proceso.\n\nImportante: elige primero la « Versión de Recalbox » abajo (11.x-10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada (logo/thumbnail/image). Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Elegir carpeta ROMs » (detección de sistemas automática)\n2. Seleccione los sistemas a procesar\n3. « Iniciar »",
+                "1": "Modo 1 (AUTO): extrae imágenes desde tus gamelists, convierte PNG a 128x32 (raw565) y GIF a raw565pack/meta, crea la caché, descarga las imágenes por defecto y genera systems_cache.dat. También instala los scripts de Recalbox y transmite el idioma al DMD, al principio del proceso.\n\nImportante: en el primer paso, elige la « Versión de Recalbox » (11.x-10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada (logo/thumbnail/image). Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Iniciar »: elija la versión de Recalbox\n2. « Siguiente »: elija la carpeta ROMs (detección de sistemas automática) y los sistemas a procesar\n3. « Continuar »: el proceso se ejecuta",
                 "2": "Modo 2: descarga “systems/_defaults” desde GitHub solo (sin extracción ni conversión).\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de las imágenes de sistemas/géneros (EN/FR/ES, con vista previa comparativa) — los géneros aún no traducidos al idioma elegido se muestran en inglés.\n3. La galería de imagen de respaldo se abre siempre — elija una, o ciérrela sin elegir para volver al visual predeterminado del proyecto.\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).\n\n[[esp]]Envío directo a la Raspberry Pi (Wi-Fi, sin sacar su tarjeta SD): elige el destino «Raspberry Pi» en la pastilla de color de arriba a la derecha de la ventana.[[/esp]][[pi]]Envío directo a la Raspberry Pi (Wi-Fi, sin sacar su tarjeta SD):\n1. La Pi debe estar encendida, en la misma red, con el demonio 3.84 o posterior.\n2. Lanza el modo 2 como siempre: al final, la carpeta _defaults (imágenes por defecto, géneros, sistemas; sin los temas) se envía a la Pi. El progreso y el resultado aparecen en el registro; «Copiar a la tarjeta SD» no hace falta.[[/pi]]",
                 "3": "Modo 3: extrae solo imágenes desde tu carpeta ROMs vía gamelist.xml.\n\nImportante: elige primero la « Versión de Recalbox » abajo (11.x-10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada. Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. « Detectar sistemas (gamelist.xml) »\n3. Seleccione los sistemas a procesar\n4. « Iniciar »",
                 "4": "Modo 4: convierte PNG → raw565 y GIF → raw565pack + meta (conversión “raw-only”).\n\nPasos:\n1. « Elegir carpeta de imágenes »\n2. « Selección de carpetas de imágenes »\n3. Seleccione las carpetas a convertir\n4. « Iniciar » (se le pedirá una carpeta de salida)",
@@ -7443,8 +7450,8 @@ class RetroBoxLEDGui:
         self._mode6_explore_output_btn = self._mode6_ui_frame.explore_btn
 
         self._on_mode_changed()
-        if self._install_page.get() == "norb":
-            self.root.after(120, lambda: self._show_install_page(persist=False))
+        self._rb_step = 0                  # page « Avec une Recalbox » : 0 = repliee, 1 = version Recalbox, 2 = + dossier ROMs et systemes
+        self.root.after(120, lambda: self._show_install_page(persist=False))      # applique la page memorisee ET replie les cadres
 
     def _mode1_radio_text(self) -> str:
         """Titre du Mode 1 : celui de la page « Avec une Recalbox », ou celui de la page « Sans Recalbox »."""
@@ -7462,7 +7469,18 @@ class RetroBoxLEDGui:
             except Exception:   # noqa: BLE001
                 pass
         self.mode_var.set("1")
+        self._rb_step = 0
         self._apply_install_view()
+
+    def _mode1_sys_col_hidden(self) -> bool:
+        """Colonne des systemes masquee : page « Sans Recalbox », ou page « Avec une Recalbox » avant l'etape du dossier ROMs."""
+        return bool(getattr(self, "_install_norb_view", False)) or getattr(self, "_rb_step", 0) < 2
+
+    def _refresh_start_btn_text(self) -> None:
+        """Libelle du bouton principal : Demarrer / Suivant / Continuer selon l'etape de la page « Avec une Recalbox »."""
+        ui = self._get_ui_t()
+        step = 0 if (getattr(self, "_install_norb_view", False) or self.mode_var.get() != "1") else getattr(self, "_rb_step", 0)
+        self.btn_start.config(text=ui["start_btn"] if step == 0 else (ui["install_next_btn"] if step == 1 else ui["install_continue_btn"]))
 
     def _apply_install_view(self) -> None:
         """Page « Sans Recalbox » : masque le profil Recalbox, le dossier ROMs et la colonne des systemes ; la colonne de gauche garde sa largeur (le decoupage du fond du theme en depend)."""
@@ -7480,17 +7498,20 @@ class RetroBoxLEDGui:
                 self._mode_radios["1"].config(text=_rb_txt)
                 self._mode1_left_strut = tk.Frame(_left, width=_w, height=0, bg="#F3F3F3")
                 self._mode1_left_strut.pack(side="bottom")
-            if norb:
-                self._mode1_profile_frame.pack_forget()
-                self._mode1_path_box.pack_forget()
-            else:
-                self._mode1_profile_frame.pack(fill="x", pady=(12, 0), before=self._mode1_spacer)
-                self._mode1_path_box.pack(fill="x", pady=(12, 0), before=self.btn_start)
+            step = getattr(self, "_rb_step", 0)
+            for _w, _want, _kw in ((self._mode1_profile_frame, (not norb) and step >= 1, dict(fill="x", pady=(12, 0), before=self._mode1_spacer)),
+                                   (self._mode1_path_box, (not norb) and step >= 2, dict(fill="x", pady=(12, 0), before=self.btn_start))):
+                _packed = bool(_w.winfo_manager())
+                if _want and not _packed:
+                    _w.pack(**_kw)
+                elif not _want and _packed:
+                    _w.pack_forget()
         except Exception:   # noqa: BLE001
             pass
         self._mode_radios["1"].config(text=self._mode1_radio_text())
         self._on_mode_changed()
         self._update_mode_desc()
+        self._refresh_start_btn_text()
         self._reslice_theme_background()
 
     def _build_mode_area_advanced(self, parent: tk.Frame) -> None:
@@ -9123,7 +9144,7 @@ class RetroBoxLEDGui:
             )
 
         if getattr(self, "btn_start", None):
-            self.btn_start.config(text=ui["start_btn"])
+            self._refresh_start_btn_text()
 
         if getattr(self, "btn_start_adv", None):
             self.btn_start_adv.config(
@@ -9733,7 +9754,7 @@ class RetroBoxLEDGui:
         self._prev_mode_for_path = mode
 
         # Colonne systèmes visible seulement pour modes qui en ont besoin.
-        show_sys_col = mode in ("1", "3", "4", "5", "8", "18") and not (mode == "1" and getattr(self, "_install_norb_view", False))
+        show_sys_col = mode in ("1", "3", "4", "5", "8", "18") and not (mode == "1" and self._mode1_sys_col_hidden())
         if show_sys_col:
             try:
                 self.middle.grid()
@@ -9923,8 +9944,8 @@ class RetroBoxLEDGui:
                 themes.make_frame_opaque(box, bg_listbox)
 
     def _maybe_autodetect_systems(self) -> None:
-        if self.mode_var.get() == "1" and getattr(self, "_install_norb_view", False):
-            return            # page « Sans Recalbox » : pas de dossier ROMs
+        if self.mode_var.get() == "1" and self._mode1_sys_col_hidden():
+            return            # page « Sans Recalbox », ou etape du dossier ROMs pas encore atteinte
         path_str = self.roms_path_var.get().strip()
         if not path_str:
             return
@@ -12443,6 +12464,13 @@ class RetroBoxLEDGui:
         no_rb = mode == "1" and bool(getattr(self, "_install_norb_view", False))      # v165 : page « Sans Recalbox » de l'onglet Installation
         self._mode1_no_rb = no_rb
 
+        # v168 -- page « Avec une Recalbox » allegee : « Demarrer » ouvre d'abord le cadre de la version Recalbox, « Suivant » celui du dossier ROMs + des systemes,
+        # « Continuer » deroule la suite habituelle (inchangee).
+        if mode == "1" and not no_rb and getattr(self, "_rb_step", 0) < 2:
+            self._rb_step = getattr(self, "_rb_step", 0) + 1
+            self._apply_install_view()
+            return
+
         # P4 : detrompeur de cible AVANT les modes qui ecrivent / envoient vers un appareil (le Mode 1 a son propre selecteur : traite a part)
         if mode in self._P4_MODES and not getattr(self, "_p4_ok", False):
             self._p4_preflight()
@@ -12977,6 +13005,9 @@ class RetroBoxLEDGui:
         self.progress_var.set("Démarrage...")
         self.progress.configure(maximum=100, value=0)
         self.text.delete("1.0", "end")
+        if self.mode_var.get() == "1" and getattr(self, "_rb_step", 0):
+            self._rb_step = 0           # la page « Avec une Recalbox » se replie (prochain « Demarrer » : etape 1)
+            self._apply_install_view()
         self._pi_card, self._pi_final_msg = None, None
         self._pi_sends = []          # envois Wi-Fi vers un Raspberry Pi faits pendant ce traitement (voir _pi_send_note / _on_pipeline_finished)
         if self.mode_var.get() == "1" and self._target_is_pi():
