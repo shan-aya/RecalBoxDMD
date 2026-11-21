@@ -4,7 +4,7 @@
 # ============================================
 # Version actuelle : v166
 #
-# v166 - 2026-11-21 - safe-modify - BUILD ALPHA : la barre de titre commence par « *** ALPHA *** » (aucun element ajoute dans la fenetre : la mise en page ne bouge pas). Voir DECISIONS.md (2026-11-21).
+# v166 - 2026-11-21 - safe-modify - BUILD ALPHA : barre de titre Windows ROUGE (DwmSetWindowAttribute, Windows 11) et commence par « *** ALPHA *** » (aucun element ajoute dans la fenetre : la mise en page ne bouge pas). Voir DECISIONS.md (2026-11-21).
 TOOLKIT_RELEASE_VERSION = "166101"      # build du 2026-11-21 : canal ALPHA (GUI v165 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages
 # v163 - 2026-11-18 - safe-modify - BASCULE DE CIBLE ESP32 / RASPBERRY PI : pastille coloree sur la ligne des onglets (ambre = ESP32, vert = Pi ; « Dossier de travail » = simple affichage de l'onglet Main), aide des modes filtree par cible, presélection automatique (carte RECALBOXDMD / RBPIDMD inseree prioritaire, sinon Pi joignable) avec confirmation / alerte au changement manuel, modes 14 / 16 / 17 grises, detrompeur au Demarrer (modes 2 / 3 / 11 / 13 / 18 / 20), popup de choix ESP32 / Pi du Mode 1 ; ONGLET PLAYLIST sur la cible (ecriture directe sur la carte, ou PAR WI-FI sur un Pi sans carte : pi_playlist.py + demon 3.92), bouton « Envoyer au Pi » retire, dossier _boot masque, cache grise pour le Pi, playlists saisonnieres par Wi-Fi ; ONGLET PERSONNALISATION : selection multiple (carte texte / Annuler de groupe), menu Outils (Remettre en etat adaptatif, sauvegarde / restauration en zip), ouverture sur « Tous les systemes », source calee sur la cible (carte du Pi prioritaire) ; aide du Mode 11 (cache + playlist ALL) et HELP*.md mis a jour ; FIN DES ENVOIS WI-FI AU PI (Modes 2 / 11 / 13 / 18 / 20) : confirmation de reussite, plus de panneau de copie sur une carte absente, noms refuses par le demon ignores. Voir DECISIONS.md (2026-11-18).
 # v162 - 2026-11-16 - safe-modify - FUSION DE dev/toolkit-game-gifs DANS master (apres dev/toolkit-pi-wifi v160 et dev/toolkit-theme-notice v161, deja fusionnes) : GIFS DU JEU = page « Gestion des GIFs des jeux » de l'onglet Personnalisation (menu a 2 entrees, Mode 21 SUPPRIME), sources Carte SD / Pi Wi-Fi, dossier /gifs_jeux, importer / ajout auto / exclusions / « Tous » les systemes, apercu LED, theme et langue suivis, decoupage de l'image du theme rejoue au premier affichage. NUMEROTATION : les v160 et v161 plus bas, datees du 15/11 (Mode 21 puis exclusions), sont celles de la branche dev/toolkit-game-gifs ; elles precedent les v160 / v161 du 16/11 (Wi-Fi Pi, theme par defaut) malgre le meme numero.
@@ -4020,6 +4020,8 @@ class RetroBoxLEDGui:
         self._mode1_playlist_proposal_answered: bool = False
 
         self._build_top_tabs()
+        for _ms in (300, 1000, 2500):      # build ALPHA : barre de titre rouge ; la fenetre n'est pas toujours affichee au premier essai (mesure : sans effet a 200 ms), donc 3 essais
+            self.root.after(_ms, self._color_alpha_title_bar)
         self._build_mode_area(self.tab_main)  # Mode 1 seulement
         self._build_mode_area_advanced(self.tab_advanced)  # Modes 2-7
         self._build_progress_frame(self.root)
@@ -4139,6 +4141,21 @@ class RetroBoxLEDGui:
     # ──────────────────────────────────────────────────────────────────────────
     # TOP TABS (compact logs + parameters)
     # ──────────────────────────────────────────────────────────────────────────
+    def _color_alpha_title_bar(self) -> None:
+        """Build ALPHA : barre de titre Windows en rouge, texte blanc (DwmSetWindowAttribute, Windows 11 build 22000+ ; sans effet, sans erreur, ailleurs).
+        Aucun element n'est ajoute dans la fenetre : la mise en page ne bouge pas."""
+        if getattr(self.tkmod, "ACTIVE_CHANNEL", "stable") != "alpha":
+            return
+        try:
+            import ctypes
+            self.root.update_idletasks()
+            hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
+            for attr, rgb in ((35, (198, 40, 40)), (36, (255, 255, 255))):      # DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR (COLORREF = 0x00BBGGRR)
+                val = ctypes.c_int(rgb[0] | (rgb[1] << 8) | (rgb[2] << 16))
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(val), ctypes.sizeof(val))
+        except Exception:   # noqa: BLE001
+            pass
+
     def _build_top_tabs(self) -> None:
         ui = self._get_ui_t()
         # P1 bascule de cible : bandeau global (couleurs fixes, hors theme) au-dessus des onglets ; les radios y sont creees par _build_mode_area
