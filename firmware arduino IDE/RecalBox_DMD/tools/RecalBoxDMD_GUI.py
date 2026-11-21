@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v162
 #
+# v164 - 2026-11-18 - safe-modify - CANAUX STABLE / ALPHA : le canal du build est verrouille (BUILD_CHANNEL de l'outil, reecrit par le workflow sync-installer-version) ; le titre de la fenetre porte « ALPHA » dans un build alpha ; alerte d'ecart de canal firmware / toolkit (le DMD annonce fw_channel dans /load) avec telechargement de la boite a outils du canal du DMD ; Mode 14 (mise a jour Wi-Fi) desactive seulement si les canaux different. TOOLKIT_RELEASE_VERSION 16399 -> 164100.
 # v163 - 2026-11-18 - safe-modify - BASCULE DE CIBLE ESP32 / RASPBERRY PI : pastille coloree sur la ligne des onglets (ambre = ESP32, vert = Pi ; « Dossier de travail » = simple affichage de l'onglet Main), aide des modes filtree par cible, presélection automatique (carte RECALBOXDMD / RBPIDMD inseree prioritaire, sinon Pi joignable) avec confirmation / alerte au changement manuel, modes 14 / 16 / 17 grises, detrompeur au Demarrer (modes 2 / 3 / 11 / 13 / 18 / 20), popup de choix ESP32 / Pi du Mode 1 ; ONGLET PLAYLIST sur la cible (ecriture directe sur la carte, ou PAR WI-FI sur un Pi sans carte : pi_playlist.py + demon 3.92), bouton « Envoyer au Pi » retire, dossier _boot masque, cache grise pour le Pi, playlists saisonnieres par Wi-Fi ; ONGLET PERSONNALISATION : selection multiple (carte texte / Annuler de groupe), menu Outils (Remettre en etat adaptatif, sauvegarde / restauration en zip), ouverture sur « Tous les systemes », source calee sur la cible (carte du Pi prioritaire) ; aide du Mode 11 (cache + playlist ALL) et HELP*.md mis a jour ; FIN DES ENVOIS WI-FI AU PI (Modes 2 / 11 / 13 / 18 / 20) : confirmation de reussite, plus de panneau de copie sur une carte absente, noms refuses par le demon ignores. Voir DECISIONS.md (2026-11-18).
 # v162 - 2026-11-16 - safe-modify - FUSION DE dev/toolkit-game-gifs DANS master (apres dev/toolkit-pi-wifi v160 et dev/toolkit-theme-notice v161, deja fusionnes) : GIFS DU JEU = page « Gestion des GIFs des jeux » de l'onglet Personnalisation (menu a 2 entrees, Mode 21 SUPPRIME), sources Carte SD / Pi Wi-Fi, dossier /gifs_jeux, importer / ajout auto / exclusions / « Tous » les systemes, apercu LED, theme et langue suivis, decoupage de l'image du theme rejoue au premier affichage. NUMEROTATION : les v160 et v161 plus bas, datees du 15/11 (Mode 21 puis exclusions), sont celles de la branche dev/toolkit-game-gifs ; elles precedent les v160 / v161 du 16/11 (Wi-Fi Pi, theme par defaut) malgre le meme numero.
 #
@@ -1474,7 +1475,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "16399"      # build local du 2026-11-17 (GUI v162 + outil v96 ; 16297 = systemes du Pi sans dossier ROMs + progression) : NON publie, a renumeroter a la publication
+TOOLKIT_RELEASE_VERSION = "164100"      # build du 2026-11-18 : PRE-RELEASE ALPHA (GUI v164 + outil v100)
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -2105,6 +2106,7 @@ UI_TRANSLATIONS = {
         "mode14_checking": "Recherche du DMD sur le réseau et de la dernière version publiée…",
         "mode14_not_found": "DMD introuvable sur le réseau. Vérifiez qu'il est allumé et connecté au même réseau que ce PC, puis relancez ce mode.",
         "mode14_offline": "DMD {ip} trouvé (firmware {cur}), mais la dernière version publiée est introuvable (PC hors ligne ?).",
+        "mode14_alpha_no_ota": "DMD {ip} : firmware {cur}. Le canal de ce DMD (stable / alpha) diffère de celui de cette boîte à outils : la mise à jour par Wi-Fi est désactivée. Utilisez la boîte à outils du canal du DMD, ou changez de canal depuis la page Réglages du DMD.",
         "mode14_too_old": "DMD {ip} : firmware {cur}. Cette version ne peut pas se mettre à jour par Wi-Fi (sa mémoire n'a pas d'emplacement de mise à jour). Il faut une réinstallation par USB, une seule fois, avec le Web Installer ; ensuite les mises à jour se feront par Wi-Fi.",
         "mode14_uptodate": "DMD {ip} : firmware {cur}. Aucune version plus récente n'est publiée (dernière : {new}) : rien à faire.",
         "mode14_available": "DMD {ip} : firmware {cur}. La version {new} est publiée.\n\nLa mise à jour dure environ 2 minutes ; l'écran du DMD s'éteint un moment et il redémarre plusieurs fois. Ne coupez pas son alimentation.",
@@ -2787,6 +2789,7 @@ UI_TRANSLATIONS = {
         "mode14_checking": "Looking for the DMD on the network and for the latest published version…",
         "mode14_not_found": "DMD not found on the network. Check that it is on and connected to the same network as this PC, then run this mode again.",
         "mode14_offline": "DMD {ip} found (firmware {cur}), but the latest published version cannot be reached (PC offline?).",
+        "mode14_alpha_no_ota": "DMD {ip}: firmware {cur}. This DMD's channel (stable / alpha) differs from this toolkit's: Wi-Fi update is disabled. Use the toolkit of the DMD's channel, or change channel from the DMD Settings page.",
         "mode14_too_old": "DMD {ip}: firmware {cur}. This version cannot update over Wi-Fi (its flash has no update slot). A one-time USB reinstall with the Web Installer is needed; after that, updates will go over Wi-Fi.",
         "mode14_uptodate": "DMD {ip}: firmware {cur}. No newer version is published (latest: {new}): nothing to do.",
         "mode14_available": "DMD {ip}: firmware {cur}. Version {new} is published.\n\nThe update takes about 2 minutes; the DMD screen goes dark for a while and it restarts several times. Do not unplug its power.",
@@ -3480,6 +3483,7 @@ UI_TRANSLATIONS = {
         "mode14_checking": "Buscando el DMD en la red y la última versión publicada…",
         "mode14_not_found": "DMD no encontrado en la red. Compruebe que está encendido y conectado a la misma red que este PC, y vuelva a lanzar este modo.",
         "mode14_offline": "DMD {ip} encontrado (firmware {cur}), pero no se alcanza la última versión publicada (¿PC sin conexión?).",
+        "mode14_alpha_no_ota": "DMD {ip}: firmware {cur}. El canal de este DMD (estable / alfa) difiere del de esta caja de herramientas: la actualización por Wi-Fi está desactivada. Use la caja de herramientas del canal del DMD, o cambie de canal desde la página Ajustes del DMD.",
         "mode14_too_old": "DMD {ip}: firmware {cur}. Esta versión no puede actualizarse por Wi-Fi (su memoria no tiene espacio de actualización). Hace falta una reinstalación por USB, una sola vez, con el Web Installer; después las actualizaciones serán por Wi-Fi.",
         "mode14_uptodate": "DMD {ip}: firmware {cur}. No hay ninguna versión más reciente publicada (última: {new}): nada que hacer.",
         "mode14_available": "DMD {ip}: firmware {cur}. La versión {new} está publicada.\n\nLa actualización dura unos 2 minutos; la pantalla del DMD se apaga un rato y se reinicia varias veces. No corte su alimentación.",
@@ -3768,7 +3772,7 @@ class RetroBoxLEDGui:
 
         self.root = tk.Tk()
 
-        self.root.title(f"RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION})")
+        self.root.title(f"RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION}" + (" ALPHA" if toolkit_module.ACTIVE_CHANNEL == "alpha" else "") + ")")   # canal du build verrouille : un build alpha est identifiable dans la barre de titre et les captures
         self.root.configure(bg="#F3F3F3")
 
         self.style = ttk.Style(self.root)
@@ -7939,7 +7943,7 @@ class RetroBoxLEDGui:
                                padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), state="disabled")
         btn_usb = tk.Button(body, text=ui["mode14_btn_usb"], bg=bg_normal, fg=fg, bd=2, relief="solid",
                             padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
-                            command=lambda: webbrowser.open(tkmod.UPDATE_INSTALLER_URL))
+                            command=lambda: webbrowser.open(tkmod.channel_cfg()["installer"]))
         btn_close = tk.Button(body, text=ui["btn_close"], bg=bg_normal, fg=fg, bd=2, relief="solid",
                               padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), command=win.destroy)
         btn_update.pack(fill="x", pady=(0, 6))
@@ -7989,7 +7993,9 @@ class RetroBoxLEDGui:
             cur = f"v{dmd['version']}" if dmd.get("version") else "< v2.37"
             latest = res.get("firmware_latest")
             state["latest"] = latest
-            if not tkmod.dmd_supports_ota(dmd.get("version")):
+            if tkmod.ACTIVE_CHANNEL != (dmd.get("channel") or "stable"):   # canal du DMD != canal de cette boite a outils : la version publiee annoncee n'est pas celle que le DMD installerait
+                _post(_apply_check, ui["mode14_alpha_no_ota"].format(ip=dmd["ip"], cur=cur), False, True)
+            elif not tkmod.dmd_supports_ota(dmd.get("version")):
                 _post(_apply_check, ui["mode14_too_old"].format(ip=dmd["ip"], cur=cur), False, True)
             elif not latest:
                 _post(_apply_check, ui["mode14_offline"].format(ip=dmd["ip"], cur=cur), False, False)
@@ -12175,7 +12181,7 @@ class RetroBoxLEDGui:
         try:
             import RecalBoxDMD_pi_gui as _pig
             k = "target_" + self._display_key()
-            self.root.title(f"RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION})  -  [{_pig.target_text(self, k)}]")
+            self.root.title(f"RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION}{' ALPHA' if self.tkmod.ACTIVE_CHANNEL == 'alpha' else ''})  -  [{_pig.target_text(self, k)}]")   # canal du build : la mention ALPHA doit survivre a la mise a jour du titre (cible ESP32 / Pi)
         except Exception:
             pass
 
@@ -14565,7 +14571,14 @@ class RetroBoxLEDGui:
             want_c = bool(c_latest) and int(c_latest) > int(prefs.get("quotes_comm_rev_seen") or 0)
         except (TypeError, ValueError):
             want_c = False
-        if not (want_tk or want_fw or want_sc or want_q or want_c):
+        # CANAUX : le DMD annonce le canal de son firmware (fw_channel). Un ecart avec le canal de CETTE boite a outils (stable <-> alpha) est signale, avec le telechargement de la boite
+        # a outils du canal du DMD ; l'avis de mise a jour du firmware (compare au manifeste du canal de la boite a outils) est alors supprime : il proposerait l'autre canal.
+        dch = (dmd.get("channel") if dmd else None) or ""
+        mine = self.tkmod.ACTIVE_CHANNEL
+        want_ch = bool(dch) and dch != mine
+        if want_ch:
+            want_fw = False
+        if not (want_tk or want_fw or want_sc or want_q or want_c or want_ch):
             return
         lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
         S = {
@@ -14638,7 +14651,17 @@ class RetroBoxLEDGui:
               "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 15 los instala (tarjeta SD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 15)")}[lang]
         if want_c:
             lines.append(SC[0])
+        CHX = {"fr": ("Ce DMD ({ip}) fonctionne avec un firmware {dch} mais cette boîte à outils est {mine} : utilisez la boîte à outils du même canal ({dch}). Pour changer de canal, utilisez la page Réglages du DMD.",
+                      "Télécharger la boîte à outils {dch}"),
+               "en": ("This DMD ({ip}) runs a {dch} firmware but this toolkit is {mine}: use the toolkit of the same channel ({dch}). To change channel, use the DMD Settings page.",
+                      "Download the {dch} toolkit"),
+               "es": ("Este DMD ({ip}) funciona con un firmware {dch} pero esta caja de herramientas es {mine}: use la del mismo canal ({dch}). Para cambiar de canal, use la página Ajustes del DMD.",
+                      "Descargar la caja de herramientas {dch}")}[lang]
+        if want_ch:
+            lines.append(CHX[0].format(ip=dmd.get("ip") or "?", dch=dch.upper(), mine=mine.upper()))
         actions = []            # (libelle, action) : v106 - quand plusieurs actions sont possibles, l'utilisateur choisit
+        if want_ch:     # boite a outils du canal DU DMD (stable : derniere release ; alpha : liste des releases, pre-releases comprises)
+            actions.append((CHX[1].format(dch=dch.upper()), lambda: webbrowser.open(self.tkmod.channel_cfg(dch)["releases_page"])))
         if want_tk:
             actions.append((S[15], lambda: webbrowser.open(res.get("toolkit_url"))))
         if want_fw and ota_ok:
