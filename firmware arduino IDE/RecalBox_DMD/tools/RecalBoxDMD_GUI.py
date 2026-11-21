@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v166
+# Version actuelle : v167
 #
+# v167 - 2026-11-21 - safe-modify - NETTOYAGE : l'affichage « Dossier de travail » de la pastille de cible (_set_view_work, _display_key, _view_var, _target_is_work, 3e radio « work ») est RETIRE -- devenu inutile depuis que la pastille est masquee sur l'onglet Installation ; seules les vraies cibles ESP32 / Raspberry Pi restent. Voir DECISIONS.md (2026-11-21).
 # v166 - 2026-11-21 - safe-modify - BUILD ALPHA : barre de titre Windows ROUGE (DwmSetWindowAttribute, Windows 11), titre commencant par « *** ALPHA *** » ; PASTILLE DE CIBLE masquee sur l'onglet Installation (la cible n'y sert pas ; elle recouvrait Aide / Diagnostic ; test_tabs_banner_gui.py). Aucun element ajoute dans la fenetre. Voir DECISIONS.md (2026-11-21).
 # v165 - 2026-11-21 - safe-modify - ONGLET « MAIN » RENOMME « INSTALLATION », DEUX PAGES comme Personnalisation : « Sans Recalbox » (carte pour un DMD sans Recalbox : langue, premier demarrage, animations de demarrage, themes de citations, GIFs, playlists ; AUCUN dossier ROMs / systeme / script / theme / adresse Recalbox ; les restes d'un Mode 1 avec Recalbox sont retires du dossier de travail) et « Avec une Recalbox » (le Mode 1 d'origine, inchange). Meme bouton Demarrer, meme popup d'appareil, meme panneau de copie. Page memorisee (prefs install_page). Blocs communs du pipeline extraits (_mode1_boot_anims_gifs_playlist). Voir DECISIONS.md (2026-11-21).
 # v164 - 2026-11-18 - safe-modify - CANAUX STABLE / ALPHA : le canal du build est verrouille (BUILD_CHANNEL de l'outil, reecrit par le workflow sync-installer-version) ; le titre de la fenetre porte « ALPHA » dans un build alpha ; alerte d'ecart de canal firmware / toolkit (le DMD annonce fw_channel dans /load) avec telechargement de la boite a outils du canal du DMD ; Mode 14 (mise a jour Wi-Fi) desactive seulement si les canaux different. TOOLKIT_RELEASE_VERSION 16399 -> 164100.
@@ -1477,7 +1478,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "166101"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
+TOOLKIT_RELEASE_VERSION = "167101"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -7227,10 +7228,9 @@ class RetroBoxLEDGui:
 
         # v123 -- cible du Mode 1 : DMD ESP32 (carte SD) ou Raspberry Pi (partition MEDIA de la carte preparee par le Mode 16)
         import RecalBoxDMD_pi_gui as _pig
-        self.target_var = tk.StringVar(value="pi" if prefs.get("mode1_target") == "pi" else "esp")   # « Dossier de travail » n'est plus une vraie cible : simple affichage de l'onglet Main
+        self.target_var = tk.StringVar(value="pi" if prefs.get("mode1_target") == "pi" else "esp")
         self.root.after(0, self._refresh_target_badge)
         self._target_prev = self.target_var.get()
-        self._view_var, self._view_work = tk.StringVar(value=""), False     # affichage « Dossier de travail » sur l'onglet Main (cosmetique : la vraie cible n'est pas touchee)
         self.root.after(200, self._sync_target_with_tab)
         self.root.after(1500, self._autodetect_target)   # presélection de la cible (carte SD inseree prioritaire, sinon Pi joignable)
         self.tkmod.set_sd_target(self.target_var.get())   # cible globale : filtre les lecteurs de tous les modes qui ecrivent sur une carte
@@ -7240,12 +7240,11 @@ class RetroBoxLEDGui:
         self._target_label = tk.Label(self._target_frame, text=_pig.target_text(self, "target_label"), bg=self._TARGET_COLORS["esp"][0], fg="black", font=("TkDefaultFont", 10, "bold"))
         self._target_label.pack(side="left")
         self._target_rbs = {}
-        for _v, _k in (("esp", "target_esp"), ("pi", "target_pi"), ("work", "target_work")):
+        for _v, _k in (("esp", "target_esp"), ("pi", "target_pi")):
             _rb = tk.Radiobutton(self._target_frame, text=_pig.target_text(self, _k), variable=self.target_var, value=_v, bg=self._TARGET_COLORS["esp"][0], fg="black",
                                  activebackground=self._TARGET_COLORS["esp"][0], selectcolor="white", font=("TkDefaultFont", 10, "bold"), highlightthickness=0, takefocus=0,
                                  command=lambda v=_v: self._on_radio_click(v))
-            if _v != "work":
-                _rb.pack(side="left", padx=(8, 0))      # « work » : visible seulement sur Main (_set_view_work)
+            _rb.pack(side="left", padx=(8, 0))
             self._target_rbs[_v] = (_rb, _k)
         self._recolor_target_banner()
 
@@ -9367,7 +9366,7 @@ class RetroBoxLEDGui:
 
     def _filter_target_markers(self, text: str) -> str:
         """P2 bascule de cible : garde [[esp]]..[[/esp]] en cible ESP32 et [[pi]]..[[/pi]] en cible Pi, retire l'autre bloc et les balises."""
-        for drop in (("esp", "pi") if self._target_is_work() else (("esp",) if self._target_is_pi() else ("pi",))):
+        for drop in (("esp",) if self._target_is_pi() else ("pi",)):
             text = re.sub(r"\[\[%s\]\].*?\[\[/%s\]\]" % (drop, drop), "", text, flags=re.S)
         return re.sub(r"\[\[/?(?:esp|pi)\]\]", "", text)
 
@@ -12018,10 +12017,6 @@ class RetroBoxLEDGui:
         Controle en arriere-plan (liste des lecteurs, sonde du Pi) puis relance « Demarrer » ; les dialogues restent sur le thread principal."""
         if getattr(self, "_p4_busy", False):
             return
-        if self._target_is_work():          # dossier de travail : aucun appareil attendu, rien a verifier
-            self._p4_ok = True
-            self._on_start_clicked()
-            return
         self._p4_busy = True
         was_pi = self._target_is_pi()
 
@@ -12278,11 +12273,11 @@ class RetroBoxLEDGui:
         threading.Thread(target=_run, daemon=True).start()
 
     # Couleurs FIXES du bandeau de cible (fond ambre = ESP32, vert framboise = Pi), volontairement hors theme.
-    _TARGET_COLORS = {"esp": ("#F2B134",), "pi": ("#7BC47F",), "work": ("#C9C9C9",)}
+    _TARGET_COLORS = {"esp": ("#F2B134",), "pi": ("#7BC47F",)}
 
     def _recolor_target_banner(self):
         try:
-            bg = self._TARGET_COLORS[self._display_key()][0]
+            bg = self._TARGET_COLORS[self._target_key()][0]
             self._target_banner.config(bg=bg)
             self._target_frame.config(bg=bg)
             self._target_label.config(bg=bg)
@@ -12296,7 +12291,7 @@ class RetroBoxLEDGui:
         """Badge permanent de la cible (barre de titre) : on voit toujours si les modes qui ecrivent sur une carte visent l'ESP32 ou le Raspberry Pi."""
         try:
             import RecalBoxDMD_pi_gui as _pig
-            k = "target_" + self._display_key()
+            k = "target_" + self._target_key()
             self.root.title(f"{'*** ALPHA ***  ' if self.tkmod.ACTIVE_CHANNEL == 'alpha' else ''}RecalBoxDMD Toolkit - GUI  (build {TOOLKIT_RELEASE_VERSION}{' ALPHA' if self.tkmod.ACTIVE_CHANNEL == 'alpha' else ''})  -  [{_pig.target_text(self, k)}]")   # canal du build : la mention ALPHA doit survivre a la mise a jour du titre (cible ESP32 / Pi)
         except Exception:
             pass
@@ -12304,36 +12299,11 @@ class RetroBoxLEDGui:
     def _target_is_pi(self) -> bool:
         return getattr(self, "target_var", None) is not None and self.target_var.get() == "pi"
 
-    def _target_is_work(self) -> bool:
-        """3e etat « Dossier de travail (sans carte) » : on prepare le contenu sans appareil cible (aucune carte demandee, aucun envoi) ; copie a faire plus tard a la main."""
-        return getattr(self, "target_var", None) is not None and self.target_var.get() == "work"
-
-    def _display_key(self) -> str:
-        """Cle affichee par la pastille : « work » sur l'onglet Main (affichage seulement), sinon la vraie cible."""
-        return "work" if getattr(self, "_view_work", False) else self._target_key()
-
-    def _set_view_work(self, on: bool) -> None:
-        """Onglet Main : la pastille AFFICHE « Dossier de travail » (le Mode 1 demande l'appareil au « Demarrer » : pas de confusion avec la cible) ; target_var, set_sd_target et toute la logique restent inchanges."""
-        if on == getattr(self, "_view_work", False) or not getattr(self, "_target_rbs", None):
-            return
-        self._view_work = on
-        if on:
-            self._view_var.set("work")
-        for _v, (_rb, _k) in self._target_rbs.items():
-            _rb.config(variable=self._view_var if on else self.target_var)
-        _w = self._target_rbs["work"][0]
-        if on:
-            _w.pack(side="left", padx=(8, 0))
-        else:
-            _w.pack_forget()
-        self._refresh_target_badge()
-
     def _sync_target_with_tab(self) -> None:
         try:
             on_main = self.nb_top.select() == str(self.tab_main)
         except Exception:
             return
-        self._set_view_work(bool(on_main and self.target_var.get() in ("esp", "pi")))
         # v166 : onglet Installation = la cible n'y sert pas (l'appareil se choisit dans la fenetre qui suit « Demarrer ») -> pastille masquee (elle recouvrait aussi les onglets Aide / Diagnostic)
         try:
             if on_main:
@@ -12344,16 +12314,13 @@ class RetroBoxLEDGui:
             pass
 
     def _on_radio_click(self, v: str) -> None:
-        """Clic de l'utilisateur sur la pastille : il reprend la main (la vue « Dossier de travail » de Main s'efface) puis le choix suit le chemin habituel."""
-        if v == "work":
-            return              # simple affichage de Main : le choix ESP32 / Pi se fait au « Demarrer » du Mode 1 (popup)
+        """Clic de l'utilisateur sur la pastille : le choix suit le chemin habituel."""
         self.target_var.set(v)
-        self._set_view_work(False)
         self._on_target_change()
 
     def _target_key(self) -> str:
         v = self.target_var.get() if getattr(self, "target_var", None) is not None else "esp"
-        return v if v in ("pi", "work") else "esp"
+        return "pi" if v == "pi" else "esp"
 
     def _prompt_sd_card_dialog(self, min_gb: float = 8.0) -> Optional[str]:
         """Popup themee : liste les lecteurs amovibles (via
