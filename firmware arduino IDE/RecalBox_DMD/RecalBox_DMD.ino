@@ -1,3 +1,4 @@
+// v431 - 2026-11-21 - safe-modify - CONFIG.INI PROTEGE CONTRE L'EFFACEMENT (constate sur DMD2 pendant des essais d'OTA en boucle : writeConfigFlags a relu 2857 octets puis ECRIT 0 octet -> Wi-Fi perdu, AP « No SSID » ; deja vu le 16/11 ; le STABLE n'avait pas le garde-fou v427) : garde-fou « contenu reduit » (v427) porte au stable, reserve memoire avant remplacement (abandon sans ecriture si memoire insuffisante), COPIE DE SECOURS /config.bak (une fois par demarrage, seulement avec un wifi_ssid) et RESTAURATION AU DEMARRAGE si config.ini est absent ou tronque (< 100 octets). FW_VERSION_NUM 430 -> 431.
 // v430 - 2026-11-21 - safe-modify - PAGE REGLAGES HARMONISEE (demande utilisateur) : sections « Canal du firmware », « Affichage » (ordre des couleurs au-dessus de la luminosite, planificateur) et « Demarrage et modes » (demarrage silencieux, mode Pinball, alertes RetroAchievements) construites par web_shared/cfg.js (memes cadres et meme charte que les autres sections ; boutons Canal / Appliquer / Configurer de meme taille et alignes) ; cache du manifeste de mise a jour lie au canal (plus de bandeau perime apres un changement de canal). Memes pages sur le demon Pi 3.95. Aucun changement de code du firmware hors numero. FW_VERSION_NUM 429 -> 430.
 // v429 - 2026-11-21 - safe-modify - ORDRE DES COULEURS DE LA DALLE REGLABLE (demande utilisateur : « certains utilisateurs ont des couleurs inversees : les canaux sont fixes dans le firmware ») : six ordres RGB / RBG / GRB / GBR / BRG / BGR, meme sens que « led-rgb-sequence » de hzeller (demon Pi) : S[i] = canal logique envoye a l'entree i de la dalle. Applique par PERMUTATION DES BROCHES R/G/B a la creation de la dalle (HUB75_I2S_CFG::i2s_pins) : aucun cout a l'execution. La dalle etant creee AVANT le montage de la SD, le reglage vit en NVS (namespace « dmdcfg », cle rgb_order) ; copie dans config.ini (rgb_order=) rapprochee de la NVS au demarrage (flash effacee par une reinstallation USB : adopte + UN redemarrage, jamais de boucle). POST /rgb-order?v=<ordre> (valide, NVS + config.ini, redemarre) ; GET /load : rgb_order ; panneau « Ordre des couleurs de la dalle » dans la page Reglages (cfg.js, FR/EN/ES, sans toucher au budget de poids des pages). Defaut RGB = broches d'origine (comportement inchange). Journal [RGB]. FW_VERSION_NUM 428 -> 429.
 // v428 - 2026-11-18 - safe-modify - CANAL DU BUILD stable / alpha, VERROUILLE A LA COMPILATION (decision utilisateur : « le build alpha est verrouille en alpha et le build stable en stable, pas de choix » ; fw_channel.h, -DFW_ALPHA=1). Un build alpha lit manifeste / binaire OTA / animations / ressources sur la branche `alpha` du depot public (ota_update.h : OTA_MANIFEST_URL, OTA_APP_URL, OTA_ANIM_BASE, OTA_ASSET_BASE derivent de FW_BRANCH) ; le build stable garde EXACTEMENT les adresses de la v427 (main). GET /load expose fw_channel ; la web config interroge le manifeste du canal et propose l'installateur USB du canal (install / install-alpha). Marquage ALPHA = affichage seul (ruban rouge « ALPHA » sur toutes les pages web, cfg.js ; titre du toolkit ; TITRE SUR LA DALLE « ALPHA v4.28 » en rouge / « STABLE v4.28 » en blanc au demarrage et sur l'ecran d'infos du bouton, a la place de « RawEdition v4.28 » (decision utilisateur) ; Pi : « Pi ALPHA v3.93 » / « Pi STABLE v3.93 » ; MARQUEUR RBDMD_CHAN=<canal>; dans le binaire, verifie par le workflow : un binaire dont le canal differe de la branche est refuse) : le NUMERO de version reste M.mm (lu par le workflow, le manifeste, le toolkit : RBDMD_FWVER, tags pi-vM.mm). Demon Pi 3.93 : meme principe (fichier PI_CHANNEL de la charge utile, verrouille par le workflow sync-installer-version ; dmd_update.py accepte les pre-releases pi-v seulement en alpha ; /load : fw_channel / fw_mu / fw_iu / fw_ru). CHANGEMENT DE CANAL depuis la page Reglages (demande utilisateur : « on peut regler un changement de canal qui induit un dl de firmware vers le canal choisi ») : POST /ota/start?chan=alpha|stable -> config.ini ota_chan= (consomme au demarrage comme force_ota_boot) -> mise a jour FORCEE depuis l'autre jeu d'adresses FIXE (ota_update.h : otaRepoBase(), otaManifestUrl(), otaAppUrl()) ; panneau dans cfg.js (confirmation avec la version cible) ; valide sur DMD2 : stable -> alpha (journal [OTA] canal cible=alpha (CHANGEMENT DE CANAL), 4.28 -> 4.20 ok) et alpha -> stable (ok:4.20). Aucune nouvelle allocation, aucun nouveau point chaud. FW_VERSION_NUM 427 -> 428.
@@ -8202,11 +8203,43 @@ bool cfgCommitTmp()
   Serial.println(String("[CFGWRITE] remplacement config.ini ") + (ok ? "OK" : "ECHEC"));
   return ok;
 }
+// v431 -- COPIE DE SECOURS DE config.ini (constate 21/11/2026 sur le STABLE 4.21 : writeConfigFlags a relu 2857 octets puis ECRIT 0 octet -> Wi-Fi perdu, DMD en AP « No SSID » ; deja vu le 16/11).
+// /config.bak = dernier contenu valide (>= 200 octets et un wifi_ssid), ecrit UNE fois par demarrage apres une ecriture reussie ; cfgRecoverAtBoot() le restaure si config.ini est absent ou tronque (< 100 octets).
+static bool g_cfgBakDone = false;
+static void cfgBackupOnce(const String &content)
+{
+  if (g_cfgBakDone || content.length() < 200 || content.indexOf("wifi_ssid=") < 0) return;
+  File b = SD.open("/config.bak", FILE_WRITE);
+  if (!b) return;
+  const size_t w = b.print(content); b.close();
+  if (w == content.length()) { g_cfgBakDone = true; Serial.println("[CFGWRITE] copie de secours config.bak OK (" + String(w) + " octets)"); }
+  else { SD.remove("/config.bak"); Serial.println("[CFGWRITE] copie de secours incomplete, supprimee"); }
+}
+static void cfgRestoreFromBackup()
+{
+  File c = SD.open("/config.ini", FILE_READ); const size_t cs = c ? (size_t)c.size() : 0; if (c) c.close();
+  if (cs >= 100) return;
+  File b = SD.open("/config.bak", FILE_READ);
+  if (!b) return;
+  const size_t bs = b.size();
+  if (bs < 200) { b.close(); return; }
+  uint8_t *buf = (uint8_t *)malloc(512);
+  if (!buf) { b.close(); return; }
+  File o = SD.open("/config.tmp", FILE_WRITE);
+  size_t total = 0; bool ok = (bool)o;
+  while (ok && b.available()) { const int n = b.read(buf, 512); if (n <= 0) break; if (o.write(buf, n) != (size_t)n) { ok = false; break; } total += n; }
+  if (o) o.close();
+  b.close(); free(buf);
+  if (ok && total == bs && cfgCommitTmp()) Serial.println("[CFGWRITE] config.ini tronque (" + String(cs) + " o) : RESTAURE depuis config.bak (" + String(bs) + " o)");
+  else { SD.remove("/config.tmp"); Serial.println("[CFGWRITE] restauration depuis config.bak impossible"); }
+}
 void cfgRecoverAtBoot()
 {
-  if (!SD.exists("/config.tmp")) return;
-  if (!SD.exists("/config.ini")) { const bool ok = SD.rename("/config.tmp", "/config.ini"); Serial.println(String("[CFGWRITE] config.ini absent : config.tmp restaure ") + (ok ? "OK" : "ECHEC")); }
-  else { SD.remove("/config.tmp"); Serial.println("[CFGWRITE] config.tmp incomplet supprime"); }
+  if (SD.exists("/config.tmp")) {
+    if (!SD.exists("/config.ini")) { const bool ok = SD.rename("/config.tmp", "/config.ini"); Serial.println(String("[CFGWRITE] config.ini absent : config.tmp restaure ") + (ok ? "OK" : "ECHEC")); }
+    else { SD.remove("/config.tmp"); Serial.println("[CFGWRITE] config.tmp incomplet supprime"); }
+  }
+  cfgRestoreFromBackup();   // v431
 }
 
 // Ecrit une cle=valeur dans config.ini: remplace la ligne existante si presente,
@@ -8284,6 +8317,7 @@ void writeConfigFlags(const String keys[], const String values[], int count)
   }
   if (!readOk) Serial.println("[CFGWRITE] config.ini absent : il sera cree");
   const size_t oldLen = all.length();   // v427 : garde-fou (voir plus bas)
+  if (oldLen > 200 && !all.reserve(oldLen + 512)) { Serial.println("[CFGWRITE] ABANDON (memoire insuffisante, plus grand bloc " + String(ESP.getMaxAllocHeap()) + " o, config.ini conserve)"); return; }   // v431
   for (int i = 0; i < count; i++) {
     String needle = keys[i] + "=";
     int pos = all.indexOf(needle);
@@ -8314,7 +8348,7 @@ void writeConfigFlags(const String keys[], const String values[], int count)
     size_t written = cfg.print(all); cfg.close();
     Serial.println("[CFGWRITE] write-done bytes=" + String(written) + "/" + String(all.length()) + " (" + String(millis() - t1) + "ms)");
     if (written != all.length()) { SD.remove("/config.tmp"); Serial.println("[CFGWRITE] ABANDON (ecriture incomplete, config.ini conserve)"); }
-    else cfgCommitTmp();
+    else if (cfgCommitTmp()) cfgBackupOnce(all);   // v431
   }
   Serial.println("[CFGWRITE] total " + String(millis() - t0) + "ms");
 }
@@ -12203,7 +12237,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 430
+#define FW_VERSION_NUM 431
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
