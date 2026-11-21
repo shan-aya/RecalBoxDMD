@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v172
+# Version actuelle : v173
 #
+# v173 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » : a l'etape de la version Recalbox le cadre du DOSSIER ROMs se masque (le cadre des systemes reste) et la SELECTION des systemes faite a l'etape 1 est CONSERVEE (la liste etait re-remplie, donc videe, au changement d'etape ; elle garde maintenant ses lignes cochees tant que le dossier est le meme). Voir DECISIONS.md (2026-11-21).
 # v172 - 2026-11-21 - safe-modify - BUG (essai utilisateur) : la page « Avec une Recalbox » laissait « Suivant » / « Continuer » sans dossier ROMs valide (le chemin par defaut = dossier de travail existe, donc passait ; les questions (appareil, langue) venaient AVANT l'avertissement « aucun systeme »). Nouveau _validate_roms_step() : dossier existant + systemes avec gamelist.xml + au moins un systeme coche, sinon message et on reste sur l'etape. Voir DECISIONS.md (2026-11-21).
 # v171 - 2026-11-21 - safe-modify - CONTROLE « VERSION RECALBOX / MEDIAS » : lance DES le « Continuer » (apres le choix de la version), AVANT les autres questions (appareil, langue de description...), avec une fenetre d'information et une barre de progression pendant la mesure (thread : l'interface reste vivante). Voir DECISIONS.md (2026-11-21).
 # v170 - 2026-11-21 - safe-modify - MODE 1 : ALERTE « VERSION RECALBOX / MEDIAS SCRAPES » -- avant le traitement, mesure (echantillon) combien de jeux ont leur logo selon chaque version ; si la version choisie en couvre moins de 20 % : soit une autre version convient nettement mieux (proposition de la prendre), soit aucune (scraper d'abord) ; sinon rien. Jamais bloquant sur une erreur de mesure ; sautee pour un dossier reseau a identifiants. Voir DECISIONS.md (2026-11-21).
@@ -1483,7 +1484,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "172102"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
+TOOLKIT_RELEASE_VERSION = "173102"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -7454,7 +7455,7 @@ class RetroBoxLEDGui:
         self._mode6_explore_output_btn = self._mode6_ui_frame.explore_btn
 
         self._on_mode_changed()
-        self._rb_step = 0                  # page « Avec une Recalbox » : 0 = repliee, 1 = dossier ROMs + systemes, 2 = + version Recalbox
+        self._rb_step = 0                  # page « Avec une Recalbox » : 0 = repliee, 1 = dossier ROMs + systemes, 2 = version Recalbox + systemes (le cadre du dossier ROMs se masque)
         self.root.after(120, lambda: self._show_install_page(persist=False))      # applique la page memorisee ET replie les cadres
 
     def _mode1_radio_text(self) -> str:
@@ -7504,7 +7505,7 @@ class RetroBoxLEDGui:
                 self._mode1_left_strut.pack(side="bottom")
             step = getattr(self, "_rb_step", 0)
             for _w, _want, _kw in ((self._mode1_profile_frame, (not norb) and step >= 2, dict(fill="x", pady=(12, 0), before=self._mode1_spacer)),
-                                   (self._mode1_path_box, (not norb) and step >= 1, dict(fill="x", pady=(12, 0), before=self.btn_start))):
+                                   (self._mode1_path_box, (not norb) and step == 1, dict(fill="x", pady=(12, 0), before=self.btn_start))):
                 _packed = bool(_w.winfo_manager())
                 if _want and not _packed:
                     _w.pack(**_kw)
@@ -9979,12 +9980,19 @@ class RetroBoxLEDGui:
             raise
 
         # Bug 6 : peupler les DEUX listboxes (Main ET Avancé)
+        # v173 : meme dossier qu'au remplissage precedent -> la selection (par nom) est conservee (le passage a l'etape « version Recalbox » re-remplissait la liste et l'effacait)
+        _same_dir = getattr(self, "_sys_list_path", None) == str(roms_root)
+        self._sys_list_path = str(roms_root)
         for listbox_attr in ("sys_list", "sys_list_adv"):
             lb = getattr(self, listbox_attr, None)
             if lb is None:
                 continue
             if not lb.winfo_exists():
                 continue
+            try:
+                _kept = {lb.get(i) for i in lb.curselection()} if _same_dir else set()
+            except Exception:   # noqa: BLE001
+                _kept = set()
             lb.delete(0, "end")
 
             # 0="Tout sélectionner", 1="Ne rien sélectionner", 2="" separator
@@ -9994,6 +10002,11 @@ class RetroBoxLEDGui:
 
             for sys_path in systems:
                 lb.insert("end", sys_path.name)
+
+            if _kept:
+                for _i in range(lb.size()):
+                    if lb.get(_i) in _kept:
+                        lb.selection_set(_i)
 
             # Garantir l'affichage depuis le haut
             try:

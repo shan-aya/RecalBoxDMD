@@ -110,14 +110,45 @@ with mock.patch.object(g.messagebox, "showwarning", lambda *a, **k: warns.append
 with roms_ok():
     app._on_start_clicked()
 pump(0.3)
-check(app._rb_step == 2 and app._mode1_profile_frame.winfo_ismapped() and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "etape 2 : le cadre de la version Recalbox s'ouvre (dossier ROMs deja la)")
+check(app._rb_step == 2 and app._mode1_profile_frame.winfo_ismapped() and not app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "etape 2 : le cadre de la version Recalbox s'ouvre, le cadre du dossier ROMs se masque, les systemes restent")
 check(app.btn_start.cget("text") == "Continuer", f"etape 2 : bouton « Continuer » ({app.btn_start.cget('text')})")
 order = [str(w) for w in left.pack_slaves()]
-ip, isp, ipath, istart = (order.index(str(w)) for w in (app._mode1_profile_frame, app._mode1_spacer, app._mode1_path_box, app.btn_start))
-check(ip < isp < ipath < istart, f"rb : ordre profil < espaceur < dossier ROMs < Demarrer ({ip},{isp},{ipath},{istart})")
+ip, isp, istart = (order.index(str(w)) for w in (app._mode1_profile_frame, app._mode1_spacer, app.btn_start))
+check(ip < isp < istart and str(app._mode1_path_box) not in order, f"rb : ordre profil < espaceur < Demarrer, cadre du dossier ROMs retire ({ip},{isp},{istart})")
+# retour a l'etape 1 (changement de page) : le cadre du dossier ROMs reapparait AVANT le bouton Demarrer
+app._install_page.set("norb"); app._show_install_page(); app._install_page.set("rb"); app._show_install_page(); pump(0.2)
+app._on_start_clicked(); pump(0.2)
+order1 = [str(w) for w in left.pack_slaves()]
+check(order1.index(str(app._mode1_spacer)) < order1.index(str(app._mode1_path_box)) < order1.index(str(app.btn_start)), "etape 1 : le cadre du dossier ROMs est entre l'espaceur et Demarrer")
+with roms_ok():
+    app._on_start_clicked()
+pump(0.2)
 check(app._mode_radios["1"].cget("text") == tkm.tr("mode1_title") and "SANS Recalbox" not in app.mode_desc_label.get("1.0", "end"), "rb : titre et descriptif d'origine")
 check(abs(left.winfo_width() - w_norb) <= 2, f"largeur de la colonne de gauche identique dans les deux pages ({w_norb} / {left.winfo_width()}) ; origine {w_rb}")
 check(left.winfo_width() - w_rb <= 12, "la page rb ne s'elargit presque pas par rapport a l'origine")
+
+# 4 bis) selection des systemes conservee entre l'etape 1 et l'etape de la version Recalbox (vrai dossier, aucun mock)
+real = Path(tempfile.mkdtemp())
+for nm in ("atari2600", "gba", "nes", "snes"):
+    (real / nm).mkdir()
+    (real / nm / "gamelist.xml").write_text("<gameList/>", encoding="utf-8")
+app._install_page.set("norb"); app._show_install_page(); app._install_page.set("rb"); app._show_install_page(); pump(0.2)
+app.roms_path_var.set(str(real))
+app._on_start_clicked(); pump(0.3)            # etape 1 : dossier ROMs + systemes ; remplit la liste
+app._maybe_autodetect_systems()
+names = [app.sys_list.get(i) for i in range(app.sys_list.size())]
+check(names[3:] == ["atari2600", "gba", "nes", "snes"], f"liste des systemes remplie depuis le vrai dossier ({names})")
+app.sys_list.selection_clear(0, "end")
+app.sys_list.selection_set(4)                 # gba
+app.sys_list.selection_set(6)                 # snes
+app._on_start_clicked(); pump(0.4)            # « Suivant » (validation reelle) -> etape 2
+chosen = [app.sys_list.get(i) for i in app.sys_list.curselection()]
+check(app._rb_step == 2 and chosen == ["gba", "snes"], f"etape 2 : la selection (gba, snes) est conservee ({chosen}, etape {app._rb_step})")
+check(app.middle.winfo_ismapped() and not app._mode1_path_box.winfo_ismapped() and app._mode1_profile_frame.winfo_ismapped(), "etape 2 : systemes visibles, dossier ROMs masque, version Recalbox visible")
+app.roms_path_var.set(str(Path(tempfile.mkdtemp())))
+app._maybe_autodetect_systems()
+check(not app.sys_list.curselection(), "un AUTRE dossier ROMs : la selection est remise a zero")
+app.roms_path_var.set(str(app.sd_dir / "systems"))
 
 # 5) « Demarrer » en page norb : aucune question Recalbox, aucun dossier ROMs
 app._install_page.set("norb")
