@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v171
+# Version actuelle : v172
 #
+# v172 - 2026-11-21 - safe-modify - BUG (essai utilisateur) : la page « Avec une Recalbox » laissait « Suivant » / « Continuer » sans dossier ROMs valide (le chemin par defaut = dossier de travail existe, donc passait ; les questions (appareil, langue) venaient AVANT l'avertissement « aucun systeme »). Nouveau _validate_roms_step() : dossier existant + systemes avec gamelist.xml + au moins un systeme coche, sinon message et on reste sur l'etape. Voir DECISIONS.md (2026-11-21).
 # v171 - 2026-11-21 - safe-modify - CONTROLE « VERSION RECALBOX / MEDIAS » : lance DES le « Continuer » (apres le choix de la version), AVANT les autres questions (appareil, langue de description...), avec une fenetre d'information et une barre de progression pendant la mesure (thread : l'interface reste vivante). Voir DECISIONS.md (2026-11-21).
 # v170 - 2026-11-21 - safe-modify - MODE 1 : ALERTE « VERSION RECALBOX / MEDIAS SCRAPES » -- avant le traitement, mesure (echantillon) combien de jeux ont leur logo selon chaque version ; si la version choisie en couvre moins de 20 % : soit une autre version convient nettement mieux (proposition de la prendre), soit aucune (scraper d'abord) ; sinon rien. Jamais bloquant sur une erreur de mesure ; sautee pour un dossier reseau a identifiants. Voir DECISIONS.md (2026-11-21).
 # v169 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » : ordre des etapes INVERSE -- « Demarrer » ouvre le dossier ROMs + les systemes, « Suivant » la version Recalbox (« Nettoyer les dossiers avant scrape » a besoin du dossier ROMs), « Continuer » deroule la suite. Voir DECISIONS.md (2026-11-21).
@@ -1482,7 +1483,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "171102"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
+TOOLKIT_RELEASE_VERSION = "172102"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -12011,6 +12012,34 @@ class RetroBoxLEDGui:
                "none": "Casi ningún logo encontrado ({c_cur} de {n} juegos examinados) con la versión «{cur}», y ninguna otra versión encaja mejor.\n\nHaga primero el scrape de los logos en Recalbox (botón « Cómo hacer el scrape? »). Si no, los juegos sin logo recibirán una tarjeta de texto con su nombre.\n\n¿Continuar de todos modos?"},
     }
 
+    def _validate_roms_step(self):
+        """Etape « dossier ROMs » de la page « Avec une Recalbox » : (dossier, systemes coches) si tout est valide, sinon None apres un message (l'utilisateur reste sur l'etape).
+        Valide = dossier saisi et existant, au moins un sous-dossier avec gamelist.xml, au moins un systeme coche. Dossier reseau illisible sans identifiants : (dossier, None),
+        le deroule habituel gere les identifiants."""
+        ui = self._get_ui_t()
+        roms_root = self._get_roms_root_or_warn()
+        if roms_root is None:
+            return None
+        try:
+            systems_all = self._find_systems(roms_root)
+        except Exception:   # noqa: BLE001
+            if str(roms_root).startswith("\\\\"):
+                return roms_root, None
+            messagebox.showwarning(ui["msg_warning_title"], ui["roms_root_notfound_msg"])
+            return None
+        if not systems_all:
+            messagebox.showwarning(ui["msg_warning_title"], ui["no_systems_detected_msg"])
+            return None
+        sel = self._current_systems_selection(roms_root)
+        if not sel:
+            messagebox.showwarning(ui["msg_warning_title"], ui["sys_sel_warn_empty"])
+            try:
+                self.sys_list.focus_set()
+            except Exception:   # noqa: BLE001
+                pass
+            return None
+        return roms_root, sel
+
     def _current_systems_selection(self, roms_root):
         """Systemes coches dans la liste (memes regles que « Demarrer » : lignes reelles >= 3 ; sinon « Tout » = tous ; sinon aucun). None si la liste est illisible : le controle est alors saute
         (le deroule habituel avertira)."""
@@ -12575,10 +12604,16 @@ class RetroBoxLEDGui:
 
         # v168 / v169 -- page « Avec une Recalbox » allegee : « Demarrer » ouvre d'abord le cadre du dossier ROMs + des systemes, « Suivant » celui de la version Recalbox
         # (« Nettoyer les dossiers avant scrape » a besoin du dossier ROMs), « Continuer » deroule la suite habituelle (inchangee).
-        if mode == "1" and not no_rb and getattr(self, "_rb_step", 0) < 2:
-            self._rb_step = getattr(self, "_rb_step", 0) + 1
-            self._apply_install_view()
-            return
+        if mode == "1" and not no_rb:
+            _step = getattr(self, "_rb_step", 0)
+            if _step < 2:
+                if _step == 1 and self._validate_roms_step() is None:      # « Suivant » : on ne quitte pas l'etape du dossier ROMs sans un dossier valide et des systemes coches
+                    return
+                self._rb_step = _step + 1
+                self._apply_install_view()
+                return
+            if self._validate_roms_step() is None:      # « Continuer » : revalide (le dossier ou la selection ont pu changer) AVANT toute autre question
+                return
 
         # P4 : detrompeur de cible AVANT les modes qui ecrivent / envoient vers un appareil (le Mode 1 a son propre selecteur : traite a part)
         if mode in self._P4_MODES and not getattr(self, "_p4_ok", False):

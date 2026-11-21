@@ -41,6 +41,15 @@ def pump(sec=0.4):
 
 
 pump(0.5)          # laisse passer le repli des cadres a l'ouverture (after 120 ms)
+
+
+def roms_ok():
+    """Dossier ROMs valide factice : un systeme « snes » coche (selection « Tout »)."""
+    app.sys_list.delete(0, "end")
+    for item in ("Tout", "Rien", "", "snes"):
+        app.sys_list.insert("end", item)
+    app.sys_list.selection_set(0)
+    return mock.patch.multiple(app, _get_roms_root_or_warn=lambda: work, _find_systems=lambda root: [work / "snes"])
 nb = app.nb_top
 
 # 1) nom de l'onglet, boutons de page
@@ -89,7 +98,17 @@ app._on_start_clicked()
 pump(0.3)
 check(app._rb_step == 1 and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped() and not app._mode1_profile_frame.winfo_ismapped(), "etape 1 : dossier ROMs et systemes s'ouvrent (la version Recalbox pas encore)")
 check(app.btn_start.cget("text") == "Suivant", f"etape 1 : bouton « Suivant » ({app.btn_start.cget('text')})")
-app._on_start_clicked()
+warns = []
+with mock.patch.object(g.messagebox, "showwarning", lambda *a, **k: warns.append(a[1] if len(a) > 1 else "")):
+    with mock.patch.object(app, "_find_systems", lambda root: []):        # dossier sans aucun systeme (le chemin par defaut = dossier de travail)
+        app._on_start_clicked()
+    check(app._rb_step == 1 and len(warns) == 1, f"« Suivant » sans systeme detecte : on reste a l'etape 1 avec un avertissement ({len(warns)})")
+    app.sys_list.delete(0, "end")
+    with mock.patch.object(app, "_get_roms_root_or_warn", lambda: work), mock.patch.object(app, "_find_systems", lambda root: [work / "snes"]):
+        app._on_start_clicked()            # systemes detectes mais aucun coche
+    check(app._rb_step == 1 and len(warns) == 2, f"« Suivant » sans systeme coche : on reste a l'etape 1 ({len(warns)})")
+with roms_ok():
+    app._on_start_clicked()
 pump(0.3)
 check(app._rb_step == 2 and app._mode1_profile_frame.winfo_ismapped() and app._mode1_path_box.winfo_ismapped() and app.middle.winfo_ismapped(), "etape 2 : le cadre de la version Recalbox s'ouvre (dossier ROMs deja la)")
 check(app.btn_start.cget("text") == "Continuer", f"etape 2 : bouton « Continuer » ({app.btn_start.cget('text')})")
@@ -138,11 +157,19 @@ app._install_page.set("rb")
 app._show_install_page()
 pump(0.3)
 calls.clear()
-app._on_start_clicked(); app._on_start_clicked(); pump(0.2)       # etapes 1 et 2 (aucun appel de dialogue)
+app._on_start_clicked()
+with roms_ok():
+    app._on_start_clicked()
+pump(0.2)       # etapes 1 et 2 (aucun appel de dialogue)
 check(calls == [] and app._rb_step == 2, f"rb : etapes 1 et 2 sans aucune question ({calls})")
 with mock.patch.object(app, "_get_roms_root_or_warn", rec("roms")):
     app._on_start_clicked()
-check(calls == ["roms"] and app._mode1_no_rb is False, f"rb : « Continuer » deroule le chemin habituel : dossier ROMs verifie ({calls})")
+check(calls == ["roms"] and app._mode1_no_rb is False, f"rb : « Continuer » sans dossier ROMs valide : rien d'autre n'est demande ({calls})")
+calls.clear()
+with mock.patch.object(app, "_prompt_mode1_target", rec("target", "esp")), mock.patch.object(app, "_find_systems", lambda root: []), \
+        mock.patch.object(app, "_get_roms_root_or_warn", lambda: work), mock.patch.object(g.messagebox, "showwarning", rec("warn")):
+    app._on_start_clicked()
+check(calls == ["warn"], f"rb : « Continuer » sur un dossier sans systeme : avertissement, ni appareil ni autre question ({calls})")
 launched2 = {}
 with mock.patch.object(app, "_start_worker", lambda *a, **k: None):
     app._launch_pipeline_worker(g.GuiConfig("1", Path(work), [], "", "", False))

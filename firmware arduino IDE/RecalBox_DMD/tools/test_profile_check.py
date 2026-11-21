@@ -107,11 +107,13 @@ app.lang_var.set("fr")
 r = make_roms("logo")
 app._install_page.set("rb")
 app._show_install_page()
-app._on_start_clicked(); app._on_start_clicked()
+app._on_start_clicked()
 app.sys_list.delete(0, "end")
 for item in ("Tout", "Rien", "", "snes"):
     app.sys_list.insert("end", item)
 app.sys_list.selection_set(0)
+with mock.patch.object(app, "_get_roms_root_or_warn", lambda: r), mock.patch.object(app, "_find_systems", lambda root: [r / "snes"]):
+    app._on_start_clicked()
 seen = {}
 with mock.patch.object(app, "_get_roms_root_or_warn", lambda: r), mock.patch.object(app, "_find_systems", lambda root: [r / "snes"]), \
         mock.patch.object(app, "_prompt_mode1_target", lambda: seen.update(target=True) or "esp"), mock.patch.object(app, "_themed_yesno", lambda *a, **k: True), \
