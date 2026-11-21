@@ -317,7 +317,7 @@ WebReply WebConfig::load() {
     add("fw_channel", alpha ? "alpha" : "stable");
     add("fw_mu", alpha ? "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/alpha/docs/install/manifest.json" : "https://shan-aya.github.io/RecalBoxDMD/install/manifest.json");
     add("fw_iu", alpha ? "https://shan-aya.github.io/RecalBoxDMD/install-alpha/" : "https://shan-aya.github.io/RecalBoxDMD/install/");
-    add("fw_ru", alpha ? "https://github.com/shan-aya/RecalBoxDMD/releases" : "https://github.com/shan-aya/RecalBoxDMD/releases/latest");
+    add("fw_ru", alpha ? "https://github.com/shan-aya/RecalBoxDMD/releases?q=prerelease%3Atrue" : "https://github.com/shan-aya/RecalBoxDMD/releases/latest");
   }
   add("platform", "rpi");  // materiel annonce au toolkit (l'ESP32 annonce "esp32") : compare la bonne version publiee (cle pi / version du manifeste)
   {

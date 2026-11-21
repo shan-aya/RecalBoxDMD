@@ -51,6 +51,8 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
   }
   document.addEventListener('mouseover', function (e) { var t = e.target && e.target.closest ? e.target.closest('.cfgcl') : null; if (t) clShow(t); });
   document.addEventListener('mouseout', function (e) { var t = e.target && e.target.closest ? e.target.closest('.cfgcl') : null; if (t && clTip) clTip.style.display = 'none'; });
+  /* v428 : lien de telechargement du toolkit = la RELEASE EXACTE annoncee par le manifeste du canal (tag RecalBoxDMD_tool_v<build> : release stable ou pre-release alpha) ; sans numero : page des releases du canal (UR.ru) */
+  function tkUrl(n) { n = parseInt(n, 10) || 0; return n > 0 ? 'https://github.com/shan-aya/RecalBoxDMD/releases/tag/RecalBoxDMD_tool_v' + n : UR.ru; }
   function updBar(d, latest, scrLatest, tkLatest) {
     var onSet = location.pathname === '/config/settings';   /* la page Reglages a ses propres avis firmware / scripts : seul l'avis toolkit s'y ajoute */
     var lg = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); if (!TXT.fw[lg]) lg = 'fr';
@@ -67,9 +69,9 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
       };
       if (document.body) badge(); else document.addEventListener('DOMContentLoaded', badge);
     }
-    if (!onSet && sl > 0 && have >= 0 && have < sl) items.push({ k: 'sc', v: sl, c: have, t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: UR.ru, b: true });
+    if (!onSet && sl > 0 && have >= 0 && have < sl) items.push({ k: 'sc', v: sl, c: have, t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: tkUrl(tkLatest), b: true });
     var tkn = parseInt(tkLatest, 10) || 0, tks = 0; try { tks = parseInt(localStorage.getItem(TKS) || '0', 10) || 0; } catch (e) {}
-    if (tkn > 0 && tkn > tks) items.push({ k: 'tk', v: tkn, t: TXT.tk[lg].replace('{v}', tkn), h: UR.ru, b: true, tk: tkn });
+    if (tkn > 0 && tkn > tks) items.push({ k: 'tk', v: tkn, t: TXT.tk[lg].replace('{v}', tkn), h: tkUrl(tkn), b: true, tk: tkn });
     if (!items.length) return;
     var show = function () {
       if (document.getElementById('cfgFwBar') || !document.body) return;
@@ -79,7 +81,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
         a.href = it.h; if (it.b) { a.target = '_blank'; a.rel = 'noopener'; } a.textContent = it.t; a.style.cssText = 'color:inherit;text-decoration:none';
         n.href = clUrl(); n.target = '_blank'; n.rel = 'noopener'; n.className = 'cfgcl'; n.textContent = CL[clLang()][0]; n.style.cssText = 'color:inherit;text-decoration:underline';
         var nr = document.createElement('div'); nr.style.cssText = 'margin-top:3px'; nr.appendChild(n);
-        if (it.b) { var dl = document.createElement('a'); dl.href = UR.ru; dl.target = '_blank'; dl.rel = 'noopener'; dl.style.cssText = 'color:inherit;text-decoration:underline;margin-left:16px'; dl.textContent = DL[clLang()]; it.d = dl; nr.appendChild(dl); }
+        if (it.b) { var dl = document.createElement('a'); dl.href = it.h; dl.target = '_blank'; dl.rel = 'noopener'; dl.style.cssText = 'color:inherit;text-decoration:underline;margin-left:16px'; dl.textContent = DL[clLang()]; it.d = dl; nr.appendChild(dl); }
         r.style.cssText = 'text-align:center;background:#7a4a12;color:#ffcf8a;font:700 13px "Segoe UI",Tahoma,sans-serif;padding:8px 10px;margin:0 0 4px;border-radius:8px';
         it.a = a; it.n = n;   /* v384 : references gardees pour retraduire le bandeau quand la langue de la page change */
         r.appendChild(a); r.appendChild(nr); w.appendChild(r);

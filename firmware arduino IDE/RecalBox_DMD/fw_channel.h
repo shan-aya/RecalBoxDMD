@@ -39,7 +39,7 @@
 #define FW_BRANCH        "alpha"
 #define FW_MANIFEST_URL  "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/alpha/docs/install/manifest.json"
 #define FW_INSTALL_URL   "https://shan-aya.github.io/RecalBoxDMD/install-alpha/"
-#define FW_RELEASES_URL  "https://github.com/shan-aya/RecalBoxDMD/releases"
+#define FW_RELEASES_URL  "https://github.com/shan-aya/RecalBoxDMD/releases?q=prerelease%3Atrue"   /* pre-releases seulement (filtre GitHub verifie) */
 #else
 #define FW_CHANNEL       "stable"
 #define FW_BRANCH        "main"
