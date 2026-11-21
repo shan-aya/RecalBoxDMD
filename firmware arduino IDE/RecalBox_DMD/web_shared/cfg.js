@@ -166,11 +166,10 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     var cs = mk('div', 'section'); cs.id = 'rbChan'; cs.appendChild(txt(mk('h2'), 'chanH'));
     var r1 = mk('div', 'row'); r1.appendChild(txt(mk('label'), 'chanCur'));
     var cv = mk('b', null, 'color:#ffd146'); cv.textContent = ch.toUpperCase() + (d.fw_version ? ' (v' + d.fw_version + ')' : ''); r1.appendChild(cv);
-    var r2 = mk('div', 'row', 'justify-content:center'), cb = mk('button', 'hbtn', HB.replace('margin-left:14px', 'margin-left:0')); cb.type = 'button';   /* bouton CENTRE */
-    r2.appendChild(cb); refs.push([cb, 'chanSw', other.toUpperCase() + '…']); cb.textContent = T('chanSw') + other.toUpperCase() + '…';
-    var CEN = 'text-align:center;margin-left:0;flex:0 0 100%';
-    var ch1 = txt(mk('div', 'hint', CEN), 'chanHint'), cst = mk('div', 'hint', CEN + ';color:#ffd146');
-    cs.appendChild(r1); cs.appendChild(r2); cs.appendChild(ch1); cs.appendChild(cst);
+    var cb = mk('button', 'hbtn', HB); cb.type = 'button';   /* bouton sur la MEME ligne que le canal actuel */
+    r1.appendChild(cb); refs.push([cb, 'chanSw', other.toUpperCase() + '…']); cb.textContent = T('chanSw') + other.toUpperCase() + '…';
+    var ch1 = txt(mk('div', 'hint'), 'chanHint'), cst = mk('div', 'hint', 'color:#ffd146');
+    cs.appendChild(r1); cs.appendChild(ch1); cs.appendChild(cst);
     fwbox.parentNode.insertBefore(cs, fwbox.nextSibling);
     function runSwitch() {
       cb.disabled = true; cst.textContent = T('chanRun');
