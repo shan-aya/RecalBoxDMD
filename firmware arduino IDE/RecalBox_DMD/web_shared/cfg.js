@@ -173,15 +173,16 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     fwbox.parentNode.insertBefore(cs, fwbox.nextSibling);
     /* boutons « Passer au canal », « Appliquer et redemarrer » et « Configurer » : meme taille, alignes sur la meme colonne */
     function alignBtns() {
-      var cf = document.querySelector('#bright_sched_on ~ a.hbtn'); if (!cf || !cf.offsetParent) return;
-      var BW = '190px', all = [cb, btn, cf].filter(Boolean);
-      all.forEach(function (b) { b.style.width = BW; b.style.boxSizing = 'border-box'; b.style.textAlign = 'center'; b.style.padding = '9px 0'; b.style.lineHeight = '1.2'; b.style.marginLeft = '14px'; b.style.flex = '0 0 ' + BW; });
-      var x = cf.getBoundingClientRect().left;
-      [[cv, cb], [sel, btn]].forEach(function (p) {
-        var lead = p[0], b = p[1]; if (!lead || !b || !b.parentNode) return;
-        lead.style.flex = '0 0 auto'; lead.style.width = 'auto';
-        var w = x - lead.getBoundingClientRect().left - 14; if (w > 60) { lead.style.width = w + 'px'; lead.style.display = 'inline-block'; }
-      });
+      var cf = document.querySelector('#bright_sched_on ~ a.hbtn'); if (!cf || !cf.offsetParent || !sel || !sel.parentNode) return;
+      var W = 190, all = [cb, btn, cf];
+      all.forEach(function (b) { b.style.cssText += ';width:' + W + 'px;box-sizing:border-box;text-align:center;padding:9px 0;line-height:1.2;flex:0 0 ' + W + 'px;margin-left:0'; });
+      sel.style.width = '100px'; sel.style.flex = '0 0 100px'; cv.style.cssText += ';display:inline-block;width:100px;flex:0 0 100px';
+      var rr = sel.parentNode.getBoundingClientRect(), sl = sel.getBoundingClientRect().left;
+      var bl = (sl + rr.right - 8) / 2 - W / 2;                              /* bouton « Appliquer » CENTRE dans l'espace disponible (a droite du libelle) */
+      var sw = bl - sl - 14; if (sw > 60) { sel.style.width = sw + 'px'; sel.style.flex = '0 0 ' + sw + 'px'; cv.style.width = sw + 'px'; cv.style.flex = '0 0 ' + sw + 'px'; }
+      btn.style.marginLeft = '14px'; cb.style.marginLeft = '14px';
+      var cl = cf.getBoundingClientRect().left; cf.style.marginLeft = (bl - cl) + 'px';
+      var cl2 = cf.getBoundingClientRect().left; if (Math.abs(cl2 - bl) > 1) cf.style.marginLeft = (bl - cl + (bl - cl2)) + 'px';   /* 2e passe : corrige l'ecart residuel */   /* « Configurer » aligne sur le meme x */
     }
     alignBtns(); window.addEventListener('resize', alignBtns); setTimeout(alignBtns, 400);
     function runSwitch() {
