@@ -69,6 +69,7 @@ import RecalBoxDMD_pi
 import RecalBoxDMD_pi_gui   # noqa: F401  (Modes 16 / 17 : importe ici pour que PyInstaller l'embarque)
 import RecalBoxDMD_diag_gui   # noqa: F401  (onglet Diagnostic : importe ici pour que PyInstaller l'embarque)
 import RecalBoxDMD_diag_report   # noqa: F401  (rapport texte / HTML de l'onglet Diagnostic)
+import fat32_format   # noqa: F401  (formatage FAT32 de la carte SD : importe ici pour que PyInstaller l'embarque)
 import dgc_mark   # noqa: F401  (filigrane invisible DGC : importe ici pour que PyInstaller l'embarque)
 
 import os
@@ -79,6 +80,10 @@ if os.environ.get("RECALBOXDMD_SELFTEST"):
 # Modes 16 / 17 : le processus ELEVE relance par la fenetre du Mode 16 ecrit la carte SD du Raspberry Pi, sans ouvrir de fenetre.
 if '--pi-write-job' in sys.argv:
     sys.exit(RecalBoxDMD_pi.helper_main(sys.argv[sys.argv.index('--pi-write-job') + 1]))
+
+# Popup « Carte SD » du Mode 1 : le processus ELEVE relance par le bouton « Formater en FAT32… » formate la carte, sans ouvrir de fenetre.
+if '--fat32-format-job' in sys.argv:
+    sys.exit(fat32_format.helper_main(sys.argv[sys.argv.index('--fat32-format-job') + 1]))
 
 sd = toolkit.get_sd_card_dir(_tools_dir)
 RecalBoxDMD_GUI.RetroBoxLEDGui(toolkit, sd).run()

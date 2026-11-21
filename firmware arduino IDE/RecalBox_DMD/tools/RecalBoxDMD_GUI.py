@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v173
+# Version actuelle : v176
 #
+# v176 - 2026-11-22 - safe-modify - POPUP « CARTE SD » du Mode 1 (cible ESP32, pages « Sans » et « Avec une Recalbox ») : bouton « Formater en FAT32… » (demande utilisateur : beaucoup d'utilisateurs peinent a formater leur carte en FAT32 ; Windows refuse le FAT32 au-dela de 32 Go). Nouveau module fat32_format.py : formateur FAT32 integre (toute taille, formatage rapide) execute par un processus ADMINISTRATEUR (UAC, meme principe que l'ecriture de la carte du Pi), garde-fous : disque amovible USB/SD/MMC seulement, jamais le disque systeme, modele + taille re-controles, double confirmation. Voir DECISIONS.md (2026-11-22).
 # v173 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » : a l'etape de la version Recalbox le cadre du DOSSIER ROMs se masque (le cadre des systemes reste) et la SELECTION des systemes faite a l'etape 1 est CONSERVEE (la liste etait re-remplie, donc videe, au changement d'etape ; elle garde maintenant ses lignes cochees tant que le dossier est le meme). Voir DECISIONS.md (2026-11-21).
 # v172 - 2026-11-21 - safe-modify - BUG (essai utilisateur) : la page « Avec une Recalbox » laissait « Suivant » / « Continuer » sans dossier ROMs valide (le chemin par defaut = dossier de travail existe, donc passait ; les questions (appareil, langue) venaient AVANT l'avertissement « aucun systeme »). Nouveau _validate_roms_step() : dossier existant + systemes avec gamelist.xml + au moins un systeme coche, sinon message et on reste sur l'etape. Voir DECISIONS.md (2026-11-21).
 # v171 - 2026-11-21 - safe-modify - CONTROLE « VERSION RECALBOX / MEDIAS » : lance DES le « Continuer » (apres le choix de la version), AVANT les autres questions (appareil, langue de description...), avec une fenetre d'information et une barre de progression pendant la mesure (thread : l'interface reste vivante). Voir DECISIONS.md (2026-11-21).
@@ -1484,7 +1485,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "173102"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
+TOOLKIT_RELEASE_VERSION = "176102"      # build du 2026-11-22 : canal ALPHA (GUI v176 + outil v102)
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -1968,15 +1969,33 @@ UI_TRANSLATIONS = {
         "sdcard_dialog_prompt": lambda min_gb: (
             f"Insérez une carte SD d'au moins {min_gb:.0f} Go, formatée en "
             "FAT32, puis sélectionnez-la ci-dessous.\n\n"
-            "Utilisez « Rafraîchir » si elle n'apparaît pas tout de suite."
+            "Utilisez « Rafraîchir » si elle n'apparaît pas tout de suite.\n\n"
+            "Carte neuve, en exFAT ou de plus de 32 Go ? « Formater en FAT32… » la prépare (toutes tailles)."
         ),
         "sdcard_dialog_refresh_btn": "🔄 Rafraîchir",
         "sdcard_dialog_ok_btn": "OK",
         "sdcard_dialog_cancel_btn": "Annuler",
+        "sdcard_fmt_btn": "💾 Formater en FAT32…",
+        "sdcard_fmt_title": "Formater la carte en FAT32",
+        "sdcard_fmt_confirm": lambda letter, label, size, fs, model: (
+            f"Formater le lecteur {letter} en FAT32 ?\n\n"
+            f"Carte : {model}\nNom actuel : {label}\nTaille : {size}\nSystème actuel : {fs}\n\n"
+            "⚠ TOUT le contenu de la carte sera EFFACÉ, définitivement."
+        ),
+        "sdcard_fmt_confirm2": lambda letter: (
+            f"Dernière confirmation : effacer TOUT le contenu du lecteur {letter} ?\n\n"
+            "Vérifiez que c'est bien la carte du DMD (et pas un disque de sauvegarde). Windows va demander l'autorisation administrateur."
+        ),
+        "sdcard_fmt_unsafe": "Ce lecteur ne peut pas être formaté ici (seules les cartes SD / clés USB amovibles sont acceptées, jamais un disque système).",
+        "sdcard_fmt_uac_refused": "Formatage annulé : l'autorisation administrateur n'a pas été donnée.",
+        "sdcard_fmt_running": "Formatage en cours… (ne retirez pas la carte)",
+        "sdcard_fmt_done": lambda letter: f"Carte {letter} formatée en FAT32. Elle est prête.",
+        "sdcard_fmt_err": lambda msg: f"Échec du formatage : {msg}",
+        "sdcard_fmt_timeout": "Le formatage n'a pas donné de résultat (fenêtre fermée ?). Rafraîchissez la liste et vérifiez la carte.",
         "sdcard_dialog_none_selected": "Sélectionnez d'abord un lecteur dans la liste.",
         "sdcard_dialog_err_notfound": "Ce lecteur n'est plus disponible — rafraîchissez la liste.",
         "sdcard_dialog_err_fs": lambda fs: (
-            f"Système de fichiers non pris en charge ({fs}) — la carte doit être formatée en FAT32."
+            f"Système de fichiers non pris en charge ({fs}) — la carte doit être formatée en FAT32 (bouton « Formater en FAT32… »)."
         ),
         "sdcard_dialog_err_size": lambda size_gb, min_gb: (
             f"Carte trop petite ({size_gb} Go) — {min_gb:.0f} Go minimum requis."
@@ -2662,15 +2681,33 @@ UI_TRANSLATIONS = {
         "sdcard_dialog_prompt": lambda min_gb: (
             f"Insert an SD card of at least {min_gb:.0f} GB, formatted as "
             "FAT32, then select it below.\n\n"
-            "Use \"Refresh\" if it doesn't show up right away."
+            "Use \"Refresh\" if it doesn't show up right away.\n\n"
+            "New card, exFAT or larger than 32 GB? \"Format as FAT32…\" prepares it (any size)."
         ),
         "sdcard_dialog_refresh_btn": "🔄 Refresh",
         "sdcard_dialog_ok_btn": "OK",
         "sdcard_dialog_cancel_btn": "Cancel",
+        "sdcard_fmt_btn": "💾 Format as FAT32…",
+        "sdcard_fmt_title": "Format the card as FAT32",
+        "sdcard_fmt_confirm": lambda letter, label, size, fs, model: (
+            f"Format drive {letter} as FAT32?\n\n"
+            f"Card: {model}\nCurrent name: {label}\nSize: {size}\nCurrent file system: {fs}\n\n"
+            "⚠ ALL the data on the card will be ERASED, permanently."
+        ),
+        "sdcard_fmt_confirm2": lambda letter: (
+            f"Last confirmation: erase ALL the content of drive {letter}?\n\n"
+            "Make sure it really is the DMD card (and not a backup disk). Windows will ask for administrator permission."
+        ),
+        "sdcard_fmt_unsafe": "This drive cannot be formatted here (only removable SD cards / USB sticks are accepted, never a system disk).",
+        "sdcard_fmt_uac_refused": "Format cancelled: administrator permission was not granted.",
+        "sdcard_fmt_running": "Formatting… (do not remove the card)",
+        "sdcard_fmt_done": lambda letter: f"Card {letter} formatted as FAT32. It is ready.",
+        "sdcard_fmt_err": lambda msg: f"Format failed: {msg}",
+        "sdcard_fmt_timeout": "The format gave no result (window closed?). Refresh the list and check the card.",
         "sdcard_dialog_none_selected": "Select a drive from the list first.",
         "sdcard_dialog_err_notfound": "This drive is no longer available — refresh the list.",
         "sdcard_dialog_err_fs": lambda fs: (
-            f"Unsupported file system ({fs}) — the card must be formatted as FAT32."
+            f"Unsupported file system ({fs}) — the card must be formatted as FAT32 (\"Format as FAT32…\" button)."
         ),
         "sdcard_dialog_err_size": lambda size_gb, min_gb: (
             f"Card too small ({size_gb} GB) — {min_gb:.0f} GB minimum required."
@@ -3359,15 +3396,33 @@ UI_TRANSLATIONS = {
         "sdcard_dialog_prompt": lambda min_gb: (
             f"Inserta una tarjeta SD de al menos {min_gb:.0f} GB, formateada "
             "en FAT32, y selecciónala abajo.\n\n"
-            "Usa «Actualizar» si no aparece de inmediato."
+            "Usa «Actualizar» si no aparece de inmediato.\n\n"
+            "¿Tarjeta nueva, exFAT o de más de 32 GB? «Formatear en FAT32…» la prepara (cualquier tamaño)."
         ),
         "sdcard_dialog_refresh_btn": "🔄 Actualizar",
         "sdcard_dialog_ok_btn": "OK",
         "sdcard_dialog_cancel_btn": "Cancelar",
+        "sdcard_fmt_btn": "💾 Formatear en FAT32…",
+        "sdcard_fmt_title": "Formatear la tarjeta en FAT32",
+        "sdcard_fmt_confirm": lambda letter, label, size, fs, model: (
+            f"¿Formatear la unidad {letter} en FAT32?\n\n"
+            f"Tarjeta: {model}\nNombre actual: {label}\nTamaño: {size}\nSistema actual: {fs}\n\n"
+            "⚠ TODO el contenido de la tarjeta se BORRARÁ, de forma definitiva."
+        ),
+        "sdcard_fmt_confirm2": lambda letter: (
+            f"Última confirmación: ¿borrar TODO el contenido de la unidad {letter}?\n\n"
+            "Comprueba que es la tarjeta del DMD (y no un disco de copia de seguridad). Windows pedirá permiso de administrador."
+        ),
+        "sdcard_fmt_unsafe": "Esta unidad no se puede formatear aquí (solo tarjetas SD / memorias USB extraíbles, nunca un disco del sistema).",
+        "sdcard_fmt_uac_refused": "Formateo cancelado: no se concedió el permiso de administrador.",
+        "sdcard_fmt_running": "Formateando… (no retires la tarjeta)",
+        "sdcard_fmt_done": lambda letter: f"Tarjeta {letter} formateada en FAT32. Lista para usar.",
+        "sdcard_fmt_err": lambda msg: f"Error al formatear: {msg}",
+        "sdcard_fmt_timeout": "El formateo no dio resultado (¿ventana cerrada?). Actualiza la lista y revisa la tarjeta.",
         "sdcard_dialog_none_selected": "Selecciona primero una unidad de la lista.",
         "sdcard_dialog_err_notfound": "Esta unidad ya no está disponible — actualiza la lista.",
         "sdcard_dialog_err_fs": lambda fs: (
-            f"Sistema de archivos no compatible ({fs}) — la tarjeta debe estar formateada en FAT32."
+            f"Sistema de archivos no compatible ({fs}) — la tarjeta debe estar formateada en FAT32 (botón «Formatear en FAT32…»)."
         ),
         "sdcard_dialog_err_size": lambda size_gb, min_gb: (
             f"Tarjeta demasiado pequeña ({size_gb} GB) — se requieren {min_gb:.0f} GB como mínimo."
@@ -12573,27 +12628,100 @@ class RetroBoxLEDGui:
             result["value"] = None
             dlg.destroy()
 
+        busy = {"on": False}
+
+        def _format():
+            """v176 : formatage FAT32 de la carte choisie (toute taille), par un processus administrateur (module fat32_format)."""
+            if busy["on"]:
+                return
+            sel = listbox.curselection()
+            if not sel or sel[0] >= len(drives):
+                error_lbl.configure(text=ui["sdcard_dialog_none_selected"], fg="#D32F2F")
+                return
+            letter, label, size_s, fs = drives[sel[0]]
+            try:
+                import fat32_format as f32
+            except Exception as e:   # noqa: BLE001
+                error_lbl.configure(text=ui["sdcard_fmt_err"](f"{type(e).__name__}: {e}"), fg="#D32F2F")
+                return
+            error_lbl.configure(text="", fg="#D32F2F")
+            info = f32.describe_drive(letter)
+            if not info:
+                error_lbl.configure(text=ui["sdcard_fmt_unsafe"], fg="#D32F2F")
+                return
+            ttl = ui["sdcard_fmt_title"]
+            if not messagebox.askyesno(ttl, ui["sdcard_fmt_confirm"](letter, label, size_s, fs, info["Model"]), icon="warning", parent=dlg):
+                return
+            if not messagebox.askyesno(ttl, ui["sdcard_fmt_confirm2"](letter), icon="warning", parent=dlg):
+                return
+            jp = f32.write_job({"letter": letter, "label": self.tkmod.target_media_label(), "expected_model": str(info["Model"]).strip(), "expected_size": int(info["Size"])})
+            if not f32.launch_elevated(jp):
+                error_lbl.configure(text=ui["sdcard_fmt_uac_refused"], fg="#D32F2F")
+                return
+            busy["on"] = True
+            for w in (btn_fmt, btn_refresh, btn_ok, btn_cancel):
+                w.configure(state="disabled")
+            error_lbl.configure(text=ui["sdcard_fmt_running"], fg=fg)
+            t0 = time.time()
+
+            def _poll():
+                try:
+                    if not dlg.winfo_exists():
+                        return
+                except Exception:   # noqa: BLE001
+                    return
+                lines, done, res = f32.read_progress(jp)
+                if not done and time.time() - t0 < 900:
+                    dlg.after(500, _poll)
+                    return
+                busy["on"] = False
+                for w in (btn_fmt, btn_refresh, btn_ok, btn_cancel):
+                    w.configure(state="normal")
+                if not done:
+                    error_lbl.configure(text=ui["sdcard_fmt_timeout"], fg="#D32F2F")
+                elif res == "OK":
+                    _rescan()
+                    for i, d in enumerate(drives):
+                        if d[0].upper() == letter.upper():
+                            listbox.selection_clear(0, "end")
+                            listbox.selection_set(i)
+                    error_lbl.configure(text=ui["sdcard_fmt_done"](letter), fg="#2E7D32")
+                else:
+                    error_lbl.configure(text=ui["sdcard_fmt_err"]((res or "").replace("ERR: ", "")), fg="#D32F2F")
+
+            dlg.after(500, _poll)
+
         btns_top = tk.Frame(body, bg=bg)
         btns_top.pack(fill="x", pady=(0, 8))
-        tk.Button(
+        btn_refresh = tk.Button(
             btns_top, text=ui["sdcard_dialog_refresh_btn"], command=_rescan,
             bg=bg_normal, fg=fg, bd=2, relief="solid",
             padx=10, pady=4, font=("TkDefaultFont", 9),
-        ).pack(fill="x")
+        )
+        btn_refresh.pack(fill="x")
+        btn_fmt = tk.Button(
+            btns_top, text=ui["sdcard_fmt_btn"], command=_format,
+            bg=bg_normal, fg=fg, bd=2, relief="solid",
+            padx=10, pady=4, font=("TkDefaultFont", 9),
+        )
+        btn_fmt.pack(fill="x", pady=(6, 0))
+        self._sd_dialog_fmt_btn = btn_fmt      # (tests)
 
         btns = tk.Frame(body, bg=bg)
         btns.pack(fill="x")
-        tk.Button(
+        btn_ok = tk.Button(
             btns, text=ui["sdcard_dialog_ok_btn"], command=_ok,
             bg=bg_action, fg="#000000", bd=2, relief="solid",
             padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
-        ).pack(side="left", expand=True, fill="x", padx=(0, 4))
-        tk.Button(
+        )
+        btn_ok.pack(side="left", expand=True, fill="x", padx=(0, 4))
+        btn_cancel = tk.Button(
             btns, text=ui["sdcard_dialog_cancel_btn"], command=_cancel,
             bg=bg_normal, fg=fg, bd=2, relief="solid",
             padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
-        ).pack(side="right", expand=True, fill="x", padx=(4, 0))
-        dlg.protocol("WM_DELETE_WINDOW", _cancel)
+        )
+        btn_cancel.pack(side="right", expand=True, fill="x", padx=(4, 0))
+        dlg.protocol("WM_DELETE_WINDOW", lambda: None if busy["on"] else _cancel())
 
         _rescan()
         dlg.update_idletasks()
