@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v170
+# Version actuelle : v171
 #
+# v171 - 2026-11-21 - safe-modify - CONTROLE « VERSION RECALBOX / MEDIAS » : lance DES le « Continuer » (apres le choix de la version), AVANT les autres questions (appareil, langue de description...), avec une fenetre d'information et une barre de progression pendant la mesure (thread : l'interface reste vivante). Voir DECISIONS.md (2026-11-21).
 # v170 - 2026-11-21 - safe-modify - MODE 1 : ALERTE « VERSION RECALBOX / MEDIAS SCRAPES » -- avant le traitement, mesure (echantillon) combien de jeux ont leur logo selon chaque version ; si la version choisie en couvre moins de 20 % : soit une autre version convient nettement mieux (proposition de la prendre), soit aucune (scraper d'abord) ; sinon rien. Jamais bloquant sur une erreur de mesure ; sautee pour un dossier reseau a identifiants. Voir DECISIONS.md (2026-11-21).
 # v169 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » : ordre des etapes INVERSE -- « Demarrer » ouvre le dossier ROMs + les systemes, « Suivant » la version Recalbox (« Nettoyer les dossiers avant scrape » a besoin du dossier ROMs), « Continuer » deroule la suite. Voir DECISIONS.md (2026-11-21).
 # v168 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » ALLEGEE : a l'ouverture, ni profil Recalbox, ni dossier ROMs, ni liste des systemes. « Demarrer » ouvre le cadre de la version Recalbox (scrape), « Suivant » le cadre du dossier ROMs + des systemes, « Continuer » deroule la suite habituelle (inchangee) ; la page se replie quand le traitement part. Descriptifs du Mode 1 reecrits. Voir DECISIONS.md (2026-11-21).
@@ -1481,7 +1482,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "170102"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
+TOOLKIT_RELEASE_VERSION = "171102"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -11994,24 +11995,86 @@ class RetroBoxLEDGui:
     _PROFILE_LOW, _PROFILE_MARGIN = 0.20, 0.10
     _PROFILE_MSG = {
         "fr": {"title": "Version Recalbox",
+               "wait": "Vérification des médias scrapés…\n\nExamen d'un échantillon de jeux selon chaque version Recalbox (quelques secondes).",
                "mismatch": "Les médias scrapés de ces systèmes ne correspondent pas à la version choisie.\n\nVersion « {cur} » : {c_cur} jeux sur {n} examinés ont leur logo.\nVersion « {best} » : {c_best} jeux sur {n}.\n\nPasser à la version « {best} » ?",
                "keep": "Continuer quand même avec « {cur} » ?\n\n(les jeux sans logo recevront une carte texte avec leur nom)",
                "none": "Presque aucun logo trouvé ({c_cur} jeux sur {n} examinés) avec la version « {cur} », et aucune autre version ne convient mieux.\n\nScrapez d'abord les logos dans Recalbox (bouton « Comment scraper ? »). Sinon, les jeux sans logo recevront une carte texte avec leur nom.\n\nContinuer quand même ?"},
         "en": {"title": "Recalbox version",
+               "wait": "Checking the scraped media…\n\nExamining a sample of games for each Recalbox version (a few seconds).",
                "mismatch": "The scraped media of these systems do not match the chosen version.\n\nVersion \"{cur}\": {c_cur} of {n} games examined have their logo.\nVersion \"{best}\": {c_best} of {n}.\n\nSwitch to version \"{best}\"?",
                "keep": "Continue anyway with \"{cur}\"?\n\n(games without a logo will get a text card with their name)",
                "none": "Almost no logo found ({c_cur} of {n} games examined) with version \"{cur}\", and no other version fits better.\n\nScrape the logos in Recalbox first (\"How to scrape?\" button). Otherwise games without a logo will get a text card with their name.\n\nContinue anyway?"},
         "es": {"title": "Versión de Recalbox",
+               "wait": "Comprobando los medios descargados…\n\nExaminando una muestra de juegos para cada versión de Recalbox (unos segundos).",
                "mismatch": "Los medios descargados de estos sistemas no corresponden a la versión elegida.\n\nVersión «{cur}»: {c_cur} de {n} juegos examinados tienen su logo.\nVersión «{best}»: {c_best} de {n}.\n\n¿Cambiar a la versión «{best}»?",
                "keep": "¿Continuar de todos modos con «{cur}»?\n\n(los juegos sin logo recibirán una tarjeta de texto con su nombre)",
                "none": "Casi ningún logo encontrado ({c_cur} de {n} juegos examinados) con la versión «{cur}», y ninguna otra versión encaja mejor.\n\nHaga primero el scrape de los logos en Recalbox (botón « Cómo hacer el scrape? »). Si no, los juegos sin logo recibirán una tarjeta de texto con su nombre.\n\n¿Continuar de todos modos?"},
     }
 
+    def _current_systems_selection(self, roms_root):
+        """Systemes coches dans la liste (memes regles que « Demarrer » : lignes reelles >= 3 ; sinon « Tout » = tous ; sinon aucun). None si la liste est illisible : le controle est alors saute
+        (le deroule habituel avertira)."""
+        try:
+            systems_all = self._find_systems(roms_root)
+            if not systems_all:
+                return None
+            sel = list(self.sys_list.curselection())
+            real = [i - 3 for i in sel if i >= 3]
+            if real:
+                return [systems_all[i] for i in real if 0 <= i < len(systems_all)]
+            return list(systems_all) if 0 in sel else []
+        except Exception:   # noqa: BLE001
+            return None
+
+    def _with_wait_dialog(self, title: str, text: str, func):
+        """Execute func() dans un thread pendant qu'une petite fenetre d'information (barre de progression sans fin) est affichee ; l'interface reste vivante. Relance l'exception eventuelle."""
+        c = self._theme_colors()
+        bg, fg = c.get("bg_main", "#F3F3F3"), c.get("fg_text", "#000000")
+        dlg = tk.Toplevel(self.root)
+        dlg.title(title)
+        dlg.configure(bg=bg)
+        dlg.transient(self.root)
+        dlg.resizable(False, False)
+        dlg.protocol("WM_DELETE_WINDOW", lambda: None)
+        tk.Label(dlg, text=text, bg=bg, fg=fg, justify="left", font=("TkDefaultFont", 10, "bold"), padx=24, pady=18, wraplength=_dpi_px(420)).pack()
+        pb = ttk.Progressbar(dlg, mode="indeterminate", length=_dpi_px(300))
+        pb.pack(padx=24, pady=(0, 18))
+        pb.start(12)
+        try:
+            dlg.update_idletasks()
+            x = self.root.winfo_rootx() + max(0, (self.root.winfo_width() - dlg.winfo_reqwidth()) // 2)
+            y = self.root.winfo_rooty() + max(0, (self.root.winfo_height() - dlg.winfo_reqheight()) // 3)
+            dlg.geometry(f"+{x}+{y}")
+        except Exception:   # noqa: BLE001
+            pass
+        res: dict = {}
+
+        def _work():
+            try:
+                res["v"] = func()
+            except BaseException as e:   # noqa: BLE001
+                res["e"] = e
+        th = threading.Thread(target=_work, daemon=True)
+        th.start()
+        import time as _time
+        while th.is_alive():
+            self.root.update()
+            _time.sleep(0.03)
+        try:
+            pb.stop()
+            dlg.destroy()
+        except Exception:   # noqa: BLE001
+            pass
+        if "e" in res:
+            raise res["e"]
+        return res.get("v")
+
     def _check_profile_vs_media(self, roms_root, systems) -> bool:
         """True = continuer. Mesure (echantillon) combien de jeux ont leur logo selon chaque version Recalbox ; alerte si la version choisie en couvre tres peu :
         soit une autre version convient nettement mieux (proposition de changer), soit aucune (scraper d'abord). Ne bloque jamais sur une erreur de mesure."""
         try:
-            cov = self.tkmod.scan_profile_coverage(roms_root, systems)
+            _m0 = self._PROFILE_MSG.get(self.lang_var.get(), self._PROFILE_MSG["fr"])
+            cov = self._with_wait_dialog(_m0["title"], _m0["wait"], lambda: self.tkmod.scan_profile_coverage(roms_root, systems))
             n = cov["games"]
             if n <= 0:
                 return True
@@ -12635,6 +12698,11 @@ class RetroBoxLEDGui:
             if roms_root is None:
                 return
             is_unc = str(roms_root).startswith("\\\\")
+            if mode == "1" and not no_rb:
+                # v171 : controle « version Recalbox / medias scrapes » AU « Continuer » (la version vient d'etre choisie), avant toute autre question ; fenetre d'information pendant la mesure
+                _sel_chk = self._current_systems_selection(roms_root)
+                if _sel_chk and not self._check_profile_vs_media(roms_root, _sel_chk):
+                    return
             if mode == "1":
                 # Le Mode 1 se deroule differemment selon l'appareil (carte SD de l'ESP32 / carte du Raspberry Pi) : choix EXPLICITE a chaque lancement, apres validation du dossier ROMs.
                 _m1 = self._prompt_mode1_target()
@@ -12762,10 +12830,6 @@ class RetroBoxLEDGui:
                     self.sys_list.focus_set()
                 except Exception:
                     pass
-                return
-
-        if mode == "1" and not no_rb and systems_selected and not connect_unc_for_worker:      # (dossier reseau a identifiants : la mesure ne peut pas lire les fichiers hors de la connexion temporaire)
-            if not self._check_profile_vs_media(roms_root, systems_selected):
                 return
 
         if mode == "1":

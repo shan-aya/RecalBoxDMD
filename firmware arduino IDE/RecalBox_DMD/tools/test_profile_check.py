@@ -103,7 +103,7 @@ for lang in ("en", "es"):
     ok, a = run("thumbnail", "11.x-10.x", [True])
     check(ok and a and ("9.x" in a[0]), f"message {lang} : {a[0][:50] if a else None}")
 app.lang_var.set("fr")
-# ── branchement dans « Continuer » (page « Avec une Recalbox », etape 2)
+# ── branchement dans « Continuer » : AVANT le choix de l'appareil et toute autre question
 r = make_roms("logo")
 app._install_page.set("rb")
 app._show_install_page()
@@ -114,18 +114,33 @@ for item in ("Tout", "Rien", "", "snes"):
 app.sys_list.selection_set(0)
 seen = {}
 with mock.patch.object(app, "_get_roms_root_or_warn", lambda: r), mock.patch.object(app, "_find_systems", lambda root: [r / "snes"]), \
-        mock.patch.object(app, "_prompt_mode1_target", lambda: "esp"), mock.patch.object(app, "_themed_yesno", lambda *a, **k: True), \
-        mock.patch.object(app, "_check_profile_vs_media", lambda root, systems: seen.update(root=root, systems=list(systems)) or False), \
-        mock.patch.object(app, "_prompt_wifi_dialog", lambda: seen.update(wifi=True)):
+        mock.patch.object(app, "_prompt_mode1_target", lambda: seen.update(target=True) or "esp"), mock.patch.object(app, "_themed_yesno", lambda *a, **k: True), \
+        mock.patch.object(app, "_check_profile_vs_media", lambda root, systems: seen.update(root=root, systems=list(systems)) or False):
     app._on_start_clicked()
-check(seen.get("root") == r and seen.get("systems") == [r / "snes"] and "wifi" not in seen, "« Continuer » : controle appele avec le dossier ROMs et les systemes, « Non » annule avant toute autre question")
+check(seen.get("root") == r and seen.get("systems") == [r / "snes"] and "target" not in seen, "« Continuer » : controle appele (dossier ROMs + systemes) AVANT le choix de l'appareil ; « Non » annule")
 seen.clear()
 with mock.patch.object(app, "_get_roms_root_or_warn", lambda: r), mock.patch.object(app, "_find_systems", lambda root: [r / "snes"]), \
-        mock.patch.object(app, "_prompt_mode1_target", lambda: "esp"), mock.patch.object(app, "_themed_yesno", lambda *a, **k: True), \
-        mock.patch.object(app, "_check_profile_vs_media", lambda root, systems: True), \
-        mock.patch.object(app, "_prompt_wifi_dialog", lambda: seen.update(wifi=True) or None), mock.patch.object(app, "_prompt_recalbox_ip_dialog", lambda **k: ""):
+        mock.patch.object(app, "_prompt_mode1_target", lambda: seen.update(target=True) or None), mock.patch.object(app, "_themed_yesno", lambda *a, **k: True), \
+        mock.patch.object(app, "_check_profile_vs_media", lambda root, systems: True):
     app._on_start_clicked()
-check(seen.get("wifi") is True, "controle accepte : le deroule habituel continue (Wi-Fi demande)")
+check(seen.get("target") is True, "controle accepte : on passe au choix de l'appareil")
+# fenetre d'information pendant la mesure
+titles = []
+orig_dialog = app._with_wait_dialog
+
+
+def spy(title, text, func):
+    titles.append((title, text))
+    wins = [w for w in app.root.winfo_children() if isinstance(w, g.tk.Toplevel)]
+    seen["open_before"] = len(wins)
+    return orig_dialog(title, text, func)
+
+
+r2 = make_roms("logo")
+app._mode1_profile_var.set("11.x-10.x")
+with mock.patch.object(app, "_with_wait_dialog", spy):
+    check(app._check_profile_vs_media(r2, [r2 / "snes"]) is True and titles and "Vérification" in titles[0][1], f"fenetre d'information pendant la mesure ({titles[0][1][:40] if titles else None})")
+check(not [w for w in app.root.winfo_children() if isinstance(w, g.tk.Toplevel)], "la fenetre d'information est refermee")
 with mock.patch.object(tkm, "scan_profile_coverage", side_effect=RuntimeError("boom")):
     check(app._check_profile_vs_media(Path("."), [Path(".")]) is True, "erreur de mesure : jamais bloquant")
 app.root.destroy()
