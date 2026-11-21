@@ -5108,6 +5108,7 @@ static void handleWebConfigLoad()
   json += ",\"reels_themes\":\"" + g_reelsChecked + "\"";   // noms assainis [A-Za-z0-9._-] : pas d'echappement JSON necessaire
   json += ",\"reels_seen\":\"" + g_reelsSeen + "\"";
   json += ",\"fw_version\":\"" + String(FW_VERSION_MARKER).substring(12, 16) + "\"";
+  json += ",\"rgb_order\":\"" + String(kRgbOrders[g_rgbOrder]) + "\"";   // v429 : ordre des couleurs de la dalle (RGB | RBG | GRB | GBR | BRG | BGR)
   // v428 : canal du build (stable | alpha), verrouille a la compilation ; adresses du canal pour la page (manifeste, installateur USB, releases)
   json += ",\"fw_channel\":\"" FW_CHANNEL "\",\"fw_mu\":\"" FW_MANIFEST_URL "\",\"fw_iu\":\"" FW_INSTALL_URL "\",\"fw_ru\":\"" FW_RELEASES_URL "\"";
   json += ",\"platform\":\"esp32\"";   // v3.97 : materiel annonce au toolkit (le Pi annonce "rpi") : compare la bonne version publiee (cle version / pi du manifeste)
@@ -7383,6 +7384,18 @@ static void handleDmdPause()
 }
 
 // v71 -- POST /ota/start : mise a jour du firmware depuis GitHub (le DMD redemarre en mode mise a jour). force=1 reinstalle la version publiee meme si elle n'est pas plus recente ; v399 : lang=fr|en|es (langue de la page) est memorisee dans config.ini (language=) pour que les messages du boot de mise a jour, affiches avant toute lecture complete de la config, soient dans la langue de l'utilisateur meme si la boite a outils ne l'a jamais ecrite.
+// v429 -- POST /rgb-order?v=RGB|RBG|GRB|GBR|BRG|BGR : ordre des couleurs de la dalle (NVS + copie config.ini), puis redemarrage (la dalle est creee au demarrage). Valeur inconnue = 400.
+static void handleRgbOrder()
+{
+  const int idx = rgbOrderIndex(webServer->arg("v"));
+  if (idx < 0) { webServer->send(400, "text/plain", "ERR: ordre invalide"); return; }
+  if (idx == (int)g_rgbOrder) { webServer->send(200, "text/plain", "OK"); return; }   // deja applique : rien a redemarrer
+  if (!rgbOrderNvsWrite((uint8_t)idx)) { webServer->send(500, "text/plain", "ERR: NVS"); return; }
+  writeConfigFlag("rgb_order", kRgbOrders[idx]);
+  webServer->send(200, "text/plain", "OK");
+  delay(250);
+  rbRestart("rgb_order:web");
+}
 static void handleOtaStart()
 {
   if (webServer->hasArg("lang")) { String lg = webServer->arg("lang"); if ((lg == "fr" || lg == "en" || lg == "es") && lg != uiLanguage) { uiLanguage = lg; writeConfigFlag("language", lg); } }
@@ -8389,6 +8402,7 @@ void setupWebConfig()
   webServer->on("/diag-start", HTTP_POST, handleDiagStart);
   webServer->on("/diag-stop", HTTP_POST, handleDiagStop);
   webServer->on("/ota/start", HTTP_POST, handleOtaStart);   // v71
+  webServer->on("/rgb-order", HTTP_POST, handleRgbOrder);   // v429 : ordre des couleurs de la dalle
   webServer->on("/dmd-open", HTTP_POST, handleDmdOpen);
   webServer->on("/set-brightness", HTTP_POST, handleWebConfigSetBrightness);
   webServer->on("/clock-preview", HTTP_POST, handleWebConfigClockPreview);

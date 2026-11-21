@@ -1,3 +1,4 @@
+// v429 - 2026-11-21 - safe-modify - ORDRE DES COULEURS DE LA DALLE REGLABLE (demande utilisateur : « certains utilisateurs ont des couleurs inversees : les canaux sont fixes dans le firmware ») : six ordres RGB / RBG / GRB / GBR / BRG / BGR, meme sens que « led-rgb-sequence » de hzeller (demon Pi) : S[i] = canal logique envoye a l'entree i de la dalle. Applique par PERMUTATION DES BROCHES R/G/B a la creation de la dalle (HUB75_I2S_CFG::i2s_pins) : aucun cout a l'execution. La dalle etant creee AVANT le montage de la SD, le reglage vit en NVS (namespace « dmdcfg », cle rgb_order) ; copie dans config.ini (rgb_order=) rapprochee de la NVS au demarrage (flash effacee par une reinstallation USB : adopte + UN redemarrage, jamais de boucle). POST /rgb-order?v=<ordre> (valide, NVS + config.ini, redemarre) ; GET /load : rgb_order ; panneau « Ordre des couleurs de la dalle » dans la page Reglages (cfg.js, FR/EN/ES, sans toucher au budget de poids des pages). Defaut RGB = broches d'origine (comportement inchange). Journal [RGB]. FW_VERSION_NUM 428 -> 429.
 // v428 - 2026-11-18 - safe-modify - CANAL DU BUILD stable / alpha, VERROUILLE A LA COMPILATION (decision utilisateur : « le build alpha est verrouille en alpha et le build stable en stable, pas de choix » ; fw_channel.h, -DFW_ALPHA=1). Un build alpha lit manifeste / binaire OTA / animations / ressources sur la branche `alpha` du depot public (ota_update.h : OTA_MANIFEST_URL, OTA_APP_URL, OTA_ANIM_BASE, OTA_ASSET_BASE derivent de FW_BRANCH) ; le build stable garde EXACTEMENT les adresses de la v427 (main). GET /load expose fw_channel ; la web config interroge le manifeste du canal et propose l'installateur USB du canal (install / install-alpha). Marquage ALPHA = affichage seul (ruban rouge « ALPHA » sur toutes les pages web, cfg.js ; titre du toolkit ; TITRE SUR LA DALLE « ALPHA v4.28 » en rouge / « STABLE v4.28 » en blanc au demarrage et sur l'ecran d'infos du bouton, a la place de « RawEdition v4.28 » (decision utilisateur) ; Pi : « Pi ALPHA v3.93 » / « Pi STABLE v3.93 » ; MARQUEUR RBDMD_CHAN=<canal>; dans le binaire, verifie par le workflow : un binaire dont le canal differe de la branche est refuse) : le NUMERO de version reste M.mm (lu par le workflow, le manifeste, le toolkit : RBDMD_FWVER, tags pi-vM.mm). Demon Pi 3.93 : meme principe (fichier PI_CHANNEL de la charge utile, verrouille par le workflow sync-installer-version ; dmd_update.py accepte les pre-releases pi-v seulement en alpha ; /load : fw_channel / fw_mu / fw_iu / fw_ru). CHANGEMENT DE CANAL depuis la page Reglages (demande utilisateur : « on peut regler un changement de canal qui induit un dl de firmware vers le canal choisi ») : POST /ota/start?chan=alpha|stable -> config.ini ota_chan= (consomme au demarrage comme force_ota_boot) -> mise a jour FORCEE depuis l'autre jeu d'adresses FIXE (ota_update.h : otaRepoBase(), otaManifestUrl(), otaAppUrl()) ; panneau dans cfg.js (confirmation avec la version cible) ; valide sur DMD2 : stable -> alpha (journal [OTA] canal cible=alpha (CHANGEMENT DE CANAL), 4.28 -> 4.20 ok) et alpha -> stable (ok:4.20). Aucune nouvelle allocation, aucun nouveau point chaud. FW_VERSION_NUM 427 -> 428.
 // v427 - 2026-11-16 - safe-modify - writeConfigFlags() : GARDE-FOU contre un config.ini reecrit trop court (perte de tous les reglages constatee le 16/11 apres un prepare-upload : 2846 -> 20 octets, DMD2 en mode AP) ; abandon sans ecrire si le nouveau contenu est plus court de plus de 128 octets que l'ancien.
 // v426 - 2026-11-16 - safe-modify - GIFS DU JEU : MODE MIXTE (demande utilisateur : « si le jeu est dans le dossier, pas de recherche auto dessus ; si absent -> mode auto », avec une case de reglage au web config et un « ? ») : option feat_game_gifs_mixed (config.ini, defaut OFF = comportement v425 inchange : dossier non vide = EXCLUSIF, sinon auto). Coche : ggPick() lit d'abord /gifs_jeux ; si AUCUN GIF du dossier ne correspond a ce titre (hors exclusions ; un GIF deja joue dans le bloc compte comme correspondance, sinon le jeu retomberait en auto au 2e GIF), la recherche automatique stricte dans /gifs prend le relais pour CE jeu seulement. Sans effet si le dossier est vide ou absent (auto). ggScanMaster() recoit un indicateur de correspondance.
@@ -4205,6 +4206,18 @@ bool applyStaticIP();
 void writeConfigFlag(const String &key, const String &value);
 void writeConfigFlags(const String keys[], const String values[], int count);
 
+// v429 -- ORDRE DES COULEURS DE LA DALLE (reglage utilisateur : certaines dalles HUB75 ont les canaux R/G/B inverses). La dalle est creee AVANT le montage de la SD :
+// le reglage est donc lu en NVS (deja initialise) ; copie dans config.ini (rgb_order=) pour survivre a un effacement de la flash (rapprochee au demarrage).
+// Meme sens que « led-rgb-sequence » de hzeller (demon Pi) : S[i] = canal LOGIQUE envoye a l'entree i de la dalle (« GRB » : l'entree R recoit le canal G).
+// Applique par PERMUTATION DES BROCHES a l'initialisation : aucun cout a l'execution, redemarrage necessaire pour tout changement.
+// DECLARATIONS SEULES ici (definitions plus bas, apres les includes) : du code defini avant l'include de playlist_seasons.h deplacerait le point d'insertion des prototypes
+// automatiques d'Arduino avant la definition de SeasonRule (erreur de compilation constatee).
+extern const char *const kRgbOrders[6];
+extern uint8_t g_rgbOrder;                    // indice dans kRgbOrders (0 = RGB, comportement d'origine)
+int rgbOrderIndex(const String &s);
+uint8_t rgbOrderNvsRead();
+bool rgbOrderNvsWrite(uint8_t v);
+
 // Generation de playlist -- machine a etats a pas bornes (playlistGenStep(),
 // definie dans web_config.h), appelee depuis loop() a chaque iteration
 // (2026-08-10, RETOUR a cette architecture -- voir changelog v67 complet en
@@ -5612,6 +5625,20 @@ RTC_NOINIT_ATTR char g_rtcRestartTag[28]; RTC_NOINIT_ATTR uint32_t g_rtcRestartM
 RTC_NOINIT_ATTR uint32_t g_rtcBtnRestartMagic; RTC_NOINIT_ATTR uint32_t g_rtcBtnRestartUpMs;   // v359 -- coupe-boucle : redemarrage demande PAR LE BOUTON + duree de fonctionnement avant
 bool g_btnQuarantine = false;   // v359 -- vrai : le bouton est ignore pendant tout ce demarrage (le precedent s'est termine par un redemarrage du bouton < 5 min apres le boot)
 void otaValidateOnDeliberateRestart();   // v366 -- defini dans ota_update.h (inclus plus loin)
+// v429 -- ORDRE DES COULEURS : definitions (declarations plus haut)
+const char *const kRgbOrders[6] = {"RGB", "RBG", "GRB", "GBR", "BRG", "BGR"};
+uint8_t g_rgbOrder = 0;
+String  g_cfgRgbOrder = "";                   // rgb_order= lu dans config.ini (rapprochement avec la NVS au demarrage)
+int rgbOrderIndex(const String &s) { for (int i = 0; i < 6; i++) if (s == kRgbOrders[i]) return i; return -1; }
+uint8_t rgbOrderNvsRead() {
+  nvs_handle_t h; uint8_t v = 0;
+  if (nvs_open("dmdcfg", NVS_READONLY, &h) == ESP_OK) { if (nvs_get_u8(h, "rgb_order", &v) != ESP_OK || v > 5) v = 0; nvs_close(h); }
+  return v;
+}
+bool rgbOrderNvsWrite(uint8_t v) {
+  nvs_handle_t h; if (v > 5 || nvs_open("dmdcfg", NVS_READWRITE, &h) != ESP_OK) return false;
+  const bool ok = (nvs_set_u8(h, "rgb_order", v) == ESP_OK) && (nvs_commit(h) == ESP_OK); nvs_close(h); return ok;
+}
 void rbRestart(const char *tag) { otaValidateOnDeliberateRestart(); strlcpy(g_rtcRestartTag, tag, sizeof(g_rtcRestartTag)); g_rtcRestartMagic = 0xB007CAFEUL; delay(30); ESP.restart(); }   // v331 -- cause du dernier reset (esp_reset_reason), exposee par GET /load (boot_reason) : diagnostic SANS liaison serie
 String recalboxIP     = "";   // IP ACTIVE de la Recalbox (v316 : choisie dans recalboxIPs[])
 String  recalboxIPs[4];          // v316 -- liste des Recalbox connues (config.ini recalbox_ips=a,b,c)
@@ -12175,7 +12202,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 428
+#define FW_VERSION_NUM 429
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -13171,7 +13198,13 @@ void setup()
     while (1) { delay(100); yield(); }
   }
 
-  HUB75_I2S_CFG::i2s_pins pins={R1_PIN,G1_PIN,B1_PIN,R2_PIN,G2_PIN,B2_PIN,A_PIN,B_PIN,C_PIN,D_PIN,E_PIN,LAT_PIN,OE_PIN,CLK_PIN};
+  // v429 -- ordre des couleurs : le canal logique X sort sur la broche cablee a l'entree i de la dalle ou S[i] == X (RGB = broches d'origine, inchangees)
+  g_rgbOrder = rgbOrderNvsRead();
+  const char *rgbSeq = kRgbOrders[g_rgbOrder];
+  const int wireTop[3] = {R1_PIN, G1_PIN, B1_PIN}, wireBot[3] = {R2_PIN, G2_PIN, B2_PIN};
+  const int iR = (int)(strchr(rgbSeq, 'R') - rgbSeq), iG = (int)(strchr(rgbSeq, 'G') - rgbSeq), iB = (int)(strchr(rgbSeq, 'B') - rgbSeq);
+  Serial.printf("[RGB] ordre des couleurs de la dalle : %s\n", rgbSeq);
+  HUB75_I2S_CFG::i2s_pins pins={wireTop[iR],wireTop[iG],wireTop[iB],wireBot[iR],wireBot[iG],wireBot[iB],A_PIN,B_PIN,C_PIN,D_PIN,E_PIN,LAT_PIN,OE_PIN,CLK_PIN};
   HUB75_I2S_CFG mxconfig(PANEL_RES_X,PANEL_RES_Y,PANEL_CHAIN,pins);
   mxconfig.latch_blanking=4; mxconfig.i2sspeed=HUB75_I2S_CFG::HZ_10M;
   mxconfig.min_refresh_rate=60; mxconfig.clkphase=false; mxconfig.double_buff=false;
@@ -13353,6 +13386,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("boot_ver_"))       { for (int si = 0; si < BOOT_SEASON_COUNT; si++) if (line.startsWith(String("boot_ver_") + kBootSeasons[si].name + "=")) g_bootSeasonVer[si] = line.substring(line.indexOf('=')+1).toInt(); }   // v367
         else if(line.startsWith("wifi_ssid="))     g_cfgHasWifi = (line.length() > 10);                              // v363
         else if(line.startsWith("language=")) { String lv = line.substring(9); lv.trim(); if (lv == "fr" || lv == "en" || lv == "es") uiLanguage = lv; }   // v399 -- lue tot : les messages de boot (avant loadConfig()) s'affichent dans la langue choisie
+        else if(line.startsWith("rgb_order=")){ g_cfgRgbOrder = line.substring(10); g_cfgRgbOrder.trim(); }   // v429 : copie de l'ordre des couleurs (rapprochee de la NVS apres la lecture)
         else if(line.startsWith("ota_chan=")){ String ov = line.substring(9); ov.trim(); if (ov == "alpha" || ov == "stable") { g_otaChanAlpha = (ov == "alpha"); g_otaChanSet = true; } }   // v428 : canal CIBLE de CETTE mise a jour (changement de canal depuis la web config)
         else if(line.startsWith("force_ota_boot=")){g_otaForce=line.substring(line.indexOf('=')+1).toInt();g_bootForOta=(g_otaForce!=0);if(g_bootForOta)g_skipPlaylistForConfig=true;}
         // v233 -- mode Recalbox natif : meme chemin de boot que le boot cible vpinball (saut caches/playlist, heap maximal), mais PERMANENT (le flag n'est jamais consomme).
@@ -13380,6 +13414,10 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   // jamais bloque, quel que soit le chemin de boot emprunte ensuite.
   if (recalboxNativeMode) { g_bootForVpinball = true; g_skipPlaylistForConfig = true; }   // v251 -- garantie apres la lecture complete de config.ini, quelle que soit la position des lignes (bug reel : la playlist demarrait au boot en mode natif)
   if (g_bootForVpinball && !recalboxNativeMode) writeConfigFlag("force_vpinball_boot", "0"); // v233 -- en mode natif, g_bootForVpinball vient de recalbox_native_mode (permanent), rien a consommer
+  {  // v429 -- config.ini porte un ordre de couleurs different de la NVS (flash effacee par une reinstallation USB, carte SD deplacee) : on l'adopte et on redemarre UNE fois (la dalle est deja creee avec l'ancien ordre). Jamais de boucle : sans ecriture NVS reussie, rien ne bouge.
+    const int ci = rgbOrderIndex(g_cfgRgbOrder);
+    if (ci >= 0 && ci != (int)g_rgbOrder && !g_bootForOta && rgbOrderNvsWrite((uint8_t)ci)) { Serial.printf("[RGB] config.ini (%s) != NVS (%s) : adopte, redemarrage\n", kRgbOrders[ci], kRgbOrders[g_rgbOrder]); delay(200); rbRestart("rgb_order:ini"); }
+  }
   if (g_otaChanSet) writeConfigFlag("ota_chan", "");   // v428 -- le canal cible ne vaut que pour CETTE mise a jour (consomme comme force_ota_boot) ; sans mise a jour en cours il est simplement ignore
   if (g_bootForOta) writeConfigFlag("force_ota_boot", "0");   // v244 -- consomme AVANT toute branche : une mise a jour qui echoue ne doit jamais boucler
   // v363/v367 -- fichiers d'animation de demarrage absents ou anciens : telechargement dans le MEME mode que la mise a jour du firmware (dalle liberee, TLS), en silence, 2 tentatives au plus.
