@@ -4,8 +4,9 @@
 # ============================================
 # Version actuelle : v166
 #
-# v166 - 2026-11-21 - safe-modify - BUILD ALPHA : barre de titre Windows ROUGE (DwmSetWindowAttribute, Windows 11) et commence par « *** ALPHA *** » (aucun element ajoute dans la fenetre : la mise en page ne bouge pas). Voir DECISIONS.md (2026-11-21).
-TOOLKIT_RELEASE_VERSION = "166101"      # build du 2026-11-21 : canal ALPHA (GUI v165 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages
+# v166 - 2026-11-21 - safe-modify - BUILD ALPHA : barre de titre Windows ROUGE (DwmSetWindowAttribute, Windows 11), titre commencant par « *** ALPHA *** » ; PASTILLE DE CIBLE masquee sur l'onglet Installation (la cible n'y sert pas ; elle recouvrait Aide / Diagnostic ; test_tabs_banner_gui.py). Aucun element ajoute dans la fenetre. Voir DECISIONS.md (2026-11-21).
+# v165 - 2026-11-21 - safe-modify - ONGLET « MAIN » RENOMME « INSTALLATION », DEUX PAGES comme Personnalisation : « Sans Recalbox » (carte pour un DMD sans Recalbox : langue, premier demarrage, animations de demarrage, themes de citations, GIFs, playlists ; AUCUN dossier ROMs / systeme / script / theme / adresse Recalbox ; les restes d'un Mode 1 avec Recalbox sont retires du dossier de travail) et « Avec une Recalbox » (le Mode 1 d'origine, inchange). Meme bouton Demarrer, meme popup d'appareil, meme panneau de copie. Page memorisee (prefs install_page). Blocs communs du pipeline extraits (_mode1_boot_anims_gifs_playlist). Voir DECISIONS.md (2026-11-21).
+# v164 - 2026-11-18 - safe-modify - CANAUX STABLE / ALPHA : le canal du build est verrouille (BUILD_CHANNEL de l'outil, reecrit par le workflow sync-installer-version) ; le titre de la fenetre porte « ALPHA » dans un build alpha ; alerte d'ecart de canal firmware / toolkit (le DMD annonce fw_channel dans /load) avec telechargement de la boite a outils du canal du DMD ; Mode 14 (mise a jour Wi-Fi) desactive seulement si les canaux different. TOOLKIT_RELEASE_VERSION 16399 -> 164100.
 # v163 - 2026-11-18 - safe-modify - BASCULE DE CIBLE ESP32 / RASPBERRY PI : pastille coloree sur la ligne des onglets (ambre = ESP32, vert = Pi ; « Dossier de travail » = simple affichage de l'onglet Main), aide des modes filtree par cible, presélection automatique (carte RECALBOXDMD / RBPIDMD inseree prioritaire, sinon Pi joignable) avec confirmation / alerte au changement manuel, modes 14 / 16 / 17 grises, detrompeur au Demarrer (modes 2 / 3 / 11 / 13 / 18 / 20), popup de choix ESP32 / Pi du Mode 1 ; ONGLET PLAYLIST sur la cible (ecriture directe sur la carte, ou PAR WI-FI sur un Pi sans carte : pi_playlist.py + demon 3.92), bouton « Envoyer au Pi » retire, dossier _boot masque, cache grise pour le Pi, playlists saisonnieres par Wi-Fi ; ONGLET PERSONNALISATION : selection multiple (carte texte / Annuler de groupe), menu Outils (Remettre en etat adaptatif, sauvegarde / restauration en zip), ouverture sur « Tous les systemes », source calee sur la cible (carte du Pi prioritaire) ; aide du Mode 11 (cache + playlist ALL) et HELP*.md mis a jour ; FIN DES ENVOIS WI-FI AU PI (Modes 2 / 11 / 13 / 18 / 20) : confirmation de reussite, plus de panneau de copie sur une carte absente, noms refuses par le demon ignores. Voir DECISIONS.md (2026-11-18).
 # v162 - 2026-11-16 - safe-modify - FUSION DE dev/toolkit-game-gifs DANS master (apres dev/toolkit-pi-wifi v160 et dev/toolkit-theme-notice v161, deja fusionnes) : GIFS DU JEU = page « Gestion des GIFs des jeux » de l'onglet Personnalisation (menu a 2 entrees, Mode 21 SUPPRIME), sources Carte SD / Pi Wi-Fi, dossier /gifs_jeux, importer / ajout auto / exclusions / « Tous » les systemes, apercu LED, theme et langue suivis, decoupage de l'image du theme rejoue au premier affichage. NUMEROTATION : les v160 et v161 plus bas, datees du 15/11 (Mode 21 puis exclusions), sont celles de la branche dev/toolkit-game-gifs ; elles precedent les v160 / v161 du 16/11 (Wi-Fi Pi, theme par defaut) malgre le meme numero.
 #
@@ -1476,7 +1477,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "165101"      # build du 2026-11-21 : canal ALPHA (GUI v165 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages
+TOOLKIT_RELEASE_VERSION = "166101"      # build du 2026-11-21 : canal ALPHA (GUI v166 + outil v101) = v164/v100 (canaux) + onglet Installation en deux pages + titre ALPHA rouge
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
@@ -12333,6 +12334,14 @@ class RetroBoxLEDGui:
         except Exception:
             return
         self._set_view_work(bool(on_main and self.target_var.get() in ("esp", "pi")))
+        # v166 : onglet Installation = la cible n'y sert pas (l'appareil se choisit dans la fenetre qui suit « Demarrer ») -> pastille masquee (elle recouvrait aussi les onglets Aide / Diagnostic)
+        try:
+            if on_main:
+                self._target_banner.place_forget()
+            else:
+                self._target_banner.place(relx=1.0, x=-2, y=1, anchor="ne")
+        except Exception:   # noqa: BLE001
+            pass
 
     def _on_radio_click(self, v: str) -> None:
         """Clic de l'utilisateur sur la pastille : il reprend la main (la vue « Dossier de travail » de Main s'efface) puis le choix suit le chemin habituel."""
