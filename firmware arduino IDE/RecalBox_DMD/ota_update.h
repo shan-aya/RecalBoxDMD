@@ -369,33 +369,61 @@ static bool otaFetchBootFileOnce(NetworkClientSecure &client, NetworkClient &pla
 
 // v419 -- ECRITURES SD PERDUES PAR INTERMITTENCE (mesure sur DMD2 : 15 fichiers sur 75 incomplets dans une boucle d'essai, tailles multiples de 4096, aucune erreur FatFs ; meme defaut a l'envoi web) :
 // un fichier qui echoue sur la SD (echec:sd-*) est RECOMMENCE jusqu'a 3 fois dans la meme session (nouvelle requete, pause 500 ms). Les echecs reseau / manifeste / sha256 ne sont pas rejoues ici.
+// v432 -- ECHECS RESEAU PASSAGERS REJOUES (demande utilisateur : « l'installation du paquet de pages echoue trop souvent », ESP32 juge le plus fragile) : un echec TRANSITOIRE (liaison coupee en cours de transfert,
+// handshake TLS / connexion refusee ou reponse 5xx, sha256 different = octets alteres en route) est RECOMMENCE jusqu'a 3 fois dans la meme session (pause 2 s puis 4 s) au lieu d'abandonner et d'attendre le
+// prochain demarrage (2 essais par jour seulement). Jamais rejoues : 404 / 403 (paquet non publie), manifeste invalide, delai de 5 min, memoire. Mesure avant correctif : 15/15 telechargements isoles et 6/6 mises
+// a jour completes sur reseau sain, donc ce correctif ne change rien quand tout va bien ; il ne sert qu'aux micro-coupures (Wi-Fi, TLS).
+static bool otaTransientErr(const String &e, bool &sdErr)
+{
+  sdErr = e.startsWith("echec:sd-");
+  if (sdErr || e.startsWith("echec:coupure") || e.startsWith("echec:sha256")) return true;
+  if (e.startsWith("echec:http(")) { const int code = e.substring(11).toInt(); return code <= 0 || code >= 500; }
+  return false;
+}
 static bool otaFetchBootFile(NetworkClientSecure &client, NetworkClient &plain, const String &manifest, const String &keyBase, const String &url, const String &finalPath, const String &verCfgKey, int minVer, String &err, bool asset = false)
 {
   for (int attempt = 1; ; attempt++) {
     err = "";
+#ifdef WBG_TEST_FAULT   // compilation d'ESSAI seulement (jamais publiee) : la 1re tentative de chaque fichier echoue comme une coupure, pour verifier le rejeu
+    if (attempt == 1) { err = "echec:coupure(0/0 essai)"; }
+    else
+#endif
     if (otaFetchBootFileOnce(client, plain, manifest, keyBase, url, finalPath, verCfgKey, minVer, err, asset)) {
       if (attempt > 1) Serial.println("[OTA] " + keyBase + " : reussi a l'essai " + String(attempt) + "/3");
       return true;
     }
-    if (attempt >= 3 || !err.startsWith("echec:sd-")) return false;
+    bool sdErr = false;
+    if (attempt >= 3 || !otaTransientErr(err, sdErr)) return false;
     Serial.println("[OTA] " + keyBase + " : " + err + " -> nouvel essai (" + String(attempt + 1) + "/3)");
-    delay(500);
+    delay(sdErr ? 500 : 2000 * attempt);
   }
 }
 
 // v8 -- petit fichier texte (index.json du paquet de pages) en String ; borne 2 Ko.
-static bool otaFetchText(NetworkClientSecure &client, NetworkClient &plain, const String &url, String &out, String &err)
+static bool otaFetchTextOnce(NetworkClientSecure &client, NetworkClient &plain, const String &url, String &out, String &err, int &code)
 {
   HTTPClient http;
   http.setConnectTimeout(15000); http.setTimeout(15000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  if (!otaHttpBegin(http, client, plain, url.c_str())) { err = "echec:url(index)"; return false; }
-  const int code = http.GET();
+  if (!otaHttpBegin(http, client, plain, url.c_str())) { err = "echec:url(index)"; code = 0; return false; }
+  code = http.GET();
   if (code != 200) { http.end(); err = "echec:http(" + String(code) + ") index"; return false; }
   const int len = http.getSize();
   if (len > 2048) { http.end(); err = "echec:index-trop-grand"; return false; }
   out = http.getString(); http.end();
   return out.length() > 0;
+}
+// v432 -- meme rejeu que otaFetchBootFile : coupure / handshake (code <= 0) ou 5xx recommences jusqu'a 3 fois (pause 2 s puis 4 s) ; 404 et le reste : echec immediat.
+static bool otaFetchText(NetworkClientSecure &client, NetworkClient &plain, const String &url, String &out, String &err)
+{
+  for (int attempt = 1; ; attempt++) {
+    int code = 0;
+    err = "";
+    if (otaFetchTextOnce(client, plain, url, out, err, code)) return true;
+    if (attempt >= 3 || !(code <= 0 || code >= 500)) return false;
+    Serial.println("[OTA] index : " + err + " -> nouvel essai (" + String(attempt + 1) + "/3)");
+    delay(2000 * attempt);
+  }
 }
 
 // Mode « animation » (g_otaForce == 3) : telecharge TOUS les fichiers demandes par setup() (g_bootAnimDlMask : bit 0 = animation par defaut, bit 1+i = fete i de kBootSeasons) en une seule
@@ -493,6 +521,13 @@ void runOtaUpdate()
     if (!otaHttpBegin(http, client, plainClient, mUrl.c_str())) { if (g_otaForce == 3) otaFinishAnim("echec:manifeste(url)", false, "ANIM MANIFESTE"); otaFinish("echec:manifeste(url)", false, "MANIFESTE"); }
     int code = http.GET();
     Serial.println("[OTA] manifeste HTTP " + String(code) + " tas=" + String(ESP.getFreeHeap()) + " minlibre=" + String(ESP.getMinFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()) + " tls=" + otaTlsErr(client));
+    for (int mTry = 2; mTry <= 3 && (code <= 0 || code >= 500); mTry++) {   // v432 : coupure / handshake / 5xx : jusqu'a 3 essais (pause 2 s puis 4 s), 404 et le reste : echec immediat
+      http.end(); delay(2000 * (mTry - 1));
+      Serial.println("[OTA] manifeste : nouvel essai (" + String(mTry) + "/3)");
+      if (!otaHttpBegin(http, client, plainClient, mUrl.c_str())) break;
+      code = http.GET();
+      Serial.println("[OTA] manifeste HTTP " + String(code) + " tls=" + otaTlsErr(client));
+    }
     if (code != 200) { http.end(); if (g_otaForce == 3) otaFinishAnim("echec:manifeste(http " + String(code) + " " + otaTlsErr(client) + ")", false, code < 0 ? "RESEAU/TLS" : "ANIM MANIFESTE"); otaFinish("echec:manifeste(http " + String(code) + " " + otaTlsErr(client) + ")", false, code < 0 ? "RESEAU/TLS" : "MANIFESTE"); }
     manifest = http.getString();
     http.end();
