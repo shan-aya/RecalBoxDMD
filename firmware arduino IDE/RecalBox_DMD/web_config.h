@@ -941,6 +941,7 @@
 #include <dirent.h>   // v343 : opendir/readdir (vfsListNames)
 #include <vector>
 #include <mbedtls/sha256.h>   // v406 : webPackOk(true)
+extern int g_bootAnimTry;   // v433/v425 : defini dans le .ino ; la remise a zero du compteur sert aux enregistrements Wi-Fi plus haut dans ce fichier
 #include "web_config_html_gz.h"
 #include "fw_channel.h"   // v428 : FW_CHANNEL (stable | alpha), verrouille a la compilation
 
@@ -6822,6 +6823,7 @@ static void handleWebConfigSave()
   // v77 -- une IP statique incomplete (IP, passerelle ou masque vide) n'est JAMAIS enregistree comme active : au demarrage le DMD affichait « IP CFG ERR » et retombait en DHCP
   if (wifiStaticEnabled && (wifiStaticIP.length() == 0 || wifiGateway.length() == 0 || wifiSubnet.length() == 0)) { wifiStaticEnabled = false; Serial.println("[WEB] IP statique incomplete : desactivee a l'enregistrement"); }
   if (netOk && webServer->hasArg("bluetooth_enabled")) bluetoothEnabled = webServer->arg("bluetooth_enabled") == "1";
+  if (netOk) { g_bootAnimTry = 0; writeConfigFlag("boot_anim_try", "0"); }   // v425 : nouveau reglage Wi-Fi = les 2 essais par jour de telechargement des pages repartent de zero
   if (webServer->hasArg("bluetooth_name"))  bluetoothName = webServer->arg("bluetooth_name");
   if (webServer->hasArg("recalbox_ip"))     rbApplyFromWeb(webServer->arg("recalbox_ip"), webServer->hasArg("recalbox_target") ? webServer->arg("recalbox_target").toInt() : (int)recalboxTarget);   // v316 : liste d'IP (separees par des virgules) + cible
   if (webServer->hasArg("clock_theme"))   { int th = webServer->arg("clock_theme").toInt(); if (th >= -1 && th <= 8) clockTheme = th; }   // v404 : 9 themes (0..8) ; un brouillon navigateur a l'ancienne numerotation est ignore
@@ -7537,9 +7539,10 @@ static void handleWebConfigSaveAP()
   // installee sur la borne), ce correctif reduit l'exposition SD et
   // rattrape un echec silencieux quelle que soit sa cause precise.
   Serial.println("[WEB] AP save: ecriture config.ini (SSID=" + wifiSSID + ")");
-  String keys[5]   = { "wifi_enabled", "wifi_ssid", "wifi_password", "wifi_static_enabled", "wifi_static_ip" };
-  String values[5] = { "1", wifiSSID, wifiPassword, wifiStaticEnabled ? "1" : "0", wifiStaticIP };
-  writeConfigFlags(keys, values, 5);
+  String keys[6]   = { "wifi_enabled", "wifi_ssid", "wifi_password", "wifi_static_enabled", "wifi_static_ip", "boot_anim_try" };   // v425 : + remise a zero du compteur d'essais de telechargement des pages
+  String values[6] = { "1", wifiSSID, wifiPassword, wifiStaticEnabled ? "1" : "0", wifiStaticIP, "0" };
+  g_bootAnimTry = 0;
+  writeConfigFlags(keys, values, 6);
   bool verified = false;
   for (int attempt = 0; attempt < 2 && !verified; attempt++) {
     File check = SD.open("/config.ini", FILE_READ);
@@ -7551,7 +7554,7 @@ static void handleWebConfigSaveAP()
     }
     if (!verified) {
       Serial.println("[WEB] AP save: verification echouee, nouvel essai (" + String(attempt + 1) + "/2)");
-      writeConfigFlags(keys, values, 5);
+      writeConfigFlags(keys, values, 6);
     }
   }
   // NE PAS ecrire first_boot ici (bug corrige 2026-08-05) : cette page
