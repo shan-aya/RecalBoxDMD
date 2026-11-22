@@ -5585,7 +5585,7 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
         if isinstance(rel, list):        # canal alpha : liste des releases (pre-releases comprises) -> la boite a outils au plus grand numero de build
             best = None
             for r in rel:
-                if r.get("draft"):
+                if r.get("draft") or not r.get("prerelease"):   # canal alpha : PRE-RELEASES seulement (jamais une release stable, sinon les testeurs alpha seraient invites a telecharger un toolkit stable)
                     continue
                 mm = re.search(r"^RecalBoxDMD_tool_v(\d+)$", str(r.get("tag_name", "")))
                 if mm and (best is None or int(mm.group(1)) > best[0]):

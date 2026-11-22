@@ -93,19 +93,33 @@ def find_payload(extra: str = "") -> "Path | None":
     return None
 
 
-def latest_payload_release(timeout: int = 10):
-    """Derniere release « pi-v... » du depot (charge utile du Pi) : (tag, url du zip, url du .sha256) ou None."""
+def _build_channel() -> str:
+    """Canal verrouille de CE build du toolkit (ACTIVE_CHANNEL de RecalBoxDMD_tool) ; illisible ou inconnu = stable."""
+    try:
+        import RecalBoxDMD_tool as _t
+        return "alpha" if getattr(_t, "ACTIVE_CHANNEL", "stable") == "alpha" else "stable"
+    except Exception:   # noqa: BLE001
+        return "stable"
+
+
+def latest_payload_release(timeout: int = 10, channel: str = None):
+    """Derniere release « pi-v... » DU CANAL (charge utile du Pi) : (tag, url du zip, url du .sha256) ou None.
+    Canal alpha = PRE-RELEASES seulement, canal stable = releases normales seulement (jamais l'un pour l'autre, quel que soit le numero) ; le plus grand numero M.mm l'emporte."""
+    alpha = (channel or _build_channel()) == "alpha"
     req = urllib.request.Request(f"https://api.github.com/repos/{PAYLOAD_REPO}/releases?per_page=30", headers={**UA, "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         rels = json.load(r)
+    best = None
     for rel in rels:
-        tag = str(rel.get("tag_name", ""))
-        if not tag.startswith("pi-v") or rel.get("draft") or rel.get("prerelease"):
+        m = re.fullmatch(r"pi-v(\d+)\.(\d+)", str(rel.get("tag_name", "")))
+        if not m or rel.get("draft") or bool(rel.get("prerelease")) != alpha:
             continue
         assets = {a.get("name"): a.get("browser_download_url") for a in rel.get("assets", [])}
         if PAYLOAD_ASSET in assets and PAYLOAD_ASSET + ".sha256" in assets:
-            return tag, assets[PAYLOAD_ASSET], assets[PAYLOAD_ASSET + ".sha256"]
-    return None
+            key = (int(m.group(1)), int(m.group(2)))
+            if best is None or key > best[0]:
+                best = (key, (str(rel.get("tag_name")), assets[PAYLOAD_ASSET], assets[PAYLOAD_ASSET + ".sha256"]))
+    return best[1] if best else None
 
 
 def fetch_payload(log=None) -> "Path | None":

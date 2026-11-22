@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v176
 #
+# v177 - 2026-11-22 - safe-modify - RENUMEROTATION 176102 -> 177102 (le tag RecalBoxDMD_tool_v176102 est la release STABLE du meme code : une pre-release alpha doit avoir un numero SUPERIEUR au dernier stable, voir CHANNELS.md) + CHAQUE CANAL NE VOIT QUE SES RELEASES : l'annonce de mise a jour du toolkit (check_for_updates) ne retient en alpha que les PRE-RELEASES (jamais une release stable, meme de numero plus eleve) ; la charge utile du Pi installee par le toolkit (RecalBoxDMD_pi.latest_payload_release) suit le canal du build (alpha = pre-releases pi-v, stable = releases normales, le plus grand numero M.mm l'emporte) ; test_channel_selection.py (sans reseau). Aucun autre changement. TOOLKIT_RELEASE_VERSION 176102 -> 177102.
 # v176 - 2026-11-22 - safe-modify - POPUP « CARTE SD » du Mode 1 (cible ESP32, pages « Sans » et « Avec une Recalbox ») : bouton « Formater en FAT32… » (demande utilisateur : beaucoup d'utilisateurs peinent a formater leur carte en FAT32 ; Windows refuse le FAT32 au-dela de 32 Go). Nouveau module fat32_format.py : formateur FAT32 integre (toute taille, formatage rapide) execute par un processus ADMINISTRATEUR (UAC, meme principe que l'ecriture de la carte du Pi), garde-fous : disque amovible USB/SD/MMC seulement, jamais le disque systeme, modele + taille re-controles, double confirmation. Voir DECISIONS.md (2026-11-22).
 # v173 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » : a l'etape de la version Recalbox le cadre du DOSSIER ROMs se masque (le cadre des systemes reste) et la SELECTION des systemes faite a l'etape 1 est CONSERVEE (la liste etait re-remplie, donc videe, au changement d'etape ; elle garde maintenant ses lignes cochees tant que le dossier est le meme). Voir DECISIONS.md (2026-11-21).
 # v172 - 2026-11-21 - safe-modify - BUG (essai utilisateur) : la page « Avec une Recalbox » laissait « Suivant » / « Continuer » sans dossier ROMs valide (le chemin par defaut = dossier de travail existe, donc passait ; les questions (appareil, langue) venaient AVANT l'avertissement « aucun systeme »). Nouveau _validate_roms_step() : dossier existant + systemes avec gamelist.xml + au moins un systeme coche, sinon message et on reste sur l'etape. Voir DECISIONS.md (2026-11-21).
@@ -1485,7 +1486,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "176102"      # build du 2026-11-22 : canal ALPHA (GUI v176 + outil v102)
+TOOLKIT_RELEASE_VERSION = "177102"      # build du 2026-11-22 : canal ALPHA (GUI v177 + outil v102) = base v176 + canaux par pre-release / release (annonces et charge utile Pi)
 CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
