@@ -5662,7 +5662,7 @@ def changelog_find(lang: str = "en", token: str = "", scripts: str = "", timeout
     elif scripts:
         n = re.escape(str(scripts))
         # « lot de scripts n°9 », « scripts bundle 9 », « lote n.º 9 », « scripts Recalbox version 10 » ; JAMAIS « script v11 » (version d'UN script, pas du lot)
-        pat = re.compile(r"(?:bundle|lots?|lotes?|ensemble|conjunto)[^\n\d]{0,40}?" + n + r"(?![\d.])|scripts Recalbox\s+(?:version|versi[oó]n|n°|no\.|n\.º|nº)\s*" + n + r"(?![\d.])", re.I)
+        pat = re.compile(r"(?:bundle|lots?|lotes?|ensemble|conjunto)[^\n\d]{0,40}?" + n + r"(?![\d.])|(?:scripts Recalbox|Recalbox scripts)\s+(?:version|versi[oó]n|n°|no\.|n\.º|nº)\s*" + n + r"(?![\d.])", re.I)
         pick = next((p for p in parts if pat.search(p)), None)
     else:
         return None
