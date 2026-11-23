@@ -2,7 +2,7 @@
     "campaign":  "Test de TOUTES les combinaisons toolkit (stable/alpha) x DMD (ESP32/Pi, firmware stable/alpha/ancien) x Recalbox (10 / 11 patron / 11 stable / illisible) x lot de scripts",
     "started":  "2026-11-23",
     "worktree":  "F:\\RETROBOXLED.worktrees\\toolkit-unified",
-    "status":  "en_cours",
+    "status":  "parties_automatiques_terminees_en_attente_utilisateur",
     "regle_de_reprise":  "Lire ce fichier ; reprendre la 1re phase dont le statut n\u0027est pas Â« fait Â» ; mettre a jour le statut + les constats apres chaque phase ; commiter avec Scope: common. Si toutes les phases sont Â« fait Â» : supprimer la tache planifiee (CronDelete) et stopper.",
     "phases":  [
                    {
@@ -39,7 +39,7 @@
                    {
                        "id":  "P4",
                        "titre":  "Sondes REELLES non destructives (ESP32 stable .51, Pi alpha .26) : routes alpha-seules sur firmware stable = 404 sans reboot ; AUCUNE commande susceptible de perturber le DMD sans accord explicite",
-                       "statut":  "partiel_lecture_seule_faite",
+                       "statut":  "attente_utilisateur",
                        "constats":  [
                                         "43 controles reels en LECTURE SEULE : 0 ecart (routes alpha-seules = 404 sur l\u0027ESP32 stable sans redemarrage ; Pi alpha : routes presentes ; Mode 14 / playlists / logos / canal des donnees / Mode 17 / preflight Mode 9 corrects sur le materiel)",
                                         "EN ATTENTE de l\u0027utilisateur : (a) RB1 (.35) en stable 10.x pour un VRAI cas rb10 ; (b) accord pour envoyer une commande « gamegif » a l\u0027ESP32 stable (verifier qu\u0027une commande inconnue est ignoree) ; (c) accord pour changer la Recalbox rattachee a chaque DMD pendant les essais"
@@ -59,9 +59,9 @@
                    {
                        "id":  "P6",
                        "titre":  "Rapport final + correctifs + documentation (DECISIONS, DEV_RULES) + liste de ce qui ne peut PAS etre couvert sans materiel",
-                       "statut":  "a_faire",
+                       "statut":  "fait",
                        "constats":  [
-
+                                        "Rapport ecrit : dev/matrix/CAMPAIGN_REPORT.md ; DECISIONS.md mis a jour"
                                     ]
                    }
                ]

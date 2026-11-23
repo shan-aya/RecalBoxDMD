@@ -12873,3 +12873,9 @@ ohup setsid python3 ..., lance a l'origine par marquee.sh) sans redemarrer la Re
 - Demande utilisateur : une fonction que la cible stable n'a pas est GRISEE avec la mention **ALPHA** (bouton `[ALPHA]` + raison) ; elle redevient active toute seule quand la cible l'annonce (apres la promotion des fonctions de personnalisation en stable, rien a changer).
 - **Etat verifie** : page « Gestion des GIFs » = grisee par `feat_game_gifs` ; playlists par Wi-Fi d'un Pi = version >= 3.92 ET route sondee (`/playlist-get?name=` : 400 present / 404 absent, valide sur le banc) avec message « Fonction ALPHA » ; liste des logos du Pi = deja repli jeu par jeu si `/logos-list` est absente (aucun grisage necessaire). Correction d'un audit anterieur : ces deux dernieres fonctions etaient deja protegees.
 - Tests : 30 (classes `PlaylistsWifi`, `GrisageAlpha`).
+
+## Campagne de tests de compatibilite (2026-11-23)
+- Demande utilisateur : tester toutes les combinaisons toolkit / firmware / Recalbox et toutes les fonctions. Resultat : **1 258 verifications hors ligne + 43 sur materiel reel (lecture seule), 0 ecart** apres 3 defauts reels corriges (scripts sur `main` en dur ; badge permanent sans DMD ; Mode 14 comparant un Pi au firmware ESP32). Rapport : `tools/dev/matrix/CAMPAIGN_REPORT.md` ; rejeu : `python dev/matrix/run_all.py`.
+- Methode : faux appareils HTTP par profil de firmware (`fakes.py`), oracle ecrit a part des regles (`run_matrix.py`), banc valide par MUTATION (des fautes volontaires doivent etre detectees), scripts shell executes avec bash (`run_p5.py`).
+- **Regle ajoutee** : toute modification de la couche de compatibilite relance `run_all.py` ; un nouveau profil de firmware ou de Recalbox s'ajoute dans `fakes.PROFILES` / `RB_CASES` ET dans l'oracle.
+- Non couvert : vraie Recalbox 10.x, commande inconnue vers un firmware stable, actions qui ecrivent (Mode 9 / 14 / 17 / 1 reels), executables empaquetes.
