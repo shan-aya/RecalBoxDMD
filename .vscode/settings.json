@@ -1,0 +1,13 @@
+{
+  "git.detectWorktrees": true,
+  "git.worktreeIncludeFiles": [],
+  "files.eol": "\r\n",
+  "files.encoding": "utf8",
+  "files.trimTrailingWhitespace": false,
+  "python.defaultInterpreterPath": "${env:LOCALAPPDATA}\\Python\\bin\\python.exe",
+  "python.testing.unittestEnabled": true,
+  "python.testing.unittestArgs": ["-v", "-s", "firmware arduino IDE/RecalBox_DMD/tools/dev", "-p", "test_*.py"],
+  "gitlens.views.worktrees.enabled": true,
+  "errorLens.enabledDiagnosticLevels": ["error", "warning"],
+  "[markdown]": { "files.eol": "\r\n" }
+}

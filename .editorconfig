@@ -1,0 +1,16 @@
+# EditorConfig : fins de ligne et encodage UNIFORMES (les fichiers du toolkit sont en CRLF / UTF-8 ; les melanges d'EOL ont deja casse des fusions)
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+
+[*.sh]
+end_of_line = lf
+
+[firmware arduino IDE/RecalBox_DMD/tools/dev/hooks/*]
+end_of_line = lf
+
+[*.{ino,h,cpp,js,html,css,json,py,ps1,bat}]
+end_of_line = crlf
