@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v185
+# Version actuelle : v186
 #
+# v186 - 2026-11-23 - safe-modify - PROBLEME + SOLUTION (demande utilisateur : « tu annoncais une situation a probleme reelle mais la solution proposee etait erronee ; mets la solution en dessous du probleme, quitte a la repeter ») : chaque avis de canal / scripts = une ligne « Probleme : ... » suivie de « → Solution : ... » (avec le NOM du bouton du bas) ; deux problemes de canal independants : toolkit <-> firmware du DMD (solution : bouton toolkit du canal du DMD) et Recalbox <-> firmware du DMD (solution : page Reglages du DMD). Fin du message generique a deux solutions.
 # v185 - 2026-11-23 - safe-modify - l avis de canal (Recalbox / DMD / toolkit) n est plus memorise « une seule fois » : une incoherence reelle reste affichee a chaque lancement tant qu elle existe (demande utilisateur : « l erreur toolkit pour dmd esp32 a disparu ? »).
 # v184 - 2026-11-23 - safe-modify - AVIS DE CANAL COHERENT (demande utilisateur : « l avis pour l esp est mensonger, il demande un changement de toolkit mais indique une procedure de changement de canal firmware comme solution ») : quand la version de la Recalbox est lue, SON verdict remplace toujours l avis generique (meme deja annonce, plus de repli contradictoire) et supprime l avis de mise a jour firmware / toolkit du mauvais canal ; sans version de Recalbox, l avis generique expose les DEUX solutions (toolkit du canal du DMD OU DMD au canal du toolkit) avec leurs deux boutons.
 # v183 - 2026-11-23 - safe-modify - les Recalbox d'un meme DMD au meme probleme (meme version et meme canal) sont regroupees en UNE ligne d'avis. Banc reel : RB .35 et .49 = 11.0-patron-3.2 (alpha), lecture SSH verifiee (0,1 s).
@@ -15125,6 +15126,24 @@ class RetroBoxLEDGui:
                        "toolkit": "La Recalbox {host} está en la versión {rbv} ({rbc}), pero esta caja de herramientas es {mine}. Regla: firmware y caja de herramientas STABLE con una Recalbox estable, ALPHA con una Recalbox patron / alpha. Use la caja de herramientas {want}.",
                        "both": "La Recalbox {host} está en la versión {rbv} ({rbc}), pero el firmware del DMD y esta caja de herramientas son {mine}. Regla: firmware y caja de herramientas STABLE con una Recalbox estable, ALPHA con una Recalbox patron / alpha. Use la caja de herramientas {want} y cambie el DMD al canal {want} (página Ajustes).",
                        "dl": "Descargar la caja de herramientas {want}", "set": "Abrir la página Ajustes del DMD"}}[lang]
+        PB = {"fr": {"tk": ("Problème : cette boîte à outils ({mine}) n'est pas du même canal que le firmware de ce DMD ({dch}).",
+                            "→ Solution : utiliser la boîte à outils {dch} — bouton « {btn} » ci-dessous."),
+                     "rb": ("Problème : la Recalbox {host} est en version {rbv} ({rbc}) alors que le firmware de ce DMD est {dch}.",
+                            "→ Solution : passer ce DMD au canal {want} (page Réglages du DMD, section Canal du firmware) — bouton « {btn} » ci-dessous."),
+                     "sc": ("Problème : les scripts de la Recalbox {rb} sont en retard (installés : {cur}, publiés : n° {latest}).",
+                            "→ Solution : lancer le Mode 9 de la boîte à outils (installation des scripts Recalbox), puis redémarrer la Recalbox.")},
+              "en": {"tk": ("Problem: this toolkit ({mine}) is not on the same channel as this DMD's firmware ({dch}).",
+                            "→ Fix: use the {dch} toolkit — “{btn}” button below."),
+                     "rb": ("Problem: the Recalbox {host} runs version {rbv} ({rbc}) while this DMD's firmware is {dch}.",
+                            "→ Fix: switch this DMD to the {want} channel (DMD Settings page, Firmware channel section) — “{btn}” button below."),
+                     "sc": ("Problem: the scripts of the Recalbox {rb} are out of date (installed: {cur}, published: no. {latest}).",
+                            "→ Fix: run Mode 9 in the toolkit (Recalbox scripts installation), then restart the Recalbox.")},
+              "es": {"tk": ("Problema: esta caja de herramientas ({mine}) no está en el mismo canal que el firmware de este DMD ({dch}).",
+                            "→ Solución: usar la caja de herramientas {dch} — botón «{btn}» abajo."),
+                     "rb": ("Problema: la Recalbox {host} está en la versión {rbv} ({rbc}) mientras que el firmware de este DMD es {dch}.",
+                            "→ Solución: pasar este DMD al canal {want} (página Ajustes del DMD, sección Canal del firmware) — botón «{btn}» abajo."),
+                     "sc": ("Problema: los scripts de la Recalbox {rb} están desactualizados (instalados: {cur}, publicados: n.º {latest}).",
+                            "→ Solución: ejecutar el Modo 9 de la caja de herramientas (instalación de scripts de Recalbox) y reiniciar la Recalbox.")}}[lang]
         TG = {"fr": ("DMD", "Recalbox", "Pi", "ESP32", "Cibles analysées : ", "aucun DMD trouvé", "actuellement active", "version inconnue"),
               "en": ("DMD", "Recalbox", "Pi", "ESP32", "Targets checked: ", "no DMD found", "currently active", "version unknown"),
               "es": ("DMD", "Recalbox", "Pi", "ESP32", "Destinos analizados: ", "ningún DMD encontrado", "activa ahora", "versión desconocida")}[lang]
@@ -15158,40 +15177,27 @@ class RetroBoxLEDGui:
             want_fw = bool(fw_ref) and num(fw_ref) > num(d.get("version")) and prefs.get(seen_key) != fw_ref
             sc_state = self.tkmod.scripts_state(d.get("scripts"), d.get("rb_age"), sc_latest)
             want_sc = sc_state == "outdated" and bool(sc_latest)
-            # ecart de canal DMD / toolkit
-            want_ch = bool(dch) and dch != mine
-            # canal de CHAQUE Recalbox liee a ce DMD
-            rb_bad, rb_all = [], []
+            # v186 : PROBLEMES DE CANAL, chacun suivi de SA solution (le bouton du bas qui y repond) ; deux problemes INDEPENDANTS :
+            #   P1 toolkit <-> firmware de CE DMD : le toolkit doit etre du canal du DMD qu'il gere -> bouton « Telecharger la boite a outils <canal du DMD> » ;
+            #   P2 Recalbox <-> firmware du DMD : le DMD doit etre du canal de sa Recalbox -> bouton « Ouvrir la page Reglages du DMD » (Canal du firmware).
+            p1 = bool(dch) and dch != mine
+            rb_groups = {}                       # Recalbox au meme probleme (meme canal, meme version) regroupees en UNE ligne
             for r in d.get("rb_ips", []):
-                m = self.tkmod.recalbox_channel_mismatch(rbv.get(r), dch, mine) if rbv.get(r) else {}
-                if m:
-                    k = f"{d['ip']}|{r}|{rbv.get(r)}|{dch}|{mine}"
-                    rb_all.append((r, m, k))                # v184 : verdict de la Recalbox
-                    rb_bad.append((r, m, k))                # v185 : une incoherence de canal reste AFFICHEE a chaque lancement tant qu'elle existe (jamais « annoncee une fois puis silence »)
-            if any(rbv.get(r) for r in d.get("rb_ips", [])):
-                want_ch = False                      # v184 : version de la Recalbox LUE : son verdict (annonce une fois) remplace l'avis generique, JAMAIS une consigne contradictoire en plus
-            if rb_all:
-                want_fw = False if any(m["who"] in ("dmd", "both") for _r, m, _k in rb_all) else want_fw   # une mise a jour du firmware du canal du toolkit ne repond pas au probleme
-                if any(m["who"] in ("toolkit", "both") for _r, m, _k in rb_all):
-                    want_tk_final = False
-            if want_ch:
-                want_fw = False
-            grp = {}                  # v183 : les Recalbox au meme probleme (meme version, meme canal) d'un DMD sont regroupees en UNE ligne
-            for r, m, k in rb_bad:
-                grp.setdefault((m["who"], m["rb"], m["want"], rbv.get(r)), []).append((r, m, k))
-            for (who, rbc, want, ver), items in grp.items():
-                hosts = ", ".join(r for r, _m, _k in items)
-                lines.append(f"{tag} {TG[1]} {hosts} : " + RBX[who].format(host=hosts, rbv=ver, rbc=rbc.upper(), dch=(dch or "?").upper(), mine=mine.upper(), want=want.upper()))
-                if who in ("toolkit", "both"):
-                    actions.append((RBX["dl"].format(want=want.upper()), (lambda w=want: webbrowser.open(self.tkmod.channel_cfg(w)["releases_page"]))))
-                if who in ("dmd", "both"):
-                    actions.append((RBX["set"] + f" ({d['ip']})", (lambda ip=d["ip"]: webbrowser.open("http://%s/config/settings" % ip))))
-                for _r, _m, k in items:
-                    rb_keys.append(k)
-            if want_ch:
-                lines.append(f"{tag} " + CHX[0].format(ip=d["ip"], dch=dch.upper(), mine=mine.upper()))
-                actions.append((CHX[1].format(dch=dch.upper()), (lambda c=dch: webbrowser.open(self.tkmod.channel_cfg(c)["releases_page"]))))
-                actions.append((RBX["set"] + f" ({d['ip']})", (lambda ip=d["ip"]: webbrowser.open("http://%s/config/settings" % ip))))
+                v = rbv.get(r)
+                rc = self.tkmod.recalbox_channel_of(v) if v else ""
+                if rc and dch and rc != dch:
+                    rb_groups.setdefault((rc, v), []).append(r)
+            if p1 or rb_groups:
+                want_fw = False                  # une mise a jour du firmware du mauvais canal ne repond pas au probleme
+            if p1:
+                want_tk_final = False            # ne pas proposer une nouvelle version de CE toolkit quand c'est l'autre canal qu'il faut
+                btn = CHX[1].format(dch=dch.upper())
+                lines.append(f"{tag} " + PB["tk"][0].format(mine=mine.upper(), dch=dch.upper()) + "\n" + PB["tk"][1].format(dch=dch.upper(), btn=btn))
+                actions.append((btn, (lambda c=dch: webbrowser.open(self.tkmod.channel_cfg(c)["releases_page"]))))
+            for (rc, v), hosts in rb_groups.items():
+                btn = RBX["set"] + f" ({d['ip']})"
+                lines.append(f"{tag} " + PB["rb"][0].format(host=", ".join(hosts), rbv=v, rbc=rc.upper(), dch=dch.upper()) + "\n" + PB["rb"][1].format(want=rc.upper(), btn=btn))
+                actions.append((btn, (lambda ip=d["ip"]: webbrowser.open("http://%s/config/settings" % ip))))
             if want_fw and is_pi:
                 lines.append(f"{tag} " + {
                     "fr": "Démon v{cur} ; la v{fw} est publiée. Mettez-le à jour depuis la page Réglages de ce DMD (bouton « Mettre à jour ») ou avec le Mode 17.",
@@ -15214,7 +15220,7 @@ class RetroBoxLEDGui:
             if want_sc:
                 inst = (d.get("scripts") or "").strip()
                 act = d.get("rb_active") or (d.get("rb_ips") or ["?"])[0]
-                lines.append(f"{tag} {TG[1]} {act} ({TG[6]}) : " + S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest, ip=d["ip"]))
+                lines.append(f"{tag} " + PB["sc"][0].format(rb=f"{act} ({TG[6]})", cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest) + "\n" + PB["sc"][1])
                 notes_targets.append((f"{NT[3]}{sc_latest}", {"scripts": str(sc_latest)}))
         head = [head_by_ip[d["ip"]] for d in dmds if any(l.startswith(f"[{TG[0]} {TG[2] if d.get('is_pi') else TG[3]} {d['ip']}]") for l in lines)]
         if not dmds and fw_latest and prefs.get("update_fw_seen") != fw_latest:    # aucun DMD trouve : annonce generale du dernier firmware publie
