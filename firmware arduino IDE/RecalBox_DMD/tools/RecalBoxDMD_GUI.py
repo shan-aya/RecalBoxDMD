@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v182
+# Version actuelle : v183
 #
+# v183 - 2026-11-23 - safe-modify - les Recalbox d'un meme DMD au meme probleme (meme version et meme canal) sont regroupees en UNE ligne d'avis. Banc reel : RB .35 et .49 = 11.0-patron-3.2 (alpha), lecture SSH verifiee (0,1 s).
 # v182 - 2026-11-23 - safe-modify - AVIS ALLEGE (demande utilisateur) : la liste « Cibles analysees » (tout ce qui est analyse) est supprimee, seuls les problemes detectes sont affiches ; chaque ligne reste etiquetee [DMD ESP32|Pi ip] / Recalbox ip.
 # v181 - 2026-11-23 - safe-modify - notes de l'avis « scripts perimes » : uniquement la ligne du lot (outil v105), sans repli sur le toolkit.
 # v180 - 2026-11-23 - safe-modify - AVIS INTELLIGENT (demande utilisateur : « ne doit apparaitre qu en cas de possible mismatch ; si tout est ok pas besoin de l afficher ») : l en-tete « Cibles analysees » ne liste que les DMD qui ont un avis ; aucun avis = aucune fenetre (ligne de journal [UPDATE] seulement).
@@ -15172,13 +15173,18 @@ class RetroBoxLEDGui:
                     want_tk_final = False
             if want_ch:
                 want_fw = False
+            grp = {}                  # v183 : les Recalbox au meme probleme (meme version, meme canal) d'un DMD sont regroupees en UNE ligne
             for r, m, k in rb_bad:
-                lines.append(f"{tag} {TG[1]} {r} : " + RBX[m["who"]].format(host=r, rbv=rbv.get(r), rbc=m["rb"].upper(), dch=(dch or "?").upper(), mine=mine.upper(), want=m["want"].upper()))
-                if m["who"] in ("toolkit", "both"):
-                    actions.append((RBX["dl"].format(want=m["want"].upper()), (lambda w=m["want"]: webbrowser.open(self.tkmod.channel_cfg(w)["releases_page"]))))
-                if m["who"] in ("dmd", "both"):
+                grp.setdefault((m["who"], m["rb"], m["want"], rbv.get(r)), []).append((r, m, k))
+            for (who, rbc, want, ver), items in grp.items():
+                hosts = ", ".join(r for r, _m, _k in items)
+                lines.append(f"{tag} {TG[1]} {hosts} : " + RBX[who].format(host=hosts, rbv=ver, rbc=rbc.upper(), dch=(dch or "?").upper(), mine=mine.upper(), want=want.upper()))
+                if who in ("toolkit", "both"):
+                    actions.append((RBX["dl"].format(want=want.upper()), (lambda w=want: webbrowser.open(self.tkmod.channel_cfg(w)["releases_page"]))))
+                if who in ("dmd", "both"):
                     actions.append((RBX["set"] + f" ({d['ip']})", (lambda ip=d["ip"]: webbrowser.open("http://%s/config/settings" % ip))))
-                rb_keys.append(k)
+                for _r, _m, k in items:
+                    rb_keys.append(k)
             if want_ch:
                 lines.append(f"{tag} " + CHX[0].format(ip=d["ip"], dch=dch.upper(), mine=mine.upper()))
                 actions.append((CHX[1].format(dch=dch.upper()), (lambda c=dch: webbrowser.open(self.tkmod.channel_cfg(c)["releases_page"]))))
