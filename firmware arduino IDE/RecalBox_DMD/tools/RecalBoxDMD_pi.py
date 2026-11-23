@@ -742,8 +742,8 @@ def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=N
 
     dst = _RawWriter(target, log)
     try:
-        dst.seek(0)
-        dst.write(mbr)
+        # 2026-11-24 : la table de partitions (secteur 0) est ecrite EN DERNIER. Ecrite en premier, Windows montait bootfs / media (I: Q:) des les premiers Mio et y ecrivait
+        # (verification bootfs ECHOUEE, ou « Bad file descriptor ») ; sans table valide (Clear-Disk) il n'a rien a monter pendant l'ecriture des donnees.
         left = lenA
         dst.seek(SECTOR)
         while left > 0:
@@ -768,6 +768,8 @@ def write_image_layout(img: Path, target: str, total_bytes: int, log, progress=N
                 last = pc
                 if progress:
                     progress(pc)
+        dst.seek(0)
+        dst.write(mbr)
     finally:
         dst.close()
     src.close()
