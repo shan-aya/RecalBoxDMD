@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v197
+# Version actuelle : v198
 #
+# v198 - 2026-11-23 - safe-modify - BOUTON [ALPHA] CLIQUABLE (retour utilisateur sur le build 197112 : le texte rouge de la page « Gestion des GIFs » etait COUPE a « il fa » et permanent) : le bouton grise devient un bouton normal marque [ALPHA] ; au clic, une boite explique que la fonction demande un firmware alpha (ip / version de la cible) et la page ne s'ouvre pas ; plus aucun texte permanent. Scope: compat
 # v197 - 2026-11-23 - safe-modify - CORRECTIF (test reel Pi alpha + Recalbox 10.1.1 stable) : le lot de scripts de reference suit le PROFIL de la Recalbox active (rb10 -> lot stable, rb11 -> lot alpha), plus le canal du DMD ; fin du faux avis « scripts en retard 10 / 11 » sur une Recalbox stable. Scope: compat
 # v196 - 2026-11-23 - safe-modify - CAMPAGNE P3 : Mode 14 compare un DMD a la version publiee de SA nature et de SON canal (Pi : cle « pi ») via mode14_latest / mode14_state ; DEFAUT corrige (un Pi a jour se voyait proposer la v4.33 d'un ESP32). Outil v112.
 # v195 - 2026-11-23 - safe-modify - CAMPAGNE DE TESTS P1 (978 cas) : sans DMD trouve, plus d'avis « dernier firmware publie / DMD introuvable » (badge permanent pour qui n'a pas de DMD sur le reseau) ; find_dmds(scan=False) pour les tests.
@@ -4362,6 +4363,14 @@ class RetroBoxLEDGui:
 
     def _show_custom_page(self) -> None:
         key = self._custom_page.get()
+        if key == "gifs" and getattr(self, "_gifs_why", None):
+            # v198 : fonction d'un firmware ALPHA que la cible n'annonce pas : on explique (clic sur le bouton [ALPHA]) sans ouvrir la page
+            self._custom_page.set("logos")
+            key = "logos"
+            try:
+                messagebox.showinfo("[ALPHA]", self._gifs_why, parent=self.root)
+            except Exception:   # noqa: BLE001
+                pass
         if key != "gifs" and getattr(self._game_gifs_win, "_release_store", None):
             try:
                 self._game_gifs_win._release_store()      # quitte la page : le Pi reprend l'affichage du jeu
@@ -15338,20 +15347,18 @@ class RetroBoxLEDGui:
             if base_txt is None:
                 base_txt = self._gifs_btn_text = btns["gifs"].cget("text")
             if ok is False:
-                btns["gifs"].config(state="disabled", text=base_txt + "  [ALPHA]")              # v194 : la mention dit pourquoi : fonction d'un firmware alpha
+                # v198 : bouton « [ALPHA] » CLIQUABLE (demande utilisateur : plutot qu'un texte rouge permanent, coupe dans le bandeau) : le clic
+                # affiche l'explication dans une boite (voir _show_custom_page) au lieu d'ouvrir la page.
+                self._gifs_why = why.format(ip=d.get("ip"), v=d.get("version") or "?")
+                btns["gifs"].config(state="normal", text=base_txt + "  [ALPHA]")
                 if self._custom_page.get() == "gifs":
                     self._custom_page.set("logos")
                     self._show_custom_page()
-                if lbl is None:
-                    lbl = tk.Label(btns["gifs"].master, bg="#F3F3F3", fg="#B00020", font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=_dpi_px(600))
-                    self._cap_gifs_lbl = lbl
-                lbl.config(text=why.format(ip=d.get("ip"), v=d.get("version") or "?"))
-                if not lbl.winfo_ismapped():
-                    lbl.pack(side="left", padx=(8, 0))
             else:
+                self._gifs_why = None
                 btns["gifs"].config(state="normal", text=base_txt)
-                if lbl is not None:
-                    lbl.pack_forget()
+            if lbl is not None:                      # l'ancien texte permanent n'existe plus
+                lbl.pack_forget()
         except tk.TclError:
             pass
 

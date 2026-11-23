@@ -304,13 +304,34 @@ class GrisageAlpha(unittest.TestCase):
         f = self.mk(False)
         GUI._refresh_capability_gates(f)
         b = f._custom_page_btns["gifs"]
-        self.assertEqual(str(b.cget("state")), "disabled")
+        self.assertEqual(str(b.cget("state")), "normal")                                  # v198 : bouton CLIQUABLE (plus de texte rouge permanent)
         self.assertTrue(b.cget("text").endswith("[ALPHA]"))
-        self.assertIn("ALPHA", f._cap_gifs_lbl.cget("text"))                              # la raison dit que c'est une fonction d'un firmware alpha
+        self.assertIn("ALPHA", f._gifs_why)                                               # la raison dit que c'est une fonction d'un firmware alpha
+        self.assertIn("10.0.0.5", f._gifs_why)
+        self.assertIsNone(getattr(f, "_cap_gifs_lbl", None))                              # aucun texte permanent
         f._dmds_cache[0]["caps"]["game_gifs"] = True                                      # la cible annonce la capacite : bouton retabli, mention retiree
         GUI._refresh_capability_gates(f)
         self.assertEqual(str(b.cget("state")), "normal")
         self.assertEqual(b.cget("text"), "Gestion des GIFs des jeux")
+        self.assertIsNone(f._gifs_why)
+
+    def test_clic_sur_alpha_explique_sans_ouvrir_la_page(self):
+        f = self.mk(False)
+        f.root, f._game_gifs_win, f._custom_tab = _root, None, None
+        f._custom_pages = {"logos": tk.Frame(_root), "gifs": tk.Frame(_root)}
+        GUI._refresh_capability_gates(f)
+        shown = []
+        mb = sys.modules[GUI.__module__].messagebox
+        real = mb.showinfo
+        mb.showinfo = lambda title, msg, **k: shown.append((title, msg))
+        try:
+            f._custom_page.set("gifs")                                                   # clic sur le bouton [ALPHA]
+            GUI._show_custom_page(f)
+        finally:
+            mb.showinfo = real
+        self.assertEqual(len(shown), 1)
+        self.assertIn("ALPHA", shown[0][1])
+        self.assertEqual(f._custom_page.get(), "logos")                                  # la page des GIFs n'est PAS ouverte
 
 
 if __name__ == "__main__":
