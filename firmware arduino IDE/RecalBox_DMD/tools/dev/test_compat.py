@@ -194,25 +194,60 @@ class ImpactCheck(unittest.TestCase):
         self.assertEqual(sorted(z), ["common", "compat"])
         self.assertEqual(list(self.IC.zone_of("RecalBoxDMD_game_gifs_gui.py", set())), ["experimental"])
 
+    def test_promotion_est_une_zone_a_part(self):
+        self.assertEqual(list(self.IC.zone_of("RecalBoxDMD_tool.py", {"FEATURE_MATURITY"})), ["promotion"])      # retirer une etiquette exige « Scope: promotion » ou common
+        self.assertIn("promotion", self.IC.REG["covers"]["promotion"])
+        self.assertNotIn("promotion", self.IC.REG["covers"]["compat"])
+
     def test_scope_declare(self):
         self.assertEqual(self.IC.declared_scope("msg\n\nScope: compat\n\nCo-Authored-By: x"), "compat")
         self.assertEqual(self.IC.declared_scope("pas de scope"), "")
 
 
-@unittest.skipIf(GUI is None, "GUI non importable")
-class Experimental(unittest.TestCase):
+class Maturite(unittest.TestCase):
+    """Etiquette de maturite PAR FONCTION : visible en pre-release, masquee en release stable, jamais de case utilisateur."""
+
+    def setUp(self):
+        self.old = (T.ACTIVE_CHANNEL, dict(T.FEATURE_MATURITY), list(sys.argv), os.environ.pop("RECALBOXDMD_EXPERIMENTAL", None))
+
     def tearDown(self):
-        T.ACTIVE_CHANNEL = "alpha"
-        P.set("experimental", None)
+        T.ACTIVE_CHANNEL = self.old[0]
+        T.FEATURE_MATURITY.clear(); T.FEATURE_MATURITY.update(self.old[1])
+        sys.argv[:] = self.old[2]
+        os.environ.pop("RECALBOXDMD_EXPERIMENTAL", None)
+        if self.old[3] is not None:
+            os.environ["RECALBOXDMD_EXPERIMENTAL"] = self.old[3]
 
-    def test_defaut_selon_le_build(self):
-        P.set("experimental", None)
-        T.ACTIVE_CHANNEL = "alpha"; self.assertTrue(G._experimental_enabled())      # build alpha : fonctions experimentales visibles par defaut
-        T.ACTIVE_CHANNEL = "stable"; self.assertFalse(G._experimental_enabled())    # build stable : cachees par defaut
+    def test_pre_release_montre_release_masque(self):
+        T.FEATURE_MATURITY["f_test"] = "experimental"
+        T.ACTIVE_CHANNEL = "alpha"; self.assertTrue(T.feature_visible("f_test"))
+        T.ACTIVE_CHANNEL = "stable"; self.assertFalse(T.feature_visible("f_test"))
 
-    def test_choix_explicite_prioritaire(self):
-        T.ACTIVE_CHANNEL = "stable"; P.set("experimental", True); self.assertTrue(G._experimental_enabled())
-        T.ACTIVE_CHANNEL = "alpha"; P.set("experimental", False); self.assertFalse(G._experimental_enabled())
+    def test_fonction_validee_ou_inconnue_toujours_visible(self):
+        T.ACTIVE_CHANNEL = "stable"
+        self.assertTrue(T.feature_visible("fonction_qui_n_existe_pas"))                   # pas d'etiquette = validee
+        T.FEATURE_MATURITY["f_ok"] = "validated"; self.assertTrue(T.feature_visible("f_ok"))
+
+    def test_promotion_retire_l_etiquette(self):
+        T.ACTIVE_CHANNEL = "stable"
+        T.FEATURE_MATURITY["f_test"] = "experimental"; self.assertFalse(T.feature_visible("f_test"))
+        del T.FEATURE_MATURITY["f_test"]; self.assertTrue(T.feature_visible("f_test"))
+
+    def test_override_developpeur(self):
+        T.ACTIVE_CHANNEL = "stable"; T.FEATURE_MATURITY["f_test"] = "experimental"
+        os.environ["RECALBOXDMD_EXPERIMENTAL"] = "1"; self.assertTrue(T.feature_visible("f_test"))
+        os.environ.pop("RECALBOXDMD_EXPERIMENTAL"); self.assertFalse(T.feature_visible("f_test"))
+        sys.argv.append("--experimental"); self.assertTrue(T.feature_visible("f_test"))
+
+    def test_registre_valide(self):
+        for k, v in T.FEATURE_MATURITY.items():
+            self.assertIn(v, ("experimental", "validated"), k)
+        self.assertEqual(T.FEATURE_MATURITY.get("custom_logos_tab"), "experimental")      # l'onglet Personnalisation n'est PAS encore promu
+
+    @unittest.skipIf(GUI is None, "GUI non importable")
+    def test_plus_de_case_utilisateur(self):
+        self.assertFalse(hasattr(GUI, "_on_experimental_toggled"))
+        self.assertFalse(hasattr(G, "_experimental_enabled"))
 
 
 @unittest.skipIf(GUI is None, "GUI non importable")

@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
+# v110 - 2026-11-23 - safe-modify - ETIQUETTE DE MATURITE PAR FONCTION : FEATURE_MATURITY / feature_visible() (visible en pre-release, masquee en release stable ; override RECALBOXDMD_EXPERIMENTAL=1 / --experimental) ; la case utilisateur « fonctions experimentales » est supprimee. GUI v193.
 # v109 - 2026-11-23 - safe-modify - PROFIL DE COMPATIBILITE RECALBOX PAR VERSION MAJEURE (regle utilisateur) : recalbox_profile_of() (>= 11 = rb11), recalbox_is_prerelease() (maturite seulement), PROFILE_OK_CHANNELS / PROFILE_SCRIPTS_CHANNEL = les 2 SEULES tables a basculer a la promotion de la Recalbox 11 stable ; recalbox_channel_mismatch() accepte plusieurs canaux ; scripts du Mode 9 choisis par PROFIL. GUI v191.
 # v108 - 2026-11-23 - safe-modify - CAPACITES (audit, point 3) : _dmd_probe renvoie `caps` (cles de /load : game_gifs) ; le GUI grise une fonction sur une cible qui ne l'annonce pas. GUI v190.
 # v107 - 2026-11-23 - safe-modify - LES DONNEES SUIVENT LA CIBLE (audit, point 1) : target_channel() (canal annonce par le DMD memorise, repli = canal du build) ; Mode 1 : fonds d'image et paquet de pages du canal du DMD VISE (un toolkit alpha sur un DMD stable copiait un paquet au mauvais hash) ; fetch_channel_manifests() (stable + alpha) pour comparer chaque DMD a la version publiee de SON canal. GUI v188.
@@ -5454,6 +5455,24 @@ ACTIVE_CHANNEL = BUILD_CHANNEL if BUILD_CHANNEL in UPDATE_CHANNELS else "stable"
 def channel_cfg(channel=None) -> dict:
     """Adresses du canal (celui passe, sinon le canal actif)."""
     return UPDATE_CHANNELS.get(channel if channel in UPDATE_CHANNELS else ACTIVE_CHANNEL, UPDATE_CHANNELS["stable"])
+
+
+# v110 -- ETIQUETTE DE MATURITE PAR FONCTION (remplace la case « fonctions experimentales » : decision utilisateur du 2026-11-23). Une fonction qui ne depend d'aucune capacite du
+# firmware (donc que rien ne grise) mais qui n'est pas encore validee sur la cible STABLE (Recalbox 10 + DMD stable) porte l'etiquette « experimental » : visible dans les builds
+# PRE-RELEASE seulement (BUILD_CHANNEL alpha), masquee dans une release stable. PROMOTION d'une fonction = retirer son etiquette ICI, apres validation reelle sur la cible stable
+# (commit « Scope: promotion », voir DEV_RULES.md). Pour le developpeur : RECALBOXDMD_EXPERIMENTAL=1 ou l'argument --experimental forcent l'affichage.
+FEATURE_MATURITY = {
+    "custom_logos_tab": "experimental",      # onglet Personnalisation (remplacement de logo + GIFs du jeu)
+}
+
+
+def feature_visible(name: str) -> bool:
+    """Une fonction est visible si elle est validee (etiquette absente), ou si ce build est une pre-release, ou si le developpeur le force."""
+    if FEATURE_MATURITY.get(name, "validated") != "experimental":
+        return True
+    if ACTIVE_CHANNEL == "alpha" or os.environ.get("RECALBOXDMD_EXPERIMENTAL") == "1" or "--experimental" in sys.argv:
+        return True
+    return False
 
 
 def target_channel(default=None, timeout: float = 3.0) -> str:

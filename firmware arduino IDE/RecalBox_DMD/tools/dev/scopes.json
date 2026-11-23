@@ -15,34 +15,105 @@
   "symbols": {
     "RecalBoxDMD_tool.py": {
       "compat": [
-        "PROFILE_OK_CHANNELS", "PROFILE_SCRIPTS_CHANNEL", "recalbox_profile_of", "recalbox_is_prerelease", "recalbox_ok_channels", "recalbox_channel_of",
-        "recalbox_channel_mismatch", "read_recalbox_version", "read_recalbox_versions", "mode9_preflight", "set_scripts_channel", "scripts_branch", "_gh_scripts_raw",
-        "_gh_scripts_api", "_bundle_of", "fetch_scripts_bundle", "read_installed_scripts_bundle", "target_channel", "fetch_channel_manifests", "find_dmds",
-        "_dmd_probe", "scripts_state", "check_for_updates", "channel_cfg", "UPDATE_CHANNELS", "changelog_find", "fetch_changelog_text", "changelog_url"
+        "PROFILE_OK_CHANNELS",
+        "PROFILE_SCRIPTS_CHANNEL",
+        "recalbox_profile_of",
+        "recalbox_is_prerelease",
+        "recalbox_ok_channels",
+        "recalbox_channel_of",
+        "recalbox_channel_mismatch",
+        "read_recalbox_version",
+        "read_recalbox_versions",
+        "mode9_preflight",
+        "set_scripts_channel",
+        "scripts_branch",
+        "_gh_scripts_raw",
+        "_gh_scripts_api",
+        "_bundle_of",
+        "fetch_scripts_bundle",
+        "read_installed_scripts_bundle",
+        "target_channel",
+        "fetch_channel_manifests",
+        "find_dmds",
+        "_dmd_probe",
+        "scripts_state",
+        "check_for_updates",
+        "channel_cfg",
+        "UPDATE_CHANNELS",
+        "changelog_find",
+        "fetch_changelog_text",
+        "changelog_url"
+      ],
+      "promotion": [
+        "FEATURE_MATURITY"
+      ],
+      "experimental": [
+        "feature_visible"
       ]
     },
     "RecalBoxDMD_GUI.py": {
       "compat": [
-        "_on_update_check_result", "_start_update_check", "_show_compat_details", "_update_compat_badge", "_cap_for_target", "_refresh_capability_gates",
-        "_mode9_install_worker", "_ask_scripts_downgrade", "_ask_update_choice"
+        "_on_update_check_result",
+        "_start_update_check",
+        "_show_compat_details",
+        "_update_compat_badge",
+        "_cap_for_target",
+        "_refresh_capability_gates",
+        "_mode9_install_worker",
+        "_ask_scripts_downgrade",
+        "_ask_update_choice"
       ],
-      "experimental": ["_experimental_enabled", "_on_experimental_toggled", "_build_custom_tab", "_show_custom_page"]
+      "experimental": [
+        "_feature_visible",
+        "_build_custom_tab",
+        "_show_custom_page"
+      ]
     },
-    "RecalBoxDMD_pi.py": {"compat": ["pi_channel", "payload_channel", "fetch_payload", "latest_payload_release"]},
-    "RecalBoxDMD_pi_gui.py": {"compat": ["_install_worker"]}
+    "RecalBoxDMD_pi.py": {
+      "compat": [
+        "pi_channel",
+        "payload_channel",
+        "fetch_payload",
+        "latest_payload_release"
+      ]
+    },
+    "RecalBoxDMD_pi_gui.py": {
+      "compat": [
+        "_install_worker"
+      ]
+    }
   },
   "covers": {
-    "common": ["common", "compat", "experimental", "rb10", "rb11"],
-    "compat": ["compat"],
-    "experimental": ["experimental"],
-    "rb10": ["rb10"],
-    "rb11": ["rb11"]
+    "common": [
+      "common",
+      "compat",
+      "experimental",
+      "promotion",
+      "rb10",
+      "rb11"
+    ],
+    "compat": [
+      "compat"
+    ],
+    "experimental": [
+      "experimental"
+    ],
+    "rb10": [
+      "rb10"
+    ],
+    "rb11": [
+      "rb11"
+    ],
+    "promotion": [
+      "promotion"
+    ]
   },
   "test_matrix": {
     "common": "tests automatiques + essai manuel sur une cible STABLE (RB10 / firmware stable) ET une cible ALPHA (RB11 patron / firmware alpha)",
     "compat": "tests automatiques (test_compat.py) + banc reel : alertes, Mode 9, Mode 17 sur les deux profils",
     "experimental": "tests automatiques + verifier que la fonction reste masquee / grisee sur une cible qui ne l'annonce pas",
     "rb10": "tests automatiques + essai sur une Recalbox 10",
-    "rb11": "tests automatiques + essai sur une Recalbox 11 patron"
+    "rb11": "tests automatiques + essai sur une Recalbox 11 patron",
+    "promotion": "PROMOTION d'une fonction : validation REELLE sur la cible STABLE (Recalbox 10 + DMD stable) AVANT de retirer l'etiquette ; elle devient visible pour tous les utilisateurs stables"
   }
 }
