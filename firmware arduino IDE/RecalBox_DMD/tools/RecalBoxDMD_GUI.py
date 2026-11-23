@@ -4,7 +4,7 @@
 # ============================================
 # Version actuelle : v198
 #
-# v198 - 2026-11-23 - safe-modify - BOUTON [ALPHA] CLIQUABLE (retour utilisateur sur le build 197112 : le texte rouge de la page « Gestion des GIFs » etait COUPE a « il fa » et permanent) : le bouton grise devient un bouton normal marque [ALPHA] ; au clic, une boite explique que la fonction demande un firmware alpha (ip / version de la cible) et la page ne s'ouvre pas ; plus aucun texte permanent. Scope: compat
+# v198 - 2026-11-23 - safe-modify - BOUTON [ALPHA] CLIQUABLE (retour utilisateur sur le build 197112 : le texte rouge de la page « Gestion des GIFs » etait COUPE a « il fa » et permanent) : le bouton grise devient un bouton normal marque [ALPHA] ; au clic, une boite explique que la fonction demande un firmware alpha (ip / version de la cible) et la page ne s'ouvre pas ; plus aucun texte permanent. Scope: compat PLUS (report de dev/pi-fat-utf8 64098f4c, session « montage FAT ») : noms non ASCII vers un Pi dont le demon annonce utf8_names (pil.name_ok(stem, ip)), Mode 17 propose l'activation du montage iocharset=utf8 (fat_utf8.sh --status = ascii, avec accord) ; textes ask_utf8 / utf8_ok / utf8_fail FR/EN/ES dans RecalBoxDMD_pi_gui.py. Test reel du demon valide sur le Pi de banc ; Mode 16 carte neuve, question du Mode 17 en vraie fenetre, exFAT et OTA reelle NON testes.
 # v197 - 2026-11-23 - safe-modify - CORRECTIF (test reel Pi alpha + Recalbox 10.1.1 stable) : le lot de scripts de reference suit le PROFIL de la Recalbox active (rb10 -> lot stable, rb11 -> lot alpha), plus le canal du DMD ; fin du faux avis « scripts en retard 10 / 11 » sur une Recalbox stable. Scope: compat
 # v196 - 2026-11-23 - safe-modify - CAMPAGNE P3 : Mode 14 compare un DMD a la version publiee de SA nature et de SON canal (Pi : cle « pi ») via mode14_latest / mode14_state ; DEFAUT corrige (un Pi a jour se voyait proposer la v4.33 d'un ESP32). Outil v112.
 # v195 - 2026-11-23 - safe-modify - CAMPAGNE DE TESTS P1 (978 cas) : sans DMD trouve, plus d'avis « dernier firmware publie / DMD introuvable » (badge permanent pour qui n'a pas de DMD sur le reseau) ; find_dmds(scan=False) pour les tests.
@@ -14072,7 +14072,7 @@ class RetroBoxLEDGui:
         files = []
         for sd in sorted(p for p in systems_out.iterdir() if p.is_dir() and not p.name.startswith("_")) if systems_out.is_dir() else []:
             for f in sd.rglob("*.raw565"):
-                if f.stem.lower() in made.get(sd.name, ()) and pil.system_ok(sd.name) and pil.name_ok(f.stem):
+                if f.stem.lower() in made.get(sd.name, ()) and pil.system_ok(sd.name) and pil.name_ok(f.stem, pi.get("ip")):
                     files.append((sd.name, f))
         if not files:
             print("[GUI] Aucune carte texte a envoyer au Raspberry Pi.")

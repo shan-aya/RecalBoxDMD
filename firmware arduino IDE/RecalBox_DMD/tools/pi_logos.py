@@ -22,6 +22,7 @@ PI_LOGOS_MIN = 375          # premier demon Raspberry Pi qui connait kind=logo (
 PI_ANIM_MIN = 382           # premier demon qui recoit <jeu>.raw565pack / <jeu>.meta par kind=logo (3.82)
 RAW_SIZE = 128 * 32 * 2
 MAX_PACK_BYTES = 600 * RAW_SIZE
+_UTF8_NAMES = {}   # ip -> le demon de ce Pi accepte les noms non ASCII (renseigne par probe() ; absent = regle ASCII stricte)
 _FORBIDDEN = set('\\/:*?"<>|')
 
 
@@ -47,11 +48,13 @@ def system_ok(system: str) -> bool:
     return bool(system) and len(system) <= 48 and system[0] not in "_." and all(c.isascii() and (c.isalnum() or c in "_-") for c in system)
 
 
-def name_ok(stem: str) -> bool:
+def name_ok(stem: str, ip: str = None) -> bool:
     """Meme regle que logoNameOk() du demon sur « <stem>.raw565 » : ASCII imprimable sans espace, sans \\ / : * ? \" < > |, pas de « . » ni « _ » en tete, 127 car. au plus."""
     name = f"{stem}.raw565"
     if not stem or len(name) > 127 or stem[0] in "._":
         return False
+    if ip and _UTF8_NAMES.get(ip):   # demon >= 3.93 dont la partition media est montee en iocharset=utf8 (champ utf8_names de /load) : noms non ASCII admis
+        return all(ord(c) > 0x20 and ord(c) != 0x7F and not (0x80 <= ord(c) <= 0x9F) and not (0xD800 <= ord(c) <= 0xDFFF) and c not in _FORBIDDEN for c in stem) and len(name.encode("utf-8")) <= 127
     return all(0x20 < ord(c) < 0x7F and c not in _FORBIDDEN for c in stem)
 
 
@@ -81,7 +84,10 @@ def _err(body: bytes) -> str:
 
 def probe(ip: str):
     """Reponse de GET /load si l'hote est un DMD (voir RecalBoxDMD_tool._dmd_probe), sinon None."""
-    return _tool()._dmd_probe(ip, 6.0)
+    info = _tool()._dmd_probe(ip, 6.0)
+    if info:
+        _UTF8_NAMES[ip] = bool(info.get("utf8_names"))
+    return info
 
 
 def anim_supported(info) -> bool:
@@ -92,6 +98,8 @@ def anim_supported(info) -> bool:
 
 def supported(info) -> tuple:
     """(ok, detail) : `info` = probe(). Seul un demon Raspberry Pi >= PI_LOGOS_MIN accepte les routes de logos."""
+    if info and info.get("ip"):
+        _UTF8_NAMES[info["ip"]] = bool(info.get("utf8_names"))   # memorise la capacite de CE Pi (noms non ASCII) pour name_ok(stem, ip)
     if not info:
         return False, "no_dmd"
     if not info.get("is_pi"):
@@ -103,7 +111,7 @@ def supported(info) -> tuple:
 
 def logo_info(ip: str, system: str, stem: str):
     """{"exists": False} ou {"exists": True, "where", "size", "fnv"} ; None si la requete echoue (nom refuse, demon ancien...)."""
-    if not (system_ok(system) and name_ok(stem)):
+    if not (system_ok(system) and name_ok(stem, ip)):
         return None
     st, body = _request(ip, "GET", "/logo-info?" + _q(system, stem), timeout=10.0)
     if st != 200:
@@ -165,7 +173,7 @@ def list_many(ip: str, systems, workers: int = 12, progress=None) -> dict:
 
 def get_logo(ip: str, system: str, stem: str):
     """Les 8192 octets du logo actuel, ou None s'il n'y en a pas."""
-    if not (system_ok(system) and name_ok(stem)):
+    if not (system_ok(system) and name_ok(stem, ip)):
         return None
     st, body = _request(ip, "GET", "/logo?" + _q(system, stem), timeout=10.0)
     return body if st == 200 and len(body) == RAW_SIZE else None
@@ -175,14 +183,14 @@ def put_logo(ip: str, system: str, stem: str, raw: bytes, retries: int = 2) -> t
     """(ok, detail). Le demon ecrit un .tmp puis renomme : jamais de logo tronque. Une reprise si le reseau a flanche."""
     if len(raw) != RAW_SIZE:
         return False, "size"
-    if not (system_ok(system) and name_ok(stem)):
+    if not (system_ok(system) and name_ok(stem, ip)):
         return False, "name"
     return _put_file(ip, system, f"{stem}.raw565", raw, retries, 30.0)
 
 
 def anim_info(ip: str, system: str, stem: str):
     """Comme logo_info, pour l'animation du jeu (<jeu>.raw565pack) : {"exists", "where", "size", "fnv", "frames"} ; None si la requete echoue (demon < 3.82...)."""
-    if not (system_ok(system) and name_ok(stem)):
+    if not (system_ok(system) and name_ok(stem, ip)):
         return None
     st, body = _request(ip, "GET", "/logo-info?" + _q(system, stem, ".raw565pack"), timeout=10.0)
     if st != 200:
@@ -197,7 +205,7 @@ def put_anim(ip: str, system: str, stem: str, pack: bytes, meta: bytes, retries:
     """(ok, detail) : l'animation d'un jeu = <jeu>.raw565pack (2 a 600 images) PUIS <jeu>.meta (2 octets de delai par image). Chaque fichier est ecrit en .tmp puis renomme."""
     if not pack or len(pack) % RAW_SIZE or len(pack) < 2 * RAW_SIZE or len(pack) > MAX_PACK_BYTES or len(meta) != 2 * (len(pack) // RAW_SIZE):
         return False, "size"
-    if not (system_ok(system) and name_ok(stem)):
+    if not (system_ok(system) and name_ok(stem, ip)):
         return False, "name"
     ok, detail = _put_file(ip, system, f"{stem}.raw565pack", pack, retries, 120.0)
     if not ok:
@@ -207,7 +215,7 @@ def put_anim(ip: str, system: str, stem: str, pack: bytes, meta: bytes, retries:
 
 def delete_anim(ip: str, system: str, stem: str) -> tuple:
     """(ok, detail) : supprime l'animation du jeu (le demon retire aussi son .meta). Deja absente = reussi."""
-    if not (system_ok(system) and name_ok(stem)):
+    if not (system_ok(system) and name_ok(stem, ip)):
         return False, "name"
     try:
         st, ans = _request(ip, "POST", "/logo-delete?" + _q(system, stem, ".raw565pack"), b"", None, 15.0)
@@ -220,7 +228,7 @@ def delete_anim(ip: str, system: str, stem: str) -> tuple:
 
 def _put_file(ip: str, system: str, filename: str, raw: bytes, retries: int, timeout: float) -> tuple:
     boundary = uuid.uuid4().hex
-    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n').encode("ascii") + raw + f"\r\n--{boundary}--\r\n".encode("ascii")
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n').encode("utf-8") + raw + f"\r\n--{boundary}--\r\n".encode("ascii")
     last = "net"
     for _ in range(max(1, retries)):
         try:
@@ -239,7 +247,7 @@ def _put_file(ip: str, system: str, filename: str, raw: bytes, retries: int, tim
 
 def delete_logo(ip: str, system: str, stem: str) -> tuple:
     """(ok, detail). Un logo deja absent compte comme reussi."""
-    if not (system_ok(system) and name_ok(stem)):
+    if not (system_ok(system) and name_ok(stem, ip)):
         return False, "name"
     try:
         st, ans = _request(ip, "POST", "/logo-delete?" + _q(system, stem), b"", None, 15.0)
@@ -252,7 +260,7 @@ def delete_logo(ip: str, system: str, stem: str) -> tuple:
 
 def refresh(ip: str, games, dry: bool = False):
     """POST /logos-refresh : `games` = [(systeme, jeu)]. -> dict du demon {"added","known","nologo","invalid","cache","identical"} ou None."""
-    items = [f"{s}/{g}" for s, g in games if system_ok(s) and name_ok(g)]
+    items = [f"{s}/{g}" for s, g in games if system_ok(s) and name_ok(g, ip)]
     form = {"games": "|".join(items)}
     if dry:
         form["dry"] = "1"
@@ -304,7 +312,7 @@ def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None, mir
                 rep["skipped_anim"].append(key)
                 log(f"   ? {key} : animation, non envoyee (ce demon ne recoit que les images fixes : mise a jour >= 3.82 requise)")
                 continue
-        if not (system_ok(system) and name_ok(stem)):
+        if not (system_ok(system) and name_ok(stem, ip)):
             # NOM que le Pi ne sait pas enregistrer (ASCII imprimable sans espace ni \ / : * ? " < > |) : ce n'est pas une panne d'envoi. Ex. vpinball : « Checkpoint<U+00A0>(Data East 1991).vpx »,
             # l'espace INSECABLE du nom de ROM devient « ? » dans le nom du fichier sur la carte du Pi (iocharset=ascii) : le demon refuse « ? » a l'envoi. Compte a part, pas dans les erreurs.
             rep["skipped_name"].append(key)
@@ -527,7 +535,7 @@ def sync_system(ip: str, root, system: str, stems, progress_cb=None, workers: in
     rep = dict(present=0, downloaded=0, unchanged=0, absent=0, removed=0, skipped=0, errors=0)
     todo = []
     for stem in stems:
-        if system_ok(system) and name_ok(stem):
+        if system_ok(system) and name_ok(stem, ip):
             todo.append(stem)
         else:
             rep["skipped"] += 1

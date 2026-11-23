@@ -901,7 +901,7 @@ class CustomLogosTab(_Base):
                 if not has or self._bg_token != token:
                     continue
                 local = cl.existing_logos(root, s)
-                todo += [(s, stem) for stem in sorted(st) if stem not in local and pil.name_ok(stem)]
+                todo += [(s, stem) for stem in sorted(st) if stem not in local and pil.name_ok(stem, self.pi_ip)]
             status["total"] = len(todo)
             lock = threading.Lock()
 
@@ -937,7 +937,7 @@ class CustomLogosTab(_Base):
             return
         lst = self._pi_lists.get(r["system"])
         stem = r["stem"]
-        if not (lst and stem.lower() in lst[1] and pil.name_ok(stem)):
+        if not (lst and stem.lower() in lst[1] and pil.name_ok(stem, self.pi_ip)):
             return
         fetching = self.__dict__.setdefault("_fetching", set())
         if r["key"] in fetching:
@@ -1770,14 +1770,14 @@ class CustomLogosTab(_Base):
         todo = [r for r in self.rows if not r.get("off_sd") and (r["state"] == "missing" or (r.get("dark") and r["state"] != "custom"))]
         skipped_names = 0
         if self.pi_ip:        # Pi : un jeu dont le nom n'est pas enregistrable (ex. espace insecable des ROM vpinball) ne peut pas recevoir de carte par Wi-Fi : inutile de la creer
-            ok_todo = [r for r in todo if pil.name_ok(r["stem"])]
+            ok_todo = [r for r in todo if pil.name_ok(r["stem"], self.pi_ip)]
             skipped_names, todo = len(todo) - len(ok_todo), ok_todo
         if not todo:
             return messagebox.showinfo(self.t("sd"), self.t("cards_none"), parent=self.parent)
         if not messagebox.askyesno(self.t("sd"), self.t("cards_ask", sys=self._sys_label(), n=len(todo)) + (self.t("cards_pi_skip", n=skipped_names) if skipped_names else ""), parent=self.parent):
             return
         try:
-            res = cl.import_cards(self.sd_root, self.store, [r for r in self.rows if not r.get("off_sd") and (not self.pi_ip or pil.name_ok(r["stem"]))],
+            res = cl.import_cards(self.sd_root, self.store, [r for r in self.rows if not r.get("off_sd") and (not self.pi_ip or pil.name_ok(r["stem"], self.pi_ip))],
                                   dark_keys=[r["key"] for r in todo if r.get("dark")], log=self._log)
             self._save_stores()
         except Exception as e:   # noqa: BLE001

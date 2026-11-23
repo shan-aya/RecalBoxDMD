@@ -3,7 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
-# v112 - 2026-11-23 - safe-modify - CAMPAGNE P3 : mode14_latest() / mode14_state() (testables) ; DEFAUT corrige : le Mode 14 comparait la version d'un Pi au numero de firmware ESP32 publie (un Pi alpha 3.98 a jour se voyait proposer la v4.33). GUI v196.
+# v112 - 2026-11-23 - safe-modify - CAMPAGNE P3 : mode14_latest() / mode14_state() (testables) ; DEFAUT corrige : le Mode 14 comparait la version d'un Pi au numero de firmware ESP32 publie (un Pi alpha 3.98 a jour se voyait proposer la v4.33). GUI v196. PLUS : _dmd_probe renvoie utf8_names (cle de /load) pour pi_logos.name_ok (report 64098f4c).
 # v111 - 2026-11-23 - safe-modify - capacite « playlists par Wi-Fi » SONDEE (pi_playlist.route_exists) ; mention ALPHA sur les fonctions grisees. GUI v194.
 # v110 - 2026-11-23 - safe-modify - ETIQUETTE DE MATURITE PAR FONCTION : FEATURE_MATURITY / feature_visible() (visible en pre-release, masquee en release stable ; override RECALBOXDMD_EXPERIMENTAL=1 / --experimental) ; la case utilisateur « fonctions experimentales » est supprimee. GUI v193.
 # v109 - 2026-11-23 - safe-modify - PROFIL DE COMPATIBILITE RECALBOX PAR VERSION MAJEURE (regle utilisateur) : recalbox_profile_of() (>= 11 = rb11), recalbox_is_prerelease() (maturite seulement), PROFILE_OK_CHANNELS / PROFILE_SCRIPTS_CHANNEL = les 2 SEULES tables a basculer a la promotion de la Recalbox 11 stable ; recalbox_channel_mismatch() accepte plusieurs canaux ; scripts du Mode 9 choisis par PROFIL. GUI v191.
@@ -5880,6 +5880,7 @@ def _dmd_probe(ip: str, timeout: float = 8.0):
                     "caps": {"game_gifs": "feat_game_gifs" in d},   # v108 : CAPACITES annoncees par /load (cles presentes) : les fonctions se grisent sur une cible qui ne les annonce pas, jamais d'apres un nom de canal
                     "channel": "alpha" if fch == "alpha" else "stable",
                     "platform": plat or None,
+                    "utf8_names": str(d.get("utf8_names") or "").strip() == "1",
                     "is_pi": plat == "rpi" if plat else str(d.get("boot_reason") or "").strip() == "raspberry-pi"}
     except Exception:
         pass

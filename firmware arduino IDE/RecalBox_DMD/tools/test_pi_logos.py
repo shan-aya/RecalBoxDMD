@@ -149,6 +149,18 @@ class PiLogosTest(unittest.TestCase):
         self.assertEqual(pl.fnv32((bytes([0x11, 0x22]) * 4096)), "52eebdc5")   # valeur rendue par GET /logo-info du vrai Pi pour ces octets
         self.assertEqual(pl.fnv32(b""), "811c9dc5")
 
+    def test_non_ascii_names_only_for_a_utf8_mounted_pi(self):
+        nb = "Checkpoint\u00a0(DataEast1991)"
+        self.assertFalse(pl.name_ok(nb) or pl.name_ok(nb, "1.2.3.4"))          # Pi jamais sonde : regle ASCII
+        pl.supported({"ip": "1.2.3.4", "version": "3.93", "is_pi": True, "utf8_names": False})
+        self.assertFalse(pl.name_ok("Pok\u00e9mon", "1.2.3.4"))                # demon sans la capacite
+        pl.supported({"ip": "1.2.3.4", "version": "3.93", "is_pi": True, "utf8_names": True})
+        for ok in (nb, "Pok\u00e9mon", "pacman"):
+            self.assertTrue(pl.name_ok(ok, "1.2.3.4"), ok)
+        for bad in ("a/b", "a b", "a?b", "\u0085x", "x\ud800", "", "_x", "\u00e9" * 70):   # interdits FAT, espace ASCII, C1, substitut, longueur en octets UTF-8
+            self.assertFalse(pl.name_ok(bad, "1.2.3.4"), bad)
+        self.assertFalse(pl.name_ok("Pok\u00e9mon", "5.6.7.8"))                 # un AUTRE Pi reste strict
+        pl._UTF8_NAMES.clear()
     def test_name_rules_follow_the_daemon(self):
         for ok in ("pacman", "Pac-Man_2", "a", "1942", "x" * 100):
             self.assertTrue(pl.name_ok(ok), ok)
