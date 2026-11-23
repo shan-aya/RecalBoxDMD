@@ -39,7 +39,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     function byTok(t) { var r = new RegExp('(^|[^\\d.])' + t.replace(/\./g, '\\.') + '(?![\\d])'); for (var j = 0; j < parts.length; j++) if (r.test(parts[j].split('\n')[0])) return parts[j]; return null; }
     if (nt) pick = byTok(nt);
     else if (ns) {   /* « lot de scripts n°9 », « scripts bundle 9 », « scripts Recalbox version 10 » ; jamais « script v11 » (version d'UN script) ; pas d'entree propre : repli sur celle du toolkit qui embarque le lot */
-      re = new RegExp('(?:bundle|lots?|lotes?|ensemble|conjunto)[^\\n\\d]{0,40}?' + ns + '(?![\\d.])|scripts Recalbox\\s+(?:version|versi.n|n°|no\\.|n\\.º|nº)\\s*' + ns + '(?![\\d.])', 'i');
+      re = new RegExp('(?:bundle|lots?|lotes?|ensemble|conjunto)[^\\n\\d]{0,40}?' + ns + '(?![\\d.])|(?:scripts Recalbox|Recalbox scripts)\\s+(?:version|versi.n|n°|no\\.|n\\.º|nº)\\s*' + ns + '(?![\\d.])', 'i');
       for (i = 0; i < parts.length && !pick; i++) if (re.test(parts[i])) pick = parts[i];
       if (!pick && nf) pick = byTok(nf);
     }
