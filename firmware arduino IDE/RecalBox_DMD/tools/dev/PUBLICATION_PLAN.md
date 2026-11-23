@@ -72,3 +72,9 @@ Décision (2026-11-23) :
 - Décisions : prises (deux pistes, 197112 / 197111).
 - Développement : paramètre de piste de `build_release.ps1`, liste de fichiers, contrôles de l'auto-test (§4, étapes 2-3).
 - Non couvert par la campagne : exécutables empaquetés, autres onglets de l'interface, mises à jour réelles des modes 14 et 17.
+
+## 7. Etat de l'outillage de build (2026-11-23)
+
+- `build_release.ps1 -Channel alpha|stable` est fait et teste en reel : alpha 197112 (auto) et stable 197111 (explicite, refuse si >= au numero alpha derive) construits depuis le meme code, sans .msi ni firmware (`-ToolkitOnly -SkipMsi`).
+- Canal et numero affiche sont ecrits dans les sources le temps du build seulement et restaures octet pour octet ; l'exe est auto-teste (modules, canal, numero, visibilite de l'onglet Personnalisation : masque en stable, visible en alpha) avant copie ; SHA-256 affiches a la fin.
+- `fat32_format.py` manquait a l'archive source : ajoute. Reste a faire : etapes 4 a 8 du plan (publication, sur ordre).

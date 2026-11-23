@@ -29,15 +29,27 @@
 # section "Procedure de mise a jour du depot GitHub public" dans
 # DECISIONS.md), ce script se limite a preparer les artefacts locaux.
 #
+# DEUX PISTES (decision du 2026-11-23, voir tools/dev/PUBLICATION_PLAN.md) : -Channel est OBLIGATOIRE.
+#   -Channel alpha  : build pre-release (branche alpha), numero AUTO = GUI + outil (ex. GUI v197 + outil v112 = 197112).
+#   -Channel stable : build release normale (branche main), numero EXPLICITE (-ToolkitBuild) strictement inferieur au numero
+#                     alpha derive du meme code (ex. 197111) : l'alpha doit rester >= stable (les anciens clients prennent le
+#                     plus grand numero de TOUTES les releases).
+# Le canal (BUILD_CHANNEL) et le numero affiche (TOOLKIT_RELEASE_VERSION) sont ecrits dans le source UNIQUEMENT le temps du build
+# (octet pour octet restaures ensuite) : les sources de dev ne sont jamais modifiees. L'exe produit est auto-teste (canal, numero,
+# visibilite de l'onglet experimental) avant d'etre copie dans la release.
+#
 # Usage :
-#   .\build_release.ps1                        # versions par defaut (v4.x / build toolkit auto)
-#   .\build_release.ps1 -ToolkitBuild 7148      # force un numero de build toolkit (sinon auto)
-#   .\build_release.ps1 -SkipMsi                # saute carrement l'etape .msi (plus rapide)
+#   .\build_release.ps1 -Channel alpha -ToolkitOnly -SkipMsi                       # pre-release alpha du toolkit (numero auto)
+#   .\build_release.ps1 -Channel stable -ToolkitBuild 197111 -ToolkitOnly -SkipMsi  # release stable du MEME code
+#   .\build_release.ps1 -Channel alpha                                              # + compile le firmware et copie les scripts Recalbox
+#   -ToolkitOnly : saute firmware et scripts Recalbox (le firmware se publie separement) ; -SkipMsi : saute l'etape .msi (plus rapide)
 
 param(
+    [Parameter(Mandatory = $true)][ValidateSet("stable", "alpha")][string]$Channel,
     [string]$FirmwareLabel = "v4.x",
     [string]$ToolkitBuild  = "",
-    [switch]$SkipMsi
+    [switch]$SkipMsi,
+    [switch]$ToolkitOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -109,23 +121,42 @@ function Get-LatestChangelogEntry {
 # RecalBoxDMD_GUI.py, TOOLKIT_RELEASE_VERSION). -ToolkitBuild reste
 # disponible pour forcer une valeur explicite si besoin (ex. rebuild d'un
 # numero deja publie), sinon deduit ici des 2 fichiers sources.
-if ([string]::IsNullOrWhiteSpace($ToolkitBuild)) {
-    $guiVer  = Get-LatestChangelogEntry (Join-Path $tools "RecalBoxDMD_GUI.py")  "GUI"
-    $toolVer = Get-LatestChangelogEntry (Join-Path $tools "RecalBoxDMD_tool.py") "Tool"
-    if (-not $guiVer -or -not $toolVer) {
-        throw "Impossible de deduire -ToolkitBuild automatiquement (version 'safe-modify' introuvable dans RecalBoxDMD_GUI.py et/ou RecalBoxDMD_tool.py) -- passe -ToolkitBuild explicitement."
+# v3 (2026-11-23) -- DEUX PISTES : le numero ALPHA reste auto-derive (GUI + outil) ; le numero STABLE est donne a la main et doit etre
+# strictement inferieur (decision : 197112 alpha / 197111 stable). Voir tools/dev/PUBLICATION_PLAN.md.
+$guiVer  = Get-LatestChangelogEntry (Join-Path $tools "RecalBoxDMD_GUI.py")  "GUI"
+$toolVer = Get-LatestChangelogEntry (Join-Path $tools "RecalBoxDMD_tool.py") "Tool"
+if (-not $guiVer -or -not $toolVer) {
+    throw "Impossible de deduire le numero de build (version 'safe-modify' introuvable dans RecalBoxDMD_GUI.py et/ou RecalBoxDMD_tool.py)."
+}
+$derivedBuild = "$($guiVer.Version.TrimStart('v'))$($toolVer.Version.TrimStart('v'))"
+if ($Channel -eq "alpha") {
+    if ([string]::IsNullOrWhiteSpace($ToolkitBuild)) {
+        $ToolkitBuild = $derivedBuild
+        Write-Host "Piste ALPHA : numero auto-derive $ToolkitBuild (GUI $($guiVer.Version) + Tool $($toolVer.Version))" -ForegroundColor Cyan
+    } elseif ($ToolkitBuild -ne $derivedBuild) {
+        Warn "Piste alpha : -ToolkitBuild $ToolkitBuild differe du numero derive des sources ($derivedBuild). Rebuild d'un numero deja publie ?"
     }
-    $ToolkitBuild = "$($guiVer.Version.TrimStart('v'))$($toolVer.Version.TrimStart('v'))"
-    Write-Host "ToolkitBuild auto-derive : $ToolkitBuild (GUI $($guiVer.Version) + Tool $($toolVer.Version))" -ForegroundColor Cyan
+} else {
+    if ([string]::IsNullOrWhiteSpace($ToolkitBuild)) {
+        throw "Piste STABLE : -ToolkitBuild est obligatoire (decision : numero strictement inferieur au numero alpha derive, ici $derivedBuild ; ex. 197111 pour 197112)."
+    }
+    if ($ToolkitBuild -notmatch '^\d+$') { throw "-ToolkitBuild doit etre numerique ($ToolkitBuild)." }
+    if ([int64]$ToolkitBuild -ge [int64]$derivedBuild) {
+        throw "Piste STABLE : le numero $ToolkitBuild doit etre STRICTEMENT inferieur au numero alpha derive des sources ($derivedBuild) : l'alpha doit rester >= stable."
+    }
+    Write-Host "Piste STABLE : numero $ToolkitBuild (alpha du meme code : $derivedBuild)" -ForegroundColor Cyan
 }
 $releaseDir = Join-Path $root "_release\RecalBoxDMD_${FirmwareLabel}_t${ToolkitBuild}"
 
-if (-not (Test-Path (Join-Path $root "compile.ps1"))) {
+if (-not $ToolkitOnly -and -not (Test-Path (Join-Path $root "compile.ps1"))) {
     throw "compile.ps1 introuvable a la racine ($root) -- ce script doit tourner depuis le checkout master, pas un worktree de dev."
 }
 New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
 
 # --- 1) Firmware ---
+if ($ToolkitOnly) {
+    Step "1-3/9 Firmware et scripts Recalbox sautes (-ToolkitOnly)"
+} else {
 Step "1/9 Compilation firmware"
 # v1 - 2026-09-18 - safe-modify - BUG REEL trouve en test materiel (cycle de
 # republication build 6301) : arduino-cli emet une note informative
@@ -191,6 +222,8 @@ $rbZip = Join-Path $releaseDir "RB_scripts.zip"
 if (Test-Path $rbZip) { Remove-Item $rbZip -Force }
 New-ZipFromFolder $scriptsDst $rbZip
 
+}   # fin if/else -ToolkitOnly (etapes 1 a 3)
+
 # --- 3) PC Toolkit : portable exe (PyInstaller) ---
 # v2 -- verifie que TOOLKIT_RELEASE_VERSION (constante affichee dans le
 # bandeau de la fenetre, voir son commentaire dans RecalBoxDMD_GUI.py) est
@@ -201,17 +234,36 @@ New-ZipFromFolder $scriptsDst $rbZip
 # Avertissement seul, non bloquant.
 $guiPy = Join-Path $tools "RecalBoxDMD_GUI.py"
 $verMatch = Select-String -Path $guiPy -Pattern 'TOOLKIT_RELEASE_VERSION\s*=\s*"([^"]+)"' | Select-Object -First 1
-if ($verMatch -and $verMatch.Matches[0].Groups[1].Value -ne $ToolkitBuild) {
-    Warn "TOOLKIT_RELEASE_VERSION dans RecalBoxDMD_GUI.py ($($verMatch.Matches[0].Groups[1].Value)) ne correspond pas a -ToolkitBuild ($ToolkitBuild) -- le bandeau de la fenetre affichera un numero perime. Mets a jour la constante avant de publier."
-} elseif (-not $verMatch) {
-    Warn "TOOLKIT_RELEASE_VERSION introuvable dans RecalBoxDMD_GUI.py -- verification de coherence sautee."
+if (-not $verMatch) { throw "TOOLKIT_RELEASE_VERSION introuvable dans RecalBoxDMD_GUI.py." }
+Write-Host "TOOLKIT_RELEASE_VERSION des sources : $($verMatch.Matches[0].Groups[1].Value) ; sera ecrit a $ToolkitBuild le temps du build." -ForegroundColor Cyan
+
+# v3 (2026-11-23) -- FENETRE DE BUILD : canal et numero ecrits dans les sources le temps du build seulement, restaures octet pour octet
+# (try/finally) -- les sources de dev (BUILD_CHANNEL de la ligne alpha) ne sont jamais laissees modifiees.
+$toolPy   = Join-Path $tools "RecalBoxDMD_tool.py"
+$latin1   = [Text.Encoding]::GetEncoding(28591)    # 1 octet = 1 caractere : aucun risque sur l'UTF-8 ni les fins de ligne
+function Set-SourceConstant {
+    param([byte[]]$Bytes, [string]$Pattern, [string]$Value, [string]$Label)
+    $txt = $latin1.GetString($Bytes)
+    $rx  = New-Object System.Text.RegularExpressions.Regex($Pattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+    $n   = $rx.Matches($txt).Count
+    if ($n -ne 1) { throw "$Label : $n occurrence(s) (1 attendue)." }
+    return ,$latin1.GetBytes($rx.Replace($txt, '${1}"' + $Value + '"'))
 }
+$origTool = [IO.File]::ReadAllBytes($toolPy)
+$origGui  = [IO.File]::ReadAllBytes($guiPy)
+try {
+    [IO.File]::WriteAllBytes($toolPy, (Set-SourceConstant $origTool '^(BUILD_CHANNEL\s*=\s*)"[a-z]+"' $Channel "BUILD_CHANNEL"))
+    [IO.File]::WriteAllBytes($guiPy,  (Set-SourceConstant $origGui  '^(TOOLKIT_RELEASE_VERSION\s*=\s*)"[^"]*"' $ToolkitBuild "TOOLKIT_RELEASE_VERSION"))
+    Write-Host "Sources verrouillees le temps du build : BUILD_CHANNEL = $Channel, TOOLKIT_RELEASE_VERSION = $ToolkitBuild" -ForegroundColor Cyan
 
 Step "4/9 Build du portable .exe (PyInstaller)"
 # v1 -- meme fix qu'a l'etape 1/9 (voir son commentaire) : PyInstaller ecrit
 # ses logs INFO normaux sur stderr, remontes en exception terminale sous
 # $ErrorActionPreference="Stop" -- $LASTEXITCODE reste la seule source de
 # verite fiable pour un vrai echec, verifie juste apres comme avant.
+foreach ($stale in @((Join-Path $tools "dist\RecalBoxDMD_GUI.exe"), (Join-Path $tools "dist_installer\RecalBoxDMD_Toolkit_Setup.exe"))) {
+    if (Test-Path $stale) { [IO.File]::Delete($stale) }    # jamais reprendre un artefact d'un build precedent (autre piste)
+}
 Push-Location $tools
 try {
     $prevEAP = $ErrorActionPreference
@@ -220,6 +272,39 @@ try {
     $ErrorActionPreference = $prevEAP
     if ($LASTEXITCODE -ne 0) { throw "Echec PyInstaller (code $LASTEXITCODE)." }
 } finally { Pop-Location }
+
+Step "4b/9 Auto-test de l'exe (modules, canal, numero de build, onglet experimental)"
+$exePath = Join-Path $tools "dist\RecalBoxDMD_GUI.exe"
+if (-not (Test-Path $exePath)) { throw "PyInstaller n'a pas produit $exePath." }
+$stId   = [guid]::NewGuid().ToString('N')
+$stRes  = Join-Path $env:TEMP "rbdmd_selftest_$stId.txt"
+$stApp  = Join-Path $env:TEMP "rbdmd_selftest_appdata_$stId"
+New-Item -ItemType Directory -Path $stApp -Force | Out-Null
+$savedEnv = @($env:RECALBOXDMD_SELFTEST, $env:APPDATA, $env:LOCALAPPDATA, $env:RECALBOXDMD_EXPERIMENTAL)
+$env:RECALBOXDMD_SELFTEST = $stRes; $env:APPDATA = $stApp; $env:LOCALAPPDATA = $stApp; $env:RECALBOXDMD_EXPERIMENTAL = $null    # AppData isole : aucune ecriture dans tes preferences
+try {
+    $stProc = Start-Process -FilePath $exePath -PassThru
+    if (-not $stProc.WaitForExit(300000)) {
+        & taskkill /F /T /PID $stProc.Id | Out-Null    # uniquement CE processus et ses enfants
+        throw "Auto-test de l'exe : delai depasse (300 s)."
+    }
+} finally {
+    $env:RECALBOXDMD_SELFTEST = $savedEnv[0]; $env:APPDATA = $savedEnv[1]; $env:LOCALAPPDATA = $savedEnv[2]; $env:RECALBOXDMD_EXPERIMENTAL = $savedEnv[3]
+}
+if (-not (Test-Path $stRes)) { throw "Auto-test de l'exe : aucun fichier de resultat (l'exe ne s'est pas lance ou a plante)." }
+$stTxt = Get-Content $stRes -Raw -Encoding UTF8
+Write-Host $stTxt
+$wantVisible = if ($Channel -eq "alpha") { "True" } else { "False" }
+$checks = @(
+    @("RESULTAT : OK", "modules embarques / rendu SVG / filigrane"),
+    @("channel=$Channel", "canal verrouille de l'exe"),
+    @("toolkit_build=$ToolkitBuild", "numero de build affiche"),
+    @("custom_logos_tab_visible=$wantVisible", "visibilite de l'onglet Personnalisation (masque en stable, visible en alpha)")
+)
+foreach ($c in $checks) {
+    if ($stTxt -notmatch [regex]::Escape($c[0])) { throw "Auto-test de l'exe ECHEC : '$($c[0])' absent ($($c[1])). Voir la sortie ci-dessus." }
+}
+Write-Host "Auto-test OK : exe $Channel, build $ToolkitBuild." -ForegroundColor Green
 
 # --- 4) Installeur .exe (Inno Setup) ---
 Step "5/9 Build de l'installeur .exe (Inno Setup)"
@@ -257,7 +342,7 @@ Step "7/9 Construction du zip source"
 $stageDir = Join-Path $env:TEMP "rbdmd_source_stage_$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
 try {
-    foreach ($f in @("HELP.md","HELP.fr.md","HELP.es.md","RecalBoxDMD_GUI.py","RecalBoxDMD_md_renderer.py","RecalBoxDMD_prefs.py","RecalBoxDMD_themes.py","RecalBoxDMD_tool.py","install_and_run.bat","run_gui.py","theme_logos.py","RecalBoxDMD_theme_logos_gui.py","text_card.py","RecalBoxDMD_pi.py","RecalBoxDMD_pi_gui.py","RecalBoxDMD_diag.py","RecalBoxDMD_diag_gui.py","RecalBoxDMD_diag_report.py","custom_logos.py","RecalBoxDMD_custom_logos_gui.py","pi_logos.py","pi_playlist.py","dgc_mark.py","game_gifs.py","game_gifs_store.py","gifmatch.py","RecalBoxDMD_game_gifs_gui.py")) {   # 2026-11-15 : + game_gifs.py, gifmatch.py, RecalBoxDMD_game_gifs_gui.py (Mode 21 GIFs du jeu) ; 2026-11-02 : + dgc_mark.py (filigrane DGC) ; 2026-10-31 : + les 3 modules de l'onglet Diagnostic   # v5 (2026-10-20) : + text_card.py, RecalBoxDMD_pi.py, RecalBoxDMD_pi_gui.py (Raspberry Pi, cartes texte) ; v4 (2026-10-03) : + theme_logos.py et la fenetre des themes (Mode 12), sinon l archive source ne les contenait pas
+    foreach ($f in @("HELP.md","HELP.fr.md","HELP.es.md","RecalBoxDMD_GUI.py","RecalBoxDMD_md_renderer.py","RecalBoxDMD_prefs.py","RecalBoxDMD_themes.py","RecalBoxDMD_tool.py","install_and_run.bat","run_gui.py","theme_logos.py","RecalBoxDMD_theme_logos_gui.py","text_card.py","RecalBoxDMD_pi.py","RecalBoxDMD_pi_gui.py","RecalBoxDMD_diag.py","RecalBoxDMD_diag_gui.py","RecalBoxDMD_diag_report.py","custom_logos.py","RecalBoxDMD_custom_logos_gui.py","pi_logos.py","pi_playlist.py","dgc_mark.py","game_gifs.py","game_gifs_store.py","gifmatch.py","RecalBoxDMD_game_gifs_gui.py","fat32_format.py")) {   # 2026-11-23 : + fat32_format.py (importe par le GUI et run_gui.py ; manquait a l'archive source) ; 2026-11-15 : + game_gifs.py, gifmatch.py, RecalBoxDMD_game_gifs_gui.py (Mode 21 GIFs du jeu) ; 2026-11-02 : + dgc_mark.py (filigrane DGC) ; 2026-10-31 : + les 3 modules de l'onglet Diagnostic   # v5 (2026-10-20) : + text_card.py, RecalBoxDMD_pi.py, RecalBoxDMD_pi_gui.py (Raspberry Pi, cartes texte) ; v4 (2026-10-03) : + theme_logos.py et la fenetre des themes (Mode 12), sinon l archive source ne les contenait pas
         $src = Join-Path $tools $f
         if (Test-Path $src) { Copy-Item $src (Join-Path $stageDir $f) -Force }
         else { Warn "$f absent de tools/, ignore dans le zip source." }
@@ -272,11 +357,17 @@ try {
 } finally {
     Remove-Item $stageDir -Recurse -Force -ErrorAction SilentlyContinue
 }
+} finally {
+    # fin de la FENETRE DE BUILD : sources de dev restaurees octet pour octet, quoi qu'il arrive
+    [IO.File]::WriteAllBytes($toolPy, $origTool)
+    [IO.File]::WriteAllBytes($guiPy,  $origGui)
+    Write-Host "Sources de dev restaurees (BUILD_CHANNEL et TOOLKIT_RELEASE_VERSION d'origine)." -ForegroundColor Cyan
+}
 
 # --- 7) Changelog de cette release ---
 Step "8/9 Generation du changelog"
 $entries = @(
-    Get-LatestChangelogEntry (Join-Path $root "RecalBox_DMD.ino")         "Firmware (RecalBox_DMD.ino)"
+    if (-not $ToolkitOnly) { Get-LatestChangelogEntry (Join-Path $root "RecalBox_DMD.ino")         "Firmware (RecalBox_DMD.ino)" }
     Get-LatestChangelogEntry (Join-Path $tools "RecalBoxDMD_GUI.py")      "PC Toolkit - interface (RecalBoxDMD_GUI.py)"
     Get-LatestChangelogEntry (Join-Path $tools "RecalBoxDMD_tool.py")     "PC Toolkit - coeur (RecalBoxDMD_tool.py)"
 ) | Where-Object { $_ }
@@ -323,4 +414,12 @@ Get-ChildItem $releaseDir -Recurse -File | Select-Object @{n='Fichier';e={$_.Ful
 if (-not $msiOk -and -not $SkipMsi) {
     Write-Host "Rappel : le .msi n'a PAS ete regenere ce coup-ci (voir avertissement plus haut) -- celui deja present dans la release, s'il existe, date d'avant." -ForegroundColor Yellow
 }
-Write-Host "`nProchaine etape (manuelle, volontairement) : mettre a jour le depot GitHub public si besoin -- voir la procedure dans DECISIONS.md." -ForegroundColor Cyan
+foreach ($art in (Get-ChildItem $wtDst -File -Filter "RecalBoxDMD_Toolkit_${ToolkitBuild}_*")) {
+    Write-Host ("SHA-256  {0}  {1}" -f (Get-FileHash $art.FullName -Algorithm SHA256).Hash, $art.Name)
+}
+Write-Host "`nPISTE $($Channel.ToUpper()) -- build $ToolkitBuild. Prochaine etape (manuelle, volontairement) : voir tools/dev/PUBLICATION_PLAN.md, section 4." -ForegroundColor Cyan
+if ($Channel -eq "alpha") {
+    Write-Host "  branche alpha : dossier tools/RecalBoxDMD_tool_v$ToolkitBuild/ (depuis le _Source.zip), puis : gh release create RecalBoxDMD_tool_v$ToolkitBuild --target alpha --prerelease <3 fichiers>" -ForegroundColor Cyan
+} else {
+    Write-Host "  branche main  : dossier tools/RecalBoxDMD_tool_v$ToolkitBuild/ (depuis le _Source.zip), puis : gh release create RecalBoxDMD_tool_v$ToolkitBuild --target main --latest <3 fichiers>  (APRES validation de l'alpha)" -ForegroundColor Cyan
+}

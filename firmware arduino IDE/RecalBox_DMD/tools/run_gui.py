@@ -18,6 +18,10 @@ def _selftest(out_path):
     import io
     import traceback
     lines = ["frozen=%s" % bool(getattr(sys, "frozen", False))]
+    # v2 (2026-11-23) : identite du build, verifiee par build_release.ps1 (piste stable / alpha)
+    lines.append("channel=%s" % toolkit.ACTIVE_CHANNEL)
+    lines.append("toolkit_build=%s" % RecalBoxDMD_GUI.TOOLKIT_RELEASE_VERSION)
+    lines.append("custom_logos_tab_visible=%s" % toolkit.feature_visible("custom_logos_tab"))
     ok = True
     try:
         import numpy
