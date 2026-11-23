@@ -15,7 +15,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
   function vnum(s) { var m = /^(\d+)\.(\d+)$/.exec(s || ''); return m ? parseInt(m[1], 10) * 100 + parseInt(m[2], 10) : 0; }
   var TXT = {
     fw: { fr: 'Mise à jour du firmware disponible : v{v} (v{c} installée) — ouvrir Réglages', en: 'Firmware update available: v{v} (v{c} installed) — open Settings', es: 'Actualización de firmware disponible: v{v} (v{c} instalada) — abrir Ajustes' },
-    sc: { fr: 'Mise à jour des scripts Recalbox disponible : lot {v} (lot {c} installé) — télécharger le toolkit puis lancer le Mode 9', en: 'Recalbox scripts update available: bundle {v} (bundle {c} installed) — download the toolkit, then run Mode 9', es: 'Actualización de los scripts de Recalbox disponible: lote {v} (lote {c} instalado) — descargar el toolkit y ejecutar el Modo 9' },
+    sc: { fr: 'Mise à jour des scripts Recalbox disponible : lot {v} (lot {c} installé{r}) — télécharger le toolkit puis lancer le Mode 9', en: 'Recalbox scripts update available: bundle {v} (bundle {c} installed{r}) — download the toolkit, then run Mode 9', es: 'Actualización de los scripts de Recalbox disponible: lote {v} (lote {c} instalado{r}) — descargar el toolkit y ejecutar el Modo 9' },
     tk: { fr: 'Dernier toolkit PC publié : build {v} — à télécharger si le vôtre est plus ancien', en: 'Latest PC toolkit published: build {v} — download it if yours is older', es: 'Última caja de herramientas del PC publicada: build {v} — descárguela si la suya es anterior' }   /* le DMD ne connait pas la version du toolkit installe sur le PC : avis une fois par build publie, a fermer */
   };
   /* v353 : lien vers les notes de version (CHANGELOG dans la langue de la page) a cote de chaque avis de mise a jour ; l'adresse s'affiche aussi au survol */
@@ -41,7 +41,12 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     else if (ns) {   /* « lot de scripts n°9 », « scripts bundle 9 », « scripts Recalbox version 10 » ; jamais « script v11 » (version d'UN script) ; pas d'entree propre : repli sur celle du toolkit qui embarque le lot */
       re = new RegExp('(?:bundle|lots?|lotes?|ensemble|conjunto)[^\\n\\d]{0,40}?' + ns + '(?![\\d.])|(?:scripts Recalbox|Recalbox scripts)\\s+(?:version|versi.n|n°|no\\.|n\\.º|nº)\\s*' + ns + '(?![\\d.])', 'i');
       for (i = 0; i < parts.length && !pick; i++) if (re.test(parts[i])) pick = parts[i];
-      if (!pick && nf) pick = byTok(nf);
+      if (pick && !re.test(pick.split('\n')[0])) {   /* v431 : le lot n'est cite que DANS une ligne de l'entree (titre = firmware / demon / toolkit) : seules ces lignes comptent */
+        var hd = pick.split('\n')[0], bl = pick.substring(hd.length).split(/\n(?=- )/), sel = [];
+        for (var k = 0; k < bl.length; k++) if (re.test(bl[k])) sel.push(bl[k]);
+        var tt = clClean(hd.split(' \u2014 ')[0] + '\n\n' + sel.join('\n'));
+        return { head: hd, text: tt.length > 1500 ? tt.substring(0, 1500).replace(/\s+\S*$/, '') + ' \u2026' : tt };
+      }
     }
     if (!pick) return null;
     var t = clClean(pick);
@@ -90,6 +95,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
   /* v428 : lien de telechargement du toolkit = la RELEASE EXACTE annoncee par le manifeste du canal (tag RecalBoxDMD_tool_v<build> : release stable ou pre-release alpha) ; sans numero : page des releases du canal (UR.ru) */
   function tkUrl(n) { n = parseInt(n, 10) || 0; return n > 0 ? 'https://github.com/shan-aya/RecalBoxDMD/releases/tag/RecalBoxDMD_tool_v' + n : UR.ru; }
   window.cfgTk = function (n) { return tkUrl(n); };   /* v430 : lien de la release EXACTE du toolkit pour les pages (Reglages) */
+  function rbTxt(ip) { return ip ? ' \u00b7 Recalbox ' + ip : ''; }   /* v431 : l'avis des scripts nomme la Recalbox concernee (celle qui alimente ce DMD : recalbox_active) */
   function updBar(d, latest, scrLatest, tkLatest) {
     var onSet = location.pathname === '/config/settings';   /* la page Reglages a ses propres avis firmware / scripts : seul l'avis toolkit s'y ajoute */
     var lg = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); if (!TXT.fw[lg]) lg = 'fr';
@@ -106,7 +112,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
       };
       if (document.body) badge(); else document.addEventListener('DOMContentLoaded', badge);
     }
-    if (!onSet && sl > 0 && have >= 0 && have < sl) items.push({ k: 'sc', v: sl, c: have, t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have), h: tkUrl(tkLatest), b: true, ns: String(sl), nf: String(parseInt(tkLatest, 10) || '') });
+    if (!onSet && sl > 0 && have >= 0 && have < sl) items.push({ k: 'sc', v: sl, c: have, r: String((d && d.recalbox_active) || ''), t: TXT.sc[lg].replace('{v}', sl).replace('{c}', have).replace('{r}', rbTxt(d && d.recalbox_active)), h: tkUrl(tkLatest), b: true, ns: String(sl), nf: String(parseInt(tkLatest, 10) || '') });
     var tkn = parseInt(tkLatest, 10) || 0, tks = 0; try { tks = parseInt(localStorage.getItem(TKS) || '0', 10) || 0; } catch (e) {}
     if (tkn > 0 && tkn > tks) items.push({ k: 'tk', v: tkn, t: TXT.tk[lg].replace('{v}', tkn), h: tkUrl(tkn), b: true, tk: tkn, nt: String(tkn) });
     if (!items.length) return;
@@ -128,7 +134,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
       /* v384 : le bandeau etait construit UNE fois dans la langue du chargement (souvent le francais avant que la page applique la langue du DMD) et ne suivait pas le selecteur de langue : il est retraduit a chaque changement de l'attribut lang de la page */
       var retr = function () {
         var l2 = 'fr'; try { l2 = (localStorage.getItem('dmd_lang') || document.documentElement.lang || 'fr').substring(0, 2); } catch (e) { l2 = (document.documentElement.lang || 'fr').substring(0, 2); } if (!TXT.fw[l2]) l2 = 'fr';
-        items.forEach(function (it) { if (!it.a) return; it.a.textContent = TXT[it.k][l2].replace('{v}', it.v).replace('{c}', it.c === undefined ? '' : it.c); it.n.textContent = CL[clLang()][0]; it.n.href = clUrl(); clResolve(it.n); if (it.d) it.d.textContent = DL[clLang()]; });
+        items.forEach(function (it) { if (!it.a) return; it.a.textContent = TXT[it.k][l2].replace('{v}', it.v).replace('{c}', it.c === undefined ? '' : it.c).replace('{r}', rbTxt(it.r)); it.n.textContent = CL[clLang()][0]; it.n.href = clUrl(); clResolve(it.n); if (it.d) it.d.textContent = DL[clLang()]; });
       };
       retr();
       try { new MutationObserver(retr).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {}
