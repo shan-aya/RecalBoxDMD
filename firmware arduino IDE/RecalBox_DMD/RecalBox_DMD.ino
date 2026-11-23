@@ -1,3 +1,4 @@
+// v428 - 2026-11-24 - safe-modify - APERCU DE L ORDRE DES COULEURS (demande utilisateur) : choisir un ordre dans le menu de la page Reglages affiche sur le DMD les lettres R, G, B en gros, chacune dans sa couleur (R rouge, G vert, B bleu) telle que la donnerait l ordre choisi, pour voir si une couleur est inversee ; l ordre de la dalle etant fixe a l initialisation, l apercu simule l ordre en permutant les canaux (rgbOrderPreview) ; 30 s au plus, interrompu par le choix suivant ou la fermeture de la page ; le bouton Appliquer et redemarrer est inchange. Reutilise POST /clock-preview (theme=c<ORDRE>). Meme code que l alpha 436. Compile, NON valide sur dalle.
 // v427 - 2026-11-23 - safe-modify - meme changement que l alpha v435 : bandeau web (Recalbox active nommee dans l avis des scripts) ; notes d un lot de scripts = ligne(s) du lot seulement. Hash du paquet de pages modifie.
 // v426 - 2026-11-23 - safe-modify - NOTES DE VERSION PRECISES ET LIEN TOOLKIT DES AVIS (demande utilisateur ; meme changement que l alpha v434) : cfg.js (bandeau + page Reglages) - chaque avis ouvre et affiche SA propre entree du CHANGELOG (ancre GitHub) ; le lien « Telecharger » de l avis scripts de la page Reglages pointe vers la release EXACTE du toolkit (cle toolkit du manifeste, cfgTk) au lieu de la liste des releases du canal ; _ru supprime de la page Reglages. Page Reglages : 12245 / 12288 o gzip.
 // v425 - 2026-11-22 - safe-modify - COMPTEUR D'ESSAIS DE TELECHARGEMENT REMIS A ZERO apres un nouveau reglage Wi-Fi (enregistrement de la page Reseau ou de la page d'accueil AP) : les 2 essais par jour du telechargement des pages web (boot_anim_try) ne restent plus epuises quand l'echec venait d'un mauvais Wi-Fi qu'on vient de corriger. Piste « ne pas retelecharger le paquet quand seul cfg.js change » ETUDIEE ET ECARTEE : l'adresse de cfg.js (hash) est ecrite dans chaque page du paquet, donc tout changement de cfg.js change aussi le paquet ; la lever imposerait de revalider cfg.js a chaque chargement (ETag) sur un serveur a une seule connexion : gain faible, risque sur le chargement des pages. FW_VERSION_NUM 424 -> 425.
@@ -6011,6 +6012,7 @@ void requestClockPreview(const String &arg)
 // signature, d'ou cette declaration manuelle.
 static bool showClock(int forceTheme = -2);
 static bool decoRunWidget(int id, bool preview);   // v267 -- definie avec runDecoSequence()
+static void rgbOrderPreview(int selIdx);   // v436 -- apercu de l'ordre des couleurs (R, G, B en gros), defini apres decoWait()
 static void decoScratchRelease();   // v339
 
 #define MQTT_LOG_SIZE 10
@@ -9932,6 +9934,23 @@ void processPendingMqttCommand()
       }
       break;
     }
+    // v436 : APERCU DE L'ORDRE DES COULEURS (page Reglages, menu « Ordre des couleurs ») : arg « c<ORDRE> » (RGB, RBG, GRB, GBR, BRG, BGR) = les lettres R, G, B en gros,
+    // chacune dans SA couleur (R rouge, G vert, B bleu) telle que la donnerait l'ordre choisi ; 30 s au plus (voir rgbOrderPreview). Un « c... » ne retombe JAMAIS sur un theme d'horloge.
+    if (cmd.arg.length() == 4 && cmd.arg[0] == 'c') {
+      const int oi = rgbOrderIndex(cmd.arg.substring(1));
+      if (oi >= 0) {
+        gif.close(); gifOpened=false; currentPngPath=""; pngDrawn=false;
+        currentMode=MODE_BLACK; display->clearScreen();
+        g_clockPreviewAbort = false;   // on repart d'un drapeau propre (la requete suivante le levera pour interrompre CET apercu)
+        g_clockPreviewShown = true;
+        rgbOrderPreview(oi);
+        currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw();
+        g_clockPreviewShown = false;
+      } else {
+        Serial.println("[RGB] apercu ignore (ordre invalide: " + cmd.arg + ")");
+      }
+      break;
+    }
     int previewTheme = cmd.arg.toInt();
     if (previewTheme < -1 || previewTheme >= CLOCK_THEME_TOTAL) {
       Serial.println("[CLOCK] preview ignoree (theme invalide: " + cmd.arg + ")");
@@ -12181,7 +12200,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 427
+#define FW_VERSION_NUM 428
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -15512,6 +15531,27 @@ static bool decoWait(unsigned long durMs, bool preview)
     delay(20);
   }
   return true;
+}
+// v436 -- APERCU DE L'ORDRE DES COULEURS (demande utilisateur : « quand on change l'ordre dans le menu deroulant, le DMD doit afficher les lettres RGB en gros avec les couleurs
+// programmees, pour savoir si une couleur est inversee »). L'ordre de la dalle est fixe a l'initialisation (broches I2S, voir setup()) : un changement exige un redemarrage ; l'apercu SIMULE donc
+// l'ordre choisi en permutant les canaux logiques. Avec l'ordre ACTIF `cur`, la broche i recoit le canal logique cur[i] ; avec l'ordre CHOISI `sel` elle recevrait sel[i]. Pour qu'une lettre apparaisse
+// exactement comme avec `sel`, on met a 255 le canal logique cur[i] de chaque broche i dont sel[i] est la couleur voulue de la lettre (R, G ou B), 0 sinon. sel == cur : couleurs d'origine.
+// Si une lettre s'affiche dans la mauvaise couleur sur la dalle, l'ordre choisi n'est pas le bon. Duree maximale 30 s (ou jusqu'a la requete suivante / la fermeture de la page).
+static void rgbOrderPreview(int selIdx)
+{
+  if (selIdx < 0 || selIdx > 5) return;
+  static const char kRGB[] = "RGB";
+  const char *sel = kRgbOrders[selIdx], *cur = kRgbOrders[g_rgbOrder];
+  display->clearScreen(); display->setTextWrap(false); display->setTextSize(4);   // police 5x7 x4 = lettres de 20 x 28 px sur la dalle 128 x 32
+  static const int kX[3] = {12, 54, 96};
+  for (int k = 0; k < 3; k++) {
+    uint8_t v[3] = {0, 0, 0};
+    for (int i = 0; i < 3; i++) v[strchr(kRGB, cur[i]) - kRGB] = (sel[i] == kRGB[k]) ? 255 : 0;
+    display->setTextColor(display->color565(v[0], v[1], v[2]));
+    display->setCursor(kX[k], 2); display->print(kRGB[k]);
+  }
+  Serial.printf("[RGB] apercu : ordre choisi %s (actif %s)\n", sel, cur);
+  decoWait(30000UL, true);
 }
 // ==================================================================
 // v302 -- FOND « CIEL » COMMUN (meteo x moment de la journee), anime : sert de decor aux widgets Meteo et Date (puis aux autres).
