@@ -7,7 +7,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent.parent
 rc = 0
-for label, args in (("tests unitaires", ["dev/test_compat.py"]), ("P1 matrice de decision", ["dev/matrix/run_matrix.py"]), ("P2 robustesse", ["dev/matrix/run_p2.py"]), ("P3 fonctions", ["dev/matrix/run_p3.py"])):
+for label, args in (("tests unitaires", ["dev/test_compat.py"]), ("P1 matrice de decision", ["dev/matrix/run_matrix.py"]), ("P2 robustesse", ["dev/matrix/run_p2.py"]), ("P3 fonctions", ["dev/matrix/run_p3.py"]), ("P5 scripts Recalbox (bash)", ["dev/matrix/run_p5.py"])):
     r = subprocess.run([sys.executable, *args], cwd=TOOLS, capture_output=True, text=True, encoding="utf-8", errors="replace")
     tail = [ln for ln in (r.stdout + r.stderr).splitlines() if ln.startswith(("[", "Ran ", "OK", "FAILED"))][-2:]
     print(f"{'OK ' if r.returncode == 0 else 'KO '} {label} : " + " | ".join(tail))

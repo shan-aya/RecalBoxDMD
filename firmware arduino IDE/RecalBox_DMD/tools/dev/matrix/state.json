@@ -39,17 +39,21 @@
                    {
                        "id":  "P4",
                        "titre":  "Sondes REELLES non destructives (ESP32 stable .51, Pi alpha .26) : routes alpha-seules sur firmware stable = 404 sans reboot ; AUCUNE commande susceptible de perturber le DMD sans accord explicite",
-                       "statut":  "a_faire",
+                       "statut":  "partiel_lecture_seule_faite",
                        "constats":  [
-
+                                        "43 controles reels en LECTURE SEULE : 0 ecart (routes alpha-seules = 404 sur l\u0027ESP32 stable sans redemarrage ; Pi alpha : routes presentes ; Mode 14 / playlists / logos / canal des donnees / Mode 17 / preflight Mode 9 corrects sur le materiel)",
+                                        "EN ATTENTE de l\u0027utilisateur : (a) RB1 (.35) en stable 10.x pour un VRAI cas rb10 ; (b) accord pour envoyer une commande « gamegif » a l\u0027ESP32 stable (verifier qu\u0027une commande inconnue est ignoree) ; (c) accord pour changer la Recalbox rattachee a chaque DMD pendant les essais"
                                     ]
                    },
                    {
                        "id":  "P5",
                        "titre":  "Cote scripts Recalbox (shell) : garde feat_enabled / panneau GIFs / SCRIPTS_BUNDLE avec FEATURES simule",
-                       "statut":  "a_faire",
+                       "statut":  "fait",
                        "constats":  [
-
+                                        "68 controles : 0 ecart, sur les scripts REELLEMENT publies (lot 10 stable / lot 11 alpha) executes avec bash",
+                                        "Un firmware STABLE (qui n\u0027annonce pas game_gifs) ne declenche jamais le panneau GIFs ni CMD=gamegif, avec les deux lots de scripts ; le lot 10 n\u0027a ni panneau ni commande",
+                                        "Garde prudente : cache FEATURES absent / tronque / valeur hors 0-1 =\u003e fonction inactive ; feat_follow reste actif sans cache",
+                                        "Banc valide par mutation (7 et 25 ecarts)"
                                     ]
                    },
                    {
