@@ -1,0 +1,12 @@
+{
+ "controles": 11,
+ "echecs": 0,
+ "info": [
+  "Mode 1 stable : 18 ecrites, 0 ignorees, 0 echecs ; pack web ['pack_042a29f2.bin']",
+  "Mode 1 alpha : 18 ecrites, 0 ignorees, 0 echecs ; pack web ['pack_bfbef3fa.bin']",
+  "Mode 9 192.168.0.49 (11.0-patron-3.2, rb11) : sauvegarde 24 fichiers -> C:\\Users\\shan_\\AppData\\Local\\Temp\\rb_scripts_backup_20261123_174114\\192_168_0_49 ; lot installe 10 -> propose 11 (canal alpha)",
+  "Mode 9 192.168.0.49 : 21/21 fichiers ecrits ; 0 fichier(s) obsolete(s) supprime(s) []",
+  "Mode 9 192.168.0.49 apres : lot installe 11 (propose 11)"
+ ],
+ "detail": []
+}

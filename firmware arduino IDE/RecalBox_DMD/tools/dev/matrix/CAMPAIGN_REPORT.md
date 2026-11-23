@@ -34,3 +34,9 @@ Rejouer toute la partie automatique : `python dev/matrix/run_all.py` (Python du 
 - RB1 10.1.1 (rb10) + RB2 11.0-patron-3.2 (rb11), ESP32 stable 4.27, Pi alpha 3.98 : 43 controles, 0 ecart ; gamegif envoye a l'ESP32 stable : ignore, sans redemarrage.
 - run_p4b_gui.py : handler GUI reel x 4 rattachements DMD/RB. DEFAUT REEL trouve et corrige (GUI v197) : faux avis « scripts en retard 10 / 11 » sur une Recalbox stable (lot de reference pris sur le canal du DMD au lieu du profil de la Recalbox active). Oracle P1 aligne : 978 cas, 0 ecart.
 
+
+## P6 ecritures reelles (2026-11-23)
+- Mode 1 (ressources, dossier temporaire, canaux stable ET alpha) : 18 fichiers chacun, 0 echec, 2e passage idempotent.
+- Mode 9 reel : RB1 10.1.1 (lot 10 stable, 21/21, hash identiques) ; RB2 11.0-patron-3.2 (lot 10 -> 11 alpha, 21/21, hash identiques). Sauvegardes prealables dans %TEMP%\rb_scripts_backup_*. Aucune relance.
+- Mode 14 / Mode 17 reels NON lances : firmwares du banc (ESP32 4.27, Pi 3.98) plus recents que les versions publiees (4.25 / 3.96) = retour en arriere ; decisions deja couvertes par P3/P4 (etat uptodate, payload_decision).
+
