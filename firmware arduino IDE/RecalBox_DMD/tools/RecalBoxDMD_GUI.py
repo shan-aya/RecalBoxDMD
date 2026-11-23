@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v181
+# Version actuelle : v182
 #
+# v182 - 2026-11-23 - safe-modify - AVIS ALLEGE (demande utilisateur) : la liste « Cibles analysees » (tout ce qui est analyse) est supprimee, seuls les problemes detectes sont affiches ; chaque ligne reste etiquetee [DMD ESP32|Pi ip] / Recalbox ip.
 # v181 - 2026-11-23 - safe-modify - notes de l'avis « scripts perimes » : uniquement la ligne du lot (outil v105), sans repli sur le toolkit.
 # v180 - 2026-11-23 - safe-modify - AVIS INTELLIGENT (demande utilisateur : « ne doit apparaitre qu en cas de possible mismatch ; si tout est ok pas besoin de l afficher ») : l en-tete « Cibles analysees » ne liste que les DMD qui ont un avis ; aucun avis = aucune fenetre (ligne de journal [UPDATE] seulement).
 # v179 - 2026-11-23 - safe-modify - AVIS MULTI-CIBLES (demande utilisateur : « le toolkit doit annoncer a quel DMD et RB il s adresse ; en install multi DMD / 1 RB ou 1 DMD / multi RB, ca donne des infos erronees ») : _on_update_check_result evalue CHAQUE DMD trouve (ESP32 et Pi, find_dmds) avec SES Recalbox (liste recalbox_ip du DMD, la Recalbox active alimentant ce DMD), versions et canal lus en SSH lecture seule pour chacune ; chaque avis est etiquete [DMD ESP32|Pi <ip>] / Recalbox <ip> et la fenetre commence par la liste des cibles analysees ; le Mode 14 n est propose que pour le DMD que le Mode 14 vise (pref dmd_ip) ; avis de canal Recalbox memorise par combinaison DMD / Recalbox / versions / canaux (pref rb_channel_notified, JSON). Outil v104.
@@ -15242,7 +15243,7 @@ class RetroBoxLEDGui:
             prefs.set("quotes_rev_seen", str(q_latest))
         if want_c:
             prefs.set("quotes_comm_rev_seen", str(c_latest))
-        text = (TG[4].strip() + (" " + TG[5] if not head else "") + "\n" + "\n".join("• " + h for h in head) + "\n\n" if (head or not dmds) else "") + "\n\n".join(lines)
+        text = "\n\n".join(lines)   # v182 : plus de liste « Cibles analysees » : seuls les problemes detectes sont affiches (chaque ligne nomme deja son DMD et sa Recalbox)
         try:
             k = self._ask_update_choice(S[0], text, [a[0] for a in actions], S[16] if actions else "OK", notes_lang=lang,
                                         download_url=(res.get("toolkit_url") or "") if want_tk_final else "",
@@ -15320,7 +15321,8 @@ class RetroBoxLEDGui:
                 try:
                     if kw:        # entree du composant seule ; vide si elle n'existe pas (jamais le CHANGELOG des autres composants)
                         e = _entry_for(kw)
-                        txt = (e["text"][:1500] if e else "")
+                        txt = (e["text"][:1500] if e else {"fr": "Pas encore de note publiée pour cet élément dans le CHANGELOG du canal.", "en": "No release note published yet for this item in the channel's CHANGELOG.",
+                                                           "es": "Aún no hay nota publicada para este elemento en el CHANGELOG del canal."}[notes_lang])   # v182 : jamais une bulle vide
                     else:
                         txt = self.tkmod.fetch_changelog_text(notes_lang) or ""
                 except Exception:
