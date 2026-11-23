@@ -873,9 +873,12 @@ class PiWindow:
                 if _c == 0 and (_st.strip().splitlines() or [""])[-1].strip() == "ascii" and self._ask(tr["ask_utf8"]):
                     self._post("status", tr["step_install"])
                     self._post("anim", True)
-                    _c, _o = pi.run_remote(c, f"bash /opt/recalboxdmd/bin/fat_utf8.sh --sd {sd}", log, sudo_pw=pw, timeout=180)
+                    # PAS de --sd : le script lit DMD_SD (/etc/default/recalboxdmd) ; le dossier de contenu passe a install.sh n'est pas forcement le point de montage de la partition media
+                    _c, _o = pi.run_remote(c, "bash /opt/recalboxdmd/bin/fat_utf8.sh", log, sudo_pw=pw, timeout=180)
                     self._post("anim", False)
-                    log(tr["utf8_ok"] if _c == 0 else tr["utf8_fail"].format(e=((_o.strip().splitlines() or ["?"])[-1])))
+                    _c2, _st2 = pi.run_remote(c, "bash /opt/recalboxdmd/bin/fat_utf8.sh --status", None, sudo_pw=pw, timeout=30)   # on n'annonce le succes qu'apres relecture de l'etat
+                    _now = (_st2.strip().splitlines() or [""])[-1].strip() if _c2 == 0 else ""
+                    log(tr["utf8_ok"] if (_c == 0 and _now in ("utf8", "na")) else tr["utf8_fail"].format(e=((_o.strip().splitlines() or ["?"])[-1])))
             except Exception as e:   # noqa: BLE001  (reseau, mot de passe...) : ne bloque jamais l'installation
                 log(tr["utf8_fail"].format(e=f"{type(e).__name__}: {e}"))
             sd_map = pi.remote_check(c, sd)

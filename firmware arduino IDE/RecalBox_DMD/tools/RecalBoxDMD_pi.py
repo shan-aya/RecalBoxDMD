@@ -610,6 +610,57 @@ def _locked_volumes(letters, log=None):
             k.CloseHandle(h)
 
 
+@contextlib.contextmanager
+def _lock_new_volumes(disk_number: int, log=None, skip=()):
+    """Verrouille et demonte, AU FUR ET A MESURE, les volumes que Windows monte sur le disque pendant l'ecriture brute (2026-11-24). Des que la table de partitions
+    ecrite apparait, Windows monte bootfs / media (lettres I: Q:...) et invalide alors la poignee du disque (« Bad file descriptor » a ~40-50 Mio, meme apres un
+    Clear-Disk : constate 2 fois sur 3 lors d'une re-preparation d'une carte deja utilisee). Un disque amovible ne peut pas etre mis hors ligne. Les volumes de `skip`
+    sont deja verrouilles par _locked_volumes. Relache les poignees a la sortie, AVANT Update-Disk."""
+    import ctypes
+    import threading
+    from ctypes import wintypes
+    k = ctypes.windll.kernel32
+    k.CreateFileW.restype = ctypes.c_void_p
+    k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p]
+    k.DeviceIoControl.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    invalid = ctypes.c_void_p(-1).value
+    held, stop, lk = {}, threading.Event(), threading.Lock()
+    skip = {str(x).upper() for x in skip}
+
+    def loop():
+        while not stop.is_set():
+            try:
+                out = _ps(f"(Get-Partition -DiskNumber {disk_number} -ErrorAction SilentlyContinue | Where-Object DriveLetter | ForEach-Object {{ [string]$_.DriveLetter }}) -join ','", 20.0).strip()
+            except Exception:   # noqa: BLE001
+                out = ""
+            for L in [x.upper() for x in out.split(",") if re.fullmatch(r"[A-Za-z]", x)]:
+                with lk:
+                    if L in held or L in skip or stop.is_set():
+                        continue
+                    h = k.CreateFileW(rf"\\.\{L}:", 0xC0000000, 3, None, 3, 0, None)
+                    if h in (None, invalid):
+                        continue
+                    ret = wintypes.DWORD(0)
+                    k.DeviceIoControl(h, 0x00090018, None, 0, None, 0, ctypes.byref(ret), None)     # FSCTL_LOCK_VOLUME
+                    k.DeviceIoControl(h, 0x00090020, None, 0, None, 0, ctypes.byref(ret), None)     # FSCTL_DISMOUNT_VOLUME
+                    held[L] = h
+                    if log:
+                        log(f"volume {L}: monte par Windows pendant l'ecriture : verrouille et demonte")
+            stop.wait(0.3)
+
+    th = threading.Thread(target=loop, daemon=True)
+    th.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        th.join(timeout=30)
+        with lk:
+            for h in held.values():
+                k.CloseHandle(h)
+            held.clear()
+
 class _RawWriter:
     """Ecriture sequentielle sur un disque brut, avec reprise : EBADF (poignee invalidee), EACCES ou EIO pendant l'ecriture => attente, reouverture
     du disque et reecriture du bloc fautif au meme offset (jusqu'a RETRIES fois). Constate le 2026-10-20 : « Bad file descriptor » en plein
@@ -865,7 +916,7 @@ def _write_card(job: dict, log) -> None:
         if p != last_pct[0]:
             last_pct[0] = p
             log(f"PCT {p}")
-    with _locked_volumes(boot_letters, log):
+    with _locked_volumes(boot_letters, log), _lock_new_volumes(n, log, skip=boot_letters):
         plan = write_image_layout(img, rf"\\.\PhysicalDrive{n}", int(d["Size"]), log, prog, keep_media=media_keep)
     log("PCT 96")
     # --- partitions : bootfs = n°1 (FAT32 de l'image), media = n°3 (a formater : Windows ne la connait pas encore)
