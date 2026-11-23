@@ -30,3 +30,7 @@ Rejouer toute la partie automatique : `python dev/matrix/run_all.py` (Python du 
 1. Mettre **RB1 en stable 10.x** (RB2 reste en alpha) pour rejouer P4 avec un vrai cas `rb10` (le script `run_p4_real.py --rb ...` est pret).
 2. Accord pour **envoyer une commande `gamegif` a l'ESP32 stable** (verifier qu'elle est ignoree, sans redemarrage).
 3. Accord pour **changer, le temps des essais, la Recalbox rattachee a chaque DMD**.
+## P4 reel avec 2 Recalbox (2026-11-23)
+- RB1 10.1.1 (rb10) + RB2 11.0-patron-3.2 (rb11), ESP32 stable 4.27, Pi alpha 3.98 : 43 controles, 0 ecart ; gamegif envoye a l'ESP32 stable : ignore, sans redemarrage.
+- run_p4b_gui.py : handler GUI reel x 4 rattachements DMD/RB. DEFAUT REEL trouve et corrige (GUI v197) : faux avis « scripts en retard 10 / 11 » sur une Recalbox stable (lot de reference pris sur le canal du DMD au lieu du profil de la Recalbox active). Oracle P1 aligne : 978 cas, 0 ecart.
+

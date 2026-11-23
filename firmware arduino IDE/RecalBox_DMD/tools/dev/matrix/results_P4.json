@@ -3,11 +3,11 @@
  "echecs": 0,
  "info": [
   "ESP32 192.168.0.51: firmware 4.27 canal stable | Pi 192.168.0.26: demon 3.98 canal alpha",
-  "ESP32 stable: uptime 9707 -> 9714 s, boot_reason inchange",
-  "Pi alpha: uptime 37208 -> 37212 s, boot_reason inchange",
+  "ESP32 stable: uptime 10404 -> 10410 s, boot_reason inchange",
+  "Pi alpha: uptime 37905 -> 37909 s, boot_reason inchange",
   "Mode 14 ESP32: version 4.27 / publiee 4.25 (stable) -> uptodate",
   "Mode 14 Pi: version 3.98 / publiee 3.96 (alpha) -> uptodate",
-  "Recalbox 192.168.0.35: version 11.0-patron-3.2 profil rb11 -> scripts canal alpha ; lot installe 11 / propose 11 ; retour en arriere : False",
+  "Recalbox 192.168.0.35: version 10.1.1 profil rb10 -> scripts canal stable ; lot installe 10 / propose 10 ; retour en arriere : False",
   "Recalbox 192.168.0.49: version 11.0-patron-3.2 profil rb11 -> scripts canal alpha ; lot installe 10 / propose 11 ; retour en arriere : False"
  ],
  "detail": []

@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v196
+# Version actuelle : v197
 #
+# v197 - 2026-11-23 - safe-modify - CORRECTIF (test reel Pi alpha + Recalbox 10.1.1 stable) : le lot de scripts de reference suit le PROFIL de la Recalbox active (rb10 -> lot stable, rb11 -> lot alpha), plus le canal du DMD ; fin du faux avis « scripts en retard 10 / 11 » sur une Recalbox stable. Scope: compat
 # v196 - 2026-11-23 - safe-modify - CAMPAGNE P3 : Mode 14 compare un DMD a la version publiee de SA nature et de SON canal (Pi : cle « pi ») via mode14_latest / mode14_state ; DEFAUT corrige (un Pi a jour se voyait proposer la v4.33 d'un ESP32). Outil v112.
 # v195 - 2026-11-23 - safe-modify - CAMPAGNE DE TESTS P1 (978 cas) : sans DMD trouve, plus d'avis « dernier firmware publie / DMD introuvable » (badge permanent pour qui n'a pas de DMD sur le reseau) ; find_dmds(scan=False) pour les tests.
 # v194 - 2026-11-23 - safe-modify - MENTION « ALPHA » SUR LES FONCTIONS GRISEES (demande utilisateur) : page « Gestion des GIFs » (bouton marque [ALPHA] + raison) et playlists par Wi-Fi d'un Pi (message « Fonction ALPHA ») ; la capacite playlists-Wi-Fi est SONDEE (route /playlist-get), plus seulement deduite du numero de version (outil v111 / pi_playlist).
@@ -15218,7 +15219,11 @@ class RetroBoxLEDGui:
             is_pi = bool(d.get("is_pi"))
             cm = (res.get("chan_man") or {}).get(dch) or {}          # v188 : manifeste du canal DE CE DMD
             fw_ref = str(cm.get("pi" if is_pi else "version") or "") or (res.get("pi_latest") if is_pi else fw_latest)
-            sc_ref = str(cm.get("scripts") or "") or sc_latest
+            # v197 : le lot de scripts de reference suit le PROFIL de la Recalbox active (rb10 -> lot stable, rb11 -> lot alpha), pas le canal du DMD
+            #        (cas reel : Pi alpha + Recalbox 10 stable annoncait « scripts en retard 10 / 11 » alors que 10 est le bon lot)
+            _av = rbv.get(d.get("rb_active")) if d.get("rb_active") else None
+            _sch = self.tkmod.PROFILE_SCRIPTS_CHANNEL.get(self.tkmod.recalbox_profile_of(_av)) if _av else None
+            sc_ref = str(((res.get("chan_man") or {}).get(_sch) or cm).get("scripts") or "") or sc_latest
             seen_key = "update_pi_seen" if is_pi else "update_fw_seen"
             want_fw = bool(fw_ref) and num(fw_ref) > num(d.get("version")) and prefs.get(seen_key) != fw_ref
             sc_state = self.tkmod.scripts_state(d.get("scripts"), d.get("rb_age"), sc_ref)

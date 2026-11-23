@@ -78,7 +78,9 @@ def expected_flags(tc, name, rbs, announced):
     man = MANIFESTS[dch]
     if spec_num(man["pi" if is_pi else "version"]) > spec_num(PROFILES[name]["fw_version"]):
         exp.add("FW")
-    s = int(man["scripts"])
+    # v197 : lot de reference = celui du PROFIL de la Recalbox ACTIVE (la 1re, 10.9.0.1) ; profil inconnu -> manifeste du canal du DMD
+    pr_act = spec_profile(rbs.get("10.9.0.1"))
+    s = int(MANIFESTS[SPEC_SCRIPTS_CH[pr_act]]["scripts"]) if pr_act else int(man["scripts"])
     if (announced.isdigit() and int(announced) < s) or (announced == "" and True):
         exp.add("SC")
     return exp
