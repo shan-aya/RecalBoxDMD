@@ -19,9 +19,9 @@
                    {
                        "id":  "P2",
                        "titre":  "Robustesse de la couche HTTP : /load ancien (sans canal), muet, JSON invalide, lent, ports fermes ; find_dmds / target_channel / pi_channel / route_exists",
-                       "statut":  "a_faire",
+                       "statut":  "fait",
                        "constats":  [
-
+                                        "849 controles : 0 ecart (anomalies HTTP, find_dmds melange, /load bizarre, fuzz 800 cas du gestionnaire d\u0027avis, hors ligne, Recalbox injoignable)"
                                     ]
                    },
                    {
