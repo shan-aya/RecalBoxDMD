@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v191
+# Version actuelle : v192
 #
+# v192 - 2026-11-23 - safe-modify - DRAPEAU « FONCTIONS EXPERIMENTALES » (modele a deux axes) : pref booleenne `experimental` (case de l'onglet Parametres) ; non definie = activee en build alpha, desactivee en build stable ; CUSTOM_LOGOS_TAB (onglet Personnalisation) en depend ; pris en compte au prochain demarrage.
 # v191 - 2026-11-23 - safe-modify - PROFIL RECALBOX PAR VERSION MAJEURE dans les avis : le canal conseille vient de PROFILE_OK_CHANNELS (outil v109), « patron / alpha » ne sert qu'a l'affichage de la maturite.
 # v190 - 2026-11-23 - safe-modify - GRISAGE PAR CAPACITE (audit, point 3) : la page « Gestion des GIFs des jeux » est grisee, avec sa raison a cote, quand le DMD de la cible (ESP32 / Pi) n'annonce pas les GIFs du jeu (cle feat_game_gifs de /load) ; inconnu (aucun DMD vu) = jamais grise ; suit le changement de cible. Outil v108.
 # v189 - 2026-11-23 - safe-modify - ALERTE MINIMALE (audit, point 4 ; demande utilisateur « minimal, avec detail au clic ») : plus AUCUNE fenetre au demarrage ; un badge « ⚠ n » dans le bandeau de cible (masque quand tout est compatible), le detail (probleme + solution + boutons) s'ouvre au clic ; ce qui a ete vu n'est memorise qu'a l'ouverture du detail.
@@ -1501,7 +1502,20 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
 TOOLKIT_RELEASE_VERSION = "177102"      # build du 2026-11-22 : canal ALPHA (GUI v177 + outil v102) = base v176 + canaux par pre-release / release (annonces et charge utile Pi)
-CUSTOM_LOGOS_TAB = True    # v145 : onglet « Personnalisation » (logos de jeux personnalises) NON publie : mis a True pour l'afficher (le code et les modules restent) ; _LOGS_TAB_INDEX en depend
+def _experimental_enabled() -> bool:
+    """v192 -- FONCTIONS EXPERIMENTALES (dont l'onglet Personnalisation) : preference « experimental » (case de l'onglet Parametres) ; non definie = ACTIVEE dans un build alpha, DESACTIVEE dans un build stable.
+    Lue au demarrage (les onglets sont construits une fois) : un changement demande de relancer le toolkit."""
+    v = prefs.get("experimental")
+    if isinstance(v, bool):
+        return v
+    try:
+        import RecalBoxDMD_tool as _t
+        return getattr(_t, "ACTIVE_CHANNEL", "stable") == "alpha"
+    except Exception:   # noqa: BLE001
+        return False
+
+
+CUSTOM_LOGOS_TAB = _experimental_enabled()   # v145 / v192 : onglet « Personnalisation » = fonction EXPERIMENTALE ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -6824,6 +6838,15 @@ class RetroBoxLEDGui:
         self.text.bind("<Control-Home>", lambda e: (self._log_goto_top(), "break")[1])
         self.text.bind("<Control-End>", lambda e: (self._log_goto_end(), "break")[1])
 
+    def _on_experimental_toggled(self, msg: str) -> None:
+        """v192 : enregistre le choix (booleen) ; pris en compte au prochain demarrage."""
+        prefs.set("experimental", bool(self._exp_var.get()))
+        try:
+            from tkinter import messagebox
+            messagebox.showinfo("RecalBoxDMD", msg, parent=self.root)
+        except Exception:   # noqa: BLE001
+            pass
+
     def _build_params_tab(self, parent: tk.Frame) -> None:
         ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
         self.params_language_title_lbl = tk.Label(
@@ -6892,6 +6915,14 @@ class RetroBoxLEDGui:
         self._params_profile_combobox.bind(
             "<<ComboboxSelected>>", self._on_mode1_profile_selected
         )
+        # v192 : fonctions EXPERIMENTALES (campagnes de test ciblees) : cachees par defaut dans un build stable
+        self._exp_var = tk.BooleanVar(value=_experimental_enabled())
+        _EXP = {"fr": ("Activer les fonctions expérimentales (onglet Personnalisation…)", "Redémarrez le toolkit pour appliquer ce changement."),
+                "en": ("Enable experimental features (Customize tab…)", "Restart the toolkit to apply this change."),
+                "es": ("Activar las funciones experimentales (pestaña Personalización…)", "Reinicie la caja de herramientas para aplicar este cambio.")}[self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"]
+        self._exp_chk = tk.Checkbutton(box, text=_EXP[0], variable=self._exp_var, command=lambda: self._on_experimental_toggled(_EXP[1]), bg="#F3F3F3", fg="black",
+                                       activebackground="#E7E7E7", font=("TkDefaultFont", 10, "bold"), anchor="w", justify="left", wraplength=_dpi_px(420))
+        self._exp_chk.grid(row=len(langs) + 5, column=0, sticky="w", pady=(12, 2))
 
         # Seuil flag "L" (build_systems_cache(), v45) -- affine selon la
         # vitesse reelle de la carte SD de l'utilisateur le nombre de

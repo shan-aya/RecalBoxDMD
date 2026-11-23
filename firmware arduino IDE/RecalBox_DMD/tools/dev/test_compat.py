@@ -172,6 +172,22 @@ class Avis(unittest.TestCase):
 
 
 @unittest.skipIf(GUI is None, "GUI non importable")
+class Experimental(unittest.TestCase):
+    def tearDown(self):
+        T.ACTIVE_CHANNEL = "alpha"
+        P.set("experimental", None)
+
+    def test_defaut_selon_le_build(self):
+        P.set("experimental", None)
+        T.ACTIVE_CHANNEL = "alpha"; self.assertTrue(G._experimental_enabled())      # build alpha : fonctions experimentales visibles par defaut
+        T.ACTIVE_CHANNEL = "stable"; self.assertFalse(G._experimental_enabled())    # build stable : cachees par defaut
+
+    def test_choix_explicite_prioritaire(self):
+        T.ACTIVE_CHANNEL = "stable"; P.set("experimental", True); self.assertTrue(G._experimental_enabled())
+        T.ACTIVE_CHANNEL = "alpha"; P.set("experimental", False); self.assertFalse(G._experimental_enabled())
+
+
+@unittest.skipIf(GUI is None, "GUI non importable")
 class Capacites(unittest.TestCase):
     def test_cap_inconnue_ne_grise_jamais(self):
         f = types.SimpleNamespace(_dmds_cache=[], _target_is_pi=lambda: False)

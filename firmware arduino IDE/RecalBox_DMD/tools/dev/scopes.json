@@ -25,7 +25,8 @@
       "compat": [
         "_on_update_check_result", "_start_update_check", "_show_compat_details", "_update_compat_badge", "_cap_for_target", "_refresh_capability_gates",
         "_mode9_install_worker", "_ask_scripts_downgrade", "_ask_update_choice"
-      ]
+      ],
+      "experimental": ["_experimental_enabled", "_on_experimental_toggled", "_build_custom_tab", "_show_custom_page"]
     },
     "RecalBoxDMD_pi.py": {"compat": ["pi_channel", "payload_channel", "fetch_payload", "latest_payload_release"]},
     "RecalBoxDMD_pi_gui.py": {"compat": ["_install_worker"]}
