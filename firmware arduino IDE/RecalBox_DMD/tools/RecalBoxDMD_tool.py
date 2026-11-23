@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
+# v111 - 2026-11-23 - safe-modify - capacite « playlists par Wi-Fi » SONDEE (pi_playlist.route_exists) ; mention ALPHA sur les fonctions grisees. GUI v194.
 # v110 - 2026-11-23 - safe-modify - ETIQUETTE DE MATURITE PAR FONCTION : FEATURE_MATURITY / feature_visible() (visible en pre-release, masquee en release stable ; override RECALBOXDMD_EXPERIMENTAL=1 / --experimental) ; la case utilisateur « fonctions experimentales » est supprimee. GUI v193.
 # v109 - 2026-11-23 - safe-modify - PROFIL DE COMPATIBILITE RECALBOX PAR VERSION MAJEURE (regle utilisateur) : recalbox_profile_of() (>= 11 = rb11), recalbox_is_prerelease() (maturite seulement), PROFILE_OK_CHANNELS / PROFILE_SCRIPTS_CHANNEL = les 2 SEULES tables a basculer a la promotion de la Recalbox 11 stable ; recalbox_channel_mismatch() accepte plusieurs canaux ; scripts du Mode 9 choisis par PROFIL. GUI v191.
 # v108 - 2026-11-23 - safe-modify - CAPACITES (audit, point 3) : _dmd_probe renvoie `caps` (cles de /load : game_gifs) ; le GUI grise une fonction sur une cible qui ne l'annonce pas. GUI v190.

@@ -10,7 +10,8 @@
     "custom_logos.py": "experimental",
     "dev/scopes.json": "common",
     "dev/impact_check.py": "common",
-    "dev/test_compat.py": "common"
+    "dev/test_compat.py": "common",
+    "pi_playlist.py": "experimental"
   },
   "symbols": {
     "RecalBoxDMD_tool.py": {

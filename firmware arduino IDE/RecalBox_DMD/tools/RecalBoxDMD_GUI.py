@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v193
+# Version actuelle : v194
 #
+# v194 - 2026-11-23 - safe-modify - MENTION « ALPHA » SUR LES FONCTIONS GRISEES (demande utilisateur) : page « Gestion des GIFs » (bouton marque [ALPHA] + raison) et playlists par Wi-Fi d'un Pi (message « Fonction ALPHA ») ; la capacite playlists-Wi-Fi est SONDEE (route /playlist-get), plus seulement deduite du numero de version (outil v111 / pi_playlist).
 # v193 - 2026-11-23 - safe-modify - ETIQUETTE DE MATURITE PAR FONCTION (decision utilisateur : « a-t-on besoin de ce curseur ? ») : la case « fonctions experimentales » et la pref `experimental` sont SUPPRIMEES ; l'onglet Personnalisation depend de RecalBoxDMD_tool.FEATURE_MATURITY (visible en pre-release, masque en release stable). Outil v110.
 # v192 - 2026-11-23 - safe-modify - DRAPEAU « FONCTIONS EXPERIMENTALES » (modele a deux axes) : pref booleenne `experimental` (case de l'onglet Parametres) ; non definie = activee en build alpha, desactivee en build stable ; CUSTOM_LOGOS_TAB (onglet Personnalisation) en depend ; pris en compte au prochain demarrage.
 # v191 - 2026-11-23 - safe-modify - PROFIL RECALBOX PAR VERSION MAJEURE dans les avis : le canal conseille vient de PROFILE_OK_CHANNELS (outil v109), « patron / alpha » ne sert qu'a l'affichage de la maturite.
@@ -4819,11 +4820,11 @@ class RetroBoxLEDGui:
             pass
 
     _PL_PI_MSG = {
-        "fr": {"search": "Recherche du Raspberry Pi (Wi-Fi)…", "none": "Aucune carte du Pi ni Pi joignable en Wi-Fi", "old": "Pi trouvé ({ip}) : démon {v}, version 3.92 requise pour les playlists par Wi-Fi",
+        "fr": {"search": "Recherche du Raspberry Pi (Wi-Fi)…", "none": "Aucune carte du Pi ni Pi joignable en Wi-Fi", "old": "Fonction ALPHA — Pi trouvé ({ip}) : démon {v} ; les playlists par Wi-Fi demandent un démon ALPHA 3.92 ou plus",
                "label": "Raspberry Pi {ip} (Wi-Fi)", "sizes": "{d} dossier(s), {g} GIF"},
-        "en": {"search": "Looking for the Raspberry Pi (Wi-Fi)…", "none": "No Pi card and no Pi reachable over Wi-Fi", "old": "Pi found ({ip}): daemon {v}, version 3.92 required for playlists over Wi-Fi",
+        "en": {"search": "Looking for the Raspberry Pi (Wi-Fi)…", "none": "No Pi card and no Pi reachable over Wi-Fi", "old": "ALPHA feature — Pi found ({ip}): daemon {v}; playlists over Wi-Fi need an ALPHA daemon 3.92 or later",
                "label": "Raspberry Pi {ip} (Wi-Fi)", "sizes": "{d} folder(s), {g} GIF"},
-        "es": {"search": "Buscando la Raspberry Pi (Wi-Fi)…", "none": "Ninguna tarjeta de la Pi ni Pi accesible por Wi-Fi", "old": "Pi encontrada ({ip}): demonio {v}, se requiere la versión 3.92 para listas por Wi-Fi",
+        "es": {"search": "Buscando la Raspberry Pi (Wi-Fi)…", "none": "Ninguna tarjeta de la Pi ni Pi accesible por Wi-Fi", "old": "Función ALPHA — Pi encontrada ({ip}): demonio {v}; las listas por Wi-Fi requieren un demonio ALPHA 3.92 o superior",
                "label": "Raspberry Pi {ip} (Wi-Fi)", "sizes": "{d} carpeta(s), {g} GIF"},
     }
 
@@ -15324,13 +15325,16 @@ class RetroBoxLEDGui:
             return
         ok, d = self._cap_for_target("game_gifs")
         lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
-        why = {"fr": "Indisponible : la cible ({ip}, firmware {v}) n'annonce pas les GIFs du jeu — il faut un ESP32 alpha 4.21+ ou un démon Pi 3.83+.",
-               "en": "Unavailable: the target ({ip}, firmware {v}) does not announce game GIFs — needs an alpha ESP32 4.21+ or a Pi daemon 3.83+.",
-               "es": "No disponible: el destino ({ip}, firmware {v}) no anuncia los GIFs del juego — requiere un ESP32 alpha 4.21+ o un demonio Pi 3.83+."}[lang]
+        why = {"fr": "Fonction ALPHA — indisponible : la cible ({ip}, firmware {v}) n'annonce pas les GIFs du jeu. Il faut un firmware ALPHA (ESP32 4.21+ ou démon Pi 3.83+).",
+               "en": "ALPHA feature — unavailable: the target ({ip}, firmware {v}) does not announce game GIFs. It needs an ALPHA firmware (ESP32 4.21+ or Pi daemon 3.83+).",
+               "es": "Función ALPHA — no disponible: el destino ({ip}, firmware {v}) no anuncia los GIFs del juego. Requiere un firmware ALPHA (ESP32 4.21+ o demonio Pi 3.83+)."}[lang]
         lbl = getattr(self, "_cap_gifs_lbl", None)
         try:
+            base_txt = getattr(self, "_gifs_btn_text", None)
+            if base_txt is None:
+                base_txt = self._gifs_btn_text = btns["gifs"].cget("text")
             if ok is False:
-                btns["gifs"].config(state="disabled")
+                btns["gifs"].config(state="disabled", text=base_txt + "  [ALPHA]")              # v194 : la mention dit pourquoi : fonction d'un firmware alpha
                 if self._custom_page.get() == "gifs":
                     self._custom_page.set("logos")
                     self._show_custom_page()
@@ -15341,7 +15345,7 @@ class RetroBoxLEDGui:
                 if not lbl.winfo_ismapped():
                     lbl.pack(side="left", padx=(8, 0))
             else:
-                btns["gifs"].config(state="normal")
+                btns["gifs"].config(state="normal", text=base_txt)
                 if lbl is not None:
                     lbl.pack_forget()
         except tk.TclError:

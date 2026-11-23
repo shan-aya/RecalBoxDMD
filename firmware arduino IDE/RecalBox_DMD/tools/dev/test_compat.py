@@ -264,5 +264,54 @@ class Capacites(unittest.TestCase):
             self.assertEqual(GUI._cap_for_target(f, "game_gifs")[0], want)
 
 
+class PlaylistsWifi(unittest.TestCase):
+    """Capacite « playlists par Wi-Fi d'un Pi » : version >= 3.92 ET route presente (sonde) ; reseau muet = on s'en tient a la version."""
+
+    def setUp(self):
+        import pi_playlist as pl
+        self.pl, self.old = pl, pl.route_exists
+
+    def tearDown(self):
+        self.pl.route_exists = self.old
+
+    def test_combinaisons(self):
+        info = {"is_pi": True, "ip": "x", "version": "3.98"}
+        self.pl.route_exists = lambda ip, *a, **k: True;  self.assertTrue(self.pl.supported(info))
+        self.pl.route_exists = lambda ip, *a, **k: False; self.assertFalse(self.pl.supported(info))     # numero recent MAIS route absente (demon stable plus recent qu'un alpha)
+        self.pl.route_exists = lambda ip, *a, **k: None;  self.assertTrue(self.pl.supported(info))      # Pi muet : on suit la version
+        self.pl.route_exists = lambda ip, *a, **k: True
+        self.assertFalse(self.pl.supported({"is_pi": True, "ip": "x", "version": "3.87"}))              # trop ancien : pas meme de sonde
+        self.assertFalse(self.pl.supported({"is_pi": False, "ip": "x", "version": "4.30"}))             # ESP32 : autre chemin (carte SD)
+
+    def test_mention_alpha_dans_les_trois_langues(self):
+        if GUI is None:
+            self.skipTest("GUI non importable")
+        for lg in ("fr", "en", "es"):
+            self.assertIn("ALPHA", GUI._PL_PI_MSG[lg]["old"], lg)
+
+
+@unittest.skipIf(GUI is None, "GUI non importable")
+class GrisageAlpha(unittest.TestCase):
+    def mk(self, caps_gifs):
+        f = types.SimpleNamespace(
+            _custom_page_btns={"gifs": tk.Radiobutton(_root, text="Gestion des GIFs des jeux")}, _custom_page=tk.StringVar(value="logos"), _show_custom_page=lambda: None,
+            _dmds_cache=[{"ip": "10.0.0.5", "is_pi": False, "version": "4.27", "caps": {"game_gifs": caps_gifs}}], _target_is_pi=lambda: False,
+            lang_var=types.SimpleNamespace(get=lambda: "fr"))
+        f._cap_for_target = lambda cap: GUI._cap_for_target(f, cap)
+        return f
+
+    def test_grise_avec_mention_alpha(self):
+        f = self.mk(False)
+        GUI._refresh_capability_gates(f)
+        b = f._custom_page_btns["gifs"]
+        self.assertEqual(str(b.cget("state")), "disabled")
+        self.assertTrue(b.cget("text").endswith("[ALPHA]"))
+        self.assertIn("ALPHA", f._cap_gifs_lbl.cget("text"))                              # la raison dit que c'est une fonction d'un firmware alpha
+        f._dmds_cache[0]["caps"]["game_gifs"] = True                                      # la cible annonce la capacite : bouton retabli, mention retiree
+        GUI._refresh_capability_gates(f)
+        self.assertEqual(str(b.cget("state")), "normal")
+        self.assertEqual(b.cget("text"), "Gestion des GIFs des jeux")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

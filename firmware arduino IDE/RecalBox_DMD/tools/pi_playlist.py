@@ -28,11 +28,26 @@ def _pil():
     return p
 
 
+def route_exists(ip: str, path: str = "/playlist-get?name=", present=(200, 400), timeout: float = 4.0):
+    """v111 -- SONDE de capacite : True = la route existe (le demon repond, meme par une erreur de parametre : 400), False = absente (404), None = injoignable (ne conclut pas).
+    `/playlist-get?name=` (nom vide) repond 400 sur un demon qui a la route, 404 sinon : les numeros de version divergent entre les canaux (un demon stable plus recent
+    qu'un alpha peut ne pas avoir la fonction), la route elle-meme ne ment pas."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"http://{ip}{path}", headers={"User-Agent": "recalbox-toolkit"}), timeout=timeout) as r:
+            return r.status in present
+    except urllib.error.HTTPError as e:
+        return e.code in present
+    except Exception:   # noqa: BLE001
+        return None
+
+
 def supported(info) -> bool:
-    """Le demon (reponse de /load) sait-il ecrire une playlist par Wi-Fi ? Raspberry Pi >= 3.92."""
+    """Le demon sait-il ecrire une playlist par Wi-Fi ? Raspberry Pi >= 3.92 ET route presente (sonde) ; reseau muet : on s'en tient a la version."""
     if not info or not info.get("is_pi"):
         return False
-    return _tool().fw_version_num(info.get("version")) >= PL_MIN
+    if _tool().fw_version_num(info.get("version")) < PL_MIN:
+        return False
+    return route_exists(info.get("ip")) is not False
 
 
 def skeleton_root(ip: str) -> Path:
