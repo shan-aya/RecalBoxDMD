@@ -2,8 +2,10 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v188
+# Version actuelle : v190
 #
+# v190 - 2026-11-23 - safe-modify - GRISAGE PAR CAPACITE (audit, point 3) : la page « Gestion des GIFs des jeux » est grisee, avec sa raison a cote, quand le DMD de la cible (ESP32 / Pi) n'annonce pas les GIFs du jeu (cle feat_game_gifs de /load) ; inconnu (aucun DMD vu) = jamais grise ; suit le changement de cible. Outil v108.
+# v189 - 2026-11-23 - safe-modify - ALERTE MINIMALE (audit, point 4 ; demande utilisateur « minimal, avec detail au clic ») : plus AUCUNE fenetre au demarrage ; un badge « ⚠ n » dans le bandeau de cible (masque quand tout est compatible), le detail (probleme + solution + boutons) s'ouvre au clic ; ce qui a ete vu n'est memorise qu'a l'ouverture du detail.
 # v188 - 2026-11-23 - safe-modify - LES DONNEES SUIVENT LA CIBLE (audit, point 1) : avis de mise a jour compares a la version publiee du canal DE CHAQUE DMD (manifestes stable + alpha) et Web Installer du canal du DMD ; Mode 14 : version publiee du canal du DMD (le refus quand les canaux different est supprime : le DMD telecharge de toute facon SON canal) ; Mode 17 : charge utile du canal DU PI (outil v107, pi_gui). 
 # v187 - 2026-11-23 - safe-modify - MODE 9 AVEC CONTROLE (audit compatibilite, point 2) : avant d installer sur chaque Recalbox, version / canal lus en SSH, scripts pris sur la branche DU CANAL DE LA RECALBOX (plus `main` en dur), ligne [MODE 9] « Recalbox X (version CANAL) <- scripts lot N (branche) ; lot installe : M » dans le journal ; un RETOUR EN ARRIERE (lot installe > lot propose) demande une confirmation (reponse par defaut NON). Outil v106.
 # v186 - 2026-11-23 - safe-modify - PROBLEME + SOLUTION (demande utilisateur : « tu annoncais une situation a probleme reelle mais la solution proposee etait erronee ; mets la solution en dessous du probleme, quitte a la repeter ») : chaque avis de canal / scripts = une ligne « Probleme : ... » suivie de « → Solution : ... » (avec le NOM du bouton du bas) ; deux problemes de canal independants : toolkit <-> firmware du DMD (solution : bouton toolkit du canal du DMD) et Recalbox <-> firmware du DMD (solution : page Reglages du DMD). Fin du message generique a deux solutions.
@@ -7325,6 +7327,10 @@ class RetroBoxLEDGui:
                                  command=lambda v=_v: self._on_radio_click(v))
             _rb.pack(side="left", padx=(8, 0))
             self._target_rbs[_v] = (_rb, _k)
+        self._compat_info = None
+        self._compat_btn = tk.Button(self._target_frame, text="", bd=0, relief="flat", cursor="hand2", takefocus=0, font=("TkDefaultFont", 10, "bold"), fg="#B00020",
+                                     bg=self._TARGET_COLORS["esp"][0], activebackground=self._TARGET_COLORS["esp"][0], activeforeground="#B00020", highlightthickness=0,
+                                     command=self._show_compat_details)       # v189 : badge d'avis (masque tant qu'il n'y a rien a signaler) ; detail au clic
         self._recolor_target_banner()
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
@@ -12527,11 +12533,17 @@ class RetroBoxLEDGui:
             self._target_label.config(bg=bg)
             for _rb, _k in self._target_rbs.values():
                 _rb.config(bg=bg, activebackground=bg)
+            if getattr(self, "_compat_btn", None) is not None:
+                self._compat_btn.config(bg=bg, activebackground=bg)
         except Exception:
             pass
 
     def _refresh_target_badge(self):
         self._recolor_target_banner()
+        try:
+            self._refresh_capability_gates()      # v190 : la cible a change : capacites de la nouvelle cible
+        except Exception:
+            pass
         """Badge permanent de la cible (barre de titre) : on voit toujours si les modes qui ecrivent sur une carte visent l'ESP32 ou le Raspberry Pi."""
         try:
             import RecalBoxDMD_pi_gui as _pig
@@ -15051,6 +15063,11 @@ class RetroBoxLEDGui:
         tk_latest = res.get("toolkit_latest")
         fw_latest = res.get("firmware_latest")
         dmds = list(res.get("dmds") or ([res["dmd"]] if res.get("dmd") else []))
+        self._dmds_cache = list(dmds)          # v190 : DMD trouves (capacites par cible) pour griser les fonctions que la cible n'annonce pas
+        try:
+            self._refresh_capability_gates()
+        except Exception:
+            pass
         if dmds:
             prefs.set("dmd_ip", dmds[0]["ip"] if not any(d["ip"] == prefs.get("dmd_ip") for d in dmds) else prefs.get("dmd_ip"))
         sc_latest = res.get("scripts_latest")
@@ -15251,6 +15268,8 @@ class RetroBoxLEDGui:
             actions.append((SC[1], lambda: self._open_quotes_window(community="both")))
         if not lines:
             print("[UPDATE] aucun avis : versions, canaux et scripts compatibles pour toutes les cibles analysees (rien n'est affiche)")
+            self._compat_info = None
+            self._update_compat_badge(0)
             return
         # dedoublonnage des actions (meme libelle)
         seen_lab, acts = set(), []
@@ -15259,24 +15278,88 @@ class RetroBoxLEDGui:
                 seen_lab.add(lab)
                 acts.append((lab, fn))
         actions = acts
-        # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
-        if want_tk_final:
-            prefs.set("update_notified_toolkit", tk_latest)
-        for k_, v_ in seen_set.items():
-            prefs.set(k_, v_)
-        if rb_keys:
-            prefs.set("rb_channel_notified", json.dumps(sorted(done_rb | set(rb_keys))[-60:]))
-        if want_q:
-            prefs.set("quotes_rev_seen", str(q_latest))
-        if want_c:
-            prefs.set("quotes_comm_rev_seen", str(c_latest))
-        text = "\n\n".join(lines)   # v182 : plus de liste « Cibles analysees » : seuls les problemes detectes sont affiches (chaque ligne nomme deja son DMD et sa Recalbox)
+        text = "\n\n".join(lines)   # v182 : seuls les problemes detectes (chaque ligne nomme deja son DMD et sa Recalbox)
+
+        def _commit() -> None:
+            """Memorise ce qui a ete VU (a l'ouverture du detail, plus au demarrage) : nouvelle version deja annoncee, themes de citations vus."""
+            if want_tk_final:
+                prefs.set("update_notified_toolkit", tk_latest)
+            for k_, v_ in seen_set.items():
+                prefs.set(k_, v_)
+            if want_q:
+                prefs.set("quotes_rev_seen", str(q_latest))
+            if want_c:
+                prefs.set("quotes_comm_rev_seen", str(c_latest))
+        # v189 (point 4) : AUCUNE fenetre au demarrage : un badge « ⚠ n » sur la pastille de cible, le detail (probleme + solution + boutons) s'ouvre au CLIC
+        self._compat_info = {"title": S[0], "text": text, "labels": [a[0] for a in actions], "actions": actions, "later": S[16] if actions else "OK", "lang": lang,
+                             "download_url": (res.get("toolkit_url") or "") if want_tk_final else "", "notes": notes_targets or None, "commit": _commit}
+        self._update_compat_badge(len(lines))
+
+    def _cap_for_target(self, cap: str):
+        """v190 (point 3) : la cible globale (ESP32 / Pi) ANNONCE-t-elle la capacite ? True / False ; None = inconnu (aucun DMD vu : on ne grise JAMAIS sur un doute)."""
+        want_pi = self._target_is_pi()
+        cands = [d for d in (getattr(self, "_dmds_cache", None) or []) if bool(d.get("is_pi")) == want_pi]
+        if not cands:
+            return None, None
+        pref = prefs.get("dmd_ip")
+        d = next((x for x in cands if x["ip"] == pref), cands[0])
+        return bool((d.get("caps") or {}).get(cap)), d
+
+    def _refresh_capability_gates(self) -> None:
+        """v190 : grise la page « Gestion des GIFs des jeux » quand la cible ne les annonce pas, avec la RAISON a cote (et ce qui la leve)."""
+        btns = getattr(self, "_custom_page_btns", None)
+        if not btns or "gifs" not in btns:
+            return
+        ok, d = self._cap_for_target("game_gifs")
+        lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
+        why = {"fr": "Indisponible : la cible ({ip}, firmware {v}) n'annonce pas les GIFs du jeu — il faut un ESP32 alpha 4.21+ ou un démon Pi 3.83+.",
+               "en": "Unavailable: the target ({ip}, firmware {v}) does not announce game GIFs — needs an alpha ESP32 4.21+ or a Pi daemon 3.83+.",
+               "es": "No disponible: el destino ({ip}, firmware {v}) no anuncia los GIFs del juego — requiere un ESP32 alpha 4.21+ o un demonio Pi 3.83+."}[lang]
+        lbl = getattr(self, "_cap_gifs_lbl", None)
         try:
-            k = self._ask_update_choice(S[0], text, [a[0] for a in actions], S[16] if actions else "OK", notes_lang=lang,
-                                        download_url=(res.get("toolkit_url") or "") if want_tk_final else "",
-                                        notes_targets=notes_targets or None)
+            if ok is False:
+                btns["gifs"].config(state="disabled")
+                if self._custom_page.get() == "gifs":
+                    self._custom_page.set("logos")
+                    self._show_custom_page()
+                if lbl is None:
+                    lbl = tk.Label(btns["gifs"].master, bg="#F3F3F3", fg="#B00020", font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=_dpi_px(600))
+                    self._cap_gifs_lbl = lbl
+                lbl.config(text=why.format(ip=d.get("ip"), v=d.get("version") or "?"))
+                if not lbl.winfo_ismapped():
+                    lbl.pack(side="left", padx=(8, 0))
+            else:
+                btns["gifs"].config(state="normal")
+                if lbl is not None:
+                    lbl.pack_forget()
+        except tk.TclError:
+            pass
+
+    def _update_compat_badge(self, n: int) -> None:
+        """v189 : affiche / masque le badge d'avis sur la pastille de cible (bandeau global)."""
+        btn = getattr(self, "_compat_btn", None)
+        if btn is None:
+            return
+        try:
+            if n > 0:
+                btn.config(text=f"\u26a0 {n}")
+                if not btn.winfo_ismapped():
+                    btn.pack(side="left", padx=(12, 0))
+            else:
+                btn.pack_forget()
+        except tk.TclError:
+            pass
+
+    def _show_compat_details(self) -> None:
+        """v189 : ouvre le detail des avis (clic sur le badge) : memes boutons d'action qu'avant, mais a la demande."""
+        ci = getattr(self, "_compat_info", None)
+        if not ci:
+            return
+        try:
+            ci["commit"]()
+            k = self._ask_update_choice(ci["title"], ci["text"], ci["labels"], ci["later"], notes_lang=ci["lang"], download_url=ci["download_url"], notes_targets=ci["notes"])
             if k is not None:
-                actions[k][1]()
+                ci["actions"][k][1]()
         except Exception:
             pass
 

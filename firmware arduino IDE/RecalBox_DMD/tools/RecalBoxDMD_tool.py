@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
+# v108 - 2026-11-23 - safe-modify - CAPACITES (audit, point 3) : _dmd_probe renvoie `caps` (cles de /load : game_gifs) ; le GUI grise une fonction sur une cible qui ne l'annonce pas. GUI v190.
 # v107 - 2026-11-23 - safe-modify - LES DONNEES SUIVENT LA CIBLE (audit, point 1) : target_channel() (canal annonce par le DMD memorise, repli = canal du build) ; Mode 1 : fonds d'image et paquet de pages du canal du DMD VISE (un toolkit alpha sur un DMD stable copiait un paquet au mauvais hash) ; fetch_channel_manifests() (stable + alpha) pour comparer chaque DMD a la version publiee de SON canal. GUI v188.
 # v106 - 2026-11-23 - safe-modify - LES SCRIPTS SUIVENT LA CIBLE (audit compatibilite) : les scripts du Mode 9 etaient telecharges sur la branche `main` EN DUR (un toolkit alpha installait les scripts STABLE, lot 10, donc l avis « lot 11 » ne disparaissait jamais) ; set_scripts_channel() / scripts_branch() / _gh_scripts_raw() / _gh_scripts_api() (branche = canal de la Recalbox visee) ; mode9_preflight() (version + canal de la Recalbox, lot installe / lot propose, detection d un RETOUR EN ARRIERE) ; fetch_scripts_bundle() / read_installed_scripts_bundle(). GUI v187.
 # v105 - 2026-11-23 - safe-modify - NOTES D'UN LOT DE SCRIPTS : changelog_find(scripts=N) ne retient que la ou les LIGNES qui citent le lot (une entree dont le titre parle du firmware / du demon donnait une note sans rapport avec les scripts) ; plus de repli sur l'entree du toolkit. GUI v181.
@@ -5836,6 +5837,7 @@ def _dmd_probe(ip: str, timeout: float = 8.0):
             rbs = [x.strip() for x in str(d.get("recalbox_ip") or "").split(",") if x.strip()]
             return {"ip": ip, "version": v or None, "scripts": str(d.get("scripts_bundle") or "").strip(), "rb_age": age,
                     "rb_ips": rbs, "rb_active": str(d.get("recalbox_active") or "").strip(),
+                    "caps": {"game_gifs": "feat_game_gifs" in d},   # v108 : CAPACITES annoncees par /load (cles presentes) : les fonctions se grisent sur une cible qui ne les annonce pas, jamais d'apres un nom de canal
                     "channel": "alpha" if fch == "alpha" else "stable",
                     "platform": plat or None,
                     "is_pi": plat == "rpi" if plat else str(d.get("boot_reason") or "").strip() == "raspberry-pi"}
