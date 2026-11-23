@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v179
+# Version actuelle : v180
 #
+# v180 - 2026-11-23 - safe-modify - AVIS INTELLIGENT (demande utilisateur : « ne doit apparaitre qu en cas de possible mismatch ; si tout est ok pas besoin de l afficher ») : l en-tete « Cibles analysees » ne liste que les DMD qui ont un avis ; aucun avis = aucune fenetre (ligne de journal [UPDATE] seulement).
 # v179 - 2026-11-23 - safe-modify - AVIS MULTI-CIBLES (demande utilisateur : « le toolkit doit annoncer a quel DMD et RB il s adresse ; en install multi DMD / 1 RB ou 1 DMD / multi RB, ca donne des infos erronees ») : _on_update_check_result evalue CHAQUE DMD trouve (ESP32 et Pi, find_dmds) avec SES Recalbox (liste recalbox_ip du DMD, la Recalbox active alimentant ce DMD), versions et canal lus en SSH lecture seule pour chacune ; chaque avis est etiquete [DMD ESP32|Pi <ip>] / Recalbox <ip> et la fenetre commence par la liste des cibles analysees ; le Mode 14 n est propose que pour le DMD que le Mode 14 vise (pref dmd_ip) ; avis de canal Recalbox memorise par combinaison DMD / Recalbox / versions / canaux (pref rb_channel_notified, JSON). Outil v104.
 # v178 - 2026-11-23 - safe-modify - (1) AVIS DE MISE A JOUR : un lien « Notes de version » PAR COMPOSANT annonce (toolkit / firmware / demon Pi / scripts), ouvrant l'ANCRE de sa propre entree du CHANGELOG et affichant cette seule entree au survol (plus le CHANGELOG entier) ; (2) ALERTE CANAL RECALBOX : version de la Recalbox lue en SSH lecture seule (adresse du Mode 9) ; firmware / toolkit STABLE sur Recalbox stable, ALPHA sur patron / alpha, avis une fois par combinaison (pref rb_channel_notified) avec boutons « Telecharger la boite a outils du bon canal » / « Page Reglages du DMD ». Outil v103.
 # v177 - 2026-11-22 - safe-modify - RENUMEROTATION 176102 -> 177102 (le tag RecalBoxDMD_tool_v176102 est la release STABLE du meme code : une pre-release alpha doit avoir un numero SUPERIEUR au dernier stable, voir CHANNELS.md) + CHAQUE CANAL NE VOIT QUE SES RELEASES : l'annonce de mise a jour du toolkit (check_for_updates) ne retient en alpha que les PRE-RELEASES (jamais une release stable, meme de numero plus eleve) ; la charge utile du Pi installee par le toolkit (RecalBoxDMD_pi.latest_payload_release) suit le canal du build (alpha = pre-releases pi-v, stable = releases normales, le plus grand numero M.mm l'emporte) ; test_channel_selection.py (sans reseau). Aucun autre changement. TOOLKIT_RELEASE_VERSION 176102 -> 177102.
@@ -15133,12 +15134,12 @@ class RetroBoxLEDGui:
             done_rb = set()
         ntgt = {}
         # ---- en-tete : les cibles analysees (DMD + Recalbox, versions, canaux)
-        head = []
+        head_by_ip = {}            # v180 : n'est AFFICHE que l'en-tete des cibles qui ont un avis (tout compatible = rien a montrer)
         for d in dmds:
             kind = TG[2] if d.get("is_pi") else TG[3]
             rbs = ", ".join(f"{r}" + (f" [{TG[6]}]" if r == d.get("rb_active") else "") + f" {rbv.get(r) or TG[7]}"
                             + (f" ({self.tkmod.recalbox_channel_of(rbv.get(r)).upper()})" if self.tkmod.recalbox_channel_of(rbv.get(r)) else "") for r in d.get("rb_ips", []))
-            head.append(f"{TG[0]} {kind} {d['ip']} : firmware {d.get('version') or '?'} {str(d.get('channel') or '').upper()}" + (f" — {TG[1]} : {rbs}" if rbs else ""))
+            head_by_ip[d["ip"]] = (f"{TG[0]} {kind} {d['ip']} : firmware {d.get('version') or '?'} {str(d.get('channel') or '').upper()}" + (f" — {TG[1]} : {rbs}" if rbs else ""))
         # ---- avis commun : nouvelle version de CE toolkit (sauf si une Recalbox / un DMD exige l'autre canal : traite plus bas)
         want_tk_final = want_tk
         # ---- avis propres a chaque DMD
@@ -15203,6 +15204,7 @@ class RetroBoxLEDGui:
                 act = d.get("rb_active") or (d.get("rb_ips") or ["?"])[0]
                 lines.append(f"{tag} {TG[1]} {act} ({TG[6]}) : " + S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest, ip=d["ip"]))
                 notes_targets.append((f"{NT[3]}{sc_latest}", {"scripts": str(sc_latest), "fallback": {"token": str(tk_latest)} if tk_latest else None}))
+        head = [head_by_ip[d["ip"]] for d in dmds if any(l.startswith(f"[{TG[0]} {TG[2] if d.get('is_pi') else TG[3]} {d['ip']}]") for l in lines)]
         if not dmds and fw_latest and prefs.get("update_fw_seen") != fw_latest:    # aucun DMD trouve : annonce generale du dernier firmware publie
             lines.append(S[2].format(fw=fw_latest))
             actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
@@ -15219,6 +15221,7 @@ class RetroBoxLEDGui:
             lines.append(SC[0])
             actions.append((SC[1], lambda: self._open_quotes_window(community="both")))
         if not lines:
+            print("[UPDATE] aucun avis : versions, canaux et scripts compatibles pour toutes les cibles analysees (rien n'est affiche)")
             return
         # dedoublonnage des actions (meme libelle)
         seen_lab, acts = set(), []
