@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v187
+# Version actuelle : v188
 #
+# v188 - 2026-11-23 - safe-modify - LES DONNEES SUIVENT LA CIBLE (audit, point 1) : avis de mise a jour compares a la version publiee du canal DE CHAQUE DMD (manifestes stable + alpha) et Web Installer du canal du DMD ; Mode 14 : version publiee du canal du DMD (le refus quand les canaux different est supprime : le DMD telecharge de toute facon SON canal) ; Mode 17 : charge utile du canal DU PI (outil v107, pi_gui). 
 # v187 - 2026-11-23 - safe-modify - MODE 9 AVEC CONTROLE (audit compatibilite, point 2) : avant d installer sur chaque Recalbox, version / canal lus en SSH, scripts pris sur la branche DU CANAL DE LA RECALBOX (plus `main` en dur), ligne [MODE 9] « Recalbox X (version CANAL) <- scripts lot N (branche) ; lot installe : M » dans le journal ; un RETOUR EN ARRIERE (lot installe > lot propose) demande une confirmation (reponse par defaut NON). Outil v106.
 # v186 - 2026-11-23 - safe-modify - PROBLEME + SOLUTION (demande utilisateur : « tu annoncais une situation a probleme reelle mais la solution proposee etait erronee ; mets la solution en dessous du probleme, quitte a la repeter ») : chaque avis de canal / scripts = une ligne « Probleme : ... » suivie de « → Solution : ... » (avec le NOM du bouton du bas) ; deux problemes de canal independants : toolkit <-> firmware du DMD (solution : bouton toolkit du canal du DMD) et Recalbox <-> firmware du DMD (solution : page Reglages du DMD). Fin du message generique a deux solutions.
 # v185 - 2026-11-23 - safe-modify - l avis de canal (Recalbox / DMD / toolkit) n est plus memorise « une seule fois » : une incoherence reelle reste affichee a chaque lancement tant qu elle existe (demande utilisateur : « l erreur toolkit pour dmd esp32 a disparu ? »).
@@ -8144,7 +8145,7 @@ class RetroBoxLEDGui:
                                padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), state="disabled")
         btn_usb = tk.Button(body, text=ui["mode14_btn_usb"], bg=bg_normal, fg=fg, bd=2, relief="solid",
                             padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
-                            command=lambda: webbrowser.open(tkmod.channel_cfg()["installer"]))
+                            command=lambda: webbrowser.open(tkmod.channel_cfg(((state.get("dmd") or {}).get("channel")))["installer"]))
         btn_close = tk.Button(body, text=ui["btn_close"], bg=bg_normal, fg=fg, bd=2, relief="solid",
                               padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), command=win.destroy)
         btn_update.pack(fill="x", pady=(0, 6))
@@ -8194,9 +8195,14 @@ class RetroBoxLEDGui:
             cur = f"v{dmd['version']}" if dmd.get("version") else "< v2.37"
             latest = res.get("firmware_latest")
             state["latest"] = latest
-            if tkmod.ACTIVE_CHANNEL != (dmd.get("channel") or "stable"):   # canal du DMD != canal de cette boite a outils : la version publiee annoncee n'est pas celle que le DMD installerait
-                _post(_apply_check, ui["mode14_alpha_no_ota"].format(ip=dmd["ip"], cur=cur), False, True)
-            elif not tkmod.dmd_supports_ota(dmd.get("version")):
+            dch14 = dmd.get("channel") or "stable"
+            if dch14 != tkmod.ACTIVE_CHANNEL:   # v188 (audit, point 1) : le DMD telecharge SON canal : on compare a la version publiee de SON canal (plus de refus)
+                try:
+                    latest = str((tkmod.fetch_update_manifest(timeout=8, channel=dch14) or {}).get("version") or "") or None
+                except Exception:
+                    latest = None
+                state["latest"] = latest
+            if not tkmod.dmd_supports_ota(dmd.get("version")):
                 _post(_apply_check, ui["mode14_too_old"].format(ip=dmd["ip"], cur=cur), False, True)
             elif not latest:
                 _post(_apply_check, ui["mode14_offline"].format(ip=dmd["ip"], cur=cur), False, False)
@@ -15019,6 +15025,10 @@ class RetroBoxLEDGui:
             except Exception:
                 res["dmds"] = []
             res["dmd"] = (res["dmds"][0] if res["dmds"] else None)
+            try:     # v188 (audit, point 1) : version publiee de CHAQUE canal : un DMD est compare a SON canal, pas a celui du build du toolkit
+                res["chan_man"] = self.tkmod.fetch_channel_manifests()
+            except Exception:
+                res["chan_man"] = {}
             try:     # v178 / v179 : version de CHAQUE Recalbox liee a un DMD (liste « recalbox_ip » annoncee par le DMD) + celle memorisee par le Mode 9 ; SSH lecture seule, silencieux
                 hosts = [h for d in res["dmds"] for h in d.get("rb_ips", [])] + [(prefs.get("recalbox_ip") or "").strip()]
                 res["rb_versions"] = self.tkmod.read_recalbox_versions(hosts)
@@ -15173,11 +15183,13 @@ class RetroBoxLEDGui:
             tag = f"[{TG[0]} {kind} {d['ip']}]"
             dch = d.get("channel") or ""
             is_pi = bool(d.get("is_pi"))
-            fw_ref = res.get("pi_latest") if is_pi else fw_latest
+            cm = (res.get("chan_man") or {}).get(dch) or {}          # v188 : manifeste du canal DE CE DMD
+            fw_ref = str(cm.get("pi" if is_pi else "version") or "") or (res.get("pi_latest") if is_pi else fw_latest)
+            sc_ref = str(cm.get("scripts") or "") or sc_latest
             seen_key = "update_pi_seen" if is_pi else "update_fw_seen"
             want_fw = bool(fw_ref) and num(fw_ref) > num(d.get("version")) and prefs.get(seen_key) != fw_ref
-            sc_state = self.tkmod.scripts_state(d.get("scripts"), d.get("rb_age"), sc_latest)
-            want_sc = sc_state == "outdated" and bool(sc_latest)
+            sc_state = self.tkmod.scripts_state(d.get("scripts"), d.get("rb_age"), sc_ref)
+            want_sc = sc_state == "outdated" and bool(sc_ref)
             # v186 : PROBLEMES DE CANAL, chacun suivi de SA solution (le bouton du bas qui y repond) ; deux problemes INDEPENDANTS :
             #   P1 toolkit <-> firmware de CE DMD : le toolkit doit etre du canal du DMD qu'il gere -> bouton « Telecharger la boite a outils <canal du DMD> » ;
             #   P2 Recalbox <-> firmware du DMD : le DMD doit etre du canal de sa Recalbox -> bouton « Ouvrir la page Reglages du DMD » (Canal du firmware).
@@ -15188,8 +15200,6 @@ class RetroBoxLEDGui:
                 rc = self.tkmod.recalbox_channel_of(v) if v else ""
                 if rc and dch and rc != dch:
                     rb_groups.setdefault((rc, v), []).append(r)
-            if p1 or rb_groups:
-                want_fw = False                  # une mise a jour du firmware du mauvais canal ne repond pas au probleme
             if p1:
                 want_tk_final = False            # ne pas proposer une nouvelle version de CE toolkit quand c'est l'autre canal qu'il faut
                 btn = CHX[1].format(dch=dch.upper())
@@ -15215,14 +15225,14 @@ class RetroBoxLEDGui:
                 lines.append(f"{tag} " + (S[12] if ota_ok else S[5]).format(ip=d["ip"], cur=cur, fw=fw_ref))
                 if ota_ok and d["ip"] == pref_dmd:      # le Mode 14 vise le DMD memorise (pref) : proposé seulement s'il s'agit de CELUI-CI
                     actions.append((S[13] + f" ({d['ip']})", self._open_dmd_update_window))
-                actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
+                actions.append((S[14], (lambda c=dch: webbrowser.open(self.tkmod.channel_cfg(c)["installer"]))))
                 notes_targets.append((f"{NT[2]} {fw_ref}", {"token": str(fw_ref)}))
                 seen_set[seen_key] = fw_ref
             if want_sc:
                 inst = (d.get("scripts") or "").strip()
                 act = d.get("rb_active") or (d.get("rb_ips") or ["?"])[0]
-                lines.append(f"{tag} " + PB["sc"][0].format(rb=f"{act} ({TG[6]})", cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest) + "\n" + PB["sc"][1])
-                notes_targets.append((f"{NT[3]}{sc_latest}", {"scripts": str(sc_latest)}))
+                lines.append(f"{tag} " + PB["sc"][0].format(rb=f"{act} ({TG[6]})", cur=S[11].format(x=inst) if inst else S[10], latest=sc_ref) + "\n" + PB["sc"][1])
+                notes_targets.append((f"{NT[3]}{sc_ref}", {"scripts": str(sc_ref)}))
         head = [head_by_ip[d["ip"]] for d in dmds if any(l.startswith(f"[{TG[0]} {TG[2] if d.get('is_pi') else TG[3]} {d['ip']}]") for l in lines)]
         if not dmds and fw_latest and prefs.get("update_fw_seen") != fw_latest:    # aucun DMD trouve : annonce generale du dernier firmware publie
             lines.append(S[2].format(fw=fw_latest))

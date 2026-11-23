@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
+# v107 - 2026-11-23 - safe-modify - LES DONNEES SUIVENT LA CIBLE (audit, point 1) : target_channel() (canal annonce par le DMD memorise, repli = canal du build) ; Mode 1 : fonds d'image et paquet de pages du canal du DMD VISE (un toolkit alpha sur un DMD stable copiait un paquet au mauvais hash) ; fetch_channel_manifests() (stable + alpha) pour comparer chaque DMD a la version publiee de SON canal. GUI v188.
 # v106 - 2026-11-23 - safe-modify - LES SCRIPTS SUIVENT LA CIBLE (audit compatibilite) : les scripts du Mode 9 etaient telecharges sur la branche `main` EN DUR (un toolkit alpha installait les scripts STABLE, lot 10, donc l avis « lot 11 » ne disparaissait jamais) ; set_scripts_channel() / scripts_branch() / _gh_scripts_raw() / _gh_scripts_api() (branche = canal de la Recalbox visee) ; mode9_preflight() (version + canal de la Recalbox, lot installe / lot propose, detection d un RETOUR EN ARRIERE) ; fetch_scripts_bundle() / read_installed_scripts_bundle(). GUI v187.
 # v105 - 2026-11-23 - safe-modify - NOTES D'UN LOT DE SCRIPTS : changelog_find(scripts=N) ne retient que la ou les LIGNES qui citent le lot (une entree dont le titre parle du firmware / du demon donnait une note sans rapport avec les scripts) ; plus de repli sur l'entree du toolkit. GUI v181.
 # v104 - 2026-11-23 - safe-modify - MULTI-CIBLES : _dmd_probe renvoie aussi rb_ips (liste recalbox_ip du DMD) et rb_active ; find_dmds() = TOUS les DMD du reseau (ESP32 + Pi) au lieu du premier ; read_recalbox_versions(hotes) = version de chaque Recalbox (SSH lecture seule, en parallele). GUI v179.
@@ -3993,11 +3994,14 @@ def mode_full(sd_dir: Path):
 
     # v93 -- fonds d'image des widgets + paquet de pages web du firmware >= 4.04 (le DMD les telecharge sinon lui-meme au demarrage)
     print(tr("mode1_assets_phase"))
-    _wa_man = fetch_update_manifest()
+    _wa_ch = target_channel()      # v107 : ressources (fonds, paquet de pages) du canal du DMD VISE, pas du canal du build du toolkit
+    if _wa_ch != ACTIVE_CHANNEL:
+        print(f"[MODE 1] ressources du canal {_wa_ch.upper()} (canal du DMD vise ; ce toolkit est {ACTIVE_CHANNEL.upper()})")
+    _wa_man = fetch_update_manifest(channel=_wa_ch)
     if not widget_assets_plan(_wa_man):
         print(tr("mode1_assets_offline"))
     else:
-        _wa_done, _wa_skip, _wa_fail = install_widget_assets(sd_dir, manifest=_wa_man)
+        _wa_done, _wa_skip, _wa_fail = install_widget_assets(sd_dir, manifest=_wa_man, base=widget_assets_base(_wa_ch))
         print(tr("mode1_assets_res")(len(_wa_done), len(_wa_skip), len(_wa_fail)))
 
     sep("─")
@@ -5448,6 +5452,24 @@ ACTIVE_CHANNEL = BUILD_CHANNEL if BUILD_CHANNEL in UPDATE_CHANNELS else "stable"
 def channel_cfg(channel=None) -> dict:
     """Adresses du canal (celui passe, sinon le canal actif)."""
     return UPDATE_CHANNELS.get(channel if channel in UPDATE_CHANNELS else ACTIVE_CHANNEL, UPDATE_CHANNELS["stable"])
+
+
+def target_channel(default=None, timeout: float = 3.0) -> str:
+    """v107 -- CANAL DE LA CIBLE (point 1 de l'audit de compatibilite : les donnees suivent la cible, pas le canal du build du toolkit). Canal annonce par le DMD memorise
+    (pref dmd_ip, GET /load -> fw_channel) ; DMD injoignable ou inconnu : `default`, sinon canal du build."""
+    try:
+        ip = (prefs.get("dmd_ip") or "").strip()
+        r = _dmd_probe(ip, timeout) if ip else None
+        if r and r.get("channel") in UPDATE_CHANNELS:
+            return r["channel"]
+    except Exception:
+        pass
+    return default if default in UPDATE_CHANNELS else ACTIVE_CHANNEL
+
+
+def fetch_channel_manifests(timeout: int = 12) -> dict:
+    """v107 : {"stable": manifeste|None, "alpha": manifeste|None} : chaque DMD est compare a la version publiee de SON canal."""
+    return {ch: fetch_update_manifest(timeout=timeout, channel=ch) for ch in UPDATE_CHANNELS}
 
 
 def widget_assets_base(channel=None) -> str:

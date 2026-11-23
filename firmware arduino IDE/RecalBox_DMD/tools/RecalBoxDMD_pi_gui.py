@@ -830,9 +830,21 @@ class PiWindow:
             self._post("anim", False)
             log(tr["pi_found"].format(host=addr))
             pi.dmd_say(addr, tr["dmd_install"], "DMD INSTALL")
+            # v107 (audit, point 1) : la charge utile suit le canal DU PI (celui de son demon deja installe), jamais celui du build du toolkit : sinon un toolkit alpha faisait
+            # basculer un Pi stable en alpha (fichier PI_CHANNEL) et un toolkit stable faisait RECULER un Pi alpha. Premiere installation (Pi muet) : canal du build.
+            payload = self.payload
+            pch, mch = pi.pi_channel(addr), pi.payload_channel(payload)
+            if pch and mch and pch != mch:
+                log(f"[MODE 17] Pi en canal {pch.upper()} : charge utile du MEME canal (celle preparee est {mch.upper()})")
+                p2 = pi.fetch_payload(log, channel=pch)
+                if not p2 or pi.payload_channel(p2) != pch:
+                    raise RuntimeError(f"charge utile du canal {pch.upper()} indisponible (hors ligne ?) : installation annulee pour ne pas changer le canal du Pi")
+                payload = p2
+            elif pch:
+                log(f"[MODE 17] Pi en canal {pch.upper()} : charge utile {mch.upper() or '?'} (meme canal)")
             self._post("status", tr["step_upload"])
             stage = f"/home/{user}/recalboxdmd_stage"
-            pi.upload_payload(c, self.payload, stage, "", log)
+            pi.upload_payload(c, payload, stage, "", log)
             sd = "/opt/recalboxdmd/sd"
             self._post("status", tr["step_install"])
             self._post("anim", True)

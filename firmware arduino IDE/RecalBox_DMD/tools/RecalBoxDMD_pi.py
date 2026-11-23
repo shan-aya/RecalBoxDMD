@@ -122,7 +122,29 @@ def latest_payload_release(timeout: int = 10, channel: str = None):
     return best[1] if best else None
 
 
-def fetch_payload(log=None) -> "Path | None":
+def pi_channel(host: str, timeout: float = 4.0):
+    """v107 : canal du demon DEJA installe sur ce Pi (GET /load -> fw_channel) : "alpha" / "stable", ou None si le Pi ne repond pas (premiere installation).
+    Un demon anterieur aux canaux (< 3.93) n'annonce rien : stable."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"http://{host}/load", headers=UA), timeout=timeout) as r:
+            d = json.loads(r.read(200000).decode("utf-8", "replace"))
+        if isinstance(d, dict) and "brightness" in d:
+            return "alpha" if str(d.get("fw_channel") or "").strip().lower() == "alpha" else "stable"
+    except Exception:   # noqa: BLE001
+        pass
+    return None
+
+
+def payload_channel(payload) -> str:
+    """v107 : canal d'une charge utile (fichier PI_CHANNEL a sa racine) : "alpha" / "stable" / "" (illisible)."""
+    try:
+        v = (Path(payload) / "PI_CHANNEL").read_text(encoding="utf-8").strip().lower()
+        return v if v in ("alpha", "stable") else ""
+    except OSError:
+        return ""
+
+
+def fetch_payload(log=None, channel: str = None) -> "Path | None":
     """Telecharge la derniere charge utile publiee sur GitHub (release « pi-v... »), verifie son SHA-256 et l'installe dans
     data_dir()/pi_payload. Rien a faire si elle est deja a jour. Retourne le dossier, ou None (hors ligne / aucune release) : le
     toolkit garde alors la charge utile deja presente."""
@@ -131,7 +153,7 @@ def fetch_payload(log=None) -> "Path | None":
 
     say = log or (lambda m: None)
     try:
-        info = latest_payload_release()
+        info = latest_payload_release(channel=channel)
     except Exception as e:   # noqa: BLE001
         say(f"Charge utile : GitHub injoignable ({type(e).__name__})")
         return None
