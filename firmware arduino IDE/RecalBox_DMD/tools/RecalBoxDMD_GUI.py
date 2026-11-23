@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v180
+# Version actuelle : v181
 #
+# v181 - 2026-11-23 - safe-modify - notes de l'avis « scripts perimes » : uniquement la ligne du lot (outil v105), sans repli sur le toolkit.
 # v180 - 2026-11-23 - safe-modify - AVIS INTELLIGENT (demande utilisateur : « ne doit apparaitre qu en cas de possible mismatch ; si tout est ok pas besoin de l afficher ») : l en-tete « Cibles analysees » ne liste que les DMD qui ont un avis ; aucun avis = aucune fenetre (ligne de journal [UPDATE] seulement).
 # v179 - 2026-11-23 - safe-modify - AVIS MULTI-CIBLES (demande utilisateur : « le toolkit doit annoncer a quel DMD et RB il s adresse ; en install multi DMD / 1 RB ou 1 DMD / multi RB, ca donne des infos erronees ») : _on_update_check_result evalue CHAQUE DMD trouve (ESP32 et Pi, find_dmds) avec SES Recalbox (liste recalbox_ip du DMD, la Recalbox active alimentant ce DMD), versions et canal lus en SSH lecture seule pour chacune ; chaque avis est etiquete [DMD ESP32|Pi <ip>] / Recalbox <ip> et la fenetre commence par la liste des cibles analysees ; le Mode 14 n est propose que pour le DMD que le Mode 14 vise (pref dmd_ip) ; avis de canal Recalbox memorise par combinaison DMD / Recalbox / versions / canaux (pref rb_channel_notified, JSON). Outil v104.
 # v178 - 2026-11-23 - safe-modify - (1) AVIS DE MISE A JOUR : un lien « Notes de version » PAR COMPOSANT annonce (toolkit / firmware / demon Pi / scripts), ouvrant l'ANCRE de sa propre entree du CHANGELOG et affichant cette seule entree au survol (plus le CHANGELOG entier) ; (2) ALERTE CANAL RECALBOX : version de la Recalbox lue en SSH lecture seule (adresse du Mode 9) ; firmware / toolkit STABLE sur Recalbox stable, ALPHA sur patron / alpha, avis une fois par combinaison (pref rb_channel_notified) avec boutons « Telecharger la boite a outils du bon canal » / « Page Reglages du DMD ». Outil v103.
@@ -15203,7 +15204,7 @@ class RetroBoxLEDGui:
                 inst = (d.get("scripts") or "").strip()
                 act = d.get("rb_active") or (d.get("rb_ips") or ["?"])[0]
                 lines.append(f"{tag} {TG[1]} {act} ({TG[6]}) : " + S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest, ip=d["ip"]))
-                notes_targets.append((f"{NT[3]}{sc_latest}", {"scripts": str(sc_latest), "fallback": {"token": str(tk_latest)} if tk_latest else None}))
+                notes_targets.append((f"{NT[3]}{sc_latest}", {"scripts": str(sc_latest)}))
         head = [head_by_ip[d["ip"]] for d in dmds if any(l.startswith(f"[{TG[0]} {TG[2] if d.get('is_pi') else TG[3]} {d['ip']}]") for l in lines)]
         if not dmds and fw_latest and prefs.get("update_fw_seen") != fw_latest:    # aucun DMD trouve : annonce generale du dernier firmware publie
             lines.append(S[2].format(fw=fw_latest))

@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v104
+# Version actuelle : v105
 #
+# v105 - 2026-11-23 - safe-modify - NOTES D'UN LOT DE SCRIPTS : changelog_find(scripts=N) ne retient que la ou les LIGNES qui citent le lot (une entree dont le titre parle du firmware / du demon donnait une note sans rapport avec les scripts) ; plus de repli sur l'entree du toolkit. GUI v181.
 # v104 - 2026-11-23 - safe-modify - MULTI-CIBLES : _dmd_probe renvoie aussi rb_ips (liste recalbox_ip du DMD) et rb_active ; find_dmds() = TOUS les DMD du reseau (ESP32 + Pi) au lieu du premier ; read_recalbox_versions(hotes) = version de chaque Recalbox (SSH lecture seule, en parallele). GUI v179.
 # v103 - 2026-11-23 - safe-modify - (1) NOTES DE VERSION PRECISES : changelog_find() / changelog_url(lang, anchor) / fetch_changelog_text(..., token, scripts) -> chaque avis (toolkit, firmware, demon Pi, scripts) ouvre et affiche SA PROPRE entree du CHANGELOG (par numero de version, ancre GitHub), plus les ~1 500 premiers caracteres de tout le CHANGELOG ; (2) ALERTE CANAL RECALBOX : recalbox_channel_of() (version numerique = stable ; alpha / patron / beta = alpha), read_recalbox_version(host) (SSH lecture seule de /recalbox/recalbox.version, SANS installation de paramiko, silencieux), recalbox_channel_mismatch() ; regle : firmware / toolkit STABLE sur Recalbox stable, ALPHA sur Recalbox patron / alpha.
 #
@@ -5665,6 +5666,11 @@ def changelog_find(lang: str = "en", token: str = "", scripts: str = "", timeout
         # « lot de scripts n°9 », « scripts bundle 9 », « lote n.º 9 », « scripts Recalbox version 10 » ; JAMAIS « script v11 » (version d'UN script, pas du lot)
         pat = re.compile(r"(?:bundle|lots?|lotes?|ensemble|conjunto)[^\n\d]{0,40}?" + n + r"(?![\d.])|(?:scripts Recalbox|Recalbox scripts)\s+(?:version|versi[oó]n|n°|no\.|n\.º|nº)\s*" + n + r"(?![\d.])", re.I)
         pick = next((p for p in parts if pat.search(p)), None)
+        if pick is not None and not pat.search(pick.split("\n", 1)[0]):
+            # v105 : le lot n'est cite que DANS une ligne de cette entree (dont le titre parle du firmware / du demon / du toolkit) : seule(s) cette(s) ligne(s) comptent
+            head, _, body = pick.partition("\n")
+            sel = [b for b in re.split(r"\n(?=- )", body) if pat.search(b)]
+            return {"heading": head.strip(), "text": _md_clean(head.strip().split(" \u2014 ")[0] + "\n\n" + "\n".join(sel)), "anchor": _gh_anchor(head)}
     else:
         return None
     if pick is None:
