@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v102
+# Version actuelle : v103
+#
+# v103 - 2026-11-23 - safe-modify - (1) NOTES DE VERSION PRECISES : changelog_find() / changelog_url(lang, anchor) / fetch_changelog_text(..., token, scripts) -> chaque avis (toolkit, firmware, demon Pi, scripts) ouvre et affiche SA PROPRE entree du CHANGELOG (par numero de version, ancre GitHub), plus les ~1 500 premiers caracteres de tout le CHANGELOG ; (2) ALERTE CANAL RECALBOX : recalbox_channel_of() (version numerique = stable ; alpha / patron / beta = alpha), read_recalbox_version(host) (SSH lecture seule de /recalbox/recalbox.version, SANS installation de paramiko, silencieux), recalbox_channel_mismatch() ; regle : firmware / toolkit STABLE sur Recalbox stable, ALPHA sur Recalbox patron / alpha.
 #
 # v102 - 2026-11-21 - safe-modify - scan_profile_coverage() : mesure, par profil Recalbox, combien de jeux examines (echantillon) ont leur logo (balise du profil + fichier present) ; sert a l'alerte « version Recalbox / medias » du Mode 1. Voir DECISIONS.md (2026-11-21).
 # v101 - 2026-11-21 - safe-modify - clear_dmd_recalbox_ip() : retire recalbox_ip= / recalbox_ips= de config.ini (page « Sans Recalbox » de l'onglet Installation). Voir DECISIONS.md (2026-11-21).
@@ -5604,33 +5606,146 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     return out
 
 
-def changelog_url(lang: str = "en") -> str:
-    """v74 : page GitHub du CHANGELOG dans la langue (fr / es ; anglais sinon)."""
-    return "https://github.com/shan-aya/RecalBoxDMD/blob/%s/CHANGELOG" % channel_cfg()["branch"] + {"fr": ".fr", "es": ".es"}.get(lang, "") + ".md"
+def changelog_url(lang: str = "en", anchor: str = "") -> str:
+    """v74 : page GitHub du CHANGELOG dans la langue (fr / es ; anglais sinon). v103 : anchor = ancre de l'entree precise (voir changelog_find)."""
+    return "https://github.com/shan-aya/RecalBoxDMD/blob/%s/CHANGELOG" % channel_cfg()["branch"] + {"fr": ".fr", "es": ".es"}.get(lang, "") + ".md" + ("#" + anchor if anchor else "")
 
 
-def fetch_changelog_text(lang: str = "en", timeout: int = 6, max_chars: int = 1500) -> str:
-    """v74 : texte des DERNIERES entrees du CHANGELOG (mise en forme Markdown retiree, ~1 500 caracteres) pour la bulle de survol des avis de mise a jour ; "" hors ligne."""
-    import re
+_CHANGELOG_CACHE = {}
+
+
+def _changelog_md(lang: str = "en", timeout: int = 6) -> str:
+    """v103 : texte brut du CHANGELOG du canal dans la langue, mis en cache par (branche, langue) pendant la session ; "" hors ligne (non memorise)."""
     import urllib.request
-    url = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/%s/CHANGELOG" % channel_cfg()["branch"] + {"fr": ".fr", "es": ".es"}.get(lang, "") + ".md"
+    key = (channel_cfg()["branch"], lang if lang in ("fr", "es") else "en")
+    if key in _CHANGELOG_CACHE:
+        return _CHANGELOG_CACHE[key]
+    url = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/%s/CHANGELOG" % key[0] + {"fr": ".fr", "es": ".es"}.get(lang, "") + ".md"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             md = resp.read().decode("utf-8")
     except Exception:
         return ""
-    out = ""
-    for part in re.split(r"^## ", md.replace("\r", ""), flags=re.M)[1:]:
-        if len(out) >= 1300:
-            break
-        s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", part).replace("**", "").replace("`", "").replace("*", "")
-        s = re.sub(r"^- ", "• ", s, flags=re.M)
-        s = re.sub(r"\n{3,}", "\n\n", s).strip()
-        out += ("\n\n" if out else "") + s
+    _CHANGELOG_CACHE[key] = md
+    return md
+
+
+def _md_clean(part: str) -> str:
+    import re
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", part).replace("**", "").replace("`", "").replace("*", "")
+    s = re.sub(r"^- ", "• ", s, flags=re.M)
+    return re.sub(r"\n{3,}", "\n\n", s).strip()
+
+
+def _gh_anchor(heading: str) -> str:
+    """v103 : ancre GitHub d'un titre Markdown (minuscules, ponctuation retiree, espaces -> tirets ; les accents sont gardes)."""
+    import re
+    s = re.sub(r"[`*_\[\]]", "", heading.strip().lower())
+    s = re.sub(r"[^\w\s-]", "", s, flags=re.U)
+    return re.sub(r"\s", "-", s)
+
+
+def changelog_find(lang: str = "en", token: str = "", scripts: str = "", timeout: int = 6):
+    """v103 : entree PRECISE du CHANGELOG pour un avis de mise a jour, ou None (hors ligne / pas d'entree).
+    token   = numero de version du composant (firmware « 4.33 », demon Pi « 3.96 », toolkit « 177102 ») : premiere entree (la plus recente) dont le TITRE le contient ;
+    scripts = numero d'ensemble des scripts Recalbox (« 11 ») : premiere entree qui parle d'un « lot / bundle / lote / scripts » portant ce numero (titre ou texte).
+    Retourne {"heading": ..., "text": texte nettoye de l'entree, "anchor": ancre GitHub}."""
+    import re
+    md = _changelog_md(lang, timeout)
+    if not md:
+        return None
+    parts = re.split(r"^## ", md.replace("\r", ""), flags=re.M)[1:]
+    if token:
+        pat = re.compile(r"(?<![\d.])" + re.escape(str(token)) + r"(?![\d])")
+        pick = next((p for p in parts if pat.search(p.split("\n", 1)[0])), None)
+    elif scripts:
+        n = re.escape(str(scripts))
+        # « lot de scripts n°9 », « scripts bundle 9 », « lote n.º 9 », « scripts Recalbox version 10 » ; JAMAIS « script v11 » (version d'UN script, pas du lot)
+        pat = re.compile(r"(?:bundle|lots?|lotes?|ensemble|conjunto)[^\n\d]{0,40}?" + n + r"(?![\d.])|scripts Recalbox\s+(?:version|versi[oó]n|n°|no\.|n\.º|nº)\s*" + n + r"(?![\d.])", re.I)
+        pick = next((p for p in parts if pat.search(p)), None)
+    else:
+        return None
+    if pick is None:
+        return None
+    head, _, body = pick.partition("\n")
+    return {"heading": head.strip(), "text": _md_clean(head.strip() + "\n\n" + body), "anchor": _gh_anchor(head)}
+
+
+def fetch_changelog_text(lang: str = "en", timeout: int = 6, max_chars: int = 1500, token: str = "", scripts: str = "") -> str:
+    """v74 : texte des DERNIERES entrees du CHANGELOG (mise en forme Markdown retiree, ~1 500 caracteres) pour la bulle de survol des avis de mise a jour ; "" hors ligne.
+    v103 : avec token / scripts, SEULE l'entree de ce composant (voir changelog_find) ; "" si elle n'existe pas (la bulle reste vide plutot que d'afficher d'autres composants)."""
+    import re
+    if token or scripts:
+        e = changelog_find(lang, token=token, scripts=scripts, timeout=timeout)
+        out = e["text"] if e else ""
+    else:
+        md = _changelog_md(lang, timeout)
+        if not md:
+            return ""
+        out = ""
+        for part in re.split(r"^## ", md.replace("\r", ""), flags=re.M)[1:]:
+            if len(out) >= 1300:
+                break
+            out += ("\n\n" if out else "") + _md_clean(part)
     if len(out) > max_chars:
         out = re.sub(r"\s+\S*$", "", out[:max_chars]) + " …"
     return out
+
+
+# v103 -- CANAL DE LA RECALBOX : firmware / toolkit STABLE sur une Recalbox stable, ALPHA sur une Recalbox patron / alpha (regle de l'utilisateur, 2026-11-23).
+def recalbox_channel_of(version) -> str:
+    """« 10.1.1 » -> "stable" ; « 11.0-patron-3-alpha-2 », « 10.1.1-patron-3 », « ...beta... » -> "alpha" (acces anticipe) ; vide / illisible -> "" (aucun avis)."""
+    import re
+    v = str(version or "").strip().lower()
+    if not v:
+        return ""
+    if re.fullmatch(r"\d+(\.\d+)*", v):
+        return "stable"
+    if re.search(r"alpha|patron|beta|\brc\b", v):
+        return "alpha"
+    return ""
+
+
+def read_recalbox_version(host: str, timeout: float = 4.0) -> str:
+    """v103 : version de la Recalbox (contenu de /recalbox/recalbox.version) lue en SSH LECTURE SEULE (identifiants par defaut), ou "".
+    Silencieuse : jamais d'exception, aucun message, ET AUCUNE installation de paramiko (c'est une verification de fond, pas une action de l'utilisateur)."""
+    if not host or not is_recalbox_ssh_reachable(host, 1.5):
+        return ""
+    try:
+        import paramiko
+    except Exception:
+        return ""
+    client = None
+    try:
+        client = paramiko.SSHClient()
+        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        client.connect(host, username=RECALBOX_SSH_USER, password=RECALBOX_SSH_PASSWORD, timeout=timeout, banner_timeout=timeout,
+                       auth_timeout=timeout, look_for_keys=False, allow_agent=False)
+        _i, out, _e = client.exec_command("cat /recalbox/recalbox.version 2>/dev/null | head -c 80", timeout=timeout)
+        lines = out.read().decode("utf-8", "replace").strip().splitlines()
+        return lines[0].strip() if lines else ""
+    except Exception:
+        return ""
+    finally:
+        try:
+            if client:
+                client.close()
+        except Exception:
+            pass
+
+
+def recalbox_channel_mismatch(rb_version, dmd_channel, toolkit_channel) -> dict:
+    """v103 : ecart entre le canal de la Recalbox et celui du firmware du DMD (si trouve) / de la boite a outils.
+    Retourne {"rb": "stable|alpha", "who": "dmd"|"toolkit"|"both", "want": canal attendu} ou {} (rien a signaler)."""
+    rb = recalbox_channel_of(rb_version)
+    if not rb:
+        return {}
+    bad_dmd = bool(dmd_channel) and dmd_channel != rb
+    bad_tk = bool(toolkit_channel) and toolkit_channel != rb
+    if not (bad_dmd or bad_tk):
+        return {}
+    return {"rb": rb, "who": "both" if (bad_dmd and bad_tk) else ("dmd" if bad_dmd else "toolkit"), "want": rb}
 
 
 def scripts_state(installed, rb_age, latest) -> str:

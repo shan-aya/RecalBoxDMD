@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v176
+# Version actuelle : v178
 #
+# v178 - 2026-11-23 - safe-modify - (1) AVIS DE MISE A JOUR : un lien « Notes de version » PAR COMPOSANT annonce (toolkit / firmware / demon Pi / scripts), ouvrant l'ANCRE de sa propre entree du CHANGELOG et affichant cette seule entree au survol (plus le CHANGELOG entier) ; (2) ALERTE CANAL RECALBOX : version de la Recalbox lue en SSH lecture seule (adresse du Mode 9) ; firmware / toolkit STABLE sur Recalbox stable, ALPHA sur patron / alpha, avis une fois par combinaison (pref rb_channel_notified) avec boutons « Telecharger la boite a outils du bon canal » / « Page Reglages du DMD ». Outil v103.
 # v177 - 2026-11-22 - safe-modify - RENUMEROTATION 176102 -> 177102 (le tag RecalBoxDMD_tool_v176102 est la release STABLE du meme code : une pre-release alpha doit avoir un numero SUPERIEUR au dernier stable, voir CHANNELS.md) + CHAQUE CANAL NE VOIT QUE SES RELEASES : l'annonce de mise a jour du toolkit (check_for_updates) ne retient en alpha que les PRE-RELEASES (jamais une release stable, meme de numero plus eleve) ; la charge utile du Pi installee par le toolkit (RecalBoxDMD_pi.latest_payload_release) suit le canal du build (alpha = pre-releases pi-v, stable = releases normales, le plus grand numero M.mm l'emporte) ; test_channel_selection.py (sans reseau). Aucun autre changement. TOOLKIT_RELEASE_VERSION 176102 -> 177102.
 # v176 - 2026-11-22 - safe-modify - POPUP « CARTE SD » du Mode 1 (cible ESP32, pages « Sans » et « Avec une Recalbox ») : bouton « Formater en FAT32… » (demande utilisateur : beaucoup d'utilisateurs peinent a formater leur carte en FAT32 ; Windows refuse le FAT32 au-dela de 32 Go). Nouveau module fat32_format.py : formateur FAT32 integre (toute taille, formatage rapide) execute par un processus ADMINISTRATEUR (UAC, meme principe que l'ecriture de la carte du Pi), garde-fous : disque amovible USB/SD/MMC seulement, jamais le disque systeme, modele + taille re-controles, double confirmation. Voir DECISIONS.md (2026-11-22).
 # v173 - 2026-11-21 - safe-modify - PAGE « AVEC UNE RECALBOX » : a l'etape de la version Recalbox le cadre du DOSSIER ROMs se masque (le cadre des systemes reste) et la SELECTION des systemes faite a l'etape 1 est CONSERVEE (la liste etait re-remplie, donc videe, au changement d'etape ; elle garde maintenant ses lignes cochees tant que le dossier est le meme). Voir DECISIONS.md (2026-11-21).
@@ -15008,6 +15009,12 @@ class RetroBoxLEDGui:
                 res["dmd"] = self.tkmod.find_dmd(prefs.get("dmd_ip"))   # v100 : version flashee dans le DMD
             except Exception:
                 res["dmd"] = None
+            try:     # v178 : version de la Recalbox (SSH lecture seule, silencieux) pour la regle « firmware / toolkit stable <-> Recalbox stable, alpha <-> patron / alpha » ; rien sans adresse memorisee (Mode 9)
+                h = (prefs.get("recalbox_ip") or "").strip()
+                res["rb_version"] = self.tkmod.read_recalbox_version(h) if h else ""
+                res["rb_host"] = h
+            except Exception:
+                res["rb_version"] = ""
             if not self._app_closing:
                 try:
                     self.root.after(0, self._on_update_check_result, res)
@@ -15062,7 +15069,18 @@ class RetroBoxLEDGui:
         want_ch = bool(dch) and dch != mine
         if want_ch:
             want_fw = False
-        if not (want_tk or want_fw or want_sc or want_q or want_c or want_ch):
+        # v178 : CANAL DE LA RECALBOX : firmware et boite a outils STABLE sur une Recalbox stable, ALPHA sur une Recalbox patron / alpha. Avis une fois par combinaison (version Recalbox, canal du DMD, canal du toolkit).
+        rb_ver = res.get("rb_version") or ""
+        rbm = self.tkmod.recalbox_channel_mismatch(rb_ver, dch, mine) if rb_ver else {}
+        rb_key = f"{rb_ver}|{dch}|{mine}"
+        want_rb = bool(rbm) and prefs.get("rb_channel_notified") != rb_key
+        if want_rb and rbm["who"] in ("dmd", "both"):
+            want_fw = False       # l'avis de firmware proposerait la version du canal de la boite a outils, qui n'est pas celui de la Recalbox
+        if want_rb and rbm["who"] in ("toolkit", "both"):
+            want_tk = False       # ne pas proposer une version de CE canal de boite a outils alors que c'est l'autre canal qu'il faut
+        if want_rb:
+            want_ch = False       # l'avis « canal DMD / toolkit » dit la meme chose en moins precis (et pourrait recommander le mauvais canal) : celui de la Recalbox le remplace
+        if not (want_tk or want_fw or want_sc or want_q or want_c or want_ch or want_rb):
             return
         lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
         S = {
@@ -15143,7 +15161,26 @@ class RetroBoxLEDGui:
                       "Descargar la caja de herramientas {dch}")}[lang]
         if want_ch:
             lines.append(CHX[0].format(ip=dmd.get("ip") or "?", dch=dch.upper(), mine=mine.upper()))
+        RBX = {"fr": {"dmd": "La Recalbox {host} est en version {rbv} ({rbc}), mais le firmware du DMD est {dch}. Règle : firmware et boîte à outils STABLE avec une Recalbox stable, ALPHA avec une Recalbox patron / alpha. Passez le DMD au canal {want} depuis sa page Réglages (Canal du firmware).",
+                       "toolkit": "La Recalbox {host} est en version {rbv} ({rbc}), mais cette boîte à outils est {mine}. Règle : firmware et boîte à outils STABLE avec une Recalbox stable, ALPHA avec une Recalbox patron / alpha. Utilisez la boîte à outils {want}.",
+                       "both": "La Recalbox {host} est en version {rbv} ({rbc}), mais le firmware du DMD et cette boîte à outils sont {mine}. Règle : firmware et boîte à outils STABLE avec une Recalbox stable, ALPHA avec une Recalbox patron / alpha. Utilisez la boîte à outils {want} et passez le DMD au canal {want} (page Réglages).",
+                       "dl": "Télécharger la boîte à outils {want}", "set": "Ouvrir la page Réglages du DMD"},
+               "en": {"dmd": "The Recalbox {host} runs version {rbv} ({rbc}), but the DMD firmware is {dch}. Rule: STABLE firmware and toolkit with a stable Recalbox, ALPHA with a patron / alpha Recalbox. Switch the DMD to the {want} channel from its Settings page (Firmware channel).",
+                       "toolkit": "The Recalbox {host} runs version {rbv} ({rbc}), but this toolkit is {mine}. Rule: STABLE firmware and toolkit with a stable Recalbox, ALPHA with a patron / alpha Recalbox. Use the {want} toolkit.",
+                       "both": "The Recalbox {host} runs version {rbv} ({rbc}), but the DMD firmware and this toolkit are {mine}. Rule: STABLE firmware and toolkit with a stable Recalbox, ALPHA with a patron / alpha Recalbox. Use the {want} toolkit and switch the DMD to the {want} channel (Settings page).",
+                       "dl": "Download the {want} toolkit", "set": "Open the DMD Settings page"},
+               "es": {"dmd": "La Recalbox {host} está en la versión {rbv} ({rbc}), pero el firmware del DMD es {dch}. Regla: firmware y caja de herramientas STABLE con una Recalbox estable, ALPHA con una Recalbox patron / alpha. Cambie el DMD al canal {want} desde su página Ajustes (Canal del firmware).",
+                       "toolkit": "La Recalbox {host} está en la versión {rbv} ({rbc}), pero esta caja de herramientas es {mine}. Regla: firmware y caja de herramientas STABLE con una Recalbox estable, ALPHA con una Recalbox patron / alpha. Use la caja de herramientas {want}.",
+                       "both": "La Recalbox {host} está en la versión {rbv} ({rbc}), pero el firmware del DMD y esta caja de herramientas son {mine}. Regla: firmware y caja de herramientas STABLE con una Recalbox estable, ALPHA con una Recalbox patron / alpha. Use la caja de herramientas {want} y cambie el DMD al canal {want} (página Ajustes).",
+                       "dl": "Descargar la caja de herramientas {want}", "set": "Abrir la página Ajustes del DMD"}}[lang]
+        if want_rb:
+            lines.append(RBX[rbm["who"]].format(host=res.get("rb_host") or "?", rbv=rb_ver, rbc=rbm["rb"].upper(), dch=(dch or "?").upper(), mine=mine.upper(), want=rbm["want"].upper()))
         actions = []            # (libelle, action) : v106 - quand plusieurs actions sont possibles, l'utilisateur choisit
+        if want_rb:
+            if rbm["who"] in ("toolkit", "both"):     # boite a outils du canal de la Recalbox
+                actions.append((RBX["dl"].format(want=rbm["want"].upper()), lambda: webbrowser.open(self.tkmod.channel_cfg(rbm["want"])["releases_page"])))
+            if rbm["who"] in ("dmd", "both") and dmd and dmd.get("ip"):
+                actions.append((RBX["set"], lambda: webbrowser.open("http://%s/config/settings" % dmd["ip"])))
         if want_ch:     # boite a outils du canal DU DMD (stable : derniere release ; alpha : liste des releases, pre-releases comprises)
             actions.append((CHX[1].format(dch=dch.upper()), lambda: webbrowser.open(self.tkmod.channel_cfg(dch)["releases_page"])))
         if want_tk:
@@ -15160,21 +15197,34 @@ class RetroBoxLEDGui:
         # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
         if want_tk:
             prefs.set("update_notified_toolkit", tk_latest)
+        if want_rb:
+            prefs.set("rb_channel_notified", rb_key)
         if want_fw:
             prefs.set(seen_key, fw_ref)
         if want_q:
             prefs.set("quotes_rev_seen", str(q_latest))
         if want_c:
             prefs.set("quotes_comm_rev_seen", str(c_latest))
+        # v178 : NOTES PRECISES : un lien « Notes de version » par composant annonce, ouvrant / affichant SA propre entree du CHANGELOG (plus le CHANGELOG entier, tous composants melanges)
+        NT = {"fr": ("Boîte à outils", "Démon Pi", "Firmware", "Scripts n°"), "en": ("Toolkit", "Pi daemon", "Firmware", "Scripts no. "),
+              "es": ("Caja de herramientas", "Demonio Pi", "Firmware", "Scripts n.º ")}[lang]
+        notes_targets = []
+        if want_tk:
+            notes_targets.append((f"{NT[0]} {tk_latest}", {"token": str(tk_latest)}))
+        if want_fw:
+            notes_targets.append((f"{NT[1] if is_pi else NT[2]} {fw_ref}", {"token": str(fw_ref)}))
+        if want_sc:   # pas d'entree propre pour ce lot : repli sur l'entree du toolkit publie, qui embarque les scripts
+            notes_targets.append((f"{NT[3]}{sc_latest}", {"scripts": str(sc_latest), "fallback": {"token": str(tk_latest)} if tk_latest else None}))
         try:
             k = self._ask_update_choice(S[0], "\n\n".join(lines), [a[0] for a in actions], S[16] if actions else "OK", notes_lang=lang,
-                                        download_url=(res.get("toolkit_url") or "") if want_tk else "")   # scripts seuls : information, rien a telecharger (bouton « OK »)
+                                        download_url=(res.get("toolkit_url") or "") if want_tk else "",   # scripts seuls : information, rien a telecharger (bouton « OK »)
+                                        notes_targets=notes_targets or None)
             if k is not None:
                 actions[k][1]()
         except Exception:
             pass
 
-    def _ask_update_choice(self, title: str, text: str, labels: list, later: str, notes_lang: str = "", download_url: str = ""):
+    def _ask_update_choice(self, title: str, text: str, labels: list, later: str, notes_lang: str = "", download_url: str = "", notes_targets=None):
         """v106 : fenetre modale a boutons NOMMES (un par action) + « Plus tard ». Retourne l'indice du bouton choisi, ou None (Plus tard / fermeture).
         v124 : notes_lang (fr/en/es) ajoute le lien « Notes de version » ; au survol, le texte des dernieres entrees du CHANGELOG s'affiche dans une bulle."""
         c = self._theme_colors()
@@ -15190,7 +15240,7 @@ class RetroBoxLEDGui:
             _tip_hide()
             choice["k"] = k
             win.destroy()
-        tip = {"w": None, "txt": None, "busy": False}
+        tip = {"w": None, "txt": {}, "busy": set(), "cur": None}   # v178 : texte et etat « en cours » PAR LIEN (une bulle par composant : toolkit, firmware, demon Pi, scripts)
 
         def _tip_hide(_e=None):
             if tip["w"] is not None:
@@ -15200,12 +15250,12 @@ class RetroBoxLEDGui:
                     pass
                 tip["w"] = None
 
-        def _tip_draw(widget):
+        def _tip_draw(widget, key=""):
             _tip_hide()
             try:
                 t = tk.Toplevel(win)
                 t.wm_overrideredirect(True)
-                tk.Label(t, text=tip["txt"] or "…", bg="#101a33", fg="#eeeeee", justify="left", anchor="w", bd=1, relief="solid", padx=10, pady=8,
+                tk.Label(t, text=tip["txt"].get(key) or "…", bg="#101a33", fg="#eeeeee", justify="left", anchor="w", bd=1, relief="solid", padx=10, pady=8,
                          font=("TkDefaultFont", 9), wraplength=_dpi_px(560)).pack()
                 t.update_idletasks()
                 x = widget.winfo_rootx(); y = widget.winfo_rooty() + widget.winfo_height() + 4
@@ -15218,46 +15268,77 @@ class RetroBoxLEDGui:
             except tk.TclError:
                 tip["w"] = None
 
-        def _tip_show(widget):
-            if tip["txt"] is not None:
-                _tip_draw(widget)
+        def _entry_for(kw):
+            """v178 : entree PRECISE du CHANGELOG pour un avis (kw : token= version du composant, ou scripts= numero de lot) ; repli kw['fallback'] (ex. entree du toolkit qui embarque le lot de scripts) ; None si absente."""
+            if not kw:
+                return None
+            e = self.tkmod.changelog_find(notes_lang, token=kw.get("token", ""), scripts=kw.get("scripts", ""))
+            if e is None and kw.get("fallback"):
+                e = self.tkmod.changelog_find(notes_lang, token=kw["fallback"].get("token", ""))
+            return e
+
+        def _tip_show(widget, key="", kw=None):
+            tip["cur"] = key
+            if key in tip["txt"]:
+                _tip_draw(widget, key)
                 return
-            _tip_draw(widget)
-            if tip["busy"]:
+            _tip_draw(widget, key)
+            if key in tip["busy"]:
                 return
-            tip["busy"] = True
+            tip["busy"].add(key)
 
             def _w():
                 txt = ""
                 try:
-                    txt = self.tkmod.fetch_changelog_text(notes_lang) or ""
+                    if kw:        # entree du composant seule ; vide si elle n'existe pas (jamais le CHANGELOG des autres composants)
+                        e = _entry_for(kw)
+                        txt = (e["text"][:1500] if e else "")
+                    else:
+                        txt = self.tkmod.fetch_changelog_text(notes_lang) or ""
                 except Exception:
                     txt = ""
-                tip["txt"] = txt
-                tip["busy"] = False
+                tip["txt"][key] = txt
+                tip["busy"].discard(key)
             threading.Thread(target=_w, daemon=True).start()
 
             def _poll():     # interrogation depuis le fil Tk (after() depuis un autre fil n'est pas fiable)
                 try:
                     if not win.winfo_exists():
                         return
-                    if tip["busy"]:
+                    if key in tip["busy"]:
                         win.after(150, _poll)
-                    elif tip["w"] is not None:
-                        _tip_draw(widget) if tip["txt"] else _tip_hide()
+                    elif tip["w"] is not None and tip["cur"] == key:
+                        _tip_draw(widget, key) if tip["txt"].get(key) else _tip_hide()
                 except tk.TclError:
                     pass
             win.after(150, _poll)
+
+        def _open_notes(kw):
+            """v178 : ouvre le CHANGELOG sur l'ANCRE de l'entree du composant (dans un fil : lecture reseau) ; sans entree, le CHANGELOG entier."""
+            import webbrowser
+
+            def _go():
+                try:
+                    e = _entry_for(kw)
+                    webbrowser.open(self.tkmod.changelog_url(notes_lang, e["anchor"] if e else ""))
+                except Exception:
+                    pass
+            threading.Thread(target=_go, daemon=True).start()
         if notes_lang in ("fr", "en", "es"):
             import webbrowser
             lkrow = tk.Frame(body, bg=bg)
             lkrow.pack(anchor="w", pady=(0, 12))
-            lk = tk.Label(lkrow, text={"fr": "Notes de version", "en": "Release notes", "es": "Notas de versión"}[notes_lang], bg=bg, fg="#2a6fd6",
-                          cursor="hand2", font=("TkDefaultFont", 10, "underline"))
-            lk.pack(side="left")
-            lk.bind("<Button-1>", lambda _e: webbrowser.open(self.tkmod.changelog_url(notes_lang)))
-            lk.bind("<Enter>", lambda _e: _tip_show(lk))
-            lk.bind("<Leave>", _tip_hide)
+            NL = {"fr": "Notes de version", "en": "Release notes", "es": "Notas de versión"}[notes_lang]
+            first = True
+            for lbl, kw in (notes_targets or [(None, None)]):   # un lien par composant concerne ; sans composant (themes de citations) : lien general
+                if not first:
+                    tk.Label(lkrow, text="  •  ", bg=bg, fg=fg).pack(side="left")
+                first = False
+                lk = tk.Label(lkrow, text=(f"{NL} : {lbl}" if lbl else NL), bg=bg, fg="#2a6fd6", cursor="hand2", font=("TkDefaultFont", 10, "underline"))
+                lk.pack(side="left")
+                lk.bind("<Button-1>", lambda _e, kw=kw: _open_notes(kw) if kw else webbrowser.open(self.tkmod.changelog_url(notes_lang)))
+                lk.bind("<Enter>", lambda _e, lk=lk, key=(lbl or ""), kw=kw: _tip_show(lk, key, kw))
+                lk.bind("<Leave>", _tip_hide)
             # v131 : lien vers le depot GitHub du projet, a cote des notes de version
             tk.Label(lkrow, text="  •  ", bg=bg, fg=fg).pack(side="left")
             lk2 = tk.Label(lkrow, text="GitHub", bg=bg, fg="#2a6fd6", cursor="hand2", font=("TkDefaultFont", 10, "underline"))
