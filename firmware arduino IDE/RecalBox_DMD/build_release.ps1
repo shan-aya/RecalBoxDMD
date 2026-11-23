@@ -419,7 +419,7 @@ foreach ($art in (Get-ChildItem $wtDst -File -Filter "RecalBoxDMD_Toolkit_${Tool
 }
 Write-Host "`nPISTE $($Channel.ToUpper()) -- build $ToolkitBuild. Prochaine etape (manuelle, volontairement) : voir tools/dev/PUBLICATION_PLAN.md, section 4." -ForegroundColor Cyan
 if ($Channel -eq "alpha") {
-    Write-Host "  branche alpha : dossier tools/RecalBoxDMD_tool_v$ToolkitBuild/ (depuis le _Source.zip), puis : gh release create RecalBoxDMD_tool_v$ToolkitBuild --target alpha --prerelease <3 fichiers>" -ForegroundColor Cyan
+    Write-Host "  branche alpha : dossier tools/RecalBoxDMD_tool_v$ToolkitBuild/ (depuis le _Source.zip), puis : gh release create RecalBoxDMD_tool_v$ToolkitBuild --target alpha --prerelease <Portable + Source.zip SEULEMENT, pas le Setup : il ecraserait le toolkit stable installe>" -ForegroundColor Cyan
 } else {
     Write-Host "  branche main  : dossier tools/RecalBoxDMD_tool_v$ToolkitBuild/ (depuis le _Source.zip), puis : gh release create RecalBoxDMD_tool_v$ToolkitBuild --target main --latest <3 fichiers>  (APRES validation de l'alpha)" -ForegroundColor Cyan
 }

@@ -54,12 +54,14 @@ Décision (2026-11-23) :
 4. **Piste alpha d'abord** (campagne ciblée avec les bêta-testeurs) :
    - dossier `tools/RecalBoxDMD_tool_v197112/` sur la branche `alpha` (depuis le `_Source.zip`), badges README ×3, CHANGELOG ×3 (UTF-8) ;
    - le workflow « Lock the channel » valide `BUILD_CHANNEL = "alpha"` (aucun changement de workflow nécessaire, la structure `tools/RecalBoxDMD_tool_v*/RecalBoxDMD_tool.py` est conservée) ;
-   - `gh release create RecalBoxDMD_tool_v197112 --target alpha --prerelease` avec les 3 fichiers, puis téléchargement et relance du portable pour comparer le SHA-256 ;
+   - `gh release create RecalBoxDMD_tool_v197112 --target alpha --prerelease` avec **le Portable et le Source.zip seulement, sans le Setup** (le Setup stable et alpha partagent identifiant, nom et dossier : un Setup alpha écraserait le toolkit stable installé ; comme pour 177102), titre « tool v197112 ALPHA pre-release (portable) using with recalboxDMD v4.xx » et une phrase dans les notes : la version portable ne remplace pas le toolkit stable installé ; puis téléchargement et relance du portable pour comparer le SHA-256 ;
    - le workflow met à jour la clé `toolkit` du manifeste alpha, donc les liens des pages web.
 5. **Validation réelle** par les testeurs alpha (au moins : un DMD stable + une Recalbox 10, un DMD alpha + une Recalbox 11, les modes 9 / 14 / 17 / 1 sur de vraies mises à jour quand une version publiée dépasse celle du banc).
 6. **Piste stable** : même procédure avec `--target main`, release **normale** `--latest`, dossier `tools/RecalBoxDMD_tool_v197111/`, `BUILD_CHANNEL = "stable"`. Ne publier que si l'étape 5 est conclue.
 7. **Firmwares ensuite** (sur ordre) : stable 4.27 / Pi 3.87 et alpha 4.35 / Pi 3.98 : les pages web et le bandeau d'alerte ne sont livrés qu'avec eux. Publier le toolkit **avant**, pour que le lien des pages cible une release qui existe.
 8. **Après publication** : entrée dans `DECISIONS.md`, ancien dossier `tools/RecalBoxDMD_tool_v<ancien>` déplacé vers `history/`, nettoyage des worktrees fusionnés (liste de `worktree_report.ps1`).
+
+> Piste stable : les trois fichiers (Setup, Portable, Source.zip) sont publiés. Un installateur alpha séparé (identifiant, nom et dossier propres dans `RecalBoxDMD_Setup.iss`) n'est pas prévu ; à ajouter seulement sur demande.
 
 ## 5. Reprise sur incident
 
