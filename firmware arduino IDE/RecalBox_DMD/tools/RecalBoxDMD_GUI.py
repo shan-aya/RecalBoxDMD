@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v183
+# Version actuelle : v184
 #
+# v184 - 2026-11-23 - safe-modify - AVIS DE CANAL COHERENT (demande utilisateur : « l avis pour l esp est mensonger, il demande un changement de toolkit mais indique une procedure de changement de canal firmware comme solution ») : quand la version de la Recalbox est lue, SON verdict remplace toujours l avis generique (meme deja annonce, plus de repli contradictoire) et supprime l avis de mise a jour firmware / toolkit du mauvais canal ; sans version de Recalbox, l avis generique expose les DEUX solutions (toolkit du canal du DMD OU DMD au canal du toolkit) avec leurs deux boutons.
 # v183 - 2026-11-23 - safe-modify - les Recalbox d'un meme DMD au meme probleme (meme version et meme canal) sont regroupees en UNE ligne d'avis. Banc reel : RB .35 et .49 = 11.0-patron-3.2 (alpha), lecture SSH verifiee (0,1 s).
 # v182 - 2026-11-23 - safe-modify - AVIS ALLEGE (demande utilisateur) : la liste « Cibles analysees » (tout ce qui est analyse) est supprimee, seuls les problemes detectes sont affiches ; chaque ligne reste etiquetee [DMD ESP32|Pi ip] / Recalbox ip.
 # v181 - 2026-11-23 - safe-modify - notes de l'avis « scripts perimes » : uniquement la ligne du lot (outil v105), sans repli sur le toolkit.
@@ -15105,11 +15106,11 @@ class RetroBoxLEDGui:
         SC = {"fr": ("De nouveaux themes de citations proposés par la communauté du Discord sont publiés : le Mode 15 les installe (carte SD ou Wi-Fi).", "Installer les thèmes de la communauté (Mode 15)"),
               "en": ("New quote themes proposed by the Discord community are published: Mode 15 installs them (SD card or Wi-Fi).", "Install the community themes (Mode 15)"),
               "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 15 los instala (tarjeta SD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 15)")}[lang]
-        CHX = {"fr": ("Ce DMD ({ip}) fonctionne avec un firmware {dch} mais cette boîte à outils est {mine} : utilisez la boîte à outils du même canal ({dch}). Pour changer de canal, utilisez la page Réglages du DMD.",
+        CHX = {"fr": ("Ce DMD ({ip}) fonctionne avec un firmware {dch} mais cette boîte à outils est {mine} : les deux doivent être du même canal. Deux solutions : utiliser la boîte à outils {dch}, OU passer ce DMD au canal {mine} depuis sa page Réglages (Canal du firmware). Le bon choix dépend du canal de votre Recalbox (version non lue).",
                       "Télécharger la boîte à outils {dch}"),
-               "en": ("This DMD ({ip}) runs a {dch} firmware but this toolkit is {mine}: use the toolkit of the same channel ({dch}). To change channel, use the DMD Settings page.",
+               "en": ("This DMD ({ip}) runs a {dch} firmware but this toolkit is {mine}: both must be on the same channel. Two options: use the {dch} toolkit, OR switch this DMD to the {mine} channel from its Settings page (Firmware channel). The right choice depends on your Recalbox's channel (version not read).",
                       "Download the {dch} toolkit"),
-               "es": ("Este DMD ({ip}) funciona con un firmware {dch} pero esta caja de herramientas es {mine}: use la del mismo canal ({dch}). Para cambiar de canal, use la página Ajustes del DMD.",
+               "es": ("Este DMD ({ip}) funciona con un firmware {dch} pero esta caja de herramientas es {mine}: ambos deben estar en el mismo canal. Dos opciones: usar la caja de herramientas {dch}, O pasar este DMD al canal {mine} desde su página Ajustes (Canal del firmware). La elección correcta depende del canal de su Recalbox (versión no leída).",
                       "Descargar la caja de herramientas {dch}")}[lang]
         RBX = {"fr": {"dmd": "La Recalbox {host} est en version {rbv} ({rbc}), mais le firmware du DMD est {dch}. Règle : firmware et boîte à outils STABLE avec une Recalbox stable, ALPHA avec une Recalbox patron / alpha. Passez le DMD au canal {want} depuis sa page Réglages (Canal du firmware).",
                        "toolkit": "La Recalbox {host} est en version {rbv} ({rbc}), mais cette boîte à outils est {mine}. Règle : firmware et boîte à outils STABLE avec une Recalbox stable, ALPHA avec une Recalbox patron / alpha. Utilisez la boîte à outils {want}.",
@@ -15159,17 +15160,19 @@ class RetroBoxLEDGui:
             # ecart de canal DMD / toolkit
             want_ch = bool(dch) and dch != mine
             # canal de CHAQUE Recalbox liee a ce DMD
-            rb_bad = []
+            rb_bad, rb_all = [], []
             for r in d.get("rb_ips", []):
                 m = self.tkmod.recalbox_channel_mismatch(rbv.get(r), dch, mine) if rbv.get(r) else {}
                 if m:
                     k = f"{d['ip']}|{r}|{rbv.get(r)}|{dch}|{mine}"
+                    rb_all.append((r, m, k))                # v184 : verdict de la Recalbox, deja annonce ou non
                     if k not in done_rb:
                         rb_bad.append((r, m, k))
-            if rb_bad:
-                want_ch = False                      # l'avis de canal de la Recalbox, plus precis, le remplace
-                want_fw = False if any(m["who"] in ("dmd", "both") for _r, m, _k in rb_bad) else want_fw
-                if any(m["who"] in ("toolkit", "both") for _r, m, _k in rb_bad):
+            if any(rbv.get(r) for r in d.get("rb_ips", [])):
+                want_ch = False                      # v184 : version de la Recalbox LUE : son verdict (annonce une fois) remplace l'avis generique, JAMAIS une consigne contradictoire en plus
+            if rb_all:
+                want_fw = False if any(m["who"] in ("dmd", "both") for _r, m, _k in rb_all) else want_fw   # une mise a jour du firmware du canal du toolkit ne repond pas au probleme
+                if any(m["who"] in ("toolkit", "both") for _r, m, _k in rb_all):
                     want_tk_final = False
             if want_ch:
                 want_fw = False
@@ -15188,6 +15191,7 @@ class RetroBoxLEDGui:
             if want_ch:
                 lines.append(f"{tag} " + CHX[0].format(ip=d["ip"], dch=dch.upper(), mine=mine.upper()))
                 actions.append((CHX[1].format(dch=dch.upper()), (lambda c=dch: webbrowser.open(self.tkmod.channel_cfg(c)["releases_page"]))))
+                actions.append((RBX["set"] + f" ({d['ip']})", (lambda ip=d["ip"]: webbrowser.open("http://%s/config/settings" % ip))))
             if want_fw and is_pi:
                 lines.append(f"{tag} " + {
                     "fr": "Démon v{cur} ; la v{fw} est publiée. Mettez-le à jour depuis la page Réglages de ce DMD (bouton « Mettre à jour ») ou avec le Mode 17.",
