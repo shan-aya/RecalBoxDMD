@@ -126,6 +126,8 @@ def main():
     for path, ranges in hunks.items():
         if not path.endswith(".py"):
             z = zone_of(path, set())
+            if not z:                                     # fichier non .py non liste : documentation (.md / .txt) neutre, sinon zone par defaut
+                z = {"docs": ["(fichier)"]} if path.lower().endswith((".md", ".txt")) else {REG["default_scope"]: ["(fichier)"]}
             for k, v in z.items():
                 touched.setdefault(k, []).extend(f"{path}:{x}" for x in v)
             continue
@@ -142,7 +144,10 @@ def main():
     print("[IMPACT] zones touchees :")
     for z in sorted(touched):
         print(f"   - {z:12s}: " + ", ".join(sorted(set(touched[z]))[:8]) + (" ..." if len(set(touched[z])) > 8 else ""))
-    need = [z for z in touched]
+    need = [z for z in touched if z != "docs"]          # la documentation seule ne demande aucune cible
+    if not need:
+        print("[IMPACT] OK : documentation seule (aucune zone de code touchee)")
+        return 0
     cov = REG["covers"].get(decl, [])
     missing = [z for z in need if z not in cov]
     tm = REG.get("test_matrix", {})

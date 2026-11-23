@@ -171,6 +171,34 @@ class Avis(unittest.TestCase):
         self.assertEqual(f.badge, 0)
 
 
+class ImpactCheck(unittest.TestCase):
+    """Le garde-fou lui-meme : il doit nommer la PLUS PETITE fonction touchee, ignorer l'en-tete et les commentaires, et classer les zones."""
+    SRC = "# en-tete\n# v1 historique\n\nX = 1\n\n\nclass K:\n    def a(self):\n        return 1\n\n    def b(self):\n        # commentaire\n        return 2\n\n\ndef f():\n    return 3\n"
+
+    def setUp(self):
+        sys.path.insert(0, str(TOOLS / "dev"))
+        import impact_check as IC
+        self.IC = IC
+
+    def test_plus_petit_noeud(self):
+        self.assertEqual(self.IC.symbols_touched(self.SRC, [(9, 9)]), {"a"})          # une methode, pas toute sa classe K
+        self.assertEqual(self.IC.symbols_touched(self.SRC, [(16, 16)]), {"f"})
+        self.assertEqual(self.IC.symbols_touched(self.SRC, [(4, 4)]), {"X"})
+
+    def test_entete_et_commentaires_ignores(self):
+        self.assertEqual(self.IC.symbols_touched(self.SRC, [(1, 2)]), set())          # historique des versions
+        self.assertEqual(self.IC.symbols_touched(self.SRC, [(12, 12)]), set())        # ligne de commentaire
+
+    def test_zones(self):
+        z = self.IC.zone_of("RecalBoxDMD_tool.py", {"mode9_preflight", "autre_fonction"})
+        self.assertEqual(sorted(z), ["common", "compat"])
+        self.assertEqual(list(self.IC.zone_of("RecalBoxDMD_game_gifs_gui.py", set())), ["experimental"])
+
+    def test_scope_declare(self):
+        self.assertEqual(self.IC.declared_scope("msg\n\nScope: compat\n\nCo-Authored-By: x"), "compat")
+        self.assertEqual(self.IC.declared_scope("pas de scope"), "")
+
+
 @unittest.skipIf(GUI is None, "GUI non importable")
 class Experimental(unittest.TestCase):
     def tearDown(self):
