@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v194
+# Version actuelle : v195
 #
+# v195 - 2026-11-23 - safe-modify - CAMPAGNE DE TESTS P1 (978 cas) : sans DMD trouve, plus d'avis « dernier firmware publie / DMD introuvable » (badge permanent pour qui n'a pas de DMD sur le reseau) ; find_dmds(scan=False) pour les tests.
 # v194 - 2026-11-23 - safe-modify - MENTION « ALPHA » SUR LES FONCTIONS GRISEES (demande utilisateur) : page « Gestion des GIFs » (bouton marque [ALPHA] + raison) et playlists par Wi-Fi d'un Pi (message « Fonction ALPHA ») ; la capacite playlists-Wi-Fi est SONDEE (route /playlist-get), plus seulement deduite du numero de version (outil v111 / pi_playlist).
 # v193 - 2026-11-23 - safe-modify - ETIQUETTE DE MATURITE PAR FONCTION (decision utilisateur : « a-t-on besoin de ce curseur ? ») : la case « fonctions experimentales » et la pref `experimental` sont SUPPRIMEES ; l'onglet Personnalisation depend de RecalBoxDMD_tool.FEATURE_MATURITY (visible en pre-release, masque en release stable). Outil v110.
 # v192 - 2026-11-23 - safe-modify - DRAPEAU « FONCTIONS EXPERIMENTALES » (modele a deux axes) : pref booleenne `experimental` (case de l'onglet Parametres) ; non definie = activee en build alpha, desactivee en build stable ; CUSTOM_LOGOS_TAB (onglet Personnalisation) en depend ; pris en compte au prochain demarrage.
@@ -15264,11 +15265,7 @@ class RetroBoxLEDGui:
                 lines.append(f"{tag} " + PB["sc"][0].format(rb=f"{act} ({TG[6]})", cur=S[11].format(x=inst) if inst else S[10], latest=sc_ref) + "\n" + PB["sc"][1])
                 notes_targets.append((f"{NT[3]}{sc_ref}", {"scripts": str(sc_ref)}))
         head = [head_by_ip[d["ip"]] for d in dmds if any(l.startswith(f"[{TG[0]} {TG[2] if d.get('is_pi') else TG[3]} {d['ip']}]") for l in lines)]
-        if not dmds and fw_latest and prefs.get("update_fw_seen") != fw_latest:    # aucun DMD trouve : annonce generale du dernier firmware publie
-            lines.append(S[2].format(fw=fw_latest))
-            actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
-            notes_targets.append((f"{NT[2]} {fw_latest}", {"token": str(fw_latest)}))
-            seen_set["update_fw_seen"] = fw_latest
+        # v195 (campagne de tests P1) : SANS DMD trouve, aucun avis de firmware : il n'y a rien a comparer, et le badge restait allume en permanence pour qui travaille avec la carte SD seule
         if want_tk_final:
             lines.insert(0, S[1].format(tk=tk_latest, cur=TOOLKIT_RELEASE_VERSION))
             actions.insert(0, (S[15], lambda: webbrowser.open(res.get("toolkit_url"))))

@@ -1,0 +1,60 @@
+﻿{
+    "campaign":  "Test de TOUTES les combinaisons toolkit (stable/alpha) x DMD (ESP32/Pi, firmware stable/alpha/ancien) x Recalbox (10 / 11 patron / 11 stable / illisible) x lot de scripts",
+    "started":  "2026-11-23",
+    "worktree":  "F:\\RETROBOXLED.worktrees\\toolkit-unified",
+    "status":  "en_cours",
+    "regle_de_reprise":  "Lire ce fichier ; reprendre la 1re phase dont le statut n\u0027est pas Â« fait Â» ; mettre a jour le statut + les constats apres chaque phase ; commiter avec Scope: common. Si toutes les phases sont Â« fait Â» : supprimer la tache planifiee (CronDelete) et stopper.",
+    "phases":  [
+                   {
+                       "id":  "P1",
+                       "titre":  "Matrice de DECISION (hors ligne) : avis, grisage, scripts du Mode 9, canaux des donnees, visibilite des fonctions experimentales - oracle independant",
+                       "statut":  "fait",
+                       "constats":  [
+                                        "978 cas (avis 900, Mode 9 60, donnees 18), oracle independant : 0 ecart apres correction",
+                                        "DEFAUT REEL trouve et corrige (GUI v195) : sans DMD trouve, le toolkit affichait en permanence un badge « dernier firmware publie / DMD introuvable » (utilisateur carte SD seule)",
+                                        "Banc valide par mutation : 4 fautes volontaires detectees (830 / 52 / 450 / 690 ecarts)",
+                                        "find_dmds(scan=False) ajoute pour les tests"
+                                    ]
+                   },
+                   {
+                       "id":  "P2",
+                       "titre":  "Robustesse de la couche HTTP : /load ancien (sans canal), muet, JSON invalide, lent, ports fermes ; find_dmds / target_channel / pi_channel / route_exists",
+                       "statut":  "a_faire",
+                       "constats":  [
+
+                                    ]
+                   },
+                   {
+                       "id":  "P3",
+                       "titre":  "Fonctions executables avec faux appareils : Mode 14 (OTA), playlists Pi Wi-Fi, logos Pi, GIFs, Mode 17 (choix de charge utile), Mode 1 (ressources)",
+                       "statut":  "a_faire",
+                       "constats":  [
+
+                                    ]
+                   },
+                   {
+                       "id":  "P4",
+                       "titre":  "Sondes REELLES non destructives (ESP32 stable .51, Pi alpha .26) : routes alpha-seules sur firmware stable = 404 sans reboot ; AUCUNE commande susceptible de perturber le DMD sans accord explicite",
+                       "statut":  "a_faire",
+                       "constats":  [
+
+                                    ]
+                   },
+                   {
+                       "id":  "P5",
+                       "titre":  "Cote scripts Recalbox (shell) : garde feat_enabled / panneau GIFs / SCRIPTS_BUNDLE avec FEATURES simule",
+                       "statut":  "a_faire",
+                       "constats":  [
+
+                                    ]
+                   },
+                   {
+                       "id":  "P6",
+                       "titre":  "Rapport final + correctifs + documentation (DECISIONS, DEV_RULES) + liste de ce qui ne peut PAS etre couvert sans materiel",
+                       "statut":  "a_faire",
+                       "constats":  [
+
+                                    ]
+                   }
+               ]
+}

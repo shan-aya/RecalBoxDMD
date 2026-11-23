@@ -5981,21 +5981,21 @@ def find_dmd(known_ip=None, scan_timeout: float = 1.0):
     return None
 
 
-def find_dmds(known_ips=None, scan_timeout: float = 1.0) -> list:
+def find_dmds(known_ips=None, scan_timeout: float = 1.0, scan: bool = True) -> list:
     """v104 : TOUS les DMD du reseau local (ESP32 et Raspberry Pi), sans s'arreter au premier : adresses memorisees, nom mDNS, 192.168.0.51 / .52, puis balayage du /24
     de chaque interface (connexion TCP seule puis GET /load sur les hotes qui repondent). Chaque element = le dict de _dmd_probe (ip, version, channel, platform, is_pi,
     scripts, rb_age, rb_ips, rb_active). Liste vide si rien ; jamais d'exception. Sert aux avis de mise a jour : plusieurs DMD / une Recalbox ou un DMD / plusieurs Recalbox."""
     from concurrent.futures import ThreadPoolExecutor
     found, tried = [], set()
     try:
-        cand = [i for i in (known_ips or []) if i] + [_resolve_mdns(DMD_MDNS_NAME), "192.168.0.51", "192.168.0.52"]
+        cand = [i for i in (known_ips or []) if i] + ([_resolve_mdns(DMD_MDNS_NAME), "192.168.0.51", "192.168.0.52"] if scan else [])   # scan=False (tests) : uniquement les adresses donnees
         for ip in cand:
             if ip and ip not in tried:
                 tried.add(ip)
                 r = _dmd_probe(ip, 6.0)
                 if r:
                     found.append(r)
-        for prefix in _local_ipv4_prefixes():
+        for prefix in (_local_ipv4_prefixes() if scan else []):
             hosts = [f"{prefix}.{i}" for i in range(1, 255) if f"{prefix}.{i}" not in tried]
             with ThreadPoolExecutor(max_workers=64) as ex:
                 opened = [h for h, ok in zip(hosts, ex.map(lambda h: _dmd_port_open(h, scan_timeout), hosts)) if ok]
