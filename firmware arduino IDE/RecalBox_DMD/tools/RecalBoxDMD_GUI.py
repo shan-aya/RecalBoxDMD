@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v178
+# Version actuelle : v179
 #
+# v179 - 2026-11-23 - safe-modify - AVIS MULTI-CIBLES (demande utilisateur : « le toolkit doit annoncer a quel DMD et RB il s adresse ; en install multi DMD / 1 RB ou 1 DMD / multi RB, ca donne des infos erronees ») : _on_update_check_result evalue CHAQUE DMD trouve (ESP32 et Pi, find_dmds) avec SES Recalbox (liste recalbox_ip du DMD, la Recalbox active alimentant ce DMD), versions et canal lus en SSH lecture seule pour chacune ; chaque avis est etiquete [DMD ESP32|Pi <ip>] / Recalbox <ip> et la fenetre commence par la liste des cibles analysees ; le Mode 14 n est propose que pour le DMD que le Mode 14 vise (pref dmd_ip) ; avis de canal Recalbox memorise par combinaison DMD / Recalbox / versions / canaux (pref rb_channel_notified, JSON). Outil v104.
 # v178 - 2026-11-23 - safe-modify - (1) AVIS DE MISE A JOUR : un lien « Notes de version » PAR COMPOSANT annonce (toolkit / firmware / demon Pi / scripts), ouvrant l'ANCRE de sa propre entree du CHANGELOG et affichant cette seule entree au survol (plus le CHANGELOG entier) ; (2) ALERTE CANAL RECALBOX : version de la Recalbox lue en SSH lecture seule (adresse du Mode 9) ; firmware / toolkit STABLE sur Recalbox stable, ALPHA sur patron / alpha, avis une fois par combinaison (pref rb_channel_notified) avec boutons « Telecharger la boite a outils du bon canal » / « Page Reglages du DMD ». Outil v103.
 # v177 - 2026-11-22 - safe-modify - RENUMEROTATION 176102 -> 177102 (le tag RecalBoxDMD_tool_v176102 est la release STABLE du meme code : une pre-release alpha doit avoir un numero SUPERIEUR au dernier stable, voir CHANNELS.md) + CHAQUE CANAL NE VOIT QUE SES RELEASES : l'annonce de mise a jour du toolkit (check_for_updates) ne retient en alpha que les PRE-RELEASES (jamais une release stable, meme de numero plus eleve) ; la charge utile du Pi installee par le toolkit (RecalBoxDMD_pi.latest_payload_release) suit le canal du build (alpha = pre-releases pi-v, stable = releases normales, le plus grand numero M.mm l'emporte) ; test_channel_selection.py (sans reseau). Aucun autre changement. TOOLKIT_RELEASE_VERSION 176102 -> 177102.
 # v176 - 2026-11-22 - safe-modify - POPUP « CARTE SD » du Mode 1 (cible ESP32, pages « Sans » et « Avec une Recalbox ») : bouton « Formater en FAT32… » (demande utilisateur : beaucoup d'utilisateurs peinent a formater leur carte en FAT32 ; Windows refuse le FAT32 au-dela de 32 Go). Nouveau module fat32_format.py : formateur FAT32 integre (toute taille, formatage rapide) execute par un processus ADMINISTRATEUR (UAC, meme principe que l'ecriture de la carte du Pi), garde-fous : disque amovible USB/SD/MMC seulement, jamais le disque systeme, modele + taille re-controles, double confirmation. Voir DECISIONS.md (2026-11-22).
@@ -15005,16 +15006,16 @@ class RetroBoxLEDGui:
                 res = self.tkmod.check_for_updates(TOOLKIT_RELEASE_VERSION)
             except Exception:
                 return
-            try:
-                res["dmd"] = self.tkmod.find_dmd(prefs.get("dmd_ip"))   # v100 : version flashee dans le DMD
+            try:     # v179 : TOUS les DMD du reseau (ESP32 + Pi), pas seulement le premier : 1 DMD / n Recalbox et n DMD / 1 Recalbox donnaient des conclusions erronees
+                res["dmds"] = self.tkmod.find_dmds([prefs.get("dmd_ip")])
             except Exception:
-                res["dmd"] = None
-            try:     # v178 : version de la Recalbox (SSH lecture seule, silencieux) pour la regle « firmware / toolkit stable <-> Recalbox stable, alpha <-> patron / alpha » ; rien sans adresse memorisee (Mode 9)
-                h = (prefs.get("recalbox_ip") or "").strip()
-                res["rb_version"] = self.tkmod.read_recalbox_version(h) if h else ""
-                res["rb_host"] = h
+                res["dmds"] = []
+            res["dmd"] = (res["dmds"][0] if res["dmds"] else None)
+            try:     # v178 / v179 : version de CHAQUE Recalbox liee a un DMD (liste « recalbox_ip » annoncee par le DMD) + celle memorisee par le Mode 9 ; SSH lecture seule, silencieux
+                hosts = [h for d in res["dmds"] for h in d.get("rb_ips", [])] + [(prefs.get("recalbox_ip") or "").strip()]
+                res["rb_versions"] = self.tkmod.read_recalbox_versions(hosts)
             except Exception:
-                res["rb_version"] = ""
+                res["rb_versions"] = {}
             if not self._app_closing:
                 try:
                     self.root.after(0, self._on_update_check_result, res)
@@ -15024,35 +15025,31 @@ class RetroBoxLEDGui:
         threading.Thread(target=_worker, daemon=True).start()
 
     def _on_update_check_result(self, res: dict) -> None:
+        """v179 : avis de mise a jour MULTI-CIBLES. Chaque DMD trouve (ESP32 ou Raspberry Pi) est evalue SEPAREMENT, avec ses propres Recalbox (liste « recalbox_ip » du DMD,
+        la Recalbox active alimentant ce DMD) : versions, canal, scripts. Chaque ligne est etiquetee « DMD <type> <ip> » / « Recalbox <ip> » : plus de conclusion tiree d'un seul
+        DMD ou d'une seule Recalbox quand il y en a plusieurs (1 DMD / n Recalbox, n DMD / 1 Recalbox). Alertes communes (toolkit, themes de citations) une seule fois."""
+        import json
         import webbrowser
-        from tkinter import messagebox
         tk_latest = res.get("toolkit_latest")
         fw_latest = res.get("firmware_latest")
-        dmd = res.get("dmd")
-        if dmd:
-            prefs.set("dmd_ip", dmd["ip"])
+        dmds = list(res.get("dmds") or ([res["dmd"]] if res.get("dmd") else []))
+        if dmds:
+            prefs.set("dmd_ip", dmds[0]["ip"] if not any(d["ip"] == prefs.get("dmd_ip") for d in dmds) else prefs.get("dmd_ip"))
         sc_latest = res.get("scripts_latest")
         q_latest = res.get("quotes_latest")
         if not tk_latest and not fw_latest and not sc_latest and not q_latest and not res.get("community_latest"):
             return  # hors ligne : silence total
         num = self.tkmod.fw_version_num
-        dmd_txt = "non trouve" if not dmd else f"{dmd['ip']} firmware {dmd['version'] or 'anterieur a 2.37'}"
-        sc_state = self.tkmod.scripts_state(dmd.get("scripts"), dmd.get("rb_age"), sc_latest) if dmd else "unknown"
-        if not dmd:   # v137 : detail de la recherche (adresses essayees, reseaux balayes) pour comprendre un « non trouve »
-            dmd_txt += " (" + (getattr(self.tkmod, "LAST_FIND_DMD_REPORT", "") or "recherche non detaillee") + " ; adresse manuelle possible : onglet Parametres)"
-        print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'} - DMD : {dmd_txt} - themes de citations : revision {q_latest or '?'} - scripts Recalbox : publies {sc_latest or '?'}, DMD annonce '{(dmd or {}).get('scripts') or '-'}' ({sc_state})")
+        mine = self.tkmod.ACTIVE_CHANNEL
+        rbv = res.get("rb_versions") or {}
+        pref_dmd = prefs.get("dmd_ip")
+        print(f"[UPDATE] boite a outils : build {TOOLKIT_RELEASE_VERSION} {mine.upper()} (derniere release : {tk_latest or '?'}) - dernier firmware publie : {fw_latest or '?'} - themes de citations : revision {q_latest or '?'} - scripts Recalbox publies : {sc_latest or '?'}")
+        if not dmds:
+            print("[UPDATE] DMD : non trouve (" + (getattr(self.tkmod, "LAST_FIND_DMD_REPORT", "") or "recherche non detaillee") + ")")
+        for d in dmds:
+            print(f"[UPDATE]   DMD {d['ip']} ({'Pi' if d.get('is_pi') else 'ESP32'}) firmware {d.get('version') or '?'} {str(d.get('channel') or '').upper()} - scripts annonces '{d.get('scripts') or '-'}' - Recalbox : "
+                  + (", ".join(f"{r}{'*' if r == d.get('rb_active') else ''} {rbv.get(r) or '?'}" for r in d.get("rb_ips", [])) or "aucune annoncee"))
         want_tk = bool(res.get("toolkit_newer")) and prefs.get("update_notified_toolkit") != tk_latest
-        # v139 : un DMD Raspberry Pi (boot_reason « raspberry-pi ») se compare a la version du DEMON Pi du manifeste (cle « pi »), pas au firmware ESP32 : le Pi en 3.71 se voyait proposer la 3.96
-        is_pi = bool(dmd and dmd.get("is_pi"))
-        fw_ref = res.get("pi_latest") if is_pi else fw_latest
-        seen_key = "update_pi_seen" if is_pi else "update_fw_seen"
-        if dmd:
-            # version flashee connue : avis seulement si le DMD est en retard (une fois par version publiee)
-            want_fw = bool(fw_ref) and num(fw_ref) > num(dmd["version"]) and prefs.get(seen_key) != fw_ref
-        else:
-            want_fw = bool(fw_latest) and prefs.get("update_fw_seen") != fw_latest
-        # v139 : l'avis des scripts n'est PLUS memorise (demande utilisateur) : il revient a chaque lancement tant que le lot installe sur la Recalbox n'est pas celui du depot
-        want_sc = sc_state == "outdated" and bool(sc_latest)
         try:       # v117 : nouvelle revision du paquet de themes de citations, pas encore vue (la fenetre du Mode 15 memorise la revision vue)
             want_q = bool(q_latest) and int(q_latest) > int(prefs.get("quotes_rev_seen") or 0)
         except (TypeError, ValueError):
@@ -15062,26 +15059,6 @@ class RetroBoxLEDGui:
             want_c = bool(c_latest) and int(c_latest) > int(prefs.get("quotes_comm_rev_seen") or 0)
         except (TypeError, ValueError):
             want_c = False
-        # CANAUX : le DMD annonce le canal de son firmware (fw_channel). Un ecart avec le canal de CETTE boite a outils (stable <-> alpha) est signale, avec le telechargement de la boite
-        # a outils du canal du DMD ; l'avis de mise a jour du firmware (compare au manifeste du canal de la boite a outils) est alors supprime : il proposerait l'autre canal.
-        dch = (dmd.get("channel") if dmd else None) or ""
-        mine = self.tkmod.ACTIVE_CHANNEL
-        want_ch = bool(dch) and dch != mine
-        if want_ch:
-            want_fw = False
-        # v178 : CANAL DE LA RECALBOX : firmware et boite a outils STABLE sur une Recalbox stable, ALPHA sur une Recalbox patron / alpha. Avis une fois par combinaison (version Recalbox, canal du DMD, canal du toolkit).
-        rb_ver = res.get("rb_version") or ""
-        rbm = self.tkmod.recalbox_channel_mismatch(rb_ver, dch, mine) if rb_ver else {}
-        rb_key = f"{rb_ver}|{dch}|{mine}"
-        want_rb = bool(rbm) and prefs.get("rb_channel_notified") != rb_key
-        if want_rb and rbm["who"] in ("dmd", "both"):
-            want_fw = False       # l'avis de firmware proposerait la version du canal de la boite a outils, qui n'est pas celui de la Recalbox
-        if want_rb and rbm["who"] in ("toolkit", "both"):
-            want_tk = False       # ne pas proposer une version de CE canal de boite a outils alors que c'est l'autre canal qu'il faut
-        if want_rb:
-            want_ch = False       # l'avis « canal DMD / toolkit » dit la meme chose en moins precis (et pourrait recommander le mauvais canal) : celui de la Recalbox le remplace
-        if not (want_tk or want_fw or want_sc or want_q or want_c or want_ch or want_rb):
-            return
         lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
         S = {
             "fr": ("Mise à jour disponible",
@@ -15121,46 +15098,15 @@ class RetroBoxLEDGui:
                    "Hay temas de citas nuevos (o actualizaciones) para el widget Citas del DMD: el Modo 15 los instala en la tarjeta SD.",
                    "Instalar los temas de citas (Modo 15)", "¿Abrir el Modo 15 ahora?"),
         }[lang]
-        lines = []
-        ota_ok = False          # v106 : DMD trouve avec un firmware >= 2.44 = capable de se mettre a jour par Wi-Fi (Mode 14)
-        if want_fw and dmd and dmd.get("version") and not is_pi:
-            try:
-                ota_ok = num(dmd["version"]) >= num("2.44")
-            except Exception:
-                ota_ok = False
-        if want_tk:
-            lines.append(S[1].format(tk=tk_latest, cur=TOOLKIT_RELEASE_VERSION))
-        if want_fw and is_pi:
-            lines.append({
-                "fr": "Votre DMD Raspberry Pi ({ip}) : démon v{cur}. La v{fw} est publiée. Mettez-le à jour depuis la page Réglages du DMD (bouton « Mettre à jour ») ou avec le Mode 17.",
-                "en": "Your Raspberry Pi DMD ({ip}): daemon v{cur}. v{fw} is published. Update it from the DMD Settings page (“Update” button) or with Mode 17.",
-                "es": "Tu DMD Raspberry Pi ({ip}): demonio v{cur}. La v{fw} está publicada. Actualízalo desde la página Ajustes del DMD (botón «Actualizar») o con el Modo 17.",
-            }[lang].format(ip=dmd["ip"], cur=dmd["version"], fw=fw_ref))
-        elif want_fw:
-            if dmd:
-                cur = S[7].format(x=dmd["version"]) if dmd["version"] else S[6]
-                lines.append((S[12] if ota_ok else S[5]).format(ip=dmd["ip"], cur=cur, fw=fw_latest))
-            else:
-                lines.append(S[2].format(fw=fw_latest))
-            # v125 : plus de consigne « Mode 9 » systematique apres une mise a jour du firmware (les scripts ne changent pas a chaque firmware) : elle n'apparait que dans l'avis « scripts » (want_sc)
-        if want_sc:
-            inst = (dmd.get("scripts") or "").strip()
-            lines.append(S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest, ip=dmd.get("ip") or "?"))
-        if want_q:
-            lines.append(S[17])
         SC = {"fr": ("De nouveaux themes de citations proposés par la communauté du Discord sont publiés : le Mode 15 les installe (carte SD ou Wi-Fi).", "Installer les thèmes de la communauté (Mode 15)"),
               "en": ("New quote themes proposed by the Discord community are published: Mode 15 installs them (SD card or Wi-Fi).", "Install the community themes (Mode 15)"),
               "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 15 los instala (tarjeta SD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 15)")}[lang]
-        if want_c:
-            lines.append(SC[0])
         CHX = {"fr": ("Ce DMD ({ip}) fonctionne avec un firmware {dch} mais cette boîte à outils est {mine} : utilisez la boîte à outils du même canal ({dch}). Pour changer de canal, utilisez la page Réglages du DMD.",
                       "Télécharger la boîte à outils {dch}"),
                "en": ("This DMD ({ip}) runs a {dch} firmware but this toolkit is {mine}: use the toolkit of the same channel ({dch}). To change channel, use the DMD Settings page.",
                       "Download the {dch} toolkit"),
                "es": ("Este DMD ({ip}) funciona con un firmware {dch} pero esta caja de herramientas es {mine}: use la del mismo canal ({dch}). Para cambiar de canal, use la página Ajustes del DMD.",
                       "Descargar la caja de herramientas {dch}")}[lang]
-        if want_ch:
-            lines.append(CHX[0].format(ip=dmd.get("ip") or "?", dch=dch.upper(), mine=mine.upper()))
         RBX = {"fr": {"dmd": "La Recalbox {host} est en version {rbv} ({rbc}), mais le firmware du DMD est {dch}. Règle : firmware et boîte à outils STABLE avec une Recalbox stable, ALPHA avec une Recalbox patron / alpha. Passez le DMD au canal {want} depuis sa page Réglages (Canal du firmware).",
                        "toolkit": "La Recalbox {host} est en version {rbv} ({rbc}), mais cette boîte à outils est {mine}. Règle : firmware et boîte à outils STABLE avec une Recalbox stable, ALPHA avec une Recalbox patron / alpha. Utilisez la boîte à outils {want}.",
                        "both": "La Recalbox {host} est en version {rbv} ({rbc}), mais le firmware du DMD et cette boîte à outils sont {mine}. Règle : firmware et boîte à outils STABLE avec une Recalbox stable, ALPHA avec une Recalbox patron / alpha. Utilisez la boîte à outils {want} et passez le DMD au canal {want} (page Réglages).",
@@ -15173,51 +15119,129 @@ class RetroBoxLEDGui:
                        "toolkit": "La Recalbox {host} está en la versión {rbv} ({rbc}), pero esta caja de herramientas es {mine}. Regla: firmware y caja de herramientas STABLE con una Recalbox estable, ALPHA con una Recalbox patron / alpha. Use la caja de herramientas {want}.",
                        "both": "La Recalbox {host} está en la versión {rbv} ({rbc}), pero el firmware del DMD y esta caja de herramientas son {mine}. Regla: firmware y caja de herramientas STABLE con una Recalbox estable, ALPHA con una Recalbox patron / alpha. Use la caja de herramientas {want} y cambie el DMD al canal {want} (página Ajustes).",
                        "dl": "Descargar la caja de herramientas {want}", "set": "Abrir la página Ajustes del DMD"}}[lang]
-        if want_rb:
-            lines.append(RBX[rbm["who"]].format(host=res.get("rb_host") or "?", rbv=rb_ver, rbc=rbm["rb"].upper(), dch=(dch or "?").upper(), mine=mine.upper(), want=rbm["want"].upper()))
-        actions = []            # (libelle, action) : v106 - quand plusieurs actions sont possibles, l'utilisateur choisit
-        if want_rb:
-            if rbm["who"] in ("toolkit", "both"):     # boite a outils du canal de la Recalbox
-                actions.append((RBX["dl"].format(want=rbm["want"].upper()), lambda: webbrowser.open(self.tkmod.channel_cfg(rbm["want"])["releases_page"])))
-            if rbm["who"] in ("dmd", "both") and dmd and dmd.get("ip"):
-                actions.append((RBX["set"], lambda: webbrowser.open("http://%s/config/settings" % dmd["ip"])))
-        if want_ch:     # boite a outils du canal DU DMD (stable : derniere release ; alpha : liste des releases, pre-releases comprises)
-            actions.append((CHX[1].format(dch=dch.upper()), lambda: webbrowser.open(self.tkmod.channel_cfg(dch)["releases_page"])))
-        if want_tk:
-            actions.append((S[15], lambda: webbrowser.open(res.get("toolkit_url"))))
-        if want_fw and ota_ok:
-            actions.append((S[13], self._open_dmd_update_window))
-        if want_fw and not is_pi:
+        TG = {"fr": ("DMD", "Recalbox", "Pi", "ESP32", "Cibles analysées : ", "aucun DMD trouvé", "actuellement active", "version inconnue"),
+              "en": ("DMD", "Recalbox", "Pi", "ESP32", "Targets checked: ", "no DMD found", "currently active", "version unknown"),
+              "es": ("DMD", "Recalbox", "Pi", "ESP32", "Destinos analizados: ", "ningún DMD encontrado", "activa ahora", "versión desconocida")}[lang]
+        NT = {"fr": ("Boîte à outils", "Démon Pi", "Firmware", "Scripts n°"), "en": ("Toolkit", "Pi daemon", "Firmware", "Scripts no. "),
+              "es": ("Caja de herramientas", "Demonio Pi", "Firmware", "Scripts n.º ")}[lang]
+        lines, actions, notes_targets = [], [], []
+        seen_set = {}              # cle de pref -> valeur a memoriser (une fois l'avis affiche)
+        rb_keys = []               # combinaisons (DMD, Recalbox, versions, canaux) deja annoncees
+        try:
+            done_rb = set(json.loads(prefs.get("rb_channel_notified") or "[]"))
+        except Exception:
+            done_rb = set()
+        ntgt = {}
+        # ---- en-tete : les cibles analysees (DMD + Recalbox, versions, canaux)
+        head = []
+        for d in dmds:
+            kind = TG[2] if d.get("is_pi") else TG[3]
+            rbs = ", ".join(f"{r}" + (f" [{TG[6]}]" if r == d.get("rb_active") else "") + f" {rbv.get(r) or TG[7]}"
+                            + (f" ({self.tkmod.recalbox_channel_of(rbv.get(r)).upper()})" if self.tkmod.recalbox_channel_of(rbv.get(r)) else "") for r in d.get("rb_ips", []))
+            head.append(f"{TG[0]} {kind} {d['ip']} : firmware {d.get('version') or '?'} {str(d.get('channel') or '').upper()}" + (f" — {TG[1]} : {rbs}" if rbs else ""))
+        # ---- avis commun : nouvelle version de CE toolkit (sauf si une Recalbox / un DMD exige l'autre canal : traite plus bas)
+        want_tk_final = want_tk
+        # ---- avis propres a chaque DMD
+        for d in dmds:
+            kind = TG[2] if d.get("is_pi") else TG[3]
+            tag = f"[{TG[0]} {kind} {d['ip']}]"
+            dch = d.get("channel") or ""
+            is_pi = bool(d.get("is_pi"))
+            fw_ref = res.get("pi_latest") if is_pi else fw_latest
+            seen_key = "update_pi_seen" if is_pi else "update_fw_seen"
+            want_fw = bool(fw_ref) and num(fw_ref) > num(d.get("version")) and prefs.get(seen_key) != fw_ref
+            sc_state = self.tkmod.scripts_state(d.get("scripts"), d.get("rb_age"), sc_latest)
+            want_sc = sc_state == "outdated" and bool(sc_latest)
+            # ecart de canal DMD / toolkit
+            want_ch = bool(dch) and dch != mine
+            # canal de CHAQUE Recalbox liee a ce DMD
+            rb_bad = []
+            for r in d.get("rb_ips", []):
+                m = self.tkmod.recalbox_channel_mismatch(rbv.get(r), dch, mine) if rbv.get(r) else {}
+                if m:
+                    k = f"{d['ip']}|{r}|{rbv.get(r)}|{dch}|{mine}"
+                    if k not in done_rb:
+                        rb_bad.append((r, m, k))
+            if rb_bad:
+                want_ch = False                      # l'avis de canal de la Recalbox, plus precis, le remplace
+                want_fw = False if any(m["who"] in ("dmd", "both") for _r, m, _k in rb_bad) else want_fw
+                if any(m["who"] in ("toolkit", "both") for _r, m, _k in rb_bad):
+                    want_tk_final = False
+            if want_ch:
+                want_fw = False
+            for r, m, k in rb_bad:
+                lines.append(f"{tag} {TG[1]} {r} : " + RBX[m["who"]].format(host=r, rbv=rbv.get(r), rbc=m["rb"].upper(), dch=(dch or "?").upper(), mine=mine.upper(), want=m["want"].upper()))
+                if m["who"] in ("toolkit", "both"):
+                    actions.append((RBX["dl"].format(want=m["want"].upper()), (lambda w=m["want"]: webbrowser.open(self.tkmod.channel_cfg(w)["releases_page"]))))
+                if m["who"] in ("dmd", "both"):
+                    actions.append((RBX["set"] + f" ({d['ip']})", (lambda ip=d["ip"]: webbrowser.open("http://%s/config/settings" % ip))))
+                rb_keys.append(k)
+            if want_ch:
+                lines.append(f"{tag} " + CHX[0].format(ip=d["ip"], dch=dch.upper(), mine=mine.upper()))
+                actions.append((CHX[1].format(dch=dch.upper()), (lambda c=dch: webbrowser.open(self.tkmod.channel_cfg(c)["releases_page"]))))
+            if want_fw and is_pi:
+                lines.append(f"{tag} " + {
+                    "fr": "Démon v{cur} ; la v{fw} est publiée. Mettez-le à jour depuis la page Réglages de ce DMD (bouton « Mettre à jour ») ou avec le Mode 17.",
+                    "en": "Daemon v{cur}; v{fw} is published. Update it from this DMD's Settings page (“Update” button) or with Mode 17.",
+                    "es": "Demonio v{cur}; la v{fw} está publicada. Actualícelo desde la página Ajustes de este DMD (botón «Actualizar») o con el Modo 17.",
+                }[lang].format(cur=d.get("version") or "?", fw=fw_ref))
+                actions.append(({"fr": "Ouvrir la page Réglages du DMD Pi", "en": "Open the Pi DMD Settings page", "es": "Abrir la página Ajustes del DMD Pi"}[lang] + f" ({d['ip']})",
+                                 (lambda ip=d["ip"]: webbrowser.open("http://%s/config/settings" % ip))))
+                notes_targets.append((f"{NT[1]} {fw_ref}", {"token": str(fw_ref)}))
+                seen_set[seen_key] = fw_ref
+            elif want_fw:
+                ota_ok = bool(d.get("version")) and num(d["version"]) >= num("2.44")
+                cur = S[7].format(x=d["version"]) if d.get("version") else S[6]
+                lines.append(f"{tag} " + (S[12] if ota_ok else S[5]).format(ip=d["ip"], cur=cur, fw=fw_ref))
+                if ota_ok and d["ip"] == pref_dmd:      # le Mode 14 vise le DMD memorise (pref) : proposé seulement s'il s'agit de CELUI-CI
+                    actions.append((S[13] + f" ({d['ip']})", self._open_dmd_update_window))
+                actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
+                notes_targets.append((f"{NT[2]} {fw_ref}", {"token": str(fw_ref)}))
+                seen_set[seen_key] = fw_ref
+            if want_sc:
+                inst = (d.get("scripts") or "").strip()
+                act = d.get("rb_active") or (d.get("rb_ips") or ["?"])[0]
+                lines.append(f"{tag} {TG[1]} {act} ({TG[6]}) : " + S[8].format(cur=S[11].format(x=inst) if inst else S[10], latest=sc_latest, ip=d["ip"]))
+                notes_targets.append((f"{NT[3]}{sc_latest}", {"scripts": str(sc_latest), "fallback": {"token": str(tk_latest)} if tk_latest else None}))
+        if not dmds and fw_latest and prefs.get("update_fw_seen") != fw_latest:    # aucun DMD trouve : annonce generale du dernier firmware publie
+            lines.append(S[2].format(fw=fw_latest))
             actions.append((S[14], lambda: webbrowser.open(res.get("installer_url"))))
+            notes_targets.append((f"{NT[2]} {fw_latest}", {"token": str(fw_latest)}))
+            seen_set["update_fw_seen"] = fw_latest
+        if want_tk_final:
+            lines.insert(0, S[1].format(tk=tk_latest, cur=TOOLKIT_RELEASE_VERSION))
+            actions.insert(0, (S[15], lambda: webbrowser.open(res.get("toolkit_url"))))
+            notes_targets.insert(0, (f"{NT[0]} {tk_latest}", {"token": str(tk_latest)}))
         if want_q:
+            lines.append(S[17])
             actions.append((S[18], lambda: self._open_quotes_window(community="both")))
         if want_c:
+            lines.append(SC[0])
             actions.append((SC[1], lambda: self._open_quotes_window(community="both")))
-        # v124 : tous les avis passent par la fenetre a boutons nommes (lien « Notes de version » + changelog au survol) ; plus de question oui/non separee
+        if not lines:
+            return
+        # dedoublonnage des actions (meme libelle)
+        seen_lab, acts = set(), []
+        for lab, fn in actions:
+            if lab not in seen_lab:
+                seen_lab.add(lab)
+                acts.append((lab, fn))
+        actions = acts
         # memorise AVANT d'afficher : une fermeture brutale de la boite ne doit pas la faire reapparaitre a chaque lancement
-        if want_tk:
+        if want_tk_final:
             prefs.set("update_notified_toolkit", tk_latest)
-        if want_rb:
-            prefs.set("rb_channel_notified", rb_key)
-        if want_fw:
-            prefs.set(seen_key, fw_ref)
+        for k_, v_ in seen_set.items():
+            prefs.set(k_, v_)
+        if rb_keys:
+            prefs.set("rb_channel_notified", json.dumps(sorted(done_rb | set(rb_keys))[-60:]))
         if want_q:
             prefs.set("quotes_rev_seen", str(q_latest))
         if want_c:
             prefs.set("quotes_comm_rev_seen", str(c_latest))
-        # v178 : NOTES PRECISES : un lien « Notes de version » par composant annonce, ouvrant / affichant SA propre entree du CHANGELOG (plus le CHANGELOG entier, tous composants melanges)
-        NT = {"fr": ("Boîte à outils", "Démon Pi", "Firmware", "Scripts n°"), "en": ("Toolkit", "Pi daemon", "Firmware", "Scripts no. "),
-              "es": ("Caja de herramientas", "Demonio Pi", "Firmware", "Scripts n.º ")}[lang]
-        notes_targets = []
-        if want_tk:
-            notes_targets.append((f"{NT[0]} {tk_latest}", {"token": str(tk_latest)}))
-        if want_fw:
-            notes_targets.append((f"{NT[1] if is_pi else NT[2]} {fw_ref}", {"token": str(fw_ref)}))
-        if want_sc:   # pas d'entree propre pour ce lot : repli sur l'entree du toolkit publie, qui embarque les scripts
-            notes_targets.append((f"{NT[3]}{sc_latest}", {"scripts": str(sc_latest), "fallback": {"token": str(tk_latest)} if tk_latest else None}))
+        text = (TG[4].strip() + (" " + TG[5] if not head else "") + "\n" + "\n".join("• " + h for h in head) + "\n\n" if (head or not dmds) else "") + "\n\n".join(lines)
         try:
-            k = self._ask_update_choice(S[0], "\n\n".join(lines), [a[0] for a in actions], S[16] if actions else "OK", notes_lang=lang,
-                                        download_url=(res.get("toolkit_url") or "") if want_tk else "",   # scripts seuls : information, rien a telecharger (bouton « OK »)
+            k = self._ask_update_choice(S[0], text, [a[0] for a in actions], S[16] if actions else "OK", notes_lang=lang,
+                                        download_url=(res.get("toolkit_url") or "") if want_tk_final else "",
                                         notes_targets=notes_targets or None)
             if k is not None:
                 actions[k][1]()

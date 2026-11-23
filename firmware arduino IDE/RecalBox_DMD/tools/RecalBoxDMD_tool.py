@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v103
+# Version actuelle : v104
 #
+# v104 - 2026-11-23 - safe-modify - MULTI-CIBLES : _dmd_probe renvoie aussi rb_ips (liste recalbox_ip du DMD) et rb_active ; find_dmds() = TOUS les DMD du reseau (ESP32 + Pi) au lieu du premier ; read_recalbox_versions(hotes) = version de chaque Recalbox (SSH lecture seule, en parallele). GUI v179.
 # v103 - 2026-11-23 - safe-modify - (1) NOTES DE VERSION PRECISES : changelog_find() / changelog_url(lang, anchor) / fetch_changelog_text(..., token, scripts) -> chaque avis (toolkit, firmware, demon Pi, scripts) ouvre et affiche SA PROPRE entree du CHANGELOG (par numero de version, ancre GitHub), plus les ~1 500 premiers caracteres de tout le CHANGELOG ; (2) ALERTE CANAL RECALBOX : recalbox_channel_of() (version numerique = stable ; alpha / patron / beta = alpha), read_recalbox_version(host) (SSH lecture seule de /recalbox/recalbox.version, SANS installation de paramiko, silencieux), recalbox_channel_mismatch() ; regle : firmware / toolkit STABLE sur Recalbox stable, ALPHA sur Recalbox patron / alpha.
 #
 # v102 - 2026-11-21 - safe-modify - scan_profile_coverage() : mesure, par profil Recalbox, combien de jeux examines (echantillon) ont leur logo (balise du profil + fichier present) ; sert a l'alerte « version Recalbox / medias » du Mode 1. Voir DECISIONS.md (2026-11-21).
@@ -5802,7 +5803,10 @@ def _dmd_probe(ip: str, timeout: float = 8.0):
             plat = str(d.get("platform") or "").strip().lower()
             # v100 : canal du firmware (champ « fw_channel », firmware >= 4.28 / demon Pi >= 3.93) ; absent = firmware anterieur aux canaux = STABLE
             fch = str(d.get("fw_channel") or "").strip().lower()
+            # v104 : Recalbox(s) liees a ce DMD (« recalbox_ip » = liste separee par des virgules ; « recalbox_active » = celle qui l'alimente en ce moment) : plusieurs DMD / une Recalbox ou un DMD / plusieurs Recalbox
+            rbs = [x.strip() for x in str(d.get("recalbox_ip") or "").split(",") if x.strip()]
             return {"ip": ip, "version": v or None, "scripts": str(d.get("scripts_bundle") or "").strip(), "rb_age": age,
+                    "rb_ips": rbs, "rb_active": str(d.get("recalbox_active") or "").strip(),
                     "channel": "alpha" if fch == "alpha" else "stable",
                     "platform": plat or None,
                     "is_pi": plat == "rpi" if plat else str(d.get("boot_reason") or "").strip() == "raspberry-pi"}
@@ -5905,6 +5909,50 @@ def find_dmd(known_ip=None, scan_timeout: float = 1.0):
         report.append(f"erreur : {type(e).__name__}: {e}")
     LAST_FIND_DMD_REPORT = "; ".join(report)
     return None
+
+
+def find_dmds(known_ips=None, scan_timeout: float = 1.0) -> list:
+    """v104 : TOUS les DMD du reseau local (ESP32 et Raspberry Pi), sans s'arreter au premier : adresses memorisees, nom mDNS, 192.168.0.51 / .52, puis balayage du /24
+    de chaque interface (connexion TCP seule puis GET /load sur les hotes qui repondent). Chaque element = le dict de _dmd_probe (ip, version, channel, platform, is_pi,
+    scripts, rb_age, rb_ips, rb_active). Liste vide si rien ; jamais d'exception. Sert aux avis de mise a jour : plusieurs DMD / une Recalbox ou un DMD / plusieurs Recalbox."""
+    from concurrent.futures import ThreadPoolExecutor
+    found, tried = [], set()
+    try:
+        cand = [i for i in (known_ips or []) if i] + [_resolve_mdns(DMD_MDNS_NAME), "192.168.0.51", "192.168.0.52"]
+        for ip in cand:
+            if ip and ip not in tried:
+                tried.add(ip)
+                r = _dmd_probe(ip, 6.0)
+                if r:
+                    found.append(r)
+        for prefix in _local_ipv4_prefixes():
+            hosts = [f"{prefix}.{i}" for i in range(1, 255) if f"{prefix}.{i}" not in tried]
+            with ThreadPoolExecutor(max_workers=64) as ex:
+                opened = [h for h, ok in zip(hosts, ex.map(lambda h: _dmd_port_open(h, scan_timeout), hosts)) if ok]
+            for h in opened:
+                tried.add(h)
+                r = _dmd_probe(h, 5.0)
+                if r:
+                    found.append(r)
+    except Exception:
+        pass
+    seen, out = set(), []
+    for r in found:
+        if r["ip"] not in seen:
+            seen.add(r["ip"])
+            out.append(r)
+    return out
+
+
+def read_recalbox_versions(hosts, timeout: float = 4.0) -> dict:
+    """v104 : {adresse: version} pour chaque Recalbox de la liste (lecture SSH silencieuse, en parallele ; adresse sans reponse = absente du resultat)."""
+    from concurrent.futures import ThreadPoolExecutor
+    hs = [h for h in dict.fromkeys(hosts or []) if h]
+    if not hs:
+        return {}
+    with ThreadPoolExecutor(max_workers=min(4, len(hs))) as ex:
+        vs = list(ex.map(lambda h: read_recalbox_version(h, timeout), hs))
+    return {h: v for h, v in zip(hs, vs) if v}
 
 
 def _probe_known(ips, tried, report):
