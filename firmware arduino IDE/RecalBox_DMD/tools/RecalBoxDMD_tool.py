@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
+# v112 - 2026-11-23 - safe-modify - CAMPAGNE P3 : mode14_latest() / mode14_state() (testables) ; DEFAUT corrige : le Mode 14 comparait la version d'un Pi au numero de firmware ESP32 publie (un Pi alpha 3.98 a jour se voyait proposer la v4.33). GUI v196.
 # v111 - 2026-11-23 - safe-modify - capacite « playlists par Wi-Fi » SONDEE (pi_playlist.route_exists) ; mention ALPHA sur les fonctions grisees. GUI v194.
 # v110 - 2026-11-23 - safe-modify - ETIQUETTE DE MATURITE PAR FONCTION : FEATURE_MATURITY / feature_visible() (visible en pre-release, masquee en release stable ; override RECALBOXDMD_EXPERIMENTAL=1 / --experimental) ; la case utilisateur « fonctions experimentales » est supprimee. GUI v193.
 # v109 - 2026-11-23 - safe-modify - PROFIL DE COMPATIBILITE RECALBOX PAR VERSION MAJEURE (regle utilisateur) : recalbox_profile_of() (>= 11 = rb11), recalbox_is_prerelease() (maturite seulement), PROFILE_OK_CHANNELS / PROFILE_SCRIPTS_CHANNEL = les 2 SEULES tables a basculer a la promotion de la Recalbox 11 stable ; recalbox_channel_mismatch() accepte plusieurs canaux ; scripts du Mode 9 choisis par PROFIL. GUI v191.
@@ -6038,6 +6039,25 @@ def _probe_known(ips, tried, report):
 
 
 OTA_MIN_FW_NUM = 244   # 2.44 : premier firmware avec deux emplacements de mise a jour (table de partitions min_spiffs) et la route POST /ota/start
+
+
+def mode14_latest(dmd, manifests):
+    """v112 (campagne P3) -- version publiee COMPARABLE a celle de ce DMD : cle « pi » pour un Pi, « version » pour un ESP32, dans le manifeste de SON canal. Avant : le Mode 14
+    comparait la version d'un Pi (3.98) au numero de firmware ESP32 publie (4.33) et lui proposait une « mise a jour » alors qu'il etait a jour."""
+    man = (manifests or {}).get((dmd or {}).get("channel") or "stable") or {}
+    v = str(man.get("pi" if (dmd or {}).get("is_pi") else "version") or "").strip()
+    return v or None
+
+
+def mode14_state(dmd, latest) -> str:
+    """"too_old" (ESP32 < 2.44 : pas d'OTA) | "offline" (version publiee inconnue) | "uptodate" | "available". Un Pi n'est jamais « too_old » : son demon a /ota/start depuis le jalon 6."""
+    if not (dmd or {}).get("is_pi") and not dmd_supports_ota((dmd or {}).get("version")):
+        return "too_old"
+    if not latest:
+        return "offline"
+    if fw_version_num(latest) <= fw_version_num((dmd or {}).get("version")):
+        return "uptodate"
+    return "available"
 
 
 def dmd_supports_ota(version) -> bool:

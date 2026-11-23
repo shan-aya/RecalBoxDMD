@@ -16,11 +16,11 @@ PROFILES = {
                      "routes": {"/load", "/upload", "/lsgifdirs", "/lsplaylists", "/delete-folders", "/ota/start", "/game-gifs-exclude"}},
     "esp_legacy":   {"platform": "esp32", "fw_version": "4.20", "fw_channel": None, "caps": {}, "routes": {"/load", "/upload", "/lsgifdirs", "/lsplaylists", "/ota/start"}},        # avant les canaux (4.28)
     "esp_old":      {"platform": None, "fw_version": "2.43", "fw_channel": None, "caps": {}, "routes": {"/load", "/upload"}, "boot_reason": "POWERON"},                            # avant l'OTA (2.44)
-    "pi_stable":    {"platform": "rpi", "fw_version": "3.87", "fw_channel": "stable", "caps": {}, "routes": {"/load", "/upload", "/lsgifdirs", "/logo", "/logo-info", "/games-snapshot"}},
+    "pi_stable":    {"platform": "rpi", "fw_version": "3.87", "fw_channel": "stable", "caps": {}, "routes": {"/load", "/upload", "/lsgifdirs", "/lsplaylists", "/delete-folders", "/delete-playlist", "/add-to-playlists-batch", "/logo", "/logo-info", "/games-snapshot", "/ota/start"}},
     "pi_alpha":     {"platform": "rpi", "fw_version": "3.98", "fw_channel": "alpha", "caps": {"feat_game_gifs": "1", "game_gif_count": "3", "playlist_last": ""},
-                     "routes": {"/load", "/upload", "/lsgifdirs", "/logo", "/logo-info", "/games-snapshot", "/playlist-get", "/playlist-write", "/delete-files", "/logos-list", "/gg-ls"}},
-    "pi_legacy":    {"platform": "rpi", "fw_version": "3.82", "fw_channel": None, "caps": {}, "routes": {"/load", "/upload", "/lsgifdirs", "/logo", "/games-snapshot"}},           # avant les canaux (3.93)
-    "pi_old":       {"platform": None, "fw_version": "3.71", "fw_channel": None, "caps": {}, "routes": {"/load", "/upload"}, "boot_reason": "raspberry-pi"},                        # avant « platform » (3.72)
+                     "routes": {"/load", "/upload", "/lsgifdirs", "/lsplaylists", "/delete-folders", "/delete-playlist", "/add-to-playlists-batch", "/logo", "/logo-info", "/games-snapshot", "/playlist-get", "/playlist-write", "/delete-files", "/logos-list", "/gg-ls", "/ota/start"}},
+    "pi_legacy":    {"platform": "rpi", "fw_version": "3.82", "fw_channel": None, "caps": {}, "routes": {"/load", "/upload", "/lsgifdirs", "/lsplaylists", "/delete-folders", "/logo", "/games-snapshot", "/ota/start"}},           # avant les canaux (3.93)
+    "pi_old":       {"platform": None, "fw_version": "3.71", "fw_channel": None, "caps": {}, "routes": {"/load", "/upload", "/ota/start"}, "boot_reason": "raspberry-pi"},                        # avant « platform » (3.72)
 }
 
 
@@ -69,12 +69,23 @@ class _H(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(srv.load), "application/json")
         if path not in srv.routes:
             return self._send(404, "not found")
+        q = self.path.split("?", 1)[1] if "?" in self.path else ""
         if path == "/playlist-get":
-            return self._send(400, "ERR: nom invalide")          # route presente : parametre invalide
+            if q in ("name=", "") or "name=&" in q:
+                return self._send(400, "ERR: nom invalide")      # route presente : parametre invalide
+            return self._send(200, "/gifs/x/a.gif\n")
         if path == "/ota/start":
             srv.ota_started = True
             return self._send(200, "OK")
-        return self._send(200, "[]" if path in ("/logos-list", "/gg-ls", "/lsgifdirs", "/lsplaylists") else "OK", "application/json" if path.endswith("list") else "text/plain")
+        if path == "/lsgifdirs":
+            return self._send(200, json.dumps(["x"]), "application/json")
+        if path == "/gg-ls":
+            return self._send(200, json.dumps({"items": [["a.gif", False]]}), "application/json")
+        if path == "/lsplaylists":
+            return self._send(200, json.dumps(["p.txt"]), "application/json")
+        if path == "/logos-list":
+            return self._send(200, json.dumps({"sys": True, "static": ["a"], "anim": []}), "application/json")
+        return self._send(200, "OK", "text/plain")
 
     do_GET = _handle
     do_POST = _handle

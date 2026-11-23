@@ -834,7 +834,7 @@ class PiWindow:
             # basculer un Pi stable en alpha (fichier PI_CHANNEL) et un toolkit stable faisait RECULER un Pi alpha. Premiere installation (Pi muet) : canal du build.
             payload = self.payload
             pch, mch = pi.pi_channel(addr), pi.payload_channel(payload)
-            if pch and mch and pch != mch:
+            if pi.payload_decision(pch, mch) == "refetch":
                 log(f"[MODE 17] Pi en canal {pch.upper()} : charge utile du MEME canal (celle preparee est {mch.upper()})")
                 p2 = pi.fetch_payload(log, channel=pch)
                 if not p2 or pi.payload_channel(p2) != pch:

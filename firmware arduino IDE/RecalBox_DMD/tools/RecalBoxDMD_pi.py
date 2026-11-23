@@ -144,6 +144,16 @@ def payload_channel(payload) -> str:
         return ""
 
 
+def payload_decision(pi_ch, payload_ch) -> str:
+    """v112 (campagne P3) : que faire de la charge utile preparee ? "first" = Pi muet (premiere installation : celle du build), "same" = meme canal (ou canal de la charge illisible),
+    "refetch" = charge utile d'un AUTRE canal que le Pi : prendre celle DU Pi (jamais changer le canal d'un Pi sans le dire)."""
+    if not pi_ch:
+        return "first"
+    if not payload_ch or payload_ch == pi_ch:
+        return "same"
+    return "refetch"
+
+
 def fetch_payload(log=None, channel: str = None) -> "Path | None":
     """Telecharge la derniere charge utile publiee sur GitHub (release « pi-v... »), verifie son SHA-256 et l'installe dans
     data_dir()/pi_payload. Rien a faire si elle est deja a jour. Retourne le dossier, ou None (hors ligne / aucune release) : le

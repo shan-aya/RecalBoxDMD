@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v195
+# Version actuelle : v196
 #
+# v196 - 2026-11-23 - safe-modify - CAMPAGNE P3 : Mode 14 compare un DMD a la version publiee de SA nature et de SON canal (Pi : cle « pi ») via mode14_latest / mode14_state ; DEFAUT corrige (un Pi a jour se voyait proposer la v4.33 d'un ESP32). Outil v112.
 # v195 - 2026-11-23 - safe-modify - CAMPAGNE DE TESTS P1 (978 cas) : sans DMD trouve, plus d'avis « dernier firmware publie / DMD introuvable » (badge permanent pour qui n'a pas de DMD sur le reseau) ; find_dmds(scan=False) pour les tests.
 # v194 - 2026-11-23 - safe-modify - MENTION « ALPHA » SUR LES FONCTIONS GRISEES (demande utilisateur) : page « Gestion des GIFs » (bouton marque [ALPHA] + raison) et playlists par Wi-Fi d'un Pi (message « Fonction ALPHA ») ; la capacite playlists-Wi-Fi est SONDEE (route /playlist-get), plus seulement deduite du numero de version (outil v111 / pi_playlist).
 # v193 - 2026-11-23 - safe-modify - ETIQUETTE DE MATURITE PAR FONCTION (decision utilisateur : « a-t-on besoin de ce curseur ? ») : la case « fonctions experimentales » et la pref `experimental` sont SUPPRIMEES ; l'onglet Personnalisation depend de RecalBoxDMD_tool.FEATURE_MATURITY (visible en pre-release, masque en release stable). Outil v110.
@@ -8215,18 +8216,19 @@ class RetroBoxLEDGui:
             cur = f"v{dmd['version']}" if dmd.get("version") else "< v2.37"
             latest = res.get("firmware_latest")
             state["latest"] = latest
-            dch14 = dmd.get("channel") or "stable"
-            if dch14 != tkmod.ACTIVE_CHANNEL:   # v188 (audit, point 1) : le DMD telecharge SON canal : on compare a la version publiee de SON canal (plus de refus)
-                try:
-                    latest = str((tkmod.fetch_update_manifest(timeout=8, channel=dch14) or {}).get("version") or "") or None
-                except Exception:
-                    latest = None
-                state["latest"] = latest
-            if not tkmod.dmd_supports_ota(dmd.get("version")):
+            # v196 (campagne P3) : version publiee comparable (cle « pi » pour un Pi, « version » pour un ESP32) du manifeste du canal DU DMD
+            try:
+                mans = tkmod.fetch_channel_manifests(timeout=8)
+            except Exception:
+                mans = {}
+            latest = tkmod.mode14_latest(dmd, mans) or (res.get("pi_latest") if dmd.get("is_pi") else res.get("firmware_latest"))
+            state["latest"] = latest
+            st14 = tkmod.mode14_state(dmd, latest)
+            if st14 == "too_old":
                 _post(_apply_check, ui["mode14_too_old"].format(ip=dmd["ip"], cur=cur), False, True)
-            elif not latest:
+            elif st14 == "offline":
                 _post(_apply_check, ui["mode14_offline"].format(ip=dmd["ip"], cur=cur), False, False)
-            elif tkmod.fw_version_num(latest) <= tkmod.fw_version_num(dmd.get("version")):
+            elif st14 == "uptodate":
                 _post(_apply_check, ui["mode14_uptodate"].format(ip=dmd["ip"], cur=cur, new=f"v{latest}"), False, False)
             else:
                 _post(_apply_check, ui["mode14_available"].format(ip=dmd["ip"], cur=cur, new=f"v{latest}"), True, False)

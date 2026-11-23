@@ -27,9 +27,13 @@
                    {
                        "id":  "P3",
                        "titre":  "Fonctions executables avec faux appareils : Mode 14 (OTA), playlists Pi Wi-Fi, logos Pi, GIFs, Mode 17 (choix de charge utile), Mode 1 (ressources)",
-                       "statut":  "a_faire",
+                       "statut":  "fait",
                        "constats":  [
-
+                                        "81 controles : 0 ecart",
+                                        "DEFAUT REEL trouve et corrige (GUI v196 / outil v112) : le Mode 14 comparait la version d\u0027un Pi (3.98) au numero de firmware ESP32 publie (4.33) et lui proposait une mise a jour alors qu\u0027il etait a jour ; mode14_latest/mode14_state testables",
+                                        "Mode 17 : payload_decision (jamais de changement de canal du Pi sans le dire) ; scripts : plus aucune URL main en dur (controle statique + URL par canal)",
+                                        "Banc valide par mutation (6 et 10 ecarts sur les 2 fautes volontaires)",
+                                        "Contenu partage pris sur main (images par defaut, quotes, boot anim, gifs, playlist vitrine, pack hi-scores) : volontairement independant du canal ; a surveiller : GITHUB_HISCORE_PACK_URL (cœurs MAME differents entre Recalbox 10 et 11)"
                                     ]
                    },
                    {
