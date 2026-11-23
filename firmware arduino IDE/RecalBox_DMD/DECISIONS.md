@@ -12879,3 +12879,9 @@ ohup setsid python3 ..., lance a l'origine par marquee.sh) sans redemarrer la Re
 - Methode : faux appareils HTTP par profil de firmware (`fakes.py`), oracle ecrit a part des regles (`run_matrix.py`), banc valide par MUTATION (des fautes volontaires doivent etre detectees), scripts shell executes avec bash (`run_p5.py`).
 - **Regle ajoutee** : toute modification de la couche de compatibilite relance `run_all.py` ; un nouveau profil de firmware ou de Recalbox s'ajoute dans `fakes.PROFILES` / `RB_CASES` ET dans l'oracle.
 - Non couvert : vraie Recalbox 10.x, commande inconnue vers un firmware stable, actions qui ecrivent (Mode 9 / 14 / 17 / 1 reels), executables empaquetes.
+
+## 2026-11-23 - Publication du toolkit unifie : DEUX PISTES, numerotation 197112 / 197111
+- Decision utilisateur : on garde **deux executables (pistes) construits depuis le meme code** : stable (branche `main`, `BUILD_CHANNEL = "stable"`, release normale `--latest`) et alpha (branche `alpha`, `BUILD_CHANNEL = "alpha"`, `--prerelease`). Un executable unique est ecarte : il imposerait toutes les mises a jour alpha aux utilisateurs de stable.
+- Numerotation decidee : build **alpha = 197112** (GUI v197 + outil v112), build **stable = 197111** (meme code, numero inferieur voisin) pour que alpha >= stable en permanence (les anciens clients, toolkit alpha 164100 et demon Pi 3.94 / 3.95, prennent le plus grand numero de TOUTES les releases ; le workflow avertit sinon).
+- Consequence : le numero du build stable n'est PLUS deduit des versions GUI + outil ; `build_release.ps1` devra recevoir le numero explicitement pour la piste stable. Liens des firmwares : aucun a changer (tag `RecalBoxDMD_tool_v<n>` lu dans la cle `toolkit` du manifeste de chaque canal).
+- Plan complet : `tools/dev/PUBLICATION_PLAN.md`. Rien n'est publie.

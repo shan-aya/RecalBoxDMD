@@ -1,6 +1,6 @@
 # Plan de publication du toolkit unifié — deux pistes (2026-11-23)
 
-Statut : **plan, rien n'est publié.** Chaque étape qui publie (push `main` / `alpha`, `gh release`) attend un ordre explicite.
+Statut : **plan validé le 2026-11-23 (deux pistes ; builds alpha 197112 et stable 197111), rien n'est publié.** Chaque étape qui publie (push `main` / `alpha`, `gh release`) attend un ordre explicite.
 
 ## 1. Un seul exécutable, ou deux ?
 
@@ -37,17 +37,17 @@ Règle actuelle : build = version GUI + version outil (ex. GUI v177 + outil v102
 
 Contrainte à respecter : le workflow avertit si un build **alpha** n'est pas supérieur au stable, parce que d'anciens clients (toolkit alpha 164100, démon Pi 3.94 / 3.95) prennent le plus grand numéro de **toutes** les releases.
 
-Proposition (à valider) :
+Décision (2026-11-23) :
 - le build **alpha** garde la numérotation normale (GUI v197 + outil v112 = **197112**) ;
 - le build **stable** du même code prend le numéro **inférieur** voisin, avec l'écart porté sur la partie outil, par exemple **197111** pour la piste stable, de sorte que alpha ≥ stable en permanence.
-  À arbitrer : si tu préfères des numéros identiques, le garde-fou du workflow devra accepter l'égalité.
+  Conséquence : le numéro du build stable n'est plus déduit des versions GUI + outil ; `build_release.ps1` reçoit le numéro explicitement pour cette piste.
 
 ## 4. Étapes de publication
 
 0. **Prérequis (décisions)** : numérotation (§3) ; dérogation de l'ancienne règle « une release stable ne se construit pas depuis ce checkout » dans `build_release.ps1` ; abandon des anciennes lignées `toolkit-alpha-*` une fois la piste validée.
 1. **Porte de qualité** : `python dev/matrix/run_all.py` (0 écart), `dev/test_compat.py`, rapport `CAMPAIGN_REPORT.md` à jour, `TOOLKIT_RELEASE_VERSION` du GUI = numéro du build, aide `HELP*.md` à jour avant le build.
 2. **Adapter le build** (`build_release.ps1`, UTF-8 avec BOM) :
-   - ajouter le paramètre de piste et écrire `BUILD_CHANNEL` dans la **copie** de build (pas dans les sources de dev) ;
+   - ajouter le paramètre de piste, un paramètre de numéro de build explicite (obligatoire pour la piste stable) et écrire `BUILD_CHANNEL` dans la **copie** de build (pas dans les sources de dev) ;
    - compléter la liste de fichiers de l'archive source, codée en dur : modules apparus depuis (`pi_logos.py`, `pi_playlist.py`, `custom_logos.py` et sa fenêtre, `RecalBoxDMD_diag*.py`, `game_gifs*.py`, `gifmatch.py`, `text_card.py`, `dgc_mark.py`, `theme_logos.py`…) ;
    - produire `RecalBoxDMD_Toolkit_<build>_Setup.exe`, `_Portable.exe`, `_Source.zip`.
 3. **Auto-test de l'exe** : `RECALBOXDMD_SELFTEST=<fichier>` (imports, rendu SVG), plus un contrôle ajouté : le canal affiché par l'exe = la piste construite, et la visibilité de `custom_logos_tab` (masqué en stable, visible en alpha). Lancer l'exe avec un `APPDATA` isolé pour ne pas écrire dans tes préférences.
@@ -69,6 +69,6 @@ Proposition (à valider) :
 
 ## 6. Reste à faire avant la première publication
 
-- Décisions : numérotation (§3), exécutable unique ou deux (§1).
+- Décisions : prises (deux pistes, 197112 / 197111).
 - Développement : paramètre de piste de `build_release.ps1`, liste de fichiers, contrôles de l'auto-test (§4, étapes 2-3).
 - Non couvert par la campagne : exécutables empaquetés, autres onglets de l'interface, mises à jour réelles des modes 14 et 17.
