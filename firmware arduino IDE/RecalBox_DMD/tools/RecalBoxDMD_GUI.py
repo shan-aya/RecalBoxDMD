@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v186
+# Version actuelle : v187
 #
+# v187 - 2026-11-23 - safe-modify - MODE 9 AVEC CONTROLE (audit compatibilite, point 2) : avant d installer sur chaque Recalbox, version / canal lus en SSH, scripts pris sur la branche DU CANAL DE LA RECALBOX (plus `main` en dur), ligne [MODE 9] « Recalbox X (version CANAL) <- scripts lot N (branche) ; lot installe : M » dans le journal ; un RETOUR EN ARRIERE (lot installe > lot propose) demande une confirmation (reponse par defaut NON). Outil v106.
 # v186 - 2026-11-23 - safe-modify - PROBLEME + SOLUTION (demande utilisateur : « tu annoncais une situation a probleme reelle mais la solution proposee etait erronee ; mets la solution en dessous du probleme, quitte a la repeter ») : chaque avis de canal / scripts = une ligne « Probleme : ... » suivie de « → Solution : ... » (avec le NOM du bouton du bas) ; deux problemes de canal independants : toolkit <-> firmware du DMD (solution : bouton toolkit du canal du DMD) et Recalbox <-> firmware du DMD (solution : page Reglages du DMD). Fin du message generique a deux solutions.
 # v185 - 2026-11-23 - safe-modify - l avis de canal (Recalbox / DMD / toolkit) n est plus memorise « une seule fois » : une incoherence reelle reste affichee a chaque lancement tant qu elle existe (demande utilisateur : « l erreur toolkit pour dmd esp32 a disparu ? »).
 # v184 - 2026-11-23 - safe-modify - AVIS DE CANAL COHERENT (demande utilisateur : « l avis pour l esp est mensonger, il demande un changement de toolkit mais indique une procedure de changement de canal firmware comme solution ») : quand la version de la Recalbox est lue, SON verdict remplace toujours l avis generique (meme deja annonce, plus de repli contradictoire) et supprime l avis de mise a jour firmware / toolkit du mauvais canal ; sans version de Recalbox, l avis generique expose les DEUX solutions (toolkit du canal du DMD OU DMD au canal du toolkit) avec leurs deux boutons.
@@ -15446,6 +15447,27 @@ class RetroBoxLEDGui:
         )
         self._mode9_thread.start()
 
+    def _ask_scripts_downgrade(self, pf: dict) -> bool:
+        """v187 : appelee depuis le fil du Mode 9 ; question posee dans le fil Tk. Reponse par defaut NON : un retour en arriere des scripts ne doit jamais etre silencieux."""
+        from tkinter import messagebox
+        lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
+        T = {"fr": ("Retour en arrière des scripts", "Recalbox {host} : les scripts installés (lot {inst}) sont PLUS RÉCENTS que ceux proposés (lot {tgt}, branche {br}).\n\nContinuer les REMPLACERAIT par une version plus ancienne (fonctions perdues, par exemple les GIFs du jeu).\n\nInstaller quand même ?"),
+             "en": ("Scripts downgrade", "Recalbox {host}: the installed scripts (bundle {inst}) are NEWER than the proposed ones (bundle {tgt}, branch {br}).\n\nContinuing would REPLACE them with an older version (lost features, e.g. the game GIFs).\n\nInstall anyway?"),
+             "es": ("Retroceso de los scripts", "Recalbox {host}: los scripts instalados (lote {inst}) son MÁS RECIENTES que los propuestos (lote {tgt}, rama {br}).\n\nContinuar los SUSTITUIRÍA por una versión más antigua (funciones perdidas, p. ej. los GIFs del juego).\n\n¿Instalar de todos modos?")}[lang]
+        ev, res = threading.Event(), {"ok": False}
+
+        def _show() -> None:
+            try:
+                res["ok"] = bool(messagebox.askyesno(T[0], T[1].format(host=pf["host"], inst=pf["installed"], tgt=pf["target"], br=self.tkmod.scripts_branch()), icon="warning", default="no"))
+            finally:
+                ev.set()
+        try:
+            self.root.after(0, _show)
+        except (RuntimeError, tk.TclError):
+            return False
+        ev.wait(300)
+        return res["ok"]
+
     def _mode9_install_worker(self, host: str) -> None:
         log_writer = QueueWriter(self._log_q)
         old_stdout = sys.stdout
@@ -15458,6 +15480,14 @@ class RetroBoxLEDGui:
             # v315 firmware (multi-Recalbox) : le champ accepte plusieurs adresses separees par des virgules
             self._mode9_hi_summary = ""
             for one_host in (self.tkmod.split_recalbox_ips(host) or [host]):
+                # v187 : CONTROLE AVANT d'installer sur CETTE Recalbox : version / canal lus en SSH (lecture seule), scripts pris sur la branche du canal DE LA RECALBOX
+                # (et non plus sur `main` en dur), lot installe / lot propose ; un RETOUR EN ARRIERE (lot installe > lot propose) demande une confirmation explicite.
+                pf = self.tkmod.mode9_preflight(one_host)
+                self.tkmod.set_scripts_channel(pf["scripts_channel"])
+                print(f"[MODE 9] Recalbox {one_host} ({pf['rb_version'] or 'version non lue'}{' ' + pf['rb_channel'].upper() if pf['rb_channel'] else ''}) <- scripts lot {pf['target'] if pf['target'] is not None else '?'} (branche {self.tkmod.scripts_branch()}) ; lot installe : {pf['installed'] if pf['installed'] is not None else '?'}")
+                if pf["downgrade"] and not self._ask_scripts_downgrade(pf):
+                    print(f"[MODE 9] Recalbox {one_host} : installation annulee (le lot {pf['installed']} installe est plus recent que le lot {pf['target']} propose).")
+                    continue
                 h_ok, h_total = self.tkmod.download_recalbox_scripts(
                     one_host, progress_cb=self._progress_cb, listen_keyboard=False
                 )
@@ -15485,6 +15515,7 @@ class RetroBoxLEDGui:
             print(f"❌ [GUI] Erreur installation scripts Recalbox : {e}")
             error = str(e)
         finally:
+            self.tkmod.set_scripts_channel(None)
             sys.stdout = old_stdout
             sys.stderr = old_stderr
         # v57, safe-modify -- meme garde que _start_mode9_autodetect() :

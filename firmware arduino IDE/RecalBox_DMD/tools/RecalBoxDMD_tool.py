@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v105
+# Version actuelle : v106
 #
+# v106 - 2026-11-23 - safe-modify - LES SCRIPTS SUIVENT LA CIBLE (audit compatibilite) : les scripts du Mode 9 etaient telecharges sur la branche `main` EN DUR (un toolkit alpha installait les scripts STABLE, lot 10, donc l avis « lot 11 » ne disparaissait jamais) ; set_scripts_channel() / scripts_branch() / _gh_scripts_raw() / _gh_scripts_api() (branche = canal de la Recalbox visee) ; mode9_preflight() (version + canal de la Recalbox, lot installe / lot propose, detection d un RETOUR EN ARRIERE) ; fetch_scripts_bundle() / read_installed_scripts_bundle(). GUI v187.
 # v105 - 2026-11-23 - safe-modify - NOTES D'UN LOT DE SCRIPTS : changelog_find(scripts=N) ne retient que la ou les LIGNES qui citent le lot (une entree dont le titre parle du firmware / du demon donnait une note sans rapport avec les scripts) ; plus de repli sur l'entree du toolkit. GUI v181.
 # v104 - 2026-11-23 - safe-modify - MULTI-CIBLES : _dmd_probe renvoie aussi rb_ips (liste recalbox_ip du DMD) et rb_active ; find_dmds() = TOUS les DMD du reseau (ESP32 + Pi) au lieu du premier ; read_recalbox_versions(hotes) = version de chaque Recalbox (SSH lecture seule, en parallele). GUI v179.
 # v103 - 2026-11-23 - safe-modify - (1) NOTES DE VERSION PRECISES : changelog_find() / changelog_url(lang, anchor) / fetch_changelog_text(..., token, scripts) -> chaque avis (toolkit, firmware, demon Pi, scripts) ouvre et affiche SA PROPRE entree du CHANGELOG (par numero de version, ancre GitHub), plus les ~1 500 premiers caracteres de tout le CHANGELOG ; (2) ALERTE CANAL RECALBOX : recalbox_channel_of() (version numerique = stable ; alpha / patron / beta = alpha), read_recalbox_version(host) (SSH lecture seule de /recalbox/recalbox.version, SANS installation de paramiko, silencieux), recalbox_channel_mismatch() ; regle : firmware / toolkit STABLE sur Recalbox stable, ALPHA sur Recalbox patron / alpha.
@@ -7177,6 +7178,87 @@ def create_all_gifs_playlist(sd_dir: Path, name: str = "ALL") -> Optional[str]:
 GITHUB_SCRIPTS_API_BASE = "https://api.github.com/repos/shan-aya/RecalBoxDMD/contents/tools/recalbox_scripts"
 GITHUB_SCRIPTS_RAW_BASE = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/tools/recalbox_scripts"
 
+
+# v106 -- LES SCRIPTS SUIVENT LA CIBLE : jusqu'ici les scripts du Mode 9 etaient telecharges sur la branche `main` EN DUR (un toolkit alpha installait donc les scripts STABLE).
+# La branche est maintenant celle du canal de la Recalbox visee (set_scripts_channel() avant chaque installation ; sans valeur : canal du build du toolkit).
+_SCRIPTS_CHANNEL = [None]
+
+
+def set_scripts_channel(ch=None) -> None:
+    _SCRIPTS_CHANNEL[0] = ch if ch in UPDATE_CHANNELS else None
+
+
+def scripts_branch() -> str:
+    return channel_cfg(_SCRIPTS_CHANNEL[0])["branch"]
+
+
+def _gh_scripts_raw() -> str:
+    return f"https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/{scripts_branch()}/tools/recalbox_scripts"
+
+
+def _gh_scripts_api(sub: str = "") -> str:
+    return GITHUB_SCRIPTS_API_BASE + (("/" + sub) if sub else "") + "?ref=" + scripts_branch()
+
+
+def _bundle_of(text) -> Optional[int]:
+    m = re.search(r"^SCRIPTS_BUNDLE\s*=\s*(\d+)", text or "", re.M)
+    return int(m.group(1)) if m else None
+
+
+def fetch_scripts_bundle(channel=None, timeout: int = 10) -> Optional[int]:
+    """Numero d'ensemble des scripts PUBLIES sur la branche du canal (SCRIPTS_BUNDLE de dmd_udp_resync.py), ou None (hors ligne)."""
+    import urllib.request
+    url = f"https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/{channel_cfg(channel)['branch']}/tools/recalbox_scripts/dmd_helpers/dmd_udp_resync.py"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return _bundle_of(resp.read(60000).decode("utf-8", "replace"))
+    except Exception:
+        return None
+
+
+def read_installed_scripts_bundle(host: str, timeout: float = 5.0) -> Optional[int]:
+    """Numero d'ensemble des scripts DEJA INSTALLES sur la Recalbox (lecture seule de userscripts/dmd_helpers/dmd_udp_resync.py), ou None.
+    SSH silencieux d'abord (rapide, aucune installation de paramiko) ; sinon partage Windows dans un fil a delai borne (un UNC injoignable peut bloquer longtemps)."""
+    rel = "userscripts/dmd_helpers/dmd_udp_resync.py"
+    if host and is_recalbox_ssh_reachable(host, 1.5):
+        try:
+            import paramiko
+            c = paramiko.SSHClient()
+            c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            try:
+                c.connect(host, username=RECALBOX_SSH_USER, password=RECALBOX_SSH_PASSWORD, timeout=timeout, banner_timeout=timeout, auth_timeout=timeout,
+                          look_for_keys=False, allow_agent=False)
+                _i, o, _e = c.exec_command("head -c 30000 /recalbox/share/" + rel + " 2>/dev/null", timeout=timeout)
+                n = _bundle_of(o.read().decode("utf-8", "replace"))
+                if n is not None:
+                    return n
+            finally:
+                c.close()
+        except Exception:
+            pass
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        ex = ThreadPoolExecutor(max_workers=1)
+        fut = ex.submit(lambda: Path("\\\\" + host + "\\share\\" + rel.replace("/", "\\")).read_text(encoding="utf-8", errors="replace")[:30000])
+        txt = fut.result(timeout=timeout)
+        ex.shutdown(wait=False)
+        return _bundle_of(txt)
+    except Exception:
+        return None
+
+
+def mode9_preflight(host: str) -> dict:
+    """v106 -- CONTROLE AVANT le Mode 9 sur UNE Recalbox : version et canal de la Recalbox (SSH lecture seule), canal des scripts a installer (= celui de la Recalbox ;
+    inconnu : celui du build), lot installe / lot propose, et `downgrade` (lot installe PLUS RECENT que le lot propose : installer ferait RECULER les scripts)."""
+    ver = read_recalbox_version(host) if host else ""
+    rbc = recalbox_channel_of(ver)
+    sch = rbc or ACTIVE_CHANNEL
+    inst = read_installed_scripts_bundle(host)
+    tgt = fetch_scripts_bundle(sch)
+    return {"host": host, "rb_version": ver, "rb_channel": rbc, "scripts_channel": sch, "installed": inst, "target": tgt,
+            "downgrade": bool(inst is not None and tgt is not None and inst > tgt)}
+
 # tools/ est a plat sur GitHub (pas de sous-dossier scripts/manual|events) --
 # route chaque .sh vers userscripts/manual (lancement manuel depuis Recalbox)
 # ou userscripts/ (scripts d'evenement) selon son nom.
@@ -7416,7 +7498,7 @@ def _list_recalbox_script_files():
 
     try:
         req = urllib.request.Request(
-            GITHUB_SCRIPTS_API_BASE, headers={"User-Agent": "recalbox-toolkit"}
+            _gh_scripts_api(), headers={"User-Agent": "recalbox-toolkit"}
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
             files = json.loads(resp.read().decode("utf-8"))
@@ -7447,7 +7529,7 @@ def _list_recalbox_manual_files():
     import urllib.error
     import json
 
-    url = f"{GITHUB_SCRIPTS_API_BASE}/manual"
+    url = _gh_scripts_api("manual")
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit"})
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -7496,7 +7578,7 @@ def _list_recalbox_dmd_helpers_files():
     import urllib.error
     import json
 
-    url = f"{GITHUB_SCRIPTS_API_BASE}/dmd_helpers"
+    url = _gh_scripts_api("dmd_helpers")
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit"})
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -7573,13 +7655,13 @@ def stage_recalbox_scripts_locally(dest_dir: Path, progress_cb=None) -> tuple:
         if progress_cb is not None:
             progress_cb("stage_recalbox_scripts", i, total_count, fname)
         if kind == "helper":
-            raw_url = f"{GITHUB_SCRIPTS_RAW_BASE}/dmd_helpers/{urllib.request.quote(fname)}"
+            raw_url = f"{_gh_scripts_raw()}/dmd_helpers/{urllib.request.quote(fname)}"
             dst = helpers_dir / fname
         elif kind == "manual":
-            raw_url = f"{GITHUB_SCRIPTS_RAW_BASE}/manual/{urllib.request.quote(fname)}"
+            raw_url = f"{_gh_scripts_raw()}/manual/{urllib.request.quote(fname)}"
             dst = manual_dir / fname
         else:
-            raw_url = f"{GITHUB_SCRIPTS_RAW_BASE}/{urllib.request.quote(fname)}"
+            raw_url = f"{_gh_scripts_raw()}/{urllib.request.quote(fname)}"
             dst = dest_dir / fname
         try:
             urllib.request.urlretrieve(raw_url, dst)
@@ -8269,13 +8351,13 @@ def download_recalbox_scripts(recalbox_host: str, progress_cb=None, listen_keybo
             if progress_cb is not None:
                 progress_cb("install_recalbox_scripts", i, total_count, fname)
             if kind == "helper":
-                raw_url = f"{GITHUB_SCRIPTS_RAW_BASE}/dmd_helpers/{urllib.request.quote(fname)}"
+                raw_url = f"{_gh_scripts_raw()}/dmd_helpers/{urllib.request.quote(fname)}"
                 dst_dir = helpers_dir
             elif kind == "manual":
-                raw_url = f"{GITHUB_SCRIPTS_RAW_BASE}/manual/{urllib.request.quote(fname)}"
+                raw_url = f"{_gh_scripts_raw()}/manual/{urllib.request.quote(fname)}"
                 dst_dir = manual_dir
             else:
-                raw_url = f"{GITHUB_SCRIPTS_RAW_BASE}/{urllib.request.quote(fname)}"
+                raw_url = f"{_gh_scripts_raw()}/{urllib.request.quote(fname)}"
                 dst_dir = events_dir
             dst = dst_dir / fname
             new_names_by_dir.setdefault(dst_dir, set()).add(fname)
@@ -8359,13 +8441,13 @@ def _download_recalbox_scripts_via_ssh(recalbox_host: str, progress_cb=None, lis
                     if progress_cb is not None:
                         progress_cb("install_recalbox_scripts", i, total_count, fname)
                     if kind == "helper":
-                        raw_url = f"{GITHUB_SCRIPTS_RAW_BASE}/dmd_helpers/{urllib.request.quote(fname)}"
+                        raw_url = f"{_gh_scripts_raw()}/dmd_helpers/{urllib.request.quote(fname)}"
                         remote_dir = helpers_dst
                     elif kind == "manual":
-                        raw_url = f"{GITHUB_SCRIPTS_RAW_BASE}/manual/{urllib.request.quote(fname)}"
+                        raw_url = f"{_gh_scripts_raw()}/manual/{urllib.request.quote(fname)}"
                         remote_dir = manual_dst
                     else:
-                        raw_url = f"{GITHUB_SCRIPTS_RAW_BASE}/{urllib.request.quote(fname)}"
+                        raw_url = f"{_gh_scripts_raw()}/{urllib.request.quote(fname)}"
                         remote_dir = RECALBOX_SSH_USERSCRIPTS_PATH
                     remote_path = f"{remote_dir}/{fname}"
                     new_names_by_dir.setdefault(remote_dir, set()).add(fname)
