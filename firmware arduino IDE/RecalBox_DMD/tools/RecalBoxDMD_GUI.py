@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v184
+# Version actuelle : v185
 #
+# v185 - 2026-11-23 - safe-modify - l avis de canal (Recalbox / DMD / toolkit) n est plus memorise « une seule fois » : une incoherence reelle reste affichee a chaque lancement tant qu elle existe (demande utilisateur : « l erreur toolkit pour dmd esp32 a disparu ? »).
 # v184 - 2026-11-23 - safe-modify - AVIS DE CANAL COHERENT (demande utilisateur : « l avis pour l esp est mensonger, il demande un changement de toolkit mais indique une procedure de changement de canal firmware comme solution ») : quand la version de la Recalbox est lue, SON verdict remplace toujours l avis generique (meme deja annonce, plus de repli contradictoire) et supprime l avis de mise a jour firmware / toolkit du mauvais canal ; sans version de Recalbox, l avis generique expose les DEUX solutions (toolkit du canal du DMD OU DMD au canal du toolkit) avec leurs deux boutons.
 # v183 - 2026-11-23 - safe-modify - les Recalbox d'un meme DMD au meme probleme (meme version et meme canal) sont regroupees en UNE ligne d'avis. Banc reel : RB .35 et .49 = 11.0-patron-3.2 (alpha), lecture SSH verifiee (0,1 s).
 # v182 - 2026-11-23 - safe-modify - AVIS ALLEGE (demande utilisateur) : la liste « Cibles analysees » (tout ce qui est analyse) est supprimee, seuls les problemes detectes sont affiches ; chaque ligne reste etiquetee [DMD ESP32|Pi ip] / Recalbox ip.
@@ -15165,9 +15166,8 @@ class RetroBoxLEDGui:
                 m = self.tkmod.recalbox_channel_mismatch(rbv.get(r), dch, mine) if rbv.get(r) else {}
                 if m:
                     k = f"{d['ip']}|{r}|{rbv.get(r)}|{dch}|{mine}"
-                    rb_all.append((r, m, k))                # v184 : verdict de la Recalbox, deja annonce ou non
-                    if k not in done_rb:
-                        rb_bad.append((r, m, k))
+                    rb_all.append((r, m, k))                # v184 : verdict de la Recalbox
+                    rb_bad.append((r, m, k))                # v185 : une incoherence de canal reste AFFICHEE a chaque lancement tant qu'elle existe (jamais « annoncee une fois puis silence »)
             if any(rbv.get(r) for r in d.get("rb_ips", [])):
                 want_ch = False                      # v184 : version de la Recalbox LUE : son verdict (annonce une fois) remplace l'avis generique, JAMAIS une consigne contradictoire en plus
             if rb_all:
