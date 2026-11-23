@@ -1,0 +1,189 @@
+# -*- coding: utf-8 -*-
+"""Tests AUTOMATIQUES de la couche de compatibilite du toolkit (DEV_RULES.md) : profils Recalbox, canaux acceptes, promotion, scripts du Mode 9, retour en arriere,
+avis par DMD (probleme + solution), badge, grisage par capacite. HORS LIGNE (aucun reseau, aucun materiel) : les donnees sont simulees.
+
+Usage (Python du build, avec tkinter / markdown / paramiko) :  python dev/test_compat.py            depuis le dossier tools/
+Les tests de la fenetre sont ignores si le GUI ne s'importe pas (dependances absentes)."""
+import os
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(TOOLS))
+_iso = tempfile.mkdtemp(prefix="tkcompat_")
+os.environ["APPDATA"] = _iso
+os.environ["LOCALAPPDATA"] = _iso
+import RecalBoxDMD_prefs as P  # noqa: E402
+
+P.PREFS_FILE = Path(_iso) / "prefs.json"
+import RecalBoxDMD_tool as T  # noqa: E402
+
+try:
+    import RecalBoxDMD_GUI as G  # noqa: E402
+    import tkinter as tk
+    GUI = [v for v in vars(G).values() if isinstance(v, type) and hasattr(v, "_on_update_check_result")][0]
+    _root = tk.Tk()
+    _root.withdraw()
+except Exception as _e:   # noqa: BLE001
+    G = GUI = _root = None
+    print("(tests de fenetre ignores :", type(_e).__name__, _e, ")")
+
+TABLES = (dict(T.PROFILE_OK_CHANNELS), dict(T.PROFILE_SCRIPTS_CHANNEL))
+
+
+def restore_tables():
+    T.PROFILE_OK_CHANNELS.clear(); T.PROFILE_OK_CHANNELS.update(TABLES[0])
+    T.PROFILE_SCRIPTS_CHANNEL.clear(); T.PROFILE_SCRIPTS_CHANNEL.update(TABLES[1])
+
+
+class Profiles(unittest.TestCase):
+    def tearDown(self):
+        restore_tables()
+
+    def test_profil_par_version_majeure(self):
+        for v, p in (("10.1.1", "rb10"), ("10.0.7", "rb10"), ("11.0", "rb11"), ("11.0-patron-3.2", "rb11"), ("11.0-patron-1-alpha-4", "rb11"), ("12.0", "rb11"), ("", ""), ("abc", "")):
+            self.assertEqual(T.recalbox_profile_of(v), p, v)
+
+    def test_prerelease_n_est_que_maturite(self):
+        self.assertTrue(T.recalbox_is_prerelease("11.0-patron-3.2"))
+        self.assertFalse(T.recalbox_is_prerelease("11.0"))
+        self.assertEqual(T.recalbox_profile_of("11.0"), T.recalbox_profile_of("11.0-patron-3.2"))   # 11.0 STABLE = meme profil que la patron
+
+    def test_matrice_des_ecarts(self):
+        m = T.recalbox_channel_mismatch
+        self.assertEqual(m("10.1.1", "stable", "stable"), {})
+        self.assertEqual(m("11.0-patron-3.2", "alpha", "alpha"), {})
+        self.assertEqual(m("11.0", "alpha", "alpha"), {})                              # RB 11 STABLE : un DMD alpha est correct
+        self.assertEqual(m("10.1.1", "stable", "alpha")["who"], "toolkit")
+        self.assertEqual(m("11.0-patron-3.2", "stable", "alpha")["who"], "dmd")
+        self.assertEqual(m("11.0-patron-3.2", "stable", "stable")["who"], "both")
+        self.assertEqual(m("11.0-patron-3.2", "stable", "stable")["want"], "alpha")
+        self.assertEqual(m("", "stable", "alpha"), {})                                  # version illisible : aucun avis
+
+    def test_promotion_bascule_deux_tables(self):
+        self.assertTrue(T.recalbox_channel_mismatch("11.0", "stable", "stable"))        # avant la promotion
+        T.PROFILE_OK_CHANNELS["rb11"] = ("stable", "alpha")
+        T.PROFILE_SCRIPTS_CHANNEL["rb11"] = "stable"
+        self.assertEqual(T.recalbox_channel_mismatch("11.0", "stable", "stable"), {})   # apres
+        self.assertEqual(T.recalbox_channel_mismatch("11.0", "alpha", "alpha"), {})     # l'alpha reste accepte
+        self.assertEqual(T.recalbox_channel_of("11.0"), "stable")
+
+
+class Mode9(unittest.TestCase):
+    def setUp(self):
+        self.o = (T.read_recalbox_version, T.read_installed_scripts_bundle, T.fetch_scripts_bundle)
+
+    def tearDown(self):
+        T.read_recalbox_version, T.read_installed_scripts_bundle, T.fetch_scripts_bundle = self.o
+        restore_tables()
+
+    def pf(self, ver, inst, tgt):
+        T.read_recalbox_version = lambda h, t=4.0: ver
+        T.read_installed_scripts_bundle = lambda h, t=5.0: inst
+        T.fetch_scripts_bundle = lambda ch=None, timeout=10: tgt if ch in ("alpha", "stable") else None
+        return T.mode9_preflight("x")
+
+    def test_scripts_suivent_le_profil(self):
+        self.assertEqual(self.pf("11.0-patron-3.2", 10, 11)["scripts_channel"], "alpha")
+        self.assertEqual(self.pf("10.1.1", 10, 10)["scripts_channel"], "stable")
+        self.assertEqual(self.pf("", 10, 10)["scripts_channel"], T.ACTIVE_CHANNEL)
+
+    def test_retour_en_arriere_detecte(self):
+        self.assertTrue(self.pf("11.0-patron-3.2", 12, 11)["downgrade"])
+        self.assertFalse(self.pf("11.0-patron-3.2", 11, 11)["downgrade"])
+        self.assertFalse(self.pf("11.0-patron-3.2", 10, 11)["downgrade"])
+        self.assertFalse(self.pf("11.0-patron-3.2", None, 11)["downgrade"])            # lot installe illisible : pas de blocage
+
+    def test_branche_des_scripts(self):
+        T.set_scripts_channel("stable"); self.assertEqual(T.scripts_branch(), "main")
+        T.set_scripts_channel("alpha"); self.assertEqual(T.scripts_branch(), "alpha")
+        T.set_scripts_channel(None); self.assertEqual(T.scripts_branch(), T.channel_cfg()["branch"])
+
+
+@unittest.skipIf(GUI is None, "GUI non importable")
+class Avis(unittest.TestCase):
+    def run_avis(self, dmds, rbv, toolkit="alpha", sc="11", fw="4.33", pi="3.96"):
+        T.ACTIVE_CHANNEL = toolkit
+        for k in ("update_fw_seen", "update_pi_seen", "update_notified_toolkit", "quotes_rev_seen", "quotes_comm_rev_seen"):
+            P.set(k, "")
+        f = types.SimpleNamespace(root=_root, tkmod=T, lang_var=types.SimpleNamespace(get=lambda: "fr"), _open_dmd_update_window=lambda: None, _open_quotes_window=lambda **k: None,
+                                  _compat_info=None, _dmds_cache=[], _custom_page_btns={})
+        f._update_compat_badge = lambda n: setattr(f, "badge", n)
+        f._refresh_capability_gates = lambda: None
+        f.badge = None
+        G.TOOLKIT_RELEASE_VERSION = "177102"
+        man = {"stable": {"version": "4.25", "pi": "3.85", "scripts": "10"}, "alpha": {"version": fw, "pi": pi, "scripts": sc}}
+        res = {"toolkit_latest": "177102", "toolkit_newer": False, "toolkit_url": "u", "firmware_latest": fw, "pi_latest": pi, "scripts_latest": sc, "quotes_latest": None, "community_latest": None,
+               "installer_url": "i", "dmds": dmds, "dmd": dmds[0] if dmds else None, "rb_versions": rbv, "chan_man": man}
+        GUI._on_update_check_result(f, res)
+        return f
+
+    @staticmethod
+    def dmd(ip, ch, ver, pi=False, scripts="11", rbs=("1.1.1.1",)):
+        return {"ip": ip, "channel": ch, "version": ver, "is_pi": pi, "scripts": scripts, "rb_age": 100, "rb_ips": list(rbs), "rb_active": rbs[0], "caps": {"game_gifs": ch == "alpha"}}
+
+    def tearDown(self):
+        T.ACTIVE_CHANNEL = "alpha"
+        restore_tables()
+
+    def test_tout_compatible_aucun_badge(self):
+        f = self.run_avis([self.dmd("a", "alpha", "4.33")], {"1.1.1.1": "11.0-patron-3.2"})
+        self.assertEqual(f.badge, 0)
+        self.assertIsNone(f._compat_info)
+
+    def test_esp32_stable_avec_rb11_et_toolkit_alpha(self):
+        f = self.run_avis([self.dmd("a", "stable", "4.25")], {"1.1.1.1": "11.0-patron-3.2"})
+        self.assertEqual(f.badge, 2)
+        txt, labs = f._compat_info["text"], f._compat_info["labels"]
+        self.assertIn("Télécharger la boîte à outils STABLE", labs)                        # solution du probleme « toolkit / firmware »
+        self.assertTrue(any("Réglages du DMD" in x for x in labs))                          # solution du probleme « Recalbox / firmware »
+        self.assertEqual(txt.count("→ Solution"), 2)                                       # chaque probleme est suivi de SA solution
+        self.assertIn("[DMD ESP32 a]", txt)                                                # la cible est nommee
+
+    def test_rb10_dmd_stable_toolkit_stable_ok(self):
+        f = self.run_avis([self.dmd("a", "stable", "4.25", scripts="10")], {"1.1.1.1": "10.1.1"}, toolkit="stable", sc="10")
+        self.assertEqual(f.badge, 0)
+
+    def test_rb11_stable_dmd_alpha_ok_et_promotion(self):
+        f = self.run_avis([self.dmd("a", "alpha", "4.33")], {"1.1.1.1": "11.0"})
+        self.assertEqual(f.badge, 0)                                                       # RB 11.0 STABLE + DMD alpha : correct
+        f = self.run_avis([self.dmd("a", "stable", "4.25")], {"1.1.1.1": "11.0"}, toolkit="stable")
+        self.assertGreaterEqual(f.badge, 1)                                                # avant promotion : DMD stable + RB 11 = probleme
+        T.PROFILE_OK_CHANNELS["rb11"] = ("stable", "alpha")
+        f = self.run_avis([self.dmd("a", "stable", "4.25")], {"1.1.1.1": "11.0"}, toolkit="stable")
+        self.assertEqual(f.badge, 0)                                                       # apres promotion : plus de probleme
+
+    def test_deux_dmd_un_seul_en_probleme(self):
+        f = self.run_avis([self.dmd("a", "stable", "4.25"), self.dmd("p", "alpha", "3.96", pi=True)], {"1.1.1.1": "11.0-patron-3.2"})
+        self.assertIn("[DMD ESP32 a]", f._compat_info["text"])
+        self.assertNotIn("[DMD Pi p]", f._compat_info["text"])                             # le Pi alpha est coherent : pas d'avis pour lui
+
+    def test_scripts_perimes_nomme_la_recalbox(self):
+        f = self.run_avis([self.dmd("p", "alpha", "3.96", pi=True, scripts="10", rbs=("9.9.9.9",))], {"9.9.9.9": "11.0-patron-3.2"})
+        self.assertIn("9.9.9.9", f._compat_info["text"])
+        self.assertIn("Mode 9", f._compat_info["text"])
+
+    def test_recalbox_illisible_aucune_conclusion(self):
+        f = self.run_avis([self.dmd("a", "alpha", "4.33")], {})                            # SSH KO : on ne conclut pas sur la Recalbox
+        self.assertEqual(f.badge, 0)
+
+
+@unittest.skipIf(GUI is None, "GUI non importable")
+class Capacites(unittest.TestCase):
+    def test_cap_inconnue_ne_grise_jamais(self):
+        f = types.SimpleNamespace(_dmds_cache=[], _target_is_pi=lambda: False)
+        ok, d = GUI._cap_for_target(f, "game_gifs")
+        self.assertIsNone(ok)
+
+    def test_cap_par_cible(self):
+        dm = [{"ip": "e", "is_pi": False, "caps": {"game_gifs": False}}, {"ip": "p", "is_pi": True, "caps": {"game_gifs": True}}]
+        for pi, want in ((False, False), (True, True)):
+            f = types.SimpleNamespace(_dmds_cache=dm, _target_is_pi=lambda pi=pi: pi)
+            self.assertEqual(GUI._cap_for_target(f, "game_gifs")[0], want)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

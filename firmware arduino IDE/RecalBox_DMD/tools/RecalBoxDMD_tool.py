@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
+# v109 - 2026-11-23 - safe-modify - PROFIL DE COMPATIBILITE RECALBOX PAR VERSION MAJEURE (regle utilisateur) : recalbox_profile_of() (>= 11 = rb11), recalbox_is_prerelease() (maturite seulement), PROFILE_OK_CHANNELS / PROFILE_SCRIPTS_CHANNEL = les 2 SEULES tables a basculer a la promotion de la Recalbox 11 stable ; recalbox_channel_mismatch() accepte plusieurs canaux ; scripts du Mode 9 choisis par PROFIL. GUI v191.
 # v108 - 2026-11-23 - safe-modify - CAPACITES (audit, point 3) : _dmd_probe renvoie `caps` (cles de /load : game_gifs) ; le GUI grise une fonction sur une cible qui ne l'annonce pas. GUI v190.
 # v107 - 2026-11-23 - safe-modify - LES DONNEES SUIVENT LA CIBLE (audit, point 1) : target_channel() (canal annonce par le DMD memorise, repli = canal du build) ; Mode 1 : fonds d'image et paquet de pages du canal du DMD VISE (un toolkit alpha sur un DMD stable copiait un paquet au mauvais hash) ; fetch_channel_manifests() (stable + alpha) pour comparer chaque DMD a la version publiee de SON canal. GUI v188.
 # v106 - 2026-11-23 - safe-modify - LES SCRIPTS SUIVENT LA CIBLE (audit compatibilite) : les scripts du Mode 9 etaient telecharges sur la branche `main` EN DUR (un toolkit alpha installait les scripts STABLE, lot 10, donc l avis « lot 11 » ne disparaissait jamais) ; set_scripts_channel() / scripts_branch() / _gh_scripts_raw() / _gh_scripts_api() (branche = canal de la Recalbox visee) ; mode9_preflight() (version + canal de la Recalbox, lot installe / lot propose, detection d un RETOUR EN ARRIERE) ; fetch_scripts_bundle() / read_installed_scripts_bundle(). GUI v187.
@@ -5725,17 +5726,48 @@ def fetch_changelog_text(lang: str = "en", timeout: int = 6, max_chars: int = 15
 
 
 # v103 -- CANAL DE LA RECALBOX : firmware / toolkit STABLE sur une Recalbox stable, ALPHA sur une Recalbox patron / alpha (regle de l'utilisateur, 2026-11-23).
-def recalbox_channel_of(version) -> str:
-    """« 10.1.1 » -> "stable" ; « 11.0-patron-3-alpha-2 », « 10.1.1-patron-3 », « ...beta... » -> "alpha" (acces anticipe) ; vide / illisible -> "" (aucun avis)."""
-    import re
-    v = str(version or "").strip().lower()
-    if not v:
+# v109 -- PROFIL DE COMPATIBILITE RECALBOX (regle de l'utilisateur, 2026-11-23) : la version MAJEURE decide du profil (rb10 = Recalbox 10.x, rb11 = Recalbox >= 11) ;
+# « patron / alpha / beta » n'est qu'un indicateur de MATURITE (acces anticipe), jamais un profil : sinon la sortie de la Recalbox 11 STABLE (« 11.0 », numerique)
+# serait prise pour une Recalbox 10. Les DEUX tables ci-dessous sont les SEULS endroits a modifier le jour de la PROMOTION (voir DEV_RULES.md, « Promotion »).
+PROFILE_OK_CHANNELS = {"rb10": ("stable",), "rb11": ("alpha",)}      # canaux de firmware / toolkit acceptes pour ce profil (le 1er = celui conseille) ; PROMOTION 11.0 : "rb11": ("stable", "alpha")
+PROFILE_SCRIPTS_CHANNEL = {"rb10": "stable", "rb11": "alpha"}         # canal (= branche GitHub) des scripts du Mode 9 pour ce profil ; PROMOTION 11.0 : "rb11": "stable"
+
+
+def recalbox_profile_of(version) -> str:
+    """« 10.1.1 » -> "rb10" ; « 11.0 », « 11.0-patron-3.2 » -> "rb11" ; vide / illisible -> "" (aucun avis)."""
+    m = re.match(r"\s*(\d+)", str(version or ""))
+    if not m:
         return ""
-    if re.fullmatch(r"\d+(\.\d+)*", v):
-        return "stable"
-    if re.search(r"alpha|patron|beta|\brc\b", v):
-        return "alpha"
-    return ""
+    return "rb11" if int(m.group(1)) >= 11 else "rb10"
+
+
+def recalbox_is_prerelease(version) -> bool:
+    """Acces anticipe (patron / alpha / beta / rc) : indicateur de MATURITE, pas de compatibilite."""
+    return bool(re.search(r"alpha|patron|beta|\brc\b", str(version or "").lower()))
+
+
+def recalbox_ok_channels(version) -> tuple:
+    return PROFILE_OK_CHANNELS.get(recalbox_profile_of(version), ())
+
+
+def recalbox_channel_of(version) -> str:
+    """Canal CONSEILLE pour cette Recalbox (1er de PROFILE_OK_CHANNELS), "" si inconnu. Conserve pour les appelants existants."""
+    ok = recalbox_ok_channels(version)
+    return ok[0] if ok else ""
+
+
+def recalbox_channel_mismatch(rb_version, dmd_channel, toolkit_channel) -> dict:
+    """Ecart entre le PROFIL de la Recalbox et le canal du firmware du DMD (si trouve) / de la boite a outils.
+    Retourne {"rb": "STABLE|ALPHA" (maturite affichee), "who": "dmd"|"toolkit"|"both", "want": canal conseille, "ok": canaux acceptes} ou {}."""
+    ok = recalbox_ok_channels(rb_version)
+    if not ok:
+        return {}
+    bad_dmd = bool(dmd_channel) and dmd_channel not in ok
+    bad_tk = bool(toolkit_channel) and toolkit_channel not in ok
+    if not (bad_dmd or bad_tk):
+        return {}
+    return {"rb": "alpha" if recalbox_is_prerelease(rb_version) else "stable", "who": "both" if (bad_dmd and bad_tk) else ("dmd" if bad_dmd else "toolkit"),
+            "want": ok[0], "ok": ok}
 
 
 def read_recalbox_version(host: str, timeout: float = 4.0) -> str:
@@ -5764,19 +5796,6 @@ def read_recalbox_version(host: str, timeout: float = 4.0) -> str:
                 client.close()
         except Exception:
             pass
-
-
-def recalbox_channel_mismatch(rb_version, dmd_channel, toolkit_channel) -> dict:
-    """v103 : ecart entre le canal de la Recalbox et celui du firmware du DMD (si trouve) / de la boite a outils.
-    Retourne {"rb": "stable|alpha", "who": "dmd"|"toolkit"|"both", "want": canal attendu} ou {} (rien a signaler)."""
-    rb = recalbox_channel_of(rb_version)
-    if not rb:
-        return {}
-    bad_dmd = bool(dmd_channel) and dmd_channel != rb
-    bad_tk = bool(toolkit_channel) and toolkit_channel != rb
-    if not (bad_dmd or bad_tk):
-        return {}
-    return {"rb": rb, "who": "both" if (bad_dmd and bad_tk) else ("dmd" if bad_dmd else "toolkit"), "want": rb}
 
 
 def scripts_state(installed, rb_age, latest) -> str:
@@ -7277,7 +7296,7 @@ def mode9_preflight(host: str) -> dict:
     inconnu : celui du build), lot installe / lot propose, et `downgrade` (lot installe PLUS RECENT que le lot propose : installer ferait RECULER les scripts)."""
     ver = read_recalbox_version(host) if host else ""
     rbc = recalbox_channel_of(ver)
-    sch = rbc or ACTIVE_CHANNEL
+    sch = PROFILE_SCRIPTS_CHANNEL.get(recalbox_profile_of(ver)) or ACTIVE_CHANNEL
     inst = read_installed_scripts_bundle(host)
     tgt = fetch_scripts_bundle(sch)
     return {"host": host, "rb_version": ver, "rb_channel": rbc, "scripts_channel": sch, "installed": inst, "target": tgt,

@@ -1,0 +1,47 @@
+{
+  "_doc": "Registre des ZONES de code du toolkit (DEV_RULES.md). Une modification est classee par la zone des fonctions / constantes qu'elle touche ; tout ce qui n'est pas liste = zone « common » (touche TOUS les profils). Scopes : common | compat | experimental | rb10 | rb11.",
+  "default_scope": "common",
+  "files": {
+    "RecalBoxDMD_custom_logos_gui.py": "experimental",
+    "RecalBoxDMD_game_gifs_gui.py": "experimental",
+    "game_gifs.py": "experimental",
+    "game_gifs_store.py": "experimental",
+    "gifmatch.py": "experimental",
+    "custom_logos.py": "experimental",
+    "dev/scopes.json": "common",
+    "dev/impact_check.py": "common",
+    "dev/test_compat.py": "common"
+  },
+  "symbols": {
+    "RecalBoxDMD_tool.py": {
+      "compat": [
+        "PROFILE_OK_CHANNELS", "PROFILE_SCRIPTS_CHANNEL", "recalbox_profile_of", "recalbox_is_prerelease", "recalbox_ok_channels", "recalbox_channel_of",
+        "recalbox_channel_mismatch", "read_recalbox_version", "read_recalbox_versions", "mode9_preflight", "set_scripts_channel", "scripts_branch", "_gh_scripts_raw",
+        "_gh_scripts_api", "_bundle_of", "fetch_scripts_bundle", "read_installed_scripts_bundle", "target_channel", "fetch_channel_manifests", "find_dmds",
+        "_dmd_probe", "scripts_state", "check_for_updates", "channel_cfg", "UPDATE_CHANNELS", "changelog_find", "fetch_changelog_text", "changelog_url"
+      ]
+    },
+    "RecalBoxDMD_GUI.py": {
+      "compat": [
+        "_on_update_check_result", "_start_update_check", "_show_compat_details", "_update_compat_badge", "_cap_for_target", "_refresh_capability_gates",
+        "_mode9_install_worker", "_ask_scripts_downgrade", "_ask_update_choice"
+      ]
+    },
+    "RecalBoxDMD_pi.py": {"compat": ["pi_channel", "payload_channel", "fetch_payload", "latest_payload_release"]},
+    "RecalBoxDMD_pi_gui.py": {"compat": ["_install_worker"]}
+  },
+  "covers": {
+    "common": ["common", "compat", "experimental", "rb10", "rb11"],
+    "compat": ["compat"],
+    "experimental": ["experimental"],
+    "rb10": ["rb10"],
+    "rb11": ["rb11"]
+  },
+  "test_matrix": {
+    "common": "tests automatiques + essai manuel sur une cible STABLE (RB10 / firmware stable) ET une cible ALPHA (RB11 patron / firmware alpha)",
+    "compat": "tests automatiques (test_compat.py) + banc reel : alertes, Mode 9, Mode 17 sur les deux profils",
+    "experimental": "tests automatiques + verifier que la fonction reste masquee / grisee sur une cible qui ne l'annonce pas",
+    "rb10": "tests automatiques + essai sur une Recalbox 10",
+    "rb11": "tests automatiques + essai sur une Recalbox 11 patron"
+  }
+}

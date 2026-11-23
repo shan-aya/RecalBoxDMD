@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v190
+# Version actuelle : v191
 #
+# v191 - 2026-11-23 - safe-modify - PROFIL RECALBOX PAR VERSION MAJEURE dans les avis : le canal conseille vient de PROFILE_OK_CHANNELS (outil v109), « patron / alpha » ne sert qu'a l'affichage de la maturite.
 # v190 - 2026-11-23 - safe-modify - GRISAGE PAR CAPACITE (audit, point 3) : la page « Gestion des GIFs des jeux » est grisee, avec sa raison a cote, quand le DMD de la cible (ESP32 / Pi) n'annonce pas les GIFs du jeu (cle feat_game_gifs de /load) ; inconnu (aucun DMD vu) = jamais grise ; suit le changement de cible. Outil v108.
 # v189 - 2026-11-23 - safe-modify - ALERTE MINIMALE (audit, point 4 ; demande utilisateur « minimal, avec detail au clic ») : plus AUCUNE fenetre au demarrage ; un badge « ⚠ n » dans le bandeau de cible (masque quand tout est compatible), le detail (probleme + solution + boutons) s'ouvre au clic ; ce qui a ete vu n'est memorise qu'a l'ouverture du detail.
 # v188 - 2026-11-23 - safe-modify - LES DONNEES SUIVENT LA CIBLE (audit, point 1) : avis de mise a jour compares a la version publiee du canal DE CHAQUE DMD (manifestes stable + alpha) et Web Installer du canal du DMD ; Mode 14 : version publiee du canal du DMD (le refus quand les canaux different est supprime : le DMD telecharge de toute facon SON canal) ; Mode 17 : charge utile du canal DU PI (outil v107, pi_gui). 
@@ -15214,17 +15215,17 @@ class RetroBoxLEDGui:
             rb_groups = {}                       # Recalbox au meme probleme (meme canal, meme version) regroupees en UNE ligne
             for r in d.get("rb_ips", []):
                 v = rbv.get(r)
-                rc = self.tkmod.recalbox_channel_of(v) if v else ""
-                if rc and dch and rc != dch:
-                    rb_groups.setdefault((rc, v), []).append(r)
+                okc = self.tkmod.recalbox_ok_channels(v) if v else ()      # v191 : le PROFIL (version majeure) decide, pas « patron / alpha »
+                if okc and dch and dch not in okc:
+                    rb_groups.setdefault((okc[0], v, "alpha" if self.tkmod.recalbox_is_prerelease(v) else "stable"), []).append(r)
             if p1:
                 want_tk_final = False            # ne pas proposer une nouvelle version de CE toolkit quand c'est l'autre canal qu'il faut
                 btn = CHX[1].format(dch=dch.upper())
                 lines.append(f"{tag} " + PB["tk"][0].format(mine=mine.upper(), dch=dch.upper()) + "\n" + PB["tk"][1].format(dch=dch.upper(), btn=btn))
                 actions.append((btn, (lambda c=dch: webbrowser.open(self.tkmod.channel_cfg(c)["releases_page"]))))
-            for (rc, v), hosts in rb_groups.items():
+            for (rc, v, mat), hosts in rb_groups.items():
                 btn = RBX["set"] + f" ({d['ip']})"
-                lines.append(f"{tag} " + PB["rb"][0].format(host=", ".join(hosts), rbv=v, rbc=rc.upper(), dch=dch.upper()) + "\n" + PB["rb"][1].format(want=rc.upper(), btn=btn))
+                lines.append(f"{tag} " + PB["rb"][0].format(host=", ".join(hosts), rbv=v, rbc=mat.upper(), dch=dch.upper()) + "\n" + PB["rb"][1].format(want=rc.upper(), btn=btn))
                 actions.append((btn, (lambda ip=d["ip"]: webbrowser.open("http://%s/config/settings" % ip))))
             if want_fw and is_pi:
                 lines.append(f"{tag} " + {

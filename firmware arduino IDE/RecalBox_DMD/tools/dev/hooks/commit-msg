@@ -1,0 +1,8 @@
+#!/bin/sh
+# commit-msg : controle d'IMPACT (tools/dev/DEV_RULES.md). Actif seulement dans un arbre qui contient tools/dev/impact_check.py ; SKIP_IMPACT=1 pour passer.
+ROOT="$(git rev-parse --show-toplevel)"
+CHECK="$ROOT/firmware arduino IDE/RecalBox_DMD/tools/dev/impact_check.py"
+[ -f "$CHECK" ] || exit 0
+[ "$SKIP_IMPACT" = "1" ] && exit 0
+PY="${DMD_PYTHON:-python}"
+"$PY" "$CHECK" --staged --message-file "$1" || { echo "commit refuse par le controle d'impact (SKIP_IMPACT=1 pour forcer, a eviter)"; exit 1; }
