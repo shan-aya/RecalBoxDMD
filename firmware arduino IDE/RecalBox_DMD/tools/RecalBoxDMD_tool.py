@@ -6980,6 +6980,23 @@ def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> lis
     return out
 
 
+def merge_package_state(m, r):
+    """Fenetre « Gestion des themes » : decision (etat, detail) a appliquer a la ligne `m` du tableau d'apres la comparaison carte SD <-> paquet `r` (compare_sd_with_theme_package),
+    ou None (ligne inchangee). Deux cas :
+      1. la copie est PLUS ANCIENNE que le paquet (MAJ / INCONNU) -> MAJ, comme avant ;
+      2. THEME PAR DEFAUT dont la copie est a la revision du paquet (A JOUR) mais que la comparaison au HUB a marque MAJ (« hub 1.0 -> 2026-02-05-febce03 ») : le paquet est issu d'une
+         Recalbox plus recente que l'archive publique du hub, dont la version est une date / un hash ; version_newer() dit « plus recent » des que les textes different -> fausse alerte
+         permanente (la ligne repassait orange apres chaque telechargement). La revision du paquet fait foi : A JOUR. Les autres causes de MAJ (rendu, langue / region) sont conservees."""
+    if not m or m.get("rb"):
+        return None             # la Recalbox est la reference, pas le paquet GitHub
+    st, rs = m.get("state"), r.get("state")
+    if rs in ("MAJ", "INCONNU") and st in ("A JOUR", "DIFFERENT", "SANS LOGOS", "NOUVEAU", None):
+        return "MAJ", (r["detail"] if r.get("default") else "paquet GitHub : " + r["detail"])
+    if rs == "A JOUR" and r.get("default") and st == "MAJ" and str(m.get("detail", "")).startswith("hub "):
+        return "A JOUR", f"à jour avec le paquet GitHub (v{r.get('sd_version')})"
+    return None
+
+
 RECALBOX_THEMES_SSH_PATH = "/recalbox/share/themes"
 
 

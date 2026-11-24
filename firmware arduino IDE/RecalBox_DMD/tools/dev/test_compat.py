@@ -410,6 +410,31 @@ class PaquetThemesParProfil(unittest.TestCase):
         self.assertEqual(man["themes"]["recalbox-next"]["files"], ["a.raw565", "namco23.raw565"])
         self.assertEqual(T.theme_entry_base(man["themes"]["recalbox-next"]), T.GITHUB_THEMES_RAW_BASE)
 
+    # --- fausse MAJ « hub 1.0 -> 2026-02-05-febce03 » du theme par defaut (constatee le 2026-11-24 sur le Pi) ---
+    def test_theme_par_defaut_a_la_revision_du_paquet_n_est_plus_une_maj_hub(self):
+        m = {"state": "MAJ", "detail": "hub 1.0 -> 2026-02-05-febce03", "rb": False}
+        r = {"theme": "recalbox-next", "state": "A JOUR", "default": True, "sd_version": "1.0", "pkg_version": "1.0"}
+        st, why = T.merge_package_state(m, r)
+        self.assertEqual(st, "A JOUR")
+        self.assertIn("paquet GitHub", why)
+
+    def test_autres_causes_de_maj_conservees(self):
+        r = {"state": "A JOUR", "default": True, "sd_version": "1.0"}
+        for detail in ("rendu v18 -> v21", "langue/region des logos ['en'] -> ['fr']", "version inconnue (copie manuelle)"):
+            self.assertIsNone(T.merge_package_state({"state": "MAJ", "detail": detail, "rb": False}, r), detail)
+
+    def test_pas_de_passage_a_jour_hors_theme_par_defaut_ni_copie_recalbox(self):
+        m = {"state": "MAJ", "detail": "hub 1.0 -> 1.1", "rb": False}
+        self.assertIsNone(T.merge_package_state(m, {"state": "A JOUR", "default": False, "sd_version": "1.0"}))     # un autre theme : la version du hub fait foi
+        self.assertIsNone(T.merge_package_state(dict(m, rb=True), {"state": "A JOUR", "default": True, "sd_version": "1.0"}))   # la Recalbox est la reference
+        self.assertIsNone(T.merge_package_state(None, {"state": "A JOUR", "default": True}))
+
+    def test_copie_plus_ancienne_que_le_paquet_reste_une_maj(self):
+        r = {"state": "MAJ", "default": True, "detail": "thème par défaut mis à jour : à retélécharger depuis GitHub"}
+        self.assertEqual(T.merge_package_state({"state": "A JOUR", "detail": "x", "rb": False}, r), ("MAJ", r["detail"]))
+        r2 = {"state": "INCONNU", "default": False, "detail": "version inconnue"}
+        self.assertEqual(T.merge_package_state({"state": "SANS LOGOS", "detail": "x", "rb": False}, r2), ("MAJ", "paquet GitHub : version inconnue"))
+
     def test_fusion_ne_modifie_pas_ses_entrees(self):
         import copy
         b, o = copy.deepcopy(self.BASE), copy.deepcopy(self.OVER)

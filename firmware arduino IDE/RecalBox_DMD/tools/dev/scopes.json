@@ -30,6 +30,7 @@
         "theme_profile_for",
         "merge_theme_manifests",
         "theme_entry_base",
+        "merge_package_state",
         "fetch_theme_package_manifest",
         "mode9_preflight",
         "set_scripts_channel",

@@ -763,10 +763,9 @@ class ThemeLogosWindow:
         for r in self.tkmod.compare_sd_with_theme_package(self.sd_root, self.pkg_manifest, lang):
             folder = by_dir.get(r["theme"])
             m = merged.get(folder) if folder else None
-            if m and m.get("rb"):
-                continue                # v18 : la Recalbox est la reference, pas le paquet GitHub
-            if m and r["state"] in ("MAJ", "INCONNU") and m["state"] in ("A JOUR", "DIFFERENT", "SANS LOGOS", "NOUVEAU", None):
-                m["state"], m["detail"] = "MAJ", (r["detail"] if r.get("default") else "paquet GitHub : " + r["detail"])
+            dec = self.tkmod.merge_package_state(m, r)      # v18 : la Recalbox reste la reference ; theme par defaut a la revision du paquet : plus de fausse MAJ « hub ... -> ... »
+            if dec:
+                m["state"], m["detail"] = dec
 
     def _is_alpha_default(self, folder) -> bool:
         """Theme par defaut (recalbox-next) dont le paquet GitHub est issu d'une Recalbox ALPHA (packaged_from « rb ») : plus recent que l'archive publique figee du hub, donc a TELECHARGER
