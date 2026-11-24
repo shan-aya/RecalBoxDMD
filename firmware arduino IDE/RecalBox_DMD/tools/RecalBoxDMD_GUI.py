@@ -4401,6 +4401,8 @@ class RetroBoxLEDGui:
         try:
             import RecalBoxDMD_theme_logos_gui as tlg
             self._themes_win = tlg.open_embedded(self, frame) or False
+            if self._themes_win:
+                self._themes_win.apply_theme()           # boutons / libelles aux couleurs du theme actif
             self._reslice_theme_background()
         except Exception as e:   # noqa: BLE001
             tk.Label(frame, text=f"Thèmes indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828", justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
@@ -14847,6 +14849,8 @@ class RetroBoxLEDGui:
             self.root.after(450, self._custom_tab.apply_theme)
         if getattr(getattr(self, "_game_gifs_win", None), "apply_theme", None):
             self.root.after(450, self._game_gifs_win.apply_theme)
+        if getattr(getattr(self, "_themes_win", None), "apply_theme", None):
+            self.root.after(450, self._themes_win.apply_theme)       # page « Themes » : boutons aux couleurs du nouveau theme
         if getattr(self, "_diag_tab", None) is not None:
             self.root.after(450, self._diag_tab.apply_theme)
 

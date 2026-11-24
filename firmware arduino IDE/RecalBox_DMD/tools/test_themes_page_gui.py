@@ -189,6 +189,7 @@ spin(10)
 app.nb_top.select(app.tab_custom)
 spin(15, 0.02)
 check(len(calls) == 1, "onglet Personnalisation reouvert -> page actualisee (%d appel)" % len(calls))
+tw._last_check = time.time()                      # une verification vient de partir (independant de la vitesse de la machine)
 app.nb_top.select(app.tab_playlist)
 spin(5)
 app.nb_top.select(app.tab_custom)
@@ -217,6 +218,20 @@ tw._set_rb_chip(None)
 check("introuvable" in tw.rb_chip.cget("text"), "pastille : Recalbox introuvable")
 tw._set_rb_chip(r"\\192.168.0.35\share\themes")
 check("192.168.0.35" in tw.rb_chip.cget("text"), "pastille : Recalbox connectee")
+
+# --- les boutons suivent le theme du toolkit (au changement de theme, y compris apres la recoloration generique)
+import RecalBoxDMD_themes as themes
+for theme in ("gameboy", "neogeo", "atari2600"):
+    app._theme_var.set(theme)
+    app._on_theme_selected()
+    spin(60, 0.03)
+    col = themes.get_theme(theme)["colors"]
+    nb, ab = col.get("bg_button_normal", "#FFFFFF"), col.get("bg_button_action", "#FFD400")
+    got_n, got_a = str(tw.btn_check.cget("bg")), str(tw.btn_update.cget("bg"))
+    check(got_n.upper() == nb.upper() and got_a.upper() == ab.upper(), "theme %s : bouton normal %s (attendu %s), bouton d'action %s (attendu %s)" % (theme, got_n, nb, got_a, ab))
+    check(str(tw.btn_check.cget("fg")) in ("#000000", "#FFFFFF") and str(tw.btn_update.cget("fg")) in ("#000000", "#FFFFFF"), "theme %s : texte des boutons lisible (noir ou blanc selon le fond)" % theme)
+    check(str(tw.btn_preview.cget("bg")).upper() == nb.upper() and str(tw.btn_convert.cget("bg")).upper() == ab.upper(), "theme %s : tous les boutons de la page suivent le theme" % theme)
+    check(str(tw.default_banner.cget("bg")).upper() == "#FFF1CC", "theme %s : le bandeau d'avertissement garde ses couleurs" % theme)
 
 # --- langue a chaud : la page est reconstruite
 app.lang_var.set("en")

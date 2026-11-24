@@ -412,9 +412,13 @@ class ThemeLogosWindow:
         self.btn_check = self._btn(bar, tr["refresh"], self._on_check)
         self.btn_preview = self._btn(bar, tr["preview"], self._on_preview)
         self.btn_tech = self._btn(bar, tr["tech"] + " ▸", self._toggle_tech)
-        tk.Label(w, text=tr["simple_hint"], bg=self.bg, fg="#555555", wraplength=860, justify="left").pack(anchor="w", padx=10)
+        hint = tk.Label(w, text=tr["simple_hint"], bg=self.bg, fg="#555555", wraplength=860, justify="left")
+        hint._theme_hint = True
+        hint.pack(anchor="w", padx=10)
         self.default_banner = tk.Label(w, text=tr["default_updated"], bg="#FFF1CC", fg="#7A4B00", wraplength=860, justify="left", anchor="w", padx=8, pady=4, bd=1, relief="solid")
+        self.default_banner._theme_exempt = True        # bandeaux d'avertissement : couleurs fixes
         self.target_banner = tk.Label(w, text="", bg="#FDE8E8", fg="#8A1C1C", wraplength=860, justify="left", anchor="w", padx=8, pady=4, bd=1, relief="solid")      # aucune cible (SD / Pi)
+        self.target_banner._theme_exempt = True
         # pied : ligne d'etat + barre (empiles en bas d'abord : c'est la liste qui se reduit)
         self.status = tk.StringVar(value=f"{self.out_root}")
         tk.Label(w, textvariable=self.status, bg=self.bg, fg=self.fg, anchor="w").pack(side="bottom", fill="x", padx=10)
@@ -427,7 +431,7 @@ class ThemeLogosWindow:
         row.pack(fill="x")
         tk.Label(row, text=tr["rb_path"], bg=self.bg, fg=self.fg).pack(side="left")
         tk.Entry(row, textvariable=self.rb_var, width=44).pack(side="left", padx=6)
-        tk.Button(row, text=tr["browse"], command=self._browse_rb).pack(side="left")
+        self._btn(row, tr["browse"], self._browse_rb)
         row2 = tk.Frame(self.tech, bg=self.bg)
         row2.pack(fill="x", pady=(4, 2))
         self.btn_copy = self._btn(row2, tr["copy"], self._on_copy)
@@ -444,7 +448,7 @@ class ThemeLogosWindow:
         self._tree_frame = tk.Frame(w, bg=self.bg)
         self._tree_frame.pack(fill="both", expand=True, padx=10, pady=4)
         self.tree = ttk.Treeview(self._tree_frame, columns=("theme", "state", "detail"), show="headings", selectmode="extended", height=6)
-        for c, key, wd in (("theme", "col_theme", 200), ("state", "col_state", 200), ("detail", "col_detail", 400)):
+        for c, key, wd in (("theme", "col_theme", 200), ("state", "col_state", 260), ("detail", "col_detail", 380)):
             self.tree.heading(c, text=tr[key], anchor="w")
             self.tree.column(c, width=wd, anchor="w", stretch=(c == "detail"))
         self.tree.tag_configure("maj", foreground="#E08A00")       # mise a jour disponible
@@ -610,11 +614,68 @@ class ThemeLogosWindow:
         return (folder, self.tr["simple_states"].get(st, st), det)
 
     # ------------------------------------------------------------------ utilitaires
-    def _btn(self, parent, text, cmd, action=False):
-        b = tk.Button(parent, text=text, command=cmd, bd=2, relief="solid", padx=10, pady=4,
-                      bg=self.bg_action if action else "#FFFFFF", fg="#000000", font=("TkDefaultFont", 10, "bold"))
-        b.pack(side="left", padx=(0, 8))
+    @staticmethod
+    def _contrast_fg(bg):
+        """Texte noir ou blanc selon la luminosite du fond (lisible sur tous les themes, clairs ou sombres)."""
+        try:
+            h = str(bg).lstrip("#")
+            r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+            return "#000000" if (0.299 * r + 0.587 * g + 0.114 * b) > 140 else "#FFFFFF"
+        except Exception:
+            return "#000000"
+
+    def _btn_colors(self, action):
+        """(fond, texte) d'un bouton d'apres le theme ACTIF du toolkit : « action » = couleur d'action du theme, sinon couleur de bouton normal."""
+        c = {}
+        try:
+            c = self.gui._theme_colors()
+        except Exception:
+            pass
+        bg = c.get("bg_button_action", "#FFD400") if action else c.get("bg_button_normal", "#FFFFFF")
+        return bg, self._contrast_fg(bg)
+
+    def _btn(self, parent, text, cmd, action=False, side="left"):
+        bg, fg = self._btn_colors(action)
+        b = tk.Button(parent, text=text, command=cmd, bd=2, relief="solid", padx=10, pady=4, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
+                      font=("TkDefaultFont", 10, "bold"))
+        b._theme_action = bool(action)
+        b.pack(side=side, padx=(0, 8))
         return b
+
+    def apply_theme(self):
+        """Suit le theme du toolkit (au changement de theme et apres la construction de la page) : fonds / textes des cadres et libelles, boutons (normal / action), bandeaux conserves.
+        Le theme general recolore tous les boutons « generiques » avec la couleur d'action : on reapplique donc les couleurs de chaque bouton selon son role."""
+        c = {}
+        try:
+            c = self.gui._theme_colors()
+        except Exception:
+            pass
+        self.bg = c.get("bg_main", self.bg)
+        self.fg = c.get("fg_text", self.fg)
+        semantic = {"#C62828", "#8A1C1C", "#7A4B00", "#1B7F3B", "#B26A00"}
+
+        def walk(w):
+            for ch in w.winfo_children():
+                if getattr(ch, "_no_bg_slice", False) or getattr(ch, "_theme_exempt", False):
+                    continue
+                try:
+                    cls = ch.winfo_class()
+                    if cls == "Frame":
+                        ch.configure(bg=self.bg)
+                    elif cls == "Button":
+                        bg, fg = self._btn_colors(getattr(ch, "_theme_action", False))
+                        ch.configure(bg=bg, fg=fg, activebackground=bg, activeforeground=fg)
+                    elif cls == "Label":
+                        fg = c.get("fg_text_light", self.fg) if getattr(ch, "_theme_hint", False) else (ch.cget("fg") if str(ch.cget("fg")).upper() in semantic else self.fg)
+                        ch.configure(bg=self.bg, fg=fg)
+                except tk.TclError:
+                    pass
+                walk(ch)
+        try:
+            self.win.configure(bg=self.bg)
+        except tk.TclError:
+            pass
+        walk(self.win)
 
     def _post(self, kind, *a):
         self.q.put((kind, a))
