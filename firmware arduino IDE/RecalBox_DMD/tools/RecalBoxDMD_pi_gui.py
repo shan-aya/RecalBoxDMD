@@ -871,6 +871,7 @@ class PiWindow:
             try:   # v3.93 : noms de fichiers accentues / espaces -- AUTOMATIQUE, avec message d'information, si la partition media est en iocharset=ascii (decision utilisateur 2026-11-24)
                 _c, _st = pi.run_remote(c, "bash /opt/recalboxdmd/bin/fat_utf8.sh --status", None, sudo_pw=pw, timeout=30)
                 if _c == 0 and (_st.strip().splitlines() or [""])[-1].strip() == "ascii":   # automatique, avec information (pas de question)
+                    log(tr["info_utf8"])   # message d'information dans le journal (decision utilisateur : plus de question, mais l'utilisateur est prevenu)
                     self._post("status", tr["step_install"])
                     self._post("anim", True)
                     # PAS de --sd : le script lit DMD_SD (/etc/default/recalboxdmd) ; le dossier de contenu passe a install.sh n'est pas forcement le point de montage de la partition media
