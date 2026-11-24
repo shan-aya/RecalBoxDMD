@@ -15105,7 +15105,7 @@ class RetroBoxLEDGui:
             prefs.set("dmd_ip", dmds[0]["ip"] if not any(d["ip"] == prefs.get("dmd_ip") for d in dmds) else prefs.get("dmd_ip"))
         sc_latest = res.get("scripts_latest")
         q_latest = res.get("quotes_latest")
-        if not tk_latest and not fw_latest and not sc_latest and not q_latest and not res.get("community_latest"):
+        if not tk_latest and not fw_latest and not sc_latest and not q_latest and not res.get("community_latest") and not res.get("themes_pkg"):
             return  # hors ligne : silence total
         num = self.tkmod.fw_version_num
         mine = self.tkmod.ACTIVE_CHANNEL
@@ -15127,6 +15127,15 @@ class RetroBoxLEDGui:
             want_c = bool(c_latest) and int(c_latest) > int(prefs.get("quotes_comm_rev_seen") or 0)
         except (TypeError, ValueError):
             want_c = False
+        t_pkg = res.get("themes_pkg") or {}       # v178 : revision de chaque theme du paquet de logos (Mode 12) ; avis si un theme DEJA CONNU a ete mis a jour
+        try:
+            t_seen = json.loads(prefs.get("themes_pkg_seen") or "{}")
+        except (TypeError, ValueError):
+            t_seen = {}
+        if t_pkg and not t_seen:
+            prefs.set("themes_pkg_seen", json.dumps(t_pkg))     # 1er lancement : referentiel memorise en silence (pas d'avis sur tout le paquet)
+        t_changed = self.tkmod.theme_pkg_changes(t_pkg, t_seen)
+        want_t = bool(t_changed)
         lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
         S = {
             "fr": ("Mise à jour disponible",
@@ -15169,6 +15178,9 @@ class RetroBoxLEDGui:
         SC = {"fr": ("De nouveaux themes de citations proposés par la communauté du Discord sont publiés : le Mode 15 les installe (carte SD ou Wi-Fi).", "Installer les thèmes de la communauté (Mode 15)"),
               "en": ("New quote themes proposed by the Discord community are published: Mode 15 installs them (SD card or Wi-Fi).", "Install the community themes (Mode 15)"),
               "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 15 los instala (tarjeta SD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 15)")}[lang]
+        ST = {"fr": ("Des thèmes Recalbox ont été mis à jour dans le paquet de logos : {names}. Le Mode 12 les retélécharge ou les reconvertit pour le DMD.", "Ouvrir le Mode 12 (thèmes)"),
+              "en": ("Recalbox themes were updated in the logo package: {names}. Mode 12 downloads or reconverts them for the DMD.", "Open Mode 12 (themes)"),
+              "es": ("Se han actualizado temas de Recalbox en el paquete de logos: {names}. El Modo 12 los descarga o reconvierte para el DMD.", "Abrir el Modo 12 (temas)")}[lang]
         CHX = {"fr": ("Ce DMD ({ip}) fonctionne avec un firmware {dch} mais cette boîte à outils est {mine} : les deux doivent être du même canal. Deux solutions : utiliser la boîte à outils {dch}, OU passer ce DMD au canal {mine} depuis sa page Réglages (Canal du firmware). Le bon choix dépend du canal de votre Recalbox (version non lue).",
                       "Télécharger la boîte à outils {dch}"),
                "en": ("This DMD ({ip}) runs a {dch} firmware but this toolkit is {mine}: both must be on the same channel. Two options: use the {dch} toolkit, OR switch this DMD to the {mine} channel from its Settings page (Firmware channel). The right choice depends on your Recalbox's channel (version not read).",
@@ -15299,6 +15311,9 @@ class RetroBoxLEDGui:
         if want_c:
             lines.append(SC[0])
             actions.append((SC[1], lambda: self._open_quotes_window(community="both")))
+        if want_t:
+            lines.append(ST[0].format(names=", ".join(t_changed[:4]) + (f" (+{len(t_changed) - 4})" if len(t_changed) > 4 else "")))
+            actions.append((ST[1], lambda: self._open_theme_logos_window()))
         if not lines:
             print("[UPDATE] aucun avis : versions, canaux et scripts compatibles pour toutes les cibles analysees (rien n'est affiche)")
             self._compat_info = None
@@ -15323,6 +15338,8 @@ class RetroBoxLEDGui:
                 prefs.set("quotes_rev_seen", str(q_latest))
             if want_c:
                 prefs.set("quotes_comm_rev_seen", str(c_latest))
+            if want_t:
+                prefs.set("themes_pkg_seen", json.dumps(t_pkg))
         # v189 (point 4) : AUCUNE fenetre au demarrage : un badge « ⚠ n » sur la pastille de cible, le detail (probleme + solution + boutons) s'ouvre au CLIC
         self._compat_info = {"title": S[0], "text": text, "labels": [a[0] for a in actions], "actions": actions, "later": S[16] if actions else "OK", "lang": lang,
                              "download_url": (res.get("toolkit_url") or "") if want_tk_final else "", "notes": notes_targets or None, "commit": _commit}

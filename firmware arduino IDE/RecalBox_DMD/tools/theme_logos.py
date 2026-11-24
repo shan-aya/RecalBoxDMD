@@ -1891,6 +1891,27 @@ def theme_xml_version(theme_dir):
         return None
 
 
+def rb_installed_from(rb_themes, name):
+    """URL de telechargement (.installedFrom, ecrite par le gestionnaire de themes de la Recalbox) du theme installe ; None pour une copie manuelle."""
+    try:
+        with open(os.path.join(rb_themes, name, ".installedFrom"), encoding="utf-8", errors="replace") as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def rb_outdated(rb_themes, names, latest):
+    """LECTURE SEULE : {theme: (version installee, derniere version publiee)} pour les themes INSTALLES sur la Recalbox dont la derniere version publiee est PLUS RECENTE.
+    latest = {dossier: version} (hub public, + themes patron fournis par l'appelant). Un theme sans version connue d'un cote ou de l'autre n'est pas signale."""
+    out = {}
+    for n in names:
+        lat = latest.get(n)
+        inst = theme_xml_version(os.path.join(rb_themes, n))
+        if lat is not None and inst and version_newer(lat, inst):
+            out[n] = (inst, lat)
+    return out
+
+
 def same_version(a, b):
     """Meme version de theme (insensible a un « v » initial et a un « 1.50 » / « 1.5 »)."""
     def norm(x):
@@ -1910,9 +1931,12 @@ def _has_converted_logos(out_root, folder):
         return False
 
 
-def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, prefer=(), progress=None):
+def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, prefer=(), progress=None, latest_extra=None):
     """Etat de chaque theme : NOUVEAU (jamais converti), MAJ (version du hub / logos du theme installe / rendu), A JOUR.
-    progress(fait, total, nom_du_theme) : appele (depuis un fil d'execution) a chaque theme de la Recalbox analyse (lecture reseau lente : affichage de l'avancement)."""
+    progress(fait, total, nom_du_theme) : appele (depuis un fil d'execution) a chaque theme de la Recalbox analyse (lecture reseau lente : affichage de l'avancement).
+    latest_extra = {dossier: derniere version} de themes absents du hub public (themes PATRON, interroges PAR la Recalbox : voir RecalBoxDMD_tool.rb_patron_latest_versions).
+    Un theme installe dont la derniere version publiee est plus recente que la copie de la Recalbox est signale « a mettre a jour sur la Recalbox » (le Mode 12 ne met pas
+    a jour le theme lui-meme : c'est le gestionnaire de themes de la Recalbox)."""
     rows = []
     hub = []
     if use_hub:
@@ -1969,6 +1993,9 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
                         progress(done, len(names), futs[fu])
                     except Exception:
                         pass
+        latest = {h["folder"]: h.get("version") for h in hub if h.get("active", True) and not h.get("system") and h.get("version") is not None} if use_hub else {}
+        latest.update(latest_extra or {})
+        outdated = rb_outdated(rb_themes, names, latest)
         for name in names:
             local = _read_source_json(out_root, name)
             logos, sig, err, rbver = scanned[name]
@@ -1999,6 +2026,10 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
                 rows.append((name, "MAJ", "converti depuis le hub : la Recalbox a d'autres logos (la Recalbox est la référence)", rbver, "rb"))
             else:
                 rows.append((name, "A JOUR", f"converti {local.get('converted')} (source {local.get('source')})", rbver, "rb"))
+        for i, r in enumerate(rows):       # theme installe PLUS ANCIEN que la derniere version publiee : a mettre a jour d'abord sur la Recalbox
+            if r[4] == "rb" and r[0] in outdated and r[1] in ("A JOUR", "NOUVEAU", "MAJ", "DIFFERENT"):
+                inst, lat = outdated[r[0]]
+                rows[i] = (r[0], "MAJ" if r[1] == "A JOUR" else r[1], f"à mettre à jour sur la Recalbox (gestionnaire de thèmes) : v{inst} -> v{lat}", r[3], "rb")
     return rows
 
 

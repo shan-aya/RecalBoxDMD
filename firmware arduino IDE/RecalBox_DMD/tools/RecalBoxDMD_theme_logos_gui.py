@@ -990,7 +990,13 @@ class ThemeLogosWindow:
                 self._log(f"Thèmes de la Recalbox inaccessibles ({rb}) : seul le hub sera interrogé.")
             # v22 : avancement visible (la lecture des themes sur le partage reseau dure plusieurs secondes : sans retour, la fenetre semblait plantee)
             self._post("status", self.tr["checking"])
-            raw = tl.check_status(str(self.out_root), rb if rb_ok else None, use_hub, self.known, log=self._log, prefer=prefer,
+            extra = {}
+            if rb_ok and use_hub and rb.startswith("\\\\"):       # themes PATRON installes : derniere version demandee A LA RECALBOX (SSH, sa propre cle ; le toolkit ne voit jamais la cle)
+                try:
+                    extra = self.tkmod.rb_patron_latest_versions(rb.lstrip("\\").split("\\")[0], rb, log=self._log)
+                except Exception as e:
+                    self._log(f"Thèmes patron : version disponible non vérifiée ({type(e).__name__})")
+            raw = tl.check_status(str(self.out_root), rb if rb_ok else None, use_hub, self.known, log=self._log, prefer=prefer, latest_extra=extra,
                                   progress=lambda d, t, n: self._post("status", f"{self.tr['checking']} {d}/{t} — {n}"))
             prio = {"ERREUR": 5, "MAJ": 4, "NOUVEAU": 3, "DIFFERENT": 2, "A JOUR": 1, "SANS LOGOS": 0}
             merged = {}

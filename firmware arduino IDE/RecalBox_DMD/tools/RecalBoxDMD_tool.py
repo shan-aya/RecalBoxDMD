@@ -5656,7 +5656,7 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     import urllib.request
     cfg = channel_cfg()          # canal actif : stable (par defaut) ou alpha -> manifeste, releases et pages differents
     out = {"toolkit_latest": None, "toolkit_newer": False, "toolkit_url": cfg["releases_page"], "channel": ACTIVE_CHANNEL,
-           "firmware_latest": None, "pi_latest": None, "scripts_latest": None, "quotes_latest": None, "community_latest": None, "installer_url": cfg["installer"]}
+           "firmware_latest": None, "pi_latest": None, "scripts_latest": None, "quotes_latest": None, "community_latest": None, "themes_pkg": None, "installer_url": cfg["installer"]}
 
     def _get(url):
         req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
@@ -5686,6 +5686,11 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
         cm = fetch_quotes_manifest(timeout=timeout, base=QUOTES_COMMUNITY_RAW_BASE)      # Mode 15 : revision des themes de la communaute
         if cm and str(cm.get("rev", "")).isdigit() and cm.get("themes"):
             out["community_latest"] = int(cm["rev"])
+    except Exception:
+        pass
+    try:        # v103 : revision de CHAQUE theme du paquet de logos (manifeste du PROFIL rb10 / rb11) -> avis « theme mis a jour : Mode 12 » (voir theme_pkg_changes)
+        tm = fetch_theme_package_manifest(timeout=timeout)
+        out["themes_pkg"] = {str(k): str((v or {}).get("rev") or "") for k, v in ((tm or {}).get("themes") or {}).items()} or None
     except Exception:
         pass
     try:
@@ -6935,6 +6940,14 @@ def pi_theme_shadow(ip: str, shadow_root, progress_cb=None) -> int:
 DEFAULT_THEME = "recalbox-next"      # v96 : theme PAR DEFAUT de Recalbox (« Recalbox NEXT 2025 », de Bounitos) : son paquet GitHub est reconstruit depuis chaque Recalbox alpha
 
 
+def theme_pkg_changes(current, seen) -> list:
+    """v103 : noms des themes dont la revision du paquet de logos a CHANGE depuis la derniere fois vue (themes_pkg_seen). Vide au PREMIER lancement (aucune reference : elle est
+    memorisee en silence par l'appelant) et pour un theme nouveau : seule une MISE A JOUR d'un theme deja connu est signalee."""
+    if not current or not seen:
+        return []
+    return sorted(n for n, rev in current.items() if n in seen and str(seen[n]) != str(rev))
+
+
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:
     """Compare les themes presents dans <root>/systems/_defaults/_themes/ (carte SD ou dossier de travail) avec le paquet GitHub.
 
@@ -7006,6 +7019,52 @@ def _package_theme_name(folder: str) -> str:
     import re
     clean = re.sub(r"[^A-Za-z0-9._-]", "", folder or "")[:31]
     return "" if clean in ("", ".", "..") else clean
+
+
+PATRON_DESCRIPTOR_RE = r"https://media\.recalbox\.com/hub-patron/-/raw/main/[A-Za-z0-9._-]+/"
+
+
+def rb_patron_latest_versions(recalbox_host: str, rb_themes_path: str, log=print) -> dict:
+    r"""LECTURE SEULE : derniere version publiee des themes PATRON installes sur la Recalbox ({dossier: version}).
+    La requete est faite PAR LA RECALBOX (SSH, wget) avec SA PROPRE cle patron (lue par le shell de la Recalbox) : le toolkit ne lit, ne stocke et n'envoie JAMAIS la cle.
+    L'adresse vient de .installedFrom (ecrit par le gestionnaire de themes de la Recalbox) : elle n'est utilisee que si elle designe le hub-patron de media.recalbox.com.
+    Retourne {} s'il n'y a aucun theme patron installe, si le SSH est impossible ou si la Recalbox n'a pas de cle valide (aucune erreur : cas normal pour un non-patron)."""
+    import json
+    import re
+    import shlex
+    urls = {}
+    try:
+        for n in sorted(os.listdir(rb_themes_path)):
+            try:
+                with open(os.path.join(rb_themes_path, n, ".installedFrom"), encoding="utf-8", errors="replace") as f:
+                    u = f.read().strip()
+            except OSError:
+                continue
+            if re.match(PATRON_DESCRIPTOR_RE, u):
+                urls[n] = u.rsplit("/", 1)[0] + "/descriptor.json"
+    except OSError:
+        return {}
+    if not urls:
+        return {}
+    client = _ssh_connect_recalbox(recalbox_host)
+    if client is None:
+        log("[THEMES] themes patron : Recalbox non joignable en SSH, version disponible non verifiee")
+        return {}
+    out = {}
+    try:
+        for n, url in urls.items():
+            cmd = ("K=$(grep '^patron.privatekey=' /recalbox/share/system/recalbox.conf | cut -d= -f2-); "
+                   "wget -qO- -T 20 --header=\"Authorization: Bearer $K\" " + shlex.quote(url))
+            try:
+                _i, o, _e = client.exec_command(cmd, timeout=40)
+                d = json.loads(o.read().decode("utf-8-sig"))
+                if d.get("version") is not None:
+                    out[n] = str(d["version"])
+            except Exception:
+                continue            # cle refusee (reponse vide), reseau, JSON invalide : theme non verifie
+    finally:
+        client.close()
+    return out
 
 
 def list_recalbox_themes(recalbox_host: str) -> tuple:

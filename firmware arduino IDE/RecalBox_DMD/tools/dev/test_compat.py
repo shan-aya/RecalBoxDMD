@@ -105,10 +105,11 @@ class Mode9(unittest.TestCase):
 
 @unittest.skipIf(GUI is None, "GUI non importable")
 class Avis(unittest.TestCase):
-    def run_avis(self, dmds, rbv, toolkit="alpha", sc="11", fw="4.33", pi="3.96"):
+    def run_avis(self, dmds, rbv, toolkit="alpha", sc="11", fw="4.33", pi="3.96", themes_pkg=None, themes_seen=""):
         T.ACTIVE_CHANNEL = toolkit
         for k in ("update_fw_seen", "update_pi_seen", "update_notified_toolkit", "quotes_rev_seen", "quotes_comm_rev_seen"):
             P.set(k, "")
+        P.set("themes_pkg_seen", themes_seen)
         f = types.SimpleNamespace(root=_root, tkmod=T, lang_var=types.SimpleNamespace(get=lambda: "fr"), _open_dmd_update_window=lambda: None, _open_quotes_window=lambda **k: None,
                                   _compat_info=None, _dmds_cache=[], _custom_page_btns={})
         f._update_compat_badge = lambda n: setattr(f, "badge", n)
@@ -116,7 +117,7 @@ class Avis(unittest.TestCase):
         f.badge = None
         G.TOOLKIT_RELEASE_VERSION = "177102"
         man = {"stable": {"version": "4.25", "pi": "3.85", "scripts": "10"}, "alpha": {"version": fw, "pi": pi, "scripts": sc}}
-        res = {"toolkit_latest": "177102", "toolkit_newer": False, "toolkit_url": "u", "firmware_latest": fw, "pi_latest": pi, "scripts_latest": sc, "quotes_latest": None, "community_latest": None,
+        res = {"toolkit_latest": "177102", "toolkit_newer": False, "toolkit_url": "u", "firmware_latest": fw, "pi_latest": pi, "scripts_latest": sc, "quotes_latest": None, "community_latest": None, "themes_pkg": themes_pkg,
                "installer_url": "i", "dmds": dmds, "dmd": dmds[0] if dmds else None, "rb_versions": rbv, "chan_man": man}
         GUI._on_update_check_result(f, res)
         return f
@@ -128,6 +129,29 @@ class Avis(unittest.TestCase):
     def tearDown(self):
         T.ACTIVE_CHANNEL = "alpha"
         restore_tables()
+
+    def test_theme_mis_a_jour_propose_le_mode_12(self):
+        import json
+        ok = self.dmd("a", "alpha", "4.33")
+        rbv = {"1.1.1.1": "11.0-patron-3.2"}
+        f = self.run_avis([ok], rbv, themes_pkg={"bounitos-midnight": "r2", "airdream-mukashi": "r1"}, themes_seen=json.dumps({"bounitos-midnight": "r1", "airdream-mukashi": "r1"}))
+        self.assertEqual(f.badge, 1)
+        self.assertIn("bounitos-midnight", f._compat_info["text"])
+        self.assertNotIn("airdream-mukashi", f._compat_info["text"])                       # inchange : pas cite
+        self.assertIn("Ouvrir le Mode 12 (thèmes)", f._compat_info["labels"])
+        f._compat_info["commit"]()                                                          # l'avis a ete vu : memorise, plus d'avis ensuite
+        f = self.run_avis([ok], rbv, themes_pkg={"bounitos-midnight": "r2", "airdream-mukashi": "r1"}, themes_seen=P.get("themes_pkg_seen"))
+        self.assertEqual(f.badge, 0)
+
+    def test_theme_premier_lancement_silencieux_puis_nouveau_theme_ignore(self):
+        import json
+        ok = self.dmd("a", "alpha", "4.33")
+        rbv = {"1.1.1.1": "11.0-patron-3.2"}
+        f = self.run_avis([ok], rbv, themes_pkg={"a": "r1"}, themes_seen="")
+        self.assertEqual(f.badge, 0)                                                        # pas de reference : aucun avis sur tout le paquet
+        self.assertEqual(json.loads(P.get("themes_pkg_seen")), {"a": "r1"})                 # ... mais reference memorisee
+        f = self.run_avis([ok], rbv, themes_pkg={"a": "r1", "nouveau": "r1"}, themes_seen=json.dumps({"a": "r1"}))
+        self.assertEqual(f.badge, 0)                                                        # theme AJOUTE : pas une mise a jour
 
     def test_tout_compatible_aucun_badge(self):
         f = self.run_avis([self.dmd("a", "alpha", "4.33")], {"1.1.1.1": "11.0-patron-3.2"})
