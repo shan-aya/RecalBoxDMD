@@ -52,6 +52,29 @@ if STABLE:
 else:
     check(set(app._custom_page_btns) == {"logos", "gifs", "themes"}, "alpha : 3 pages")
 
+# --- ouverture de l'onglet : la page se construit toute seule (une page detruite par le changement de langue du demarrage laissait un ecran vide)
+if STABLE:
+    app.lang_var.set("en")
+    app._on_language_changed()
+    spin(5)
+    app.lang_var.set("fr")
+    app._on_language_changed()
+    spin(5)
+    app.nb_top.select(app.tab_custom)
+    spin(20, 0.02)
+    check(bool(app._themes_win) and len(app._custom_pages["themes"].winfo_children()) > 1, "stable : onglet ouvert -> page construite (pas d'ecran vide)")
+    app.nb_top.select(app.tab_playlist)
+    spin(5)
+    app.lang_var.set("en")
+    app._on_language_changed()
+    spin(5)
+    app.lang_var.set("fr")
+    app._on_language_changed()
+    spin(5)
+    app.nb_top.select(app.tab_custom)
+    spin(20, 0.02)
+    check(bool(app._themes_win) and len(app._custom_pages["themes"].winfo_children()) > 1, "stable : page detruite par un changement de langue -> reconstruite a la reouverture")
+
 # --- raccourci du Mode 12 -> page Themes
 app._open_theme_logos_window()
 spin(10)
@@ -127,6 +150,24 @@ check(tw.rb_var.get() == r"\\RB1\share\themes" and len(calls) == 1, "chemin UNC 
 tw._post("rb", r"\\192.168.0.35\share\themes")
 spin(15, 0.02)
 check(tw.rb_host_var.get() == "192.168.0.35", "Recalbox detectee affichee dans la liste : %s" % tw.rb_host_var.get())
+
+# --- plusieurs Recalbox pour un DMD : une seule operation
+import RecalBoxDMD_prefs as P
+BOTH = [r"\\192.168.0.35\share\themes", r"\\192.168.0.49\share\themes"]
+P.set("recalbox_ip", "192.168.0.35,192.168.0.49")
+check(tw._rb_configured() == ["192.168.0.35", "192.168.0.49"], "Recalbox rattachees au DMD lues dans les reglages (recalbox_ip)")
+check(tw._rb_hosts()[0] == "192.168.0.35 + 192.168.0.49", "liste : premiere entree = toutes les Recalbox du DMD : %s" % tw._rb_hosts()[:3])
+check(tw._rb_default_roots("192.168.0.9") == BOTH, "par defaut : toutes les Recalbox renseignees (la detectee est ignoree)")
+calls.clear()
+tw.rb_host_var.set("192.168.0.35 + 192.168.0.49")
+tw._on_rb_chosen()
+check(tw.rb_var.get() == ";".join(BOTH) and len(calls) == 1, "choix « a + b » : 2 chemins, 1 seule actualisation : %s" % tw.rb_var.get())
+tw._post("rb", ";".join(BOTH))
+spin(15, 0.02)
+check(tw.rb_host_var.get() == "192.168.0.35 + 192.168.0.49", "liste affiche les deux Recalbox : %s" % tw.rb_host_var.get())
+P.set("recalbox_ip", "192.168.0.35")
+check(tw._rb_default_roots("192.168.0.9") == [r"\\192.168.0.9\share\themes"], "une seule Recalbox renseignee : la detectee est utilisee")
+P.set("recalbox_ip", "")
 
 # --- actualisation automatique : changement de cible, reouverture de l'onglet, page choisie
 calls.clear()

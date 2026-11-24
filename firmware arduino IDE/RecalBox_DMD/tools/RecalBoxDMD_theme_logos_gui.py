@@ -377,6 +377,7 @@ class ThemeLogosWindow:
         if parent is None:
             w.protocol("WM_DELETE_WINDOW", self._on_close)
         self.win.after(100, self._drain)
+        self._rb_root_of = {}                            # theme -> racine (\\\\hote\\share\\themes) de la Recalbox dont la copie est utilisee (plusieurs Recalbox possibles)
         self._last_check = time.time()                   # la construction compte comme une verification (la detection de la Recalbox lance la premiere) : pas d'actualisation d'ouverture dans les 3 s
         self._last_target_key = self._target_key()       # cible au moment de l'ouverture : un changement ulterieur declenche une actualisation (voir refresh_on_context_change)
         self._asked = set()      # themes Recalbox deja proposes a la conversion (pas de relance a chaque actualisation)
@@ -462,23 +463,22 @@ class ThemeLogosWindow:
         p = str(path or "").strip()
         return p.lstrip("\\").split("\\")[0] if p.startswith("\\\\") else p
 
-    def _rb_hosts(self):
-        """Recalbox proposees dans la liste : celle detectee / en cours, celles des reglages (recalbox_ip), celles annoncees par les DMD trouves, puis « RECALBOX »."""
+    def _rb_hosts_text(self, value):
+        """« hote1 + hote2 » d'une valeur de chemin(s) (separes par « ; »)."""
+        return " + ".join(self._rb_host_of(p) for p in str(value or "").split(";") if p.strip())
+
+    def _rb_configured(self):
+        """Recalbox rattachees au DMD : reglage recalbox_ip (Mode 1 / Mode 9, plusieurs possibles), sinon celles annoncees par le DMD trouve (une seule cible)."""
         hosts = []
-        try:
-            cur = self._rb_host_of(self.rb_var.get())
-            if cur:
-                hosts.append(cur)
-        except Exception:
-            pass
         try:
             import RecalBoxDMD_prefs as _p
             hosts += list(self.tkmod.split_recalbox_ips(_p.get("recalbox_ip") or ""))
         except Exception:
             pass
-        for d in (getattr(self.gui, "_dmds_cache", None) or []):
-            hosts += list(d.get("rb_ips", []) or [])
-        hosts.append("RECALBOX")
+        if len(hosts) < 2:
+            dm = [d for d in (getattr(self.gui, "_dmds_cache", None) or []) if len(d.get("rb_ips", []) or []) >= 2]
+            if len(dm) == 1:
+                hosts = list(dm[0]["rb_ips"])
         out = []
         for h in hosts:
             h = str(h).strip()
@@ -486,12 +486,40 @@ class ThemeLogosWindow:
                 out.append(h)
         return out
 
+    def _rb_default_roots(self, detected_host=None):
+        """Racines des themes a traiter par defaut : TOUTES les Recalbox rattachees au DMD si plusieurs sont renseignees (une seule operation), sinon la Recalbox detectee."""
+        conf = self._rb_configured()
+        if len(conf) >= 2:
+            return [rf"\\{h}\share\themes" for h in conf]
+        return [rf"\\{detected_host}\share\themes"] if detected_host else []
+
+    def _rb_hosts(self):
+        """Valeurs de la liste : « hote1 + hote2 » (toutes les Recalbox du DMD) si plusieurs sont renseignees, puis chaque Recalbox : en cours, reglages (recalbox_ip), annoncees par les DMD trouves, « RECALBOX »."""
+        hosts = []
+        try:
+            cur = [self._rb_host_of(p) for p in str(self.rb_var.get()).split(";") if p.strip()]
+            hosts += cur
+        except Exception:
+            pass
+        conf = self._rb_configured()
+        hosts += conf
+        for d in (getattr(self.gui, "_dmds_cache", None) or []):
+            hosts += list(d.get("rb_ips", []) or [])
+        hosts.append("RECALBOX")
+        singles = []
+        for h in hosts:
+            h = str(h).strip()
+            if h and h not in singles:
+                singles.append(h)
+        return ([" + ".join(conf)] if len(conf) >= 2 else []) + singles
+
     def _on_rb_chosen(self):
         """Une autre Recalbox est choisie (liste ou saisie) : le chemin de ses themes est mis a jour et la page ACTUALISEE."""
         host = self.rb_host_var.get().strip()
         if not host:
             return
-        self.rb_var.set(host if host.startswith("\\\\") else rf"\\{host}\share\themes")
+        parts = [p.strip() for p in re.split(r"[+,;]", host) if p.strip()]         # « a + b » : plusieurs Recalbox traitees en une seule operation
+        self.rb_var.set(";".join(p if p.startswith("\\\\") else rf"\\{p}\share\themes" for p in parts))
         self._on_check()
 
     def _target_key(self):
@@ -620,7 +648,7 @@ class ThemeLogosWindow:
                 elif kind == "rb":
                     self.rb_var.set(a[0])
                     if self.simple:
-                        self.rb_host_var.set(self._rb_host_of(a[0]))
+                        self.rb_host_var.set(self._rb_hosts_text(a[0]))
                         self.rb_combo.config(values=self._rb_hosts())
                 elif kind == "lang":
                     self.lang_var.set(a[0])
@@ -812,11 +840,12 @@ class ThemeLogosWindow:
             host = self.tkmod.detect_recalbox_share()
         except Exception:
             host = None
-        if host:
-            path = rf"\\{host}\share\themes"
+        roots = self._rb_default_roots(host) if self.simple else ([rf"\\{host}\share\themes"] if host else [])
+        if roots:
+            path = ";".join(roots)           # plusieurs Recalbox renseignees pour ce DMD : toutes, en une seule operation
             self._rb_path_detected = path
             self._post("rb", path)
-            self._log(f"Recalbox détectée : {path}")
+            self._log(("Recalbox détectées : " if len(roots) > 1 else "Recalbox détectée : ") + path)
         self._resolve_target()
         pend = self._pending_names()
         if pend:      # v28 : themes prepares lors d'une session precedente (plantage, carte retiree...) : pas perdus, a copier
@@ -1015,9 +1044,9 @@ class ThemeLogosWindow:
         zones = ["us"] + [x for x in v.get("region", []) if x != "us"]
         return ", ".join(langs) + "  |  " + ", ".join(zones)
 
-    def _apply_package_state(self, merged, lang):
+    def _apply_package_state(self, merged, lang, manifest=None):
         """Themes de la carte SD plus anciens que le paquet GitHub (ou de version inconnue) : etat MAJ dans le tableau."""
-        self.pkg_manifest = self.tkmod.fetch_theme_package_manifest()
+        self.pkg_manifest = manifest or self.tkmod.fetch_theme_package_manifest()
         # themes sans logo de systeme exploitable (liste du paquet + echecs de conversion de cette session) : SANS LOGOS, pas "jamais converti"
         skipped = dict((self.pkg_manifest or {}).get("skipped", {}))
         skipped.update(getattr(self, "_no_logos", {}))
@@ -1072,7 +1101,7 @@ class ThemeLogosWindow:
                 if v is None:
                     v = (pkg.get(tl.theme_dir_name(folder)) or {}).get("variants")
                 if v is None and rb_ok and m.get("rb"):
-                    v = tl.detect_variants(tl.DirSource(os.path.join(rb, folder)), self.known)
+                    v = tl.detect_variants(tl.DirSource(os.path.join(self._rb_root_of.get(folder) or str(rb).split(";")[0], folder)), self.known)
             except Exception:
                 v = None
             m["variants_txt"] = self._variants_text(v)
@@ -1240,21 +1269,41 @@ class ThemeLogosWindow:
         tl = self.tl
         try:
             self._resolve_target()      # la carte SD a pu etre inseree / retiree depuis la derniere actualisation
-            rb_ok = bool(rb) and os.path.isdir(rb)
+            roots = [r.strip() for r in str(rb or "").split(";") if r.strip()]       # plusieurs Recalbox pour un meme DMD : chemins separes par « ; »
+            ok_roots = [r for r in roots if os.path.isdir(r)]
+            rb_ok = bool(ok_roots)
             if self.simple:
-                self._post("rbchip", rb if rb_ok else None)
-            if not rb_ok:
-                self._log(f"Thèmes de la Recalbox inaccessibles ({rb}) : seul le hub sera interrogé.")
+                self._post("rbchip", " + ".join(self._rb_host_of(r) for r in ok_roots) if ok_roots else None)
+            for r in roots:
+                if r not in ok_roots:
+                    self._log(f"Thèmes de la Recalbox inaccessibles ({r}) : " + ("ignorée." if ok_roots else "seul le hub sera interrogé."))
+            if not roots:
+                self._log("Aucune Recalbox indiquée : seul le hub sera interrogé.")
             # v22 : avancement visible (la lecture des themes sur le partage reseau dure plusieurs secondes : sans retour, la fenetre semblait plantee)
             self._post("status", self.tr["checking"])
-            extra = {}
-            if rb_ok and use_hub and rb.startswith("\\\\"):       # themes PATRON installes : derniere version demandee A LA RECALBOX (SSH, sa propre cle ; le toolkit ne voit jamais la cle)
+            manifest = None
+            if use_hub:                       # paquet GitHub : un theme a la version du paquet n'est pas analyse logo par logo (verification rapide)
                 try:
-                    extra = self.tkmod.rb_patron_latest_versions(rb.lstrip("\\").split("\\")[0], rb, log=self._log)
-                except Exception as e:
-                    self._log(f"Thèmes patron : version disponible non vérifiée ({type(e).__name__})")
-            raw = tl.check_status(str(self.out_root), rb if rb_ok else None, use_hub, self.known, log=self._log, prefer=prefer, latest_extra=extra,
-                                  progress=lambda d, t, n: self._post("status", f"{self.tr['checking']} {d}/{t} — {n}"))
+                    manifest = self.tkmod.fetch_theme_package_manifest()
+                except Exception:
+                    manifest = None
+            hub_lat = tl.hub_latest_versions(lambda *a: None) if (use_hub and ok_roots) else {}
+            per_root = []
+            for i, root in enumerate(ok_roots or [None]):
+                extra = dict(hub_lat)
+                if root and use_hub and root.startswith("\\\\"):       # themes PATRON installes : derniere version demandee A LA RECALBOX (SSH, sa propre cle ; le toolkit ne voit jamais la cle)
+                    try:
+                        extra.update(self.tkmod.rb_patron_latest_versions(self._rb_host_of(root), root, log=self._log))
+                    except Exception as e:
+                        self._log(f"Thèmes patron : version disponible non vérifiée ({type(e).__name__})")
+                tag = (self._rb_host_of(root) + " : ") if (root and len(ok_roots) > 1) else ""
+                rows_i = tl.check_status(str(self.out_root), root, use_hub and i == 0, self.known, log=self._log, prefer=prefer, latest_extra=extra, package=manifest,
+                                         progress=lambda d, t, n, _tag=tag: self._post("status", f"{self.tr['checking']} {_tag}{d}/{t} — {n}"))
+                per_root.append((root, rows_i))
+            import theme_sync as ts
+            raw, self._rb_root_of, conflicts = ts.merge_rb_rows(per_root, tl.version_newer)
+            for f, lst, chosen in conflicts:
+                self._log(f"{f} : versions différentes selon les Recalbox ({', '.join(f'v{v} sur {self._rb_host_of(r)}' for r, v in lst)}) -> la plus récente est utilisée ({self._rb_host_of(chosen)})")
             prio = {"ERREUR": 5, "MAJ": 4, "NOUVEAU": 3, "DIFFERENT": 2, "A JOUR": 1, "SANS LOGOS": 0}
             merged = {}
             for folder, st, why, ver, src in raw:
@@ -1273,7 +1322,7 @@ class ThemeLogosWindow:
                 m["source"] = "both" if (m["rb"] and m["hub"]) else "rb" if m["rb"] else "hub"
             for folder, m in merged.items():      # v16 : present sur la carte SD du DMD ? (None = carte non detectee)
                 m["sd"] = bool(tl._has_converted_logos(str(self.out_root), folder)) if self.on_sd else None
-            self._apply_package_state(merged, lang)
+            self._apply_package_state(merged, lang, manifest)
             self._collect_variants(merged, rb, rb_ok)
             self.rows = merged
             if use_hub:
@@ -1314,7 +1363,7 @@ class ThemeLogosWindow:
             self._log(f"=== {folder}")
             try:
                 out = str(self.work_root / tl.theme_dir_name(folder))
-                rb_dir = os.path.join(rb, folder) if rb else ""
+                rb_dir = os.path.join(self._rb_root_of.get(folder) or str(rb).split(";")[0], folder) if rb else ""
                 hub_info, src, label, rf = None, None, "hub", None
                 # v18 : reference = copie INSTALLEE SUR LA RECALBOX (c'est ce que la Recalbox affiche) ; le hub ne sert que de repli (theme absent de la Recalbox)
                 if rb_dir and os.path.isdir(rb_dir) and os.path.exists(os.path.join(rb_dir, "theme.xml")):

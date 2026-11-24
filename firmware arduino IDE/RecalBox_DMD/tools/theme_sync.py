@@ -28,6 +28,28 @@ PLAN_NONE = "none"           # rien a faire / rien d'exploitable
 _RB_OUTDATED_PREFIX = "à mettre à jour sur la Recalbox"   # meme texte que theme_logos.check_status
 
 
+def merge_rb_rows(per_root, version_newer):
+    """Plusieurs Recalbox pour un meme DMD, traitees en UNE operation. per_root = [(racine, lignes)] ou lignes = tuples (dossier, etat, detail, version, source) de theme_logos.check_status.
+    Les lignes « hub » ne sont gardees qu'une fois ; un theme present sur plusieurs Recalbox garde la copie la PLUS RECENTE (egalite : la premiere Recalbox de la liste).
+    Retourne (lignes, racine_par_theme, conflits) ; conflits = [(dossier, [(racine, version), ...], racine_retenue)] quand les versions different."""
+    out, best, seen, hub_seen = [], {}, {}, set()
+    for root, rows in per_root:
+        for r in rows:
+            if r[4] != "rb":
+                if (r[0], r[4]) not in hub_seen:
+                    hub_seen.add((r[0], r[4]))
+                    out.append(r)
+                continue
+            seen.setdefault(r[0], []).append((root, r[3]))
+            cur = best.get(r[0])
+            if cur is None or (r[3] is not None and (cur[1][3] is None or version_newer(r[3], cur[1][3]))):
+                best[r[0]] = (root, r)
+    out.extend(r for _root, r in best.values())
+    root_of = {f: root for f, (root, _r) in best.items()}
+    conflicts = [(f, lst, root_of[f]) for f, lst in seen.items() if len({str(v) for _root, v in lst}) > 1]
+    return out, root_of, conflicts
+
+
 def package_pipeline(man):
     """Version de pipeline du paquet GitHub (0 si inconnue)."""
     try:

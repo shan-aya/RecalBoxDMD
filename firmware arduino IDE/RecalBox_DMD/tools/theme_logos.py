@@ -1951,9 +1951,11 @@ def _has_converted_logos(out_root, folder):
         return False
 
 
-def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, prefer=(), progress=None, latest_extra=None):
+def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, prefer=(), progress=None, latest_extra=None, package=None):
     """Etat de chaque theme : NOUVEAU (jamais converti), MAJ (version du hub / logos du theme installe / rendu), A JOUR.
     progress(fait, total, nom_du_theme) : appele (depuis un fil d'execution) a chaque theme de la Recalbox analyse (lecture reseau lente : affichage de l'avancement).
+    package = manifeste du paquet GitHub (facultatif) : un theme installe a la MEME version que le paquet (meme pipeline, theme non ignore) et jamais converti ici depuis la Recalbox / le hub n'a pas
+    besoin de l'analyse de ses logos (c'est le paquet qui sera utilise) : seule sa version (theme.xml) est lue -> verification en quelques secondes au lieu d'une minute.
     latest_extra = {dossier: derniere version} de themes absents du hub public (themes PATRON, interroges PAR la Recalbox : voir RecalBoxDMD_tool.rb_patron_latest_versions).
     Un theme installe dont la derniere version publiee est plus recente que la copie de la Recalbox est signale « a mettre a jour sur la Recalbox » (le Mode 12 ne met pas
     a jour le theme lui-meme : c'est le gestionnaire de themes de la Recalbox)."""
@@ -2002,9 +2004,40 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
 
         # v5 : themes analyses en parallele (l'attente est reseau : ~38 s en sequence pour 11 themes, dont ~17 s pour un seul)
         from concurrent.futures import ThreadPoolExecutor, as_completed
+        pkg_themes = (package or {}).get("themes", {})
+        try:
+            pkg_pipe = int((package or {}).get("pipeline") or 0)
+        except (TypeError, ValueError):
+            pkg_pipe = 0
+        pkg_skipped = set(((package or {}).get("skipped") or {}).keys())
+
+        def _fast(name):
+            """Version installee (theme.xml) si le paquet GitHub est EQUIVALENT et que l'analyse des logos est inutile, sinon None."""
+            if not package or pkg_pipe < PIPELINE_VERSION:
+                return None
+            d = theme_dir_name(name)
+            entry = pkg_themes.get(d)
+            if not entry or d in pkg_skipped:
+                return None
+            local = _read_source_json(out_root, name)
+            if local and local.get("source") != "package":       # converti depuis la Recalbox / le hub : sa signature doit etre comparee a la copie installee
+                return None
+            ver = theme_xml_version(os.path.join(rb_themes, name))
+            return ver if (ver and same_version(entry.get("version"), ver)) else None
+
         scanned, done = {}, 0
+        for n in names:
+            v = _fast(n)
+            if v is not None:
+                scanned[n] = (True, None, None, v)       # (logos non analyses, pas de signature, pas d'erreur, version installee)
+                done += 1
+                if progress:
+                    try:
+                        progress(done, len(names), n)
+                    except Exception:
+                        pass
         with ThreadPoolExecutor(max_workers=4) as ex:
-            futs = {ex.submit(_scan, n): n for n in names}
+            futs = {ex.submit(_scan, n): n for n in names if n not in scanned}
             for fu in as_completed(futs):
                 scanned[futs[fu]] = fu.result()
                 done += 1

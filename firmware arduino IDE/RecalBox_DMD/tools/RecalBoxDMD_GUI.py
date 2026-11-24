@@ -4370,8 +4370,7 @@ class RetroBoxLEDGui:
                 tk.Label(self._custom_pages["logos"], text=f"Personnalisation indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
                          justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
         self._custom_pages[keys[0]].pack(fill="both", expand=True)
-        if keys[0] == "themes":
-            self.root.after(50, self._build_themes_page)       # stable : la page « Themes » est la seule ; construite des que la fenetre est prete
+        # la page « Themes » est construite a l'OUVERTURE de l'onglet (voir _on_tab_changed / _show_custom_page) : une construction au demarrage etait detruite par le changement de langue applique ensuite
 
     def _reslice_theme_background(self) -> None:
         """Rejoue le decoupage de l'image de fond du theme sur tous les cadres (RecalBoxDMD_themes._slice_widgets_later). Ce decoupage ne se relance que sur
@@ -17684,7 +17683,10 @@ class RetroBoxLEDGui:
         self._sync_target_with_tab()
         try:
             if self.nb_top.select() == str(self.tab_custom) and self._custom_page.get() == "themes":
-                self._themes_refresh_soon()          # v202 : onglet reouvert -> la page Themes est actualisee
+                if getattr(self, "_themes_win", None) is None:
+                    self._build_themes_page()        # 1re ouverture (ou page detruite par un changement de langue) : construite ici ; elle se verifie elle-meme
+                else:
+                    self._themes_refresh_soon()      # v202 : onglet reouvert -> la page Themes est actualisee
         except Exception:   # noqa: BLE001
             pass
         try:
