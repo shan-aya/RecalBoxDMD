@@ -1,4 +1,4 @@
-﻿"""Tests hors reseau de la gestion du DMD dans la page « Themes » : themes « sur le DMD seulement », themes ni installes ni presents ignores, tailles, suppression (carte SD et Pi)."""
+"""Tests hors reseau de la gestion du DMD dans la page « Themes » : themes « sur le DMD seulement », themes ni installes ni presents ignores, tailles, suppression (carte SD et Pi)."""
 import os
 import sys
 import tempfile
@@ -30,7 +30,7 @@ def make_dmd(base, themes):
 def window(tdir, pi=None, tkmod=None, sd_root=None):
     me = types.SimpleNamespace(
         on_sd=True, pi=pi, out_root=tdir, tl=tl, sd_root=sd_root or str(Path(tdir).parent.parent.parent) + "\\", tkmod=tkmod or types.SimpleNamespace(DEFAULT_THEME="recalbox-next"),
-        tr=W.__init__.__globals__["T"]["fr"], work_root=Path(tdir).parent / "_work", MARKERS=W.MARKERS, _NAME_OK=W._NAME_OK, posted=[], logs=[])
+        tr=W.__init__.__globals__["T"]["fr"], work_root=Path(tdir).parent / "_work", MARKERS=W.MARKERS, _NAME_OK=W._NAME_OK, posted=[], logs=[], _elsewhere={}, _rb_unreachable=[])
     me._post = lambda *a: me.posted.append(a)
     me._log = lambda s: me.logs.append(str(s))
     me._pending_dir = lambda: me.work_root / "_pending"
@@ -133,6 +133,74 @@ class ThemesSurLeDmd(unittest.TestCase):
             tk_.pi_defaults_list = lambda ip, rel: None
             with self.assertRaises(RuntimeError):
                 W._delete_pi(me, "t")                                                                         # Pi injoignable
+
+@unittest.skipIf(W is None, "fenetre non importable")
+class RecalboxDuDmdCible(unittest.TestCase):
+    """Les Recalbox traitees sont celles du DMD CIBLE (annoncees par lui) ; un theme present sur une autre Recalbox du DMD n'est jamais « sans Recalbox »."""
+
+    def me(self, pi=None, dmds=None, prefs="", target="esp"):
+        import RecalBoxDMD_prefs as P
+        P.set("recalbox_ip", prefs)
+        me = types.SimpleNamespace(pi=pi, gui=types.SimpleNamespace(_dmds_cache=dmds or []), tl=tl, _elsewhere={}, _rb_unreachable=[],
+                                   tkmod=types.SimpleNamespace(get_sd_target=lambda: target, split_recalbox_ips=lambda v: [x.strip() for x in str(v).split(",") if x.strip()]))
+        me._target_dmd_probe = lambda: W._target_dmd_probe(me)
+        me._rb_dmd_hosts = lambda: W._rb_dmd_hosts(me)
+        me._rb_host_of = W._rb_host_of
+        me._root_of_host = lambda h: h                      # dans le test, « hote » = dossier temporaire
+        me._rb_default_roots = lambda d=None: W._rb_default_roots(me, d)
+        return me
+
+    def test_le_pi_cible_annonce_ses_deux_recalbox(self):
+        me = self.me(pi={"ip": "1.1.1.1", "rb_ips": ["192.168.0.49", "192.168.0.35"]}, target="pi")
+        self.assertEqual(W._rb_dmd_hosts(me), ["192.168.0.49", "192.168.0.35"])
+        self.assertEqual(W._rb_default_roots(me, "RECALBOX"), [r"\\192.168.0.49\share\themes", r"\\192.168.0.35\share\themes"])      # la detectee est ignoree
+
+    def test_esp32_cible_prend_le_dmd_esp32_du_cache_pas_le_pi(self):
+        dmds = [{"ip": "p", "is_pi": True, "rb_ips": ["P1", "P2"]}, {"ip": "e", "is_pi": False, "rb_ips": ["E1", "E2"]}]
+        self.assertEqual(W._rb_dmd_hosts(self.me(dmds=dmds, target="esp")), ["E1", "E2"])
+        self.assertEqual(W._rb_dmd_hosts(self.me(dmds=dmds, target="pi")), ["P1", "P2"])
+
+    def test_reglage_recalbox_ip_complete_sans_doublon(self):
+        me = self.me(pi={"ip": "1.1.1.1", "rb_ips": ["A", "B"]}, prefs="B,C", target="pi")
+        self.assertEqual(W._rb_dmd_hosts(me), ["A", "B", "C"])
+
+    def test_sans_dmd_ni_reglage_la_recalbox_detectee(self):
+        me = self.me()
+        self.assertEqual(W._rb_dmd_hosts(me), [])
+        self.assertEqual(W._rb_default_roots(me, "RECALBOX"), [r"\\RECALBOX\share\themes"])
+        self.assertEqual(W._rb_default_roots(me, None), [])
+
+    def test_autre_recalbox_du_dmd_themes_presents_ailleurs(self):
+        with tempfile.TemporaryDirectory() as d:
+            sel, other = os.path.join(d, "sel"), os.path.join(d, "autre")
+            for base, names in ((sel, ["a"]), (other, ["b", "c"])):
+                for n in names:
+                    os.makedirs(os.path.join(base, n))
+                    Path(base, n, "theme.xml").write_text("<theme/>")
+            os.makedirs(os.path.join(other, "sans-theme-xml"))
+            me = self.me(prefs=",".join([sel, other, os.path.join(d, "eteinte")]))
+            me.tkmod.split_recalbox_ips = lambda v: [x for x in str(v).split(",") if x]
+            W._scan_other_rbs(me, [sel], [sel])
+            self.assertEqual(me._elsewhere, {"b": other, "c": other})                                     # b et c sont sur l'autre Recalbox
+            self.assertEqual([os.path.basename(h) for h in me._rb_unreachable], ["eteinte"])             # injoignable : signalee
+
+    def test_present_ailleurs_n_est_pas_sans_recalbox(self):
+        with tempfile.TemporaryDirectory() as d:
+            tdir = make_dmd(d, {"sur-lautre": ["a.raw565"], "vraiment-orphelin": ["a.raw565"]})
+            me = window(tdir)
+            me._elsewhere, me._rb_unreachable = {"sur-lautre": "192.168.0.35"}, []
+            merged = {}
+            W._add_dmd_rows(me, merged)
+            self.assertFalse(merged["sur-lautre"].get("dmd_only"))
+            self.assertEqual(merged["sur-lautre"]["other_rb"], "192.168.0.35")
+            self.assertEqual(ts.user_state(merged["sur-lautre"]), ts.OTHER_RB)
+            self.assertEqual(ts.plan_for(merged["sur-lautre"]), ts.PLAN_NONE)
+            self.assertTrue(merged["vraiment-orphelin"]["dmd_only"])
+            # un theme connu du hub, present sur le DMD, installe sur l'autre Recalbox
+            merged2 = {"sur-lautre": row(False)}
+            W._add_dmd_rows(me, merged2)
+            self.assertEqual(merged2["sur-lautre"]["other_rb"], "192.168.0.35")
+            self.assertFalse(merged2["sur-lautre"].get("dmd_only"))
 
 
 class EtatsDmdSeulement(unittest.TestCase):

@@ -79,6 +79,9 @@ T = {
         "ok": "OK", "close": "Fermer", "sample": "Planche de contrôle — {name}",
         "simple_hint": "Les thèmes installés sur votre Recalbox. Sélectionnez-en puis « Envoyer la sélection au DMD », ou mettez à jour ceux qui sont périmés.",
         "send_sel": "Envoyer la sélection au DMD",
+        "other_rb_detail": "installé sur la Recalbox {host} (non sélectionnée)",
+        "del_note_unsure": "⚠ {hosts} ne répond(ent) pas : ces thèmes pourraient y être installés. Vérifiez avant de supprimer.",
+        "dmd_only_unsure": "attention : {hosts} injoignable(s), vérifiez avant de supprimer",
         "del_btn": "Supprimer du DMD",
         "del_none": "Sélectionnez un ou plusieurs thèmes présents sur le DMD.",
         "del_confirm": "Supprimer {n} thème(s) du DMD ({target}) ?\n{names}\n\nPlace libérée : {size}.\n{notes}",
@@ -95,7 +98,7 @@ T = {
         "rb_host_label": "Recalbox :",
         "tech": "Détails techniques",
         "rb_chip_ok": "Recalbox : {path}", "rb_chip_none": "Recalbox introuvable : allumez-la puis cliquez sur Actualiser",
-        "simple_states": {"on_dmd": "Sur le DMD et la Recalbox", "to_send": "À envoyer", "update": "Mise à jour disponible", "rb_update": "À mettre à jour sur la Recalbox", "no_logos": "Pas de logos", "error": "Erreur", "no_target": "Cible absente", "dmd_only": "Sur le DMD seulement"},
+        "simple_states": {"on_dmd": "Sur le DMD et la Recalbox", "to_send": "À envoyer", "update": "Mise à jour disponible", "rb_update": "À mettre à jour sur la Recalbox", "no_logos": "Pas de logos", "error": "Erreur", "no_target": "Cible absente", "dmd_only": "Sur le DMD seulement", "other_rb": "Sur le DMD · autre Recalbox"},
         "plan": {"default": "thème par défaut (GitHub)", "download": "téléchargement rapide", "convert": "conversion sur votre PC (≈ 30 s)", "none": ""},
         "rb_old": "v{inst} → v{lat} : via le gestionnaire de thèmes de la Recalbox",
         "states": {"NOUVEAU": "NOUVEAU", "MAJ": "MISE À JOUR", "A JOUR": "À JOUR", "SANS LOGOS": "SANS LOGOS",
@@ -161,6 +164,9 @@ T = {
         "ok": "OK", "close": "Close", "sample": "Check sheet — {name}",
         "simple_hint": "The themes installed on your Recalbox. Select some, then “Send selection to the DMD”, or update the outdated ones.",
         "send_sel": "Send selection to the DMD",
+        "other_rb_detail": "installed on the Recalbox {host} (not selected)",
+        "del_note_unsure": "⚠ {hosts} does(do) not answer: these themes may be installed there. Check before deleting.",
+        "dmd_only_unsure": "warning: {hosts} unreachable, check before deleting",
         "del_btn": "Delete from the DMD",
         "del_none": "Select one or more themes present on the DMD.",
         "del_confirm": "Delete {n} theme(s) from the DMD ({target})?\n{names}\n\nSpace freed: {size}.\n{notes}",
@@ -177,7 +183,7 @@ T = {
         "rb_host_label": "Recalbox:",
         "tech": "Technical details",
         "rb_chip_ok": "Recalbox: {path}", "rb_chip_none": "Recalbox not found: switch it on, then click Refresh",
-        "simple_states": {"on_dmd": "On the DMD and the Recalbox", "to_send": "To send", "update": "Update available", "rb_update": "Update on the Recalbox first", "no_logos": "No logos", "error": "Error", "no_target": "No target", "dmd_only": "On the DMD only"},
+        "simple_states": {"on_dmd": "On the DMD and the Recalbox", "to_send": "To send", "update": "Update available", "rb_update": "Update on the Recalbox first", "no_logos": "No logos", "error": "Error", "no_target": "No target", "dmd_only": "On the DMD only", "other_rb": "On the DMD · other Recalbox"},
         "plan": {"default": "default theme (GitHub)", "download": "quick download", "convert": "converted on your PC (≈ 30 s)", "none": ""},
         "rb_old": "v{inst} → v{lat}: use the Recalbox theme manager",
         "states": {"NOUVEAU": "NEW", "MAJ": "UPDATE", "A JOUR": "UP TO DATE", "SANS LOGOS": "NO LOGOS",
@@ -243,6 +249,9 @@ T = {
         "ok": "OK", "close": "Cerrar", "sample": "Hoja de control — {name}",
         "simple_hint": "Los temas instalados en su Recalbox. Seleccione algunos y pulse «Enviar la selección al DMD», o actualice los obsoletos.",
         "send_sel": "Enviar la selección al DMD",
+        "other_rb_detail": "instalado en la Recalbox {host} (no seleccionada)",
+        "del_note_unsure": "⚠ {hosts} no responde(n): estos temas podrían estar instalados allí. Compruebe antes de eliminar.",
+        "dmd_only_unsure": "atención: {hosts} no accesible(s), compruebe antes de eliminar",
         "del_btn": "Eliminar del DMD",
         "del_none": "Seleccione uno o varios temas presentes en el DMD.",
         "del_confirm": "¿Eliminar {n} tema(s) del DMD ({target})?\n{names}\n\nEspacio liberado: {size}.\n{notes}",
@@ -259,7 +268,7 @@ T = {
         "rb_host_label": "Recalbox:",
         "tech": "Detalles técnicos",
         "rb_chip_ok": "Recalbox: {path}", "rb_chip_none": "Recalbox no encontrada: enciéndala y pulse Actualizar",
-        "simple_states": {"on_dmd": "En el DMD y la Recalbox", "to_send": "Por enviar", "update": "Actualización disponible", "rb_update": "Actualizar primero en la Recalbox", "no_logos": "Sin logos", "error": "Error", "no_target": "Sin destino", "dmd_only": "Solo en el DMD"},
+        "simple_states": {"on_dmd": "En el DMD y la Recalbox", "to_send": "Por enviar", "update": "Actualización disponible", "rb_update": "Actualizar primero en la Recalbox", "no_logos": "Sin logos", "error": "Error", "no_target": "Sin destino", "dmd_only": "Solo en el DMD", "other_rb": "En el DMD · otra Recalbox"},
         "plan": {"default": "tema por defecto (GitHub)", "download": "descarga rápida", "convert": "convertido en su PC (≈ 30 s)", "none": ""},
         "rb_old": "v{inst} → v{lat}: con el gestor de temas de la Recalbox",
         "states": {"NOUVEAU": "NUEVO", "MAJ": "ACTUALIZAR", "A JOUR": "AL DÍA", "SANS LOGOS": "SIN LOGOS",
@@ -407,6 +416,8 @@ class ThemeLogosWindow:
         if parent is None:
             w.protocol("WM_DELETE_WINDOW", self._on_close)
         self.win.after(100, self._drain)
+        self._rb_manual = False                          # False : les Recalbox traitees sont celles du DMD cible (automatique) ; True : choisies a la main
+        self._elsewhere, self._rb_unreachable = {}, []    # themes presents sur une AUTRE Recalbox du DMD (dossier -> hote) ; Recalbox du DMD injoignables
         self._rb_root_of = {}                            # theme -> racine (\\\\hote\\share\\themes) de la Recalbox dont la copie est utilisee (plusieurs Recalbox possibles)
         self._last_check = time.time()                   # la construction compte comme une verification (la detection de la Recalbox lance la premiere) : pas d'actualisation d'ouverture dans les 3 s
         self._last_target_key = self._target_key()       # cible au moment de l'ouverture : un changement ulterieur declenche une actualisation (voir refresh_on_context_change)
@@ -461,7 +472,9 @@ class ThemeLogosWindow:
         row = tk.Frame(self.tech, bg=self.bg)
         row.pack(fill="x")
         tk.Label(row, text=tr["rb_path"], bg=self.bg, fg=self.fg).pack(side="left")
-        tk.Entry(row, textvariable=self.rb_var, width=44).pack(side="left", padx=6)
+        _ent = tk.Entry(row, textvariable=self.rb_var, width=44)
+        _ent.pack(side="left", padx=6)
+        _ent.bind("<KeyRelease>", lambda e: setattr(self, "_rb_manual", True))       # chemin modifie a la main : plus d'automatisme
         self._btn(row, tr["browse"], self._browse_rb)
         row2 = tk.Frame(self.tech, bg=self.bg)
         row2.pack(fill="x", pady=(4, 2))
@@ -488,6 +501,7 @@ class ThemeLogosWindow:
         self.tree.tag_configure("rbold", foreground="#B26A00")     # a mettre a jour d'abord sur la Recalbox
         self.tree.tag_configure("nologo", foreground="#8A6D3B")
         self.tree.tag_configure("dmdonly", foreground="#9C27B0")   # sur le DMD seulement (plus sur aucune Recalbox)
+        self.tree.tag_configure("otherrb", foreground="#00838F")   # sur le DMD ; installe sur une autre Recalbox du DMD
         sb = ttk.Scrollbar(self._tree_frame, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         self.tree.pack(side="left", fill="both", expand=True)
@@ -503,18 +517,30 @@ class ThemeLogosWindow:
         """« hote1 + hote2 » d'une valeur de chemin(s) (separes par « ; »)."""
         return " + ".join(self._rb_host_of(p) for p in str(value or "").split(";") if p.strip())
 
-    def _rb_configured(self):
-        """Recalbox rattachees au DMD : reglage recalbox_ip (Mode 1 / Mode 9, plusieurs possibles), sinon celles annoncees par le DMD trouve (une seule cible)."""
+    def _target_dmd_probe(self):
+        """Sonde du DMD CIBLE : le Raspberry Pi joint (self.pi) ou, pour un ESP32, le DMD ESP32 trouve par le toolkit (cache de detection) ; None si inconnu."""
+        if self.pi:
+            return self.pi
+        try:
+            want_pi = self.tkmod.get_sd_target() == "pi"
+        except Exception:
+            want_pi = False
+        for d in (getattr(self.gui, "_dmds_cache", None) or []):
+            if bool(d.get("is_pi")) == want_pi:
+                return d
+        return None
+
+    def _rb_dmd_hosts(self):
+        """Recalbox rattachees au DMD CIBLE : celles qu'il annonce lui-meme (rb_ips), puis le reglage recalbox_ip (Mode 1 / Mode 9). Toutes sont traitees en UNE operation."""
         hosts = []
+        probe = self._target_dmd_probe()
+        if probe:
+            hosts += list(probe.get("rb_ips", []) or [])
         try:
             import RecalBoxDMD_prefs as _p
             hosts += list(self.tkmod.split_recalbox_ips(_p.get("recalbox_ip") or ""))
         except Exception:
             pass
-        if len(hosts) < 2:
-            dm = [d for d in (getattr(self.gui, "_dmds_cache", None) or []) if len(d.get("rb_ips", []) or []) >= 2]
-            if len(dm) == 1:
-                hosts = list(dm[0]["rb_ips"])
         out = []
         for h in hosts:
             h = str(h).strip()
@@ -522,10 +548,38 @@ class ThemeLogosWindow:
                 out.append(h)
         return out
 
+    def _rb_configured(self):
+        return self._rb_dmd_hosts()
+
+    def _root_of_host(self, host):
+        return rf"\\{host}\share\themes"
+
+    def _scan_other_rbs(self, roots, ok_roots):
+        """Recalbox du DMD cible NON traitees (non selectionnees, ou injoignables) : liste seulement les NOMS de leurs themes (rapide, sans analyse) -> self._elsewhere {dossier: hote} ;
+        celles qui ne repondent pas -> self._rb_unreachable. Un theme du DMD installe sur l'une d'elles n'est jamais presente comme « sans Recalbox »."""
+        tl = self.tl
+        ok_hosts = {self._rb_host_of(r).lower() for r in ok_roots}
+        for h in self._rb_dmd_hosts():
+            if h.lower() in ok_hosts:
+                continue
+            other = self._root_of_host(h)
+            if os.path.isdir(other):
+                try:
+                    for n in os.listdir(other):
+                        if os.path.isfile(os.path.join(other, n, "theme.xml")):
+                            self._elsewhere.setdefault(tl.theme_dir_name(n), h)
+                except OSError:
+                    self._rb_unreachable.append(h)
+            else:
+                self._rb_unreachable.append(h)
+        for r in roots:
+            if r not in ok_roots and self._rb_host_of(r) not in self._rb_unreachable:
+                self._rb_unreachable.append(self._rb_host_of(r))
+
     def _rb_default_roots(self, detected_host=None):
-        """Racines des themes a traiter par defaut : TOUTES les Recalbox rattachees au DMD si plusieurs sont renseignees (une seule operation), sinon la Recalbox detectee."""
-        conf = self._rb_configured()
-        if len(conf) >= 2:
+        """Racines des themes a traiter par defaut : TOUTES les Recalbox du DMD cible (une seule operation), sinon la Recalbox detectee."""
+        conf = self._rb_dmd_hosts()
+        if conf:
             return [rf"\\{h}\share\themes" for h in conf]
         return [rf"\\{detected_host}\share\themes"] if detected_host else []
 
@@ -555,7 +609,9 @@ class ThemeLogosWindow:
         if not host:
             return
         parts = [p.strip() for p in re.split(r"[+,;]", host) if p.strip()]         # « a + b » : plusieurs Recalbox traitees en une seule operation
-        self.rb_var.set(";".join(p if p.startswith("\\\\") else rf"\\{p}\share\themes" for p in parts))
+        chosen = ";".join(p if p.startswith("\\\\") else rf"\\{p}\share\themes" for p in parts)
+        self.rb_var.set(chosen)
+        self._rb_manual = chosen.lower() != ";".join(self._rb_default_roots()).lower()      # choisir « toutes les Recalbox du DMD » = retour au mode automatique
         self._on_check()
 
     def _target_key(self):
@@ -656,14 +712,21 @@ class ThemeLogosWindow:
                     del merged[f]                         # theme systeme sans copie sur le DMD ni Recalbox : rien a montrer
                 continue
             if d in dirs:
-                m["dmd_only"] = True                      # connu du hub mais plus installe sur la Recalbox ; encore sur le DMD
+                if d in self._elsewhere:
+                    m["other_rb"] = self._elsewhere[d]    # installe sur une autre Recalbox du DMD : jamais « sans Recalbox »
+                else:
+                    m["dmd_only"] = True                  # connu du hub mais plus installe sur aucune Recalbox du DMD ; encore sur le DMD
             else:
                 del merged[f]
         for d in dirs:
             if d in by_dir:
                 continue
-            merged[d] = {"state": "A JOUR", "detail": "", "rb": False, "hub": False, "hub_version": None, "source": "dmd", "sd": True, "dmd_only": True,
+            merged[d] = {"state": "A JOUR", "detail": "", "rb": False, "hub": False, "hub_version": None, "source": "dmd", "sd": True,
                          "size_mb": self._dir_mb(d), "pkg": False, "variants_txt": ""}
+            if d in self._elsewhere:
+                merged[d]["other_rb"] = self._elsewhere[d]
+            else:
+                merged[d]["dmd_only"] = True
 
     def _on_delete(self):
         """Supprime du DMD les themes selectionnes (place liberee sur la carte SD / le Pi). Confirmation obligatoire ; aucune suppression d'un theme de la Recalbox."""
@@ -682,6 +745,8 @@ class ThemeLogosWindow:
             notes.append(self.tr["del_note_rb"])
         if only:
             notes.append(self.tr["del_note_only"].format(names=", ".join(only)))
+            if getattr(self, "_rb_unreachable", None):
+                notes.append(self.tr["del_note_unsure"].format(hosts=", ".join(self._rb_unreachable)))
         mb = sum((self.rows[f].get("size_mb") or 0) for f in sel)
         size = self.tr["size_mb"].format(mb=f"{mb:.1f}") if mb else "?"
         msg = self.tr["del_confirm"].format(n=len(sel), target=self._drive_label(), names="\n".join("• " + f for f in sel), size=size, notes="\n".join(notes))
@@ -765,7 +830,7 @@ class ThemeLogosWindow:
         if not self.simple:
             return {"MAJ": "maj", "NOUVEAU": "new"}.get(r["state"])
         import theme_sync as ts
-        return {ts.UPDATE: "maj", ts.TO_SEND: "new", ts.ON_DMD: "ok", ts.RB_UPDATE: "rbold", ts.NO_LOGOS: "nologo", ts.NO_TARGET: "nologo", ts.DMD_ONLY: "dmdonly"}.get(ts.user_state(r, self._target_ok()))
+        return {ts.UPDATE: "maj", ts.TO_SEND: "new", ts.ON_DMD: "ok", ts.RB_UPDATE: "rbold", ts.NO_LOGOS: "nologo", ts.NO_TARGET: "nologo", ts.DMD_ONLY: "dmdonly", ts.OTHER_RB: "otherrb"}.get(ts.user_state(r, self._target_ok()))
 
     def _row_values_simple(self, folder, r):
         import theme_sync as ts
@@ -776,6 +841,10 @@ class ThemeLogosWindow:
             det = ""
         elif st == ts.DMD_ONLY:
             det = (self.tr["dmd_only_detail"] + (f" ({size})" if size else ""))
+            if getattr(self, "_rb_unreachable", None):       # une Recalbox du DMD ne repond pas : ce theme pourrait y etre installe
+                det += " — " + self.tr["dmd_only_unsure"].format(hosts=", ".join(self._rb_unreachable))
+        elif st == ts.OTHER_RB:
+            det = self.tr["other_rb_detail"].format(host=r.get("other_rb")) + (f" · {size}" if size else "")
         elif st in (ts.TO_SEND, ts.UPDATE):
             det = self.tr["plan"].get(plan, "")
         elif st == ts.RB_UPDATE:
@@ -1506,6 +1575,11 @@ class ThemeLogosWindow:
         tl = self.tl
         try:
             self._resolve_target()      # la carte SD a pu etre inseree / retiree depuis la derniere actualisation
+            if self.simple and not self._rb_manual:       # automatique : TOUTES les Recalbox du DMD cible (annoncees par le DMD), apres la resolution de la cible
+                auto = self._rb_default_roots(self._rb_host_of(str(rb).split(";")[0]) if rb else None)
+                if auto and ";".join(auto) != str(rb):
+                    rb = ";".join(auto)
+                    self._post("rb", rb)
             roots = [r.strip() for r in str(rb or "").split(";") if r.strip()]       # plusieurs Recalbox pour un meme DMD : chemins separes par « ; »
             ok_roots = [r for r in roots if os.path.isdir(r)]
             rb_ok = bool(ok_roots)
@@ -1539,6 +1613,10 @@ class ThemeLogosWindow:
                 per_root.append((root, rows_i))
             import theme_sync as ts
             raw, self._rb_root_of, conflicts = ts.merge_rb_rows(per_root, tl.version_newer)
+            # Recalbox du DMD NON traitees (non selectionnees ou injoignables) : un theme du DMD installe sur l'une d'elles n'est jamais presente comme « sans Recalbox »
+            self._elsewhere, self._rb_unreachable = {}, []
+            if self.simple:
+                self._scan_other_rbs(roots, ok_roots)
             for f, lst, chosen in conflicts:
                 self._log(f"{f} : versions différentes selon les Recalbox ({', '.join(f'v{v} sur {self._rb_host_of(r)}' for r, v in lst)}) -> la plus récente est utilisée ({self._rb_host_of(chosen)})")
             prio = {"ERREUR": 5, "MAJ": 4, "NOUVEAU": 3, "DIFFERENT": 2, "A JOUR": 1, "SANS LOGOS": 0}

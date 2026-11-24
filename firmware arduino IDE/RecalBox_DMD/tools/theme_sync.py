@@ -16,6 +16,7 @@ TO_SEND = "to_send"          # theme jamais envoye au DMD
 UPDATE = "update"            # le DMD a une version plus ancienne que ce que l'on peut lui envoyer
 RB_UPDATE = "rb_update"      # le theme installe sur la Recalbox est plus ancien que la derniere version publiee : a mettre a jour d'abord sur la Recalbox
 NO_LOGOS = "no_logos"        # aucun logo de systeme exploitable dans ce theme
+OTHER_RB = "other_rb"        # present sur le DMD ; installe sur une AUTRE Recalbox du DMD que celle(s) selectionnee(s)
 DMD_ONLY = "dmd_only"        # present sur le DMD mais plus installe sur AUCUNE Recalbox : a garder ou a supprimer pour faire de la place
 NO_TARGET = "no_target"      # ni carte SD du DMD ni Raspberry Pi cible : l'etat sur le DMD est INCONNU (rien a convertir « pour rien »)
 ERROR = "error"
@@ -107,6 +108,8 @@ def user_state(m, target_ok=True):
         return ERROR
     if (m or {}).get("dmd_only"):
         return DMD_ONLY
+    if (m or {}).get("other_rb"):
+        return OTHER_RB
     if st == "SANS LOGOS":
         return NO_LOGOS
     if is_rb_outdated(m):
@@ -123,7 +126,7 @@ def user_state(m, target_ok=True):
 def plan_for(m, default_theme_row=False, target_ok=True):
     """Ce que l'on fera pour mettre ce theme sur le DMD : PLAN_DEFAULT (theme par defaut du paquet), PLAN_DOWNLOAD (paquet equivalent), PLAN_CONVERT (conversion locale)
     ou PLAN_NONE (rien d'exploitable, ou pas de cible). `default_theme_row` : la ligne est le theme par defaut."""
-    if user_state(m, target_ok) in (NO_LOGOS, ERROR, NO_TARGET, DMD_ONLY):
+    if user_state(m, target_ok) in (NO_LOGOS, ERROR, NO_TARGET, DMD_ONLY, OTHER_RB):
         return PLAN_NONE
     if default_theme_row:
         return PLAN_DEFAULT

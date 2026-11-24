@@ -104,6 +104,7 @@ tw.rows = {
     "c-theme": row("MAJ", "à mettre à jour sur la Recalbox (gestionnaire de thèmes) : v1.5 -> v1.6", ver="1.5"),
     "d-theme": dict(row("A JOUR", "converti", ver="3.1"), sd=True, size_mb=3.9),
     "f-orphelin": dict(row("A JOUR", "", rb=False), dmd_only=True, sd=True, size_mb=12.3),
+    "g-ailleurs": dict(row("A JOUR", "", rb=False), other_rb="192.168.0.35", sd=True, size_mb=4.0),
     "e-theme": row("SANS LOGOS", "aucun logo de systeme detecte"),
 }
 tw._fill_rows()
@@ -115,6 +116,14 @@ check(vals["c-theme"][1] == "À mettre à jour sur la Recalbox" and "v1.5 → v1
 check(vals["d-theme"][1] == "Sur le DMD et la Recalbox" and vals["d-theme"][2] == "v3.1 · 3.9 Mo", "d-theme : Sur le DMD et la Recalbox, version et taille : %s" % (vals["d-theme"],))
 check(vals["f-orphelin"][1] == "Sur le DMD seulement" and "12.3 Mo" in vals["f-orphelin"][2] and "libérer" in vals["f-orphelin"][2], "f-orphelin : Sur le DMD seulement, taille et mention de suppression : %s" % (vals["f-orphelin"],))
 check("dmdonly" in tw.tree.item("f-orphelin", "tags"), "f-orphelin : couleur distincte")
+check(vals["g-ailleurs"][1] == "Sur le DMD · autre Recalbox" and "192.168.0.35" in vals["g-ailleurs"][2] and "non sélectionnée" in vals["g-ailleurs"][2], "g-ailleurs : present sur une AUTRE Recalbox du DMD, jamais « sans Recalbox » : %s" % (vals["g-ailleurs"],))
+check("otherrb" in tw.tree.item("g-ailleurs", "tags"), "g-ailleurs : couleur distincte")
+tw._rb_unreachable = ["192.168.0.49"]
+tw._fill_rows()
+v2 = tw.tree.item("f-orphelin", "values")
+check("injoignable" in v2[2], "Recalbox du DMD injoignable : le theme « seulement DMD » porte l'avertissement : %s" % (v2[2][-70:],))
+tw._rb_unreachable = []
+tw._fill_rows()
 check(vals["e-theme"][1] == "Pas de logos", "e-theme : Pas de logos")
 check(tw.btn_update.cget("text").endswith("(1)"), "bouton « Mettre à jour » compte 1 : %s" % tw.btn_update.cget("text"))
 check(not tw.target_banner.winfo_manager() and str(tw.btn_update.cget("state")) == "normal", "cible presente : pas de bandeau, boutons actifs")
@@ -187,8 +196,21 @@ tw._post("rb", ";".join(BOTH))
 spin(15, 0.02)
 check(tw.rb_host_var.get() == "192.168.0.35 + 192.168.0.49", "liste affiche les deux Recalbox : %s" % tw.rb_host_var.get())
 P.set("recalbox_ip", "192.168.0.35")
-check(tw._rb_default_roots("192.168.0.9") == [r"\\192.168.0.9\share\themes"], "une seule Recalbox renseignee : la detectee est utilisee")
+check(tw._rb_default_roots("192.168.0.9") == [r"\\192.168.0.35\share\themes"], "une seule Recalbox renseignee : c'est elle qui est utilisee")
 P.set("recalbox_ip", "")
+check(tw._rb_default_roots("192.168.0.9") == [r"\\192.168.0.9\share\themes"], "aucune Recalbox renseignee : la detectee est utilisee")
+tw.pi = {"ip": "1.2.3.4", "rb_ips": ["192.168.0.49", "192.168.0.35"]}                # le Pi CIBLE annonce ses deux Recalbox
+check(tw._rb_dmd_hosts() == ["192.168.0.49", "192.168.0.35"] and tw._rb_default_roots("RECALBOX") == BOTH[::-1], "Pi cible : ses deux Recalbox sont traitees ensemble (la detectee est ignoree)")
+check(tw._rb_hosts()[0] == "192.168.0.49 + 192.168.0.35", "liste : premiere entree = les deux Recalbox du Pi : %s" % tw._rb_hosts()[:2])
+calls.clear()
+tw.rb_host_var.set("192.168.0.49 + 192.168.0.35")
+tw._on_rb_chosen()
+check(tw._rb_manual is False and len(calls) == 1, "choisir « toutes les Recalbox du DMD » = mode automatique")
+tw.rb_host_var.set("192.168.0.49")
+tw._on_rb_chosen()
+check(tw._rb_manual is True, "choisir une seule Recalbox = choix manuel (l'automatisme ne l'ecrase plus)")
+tw.pi = None
+tw._rb_manual = False
 
 # --- actualisation automatique : changement de cible, reouverture de l'onglet, page choisie
 calls.clear()
