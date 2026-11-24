@@ -1949,7 +1949,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_follow_title": "Thèmes Recalbox",
         "mode1_theme_follow_msg": "Le DMD peut afficher les logos système du thème que vous utilisez dans Recalbox (à la place des logos par défaut).\n\nActiver le suivi des thèmes Recalbox ?\n\n• Oui : vous choisirez ensuite les thèmes à installer sur la carte SD (seuls ceux-là seront copiés depuis le dépôt GitHub).\n• Non : aucun thème n'est installé et l'option est désactivée dans le DMD (modifiable plus tard dans la page web du DMD).",
         "mode1_theme_pick_title": "Thèmes à installer",
-        "mode1_theme_pick_intro_rb": "Thèmes installés sur votre Recalbox ({n}) : ceux qui existent dans le dépôt et ne sont pas déjà à jour sur la carte SD sont cochés. Seuls les thèmes cochés seront copiés sur la carte SD.",
+        "mode1_theme_pick_intro_rb": "Thèmes installés sur votre Recalbox ({n}). Sont-ils ceux que vous voulez sur le DMD ? Sinon, installez ou mettez à jour vos thèmes avec le gestionnaire de thèmes de la Recalbox, puis cliquez sur Actualiser. Sont cochés : le thème actif et ceux qui ne sont pas déjà à jour sur la carte SD. Seuls les thèmes cochés seront copiés.",
         "mode1_theme_pick_intro_repo": "Recalbox non joignable, ou aucun thème détecté. Voici les thèmes disponibles dans le dépôt : cochez ceux que vous voulez installer sur la carte SD.",
         "mode1_theme_pick_missing": "Installés sur votre Recalbox mais absents du dépôt (à convertir ensuite avec le Mode 12 « Gestion des thèmes Recalbox », onglet Avancé) :\n{names}",
         "mode1_theme_pick_on_rb": "installé sur la Recalbox",
@@ -1963,6 +1963,10 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_none": "Tout décocher",
         "mode1_theme_pick_ok": "Installer la sélection",
         "mode1_theme_pick_cancel": "Aucun thème",
+        "mode1_theme_pick_convert": "conversion sur votre PC (≈ 30 s)",
+        "mode1_theme_pick_rb_old": "à mettre à jour sur la Recalbox (gestionnaire de thèmes) : v{inst} → v{lat}",
+        "mode1_theme_pick_refresh": "Actualiser",
+        "mode1_theme_pick_missing_nosmb": "Installés sur votre Recalbox mais absents du dépôt, et son partage réseau n'est pas accessible : conversion impossible ici ({names})",
         "mode1_theme_repo_unreachable": "Le dépôt GitHub des logos de thèmes est injoignable : aucun thème ne sera installé pour l'instant.\n\nVous pourrez le faire plus tard avec le Mode 12 « Gestion des thèmes Recalbox » (onglet Avancé).",
         "mode1_rb_unreachable_title": "Recalbox injoignable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
@@ -2665,7 +2669,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_follow_title": "Recalbox themes",
         "mode1_theme_follow_msg": "The DMD can show the system logos of the theme you use in Recalbox (instead of the default logos).\n\nEnable Recalbox theme following?\n\n• Yes: you will then choose the themes to install on the SD card (only those will be copied from the GitHub repository).\n• No: no theme is installed and the option is turned off in the DMD (can be changed later in the DMD web page).",
         "mode1_theme_pick_title": "Themes to install",
-        "mode1_theme_pick_intro_rb": "Themes installed on your Recalbox ({n}): those that exist in the repository and are not already up to date on the SD card are ticked. Only ticked themes will be copied to the SD card.",
+        "mode1_theme_pick_intro_rb": "Themes installed on your Recalbox ({n}). Are they the ones you want on the DMD? If not, install or update your themes with the Recalbox theme manager, then click Refresh. Ticked: the active theme and those not already up to date on the SD card. Only ticked themes will be copied.",
         "mode1_theme_pick_intro_repo": "Recalbox unreachable, or no theme detected. Here are the themes available in the repository: tick the ones you want on the SD card.",
         "mode1_theme_pick_missing": "Installed on your Recalbox but missing from the repository (convert them afterwards with Mode 12 \u201cRecalbox themes management\u201d, Advanced tab):\n{names}",
         "mode1_theme_pick_on_rb": "installed on the Recalbox",
@@ -2679,6 +2683,10 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_none": "Untick all",
         "mode1_theme_pick_ok": "Install selection",
         "mode1_theme_pick_cancel": "No theme",
+        "mode1_theme_pick_convert": "converted on your PC (≈ 30 s)",
+        "mode1_theme_pick_rb_old": "update on the Recalbox (theme manager): v{inst} → v{lat}",
+        "mode1_theme_pick_refresh": "Refresh",
+        "mode1_theme_pick_missing_nosmb": "Installed on your Recalbox but missing from the repository, and its network share is not reachable: cannot be converted here ({names})",
         "mode1_theme_repo_unreachable": "The GitHub theme-logo repository is unreachable: no theme will be installed for now.\n\nYou can do it later with Mode 12 \u201cRecalbox themes management\u201d (Advanced tab).",
         "mode1_rb_unreachable_title": "Recalbox unreachable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
@@ -3377,7 +3385,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_follow_title": "Temas de Recalbox",
         "mode1_theme_follow_msg": "El DMD puede mostrar los logos de sistema del tema que usa en Recalbox (en lugar de los logos por defecto).\n\n¿Activar el seguimiento de los temas de Recalbox?\n\n• Sí: luego elegirá los temas que instalar en la tarjeta SD (solo se copiarán esos desde el repositorio de GitHub).\n• No: no se instala ningún tema y la opción queda desactivada en el DMD (se puede cambiar después en la página web del DMD).",
         "mode1_theme_pick_title": "Temas que instalar",
-        "mode1_theme_pick_intro_rb": "Temas instalados en su Recalbox ({n}): los que existen en el repositorio y no están ya actualizados en la tarjeta SD están marcados. Solo se copiarán a la tarjeta SD los temas marcados.",
+        "mode1_theme_pick_intro_rb": "Temas instalados en su Recalbox ({n}). ¿Son los que quiere en el DMD? Si no, instale o actualice sus temas con el gestor de temas de la Recalbox y pulse Actualizar. Marcados: el tema activo y los que no están ya actualizados en la tarjeta SD. Solo se copiarán los temas marcados.",
         "mode1_theme_pick_intro_repo": "Recalbox inaccesible, o ningún tema detectado. Estos son los temas disponibles en el repositorio: marque los que quiera en la tarjeta SD.",
         "mode1_theme_pick_missing": "Instalados en su Recalbox pero ausentes del repositorio (conviértalos después con el Modo 12 \u00abGestión de temas Recalbox\u00bb, pestaña Avanzado):\n{names}",
         "mode1_theme_pick_on_rb": "instalado en la Recalbox",
@@ -3391,6 +3399,10 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_none": "Desmarcar todo",
         "mode1_theme_pick_ok": "Instalar la selección",
         "mode1_theme_pick_cancel": "Ningún tema",
+        "mode1_theme_pick_convert": "convertido en su PC (≈ 30 s)",
+        "mode1_theme_pick_rb_old": "actualizar en la Recalbox (gestor de temas): v{inst} → v{lat}",
+        "mode1_theme_pick_refresh": "Actualizar",
+        "mode1_theme_pick_missing_nosmb": "Instalados en su Recalbox pero ausentes del repositorio, y su recurso de red no es accesible: no se pueden convertir aquí ({names})",
         "mode1_theme_repo_unreachable": "El repositorio de GitHub con los logos de temas es inaccesible: por ahora no se instalará ningún tema.\n\nPodrá hacerlo más tarde con el Modo 12 \u00abGestión de temas Recalbox\u00bb (pestaña Avanzado).",
         "mode1_rb_unreachable_title": "Recalbox inalcanzable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
@@ -11803,7 +11815,7 @@ class RetroBoxLEDGui:
         self.root.wait_window(dlg)
         return result["value"]
 
-    def _pick_themes_dialog(self, intro: str, items: list, preselected: set, extra: str = "") -> Optional[list]:
+    def _pick_themes_dialog(self, intro: str, items: list, preselected: set, extra: str = "", refresh: bool = False) -> Optional[list]:
         """Popup themee avec une case a cocher par theme (defilante). items = [(nom, libelle)] ; preselected = noms coches au depart.
         Retourne la liste des noms coches, [] si « Aucun theme », None si la fenetre est fermee."""
         ui = self._get_ui_t()
@@ -11845,6 +11857,9 @@ class RetroBoxLEDGui:
                   bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=3).pack(side="left", padx=(0, 6))
         tk.Button(tools_row, text=ui["mode1_theme_pick_none"], command=lambda: [v.set(False) for v in vars_.values()],
                   bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=3).pack(side="left")
+        if refresh:       # relit la Recalbox (themes installes / mis a jour avec son gestionnaire de themes) sans quitter le Mode 1
+            tk.Button(tools_row, text=ui["mode1_theme_pick_refresh"], command=lambda: (result.update(value="__refresh__"), dlg.destroy()),
+                      bg=bg_normal, fg=fg, bd=1, relief="solid", padx=8, pady=3).pack(side="right")
 
         def _ok():
             result["value"] = [n for n, v in vars_.items() if v.get()]
@@ -11963,6 +11978,26 @@ class RetroBoxLEDGui:
         return None
 
     def _choose_repo_themes(self, trace: list, target: Optional[str] = None, ignore_sd: bool = False) -> Optional[list]:
+        """Choix des themes (Mode 1 et Mode 13) ; relit la Recalbox tant que l'utilisateur clique sur « Actualiser »."""
+        while True:
+            res = self._choose_repo_themes_once(trace, target, ignore_sd)
+            if res != "__refresh__":
+                return res
+            trace.append("Actualiser : relecture des themes de la Recalbox")
+
+    def _rb_outdated_map(self, target, names):
+        """{theme: (version installee, derniere version publiee)} des themes de la Recalbox plus anciens que la derniere version publiee (hub public ; themes PATRON demandes A la
+        Recalbox en SSH avec sa propre cle : le toolkit ne manipule jamais la cle). LECTURE SEULE."""
+        import theme_logos as _tl
+        rb = rf"\\{target}\share\themes"
+        latest = dict(_tl.hub_latest_versions(lambda *a: None))
+        try:
+            latest.update(self.tkmod.rb_patron_latest_versions(target, rb, log=lambda *a: None))
+        except Exception:
+            pass
+        return _tl.rb_outdated(rb, names, latest)
+
+    def _choose_repo_themes_once(self, trace: list, target: Optional[str] = None, ignore_sd: bool = False) -> Optional[list]:
         """Choix des themes a telecharger depuis le depot GitHub (Mode 1 apres « suivi des themes », et Mode 13).
         Liste des themes de la Recalbox confirmee (SMB puis SSH) rapprochee du depot ET etat de chaque theme sur la carte SD du DMD
         (deja a jour = non coche, pas de telechargement ni d'ecriture inutiles) ; cases a cocher (themes de la Recalbox presents dans le
@@ -11990,11 +12025,26 @@ class RetroBoxLEDGui:
                 trace.append(f"themes installes sur la Recalbox {target} (via {method}, {len(rb_names)}) : " + ", ".join(rb_names))
                 trace.append("  -> presents dans le depot : " + (", ".join(found) or "(aucun)"))
                 if missing:
-                    trace.append("  -> absents du depot (a convertir avec le Mode 12 « Gestion des themes Recalbox », onglet Avance) : " + ", ".join(missing))
+                    trace.append("  -> absents du depot (conversion locale proposee si le partage reseau de la Recalbox est accessible) : " + ", ".join(missing))
             else:
                 trace.append(f"themes de la Recalbox {target} : liste impossible ou aucun theme detecte -> repli sur la liste du depot")
         else:
             trace.append("Recalbox non confirmee -> repli sur la liste du depot")
+        # themes INSTALLES sur la Recalbox mais absents du depot (perso, patron...) : proposes en CONVERSION LOCALE depuis la copie de la Recalbox (partage reseau seulement)
+        _skipped = set((manifest.get("skipped") or {}).keys())        # themes sans logo de systeme exploitable (liste du paquet : ex. haigenco) : rien a convertir
+        rb_only = [n for n in missing if method == "smb" and self.tkmod._package_theme_name(n) not in _skipped] if target else []
+        if target and missing and len(rb_only) != len(missing) and method == "smb":
+            trace.append("  -> sans logo exploitable (ignores) : " + ", ".join(n for n in missing if n not in rb_only))
+        self._rb_convert_names, self._rb_convert_host = set(rb_only), target
+        outdated = {}
+        if target and rb_names and method == "smb":
+            try:
+                outdated = self._busy_call(("Vérification des versions des thèmes…", "Checking the theme versions…", "Comprobando las versiones de los temas…"),
+                                           self._rb_outdated_map, target, rb_names) or {}
+            except Exception:
+                outdated = {}
+            if outdated:
+                trace.append("themes de la Recalbox plus anciens que la derniere version publiee : " + ", ".join(f"{n} v{a} -> v{b}" for n, (a, b) in sorted(outdated.items())))
         # --- carte SD du DMD : themes deja presents et a jour (revision du paquet + langue) -> pas de telechargement ni d'ecriture
         sd_root, sd_state = None, {}
         try:
@@ -12040,6 +12090,8 @@ class RetroBoxLEDGui:
                 label += f"   — {ui['mode1_theme_pick_default_updated'] if p['name'] == self.tkmod.DEFAULT_THEME else ui['mode1_theme_pick_sd_old']}"
             elif sd_state.get(p["name"]) == "LOCAL":
                 label += f"   — {ui['mode1_theme_pick_sd_local']}"
+            if p["name"] in outdated:
+                label += "   — " + ui["mode1_theme_pick_rb_old"].format(inst=outdated[p["name"]][0], lat=outdated[p["name"]][1])
             if p["name"] == self.tkmod.LOGOS_REELS_THEME:      # v139 : paquet « Logos reels » (pas un theme Recalbox) : explique son role
                 label += "   — " + {"fr": "vrais logos des consoles (option « Logos réels » du DMD)", "es": "logos reales de las consolas (opción « Logos reales » del DMD)"}.get(_lg, "real console logos (DMD « Real console logos » option)")
             items.append((p["name"], label))
@@ -12061,12 +12113,30 @@ class RetroBoxLEDGui:
             if _on_sd:
                 label += f"   — {ui['mode1_theme_pick_sd_ok']}"
             items.append((n, label))
+        pre_rb = set()
+        if rb_only:
+            import theme_logos as _tl
+            _rbp = rf"\\{target}\share\themes"
+            for n in rb_only:
+                label = f"{n}   — {ui['mode1_theme_pick_on_rb']}   — {ui['mode1_theme_pick_convert']}"
+                if n in outdated:
+                    label += "   — " + ui["mode1_theme_pick_rb_old"].format(inst=outdated[n][0], lat=outdated[n][1])
+                _prev = _tl._read_source_json(os.path.join(sd_root, "systems", "_defaults", "_themes"), n) if sd_root else None
+                _done = bool(_prev and _prev.get("source") == "rb" and _prev.get("pipeline", 0) >= _tl.PIPELINE_VERSION
+                             and _tl.same_version(_prev.get("hub_version"), _tl.theme_xml_version(os.path.join(_rbp, n))))
+                if _done:
+                    label += f"   — {ui['mode1_theme_pick_sd_ok']}"
+                elif n == active_theme:
+                    label += f"   — {ui['mode1_theme_pick_active']}"
+                    pre_rb.add(n)
+                items.append((n, label))
         if rb_names:
             intro = ui["mode1_theme_pick_intro_rb"].format(n=len(rb_names))
-            extra = ui["mode1_theme_pick_missing"].format(names=", ".join(missing)) if missing else ""
+            _nocv = [n for n in missing if n not in rb_only]
+            extra = ui["mode1_theme_pick_missing_nosmb"].format(names=", ".join(_nocv)) if _nocv else ""
             # v107 : un theme deja converti sur la SD par le Mode 12 (etat LOCAL, copie issue de la Recalbox = reference) n'est PAS pre-coche :
             # le retelecharger depuis GitHub remplacerait la copie de la Recalbox par celle du paquet (constate au test du 06/10 : tout etait coche)
-            pre = {n for n in on_rb if sd_state.get(n) not in ("A JOUR", "LOCAL")} | sys_pre
+            pre = {n for n in on_rb if sd_state.get(n) not in ("A JOUR", "LOCAL")} | sys_pre | pre_rb
         else:
             intro = ui["mode1_theme_pick_intro_repo"]
             extra = ""
@@ -12078,7 +12148,10 @@ class RetroBoxLEDGui:
         if sd_root and any(s == "A JOUR" for s in sd_state.values()):
             note = ui["mode1_theme_pick_sd_note"].format(drive=sd_root.rstrip(chr(92)))
             extra = (extra + "\n\n" + note) if extra else note
-        picked = list(self._pick_themes_dialog(intro, items, pre, extra) or [])
+        _r = self._pick_themes_dialog(intro, items, pre, extra, refresh=bool(target))
+        if _r == "__refresh__":
+            return "__refresh__"
+        picked = list(_r or [])
         forced = [n for n in picked if sd_state.get(n) == "A JOUR"]
         trace.append("themes choisis par l'utilisateur (copies depuis le depot) : " + (", ".join(picked) or "aucun")
                      + (f" -- dont deja a jour sur la SD, retelecharges a la demande : {', '.join(forced)}" if forced else ""))
@@ -13661,16 +13734,23 @@ class RetroBoxLEDGui:
         _follow = bool(getattr(self, "_mode1_theme_follow", True))
         _sel = getattr(self, "_mode1_theme_selection", None)
         if _follow and _sel != [] and not toolkit.PAUSE.should_stop():
+            _rbc = getattr(self, "_rb_convert_names", None) or set()        # themes de la Recalbox hors depot : conversion locale (ci-dessous)
+            _pkg_sel = _sel if _sel is None else [n for n in _sel if n not in _rbc]
             try:
-                toolkit.download_theme_logos(
-                    sd_dir,
-                    progress_cb=self._progress_cb,
-                    listen_keyboard=False,
-                    lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
-                    themes=_sel,
-                )
+                if _pkg_sel != []:              # themes=[] telechargerait TOUT le paquet
+                    toolkit.download_theme_logos(
+                        sd_dir,
+                        progress_cb=self._progress_cb,
+                        listen_keyboard=False,
+                        lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
+                        themes=_pkg_sel,
+                    )
             except Exception as e:
                 print(f"[GUI] Logos de theme : {type(e).__name__}: {e}")
+            try:   # themes installes sur la Recalbox mais absents du depot (perso, patron...) : conversion locale depuis la copie de la Recalbox
+                toolkit.convert_rb_themes(sd_dir, [n for n in (_sel or []) if n in _rbc], getattr(self, "_rb_convert_host", None))
+            except Exception as e:
+                print(f"[GUI] Themes de la Recalbox : {type(e).__name__}: {e}")
             try:   # v101 -- themes systeme coches (recalbox-next) : telechargement GitLab + conversion locale
                 toolkit.convert_system_themes(sd_dir, [n for n in (_sel or []) if n in toolkit.system_theme_names()])
             except Exception as e:
@@ -13906,13 +13986,20 @@ class RetroBoxLEDGui:
         if not sel:
             print("[GUI] Mode 13 : aucun theme selectionne.")
             return
-        toolkit.download_theme_logos(
-            sd_dir,
-            progress_cb=self._progress_cb,
-            listen_keyboard=False,
-            lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
-            themes=sel,
-        )
+        _rbc = getattr(self, "_rb_convert_names", None) or set()        # themes de la Recalbox hors depot : conversion locale
+        _pkg_sel = [n for n in sel if n not in _rbc]
+        if _pkg_sel:                    # themes=[] telechargerait TOUT le paquet
+            toolkit.download_theme_logos(
+                sd_dir,
+                progress_cb=self._progress_cb,
+                listen_keyboard=False,
+                lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
+                themes=_pkg_sel,
+            )
+        try:   # themes installes sur la Recalbox mais absents du depot (perso, patron...)
+            toolkit.convert_rb_themes(sd_dir, [n for n in sel if n in _rbc], getattr(self, "_rb_convert_host", None))
+        except Exception as e:
+            print(f"[GUI] Themes de la Recalbox : {type(e).__name__}: {e}")
         try:   # v101 -- themes systeme coches (recalbox-next)
             toolkit.convert_system_themes(sd_dir, [n for n in sel if n in toolkit.system_theme_names()])
         except Exception as e:

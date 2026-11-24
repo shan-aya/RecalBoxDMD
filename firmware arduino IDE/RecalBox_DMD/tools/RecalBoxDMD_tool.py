@@ -7193,6 +7193,39 @@ def convert_system_themes(sd_dir: Path, names: list, log=print) -> int:
     return done
 
 
+def convert_rb_themes(sd_dir: Path, names: list, rb_host: str, log=print) -> int:
+    r"""Mode 1 / Mode 13 : themes INSTALLES sur la Recalbox mais absents du paquet GitHub (perso, patron...) : conversion LOCALE depuis la copie de la Recalbox (partage reseau
+    \\<hote>\share\themes), dans <sd_dir>/systems/_defaults/_themes/<theme>/ (copie vers la SD / envoi au Pi ensuite, comme les autres themes). Un theme deja converti a la meme
+    version (meme pipeline) est ignore. Best-effort : une erreur est journalisee, jamais levee. Retourne le nombre de themes convertis."""
+    import theme_logos as tl
+    if not names or not rb_host:
+        return 0
+    rb_themes = rf"\\{rb_host}\share\themes"
+    root = Path(sd_dir) / "systems" / "_defaults"
+    known = tl.known_systems_from_dir(str(root))
+    prefer = tl.prefer_keys(tl.read_rb_language(rb_themes), tl.read_rb_region(rb_themes))
+    done = 0
+    for n in names:
+        src_dir = os.path.join(rb_themes, n)
+        if not os.path.isfile(os.path.join(src_dir, "theme.xml")):
+            log(f"[THEMES] {n} : introuvable sur la Recalbox (partage reseau), ignore")
+            continue
+        out = root / "_themes" / tl.theme_dir_name(n)
+        ver = tl.theme_xml_version(src_dir)
+        prev = tl._read_source_json(str(root / "_themes"), n)
+        if (prev and prev.get("source") == "rb" and prev.get("pipeline", 0) >= tl.PIPELINE_VERSION and ver
+                and tl.same_version(prev.get("hub_version"), ver) and (out / "_index.bin").exists()):
+            log(f"[THEMES] {n} : deja converti a la version {ver}")
+            continue
+        try:
+            log(f"[THEMES] {n} : conversion locale depuis la copie de la Recalbox (v{ver or '?'})")
+            tl.convert_theme(tl.DirSource(src_dir), str(out), known, log=log, hub_info={"hub_version": ver}, source_label="rb", prefer=prefer)
+            done += 1
+        except Exception as e:
+            log(f"[THEMES] {n} : ECHEC ({type(e).__name__}: {e})")
+    return done
+
+
 def match_recalbox_themes_to_package(rb_names: list, package_names: list) -> tuple:
     """Rapproche les themes de la Recalbox de ceux du depot (nom assaini, insensible a la casse).
     Retourne (themes_du_depot_installes_sur_la_Recalbox, themes_de_la_Recalbox_absents_du_depot)."""

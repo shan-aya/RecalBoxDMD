@@ -1891,6 +1891,26 @@ def theme_xml_version(theme_dir):
         return None
 
 
+def hub_latest_versions(log=print):
+    """{dossier: derniere version publiee} des themes du hub PUBLIC (list.json + descriptor.json ; themes patron et themes systeme exclus). {} si le hub est injoignable.
+    Sert a signaler un theme installe sur la Recalbox plus ancien que la derniere version publiee (voir rb_outdated)."""
+    try:
+        lst = _hub_json("list.json", log)
+    except Exception:
+        return {}
+    folders = [t.get("folder", "") for t in lst.get("themes", []) if t.get("active", True) and t.get("folder")]
+
+    def _one(f):
+        try:
+            return f, _hub_json(f"{f}/descriptor.json", lambda *a: None).get("version")
+        except Exception:
+            return f, None
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        return {f: v for f, v in ex.map(_one, folders) if v is not None}
+
+
 def rb_installed_from(rb_themes, name):
     """URL de telechargement (.installedFrom, ecrite par le gestionnaire de themes de la Recalbox) du theme installe ; None pour une copie manuelle."""
     try:
