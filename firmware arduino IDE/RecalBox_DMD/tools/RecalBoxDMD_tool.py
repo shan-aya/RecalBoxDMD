@@ -4587,6 +4587,55 @@ def _download_defaults_lang_overlay(
 GITHUB_THEMES_RAW_BASE = GITHUB_RAW_BASE + "/_themes"
 _THEME_LANG_FOLDERS = ("fr", "es")
 
+# PAQUET DE THEMES PAR PROFIL RECALBOX (decision utilisateur 2026-11-24, DEV_RULES.md : « les donnees suivent la cible »). `_themes` = paquet du profil rb10 (Recalbox 10.x) ;
+# `_themes_rb11` = SURCHARGE du profil rb11 (Recalbox >= 11, patron / alpha / 11.0 stable : memes logos) : seuls les themes qui different y figurent (recalbox-next reconstruit depuis
+# la Recalbox 11) ; les autres themes restent ceux de `_themes`. Les deux dossiers sont sur `main` : aucun changement de branche ni de workflow.
+GITHUB_THEMES_RB11_RAW_BASE = GITHUB_RAW_BASE + "/_themes_rb11"
+_THEME_PROFILE = [None]
+
+
+def set_theme_profile(profile=None) -> None:
+    """Profil de la Recalbox VISEE (« rb10 » / « rb11 », voir recalbox_profile_of) pour choisir le paquet de logos de themes ; None = pas d'avis (voir theme_profile())."""
+    _THEME_PROFILE[0] = profile if profile in ("rb10", "rb11") else None
+
+
+def theme_profile() -> str:
+    """Profil effectif du paquet de themes : celui de la cible si connu, sinon repli sur le canal du build (build alpha -> rb11, build stable -> rb10)."""
+    return _THEME_PROFILE[0] or ("rb11" if ACTIVE_CHANNEL == "alpha" else "rb10")
+
+
+def merge_theme_manifests(base: dict, overlay) -> dict:
+    """Manifeste du paquet de themes pour le profil rb11 : les themes de `overlay` (`_themes_rb11`) remplacent ceux de `base` (`_themes`) ; chaque theme porte `_base` = adresse de son
+    dossier. Fonction pure (testable sans reseau). Surcharge absente / illisible : `base` seul."""
+    out = dict(base or {})
+    themes = {}
+    for name, entry in (out.get("themes") or {}).items():
+        e = dict(entry)
+        e["_base"] = GITHUB_THEMES_RAW_BASE
+        themes[name] = e
+    for name, entry in ((overlay or {}).get("themes") or {}).items():
+        e = dict(entry)
+        e["_base"] = GITHUB_THEMES_RB11_RAW_BASE
+        themes[name] = e
+    out["themes"] = themes
+    return out
+
+
+def theme_entry_base(entry) -> str:
+    """Adresse du dossier d'un theme du manifeste (surcharge rb11 ou paquet rb10)."""
+    return (entry or {}).get("_base") or GITHUB_THEMES_RAW_BASE
+
+
+def theme_profile_for(rb_versions, active_ip="") -> str:
+    """Profil (« rb10 » / « rb11 ») de la Recalbox ACTIVE (pref recalbox_ip, une ou plusieurs adresses separees par des virgules : la 1re dont la version est lue) d'apres
+    `rb_versions` = {adresse: version} (read_recalbox_versions) ; "" si inconnu (le repli est alors le canal du build, voir theme_profile())."""
+    vs = rb_versions or {}
+    for ip in (split_recalbox_ips(active_ip) if active_ip else []):
+        p = recalbox_profile_of(vs.get(ip))
+        if p:
+            return p
+    return ""
+
 
 def download_theme_logos(
     sd_dir: Path,
@@ -4617,13 +4666,9 @@ def download_theme_logos(
     sep("─")
     print(f"\n{tr('theme_pkg_title')(lang.upper())}")
     sep("─")
-    try:
-        req = urllib.request.Request(f"{GITHUB_THEMES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            manifest = json.loads(resp.read().decode("utf-8"))
-    except Exception as e:
+    manifest = fetch_theme_package_manifest(timeout=20)      # profil de la cible : paquet rb10 + surcharge rb11 (voir set_theme_profile)
+    if manifest is None:
         print(tr("theme_pkg_fail"))
-        print(f"   {e}")
         return 0
 
     gen = manifest.get("generated")
@@ -4645,13 +4690,14 @@ def download_theme_logos(
                     continue            # deja a jour, meme langue (v97 : et fichiers vraiment ceux du paquet, pas une reconversion depuis le hub)
             except Exception:
                 pass
-        plan = {f: f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{q(f)}" for f in entry.get("files", []) + ["_index.bin"]}
+        _tbase = theme_entry_base(entry)
+        plan = {f: f"{_tbase}/{q(name)}/{q(f)}" for f in entry.get("files", []) + ["_index.bin"]}
         # v64 : toutes les variantes (l_<langue>/ et r_<region>/), chacune avec son index -- le DMD choisit selon la Recalbox
         for code, files in (entry.get("overlays") or {}).items():
             if not re.fullmatch(r"[lr]_[a-z]{2}", code):
                 continue            # ancien format (fr / es a plat) : ignore, la base US suffit
             for f in list(files) + ["_index.bin"]:
-                plan[f"{code}/{f}"] = f"{GITHUB_THEMES_RAW_BASE}/{q(name)}/{code}/{q(f)}"
+                plan[f"{code}/{f}"] = f"{_tbase}/{q(name)}/{code}/{q(f)}"
         tdir.mkdir(parents=True, exist_ok=True)
         for fname, url in plan.items():
             (tdir / fname).parent.mkdir(parents=True, exist_ok=True)
@@ -4711,15 +4757,25 @@ def download_logos_reels(sd_dir: Path, progress_cb=None, listen_keyboard: bool =
 
 
 def fetch_theme_package_manifest(timeout: int = 20):
-    """Manifeste du paquet de logos de themes publie sur GitHub (dict) ou None si injoignable."""
+    """Manifeste du paquet de logos de themes publie sur GitHub (dict) ou None si injoignable. Profil rb11 : le paquet rb10 (`_themes`) surcharge par `_themes_rb11` (chaque theme porte `_base`)."""
     import json
     import urllib.request
-    try:
-        req = urllib.request.Request(f"{GITHUB_THEMES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
+
+    def _get(base):
+        req = urllib.request.Request(f"{base}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
+    try:
+        base = _get(GITHUB_THEMES_RAW_BASE)
     except Exception:
         return None
+    if theme_profile() != "rb11":
+        return base
+    try:
+        overlay = _get(GITHUB_THEMES_RB11_RAW_BASE)
+    except Exception:
+        overlay = None          # surcharge illisible : paquet rb10 seul (best-effort, jamais d'erreur)
+    return merge_theme_manifests(base, overlay)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -5416,7 +5472,7 @@ def build_download_previews(kind: str) -> list:
             files = set(entry.get("files", []))
             sysn = next((s for s in PREVIEW_THEME_SYSTEMS if s + ".raw565" in files), None)
             if sysn:
-                jobs.append((name, f"{GITHUB_THEMES_RAW_BASE}/{urllib.request.quote(name)}/{sysn}.raw565"))
+                jobs.append((name, f"{theme_entry_base(entry)}/{urllib.request.quote(name)}/{sysn}.raw565"))
         with ThreadPoolExecutor(8) as ex:
             res = list(ex.map(lambda j: _http_get_bytes(j[1]), jobs))
         for (name, _u), data in zip(jobs, res):

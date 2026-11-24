@@ -811,11 +811,10 @@ class ThemeLogosWindow:
         tl = self.tl
         pkg = {}
         try:
-            import json
-            import urllib.request
-            req = urllib.request.Request(f"{self.tkmod.GITHUB_THEMES_RAW_BASE}/manifest.json", headers={"User-Agent": "recalbox-toolkit"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                pkg = json.loads(resp.read().decode("utf-8")).get("themes", {})
+            _man = self.tkmod.fetch_theme_package_manifest(timeout=15)       # profil de la cible : paquet rb10 + surcharge rb11
+            if _man is None:
+                raise OSError("injoignable")
+            pkg = _man.get("themes", {})
         except Exception as e:
             self._log(f"manifeste du paquet de logos indisponible ({type(e).__name__}) : variantes inconnues pour les thèmes non convertis.")
         for folder, m in merged.items():

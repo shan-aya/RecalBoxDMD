@@ -15075,6 +15075,10 @@ class RetroBoxLEDGui:
                 res["rb_versions"] = self.tkmod.read_recalbox_versions(hosts)
             except Exception:
                 res["rb_versions"] = {}
+            try:     # paquet de logos de themes : celui du PROFIL de la Recalbox active (rb10 / rb11) ; inconnu -> repli sur le canal du build (set_theme_profile(None))
+                self.tkmod.set_theme_profile(self.tkmod.theme_profile_for(res["rb_versions"], (prefs.get("recalbox_ip") or "").strip()) or None)
+            except Exception:
+                pass
             if not self._app_closing:
                 try:
                     self.root.after(0, self._on_update_check_result, res)

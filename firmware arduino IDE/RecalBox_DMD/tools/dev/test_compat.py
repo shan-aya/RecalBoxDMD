@@ -334,5 +334,89 @@ class GrisageAlpha(unittest.TestCase):
         self.assertEqual(f._custom_page.get(), "logos")                                  # la page des GIFs n'est PAS ouverte
 
 
+class PaquetThemesParProfil(unittest.TestCase):
+    """Paquet de logos de themes par PROFIL Recalbox (2026-11-24) : `_themes` = rb10, `_themes_rb11` = surcharge rb11 ; reseau simule."""
+    BASE = {"generated": "g", "themes": {"recalbox-next": {"rev": "old", "files": ["a.raw565", "namco23.raw565"]}, "autre": {"rev": "x", "files": ["b.raw565"]}}}
+    OVER = {"generated": "g2", "themes": {"recalbox-next": {"rev": "new", "files": ["a.raw565", "namcos23.raw565"]}}}
+
+    def setUp(self):
+        self._active = T.ACTIVE_CHANNEL
+        T.set_theme_profile(None)
+
+    def tearDown(self):
+        T.ACTIVE_CHANNEL = self._active
+        T.set_theme_profile(None)
+
+    def _fetch(self, profile, overlay_ok=True):
+        import json
+        from unittest import mock
+        asked = []
+
+        class R:
+            def __init__(s, d): s.d = d
+            def __enter__(s): return s
+            def __exit__(s, *a): return False
+            def read(s): return json.dumps(s.d).encode("utf-8")
+
+        def fake(req, timeout=0):
+            asked.append(req.full_url)
+            if "/_themes_rb11/" in req.full_url:
+                if not overlay_ok:
+                    raise OSError("hors ligne")
+                return R(self.OVER)
+            return R(self.BASE)
+        T.set_theme_profile(profile)
+        with mock.patch("urllib.request.urlopen", fake):
+            return T.fetch_theme_package_manifest(), asked
+
+    def test_profil_effectif_et_repli_sur_le_canal_du_build(self):
+        T.ACTIVE_CHANNEL = "stable"
+        self.assertEqual(T.theme_profile(), "rb10")
+        T.ACTIVE_CHANNEL = "alpha"
+        self.assertEqual(T.theme_profile(), "rb11")                     # cible inconnue + build alpha
+        T.set_theme_profile("rb10")
+        self.assertEqual(T.theme_profile(), "rb10")                     # la cible connue l'emporte sur le canal du build
+        T.set_theme_profile("n'importe quoi")
+        self.assertEqual(T.theme_profile(), "rb11")                     # valeur invalide = pas d'avis
+
+    def test_profil_de_la_recalbox_active(self):
+        v = {"192.168.0.35": "11.0-patron-3.3", "192.168.0.40": "10.1.1"}
+        self.assertEqual(T.theme_profile_for(v, "192.168.0.35"), "rb11")
+        self.assertEqual(T.theme_profile_for(v, "192.168.0.40"), "rb10")
+        self.assertEqual(T.theme_profile_for(v, "192.168.0.99,192.168.0.40"), "rb10")   # 1re adresse dont la version est lue
+        self.assertEqual(T.theme_profile_for(v, "192.168.0.99"), "")                      # version non lue : repli canal du build
+        self.assertEqual(T.theme_profile_for({}, "192.168.0.35"), "")
+        self.assertEqual(T.theme_profile_for(v, ""), "")                                  # aucune Recalbox active : on ne devine pas
+
+    def test_rb10_ne_lit_que_le_paquet_rb10(self):
+        man, asked = self._fetch("rb10")
+        self.assertEqual(len(asked), 1)
+        self.assertNotIn("/_themes_rb11/", asked[0])
+        self.assertEqual(man["themes"]["recalbox-next"]["files"], ["a.raw565", "namco23.raw565"])
+        self.assertEqual(T.theme_entry_base(man["themes"]["recalbox-next"]), T.GITHUB_THEMES_RAW_BASE)    # aucun `_base` : adresse du paquet rb10
+
+    def test_rb11_surcharge_seulement_les_themes_listes(self):
+        man, asked = self._fetch("rb11")
+        self.assertEqual(len(asked), 2)
+        rn, autre = man["themes"]["recalbox-next"], man["themes"]["autre"]
+        self.assertEqual(rn["files"], ["a.raw565", "namcos23.raw565"])
+        self.assertEqual(T.theme_entry_base(rn), T.GITHUB_THEMES_RB11_RAW_BASE)
+        self.assertEqual(autre["files"], ["b.raw565"])                                       # theme absent de la surcharge : paquet rb10
+        self.assertEqual(T.theme_entry_base(autre), T.GITHUB_THEMES_RAW_BASE)
+        self.assertEqual(man["generated"], "g")                                              # les cles du manifeste de base sont conservees
+
+    def test_rb11_surcharge_injoignable_retombe_sur_le_paquet_rb10(self):
+        man, _ = self._fetch("rb11", overlay_ok=False)
+        self.assertEqual(man["themes"]["recalbox-next"]["files"], ["a.raw565", "namco23.raw565"])
+        self.assertEqual(T.theme_entry_base(man["themes"]["recalbox-next"]), T.GITHUB_THEMES_RAW_BASE)
+
+    def test_fusion_ne_modifie_pas_ses_entrees(self):
+        import copy
+        b, o = copy.deepcopy(self.BASE), copy.deepcopy(self.OVER)
+        T.merge_theme_manifests(b, o)
+        self.assertEqual((b, o), (self.BASE, self.OVER))
+        self.assertEqual(T.merge_theme_manifests(None, None)["themes"], {})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
