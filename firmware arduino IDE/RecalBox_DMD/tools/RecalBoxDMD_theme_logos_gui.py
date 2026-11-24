@@ -770,11 +770,10 @@ class ThemeLogosWindow:
     def _is_alpha_default(self, folder) -> bool:
         """Theme par defaut (recalbox-next) dont le paquet GitHub est issu d'une Recalbox ALPHA (packaged_from « rb ») : plus recent que l'archive publique figee du hub, donc a TELECHARGER
         (SD / Pi), jamais a reconvertir depuis le hub (ancien design)."""
+        import theme_sync as ts           # logique extraite dans theme_sync (testee hors interface)
         try:
-            if folder != getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next") or not self.on_sd:
-                return False
-            ent = ((getattr(self, "pkg_manifest", None) or {}).get("themes") or {}).get(self.tl.theme_dir_name(folder)) or {}
-            return ent.get("packaged_from") == "rb"
+            return bool(self.on_sd) and ts.is_alpha_default(folder, getattr(self, "pkg_manifest", None), self.tl.theme_dir_name,
+                                                            getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next"))
         except Exception:
             return False
 
@@ -782,28 +781,8 @@ class ThemeLogosWindow:
         """v26 : un theme a (re)installer dont le paquet GitHub est EQUIVALENT (meme version que la copie de la Recalbox, ou du hub / de Recalbox pour les themes sans copie ; rendu du paquet
         >= rendu du toolkit) se met a jour par TELECHARGEMENT (secondes) au lieu d'une conversion (minutes). m["pkg"] = True. Le reste (version differente, logos modifies sur la Recalbox,
         theme absent du paquet) se convertit comme avant."""
-        tl = self.tl
-        man = self.pkg_manifest or {}
-        try:
-            pkg_pipe = int(man.get("pipeline") or 0)
-        except (TypeError, ValueError):
-            pkg_pipe = 0
-        themes = man.get("themes", {})
-        for folder, m in merged.items():
-            m["pkg"] = False
-            entry = themes.get(tl.theme_dir_name(folder))
-            if not entry or pkg_pipe < tl.PIPELINE_VERSION or m["state"] not in ("MAJ", "NOUVEAU"):
-                continue
-            detail = str(m["detail"])
-            if m["state"] == "MAJ" and not (detail.startswith("rendu") or detail.startswith("version inconnue") or detail.startswith("installé depuis le paquet")):
-                continue            # logos modifies / langue-region / version plus recente : conversion depuis la Recalbox
-            ver = m.get("rb_version") if m.get("rb") else m.get("hub_version")
-            if tl.same_version(entry.get("version"), ver):
-                m["pkg"] = True
-                if m["state"] == "MAJ":
-                    m["detail"] = "paquet GitHub : " + detail + " (téléchargement)"
-                else:
-                    m["detail"] = "disponible dans le paquet GitHub (téléchargement rapide)"
+        import theme_sync as ts           # logique extraite dans theme_sync (testee hors interface)
+        ts.mark_package_equivalents(merged, self.pkg_manifest or {}, self.tl)
 
     def _collect_variants(self, merged, rb, rb_ok):
         """Variantes (langues/regions) de chaque theme : conversion locale (_source.json), sinon manifeste du paquet GitHub, sinon calcul sur la copie de la Recalbox."""
