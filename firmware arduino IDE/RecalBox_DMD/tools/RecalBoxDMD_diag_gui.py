@@ -6,6 +6,8 @@
 #   jamais empecher l'ouverture du toolkit. Le serveur du DMD est mono-connexion : UNE seule mesure a la fois ; elle s'arrete en
 #   quittant l'onglet (comme la page web qui s'arrete quand elle est masquee) et a la fermeture du toolkit.
 #
+# v3 - 2026-11-24 - safe-modify - BLOC « DISCORD » (barre du bas) : envoi au serveur Discord d'une DETECTION des versions reelles (tests alpha / stable) ou d'une DEMANDE D'AIDE (rapport + journal serie, IP / MAC / SSID retires), apres un apercu de ce qui part et un clic sur Envoyer. Logique dans RecalBoxDMD_discord.py ; code d'appairage = commande /dmdlink du serveur ; panne du module = bloc absent, onglet intact.
+#
 # v2 - 2026-11-09 - safe-modify - LISIBILITE (profite de l'onglet agrandi, voir _set_wide_layout de la GUI v152) : trois CARTES a fond sombre fixe (signal en dBm, latence moyenne, perte de paquets) en gros caracteres colores selon le seuil ; details GROUPES en deux colonnes (reseau et liaison | sante du DMD) au lieu de 18 petites cellules ; DEUX courbes de la hauteur disponible (signal : zones bon / moyen / faible derriere la courbe, graduations adaptees a la hauteur, points, pastille de la valeur courante, dernier / min / moy / max, echelle du temps ; latence : zones, mesures perdues en rouge) ; historique sur fond sombre, deconnexions en rouge et reconnexions en vert ; adresse + boutons sur une ligne ; panneau Wi-Fi 11/20 et journal 9/20 ; barre du bas (rapport + materiel + aide) prioritaire. Aucune valeur ne depend de la longueur d'un texte : valeurs coupees en pixels (_cell_clip), tailles fixes. set_wide() reserve le coin du logo.
 from __future__ import annotations
 
@@ -18,6 +20,11 @@ from datetime import datetime
 from tkinter import filedialog, messagebox, ttk
 
 import RecalBoxDMD_diag as dg
+
+try:                                   # v3 : un module absent ne doit jamais empecher l'onglet de s'ouvrir (le bloc Discord n'est alors pas construit)
+    import RecalBoxDMD_discord as dcd
+except Exception:   # noqa: BLE001
+    dcd = None
 
 T = {
     "fr": {
@@ -97,6 +104,60 @@ GOOD, WARN, BAD = _PAL_LIGHT
 MAX_WIDGET_LINES = 3000
 CARD_BG, CARD_EDGE, CARD_KEY, CARD_TXT = "#16213E", "#2A3558", "#9CA3AF", "#E5E7EB"      # cartes : fond sombre FIXE (comme les courbes) -> grandes valeurs lisibles sur tous les themes
 CARD_KEYS = ("k_rssi", "k_q", "k_lat", "_lat_sub", "k_loss", "_loss_sub")
+
+
+_DC_T = {
+    "fr": {
+        "dc_title": "Discord", "dc_code": "Code d'appairage :", "dc_kind_test": "Détection (tests)", "dc_kind_support": "Demande d'aide",
+        "dc_send": "Envoyer à Discord…", "dc_hint": "Code : tapez /dmdlink sur le serveur Discord (discord.gg/CYAyGJSvp4). Rien ne part sans votre clic.",
+        "dc_detecting": "Détection en cours…", "dc_sending": "Envoi…", "dc_sent": "Envoyé. Le bot vous répond en message privé sur Discord.",
+        "dc_win_title": "Envoyer à Discord", "dc_win_head": "Voici exactement ce qui sera envoyé (adresses IP, adresses MAC et nom du Wi-Fi retirés) :",
+        "dc_win_support": "Décrivez votre problème (facultatif, 900 caractères) :", "dc_win_att": "Pièce jointe : diagnostic.zip (rapport + journal série), {n} Ko",
+        "dc_win_notes": "Non détecté : {x}", "dc_win_go": "Envoyer", "dc_win_cancel": "Annuler",
+        "dc_n_no_dmd_ip": "adresse du DMD vide", "dc_n_dmd_unreachable": "DMD injoignable", "dc_n_recalbox_unreadable": "version de Recalbox illisible",
+        "dc_n_no_recalbox": "aucune Recalbox liée",
+        "dc_err_code": "Code d'appairage invalide : tapez /dmdlink sur le serveur Discord.", "dc_err_wait": "Patientez encore {s} s avant un nouvel envoi.",
+        "dc_err_intake_unreachable": "Service d'envoi injoignable (pas de réseau ?).", "dc_err_intake_invalid": "Service d'envoi indisponible (fichier invalide).",
+        "dc_err_intake_disabled": "L'envoi est suspendu par le projet pour le moment.", "dc_err_kind_unavailable": "Ce type d'envoi n'est pas disponible.",
+        "dc_err_toolkit_too_old": "Cette version du toolkit est trop ancienne pour l'envoi : mettez-la à jour.",
+        "dc_err_rate_limited": "Discord demande de patienter : réessayez dans une minute.", "dc_err_network": "Échec réseau pendant l'envoi.",
+        "dc_err_other": "Échec de l'envoi ({c}).",
+    },
+    "en": {
+        "dc_title": "Discord", "dc_code": "Pairing code:", "dc_kind_test": "Detection (tests)", "dc_kind_support": "Help request",
+        "dc_send": "Send to Discord…", "dc_hint": "Code: type /dmdlink on the Discord server (discord.gg/CYAyGJSvp4). Nothing is sent without your click.",
+        "dc_detecting": "Detecting…", "dc_sending": "Sending…", "dc_sent": "Sent. The bot replies to you in a Discord direct message.",
+        "dc_win_title": "Send to Discord", "dc_win_head": "This is exactly what will be sent (IP addresses, MAC addresses and Wi-Fi name removed):",
+        "dc_win_support": "Describe your problem (optional, 900 characters):", "dc_win_att": "Attachment: diagnostic.zip (report + serial log), {n} KB",
+        "dc_win_notes": "Not detected: {x}", "dc_win_go": "Send", "dc_win_cancel": "Cancel",
+        "dc_n_no_dmd_ip": "DMD address empty", "dc_n_dmd_unreachable": "DMD unreachable", "dc_n_recalbox_unreadable": "Recalbox version unreadable",
+        "dc_n_no_recalbox": "no linked Recalbox",
+        "dc_err_code": "Invalid pairing code: type /dmdlink on the Discord server.", "dc_err_wait": "Please wait {s} s before sending again.",
+        "dc_err_intake_unreachable": "Sending service unreachable (no network?).", "dc_err_intake_invalid": "Sending service unavailable (invalid file).",
+        "dc_err_intake_disabled": "Sending is suspended by the project for now.", "dc_err_kind_unavailable": "This kind of report is not available.",
+        "dc_err_toolkit_too_old": "This toolkit version is too old for sending: please update it.",
+        "dc_err_rate_limited": "Discord asks you to wait: try again in a minute.", "dc_err_network": "Network failure while sending.",
+        "dc_err_other": "Sending failed ({c}).",
+    },
+    "es": {
+        "dc_title": "Discord", "dc_code": "Código de emparejamiento:", "dc_kind_test": "Detección (pruebas)", "dc_kind_support": "Petición de ayuda",
+        "dc_send": "Enviar a Discord…", "dc_hint": "Código: escriba /dmdlink en el servidor de Discord (discord.gg/CYAyGJSvp4). No se envía nada sin su clic.",
+        "dc_detecting": "Detectando…", "dc_sending": "Enviando…", "dc_sent": "Enviado. El bot le responde con un mensaje privado de Discord.",
+        "dc_win_title": "Enviar a Discord", "dc_win_head": "Esto es exactamente lo que se enviará (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):",
+        "dc_win_support": "Describa su problema (opcional, 900 caracteres):", "dc_win_att": "Adjunto: diagnostic.zip (informe + registro serie), {n} KB",
+        "dc_win_notes": "No detectado: {x}", "dc_win_go": "Enviar", "dc_win_cancel": "Cancelar",
+        "dc_n_no_dmd_ip": "dirección del DMD vacía", "dc_n_dmd_unreachable": "DMD inaccesible", "dc_n_recalbox_unreadable": "versión de Recalbox ilegible",
+        "dc_n_no_recalbox": "ninguna Recalbox vinculada",
+        "dc_err_code": "Código de emparejamiento no válido: escriba /dmdlink en el servidor de Discord.", "dc_err_wait": "Espere {s} s antes de volver a enviar.",
+        "dc_err_intake_unreachable": "Servicio de envío inaccesible (¿sin red?).", "dc_err_intake_invalid": "Servicio de envío no disponible (archivo no válido).",
+        "dc_err_intake_disabled": "El proyecto ha suspendido el envío por ahora.", "dc_err_kind_unavailable": "Este tipo de envío no está disponible.",
+        "dc_err_toolkit_too_old": "Esta versión del toolkit es demasiado antigua para enviar: actualícela.",
+        "dc_err_rate_limited": "Discord pide esperar: inténtelo de nuevo en un minuto.", "dc_err_network": "Fallo de red durante el envío.",
+        "dc_err_other": "Error de envío ({c}).",
+    },
+}
+for _lg, _tr in _DC_T.items():
+    T[_lg].update(_tr)
 
 
 class DiagTab:
@@ -203,6 +264,11 @@ class DiagTab:
         self._button(row, "export", self.export, action=True).pack(side="left")
         self.hw_lbl = tk.Label(row, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 9, "bold"))
         self.hw_lbl.pack(side="left", padx=14)
+        if dcd is not None:
+            try:
+                self._build_discord(bar)
+            except Exception:   # noqa: BLE001  -- le bloc Discord est un bonus : jamais d'onglet casse
+                pass
         self.help_lbl = tk.Label(bar, text=self.t("r_help"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), justify="left", anchor="w", wraplength=820)
         self.help_lbl.pack(fill="x", pady=(2, 0))
         self._i18n.append((self.help_lbl, "r_help"))
@@ -811,6 +877,158 @@ class DiagTab:
                 self.close_serial()
         self.parent.after(100, self._pump)
 
+    # ------------------------------------------------------------------ envoi vers Discord (v3)
+    def _build_discord(self, bar):
+        row = tk.Frame(bar, bg=self.bg)
+        row.pack(fill="x", pady=(3, 0))
+        self._label(row, "dc_title", font=("TkDefaultFont", 9, "bold")).pack(side="left")
+        self._label(row, "dc_code").pack(side="left", padx=(8, 2))
+        self.dc_code = tk.StringVar()
+        try:
+            import RecalBoxDMD_prefs as prefs
+            self.dc_code.set(str(prefs.get("discord_code") or ""))
+        except Exception:   # noqa: BLE001
+            pass
+        ttk.Entry(row, textvariable=self.dc_code, width=12).pack(side="left")
+        self.dc_kind = tk.StringVar(value="test")
+        for key, val in (("dc_kind_test", "test"), ("dc_kind_support", "support")):
+            rb = tk.Radiobutton(row, text=self.t(key), variable=self.dc_kind, value=val, bg=self.bg, fg=self.fg,
+                                selectcolor=self.bg, activebackground=self.bg, anchor="w")
+            rb.pack(side="left", padx=(8, 0))
+            self._i18n.append((rb, key))
+        self._button(row, "dc_send", self.dc_start, action=True).pack(side="left", padx=8)
+        self.dc_status = tk.Label(row, text=self.t("dc_hint"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w", justify="left")
+        self.dc_status.pack(side="left", fill="x", expand=True)
+
+    def _dc_msg(self, text, color=None):
+        try:
+            self.dc_status.config(text=text, fg=color or self.fg)
+        except tk.TclError:
+            pass
+
+    def _dc_build_number(self) -> int:
+        try:
+            import sys
+            return int(sys.modules["RecalBoxDMD_GUI"].TOOLKIT_RELEASE_VERSION)
+        except Exception:   # noqa: BLE001
+            return 0
+
+    def dc_start(self):
+        """Clic sur « Envoyer à Discord… » : detection (et, pour une demande d'aide, releves du rapport) dans un fil, puis fenetre d'apercu."""
+        kind = self.dc_kind.get()
+        self._dc_msg(self.t("dc_detecting"))
+        ip0 = self.ip_var.get().strip()
+
+        def work():
+            try:
+                import platform
+                import RecalBoxDMD_tool as tool
+                ip = ip0
+                if not ip:
+                    try:
+                        ip = (tool.find_dmd(None) or {}).get("ip", "")
+                    except Exception:   # noqa: BLE001
+                        ip = ""
+                    if ip:
+                        self._post(self.ip_var.set, ip)
+                if kind == "support" and ip:                      # releves du rapport (config du DMD, pings) : comme « Copier »
+                    if self.wifi is None or self.wifi.ip != ip:
+                        self.wifi = dg.WifiDiag(ip)
+                    try:
+                        self.wifi.collect_extra()
+                    except Exception:   # noqa: BLE001
+                        pass
+                versions, notes = dcd.detect(ip, self._dc_build_number(), getattr(tool, "BUILD_CHANNEL", ""),
+                                             platform.platform(terse=True), tool._dmd_probe, tool.read_recalbox_version)
+            except Exception as e:   # noqa: BLE001
+                self._post(self._dc_fail, dcd.DiscordError("other", f"{type(e).__name__}: {e}"))
+                return
+            self._post(self._dc_window, kind, versions, notes)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _dc_fail(self, err):
+        code = getattr(err, "code", "other")
+        s = T.get(self.lang, T["fr"]).get("dc_err_" + code) or T["fr"]["dc_err_other"]
+        self._dc_msg(s.format(c=getattr(err, "detail", "") or code, s=getattr(err, "detail", "")), BAD)
+
+    def _dc_window(self, kind, versions, notes):
+        """Apercu de ce qui va partir (consentement) + zone de message pour une demande d'aide + boutons."""
+        win = tk.Toplevel(self.gui.root)
+        win.title(self.t("dc_win_title"))
+        win.configure(bg=self.bg)
+        win.transient(self.gui.root)
+        tk.Label(win, text=self.t("dc_win_head"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=560).pack(fill="x", padx=10, pady=(8, 2))
+        code = self.dc_code.get()
+        try:
+            preview = dcd.build_message(kind, code if dcd.valid_code(code) else "XXXXXXXX", versions)
+        except Exception:   # noqa: BLE001
+            preview = ""
+        box = tk.Text(win, width=70, height=10, font=("Consolas", 9))
+        box.insert("1.0", preview)
+        box.config(state="disabled")
+        box.pack(fill="x", padx=10)
+        if notes:
+            tk.Label(win, text=self.t("dc_win_notes", x=", ".join(self.t("dc_n_" + n) for n in notes)), bg=self.bg, fg=WARN,
+                     anchor="w", justify="left", wraplength=560).pack(fill="x", padx=10, pady=(2, 0))
+        files, usertxt = [], None
+        if kind == "support":
+            secrets = [str((getattr(self.wifi, "load", None) or {}).get("wifi_ssid") or "")]
+            try:
+                args = self._report_args()
+                data = dcd.build_support_zip(self._report(), args[4], secrets)
+            except Exception as e:   # noqa: BLE001
+                win.destroy()
+                self._dc_fail(dcd.DiscordError("other", f"{type(e).__name__}: {e}"))
+                return
+            files = [("diagnostic.zip", data)]
+            tk.Label(win, text=self.t("dc_win_att", n=max(1, len(data) // 1024)), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=10, pady=(6, 0))
+            tk.Label(win, text=self.t("dc_win_support"), bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", padx=10, pady=(6, 0))
+            usertxt = tk.Text(win, width=70, height=5, font=("TkDefaultFont", 9))
+            usertxt.pack(fill="x", padx=10)
+        btns = tk.Frame(win, bg=self.bg)
+        btns.pack(fill="x", padx=10, pady=8)
+
+        def go():
+            text = usertxt.get("1.0", "end").strip() if usertxt is not None else ""
+            win.destroy()
+            self._dc_send(kind, versions, files, text)
+        tk.Button(btns, text=self.t("dc_win_go"), command=go, bg=self.bg_action, fg="#000000", bd=2, relief="solid", padx=10).pack(side="left")
+        tk.Button(btns, text=self.t("dc_win_cancel"), command=win.destroy, bd=2, relief="solid", padx=10).pack(side="right")
+        self._dc_msg(self.t("dc_hint"))
+
+    def _dc_send(self, kind, versions, files, user_text):
+        code = dcd.normalize_code(self.dc_code.get())
+        if not dcd.valid_code(code):
+            return self._dc_fail(dcd.DiscordError("code"))
+        try:
+            import RecalBoxDMD_prefs as prefs
+            wait = dcd.too_soon(prefs.get("discord_last_send"))
+        except Exception:   # noqa: BLE001
+            prefs, wait = None, 0
+        if wait:
+            return self._dc_fail(dcd.DiscordError("wait", str(wait)))
+        self._dc_msg(self.t("dc_sending"))
+        build = self._dc_build_number()
+
+        def work():
+            try:
+                intake = dcd.load_intake()
+                url = dcd.webhook_for(kind, intake, build)
+                dcd.post(url, dcd.build_message(kind, code, versions, user_text), files)
+            except dcd.DiscordError as e:
+                self._post(self._dc_fail, e)
+                return
+            except Exception as e:   # noqa: BLE001
+                self._post(self._dc_fail, dcd.DiscordError("other", f"{type(e).__name__}: {e}"))
+                return
+            try:
+                if prefs:
+                    prefs.set("discord_code", code)
+                    prefs.set("discord_last_send", str(time.time()))
+            except Exception:   # noqa: BLE001
+                pass
+            self._post(self._dc_msg, self.t("dc_sent"), GOOD)
+        threading.Thread(target=work, daemon=True).start()
     # ------------------------------------------------------------------ rapport / export
     def _report(self) -> str:
         return dg.build_report(*self._report_args(), lang=self.lang)
