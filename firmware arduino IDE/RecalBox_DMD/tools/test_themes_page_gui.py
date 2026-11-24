@@ -102,7 +102,8 @@ tw.rows = {
     "a-theme": row("NOUVEAU", "installe sur la Recalbox, jamais converti", pkg=True),
     "b-theme": row("MAJ", "rendu v20 -> v21", pkg=False),
     "c-theme": row("MAJ", "à mettre à jour sur la Recalbox (gestionnaire de thèmes) : v1.5 -> v1.6", ver="1.5"),
-    "d-theme": row("A JOUR", "converti", ver="3.1"),
+    "d-theme": dict(row("A JOUR", "converti", ver="3.1"), sd=True, size_mb=3.9),
+    "f-orphelin": dict(row("A JOUR", "", rb=False), dmd_only=True, sd=True, size_mb=12.3),
     "e-theme": row("SANS LOGOS", "aucun logo de systeme detecte"),
 }
 tw._fill_rows()
@@ -111,10 +112,30 @@ vals = {i: tw.tree.item(i, "values") for i in tw.tree.get_children()}
 check(vals["a-theme"][1] == "À envoyer" and "rapide" in vals["a-theme"][2], "a-theme : À envoyer, téléchargement rapide : %s" % (vals["a-theme"],))
 check(vals["b-theme"][1] == "Mise à jour disponible" and "conversion" in vals["b-theme"][2], "b-theme : Mise à jour disponible, conversion : %s" % (vals["b-theme"],))
 check(vals["c-theme"][1] == "À mettre à jour sur la Recalbox" and "v1.5 → v1.6" in vals["c-theme"][2], "c-theme : à mettre à jour sur la Recalbox : %s" % (vals["c-theme"],))
-check(vals["d-theme"][1] == "Sur le DMD" and vals["d-theme"][2] == "v3.1", "d-theme : Sur le DMD v3.1 : %s" % (vals["d-theme"],))
+check(vals["d-theme"][1] == "Sur le DMD et la Recalbox" and vals["d-theme"][2] == "v3.1 · 3.9 Mo", "d-theme : Sur le DMD et la Recalbox, version et taille : %s" % (vals["d-theme"],))
+check(vals["f-orphelin"][1] == "Sur le DMD seulement" and "12.3 Mo" in vals["f-orphelin"][2] and "libérer" in vals["f-orphelin"][2], "f-orphelin : Sur le DMD seulement, taille et mention de suppression : %s" % (vals["f-orphelin"],))
+check("dmdonly" in tw.tree.item("f-orphelin", "tags"), "f-orphelin : couleur distincte")
 check(vals["e-theme"][1] == "Pas de logos", "e-theme : Pas de logos")
 check(tw.btn_update.cget("text").endswith("(1)"), "bouton « Mettre à jour » compte 1 : %s" % tw.btn_update.cget("text"))
 check(not tw.target_banner.winfo_manager() and str(tw.btn_update.cget("state")) == "normal", "cible presente : pas de bandeau, boutons actifs")
+
+# --- suppression d'un theme du DMD : confirmation detaillee, jamais sans selection
+import RecalBoxDMD_theme_logos_gui as _L
+asked, infos = [], []
+_L.messagebox.askyesno = lambda title, msg, **kw: asked.append(msg) or False        # l'utilisateur repond « non » : rien ne part
+_L.messagebox.showinfo = lambda title, msg, **kw: infos.append(msg)
+tw.tree.selection_set("f-orphelin")
+tw._on_delete()
+check(len(asked) == 1 and "Place libérée : 12.3 Mo" in asked[0] and "définitive" in asked[0] and "f-orphelin" in asked[0], "confirmation : liste, place liberee, avertissement « definitive » : %s" % (asked[0][:90].replace("\n", " | ") if asked else None))
+check(not tw.busy, "reponse « non » : aucune suppression lancee")
+asked.clear()
+tw.tree.selection_set("d-theme")
+tw._on_delete()
+check(len(asked) == 1 and "pourront être renvoyés" in asked[0] and "définitive" not in asked[0], "theme encore sur la Recalbox : message « pourra etre renvoye », pas de mention definitive")
+tw.tree.selection_set("a-theme")
+tw._on_delete()
+check(len(infos) == 1 and "présents sur le DMD" in infos[0], "theme absent du DMD selectionne : message « selectionnez un theme present sur le DMD »")
+tw.tree.selection_remove(*tw.tree.get_children())
 
 # --- AUCUNE CIBLE (ni carte SD du DMD ESP32 ni Pi) : pas d'instruction de conversion, etat « Cible absente », boutons d'envoi desactives
 tkm.set_sd_target("esp")
@@ -126,7 +147,7 @@ check(vals["a-theme"][1] == "Cible absente" and vals["a-theme"][2] == "", "sans 
 check(vals["b-theme"][1] == "Cible absente" and vals["d-theme"][1] == "Cible absente", "sans cible : aucun theme ne pretend etre « sur le DMD » ni « a envoyer »")
 check(vals["c-theme"][1] == "À mettre à jour sur la Recalbox", "sans cible : « à mettre à jour sur la Recalbox » reste affiche (independant de la cible)")
 check(bool(tw.target_banner.winfo_manager()) and "carte SD" in tw.target_banner.cget("text"), "sans cible (ESP32) : bandeau qui demande la carte SD : %s" % tw.target_banner.cget("text")[:60])
-check(str(tw.btn_update.cget("state")) == "disabled" and str(tw.btn_convert.cget("state")) == "disabled", "sans cible : boutons d'envoi desactives")
+check(str(tw.btn_update.cget("state")) == "disabled" and str(tw.btn_convert.cget("state")) == "disabled" and str(tw.btn_delete.cget("state")) == "disabled", "sans cible : boutons d'envoi et de suppression desactives")
 check(tw.btn_update.cget("text").endswith("(0)"), "sans cible : compteur de mises a jour = 0")
 tkm.set_sd_target("pi")
 tw.pi_why = "aucun Raspberry Pi ne répond sur le réseau"

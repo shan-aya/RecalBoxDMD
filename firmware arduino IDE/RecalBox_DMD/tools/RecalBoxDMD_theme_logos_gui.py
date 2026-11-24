@@ -79,13 +79,23 @@ T = {
         "ok": "OK", "close": "Fermer", "sample": "Planche de contrôle — {name}",
         "simple_hint": "Les thèmes installés sur votre Recalbox. Sélectionnez-en puis « Envoyer la sélection au DMD », ou mettez à jour ceux qui sont périmés.",
         "send_sel": "Envoyer la sélection au DMD",
+        "del_btn": "Supprimer du DMD",
+        "del_none": "Sélectionnez un ou plusieurs thèmes présents sur le DMD.",
+        "del_confirm": "Supprimer {n} thème(s) du DMD ({target}) ?\n{names}\n\nPlace libérée : {size}.\n{notes}",
+        "del_note_rb": "Les thèmes encore installés sur la Recalbox pourront être renvoyés plus tard.",
+        "del_note_default": "⚠ Le thème par défaut de Recalbox fait partie de la sélection : sans lui le DMD retombe sur ses images par défaut.",
+        "del_note_only": "⚠ {names} n'est (ne sont) plus installé(s) sur la Recalbox : la suppression est définitive (il faudra le réinstaller sur la Recalbox pour le retrouver).",
+        "del_done": "{n} thème(s) supprimé(s) du DMD.",
+        "del_fail": "ÉCHEC de la suppression de {name} : {err}",
+        "dmd_only_detail": "absent de la Recalbox — peut être supprimé pour libérer de la place",
+        "size_mb": "{mb} Mo",
         "no_target_esp": "Aucune carte SD du DMD ESP32 détectée : insérez-la dans le PC, puis cliquez sur Actualiser. Sans carte, l'état des thèmes sur le DMD est inconnu.",
         "no_target_pi": "Le Raspberry Pi ne répond pas ({why}). Vérifiez qu'il est allumé et en Wi-Fi, puis cliquez sur Actualiser.",
         "st_no_target": "Cible absente",
         "rb_host_label": "Recalbox :",
         "tech": "Détails techniques",
         "rb_chip_ok": "Recalbox : {path}", "rb_chip_none": "Recalbox introuvable : allumez-la puis cliquez sur Actualiser",
-        "simple_states": {"on_dmd": "Sur le DMD", "to_send": "À envoyer", "update": "Mise à jour disponible", "rb_update": "À mettre à jour sur la Recalbox", "no_logos": "Pas de logos", "error": "Erreur", "no_target": "Cible absente"},
+        "simple_states": {"on_dmd": "Sur le DMD et la Recalbox", "to_send": "À envoyer", "update": "Mise à jour disponible", "rb_update": "À mettre à jour sur la Recalbox", "no_logos": "Pas de logos", "error": "Erreur", "no_target": "Cible absente", "dmd_only": "Sur le DMD seulement"},
         "plan": {"default": "thème par défaut (GitHub)", "download": "téléchargement rapide", "convert": "conversion sur votre PC (≈ 30 s)", "none": ""},
         "rb_old": "v{inst} → v{lat} : via le gestionnaire de thèmes de la Recalbox",
         "states": {"NOUVEAU": "NOUVEAU", "MAJ": "MISE À JOUR", "A JOUR": "À JOUR", "SANS LOGOS": "SANS LOGOS",
@@ -151,13 +161,23 @@ T = {
         "ok": "OK", "close": "Close", "sample": "Check sheet — {name}",
         "simple_hint": "The themes installed on your Recalbox. Select some, then “Send selection to the DMD”, or update the outdated ones.",
         "send_sel": "Send selection to the DMD",
+        "del_btn": "Delete from the DMD",
+        "del_none": "Select one or more themes present on the DMD.",
+        "del_confirm": "Delete {n} theme(s) from the DMD ({target})?\n{names}\n\nSpace freed: {size}.\n{notes}",
+        "del_note_rb": "Themes still installed on the Recalbox can be sent again later.",
+        "del_note_default": "⚠ The Recalbox default theme is part of the selection: without it the DMD falls back to its default images.",
+        "del_note_only": "⚠ {names} is (are) no longer installed on the Recalbox: deletion is final (reinstall it on the Recalbox to get it back).",
+        "del_done": "{n} theme(s) deleted from the DMD.",
+        "del_fail": "FAILED to delete {name}: {err}",
+        "dmd_only_detail": "not on the Recalbox — can be deleted to free space",
+        "size_mb": "{mb} MB",
         "no_target_esp": "No SD card of the ESP32 DMD detected: insert it in the PC, then click Refresh. Without it, the state of the themes on the DMD is unknown.",
         "no_target_pi": "The Raspberry Pi does not answer ({why}). Check that it is on and on Wi-Fi, then click Refresh.",
         "st_no_target": "No target",
         "rb_host_label": "Recalbox:",
         "tech": "Technical details",
         "rb_chip_ok": "Recalbox: {path}", "rb_chip_none": "Recalbox not found: switch it on, then click Refresh",
-        "simple_states": {"on_dmd": "On the DMD", "to_send": "To send", "update": "Update available", "rb_update": "Update on the Recalbox first", "no_logos": "No logos", "error": "Error", "no_target": "No target"},
+        "simple_states": {"on_dmd": "On the DMD and the Recalbox", "to_send": "To send", "update": "Update available", "rb_update": "Update on the Recalbox first", "no_logos": "No logos", "error": "Error", "no_target": "No target", "dmd_only": "On the DMD only"},
         "plan": {"default": "default theme (GitHub)", "download": "quick download", "convert": "converted on your PC (≈ 30 s)", "none": ""},
         "rb_old": "v{inst} → v{lat}: use the Recalbox theme manager",
         "states": {"NOUVEAU": "NEW", "MAJ": "UPDATE", "A JOUR": "UP TO DATE", "SANS LOGOS": "NO LOGOS",
@@ -223,13 +243,23 @@ T = {
         "ok": "OK", "close": "Cerrar", "sample": "Hoja de control — {name}",
         "simple_hint": "Los temas instalados en su Recalbox. Seleccione algunos y pulse «Enviar la selección al DMD», o actualice los obsoletos.",
         "send_sel": "Enviar la selección al DMD",
+        "del_btn": "Eliminar del DMD",
+        "del_none": "Seleccione uno o varios temas presentes en el DMD.",
+        "del_confirm": "¿Eliminar {n} tema(s) del DMD ({target})?\n{names}\n\nEspacio liberado: {size}.\n{notes}",
+        "del_note_rb": "Los temas aún instalados en la Recalbox se podrán volver a enviar.",
+        "del_note_default": "⚠ El tema por defecto de Recalbox forma parte de la selección: sin él el DMD vuelve a sus imágenes por defecto.",
+        "del_note_only": "⚠ {names} ya no está(n) instalado(s) en la Recalbox: la eliminación es definitiva (hay que reinstalarlo en la Recalbox para recuperarlo).",
+        "del_done": "{n} tema(s) eliminado(s) del DMD.",
+        "del_fail": "ERROR al eliminar {name}: {err}",
+        "dmd_only_detail": "ausente de la Recalbox — se puede eliminar para liberar espacio",
+        "size_mb": "{mb} MB",
         "no_target_esp": "No se detecta la tarjeta SD del DMD ESP32: insértela en el PC y pulse Actualizar. Sin ella, se desconoce el estado de los temas en el DMD.",
         "no_target_pi": "El Raspberry Pi no responde ({why}). Compruebe que está encendido y en Wi-Fi, y pulse Actualizar.",
         "st_no_target": "Sin destino",
         "rb_host_label": "Recalbox:",
         "tech": "Detalles técnicos",
         "rb_chip_ok": "Recalbox: {path}", "rb_chip_none": "Recalbox no encontrada: enciéndala y pulse Actualizar",
-        "simple_states": {"on_dmd": "En el DMD", "to_send": "Por enviar", "update": "Actualización disponible", "rb_update": "Actualizar primero en la Recalbox", "no_logos": "Sin logos", "error": "Error", "no_target": "Sin destino"},
+        "simple_states": {"on_dmd": "En el DMD y la Recalbox", "to_send": "Por enviar", "update": "Actualización disponible", "rb_update": "Actualizar primero en la Recalbox", "no_logos": "Sin logos", "error": "Error", "no_target": "Sin destino", "dmd_only": "Solo en el DMD"},
         "plan": {"default": "tema por defecto (GitHub)", "download": "descarga rápida", "convert": "convertido en su PC (≈ 30 s)", "none": ""},
         "rb_old": "v{inst} → v{lat}: con el gestor de temas de la Recalbox",
         "states": {"NOUVEAU": "NUEVO", "MAJ": "ACTUALIZAR", "A JOUR": "AL DÍA", "SANS LOGOS": "SIN LOGOS",
@@ -411,6 +441,7 @@ class ThemeLogosWindow:
         self.btn_convert = self._btn(bar, tr["send_sel"], self._on_convert, action=True)
         self.btn_check = self._btn(bar, tr["refresh"], self._on_check)
         self.btn_preview = self._btn(bar, tr["preview"], self._on_preview)
+        self.btn_delete = self._btn(bar, tr["del_btn"], self._on_delete)
         self.btn_tech = self._btn(bar, tr["tech"] + " ▸", self._toggle_tech)
         hint = tk.Label(w, text=tr["simple_hint"], bg=self.bg, fg="#555555", wraplength=860, justify="left")
         hint._theme_hint = True
@@ -456,6 +487,7 @@ class ThemeLogosWindow:
         self.tree.tag_configure("ok", foreground="#1B7F3B")        # sur le DMD
         self.tree.tag_configure("rbold", foreground="#B26A00")     # a mettre a jour d'abord sur la Recalbox
         self.tree.tag_configure("nologo", foreground="#8A6D3B")
+        self.tree.tag_configure("dmdonly", foreground="#9C27B0")   # sur le DMD seulement (plus sur aucune Recalbox)
         sb = ttk.Scrollbar(self._tree_frame, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         self.tree.pack(side="left", fill="both", expand=True)
@@ -570,10 +602,150 @@ class ThemeLogosWindow:
                 if not self.target_banner.winfo_manager():
                     self.target_banner.pack(fill="x", padx=10, pady=(4, 0), before=self._tree_frame)
             if not self.busy:
-                for b in (self.btn_update, self.btn_convert):
-                    b.config(state="normal" if ok else "disabled")
+                for b in (self.btn_update, self.btn_convert, getattr(self, "btn_delete", None)):
+                    if b is not None:
+                        b.config(state="normal" if ok else "disabled")
         except tk.TclError:
             pass
+
+    # ------------------------------------------------------------------ themes sur le DMD (page « Themes ») : seulement-DMD, tailles, suppression
+    def _dmd_theme_dirs(self):
+        """Dossiers de themes presents sur le DMD (carte SD ou image legere du Pi) qui ont des logos ; ni « logos-reels » (option du DMD) ni les dossiers « _... » (journaux, marqueurs)."""
+        out = []
+        if not self.on_sd:
+            return out                   # sans carte SD ni Pi, out_root est le dossier de travail du toolkit (transit) : ce n'est pas le DMD
+        try:
+            for n in sorted(os.listdir(str(self.out_root))):
+                if n.startswith("_") or n.startswith(".") or n == "logos-reels" or not os.path.isdir(os.path.join(str(self.out_root), n)):
+                    continue
+                if self.tl._has_converted_logos(str(self.out_root), n):
+                    out.append(n)
+        except OSError:
+            pass
+        return out
+
+    def _dir_mb(self, name):
+        """Taille (Mo) d'un theme sur la CARTE SD ; None pour un Pi (image legere : la taille reelle n'est pas connue)."""
+        if self.pi:
+            return None
+        try:
+            tot = sum(f.stat().st_size for f in Path(str(self.out_root), name).rglob("*") if f.is_file())
+            return tot / 1e6
+        except OSError:
+            return None
+
+    def _size_txt(self, r):
+        mb = r.get("size_mb")
+        return self.tr["size_mb"].format(mb=f"{mb:.1f}") if mb else ""
+
+    def _add_dmd_rows(self, merged):
+        """Page « Themes » : (1) un theme present sur le DMD mais installe sur AUCUNE Recalbox devient une ligne « Sur le DMD seulement » (a garder ou a supprimer pour faire de la place) ;
+        (2) un theme du hub ni installe sur la Recalbox ni present sur le DMD n'est pas liste (la page ne travaille que sur les themes installes) ; les themes systeme de Recalbox
+        (theme par defaut, 240p) ne sont jamais « seulement sur le DMD »."""
+        tl = self.tl
+        default = getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next")
+        dirs = self._dmd_theme_dirs()
+        by_dir = {tl.theme_dir_name(f): f for f in merged}
+        for f in list(merged):
+            m = merged[f]
+            d = tl.theme_dir_name(f)
+            if d in dirs:
+                m["size_mb"] = self._dir_mb(d)
+            if m.get("rb") or f in tl.SYSTEM_THEMES:
+                if f in tl.SYSTEM_THEMES and f != default and d not in dirs and not m.get("rb"):
+                    del merged[f]                         # theme systeme sans copie sur le DMD ni Recalbox : rien a montrer
+                continue
+            if d in dirs:
+                m["dmd_only"] = True                      # connu du hub mais plus installe sur la Recalbox ; encore sur le DMD
+            else:
+                del merged[f]
+        for d in dirs:
+            if d in by_dir:
+                continue
+            merged[d] = {"state": "A JOUR", "detail": "", "rb": False, "hub": False, "hub_version": None, "source": "dmd", "sd": True, "dmd_only": True,
+                         "size_mb": self._dir_mb(d), "pkg": False, "variants_txt": ""}
+
+    def _on_delete(self):
+        """Supprime du DMD les themes selectionnes (place liberee sur la carte SD / le Pi). Confirmation obligatoire ; aucune suppression d'un theme de la Recalbox."""
+        if self.busy:
+            return
+        import theme_sync as ts
+        sel = [f for f in self.tree.selection() if self.rows.get(f, {}).get("sd")]
+        if not sel:
+            messagebox.showinfo(self.tr["title"], self.tr["del_none"], parent=self.win)
+            return
+        notes = []
+        only = [f for f in sel if self.rows[f].get("dmd_only")]
+        if any(f == getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next") for f in sel):
+            notes.append(self.tr["del_note_default"])
+        if len(only) < len(sel):
+            notes.append(self.tr["del_note_rb"])
+        if only:
+            notes.append(self.tr["del_note_only"].format(names=", ".join(only)))
+        mb = sum((self.rows[f].get("size_mb") or 0) for f in sel)
+        size = self.tr["size_mb"].format(mb=f"{mb:.1f}") if mb else "?"
+        msg = self.tr["del_confirm"].format(n=len(sel), target=self._drive_label(), names="\n".join("• " + f for f in sel), size=size, notes="\n".join(notes))
+        if not messagebox.askyesno(self.tr["title"], msg, parent=self.win, default="no"):
+            return
+        self._post("busy", True)
+        threading.Thread(target=self._delete_worker, args=(sel,), daemon=True).start()
+
+    _NAME_OK = re.compile(r"^[A-Za-z0-9._@+-]{1,96}$")
+
+    def _delete_worker(self, folders):
+        ok = 0
+        for k, f in enumerate(folders):
+            d = self.tl.theme_dir_name(f)
+            self._post("status", f"{self.tr['del_btn']} — {f} ({k + 1}/{len(folders)})")
+            self._post("pct", 100.0 * k / len(folders))
+            try:
+                if not self._NAME_OK.match(d) or d in (".", ".."):
+                    raise RuntimeError("nom de thème invalide")
+                if self.pi:
+                    self._delete_pi(d)
+                else:
+                    self._delete_sd(d)
+                shutil.rmtree(self.work_root / d, ignore_errors=True)               # copie de travail / journal de copie eventuels
+                try:
+                    (self._pending_dir() / (d + ".json")).unlink()
+                except OSError:
+                    pass
+                shutil.rmtree(self._pending_dir() / (d + "_markers"), ignore_errors=True)
+                self._log(f"{f} : supprimé du DMD")
+                ok += 1
+            except Exception as e:
+                self._log(self.tr["del_fail"].format(name=f, err=f"{type(e).__name__}: {e}"))
+        self._log(self.tr["del_done"].format(n=ok))
+        self._post("busy", False)
+        self._post("recheck")
+
+    def _delete_sd(self, d):
+        """Carte SD : supprime <racine>/systems/_defaults/_themes/<d> (le dossier doit etre un enfant DIRECT de _themes)."""
+        base = (Path(self.sd_root) / "systems" / "_defaults" / "_themes").resolve()
+        target = (base / d).resolve()
+        if target.parent != base or not target.is_dir():
+            raise RuntimeError("dossier du thème introuvable sur la carte")
+        shutil.rmtree(str(target))
+
+    def _delete_pi(self, d):
+        """Raspberry Pi (Wi-Fi) : le demon ne supprime que des FICHIERS : marqueurs d'abord (un theme a moitie supprime n'est jamais declare a jour), puis l'index, puis les logos ; l'image
+        legere du Pi est mise a jour."""
+        tk_, ip, base = self.tkmod, self.pi["ip"], f"_themes/{d}"
+        top = tk_.pi_defaults_list(ip, base)
+        if top is None:
+            raise RuntimeError("le Raspberry Pi ne répond pas")
+        plan = [(base, n.get("n")) for n in top.get("files", [])]
+        for sub in top.get("dirs", []):
+            plan += [(f"{base}/{sub}", n.get("n")) for n in (tk_.pi_defaults_list(ip, f"{base}/{sub}") or {}).get("files", [])]
+        plan.sort(key=lambda t: 0 if t[1] in self.MARKERS else (1 if t[1] == "_index.bin" else 2))
+        failed = [f"{r}/{n}" for r, n in plan if not tk_.pi_defaults_delete(ip, r, n)]
+        try:
+            tk_._dmd_http(ip, "/reels-refresh", "POST", 20.0)
+        except Exception:
+            pass
+        shutil.rmtree(str(Path(self.sd_root) / "systems" / "_defaults" / "_themes" / d), ignore_errors=True)
+        if failed:
+            raise RuntimeError(f"{len(failed)} fichier(s) non supprimé(s) sur le Pi (ex. {failed[0]})")
 
     def _toggle_tech(self):
         if self.tech.winfo_manager():
@@ -593,14 +765,17 @@ class ThemeLogosWindow:
         if not self.simple:
             return {"MAJ": "maj", "NOUVEAU": "new"}.get(r["state"])
         import theme_sync as ts
-        return {ts.UPDATE: "maj", ts.TO_SEND: "new", ts.ON_DMD: "ok", ts.RB_UPDATE: "rbold", ts.NO_LOGOS: "nologo", ts.NO_TARGET: "nologo"}.get(ts.user_state(r, self._target_ok()))
+        return {ts.UPDATE: "maj", ts.TO_SEND: "new", ts.ON_DMD: "ok", ts.RB_UPDATE: "rbold", ts.NO_LOGOS: "nologo", ts.NO_TARGET: "nologo", ts.DMD_ONLY: "dmdonly"}.get(ts.user_state(r, self._target_ok()))
 
     def _row_values_simple(self, folder, r):
         import theme_sync as ts
         st = ts.user_state(r, self._target_ok())
         plan = ts.plan_for(r, folder == getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next"), self._target_ok())
+        size = self._size_txt(r)
         if st == ts.NO_TARGET:
             det = ""
+        elif st == ts.DMD_ONLY:
+            det = (self.tr["dmd_only_detail"] + (f" ({size})" if size else ""))
         elif st in (ts.TO_SEND, ts.UPDATE):
             det = self.tr["plan"].get(plan, "")
         elif st == ts.RB_UPDATE:
@@ -608,7 +783,7 @@ class ThemeLogosWindow:
             det = self.tr["rb_old"].format(inst=m.group(1), lat=m.group(2)) if m else str(r.get("detail", ""))
         elif st == ts.ON_DMD:
             v = r.get("rb_version") if r.get("rb") else r.get("hub_version")
-            det = f"v{v}" if v else ""
+            det = " · ".join(x for x in ((f"v{v}" if v else ""), size) if x)
         else:
             det = str(r.get("detail", ""))
         return (folder, self.tr["simple_states"].get(st, st), det)
@@ -732,8 +907,9 @@ class ThemeLogosWindow:
 
     def _set_busy(self, on):
         self.busy = on
-        for b in (self.btn_check, self.btn_update, self.btn_convert):
-            b.config(state="disabled" if on else "normal")
+        for b in (self.btn_check, self.btn_update, self.btn_convert, getattr(self, "btn_delete", None)):
+            if b is not None:
+                b.config(state="disabled" if on else "normal")
         self._apply_target_gating()
         self._refresh_copy_button()
         if not on and getattr(self, "_recheck_pending", False):
@@ -1383,6 +1559,8 @@ class ThemeLogosWindow:
                 m["source"] = "both" if (m["rb"] and m["hub"]) else "rb" if m["rb"] else "hub"
             for folder, m in merged.items():      # v16 : present sur la carte SD du DMD ? (None = carte non detectee)
                 m["sd"] = bool(tl._has_converted_logos(str(self.out_root), folder)) if self.on_sd else None
+            if self.simple:
+                self._add_dmd_rows(merged)      # sans cible : seuls les themes de la Recalbox restent listes
             self._apply_package_state(merged, lang, manifest)
             self._collect_variants(merged, rb, rb_ok)
             self.rows = merged
