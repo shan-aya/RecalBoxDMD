@@ -572,11 +572,11 @@ import contextlib
 def existing_media(n: int):
     """Partition MEDIA (n°3) deja presente sur la carte, lue SANS droits administrateur : {'start','size' (secteurs),'label','fs'} ou None."""
     out = _ps(f"$p = Get-Partition -DiskNumber {n} -PartitionNumber 3 -ErrorAction SilentlyContinue; if (-not $p) {{ 'NONE'; return }}; "
-              f"$v = $p | Get-Volume -ErrorAction SilentlyContinue; [pscustomobject]@{{Offset=[int64]$p.Offset; Size=[int64]$p.Size; Label=[string]$v.FileSystemLabel; FS=[string]$v.FileSystem}} | ConvertTo-Json -Compress").strip()
+              f"$v = $p | Get-Volume -ErrorAction SilentlyContinue; [pscustomobject]@{{Offset=[int64]$p.Offset; Size=[int64]$p.Size; Label=[string]$v.FileSystemLabel; FS=[string]$v.FileSystem; Letter=[string]$p.DriveLetter}} | ConvertTo-Json -Compress").strip()
     if not out or out == "NONE":
         return None
     d = json.loads(out)
-    return {"start": int(d["Offset"]) // SECTOR, "size": int(d["Size"]) // SECTOR, "label": d.get("Label") or "", "fs": d.get("FS") or ""}
+    return {"start": int(d["Offset"]) // SECTOR, "size": int(d["Size"]) // SECTOR, "label": d.get("Label") or "", "fs": d.get("FS") or "", "letter": (d.get("Letter") or "").upper()}
 
 
 @contextlib.contextmanager
@@ -899,11 +899,13 @@ def _write_card(job: dict, log) -> None:
     keep = bool(job.get("keep_media"))
     media_keep = None
     boot_letters = []
+    media_letters = []      # media CONSERVEE : jamais verrouillee ni demontee par _lock_new_volumes (elle contient les donnees de l'utilisateur)
     if keep:
         em = existing_media(n)
         if not em or em["fs"] not in ("FAT32", "exFAT") or em["label"].upper() != MEDIA_LABEL:
             raise RuntimeError(f"conservation impossible : pas de partition media « {MEDIA_LABEL} » valide sur cette carte (trouve : {em or 'aucune'})")
         media_keep = {"start": em["start"], "size": em["size"]}
+        media_letters = [em["letter"]] if re.fullmatch(r"[A-Z]", em.get("letter") or "") else []
         log(f"partition media CONSERVEE : {em['label']} {em['fs']} {em['size'] * SECTOR / 1073741824:.1f} Gio (seuls le systeme et la partition de demarrage sont reecrits)")
         s = _ps(f"(Get-Partition -DiskNumber {n} -PartitionNumber 1 -ErrorAction SilentlyContinue).DriveLetter").strip()
         boot_letters = [s.upper()] if re.fullmatch(r"[A-Za-z]", s or "") else []
@@ -918,7 +920,7 @@ def _write_card(job: dict, log) -> None:
         if p != last_pct[0]:
             last_pct[0] = p
             log(f"PCT {p}")
-    with _locked_volumes(boot_letters, log), _lock_new_volumes(n, log, skip=boot_letters):
+    with _locked_volumes(boot_letters, log), _lock_new_volumes(n, log, skip=list(boot_letters) + media_letters):
         plan = write_image_layout(img, rf"\\.\PhysicalDrive{n}", int(d["Size"]), log, prog, keep_media=media_keep)
     log("PCT 96")
     # --- partitions : bootfs = n°1 (FAT32 de l'image), media = n°3 (a formater : Windows ne la connait pas encore)
