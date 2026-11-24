@@ -1520,7 +1520,8 @@ def _feature_visible(name: str) -> bool:
         return False
 
 
-CUSTOM_LOGOS_TAB = _feature_visible("custom_logos_tab")   # v145 / v193 : onglet « Personnalisation » = fonction etiquetee « experimental » ; _LOGS_TAB_INDEX en depend
+CUSTOM_LOGOS_PAGES = _feature_visible("custom_logos_tab")   # v145 / v193 : pages « Remplacement de logo » et « GIFs des jeux » = fonctions etiquetees « experimental » (pre-release)
+CUSTOM_LOGOS_TAB = True      # v202 : l'onglet « Personnalisation » existe toujours (il porte la page « Themes », validee) ; _LOGS_TAB_INDEX en depend
 
 # v71, safe-modify -- voir le remplacement du verrou v68 dans __init__ pour
 # le contexte complet. _DPI_SCALE est le ratio DPI reel/96 (1.0 a 100%,
@@ -1715,6 +1716,7 @@ UI_TRANSLATIONS = {
         "tab_custom": "Personnalisation",
         "custom_page_logos": "Remplacement de logo",
         "custom_page_gifs": "Gestion des GIFs des jeux",
+        "custom_page_themes": "Thèmes",
         "tab_main": "Installation",
         "install_page_norb": "Sans Recalbox",
         "install_page_rb": "Avec une Recalbox",
@@ -2442,6 +2444,7 @@ UI_TRANSLATIONS = {
         "tab_custom": "Customize",
         "custom_page_logos": "Logo replacement",
         "custom_page_gifs": "Game GIFs management",
+        "custom_page_themes": "Themes",
         "tab_main": "Installation",
         "install_page_norb": "Without Recalbox",
         "install_page_rb": "With a Recalbox",
@@ -3151,6 +3154,7 @@ UI_TRANSLATIONS = {
         "tab_custom": "Personalizar",
         "custom_page_logos": "Reemplazo de logo",
         "custom_page_gifs": "Gestión de los GIFs de los juegos",
+        "custom_page_themes": "Temas",
         "tab_main": "Instalación",
         "install_page_norb": "Sin Recalbox",
         "install_page_rb": "Con una Recalbox",
@@ -4347,22 +4351,27 @@ class RetroBoxLEDGui:
         ui = self._get_ui_t()
         bar = tk.Frame(parent, bg="#F3F3F3")
         bar.pack(fill="x", padx=10, pady=(6, 2))
-        self._custom_page = tk.StringVar(value="logos")
+        self._themes_win = None
+        keys = (["logos", "gifs"] if CUSTOM_LOGOS_PAGES else []) + ["themes"]      # v202 : la page « Themes » est visible en stable ; les deux autres restent experimentales
+        self._custom_page = tk.StringVar(value=keys[0])
         self._custom_page_btns = {}
-        for key in ("logos", "gifs"):
+        for key in keys:
             rb = tk.Radiobutton(bar, text=ui["custom_page_" + key], variable=self._custom_page, value=key, indicatoron=0,
                                 command=self._show_custom_page, bg="#FFFFFF", fg="black", selectcolor="#FFD400", activebackground="#FFE766",
                                 bd=2, relief="solid", padx=16, pady=4, font=("TkDefaultFont", 10, "bold"))
             rb.pack(side="left", padx=(0, 6))
             self._custom_page_btns[key] = rb
-        self._custom_pages = {k: tk.Frame(parent, bg="#F3F3F3") for k in ("logos", "gifs")}
-        try:
-            import RecalBoxDMD_custom_logos_gui as clg
-            self._custom_tab = clg.CustomLogosTab(self, self._custom_pages["logos"])
-        except Exception as e:   # noqa: BLE001
-            tk.Label(self._custom_pages["logos"], text=f"Personnalisation indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
-                     justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
-        self._custom_pages["logos"].pack(fill="both", expand=True)
+        self._custom_pages = {k: tk.Frame(parent, bg="#F3F3F3") for k in keys}
+        if "logos" in keys:
+            try:
+                import RecalBoxDMD_custom_logos_gui as clg
+                self._custom_tab = clg.CustomLogosTab(self, self._custom_pages["logos"])
+            except Exception as e:   # noqa: BLE001
+                tk.Label(self._custom_pages["logos"], text=f"Personnalisation indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828",
+                         justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
+        self._custom_pages[keys[0]].pack(fill="both", expand=True)
+        if keys[0] == "themes":
+            self.root.after(50, self._build_themes_page)       # stable : la page « Themes » est la seule ; construite des que la fenetre est prete
 
     def _reslice_theme_background(self) -> None:
         """Rejoue le decoupage de l'image de fond du theme sur tous les cadres (RecalBoxDMD_themes._slice_widgets_later). Ce decoupage ne se relance que sur
@@ -4375,6 +4384,19 @@ class RetroBoxLEDGui:
             self.root.after(400, lambda: _slice_widgets_later(self))
         except Exception:   # noqa: BLE001
             pass
+
+    def _build_themes_page(self) -> None:
+        """Page « Themes » (meme moteur que le Mode 12, presentation simple) : construite au premier affichage. Une panne ne doit jamais empecher l'ouverture du toolkit."""
+        if getattr(self, "_themes_win", None) is not None or "themes" not in getattr(self, "_custom_pages", {}):
+            return
+        frame = self._custom_pages["themes"]
+        try:
+            import RecalBoxDMD_theme_logos_gui as tlg
+            self._themes_win = tlg.open_embedded(self, frame) or False
+            self._reslice_theme_background()
+        except Exception as e:   # noqa: BLE001
+            tk.Label(frame, text=f"Thèmes indisponible : {type(e).__name__}: {e}", bg="#F3F3F3", fg="#C62828", justify="left", wraplength=_dpi_px(900)).pack(anchor="w", padx=12, pady=12)
+            self._themes_win = False
 
     def _show_custom_page(self) -> None:
         key = self._custom_page.get()
@@ -4395,6 +4417,8 @@ class RetroBoxLEDGui:
             if k != key:
                 f.pack_forget()
         self._custom_pages[key].pack(fill="both", expand=True)
+        if key == "themes":
+            self._build_themes_page()
         if key == "gifs" and self._game_gifs_win is None:
             try:
                 import RecalBoxDMD_game_gifs_gui as ggg
@@ -8159,6 +8183,15 @@ class RetroBoxLEDGui:
             return
 
     def _open_theme_logos_window(self) -> None:
+        # v202 -- le Mode 12 ouvre la page « Themes » de l'onglet Personnalisation (la fenetre a part n'est plus qu'un repli)
+        try:
+            if CUSTOM_LOGOS_TAB and "themes" in getattr(self, "_custom_pages", {}):
+                self.nb_top.select(self.tab_custom)
+                self._custom_page.set("themes")
+                self._show_custom_page()
+                return
+        except Exception:   # noqa: BLE001
+            pass
         # v81 -- fenetre dediee ; import paresseux (dependances resvg-py/numpy absentes => message, jamais de plantage du GUI)
         try:
             import RecalBoxDMD_theme_logos_gui as tlg
@@ -9142,6 +9175,17 @@ class RetroBoxLEDGui:
                     if self._game_gifs_win and mode != "sd":
                         self._game_gifs_win.src_mode.set(mode)
                         self._game_gifs_win._on_src_mode()
+            except Exception:   # noqa: BLE001
+                pass
+        # Page « Themes » : textes poses a la construction -> reconstruite dans la nouvelle langue
+        th_win = getattr(self, "_themes_win", None)
+        if th_win:
+            try:
+                for ch in self._custom_pages["themes"].winfo_children():
+                    ch.destroy()
+                self._themes_win = None
+                if self._custom_page.get() == "themes" and self.nb_top.select() == str(self.tab_custom):
+                    self._show_custom_page()
             except Exception:   # noqa: BLE001
                 pass
 

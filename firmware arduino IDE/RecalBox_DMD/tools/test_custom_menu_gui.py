@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Test de l'application REELLE : onglet Personnalisation = menu a deux entrees (Remplacement de logo / Gestion des GIFs des jeux), Mode 21 supprime.
 Usage : python test_custom_menu_gui.py"""
 import sys
@@ -25,7 +25,7 @@ app.root.update()
 check(g.CUSTOM_LOGOS_TAB, "onglet Personnalisation affiche")
 check("21" not in app._mode_radios_adv, "Mode 21 supprime du menu avance")
 check(all("21" not in m for _k, _u, m in app._accordion_categories), "Mode 21 absent des categories")
-check(set(app._custom_page_btns) == {"logos", "gifs"}, "menu : deux entrees")
+check(set(app._custom_page_btns) == {"logos", "gifs", "themes"}, "menu : trois entrees (logos, GIFs, themes)")
 check(app._custom_tab is not None, "page Remplacement de logo construite")
 check(app._game_gifs_win is None, "page GIFs construite a la demande")
 for lang, a, b in (("fr", "Remplacement", "Gestion"), ("en", "Logo", "Game GIFs"), ("es", "Reemplazo", "Gestión")):

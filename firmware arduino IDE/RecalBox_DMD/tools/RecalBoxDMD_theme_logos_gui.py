@@ -77,6 +77,13 @@ T = {
         "copy_resume": "Copie vers la SD interrompue pour {name} : elle reprendra au prochain « Copier vers la SD ».",
         "check_hint": "La liste réunit le hub (catalogue officiel en ligne), les thèmes installés sur la Recalbox et ce que contient la carte SD du DMD (versions lues dans chaque dossier de thème). Les conversions sont écrites sur la carte SD ; sans carte détectée, le dossier de travail du toolkit sert de transit (il peut être vidé par Windows). Orange = plus ancien que le hub ou le paquet, version inconnue, ou langue/région modifiée (à mettre à jour) ; bleu = jamais converti.",
         "ok": "OK", "close": "Fermer", "sample": "Planche de contrôle — {name}",
+        "simple_hint": "Les thèmes installés sur votre Recalbox. Sélectionnez-en puis « Envoyer la sélection au DMD », ou mettez à jour ceux qui sont périmés.",
+        "send_sel": "Envoyer la sélection au DMD",
+        "tech": "Détails techniques",
+        "rb_chip_ok": "Recalbox : {path}", "rb_chip_none": "Recalbox introuvable : allumez-la puis cliquez sur Actualiser",
+        "simple_states": {"on_dmd": "Sur le DMD", "to_send": "À envoyer", "update": "Mise à jour disponible", "rb_update": "À mettre à jour sur la Recalbox", "no_logos": "Pas de logos", "error": "Erreur"},
+        "plan": {"default": "thème par défaut (GitHub)", "download": "téléchargement rapide", "convert": "conversion sur votre PC (≈ 30 s)", "none": ""},
+        "rb_old": "v{inst} → v{lat} : via le gestionnaire de thèmes de la Recalbox",
         "states": {"NOUVEAU": "NOUVEAU", "MAJ": "MISE À JOUR", "A JOUR": "À JOUR", "SANS LOGOS": "SANS LOGOS",
                    "DIFFERENT": "DIFFÉRENT", "ERREUR": "ERREUR"},
     },
@@ -138,6 +145,13 @@ T = {
         "copy_resume": "Copy to the SD card interrupted for {name}: it will resume at the next \"Copy to SD\".",
         "check_hint": "The list combines the hub (official online catalogue), the themes installed on the Recalbox and what the DMD SD card contains (versions read from each theme folder). Conversions are written to the SD card; with no card detected, the toolkit working folder is used as a staging area (Windows may clear it). Orange = older than the hub or the package, unknown version, or language/region changed (to update); blue = never converted.",
         "ok": "OK", "close": "Close", "sample": "Check sheet — {name}",
+        "simple_hint": "The themes installed on your Recalbox. Select some, then “Send selection to the DMD”, or update the outdated ones.",
+        "send_sel": "Send selection to the DMD",
+        "tech": "Technical details",
+        "rb_chip_ok": "Recalbox: {path}", "rb_chip_none": "Recalbox not found: switch it on, then click Refresh",
+        "simple_states": {"on_dmd": "On the DMD", "to_send": "To send", "update": "Update available", "rb_update": "Update on the Recalbox first", "no_logos": "No logos", "error": "Error"},
+        "plan": {"default": "default theme (GitHub)", "download": "quick download", "convert": "converted on your PC (≈ 30 s)", "none": ""},
+        "rb_old": "v{inst} → v{lat}: use the Recalbox theme manager",
         "states": {"NOUVEAU": "NEW", "MAJ": "UPDATE", "A JOUR": "UP TO DATE", "SANS LOGOS": "NO LOGOS",
                    "DIFFERENT": "DIFFERENT", "ERREUR": "ERROR"},
     },
@@ -199,6 +213,13 @@ T = {
         "copy_resume": "Copia a la SD interrumpida para {name}: continuará en el próximo \"Copiar a la SD\".",
         "check_hint": "La lista reúne el hub (catálogo oficial en línea), los temas instalados en la Recalbox y lo que contiene la tarjeta SD del DMD (versiones leídas en cada carpeta de tema). Las conversiones se escriben en la tarjeta SD; sin tarjeta detectada, la carpeta de trabajo del toolkit sirve de tránsito (Windows puede vaciarla). Naranja = más antiguo que el hub o el paquete, versión desconocida, o idioma/región modificados (a actualizar); azul = nunca convertido.",
         "ok": "OK", "close": "Cerrar", "sample": "Hoja de control — {name}",
+        "simple_hint": "Los temas instalados en su Recalbox. Seleccione algunos y pulse «Enviar la selección al DMD», o actualice los obsoletos.",
+        "send_sel": "Enviar la selección al DMD",
+        "tech": "Detalles técnicos",
+        "rb_chip_ok": "Recalbox: {path}", "rb_chip_none": "Recalbox no encontrada: enciéndala y pulse Actualizar",
+        "simple_states": {"on_dmd": "En el DMD", "to_send": "Por enviar", "update": "Actualización disponible", "rb_update": "Actualizar primero en la Recalbox", "no_logos": "Sin logos", "error": "Error"},
+        "plan": {"default": "tema por defecto (GitHub)", "download": "descarga rápida", "convert": "convertido en su PC (≈ 30 s)", "none": ""},
+        "rb_old": "v{inst} → v{lat}: con el gestor de temas de la Recalbox",
         "states": {"NOUVEAU": "NUEVO", "MAJ": "ACTUALIZAR", "A JOUR": "AL DÍA", "SANS LOGOS": "SIN LOGOS",
                    "DIFFERENT": "DISTINTO", "ERREUR": "ERROR"},
     },
@@ -224,8 +245,28 @@ def open_window(gui):
     return ThemeLogosWindow(gui, tr)
 
 
+def open_embedded(gui, parent):
+    """Page « Themes » de l'onglet Personnalisation : meme moteur que la fenetre du Mode 12, presentation simple, construite dans `parent` (un cadre). Retourne l'objet ou None."""
+    lang = "fr"
+    try:
+        lang = gui.lang_var.get()
+    except Exception:
+        pass
+    tr = T.get(lang, T["fr"])
+    try:
+        import theme_logos as tl   # noqa: F401
+        import numpy  # noqa: F401
+        import PIL  # noqa: F401
+        import resvg_py  # noqa: F401
+    except Exception as e:
+        tk.Label(parent, text=tr["deps_missing"].format(err=f"{type(e).__name__}: {e}"), bg="#F3F3F3", fg="#C62828", justify="left", wraplength=880).pack(anchor="w", padx=12, pady=12)
+        return None
+    return ThemeLogosWindow(gui, tr, parent=parent, simple=True)
+
+
 class ThemeLogosWindow:
-    def __init__(self, gui, tr):
+    def __init__(self, gui, tr, parent=None, simple=False):
+        self.simple = bool(simple)
         import theme_logos as tl
         self.tl, self.gui, self.tr = tl, gui, tr
         self.tkmod = gui.tkmod
@@ -252,76 +293,183 @@ class ThemeLogosWindow:
         self.fg = colors.get("fg_text", "#000000")
         self.bg_action = colors.get("bg_button_action", "#00D084")
 
-        w = self.win = tk.Toplevel(gui.root)
-        w.title(tr["title"])
-        w.configure(bg=self.bg)
-        w.geometry("940x760")
-        w.minsize(820, 620)
-        w.transient(gui.root)
+        if parent is not None:          # page integree (onglet Personnalisation) : pas de fenetre a part
+            w = self.win = parent
+        else:
+            w = self.win = tk.Toplevel(gui.root)
+            w.title(tr["title"])
+            w.configure(bg=self.bg)
+            w.geometry("940x760")
+            w.minsize(820, 620)
+            w.transient(gui.root)
 
-        tk.Label(w, text=tr["intro"], bg=self.bg, fg=self.fg, wraplength=900, justify="left").pack(anchor="w", padx=12, pady=(10, 4))
+        if self.simple:
+            self._build_simple(w, tr)
+        else:
+            tk.Label(w, text=tr["intro"], bg=self.bg, fg=self.fg, wraplength=900, justify="left").pack(anchor="w", padx=12, pady=(10, 4))
 
-        top = tk.Frame(w, bg=self.bg)
-        top.pack(fill="x", padx=12, pady=4)
-        tk.Label(top, text=tr["rb_path"], bg=self.bg, fg=self.fg).grid(row=0, column=0, sticky="w")
-        self.rb_var = tk.StringVar(value=tl.DEFAULT_RB_THEMES)
-        tk.Entry(top, textvariable=self.rb_var, width=52).grid(row=0, column=1, padx=6, sticky="we")
-        tk.Button(top, text=tr["browse"], command=self._browse_rb).grid(row=0, column=2)
-        self.lang_var = tk.StringVar(value="en_US")      # v17 : variables conservees (anciennes detections) mais plus affichees ni utilisees
-        self.region_var = tk.StringVar(value="us")
-        self._gui_lang_trace = None
-        tk.Label(top, text=tr["lang_hint"], bg=self.bg, fg="#555555", wraplength=880, justify="left").grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 0))
-        top.columnconfigure(1, weight=1)
+            top = tk.Frame(w, bg=self.bg)
+            top.pack(fill="x", padx=12, pady=4)
+            tk.Label(top, text=tr["rb_path"], bg=self.bg, fg=self.fg).grid(row=0, column=0, sticky="w")
+            self.rb_var = tk.StringVar(value=tl.DEFAULT_RB_THEMES)
+            tk.Entry(top, textvariable=self.rb_var, width=52).grid(row=0, column=1, padx=6, sticky="we")
+            tk.Button(top, text=tr["browse"], command=self._browse_rb).grid(row=0, column=2)
+            self.lang_var = tk.StringVar(value="en_US")      # v17 : variables conservees (anciennes detections) mais plus affichees ni utilisees
+            self.region_var = tk.StringVar(value="us")
+            self._gui_lang_trace = None
+            tk.Label(top, text=tr["lang_hint"], bg=self.bg, fg="#555555", wraplength=880, justify="left").grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 0))
+            top.columnconfigure(1, weight=1)
 
-        bar = tk.Frame(w, bg=self.bg)
-        bar.pack(fill="x", padx=12, pady=(6, 4))
-        self.btn_check = self._btn(bar, tr["refresh"], self._on_check, action=True)
-        self.btn_update = self._btn(bar, tr["update"], self._on_update_outdated, action=True)
-        self.btn_convert = self._btn(bar, tr["convert"], self._on_convert, action=True)
-        self.btn_preview = self._btn(bar, tr["preview"], self._on_preview)
-        self.btn_copy = self._btn(bar, tr["copy"], self._on_copy)
-        self._refresh_copy_button()
-        self._btn(bar, tr["open_out"], self._on_open_out)
+            bar = tk.Frame(w, bg=self.bg)
+            bar.pack(fill="x", padx=12, pady=(6, 4))
+            self.btn_check = self._btn(bar, tr["refresh"], self._on_check, action=True)
+            self.btn_update = self._btn(bar, tr["update"], self._on_update_outdated, action=True)
+            self.btn_convert = self._btn(bar, tr["convert"], self._on_convert, action=True)
+            self.btn_preview = self._btn(bar, tr["preview"], self._on_preview)
+            self.btn_copy = self._btn(bar, tr["copy"], self._on_copy)
+            self._refresh_copy_button()
+            self._btn(bar, tr["open_out"], self._on_open_out)
 
-        tk.Label(w, text=tr["check_hint"], bg=self.bg, fg="#555555", wraplength=900, justify="left").pack(anchor="w", padx=12)
-        self.default_banner = tk.Label(w, text=tr["default_updated"], bg="#FFF1CC", fg="#7A4B00", wraplength=900, justify="left", anchor="w", padx=8, pady=4, bd=1, relief="solid")   # v161 : theme par defaut mis a jour
+            tk.Label(w, text=tr["check_hint"], bg=self.bg, fg="#555555", wraplength=900, justify="left").pack(anchor="w", padx=12)
+            self.default_banner = tk.Label(w, text=tr["default_updated"], bg="#FFF1CC", fg="#7A4B00", wraplength=900, justify="left", anchor="w", padx=8, pady=4, bd=1, relief="solid")   # v161 : theme par defaut mis a jour
 
-        # v19 : le journal et la ligne d'etat sont empiles EN BAS d'abord (side="bottom") : ils gardent leur hauteur, c'est le tableau (expand) qui se reduit
-        logbox = tk.Frame(w, bg=self.bg)
-        logbox.pack(side="bottom", fill="x", padx=12, pady=(2, 10))
-        self.log = tk.Text(logbox, height=10, state="disabled", bg="#101010", fg="#d0d0d0")
-        lsb = ttk.Scrollbar(logbox, orient="vertical", command=self.log.yview)
-        self.log.configure(yscrollcommand=lsb.set)
-        self.log.pack(side="left", fill="x", expand=True)
-        lsb.pack(side="left", fill="y")
-        self.status = tk.StringVar(value=f"{self.out_root}")
-        tk.Label(w, textvariable=self.status, bg=self.bg, fg=self.fg, anchor="w").pack(side="bottom", fill="x", padx=12)
-        self.pbar = ttk.Progressbar(w, orient="horizontal", mode="determinate", maximum=100)      # v25 : animation (attente) / pourcentage (conversion)
-        self.pbar.pack(side="bottom", fill="x", padx=12, pady=(0, 2))
-        self._pbar_anim = False
+            # v19 : le journal et la ligne d'etat sont empiles EN BAS d'abord (side="bottom") : ils gardent leur hauteur, c'est le tableau (expand) qui se reduit
+            logbox = tk.Frame(w, bg=self.bg)
+            logbox.pack(side="bottom", fill="x", padx=12, pady=(2, 10))
+            self.log = tk.Text(logbox, height=10, state="disabled", bg="#101010", fg="#d0d0d0")
+            lsb = ttk.Scrollbar(logbox, orient="vertical", command=self.log.yview)
+            self.log.configure(yscrollcommand=lsb.set)
+            self.log.pack(side="left", fill="x", expand=True)
+            lsb.pack(side="left", fill="y")
+            self.status = tk.StringVar(value=f"{self.out_root}")
+            tk.Label(w, textvariable=self.status, bg=self.bg, fg=self.fg, anchor="w").pack(side="bottom", fill="x", padx=12)
+            self.pbar = ttk.Progressbar(w, orient="horizontal", mode="determinate", maximum=100)      # v25 : animation (attente) / pourcentage (conversion)
+            self.pbar.pack(side="bottom", fill="x", padx=12, pady=(0, 2))
+            self._pbar_anim = False
 
-        frame = tk.Frame(w, bg=self.bg)
-        frame.pack(fill="both", expand=True, padx=12, pady=6)
-        cols = ("theme", "hub", "rb", "sd", "state", "variants", "detail")
-        self.tree = ttk.Treeview(frame, columns=cols, show="headings", selectmode="extended", height=6)
-        for c, key, wd in (("theme", "col_theme", 190), ("hub", "col_hub", 60), ("rb", "col_rb", 80), ("sd", "col_sd", 50), ("state", "col_state", 100), ("variants", "col_variants", 190), ("detail", "col_detail", 240)):
-            al = "w" if c in ("theme", "detail") else "center"      # v28 : colonnes centrees (en-tete et contenu) sauf Theme et Detail
-            self.tree.heading(c, text=tr[key], anchor=al)
-            self.tree.column(c, width=wd, anchor=al)
-        self.tree.tag_configure("maj", foreground="#E08A00")   # plus ancien que le hub / langue-region modifiee
-        self.tree.tag_configure("new", foreground="#3A8DFF")   # jamais converti
-        sb = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=sb.set)
-        self.tree.pack(side="left", fill="both", expand=True)
-        sb.pack(side="left", fill="y")
+            frame = tk.Frame(w, bg=self.bg)
+            frame.pack(fill="both", expand=True, padx=12, pady=6)
+            cols = ("theme", "hub", "rb", "sd", "state", "variants", "detail")
+            self.tree = ttk.Treeview(frame, columns=cols, show="headings", selectmode="extended", height=6)
+            for c, key, wd in (("theme", "col_theme", 190), ("hub", "col_hub", 60), ("rb", "col_rb", 80), ("sd", "col_sd", 50), ("state", "col_state", 100), ("variants", "col_variants", 190), ("detail", "col_detail", 240)):
+                al = "w" if c in ("theme", "detail") else "center"      # v28 : colonnes centrees (en-tete et contenu) sauf Theme et Detail
+                self.tree.heading(c, text=tr[key], anchor=al)
+                self.tree.column(c, width=wd, anchor=al)
+            self.tree.tag_configure("maj", foreground="#E08A00")   # plus ancien que le hub / langue-region modifiee
+            self.tree.tag_configure("new", foreground="#3A8DFF")   # jamais converti
+            sb = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
+            self.tree.configure(yscrollcommand=sb.set)
+            self.tree.pack(side="left", fill="both", expand=True)
+            sb.pack(side="left", fill="y")
 
-        w.protocol("WM_DELETE_WINDOW", self._on_close)
+        if parent is None:
+            w.protocol("WM_DELETE_WINDOW", self._on_close)
         self.win.after(100, self._drain)
         self._asked = set()      # themes Recalbox deja proposes a la conversion (pas de relance a chaque actualisation)
         self._dlg_open = False   # v21 : une boite de proposition de MAJ est affichee (les autres attendent sa reponse)
         self._post("busy", True)
         self._post("status", tr["detecting"])
         threading.Thread(target=self._detect_rb, args=(self._pkg_lang(),), daemon=True).start()
+
+    # ------------------------------------------------------------------ presentation simple (page « Themes »)
+    def _build_simple(self, w, tr):
+        """Page « Themes » : une liste d'etats en clair (Sur le DMD / A envoyer / Mise a jour disponible / A mettre a jour sur la Recalbox), deux boutons d'action, le reste dans
+        « Details techniques » (chemin de la Recalbox, copie vers la SD, journal). Meme moteur que la fenetre du Mode 12."""
+        tl = self.tl
+        self.rb_var = tk.StringVar(value=tl.DEFAULT_RB_THEMES)
+        self.lang_var = tk.StringVar(value="en_US")
+        self.region_var = tk.StringVar(value="us")
+        self._gui_lang_trace = None
+        head = tk.Frame(w, bg=self.bg)
+        head.pack(fill="x", padx=10, pady=(6, 0))
+        self.rb_chip = tk.Label(head, text=tr["detecting"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold"))
+        self.rb_chip.pack(side="left")
+        bar = tk.Frame(w, bg=self.bg)
+        bar.pack(fill="x", padx=10, pady=(4, 2))
+        self.btn_update = self._btn(bar, tr["update"], self._on_update_outdated, action=True)
+        self.btn_convert = self._btn(bar, tr["send_sel"], self._on_convert, action=True)
+        self.btn_check = self._btn(bar, tr["refresh"], self._on_check)
+        self.btn_preview = self._btn(bar, tr["preview"], self._on_preview)
+        self.btn_tech = self._btn(bar, tr["tech"] + " ▸", self._toggle_tech)
+        tk.Label(w, text=tr["simple_hint"], bg=self.bg, fg="#555555", wraplength=860, justify="left").pack(anchor="w", padx=10)
+        self.default_banner = tk.Label(w, text=tr["default_updated"], bg="#FFF1CC", fg="#7A4B00", wraplength=860, justify="left", anchor="w", padx=8, pady=4, bd=1, relief="solid")
+        # pied : ligne d'etat + barre (empiles en bas d'abord : c'est la liste qui se reduit)
+        self.status = tk.StringVar(value=f"{self.out_root}")
+        tk.Label(w, textvariable=self.status, bg=self.bg, fg=self.fg, anchor="w").pack(side="bottom", fill="x", padx=10)
+        self.pbar = ttk.Progressbar(w, orient="horizontal", mode="determinate", maximum=100)
+        self.pbar.pack(side="bottom", fill="x", padx=10, pady=(0, 2))
+        self._pbar_anim = False
+        # details techniques (replies par defaut)
+        self.tech = tk.Frame(w, bg=self.bg)
+        row = tk.Frame(self.tech, bg=self.bg)
+        row.pack(fill="x")
+        tk.Label(row, text=tr["rb_path"], bg=self.bg, fg=self.fg).pack(side="left")
+        tk.Entry(row, textvariable=self.rb_var, width=44).pack(side="left", padx=6)
+        tk.Button(row, text=tr["browse"], command=self._browse_rb).pack(side="left")
+        row2 = tk.Frame(self.tech, bg=self.bg)
+        row2.pack(fill="x", pady=(4, 2))
+        self.btn_copy = self._btn(row2, tr["copy"], self._on_copy)
+        self._refresh_copy_button()
+        self._btn(row2, tr["open_out"], self._on_open_out)
+        lb = tk.Frame(self.tech, bg=self.bg)
+        lb.pack(fill="x")
+        self.log = tk.Text(lb, height=6, state="disabled", bg="#101010", fg="#d0d0d0")
+        lsb = ttk.Scrollbar(lb, orient="vertical", command=self.log.yview)
+        self.log.configure(yscrollcommand=lsb.set)
+        self.log.pack(side="left", fill="x", expand=True)
+        lsb.pack(side="left", fill="y")
+        # liste
+        self._tree_frame = tk.Frame(w, bg=self.bg)
+        self._tree_frame.pack(fill="both", expand=True, padx=10, pady=4)
+        self.tree = ttk.Treeview(self._tree_frame, columns=("theme", "state", "detail"), show="headings", selectmode="extended", height=6)
+        for c, key, wd in (("theme", "col_theme", 200), ("state", "col_state", 200), ("detail", "col_detail", 400)):
+            self.tree.heading(c, text=tr[key], anchor="w")
+            self.tree.column(c, width=wd, anchor="w", stretch=(c == "detail"))
+        self.tree.tag_configure("maj", foreground="#E08A00")       # mise a jour disponible
+        self.tree.tag_configure("new", foreground="#3A8DFF")       # a envoyer
+        self.tree.tag_configure("ok", foreground="#1B7F3B")        # sur le DMD
+        self.tree.tag_configure("rbold", foreground="#B26A00")     # a mettre a jour d'abord sur la Recalbox
+        self.tree.tag_configure("nologo", foreground="#8A6D3B")
+        sb = ttk.Scrollbar(self._tree_frame, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="left", fill="y")
+
+    def _toggle_tech(self):
+        if self.tech.winfo_manager():
+            self.tech.pack_forget()
+            self.btn_tech.config(text=self.tr["tech"] + " ▸")
+        else:
+            self.tech.pack(side="bottom", fill="x", padx=10, pady=(2, 2), before=self._tree_frame)
+            self.btn_tech.config(text=self.tr["tech"] + " ▾")
+
+    def _set_rb_chip(self, path):
+        try:
+            self.rb_chip.config(text=self.tr["rb_chip_ok"].format(path=path) if path else self.tr["rb_chip_none"], fg=self.fg if path else "#C62828")
+        except tk.TclError:
+            pass
+
+    def _tag_for(self, r):
+        if not self.simple:
+            return {"MAJ": "maj", "NOUVEAU": "new"}.get(r["state"])
+        import theme_sync as ts
+        return {ts.UPDATE: "maj", ts.TO_SEND: "new", ts.ON_DMD: "ok", ts.RB_UPDATE: "rbold", ts.NO_LOGOS: "nologo"}.get(ts.user_state(r))
+
+    def _row_values_simple(self, folder, r):
+        import theme_sync as ts
+        st = ts.user_state(r)
+        plan = ts.plan_for(r, folder == getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next"))
+        if st in (ts.TO_SEND, ts.UPDATE):
+            det = self.tr["plan"].get(plan, "")
+        elif st == ts.RB_UPDATE:
+            m = re.search(r"v([\w.\-]+) -> v([\w.\-]+)", str(r.get("detail", "")))
+            det = self.tr["rb_old"].format(inst=m.group(1), lat=m.group(2)) if m else str(r.get("detail", ""))
+        elif st == ts.ON_DMD:
+            v = r.get("rb_version") if r.get("rb") else r.get("hub_version")
+            det = f"v{v}" if v else ""
+        else:
+            det = str(r.get("detail", ""))
+        return (folder, self.tr["simple_states"].get(st, st), det)
 
     # ------------------------------------------------------------------ utilitaires
     def _btn(self, parent, text, cmd, action=False):
@@ -351,10 +499,14 @@ class ThemeLogosWindow:
                 elif kind == "rowcopyfail":
                     self._row_copyfail(a[0])
                 elif kind == "sd_updates":
-                    self.win.after(300, self._propose_sd_update)
+                    if not self.simple:         # page « Themes » : pas de fenetres surprises, tout passe par les boutons
+                        self.win.after(300, self._propose_sd_update)
                 elif kind == "rows":
                     self._fill_rows()
-                    self.win.after(300, self._propose_new_rb)
+                    if not self.simple:
+                        self.win.after(300, self._propose_new_rb)
+                elif kind == "rbchip":
+                    self._set_rb_chip(a[0])
                 elif kind == "rb":
                     self.rb_var.set(a[0])
                 elif kind == "lang":
@@ -813,17 +965,20 @@ class ThemeLogosWindow:
             self.tree.delete(i)
         order = {"MAJ": 0, "NOUVEAU": 1}
         for folder, r in sorted(self.rows.items(), key=lambda kv: (order.get(kv[1]["state"], 2), not kv[1]["rb"], kv[0])):
-            tag = {"MAJ": "maj", "NOUVEAU": "new"}.get(r["state"])
+            tag = self._tag_for(r)
             self.tree.insert("", "end", iid=folder, tags=(tag,) if tag else (), values=self._row_values(folder, r))
         self._refresh_update_count()
         self._refresh_copy_button()
 
     def _row_values(self, folder, r):
+        if self.simple:
+            return self._row_values_simple(folder, r)
         hubc = (f"v{r['hub_version']}" if re.fullmatch(r"[\d.]+", str(r["hub_version"])) else "✓") if r["hub"] and r["hub_version"] is not None else ("✓" if r["hub"] else "—")
         return (folder, hubc, "✓" if r["rb"] else "—", "?" if r.get("sd") is None else ("✓" if r["sd"] else "—"), self.tr["states"].get(r["state"], r["state"]), r.get("variants_txt", "?"), r["detail"])
 
     def _refresh_update_count(self):
-        n = sum(1 for r in self.rows.values() if r["state"] == "MAJ")
+        import theme_sync as ts
+        n = sum(1 for r in self.rows.values() if r["state"] == "MAJ" and not ts.is_rb_outdated(r))      # un theme a mettre a jour d'abord SUR LA RECALBOX n'est pas reconverti
         self.btn_update.config(text=f"{self.tr['update']} ({n})")
         dflt = self.rows.get(getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next"))
         show = bool(dflt and dflt["state"] == "MAJ" and str(dflt.get("detail", "")).find("par défaut") >= 0)
@@ -908,7 +1063,8 @@ class ThemeLogosWindow:
         """Met a jour (reconvertit) tous les themes perimes : plus anciens que le hub, ou langue/region modifiee."""
         if self.busy:
             return
-        todo = sorted(f for f, r in self.rows.items() if r["state"] == "MAJ")
+        import theme_sync as ts
+        todo = sorted(f for f, r in self.rows.items() if r["state"] == "MAJ" and not ts.is_rb_outdated(r))
         if not todo:
             messagebox.showinfo(self.tr["title"], self.tr["all_uptodate"], parent=self.win)
             return
@@ -965,6 +1121,8 @@ class ThemeLogosWindow:
         try:
             self._resolve_target()      # la carte SD a pu etre inseree / retiree depuis la derniere actualisation
             rb_ok = bool(rb) and os.path.isdir(rb)
+            if self.simple:
+                self._post("rbchip", rb if rb_ok else None)
             if not rb_ok:
                 self._log(f"Thèmes de la Recalbox inaccessibles ({rb}) : seul le hub sera interrogé.")
             # v22 : avancement visible (la lecture des themes sur le partage reseau dure plusieurs secondes : sans retour, la fenetre semblait plantee)
