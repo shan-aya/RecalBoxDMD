@@ -4385,6 +4385,15 @@ class RetroBoxLEDGui:
         except Exception:   # noqa: BLE001
             pass
 
+    def _themes_refresh_soon(self, reason: str = "open") -> None:
+        """La page « Themes » se met a jour toute seule quand la cible change (reason="target"), quand l'onglet est reouvert ou quand la page est choisie (reason="open")."""
+        tw = getattr(self, "_themes_win", None)
+        if tw:
+            try:
+                tw.refresh_on_context_change(reason)
+            except Exception:   # noqa: BLE001
+                pass
+
     def _build_themes_page(self) -> None:
         """Page « Themes » (meme moteur que le Mode 12, presentation simple) : construite au premier affichage. Une panne ne doit jamais empecher l'ouverture du toolkit."""
         if getattr(self, "_themes_win", None) is not None or "themes" not in getattr(self, "_custom_pages", {}):
@@ -4418,7 +4427,10 @@ class RetroBoxLEDGui:
                 f.pack_forget()
         self._custom_pages[key].pack(fill="both", expand=True)
         if key == "themes":
+            _existait = getattr(self, "_themes_win", None) is not None
             self._build_themes_page()
+            if _existait:                      # page deja construite : actualisee a chaque affichage ; a la construction, elle se verifie elle-meme (pas de double verification)
+                self._themes_refresh_soon()
         if key == "gifs" and self._game_gifs_win is None:
             try:
                 import RecalBoxDMD_game_gifs_gui as ggg
@@ -12602,6 +12614,7 @@ class RetroBoxLEDGui:
             self._refresh_mode_availability()   # P3 : modes grises selon la cible
             self._sync_mode6_texts()            # P3 : titres du panneau de copie selon la cible
             self._follow_target_in_tabs()       # P3 : onglets Personnalisation / GIFs de jeux
+            self._themes_refresh_soon("target")         # v202 : page « Themes » actualisee (nouvelle cible)
             self._refresh_playlist_target_ui()  # P3 : onglet Playlist
         except Exception:
             pass
@@ -17669,6 +17682,11 @@ class RetroBoxLEDGui:
                 return
 
         self._sync_target_with_tab()
+        try:
+            if self.nb_top.select() == str(self.tab_custom) and self._custom_page.get() == "themes":
+                self._themes_refresh_soon()          # v202 : onglet reouvert -> la page Themes est actualisee
+        except Exception:   # noqa: BLE001
+            pass
         try:
             sel = self.nb_top.select()
             wide_tabs = ((str(self.tab_custom),) if CUSTOM_LOGOS_TAB else ()) + (str(self.tab_diag),)

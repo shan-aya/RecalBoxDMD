@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """Test de l'application REELLE : page « Themes » de l'onglet Personnalisation (presentation simple du Mode 12).
 Usage : python test_themes_page_gui.py [stable]
-  (sans argument : build alpha -> 3 pages ; « stable » : seule la page Themes, onglet toujours present)"""
+  (sans argument : build alpha -> 3 pages ; « stable » : seule la page Themes, onglet toujours present)
+La detection reseau de la page est neutralisee : les lignes sont simulees (resultat deterministe, aucun acces reseau)."""
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -16,6 +18,8 @@ import RecalBoxDMD_tool as tkm  # noqa: E402
 if STABLE:
     tkm.BUILD_CHANNEL = tkm.ACTIVE_CHANNEL = "stable"
 import RecalBoxDMD_GUI as g  # noqa: E402
+import RecalBoxDMD_theme_logos_gui as tlg  # noqa: E402
+tlg.ThemeLogosWindow._detect_rb = lambda self, lang="en": self._post("busy", False)      # pas de detection reseau dans le test
 
 fails = 0
 
@@ -27,14 +31,19 @@ def check(cond, what):
         fails += 1
 
 
+def spin(n=10, pause=0.0):
+    for _ in range(n):
+        app.root.update()
+        if pause:
+            time.sleep(pause)
+
+
 def row(state, detail="", rb=True, ver="1.0", pkg=False):
     return {"state": state, "detail": detail, "rb": rb, "hub": False, "rb_version": ver, "hub_version": None, "sd": None, "pkg": pkg, "variants_txt": ""}
 
 
 app = g.RetroBoxLEDGui(tkm, Path(tempfile.mkdtemp()))
-app.root.update()
-for _ in range(10):
-    app.root.update()
+spin(12)
 check(g.CUSTOM_LOGOS_TAB, "onglet Personnalisation present (build %s)" % ("stable" if STABLE else "alpha"))
 check(app._LOGS_TAB_INDEX == 4, "index de l'onglet Logs = 4")
 if STABLE:
@@ -45,14 +54,27 @@ else:
 
 # --- raccourci du Mode 12 -> page Themes
 app._open_theme_logos_window()
-for _ in range(10):
-    app.root.update()
+spin(10)
 check(app.nb_top.select() == str(app.tab_custom) and app._custom_page.get() == "themes", "le Mode 12 ouvre la page Themes")
 tw = app._themes_win
 check(bool(tw) and tw.simple and tw.win.winfo_ismapped(), "page Themes construite et affichee")
 check(not hasattr(tw.win, "title"), "page integree (cadre, pas de fenetre a part)")
+for _ in range(60):                               # la detection neutralisee libere la page au prochain passage de la file d'evenements
+    if not tw.busy:
+        break
+    spin(1, 0.05)
+check(not tw.busy, "page libre apres le demarrage (aucun traitement en cours)")
+calls = []
+def _fake_check():                                # les verifications reelles (reseau) sont remplacees par un compteur
+    calls.append(1)
+    tw._last_check = time.time()
+    tw._last_target_key = tw._target_key()
+tw._on_check = _fake_check
+tkm.set_sd_target("esp")
+tw._last_target_key = "esp"
 
-# --- etats en clair (lignes simulees, sans reseau)
+# --- etats en clair (lignes simulees) ; cible presente
+tw.on_sd = True
 tw.rows = {
     "a-theme": row("NOUVEAU", "installe sur la Recalbox, jamais converti", pkg=True),
     "b-theme": row("MAJ", "rendu v20 -> v21", pkg=False),
@@ -61,35 +83,92 @@ tw.rows = {
     "e-theme": row("SANS LOGOS", "aucun logo de systeme detecte"),
 }
 tw._fill_rows()
-app.root.update()
+spin()
 vals = {i: tw.tree.item(i, "values") for i in tw.tree.get_children()}
-check(vals["a-theme"][1] == "À envoyer" and "téléchargement" not in vals["a-theme"][2] or True, "a-theme : À envoyer")
 check(vals["a-theme"][1] == "À envoyer" and "rapide" in vals["a-theme"][2], "a-theme : À envoyer, téléchargement rapide : %s" % (vals["a-theme"],))
 check(vals["b-theme"][1] == "Mise à jour disponible" and "conversion" in vals["b-theme"][2], "b-theme : Mise à jour disponible, conversion : %s" % (vals["b-theme"],))
 check(vals["c-theme"][1] == "À mettre à jour sur la Recalbox" and "v1.5 → v1.6" in vals["c-theme"][2], "c-theme : à mettre à jour sur la Recalbox : %s" % (vals["c-theme"],))
 check(vals["d-theme"][1] == "Sur le DMD" and vals["d-theme"][2] == "v3.1", "d-theme : Sur le DMD v3.1 : %s" % (vals["d-theme"],))
 check(vals["e-theme"][1] == "Pas de logos", "e-theme : Pas de logos")
-check(tw.btn_update.cget("text").endswith("(1)"), "bouton « Mettre à jour » compte 1 (le theme a mettre a jour sur la Recalbox n'est pas reconverti) : %s" % tw.btn_update.cget("text"))
+check(tw.btn_update.cget("text").endswith("(1)"), "bouton « Mettre à jour » compte 1 : %s" % tw.btn_update.cget("text"))
+check(not tw.target_banner.winfo_manager() and str(tw.btn_update.cget("state")) == "normal", "cible presente : pas de bandeau, boutons actifs")
+
+# --- AUCUNE CIBLE (ni carte SD du DMD ESP32 ni Pi) : pas d'instruction de conversion, etat « Cible absente », boutons d'envoi desactives
+tkm.set_sd_target("esp")
+tw.on_sd = False
+tw._fill_rows()
+spin()
+vals = {i: tw.tree.item(i, "values") for i in tw.tree.get_children()}
+check(vals["a-theme"][1] == "Cible absente" and vals["a-theme"][2] == "", "sans cible : a-theme « Cible absente », aucune consigne de conversion : %s" % (vals["a-theme"],))
+check(vals["b-theme"][1] == "Cible absente" and vals["d-theme"][1] == "Cible absente", "sans cible : aucun theme ne pretend etre « sur le DMD » ni « a envoyer »")
+check(vals["c-theme"][1] == "À mettre à jour sur la Recalbox", "sans cible : « à mettre à jour sur la Recalbox » reste affiche (independant de la cible)")
+check(bool(tw.target_banner.winfo_manager()) and "carte SD" in tw.target_banner.cget("text"), "sans cible (ESP32) : bandeau qui demande la carte SD : %s" % tw.target_banner.cget("text")[:60])
+check(str(tw.btn_update.cget("state")) == "disabled" and str(tw.btn_convert.cget("state")) == "disabled", "sans cible : boutons d'envoi desactives")
+check(tw.btn_update.cget("text").endswith("(0)"), "sans cible : compteur de mises a jour = 0")
+tkm.set_sd_target("pi")
+tw.pi_why = "aucun Raspberry Pi ne répond sur le réseau"
+tw._apply_target_gating()
+check("Raspberry Pi" in tw.target_banner.cget("text") and "ne répond" in tw.target_banner.cget("text"), "sans cible (Pi) : bandeau qui explique pourquoi le Pi n'est pas joignable")
+tkm.set_sd_target("esp")
+tw.on_sd = True
+tw._fill_rows()
+check(not tw.target_banner.winfo_manager() and str(tw.btn_update.cget("state")) == "normal", "cible retrouvee : bandeau masque, boutons actifs")
+
+# --- choix d'une autre Recalbox : liste visible + actualisation automatique
+check(hasattr(tw, "rb_combo") and "RECALBOX" in tw._rb_hosts(), "liste deroulante des Recalbox presente (contient RECALBOX)")
+calls.clear()
+tw.rb_host_var.set("192.168.0.49")
+tw._on_rb_chosen()
+check(tw.rb_var.get() == r"\\192.168.0.49\share\themes" and len(calls) == 1, "Recalbox choisie : chemin mis a jour et page actualisee : %s" % tw.rb_var.get())
+calls.clear()
+tw.rb_host_var.set(r"\\RB1\share\themes")
+tw._on_rb_chosen()
+check(tw.rb_var.get() == r"\\RB1\share\themes" and len(calls) == 1, "chemin UNC saisi conserve tel quel")
+tw._post("rb", r"\\192.168.0.35\share\themes")
+spin(15, 0.02)
+check(tw.rb_host_var.get() == "192.168.0.35", "Recalbox detectee affichee dans la liste : %s" % tw.rb_host_var.get())
+
+# --- actualisation automatique : changement de cible, reouverture de l'onglet, page choisie
+calls.clear()
+tw._last_target_key = "esp"
+app._apply_target("esp", save=False, resync=False)
+check(len(calls) == 0, "cible inchangee (detection automatique au demarrage) -> pas d'actualisation inutile")
+app._apply_target("pi", save=False, resync=False)
+check(len(calls) == 1, "changement de cible (ESP32 -> Pi) -> page actualisee")
+app._apply_target("pi", save=False, resync=False)
+check(len(calls) == 1, "meme cible reappliquee -> pas de nouvelle actualisation")
+tw.busy = True
+app._apply_target("esp", save=False, resync=False)
+check(len(calls) == 1 and tw._recheck_pending, "cible changee pendant un traitement : actualisation differee")
+tw.busy = False
+calls.clear()
+tw._last_check = 0
+app.nb_top.select(app.tab_playlist)
+spin(10)
+app.nb_top.select(app.tab_custom)
+spin(15, 0.02)
+check(len(calls) == 1, "onglet Personnalisation reouvert -> page actualisee (%d appel)" % len(calls))
+app.nb_top.select(app.tab_playlist)
+spin(5)
+app.nb_top.select(app.tab_custom)
+spin(15, 0.02)
+check(len(calls) == 1, "reouverture immediate (< 3 s) -> pas de seconde actualisation")
 
 # --- details techniques repliables
 check(not tw.tech.winfo_manager(), "details techniques replies par defaut")
 tw._toggle_tech()
-app.root.update()
+spin()
 check(bool(tw.tech.winfo_manager()), "details techniques deplies")
 tw._toggle_tech()
 check(not tw.tech.winfo_manager(), "details techniques replies")
 
-# --- pas de fenetre surprise : les evenements de proposition sont ignores
+# --- pas de fenetre surprise
 posted = []
 tw._propose_new_rb = lambda: posted.append("new")
 tw._propose_sd_update = lambda: posted.append("sd")
 tw._post("rows")
 tw._post("sd_updates")
-for _ in range(10):
-    app.root.update()
-import time
-time.sleep(0.5)
-app.root.update()
+spin(10, 0.05)
 check(not posted, "aucune fenetre de proposition automatique dans la page")
 
 # --- pastille Recalbox
@@ -101,14 +180,12 @@ check("192.168.0.35" in tw.rb_chip.cget("text"), "pastille : Recalbox connectee"
 # --- langue a chaud : la page est reconstruite
 app.lang_var.set("en")
 app._on_language_changed()
-for _ in range(10):
-    app.root.update()
+spin(10)
 tw2 = app._themes_win
 check(tw2 and tw2 is not tw and tw2.btn_update.cget("text").startswith("Update"), "reconstruite en anglais : %s" % (tw2.btn_update.cget("text") if tw2 else None))
 app.lang_var.set("fr")
 app._on_language_changed()
-for _ in range(10):
-    app.root.update()
+spin(10)
 check(app._themes_win.btn_update.cget("text").startswith("Mettre"), "retour au francais")
 app.root.destroy()
 print("OK" if not fails else f"{fails} echec(s)", file=sys.__stdout__, flush=True)

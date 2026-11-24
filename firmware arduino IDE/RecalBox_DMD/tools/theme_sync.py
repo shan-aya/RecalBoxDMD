@@ -16,6 +16,7 @@ TO_SEND = "to_send"          # theme jamais envoye au DMD
 UPDATE = "update"            # le DMD a une version plus ancienne que ce que l'on peut lui envoyer
 RB_UPDATE = "rb_update"      # le theme installe sur la Recalbox est plus ancien que la derniere version publiee : a mettre a jour d'abord sur la Recalbox
 NO_LOGOS = "no_logos"        # aucun logo de systeme exploitable dans ce theme
+NO_TARGET = "no_target"      # ni carte SD du DMD ni Raspberry Pi cible : l'etat sur le DMD est INCONNU (rien a convertir « pour rien »)
 ERROR = "error"
 
 # Plans
@@ -75,8 +76,9 @@ def is_rb_outdated(m):
     return str((m or {}).get("detail", "")).startswith(_RB_OUTDATED_PREFIX)
 
 
-def user_state(m):
-    """Etat d'un theme pour l'utilisateur : ON_DMD / TO_SEND / UPDATE / RB_UPDATE / NO_LOGOS / ERROR."""
+def user_state(m, target_ok=True):
+    """Etat d'un theme pour l'utilisateur : ON_DMD / TO_SEND / UPDATE / RB_UPDATE / NO_LOGOS / ERROR, ou NO_TARGET quand aucune cible (carte SD du DMD / Raspberry Pi) n'est joignable :
+    l'etat sur le DMD est alors inconnu (les etats « NOUVEAU / MAJ » ne compareraient qu'avec le dossier de travail du toolkit, vide). « A mettre a jour sur la Recalbox » ne depend pas de la cible."""
     st = (m or {}).get("state")
     if st == "ERREUR":
         return ERROR
@@ -84,6 +86,8 @@ def user_state(m):
         return NO_LOGOS
     if is_rb_outdated(m):
         return RB_UPDATE
+    if not target_ok:
+        return NO_TARGET
     if st == "A JOUR":
         return ON_DMD
     if st == "NOUVEAU":
@@ -91,10 +95,10 @@ def user_state(m):
     return UPDATE                 # MAJ, DIFFERENT, inconnu : le DMD est a mettre a jour
 
 
-def plan_for(m, default_theme_row=False):
+def plan_for(m, default_theme_row=False, target_ok=True):
     """Ce que l'on fera pour mettre ce theme sur le DMD : PLAN_DEFAULT (theme par defaut du paquet), PLAN_DOWNLOAD (paquet equivalent), PLAN_CONVERT (conversion locale)
-    ou PLAN_NONE (rien d'exploitable). `default_theme_row` : la ligne est le theme par defaut."""
-    if user_state(m) in (NO_LOGOS, ERROR):
+    ou PLAN_NONE (rien d'exploitable, ou pas de cible). `default_theme_row` : la ligne est le theme par defaut."""
+    if user_state(m, target_ok) in (NO_LOGOS, ERROR, NO_TARGET):
         return PLAN_NONE
     if default_theme_row:
         return PLAN_DEFAULT

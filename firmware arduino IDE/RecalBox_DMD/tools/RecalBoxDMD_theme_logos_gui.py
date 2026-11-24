@@ -79,9 +79,13 @@ T = {
         "ok": "OK", "close": "Fermer", "sample": "Planche de contrôle — {name}",
         "simple_hint": "Les thèmes installés sur votre Recalbox. Sélectionnez-en puis « Envoyer la sélection au DMD », ou mettez à jour ceux qui sont périmés.",
         "send_sel": "Envoyer la sélection au DMD",
+        "no_target_esp": "Aucune carte SD du DMD ESP32 détectée : insérez-la dans le PC, puis cliquez sur Actualiser. Sans carte, l'état des thèmes sur le DMD est inconnu.",
+        "no_target_pi": "Le Raspberry Pi ne répond pas ({why}). Vérifiez qu'il est allumé et en Wi-Fi, puis cliquez sur Actualiser.",
+        "st_no_target": "Cible absente",
+        "rb_host_label": "Recalbox :",
         "tech": "Détails techniques",
         "rb_chip_ok": "Recalbox : {path}", "rb_chip_none": "Recalbox introuvable : allumez-la puis cliquez sur Actualiser",
-        "simple_states": {"on_dmd": "Sur le DMD", "to_send": "À envoyer", "update": "Mise à jour disponible", "rb_update": "À mettre à jour sur la Recalbox", "no_logos": "Pas de logos", "error": "Erreur"},
+        "simple_states": {"on_dmd": "Sur le DMD", "to_send": "À envoyer", "update": "Mise à jour disponible", "rb_update": "À mettre à jour sur la Recalbox", "no_logos": "Pas de logos", "error": "Erreur", "no_target": "Cible absente"},
         "plan": {"default": "thème par défaut (GitHub)", "download": "téléchargement rapide", "convert": "conversion sur votre PC (≈ 30 s)", "none": ""},
         "rb_old": "v{inst} → v{lat} : via le gestionnaire de thèmes de la Recalbox",
         "states": {"NOUVEAU": "NOUVEAU", "MAJ": "MISE À JOUR", "A JOUR": "À JOUR", "SANS LOGOS": "SANS LOGOS",
@@ -147,9 +151,13 @@ T = {
         "ok": "OK", "close": "Close", "sample": "Check sheet — {name}",
         "simple_hint": "The themes installed on your Recalbox. Select some, then “Send selection to the DMD”, or update the outdated ones.",
         "send_sel": "Send selection to the DMD",
+        "no_target_esp": "No SD card of the ESP32 DMD detected: insert it in the PC, then click Refresh. Without it, the state of the themes on the DMD is unknown.",
+        "no_target_pi": "The Raspberry Pi does not answer ({why}). Check that it is on and on Wi-Fi, then click Refresh.",
+        "st_no_target": "No target",
+        "rb_host_label": "Recalbox:",
         "tech": "Technical details",
         "rb_chip_ok": "Recalbox: {path}", "rb_chip_none": "Recalbox not found: switch it on, then click Refresh",
-        "simple_states": {"on_dmd": "On the DMD", "to_send": "To send", "update": "Update available", "rb_update": "Update on the Recalbox first", "no_logos": "No logos", "error": "Error"},
+        "simple_states": {"on_dmd": "On the DMD", "to_send": "To send", "update": "Update available", "rb_update": "Update on the Recalbox first", "no_logos": "No logos", "error": "Error", "no_target": "No target"},
         "plan": {"default": "default theme (GitHub)", "download": "quick download", "convert": "converted on your PC (≈ 30 s)", "none": ""},
         "rb_old": "v{inst} → v{lat}: use the Recalbox theme manager",
         "states": {"NOUVEAU": "NEW", "MAJ": "UPDATE", "A JOUR": "UP TO DATE", "SANS LOGOS": "NO LOGOS",
@@ -215,9 +223,13 @@ T = {
         "ok": "OK", "close": "Cerrar", "sample": "Hoja de control — {name}",
         "simple_hint": "Los temas instalados en su Recalbox. Seleccione algunos y pulse «Enviar la selección al DMD», o actualice los obsoletos.",
         "send_sel": "Enviar la selección al DMD",
+        "no_target_esp": "No se detecta la tarjeta SD del DMD ESP32: insértela en el PC y pulse Actualizar. Sin ella, se desconoce el estado de los temas en el DMD.",
+        "no_target_pi": "El Raspberry Pi no responde ({why}). Compruebe que está encendido y en Wi-Fi, y pulse Actualizar.",
+        "st_no_target": "Sin destino",
+        "rb_host_label": "Recalbox:",
         "tech": "Detalles técnicos",
         "rb_chip_ok": "Recalbox: {path}", "rb_chip_none": "Recalbox no encontrada: enciéndala y pulse Actualizar",
-        "simple_states": {"on_dmd": "En el DMD", "to_send": "Por enviar", "update": "Actualización disponible", "rb_update": "Actualizar primero en la Recalbox", "no_logos": "Sin logos", "error": "Error"},
+        "simple_states": {"on_dmd": "En el DMD", "to_send": "Por enviar", "update": "Actualización disponible", "rb_update": "Actualizar primero en la Recalbox", "no_logos": "Sin logos", "error": "Error", "no_target": "Sin destino"},
         "plan": {"default": "tema por defecto (GitHub)", "download": "descarga rápida", "convert": "convertido en su PC (≈ 30 s)", "none": ""},
         "rb_old": "v{inst} → v{lat}: con el gestor de temas de la Recalbox",
         "states": {"NOUVEAU": "NUEVO", "MAJ": "ACTUALIZAR", "A JOUR": "AL DÍA", "SANS LOGOS": "SIN LOGOS",
@@ -365,6 +377,8 @@ class ThemeLogosWindow:
         if parent is None:
             w.protocol("WM_DELETE_WINDOW", self._on_close)
         self.win.after(100, self._drain)
+        self._last_check = time.time()                   # la construction compte comme une verification (la detection de la Recalbox lance la premiere) : pas d'actualisation d'ouverture dans les 3 s
+        self._last_target_key = self._target_key()       # cible au moment de l'ouverture : un changement ulterieur declenche une actualisation (voir refresh_on_context_change)
         self._asked = set()      # themes Recalbox deja proposes a la conversion (pas de relance a chaque actualisation)
         self._dlg_open = False   # v21 : une boite de proposition de MAJ est affichee (les autres attendent sa reponse)
         self._post("busy", True)
@@ -382,6 +396,12 @@ class ThemeLogosWindow:
         self._gui_lang_trace = None
         head = tk.Frame(w, bg=self.bg)
         head.pack(fill="x", padx=10, pady=(6, 0))
+        tk.Label(head, text=tr["rb_host_label"], bg=self.bg, fg=self.fg, font=("TkDefaultFont", 9, "bold")).pack(side="left")
+        self.rb_host_var = tk.StringVar(value="")
+        self.rb_combo = ttk.Combobox(head, textvariable=self.rb_host_var, width=22, values=self._rb_hosts())      # Recalbox connues (reglages, DMD detectes) ; saisie libre (IP ou nom)
+        self.rb_combo.pack(side="left", padx=(6, 8))
+        self.rb_combo.bind("<<ComboboxSelected>>", lambda e: self._on_rb_chosen())
+        self.rb_combo.bind("<Return>", lambda e: self._on_rb_chosen())
         self.rb_chip = tk.Label(head, text=tr["detecting"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold"))
         self.rb_chip.pack(side="left")
         bar = tk.Frame(w, bg=self.bg)
@@ -393,6 +413,7 @@ class ThemeLogosWindow:
         self.btn_tech = self._btn(bar, tr["tech"] + " ▸", self._toggle_tech)
         tk.Label(w, text=tr["simple_hint"], bg=self.bg, fg="#555555", wraplength=860, justify="left").pack(anchor="w", padx=10)
         self.default_banner = tk.Label(w, text=tr["default_updated"], bg="#FFF1CC", fg="#7A4B00", wraplength=860, justify="left", anchor="w", padx=8, pady=4, bd=1, relief="solid")
+        self.target_banner = tk.Label(w, text="", bg="#FDE8E8", fg="#8A1C1C", wraplength=860, justify="left", anchor="w", padx=8, pady=4, bd=1, relief="solid")      # aucune cible (SD / Pi)
         # pied : ligne d'etat + barre (empiles en bas d'abord : c'est la liste qui se reduit)
         self.status = tk.StringVar(value=f"{self.out_root}")
         tk.Label(w, textvariable=self.status, bg=self.bg, fg=self.fg, anchor="w").pack(side="bottom", fill="x", padx=10)
@@ -435,6 +456,93 @@ class ThemeLogosWindow:
         self.tree.pack(side="left", fill="both", expand=True)
         sb.pack(side="left", fill="y")
 
+    @staticmethod
+    def _rb_host_of(path):
+        """Nom / IP de la Recalbox d'un chemin \\\\hote\\share\\themes (sinon le texte tel quel)."""
+        p = str(path or "").strip()
+        return p.lstrip("\\").split("\\")[0] if p.startswith("\\\\") else p
+
+    def _rb_hosts(self):
+        """Recalbox proposees dans la liste : celle detectee / en cours, celles des reglages (recalbox_ip), celles annoncees par les DMD trouves, puis « RECALBOX »."""
+        hosts = []
+        try:
+            cur = self._rb_host_of(self.rb_var.get())
+            if cur:
+                hosts.append(cur)
+        except Exception:
+            pass
+        try:
+            import RecalBoxDMD_prefs as _p
+            hosts += list(self.tkmod.split_recalbox_ips(_p.get("recalbox_ip") or ""))
+        except Exception:
+            pass
+        for d in (getattr(self.gui, "_dmds_cache", None) or []):
+            hosts += list(d.get("rb_ips", []) or [])
+        hosts.append("RECALBOX")
+        out = []
+        for h in hosts:
+            h = str(h).strip()
+            if h and h not in out:
+                out.append(h)
+        return out
+
+    def _on_rb_chosen(self):
+        """Une autre Recalbox est choisie (liste ou saisie) : le chemin de ses themes est mis a jour et la page ACTUALISEE."""
+        host = self.rb_host_var.get().strip()
+        if not host:
+            return
+        self.rb_var.set(host if host.startswith("\\\\") else rf"\\{host}\share\themes")
+        self._on_check()
+
+    def _target_key(self):
+        try:
+            return self.tkmod.get_sd_target()
+        except Exception:
+            return None
+
+    def refresh_on_context_change(self, reason="open"):
+        """Actualisation automatique. reason="target" : la cible du toolkit (carte SD / Raspberry Pi) vient de changer -> actualise SEULEMENT si elle differe de celle de la derniere verification
+        (differee si un traitement tourne) ; reason="open" : onglet / page reouverts -> actualise si la derniere verification a plus de 3 s (jamais pendant un traitement)."""
+        changed = self._target_key() != getattr(self, "_last_target_key", None)
+        if reason == "target":
+            if not changed:
+                return
+            if self.busy:
+                self._recheck_pending = True
+                return
+            self._on_check()
+            return
+        if self.busy or time.time() - getattr(self, "_last_check", 0) < 3:
+            return
+        self._on_check()
+
+    def _target_ok(self):
+        return (not self.simple) or bool(self.on_sd)
+
+    def _apply_target_gating(self):
+        """Sans cible (ni carte SD du DMD ni Pi) : message clair, boutons d'envoi desactives (aucune instruction de conversion pour des themes qui n'iraient nulle part)."""
+        if not self.simple:
+            return
+        ok = bool(self.on_sd)
+        try:
+            if ok:
+                if self.target_banner.winfo_manager():
+                    self.target_banner.pack_forget()
+            else:
+                pi = False
+                try:
+                    pi = self.tkmod.get_sd_target() == "pi"
+                except Exception:
+                    pass
+                self.target_banner.config(text=self.tr["no_target_pi"].format(why=self.pi_why or "?") if pi else self.tr["no_target_esp"])
+                if not self.target_banner.winfo_manager():
+                    self.target_banner.pack(fill="x", padx=10, pady=(4, 0), before=self._tree_frame)
+            if not self.busy:
+                for b in (self.btn_update, self.btn_convert):
+                    b.config(state="normal" if ok else "disabled")
+        except tk.TclError:
+            pass
+
     def _toggle_tech(self):
         if self.tech.winfo_manager():
             self.tech.pack_forget()
@@ -453,13 +561,15 @@ class ThemeLogosWindow:
         if not self.simple:
             return {"MAJ": "maj", "NOUVEAU": "new"}.get(r["state"])
         import theme_sync as ts
-        return {ts.UPDATE: "maj", ts.TO_SEND: "new", ts.ON_DMD: "ok", ts.RB_UPDATE: "rbold", ts.NO_LOGOS: "nologo"}.get(ts.user_state(r))
+        return {ts.UPDATE: "maj", ts.TO_SEND: "new", ts.ON_DMD: "ok", ts.RB_UPDATE: "rbold", ts.NO_LOGOS: "nologo", ts.NO_TARGET: "nologo"}.get(ts.user_state(r, self._target_ok()))
 
     def _row_values_simple(self, folder, r):
         import theme_sync as ts
-        st = ts.user_state(r)
-        plan = ts.plan_for(r, folder == getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next"))
-        if st in (ts.TO_SEND, ts.UPDATE):
+        st = ts.user_state(r, self._target_ok())
+        plan = ts.plan_for(r, folder == getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next"), self._target_ok())
+        if st == ts.NO_TARGET:
+            det = ""
+        elif st in (ts.TO_SEND, ts.UPDATE):
             det = self.tr["plan"].get(plan, "")
         elif st == ts.RB_UPDATE:
             m = re.search(r"v([\w.\-]+) -> v([\w.\-]+)", str(r.get("detail", "")))
@@ -509,6 +619,9 @@ class ThemeLogosWindow:
                     self._set_rb_chip(a[0])
                 elif kind == "rb":
                     self.rb_var.set(a[0])
+                    if self.simple:
+                        self.rb_host_var.set(self._rb_host_of(a[0]))
+                        self.rb_combo.config(values=self._rb_hosts())
                 elif kind == "lang":
                     self.lang_var.set(a[0])
                 elif kind == "region":
@@ -532,7 +645,11 @@ class ThemeLogosWindow:
         self.busy = on
         for b in (self.btn_check, self.btn_update, self.btn_convert):
             b.config(state="disabled" if on else "normal")
+        self._apply_target_gating()
         self._refresh_copy_button()
+        if not on and getattr(self, "_recheck_pending", False):
+            self._recheck_pending = False
+            self.win.after(300, self._on_check)
         try:
             if on:
                 if not self._pbar_anim:       # attente sans avancement connu : barre qui defile
@@ -969,6 +1086,7 @@ class ThemeLogosWindow:
             self.tree.insert("", "end", iid=folder, tags=(tag,) if tag else (), values=self._row_values(folder, r))
         self._refresh_update_count()
         self._refresh_copy_button()
+        self._apply_target_gating()
 
     def _row_values(self, folder, r):
         if self.simple:
@@ -978,7 +1096,7 @@ class ThemeLogosWindow:
 
     def _refresh_update_count(self):
         import theme_sync as ts
-        n = sum(1 for r in self.rows.values() if r["state"] == "MAJ" and not ts.is_rb_outdated(r))      # un theme a mettre a jour d'abord SUR LA RECALBOX n'est pas reconverti
+        n = sum(1 for r in self.rows.values() if r["state"] == "MAJ" and not ts.is_rb_outdated(r)) if self._target_ok() else 0      # un theme a mettre a jour d'abord SUR LA RECALBOX n'est pas reconverti
         self.btn_update.config(text=f"{self.tr['update']} ({n})")
         dflt = self.rows.get(getattr(self.tkmod, "DEFAULT_THEME", "recalbox-next"))
         show = bool(dflt and dflt["state"] == "MAJ" and str(dflt.get("detail", "")).find("par défaut") >= 0)
@@ -1112,6 +1230,8 @@ class ThemeLogosWindow:
     def _on_check(self):
         if self.busy:
             return
+        self._last_check = time.time()
+        self._last_target_key = self._target_key()
         self._post("busy", True)
         self._post("status", self.tr["checking"])
         threading.Thread(target=self._check_worker, args=(self.rb_var.get().strip(), True, self._prefer(), self._pkg_lang()), daemon=True).start()

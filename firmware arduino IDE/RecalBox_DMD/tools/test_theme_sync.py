@@ -128,6 +128,26 @@ class FenetreDuMode12(unittest.TestCase):
         me.on_sd = True
         self.assertFalse(self.L.ThemeLogosWindow._is_alpha_default(me, "bounitos-midnight"))
 
+class SansCible(unittest.TestCase):
+    """Ni carte SD du DMD ni Pi : l'etat sur le DMD est INCONNU (les etats NOUVEAU / MAJ ne comparent qu'au dossier de travail, vide)."""
+
+    def test_etat_inconnu_sans_cible(self):
+        for st in ("NOUVEAU", "MAJ", "A JOUR", "DIFFERENT"):
+            self.assertEqual(ts.user_state(row(st), target_ok=False), ts.NO_TARGET, st)
+
+    def test_ce_qui_ne_depend_pas_de_la_cible_reste_affiche(self):
+        d = "à mettre à jour sur la Recalbox (gestionnaire de thèmes) : v1.5 -> v1.6"
+        self.assertEqual(ts.user_state(row("MAJ", d), target_ok=False), ts.RB_UPDATE)
+        self.assertEqual(ts.user_state(row("SANS LOGOS"), target_ok=False), ts.NO_LOGOS)
+        self.assertEqual(ts.user_state(row("ERREUR"), target_ok=False), ts.ERROR)
+
+    def test_pas_de_plan_sans_cible(self):
+        self.assertEqual(ts.plan_for(row("NOUVEAU", pkg=True), target_ok=False), ts.PLAN_NONE)
+        self.assertEqual(ts.plan_for(row("NOUVEAU", pkg=True), target_ok=True), ts.PLAN_DOWNLOAD)
+
+    def test_defaut_avec_cible_inchange(self):
+        self.assertEqual(ts.user_state(row("NOUVEAU")), ts.TO_SEND)
+
 
 if __name__ == "__main__":
     unittest.main()
