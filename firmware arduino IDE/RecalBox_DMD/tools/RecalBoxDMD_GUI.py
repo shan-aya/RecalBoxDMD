@@ -12694,9 +12694,53 @@ class RetroBoxLEDGui:
             for _rb, _k in self._target_rbs.values():
                 _rb.config(bg=bg, activebackground=bg)
             if getattr(self, "_compat_btn", None) is not None:
-                self._compat_btn.config(bg=bg, activebackground=bg)
+                cbg, cfg = self._compat_colors()
+                self._compat_btn.config(bg=cbg, activebackground=cbg, fg=cfg, activeforeground=cfg)
         except Exception:
             pass
+
+    def _compat_colors(self):
+        """(fond, texte) du badge d'avis « ⚠ n » : couleurs normales, ou INVERSEES (rouge plein, texte blanc) pendant le clignotement."""
+        if getattr(self, "_compat_blink_inv", False):
+            return "#B00020", "#FFFFFF"
+        return self._TARGET_COLORS[self._target_key()][0], "#B00020"
+
+    def _compat_sig(self):
+        """Signature de l'avis courant (nombre + texte) : un avis deja vu par l'utilisateur ne fait plus clignoter le badge."""
+        return (getattr(self, "_compat_n", 0), (getattr(self, "_compat_info", None) or {}).get("text", ""))
+
+    def _compat_blink_start(self) -> None:
+        """Fait clignoter le badge d'avis (couleurs normales / inversees, 2 fois par seconde) jusqu'a ce que l'utilisateur ouvre le detail."""
+        if getattr(self, "_compat_blink_job", None):
+            return
+        self._compat_blink_inv = False
+
+        def _tick() -> None:
+            btn = getattr(self, "_compat_btn", None)
+            try:
+                if btn is None or not btn.winfo_exists() or not btn.winfo_manager():       # detruit / retire (plus d'avis) : on s'arrete ; un bandeau momentanement masque ne coupe pas le clignotement
+                    self._compat_blink_job = None
+                    self._compat_blink_inv = False
+                    return
+            except tk.TclError:
+                self._compat_blink_job = None
+                return
+            self._compat_blink_inv = not self._compat_blink_inv
+            self._recolor_target_banner()
+            self._compat_blink_job = self.root.after(500, _tick)
+
+        self._compat_blink_job = self.root.after(500, _tick)
+
+    def _compat_blink_stop(self) -> None:
+        job = getattr(self, "_compat_blink_job", None)
+        if job:
+            try:
+                self.root.after_cancel(job)
+            except Exception:   # noqa: BLE001
+                pass
+        self._compat_blink_job = None
+        self._compat_blink_inv = False
+        self._recolor_target_banner()
 
     def _refresh_target_badge(self):
         self._recolor_target_banner()
@@ -15539,11 +15583,17 @@ class RetroBoxLEDGui:
         if btn is None:
             return
         try:
+            self._compat_n = n
             if n > 0:
                 btn.config(text=f"\u26a0 {n}")
                 if not btn.winfo_ismapped():
                     btn.pack(side="left", padx=(12, 0))
+                if self._compat_sig() != getattr(self, "_compat_ack_sig", None):      # avis nouveau ou modifie : le badge clignote pour attirer le regard
+                    self._compat_blink_start()
+                else:
+                    self._compat_blink_stop()
             else:
+                self._compat_blink_stop()
                 btn.pack_forget()
         except tk.TclError:
             pass
@@ -15553,6 +15603,8 @@ class RetroBoxLEDGui:
         ci = getattr(self, "_compat_info", None)
         if not ci:
             return
+        self._compat_ack_sig = self._compat_sig()         # avis vu : le badge cesse de clignoter (il reste affiche tant que l'avis existe)
+        self._compat_blink_stop()
         try:
             ci["commit"]()
             k = self._ask_update_choice(ci["title"], ci["text"], ci["labels"], ci["later"], notes_lang=ci["lang"], download_url=ci["download_url"], notes_targets=ci["notes"])
