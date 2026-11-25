@@ -17769,9 +17769,11 @@ class RetroBoxLEDGui:
         try:
             sel = self.nb_top.select()
             tab_idx = self.nb_top.index(sel) if sel else 0
+            # L'onglet Avancé est identifié par sa REFERENCE, pas par son rang : l'onglet Personnalisation (toujours present depuis la page « Themes ») le decale d'un cran.
+            adv_idx = self.nb_top.index(self.tab_advanced)
 
-            # On quitte l'onglet Avancé (index 2) : mémoriser le mode en cours.
-            if self._prev_tab_idx == 2 and tab_idx != 2:
+            # On quitte l'onglet Avancé : mémoriser le mode en cours.
+            if self._prev_tab_idx == adv_idx and tab_idx != adv_idx:
                 self._last_adv_mode = self.mode_var.get()
 
             if tab_idx == 0:
@@ -17786,7 +17788,7 @@ class RetroBoxLEDGui:
                 # casserait une selection de cases en cours) -- uniquement
                 # au choix explicite d'un lecteur (_on_playlist_drive_selected).
                 self._refresh_playlist_drives()
-            elif tab_idx == 2:
+            elif tab_idx == adv_idx:
                 if self._adv_tab_first_open:
                     # Première ouverture de l'onglet Avancé → mode 2 par défaut
                     self._adv_tab_first_open = False

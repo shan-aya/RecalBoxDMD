@@ -105,6 +105,8 @@ tw.rows = {
     "d-theme": dict(row("A JOUR", "converti", ver="3.1"), sd=True, size_mb=3.9),
     "f-orphelin": dict(row("A JOUR", "", rb=False), dmd_only=True, sd=True, size_mb=12.3),
     "g-ailleurs": dict(row("A JOUR", "", rb=False), other_rb="192.168.0.35", sd=True, size_mb=4.0),
+    "h-dmd-maj": dict(row("MAJ", "hub 1.0 -> 2.0", rb=False), dmd_only=True, sd=True),
+    "i-autre-maj": dict(row("MAJ", "hub 1.0 -> 2.0", rb=False), other_rb="192.168.0.35", sd=True),
     "e-theme": row("SANS LOGOS", "aucun logo de systeme detecte"),
 }
 tw._fill_rows()
@@ -125,7 +127,8 @@ check("injoignable" in v2[2], "Recalbox du DMD injoignable : le theme « seuleme
 tw._rb_unreachable = []
 tw._fill_rows()
 check(vals["e-theme"][1] == "Pas de logos", "e-theme : Pas de logos")
-check(tw.btn_update.cget("text").endswith("(1)"), "bouton « Mettre à jour » compte 1 : %s" % tw.btn_update.cget("text"))
+check(tw.btn_update.cget("text").endswith("(1)"), "bouton « Mettre à jour » compte 1 (ni « seulement DMD » ni « autre Recalbox » meme s'ils sont MAJ) : %s" % tw.btn_update.cget("text"))
+check(tw._updatable(tw.rows["b-theme"]) and not tw._updatable(tw.rows["h-dmd-maj"]) and not tw._updatable(tw.rows["i-autre-maj"]) and not tw._updatable(tw.rows["c-theme"]), "seuls les themes de la Recalbox a mettre a jour sont reconvertis")
 check(not tw.target_banner.winfo_manager() and str(tw.btn_update.cget("state")) == "normal", "cible presente : pas de bandeau, boutons actifs")
 
 # --- suppression d'un theme du DMD : confirmation detaillee, jamais sans selection
@@ -261,6 +264,54 @@ tw._set_rb_chip(None)
 check("introuvable" in tw.rb_chip.cget("text"), "pastille : Recalbox introuvable")
 tw._set_rb_chip(r"\\192.168.0.35\share\themes")
 check("192.168.0.35" in tw.rb_chip.cget("text"), "pastille : Recalbox connectee")
+
+# --- envoi : un theme « seulement DMD » / « autre Recalbox » n'est jamais reconverti depuis le hub
+import RecalBoxDMD_theme_logos_gui as _L2
+infos2 = []
+_L2.messagebox.showinfo = lambda title, msg, **kw: infos2.append(msg)
+tw.busy = False
+tw.tree.selection_set("f-orphelin", "g-ailleurs")
+tw._on_convert()
+check(len(infos2) == 1 and "rien à envoyer" in infos2[0] and "f-orphelin" in infos2[0] and not tw.busy, "envoi de themes « seulement DMD / autre Recalbox » : refuse avec explication, aucune conversion : %s" % (infos2[0][:60] if infos2 else None))
+tw.tree.selection_remove(*tw.tree.get_children())
+
+# --- une Recalbox qui tombe pendant la verification n'invalide pas les autres ; secours sur la Recalbox detectee
+base = tempfile.mkdtemp()
+rootA, rootB = os.path.join(base, "A"), os.path.join(base, "B")
+os.makedirs(rootA)
+os.makedirs(rootB)
+os.makedirs(os.path.join(base, "out"))
+saved = (tw.tl.check_status, tw.tl.hub_latest_versions, tw.tl.hub_catalog, tw.tkmod.fetch_theme_package_manifest, tw._resolve_target, tw.out_root, tw.on_sd, tw._rb_dmd_hosts, tw._root_of_host)
+def _fake_cs(out_root, rb, use_hub, known, **kw):
+    if rb == rootB:
+        raise OSError("partage coupe")
+    rows = [("theme-a", "NOUVEAU", "installe", "1.0", "rb")]
+    if use_hub:
+        rows.append(("theme-hub", "NOUVEAU", "x", "1.0", "hub"))
+    return rows
+tw.tl.check_status, tw.tl.hub_latest_versions, tw.tl.hub_catalog = _fake_cs, (lambda *a, **k: {}), (lambda *a, **k: [])
+tw.tkmod.fetch_theme_package_manifest = lambda *a, **k: None
+tw._resolve_target = lambda: None
+saved_root = tw.sd_root
+tw.out_root, tw.on_sd, tw.sd_root = Path(base) / "out", True, base + "\\"
+tw._rb_dmd_hosts = lambda: []
+tw.q.queue.clear()
+tw._rb_manual = True
+tw._check_worker(rootA + ";" + rootB, True, (), "en")
+errs = [e for e in list(tw.q.queue) if e[0] == "error"]
+check(not errs and "theme-a" in tw.rows and rootB in tw._rb_unreachable, "une Recalbox qui tombe en pleine verification : l'autre reste lue, la panne est signalee, pas d'erreur globale (%s)" % (errs[:1],))
+check("theme-hub" not in tw.rows, "theme du hub ni installe ni sur le DMD : masque")
+tw.q.queue.clear()
+tw._rb_manual = False
+tw._rb_dmd_hosts = lambda: ["ghost1"]
+tw._root_of_host = lambda h: os.path.join(base, h)
+tw._check_worker(rootA, True, (), "en")
+errs = [e for e in list(tw.q.queue) if e[0] == "error"]
+check(not errs and "theme-a" in tw.rows, "adresses annoncees par le DMD injoignables : repli sur la Recalbox detectee")
+(tw.tl.check_status, tw.tl.hub_latest_versions, tw.tl.hub_catalog, tw.tkmod.fetch_theme_package_manifest, tw._resolve_target, tw.out_root, tw.on_sd, tw._rb_dmd_hosts, tw._root_of_host) = saved
+tw.sd_root = saved_root
+tw.q.queue.clear()
+tw._rb_manual = False
 
 # --- les boutons suivent le theme du toolkit (au changement de theme, y compris apres la recoloration generique)
 import RecalBoxDMD_themes as themes

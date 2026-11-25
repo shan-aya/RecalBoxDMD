@@ -146,7 +146,7 @@ class RecalboxDuDmdCible(unittest.TestCase):
         me._target_dmd_probe = lambda: W._target_dmd_probe(me)
         me._rb_dmd_hosts = lambda: W._rb_dmd_hosts(me)
         me._rb_host_of = W._rb_host_of
-        me._root_of_host = lambda h: h                      # dans le test, « hote » = dossier temporaire
+        me._root_of_host = lambda h: rf"\\{h}\share\themes"
         me._rb_default_roots = lambda d=None: W._rb_default_roots(me, d)
         return me
 
@@ -180,6 +180,7 @@ class RecalboxDuDmdCible(unittest.TestCase):
             os.makedirs(os.path.join(other, "sans-theme-xml"))
             me = self.me(prefs=",".join([sel, other, os.path.join(d, "eteinte")]))
             me.tkmod.split_recalbox_ips = lambda v: [x for x in str(v).split(",") if x]
+            me._root_of_host = lambda h: h                                     # dans ce test, « hote » = dossier temporaire
             W._scan_other_rbs(me, [sel], [sel])
             self.assertEqual(me._elsewhere, {"b": other, "c": other})                                     # b et c sont sur l'autre Recalbox
             self.assertEqual([os.path.basename(h) for h in me._rb_unreachable], ["eteinte"])             # injoignable : signalee
