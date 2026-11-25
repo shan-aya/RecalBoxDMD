@@ -6,6 +6,8 @@
 #   jamais empecher l'ouverture du toolkit. Le serveur du DMD est mono-connexion : UNE seule mesure a la fois ; elle s'arrete en
 #   quittant l'onglet (comme la page web qui s'arrete quand elle est masquee) et a la fermeture du toolkit.
 #
+# v4 - 2026-11-25 - safe-modify - BLOC « DISCORD » : en build STABLE le choix « Detection (tests) » disparait, il ne reste que la demande d'aide (la detection ne sert qu'aux tests alpha ; la demande d'aide envoie deja les versions)
+#
 # v3 - 2026-11-24 - safe-modify - BLOC « DISCORD » (barre du bas) : envoi au serveur Discord d'une DETECTION des versions reelles (tests alpha / stable) ou d'une DEMANDE D'AIDE (rapport + journal serie, IP / MAC / SSID retires), apres un apercu de ce qui part et un clic sur Envoyer. Logique dans RecalBoxDMD_discord.py ; code d'appairage = commande /dmdlink du serveur ; panne du module = bloc absent, onglet intact.
 #
 # v2 - 2026-11-09 - safe-modify - LISIBILITE (profite de l'onglet agrandi, voir _set_wide_layout de la GUI v152) : trois CARTES a fond sombre fixe (signal en dBm, latence moyenne, perte de paquets) en gros caracteres colores selon le seuil ; details GROUPES en deux colonnes (reseau et liaison | sante du DMD) au lieu de 18 petites cellules ; DEUX courbes de la hauteur disponible (signal : zones bon / moyen / faible derriere la courbe, graduations adaptees a la hauteur, points, pastille de la valeur courante, dernier / min / moy / max, echelle du temps ; latence : zones, mesures perdues en rouge) ; historique sur fond sombre, deconnexions en rouge et reconnexions en vert ; adresse + boutons sur une ligne ; panneau Wi-Fi 11/20 et journal 9/20 ; barre du bas (rapport + materiel + aide) prioritaire. Aucune valeur ne depend de la longueur d'un texte : valeurs coupees en pixels (_cell_clip), tailles fixes. set_wide() reserve le coin du logo.
@@ -890,8 +892,14 @@ class DiagTab:
         except Exception:   # noqa: BLE001
             pass
         ttk.Entry(row, textvariable=self.dc_code, width=12).pack(side="left")
-        self.dc_kind = tk.StringVar(value="test")
-        for key, val in (("dc_kind_test", "test"), ("dc_kind_support", "support")):
+        # Detection des versions = tests ALPHA seulement : en STABLE il ne reste que la demande d'aide (pas de choix a faire)
+        try:
+            import RecalBoxDMD_tool as _tool
+            stable = getattr(_tool, "BUILD_CHANNEL", "alpha") == "stable"
+        except Exception:   # noqa: BLE001
+            stable = False
+        self.dc_kind = tk.StringVar(value="support" if stable else "test")
+        for key, val in (() if stable else (("dc_kind_test", "test"), ("dc_kind_support", "support"))):
             rb = tk.Radiobutton(row, text=self.t(key), variable=self.dc_kind, value=val, bg=self.bg, fg=self.fg,
                                 selectcolor=self.bg, activebackground=self.bg, anchor="w")
             rb.pack(side="left", padx=(8, 0))

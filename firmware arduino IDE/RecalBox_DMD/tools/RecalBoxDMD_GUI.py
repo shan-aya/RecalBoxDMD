@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v203 - 2026-11-25 - safe-modify - BLOC DISCORD (diag_gui v4) : en STABLE seule la demande d'aide reste (la detection ne sert qu'aux tests alpha) ; builds 203115 (alpha) / 203114 (stable)
 # v202 - 2026-11-25 - safe-modify - INTEGRATION DE LA REFONTE THEMES (session aa) : page Themes dans Personnalisation (visible en stable), Mode 12 en presentation simple, badge d'avis clignotant, themes installes sur la Recalbox (lots 17bce867 + dev/themes-sync) ; builds 201115 (alpha) / 201114 (stable)
 # v201 - 2026-11-24 - safe-modify - ENVOI VERS DISCORD (onglet Diagnostic, bloc « Discord » : RecalBoxDMD_discord.py + RecalBoxDMD_diag_gui.py v3) : detection des versions reelles pour les tests, ou demande d'aide (rapport + journal serie, IP / MAC / SSID retires) avec apercu et clic d'envoi ; + paquet de logos de themes PAR PROFIL Recalbox (rb10 = _themes, rb11 = surcharge _themes_rb11 ; un bloc dans _worker, commit 5a962f9d) ; numero de build : 201114 (alpha) / 201113 (stable) avec l'outil v114.
 # v200 - 2026-11-24 - safe-modify - AIDE INTEGREE A JOUR (HELP.md / HELP.fr.md / HELP.es.md, embarquees dans l'exe) : les avis de compatibilite et de mise a jour (pastille ⚠, cible nommee, probleme + solution, fonctions grisees [ALPHA]), le Mode 17 qui passe seul la partition media du Pi en UTF-8 et le Mode 1 sur carte deja utilisee (table de partitions ecrite en dernier) sont maintenant decrits ; AUCUN changement de code. Scope: common
