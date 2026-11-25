@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v209 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » du toolkit alpha (bouton du bloc Discord, plan de tests lu sur docs/alpha-tests.json, resultat envoye avec les versions detectees) ; sans effet en stable ; builds 209115 (alpha) / 209114 (stable)
 # v208 - 2026-11-25 - safe-modify - CORRECTIF (session 65, commits f89fea5e + 2e850b44) : le paquet de logos du theme par defaut (profil rb10 / rb11) suit la Recalbox VISEE (Mode 1, page Themes, avis de demarrage) et non le reglage recalbox_ip ; question « Recalbox 10.x / 11 » si deux profils partagent un DMD ; builds 208115 (alpha) / 208114 (stable)
 # v207 - 2026-11-25 - safe-modify - CORRECTIF : le bouton « Gestion des GIFs » restait dans la langue du premier appel de _refresh_capability_gates (libelle memorise une fois) ; il suit maintenant le changement de langue. builds 207115 / 207114
 # v206 - 2026-11-25 - safe-modify - INTEGRATION du lot de relecture des themes (session 65) : Modes 12 et 13 supprimes du menu Avance (page Themes), Mode 1 multi-Recalbox, correctif de regression STABLE (onglet Avance repere par reference) ; test_compat aligne ; builds 206115 (alpha) / 206114 (stable)
