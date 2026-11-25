@@ -15492,7 +15492,10 @@ class RetroBoxLEDGui:
                "es": "Función ALPHA — no disponible: el destino ({ip}, firmware {v}) no anuncia los GIFs del juego. Requiere un firmware ALPHA (ESP32 4.21+ o demonio Pi 3.83+)."}[lang]
         lbl = getattr(self, "_cap_gifs_lbl", None)
         try:
-            base_txt = self._get_ui_t()["custom_page_gifs"]      # v207 : relu a chaque appel (le libelle etait memorise une fois et restait dans la langue du premier appel)
+            try:
+                base_txt = self._get_ui_t()["custom_page_gifs"]      # v207 : relu a chaque appel (le libelle etait memorise une fois et restait dans la langue du premier appel)
+            except (AttributeError, KeyError):
+                base_txt = getattr(self, "_gifs_btn_text", None) or btns["gifs"].cget("text")
             self._gifs_btn_text = base_txt
             if ok is False:
                 # v198 : bouton « [ALPHA] » CLIQUABLE (demande utilisateur : plutot qu'un texte rouge permanent, coupe dans le bandeau) : le clic
