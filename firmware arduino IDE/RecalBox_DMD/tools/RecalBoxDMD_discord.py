@@ -100,7 +100,14 @@ def webhook_for(kind: str, intake: dict, toolkit_build: int = 0) -> str:
 
 
 # ---------------------------------------------------------------- detection
-def detect(ip: str, toolkit_build, channel: str, os_name: str, probe, rb_version=None) -> tuple[dict, list]:
+def _safe(fn, *a) -> bool:
+    try:
+        return bool(fn(*a))
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def detect(ip: str, toolkit_build, channel: str, os_name: str, probe, rb_version=None, rb_reachable=None) -> tuple[dict, list]:
     """Versions REELLES du materiel joignable. -> (versions, notes).
 
     `probe(ip)` = RecalBoxDMD_tool._dmd_probe (dict ou None) ; `rb_version(host)` = read_recalbox_version (lecture seule, silencieuse).
@@ -125,7 +132,8 @@ def detect(ip: str, toolkit_build, channel: str, os_name: str, probe, rb_version
             except Exception:   # noqa: BLE001
                 v["recalbox"] = ""
             if not v["recalbox"]:
-                notes.append("recalbox_unreadable")
+                # Recalbox qui ne repond pas au reseau (eteinte ?) : ce n'est pas une version « illisible »
+                notes.append("recalbox_unreachable" if (rb_reachable is not None and not _safe(rb_reachable, rb)) else "recalbox_unreadable")
         elif not rb:
             notes.append("no_recalbox")
     return {k: x for k, x in v.items() if x}, notes

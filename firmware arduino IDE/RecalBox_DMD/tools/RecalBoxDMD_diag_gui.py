@@ -122,7 +122,7 @@ _DC_T = {
         "dc_win_title": "Envoyer à Discord", "dc_win_head": "Voici exactement ce qui sera envoyé (adresses IP, adresses MAC et nom du Wi-Fi retirés) :",
         "dc_win_support": "Décrivez votre problème (facultatif, 900 caractères) :", "dc_win_att": "Pièce jointe : diagnostic.zip (rapport + journal série), {n} Ko",
         "dc_win_notes": "Non détecté : {x}", "dc_win_go": "Envoyer", "dc_win_cancel": "Annuler",
-        "dc_n_no_dmd_ip": "adresse du DMD vide", "dc_n_dmd_unreachable": "DMD injoignable", "dc_n_recalbox_unreadable": "version de Recalbox illisible",
+        "dc_n_no_dmd_ip": "adresse du DMD vide", "dc_n_dmd_unreachable": "DMD injoignable", "dc_n_recalbox_unreadable": "version de Recalbox illisible (SSH joignable mais lecture impossible)", "dc_n_recalbox_unreachable": "Recalbox injoignable (éteinte ?) : sa version n'est pas lue",
         "dc_n_no_recalbox": "aucune Recalbox liée",
         "dc_err_code": "Code d'appairage invalide : tapez /dmdlink sur le serveur Discord.", "dc_err_wait": "Patientez encore {s} s avant un nouvel envoi.",
         "dc_err_intake_unreachable": "Service d'envoi injoignable (pas de réseau ?).", "dc_err_intake_invalid": "Service d'envoi indisponible (fichier invalide).",
@@ -138,7 +138,7 @@ _DC_T = {
         "dc_win_title": "Send to Discord", "dc_win_head": "This is exactly what will be sent (IP addresses, MAC addresses and Wi-Fi name removed):",
         "dc_win_support": "Describe your problem (optional, 900 characters):", "dc_win_att": "Attachment: diagnostic.zip (report + serial log), {n} KB",
         "dc_win_notes": "Not detected: {x}", "dc_win_go": "Send", "dc_win_cancel": "Cancel",
-        "dc_n_no_dmd_ip": "DMD address empty", "dc_n_dmd_unreachable": "DMD unreachable", "dc_n_recalbox_unreadable": "Recalbox version unreadable",
+        "dc_n_no_dmd_ip": "DMD address empty", "dc_n_dmd_unreachable": "DMD unreachable", "dc_n_recalbox_unreadable": "Recalbox version unreadable (SSH reachable but reading failed)", "dc_n_recalbox_unreachable": "Recalbox unreachable (switched off?): its version is not read",
         "dc_n_no_recalbox": "no linked Recalbox",
         "dc_err_code": "Invalid pairing code: type /dmdlink on the Discord server.", "dc_err_wait": "Please wait {s} s before sending again.",
         "dc_err_intake_unreachable": "Sending service unreachable (no network?).", "dc_err_intake_invalid": "Sending service unavailable (invalid file).",
@@ -154,7 +154,7 @@ _DC_T = {
         "dc_win_title": "Enviar a Discord", "dc_win_head": "Esto es exactamente lo que se enviará (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):",
         "dc_win_support": "Describa su problema (opcional, 900 caracteres):", "dc_win_att": "Adjunto: diagnostic.zip (informe + registro serie), {n} KB",
         "dc_win_notes": "No detectado: {x}", "dc_win_go": "Enviar", "dc_win_cancel": "Cancelar",
-        "dc_n_no_dmd_ip": "dirección del DMD vacía", "dc_n_dmd_unreachable": "DMD inaccesible", "dc_n_recalbox_unreadable": "versión de Recalbox ilegible",
+        "dc_n_no_dmd_ip": "dirección del DMD vacía", "dc_n_dmd_unreachable": "DMD inaccesible", "dc_n_recalbox_unreadable": "versión de Recalbox ilegible (SSH accesible pero lectura imposible)", "dc_n_recalbox_unreachable": "Recalbox inaccesible (¿apagada?): no se lee su versión",
         "dc_n_no_recalbox": "ninguna Recalbox vinculada",
         "dc_err_code": "Código de emparejamiento no válido: escriba /dmdlink en el servidor de Discord.", "dc_err_wait": "Espere {s} s antes de volver a enviar.",
         "dc_err_intake_unreachable": "Servicio de envío inaccesible (¿sin red?).", "dc_err_intake_invalid": "Servicio de envío no disponible (archivo no válido).",
@@ -936,7 +936,7 @@ class DiagTab:
                 ip = ""
             if ip:
                 self._post(self.ip_var.set, ip)
-        return dcd.detect(ip, self._dc_build_number(), getattr(tool, "BUILD_CHANNEL", ""), platform.platform(terse=True), tool._dmd_probe, tool.read_recalbox_version)
+        return dcd.detect(ip, self._dc_build_number(), getattr(tool, "BUILD_CHANNEL", ""), platform.platform(terse=True), tool._dmd_probe, tool.read_recalbox_version, lambda h: tool.is_recalbox_ssh_reachable(h, 1.5))
 
     def _dc_build_number(self) -> int:
         try:
@@ -970,7 +970,7 @@ class DiagTab:
                     except Exception:   # noqa: BLE001
                         pass
                 versions, notes = dcd.detect(ip, self._dc_build_number(), getattr(tool, "BUILD_CHANNEL", ""),
-                                             platform.platform(terse=True), tool._dmd_probe, tool.read_recalbox_version)
+                                             platform.platform(terse=True), tool._dmd_probe, tool.read_recalbox_version, lambda h: tool.is_recalbox_ssh_reachable(h, 1.5))
             except Exception as e:   # noqa: BLE001
                 self._post(self._dc_fail, dcd.DiscordError("other", f"{type(e).__name__}: {e}"))
                 return
