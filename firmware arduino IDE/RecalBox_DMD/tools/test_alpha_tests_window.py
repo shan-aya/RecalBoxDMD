@@ -62,7 +62,14 @@ o._post = lambda fn, *a: q.append((fn, a))
 o.dc_code = tk.StringVar(value="ABCD2345")
 o.t = lambda k, **kw: k
 o._dc_detect = lambda: ({"toolkit": "211115", "channel": "alpha"}, [])
-o._dc_send = lambda kind, versions, files, text: sent.append((kind, text))
+memory = {}
+o._at_load = lambda: memory
+o._at_save = lambda m: None
+def _send(kind, versions, files, text, on_ok=None):
+    sent.append((kind, text))
+    if on_ok:
+        on_ok()
+o._dc_send = _send
 
 
 def pump(n=60):
@@ -96,7 +103,7 @@ check(len(tree.get_children()) == 5 and not tree.get_children(tree.get_children(
 cb.set("Titre")
 cb.event_generate("<<ComboboxSelected>>")
 pump(3)
-check([tree.item(i, "text") for i in tree.get_children()][0].startswith("T01"), "tri par titre")
+check([tree.item(i, "text") for i in tree.get_children()][0].split(" ", 1)[1].startswith("T01"), "tri par titre")
 cb.set("Zone")
 cb.event_generate("<<ComboboxSelected>>")
 pump(3)
@@ -104,7 +111,7 @@ check([x["id"] for x in A.sort_tests(plan["tests"], "area", "fr")] == ["T01", "T
 tree.selection_set(leaves()[2])
 pump(3)
 rb = [w for w in walk(win) if isinstance(w, tk.Radiobutton)]
-send = next(w for w in walk(win) if isinstance(w, tk.Button))
+send = next(w for w in walk(win) if isinstance(w, tk.Button) and "Envoyer" in str(w.cget("text")))
 pv_w = next(w for w in walk(win) if isinstance(w, tk.Text) and str(w.cget("font")).find("Consolas") >= 0)
 pv = lambda: pv_w.get("1.0", "end")
 check(len(rb) == 4, "4 resultats possibles")
@@ -123,5 +130,34 @@ pump(3)
 check(sent and sent[0][1].startswith("ALPHA-RESULT test="), f"OK : bloc envoye ({sent})")
 check(win.winfo_exists(), "la fenetre Tests alpha reste ouverte apres l'envoi")
 check(rb[0].getvar(str(rb[0].cget("variable"))) not in A.RESULTS, "formulaire remis a zero apres l'envoi")
+# --- ce qui est fait / ce qui reste a faire
+texts = lambda: [tree.item(i, "text") for g in tree.get_children() for i in (tree.get_children(g) or [g])]
+prog = next(w for w in walk(win) if isinstance(w, tk.Label) and "faits" in str(w.cget("text")))
+check(any(x.startswith("✅") for x in texts()) and sum(x.startswith("⚪") for x in texts()) == 4, "1 test fait (✅), 4 restent a faire (⚪)")
+check(prog.cget("text") == "1/5 faits", f"compteur {prog.cget('text')!r}")
+filt = [w for w in walk(win) if isinstance(w, ttk.Combobox)][1]
+filt.set("Reste à faire"); filt.event_generate("<<ComboboxSelected>>"); pump(3)
+check(len(leaves()) == 4, "filtre « Reste a faire » : 4 tests")
+filt.set("Faits"); filt.event_generate("<<ComboboxSelected>>"); pump(3)
+check(len(leaves()) == 1, "filtre « Faits » : 1 test")
+filt.set("Tous"); filt.event_generate("<<ComboboxSelected>>"); pump(3)
+# renvoi identique refuse
+done_iid = next(i for i in leaves() if tree.item(i, "text").startswith("✅"))
+tree.selection_set(done_iid); pump(3)
+n_before = len(sent)
+next(w for w in walk(win) if isinstance(w, tk.Radiobutton)).invoke()
+send.invoke(); pump(3)
+check(len(sent) == n_before, "renvoi identique (meme resultat, memes versions) : refuse")
+# annulation
+wd = next(w for w in walk(win) if isinstance(w, tk.Button) and "Annuler" in str(w.cget("text")))
+wd.invoke(); pump(3)
+check(sent[-1][1].startswith("ALPHA-RESULT test=") and sent[-1][1].endswith("result=withdraw"), f"annulation envoyee ({sent[-1]})")
+check(prog.cget("text") == "0/5 faits" and not any(x.startswith("✅") for x in texts()), "apres annulation : plus aucun test fait")
+# versions qui changent : le resultat n'est plus valable (⚠ a refaire)
+mem = {"T01": {"result": "ok", "vkey": A.vkey("ESP32", {"esp32_fw": "4.35"}), "ts": 1}}
+check(A.status_of(mem["T01"], "ESP32", {"esp32_fw": "4.36"}) == ("old", "⚠"), "autres versions : a refaire")
+check(A.status_of(mem["T01"], "ESP32", {"esp32_fw": "4.35"}) == ("done", "✅") and A.status_of(None, "PI", {})[0] == "todo", "memes versions : fait ; sans resultat : a faire")
+check(A.progress(plan["tests"], {"T01": mem["T01"]}, {"esp32_fw": "4.35"}) == (1, 5), "compteur du module")
+check(A.load_memory("pas du json") == {} and A.load_memory(A.dump_memory(mem)) == mem, "memoire : lecture et ecriture robustes")
 print("OK" if not fails else f"{fails} echec(s)")
 sys.exit(1 if fails else 0)

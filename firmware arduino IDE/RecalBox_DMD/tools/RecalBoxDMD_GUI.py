@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v212 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » : l'utilisateur voit ce qu'il a DEJA FAIT et ce qu'il RESTE A FAIRE (icone par test : ✅ ❌ 🟠 ➖ fait, ⚪ a faire, ⚠ fait sur d'anciennes versions ; compteur ; filtre Tous / Reste a faire / Faits), memoire locale des envois (prefs alpha_tests_sent), renvoi identique refuse, bouton « Annuler mon résultat » (result=withdraw), libelle « Recalbox injoignable (eteinte ?) » distinct de « version illisible » ; builds 212115 (alpha) / 212114 (stable)
 # v211 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » : l'apercu de ce qui sera envoye est INTEGRE a la fenetre (detection des versions a l'ouverture, code d'appairage dans la fenetre, bouton Envoyer = consentement, envoi direct) : un clic et une fenetre en moins ; le resultat de l'envoi s'affiche dans la fenetre ; builds 211115 (alpha) / 211114 (stable)
 # v210 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » (retours de l'utilisateur) : fenetre plus large, liste en arbre groupee par zone (ESP32 / Pi / Toolkit / General) avec tri (zone, numero, titre), plus de bouton radio precoche a l'ouverture (valeur vide Tk = etat indetermine), la fenetre reste ouverte apres l'envoi (formulaire remis a zero) ; build 210115 (alpha)
 # v209 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » du toolkit alpha (bouton du bloc Discord, plan de tests lu sur docs/alpha-tests.json, resultat envoye avec les versions detectees) ; sans effet en stable ; builds 209115 (alpha) / 209114 (stable)

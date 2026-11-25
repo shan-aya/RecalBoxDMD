@@ -924,6 +924,23 @@ class DiagTab:
             except tk.TclError:
                 self._at_status_cb = None
 
+    def _at_load(self) -> dict:
+        """Ce que l'utilisateur a deja envoye pour les tests alpha (memoire locale du toolkit)."""
+        import RecalBoxDMD_alpha_tests as att
+        try:
+            import RecalBoxDMD_prefs as prefs
+            return att.load_memory(prefs.get("alpha_tests_sent"))
+        except Exception:   # noqa: BLE001
+            return {}
+
+    def _at_save(self, mem: dict) -> None:
+        import RecalBoxDMD_alpha_tests as att
+        try:
+            import RecalBoxDMD_prefs as prefs
+            prefs.set("alpha_tests_sent", att.dump_memory(mem))
+        except Exception:   # noqa: BLE001
+            pass
+
     def _dc_detect(self):
         """Detection des versions reelles (appel bloquant, a lancer dans un fil) -> (versions, notes). Sert a la fenetre « Tests alpha »."""
         import platform
@@ -1027,7 +1044,7 @@ class DiagTab:
         tk.Button(btns, text=self.t("dc_win_cancel"), command=win.destroy, bd=2, relief="solid", padx=10).pack(side="right")
         self._dc_msg(self.t("dc_hint"))
 
-    def _dc_send(self, kind, versions, files, user_text):
+    def _dc_send(self, kind, versions, files, user_text, on_ok=None):
         code = dcd.normalize_code(self.dc_code.get())
         if not dcd.valid_code(code):
             return self._dc_fail(dcd.DiscordError("code"))
@@ -1059,18 +1076,20 @@ class DiagTab:
             except Exception:   # noqa: BLE001
                 pass
             self._post(self._dc_msg, self.t("dc_sent"), GOOD)
+            if on_ok:
+                self._post(on_ok)
         threading.Thread(target=work, daemon=True).start()
     # ------------------------------------------------------------------ fenetre « Tests alpha » (build alpha)
     _AT_T = {
         "fr": {"title": "Tests alpha", "loading": "Chargement du plan de tests…", "err": "Plan de tests injoignable : {e}", "list": "Tests", "res": "Résultat :", "dev": "Appareil :",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partiel", "na": "➖ Non applicable", "comment": "Commentaire (obligatoire si KO ou partiel) :", "send": "Envoyer le résultat…",
-               "sort": "Trier par :", "s_area": "Zone", "s_id": "N°", "s_title": "Titre", "sent_hint": "Confirmez l'envoi dans la fenêtre d'aperçu, puis passez au test suivant.", "detecting": "détection des versions…", "preview": "Ce qui sera envoyé (rien ne part avant votre clic sur « Envoyer ») :", "nover": "Versions pas encore détectées…", "pick": "(choisissez un test et un résultat)", "sending": "Envoi en cours…", "errd": "Détection impossible : {e}", "need": "Choisissez un test et un résultat.", "needc": "Décrivez le problème dans le commentaire (KO ou partiel).", "hint": "Les versions détectées par le toolkit sont jointes : ce test compte pour « Prêt stable »."},
+               "sort": "Trier par :", "s_area": "Zone", "s_id": "N°", "s_title": "Titre", "sent_hint": "Confirmez l'envoi dans la fenêtre d'aperçu, puis passez au test suivant.", "detecting": "détection des versions…", "preview": "Ce qui sera envoyé (rien ne part avant votre clic sur « Envoyer ») :", "nover": "Versions pas encore détectées…", "pick": "(choisissez un test et un résultat)", "sending": "Envoi en cours…", "errd": "Détection impossible : {e}", "filter": "Afficher :", "f_all": "Tous", "f_todo": "Reste à faire", "f_done": "Faits", "prog": "{d}/{n} faits", "wd": "Annuler mon résultat", "dup": "Déjà envoyé avec ce résultat pour ces versions : rien à renvoyer.", "nowd": "Aucun résultat envoyé pour ce test.", "st_todo": "Pas encore fait", "st_done": "Fait (résultat : {r}) sur les versions actuelles", "st_old": "Fait sur d'anciennes versions : à refaire", "need": "Choisissez un test et un résultat.", "needc": "Décrivez le problème dans le commentaire (KO ou partiel).", "hint": "Les versions détectées par le toolkit sont jointes : ce test compte pour « Prêt stable »."},
         "en": {"title": "Alpha tests", "loading": "Loading the test plan…", "err": "Test plan unreachable: {e}", "list": "Tests", "res": "Result:", "dev": "Device:",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partial", "na": "➖ Not applicable", "comment": "Comment (required for KO or partial):", "send": "Send the result…",
-               "sort": "Sort by:", "s_area": "Area", "s_id": "No.", "s_title": "Title", "sent_hint": "Confirm the sending in the preview window, then go on with the next test.", "detecting": "detecting versions…", "preview": "What will be sent (nothing leaves before you click \"Send\"):", "nover": "Versions not detected yet…", "pick": "(pick a test and a result)", "sending": "Sending…", "errd": "Detection failed: {e}", "need": "Pick a test and a result.", "needc": "Describe the problem in the comment (KO or partial).", "hint": "The versions detected by the toolkit are attached: this test counts toward \"Ready for stable\"."},
+               "sort": "Sort by:", "s_area": "Area", "s_id": "No.", "s_title": "Title", "sent_hint": "Confirm the sending in the preview window, then go on with the next test.", "detecting": "detecting versions…", "preview": "What will be sent (nothing leaves before you click \"Send\"):", "nover": "Versions not detected yet…", "pick": "(pick a test and a result)", "sending": "Sending…", "errd": "Detection failed: {e}", "filter": "Show:", "f_all": "All", "f_todo": "To do", "f_done": "Done", "prog": "{d}/{n} done", "wd": "Withdraw my result", "dup": "Already sent with this result for these versions: nothing to resend.", "nowd": "No result sent for this test.", "st_todo": "Not done yet", "st_done": "Done (result: {r}) on the current versions", "st_old": "Done on older versions: redo it", "need": "Pick a test and a result.", "needc": "Describe the problem in the comment (KO or partial).", "hint": "The versions detected by the toolkit are attached: this test counts toward \"Ready for stable\"."},
         "es": {"title": "Pruebas alfa", "loading": "Cargando el plan de pruebas…", "err": "Plan de pruebas inaccesible: {e}", "list": "Pruebas", "res": "Resultado:", "dev": "Dispositivo:",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Parcial", "na": "➖ No aplicable", "comment": "Comentario (obligatorio si KO o parcial):", "send": "Enviar el resultado…",
-               "sort": "Ordenar por:", "s_area": "Zona", "s_id": "N.º", "s_title": "Título", "sent_hint": "Confirme el envío en la ventana de vista previa y continúe con la siguiente prueba.", "detecting": "detectando versiones…", "preview": "Lo que se enviará (no sale nada antes de pulsar «Enviar»):", "nover": "Versiones aún sin detectar…", "pick": "(elija una prueba y un resultado)", "sending": "Enviando…", "errd": "Detección imposible: {e}", "need": "Elija una prueba y un resultado.", "needc": "Describa el problema en el comentario (KO o parcial).", "hint": "Se adjuntan las versiones detectadas por el toolkit: esta prueba cuenta para «Listo para estable»."},
+               "sort": "Ordenar por:", "s_area": "Zona", "s_id": "N.º", "s_title": "Título", "sent_hint": "Confirme el envío en la ventana de vista previa y continúe con la siguiente prueba.", "detecting": "detectando versiones…", "preview": "Lo que se enviará (no sale nada antes de pulsar «Enviar»):", "nover": "Versiones aún sin detectar…", "pick": "(elija una prueba y un resultado)", "sending": "Enviando…", "errd": "Detección imposible: {e}", "filter": "Mostrar:", "f_all": "Todas", "f_todo": "Por hacer", "f_done": "Hechas", "prog": "{d}/{n} hechas", "wd": "Anular mi resultado", "dup": "Ya enviado con este resultado para estas versiones: nada que reenviar.", "nowd": "Ningún resultado enviado para esta prueba.", "st_todo": "Aún sin hacer", "st_done": "Hecha (resultado: {r}) con las versiones actuales", "st_old": "Hecha con versiones anteriores: rehacer", "need": "Elija una prueba y un resultado.", "needc": "Describa el problema en el comentario (KO o parcial).", "hint": "Se adjuntan las versiones detectadas por el toolkit: esta prueba cuenta para «Listo para estable»."},
     }
 
     def at_open(self):
@@ -1094,6 +1113,12 @@ class DiagTab:
         tk.Label(top, text=tr["sort"], bg=self.bg, fg=self.fg).pack(side="left", padx=(12, 4))
         sort_cb = ttk.Combobox(top, textvariable=sort_var, values=[tr["s_area"], tr["s_id"], tr["s_title"]], state="readonly", width=14)
         sort_cb.pack(side="left")
+        filt_var = tk.StringVar(value=tr["f_all"])
+        tk.Label(top, text=tr["filter"], bg=self.bg, fg=self.fg).pack(side="left", padx=(12, 4))
+        filt_cb = ttk.Combobox(top, textvariable=filt_var, values=[tr["f_all"], tr["f_todo"], tr["f_done"]], state="readonly", width=14)
+        filt_cb.pack(side="left")
+        prog = tk.Label(top, text="", bg=self.bg, fg=self.fg, font=("TkDefaultFont", 9, "bold"))
+        prog.pack(side="left", padx=(12, 0))
         body = tk.PanedWindow(win, orient="horizontal", bg=self.bg, sashwidth=6)
         body.pack(fill="both", expand=True, padx=10)
         left = tk.Frame(body, bg=self.bg)
@@ -1126,6 +1151,8 @@ class DiagTab:
         tk.Label(right, text=tr["hint"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8), wraplength=560, justify="left").pack(fill="x", pady=(2, 0))
         tests, by_iid = [], {}
         state = {"versions": None, "notes": [], "err": ""}
+        mem = self._at_load()
+        fmodes = {tr["f_all"]: "all", tr["f_todo"]: "todo", tr["f_done"]: "done"}
         modes = {tr["s_area"]: "area", tr["s_id"]: "id", tr["s_title"]: "title"}
 
         def cur_test():
@@ -1151,22 +1178,41 @@ class DiagTab:
 
         def populate():
             """Liste groupee par zone, ou plate (numero / titre) selon le tri choisi ; la largeur suit le titre le plus long."""
+            keep = (cur_test() or {}).get("id")
             tree.delete(*tree.get_children())
             by_iid.clear()
             mode = modes.get(sort_var.get(), "area")
+            fmode = fmodes.get(filt_var.get(), "all")
             longest = 0
+
+            def label(t):
+                st, icon = att.status_of(mem.get(t["id"]), t.get("area"), state["versions"])
+                return st, f"{icon} {att.title_of(t, self.lang)}"
+
+            def keep_t(t):
+                st = label(t)[0]
+                return fmode == "all" or (fmode == "todo" and st != "done") or (fmode == "done" and st == "done")
+            d, n = att.progress(tests, mem, state["versions"])
+            prog.config(text=tr["prog"].format(d=d, n=n))
             if mode == "area":
-                for label, lst in att.groups(tests, self.lang):
-                    gid = tree.insert("", "end", text=f"{label} ({len(lst)})", open=True)
+                for glabel, lst in att.groups(tests, self.lang):
+                    lst = [t for t in lst if keep_t(t)]
+                    if not lst:
+                        continue
+                    gid = tree.insert("", "end", text=f"{glabel} ({len(lst)})", open=True)
                     for t in lst:
-                        title = att.title_of(t, self.lang)
+                        title = label(t)[1]
                         longest = max(longest, len(title) + 4)
                         by_iid[tree.insert(gid, "end", text=title)] = t
             else:
-                for t in att.sort_tests(tests, mode, self.lang):
-                    title = att.title_of(t, self.lang)
+                for t in att.sort_tests([t for t in tests if keep_t(t)], mode, self.lang):
+                    title = label(t)[1]
                     longest = max(longest, len(title))
                     by_iid[tree.insert("", "end", text=title)] = t
+            for iid, t in by_iid.items():
+                if keep and t["id"] == keep:
+                    tree.selection_set(iid)
+                    tree.see(iid)
             tree.column("#0", width=max(340, min(longest * 7 + 30, 900)), stretch=True)
 
         def reset_form():
@@ -1180,7 +1226,9 @@ class DiagTab:
                 return
             detail.config(state="normal")
             detail.delete("1.0", "end")
-            detail.insert("1.0", att.test_text(t, self.lang))
+            st, icon = att.status_of(mem.get(t["id"]), t.get("area"), state["versions"])
+            head = {"todo": tr["st_todo"], "done": tr["st_done"].format(r=(mem.get(t["id"]) or {}).get("result", "")), "old": tr["st_old"]}[st]
+            detail.insert("1.0", f"{icon} {head}\n\n" + att.test_text(t, self.lang))
             detail.config(state="disabled")
             reset_form()      # un autre test : formulaire vierge (pas de resultat envoye par erreur pour le mauvais test)
 
@@ -1196,12 +1244,38 @@ class DiagTab:
             if not state["versions"]:
                 status.config(text=state["err"] or tr["nover"], fg=BAD)
                 return
-            self._dc_send("test", state["versions"], [], att.result_block(t["id"], res.get(), "", txt))      # direct : l'apercu est deja dans la fenetre
+            old = mem.get(t["id"])
+            if old and old.get("result") == res.get() and old.get("vkey") == att.vkey(t.get("area"), state["versions"]) and att.status_of(old, t.get("area"), state["versions"])[0] == "done":
+                status.config(text=tr["dup"], fg=BAD)
+                return
+
+            def ok(tid=t["id"], r=res.get(), area=t.get("area"), v=state["versions"]):
+                att.remember(mem, tid, r, area, v)
+                self._at_save(mem)
+                populate()
+            self._dc_send("test", state["versions"], [], att.result_block(t["id"], res.get(), "", txt), on_ok=ok)      # direct : l'apercu est deja dans la fenetre
             reset_form()
             status.config(text=tr["sending"], fg=self.fg)
+        def withdraw():
+            t = cur_test()
+            if t is None or t["id"] not in mem:
+                status.config(text=tr["nowd"], fg=BAD)
+                return
+            if not state["versions"]:
+                status.config(text=state["err"] or tr["nover"], fg=BAD)
+                return
+
+            def ok(tid=t["id"]):
+                att.forget(mem, tid)
+                self._at_save(mem)
+                populate()
+            self._dc_send("test", state["versions"], [], att.result_block(t["id"], "withdraw"), on_ok=ok)
+            status.config(text=tr["sending"], fg=self.fg)
+        tk.Button(win, text=tr["wd"], command=withdraw, bd=2, relief="solid", padx=10).pack(side="right", padx=(0, 10), pady=8)
         tk.Button(win, text=tr["send"], command=send, bg=self.bg_action, fg="#000000", bd=2, relief="solid", padx=10).pack(side="right", padx=10, pady=8)
         tree.bind("<<TreeviewSelect>>", show)
         sort_cb.bind("<<ComboboxSelected>>", lambda _e: populate())
+        filt_cb.bind("<<ComboboxSelected>>", lambda _e: populate())
         comment.bind("<KeyRelease>", refresh_preview)
         res.trace_add("write", refresh_preview)
         self.dc_code.trace_add("write", refresh_preview)
@@ -1235,6 +1309,7 @@ class DiagTab:
                 if not win.winfo_exists():
                     return
                 refresh_preview()
+                populate()
                 notes_lbl.config(text=self.t("dc_win_notes", x=", ".join(self.t("dc_n_" + n) for n in notes)) if notes else "")
                 status.config(text=f"{tr['list']} : {len(tests)}", fg=self.fg)
             self._post(done)

@@ -59,7 +59,7 @@ def test_text(t: dict, lang: str) -> str:
 
 def result_block(test_id: str, result: str, device: str = "", comment: str = "") -> str:
     """Bloc a mettre dans le message libre d'un rapport kind=test."""
-    if result not in RESULTS:
+    if result not in RESULTS + ("withdraw",):
         raise ValueError("resultat invalide")
     tid = "".join(c for c in str(test_id).upper() if c.isalnum())[:8]
     if not tid:
@@ -96,3 +96,51 @@ def groups(tests: list, lang: str) -> list:
     for t in sort_tests(tests, "area", lang):
         out.setdefault(t.get("area"), []).append(t)
     return [(area_label(a, lang), lst) for a, lst in out.items()]
+
+# ---------------------------------------------------------------- memoire locale des envois (ce que l'utilisateur a deja fait / ce qu'il reste a faire)
+RELEVANT = {"ESP32": ("esp32_fw",), "PI": ("pi",), "TOOL": ("toolkit",), "ALL": ("esp32_fw", "pi", "toolkit")}
+ICONS = {"ok": "✅", "ko": "❌", "partial": "🟠", "na": "➖"}
+
+
+def vkey(area: str, versions: dict | None) -> str:
+    """Empreinte des versions qui comptent pour ce test (firmware ESP32, demon Pi, toolkit selon la zone) : un resultat n'est valable que pour elles."""
+    if not versions:
+        return ""
+    return "|".join(f"{k}={versions.get(k, '')}" for k in RELEVANT.get(area, RELEVANT["ALL"]))
+
+
+def status_of(entry: dict | None, area: str, versions: dict | None) -> tuple[str, str]:
+    """(etat, icone) : « todo » (pas fait), « done » (fait sur les versions actuelles), « old » (fait sur d'anciennes versions : a refaire)."""
+    if not entry:
+        return "todo", "⚪"
+    cur = vkey(area, versions)
+    if cur and entry.get("vkey") != cur:
+        return "old", "⚠"
+    return "done", ICONS.get(entry.get("result"), "✅")
+
+
+def remember(mem: dict, test_id: str, result: str, area: str, versions: dict | None, ts: float | None = None) -> dict:
+    mem[test_id] = {"result": result, "vkey": vkey(area, versions), "ts": ts if ts is not None else time.time()}
+    return mem
+
+
+def forget(mem: dict, test_id: str) -> dict:
+    mem.pop(test_id, None)
+    return mem
+
+
+def progress(tests: list, mem: dict, versions: dict | None) -> tuple[int, int]:
+    """(tests faits sur les versions actuelles, total)."""
+    return sum(1 for t in tests if status_of(mem.get(t["id"]), t.get("area"), versions)[0] == "done"), len(tests)
+
+
+def load_memory(raw) -> dict:
+    try:
+        d = json.loads(raw) if raw else {}
+        return d if isinstance(d, dict) else {}
+    except (TypeError, ValueError):
+        return {}
+
+
+def dump_memory(mem: dict) -> str:
+    return json.dumps(mem, ensure_ascii=False)
