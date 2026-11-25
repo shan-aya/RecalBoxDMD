@@ -12046,6 +12046,41 @@ class RetroBoxLEDGui:
                 return res
             trace.append("Actualiser : relecture des themes de la Recalbox")
 
+    def _rb_theme_version(self, host, name):
+        """Version (theme.xml) d'un theme installe sur la Recalbox `host` (partage reseau) ; None si illisible."""
+        import theme_logos as _tl
+        return _tl.theme_xml_version(rf"\\{host}\share\themes\{name}")
+
+    def _themes_hosts(self, primary, extras=None):
+        """Cible du choix des themes : « hote1,hote2 » = la Recalbox confirmee + les autres Recalbox du DMD (traitees en UNE operation). extras=None : celles du reglage recalbox_ip."""
+        if not primary:
+            return None
+        if extras is None:
+            extras = self.tkmod.split_recalbox_ips(prefs.get("recalbox_ip"))
+        try:
+            primary_ip = self.tkmod.resolve_recalbox_ip(primary)
+        except Exception:
+            primary_ip = None
+        out = [primary]
+        for e in extras or []:
+            e = str(e).strip()
+            if e and e not in out and e != primary_ip:
+                out.append(e)
+        return ",".join(out)
+
+    def _convert_rb_themes_multi(self, toolkit, sd_dir, names) -> None:
+        """Conversion locale des themes de la Recalbox hors depot : chaque theme depuis la Recalbox QUI le porte (plusieurs Recalbox possibles)."""
+        hosts = getattr(self, "_rb_convert_hosts", None) or {}
+        default = getattr(self, "_rb_convert_host", None)
+        groups = {}
+        for n in names:
+            groups.setdefault(hosts.get(n) or default, []).append(n)
+        for host, ns in groups.items():
+            try:
+                toolkit.convert_rb_themes(sd_dir, ns, host)
+            except Exception as e:
+                print(f"[GUI] Themes de la Recalbox {host} : {type(e).__name__}: {e}")
+
     def _rb_outdated_map(self, target, names):
         """{theme: (version installee, derniere version publiee)} des themes de la Recalbox plus anciens que la derniere version publiee (hub public ; themes PATRON demandes A la
         Recalbox en SSH avec sa propre cle : le toolkit ne manipule jamais la cle). LECTURE SEULE."""
@@ -12074,38 +12109,61 @@ class RetroBoxLEDGui:
         pkg = self.tkmod.list_package_themes(manifest)
         pkg_names = [p["name"] for p in pkg]
         trace.append(f"themes disponibles dans le depot ({len(pkg_names)}) : " + ", ".join(pkg_names))
-        rb_names, found, missing, method = [], [], [], None
-        if target:
+        import theme_logos as _tl
+        # UNE ou PLUSIEURS Recalbox (Mode 1 : la Recalbox confirmee + les autres Recalbox du DMD, traitees en une seule operation) : cible = « hote1,hote2 »
+        hosts = list(self.tkmod.split_recalbox_ips(target)) if target else []
+        rb_names, found, missing = [], [], []
+        host_of, method_of = {}, {}                  # theme -> Recalbox dont la copie est utilisee ; theme -> « smb » / « ssh »
+        for host in hosts:
             try:
-                rb_names, method = self._busy_call((f"Lecture des thèmes de la Recalbox {target}…", f"Reading the themes of Recalbox {target}…", f"Leyendo los temas de la Recalbox {target}…"),
-                                                   self.tkmod.list_recalbox_themes, target)
+                names_h, method_h = self._busy_call((f"Lecture des thèmes de la Recalbox {host}…", f"Reading the themes of Recalbox {host}…", f"Leyendo los temas de la Recalbox {host}…"),
+                                                    self.tkmod.list_recalbox_themes, host)
             except Exception:
-                rb_names = []
+                names_h, method_h = [], None
+            if names_h:
+                trace.append(f"themes installes sur la Recalbox {host} (via {method_h}, {len(names_h)}) : " + ", ".join(names_h))
+            else:
+                trace.append(f"themes de la Recalbox {host} : liste impossible ou aucun theme detecte")
+            for n in names_h:
+                if n not in host_of:
+                    host_of[n], method_of[n] = host, method_h
+                    rb_names.append(n)
+                elif method_h == "smb" and method_of[n] == "smb":          # meme theme sur plusieurs Recalbox : la version la plus RECENTE est retenue (egalite : la premiere)
+                    va, vb = self._rb_theme_version(host_of[n], n), self._rb_theme_version(host, n)
+                    if va and vb and _tl.version_newer(vb, va):
+                        trace.append(f"  -> {n} : v{vb} sur {host} plus recente que v{va} sur {host_of[n]} : copie de {host} utilisee")
+                        host_of[n] = host
+        rb_names.sort(key=str.lower)
+        if hosts:
             found, missing = self.tkmod.match_recalbox_themes_to_package(rb_names, pkg_names)
             if rb_names:
-                trace.append(f"themes installes sur la Recalbox {target} (via {method}, {len(rb_names)}) : " + ", ".join(rb_names))
                 trace.append("  -> presents dans le depot : " + (", ".join(found) or "(aucun)"))
                 if missing:
                     trace.append("  -> absents du depot (conversion locale proposee si le partage reseau de la Recalbox est accessible) : " + ", ".join(missing))
             else:
-                trace.append(f"themes de la Recalbox {target} : liste impossible ou aucun theme detecte -> repli sur la liste du depot")
+                trace.append("aucun theme de Recalbox detecte -> repli sur la liste du depot")
         else:
             trace.append("Recalbox non confirmee -> repli sur la liste du depot")
         # themes INSTALLES sur la Recalbox mais absents du depot (perso, patron...) : proposes en CONVERSION LOCALE depuis la copie de la Recalbox (partage reseau seulement)
         _skipped = set((manifest.get("skipped") or {}).keys())        # themes sans logo de systeme exploitable (liste du paquet : ex. haigenco) : rien a convertir
-        rb_only = [n for n in missing if method == "smb" and self.tkmod._package_theme_name(n) not in _skipped] if target else []
-        if target and missing and len(rb_only) != len(missing) and method == "smb":
-            trace.append("  -> sans logo exploitable (ignores) : " + ", ".join(n for n in missing if n not in rb_only))
-        self._rb_convert_names, self._rb_convert_host = set(rb_only), target
+        rb_only = [n for n in missing if method_of.get(n) == "smb" and self.tkmod._package_theme_name(n) not in _skipped]
+        _ign = [n for n in missing if method_of.get(n) == "smb" and n not in rb_only]
+        if _ign:
+            trace.append("  -> sans logo exploitable (ignores) : " + ", ".join(_ign))
+        self._rb_convert_names, self._rb_convert_host = set(rb_only), (hosts[0] if hosts else None)
+        self._rb_convert_hosts = {n: host_of[n] for n in rb_only}          # theme -> Recalbox qui le porte (conversion depuis SA copie)
         outdated = {}
-        if target and rb_names and method == "smb":
+        for host in hosts:
+            mine = [n for n in rb_names if host_of.get(n) == host and method_of.get(n) == "smb"]
+            if not mine:
+                continue
             try:
-                outdated = self._busy_call(("Vérification des versions des thèmes…", "Checking the theme versions…", "Comprobando las versiones de los temas…"),
-                                           self._rb_outdated_map, target, rb_names) or {}
+                outdated.update(self._busy_call(("Vérification des versions des thèmes…", "Checking the theme versions…", "Comprobando las versiones de los temas…"),
+                                                self._rb_outdated_map, host, mine) or {})
             except Exception:
-                outdated = {}
-            if outdated:
-                trace.append("themes de la Recalbox plus anciens que la derniere version publiee : " + ", ".join(f"{n} v{a} -> v{b}" for n, (a, b) in sorted(outdated.items())))
+                pass
+        if outdated:
+            trace.append("themes de la Recalbox plus anciens que la derniere version publiee : " + ", ".join(f"{n} v{a} -> v{b}" for n, (a, b) in sorted(outdated.items())))
         # --- carte SD du DMD : themes deja presents et a jour (revision du paquet + langue) -> pas de telechargement ni d'ecriture
         sd_root, sd_state = None, {}
         try:
@@ -12128,14 +12186,16 @@ class RetroBoxLEDGui:
         # v109 -- THEME ACTIF de la Recalbox (emulationstation.theme.folder) : lu systematiquement. Avant, il ne l'etait que pour les themes systeme ABSENTS du paquet ;
         # depuis que le paquet contient recalbox-next / recalbox-240p (non installes sur share/themes), recalbox-next n'etait plus pre-coche : il manquait sur la SD
         # et le DMD retombait sur les images par defaut (genres traduits, Super Nintendo sans suivi de region) -- constate le 07/10.
-        active_theme = None
-        if target:
+        active_set = set()                      # theme actif de CHAQUE Recalbox (le DMD suit celle qui est allumee) : tous sont proposes
+        for host in hosts:
             try:
-                active_theme = self._busy_call(("Lecture du thème actif de la Recalbox…", "Reading the active theme of the Recalbox…", "Leyendo el tema activo de la Recalbox…"),
-                                               self.tkmod.read_recalbox_active_theme, target)
+                active_h = self._busy_call(("Lecture du thème actif de la Recalbox…", "Reading the active theme of the Recalbox…", "Leyendo el tema activo de la Recalbox…"),
+                                           self.tkmod.read_recalbox_active_theme, host)
             except Exception:
-                active_theme = None
-            trace.append(f"theme actif de la Recalbox (emulationstation.theme.folder) : {active_theme or 'illisible'}")
+                active_h = None
+            trace.append(f"theme actif de la Recalbox {host} (emulationstation.theme.folder) : {active_h or 'illisible'}")
+            if active_h:
+                active_set.add(active_h)
         items = []
         for p in pkg:
             _lg = getattr(getattr(self, "lang_var", None), "get", lambda: "fr")()
@@ -12143,7 +12203,7 @@ class RetroBoxLEDGui:
             label = f"{p['name']}   v{p['version']}   {p['size_mb']:.1f} {_unit}"
             if p["name"] in on_rb:
                 label += f"   — {ui['mode1_theme_pick_on_rb']}"
-            elif p["name"] == active_theme:
+            elif p["name"] in active_set:
                 label += f"   — {ui['mode1_theme_pick_active']}"
             if sd_state.get(p["name"]) == "A JOUR":
                 label += f"   — {ui['mode1_theme_pick_sd_ok']}"
@@ -12167,7 +12227,7 @@ class RetroBoxLEDGui:
         for n in sys_names:
             label = f"{n}   " + _sys_txt.format(d=_sys_default if n == "recalbox-next" else "")
             _on_sd = bool(sd_root) and os.path.exists(os.path.join(sd_root, "systems", "_defaults", "_themes", n, "_index.bin"))
-            if n == active_theme:
+            if n in active_set:
                 label += f"   — {ui['mode1_theme_pick_on_rb']}"
                 if not _on_sd:
                     sys_pre.add(n)
@@ -12176,9 +12236,8 @@ class RetroBoxLEDGui:
             items.append((n, label))
         pre_rb = set()
         if rb_only:
-            import theme_logos as _tl
-            _rbp = rf"\\{target}\share\themes"
             for n in rb_only:
+                _rbp = rf"\\{host_of[n]}\share\themes"
                 label = f"{n}   — {ui['mode1_theme_pick_on_rb']}   — {ui['mode1_theme_pick_convert']}"
                 if n in outdated:
                     label += "   — " + ui["mode1_theme_pick_rb_old"].format(inst=outdated[n][0], lat=outdated[n][1])
@@ -12187,7 +12246,7 @@ class RetroBoxLEDGui:
                              and _tl.same_version(_prev.get("hub_version"), _tl.theme_xml_version(os.path.join(_rbp, n))))
                 if _done:
                     label += f"   — {ui['mode1_theme_pick_sd_ok']}"
-                elif n == active_theme:
+                elif n in active_set:
                     label += f"   — {ui['mode1_theme_pick_active']}"
                     pre_rb.add(n)
                 items.append((n, label))
@@ -12204,8 +12263,9 @@ class RetroBoxLEDGui:
             pre = set(sys_pre)
         if self.tkmod.LOGOS_REELS_THEME in pkg_names and sd_state.get(self.tkmod.LOGOS_REELS_THEME) not in ("A JOUR", "LOCAL"):
             pre.add(self.tkmod.LOGOS_REELS_THEME)       # v139 : propose (pre-coche) tant qu'il est absent ou perime sur la SD
-        if active_theme and active_theme in {p["name"] for p in pkg} and sd_state.get(active_theme) not in ("A JOUR", "LOCAL"):
-            pre.add(active_theme)       # v109 : le theme actif de la Recalbox est TOUJOURS propose (pre-coche) tant qu'il n'est pas a jour sur la SD
+        for _a in active_set:
+            if _a in {p["name"] for p in pkg} and sd_state.get(_a) not in ("A JOUR", "LOCAL"):
+                pre.add(_a)             # v109 : le theme actif de la Recalbox (de chaque Recalbox du DMD) est TOUJOURS propose (pre-coche) tant qu'il n'est pas a jour sur la SD
         if sd_root and any(s == "A JOUR" for s in sd_state.values()):
             note = ui["mode1_theme_pick_sd_note"].format(drive=sd_root.rstrip(chr(92)))
             extra = (extra + "\n\n" + note) if extra else note
@@ -12232,7 +12292,8 @@ class RetroBoxLEDGui:
             trace.append("suivi des themes Recalbox : DESACTIVE (feat_theme_follow=0) -- aucun theme installe")
             return
         trace.append("suivi des themes Recalbox : ACTIVE (feat_theme_follow=1)")
-        self._mode1_theme_selection = list(self._choose_repo_themes(trace, getattr(self, "_mode1_scripts_target", None), ignore_sd=self._target_is_pi()) or [])
+        self._mode1_theme_selection = list(self._choose_repo_themes(trace, self._themes_hosts(getattr(self, "_mode1_scripts_target", None), getattr(self, "_mode1_extra_ips", None)),
+                                                                    ignore_sd=self._target_is_pi()) or [])
 
     _M1_TARGET_MSG = {
         "fr": {"title": "Mode 1 — choisissez l'appareil", "alert": "⚠  CHOISISSEZ L'APPAREIL AVANT DE CONTINUER  ⚠",
@@ -13086,7 +13147,7 @@ class RetroBoxLEDGui:
                 self._systems_image_lang = self._prompt_systems_image_lang_dialog()
                 self._mode13_trace = []
                 _target13 = self._confirm_recalbox_for_themes(self._mode13_trace)
-                _sel13 = self._choose_repo_themes(self._mode13_trace, _target13)
+                _sel13 = self._choose_repo_themes(self._mode13_trace, self._themes_hosts(_target13))
                 if _sel13 is None:
                     return                      # depot injoignable : message deja affiche
                 if not _sel13:
@@ -13854,7 +13915,7 @@ class RetroBoxLEDGui:
             except Exception as e:
                 print(f"[GUI] Logos de theme : {type(e).__name__}: {e}")
             try:   # themes installes sur la Recalbox mais absents du depot (perso, patron...) : conversion locale depuis la copie de la Recalbox
-                toolkit.convert_rb_themes(sd_dir, [n for n in (_sel or []) if n in _rbc], getattr(self, "_rb_convert_host", None))
+                self._convert_rb_themes_multi(toolkit, sd_dir, [n for n in (_sel or []) if n in _rbc])
             except Exception as e:
                 print(f"[GUI] Themes de la Recalbox : {type(e).__name__}: {e}")
             try:   # v101 -- themes systeme coches (recalbox-next) : telechargement GitLab + conversion locale
@@ -14103,7 +14164,7 @@ class RetroBoxLEDGui:
                 themes=_pkg_sel,
             )
         try:   # themes installes sur la Recalbox mais absents du depot (perso, patron...)
-            toolkit.convert_rb_themes(sd_dir, [n for n in sel if n in _rbc], getattr(self, "_rb_convert_host", None))
+            self._convert_rb_themes_multi(toolkit, sd_dir, [n for n in sel if n in _rbc])
         except Exception as e:
             print(f"[GUI] Themes de la Recalbox : {type(e).__name__}: {e}")
         try:   # v101 -- themes systeme coches (recalbox-next)
