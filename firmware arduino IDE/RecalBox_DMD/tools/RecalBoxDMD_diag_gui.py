@@ -6,6 +6,8 @@
 #   jamais empecher l'ouverture du toolkit. Le serveur du DMD est mono-connexion : UNE seule mesure a la fois ; elle s'arrete en
 #   quittant l'onglet (comme la page web qui s'arrete quand elle est masquee) et a la fermeture du toolkit.
 #
+# v5 - 2026-11-25 - safe-modify - LIBELLES : en STABLE le bouton s'appelle « Demande d'aide… » (et non « Envoyer a Discord ») ; la fenetre d'une demande d'aide (stable ou alpha) annonce qu'elle part vers le serveur Discord du projet (salon de l'equipe de support).
+#
 # v4 - 2026-11-25 - safe-modify - BLOC « DISCORD » : en build STABLE le choix « Detection (tests) » disparait, il ne reste que la demande d'aide (la detection ne sert qu'aux tests alpha ; la demande d'aide envoie deja les versions)
 #
 # v3 - 2026-11-24 - safe-modify - BLOC « DISCORD » (barre du bas) : envoi au serveur Discord d'une DETECTION des versions reelles (tests alpha / stable) ou d'une DEMANDE D'AIDE (rapport + journal serie, IP / MAC / SSID retires), apres un apercu de ce qui part et un clic sur Envoyer. Logique dans RecalBoxDMD_discord.py ; code d'appairage = commande /dmdlink du serveur ; panne du module = bloc absent, onglet intact.
@@ -111,7 +113,7 @@ CARD_KEYS = ("k_rssi", "k_q", "k_lat", "_lat_sub", "k_loss", "_loss_sub")
 _DC_T = {
     "fr": {
         "dc_title": "Discord", "dc_code": "Code d'appairage :", "dc_kind_test": "Détection (tests)", "dc_kind_support": "Demande d'aide",
-        "dc_send": "Envoyer à Discord…", "dc_hint": "Code : tapez /dmdlink sur le serveur Discord (discord.gg/CYAyGJSvp4). Rien ne part sans votre clic.",
+        "dc_send": "Envoyer à Discord…", "dc_send_help": "Demande d'aide…", "dc_win_title_help": "Demande d'aide", "dc_win_head_help": "Votre demande d'aide sera envoyée au serveur Discord du projet (salon réservé à l'équipe de support). Voici exactement ce qui part (adresses IP, adresses MAC et nom du Wi-Fi retirés) :", "dc_hint": "Code : tapez /dmdlink sur le serveur Discord (discord.gg/CYAyGJSvp4). Rien ne part sans votre clic.",
         "dc_detecting": "Détection en cours…", "dc_sending": "Envoi…", "dc_sent": "Envoyé. Le bot vous répond en message privé sur Discord.",
         "dc_win_title": "Envoyer à Discord", "dc_win_head": "Voici exactement ce qui sera envoyé (adresses IP, adresses MAC et nom du Wi-Fi retirés) :",
         "dc_win_support": "Décrivez votre problème (facultatif, 900 caractères) :", "dc_win_att": "Pièce jointe : diagnostic.zip (rapport + journal série), {n} Ko",
@@ -127,7 +129,7 @@ _DC_T = {
     },
     "en": {
         "dc_title": "Discord", "dc_code": "Pairing code:", "dc_kind_test": "Detection (tests)", "dc_kind_support": "Help request",
-        "dc_send": "Send to Discord…", "dc_hint": "Code: type /dmdlink on the Discord server (discord.gg/CYAyGJSvp4). Nothing is sent without your click.",
+        "dc_send": "Send to Discord…", "dc_send_help": "Help request…", "dc_win_title_help": "Help request", "dc_win_head_help": "Your help request will be sent to the project's Discord server (a channel reserved for the support team). This is exactly what goes out (IP addresses, MAC addresses and Wi-Fi name removed):", "dc_hint": "Code: type /dmdlink on the Discord server (discord.gg/CYAyGJSvp4). Nothing is sent without your click.",
         "dc_detecting": "Detecting…", "dc_sending": "Sending…", "dc_sent": "Sent. The bot replies to you in a Discord direct message.",
         "dc_win_title": "Send to Discord", "dc_win_head": "This is exactly what will be sent (IP addresses, MAC addresses and Wi-Fi name removed):",
         "dc_win_support": "Describe your problem (optional, 900 characters):", "dc_win_att": "Attachment: diagnostic.zip (report + serial log), {n} KB",
@@ -143,7 +145,7 @@ _DC_T = {
     },
     "es": {
         "dc_title": "Discord", "dc_code": "Código de emparejamiento:", "dc_kind_test": "Detección (pruebas)", "dc_kind_support": "Petición de ayuda",
-        "dc_send": "Enviar a Discord…", "dc_hint": "Código: escriba /dmdlink en el servidor de Discord (discord.gg/CYAyGJSvp4). No se envía nada sin su clic.",
+        "dc_send": "Enviar a Discord…", "dc_send_help": "Petición de ayuda…", "dc_win_title_help": "Petición de ayuda", "dc_win_head_help": "Su petición de ayuda se enviará al servidor de Discord del proyecto (un canal reservado al equipo de soporte). Esto es exactamente lo que sale (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):", "dc_hint": "Código: escriba /dmdlink en el servidor de Discord (discord.gg/CYAyGJSvp4). No se envía nada sin su clic.",
         "dc_detecting": "Detectando…", "dc_sending": "Enviando…", "dc_sent": "Enviado. El bot le responde con un mensaje privado de Discord.",
         "dc_win_title": "Enviar a Discord", "dc_win_head": "Esto es exactamente lo que se enviará (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):",
         "dc_win_support": "Describa su problema (opcional, 900 caracteres):", "dc_win_att": "Adjunto: diagnostic.zip (informe + registro serie), {n} KB",
@@ -904,7 +906,7 @@ class DiagTab:
                                 selectcolor=self.bg, activebackground=self.bg, anchor="w")
             rb.pack(side="left", padx=(8, 0))
             self._i18n.append((rb, key))
-        self._button(row, "dc_send", self.dc_start, action=True).pack(side="left", padx=8)
+        self._button(row, "dc_send_help" if stable else "dc_send", self.dc_start, action=True).pack(side="left", padx=8)
         self.dc_status = tk.Label(row, text=self.t("dc_hint"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w", justify="left")
         self.dc_status.pack(side="left", fill="x", expand=True)
 
@@ -962,10 +964,10 @@ class DiagTab:
     def _dc_window(self, kind, versions, notes):
         """Apercu de ce qui va partir (consentement) + zone de message pour une demande d'aide + boutons."""
         win = tk.Toplevel(self.gui.root)
-        win.title(self.t("dc_win_title"))
+        win.title(self.t("dc_win_title_help" if kind == "support" else "dc_win_title"))
         win.configure(bg=self.bg)
         win.transient(self.gui.root)
-        tk.Label(win, text=self.t("dc_win_head"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=560).pack(fill="x", padx=10, pady=(8, 2))
+        tk.Label(win, text=self.t("dc_win_head_help" if kind == "support" else "dc_win_head"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=560).pack(fill="x", padx=10, pady=(8, 2))
         code = self.dc_code.get()
         try:
             preview = dcd.build_message(kind, code if dcd.valid_code(code) else "XXXXXXXX", versions)
