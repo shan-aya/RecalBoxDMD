@@ -1044,17 +1044,21 @@ class DiagTab:
         tk.Button(btns, text=self.t("dc_win_cancel"), command=win.destroy, bd=2, relief="solid", padx=10).pack(side="right")
         self._dc_msg(self.t("dc_hint"))
 
-    def _dc_send(self, kind, versions, files, user_text, on_ok=None):
+    def _dc_send(self, kind, versions, files, user_text, on_ok=None, on_fail=None):
+        def fail(err):
+            self._dc_fail(err)
+            if on_fail:
+                on_fail()
         code = dcd.normalize_code(self.dc_code.get())
         if not dcd.valid_code(code):
-            return self._dc_fail(dcd.DiscordError("code"))
+            return fail(dcd.DiscordError("code"))
         try:
             import RecalBoxDMD_prefs as prefs
             wait = dcd.too_soon(prefs.get("discord_last_send"))
         except Exception:   # noqa: BLE001
             prefs, wait = None, 0
         if wait:
-            return self._dc_fail(dcd.DiscordError("wait", str(wait)))
+            return fail(dcd.DiscordError("wait", str(wait)))
         self._dc_msg(self.t("dc_sending"))
         build = self._dc_build_number()
 
@@ -1064,10 +1068,10 @@ class DiagTab:
                 url = dcd.webhook_for(kind, intake, build)
                 dcd.post(url, dcd.build_message(kind, code, versions, user_text), files)
             except dcd.DiscordError as e:
-                self._post(self._dc_fail, e)
+                self._post(fail, e)
                 return
             except Exception as e:   # noqa: BLE001
-                self._post(self._dc_fail, dcd.DiscordError("other", f"{type(e).__name__}: {e}"))
+                self._post(fail, dcd.DiscordError("other", f"{type(e).__name__}: {e}"))
                 return
             try:
                 if prefs:
@@ -1083,13 +1087,13 @@ class DiagTab:
     _AT_T = {
         "fr": {"title": "Tests alpha", "loading": "Chargement du plan de tests…", "err": "Plan de tests injoignable : {e}", "list": "Tests", "res": "Résultat :", "dev": "Appareil :",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partiel", "na": "➖ Non applicable", "comment": "Commentaire (obligatoire si KO ou partiel) :", "send": "Envoyer le résultat…",
-               "sort": "Trier par :", "s_area": "Zone", "s_id": "N°", "s_title": "Titre", "sent_hint": "Confirmez l'envoi dans la fenêtre d'aperçu, puis passez au test suivant.", "detecting": "détection des versions…", "preview": "Ce qui sera envoyé (rien ne part avant votre clic sur « Envoyer ») :", "nover": "Versions pas encore détectées…", "pick": "(choisissez un test et un résultat)", "sending": "Envoi en cours…", "errd": "Détection impossible : {e}", "filter": "Afficher :", "f_all": "Tous", "f_todo": "Reste à faire", "f_done": "Faits", "prog": "{d}/{n} faits", "wd": "Annuler mon résultat", "dup": "Déjà envoyé avec ce résultat pour ces versions : rien à renvoyer.", "nowd": "Aucun résultat envoyé pour ce test.", "st_todo": "Pas encore fait", "st_done": "Fait (résultat : {r}) sur les versions actuelles", "st_old": "Fait sur d'anciennes versions : à refaire", "need": "Choisissez un test et un résultat.", "needc": "Décrivez le problème dans le commentaire (KO ou partiel).", "hint": "Les versions détectées par le toolkit sont jointes : ce test compte pour « Prêt stable »."},
+               "sort": "Trier par :", "s_area": "Zone", "s_id": "N°", "s_title": "Titre", "sent_hint": "Confirmez l'envoi dans la fenêtre d'aperçu, puis passez au test suivant.", "detecting": "détection des versions…", "preview": "Ce qui sera envoyé (rien ne part avant votre clic sur « Envoyer ») :", "nover": "Versions pas encore détectées…", "pick": "(choisissez un test et un résultat)", "sending": "Envoi en cours…", "errd": "Détection impossible : {e}", "filter": "Afficher :", "f_all": "Tous", "f_todo": "Reste à faire", "f_done": "Faits", "prog": "{d}/{n} faits", "wd": "Annuler mon résultat", "dup": "Déjà envoyé avec ce résultat pour ces versions : rien à renvoyer.", "nowd": "Aucun résultat envoyé pour ce test.", "st_todo": "Pas encore fait", "st_done": "Fait (résultat : {r}) sur les versions actuelles", "st_old": "Fait sur d'anciennes versions : à refaire", "pending": "Un envoi est déjà en cours : patientez avant de recliquer.", "busy": "Envoi en cours… {s} s — ne cliquez pas à nouveau, le résultat s'affiche ici.", "need": "Choisissez un test et un résultat.", "needc": "Décrivez le problème dans le commentaire (KO ou partiel).", "hint": "Les versions détectées par le toolkit sont jointes : ce test compte pour « Prêt stable »."},
         "en": {"title": "Alpha tests", "loading": "Loading the test plan…", "err": "Test plan unreachable: {e}", "list": "Tests", "res": "Result:", "dev": "Device:",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partial", "na": "➖ Not applicable", "comment": "Comment (required for KO or partial):", "send": "Send the result…",
-               "sort": "Sort by:", "s_area": "Area", "s_id": "No.", "s_title": "Title", "sent_hint": "Confirm the sending in the preview window, then go on with the next test.", "detecting": "detecting versions…", "preview": "What will be sent (nothing leaves before you click \"Send\"):", "nover": "Versions not detected yet…", "pick": "(pick a test and a result)", "sending": "Sending…", "errd": "Detection failed: {e}", "filter": "Show:", "f_all": "All", "f_todo": "To do", "f_done": "Done", "prog": "{d}/{n} done", "wd": "Withdraw my result", "dup": "Already sent with this result for these versions: nothing to resend.", "nowd": "No result sent for this test.", "st_todo": "Not done yet", "st_done": "Done (result: {r}) on the current versions", "st_old": "Done on older versions: redo it", "need": "Pick a test and a result.", "needc": "Describe the problem in the comment (KO or partial).", "hint": "The versions detected by the toolkit are attached: this test counts toward \"Ready for stable\"."},
+               "sort": "Sort by:", "s_area": "Area", "s_id": "No.", "s_title": "Title", "sent_hint": "Confirm the sending in the preview window, then go on with the next test.", "detecting": "detecting versions…", "preview": "What will be sent (nothing leaves before you click \"Send\"):", "nover": "Versions not detected yet…", "pick": "(pick a test and a result)", "sending": "Sending…", "errd": "Detection failed: {e}", "filter": "Show:", "f_all": "All", "f_todo": "To do", "f_done": "Done", "prog": "{d}/{n} done", "wd": "Withdraw my result", "dup": "Already sent with this result for these versions: nothing to resend.", "nowd": "No result sent for this test.", "st_todo": "Not done yet", "st_done": "Done (result: {r}) on the current versions", "st_old": "Done on older versions: redo it", "pending": "A sending is already in progress: please wait before clicking again.", "busy": "Sending… {s} s — do not click again, the result will show here.", "need": "Pick a test and a result.", "needc": "Describe the problem in the comment (KO or partial).", "hint": "The versions detected by the toolkit are attached: this test counts toward \"Ready for stable\"."},
         "es": {"title": "Pruebas alfa", "loading": "Cargando el plan de pruebas…", "err": "Plan de pruebas inaccesible: {e}", "list": "Pruebas", "res": "Resultado:", "dev": "Dispositivo:",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Parcial", "na": "➖ No aplicable", "comment": "Comentario (obligatorio si KO o parcial):", "send": "Enviar el resultado…",
-               "sort": "Ordenar por:", "s_area": "Zona", "s_id": "N.º", "s_title": "Título", "sent_hint": "Confirme el envío en la ventana de vista previa y continúe con la siguiente prueba.", "detecting": "detectando versiones…", "preview": "Lo que se enviará (no sale nada antes de pulsar «Enviar»):", "nover": "Versiones aún sin detectar…", "pick": "(elija una prueba y un resultado)", "sending": "Enviando…", "errd": "Detección imposible: {e}", "filter": "Mostrar:", "f_all": "Todas", "f_todo": "Por hacer", "f_done": "Hechas", "prog": "{d}/{n} hechas", "wd": "Anular mi resultado", "dup": "Ya enviado con este resultado para estas versiones: nada que reenviar.", "nowd": "Ningún resultado enviado para esta prueba.", "st_todo": "Aún sin hacer", "st_done": "Hecha (resultado: {r}) con las versiones actuales", "st_old": "Hecha con versiones anteriores: rehacer", "need": "Elija una prueba y un resultado.", "needc": "Describa el problema en el comentario (KO o parcial).", "hint": "Se adjuntan las versiones detectadas por el toolkit: esta prueba cuenta para «Listo para estable»."},
+               "sort": "Ordenar por:", "s_area": "Zona", "s_id": "N.º", "s_title": "Título", "sent_hint": "Confirme el envío en la ventana de vista previa y continúe con la siguiente prueba.", "detecting": "detectando versiones…", "preview": "Lo que se enviará (no sale nada antes de pulsar «Enviar»):", "nover": "Versiones aún sin detectar…", "pick": "(elija una prueba y un resultado)", "sending": "Enviando…", "errd": "Detección imposible: {e}", "filter": "Mostrar:", "f_all": "Todas", "f_todo": "Por hacer", "f_done": "Hechas", "prog": "{d}/{n} hechas", "wd": "Anular mi resultado", "dup": "Ya enviado con este resultado para estas versiones: nada que reenviar.", "nowd": "Ningún resultado enviado para esta prueba.", "st_todo": "Aún sin hacer", "st_done": "Hecha (resultado: {r}) con las versiones actuales", "st_old": "Hecha con versiones anteriores: rehacer", "pending": "Ya hay un envío en curso: espere antes de volver a pulsar.", "busy": "Enviando… {s} s — no vuelva a pulsar, el resultado se mostrará aquí.", "need": "Elija una prueba y un resultado.", "needc": "Describa el problema en el comentario (KO o parcial).", "hint": "Se adjuntan las versiones detectadas por el toolkit: esta prueba cuenta para «Listo para estable»."},
     }
 
     def at_open(self):
@@ -1187,6 +1191,8 @@ class DiagTab:
 
             def label(t):
                 st, icon = att.status_of(mem.get(t["id"]), t.get("area"), state["versions"])
+                if t["id"] in pending:
+                    icon = "⏳"
                 return st, f"{icon} {att.title_of(t, self.lang)}"
 
             def keep_t(t):
@@ -1232,6 +1238,30 @@ class DiagTab:
             detail.config(state="disabled")
             reset_form()      # un autre test : formulaire vierge (pas de resultat envoye par erreur pour le mauvais test)
 
+        pending, busy, btns = set(), {"on": False, "t0": 0.0}, {}
+
+        def tick():
+            if busy["on"] and win.winfo_exists():
+                status.config(text=tr["busy"].format(s=int(time.time() - busy["t0"])), fg=self.fg)
+                win.after(1000, tick)
+
+        def start_busy(tid):
+            """Envoi lance : les boutons sont grises, le test est verrouille (⏳) et un chrono tourne : plus de double clic pendant que l'envoi est lent."""
+            pending.add(tid)
+            busy.update(on=True, t0=time.time())
+            for b_ in btns.values():
+                b_.config(state="disabled")
+            tick()
+            populate()
+
+        def end_busy(tid):
+            pending.discard(tid)
+            busy["on"] = False
+            if win.winfo_exists():
+                for b_ in btns.values():
+                    b_.config(state="normal")
+                populate()
+
         def send():
             t = cur_test()
             if t is None or res.get() not in att.RESULTS:
@@ -1249,13 +1279,17 @@ class DiagTab:
                 status.config(text=tr["dup"], fg=BAD)
                 return
 
+            if t["id"] in pending or busy["on"]:
+                status.config(text=tr["pending"], fg=BAD)
+                return
+
             def ok(tid=t["id"], r=res.get(), area=t.get("area"), v=state["versions"]):
                 att.remember(mem, tid, r, area, v)
                 self._at_save(mem)
-                populate()
-            self._dc_send("test", state["versions"], [], att.result_block(t["id"], res.get(), "", txt), on_ok=ok)      # direct : l'apercu est deja dans la fenetre
+                end_busy(tid)
+            start_busy(t["id"])
+            self._dc_send("test", state["versions"], [], att.result_block(t["id"], res.get(), "", txt), on_ok=ok, on_fail=lambda tid=t["id"]: end_busy(tid))      # direct : l'apercu est deja dans la fenetre
             reset_form()
-            status.config(text=tr["sending"], fg=self.fg)
         def withdraw():
             t = cur_test()
             if t is None or t["id"] not in mem:
@@ -1265,14 +1299,20 @@ class DiagTab:
                 status.config(text=state["err"] or tr["nover"], fg=BAD)
                 return
 
+            if t["id"] in pending or busy["on"]:
+                status.config(text=tr["pending"], fg=BAD)
+                return
+
             def ok(tid=t["id"]):
                 att.forget(mem, tid)
                 self._at_save(mem)
-                populate()
-            self._dc_send("test", state["versions"], [], att.result_block(t["id"], "withdraw"), on_ok=ok)
-            status.config(text=tr["sending"], fg=self.fg)
-        tk.Button(win, text=tr["wd"], command=withdraw, bd=2, relief="solid", padx=10).pack(side="right", padx=(0, 10), pady=8)
-        tk.Button(win, text=tr["send"], command=send, bg=self.bg_action, fg="#000000", bd=2, relief="solid", padx=10).pack(side="right", padx=10, pady=8)
+                end_busy(tid)
+            start_busy(t["id"])
+            self._dc_send("test", state["versions"], [], att.result_block(t["id"], "withdraw"), on_ok=ok, on_fail=lambda tid=t["id"]: end_busy(tid))
+        btns["wd"] = tk.Button(win, text=tr["wd"], command=withdraw, bd=2, relief="solid", padx=10)
+        btns["wd"].pack(side="right", padx=(0, 10), pady=8)
+        btns["send"] = tk.Button(win, text=tr["send"], command=send, bg=self.bg_action, fg="#000000", bd=2, relief="solid", padx=10)
+        btns["send"].pack(side="right", padx=10, pady=8)
         tree.bind("<<TreeviewSelect>>", show)
         sort_cb.bind("<<ComboboxSelected>>", lambda _e: populate())
         filt_cb.bind("<<ComboboxSelected>>", lambda _e: populate())

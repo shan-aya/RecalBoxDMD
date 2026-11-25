@@ -65,10 +65,13 @@ o._dc_detect = lambda: ({"toolkit": "211115", "channel": "alpha"}, [])
 memory = {}
 o._at_load = lambda: memory
 o._at_save = lambda m: None
-def _send(kind, versions, files, text, on_ok=None):
+mode, pend = {"auto": True}, []
+def _send(kind, versions, files, text, on_ok=None, on_fail=None):
     sent.append((kind, text))
-    if on_ok:
-        on_ok()
+    if mode["auto"]:
+        on_ok and on_ok()
+    else:
+        pend.append((on_ok, on_fail))      # envoi lent : la reponse n'arrive pas encore
 o._dc_send = _send
 
 
@@ -159,5 +162,30 @@ check(A.status_of(mem["T01"], "ESP32", {"esp32_fw": "4.36"}) == ("old", "⚠"), 
 check(A.status_of(mem["T01"], "ESP32", {"esp32_fw": "4.35"}) == ("done", "✅") and A.status_of(None, "PI", {})[0] == "todo", "memes versions : fait ; sans resultat : a faire")
 check(A.progress(plan["tests"], {"T01": mem["T01"]}, {"esp32_fw": "4.35"}) == (1, 5), "compteur du module")
 check(A.load_memory("pas du json") == {} and A.load_memory(A.dump_memory(mem)) == mem, "memoire : lecture et ecriture robustes")
+# --- envoi LENT : le test est verrouille (⏳), les boutons grises, plus de double clic
+mode["auto"] = False
+btn = lambda txt: next(w for w in walk(win) if isinstance(w, tk.Button) and txt in str(w.cget("text")))
+target = leaves()[0]
+tree.selection_set(target); pump(3)
+rbs = [w for w in walk(win) if isinstance(w, tk.Radiobutton)]
+rbs[0].invoke(); n0 = len(sent)
+send.invoke(); pump(3)
+check(len(sent) == n0 + 1 and len(pend) == 1, "envoi lent : une seule requete partie")
+check(str(btn("Envoyer").cget("state")) == "disabled" and str(btn("Annuler").cget("state")) == "disabled", "boutons grises pendant l'envoi")
+check(any(x.startswith("⏳") for x in texts()), "le test en cours est marque ⏳")
+check("s" in next(w for w in walk(win) if isinstance(w, tk.Label) and "Envoi en cours" in str(w.cget("text"))).cget("text"), "chrono « Envoi en cours… n s »")
+for _ in range(3):                              # plusieurs clics pendant l'attente
+    rbs[0].invoke(); send.invoke(); btn("Annuler").invoke(); pump(2)
+check(len(sent) == n0 + 1, "clics repetes pendant l'envoi : aucun nouvel envoi")
+cb_ok, _fail = pend.pop(); cb_ok(); pump(3)
+check(str(btn("Envoyer").cget("state")) == "normal" and not any(x.startswith("⏳") for x in texts()), "envoi termine : boutons reactives, plus de ⏳")
+check(any(x.startswith("✅") for x in texts()), "envoi termine : test passe a ✅")
+# echec de l'envoi : on libere tout, le test reste a faire
+tree.selection_set(leaves()[1]); pump(3)
+rbs[0].invoke(); send.invoke(); pump(3)
+check(str(btn("Envoyer").cget("state")) == "disabled", "2e envoi lent : boutons grises")
+_ok, cb_fail = pend.pop(); cb_fail(); pump(3)
+check(str(btn("Envoyer").cget("state")) == "normal" and not any(x.startswith("⏳") for x in texts()), "envoi en echec : boutons reactives, plus de ⏳")
+mode["auto"] = True
 print("OK" if not fails else f"{fails} echec(s)")
 sys.exit(1 if fails else 0)
