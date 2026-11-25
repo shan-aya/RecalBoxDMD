@@ -1044,13 +1044,13 @@ class DiagTab:
     _AT_T = {
         "fr": {"title": "Tests alpha", "loading": "Chargement du plan de tests…", "err": "Plan de tests injoignable : {e}", "list": "Tests", "res": "Résultat :", "dev": "Appareil :",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partiel", "na": "➖ Non applicable", "comment": "Commentaire (obligatoire si KO ou partiel) :", "send": "Envoyer le résultat…",
-               "need": "Choisissez un test et un résultat.", "needc": "Décrivez le problème dans le commentaire (KO ou partiel).", "hint": "Les versions détectées par le toolkit sont jointes : ce test compte pour « Prêt stable »."},
+               "sort": "Trier par :", "s_area": "Zone", "s_id": "N°", "s_title": "Titre", "sent_hint": "Confirmez l'envoi dans la fenêtre d'aperçu, puis passez au test suivant.", "need": "Choisissez un test et un résultat.", "needc": "Décrivez le problème dans le commentaire (KO ou partiel).", "hint": "Les versions détectées par le toolkit sont jointes : ce test compte pour « Prêt stable »."},
         "en": {"title": "Alpha tests", "loading": "Loading the test plan…", "err": "Test plan unreachable: {e}", "list": "Tests", "res": "Result:", "dev": "Device:",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partial", "na": "➖ Not applicable", "comment": "Comment (required for KO or partial):", "send": "Send the result…",
-               "need": "Pick a test and a result.", "needc": "Describe the problem in the comment (KO or partial).", "hint": "The versions detected by the toolkit are attached: this test counts toward \"Ready for stable\"."},
+               "sort": "Sort by:", "s_area": "Area", "s_id": "No.", "s_title": "Title", "sent_hint": "Confirm the sending in the preview window, then go on with the next test.", "need": "Pick a test and a result.", "needc": "Describe the problem in the comment (KO or partial).", "hint": "The versions detected by the toolkit are attached: this test counts toward \"Ready for stable\"."},
         "es": {"title": "Pruebas alfa", "loading": "Cargando el plan de pruebas…", "err": "Plan de pruebas inaccesible: {e}", "list": "Pruebas", "res": "Resultado:", "dev": "Dispositivo:",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Parcial", "na": "➖ No aplicable", "comment": "Comentario (obligatorio si KO o parcial):", "send": "Enviar el resultado…",
-               "need": "Elija una prueba y un resultado.", "needc": "Describa el problema en el comentario (KO o parcial).", "hint": "Se adjuntan las versiones detectadas por el toolkit: esta prueba cuenta para «Listo para estable»."},
+               "sort": "Ordenar por:", "s_area": "Zona", "s_id": "N.º", "s_title": "Título", "sent_hint": "Confirme el envío en la ventana de vista previa y continúe con la siguiente prueba.", "need": "Elija una prueba y un resultado.", "needc": "Describa el problema en el comentario (KO o parcial).", "hint": "Se adjuntan las versiones detectadas por el toolkit: esta prueba cuenta para «Listo para estable»."},
     }
 
     def at_open(self):
@@ -1061,52 +1061,96 @@ class DiagTab:
         win.title(tr["title"])
         win.configure(bg=self.bg)
         win.transient(self.gui.root)
-        win.geometry("900x620")
-        status = tk.Label(win, text=tr["loading"], bg=self.bg, fg=self.fg, anchor="w")
-        status.pack(fill="x", padx=10, pady=(8, 2))
-        body = tk.Frame(win, bg=self.bg)
+        win.geometry("1240x720")
+        win.minsize(900, 520)
+        top = tk.Frame(win, bg=self.bg)
+        top.pack(fill="x", padx=10, pady=(8, 2))
+        status = tk.Label(top, text=tr["loading"], bg=self.bg, fg=self.fg, anchor="w")
+        status.pack(side="left", fill="x", expand=True)
+        sort_var = tk.StringVar(value=tr["s_area"])
+        tk.Label(top, text=tr["sort"], bg=self.bg, fg=self.fg).pack(side="left", padx=(8, 4))
+        sort_cb = ttk.Combobox(top, textvariable=sort_var, values=[tr["s_area"], tr["s_id"], tr["s_title"]], state="readonly", width=16)
+        sort_cb.pack(side="left")
+        body = tk.PanedWindow(win, orient="horizontal", bg=self.bg, sashwidth=6)
         body.pack(fill="both", expand=True, padx=10)
-        lb = tk.Listbox(body, width=38, exportselection=False)
-        lb.pack(side="left", fill="y")
+        left = tk.Frame(body, bg=self.bg)
+        tree = ttk.Treeview(left, show="tree", selectmode="browse")
+        ysb = ttk.Scrollbar(left, orient="vertical", command=tree.yview)
+        xsb = ttk.Scrollbar(left, orient="horizontal", command=tree.xview)
+        tree.configure(yscrollcommand=ysb.set, xscrollcommand=xsb.set)
+        xsb.pack(side="bottom", fill="x")
+        ysb.pack(side="right", fill="y")
+        tree.pack(side="left", fill="both", expand=True)
         right = tk.Frame(body, bg=self.bg)
-        right.pack(side="left", fill="both", expand=True, padx=(8, 0))
+        body.add(left, minsize=360, width=560)
+        body.add(right, minsize=380)
         detail = tk.Text(right, height=14, wrap="word", font=("TkDefaultFont", 9))
         detail.pack(fill="both", expand=True)
         row = tk.Frame(right, bg=self.bg)
         row.pack(fill="x", pady=(6, 0))
         tk.Label(row, text=tr["res"], bg=self.bg, fg=self.fg).pack(side="left")
-        res = tk.StringVar(value="")
+        res = tk.StringVar(value="__none__")      # une valeur vide est l'etat « indetermine » (-tristatevalue) de Tk : tous les boutons paraissaient coches
         for key in att.RESULTS:
-            tk.Radiobutton(row, text=tr[key], variable=res, value=key, bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg).pack(side="left", padx=4)
+            tk.Radiobutton(row, text=tr[key], variable=res, value=key, tristatevalue="__tri__", bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg).pack(side="left", padx=4)
         tk.Label(right, text=tr["comment"], bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", pady=(6, 0))
         comment = tk.Text(right, height=4, font=("TkDefaultFont", 9))
         comment.pack(fill="x")
         tk.Label(right, text=tr["hint"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8), wraplength=560, justify="left").pack(fill="x", pady=(4, 0))
-        tests = []
+        tests, by_iid = [], {}
+        modes = {tr["s_area"]: "area", tr["s_id"]: "id", tr["s_title"]: "title"}
+
+        def populate():
+            """Liste groupee par zone, ou plate (numero / titre) selon le tri choisi ; la largeur suit le titre le plus long."""
+            tree.delete(*tree.get_children())
+            by_iid.clear()
+            mode = modes.get(sort_var.get(), "area")
+            longest = 0
+            if mode == "area":
+                for label, lst in att.groups(tests, self.lang):
+                    gid = tree.insert("", "end", text=f"{label} ({len(lst)})", open=True)
+                    for t in lst:
+                        title = att.title_of(t, self.lang)
+                        longest = max(longest, len(title) + 4)
+                        by_iid[tree.insert(gid, "end", text=title)] = t
+            else:
+                for t in att.sort_tests(tests, mode, self.lang):
+                    title = att.title_of(t, self.lang)
+                    longest = max(longest, len(title))
+                    by_iid[tree.insert("", "end", text=title)] = t
+            tree.column("#0", width=max(340, min(longest * 7 + 30, 900)), stretch=True)
+
+        def reset_form():
+            res.set("__none__")
+            comment.delete("1.0", "end")
 
         def show(_e=None):
-            sel = lb.curselection()
-            if not sel:
+            sel = tree.selection()
+            t = by_iid.get(sel[0]) if sel else None
+            if t is None:
                 return
             detail.config(state="normal")
             detail.delete("1.0", "end")
-            detail.insert("1.0", att.test_text(tests[sel[0]], self.lang))
+            detail.insert("1.0", att.test_text(t, self.lang))
             detail.config(state="disabled")
+            reset_form()      # un autre test : on repart d'un formulaire vierge (pas de resultat envoye par erreur pour le mauvais test)
 
         def send():
-            sel = lb.curselection()
-            if not sel or not res.get():
+            sel = tree.selection()
+            t = by_iid.get(sel[0]) if sel else None
+            if t is None or res.get() not in att.RESULTS:
                 status.config(text=tr["need"], fg=BAD)
                 return
             txt = comment.get("1.0", "end").strip()
             if res.get() in ("ko", "partial") and not txt:
                 status.config(text=tr["needc"], fg=BAD)
                 return
-            block = att.result_block(tests[sel[0]]["id"], res.get(), "", txt)
-            win.destroy()
-            self.dc_start("test", extra=block)
+            block = att.result_block(t["id"], res.get(), "", txt)
+            self.dc_start("test", extra=block)      # l'apercu s'ouvre ; cette fenetre RESTE ouverte pour enchainer les tests
+            reset_form()
+            status.config(text=tr["sent_hint"], fg=self.fg)
         tk.Button(win, text=tr["send"], command=send, bg=self.bg_action, fg="#000000", bd=2, relief="solid", padx=10).pack(side="right", padx=10, pady=8)
-        lb.bind("<<ListboxSelect>>", show)
+        tree.bind("<<TreeviewSelect>>", show)
+        sort_cb.bind("<<ComboboxSelected>>", lambda _e: populate())
 
         def work():
             try:
@@ -1119,8 +1163,7 @@ class DiagTab:
                 if not win.winfo_exists():
                     return
                 tests.extend(data["tests"])
-                for t in tests:
-                    lb.insert("end", att.title_of(t, self.lang))
+                populate()
                 status.config(text=f"{tr['list']} : {len(tests)}", fg=self.fg)
             self._post(fill)
         threading.Thread(target=work, daemon=True).start()

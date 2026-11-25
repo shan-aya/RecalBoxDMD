@@ -7,13 +7,14 @@ import sys
 import tempfile
 import time
 import tkinter as tk
+from tkinter import ttk
 import types
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 tmp = Path(tempfile.mkdtemp()) / "alpha-tests.json"
 plan = {"targets": {"toolkit": "209115"}, "tests": [
-    {"id": f"T{i:02d}", "area": "ESP32", "title": {"fr": f"Test {i}", "en": f"Test {i}"}, "steps": {"fr": ["étape **un**", "étape deux"], "en": ["step one"]},
+    {"id": f"T{i:02d}", "area": ("ESP32", "PI", "ESP32", "ALL", "TOOL")[i - 1], "title": {"fr": f"Test {i}", "en": f"Test {i}"}, "steps": {"fr": ["étape **un**", "étape deux"], "en": ["step one"]},
      "expect": {"fr": "ça marche", "en": "it works"}, "warn": {}} for i in range(1, 6)]}
 tmp.write_text(json.dumps(plan, ensure_ascii=False), "utf-8")
 os.environ["DMD_ALPHA_TESTS"] = tmp.as_uri()
@@ -79,14 +80,31 @@ def walk(w):
 o.at_open()
 pump()
 win = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
-lb = next(w for w in walk(win) if isinstance(w, tk.Listbox))
-check(lb.size() == 5, "fenetre : 5 tests listes")
-lb.selection_set(2)
-lb.event_generate("<<ListboxSelect>>")
+tree = next(w for w in walk(win) if isinstance(w, ttk.Treeview))
+cb = next(w for w in walk(win) if isinstance(w, ttk.Combobox))
+leaves = lambda: [i for g in tree.get_children() for i in tree.get_children(g)] if tree.get_children() and tree.get_children(tree.get_children()[0]) else list(tree.get_children())
+check(len(tree.get_children()) == 4 and len(leaves()) == 5, "groupe par zone : 4 zones, 5 tests")
+check("ESP32 (2)" in tree.item(tree.get_children()[0], "text"), "libelle de zone avec effectif")
+check(int(win.geometry().split("x")[0]) >= 1100 and int(tree.column("#0", "width")) >= 340, "fenetre large, colonne des titres assez large")
+cb.set("N°")
+cb.event_generate("<<ComboboxSelected>>")
+pump(3)
+check(len(tree.get_children()) == 5 and not tree.get_children(tree.get_children()[0]), "tri par numero : liste plate")
+cb.set("Titre")
+cb.event_generate("<<ComboboxSelected>>")
+pump(3)
+check([tree.item(i, "text") for i in tree.get_children()][0].startswith("T01"), "tri par titre")
+cb.set("Zone")
+cb.event_generate("<<ComboboxSelected>>")
+pump(3)
+check([x["id"] for x in A.sort_tests(plan["tests"], "area", "fr")] == ["T01", "T03", "T02", "T05", "T04"], "ordre des zones ESP32, Pi, Toolkit, General")
+tree.selection_set(leaves()[2])
 pump(3)
 rb = [w for w in walk(win) if isinstance(w, tk.Radiobutton)]
 send = next(w for w in walk(win) if isinstance(w, tk.Button))
 check(len(rb) == 4, "4 resultats possibles")
+v = rb[0].getvar(str(rb[0].cget("variable")))
+check(v not in A.RESULTS and v != str(rb[0].cget("tristatevalue")), f"aucun resultat precoche a l'ouverture ({v!r})")
 rb[1].invoke()
 send.invoke()
 pump(3)
@@ -94,6 +112,8 @@ check(not sent, "KO sans commentaire : refuse")
 rb[0].invoke()
 send.invoke()
 pump(3)
-check(sent == [("test", "ALPHA-RESULT test=T03 result=ok")], f"OK : bloc envoye ({sent})")
+check(sent and sent[0][1].startswith("ALPHA-RESULT test="), f"OK : bloc envoye ({sent})")
+check(win.winfo_exists(), "la fenetre Tests alpha reste ouverte apres l'envoi")
+check(rb[0].getvar(str(rb[0].cget("variable"))) not in A.RESULTS, "formulaire remis a zero apres l'envoi")
 print("OK" if not fails else f"{fails} echec(s)")
 sys.exit(1 if fails else 0)

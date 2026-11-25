@@ -67,3 +67,32 @@ def result_block(test_id: str, result: str, device: str = "", comment: str = "")
     dev = device if device in DEVICES else ""
     head = f"ALPHA-RESULT test={tid} result={result}" + (f" device={dev}" if dev else "")
     return head + ("\n" + comment.strip()[:900] if comment and comment.strip() else "")
+
+AREA_ORDER = ("ESP32", "PI", "TOOL", "ALL")
+AREA_LABELS = {"ESP32": {"fr": "ESP32", "en": "ESP32", "es": "ESP32"}, "PI": {"fr": "Raspberry Pi", "en": "Raspberry Pi", "es": "Raspberry Pi"},
+               "TOOL": {"fr": "Toolkit", "en": "Toolkit", "es": "Toolkit"}, "ALL": {"fr": "Général", "en": "General", "es": "General"}}
+SORTS = ("area", "id", "title")
+
+
+def area_label(area: str, lang: str) -> str:
+    return (AREA_LABELS.get(area) or {}).get(lang) or (AREA_LABELS.get(area) or {}).get("en") or str(area)
+
+
+def sort_tests(tests: list, mode: str, lang: str) -> list:
+    """Tri de la liste : « area » (zone puis numero), « id » (numero), « title » (ordre alphabetique du titre)."""
+    def zone(t):
+        a = t.get("area")
+        return AREA_ORDER.index(a) if a in AREA_ORDER else len(AREA_ORDER)
+    if mode == "title":
+        return sorted(tests, key=lambda t: _tx(t.get("title"), lang).lower())
+    if mode == "id":
+        return sorted(tests, key=lambda t: t["id"])
+    return sorted(tests, key=lambda t: (zone(t), t["id"]))
+
+
+def groups(tests: list, lang: str) -> list:
+    """[(libelle de la zone, [tests])] dans l'ordre des zones."""
+    out = {}
+    for t in sort_tests(tests, "area", lang):
+        out.setdefault(t.get("area"), []).append(t)
+    return [(area_label(a, lang), lst) for a, lst in out.items()]
