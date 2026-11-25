@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
+# v115 - 2026-11-25 - safe-modify - INTEGRATION DE LA REFONTE THEMES (session aa) : theme_sync.py (moteur), comparaison de version cote Recalbox (lecture seule), Mode 1 / Mode 13 : themes installes hors paquet convertis en local ; builds 201115 (alpha) / 201114 (stable)
 # v114 - 2026-11-24 - safe-modify - MODE 12 : le theme par defaut dont la copie est a la revision du paquet n'est plus marque MISE A JOUR d'apres la version du hub (merge_package_state, commit 8b6ccc0d de la session des themes) ; build 201114 (alpha) / 201113 (stable) avec GUI v201.
 # v113 - 2026-11-24 - safe-modify - PAQUET DE LOGOS DE THEMES PAR PROFIL RECALBOX (commit 5a962f9d, session des themes) : _themes = profil rb10, _themes_rb11 = surcharge rb11 (set_theme_profile / theme_profile_for) ; build 201113 (alpha) / 201112 (stable) avec GUI v201.
 # v112 - 2026-11-23 - safe-modify - CAMPAGNE P3 : mode14_latest() / mode14_state() (testables) ; DEFAUT corrige : le Mode 14 comparait la version d'un Pi au numero de firmware ESP32 publie (un Pi alpha 3.98 a jour se voyait proposer la v4.33). GUI v196. PLUS : _dmd_probe renvoie utf8_names (cle de /load) pour pi_logos.name_ok (report 64098f4c).
