@@ -11980,6 +11980,51 @@ class RetroBoxLEDGui:
                 return root
         return None
 
+    _PROFILE_ASK = {
+        "fr": ("Thème par défaut du DMD", "Les Recalbox de ce DMD n'ont pas la même version :\n{lines}\n\nLe DMD ne peut garder qu'un seul thème par défaut (recalbox-next). Lequel installer ?\n(Le choix est mémorisé pour ces Recalbox.)", "Recalbox 10.x", "Recalbox 11"),
+        "en": ("DMD default theme", "The Recalbox units of this DMD run different versions:\n{lines}\n\nThe DMD can only keep one default theme (recalbox-next). Which one should be installed?\n(The choice is remembered for these Recalbox units.)", "Recalbox 10.x", "Recalbox 11"),
+        "es": ("Tema por defecto del DMD", "Las Recalbox de este DMD no tienen la misma versión:\n{lines}\n\nEl DMD solo puede conservar un tema por defecto (recalbox-next). ¿Cuál instalar?\n(La elección se recuerda para estas Recalbox.)", "Recalbox 10.x", "Recalbox 11"),
+    }
+
+    def _follow_theme_profile(self, hosts) -> str:
+        """Le paquet du THEME PAR DEFAUT (recalbox-next : rb10 ou rb11) suit les Recalbox VISEES par l'operation, plus le reglage lu au demarrage (qui visait une autre Recalbox : bug du 2026-11-25,
+        SD d'une Recalbox 10.x ecrite avec le theme de la 11). Versions lues sur chaque Recalbox ; profils differents -> question (choix memorise par groupe de Recalbox, pref theme_profile_choice).
+        Appelable depuis un thread de travail (la question s'affiche alors dans le thread de l'interface). Retourne le profil applique (« » = inchange)."""
+        hosts = [h for h in dict.fromkeys(str(x).strip() for x in (hosts or [])) if h]
+        if not hosts:
+            return ""
+        if threading.current_thread() is not threading.main_thread():
+            box, done = {}, threading.Event()
+
+            def _run():
+                try:
+                    box["v"] = self._follow_theme_profile(hosts)
+                finally:
+                    done.set()
+            self.root.after(0, _run)
+            done.wait(900)
+            return box.get("v", "")
+        versions = self.tkmod.read_recalbox_versions(hosts)
+        key = ",".join(sorted(hosts))
+        remembered = (prefs.get("theme_profile_choice") or {}).get(key) if isinstance(prefs.get("theme_profile_choice"), dict) else None
+        profile, conflict = self.tkmod.theme_profile_conflict(hosts, versions, remembered)
+        if conflict:
+            lang = self.lang_var.get() if self.lang_var.get() in self._PROFILE_ASK else "en"
+            title, msg, lab10, lab11 = self._PROFILE_ASK[lang]
+            lines = "\n".join(f"  {h} : {v}" for h, (v, _p) in conflict["by_host"].items())
+            first = conflict["profiles"][0]                   # la 1re Recalbox de la liste = bouton par defaut (« Oui »)
+            yes_p = first
+            other = [p for p in conflict["profiles"] if p != first][0]
+            labels = {"rb10": lab10, "rb11": lab11}
+            profile = yes_p if self._themed_choice(title, msg.format(lines=lines), labels[yes_p], labels[other]) else other
+            choice = dict(prefs.get("theme_profile_choice") or {}) if isinstance(prefs.get("theme_profile_choice"), dict) else {}
+            choice[key] = profile
+            prefs.set("theme_profile_choice", choice)
+        if profile:
+            self.tkmod.set_theme_profile(profile)
+            print(f"[GUI] Thème par défaut : profil {profile} (Recalbox {', '.join(f'{h} {v}' for h, v in versions.items())})")
+        return profile
+
     def _choose_repo_themes(self, trace: list, target: Optional[str] = None, ignore_sd: bool = False) -> Optional[list]:
         """Choix des themes (Mode 1) ; relit la Recalbox tant que l'utilisateur clique sur « Actualiser »."""
         while True:
@@ -12042,6 +12087,11 @@ class RetroBoxLEDGui:
         depot et pas deja a jour sur la SD pre-coches) ; repli = liste du depot, rien de pre-coche. Retourne la liste des themes coches
         ([] = aucun), ou None si le depot est injoignable (message deja affiche). `trace` recoit les lignes de journal."""
         ui = self._get_ui_t()
+        if target:      # le paquet du theme par defaut (rb10 / rb11) suit la Recalbox VISEE, pas le reglage lu au demarrage
+            try:
+                self._follow_theme_profile(list(self.tkmod.split_recalbox_ips(target)))
+            except Exception as e:
+                trace.append(f"profil du theme par defaut non determine ({type(e).__name__}) : profil courant conserve")
         manifest = self._busy_call(("Lecture du dépôt de thèmes (GitHub)…", "Reading the theme repository (GitHub)…", "Leyendo el repositorio de temas (GitHub)…"),
                                    self.tkmod.fetch_theme_package_manifest)
         if not manifest or not manifest.get("themes"):

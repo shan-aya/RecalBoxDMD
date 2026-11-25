@@ -4640,6 +4640,29 @@ def theme_profile_for(rb_versions, active_ip="") -> str:
     return ""
 
 
+def theme_profile_conflict(hosts, versions, remembered=None):
+    """Profil du paquet de themes pour les Recalbox VISEES par une operation (Mode 1 : cible confirmee + autres Recalbox du DMD ; page Themes : Recalbox traitees).
+    `versions` = {adresse: version} (read_recalbox_versions). Retourne (profil, conflit) :
+    - aucune version lue -> ("", None) : l'appelant garde le profil courant ;
+    - un seul profil parmi les Recalbox lues -> (profil, None) ;
+    - plusieurs profils (ex. une 10.x et une 11) : le DMD ne peut garder qu'UN recalbox-next -> si `remembered` (choix deja fait pour ce groupe) est l'un d'eux : (remembered, None),
+      sinon ("", {"profiles": [...dans l'ordre des Recalbox...], "by_host": {adresse: (version, profil)}}) : l'appelant POSE LA QUESTION."""
+    by_host = {}
+    for h in hosts or []:
+        v = (versions or {}).get(h)
+        p = recalbox_profile_of(v)
+        if p:
+            by_host[h] = (v, p)
+    profiles = list(dict.fromkeys(p for _v, p in by_host.values()))
+    if not profiles:
+        return "", None
+    if len(profiles) == 1:
+        return profiles[0], None
+    if remembered in profiles:
+        return remembered, None
+    return "", {"profiles": profiles, "by_host": by_host}
+
+
 def download_theme_logos(
     sd_dir: Path,
     progress_cb=None,

@@ -1610,6 +1610,11 @@ class ThemeLogosWindow:
             # v22 : avancement visible (la lecture des themes sur le partage reseau dure plusieurs secondes : sans retour, la fenetre semblait plantee)
             self._post("status", self.tr["checking"])
             manifest = None
+            if use_hub and ok_roots and hasattr(self.gui, "_follow_theme_profile"):       # le paquet du theme par defaut (rb10 / rb11) suit les Recalbox TRAITEES
+                try:
+                    self.gui._follow_theme_profile([self._rb_host_of(r) for r in ok_roots])
+                except Exception as e:
+                    self._log(f"Profil du thème par défaut non déterminé ({type(e).__name__}) : profil courant conservé.")
             if use_hub:                       # paquet GitHub : un theme a la version du paquet n'est pas analyse logo par logo (verification rapide)
                 try:
                     manifest = self.tkmod.fetch_theme_package_manifest()
