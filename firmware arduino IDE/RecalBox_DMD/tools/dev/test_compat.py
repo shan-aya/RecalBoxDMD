@@ -138,7 +138,7 @@ class Avis(unittest.TestCase):
         self.assertEqual(f.badge, 1)
         self.assertIn("bounitos-midnight", f._compat_info["text"])
         self.assertNotIn("airdream-mukashi", f._compat_info["text"])                       # inchange : pas cite
-        self.assertIn("Ouvrir le Mode 12 (thèmes)", f._compat_info["labels"])
+        self.assertIn("Ouvrir la page Thèmes", f._compat_info["labels"])
         f._compat_info["commit"]()                                                          # l'avis a ete vu : memorise, plus d'avis ensuite
         f = self.run_avis([ok], rbv, themes_pkg={"bounitos-midnight": "r2", "airdream-mukashi": "r1"}, themes_seen=P.get("themes_pkg_seen"))
         self.assertEqual(f.badge, 0)
