@@ -8,6 +8,8 @@
 #
 # v5 - 2026-11-25 - safe-modify - LIBELLES : en STABLE le bouton s'appelle « Demande d'aide… » (et non « Envoyer a Discord ») ; la fenetre d'une demande d'aide (stable ou alpha) annonce qu'elle part vers le serveur Discord du projet (salon de l'equipe de support).
 #
+# v6 - 2026-11-25 - safe-modify - BLOC « DISCORD » : plus de choix + bouton « Envoyer a Discord » ; un bouton par action : « Detection des versions... » (alpha seulement) et « Demande d'aide... » (alpha et stable).
+#
 # v4 - 2026-11-25 - safe-modify - BLOC « DISCORD » : en build STABLE le choix « Detection (tests) » disparait, il ne reste que la demande d'aide (la detection ne sert qu'aux tests alpha ; la demande d'aide envoie deja les versions)
 #
 # v3 - 2026-11-24 - safe-modify - BLOC « DISCORD » (barre du bas) : envoi au serveur Discord d'une DETECTION des versions reelles (tests alpha / stable) ou d'une DEMANDE D'AIDE (rapport + journal serie, IP / MAC / SSID retires), apres un apercu de ce qui part et un clic sur Envoyer. Logique dans RecalBoxDMD_discord.py ; code d'appairage = commande /dmdlink du serveur ; panne du module = bloc absent, onglet intact.
@@ -113,7 +115,7 @@ CARD_KEYS = ("k_rssi", "k_q", "k_lat", "_lat_sub", "k_loss", "_loss_sub")
 _DC_T = {
     "fr": {
         "dc_title": "Discord", "dc_code": "Code d'appairage :", "dc_kind_test": "Détection (tests)", "dc_kind_support": "Demande d'aide",
-        "dc_send": "Envoyer à Discord…", "dc_send_help": "Demande d'aide…", "dc_win_title_help": "Demande d'aide", "dc_win_head_help": "Votre demande d'aide sera envoyée au serveur Discord du projet (salon réservé à l'équipe de support). Voici exactement ce qui part (adresses IP, adresses MAC et nom du Wi-Fi retirés) :", "dc_hint": "Code : tapez /dmdlink sur le serveur Discord (discord.gg/CYAyGJSvp4). Rien ne part sans votre clic.",
+        "dc_send_test": "Détection des versions…", "dc_send_help": "Demande d'aide…", "dc_win_title_help": "Demande d'aide", "dc_win_head_help": "Votre demande d'aide sera envoyée au serveur Discord du projet (salon réservé à l'équipe de support). Voici exactement ce qui part (adresses IP, adresses MAC et nom du Wi-Fi retirés) :", "dc_hint": "Code : tapez /dmdlink sur le serveur Discord (discord.gg/CYAyGJSvp4). Rien ne part sans votre clic.",
         "dc_detecting": "Détection en cours…", "dc_sending": "Envoi…", "dc_sent": "Envoyé. Le bot vous répond en message privé sur Discord.",
         "dc_win_title": "Envoyer à Discord", "dc_win_head": "Voici exactement ce qui sera envoyé (adresses IP, adresses MAC et nom du Wi-Fi retirés) :",
         "dc_win_support": "Décrivez votre problème (facultatif, 900 caractères) :", "dc_win_att": "Pièce jointe : diagnostic.zip (rapport + journal série), {n} Ko",
@@ -129,7 +131,7 @@ _DC_T = {
     },
     "en": {
         "dc_title": "Discord", "dc_code": "Pairing code:", "dc_kind_test": "Detection (tests)", "dc_kind_support": "Help request",
-        "dc_send": "Send to Discord…", "dc_send_help": "Help request…", "dc_win_title_help": "Help request", "dc_win_head_help": "Your help request will be sent to the project's Discord server (a channel reserved for the support team). This is exactly what goes out (IP addresses, MAC addresses and Wi-Fi name removed):", "dc_hint": "Code: type /dmdlink on the Discord server (discord.gg/CYAyGJSvp4). Nothing is sent without your click.",
+        "dc_send_test": "Detect versions…", "dc_send_help": "Help request…", "dc_win_title_help": "Help request", "dc_win_head_help": "Your help request will be sent to the project's Discord server (a channel reserved for the support team). This is exactly what goes out (IP addresses, MAC addresses and Wi-Fi name removed):", "dc_hint": "Code: type /dmdlink on the Discord server (discord.gg/CYAyGJSvp4). Nothing is sent without your click.",
         "dc_detecting": "Detecting…", "dc_sending": "Sending…", "dc_sent": "Sent. The bot replies to you in a Discord direct message.",
         "dc_win_title": "Send to Discord", "dc_win_head": "This is exactly what will be sent (IP addresses, MAC addresses and Wi-Fi name removed):",
         "dc_win_support": "Describe your problem (optional, 900 characters):", "dc_win_att": "Attachment: diagnostic.zip (report + serial log), {n} KB",
@@ -145,7 +147,7 @@ _DC_T = {
     },
     "es": {
         "dc_title": "Discord", "dc_code": "Código de emparejamiento:", "dc_kind_test": "Detección (pruebas)", "dc_kind_support": "Petición de ayuda",
-        "dc_send": "Enviar a Discord…", "dc_send_help": "Petición de ayuda…", "dc_win_title_help": "Petición de ayuda", "dc_win_head_help": "Su petición de ayuda se enviará al servidor de Discord del proyecto (un canal reservado al equipo de soporte). Esto es exactamente lo que sale (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):", "dc_hint": "Código: escriba /dmdlink en el servidor de Discord (discord.gg/CYAyGJSvp4). No se envía nada sin su clic.",
+        "dc_send_test": "Detectar versiones…", "dc_send_help": "Petición de ayuda…", "dc_win_title_help": "Petición de ayuda", "dc_win_head_help": "Su petición de ayuda se enviará al servidor de Discord del proyecto (un canal reservado al equipo de soporte). Esto es exactamente lo que sale (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):", "dc_hint": "Código: escriba /dmdlink en el servidor de Discord (discord.gg/CYAyGJSvp4). No se envía nada sin su clic.",
         "dc_detecting": "Detectando…", "dc_sending": "Enviando…", "dc_sent": "Enviado. El bot le responde con un mensaje privado de Discord.",
         "dc_win_title": "Enviar a Discord", "dc_win_head": "Esto es exactamente lo que se enviará (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):",
         "dc_win_support": "Describa su problema (opcional, 900 caracteres):", "dc_win_att": "Adjunto: diagnostic.zip (informe + registro serie), {n} KB",
@@ -900,13 +902,10 @@ class DiagTab:
             stable = getattr(_tool, "BUILD_CHANNEL", "alpha") == "stable"
         except Exception:   # noqa: BLE001
             stable = False
-        self.dc_kind = tk.StringVar(value="support" if stable else "test")
-        for key, val in (() if stable else (("dc_kind_test", "test"), ("dc_kind_support", "support"))):
-            rb = tk.Radiobutton(row, text=self.t(key), variable=self.dc_kind, value=val, bg=self.bg, fg=self.fg,
-                                selectcolor=self.bg, activebackground=self.bg, anchor="w")
-            rb.pack(side="left", padx=(8, 0))
-            self._i18n.append((rb, key))
-        self._button(row, "dc_send_help" if stable else "dc_send", self.dc_start, action=True).pack(side="left", padx=8)
+        # Un bouton par action (pas de choix + « Envoyer ») : « Detection des versions » (alpha seulement) et « Demande d'aide »
+        if not stable:
+            self._button(row, "dc_send_test", lambda: self.dc_start("test"), action=True).pack(side="left", padx=(8, 0))
+        self._button(row, "dc_send_help", lambda: self.dc_start("support"), action=True).pack(side="left", padx=8)
         self.dc_status = tk.Label(row, text=self.t("dc_hint"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w", justify="left")
         self.dc_status.pack(side="left", fill="x", expand=True)
 
@@ -923,9 +922,8 @@ class DiagTab:
         except Exception:   # noqa: BLE001
             return 0
 
-    def dc_start(self):
-        """Clic sur « Envoyer à Discord… » : detection (et, pour une demande d'aide, releves du rapport) dans un fil, puis fenetre d'apercu."""
-        kind = self.dc_kind.get()
+    def dc_start(self, kind="support"):
+        """Clic sur « Detection des versions… » (kind=test) ou « Demande d'aide… » (kind=support) : detection (et, pour une demande d'aide, releves du rapport) dans un fil, puis fenetre d'apercu."""
         self._dc_msg(self.t("dc_detecting"))
         ip0 = self.ip_var.get().strip()
 

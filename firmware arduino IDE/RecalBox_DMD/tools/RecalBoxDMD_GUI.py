@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v205 - 2026-11-25 - safe-modify - BLOC DISCORD (diag_gui v6) : un bouton par action (« Detection des versions... » en alpha seulement, « Demande d'aide... » partout), plus de choix ni de bouton « Envoyer a Discord » ; builds 205115 (alpha) / 205114 (stable)
 # v204 - 2026-11-25 - safe-modify - BLOC DISCORD (diag_gui v5) : en stable le bouton s'appelle « Demande d'aide… » et la fenetre annonce l'envoi au serveur Discord du projet ; builds 204115 (alpha) / 204114 (stable)
 # v203 - 2026-11-25 - safe-modify - BLOC DISCORD (diag_gui v4) : en STABLE seule la demande d'aide reste (la detection ne sert qu'aux tests alpha) ; builds 203115 (alpha) / 203114 (stable)
 # v202 - 2026-11-25 - safe-modify - INTEGRATION DE LA REFONTE THEMES (session aa) : page Themes dans Personnalisation (visible en stable), Mode 12 en presentation simple, badge d'avis clignotant, themes installes sur la Recalbox (lots 17bce867 + dev/themes-sync) ; builds 201115 (alpha) / 201114 (stable)
