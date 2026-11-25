@@ -28,6 +28,21 @@ class Pure(unittest.TestCase):
         self.assertEqual(t.theme_profile_conflict(["192.168.0.35", "192.168.0.49"], V, "rb99")[0], "")     # choix memorise invalide : on redemande
 
 
+class Demarrage(unittest.TestCase):
+    def test_profil_du_dmd_et_non_du_reglage(self):
+        # reglage recalbox_ip = RB2 (11) mais le DMD annonce RB1 (10.x) : l'avis de demarrage suit le DMD
+        self.assertEqual(t.startup_theme_profile(["192.168.0.35"], V, None, "192.168.0.49"), "rb10")
+
+    def test_conflit_sans_choix_premiere_recalbox_sans_question(self):
+        self.assertEqual(t.startup_theme_profile(["192.168.0.35", "192.168.0.49"], V, None, ""), "rb10")
+        self.assertEqual(t.startup_theme_profile(["192.168.0.49", "192.168.0.35"], V, None, ""), "rb11")
+        self.assertEqual(t.startup_theme_profile(["192.168.0.35", "192.168.0.49"], V, "rb11", ""), "rb11")
+
+    def test_dmd_illisible_repli_sur_le_reglage(self):
+        self.assertEqual(t.startup_theme_profile(["10.9.9.9"], V, None, "192.168.0.49"), "rb11")
+        self.assertEqual(t.startup_theme_profile([], {}, None, ""), "")
+
+
 class FakePrefs:
     def __init__(self): self.d = {}
     def get(self, k, default=None): return self.d.get(k, default)
@@ -89,3 +104,4 @@ class Suivi(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

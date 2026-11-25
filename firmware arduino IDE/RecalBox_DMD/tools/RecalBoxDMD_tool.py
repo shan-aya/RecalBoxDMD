@@ -4640,6 +4640,25 @@ def theme_profile_for(rb_versions, active_ip="") -> str:
     return ""
 
 
+def startup_theme_profile(hosts, versions, remembered=None, active_ip="") -> str:
+    """Profil du paquet de themes pour l'avis de DEMARRAGE (sans question : la boite de conflit n'apparait qu'a l'operation). Recalbox du DMD (`hosts`) : profil unique, ou choix deja memorise,
+    ou -- profils differents sans choix -- celui de la 1re Recalbox lue ; aucune Recalbox du DMD lisible : celle du reglage `active_ip` (theme_profile_for) ; sinon "" (repli : canal du build)."""
+    profile, conflict = theme_profile_conflict(hosts, versions, remembered)
+    if profile:
+        return profile
+    if conflict:
+        for h in hosts or []:
+            if h in conflict["by_host"]:
+                return conflict["by_host"][h][1]
+    return theme_profile_for(versions, active_ip)
+
+
+def theme_pkg_revs(timeout: int = 20):
+    """{theme: rev} du manifeste du paquet pour le profil COURANT (set_theme_profile), ou None si injoignable."""
+    tm = fetch_theme_package_manifest(timeout=timeout)
+    return ({str(k): str((v or {}).get("rev") or "") for k, v in ((tm or {}).get("themes") or {}).items()} or None) if tm else None
+
+
 def theme_profile_conflict(hosts, versions, remembered=None):
     """Profil du paquet de themes pour les Recalbox VISEES par une operation (Mode 1 : cible confirmee + autres Recalbox du DMD ; page Themes : Recalbox traitees).
     `versions` = {adresse: version} (read_recalbox_versions). Retourne (profil, conflit) :

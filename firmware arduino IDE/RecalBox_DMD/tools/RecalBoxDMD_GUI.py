@@ -15250,8 +15250,13 @@ class RetroBoxLEDGui:
                 res["rb_versions"] = self.tkmod.read_recalbox_versions(hosts)
             except Exception:
                 res["rb_versions"] = {}
-            try:     # paquet de logos de themes : celui du PROFIL de la Recalbox active (rb10 / rb11) ; inconnu -> repli sur le canal du build (set_theme_profile(None))
-                self.tkmod.set_theme_profile(self.tkmod.theme_profile_for(res["rb_versions"], (prefs.get("recalbox_ip") or "").strip()) or None)
+            try:     # paquet de logos de themes : celui du PROFIL des Recalbox du DMD (rb10 / rb11 ; choix memorise si profils differents, sinon la 1re) ; inconnu -> reglage recalbox_ip, puis canal du build
+                _pref_ip = (prefs.get("recalbox_ip") or "").strip()
+                _hosts = [h for d in res["dmds"][:1] for h in d.get("rb_ips", [])] or list(self.tkmod.split_recalbox_ips(_pref_ip))
+                _ch = prefs.get("theme_profile_choice")
+                _rem = _ch.get(",".join(sorted(_hosts))) if isinstance(_ch, dict) else None
+                self.tkmod.set_theme_profile(self.tkmod.startup_theme_profile(_hosts, res["rb_versions"], _rem, _pref_ip) or None)
+                res["themes_pkg"] = self.tkmod.theme_pkg_revs() or res.get("themes_pkg")      # check_for_updates a lu le manifeste AVANT que ce profil soit pose
             except Exception:
                 pass
             if not self._app_closing:
