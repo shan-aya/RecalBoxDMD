@@ -8,6 +8,8 @@
 #
 # v5 - 2026-11-25 - safe-modify - LIBELLES : en STABLE le bouton s'appelle « Demande d'aide… » (et non « Envoyer a Discord ») ; la fenetre d'une demande d'aide (stable ou alpha) annonce qu'elle part vers le serveur Discord du projet (salon de l'equipe de support).
 #
+# v7 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » (build alpha seulement) : bouton « Tests alpha... » du bloc Discord ; le plan de tests du Discord (docs/alpha-tests.json) se remplit depuis le toolkit, le resultat part avec les versions reellement detectees (bloc ALPHA-RESULT, module RecalBoxDMD_alpha_tests.py).
+#
 # v6 - 2026-11-25 - safe-modify - BLOC « DISCORD » : plus de choix + bouton « Envoyer a Discord » ; un bouton par action : « Detection des versions... » (alpha seulement) et « Demande d'aide... » (alpha et stable).
 #
 # v4 - 2026-11-25 - safe-modify - BLOC « DISCORD » : en build STABLE le choix « Detection (tests) » disparait, il ne reste que la demande d'aide (la detection ne sert qu'aux tests alpha ; la demande d'aide envoie deja les versions)
@@ -115,7 +117,7 @@ CARD_KEYS = ("k_rssi", "k_q", "k_lat", "_lat_sub", "k_loss", "_loss_sub")
 _DC_T = {
     "fr": {
         "dc_title": "Discord", "dc_code": "Code d'appairage :", "dc_kind_test": "Détection (tests)", "dc_kind_support": "Demande d'aide",
-        "dc_send_test": "Détection des versions…", "dc_send_help": "Demande d'aide…", "dc_win_title_help": "Demande d'aide", "dc_win_head_help": "Votre demande d'aide sera envoyée au serveur Discord du projet (salon réservé à l'équipe de support). Voici exactement ce qui part (adresses IP, adresses MAC et nom du Wi-Fi retirés) :", "dc_hint": "Code : tapez /dmdlink sur le serveur Discord (discord.gg/CYAyGJSvp4). Rien ne part sans votre clic.",
+        "dc_send_test": "Détection des versions…", "dc_send_tests": "Tests alpha…", "dc_send_help": "Demande d'aide…", "dc_win_title_help": "Demande d'aide", "dc_win_head_help": "Votre demande d'aide sera envoyée au serveur Discord du projet (salon réservé à l'équipe de support). Voici exactement ce qui part (adresses IP, adresses MAC et nom du Wi-Fi retirés) :", "dc_hint": "Code : tapez /dmdlink sur le serveur Discord (discord.gg/CYAyGJSvp4). Rien ne part sans votre clic.",
         "dc_detecting": "Détection en cours…", "dc_sending": "Envoi…", "dc_sent": "Envoyé. Le bot vous répond en message privé sur Discord.",
         "dc_win_title": "Envoyer à Discord", "dc_win_head": "Voici exactement ce qui sera envoyé (adresses IP, adresses MAC et nom du Wi-Fi retirés) :",
         "dc_win_support": "Décrivez votre problème (facultatif, 900 caractères) :", "dc_win_att": "Pièce jointe : diagnostic.zip (rapport + journal série), {n} Ko",
@@ -131,7 +133,7 @@ _DC_T = {
     },
     "en": {
         "dc_title": "Discord", "dc_code": "Pairing code:", "dc_kind_test": "Detection (tests)", "dc_kind_support": "Help request",
-        "dc_send_test": "Detect versions…", "dc_send_help": "Help request…", "dc_win_title_help": "Help request", "dc_win_head_help": "Your help request will be sent to the project's Discord server (a channel reserved for the support team). This is exactly what goes out (IP addresses, MAC addresses and Wi-Fi name removed):", "dc_hint": "Code: type /dmdlink on the Discord server (discord.gg/CYAyGJSvp4). Nothing is sent without your click.",
+        "dc_send_test": "Detect versions…", "dc_send_tests": "Alpha tests…", "dc_send_help": "Help request…", "dc_win_title_help": "Help request", "dc_win_head_help": "Your help request will be sent to the project's Discord server (a channel reserved for the support team). This is exactly what goes out (IP addresses, MAC addresses and Wi-Fi name removed):", "dc_hint": "Code: type /dmdlink on the Discord server (discord.gg/CYAyGJSvp4). Nothing is sent without your click.",
         "dc_detecting": "Detecting…", "dc_sending": "Sending…", "dc_sent": "Sent. The bot replies to you in a Discord direct message.",
         "dc_win_title": "Send to Discord", "dc_win_head": "This is exactly what will be sent (IP addresses, MAC addresses and Wi-Fi name removed):",
         "dc_win_support": "Describe your problem (optional, 900 characters):", "dc_win_att": "Attachment: diagnostic.zip (report + serial log), {n} KB",
@@ -147,7 +149,7 @@ _DC_T = {
     },
     "es": {
         "dc_title": "Discord", "dc_code": "Código de emparejamiento:", "dc_kind_test": "Detección (pruebas)", "dc_kind_support": "Petición de ayuda",
-        "dc_send_test": "Detectar versiones…", "dc_send_help": "Petición de ayuda…", "dc_win_title_help": "Petición de ayuda", "dc_win_head_help": "Su petición de ayuda se enviará al servidor de Discord del proyecto (un canal reservado al equipo de soporte). Esto es exactamente lo que sale (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):", "dc_hint": "Código: escriba /dmdlink en el servidor de Discord (discord.gg/CYAyGJSvp4). No se envía nada sin su clic.",
+        "dc_send_test": "Detectar versiones…", "dc_send_tests": "Pruebas alfa…", "dc_send_help": "Petición de ayuda…", "dc_win_title_help": "Petición de ayuda", "dc_win_head_help": "Su petición de ayuda se enviará al servidor de Discord del proyecto (un canal reservado al equipo de soporte). Esto es exactamente lo que sale (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):", "dc_hint": "Código: escriba /dmdlink en el servidor de Discord (discord.gg/CYAyGJSvp4). No se envía nada sin su clic.",
         "dc_detecting": "Detectando…", "dc_sending": "Enviando…", "dc_sent": "Enviado. El bot le responde con un mensaje privado de Discord.",
         "dc_win_title": "Enviar a Discord", "dc_win_head": "Esto es exactamente lo que se enviará (sin direcciones IP, direcciones MAC ni nombre del Wi-Fi):",
         "dc_win_support": "Describa su problema (opcional, 900 caracteres):", "dc_win_att": "Adjunto: diagnostic.zip (informe + registro serie), {n} KB",
@@ -905,6 +907,7 @@ class DiagTab:
         # Un bouton par action (pas de choix + « Envoyer ») : « Detection des versions » (alpha seulement) et « Demande d'aide »
         if not stable:
             self._button(row, "dc_send_test", lambda: self.dc_start("test"), action=True).pack(side="left", padx=(8, 0))
+            self._button(row, "dc_send_tests", self.at_open, action=True).pack(side="left", padx=(6, 0))        # plan de tests alpha du Discord
         self._button(row, "dc_send_help", lambda: self.dc_start("support"), action=True).pack(side="left", padx=8)
         self.dc_status = tk.Label(row, text=self.t("dc_hint"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w", justify="left")
         self.dc_status.pack(side="left", fill="x", expand=True)
@@ -922,7 +925,7 @@ class DiagTab:
         except Exception:   # noqa: BLE001
             return 0
 
-    def dc_start(self, kind="support"):
+    def dc_start(self, kind="support", extra=""):
         """Clic sur « Detection des versions… » (kind=test) ou « Demande d'aide… » (kind=support) : detection (et, pour une demande d'aide, releves du rapport) dans un fil, puis fenetre d'apercu."""
         self._dc_msg(self.t("dc_detecting"))
         ip0 = self.ip_var.get().strip()
@@ -951,7 +954,7 @@ class DiagTab:
             except Exception as e:   # noqa: BLE001
                 self._post(self._dc_fail, dcd.DiscordError("other", f"{type(e).__name__}: {e}"))
                 return
-            self._post(self._dc_window, kind, versions, notes)
+            self._post(self._dc_window, kind, versions, notes, extra)
         threading.Thread(target=work, daemon=True).start()
 
     def _dc_fail(self, err):
@@ -959,7 +962,7 @@ class DiagTab:
         s = T.get(self.lang, T["fr"]).get("dc_err_" + code) or T["fr"]["dc_err_other"]
         self._dc_msg(s.format(c=getattr(err, "detail", "") or code, s=getattr(err, "detail", "")), BAD)
 
-    def _dc_window(self, kind, versions, notes):
+    def _dc_window(self, kind, versions, notes, extra=""):
         """Apercu de ce qui va partir (consentement) + zone de message pour une demande d'aide + boutons."""
         win = tk.Toplevel(self.gui.root)
         win.title(self.t("dc_win_title_help" if kind == "support" else "dc_win_title"))
@@ -968,7 +971,7 @@ class DiagTab:
         tk.Label(win, text=self.t("dc_win_head_help" if kind == "support" else "dc_win_head"), bg=self.bg, fg=self.fg, anchor="w", justify="left", wraplength=560).pack(fill="x", padx=10, pady=(8, 2))
         code = self.dc_code.get()
         try:
-            preview = dcd.build_message(kind, code if dcd.valid_code(code) else "XXXXXXXX", versions)
+            preview = dcd.build_message(kind, code if dcd.valid_code(code) else "XXXXXXXX", versions, extra)
         except Exception:   # noqa: BLE001
             preview = ""
         box = tk.Text(win, width=70, height=10, font=("Consolas", 9))
@@ -997,7 +1000,7 @@ class DiagTab:
         btns.pack(fill="x", padx=10, pady=8)
 
         def go():
-            text = usertxt.get("1.0", "end").strip() if usertxt is not None else ""
+            text = usertxt.get("1.0", "end").strip() if usertxt is not None else extra
             win.destroy()
             self._dc_send(kind, versions, files, text)
         tk.Button(btns, text=self.t("dc_win_go"), command=go, bg=self.bg_action, fg="#000000", bd=2, relief="solid", padx=10).pack(side="left")
@@ -1036,6 +1039,90 @@ class DiagTab:
             except Exception:   # noqa: BLE001
                 pass
             self._post(self._dc_msg, self.t("dc_sent"), GOOD)
+        threading.Thread(target=work, daemon=True).start()
+    # ------------------------------------------------------------------ fenetre « Tests alpha » (build alpha)
+    _AT_T = {
+        "fr": {"title": "Tests alpha", "loading": "Chargement du plan de tests…", "err": "Plan de tests injoignable : {e}", "list": "Tests", "res": "Résultat :", "dev": "Appareil :",
+               "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partiel", "na": "➖ Non applicable", "comment": "Commentaire (obligatoire si KO ou partiel) :", "send": "Envoyer le résultat…",
+               "need": "Choisissez un test et un résultat.", "needc": "Décrivez le problème dans le commentaire (KO ou partiel).", "hint": "Les versions détectées par le toolkit sont jointes : ce test compte pour « Prêt stable »."},
+        "en": {"title": "Alpha tests", "loading": "Loading the test plan…", "err": "Test plan unreachable: {e}", "list": "Tests", "res": "Result:", "dev": "Device:",
+               "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partial", "na": "➖ Not applicable", "comment": "Comment (required for KO or partial):", "send": "Send the result…",
+               "need": "Pick a test and a result.", "needc": "Describe the problem in the comment (KO or partial).", "hint": "The versions detected by the toolkit are attached: this test counts toward \"Ready for stable\"."},
+        "es": {"title": "Pruebas alfa", "loading": "Cargando el plan de pruebas…", "err": "Plan de pruebas inaccesible: {e}", "list": "Pruebas", "res": "Resultado:", "dev": "Dispositivo:",
+               "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Parcial", "na": "➖ No aplicable", "comment": "Comentario (obligatorio si KO o parcial):", "send": "Enviar el resultado…",
+               "need": "Elija una prueba y un resultado.", "needc": "Describa el problema en el comentario (KO o parcial).", "hint": "Se adjuntan las versiones detectadas por el toolkit: esta prueba cuenta para «Listo para estable»."},
+    }
+
+    def at_open(self):
+        """Plan de tests alpha (publie par le projet) a remplir depuis le toolkit : le resultat part avec les versions reellement detectees."""
+        import RecalBoxDMD_alpha_tests as att
+        tr = self._AT_T.get(self.lang, self._AT_T["en"])
+        win = tk.Toplevel(self.gui.root)
+        win.title(tr["title"])
+        win.configure(bg=self.bg)
+        win.transient(self.gui.root)
+        win.geometry("900x620")
+        status = tk.Label(win, text=tr["loading"], bg=self.bg, fg=self.fg, anchor="w")
+        status.pack(fill="x", padx=10, pady=(8, 2))
+        body = tk.Frame(win, bg=self.bg)
+        body.pack(fill="both", expand=True, padx=10)
+        lb = tk.Listbox(body, width=38, exportselection=False)
+        lb.pack(side="left", fill="y")
+        right = tk.Frame(body, bg=self.bg)
+        right.pack(side="left", fill="both", expand=True, padx=(8, 0))
+        detail = tk.Text(right, height=14, wrap="word", font=("TkDefaultFont", 9))
+        detail.pack(fill="both", expand=True)
+        row = tk.Frame(right, bg=self.bg)
+        row.pack(fill="x", pady=(6, 0))
+        tk.Label(row, text=tr["res"], bg=self.bg, fg=self.fg).pack(side="left")
+        res = tk.StringVar(value="")
+        for key in att.RESULTS:
+            tk.Radiobutton(row, text=tr[key], variable=res, value=key, bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg).pack(side="left", padx=4)
+        tk.Label(right, text=tr["comment"], bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", pady=(6, 0))
+        comment = tk.Text(right, height=4, font=("TkDefaultFont", 9))
+        comment.pack(fill="x")
+        tk.Label(right, text=tr["hint"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8), wraplength=560, justify="left").pack(fill="x", pady=(4, 0))
+        tests = []
+
+        def show(_e=None):
+            sel = lb.curselection()
+            if not sel:
+                return
+            detail.config(state="normal")
+            detail.delete("1.0", "end")
+            detail.insert("1.0", att.test_text(tests[sel[0]], self.lang))
+            detail.config(state="disabled")
+
+        def send():
+            sel = lb.curselection()
+            if not sel or not res.get():
+                status.config(text=tr["need"], fg=BAD)
+                return
+            txt = comment.get("1.0", "end").strip()
+            if res.get() in ("ko", "partial") and not txt:
+                status.config(text=tr["needc"], fg=BAD)
+                return
+            block = att.result_block(tests[sel[0]]["id"], res.get(), "", txt)
+            win.destroy()
+            self.dc_start("test", extra=block)
+        tk.Button(win, text=tr["send"], command=send, bg=self.bg_action, fg="#000000", bd=2, relief="solid", padx=10).pack(side="right", padx=10, pady=8)
+        lb.bind("<<ListboxSelect>>", show)
+
+        def work():
+            try:
+                data = att.load_tests()
+            except att.AlphaTestsError as e:
+                self._post(lambda: status.config(text=tr["err"].format(e=e), fg=BAD) if win.winfo_exists() else None)
+                return
+
+            def fill():
+                if not win.winfo_exists():
+                    return
+                tests.extend(data["tests"])
+                for t in tests:
+                    lb.insert("end", att.title_of(t, self.lang))
+                status.config(text=f"{tr['list']} : {len(tests)}", fg=self.fg)
+            self._post(fill)
         threading.Thread(target=work, daemon=True).start()
     # ------------------------------------------------------------------ rapport / export
     def _report(self) -> str:
