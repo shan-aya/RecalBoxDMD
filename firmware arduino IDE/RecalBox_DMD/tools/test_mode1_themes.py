@@ -1,4 +1,4 @@
-"""Tests hors reseau de la boite « themes » du Mode 1 / Mode 13 : themes de la Recalbox hors depot proposes en conversion locale, versions perimees signalees,
+"""Tests hors reseau de la boite « themes » du Mode 1 : themes de la Recalbox hors depot proposes en conversion locale, versions perimees signalees,
 themes sans logo ignores, bouton Actualiser, pipelines qui ne telechargent jamais « tout le paquet » par erreur."""
 import os
 import sys
@@ -121,7 +121,7 @@ class ConversionHorsDepot(unittest.TestCase):
 
 @unittest.skipIf(G is None, "GUI non importable")
 class PlusieursRecalbox(unittest.TestCase):
-    """Mode 1 / Mode 13 : la Recalbox confirmee + les autres Recalbox du DMD, traitees en UNE seule operation."""
+    """Mode 1 : la Recalbox confirmee + les autres Recalbox du DMD, traitees en UNE seule operation."""
 
     def choose(self, per_host, versions=None, outdated=None, target="A,B"):
         me, seen = make_gui([], per_host=per_host, versions=versions, outdated=outdated)

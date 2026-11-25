@@ -7195,7 +7195,7 @@ def convert_system_themes(sd_dir: Path, names: list, log=print) -> int:
 
 
 def convert_rb_themes(sd_dir: Path, names: list, rb_host: str, log=print) -> int:
-    r"""Mode 1 / Mode 13 : themes INSTALLES sur la Recalbox mais absents du paquet GitHub (perso, patron...) : conversion LOCALE depuis la copie de la Recalbox (partage reseau
+    r"""Mode 1 : themes INSTALLES sur la Recalbox mais absents du paquet GitHub (perso, patron...) : conversion LOCALE depuis la copie de la Recalbox (partage reseau
     \\<hote>\share\themes), dans <sd_dir>/systems/_defaults/_themes/<theme>/ (copie vers la SD / envoi au Pi ensuite, comme les autres themes). Un theme deja converti a la meme
     version (meme pipeline) est ignore. Best-effort : une erreur est journalisee, jamais levee. Retourne le nombre de themes convertis."""
     import theme_logos as tl
