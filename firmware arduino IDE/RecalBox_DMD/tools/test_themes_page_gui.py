@@ -78,7 +78,8 @@ if STABLE:
 # --- raccourci du Mode 12 -> page Themes
 app._open_theme_logos_window()
 spin(10)
-check(app.nb_top.select() == str(app.tab_custom) and app._custom_page.get() == "themes", "le Mode 12 ouvre la page Themes")
+check("12" not in app._mode_radios_adv and all("12" not in m for _k, _u, m in app._accordion_categories), "Mode 12 supprime du menu avance")
+check(app.nb_top.select() == str(app.tab_custom) and app._custom_page.get() == "themes", "le bouton d'avis ouvre la page Themes")
 tw = app._themes_win
 check(bool(tw) and tw.simple and tw.win.winfo_ismapped(), "page Themes construite et affichee")
 check(not hasattr(tw.win, "title"), "page integree (cadre, pas de fenetre a part)")

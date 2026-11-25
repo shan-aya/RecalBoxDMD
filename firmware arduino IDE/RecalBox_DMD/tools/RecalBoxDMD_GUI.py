@@ -1957,12 +1957,12 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_title": "Thèmes à installer",
         "mode1_theme_pick_intro_rb": "Thèmes installés sur votre Recalbox ({n}). Sont-ils ceux que vous voulez sur le DMD ? Sinon, installez ou mettez à jour vos thèmes avec le gestionnaire de thèmes de la Recalbox, puis cliquez sur Actualiser. Sont cochés : le thème actif et ceux qui ne sont pas déjà à jour sur la carte SD. Seuls les thèmes cochés seront copiés.",
         "mode1_theme_pick_intro_repo": "Recalbox non joignable, ou aucun thème détecté. Voici les thèmes disponibles dans le dépôt : cochez ceux que vous voulez installer sur la carte SD.",
-        "mode1_theme_pick_missing": "Installés sur votre Recalbox mais absents du dépôt (à convertir ensuite avec le Mode 12 « Gestion des thèmes Recalbox », onglet Avancé) :\n{names}",
+        "mode1_theme_pick_missing": "Installés sur votre Recalbox mais absents du dépôt (à convertir ensuite depuis la page Thèmes de l'onglet Personnalisation) :\n{names}",
         "mode1_theme_pick_on_rb": "installé sur la Recalbox",
         "mode1_theme_pick_sd_ok": "à jour sur la SD",
         "mode1_theme_pick_sd_old": "à mettre à jour sur la SD",
         "mode1_theme_pick_default_updated": "THÈME PAR DÉFAUT MIS À JOUR : à retélécharger depuis GitHub",
-        "mode1_theme_pick_sd_local": "déjà converti sur la SD (Mode 12, depuis la Recalbox)",
+        "mode1_theme_pick_sd_local": "déjà converti sur la SD (page Thèmes, depuis la Recalbox)",
         "mode1_theme_pick_active": "thème actif de la Recalbox",
         "mode1_theme_pick_sd_note": "Les thèmes déjà à jour sur la carte SD ({drive}) ne sont pas cochés : inutile de les retélécharger ni de les réécrire.",
         "mode1_theme_pick_all": "Tout cocher",
@@ -1973,7 +1973,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_rb_old": "à mettre à jour sur la Recalbox (gestionnaire de thèmes) : v{inst} → v{lat}",
         "mode1_theme_pick_refresh": "Actualiser",
         "mode1_theme_pick_missing_nosmb": "Installés sur votre Recalbox mais absents du dépôt, et son partage réseau n'est pas accessible : conversion impossible ici ({names})",
-        "mode1_theme_repo_unreachable": "Le dépôt GitHub des logos de thèmes est injoignable : aucun thème ne sera installé pour l'instant.\n\nVous pourrez le faire plus tard avec le Mode 12 « Gestion des thèmes Recalbox » (onglet Avancé).",
+        "mode1_theme_repo_unreachable": "Le dépôt GitHub des logos de thèmes est injoignable : aucun thème ne sera installé pour l'instant.\n\nVous pourrez le faire plus tard depuis la page Thèmes de l'onglet Personnalisation.",
         "mode1_rb_unreachable_title": "Recalbox injoignable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
             f"Recalbox injoignable ({ip}) — vérifiez qu'elle est bien "
@@ -2176,7 +2176,6 @@ UI_TRANSLATIONS = {
         "mode9_short_title": "MODE 9 — Installer les scripts Recalbox",
         "mode10_short_title": "MODE 10 — Image de secours",
         "mode11_short_title": "MODE 11 — Pack 600 GIFs",
-        "mode12_short_title": "MODE 12 — Gestion des thèmes Recalbox",
         "mode14_short_title": "MODE 14 — Firmware du DMD (Wi-Fi)",
         "mode14_win_title": "Mise à jour du firmware du DMD",
         "mode14_checking": "Recherche du DMD sur le réseau et de la dernière version publiée…",
@@ -2266,7 +2265,6 @@ UI_TRANSLATIONS = {
         "mode21_res_dropped": "{n} question(s) de quiz retirée(s) (plus de 3 lignes, ou réponse qui serait coupée : le QCM ne s'afficherait pas correctement) : {theme}",
         "mode1_quotes_q_title": "Thèmes du widget Citations",
         "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nUne fenêtre s'ouvre : elle vous laisse cocher les thèmes à copier sur la carte SD, y compris ceux proposés par la communauté du Discord (avec leur nombre d'entrées et leur auteur). Vous pourrez la rouvrir à tout moment depuis l'onglet Avancé (Mode 15, aussi par Wi-Fi).",
-        "accordion_cat_themes": "THÈMES RECALBOX",
         # En-tetes de categorie de l'accordeon (2026-08-11, v43) -- noms
         # techniques donnes par l'utilisateur, gardes identiques dans les
         # 3 langues (FR/EN/ES).
@@ -2670,12 +2668,12 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_title": "Themes to install",
         "mode1_theme_pick_intro_rb": "Themes installed on your Recalbox ({n}). Are they the ones you want on the DMD? If not, install or update your themes with the Recalbox theme manager, then click Refresh. Ticked: the active theme and those not already up to date on the SD card. Only ticked themes will be copied.",
         "mode1_theme_pick_intro_repo": "Recalbox unreachable, or no theme detected. Here are the themes available in the repository: tick the ones you want on the SD card.",
-        "mode1_theme_pick_missing": "Installed on your Recalbox but missing from the repository (convert them afterwards with Mode 12 \u201cRecalbox themes management\u201d, Advanced tab):\n{names}",
+        "mode1_theme_pick_missing": "Installed on your Recalbox but missing from the repository (convert them afterwards from the Themes page of the Customization tab):\n{names}",
         "mode1_theme_pick_on_rb": "installed on the Recalbox",
         "mode1_theme_pick_sd_ok": "up to date on the SD",
         "mode1_theme_pick_sd_old": "to update on the SD",
         "mode1_theme_pick_default_updated": "DEFAULT THEME UPDATED: download it again from GitHub",
-        "mode1_theme_pick_sd_local": "already converted on the SD (Mode 12, from the Recalbox)",
+        "mode1_theme_pick_sd_local": "already converted on the SD (Themes page, from the Recalbox)",
         "mode1_theme_pick_active": "active theme on the Recalbox",
         "mode1_theme_pick_sd_note": "Themes already up to date on the SD card ({drive}) are not ticked: no need to download or write them again.",
         "mode1_theme_pick_all": "Tick all",
@@ -2686,7 +2684,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_rb_old": "update on the Recalbox (theme manager): v{inst} → v{lat}",
         "mode1_theme_pick_refresh": "Refresh",
         "mode1_theme_pick_missing_nosmb": "Installed on your Recalbox but missing from the repository, and its network share is not reachable: cannot be converted here ({names})",
-        "mode1_theme_repo_unreachable": "The GitHub theme-logo repository is unreachable: no theme will be installed for now.\n\nYou can do it later with Mode 12 \u201cRecalbox themes management\u201d (Advanced tab).",
+        "mode1_theme_repo_unreachable": "The GitHub theme-logo repository is unreachable: no theme will be installed for now.\n\nYou can do it later from the Themes page of the Customization tab.",
         "mode1_rb_unreachable_title": "Recalbox unreachable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
             f"Recalbox unreachable ({ip}) — check that it's turned on and "
@@ -2880,7 +2878,6 @@ UI_TRANSLATIONS = {
         "mode9_short_title": "MODE 9 — Install Recalbox scripts",
         "mode10_short_title": "MODE 10 — Fallback image",
         "mode11_short_title": "MODE 11 — 600 GIFs pack",
-        "mode12_short_title": "MODE 12 — Recalbox themes management",
         "mode14_short_title": "MODE 14 — DMD firmware (Wi-Fi)",
         "mode14_win_title": "DMD firmware update",
         "mode14_checking": "Looking for the DMD on the network and for the latest published version…",
@@ -2970,7 +2967,6 @@ UI_TRANSLATIONS = {
         "mode21_res_dropped": "{n} quiz question(s) removed (more than 3 lines, or an answer that would be cut off: the multiple-choice display would not work properly): {theme}",
         "mode1_quotes_q_title": "Quotes widget themes",
         "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nA window opens: it lets you tick the themes to copy to the SD card, including those proposed by the Discord community (with their entry count and author). You can reopen it at any time from the Advanced tab (Mode 15, also over Wi-Fi).",
-        "accordion_cat_themes": "RECALBOX THEMES",
         "accordion_cat_github": "DOWNLOAD FROM GITHUB",
         "accordion_cat_gamelist": "GAMELIST.XML",
         "accordion_cat_images": "IMAGES TOOLS",
@@ -3379,12 +3375,12 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_title": "Temas que instalar",
         "mode1_theme_pick_intro_rb": "Temas instalados en su Recalbox ({n}). ¿Son los que quiere en el DMD? Si no, instale o actualice sus temas con el gestor de temas de la Recalbox y pulse Actualizar. Marcados: el tema activo y los que no están ya actualizados en la tarjeta SD. Solo se copiarán los temas marcados.",
         "mode1_theme_pick_intro_repo": "Recalbox inaccesible, o ningún tema detectado. Estos son los temas disponibles en el repositorio: marque los que quiera en la tarjeta SD.",
-        "mode1_theme_pick_missing": "Instalados en su Recalbox pero ausentes del repositorio (conviértalos después con el Modo 12 \u00abGestión de temas Recalbox\u00bb, pestaña Avanzado):\n{names}",
+        "mode1_theme_pick_missing": "Instalados en su Recalbox pero ausentes del repositorio (conviértalos después desde la página Temas de la pestaña Personalización):\n{names}",
         "mode1_theme_pick_on_rb": "instalado en la Recalbox",
         "mode1_theme_pick_sd_ok": "al día en la SD",
         "mode1_theme_pick_sd_old": "por actualizar en la SD",
         "mode1_theme_pick_default_updated": "TEMA POR DEFECTO ACTUALIZADO: vuelva a descargarlo de GitHub",
-        "mode1_theme_pick_sd_local": "ya convertido en la SD (Modo 12, desde la Recalbox)",
+        "mode1_theme_pick_sd_local": "ya convertido en la SD (página Temas, desde la Recalbox)",
         "mode1_theme_pick_active": "tema activo en la Recalbox",
         "mode1_theme_pick_sd_note": "Los temas ya actualizados en la tarjeta SD ({drive}) no están marcados: no hace falta descargarlos ni escribirlos de nuevo.",
         "mode1_theme_pick_all": "Marcar todo",
@@ -3395,7 +3391,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_rb_old": "actualizar en la Recalbox (gestor de temas): v{inst} → v{lat}",
         "mode1_theme_pick_refresh": "Actualizar",
         "mode1_theme_pick_missing_nosmb": "Instalados en su Recalbox pero ausentes del repositorio, y su recurso de red no es accesible: no se pueden convertir aquí ({names})",
-        "mode1_theme_repo_unreachable": "El repositorio de GitHub con los logos de temas es inaccesible: por ahora no se instalará ningún tema.\n\nPodrá hacerlo más tarde con el Modo 12 \u00abGestión de temas Recalbox\u00bb (pestaña Avanzado).",
+        "mode1_theme_repo_unreachable": "El repositorio de GitHub con los logos de temas es inaccesible: por ahora no se instalará ningún tema.\n\nPodrá hacerlo más tarde desde la página Temas de la pestaña Personalización.",
         "mode1_rb_unreachable_title": "Recalbox inalcanzable",
         "mode1_rb_unreachable_msg": lambda ip, staged_dir: (
             f"Recalbox inalcanzable ({ip}) — comprueba que esté encendida "
@@ -3595,7 +3591,6 @@ UI_TRANSLATIONS = {
         "mode9_short_title": "MODO 9 — Instalar scripts de Recalbox",
         "mode10_short_title": "MODO 10 — Imagen de respaldo",
         "mode11_short_title": "MODO 11 — Pack 600 GIFs",
-        "mode12_short_title": "MODO 12 — Gestión de temas Recalbox",
         "mode14_short_title": "MODO 14 — Firmware del DMD (Wi-Fi)",
         "mode14_win_title": "Actualización del firmware del DMD",
         "mode14_checking": "Buscando el DMD en la red y la última versión publicada…",
@@ -3685,7 +3680,6 @@ UI_TRANSLATIONS = {
         "mode21_res_dropped": "{n} pregunta(s) de quiz eliminada(s) (más de 3 líneas, o una respuesta que se cortaría: el QCM no se mostraría bien): {theme}",
         "mode1_quotes_q_title": "Temas del widget Citas",
         "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre una ventana: le deja marcar los temas que quiera copiar a la tarjeta SD, incluidos los propuestos por la comunidad de Discord (con su número de entradas y su autor). Podrá volver a abrirla cuando quiera desde la pestaña Avanzado (Modo 15, también por Wi-Fi).",
-        "accordion_cat_themes": "TEMAS RECALBOX",
         "accordion_cat_github": "DOWNLOAD FROM GITHUB",
         "accordion_cat_gamelist": "GAMELIST.XML",
         "accordion_cat_images": "IMAGES TOOLS",
@@ -7277,7 +7271,6 @@ class RetroBoxLEDGui:
                 "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
                 "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte SD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte SD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte SD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte SD du DMD",
                 "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite. Les thèmes proposés par la communauté du Discord (validés par l'équipe) figurent dans la même fenêtre, sous les officiels, avec leur nombre d'entrées et leur auteur. Destination au choix : la carte SD, ou le DMD par Wi-Fi (Raspberry Pi ; ESP32 un thème à la fois, avec vérification) ; le DMD lit 24 thèmes par langue au plus.",
-                "12": "Gère les logos des thèmes Recalbox que le DMD affiche à la place des logos par défaut. Compare le dépôt GitHub, les thèmes installés sur votre Recalbox et le contenu de la carte SD du DMD ; signale les thèmes à mettre à jour ou jamais convertis, et les installe directement sur la carte SD. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD.\n2. Cliquez sur « Démarrer » : la fenêtre de gestion s'ouvre et compare tout (« Actualiser » pour relancer).\n3. « Mettre à jour les périmés » ou « Convertir la sélection ».\nLe Mode 1 propose déjà un premier choix de thèmes pour une carte neuve.\n\nCible « Raspberry Pi » (à choisir dans la pastille colorée en haut à droite) : la fenêtre lit l'état des thèmes directement sur le Pi et leur envoie les mises à jour par Wi-Fi (démon 3.84 ou plus) — aucune carte SD n'est nécessaire.",
                 "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\n[[esp]]Après la copie sur la carte SD du DMD ESP32, le cache des GIFs (playlists/cache_master_gifs.dat) et la playlist ALL sont recalculés automatiquement sur la carte : les nouveaux GIF apparaissent sans autre manipulation.[[/esp]]\n\n[[esp]]Envoi direct au Raspberry Pi (Wi-Fi) : choisissez la cible « Raspberry Pi » dans la pastille colorée en haut à droite de la fenêtre.[[/esp]][[pi]]Envoi direct au Raspberry Pi (Wi-Fi) : le Pi doit être allumé, sur le même réseau. À la fin du mode, les dossiers de GIF sont envoyés au Pi (progression dans le journal), sans sortir sa carte SD ni passer par « Copier sur la carte SD ».[[/pi]]",
             },
             "en": {
@@ -7298,7 +7291,6 @@ class RetroBoxLEDGui:
                 "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
                 "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the SD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the SD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its SD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD SD card",
                 "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away. The themes proposed by the Discord community (validated by the team) are in the same window, under the official ones, with their entry count and author. Destination of your choice: the SD card, or the DMD over Wi-Fi (Raspberry Pi; ESP32 one theme at a time, with verification); the DMD reads 24 themes per language at most.",
-                "12": "Manages the Recalbox theme logos the DMD shows instead of the default logos. Compares the GitHub repository, the themes installed on your Recalbox and the DMD SD card content; flags the themes to update or never converted, and installs them straight onto the SD card. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card.\n2. Click « Start »: the management window opens and compares everything (« Refresh » to rerun).\n3. « Update outdated » or « Convert selection ».\nMode 1 already offers a first theme choice for a brand-new card.\n\n“Raspberry Pi” target (choose it in the coloured badge at the top right): the window reads the theme status straight from the Pi and sends it the updates over Wi-Fi (daemon 3.84 or later) — no SD card needed.",
                 "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).\n\n[[esp]]After copying to the ESP32 DMD SD card, the GIF cache (playlists/cache_master_gifs.dat) and the ALL playlist are recalculated automatically on the card: the new GIFs show up with no further steps.[[/esp]]\n\n[[esp]]Direct send to the Raspberry Pi (Wi-Fi): choose the “Raspberry Pi” target in the coloured badge at the top right of the window.[[/esp]][[pi]]Direct send to the Raspberry Pi (Wi-Fi): the Pi must be powered on, on the same network. At the end of the mode, the GIF folders are sent to the Pi (progress in the log), without taking its SD card out or using “Copy to the SD card”.[[/pi]]",
             },
             "es": {
@@ -7319,7 +7311,6 @@ class RetroBoxLEDGui:
                 "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
                 "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta SD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta SD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta SD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta SD del DMD",
                 "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida. Los temas propuestos por la comunidad de Discord (validados por el equipo) están en la misma ventana, bajo los oficiales, con su número de entradas y su autor. Destino a elegir: la tarjeta SD, o el DMD por Wi-Fi (Raspberry Pi; ESP32 un tema cada vez, con verificación); el DMD lee 24 temas por idioma como máximo.",
-                "12": "Gestiona los logos de los temas de Recalbox que el DMD muestra en lugar de los logos por defecto. Compara el repositorio de GitHub, los temas instalados en su Recalbox y el contenido de la tarjeta SD del DMD; señala los temas por actualizar o nunca convertidos, y los instala directamente en la tarjeta SD. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. Inserte la tarjeta SD del DMD.\n2. Haga clic en « Iniciar »: se abre la ventana de gestión y lo compara todo (« Actualizar » para repetir).\n3. « Actualizar los obsoletos » o « Convertir selección ».\nEl Modo 1 ya ofrece una primera selección de temas para una tarjeta nueva.\n\nDestino «Raspberry Pi» (se elige en la pastilla de color de arriba a la derecha): la ventana lee el estado de los temas directamente en la Pi y le envía las actualizaciones por Wi-Fi (demonio 3.84 o posterior); no hace falta tarjeta SD.",
                 "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).\n\n[[esp]]Tras copiar a la tarjeta SD del DMD ESP32, la caché de GIF (playlists/cache_master_gifs.dat) y la lista ALL se recalculan automáticamente en la tarjeta: los GIF nuevos aparecen sin más pasos.[[/esp]]\n\n[[esp]]Envío directo a la Raspberry Pi (Wi-Fi): elige el destino «Raspberry Pi» en la pastilla de color de arriba a la derecha de la ventana.[[/esp]][[pi]]Envío directo a la Raspberry Pi (Wi-Fi): la Pi debe estar encendida, en la misma red. Al final del modo, las carpetas de GIF se envían a la Pi (progreso en el registro), sin sacar su tarjeta SD ni usar «Copiar a la tarjeta SD».[[/pi]]",
             },
         }
@@ -7388,7 +7379,7 @@ class RetroBoxLEDGui:
         self._recolor_target_banner()
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "14", "15", "16", "17", "18", "19", "20"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "14", "15", "16", "17", "18", "19", "20"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -7721,7 +7712,6 @@ class RetroBoxLEDGui:
             ("images", "accordion_cat_images", ["4", "5", "10"]),
             ("caches", "accordion_cat_caches", ["6", "7"]),
             ("scripts", "accordion_cat_scripts", ["9"]),
-            ("themes", "accordion_cat_themes", ["12"]),
             ("firmware", "accordion_cat_firmware", ["14", "19"]),
             ("raspberrypi", "accordion_cat_pi", ["16", "17"]),
         ]
@@ -7736,7 +7726,6 @@ class RetroBoxLEDGui:
             "9": ui["mode9_short_title"],
             "10": ui["mode10_short_title"],
             "11": ui["mode11_short_title"],
-            "12": ui["mode12_short_title"],
             "14": ui["mode14_short_title"],
             "15": ui["mode15_short_title"],
             "16": ui["mode16_short_title"],
@@ -8172,7 +8161,7 @@ class RetroBoxLEDGui:
             return
 
     def _open_theme_logos_window(self) -> None:
-        # v202 -- le Mode 12 ouvre la page « Themes » de l'onglet Personnalisation (la fenetre a part n'est plus qu'un repli)
+        # v202 -- ouvre la page « Themes » de l'onglet Personnalisation (la fenetre a part n'est plus qu'un repli)
         try:
             if CUSTOM_LOGOS_TAB and "themes" in getattr(self, "_custom_pages", {}):
                 self.nb_top.select(self.tab_custom)
@@ -9262,7 +9251,6 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["9"].config(text=ui["mode9_short_title"])
             self._mode_radios_adv["10"].config(text=ui["mode10_short_title"])
             self._mode_radios_adv["11"].config(text=ui["mode11_short_title"])
-            self._mode_radios_adv["12"].config(text=ui["mode12_short_title"])
             self._mode_radios_adv["14"].config(text=ui["mode14_short_title"])
             self._mode_radios_adv["15"].config(text=ui["mode15_short_title"])
             self._mode_radios_adv["16"].config(text=ui["mode16_short_title"])
@@ -9809,7 +9797,7 @@ class RetroBoxLEDGui:
         # Mode 1 : visible, label normal
         if hasattr(self, "btn_pick_roms_adv"):
             # Modes 2/9/10/11 : bouton désactivé (mais gardé visible pour la stabilité du fond)
-            if mode in ("2", "9", "10", "11", "12", "14", "15", "16", "17", "20"):
+            if mode in ("2", "9", "10", "11", "14", "15", "16", "17", "20"):
                 try:
                     self.btn_pick_roms_adv.config(state="disabled")
                 except Exception:
@@ -12056,7 +12044,7 @@ class RetroBoxLEDGui:
                                    self.tkmod.fetch_theme_package_manifest)
         if not manifest or not manifest.get("themes"):
             self._themed_info(ui["mode1_theme_follow_title"], ui["mode1_theme_repo_unreachable"])
-            trace.append("depot GitHub des logos de themes INJOIGNABLE -- aucun theme installe (a faire plus tard avec le Mode 12 « Gestion des themes Recalbox », onglet Avance)")
+            trace.append("depot GitHub des logos de themes INJOIGNABLE -- aucun theme installe (a faire plus tard depuis la page Themes de l'onglet Personnalisation)")
             return None
         pkg = self.tkmod.list_package_themes(manifest)
         pkg_names = [p["name"] for p in pkg]
@@ -13011,11 +12999,6 @@ class RetroBoxLEDGui:
             self._p4_preflight()
             return
         self._p4_ok = False
-
-        # v88 -- Mode 12 « Gestion des themes Recalbox » : action autonome, lancee par « Demarrer » (pas de pipeline) -> ouvre la fenetre.
-        if mode == "12":
-            self._open_theme_logos_window()
-            return
 
         # v102 -- Mode 14 « Firmware du DMD (Wi-Fi) » : action autonome, lancee par « Demarrer » -> ouvre la fenetre de mise a jour.
         if mode == "14":
@@ -15318,9 +15301,9 @@ class RetroBoxLEDGui:
         SC = {"fr": ("De nouveaux themes de citations proposés par la communauté du Discord sont publiés : le Mode 15 les installe (carte SD ou Wi-Fi).", "Installer les thèmes de la communauté (Mode 15)"),
               "en": ("New quote themes proposed by the Discord community are published: Mode 15 installs them (SD card or Wi-Fi).", "Install the community themes (Mode 15)"),
               "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 15 los instala (tarjeta SD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 15)")}[lang]
-        ST = {"fr": ("Des thèmes Recalbox ont été mis à jour dans le paquet de logos : {names}. Le Mode 12 les retélécharge ou les reconvertit pour le DMD.", "Ouvrir le Mode 12 (thèmes)"),
-              "en": ("Recalbox themes were updated in the logo package: {names}. Mode 12 downloads or reconverts them for the DMD.", "Open Mode 12 (themes)"),
-              "es": ("Se han actualizado temas de Recalbox en el paquete de logos: {names}. El Modo 12 los descarga o reconvierte para el DMD.", "Abrir el Modo 12 (temas)")}[lang]
+        ST = {"fr": ("Des thèmes Recalbox ont été mis à jour dans le paquet de logos : {names}. La page Thèmes les retélécharge ou les reconvertit pour le DMD.", "Ouvrir la page Thèmes"),
+              "en": ("Recalbox themes were updated in the logo package: {names}. The Themes page downloads or reconverts them for the DMD.", "Open the Themes page"),
+              "es": ("Se han actualizado temas de Recalbox en el paquete de logos: {names}. La página Temas los descarga o reconvierte para el DMD.", "Abrir la página Temas")}[lang]
         CHX = {"fr": ("Ce DMD ({ip}) fonctionne avec un firmware {dch} mais cette boîte à outils est {mine} : les deux doivent être du même canal. Deux solutions : utiliser la boîte à outils {dch}, OU passer ce DMD au canal {mine} depuis sa page Réglages (Canal du firmware). Le bon choix dépend du canal de votre Recalbox (version non lue).",
                       "Télécharger la boîte à outils {dch}"),
                "en": ("This DMD ({ip}) runs a {dch} firmware but this toolkit is {mine}: both must be on the same channel. Two options: use the {dch} toolkit, OR switch this DMD to the {mine} channel from its Settings page (Firmware channel). The right choice depends on your Recalbox's channel (version not read).",
