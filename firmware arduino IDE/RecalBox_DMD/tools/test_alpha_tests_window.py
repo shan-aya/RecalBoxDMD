@@ -59,7 +59,10 @@ o = object.__new__(cls)
 o.bg, o.fg, o.bg_action = "#fff", "#000", "#ff0"
 o.gui = types.SimpleNamespace(root=root, lang_var=types.SimpleNamespace(get=lambda: "fr"))
 o._post = lambda fn, *a: q.append((fn, a))
-o.dc_start = lambda kind="support", extra="": sent.append((kind, extra))
+o.dc_code = tk.StringVar(value="ABCD2345")
+o.t = lambda k, **kw: k
+o._dc_detect = lambda: ({"toolkit": "211115", "channel": "alpha"}, [])
+o._dc_send = lambda kind, versions, files, text: sent.append((kind, text))
 
 
 def pump(n=60):
@@ -102,6 +105,8 @@ tree.selection_set(leaves()[2])
 pump(3)
 rb = [w for w in walk(win) if isinstance(w, tk.Radiobutton)]
 send = next(w for w in walk(win) if isinstance(w, tk.Button))
+pv_w = next(w for w in walk(win) if isinstance(w, tk.Text) and str(w.cget("font")).find("Consolas") >= 0)
+pv = lambda: pv_w.get("1.0", "end")
 check(len(rb) == 4, "4 resultats possibles")
 v = rb[0].getvar(str(rb[0].cget("variable")))
 check(v not in A.RESULTS and v != str(rb[0].cget("tristatevalue")), f"aucun resultat precoche a l'ouverture ({v!r})")
@@ -109,7 +114,10 @@ rb[1].invoke()
 send.invoke()
 pump(3)
 check(not sent, "KO sans commentaire : refuse")
+check("toolkit=" in pv() or "211115" in pv(), "apercu : versions detectees affichees dans la fenetre")
 rb[0].invoke()
+pump(3)
+check("ALPHA-RESULT test=" in pv() and "result=ok" in pv(), "apercu : bloc de resultat affiche avant l'envoi")
 send.invoke()
 pump(3)
 check(sent and sent[0][1].startswith("ALPHA-RESULT test="), f"OK : bloc envoye ({sent})")

@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v211 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » : l'apercu de ce qui sera envoye est INTEGRE a la fenetre (detection des versions a l'ouverture, code d'appairage dans la fenetre, bouton Envoyer = consentement, envoi direct) : un clic et une fenetre en moins ; le resultat de l'envoi s'affiche dans la fenetre ; builds 211115 (alpha) / 211114 (stable)
 # v210 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » (retours de l'utilisateur) : fenetre plus large, liste en arbre groupee par zone (ESP32 / Pi / Toolkit / General) avec tri (zone, numero, titre), plus de bouton radio precoche a l'ouverture (valeur vide Tk = etat indetermine), la fenetre reste ouverte apres l'envoi (formulaire remis a zero) ; build 210115 (alpha)
 # v209 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » du toolkit alpha (bouton du bloc Discord, plan de tests lu sur docs/alpha-tests.json, resultat envoye avec les versions detectees) ; sans effet en stable ; builds 209115 (alpha) / 209114 (stable)
 # v208 - 2026-11-25 - safe-modify - CORRECTIF (session 65, commits f89fea5e + 2e850b44) : le paquet de logos du theme par defaut (profil rb10 / rb11) suit la Recalbox VISEE (Mode 1, page Themes, avis de demarrage) et non le reglage recalbox_ip ; question « Recalbox 10.x / 11 » si deux profils partagent un DMD ; builds 208115 (alpha) / 208114 (stable)

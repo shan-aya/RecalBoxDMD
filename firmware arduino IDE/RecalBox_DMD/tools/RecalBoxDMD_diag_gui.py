@@ -917,6 +917,26 @@ class DiagTab:
             self.dc_status.config(text=text, fg=color or self.fg)
         except tk.TclError:
             pass
+        cb = getattr(self, "_at_status_cb", None)       # fenetre « Tests alpha » ouverte : le resultat de l'envoi s'y affiche aussi
+        if cb:
+            try:
+                cb(text, color or self.fg)
+            except tk.TclError:
+                self._at_status_cb = None
+
+    def _dc_detect(self):
+        """Detection des versions reelles (appel bloquant, a lancer dans un fil) -> (versions, notes). Sert a la fenetre « Tests alpha »."""
+        import platform
+        import RecalBoxDMD_tool as tool
+        ip = self.ip_var.get().strip()
+        if not ip:
+            try:
+                ip = (tool.find_dmd(None) or {}).get("ip", "")
+            except Exception:   # noqa: BLE001
+                ip = ""
+            if ip:
+                self._post(self.ip_var.set, ip)
+        return dcd.detect(ip, self._dc_build_number(), getattr(tool, "BUILD_CHANNEL", ""), platform.platform(terse=True), tool._dmd_probe, tool.read_recalbox_version)
 
     def _dc_build_number(self) -> int:
         try:
@@ -1044,32 +1064,35 @@ class DiagTab:
     _AT_T = {
         "fr": {"title": "Tests alpha", "loading": "Chargement du plan de tests…", "err": "Plan de tests injoignable : {e}", "list": "Tests", "res": "Résultat :", "dev": "Appareil :",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partiel", "na": "➖ Non applicable", "comment": "Commentaire (obligatoire si KO ou partiel) :", "send": "Envoyer le résultat…",
-               "sort": "Trier par :", "s_area": "Zone", "s_id": "N°", "s_title": "Titre", "sent_hint": "Confirmez l'envoi dans la fenêtre d'aperçu, puis passez au test suivant.", "need": "Choisissez un test et un résultat.", "needc": "Décrivez le problème dans le commentaire (KO ou partiel).", "hint": "Les versions détectées par le toolkit sont jointes : ce test compte pour « Prêt stable »."},
+               "sort": "Trier par :", "s_area": "Zone", "s_id": "N°", "s_title": "Titre", "sent_hint": "Confirmez l'envoi dans la fenêtre d'aperçu, puis passez au test suivant.", "detecting": "détection des versions…", "preview": "Ce qui sera envoyé (rien ne part avant votre clic sur « Envoyer ») :", "nover": "Versions pas encore détectées…", "pick": "(choisissez un test et un résultat)", "sending": "Envoi en cours…", "errd": "Détection impossible : {e}", "need": "Choisissez un test et un résultat.", "needc": "Décrivez le problème dans le commentaire (KO ou partiel).", "hint": "Les versions détectées par le toolkit sont jointes : ce test compte pour « Prêt stable »."},
         "en": {"title": "Alpha tests", "loading": "Loading the test plan…", "err": "Test plan unreachable: {e}", "list": "Tests", "res": "Result:", "dev": "Device:",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Partial", "na": "➖ Not applicable", "comment": "Comment (required for KO or partial):", "send": "Send the result…",
-               "sort": "Sort by:", "s_area": "Area", "s_id": "No.", "s_title": "Title", "sent_hint": "Confirm the sending in the preview window, then go on with the next test.", "need": "Pick a test and a result.", "needc": "Describe the problem in the comment (KO or partial).", "hint": "The versions detected by the toolkit are attached: this test counts toward \"Ready for stable\"."},
+               "sort": "Sort by:", "s_area": "Area", "s_id": "No.", "s_title": "Title", "sent_hint": "Confirm the sending in the preview window, then go on with the next test.", "detecting": "detecting versions…", "preview": "What will be sent (nothing leaves before you click \"Send\"):", "nover": "Versions not detected yet…", "pick": "(pick a test and a result)", "sending": "Sending…", "errd": "Detection failed: {e}", "need": "Pick a test and a result.", "needc": "Describe the problem in the comment (KO or partial).", "hint": "The versions detected by the toolkit are attached: this test counts toward \"Ready for stable\"."},
         "es": {"title": "Pruebas alfa", "loading": "Cargando el plan de pruebas…", "err": "Plan de pruebas inaccesible: {e}", "list": "Pruebas", "res": "Resultado:", "dev": "Dispositivo:",
                "ok": "✅ OK", "ko": "❌ KO", "partial": "🟠 Parcial", "na": "➖ No aplicable", "comment": "Comentario (obligatorio si KO o parcial):", "send": "Enviar el resultado…",
-               "sort": "Ordenar por:", "s_area": "Zona", "s_id": "N.º", "s_title": "Título", "sent_hint": "Confirme el envío en la ventana de vista previa y continúe con la siguiente prueba.", "need": "Elija una prueba y un resultado.", "needc": "Describa el problema en el comentario (KO o parcial).", "hint": "Se adjuntan las versiones detectadas por el toolkit: esta prueba cuenta para «Listo para estable»."},
+               "sort": "Ordenar por:", "s_area": "Zona", "s_id": "N.º", "s_title": "Título", "sent_hint": "Confirme el envío en la ventana de vista previa y continúe con la siguiente prueba.", "detecting": "detectando versiones…", "preview": "Lo que se enviará (no sale nada antes de pulsar «Enviar»):", "nover": "Versiones aún sin detectar…", "pick": "(elija una prueba y un resultado)", "sending": "Enviando…", "errd": "Detección imposible: {e}", "need": "Elija una prueba y un resultado.", "needc": "Describa el problema en el comentario (KO o parcial).", "hint": "Se adjuntan las versiones detectadas por el toolkit: esta prueba cuenta para «Listo para estable»."},
     }
 
     def at_open(self):
-        """Plan de tests alpha (publie par le projet) a remplir depuis le toolkit : le resultat part avec les versions reellement detectees."""
+        """Plan de tests alpha a remplir depuis le toolkit. Les versions reelles sont detectees a l'ouverture et l'APERCU de ce qui sera envoye est dans la fenetre
+        (le bouton Envoyer vaut consentement : pas de seconde fenetre) ; la fenetre reste ouverte pour enchainer les tests."""
         import RecalBoxDMD_alpha_tests as att
         tr = self._AT_T.get(self.lang, self._AT_T["en"])
         win = tk.Toplevel(self.gui.root)
         win.title(tr["title"])
         win.configure(bg=self.bg)
         win.transient(self.gui.root)
-        win.geometry("1240x720")
-        win.minsize(900, 520)
+        win.geometry("1240x800")
+        win.minsize(900, 600)
         top = tk.Frame(win, bg=self.bg)
         top.pack(fill="x", padx=10, pady=(8, 2))
         status = tk.Label(top, text=tr["loading"], bg=self.bg, fg=self.fg, anchor="w")
         status.pack(side="left", fill="x", expand=True)
+        tk.Label(top, text=self.t("dc_code"), bg=self.bg, fg=self.fg).pack(side="left", padx=(8, 2))
+        ttk.Entry(top, textvariable=self.dc_code, width=12).pack(side="left")
         sort_var = tk.StringVar(value=tr["s_area"])
-        tk.Label(top, text=tr["sort"], bg=self.bg, fg=self.fg).pack(side="left", padx=(8, 4))
-        sort_cb = ttk.Combobox(top, textvariable=sort_var, values=[tr["s_area"], tr["s_id"], tr["s_title"]], state="readonly", width=16)
+        tk.Label(top, text=tr["sort"], bg=self.bg, fg=self.fg).pack(side="left", padx=(12, 4))
+        sort_cb = ttk.Combobox(top, textvariable=sort_var, values=[tr["s_area"], tr["s_id"], tr["s_title"]], state="readonly", width=14)
         sort_cb.pack(side="left")
         body = tk.PanedWindow(win, orient="horizontal", bg=self.bg, sashwidth=6)
         body.pack(fill="both", expand=True, padx=10)
@@ -1084,7 +1107,7 @@ class DiagTab:
         right = tk.Frame(body, bg=self.bg)
         body.add(left, minsize=360, width=560)
         body.add(right, minsize=380)
-        detail = tk.Text(right, height=14, wrap="word", font=("TkDefaultFont", 9))
+        detail = tk.Text(right, height=11, wrap="word", font=("TkDefaultFont", 9))
         detail.pack(fill="both", expand=True)
         row = tk.Frame(right, bg=self.bg)
         row.pack(fill="x", pady=(6, 0))
@@ -1093,11 +1116,38 @@ class DiagTab:
         for key in att.RESULTS:
             tk.Radiobutton(row, text=tr[key], variable=res, value=key, tristatevalue="__tri__", bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg).pack(side="left", padx=4)
         tk.Label(right, text=tr["comment"], bg=self.bg, fg=self.fg, anchor="w").pack(fill="x", pady=(6, 0))
-        comment = tk.Text(right, height=4, font=("TkDefaultFont", 9))
+        comment = tk.Text(right, height=3, font=("TkDefaultFont", 9))
         comment.pack(fill="x")
-        tk.Label(right, text=tr["hint"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8), wraplength=560, justify="left").pack(fill="x", pady=(4, 0))
+        tk.Label(right, text=tr["preview"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold")).pack(fill="x", pady=(8, 0))
+        preview = tk.Text(right, height=9, wrap="word", font=("Consolas", 9), state="disabled")
+        preview.pack(fill="x")
+        notes_lbl = tk.Label(right, text="", bg=self.bg, fg=WARN, anchor="w", justify="left", wraplength=560)
+        notes_lbl.pack(fill="x")
+        tk.Label(right, text=tr["hint"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8), wraplength=560, justify="left").pack(fill="x", pady=(2, 0))
         tests, by_iid = [], {}
+        state = {"versions": None, "notes": [], "err": ""}
         modes = {tr["s_area"]: "area", tr["s_id"]: "id", tr["s_title"]: "title"}
+
+        def cur_test():
+            sel = tree.selection()
+            return by_iid.get(sel[0]) if sel else None
+
+        def refresh_preview(*_a):
+            """Message exact qui partira : versions detectees + test + resultat + commentaire (IP, MAC et nom du Wi-Fi deja retires)."""
+            t = cur_test()
+            block = ""
+            try:
+                block = att.result_block(t["id"], res.get(), "", comment.get("1.0", "end").strip()) if (t and res.get() in att.RESULTS) else ""
+                code = self.dc_code.get()
+                txt = dcd.build_message("test", code if dcd.valid_code(code) else "XXXXXXXX", state["versions"] or {}, block) if state["versions"] else tr["nover"]
+            except Exception:   # noqa: BLE001
+                txt = tr["nover"]
+            if not block:
+                txt += "\n\n" + tr["pick"]
+            preview.config(state="normal")
+            preview.delete("1.0", "end")
+            preview.insert("1.0", txt)
+            preview.config(state="disabled")
 
         def populate():
             """Liste groupee par zone, ou plate (numero / titre) selon le tri choisi ; la largeur suit le titre le plus long."""
@@ -1122,21 +1172,20 @@ class DiagTab:
         def reset_form():
             res.set("__none__")
             comment.delete("1.0", "end")
+            refresh_preview()
 
         def show(_e=None):
-            sel = tree.selection()
-            t = by_iid.get(sel[0]) if sel else None
+            t = cur_test()
             if t is None:
                 return
             detail.config(state="normal")
             detail.delete("1.0", "end")
             detail.insert("1.0", att.test_text(t, self.lang))
             detail.config(state="disabled")
-            reset_form()      # un autre test : on repart d'un formulaire vierge (pas de resultat envoye par erreur pour le mauvais test)
+            reset_form()      # un autre test : formulaire vierge (pas de resultat envoye par erreur pour le mauvais test)
 
         def send():
-            sel = tree.selection()
-            t = by_iid.get(sel[0]) if sel else None
+            t = cur_test()
             if t is None or res.get() not in att.RESULTS:
                 status.config(text=tr["need"], fg=BAD)
                 return
@@ -1144,28 +1193,51 @@ class DiagTab:
             if res.get() in ("ko", "partial") and not txt:
                 status.config(text=tr["needc"], fg=BAD)
                 return
-            block = att.result_block(t["id"], res.get(), "", txt)
-            self.dc_start("test", extra=block)      # l'apercu s'ouvre ; cette fenetre RESTE ouverte pour enchainer les tests
+            if not state["versions"]:
+                status.config(text=state["err"] or tr["nover"], fg=BAD)
+                return
+            self._dc_send("test", state["versions"], [], att.result_block(t["id"], res.get(), "", txt))      # direct : l'apercu est deja dans la fenetre
             reset_form()
-            status.config(text=tr["sent_hint"], fg=self.fg)
+            status.config(text=tr["sending"], fg=self.fg)
         tk.Button(win, text=tr["send"], command=send, bg=self.bg_action, fg="#000000", bd=2, relief="solid", padx=10).pack(side="right", padx=10, pady=8)
         tree.bind("<<TreeviewSelect>>", show)
         sort_cb.bind("<<ComboboxSelected>>", lambda _e: populate())
+        comment.bind("<KeyRelease>", refresh_preview)
+        res.trace_add("write", refresh_preview)
+        self.dc_code.trace_add("write", refresh_preview)
+        self._at_status_cb = lambda text, color: status.config(text=text, fg=color) if win.winfo_exists() else None
+        win.bind("<Destroy>", lambda e: setattr(self, "_at_status_cb", None) if e.widget is win else None)
+        refresh_preview()
 
         def work():
             try:
                 data = att.load_tests()
             except att.AlphaTestsError as e:
                 self._post(lambda: status.config(text=tr["err"].format(e=e), fg=BAD) if win.winfo_exists() else None)
-                return
+                data = None
 
             def fill():
-                if not win.winfo_exists():
+                if data is None or not win.winfo_exists():
                     return
                 tests.extend(data["tests"])
                 populate()
-                status.config(text=f"{tr['list']} : {len(tests)}", fg=self.fg)
+                status.config(text=f"{tr['list']} : {len(tests)} — {tr['detecting']}", fg=self.fg)
             self._post(fill)
+            try:
+                versions, notes = self._dc_detect()
+            except Exception as e:   # noqa: BLE001
+                state["err"] = f"{type(e).__name__}: {e}"
+                self._post(lambda: (status.config(text=tr["errd"].format(e=state["err"]), fg=BAD), refresh_preview()) if win.winfo_exists() else None)
+                return
+            state["versions"], state["notes"] = versions, notes
+
+            def done():
+                if not win.winfo_exists():
+                    return
+                refresh_preview()
+                notes_lbl.config(text=self.t("dc_win_notes", x=", ".join(self.t("dc_n_" + n) for n in notes)) if notes else "")
+                status.config(text=f"{tr['list']} : {len(tests)}", fg=self.fg)
+            self._post(done)
         threading.Thread(target=work, daemon=True).start()
     # ------------------------------------------------------------------ rapport / export
     def _report(self) -> str:
