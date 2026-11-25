@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v207 - 2026-11-25 - safe-modify - CORRECTIF : le bouton « Gestion des GIFs » restait dans la langue du premier appel de _refresh_capability_gates (libelle memorise une fois) ; il suit maintenant le changement de langue. builds 207115 / 207114
 # v206 - 2026-11-25 - safe-modify - INTEGRATION du lot de relecture des themes (session 65) : Modes 12 et 13 supprimes du menu Avance (page Themes), Mode 1 multi-Recalbox, correctif de regression STABLE (onglet Avance repere par reference) ; test_compat aligne ; builds 206115 (alpha) / 206114 (stable)
 # v205 - 2026-11-25 - safe-modify - BLOC DISCORD (diag_gui v6) : un bouton par action (« Detection des versions... » en alpha seulement, « Demande d'aide... » partout), plus de choix ni de bouton « Envoyer a Discord » ; builds 205115 (alpha) / 205114 (stable)
 # v204 - 2026-11-25 - safe-modify - BLOC DISCORD (diag_gui v5) : en stable le bouton s'appelle « Demande d'aide… » et la fenetre annonce l'envoi au serveur Discord du projet ; builds 204115 (alpha) / 204114 (stable)
@@ -15491,9 +15492,8 @@ class RetroBoxLEDGui:
                "es": "Función ALPHA — no disponible: el destino ({ip}, firmware {v}) no anuncia los GIFs del juego. Requiere un firmware ALPHA (ESP32 4.21+ o demonio Pi 3.83+)."}[lang]
         lbl = getattr(self, "_cap_gifs_lbl", None)
         try:
-            base_txt = getattr(self, "_gifs_btn_text", None)
-            if base_txt is None:
-                base_txt = self._gifs_btn_text = btns["gifs"].cget("text")
+            base_txt = self._get_ui_t()["custom_page_gifs"]      # v207 : relu a chaque appel (le libelle etait memorise une fois et restait dans la langue du premier appel)
+            self._gifs_btn_text = base_txt
             if ok is False:
                 # v198 : bouton « [ALPHA] » CLIQUABLE (demande utilisateur : plutot qu'un texte rouge permanent, coupe dans le bandeau) : le clic
                 # affiche l'explication dans une boite (voir _show_custom_page) au lieu d'ouvrir la page.
