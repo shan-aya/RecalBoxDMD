@@ -69,8 +69,11 @@ def build_candidate(a, cand: Path) -> int:
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     if a.profile == "rb11":
         cmd = [sys.executable, str(HERE / "check_recalbox_system_theme.py"), "--host", a.host, "--build", str(cand), "--known", str(DEFAULTS)]
+        cmd += ["--expect-major", "11"]       # garde-fou : le paquet rb11 ne se reconstruit que depuis une Recalbox 11.x
         if a.force:
             cmd.append("--force")
+        if a.allow_major_mismatch:
+            cmd.append("--allow-major-mismatch")
     else:
         cmd = [sys.executable, "-W", "ignore", str(HERE / "build_theme_package.py"), str(cand), "--known", str(DEFAULTS), "--rb", a.rb, "--prefer-rb", "--incremental"]
         if a.only:
@@ -95,6 +98,7 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default="")
     ap.add_argument("--exclude", default="")
     ap.add_argument("--force", action="store_true", help="rb11 : reconstruire meme si l'empreinte est deja traitee")
+    ap.add_argument("--allow-major-mismatch", action="store_true", help="rb11 : passer outre le refus si la Recalbox lue n'est pas en 11.x")
     ap.add_argument("--out", help="dossier des planches (defaut : dossier temporaire affiche)")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--branch", help="avec --apply : cree cette branche depuis origin/main (obligatoire si on est sur main/alpha)")
