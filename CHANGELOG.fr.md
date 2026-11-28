@@ -10,6 +10,14 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-11-28 — Boîte à outils 218118 (pré-release alpha) : hi-scores MAME installés dans les bons dossiers sur Recalbox 10 et 11
+
+- **Les hi-scores suivent la version du cœur MAME.** Sur Recalbox 11, les deux cœurs MAME gardent leurs scores dans `saves/mame/<version>/hiscore` (`mame_old` = `mame0278`, `mame_latest` = `mame0287`), comme le dicte le correctif MAME de Recalbox ; Recalbox 10 utilise `mame0NNN`. La boîte à outils installe maintenant les `.hi` dans le cœur de `recalbox.conf`, dans les deux versions de Recalbox 11 et dans tout dossier `mame0NNN` déjà présent, sans jamais écraser un `.hi` existant.
+- **Le pack de hi-scores suit le canal** de la Recalbox visée (branche alpha pour l'alpha, `main` en repli) au lieu de toujours prendre `main`.
+- Côté Recalbox (scripts de la branche alpha) : le lecteur de hi-scores comprend les mêmes noms et, quand les deux cœurs ont le fichier, prend le plus récemment écrit.
+- Contient tout le build 218117. Numéro de build : 218118.
+- **Non testé** avec un vrai score écrit par chaque cœur MAME (le dossier est déduit du code source de Recalbox et d'un jeu lancé sur une Recalbox 11 dont les scores n'avaient pas changé).
+
 ## 2026-11-28 — Boîte à outils 218117 (pré-release alpha) : le journal de session n'est plus supprimé en fin de Mode 1
 
 - **Le journal de session survit au Mode 1.** Il était écrit dans le dossier de travail, dont le dossier `logs/` est supprimé par le Mode 1 avant la copie : le journal de la session en cours disparaissait et son écriture s'arrêtait à ce moment-là. Il est maintenant écrit dans `%LOCALAPPDATA%\RecalBoxDMD\logs` (les 20 derniers sont conservés), et le bouton « Ouvrir le fichier de log » ouvre cet emplacement.

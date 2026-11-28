@@ -10,6 +10,14 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-11-28 — Caja de herramientas 218118 (pre-release alpha): hi-scores de MAME instalados en las carpetas correctas en Recalbox 10 y 11
+
+- **Los hi-scores siguen la versión del núcleo MAME.** En Recalbox 11 los dos núcleos MAME guardan sus puntuaciones en `saves/mame/<versión>/hiscore` (`mame_old` = `mame0278`, `mame_latest` = `mame0287`), como dicta el parche MAME de Recalbox; Recalbox 10 usa `mame0NNN`. La caja de herramientas instala ahora los `.hi` en el núcleo de `recalbox.conf`, en las dos versiones de Recalbox 11 y en cualquier carpeta `mame0NNN` ya presente, sin sobrescribir nunca un `.hi` existente.
+- **El paquete de hi-scores sigue el canal** de la Recalbox elegida (rama alpha para alpha, `main` como respaldo) en lugar de usar siempre `main`.
+- Lado Recalbox (scripts de la rama alpha): el lector de hi-scores entiende los mismos nombres y, cuando los dos núcleos tienen el archivo, usa el escrito más recientemente.
+- Incluye todo el build 218117. Número de build: 218118.
+- **No probado** con una puntuación real escrita por cada núcleo MAME (la carpeta se deduce del código fuente de Recalbox y de un juego lanzado en una Recalbox 11 cuyas puntuaciones no habían cambiado).
+
 ## 2026-11-28 — Caja de herramientas 218117 (pre-release alfa): el registro de sesión ya no se borra al final del Modo 1
 
 - **El registro de sesión sobrevive al Modo 1.** Se escribía en la carpeta de trabajo, cuya carpeta `logs/` borra el Modo 1 antes de la copia: el registro de la sesión en curso desaparecía y su escritura se detenía en ese momento. Ahora se escribe en `%LOCALAPPDATA%\RecalBoxDMD\logs` (se conservan los 20 últimos) y el botón «Abrir el archivo de registro» abre esa ubicación.

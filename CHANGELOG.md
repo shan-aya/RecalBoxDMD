@@ -10,6 +10,14 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-11-28 — Toolkit 218118 (alpha pre-release): MAME hi-scores installed in the right folders on Recalbox 10 and 11
+
+- **Hi-scores follow the MAME core version.** On Recalbox 11 the two MAME cores keep their scores in `saves/mame/<version>/hiscore` (`mame_old` = `mame0278`, `mame_latest` = `mame0287`), as Recalbox's own MAME patch dictates; Recalbox 10 uses `mame0NNN`. The toolkit now installs the `.hi` files into the core set in `recalbox.conf`, into both Recalbox 11 versions and into any `mame0NNN` folder already present, and never overwrites an existing `.hi`.
+- **The hi-score pack follows the channel** of the targeted Recalbox (alpha branch for alpha, `main` as a fallback) instead of always `main`.
+- Recalbox side (scripts from the alpha branch): the hi-score reader understands the same names and, when both cores have the file, uses the most recently written one.
+- Includes everything from build 218117. Build number: 218118.
+- **Not tested** with a real score written by each MAME core (the folder is deduced from Recalbox's source code and from a game launched on a Recalbox 11 whose scores had not changed).
+
 ## 2026-11-28 — Toolkit 218117 (alpha pre-release): the session log is no longer deleted at the end of Mode 1
 
 - **The session log survives Mode 1.** It used to be written in the work folder, whose `logs/` folder Mode 1 deletes before the copy: the log of the running session disappeared and its writing stopped at that point. It is now written to `%LOCALAPPDATA%\RecalBoxDMD\logs` (the last 20 are kept), and the "Open the log file" button opens that location.
