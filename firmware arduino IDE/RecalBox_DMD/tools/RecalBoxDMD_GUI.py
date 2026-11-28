@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v219 - 2026-11-29 - safe-modify - MODE 1 GUIDE (palier A de la refonte validee sur maquette) : pendant le traitement, un panneau (RecalBoxDMD_mode1_guide.py, NOUVEAU MODULE) recouvre l'onglet Installation : liste des etapes (a faire / en cours avec spinner dessine / terminee avec coche / ignoree / en erreur), carte unique qui explique l'etape en cours, taches en parallele (pack de GIF, carte du Pi), temps ecoule et reste estime, detail technique cache derriere un lien, ecran de fin « Et maintenant ? » a la place des popups de fin. Alimente par les types de progression deja emis (aucun traitement modifie) et des marqueurs d'etape (_mode1_step(msg, sid), _guide_call). L'onglet reste sur Installation (plus de bascule sur Logs ; le verrou ramene sur Installation). Correctif : « Stop » restait verrouille et le Mode 1 suivant s'arretait aussitot (PAUSE.start() au demarrage du traitement). Repli : si le panneau ne peut pas etre cree, le Mode 1 se deroule comme avant. Non teste sur un vrai Mode 1.
 # v218 - 2026-11-28 - safe-modify - JOURNAL DE SESSION CONSERVE : il est ecrit dans %LOCALAPPDATA%\RecalBoxDMD\logs (20 derniers gardes) et non plus dans <dossier de travail>/logs, que le Mode 1 supprime avant la copie (le journal de la session disparaissait et son ecriture s'arretait a ce moment-la) ; le bouton « Ouvrir le fichier de log » ouvre le nouvel emplacement. Non teste en reel.
 # v217 - 2026-11-28 - safe-modify - AVIS DE CANAL : le bouton « Telecharger la boite a outils <canal du DMD> » ouvre la page de la DERNIERE boite a outils de ce canal (toolkit_release_url : pre-release pour l'alpha) et non plus la page generique des releases, qui montrait la release STABLE en premier (retour utilisateur). Non teste en reel.
 # v216 - 2026-11-28 - safe-modify - FILET « LOGOS CONNUS » du Mode 1 (cible Pi comme ESP32) : la sortie precedente est mise de cote (<dossier de travail>_prev_systems) au lieu d'etre detruite, build_logo_memory() de l'outil en tire les logos (hors cartes texte) ; un jeu dont le gamelist.xml n'a plus de logo garde son logo connu au lieu d'une carte texte. Source secondaire : carte SD ESP32 validee. Non teste sur materiel.
@@ -3931,6 +3932,9 @@ class RetroBoxLEDGui:
         # v215 : workers « discrets » (telechargement du pack de GIFs lance pendant les questions du Mode 1) : suivis pour la fermeture et les
         # actions de l'onglet Playlist, mais sans bascule sur Logs, sans verrou d'onglet ni retour a l'onglet d'origine (voir _start_worker).
         self._bg_workers: set[threading.Thread] = set()
+        # v219 : panneau guide du Mode 1 (liste d'etapes, RecalBoxDMD_mode1_guide) -- None hors d'un Mode 1
+        self._guide = None
+        self._mode1_error_text = None
         # Onglet actif memorise au tout premier _start_worker() (transition
         # idle -> occupe), pour y revenir automatiquement une fois
         # _is_processing() redevenu faux -- voir _poll_processing_done().
@@ -10715,6 +10719,10 @@ class RetroBoxLEDGui:
         self.btn_stop_progress.grid(row=0, column=3, padx=6, pady=4, sticky="w")
 
     def _progress_cb_ui(self, kind: str, idx: int, total: int, label: str = "") -> None:
+        if self._guide_active():           # v219 : Mode 1 guide -- le panneau convertit les types de progression en etapes et pilote la barre du bas
+            self._last_progress_detail = kind
+            self._guide.progress(kind, idx, total, label)
+            return
         total = max(total, 1)
         pct = int((idx / total) * 100)
         self.progress.configure(maximum=100, value=pct)
@@ -10925,6 +10933,9 @@ class RetroBoxLEDGui:
         level = self._detect_log_level(s)
         self._log_lines.append({"text": s, "level": level})
         self._write_log_file(s)
+        _gd = getattr(self, "_guide", None)
+        if _gd is not None and _gd.active:        # v219 : le detail technique du panneau guide recoit les memes lignes
+            _gd.add_log(s)
         self._maybe_fatal_popup(s)
 
         ui = self._get_ui_t()
@@ -13614,14 +13625,79 @@ class RetroBoxLEDGui:
             self._apply_install_view()
         self._pi_card, self._pi_final_msg = None, None
         self._pi_card_written = False
+        self._mode1_error_text = None
         self._pi_sends = []          # envois Wi-Fi vers un Raspberry Pi faits pendant ce traitement (voir _pi_send_note / _on_pipeline_finished)
+        guided = self.mode_var.get() == "1" and self._guide_begin()      # v219 : panneau guide (cree AVANT la carte du Pi : elle lui rend compte de son avancement)
         if self.mode_var.get() == "1" and self._target_is_pi():
             import RecalBoxDMD_pi_gui as _pig
             _pig.start_card_build(self)   # ecriture de la carte en arriere-plan, pendant la preparation du contenu
 
         # _start_worker() bascule sur Logs, memorise l'onglet d'origine et
-        # programme son retour automatique une fois le traitement termine.
-        self._worker = self._start_worker(self._worker_main, args=(cfg,))
+        # programme son retour automatique une fois le traitement termine
+        # (v219 : sauf avec le panneau guide, qui reste sur l'onglet Installation et porte son propre detail technique).
+        self._worker = self._start_worker(self._worker_main, args=(cfg,), follow_logs=not guided)
+
+    # ------------------------------------------------------------------ v219 : panneau guide du Mode 1
+    def _guide_active(self) -> bool:
+        g = getattr(self, "_guide", None)
+        return bool(g is not None and g.active)
+
+    def _guide_begin(self) -> bool:
+        """Cree le panneau guide sur l'onglet Installation (recouvre le formulaire pendant le traitement). Renvoie False si impossible : le Mode 1 se deroule alors comme avant."""
+        try:
+            import RecalBoxDMD_mode1_guide as _g1
+            old = getattr(self, "_guide", None)
+            if old is not None:
+                old.close()
+            lang = self.lang_var.get() if self.lang_var.get() in _g1.T else "fr"
+            ch = _g1.T[lang]["ch"]
+            norb = bool(getattr(self, "_mode1_no_rb", False))
+            pi = self._target_is_pi()
+            yes, no = ch["yes"], ch["no"]
+            choices = [(ch["device"], ch["pi"] if pi else ch["esp"])]
+            if not norb:
+                tgt = getattr(self, "_mode1_scripts_target", None)
+                choices.append((ch["recalbox"], str(tgt) if tgt else ch["not_installed"]))
+                choices.append((ch["imglang"], str(getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en")))
+            choices.append((ch["pack"], yes if getattr(self, "_mode1_download_pack", False) else no))
+            choices.append((ch["gifs"], yes if getattr(self, "_mode1_add_custom_gifs", False) else ch["later"]))
+            has_pack = bool(getattr(self, "_mode1_download_pack", False))
+            try:
+                self.nb_top.select(self.tab_main)
+            except Exception:   # noqa: BLE001
+                pass
+            g = _g1.Mode1Guide(self, self.tab_main, norb=norb, pi=pi, has_pack=has_pack, choices=choices)
+            g.start()
+            bg = getattr(self, "_mode1_gifpack_bg_thread", None)
+            if has_pack and (bg is None or not bg.is_alive()):
+                g.bg("pack", state="done")       # le telechargement lance pendant les questions est deja termine
+            self._guide = g
+            return True
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Panneau guide indisponible ({type(e).__name__}: {e}) : le Mode 1 se deroule comme avant.")
+            self._guide = None
+            return False
+
+    def _guide_call(self, name: str, *args, **kw) -> None:
+        """Appelle une methode du panneau guide depuis N'IMPORTE QUEL thread : l'appel s'execute dans le thread de l'interface, dans l'ordre d'emission."""
+        g = getattr(self, "_guide", None)
+        if g is None or not g.active:
+            return
+
+        def _do() -> None:
+            if getattr(self, "_guide", None) is g and g.active:
+                try:
+                    getattr(g, name)(*args, **kw)
+                except Exception as e:   # noqa: BLE001
+                    print(f"[GUI] Panneau guide : {name} : {type(e).__name__}: {e}")
+        try:
+            self.root.after(0, _do)
+        except Exception:   # noqa: BLE001
+            pass
+
+    def _on_guide_closed(self) -> None:
+        """Le panneau guide vient d'etre ferme par l'utilisateur (« Terminer » / « Fermer ») : le formulaire d'installation reapparait."""
+        self._guide = None
 
     def _restore_log_level_after_mode1(self) -> None:
         """v215 : rend au journal le niveau qu'avait choisi l'utilisateur avant le Mode 1 (sauf s'il l'a change lui-meme pendant le traitement)."""
@@ -13635,9 +13711,14 @@ class RetroBoxLEDGui:
         except Exception:   # noqa: BLE001
             pass
 
-    def _mode1_step(self, msg: str) -> None:
-        """v215 : etape longue du Mode 1 -- ligne dans le journal ET texte de la barre de progression (« veuillez patienter »), pour qu'une etape sans sortie ne ressemble pas a un blocage."""
+    def _mode1_step(self, msg: str, sid: Optional[str] = None) -> None:
+        """v215 : etape longue du Mode 1 -- ligne dans le journal ET texte de la barre de progression (« veuillez patienter »), pour qu'une etape sans sortie ne ressemble pas a un blocage.
+        v219 : `sid` = identifiant de l'etape du panneau guide (RecalBoxDMD_mode1_guide) ; avec le panneau, c'est lui qui pilote la barre et ses textes."""
         print(f"[GUI] ⏳ {msg} — veuillez patienter…")
+        if sid:
+            self._guide_call("enter", sid)
+        if self._guide_active():
+            return
         try:
             self.root.after(0, lambda m=msg: self.progress_var.set(f"{m} — veuillez patienter…"))
         except Exception:   # noqa: BLE001
@@ -13670,6 +13751,7 @@ class RetroBoxLEDGui:
                 pass
 
             toolkit.PAUSE.request_resume()
+            toolkit.PAUSE.start()      # v219 : remet l'etat a RUNNING -- request_resume() ne leve pas un « Stop » precedent, et le Mode 1 suivant s'arretait aussitot apres les scripts
 
             # Bug reel trouve (2026-08-04, utilisateur : "apres avoir
             # valide le dl des 600 gifs, pas de messages dans le log ni
@@ -13710,14 +13792,23 @@ class RetroBoxLEDGui:
                     self._pipeline_mode_18(toolkit, cfg)
                 else:
                     print(f"Mode inconnu: {mode}")
-            except Exception:
+            except Exception as _exc:
                 import traceback
                 print("[GUI] ERREUR INATTENDUE : le pipeline s'est arrêté prématurément.")
                 print(traceback.format_exc())
+                self._mode1_error_text = f"{type(_exc).__name__}: {_exc}"
 
             # Si l'utilisateur n'a pas demandé Stop, alors on "révèle" le choix 6
             # avec clignotement (via root.after car on est dans un thread worker).
-            if not toolkit.PAUSE.should_stop():
+            if cfg.mode_choice == "1" and self._guide_active():
+                # v219 : panneau guide -- arret demande / erreur inattendue / fin normale
+                if toolkit.PAUSE.should_stop():
+                    self._guide_call("stopped")
+                elif self._mode1_error_text:
+                    self._guide_call("failed", self._mode1_error_text)
+                else:
+                    self.root.after(0, self._on_pipeline_finished)
+            elif not toolkit.PAUSE.should_stop():
                 self.root.after(0, self._on_pipeline_finished)
         finally:
             sys.stdout = old_stdout
@@ -13744,6 +13835,7 @@ class RetroBoxLEDGui:
         if getattr(self, "_mode1_no_rb", False):
             self._pipeline_mode_1_norb(toolkit, cfg)
             return
+        self._guide_call("enter", "prep")        # v219 : panneau guide
         sd_dir = self.sd_dir
         sd_dir.mkdir(parents=True, exist_ok=True)
         toolkit.prepare_sd_card(sd_dir, interactive=False)
@@ -13791,6 +13883,8 @@ class RetroBoxLEDGui:
 
         target = getattr(self, "_mode1_scripts_target", None)
         self._mode1_scripts_installed_ok = False
+        if target:
+            self._guide_call("enter", "scripts")        # v219 : etape « scripts » seulement s'il y a une Recalbox cible
         if target and staged_ok:
             print(toolkit.tr("mode1_scripts_phase"))
             # install_recalbox_scripts() tente SMB en priorite, puis repli
@@ -13826,8 +13920,11 @@ class RetroBoxLEDGui:
                         print(f"❌ [GUI] Recalbox supplémentaire {extra} : {e}")
                 if target_ip:
                     toolkit.write_dmd_recalbox_ip(sd_dir, target_ip, extra_ips)
+            else:
+                self._guide_call("mark", "scripts", "error")      # v219 : installation reseau incomplete (le rappel s'affiche a l'ecran de fin)
         else:
             print(toolkit.tr("mode1_scripts_skip"))
+            self._guide_call("mark", "scripts", "skipped")        # v219 : pas de Recalbox cible : etape ignoree
 
         # v75 -- fichiers .hi (hi-scores) : copies vers la Recalbox confirmee
         # par l'utilisateur, JAMAIS en ecrasant un .hi deja present. Etape
@@ -13886,7 +13983,7 @@ class RetroBoxLEDGui:
             print(f"[GUI] Mémoire des logos indisponible ({type(e).__name__}: {e}) : comportement habituel")
 
         log_path = sd_dir / "images_manquantes.txt"
-        self._mode1_step("Extraction des images depuis les gamelist (plusieurs minutes selon le NAS et le nombre de jeux)")
+        self._mode1_step("Extraction des images depuis les gamelist (plusieurs minutes selon le NAS et le nombre de jeux)", "read")
         with open(log_path, "w", encoding="utf-8") as log_file:
             grand, _ = toolkit.run_extraction(
                 cfg.roms_root,
@@ -13908,7 +14005,7 @@ class RetroBoxLEDGui:
         if toolkit.PAUSE.should_skip():
             toolkit.PAUSE.request_resume()
 
-        self._mode1_step("Conversion des images en 128x32 (raw565)")
+        self._mode1_step("Conversion des images en 128x32 (raw565)", "conv")
         toolkit.run_conversion(
             systems_out, progress_cb=self._progress_cb, listen_keyboard=False
         )
@@ -13935,7 +14032,7 @@ class RetroBoxLEDGui:
         if toolkit.PAUSE.should_skip():
             toolkit.PAUSE.request_resume()
 
-        self._mode1_step("Construction du cache des jeux")
+        self._mode1_step("Construction du cache des jeux", "cache")
         toolkit.build_cache(systems_out, sd_dir, progress_cb=self._progress_cb)
 
         if toolkit.PAUSE.should_stop():
@@ -13953,7 +14050,7 @@ class RetroBoxLEDGui:
         except Exception as e:   # noqa: BLE001
             print(f"⚠ [GUI] Liste des jeux non notée ({e})")
 
-        self._mode1_step("Téléchargement des images par défaut (systèmes, genres)")
+        self._mode1_step("Téléchargement des images par défaut (systèmes, genres)", "defaults")
         toolkit.download_defaults(
             sd_dir,
             progress_cb=self._progress_cb,
@@ -13970,7 +14067,7 @@ class RetroBoxLEDGui:
         _follow = bool(getattr(self, "_mode1_theme_follow", True))
         _sel = getattr(self, "_mode1_theme_selection", None)
         if _follow and _sel != [] and not toolkit.PAUSE.should_stop():
-            self._mode1_step("Préparation des logos de thèmes Recalbox")
+            self._mode1_step("Préparation des logos de thèmes Recalbox", "themes")
             _rbc = getattr(self, "_rb_convert_names", None) or set()        # themes de la Recalbox hors depot : conversion locale (ci-dessous)
             _pkg_sel = _sel if _sel is None else [n for n in _sel if n not in _rbc]
             try:
@@ -14000,6 +14097,7 @@ class RetroBoxLEDGui:
             return
 
         sysc_out = sd_dir / "systems_cache.dat"
+        self._guide_call("enter", "final")       # v219 : panneau guide
         toolkit.build_systems_cache(
             systems_out, sysc_out, progress_cb=self._progress_cb
         )
@@ -14012,7 +14110,7 @@ class RetroBoxLEDGui:
 
         if self._target_is_pi() and getattr(self, "_pi_card", None) is not None:   # assistant Pi : copie dans la partition media de la carte creee
             import RecalBoxDMD_pi_gui as _pig
-            self._mode1_step("Écriture de la carte du Raspberry Pi puis copie du contenu (peut durer plusieurs minutes)")
+            self._mode1_step("Écriture de la carte du Raspberry Pi puis copie du contenu (peut durer plusieurs minutes)", "final")
             try:
                 self._pi_final_msg = _pig.finish_card(self, toolkit, sd_dir)
             except Exception as e:   # noqa: BLE001
@@ -14026,6 +14124,7 @@ class RetroBoxLEDGui:
         # v128 -- animations de demarrage du DMD (logo Shan_ayA, firmware >= 3.61 ; par defaut + 5 fetes, firmware >= 3.67) : copiees dans <carte>/gifs/_boot/ puis relues et verifiees
         # (taille + empreinte). Best-effort : un echec (reseau, fichier absent) n'interrompt jamais le pipeline ; le DMD sait de toute facon les telecharger lui-meme (au premier demarrage
         # de son firmware, puis quelques semaines avant chaque fete). Une carte de Raspberry Pi les recoit avec la charge utile du demon (install.sh : Modes 16 / 17 et mise a jour depuis GitHub), rien a copier ici. RBDMD_BOOT_ANIM = dossier (ou fichier) local pour les essais.
+        self._guide_call("enter", "anim")        # v219 : panneau guide (ignore sur une cible Pi : pas d'etape « animations »)
         if not toolkit.PAUSE.should_stop() and not self._target_is_pi():
             try:
                 _ba_ok, _ba_err = toolkit.fetch_boot_anims(os.environ.get("RBDMD_BOOT_ANIM") or None)
@@ -14053,6 +14152,7 @@ class RetroBoxLEDGui:
         # ajoute des GIFs perso, mais sans risque (scan complet idempotent)
         # et c'est justement ce qui permet de capter les deux sources
         # ensemble si l'utilisateur a repondu Oui aux deux questions.
+        self._guide_call("enter", "gifs")        # v219 : panneau guide
         if getattr(self, "_mode1_download_pack", False):
             # Le telechargement a normalement deja ete lance en
             # arriere-plan des la reponse "oui" a la question (voir
@@ -14076,6 +14176,7 @@ class RetroBoxLEDGui:
                     toolkit.download_gif_pack(sd_dir, progress_cb=self._progress_cb, listen_keyboard=False)
             except Exception as e:
                 print(f"[GUI] Échec téléchargement pack GIFs (non bloquant) : {e}")
+            self._guide_call("bg", "pack", None, "done")      # v219 : tache en parallele terminee (ou abandonnee : message ci-dessus)
         if toolkit.PAUSE.should_stop():
             print("[GUI] Stop demandé.")
             return True
@@ -14109,6 +14210,7 @@ class RetroBoxLEDGui:
         """Mode 1, page « Sans Recalbox » (v165) : carte pour un DMD utilise sans Recalbox -- langue, premier demarrage, animations de demarrage, GIFs, playlists
         (+ themes de citations choisis avant). AUCUN reglage Recalbox : pas de dossier ROMs, de systeme, de script, de .hi, de theme Recalbox, d'adresse Recalbox.
         Les restes d'un Mode 1 « avec Recalbox » du dossier de travail (systems/, caches, scripts, adresse) sont retires pour ne pas partir sur la carte."""
+        self._guide_call("enter", "prep")        # v219 : panneau guide
         sd_dir = self.sd_dir
         sd_dir.mkdir(parents=True, exist_ok=True)
         toolkit.prepare_sd_card(sd_dir, interactive=False)
@@ -14138,6 +14240,7 @@ class RetroBoxLEDGui:
             return
         if self._mode1_boot_anims_gifs_playlist(toolkit, sd_dir):
             return
+        self._guide_call("enter", "final")       # v219 : panneau guide
         for d in (self.sd_dir / "logs", self.sd_dir / "log"):
             if d.exists():
                 shutil.rmtree(d)
@@ -14712,7 +14815,7 @@ class RetroBoxLEDGui:
         lang = self.lang_var.get()
         return UI_TRANSLATIONS.get(lang, UI_TRANSLATIONS["fr"])
 
-    def _start_worker(self, target, args: tuple = (), kwargs: Optional[dict] = None, background: bool = False) -> threading.Thread:
+    def _start_worker(self, target, args: tuple = (), kwargs: Optional[dict] = None, background: bool = False, follow_logs: bool = True) -> threading.Thread:
         """Lance `target` dans un thread daemon et le suit dans
         self._active_workers, pour que _is_processing() (utilisee pour
         bloquer le changement d'onglet et securiser la fermeture) sache
@@ -14741,7 +14844,7 @@ class RetroBoxLEDGui:
             self._bg_workers.add(t)      # v215 : discret -- ni Logs, ni verrou d'onglet, ni retour d'onglet (l'utilisateur est sur l'onglet Playlist pendant ce temps)
         t.start()
 
-        if was_idle and not background:
+        if was_idle and not background and follow_logs:
             try:
                 sel = self.nb_top.select()
                 self._origin_tab_idx = self.nb_top.index(sel) if sel else None
@@ -16961,10 +17064,32 @@ class RetroBoxLEDGui:
 
     def _on_pipeline_finished(self) -> None:
         current_mode = self.mode_var.get()
-        if getattr(self, "_pi_final_msg", None):
+        guided = current_mode == "1" and self._guide_active()      # v219 : panneau guide -- les messages de fin deviennent l'ecran de fin du panneau (plus de popups)
+        if guided:
+            notices = []
+            final_text = ""
+            if getattr(self, "_pi_final_msg", None):
+                if getattr(self, "_pi_card_written", False):
+                    final_text = str(self._pi_final_msg)
+                else:
+                    self._guide.failed(str(self._pi_final_msg))       # la carte du Pi n'a pas pu etre ecrite / copiee : echec visible, detail technique ouvert
+                    self._pi_final_msg = None
+                    return
+                self._pi_final_msg = None
+            if not getattr(self, "_mode1_scripts_installed_ok", False) and not getattr(self, "_mode1_no_rb", False):
+                ui_end = self._get_ui_t()
+                try:
+                    notices.append(ui_end["mode1_rb_reminder_msg"](
+                        getattr(self, "_mode1_scripts_target", None) or prefs.get("recalbox_ip") or "?",
+                        getattr(self, "_mode1_scripts_staged_dir", self.sd_dir / "recalbox_userscripts")))
+                except Exception:   # noqa: BLE001
+                    pass
+            self._guide.finish(text=final_text, notices=notices, ok=True,
+                               on_copy=(None if self._target_is_pi() or getattr(self, "_pi_card_written", False) else (lambda: None)))
+        if not guided and getattr(self, "_pi_final_msg", None):
             self._themed_info("Raspberry Pi", self._pi_final_msg)
             self._pi_final_msg = None
-        if current_mode == "1" and not getattr(self, "_mode1_scripts_installed_ok", False) and not getattr(self, "_mode1_no_rb", False):
+        if not guided and current_mode == "1" and not getattr(self, "_mode1_scripts_installed_ok", False) and not getattr(self, "_mode1_no_rb", False):
             # Scripts Recalbox non installes automatiquement (RB non
             # confirmee, injoignable, ou installation reseau echouee) --
             # rappel explicite en fin de process (demande utilisateur).
@@ -17833,13 +17958,20 @@ class RetroBoxLEDGui:
         # nouvel onglet en meme temps qu'un worker ecrit intensivement
         # dans les logs). On revient de force sur Logs.
         if self._is_processing(foreground_only=True):
+            # v219 : avec le panneau guide du Mode 1, l'onglet de reference est Installation (le guide porte son propre detail technique), plus Logs
+            lock_idx = self._LOGS_TAB_INDEX
+            if self._guide_active():
+                try:
+                    lock_idx = self.nb_top.index(self.tab_main)
+                except Exception:   # noqa: BLE001
+                    lock_idx = self._LOGS_TAB_INDEX
             try:
                 sel = self.nb_top.select()
-                tab_idx = self.nb_top.index(sel) if sel else self._LOGS_TAB_INDEX
+                tab_idx = self.nb_top.index(sel) if sel else lock_idx
             except Exception:
-                tab_idx = self._LOGS_TAB_INDEX
-            if tab_idx != self._LOGS_TAB_INDEX:
-                self.nb_top.select(self._LOGS_TAB_INDEX)
+                tab_idx = lock_idx
+            if tab_idx != lock_idx:
+                self.nb_top.select(lock_idx)
                 return
 
         self._sync_target_with_tab()

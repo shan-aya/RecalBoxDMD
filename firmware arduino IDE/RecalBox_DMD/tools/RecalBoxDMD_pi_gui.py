@@ -1014,6 +1014,9 @@ class CardBuild:
                         media = ln[6:].strip()
                     elif ln.startswith("PCT "):
                         pct = int(ln[4:])
+                        _gc = getattr(self.gui, "_guide_call", None)
+                        if _gc:
+                            _gc("bg", "card", pct / 100.0)        # v219 : avancement de la carte dans le panneau guide du Mode 1
                         if pct >= last_pct + 10:
                             last_pct = pct
                             self._log(tr["step_write"].format(pct=pct))
@@ -1035,8 +1038,14 @@ class CardBuild:
                 raise RuntimeError("lettre de la partition media inconnue")
             self.media = media
             _LAST_PI.update({"host": s["host"], "user": s["user"], "pw": s["pw"]})
+            _gc = getattr(self.gui, "_guide_call", None)
+            if _gc:
+                _gc("bg", "card", 1.0, "done")        # v219 : carte ecrite -- ligne « en parallele » du panneau guide terminee
         except Exception as e:   # noqa: BLE001
             self.error = str(e)
+            _gc = getattr(self.gui, "_guide_call", None)
+            if _gc:
+                _gc("bg", "card", None, "error")
         finally:
             self.done.set()
 

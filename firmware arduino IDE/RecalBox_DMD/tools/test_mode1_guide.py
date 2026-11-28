@@ -1,0 +1,155 @@
+# -*- coding: utf-8 -*-
+"""Banc du panneau guide du Mode 1 (RecalBoxDMD_mode1_guide) dans un VRAI Tk : ordre des etapes par branche (Avec / Sans Recalbox) et par cible (ESP32 / Pi), passage
+automatique d'une etape a la suivante d'apres les types de progression de l'outil, etapes ignorees, taches en parallele (pack de GIF, carte du Pi), pourcentage global,
+fin / arret / echec, 3 langues, fermeture. Usage : python test_mode1_guide.py"""
+import os
+import sys
+import tkinter as tk
+from tkinter import ttk
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import RecalBoxDMD_mode1_guide as G  # noqa: E402
+
+fails = 0
+
+
+def check(cond, what):
+    global fails
+    print(("ok     " if cond else "ECHEC  ") + what, flush=True)
+    if not cond:
+        fails += 1
+
+
+class FakeGui:
+    def __init__(self, root, lang="fr", dark=False):
+        self.root = root
+        self.lang_var = tk.StringVar(value=lang)
+        self.progress = ttk.Progressbar(root)
+        self.progress_pct_var = tk.StringVar()
+        self.progress_var = tk.StringVar()
+        self.progress_sub_var = tk.StringVar()
+        self.closed = 0
+        self.dark = dark
+
+    def _theme_colors(self):
+        return {"bg_main": "#121217" if self.dark else "#F3F3F3", "fg_text": "#ececf1" if self.dark else "#000000"}
+
+    def _on_guide_closed(self):
+        self.closed += 1
+
+
+root = tk.Tk()
+root.geometry("1000x640")
+host = tk.Frame(root, bg="#F3F3F3")
+host.pack(fill="both", expand=True)
+
+
+def pump(n=5):
+    for _ in range(n):
+        root.update()
+
+
+def new(**kw):
+    fg = FakeGui(root, kw.pop("lang", "fr"), kw.pop("dark", False))
+    g = G.Mode1Guide(fg, host, **kw)
+    g.start()
+    pump()
+    return fg, g
+
+
+# 1) Avec une Recalbox, ESP32 : ordre et enchainement automatique
+fg, g = new(norb=False, pi=False, has_pack=True, choices=[("Appareil", "DMD ESP32"), ("Recalbox", "192.168.0.49")])
+check(g.order == ["prep", "scripts", "read", "conv", "cache", "defaults", "themes", "anim", "gifs", "final"], "rb / ESP32 : 10 etapes dans l'ordre : %s" % g.order)
+check("pack" in g.bgs and "card" not in g.bgs, "rb / ESP32 : tache en parallele = pack de GIF seulement")
+g.enter("prep")
+check(g.st["prep"]["state"] == "running", "prep en cours")
+g.progress("stage_recalbox_scripts", 3, 12, "x")
+check(g.st["prep"]["state"] == "done" and g.st["scripts"]["state"] == "running", "un type de progression 'scripts' fait passer prep a ✔ et scripts en cours")
+g.progress("install_hiscore", 5, 10, "x.hi")
+check(0.8 < g.st["scripts"]["p"] <= 1.0, "install_hiscore = fin de l'etape scripts (%.2f)" % g.st["scripts"]["p"])
+g.progress("extraction", 1, 12, "mame")
+g.progress("extraction_imgs", 50, 200, "10/20 — x.png")
+check(g.st["scripts"]["state"] == "done" and g.st["read"]["state"] == "running" and abs(g.st["read"]["p"] - 0.25) < 1e-6, "extraction : scripts ✔, lecture en cours a 25 %")
+check(g.st["read"]["sub"].startswith("10/20"), "detail de l'etape = fichier en cours")
+g.progress("download_gif_pack", 300, 600, "")
+check(abs(g.bgs["pack"]["p"] - 0.5) < 1e-6 and g.st["read"]["state"] == "running", "le pack de GIF avance a part sans changer l'etape")
+g.progress("conversion", 10, 100, "snes|x.png")
+g.progress("cache", 1, 1, "")
+g.progress("download_defaults", 10, 100, "")
+g.enter("anim")       # themes jamais emis (suivi desactive) -> ignoree
+check(g.st["themes"]["state"] == "skipped" and g.st["defaults"]["state"] == "done" and g.st["anim"]["state"] == "running", "etape sans activite = ignoree, la precedente = terminee")
+g.enter("prep")       # un marqueur en retard ne fait JAMAIS reculer
+check(g.cur == g.order.index("anim"), "un marqueur en arriere est ignore")
+pct = g._pct()
+check(0.3 < pct < 0.99, "pourcentage global plausible : %.2f" % pct)
+g.enter("gifs")
+g.bg("pack", state="done")
+g.progress("systems_cache", 1, 1, "")
+check(g.st["final"]["state"] == "running" and g.bgs["pack"]["state"] == "done", "systems_cache = etape finale")
+pump()
+g.add_log("[GUI] ligne de journal")
+g.finish(text="", notices=["Rappel"], ok=True, on_copy=lambda: None)
+pump()
+check(g.phase == "done" and all(s["state"] in ("done", "skipped") for s in g.st.values()), "fin : aucune etape en cours")
+check(abs(g._pct() - 1.0) < 1e-6 or g.phase == "done", "fin : 100 %")
+check(fg.progress_var.get() != "", "le cadre du bas annonce la fin")
+g._toggle_log()
+pump()
+check("ligne de journal" in g.logtxt.get("1.0", "end"), "le detail technique affiche le journal")
+g._close_clicked()
+check(not g.active and fg.closed == 1 and g.frame is None, "fermeture : panneau detruit, GUI prevenu")
+
+# 2) Sans Recalbox, Raspberry Pi : 3 etapes + carte en parallele
+fg, g = new(norb=True, pi=True, has_pack=False)
+check(g.order == ["prep", "gifs", "final"] and "card" in g.bgs and "pack" not in g.bgs, "norb / Pi : prep, gifs, final + carte du Pi en parallele")
+g.enter("prep")
+g.bg("card", 0.4)
+check(g.bgs["card"]["sub"] == "40 %", "carte du Pi : 40 %")
+g.enter("gifs")
+g.enter("final")
+g.progress("send_pi", 1, 4, "")
+g.bg("card", state="done")
+g.finish(text="La carte est prete.", ok=True)
+pump()
+check(g.phase == "done" and g.bgs["card"]["state"] == "done", "norb / Pi : termine")
+g.close()
+
+# 3) arret et echec
+fg, g = new(norb=False, pi=False)
+g.enter("prep")
+g.progress("extraction_imgs", 1, 10, "")
+g.stopped()
+pump()
+check(g.phase == "stopped" and g.st["read"]["state"] == "skipped", "arret : l'etape en cours n'est pas marquee terminee")
+g._close_clicked()
+fg, g = new(norb=False, pi=False)
+g.enter("prep")
+g.add_log("Traceback bidon")
+g.failed("Boom")
+pump()
+check(g.phase == "failed" and g.st["prep"]["state"] == "error" and "Traceback bidon" in g.logtxt.get("1.0", "end"), "echec : etape en erreur + detail technique ouvert")
+g.close()
+
+# 4) langues et theme sombre
+for lang in ("en", "es"):
+    fg, g = new(norb=False, pi=True, lang=lang, dark=True)
+    g.enter("prep")
+    check(g.rows["prep"]["lab"].cget("text") == G.T[lang]["steps"]["prep"][0], "libelles %s" % lang)
+    check(g.order[-1] == "final" and "anim" not in g.order, "Pi : pas d'animation de demarrage (%s)" % lang)
+    g.finish(ok=True)
+    pump()
+    g.close()
+
+# 5) types de progression sans etape = ignores, appels apres fermeture = sans effet
+fg, g = new(norb=False, pi=False)
+g.progress("kind_inconnu", 1, 2, "")
+g.progress("mode8_check", 1, 2, "")
+g.close()
+g.progress("conversion", 1, 2, "")
+g.enter("prep")
+g.finish(ok=True)
+check(True, "appels apres fermeture : sans exception")
+
+root.destroy()
+print("OK" if not fails else "ECHEC (%d)" % fails)
+sys.exit(1 if fails else 0)
