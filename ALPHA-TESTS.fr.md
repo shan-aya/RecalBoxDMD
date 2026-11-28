@@ -203,3 +203,16 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 3. Relancer le Mode 17 : plus rien à faire, aucune erreur.
 
 **Attendu** : La carte est écrite et vérifiée ; la partition média finit en UTF-8 et le reste ; le toolkit n'annonce jamais un succès qui n'a pas eu lieu.
+
+## T20 · GIFs de jeu : bouton « Recréer l'instantané »  —  *Toolkit*
+
+**Sur la carte SD ou le Pi, la recréation ne réécrit que `custom/games.json` ; aucun autre fichier n'est touché.**
+
+**Étapes**
+
+1. Ouvrir la page **GIFs de jeu** (onglet Personnalisation) sur une carte ou un Pi **sans instantané** (ou après un Mode 1 qui affichait « instantané absent ») : un message d'information annonce la recréation automatique.
+2. Quand c'est demandé, **confirmer ou choisir le dossier ROMs de la Recalbox** (celui qui contient les `gamelist.xml` des systèmes) : l'instantané est recréé, la liste des systèmes et des jeux apparaît et la date du dernier Mode 1 s'affiche dans la vue « Tous ».
+3. Avec un **Pi** comme source (démon 4.01 ou plus), vérifier que l'instantané est envoyé en Wi-Fi (message de réussite). Cliquer ensuite à la main sur **Recréer l'instantané** : le dossier ROMs est redemandé, sans erreur.
+4. Vérifier que les boutons de la page suivent le thème du toolkit (clair et sombre).
+
+**Attendu** : L'instantané est recréé sans refaire de Mode 1, depuis le dossier ROMs choisi ; aucune erreur, aucun autre fichier modifié. Les cartes texte marquées par un vrai Mode 1 ne sont pas retrouvées (normal).

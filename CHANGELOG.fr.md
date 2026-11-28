@@ -10,6 +10,12 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-11-28 — Boîte à outils 218117 (pré-release alpha) : le journal de session n'est plus supprimé en fin de Mode 1
+
+- **Le journal de session survit au Mode 1.** Il était écrit dans le dossier de travail, dont le dossier `logs/` est supprimé par le Mode 1 avant la copie : le journal de la session en cours disparaissait et son écriture s'arrêtait à ce moment-là. Il est maintenant écrit dans `%LOCALAPPDATA%\RecalBoxDMD\logs` (les 20 derniers sont conservés), et le bouton « Ouvrir le fichier de log » ouvre cet emplacement.
+- Inclut tout le build 217117. Numéro de build : 218117.
+- **Non testé** sur un Mode 1 réel complet (seulement une simulation du nettoyage, de l'élagage et les suites de tests existantes).
+
 ## 2026-11-28 — Boîte à outils 217117 (pré-release alpha) : corrections du Mode 1 pour la cible Raspberry Pi, logos connus conservés, bon lien de téléchargement alpha
 
 - **Mode 1 : la page des playlists de GIF perso s'ouvre maintenant après la popup « marche à suivre ».** Quand le téléchargement du pack de GIF était lancé pendant les questions, il verrouillait les onglets et vous renvoyait sur Logs : la page playlist n'apparaissait jamais. Ce téléchargement est désormais une tâche de fond discrète : il ne verrouille plus les onglets, ne bascule plus sur Logs et ne vous ramène plus à l'onglet de départ. Les boutons de la page playlist répondent encore « traitement en cours » tant que le téléchargement tourne (ils travaillent sur le même dossier `gifs/`).

@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="Firmware: v4.36" src="https://img.shields.io/badge/firmware-v4.36-blueviolet.svg">
-  <img alt="Herramienta PC: v217117" src="https://img.shields.io/badge/herramienta%20PC-v217117-blueviolet.svg">
+  <img alt="Herramienta PC: v218117" src="https://img.shields.io/badge/herramienta%20PC-v218117-blueviolet.svg">
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green.svg"></a>
   <img alt="Plataformas: ESP32 y Raspberry Pi" src="https://img.shields.io/badge/plataformas-ESP32%20%7C%20Raspberry%20Pi-blue.svg">
   <img alt="Panel: HUB75 128x32" src="https://img.shields.io/badge/panel-HUB75%20128x32-blue.svg">
@@ -78,6 +78,7 @@ Detalle de cada prueba (pasos y resultado esperado): [ALPHA-TESTS.es.md](ALPHA-T
 | **T17** | Toolkit | Temas de Recalbox (Modos 12 / 13) |
 | **T18** | Raspberry Pi | Nombres de archivo con acentos (partición de medios en UTF-8) |
 | **T19** | Toolkit | Modo 17 y Modo 1 en una tarjeta Raspberry Pi |
+| **T20** | Toolkit | GIFs de juego: botón «Recrear la instantánea» |
 
 ## ⚠️ Conviene saber
 

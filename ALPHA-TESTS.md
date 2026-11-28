@@ -203,3 +203,16 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 3. Re-run Mode 17: nothing more to do, no error.
 
 **Expected** : The card is written and verified; the media partition ends up in UTF-8 and stays so; the toolkit never announces a success that did not happen.
+
+## T20 · Game GIFs: « Rebuild snapshot » button  —  *Toolkit*
+
+**On the SD card or the Pi, the rebuild only rewrites `custom/games.json`; no other file is touched.**
+
+**Steps**
+
+1. Open the **Game GIFs** page (Customization tab) on a card or a Pi that has **no snapshot** (or after a Mode 1 that showed « snapshot missing »): an information message announces the automatic rebuild.
+2. When asked, **confirm or pick the Recalbox ROMs folder** (the one holding the systems' `gamelist.xml`): the snapshot is rebuilt, the list of systems and games appears and the date of the last Mode 1 is shown in the « All » view.
+3. With a **Pi** as source (daemon 4.01 or later), check the snapshot is sent over Wi-Fi (success message). Then click **Rebuild snapshot** again by hand: the ROMs folder is asked again, no error.
+4. Check that the page buttons follow the toolkit theme (light and dark).
+
+**Expected** : The snapshot is rebuilt without redoing Mode 1, from the ROMs folder you chose; no error, no other file modified. Text cards marked by a real Mode 1 are not recovered (expected).

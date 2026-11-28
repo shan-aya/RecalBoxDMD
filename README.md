@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="Firmware: v4.36" src="https://img.shields.io/badge/firmware-v4.36-blueviolet.svg">
-  <img alt="PC tool: v217117" src="https://img.shields.io/badge/PC%20tool-v217117-blueviolet.svg">
+  <img alt="PC tool: v218117" src="https://img.shields.io/badge/PC%20tool-v218117-blueviolet.svg">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
   <img alt="Platforms: ESP32 and Raspberry Pi" src="https://img.shields.io/badge/platforms-ESP32%20%7C%20Raspberry%20Pi-blue.svg">
   <img alt="Panel: HUB75 128x32" src="https://img.shields.io/badge/panel-HUB75%20128x32-blue.svg">
@@ -78,6 +78,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T17** | Toolkit | Recalbox themes (Modes 12 / 13) |
 | **T18** | Raspberry Pi | Accented file names (UTF-8 media partition) |
 | **T19** | Toolkit | Mode 17 and Mode 1 on a Raspberry Pi card |
+| **T20** | Toolkit | Game GIFs: « Rebuild snapshot » button |
 
 ## ⚠️ Good to know
 

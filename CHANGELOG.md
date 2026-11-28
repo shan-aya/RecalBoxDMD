@@ -10,6 +10,12 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-11-28 — Toolkit 218117 (alpha pre-release): the session log is no longer deleted at the end of Mode 1
+
+- **The session log survives Mode 1.** It used to be written in the work folder, whose `logs/` folder Mode 1 deletes before the copy: the log of the running session disappeared and its writing stopped at that point. It is now written to `%LOCALAPPDATA%\RecalBoxDMD\logs` (the last 20 are kept), and the "Open the log file" button opens that location.
+- Includes everything from build 217117. Build number: 218117.
+- **Not tested** on a complete real Mode 1 (only a simulation of the cleanup, the pruning and the existing test suites).
+
 ## 2026-11-28 — Toolkit 217117 (alpha pre-release): Mode 1 fixes for the Raspberry Pi target, known logos kept, correct alpha download link
 
 - **Mode 1: the custom GIF playlist page now opens after the "how to proceed" popup.** When the GIF pack download was started during the questions, it locked the tabs and sent you back to the Logs tab, so the playlist page never showed up. That download is now a discreet background task: it no longer locks the tabs, switches to Logs or brings you back to the starting tab. The playlist buttons still answer "processing in progress" while the download is running (they work on the same `gifs/` folder).
