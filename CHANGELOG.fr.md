@@ -8,6 +8,20 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-11-28 — Boîte à outils 218116 (stable) : corrections du Mode 1, logos connus conservés, journal conservé, bon lien de téléchargement
+
+Même code que le build alpha 218117, qui portait ces changements en premier.
+
+- **Mode 1 : la page des playlists de GIF perso s'ouvre maintenant après la popup « marche à suivre ».** Le téléchargement du pack de GIF lancé pendant les questions verrouillait les onglets et vous renvoyait sur Logs. C'est désormais une tâche de fond discrète. Les boutons de la page playlist répondent encore « traitement en cours » tant qu'elle tourne (ils travaillent sur le même dossier `gifs/`).
+- **Mode 1 : le journal est sur « Tout » et les étapes longues disent « veuillez patienter ».** Votre niveau de journal est restitué ensuite, sauf si vous l'avez changé. Chaque étape longue (extraction des images, conversion, cache, images par défaut, logos de thèmes, écriture de la carte du Raspberry Pi) est annoncée dans le journal et dans la barre de progression.
+- **Mode 1 : la fenêtre des citations se ferme seule après une installation réussie** (elle restait ouverte et réaffichait la même liste). En cas d'échec, elle reste ouverte.
+- **Cible Raspberry Pi : plus de panneau « Copier sur la carte SD » une fois la carte écrite par le Mode 1.**
+- **Mode 1 : un logo connu n'est jamais remplacé par une carte texte.** Si le `gamelist.xml` de la Recalbox n'a plus de logo pour un jeu (scrape partiel ou dégradé) mais que la sortie précédente avait son vrai logo, ce logo est conservé. Un logo présent dans le `gamelist.xml` l'emporte toujours.
+- **Le journal de session survit au Mode 1.** Il est écrit dans `%LOCALAPPDATA%\RecalBoxDMD\logs` (les 20 derniers sont conservés) et non plus dans le dossier de travail, que le Mode 1 vide.
+- **Le bouton « Télécharger la boîte à outils du canal du DMD » ouvre la bonne page :** la dernière boîte à outils de ce canal (la pré-release alpha pour le canal alpha), et non la page générique des releases.
+- GIFs de jeu : l'instantané du Mode 1 est maintenant écrit même quand la copie du Mode 6 avait des fichiers en échec, et un bouton « Recréer l'instantané » existe ; les deux sont dans la zone de personnalisation, qui reste masquée dans le toolkit stable.
+- **Non testé** sur un Mode 1 réel complet sur matériel ; seuls des tests synthétiques et les suites de tests existantes ont été lancés. Numéro de build : 218116 (alpha : 218117).
+
 ## 2026-11-25 — Boîte à outils 213114 : même code que le build alpha (aucun changement visible)
 
 - Aucun changement visible dans le toolkit stable : la fenêtre « Tests alpha » n'existe que dans le toolkit alpha.

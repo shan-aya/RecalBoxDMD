@@ -8,6 +8,20 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-11-28 — Caja de herramientas 218116 (estable): correcciones del Modo 1, logos conocidos conservados, registro conservado, enlace de descarga correcto
+
+Mismo código que el build alfa 218117, que llevó estos cambios primero.
+
+- **Modo 1: la página de listas de GIF personalizados ahora se abre después del aviso «cómo proceder».** La descarga del pack de GIF iniciada durante las preguntas bloqueaba las pestañas y te devolvía a Logs. Ahora es una tarea de fondo discreta. Los botones de la página de listas siguen respondiendo «procesamiento en curso» mientras dura (trabajan sobre la misma carpeta `gifs/`).
+- **Modo 1: el registro está en «Todo» y los pasos largos dicen «espere, por favor».** Tu nivel de registro se restituye después, salvo que lo hayas cambiado. Cada paso largo (extracción de imágenes, conversión, caché, imágenes por defecto, logos de temas, escritura de la tarjeta de la Raspberry Pi) se anuncia en el registro y en la barra de progreso.
+- **Modo 1: la ventana de citas se cierra sola tras una instalación correcta** (se quedaba abierta y mostraba otra vez la misma lista). Si la instalación falla, queda abierta.
+- **Destino Raspberry Pi: ya no aparece el panel «Copiar a la tarjeta SD» una vez escrita la tarjeta por el Modo 1.**
+- **Modo 1: un logo conocido nunca se sustituye por una tarjeta de texto.** Si el `gamelist.xml` de Recalbox ya no tiene logo para un juego (scrape parcial o degradado) pero la salida anterior tenía su logo real, se conserva ese logo. Un logo presente en el `gamelist.xml` siempre gana.
+- **El registro de sesión sobrevive al Modo 1.** Se escribe en `%LOCALAPPDATA%\RecalBoxDMD\logs` (se conservan los 20 últimos) y no en la carpeta de trabajo, que el Modo 1 vacía.
+- **El botón «Descargar la caja de herramientas del canal del DMD» abre la página correcta:** la última caja de herramientas de ese canal (la pre-release alfa para el canal alfa), y no la página genérica de releases.
+- GIFs de juego: la instantánea del Modo 1 ahora se escribe incluso cuando la copia del Modo 6 tenía archivos fallidos, y existe un botón «Recrear la instantánea»; ambos están en la zona de personalización, que sigue oculta en la caja de herramientas estable.
+- **No probado** en un Modo 1 real completo en hardware; solo se ejecutaron pruebas sintéticas y las suites de pruebas existentes. Número de build: 218116 (alfa: 218117).
+
 ## 2026-11-25 — Caja de herramientas 213114: mismo código que la versión alfa (sin cambios visibles)
 
 - Sin cambios visibles en el toolkit estable: la ventana «Pruebas alfa» solo existe en el toolkit alfa.

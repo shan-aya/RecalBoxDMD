@@ -8,6 +8,20 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-11-28 — Toolkit 218116 (stable): Mode 1 fixes, known logos kept, session log kept, correct download link
+
+Same code as the alpha build 218117, which carried these changes first.
+
+- **Mode 1: the custom GIF playlist page now opens after the "how to proceed" popup.** The GIF pack download started during the questions used to lock the tabs and send you back to the Logs tab. It is now a discreet background task. The playlist buttons still answer "processing in progress" while it runs (they work on the same `gifs/` folder).
+- **Mode 1: the log is on "All" and long steps say "please wait".** Your own log level is restored afterwards, unless you changed it. Each long step (image extraction, conversion, cache, default images, theme logos, writing the Raspberry Pi card) is announced in the log and in the progress bar.
+- **Mode 1: the quotes window closes by itself after a successful install** (it used to stay open and show the same list again). If an install fails, it stays open.
+- **Raspberry Pi target: no more "Copy to SD card" panel after Mode 1 has written the card.**
+- **Mode 1: a known logo is never replaced by a text card.** If the Recalbox `gamelist.xml` no longer has a logo for a game (partial or degraded scrape) but the previous output had its real logo, that logo is kept. A logo present in the `gamelist.xml` always wins.
+- **The session log survives Mode 1.** It is written to `%LOCALAPPDATA%\RecalBoxDMD\logs` (the last 20 are kept) instead of the work folder, which Mode 1 empties.
+- **The "Download the toolkit of the DMD's channel" button opens the right page:** the latest toolkit of that channel (the alpha pre-release for the alpha channel), not the generic releases page.
+- Game GIFs: the Mode 1 snapshot is now written even when the Mode 6 copy had failed files, and a "Rebuild snapshot" button exists; both live in the customization area, which stays hidden in the stable toolkit.
+- **Not tested** on a complete real Mode 1 on hardware; only synthetic tests and the existing test suites were run. Build number: 218116 (alpha: 218117).
+
 ## 2026-11-25 — Toolkit 213114: same code as the alpha build (no visible change)
 
 - No visible change in the stable toolkit: the "Alpha tests" window only exists in the alpha toolkit.
