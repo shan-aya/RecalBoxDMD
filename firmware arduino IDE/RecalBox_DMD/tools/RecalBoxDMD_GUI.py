@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v214 - 2026-11-28 - safe-modify - GIFS DE JEU : (1) BUG REEL corrige : custom/games.json (instantane du Mode 1) n'etait jamais ecrit sur la carte quand la copie du Mode 6 avait des fichiers en echec ou passait par la reprise (onglet « instantane absent », signale par un testeur) ; (2) bouton « Recreer l'instantane » (gamelist.xml du dossier ROMs, TOUJOURS demande / confirme, sans refaire de Mode 1) : ecriture sur la carte SD ou envoi Wi-Fi au Pi (demon >= 4.01 : /gg-put accepte /custom/games.json) + recreation AUTOMATIQUE avec message d'info quand l'instantane est absent ; (3) date du Mode 1 affichee en vue « Tous » ; (4) boutons de la fenetre qui suivent le theme ; build 214115 (alpha)
 # v213 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » : envoi LENT (retour utilisateur : on recliquait plusieurs fois) : pendant l'envoi les boutons Envoyer / Annuler sont grises, le test est marque ⏳, un chrono « Envoi en cours... n s » s'affiche et un clic sur le meme test est refuse ; en cas d'echec tout est libere (callback on_fail de _dc_send) ; build 213115 (alpha, non publie)
 # v212 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » : l'utilisateur voit ce qu'il a DEJA FAIT et ce qu'il RESTE A FAIRE (icone par test : ✅ ❌ 🟠 ➖ fait, ⚪ a faire, ⚠ fait sur d'anciennes versions ; compteur ; filtre Tous / Reste a faire / Faits), memoire locale des envois (prefs alpha_tests_sent), renvoi identique refuse, bouton « Annuler mon résultat » (result=withdraw), libelle « Recalbox injoignable (eteinte ?) » distinct de « version illisible » ; builds 212115 (alpha) / 212114 (stable)
 # v211 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » : l'apercu de ce qui sera envoye est INTEGRE a la fenetre (detection des versions a l'ouverture, code d'appairage dans la fenetre, bouton Envoyer = consentement, envoi direct) : un clic et une fenetre en moins ; le resultat de l'envoi s'affiche dans la fenetre ; builds 211115 (alpha) / 211114 (stable)
@@ -17096,6 +17097,13 @@ class RetroBoxLEDGui:
                     "reprendra où elle s'est arrêtée."
                 )
             if failed:
+                # Instantane du Mode 1 (custom/games.json) ecrit MEME si des fichiers ont echoue : avant, l'erreur ci-dessous
+                # court-circuitait l'ecriture et la reprise ne la refaisait pas -> « instantane absent » dans l'onglet GIFs de jeu.
+                try:
+                    import custom_logos
+                    custom_logos.merge_snapshot_to_drive(self.sd_dir, dst_drive)
+                except Exception as _e:   # noqa: BLE001
+                    print(f"⚠ [GUI] Instantané non écrit ({_e})")
                 raise RuntimeError(
                     f"{len(failed)} fichier(s) en échec. "
                     "Vérifiez que la carte SD n'est pas protégée en écriture "
@@ -17250,7 +17258,7 @@ class RetroBoxLEDGui:
                     "Vérifiez que la carte SD n'est pas protégée en écriture "
                     "et qu'il reste de l'espace libre."
                 )
-            _apply_custom_logos_after_copy(dst_drive)
+            _apply_custom_logos_after_copy(dst_drive, self.sd_dir)   # work_dir : sans lui l'instantane du Mode 1 (custom/games.json) n'etait jamais ecrit apres une reprise
         except Exception as e:
             print(f"❌ [GUI] Erreur retry copie SD : {e}")
             self.root.after(0, self._on_mode6_flash_error, str(e))

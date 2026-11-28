@@ -192,6 +192,7 @@ The **Customization** tab has two pages: **Logo replacement** and **Game GIFs ma
 - **Import a GIF…**: takes an image or GIF from your PC, converts it to 128×32 (looping LED preview) and stores it in the folder for this game.
 - **Auto add…**: copies in one go every GIF whose name **surely** matches a game title. **Exclusions…**: GIFs never to play for a game. **Delete all**: empties the folder (back to auto mode).
 - **Copy / Remove / Rename / Exclude** act on the ticked GIFs. The originals in /gifs are never modified.
+- **Rebuild snapshot**: the game list comes from the *snapshot* of the last Mode 1 (`custom/games.json` on the card or the Pi). If it is missing, the toolkit offers to rebuild it **without redoing Mode 1**: it asks you to choose (or confirm) the Recalbox **ROMs folder**, reads its `gamelist.xml` files, then writes the snapshot to the SD card or sends it to the Pi over Wi-Fi (Pi daemon 4.01 or later; with an older daemon, put the card in the PC and rebuild it there). The same button forces a rebuild at any time. Text cards marked by a real Mode 1 cannot be recovered this way.
 
 **Three playback modes on the DMD**, depending on what /gifs_jeux contains:
 

@@ -52,6 +52,12 @@ T = {
         "no_pi_found": "Aucun Raspberry Pi trouvé sur le réseau.", "pi_unreachable": "Raspberry Pi injoignable, ou démon trop ancien (il faut la version 3.87 ou plus) : {why}",
         "pi_too_old": "Le Raspberry Pi est en version {v} : cette page demande le démon 3.87 ou plus (canal ALPHA ; les versions 3.83 et antérieures n'ont pas les GIFs du jeu). Passez le Pi sur le canal alpha (page Réglages du DMD), puis réessayez.",
         "no_games_pi": "Aucune liste de jeux sur ce Raspberry Pi (instantané du Mode 1 absent) : lancez le Mode 1 vers le Pi, puis revenez ici.", "src_snap_pi": "Liste des jeux : dernier Mode 1 du Pi ({date})",
+        "snap_btn": "Recréer l'instantané", "snap_empty": "Aucun gamelist.xml exploitable dans le dossier ROMs : instantané non créé.",
+        "snap_need_roms": "L'instantané du Mode 1 est toujours absent sur cette cible. Pour le recréer SANS refaire de Mode 1, cliquez sur « Recréer l'instantané » et choisissez le dossier ROMs de la Recalbox.",
+        "snap_auto_info": "L'instantané du Mode 1 est absent sur cette cible. Il peut être recréé sans refaire de Mode 1, à partir des gamelist.xml du dossier ROMs de la Recalbox : choisissez (ou confirmez) ce dossier dans la fenêtre suivante, puis il sera envoyé / écrit sur la cible.",
+        "snap_pick_roms": "Dossier ROMs de la Recalbox (contient les dossiers de systèmes avec leur gamelist.xml)", "snap_no_gamelist": "Aucun gamelist.xml trouvé dans :\n{path}\n\nChoisissez le dossier ROMs de la Recalbox (par ex. \\\\RECALBOX\\share\\roms), celui qui contient les dossiers de systèmes.",
+        "snap_done_pi": "Instantané recréé et envoyé au Raspberry Pi : {n} système(s), {g} jeu(x).", "snap_done_sd": "Instantané recréé et écrit sur la carte SD : {n} système(s), {g} jeu(x).",
+        "snap_pi_old": "Le démon de ce Raspberry Pi est trop ancien pour recevoir l'instantané en Wi-Fi (mise à jour du démon requise). Solution : retirez la carte, branchez-la au PC, choisissez « Carte SD » et recréez l'instantané.",
         "excl_pi_note": "Raspberry Pi : le fichier est enregistré directement sur le Pi, il n'y a rien à envoyer.",
         "err": "Impossible : {why}", "import_title": "Importer un GIF", "import_dest": "Dossier de destination dans /gifs :", "import_name": "Nom du fichier :", "import_pick": "Choisir le GIF…",
         "import_done": "Importé : {sd}", "pick_gif": "GIF à importer", "rank_lbl": "détection", "preview_none": "(aucun aperçu)", "frames": "{n} image(s)", "sd_gifs0": "Aucun GIF trouvé dans « gifs » de cette carte.",
@@ -95,6 +101,12 @@ T = {
         "no_pi_found": "No Raspberry Pi found on the network.", "pi_unreachable": "Raspberry Pi unreachable, or daemon too old (version 3.87 or later is required): {why}",
         "pi_too_old": "The Raspberry Pi runs version {v}: this page needs daemon 3.87 or later (ALPHA channel; versions 3.83 and earlier do not have the game GIFs). Switch the Pi to the alpha channel (DMD Settings page), then try again.",
         "no_games_pi": "No game list on this Raspberry Pi (Mode 1 snapshot missing): run Mode 1 towards the Pi, then come back.", "src_snap_pi": "Game list: last Mode 1 of the Pi ({date})",
+        "snap_btn": "Rebuild snapshot", "snap_empty": "No usable gamelist.xml in the ROMs folder: snapshot not created.",
+        "snap_need_roms": "The Mode 1 snapshot is still missing on this target. To rebuild it WITHOUT redoing Mode 1, click \"Rebuild snapshot\" and choose the Recalbox ROMs folder.",
+        "snap_auto_info": "The Mode 1 snapshot is missing on this target. It can be rebuilt without redoing Mode 1, from the gamelist.xml files of the Recalbox ROMs folder: choose (or confirm) that folder in the next window, then it will be sent / written to the target.",
+        "snap_pick_roms": "Recalbox ROMs folder (contains the system folders with their gamelist.xml)", "snap_no_gamelist": "No gamelist.xml found in:\n{path}\n\nChoose the Recalbox ROMs folder (e.g. \\\\RECALBOX\\share\\roms), the one that contains the system folders.",
+        "snap_done_pi": "Snapshot rebuilt and sent to the Raspberry Pi: {n} system(s), {g} game(s).", "snap_done_sd": "Snapshot rebuilt and written to the SD card: {n} system(s), {g} game(s).",
+        "snap_pi_old": "This Raspberry Pi's daemon is too old to receive the snapshot over Wi-Fi (daemon update required). Workaround: remove the card, plug it into the PC, choose \"SD card\" and rebuild the snapshot.",
         "excl_pi_note": "Raspberry Pi: the file is saved directly on the Pi, nothing to send.",
         "err": "Not possible: {why}", "import_title": "Import a GIF", "import_dest": "Destination folder in /gifs:", "import_name": "File name:", "import_pick": "Choose the GIF…",
         "import_done": "Imported: {sd}", "pick_gif": "GIF to import", "rank_lbl": "match", "preview_none": "(no preview)", "frames": "{n} frame(s)", "sd_gifs0": "No GIF found in this card's “gifs” folder.",
@@ -138,6 +150,12 @@ T = {
         "no_pi_found": "No se encontró ninguna Raspberry Pi en la red.", "pi_unreachable": "Raspberry Pi inaccesible, o demonio demasiado antiguo (hace falta la versión 3.87 o superior): {why}",
         "pi_too_old": "La Raspberry Pi está en la versión {v}: esta página necesita el demonio 3.87 o superior (canal ALPHA; las versiones 3.83 y anteriores no tienen los GIFs del juego). Pase la Pi al canal alpha (página Ajustes del DMD) y vuelva a intentarlo.",
         "no_games_pi": "Ninguna lista de juegos en esta Raspberry Pi (falta la instantánea del Modo 1): ejecute el Modo 1 hacia la Pi y vuelva.", "src_snap_pi": "Lista de juegos: último Modo 1 de la Pi ({date})",
+        "snap_btn": "Recrear la instantánea", "snap_empty": "Ningún gamelist.xml utilizable en la carpeta ROMs: instantánea no creada.",
+        "snap_need_roms": "Sigue faltando la instantánea del Modo 1 en este destino. Para recrearla SIN repetir el Modo 1, pulse «Recrear la instantánea» y elija la carpeta ROMs de Recalbox.",
+        "snap_auto_info": "Falta la instantánea del Modo 1 en este destino. Se puede recrear sin repetir el Modo 1, a partir de los gamelist.xml de la carpeta ROMs de Recalbox: elija (o confirme) esa carpeta en la ventana siguiente y se enviará / escribirá en el destino.",
+        "snap_pick_roms": "Carpeta ROMs de Recalbox (contiene las carpetas de sistemas con su gamelist.xml)", "snap_no_gamelist": "No se encontró ningún gamelist.xml en:\n{path}\n\nElija la carpeta ROMs de Recalbox (p. ej. \\\\RECALBOX\\share\\roms), la que contiene las carpetas de sistemas.",
+        "snap_done_pi": "Instantánea recreada y enviada a la Raspberry Pi: {n} sistema(s), {g} juego(s).", "snap_done_sd": "Instantánea recreada y escrita en la tarjeta SD: {n} sistema(s), {g} juego(s).",
+        "snap_pi_old": "El demonio de esta Raspberry Pi es demasiado antiguo para recibir la instantánea por Wi-Fi (se requiere actualizarlo). Solución: retire la tarjeta, conéctela al PC, elija «Tarjeta SD» y recree la instantánea.",
         "excl_pi_note": "Raspberry Pi: el archivo se guarda directamente en la Pi, no hay nada que enviar.",
         "err": "No es posible: {why}", "import_title": "Importar un GIF", "import_dest": "Carpeta de destino en /gifs:", "import_name": "Nombre del archivo:", "import_pick": "Elegir el GIF…",
         "import_done": "Importado: {sd}", "pick_gif": "GIF a importar", "rank_lbl": "detección", "preview_none": "(sin vista previa)", "frames": "{n} imagen(es)", "sd_gifs0": "Ningún GIF en la carpeta «gifs» de esta tarjeta.",
@@ -338,6 +356,15 @@ class GameGifsWindow:
     # ------------------------------------------------------------------ theme
     _SEMANTIC_FG = {"#1B7F3B", "#B26A00", "#C62828", "#333333", "#AAAAAA"}      # couleurs de texte voulues (vert / orange / rouge...) : jamais recolorees
 
+    def _colors(self) -> dict:
+        """Couleurs COURANTES du theme (boutons compris) : lues a chaque creation de bouton et a chaque apply_theme, jamais figees."""
+        c = {}
+        try:
+            c = self.app._theme_colors()
+        except Exception:   # noqa: BLE001
+            pass
+        return {"bg_button_normal": c.get("bg_button_normal", "#FFFFFF"), "fg_text": c.get("fg_text", self.fg), "bg_main": c.get("bg_main", self.bg)}
+
     def apply_theme(self):
         """Le theme est applique APRES la construction de la page (page construite au premier affichage) et peut changer ensuite : les cadres dont la couleur n'est plus celle
         du theme (le theme garde un cadre « deja personnalise ») ne suivaient pas. On relit les couleurs COURANTES et on recolore cadres, libelles, boutons radio, curseur et
@@ -363,6 +390,9 @@ class GameGifsWindow:
                         if str(ch.cget("fg")).upper() not in self._SEMANTIC_FG:
                             opts["fg"] = self.fg
                         ch.configure(**opts)
+                    elif cls == "Button":
+                        bc = self._colors()
+                        ch.configure(bg=bc["bg_button_normal"], fg=bc["fg_text"], activebackground=bc["bg_button_normal"], activeforeground=bc["fg_text"])
                     elif cls in ("Radiobutton", "Checkbutton"):
                         ch.configure(bg=self.bg, fg=self.fg, activebackground=self.bg, selectcolor=self.bg)
                     elif cls == "Scale":
@@ -387,7 +417,8 @@ class GameGifsWindow:
 
     # ------------------------------------------------------------------ construction
     def _btn(self, parent, key, command, **kw):
-        opts = {"bg": "#FFFFFF", "fg": "black", "bd": 2, "relief": "solid", "padx": 8, "pady": 2}
+        c = self._colors()
+        opts = {"bg": c["bg_button_normal"], "fg": c["fg_text"], "activebackground": c["bg_button_normal"], "activeforeground": c["fg_text"], "bd": 2, "relief": "solid", "padx": 8, "pady": 2}
         opts.update(kw)
         b = tk.Button(parent, text=self.t(key), command=command, **opts)
         if "tip_" + key in T["fr"]:
@@ -406,6 +437,7 @@ class GameGifsWindow:
             tk.Radiobutton(kinds, text=self.t(key), variable=self.src_mode, value=val, bg=self.bg, fg=self.fg, selectcolor=self.bg, activebackground=self.bg,
                            command=self._on_src_mode).pack(side="left", padx=(0, 14))
         self._btn(kinds, "help_btn", self._show_help, pady=0).pack(side="left", padx=(6, 0))
+        self._btn(kinds, "snap_btn", lambda: self._rebuild_snapshot(False), pady=0).pack(side="left", padx=(6, 0))
         self.src_lbl = tk.Label(top, text="", bg=self.bg, fg=self.fg, anchor="e", font=("TkDefaultFont", 8))
         self.src_lbl.grid(row=0, column=2, columnspan=3, sticky="e")
         self.sd_lbl = tk.Label(top, text=self.t("sd"), bg=self.bg, fg=self.fg)
@@ -630,6 +662,7 @@ class GameGifsWindow:
             _pref_set("game_gifs_sd", val)
             store = gs.SdStore(val)
             self.snap = cl.load_snapshot(cl.snapshot_path(val))
+            snap_missing = not cl.snapshot_path(val).is_file()
             names = sorted(set(self.snap["systems"]) | set(cl.list_systems_sd(val)), key=str.lower)
         else:
             if not val:
@@ -647,6 +680,7 @@ class GameGifsWindow:
             finally:
                 self.win.configure(cursor="")
             _pref_set("game_gifs_pi", val)
+            snap_missing = not data
             self.snap = cl.new_snapshot()
             if data:
                 tmpd = Path(tempfile.mkdtemp(prefix="gifs_snap_"))
@@ -658,6 +692,10 @@ class GameGifsWindow:
             names = sorted(self.snap["systems"], key=str.lower)
         self._release_store()
         self.sd_root = store
+        if snap_missing and getattr(self, "_auto_snap_key", None) != (pi, val):   # instantane absent : recreation automatique (une seule tentative par cible, pas de boucle)
+            self._auto_snap_key = (pi, val)
+            if self._rebuild_snapshot(True):
+                return
         self.system_combo["values"] = [self.t("sys_all")] + names
         if not names:
             messagebox.showinfo(self.t("title"), self.t("no_games_pi" if pi else "no_games"), parent=self.win)
@@ -665,6 +703,70 @@ class GameGifsWindow:
         keep = self.system if (self.system in names or self.system == ALL_KEY) else names[0]
         self.system_var.set(self.t("sys_all") if keep == ALL_KEY else keep)
         self._load_system(keep)
+
+    def _rebuild_snapshot(self, auto=False) -> bool:
+        """Recree custom/games.json SANS refaire de Mode 1 : liste des jeux = gamelist.xml du dossier ROMs (celui de la fenetre principale), puis ecriture sur la carte SD
+        (fusion : le plus recent gagne par systeme) ou envoi au Pi en Wi-Fi (POST /gg-put, demon recent). `auto` : appel de _reload() quand l'instantane est absent ; renvoie
+        True si un traitement asynchrone a pris la main (l'appelant n'affiche alors rien : _reload() est relance a la fin)."""
+        store = self.sd_root
+        pi = self.src_mode.get() == "pi"
+        if store is None:
+            messagebox.showinfo(self.t("title"), self.t("no_pi" if pi else "no_sd"), parent=self.win)
+            return False
+        if auto:
+            messagebox.showinfo(self.t("title"), self.t("snap_auto_info"), parent=self.win)
+        # TOUJOURS demander / confirmer le dossier ROMs (celui de la fenetre principale est propose) : un dossier ROMs perime ou d'une autre Recalbox donnerait une liste fausse
+        cur = ""
+        try:
+            cur = self.app.roms_path_var.get().strip()
+        except Exception:   # noqa: BLE001
+            pass
+        roms = filedialog.askdirectory(parent=self.win, title=self.t("snap_pick_roms"), initialdir=cur if cur and Path(cur).exists() else None, mustexist=True)
+        if not roms:                                  # annule
+            if auto:
+                messagebox.showinfo(self.t("title"), self.t("snap_need_roms"), parent=self.win)
+            return pi if auto else False
+        roms = str(Path(roms))
+        if not cl.roms_systems(roms):
+            messagebox.showinfo(self.t("title"), self.t("snap_no_gamelist", path=roms), parent=self.win)
+            return pi if auto else False
+        try:
+            self.app.roms_path_var.set(roms)          # memorise le choix pour les autres fonctions du toolkit
+        except Exception:   # noqa: BLE001
+            pass
+
+        def work():
+            roms_map = cl.roms_systems(roms)
+            only = set(cl.list_systems_sd(store.root)) if store.kind == "sd" else None   # carte : seulement les systemes qu'elle possede ; Pi : tous (non listables)
+            snap = cl.build_snapshot_from_roms(roms_map, only, log=print)
+            if not snap["systems"]:
+                return None
+            if store.kind == "sd":
+                path = cl.snapshot_path(store.root)
+                merged = cl.merge_snapshots(cl.load_snapshot(path), snap)
+                cl.save_snapshot(path, merged)
+                snap = merged
+            else:
+                try:
+                    store.put("/custom/games.json", cl.snapshot_bytes(snap))
+                except OSError as e:
+                    if str(e).startswith("400"):      # demon sans l'autorisation d'ecriture de /custom/games.json
+                        raise RuntimeError(self.t("snap_pi_old")) from None
+                    raise
+            return snap
+
+        def finished(snap):
+            if snap is None:
+                messagebox.showinfo(self.t("title"), self.t("snap_empty"), parent=self.win)
+                if auto and not pi:
+                    self._reload()
+                return
+            n, g = len(snap["systems"]), sum(len(e["games"]) for e in snap["systems"].values())
+            messagebox.showinfo(self.t("title"), self.t("snap_done_pi" if pi else "snap_done_sd", n=n, g=g), parent=self.win)
+            self._reload()
+
+        self._do(work, finished)
+        return True
 
     def _sys_key(self, shown):
         return ALL_KEY if shown == self.t("sys_all") else shown
@@ -693,7 +795,8 @@ class GameGifsWindow:
             if system == ALL_KEY:                        # « Tous » : les jeux de tous les systemes (instantane + visuels de la SD)
                 lib = self._lib_snap()
                 games = [g for s in sorted(lib["systems"], key=str.lower) for g in (cl.games_from_snapshot(lib, s) or [])]
-                source = ("snap", "")
+                _dates = [str(e.get("date", "")) for e in lib["systems"].values() if e.get("date")]
+                source = ("snap", max(_dates).replace("T", " ")[:16] if _dates else "")   # « Tous » : date du Mode 1 le plus recent (avant : « ? »)
             else:
                 games = cl.games_from_snapshot(self.snap, system)
                 source = ("snap", self.snap["systems"][system].get("date", "")) if games is not None else ("sd", "")
