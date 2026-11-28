@@ -644,6 +644,45 @@
     "fr": "Utiliser une carte de rechange : le Mode 1 l'efface (sauf si vous conservez la partition média).",
     "es": "Use una tarjeta de repuesto: el Modo 1 la borra (salvo que conserve la partición de medios)."
    }
+  },
+  {
+   "id": "T20",
+   "area": "TOOL",
+   "title": {
+    "en": "Game GIFs: « Rebuild snapshot » button",
+    "fr": "GIFs de jeu : bouton « Recréer l'instantané »",
+    "es": "GIFs de juego: botón «Recrear la instantánea»"
+   },
+   "steps": {
+    "en": [
+     "Open the **Game GIFs** page (Customization tab) on a card or a Pi that has **no snapshot** (or after a Mode 1 that showed « snapshot missing »): an information message announces the automatic rebuild.",
+     "When asked, **confirm or pick the Recalbox ROMs folder** (the one holding the systems' `gamelist.xml`): the snapshot is rebuilt, the list of systems and games appears and the date of the last Mode 1 is shown in the « All » view.",
+     "With a **Pi** as source (daemon 4.01 or later), check the snapshot is sent over Wi-Fi (success message). Then click **Rebuild snapshot** again by hand: the ROMs folder is asked again, no error.",
+     "Check that the page buttons follow the toolkit theme (light and dark)."
+    ],
+    "fr": [
+     "Ouvrir la page **GIFs de jeu** (onglet Personnalisation) sur une carte ou un Pi **sans instantané** (ou après un Mode 1 qui affichait « instantané absent ») : un message d'information annonce la recréation automatique.",
+     "Quand c'est demandé, **confirmer ou choisir le dossier ROMs de la Recalbox** (celui qui contient les `gamelist.xml` des systèmes) : l'instantané est recréé, la liste des systèmes et des jeux apparaît et la date du dernier Mode 1 s'affiche dans la vue « Tous ».",
+     "Avec un **Pi** comme source (démon 4.01 ou plus), vérifier que l'instantané est envoyé en Wi-Fi (message de réussite). Cliquer ensuite à la main sur **Recréer l'instantané** : le dossier ROMs est redemandé, sans erreur.",
+     "Vérifier que les boutons de la page suivent le thème du toolkit (clair et sombre)."
+    ],
+    "es": [
+     "Abrir la página **GIFs de juego** (pestaña Personalización) en una tarjeta o una Pi **sin instantánea** (o tras un Modo 1 que mostraba «instantánea ausente»): un mensaje informativo anuncia la recreación automática.",
+     "Cuando se pida, **confirmar o elegir la carpeta ROMs de Recalbox** (la que contiene los `gamelist.xml` de los sistemas): la instantánea se recrea, aparece la lista de sistemas y juegos y la fecha del último Modo 1 se muestra en la vista «Todos».",
+     "Con una **Pi** como origen (demonio 4.01 o posterior), comprobar que la instantánea se envía por Wi-Fi (mensaje de éxito). Luego pulsar a mano **Recrear la instantánea**: se vuelve a pedir la carpeta ROMs, sin error.",
+     "Comprobar que los botones de la página siguen el tema de la caja de herramientas (claro y oscuro)."
+    ]
+   },
+   "expect": {
+    "en": "The snapshot is rebuilt without redoing Mode 1, from the ROMs folder you chose; no error, no other file modified. Text cards marked by a real Mode 1 are not recovered (expected).",
+    "fr": "L'instantané est recréé sans refaire de Mode 1, depuis le dossier ROMs choisi ; aucune erreur, aucun autre fichier modifié. Les cartes texte marquées par un vrai Mode 1 ne sont pas retrouvées (normal).",
+    "es": "La instantánea se recrea sin repetir el Modo 1, desde la carpeta ROMs elegida; sin errores y sin modificar otros archivos. Las tarjetas de texto marcadas por un Modo 1 real no se recuperan (es lo esperado)."
+   },
+   "warn": {
+    "en": "On the SD card or the Pi, the rebuild only rewrites `custom/games.json`; no other file is touched.",
+    "fr": "Sur la carte SD ou le Pi, la recréation ne réécrit que `custom/games.json` ; aucun autre fichier n'est touché.",
+    "es": "En la tarjeta SD o la Pi, la recreación solo reescribe `custom/games.json`; no se toca ningún otro archivo."
+   }
   }
  ]
 }
