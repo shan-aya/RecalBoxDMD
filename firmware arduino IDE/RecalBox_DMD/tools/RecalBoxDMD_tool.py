@@ -3,6 +3,8 @@
 # ============================================
 # Version actuelle : v106
 #
+# v117 - 2026-11-28 - safe-modify - toolkit_release_url(canal) : lien « Telecharger la boite a outils <canal> » = derniere PRE-RELEASE (alpha) ou derniere release normale (stable) de la boite a outils, plus la page generique /releases (qui montrait la release stable en premier a un testeur alpha). Non teste en reel.
+# v116 - 2026-11-28 - safe-modify - FILET DE SECURITE DU MODE 1 : LOGO_MEMORY / build_logo_memory() ; extract_system() conserve le logo deja connu (sortie precedente) quand le gamelist.xml n'en a plus, au lieu de fabriquer une carte texte (cas reel : gamelist mame du 23/11 avec 4 <logo> sur 15 707 jeux). Le logo du gamelist reste prioritaire. Non teste sur materiel.
 # v115 - 2026-11-25 - safe-modify - INTEGRATION DE LA REFONTE THEMES (session aa) : theme_sync.py (moteur), comparaison de version cote Recalbox (lecture seule), Mode 1 / Mode 13 : themes installes hors paquet convertis en local ; builds 201115 (alpha) / 201114 (stable)
 # v114 - 2026-11-24 - safe-modify - MODE 12 : le theme par defaut dont la copie est a la revision du paquet n'est plus marque MISE A JOUR d'apres la version du hub (merge_package_state, commit 8b6ccc0d de la session des themes) ; build 201114 (alpha) / 201113 (stable) avec GUI v201.
 # v113 - 2026-11-24 - safe-modify - PAQUET DE LOGOS DE THEMES PAR PROFIL RECALBOX (commit 5a962f9d, session des themes) : _themes = profil rb10, _themes_rb11 = surcharge rb11 (set_theme_profile / theme_profile_for) ; build 201113 (alpha) / 201112 (stable) avec GUI v201.
@@ -2723,6 +2725,61 @@ def _note_card_made(system: str, stem: str) -> None:
     CARDS_MADE.setdefault(system, set()).add(str(stem).lower())
 
 
+# v116 -- MEMOIRE DES LOGOS (filet de securite du Mode 1) : {systeme: {nom de fichier sans extension, en minuscules: Path d'un .raw565 de 8192 octets}}.
+# Un jeu dont le gamelist.xml n'a plus de logo (scrape incomplet ou degrade de la Recalbox) recevait une carte texte meme si la sortie precedente avait son vrai logo.
+# extract_system() consulte cette memoire AVANT de fabriquer une carte : un logo connu n'est jamais remplace par une carte. Le logo du gamelist, quand il existe,
+# reste prioritaire (la memoire ne sert que la ou une carte aurait ete creee). Remplie par build_logo_memory(), videe par le GUI en fin d'extraction.
+LOGO_MEMORY: dict = {}
+
+
+def build_logo_memory(sources, system_names, log=print) -> dict:
+    """Indexe les logos deja produits : sources = [(dossier systems/ , chemin du games.json de l'instantane qui l'accompagne), ...] par ordre de priorite ;
+    system_names = noms des dossiers de systemes traites. Sont exclus : les cartes texte (drapeau « c » de l'instantane) et tout fichier qui n'est pas un
+    .raw565 de 128x32 (8192 octets). Ne leve jamais : une source illisible est ignoree. Renvoie {systeme: {nom: Path}} (aussi range dans LOGO_MEMORY)."""
+    mem: dict = {}
+    try:
+        import custom_logos as _cl
+    except Exception as e:   # noqa: BLE001
+        log(f"[GUI] Memoire des logos : custom_logos indisponible ({type(e).__name__}) -- filet desactive")
+        return mem
+    for sys_dir, snap_path in sources:
+        try:
+            sys_dir = Path(sys_dir)
+            if not sys_dir.is_dir():
+                continue
+            try:
+                snap = _cl.load_snapshot(snap_path)
+            except Exception:   # noqa: BLE001
+                snap = {"systems": {}}
+            for name in system_names:
+                base = sys_dir / name
+                if not base.is_dir():
+                    continue
+                cards = set()
+                for g in ((snap["systems"].get(name) or {}).get("games") or []):
+                    if g.get("c"):
+                        st = _cl.stem_for_rom(g["r"]).lower()
+                        cards.add(st)
+                        cards.add(sanitize_filename(st).lower())
+                m = mem.setdefault(name, {})
+                for p in base.rglob("*.raw565"):
+                    k = p.stem.lower()
+                    if k in m or k in cards:
+                        continue
+                    try:
+                        if p.stat().st_size != 8192:
+                            continue
+                    except OSError:
+                        continue
+                    m[k] = p
+        except Exception as e:   # noqa: BLE001
+            log(f"[GUI] Memoire des logos : source {sys_dir} ignoree ({type(e).__name__}: {e})")
+    mem = {s: m for s, m in mem.items() if m}
+    LOGO_MEMORY.clear()
+    LOGO_MEMORY.update(mem)
+    return mem
+
+
 def extract_system(
     sys_dir,
     systems_out,
@@ -2751,6 +2808,7 @@ def extract_system(
     skipped = 0
     missing = 0
     carded = 0          # jeux sans logo habilles d'une carte texte (text_card.py)
+    kept = 0            # v116 : jeux dont le gamelist n'a plus de logo mais dont le logo connu est conserve (LOGO_MEMORY) au lieu d'une carte
     nongame = 0         # « non-jeux » (ZZZ...) et jeux caches : ni logo ni carte
     print(f"   🎮 {total} {tr('ext_games_found')}")
     total_images_global = max(progress_global_total_images, 1)
@@ -2773,7 +2831,7 @@ def extract_system(
 
         def _try_card(folder, i=i, game=game, raw_path=raw_path, game_name=game_name):
             """Jeu sans logo : carte texte avec son nom (style E) ; non-jeux et jeux caches exclus. True si le cas est traite (aucun « manquant »)."""
-            nonlocal carded, nongame, skipped
+            nonlocal carded, nongame, skipped, kept
             if not text_cards:
                 return False
             try:
@@ -2785,6 +2843,18 @@ def extract_system(
                     return True
                 dst_dir = systems_out / sys_name / tag_configs[-1][1]
                 dst_dir.mkdir(parents=True, exist_ok=True)
+                # v116 : logo deja connu (sortie precedente) -> conserve, jamais remplace par une carte texte
+                _known = LOGO_MEMORY.get(sys_name, {}).get(game_name.lower())
+                if _known is not None and Path(_known).is_file():
+                    dst_raw = _alpha_subdir_if_needed(dst_dir / f"{game_name}.raw565")
+                    if dst_raw.exists():
+                        skipped += 1
+                        return True
+                    dst_raw.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(_known, dst_raw)
+                    kept += 1
+                    print(f"   {i:4d}/{total} ♻️  logo conservé (absent du gamelist) : {game_name}.raw565")
+                    return True
                 dst = _alpha_subdir_if_needed(dst_dir / f"{game_name}.png")
                 if dst.exists():
                     skipped += 1
@@ -2866,9 +2936,10 @@ def extract_system(
         f"⏭️  {skipped} {tr('ext_summary_skip')} | "
         f"⚠️  {missing} {tr('ext_summary_miss')}"
         + (f" | 🪧 {carded} cartes texte" if carded else "")
+        + (f" | ♻️  {kept} logos conservés (absents du gamelist)" if kept else "")
         + (f" | 🚫 {nongame} non-jeux exclus" if nongame else "")
     )
-    return total, copied + carded, skipped, missing
+    return total, copied + carded + kept, skipped, missing
 
 
 def ask_system_selection(roms_root: Path):
@@ -5758,6 +5829,42 @@ def check_for_updates(current_build, timeout: int = 6) -> dict:
     except Exception:
         pass
     return out
+
+
+def toolkit_release_url(channel: str = None, timeout: int = 6) -> str:
+    """v117 : page de la DERNIERE boite a outils du canal demande (alpha = la plus haute PRE-RELEASE RecalBoxDMD_tool_v<N>, stable = la plus haute release normale),
+    jamais la page generique des releases : celle-ci montre en premier la release la plus recente, qui peut etre de l'AUTRE canal (cas reel : un testeur alpha
+    arrivait sur la release stable). Ordre : API GitHub (autorite) -> numero « toolkit » du manifeste du canal (tag RecalBoxDMD_tool_v<N>) -> page generique du canal.
+    Ne leve jamais."""
+    import json
+    import urllib.request
+    ch = channel if channel in UPDATE_CHANNELS else ACTIVE_CHANNEL
+    cfg = channel_cfg(ch)
+    want_pre = bool(cfg.get("prerelease"))
+    try:
+        req = urllib.request.Request("https://api.github.com/repos/shan-aya/RecalBoxDMD/releases?per_page=30",
+                                     headers={"User-Agent": "recalbox-toolkit", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            rels = json.loads(resp.read().decode("utf-8"))
+        best = None
+        for r in rels if isinstance(rels, list) else []:
+            if r.get("draft") or bool(r.get("prerelease")) != want_pre:
+                continue
+            mm = re.search(r"^RecalBoxDMD_tool_v(\d+)$", str(r.get("tag_name", "")))
+            if mm and (best is None or int(mm.group(1)) > best[0]):
+                best = (int(mm.group(1)), r)
+        if best and best[1].get("html_url"):
+            return best[1]["html_url"]
+    except Exception:
+        pass
+    try:
+        man = fetch_update_manifest(timeout=timeout, channel=ch)
+        n = str((man or {}).get("toolkit", "")).strip()
+        if re.fullmatch(r"\d+", n):
+            return "https://github.com/shan-aya/RecalBoxDMD/releases/tag/RecalBoxDMD_tool_v" + n
+    except Exception:
+        pass
+    return cfg["releases_page"]
 
 
 def changelog_url(lang: str = "en", anchor: str = "") -> str:

@@ -72,5 +72,11 @@ for chan, want in (("alpha", "173102"), ("stable", "174102")):
 tool.ACTIVE_CHANNEL = "alpha"
 res = tool.check_for_updates("173102", timeout=2)
 check("toolkit alpha 173102 : PAS de mise a jour proposee malgre le stable 174102", res.get("toolkit_newer") is False)
+# --- lien « Telecharger la boite a outils <canal> » : la derniere boite a outils du canal, jamais la page generique ni l'autre canal
+check("lien alpha : pre-release la plus haute", tool.toolkit_release_url("alpha") == "https://x/RecalBoxDMD_tool_v173102")
+check("lien stable : release normale la plus haute", tool.toolkit_release_url("stable") == "https://x/RecalBoxDMD_tool_v174102")
+RELS[:] = [r for r in RELS_SAVE if not r["prerelease"]]
+check("lien alpha sans pre-release : repli sur la page generique du canal", tool.toolkit_release_url("alpha") == tool.channel_cfg("alpha")["releases_page"])
+RELS[:] = RELS_SAVE
 print("OK" if OK else "ECHEC")
 sys.exit(0 if OK else 1)
