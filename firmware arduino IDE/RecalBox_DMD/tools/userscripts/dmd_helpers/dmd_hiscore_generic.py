@@ -157,6 +157,8 @@ HI_SEARCH_PATHS = FBNEO_HI_SEARCH_PATHS + MAME_HI_SEARCH_PATHS
 MAME_SAVES_ROOT = "/recalbox/share/saves/mame"
 RECALBOX_CONF = "/recalbox/share/system/recalbox.conf"
 _MAME_MODERN_RE = re.compile(r"^mame0\d{3}$")
+# RB11 (GitLab package/libretro-mame, patch hiscore) : .hi dans saves/mame/<version>/hiscore ; mame_old = mame0278, mame_latest = mame0287
+_MAME_CORE_ALIASES = {"mame_old": "mame0278", "mame_latest": "mame0287"}
 
 
 def _active_mame_core():
@@ -170,6 +172,7 @@ def _active_mame_core():
                 line = line.strip()
                 if line.startswith("mame.core="):
                     core = line.split("=", 1)[1].strip()
+                    core = _MAME_CORE_ALIASES.get(core, core)
                     return core if _MAME_MODERN_RE.match(core) else None
     except OSError:
         pass
@@ -215,7 +218,22 @@ def find_hi_file(rom, system=None):
     if system == "fbneo":
         paths = FBNEO_HI_SEARCH_PATHS
     elif system and system.startswith("mame"):
-        paths = _mame_modern_hi_patterns() + MAME_HI_SEARCH_PATHS
+        # v7 -- RB11 : deux coeurs (mame_old = mame0278, mame_latest = mame0287), un dossier .hi par version, le coeur
+        # peut changer PAR JEU. Parmi les dossiers de version qui ont ce .hi, le plus recemment ECRIT l'emporte
+        # (= coeur reellement joue en dernier) ; a egalite (pack identique installe partout) l'ordre de
+        # _mame_modern_hi_patterns() decide (coeur par defaut d'abord).
+        best, best_m = None, -1
+        for pattern in _mame_modern_hi_patterns():
+            path = pattern.format(rom=rom)
+            try:
+                m = os.path.getmtime(path) if os.path.isfile(path) else -1
+            except OSError:
+                m = -1
+            if m > best_m:
+                best, best_m = path, m
+        if best:
+            return best
+        paths = MAME_HI_SEARCH_PATHS
     else:
         # system absent/inconnu -- repli prudent (ordre historique : fbneo d'abord)
         paths = FBNEO_HI_SEARCH_PATHS + _mame_modern_hi_patterns() + MAME_HI_SEARCH_PATHS

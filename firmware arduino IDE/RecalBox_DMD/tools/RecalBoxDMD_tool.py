@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
+# v118 - 2026-11-28 - safe-modify - HI-SCORES MAME RB10/RB11 (source GitLab package/libretro-mame, patch 0001-fix-hiscore) : le plugin hiscore ecrit dans saves/mame/<version>/hiscore (mame_old=mame0278, mame_latest=mame0287 ; RB10 mame0NNN), PAS dans saves/mame/mame (cfg/diff/nvram seulement). _pick_mame_core() resout les alias, _mame_target_cores() installe dans le coeur de recalbox.conf + MAME_RB11_VERSIONS + dossiers mame0NNN presents ; le pack hiscore_hi_pack_v2.zip est lu sur la branche du canal de la Recalbox visee (repli main). Pack 0278 verifie compatible 0287 par l'utilisateur. MAJ de MAME_RB11_VERSIONS a chaque bump du .mk GitLab.
 # v117 - 2026-11-28 - safe-modify - toolkit_release_url(canal) : lien « Telecharger la boite a outils <canal> » = derniere PRE-RELEASE (alpha) ou derniere release normale (stable) de la boite a outils, plus la page generique /releases (qui montrait la release stable en premier a un testeur alpha). Non teste en reel.
 # v116 - 2026-11-28 - safe-modify - FILET DE SECURITE DU MODE 1 : LOGO_MEMORY / build_logo_memory() ; extract_system() conserve le logo deja connu (sortie precedente) quand le gamelist.xml n'en a plus, au lieu de fabriquer une carte texte (cas reel : gamelist mame du 23/11 avec 4 <logo> sur 15 707 jeux). Le logo du gamelist reste prioritaire. Non teste sur materiel.
 # v115 - 2026-11-25 - safe-modify - INTEGRATION DE LA REFONTE THEMES (session aa) : theme_sync.py (moteur), comparaison de version cote Recalbox (lecture seule), Mode 1 / Mode 13 : themes installes hors paquet convertis en local ; builds 201115 (alpha) / 201114 (stable)
@@ -8388,11 +8389,50 @@ def install_recalbox_scripts(staged_dir: Path, recalbox_host: str, progress_cb=N
 # (les .hi MAME sont alors sautes, message dedie). Nouveau nom de zip
 # (hiscore_hi_pack_v2.zip) : l'ancien hiscore_hi_pack.zip (chemins mame0278)
 # reste en place pour le build 7550 deja publie qui le lit tel quel.
+# v218 -- le pack suit la branche du canal de la Recalbox visee (comme les scripts : scripts_branch()), repli sur main
 GITHUB_HISCORE_PACK_URL = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/tools/hiscore_recalbox/hiscore_hi_pack_v2.zip"
+
+
+def _hiscore_pack_urls():
+    urls = []
+    try:
+        br = scripts_branch()
+    except Exception:
+        br = "main"
+    for b in (br, "main"):
+        u = GITHUB_HISCORE_PACK_URL.replace("/RecalBoxDMD/main/", f"/RecalBoxDMD/{b}/")
+        if u not in urls:
+            urls.append(u)
+    return urls
 RECALBOX_SSH_SAVES_PATH = "/recalbox/share/saves"
 RECALBOX_SSH_CONF_PATH = "/recalbox/share/system/recalbox.conf"
 HISCORE_PACK_MAX_FILE_BYTES = 65536  # garde-fou : un .hi fait quelques dizaines/centaines d'octets
 HISCORE_MAME_NEUTRAL_PREFIX = "mame/hiscore/"
+# v218 -- SOURCE GitLab Recalbox (package/libretro-mame/*/0001-libretro-mame-fix-hiscore.patch, cœurs old ET latest) : le
+# plugin hiscore ecrit dans /recalbox/share/saves/mame/<VERSION>/hiscore, VERSION = LIBRETRO_MAME_<OLD|LATEST>_VERSION_NAME
+# du .mk (mame0278 pour mame_old, mame0287 pour mame_latest ; RB10 : coeurs mame0NNN). Seuls cfg/diff/nvram vont dans
+# saves/mame/mame/ (mesure RB2 28/11) -- ne PAS y mettre les .hi. MAJ de MAME_RB11_VERSIONS a chaque bump du .mk GitLab.
+# Dossiers .hi MAME a alimenter = coeur de recalbox.conf (alias resolu) + versions RB11 connues + dossiers mame0NNN presents.
+import re as _re_hi
+MAME_MODERN_CORE_RE = _re_hi.compile(r"^mame0\d{3}$")
+MAME_CORE_ALIASES = {"mame_old": "mame0278", "mame_latest": "mame0287"}
+MAME_RB11_VERSIONS = ("mame0278", "mame0287")
+
+
+def _mame_target_cores(primary, mame_save_dirs):
+    """Dossiers saves/mame/<version>/hiscore a alimenter : le coeur de recalbox.conf, les versions des deux coeurs
+    RB11 (le joueur peut choisir old ou latest par jeu), puis tout dossier mame0NNN deja present."""
+    out = []
+    def add(c):
+        if c and c not in out:
+            out.append(c)
+    add(MAME_CORE_ALIASES.get(primary, primary))
+    for v in MAME_RB11_VERSIONS:
+        add(v)
+    for d in sorted(mame_save_dirs or []):
+        if MAME_MODERN_CORE_RE.match(d):
+            add(d)
+    return out
 
 
 def _pick_mame_core(conf_text, mame_save_dirs):
@@ -8409,11 +8449,12 @@ def _pick_mame_core(conf_text, mame_save_dirs):
     mame_save_dirs : {nom_dossier: mtime du .hi le plus recent, 0 si aucun}
     (une simple liste de noms est aussi acceptee, mtimes alors a 0)."""
     import re
-    modern = re.compile(r"^mame0\d{3}$")
+    modern = MAME_MODERN_CORE_RE
     for line in (conf_text or "").splitlines():
         line = line.strip()
         if line.startswith("mame.core="):
             core = line.split("=", 1)[1].strip()
+            core = MAME_CORE_ALIASES.get(core, core)
             if modern.match(core):
                 return core
             break
@@ -8428,18 +8469,21 @@ def _pick_mame_core(conf_text, mame_save_dirs):
 def _map_hiscore_paths(files, mame_core):
     """Remplace le prefixe neutre "mame/hiscore/" par "mame/<coeur>/hiscore/".
     Sans coeur determinable, les .hi MAME sont retires (message imprime)."""
+    cores = [mame_core] if isinstance(mame_core, str) else [c for c in (mame_core or []) if c]
     mapped, dropped = [], 0
     for rel, data in files:
         if rel.startswith(HISCORE_MAME_NEUTRAL_PREFIX):
-            if not mame_core:
+            if not cores:
                 dropped += 1
                 continue
-            rel = f"mame/{mame_core}/hiscore/{rel[len(HISCORE_MAME_NEUTRAL_PREFIX):]}"
+            for c in cores:
+                mapped.append((f"mame/{c}/hiscore/{rel[len(HISCORE_MAME_NEUTRAL_PREFIX):]}", data))
+            continue
         mapped.append((rel, data))
     if dropped:
         print(tr("hiscore_no_mame_core")(dropped))
-    elif mame_core:
-        print(tr("hiscore_mame_core")(mame_core))
+    elif cores:
+        print(tr("hiscore_mame_core")(", ".join(cores)))
     return mapped
 
 
@@ -8453,13 +8497,18 @@ def _fetch_hiscore_pack():
     import zipfile
     import urllib.request
 
-    try:
-        req = urllib.request.Request(GITHUB_HISCORE_PACK_URL, headers={"User-Agent": "recalbox-toolkit"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            data = resp.read()
-        zf = zipfile.ZipFile(io.BytesIO(data))
-    except Exception as e:
-        print(tr("hiscore_fetch_fail")(e))
+    zf, err = None, None
+    for url in _hiscore_pack_urls():
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = resp.read()
+            zf = zipfile.ZipFile(io.BytesIO(data))
+            break
+        except Exception as e:
+            err = e
+    if zf is None:
+        print(tr("hiscore_fetch_fail")(err))
         return None
 
     files = []
@@ -8506,7 +8555,7 @@ def _install_hiscore_via_share(files, recalbox_host: str, progress_cb=None):
             mame_dirs[d] = latest
     except OSError:
         pass
-    files = _map_hiscore_paths(files, _pick_mame_core(conf_text, mame_dirs))
+    files = _map_hiscore_paths(files, _mame_target_cores(_pick_mame_core(conf_text, mame_dirs), mame_dirs))
 
     existing_by_dir = {}
     copied = skipped = 0
@@ -8575,7 +8624,7 @@ def _install_hiscore_via_ssh(files, recalbox_host: str, progress_cb=None):
             try:
                 for d in sftp.listdir(f"{RECALBOX_SSH_SAVES_PATH}/mame"):
                     latest = 0
-                    if d.startswith("mame0"):
+                    if MAME_MODERN_CORE_RE.match(d):
                         try:
                             for a in sftp.listdir_attr(f"{RECALBOX_SSH_SAVES_PATH}/mame/{d}/hiscore"):
                                 if a.filename.endswith(".hi"):
@@ -8585,7 +8634,7 @@ def _install_hiscore_via_ssh(files, recalbox_host: str, progress_cb=None):
                     mame_dirs[d] = latest
             except IOError:
                 pass
-            files = _map_hiscore_paths(files, _pick_mame_core(conf_text, mame_dirs))
+            files = _map_hiscore_paths(files, _mame_target_cores(_pick_mame_core(conf_text, mame_dirs), mame_dirs))
             total = len(files)
             existing_by_dir = {}
             for i, (rel, data) in enumerate(files, 1):
