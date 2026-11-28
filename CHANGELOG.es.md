@@ -10,6 +10,12 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-11-28 — Caja de herramientas 218117 (pre-release alfa): el registro de sesión ya no se borra al final del Modo 1
+
+- **El registro de sesión sobrevive al Modo 1.** Se escribía en la carpeta de trabajo, cuya carpeta `logs/` borra el Modo 1 antes de la copia: el registro de la sesión en curso desaparecía y su escritura se detenía en ese momento. Ahora se escribe en `%LOCALAPPDATA%\RecalBoxDMD\logs` (se conservan los 20 últimos) y el botón «Abrir el archivo de registro» abre esa ubicación.
+- Incluye todo el build 217117. Número de build: 218117.
+- **No probado** en un Modo 1 real completo (solo una simulación de la limpieza, de la poda y las suites de pruebas existentes).
+
 ## 2026-11-28 — Caja de herramientas 217117 (pre-release alfa): correcciones del Modo 1 para el destino Raspberry Pi, logos conocidos conservados, enlace de descarga alfa correcto
 
 - **Modo 1: la página de listas de GIF personalizados ahora se abre después del aviso «cómo proceder».** Cuando la descarga del pack de GIF se iniciaba durante las preguntas, bloqueaba las pestañas y te devolvía a Logs: la página de listas nunca aparecía. Esa descarga es ahora una tarea de fondo discreta: ya no bloquea las pestañas, no cambia a Logs ni te devuelve a la pestaña de partida. Los botones de la página de listas siguen respondiendo «procesamiento en curso» mientras dura la descarga (trabajan sobre la misma carpeta `gifs/`).
