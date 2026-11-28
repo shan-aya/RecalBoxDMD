@@ -35,6 +35,13 @@ def main():
     ap.add_argument("published")
     ap.add_argument("--known", required=True)
     a = ap.parse_args()
+    import engine_sync   # moteur unique : theme_logos.py / dgc_mark.py doivent etre les copies epinglees du toolkit
+    eng = engine_sync.check()
+    for e in eng:
+        print("MOTEUR :", e)
+    if eng:
+        print("RESULTAT : moteur divergent du toolkit (voir engine_sync.py) - verification annulee")
+        return 1
     with open(os.path.join(a.published, "manifest.json"), encoding="utf-8") as f:
         pub = json.load(f)
     with tempfile.TemporaryDirectory() as tmp:
