@@ -156,8 +156,9 @@ HI_SEARCH_PATHS = FBNEO_HI_SEARCH_PATHS + MAME_HI_SEARCH_PATHS
 
 MAME_SAVES_ROOT = "/recalbox/share/saves/mame"
 RECALBOX_CONF = "/recalbox/share/system/recalbox.conf"
-_MAME_MODERN_RE = re.compile(r"^(mame0\d{3}|mame)$")  # RB10 : mame0NNN ; RB11 : saves/mame/mame (mesure RB2 28/11 : mame_old ET mame_latest y ecrivent)
-_MAME_CORE_ALIASES = {"mame_old": "mame", "mame_latest": "mame"}
+_MAME_MODERN_RE = re.compile(r"^mame0\d{3}$")
+# RB11 (GitLab package/libretro-mame, patch hiscore) : .hi dans saves/mame/<version>/hiscore ; mame_old = mame0278, mame_latest = mame0287
+_MAME_CORE_ALIASES = {"mame_old": "mame0278", "mame_latest": "mame0287"}
 
 
 def _active_mame_core():
@@ -199,10 +200,6 @@ def _mame_modern_hi_patterns():
 
     dirs.sort(key=lambda d: (_latest_hi(d), d), reverse=True)
     active = _active_mame_core()
-    # RB11 : mame.core=mame0278 (herite de RB10) est lance via l'alias mame_old -> dossier "mame" ; si "mame" porte un
-    # .hi plus recent que le dossier du coeur configure, c'est lui le vrai (l'ancien mame0278 est perime).
-    if active and active != "mame" and "mame" in dirs and _latest_hi("mame") > _latest_hi(active):
-        active = "mame"
     if active:
         dirs = [active] + [d for d in dirs if d != active]
     return [f"{MAME_SAVES_ROOT}/{d}/hiscore/{{rom}}.hi" for d in dirs]

@@ -8407,24 +8407,27 @@ RECALBOX_SSH_SAVES_PATH = "/recalbox/share/saves"
 RECALBOX_SSH_CONF_PATH = "/recalbox/share/system/recalbox.conf"
 HISCORE_PACK_MAX_FILE_BYTES = 65536  # garde-fou : un .hi fait quelques dizaines/centaines d'octets
 HISCORE_MAME_NEUTRAL_PREFIX = "mame/hiscore/"
-# v218 -- MESURE sur RB2 (Recalbox 11.0-patron-3.5, 28/11) : les coeurs mame_old (alias mame0278) et mame_latest (alias
-# mame0287) ecrivent TOUS DEUX dans saves/mame/mame/ (cfg/diff/nvram ; nom de bibliotheque du coeur = "mame"), PAS dans
-# mame_old/ ni mame0278/ ; les anciens saves/mame/mame0NNN/ ne sont plus alimentes (Recalbox 10 : coeurs mame0NNN).
-# Dossiers .hi MAME a alimenter = "mame" (RB11) + coeur mame0NNN de recalbox.conf + dossiers mame0NNN deja presents.
+# v218 -- SOURCE GitLab Recalbox (package/libretro-mame/*/0001-libretro-mame-fix-hiscore.patch, cœurs old ET latest) : le
+# plugin hiscore ecrit dans /recalbox/share/saves/mame/<VERSION>/hiscore, VERSION = LIBRETRO_MAME_<OLD|LATEST>_VERSION_NAME
+# du .mk (mame0278 pour mame_old, mame0287 pour mame_latest ; RB10 : coeurs mame0NNN). Seuls cfg/diff/nvram vont dans
+# saves/mame/mame/ (mesure RB2 28/11) -- ne PAS y mettre les .hi. MAJ de MAME_RB11_VERSIONS a chaque bump du .mk GitLab.
+# Dossiers .hi MAME a alimenter = coeur de recalbox.conf (alias resolu) + versions RB11 connues + dossiers mame0NNN presents.
 import re as _re_hi
-MAME_MODERN_CORE_RE = _re_hi.compile(r"^(mame0\d{3}|mame)$")
-MAME_CORE_ALIASES = {"mame_old": "mame", "mame_latest": "mame"}
+MAME_MODERN_CORE_RE = _re_hi.compile(r"^mame0\d{3}$")
+MAME_CORE_ALIASES = {"mame_old": "mame0278", "mame_latest": "mame0287"}
+MAME_RB11_VERSIONS = ("mame0278", "mame0287")
 
 
 def _mame_target_cores(primary, mame_save_dirs):
-    """Dossiers saves/mame/<coeur>/hiscore a alimenter : "mame" (Recalbox 11), le coeur de recalbox.conf,
-    puis tout dossier de coeur moderne deja present (un changement de coeur garde ses scores)."""
+    """Dossiers saves/mame/<version>/hiscore a alimenter : le coeur de recalbox.conf, les versions des deux coeurs
+    RB11 (le joueur peut choisir old ou latest par jeu), puis tout dossier mame0NNN deja present."""
     out = []
     def add(c):
         if c and c not in out:
             out.append(c)
-    add("mame")
     add(MAME_CORE_ALIASES.get(primary, primary))
+    for v in MAME_RB11_VERSIONS:
+        add(v)
     for d in sorted(mame_save_dirs or []):
         if MAME_MODERN_CORE_RE.match(d):
             add(d)
