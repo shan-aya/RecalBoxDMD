@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v218 - 2026-11-28 - safe-modify - JOURNAL DE SESSION CONSERVE : il est ecrit dans %LOCALAPPDATA%\RecalBoxDMD\logs (20 derniers gardes) et non plus dans <dossier de travail>/logs, que le Mode 1 supprime avant la copie (le journal de la session disparaissait et son ecriture s'arretait a ce moment-la) ; le bouton « Ouvrir le fichier de log » ouvre le nouvel emplacement. Non teste en reel.
 # v217 - 2026-11-28 - safe-modify - AVIS DE CANAL : le bouton « Telecharger la boite a outils <canal du DMD> » ouvre la page de la DERNIERE boite a outils de ce canal (toolkit_release_url : pre-release pour l'alpha) et non plus la page generique des releases, qui montrait la release STABLE en premier (retour utilisateur). Non teste en reel.
 # v216 - 2026-11-28 - safe-modify - FILET « LOGOS CONNUS » du Mode 1 (cible Pi comme ESP32) : la sortie precedente est mise de cote (<dossier de travail>_prev_systems) au lieu d'etre detruite, build_logo_memory() de l'outil en tire les logos (hors cartes texte) ; un jeu dont le gamelist.xml n'a plus de logo garde son logo connu au lieu d'une carte texte. Source secondaire : carte SD ESP32 validee. Non teste sur materiel.
 # v215 - 2026-11-28 - safe-modify - MODE 1 (retours utilisateur, cible Pi) : (1) le telechargement du pack de GIFs lance pendant les questions est un worker « discret » (_start_worker(background=True), _is_processing(foreground_only)) : il ne verrouille plus les onglets ni ne bascule sur Logs, l'onglet Playlist s'ouvre enfin apres la popup « marche a suivre » ; (2) journal sur « Tout » pendant le Mode 1 (niveau restitue ensuite) + etapes longues annoncees « veuillez patienter » (_mode1_step : journal + barre) ; (3) fenetre Citations lancee par le Mode 1 : se ferme seule apres une installation reussie ; (4) cible Pi : plus de panneau « Copier sur la carte SD » apres l'ecriture de la carte (_pi_card_written). Non teste sur materiel.
@@ -11212,12 +11213,19 @@ class RetroBoxLEDGui:
         """Écrit une ligne dans le fichier de log complet."""
         try:
             if not hasattr(self, "_log_file_path") or self._log_file_path is None:
-                logs_dir = self.sd_dir / "logs"
+                # v218 : le journal de session vit HORS du dossier de travail (%LOCALAPPDATA%\RecalBoxDMD\logs) : le Mode 1 supprime logs/ et log/ du dossier de
+                # travail avant la copie, ce qui detruisait le journal de la session en cours (et coupait son ecriture). On garde les 20 derniers.
+                logs_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "RecalBoxDMD" / "logs"
                 logs_dir.mkdir(parents=True, exist_ok=True)
                 import datetime
 
                 ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
                 self._log_file_path = logs_dir / f"session_{ts}.log"
+                try:
+                    for _old in sorted(logs_dir.glob("session_*.log"))[:-19]:
+                        _old.unlink()
+                except OSError:
+                    pass
             with open(self._log_file_path, "a", encoding="utf-8") as f:
                 f.write(s)
         except Exception:
