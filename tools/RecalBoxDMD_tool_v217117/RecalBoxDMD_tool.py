@@ -8388,11 +8388,45 @@ def install_recalbox_scripts(staged_dir: Path, recalbox_host: str, progress_cb=N
 # (les .hi MAME sont alors sautes, message dedie). Nouveau nom de zip
 # (hiscore_hi_pack_v2.zip) : l'ancien hiscore_hi_pack.zip (chemins mame0278)
 # reste en place pour le build 7550 deja publie qui le lit tel quel.
+# v218 -- le pack suit la branche du canal de la Recalbox visee (comme les scripts : scripts_branch()), repli sur main
 GITHUB_HISCORE_PACK_URL = "https://raw.githubusercontent.com/shan-aya/RecalBoxDMD/main/tools/hiscore_recalbox/hiscore_hi_pack_v2.zip"
+
+
+def _hiscore_pack_urls():
+    urls = []
+    try:
+        br = scripts_branch()
+    except Exception:
+        br = "main"
+    for b in (br, "main"):
+        u = GITHUB_HISCORE_PACK_URL.replace("/RecalBoxDMD/main/", f"/RecalBoxDMD/{b}/")
+        if u not in urls:
+            urls.append(u)
+    return urls
 RECALBOX_SSH_SAVES_PATH = "/recalbox/share/saves"
 RECALBOX_SSH_CONF_PATH = "/recalbox/share/system/recalbox.conf"
 HISCORE_PACK_MAX_FILE_BYTES = 65536  # garde-fou : un .hi fait quelques dizaines/centaines d'octets
 HISCORE_MAME_NEUTRAL_PREFIX = "mame/hiscore/"
+# v218 -- Recalbox 11 nomme ses coeurs MAME mame_old (alias mame0278) et mame_latest (alias mame0287) ;
+# Recalbox 10 : mame0NNN. Les deux familles sont reconnues, et un coeur recoit aussi son jumeau (alias).
+import re as _re_hi
+MAME_MODERN_CORE_RE = _re_hi.compile(r"^mame(0\d{3}|_old|_latest)$")
+MAME_CORE_TWIN = {"mame_old": "mame0278", "mame_latest": "mame0287", "mame0278": "mame_old", "mame0287": "mame_latest"}
+
+
+def _mame_target_cores(primary, mame_save_dirs):
+    """Dossiers saves/mame/<coeur>/hiscore a alimenter : coeur actif, son jumeau (alias RB10/RB11),
+    puis tout dossier de coeur moderne deja present (un changement de coeur garde ses scores)."""
+    out = []
+    def add(c):
+        if c and c not in out:
+            out.append(c)
+    add(primary)
+    add(MAME_CORE_TWIN.get(primary))
+    for d in sorted(mame_save_dirs or []):
+        if MAME_MODERN_CORE_RE.match(d):
+            add(d)
+    return out
 
 
 def _pick_mame_core(conf_text, mame_save_dirs):
@@ -8409,7 +8443,7 @@ def _pick_mame_core(conf_text, mame_save_dirs):
     mame_save_dirs : {nom_dossier: mtime du .hi le plus recent, 0 si aucun}
     (une simple liste de noms est aussi acceptee, mtimes alors a 0)."""
     import re
-    modern = re.compile(r"^mame0\d{3}$")
+    modern = MAME_MODERN_CORE_RE
     for line in (conf_text or "").splitlines():
         line = line.strip()
         if line.startswith("mame.core="):
@@ -8428,18 +8462,21 @@ def _pick_mame_core(conf_text, mame_save_dirs):
 def _map_hiscore_paths(files, mame_core):
     """Remplace le prefixe neutre "mame/hiscore/" par "mame/<coeur>/hiscore/".
     Sans coeur determinable, les .hi MAME sont retires (message imprime)."""
+    cores = [mame_core] if isinstance(mame_core, str) else [c for c in (mame_core or []) if c]
     mapped, dropped = [], 0
     for rel, data in files:
         if rel.startswith(HISCORE_MAME_NEUTRAL_PREFIX):
-            if not mame_core:
+            if not cores:
                 dropped += 1
                 continue
-            rel = f"mame/{mame_core}/hiscore/{rel[len(HISCORE_MAME_NEUTRAL_PREFIX):]}"
+            for c in cores:
+                mapped.append((f"mame/{c}/hiscore/{rel[len(HISCORE_MAME_NEUTRAL_PREFIX):]}", data))
+            continue
         mapped.append((rel, data))
     if dropped:
         print(tr("hiscore_no_mame_core")(dropped))
-    elif mame_core:
-        print(tr("hiscore_mame_core")(mame_core))
+    elif cores:
+        print(tr("hiscore_mame_core")(", ".join(cores)))
     return mapped
 
 
@@ -8453,13 +8490,18 @@ def _fetch_hiscore_pack():
     import zipfile
     import urllib.request
 
-    try:
-        req = urllib.request.Request(GITHUB_HISCORE_PACK_URL, headers={"User-Agent": "recalbox-toolkit"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            data = resp.read()
-        zf = zipfile.ZipFile(io.BytesIO(data))
-    except Exception as e:
-        print(tr("hiscore_fetch_fail")(e))
+    zf, err = None, None
+    for url in _hiscore_pack_urls():
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "recalbox-toolkit"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = resp.read()
+            zf = zipfile.ZipFile(io.BytesIO(data))
+            break
+        except Exception as e:
+            err = e
+    if zf is None:
+        print(tr("hiscore_fetch_fail")(err))
         return None
 
     files = []
@@ -8506,7 +8548,7 @@ def _install_hiscore_via_share(files, recalbox_host: str, progress_cb=None):
             mame_dirs[d] = latest
     except OSError:
         pass
-    files = _map_hiscore_paths(files, _pick_mame_core(conf_text, mame_dirs))
+    files = _map_hiscore_paths(files, _mame_target_cores(_pick_mame_core(conf_text, mame_dirs), mame_dirs))
 
     existing_by_dir = {}
     copied = skipped = 0
@@ -8575,7 +8617,7 @@ def _install_hiscore_via_ssh(files, recalbox_host: str, progress_cb=None):
             try:
                 for d in sftp.listdir(f"{RECALBOX_SSH_SAVES_PATH}/mame"):
                     latest = 0
-                    if d.startswith("mame0"):
+                    if MAME_MODERN_CORE_RE.match(d):
                         try:
                             for a in sftp.listdir_attr(f"{RECALBOX_SSH_SAVES_PATH}/mame/{d}/hiscore"):
                                 if a.filename.endswith(".hi"):
@@ -8585,7 +8627,7 @@ def _install_hiscore_via_ssh(files, recalbox_host: str, progress_cb=None):
                     mame_dirs[d] = latest
             except IOError:
                 pass
-            files = _map_hiscore_paths(files, _pick_mame_core(conf_text, mame_dirs))
+            files = _map_hiscore_paths(files, _mame_target_cores(_pick_mame_core(conf_text, mame_dirs), mame_dirs))
             total = len(files)
             existing_by_dir = {}
             for i, (rel, data) in enumerate(files, 1):

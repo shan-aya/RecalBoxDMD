@@ -156,7 +156,7 @@ HI_SEARCH_PATHS = FBNEO_HI_SEARCH_PATHS + MAME_HI_SEARCH_PATHS
 
 MAME_SAVES_ROOT = "/recalbox/share/saves/mame"
 RECALBOX_CONF = "/recalbox/share/system/recalbox.conf"
-_MAME_MODERN_RE = re.compile(r"^mame0\d{3}$")
+_MAME_MODERN_RE = re.compile(r"^mame(0\d{3}|_old|_latest)$")  # RB10 : mame0NNN ; RB11 : mame_old / mame_latest (+ anciens noms)
 
 
 def _active_mame_core():
