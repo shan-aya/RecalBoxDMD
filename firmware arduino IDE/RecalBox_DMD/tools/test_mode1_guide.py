@@ -140,6 +140,19 @@ for lang in ("en", "es"):
     pump()
     g.close()
 
+# 4 bis) taches deja faites pendant les questions, theme (pas de decoupe d'image de fond), durees des etapes dans le journal
+fg, g = new(norb=True, pi=False, has_pack=False, done_before=["Télécharger le pack de GIF", "Ajouter vos GIF perso"])
+check("b0" in g.rows and "b1" in g.rows and g.rows["b0"]["state"] == "done", "« Déjà fait pendant vos réponses » : lignes terminees en tete de liste")
+check(getattr(g.frame, "_no_bg_slice", False) and getattr(g.frame, "_theme_exempt", False), "le panneau echappe au decoupage de l'image de fond et a la recoloration du theme")
+lines = []
+fg._append_log = lambda s: lines.append(s)
+g.enter("prep")
+g.st["prep"]["t0"] -= 75
+g.enter("gifs")
+g.finish(ok=True)
+check(any("Durées des étapes" in x and "01:1" in x for x in lines), "la fin ecrit la duree de chaque etape dans le journal : %s" % (lines[:1],))
+g.close()
+
 # 5) types de progression sans etape = ignores, appels apres fermeture = sans effet
 fg, g = new(norb=False, pi=False)
 g.progress("kind_inconnu", 1, 2, "")

@@ -17,6 +17,7 @@ import RecalBoxDMD_prefs as P  # noqa: E402
 _tmp = Path(tempfile.mkdtemp())
 P.PREFS_FILE = _tmp / "prefs.json"
 os.environ["APPDATA"] = str(_tmp)
+os.environ["LOCALAPPDATA"] = str(_tmp)   # journaux de session isoles (jamais ceux de l'utilisateur)
 import RecalBoxDMD_GUI as g  # noqa: E402
 import RecalBoxDMD_tool as tkm  # noqa: E402
 
@@ -177,6 +178,7 @@ def fake_pi(self_, toolkit, c):
     app._guide_call("bg", "card", 1.0, "done")
 
 
+pump(0.8)          # laisse le sondage du journal publier la fenetre « Erreur grave » du test precedent (elle arrive en differe) avant de compter les popups
 popups.clear()
 with mock.patch.object(app, "_pipeline_mode_1", lambda t, c: fake_pi(None, t, c)), mock.patch.object(app, "_target_is_pi", lambda: True), \
         mock.patch("RecalBoxDMD_pi_gui.start_card_build", lambda gui: setattr(gui, "_pi_card", None)):

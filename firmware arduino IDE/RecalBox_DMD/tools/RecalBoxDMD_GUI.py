@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v220 - 2026-11-29 - safe-modify - PANNEAU GUIDE (retours de test reel : theme neogeo, page Sans Recalbox, cible Pi) : (1) le panneau echappe au decoupage de l'image de fond et a la recoloration du theme (_no_bg_slice / _theme_exempt : l'image decorative transparaissait, decalee, dans le cadre de gauche) ; (2) les taches terminees PENDANT les questions (pack de GIF, GIF perso) sont annoncees sous « Deja fait pendant vos reponses » ; (3) la fin ecrit dans le journal la duree de chaque etape ; (4) les tests de la fenetre isolent LOCALAPPDATA (leurs journaux de session ne se melent plus a ceux de l'utilisateur). Non teste sur un Mode 1 complet.
 # v219 - 2026-11-29 - safe-modify - MODE 1 GUIDE (palier A de la refonte validee sur maquette) : pendant le traitement, un panneau (RecalBoxDMD_mode1_guide.py, NOUVEAU MODULE) recouvre l'onglet Installation : liste des etapes (a faire / en cours avec spinner dessine / terminee avec coche / ignoree / en erreur), carte unique qui explique l'etape en cours, taches en parallele (pack de GIF, carte du Pi), temps ecoule et reste estime, detail technique cache derriere un lien, ecran de fin « Et maintenant ? » a la place des popups de fin. Alimente par les types de progression deja emis (aucun traitement modifie) et des marqueurs d'etape (_mode1_step(msg, sid), _guide_call). L'onglet reste sur Installation (plus de bascule sur Logs ; le verrou ramene sur Installation). Correctif : « Stop » restait verrouille et le Mode 1 suivant s'arretait aussitot (PAUSE.start() au demarrage du traitement). Repli : si le panneau ne peut pas etre cree, le Mode 1 se deroule comme avant. Non teste sur un vrai Mode 1.
 # v218 - 2026-11-28 - safe-modify - JOURNAL DE SESSION CONSERVE : il est ecrit dans %LOCALAPPDATA%\RecalBoxDMD\logs (20 derniers gardes) et non plus dans <dossier de travail>/logs, que le Mode 1 supprime avant la copie (le journal de la session disparaissait et son ecriture s'arretait a ce moment-la) ; le bouton « Ouvrir le fichier de log » ouvre le nouvel emplacement. Non teste en reel.
 # v217 - 2026-11-28 - safe-modify - AVIS DE CANAL : le bouton « Telecharger la boite a outils <canal du DMD> » ouvre la page de la DERNIERE boite a outils de ce canal (toolkit_release_url : pre-release pour l'alpha) et non plus la page generique des releases, qui montrait la release STABLE en premier (retour utilisateur). Non teste en reel.
@@ -13662,15 +13663,19 @@ class RetroBoxLEDGui:
             choices.append((ch["pack"], yes if getattr(self, "_mode1_download_pack", False) else no))
             choices.append((ch["gifs"], yes if getattr(self, "_mode1_add_custom_gifs", False) else ch["later"]))
             has_pack = bool(getattr(self, "_mode1_download_pack", False))
+            bg = getattr(self, "_mode1_gifpack_bg_thread", None)
+            before = []                                   # taches deja terminees PENDANT les questions : annoncees comme telles (sinon leurs coches semblent apparaitre « toutes seules »)
+            if has_pack and (bg is None or not bg.is_alive()):
+                before.append(_g1.T[lang]["pack_done"])
+                has_pack = False                          # plus de tache en parallele : le telechargement est fini
+            if getattr(self, "_mode1_add_custom_gifs", False):
+                before.append(_g1.T[lang]["gifs_done"])
             try:
                 self.nb_top.select(self.tab_main)
             except Exception:   # noqa: BLE001
                 pass
-            g = _g1.Mode1Guide(self, self.tab_main, norb=norb, pi=pi, has_pack=has_pack, choices=choices)
+            g = _g1.Mode1Guide(self, self.tab_main, norb=norb, pi=pi, has_pack=has_pack, choices=choices, done_before=before)
             g.start()
-            bg = getattr(self, "_mode1_gifpack_bg_thread", None)
-            if has_pack and (bg is None or not bg.is_alive()):
-                g.bg("pack", state="done")       # le telechargement lance pendant les questions est deja termine
             self._guide = g
             return True
         except Exception as e:   # noqa: BLE001

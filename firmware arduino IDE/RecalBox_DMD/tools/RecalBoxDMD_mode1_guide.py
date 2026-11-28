@@ -18,6 +18,7 @@ from tkinter import ttk  # noqa: F401  (reserve : barres ttk si un theme les imp
 # ---------------------------------------------------------------------------- textes (FR / EN / ES)
 T = {
     "fr": {
+        "before": "Déjà fait pendant vos réponses", "pack_done": "Télécharger le pack de GIF", "gifs_done": "Ajouter vos GIF perso et leur playlist",
         "rail": "Installation", "choices": "Vos choix ({n})", "step_of": "Étape {i} sur {n}", "also": "En même temps", "parallel": "en parallèle", "done_meta": "terminé",
         "elapsed": "écoulé {t}", "remaining": "reste ≈ {m} min", "glob": "Étape {i} sur {n} — {t}", "idle": "Vous pouvez réduire la fenêtre. Fermer l'application interromprait l'installation.",
         "card_warn": "Ne retirez pas la carte pendant l'écriture. ", "log_show": "Voir le détail technique", "log_hide": "Masquer le détail technique",
@@ -49,6 +50,7 @@ T = {
                "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés"},
     },
     "en": {
+        "before": "Already done while you answered", "pack_done": "Download the GIF pack", "gifs_done": "Add your custom GIFs and their playlist",
         "rail": "Installation", "choices": "Your choices ({n})", "step_of": "Step {i} of {n}", "also": "At the same time", "parallel": "in parallel", "done_meta": "done",
         "elapsed": "elapsed {t}", "remaining": "about {m} min left", "glob": "Step {i} of {n} — {t}", "idle": "You can minimise the window. Closing the application would interrupt the installation.",
         "card_warn": "Do not remove the card while it is being written. ", "log_show": "Show technical details", "log_hide": "Hide technical details",
@@ -80,6 +82,7 @@ T = {
                "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed"},
     },
     "es": {
+        "before": "Ya hecho mientras respondías", "pack_done": "Descargar el pack de GIF", "gifs_done": "Añadir tus GIF propios y su lista",
         "rail": "Instalación", "choices": "Tus elecciones ({n})", "step_of": "Paso {i} de {n}", "also": "Al mismo tiempo", "parallel": "en paralelo", "done_meta": "hecho",
         "elapsed": "transcurrido {t}", "remaining": "quedan ≈ {m} min", "glob": "Paso {i} de {n} — {t}", "idle": "Puedes minimizar la ventana. Cerrar la aplicación interrumpiría la instalación.",
         "card_warn": "No retires la tarjeta mientras se escribe. ", "log_show": "Ver el detalle técnico", "log_hide": "Ocultar el detalle técnico",
@@ -146,8 +149,9 @@ class Mode1Guide:
     """Panneau guide plaque sur `parent` (l'onglet Installation) pendant un Mode 1. `norb` = page « Sans Recalbox », `pi` = cible Raspberry Pi,
     `has_pack` = pack de GIF demande (tache en parallele), `choices` = [(libelle, valeur)] deja reponses par les questions (recapitulatif)."""
 
-    def __init__(self, gui, parent, norb=False, pi=False, has_pack=False, choices=None):
+    def __init__(self, gui, parent, norb=False, pi=False, has_pack=False, choices=None, done_before=None):
         self.gui, self.parent, self.norb, self.pi = gui, parent, bool(norb), bool(pi)
+        self.before = list(done_before or [])      # libelles des taches DEJA terminees pendant les questions (pack de GIF, GIF perso...)
         lang = "fr"
         try:
             lang = gui.lang_var.get()
@@ -204,6 +208,10 @@ class Mode1Guide:
         self.col = self._colors()
         c = self.col
         self.frame = tk.Frame(self.parent, bg=c["bg"])
+        # Le theme decoupe l'image de fond sur TOUS les cadres de la fenetre (_slice_widgets_later) et recolore les widgets (_walk_and_apply) : sans ces deux drapeaux, l'image
+        # decorative transparait a travers le panneau (decalee des qu'une ligne change de taille). Le panneau garde ses propres couleurs, tirees du theme a sa creation.
+        self.frame._no_bg_slice = True
+        self.frame._theme_exempt = True
         self.frame.place(x=0, y=0, relwidth=1, relheight=1)
         self.frame.lift()
         self.frame.grid_columnconfigure(1, weight=1)
@@ -225,6 +233,15 @@ class Mode1Guide:
         self.rows = {}
         steps_box = tk.Frame(rail, bg=c["panel"])
         steps_box.pack(fill="both", expand=True, padx=6, pady=(4, 6))
+        if self.before:
+            # taches terminees PENDANT les questions (telechargement du pack, copie des GIF perso...) : sans cette mention, leurs coches apparaissent « toutes seules » au lancement
+            tk.Label(steps_box, text=self.t["before"].upper(), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 8, "bold"), anchor="w").pack(fill="x", padx=4, pady=(0, 2))
+            for i, label in enumerate(self.before):
+                r = self._make_row(steps_box, label, parallel=False)
+                self._draw_icon(r["cv"], "done")
+                r["state"] = "done"
+                self.rows["b%d" % i] = r
+            tk.Frame(steps_box, bg=c["soft"], height=1).pack(fill="x", padx=4, pady=(4, 6))
         for sid in self.order:
             self.rows[sid] = self._make_row(steps_box, self._step_tr(sid)[0], parallel=False)
         for task in self.bgs:
@@ -323,13 +340,15 @@ class Mode1Guide:
         idx = self.order.index(sid)
         if idx <= self.cur:
             return
+        now = time.time()
         for i in range(0, idx):
             s = self.st[self.order[i]]
             if s["state"] == "running":
-                s["state"], s["p"] = "done", 1.0
+                s["state"], s["p"], s["t1"] = "done", 1.0, now
             elif s["state"] == "pending":
                 s["state"] = "skipped"
         self.st[sid]["state"] = "running"
+        self.st[sid]["t0"] = now
         self.cur = idx
         self._render()
 
@@ -410,10 +429,11 @@ class Mode1Guide:
     def finish(self, text="", notices=(), ok=True, on_copy=None):
         if not self.active:
             return
+        now = time.time()
         for sid in self.order:
             s = self.st[sid]
             if s["state"] == "running":
-                s["state"], s["p"] = "done", 1.0
+                s["state"], s["p"], s["t1"] = "done", 1.0, now
             elif s["state"] == "pending":
                 s["state"] = "skipped"
         for b in self.bgs.values():
@@ -422,6 +442,12 @@ class Mode1Guide:
         self.phase = "done" if ok else "failed"
         self._final = {"text": text, "notices": list(notices), "on_copy": on_copy}
         self._render()
+        # duree reelle de chaque etape, dans le journal : sert a caler les estimations affichees
+        parts = ["%s %s" % (self._step_tr(sid)[0], _mmss(s["t1"] - s["t0"])) for sid, s in self.st.items() if s.get("t0") and s.get("t1")]
+        try:
+            self.gui._append_log("[GUI] Durées des étapes (total %s) : %s\n" % (_mmss(now - self.t0), " · ".join(parts)))
+        except Exception:   # noqa: BLE001
+            pass
 
     def stopped(self):
         if not self.active:
