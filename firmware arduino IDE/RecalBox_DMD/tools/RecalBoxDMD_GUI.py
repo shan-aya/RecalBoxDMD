@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v222 - 2026-11-29 - safe-modify - MODE 1 GUIDE, PALIER C : les FORMULAIRES s'affichent aussi dans la carte du panneau : Wi-Fi du DMD (_prompt_wifi_dialog), adresse Recalbox (_prompt_recalbox_ip_dialog), choix des themes (_pick_themes_dialog), carte SD (_prompt_sd_card_dialog) et la petite fenetre d'attente (_busy_call), par le meme adaptateur @_inline_when_guided (aucun dialogue reecrit). Les boites natives ouvertes depuis un dialogue en ligne (ex. confirmation du formatage de la carte SD) sont rattachees a la fenetre principale. Le recapitulatif reprend le nom du reseau Wi-Fi (JAMAIS le mot de passe), l'adresse, le nombre de themes, le lecteur et le nom du Pi. Restent des fenetres : reglages du Pi, galerie de l'image de secours, fenetre des citations, onglet Playlist. Non teste sur un vrai Mode 1.
 # v221 - 2026-11-29 - safe-modify - MODE 1 GUIDE, PALIER B : les QUESTIONS s'affichent DANS le panneau, des la premiere (appareil) jusqu'au traitement, dans le MEME panneau. Liste des questions a gauche (✔ repondue avec sa reponse, ● en cours, – ignoree), « Question 3 sur 9 », « Annuler l'installation ». Sans reecrire les dialogues : _inline_when_guided() fait afficher le tk.Toplevel du dialogue existant dans la carte (doublure InlineDialog) pour _themed_info / _themed_yesno / _themed_choice / _prompt_mode1_target ; mise en page, boutons, resultat inchanges. Restent des fenetres : Wi-Fi, adresse Recalbox, themes, carte SD, reglages du Pi, galerie d'image de secours, citations, onglet Playlist. Garde-fous : jamais dans le panneau si une fenetre modale est ouverte, si l'onglet Playlist est visible ou en mode temporaire de la playlist (la question serait cachee). _on_start_clicked enveloppe _on_start_clicked_impl (GuideCancelled = BaseException, pour que les « except Exception » existants ne l'avalent pas). « Vos choix » reprend les reponses sans doublon. Non teste sur un vrai Mode 1.
 # v220 - 2026-11-29 - safe-modify - PANNEAU GUIDE (retours de test reel : theme neogeo, page Sans Recalbox, cible Pi) : (1) le panneau echappe au decoupage de l'image de fond et a la recoloration du theme (_no_bg_slice / _theme_exempt : l'image decorative transparaissait, decalee, dans le cadre de gauche) ; (2) les taches terminees PENDANT les questions (pack de GIF, GIF perso) sont annoncees sous « Deja fait pendant vos reponses » ; (3) la fin ecrit dans le journal la duree de chaque etape ; (4) les tests de la fenetre isolent LOCALAPPDATA (leurs journaux de session ne se melent plus a ceux de l'utilisateur). Non teste sur un Mode 1 complet.
 # v219 - 2026-11-29 - safe-modify - MODE 1 GUIDE (palier A de la refonte validee sur maquette) : pendant le traitement, un panneau (RecalBoxDMD_mode1_guide.py, NOUVEAU MODULE) recouvre l'onglet Installation : liste des etapes (a faire / en cours avec spinner dessine / terminee avec coche / ignoree / en erreur), carte unique qui explique l'etape en cours, taches en parallele (pack de GIF, carte du Pi), temps ecoule et reste estime, detail technique cache derriere un lien, ecran de fin « Et maintenant ? » a la place des popups de fin. Alimente par les types de progression deja emis (aucun traitement modifie) et des marqueurs d'etape (_mode1_step(msg, sid), _guide_call). L'onglet reste sur Installation (plus de bascule sur Logs ; le verrou ramene sur Installation). Correctif : « Stop » restait verrouille et le Mode 1 suivant s'arretait aussitot (PAUSE.start() au demarrage du traitement). Repli : si le panneau ne peut pas etre cree, le Mode 1 se deroule comme avant. Non teste sur un vrai Mode 1.
@@ -3834,6 +3835,25 @@ def _fmt_target(self, a, k, r):
         self._guide.set_target(r == "pi")             # la liste des questions s'ajuste a la cible (pas de Wi-Fi pour un Raspberry Pi)
         return self._guide.t["ch"]["pi" if r == "pi" else "esp"]
     return None
+
+
+def _fmt_wifi(self, a, k, r):
+    return (r or {}).get("ssid") or self._guide.t["ch"]["skipped"]          # JAMAIS le mot de passe dans le recapitulatif
+
+
+def _fmt_text(self, a, k, r):
+    return str(r) if r else self._guide.t["ch"]["skipped"]
+
+
+def _fmt_themes(self, a, k, r):
+    if r is None or r == "__refresh__":
+        return None
+    ch = self._guide.t["ch"]
+    return ch["themes_n"].format(n=len(r)) if r else ch["themes_none"]
+
+
+def _fmt_drive(self, a, k, r):
+    return str(r) if r else None
 
 
 def _inline_when_guided(fmt=None):
@@ -11585,6 +11605,7 @@ class RetroBoxLEDGui:
         par download_defaults() / download_theme_logos(), seulement affichee dans leurs journaux)."""
         return "en"
 
+    @_inline_when_guided(_fmt_wifi)
     def _prompt_wifi_dialog(self) -> Optional[dict]:
         """Popup themee, en tete du Mode 1 (avant la question IP Recalbox,
         demande utilisateur 2026-09-13) : liste les reseaux WiFi 2,4 GHz
@@ -11856,6 +11877,7 @@ class RetroBoxLEDGui:
         self.root.wait_window(dlg)
         return result["value"]
 
+    @_inline_when_guided(_fmt_text)
     def _prompt_recalbox_ip_dialog(self, default: str = "", prompt_key: str = "mode1_manual_ip_prompt") -> Optional[str]:
         """Popup themee avec un champ de saisie pour l'IP/nom reseau de la
         Recalbox (remplace un simpledialog.askstring natif, non theme et
@@ -11914,6 +11936,7 @@ class RetroBoxLEDGui:
         self.root.wait_window(dlg)
         return result["value"]
 
+    @_inline_when_guided(_fmt_themes)
     def _pick_themes_dialog(self, intro: str, items: list, preselected: set, extra: str = "", refresh: bool = False) -> Optional[list]:
         """Popup themee avec une case a cocher par theme (defilante). items = [(nom, libelle)] ; preselected = noms coches au depart.
         Retourne la liste des noms coches, [] si « Aucun theme », None si la fenetre est fermee."""
@@ -11981,6 +12004,7 @@ class RetroBoxLEDGui:
         self.root.wait_window(dlg)
         return result["value"]
 
+    @_inline_when_guided()
     def _busy_call(self, msgs, fn, *args, **kwargs):
         """Execute fn(*args) dans un thread pendant que l'interface reste VIVANTE (Windows ne la declare plus « ne repond pas ») et qu'une petite fenetre
         d'attente (apres 0,4 s) explique ce qui est en cours. msgs : (fr, en, es). Les exceptions de fn sont relancees ici. Constate le 2026-10-20 : la phase
@@ -12917,6 +12941,7 @@ class RetroBoxLEDGui:
         v = self.target_var.get() if getattr(self, "target_var", None) is not None else "esp"
         return "pi" if v == "pi" else "esp"
 
+    @_inline_when_guided(_fmt_drive)
     def _prompt_sd_card_dialog(self, min_gb: float = 8.0) -> Optional[str]:
         """Popup themee : liste les lecteurs amovibles (via
         _list_removable_drives_ex()), valide FAT32 + taille minimale au
@@ -13605,6 +13630,8 @@ class RetroBoxLEDGui:
                 self._pi_setup = _pig.prompt_pi_setup(self)
                 if not self._pi_setup:
                     return
+                if self._guide_active() and self._guide.phase == "ask":      # v222 : la fenetre des reglages du Pi reste une fenetre ; sa reponse est reprise dans le panneau (nom du Pi seulement)
+                    self._guide.record(str(self._pi_setup.get("host") or ""))
                 self._mode1_verified_sd_letter = None
             else:
                 sd_letter = self._prompt_sd_card_dialog(min_gb=8.0)

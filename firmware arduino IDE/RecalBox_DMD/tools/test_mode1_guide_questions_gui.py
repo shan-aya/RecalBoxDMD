@@ -125,7 +125,8 @@ with mock.patch.object(app, "_pipeline_mode_1_norb", lambda t, c: fake_norb(None
     check(app._guide.phase == "run", f"... et il est passe au traitement (phase {app._guide.phase})")
     labels = dict(app._guide.choices)
     check(labels.get("Votre appareil") == "Raspberry Pi" and labels.get("Citations") == "non" and labels.get("Pack de GIF") == "non" and labels.get("Vos GIF perso", "").lower() == "plus tard"
-          and len(app._guide.choices) == len(labels) == 4, f"« Vos choix » reprend les reponses, sans doublon : {labels}")
+          and labels.get("Carte du Raspberry Pi") == "x" and len(app._guide.choices) == len(labels) == 5,
+          f"« Vos choix » reprend les reponses (dont le nom du Pi, saisi dans sa fenetre), sans doublon : {labels}")
     ok = wait(lambda: app._guide is not None and app._guide.phase == "done")
     check(ok, f"traitement termine dans le meme panneau (phase {getattr(app._guide, 'phase', None)})")
     if app._guide:

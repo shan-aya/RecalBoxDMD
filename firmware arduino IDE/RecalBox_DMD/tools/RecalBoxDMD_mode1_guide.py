@@ -4,6 +4,8 @@
 # ============================================
 # Version actuelle : v1
 #
+# v3 - 2026-11-29 - safe-modify - PALIER C : run_inline rattache a la fenetre principale les boites natives (messagebox) ouvertes depuis un dialogue en ligne ; « Un instant… » reste affiche
+#      jusqu'a l'apparition du dialogue (InlineDialog le masque) ; libelles « ignore », « N theme(s) », « aucun » (3 langues).
 # v2 - 2026-11-29 - safe-modify - PALIER B : phase de QUESTIONS (open_questions / q / record / set_target / run_inline / begin_run / show_wait), doublure InlineDialog d'un Toplevel (les
 #      dialogues existants s'affichent dans la carte), GuideCancelled (BaseException), liste des questions avec reponses, passage au traitement dans le meme panneau, « Deja fait pendant
 #      vos reponses », durees des etapes dans le journal, echappe au decoupage / a la recoloration du theme.
@@ -54,7 +56,7 @@ T = {
         "bg": {"pack": ("Télécharger le pack de GIF", "Le téléchargement avance en arrière-plan pendant les autres étapes."),
                "card": ("Écrire la carte du Raspberry Pi", "La carte s'écrit pendant que le contenu se prépare. Ne la retirez pas.")},
         "ch": {"device": "Appareil", "recalbox": "Recalbox", "imglang": "Langue des images", "pack": "Pack de GIF", "gifs": "GIF perso", "yes": "oui", "no": "non", "later": "plus tard",
-               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés"},
+               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés", "skipped": "ignoré", "themes_n": "{n} thème(s)", "themes_none": "aucun"},
     },
     "en": {
         "q_of": "Question {i} of {n}", "cancel": "Cancel installation", "wait": "One moment…", "next_phase": "Next: the installation ({n} steps)",
@@ -90,7 +92,7 @@ T = {
         "bg": {"pack": ("Download the GIF pack", "The download runs in the background during the other steps."),
                "card": ("Write the Raspberry Pi card", "The card is written while the content is being prepared. Do not remove it.")},
         "ch": {"device": "Device", "recalbox": "Recalbox", "imglang": "Image language", "pack": "GIF pack", "gifs": "Custom GIFs", "yes": "yes", "no": "no", "later": "later",
-               "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed"},
+               "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed", "skipped": "skipped", "themes_n": "{n} theme(s)", "themes_none": "none"},
     },
     "es": {
         "q_of": "Pregunta {i} de {n}", "cancel": "Cancelar la instalación", "wait": "Un momento…", "next_phase": "Después: la instalación ({n} pasos)",
@@ -126,7 +128,7 @@ T = {
         "bg": {"pack": ("Descargar el pack de GIF", "La descarga avanza en segundo plano durante los demás pasos."),
                "card": ("Escribir la tarjeta de la Raspberry Pi", "La tarjeta se escribe mientras se prepara el contenido. No la retires.")},
         "ch": {"device": "Dispositivo", "recalbox": "Recalbox", "imglang": "Idioma de las imágenes", "pack": "Pack de GIF", "gifs": "GIF propios", "yes": "sí", "no": "no", "later": "más tarde",
-               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts no instalados"},
+               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts no instalados", "skipped": "omitido", "themes_n": "{n} tema(s)", "themes_none": "ninguno"},
     },
 }
 
@@ -174,6 +176,10 @@ class InlineDialog(tk.Frame):
         self._guide = guide
         self._proto = {}
         guide._inline_host = self
+        try:
+            guide._wait_lbl.pack_forget()          # « Un instant… » cede la place au dialogue
+        except (tk.TclError, AttributeError):
+            pass
         self.pack(fill="both", expand=True)
 
     # --- API Toplevel (sans objet dans un cadre)
@@ -657,16 +663,23 @@ class Mode1Guide:
                 return orig(master, *a, **kw)
             return InlineDialog(guide)
 
+        # les boites natives (messagebox) recoivent parent=<le dialogue> : une doublure n'est pas une fenetre de premier niveau, on les rattache a la fenetre principale
+        from tkinter import messagebox as _mb
+        orig_show = _mb._show
+
+        def show(title=None, message=None, _icon=None, _type=None, **options):
+            if isinstance(options.get("parent"), InlineDialog):
+                options["parent"] = gui.root
+            return orig_show(title, message, _icon, _type, **options)
+
         self._inline_on = True
-        try:
-            self._wait_lbl.pack_forget()
-        except tk.TclError:
-            pass
         tk.Toplevel = factory
+        _mb._show = show
         try:
             res = fn()
         finally:
             tk.Toplevel = orig
+            _mb._show = orig_show
             self._inline_on = False
             if self.active and self.phase == "ask":
                 self.show_wait()
