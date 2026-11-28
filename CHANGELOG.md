@@ -10,6 +10,17 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-11-28 — Toolkit 217117 (alpha pre-release): Mode 1 fixes for the Raspberry Pi target, known logos kept, correct alpha download link
+
+- **Mode 1: the custom GIF playlist page now opens after the "how to proceed" popup.** When the GIF pack download was started during the questions, it locked the tabs and sent you back to the Logs tab, so the playlist page never showed up. That download is now a discreet background task: it no longer locks the tabs, switches to Logs or brings you back to the starting tab. The playlist buttons still answer "processing in progress" while the download is running (they work on the same `gifs/` folder).
+- **Mode 1: the log is on "All" and long steps say "please wait".** The default "Warnings+Errors" level made it look as if nothing was happening between writing the scripts and writing the card. Mode 1 now shows everything (your own level is restored afterwards, unless you changed it), and each long step (image extraction, conversion, cache, default images, theme logos, writing the Raspberry Pi card) is announced in the log and in the progress bar.
+- **Mode 1: the quotes window closes by itself after a successful install.** It used to stay open and show the same list again, which looked like a new question. If an install fails, it stays open so you can read the message.
+- **Raspberry Pi target: no more "Copy to SD card" panel after the card is written.** The card and its content are already written by Mode 1 itself.
+- **Mode 1: a known logo is never replaced by a text card.** The previous output is now kept aside until the new extraction is done. If the Recalbox `gamelist.xml` no longer has a logo for a game (partial or degraded scrape — real case: 4 `<logo>` out of 15,707 mame games) but the previous output had its real logo, that logo is kept instead of a text card. A logo present in the `gamelist.xml` always wins; old text cards are never reused as logos when the game list snapshot marks them.
+- **The "Download the toolkit of the DMD's channel" button opens the right page.** For the alpha channel it now opens the latest alpha **pre-release** of the toolkit, not the generic releases page, which could show a stable release first.
+- Includes everything from build 214115. Build number: 217117.
+- **Not tested on hardware:** the whole Mode 1 sequence on a Raspberry Pi with these changes; only synthetic tests (known-logo memory, channel links) and the existing test suites were run. The stable channel is unchanged for now.
+
 ## 2026-11-28 — Pi daemon 4.01 (alpha): the toolkit can send the Mode 1 snapshot over Wi-Fi
 
 - **`/custom/games.json` can now be written over Wi-Fi** (`/gg-put`, 16 MB at most, empty refused; no other new path). The toolkit 214115 uses it for its **"Rebuild snapshot"** button (game GIFs page): when the snapshot of the last Mode 1 is missing on the Pi, the toolkit rebuilds it from the Recalbox ROMs folder and sends it, without redoing Mode 1.

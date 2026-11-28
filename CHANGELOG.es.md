@@ -10,6 +10,17 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-11-28 — Caja de herramientas 217117 (pre-release alfa): correcciones del Modo 1 para el destino Raspberry Pi, logos conocidos conservados, enlace de descarga alfa correcto
+
+- **Modo 1: la página de listas de GIF personalizados ahora se abre después del aviso «cómo proceder».** Cuando la descarga del pack de GIF se iniciaba durante las preguntas, bloqueaba las pestañas y te devolvía a Logs: la página de listas nunca aparecía. Esa descarga es ahora una tarea de fondo discreta: ya no bloquea las pestañas, no cambia a Logs ni te devuelve a la pestaña de partida. Los botones de la página de listas siguen respondiendo «procesamiento en curso» mientras dura la descarga (trabajan sobre la misma carpeta `gifs/`).
+- **Modo 1: el registro está en «Todo» y los pasos largos dicen «espere, por favor».** El nivel por defecto «Alertas+Errores» daba la impresión de que no pasaba nada entre la escritura de los scripts y la de la tarjeta. El Modo 1 muestra ahora todo (tu nivel se restituye después, salvo que lo hayas cambiado) y cada paso largo (extracción de imágenes, conversión, caché, imágenes por defecto, logos de temas, escritura de la tarjeta de la Raspberry Pi) se anuncia en el registro y en la barra de progreso.
+- **Modo 1: la ventana de citas se cierra sola tras una instalación correcta.** Se quedaba abierta y mostraba otra vez la misma lista, lo que parecía una pregunta nueva. Si la instalación falla, queda abierta para leer el mensaje.
+- **Destino Raspberry Pi: ya no aparece el panel «Copiar a la tarjeta SD» una vez escrita la tarjeta.** El propio Modo 1 ya ha escrito la tarjeta y su contenido.
+- **Modo 1: un logo conocido nunca se sustituye por una tarjeta de texto.** La salida anterior se guarda aparte hasta que termina la nueva extracción. Si el `gamelist.xml` de Recalbox ya no tiene logo para un juego (scrape parcial o degradado — caso real: 4 `<logo>` para 15 707 juegos de mame) pero la salida anterior tenía su logo real, se conserva ese logo en lugar de una tarjeta de texto. Un logo presente en el `gamelist.xml` siempre gana; las tarjetas de texto antiguas no se reutilizan como logos cuando la instantánea de la lista de juegos las marca.
+- **El botón «Descargar la caja de herramientas del canal del DMD» abre la página correcta.** Para el canal alfa abre la última **pre-release** alfa de la caja de herramientas, y no la página genérica de releases, que podía mostrar primero una release estable.
+- Incluye todo el contenido del build 214115. Número de build: 217117.
+- **No probado en hardware:** la secuencia completa del Modo 1 en una Raspberry Pi con estos cambios; solo se ejecutaron pruebas sintéticas (memoria de logos, enlaces de canal) y las suites de pruebas existentes. El canal estable no cambia por ahora.
+
 ## 2026-11-28 — Demonio Pi 4.01 (alfa): el toolkit puede enviar la instantánea del Modo 1 por Wi-Fi
 
 - **`/custom/games.json` ahora se puede escribir por Wi-Fi** (`/gg-put`, 16 MB como máximo, vacío rechazado; ninguna otra ruta nueva). El toolkit 214115 lo usa en su botón **«Recrear la instantánea»** (página de GIFs de juego): cuando falta en la Pi la instantánea del último Modo 1, el toolkit la reconstruye desde la carpeta ROMs de Recalbox y la envía, sin repetir el Modo 1.

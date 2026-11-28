@@ -10,6 +10,17 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-11-28 — Boîte à outils 217117 (pré-release alpha) : corrections du Mode 1 pour la cible Raspberry Pi, logos connus conservés, bon lien de téléchargement alpha
+
+- **Mode 1 : la page des playlists de GIF perso s'ouvre maintenant après la popup « marche à suivre ».** Quand le téléchargement du pack de GIF était lancé pendant les questions, il verrouillait les onglets et vous renvoyait sur Logs : la page playlist n'apparaissait jamais. Ce téléchargement est désormais une tâche de fond discrète : il ne verrouille plus les onglets, ne bascule plus sur Logs et ne vous ramène plus à l'onglet de départ. Les boutons de la page playlist répondent encore « traitement en cours » tant que le téléchargement tourne (ils travaillent sur le même dossier `gifs/`).
+- **Mode 1 : le journal est sur « Tout » et les étapes longues disent « veuillez patienter ».** Le niveau par défaut « Alertes+Erreurs » donnait l'impression que plus rien ne se passait entre l'écriture des scripts et l'écriture de la carte. Le Mode 1 affiche maintenant tout (votre niveau est restitué ensuite, sauf si vous l'avez changé) et chaque étape longue (extraction des images, conversion, cache, images par défaut, logos de thèmes, écriture de la carte du Raspberry Pi) est annoncée dans le journal et dans la barre de progression.
+- **Mode 1 : la fenêtre des citations se ferme seule après une installation réussie.** Elle restait ouverte et réaffichait la même liste, ce qui ressemblait à une nouvelle question. En cas d'échec, elle reste ouverte pour lire le message.
+- **Cible Raspberry Pi : plus de panneau « Copier sur la carte SD » une fois la carte écrite.** La carte et son contenu sont déjà écrits par le Mode 1 lui-même.
+- **Mode 1 : un logo connu n'est jamais remplacé par une carte texte.** La sortie précédente est conservée de côté jusqu'à la fin de la nouvelle extraction. Si le `gamelist.xml` de la Recalbox n'a plus de logo pour un jeu (scrape partiel ou dégradé — cas réel : 4 `<logo>` pour 15 707 jeux mame) mais que la sortie précédente avait son vrai logo, ce logo est conservé au lieu d'une carte texte. Un logo présent dans le `gamelist.xml` l'emporte toujours ; les anciennes cartes texte ne sont pas réutilisées comme logos quand l'instantané de la liste des jeux les signale.
+- **Le bouton « Télécharger la boîte à outils du canal du DMD » ouvre la bonne page.** Pour le canal alpha, il ouvre la dernière **pré-release** alpha de la boîte à outils, et non la page générique des releases, qui pouvait afficher une release stable en premier.
+- Inclut tout le contenu du build 214115. Numéro de build : 217117.
+- **Non testé sur matériel :** l'enchaînement complet du Mode 1 sur un Raspberry Pi avec ces changements ; seuls des tests synthétiques (mémoire des logos, liens de canal) et les suites de tests existantes ont été lancés. Le canal stable est inchangé pour l'instant.
+
 ## 2026-11-28 — Démon Pi 4.01 (alpha) : le toolkit peut envoyer l'instantané du Mode 1 en Wi-Fi
 
 - **`/custom/games.json` peut maintenant être écrit en Wi-Fi** (`/gg-put`, 16 Mo au plus, vide refusé ; aucun autre nouveau chemin). Le toolkit 214115 s'en sert pour son bouton **« Recréer l'instantané »** (page GIFs de jeu) : quand l'instantané du dernier Mode 1 est absent du Pi, le toolkit le reconstruit depuis le dossier ROMs de la Recalbox et l'envoie, sans refaire de Mode 1.
