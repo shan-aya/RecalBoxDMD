@@ -4,9 +4,10 @@
 # ============================================
 # Version actuelle : v200
 #
-# v216 - 2026-11-28 - safe-modify - AVIS DE CANAL : le bouton « Telecharger la boite a outils <canal du DMD> » ouvre la page de la DERNIERE boite a outils de ce canal (toolkit_release_url : pre-release pour l'alpha) et non plus la page generique des releases, qui montrait la release STABLE en premier (retour utilisateur). Non teste en reel.
-# v215 - 2026-11-28 - safe-modify - FILET « LOGOS CONNUS » du Mode 1 (cible Pi comme ESP32) : la sortie precedente est mise de cote (<dossier de travail>_prev_systems) au lieu d'etre detruite, build_logo_memory() de l'outil en tire les logos (hors cartes texte) ; un jeu dont le gamelist.xml n'a plus de logo garde son logo connu au lieu d'une carte texte. Source secondaire : carte SD ESP32 validee. Non teste sur materiel.
-# v214 - 2026-11-28 - safe-modify - MODE 1 (retours utilisateur, cible Pi) : (1) le telechargement du pack de GIFs lance pendant les questions est un worker « discret » (_start_worker(background=True), _is_processing(foreground_only)) : il ne verrouille plus les onglets ni ne bascule sur Logs, l'onglet Playlist s'ouvre enfin apres la popup « marche a suivre » ; (2) journal sur « Tout » pendant le Mode 1 (niveau restitue ensuite) + etapes longues annoncees « veuillez patienter » (_mode1_step : journal + barre) ; (3) fenetre Citations lancee par le Mode 1 : se ferme seule apres une installation reussie ; (4) cible Pi : plus de panneau « Copier sur la carte SD » apres l'ecriture de la carte (_pi_card_written). Non teste sur materiel.
+# v217 - 2026-11-28 - safe-modify - AVIS DE CANAL : le bouton « Telecharger la boite a outils <canal du DMD> » ouvre la page de la DERNIERE boite a outils de ce canal (toolkit_release_url : pre-release pour l'alpha) et non plus la page generique des releases, qui montrait la release STABLE en premier (retour utilisateur). Non teste en reel.
+# v216 - 2026-11-28 - safe-modify - FILET « LOGOS CONNUS » du Mode 1 (cible Pi comme ESP32) : la sortie precedente est mise de cote (<dossier de travail>_prev_systems) au lieu d'etre detruite, build_logo_memory() de l'outil en tire les logos (hors cartes texte) ; un jeu dont le gamelist.xml n'a plus de logo garde son logo connu au lieu d'une carte texte. Source secondaire : carte SD ESP32 validee. Non teste sur materiel.
+# v215 - 2026-11-28 - safe-modify - MODE 1 (retours utilisateur, cible Pi) : (1) le telechargement du pack de GIFs lance pendant les questions est un worker « discret » (_start_worker(background=True), _is_processing(foreground_only)) : il ne verrouille plus les onglets ni ne bascule sur Logs, l'onglet Playlist s'ouvre enfin apres la popup « marche a suivre » ; (2) journal sur « Tout » pendant le Mode 1 (niveau restitue ensuite) + etapes longues annoncees « veuillez patienter » (_mode1_step : journal + barre) ; (3) fenetre Citations lancee par le Mode 1 : se ferme seule apres une installation reussie ; (4) cible Pi : plus de panneau « Copier sur la carte SD » apres l'ecriture de la carte (_pi_card_written). Non teste sur materiel.
+# v214 - 2026-11-28 - safe-modify - GIFS DE JEU : (1) BUG REEL corrige : custom/games.json (instantane du Mode 1) n'etait jamais ecrit sur la carte quand la copie du Mode 6 avait des fichiers en echec ou passait par la reprise (onglet « instantane absent », signale par un testeur) ; (2) bouton « Recreer l'instantane » (gamelist.xml du dossier ROMs, TOUJOURS demande / confirme, sans refaire de Mode 1) : ecriture sur la carte SD ou envoi Wi-Fi au Pi (demon >= 4.01 : /gg-put accepte /custom/games.json) + recreation AUTOMATIQUE avec message d'info quand l'instantane est absent ; (3) date du Mode 1 affichee en vue « Tous » ; (4) boutons de la fenetre qui suivent le theme ; build 214115 (alpha)
 # v213 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » : envoi LENT (retour utilisateur : on recliquait plusieurs fois) : pendant l'envoi les boutons Envoyer / Annuler sont grises, le test est marque ⏳, un chrono « Envoi en cours... n s » s'affiche et un clic sur le meme test est refuse ; en cas d'echec tout est libere (callback on_fail de _dc_send) ; build 213115 (alpha, non publie)
 # v212 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » : l'utilisateur voit ce qu'il a DEJA FAIT et ce qu'il RESTE A FAIRE (icone par test : ✅ ❌ 🟠 ➖ fait, ⚪ a faire, ⚠ fait sur d'anciennes versions ; compteur ; filtre Tous / Reste a faire / Faits), memoire locale des envois (prefs alpha_tests_sent), renvoi identique refuse, bouton « Annuler mon résultat » (result=withdraw), libelle « Recalbox injoignable (eteinte ?) » distinct de « version illisible » ; builds 212115 (alpha) / 212114 (stable)
 # v211 - 2026-11-25 - safe-modify - FENETRE « TESTS ALPHA » : l'apercu de ce qui sera envoye est INTEGRE a la fenetre (detection des versions a l'ouverture, code d'appairage dans la fenetre, bouton Envoyer = consentement, envoi direct) : un clic et une fenetre en moins ; le resultat de l'envoi s'affiche dans la fenetre ; builds 211115 (alpha) / 211114 (stable)
@@ -3926,7 +3927,7 @@ class RetroBoxLEDGui:
         # et self._mode6_flash_thread (deja suivis individuellement) --
         # voir _start_worker()/_is_processing().
         self._active_workers: set[threading.Thread] = set()
-        # v214 : workers « discrets » (telechargement du pack de GIFs lance pendant les questions du Mode 1) : suivis pour la fermeture et les
+        # v215 : workers « discrets » (telechargement du pack de GIFs lance pendant les questions du Mode 1) : suivis pour la fermeture et les
         # actions de l'onglet Playlist, mais sans bascule sur Logs, sans verrou d'onglet ni retour a l'onglet d'origine (voir _start_worker).
         self._bg_workers: set[threading.Thread] = set()
         # Onglet actif memorise au tout premier _start_worker() (transition
@@ -8845,7 +8846,7 @@ class RetroBoxLEDGui:
                 except Exception:
                     pass
             elif done and not failed and where == "sd":
-                # v214 : lance par le Mode 1 -- la selection est faite et installee dans le dossier de travail : la fenetre se ferme seule (avant, elle restait ouverte
+                # v215 : lance par le Mode 1 -- la selection est faite et installee dans le dossier de travail : la fenetre se ferme seule (avant, elle restait ouverte
                 # et reaffichait la meme liste, ce qui ressemblait a une nouvelle demande) ; en cas d'echec elle reste ouverte pour lire le message.
                 try:
                     btn_install.config(state="disabled")
@@ -13566,7 +13567,7 @@ class RetroBoxLEDGui:
         avec l'etat global PAUSE/redirection stdout. _pipeline_mode_1()
         attend ce thread (join) plutot que de retelecharger."""
         self.sd_dir.mkdir(parents=True, exist_ok=True)
-        self._mode1_gifpack_bg_thread = self._start_worker(self._gifpack_bg_worker, args=(), background=True)   # v214 : discret (l'onglet Playlist doit pouvoir s'ouvrir pendant le telechargement)
+        self._mode1_gifpack_bg_thread = self._start_worker(self._gifpack_bg_worker, args=(), background=True)   # v215 : discret (l'onglet Playlist doit pouvoir s'ouvrir pendant le telechargement)
 
     def _gifpack_bg_worker(self) -> None:
         log_writer = QueueWriter(self._log_q)
@@ -13588,7 +13589,7 @@ class RetroBoxLEDGui:
         self.progress.configure(maximum=100, value=0)
         self.text.delete("1.0", "end")
         if self.mode_var.get() == "1":
-            # v214 : Mode 1 = journal sur « Tout » (le niveau « Alertes+Erreurs » donnait l'impression que plus rien ne se passait pendant les etapes longues) ;
+            # v215 : Mode 1 = journal sur « Tout » (le niveau « Alertes+Erreurs » donnait l'impression que plus rien ne se passait pendant les etapes longues) ;
             # le niveau choisi par l'utilisateur est restitue en fin de traitement (_worker_main) s'il n'a pas ete change entre-temps.
             try:
                 _all = self._get_ui_t()["logs_level_all"]
@@ -13615,7 +13616,7 @@ class RetroBoxLEDGui:
         self._worker = self._start_worker(self._worker_main, args=(cfg,))
 
     def _restore_log_level_after_mode1(self) -> None:
-        """v214 : rend au journal le niveau qu'avait choisi l'utilisateur avant le Mode 1 (sauf s'il l'a change lui-meme pendant le traitement)."""
+        """v215 : rend au journal le niveau qu'avait choisi l'utilisateur avant le Mode 1 (sauf s'il l'a change lui-meme pendant le traitement)."""
         prev, self._mode1_prev_log_level = getattr(self, "_mode1_prev_log_level", None), None
         if not prev:
             return
@@ -13627,7 +13628,7 @@ class RetroBoxLEDGui:
             pass
 
     def _mode1_step(self, msg: str) -> None:
-        """v214 : etape longue du Mode 1 -- ligne dans le journal ET texte de la barre de progression (« veuillez patienter »), pour qu'une etape sans sortie ne ressemble pas a un blocage."""
+        """v215 : etape longue du Mode 1 -- ligne dans le journal ET texte de la barre de progression (« veuillez patienter »), pour qu'une etape sans sortie ne ressemble pas a un blocage."""
         print(f"[GUI] ⏳ {msg} — veuillez patienter…")
         try:
             self.root.after(0, lambda m=msg: self.progress_var.set(f"{m} — veuillez patienter…"))
@@ -13837,7 +13838,7 @@ class RetroBoxLEDGui:
             toolkit.PAUSE.request_resume()
 
         systems_out = sd_dir / "systems"
-        # v215 -- filet de securite : la sortie precedente n'est plus detruite mais mise de cote (dossier frere), pour que les logos deja connus
+        # v216 -- filet de securite : la sortie precedente n'est plus detruite mais mise de cote (dossier frere), pour que les logos deja connus
         # soient conserves si le gamelist.xml n'en a plus (voir toolkit.LOGO_MEMORY). Un dossier de cote deja present vient d'un Mode 1 interrompu :
         # il est plus complet que la sortie partielle en cours, on le garde et on jette la sortie partielle.
         _stash = sd_dir.parent / (sd_dir.name + "_prev_systems")
@@ -13864,7 +13865,7 @@ class RetroBoxLEDGui:
         tag_configs = [(profile["tag"], "")]
         selected_systems = cfg.systems_selected
 
-        # v215 -- memoire des logos : sortie precedente (+ carte SD de l'ESP32 si elle a ete validee), hors cartes texte (drapeau « c » de l'instantane)
+        # v216 -- memoire des logos : sortie precedente (+ carte SD de l'ESP32 si elle a ete validee), hors cartes texte (drapeau « c » de l'instantane)
         try:
             _names = [Path(p).name for p in selected_systems] if selected_systems else ([d.name for d in _stash.iterdir() if d.is_dir()] if _stash.is_dir() else [])
             _srcs = [(_stash, sd_dir / "_snapshot" / "games.json")]
@@ -14729,7 +14730,7 @@ class RetroBoxLEDGui:
         t = threading.Thread(target=_run, daemon=True)
         self._active_workers.add(t)
         if background:
-            self._bg_workers.add(t)      # v214 : discret -- ni Logs, ni verrou d'onglet, ni retour d'onglet (l'utilisateur est sur l'onglet Playlist pendant ce temps)
+            self._bg_workers.add(t)      # v215 : discret -- ni Logs, ni verrou d'onglet, ni retour d'onglet (l'utilisateur est sur l'onglet Playlist pendant ce temps)
         t.start()
 
         if was_idle and not background:
@@ -14765,7 +14766,7 @@ class RetroBoxLEDGui:
         """Vrai si le pipeline principal, le flash SD (Mode 6), ou tout
         autre traitement lance via _start_worker() (comparaison finale
         Mode 8, retry flash, nettoyage avant scrape Mode 1...) est encore
-        en cours. foreground_only (v214) : ignore les workers « discrets »
+        en cours. foreground_only (v215) : ignore les workers « discrets »
         (_bg_workers) -- utilise par la logique d'onglets (verrou, Logs, retour)."""
         if self._worker and self._worker.is_alive():
             return True
@@ -15546,7 +15547,7 @@ class RetroBoxLEDGui:
                 want_tk_final = False            # ne pas proposer une nouvelle version de CE toolkit quand c'est l'autre canal qu'il faut
                 btn = CHX[1].format(dch=dch.upper())
                 lines.append(f"{tag} " + PB["tk"][0].format(mine=mine.upper(), dch=dch.upper()) + "\n" + PB["tk"][1].format(dch=dch.upper(), btn=btn))
-                # v216 : la page exacte de la derniere boite a outils DU CANAL du DMD (pre-release pour l'alpha), resolue au clic hors du thread de l'interface
+                # v217 : la page exacte de la derniere boite a outils DU CANAL du DMD (pre-release pour l'alpha), resolue au clic hors du thread de l'interface
                 actions.append((btn, (lambda c=dch: threading.Thread(target=lambda: webbrowser.open(self.tkmod.toolkit_release_url(c)), daemon=True).start())))
             for (rc, v, mat), hosts in rb_groups.items():
                 btn = RBX["set"] + f" ({d['ip']})"
@@ -17014,7 +17015,7 @@ class RetroBoxLEDGui:
         # traitement termine. Le panneau "copie SD" existe desormais dans
         # les deux onglets (_start_mode6_blinking gere les 2 instances).
         if current_mode == "1" and getattr(self, "_pi_card_written", False):
-            return      # v214 : carte du Pi ecrite et contenu copie par le Mode 1 lui-meme -- pas de panneau « Copier sur la carte SD » (confusant juste apres la popup de fin)
+            return      # v215 : carte du Pi ecrite et contenu copie par le Mode 1 lui-meme -- pas de panneau « Copier sur la carte SD » (confusant juste apres la popup de fin)
         self._start_mode6_blinking()
         # Activer aussi "Explorer le dossier de sortie" dès que les fichiers existent
         for inst in self._mode6_instances():
@@ -17189,6 +17190,13 @@ class RetroBoxLEDGui:
                     "reprendra où elle s'est arrêtée."
                 )
             if failed:
+                # Instantane du Mode 1 (custom/games.json) ecrit MEME si des fichiers ont echoue : avant, l'erreur ci-dessous
+                # court-circuitait l'ecriture et la reprise ne la refaisait pas -> « instantane absent » dans l'onglet GIFs de jeu.
+                try:
+                    import custom_logos
+                    custom_logos.merge_snapshot_to_drive(self.sd_dir, dst_drive)
+                except Exception as _e:   # noqa: BLE001
+                    print(f"⚠ [GUI] Instantané non écrit ({_e})")
                 raise RuntimeError(
                     f"{len(failed)} fichier(s) en échec. "
                     "Vérifiez que la carte SD n'est pas protégée en écriture "
@@ -17343,7 +17351,7 @@ class RetroBoxLEDGui:
                     "Vérifiez que la carte SD n'est pas protégée en écriture "
                     "et qu'il reste de l'espace libre."
                 )
-            _apply_custom_logos_after_copy(dst_drive)
+            _apply_custom_logos_after_copy(dst_drive, self.sd_dir)   # work_dir : sans lui l'instantane du Mode 1 (custom/games.json) n'etait jamais ecrit apres une reprise
         except Exception as e:
             print(f"❌ [GUI] Erreur retry copie SD : {e}")
             self.root.after(0, self._on_mode6_flash_error, str(e))

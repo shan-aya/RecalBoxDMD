@@ -192,6 +192,7 @@ La pestaña **Personalización** tiene dos páginas: **Reemplazo de logo** y **G
 - **Importar un GIF…**: toma una imagen o un GIF de su PC, lo convierte a 128×32 (vista LED en bucle) y lo guarda en la carpeta para este juego.
 - **Añadir auto…**: copia de una vez todos los GIFs cuyo nombre coincide **con seguridad** con el título de un juego. **Exclusiones…**: GIFs que nunca se reproducen para un juego. **Borrar todo**: vacía la carpeta (vuelta al modo auto).
 - **Copiar / Quitar / Renombrar / Excluir** actúan sobre los GIFs marcados. Los originales de /gifs nunca se modifican.
+- **Recrear la instantánea**: la lista de juegos procede de la *instantánea* del último Modo 1 (`custom/games.json` en la tarjeta o en la Pi). Si falta, el toolkit propone recrearla **sin repetir el Modo 1**: le pide elegir (o confirmar) la **carpeta ROMs** de Recalbox, lee sus `gamelist.xml` y escribe la instantánea en la tarjeta SD o la envía a la Pi por Wi-Fi (demonio Pi 4.01 o posterior; con un demonio más antiguo, conecte la tarjeta al PC y recréela allí). El mismo botón fuerza una recreación en cualquier momento. Las tarjetas de texto marcadas por un Modo 1 real no se pueden recuperar así.
 
 **Tres modos de reproducción en el DMD**, según el contenido de /gifs_jeux:
 

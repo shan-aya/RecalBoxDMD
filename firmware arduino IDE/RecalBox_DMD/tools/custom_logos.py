@@ -811,6 +811,31 @@ def convert_snapshot(sd_root, roms_map: dict, systems: list, log=print) -> list:
     return added
 
 
+def build_snapshot_from_roms(roms_map: dict, systems=None, log=print) -> dict:
+    """Instantane recree SANS Mode 1 : liste des jeux = gamelist.xml du dossier ROMs lus MAINTENANT (le scrape d'origine n'est plus consultable), date = maintenant.
+    roms_map : {systeme: gamelist.xml} (roms_systems) ; systems : restriction facultative (None = tous). Aucune image n'est lue ni touchee (images = 0). Systemes sans
+    jeu ou au gamelist illisible ignores. Renvoie un instantane (a fusionner avec merge_snapshots ou a envoyer tel quel)."""
+    snap = new_snapshot()
+    now = datetime.now().isoformat(timespec="seconds")
+    for system in sorted(roms_map, key=str.lower):
+        if systems is not None and system not in systems:
+            continue
+        if not _SYSTEM_RE.match(system) or system.lower() == "_defaults":
+            continue
+        try:
+            games = games_from_gamelist(roms_map[system])
+        except Exception as e:   # noqa: BLE001
+            log(f"[Instantane] {system} : gamelist.xml illisible ({e}), non cree")
+            continue
+        if games:
+            snap["systems"][system] = {"date": now, "images": 0, "games": _snap_games(games)}
+    return snap
+
+
+def snapshot_bytes(snap: dict) -> bytes:
+    return json.dumps(snap, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
 def write_snapshot(work_dir, roms_root, systems=None, log=print, cards=None, add_cards=False) -> int:
     """Fin du Mode 1 : note, dans le dossier de travail, la liste des jeux de chaque systeme traite (gamelist.xml lu a l'instant du scrape) et le nombre
     d'images produites. systems : dossiers de ROMs traites (None = tous ceux qui ont un gamelist.xml). Renvoie le nombre de systemes notes."""

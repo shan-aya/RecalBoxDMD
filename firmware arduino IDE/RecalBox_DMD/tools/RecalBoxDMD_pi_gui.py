@@ -1077,7 +1077,7 @@ def finish_card(gui, toolkit, sd_dir):
     if interrupted or failed:
         raise RuntimeError(f"copie incomplete ({len(failed)} fichier(s) en echec{', carte retiree ?' if interrupted else ''})")
     print(f"[Pi] {tr['w_ok']}")
-    gui._pi_card_written = True   # v214 : le contenu est deja dans la partition media -- le GUI ne propose plus « Copier sur la carte SD »
+    gui._pi_card_written = True   # v215 : le contenu est deja dans la partition media -- le GUI ne propose plus « Copier sur la carte SD »
     return tr["w_final"].format(media=media, n=copied)
 
 
