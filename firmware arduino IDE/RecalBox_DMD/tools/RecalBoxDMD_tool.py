@@ -3,6 +3,7 @@
 # ============================================
 # Version actuelle : v106
 #
+# v119 - 2026-11-29 - safe-modify - HI-SCORES MAME : LES ALIAS mame_old / mame_latest NE SONT SUIVIS QUE SUR RB11. RB1 (Recalbox 10.1.1) a un mame.core=mame_latest herite d'un essai RB11 : _pick_mame_core() ne traduit plus l'alias ; _mame_target_cores(primary, dirs, conf_text) decide selon le profil lu par read_recalbox_version() (rb11 : alias + mame0278 + mame0287 ; rb10 : coeur mame0NNN du conf + MAME_RB10_VERSIONS mame0258/mame0278 ; inconnu : alias suivi seulement s'il est dans recalbox.conf). Les dossiers sont toujours crees (le plugin hiscore ne cree que le dernier niveau).
 # v118 - 2026-11-28 - safe-modify - HI-SCORES MAME RB10/RB11 (source GitLab package/libretro-mame, patch 0001-fix-hiscore) : le plugin hiscore ecrit dans saves/mame/<version>/hiscore (mame_old=mame0278, mame_latest=mame0287 ; RB10 mame0NNN), PAS dans saves/mame/mame (cfg/diff/nvram seulement). _pick_mame_core() resout les alias, _mame_target_cores() installe dans le coeur de recalbox.conf + MAME_RB11_VERSIONS + dossiers mame0NNN presents ; le pack hiscore_hi_pack_v2.zip est lu sur la branche du canal de la Recalbox visee (repli main). Pack 0278 verifie compatible 0287 par l'utilisateur. MAJ de MAME_RB11_VERSIONS a chaque bump du .mk GitLab.
 # v117 - 2026-11-28 - safe-modify - toolkit_release_url(canal) : lien « Telecharger la boite a outils <canal> » = derniere PRE-RELEASE (alpha) ou derniere release normale (stable) de la boite a outils, plus la page generique /releases (qui montrait la release stable en premier a un testeur alpha). Non teste en reel.
 # v116 - 2026-11-28 - safe-modify - FILET DE SECURITE DU MODE 1 : LOGO_MEMORY / build_logo_memory() ; extract_system() conserve le logo deja connu (sortie precedente) quand le gamelist.xml n'en a plus, au lieu de fabriquer une carte texte (cas reel : gamelist mame du 23/11 avec 4 <logo> sur 15 707 jeux). Le logo du gamelist reste prioritaire. Non teste sur materiel.
@@ -8417,18 +8418,40 @@ import re as _re_hi
 MAME_MODERN_CORE_RE = _re_hi.compile(r"^mame0\d{3}$")
 MAME_CORE_ALIASES = {"mame_old": "mame0278", "mame_latest": "mame0287"}
 MAME_RB11_VERSIONS = ("mame0278", "mame0287")
+MAME_RB10_VERSIONS = ("mame0258", "mame0278")  # coeurs mame0NNN de la Recalbox 10 (systemlist.xml 10.1.1 de RB1)
+# v219 -- LES ALIAS mame_old / mame_latest NE VALENT QUE SUR RB11 : RB1 (10.1.1, 29/11) garde un mame.core=mame_latest herite d'un essai RB11 alors
+# que son coeur n'existe pas ; le traduire en mame0287 aurait cree un dossier faux. Profil de la Recalbox visee (rb10 / rb11 / "" inconnu) lu
+# par install_hiscore_files() via read_recalbox_version() ; inconnu : l'alias n'est suivi que s'il est ecrit dans recalbox.conf.
+_HISCORE_PROFILE = [""]
 
 
-def _mame_target_cores(primary, mame_save_dirs):
-    """Dossiers saves/mame/<version>/hiscore a alimenter : le coeur de recalbox.conf, les versions des deux coeurs
-    RB11 (le joueur peut choisir old ou latest par jeu), puis tout dossier mame0NNN deja present."""
+def _conf_mame_core_raw(conf_text):
+    for line in (conf_text or "").splitlines():
+        line = line.strip()
+        if line.startswith("mame.core="):
+            return line.split("=", 1)[1].strip()
+    return ""
+
+
+def _mame_target_cores(primary, mame_save_dirs, conf_text=""):
+    """Dossiers saves/mame/<version>/hiscore a alimenter. Le plugin ne cree QUE le dernier niveau (mesure RB2) : un dossier <version>
+    absent = aucun .hi sauvegarde, d'ou la creation de tous les coeurs reels de la version de Recalbox.
+    rb11 : coeur de recalbox.conf (alias resolu) + mame0278 + mame0287 ; rb10 : coeur mame0NNN du conf + mame0258 + mame0278 ;
+    inconnu : coeur du conf + (versions RB11 si le conf porte un alias) ; toujours + tout dossier mame0NNN deja present."""
     out = []
     def add(c):
         if c and c not in out:
             out.append(c)
-    add(MAME_CORE_ALIASES.get(primary, primary))
-    for v in MAME_RB11_VERSIONS:
-        add(v)
+    alias_core = MAME_CORE_ALIASES.get(_conf_mame_core_raw(conf_text))
+    profile = _HISCORE_PROFILE[0] or ("rb11" if alias_core else "")
+    add(primary)
+    if profile == "rb11":
+        add(alias_core)
+        for v in MAME_RB11_VERSIONS:
+            add(v)
+    elif profile == "rb10":
+        for v in MAME_RB10_VERSIONS:
+            add(v)
     for d in sorted(mame_save_dirs or []):
         if MAME_MODERN_CORE_RE.match(d):
             add(d)
@@ -8454,7 +8477,6 @@ def _pick_mame_core(conf_text, mame_save_dirs):
         line = line.strip()
         if line.startswith("mame.core="):
             core = line.split("=", 1)[1].strip()
-            core = MAME_CORE_ALIASES.get(core, core)
             if modern.match(core):
                 return core
             break
@@ -8555,7 +8577,7 @@ def _install_hiscore_via_share(files, recalbox_host: str, progress_cb=None):
             mame_dirs[d] = latest
     except OSError:
         pass
-    files = _map_hiscore_paths(files, _mame_target_cores(_pick_mame_core(conf_text, mame_dirs), mame_dirs))
+    files = _map_hiscore_paths(files, _mame_target_cores(_pick_mame_core(conf_text, mame_dirs), mame_dirs, conf_text))
 
     existing_by_dir = {}
     copied = skipped = 0
@@ -8634,7 +8656,7 @@ def _install_hiscore_via_ssh(files, recalbox_host: str, progress_cb=None):
                     mame_dirs[d] = latest
             except IOError:
                 pass
-            files = _map_hiscore_paths(files, _mame_target_cores(_pick_mame_core(conf_text, mame_dirs), mame_dirs))
+            files = _map_hiscore_paths(files, _mame_target_cores(_pick_mame_core(conf_text, mame_dirs), mame_dirs, conf_text))
             total = len(files)
             existing_by_dir = {}
             for i, (rel, data) in enumerate(files, 1):
@@ -8676,6 +8698,10 @@ def install_hiscore_files(recalbox_host: str, progress_cb=None) -> tuple:
     if not recalbox_host:
         return (0, 0, 0, None)
     print(tr("hiscore_phase"))
+    try:
+        _HISCORE_PROFILE[0] = recalbox_profile_of(read_recalbox_version(recalbox_host))
+    except Exception:
+        _HISCORE_PROFILE[0] = ""
     files = _fetch_hiscore_pack()
     if not files:
         return (0, 0, 0, None)
