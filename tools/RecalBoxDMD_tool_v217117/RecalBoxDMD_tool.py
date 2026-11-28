@@ -8407,22 +8407,24 @@ RECALBOX_SSH_SAVES_PATH = "/recalbox/share/saves"
 RECALBOX_SSH_CONF_PATH = "/recalbox/share/system/recalbox.conf"
 HISCORE_PACK_MAX_FILE_BYTES = 65536  # garde-fou : un .hi fait quelques dizaines/centaines d'octets
 HISCORE_MAME_NEUTRAL_PREFIX = "mame/hiscore/"
-# v218 -- Recalbox 11 nomme ses coeurs MAME mame_old (alias mame0278) et mame_latest (alias mame0287) ;
-# Recalbox 10 : mame0NNN. Les deux familles sont reconnues, et un coeur recoit aussi son jumeau (alias).
+# v218 -- MESURE sur RB2 (Recalbox 11.0-patron-3.5, 28/11) : les coeurs mame_old (alias mame0278) et mame_latest (alias
+# mame0287) ecrivent TOUS DEUX dans saves/mame/mame/ (cfg/diff/nvram ; nom de bibliotheque du coeur = "mame"), PAS dans
+# mame_old/ ni mame0278/ ; les anciens saves/mame/mame0NNN/ ne sont plus alimentes (Recalbox 10 : coeurs mame0NNN).
+# Dossiers .hi MAME a alimenter = "mame" (RB11) + coeur mame0NNN de recalbox.conf + dossiers mame0NNN deja presents.
 import re as _re_hi
-MAME_MODERN_CORE_RE = _re_hi.compile(r"^mame(0\d{3}|_old|_latest)$")
-MAME_CORE_TWIN = {"mame_old": "mame0278", "mame_latest": "mame0287", "mame0278": "mame_old", "mame0287": "mame_latest"}
+MAME_MODERN_CORE_RE = _re_hi.compile(r"^(mame0\d{3}|mame)$")
+MAME_CORE_ALIASES = {"mame_old": "mame", "mame_latest": "mame"}
 
 
 def _mame_target_cores(primary, mame_save_dirs):
-    """Dossiers saves/mame/<coeur>/hiscore a alimenter : coeur actif, son jumeau (alias RB10/RB11),
+    """Dossiers saves/mame/<coeur>/hiscore a alimenter : "mame" (Recalbox 11), le coeur de recalbox.conf,
     puis tout dossier de coeur moderne deja present (un changement de coeur garde ses scores)."""
     out = []
     def add(c):
         if c and c not in out:
             out.append(c)
-    add(primary)
-    add(MAME_CORE_TWIN.get(primary))
+    add("mame")
+    add(MAME_CORE_ALIASES.get(primary, primary))
     for d in sorted(mame_save_dirs or []):
         if MAME_MODERN_CORE_RE.match(d):
             add(d)
@@ -8448,6 +8450,7 @@ def _pick_mame_core(conf_text, mame_save_dirs):
         line = line.strip()
         if line.startswith("mame.core="):
             core = line.split("=", 1)[1].strip()
+            core = MAME_CORE_ALIASES.get(core, core)
             if modern.match(core):
                 return core
             break
