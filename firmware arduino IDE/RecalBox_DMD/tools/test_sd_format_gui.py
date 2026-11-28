@@ -13,7 +13,7 @@ import RecalBoxDMD_prefs as P  # noqa: E402
 
 _tmp = Path(tempfile.mkdtemp())
 P.PREFS_FILE = _tmp / "prefs.json"
-os.environ["APPDATA"] = str(_tmp)
+os.environ["APPDATA"] = str(_tmp)
 os.environ["LOCALAPPDATA"] = str(_tmp)   # journaux de session isoles (jamais ceux de l'utilisateur)
 import RecalBoxDMD_GUI as g  # noqa: E402
 import RecalBoxDMD_tool as tkm  # noqa: E402
