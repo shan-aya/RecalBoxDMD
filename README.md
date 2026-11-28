@@ -78,6 +78,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T17** | Toolkit | Recalbox themes (Modes 12 / 13) |
 | **T18** | Raspberry Pi | Accented file names (UTF-8 media partition) |
 | **T19** | Toolkit | Mode 17 and Mode 1 on a Raspberry Pi card |
+| **T20** | Toolkit | Game GIFs: « Rebuild snapshot » button |
 
 ## ⚠️ Good to know
 

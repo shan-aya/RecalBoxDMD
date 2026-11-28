@@ -78,6 +78,7 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 | **T17** | Toolkit | Thèmes Recalbox (Modes 12 / 13) |
 | **T18** | Raspberry Pi | Noms de fichiers accentués (partition média en UTF-8) |
 | **T19** | Toolkit | Mode 17 et Mode 1 sur une carte Raspberry Pi |
+| **T20** | Toolkit | GIFs de jeu : bouton « Recréer l'instantané » |
 
 ## ⚠️ À savoir
 

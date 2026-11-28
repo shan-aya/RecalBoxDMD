@@ -203,3 +203,16 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 3. Volver a ejecutar el Modo 17: nada más que hacer, ningún error.
 
 **Esperado** : La tarjeta se escribe y verifica; la partición de medios termina en UTF-8 y sigue así; la caja de herramientas nunca anuncia un éxito que no ocurrió.
+
+## T20 · GIFs de juego: botón «Recrear la instantánea»  —  *Toolkit*
+
+**En la tarjeta SD o la Pi, la recreación solo reescribe `custom/games.json`; no se toca ningún otro archivo.**
+
+**Pasos**
+
+1. Abrir la página **GIFs de juego** (pestaña Personalización) en una tarjeta o una Pi **sin instantánea** (o tras un Modo 1 que mostraba «instantánea ausente»): un mensaje informativo anuncia la recreación automática.
+2. Cuando se pida, **confirmar o elegir la carpeta ROMs de Recalbox** (la que contiene los `gamelist.xml` de los sistemas): la instantánea se recrea, aparece la lista de sistemas y juegos y la fecha del último Modo 1 se muestra en la vista «Todos».
+3. Con una **Pi** como origen (demonio 4.01 o posterior), comprobar que la instantánea se envía por Wi-Fi (mensaje de éxito). Luego pulsar a mano **Recrear la instantánea**: se vuelve a pedir la carpeta ROMs, sin error.
+4. Comprobar que los botones de la página siguen el tema de la caja de herramientas (claro y oscuro).
+
+**Esperado** : La instantánea se recrea sin repetir el Modo 1, desde la carpeta ROMs elegida; sin errores y sin modificar otros archivos. Las tarjetas de texto marcadas por un Modo 1 real no se recuperan (es lo esperado).

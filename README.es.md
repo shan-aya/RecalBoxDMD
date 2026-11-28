@@ -78,6 +78,7 @@ Detalle de cada prueba (pasos y resultado esperado): [ALPHA-TESTS.es.md](ALPHA-T
 | **T17** | Toolkit | Temas de Recalbox (Modos 12 / 13) |
 | **T18** | Raspberry Pi | Nombres de archivo con acentos (partición de medios en UTF-8) |
 | **T19** | Toolkit | Modo 17 y Modo 1 en una tarjeta Raspberry Pi |
+| **T20** | Toolkit | GIFs de juego: botón «Recrear la instantánea» |
 
 ## ⚠️ Conviene saber
 
