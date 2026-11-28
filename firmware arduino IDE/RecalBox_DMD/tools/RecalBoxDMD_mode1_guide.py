@@ -4,6 +4,9 @@
 # ============================================
 # Version actuelle : v1
 #
+# v2 - 2026-11-29 - safe-modify - PALIER B : phase de QUESTIONS (open_questions / q / record / set_target / run_inline / begin_run / show_wait), doublure InlineDialog d'un Toplevel (les
+#      dialogues existants s'affichent dans la carte), GuideCancelled (BaseException), liste des questions avec reponses, passage au traitement dans le meme panneau, « Deja fait pendant
+#      vos reponses », durees des etapes dans le journal, echappe au decoupage / a la recoloration du theme.
 # v1 - 2026-11-29 - safe-modify - Creation initiale. MODE 1 GUIDE (palier A de la refonte, voir la maquette validee) : pendant le traitement, un panneau recouvre l'onglet
 #      Installation avec la liste des ETAPES (a faire / en cours avec spinner / terminee avec coche / ignoree / en erreur), une carte unique qui explique l'etape en cours
 #      (phrase simple, barre, detail), les taches en parallele (pack de GIF, ecriture de la carte du Pi), un journal technique cache derriere un lien, et un ecran de fin
@@ -18,6 +21,10 @@ from tkinter import ttk  # noqa: F401  (reserve : barres ttk si un theme les imp
 # ---------------------------------------------------------------------------- textes (FR / EN / ES)
 T = {
     "fr": {
+        "q_of": "Question {i} sur {n}", "cancel": "Annuler l'installation", "wait": "Un instant…", "next_phase": "Ensuite : l'installation ({n} étapes)",
+        "wait_playlist": "Ajoutez vos GIF dans l'onglet Playlist. L'installation reprend quand vous cliquez sur « Continuer ».",
+        "q": {"target": "Votre appareil", "desclang": "Langue de la description", "wifi": "Wi-Fi du DMD", "recalbox": "Votre Recalbox", "fallback": "Image de secours",
+              "themes": "Thèmes de la Recalbox", "card_esp": "Carte SD du DMD", "card_pi": "Carte du Raspberry Pi", "quotes": "Citations", "pack": "Pack de GIF", "gifs": "Vos GIF perso"},
         "before": "Déjà fait pendant vos réponses", "pack_done": "Télécharger le pack de GIF", "gifs_done": "Ajouter vos GIF perso et leur playlist",
         "rail": "Installation", "choices": "Vos choix ({n})", "step_of": "Étape {i} sur {n}", "also": "En même temps", "parallel": "en parallèle", "done_meta": "terminé",
         "elapsed": "écoulé {t}", "remaining": "reste ≈ {m} min", "glob": "Étape {i} sur {n} — {t}", "idle": "Vous pouvez réduire la fenêtre. Fermer l'application interromprait l'installation.",
@@ -50,6 +57,10 @@ T = {
                "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés"},
     },
     "en": {
+        "q_of": "Question {i} of {n}", "cancel": "Cancel installation", "wait": "One moment…", "next_phase": "Next: the installation ({n} steps)",
+        "wait_playlist": "Add your GIFs in the Playlist tab. The installation resumes when you click “Continue”.",
+        "q": {"target": "Your device", "desclang": "Description language", "wifi": "DMD Wi-Fi", "recalbox": "Your Recalbox", "fallback": "Fallback image",
+              "themes": "Recalbox themes", "card_esp": "DMD SD card", "card_pi": "Raspberry Pi card", "quotes": "Quotes", "pack": "GIF pack", "gifs": "Your custom GIFs"},
         "before": "Already done while you answered", "pack_done": "Download the GIF pack", "gifs_done": "Add your custom GIFs and their playlist",
         "rail": "Installation", "choices": "Your choices ({n})", "step_of": "Step {i} of {n}", "also": "At the same time", "parallel": "in parallel", "done_meta": "done",
         "elapsed": "elapsed {t}", "remaining": "about {m} min left", "glob": "Step {i} of {n} — {t}", "idle": "You can minimise the window. Closing the application would interrupt the installation.",
@@ -82,6 +93,10 @@ T = {
                "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed"},
     },
     "es": {
+        "q_of": "Pregunta {i} de {n}", "cancel": "Cancelar la instalación", "wait": "Un momento…", "next_phase": "Después: la instalación ({n} pasos)",
+        "wait_playlist": "Añade tus GIF en la pestaña Playlist. La instalación continúa cuando pulses «Continuar».",
+        "q": {"target": "Tu dispositivo", "desclang": "Idioma de la descripción", "wifi": "Wi-Fi del DMD", "recalbox": "Tu Recalbox", "fallback": "Imagen de reserva",
+              "themes": "Temas de Recalbox", "card_esp": "Tarjeta SD del DMD", "card_pi": "Tarjeta de la Raspberry Pi", "quotes": "Citas", "pack": "Pack de GIF", "gifs": "Tus GIF propios"},
         "before": "Ya hecho mientras respondías", "pack_done": "Descargar el pack de GIF", "gifs_done": "Añadir tus GIF propios y su lista",
         "rail": "Instalación", "choices": "Tus elecciones ({n})", "step_of": "Paso {i} de {n}", "also": "Al mismo tiempo", "parallel": "en paralelo", "done_meta": "hecho",
         "elapsed": "transcurrido {t}", "remaining": "quedan ≈ {m} min", "glob": "Paso {i} de {n} — {t}", "idle": "Puedes minimizar la ventana. Cerrar la aplicación interrumpiría la instalación.",
@@ -145,6 +160,93 @@ def _mmss(s: float) -> str:
     return "%02d:%02d" % (s // 60, s % 60)
 
 
+class GuideCancelled(BaseException):
+    """L'utilisateur a clique « Annuler l'installation » pendant une question : le GUI abandonne le Mode 1 comme si la fenetre avait ete fermee.
+    BaseException (comme KeyboardInterrupt) : les « except Exception » du code existant autour de certaines questions (citations...) ne doivent pas l'avaler."""
+
+
+class InlineDialog(tk.Frame):
+    """Doublure d'un tk.Toplevel : les dialogues existants (oui/non, choix, information, appareil...) construisent leurs widgets dans `dlg` puis attendent `wait_window(dlg)`.
+    Avec cette doublure, ils s'affichent DANS la carte du panneau, avec la meme mise en page et les memes boutons, sans reecrire un seul dialogue. destroy() les ferme."""
+
+    def __init__(self, guide):
+        tk.Frame.__init__(self, guide._inline_container, bg=guide.col["bg"])
+        self._guide = guide
+        self._proto = {}
+        guide._inline_host = self
+        self.pack(fill="both", expand=True)
+
+    # --- API Toplevel (sans objet dans un cadre)
+    def title(self, text=None):
+        if text is not None:
+            self._guide._set_card_title(str(text))
+        return ""
+
+    def protocol(self, name=None, func=None):
+        if func is not None:
+            self._proto[name] = func
+        return ""
+
+    def transient(self, *a, **k):
+        return ""
+
+    def resizable(self, *a, **k):
+        return ""
+
+    def geometry(self, *a, **k):
+        return ""
+
+    def wm_geometry(self, *a, **k):
+        return ""
+
+    def attributes(self, *a, **k):
+        return ""
+
+    def minsize(self, *a, **k):
+        return ""
+
+    def maxsize(self, *a, **k):
+        return ""
+
+    def grab_set(self):
+        return None
+
+    def grab_release(self):
+        return None
+
+    def lift(self, *a, **k):
+        return None
+
+    def focus_force(self):
+        try:
+            self.focus_set()
+        except tk.TclError:
+            pass
+
+    def deiconify(self):
+        return None
+
+    def withdraw(self):
+        return None
+
+    def iconbitmap(self, *a, **k):
+        return ""
+
+    def overrideredirect(self, *a, **k):
+        return ""
+
+    def state(self, *a, **k):
+        return "normal"
+
+    def destroy(self):
+        g = self._guide
+        try:
+            tk.Frame.destroy(self)
+        finally:
+            if g._inline_host is self:
+                g._inline_host = None
+
+
 class Mode1Guide:
     """Panneau guide plaque sur `parent` (l'onglet Installation) pendant un Mode 1. `norb` = page « Sans Recalbox », `pi` = cible Raspberry Pi,
     `has_pack` = pack de GIF demande (tache en parallele), `choices` = [(libelle, valeur)] deja reponses par les questions (recapitulatif)."""
@@ -159,22 +261,10 @@ class Mode1Guide:
             pass
         self.t = T.get(lang, T["fr"])
         self.choices = list(choices or [])
-        order = ["prep"]
-        if not self.norb:
-            order += ["scripts", "read", "conv", "cache", "defaults", "themes"]
-        if not self.pi:
-            order.append("anim")
-        order += ["gifs", "final"]
-        self.order = order
-        self.st = {sid: {"state": "pending", "p": 0.0, "sub": "", "drawn": None} for sid in order}
-        self.bgs = {}
-        if has_pack:
-            self.bgs["pack"] = {"state": "running", "p": 0.0, "sub": "", "drawn": None}
-        if self.pi:
-            self.bgs["card"] = {"state": "running", "p": 0.0, "sub": "", "drawn": None}
+        self._init_steps(has_pack)
         self.cur = -1
         self.active = False
-        self.phase = "run"          # run | done | stopped | failed
+        self.phase = "run"          # ask | run | done | stopped | failed
         self.t0 = time.time()
         self.logbuf = collections.deque(maxlen=400)
         self.show_log = False
@@ -183,6 +273,25 @@ class Mode1Guide:
         self._clock_job = None
         self._spinners = []
         self.frame = None
+        # --- questions DANS le panneau (palier B)
+        self.answers = []                 # [(libelle de la question, reponse)] -> recapitulatif « Vos choix » de la phase de traitement
+        self.qlist, self.qst = [], {}
+        self._qid = None
+        self._cancelled = False
+        self._inline_on = False
+        self._inline_host = None          # InlineDialog actuellement affiche
+        self._inline_container = None
+
+    def _init_steps(self, has_pack):
+        """Etapes du traitement et taches en parallele selon la page (Avec / Sans Recalbox) et la cible (ESP32 / Pi)."""
+        order = self._order_for()
+        self.order = order
+        self.st = {sid: {"state": "pending", "p": 0.0, "sub": "", "drawn": None} for sid in order}
+        self.bgs = {}
+        if has_pack:
+            self.bgs["pack"] = {"state": "running", "p": 0.0, "sub": "", "drawn": None}
+        if self.pi:
+            self.bgs["card"] = {"state": "running", "p": 0.0, "sub": "", "drawn": None}
 
     # ------------------------------------------------------------------ libelles
     def _step_tr(self, sid):
@@ -204,7 +313,10 @@ class Mode1Guide:
                 "action": c.get("bg_button_action") or "#FFD400", "log_bg": "#0b0b0e", "log_fg": "#bfe3c9"}
 
     # ------------------------------------------------------------------ construction
-    def start(self):
+    def _ensure_frame(self):
+        """Cree (une fois) le cadre qui recouvre l'onglet Installation, pour les deux phases (questions puis traitement)."""
+        if self.frame is not None:
+            return
         self.col = self._colors()
         c = self.col
         self.frame = tk.Frame(self.parent, bg=c["bg"])
@@ -216,6 +328,19 @@ class Mode1Guide:
         self.frame.lift()
         self.frame.grid_columnconfigure(1, weight=1)
         self.frame.grid_rowconfigure(0, weight=1)
+
+    def start(self):
+        """Phase de TRAITEMENT d'emblee (sans phase de questions dans le panneau : tests, repli)."""
+        self._ensure_frame()
+        self._build_run_ui()
+        self.active = True
+        self.phase = "run"
+        self._spin()
+        self._tick_clock()
+        self._render()
+
+    def _build_run_ui(self):
+        c = self.col
         rail = tk.Frame(self.frame, bg=c["panel"], bd=2, relief="solid", width=330)
         rail.grid(row=0, column=0, sticky="ns", padx=(10, 6), pady=10)
         rail.grid_propagate(False)
@@ -271,11 +396,6 @@ class Mode1Guide:
         for w in (self.hint, self.title, self.notice):
             pass
         self.card.bind("<Configure>", self._on_card_size)
-        self.active = True
-        self.phase = "run"
-        self._spin()
-        self._tick_clock()
-        self._render()
 
     def _make_row(self, parent, label, parallel):
         c = self.col
@@ -313,6 +433,9 @@ class Mode1Guide:
         elif state == "skipped":
             cv.create_oval(3, 3, 19, 19, outline=c["muted"], width=2)
             cv.create_line(7, 11, 15, 11, fill=c["muted"], width=2)
+        elif state == "current":      # question en cours : c'est a l'utilisateur d'agir (pas de spinner)
+            cv.create_oval(2, 2, 20, 20, fill=c["action"], outline=c["line"], width=1)
+            cv.create_oval(8, 8, 14, 14, fill=c["line"], outline=c["line"])
         else:
             cv.create_oval(3, 3, 19, 19, outline=c["muted"], width=2, dash=(2, 3))
 
@@ -332,6 +455,255 @@ class Mode1Guide:
             return
         self._globals()
         self._clock_job = self.frame.after(1000, self._tick_clock)
+
+    # ------------------------------------------------------------------ PALIER B : les questions DANS le panneau
+    def _qlabel(self, qid):
+        if qid == "card":
+            return self.t["q"]["card_pi" if self.pi else "card_esp"]
+        return self.t["q"].get(qid, str(qid))
+
+    def _build_qlist(self):
+        q = ["target"]
+        if not self.norb:
+            q.append("desclang")
+        if not self.pi:
+            q.append("wifi")             # Wi-Fi du DMD : cible ESP32 seulement
+        if not self.norb:
+            q += ["recalbox", "fallback", "themes"]
+        q += ["card", "quotes", "pack", "gifs"]
+        return q
+
+    def _order_for(self):
+        order = ["prep"]
+        if not self.norb:
+            order += ["scripts", "read", "conv", "cache", "defaults", "themes"]
+        if not self.pi:
+            order.append("anim")
+        return order + ["gifs", "final"]
+
+    def open_questions(self):
+        """Phase des QUESTIONS : le panneau recouvre l'onglet des le debut ; chaque question s'affiche dans la carte (run_inline), la liste de gauche montre ou on en est."""
+        self._ensure_frame()
+        self.phase = "ask"
+        self.active = True
+        self.qlist = self._build_qlist()
+        self.qst = {k: {"state": "pending", "answer": ""} for k in self.qlist}
+        self._qid = None
+        self._build_ask_ui()
+        self._spin()
+        self._render_ask()
+
+    def _build_ask_ui(self):
+        c = self.col
+        for w in list(self.frame.winfo_children()):
+            w.destroy()
+        self._spinners = []
+        fg = c["fg"] if not c["dark"] else "#ececf1"
+        rail = tk.Frame(self.frame, bg=c["panel"], bd=2, relief="solid", width=330)
+        rail.grid(row=0, column=0, sticky="ns", padx=(10, 6), pady=10)
+        rail.grid_propagate(False)
+        rail.pack_propagate(False)
+        tk.Label(rail, text=self.t["rail"].upper(), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9, "bold"), anchor="w").pack(fill="x", padx=10, pady=(10, 4))
+        self._qrail = tk.Frame(rail, bg=c["panel"])
+        self._qrail.pack(fill="both", expand=True, padx=6, pady=(4, 6))
+        # carte : les dialogues existants construisent leurs widgets avec la couleur de FOND DU THEME : la carte l'adopte pour que rien ne jure
+        self.card = tk.Frame(self.frame, bg=c["bg"], bd=2, relief="solid")
+        self.card.grid(row=0, column=1, sticky="nsew", padx=(6, 10), pady=10)
+        inner = tk.Frame(self.card, bg=c["bg"])
+        inner.pack(fill="both", expand=True, padx=18, pady=14)
+        self.q_eyebrow = tk.Label(inner, text="", bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 9, "bold"), anchor="w")
+        self.q_eyebrow.pack(fill="x")
+        self.q_title = tk.Label(inner, text="", bg=c["bg"], fg=fg, font=("TkDefaultFont", 16, "bold"), anchor="w", justify="left")
+        self.q_title.pack(fill="x", pady=(2, 6))
+        self.cancel_lbl = tk.Label(inner, text=self.t["cancel"], bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 9, "underline"), anchor="w", cursor="hand2")
+        self.cancel_lbl.pack(side="bottom", anchor="w", pady=(8, 0))
+        self.cancel_lbl.bind("<Button-1>", lambda e: self._cancel_clicked())
+        host = tk.Frame(inner, bg=c["bg"])
+        host.pack(fill="both", expand=True, pady=(6, 0))
+        self._host_cv = tk.Canvas(host, bg=c["bg"], highlightthickness=0)
+        self._host_sb = tk.Scrollbar(host, orient="vertical", command=self._host_cv.yview)
+        self._host_cv.configure(yscrollcommand=self._host_sb.set)
+        self._host_cv.pack(side="left", fill="both", expand=True)
+        self._inline_container = tk.Frame(self._host_cv, bg=c["bg"])
+        self._host_win = self._host_cv.create_window((0, 0), window=self._inline_container, anchor="nw")
+        self._inline_container.bind("<Configure>", self._on_host_inner)
+        self._host_cv.bind("<Configure>", self._on_host_canvas)
+        self._wait_lbl = tk.Label(self._inline_container, text=self.t["wait"], bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 11), anchor="w")
+        self._wait_lbl.pack(anchor="w", pady=20)
+
+    def _on_host_inner(self, e=None):
+        try:
+            self._host_cv.configure(scrollregion=self._host_cv.bbox("all"))
+            if self._inline_container.winfo_reqheight() > self._host_cv.winfo_height() + 2:
+                if not self._host_sb.winfo_ismapped():
+                    self._host_sb.pack(side="right", fill="y")
+            elif self._host_sb.winfo_ismapped():
+                self._host_sb.pack_forget()
+        except tk.TclError:
+            pass
+
+    def _on_host_canvas(self, e):
+        try:
+            self._host_cv.itemconfigure(self._host_win, width=e.width)
+            self._on_host_inner()
+        except tk.TclError:
+            pass
+
+    def _set_card_title(self, text):
+        try:
+            self.q_title.configure(text=text)
+        except (tk.TclError, AttributeError):
+            pass
+
+    def _render_ask(self):
+        if not self.active or self.phase != "ask":
+            return
+        c = self.col
+        fg = c["fg"] if not c["dark"] else "#ececf1"
+        for w in self._qrail.winfo_children():
+            w.destroy()
+        for qid in self.qlist:
+            s = self.qst[qid]
+            row = tk.Frame(self._qrail, bg=c["cur"] if s["state"] == "running" else c["panel"])
+            row.pack(fill="x")
+            top = tk.Frame(row, bg=row.cget("bg"))
+            top.pack(fill="x", padx=3, pady=2)
+            cv = tk.Canvas(top, width=22, height=22, bg=row.cget("bg"), highlightthickness=0)
+            cv.pack(side="left")
+            self._draw_icon(cv, "current" if s["state"] == "running" else s["state"])
+            quiet = s["state"] in ("pending", "skipped")
+            tk.Label(top, text=self._qlabel(qid), bg=row.cget("bg"), fg=(c["muted"] if quiet else fg), font=("TkDefaultFont", 9, "normal" if quiet else "bold"),
+                     anchor="w", justify="left", wraplength=230).pack(side="left", fill="x", expand=True, padx=(8, 4))
+            if s["answer"] and s["state"] in ("done", "running"):
+                tk.Label(row, text=s["answer"], bg=row.cget("bg"), fg=c["muted"], font=("TkDefaultFont", 8), anchor="w", justify="left", wraplength=250).pack(fill="x", padx=(33, 4), pady=(0, 2))
+        tk.Frame(self._qrail, bg=c["soft"], height=1).pack(fill="x", padx=4, pady=(8, 6))
+        tk.Label(self._qrail, text=self.t["next_phase"].format(n=len(self._order_for())), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left",
+                 wraplength=290).pack(fill="x", padx=6)
+        if self._qid in self.qlist:
+            self.q_eyebrow.configure(text=self.t["q_of"].format(i=self.qlist.index(self._qid) + 1, n=len(self.qlist)).upper())
+
+    def q(self, qid):
+        """Annonce la question qui va etre posee (les precedentes restees sans reponse sont ignorees : ex. Wi-Fi sur une cible Pi)."""
+        if self.phase != "ask" or qid not in self.qst:
+            return
+        i = self.qlist.index(qid)
+        for j in range(i):
+            s = self.qst[self.qlist[j]]
+            if s["state"] == "running":
+                s["state"] = "done"
+            elif s["state"] == "pending":
+                s["state"] = "skipped"
+        self.qst[qid]["state"] = "running"
+        self._qid = qid
+        self._render_ask()
+
+    def set_target(self, pi):
+        """La cible est connue : la liste des questions s'ajuste (pas de question Wi-Fi pour un Raspberry Pi)."""
+        self.pi = bool(pi)
+        if self.phase != "ask":
+            return
+        new = self._build_qlist()
+        self.qst = {k: self.qst.get(k, {"state": "pending", "answer": ""}) for k in new}
+        self.qlist = new
+        self._render_ask()
+
+    def record(self, answer):
+        """Reponse donnee a la question courante : affichee sous sa ligne, puis reprise dans « Vos choix »."""
+        if answer is None or self.phase != "ask":
+            return
+        qid = self._qid
+        if qid in self.qst:
+            self.qst[qid]["answer"] = str(answer)
+            label = self._qlabel(qid)
+            self.answers = [a for a in self.answers if a[0] != label] + [(label, str(answer))]
+        self._render_ask()
+
+    def show_wait(self, text=None):
+        """Carte d'attente (ex. pendant que l'utilisateur ajoute ses GIF dans l'onglet Playlist)."""
+        if self.phase != "ask":
+            return
+        try:
+            self._wait_lbl.configure(text=text or self.t["wait"])
+            self._wait_lbl.pack(anchor="w", pady=20)
+        except (tk.TclError, AttributeError):
+            pass
+
+    def _cancel_clicked(self):
+        self._cancelled = True
+        host = self._inline_host
+        if host is not None:
+            try:
+                host.destroy()
+            except tk.TclError:
+                pass
+
+    def consume_cancel(self):
+        if self._cancelled:
+            self._cancelled = False
+            raise GuideCancelled()
+
+    def run_inline(self, fn, fmt=None):
+        """Execute `fn` (un dialogue existant) en faisant apparaitre son tk.Toplevel DANS la carte. Un seul dialogue en ligne a la fois ; toute autre fenetre creee pendant ce
+        temps (galerie, citations...) reste une vraie fenetre. fmt(resultat) -> texte de la reponse a afficher / garder, ou None."""
+        self.consume_cancel()
+        if self.phase != "ask" or self._inline_on or self._inline_container is None:
+            return fn()
+        gui = self.gui
+        orig = tk.Toplevel
+        guide = self
+
+        def factory(master=None, *a, **kw):
+            if guide._inline_host is not None or master is not gui.root:
+                return orig(master, *a, **kw)
+            return InlineDialog(guide)
+
+        self._inline_on = True
+        try:
+            self._wait_lbl.pack_forget()
+        except tk.TclError:
+            pass
+        tk.Toplevel = factory
+        try:
+            res = fn()
+        finally:
+            tk.Toplevel = orig
+            self._inline_on = False
+            if self.active and self.phase == "ask":
+                self.show_wait()
+        self.consume_cancel()
+        if fmt is not None:
+            try:
+                self.record(fmt(res))
+            except Exception:   # noqa: BLE001
+                pass
+        return res
+
+    def begin_run(self, pi=None, has_pack=False, choices=None, done_before=None):
+        """Fin des questions, debut du traitement : la liste des etapes remplace celle des questions ; les reponses donnees ici alimentent « Vos choix »."""
+        self.consume_cancel()
+        if pi is not None:
+            self.pi = bool(pi)
+        self.before = list(done_before or [])
+        known = {a[0] for a in self.answers}
+        self.choices = list(self.answers) + [c for c in (choices or []) if c[0] not in known]
+        self._init_steps(has_pack)
+        self.cur = -1
+        self.t0 = time.time()
+        self.phase = "run"
+        for job in (self._spin_job, self._clock_job):
+            try:
+                if job and self.frame is not None:
+                    self.frame.after_cancel(job)
+            except Exception:   # noqa: BLE001
+                pass
+        self._inline_container = None
+        for w in list(self.frame.winfo_children()):
+            w.destroy()
+        self._build_run_ui()
+        self.active = True
+        self._spin()
+        self._tick_clock()
+        self._render()
 
     # ------------------------------------------------------------------ pilotage (appele depuis le thread de l'interface)
     def enter(self, sid):

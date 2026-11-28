@@ -153,6 +153,73 @@ g.finish(ok=True)
 check(any("Durées des étapes" in x and "01:1" in x for x in lines), "la fin ecrit la duree de chaque etape dans le journal : %s" % (lines[:1],))
 g.close()
 
+# 4 ter) palier B : les QUESTIONS dans le panneau (liste, adaptation a la cible, dialogue existant affiche dans la carte, annulation, passage au traitement)
+orig_toplevel = tk.Toplevel
+fg = FakeGui(root)
+g = G.Mode1Guide(fg, host, norb=False)
+g.open_questions()
+pump()
+check(g.phase == "ask" and g.qlist == ["target", "desclang", "wifi", "recalbox", "fallback", "themes", "card", "quotes", "pack", "gifs"], "questions : liste (Avec Recalbox, cible ESP32) : %s" % g.qlist)
+g.set_target(True)
+check("wifi" not in g.qlist and "wifi" not in g.qst, "cible Raspberry Pi : plus de question Wi-Fi")
+g.q("target")
+shown = {}
+
+
+def fake_dialog(label="Oui"):
+    d = tk.Toplevel(root)                      # remplace par la doublure DANS la carte
+    shown["cls"] = type(d).__name__
+    shown["in_card"] = g.card.winfo_ismapped() and str(d).startswith(str(g._inline_container))
+    d.title("Titre du dialogue")
+    d.protocol("WM_DELETE_WINDOW", d.destroy)
+    d.transient(root)
+    d.resizable(False, False)
+    b = tk.Button(d, text=label, command=d.destroy)
+    b.pack()
+    d.update_idletasks()
+    root.after(60, b.invoke)
+    d.grab_set()
+    root.wait_window(d)
+    return True
+
+
+res = g.run_inline(fake_dialog, lambda r: "oui")
+check(res is True and shown.get("cls") == "InlineDialog" and shown.get("in_card"), "un tk.Toplevel d'un dialogue existant s'affiche dans la carte : %s" % shown)
+check(g.q_title.cget("text") == "Titre du dialogue", "le titre du dialogue devient le titre de la carte")
+check(g.qst["target"]["answer"] == "oui" and ("Votre appareil", "oui") in g.answers, "la reponse est notee sous la question")
+check(tk.Toplevel is orig_toplevel, "tk.Toplevel est restitue apres le dialogue")
+g.q("desclang")
+check(g.qst["target"]["state"] == "done" and g.qst["desclang"]["state"] == "running", "la question suivante passe en cours, la precedente en ✔")
+g.q("recalbox")
+check(g.qst["desclang"]["state"] == "done", "les questions se suivent")
+g.q("card")
+check(g.qst["fallback"]["state"] == "skipped" and g.qst["themes"]["state"] == "skipped", "une question sautee est marquee ignoree")
+# annulation pendant un dialogue : le dialogue se ferme, l'exception remonte
+def cancel_dialog():
+    d = tk.Toplevel(root)
+    tk.Button(d, text="x", command=d.destroy).pack()
+    d.update_idletasks()
+    root.after(60, g._cancel_clicked)
+    root.wait_window(d)
+    return False
+
+
+try:
+    g.run_inline(cancel_dialog)
+    check(False, "annulation : GuideCancelled attendue")
+except G.GuideCancelled:
+    check(True, "« Annuler l'installation » : le dialogue se ferme et GuideCancelled remonte")
+check(not isinstance(G.GuideCancelled(), Exception), "GuideCancelled n'est PAS une Exception (les « except Exception » existants ne l'avalent pas)")
+check(tk.Toplevel is orig_toplevel, "tk.Toplevel restitue aussi apres une annulation")
+g.begin_run(pi=True, has_pack=False, choices=[("Autre", "x"), ("Votre appareil", "doublon")], done_before=["Pack"])
+pump()
+check(g.phase == "run" and g.order == ["prep", "scripts", "read", "conv", "cache", "defaults", "themes", "gifs", "final"], "passage au traitement : meme panneau, etapes du Pi")
+check(dict(g.choices).get("Votre appareil") == "oui" and dict(g.choices).get("Autre") == "x" and len(g.choices) == 2, "« Vos choix » = reponses du panneau + autres, sans doublon : %s" % g.choices)
+g.enter("prep")
+g.progress("extraction_imgs", 1, 4, "x")
+check(g.st["read"]["state"] == "running", "le traitement fonctionne apres les questions")
+g.close()
+
 # 5) types de progression sans etape = ignores, appels apres fermeture = sans effet
 fg, g = new(norb=False, pi=False)
 g.progress("kind_inconnu", 1, 2, "")

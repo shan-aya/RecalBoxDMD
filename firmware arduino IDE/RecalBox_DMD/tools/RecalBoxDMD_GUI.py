@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v221 - 2026-11-29 - safe-modify - MODE 1 GUIDE, PALIER B : les QUESTIONS s'affichent DANS le panneau, des la premiere (appareil) jusqu'au traitement, dans le MEME panneau. Liste des questions a gauche (✔ repondue avec sa reponse, ● en cours, – ignoree), « Question 3 sur 9 », « Annuler l'installation ». Sans reecrire les dialogues : _inline_when_guided() fait afficher le tk.Toplevel du dialogue existant dans la carte (doublure InlineDialog) pour _themed_info / _themed_yesno / _themed_choice / _prompt_mode1_target ; mise en page, boutons, resultat inchanges. Restent des fenetres : Wi-Fi, adresse Recalbox, themes, carte SD, reglages du Pi, galerie d'image de secours, citations, onglet Playlist. Garde-fous : jamais dans le panneau si une fenetre modale est ouverte, si l'onglet Playlist est visible ou en mode temporaire de la playlist (la question serait cachee). _on_start_clicked enveloppe _on_start_clicked_impl (GuideCancelled = BaseException, pour que les « except Exception » existants ne l'avalent pas). « Vos choix » reprend les reponses sans doublon. Non teste sur un vrai Mode 1.
 # v220 - 2026-11-29 - safe-modify - PANNEAU GUIDE (retours de test reel : theme neogeo, page Sans Recalbox, cible Pi) : (1) le panneau echappe au decoupage de l'image de fond et a la recoloration du theme (_no_bg_slice / _theme_exempt : l'image decorative transparaissait, decalee, dans le cadre de gauche) ; (2) les taches terminees PENDANT les questions (pack de GIF, GIF perso) sont annoncees sous « Deja fait pendant vos reponses » ; (3) la fin ecrit dans le journal la duree de chaque etape ; (4) les tests de la fenetre isolent LOCALAPPDATA (leurs journaux de session ne se melent plus a ceux de l'utilisateur). Non teste sur un Mode 1 complet.
 # v219 - 2026-11-29 - safe-modify - MODE 1 GUIDE (palier A de la refonte validee sur maquette) : pendant le traitement, un panneau (RecalBoxDMD_mode1_guide.py, NOUVEAU MODULE) recouvre l'onglet Installation : liste des etapes (a faire / en cours avec spinner dessine / terminee avec coche / ignoree / en erreur), carte unique qui explique l'etape en cours, taches en parallele (pack de GIF, carte du Pi), temps ecoule et reste estime, detail technique cache derriere un lien, ecran de fin « Et maintenant ? » a la place des popups de fin. Alimente par les types de progression deja emis (aucun traitement modifie) et des marqueurs d'etape (_mode1_step(msg, sid), _guide_call). L'onglet reste sur Installation (plus de bascule sur Logs ; le verrou ramene sur Installation). Correctif : « Stop » restait verrouille et le Mode 1 suivant s'arretait aussitot (PAUSE.start() au demarrage du traitement). Repli : si le panneau ne peut pas etre cree, le Mode 1 se deroule comme avant. Non teste sur un vrai Mode 1.
 # v218 - 2026-11-28 - safe-modify - JOURNAL DE SESSION CONSERVE : il est ecrit dans %LOCALAPPDATA%\RecalBoxDMD\logs (20 derniers gardes) et non plus dans <dossier de travail>/logs, que le Mode 1 supprime avant la copie (le journal de la session disparaissait et son ecriture s'arretait a ce moment-la) ; le bouton « Ouvrir le fichier de log » ouvre le nouvel emplacement. Non teste en reel.
@@ -1505,6 +1506,7 @@ import shutil
 import stat
 import time
 import re
+import functools
 import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
@@ -3815,6 +3817,37 @@ def _detect_system_language() -> str:
         except Exception:
             pass
     return "en"
+
+
+def _fmt_yesno(self, a, k, r):
+    return self._guide.t["ch"]["yes" if r else "no"]
+
+
+def _fmt_choice(self, a, k, r):
+    yes_label = a[2] if len(a) > 2 else k.get("yes_label")
+    no_label = a[3] if len(a) > 3 else k.get("no_label")
+    return yes_label if r else no_label
+
+
+def _fmt_target(self, a, k, r):
+    if r in ("esp", "pi"):
+        self._guide.set_target(r == "pi")             # la liste des questions s'ajuste a la cible (pas de Wi-Fi pour un Raspberry Pi)
+        return self._guide.t["ch"]["pi" if r == "pi" else "esp"]
+    return None
+
+
+def _inline_when_guided(fmt=None):
+    """v221 (palier B) : pendant la phase de QUESTIONS du Mode 1, le dialogue decore s'affiche DANS la carte du panneau guide (sa fenetre Toplevel est remplacee par un cadre) au
+    lieu d'une fenetre a part ; sa mise en page, ses boutons et son resultat sont inchanges. Hors de ce cas (autre mode, onglet Playlist, fenetre modale deja ouverte),
+    c'est la fenetre d'origine. fmt(self, args, kwargs, resultat) -> texte de la reponse a afficher dans la liste des questions."""
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrapper(self, *a, **k):
+            if self._guide_q_active():
+                return self._guide.run_inline(lambda: fn(self, *a, **k), (lambda r: fmt(self, a, k, r)) if fmt else None)
+            return fn(self, *a, **k)
+        return wrapper
+    return deco
 
 
 class RetroBoxLEDGui:
@@ -11285,6 +11318,7 @@ class RetroBoxLEDGui:
         theme = themes.get_theme(getattr(self, "_current_theme_name", None) or "default")
         return theme.get("colors", {})
 
+    @_inline_when_guided()
     def _themed_info(self, title: str, message: str) -> None:
         """
         Popup d'information au style/theme de l'appli (meme convention que
@@ -11339,6 +11373,7 @@ class RetroBoxLEDGui:
         except Exception:
             return []
 
+    @_inline_when_guided(_fmt_yesno)
     def _themed_yesno(self, title: str, message: str, linked: bool = False, images=None) -> bool:
         """Meme principe que _themed_info() mais Oui/Non, retourne le choix.
         linked=True (2026-08-11) : le message est affiche via un widget Text
@@ -11493,6 +11528,7 @@ class RetroBoxLEDGui:
         lines = text_widget.count("1.0", "end", "displaylines")
         text_widget.configure(height=(lines[0] if lines else 1))
 
+    @_inline_when_guided(_fmt_choice)
     def _themed_choice(self, title: str, message: str, yes_label: str, no_label: str) -> bool:
         """Comme _themed_yesno() mais avec des libelles de bouton
         personnalises (utilise quand la question n'est pas un simple
@@ -12474,6 +12510,7 @@ class RetroBoxLEDGui:
             print(f"[GUI] Controle version Recalbox / medias ignore : {type(e).__name__}: {e}")
             return True
 
+    @_inline_when_guided(_fmt_target)
     def _prompt_mode1_target(self) -> Optional[str]:
         """Popup modal (apres « Demarrer » et dossier ROMs valide) : l'utilisateur choisit ESP32 ou Raspberry Pi pour le deroule du Mode 1. -> "esp" | "pi" | None (annule)."""
         m = self._M1_TARGET_MSG.get(self.lang_var.get(), self._M1_TARGET_MSG["fr"])
@@ -13065,6 +13102,61 @@ class RetroBoxLEDGui:
     # worker
     # ──────────────────────────────────────────────────────────────────────────
     def _on_start_clicked(self) -> None:
+        """v221 : enveloppe de _on_start_clicked_impl -- « Annuler l'installation » dans le panneau guide abandonne le lancement, et un panneau reste ouvert sans traitement
+        (retour, annulation, erreur) est ferme ; il reste ouvert seulement si le lancement est differe (GIF perso : onglet Playlist)."""
+        try:
+            import RecalBoxDMD_mode1_guide as _g1
+            _cancelled_exc: tuple = (_g1.GuideCancelled,)
+        except Exception:   # noqa: BLE001
+            _cancelled_exc = ()
+        try:
+            self._on_start_clicked_impl()
+        except _cancelled_exc:
+            print("[GUI] Installation annulée depuis le panneau guide.")
+        finally:
+            self._guide_questions_cleanup()
+
+    def _guide_q_active(self) -> bool:
+        """Vrai quand une question du Mode 1 peut s'afficher DANS le panneau : panneau en phase de questions, onglet Installation visible, hors mode temporaire de l'onglet Playlist,
+        et aucune fenetre modale ouverte (sinon la question serait cachee derriere elle)."""
+        g = getattr(self, "_guide", None)
+        if g is None or not g.active or g.phase != "ask" or getattr(self, "_playlist_temp_mode", False):
+            return False
+        try:
+            if self.nb_top.select() != str(self.tab_main) or self.root.grab_current() is not None:
+                return False
+        except Exception:   # noqa: BLE001
+            return False
+        return True
+
+    def _guide_q(self, qid: str) -> None:
+        g = getattr(self, "_guide", None)
+        if g is not None and g.active and g.phase == "ask":
+            g.q(qid)
+
+    def _guide_open_questions(self) -> None:
+        """Ouvre le panneau guide en phase de QUESTIONS (premiere question du Mode 1). Si le module est indisponible, les questions restent des fenetres."""
+        try:
+            import RecalBoxDMD_mode1_guide as _g1
+            old = getattr(self, "_guide", None)
+            if old is not None and old.active and old.phase == "ask":
+                return
+            if old is not None:
+                old.close()
+            g = _g1.Mode1Guide(self, self.tab_main, norb=bool(getattr(self, "_mode1_no_rb", False)), pi=self._target_is_pi())
+            g.open_questions()
+            self._guide = g
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Panneau guide indisponible ({type(e).__name__}: {e}) : les questions restent des fenetres.")
+            self._guide = None
+
+    def _guide_questions_cleanup(self) -> None:
+        g = getattr(self, "_guide", None)
+        if g is not None and g.active and g.phase == "ask" and not getattr(self, "_mode1_deferred_launch_cb", None):
+            g.close()
+            self._guide = None
+
+    def _on_start_clicked_impl(self) -> None:
         if self._worker and self._worker.is_alive():
             ui0 = self._get_ui_t()
             messagebox.showwarning(ui0["msg_warning_title"], ui0["processing_in_progress_msg"])
@@ -13172,6 +13264,8 @@ class RetroBoxLEDGui:
                 self._systems_image_lang = self._prompt_systems_image_lang_dialog()
             if no_rb:
                 # Installation SANS Recalbox : ni dossier ROMs ni systemes ; seul l'appareil est a choisir (meme popup que le Mode 1 avec Recalbox)
+                self._guide_open_questions()           # v221 : les questions s'affichent dans le panneau guide, des la premiere
+                self._guide_q("target")
                 _m1 = self._prompt_mode1_target()
                 if _m1 is None:
                     return
@@ -13194,6 +13288,8 @@ class RetroBoxLEDGui:
                     return
             if mode == "1":
                 # Le Mode 1 se deroule differemment selon l'appareil (carte SD de l'ESP32 / carte du Raspberry Pi) : choix EXPLICITE a chaque lancement, apres validation du dossier ROMs.
+                self._guide_open_questions()           # v221 : les questions s'affichent dans le panneau guide, des la premiere
+                self._guide_q("target")
                 _m1 = self._prompt_mode1_target()
                 if _m1 is None:
                     return
@@ -13215,6 +13311,7 @@ class RetroBoxLEDGui:
                        "El panel « descripción » del DMD se muestra en el idioma usado al hacer el scrape en Recalbox (el texto del gamelist.xml nunca se traduce).\n\n"
                        "Si no es el idioma deseado, repita primero el scrape en Recalbox con el idioma correcto y vuelva aquí.\n\n¿Continuar?"),
             }.get(_lg, None) or ("Description language", "")
+            self._guide_q("desclang")
             if _m and not self._themed_yesno(_t, _m):
                 return
 
@@ -13335,6 +13432,7 @@ class RetroBoxLEDGui:
             # l'AP des que wifi_ssid est non vide dans config.ini -- aucun
             # changement firmware necessaire pour ce comportement, deja
             # correct avant cette fonctionnalite.
+            self._guide_q("wifi")
             wifi_result = None if self._target_is_pi() else self._prompt_wifi_dialog()
             if wifi_result:
                 try:
@@ -13394,6 +13492,7 @@ class RetroBoxLEDGui:
                 self._mode1_scripts_target_ip = None
                 staged_dir_preview = self.sd_dir / "recalbox_userscripts"
 
+                self._guide_q("recalbox")
                 pref_ips = self.tkmod.split_recalbox_ips(prefs.get("recalbox_ip"))
                 self._mode1_extra_ips = pref_ips[1:]   # v315 firmware : autres Recalbox connues (le DMD bascule seul)
                 target = self.tkmod.detect_recalbox_share() or (pref_ips[0] if pref_ips else "")
@@ -13468,6 +13567,7 @@ class RetroBoxLEDGui:
                 # que de devoir passer par le Mode 10 dedie pour le modifier.
                 # Repondre "Non" ne touche a rien (garde la preference/le
                 # visuel deja en place, exactement comme avant ce fix).
+                self._guide_q("fallback")
                 if self._themed_yesno(
                     ui_pre["mode1_fallback_image_title"], ui_pre["mode1_fallback_image_msg"]
                 ):
@@ -13480,6 +13580,7 @@ class RetroBoxLEDGui:
 
                 # v83 -- suivi des themes Recalbox + choix des themes a installer (depuis le depot GitHub). Pose AVANT tout worker.
                 try:
+                    self._guide_q("themes")
                     self._prompt_mode1_themes()
                 except Exception as e:
                     print(f"[GUI] Themes Recalbox : {type(e).__name__}: {e}")
@@ -13498,6 +13599,7 @@ class RetroBoxLEDGui:
             # verification precedente). Annuler ce dialogue abandonne
             # completement le lancement du Mode 1 (aucune re-tentative
             # automatique).
+            self._guide_q("card")
             if self._target_is_pi():   # assistant Pi : carte vierge + reglages du Pi (la carte est creee par le Mode 1, jamais « reconnue »)
                 import RecalBoxDMD_pi_gui as _pig
                 self._pi_setup = _pig.prompt_pi_setup(self)
@@ -13513,12 +13615,14 @@ class RetroBoxLEDGui:
             self._set_sd_copy_locked(True)   # le Mode 1 prepare tout dans le dossier de travail puis copie lui-meme : boutons de copie grises
             # v118 -- themes de citations du DMD : proposition oui/non, « oui » ouvre le Mode 15 (modal, sur la carte SD verifiee ci-dessus)
             try:
+                self._guide_q("quotes")
                 if self._themed_yesno(ui_pre["mode1_quotes_q_title"], ui_pre["mode1_quotes_q_msg"], images=self._quotes_offer_previews()):
                     self._open_quotes_window(modal=True, dest=str(self.sd_dir), community="both")
             except Exception as e:
                 print(f"[GUI] Themes de citations : {type(e).__name__}: {e}")
 
             self._mode1_gifpack_bg_thread = None
+            self._guide_q("pack")
             self._mode1_download_pack = self._themed_yesno(
                 ui_pre["gifpack_q_title"], ui_pre["gifpack_q_msg"], linked=True
             )
@@ -13534,6 +13638,7 @@ class RetroBoxLEDGui:
                 # _pipeline_mode_1() attend ce thread (join) au lieu de
                 # relancer le telechargement -- voir plus bas.
                 self._start_gifpack_background_download()
+            self._guide_q("gifs")
             self._mode1_add_custom_gifs = self._themed_choice(
                 ui_pre["customgifs_q_title"], ui_pre["customgifs_q_msg"],
                 ui_pre["customgifs_q_yes"], ui_pre["customgifs_q_later"],
@@ -13550,6 +13655,8 @@ class RetroBoxLEDGui:
             # demarre qu'une fois l'utilisateur revenu de l'onglet Playlist
             # (mode temporaire) apres avoir regenere le cache playlist.
             self._mode1_deferred_launch_cb = lambda: self._launch_pipeline_worker(cfg)
+            if self._guide_active():
+                self._guide.show_wait(self._guide.t["wait_playlist"])      # v221 : le panneau (cache sous l'onglet Playlist) attend le retour de l'utilisateur
             self._enter_playlist_temp_mode()
             return
 
@@ -13648,20 +13755,22 @@ class RetroBoxLEDGui:
         try:
             import RecalBoxDMD_mode1_guide as _g1
             old = getattr(self, "_guide", None)
-            if old is not None:
+            reuse = old is not None and old.active and old.phase == "ask"      # v221 : le panneau des QUESTIONS devient le panneau du TRAITEMENT
+            if old is not None and not reuse:
                 old.close()
             lang = self.lang_var.get() if self.lang_var.get() in _g1.T else "fr"
             ch = _g1.T[lang]["ch"]
+            qt = _g1.T[lang]["q"]          # memes libelles que la liste des questions : une reponse donnee dans le panneau remplace celle-ci (pas de doublon)
             norb = bool(getattr(self, "_mode1_no_rb", False))
             pi = self._target_is_pi()
             yes, no = ch["yes"], ch["no"]
-            choices = [(ch["device"], ch["pi"] if pi else ch["esp"])]
+            choices = [(qt["target"], ch["pi"] if pi else ch["esp"])]
             if not norb:
                 tgt = getattr(self, "_mode1_scripts_target", None)
-                choices.append((ch["recalbox"], str(tgt) if tgt else ch["not_installed"]))
+                choices.append((qt["recalbox"], str(tgt) if tgt else ch["not_installed"]))
                 choices.append((ch["imglang"], str(getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en")))
-            choices.append((ch["pack"], yes if getattr(self, "_mode1_download_pack", False) else no))
-            choices.append((ch["gifs"], yes if getattr(self, "_mode1_add_custom_gifs", False) else ch["later"]))
+            choices.append((qt["pack"], yes if getattr(self, "_mode1_download_pack", False) else no))
+            choices.append((qt["gifs"], yes if getattr(self, "_mode1_add_custom_gifs", False) else ch["later"]))
             has_pack = bool(getattr(self, "_mode1_download_pack", False))
             bg = getattr(self, "_mode1_gifpack_bg_thread", None)
             before = []                                   # taches deja terminees PENDANT les questions : annoncees comme telles (sinon leurs coches semblent apparaitre « toutes seules »)
@@ -13674,11 +13783,21 @@ class RetroBoxLEDGui:
                 self.nb_top.select(self.tab_main)
             except Exception:   # noqa: BLE001
                 pass
+            if reuse:
+                old.begin_run(pi=pi, has_pack=has_pack, choices=choices, done_before=before)
+                self._guide = old
+                return True
             g = _g1.Mode1Guide(self, self.tab_main, norb=norb, pi=pi, has_pack=has_pack, choices=choices, done_before=before)
             g.start()
             self._guide = g
             return True
         except Exception as e:   # noqa: BLE001
+            try:
+                import RecalBoxDMD_mode1_guide as _g1x
+                if isinstance(e, _g1x.GuideCancelled):
+                    raise
+            except ImportError:
+                pass
             print(f"[GUI] Panneau guide indisponible ({type(e).__name__}: {e}) : le Mode 1 se deroule comme avant.")
             self._guide = None
             return False
