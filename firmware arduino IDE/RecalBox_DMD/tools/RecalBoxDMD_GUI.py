@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v223 - 2026-11-29 - safe-modify - ACCUEIL de l'onglet Installation refondu (module RecalBoxDMD_mode1_home) : deux cartes de situation (Avec / Sans Recalbox), etapes de l'installation avec durees, pre-requis verifies en direct (Recalbox, appareil), bouton « Commencer l'installation » ; le formulaire d'origine reste dessous (etapes 1 et 2).
 # v222 - 2026-11-29 - safe-modify - MODE 1 GUIDE, PALIER C : les FORMULAIRES s'affichent aussi dans la carte du panneau : Wi-Fi du DMD (_prompt_wifi_dialog), adresse Recalbox (_prompt_recalbox_ip_dialog), choix des themes (_pick_themes_dialog), carte SD (_prompt_sd_card_dialog) et la petite fenetre d'attente (_busy_call), par le meme adaptateur @_inline_when_guided (aucun dialogue reecrit). Les boites natives ouvertes depuis un dialogue en ligne (ex. confirmation du formatage de la carte SD) sont rattachees a la fenetre principale. Le recapitulatif reprend le nom du reseau Wi-Fi (JAMAIS le mot de passe), l'adresse, le nombre de themes, le lecteur et le nom du Pi. Restent des fenetres : reglages du Pi, galerie de l'image de secours, fenetre des citations, onglet Playlist. Non teste sur un vrai Mode 1.
 # v221 - 2026-11-29 - safe-modify - MODE 1 GUIDE, PALIER B : les QUESTIONS s'affichent DANS le panneau, des la premiere (appareil) jusqu'au traitement, dans le MEME panneau. Liste des questions a gauche (✔ repondue avec sa reponse, ● en cours, – ignoree), « Question 3 sur 9 », « Annuler l'installation ». Sans reecrire les dialogues : _inline_when_guided() fait afficher le tk.Toplevel du dialogue existant dans la carte (doublure InlineDialog) pour _themed_info / _themed_yesno / _themed_choice / _prompt_mode1_target ; mise en page, boutons, resultat inchanges. Restent des fenetres : Wi-Fi, adresse Recalbox, themes, carte SD, reglages du Pi, galerie d'image de secours, citations, onglet Playlist. Garde-fous : jamais dans le panneau si une fenetre modale est ouverte, si l'onglet Playlist est visible ou en mode temporaire de la playlist (la question serait cachee). _on_start_clicked enveloppe _on_start_clicked_impl (GuideCancelled = BaseException, pour que les « except Exception » existants ne l'avalent pas). « Vos choix » reprend les reponses sans doublon. Non teste sur un vrai Mode 1.
 # v220 - 2026-11-29 - safe-modify - PANNEAU GUIDE (retours de test reel : theme neogeo, page Sans Recalbox, cible Pi) : (1) le panneau echappe au decoupage de l'image de fond et a la recoloration du theme (_no_bg_slice / _theme_exempt : l'image decorative transparaissait, decalee, dans le cadre de gauche) ; (2) les taches terminees PENDANT les questions (pack de GIF, GIF perso) sont annoncees sous « Deja fait pendant vos reponses » ; (3) la fin ecrit dans le journal la duree de chaque etape ; (4) les tests de la fenetre isolent LOCALAPPDATA (leurs journaux de session ne se melent plus a ceux de l'utilisateur). Non teste sur un Mode 1 complet.
@@ -7649,6 +7650,16 @@ class RetroBoxLEDGui:
         self._on_mode_changed()
         self._rb_step = 0                  # page « Avec une Recalbox » : 0 = repliee, 1 = dossier ROMs + systemes, 2 = version Recalbox + systemes (le cadre du dossier ROMs se masque)
         self.root.after(120, lambda: self._show_install_page(persist=False))      # applique la page memorisee ET replie les cadres
+        self.root.after(250, self._start_mode1_home)      # v223 : accueil de l'onglet Installation (cadre pose sur le formulaire)
+
+    def _start_mode1_home(self) -> None:
+        try:
+            import RecalBoxDMD_mode1_home as _h
+            self._mode1_home = _h.Mode1Home(self, self.tab_main)
+            self._mode1_home.start()
+        except Exception as e:   # noqa: BLE001
+            self._mode1_home = None
+            print(f"[GUI] Accueil Installation indisponible ({type(e).__name__}: {e}) : formulaire d'origine.")
 
     def _mode1_radio_text(self) -> str:
         """Titre du Mode 1 : celui de la page « Avec une Recalbox », ou celui de la page « Sans Recalbox »."""

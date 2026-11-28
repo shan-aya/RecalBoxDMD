@@ -1,0 +1,413 @@
+# -*- coding: utf-8 -*-
+"""RecalBoxDMD_mode1_home.py -- v1 (2026-11-29) : page d'ACCUEIL de l'onglet Installation (refonte guidee pour le neophyte).
+
+Un cadre pose sur l'onglet (comme le panneau guide du Mode 1) qui remplace, tant que rien n'est lance : le libelle « Mode 1 », les deux pastilles de page, les boutons
+Demarrer / Quitter et le cadre « Details du mode selectionne ». Trois gestes : choisir sa situation (deux cartes : Avec / Sans Recalbox), voir ce que fait l'installation
+et ce qu'il faut avoir sous la main (verifie en direct, en arriere-plan), puis « Commencer l'installation ». Le texte technique reste sous « Details techniques ».
+
+Le formulaire d'origine (dossier ROMs, systemes, version Recalbox) reste dessous : « Commencer » appelle gui._on_start_clicked, exactement comme l'ancien bouton Demarrer.
+Le cadre se masque tout seul des que le formulaire passe a l'etape 1 ou 2, qu'un panneau guide est ouvert ou qu'un traitement tourne (sondage toutes les 400 ms : aucun
+point d'accroche a oublier). Aucune detection ne bloque l'interface (thread), aucune n'est obligatoire : « Commencer » reste actif quoi qu'elle trouve."""
+from __future__ import annotations
+
+import threading
+import tkinter as tk
+
+try:
+    from RecalBoxDMD_mode1_guide import _is_dark
+except Exception:   # noqa: BLE001
+    def _is_dark(color: str) -> bool:
+        try:
+            c = color.lstrip("#")
+            return (int(c[0:2], 16) * 299 + int(c[2:4], 16) * 587 + int(c[4:6], 16) * 114) / 1000 < 110
+        except Exception:   # noqa: BLE001
+            return False
+
+T = {
+    "fr": {
+        "s1": "ÉTAPE 1 · VOTRE SITUATION", "ask": "Comment utilisez-vous votre DMD ?",
+        "rb": "Avec une Recalbox", "rb_d": "Le DMD affiche le logo de chaque jeu que vous lancez.",
+        "norb": "Sans Recalbox", "norb_d": "Le DMD affiche des GIF, une horloge et des widgets, sans console.",
+        "plan": "CE QUE FAIT L'INSTALLATION", "total": "Durée totale : environ 10 minutes. Vous pouvez la mettre en pause ou l'arrêter à tout moment.",
+        "s2": "ÉTAPE 2 · À AVOIR SOUS LA MAIN", "auto": "Ces vérifications se font toutes seules à l'ouverture.", "recheck": "Vérifier à nouveau", "checking": "Vérification…",
+        "s3": "ÉTAPE 3", "go": "Commencer l'installation  ▶", "quit": "Quitter", "still": "Vous pouvez commencer quand même : le guide vous aidera pour ce qui manque.",
+        "tech": "Détails techniques", "tech_hide": "Masquer les détails techniques",
+        "rb_found": "Recalbox trouvée", "rb_none": "Recalbox introuvable", "rb_none_d": "Allumez-la sur le même réseau que ce PC, ou saisissez son adresse au moment de commencer.",
+        "pi_found": "Raspberry Pi trouvé sur le réseau", "pi_card": "Carte du Raspberry Pi détectée", "pi_none": "Aucun Raspberry Pi ni carte détectés",
+        "pi_none_d": "Insérez une carte de 16 Go ou plus : elle sera effacée et préparée pour vous.",
+        "sd_found": "Carte SD du DMD détectée", "sd_none": "Carte SD du DMD non détectée", "sd_none_d": "Insérez-la dans ce PC : elle est lue et complétée, jamais effacée.",
+        "wait": "Recherche en cours…",
+        "rb_steps": [("Je lis votre Recalbox", "la liste de vos jeux et de leurs logos", "≈ 3 min"), ("Je prépare les images du DMD", "converties à la taille de l'écran", "≈ 4 min"),
+                     ("J'installe les réglages et les extras", "scripts Recalbox, thèmes, animations, GIF", "≈ 2 min")],
+        "norb_steps": [("Je règle le DMD", "langue, Wi-Fi, premier démarrage", "≈ 1 min"), ("J'ajoute les extras", "animations de démarrage, citations, pack de GIF", "≈ 2 min")],
+        "last_pi": ("J'écris la carte du Raspberry Pi", "système + contenu, tout est automatique", "≈ 1 à 3 min"),
+        "last_esp": ("Je prépare la carte SD du DMD", "vous la copierez ensuite en un clic", "≈ 1 à 3 min"),
+        "tech_rb": "Extraction des images depuis les gamelist.xml, conversion raw565 128×32, cache des jeux, images par défaut, scripts Recalbox, thèmes, animations de démarrage, pack de GIF, playlist.\nÀ « Commencer » : dossier des jeux et systèmes, puis version de la Recalbox.",
+        "tech_norb": "Langue et premier démarrage, animations de démarrage, thèmes de citations, pack de GIF et GIF perso, playlist par défaut.",
+    },
+    "en": {
+        "s1": "STEP 1 · YOUR SETUP", "ask": "How do you use your DMD?",
+        "rb": "With a Recalbox", "rb_d": "The DMD shows the logo of every game you launch.",
+        "norb": "Without Recalbox", "norb_d": "The DMD shows GIFs, a clock and widgets, with no console.",
+        "plan": "WHAT THE INSTALLATION DOES", "total": "Total time: about 10 minutes. You can pause or stop it at any moment.",
+        "s2": "STEP 2 · WHAT YOU NEED", "auto": "These checks run by themselves when this page opens.", "recheck": "Check again", "checking": "Checking…",
+        "s3": "STEP 3", "go": "Start the installation  ▶", "quit": "Quit", "still": "You can start anyway: the guide will help with whatever is missing.",
+        "tech": "Technical details", "tech_hide": "Hide technical details",
+        "rb_found": "Recalbox found", "rb_none": "Recalbox not found", "rb_none_d": "Turn it on, on the same network as this PC, or type its address when you start.",
+        "pi_found": "Raspberry Pi found on the network", "pi_card": "Raspberry Pi card detected", "pi_none": "No Raspberry Pi or card detected",
+        "pi_none_d": "Insert a 16 GB or larger card: it will be erased and prepared for you.",
+        "sd_found": "DMD SD card detected", "sd_none": "DMD SD card not detected", "sd_none_d": "Insert it in this PC: it is read and completed, never erased.",
+        "wait": "Searching…",
+        "rb_steps": [("I read your Recalbox", "the list of your games and their logos", "≈ 3 min"), ("I prepare the DMD images", "converted to the screen size", "≈ 4 min"),
+                     ("I install the settings and extras", "Recalbox scripts, themes, animations, GIFs", "≈ 2 min")],
+        "norb_steps": [("I set up the DMD", "language, Wi-Fi, first start", "≈ 1 min"), ("I add the extras", "boot animations, quotes, GIF pack", "≈ 2 min")],
+        "last_pi": ("I write the Raspberry Pi card", "system + content, all automatic", "≈ 1 to 3 min"),
+        "last_esp": ("I prepare the DMD SD card", "you then copy it in one click", "≈ 1 to 3 min"),
+        "tech_rb": "Image extraction from gamelist.xml, raw565 128×32 conversion, games cache, default images, Recalbox scripts, themes, boot animations, GIF pack, playlist.\nOn « Start »: games folder and systems, then the Recalbox version.",
+        "tech_norb": "Language and first start, boot animations, quote themes, GIF pack and own GIFs, default playlist.",
+    },
+    "es": {
+        "s1": "PASO 1 · SU SITUACIÓN", "ask": "¿Cómo usa su DMD?",
+        "rb": "Con una Recalbox", "rb_d": "El DMD muestra el logo de cada juego que lanza.",
+        "norb": "Sin Recalbox", "norb_d": "El DMD muestra GIF, un reloj y widgets, sin consola.",
+        "plan": "LO QUE HACE LA INSTALACIÓN", "total": "Duración total: unos 10 minutos. Puede pausarla o detenerla en cualquier momento.",
+        "s2": "PASO 2 · LO QUE NECESITA", "auto": "Estas comprobaciones se hacen solas al abrir la página.", "recheck": "Comprobar de nuevo", "checking": "Comprobando…",
+        "s3": "PASO 3", "go": "Empezar la instalación  ▶", "quit": "Salir", "still": "Puede empezar igualmente: la guía le ayudará con lo que falte.",
+        "tech": "Detalles técnicos", "tech_hide": "Ocultar los detalles técnicos",
+        "rb_found": "Recalbox encontrada", "rb_none": "Recalbox no encontrada", "rb_none_d": "Enciéndala en la misma red que este PC, o escriba su dirección al empezar.",
+        "pi_found": "Raspberry Pi encontrada en la red", "pi_card": "Tarjeta de la Raspberry Pi detectada", "pi_none": "Ninguna Raspberry Pi ni tarjeta detectadas",
+        "pi_none_d": "Inserte una tarjeta de 16 GB o más: se borrará y se preparará por usted.",
+        "sd_found": "Tarjeta SD del DMD detectada", "sd_none": "Tarjeta SD del DMD no detectada", "sd_none_d": "Insértela en este PC: se lee y se completa, nunca se borra.",
+        "wait": "Buscando…",
+        "rb_steps": [("Leo su Recalbox", "la lista de sus juegos y sus logos", "≈ 3 min"), ("Preparo las imágenes del DMD", "convertidas al tamaño de la pantalla", "≈ 4 min"),
+                     ("Instalo los ajustes y extras", "scripts de Recalbox, temas, animaciones, GIF", "≈ 2 min")],
+        "norb_steps": [("Configuro el DMD", "idioma, Wi-Fi, primer arranque", "≈ 1 min"), ("Añado los extras", "animaciones de arranque, citas, pack de GIF", "≈ 2 min")],
+        "last_pi": ("Escribo la tarjeta de la Raspberry Pi", "sistema + contenido, todo automático", "≈ 1 a 3 min"),
+        "last_esp": ("Preparo la tarjeta SD del DMD", "luego la copia con un clic", "≈ 1 a 3 min"),
+        "tech_rb": "Extracción de imágenes desde gamelist.xml, conversión raw565 128×32, caché de juegos, imágenes por defecto, scripts de Recalbox, temas, animaciones de arranque, pack de GIF, lista.\nAl « Empezar »: carpeta de juegos y sistemas, luego la versión de Recalbox.",
+        "tech_norb": "Idioma y primer arranque, animaciones de arranque, temas de citas, pack de GIF y GIF propios, lista por defecto.",
+    },
+}
+
+
+def check_recalbox(tkmod, prefs):
+    """(trouvee, adresse) -- partage reseau « RECALBOX » ou adresse memorisee ; jamais d'exception."""
+    try:
+        host = tkmod.detect_recalbox_share(2.0)
+        if not host:
+            ips = tkmod.split_recalbox_ips(prefs.get("recalbox_ip"))
+            host = ips[0] if ips else None
+            if host:
+                import socket
+                with socket.create_connection((host, 445), timeout=1.5):
+                    pass
+        if host:
+            return True, tkmod.resolve_recalbox_ip(host)
+    except Exception:   # noqa: BLE001
+        pass
+    return False, ""
+
+
+def check_device(tkmod, prefs, pi):
+    """(etat, detail) : « found » / « card » / « none »."""
+    try:
+        drives = tkmod._list_removable_drives(any_target=True)
+    except Exception:   # noqa: BLE001
+        drives = []
+    label = getattr(tkmod, "PI_MEDIA_LABEL", "RBPIDMD")
+    if pi:
+        pic = [d for d in drives if (d[1] or "").upper() == label]
+        if pic:
+            return "card", pic[0][0] + (" · " + pic[0][2] if len(pic[0]) > 2 and pic[0][2] else "")
+        try:
+            r = tkmod.find_pi_dmd(prefs.get("dmd_ip"))
+        except Exception:   # noqa: BLE001
+            r = None
+        return ("found", r.get("ip", "")) if r else ("none", "")
+    esp = [d for d in drives if (d[1] or "").upper() != label]
+    return ("found", f"{esp[0][0]} · {esp[0][2]}") if esp else ("none", "")
+
+
+class Mode1Home:
+    def __init__(self, gui, parent):
+        self.gui, self.parent = gui, parent
+        self.frame = None
+        self.sig = None
+        self.pre = {"rb": None, "dev": None}       # None = en cours ; sinon tuple de detection
+        self._gen = 0
+        self._job = None
+        self._tech_open = False
+        self._detect_key = None
+
+    # ------------------------------------------------------------------ etat
+    def _t(self):
+        try:
+            lang = self.gui.lang_var.get()
+        except Exception:   # noqa: BLE001
+            lang = "fr"
+        return T.get(lang, T["fr"])
+
+    def _colors(self):
+        try:
+            c = self.gui._theme_colors() or {}
+        except Exception:   # noqa: BLE001
+            c = {}
+        bg = c.get("bg_main") or "#F3F3F3"
+        dark = _is_dark(bg)
+        return {"bg": bg, "fg": c.get("fg_text") or "#000000", "dark": dark, "panel": "#1c1c23" if dark else "#FFFFFF", "muted": "#a3a3b0" if dark else "#5d5d69",
+                "line": "#5a5a68" if dark else "#15151b", "sel": "#3a3410" if dark else "#FFF2A8", "ok": "#10301f" if dark else "#DFF7EA", "warn": "#3a3410" if dark else "#FFF4C2",
+                "action": c.get("bg_button_action") or "#FFD400"}
+
+    def _norb(self):
+        return bool(getattr(self.gui, "_install_norb_view", False))
+
+    def _pi(self):
+        try:
+            return bool(self.gui._target_is_pi())
+        except Exception:   # noqa: BLE001
+            return False
+
+    def _should_show(self):
+        g = self.gui
+        try:
+            if g.mode_var.get() != "1" or getattr(g, "_rb_step", 0) != 0 or getattr(g, "_playlist_temp_mode", False):
+                return False
+            if getattr(g, "_guide", None) is not None and g._guide.active:
+                return False
+            if g._is_processing(foreground_only=True):
+                return False
+            return g.nb_top.select() == str(g.tab_main)
+        except Exception:   # noqa: BLE001
+            return False
+
+    # ------------------------------------------------------------------ cycle de vie
+    def start(self):
+        self._tick()
+
+    def stop(self):
+        if self._job:
+            try:
+                self.gui.root.after_cancel(self._job)
+            except Exception:   # noqa: BLE001
+                pass
+            self._job = None
+        self._hide()
+
+    def _tick(self):
+        try:
+            if self._should_show():
+                col = self._colors()
+                sig = (self._norb(), self._pi(), tuple(sorted(col.items())), self._t()["go"], self._tech_open, repr(self.pre))
+                if self.frame is None or not self.frame.winfo_exists() or sig != self.sig:
+                    self._render(col)
+                    self.sig = sig
+                else:
+                    if not self.frame.winfo_manager():      # masque par _hide : on le replace
+                        self.frame.place(x=0, y=0, relwidth=1, relheight=1)
+                    self.frame.lift()
+                key = (self._norb(), self._pi())
+                if self._detect_key != key:
+                    self._detect_key = key
+                    self.detect()
+            else:
+                self._hide()
+        except tk.TclError:
+            self.frame = None
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Accueil Installation : {type(e).__name__}: {e}")
+        try:
+            self._job = self.gui.root.after(400, self._tick)
+        except Exception:   # noqa: BLE001
+            self._job = None
+
+    def _hide(self):
+        if self.frame is not None:
+            try:
+                self.frame.place_forget()
+            except tk.TclError:
+                pass
+
+    def detect(self):
+        """Verifications en arriere-plan (Recalbox + appareil) ; le resultat s'affiche au prochain sondage."""
+        self._gen += 1
+        gen = self._gen
+        norb, pi = self._norb(), self._pi()
+        self.pre = {"rb": None if not norb else ("skip",), "dev": None}
+        tk_, pf = self.gui.tkmod, self._prefs()
+
+        def run():
+            rb = ("skip",) if norb else check_recalbox(tk_, pf)
+            dev = check_device(tk_, pf, pi)
+            if gen == self._gen:
+                self.pre = {"rb": rb, "dev": dev}
+        threading.Thread(target=run, daemon=True).start()
+
+    def _prefs(self):
+        try:
+            import RecalBoxDMD_prefs as P
+            return P.prefs if hasattr(P, "prefs") else P
+        except Exception:   # noqa: BLE001
+            return {}
+
+    # ------------------------------------------------------------------ dessin
+    def _icon(self, parent, kind, c):
+        cv = tk.Canvas(parent, width=22, height=22, bg=parent["bg"], highlightthickness=0)
+        fill = {"ok": "#00D084", "no": "#FFD400", "wait": parent["bg"]}[kind]
+        cv.create_oval(2, 2, 20, 20, fill=fill, outline=c["line"], width=2 if kind != "wait" else 1, dash=(2, 2) if kind == "wait" else ())
+        if kind == "ok":
+            cv.create_line(6, 11.5, 10, 15, 16, 8, fill="#06140D", width=3, capstyle="round", joinstyle="round")
+        elif kind == "no":
+            cv.create_line(11, 6, 11, 12.5, fill="#15151B", width=3, capstyle="round")
+            cv.create_oval(9.8, 14.5, 12.2, 17, fill="#15151B", outline="#15151B")
+        return cv
+
+    def _chip(self, parent, kind, title, detail, c):
+        bg = {"ok": c["ok"], "no": c["warn"], "wait": c["panel"]}[kind]
+        f = tk.Frame(parent, bg=bg, bd=2, relief="solid", padx=8, pady=6)
+        f.pack(fill="x", pady=(0, 6))
+        ic = self._icon(f, kind, c)
+        ic.configure(bg=bg)
+        ic.grid(row=0, column=0, rowspan=2, sticky="n", padx=(0, 8))
+        tk.Label(f, text=title, bg=bg, fg=c["fg"] if bg == c["panel"] else ("#FFFFFF" if c["dark"] else "#000000"), font=("TkDefaultFont", 10, "bold"), anchor="w", justify="left", wraplength=360).grid(row=0, column=1, sticky="w")
+        if detail:
+            tk.Label(f, text=detail, bg=bg, fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=360).grid(row=1, column=1, sticky="w")
+        f.grid_columnconfigure(1, weight=1)
+
+    def _box(self, parent, c):
+        return tk.Frame(parent, bg=c["panel"], bd=2, relief="solid", padx=12, pady=10)
+
+    def _card(self, parent, key, title, desc, c, selected):
+        bg = c["sel"] if selected else c["panel"]
+        fg = "#FFFFFF" if (c["dark"]) else "#000000"
+        f = tk.Frame(parent, bg=bg, bd=2, relief="solid", padx=10, pady=10, cursor="hand2",
+                     highlightthickness=3 if selected else 0, highlightbackground=c["action"], highlightcolor=c["action"])
+        t = tk.Label(f, text=title, bg=bg, fg=fg, font=("TkDefaultFont", 12, "bold"), anchor="w", cursor="hand2")
+        t.pack(anchor="w")
+        d = tk.Label(f, text=desc, bg=bg, fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=195, cursor="hand2")
+        d.pack(anchor="w", pady=(4, 0))
+        for w in (f, t, d):
+            w.bind("<Button-1>", lambda e, k=key: self._choose(k))
+        return f
+
+    def _choose(self, key):
+        g = self.gui
+        try:
+            if g._install_page.get() != key:
+                g._install_page.set(key)
+                g._show_install_page()
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Accueil Installation : choix de la situation impossible ({type(e).__name__}: {e})")
+
+    def _steps(self, t):
+        pi = self._pi()
+        return list(t["norb_steps"] if self._norb() else t["rb_steps"]) + [t["last_pi"] if pi else t["last_esp"]]
+
+    def _render(self, c):
+        t = self._t()
+        if self.frame is not None:
+            try:
+                self.frame.destroy()
+            except tk.TclError:
+                pass
+        fr = tk.Frame(self.parent, bg=c["bg"])
+        fr._no_bg_slice = True          # le theme ne decoupe pas son image de fond sur ce cadre, et ne recolore pas ses widgets (voir RecalBoxDMD_mode1_guide)
+        fr._theme_exempt = True
+        fr.place(x=0, y=0, relwidth=1, relheight=1)
+        fr.lift()
+        self.frame = fr
+        fr.grid_columnconfigure(0, weight=1, uniform="h")
+        fr.grid_columnconfigure(1, weight=1, uniform="h")
+        fr.grid_rowconfigure(0, weight=1)
+        fg = "#FFFFFF" if c["dark"] else "#000000"
+        left = tk.Frame(fr, bg=c["bg"])
+        left.grid(row=0, column=0, sticky="nsew", padx=(10, 5), pady=10)
+        right = tk.Frame(fr, bg=c["bg"])
+        right.grid(row=0, column=1, sticky="nsew", padx=(5, 10), pady=10)
+
+        # --- situation (deux cartes)
+        b1 = self._box(left, c)
+        b1.pack(fill="x")
+        tk.Label(b1, text=t["s1"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+        tk.Label(b1, text=t["ask"], bg=c["panel"], fg=fg, font=("TkDefaultFont", 13, "bold")).pack(anchor="w", pady=(2, 8))
+        row = tk.Frame(b1, bg=c["panel"])
+        row.pack(fill="x")
+        row.grid_columnconfigure(0, weight=1, uniform="k")
+        row.grid_columnconfigure(1, weight=1, uniform="k")
+        norb = self._norb()
+        self._card(row, "rb", t["rb"], t["rb_d"], c, not norb).grid(row=0, column=0, sticky="nsew", padx=(0, 5))
+        self._card(row, "norb", t["norb"], t["norb_d"], c, norb).grid(row=0, column=1, sticky="nsew", padx=(5, 0))
+
+        # --- ce que fait l'installation
+        b2 = self._box(left, c)
+        b2.pack(fill="both", expand=True, pady=(10, 0))
+        tk.Label(b2, text=t["plan"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+        for i, (a, b, d) in enumerate(self._steps(t), 1):
+            r = tk.Frame(b2, bg=c["panel"])
+            r.pack(fill="x", pady=(7, 0))
+            tk.Label(r, text=str(i), bg=c["panel"], fg=fg, font=("TkDefaultFont", 9, "bold"), bd=2, relief="solid", width=2).pack(side="left", anchor="n")
+            tk.Label(r, text=d, bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9)).pack(side="right", anchor="n", padx=(6, 0))
+            tk.Label(r, text=f"{a} — {b}", bg=c["panel"], fg=fg, font=("TkDefaultFont", 10), anchor="w", justify="left", wraplength=330).pack(side="left", padx=(8, 0), fill="x", expand=True)
+        tk.Label(b2, text=t["total"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=420).pack(anchor="w", pady=(12, 0))
+
+        # --- a avoir sous la main
+        b3 = self._box(right, c)
+        b3.pack(fill="x")
+        tk.Label(b3, text=t["s2"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(0, 8))
+        missing = False
+        if not norb:
+            rb = self.pre.get("rb")
+            if rb is None:
+                self._chip(b3, "wait", t["wait"], "", c)
+            elif rb[0] is True:
+                self._chip(b3, "ok", t["rb_found"], rb[1], c)
+            else:
+                missing = True
+                self._chip(b3, "no", t["rb_none"], t["rb_none_d"], c)
+        dev = self.pre.get("dev")
+        pi = self._pi()
+        if dev is None:
+            self._chip(b3, "wait", t["wait"], "", c)
+        elif dev[0] in ("found", "card"):
+            self._chip(b3, "ok", (t["pi_found"] if dev[0] == "found" else t["pi_card"]) if pi else t["sd_found"], dev[1], c)
+        else:
+            missing = True
+            self._chip(b3, "no", t["pi_none"] if pi else t["sd_none"], t["pi_none_d"] if pi else t["sd_none_d"], c)
+        rl = tk.Frame(b3, bg=c["panel"])
+        rl.pack(fill="x")
+        tk.Label(rl, text=t["auto"] + " ", bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9)).pack(side="left")
+        lk = tk.Label(rl, text=t["recheck"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9, "underline"), cursor="hand2")
+        lk.pack(side="left")
+        lk.bind("<Button-1>", lambda e: (setattr(self, "_detect_key", None)))
+
+        # --- demarrer
+        b4 = self._box(right, c)
+        b4.pack(fill="x", pady=(10, 0))
+        tk.Label(b4, text=t["s3"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+        row4 = tk.Frame(b4, bg=c["panel"])
+        row4.pack(fill="x", pady=(6, 0))
+        go = tk.Button(row4, text=t["go"], command=self._go, bg="#00D084", fg="#000000", activebackground="#33E0A3", bd=2, relief="solid", padx=18, pady=10,
+                       font=("TkDefaultFont", 12, "bold"), cursor="hand2")
+        go._fixed_theme_colors = ("#00D084", "#000000")
+        go.pack(side="left")
+        q = tk.Label(row4, text=t["quit"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 10, "underline"), cursor="hand2")
+        q.pack(side="right", anchor="s")
+        q.bind("<Button-1>", lambda e: self._quit())
+        if missing:
+            tk.Label(b4, text=t["still"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=400).pack(anchor="w", pady=(8, 0))
+
+        # --- details techniques
+        b5 = tk.Frame(right, bg=c["panel"], bd=2, relief="groove", padx=10, pady=6)
+        b5.pack(fill="x", pady=(10, 0))
+        tg = tk.Label(b5, text=("▾ " if self._tech_open else "▸ ") + (t["tech_hide"] if self._tech_open else t["tech"]), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 10, "bold"), cursor="hand2", anchor="w")
+        tg.pack(anchor="w")
+        tg.bind("<Button-1>", lambda e: (setattr(self, "_tech_open", not self._tech_open), setattr(self, "sig", None)))
+        if self._tech_open:
+            tk.Label(b5, text=t["tech_norb"] if norb else t["tech_rb"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=400).pack(anchor="w", pady=(6, 0))
+
+    # ------------------------------------------------------------------ actions
+    def _go(self):
+        self._hide()      # le formulaire d'origine / le panneau guide prend le relais ; le sondage rouvre l'accueil si rien ne demarre
+        self.gui._on_start_clicked()
+
+    def _quit(self):
+        self.gui._on_quit_app_clicked()
