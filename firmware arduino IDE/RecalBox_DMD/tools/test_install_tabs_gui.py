@@ -31,6 +31,7 @@ def check(cond, what):
 
 work = Path(tempfile.mkdtemp())
 app = g.RetroBoxLEDGui(tkm, work)
+app._guided_source_questions = lambda: "fallback"      # v224 : ce test couvre le formulaire d'origine (Demarrer / Suivant / Continuer), repli du panneau guide ; les questions du panneau ont leur test (test_mode1_source_gui.py)
 import time
 
 

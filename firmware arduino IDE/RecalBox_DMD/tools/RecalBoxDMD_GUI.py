@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v229 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : les listes a cocher (themes, systemes) defilent SEULES, a la hauteur de la carte, et les boutons restent visibles dessous ; la carte ne defile plus (_inline_list_height).
 # v228 - 2026-11-29 - safe-modify - Mode 1 : galerie de l'image de secours et reglages du Raspberry Pi DANS le panneau guide (plus de fenetres) ; l'envoi Wi-Fi de l'image de secours n'est plus propose dans le Mode 1 (reserve a l'onglet Avance) ; une seule barre de defilement dans les listes (themes, systemes) quand elles sont dans la carte.
 # v227 - 2026-11-29 - safe-modify - Vocabulaire : « carte microSD » partout dans les textes (ESP32 comme Pi : les deux utilisent une microSD) ; accueil de l'installation : cartes Sans Recalbox / Avec une Recalbox inversees, descriptions reecrites (autonome ; memes contenus + logos et infos de la Recalbox).
 # v226 - 2026-11-29 - safe-modify - Mode 1, question « Votre Recalbox » : si le nom reseau RECALBOX ne repond pas et que le reglage recalbox_ip est vide, on propose les adresses de Recalbox annoncees par le DMD (RecalBoxDMD_mode1_home.announced_recalbox_ips, comme l'accueil) au lieu de demander une saisie manuelle.
@@ -11988,18 +11989,16 @@ class RetroBoxLEDGui:
         tk.Label(body, text=intro, bg=bg, fg=fg, font=("TkDefaultFont", 9), wraplength=_dpi_px(600), justify="left").pack(anchor="w", pady=(0, 8))
         box = tk.Frame(body, bg=bg)
         box.pack(fill="both", expand=True)
-        if type(dlg).__name__ == "InlineDialog":      # v228 : dans le panneau guide, la carte defile deja : pas de seconde barre
-            inner = tk.Frame(box, bg=bg)
-            inner.pack(fill="x", anchor="w")
-        else:
-            canvas = tk.Canvas(box, bg=bg, highlightthickness=0, width=_dpi_px(600), height=_dpi_px(min(300, 28 * max(len(items), 3) + 8)))
-            sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
-            inner = tk.Frame(canvas, bg=bg)
-            inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-            canvas.create_window((0, 0), window=inner, anchor="nw")
-            canvas.configure(yscrollcommand=sb.set)
-            canvas.pack(side="left", fill="both", expand=True)
-            sb.pack(side="right", fill="y")
+        # v229 : dans le panneau guide, la LISTE defile seule (hauteur adaptee a la carte) et les boutons restent visibles dessous : la carte elle-meme ne defile pas
+        _lh = self._inline_list_height(240) if type(dlg).__name__ == "InlineDialog" else _dpi_px(min(300, 28 * max(len(items), 3) + 8))
+        canvas = tk.Canvas(box, bg=bg, highlightthickness=0, width=_dpi_px(600), height=_lh)
+        sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
+        inner = tk.Frame(canvas, bg=bg)
+        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.configure(yscrollcommand=sb.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
         vars_ = {}
         for name, label in items:
             v = tk.BooleanVar(value=name in preselected)
@@ -12497,6 +12496,16 @@ class RetroBoxLEDGui:
                   padx=10, pady=8, font=("TkDefaultFont", 10, "bold")).pack(side="right")
         dlg.protocol("WM_DELETE_WINDOW", on_cancel)
 
+    def _inline_list_height(self, reserve: int) -> int:
+        """Hauteur (px) d'une liste a defilement dans la carte du panneau guide : la place disponible moins `reserve` (titre, texte, boutons), pour que les boutons restent visibles."""
+        try:
+            h = int(self._guide._host_cv.winfo_height())
+        except Exception:   # noqa: BLE001
+            h = 0
+        if h < 150:
+            h = _dpi_px(420)
+        return max(_dpi_px(110), h - _dpi_px(reserve))
+
     def _rb_scan_systems(self, roms_root: Path) -> list:
         """Systemes d'un dossier ROMs ; dossier reseau qui exige des identifiants : connexion temporaire avec ceux saisis (PermissionError s'il n'y en a pas encore)."""
         try:
@@ -12649,18 +12658,15 @@ class RetroBoxLEDGui:
                       font=("TkDefaultFont", 9, "bold")).pack(side="left", padx=(0, 6))
         box = tk.Frame(body, bg=col["bg"], bd=2, relief="solid")
         box.pack(fill="both", expand=True)
-        if type(dlg).__name__ == "InlineDialog":      # dans le panneau guide, la carte defile deja : pas de seconde barre
-            inner = tk.Frame(box, bg=col["bg"])
-            inner.pack(fill="x", anchor="w")
-        else:
-            canvas = tk.Canvas(box, bg=col["bg"], highlightthickness=0, width=_dpi_px(540), height=_dpi_px(min(230, 26 * max(len(systems), 3) + 8)))
-            sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
-            inner = tk.Frame(canvas, bg=col["bg"])
-            inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-            canvas.create_window((0, 0), window=inner, anchor="nw")
-            canvas.configure(yscrollcommand=sb.set)
-            canvas.pack(side="left", fill="both", expand=True)
-            sb.pack(side="right", fill="y")
+        _lh = self._inline_list_height(220) if type(dlg).__name__ == "InlineDialog" else _dpi_px(min(230, 26 * max(len(systems), 3) + 8))      # dans le panneau guide : la liste defile seule, boutons visibles dessous
+        canvas = tk.Canvas(box, bg=col["bg"], highlightthickness=0, width=_dpi_px(540), height=_lh)
+        sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
+        inner = tk.Frame(canvas, bg=col["bg"])
+        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.configure(yscrollcommand=sb.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
         for sp, v in zip(systems, vars_):
             tk.Checkbutton(inner, text=sp.name, variable=v, bg=col["bg"], fg=col["fg"], activebackground=col["bg"], activeforeground=col["fg"], selectcolor=col["bg"], anchor="w",
                            font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
