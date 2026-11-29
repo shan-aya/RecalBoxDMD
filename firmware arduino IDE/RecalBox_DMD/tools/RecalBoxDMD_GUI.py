@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v237 - 2026-11-29 - safe-modify - Question des citations (panneau guide) : apercus a leur taille d'origine sur TOUS les chemins (le pied de carte est construit avant de mesurer la place libre ; apres un formulaire long comme les reglages du Pi la mesure etait faussee et les apercus reduits de moitie) ; marges verticales reduites.
 # v236 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : galerie de l'image de secours sans second titre ; question des citations : texte condense (mode1_quotes_q_short) et apercus a leur taille d'origine ; carte microSD (ESP32) : TOUTES les cartes amovibles sont proposees, y compris celle qui a servi a un Raspberry Pi (RBPIDMD, signalee comme reformatee), la plus grande d'abord et deja selectionnee, dialogue compact sans ascenseur ; formulaire Wi-Fi : boutons en pied de carte (tient sans ascenseur).
 # v235 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : boutons des listes (themes, systemes, GIF perso, playlists, citations) et Oui/Non avec apercus dans le PIED de la carte, listes ajustees a toute la place restante (_fit_inline_list : plus aucun ascenseur de carte) ; galerie d'apercus des citations reduite pour tenir sans ascenseur ; playlists : nom propose d'apres l'unique dossier coche (comme l'onglet Playlist) ; fenetre d'attente du controle version Recalbox dans la carte ; panneau de traitement : mise a jour des textes sur place (plus de demontage/remontage de la carte a chaque image).
 # v234 - 2026-11-29 - safe-modify - Mode 1 : construction de playlists DANS le panneau guide (_prompt_playlists_inline), apres les GIF perso et/ou la demande du pack de 600 GIF : nom + dossiers a cocher (perso et pack, qui apparaissent des que le telechargement en arriere-plan est fini), marqueur FULL ; la playlist ALL existe deja par defaut (nom refuse).
@@ -11486,10 +11487,37 @@ class RetroBoxLEDGui:
                 font=("TkDefaultFont", 9), wraplength=_dpi_px(600) if (images and type(dlg).__name__ == "InlineDialog") else _dpi_px(420), justify="left",
             ).pack(anchor="w", pady=(0, 12))
         _inline = type(dlg).__name__ == "InlineDialog"
+        if _inline and images:
+            body.configure(pady=6)      # carte du guide : marges verticales reduites pour que les apercus gardent leur taille d'origine
+        def _build_btns() -> None:
+            btns = tk.Frame((getattr(dlg, "footer", None) or body) if images else body, bg=bg)      # avec apercus, dans le panneau guide : Oui / Non dans le pied de la carte
+            btns.pack(fill="x")
+
+            def _yes():
+                result["value"] = True
+                dlg.destroy()
+
+            def _no():
+                result["value"] = False
+                dlg.destroy()
+
+            tk.Button(
+                btns, text=ui["open_output_yes"], command=_yes,
+                bg=bg_action, fg="#000000", bd=2, relief="solid",
+                padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
+            ).pack(side="left", expand=True, fill="x", padx=(0, 4))
+            tk.Button(
+                btns, text=ui["open_output_no"], command=_no,
+                bg=bg_normal, fg=fg, bd=2, relief="solid",
+                padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
+            ).pack(side="right", expand=True, fill="x", padx=(4, 0))
+            dlg.protocol("WM_DELETE_WINDOW", _no)
+        if images and _inline:
+            _build_btns()      # le pied de carte doit etre a sa hauteur finale AVANT de mesurer la place disponible
         if images:      # v119 : galerie d'apercus [(png, legende)] sous le message, 2 colonnes
             import base64
             gal = tk.Frame(body, bg=bg)
-            gal.pack(anchor="w", pady=(0, 12))
+            gal.pack(anchor="w", pady=(0, 0 if _inline else 12))
             dlg._gallery_imgs = []
             pics = []
             for png, cap in images:
@@ -11503,7 +11531,7 @@ class RetroBoxLEDGui:
                 try:
                     dlg.update_idletasks()
                     host = self._guide._host_cv
-                    avail_w, avail_h = max(300, host.winfo_width() - 30), max(150, host.winfo_height() - body.winfo_reqheight() - 20)
+                    avail_w, avail_h = max(300, host.winfo_width() - 30), max(150, host.winfo_height() - body.winfo_reqheight() - 6)
                 except Exception:   # noqa: BLE001
                     avail_w, avail_h = 600, 200
                 iw, ih = pics[0][0].width(), pics[0][0].height()
@@ -11511,7 +11539,7 @@ class RetroBoxLEDGui:
                 done_ = False
                 for cols in (2, 3, 4):
                     for fct in range(1, 9):
-                        cw, chh = iw // fct + 14, ih // fct + 30
+                        cw, chh = iw // fct + 14, ih // fct + 24
                         if cw * cols <= avail_w and math.ceil(len(pics) / cols) * chh <= avail_h:
                             done_ = True
                             break
@@ -11524,31 +11552,12 @@ class RetroBoxLEDGui:
                     img = img.subsample(fct, fct)
                 dlg._gallery_imgs.append(img)
                 cell = tk.Frame(gal, bg=bg)
-                cell.grid(row=k // cols, column=k % cols, padx=6, pady=2 if _inline else 4, sticky="w")
+                cell.grid(row=k // cols, column=k % cols, padx=6, pady=1 if _inline else 4, sticky="w")
                 tk.Label(cell, image=img, bg=bg, bd=0).pack(anchor="w")
                 tk.Label(cell, text=cap, bg=bg, fg=fg, font=("TkDefaultFont", 9)).pack(anchor="w")
-        btns = tk.Frame((getattr(dlg, "footer", None) or body) if images else body, bg=bg)      # avec apercus, dans le panneau guide : Oui / Non dans le pied de la carte
-        btns.pack(fill="x")
+        if not (images and _inline):
+            _build_btns()
 
-        def _yes():
-            result["value"] = True
-            dlg.destroy()
-
-        def _no():
-            result["value"] = False
-            dlg.destroy()
-
-        tk.Button(
-            btns, text=ui["open_output_yes"], command=_yes,
-            bg=bg_action, fg="#000000", bd=2, relief="solid",
-            padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
-        ).pack(side="left", expand=True, fill="x", padx=(0, 4))
-        tk.Button(
-            btns, text=ui["open_output_no"], command=_no,
-            bg=bg_normal, fg=fg, bd=2, relief="solid",
-            padx=10, pady=6, font=("TkDefaultFont", 10, "bold"),
-        ).pack(side="right", expand=True, fill="x", padx=(4, 0))
-        dlg.protocol("WM_DELETE_WINDOW", _no)
         dlg.update_idletasks()
         self._center_toplevel(dlg)
         dlg.grab_set()
