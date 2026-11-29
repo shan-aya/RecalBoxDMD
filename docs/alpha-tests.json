@@ -3,7 +3,7 @@
  "targets": {
   "esp32": "4.36",
   "pi": "4.01",
-  "toolkit": "218118",
+  "toolkit": "238119",
   "channel": "alpha"
  },
  "tests": [
@@ -414,31 +414,37 @@
    "id": "T13",
    "area": "TOOL",
    "title": {
-    "en": "Installation tab (Mode 1)",
-    "fr": "Onglet Installation (Mode 1)",
-    "es": "Pestaña Instalación (Modo 1)"
+    "en": "Installation tab (Mode 1, guided)",
+    "fr": "Onglet Installation (Mode 1, guidé)",
+    "es": "Pestaña Instalación (Modo 1, guiado)"
    },
    "steps": {
     "en": [
-     "Toolkit → *Installation* tab → page *Without a Recalbox*, then *With a Recalbox*.",
-     "Go through Start / Next / Continue: ROMs folder first, then Recalbox version.",
-     "Read the warnings about the Recalbox version and scraped media."
+     "Toolkit → *Installation* tab: the **home page** shows two cards, *With a Recalbox* and *Without a Recalbox*, the DMD choice (**ESP32** or **Raspberry Pi**) and what you need at hand. Check that the Recalbox is found (also when renamed).",
+     "Pick a path and start: the panel asks every question **inside itself** (no separate window, buttons always visible at the bottom): games folder, systems and Recalbox version, Pi settings (Pi only), themes, quotes, own GIFs and playlists, microSD card.",
+     "Read the microSD size advice (8 GB minimum for the ESP32), then let the install run: the steps and their progress are shown one by one.",
+     "ESP32: at the end, copy to the microSD card **in the panel** (replace / keep existing files / later), then press *Finish*. Pi: let the card be written (administrator prompt).",
+     "Repeat with the other DMD choice (ESP32 / Pi) and, if you can, with *Without a Recalbox*."
     ],
     "fr": [
-     "Toolkit → onglet *Installation* → page *Sans Recalbox*, puis *Avec une Recalbox*.",
-     "Parcourir Démarrer / Suivant / Continuer : dossier ROMs d'abord, puis version de la Recalbox.",
-     "Lire les avertissements sur la version de la Recalbox et les médias scrapés."
+     "Toolkit → onglet *Installation* : la **page d'accueil** montre deux cartes, *Avec une Recalbox* et *Sans Recalbox*, le choix du DMD (**ESP32** ou **Raspberry Pi**) et ce qu'il faut avoir sous la main. Vérifier que la Recalbox est trouvée (même renommée).",
+     "Choisir un parcours et démarrer : le panneau pose toutes les questions **dans le panneau** (plus de fenêtre séparée, boutons toujours visibles en bas) : dossier des jeux, systèmes et version Recalbox, réglages du Pi (Pi seulement), thèmes, citations, GIF perso et playlists, carte microSD.",
+     "Lire le conseil de taille de la carte microSD (8 Go minimum pour l'ESP32), puis laisser l'installation se dérouler : les étapes et leur avancement s'affichent une à une.",
+     "ESP32 : à la fin, copier sur la carte microSD **dans le panneau** (remplacer / garder les fichiers existants / plus tard), puis *Terminer*. Pi : laisser écrire la carte (demande administrateur).",
+     "Recommencer avec l'autre choix de DMD (ESP32 / Pi) et, si possible, avec *Sans Recalbox*."
     ],
     "es": [
-     "Toolkit → pestaña *Instalación* → página *Sin Recalbox* y luego *Con una Recalbox*.",
-     "Recorrer Iniciar / Siguiente / Continuar: primero la carpeta de ROMs y luego la versión de Recalbox.",
-     "Leer los avisos sobre la versión de Recalbox y los medios scrapeados."
+     "Toolkit → pestaña *Instalación*: la **página de inicio** muestra dos tarjetas, *Con una Recalbox* y *Sin Recalbox*, la elección del DMD (**ESP32** o **Raspberry Pi**) y lo que necesita a mano. Comprobar que se encuentra la Recalbox (también si está renombrada).",
+     "Elegir un recorrido e iniciar: el panel hace todas las preguntas **dentro del panel** (sin ventanas aparte, botones siempre visibles abajo): carpeta de juegos, sistemas y versión de Recalbox, ajustes de la Pi (solo Pi), temas, citas, GIF propios y listas, tarjeta microSD.",
+     "Leer el consejo de tamaño de la tarjeta microSD (8 GB mínimo para el ESP32) y dejar que la instalación avance: los pasos y su progreso se muestran uno a uno.",
+     "ESP32: al final, copiar a la tarjeta microSD **en el panel** (reemplazar / conservar los archivos existentes / más tarde) y pulsar *Terminar*. Pi: dejar que se escriba la tarjeta (petición de administrador).",
+     "Repetir con la otra elección de DMD (ESP32 / Pi) y, si es posible, con *Sin Recalbox*."
     ]
    },
    "expect": {
-    "en": "Next / Continue refuse an invalid ROMs folder; the warnings are clear; the copy completes.",
-    "fr": "Suivant / Continuer refusent un dossier ROMs invalide ; les avertissements sont clairs ; la copie se termine.",
-    "es": "Siguiente / Continuar rechazan una carpeta de ROMs no válida; los avisos son claros; la copia termina."
+    "en": "The Recalbox is detected; no question opens a separate window; lists scroll on their own while the buttons stay visible; Next / Continue refuse an invalid ROMs folder; the copy to the card completes inside the panel and *Finish* returns to the home page (never to the old technical form).",
+    "fr": "La Recalbox est détectée ; aucune question n'ouvre de fenêtre séparée ; les listes défilent seules et les boutons restent visibles ; Suivant / Continuer refusent un dossier ROMs invalide ; la copie sur la carte se termine dans le panneau et *Terminer* ramène à l'accueil (jamais à l'ancien formulaire technique).",
+    "es": "Se detecta la Recalbox; ninguna pregunta abre una ventana aparte; las listas se desplazan solas y los botones siguen visibles; Siguiente / Continuar rechazan una carpeta de ROMs no válida; la copia a la tarjeta termina dentro del panel y *Terminar* vuelve al inicio (nunca al antiguo formulario técnico)."
    },
    "warn": {}
   },
