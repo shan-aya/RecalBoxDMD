@@ -14,6 +14,7 @@ struct NetInfo {
 };
 NetInfo netInfo();
 bool hasDefaultRoute();  // une connectivite IP existe-t-elle (Wi-Fi ou Ethernet) ?
+bool wiredDefaultRoute();  // ... et passe-t-elle par une interface filaire (Ethernet) ?
 
 // Lien Wi-Fi courant (mode diagnostic) : `iw dev <iface> link` (SSID, BSSID, frequence, signal), repli /proc/net/wireless pour le seul signal.
 struct WifiLink {

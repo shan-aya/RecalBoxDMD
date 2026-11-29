@@ -375,6 +375,7 @@ WebReply WebConfig::load() {
       add("wifi_cur_dns", ni.dns);
     }
   }
+  add("net_wired", b01(wiredDefaultRoute()));  // v4.02 : Pi en Ethernet -> pas d'avertissement « Wi-Fi non renseigne »
   add("bluetooth_enabled", fb("bluetooth_enabled", false));
   add("bluetooth_name", s("bluetooth_name"));
   {  // liste des Recalbox : recalbox_ips, sinon recalbox_ip seule
@@ -823,7 +824,8 @@ WebReply WebConfig::nstat() {
 // ------------------------------------------------------------------------------------------------------------------------ routes
 void WebConfig::registerRoutes() {
   const char *forever = "public, max-age=31536000, immutable";
-  web_.any("/", [this](const WebRequest &r) { return page(wifi_ && wifi_->apActive() ? "ap.html" : "menu.html", r); });  // point d'acces ouvert : page de choix du reseau (comme handleWebConfigRoot)
+  // v4.02 : en Ethernet, la page du point d'acces (SSID obligatoire) n'est plus imposee ; elle propose un lien vers la configuration complete
+  web_.any("/", [this](const WebRequest &r) { return page(wifi_ && wifi_->apActive() && !wiredDefaultRoute() ? "ap.html" : "menu.html", r); });  // point d'acces ouvert : page de choix du reseau (comme handleWebConfigRoot)
   web_.any("/cfg.css", [this, forever](const WebRequest &) { return asset("cfg.css", "text/css", forever); });
   web_.any("/cfg.js", [this, forever](const WebRequest &) { return asset("cfg.js", "application/javascript", forever); });
   web_.any("/native.js", [this](const WebRequest &) { return asset("native.js", "application/javascript", "no-cache"); });
