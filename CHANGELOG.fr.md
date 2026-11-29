@@ -8,6 +8,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-11-29 — Démon Pi 3.90 : un Pi en Ethernet n'est plus forcé de saisir un réseau Wi-Fi
+
+- **Corrigé (signalé par un utilisateur) : Pi branché en Ethernet, configuration web qui exige un SSID + mot de passe et ne permet rien d'autre.** Tant que le point d'accès de configuration était actif, la page d'accueil était toujours la page Wi-Fi, qui refuse de continuer sans nom de réseau. Désormais, quand la route par défaut du Pi passe par une interface filaire, la page d'accueil est le menu normal. La page Wi-Fi gagne aussi un lien **« Câble Ethernet branché ? Continuer sans Wi-Fi »**, et l'avertissement « Wi-Fi non renseigné » ne s'affiche plus en Ethernet.
+- **Testé** sur un Raspberry Pi 3B avec une Recalbox (liaison Recalbox en Ethernet seul, Wi-Fi coupé : navigation des systèmes, lancement d'un jeu et GIF de jeu bien reçus) et avec le point d'accès de configuration forcé câble branché (le menu normal est servi). Le même code a d'abord tourné sur la ligne alpha (4.02). Le firmware ESP32 n'est pas concerné : il n'a pas d'Ethernet.
+
 ## 2026-11-29 — Boîte à outils 238118 (stable) : installation guidée du Mode 1, accueil refait, copie sur la carte dans le panneau, hi-scores MAME par version de cœur
 
 Même code que le build alpha 238119.

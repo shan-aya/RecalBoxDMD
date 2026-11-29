@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-11-29 — Demonio Pi 3.90: una Pi por Ethernet ya no está obligada a introducir una red Wi-Fi
+
+- **Corregido (avisado por un usuario): Pi conectada por Ethernet, configuración web que exige un SSID + contraseña y no permite nada más.** Mientras el punto de acceso de configuración estaba activo, la página de inicio era siempre la página Wi-Fi, que se niega a continuar sin nombre de red. Ahora, cuando la ruta por defecto de la Pi pasa por una interfaz cableada, la página de inicio es el menú normal. La página Wi-Fi gana además un enlace **«¿Cable Ethernet conectado? Continuar sin Wi-Fi»**, y el aviso «Wi-Fi sin rellenar» ya no aparece en Ethernet.
+- **Probado** en una Raspberry Pi 3B con una Recalbox (enlace con la Recalbox solo por Ethernet, Wi-Fi apagado: navegación de sistemas, lanzamiento de un juego y GIF de juego recibidos) y con el punto de acceso de configuración forzado con el cable conectado (se sirve el menú normal). El mismo código funcionó antes en la línea alfa (4.02). El firmware ESP32 no está afectado: no tiene Ethernet.
+
 ## 2026-11-29 — Caja de herramientas 238118 (estable): instalación guiada del Modo 1, nueva página de inicio, copia a la tarjeta dentro del panel, hi-scores MAME por versión de núcleo
 
 Mismo código que la compilación alpha 238119.

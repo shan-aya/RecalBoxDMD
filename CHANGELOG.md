@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-11-29 — Pi daemon 3.90: a Pi on Ethernet is no longer forced to enter a Wi-Fi network
+
+- **Fixed (reported by a user): Pi plugged in by Ethernet, web config asking for an SSID + password and nothing else possible.** While the setup access point was up, the home page was always the Wi-Fi page, which refuses to continue without a network name. Now, when the Pi's default route goes through a wired interface, the home page is the normal menu. The Wi-Fi page also gains an **"Ethernet cable plugged in? Continue without Wi-Fi"** link, and the "Wi-Fi not filled in" warning is no longer shown on Ethernet.
+- **Tested** on a Raspberry Pi 3B with a Recalbox (Recalbox link over Ethernet alone, Wi-Fi switched off: system browsing, game launch and game GIFs all received) and with the setup access point forced while the cable was plugged in (the normal menu is served). The same code ran first on the alpha line (4.02). The ESP32 firmware is not concerned: it has no Ethernet.
+
 ## 2026-11-29 — Toolkit 238118 (stable): guided Mode 1 install, new home page, card copy inside the panel, MAME hi-scores per core version
 
 Same code as alpha build 238119.
