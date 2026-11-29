@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v232 - 2026-11-29 - safe-modify - Mode 1 : la fenetre des themes de CITATIONS s'affiche DANS le panneau guide (_open_quotes_window decore, retourne le nombre de themes installes) : liste a defilement propre, boutons « Installer la selection » / « Fermer » dans le pied de la carte ; _inline_when_guided tolere un banc de test sans panneau.
 # v231 - 2026-11-29 - safe-modify - Mode 1 : galerie de l'image de secours, boutons « Importer mon image... » / « Fermer » dans le pied de la carte (hors de la zone qui defile).
 # v230 - 2026-11-29 - safe-modify - Mode 1 : le choix de l'appareil fait sur l'accueil (etape 2) est conserve jusqu'au retour a l'accueil (plus reinitialise a chaque clic : un detour par l'onglet Playlist ne le redemande plus) ; formulaire du Raspberry Pi : boutons Valider / Fermer dans le PIED de la carte (InlineDialog.footer), hors de la zone qui defile.
 # v229 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : les listes a cocher (themes, systemes) defilent SEULES, a la hauteur de la carte, et les boutons restent visibles dessous ; la carte ne defile plus (_inline_list_height).
@@ -3875,6 +3876,11 @@ def _fmt_pisetup(self, a, k, r):
     return str((r or {}).get("host") or "") or None
 
 
+def _fmt_quotes(self, a, k, r):
+    ch = self._guide.t["ch"]
+    return ch["themes_n"].format(n=r) if r else ch["themes_none"]
+
+
 def _fmt_drive(self, a, k, r):
     return str(r) if r else None
 
@@ -3886,7 +3892,7 @@ def _inline_when_guided(fmt=None):
     def deco(fn):
         @functools.wraps(fn)
         def wrapper(self, *a, **k):
-            if self._guide_q_active():
+            if getattr(self, "_guide_q_active", None) is not None and self._guide_q_active():      # (un banc de test sans panneau n'a pas la methode)
                 return self._guide.run_inline(lambda: fn(self, *a, **k), (lambda r: fmt(self, a, k, r)) if fmt else None)
             return fn(self, *a, **k)
         return wrapper
@@ -8582,8 +8588,10 @@ class RetroBoxLEDGui:
         self._boot_anim_win = win
         threading.Thread(target=_check_worker, daemon=True).start()
 
-    def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None, community: str = "") -> None:
-        """Mode 15 : themes du widget Citations (paquet officiel GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD.
+    @_inline_when_guided(_fmt_quotes)
+    def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None, community: str = ""):
+        """v232 : lance par le Mode 1, la liste s'affiche DANS le panneau guide (boutons dans le pied de la carte) ; retourne le nombre de themes installes.
+        Mode 15 : themes du widget Citations (paquet officiel GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD.
         community="both" (Mode 15 ET Mode 1) : les themes de la COMMUNAUTE (Discord, valides par l'equipe) figurent dans la MEME fenetre, sous les themes officiels, avec leur nombre d'entrees et leur auteur.
         Hors Mode 1, la destination est au choix : carte SD ou Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83, un envoi a la fois)."""
         old_win = getattr(self, "_quotes_win", None)
@@ -8624,10 +8632,11 @@ class RetroBoxLEDGui:
         list_box.pack(fill="both", expand=True)
         tools_row = tk.Frame(body, bg=bg)
         tools_row.pack(fill="x", pady=(8, 8))
-        btns = tk.Frame(body, bg=bg)
+        btns = tk.Frame(getattr(win, "footer", None) or body, bg=bg)      # dans le panneau guide : boutons dans le pied de la carte, hors de la zone qui defile
         btns.pack(fill="x")
+        _inline = type(win).__name__ == "InlineDialog"
         quiet = dest is not None      # lance par le Mode 1 : travail dans le dossier temporaire, aucune confirmation intermediaire
-        st = {"closed": False, "busy": False, "dest": None, "manifest": None, "cman": None, "vars": {}, "target": "sd", "ip": "", "tgt": None, "cstates": None}
+        st = {"n_done": 0, "closed": False, "busy": False, "dest": None, "manifest": None, "cman": None, "vars": {}, "target": "sd", "ip": "", "tgt": None, "cstates": None}
         target_var = tk.StringVar(value="sd")
         ip_var = tk.StringVar(value=str(prefs.get("dmd_ip") or ""))
 
@@ -8686,7 +8695,8 @@ class RetroBoxLEDGui:
                 states = ostates or []
             ui_lang = self.lang_var.get() if self.lang_var.get() in ("fr", "en", "es") else "en"
             n_rows = len(states) + len(cstates or [])
-            canvas = tk.Canvas(list_box, bg=bg, highlightthickness=0, width=_dpi_px(620), height=_dpi_px(min(340, 26 * (n_rows + 8))))
+            canvas = tk.Canvas(list_box, bg=bg, highlightthickness=0, width=_dpi_px(620),
+                               height=self._inline_list_height(165) if _inline else _dpi_px(min(340, 26 * (n_rows + 8))))
             sb = tk.Scrollbar(list_box, orient="vertical", command=canvas.yview)
             inner = tk.Frame(canvas, bg=bg)
             inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
@@ -8905,6 +8915,7 @@ class RetroBoxLEDGui:
 
         def _finished(done, failed, bak, where="sd", ip="", detail="") -> None:
             st["busy"] = False
+            st["n_done"] += len(done or [])
             try:
                 btn_install.config(text=ui["mode21_btn_install_wifi"] if where == "wifi" else ui["mode15_btn_install"])
             except tk.TclError:
@@ -9013,6 +9024,7 @@ class RetroBoxLEDGui:
             except tk.TclError:
                 pass
             self.root.wait_window(win)
+            return st["n_done"]
 
     _COFFEE_URL = "https://buymeacoffee.com/shan_aya"
 

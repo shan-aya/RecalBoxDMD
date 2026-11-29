@@ -159,6 +159,15 @@ check(log["footer_btns"] >= 2, f"reglages du Pi : boutons dans le pied de la car
 check(tk.Toplevel is orig_toplevel, "reglages du Pi : tk.Toplevel restitue")
 close_guide()
 
+# 7 quater) themes de citations : la fenetre est DANS la carte, « Fermer » dans le pied de la carte
+with mock.patch.object(tkm, "fetch_quotes_manifest", lambda *a, **k: None), mock.patch.object(tkm, "fetch_community_manifest", lambda *a, **k: None):
+    res = run_form(lambda: app._open_quotes_window(modal=True, dest=tempfile.mkdtemp(), community="both"), "quotes", [(700, lambda: button(ui["btn_close"]).invoke())])
+check(log["cls"] == "InlineDialog" and log["in_card"], f"citations : la fenetre est DANS la carte ({log['cls']})")
+check(log["footer_btns"] >= 2 and not log["host_sb"], f"citations : boutons dans le pied de la carte, carte immobile ({log['footer_btns']})")
+check(res == 0 and app._guide.qst["quotes"]["answer"] == app._guide.t["ch"]["themes_none"], f"citations : aucun theme installe -> « aucun » note ({res!r}, {app._guide.qst['quotes']['answer']!r})")
+check(tk.Toplevel is orig_toplevel, "citations : tk.Toplevel restitue")
+close_guide()
+
 # 8) petite fenetre d'attente (_busy_call) : elle s'affiche dans la carte, le resultat est renvoye
 seen = []
 
