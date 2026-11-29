@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v236 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : galerie de l'image de secours sans second titre ; question des citations : texte condense (mode1_quotes_q_short) et apercus a leur taille d'origine ; carte microSD (ESP32) : TOUTES les cartes amovibles sont proposees, y compris celle qui a servi a un Raspberry Pi (RBPIDMD, signalee comme reformatee), la plus grande d'abord et deja selectionnee, dialogue compact sans ascenseur ; formulaire Wi-Fi : boutons en pied de carte (tient sans ascenseur).
 # v235 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : boutons des listes (themes, systemes, GIF perso, playlists, citations) et Oui/Non avec apercus dans le PIED de la carte, listes ajustees a toute la place restante (_fit_inline_list : plus aucun ascenseur de carte) ; galerie d'apercus des citations reduite pour tenir sans ascenseur ; playlists : nom propose d'apres l'unique dossier coche (comme l'onglet Playlist) ; fenetre d'attente du controle version Recalbox dans la carte ; panneau de traitement : mise a jour des textes sur place (plus de demontage/remontage de la carte a chaque image).
 # v234 - 2026-11-29 - safe-modify - Mode 1 : construction de playlists DANS le panneau guide (_prompt_playlists_inline), apres les GIF perso et/ou la demande du pack de 600 GIF : nom + dossiers a cocher (perso et pack, qui apparaissent des que le telechargement en arriere-plan est fini), marqueur FULL ; la playlist ALL existe deja par defaut (nom refuse).
 # v233 - 2026-11-29 - safe-modify - Mode 1 : l'ajout des GIF perso se fait DANS le panneau guide (_prompt_custom_gifs_inline : dossier du PC, liste des dossiers de GIF a cocher, copie dans le dossier de travail, boutons dans le pied de la carte) au lieu du detour par l'onglet Playlist en mode temporaire (conserve en repli sans panneau) ; la selection fichier par fichier et la construction de playlist se font ensuite dans l'onglet Playlist.
@@ -2295,7 +2296,7 @@ UI_TRANSLATIONS = {
         "mode21_res_dest_wifi": "DMD : {ip}",
         "mode21_res_dropped": "{n} question(s) de quiz retirée(s) (plus de 3 lignes, ou réponse qui serait coupée : le QCM ne s'afficherait pas correctement) : {theme}",
         "mode1_quotes_q_title": "Thèmes du widget Citations",
-        "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nUne fenêtre s'ouvre : elle vous laisse cocher les thèmes à copier sur la carte microSD, y compris ceux proposés par la communauté du Discord (avec leur nombre d'entrées et leur auteur). Vous pourrez la rouvrir à tout moment depuis l'onglet Avancé (Mode 15, aussi par Wi-Fi).",
+        "mode1_quotes_q_short": "Installer maintenant les thèmes de citations du DMD (citations, blagues, devinettes, quiz…) ? Vous cocherez ensuite ceux à copier.", "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nUne fenêtre s'ouvre : elle vous laisse cocher les thèmes à copier sur la carte microSD, y compris ceux proposés par la communauté du Discord (avec leur nombre d'entrées et leur auteur). Vous pourrez la rouvrir à tout moment depuis l'onglet Avancé (Mode 15, aussi par Wi-Fi).",
         # En-tetes de categorie de l'accordeon (2026-08-11, v43) -- noms
         # techniques donnes par l'utilisateur, gardes identiques dans les
         # 3 langues (FR/EN/ES).
@@ -2997,7 +2998,7 @@ UI_TRANSLATIONS = {
         "mode21_res_dest_wifi": "DMD: {ip}",
         "mode21_res_dropped": "{n} quiz question(s) removed (more than 3 lines, or an answer that would be cut off: the multiple-choice display would not work properly): {theme}",
         "mode1_quotes_q_title": "Quotes widget themes",
-        "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nA window opens: it lets you tick the themes to copy to the microSD card, including those proposed by the Discord community (with their entry count and author). You can reopen it at any time from the Advanced tab (Mode 15, also over Wi-Fi).",
+        "mode1_quotes_q_short": "Install the DMD quote themes now (quotes, jokes, riddles, quizzes…)? You will then tick the ones to copy.", "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nA window opens: it lets you tick the themes to copy to the microSD card, including those proposed by the Discord community (with their entry count and author). You can reopen it at any time from the Advanced tab (Mode 15, also over Wi-Fi).",
         "accordion_cat_github": "DOWNLOAD FROM GITHUB",
         "accordion_cat_gamelist": "GAMELIST.XML",
         "accordion_cat_images": "IMAGES TOOLS",
@@ -3710,7 +3711,7 @@ UI_TRANSLATIONS = {
         "mode21_res_dest_wifi": "DMD: {ip}",
         "mode21_res_dropped": "{n} pregunta(s) de quiz eliminada(s) (más de 3 líneas, o una respuesta que se cortaría: el QCM no se mostraría bien): {theme}",
         "mode1_quotes_q_title": "Temas del widget Citas",
-        "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre una ventana: le deja marcar los temas que quiera copiar a la tarjeta microSD, incluidos los propuestos por la comunidad de Discord (con su número de entradas y su autor). Podrá volver a abrirla cuando quiera desde la pestaña Avanzado (Modo 15, también por Wi-Fi).",
+        "mode1_quotes_q_short": "¿Instalar ahora los temas de citas del DMD (citas, chistes, adivinanzas, quiz…)? Después marcará los que quiera copiar.", "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre una ventana: le deja marcar los temas que quiera copiar a la tarjeta microSD, incluidos los propuestos por la comunidad de Discord (con su número de entradas y su autor). Podrá volver a abrirla cuando quiera desde la pestaña Avanzado (Modo 15, también por Wi-Fi).",
         "accordion_cat_github": "DOWNLOAD FROM GITHUB",
         "accordion_cat_gamelist": "GAMELIST.XML",
         "accordion_cat_images": "IMAGES TOOLS",
@@ -11482,7 +11483,7 @@ class RetroBoxLEDGui:
         else:
             tk.Label(
                 body, text=message, bg=bg, fg=fg,
-                font=("TkDefaultFont", 9), wraplength=_dpi_px(420), justify="left",
+                font=("TkDefaultFont", 9), wraplength=_dpi_px(600) if (images and type(dlg).__name__ == "InlineDialog") else _dpi_px(420), justify="left",
             ).pack(anchor="w", pady=(0, 12))
         _inline = type(dlg).__name__ == "InlineDialog"
         if images:      # v119 : galerie d'apercus [(png, legende)] sous le message, 2 colonnes
@@ -11939,7 +11940,7 @@ class RetroBoxLEDGui:
         ssid_combo.bind("<<ComboboxSelected>>", _invalidate)
         pwd_var.trace_add("write", _invalidate)
 
-        btns = tk.Frame(body, bg=bg)
+        btns = tk.Frame(getattr(dlg, "footer", None) or body, bg=bg)      # dans le panneau guide : pied de la carte (le formulaire tient sans ascenseur)
         btns.pack(fill="x")
         verify_btn = tk.Button(
             btns, text=ui["mode1_wifi_verify_btn"], command=_on_verify,
@@ -13728,12 +13729,12 @@ class RetroBoxLEDGui:
         body.pack(fill="both", expand=True)
         tk.Label(
             body, text=ui["sdcard_dialog_prompt"](min_gb), bg=bg, fg=fg,
-            font=("TkDefaultFont", 9), wraplength=_dpi_px(420), justify="left",
+            font=("TkDefaultFont", 9), wraplength=_dpi_px(600) if type(dlg).__name__ == "InlineDialog" else _dpi_px(420), justify="left",
         ).pack(anchor="w", pady=(0, 10))
 
         list_frame = tk.Frame(body, bg=bg)
         list_frame.pack(fill="both", expand=True, pady=(0, 8))
-        listbox = tk.Listbox(list_frame, height=6, exportselection=False, font=("TkDefaultFont", 9))
+        listbox = tk.Listbox(list_frame, height=4 if type(dlg).__name__ == "InlineDialog" else 6, exportselection=False, font=("TkDefaultFont", 9))
         listbox.pack(side="left", fill="both", expand=True)
         scrollbar = ttk.Scrollbar(list_frame, orient="vertical", command=listbox.yview)
         scrollbar.pack(side="right", fill="y")
@@ -13750,14 +13751,25 @@ class RetroBoxLEDGui:
             listbox.delete(0, "end")
             drives.clear()
             try:
-                found = self.tkmod._list_removable_drives_ex()  # type: ignore[attr-defined]
+                # v236 : TOUTES les cartes amovibles (any_target) : la carte qui a servi a un Raspberry Pi (partition media RBPIDMD) doit pouvoir etre reutilisee pour l'ESP32 (la
+                # petite partition de demarrage du Pi, 0,5 Go, ne doit pas etre la seule proposee) ; les plus grandes d'abord
+                found = list(self.tkmod._list_removable_drives_ex(any_target=True))  # type: ignore[attr-defined]
             except Exception:
                 found = []
+
+            def _gb(d):
+                try:
+                    return float(str(d[2]).split()[0].replace(",", "."))
+                except (ValueError, IndexError):
+                    return 0.0
+            found.sort(key=_gb, reverse=True)
             drives.extend(found)
+            pi_tag = {"fr": "carte du Raspberry Pi : sera reformatée", "en": "Raspberry Pi card: will be reformatted", "es": "tarjeta de la Raspberry Pi: se reformateará"}.get(self.lang_var.get(), "Raspberry Pi card")
             for letter, label, size_s, fs in drives:
-                listbox.insert("end", f"{letter}  [{label}]  {size_s}  {fs}")
+                listbox.insert("end", f"{letter}  [{label}]  {size_s}  {fs}" + (f"   — {pi_tag}" if str(label).upper() == self.tkmod.PI_MEDIA_LABEL else ""))
             if drives:
-                listbox.selection_set(0)
+                big = [i for i, d in enumerate(drives) if _gb(d) >= min_gb]
+                listbox.selection_set(big[0] if big else 0)
 
         def _ok():
             sel = listbox.curselection()
@@ -13853,16 +13865,16 @@ class RetroBoxLEDGui:
             bg=bg_normal, fg=fg, bd=2, relief="solid",
             padx=10, pady=4, font=("TkDefaultFont", 9),
         )
-        btn_refresh.pack(fill="x")
         btn_fmt = tk.Button(
             btns_top, text=ui["sdcard_fmt_btn"], command=_format,
             bg=bg_normal, fg=fg, bd=2, relief="solid",
             padx=10, pady=4, font=("TkDefaultFont", 9),
         )
-        btn_fmt.pack(fill="x", pady=(6, 0))
+        btn_refresh.pack(side="left", expand=True, fill="x", padx=(0, 3))        # cote a cote : le dialogue tient dans la carte sans ascenseur
+        btn_fmt.pack(side="left", expand=True, fill="x", padx=(3, 0))
         self._sd_dialog_fmt_btn = btn_fmt      # (tests)
 
-        btns = tk.Frame(body, bg=bg)
+        btns = tk.Frame(getattr(dlg, "footer", None) or body, bg=bg)      # dans le panneau guide : pied de la carte
         btns.pack(fill="x")
         btn_ok = tk.Button(
             btns, text=ui["sdcard_dialog_ok_btn"], command=_ok,
@@ -14420,7 +14432,8 @@ class RetroBoxLEDGui:
             # v118 -- themes de citations du DMD : proposition oui/non, « oui » ouvre le Mode 15 (modal, sur la carte SD verifiee ci-dessus)
             try:
                 self._guide_q("quotes")
-                if self._themed_yesno(ui_pre["mode1_quotes_q_title"], ui_pre["mode1_quotes_q_msg"], images=self._quotes_offer_previews()):
+                _qmsg = ui_pre["mode1_quotes_q_short"] if self._guide_q_active() else ui_pre["mode1_quotes_q_msg"]      # dans le panneau : texte condense, pour que les apercus gardent leur taille
+                if self._themed_yesno(ui_pre["mode1_quotes_q_title"], _qmsg, images=self._quotes_offer_previews()):
                     self._open_quotes_window(modal=True, dest=str(self.sd_dir), community="both")
             except Exception as e:
                 print(f"[GUI] Themes de citations : {type(e).__name__}: {e}")
@@ -17384,13 +17397,14 @@ class RetroBoxLEDGui:
         body = tk.Frame(dlg, bg=bg, padx=16, pady=16)
         body.pack(fill="both", expand=True)
 
-        tk.Label(
-            body,
-            text=ui["default_image_dialog_title"],
-            bg=bg,
-            fg=fg,
-            font=("TkDefaultFont", 12, "bold"),
-        ).pack(anchor="w", pady=(0, 6))
+        if type(dlg).__name__ != "InlineDialog":      # dans le panneau guide, le titre est deja celui de la carte (pas de double affichage)
+            tk.Label(
+                body,
+                text=ui["default_image_dialog_title"],
+                bg=bg,
+                fg=fg,
+                font=("TkDefaultFont", 12, "bold"),
+            ).pack(anchor="w", pady=(0, 6))
 
         tk.Label(
             body,

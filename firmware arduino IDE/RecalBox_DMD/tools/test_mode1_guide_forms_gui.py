@@ -79,6 +79,7 @@ def run_form(call, qid, steps):
             log["texts"] = [str(w.cget("text")) for w in walk(h) if isinstance(w, tk.Button)]
             log["sb"] = sum(isinstance(w, tk.Scrollbar) for w in walk(h))
             log["texts"] += [str(w.cget("text")) for w in walk(app._guide._footer) if isinstance(w, tk.Button)]
+            log["gal_titles"] = sum(1 for w in walk(h) if isinstance(w, tk.Label) and str(w.cget("text")) == ui["default_image_dialog_title"])
             log["footer_btns"] = sum(isinstance(w, tk.Button) for w in walk(app._guide._footer))
             log["host_sb"] = bool(app._guide._host_sb.winfo_ismapped())
     app.root.after(250, probe)
@@ -147,6 +148,7 @@ close_guide()
 # 7 bis) image de secours : la galerie est DANS la carte, sans l'envoi Wi-Fi (reserve a l'onglet Avance)
 res = run_form(lambda: app._on_default_image_picker_clicked(wifi_send=False), "fallback", [(500, lambda: button(ui["default_image_choose_btn"]).invoke())])
 check(log["cls"] == "InlineDialog" and log["in_card"], f"image de secours : la galerie est DANS la carte ({log['cls']})")
+check(log["gal_titles"] == 0, f"image de secours : le titre n'est pas affiche une 2e fois dans la carte ({log['gal_titles']})")
 check(not any(ui["default_image_send_btn"] in t for t in log["texts"]) and any(ui["default_image_import_btn"] in t for t in log["texts"]), f"image de secours : pas de ligne d'envoi Wi-Fi, import present ({log['texts']})")
 check(res == "__reset__" and app._guide.qst["fallback"]["answer"] == app._guide.t["ch"]["default_img"], f"image de secours : choix note sous la question ({res!r}, {app._guide.qst['fallback']['answer']!r})")
 close_guide()
@@ -207,6 +209,7 @@ def _check_folder(name):
 
 def _create_pl():
     button("Cr").invoke()
+    log["pl_btns"] = [str(w.cget("text")) for w in walk(app._guide._footer) if isinstance(w, tk.Button)]
 
 
 app._mode1_gifpack_bg_thread = None
@@ -215,6 +218,7 @@ res = run_form(lambda: app._prompt_playlists_inline(), "playlists",
 pl_file = app.sd_dir / "playlists" / "alpha.txt"
 check(log["cls"] == "InlineDialog" and log["in_card"] and log["footer_btns"] >= 2, f"playlists : le formulaire est DANS la carte, boutons dans le pied ({log['cls']}, {log['footer_btns']})")
 check(res == 1 and pl_file.exists() and "# FULL:alpha" in pl_file.read_text(encoding="utf-8") and "/gifs/alpha/g0.gif" in pl_file.read_text(encoding="utf-8"), f"playlists : « alpha » (nom propose d'apres le dossier coche) ecrite avec ses 3 GIF et le marqueur FULL ({res!r})")
+check("Continuer" in log["pl_btns"] and "Plus tard" not in log["pl_btns"], f"playlists : une fois creee, « Plus tard » devient « Continuer » ({log['pl_btns']})")
 check(app._guide.qst["playlists"]["answer"] == app._guide.t["ch"]["playlists_n"].format(n=1), f"playlists : reponse notee ({app._guide.qst['playlists']['answer']!r})")
 close_guide()
 _before = sorted(p.name for p in (app.sd_dir / "playlists").glob("*.txt"))
