@@ -10,6 +10,18 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-11-29 — Boîte à outils 238119 (alpha) : installation guidée du Mode 1, accueil refait, copie sur la carte dans le panneau, hi-scores MAME par version de cœur
+
+Même code que le build stable 238118.
+
+- **Installation guidée (Mode 1).** Une page d'accueil (« Sans Recalbox » / « Avec une Recalbox », choix du DMD ESP32 ou du Raspberry Pi, ce que fait l'installation, ce qu'il faut avoir sous la main) puis un panneau qui pose toutes les questions et montre l'avancement étape par étape : dossier des jeux, systèmes et version Recalbox, réglages du Pi, thèmes, citations, GIF perso et playlists, carte microSD. Les formulaires s'affichent dans le panneau (plus de fenêtres séparées), boutons toujours visibles en bas.
+- **Copie sur la carte microSD dans le panneau (ESP32).** Copier en remplaçant ou en gardant les fichiers existants, progression, résultat ; « Terminer » revient à l'accueil au lieu de renvoyer à l'ancien formulaire technique. La carte qui a servi à un Raspberry Pi est maintenant proposée (elle est reformatée si besoin).
+- **GIF perso et playlists dans le panneau** : ajout d'un dossier du PC, puis playlists (le nom du dossier coché est proposé) à partir de vos dossiers et de ceux du pack de 600 GIF.
+- « Carte microSD » partout (ESP32 comme Pi). La Recalbox est aussi trouvée par les adresses annoncées par le DMD (Recalbox renommée).
+- **Hi-scores MAME par version de cœur** (Recalbox 10 et 11) : les `.hi` sont installés dans `saves/mame/<version>/hiscore`, sans jamais écraser un `.hi` existant.
+- Corrigé : lecture du journal du processus d'écriture de la carte du Pi, qui pouvait déclarer un échec pendant que la carte s'écrivait.
+- Testé en réel : les quatre parcours (Avec / Sans Recalbox × ESP32 / Raspberry Pi) avec une Recalbox 11, un NAS et une carte jetable.
+
 ## 2026-11-28 — Boîte à outils 218118 (pré-release alpha) : hi-scores MAME installés dans les bons dossiers sur Recalbox 10 et 11
 
 - **Les hi-scores suivent la version du cœur MAME.** Sur Recalbox 11, les deux cœurs MAME gardent leurs scores dans `saves/mame/<version>/hiscore` (`mame_old` = `mame0278`, `mame_latest` = `mame0287`), comme le dicte le correctif MAME de Recalbox ; Recalbox 10 utilise `mame0NNN`. La boîte à outils installe maintenant les `.hi` dans le cœur de `recalbox.conf`, dans les deux versions de Recalbox 11 et dans tout dossier `mame0NNN` déjà présent, sans jamais écraser un `.hi` existant.

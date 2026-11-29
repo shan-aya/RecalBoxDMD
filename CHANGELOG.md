@@ -10,6 +10,18 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-11-29 — Toolkit 238119 (alpha): guided Mode 1 install, new home page, card copy inside the panel, MAME hi-scores per core version
+
+Same code as stable build 238118.
+
+- **Guided install (Mode 1).** A home page (“Without Recalbox” / “With a Recalbox”, ESP32 DMD or Raspberry Pi, what the install does, what you need at hand), then a panel that asks every question and shows progress step by step: games folder, systems and Recalbox version, Pi settings, themes, quotes, own GIFs and playlists, microSD card. Forms appear inside the panel (no separate windows), buttons always visible at the bottom.
+- **Copy to the microSD card inside the panel (ESP32).** Copy replacing or keeping existing files, progress, result; “Finish” goes back to the home page instead of the old technical form. A card that was used for a Raspberry Pi is now offered (reformatted if needed).
+- **Own GIFs and playlists inside the panel**: add a folder from the PC, then playlists (the ticked folder's name is suggested) from your folders and the 600-GIF pack.
+- “microSD card” everywhere (ESP32 and Pi). The Recalbox is also found through the addresses the DMD announces (renamed Recalbox).
+- **MAME hi-scores per core version** (Recalbox 10 and 11): `.hi` files go to `saves/mame/<version>/hiscore`, never overwriting an existing `.hi`.
+- Fixed: reading the log of the Pi card-writing process, which could report a failure while the card was being written.
+- Tested for real: the four paths (with / without Recalbox × ESP32 / Raspberry Pi) with a Recalbox 11, a NAS and a disposable card.
+
 ## 2026-11-28 — Toolkit 218118 (alpha pre-release): MAME hi-scores installed in the right folders on Recalbox 10 and 11
 
 - **Hi-scores follow the MAME core version.** On Recalbox 11 the two MAME cores keep their scores in `saves/mame/<version>/hiscore` (`mame_old` = `mame0278`, `mame_latest` = `mame0287`), as Recalbox's own MAME patch dictates; Recalbox 10 uses `mame0NNN`. The toolkit now installs the `.hi` files into the core set in `recalbox.conf`, into both Recalbox 11 versions and into any `mame0NNN` folder already present, and never overwrites an existing `.hi`.
