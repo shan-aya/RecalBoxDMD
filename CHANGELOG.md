@@ -8,6 +8,18 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-11-29 — Toolkit 238118 (stable): guided Mode 1 install, new home page, card copy inside the panel, MAME hi-scores per core version
+
+Same code as alpha build 238119.
+
+- **Guided install (Mode 1).** A home page (“Without Recalbox” / “With a Recalbox”, ESP32 DMD or Raspberry Pi, what the install does, what you need at hand), then a panel that asks every question and shows progress step by step: games folder, systems and Recalbox version, Pi settings, themes, quotes, own GIFs and playlists, microSD card. Forms appear inside the panel (no separate windows), buttons always visible at the bottom.
+- **Copy to the microSD card inside the panel (ESP32).** Copy replacing or keeping existing files, progress, result; “Finish” goes back to the home page instead of the old technical form. A card that was used for a Raspberry Pi is now offered (reformatted if needed).
+- **Own GIFs and playlists inside the panel**: add a folder from the PC, then playlists (the ticked folder's name is suggested) from your folders and the 600-GIF pack.
+- “microSD card” everywhere (ESP32 and Pi). The Recalbox is also found through the addresses the DMD announces (renamed Recalbox).
+- **MAME hi-scores per core version** (Recalbox 10 and 11): `.hi` files go to `saves/mame/<version>/hiscore`, never overwriting an existing `.hi`.
+- Fixed: reading the log of the Pi card-writing process, which could report a failure while the card was being written.
+- Tested for real: the four paths (with / without Recalbox × ESP32 / Raspberry Pi) with a Recalbox 11, a NAS and a disposable card.
+
 ## 2026-11-28 — Toolkit 218116 (stable): Mode 1 fixes, known logos kept, session log kept, correct download link
 
 Same code as the alpha build 218117, which carried these changes first.

@@ -8,6 +8,18 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-11-29 — Caja de herramientas 238118 (estable): instalación guiada del Modo 1, nueva página de inicio, copia a la tarjeta dentro del panel, hi-scores MAME por versión de núcleo
+
+Mismo código que la compilación alpha 238119.
+
+- **Instalación guiada (Modo 1).** Una página de inicio («Sin Recalbox» / «Con una Recalbox», DMD ESP32 o Raspberry Pi, qué hace la instalación, qué necesita a mano) y un panel que hace todas las preguntas y muestra el avance paso a paso: carpeta de juegos, sistemas y versión de Recalbox, ajustes de la Pi, temas, citas, GIF propios y listas, tarjeta microSD. Los formularios aparecen dentro del panel (sin ventanas aparte), con los botones siempre visibles abajo.
+- **Copia a la tarjeta microSD dentro del panel (ESP32).** Copiar reemplazando o conservando los archivos existentes, progreso, resultado; «Terminar» vuelve al inicio en lugar del antiguo formulario técnico. Ahora se ofrece la tarjeta que sirvió para una Raspberry Pi (se reformatea si hace falta).
+- **GIF propios y listas dentro del panel**: añadir una carpeta del PC y luego listas (se propone el nombre de la carpeta marcada) con sus carpetas y las del pack de 600 GIF.
+- «Tarjeta microSD» en todas partes (ESP32 y Pi). La Recalbox también se encuentra por las direcciones que anuncia el DMD (Recalbox renombrada).
+- **Hi-scores de MAME por versión de núcleo** (Recalbox 10 y 11): los `.hi` van a `saves/mame/<versión>/hiscore`, sin sobrescribir nunca un `.hi` existente.
+- Corregido: la lectura del registro del proceso que escribe la tarjeta de la Pi, que podía declarar un fallo mientras se escribía la tarjeta.
+- Probado en real: los cuatro recorridos (con / sin Recalbox × ESP32 / Raspberry Pi) con una Recalbox 11, un NAS y una tarjeta desechable.
+
 ## 2026-11-28 — Caja de herramientas 218116 (estable): correcciones del Modo 1, logos conocidos conservados, registro conservado, enlace de descarga correcto
 
 Mismo código que el build alfa 218117, que llevó estos cambios primero.
