@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v224 - 2026-11-29 - safe-modify - Mode 1 « Avec une Recalbox » : dossier des jeux, systemes et version Recalbox deviennent les 3 premieres questions du panneau guide (_guided_source_questions, repli sur le formulaire d'origine) ; identifiants NAS saisis dans la carte ; liste des systemes en exportselection=False (la selection ne saute plus quand un champ prend la selection X).
 # v223 - 2026-11-29 - safe-modify - ACCUEIL de l'onglet Installation refondu (module RecalBoxDMD_mode1_home) : deux cartes de situation (Avec / Sans Recalbox), etapes de l'installation avec durees, pre-requis verifies en direct (Recalbox, appareil), bouton « Commencer l'installation » ; le formulaire d'origine reste dessous (etapes 1 et 2).
 # v222 - 2026-11-29 - safe-modify - MODE 1 GUIDE, PALIER C : les FORMULAIRES s'affichent aussi dans la carte du panneau : Wi-Fi du DMD (_prompt_wifi_dialog), adresse Recalbox (_prompt_recalbox_ip_dialog), choix des themes (_pick_themes_dialog), carte SD (_prompt_sd_card_dialog) et la petite fenetre d'attente (_busy_call), par le meme adaptateur @_inline_when_guided (aucun dialogue reecrit). Les boites natives ouvertes depuis un dialogue en ligne (ex. confirmation du formatage de la carte SD) sont rattachees a la fenetre principale. Le recapitulatif reprend le nom du reseau Wi-Fi (JAMAIS le mot de passe), l'adresse, le nombre de themes, le lecteur et le nom du Pi. Restent des fenetres : reglages du Pi, galerie de l'image de secours, fenetre des citations, onglet Playlist. Non teste sur un vrai Mode 1.
 # v221 - 2026-11-29 - safe-modify - MODE 1 GUIDE, PALIER B : les QUESTIONS s'affichent DANS le panneau, des la premiere (appareil) jusqu'au traitement, dans le MEME panneau. Liste des questions a gauche (✔ repondue avec sa reponse, ● en cours, – ignoree), « Question 3 sur 9 », « Annuler l'installation ». Sans reecrire les dialogues : _inline_when_guided() fait afficher le tk.Toplevel du dialogue existant dans la carte (doublure InlineDialog) pour _themed_info / _themed_yesno / _themed_choice / _prompt_mode1_target ; mise en page, boutons, resultat inchanges. Restent des fenetres : Wi-Fi, adresse Recalbox, themes, carte SD, reglages du Pi, galerie d'image de secours, citations, onglet Playlist. Garde-fous : jamais dans le panneau si une fenetre modale est ouverte, si l'onglet Playlist est visible ou en mode temporaire de la playlist (la question serait cachee). _on_start_clicked enveloppe _on_start_clicked_impl (GuideCancelled = BaseException, pour que les « except Exception » existants ne l'avalent pas). « Vos choix » reprend les reponses sans doublon. Non teste sur un vrai Mode 1.
@@ -3853,6 +3854,10 @@ def _fmt_themes(self, a, k, r):
     return ch["themes_n"].format(n=len(r)) if r else ch["themes_none"]
 
 
+def _fmt_count(self, a, k, r):
+    return self._guide.t["ch"]["systems_n"].format(n=r) if r else None
+
+
 def _fmt_drive(self, a, k, r):
     return str(r) if r else None
 
@@ -7577,6 +7582,7 @@ class RetroBoxLEDGui:
         self.sys_list = tk.Listbox(
             box,
             selectmode="multiple",
+            exportselection=False,          # v224 : la selection survit a une saisie dans un champ (sinon l'export X l'efface)
             height=7,
             width=28,
             bg="white",
@@ -7975,6 +7981,7 @@ class RetroBoxLEDGui:
         self.sys_list_adv = tk.Listbox(
             box,
             selectmode="multiple",
+            exportselection=False,          # v224 : la selection survit a une saisie dans un champ (sinon l'export X l'efface)
             height=7,
             width=28,
             bg="white",
@@ -12431,6 +12438,284 @@ class RetroBoxLEDGui:
                "none": "Casi ningún logo encontrado ({c_cur} de {n} juegos examinados) con la versión «{cur}», y ninguna otra versión encaja mejor.\n\nHaga primero el scrape de los logos en Recalbox (botón « Cómo hacer el scrape? »). Si no, los juegos sin logo recibirán una tarjeta de texto con su nombre.\n\n¿Continuar de todos modos?"},
     }
 
+    _M1_SRC_MSG = {
+        "fr": {"roms_intro": "C'est le dossier « ROMS » de votre Recalbox, sur le réseau ou sur un disque. Je cherche les systèmes qu'il contient.", "roms_label": "Dossier des jeux", "sys_title": "Systèmes à traiter", "browse": "Parcourir…",
+               "next": "Suivant", "cont": "Continuer", "back": "Annuler", "nas_need": "Ce dossier réseau demande un identifiant : saisissez-le puis cliquez sur Suivant.", "user": "Identifiant", "pwd": "Mot de passe",
+               "sys_intro": "Par défaut, tous les systèmes sont cochés. Décochez ceux dont vous n'avez pas besoin : l'installation sera plus courte.", "all": "Tout cocher", "none": "Tout décocher",
+               "sys_found": "{n} systèmes trouvés dans ce dossier", "ver_intro": "Elle détermine où se trouvent vos logos. Si vous hésitez, gardez la proposition : je vérifie qu'elle convient à vos jeux.",
+               "ver_label": "Version de la Recalbox", "ver_note": "Vos jeux doivent avoir leur logo scrapé dans Recalbox. Un jeu sans logo recevra une carte avec son nom."},
+        "en": {"roms_intro": "This is the « ROMS » folder of your Recalbox, on the network or on a disk. I look for the systems inside it.", "roms_label": "Games folder", "sys_title": "Systems to process", "browse": "Browse…",
+               "next": "Next", "cont": "Continue", "back": "Cancel", "nas_need": "This network folder needs a login: enter it, then click Next.", "user": "Username", "pwd": "Password",
+               "sys_intro": "All systems are ticked by default. Untick those you do not need: the installation will be shorter.", "all": "Tick all", "none": "Untick all",
+               "sys_found": "{n} systems found in this folder", "ver_intro": "It determines where your logos are. If unsure, keep the suggestion: I check it suits your games.",
+               "ver_label": "Recalbox version", "ver_note": "Your games must have their logo scraped in Recalbox. A game without a logo gets a card with its name."},
+        "es": {"roms_intro": "Es la carpeta « ROMS » de su Recalbox, en la red o en un disco. Busco los sistemas que contiene.", "roms_label": "Carpeta de juegos", "sys_title": "Sistemas a procesar", "browse": "Examinar…",
+               "next": "Siguiente", "cont": "Continuar", "back": "Cancelar", "nas_need": "Esta carpeta de red pide un usuario: escríbalo y pulse Siguiente.", "user": "Usuario", "pwd": "Contraseña",
+               "sys_intro": "Por defecto, todos los sistemas están marcados. Desmarque los que no necesite: la instalación será más corta.", "all": "Marcar todos", "none": "Desmarcar todos",
+               "sys_found": "{n} sistemas encontrados en esta carpeta", "ver_intro": "Determina dónde están sus logos. Si duda, conserve la propuesta: compruebo que conviene a sus juegos.",
+               "ver_label": "Versión de Recalbox", "ver_note": "Sus juegos deben tener el logo obtenido (scrape) en Recalbox. Un juego sin logo recibe una tarjeta con su nombre."},
+    }
+
+    def _src_dialog_shell(self, title: str):
+        """Fenetre (ou carte du panneau guide) + corps + couleurs, partages par les trois questions de depart du Mode 1."""
+        c = self._theme_colors()
+        col = {"bg": c.get("bg_main", "#F3F3F3"), "fg": c.get("fg_text", "#000000"), "act": c.get("bg_button_action", "#FFD400"), "norm": c.get("bg_button_normal", "#FFFFFF")}
+        dlg = tk.Toplevel(self.root)
+        dlg.title(title)
+        dlg.configure(bg=col["bg"])
+        dlg.transient(self.root)
+        body = tk.Frame(dlg, bg=col["bg"], padx=16, pady=14)
+        body.pack(fill="both", expand=True)
+        return dlg, body, col
+
+    def _src_buttons(self, body, col, dlg, ok_text, on_ok, on_cancel, extra=None):
+        row = tk.Frame(body, bg=col["bg"])
+        row.pack(fill="x", pady=(12, 0))
+        tk.Button(row, text=ok_text, command=on_ok, bg="#00D084", fg="#000000", bd=2, relief="solid", padx=16, pady=8, font=("TkDefaultFont", 11, "bold")).pack(side="left")
+        if extra:
+            for txt, cmd in extra:
+                tk.Button(row, text=txt, command=cmd, bg=col["norm"], fg=col["fg"], bd=2, relief="solid", padx=10, pady=8, font=("TkDefaultFont", 10, "bold")).pack(side="left", padx=(8, 0))
+        tk.Button(row, text=self._M1_SRC_MSG.get(self.lang_var.get(), self._M1_SRC_MSG["fr"])["back"], command=on_cancel, bg=col["norm"], fg=col["fg"], bd=2, relief="solid",
+                  padx=10, pady=8, font=("TkDefaultFont", 10, "bold")).pack(side="right")
+        dlg.protocol("WM_DELETE_WINDOW", on_cancel)
+
+    def _rb_scan_systems(self, roms_root: Path) -> list:
+        """Systemes d'un dossier ROMs ; dossier reseau qui exige des identifiants : connexion temporaire avec ceux saisis (PermissionError s'il n'y en a pas encore)."""
+        try:
+            return self._find_systems(roms_root)
+        except Exception:   # noqa: BLE001
+            if not str(roms_root).startswith("\\\\"):
+                raise
+            creds = self._get_nas_credentials_or_warn()
+            if creds is None:
+                raise PermissionError("nas")
+            net_root = _unc_root(str(roms_root))
+            _net_use_connect(net_root, creds[0], creds[1])
+            try:
+                return self._find_systems(roms_root)
+            finally:
+                _net_use_disconnect(net_root)
+
+    def _rb_fill_systems_list(self, systems: list) -> None:
+        """Peuple la liste des systemes du formulaire d'origine (memes lignes que « Detection des systemes »), pour que la suite du Mode 1 lise la selection comme avant."""
+        ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
+        for attr in ("sys_list", "sys_list_adv"):
+            lb = getattr(self, attr, None)
+            if lb is None or not lb.winfo_exists():
+                continue
+            lb.delete(0, "end")
+            lb.insert("end", ui["sys_sel_opt_all"])
+            lb.insert("end", ui["sys_sel_opt_none"])
+            lb.insert("end", " ")
+            for sp in systems:
+                lb.insert("end", sp.name)
+            try:
+                lb.yview_moveto(0.0)
+            except Exception:   # noqa: BLE001
+                pass
+        self._update_sys_box_decor()
+
+    @_inline_when_guided(_fmt_text)
+    def _prompt_roms_folder(self) -> Optional[str]:
+        """Question « Vos jeux » : dossier ROMs (la liste des systemes se remplit a la validation). Retourne le dossier, ou None si annule."""
+        ui = self._get_ui_t()
+        m = self._M1_SRC_MSG.get(self.lang_var.get(), self._M1_SRC_MSG["fr"])
+        dlg, body, col = self._src_dialog_shell(m["roms_label"])
+        result = {"value": None}
+        tk.Label(body, text=m["roms_intro"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10), wraplength=_dpi_px(560), justify="left").pack(anchor="w", pady=(0, 10))
+        tk.Label(body, text=m["roms_label"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
+        cur = self.roms_path_var.get().strip()
+        if cur == str(self.sd_dir / "systems"):
+            cur = (prefs.get("roms_path") or "") if hasattr(prefs, "get") else ""
+        var = tk.StringVar(value=cur)
+        row = tk.Frame(body, bg=col["bg"])
+        row.pack(fill="x", pady=(4, 6))
+        ent = tk.Entry(row, textvariable=var, font=("TkDefaultFont", 10))
+        ent.pack(side="left", fill="x", expand=True)
+
+        def _browse():
+            init = var.get().strip()
+            p = filedialog.askdirectory(title=m["roms_label"], initialdir=init if init and Path(init).exists() else None)
+            if p:
+                var.set(p)
+        tk.Button(row, text=m["browse"], command=_browse, bg=col["norm"], fg=col["fg"], bd=2, relief="solid", padx=8, pady=3, font=("TkDefaultFont", 9, "bold")).pack(side="left", padx=(6, 0))
+        status = tk.Label(body, text="", bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 9), wraplength=_dpi_px(560), justify="left")
+        status.pack(anchor="w")
+        creds_box = tk.Frame(body, bg=col["bg"])
+
+        def _ok(event=None):
+            path = var.get().strip()
+            if not path:
+                messagebox.showwarning(ui["msg_warning_title"], ui["roms_root_missing_msg"], parent=dlg)
+                return
+            root = Path(path)
+            try:
+                systems = self._rb_scan_systems(root)
+            except PermissionError:
+                if not creds_box.winfo_ismapped():
+                    self._ensure_credentials_widgets()
+                    tk.Label(creds_box, text=m["user"], bg=col["bg"], fg=col["fg"]).grid(row=0, column=0, sticky="w")
+                    tk.Label(creds_box, text=m["pwd"], bg=col["bg"], fg=col["fg"]).grid(row=0, column=1, sticky="w", padx=(8, 0))
+                    eu = tk.Entry(creds_box, width=20)
+                    ep = tk.Entry(creds_box, width=20, show="*")
+                    eu.grid(row=1, column=0, sticky="w")
+                    ep.grid(row=1, column=1, sticky="w", padx=(8, 0))
+                    eu.bind("<KeyRelease>", lambda e: (self.ent_nas_user.delete(0, "end"), self.ent_nas_user.insert(0, eu.get())))
+                    ep.bind("<KeyRelease>", lambda e: (self.ent_nas_pass.delete(0, "end"), self.ent_nas_pass.insert(0, ep.get())))
+                    creds_box.pack(anchor="w", pady=(6, 0))
+                status.config(text=m["nas_need"])
+                return
+            except Exception:   # noqa: BLE001
+                messagebox.showwarning(ui["msg_warning_title"], ui["roms_root_notfound_msg"], parent=dlg)
+                return
+            if not systems:
+                messagebox.showwarning(ui["msg_warning_title"], ui["no_systems_detected_msg"], parent=dlg)
+                return
+            self.roms_path_var.set(path)
+            if hasattr(self, "roms_path_var_adv"):
+                self.roms_path_var_adv.set(path)
+            self._rb_fill_systems_list(systems)
+            self._sys_list_path = str(root)          # la detection silencieuse ne re-remplit pas (et n'efface pas la selection) pour ce dossier
+            self._rb_systems_found = list(systems)
+            try:
+                prefs.set("roms_path", path)
+            except Exception:   # noqa: BLE001
+                pass
+            result["value"] = path
+            dlg.destroy()
+
+        def _cancel():
+            dlg.destroy()
+        ent.bind("<Return>", _ok)
+        self._src_buttons(body, col, dlg, m["next"], _ok, _cancel)
+        dlg.update_idletasks()
+        self._center_toplevel(dlg)
+        dlg.grab_set()
+        ent.focus_set()
+        self.root.wait_window(dlg)
+        return result["value"]
+
+    def _rb_apply_systems_selection(self) -> None:
+        """Reporte le choix des systemes (question du panneau) dans la liste du formulaire d'origine : « Tout » si tous, sinon les lignes reelles (apres les 3 lignes de tete)."""
+        picked, total = getattr(self, "_rb_systems_picked", ([], 0))
+        for attr in ("sys_list", "sys_list_adv"):
+            lb = getattr(self, attr, None)
+            if lb is None or not lb.winfo_exists():
+                continue
+            lb.selection_clear(0, "end")
+            if picked and len(picked) == total:
+                lb.selection_set(0)
+            else:
+                for i in picked:
+                    lb.selection_set(i + 3)
+        try:
+            self._update_sys_box_decor()
+        except Exception:   # noqa: BLE001
+            pass
+
+    @_inline_when_guided(_fmt_count)
+    def _prompt_systems(self) -> Optional[int]:
+        """Question « Systemes a traiter » : cases a cocher (tous coches au depart). Reporte le choix dans la liste du formulaire d'origine. Retourne le nombre de systemes, None si annule."""
+        ui = self._get_ui_t()
+        m = self._M1_SRC_MSG.get(self.lang_var.get(), self._M1_SRC_MSG["fr"])
+        systems = list(getattr(self, "_rb_systems_found", None) or [])
+        dlg, body, col = self._src_dialog_shell(m["sys_title"])
+        result = {"value": None}
+        tk.Label(body, text=m["sys_found"].format(n=len(systems)), bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
+        tk.Label(body, text=m["sys_intro"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10), wraplength=_dpi_px(560), justify="left").pack(anchor="w", pady=(2, 8))
+        vars_ = [tk.BooleanVar(value=True) for _ in systems]
+        top = tk.Frame(body, bg=col["bg"])
+        top.pack(fill="x", pady=(0, 4))
+        for txt, val in ((m["all"], True), (m["none"], False)):
+            tk.Button(top, text=txt, command=lambda v=val: [x.set(v) for x in vars_], bg=col["norm"], fg=col["fg"], bd=2, relief="solid", padx=8, pady=2,
+                      font=("TkDefaultFont", 9, "bold")).pack(side="left", padx=(0, 6))
+        box = tk.Frame(body, bg=col["bg"], bd=2, relief="solid")
+        box.pack(fill="both", expand=True)
+        canvas = tk.Canvas(box, bg=col["bg"], highlightthickness=0, width=_dpi_px(540), height=_dpi_px(min(230, 26 * max(len(systems), 3) + 8)))
+        sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
+        inner = tk.Frame(canvas, bg=col["bg"])
+        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.configure(yscrollcommand=sb.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        for sp, v in zip(systems, vars_):
+            tk.Checkbutton(inner, text=sp.name, variable=v, bg=col["bg"], fg=col["fg"], activebackground=col["bg"], activeforeground=col["fg"], selectcolor=col["bg"], anchor="w",
+                           font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
+
+        def _ok(event=None):
+            picked = [i for i, v in enumerate(vars_) if v.get()]
+            if not picked:
+                messagebox.showwarning(ui["msg_warning_title"], ui["sys_sel_warn_empty"], parent=dlg)
+                return
+            self._rb_systems_picked = (picked, len(systems))
+            self._rb_apply_systems_selection()
+            result["value"] = len(picked)
+            dlg.destroy()
+
+        def _cancel():
+            dlg.destroy()
+        self._src_buttons(body, col, dlg, m["next"], _ok, _cancel)
+        dlg.update_idletasks()
+        self._center_toplevel(dlg)
+        dlg.grab_set()
+        self.root.wait_window(dlg)
+        return result["value"]
+
+    @_inline_when_guided(_fmt_text)
+    def _prompt_recalbox_version(self) -> Optional[str]:
+        """Question « Version de la Recalbox » : profil de scrape (meme variable que l'ancien formulaire). Retourne le profil, None si annule."""
+        m = self._M1_SRC_MSG.get(self.lang_var.get(), self._M1_SRC_MSG["fr"])
+        ui = self._get_ui_t()
+        dlg, body, col = self._src_dialog_shell(m["ver_label"])
+        result = {"value": None}
+        tk.Label(body, text=m["ver_intro"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10), wraplength=_dpi_px(560), justify="left").pack(anchor="w", pady=(0, 10))
+        tk.Label(body, text=m["ver_label"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
+        combo = ttk.Combobox(body, textvariable=self._mode1_profile_var, values=list(self.tkmod.RECALBOX_PROFILES.keys()), state="readonly", width=16)
+        combo.pack(anchor="w", pady=(4, 8))
+        combo.bind("<<ComboboxSelected>>", self._on_mode1_profile_selected)
+        tk.Label(body, text=m["ver_note"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 9), wraplength=_dpi_px(560), justify="left").pack(anchor="w")
+
+        def _ok(event=None):
+            self._on_mode1_profile_selected()
+            result["value"] = self._mode1_profile_var.get()
+            dlg.destroy()
+
+        def _cancel():
+            dlg.destroy()
+        def _clean():
+            self._on_mode1_clean_clicked(clean_btn[0])
+        extra = [(ui["mode1_scrape_help_btn"], self._on_mode1_scrape_help_clicked)]
+        self._src_buttons(body, col, dlg, m["cont"], _ok, _cancel, extra)
+        row2 = tk.Frame(body, bg=col["bg"])
+        row2.pack(fill="x", pady=(8, 0))
+        clean_btn = [tk.Button(row2, text=ui["mode1_clean_btn"], bg=col["act"], fg="#000000", bd=2, relief="solid", padx=8, pady=4, font=("TkDefaultFont", 9, "bold"))]
+        clean_btn[0].config(command=_clean)
+        clean_btn[0].pack(anchor="w")
+        dlg.update_idletasks()
+        self._center_toplevel(dlg)
+        dlg.grab_set()
+        self.root.wait_window(dlg)
+        return result["value"]
+
+    def _guided_source_questions(self) -> str:
+        """v224 : les trois premieres questions de la page « Avec une Recalbox » (dossier des jeux, systemes, version) DANS le panneau guide. 'ok' = repondues ; 'cancel' = annule ;
+        'fallback' = panneau indisponible, le formulaire d'origine (Demarrer / Suivant / Continuer) prend le relais."""
+        self._guide_open_questions()
+        if getattr(self, "_guide", None) is None or not self._guide_q_active():
+            return "fallback"
+        self._guide_q("roms")
+        if not self._prompt_roms_folder():
+            return "cancel"
+        self._guide_q("systems")
+        if not self._prompt_systems():
+            return "cancel"
+        self._guide_q("version")
+        if self._prompt_recalbox_version() is None:
+            return "cancel"
+        self._rb_apply_systems_selection()
+        return "ok"
+
     def _validate_roms_step(self):
         """Etape « dossier ROMs » de la page « Avec une Recalbox » : (dossier, systemes coches) si tout est valide, sinon None apres un message (l'utilisateur reste sur l'etape).
         Valide = dossier saisi et existant, au moins un sous-dossier avec gamelist.xml, au moins un systeme coche. Dossier reseau illisible sans identifiants : (dossier, None),
@@ -13206,6 +13491,12 @@ class RetroBoxLEDGui:
         # (« Nettoyer les dossiers avant scrape » a besoin du dossier ROMs), « Continuer » deroule la suite habituelle (inchangee).
         if mode == "1" and not no_rb:
             _step = getattr(self, "_rb_step", 0)
+            if _step == 0:        # v224 : dossier des jeux, systemes et version Recalbox = les 3 premieres questions du panneau guide (le formulaire d'origine reste le repli)
+                _gsrc = self._guided_source_questions()
+                if _gsrc == "cancel":
+                    return
+                if _gsrc == "ok":
+                    _step = 2
             if _step < 2:
                 if _step == 1 and self._validate_roms_step() is None:      # « Suivant » : on ne quitte pas l'etape du dossier ROMs sans un dossier valide et des systemes coches
                     return

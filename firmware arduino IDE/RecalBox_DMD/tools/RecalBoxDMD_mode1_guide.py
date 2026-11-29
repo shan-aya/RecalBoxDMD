@@ -25,7 +25,7 @@ T = {
     "fr": {
         "q_of": "Question {i} sur {n}", "cancel": "Annuler l'installation", "wait": "Un instant…", "next_phase": "Ensuite : l'installation ({n} étapes)",
         "wait_playlist": "Ajoutez vos GIF dans l'onglet Playlist. L'installation reprend quand vous cliquez sur « Continuer ».",
-        "q": {"target": "Votre appareil", "desclang": "Langue de la description", "wifi": "Wi-Fi du DMD", "recalbox": "Votre Recalbox", "fallback": "Image de secours",
+        "q": {"roms": "Vos jeux", "systems": "Systèmes à traiter", "version": "Version de la Recalbox", "target": "Votre appareil", "desclang": "Langue de la description", "wifi": "Wi-Fi du DMD", "recalbox": "Votre Recalbox", "fallback": "Image de secours",
               "themes": "Thèmes de la Recalbox", "card_esp": "Carte SD du DMD", "card_pi": "Carte du Raspberry Pi", "quotes": "Citations", "pack": "Pack de GIF", "gifs": "Vos GIF perso"},
         "before": "Déjà fait pendant vos réponses", "pack_done": "Télécharger le pack de GIF", "gifs_done": "Ajouter vos GIF perso et leur playlist",
         "rail": "Installation", "choices": "Vos choix ({n})", "step_of": "Étape {i} sur {n}", "also": "En même temps", "parallel": "en parallèle", "done_meta": "terminé",
@@ -56,12 +56,12 @@ T = {
         "bg": {"pack": ("Télécharger le pack de GIF", "Le téléchargement avance en arrière-plan pendant les autres étapes."),
                "card": ("Écrire la carte du Raspberry Pi", "La carte s'écrit pendant que le contenu se prépare. Ne la retirez pas.")},
         "ch": {"device": "Appareil", "recalbox": "Recalbox", "imglang": "Langue des images", "pack": "Pack de GIF", "gifs": "GIF perso", "yes": "oui", "no": "non", "later": "plus tard",
-               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés", "skipped": "ignoré", "themes_n": "{n} thème(s)", "themes_none": "aucun"},
+               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés", "skipped": "ignoré", "systems_n": "{n} système(s)", "themes_n": "{n} thème(s)", "themes_none": "aucun"},
     },
     "en": {
         "q_of": "Question {i} of {n}", "cancel": "Cancel installation", "wait": "One moment…", "next_phase": "Next: the installation ({n} steps)",
         "wait_playlist": "Add your GIFs in the Playlist tab. The installation resumes when you click “Continue”.",
-        "q": {"target": "Your device", "desclang": "Description language", "wifi": "DMD Wi-Fi", "recalbox": "Your Recalbox", "fallback": "Fallback image",
+        "q": {"roms": "Your games", "systems": "Systems to process", "version": "Recalbox version", "target": "Your device", "desclang": "Description language", "wifi": "DMD Wi-Fi", "recalbox": "Your Recalbox", "fallback": "Fallback image",
               "themes": "Recalbox themes", "card_esp": "DMD SD card", "card_pi": "Raspberry Pi card", "quotes": "Quotes", "pack": "GIF pack", "gifs": "Your custom GIFs"},
         "before": "Already done while you answered", "pack_done": "Download the GIF pack", "gifs_done": "Add your custom GIFs and their playlist",
         "rail": "Installation", "choices": "Your choices ({n})", "step_of": "Step {i} of {n}", "also": "At the same time", "parallel": "in parallel", "done_meta": "done",
@@ -92,12 +92,12 @@ T = {
         "bg": {"pack": ("Download the GIF pack", "The download runs in the background during the other steps."),
                "card": ("Write the Raspberry Pi card", "The card is written while the content is being prepared. Do not remove it.")},
         "ch": {"device": "Device", "recalbox": "Recalbox", "imglang": "Image language", "pack": "GIF pack", "gifs": "Custom GIFs", "yes": "yes", "no": "no", "later": "later",
-               "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed", "skipped": "skipped", "themes_n": "{n} theme(s)", "themes_none": "none"},
+               "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed", "skipped": "skipped", "systems_n": "{n} system(s)", "themes_n": "{n} theme(s)", "themes_none": "none"},
     },
     "es": {
         "q_of": "Pregunta {i} de {n}", "cancel": "Cancelar la instalación", "wait": "Un momento…", "next_phase": "Después: la instalación ({n} pasos)",
         "wait_playlist": "Añade tus GIF en la pestaña Playlist. La instalación continúa cuando pulses «Continuar».",
-        "q": {"target": "Tu dispositivo", "desclang": "Idioma de la descripción", "wifi": "Wi-Fi del DMD", "recalbox": "Tu Recalbox", "fallback": "Imagen de reserva",
+        "q": {"roms": "Tus juegos", "systems": "Sistemas a procesar", "version": "Versión de Recalbox", "target": "Tu dispositivo", "desclang": "Idioma de la descripción", "wifi": "Wi-Fi del DMD", "recalbox": "Tu Recalbox", "fallback": "Imagen de reserva",
               "themes": "Temas de Recalbox", "card_esp": "Tarjeta SD del DMD", "card_pi": "Tarjeta de la Raspberry Pi", "quotes": "Citas", "pack": "Pack de GIF", "gifs": "Tus GIF propios"},
         "before": "Ya hecho mientras respondías", "pack_done": "Descargar el pack de GIF", "gifs_done": "Añadir tus GIF propios y su lista",
         "rail": "Instalación", "choices": "Tus elecciones ({n})", "step_of": "Paso {i} de {n}", "also": "Al mismo tiempo", "parallel": "en paralelo", "done_meta": "hecho",
@@ -128,7 +128,7 @@ T = {
         "bg": {"pack": ("Descargar el pack de GIF", "La descarga avanza en segundo plano durante los demás pasos."),
                "card": ("Escribir la tarjeta de la Raspberry Pi", "La tarjeta se escribe mientras se prepara el contenido. No la retires.")},
         "ch": {"device": "Dispositivo", "recalbox": "Recalbox", "imglang": "Idioma de las imágenes", "pack": "Pack de GIF", "gifs": "GIF propios", "yes": "sí", "no": "no", "later": "más tarde",
-               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts no instalados", "skipped": "omitido", "themes_n": "{n} tema(s)", "themes_none": "ninguno"},
+               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts no instalados", "skipped": "omitido", "systems_n": "{n} sistema(s)", "themes_n": "{n} tema(s)", "themes_none": "ninguno"},
     },
 }
 
@@ -469,7 +469,8 @@ class Mode1Guide:
         return self.t["q"].get(qid, str(qid))
 
     def _build_qlist(self):
-        q = ["target"]
+        q = [] if self.norb else ["roms", "systems", "version"]       # v224 : dossier des jeux, systemes, version Recalbox = les 3 premieres questions (page Avec une Recalbox)
+        q.append("target")
         if not self.norb:
             q.append("desclang")
         if not self.pi:

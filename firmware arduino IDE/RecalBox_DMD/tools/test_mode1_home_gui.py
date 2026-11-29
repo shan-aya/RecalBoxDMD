@@ -86,10 +86,10 @@ check(not app._install_norb_view, "carte « Avec une Recalbox » : retour")
 
 # « Commencer » (Avec une Recalbox) : le formulaire d'origine passe a l'etape 1, l'accueil se masque
 started = []
-with mock.patch.object(app, "_validate_roms_step", lambda: object()):
+with mock.patch.object(app, "_validate_roms_step", lambda: object()), mock.patch.object(app, "_guided_source_questions", lambda: "fallback"):      # repli : formulaire d'origine
     app._mode1_home._go()
     pump(0.8)
-check(app._rb_step == 1, f"« Commencer » : le formulaire passe a l'etape 1 (etape {app._rb_step})")
+check(app._rb_step == 1, f"« Commencer » (repli, panneau indisponible) : le formulaire passe a l'etape 1 (etape {app._rb_step})")
 check(not shown(), "l'accueil se masque pendant le formulaire (etape 1)")
 app._rb_step = 0
 app._apply_install_view()
