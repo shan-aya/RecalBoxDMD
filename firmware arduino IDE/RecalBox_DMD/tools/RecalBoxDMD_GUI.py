@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v228 - 2026-11-29 - safe-modify - Mode 1 : galerie de l'image de secours et reglages du Raspberry Pi DANS le panneau guide (plus de fenetres) ; l'envoi Wi-Fi de l'image de secours n'est plus propose dans le Mode 1 (reserve a l'onglet Avance) ; une seule barre de defilement dans les listes (themes, systemes) quand elles sont dans la carte.
 # v227 - 2026-11-29 - safe-modify - Vocabulaire : « carte microSD » partout dans les textes (ESP32 comme Pi : les deux utilisent une microSD) ; accueil de l'installation : cartes Sans Recalbox / Avec une Recalbox inversees, descriptions reecrites (autonome ; memes contenus + logos et infos de la Recalbox).
 # v226 - 2026-11-29 - safe-modify - Mode 1, question « Votre Recalbox » : si le nom reseau RECALBOX ne repond pas et que le reglage recalbox_ip est vide, on propose les adresses de Recalbox annoncees par le DMD (RecalBoxDMD_mode1_home.announced_recalbox_ips, comme l'accueil) au lieu de demander une saisie manuelle.
 # v225 - 2026-11-29 - safe-modify - ACCUEIL : choix de l'appareil (DMD ESP32 / Raspberry Pi) sur l'accueil de l'onglet Installation (seul aiguillage : a la 1re installation la carte SD du PC est vierge et le DMD absent, aucune detection ne decide) ; la question « Votre appareil » du panneau guide n'est plus posee dans ce cas (_mode1_target_answer, _home_target_chosen).
@@ -3859,6 +3860,16 @@ def _fmt_themes(self, a, k, r):
 
 def _fmt_count(self, a, k, r):
     return self._guide.t["ch"]["systems_n"].format(n=r) if r else None
+
+
+def _fmt_fallback(self, a, k, r):
+    if r == "__reset__":
+        return self._guide.t["ch"]["default_img"]
+    return str(r) if r else None
+
+
+def _fmt_pisetup(self, a, k, r):
+    return str((r or {}).get("host") or "") or None
 
 
 def _fmt_drive(self, a, k, r):
@@ -11977,14 +11988,18 @@ class RetroBoxLEDGui:
         tk.Label(body, text=intro, bg=bg, fg=fg, font=("TkDefaultFont", 9), wraplength=_dpi_px(600), justify="left").pack(anchor="w", pady=(0, 8))
         box = tk.Frame(body, bg=bg)
         box.pack(fill="both", expand=True)
-        canvas = tk.Canvas(box, bg=bg, highlightthickness=0, width=_dpi_px(600), height=_dpi_px(min(300, 28 * max(len(items), 3) + 8)))
-        sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
-        inner = tk.Frame(canvas, bg=bg)
-        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.create_window((0, 0), window=inner, anchor="nw")
-        canvas.configure(yscrollcommand=sb.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        sb.pack(side="right", fill="y")
+        if type(dlg).__name__ == "InlineDialog":      # v228 : dans le panneau guide, la carte defile deja : pas de seconde barre
+            inner = tk.Frame(box, bg=bg)
+            inner.pack(fill="x", anchor="w")
+        else:
+            canvas = tk.Canvas(box, bg=bg, highlightthickness=0, width=_dpi_px(600), height=_dpi_px(min(300, 28 * max(len(items), 3) + 8)))
+            sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
+            inner = tk.Frame(canvas, bg=bg)
+            inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+            canvas.create_window((0, 0), window=inner, anchor="nw")
+            canvas.configure(yscrollcommand=sb.set)
+            canvas.pack(side="left", fill="both", expand=True)
+            sb.pack(side="right", fill="y")
         vars_ = {}
         for name, label in items:
             v = tk.BooleanVar(value=name in preselected)
@@ -12634,14 +12649,18 @@ class RetroBoxLEDGui:
                       font=("TkDefaultFont", 9, "bold")).pack(side="left", padx=(0, 6))
         box = tk.Frame(body, bg=col["bg"], bd=2, relief="solid")
         box.pack(fill="both", expand=True)
-        canvas = tk.Canvas(box, bg=col["bg"], highlightthickness=0, width=_dpi_px(540), height=_dpi_px(min(230, 26 * max(len(systems), 3) + 8)))
-        sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
-        inner = tk.Frame(canvas, bg=col["bg"])
-        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.create_window((0, 0), window=inner, anchor="nw")
-        canvas.configure(yscrollcommand=sb.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        sb.pack(side="right", fill="y")
+        if type(dlg).__name__ == "InlineDialog":      # dans le panneau guide, la carte defile deja : pas de seconde barre
+            inner = tk.Frame(box, bg=col["bg"])
+            inner.pack(fill="x", anchor="w")
+        else:
+            canvas = tk.Canvas(box, bg=col["bg"], highlightthickness=0, width=_dpi_px(540), height=_dpi_px(min(230, 26 * max(len(systems), 3) + 8)))
+            sb = tk.Scrollbar(box, orient="vertical", command=canvas.yview)
+            inner = tk.Frame(canvas, bg=col["bg"])
+            inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+            canvas.create_window((0, 0), window=inner, anchor="nw")
+            canvas.configure(yscrollcommand=sb.set)
+            canvas.pack(side="left", fill="both", expand=True)
+            sb.pack(side="right", fill="y")
         for sp, v in zip(systems, vars_):
             tk.Checkbutton(inner, text=sp.name, variable=v, bg=col["bg"], fg=col["fg"], activebackground=col["bg"], activeforeground=col["fg"], selectcolor=col["bg"], anchor="w",
                            font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
@@ -13235,6 +13254,12 @@ class RetroBoxLEDGui:
         """Clic de l'utilisateur sur la pastille : le choix suit le chemin habituel."""
         self.target_var.set(v)
         self._on_target_change()
+
+    @_inline_when_guided(_fmt_pisetup)
+    def _prompt_pi_setup_dialog(self):
+        """v228 : reglages du Raspberry Pi (nom, mot de passe, Wi-Fi...) -- dans le panneau guide pendant les questions, sinon fenetre d'origine."""
+        import RecalBoxDMD_pi_gui as _pig
+        return _pig.prompt_pi_setup(self)
 
     def _mode1_target_answer(self) -> Optional[str]:
         """v225 : l'appareil (ESP32 / Raspberry Pi) est choisi sur l'ACCUEIL de l'onglet Installation ; la question du panneau guide n'est posee que sans accueil (repli)."""
@@ -13921,7 +13946,7 @@ class RetroBoxLEDGui:
                 if self._themed_yesno(
                     ui_pre["mode1_fallback_image_title"], ui_pre["mode1_fallback_image_msg"]
                 ):
-                    self._on_default_image_picker_clicked()
+                    self._on_default_image_picker_clicked(wifi_send=False)
 
                 # Langue des images systemes/genres telechargees depuis GitHub
                 # (voir toolkit.download_defaults(lang=...)) -- meme question
@@ -13952,7 +13977,7 @@ class RetroBoxLEDGui:
             self._guide_q("card")
             if self._target_is_pi():   # assistant Pi : carte vierge + reglages du Pi (la carte est creee par le Mode 1, jamais « reconnue »)
                 import RecalBoxDMD_pi_gui as _pig
-                self._pi_setup = _pig.prompt_pi_setup(self)
+                self._pi_setup = self._prompt_pi_setup_dialog()
                 if not self._pi_setup:
                     return
                 if self._guide_active() and self._guide.phase == "ask":      # v222 : la fenetre des reglages du Pi reste une fenetre ; sa reponse est reprise dans le panneau (nom du Pi seulement)
@@ -16894,8 +16919,10 @@ class RetroBoxLEDGui:
 
         poll_search()
 
-    def _on_default_image_picker_clicked(self, reset_on_close: bool = False) -> None:
-        """reset_on_close : si True, fermer le dialogue SANS choisir
+    @_inline_when_guided(_fmt_fallback)
+    def _on_default_image_picker_clicked(self, reset_on_close: bool = False, wifi_send: bool = True):
+        """v228 : dans le Mode 1 la galerie s'affiche DANS le panneau guide (sans envoi Wi-Fi : reserve a l'onglet Avance) ; retourne le nom choisi (« __reset__ » = visuel du projet).
+        reset_on_close : si True, fermer le dialogue SANS choisir
         explicitement une tuile (bouton Fermer ou X de la fenetre) applique
         quand meme le "visuel par defaut du projet" (equivalent a cliquer la
         tuile de reset) au lieu de ne rien faire. Utilise par le Mode 2
@@ -16944,7 +16971,10 @@ class RetroBoxLEDGui:
         # Garder une reference sur chaque PhotoImage (sinon garbage collect)
         self._default_image_photo_refs = []
 
+        chosen = {"v": None}
+
         def _apply_choice(src_path, display_name: str, is_reset: bool = False) -> None:
+            chosen["v"] = "__reset__" if is_reset else display_name
             if is_reset:
                 prefs.set("default_fallback_image", "")
                 # Le "visuel par defaut du projet" n'est plus fourni par
@@ -17125,18 +17155,19 @@ class RetroBoxLEDGui:
         ).pack(fill="x", pady=(12, 6))
 
         # v138 : envoi de l'image actuellement choisie au DMD par Wi-Fi (ESP32 ou Raspberry Pi), sans sortir la carte SD
-        tk.Button(
-            body,
-            text=ui["default_image_send_btn"],
-            command=lambda: self._on_default_image_send_wifi(dlg),
-            bg=bg_normal,
-            fg=fg,
-            bd=2,
-            relief="solid",
-            padx=10,
-            pady=6,
-            font=("TkDefaultFont", 10, "bold"),
-        ).pack(fill="x", pady=(0, 6))
+        if wifi_send:
+            tk.Button(
+                body,
+                text=ui["default_image_send_btn"],
+                command=lambda: self._on_default_image_send_wifi(dlg),
+                bg=bg_normal,
+                fg=fg,
+                bd=2,
+                relief="solid",
+                padx=10,
+                pady=6,
+                font=("TkDefaultFont", 10, "bold"),
+            ).pack(fill="x", pady=(0, 6))
 
         def _on_close():
             if reset_on_close:
@@ -17166,6 +17197,7 @@ class RetroBoxLEDGui:
         # ceci, cet appel retournerait immediatement sans attendre le choix
         # de l'utilisateur).
         self.root.wait_window(dlg)
+        return chosen["v"]
 
     def _mode1_get_selected_systems(self, roms_root: Path) -> Optional[list]:
         """

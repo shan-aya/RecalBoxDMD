@@ -77,6 +77,7 @@ def run_form(call, qid, steps):
             log["cls"] = type(h).__name__
             log["in_card"] = str(h).startswith(str(app._guide._inline_container))
             log["texts"] = [str(w.cget("text")) for w in walk(h) if isinstance(w, tk.Button)]
+            log["sb"] = sum(isinstance(w, tk.Scrollbar) for w in walk(h))
     app.root.after(250, probe)
     for delay, action in steps:
         app.root.after(delay, action)
@@ -117,6 +118,7 @@ items = [("alpha", "alpha   v1"), ("beta", "beta   v2")]
 res = run_form(lambda: app._pick_themes_dialog("Choisissez", items, {"alpha"}, "note", refresh=True), "themes", [(450, lambda: button(ui["mode1_theme_pick_ok"]).invoke())])
 check(res == ["alpha"], f"themes : resultat inchange (selection pre-cochee) ({res!r})")
 check(log["cls"] == "InlineDialog" and log["in_card"], f"themes : la liste a cocher est DANS la carte ({log['cls']})")
+check(log["sb"] == 0, f"themes : une seule barre de defilement (celle de la carte), pas de seconde dans la liste ({log['sb']})")
 check(app._guide.qst["themes"]["answer"] == app._guide.t["ch"]["themes_n"].format(n=1), f"themes : « 1 theme(s) » note ({app._guide.qst['themes']['answer']!r})")
 close_guide()
 
@@ -137,6 +139,20 @@ with mock.patch.object(tkm, "_list_removable_drives_ex", lambda *a, **k: [("E:",
         mock.patch.object(tkm, "check_drive_fat32_and_min_size", lambda letter, min_gb=8.0: (True, "")):
     res = run_form(lambda: app._prompt_sd_card_dialog(), "card", [(450, lambda: button(ui["sdcard_dialog_ok_btn"]).invoke())])
 check(res == "E:" and app._guide.qst["card"]["answer"] == "E:", f"carte SD : lecteur valide, reponse notee ({res!r})")
+close_guide()
+
+# 7 bis) image de secours : la galerie est DANS la carte, sans l'envoi Wi-Fi (reserve a l'onglet Avance)
+res = run_form(lambda: app._on_default_image_picker_clicked(wifi_send=False), "fallback", [(500, lambda: button(ui["default_image_choose_btn"]).invoke())])
+check(log["cls"] == "InlineDialog" and log["in_card"], f"image de secours : la galerie est DANS la carte ({log['cls']})")
+check(not any(ui["default_image_send_btn"] in t for t in log["texts"]) and any(ui["default_image_import_btn"] in t for t in log["texts"]), f"image de secours : pas de ligne d'envoi Wi-Fi, import present ({log['texts']})")
+check(res == "__reset__" and app._guide.qst["fallback"]["answer"] == app._guide.t["ch"]["default_img"], f"image de secours : choix note sous la question ({res!r}, {app._guide.qst['fallback']['answer']!r})")
+close_guide()
+
+# 7 ter) reglages du Raspberry Pi : le formulaire est DANS la carte (« Fermer » -> None)
+import RecalBoxDMD_pi_gui as _pig
+res = run_form(lambda: app._prompt_pi_setup_dialog(), "card", [(700, lambda: button(_pig.T["fr"]["close"]).invoke())])
+check(res is None and log["cls"] == "InlineDialog" and log["in_card"], f"reglages du Pi : le formulaire est DANS la carte ({log['cls']}), « Fermer » -> None")
+check(tk.Toplevel is orig_toplevel, "reglages du Pi : tk.Toplevel restitue")
 close_guide()
 
 # 8) petite fenetre d'attente (_busy_call) : elle s'affiche dans la carte, le resultat est renvoye

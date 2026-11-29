@@ -186,6 +186,9 @@ class PiWindow:
         self.log.configure(yscrollcommand=sb.set)
         self.log.pack(side="left", fill="x", expand=True)
         sb.pack(side="left", fill="y")
+        if kind == "setup":      # reglages seuls : ni barre de progression ni journal (inutiles, et le formulaire tient mieux dans le panneau guide)
+            for _w in (lb, self.pbar, self.status):
+                _w.pack_forget()
         w.protocol("WM_DELETE_WINDOW", self._close)
         w.after(100, self._drain)
         w.update_idletasks()
