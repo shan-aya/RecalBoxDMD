@@ -73,6 +73,17 @@ check(g.st["scripts"]["state"] == "done" and g.st["read"]["state"] == "running" 
 check(g.st["read"]["sub"].startswith("10/20"), "detail de l'etape = fichier en cours")
 g.progress("download_gif_pack", 300, 600, "")
 check(abs(g.bgs["pack"]["p"] - 0.5) < 1e-6 and g.st["read"]["state"] == "running", "le pack de GIF avance a part sans changer l'etape")
+# stabilite de la mise en page : a chaque image copiee, rien ne bouge (textes de longueurs tres differentes)
+pump(8)
+ys0 = [w.winfo_y() for w in (g.title, g.hint, g.bar, g.sub, g.also, g.notice, g.logbtn)]
+rows0 = [g.rows[k]["row"].winfo_y() for k in g.order]
+for k, lab in enumerate(("a.png", "un_nom_de_fichier_beaucoup_plus_long_que_les_autres_" * 2, "b", "x" * 200, "")):
+    g.progress("extraction_imgs", 60 + k, 200, "%d/200 — %s" % (k, lab))
+    g.progress("download_gif_pack", 300 + k, 600, "")
+    pump(3)
+ys1 = [w.winfo_y() for w in (g.title, g.hint, g.bar, g.sub, g.also, g.notice, g.logbtn)]
+rows1 = [g.rows[k]["row"].winfo_y() for k in g.order]
+check(ys0 == ys1 and rows0 == rows1, "les textes ne sautent pas a chaque image copiee : positions identiques (%s / %s)" % (ys0, ys1))
 g.progress("conversion", 10, 100, "snes|x.png")
 g.progress("cache", 1, 1, "")
 g.progress("download_defaults", 10, 100, "")

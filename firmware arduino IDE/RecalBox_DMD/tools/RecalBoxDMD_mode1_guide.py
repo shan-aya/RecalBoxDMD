@@ -390,6 +390,7 @@ class Mode1Guide:
 
         self.card = tk.Frame(self.frame, bg=c["panel"], bd=2, relief="solid")
         self.card.grid(row=0, column=1, sticky="nsew", padx=(6, 10), pady=10)
+        self._main_sig = None
         inner = tk.Frame(self.card, bg=c["panel"])
         inner.pack(fill="both", expand=True, padx=18, pady=14)
         self.inner = inner
@@ -400,7 +401,7 @@ class Mode1Guide:
         self.hint = tk.Label(inner, text="", bg=c["panel"], fg=c["fg"] if not c["dark"] else "#ececf1", font=("TkDefaultFont", 10), anchor="w", justify="left")
         self.hint.pack(fill="x")
         self.bar = tk.Canvas(inner, height=24, bg=c["panel"], highlightthickness=2, highlightbackground=c["line"])
-        self.sub = tk.Label(inner, text="", bg=c["panel"], fg=c["muted"], font=("Consolas", 9), anchor="w", justify="left")
+        self.sub = tk.Label(inner, text="", bg=c["panel"], fg=c["muted"], font=("Consolas", 9), anchor="nw", justify="left", height=2)      # hauteur fixe (2 lignes) : un nom plus long ne decale plus ce qui suit
         self.also = tk.Frame(inner, bg=c["panel"])
         self.also_rows = {}
         self.notice = tk.Label(inner, text="", bg=c["warn"], fg=c["fg"] if not c["dark"] else "#ececf1", font=("TkDefaultFont", 9), anchor="w", justify="left", bd=2, relief="solid", padx=8, pady=5)
@@ -1017,17 +1018,19 @@ class Mode1Guide:
         for w in (self.bar, self.sub, self.also, self.notice, self.sumbox, self.actions, self.logbtn, self.logtxt):
             w.pack_forget()
 
-    def _logtail(self):
+    def _logtail(self, same=False):
         self.logbtn.configure(text=self.t["log_hide"] if self.show_log else self.t["log_show"])
+        if same:
+            return
         self.logbtn.pack(anchor="w", pady=(10, 2))
         if self.show_log:
             self.logtxt.pack(fill="both", expand=True)
 
     def _card_main(self):
         c = self.col
-        self._clear_card()
         cur = self.order[self.cur] if 0 <= self.cur < len(self.order) else None
         if cur is None:
+            self._clear_card()
             self.eyebrow.configure(text="")
             self.title.configure(text=self.t["steps"]["prep"][0])
             self.hint.configure(text=self.t["steps"]["prep"][1])
@@ -1035,6 +1038,14 @@ class Mode1Guide:
             self._set_bar(0.0)
             self._tail_main()
             return
+        run = [k for k, b in self.bgs.items() if b["state"] == "running"]
+        # v235 : la mise en page n'est refaite que si sa STRUCTURE change (etape, taches en parallele, journal) ; a chaque image copiee on ne met a jour que les textes et la barre :
+        # avant, chaque mise a jour demontait puis remontait toute la carte et les textes « sautillaient »
+        sig = (cur, tuple(run), self.show_log, bool(self.pi and self.bgs.get("card", {}).get("state") == "running"))
+        same = sig == getattr(self, "_main_sig", None)
+        if not same:
+            self._clear_card()
+        self._main_sig = sig
         label, hint, est = self._step_tr(cur)
         waiting = (cur == "final") and any(b["state"] == "running" for b in self.bgs.values())
         self.eyebrow.configure(text=(self.t["step_of"].format(i=self.cur + 1, n=len(self.order)) + " · " + est).upper())
@@ -1045,35 +1056,48 @@ class Mode1Guide:
             self.hint.configure(text=self.t["waiting"].format(t=t))
         else:
             self.hint.configure(text=hint)
-        self.bar.pack(fill="x", pady=(12, 4))
+        if not same:
+            self.bar.pack(fill="x", pady=(12, 4))
         self._set_bar(s["p"])
         self.sub.configure(text=s["sub"])
-        self.sub.pack(fill="x")
-        run = [k for k, b in self.bgs.items() if b["state"] == "running"]
+        if not same:
+            self.sub.pack(fill="x")
         if run:
-            self._fill_also(run)
-            self.also.pack(fill="x", pady=(10, 0))
-        self._tail_main()
+            self._fill_also(run, same)
+            if not same:
+                self.also.pack(fill="x", pady=(10, 0))
+        self._tail_main(same)
 
-    def _tail_main(self):
+    def _tail_main(self, same=False):
         note = (self.t["card_warn"] if (self.pi and self.bgs.get("card", {}).get("state") == "running") else "") + self.t["idle"]
         self.notice.configure(text=note, bg=self.col["warn"])
-        self.notice.pack(fill="x", pady=(12, 0))
-        self._logtail()
-        self._on_card_size()
+        if not same:
+            self.notice.pack(fill="x", pady=(12, 0))
+        self._logtail(same)
+        if not same:
+            self._on_card_size()
 
-    def _fill_also(self, run):
+    def _fill_also(self, run, same=False):
         c = self.col
-        for w in self.also.winfo_children():
-            w.destroy()
-        tk.Label(self.also, text=self.t["also"].upper(), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 8, "bold"), anchor="w").pack(fill="x")
+        if not same or set(self.also_rows) != set(run):
+            for w in self.also.winfo_children():
+                w.destroy()
+            self.also_rows = {}
+            tk.Label(self.also, text=self.t["also"].upper(), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 8, "bold"), anchor="w").pack(fill="x")
+            for k in run:
+                row = tk.Frame(self.also, bg=c["panel"])
+                row.pack(fill="x", pady=2)
+                lab = tk.Label(row, text="", bg=c["panel"], fg=c["fg"] if not c["dark"] else "#ececf1", font=("TkDefaultFont", 9), anchor="w", width=46)      # largeur fixe : le texte ne pousse plus la barre
+                lab.pack(side="left")
+                mini = tk.Canvas(row, width=150, height=6, bg=c["soft"], highlightthickness=0)
+                mini.pack(side="right", padx=4)
+                self.also_rows[k] = (lab, mini)
         for k in run:
             b = self.bgs[k]
-            row = tk.Frame(self.also, bg=c["panel"])
-            row.pack(fill="x", pady=2)
-            tk.Label(row, text=self.t["bg"][k][0] + ("  —  " + b["sub"] if b["sub"] else ""), bg=c["panel"], fg=c["fg"] if not c["dark"] else "#ececf1", font=("TkDefaultFont", 9), anchor="w").pack(side="left")
-            mini = tk.Canvas(row, width=150, height=6, bg=c["soft"], highlightthickness=0)
-            mini.pack(side="right", padx=4)
+            lab, mini = self.also_rows[k]
+            txt = self.t["bg"][k][0] + ("  —  " + b["sub"] if b["sub"] else "")
+            lab.configure(text=txt if len(txt) <= 60 else txt[:59] + "…")
+            mini.delete("all")
             mini.create_rectangle(0, 0, int(150 * b["p"]), 6, fill=c["run"], width=0)
 
     def _card_end(self):

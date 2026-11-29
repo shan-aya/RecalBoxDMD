@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v235 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : boutons des listes (themes, systemes, GIF perso, playlists, citations) et Oui/Non avec apercus dans le PIED de la carte, listes ajustees a toute la place restante (_fit_inline_list : plus aucun ascenseur de carte) ; galerie d'apercus des citations reduite pour tenir sans ascenseur ; playlists : nom propose d'apres l'unique dossier coche (comme l'onglet Playlist) ; fenetre d'attente du controle version Recalbox dans la carte ; panneau de traitement : mise a jour des textes sur place (plus de demontage/remontage de la carte a chaque image).
 # v234 - 2026-11-29 - safe-modify - Mode 1 : construction de playlists DANS le panneau guide (_prompt_playlists_inline), apres les GIF perso et/ou la demande du pack de 600 GIF : nom + dossiers a cocher (perso et pack, qui apparaissent des que le telechargement en arriere-plan est fini), marqueur FULL ; la playlist ALL existe deja par defaut (nom refuse).
 # v233 - 2026-11-29 - safe-modify - Mode 1 : l'ajout des GIF perso se fait DANS le panneau guide (_prompt_custom_gifs_inline : dossier du PC, liste des dossiers de GIF a cocher, copie dans le dossier de travail, boutons dans le pied de la carte) au lieu du detour par l'onglet Playlist en mode temporaire (conserve en repli sans panneau) ; la selection fichier par fichier et la construction de playlist se font ensuite dans l'onglet Playlist.
 # v232 - 2026-11-29 - safe-modify - Mode 1 : la fenetre des themes de CITATIONS s'affiche DANS le panneau guide (_open_quotes_window decore, retourne le nombre de themes installes) : liste a defilement propre, boutons « Installer la selection » / « Fermer » dans le pied de la carte ; _inline_when_guided tolere un banc de test sans panneau.
@@ -8715,6 +8716,8 @@ class RetroBoxLEDGui:
             canvas.pack(side="left", fill="both", expand=True)
             sb.pack(side="right", fill="y")
             win.bind("<MouseWheel>", lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"))
+            if _inline:
+                self._fit_inline_list(win, canvas)
             st["vars"] = {}
             if states and community == "both":
                 tk.Label(inner, text=ui["mode21_section_official"], bg=bg, fg=fg, font=("TkDefaultFont", 11, "bold"), anchor="w").pack(fill="x", pady=(2, 0))
@@ -11481,22 +11484,49 @@ class RetroBoxLEDGui:
                 body, text=message, bg=bg, fg=fg,
                 font=("TkDefaultFont", 9), wraplength=_dpi_px(420), justify="left",
             ).pack(anchor="w", pady=(0, 12))
+        _inline = type(dlg).__name__ == "InlineDialog"
         if images:      # v119 : galerie d'apercus [(png, legende)] sous le message, 2 colonnes
             import base64
             gal = tk.Frame(body, bg=bg)
             gal.pack(anchor="w", pady=(0, 12))
             dlg._gallery_imgs = []
-            for k, (png, cap) in enumerate(images):
+            pics = []
+            for png, cap in images:
                 try:
-                    img = tk.PhotoImage(data=base64.b64encode(png))
+                    pics.append((tk.PhotoImage(data=base64.b64encode(png)), cap))
                 except tk.TclError:
                     continue
+            cols, fct = 2, 1
+            if _inline and pics:
+                # v235 : dans le panneau guide, la galerie TIENT dans la carte sans ascenseur : colonnes et reduction (entiere) choisies d'apres la place libre
+                try:
+                    dlg.update_idletasks()
+                    host = self._guide._host_cv
+                    avail_w, avail_h = max(300, host.winfo_width() - 30), max(150, host.winfo_height() - body.winfo_reqheight() - 20)
+                except Exception:   # noqa: BLE001
+                    avail_w, avail_h = 600, 200
+                iw, ih = pics[0][0].width(), pics[0][0].height()
+                import math
+                done_ = False
+                for cols in (2, 3, 4):
+                    for fct in range(1, 9):
+                        cw, chh = iw // fct + 14, ih // fct + 30
+                        if cw * cols <= avail_w and math.ceil(len(pics) / cols) * chh <= avail_h:
+                            done_ = True
+                            break
+                    if done_:
+                        break
+                if not done_:
+                    cols, fct = 4, 8
+            for k, (img, cap) in enumerate(pics):
+                if fct > 1:
+                    img = img.subsample(fct, fct)
                 dlg._gallery_imgs.append(img)
                 cell = tk.Frame(gal, bg=bg)
-                cell.grid(row=k // 2, column=k % 2, padx=6, pady=4, sticky="w")
+                cell.grid(row=k // cols, column=k % cols, padx=6, pady=2 if _inline else 4, sticky="w")
                 tk.Label(cell, image=img, bg=bg, bd=0).pack(anchor="w")
                 tk.Label(cell, text=cap, bg=bg, fg=fg, font=("TkDefaultFont", 9)).pack(anchor="w")
-        btns = tk.Frame(body, bg=bg)
+        btns = tk.Frame((getattr(dlg, "footer", None) or body) if images else body, bg=bg)      # avec apercus, dans le panneau guide : Oui / Non dans le pied de la carte
         btns.pack(fill="x")
 
         def _yes():
@@ -12050,8 +12080,9 @@ class RetroBoxLEDGui:
             result["value"] = []
             dlg.destroy()
 
-        btns = tk.Frame(body, bg=bg)
+        btns = tk.Frame(getattr(dlg, "footer", None) or body, bg=bg)      # dans le panneau guide : boutons dans le pied de la carte
         btns.pack(fill="x")
+        self._fit_inline_list(dlg, canvas)
         tk.Button(btns, text=ui["mode1_theme_pick_ok"], command=_ok, bg=bg_action, fg="#000000", bd=2, relief="solid",
                   padx=10, pady=6, font=("TkDefaultFont", 10, "bold")).pack(side="left", expand=True, fill="x", padx=(0, 4))
         tk.Button(btns, text=ui["mode1_theme_pick_cancel"], command=_none, bg=bg_normal, fg=fg, bd=2, relief="solid",
@@ -12510,7 +12541,7 @@ class RetroBoxLEDGui:
         return dlg, body, col
 
     def _src_buttons(self, body, col, dlg, ok_text, on_ok, on_cancel, extra=None):
-        row = tk.Frame(body, bg=col["bg"])
+        row = tk.Frame(getattr(dlg, "footer", None) or body, bg=col["bg"])      # dans le panneau guide : pied de la carte
         row.pack(fill="x", pady=(12, 0))
         tk.Button(row, text=ok_text, command=on_ok, bg="#00D084", fg="#000000", bd=2, relief="solid", padx=16, pady=8, font=("TkDefaultFont", 11, "bold")).pack(side="left")
         if extra:
@@ -12519,6 +12550,28 @@ class RetroBoxLEDGui:
         tk.Button(row, text=self._M1_SRC_MSG.get(self.lang_var.get(), self._M1_SRC_MSG["fr"])["back"], command=on_cancel, bg=col["norm"], fg=col["fg"], bd=2, relief="solid",
                   padx=10, pady=8, font=("TkDefaultFont", 10, "bold")).pack(side="right")
         dlg.protocol("WM_DELETE_WINDOW", on_cancel)
+
+    def _fit_inline_list(self, dlg, canvas, floor: int = 110) -> None:
+        """v235 : dans la carte du panneau guide, ajuste la hauteur d'une liste a defilement a TOUTE la place restante (les boutons sont dans le pied de la carte) : la carte ne defile jamais,
+        la liste est aussi haute que possible. Sans effet hors panneau."""
+        if type(dlg).__name__ != "InlineDialog":
+            return
+
+        def fit() -> None:
+            try:
+                g = self._guide
+                avail = int(g._host_cv.winfo_height())
+                if avail < 150:
+                    return
+                other = int(g._inline_container.winfo_reqheight()) - int(canvas.winfo_reqheight())
+                canvas.configure(height=max(_dpi_px(floor), avail - other - _dpi_px(6)))
+            except (tk.TclError, AttributeError):
+                pass
+        for ms in (40, 250, 700):
+            try:
+                canvas.after(ms, fit)
+            except tk.TclError:
+                pass
 
     def _inline_list_height(self, reserve: int) -> int:
         """Hauteur (px) d'une liste a defilement dans la carte du panneau guide : la place disponible moins `reserve` (titre, texte, boutons), pour que les boutons restent visibles."""
@@ -12691,6 +12744,7 @@ class RetroBoxLEDGui:
         canvas.configure(yscrollcommand=sb.set)
         canvas.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
+        self._fit_inline_list(dlg, canvas)
         for sp, v in zip(systems, vars_):
             tk.Checkbutton(inner, text=sp.name, variable=v, bg=col["bg"], fg=col["fg"], activebackground=col["bg"], activeforeground=col["fg"], selectcolor=col["bg"], anchor="w",
                            font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
@@ -12849,6 +12903,7 @@ class RetroBoxLEDGui:
                                selectcolor=col["bg"], anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
             tools.pack(anchor="w", pady=(0, 4))
             listbox.pack(fill="both", expand=True)
+            self._fit_inline_list(dlg, canvas)
 
         def _hide_list():
             tools.pack_forget()
@@ -12951,13 +13006,15 @@ class RetroBoxLEDGui:
         foot = getattr(dlg, "footer", None) or tk.Frame(body, bg=col["bg"])
         if foot.master is body:
             foot.pack(fill="x", pady=(8, 0))
-        st = {"created": 0, "closed": False, "vars": {}, "seen": None}
+        st = {"created": 0, "closed": False, "vars": {}, "seen": None, "auto": False}
         tk.Label(body, text=m["intro"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10), wraplength=_dpi_px(560), justify="left").pack(anchor="w", pady=(0, 8))
         row = tk.Frame(body, bg=col["bg"])
         row.pack(fill="x", pady=(0, 4))
         tk.Label(row, text=m["name"] + " :", bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10, "bold")).pack(side="left", padx=(0, 8))
-        name_var = tk.StringVar(value=m["default_name"])
-        tk.Entry(row, textvariable=name_var, font=("TkDefaultFont", 10), width=28).pack(side="left")
+        name_var = tk.StringVar(value="")
+        name_entry = tk.Entry(row, textvariable=name_var, font=("TkDefaultFont", 10), width=28)
+        name_entry.pack(side="left")
+        name_entry.bind("<Key>", lambda e: st.__setitem__("auto", False), add="+")        # le nom tape a la main n'est plus ecrase
         status = tk.Label(body, text="", bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 9, "bold"), wraplength=_dpi_px(560), justify="left")
         status.pack(anchor="w", pady=(4, 4))
         listbox = tk.Frame(body, bg=col["bg"])
@@ -13005,8 +13062,21 @@ class RetroBoxLEDGui:
             for n, c in folders:
                 v = tk.BooleanVar(value=n in keep)
                 st["vars"][n] = v
+                v.trace_add("write", lambda *a: _autofill())
                 tk.Checkbutton(inner, text=f"{n}   ({m['n_gifs'].format(n=c)})", variable=v, bg=col["bg"], fg=col["fg"], activebackground=col["bg"], activeforeground=col["fg"],
                                selectcolor=col["bg"], anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
+            self._fit_inline_list(dlg, canvas)
+
+        def _autofill():
+            """Comme dans l'onglet Playlist : UN seul dossier coche -> son nom est propose pour la playlist (jamais par-dessus un nom tape a la main) ; plus de dossier unique -> la suggestion s'efface."""
+            ticked = [n for n, v in st["vars"].items() if v.get()]
+            if len(ticked) == 1:
+                if not name_var.get() or st["auto"]:
+                    name_var.set(ticked[0])
+                    st["auto"] = True
+            elif st["auto"]:
+                name_var.set("")
+                st["auto"] = False
 
         def _poll():
             if st["closed"]:
@@ -13054,9 +13124,10 @@ class RetroBoxLEDGui:
                 return
             st["created"] += 1
             _set(m["created"].format(name=name, n=len(entries), folders=", ".join(picks)))
-            name_var.set("")
+            st["auto"] = False
             for v in st["vars"].values():
                 v.set(False)
+            name_var.set("")
             _footer()
 
         def _finish():
@@ -13137,6 +13208,7 @@ class RetroBoxLEDGui:
         except Exception:   # noqa: BLE001
             return None
 
+    @_inline_when_guided()
     def _with_wait_dialog(self, title: str, text: str, func):
         """Execute func() dans un thread pendant qu'une petite fenetre d'information (barre de progression sans fin) est affichee ; l'interface reste vivante. Relance l'exception eventuelle."""
         c = self._theme_colors()

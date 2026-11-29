@@ -62,9 +62,9 @@ def auto():
         gd = app._guide
         if gd is not None and gd.active and gd.phase == "ask" and gd._inline_host is not None and gd._inline_host.winfo_exists():
             host, qid = gd._inline_host, gd._qid
-            if not any(s[0] == qid and s[1] is host for s in seen):
+            widgets = list(walk(host)) + list(walk(gd._footer))      # boutons dans le pied de la carte
+            if not any(s[0] == qid and s[1] is host for s in seen) and any(isinstance(w, tk.Button) for w in widgets):      # la fenetre d'attente (controle de la version) n'a pas de bouton
                 seen.append((qid, host))
-                widgets = list(walk(host))
                 btn = lambda txt: next((w for w in widgets if isinstance(w, tk.Button) and w.cget("text") == txt), None)
                 if mode["cancel_at"] == qid:
                     gd._cancel_clicked()

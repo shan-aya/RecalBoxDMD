@@ -212,9 +212,9 @@ def _create_pl():
 app._mode1_gifpack_bg_thread = None
 res = run_form(lambda: app._prompt_playlists_inline(), "playlists",
                [(500, lambda: _check_folder("alpha")), (700, _create_pl), (900, lambda: button("Continuer").invoke())])
-pl_file = app.sd_dir / "playlists" / "ma_playlist.txt"
+pl_file = app.sd_dir / "playlists" / "alpha.txt"
 check(log["cls"] == "InlineDialog" and log["in_card"] and log["footer_btns"] >= 2, f"playlists : le formulaire est DANS la carte, boutons dans le pied ({log['cls']}, {log['footer_btns']})")
-check(res == 1 and pl_file.exists() and "# FULL:alpha" in pl_file.read_text(encoding="utf-8") and "/gifs/alpha/g0.gif" in pl_file.read_text(encoding="utf-8"), f"playlists : « ma_playlist » ecrite avec ses 3 GIF et le marqueur FULL ({res!r})")
+check(res == 1 and pl_file.exists() and "# FULL:alpha" in pl_file.read_text(encoding="utf-8") and "/gifs/alpha/g0.gif" in pl_file.read_text(encoding="utf-8"), f"playlists : « alpha » (nom propose d'apres le dossier coche) ecrite avec ses 3 GIF et le marqueur FULL ({res!r})")
 check(app._guide.qst["playlists"]["answer"] == app._guide.t["ch"]["playlists_n"].format(n=1), f"playlists : reponse notee ({app._guide.qst['playlists']['answer']!r})")
 close_guide()
 _before = sorted(p.name for p in (app.sd_dir / "playlists").glob("*.txt"))
