@@ -32,7 +32,7 @@ T = {
         "s2": "ÉTAPE 2 · À AVOIR SOUS LA MAIN", "auto": "Ces vérifications se font toutes seules à l'ouverture.", "recheck": "Vérifier à nouveau", "checking": "Vérification…",
         "s3": "ÉTAPE 3", "go": "Commencer l'installation  ▶", "quit": "Quitter", "still": "Vous pouvez commencer quand même : le guide vous aidera pour ce qui manque.",
         "tech": "Détails techniques", "tech_hide": "Masquer les détails techniques",
-        "rb_found": "Recalbox trouvée", "rb_none": "Recalbox introuvable", "rb_none_d": "Allumez-la sur le même réseau que ce PC, ou saisissez son adresse au moment de commencer.",
+        "rb_found": "Recalbox trouvée", "rb_found_n": "Recalbox trouvées", "rb_none": "Recalbox introuvable", "rb_none_d": "Allumez-la sur le même réseau que ce PC, ou saisissez son adresse au moment de commencer.",
         "pi_found": "Raspberry Pi trouvé sur le réseau", "pi_card": "Carte du Raspberry Pi détectée", "pi_none": "Aucun Raspberry Pi ni carte détectés",
         "pi_none_d": "Insérez une carte de 16 Go ou plus : elle sera effacée et préparée pour vous.",
         "sd_found": "Carte SD du DMD détectée", "sd_none": "Carte SD du DMD non détectée", "sd_none_d": "Insérez-la dans ce PC : elle est lue et complétée, jamais effacée.",
@@ -53,7 +53,7 @@ T = {
         "s2": "STEP 2 · WHAT YOU NEED", "auto": "These checks run by themselves when this page opens.", "recheck": "Check again", "checking": "Checking…",
         "s3": "STEP 3", "go": "Start the installation  ▶", "quit": "Quit", "still": "You can start anyway: the guide will help with whatever is missing.",
         "tech": "Technical details", "tech_hide": "Hide technical details",
-        "rb_found": "Recalbox found", "rb_none": "Recalbox not found", "rb_none_d": "Turn it on, on the same network as this PC, or type its address when you start.",
+        "rb_found": "Recalbox found", "rb_found_n": "Recalbox found (several)", "rb_none": "Recalbox not found", "rb_none_d": "Turn it on, on the same network as this PC, or type its address when you start.",
         "pi_found": "Raspberry Pi found on the network", "pi_card": "Raspberry Pi card detected", "pi_none": "No Raspberry Pi or card detected",
         "pi_none_d": "Insert a 16 GB or larger card: it will be erased and prepared for you.",
         "sd_found": "DMD SD card detected", "sd_none": "DMD SD card not detected", "sd_none_d": "Insert it in this PC: it is read and completed, never erased.",
@@ -74,7 +74,7 @@ T = {
         "s2": "PASO 2 · LO QUE NECESITA", "auto": "Estas comprobaciones se hacen solas al abrir la página.", "recheck": "Comprobar de nuevo", "checking": "Comprobando…",
         "s3": "PASO 3", "go": "Empezar la instalación  ▶", "quit": "Salir", "still": "Puede empezar igualmente: la guía le ayudará con lo que falte.",
         "tech": "Detalles técnicos", "tech_hide": "Ocultar los detalles técnicos",
-        "rb_found": "Recalbox encontrada", "rb_none": "Recalbox no encontrada", "rb_none_d": "Enciéndala en la misma red que este PC, o escriba su dirección al empezar.",
+        "rb_found": "Recalbox encontrada", "rb_found_n": "Recalbox encontradas", "rb_none": "Recalbox no encontrada", "rb_none_d": "Enciéndala en la misma red que este PC, o escriba su dirección al empezar.",
         "pi_found": "Raspberry Pi encontrada en la red", "pi_card": "Tarjeta de la Raspberry Pi detectada", "pi_none": "Ninguna Raspberry Pi ni tarjeta detectadas",
         "pi_none_d": "Inserte una tarjeta de 16 GB o más: se borrará y se preparará por usted.",
         "sd_found": "Tarjeta SD del DMD detectada", "sd_none": "Tarjeta SD del DMD no detectada", "sd_none_d": "Insértela en este PC: se lee y se completa, nunca se borra.",
@@ -91,21 +91,35 @@ T = {
 
 
 def check_recalbox(tkmod, prefs):
-    """(trouvee, adresse) -- partage reseau « RECALBOX » ou adresse memorisee ; jamais d'exception."""
+    """(trouvee, texte des adresses) -- 1) nom reseau « RECALBOX » ; 2) adresses memorisees (recalbox_ip) ; 3) adresses annoncees par le DMD (liste recalbox_ip du DMD, que
+    l'on connait ou non : une Recalbox renommee n'est pas trouvee par son nom). Chaque adresse est testee (joignabilite SMB). Jamais d'exception."""
+    found = []
     try:
         host = tkmod.detect_recalbox_share(2.0)
-        if not host:
-            ips = tkmod.split_recalbox_ips(prefs.get("recalbox_ip"))
-            host = ips[0] if ips else None
-            if host:
-                import socket
-                with socket.create_connection((host, 445), timeout=1.5):
-                    pass
         if host:
-            return True, tkmod.resolve_recalbox_ip(host)
+            found.append(tkmod.resolve_recalbox_ip(host))
     except Exception:   # noqa: BLE001
         pass
-    return False, ""
+    cand = []
+    try:
+        cand += list(tkmod.split_recalbox_ips(prefs.get("recalbox_ip")))
+    except Exception:   # noqa: BLE001
+        pass
+    try:
+        known = [x for x in (prefs.get("dmd_ip"),) if x]
+        for d in tkmod.find_dmds(known, scan_timeout=1.0, scan=False):
+            cand += [ip for ip in d.get("rb_ips", [])]
+    except Exception:   # noqa: BLE001
+        pass
+    for ip in cand:
+        if ip in found:
+            continue
+        try:
+            if tkmod.is_recalbox_reachable(ip):
+                found.append(ip)
+        except Exception:   # noqa: BLE001
+            pass
+    return (True, " · ".join(found)) if found else (False, "")
 
 
 def check_device(tkmod, prefs, pi):
@@ -359,7 +373,7 @@ class Mode1Home:
             if rb is None:
                 self._chip(b3, "wait", t["wait"], "", c)
             elif rb[0] is True:
-                self._chip(b3, "ok", t["rb_found"], rb[1], c)
+                self._chip(b3, "ok", t["rb_found_n"] if " · " in rb[1] else t["rb_found"], rb[1], c)
             else:
                 missing = True
                 self._chip(b3, "no", t["rb_none"], t["rb_none_d"], c)
