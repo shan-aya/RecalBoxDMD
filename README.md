@@ -71,7 +71,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T10** | ESP32 / Pi / Toolkit | Game GIFs while playing |
 | **T11** | Toolkit | Logo customization |
 | **T12** | Toolkit | Target badge and Playlist over Wi-Fi |
-| **T13** | Toolkit | Installation tab (Mode 1) |
+| **T13** | Toolkit | Installation tab (Mode 1, guided) |
 | **T14** | Toolkit | Format an SD card as FAT32 |
 | **T15** | Toolkit | Compatibility notices (⚠ badge) in the toolkit |
 | **T16** | Raspberry Pi | Pi update button stays on alpha |

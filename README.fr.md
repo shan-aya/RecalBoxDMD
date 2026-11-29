@@ -71,7 +71,7 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 | **T10** | ESP32 / Pi / Toolkit | GIF du jeu pendant la partie |
 | **T11** | Toolkit | Personnalisation des logos |
 | **T12** | Toolkit | Pastille de cible et Playlist en Wi-Fi |
-| **T13** | Toolkit | Onglet Installation (Mode 1) |
+| **T13** | Toolkit | Onglet Installation (Mode 1, guidé) |
 | **T14** | Toolkit | Formater une carte SD en FAT32 |
 | **T15** | Toolkit | Avis de compatibilité (pastille ⚠) dans le toolkit |
 | **T16** | Raspberry Pi | Le bouton de mise à jour du Pi reste en alpha |

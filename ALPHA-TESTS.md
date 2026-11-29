@@ -129,15 +129,17 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 
 **Expected** : The right target is preselected, inapplicable modes are greyed out, playlists arrive on the device.
 
-## T13 · Installation tab (Mode 1)  —  *Toolkit*
+## T13 · Installation tab (Mode 1, guided)  —  *Toolkit*
 
 **Steps**
 
-1. Toolkit → *Installation* tab → page *Without a Recalbox*, then *With a Recalbox*.
-2. Go through Start / Next / Continue: ROMs folder first, then Recalbox version.
-3. Read the warnings about the Recalbox version and scraped media.
+1. Toolkit → *Installation* tab: the **home page** shows two cards, *With a Recalbox* and *Without a Recalbox*, the DMD choice (**ESP32** or **Raspberry Pi**) and what you need at hand. Check that the Recalbox is found (also when renamed).
+2. Pick a path and start: the panel asks every question **inside itself** (no separate window, buttons always visible at the bottom): games folder, systems and Recalbox version, Pi settings (Pi only), themes, quotes, own GIFs and playlists, microSD card.
+3. Read the microSD size advice (8 GB minimum for the ESP32), then let the install run: the steps and their progress are shown one by one.
+4. ESP32: at the end, copy to the microSD card **in the panel** (replace / keep existing files / later), then press *Finish*. Pi: let the card be written (administrator prompt).
+5. Repeat with the other DMD choice (ESP32 / Pi) and, if you can, with *Without a Recalbox*.
 
-**Expected** : Next / Continue refuse an invalid ROMs folder; the warnings are clear; the copy completes.
+**Expected** : The Recalbox is detected; no question opens a separate window; lists scroll on their own while the buttons stay visible; Next / Continue refuse an invalid ROMs folder; the copy to the card completes inside the panel and *Finish* returns to the home page (never to the old technical form).
 
 ## T14 · Format an SD card as FAT32  —  *Toolkit*
 

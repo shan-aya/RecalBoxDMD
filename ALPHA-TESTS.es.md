@@ -129,15 +129,17 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 
 **Esperado** : Se preselecciona el destino correcto, los modos no aplicables están en gris y las playlists llegan al dispositivo.
 
-## T13 · Pestaña Instalación (Modo 1)  —  *Toolkit*
+## T13 · Pestaña Instalación (Modo 1, guiado)  —  *Toolkit*
 
 **Pasos**
 
-1. Toolkit → pestaña *Instalación* → página *Sin Recalbox* y luego *Con una Recalbox*.
-2. Recorrer Iniciar / Siguiente / Continuar: primero la carpeta de ROMs y luego la versión de Recalbox.
-3. Leer los avisos sobre la versión de Recalbox y los medios scrapeados.
+1. Toolkit → pestaña *Instalación*: la **página de inicio** muestra dos tarjetas, *Con una Recalbox* y *Sin Recalbox*, la elección del DMD (**ESP32** o **Raspberry Pi**) y lo que necesita a mano. Comprobar que se encuentra la Recalbox (también si está renombrada).
+2. Elegir un recorrido e iniciar: el panel hace todas las preguntas **dentro del panel** (sin ventanas aparte, botones siempre visibles abajo): carpeta de juegos, sistemas y versión de Recalbox, ajustes de la Pi (solo Pi), temas, citas, GIF propios y listas, tarjeta microSD.
+3. Leer el consejo de tamaño de la tarjeta microSD (8 GB mínimo para el ESP32) y dejar que la instalación avance: los pasos y su progreso se muestran uno a uno.
+4. ESP32: al final, copiar a la tarjeta microSD **en el panel** (reemplazar / conservar los archivos existentes / más tarde) y pulsar *Terminar*. Pi: dejar que se escriba la tarjeta (petición de administrador).
+5. Repetir con la otra elección de DMD (ESP32 / Pi) y, si es posible, con *Sin Recalbox*.
 
-**Esperado** : Siguiente / Continuar rechazan una carpeta de ROMs no válida; los avisos son claros; la copia termina.
+**Esperado** : Se detecta la Recalbox; ninguna pregunta abre una ventana aparte; las listas se desplazan solas y los botones siguen visibles; Siguiente / Continuar rechazan una carpeta de ROMs no válida; la copia a la tarjeta termina dentro del panel y *Terminar* vuelve al inicio (nunca al antiguo formulario técnico).
 
 ## T14 · Formatear una tarjeta SD en FAT32  —  *Toolkit*
 
