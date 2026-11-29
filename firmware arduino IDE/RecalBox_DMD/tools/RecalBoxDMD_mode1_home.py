@@ -90,16 +90,9 @@ T = {
 }
 
 
-def check_recalbox(tkmod, prefs):
-    """(trouvee, texte des adresses) -- 1) nom reseau « RECALBOX » ; 2) adresses memorisees (recalbox_ip) ; 3) adresses annoncees par le DMD (liste recalbox_ip du DMD, que
-    l'on connait ou non : une Recalbox renommee n'est pas trouvee par son nom). Chaque adresse est testee (joignabilite SMB). Jamais d'exception."""
-    found = []
-    try:
-        host = tkmod.detect_recalbox_share(2.0)
-        if host:
-            found.append(tkmod.resolve_recalbox_ip(host))
-    except Exception:   # noqa: BLE001
-        pass
+def announced_recalbox_ips(tkmod, prefs):
+    """Adresses de Recalbox JOIGNABLES connues autrement que par le nom reseau : reglage recalbox_ip, puis liste annoncee par le DMD. Sert a l'accueil ET a la question
+    « Votre Recalbox » du guide (une Recalbox renommee n'est pas trouvee par son nom). Jamais d'exception."""
     cand = []
     try:
         cand += list(tkmod.split_recalbox_ips(prefs.get("recalbox_ip")))
@@ -111,14 +104,29 @@ def check_recalbox(tkmod, prefs):
             cand += [ip for ip in d.get("rb_ips", [])]
     except Exception:   # noqa: BLE001
         pass
+    out = []
     for ip in cand:
-        if ip in found:
+        if ip in out:
             continue
         try:
             if tkmod.is_recalbox_reachable(ip):
-                found.append(ip)
+                out.append(ip)
         except Exception:   # noqa: BLE001
             pass
+    return out
+
+
+def check_recalbox(tkmod, prefs):
+    """(trouvee, texte des adresses) -- 1) nom reseau « RECALBOX » ; 2) adresses memorisees (recalbox_ip) ; 3) adresses annoncees par le DMD (liste recalbox_ip du DMD, que
+    l'on connait ou non : une Recalbox renommee n'est pas trouvee par son nom). Chaque adresse est testee (joignabilite SMB). Jamais d'exception."""
+    found = []
+    try:
+        host = tkmod.detect_recalbox_share(2.0)
+        if host:
+            found.append(tkmod.resolve_recalbox_ip(host))
+    except Exception:   # noqa: BLE001
+        pass
+    found += [ip for ip in announced_recalbox_ips(tkmod, prefs) if ip not in found]
     return (True, " · ".join(found)) if found else (False, "")
 
 

@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v226 - 2026-11-29 - safe-modify - Mode 1, question « Votre Recalbox » : si le nom reseau RECALBOX ne repond pas et que le reglage recalbox_ip est vide, on propose les adresses de Recalbox annoncees par le DMD (RecalBoxDMD_mode1_home.announced_recalbox_ips, comme l'accueil) au lieu de demander une saisie manuelle.
 # v225 - 2026-11-29 - safe-modify - ACCUEIL : choix de l'appareil (DMD ESP32 / Raspberry Pi) sur l'accueil de l'onglet Installation (seul aiguillage : a la 1re installation la carte SD du PC est vierge et le DMD absent, aucune detection ne decide) ; la question « Votre appareil » du panneau guide n'est plus posee dans ce cas (_mode1_target_answer, _home_target_chosen).
 # v224 - 2026-11-29 - safe-modify - Mode 1 « Avec une Recalbox » : dossier des jeux, systemes et version Recalbox deviennent les 3 premieres questions du panneau guide (_guided_source_questions, repli sur le formulaire d'origine) ; identifiants NAS saisis dans la carte ; liste des systemes en exportselection=False (la selection ne saute plus quand un champ prend la selection X).
 # v223 - 2026-11-29 - safe-modify - ACCUEIL de l'onglet Installation refondu (module RecalBoxDMD_mode1_home) : deux cartes de situation (Avec / Sans Recalbox), etapes de l'installation avec durees, pre-requis verifies en direct (Recalbox, appareil), bouton « Commencer l'installation » ; le formulaire d'origine reste dessous (etapes 1 et 2).
@@ -13835,6 +13836,15 @@ class RetroBoxLEDGui:
                 pref_ips = self.tkmod.split_recalbox_ips(prefs.get("recalbox_ip"))
                 self._mode1_extra_ips = pref_ips[1:]   # v315 firmware : autres Recalbox connues (le DMD bascule seul)
                 target = self.tkmod.detect_recalbox_share() or (pref_ips[0] if pref_ips else "")
+                if not target:      # v226 : Recalbox renommee, reglage vide : adresses annoncees par le DMD (les memes que sur l'accueil)
+                    try:
+                        import RecalBoxDMD_mode1_home as _h1
+                        _ann = _h1.announced_recalbox_ips(self.tkmod, prefs)
+                        if _ann:
+                            target = _ann[0]
+                            self._mode1_extra_ips = _ann[1:]
+                    except Exception:   # noqa: BLE001
+                        pass
                 confirmed = False
                 if target and self.tkmod.is_recalbox_reachable(target):
                     # Affiche l'IP (pas "RECALBOX", identique quelle que soit
