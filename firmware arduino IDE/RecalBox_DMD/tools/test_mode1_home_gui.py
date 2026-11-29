@@ -74,6 +74,25 @@ check(any("Commencer l'installation" in t for t in tx), "le bouton « Commencer 
 check(any(t.startswith("Recalbox introuvable") for t in tx), "Recalbox absente : avis affiche")
 check(any("Quitter" == t for t in tx), "« Quitter » est present (lien discret)")
 
+# appareil : seul aiguillage (carte SD vierge, DMD absent a la 1re installation)
+tx = texts()
+check("DMD ESP32" in tx and "Raspberry Pi" in tx, "l'accueil propose le choix ESP32 / Raspberry Pi")
+check(any(t.startswith("Carte SD du DMD") or t.startswith("Carte microSD") for t in tx) and not any("détectée" in t for t in tx), "prerequis de l'appareil : information, jamais une detection de la carte")
+app._mode1_home._choose_device("esp")
+pump(1.0)
+check(app._target_key() == "esp" and any(t.startswith("Carte SD du DMD") for t in texts()), "choix ESP32 : cible changee, prerequis suivis")
+app._mode1_home._choose_device("pi")
+pump(1.0)
+check(app._target_key() == "pi" and any(t.startswith("Carte microSD") for t in texts()), "choix Raspberry Pi : cible changee, prerequis suivis")
+app._home_target_chosen = True
+check(app._mode1_target_answer() == "pi", "appareil choisi sur l'accueil : la question du guide n'est pas posee")
+app._guide_open_questions()
+check("target" not in app._guide.qlist, "... et elle n'est plus dans la liste des questions du panneau")
+app._guide.close()
+app._guide = None
+app._home_target_chosen = False
+pump(0.8)
+
 # cartes : Sans Recalbox
 app._mode1_home._choose("norb")
 pump(1.2)

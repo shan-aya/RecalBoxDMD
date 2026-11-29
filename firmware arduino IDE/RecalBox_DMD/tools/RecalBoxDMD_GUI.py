@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v225 - 2026-11-29 - safe-modify - ACCUEIL : choix de l'appareil (DMD ESP32 / Raspberry Pi) sur l'accueil de l'onglet Installation (seul aiguillage : a la 1re installation la carte SD du PC est vierge et le DMD absent, aucune detection ne decide) ; la question « Votre appareil » du panneau guide n'est plus posee dans ce cas (_mode1_target_answer, _home_target_chosen).
 # v224 - 2026-11-29 - safe-modify - Mode 1 « Avec une Recalbox » : dossier des jeux, systemes et version Recalbox deviennent les 3 premieres questions du panneau guide (_guided_source_questions, repli sur le formulaire d'origine) ; identifiants NAS saisis dans la carte ; liste des systemes en exportselection=False (la selection ne saute plus quand un champ prend la selection X).
 # v223 - 2026-11-29 - safe-modify - ACCUEIL de l'onglet Installation refondu (module RecalBoxDMD_mode1_home) : deux cartes de situation (Avec / Sans Recalbox), etapes de l'installation avec durees, pre-requis verifies en direct (Recalbox, appareil), bouton « Commencer l'installation » ; le formulaire d'origine reste dessous (etapes 1 et 2).
 # v222 - 2026-11-29 - safe-modify - MODE 1 GUIDE, PALIER C : les FORMULAIRES s'affichent aussi dans la carte du panneau : Wi-Fi du DMD (_prompt_wifi_dialog), adresse Recalbox (_prompt_recalbox_ip_dialog), choix des themes (_pick_themes_dialog), carte SD (_prompt_sd_card_dialog) et la petite fenetre d'attente (_busy_call), par le meme adaptateur @_inline_when_guided (aucun dialogue reecrit). Les boites natives ouvertes depuis un dialogue en ligne (ex. confirmation du formatage de la carte SD) sont rattachees a la fenetre principale. Le recapitulatif reprend le nom du reseau Wi-Fi (JAMAIS le mot de passe), l'adresse, le nombre de themes, le lecteur et le nom du Pi. Restent des fenetres : reglages du Pi, galerie de l'image de secours, fenetre des citations, onglet Playlist. Non teste sur un vrai Mode 1.
@@ -13233,6 +13234,16 @@ class RetroBoxLEDGui:
         self.target_var.set(v)
         self._on_target_change()
 
+    def _mode1_target_answer(self) -> Optional[str]:
+        """v225 : l'appareil (ESP32 / Raspberry Pi) est choisi sur l'ACCUEIL de l'onglet Installation ; la question du panneau guide n'est posee que sans accueil (repli)."""
+        if getattr(self, "_home_target_chosen", False):
+            k = self._target_key()
+            g = getattr(self, "_guide", None)
+            if g is not None and g.active:
+                g.set_target(k == "pi")
+            return k
+        return self._prompt_mode1_target()
+
     def _target_key(self) -> str:
         v = self.target_var.get() if getattr(self, "target_var", None) is not None else "esp"
         return "pi" if v == "pi" else "esp"
@@ -13435,6 +13446,7 @@ class RetroBoxLEDGui:
         except _cancelled_exc:
             print("[GUI] Installation annulée depuis le panneau guide.")
         finally:
+            self._home_target_chosen = False
             self._guide_questions_cleanup()
 
     def _guide_q_active(self) -> bool:
@@ -13593,7 +13605,7 @@ class RetroBoxLEDGui:
                 # Installation SANS Recalbox : ni dossier ROMs ni systemes ; seul l'appareil est a choisir (meme popup que le Mode 1 avec Recalbox)
                 self._guide_open_questions()           # v221 : les questions s'affichent dans le panneau guide, des la premiere
                 self._guide_q("target")
-                _m1 = self._prompt_mode1_target()
+                _m1 = self._mode1_target_answer()
                 if _m1 is None:
                     return
                 if _m1 != self._target_key():
@@ -13617,7 +13629,7 @@ class RetroBoxLEDGui:
                 # Le Mode 1 se deroule differemment selon l'appareil (carte SD de l'ESP32 / carte du Raspberry Pi) : choix EXPLICITE a chaque lancement, apres validation du dossier ROMs.
                 self._guide_open_questions()           # v221 : les questions s'affichent dans le panneau guide, des la premiere
                 self._guide_q("target")
-                _m1 = self._prompt_mode1_target()
+                _m1 = self._mode1_target_answer()
                 if _m1 is None:
                     return
                 if _m1 != self._target_key():

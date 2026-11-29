@@ -470,7 +470,8 @@ class Mode1Guide:
 
     def _build_qlist(self):
         q = [] if self.norb else ["roms", "systems", "version"]       # v224 : dossier des jeux, systemes, version Recalbox = les 3 premieres questions (page Avec une Recalbox)
-        q.append("target")
+        if not getattr(self.gui, "_home_target_chosen", False):
+            q.append("target")          # v225 : appareil deja choisi sur l'accueil -> pas de question
         if not self.norb:
             q.append("desclang")
         if not self.pi:
