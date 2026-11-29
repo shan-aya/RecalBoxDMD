@@ -693,6 +693,28 @@ REDUCER = "area"          # "area" (v20, aire exacte comme ES) | "sharp" (v18/v1
 THIN_OPEN, THIN_GROW = 0.40, 0.25      # v19 : rayons (en LED) de detection / d'epaississement des traits plus fins qu'environ une demi-LED ; 0 = desactive
 
 
+FAST_RANK = True   # v21 (2026-10-20) : Min/MaxFilter de Pillow (rankfilter, O(k^2), ne libere pas le GIL) remplaces par une fenetre separable numpy, RESULTAT IDENTIQUE (verifie) : ~6x plus rapide
+
+
+def _win_extreme(a, k, use_max):
+    """Equivalent exact de ImageFilter.MinFilter(k) / MaxFilter(k) (k impair, fenetre carree) sur un tableau uint8 (H, W) ou (H, W, C). Aux bords Pillow tronque la
+    fenetre (min / max des voisins existants) : on rembourre avec la valeur neutre (255 pour min, 0 pour max)."""
+    np, _ = _imports()
+    r = k // 2
+    if r == 0:
+        return a.copy()
+    h, w = a.shape[:2]
+    f = np.maximum if use_max else np.minimum
+    pad = [(r, r), (r, r)] + [(0, 0)] * (a.ndim - 2)
+    p = np.pad(a, pad, mode="constant", constant_values=0 if use_max else 255)
+    t = p[:h]
+    for d in range(1, 2 * r + 1):
+        t = f(t, p[d:h + d])
+    u = t[:, :w]
+    for d in range(1, 2 * r + 1):
+        u = f(u, t[:, d:w + d])
+    return u
+
 def thicken_thin_strokes(rgb, nw, open_r=THIN_OPEN, grow_r=THIN_GROW, thr=40):
     """Epaissit AVANT la reduction les traits plus fins qu'environ une demi-LED (texte fin « TECHNOLOGIES », contours d'un trait, branches du symbole Atari) : ils sont sinon
     coupes en tirets ou en points isoles. Detection : matiere allumee qui disparait a une ouverture morphologique de rayon open_r LED ; ces pixels sont dilates de grow_r LED
@@ -708,14 +730,24 @@ def thicken_thin_strokes(rgb, nw, open_r=THIN_OPEN, grow_r=THIN_GROW, thr=40):
     mask = a.max(axis=2) >= thr
     if not mask.any():
         return rgb
-    m = Image.fromarray((mask * 255).astype(np.uint8), "L")
-    opened = np.asarray(m.filter(ImageFilter.MinFilter(2 * ro + 1)).filter(ImageFilter.MaxFilter(2 * ro + 1))) > 0
-    thin = mask & ~opened
-    if not thin.any():
-        return rgb
-    tm = np.asarray(Image.fromarray((thin * 255).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(2 * rg + 1))) > 0
-    grow = tm & ~mask
-    src = np.asarray(Image.fromarray(np.where(thin[..., None], a, 0).astype(np.uint8), "RGB").filter(ImageFilter.MaxFilter(2 * rg + 1)))
+    if FAST_RANK:
+        m8 = (mask * 255).astype(np.uint8)
+        opened = _win_extreme(_win_extreme(m8, 2 * ro + 1, False), 2 * ro + 1, True) > 0
+        thin = mask & ~opened
+        if not thin.any():
+            return rgb
+        tm = _win_extreme((thin * 255).astype(np.uint8), 2 * rg + 1, True) > 0
+        grow = tm & ~mask
+        src = _win_extreme(np.where(thin[..., None], a, 0).astype(np.uint8), 2 * rg + 1, True)
+    else:
+        m = Image.fromarray((mask * 255).astype(np.uint8), "L")
+        opened = np.asarray(m.filter(ImageFilter.MinFilter(2 * ro + 1)).filter(ImageFilter.MaxFilter(2 * ro + 1))) > 0
+        thin = mask & ~opened
+        if not thin.any():
+            return rgb
+        tm = np.asarray(Image.fromarray((thin * 255).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(2 * rg + 1))) > 0
+        grow = tm & ~mask
+        src = np.asarray(Image.fromarray(np.where(thin[..., None], a, 0).astype(np.uint8), "RGB").filter(ImageFilter.MaxFilter(2 * rg + 1)))
     out = a.copy()
     out[grow] = src[grow]
     return Image.fromarray(out, "RGB")
@@ -863,7 +895,12 @@ def convert_bytes(data, is_svg, widen=0.0, cut=None, lighten=None):
         big = Image.open(io.BytesIO(data)).convert("RGBA")
     a = np.asarray(_fit(big, widen, cut, lighten), dtype=np.uint16)
     v = ((a[..., 0] & 0xF8) << 8) | ((a[..., 1] & 0xFC) << 3) | (a[..., 2] >> 3)
-    return v.astype("<u2").tobytes()
+    out = v.astype("<u2").tobytes()
+    try:
+        import dgc_mark                      # filigrane invisible DGC (voir dgc_mark.py)
+        return dgc_mark.mark_raw565(out)
+    except Exception:  # noqa: BLE001
+        return out
 
 
 # --------------------------------------------------------------------------- apercu
@@ -1527,7 +1564,7 @@ def embedded_logos_download(cache_dir=None, log=print):
 def load_embedded_logos(cache_dir=None, log=print):
     """-> (base {id: octets SVG}, variantes {langue: {id: octets SVG}}) depuis l'archive des logos embarques."""
     base, var = {}, {}
-    local = os.environ.get("RBDMD_EMBEDDED_LOGOS_DIR")      # copie lue sur une Recalbox ALPHA (check_recalbox_system_theme.py) : plus recente que l'archive publique
+    local = os.environ.get("RBDMD_EMBEDDED_LOGOS_DIR")      # copie lue sur une Recalbox ALPHA (tools/theme_package/check_recalbox_system_theme.py) : plus recente que l'archive publique
     if local and os.path.isdir(local):
         for f in sorted(os.listdir(local)):
             name, ext = os.path.splitext(f)
@@ -1854,6 +1891,47 @@ def theme_xml_version(theme_dir):
         return None
 
 
+def hub_latest_versions(log=print):
+    """{dossier: derniere version publiee} des themes du hub PUBLIC (list.json + descriptor.json ; themes patron et themes systeme exclus). {} si le hub est injoignable.
+    Sert a signaler un theme installe sur la Recalbox plus ancien que la derniere version publiee (voir rb_outdated)."""
+    try:
+        lst = _hub_json("list.json", log)
+    except Exception:
+        return {}
+    folders = [t.get("folder", "") for t in lst.get("themes", []) if t.get("active", True) and t.get("folder")]
+
+    def _one(f):
+        try:
+            return f, _hub_json(f"{f}/descriptor.json", lambda *a: None).get("version")
+        except Exception:
+            return f, None
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        return {f: v for f, v in ex.map(_one, folders) if v is not None}
+
+
+def rb_installed_from(rb_themes, name):
+    """URL de telechargement (.installedFrom, ecrite par le gestionnaire de themes de la Recalbox) du theme installe ; None pour une copie manuelle."""
+    try:
+        with open(os.path.join(rb_themes, name, ".installedFrom"), encoding="utf-8", errors="replace") as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def rb_outdated(rb_themes, names, latest):
+    """LECTURE SEULE : {theme: (version installee, derniere version publiee)} pour les themes INSTALLES sur la Recalbox dont la derniere version publiee est PLUS RECENTE.
+    latest = {dossier: version} (hub public, + themes patron fournis par l'appelant). Un theme sans version connue d'un cote ou de l'autre n'est pas signale."""
+    out = {}
+    for n in names:
+        lat = latest.get(n)
+        inst = theme_xml_version(os.path.join(rb_themes, n))
+        if lat is not None and inst and version_newer(lat, inst):
+            out[n] = (inst, lat)
+    return out
+
+
 def same_version(a, b):
     """Meme version de theme (insensible a un « v » initial et a un « 1.50 » / « 1.5 »)."""
     def norm(x):
@@ -1873,9 +1951,14 @@ def _has_converted_logos(out_root, folder):
         return False
 
 
-def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, prefer=(), progress=None):
+def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, prefer=(), progress=None, latest_extra=None, package=None):
     """Etat de chaque theme : NOUVEAU (jamais converti), MAJ (version du hub / logos du theme installe / rendu), A JOUR.
-    progress(fait, total, nom_du_theme) : appele (depuis un fil d'execution) a chaque theme de la Recalbox analyse (lecture reseau lente : affichage de l'avancement)."""
+    progress(fait, total, nom_du_theme) : appele (depuis un fil d'execution) a chaque theme de la Recalbox analyse (lecture reseau lente : affichage de l'avancement).
+    package = manifeste du paquet GitHub (facultatif) : un theme installe a la MEME version que le paquet (meme pipeline, theme non ignore) et jamais converti ici depuis la Recalbox / le hub n'a pas
+    besoin de l'analyse de ses logos (c'est le paquet qui sera utilise) : seule sa version (theme.xml) est lue -> verification en quelques secondes au lieu d'une minute.
+    latest_extra = {dossier: derniere version} de themes absents du hub public (themes PATRON, interroges PAR la Recalbox : voir RecalBoxDMD_tool.rb_patron_latest_versions).
+    Un theme installe dont la derniere version publiee est plus recente que la copie de la Recalbox est signale « a mettre a jour sur la Recalbox » (le Mode 12 ne met pas
+    a jour le theme lui-meme : c'est le gestionnaire de themes de la Recalbox)."""
     rows = []
     hub = []
     if use_hub:
@@ -1921,9 +2004,40 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
 
         # v5 : themes analyses en parallele (l'attente est reseau : ~38 s en sequence pour 11 themes, dont ~17 s pour un seul)
         from concurrent.futures import ThreadPoolExecutor, as_completed
+        pkg_themes = (package or {}).get("themes", {})
+        try:
+            pkg_pipe = int((package or {}).get("pipeline") or 0)
+        except (TypeError, ValueError):
+            pkg_pipe = 0
+        pkg_skipped = set(((package or {}).get("skipped") or {}).keys())
+
+        def _fast(name):
+            """Version installee (theme.xml) si le paquet GitHub est EQUIVALENT et que l'analyse des logos est inutile, sinon None."""
+            if not package or pkg_pipe < PIPELINE_VERSION:
+                return None
+            d = theme_dir_name(name)
+            entry = pkg_themes.get(d)
+            if not entry or d in pkg_skipped:
+                return None
+            local = _read_source_json(out_root, name)
+            if local and local.get("source") != "package":       # converti depuis la Recalbox / le hub : sa signature doit etre comparee a la copie installee
+                return None
+            ver = theme_xml_version(os.path.join(rb_themes, name))
+            return ver if (ver and same_version(entry.get("version"), ver)) else None
+
         scanned, done = {}, 0
+        for n in names:
+            v = _fast(n)
+            if v is not None:
+                scanned[n] = (True, None, None, v)       # (logos non analyses, pas de signature, pas d'erreur, version installee)
+                done += 1
+                if progress:
+                    try:
+                        progress(done, len(names), n)
+                    except Exception:
+                        pass
         with ThreadPoolExecutor(max_workers=4) as ex:
-            futs = {ex.submit(_scan, n): n for n in names}
+            futs = {ex.submit(_scan, n): n for n in names if n not in scanned}
             for fu in as_completed(futs):
                 scanned[futs[fu]] = fu.result()
                 done += 1
@@ -1932,6 +2046,9 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
                         progress(done, len(names), futs[fu])
                     except Exception:
                         pass
+        latest = {h["folder"]: h.get("version") for h in hub if h.get("active", True) and not h.get("system") and h.get("version") is not None} if use_hub else {}
+        latest.update(latest_extra or {})
+        outdated = rb_outdated(rb_themes, names, latest)
         for name in names:
             local = _read_source_json(out_root, name)
             logos, sig, err, rbver = scanned[name]
@@ -1962,6 +2079,10 @@ def check_status(out_root, rb_themes=None, use_hub=True, known=None, log=print, 
                 rows.append((name, "MAJ", "converti depuis le hub : la Recalbox a d'autres logos (la Recalbox est la référence)", rbver, "rb"))
             else:
                 rows.append((name, "A JOUR", f"converti {local.get('converted')} (source {local.get('source')})", rbver, "rb"))
+        for i, r in enumerate(rows):       # theme installe PLUS ANCIEN que la derniere version publiee : a mettre a jour d'abord sur la Recalbox
+            if r[4] == "rb" and r[0] in outdated and r[1] in ("A JOUR", "NOUVEAU", "MAJ", "DIFFERENT"):
+                inst, lat = outdated[r[0]]
+                rows[i] = (r[0], "MAJ" if r[1] == "A JOUR" else r[1], f"à mettre à jour sur la Recalbox (gestionnaire de thèmes) : v{inst} -> v{lat}", r[3], "rb")
     return rows
 
 
