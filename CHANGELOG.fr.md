@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-11-29 — Démon Pi 4.02 (alpha) : un Pi en Ethernet n'est plus forcé de saisir un réseau Wi-Fi
+
+- **Corrigé (signalé par un utilisateur) : Pi branché en Ethernet, configuration web qui exige un SSID + mot de passe et ne permet rien d'autre.** Tant que le point d'accès de configuration était actif, la page d'accueil était toujours la page Wi-Fi, qui refuse de continuer sans nom de réseau. Désormais, quand la route par défaut du Pi passe par une interface filaire, la page d'accueil est le menu normal. La page Wi-Fi gagne aussi un lien **« Câble Ethernet branché ? Continuer sans Wi-Fi »**, et l'avertissement « Wi-Fi non renseigné » des pages de configuration ne s'affiche plus en Ethernet.
+- **Testé** sur un Raspberry Pi 3B : détection de la route filaire (simulée par une route de test sur une interface `eth9` factice, retirée ensuite) et page d'accueil normale en Wi-Fi. **Non testé** : le vrai point d'accès de configuration avec un vrai câble (il couperait le Wi-Fi du Pi de test). Le démon du canal stable est inchangé.
+
 ## 2026-11-29 — Boîte à outils 238119 (alpha) : installation guidée du Mode 1, accueil refait, copie sur la carte dans le panneau, hi-scores MAME par version de cœur
 
 Même code que le build stable 238118.

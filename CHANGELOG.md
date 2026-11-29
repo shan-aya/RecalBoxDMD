@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-11-29 — Pi daemon 4.02 (alpha): a Pi on Ethernet is no longer forced to enter a Wi-Fi network
+
+- **Fixed (reported by a user): Pi plugged in by Ethernet, web config asking for an SSID + password and nothing else possible.** While the setup access point was up, the home page was always the Wi-Fi page, which refuses to continue without a network name. Now, when the Pi's default route goes through a wired interface, the home page is the normal menu. The Wi-Fi page also gains an **"Ethernet cable plugged in? Continue without Wi-Fi"** link, and the "Wi-Fi not filled in" warning of the config pages is no longer shown on Ethernet.
+- **Tested** on a Raspberry Pi 3B: wired-route detection (simulated by a test route on a dummy `eth9` interface, then removed) and normal home page on Wi-Fi. **Not tested**: the real setup access point with a real cable (it would cut the test Pi's Wi-Fi). The stable channel daemon is unchanged.
+
 ## 2026-11-29 — Toolkit 238119 (alpha): guided Mode 1 install, new home page, card copy inside the panel, MAME hi-scores per core version
 
 Same code as stable build 238118.

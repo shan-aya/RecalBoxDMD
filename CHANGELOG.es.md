@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-11-29 — Demonio Pi 4.02 (alfa): una Pi por Ethernet ya no está obligada a introducir una red Wi-Fi
+
+- **Corregido (avisado por un usuario): Pi conectada por Ethernet, configuración web que exige un SSID + contraseña y no permite nada más.** Mientras el punto de acceso de configuración estaba activo, la página de inicio era siempre la página Wi-Fi, que se niega a continuar sin nombre de red. Ahora, cuando la ruta por defecto de la Pi pasa por una interfaz cableada, la página de inicio es el menú normal. La página Wi-Fi gana además un enlace **«¿Cable Ethernet conectado? Continuar sin Wi-Fi»**, y el aviso «Wi-Fi sin rellenar» de las páginas de configuración ya no aparece en Ethernet.
+- **Probado** en una Raspberry Pi 3B: detección de la ruta cableada (simulada con una ruta de prueba sobre una interfaz `eth9` ficticia, retirada después) y página de inicio normal por Wi-Fi. **No probado**: el punto de acceso de configuración real con un cable real (cortaría el Wi-Fi de la Pi de prueba). El demonio del canal estable no cambia.
+
 ## 2026-11-29 — Caja de herramientas 238119 (alpha): instalación guiada del Modo 1, nueva página de inicio, copia a la tarjeta dentro del panel, hi-scores MAME por versión de núcleo
 
 Mismo código que la compilación estable 238118.
