@@ -107,6 +107,24 @@ check(fg.progress_var.get() != "", "le cadre du bas annonce la fin")
 g._toggle_log()
 pump()
 check("ligne de journal" in g.logtxt.get("1.0", "end"), "le detail technique affiche le journal")
+# copie sur la carte microSD DANS le panneau (ESP32) : trois boutons, progression, resultat, Terminer ; le panneau n'est jamais ferme
+texts = [str(w.cget("text")) for w in g.actions.winfo_children() if isinstance(w, tk.Button)]
+check(texts == [g.t["copy_replace"], g.t["copy_keep"], g.t["later_copy"]], "fin ESP32 : copier (remplacer) / copier (garder) / terminer plus tard : %s" % texts)
+asked = []
+fg._guide_copy_to_sd = lambda overwrite: (asked.append(overwrite), g.progress("copy_sd", 5, 10, "x.raw565"))
+g._start_copy(False)
+pump()
+check(g.phase == "copy" and g.active and asked == [False], "la copie demarre dans le panneau (ecrasement=False), phase copy")
+check(abs(fg.progress.cget("value") - 50) < 1 and "5 / 10" in g.sub.cget("text"), "progression de la copie : 50 %% et fichier en cours (%s)" % g.sub.cget("text"))
+g.copy_done(False, "carte retiree")
+pump()
+texts = [str(w.cget("text")) for w in g.actions.winfo_children() if isinstance(w, tk.Button)]
+check(g.phase == "done" and g.active and g.t["retry"] not in texts and g.t["copy_replace"] in texts and g.t["later_copy"] in texts, "echec de copie : le panneau reste, on peut recopier : %s" % texts)
+g._start_copy(True)
+g.copy_done(True, "9 fichier(s) copie(s) sur Q:.")
+pump()
+texts = [str(w.cget("text")) for w in g.actions.winfo_children() if isinstance(w, tk.Button)]
+check(texts == [g.t["finish"]] and g.title.cget("text") == g.t["copy_ready_title"] and g.active, "copie reussie : « La carte microSD est prete » + Terminer seulement : %s" % texts)
 g._close_clicked()
 check(not g.active and fg.closed == 1 and g.frame is None, "fermeture : panneau detruit, GUI prevenu")
 

@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v238 - 2026-11-29 - safe-modify - Mode 1 : la COPIE vers la carte microSD (ESP32) se fait DANS le panneau guide (_guide_copy_to_sd, guide._start_copy / copy_done : copier en remplacant / en gardant / plus tard, progression, resultat, Terminer -> retour a l'accueil) au lieu de fermer le panneau et de renvoyer a l'ancien formulaire technique ; la carte choisie est toujours reconnue meme si elle a servi a un Raspberry Pi (panneau de copie, themes) ; Pi : la lecture du journal du processus eleve tolere un partage momentane (RecalBoxDMD_pi.read_progress).
 # v237 - 2026-11-29 - safe-modify - Question des citations (panneau guide) : apercus a leur taille d'origine sur TOUS les chemins (le pied de carte est construit avant de mesurer la place libre ; apres un formulaire long comme les reglages du Pi la mesure etait faussee et les apercus reduits de moitie) ; marges verticales reduites.
 # v236 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : galerie de l'image de secours sans second titre ; question des citations : texte condense (mode1_quotes_q_short) et apercus a leur taille d'origine ; carte microSD (ESP32) : TOUTES les cartes amovibles sont proposees, y compris celle qui a servi a un Raspberry Pi (RBPIDMD, signalee comme reformatee), la plus grande d'abord et deja selectionnee, dialogue compact sans ascenseur ; formulaire Wi-Fi : boutons en pied de carte (tient sans ascenseur).
 # v235 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : boutons des listes (themes, systemes, GIF perso, playlists, citations) et Oui/Non avec apercus dans le PIED de la carte, listes ajustees a toute la place restante (_fit_inline_list : plus aucun ascenseur de carte) ; galerie d'apercus des citations reduite pour tenir sans ascenseur ; playlists : nom propose d'apres l'unique dossier coche (comme l'onglet Playlist) ; fenetre d'attente du controle version Recalbox dans la carte ; panneau de traitement : mise a jour des textes sur place (plus de demontage/remontage de la carte a chaque image).
@@ -12169,6 +12170,13 @@ class RetroBoxLEDGui:
         except Exception:
             drives = []
         verified = getattr(self, "_mode1_verified_sd_letter", None)
+        if verified:      # v238 : la carte CHOISIE en debut de Mode 1 est reconnue meme si c'est une carte qui a servi a un Raspberry Pi (etiquette RBPIDMD, filtree pour la cible ESP32)
+            try:
+                for _l, _lb, _sz in self.tkmod._list_removable_drives(any_target=True):
+                    if _l == verified:
+                        return _l.rstrip("\\") + "\\"
+            except Exception:
+                pass
         for letter, _label, _size in drives:
             if verified and letter == verified:
                 return letter.rstrip("\\") + "\\"
@@ -14655,6 +14663,64 @@ class RetroBoxLEDGui:
         except Exception:   # noqa: BLE001
             pass
 
+    def _guide_copy_to_sd(self, overwrite: bool) -> None:
+        """v238 : copie du dossier de travail vers la carte microSD CHOISIE en debut de Mode 1, depuis le panneau guide (progression et resultat dans le panneau, plus de retour a l'ancien formulaire)."""
+        g = getattr(self, "_guide", None)
+        letter = getattr(self, "_mode1_verified_sd_letter", None)
+        if not letter:
+            try:
+                cands = [d for d in self.tkmod._list_removable_drives_ex(any_target=True) if str(d[1]).upper() == self.tkmod.target_media_label()]
+                letter = cands[0][0] if cands else None
+            except Exception:   # noqa: BLE001
+                letter = None
+        if g is None or not g.active:
+            return
+        try:
+            present = [d[0] for d in self.tkmod._list_removable_drives_ex(any_target=True)]
+        except Exception:   # noqa: BLE001
+            present = []
+        if not letter or letter not in present:
+            g.copy_done(False, g.t["copy_nocard"].format(d=letter or "?"))
+            return
+        dst = f"{letter}\\"
+
+        def _work() -> None:
+            log_writer = QueueWriter(self._log_q)
+            old_out, old_err = sys.stdout, sys.stderr
+            copied, failed, interrupted, err = 0, [], False, ""
+            try:
+                sys.stdout = log_writer  # type: ignore[assignment]
+                sys.stderr = log_writer  # type: ignore[assignment]
+                self.tkmod.PAUSE.start()
+                res = self.tkmod._copy_to_drive(self.sd_dir, dst, overwrite, progress_cb=self._progress_cb, manifest_path=self.sd_dir / "_copy_progress.json")
+                if isinstance(res, tuple) and len(res) == 3:
+                    copied, failed, interrupted = res
+                elif isinstance(res, tuple):
+                    copied, failed = res[0], res[1]
+                else:
+                    copied = res
+            except Exception as e:   # noqa: BLE001
+                err = f"{type(e).__name__}: {e}"
+            finally:
+                sys.stdout, sys.stderr = old_out, old_err
+
+            def _done() -> None:
+                gd = getattr(self, "_guide", None)
+                if gd is None or not gd.active:
+                    return
+                if err:
+                    gd.copy_done(False, err)
+                elif self.tkmod.PAUSE.should_stop():
+                    gd.copy_done(False, gd.t["copy_stopped"])
+                elif interrupted:
+                    gd.copy_done(False, gd.t["copy_nocard"].format(d=letter))
+                elif failed:
+                    gd.copy_done(False, gd.t["copy_partial"].format(n=len(failed), d=letter))
+                else:
+                    gd.copy_done(True, gd.t["copy_ok_text"].format(n=copied, d=letter))
+            self.root.after(0, _done)
+        threading.Thread(target=_work, daemon=True).start()
+
     def _on_guide_closed(self) -> None:
         """Le panneau guide vient d'etre ferme par l'utilisateur (« Terminer » / « Fermer ») : le formulaire d'installation reapparait."""
         self._guide = None
@@ -15931,6 +15997,14 @@ class RetroBoxLEDGui:
             drives = self.tkmod._list_removable_drives()  # type: ignore[attr-defined]
         except Exception:
             drives = []
+        # v238 : la carte CHOISIE au debut du Mode 1 doit toujours etre proposee, meme si c'est une carte qui a servi a un Raspberry Pi (etiquette RBPIDMD, filtree pour la cible ESP32) :
+        # sans cela elle manquait dans ce panneau (trouve par le banc de bout en bout)
+        _vl = getattr(self, "_mode1_verified_sd_letter", None)
+        if _vl and not any(d[0] == _vl for d in drives):
+            try:
+                drives = list(drives) + [(d[0], d[1], d[2]) for d in self.tkmod._list_removable_drives_ex(any_target=True) if d[0] == _vl]
+            except Exception:   # noqa: BLE001
+                pass
         self._mode6_drives = list(drives)
         # Pre-selectionne le lecteur deja verifie FAT32/taille en debut de
         # Mode 1 (self._mode1_verified_sd_letter, voir _prompt_sd_card_

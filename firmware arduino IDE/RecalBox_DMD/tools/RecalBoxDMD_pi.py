@@ -827,14 +827,22 @@ def read_progress(job_path: Path, pos: int = 0):
     """(nouvelles lignes, nouvelle position, fini?, resultat). Le processus eleve ecrit <job>.log ; <job>.done contient « OK » ou « ERR: ... »."""
     lg = Path(str(job_path) + ".log")
     lines = []
-    if lg.is_file():
-        with open(lg, "rb") as f:
-            f.seek(pos)
-            data = f.read()
-            pos += len(data)
-        lines = [x for x in data.decode("utf-8", "replace").splitlines() if x]
+    try:
+        if lg.is_file():
+            with open(lg, "rb") as f:
+                f.seek(pos)
+                data = f.read()
+                pos += len(data)
+            lines = [x for x in data.decode("utf-8", "replace").splitlines() if x]
+    except OSError:
+        # le processus eleve tient le journal ouvert l'espace d'un instant (violation de partage, constatee par le banc de bout en bout : « [Errno 13] Permission denied » pendant
+        # que la carte etait EN COURS d'ecriture) : on relira au prochain sondage au lieu de declarer un echec
+        lines = []
     done = Path(str(job_path) + ".done")
-    res = done.read_text(encoding="utf-8").strip() if done.is_file() else None
+    try:
+        res = done.read_text(encoding="utf-8").strip() if done.is_file() else None
+    except OSError:
+        res = None
     return lines, pos, res is not None, res
 
 

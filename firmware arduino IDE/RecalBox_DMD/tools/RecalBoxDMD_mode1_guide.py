@@ -31,9 +31,13 @@ T = {
         "rail": "Installation", "choices": "Vos choix ({n})", "step_of": "Étape {i} sur {n}", "also": "En même temps", "parallel": "en parallèle", "done_meta": "terminé",
         "elapsed": "écoulé {t}", "remaining": "reste ≈ {m} min", "glob": "Étape {i} sur {n} — {t}", "idle": "Vous pouvez réduire la fenêtre. Fermer l'application interromprait l'installation.",
         "card_warn": "Ne retirez pas la carte pendant l'écriture. ", "log_show": "Voir le détail technique", "log_hide": "Masquer le détail technique",
-        "waiting": "Les étapes principales sont faites. J'attends la fin de : {t}.", "done_eyebrow": "Terminé", "done_title": "L'installation est terminée",
+        "waiting": "Les étapes principales sont faites. J'attends la fin de : {t}.", "copy_replace": "Copier (remplacer les fichiers existants)", "copy_keep": "Copier (garder les fichiers existants)", "later_copy": "Terminer (copier plus tard)", "retry": "Réessayer",
+        "copy_eyebrow": "Copie en cours", "copy_title": "Copie sur la carte microSD", "copy_hint": "Ne retirez pas la carte pendant la copie.", "copy_ready_title": "La carte microSD est prête",
+        "copy_ready_hint": "Mettez la carte dans le DMD et allumez-le.", "copy_fail_title": "La copie n'a pas abouti", "copy_fail_hint": "Vérifiez que la carte est bien insérée, puis réessayez.",
+        "copy_ok_text": "{n} fichier(s) copié(s) sur {d}.", "copy_nocard": "La carte {d} n'est plus détectée : réinsérez-la puis réessayez.", "copy_stopped": "Copie arrêtée.",
+        "copy_partial": "{n} fichier(s) en échec sur {d}. Le détail technique indique lesquels.", "done_eyebrow": "Terminé", "done_title": "L'installation est terminée",
         "done_esp": "Les fichiers sont prêts à être copiés sur la carte microSD du DMD.", "done_pi": "La carte du Raspberry Pi est prête.", "next": "Et maintenant ?",
-        "next_esp": "Insérez la carte microSD du DMD dans ce PC, puis copiez le dossier préparé : le panneau « Copier sur la carte microSD » vous attend.",
+        "next_esp": "Vérifiez que la carte microSD choisie est dans ce PC, puis copiez le dossier préparé : choisissez ci-dessous comment traiter les fichiers déjà présents sur la carte.",
         "next_pi": "Insérez la carte dans le Raspberry Pi et branchez-le. Il finit de s'installer seul en 3 à 4 minutes, puis son écran affiche l'assistant de configuration.",
         "skipped": "Étapes ignorées : {t}. Vous pourrez les refaire plus tard.", "copy": "Copier sur la carte microSD", "finish": "Terminer", "close": "Fermer",
         "stop_eyebrow": "Arrêtée", "stop_title": "Installation arrêtée",
@@ -67,7 +71,11 @@ T = {
         "rail": "Installation", "choices": "Your choices ({n})", "step_of": "Step {i} of {n}", "also": "At the same time", "parallel": "in parallel", "done_meta": "done",
         "elapsed": "elapsed {t}", "remaining": "about {m} min left", "glob": "Step {i} of {n} — {t}", "idle": "You can minimise the window. Closing the application would interrupt the installation.",
         "card_warn": "Do not remove the card while it is being written. ", "log_show": "Show technical details", "log_hide": "Hide technical details",
-        "waiting": "The main steps are done. Waiting for: {t}.", "done_eyebrow": "Done", "done_title": "Installation finished",
+        "waiting": "The main steps are done. Waiting for: {t}.", "copy_replace": "Copy (replace existing files)", "copy_keep": "Copy (keep existing files)", "later_copy": "Finish (copy later)", "retry": "Try again",
+        "copy_eyebrow": "Copying", "copy_title": "Copying to the microSD card", "copy_hint": "Do not remove the card during the copy.", "copy_ready_title": "The microSD card is ready",
+        "copy_ready_hint": "Put the card in the DMD and switch it on.", "copy_fail_title": "The copy did not complete", "copy_fail_hint": "Check that the card is inserted, then try again.",
+        "copy_ok_text": "{n} file(s) copied to {d}.", "copy_nocard": "Card {d} is no longer detected: re-insert it, then try again.", "copy_stopped": "Copy stopped.",
+        "copy_partial": "{n} file(s) failed on {d}. The technical detail shows which.", "done_eyebrow": "Done", "done_title": "Installation finished",
         "done_esp": "The files are ready to be copied to the DMD's microSD card.", "done_pi": "The Raspberry Pi card is ready.", "next": "What now?",
         "next_esp": "Insert the DMD's microSD card into this PC, then copy the prepared folder: the “Copy to microSD card” panel is waiting for you.",
         "next_pi": "Insert the card into the Raspberry Pi and power it on. It finishes installing by itself in 3 to 4 minutes, then its screen shows the setup assistant.",
@@ -103,7 +111,11 @@ T = {
         "rail": "Instalación", "choices": "Tus elecciones ({n})", "step_of": "Paso {i} de {n}", "also": "Al mismo tiempo", "parallel": "en paralelo", "done_meta": "hecho",
         "elapsed": "transcurrido {t}", "remaining": "quedan ≈ {m} min", "glob": "Paso {i} de {n} — {t}", "idle": "Puedes minimizar la ventana. Cerrar la aplicación interrumpiría la instalación.",
         "card_warn": "No retires la tarjeta mientras se escribe. ", "log_show": "Ver el detalle técnico", "log_hide": "Ocultar el detalle técnico",
-        "waiting": "Los pasos principales han terminado. Esperando el final de: {t}.", "done_eyebrow": "Terminado", "done_title": "La instalación ha terminado",
+        "waiting": "Los pasos principales han terminado. Esperando el final de: {t}.", "copy_replace": "Copiar (reemplazar los archivos existentes)", "copy_keep": "Copiar (conservar los archivos existentes)", "later_copy": "Terminar (copiar más tarde)", "retry": "Reintentar",
+        "copy_eyebrow": "Copiando", "copy_title": "Copia en la tarjeta microSD", "copy_hint": "No retire la tarjeta durante la copia.", "copy_ready_title": "La tarjeta microSD está lista",
+        "copy_ready_hint": "Ponga la tarjeta en el DMD y enciéndalo.", "copy_fail_title": "La copia no se completó", "copy_fail_hint": "Compruebe que la tarjeta está insertada y vuelva a intentarlo.",
+        "copy_ok_text": "{n} archivo(s) copiado(s) en {d}.", "copy_nocard": "La tarjeta {d} ya no se detecta: vuelva a insertarla y reintente.", "copy_stopped": "Copia detenida.",
+        "copy_partial": "{n} archivo(s) con error en {d}. El detalle técnico indica cuáles.", "done_eyebrow": "Terminado", "done_title": "La instalación ha terminado",
         "done_esp": "Los archivos están listos para copiarse a la tarjeta microSD del DMD.", "done_pi": "La tarjeta de la Raspberry Pi está lista.", "next": "¿Y ahora?",
         "next_esp": "Inserta la tarjeta microSD del DMD en este PC y copia la carpeta preparada: el panel «Copiar a la tarjeta microSD» te espera.",
         "next_pi": "Inserta la tarjeta en la Raspberry Pi y enciéndela. Termina de instalarse sola en 3 o 4 minutos y su pantalla muestra el asistente de configuración.",
@@ -753,6 +765,21 @@ class Mode1Guide:
         self._render()
 
     def progress(self, kind, idx, total, label=""):
+        if self.active and self.phase == "copy":
+            if kind == "copy_sd":
+                total = max(int(total or 1), 1)
+                frac = max(0.0, min(1.0, float(idx) / total))
+                shown = ("%d / %d  %s" % (idx, total, label or "")).strip()
+                if len(shown) > 60:
+                    shown = shown[:59] + "…"
+                try:
+                    self._set_bar(frac)
+                    self.sub.configure(text=shown)
+                    self.gui.progress.configure(maximum=100, value=int(frac * 100))
+                    self.gui.progress_pct_var.set("%d%%" % int(frac * 100))
+                except Exception:   # noqa: BLE001
+                    pass
+            return
         if not self.active or self.phase != "run":
             return
         m = KIND.get(kind)
@@ -1151,12 +1178,66 @@ class Mode1Guide:
         self.sub.configure(text=self.t["next"] + "  " + nxt, font=("TkDefaultFont", 10), fg=fg, wraplength=max(300, self.card.winfo_width() - 60))
         self.sub.pack(fill="x", pady=(10, 0))
         btns = []
-        if not self.pi and fin.get("on_copy") is not None:
-            btns.append((self.t["copy"], lambda: self._copy_clicked(fin["on_copy"]), True))
-        btns.append((self.t["finish"], self._close_clicked, not btns))
+        cr = getattr(self, "_copy_result", None)
+        if cr is not None:
+            # une copie vient d'avoir lieu (ou d'echouer) : on reste dans le panneau
+            if cr["ok"]:
+                self.eyebrow.configure(text=self.t["done_eyebrow"].upper())
+                self.title.configure(text=self.t["copy_ready_title"])
+                self.hint.configure(text=self.t["copy_ready_hint"])
+                self.sub.configure(text=cr["text"], font=("TkDefaultFont", 10), fg=fg, wraplength=max(300, self.card.winfo_width() - 60))
+                btns.append((self.t["finish"], self._close_clicked, True))
+            else:
+                self.eyebrow.configure(text=self.t["fail_eyebrow"].upper())
+                self.title.configure(text=self.t["copy_fail_title"])
+                self.hint.configure(text=self.t["copy_fail_hint"])
+                self.notice.configure(text=cr["text"], bg=c["err"])
+                self.notice.pack(fill="x", pady=(8, 0))
+                btns.append((self.t["copy_replace"], lambda: self._start_copy(True), True))
+                btns.append((self.t["copy_keep"], lambda: self._start_copy(False), False))
+                btns.append((self.t["later_copy"], self._close_clicked, False))
+        elif not self.pi and fin.get("on_copy") is not None:
+            btns.append((self.t["copy_replace"], lambda: self._start_copy(True), True))
+            btns.append((self.t["copy_keep"], lambda: self._start_copy(False), False))
+            btns.append((self.t["later_copy"], self._close_clicked, False))
+        else:
+            btns.append((self.t["finish"], self._close_clicked, True))
         self._buttons(btns)
         self._logtail()
         self._on_card_size()
+
+    def _start_copy(self, overwrite):
+        """v238 : la copie vers la carte microSD se fait DANS le panneau (avant, elle fermait le panneau et renvoyait a l'ancien formulaire du Mode 1)."""
+        self._copy_result = None
+        self.phase = "copy"
+        c = self.col
+        self._clear_card()
+        self.eyebrow.configure(text=self.t["copy_eyebrow"].upper())
+        self.title.configure(text=self.t["copy_title"])
+        self.hint.configure(text=self.t["copy_hint"])
+        self.bar.pack(fill="x", pady=(12, 4))
+        self._set_bar(0.0)
+        self.sub.configure(text="", font=("Consolas", 9), fg=c["muted"])
+        self.sub.pack(fill="x")
+        self._actions_clear()
+        self._on_card_size()
+        try:
+            self.gui._guide_copy_to_sd(bool(overwrite))
+        except Exception as e:   # noqa: BLE001
+            self.copy_done(False, "%s: %s" % (type(e).__name__, e))
+
+    def _actions_clear(self):
+        for w in self.actions.winfo_children():
+            w.destroy()
+        self.actions.pack_forget()
+
+    def copy_done(self, ok, text):
+        """Fin de la copie (appele depuis l'interface) : la carte « Terminé » se redessine avec le resultat."""
+        if not self.active:
+            return
+        self._copy_result = {"ok": bool(ok), "text": str(text)}
+        self.phase = "done"
+        self._render()
 
     def _buttons(self, items):
         c = self.col
@@ -1166,13 +1247,6 @@ class Mode1Guide:
             tk.Button(self.actions, text=text, command=cmd, bg=GREEN if primary else c["action"], fg="#000000", bd=2, relief="solid", padx=14, pady=6,
                       font=("TkDefaultFont", 10, "bold")).pack(side="left", padx=(0, 8))
         self.actions.pack(fill="x", pady=(14, 0))
-
-    def _copy_clicked(self, cb):
-        self._close_clicked()
-        try:
-            cb()
-        except Exception:   # noqa: BLE001
-            pass
 
     def _close_clicked(self):
         self.close()
