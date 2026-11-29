@@ -150,6 +150,17 @@ def main(argv=None) -> int:
         return 1
     print("Filigrane DGC : present sur tous les logos du candidat.")
 
+    # 3b. systemes NOUVEAUX : presents dans le candidat, absents du paquet actuel ET des logos par defaut (_defaults)
+    old_ids = {p.stem.lower() for p in target.rglob("*.raw565")}
+    known_ids = {p.stem.lower() for p in DEFAULTS.glob("*.raw565")} if DEFAULTS.is_dir() else set()
+    new_ids = sorted({p.stem.lower() for p in cand.rglob("*.raw565")} - old_ids)
+    if new_ids:
+        unknown = [s for s in new_ids if s not in known_ids]
+        print(f"SYSTEMES NOUVEAUX dans le candidat : {len(new_ids)} ({', '.join(new_ids[:15])}{' ...' if len(new_ids) > 15 else ''})")
+        if unknown:
+            print(f"  dont {len(unknown)} sans logo par defaut dans _defaults (a verifier : logo de repli, nom cote firmware) : "
+                  f"{', '.join(unknown[:15])}{' ...' if len(unknown) > 15 else ''}")
+
     # 4. difference
     out = Path(a.out) if a.out else work / "planches"
     changed = diff_sheet.run(str(target), str(cand), str(out))
