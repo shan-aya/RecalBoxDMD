@@ -121,6 +121,17 @@ NetInfo netInfo() {
 
 bool hasDefaultRoute() { return !runShell("ip -4 route show default 2>/dev/null").empty(); }
 
+// v4.02 : la route par defaut passe-t-elle par une interface filaire (eth0, enx..., end0) ? Sert a ne pas imposer la page « choisir un Wi-Fi » a un Pi en Ethernet.
+bool wiredDefaultRoute() {
+  const std::string r = runShell("ip -4 route show default 2>/dev/null");
+  size_t p = 0;
+  while ((p = r.find(" dev ", p)) != std::string::npos) {
+    p += 5;
+    if (r.compare(p, 3, "eth") == 0 || r.compare(p, 2, "en") == 0) return true;
+  }
+  return false;
+}
+
 // --- mode diagnostic : lien Wi-Fi et memoire
 WifiLink wifiLink() {
   WifiLink w;
