@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v227 - 2026-11-29 - safe-modify - Vocabulaire : « carte microSD » partout dans les textes (ESP32 comme Pi : les deux utilisent une microSD) ; accueil de l'installation : cartes Sans Recalbox / Avec une Recalbox inversees, descriptions reecrites (autonome ; memes contenus + logos et infos de la Recalbox).
 # v226 - 2026-11-29 - safe-modify - Mode 1, question « Votre Recalbox » : si le nom reseau RECALBOX ne repond pas et que le reglage recalbox_ip est vide, on propose les adresses de Recalbox annoncees par le DMD (RecalBoxDMD_mode1_home.announced_recalbox_ips, comme l'accueil) au lieu de demander une saisie manuelle.
 # v225 - 2026-11-29 - safe-modify - ACCUEIL : choix de l'appareil (DMD ESP32 / Raspberry Pi) sur l'accueil de l'onglet Installation (seul aiguillage : a la 1re installation la carte SD du PC est vierge et le DMD absent, aucune detection ne decide) ; la question « Votre appareil » du panneau guide n'est plus posee dans ce cas (_mode1_target_answer, _home_target_chosen).
 # v224 - 2026-11-29 - safe-modify - Mode 1 « Avec une Recalbox » : dossier des jeux, systemes et version Recalbox deviennent les 3 premieres questions du panneau guide (_guided_source_questions, repli sur le formulaire d'origine) ; identifiants NAS saisis dans la carte ; liste des systemes en exportselection=False (la selection ne saute plus quand un champ prend la selection X).
@@ -1600,9 +1601,9 @@ UI_TRANSLATIONS = {
         "open_output_prompt": "Ouvrir le dossier de sortie contenant les éléments produits ?",
         "open_output_yes": "Oui",
         "open_output_no": "Non",
-        "mode6_panel_title": "Copier sur la carte SD",
+        "mode6_panel_title": "Copier sur la carte microSD",
         "mode6_btn_start": "Démarrer la copie",
-        "mode6_no_drives": "Aucun lecteur amovible détecté. Insérez votre carte SD puis réessayez.",
+        "mode6_no_drives": "Aucun lecteur amovible détecté. Insérez votre carte microSD puis réessayez.",
         "mode6_drive_choice_none": "Aucun lecteur sélectionné — sélection du premier lecteur disponible.",
         "mode6_overwrite_title": "Options",
         "mode6_overwrite_yes": "Écraser les fichiers existants",
@@ -1620,7 +1621,7 @@ UI_TRANSLATIONS = {
         "mode6_retry_failed_btn": "Réessayer seulement les échecs ({n})",
         "mode6_retry_cancel_btn": "Annuler",
         "mode6_btn_running": "Copie en cours…",
-        "mode6_done": "Copie sur la carte SD terminée.",
+        "mode6_done": "Copie sur la carte microSD terminée.",
         "progress_title": "Progression",
         "btn_pause": "Pause",
         "btn_resume": "Reprise",
@@ -1642,7 +1643,7 @@ UI_TRANSLATIONS = {
         "select_images_btn": "Sélection des dossiers images",
         "systems_to_process_lbl": "Systèmes à traiter (clic pour sélectionner)",
         "mode_detail_title": "Détails du mode selectionné",
-        "mode6_drives_title": "Lecteurs amovibles (carte SD)",
+        "mode6_drives_title": "Lecteurs amovibles (carte microSD)",
         "mode6_explore_output_btn": "Explorer le dossier de sortie",
         "mode8_panel_title": "Verification des images manquantes",
         "mode8_btn_check": "Démarrer la vérification",
@@ -1671,10 +1672,10 @@ UI_TRANSLATIONS = {
         "mode9_reboot_fail": "❌ Impossible de redémarrer la Recalbox (SSH) — redémarrez-la depuis son menu.",
         "mode1_profile_label": "Version Recalbox (scrape marquee/logo)",
         "default_image_send_btn": "Envoyer l'image choisie au DMD (Wi-Fi)",
-        "default_image_send_confirm": "Envoyer l'image « {name} » comme image de secours du DMD ({kind}, {ip}) ?\n\nElle remplace l'image actuelle ; la carte SD n'a pas besoin d'être sortie.",
+        "default_image_send_confirm": "Envoyer l'image « {name} » comme image de secours du DMD ({kind}, {ip}) ?\n\nElle remplace l'image actuelle ; la carte microSD n'a pas besoin d'être sortie.",
         "default_image_send_ok": "Image de secours envoyée au DMD ({ip}). Elle s'affichera à la prochaine utilisation du visuel de secours.",
         "default_image_send_notfound": "Aucun DMD trouvé sur le réseau. Renseignez son adresse dans l'onglet Paramètres, ou vérifiez qu'il est allumé et sur le même réseau.",
-        "default_image_send_unsupported": "Ce DMD ne sait pas encore recevoir l'image de secours par Wi-Fi : {detail}. Mettez-le à jour (Mode 14), ou copiez l'image sur la carte SD.",
+        "default_image_send_unsupported": "Ce DMD ne sait pas encore recevoir l'image de secours par Wi-Fi : {detail}. Mettez-le à jour (Mode 14), ou copiez l'image sur la carte microSD.",
         "default_image_send_fail": "Échec de l'envoi de l'image de secours : {detail}",
         "dmd_ip_label": "Adresse du DMD (IP ou nom)",
         "dmd_ip_hint": "À renseigner seulement si le DMD n'est pas trouvé tout seul au lancement. Laissez vide pour la détection automatique.",
@@ -1682,7 +1683,7 @@ UI_TRANSLATIONS = {
         "slow_threshold_hint": (
             "Nombre de fichiers convertis au-delà duquel un système est "
             "marqué \"lent\" (écran d'attente au lancement). À augmenter "
-            "si votre carte SD est rapide, à réduire si elle est lente."
+            "si votre carte microSD est rapide, à réduire si elle est lente."
         ),
         "mode1_scrape_help_btn": "Comment scraper ?",
         "mode1_clean_btn": "Nettoyer les dossiers avant scrape",
@@ -1754,7 +1755,7 @@ UI_TRANSLATIONS = {
         "tab_help": "AIDE",
         "coffee_link": "Payez-moi un café",
         "discord_link": "Rejoindre le Discord",
-        "playlist_sd_section_title": "Carte SD",
+        "playlist_sd_section_title": "Carte microSD",
         "playlist_refresh_drives_btn": "🔄 Rafraîchir",
         "playlist_explanation_text_normal": (
             "Cochez un dossier entier pour prendre tous ses GIFs, ou cliquez sur son "
@@ -1802,7 +1803,7 @@ UI_TRANSLATIONS = {
         "season_from": "du", "season_to": "au (JJ/MM)",
         "season_mode_excl": "Exclusive", "season_mode_mix": "Mixée",
         "season_add_btn": "+ Ajouter une période", "season_delete_btn": "Supprimer",
-        "season_save_sd_btn": "Enregistrer sur la carte SD", "season_send_dmd_btn": "Envoyer au DMD (Wi-Fi)",
+        "season_save_sd_btn": "Enregistrer sur la carte microSD", "season_send_dmd_btn": "Envoyer au DMD (Wi-Fi)",
         "season_read_dmd_btn": "Lire depuis le DMD", "season_close_btn": "Fermer",
         "season_none": "Aucune période planifiée.",
         "season_conf_block": "⛔ Recouvre la période {n} : deux périodes exclusives ne peuvent pas se recouvrir.",
@@ -1811,8 +1812,8 @@ UI_TRANSLATIONS = {
         "season_need_playlist": "Période {n} : choisissez une playlist.",
         "season_err_overlap": "Enregistrement refusé : deux périodes exclusives se recouvrent.",
         "season_max": "8 périodes au maximum.",
-        "season_no_sd": "Aucune carte SD sélectionnée : choisissez un lecteur dans l'onglet Playlist (ou utilisez l'envoi Wi-Fi).",
-        "season_saved_sd": "Périodes enregistrées sur la carte SD ({n} période(s)). Remettez la carte dans le DMD.",
+        "season_no_sd": "Aucune carte microSD sélectionnée : choisissez un lecteur dans l'onglet Playlist (ou utilisez l'envoi Wi-Fi).",
+        "season_saved_sd": "Périodes enregistrées sur la carte microSD ({n} période(s)). Remettez la carte dans le DMD.",
         "season_sent_dmd": "Périodes envoyées au DMD {ip} ({n} période(s)). Prises en compte au changement de jour ou au redémarrage.",
         "season_read_dmd_done": "{n} période(s) lue(s) depuis le DMD {ip}.",
         "season_dmd_not_found": "Aucun DMD trouvé sur le réseau.",
@@ -1820,7 +1821,7 @@ UI_TRANSLATIONS = {
         "season_dmd_error": "Le DMD a refusé ou n'a pas répondu : {detail}",
         "playlist_send_pi_dialog_title": "Envoyer des dossiers de GIF au Raspberry Pi",
         "playlist_send_pi_no_dmd": "Aucun DMD trouvé sur le réseau. Vérifiez que le Raspberry Pi est allumé et sur le même réseau que ce PC.",
-        "playlist_send_pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, copiez les dossiers sur sa carte SD avec « Ajouter un dossier PC... ».",
+        "playlist_send_pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, copiez les dossiers sur sa carte microSD avec « Ajouter un dossier PC... ».",
         "playlist_send_pi_confirm": "Envoyer {n} dossier(s) dans gifs/ du Raspberry Pi {ip} ?\n\n{names}\n\nLes fichiers de même nom seront remplacés. Les noms avec accents sont convertis (é devient e) : la carte du Pi n'accepte que l'ASCII.",
         "playlist_send_pi_done": "Envoi terminé vers le Raspberry Pi {ip} :\n\n{lines}",
         "playlist_send_pi_line": "• {name} : {sent}/{total} GIF{extra}",
@@ -1857,7 +1858,7 @@ UI_TRANSLATIONS = {
             "— ils seront ignorés si vous continuez.\n\n"
             "Continuer quand même ?"
         ),
-        "playlist_no_sd_msg": "Choisissez d'abord une carte SD.",
+        "playlist_no_sd_msg": "Choisissez d'abord une carte microSD.",
         "playlist_no_gif_folders_found_msg": "Aucun dossier contenant des .gif n'a été trouvé dans ce dossier (ni ses sous-dossiers).",
         "playlist_multi_folder_dialog_title": "Ajouter des dossiers PC",
         "playlist_subfolder_checklist_prompt": (
@@ -1877,7 +1878,7 @@ UI_TRANSLATIONS = {
         "playlist_delete_gif_nothing_msg": "Cochez au moins un dossier ou un fichier à supprimer.",
         "playlist_delete_gif_done_title": "Suppression terminée",
         "playlist_delete_gif_done_msg_sd": (
-            "Suppression réussie (vérifiée sur la carte) : {nf} dossier(s) et {nfi} fichier(s) isolé(s), soit {ngif} GIF supprimé(s) de la carte SD.\n"
+            "Suppression réussie (vérifiée sur la carte) : {nf} dossier(s) et {nfi} fichier(s) isolé(s), soit {ngif} GIF supprimé(s) de la carte microSD.\n"
             "Les playlists et le cache ont été mis à jour.\nDossiers restant dans gifs/ : {left}."
         ),
         "playlist_delete_gif_done_msg_temp": (
@@ -1890,19 +1891,19 @@ UI_TRANSLATIONS = {
         ),
         "playlist_delete_gif_confirm_title_sd": "Confirmer la suppression",
         "playlist_delete_gif_confirm_msg_sd": (
-            "Cette action supprime définitivement les dossiers/fichiers cochés de la carte SD, "
+            "Cette action supprime définitivement les dossiers/fichiers cochés de la carte microSD, "
             "et les retire des playlists qui les référençaient.\n\nContinuer ?"
         ),
         "playlist_delete_gif_confirm_title_temp": "Retirer du dossier temporaire",
         "playlist_delete_gif_confirm_msg_temp": (
             "Cette action supprime les dossiers/fichiers cochés du dossier temporaire local "
-            "(aucun impact sur votre carte SD, ces fichiers n'y ont pas encore été copiés).\n\n"
+            "(aucun impact sur votre carte microSD, ces fichiers n'y ont pas encore été copiés).\n\n"
             "Continuer ?"
         ),
         "playlist_name_required_msg": "Indiquez un nom de playlist.",
         "playlist_build_empty_msg": "Cochez au moins un dossier ou un fichier.",
-        "playlist_build_done_msg": "Playlist enregistrée : {n} entrée(s) — bien créée sur la carte SD.",
-        "playlist_build_done_msg_temp": "Playlist enregistrée : {n} entrée(s) — sera créée sur la carte SD une fois le Mode 1 poursuivi.",
+        "playlist_build_done_msg": "Playlist enregistrée : {n} entrée(s) — bien créée sur la carte microSD.",
+        "playlist_build_done_msg_temp": "Playlist enregistrée : {n} entrée(s) — sera créée sur la carte microSD une fois le Mode 1 poursuivi.",
         "playlist_delete_confirm_title": "Supprimer la playlist",
         "playlist_delete_confirm_msg": "Supprimer définitivement la playlist « {name} » ?",
         "playlist_regen_done_msg": "Cache régénéré : {nf} dossier(s), {ne} fichier(s).",
@@ -1975,10 +1976,10 @@ UI_TRANSLATIONS = {
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Annuler",
         "mode1_theme_follow_title": "Thèmes Recalbox",
-        "mode1_theme_follow_msg": "Le DMD peut afficher les logos système du thème que vous utilisez dans Recalbox (à la place des logos par défaut).\n\nActiver le suivi des thèmes Recalbox ?\n\n• Oui : vous choisirez ensuite les thèmes à installer sur la carte SD (seuls ceux-là seront copiés depuis le dépôt GitHub).\n• Non : aucun thème n'est installé et l'option est désactivée dans le DMD (modifiable plus tard dans la page web du DMD).",
+        "mode1_theme_follow_msg": "Le DMD peut afficher les logos système du thème que vous utilisez dans Recalbox (à la place des logos par défaut).\n\nActiver le suivi des thèmes Recalbox ?\n\n• Oui : vous choisirez ensuite les thèmes à installer sur la carte microSD (seuls ceux-là seront copiés depuis le dépôt GitHub).\n• Non : aucun thème n'est installé et l'option est désactivée dans le DMD (modifiable plus tard dans la page web du DMD).",
         "mode1_theme_pick_title": "Thèmes à installer",
-        "mode1_theme_pick_intro_rb": "Thèmes installés sur votre Recalbox ({n}). Sont-ils ceux que vous voulez sur le DMD ? Sinon, installez ou mettez à jour vos thèmes avec le gestionnaire de thèmes de la Recalbox, puis cliquez sur Actualiser. Sont cochés : le thème actif et ceux qui ne sont pas déjà à jour sur la carte SD. Seuls les thèmes cochés seront copiés.",
-        "mode1_theme_pick_intro_repo": "Recalbox non joignable, ou aucun thème détecté. Voici les thèmes disponibles dans le dépôt : cochez ceux que vous voulez installer sur la carte SD.",
+        "mode1_theme_pick_intro_rb": "Thèmes installés sur votre Recalbox ({n}). Sont-ils ceux que vous voulez sur le DMD ? Sinon, installez ou mettez à jour vos thèmes avec le gestionnaire de thèmes de la Recalbox, puis cliquez sur Actualiser. Sont cochés : le thème actif et ceux qui ne sont pas déjà à jour sur la carte microSD. Seuls les thèmes cochés seront copiés.",
+        "mode1_theme_pick_intro_repo": "Recalbox non joignable, ou aucun thème détecté. Voici les thèmes disponibles dans le dépôt : cochez ceux que vous voulez installer sur la carte microSD.",
         "mode1_theme_pick_missing": "Installés sur votre Recalbox mais absents du dépôt (à convertir ensuite depuis la page Thèmes de l'onglet Personnalisation) :\n{names}",
         "mode1_theme_pick_on_rb": "installé sur la Recalbox",
         "mode1_theme_pick_sd_ok": "à jour sur la SD",
@@ -1986,7 +1987,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_default_updated": "THÈME PAR DÉFAUT MIS À JOUR : à retélécharger depuis GitHub",
         "mode1_theme_pick_sd_local": "déjà converti sur la SD (page Thèmes, depuis la Recalbox)",
         "mode1_theme_pick_active": "thème actif de la Recalbox",
-        "mode1_theme_pick_sd_note": "Les thèmes déjà à jour sur la carte SD ({drive}) ne sont pas cochés : inutile de les retélécharger ni de les réécrire.",
+        "mode1_theme_pick_sd_note": "Les thèmes déjà à jour sur la carte microSD ({drive}) ne sont pas cochés : inutile de les retélécharger ni de les réécrire.",
         "mode1_theme_pick_all": "Tout cocher",
         "mode1_theme_pick_none": "Tout décocher",
         "mode1_theme_pick_ok": "Installer la sélection",
@@ -2031,9 +2032,9 @@ UI_TRANSLATIONS = {
             "utilisé — vous pourrez changer ce choix plus tard depuis "
             "l'onglet Avancé."
         ),
-        "sdcard_dialog_title": "Carte SD",
+        "sdcard_dialog_title": "Carte microSD",
         "sdcard_dialog_prompt": lambda min_gb: (
-            f"Insérez une carte SD d'au moins {min_gb:.0f} Go, formatée en "
+            f"Insérez une carte microSD d'au moins {min_gb:.0f} Go, formatée en "
             "FAT32, puis sélectionnez-la ci-dessous.\n\n"
             "Utilisez « Rafraîchir » si elle n'apparaît pas tout de suite.\n\n"
             "Carte neuve, en exFAT ou de plus de 32 Go ? « Formater en FAT32… » la prépare (toutes tailles)."
@@ -2052,7 +2053,7 @@ UI_TRANSLATIONS = {
             f"Dernière confirmation : effacer TOUT le contenu du lecteur {letter} ?\n\n"
             "Vérifiez que c'est bien la carte du DMD (et pas un disque de sauvegarde). Windows va demander l'autorisation administrateur."
         ),
-        "sdcard_fmt_unsafe": "Ce lecteur ne peut pas être formaté ici (seules les cartes SD / clés USB amovibles sont acceptées, jamais un disque système).",
+        "sdcard_fmt_unsafe": "Ce lecteur ne peut pas être formaté ici (seules les cartes microSD / clés USB amovibles sont acceptées, jamais un disque système).",
         "sdcard_fmt_uac_refused": "Formatage annulé : l'autorisation administrateur n'a pas été donnée.",
         "sdcard_fmt_running": "Formatage en cours… (ne retirez pas la carte)",
         "sdcard_fmt_done": lambda letter: f"Carte {letter} formatée en FAT32. Elle est prête.",
@@ -2105,7 +2106,7 @@ UI_TRANSLATIONS = {
         ),
         "playlist_temp_continue_btn": "Continuer",
         "btn_close": "Fermer",
-        "explore_sd_btn": "📂 Explorer la carte SD",
+        "explore_sd_btn": "📂 Explorer la carte microSD",
         "explore_temp_btn": "📁 Explorer le dossier temporaire",
         "help_open_browser_btn": "Ouvrir dans le navigateur",
         "logs_level_label": "Niveau :", "logs_top": "⤒ Début", "logs_bottom": "⤓ Fin", "logs_copy": "Copier", "logs_export": "Exporter…", "logs_copied": "Copié : {n} lignes", "logs_copied_sel": "Sélection copiée", "logs_empty": "Journal vide", "logs_export_title": "Exporter le journal", "logs_exported": "Journal exporté ({n} lignes) : {path}", "logs_export_err": "Export impossible : {err}",
@@ -2126,7 +2127,7 @@ UI_TRANSLATIONS = {
         "what_to_do_next": "Que voulez-vous faire ?",
         "mode1_next_steps_title": "Prochaines étapes",
         "mode1_next_steps_msg": (
-            "1. Insérez la carte SD dans le DMD.\n\n"
+            "1. Insérez la carte microSD dans le DMD.\n\n"
             "2. Démarrez-le (raccordez-le à une source d'alimentation).\n\n"
             "3. Le DMD basculera automatiquement en mode configuration, en 2 temps :\n"
             "   • D'abord pour configurer votre WiFi, depuis votre smartphone.\n"
@@ -2179,8 +2180,8 @@ UI_TRANSLATIONS = {
         "mode8_btn_compare_running": "Comparaison en cours...",
         "mode8_compare_ask_sd_title": "Comparer avec la SD physique ?",
         "mode8_compare_ask_sd": (
-            "Comparer aussi avec une carte SD physique (en plus du dossier "
-            "temporaire) ?\n\nOui : choisir le lecteur de la carte SD.\n"
+            "Comparer aussi avec une carte microSD physique (en plus du dossier "
+            "temporaire) ?\n\nOui : choisir le lecteur de la carte microSD.\n"
             "Non : comparer uniquement avec le dossier temporaire."
         ),
         "mode8_open_final_report": "Ouvrir le rapport final",
@@ -2233,16 +2234,16 @@ UI_TRANSLATIONS = {
         "mode19_done": "Terminé : les animations sont sur le DMD. Elles se jouent à son prochain démarrage.",
         "mode19_rebooting": "Redémarrage demandé : l'animation se joue au démarrage (environ 7 secondes).",
         "mode19_reboot_fail": "Le DMD n'a pas accepté la demande de redémarrage.",
-        "mode6_copy_failed_retry": "❌ La copie vers la carte SD a échoué.\n\n{err}\n\nVoulez-vous réessayer ?",
+        "mode6_copy_failed_retry": "❌ La copie vers la carte microSD a échoué.\n\n{err}\n\nVoulez-vous réessayer ?",
         "help_open_failed": "Impossible d'ouvrir {name} : {err}",
         "theme_win_error_title": "Gestion des thèmes Recalbox",
         "mode15_short_title": "MODE 15 — Thèmes de citations",
         "mode15_win_title": "Thèmes du widget Citations",
-        "mode15_checking": "Recherche de la carte SD du DMD et de la liste des thèmes publiés…",
+        "mode15_checking": "Recherche de la carte microSD du DMD et de la liste des thèmes publiés…",
         "mode15_offline": "La liste des thèmes publiés est introuvable (PC hors ligne ?). Réessayez plus tard.",
-        "mode15_no_sd": "Carte SD du DMD non détectée. Insérez-la puis relancez ce mode, ou désignez-la avec le bouton ci-dessous (dossier racine de la carte).",
-        "mode15_btn_pick_sd": "Choisir la carte SD…",
-        "mode15_pick_sd_title": "Racine de la carte SD du DMD",
+        "mode15_no_sd": "Carte microSD du DMD non détectée. Insérez-la puis relancez ce mode, ou désignez-la avec le bouton ci-dessous (dossier racine de la carte).",
+        "mode15_btn_pick_sd": "Choisir la carte microSD…",
+        "mode15_pick_sd_title": "Racine de la carte microSD du DMD",
         "mode15_intro": "Cochez les thèmes à installer ou à mettre à jour. Ils sont copiés dans widgets/quotes/<langue>/ de {dest} ; le DMD les utilise tout de suite, sans redémarrage. Un fichier modifié par vous est sauvegardé avant d'être remplacé.",
         "mode15_intro_temp": "Cochez les thèmes à installer. Ils sont préparés dans le dossier de travail du Mode 1 (widgets/quotes/<langue>/) et copiés sur la carte avec le reste, à la fin.",
         "mode15_lang_fr": "Français", "mode15_lang_en": "English", "mode15_lang_es": "Español",
@@ -2250,7 +2251,7 @@ UI_TRANSLATIONS = {
         "mode15_btn_install": "Installer la sélection",
         "mode15_nothing": "Aucun thème coché : rien à installer.",
         "mode15_progress": "Téléchargement {i}/{n} : {name}…",
-        "mode15_done": "{n} thème(s) installé(s) sur la carte SD.",
+        "mode15_done": "{n} thème(s) installé(s) sur la carte microSD.",
         "mode15_failed": "{n} échec(s) : {names}. Vérifiez la connexion et réessayez.",
         "mode15_backup": "Les fichiers remplacés ont été sauvegardés dans {dir}.",
         "mode15_installing": "Installation en cours…",
@@ -2269,7 +2270,7 @@ UI_TRANSLATIONS = {
         "mode21_intro_wifi": "Thèmes de la communauté à envoyer par Wi-Fi au DMD {ip} ({platform} {version}). Un thème est envoyé à la fois puis relu pour vérification ; celui qu'il remplace est sauvegardé sur ce PC.",
         "mode21_intro_temp": "Cochez les thèmes à installer, officiels ou proposés par la communauté du Discord (nombre d'entrées et auteur indiqués). Ils sont préparés dans le dossier de travail du Mode 1 (widgets/quotes/<langue>/) et copiés sur la carte avec le reste, à la fin.",
         "mode21_dest": "Destination :",
-        "mode21_dest_sd": "Carte SD",
+        "mode21_dest_sd": "Carte microSD",
         "mode21_dest_wifi": "Wi-Fi (Raspberry Pi ou ESP32)",
         "mode21_ip": "Adresse du DMD :",
         "mode21_find": "Chercher le DMD",
@@ -2277,7 +2278,7 @@ UI_TRANSLATIONS = {
         "mode21_wifi_checking": "Vérification du DMD {ip}…",
         "mode21_wifi_finding": "Recherche du DMD sur le réseau…",
         "mode21_wifi_unreach": "DMD injoignable à l'adresse {ip}. Vérifiez qu'il est allumé et sur le même réseau.",
-        "mode21_wifi_old": "Ce DMD ({platform} {version}) est trop ancien pour recevoir des thèmes par Wi-Fi (version {need} minimum). Utilisez la carte SD.",
+        "mode21_wifi_old": "Ce DMD ({platform} {version}) est trop ancien pour recevoir des thèmes par Wi-Fi (version {need} minimum). Utilisez la carte microSD.",
         "mode21_wifi_esp": "ESP32 : les thèmes sont envoyés un par un, avec une vérification après chaque envoi (sa mémoire est comptée).",
         "mode21_limit": "Limite atteinte : le DMD ne lit que {max} thèmes par langue ({lang} : {have} présents + {add} à ajouter). Décochez-en ou supprimez-en.",
         "mode21_btn_install_wifi": "Envoyer la sélection au DMD",
@@ -2286,7 +2287,7 @@ UI_TRANSLATIONS = {
         "mode21_res_dest_wifi": "DMD : {ip}",
         "mode21_res_dropped": "{n} question(s) de quiz retirée(s) (plus de 3 lignes, ou réponse qui serait coupée : le QCM ne s'afficherait pas correctement) : {theme}",
         "mode1_quotes_q_title": "Thèmes du widget Citations",
-        "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nUne fenêtre s'ouvre : elle vous laisse cocher les thèmes à copier sur la carte SD, y compris ceux proposés par la communauté du Discord (avec leur nombre d'entrées et leur auteur). Vous pourrez la rouvrir à tout moment depuis l'onglet Avancé (Mode 15, aussi par Wi-Fi).",
+        "mode1_quotes_q_msg": "Voulez-vous installer maintenant les thèmes de citations du DMD (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming — en français, anglais et espagnol) ?\n\nUne fenêtre s'ouvre : elle vous laisse cocher les thèmes à copier sur la carte microSD, y compris ceux proposés par la communauté du Discord (avec leur nombre d'entrées et leur auteur). Vous pourrez la rouvrir à tout moment depuis l'onglet Avancé (Mode 15, aussi par Wi-Fi).",
         # En-tetes de categorie de l'accordeon (2026-08-11, v43) -- noms
         # techniques donnes par l'utilisateur, gardes identiques dans les
         # 3 langues (FR/EN/ES).
@@ -2317,9 +2318,9 @@ UI_TRANSLATIONS = {
         "open_output_prompt": "Open the output folder containing produced elements?",
         "open_output_yes": "Yes",
         "open_output_no": "No",
-        "mode6_panel_title": "Choice 8 — Copy to SD card",
+        "mode6_panel_title": "Choice 8 — Copy to microSD card",
         "mode6_btn_start": "Start copy",
-        "mode6_no_drives": "No removable drive detected. Insert your SD card and try again.",
+        "mode6_no_drives": "No removable drive detected. Insert your microSD card and try again.",
         "mode6_drive_choice_none": "No drive selected — picking the first available drive.",
         "mode6_overwrite_title": "Options",
         "mode6_overwrite_yes": "Overwrite existing files",
@@ -2337,7 +2338,7 @@ UI_TRANSLATIONS = {
         "mode6_retry_failed_btn": "Retry failed files only ({n})",
         "mode6_retry_cancel_btn": "Cancel",
         "mode6_btn_running": "Flashing…",
-        "mode6_done": "SD card copy completed.",
+        "mode6_done": "microSD card copy completed.",
         "progress_title": "Progress",
         "btn_pause": "Pause",
         "btn_resume": "Resume",
@@ -2359,7 +2360,7 @@ UI_TRANSLATIONS = {
         "select_images_btn": "Select image folders",
         "systems_to_process_lbl": "Systems to process (click to select)",
         "mode_detail_title": "Mode details",
-        "mode6_drives_title": "Removable drives (SD card)",
+        "mode6_drives_title": "Removable drives (microSD card)",
         "mode6_explore_output_btn": "Explore output folder",
         "mode8_panel_title": "Missing images check",
         "mode8_btn_check": "Start check",
@@ -2388,10 +2389,10 @@ UI_TRANSLATIONS = {
         "mode9_reboot_fail": "❌ Could not restart the Recalbox (SSH) — restart it from its menu.",
         "mode1_profile_label": "Recalbox version (marquee/logo scrape)",
         "default_image_send_btn": "Send the chosen image to the DMD (Wi-Fi)",
-        "default_image_send_confirm": "Send the image \"{name}\" as the DMD's fallback image ({kind}, {ip})?\n\nIt replaces the current image; the SD card does not need to be taken out.",
+        "default_image_send_confirm": "Send the image \"{name}\" as the DMD's fallback image ({kind}, {ip})?\n\nIt replaces the current image; the microSD card does not need to be taken out.",
         "default_image_send_ok": "Fallback image sent to the DMD ({ip}). It will be shown the next time the fallback visual is used.",
         "default_image_send_notfound": "No DMD found on the network. Enter its address in the Settings tab, or check that it is on and on the same network.",
-        "default_image_send_unsupported": "This DMD cannot receive the fallback image over Wi-Fi yet: {detail}. Update it (Mode 14), or copy the image onto the SD card.",
+        "default_image_send_unsupported": "This DMD cannot receive the fallback image over Wi-Fi yet: {detail}. Update it (Mode 14), or copy the image onto the microSD card.",
         "default_image_send_fail": "Sending the fallback image failed: {detail}",
         "dmd_ip_label": "DMD address (IP or name)",
         "dmd_ip_hint": "Only fill in if the DMD is not found by itself at startup. Leave empty for automatic detection.",
@@ -2472,7 +2473,7 @@ UI_TRANSLATIONS = {
         "tab_help": "HELP",
         "coffee_link": "Buy me a coffee",
         "discord_link": "Join the Discord",
-        "playlist_sd_section_title": "SD card",
+        "playlist_sd_section_title": "microSD card",
         "playlist_refresh_drives_btn": "🔄 Refresh",
         "playlist_explanation_text_normal": (
             "Check a whole folder to take all its GIFs, or click its name to check "
@@ -2516,7 +2517,7 @@ UI_TRANSLATIONS = {
         "season_from": "from", "season_to": "to (DD/MM)",
         "season_mode_excl": "Exclusive", "season_mode_mix": "Mixed",
         "season_add_btn": "+ Add a period", "season_delete_btn": "Delete",
-        "season_save_sd_btn": "Save to SD card", "season_send_dmd_btn": "Send to DMD (Wi-Fi)",
+        "season_save_sd_btn": "Save to microSD card", "season_send_dmd_btn": "Send to DMD (Wi-Fi)",
         "season_read_dmd_btn": "Read from DMD", "season_close_btn": "Close",
         "season_none": "No scheduled period.",
         "season_conf_block": "⛔ Overlaps period {n}: two exclusive periods cannot overlap.",
@@ -2525,8 +2526,8 @@ UI_TRANSLATIONS = {
         "season_need_playlist": "Period {n}: choose a playlist.",
         "season_err_overlap": "Save refused: two exclusive periods overlap.",
         "season_max": "8 periods maximum.",
-        "season_no_sd": "No SD card selected: choose a drive in the Playlist tab (or use the Wi-Fi send).",
-        "season_saved_sd": "Periods saved to the SD card ({n} period(s)). Put the card back in the DMD.",
+        "season_no_sd": "No microSD card selected: choose a drive in the Playlist tab (or use the Wi-Fi send).",
+        "season_saved_sd": "Periods saved to the microSD card ({n} period(s)). Put the card back in the DMD.",
         "season_sent_dmd": "Periods sent to DMD {ip} ({n} period(s)). Applied at the day change or at restart.",
         "season_read_dmd_done": "{n} period(s) read from DMD {ip}.",
         "season_dmd_not_found": "No DMD found on the network.",
@@ -2534,7 +2535,7 @@ UI_TRANSLATIONS = {
         "season_dmd_error": "The DMD refused or did not answer: {detail}",
         "playlist_send_pi_dialog_title": "Send GIF folders to the Raspberry Pi",
         "playlist_send_pi_no_dmd": "No DMD found on the network. Check that the Raspberry Pi is on and on the same network as this PC.",
-        "playlist_send_pi_not_pi": "The DMD found ({ip}) is not a Raspberry Pi: sending over Wi-Fi only applies to the Pi.\n\nFor an ESP32 DMD, copy the folders to its SD card with \"Add a PC folder...\".",
+        "playlist_send_pi_not_pi": "The DMD found ({ip}) is not a Raspberry Pi: sending over Wi-Fi only applies to the Pi.\n\nFor an ESP32 DMD, copy the folders to its microSD card with \"Add a PC folder...\".",
         "playlist_send_pi_confirm": "Send {n} folder(s) into gifs/ of the Raspberry Pi {ip}?\n\n{names}\n\nFiles with the same name will be replaced. Names with accents are converted (é becomes e): the Pi's card only accepts ASCII.",
         "playlist_send_pi_done": "Transfer finished to the Raspberry Pi {ip}:\n\n{lines}",
         "playlist_send_pi_line": "• {name}: {sent}/{total} GIF{extra}",
@@ -2569,7 +2570,7 @@ UI_TRANSLATIONS = {
             "will be ignored if you continue.\n\n"
             "Continue anyway?"
         ),
-        "playlist_no_sd_msg": "Choose an SD card first.",
+        "playlist_no_sd_msg": "Choose a microSD card first.",
         "playlist_no_gif_folders_found_msg": "No folder containing .gif files was found in this folder (or its subfolders).",
         "playlist_multi_folder_dialog_title": "Add PC folders",
         "playlist_subfolder_checklist_prompt": (
@@ -2589,7 +2590,7 @@ UI_TRANSLATIONS = {
         "playlist_delete_gif_nothing_msg": "Check at least one folder or file to delete.",
         "playlist_delete_gif_done_title": "Deletion complete",
         "playlist_delete_gif_done_msg_sd": (
-            "Deletion successful (checked on the card): {nf} folder(s) and {nfi} single file(s), i.e. {ngif} GIF removed from the SD card.\n"
+            "Deletion successful (checked on the card): {nf} folder(s) and {nfi} single file(s), i.e. {ngif} GIF removed from the microSD card.\n"
             "Playlists and the cache were updated.\nFolders left in gifs/: {left}."
         ),
         "playlist_delete_gif_done_msg_temp": (
@@ -2602,19 +2603,19 @@ UI_TRANSLATIONS = {
         ),
         "playlist_delete_gif_confirm_title_sd": "Confirm deletion",
         "playlist_delete_gif_confirm_msg_sd": (
-            "This permanently deletes the checked folders/files from the SD card, "
+            "This permanently deletes the checked folders/files from the microSD card, "
             "and removes them from any playlist referencing them.\n\nContinue?"
         ),
         "playlist_delete_gif_confirm_title_temp": "Remove from temporary folder",
         "playlist_delete_gif_confirm_msg_temp": (
             "This removes the checked folders/files from the local temporary "
-            "folder (no impact on your SD card -- these files haven't been "
+            "folder (no impact on your microSD card -- these files haven't been "
             "copied there yet).\n\nContinue?"
         ),
         "playlist_name_required_msg": "Enter a playlist name.",
         "playlist_build_empty_msg": "Check at least one folder or file.",
-        "playlist_build_done_msg": "Playlist saved: {n} entry(ies) — successfully created on the SD card.",
-        "playlist_build_done_msg_temp": "Playlist saved: {n} entry(ies) — will be created on the SD card once you continue Mode 1.",
+        "playlist_build_done_msg": "Playlist saved: {n} entry(ies) — successfully created on the microSD card.",
+        "playlist_build_done_msg_temp": "Playlist saved: {n} entry(ies) — will be created on the microSD card once you continue Mode 1.",
         "playlist_delete_confirm_title": "Delete playlist",
         "playlist_delete_confirm_msg": "Permanently delete playlist \"{name}\"?",
         "playlist_regen_done_msg": "Cache regenerated: {nf} folder(s), {ne} file(s).",
@@ -2686,10 +2687,10 @@ UI_TRANSLATIONS = {
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Cancel",
         "mode1_theme_follow_title": "Recalbox themes",
-        "mode1_theme_follow_msg": "The DMD can show the system logos of the theme you use in Recalbox (instead of the default logos).\n\nEnable Recalbox theme following?\n\n• Yes: you will then choose the themes to install on the SD card (only those will be copied from the GitHub repository).\n• No: no theme is installed and the option is turned off in the DMD (can be changed later in the DMD web page).",
+        "mode1_theme_follow_msg": "The DMD can show the system logos of the theme you use in Recalbox (instead of the default logos).\n\nEnable Recalbox theme following?\n\n• Yes: you will then choose the themes to install on the microSD card (only those will be copied from the GitHub repository).\n• No: no theme is installed and the option is turned off in the DMD (can be changed later in the DMD web page).",
         "mode1_theme_pick_title": "Themes to install",
-        "mode1_theme_pick_intro_rb": "Themes installed on your Recalbox ({n}). Are they the ones you want on the DMD? If not, install or update your themes with the Recalbox theme manager, then click Refresh. Ticked: the active theme and those not already up to date on the SD card. Only ticked themes will be copied.",
-        "mode1_theme_pick_intro_repo": "Recalbox unreachable, or no theme detected. Here are the themes available in the repository: tick the ones you want on the SD card.",
+        "mode1_theme_pick_intro_rb": "Themes installed on your Recalbox ({n}). Are they the ones you want on the DMD? If not, install or update your themes with the Recalbox theme manager, then click Refresh. Ticked: the active theme and those not already up to date on the microSD card. Only ticked themes will be copied.",
+        "mode1_theme_pick_intro_repo": "Recalbox unreachable, or no theme detected. Here are the themes available in the repository: tick the ones you want on the microSD card.",
         "mode1_theme_pick_missing": "Installed on your Recalbox but missing from the repository (convert them afterwards from the Themes page of the Customization tab):\n{names}",
         "mode1_theme_pick_on_rb": "installed on the Recalbox",
         "mode1_theme_pick_sd_ok": "up to date on the SD",
@@ -2697,7 +2698,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_default_updated": "DEFAULT THEME UPDATED: download it again from GitHub",
         "mode1_theme_pick_sd_local": "already converted on the SD (Themes page, from the Recalbox)",
         "mode1_theme_pick_active": "active theme on the Recalbox",
-        "mode1_theme_pick_sd_note": "Themes already up to date on the SD card ({drive}) are not ticked: no need to download or write them again.",
+        "mode1_theme_pick_sd_note": "Themes already up to date on the microSD card ({drive}) are not ticked: no need to download or write them again.",
         "mode1_theme_pick_all": "Tick all",
         "mode1_theme_pick_none": "Untick all",
         "mode1_theme_pick_ok": "Install selection",
@@ -2738,9 +2739,9 @@ UI_TRANSLATIONS = {
             "If you answer no, the project's default visual will be used "
             "— you can change this choice later from the Advanced tab."
         ),
-        "sdcard_dialog_title": "SD card",
+        "sdcard_dialog_title": "microSD card",
         "sdcard_dialog_prompt": lambda min_gb: (
-            f"Insert an SD card of at least {min_gb:.0f} GB, formatted as "
+            f"Insert a microSD card of at least {min_gb:.0f} GB, formatted as "
             "FAT32, then select it below.\n\n"
             "Use \"Refresh\" if it doesn't show up right away.\n\n"
             "New card, exFAT or larger than 32 GB? \"Format as FAT32…\" prepares it (any size)."
@@ -2759,7 +2760,7 @@ UI_TRANSLATIONS = {
             f"Last confirmation: erase ALL the content of drive {letter}?\n\n"
             "Make sure it really is the DMD card (and not a backup disk). Windows will ask for administrator permission."
         ),
-        "sdcard_fmt_unsafe": "This drive cannot be formatted here (only removable SD cards / USB sticks are accepted, never a system disk).",
+        "sdcard_fmt_unsafe": "This drive cannot be formatted here (only removable microSD cards / USB sticks are accepted, never a system disk).",
         "sdcard_fmt_uac_refused": "Format cancelled: administrator permission was not granted.",
         "sdcard_fmt_running": "Formatting… (do not remove the card)",
         "sdcard_fmt_done": lambda letter: f"Card {letter} formatted as FAT32. It is ready.",
@@ -2812,7 +2813,7 @@ UI_TRANSLATIONS = {
         ),
         "playlist_temp_continue_btn": "Continue",
         "btn_close": "Close",
-        "explore_sd_btn": "📂 Browse SD card",
+        "explore_sd_btn": "📂 Browse microSD card",
         "explore_temp_btn": "📁 Browse temporary folder",
         "help_open_browser_btn": "Open in browser",
         "logs_level_label": "Level:", "logs_top": "⤒ Top", "logs_bottom": "⤓ End", "logs_copy": "Copy", "logs_export": "Export…", "logs_copied": "Copied: {n} lines", "logs_copied_sel": "Selection copied", "logs_empty": "Log is empty", "logs_export_title": "Export the log", "logs_exported": "Log exported ({n} lines): {path}", "logs_export_err": "Export failed: {err}",
@@ -2833,7 +2834,7 @@ UI_TRANSLATIONS = {
         "what_to_do_next": "What would you like to do?",
         "mode1_next_steps_title": "Next steps",
         "mode1_next_steps_msg": (
-            "1. Insert the SD card into the DMD.\n\n"
+            "1. Insert the microSD card into the DMD.\n\n"
             "2. Power it on (connect it to a power source).\n\n"
             "3. The DMD will automatically switch to configuration mode, in 2 stages:\n"
             "   • First to set up your WiFi, from your smartphone.\n"
@@ -2841,7 +2842,7 @@ UI_TRANSLATIONS = {
             "which playlist starts by default, etc.), from a web browser."
         ),
         "processing_done_title": "✅ Done!",
-        "existing_files_sd_title": "Existing files on the SD card",
+        "existing_files_sd_title": "Existing files on the microSD card",
         "existing_files_sd_msg": (
             "Files already exist on {letter}:\\\n\n"
             "Click Yes to OVERWRITE all existing files.\n"
@@ -2880,12 +2881,12 @@ UI_TRANSLATIONS = {
             "Either way, the fallback image (default.raw565) will be "
             "updated according to your \"Fallback image\" choice."
         ),
-        "mode8_btn_compare_final": "Detect missing images on SD card",
+        "mode8_btn_compare_final": "Detect missing images on microSD card",
         "mode8_btn_compare_running": "Comparing...",
-        "mode8_compare_ask_sd_title": "Compare with physical SD card?",
+        "mode8_compare_ask_sd_title": "Compare with physical microSD card?",
         "mode8_compare_ask_sd": (
-            "Also compare with a physical SD card (in addition to the "
-            "temporary folder)?\n\nYes: choose the SD card drive.\n"
+            "Also compare with a physical microSD card (in addition to the "
+            "temporary folder)?\n\nYes: choose the microSD card drive.\n"
             "No: compare with the temporary folder only."
         ),
         "mode8_open_final_report": "Open final report",
@@ -2935,16 +2936,16 @@ UI_TRANSLATIONS = {
         "mode19_done": "Done: the animations are on the DMD. They play at its next start-up.",
         "mode19_rebooting": "Restart requested: the animation plays at start-up (about 7 seconds).",
         "mode19_reboot_fail": "The DMD did not accept the restart request.",
-        "mode6_copy_failed_retry": "❌ The copy to the SD card failed.\n\n{err}\n\nDo you want to try again?",
+        "mode6_copy_failed_retry": "❌ The copy to the microSD card failed.\n\n{err}\n\nDo you want to try again?",
         "help_open_failed": "Cannot open {name}: {err}",
         "theme_win_error_title": "Recalbox theme management",
         "mode15_short_title": "MODE 15 — Quote themes",
         "mode15_win_title": "Quotes widget themes",
-        "mode15_checking": "Looking for the DMD SD card and the list of published themes…",
+        "mode15_checking": "Looking for the DMD microSD card and the list of published themes…",
         "mode15_offline": "The list of published themes cannot be reached (PC offline?). Try again later.",
-        "mode15_no_sd": "DMD SD card not detected. Insert it and run this mode again, or select it with the button below (root folder of the card).",
-        "mode15_btn_pick_sd": "Choose the SD card…",
-        "mode15_pick_sd_title": "Root of the DMD SD card",
+        "mode15_no_sd": "DMD microSD card not detected. Insert it and run this mode again, or select it with the button below (root folder of the card).",
+        "mode15_btn_pick_sd": "Choose the microSD card…",
+        "mode15_pick_sd_title": "Root of the DMD microSD card",
         "mode15_intro": "Tick the themes to install or update. They are copied to widgets/quotes/<language>/ on {dest}; the DMD uses them right away, no restart needed. A file you modified is backed up before being replaced.",
         "mode15_intro_temp": "Tick the themes to install. They are prepared in the Mode 1 working folder (widgets/quotes/<language>/) and copied to the card with everything else at the end.",
         "mode15_lang_fr": "Français", "mode15_lang_en": "English", "mode15_lang_es": "Español",
@@ -2952,7 +2953,7 @@ UI_TRANSLATIONS = {
         "mode15_btn_install": "Install the selection",
         "mode15_nothing": "No theme ticked: nothing to install.",
         "mode15_progress": "Downloading {i}/{n}: {name}…",
-        "mode15_done": "{n} theme(s) installed on the SD card.",
+        "mode15_done": "{n} theme(s) installed on the microSD card.",
         "mode15_failed": "{n} failure(s): {names}. Check your connection and try again.",
         "mode15_backup": "Replaced files were backed up in {dir}.",
         "mode15_installing": "Installing…",
@@ -2971,7 +2972,7 @@ UI_TRANSLATIONS = {
         "mode21_intro_wifi": "Community themes to send over Wi-Fi to the DMD {ip} ({platform} {version}). One theme is sent at a time, then read back to check it; the one it replaces is backed up on this PC.",
         "mode21_intro_temp": "Tick the themes to install, official or proposed by the Discord community (entry count and author shown). They are prepared in the Mode 1 working folder (widgets/quotes/<language>/) and copied to the card with everything else at the end.",
         "mode21_dest": "Destination:",
-        "mode21_dest_sd": "SD card",
+        "mode21_dest_sd": "microSD card",
         "mode21_dest_wifi": "Wi-Fi (Raspberry Pi or ESP32)",
         "mode21_ip": "DMD address:",
         "mode21_find": "Find the DMD",
@@ -2979,7 +2980,7 @@ UI_TRANSLATIONS = {
         "mode21_wifi_checking": "Checking the DMD {ip}…",
         "mode21_wifi_finding": "Looking for the DMD on the network…",
         "mode21_wifi_unreach": "DMD unreachable at {ip}. Check that it is on and on the same network.",
-        "mode21_wifi_old": "This DMD ({platform} {version}) is too old to receive themes over Wi-Fi (version {need} minimum). Use the SD card.",
+        "mode21_wifi_old": "This DMD ({platform} {version}) is too old to receive themes over Wi-Fi (version {need} minimum). Use the microSD card.",
         "mode21_wifi_esp": "ESP32: themes are sent one by one, with a check after each one (its memory is limited).",
         "mode21_limit": "Limit reached: the DMD only reads {max} themes per language ({lang}: {have} present + {add} to add). Untick some or delete some.",
         "mode21_btn_install_wifi": "Send the selection to the DMD",
@@ -2988,7 +2989,7 @@ UI_TRANSLATIONS = {
         "mode21_res_dest_wifi": "DMD: {ip}",
         "mode21_res_dropped": "{n} quiz question(s) removed (more than 3 lines, or an answer that would be cut off: the multiple-choice display would not work properly): {theme}",
         "mode1_quotes_q_title": "Quotes widget themes",
-        "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nA window opens: it lets you tick the themes to copy to the SD card, including those proposed by the Discord community (with their entry count and author). You can reopen it at any time from the Advanced tab (Mode 15, also over Wi-Fi).",
+        "mode1_quotes_q_msg": "Do you want to install the DMD quote themes now (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz — in French, English and Spanish)?\n\nA window opens: it lets you tick the themes to copy to the microSD card, including those proposed by the Discord community (with their entry count and author). You can reopen it at any time from the Advanced tab (Mode 15, also over Wi-Fi).",
         "accordion_cat_github": "DOWNLOAD FROM GITHUB",
         "accordion_cat_gamelist": "GAMELIST.XML",
         "accordion_cat_images": "IMAGES TOOLS",
@@ -3016,9 +3017,9 @@ UI_TRANSLATIONS = {
         "open_output_prompt": "¿Abrir la carpeta de salida con los elementos generados?",
         "open_output_yes": "Sí",
         "open_output_no": "No",
-        "mode6_panel_title": "Opción 8 — Copiar a la tarjeta SD",
+        "mode6_panel_title": "Opción 8 — Copiar a la tarjeta microSD",
         "mode6_btn_start": "Iniciar la copia",
-        "mode6_no_drives": "No se detectó ninguna unidad extraíble. Inserta tu tarjeta SD y vuelve a intentar.",
+        "mode6_no_drives": "No se detectó ninguna unidad extraíble. Inserta tu tarjeta microSD y vuelve a intentar.",
         "mode6_drive_choice_none": "No se seleccionó ninguna unidad — se elige la primera disponible.",
         "mode6_overwrite_title": "Opciones",
         "mode6_overwrite_yes": "Sobrescribir archivos existentes",
@@ -3036,7 +3037,7 @@ UI_TRANSLATIONS = {
         "mode6_retry_failed_btn": "Reintentar solo los fallidos ({n})",
         "mode6_retry_cancel_btn": "Cancelar",
         "mode6_btn_running": "Flasheando…",
-        "mode6_done": "Copia en tarjeta SD completada.",
+        "mode6_done": "Copia en tarjeta microSD completada.",
         "progress_title": "Progreso",
         "btn_pause": "Pausar",
         "btn_resume": "Reanudar",
@@ -3056,7 +3057,7 @@ UI_TRANSLATIONS = {
         "select_images_btn": "Selección de carpetas de imágenes",
         "systems_to_process_lbl": "Sistemas a procesar (clic para seleccionar)",
         "mode_detail_title": "Detalles del modo",
-        "mode6_drives_title": "Unidades extraíbles (tarjeta SD)",
+        "mode6_drives_title": "Unidades extraíbles (tarjeta microSD)",
         "mode6_explore_output_btn": "Explorar la carpeta de salida",
         "mode8_panel_title": "Verificacion de imagenes faltantes",
         "mode8_btn_check": "Iniciar verificacion",
@@ -3085,10 +3086,10 @@ UI_TRANSLATIONS = {
         "mode9_reboot_fail": "❌ No se pudo reiniciar la Recalbox (SSH) — reiníciela desde su menú.",
         "mode1_profile_label": "Version de Recalbox (scrape de marquee/logo)",
         "default_image_send_btn": "Enviar la imagen elegida al DMD (Wi-Fi)",
-        "default_image_send_confirm": "¿Enviar la imagen « {name} » como imagen de respaldo del DMD ({kind}, {ip})?\n\nSustituye la imagen actual; no hace falta sacar la tarjeta SD.",
+        "default_image_send_confirm": "¿Enviar la imagen « {name} » como imagen de respaldo del DMD ({kind}, {ip})?\n\nSustituye la imagen actual; no hace falta sacar la tarjeta microSD.",
         "default_image_send_ok": "Imagen de respaldo enviada al DMD ({ip}). Se mostrará la próxima vez que se use la imagen de respaldo.",
         "default_image_send_notfound": "No se encontró ningún DMD en la red. Indique su dirección en la pestaña Ajustes, o compruebe que está encendido y en la misma red.",
-        "default_image_send_unsupported": "Este DMD aún no puede recibir la imagen de respaldo por Wi-Fi: {detail}. Actualícelo (Modo 14) o copie la imagen en la tarjeta SD.",
+        "default_image_send_unsupported": "Este DMD aún no puede recibir la imagen de respaldo por Wi-Fi: {detail}. Actualícelo (Modo 14) o copie la imagen en la tarjeta microSD.",
         "default_image_send_fail": "Error al enviar la imagen de respaldo: {detail}",
         "dmd_ip_label": "Dirección del DMD (IP o nombre)",
         "dmd_ip_hint": "Rellénela solo si el DMD no se encuentra solo al iniciar. Déjela vacía para la detección automática.",
@@ -3096,7 +3097,7 @@ UI_TRANSLATIONS = {
         "slow_threshold_hint": (
             "Número de archivos convertidos a partir del cual un sistema "
             "se marca como \"lento\" (pantalla de espera al iniciar). "
-            "Auméntelo si su tarjeta SD es rápida, redúzcalo si es lenta."
+            "Auméntelo si su tarjeta microSD es rápida, redúzcalo si es lenta."
         ),
         "mode1_scrape_help_btn": "Como hacer el scrape?",
         "mode1_clean_btn": "Limpiar carpetas antes del scrape",
@@ -3172,7 +3173,7 @@ UI_TRANSLATIONS = {
         "tab_help": "AYUDA",
         "coffee_link": "Invítame a un café",
         "discord_link": "Únete al Discord",
-        "playlist_sd_section_title": "Tarjeta SD",
+        "playlist_sd_section_title": "Tarjeta microSD",
         "playlist_refresh_drives_btn": "🔄 Actualizar",
         "playlist_explanation_text_normal": (
             "Marca una carpeta entera para tomar todos sus GIFs, o haz clic en su "
@@ -3220,7 +3221,7 @@ UI_TRANSLATIONS = {
         "season_from": "del", "season_to": "al (DD/MM)",
         "season_mode_excl": "Exclusiva", "season_mode_mix": "Mixta",
         "season_add_btn": "+ Añadir un período", "season_delete_btn": "Eliminar",
-        "season_save_sd_btn": "Guardar en la tarjeta SD", "season_send_dmd_btn": "Enviar al DMD (Wi-Fi)",
+        "season_save_sd_btn": "Guardar en la tarjeta microSD", "season_send_dmd_btn": "Enviar al DMD (Wi-Fi)",
         "season_read_dmd_btn": "Leer desde el DMD", "season_close_btn": "Cerrar",
         "season_none": "Ningún período programado.",
         "season_conf_block": "⛔ Se solapa con el período {n}: dos períodos exclusivos no pueden solaparse.",
@@ -3229,8 +3230,8 @@ UI_TRANSLATIONS = {
         "season_need_playlist": "Período {n}: elige una lista.",
         "season_err_overlap": "Guardado rechazado: dos períodos exclusivos se solapan.",
         "season_max": "Máximo 8 períodos.",
-        "season_no_sd": "Ninguna tarjeta SD seleccionada: elige una unidad en la pestaña Playlist (o usa el envío Wi-Fi).",
-        "season_saved_sd": "Períodos guardados en la tarjeta SD ({n} período(s)). Vuelve a poner la tarjeta en el DMD.",
+        "season_no_sd": "Ninguna tarjeta microSD seleccionada: elige una unidad en la pestaña Playlist (o usa el envío Wi-Fi).",
+        "season_saved_sd": "Períodos guardados en la tarjeta microSD ({n} período(s)). Vuelve a poner la tarjeta en el DMD.",
         "season_sent_dmd": "Períodos enviados al DMD {ip} ({n} período(s)). Se aplican al cambiar de día o al reiniciar.",
         "season_read_dmd_done": "{n} período(s) leído(s) desde el DMD {ip}.",
         "season_dmd_not_found": "No se encontró ningún DMD en la red.",
@@ -3238,7 +3239,7 @@ UI_TRANSLATIONS = {
         "season_dmd_error": "El DMD rechazó o no respondió: {detail}",
         "playlist_send_pi_dialog_title": "Enviar carpetas de GIF a la Raspberry Pi",
         "playlist_send_pi_no_dmd": "No se encontró ningún DMD en la red. Comprueba que la Raspberry Pi está encendida y en la misma red que este PC.",
-        "playlist_send_pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, copia las carpetas a su tarjeta SD con « Añadir una carpeta del PC... ».",
+        "playlist_send_pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, copia las carpetas a su tarjeta microSD con « Añadir una carpeta del PC... ».",
         "playlist_send_pi_confirm": "¿Enviar {n} carpeta(s) a gifs/ de la Raspberry Pi {ip}?\n\n{names}\n\nLos archivos con el mismo nombre se reemplazarán. Los nombres con acentos se convierten (é pasa a e): la tarjeta de la Pi solo acepta ASCII.",
         "playlist_send_pi_done": "Envío terminado a la Raspberry Pi {ip}:\n\n{lines}",
         "playlist_send_pi_line": "• {name}: {sent}/{total} GIF{extra}",
@@ -3276,7 +3277,7 @@ UI_TRANSLATIONS = {
             "ignorarán si continúas.\n\n"
             "¿Continuar de todos modos?"
         ),
-        "playlist_no_sd_msg": "Elige primero una tarjeta SD.",
+        "playlist_no_sd_msg": "Elige primero una tarjeta microSD.",
         "playlist_no_gif_folders_found_msg": "No se encontró ninguna carpeta con archivos .gif en esta carpeta (ni en sus subcarpetas).",
         "playlist_multi_folder_dialog_title": "Añadir carpetas del PC",
         "playlist_subfolder_checklist_prompt": (
@@ -3296,7 +3297,7 @@ UI_TRANSLATIONS = {
         "playlist_delete_gif_nothing_msg": "Marca al menos una carpeta o archivo para eliminar.",
         "playlist_delete_gif_done_title": "Eliminación terminada",
         "playlist_delete_gif_done_msg_sd": (
-            "Eliminación correcta (comprobada en la tarjeta): {nf} carpeta(s) y {nfi} archivo(s) suelto(s), es decir {ngif} GIF eliminados de la tarjeta SD.\n"
+            "Eliminación correcta (comprobada en la tarjeta): {nf} carpeta(s) y {nfi} archivo(s) suelto(s), es decir {ngif} GIF eliminados de la tarjeta microSD.\n"
             "Las playlists y la caché se han actualizado.\nCarpetas que quedan en gifs/: {left}."
         ),
         "playlist_delete_gif_done_msg_temp": (
@@ -3309,19 +3310,19 @@ UI_TRANSLATIONS = {
         ),
         "playlist_delete_gif_confirm_title_sd": "Confirmar eliminación",
         "playlist_delete_gif_confirm_msg_sd": (
-            "Esto elimina permanentemente las carpetas/archivos marcados de la tarjeta SD, "
+            "Esto elimina permanentemente las carpetas/archivos marcados de la tarjeta microSD, "
             "y los retira de las playlists que los referenciaban.\n\n¿Continuar?"
         ),
         "playlist_delete_gif_confirm_title_temp": "Quitar de la carpeta temporal",
         "playlist_delete_gif_confirm_msg_temp": (
             "Esto elimina las carpetas/archivos marcados de la carpeta temporal "
-            "local (sin impacto en tu tarjeta SD -- estos archivos aún no se han "
+            "local (sin impacto en tu tarjeta microSD -- estos archivos aún no se han "
             "copiado allí).\n\n¿Continuar?"
         ),
         "playlist_name_required_msg": "Indica un nombre de playlist.",
         "playlist_build_empty_msg": "Marca al menos una carpeta o archivo.",
-        "playlist_build_done_msg": "Playlist guardada: {n} entrada(s) — creada correctamente en la tarjeta SD.",
-        "playlist_build_done_msg_temp": "Playlist guardada: {n} entrada(s) — se creará en la tarjeta SD al continuar el Modo 1.",
+        "playlist_build_done_msg": "Playlist guardada: {n} entrada(s) — creada correctamente en la tarjeta microSD.",
+        "playlist_build_done_msg_temp": "Playlist guardada: {n} entrada(s) — se creará en la tarjeta microSD al continuar el Modo 1.",
         "playlist_delete_confirm_title": "Eliminar playlist",
         "playlist_delete_confirm_msg": "¿Eliminar permanentemente la playlist «{name}»?",
         "playlist_regen_done_msg": "Caché regenerada: {nf} carpeta(s), {ne} archivo(s).",
@@ -3393,10 +3394,10 @@ UI_TRANSLATIONS = {
         "mode1_manual_ip_ok": "OK",
         "mode1_manual_ip_cancel": "Cancelar",
         "mode1_theme_follow_title": "Temas de Recalbox",
-        "mode1_theme_follow_msg": "El DMD puede mostrar los logos de sistema del tema que usa en Recalbox (en lugar de los logos por defecto).\n\n¿Activar el seguimiento de los temas de Recalbox?\n\n• Sí: luego elegirá los temas que instalar en la tarjeta SD (solo se copiarán esos desde el repositorio de GitHub).\n• No: no se instala ningún tema y la opción queda desactivada en el DMD (se puede cambiar después en la página web del DMD).",
+        "mode1_theme_follow_msg": "El DMD puede mostrar los logos de sistema del tema que usa en Recalbox (en lugar de los logos por defecto).\n\n¿Activar el seguimiento de los temas de Recalbox?\n\n• Sí: luego elegirá los temas que instalar en la tarjeta microSD (solo se copiarán esos desde el repositorio de GitHub).\n• No: no se instala ningún tema y la opción queda desactivada en el DMD (se puede cambiar después en la página web del DMD).",
         "mode1_theme_pick_title": "Temas que instalar",
-        "mode1_theme_pick_intro_rb": "Temas instalados en su Recalbox ({n}). ¿Son los que quiere en el DMD? Si no, instale o actualice sus temas con el gestor de temas de la Recalbox y pulse Actualizar. Marcados: el tema activo y los que no están ya actualizados en la tarjeta SD. Solo se copiarán los temas marcados.",
-        "mode1_theme_pick_intro_repo": "Recalbox inaccesible, o ningún tema detectado. Estos son los temas disponibles en el repositorio: marque los que quiera en la tarjeta SD.",
+        "mode1_theme_pick_intro_rb": "Temas instalados en su Recalbox ({n}). ¿Son los que quiere en el DMD? Si no, instale o actualice sus temas con el gestor de temas de la Recalbox y pulse Actualizar. Marcados: el tema activo y los que no están ya actualizados en la tarjeta microSD. Solo se copiarán los temas marcados.",
+        "mode1_theme_pick_intro_repo": "Recalbox inaccesible, o ningún tema detectado. Estos son los temas disponibles en el repositorio: marque los que quiera en la tarjeta microSD.",
         "mode1_theme_pick_missing": "Instalados en su Recalbox pero ausentes del repositorio (conviértalos después desde la página Temas de la pestaña Personalización):\n{names}",
         "mode1_theme_pick_on_rb": "instalado en la Recalbox",
         "mode1_theme_pick_sd_ok": "al día en la SD",
@@ -3404,7 +3405,7 @@ UI_TRANSLATIONS = {
         "mode1_theme_pick_default_updated": "TEMA POR DEFECTO ACTUALIZADO: vuelva a descargarlo de GitHub",
         "mode1_theme_pick_sd_local": "ya convertido en la SD (página Temas, desde la Recalbox)",
         "mode1_theme_pick_active": "tema activo en la Recalbox",
-        "mode1_theme_pick_sd_note": "Los temas ya actualizados en la tarjeta SD ({drive}) no están marcados: no hace falta descargarlos ni escribirlos de nuevo.",
+        "mode1_theme_pick_sd_note": "Los temas ya actualizados en la tarjeta microSD ({drive}) no están marcados: no hace falta descargarlos ni escribirlos de nuevo.",
         "mode1_theme_pick_all": "Marcar todo",
         "mode1_theme_pick_none": "Desmarcar todo",
         "mode1_theme_pick_ok": "Instalar la selección",
@@ -3448,9 +3449,9 @@ UI_TRANSLATIONS = {
             "proyecto — podrás cambiar esta elección más tarde desde la "
             "pestaña Avanzado."
         ),
-        "sdcard_dialog_title": "Tarjeta SD",
+        "sdcard_dialog_title": "Tarjeta microSD",
         "sdcard_dialog_prompt": lambda min_gb: (
-            f"Inserta una tarjeta SD de al menos {min_gb:.0f} GB, formateada "
+            f"Inserta una tarjeta microSD de al menos {min_gb:.0f} GB, formateada "
             "en FAT32, y selecciónala abajo.\n\n"
             "Usa «Actualizar» si no aparece de inmediato.\n\n"
             "¿Tarjeta nueva, exFAT o de más de 32 GB? «Formatear en FAT32…» la prepara (cualquier tamaño)."
@@ -3469,7 +3470,7 @@ UI_TRANSLATIONS = {
             f"Última confirmación: ¿borrar TODO el contenido de la unidad {letter}?\n\n"
             "Comprueba que es la tarjeta del DMD (y no un disco de copia de seguridad). Windows pedirá permiso de administrador."
         ),
-        "sdcard_fmt_unsafe": "Esta unidad no se puede formatear aquí (solo tarjetas SD / memorias USB extraíbles, nunca un disco del sistema).",
+        "sdcard_fmt_unsafe": "Esta unidad no se puede formatear aquí (solo tarjetas microSD / memorias USB extraíbles, nunca un disco del sistema).",
         "sdcard_fmt_uac_refused": "Formateo cancelado: no se concedió el permiso de administrador.",
         "sdcard_fmt_running": "Formateando… (no retires la tarjeta)",
         "sdcard_fmt_done": lambda letter: f"Tarjeta {letter} formateada en FAT32. Lista para usar.",
@@ -3522,7 +3523,7 @@ UI_TRANSLATIONS = {
         ),
         "playlist_temp_continue_btn": "Continuar",
         "btn_close": "Cerrar",
-        "explore_sd_btn": "📂 Explorar la tarjeta SD",
+        "explore_sd_btn": "📂 Explorar la tarjeta microSD",
         "explore_temp_btn": "📁 Explorar la carpeta temporal",
         "help_open_browser_btn": "Abrir en el navegador",
         "logs_level_label": "Nivel:", "logs_top": "⤒ Inicio", "logs_bottom": "⤓ Final", "logs_copy": "Copiar", "logs_export": "Exportar…", "logs_copied": "Copiado: {n} líneas", "logs_copied_sel": "Selección copiada", "logs_empty": "Registro vacío", "logs_export_title": "Exportar el registro", "logs_exported": "Registro exportado ({n} líneas): {path}", "logs_export_err": "Exportación imposible: {err}",
@@ -3544,7 +3545,7 @@ UI_TRANSLATIONS = {
         "what_to_do_next": "¿Qué desea hacer?",
         "mode1_next_steps_title": "Próximos pasos",
         "mode1_next_steps_msg": (
-            "1. Inserta la tarjeta SD en el DMD.\n\n"
+            "1. Inserta la tarjeta microSD en el DMD.\n\n"
             "2. Enciéndelo (conéctalo a una fuente de alimentación).\n\n"
             "3. El DMD pasará automáticamente al modo de configuración, en 2 fases:\n"
             "   • Primero para configurar tu WiFi, desde tu smartphone.\n"
@@ -3595,10 +3596,10 @@ UI_TRANSLATIONS = {
         ),
         "mode8_btn_compare_final": "Detectar imagenes faltantes en la SD",
         "mode8_btn_compare_running": "Comparando...",
-        "mode8_compare_ask_sd_title": "Comparar con la tarjeta SD fisica?",
+        "mode8_compare_ask_sd_title": "Comparar con la tarjeta microSD fisica?",
         "mode8_compare_ask_sd": (
-            "Comparar tambien con una tarjeta SD fisica (ademas de la "
-            "carpeta temporal)?\n\nSi: elegir la unidad de la tarjeta SD.\n"
+            "Comparar tambien con una tarjeta microSD fisica (ademas de la "
+            "carpeta temporal)?\n\nSi: elegir la unidad de la tarjeta microSD.\n"
             "No: comparar solo con la carpeta temporal."
         ),
         "mode8_open_final_report": "Abrir informe final",
@@ -3648,16 +3649,16 @@ UI_TRANSLATIONS = {
         "mode19_done": "Terminado: las animaciones están en el DMD. Se reproducen en su próximo arranque.",
         "mode19_rebooting": "Reinicio solicitado: la animación se reproduce al arrancar (unos 7 segundos).",
         "mode19_reboot_fail": "El DMD no aceptó la solicitud de reinicio.",
-        "mode6_copy_failed_retry": "❌ La copia a la tarjeta SD ha fallado.\n\n{err}\n\n¿Quiere reintentarlo?",
+        "mode6_copy_failed_retry": "❌ La copia a la tarjeta microSD ha fallado.\n\n{err}\n\n¿Quiere reintentarlo?",
         "help_open_failed": "No se puede abrir {name}: {err}",
         "theme_win_error_title": "Gestión de los temas de Recalbox",
         "mode15_short_title": "MODO 15 — Temas de citas",
         "mode15_win_title": "Temas del widget Citas",
-        "mode15_checking": "Buscando la tarjeta SD del DMD y la lista de temas publicados…",
+        "mode15_checking": "Buscando la tarjeta microSD del DMD y la lista de temas publicados…",
         "mode15_offline": "No se alcanza la lista de temas publicados (¿PC sin conexión?). Inténtelo más tarde.",
-        "mode15_no_sd": "Tarjeta SD del DMD no detectada. Insértela y vuelva a lanzar este modo, o indíquela con el botón de abajo (carpeta raíz de la tarjeta).",
-        "mode15_btn_pick_sd": "Elegir la tarjeta SD…",
-        "mode15_pick_sd_title": "Raíz de la tarjeta SD del DMD",
+        "mode15_no_sd": "Tarjeta microSD del DMD no detectada. Insértela y vuelva a lanzar este modo, o indíquela con el botón de abajo (carpeta raíz de la tarjeta).",
+        "mode15_btn_pick_sd": "Elegir la tarjeta microSD…",
+        "mode15_pick_sd_title": "Raíz de la tarjeta microSD del DMD",
         "mode15_intro": "Marque los temas que quiere instalar o actualizar. Se copian en widgets/quotes/<idioma>/ de {dest}; el DMD los usa enseguida, sin reiniciar. Un archivo modificado por usted se guarda antes de ser reemplazado.",
         "mode15_intro_temp": "Marque los temas que quiere instalar. Se preparan en la carpeta de trabajo del Modo 1 (widgets/quotes/<idioma>/) y se copian a la tarjeta con el resto al final.",
         "mode15_lang_fr": "Français", "mode15_lang_en": "English", "mode15_lang_es": "Español",
@@ -3665,7 +3666,7 @@ UI_TRANSLATIONS = {
         "mode15_btn_install": "Instalar la selección",
         "mode15_nothing": "Ningún tema marcado: nada que instalar.",
         "mode15_progress": "Descargando {i}/{n}: {name}…",
-        "mode15_done": "{n} tema(s) instalado(s) en la tarjeta SD.",
+        "mode15_done": "{n} tema(s) instalado(s) en la tarjeta microSD.",
         "mode15_failed": "{n} error(es): {names}. Compruebe la conexión e inténtelo de nuevo.",
         "mode15_backup": "Los archivos reemplazados se guardaron en {dir}.",
         "mode15_installing": "Instalando…",
@@ -3684,7 +3685,7 @@ UI_TRANSLATIONS = {
         "mode21_intro_wifi": "Temas de la comunidad que se enviarán por Wi-Fi al DMD {ip} ({platform} {version}). Se envía un tema cada vez y se relee para comprobarlo; el que reemplaza se guarda en este PC.",
         "mode21_intro_temp": "Marque los temas que quiera instalar, oficiales o propuestos por la comunidad de Discord (se indican las entradas y el autor). Se preparan en la carpeta de trabajo del Modo 1 (widgets/quotes/<idioma>/) y se copian a la tarjeta con el resto al final.",
         "mode21_dest": "Destino:",
-        "mode21_dest_sd": "Tarjeta SD",
+        "mode21_dest_sd": "Tarjeta microSD",
         "mode21_dest_wifi": "Wi-Fi (Raspberry Pi o ESP32)",
         "mode21_ip": "Dirección del DMD:",
         "mode21_find": "Buscar el DMD",
@@ -3692,7 +3693,7 @@ UI_TRANSLATIONS = {
         "mode21_wifi_checking": "Comprobando el DMD {ip}…",
         "mode21_wifi_finding": "Buscando el DMD en la red…",
         "mode21_wifi_unreach": "DMD inaccesible en {ip}. Compruebe que está encendido y en la misma red.",
-        "mode21_wifi_old": "Este DMD ({platform} {version}) es demasiado antiguo para recibir temas por Wi-Fi (versión {need} como mínimo). Use la tarjeta SD.",
+        "mode21_wifi_old": "Este DMD ({platform} {version}) es demasiado antiguo para recibir temas por Wi-Fi (versión {need} como mínimo). Use la tarjeta microSD.",
         "mode21_wifi_esp": "ESP32: los temas se envían de uno en uno, con una comprobación tras cada envío (su memoria es limitada).",
         "mode21_limit": "Límite alcanzado: el DMD solo lee {max} temas por idioma ({lang}: {have} presentes + {add} por añadir). Desmarque o elimine algunos.",
         "mode21_btn_install_wifi": "Enviar la selección al DMD",
@@ -3701,7 +3702,7 @@ UI_TRANSLATIONS = {
         "mode21_res_dest_wifi": "DMD: {ip}",
         "mode21_res_dropped": "{n} pregunta(s) de quiz eliminada(s) (más de 3 líneas, o una respuesta que se cortaría: el QCM no se mostraría bien): {theme}",
         "mode1_quotes_q_title": "Temas del widget Citas",
-        "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre una ventana: le deja marcar los temas que quiera copiar a la tarjeta SD, incluidos los propuestos por la comunidad de Discord (con su número de entradas y su autor). Podrá volver a abrirla cuando quiera desde la pestaña Avanzado (Modo 15, también por Wi-Fi).",
+        "mode1_quotes_q_msg": "¿Quiere instalar ahora los temas de citas del DMD (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming — en francés, inglés y español)?\n\nSe abre una ventana: le deja marcar los temas que quiera copiar a la tarjeta microSD, incluidos los propuestos por la comunidad de Discord (con su número de entradas y su autor). Podrá volver a abrirla cuando quiera desde la pestaña Avanzado (Modo 15, también por Wi-Fi).",
         "accordion_cat_github": "DOWNLOAD FROM GITHUB",
         "accordion_cat_gamelist": "GAMELIST.XML",
         "accordion_cat_images": "IMAGES TOOLS",
@@ -3789,7 +3790,7 @@ def _refresh_gif_cache_after_copy(dst_drive: str, work_dir=None, toolkit=None) -
         if (sd / "playlists" / "ALL.txt").is_file():
             toolkit.create_all_gifs_playlist(sd, "ALL")
             done.append("ALL.txt")
-        print("[GUI] Cache des GIFs mis à jour sur la carte SD : " + ", ".join(done))
+        print("[GUI] Cache des GIFs mis à jour sur la carte microSD : " + ", ".join(done))
     except Exception as e:   # noqa: BLE001
         print(f"⚠ [GUI] Cache des GIFs : mise à jour sur la SD impossible ({e}) — relancez le Mode 1 ou la génération de playlist pour le recalculer")
     return done
@@ -7337,77 +7338,77 @@ class RetroBoxLEDGui:
         self._detail_templates = {
             "fr": {
                 "1": "Le mode AUTO extrait les images à partir de vos gamelists, convertit les PNG en 128x32 (raw565) et les GIF en raw565pack/meta, construit le cache, télécharge les images par défaut et génère systems_cache.dat. Installe aussi les scripts Recalbox et transmet la langue au DMD, en tout début de pipeline.\n\nImportant : à la deuxième étape, choisissez la « Version Recalbox » (11.x-10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée (logo/thumbnail/image). Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Démarrer » : choisissez le dossier ROMs (détection des systèmes automatique) et les systèmes à traiter\n2. « Suivant » : choisissez la version Recalbox (le bouton « Nettoyer les dossiers avant scrape » utilise le dossier ROMs)\n3. « Continuer » : le traitement se déroule",
-                "2": "Le mode 2 télécharge uniquement les images situées dans “systems/_defaults” depuis GitHub. Il ne réalise aucune extraction ni conversion d’images.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des images système/genres (EN/FR/ES, avec aperçu comparatif) — les genres pas encore traduits dans la langue choisie restent en anglais.\n3. La galerie d'image de secours s'ouvre systématiquement — choisissez-en une, ou fermez sans choisir pour revenir au visuel par défaut du projet.\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\n[[esp]]Envoi direct au Raspberry Pi (Wi-Fi, sans sortir sa carte SD) : choisissez la cible « Raspberry Pi » dans la pastille colorée en haut à droite de la fenêtre.[[/esp]][[pi]]Envoi direct au Raspberry Pi (Wi-Fi, sans sortir sa carte SD) :\n1. Le Pi doit être allumé, sur le même réseau, avec le démon 3.84 ou plus.\n2. Lancez le mode 2 comme d'habitude : à la fin, le dossier _defaults (images par défaut, genres, systèmes ; sans les thèmes) est envoyé au Pi. La progression et le résultat s'affichent dans le journal ; « Copier sur la carte SD » n'est pas nécessaire.[[/pi]]",
+                "2": "Le mode 2 télécharge uniquement les images situées dans “systems/_defaults” depuis GitHub. Il ne réalise aucune extraction ni conversion d’images.\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\n2. Choisissez la langue des images système/genres (EN/FR/ES, avec aperçu comparatif) — les genres pas encore traduits dans la langue choisie restent en anglais.\n3. La galerie d'image de secours s'ouvre systématiquement — choisissez-en une, ou fermez sans choisir pour revenir au visuel par défaut du projet.\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\n[[esp]]Envoi direct au Raspberry Pi (Wi-Fi, sans sortir sa carte microSD) : choisissez la cible « Raspberry Pi » dans la pastille colorée en haut à droite de la fenêtre.[[/esp]][[pi]]Envoi direct au Raspberry Pi (Wi-Fi, sans sortir sa carte microSD) :\n1. Le Pi doit être allumé, sur le même réseau, avec le démon 3.84 ou plus.\n2. Lancez le mode 2 comme d'habitude : à la fin, le dossier _defaults (images par défaut, genres, systèmes ; sans les thèmes) est envoyé au Pi. La progression et le résultat s'affichent dans le journal ; « Copier sur la carte microSD » n'est pas nécessaire.[[/pi]]",
                 "3": "Le mode 3 récupère exclusivement les images présentes dans votre dossier ROMS, en se basant sur le fichier gamelist.xml.\n\nImportant : choisissez d'abord la « Version Recalbox » ci-dessous (11.x-10.x / 9.x / legacy) — elle détermine quelle balise du gamelist.xml est utilisée. Cliquez « Comment scraper ? » pour savoir quoi cocher dans l'onglet Scraper de Recalbox.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. « Détection des systèmes (gamelist.xml) »\n3. Sélectionnez les systèmes à traiter\n4. « Démarrer »",
                 "4": "Le mode 4 convertit les images PNG en raw565 et les GIF en raw565pack accompagnés de méta-données. Cette conversion concerne uniquement les formats raw.\n\nMarche à suivre :\n1. « Choisir dossier IMAGES »\n2. « Sélection des dossiers images »\n3. Sélectionnez les dossiers à convertir\n4. « Démarrer » (un dossier de sortie vous sera demandé)",
                 "5": "Le mode 5 convertit les images PNG et raw565 pour les redimensionner en 128x32 pixels.\n\nMarche à suivre :\n1. « Choisir dossier IMAGES »\n2. « Sélection des dossiers images »\n3. Sélectionnez les dossiers à convertir\n4. « Démarrer » (un dossier de sortie vous sera demandé)",
-                "6": "Le mode 6 génère uniquement le fichier games_cache.bin, qui correspond au cache des jeux.\n\nMarche à suivre :\nExécutez d'abord le Mode 3 (extraction gamelist.xml), OU choisissez directement le dossier « systems » d'une carte SD déjà préparée, puis cliquez sur « Démarrer ».",
-                "7": "Le mode 7 génère uniquement le fichier systems_cache.dat, qui représente l’index des systèmes.\n\nMarche à suivre :\nExécutez d'abord le Mode 2 (téléchargement _defaults), OU choisissez directement le dossier « systems » d'une carte SD déjà préparée, puis cliquez sur « Démarrer ».",
+                "6": "Le mode 6 génère uniquement le fichier games_cache.bin, qui correspond au cache des jeux.\n\nMarche à suivre :\nExécutez d'abord le Mode 3 (extraction gamelist.xml), OU choisissez directement le dossier « systems » d'une carte microSD déjà préparée, puis cliquez sur « Démarrer ».",
+                "7": "Le mode 7 génère uniquement le fichier systems_cache.dat, qui représente l’index des systèmes.\n\nMarche à suivre :\nExécutez d'abord le Mode 2 (téléchargement _defaults), OU choisissez directement le dossier « systems » d'une carte microSD déjà préparée, puis cliquez sur « Démarrer ».",
                 "8": "Le mode 8 vérifie les images manquantes en parcourant les gamelist.xml du dossier ROMs. Le rapport liste les images absentes avec le chemin attendu selon le profil Recalbox sélectionné.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. « Lancer la vérification »\n4. « Ouvrir le rapport »\nOptionnel : « Comparer avec le support final » puis « Ouvrir le rapport final ».",
                 "9": "Installe/met à jour les scripts Recalbox du DMD et copie les hi-scores (.hi) manquants — un .hi déjà présent n'est jamais écrasé. Directement sur la Recalbox (partage réseau, ou SSH), sans passer par le DMD.\n\nMarche à suivre :\n1. Vérifiez l'IP ou le nom de la Recalbox, puis « Installer / Mettre à jour ».\n2. Redémarrez la Recalbox : les scripts ne sont pris en compte qu'au démarrage.",
-                "10": "Choisissez l'image de secours (default.raw565) affichée quand aucune image spécifique n'est disponible pour un jeu ou un système. Action autonome et immédiate, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. « Choisir son image de secours »\n2. Sélectionnez une image de la galerie ou importez la vôtre.\nLe choix s'applique immédiatement au dossier de travail.\n3. Facultatif : « Envoyer l'image choisie au DMD (Wi-Fi) » la remplace directement sur le DMD (ESP32 3.95 ou plus, Raspberry Pi 3.69 ou plus), sans sortir la carte SD.",
+                "10": "Choisissez l'image de secours (default.raw565) affichée quand aucune image spécifique n'est disponible pour un jeu ou un système. Action autonome et immédiate, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. « Choisir son image de secours »\n2. Sélectionnez une image de la galerie ou importez la vôtre.\nLe choix s'applique immédiatement au dossier de travail.\n3. Facultatif : « Envoyer l'image choisie au DMD (Wi-Fi) » la remplace directement sur le DMD (ESP32 3.95 ou plus, Raspberry Pi 3.69 ou plus), sans sortir la carte microSD.",
                 "14": "Met à jour le firmware du DMD par Wi-Fi, directement depuis GitHub : le DMD télécharge lui-même la dernière version publiée, la vérifie (taille + SHA-256) et redémarre dessus. Si la nouvelle version ne démarre pas, il revient seul à l'ancienne. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Le DMD doit être allumé et sur le même réseau que ce PC.\n2. Cliquez sur « Démarrer » : la fenêtre cherche le DMD et compare sa version à la dernière publiée.\n3. « Mettre à jour maintenant » (environ 2 minutes, l'écran du DMD s'éteint un moment).\nPour un DMD en firmware 2.43 ou antérieur, une réinstallation USB unique avec le Web Installer est d'abord nécessaire.",
-                "16": "Prépare une carte SD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD, et une partition MÉDIA (étiquette RECALBOXDMD) lisible sous Windows pour le contenu du DMD.\n\nMarche à suivre :\n1. Insérez la carte (16 Go minimum, 32 Go conseillés) et choisissez-la dans la fenêtre.\n2. Saisissez nom, utilisateur, mot de passe et Wi-Fi.\n3. « Démarrer », puis acceptez l'autorisation administrateur de Windows.\n4. Copiez le contenu du DMD sur la partition média avec le MODE 1 (cible Raspberry Pi).\n5. Mettez la carte dans le Pi et alimentez-le : il s'installe tout seul (environ 3 à 4 minutes).",
-                "17": "Installe ou met à jour le logiciel du DMD sur un Raspberry Pi déjà démarré (SSH) et copie le contenu de la carte SD du DMD vers le Pi (copie incrémentale ; la configuration du Pi n'est jamais écrasée).\n\nMarche à suivre :\n1. Le Pi doit être allumé et sur le même réseau que ce PC.\n2. « Démarrer », saisissez le mot de passe du Pi.\n3. Ouvrez ensuite la page de configuration indiquée.",
-                "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »\n\nCible « Raspberry Pi » (à choisir dans la pastille colorée en haut à droite) : les cartes texte régénérées sont envoyées par Wi-Fi au Pi (démon 3.75 ou plus), sans sortir sa carte SD.",
+                "16": "Prépare une carte microSD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD, et une partition MÉDIA (étiquette RECALBOXDMD) lisible sous Windows pour le contenu du DMD.\n\nMarche à suivre :\n1. Insérez la carte (16 Go minimum, 32 Go conseillés) et choisissez-la dans la fenêtre.\n2. Saisissez nom, utilisateur, mot de passe et Wi-Fi.\n3. « Démarrer », puis acceptez l'autorisation administrateur de Windows.\n4. Copiez le contenu du DMD sur la partition média avec le MODE 1 (cible Raspberry Pi).\n5. Mettez la carte dans le Pi et alimentez-le : il s'installe tout seul (environ 3 à 4 minutes).",
+                "17": "Installe ou met à jour le logiciel du DMD sur un Raspberry Pi déjà démarré (SSH) et copie le contenu de la carte microSD du DMD vers le Pi (copie incrémentale ; la configuration du Pi n'est jamais écrasée).\n\nMarche à suivre :\n1. Le Pi doit être allumé et sur le même réseau que ce PC.\n2. « Démarrer », saisissez le mot de passe du Pi.\n3. Ouvrez ensuite la page de configuration indiquée.",
+                "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »\n\nCible « Raspberry Pi » (à choisir dans la pastille colorée en haut à droite) : les cartes texte régénérées sont envoyées par Wi-Fi au Pi (démon 3.75 ou plus), sans sortir sa carte microSD.",
                 "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
-                "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte SD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte SD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte SD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte SD du DMD",
-                "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite. Les thèmes proposés par la communauté du Discord (validés par l'équipe) figurent dans la même fenêtre, sous les officiels, avec leur nombre d'entrées et leur auteur. Destination au choix : la carte SD, ou le DMD par Wi-Fi (Raspberry Pi ; ESP32 un thème à la fois, avec vérification) ; le DMD lit 24 thèmes par langue au plus.",
-                "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\n[[esp]]Après la copie sur la carte SD du DMD ESP32, le cache des GIFs (playlists/cache_master_gifs.dat) et la playlist ALL sont recalculés automatiquement sur la carte : les nouveaux GIF apparaissent sans autre manipulation.[[/esp]]\n\n[[esp]]Envoi direct au Raspberry Pi (Wi-Fi) : choisissez la cible « Raspberry Pi » dans la pastille colorée en haut à droite de la fenêtre.[[/esp]][[pi]]Envoi direct au Raspberry Pi (Wi-Fi) : le Pi doit être allumé, sur le même réseau. À la fin du mode, les dossiers de GIF sont envoyés au Pi (progression dans le journal), sans sortir sa carte SD ni passer par « Copier sur la carte SD ».[[/pi]]",
+                "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte microSD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte microSD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte microSD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte microSD du DMD",
+                "15": "Installe sur la carte microSD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte microSD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite. Les thèmes proposés par la communauté du Discord (validés par l'équipe) figurent dans la même fenêtre, sous les officiels, avec leur nombre d'entrées et leur auteur. Destination au choix : la carte microSD, ou le DMD par Wi-Fi (Raspberry Pi ; ESP32 un thème à la fois, avec vérification) ; le DMD lit 24 thèmes par langue au plus.",
+                "11": "Le mode 11 télécharge uniquement le pack gratuit de 600 GIFs (thèmes variés) depuis GitHub dans /gifs/. Indépendant du Mode 2 (qui télécharge « _defaults »). Il ne réalise aucune extraction ni conversion d’images.\n\nPour un pack bien plus complet (pack ultimate, ~11000 animations pixel-perfect pour DMD), voir https://rpiteam.carrd.co/ et le forum Arcadia : https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nMarche à suivre :\n1. Cliquez directement sur « Démarrer ».\nAucun dossier ROMs ni sélection de systèmes n'est nécessaire (bouton désactivé).\n\n[[esp]]Après la copie sur la carte microSD du DMD ESP32, le cache des GIFs (playlists/cache_master_gifs.dat) et la playlist ALL sont recalculés automatiquement sur la carte : les nouveaux GIF apparaissent sans autre manipulation.[[/esp]]\n\n[[esp]]Envoi direct au Raspberry Pi (Wi-Fi) : choisissez la cible « Raspberry Pi » dans la pastille colorée en haut à droite de la fenêtre.[[/esp]][[pi]]Envoi direct au Raspberry Pi (Wi-Fi) : le Pi doit être allumé, sur le même réseau. À la fin du mode, les dossiers de GIF sont envoyés au Pi (progression dans le journal), sans sortir sa carte microSD ni passer par « Copier sur la carte microSD ».[[/pi]]",
             },
             "en": {
                 "1": "Auto Mode extracts images from your gamelists, converts PNG to 128x32 (raw565) and GIF to raw565pack/meta, builds the cache, downloads the default images and generates systems_cache.dat. Also installs the Recalbox scripts and sends the language to the DMD, right at the start of the pipeline.\n\nImportant: at the second step, pick the \"Recalbox version\" (11.x-10.x / 9.x / legacy) — it determines which gamelist.xml tag is used (logo/thumbnail/image). Click \"How to scrape?\" to see exactly what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Start »: choose the ROMs folder (systems auto-detected) and the systems to process\n2. « Next »: pick the Recalbox version (the « Clean folders before scrape » button uses the ROMs folder)\n3. « Continue »: processing runs",
-                "2": "Mode 2: downloads “systems/_defaults” from GitHub only (no extraction or conversion).\n\nSteps:\n1. Click « Start » directly.\n2. Choose the system/genre images language (EN/FR/ES, with a comparison preview) — genres not yet translated into the chosen language stay in English.\n3. The fallback image gallery always opens — pick one, or close without choosing to revert to the project's default visual.\nNo ROMs folder or system selection needed (button disabled).\n\n[[esp]]Direct send to the Raspberry Pi (Wi-Fi, without taking its SD card out): choose the “Raspberry Pi” target in the coloured badge at the top right of the window.[[/esp]][[pi]]Direct send to the Raspberry Pi (Wi-Fi, without taking its SD card out):\n1. The Pi must be powered on, on the same network, running daemon 3.84 or later.\n2. Run mode 2 as usual: at the end, the _defaults folder (default images, genres, systems; without the themes) is sent to the Pi. Progress and result appear in the log; “Copy to the SD card” is not needed.[[/pi]]",
+                "2": "Mode 2: downloads “systems/_defaults” from GitHub only (no extraction or conversion).\n\nSteps:\n1. Click « Start » directly.\n2. Choose the system/genre images language (EN/FR/ES, with a comparison preview) — genres not yet translated into the chosen language stay in English.\n3. The fallback image gallery always opens — pick one, or close without choosing to revert to the project's default visual.\nNo ROMs folder or system selection needed (button disabled).\n\n[[esp]]Direct send to the Raspberry Pi (Wi-Fi, without taking its microSD card out): choose the “Raspberry Pi” target in the coloured badge at the top right of the window.[[/esp]][[pi]]Direct send to the Raspberry Pi (Wi-Fi, without taking its microSD card out):\n1. The Pi must be powered on, on the same network, running daemon 3.84 or later.\n2. Run mode 2 as usual: at the end, the _defaults folder (default images, genres, systems; without the themes) is sent to the Pi. Progress and result appear in the log; “Copy to the microSD card” is not needed.[[/pi]]",
                 "3": "Mode 3: pulls images only from your ROM folder via gamelist.xml.\n\nImportant: pick the \"Recalbox version\" below first (11.x-10.x / 9.x / legacy) — it determines which gamelist.xml tag is used. Click \"How to scrape?\" to see what to enable in Recalbox's Scraper tab.\n\nSteps:\n1. « Choose ROMs folder »\n2. « Detect systems (gamelist.xml) »\n3. Select the systems to process\n4. « Start »",
                 "4": "Mode 4: converts PNG → raw565 and GIF → raw565pack + meta (raw-only conversion).\n\nSteps:\n1. « Choose images folder »\n2. « Select image folders »\n3. Select the folders to convert\n4. « Start » (you'll be asked for an output folder)",
                 "5": "Mode 5: converts PNG and raw565 images to 128x32.\n\nSteps:\n1. « Choose images folder »\n2. « Select image folders »\n3. Select the folders to convert\n4. « Start » (you'll be asked for an output folder)",
-                "6": "Mode 6: generates only games_cache.bin (games cache).\n\nSteps:\nRun Mode 3 first (gamelist extraction), OR pick the \"systems\" folder of an already-prepared SD card directly, then click « Start ».",
-                "7": "Mode 7: generates only systems_cache.dat (systems index).\n\nSteps:\nRun Mode 2 first (_defaults download), OR pick the \"systems\" folder of an already-prepared SD card directly, then click « Start ».",
+                "6": "Mode 6: generates only games_cache.bin (games cache).\n\nSteps:\nRun Mode 3 first (gamelist extraction), OR pick the \"systems\" folder of an already-prepared microSD card directly, then click « Start ».",
+                "7": "Mode 7: generates only systems_cache.dat (systems index).\n\nSteps:\nRun Mode 2 first (_defaults download), OR pick the \"systems\" folder of an already-prepared microSD card directly, then click « Start ».",
                 "8": "Mode 8: checks missing images by scanning gamelist.xml in the ROMs folder. The report lists missing images with the expected path according to the selected Recalbox profile.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. « Start check »\n4. « Open report »\nOptional: « Compare with final media » then « Open final report ».",
                 "9": "Installs/updates the DMD's Recalbox scripts and copies the missing hi-scores (.hi) — a .hi already present is never overwritten. Straight to the Recalbox (network share, or SSH), without going through the DMD.\n\nSteps:\n1. Check the Recalbox IP or name, then « Install / Update ».\n2. Reboot the Recalbox: the scripts are only picked up at startup.",
-                "10": "Choose the fallback image (default.raw565) shown when no specific image is available for a game or system. Standalone, immediate action, no ROMs folder or pipeline involved.\n\nSteps:\n1. « Choose your fallback image »\n2. Pick an image from the gallery or import your own.\nThe choice is applied immediately to the working folder.\n3. Optional: \"Send the chosen image to the DMD (Wi-Fi)\" replaces it directly on the DMD (ESP32 3.95 or later, Raspberry Pi 3.69 or later), without taking the SD card out.",
+                "10": "Choose the fallback image (default.raw565) shown when no specific image is available for a game or system. Standalone, immediate action, no ROMs folder or pipeline involved.\n\nSteps:\n1. « Choose your fallback image »\n2. Pick an image from the gallery or import your own.\nThe choice is applied immediately to the working folder.\n3. Optional: \"Send the chosen image to the DMD (Wi-Fi)\" replaces it directly on the DMD (ESP32 3.95 or later, Raspberry Pi 3.69 or later), without taking the microSD card out.",
                 "14": "Updates the DMD firmware over Wi-Fi, straight from GitHub: the DMD downloads the latest published version itself, verifies it (size + SHA-256) and restarts on it. If the new version does not start, it automatically goes back to the old one. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. The DMD must be on and on the same network as this PC.\n2. Click « Start »: the window looks for the DMD and compares its version with the latest published one.\n3. « Update now » (about 2 minutes, the DMD screen goes dark for a while).\nA DMD running firmware 2.43 or older first needs a one-time USB reinstall with the Web Installer.",
-                "16": "Prepares a complete SD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software, and a MEDIA partition (label RECALBOXDMD) readable from Windows for the DMD content.\n\nSteps:\n1. Insert the card (16 GB minimum, 32 GB recommended) and choose it in the window.\n2. Enter name, user, password and Wi-Fi.\n3. « Start », then accept the Windows administrator prompt.\n4. Copy the DMD content to the media partition with MODE 1 (Raspberry Pi target).\n5. Put the card in the Pi and power it: it installs itself (about 3 to 4 minutes).",
-                "17": "Installs or updates the DMD software on a Raspberry Pi that is already running (SSH) and copies the DMD SD card content to the Pi (incremental copy; the Pi configuration is never overwritten).\n\nSteps:\n1. The Pi must be on and on the same network as this PC.\n2. « Start », enter the Pi password.\n3. Then open the configuration page shown.",
-                "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »\n\n“Raspberry Pi” target (choose it in the coloured badge at the top right): the regenerated text cards are sent over Wi-Fi to the Pi (daemon 3.75 or later), without taking its SD card out.",
+                "16": "Prepares a complete microSD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software, and a MEDIA partition (label RECALBOXDMD) readable from Windows for the DMD content.\n\nSteps:\n1. Insert the card (16 GB minimum, 32 GB recommended) and choose it in the window.\n2. Enter name, user, password and Wi-Fi.\n3. « Start », then accept the Windows administrator prompt.\n4. Copy the DMD content to the media partition with MODE 1 (Raspberry Pi target).\n5. Put the card in the Pi and power it: it installs itself (about 3 to 4 minutes).",
+                "17": "Installs or updates the DMD software on a Raspberry Pi that is already running (SSH) and copies the DMD microSD card content to the Pi (incremental copy; the Pi configuration is never overwritten).\n\nSteps:\n1. The Pi must be on and on the same network as this PC.\n2. « Start », enter the Pi password.\n3. Then open the configuration page shown.",
+                "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »\n\n“Raspberry Pi” target (choose it in the coloured badge at the top right): the regenerated text cards are sent over Wi-Fi to the Pi (daemon 3.75 or later), without taking its microSD card out.",
                 "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
-                "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the SD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the SD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its SD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD SD card",
-                "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away. The themes proposed by the Discord community (validated by the team) are in the same window, under the official ones, with their entry count and author. Destination of your choice: the SD card, or the DMD over Wi-Fi (Raspberry Pi; ESP32 one theme at a time, with verification); the DMD reads 24 themes per language at most.",
-                "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).\n\n[[esp]]After copying to the ESP32 DMD SD card, the GIF cache (playlists/cache_master_gifs.dat) and the ALL playlist are recalculated automatically on the card: the new GIFs show up with no further steps.[[/esp]]\n\n[[esp]]Direct send to the Raspberry Pi (Wi-Fi): choose the “Raspberry Pi” target in the coloured badge at the top right of the window.[[/esp]][[pi]]Direct send to the Raspberry Pi (Wi-Fi): the Pi must be powered on, on the same network. At the end of the mode, the GIF folders are sent to the Pi (progress in the log), without taking its SD card out or using “Copy to the SD card”.[[/pi]]",
+                "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the microSD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the microSD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its microSD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD microSD card",
+                "15": "Installs on the DMD microSD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD microSD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away. The themes proposed by the Discord community (validated by the team) are in the same window, under the official ones, with their entry count and author. Destination of your choice: the microSD card, or the DMD over Wi-Fi (Raspberry Pi; ESP32 one theme at a time, with verification); the DMD reads 24 themes per language at most.",
+                "11": "Mode 11 downloads only the free pack of 600 GIFs (assorted themes) from GitHub into /gifs/. Independent from Mode 2 (which downloads \"_defaults\"). No extraction or conversion.\n\nFor a much larger pack (ultimate pack, ~11,000 pixel-perfect DMD animations), see https://rpiteam.carrd.co/ and the Arcadia forum: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nSteps:\n1. Click « Start » directly.\nNo ROMs folder or system selection needed (button disabled).\n\n[[esp]]After copying to the ESP32 DMD microSD card, the GIF cache (playlists/cache_master_gifs.dat) and the ALL playlist are recalculated automatically on the card: the new GIFs show up with no further steps.[[/esp]]\n\n[[esp]]Direct send to the Raspberry Pi (Wi-Fi): choose the “Raspberry Pi” target in the coloured badge at the top right of the window.[[/esp]][[pi]]Direct send to the Raspberry Pi (Wi-Fi): the Pi must be powered on, on the same network. At the end of the mode, the GIF folders are sent to the Pi (progress in the log), without taking its microSD card out or using “Copy to the microSD card”.[[/pi]]",
             },
             "es": {
                 "1": "Modo 1 (AUTO): extrae imágenes desde tus gamelists, convierte PNG a 128x32 (raw565) y GIF a raw565pack/meta, crea la caché, descarga las imágenes por defecto y genera systems_cache.dat. También instala los scripts de Recalbox y transmite el idioma al DMD, al principio del proceso.\n\nImportante: en el segundo paso, elige la « Versión de Recalbox » (11.x-10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada (logo/thumbnail/image). Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Iniciar »: elija la carpeta ROMs (detección de sistemas automática) y los sistemas a procesar\n2. « Siguiente »: elija la versión de Recalbox (el botón « Limpiar carpetas antes del scrape » usa la carpeta ROMs)\n3. « Continuar »: el proceso se ejecuta",
-                "2": "Modo 2: descarga “systems/_defaults” desde GitHub solo (sin extracción ni conversión).\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de las imágenes de sistemas/géneros (EN/FR/ES, con vista previa comparativa) — los géneros aún no traducidos al idioma elegido se muestran en inglés.\n3. La galería de imagen de respaldo se abre siempre — elija una, o ciérrela sin elegir para volver al visual predeterminado del proyecto.\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).\n\n[[esp]]Envío directo a la Raspberry Pi (Wi-Fi, sin sacar su tarjeta SD): elige el destino «Raspberry Pi» en la pastilla de color de arriba a la derecha de la ventana.[[/esp]][[pi]]Envío directo a la Raspberry Pi (Wi-Fi, sin sacar su tarjeta SD):\n1. La Pi debe estar encendida, en la misma red, con el demonio 3.84 o posterior.\n2. Lanza el modo 2 como siempre: al final, la carpeta _defaults (imágenes por defecto, géneros, sistemas; sin los temas) se envía a la Pi. El progreso y el resultado aparecen en el registro; «Copiar a la tarjeta SD» no hace falta.[[/pi]]",
+                "2": "Modo 2: descarga “systems/_defaults” desde GitHub solo (sin extracción ni conversión).\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\n2. Elija el idioma de las imágenes de sistemas/géneros (EN/FR/ES, con vista previa comparativa) — los géneros aún no traducidos al idioma elegido se muestran en inglés.\n3. La galería de imagen de respaldo se abre siempre — elija una, o ciérrela sin elegir para volver al visual predeterminado del proyecto.\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).\n\n[[esp]]Envío directo a la Raspberry Pi (Wi-Fi, sin sacar su tarjeta microSD): elige el destino «Raspberry Pi» en la pastilla de color de arriba a la derecha de la ventana.[[/esp]][[pi]]Envío directo a la Raspberry Pi (Wi-Fi, sin sacar su tarjeta microSD):\n1. La Pi debe estar encendida, en la misma red, con el demonio 3.84 o posterior.\n2. Lanza el modo 2 como siempre: al final, la carpeta _defaults (imágenes por defecto, géneros, sistemas; sin los temas) se envía a la Pi. El progreso y el resultado aparecen en el registro; «Copiar a la tarjeta microSD» no hace falta.[[/pi]]",
                 "3": "Modo 3: extrae solo imágenes desde tu carpeta ROMs vía gamelist.xml.\n\nImportante: elige primero la « Versión de Recalbox » abajo (11.x-10.x / 9.x / legacy) — determina la etiqueta del gamelist.xml usada. Haz clic en « Cómo hacer el scrape? » para saber qué activar en la pestaña Scraper de Recalbox.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. « Detectar sistemas (gamelist.xml) »\n3. Seleccione los sistemas a procesar\n4. « Iniciar »",
                 "4": "Modo 4: convierte PNG → raw565 y GIF → raw565pack + meta (conversión “raw-only”).\n\nPasos:\n1. « Elegir carpeta de imágenes »\n2. « Selección de carpetas de imágenes »\n3. Seleccione las carpetas a convertir\n4. « Iniciar » (se le pedirá una carpeta de salida)",
                 "5": "Modo 5: convierte las imágenes PNG y raw565 a 128x32.\n\nPasos:\n1. « Elegir carpeta de imágenes »\n2. « Selección de carpetas de imágenes »\n3. Seleccione las carpetas a convertir\n4. « Iniciar » (se le pedirá una carpeta de salida)",
-                "6": "Modo 6: genera solo games_cache.bin (caché de juegos).\n\nPasos:\nEjecute primero el Modo 3 (extracción gamelist), O elija directamente la carpeta \"systems\" de una tarjeta SD ya preparada, luego haga clic en « Iniciar ».",
-                "7": "Modo 7: genera solo systems_cache.dat (índice de sistemas).\n\nPasos:\nEjecute primero el Modo 2 (descarga _defaults), O elija directamente la carpeta \"systems\" de una tarjeta SD ya preparada, luego haga clic en « Iniciar ».",
+                "6": "Modo 6: genera solo games_cache.bin (caché de juegos).\n\nPasos:\nEjecute primero el Modo 3 (extracción gamelist), O elija directamente la carpeta \"systems\" de una tarjeta microSD ya preparada, luego haga clic en « Iniciar ».",
+                "7": "Modo 7: genera solo systems_cache.dat (índice de sistemas).\n\nPasos:\nEjecute primero el Modo 2 (descarga _defaults), O elija directamente la carpeta \"systems\" de una tarjeta microSD ya preparada, luego haga clic en « Iniciar ».",
                 "8": "Modo 8: verifica las imagenes faltantes escaneando los gamelist.xml en la carpeta ROMs. El informe enumera las imagenes faltantes con la ruta esperada segun el perfil de Recalbox seleccionado.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. « Iniciar verificación »\n4. « Abrir informe »\nOpcional: « Comparar con el soporte final » luego « Abrir informe final ».",
                 "9": "Instala/actualiza los scripts de Recalbox del DMD y copia los récords (.hi) que faltan — un .hi ya presente nunca se sobrescribe. Directamente en la Recalbox (recurso de red, o SSH), sin pasar por el DMD.\n\nPasos:\n1. Compruebe la IP o el nombre de la Recalbox y pulse « Instalar / Actualizar ».\n2. Reinicie la Recalbox: los scripts solo se tienen en cuenta al arrancar.",
-                "10": "Elija la imagen de respaldo (default.raw565) que se muestra cuando no hay una imagen especifica disponible para un juego o sistema. Accion autonoma e inmediata, sin carpeta ROMs ni proceso.\n\nPasos:\n1. « Elegir su imagen de respaldo »\n2. Seleccione una imagen de la galeria o importe la suya.\nLa eleccion se aplica de inmediato a la carpeta de trabajo.\n3. Opcional: « Enviar la imagen elegida al DMD (Wi-Fi) » la sustituye directamente en el DMD (ESP32 3.95 o superior, Raspberry Pi 3.69 o superior), sin sacar la tarjeta SD.",
+                "10": "Elija la imagen de respaldo (default.raw565) que se muestra cuando no hay una imagen especifica disponible para un juego o sistema. Accion autonoma e inmediata, sin carpeta ROMs ni proceso.\n\nPasos:\n1. « Elegir su imagen de respaldo »\n2. Seleccione una imagen de la galeria o importe la suya.\nLa eleccion se aplica de inmediato a la carpeta de trabajo.\n3. Opcional: « Enviar la imagen elegida al DMD (Wi-Fi) » la sustituye directamente en el DMD (ESP32 3.95 o superior, Raspberry Pi 3.69 o superior), sin sacar la tarjeta microSD.",
                 "14": "Actualiza el firmware del DMD por Wi-Fi, directamente desde GitHub: el DMD descarga él mismo la última versión publicada, la verifica (tamaño + SHA-256) y se reinicia con ella. Si la nueva versión no arranca, vuelve sola a la anterior. Acción autónoma, sin carpeta ROMs ni proceso.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC.\n2. Haga clic en « Iniciar »: la ventana busca el DMD y compara su versión con la última publicada.\n3. « Actualizar ahora » (unos 2 minutos, la pantalla del DMD se apaga un rato).\nUn DMD con firmware 2.43 o anterior necesita antes una reinstalación única por USB con el Web Installer.",
-                "16": "Prepara una tarjeta SD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS (etiqueta RECALBOXDMD) legible desde Windows para el contenido del DMD.\n\nPasos:\n1. Inserte la tarjeta (16 GB como mínimo, 32 GB recomendados) y elíjala en la ventana.\n2. Escriba nombre, usuario, contraseña y Wi-Fi.\n3. « Iniciar », y acepte el permiso de administrador de Windows.\n4. Copie el contenido del DMD en la partición de medios con el MODO 1 (destino Raspberry Pi).\n5. Ponga la tarjeta en la Pi y conéctela: se instala sola (unos 3 a 4 minutos).",
-                "17": "Instala o actualiza el software del DMD en una Raspberry Pi ya arrancada (SSH) y copia el contenido de la tarjeta SD del DMD a la Pi (copia incremental; la configuración de la Pi nunca se sobrescribe).\n\nPasos:\n1. La Pi debe estar encendida y en la misma red que este PC.\n2. « Iniciar », escriba la contraseña de la Pi.\n3. Abra después la página de configuración indicada.",
-                "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »\n\nDestino «Raspberry Pi» (se elige en la pastilla de color de arriba a la derecha): las tarjetas de texto regeneradas se envían por Wi-Fi a la Pi (demonio 3.75 o posterior), sin sacar su tarjeta SD.",
+                "16": "Prepara una tarjeta microSD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS (etiqueta RECALBOXDMD) legible desde Windows para el contenido del DMD.\n\nPasos:\n1. Inserte la tarjeta (16 GB como mínimo, 32 GB recomendados) y elíjala en la ventana.\n2. Escriba nombre, usuario, contraseña y Wi-Fi.\n3. « Iniciar », y acepte el permiso de administrador de Windows.\n4. Copie el contenido del DMD en la partición de medios con el MODO 1 (destino Raspberry Pi).\n5. Ponga la tarjeta en la Pi y conéctela: se instala sola (unos 3 a 4 minutos).",
+                "17": "Instala o actualiza el software del DMD en una Raspberry Pi ya arrancada (SSH) y copia el contenido de la tarjeta microSD del DMD a la Pi (copia incremental; la configuración de la Pi nunca se sobrescribe).\n\nPasos:\n1. La Pi debe estar encendida y en la misma red que este PC.\n2. « Iniciar », escriba la contraseña de la Pi.\n3. Abra después la página de configuración indicada.",
+                "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »\n\nDestino «Raspberry Pi» (se elige en la pastilla de color de arriba a la derecha): las tarjetas de texto regeneradas se envían por Wi-Fi a la Pi (demonio 3.75 o posterior), sin sacar su tarjeta microSD.",
                 "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
-                "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta SD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta SD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta SD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta SD del DMD",
-                "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida. Los temas propuestos por la comunidad de Discord (validados por el equipo) están en la misma ventana, bajo los oficiales, con su número de entradas y su autor. Destino a elegir: la tarjeta SD, o el DMD por Wi-Fi (Raspberry Pi; ESP32 un tema cada vez, con verificación); el DMD lee 24 temas por idioma como máximo.",
-                "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).\n\n[[esp]]Tras copiar a la tarjeta SD del DMD ESP32, la caché de GIF (playlists/cache_master_gifs.dat) y la lista ALL se recalculan automáticamente en la tarjeta: los GIF nuevos aparecen sin más pasos.[[/esp]]\n\n[[esp]]Envío directo a la Raspberry Pi (Wi-Fi): elige el destino «Raspberry Pi» en la pastilla de color de arriba a la derecha de la ventana.[[/esp]][[pi]]Envío directo a la Raspberry Pi (Wi-Fi): la Pi debe estar encendida, en la misma red. Al final del modo, las carpetas de GIF se envían a la Pi (progreso en el registro), sin sacar su tarjeta SD ni usar «Copiar a la tarjeta SD».[[/pi]]",
+                "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta microSD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta microSD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta microSD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta microSD del DMD",
+                "15": "Instala en la tarjeta microSD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta microSD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida. Los temas propuestos por la comunidad de Discord (validados por el equipo) están en la misma ventana, bajo los oficiales, con su número de entradas y su autor. Destino a elegir: la tarjeta microSD, o el DMD por Wi-Fi (Raspberry Pi; ESP32 un tema cada vez, con verificación); el DMD lee 24 temas por idioma como máximo.",
+                "11": "El modo 11 descarga solo el pack gratuito de 600 GIFs (temas variados) desde GitHub en /gifs/. Independiente del Modo 2 (que descarga «_defaults»). Sin extracción ni conversión.\n\nPara un pack mucho más completo (pack ultimate, ~11000 animaciones pixel-perfect para DMD), consulte https://rpiteam.carrd.co/ y el foro Arcadia: https://www.neo-arcadia.com/forum/viewtopic.php?t=67065\n\nPasos:\n1. Haga clic directamente en « Iniciar ».\nNo se necesita carpeta ROMs ni selección de sistemas (botón desactivado).\n\n[[esp]]Tras copiar a la tarjeta microSD del DMD ESP32, la caché de GIF (playlists/cache_master_gifs.dat) y la lista ALL se recalculan automáticamente en la tarjeta: los GIF nuevos aparecen sin más pasos.[[/esp]]\n\n[[esp]]Envío directo a la Raspberry Pi (Wi-Fi): elige el destino «Raspberry Pi» en la pastilla de color de arriba a la derecha de la ventana.[[/esp]][[pi]]Envío directo a la Raspberry Pi (Wi-Fi): la Pi debe estar encendida, en la misma red. Al final del modo, las carpetas de GIF se envían a la Pi (progreso en el registro), sin sacar su tarjeta microSD ni usar «Copiar a la tarjeta microSD».[[/pi]]",
             },
         }
 
-        self._detail_templates["fr"]["1n"] = ("Prépare une carte SD (ESP32) ou la carte d'un Raspberry Pi pour un DMD utilisé SANS Recalbox : ni dossier ROMs, ni système, ni script, ni thème, ni adresse Recalbox.\n\n"
+        self._detail_templates["fr"]["1n"] = ("Prépare une carte microSD (ESP32) ou la carte d'un Raspberry Pi pour un DMD utilisé SANS Recalbox : ni dossier ROMs, ni système, ni script, ni thème, ni adresse Recalbox.\n\n"
             "Contenu : langue et premier démarrage Wi-Fi, animations de démarrage, thèmes de citations, pack de 600 GIFs et vos GIFs (facultatifs), playlist par défaut.\n\n"
-            "Marche à suivre :\n1. « Démarrer »\n2. Choisissez l'appareil (ESP32 ou Raspberry Pi), puis répondez aux questions\n3. Copiez le résultat sur la carte SD\n\n"
+            "Marche à suivre :\n1. « Démarrer »\n2. Choisissez l'appareil (ESP32 ou Raspberry Pi), puis répondez aux questions\n3. Copiez le résultat sur la carte microSD\n\n"
             "Pour une Recalbox : page « Avec une Recalbox ».")
-        self._detail_templates["en"]["1n"] = ("Prepares an SD card (ESP32) or a Raspberry Pi card for a DMD used WITHOUT Recalbox: no ROMs folder, no systems, no scripts, no themes, no Recalbox address.\n\n"
+        self._detail_templates["en"]["1n"] = ("Prepares a microSD card (ESP32) or a Raspberry Pi card for a DMD used WITHOUT Recalbox: no ROMs folder, no systems, no scripts, no themes, no Recalbox address.\n\n"
             "Content: language and first Wi-Fi start, boot animations, quote themes, the 600-GIF pack and your own GIFs (optional), default playlist.\n\n"
-            "Steps:\n1. « Start »\n2. Choose the device (ESP32 or Raspberry Pi), then answer the questions\n3. Copy the result to the SD card\n\n"
+            "Steps:\n1. « Start »\n2. Choose the device (ESP32 or Raspberry Pi), then answer the questions\n3. Copy the result to the microSD card\n\n"
             "For a Recalbox: « With a Recalbox » page.")
-        self._detail_templates["es"]["1n"] = ("Prepara una tarjeta SD (ESP32) o la de una Raspberry Pi para un DMD usado SIN Recalbox: sin carpeta ROMs, sin sistemas, sin scripts, sin temas, sin dirección de Recalbox.\n\n"
+        self._detail_templates["es"]["1n"] = ("Prepara una tarjeta microSD (ESP32) o la de una Raspberry Pi para un DMD usado SIN Recalbox: sin carpeta ROMs, sin sistemas, sin scripts, sin temas, sin dirección de Recalbox.\n\n"
             "Contenido: idioma y primer arranque Wi-Fi, animaciones de arranque, temas de citas, pack de 600 GIFs y sus GIFs (opcionales), lista por defecto.\n\n"
-            "Pasos:\n1. « Iniciar »\n2. Elija el dispositivo (ESP32 o Raspberry Pi) y responda a las preguntas\n3. Copie el resultado a la tarjeta SD\n\n"
+            "Pasos:\n1. « Iniciar »\n2. Elija el dispositivo (ESP32 o Raspberry Pi) y responda a las preguntas\n3. Copie el resultado a la tarjeta microSD\n\n"
             "Para una Recalbox: página « Con una Recalbox ».")
 
         # Titles from toolkit translations
@@ -12283,18 +12284,18 @@ class RetroBoxLEDGui:
             sd_root = None if ignore_sd else self._find_dmd_sd_root()
             if sd_root:
                 _lang = getattr(self, "_systems_image_lang", None) or "en"
-                for r in self._busy_call(("Comparaison des thèmes avec la carte SD…", "Comparing the themes with the SD card…", "Comparando los temas con la tarjeta SD…"),
+                for r in self._busy_call(("Comparaison des thèmes avec la carte microSD…", "Comparing the themes with the microSD card…", "Comparando los temas con la tarjeta microSD…"),
                                          self.tkmod.compare_sd_with_theme_package, sd_root, manifest, _lang):
                     sd_state[r["theme"]] = r["state"]
         except Exception as e:
-            trace.append(f"carte SD : comparaison impossible ({type(e).__name__}: {e})")
+            trace.append(f"carte microSD : comparaison impossible ({type(e).__name__}: {e})")
         if sd_root:
             ok_names = sorted(n for n, s in sd_state.items() if s == "A JOUR")
             old_names = sorted(n for n, s in sd_state.items() if s in ("MAJ", "INCONNU"))
-            trace.append(f"carte SD {sd_root.rstrip(chr(92))} : deja a jour = " + (", ".join(ok_names) or "(aucun)")
+            trace.append(f"carte microSD {sd_root.rstrip(chr(92))} : deja a jour = " + (", ".join(ok_names) or "(aucun)")
                          + " ; a mettre a jour = " + (", ".join(old_names) or "(aucun)"))
         else:
-            trace.append("carte SD du DMD non detectee : etat des themes sur la SD ignore")
+            trace.append("carte microSD du DMD non detectee : etat des themes sur la SD ignore")
         on_rb = set(found)
         # v109 -- THEME ACTIF de la Recalbox (emulationstation.theme.folder) : lu systematiquement. Avant, il ne l'etait que pour les themes systeme ABSENTS du paquet ;
         # depuis que le paquet contient recalbox-next / recalbox-240p (non installes sur share/themes), recalbox-next n'etait plus pre-coche : il manquait sur la SD
@@ -12410,14 +12411,14 @@ class RetroBoxLEDGui:
 
     _M1_TARGET_MSG = {
         "fr": {"title": "Mode 1 — choisissez l'appareil", "alert": "⚠  CHOISISSEZ L'APPAREIL AVANT DE CONTINUER  ⚠",
-               "text": "Le Mode 1 prépare une carte différente selon l'appareil :\n• DMD ESP32 : la carte SD du DMD (étiquette RECALBOXDMD)\n• Raspberry Pi : une carte neuve pour le Pi (assistant de création)\n\nVotre choix remplace la cible actuelle.",
-               "esp": "DMD ESP32\n(carte SD)", "pi": "Raspberry Pi", "cancel": "Annuler", "current": "actuel"},
+               "text": "Le Mode 1 prépare une carte différente selon l'appareil :\n• DMD ESP32 : la carte microSD du DMD (étiquette RECALBOXDMD)\n• Raspberry Pi : une carte neuve pour le Pi (assistant de création)\n\nVotre choix remplace la cible actuelle.",
+               "esp": "DMD ESP32\n(carte microSD)", "pi": "Raspberry Pi", "cancel": "Annuler", "current": "actuel"},
         "en": {"title": "Mode 1 — choose the device", "alert": "⚠  CHOOSE THE DEVICE BEFORE CONTINUING  ⚠",
-               "text": "Mode 1 prepares a different card depending on the device:\n• ESP32 DMD: the DMD SD card (label RECALBOXDMD)\n• Raspberry Pi: a new card for the Pi (creation wizard)\n\nYour choice replaces the current target.",
-               "esp": "ESP32 DMD\n(SD card)", "pi": "Raspberry Pi", "cancel": "Cancel", "current": "current"},
+               "text": "Mode 1 prepares a different card depending on the device:\n• ESP32 DMD: the DMD microSD card (label RECALBOXDMD)\n• Raspberry Pi: a new card for the Pi (creation wizard)\n\nYour choice replaces the current target.",
+               "esp": "ESP32 DMD\n(microSD card)", "pi": "Raspberry Pi", "cancel": "Cancel", "current": "current"},
         "es": {"title": "Modo 1 — elija el dispositivo", "alert": "⚠  ELIJA EL DISPOSITIVO ANTES DE CONTINUAR  ⚠",
-               "text": "El Modo 1 prepara una tarjeta distinta según el dispositivo:\n• DMD ESP32: la tarjeta SD del DMD (etiqueta RECALBOXDMD)\n• Raspberry Pi: una tarjeta nueva para la Pi (asistente de creación)\n\nSu elección sustituye al destino actual.",
-               "esp": "DMD ESP32\n(tarjeta SD)", "pi": "Raspberry Pi", "cancel": "Cancelar", "current": "actual"},
+               "text": "El Modo 1 prepara una tarjeta distinta según el dispositivo:\n• DMD ESP32: la tarjeta microSD del DMD (etiqueta RECALBOXDMD)\n• Raspberry Pi: una tarjeta nueva para la Pi (asistente de creación)\n\nSu elección sustituye al destino actual.",
+               "esp": "DMD ESP32\n(tarjeta microSD)", "pi": "Raspberry Pi", "cancel": "Cancelar", "current": "actual"},
     }
 
     # v170 -- alerte « version Recalbox / medias scrapes » (Mode 1, page « Avec une Recalbox »)
@@ -12866,15 +12867,15 @@ class RetroBoxLEDGui:
     _P4_MSG = {
         "fr": {"title": "Cible du DMD",
                "esp_card": "Une carte du Raspberry Pi (RBPIDMD) est insérée dans ce PC, mais la cible est « DMD ESP32 ».\n\nBasculer sur la cible Raspberry Pi ?",
-               "pi_card": "Une carte SD du DMD ESP32 (RECALBOXDMD) est insérée dans ce PC, mais la cible est « Raspberry Pi ».\n\nBasculer sur la cible DMD ESP32 ?",
+               "pi_card": "Une carte microSD du DMD ESP32 (RECALBOXDMD) est insérée dans ce PC, mais la cible est « Raspberry Pi ».\n\nBasculer sur la cible DMD ESP32 ?",
                "no_pi": "La cible est « Raspberry Pi » mais aucun Pi ne répond sur le réseau et aucune carte RBPIDMD n'est insérée.\n\nLe résultat sera préparé dans le dossier de travail : copiez-le ensuite sur la carte du Pi (panneau de copie), ou relancez quand le Pi est allumé.\n\nContinuer ?"},
         "en": {"title": "DMD target",
                "esp_card": "A Raspberry Pi card (RBPIDMD) is inserted in this PC, but the target is “ESP32 DMD”.\n\nSwitch to the Raspberry Pi target?",
-               "pi_card": "An ESP32 DMD SD card (RECALBOXDMD) is inserted in this PC, but the target is “Raspberry Pi”.\n\nSwitch to the ESP32 DMD target?",
+               "pi_card": "An ESP32 DMD microSD card (RECALBOXDMD) is inserted in this PC, but the target is “Raspberry Pi”.\n\nSwitch to the ESP32 DMD target?",
                "no_pi": "The target is “Raspberry Pi” but no Pi answers on the network and no RBPIDMD card is inserted.\n\nThe result will be prepared in the work folder: copy it to the Pi card afterwards (copy panel), or run again when the Pi is on.\n\nContinue?"},
         "es": {"title": "Destino del DMD",
                "esp_card": "Hay una tarjeta de la Raspberry Pi (RBPIDMD) insertada en este PC, pero el destino es «DMD ESP32».\n\n¿Cambiar al destino Raspberry Pi?",
-               "pi_card": "Hay una tarjeta SD del DMD ESP32 (RECALBOXDMD) insertada en este PC, pero el destino es «Raspberry Pi».\n\n¿Cambiar al destino DMD ESP32?",
+               "pi_card": "Hay una tarjeta microSD del DMD ESP32 (RECALBOXDMD) insertada en este PC, pero el destino es «Raspberry Pi».\n\n¿Cambiar al destino DMD ESP32?",
                "no_pi": "El destino es «Raspberry Pi» pero ninguna Pi responde en la red y no hay tarjeta RBPIDMD insertada.\n\nEl resultado se preparará en la carpeta de trabajo: cópielo después a la tarjeta de la Pi (panel de copia), o vuelva a lanzar cuando la Pi esté encendida.\n\n¿Continuar?"},
     }
 
@@ -12919,15 +12920,15 @@ class RetroBoxLEDGui:
         threading.Thread(target=_work, daemon=True).start()
 
     _TARGET_MSG = {
-        "fr": {"confirm_title": "Changer de cible ?", "confirm": "Une carte SD du DMD ESP32 (RECALBOXDMD) est insérée dans ce PC.\n\nPasser quand même en cible Raspberry Pi ?",
-               "alert_title": "Aucune carte SD du DMD", "alert": "Aucune carte SD du DMD ESP32 (RECALBOXDMD) n'est insérée dans ce PC.\n\nInsérez-la avant de lancer un mode qui écrit sur la carte SD.",
-               "log_card": "cible ESP32 présélectionnée : carte SD du DMD détectée ({d})", "log_picard": "cible Raspberry Pi présélectionnée : carte du Pi détectée ({d})", "log_pi": "cible Raspberry Pi présélectionnée : Pi joignable ({ip})", "log_none": "aucun appareil détecté (ni carte SD, ni Pi sur le réseau) : cible conservée : {t}"},
-        "en": {"confirm_title": "Change target?", "confirm": "An ESP32 DMD SD card (RECALBOXDMD) is inserted in this PC.\n\nSwitch to the Raspberry Pi target anyway?",
-               "alert_title": "No DMD SD card", "alert": "No ESP32 DMD SD card (RECALBOXDMD) is inserted in this PC.\n\nInsert it before running a mode that writes to the SD card.",
-               "log_card": "ESP32 target preselected: DMD SD card detected ({d})", "log_picard": "Raspberry Pi target preselected: Pi card detected ({d})", "log_pi": "Raspberry Pi target preselected: Pi reachable ({ip})", "log_none": "no device detected (no SD card, no Pi on the network): target kept: {t}"},
-        "es": {"confirm_title": "¿Cambiar de destino?", "confirm": "Hay una tarjeta SD del DMD ESP32 (RECALBOXDMD) insertada en este PC.\n\n¿Cambiar de todos modos al destino Raspberry Pi?",
-               "alert_title": "Sin tarjeta SD del DMD", "alert": "No hay ninguna tarjeta SD del DMD ESP32 (RECALBOXDMD) insertada en este PC.\n\nInsértela antes de lanzar un modo que escriba en la tarjeta SD.",
-               "log_card": "destino ESP32 preseleccionado: tarjeta SD del DMD detectada ({d})", "log_picard": "destino Raspberry Pi preseleccionado: tarjeta de la Pi detectada ({d})", "log_pi": "destino Raspberry Pi preseleccionado: Pi accesible ({ip})", "log_none": "ningún dispositivo detectado (ni tarjeta SD, ni Pi en la red): destino conservado: {t}"},
+        "fr": {"confirm_title": "Changer de cible ?", "confirm": "Une carte microSD du DMD ESP32 (RECALBOXDMD) est insérée dans ce PC.\n\nPasser quand même en cible Raspberry Pi ?",
+               "alert_title": "Aucune carte microSD du DMD", "alert": "Aucune carte microSD du DMD ESP32 (RECALBOXDMD) n'est insérée dans ce PC.\n\nInsérez-la avant de lancer un mode qui écrit sur la carte microSD.",
+               "log_card": "cible ESP32 présélectionnée : carte microSD du DMD détectée ({d})", "log_picard": "cible Raspberry Pi présélectionnée : carte du Pi détectée ({d})", "log_pi": "cible Raspberry Pi présélectionnée : Pi joignable ({ip})", "log_none": "aucun appareil détecté (ni carte microSD, ni Pi sur le réseau) : cible conservée : {t}"},
+        "en": {"confirm_title": "Change target?", "confirm": "An ESP32 DMD microSD card (RECALBOXDMD) is inserted in this PC.\n\nSwitch to the Raspberry Pi target anyway?",
+               "alert_title": "No DMD microSD card", "alert": "No ESP32 DMD microSD card (RECALBOXDMD) is inserted in this PC.\n\nInsert it before running a mode that writes to the microSD card.",
+               "log_card": "ESP32 target preselected: DMD microSD card detected ({d})", "log_picard": "Raspberry Pi target preselected: Pi card detected ({d})", "log_pi": "Raspberry Pi target preselected: Pi reachable ({ip})", "log_none": "no device detected (no microSD card, no Pi on the network): target kept: {t}"},
+        "es": {"confirm_title": "¿Cambiar de destino?", "confirm": "Hay una tarjeta microSD del DMD ESP32 (RECALBOXDMD) insertada en este PC.\n\n¿Cambiar de todos modos al destino Raspberry Pi?",
+               "alert_title": "Sin tarjeta microSD del DMD", "alert": "No hay ninguna tarjeta microSD del DMD ESP32 (RECALBOXDMD) insertada en este PC.\n\nInsértela antes de lanzar un modo que escriba en la tarjeta microSD.",
+               "log_card": "destino ESP32 preseleccionado: tarjeta microSD del DMD detectada ({d})", "log_picard": "destino Raspberry Pi preseleccionado: tarjeta de la Pi detectada ({d})", "log_pi": "destino Raspberry Pi preseleccionado: Pi accesible ({ip})", "log_none": "ningún dispositivo detectado (ni tarjeta microSD, ni Pi en la red): destino conservado: {t}"},
     }
 
     def _tmsg(self, key: str) -> str:
@@ -14566,7 +14567,7 @@ class RetroBoxLEDGui:
                 print(f"[GUI] Themes systeme : {type(e).__name__}: {e}")
         else:
             print("[GUI] Logos de theme : aucun theme a installer (suivi desactive ou aucune selection).")
-        self._print_theme_workdir_summary(sd_dir, "copies vers la carte SD en fin de Mode 1")
+        self._print_theme_workdir_summary(sd_dir, "copies vers la carte microSD en fin de Mode 1")
 
         if self._mode1_boot_anims_gifs_playlist(toolkit, sd_dir):
             return
@@ -14797,7 +14798,7 @@ class RetroBoxLEDGui:
         sd_dir = self.sd_dir
         sd_dir.mkdir(parents=True, exist_ok=True)
         toolkit.download_logos_reels(sd_dir, progress_cb=self._progress_cb, listen_keyboard=False)
-        self._print_theme_workdir_summary(sd_dir, "a copier sur la carte SD (panneau « Copier sur la carte SD »)")
+        self._print_theme_workdir_summary(sd_dir, "a copier sur la carte microSD (panneau « Copier sur la carte microSD »)")
         self._send_reels_to_pi_if_any(toolkit, sd_dir)
         print("[GUI] DONE mode 20 (logos reels depuis GitHub)")
 
@@ -14806,14 +14807,14 @@ class RetroBoxLEDGui:
         Aucun Pi : simple message (la copie sur la carte SD reste la voie, et la seule pour un ESP32).
         P3 : n'envoie QUE si la cible globale est le Raspberry Pi (avant : envoi automatique des qu'un Pi repondait, quelle que soit la cible)."""
         if not self._target_is_pi():
-            print("[GUI] Cible DMD ESP32 : copiez le dossier sur la carte SD du DMD (panneau « Copier sur la carte SD »). Pour un envoi Wi-Fi au Raspberry Pi, choisissez la cible Raspberry Pi.")
+            print("[GUI] Cible DMD ESP32 : copiez le dossier sur la carte microSD du DMD (panneau « Copier sur la carte microSD »). Pour un envoi Wi-Fi au Raspberry Pi, choisissez la cible Raspberry Pi.")
             return
         try:
             pi = toolkit.find_pi_dmd(prefs.get("dmd_ip"))
         except Exception:
             pi = None
         if not pi:
-            print("[GUI] Aucun Raspberry Pi trouve sur le reseau : copiez le dossier sur la carte SD du DMD (l'envoi Wi-Fi ne concerne que le Raspberry Pi).")
+            print("[GUI] Aucun Raspberry Pi trouve sur le reseau : copiez le dossier sur la carte microSD du DMD (l'envoi Wi-Fi ne concerne que le Raspberry Pi).")
             return
         src = sd_dir / "systems" / "_defaults" / "_themes" / toolkit.LOGOS_REELS_THEME
         print(f"[GUI] Raspberry Pi trouve : {pi['ip']} (demon {pi.get('version') or '?'}) : envoi des logos reels par Wi-Fi...")
@@ -14840,12 +14841,12 @@ class RetroBoxLEDGui:
         except Exception:
             pi = None
         if not pi:
-            print("[GUI] Cible Raspberry Pi : aucun Pi ne repond sur le reseau -> copiez le resultat sur sa carte (panneau « Copier sur la carte SD »).")
+            print("[GUI] Cible Raspberry Pi : aucun Pi ne repond sur le reseau -> copiez le resultat sur sa carte (panneau « Copier sur la carte microSD »).")
             return None
         if need == "defaults":
             ok, why = toolkit.pi_defaults_supported(pi)
             if not ok:
-                print(f"[GUI] Raspberry Pi {pi['ip']} : envoi Wi-Fi impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte SD »).")
+                print(f"[GUI] Raspberry Pi {pi['ip']} : envoi Wi-Fi impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte microSD »).")
                 return None
         try:
             prefs.set("dmd_ip", pi["ip"])
@@ -14855,13 +14856,13 @@ class RetroBoxLEDGui:
 
     _PI_SEND_MSG = {
         "fr": {"skipped": "\n\n{n} fichier(s) ignoré(s) : leur nom (espace ou caractère spécial) n'est pas accepté par le Pi ; le détail est dans le journal.",
-               "ok": "Envoi par Wi-Fi terminé vers le Raspberry Pi {ip} : {sent}/{total} fichier(s).\n\nRien à copier sur une carte SD.",
+               "ok": "Envoi par Wi-Fi terminé vers le Raspberry Pi {ip} : {sent}/{total} fichier(s).\n\nRien à copier sur une carte microSD.",
                "partial": "L'envoi par Wi-Fi vers le Raspberry Pi {ip} est INCOMPLET ({sent}/{total} fichier(s)).\n\nRelancez le mode, ou copiez le résultat sur la carte du Pi avec le panneau de copie (la carte du Pi doit être insérée dans le PC)."},
         "en": {"skipped": "\n\n{n} file(s) skipped: their name (space or special character) is not accepted by the Pi; details are in the log.",
-               "ok": "Wi-Fi transfer finished to the Raspberry Pi {ip}: {sent}/{total} file(s).\n\nNothing to copy to an SD card.",
+               "ok": "Wi-Fi transfer finished to the Raspberry Pi {ip}: {sent}/{total} file(s).\n\nNothing to copy to a microSD card.",
                "partial": "The Wi-Fi transfer to the Raspberry Pi {ip} is INCOMPLETE ({sent}/{total} file(s)).\n\nRun the mode again, or copy the result to the Pi's card with the copy panel (the Pi's card must be inserted in the PC)."},
         "es": {"skipped": "\n\n{n} archivo(s) omitido(s): su nombre (espacio o carácter especial) no lo acepta la Pi; el detalle está en el registro.",
-               "ok": "Envío por Wi-Fi terminado a la Raspberry Pi {ip}: {sent}/{total} archivo(s).\n\nNada que copiar a una tarjeta SD.",
+               "ok": "Envío por Wi-Fi terminado a la Raspberry Pi {ip}: {sent}/{total} archivo(s).\n\nNada que copiar a una tarjeta microSD.",
                "partial": "El envío por Wi-Fi a la Raspberry Pi {ip} está INCOMPLETO ({sent}/{total} archivo(s)).\n\nVuelve a lanzar el modo, o copia el resultado a la tarjeta de la Pi con el panel de copia (la tarjeta de la Pi debe estar insertada en el PC)."},
     }
 
@@ -14919,7 +14920,7 @@ class RetroBoxLEDGui:
             print(f"[GUI] Envoi Wi-Fi des cartes impossible ({type(e).__name__}: {e}) -> copiez le resultat sur la carte du Pi.")
             return
         if not ok:
-            print(f"[GUI] Cible Raspberry Pi : envoi Wi-Fi des cartes impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte SD »).")
+            print(f"[GUI] Cible Raspberry Pi : envoi Wi-Fi des cartes impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte microSD »).")
             return
         made = {s: set(v) for s, v in (getattr(toolkit, "CARDS_MADE", None) or {}).items()}
         files = []
@@ -16011,7 +16012,7 @@ class RetroBoxLEDGui:
                    "anciens (numéro non annoncé)", "n° {x}",
                    "Votre DMD ({ip}) : {cur}. La v{fw} est publiée. Deux façons de l'installer : par Wi-Fi (Mode 14, sans câble) ou par le Web Installer (câble USB). Choisissez.",
                    "Mettre à jour par Wi-Fi (Mode 14)", "Ouvrir le Web Installer (USB)", "Ouvrir la page de téléchargement", "Plus tard",
-                   "De nouveaux thèmes de citations (ou des mises à jour) sont publiés pour le widget Citations du DMD : le Mode 15 les installe sur la carte SD.",
+                   "De nouveaux thèmes de citations (ou des mises à jour) sont publiés pour le widget Citations du DMD : le Mode 15 les installe sur la carte microSD.",
                    "Installer les thèmes de citations (Mode 15)", "Ouvrir le Mode 15 maintenant ?"),
             "en": ("Update available",
                    "A new version of the toolkit is available: build {tk} (you have build {cur}).",
@@ -16023,7 +16024,7 @@ class RetroBoxLEDGui:
                    "old (no number announced)", "no. {x}",
                    "Your DMD ({ip}): {cur}. v{fw} is published. Two ways to install it: over Wi-Fi (Mode 14, no cable) or with the Web Installer (USB cable). Choose.",
                    "Update over Wi-Fi (Mode 14)", "Open the Web Installer (USB)", "Open the download page", "Later",
-                   "New quote themes (or updates) are published for the DMD Quotes widget: Mode 15 installs them on the SD card.",
+                   "New quote themes (or updates) are published for the DMD Quotes widget: Mode 15 installs them on the microSD card.",
                    "Install the quote themes (Mode 15)", "Open Mode 15 now?"),
             "es": ("Actualización disponible",
                    "Hay una nueva versión de la caja de herramientas: build {tk} (tienes el build {cur}).",
@@ -16035,12 +16036,12 @@ class RetroBoxLEDGui:
                    "antiguos (número no anunciado)", "n.º {x}",
                    "Tu DMD ({ip}): {cur}. La v{fw} está publicada. Dos formas de instalarla: por Wi-Fi (Modo 14, sin cable) o con el Web Installer (cable USB). Elige.",
                    "Actualizar por Wi-Fi (Modo 14)", "Abrir el Web Installer (USB)", "Abrir la página de descarga", "Más tarde",
-                   "Hay temas de citas nuevos (o actualizaciones) para el widget Citas del DMD: el Modo 15 los instala en la tarjeta SD.",
+                   "Hay temas de citas nuevos (o actualizaciones) para el widget Citas del DMD: el Modo 15 los instala en la tarjeta microSD.",
                    "Instalar los temas de citas (Modo 15)", "¿Abrir el Modo 15 ahora?"),
         }[lang]
-        SC = {"fr": ("De nouveaux themes de citations proposés par la communauté du Discord sont publiés : le Mode 15 les installe (carte SD ou Wi-Fi).", "Installer les thèmes de la communauté (Mode 15)"),
-              "en": ("New quote themes proposed by the Discord community are published: Mode 15 installs them (SD card or Wi-Fi).", "Install the community themes (Mode 15)"),
-              "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 15 los instala (tarjeta SD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 15)")}[lang]
+        SC = {"fr": ("De nouveaux themes de citations proposés par la communauté du Discord sont publiés : le Mode 15 les installe (carte microSD ou Wi-Fi).", "Installer les thèmes de la communauté (Mode 15)"),
+              "en": ("New quote themes proposed by the Discord community are published: Mode 15 installs them (microSD card or Wi-Fi).", "Install the community themes (Mode 15)"),
+              "es": ("Hay temas de citas nuevos propuestos por la comunidad de Discord: el Modo 15 los instala (tarjeta microSD o Wi-Fi).", "Instalar los temas de la comunidad (Modo 15)")}[lang]
         ST = {"fr": ("Des thèmes Recalbox ont été mis à jour dans le paquet de logos : {names}. La page Thèmes les retélécharge ou les reconvertit pour le DMD.", "Ouvrir la page Thèmes"),
               "en": ("Recalbox themes were updated in the logo package: {names}. The Themes page downloads or reconverts them for the DMD.", "Open the Themes page"),
               "es": ("Se han actualizado temas de Recalbox en el paquete de logos: {names}. La página Temas los descarga o reconvierte para el DMD.", "Abrir la página Temas")}[lang]
@@ -17778,7 +17779,7 @@ class RetroBoxLEDGui:
                             _dst_n = sum(1 for _ in (Path(dst_drive) / "systems" / "_defaults" / "_themes" / _p.name).rglob("*.raw565"))
                             _rows.append(f"{_p.name} ({_dst_n}/{_src_n})")
                     if _rows:
-                        print("[GUI] Themes de logos sur la carte SD (sur la carte / dans le dossier de travail) : " + ", ".join(_rows))
+                        print("[GUI] Themes de logos sur la carte microSD (sur la carte / dans le dossier de travail) : " + ", ".join(_rows))
             except Exception as _e:
                 print(f"[GUI] Themes de logos : verification de la copie impossible ({_e})")
 
@@ -17793,7 +17794,7 @@ class RetroBoxLEDGui:
             )
             if interrupted:
                 raise RuntimeError(
-                    "La carte SD est devenue inaccessible en cours de copie "
+                    "La carte microSD est devenue inaccessible en cours de copie "
                     "(débranchée ?). Rebranchez-la puis réessayez : la copie "
                     "reprendra où elle s'est arrêtée."
                 )
@@ -17807,7 +17808,7 @@ class RetroBoxLEDGui:
                     print(f"⚠ [GUI] Instantané non écrit ({_e})")
                 raise RuntimeError(
                     f"{len(failed)} fichier(s) en échec. "
-                    "Vérifiez que la carte SD n'est pas protégée en écriture "
+                    "Vérifiez que la carte microSD n'est pas protégée en écriture "
                     "et qu'il reste de l'espace libre."
                 )
             _apply_custom_logos_after_copy(dst_drive, self.sd_dir)
@@ -17863,7 +17864,7 @@ class RetroBoxLEDGui:
         dlg.grab_set()
         dlg.configure(bg=bg)
 
-        msg = f"❌ La copie vers la carte SD a échoué.\n\n{error_msg}"
+        msg = f"❌ La copie vers la carte microSD a échoué.\n\n{error_msg}"
         tk.Label(
             dlg, text=msg, bg=bg, fg=fg, justify="left", padx=14, pady=12, wraplength=_dpi_px(380)
         ).pack(fill="both", expand=True)
@@ -17956,7 +17957,7 @@ class RetroBoxLEDGui:
             if still_failed:
                 raise RuntimeError(
                     f"{len(still_failed)} fichier(s) toujours en échec. "
-                    "Vérifiez que la carte SD n'est pas protégée en écriture "
+                    "Vérifiez que la carte microSD n'est pas protégée en écriture "
                     "et qu'il reste de l'espace libre."
                 )
             _apply_custom_logos_after_copy(dst_drive, self.sd_dir)   # work_dir : sans lui l'instantane du Mode 1 (custom/games.json) n'etait jamais ecrit apres une reprise
