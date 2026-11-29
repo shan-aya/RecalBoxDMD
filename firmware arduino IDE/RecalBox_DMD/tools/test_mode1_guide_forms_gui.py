@@ -78,6 +78,7 @@ def run_form(call, qid, steps):
             log["in_card"] = str(h).startswith(str(app._guide._inline_container))
             log["texts"] = [str(w.cget("text")) for w in walk(h) if isinstance(w, tk.Button)]
             log["sb"] = sum(isinstance(w, tk.Scrollbar) for w in walk(h))
+            log["texts"] += [str(w.cget("text")) for w in walk(app._guide._footer) if isinstance(w, tk.Button)]
             log["footer_btns"] = sum(isinstance(w, tk.Button) for w in walk(app._guide._footer))
             log["host_sb"] = bool(app._guide._host_sb.winfo_ismapped())
     app.root.after(250, probe)

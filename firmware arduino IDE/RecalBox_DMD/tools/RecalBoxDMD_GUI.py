@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v231 - 2026-11-29 - safe-modify - Mode 1 : galerie de l'image de secours, boutons « Importer mon image... » / « Fermer » dans le pied de la carte (hors de la zone qui defile).
 # v230 - 2026-11-29 - safe-modify - Mode 1 : le choix de l'appareil fait sur l'accueil (etape 2) est conserve jusqu'au retour a l'accueil (plus reinitialise a chaque clic : un detour par l'onglet Playlist ne le redemande plus) ; formulaire du Raspberry Pi : boutons Valider / Fermer dans le PIED de la carte (InlineDialog.footer), hors de la zone qui defile.
 # v229 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : les listes a cocher (themes, systemes) defilent SEULES, a la hauteur de la carte, et les boutons restent visibles dessous ; la carte ne defile plus (_inline_list_height).
 # v228 - 2026-11-29 - safe-modify - Mode 1 : galerie de l'image de secours et reglages du Raspberry Pi DANS le panneau guide (plus de fenetres) ; l'envoi Wi-Fi de l'image de secours n'est plus propose dans le Mode 1 (reserve a l'onglet Avance) ; une seule barre de defilement dans les listes (themes, systemes) quand elles sont dans la carte.
@@ -17147,8 +17148,9 @@ class RetroBoxLEDGui:
                 return
             _apply_choice(dst, dst.name)
 
+        _bar = getattr(dlg, "footer", None) or body      # dans le panneau guide : boutons dans le pied de la carte, hors de la zone qui defile
         tk.Button(
-            body,
+            _bar,
             text=ui["default_image_import_btn"],
             command=_on_import,
             bg=bg_action,
@@ -17163,7 +17165,7 @@ class RetroBoxLEDGui:
         # v138 : envoi de l'image actuellement choisie au DMD par Wi-Fi (ESP32 ou Raspberry Pi), sans sortir la carte SD
         if wifi_send:
             tk.Button(
-                body,
+                _bar,
                 text=ui["default_image_send_btn"],
                 command=lambda: self._on_default_image_send_wifi(dlg),
                 bg=bg_normal,
@@ -17182,7 +17184,7 @@ class RetroBoxLEDGui:
                 dlg.destroy()
 
         tk.Button(
-            body,
+            _bar,
             text=ui["btn_close"],
             command=_on_close,
             bg=bg_normal,
