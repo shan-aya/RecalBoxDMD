@@ -26,6 +26,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -62,6 +63,12 @@ def pull(host, user, password, dest: Path):
     tarfile.open(fileobj=io.BytesIO(raw)).extractall(dest, filter="data")
     tarfile.open(fileobj=io.BytesIO(raw_logos)).extractall(dest / "_embedded", filter="data")      # -> dest/_embedded/logos (sans theme.xml : ignore par le constructeur)
     return version
+
+
+def recalbox_major(version: str):
+    """'10.1.1' -> 10 ; '11.0-patron-3.3' -> 11 ; illisible -> None."""
+    m = re.match(r"\s*(\d+)\.", version or "")
+    return int(m.group(1)) if m else None
 
 
 def tree_hashes(root: Path) -> dict:
@@ -161,6 +168,8 @@ def main():
     ap.add_argument("--update-defaults", action="store_true", help="copie dans --known les images par defaut differentes / nouvelles (voir 4. ci-dessus)")
     ap.add_argument("--defaults-only", action="store_true", help="ne controle que le set par defaut (pas le theme)")
     ap.add_argument("--embedded-dir", default=None, metavar="DOSSIER_LOGOS", help="dossier de logos embarques DEJA lus (evite le SSH) ; avec --defaults-only")
+    ap.add_argument("--expect-major", type=int, default=None, help="version MAJEURE attendue de la Recalbox lue (ex. 11 pour le profil _themes_rb11) : refus avec --build si elle differe")
+    ap.add_argument("--allow-major-mismatch", action="store_true", help="passe outre --expect-major (a ne faire qu'en connaissance de cause)")
     a = ap.parse_args()
     if a.defaults_only:
         emb = a.embedded_dir
@@ -187,6 +196,12 @@ def main():
     fp = tree_fingerprint(hashes)
     state = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
     print(f"Recalbox {version} : {len(hashes)} fichiers, empreinte {fp}")
+    major = recalbox_major(version)
+    if a.expect_major is not None and major != a.expect_major:
+        print(f"ATTENTION : Recalbox {version} (version majeure {major if major is not None else '?'}) alors que {a.expect_major} est attendue pour ce paquet.")
+        if a.build is not None and not a.allow_major_mismatch:
+            sys.exit("REFUS : construire le paquet depuis une Recalbox d'une autre version majeure remplacerait ses logos (systemes absents, dessins differents). Lire une Recalbox "
+                     f"{a.expect_major}.x, ou --allow-major-mismatch si c'est voulu.")
     if state:
         print(f"Dernier etat traite : Recalbox {state.get('recalbox_version')} le {state.get('date')}, empreinte {state.get('fingerprint')}, {state.get('files')} fichiers")
     changed = fp != state.get("fingerprint")
