@@ -168,6 +168,36 @@ check(res == 0 and app._guide.qst["quotes"]["answer"] == app._guide.t["ch"]["the
 check(tk.Toplevel is orig_toplevel, "citations : tk.Toplevel restitue")
 close_guide()
 
+# 7 quinquies) GIF perso : ajout DANS la carte (dossier du PC -> liste -> copie), boutons dans le pied de la carte
+gifs_src = Path(tempfile.mkdtemp()) / "mes_gifs"
+for n in ("alpha", "beta"):
+    (gifs_src / n).mkdir(parents=True)
+    for i in range(3):
+        (gifs_src / n / f"g{i}.gif").write_bytes(b"GIF89a" + bytes([i]) * 10)
+
+
+class _SyncThread:
+    """Thread synchrone : la copie s'execute dans le clic (les bancs de test n'ont pas de vrai mainloop pour les envois depuis un autre thread)."""
+    def __init__(self, target=None, args=(), kwargs=None, daemon=None):
+        self._t, self._a, self._k = target, args, kwargs or {}
+
+    def start(self):
+        self._t(*self._a, **self._k)
+
+
+with mock.patch.object(g.filedialog, "askdirectory", lambda *a, **k: str(gifs_src)), mock.patch.object(g.threading, "Thread", _SyncThread):
+    res = run_form(lambda: app._prompt_custom_gifs_inline(), "gifs",
+                   [(500, lambda: button("Choisir un dossier").invoke()), (1000, lambda: button("Ajouter la s").invoke()), (1800, lambda: button("Continuer").invoke())])
+check(log["cls"] == "InlineDialog" and log["in_card"] and log["footer_btns"] >= 1, f"GIF perso : le formulaire est DANS la carte, boutons dans le pied ({log['cls']}, {log['footer_btns']})")
+check(res == 2 and all((app.sd_dir / "gifs" / n / f"g{i}.gif").exists() for n in ("alpha", "beta") for i in range(3)), f"GIF perso : 2 dossiers copies dans le dossier de travail ({res!r})")
+check(app._guide.qst["gifs"]["answer"] == app._guide.t["ch"]["gifs_n"].format(n=2), f"GIF perso : reponse notee ({app._guide.qst['gifs']['answer']!r})")
+check(tk.Toplevel is orig_toplevel, "GIF perso : tk.Toplevel restitue")
+close_guide()
+with mock.patch.object(g.filedialog, "askdirectory", lambda *a, **k: ""):
+    res = run_form(lambda: app._prompt_custom_gifs_inline(), "gifs", [(500, lambda: button("Plus tard").invoke())])
+check(res == 0 and app._guide.qst["gifs"]["answer"] == app._guide.t["ch"]["later"], f"GIF perso : « Plus tard » -> rien ajoute ({res!r})")
+close_guide()
+
 # 8) petite fenetre d'attente (_busy_call) : elle s'affiche dans la carte, le resultat est renvoye
 seen = []
 

@@ -56,7 +56,7 @@ T = {
         "bg": {"pack": ("Télécharger le pack de GIF", "Le téléchargement avance en arrière-plan pendant les autres étapes."),
                "card": ("Écrire la carte du Raspberry Pi", "La carte s'écrit pendant que le contenu se prépare. Ne la retirez pas.")},
         "ch": {"device": "Appareil", "recalbox": "Recalbox", "imglang": "Langue des images", "pack": "Pack de GIF", "gifs": "GIF perso", "yes": "oui", "no": "non", "later": "plus tard",
-               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés", "skipped": "ignoré", "systems_n": "{n} système(s)", "default_img": "image du projet", "themes_n": "{n} thème(s)", "themes_none": "aucun"},
+               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés", "skipped": "ignoré", "systems_n": "{n} système(s)", "gifs_n": "{n} dossier(s) de GIF", "default_img": "image du projet", "themes_n": "{n} thème(s)", "themes_none": "aucun"},
     },
     "en": {
         "q_of": "Question {i} of {n}", "cancel": "Cancel installation", "wait": "One moment…", "next_phase": "Next: the installation ({n} steps)",
@@ -92,7 +92,7 @@ T = {
         "bg": {"pack": ("Download the GIF pack", "The download runs in the background during the other steps."),
                "card": ("Write the Raspberry Pi card", "The card is written while the content is being prepared. Do not remove it.")},
         "ch": {"device": "Device", "recalbox": "Recalbox", "imglang": "Image language", "pack": "GIF pack", "gifs": "Custom GIFs", "yes": "yes", "no": "no", "later": "later",
-               "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed", "skipped": "skipped", "systems_n": "{n} system(s)", "default_img": "project image", "themes_n": "{n} theme(s)", "themes_none": "none"},
+               "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed", "skipped": "skipped", "systems_n": "{n} system(s)", "gifs_n": "{n} GIF folder(s)", "default_img": "project image", "themes_n": "{n} theme(s)", "themes_none": "none"},
     },
     "es": {
         "q_of": "Pregunta {i} de {n}", "cancel": "Cancelar la instalación", "wait": "Un momento…", "next_phase": "Después: la instalación ({n} pasos)",
@@ -128,7 +128,7 @@ T = {
         "bg": {"pack": ("Descargar el pack de GIF", "La descarga avanza en segundo plano durante los demás pasos."),
                "card": ("Escribir la tarjeta de la Raspberry Pi", "La tarjeta se escribe mientras se prepara el contenido. No la retires.")},
         "ch": {"device": "Dispositivo", "recalbox": "Recalbox", "imglang": "Idioma de las imágenes", "pack": "Pack de GIF", "gifs": "GIF propios", "yes": "sí", "no": "no", "later": "más tarde",
-               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts no instalados", "skipped": "omitido", "systems_n": "{n} sistema(s)", "default_img": "imagen del proyecto", "themes_n": "{n} tema(s)", "themes_none": "ninguno"},
+               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts no instalados", "skipped": "omitido", "systems_n": "{n} sistema(s)", "gifs_n": "{n} carpeta(s) de GIF", "default_img": "imagen del proyecto", "themes_n": "{n} tema(s)", "themes_none": "ninguno"},
     },
 }
 

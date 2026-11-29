@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v233 - 2026-11-29 - safe-modify - Mode 1 : l'ajout des GIF perso se fait DANS le panneau guide (_prompt_custom_gifs_inline : dossier du PC, liste des dossiers de GIF a cocher, copie dans le dossier de travail, boutons dans le pied de la carte) au lieu du detour par l'onglet Playlist en mode temporaire (conserve en repli sans panneau) ; la selection fichier par fichier et la construction de playlist se font ensuite dans l'onglet Playlist.
 # v232 - 2026-11-29 - safe-modify - Mode 1 : la fenetre des themes de CITATIONS s'affiche DANS le panneau guide (_open_quotes_window decore, retourne le nombre de themes installes) : liste a defilement propre, boutons « Installer la selection » / « Fermer » dans le pied de la carte ; _inline_when_guided tolere un banc de test sans panneau.
 # v231 - 2026-11-29 - safe-modify - Mode 1 : galerie de l'image de secours, boutons « Importer mon image... » / « Fermer » dans le pied de la carte (hors de la zone qui defile).
 # v230 - 2026-11-29 - safe-modify - Mode 1 : le choix de l'appareil fait sur l'accueil (etape 2) est conserve jusqu'au retour a l'accueil (plus reinitialise a chaque clic : un detour par l'onglet Playlist ne le redemande plus) ; formulaire du Raspberry Pi : boutons Valider / Fermer dans le PIED de la carte (InlineDialog.footer), hors de la zone qui defile.
@@ -3879,6 +3880,10 @@ def _fmt_pisetup(self, a, k, r):
 def _fmt_quotes(self, a, k, r):
     ch = self._guide.t["ch"]
     return ch["themes_n"].format(n=r) if r else ch["themes_none"]
+
+
+def _fmt_gifs(self, a, k, r):
+    return self._guide.t["ch"]["later"] if not r else self._guide.t["ch"]["gifs_n"].format(n=r)
 
 
 def _fmt_drive(self, a, k, r):
@@ -12740,6 +12745,182 @@ class RetroBoxLEDGui:
         self.root.wait_window(dlg)
         return result["value"]
 
+    _M1_GIF_MSG = {
+        "fr": {"title": "Vos GIF perso", "intro": "Choisissez un dossier de votre PC contenant vos GIF (les sous-dossiers sont explorés). Chaque dossier coché est ajouté à l'installation sous son propre nom.",
+               "pick": "Choisir un dossier…", "pick2": "Choisir un autre dossier…", "add": "Ajouter la sélection", "go": "Continuer", "later": "Plus tard", "all": "Tout cocher", "none": "Tout décocher",
+               "found": "{n} dossier(s) de GIF trouvé(s) dans {root}", "none_found": "Aucun GIF trouvé dans ce dossier.", "nothing": "Aucun dossier coché.", "copying": "Copie de « {name} »… ({i}/{n})",
+               "done": "Ajouté : {names} — {copied} GIF copié(s), {skipped} identique(s) ignoré(s), {renamed} renommé(s). Vous pourrez créer des playlists avec ces GIF plus tard, dans l'onglet Playlist.",
+               "n_added": "{n} dossier(s)", "n_gifs": "{n} GIF"},
+        "en": {"title": "Your own GIFs", "intro": "Choose a folder on your PC that holds your GIFs (sub-folders are explored). Each ticked folder is added to the installation under its own name.",
+               "pick": "Choose a folder…", "pick2": "Choose another folder…", "add": "Add the selection", "go": "Continue", "later": "Later", "all": "Tick all", "none": "Untick all",
+               "found": "{n} GIF folder(s) found in {root}", "none_found": "No GIF found in this folder.", "nothing": "No folder ticked.", "copying": "Copying “{name}”… ({i}/{n})",
+               "done": "Added: {names} — {copied} GIF copied, {skipped} identical skipped, {renamed} renamed. You can build playlists with these GIFs later, in the Playlist tab.",
+               "n_added": "{n} folder(s)", "n_gifs": "{n} GIF"},
+        "es": {"title": "Tus GIF propios", "intro": "Elige una carpeta de tu PC con tus GIF (se exploran las subcarpetas). Cada carpeta marcada se añade a la instalación con su propio nombre.",
+               "pick": "Elegir una carpeta…", "pick2": "Elegir otra carpeta…", "add": "Añadir la selección", "go": "Continuar", "later": "Más tarde", "all": "Marcar todo", "none": "Desmarcar todo",
+               "found": "{n} carpeta(s) de GIF encontrada(s) en {root}", "none_found": "No se encontró ningún GIF en esta carpeta.", "nothing": "Ninguna carpeta marcada.", "copying": "Copiando «{name}»… ({i}/{n})",
+               "done": "Añadido: {names} — {copied} GIF copiado(s), {skipped} idéntico(s) omitido(s), {renamed} renombrado(s). Podrás crear listas con estos GIF más tarde, en la pestaña Playlist.",
+               "n_added": "{n} carpeta(s)", "n_gifs": "{n} GIF"},
+    }
+
+    @_inline_when_guided(_fmt_gifs)
+    def _prompt_custom_gifs_inline(self) -> int:
+        """v233 : ajout des GIF perso DANS le panneau guide (au lieu de l'onglet Playlist en mode temporaire) : choix d'un dossier du PC, liste des dossiers de GIF trouves (cases a cocher,
+        la liste defile seule), copie dans le dossier de travail (memes fonctions que l'onglet Playlist : copie sans ecrasement, playlists et cache mis a jour) ; boutons dans le pied de
+        la carte. Retourne le nombre de dossiers ajoutes."""
+        m = self._M1_GIF_MSG.get(self.lang_var.get(), self._M1_GIF_MSG["fr"])
+        ui = self._get_ui_t()
+        dlg, body, col = self._src_dialog_shell(m["title"])
+        foot = getattr(dlg, "footer", None) or tk.Frame(body, bg=col["bg"])
+        if foot.master is body:
+            foot.pack(fill="x", pady=(8, 0))
+        st = {"added": 0, "busy": False, "found": [], "root": "", "vars": [], "closed": False}
+        tk.Label(body, text=m["intro"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10), wraplength=_dpi_px(560), justify="left").pack(anchor="w", pady=(0, 8))
+        status = tk.Label(body, text="", bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 9, "bold"), wraplength=_dpi_px(560), justify="left")
+        status.pack(anchor="w", pady=(0, 6))
+        tools = tk.Frame(body, bg=col["bg"])
+        listbox = tk.Frame(body, bg=col["bg"])
+
+        def _set(text):
+            try:
+                status.config(text=text)
+            except tk.TclError:
+                pass
+
+        def _post(fn, *a):
+            if st["closed"]:
+                return
+            try:
+                self.root.after(0, lambda: None if st["closed"] else fn(*a))
+            except (RuntimeError, tk.TclError):
+                pass
+
+        def _btn(text, cmd, primary=False, disabled=False):
+            b = tk.Button(foot, text=text, command=cmd, bg="#00D084" if primary else col["norm"], fg="#000000" if primary else col["fg"], bd=2, relief="solid", padx=14, pady=7,
+                          font=("TkDefaultFont", 10, "bold"), state="disabled" if disabled else "normal")
+            b.pack(side="left", padx=(0, 8))
+            return b
+
+        def _footer(mode):
+            for w in list(foot.winfo_children()):
+                w.destroy()
+            busy = st["busy"]
+            if mode == "list":
+                _btn(m["add"], _add, primary=True, disabled=busy)
+                _btn(m["pick2"], _pick, disabled=busy)
+            elif mode == "start":
+                _btn(m["pick"], _pick, primary=True, disabled=busy)
+            else:
+                _btn(m["pick2"], _pick, primary=True, disabled=busy)
+            _btn(m["go"] if st["added"] else m["later"], _finish, disabled=busy)
+
+        def _build_list():
+            for w in list(listbox.winfo_children()) + list(tools.winfo_children()):
+                w.destroy()
+            st["vars"] = []
+            for txt, val in ((m["all"], True), (m["none"], False)):
+                tk.Button(tools, text=txt, command=lambda v=val: [x.set(v) for x in st["vars"]], bg=col["norm"], fg=col["fg"], bd=2, relief="solid", padx=8, pady=2,
+                          font=("TkDefaultFont", 9, "bold")).pack(side="left", padx=(0, 6))
+            canvas = tk.Canvas(listbox, bg=col["bg"], highlightthickness=0, width=_dpi_px(540), height=self._inline_list_height(185) if type(dlg).__name__ == "InlineDialog" else _dpi_px(220))
+            sb = tk.Scrollbar(listbox, orient="vertical", command=canvas.yview)
+            inner = tk.Frame(canvas, bg=col["bg"])
+            inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+            canvas.create_window((0, 0), window=inner, anchor="nw")
+            canvas.configure(yscrollcommand=sb.set)
+            canvas.pack(side="left", fill="both", expand=True)
+            sb.pack(side="right", fill="y")
+            for p in st["found"]:
+                try:
+                    n = sum(1 for f in p.iterdir() if f.is_file() and f.suffix.lower() == ".gif")
+                except OSError:
+                    n = 0
+                v = tk.BooleanVar(value=True)
+                st["vars"].append(v)
+                try:
+                    rel = str(p.relative_to(st["root"])) if str(p) != st["root"] else p.name
+                except ValueError:
+                    rel = p.name
+                tk.Checkbutton(inner, text=f"{rel}   ({m['n_gifs'].format(n=n)})", variable=v, bg=col["bg"], fg=col["fg"], activebackground=col["bg"], activeforeground=col["fg"],
+                               selectcolor=col["bg"], anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
+            tools.pack(anchor="w", pady=(0, 4))
+            listbox.pack(fill="both", expand=True)
+
+        def _hide_list():
+            tools.pack_forget()
+            listbox.pack_forget()
+
+        def _pick():
+            root_str = filedialog.askdirectory(initialdir=prefs.get("playlist_last_external_folder") or str(Path.home()), title=m["pick"])
+            if not root_str:
+                return
+            prefs.set("playlist_last_external_folder", root_str)
+            st["root"] = root_str
+            try:
+                st["found"] = self.tkmod.find_gif_folders_recursive(Path(root_str))
+            except OSError:
+                st["found"] = []
+            if not st["found"]:
+                _hide_list()
+                _set(m["none_found"])
+                _footer("start" if not st["added"] else "after")
+                return
+            _set(m["found"].format(n=len(st["found"]), root=root_str))
+            _build_list()
+            _footer("list")
+
+        def _add():
+            picks = [p for p, v in zip(st["found"], st["vars"]) if v.get()]
+            if not picks:
+                _set(m["nothing"])
+                return
+            st["busy"] = True
+            _footer("list")
+
+            def work():
+                res = []
+                for i, p in enumerate(picks, 1):
+                    _post(_set, m["copying"].format(name=p.name, i=i, n=len(picks)))
+                    try:
+                        copied, skipped, renamed = self.tkmod.copy_external_gifs_to_sd(self.sd_dir, p, p.name)
+                        new_files = self.tkmod.list_gif_files_in_folder(self.sd_dir, p.name)
+                        self.tkmod.update_playlists_referencing_folder(self.sd_dir, p.name, new_files)
+                        self.tkmod.append_to_master_gifs_cache(self.sd_dir, p.name, new_files)
+                        res.append((p.name, copied, skipped, renamed))
+                    except Exception as e:   # noqa: BLE001
+                        print(f"[GUI] GIF perso : echec de la copie de '{p.name}' : {type(e).__name__}: {e}")
+                _post(_added, res)
+            threading.Thread(target=work, daemon=True).start()
+
+        def _added(res):
+            st["busy"] = False
+            st["added"] += len(res)
+            _hide_list()
+            if res:
+                _set(m["done"].format(names=", ".join(r[0] for r in res), copied=sum(r[1] for r in res), skipped=sum(r[2] for r in res), renamed=sum(r[3] for r in res)))
+            else:
+                _set(m["none_found"])
+            _footer("after")
+
+        result = {"v": 0}
+
+        def _finish():
+            if st["busy"]:
+                return
+            result["v"] = st["added"]
+            st["closed"] = True
+            dlg.destroy()
+
+        def _on_close():
+            _finish()
+        dlg.protocol("WM_DELETE_WINDOW", _on_close)
+        _footer("start")
+        dlg.update_idletasks()
+        self._center_toplevel(dlg)
+        dlg.grab_set()
+        self.root.wait_window(dlg)
+        st["closed"] = True
+        return result["v"]
+
     def _guided_source_questions(self) -> str:
         """v224 : les trois premieres questions de la page « Avec une Recalbox » (dossier des jeux, systemes, version) DANS le panneau guide. 'ok' = repondues ; 'cancel' = annule ;
         'fallback' = panneau indisponible, le formulaire d'origine (Demarrer / Suivant / Continuer) prend le relais."""
@@ -14039,13 +14220,19 @@ class RetroBoxLEDGui:
                 ui_pre["customgifs_q_title"], ui_pre["customgifs_q_msg"],
                 ui_pre["customgifs_q_yes"], ui_pre["customgifs_q_later"],
             )
+            self._mode1_gifs_added_inline = False
+            if self._mode1_add_custom_gifs and self._guide_q_active():
+                # v233 : l'ajout se fait DANS le panneau (plus de detour par l'onglet Playlist) ; « Plus tard » dans la carte = aucun GIF ajoute
+                _n_gifs = self._prompt_custom_gifs_inline()
+                self._mode1_gifs_added_inline = True
+                self._mode1_add_custom_gifs = bool(_n_gifs)
 
         # Pour les autres modes, on conserve le comportement précédent (mais sans forcer NAS user/mdp ici).
         cfg = self._build_gui_config(
             mode, roms_root, systems_selected, nas_user, nas_password, is_unc, connect_unc_for_worker
         )
 
-        if mode == "1" and self._mode1_add_custom_gifs:
+        if mode == "1" and self._mode1_add_custom_gifs and not getattr(self, "_mode1_gifs_added_inline", False):
             # Le lancement du pipeline est differe : cfg est deja construit
             # (capture toute la selection faite jusqu'ici), le worker ne
             # demarre qu'une fois l'utilisateur revenu de l'onglet Playlist
