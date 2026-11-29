@@ -55,7 +55,7 @@ log = {"where": None, "texts": [], "cls": None}
 
 def button(text_part):
     host = app._guide._inline_host
-    for w in walk(host):
+    for w in list(walk(host)) + list(walk(app._guide._footer)):      # la barre de boutons d'un dialogue long est dans le pied de la carte
         if isinstance(w, tk.Button) and text_part in str(w.cget("text")):
             return w
     return None
@@ -78,6 +78,7 @@ def run_form(call, qid, steps):
             log["in_card"] = str(h).startswith(str(app._guide._inline_container))
             log["texts"] = [str(w.cget("text")) for w in walk(h) if isinstance(w, tk.Button)]
             log["sb"] = sum(isinstance(w, tk.Scrollbar) for w in walk(h))
+            log["footer_btns"] = sum(isinstance(w, tk.Button) for w in walk(app._guide._footer))
             log["host_sb"] = bool(app._guide._host_sb.winfo_ismapped())
     app.root.after(250, probe)
     for delay, action in steps:
@@ -153,6 +154,7 @@ close_guide()
 import RecalBoxDMD_pi_gui as _pig
 res = run_form(lambda: app._prompt_pi_setup_dialog(), "card", [(700, lambda: button(_pig.T["fr"]["close"]).invoke())])
 check(res is None and log["cls"] == "InlineDialog" and log["in_card"], f"reglages du Pi : le formulaire est DANS la carte ({log['cls']}), « Fermer » -> None")
+check(log["footer_btns"] >= 2, f"reglages du Pi : boutons dans le pied de la carte, hors de la zone qui defile ({log['footer_btns']})")
 check(tk.Toplevel is orig_toplevel, "reglages du Pi : tk.Toplevel restitue")
 close_guide()
 

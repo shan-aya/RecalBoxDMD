@@ -244,8 +244,18 @@ class InlineDialog(tk.Frame):
     def state(self, *a, **k):
         return "normal"
 
+    @property
+    def footer(self):
+        """Barre de boutons de la carte, HORS de la zone qui defile : un dialogue long y place ses boutons pour qu'ils restent toujours visibles."""
+        return getattr(self._guide, "_footer", None)
+
     def destroy(self):
         g = self._guide
+        try:
+            for w in list(g._footer.winfo_children()):
+                w.destroy()
+        except (tk.TclError, AttributeError):
+            pass
         try:
             tk.Frame.destroy(self)
         finally:
@@ -526,6 +536,8 @@ class Mode1Guide:
         self.cancel_lbl = tk.Label(inner, text=self.t["cancel"], bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 9, "underline"), anchor="w", cursor="hand2")
         self.cancel_lbl.pack(side="bottom", anchor="w", pady=(8, 0))
         self.cancel_lbl.bind("<Button-1>", lambda e: self._cancel_clicked())
+        self._footer = tk.Frame(inner, bg=c["bg"])          # boutons d'un dialogue long : hors de la zone qui defile
+        self._footer.pack(side="bottom", fill="x")
         host = tk.Frame(inner, bg=c["bg"])
         host.pack(fill="both", expand=True, pady=(6, 0))
         self._host_cv = tk.Canvas(host, bg=c["bg"], highlightthickness=0)

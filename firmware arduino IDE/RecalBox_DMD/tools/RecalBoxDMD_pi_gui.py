@@ -166,7 +166,7 @@ class PiWindow:
             self.lbl_payload.config(text=tr["payload_missing"] if kind != "install" else tr["no_payload"], fg=self._warn())
         if not (prefs.get("pi_payload_dir") or os.environ.get("RECALBOXDMD_PI_PAYLOAD")):
             self.win.after(300, self._start_fetch_payload)     # charge utile la plus recente depuis GitHub (releases pi-v...)
-        bar = tk.Frame(body, bg=self.bg)
+        bar = tk.Frame(getattr(w, "footer", None) or body, bg=self.bg)      # dans le panneau guide : barre de boutons hors de la zone qui defile
         bar.pack(fill="x", pady=(6, 4))
         self.btn_go = tk.Button(bar, text=tr["setup_ok"] if kind == "setup" else tr["go16"] if kind == "prepare" else tr["go17"], bg=self.bg_action, fg="#000000", bd=2, relief="solid",
                                 padx=12, pady=5, font=("TkDefaultFont", 10, "bold"), command=self._go)

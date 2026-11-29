@@ -218,6 +218,7 @@ class Mode1Home:
     def _tick(self):
         try:
             if self._should_show():
+                self.gui._home_target_chosen = False       # l'accueil est de retour : le choix de l'appareil se refera ici (il reste valable tant qu'on ne revient pas a l'accueil, y compris apres un detour par l'onglet Playlist)
                 col = self._colors()
                 sig = (self._norb(), self._pi(), tuple(sorted(col.items())), self._t()["go"], self._tech_open, repr(self.pre))
                 if self.frame is None or not self.frame.winfo_exists() or sig != self.sig:

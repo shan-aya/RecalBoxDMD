@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v230 - 2026-11-29 - safe-modify - Mode 1 : le choix de l'appareil fait sur l'accueil (etape 2) est conserve jusqu'au retour a l'accueil (plus reinitialise a chaque clic : un detour par l'onglet Playlist ne le redemande plus) ; formulaire du Raspberry Pi : boutons Valider / Fermer dans le PIED de la carte (InlineDialog.footer), hors de la zone qui defile.
 # v229 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : les listes a cocher (themes, systemes) defilent SEULES, a la hauteur de la carte, et les boutons restent visibles dessous ; la carte ne defile plus (_inline_list_height).
 # v228 - 2026-11-29 - safe-modify - Mode 1 : galerie de l'image de secours et reglages du Raspberry Pi DANS le panneau guide (plus de fenetres) ; l'envoi Wi-Fi de l'image de secours n'est plus propose dans le Mode 1 (reserve a l'onglet Avance) ; une seule barre de defilement dans les listes (themes, systemes) quand elles sont dans la carte.
 # v227 - 2026-11-29 - safe-modify - Vocabulaire : « carte microSD » partout dans les textes (ESP32 comme Pi : les deux utilisent une microSD) ; accueil de l'installation : cartes Sans Recalbox / Avec une Recalbox inversees, descriptions reecrites (autonome ; memes contenus + logos et infos de la Recalbox).
@@ -13479,7 +13480,6 @@ class RetroBoxLEDGui:
         except _cancelled_exc:
             print("[GUI] Installation annulée depuis le panneau guide.")
         finally:
-            self._home_target_chosen = False
             self._guide_questions_cleanup()
 
     def _guide_q_active(self) -> bool:
