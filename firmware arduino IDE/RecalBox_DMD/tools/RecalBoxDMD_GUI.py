@@ -4,6 +4,7 @@
 # ============================================
 # Version actuelle : v200
 #
+# v234 - 2026-11-29 - safe-modify - Mode 1 : construction de playlists DANS le panneau guide (_prompt_playlists_inline), apres les GIF perso et/ou la demande du pack de 600 GIF : nom + dossiers a cocher (perso et pack, qui apparaissent des que le telechargement en arriere-plan est fini), marqueur FULL ; la playlist ALL existe deja par defaut (nom refuse).
 # v233 - 2026-11-29 - safe-modify - Mode 1 : l'ajout des GIF perso se fait DANS le panneau guide (_prompt_custom_gifs_inline : dossier du PC, liste des dossiers de GIF a cocher, copie dans le dossier de travail, boutons dans le pied de la carte) au lieu du detour par l'onglet Playlist en mode temporaire (conserve en repli sans panneau) ; la selection fichier par fichier et la construction de playlist se font ensuite dans l'onglet Playlist.
 # v232 - 2026-11-29 - safe-modify - Mode 1 : la fenetre des themes de CITATIONS s'affiche DANS le panneau guide (_open_quotes_window decore, retourne le nombre de themes installes) : liste a defilement propre, boutons « Installer la selection » / « Fermer » dans le pied de la carte ; _inline_when_guided tolere un banc de test sans panneau.
 # v231 - 2026-11-29 - safe-modify - Mode 1 : galerie de l'image de secours, boutons « Importer mon image... » / « Fermer » dans le pied de la carte (hors de la zone qui defile).
@@ -3884,6 +3885,10 @@ def _fmt_quotes(self, a, k, r):
 
 def _fmt_gifs(self, a, k, r):
     return self._guide.t["ch"]["later"] if not r else self._guide.t["ch"]["gifs_n"].format(n=r)
+
+
+def _fmt_playlists(self, a, k, r):
+    return self._guide.t["ch"]["later"] if not r else self._guide.t["ch"]["playlists_n"].format(n=r)
 
 
 def _fmt_drive(self, a, k, r):
@@ -12921,6 +12926,156 @@ class RetroBoxLEDGui:
         st["closed"] = True
         return result["v"]
 
+    _M1_PL_MSG = {
+        "fr": {"title": "Vos playlists", "intro": "La playlist « ALL » (tous les GIF) existe déjà par défaut. Créez ici d'autres playlists en cochant des dossiers de GIF : les vôtres et, si vous avez demandé le pack de 600 GIF, ceux du pack. Facultatif : vous pourrez en créer plus tard dans l'onglet Playlist.",
+               "name": "Nom de la playlist", "create": "Créer la playlist", "go": "Continuer", "later": "Plus tard", "waiting": "Téléchargement du pack de GIF en cours… ses dossiers apparaîtront ici.",
+               "empty": "Aucun dossier de GIF pour l'instant.", "need_name": "Donnez un nom à la playlist.", "bad_name": "Ce nom contient des caractères interdits ( \\ / : * ? \" < > | ).", "exists": "Une playlist « {name} » existe déjà : choisissez un autre nom.",
+               "pick": "Cochez au moins un dossier.", "created": "Playlist « {name} » créée : {n} GIF ({folders}).", "n_gifs": "{n} GIF", "default_name": "ma_playlist"},
+        "en": {"title": "Your playlists", "intro": "The “ALL” playlist (every GIF) already exists by default. Create other playlists here by ticking GIF folders: yours and, if you asked for the 600-GIF pack, the pack's. Optional: you can create more later in the Playlist tab.",
+               "name": "Playlist name", "create": "Create the playlist", "go": "Continue", "later": "Later", "waiting": "Downloading the GIF pack… its folders will appear here.",
+               "empty": "No GIF folder yet.", "need_name": "Give the playlist a name.", "bad_name": "This name contains forbidden characters ( \\ / : * ? \" < > | ).", "exists": "A playlist “{name}” already exists: choose another name.",
+               "pick": "Tick at least one folder.", "created": "Playlist “{name}” created: {n} GIFs ({folders}).", "n_gifs": "{n} GIF", "default_name": "my_playlist"},
+        "es": {"title": "Tus listas", "intro": "La lista «ALL» (todos los GIF) ya existe por defecto. Crea aquí otras listas marcando carpetas de GIF: las tuyas y, si pediste el pack de 600 GIF, las del pack. Opcional: podrás crear más después en la pestaña Playlist.",
+               "name": "Nombre de la lista", "create": "Crear la lista", "go": "Continuar", "later": "Más tarde", "waiting": "Descargando el pack de GIF… sus carpetas aparecerán aquí.",
+               "empty": "Aún no hay carpetas de GIF.", "need_name": "Ponle un nombre a la lista.", "bad_name": "Este nombre contiene caracteres prohibidos ( \\ / : * ? \" < > | ).", "exists": "Ya existe una lista «{name}»: elige otro nombre.",
+               "pick": "Marca al menos una carpeta.", "created": "Lista «{name}» creada: {n} GIF ({folders}).", "n_gifs": "{n} GIF", "default_name": "mi_lista"},
+    }
+
+    @_inline_when_guided(_fmt_playlists)
+    def _prompt_playlists_inline(self) -> int:
+        """v234 : construction de playlists DANS le panneau guide, apres l'ajout des GIF perso et/ou la demande du pack de 600 GIF : nom + dossiers de GIF a cocher (dossiers perso et
+        dossiers du pack, qui apparaissent des que son telechargement en arriere-plan est fini), memes fonctions que l'onglet Playlist (build_playlist_entries_from_folders, write_playlist
+        avec le marqueur « # FULL: »). La playlist « ALL » existe deja par defaut. Retourne le nombre de playlists creees."""
+        m = self._M1_PL_MSG.get(self.lang_var.get(), self._M1_PL_MSG["fr"])
+        dlg, body, col = self._src_dialog_shell(m["title"])
+        foot = getattr(dlg, "footer", None) or tk.Frame(body, bg=col["bg"])
+        if foot.master is body:
+            foot.pack(fill="x", pady=(8, 0))
+        st = {"created": 0, "closed": False, "vars": {}, "seen": None}
+        tk.Label(body, text=m["intro"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10), wraplength=_dpi_px(560), justify="left").pack(anchor="w", pady=(0, 8))
+        row = tk.Frame(body, bg=col["bg"])
+        row.pack(fill="x", pady=(0, 4))
+        tk.Label(row, text=m["name"] + " :", bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10, "bold")).pack(side="left", padx=(0, 8))
+        name_var = tk.StringVar(value=m["default_name"])
+        tk.Entry(row, textvariable=name_var, font=("TkDefaultFont", 10), width=28).pack(side="left")
+        status = tk.Label(body, text="", bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 9, "bold"), wraplength=_dpi_px(560), justify="left")
+        status.pack(anchor="w", pady=(4, 4))
+        listbox = tk.Frame(body, bg=col["bg"])
+        listbox.pack(fill="both", expand=True)
+
+        def _set(text):
+            try:
+                status.config(text=text)
+            except tk.TclError:
+                pass
+
+        def _pack_running() -> bool:
+            th = getattr(self, "_mode1_gifpack_bg_thread", None)
+            try:
+                return bool(th is not None and th.is_alive())
+            except Exception:   # noqa: BLE001
+                return False
+
+        def _folders():
+            try:
+                return [(n, c) for n, c in self.tkmod.list_playlist_gif_folders(self.sd_dir) if c > 0]
+            except OSError:
+                return []
+
+        def _build_list(force=False):
+            folders = _folders()
+            sig = tuple(folders)
+            if sig == st["seen"] and not force:
+                return
+            keep = {n for n, v in st["vars"].items() if v.get()}
+            st["seen"] = sig
+            for w in listbox.winfo_children():
+                w.destroy()
+            st["vars"] = {}
+            canvas = tk.Canvas(listbox, bg=col["bg"], highlightthickness=0, width=_dpi_px(540), height=self._inline_list_height(235) if type(dlg).__name__ == "InlineDialog" else _dpi_px(200))
+            sb = tk.Scrollbar(listbox, orient="vertical", command=canvas.yview)
+            inner = tk.Frame(canvas, bg=col["bg"])
+            inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+            canvas.create_window((0, 0), window=inner, anchor="nw")
+            canvas.configure(yscrollcommand=sb.set)
+            canvas.pack(side="left", fill="both", expand=True)
+            sb.pack(side="right", fill="y")
+            if not folders:
+                tk.Label(inner, text=m["empty"], bg=col["bg"], fg=col["fg"], font=("TkDefaultFont", 10)).pack(anchor="w")
+            for n, c in folders:
+                v = tk.BooleanVar(value=n in keep)
+                st["vars"][n] = v
+                tk.Checkbutton(inner, text=f"{n}   ({m['n_gifs'].format(n=c)})", variable=v, bg=col["bg"], fg=col["fg"], activebackground=col["bg"], activeforeground=col["fg"],
+                               selectcolor=col["bg"], anchor="w", font=("TkDefaultFont", 10)).pack(fill="x", anchor="w")
+
+        def _poll():
+            if st["closed"]:
+                return
+            try:
+                if _pack_running():
+                    _set(m["waiting"])
+                    _build_list()
+                    dlg.after(900, _poll)
+                else:
+                    if st.get("waiting"):
+                        st["waiting"] = False
+                        _set("")
+                    _build_list()
+            except tk.TclError:
+                pass
+
+        def _footer():
+            for w in list(foot.winfo_children()):
+                w.destroy()
+            tk.Button(foot, text=m["create"], command=_create, bg="#00D084", fg="#000000", bd=2, relief="solid", padx=14, pady=7, font=("TkDefaultFont", 10, "bold")).pack(side="left", padx=(0, 8))
+            tk.Button(foot, text=m["go"] if st["created"] else m["later"], command=_finish, bg=col["norm"], fg=col["fg"], bd=2, relief="solid", padx=14, pady=7,
+                      font=("TkDefaultFont", 10, "bold")).pack(side="left")
+
+        def _create():
+            name = self._playlist_plain(name_var.get())
+            if not name:
+                _set(m["need_name"])
+                return
+            if re.search(r'[\\/:*?"<>|]', name):
+                _set(m["bad_name"])
+                return
+            if name in self.tkmod.list_existing_playlists(self.sd_dir) or name.lower() == "all":
+                _set(m["exists"].format(name=name))
+                return
+            picks = [n for n, v in st["vars"].items() if v.get()]
+            if not picks:
+                _set(m["pick"])
+                return
+            try:
+                entries = self.tkmod.build_playlist_entries_from_folders(self.sd_dir, picks)
+                self.tkmod.write_playlist(self.sd_dir, name, entries, full_folders=picks)
+            except Exception as e:   # noqa: BLE001
+                _set(f"{type(e).__name__}: {e}")
+                return
+            st["created"] += 1
+            _set(m["created"].format(name=name, n=len(entries), folders=", ".join(picks)))
+            name_var.set("")
+            for v in st["vars"].values():
+                v.set(False)
+            _footer()
+
+        def _finish():
+            st["closed"] = True
+            dlg.destroy()
+        dlg.protocol("WM_DELETE_WINDOW", _finish)
+        _footer()
+        _build_list(force=True)
+        if _pack_running():
+            st["waiting"] = True
+            _set(m["waiting"])
+            dlg.after(900, _poll)
+        dlg.update_idletasks()
+        self._center_toplevel(dlg)
+        dlg.grab_set()
+        self.root.wait_window(dlg)
+        st["closed"] = True
+        return st["created"]
+
     def _guided_source_questions(self) -> str:
         """v224 : les trois premieres questions de la page « Avec une Recalbox » (dossier des jeux, systemes, version) DANS le panneau guide. 'ok' = repondues ; 'cancel' = annule ;
         'fallback' = panneau indisponible, le formulaire d'origine (Demarrer / Suivant / Continuer) prend le relais."""
@@ -14226,6 +14381,10 @@ class RetroBoxLEDGui:
                 _n_gifs = self._prompt_custom_gifs_inline()
                 self._mode1_gifs_added_inline = True
                 self._mode1_add_custom_gifs = bool(_n_gifs)
+            # v234 : playlists (en plus de « ALL », creee par defaut) a partir des GIF perso et/ou du pack de 600 GIF, dans le panneau
+            if self._guide_q_active() and (self._mode1_add_custom_gifs or getattr(self, "_mode1_download_pack", False)):
+                self._guide_q("playlists")
+                self._prompt_playlists_inline()
 
         # Pour les autres modes, on conserve le comportement précédent (mais sans forcer NAS user/mdp ici).
         cfg = self._build_gui_config(

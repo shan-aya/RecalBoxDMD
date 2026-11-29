@@ -198,6 +198,42 @@ with mock.patch.object(g.filedialog, "askdirectory", lambda *a, **k: ""):
 check(res == 0 and app._guide.qst["gifs"]["answer"] == app._guide.t["ch"]["later"], f"GIF perso : « Plus tard » -> rien ajoute ({res!r})")
 close_guide()
 
+# 7 sexies) playlists : dans la carte, dossiers perso + pack a cocher, creation avec marqueur FULL, « ALL » refuse
+def _check_folder(name):
+    for w in walk(app._guide._inline_host):
+        if isinstance(w, tk.Checkbutton) and str(w.cget("text")).startswith(name):
+            w.invoke()
+
+
+def _create_pl():
+    button("Cr").invoke()
+
+
+app._mode1_gifpack_bg_thread = None
+res = run_form(lambda: app._prompt_playlists_inline(), "playlists",
+               [(500, lambda: _check_folder("alpha")), (700, _create_pl), (900, lambda: button("Continuer").invoke())])
+pl_file = app.sd_dir / "playlists" / "ma_playlist.txt"
+check(log["cls"] == "InlineDialog" and log["in_card"] and log["footer_btns"] >= 2, f"playlists : le formulaire est DANS la carte, boutons dans le pied ({log['cls']}, {log['footer_btns']})")
+check(res == 1 and pl_file.exists() and "# FULL:alpha" in pl_file.read_text(encoding="utf-8") and "/gifs/alpha/g0.gif" in pl_file.read_text(encoding="utf-8"), f"playlists : « ma_playlist » ecrite avec ses 3 GIF et le marqueur FULL ({res!r})")
+check(app._guide.qst["playlists"]["answer"] == app._guide.t["ch"]["playlists_n"].format(n=1), f"playlists : reponse notee ({app._guide.qst['playlists']['answer']!r})")
+close_guide()
+_before = sorted(p.name for p in (app.sd_dir / "playlists").glob("*.txt"))
+
+
+def _try_all():
+    for w in walk(app._guide._inline_host):
+        if isinstance(w, tk.Entry):
+            w.delete(0, "end")
+            w.insert(0, "ALL")
+    _check_folder("beta")
+    button("Cr").invoke()
+    app.root.after(200, lambda: button("Plus tard").invoke())
+
+
+res = run_form(lambda: app._prompt_playlists_inline(), "playlists", [(500, _try_all)])
+check(res == 0 and sorted(p.name for p in (app.sd_dir / "playlists").glob("*.txt")) == _before, f"playlists : le nom « ALL » est refuse, rien n'est cree ({res!r})")
+close_guide()
+
 # 8) petite fenetre d'attente (_busy_call) : elle s'affiche dans la carte, le resultat est renvoye
 seen = []
 

@@ -26,7 +26,7 @@ T = {
         "q_of": "Question {i} sur {n}", "cancel": "Annuler l'installation", "wait": "Un instant…", "next_phase": "Ensuite : l'installation ({n} étapes)",
         "wait_playlist": "Ajoutez vos GIF dans l'onglet Playlist. L'installation reprend quand vous cliquez sur « Continuer ».",
         "q": {"roms": "Vos jeux", "systems": "Systèmes à traiter", "version": "Version de la Recalbox", "target": "Votre appareil", "desclang": "Langue de la description", "wifi": "Wi-Fi du DMD", "recalbox": "Votre Recalbox", "fallback": "Image de secours",
-              "themes": "Thèmes de la Recalbox", "card_esp": "Carte microSD du DMD", "card_pi": "Carte du Raspberry Pi", "quotes": "Citations", "pack": "Pack de GIF", "gifs": "Vos GIF perso"},
+              "themes": "Thèmes de la Recalbox", "card_esp": "Carte microSD du DMD", "card_pi": "Carte du Raspberry Pi", "quotes": "Citations", "pack": "Pack de GIF", "gifs": "Vos GIF perso", "playlists": "Vos playlists"},
         "before": "Déjà fait pendant vos réponses", "pack_done": "Télécharger le pack de GIF", "gifs_done": "Ajouter vos GIF perso et leur playlist",
         "rail": "Installation", "choices": "Vos choix ({n})", "step_of": "Étape {i} sur {n}", "also": "En même temps", "parallel": "en parallèle", "done_meta": "terminé",
         "elapsed": "écoulé {t}", "remaining": "reste ≈ {m} min", "glob": "Étape {i} sur {n} — {t}", "idle": "Vous pouvez réduire la fenêtre. Fermer l'application interromprait l'installation.",
@@ -56,13 +56,13 @@ T = {
         "bg": {"pack": ("Télécharger le pack de GIF", "Le téléchargement avance en arrière-plan pendant les autres étapes."),
                "card": ("Écrire la carte du Raspberry Pi", "La carte s'écrit pendant que le contenu se prépare. Ne la retirez pas.")},
         "ch": {"device": "Appareil", "recalbox": "Recalbox", "imglang": "Langue des images", "pack": "Pack de GIF", "gifs": "GIF perso", "yes": "oui", "no": "non", "later": "plus tard",
-               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés", "skipped": "ignoré", "systems_n": "{n} système(s)", "gifs_n": "{n} dossier(s) de GIF", "default_img": "image du projet", "themes_n": "{n} thème(s)", "themes_none": "aucun"},
+               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts non installés", "skipped": "ignoré", "systems_n": "{n} système(s)", "gifs_n": "{n} dossier(s) de GIF", "playlists_n": "{n} playlist(s)", "default_img": "image du projet", "themes_n": "{n} thème(s)", "themes_none": "aucun"},
     },
     "en": {
         "q_of": "Question {i} of {n}", "cancel": "Cancel installation", "wait": "One moment…", "next_phase": "Next: the installation ({n} steps)",
         "wait_playlist": "Add your GIFs in the Playlist tab. The installation resumes when you click “Continue”.",
         "q": {"roms": "Your games", "systems": "Systems to process", "version": "Recalbox version", "target": "Your device", "desclang": "Description language", "wifi": "DMD Wi-Fi", "recalbox": "Your Recalbox", "fallback": "Fallback image",
-              "themes": "Recalbox themes", "card_esp": "DMD microSD card", "card_pi": "Raspberry Pi card", "quotes": "Quotes", "pack": "GIF pack", "gifs": "Your custom GIFs"},
+              "themes": "Recalbox themes", "card_esp": "DMD microSD card", "card_pi": "Raspberry Pi card", "quotes": "Quotes", "pack": "GIF pack", "gifs": "Your custom GIFs", "playlists": "Your playlists"},
         "before": "Already done while you answered", "pack_done": "Download the GIF pack", "gifs_done": "Add your custom GIFs and their playlist",
         "rail": "Installation", "choices": "Your choices ({n})", "step_of": "Step {i} of {n}", "also": "At the same time", "parallel": "in parallel", "done_meta": "done",
         "elapsed": "elapsed {t}", "remaining": "about {m} min left", "glob": "Step {i} of {n} — {t}", "idle": "You can minimise the window. Closing the application would interrupt the installation.",
@@ -92,13 +92,13 @@ T = {
         "bg": {"pack": ("Download the GIF pack", "The download runs in the background during the other steps."),
                "card": ("Write the Raspberry Pi card", "The card is written while the content is being prepared. Do not remove it.")},
         "ch": {"device": "Device", "recalbox": "Recalbox", "imglang": "Image language", "pack": "GIF pack", "gifs": "Custom GIFs", "yes": "yes", "no": "no", "later": "later",
-               "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed", "skipped": "skipped", "systems_n": "{n} system(s)", "gifs_n": "{n} GIF folder(s)", "default_img": "project image", "themes_n": "{n} theme(s)", "themes_none": "none"},
+               "esp": "ESP32 DMD", "pi": "Raspberry Pi", "not_installed": "scripts not installed", "skipped": "skipped", "systems_n": "{n} system(s)", "gifs_n": "{n} GIF folder(s)", "playlists_n": "{n} playlist(s)", "default_img": "project image", "themes_n": "{n} theme(s)", "themes_none": "none"},
     },
     "es": {
         "q_of": "Pregunta {i} de {n}", "cancel": "Cancelar la instalación", "wait": "Un momento…", "next_phase": "Después: la instalación ({n} pasos)",
         "wait_playlist": "Añade tus GIF en la pestaña Playlist. La instalación continúa cuando pulses «Continuar».",
         "q": {"roms": "Tus juegos", "systems": "Sistemas a procesar", "version": "Versión de Recalbox", "target": "Tu dispositivo", "desclang": "Idioma de la descripción", "wifi": "Wi-Fi del DMD", "recalbox": "Tu Recalbox", "fallback": "Imagen de reserva",
-              "themes": "Temas de Recalbox", "card_esp": "Tarjeta microSD del DMD", "card_pi": "Tarjeta de la Raspberry Pi", "quotes": "Citas", "pack": "Pack de GIF", "gifs": "Tus GIF propios"},
+              "themes": "Temas de Recalbox", "card_esp": "Tarjeta microSD del DMD", "card_pi": "Tarjeta de la Raspberry Pi", "quotes": "Citas", "pack": "Pack de GIF", "gifs": "Tus GIF propios", "playlists": "Tus listas"},
         "before": "Ya hecho mientras respondías", "pack_done": "Descargar el pack de GIF", "gifs_done": "Añadir tus GIF propios y su lista",
         "rail": "Instalación", "choices": "Tus elecciones ({n})", "step_of": "Paso {i} de {n}", "also": "Al mismo tiempo", "parallel": "en paralelo", "done_meta": "hecho",
         "elapsed": "transcurrido {t}", "remaining": "quedan ≈ {m} min", "glob": "Paso {i} de {n} — {t}", "idle": "Puedes minimizar la ventana. Cerrar la aplicación interrumpiría la instalación.",
@@ -128,7 +128,7 @@ T = {
         "bg": {"pack": ("Descargar el pack de GIF", "La descarga avanza en segundo plano durante los demás pasos."),
                "card": ("Escribir la tarjeta de la Raspberry Pi", "La tarjeta se escribe mientras se prepara el contenido. No la retires.")},
         "ch": {"device": "Dispositivo", "recalbox": "Recalbox", "imglang": "Idioma de las imágenes", "pack": "Pack de GIF", "gifs": "GIF propios", "yes": "sí", "no": "no", "later": "más tarde",
-               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts no instalados", "skipped": "omitido", "systems_n": "{n} sistema(s)", "gifs_n": "{n} carpeta(s) de GIF", "default_img": "imagen del proyecto", "themes_n": "{n} tema(s)", "themes_none": "ninguno"},
+               "esp": "DMD ESP32", "pi": "Raspberry Pi", "not_installed": "scripts no instalados", "skipped": "omitido", "systems_n": "{n} sistema(s)", "gifs_n": "{n} carpeta(s) de GIF", "playlists_n": "{n} lista(s)", "default_img": "imagen del proyecto", "themes_n": "{n} tema(s)", "themes_none": "ninguno"},
     },
 }
 
@@ -488,7 +488,7 @@ class Mode1Guide:
             q.append("wifi")             # Wi-Fi du DMD : cible ESP32 seulement
         if not self.norb:
             q += ["recalbox", "fallback", "themes"]
-        q += ["card", "quotes", "pack", "gifs"]
+        q += ["card", "quotes", "pack", "gifs", "playlists"]
         return q
 
     def _order_for(self):
