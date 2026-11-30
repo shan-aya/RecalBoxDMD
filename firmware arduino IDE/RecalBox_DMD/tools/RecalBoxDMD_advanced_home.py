@@ -161,9 +161,21 @@ def palette(gui):
         c = {}
     bg = c.get("bg_main") or "#F3F3F3"
     dark = _is_dark(bg)
-    return {"bg": bg, "fg": c.get("fg_text") or "#000000", "dark": dark, "panel": "#1c1c23" if dark else "#FFFFFF", "muted": "#a3a3b0" if dark else "#5d5d69",
+    fg = c.get("fg_text") or "#000000"
+    panel = c.get("bg_button_normal") or ("#1c1c23" if dark else "#FFFFFF")      # cadres / cartes / boutons : la couleur « bouton » du THEME (plus de blanc fixe)
+    return {"bg": bg, "fg": fg, "dark": dark, "panel": panel, "muted": _mix(fg, panel, 0.25),
             "line": "#5a5a68" if dark else "#15151b", "sel": "#3a3410" if dark else "#FFF2A8", "info": "#1c2b4d" if dark else "#DDE9FF", "infofg": "#bcd2ff" if dark else "#12306b",
             "warn": "#3a3410" if dark else "#FFF4C2", "action": c.get("bg_button_action") or "#FFD400"}
+
+
+def _mix(a: str, b: str, t: float) -> str:
+    """Melange de deux couleurs #rrggbb : (1 - t) * a + t * b (texte attenue = texte du theme tire vers le fond du cadre)."""
+    try:
+        a, b = a.lstrip("#"), b.lstrip("#")
+        ra, rb = [int(a[i:i + 2], 16) for i in (0, 2, 4)], [int(b[i:i + 2], 16) for i in (0, 2, 4)]
+        return "#%02x%02x%02x" % tuple(round(x * (1 - t) + y * t) for x, y in zip(ra, rb))
+    except Exception:   # noqa: BLE001
+        return "#777777"
 
 
 def restyle_detail(gui):
@@ -271,15 +283,7 @@ class AdvancedHome:
             return {}
 
     def _colors(self):
-        try:
-            c = self.gui._theme_colors() or {}
-        except Exception:   # noqa: BLE001
-            c = {}
-        bg = c.get("bg_main") or "#F3F3F3"
-        dark = _is_dark(bg)
-        return {"bg": bg, "fg": c.get("fg_text") or "#000000", "dark": dark, "panel": "#1c1c23" if dark else "#FFFFFF", "muted": "#a3a3b0" if dark else "#5d5d69",
-                "line": "#5a5a68" if dark else "#15151b", "sel": "#3a3410" if dark else "#FFF2A8", "info": "#1c2b4d" if dark else "#DDE9FF", "infofg": "#bcd2ff" if dark else "#12306b",
-                "warn": "#3a3410" if dark else "#FFF4C2", "action": c.get("bg_button_action") or "#FFD400"}
+        return palette(self.gui)
 
     def _on_tab(self):
         g = self.gui
@@ -325,7 +329,7 @@ class AdvancedHome:
             show = self._should_show()
             if show:
                 c = self._colors()
-                sig = (self.gui.lang_var.get(), c["bg"], self.gui._target_key())
+                sig = (self.gui.lang_var.get(), c["bg"], c["panel"], self.gui._target_key())
                 if self.frame is None or sig != self._sig:
                     self._build(sig)
                 if not self.frame.winfo_ismapped():
