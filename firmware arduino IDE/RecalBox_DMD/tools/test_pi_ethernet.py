@@ -55,5 +55,18 @@ check(bool(fp) and fp["is_pi"], "find_pi_dmd : trouve le Pi par rbpidmd.local")
 fs = t.find_dmds([], scan_timeout=0.2)
 check(len(fs) == 1 and fs[0]["is_pi"], "find_dmds : trouve le Pi par rbpidmd.local (%d)" % len(fs))
 
+# un meme Pi vu par deux adresses (Ethernet .44 + Wi-Fi .26) = UN seul DMD ; l'adresse filaire est gardee
+eth = {"ip": "192.168.0.44", "platform": "rpi", "wired": True, "wifi_ip": "192.168.0.26", "is_pi": True}
+wifi = {"ip": "192.168.0.26", "platform": "rpi", "wired": True, "wifi_ip": "192.168.0.26", "is_pi": True}
+esp = {"ip": "192.168.0.51", "platform": "esp32", "wired": False, "wifi_ip": "192.168.0.51", "is_pi": False}
+res = t.dedupe_dmds([eth, wifi, esp])
+check([d["ip"] for d in res] == ["192.168.0.44", "192.168.0.51"], "un Pi en Ethernet + Wi-Fi n'est compte qu'une fois, adresse filaire gardee (%s)" % [d["ip"] for d in res])
+check(res[0].get("alt_ips") == ["192.168.0.26"], "l'autre adresse est notee (alt_ips)")
+res2 = t.dedupe_dmds([wifi, eth])      # ordre inverse
+check([d["ip"] for d in res2] == ["192.168.0.44"], "ordre indifferent")
+two = t.dedupe_dmds([dict(eth), {"ip": "192.168.0.60", "platform": "rpi", "wired": False, "wifi_ip": "192.168.0.60", "is_pi": True}])
+check(len(two) == 2, "deux Pi differents restent deux DMD")
+check(len(t.dedupe_dmds([{"ip": "10.0.0.2", "platform": "esp32", "wifi_ip": "10.0.0.2"}, {"ip": "10.0.0.3", "platform": "esp32", "wifi_ip": "10.0.0.3"}])) == 2, "deux ESP32 restent deux DMD")
+
 print("%d echec(s)" % fails)
 sys.exit(1 if fails else 0)

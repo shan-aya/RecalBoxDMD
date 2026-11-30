@@ -6096,6 +6096,7 @@ def _dmd_probe(ip: str, timeout: float = 8.0):
                     "channel": "alpha" if fch == "alpha" else "stable",
                     "platform": plat or None,
                     "utf8_names": str(d.get("utf8_names") or "").strip() == "1",
+                    "wifi_ip": str(d.get("wifi_cur_ip") or "").strip(),      # adresse de SON interface Wi-Fi : sert a reconnaitre un meme Pi vu par deux adresses (Ethernet + Wi-Fi)
                     "wired": str(d.get("net_wired") or "").strip() == "1",      # demon Pi >= 4.02 : liaison Ethernet active (le toolkit joint le DMD par son adresse IP, quelle que soit l'interface)
                     "is_pi": plat == "rpi" if plat else str(d.get("boot_reason") or "").strip() == "raspberry-pi"}
     except Exception:
@@ -6235,7 +6236,24 @@ def find_dmds(known_ips=None, scan_timeout: float = 1.0, scan: bool = True) -> l
         if r["ip"] not in seen:
             seen.add(r["ip"])
             out.append(r)
-    return out
+    return dedupe_dmds(out)
+
+
+def dedupe_dmds(dmds: list) -> list:
+    """Un Raspberry Pi branche en Ethernet ET connecte en Wi-Fi repond sur deux adresses : il serait compte comme DEUX DMD (« plusieurs DMD »). Chaque DMD annonce l'adresse de SON
+    interface Wi-Fi (wifi_cur_ip) : si cette adresse est celle d'un autre DMD de la liste (meme plateforme), c'est le meme appareil. On garde l'adresse FILAIRE (Ethernet), la plus stable,
+    et on note l'autre dans « alt_ips »."""
+    out = list(dmds or [])
+    drop = set()
+    for r in out:
+        w = r.get("wifi_ip") or ""
+        if not w or w == r["ip"]:
+            continue
+        for s in out:
+            if s is not r and s["ip"] == w and s.get("platform") == r.get("platform"):
+                drop.add(s["ip"])
+                r["alt_ips"] = list(r.get("alt_ips") or []) + [s["ip"]]
+    return [r for r in out if r["ip"] not in drop]
 
 
 def read_recalbox_versions(hosts, timeout: float = 4.0) -> dict:

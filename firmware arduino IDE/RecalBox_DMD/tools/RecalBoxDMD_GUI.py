@@ -13657,7 +13657,7 @@ class RetroBoxLEDGui:
                     return   # rebascule entre-temps : _apply_target a deja relance le suivi
                 _go(not card)
                 if card:
-                    self._log_q.put("[Cible] carte du Raspberry Pi (RBPIDMD) inseree : les onglets Personnalisation / GIFs travaillent sur la carte (pas en Wi-Fi)\n")
+                    self._log_q.put("[Cible] carte du Raspberry Pi (RBPIDMD) inseree : les onglets Personnalisation / GIFs travaillent sur la carte (pas par le réseau, Ethernet ou Wi-Fi)\n")
             self.root.after(0, _apply)
         threading.Thread(target=_w, daemon=True).start()
 
