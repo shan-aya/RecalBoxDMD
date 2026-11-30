@@ -392,6 +392,12 @@ def _slice_frame_impl(gui, frame, raised: bool, geometry_widget=None) -> None:
     bg_img = getattr(gui, "_bg_pil_img", None)
     if bg_img is None:
         return
+    w_ = frame            # sous-arbre marque _no_bg_slice (ex. page detail de l'onglet Avance) : jamais d'image de theme derriere / dessus
+    while w_ is not None:
+        if getattr(w_, "_no_bg_slice", False):
+            _destroy_slice_labels(frame)
+            return
+        w_ = getattr(w_, "master", None)
     target = geometry_widget if geometry_widget is not None else frame
     _destroy_slice_labels(frame)
     try:

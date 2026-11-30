@@ -7805,12 +7805,15 @@ class RetroBoxLEDGui:
         ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
         outer = tk.Frame(parent, bg="#F3F3F3", bd=2, relief="solid", padx=10, pady=10)
         outer.pack(fill="both", expand=True, padx=10, pady=(10, 8))
-        outer.grid_columnconfigure(0, weight=1)
-        # minsize=290 : reserve la largeur de la colonne "middle_adv" meme
-        # quand son widget est masque via grid_remove() (modes 2/6/7) --
-        # sans cela, right_adv se decalait de ~110px vers la gauche (cf.
-        # v14 : rootx 711 vs ~808 mesure).
-        outer.grid_columnconfigure(1, weight=1, minsize=290)
+        # 2026-11-30 : page detail habillee comme l'accueil (RecalBoxDMD_advanced_home.restyle_detail) : fond uni, cartes, plus d'image de theme decoupee derriere.
+        outer._theme_exempt = True
+        outer._no_bg_slice = True
+        parent._no_bg_slice = True
+        self._adv_outer = outer
+        # 2026-11-30 : plus de decoupage d'image de fond ici -> plus besoin de reserver la colonne des systemes quand elle est masquee : la colonne de DROITE (la fonction)
+        # prend toute la place restante. Rail etroit a gauche, liste des systemes (modes 3/4/5/8/18) au milieu.
+        outer.grid_columnconfigure(0, weight=0)
+        outer.grid_columnconfigure(1, weight=0)
         outer.grid_columnconfigure(2, weight=1)
         outer.grid_rowconfigure(0, weight=1)
         left = tk.Frame(outer, bg="#F3F3F3")
@@ -7883,7 +7886,6 @@ class RetroBoxLEDGui:
             left, text=ui.get("adv_all_tools", "‹ Tous les outils"), command=lambda: self._adv_home.show_home() if getattr(self, "_adv_home", None) else None,
             bg="#FFFFFF", fg="black", bd=2, relief="solid", padx=8, pady=1, font=("TkDefaultFont", 10, "bold"), cursor="hand2",
         )
-        self._adv_home_btn._fixed_theme_colors = ("#FFFFFF", "#000000")
         self._adv_home_btn.pack(anchor="w", fill="x", pady=(0, 4), before=self.mode_title_lbl_adv)
         self.mode_title_lbl_adv.pack_forget()   # le libelle « Mode » devient inutile : l'en-tete du rail porte le titre du groupe
         mode_short_titles = {
@@ -7928,7 +7930,8 @@ class RetroBoxLEDGui:
             # les enfants de "left".
             category_frame = tk.Frame(left, bg="#F3F3F3")
             self._rail_frames[cat_key] = category_frame
-            category_frame.pack(anchor="w", fill="x")   # rail : TOUS les groupes sont visibles (plus rien a deplier) ; les boutons d'action sont dans la barre du bas
+            if cat_key == self._accordion_open_category:
+                category_frame.pack(anchor="w", fill="x")   # rail REDUIT a la section de la fonction choisie (les autres groupes : accueil « Tous les outils »)
 
             header = tk.Label(
                 category_frame,
@@ -7941,6 +7944,7 @@ class RetroBoxLEDGui:
                 pady=0,
             )
             header.pack(anchor="w", fill="x", pady=(3, 0))
+            header._adv_muted = True
             self._accordion_headers[cat_key] = header
 
             body = tk.Frame(category_frame, bg="#F3F3F3")
@@ -7960,7 +7964,7 @@ class RetroBoxLEDGui:
                     overrelief="flat",
                     bd=0,
                     font=("TkDefaultFont", 9, "bold"),
-                    wraplength=_dpi_px(290),
+                    wraplength=_dpi_px(215),
                     justify="left",
                     anchor="w",
                     padx=8,
@@ -8007,7 +8011,7 @@ class RetroBoxLEDGui:
             bg="#F3F3F3",
             fg="black",
             font=("TkDefaultFont", 9),
-            wraplength=_dpi_px(330),
+            wraplength=_dpi_px(420),
             justify="left",
         ).pack(side="left", padx=(8, 0))
         self.btn_start_adv = tk.Button(
@@ -8092,7 +8096,7 @@ class RetroBoxLEDGui:
         # (onglet Main) -- meme cause (largeur qui varie quand middle_adv
         # est masque), meme effet (bandes blanches dans le decoupage de
         # fond).
-        self.right_adv.grid(row=0, column=2, sticky="nsw", padx=(10, 0))
+        self.right_adv.grid(row=0, column=2, sticky="nsew", padx=(10, 0))   # la fonction : toute la place restante
         self.mode_detail_title_lbl_adv = tk.Label(
             self.right_adv,
             text=ui["mode_detail_title"],
@@ -8112,6 +8116,12 @@ class RetroBoxLEDGui:
         self.mode_desc_label_adv._theme_as_panel = True
         self.mode_desc_label_adv.bind("<Key>", lambda e: "break")
         self.mode_desc_label_adv.pack(anchor="w", fill="x")
+        # « Marche à suivre » repliee par defaut : la description ne doit pas prendre plus de place que la fonction elle-meme
+        self._adv_steps_open = False
+        self._adv_steps = None
+        self._adv_steps_btn = tk.Button(self.right_adv, text="", bd=0, relief="flat", cursor="hand2", takefocus=0, anchor="w", font=("TkDefaultFont", 9, "bold"),
+                                        command=self._toggle_adv_steps)
+        self._adv_steps_btn._adv_flat = True
 
         # Initialiser la description pour le mode par défaut -- differe via
         # after_idle() (2026-08-11) : appelee ICI, la fenetre n'est pas
@@ -9760,7 +9770,32 @@ class RetroBoxLEDGui:
         if getattr(self, "mode_desc_label", None) is not None:
             self._insert_autolink_text(self.mode_desc_label, text)
         if getattr(self, "mode_desc_label_adv", None) is not None:
-            self._insert_autolink_text(self.mode_desc_label_adv, text)
+            adv_text, steps = text, None
+            for marker in self._STEPS_SECTION_MARKERS:     # onglet Avance : « Marche a suivre » repliable (la description reste courte)
+                idx = text.find(marker)
+                if idx != -1:
+                    adv_text, steps = text[:idx], text[idx:].strip()
+                    break
+            self._adv_steps = steps
+            if steps and getattr(self, "_adv_steps_open", False):
+                adv_text = text
+            self._insert_autolink_text(self.mode_desc_label_adv, adv_text.rstrip())
+            btn = getattr(self, "_adv_steps_btn", None)
+            if btn is not None:
+                try:
+                    if steps:
+                        lbl = steps.split("\n", 1)[0].strip().rstrip(": ")
+                        btn.config(text=("▾ " if self._adv_steps_open else "▸ ") + lbl)
+                        if not btn.winfo_manager():
+                            btn.pack(anchor="w", after=self.mode_desc_label_adv)
+                    else:
+                        btn.pack_forget()
+                except tk.TclError:
+                    pass
+
+    def _toggle_adv_steps(self) -> None:
+        self._adv_steps_open = not getattr(self, "_adv_steps_open", False)
+        self._update_mode_desc()
 
     def _accordion_category_for_mode(self, mode: str) -> Optional[str]:
         """Retourne la cle de categorie de l'accordeon contenant ce mode,
@@ -9910,7 +9945,12 @@ class RetroBoxLEDGui:
         visible plutot que tout replier."""
         if getattr(self, "_accordion_open_category", None) == cat_key:
             return
-        self._accordion_open_category = cat_key     # le rail affiche tous les groupes : on ne retient que le groupe courant
+        prev = self._accordion_open_category
+        self._accordion_open_category = cat_key
+        if prev in self._rail_frames and prev != cat_key:
+            self._rail_frames[prev].pack_forget()
+        # before=spacer : un pack() tardif range le cadre en dernier parmi ses freres (sous la barre) -- voir le commentaire de la construction
+        self._rail_frames[cat_key].pack(anchor="w", fill="x", before=self._rail_spacer)
         # Deplier/replier change la hauteur du contenu de "left" -- meme
         # traitement que tout changement de mode (voir _on_mode_changed),
         # sinon le decoupage de l'image de fond reste perime (bandes
@@ -9926,6 +9966,15 @@ class RetroBoxLEDGui:
         ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
         mode = self.mode_var.get()
         t = ui.get("mode%s_short_title" % mode)
+        if not getattr(self, "_adv_restyle_job", None):     # panneaux et boutons du mode : rehabilles apres chaque changement de mode (debounce)
+            def _rs():
+                self._adv_restyle_job = None
+                try:
+                    import RecalBoxDMD_advanced_home as _ah
+                    _ah.restyle_detail(self)
+                except Exception:   # noqa: BLE001
+                    pass
+            self._adv_restyle_job = self.root.after(80, _rs)
         try:
             if t:
                 lbl.config(text=re.sub(r"^\S+\s+(\d+)\s+[—-]\s+", r"\1 · ", t), font=("TkDefaultFont", 13, "bold"))

@@ -96,6 +96,88 @@ def _plain(title: str) -> str:
     return re.sub(r"^\S+\s+\d+\s+[—-]\s+", "", title or "").strip()
 
 
+def palette(gui):
+    """Palette commune (accueil ET detail) : tiree du theme courant, claire / sombre."""
+    try:
+        c = gui._theme_colors() or {}
+    except Exception:   # noqa: BLE001
+        c = {}
+    bg = c.get("bg_main") or "#F3F3F3"
+    dark = _is_dark(bg)
+    return {"bg": bg, "fg": c.get("fg_text") or "#000000", "dark": dark, "panel": "#1c1c23" if dark else "#FFFFFF", "muted": "#a3a3b0" if dark else "#5d5d69",
+            "line": "#5a5a68" if dark else "#15151b", "sel": "#3a3410" if dark else "#FFF2A8", "info": "#1c2b4d" if dark else "#DDE9FF", "infofg": "#bcd2ff" if dark else "#12306b",
+            "warn": "#3a3410" if dark else "#FFF4C2", "action": c.get("bg_button_action") or "#FFD400"}
+
+
+def restyle_detail(gui):
+    """Habille la page DETAIL de l'onglet Avance (rail + description + panneaux de reglages + barre d'action) avec la palette de l'accueil : fond uni (plus d'image de theme
+    derriere), cartes a bordure franche, textes secondaires attenues. Les widgets gardent leurs noms et leurs commandes : seules les COULEURS / bordures changent. Le theme
+    n'y touche plus (outer._theme_exempt) : cette fonction est rappelee a chaque changement de theme (sondage de l'accueil) et de mode."""
+    outer = getattr(gui, "_adv_outer", None)
+    if outer is None:
+        return
+    c = palette(gui)
+    try:
+        gui.tab_advanced.configure(bg=c["bg"])
+    except Exception:   # noqa: BLE001
+        pass
+
+    try:
+        from RecalBoxDMD_themes import _destroy_slice_labels
+    except Exception:   # noqa: BLE001
+        _destroy_slice_labels = lambda w: None   # noqa: E731
+
+    def walk(w, pbg):
+        _destroy_slice_labels(w)      # morceaux d'image de theme poses avant l'exemption (ex. dans la liste des systemes)
+        for ch in list(w.winfo_children()):
+            try:
+                cls = ch.winfo_class()
+                if getattr(ch, "_fixed_theme_colors", None) is not None and cls == "Button":
+                    walk(ch, pbg)
+                    continue
+                nbg = pbg
+                if cls == "Frame":
+                    card = str(ch.cget("relief")) == "solid"
+                    nbg = c["panel"] if card else c["bg"]
+                    ch.configure(bg=nbg, highlightbackground=c["line"])
+                    if card:
+                        ch.configure(highlightthickness=0)
+                elif cls == "Label":
+                    muted = getattr(ch, "_adv_muted", False)
+                    ch.configure(bg=pbg, fg=c["muted"] if muted else c["fg"])
+                elif cls == "Radiobutton":
+                    ch.configure(bg=pbg, fg=c["fg"], activebackground=c["sel"], activeforeground=c["fg"], selectcolor=c["sel"], disabledforeground=c["muted"])
+                elif cls == "Checkbutton":
+                    ch.configure(bg=pbg, fg=c["fg"], activebackground=pbg, activeforeground=c["fg"], selectcolor=c["panel"])
+                elif cls == "Button" and getattr(ch, "_adv_flat", False):      # lien discret (« Marche a suivre »)
+                    ch.configure(bg=pbg, fg=c["muted"], activebackground=pbg, activeforeground=c["fg"])
+                elif cls == "Button":
+                    yellow = str(ch.cget("bg")).lower() in ("#ffd400", c["action"].lower())
+                    ch.configure(bg=c["action"] if yellow else c["panel"], fg="#000000" if yellow else c["fg"], activebackground=c["sel"], activeforeground=c["fg"],
+                                 disabledforeground=c["muted"])
+                elif cls == "Listbox":
+                    ch.configure(bg=c["panel"], fg=c["fg"], highlightbackground=c["line"])
+                elif cls == "Entry":
+                    ch.configure(bg=c["panel"], fg=c["fg"], insertbackground=c["fg"])
+                elif cls == "Text":
+                    if getattr(ch, "_theme_as_panel", False):      # description du mode : carte
+                        ch.configure(bg=c["panel"], fg=c["fg"], bd=2, relief="solid", padx=8, pady=3, highlightthickness=0)
+                    else:
+                        ch.configure(bg=c["panel"], fg=c["fg"])
+                elif cls == "Canvas":
+                    ch.configure(bg=pbg)
+                if cls not in ("TCombobox", "TScrollbar", "Scrollbar", "Canvas"):
+                    walk(ch, nbg)
+            except Exception:   # noqa: BLE001
+                continue
+    try:
+        outer.configure(bg=c["bg"], bd=0, relief="flat", highlightthickness=0)
+        walk(outer, c["bg"])
+        gui._adv_restyle_bg = c["bg"]
+    except Exception:   # noqa: BLE001
+        pass
+
+
 class AdvancedHome:
     def __init__(self, gui, parent):
         self.gui, self.parent = gui, parent
@@ -181,6 +263,8 @@ class AdvancedHome:
 
     def _poll(self):
         try:
+            if self._colors()["bg"] != getattr(self.gui, "_adv_restyle_bg", None):    # theme change (ou 1er passage) : on rehabille la page detail
+                restyle_detail(self.gui)
             show = self._should_show()
             if show:
                 c = self._colors()
