@@ -17758,7 +17758,7 @@ class RetroBoxLEDGui:
         else:      # panneau integre : la galerie defile dans une zone a hauteur limitee (les boutons restent visibles en dessous)
             _gwrap = tk.Frame(body, bg=bg)
             _gwrap.pack(fill="both", expand=True)      # la galerie prend TOUTE la hauteur disponible (plus d'apercus visibles a la fois)
-            _gal_cv = tk.Canvas(_gwrap, bg=bg, highlightthickness=0, height=_dpi_px(120))
+            _gal_cv = tk.Canvas(_gwrap, bg=bg, highlightthickness=0, height=_dpi_px(190))      # au moins deux rangees (4 apercus) visibles, davantage si la page est plus haute
             _gsb = tk.Scrollbar(_gwrap, orient="vertical", command=_gal_cv.yview)
             _gal_cv.configure(yscrollcommand=_gsb.set)
             _gsb.pack(side="right", fill="y")
