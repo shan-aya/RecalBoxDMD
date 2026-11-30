@@ -8529,8 +8529,9 @@ class RetroBoxLEDGui:
         self._dmd_update_win = win
         threading.Thread(target=_check_worker, daemon=True).start()
 
-    def _open_boot_anim_window(self) -> None:
-        """Mode 19 : envoie les animations de demarrage (defaut + 5 fetes) au DMD par Wi-Fi, ESP32 ou Raspberry Pi, avec verification de chaque fichier."""
+    def _open_boot_anim_window(self, host=None) -> None:
+        """Mode 19 : envoie les animations de demarrage (defaut + 5 fetes) au DMD par Wi-Fi, ESP32 ou Raspberry Pi, avec verification de chaque fichier.
+        `host` = cadre de la page detail de l'onglet Avance (panneau integre) ; sans hote : fenetre a part."""
         ui = self._get_ui_t()
         c = self._theme_colors()
         bg = c.get("bg_main", "#F3F3F3")
@@ -8538,7 +8539,7 @@ class RetroBoxLEDGui:
         bg_action = c.get("bg_button_action", "#FFD400")
         bg_normal = c.get("bg_button_normal", "#FFFFFF")
         tkmod = self.tkmod
-        win = tk.Toplevel(self.root)
+        win = host if host is not None else tk.Toplevel(self.root)
         win.title(ui["mode19_win_title"])
         win.configure(bg=bg)
         win.transient(self.root)
@@ -8665,7 +8666,8 @@ class RetroBoxLEDGui:
         btn_reboot.config(command=_reboot_clicked)
 
         win.update_idletasks()
-        self._center_toplevel(win)
+        if host is None:
+            self._center_toplevel(win)
         self._boot_anim_win = win
         threading.Thread(target=_check_worker, daemon=True).start()
 
@@ -14187,7 +14189,8 @@ class RetroBoxLEDGui:
 
         # v129 -- Mode 19 « Animations de demarrage (Wi-Fi) » : action autonome, lancee par « Demarrer » -> fenetre d'envoi.
         if mode == "19":
-            self._open_boot_anim_window()
+            import RecalBoxDMD_advanced_home as _ah
+            _ah.open_inline(self, "19", self._open_boot_anim_window)      # panneau DANS la page detail
             return
 
         # v122 -- Modes 16 / 17 (Raspberry Pi) : actions autonomes lancees par « Demarrer » -> fenetres (module RecalBoxDMD_pi_gui).
