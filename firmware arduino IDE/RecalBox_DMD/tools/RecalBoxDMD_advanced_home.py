@@ -98,7 +98,8 @@ ACTION = {
            "10": "Elegir la imagen de reserva", "14": "Actualizar el firmware del DMD", "15": "Instalar los temas de citas", "16": "Preparar la tarjeta de la Raspberry Pi", "17": "Instalar en la Raspberry Pi",
            "19": "Enviar las animaciones de arranque", "20": "Descargar los logos reales", "need": "Necesita: ", "none": "Nada especial que preparar"},
 }
-ACTION_MODES = ("2", "6", "7", "10", "11", "14", "15", "16", "17", "19", "20")
+AUTO_MODES = ("10",)      # modes dont le panneau s'ouvre DIRECTEMENT (pas de carte d'action ni de bouton intermediaire)
+ACTION_MODES = ("2", "6", "7", "11", "14", "15", "16", "17", "19", "20")
 
 
 class InlineWindow(tk.Frame):
@@ -212,6 +213,13 @@ def update_action_card(gui):
                 if card.winfo_manager():
                     card.pack_forget()
                 return
+        if mode in AUTO_MODES:      # pas de carte d'action : le panneau du mode s'ouvre tout de suite dans la page (Mode 10 : galerie de l'image de secours)
+            if card.winfo_manager():
+                card.pack_forget()
+            if st is not None and st.winfo_manager():
+                st.pack_forget()
+            open_inline(gui, mode, lambda h, m=mode: gui._on_default_image_picker_clicked(host=h) if m == "10" else None)
+            return
         if mode in ACTION_MODES:
             card.configure(bg=c["panel"])
             card.need.configure(bg=c["panel"], fg=c["muted"],

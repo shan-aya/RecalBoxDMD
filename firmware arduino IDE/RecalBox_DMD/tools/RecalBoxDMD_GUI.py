@@ -17757,8 +17757,8 @@ class RetroBoxLEDGui:
             _gal_cv = None
         else:      # panneau integre : la galerie defile dans une zone a hauteur limitee (les boutons restent visibles en dessous)
             _gwrap = tk.Frame(body, bg=bg)
-            _gwrap.pack(fill="both", expand=True)      # la galerie prend TOUTE la hauteur disponible (plus d'apercus visibles a la fois)
-            _gal_cv = tk.Canvas(_gwrap, bg=bg, highlightthickness=0, height=_dpi_px(190))      # au moins deux rangees (4 apercus) visibles, davantage si la page est plus haute
+            _gwrap.pack(fill="x")
+            _gal_cv = tk.Canvas(_gwrap, bg=bg, highlightthickness=0, height=_dpi_px(190))      # hauteur ajustee au contenu en fin de construction
             _gsb = tk.Scrollbar(_gwrap, orient="vertical", command=_gal_cv.yview)
             _gal_cv.configure(yscrollcommand=_gsb.set)
             _gsb.pack(side="right", fill="y")
@@ -17995,24 +17995,33 @@ class RetroBoxLEDGui:
             else:
                 dlg.destroy()
 
-        tk.Button(
-            _bar,
-            text=ui["btn_close"],
-            command=_on_close,
-            bg=bg_normal,
-            fg=fg,
-            bd=2,
-            relief="solid",
-            padx=10,
-            pady=6,
-            font=("TkDefaultFont", 10, "bold"),
-        ).pack(fill="x")
+        if host is None:      # page detail : pas de « Fermer » (la galerie EST la page du mode ; on la quitte par le rail ou « Tous les outils »)
+            tk.Button(
+                _bar,
+                text=ui["btn_close"],
+                command=_on_close,
+                bg=bg_normal,
+                fg=fg,
+                bd=2,
+                relief="solid",
+                padx=10,
+                pady=6,
+                font=("TkDefaultFont", 10, "bold"),
+            ).pack(fill="x")
 
         dlg.protocol("WM_DELETE_WINDOW", _on_close)
         dlg.update_idletasks()
         if host is not None:
             for _b in _bar.winfo_children():
                 _b.pack_configure(side="left", fill="x", expand=True, padx=3, pady=0)
+            # cadre defilant ajuste a la place prise par les apercus (plus de grand vide) ; il ne defile que si les images depassent la place disponible
+            gallery.update_idletasks()
+            _need = gallery.winfo_reqheight()
+            _cap = _dpi_px(330)
+            _gwrap.pack_configure(fill="x", expand=False)
+            _gal_cv.configure(height=min(_need, _cap))
+            if _need <= _cap:
+                _gsb.pack_forget()
             if _gal_cv is not None:      # molette sur toute la galerie
                 def _gwheel(e):
                     _gal_cv.yview_scroll(-1 * (e.delta // 120 or (1 if e.delta > 0 else -1)), "units")
