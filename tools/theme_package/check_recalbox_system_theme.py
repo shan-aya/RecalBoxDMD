@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from datetime import date
 from pathlib import Path
 
@@ -46,18 +47,42 @@ def pull(host, user, password, dest: Path):
         import paramiko
     except ImportError:
         sys.exit("paramiko absent : pip install paramiko")
-    c = paramiko.SSHClient()
-    c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(host, username=user, password=password, timeout=15, allow_agent=False, look_for_keys=False)
+    state = {"c": None}
 
-    def run(cmd, binary=False, timeout=600):
-        _i, o, _e = c.exec_command(cmd, timeout=timeout)
-        data = o.read()
-        return data if binary else data.decode("utf-8", "replace").strip()
+    def connect():
+        if state["c"] is not None:
+            try:
+                state["c"].close()
+            except Exception:      # noqa: BLE001
+                pass
+        c = paramiko.SSHClient()
+        c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        c.connect(host, username=user, password=password, timeout=15, allow_agent=False, look_for_keys=False)
+        c.get_transport().set_keepalive(10)
+        state["c"] = c
+
+    def run(cmd, binary=False, timeout=600, tries=3):
+        """Une commande de lecture ; la Recalbox coupe parfois la session (10054) apres un gros transfert : nouvelle connexion et nouvel essai (lecture seule, donc sans risque)."""
+        last = None
+        for k in range(tries):
+            try:
+                t = state["c"].get_transport() if state["c"] else None
+                if t is None or not t.is_active():
+                    connect()
+                _i, o, _e = state["c"].exec_command(cmd, timeout=timeout)
+                data = o.read()
+                return data if binary else data.decode("utf-8", "replace").strip()
+            except (paramiko.SSHException, OSError, EOFError) as e:
+                last = e
+                print(f"  connexion SSH coupee ({type(e).__name__}) : nouvel essai {k + 2}/{tries}…", flush=True)
+                state["c"] = None
+                time.sleep(2 + 2 * k)
+        raise RuntimeError(f"commande SSH impossible apres {tries} essais : {last}")
     version = run("cat /recalbox/recalbox.version")
     raw = run(f"tar cf - -C {THEME_DIR} {THEME}", binary=True)
     raw_logos = run(f"tar cf - -C {LOGOS_PARENT} logos", binary=True)
-    c.close()
+    if state["c"] is not None:
+        state["c"].close()
     if not raw or not raw_logos:
         sys.exit(f"theme ou logos introuvables ({THEME_DIR}/{THEME}, {LOGOS_PARENT}/logos)")
     tarfile.open(fileobj=io.BytesIO(raw)).extractall(dest, filter="data")
