@@ -101,6 +101,73 @@ ACTION = {
 ACTION_MODES = ("2", "6", "7", "11", "14", "15", "16", "17", "19", "20")
 
 
+class InlineWindow(tk.Frame):
+    """Doublure d'un tk.Toplevel pour les modes qui ouvraient leur propre fenetre (14, 15, 19, 20, 16, 17) : le code de la fenetre construit ses widgets dans `win` comme avant,
+    mais `win` est un cadre de la page DETAIL de l'onglet Avance (au lieu d'une fenetre a part). destroy() ferme le panneau et rend la carte d'action."""
+
+    def __init__(self, gui, mode):
+        tk.Frame.__init__(self, gui.right_adv)
+        self._gui, self.mode = gui, mode
+        try:
+            self.configure(bg=palette(gui)["bg"])
+        except Exception:   # noqa: BLE001
+            pass
+        self._theme_exempt = True
+        self._no_bg_slice = True
+
+    def title(self, text=None):
+        return ""
+
+    def configure(self, cnf=None, **kw):        # win.configure(bg=...) du code d'origine : accepte, la couleur vient de la palette
+        return tk.Frame.configure(self, cnf, **kw) if (cnf or kw) else None
+
+    def protocol(self, *a, **k):
+        return ""
+
+    transient = resizable = geometry = wm_geometry = attributes = minsize = maxsize = iconbitmap = overrideredirect = protocol
+
+    def grab_set(self):
+        return None
+
+    grab_release = lift = deiconify = withdraw = grab_set
+
+    def state(self, *a, **k):
+        return "normal"
+
+    def focus_force(self):
+        try:
+            self.focus_set()
+        except tk.TclError:
+            pass
+
+    def destroy(self):
+        g = self._gui
+        try:
+            tk.Frame.destroy(self)
+        finally:
+            if getattr(g, "_adv_inline", None) is self:
+                g._adv_inline = None
+            update_action_card(g)
+
+
+def open_inline(gui, mode, fn):
+    """Lance `fn(host)` (la fenetre du mode, qui accepte un cadre hote) dans la page detail : une seule a la fois, la carte d'action cede la place."""
+    old = getattr(gui, "_adv_inline", None)
+    if old is not None:
+        try:
+            old.destroy()
+        except tk.TclError:
+            pass
+    host = InlineWindow(gui, mode)
+    gui._adv_inline = host
+    card = getattr(gui, "_adv_action_card", None)
+    if card is not None and card.winfo_manager():
+        card.pack_forget()
+    steps = getattr(gui, "_adv_steps_btn", None)
+    host.pack(anchor="w", fill="x", pady=(14, 0), after=steps if steps is not None and steps.winfo_manager() else gui.mode_desc_label_adv)
+    fn(host)
+
+
 def update_action_card(gui):
     """Carte d'action des modes sans reglages (cf. ACTION_MODES) : « Il faut : Internet · Wi-Fi » + gros bouton vert qui lance le mode (= « Demarrer »). Pour ces modes le
     bouton DEMARRER de la barre du bas est masque (une seule action visible). Les autres modes : carte et bouton du bas comme avant."""
@@ -122,6 +189,18 @@ def update_action_card(gui):
             card.btn.pack(anchor="w", pady=(8, 0))
             gui._adv_action_card = card
         st = getattr(gui, "btn_start_adv", None)
+        host = getattr(gui, "_adv_inline", None)
+        if host is not None:
+            if host.mode != mode:      # changement de mode : le panneau du mode precedent disparait
+                gui._adv_inline = None
+                try:
+                    host.destroy()
+                except tk.TclError:
+                    pass
+            elif host.winfo_exists():     # panneau ouvert : il remplace la carte d'action
+                if card.winfo_manager():
+                    card.pack_forget()
+                return
         if mode in ACTION_MODES:
             card.configure(bg=c["panel"])
             card.need.configure(bg=c["panel"], fg=c["muted"],

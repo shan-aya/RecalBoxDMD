@@ -117,6 +117,40 @@ for m, card in (("2", True), ("11", True), ("3", False)):       # modes sans reg
     check(bool(app.btn_start_adv.winfo_manager()) != card, "mode %s : bouton DEMARRER du bas %s" % (m, "masque" if card else "visible"))
     if card:
         check("▶" in c_.btn.cget("text") and not c_.need.winfo_manager() and c_.btn.pack_info()["anchor"] == "center", "mode %s : pas de mention « Il faut », bouton centre" % m)
+
+# mode 14 : le panneau de mise a jour du firmware s'affiche DANS la page detail (plus de fenetre a part)
+tkm.check_for_updates = lambda *a, **k: {"firmware_latest": "9.99"}
+tkm.find_dmd = lambda *a, **k: {"ip": "192.168.1.50", "version": "1.00", "is_pi": False, "channel": None}
+tkm.fetch_channel_manifests = lambda **k: {}
+tkm.mode14_latest = lambda dmd, mans: "9.99"
+tkm.mode14_state = lambda dmd, latest: "available"
+app._adv_home.open_mode("14")
+pump(0.8)
+n_top = len([w for w in app.root.winfo_children() if isinstance(w, tk.Toplevel)])
+app._on_start_clicked_impl()
+pump(1.5)
+h = getattr(app, "_adv_inline", None)
+check(h is not None and h.winfo_ismapped() and str(h).startswith(str(app.right_adv)), "mode 14 : panneau integre a la page detail")
+check(len([w for w in app.root.winfo_children() if isinstance(w, tk.Toplevel)]) == n_top, "mode 14 : aucune fenetre a part")
+check(not app._adv_action_card.winfo_manager(), "mode 14 : la carte d'action cede la place au panneau")
+txt = []
+walk_ = lambda w: [txt.append(str(c.cget("text"))) if "text" in c.keys() else None or walk_(c) for c in w.winfo_children()]
+def _w(w):
+    for c in w.winfo_children():
+        if "text" in c.keys():
+            txt.append(str(c.cget("text")))
+        _w(c)
+_w(h)
+check(any("192.168.1.50" in s for s in txt), "mode 14 : etat du DMD affiche dans le panneau (%s)" % [s[:50] for s in txt][:3])
+h.destroy()
+pump(0.4)
+check(getattr(app, "_adv_inline", None) is None and bool(app._adv_action_card.winfo_manager()), "mode 14 : « Fermer » rend la carte d'action")
+app._on_start_clicked_impl()
+pump(0.8)
+app._adv_home.open_mode("2")
+pump(0.8)
+check(getattr(app, "_adv_inline", None) is None, "changement de mode : le panneau du mode 14 disparait")
+
 app._adv_home.show_home()
 pump(0.8)
 check(home_shown(), "« Tous les outils » rouvre l'accueil")

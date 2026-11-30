@@ -8372,8 +8372,9 @@ class RetroBoxLEDGui:
             from tkinter import messagebox
             messagebox.showerror(self._get_ui_t()["theme_win_error_title"], f"{type(e).__name__}: {e}", parent=self.root)
 
-    def _open_dmd_update_window(self) -> None:
-        """Mode 14 : fenetre de mise a jour du firmware du DMD par Wi-Fi (le DMD telecharge lui-meme depuis GitHub)."""
+    def _open_dmd_update_window(self, host=None) -> None:
+        """Mode 14 : mise a jour du firmware du DMD par Wi-Fi (le DMD telecharge lui-meme depuis GitHub). `host` = cadre de la page detail de l'onglet Avance (panneau integre) ;
+        sans hote : fenetre a part (bandeau « mise a jour disponible »)."""
         import webbrowser
         ui = self._get_ui_t()
         c = self._theme_colors()
@@ -8382,7 +8383,7 @@ class RetroBoxLEDGui:
         bg_action = c.get("bg_button_action", "#FFD400")
         bg_normal = c.get("bg_button_normal", "#FFFFFF")
         tkmod = self.tkmod
-        win = tk.Toplevel(self.root)
+        win = host if host is not None else tk.Toplevel(self.root)
         win.title(ui["mode14_win_title"])
         win.configure(bg=bg)
         win.transient(self.root)
@@ -8468,10 +8469,10 @@ class RetroBoxLEDGui:
         def _show_alert() -> None:
             """Popup rouge toujours au premier plan, sans bouton de fermeture : l'utilisateur ne doit pas debrancher le DMD."""
             try:
-                a = tk.Toplevel(win)
+                a = tk.Toplevel(win.winfo_toplevel())
                 a.title(ui["mode14_win_title"])
                 a.configure(bg="#B00020")
-                a.transient(win)
+                a.transient(win.winfo_toplevel())
                 a.resizable(False, False)
                 a.attributes("-topmost", True)
                 a.protocol("WM_DELETE_WINDOW", lambda: None)
@@ -8523,7 +8524,8 @@ class RetroBoxLEDGui:
         btn_update.config(command=_update_clicked)
 
         win.update_idletasks()
-        self._center_toplevel(win)
+        if host is None:
+            self._center_toplevel(win)
         self._dmd_update_win = win
         threading.Thread(target=_check_worker, daemon=True).start()
 
@@ -14179,7 +14181,8 @@ class RetroBoxLEDGui:
 
         # v102 -- Mode 14 « Firmware du DMD (Wi-Fi) » : action autonome, lancee par « Demarrer » -> ouvre la fenetre de mise a jour.
         if mode == "14":
-            self._open_dmd_update_window()
+            import RecalBoxDMD_advanced_home as _ah
+            _ah.open_inline(self, "14", self._open_dmd_update_window)      # panneau DANS la page detail (plus de fenetre a part)
             return
 
         # v129 -- Mode 19 « Animations de demarrage (Wi-Fi) » : action autonome, lancee par « Demarrer » -> fenetre d'envoi.
