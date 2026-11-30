@@ -299,7 +299,25 @@ class Mode1Home:
         f.grid_columnconfigure(1, weight=1)
 
     def _box(self, parent, c):
-        return tk.Frame(parent, bg=c["panel"], bd=2, relief="solid", padx=12, pady=8)
+        b = tk.Frame(parent, bg=c["panel"], bd=2, relief="solid", padx=12, pady=8)
+        b._theme_exempt = True
+        b._no_bg_slice = True        # le cadre reste plein (lisibilite) : pas d'image du theme dans ses sous-cadres
+        return b
+
+    def _reslice(self):
+        """Image du theme derriere les colonnes de l'accueil : visible ENTRE les cadres (les cadres eux-memes restent pleins)."""
+        fr = self.frame
+        if fr is None:
+            return
+        try:
+            import RecalBoxDMD_themes as th
+            self.gui.root.update_idletasks()
+            th.slice_single_frame(self.gui, fr)
+            for ch in fr.winfo_children():
+                if ch.winfo_class() == "Frame" and ch.winfo_width() > 8 and ch.winfo_height() > 8:
+                    th.slice_single_frame(self.gui, ch)
+        except Exception:   # noqa: BLE001
+            pass
 
     def _card(self, parent, key, title, desc, c, selected, command=None):
         bg = c["sel"] if selected else c["panel"]
@@ -342,8 +360,7 @@ class Mode1Home:
             except tk.TclError:
                 pass
         fr = tk.Frame(self.parent, bg=c["bg"])
-        fr._no_bg_slice = True          # le theme ne decoupe pas son image de fond sur ce cadre, et ne recolore pas ses widgets (voir RecalBoxDMD_mode1_guide)
-        fr._theme_exempt = True
+        fr._theme_exempt = True         # le theme ne recolore pas ses widgets ; en revanche l'IMAGE du theme reste visible entre les cadres (decoupee derriere fr / left / right, cf. _reslice) ; les cadres (_box) restent pleins
         fr.place(x=0, y=0, relwidth=1, relheight=1)
         fr.lift()
         self.frame = fr
@@ -431,9 +448,12 @@ class Mode1Home:
         q.bind("<Button-1>", lambda e: self._quit())
         if missing:
             tk.Label(b4, text=t["still"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=480).pack(anchor="w", pady=(4, 0))
+        self.gui.root.after(80, self._reslice)
 
         # --- details techniques
         b5 = tk.Frame(left, bg=c["panel"], bd=2, relief="groove", padx=10, pady=6)
+        b5._theme_exempt = True
+        b5._no_bg_slice = True
         b5.pack(fill="x", pady=(8, 0))
         tg = tk.Label(b5, text=("▾ " if self._tech_open else "▸ ") + (t["tech_hide"] if self._tech_open else t["tech"]), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 10, "bold"), cursor="hand2", anchor="w")
         tg.pack(anchor="w")

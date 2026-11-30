@@ -9790,10 +9790,10 @@ class RetroBoxLEDGui:
                 if idx != -1:
                     adv_text, steps = text[:idx], text[idx:].strip()
                     break
-            if mode == "15":      # « Marche a suivre » triviale (la liste a cocher se suffit) : supprimee, la place va a la liste
+            if mode in ("10", "15"):      # « Marche a suivre » triviale (la liste / la galerie se suffit) : supprimee, la place va au contenu
                 steps = None
             self._adv_steps = steps
-            _always = mode in ("2", "6", "7", "11", "14", "15", "16", "17", "19", "20")     # modes sans reglages : la « Marche a suivre » reste depliee (la page serait vide sinon)
+            _always = mode in ("2", "6", "7", "10", "11", "14", "15", "16", "17", "19", "20")     # modes sans reglages : la « Marche a suivre » reste depliee (la page serait vide sinon)
             if steps and (getattr(self, "_adv_steps_open", False) or _always):
                 adv_text = text
             self._insert_autolink_text(self.mode_desc_label_adv, adv_text.rstrip())
@@ -10299,12 +10299,8 @@ class RetroBoxLEDGui:
         # Mode 2), regroupe sous la categorie IMAGES TOOLS de l'accordeon.
         # Empaquete juste sous "Details du mode selectionne" (pas ancre en
         # bas, contrairement aux panneaux Mode 3/Mode 8).
-        if mode == "10":
-            if hasattr(self, "_default_image_frame_adv"):
-                self._default_image_frame_adv.pack(fill="x", pady=(12, 0))
-        else:
-            if hasattr(self, "_default_image_frame_adv"):
-                self._default_image_frame_adv.pack_forget()
+        if hasattr(self, "_default_image_frame_adv"):
+            self._default_image_frame_adv.pack_forget()      # Mode 10 : plus de bouton qui ouvre une fenetre ; la galerie est un panneau de la page (carte d'action, cf. RecalBoxDMD_advanced_home)
 
 
         self._update_mode_desc()
@@ -14197,6 +14193,12 @@ class RetroBoxLEDGui:
             _ah.open_inline(self, "14", self._open_dmd_update_window)      # panneau DANS la page detail (plus de fenetre a part)
             return
 
+        # Mode 10 « Image de secours » : galerie DANS la page detail (avant : fenetre modale).
+        if mode == "10":
+            import RecalBoxDMD_advanced_home as _ah
+            _ah.open_inline(self, "10", lambda host: self._on_default_image_picker_clicked(host=host))
+            return
+
         # v129 -- Mode 19 « Animations de demarrage (Wi-Fi) » : action autonome, lancee par « Demarrer » -> fenetre d'envoi.
         if mode == "19":
             import RecalBoxDMD_advanced_home as _ah
@@ -17699,7 +17701,7 @@ class RetroBoxLEDGui:
         poll_search()
 
     @_inline_when_guided(_fmt_fallback)
-    def _on_default_image_picker_clicked(self, reset_on_close: bool = False, wifi_send: bool = True):
+    def _on_default_image_picker_clicked(self, reset_on_close: bool = False, wifi_send: bool = True, host=None):
         """v228 : dans le Mode 1 la galerie s'affiche DANS le panneau guide (sans envoi Wi-Fi : reserve a l'onglet Avance) ; retourne le nom choisi (« __reset__ » = visuel du projet).
         reset_on_close : si True, fermer le dialogue SANS choisir
         explicitement une tuile (bouton Fermer ou X de la fenetre) applique
@@ -17717,16 +17719,16 @@ class RetroBoxLEDGui:
         bg_action = c.get("bg_button_action", "#FFD400")
         bg_normal = c.get("bg_button_normal", "#FFFFFF")
 
-        dlg = tk.Toplevel(self.root)
+        dlg = host if host is not None else tk.Toplevel(self.root)      # host = cadre de la page detail de l'onglet Avance (Mode 10 integre) : ni fenetre, ni attente bloquante
         dlg.title(ui["default_image_dialog_title"])
         dlg.configure(bg=bg)
         dlg.transient(self.root)
         dlg.resizable(False, False)
 
-        body = tk.Frame(dlg, bg=bg, padx=16, pady=16)
+        body = tk.Frame(dlg, bg=bg, padx=16 if host is None else 4, pady=16 if host is None else 4)
         body.pack(fill="both", expand=True)
 
-        if type(dlg).__name__ != "InlineDialog":      # dans le panneau guide, le titre est deja celui de la carte (pas de double affichage)
+        if type(dlg).__name__ != "InlineDialog" and host is None:      # dans le panneau guide / la page detail, le titre est deja celui de la carte (pas de double affichage)
             tk.Label(
                 body,
                 text=ui["default_image_dialog_title"],
@@ -17735,18 +17737,36 @@ class RetroBoxLEDGui:
                 font=("TkDefaultFont", 12, "bold"),
             ).pack(anchor="w", pady=(0, 6))
 
-        tk.Label(
-            body,
-            text=ui["default_image_dialog_intro"],
-            bg=bg,
-            fg=fg,
-            font=("TkDefaultFont", 9),
-            wraplength=_dpi_px(480),
-            justify="left",
-        ).pack(anchor="w", pady=(0, 12))
+        if host is None:      # page detail : la description du mode, juste au-dessus, dit deja la meme chose
+            tk.Label(
+                body,
+                text=ui["default_image_dialog_intro"],
+                bg=bg,
+                fg=fg,
+                font=("TkDefaultFont", 9),
+                wraplength=_dpi_px(480),
+                justify="left",
+            ).pack(anchor="w", pady=(0, 12))
 
-        gallery = tk.Frame(body, bg=bg)
-        gallery.pack(fill="both")
+        _host_status = tk.Label(body, text="", bg=bg, fg=fg, font=("TkDefaultFont", 9, "bold"), anchor="w")      # confirmation du choix (panneau integre seulement)
+        if host is not None:
+            _host_status.pack(anchor="w", pady=(0, 4))
+        if host is None:
+            gallery = tk.Frame(body, bg=bg)
+            gallery.pack(fill="both")
+            _gal_cv = None
+        else:      # panneau integre : la galerie defile dans une zone a hauteur limitee (les boutons restent visibles en dessous)
+            _gwrap = tk.Frame(body, bg=bg)
+            _gwrap.pack(fill="x")
+            _gal_cv = tk.Canvas(_gwrap, bg=bg, highlightthickness=0, height=_dpi_px(190))
+            _gsb = tk.Scrollbar(_gwrap, orient="vertical", command=_gal_cv.yview)
+            _gal_cv.configure(yscrollcommand=_gsb.set)
+            _gsb.pack(side="right", fill="y")
+            _gal_cv.pack(side="left", fill="x", expand=True)
+            gallery = tk.Frame(_gal_cv, bg=bg)
+            _gwin = _gal_cv.create_window((0, 0), window=gallery, anchor="nw")
+            gallery.bind("<Configure>", lambda e: _gal_cv.configure(scrollregion=_gal_cv.bbox("all")))
+            _gal_cv.bind("<Configure>", lambda e: _gal_cv.itemconfigure(_gwin, width=e.width))
 
         # Garder une reference sur chaque PhotoImage (sinon garbage collect)
         self._default_image_photo_refs = []
@@ -17781,7 +17801,10 @@ class RetroBoxLEDGui:
             except Exception as e:
                 print(f"[GUI] Echec application immediate image de secours : {e}")
 
-            dlg.destroy()
+            if host is None:
+                dlg.destroy()
+            elif applied_now:      # panneau integre : on reste dans la page, avec la confirmation du choix
+                _host_status.config(text="✔ " + (ui["default_image_reset_label"] if is_reset else display_name))
             if not applied_now:
                 # Garde uniquement la popup d'ERREUR (information utile,
                 # echec silencieux serait trompeur) -- les confirmations de
@@ -17922,6 +17945,9 @@ class RetroBoxLEDGui:
             _apply_choice(dst, dst.name)
 
         _bar = getattr(dlg, "footer", None) or body      # dans le panneau guide : boutons dans le pied de la carte, hors de la zone qui defile
+        if host is not None:      # page detail : les boutons sur UNE ligne, AU-DESSUS de la galerie (toujours visibles)
+            _bar = tk.Frame(body, bg=bg)
+            _bar.pack(fill="x", pady=(0, 6), before=_gwrap)
         tk.Button(
             _bar,
             text=ui["default_image_import_btn"],
@@ -17971,6 +17997,19 @@ class RetroBoxLEDGui:
 
         dlg.protocol("WM_DELETE_WINDOW", _on_close)
         dlg.update_idletasks()
+        if host is not None:
+            for _b in _bar.winfo_children():
+                _b.pack_configure(side="left", fill="x", expand=True, padx=3, pady=0)
+            if _gal_cv is not None:      # molette sur toute la galerie
+                def _gwheel(e):
+                    _gal_cv.yview_scroll(-1 * (e.delta // 120 or (1 if e.delta > 0 else -1)), "units")
+
+                def _gbind(w):
+                    w.bind("<MouseWheel>", _gwheel)
+                    for ch in w.winfo_children():
+                        _gbind(ch)
+                _gbind(_gal_cv)
+            return None      # panneau integre : non bloquant (le choix s'applique tout de suite, « Fermer » ramene la carte d'action)
         self._center_toplevel(dlg)
         dlg.grab_set()
         # Attend la fermeture (utilise aussi en pre-vol synchrone Mode 1

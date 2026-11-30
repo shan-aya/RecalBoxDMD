@@ -213,6 +213,43 @@ for m in ("15", "16", "17"):
     pump(0.4)
     check(getattr(app, "_adv_inline", None) is None and bool(app._adv_action_card.winfo_manager()), "mode %s : fermeture rend la carte d'action" % m)
 
+# mode 10 : la galerie de l'image de secours s'affiche DANS la page detail (avant : fenetre modale)
+app.target_var.set("esp")
+app._apply_target("esp", resync=False)
+pump(0.5)
+app._adv_home.open_mode("10")
+pump(0.8)
+card10 = app._adv_action_card
+check(int(str(card10.cget("bd"))) == 0 and card10.cget("relief") == "flat", "carte d'action : plus de cadre autour du bouton (bd=%s, relief=%s)" % (card10.cget("bd"), card10.cget("relief")))
+check(not app._default_image_frame_adv.winfo_manager(), "mode 10 : l'ancien bouton « Image de secours » (fenetre) n'est plus affiche")
+app._on_start_clicked_impl()
+pump(1.5)
+h = getattr(app, "_adv_inline", None)
+check(h is not None and h.mode == "10" and h.winfo_ismapped(), "mode 10 : galerie integree a la page detail")
+check(len([w for w in app.root.winfo_children() if isinstance(w, tk.Toplevel)]) == n_top, "mode 10 : aucune fenetre a part")
+txt.clear()
+_w(h)
+check(any("Importer" in s or "Import" in s for s in txt), "mode 10 : bouton d'import present (%s)" % [s[:25] for s in txt][:4])
+imgs = [c for c in h.winfo_children()]
+h.destroy()
+pump(0.4)
+check(getattr(app, "_adv_inline", None) is None and bool(app._adv_action_card.winfo_manager()), "mode 10 : fermeture rend la carte d'action")
+
+# onglet Installation : l'image du theme est decoupee entre les cadres (colonnes), les cadres restent pleins
+app.nb_top.select(app.tab_main)
+pump(2.0)
+mh = app._mode1_home
+fr_ = mh.frame
+if fr_ is not None:
+    cols = [w for w in fr_.winfo_children() if isinstance(w, tk.Frame)]
+    check(not getattr(fr_, "_no_bg_slice", False) and any(getattr(c_, "_slice_labels", None) for c_ in [fr_] + cols), "Installation : image du theme derriere les colonnes (entre les cadres)")
+    boxes = [w for c_ in cols for w in c_.winfo_children() if isinstance(w, tk.Frame)]
+    check(bool(boxes) and all(getattr(b_, "_no_bg_slice", False) and not getattr(b_, "_slice_labels", None) for b_ in boxes), "Installation : les cadres restent pleins (%d)" % len(boxes))
+else:
+    check(False, "Installation : accueil affiche")
+app.nb_top.select(app.tab_advanced)
+pump(0.5)
+
 app._adv_home.show_home()
 pump(0.8)
 check(home_shown(), "« Tous les outils » rouvre l'accueil")
