@@ -8,6 +8,16 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-11-30 — Toolkit 240119: Advanced tab rebuilt, no more forced switch to Logs, Raspberry Pi on Ethernet
+
+- **Advanced tab rebuilt.** A home page shows every tool **by purpose** (get content, prepare my images, caches, Recalbox, my DMD over Wi-Fi, Raspberry Pi), with a **search** (word or number), **filters** (Internet, Wi-Fi, SD card, ROMs folder) and recently used tools. Only the tools for your device (ESP32 or Raspberry Pi) are shown. The theme image stays still when you scroll.
+- **One tool = one page**, with only the tools of the same group on the left. Tools that used to open a separate window now work **inside the page**: fallback image (10, previews in two columns), firmware update (14), quote themes (15), Raspberry Pi card and install (16, 17), boot animations (19).
+- **Modes 3 and 18: Recalbox version check** on a sample of games (like Mode 1), with a clear alert when the selector seems wrong.
+- **No more forced switch to Logs.** Starting a tool leaves you on your page; while it runs only your page and Logs are reachable (switching tabs mid-task could freeze the app); the **Logs tab blinks** when an alert or an error arrives.
+- **Raspberry Pi on Ethernet**: the network tools find the Pi by its address, cable or Wi-Fi; a Pi connected both ways is counted once; messages say “network transfer”.
+- Installation tab home: the theme image is visible between the frames.
+- Tested: automated tests of the real application (home, embedded tools, tab lock, Pi on Ethernet); for real on a Raspberry Pi on Ethernet: modes 14 (up to date), 19 (animations already up to date) and 11 (600 GIFs sent, 600/600). Not yet tested on a stable Recalbox 10, nor the full Mode 1 on a Pi with this build.
+
 ## 2026-11-29 — Pi daemon 3.90: a Pi on Ethernet is no longer forced to enter a Wi-Fi network
 
 - **Fixed (reported by a user): Pi plugged in by Ethernet, web config asking for an SSID + password and nothing else possible.** While the setup access point was up, the home page was always the Wi-Fi page, which refuses to continue without a network name. Now, when the Pi's default route goes through a wired interface, the home page is the normal menu. The Wi-Fi page also gains an **"Ethernet cable plugged in? Continue without Wi-Fi"** link, and the "Wi-Fi not filled in" warning is no longer shown on Ethernet.

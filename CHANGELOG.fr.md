@@ -8,6 +8,16 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-11-30 — Toolkit 240119 : onglet Avancé refait, plus de basculement forcé sur Logs, Raspberry Pi en Ethernet
+
+- **Onglet Avancé refait.** Une page d'accueil montre tous les outils **par intention** (récupérer du contenu, préparer mes images, caches, Recalbox, mon DMD en Wi-Fi, Raspberry Pi), avec une **recherche** (mot ou numéro), des **filtres** (Internet, Wi-Fi, carte SD, dossier ROMs) et les outils récemment utilisés. Seuls les outils de votre appareil (ESP32 ou Raspberry Pi) sont affichés. L'image du thème reste fixe quand on fait défiler.
+- **Un outil = une page**, avec à gauche seulement les outils du même groupe. Les outils qui ouvraient une fenêtre à part se font **dans la page** : image de secours (10, aperçus en deux colonnes), mise à jour du firmware (14), thèmes de citations (15), préparation et installation du Raspberry Pi (16, 17), animations de démarrage (19).
+- **Modes 3 et 18 : contrôle de la version Recalbox** sur un échantillon de jeux (comme le Mode 1), avec une alerte claire si le sélecteur semble mal positionné.
+- **Plus de bascule forcée sur Logs.** Lancer un outil vous laisse sur votre page ; pendant le traitement seuls votre page et Logs sont accessibles (changer d'onglet en plein travail pouvait figer l'application) ; l'onglet **Logs clignote** quand une alerte ou une erreur arrive.
+- **Raspberry Pi en Ethernet** : les outils réseau retrouvent le Pi par son adresse, câble ou Wi-Fi ; un Pi branché des deux façons n'est compté qu'une fois ; les messages parlent d'« envoi réseau ».
+- Accueil de l'onglet Installation : l'image du thème est visible entre les cadres.
+- Testé : tests automatiques de l'application réelle (accueil, outils intégrés, verrou d'onglets, Pi en Ethernet) ; en réel sur un Raspberry Pi en Ethernet : modes 14 (état à jour), 19 (animations déjà à jour) et 11 (600 GIF envoyés, 600/600). Pas encore testé sur une Recalbox 10 stable ni le Mode 1 complet sur Pi avec ce build.
+
 ## 2026-11-29 — Démon Pi 3.90 : un Pi en Ethernet n'est plus forcé de saisir un réseau Wi-Fi
 
 - **Corrigé (signalé par un utilisateur) : Pi branché en Ethernet, configuration web qui exige un SSID + mot de passe et ne permet rien d'autre.** Tant que le point d'accès de configuration était actif, la page d'accueil était toujours la page Wi-Fi, qui refuse de continuer sans nom de réseau. Désormais, quand la route par défaut du Pi passe par une interface filaire, la page d'accueil est le menu normal. La page Wi-Fi gagne aussi un lien **« Câble Ethernet branché ? Continuer sans Wi-Fi »**, et l'avertissement « Wi-Fi non renseigné » ne s'affiche plus en Ethernet.

@@ -8,6 +8,16 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-11-30 — Toolkit 240119: pestaña Avanzado rehecha, sin salto forzado a Logs, Raspberry Pi por Ethernet
+
+- **Pestaña Avanzado rehecha.** Una página de inicio muestra todas las herramientas **por intención** (obtener contenido, preparar mis imágenes, cachés, Recalbox, mi DMD por Wi-Fi, Raspberry Pi), con **búsqueda** (palabra o número), **filtros** (Internet, Wi-Fi, tarjeta SD, carpeta de ROMs) y las herramientas usadas recientemente. Solo se muestran las herramientas de su dispositivo (ESP32 o Raspberry Pi). La imagen del tema se queda quieta al desplazar.
+- **Una herramienta = una página**, con solo las herramientas del mismo grupo a la izquierda. Las que abrían una ventana aparte ahora funcionan **dentro de la página**: imagen de reserva (10, vistas previas en dos columnas), actualización del firmware (14), temas de citas (15), preparación e instalación de la Raspberry Pi (16, 17), animaciones de arranque (19).
+- **Modos 3 y 18: control de la versión de Recalbox** sobre una muestra de juegos (como el Modo 1), con una alerta clara si el selector parece mal colocado.
+- **Se acabó el salto forzado a Logs.** Lanzar una herramienta le deja en su página; durante el proceso solo son accesibles su página y Logs (cambiar de pestaña a mitad podía bloquear la aplicación); la pestaña **Logs parpadea** cuando llega una alerta o un error.
+- **Raspberry Pi por Ethernet**: las herramientas de red encuentran la Pi por su dirección, cable o Wi-Fi; una Pi conectada de las dos formas se cuenta una sola vez; los mensajes hablan de «envío por la red».
+- Inicio de la pestaña Instalación: la imagen del tema se ve entre los marcos.
+- Probado: pruebas automáticas de la aplicación real (inicio, herramientas integradas, bloqueo de pestañas, Pi por Ethernet); en real con una Raspberry Pi por Ethernet: modos 14 (al día), 19 (animaciones ya al día) y 11 (600 GIF enviados, 600/600). Aún sin probar en una Recalbox 10 estable ni el Modo 1 completo en una Pi con esta versión.
+
 ## 2026-11-29 — Demonio Pi 3.90: una Pi por Ethernet ya no está obligada a introducir una red Wi-Fi
 
 - **Corregido (avisado por un usuario): Pi conectada por Ethernet, configuración web que exige un SSID + contraseña y no permite nada más.** Mientras el punto de acceso de configuración estaba activo, la página de inicio era siempre la página Wi-Fi, que se niega a continuar sin nombre de red. Ahora, cuando la ruta por defecto de la Pi pasa por una interfaz cableada, la página de inicio es el menú normal. La página Wi-Fi gana además un enlace **«¿Cable Ethernet conectado? Continuar sin Wi-Fi»**, y el aviso «Wi-Fi sin rellenar» ya no aparece en Ethernet.
