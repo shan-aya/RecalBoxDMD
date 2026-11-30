@@ -218,3 +218,17 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 4. Vérifier que les boutons de la page suivent le thème du toolkit (clair et sombre).
 
 **Attendu** : L'instantané est recréé sans refaire de Mode 1, depuis le dossier ROMs choisi ; aucune erreur, aucun autre fichier modifié. Les cartes texte marquées par un vrai Mode 1 ne sont pas retrouvées (normal).
+
+## T21 · Onglet Avancé (accueil, outils dans la page, verrou d'onglets)  —  *Toolkit*
+
+**Le Mode 11 envoie 600 GIF au DMD / à la carte.**
+
+**Étapes**
+
+1. Onglet *Avancé* : accueil par intention (6 groupes). Essayer la recherche (*cache*, *14*), les filtres, la cible ESP32 / Pi et la molette : le fond ne doit pas bouger.
+2. Ouvrir une carte : seuls les outils du même groupe à gauche, *‹ Tous les outils* pour revenir. **Mode 10** : la galerie s'ouvre tout de suite ; choisir une image, puis *Importer mon image…*.
+3. Lancer le **Mode 11** (600 GIF) : on reste sur la page (pas de saut vers Logs) ; un autre onglet est refusé, seul Logs s'ouvre ; une alerte ou une erreur fait clignoter Logs.
+4. Outils **dans la page** (sans fenêtre) : 14, 15, 19, 16 / 17. Pi en **Ethernet** (et Wi-Fi) : trouvé, compté une fois.
+5. Modes 3 / 18 avec une mauvaise version Recalbox : une alerte claire.
+
+**Attendu** : Les cartes suivent recherche, filtres et cible ; fond immobile ; tout s'ouvre dans la page ; jamais de bascule sur Logs ; autres onglets verrouillés pendant un traitement ; Logs clignote ; Pi compté une fois.

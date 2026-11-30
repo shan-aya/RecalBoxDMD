@@ -218,3 +218,17 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 4. Check that the page buttons follow the toolkit theme (light and dark).
 
 **Expected** : The snapshot is rebuilt without redoing Mode 1, from the ROMs folder you chose; no error, no other file modified. Text cards marked by a real Mode 1 are not recovered (expected).
+
+## T21 · Advanced tab (home, tools inside the page, tab lock)  —  *Toolkit*
+
+**Mode 11 sends 600 GIFs to the DMD / card.**
+
+**Steps**
+
+1. *Advanced* tab: home by purpose (6 groups). Try the search (*cache*, *14*), the filters, the ESP32 / Pi target and the mouse wheel: the theme image must not move.
+2. Open a card: only the tools of the same group on the left, *‹ All tools* to go back. **Mode 10**: gallery opens straight away; pick an image, then *Import my image…*.
+3. Start **Mode 11** (600 GIFs): you stay on the page (no jump to Logs); another tab is refused, only Logs opens; an alert or error makes Logs blink.
+4. Tools **inside the page** (no window): 14, 15, 19, 16 / 17. Pi on **Ethernet** (and Wi-Fi): found, counted once.
+5. Modes 3 / 18 with a wrong Recalbox version: a clear alert.
+
+**Expected** : Cards follow search, filters and target; background still; everything opens inside the page; never a switch to Logs; other tabs locked during a task; Logs blinks; Pi counted once.

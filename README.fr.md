@@ -37,7 +37,7 @@
   - GIF du jeu et **Playlist en Wi-Fi** — T10, T12
 - 🧰 **Boîte à outils PC**
   - **Personnalisation des logos** — T11, **pastille de cible** et Playlist en Wi-Fi — T12
-  - Onglet **Installation** — T13, **Formater en FAT32** — T14
+  - Onglet **Installation** — T13, onglet **Avancé** — T21, **Formater en FAT32** — T14
   - **Avis de compatibilité** (pastille ⚠) — T15, thèmes Recalbox (Modes 12 / 13) — T17, **Mode 17 et Mode 1 sur une carte Pi** — T19
 
 ## 🙋 Participer aux tests alpha
@@ -79,6 +79,7 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 | **T18** | Raspberry Pi | Noms de fichiers accentués (partition média en UTF-8) |
 | **T19** | Toolkit | Mode 17 et Mode 1 sur une carte Raspberry Pi |
 | **T20** | Toolkit | GIFs de jeu : bouton « Recréer l'instantané » |
+| **T21** | Toolkit | Onglet Avancé (accueil, outils dans la page, verrou d'onglets) |
 
 ## ⚠️ À savoir
 

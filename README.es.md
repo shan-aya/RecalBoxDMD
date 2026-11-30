@@ -37,7 +37,7 @@
   - GIF del juego y **Playlist por Wi-Fi** — T10, T12
 - 🧰 **Caja de herramientas PC**
   - **Personalización de logos** — T11, **etiqueta de destino** y Playlist por Wi-Fi — T12
-  - Pestaña **Instalación** — T13, **Formatear en FAT32** — T14
+  - Pestaña **Instalación** — T13, pestaña **Avanzado** — T21, **Formatear en FAT32** — T14
   - **Avisos de compatibilidad** (insignia ⚠) — T15, temas de Recalbox (Modos 12 / 13) — T17, **Modo 17 y Modo 1 en una tarjeta Pi** — T19
 
 ## 🙋 Participar en las pruebas alfa
@@ -79,6 +79,7 @@ Detalle de cada prueba (pasos y resultado esperado): [ALPHA-TESTS.es.md](ALPHA-T
 | **T18** | Raspberry Pi | Nombres de archivo con acentos (partición de medios en UTF-8) |
 | **T19** | Toolkit | Modo 17 y Modo 1 en una tarjeta Raspberry Pi |
 | **T20** | Toolkit | GIFs de juego: botón «Recrear la instantánea» |
+| **T21** | Toolkit | Pestaña Avanzado (inicio, herramientas en la página, bloqueo de pestañas) |
 
 ## ⚠️ Conviene saber
 

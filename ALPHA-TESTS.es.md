@@ -218,3 +218,17 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 4. Comprobar que los botones de la página siguen el tema de la caja de herramientas (claro y oscuro).
 
 **Esperado** : La instantánea se recrea sin repetir el Modo 1, desde la carpeta ROMs elegida; sin errores y sin modificar otros archivos. Las tarjetas de texto marcadas por un Modo 1 real no se recuperan (es lo esperado).
+
+## T21 · Pestaña Avanzado (inicio, herramientas en la página, bloqueo de pestañas)  —  *Toolkit*
+
+**El Modo 11 envía 600 GIF al DMD / a la tarjeta.**
+
+**Pasos**
+
+1. Pestaña *Avanzado*: inicio por intención (6 grupos). Probar la búsqueda (*cache*, *14*), los filtros, el destino ESP32 / Pi y la rueda: la imagen del tema no debe moverse.
+2. Abrir una tarjeta: solo las herramientas del mismo grupo a la izquierda, *‹ Todas las herramientas* para volver. **Modo 10**: la galería se abre enseguida; elegir una imagen y luego *Importar mi imagen…*.
+3. Lanzar el **Modo 11** (600 GIF): se queda en la página (sin salto a Logs); otra pestaña se rechaza, solo se abre Logs; una alerta o un error hace parpadear Logs.
+4. Herramientas **dentro de la página** (sin ventana): 14, 15, 19, 16 / 17. Pi por **Ethernet** (y Wi-Fi): encontrada, contada una vez.
+5. Modos 3 / 18 con una versión de Recalbox errónea: una alerta clara.
+
+**Esperado** : Las tarjetas siguen búsqueda, filtros y destino; fondo quieto; todo se abre dentro de la página; nunca salta a Logs; otras pestañas bloqueadas durante un proceso; Logs parpadea; Pi contada una vez.

@@ -37,7 +37,7 @@
   - Game GIFs and **Playlist over Wi-Fi** — T10, T12
 - 🧰 **PC Toolkit**
   - **Logo customization** — T11, **target badge** and Playlist over Wi-Fi — T12
-  - **Installation** tab — T13, **Format as FAT32** — T14
+  - **Installation** tab — T13, **Advanced** tab — T21, **Format as FAT32** — T14
   - **Compatibility notices** (⚠ badge) — T15, Recalbox themes (Modes 12 / 13) — T17, **Mode 17 and Mode 1 on a Pi card** — T19
 
 ## 🙋 Take part in the alpha tests
@@ -79,6 +79,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T18** | Raspberry Pi | Accented file names (UTF-8 media partition) |
 | **T19** | Toolkit | Mode 17 and Mode 1 on a Raspberry Pi card |
 | **T20** | Toolkit | Game GIFs: « Rebuild snapshot » button |
+| **T21** | Toolkit | Advanced tab (home, tools inside the page, tab lock) |
 
 ## ⚠️ Good to know
 
