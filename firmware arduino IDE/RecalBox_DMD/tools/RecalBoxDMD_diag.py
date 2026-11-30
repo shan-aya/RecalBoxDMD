@@ -12,6 +12,7 @@
 #   Le serveur web du DMD est mono-connexion : toutes les requetes sont SEQUENTIELLES, une seule a la fois.
 from __future__ import annotations
 
+import contextlib
 import csv
 import io
 import json
@@ -152,12 +153,13 @@ WEB_PAGES = ("/", "/config/basic", "/config/widgets", "/load")      # accueil, u
 BIG_PING = 1400                                                      # octets : une trame Wi-Fi presque pleine (les pages tombent apres 5 a 7 Ko = plusieurs grosses trames)
 
 
-def fetch_page(ip: str, path: str, timeout: float = 6.0) -> dict:
+def fetch_page(ip: str, path: str, timeout: float = 6.0, locked: bool = True) -> dict:
     """GET COMPLET d'une page, sans exception : {path, status, bytes, expected, ms, ok, err, body}. `ok` n'est vrai que si la reponse est 200 ET entiere
-    (taille recue = Content-Length). Une connexion coupee en cours de transfert (le DMD abandonne apres 2 s sans emission) donne ok=False et err='coupee'."""
+    (taille recue = Content-Length). Une connexion coupee en cours de transfert (le DMD abandonne apres 2 s sans emission) donne ok=False et err='coupee'.
+    `locked=False` : l'appelant tient deja _HTTP_LOCK (test de chargement en parallele)."""
     import http.client
     res = {"path": path, "status": None, "bytes": 0, "expected": None, "ms": None, "ok": False, "err": "", "body": b""}
-    with _HTTP_LOCK:
+    with (_HTTP_LOCK if locked else contextlib.nullcontext()):
         t0 = time.perf_counter()
         c = None
         try:
@@ -199,24 +201,74 @@ def web_probe(ip: str) -> dict:
     """Releve de l'etat WEB du DMD pour le rapport : etat du paquet de pages (/webpack-status), chargement complet des pages (+ cfg.js trouve dans l'accueil)
     et ping petits / gros paquets. Bloquant (a lancer dans un fil), sequentiel (serveur mono-connexion). Les pages /config/* mettent le DMD en pause : l'appelant
     envoie ensuite /dmd-resume (cf. WifiDiag.collect_extra)."""
-    out = {"webpack": None, "pages": [], "ping_small": [], "ping_big": [], "big_size": BIG_PING}
+    out = {"webpack": None, "pages": [], "ping_small": [], "ping_big": [], "big_size": BIG_PING, "repeat": WEB_REPEAT, "parallel": None}
     wp, _r, _e = http_json(ip, "/webpack-status", "GET", 5)
     out["webpack"] = wp or None
     cfgjs = None
     for p in WEB_PAGES:
-        r = fetch_page(ip, p)
-        if p == "/" and r["body"]:
-            m = re.search(rb'(/cfg\.js\?h=[0-9A-Za-z]+)', r["body"])
+        r, body = _fetch_repeated(ip, p)
+        if p == "/" and body:
+            m = re.search(rb'(/cfg\.js\?h=[0-9A-Za-z]+)', body)
             cfgjs = m.group(1).decode() if m else None
-        r.pop("body", None)
         out["pages"].append(r)
         if p == "/" and cfgjs:
-            r2 = fetch_page(ip, cfgjs)
-            r2.pop("body", None)
-            out["pages"].append(r2)
+            out["pages"].append(_fetch_repeated(ip, cfgjs)[0])
+    heavy = [p for p in out["pages"] if p["path"] == "/config/widgets" and p.get("status") == 200]
+    if heavy:
+        out["parallel"] = parallel_test(ip)
     out["ping_small"] = [ping_ms(ip) for _ in range(8)]
     out["ping_big"] = [ping_ms(ip, 1500, BIG_PING) for _ in range(8)]
     return out
+
+
+WEB_REPEAT = 5      # chargements de chaque page : les coupures du DMD sont ALEATOIRES (un seul essai peut tomber sur un bon)
+PAR_ROUNDS = 3      # manches du test a 2 connexions simultanees
+
+
+def _fetch_repeated(ip: str, path: str, n: int = WEB_REPEAT):
+    """Charge `path` n fois (une seule si la page n'existe pas ou si le DMD est injoignable) : (resume, corps du 1er essai). Le resume est le PIRE essai
+    (un echec s'il y en a, sinon le plus lent) + runs / fails / ms_max / ms_avg."""
+    runs, body = [], b""
+    for i in range(n):
+        r = fetch_page(ip, path)
+        if i == 0:
+            body = r.get("body") or b""
+        r.pop("body", None)
+        runs.append(r)
+        if i == 0 and (r["status"] is None or r["status"] == 404):
+            break
+    bad = [r for r in runs if not r["ok"]]
+    res = dict(bad[0] if bad else max(runs, key=lambda r: r["ms"] or 0))
+    ms = [r["ms"] or 0 for r in runs]
+    res.update({"runs": len(runs), "fails": len(bad), "ms_max": max(ms), "ms_avg": round(sum(ms) / len(ms))})
+    return res, body
+
+
+def parallel_test(ip: str, rounds: int = PAR_ROUNDS) -> dict:
+    """Deux pages demandees EN MEME TEMPS sur deux connexions, comme un navigateur. Le serveur du DMD n'accepte qu'une connexion a la fois : si la 2e fait
+    echouer / couper l'une des pages, c'est le symptome vu dans le navigateur alors que les tests sequentiels passent. {rounds, n, fails, ms_max}."""
+    paths = ("/config/widgets", "/config/basic")
+    res = {"rounds": rounds, "n": 0, "fails": 0, "ms_max": 0, "err": ""}
+    with _HTTP_LOCK:
+        for _ in range(rounds):
+            out = [None, None]
+
+            def work(i):
+                out[i] = fetch_page(ip, paths[i], timeout=8.0, locked=False)
+            ths = [threading.Thread(target=work, args=(i,), daemon=True) for i in range(2)]
+            for th in ths:
+                th.start()
+            for th in ths:
+                th.join(timeout=15)
+            for r in out:
+                if r is None:
+                    continue
+                res["n"] += 1
+                res["ms_max"] = max(res["ms_max"], r["ms"] or 0)
+                if not r["ok"]:
+                    res["fails"] += 1
+                    res["err"] = res["err"] or (r.get("err") or str(r.get("status")))
+    return res
 
 
 # ---------------------------------------------------------------- mesure Wi-Fi (miroir de /config/diag)
@@ -233,6 +285,7 @@ class WifiDiag:
         self.reach: dict = {}
         self.reach_ips: dict = {}
         self.probe: dict | None = None    # releve web (web_probe) : pages, paquet de pages, ping petits / gros paquets
+        self.pcnet: dict | None = None    # reseau du PC (pc_network) : sous-reseau, cartes VPN, proxy, pare-feu
         self._stop = threading.Event()
         self._th: threading.Thread | None = None
 
@@ -278,6 +331,10 @@ class WifiDiag:
         self.reach_ips = targets
         # Test des vraies pages + gros paquets. Les pages /config/* mettent le DMD en pause : on le remet en marche apres (sauf si la mesure Wi-Fi tourne,
         # son arret s'en charge deja).
+        try:
+            self.pcnet = pc_network(self.ip)
+        except Exception:   # noqa: BLE001
+            self.pcnet = None
         try:
             self.probe = web_probe(self.ip)
         finally:
@@ -655,6 +712,70 @@ def pc_wifi_lines() -> list[str]:
     return [ln.strip() for ln in out.splitlines() if keep.search(ln)]
 
 
+_VIRT_ADAPTER = re.compile(r"vpn|tap-|tun|wireguard|openvpn|zerotier|tailscale|nordlynx|hamachi|anyconnect|globalprotect|fortinet|virtual|vmware|vbox|hyper-v|vethernet|loopback", re.I)
+
+
+_VPN_ADAPTER = re.compile(r"vpn|tap-|\btun\b|wireguard|openvpn|zerotier|tailscale|nordlynx|hamachi|anyconnect|globalprotect|fortinet", re.I)
+
+
+def pc_network(dmd_ip: str) -> dict:
+    """Reseau du PC vu du test : IP locale utilisee pour joindre le DMD (+ meme sous-reseau ?), cartes reseau actives (VPN / virtuelles), proxy,
+    pare-feu et antivirus. Windows seulement ({} ailleurs ou en cas d'echec). Bloquant (~1-3 s) : a lancer hors du fil d'interface."""
+    import ipaddress
+    import socket
+    out: dict = {}
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(1.0)
+        s.connect((dmd_ip, 80))          # UDP : rien n'est emis, on lit juste l'IP source que choisit le systeme
+        out["local_ip"] = s.getsockname()[0]
+        s.close()
+    except Exception:
+        pass
+    if os.name != "nt":
+        return out
+    ps = ("$ErrorActionPreference='SilentlyContinue';"
+          "@{ip=@(Get-NetIPAddress -AddressFamily IPv4|?{$_.IPAddress -notlike '169.254*' -and $_.IPAddress -ne '127.0.0.1'}|select IPAddress,PrefixLength,InterfaceAlias);"
+          "ad=@(Get-NetAdapter|?{$_.Status -eq 'Up'}|select Name,InterfaceDescription);"
+          "fw=@(Get-NetFirewallProfile|select Name,Enabled);"
+          "av=@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct|select displayName)}|ConvertTo-Json -Depth 4 -Compress")
+    try:
+        raw = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, timeout=20,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.decode("utf-8", "replace").strip()
+        j = json.loads(raw) if raw else {}
+    except Exception:
+        j = {}
+
+    def lst(v):
+        return v if isinstance(v, list) else ([v] if v else [])
+    local = out.get("local_ip")
+    for a in lst(j.get("ip")):
+        if a.get("IPAddress") == local:
+            out["iface"] = a.get("InterfaceAlias") or ""
+            out["prefix"] = a.get("PrefixLength")
+            try:
+                out["same_subnet"] = ipaddress.ip_address(dmd_ip) in ipaddress.ip_network(f"{local}/{a.get('PrefixLength')}", strict=False)
+            except Exception:
+                pass
+    out["adapters"] = [f"{a.get('Name')} ({a.get('InterfaceDescription')})" for a in lst(j.get("ad"))]
+    out["virtual"] = [x for x in out["adapters"] if _VIRT_ADAPTER.search(x)]
+    out["vpn"] = [x for x in out["adapters"] if _VPN_ADAPTER.search(x)]      # seuls les VRAIS VPN sont un constat (WSL / Hyper-V / VMware ne detournent pas le trafic LAN)
+    out["firewall"] = {f.get("Name"): str(f.get("Enabled")).strip().lower() in ("1", "true") for f in lst(j.get("fw")) if f.get("Name")}
+    out["antivirus"] = [a.get("displayName") for a in lst(j.get("av")) if a.get("displayName")]
+    try:
+        import winreg
+        k = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Internet Settings")
+        en = winreg.QueryValueEx(k, "ProxyEnable")[0]
+        srv = winreg.QueryValueEx(k, "ProxyServer")[0] if en else ""
+        out["proxy"] = srv if en else ""
+    except Exception:
+        pass
+    envp = os.environ.get("HTTP_PROXY") or os.environ.get("http_proxy")
+    if envp and not out.get("proxy"):
+        out["proxy"] = envp
+    return out
+
+
 def pc_info(tool_version: str = "") -> dict:
     return {"toolkit": tool_version, "os": platform.platform(), "machine": platform.machine(), "cpu": platform.processor(),
             "ram": _ram_gb(), "python": platform.python_version(), "pyserial": getattr(serial, "VERSION", "absent"),
@@ -707,4 +828,6 @@ def export_zip(path: str, report: str, wifi: WifiDiag | None, serial_lines, html
             z.writestr("diag_data.json", json.dumps(wifi.last, indent=1, ensure_ascii=False))
         if wifi and wifi.probe:
             z.writestr("web_probe.json", json.dumps(wifi.probe, indent=1, ensure_ascii=False))
+        if wifi and wifi.pcnet:
+            z.writestr("pc_network.json", json.dumps(wifi.pcnet, indent=1, ensure_ascii=False))
     return path

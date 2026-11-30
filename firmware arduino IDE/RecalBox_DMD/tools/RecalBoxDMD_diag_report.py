@@ -52,7 +52,14 @@ R = {
         "pg_fail": "ÉCHEC ({err})", "pg_http": "HTTP {s}", "pg_nolen": "{b} octets", "k_webser": "Serveur web (série)", "k_maxalloc": "Plus gros bloc libre (série)",
         "ws_val": "{p} page(s) servie(s) (moy. {a} ms, max {m} ms), {s} blocage(s) d'émission TCP, {x} page(s) abandonnée(s)", "ws_abort": "Pages abandonnées",
         "f_page_bad": "Page {p} incomplète ou en échec ({d}) : c'est le symptôme « page bleue / vide » vu dans le navigateur",
-        "f_pages_ok": "Les pages web du DMD se chargent en entier ({n}/{n}, {ms} ms au plus)",
+        "f_pages_ok": "Les pages web du DMD se chargent en entier ({n} pages, {r} essais chacune, {ms} ms au plus)",
+        "pg_runs": "{f}/{r} essais en échec, max {m} ms", "pg_runs_ok": "{r} essais, max {m} ms", "k_par": "2 pages en parallèle (comme un navigateur)",
+        "par_val": "{ok}/{n} chargées entières, max {m} ms", "f_par_bad": "Deux pages demandées en même temps (comme un navigateur) : {k}/{n} en échec ({e}) : le serveur du DMD n'accepte qu'une connexion à la fois, or un navigateur en ouvre plusieurs",
+        "f_par_ok": "Deux pages demandées en même temps se chargent correctement ({n}/{n})",
+        "sec_pcnet": "Réseau du PC", "k_pclocal": "IP du PC utilisée vers le DMD", "k_pcsub": "Même sous-réseau que le DMD", "k_pcad": "Cartes réseau actives", "k_pcvirt": "Cartes VPN / virtuelles",
+        "k_pcproxy": "Proxy", "k_pcfw": "Pare-feu Windows", "k_pcav": "Antivirus", "yes": "oui", "no": "non", "none_": "aucun", "fw_on": "actif", "fw_off": "désactivé",
+        "f_subnet": "Le PC ({a}) n'est pas dans le même sous-réseau que le DMD ({b}) : passage par un routeur, la découverte automatique et certains tests peuvent échouer",
+        "f_vpn": "Carte VPN / virtuelle active sur le PC : {l} — elle peut détourner ou ralentir les échanges avec le DMD", "f_proxy": "Un proxy est configuré sur le PC ({p}) : il peut fausser les tests et l'ouverture des pages du DMD",
         "f_big_bad": "Les gros paquets ({sz} o) sont perdus à {l} % alors que les petits passent : le Wi-Fi perd les grosses trames, ce qui coupe les pages web",
         "f_big_warn": "Perte de {l} % sur les gros paquets ({sz} o) contre {s} % sur les petits : liaison fragile pour les pages web",
         "f_pack_bad": "Paquet de pages du DMD absent ou invalide : {last} (essais {t}/2) : les pages web ne peuvent pas s'afficher",
@@ -95,7 +102,14 @@ R = {
         "pg_fail": "FAILED ({err})", "pg_http": "HTTP {s}", "pg_nolen": "{b} bytes", "k_webser": "Web server (serial)", "k_maxalloc": "Largest free block (serial)",
         "ws_val": "{p} page(s) served (avg {a} ms, max {m} ms), {s} TCP send stall(s), {x} page(s) given up", "ws_abort": "Pages given up",
         "f_page_bad": "Page {p} incomplete or failed ({d}): this is the \"blue / empty page\" symptom seen in the browser",
-        "f_pages_ok": "The DMD web pages load completely ({n}/{n}, {ms} ms at most)",
+        "f_pages_ok": "The DMD web pages load completely ({n} pages, {r} tries each, {ms} ms at most)",
+        "pg_runs": "{f}/{r} tries failed, max {m} ms", "pg_runs_ok": "{r} tries, max {m} ms", "k_par": "2 pages in parallel (like a browser)",
+        "par_val": "{ok}/{n} loaded completely, max {m} ms", "f_par_bad": "Two pages requested at the same time (like a browser): {k}/{n} failed ({e}): the DMD web server accepts one connection at a time, while a browser opens several",
+        "f_par_ok": "Two pages requested at the same time load correctly ({n}/{n})",
+        "sec_pcnet": "PC network", "k_pclocal": "PC IP used towards the DMD", "k_pcsub": "Same subnet as the DMD", "k_pcad": "Active network adapters", "k_pcvirt": "VPN / virtual adapters",
+        "k_pcproxy": "Proxy", "k_pcfw": "Windows firewall", "k_pcav": "Antivirus", "yes": "yes", "no": "no", "none_": "none", "fw_on": "on", "fw_off": "off",
+        "f_subnet": "The PC ({a}) is not in the same subnet as the DMD ({b}): traffic goes through a router, automatic discovery and some tests may fail",
+        "f_vpn": "VPN / virtual adapter active on the PC: {l} — it may reroute or slow down traffic to the DMD", "f_proxy": "A proxy is configured on the PC ({p}): it can skew the tests and the opening of the DMD pages",
         "f_big_bad": "Big packets ({sz} B) are lost at {l} % while small ones get through: the Wi-Fi drops large frames, which cuts the web pages",
         "f_big_warn": "{l} % loss on big packets ({sz} B) against {s} % on small ones: weak link for web pages",
         "f_pack_bad": "The DMD page pack is missing or invalid: {last} (tries {t}/2): the web pages cannot be shown",
@@ -229,10 +243,18 @@ def build_data(pc, ports, ip, wifi, serial_lines, port_name="", baud=0, hidden=0
         pages = probe.get("pages") or []
         bad = [p for p in pages if not p.get("ok") and p.get("status") != 404]    # 404 = page inexistante sur cette cible (ex. Pi) : pas une panne
         for p in bad:
-            add("bad", "f_page_bad", p=p["path"].split("?")[0], d=_page_state(t, p))
+            runs = p.get("runs") or 1
+            add("bad", "f_page_bad", p=p["path"].split("?")[0],
+                d=_page_state(t, p) + (" ; " + t["pg_runs"].format(f=p.get("fails", 1), r=runs, m=p.get("ms_max") or p.get("ms") or 0) if runs > 1 else ""))
         good = [p for p in pages if p.get("ok")]
         if pages and not bad and good:
-            add("ok", "f_pages_ok", n=len(good), ms=max(p.get("ms") or 0 for p in good))
+            add("ok", "f_pages_ok", n=len(good), r=max(p.get("runs") or 1 for p in good), ms=max(p.get("ms_max") or p.get("ms") or 0 for p in good))
+        par = probe.get("parallel")
+        if par and par.get("n"):
+            if par.get("fails"):
+                add("bad" if not bad else "warn", "f_par_bad", k=par["fails"], n=par["n"], e=par.get("err") or "?")
+            else:
+                add("ok", "f_par_ok", n=par["n"])
         wp = probe.get("webpack")
         if wp and str(wp.get("ok")) == "0":
             add("bad", "f_pack_bad", last=wp.get("last") or "?", t=wp.get("try", "?"))
@@ -242,6 +264,14 @@ def build_data(pc, ports, ip, wifi, serial_lines, port_name="", baud=0, hidden=0
             lb = 100 * sum(1 for x in pb if x is None) / len(pb)
             if lb > ls:
                 add("bad" if lb >= 25 and ls < lb else "warn", "f_big_bad" if lb >= 25 and ls < lb else "f_big_warn", sz=probe.get("big_size", dg.BIG_PING), l=round(lb), s=round(ls))
+    pn = getattr(wifi, "pcnet", None) if wifi else None
+    if pn:
+        if pn.get("same_subnet") is False:
+            add("warn", "f_subnet", a=pn.get("local_ip", "?"), b=ip)
+        if pn.get("vpn"):
+            add("warn", "f_vpn", l=", ".join(pn["vpn"][:3]))
+        if pn.get("proxy"):
+            add("warn", "f_proxy", p=pn["proxy"])
     if load and kind != "Raspberry Pi" and "wifi_static_enabled" in load and str(load["wifi_static_enabled"]).strip().lower() in ("0", "false") and load.get("wifi_cur_ip"):
         add("info", "f_dhcp", ip=load.get("wifi_cur_ip"))
     if ser["lines"]:
@@ -327,7 +357,15 @@ def _rows(data):
         for p in pr.get("pages", []):
             size = f"{p.get('bytes', 0)}/{p['expected']} o" if p.get("expected") is not None else t["pg_nolen"].format(b=p.get("bytes", 0))
             label = p["path"].split("?")[0] if "cfg.js" not in p["path"] else "/cfg.js"
-            rows.append((label, f"{_page_state(t, p)}, {p.get('ms')} ms" if p.get("err") == "coupee" else f"{_page_state(t, p)} - {size}, {p.get('ms')} ms"))
+            runs = p.get("runs") or 1
+            if runs > 1:
+                stat = (t["pg_runs"].format(f=p.get("fails", 0), r=runs, m=p.get("ms_max")) if p.get("fails") else t["pg_runs_ok"].format(r=runs, m=p.get("ms_max")))
+            else:
+                stat = f"{p.get('ms')} ms"
+            rows.append((label, f"{_page_state(t, p)}, {stat}" if p.get("err") == "coupee" else f"{_page_state(t, p)} - {size}, {stat}"))
+        par = pr.get("parallel")
+        if par and par.get("n"):
+            rows.append((t["k_par"], t["par_val"].format(ok=par["n"] - par.get("fails", 0), n=par["n"], m=par.get("ms_max", 0))))
 
         def _pg(vals):
             ok = [v for v in vals if v is not None]
@@ -338,6 +376,24 @@ def _rows(data):
             rows.append((t["k_ping_b"].format(n=pr.get("big_size", dg.BIG_PING)), _pg(pr["ping_big"])))
         if rows:
             out.append(("sec_web", rows))
+    pn = getattr(w, "pcnet", None) if w else None
+    if pn:
+        rows = []
+        if pn.get("local_ip"):
+            rows.append((t["k_pclocal"], f"{pn['local_ip']}/{pn['prefix']}" + (f" ({pn['iface']})" if pn.get("iface") else "") if pn.get("prefix") else pn["local_ip"]))
+        if pn.get("same_subnet") is not None:
+            rows.append((t["k_pcsub"], t["yes"] if pn["same_subnet"] else t["no"]))
+        if pn.get("adapters"):
+            rows.append((t["k_pcad"], " ; ".join(pn["adapters"])))
+            rows.append((t["k_pcvirt"], " ; ".join(pn["virtual"]) if pn.get("virtual") else t["none_"]))
+        if "proxy" in pn:
+            rows.append((t["k_pcproxy"], pn["proxy"] or t["none_"]))
+        if pn.get("firewall"):
+            rows.append((t["k_pcfw"], ", ".join(f"{n}: {t['fw_on'] if v else t['fw_off']}" for n, v in pn["firewall"].items())))
+        if "antivirus" in pn:
+            rows.append((t["k_pcav"], " ; ".join(pn["antivirus"]) or t["none_"]))
+        if rows:
+            out.append(("sec_pcnet", rows))
     pc = data["pc"]
     out.append(("sec_pc", [(t["k_os"], f"{pc.get('os')} ({pc.get('machine')})"), (t["k_cpu"], pc.get("cpu") or "-"), (t["k_ram"], pc.get("ram")),
                            (t["k_py"], f"{pc.get('python')} / {pc.get('pyserial')}")] + [(t["k_pcwifi"], x) for x in pc.get("wifi", [])]))
