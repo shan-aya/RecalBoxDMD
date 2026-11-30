@@ -8672,13 +8672,13 @@ class RetroBoxLEDGui:
         threading.Thread(target=_check_worker, daemon=True).start()
 
     @_inline_when_guided(_fmt_quotes)
-    def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None, community: str = ""):
+    def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None, community: str = "", host=None):
         """v232 : lance par le Mode 1, la liste s'affiche DANS le panneau guide (boutons dans le pied de la carte) ; retourne le nombre de themes installes.
         Mode 15 : themes du widget Citations (paquet officiel GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD.
         community="both" (Mode 15 ET Mode 1) : les themes de la COMMUNAUTE (Discord, valides par l'equipe) figurent dans la MEME fenetre, sous les themes officiels, avec leur nombre d'entrees et leur auteur.
         Hors Mode 1, la destination est au choix : carte SD ou Wi-Fi (Raspberry Pi >= 3.58 ; ESP32 >= 2.83, un envoi a la fois)."""
         old_win = getattr(self, "_quotes_win", None)
-        if old_win is not None and not modal:      # une seule fenetre Citations : un 2e declenchement (double clic, avis + bouton) ramene la premiere au premier plan
+        if old_win is not None and not modal and host is None:      # une seule fenetre Citations : un 2e declenchement (double clic, avis + bouton) ramene la premiere au premier plan
             try:
                 if old_win.winfo_exists():
                     if old_win.state() != "withdrawn":      # encore en chargement (cachee) : elle s'ouvrira toute seule, complete
@@ -8697,11 +8697,11 @@ class RetroBoxLEDGui:
         tkmod = self.tkmod
         show_off = community != "only"
         show_com = community in ("both", "only")
-        win = tk.Toplevel(self.root)
+        win = host if host is not None else tk.Toplevel(self.root)      # host = cadre de la page detail de l'onglet Avance (Mode 15 integre)
         win.title(ui["mode15_win_title"])
         win.configure(bg=bg)
         win.transient(self.root)
-        if not modal:
+        if not modal and host is None:
             win.withdraw()       # ouverte une seule fois, COMPLETE : affichee quand la liste est chargee (_reveal), pas vide puis remplie
         body = tk.Frame(win, bg=bg, padx=16, pady=14)
         body.pack(fill="both", expand=True)
@@ -8845,7 +8845,7 @@ class RetroBoxLEDGui:
 
         def _pick_sd() -> None:
             from tkinter import filedialog
-            d = filedialog.askdirectory(title=ui["mode15_pick_sd_title"], parent=win)
+            d = filedialog.askdirectory(title=ui["mode15_pick_sd_title"], parent=win.winfo_toplevel())
             if d and (st["manifest"] or st["cman"] is not None):
                 _set_dest(d)
         btn_pick.config(command=_pick_sd)
@@ -14197,14 +14197,19 @@ class RetroBoxLEDGui:
         if mode in ("16", "17"):
             try:
                 import RecalBoxDMD_pi_gui as pig
-                self._pi_win = pig.open_window(self, "prepare" if mode == "16" else "install")
+                import RecalBoxDMD_advanced_home as _ah
+
+                def _open(host, _k="prepare" if mode == "16" else "install"):
+                    self._pi_win = pig.open_window(self, _k, host)
+                _ah.open_inline(self, mode, _open)      # panneau DANS la page detail
             except Exception as e:
                 messagebox.showerror("Raspberry Pi", f"{type(e).__name__}: {e}", parent=self.root)
             return
 
         # v117 -- Mode 15 « Themes de citations » : action autonome -> fenetre (liste a cocher, installation directe sur la carte SD).
         if mode == "15":     # themes officiels + themes de la COMMUNAUTE (Discord -> GitHub) dans la meme fenetre, carte SD ou Wi-Fi (Pi ; ESP32 un par un)
-            self._open_quotes_window(community="both")
+            import RecalBoxDMD_advanced_home as _ah
+            _ah.open_inline(self, "15", lambda host: self._open_quotes_window(community="both", host=host))      # panneau DANS la page detail
             return
 
         # Nouveau run : reaffiche le descriptif complet (avec "Marche a

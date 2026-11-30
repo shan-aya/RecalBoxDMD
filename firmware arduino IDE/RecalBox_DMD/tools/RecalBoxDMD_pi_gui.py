@@ -112,20 +112,22 @@ COUNTRIES = ["FR", "BE", "CH", "CA", "ES", "DE", "IT", "GB", "US", "PT", "NL", "
 LOCALE = {"fr": ("fr", "Europe/Paris"), "en": ("gb", "Europe/London"), "es": ("es", "Europe/Madrid")}
 
 
-def open_window(gui, kind: str):
-    """Point d'entree appele par le GUI principal : kind = "prepare" (Mode 16) ou "install" (Mode 17)."""
+def open_window(gui, kind: str, host=None):
+    """Point d'entree appele par le GUI principal : kind = "prepare" (Mode 16) ou "install" (Mode 17). host = cadre de la page detail de l'onglet Avance (panneau integre) ;
+    sans hote : fenetre a part."""
     lang = "fr"
     try:
         lang = gui.lang_var.get()
     except Exception:
         pass
     tr = T.get(lang, T["fr"])
-    return PiWindow(gui, tr, lang if lang in T else "fr", kind)
+    return PiWindow(gui, tr, lang if lang in T else "fr", kind, host)
 
 
 class PiWindow:
-    def __init__(self, gui, tr, lang, kind):
+    def __init__(self, gui, tr, lang, kind, host=None):
         self.gui, self.tr, self.lang, self.kind = gui, tr, lang, kind
+        self.host = host
         self.q = queue.Queue()
         self.busy = False
         self.closed = False
@@ -141,7 +143,8 @@ class PiWindow:
         self.fg_light = c.get("fg_text_light", "#555555")
         self.bg_action = c.get("bg_button_action", "#FFD400")
         self.bg_normal = c.get("bg_button_normal", "#FFFFFF")
-        w = self.win = tk.Toplevel(gui.root)
+        w = self.win = host if host is not None else tk.Toplevel(gui.root)
+        self.wtop = w.winfo_toplevel()      # parent des boites de dialogue natives (un cadre integre n'est pas une fenetre de premier niveau)
         self.result = None
         w.title(tr["setup_title"] if kind == "setup" else tr["title16"] if kind == "prepare" else tr["title17"])
         w.configure(bg=self.bg)
@@ -193,7 +196,8 @@ class PiWindow:
         w.after(100, self._drain)
         w.update_idletasks()
         try:
-            gui._center_toplevel(w)
+            if host is None:
+                gui._center_toplevel(w)
         except Exception:
             pass
         if kind in ("prepare", "setup"):
@@ -390,7 +394,7 @@ class PiWindow:
             return
         host, user, pw = self.host_var.get().strip(), self.user_var.get().strip(), self.pw_var.get()
         if not pw:
-            messagebox.showwarning(self.win.title(), self.tr["need_pw"], parent=self.win)
+            messagebox.showwarning(self.win.title(), self.tr["need_pw"], parent=self.wtop)
             return
         self._post("busy", True)
 
@@ -528,12 +532,12 @@ class PiWindow:
         return None
 
     def _browse_img(self):
-        p = filedialog.askopenfilename(parent=self.win, filetypes=[("Raspberry Pi image", "*.img *.xz"), ("*", "*.*")])
+        p = filedialog.askopenfilename(parent=self.wtop, filetypes=[("Raspberry Pi image", "*.img *.xz"), ("*", "*.*")])
         if p:
             self.img_var.set(p)
 
     def _browse_content(self):
-        p = filedialog.askdirectory(parent=self.win)
+        p = filedialog.askdirectory(parent=self.wtop)
         if p:
             self.content_var.set(p)
             self._refresh_content()
@@ -661,18 +665,18 @@ class PiWindow:
                 elif k == "pimap":
                     self._show_map(item[1], item[2])
                 elif k == "ask":
-                    item[3]["v"] = messagebox.askyesno(self.win.title(), item[1], icon="warning", parent=self.win)
+                    item[3]["v"] = messagebox.askyesno(self.win.title(), item[1], icon="warning", parent=self.wtop)
                     item[2].set()
                 elif k == "done":
-                    messagebox.showinfo(self.win.title(), item[1], parent=self.win)
+                    messagebox.showinfo(self.win.title(), item[1], parent=self.wtop)
                 elif k == "error":
-                    messagebox.showerror(self.win.title(), item[1], parent=self.win)
+                    messagebox.showerror(self.win.title(), item[1], parent=self.wtop)
         except queue.Empty:
             pass
         self.win.after(100, self._drain)
 
     def _close(self):
-        if self.busy and not messagebox.askyesno(self.win.title(), self.tr["busy_close"], parent=self.win):
+        if self.busy and not messagebox.askyesno(self.win.title(), self.tr["busy_close"], parent=self.wtop):
             return
         self.closed = True
         self.win.destroy()
@@ -690,20 +694,20 @@ class PiWindow:
         tr = self.tr
         host, user, pw = self.host_var.get().strip(), self.user_var.get().strip(), self.pw_var.get()
         if not self.disks or not self.disk_var.get():
-            messagebox.showwarning(self.win.title(), tr["need_disk"], parent=self.win)
+            messagebox.showwarning(self.win.title(), tr["need_disk"], parent=self.wtop)
             return
         if not pi.valid_hostname(host):
-            messagebox.showwarning(self.win.title(), tr["bad_host"], parent=self.win)
+            messagebox.showwarning(self.win.title(), tr["bad_host"], parent=self.wtop)
             return
         if not pi.valid_username(user):
-            messagebox.showwarning(self.win.title(), tr["bad_user"], parent=self.win)
+            messagebox.showwarning(self.win.title(), tr["bad_user"], parent=self.wtop)
             return
         if len(pw) < 6 or pw != self.pw2_var.get():
-            messagebox.showwarning(self.win.title(), tr["need_pw"], parent=self.win)
+            messagebox.showwarning(self.win.title(), tr["need_pw"], parent=self.wtop)
             return
         disk = self.disks[self.cb_disk.current()]
         keep = self.kind == "prepare" and self.keep_var.get() and self.keep_info is not None
-        if not messagebox.askyesno(self.win.title(), (tr["setup_confirm"] if self.kind == "setup" else tr["confirm16_keep"] if keep else tr["confirm16"]).format(disk=self.disk_var.get()), icon="warning", parent=self.win):
+        if not messagebox.askyesno(self.win.title(), (tr["setup_confirm"] if self.kind == "setup" else tr["confirm16_keep"] if keep else tr["confirm16"]).format(disk=self.disk_var.get()), icon="warning", parent=self.wtop):
             return
         ssid, wpw, country = self.ssid_var.get().strip(), self.wpw_var.get(), (self.country_var.get() or "FR").strip().upper()[:2]
         keymap, tz = LOCALE.get(self.lang, LOCALE["fr"])
@@ -804,11 +808,11 @@ class PiWindow:
     def _go_install(self):
         tr = self.tr
         if not self.payload:
-            messagebox.showwarning(self.win.title(), tr["no_payload"], parent=self.win)
+            messagebox.showwarning(self.win.title(), tr["no_payload"], parent=self.wtop)
             return
         host, user, pw = self.host_var.get().strip(), self.user_var.get().strip(), self.pw_var.get()
         if not pw:
-            messagebox.showwarning(self.win.title(), tr["need_pw"], parent=self.win)
+            messagebox.showwarning(self.win.title(), tr["need_pw"], parent=self.wtop)
             return
         prefs.set("pi_host", host)
         prefs.set("pi_user", user)

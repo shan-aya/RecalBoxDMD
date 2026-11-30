@@ -166,6 +166,31 @@ h.destroy()
 pump(0.4)
 check(getattr(app, "_adv_inline", None) is None and bool(app._adv_action_card.winfo_manager()), "mode 19 : « Fermer » rend la carte d'action")
 
+tkm.fetch_quotes_manifest = lambda *a, **k: None
+tkm.fetch_community_manifest = lambda *a, **k: None
+import RecalBoxDMD_prefs as _pp  # noqa: E402
+_pp.set("pi_payload_dir", str(Path(tempfile.mkdtemp())))     # pas de telechargement de la charge utile pendant le test
+app.target_var.set("pi")
+app._apply_target("pi", resync=False)
+pump(0.5)
+for m in ("15", "16", "17"):
+    app._adv_home.open_mode(m)
+    pump(0.8)
+    app._p4_ok = True
+    app._on_start_clicked_impl()
+    pump(1.5)
+    h = getattr(app, "_adv_inline", None)
+    check(h is not None and h.mode == m and h.winfo_ismapped(), "mode %s : panneau integre a la page detail" % m)
+    check(len([w for w in app.root.winfo_children() if isinstance(w, tk.Toplevel)]) == n_top, "mode %s : aucune fenetre a part" % m)
+    txt.clear()
+    if h is not None:
+        _w(h)
+    check(len(txt) >= 2, "mode %s : contenu du panneau (%s)" % (m, [s[:30] for s in txt][:3]))
+    if h is not None:
+        h.destroy()
+    pump(0.4)
+    check(getattr(app, "_adv_inline", None) is None and bool(app._adv_action_card.winfo_manager()), "mode %s : fermeture rend la carte d'action" % m)
+
 app._adv_home.show_home()
 pump(0.8)
 check(home_shown(), "« Tous les outils » rouvre l'accueil")

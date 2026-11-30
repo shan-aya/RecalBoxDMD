@@ -116,7 +116,9 @@ class InlineWindow(tk.Frame):
         self._no_bg_slice = True
 
     def title(self, text=None):
-        return ""
+        if text is not None:
+            self._title = str(text)       # titre des boites de dialogue ouvertes par le panneau (messagebox)
+        return getattr(self, "_title", "")
 
     def configure(self, cnf=None, **kw):        # win.configure(bg=...) du code d'origine : accepte, la couleur vient de la palette
         return tk.Frame.configure(self, cnf, **kw) if (cnf or kw) else None
