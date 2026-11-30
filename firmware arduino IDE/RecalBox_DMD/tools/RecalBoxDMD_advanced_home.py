@@ -743,8 +743,8 @@ class AdvancedHome:
         row1.pack(fill="x")
         tk.Label(row1, text=m, bg=c["panel"], fg=c["fg"], bd=1, relief="solid", font=("TkDefaultFont", 8, "bold"), padx=3).pack(side="left")
         tk.Label(row1, text=self._title(m), bg=c["panel"], fg=c["fg"] if not off else c["muted"], font=("TkDefaultFont", 10, "bold"), anchor="w", justify="left",
-                 wraplength=210).pack(side="left", padx=(6, 0), fill="x")
-        tk.Label(card, text=t["d"].get(m, ""), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=240).pack(fill="x", pady=(3, 3))
+                 wraplength=185).pack(side="left", padx=(6, 0), fill="x")
+        tk.Label(card, text=t["d"].get(m, ""), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=205).pack(fill="x", pady=(3, 3))
         tags = tk.Frame(card, bg=c["panel"])
         tags.pack(fill="x")
         for k in NEEDS.get(m, ()):
