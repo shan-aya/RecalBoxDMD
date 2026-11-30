@@ -757,9 +757,10 @@ def pc_network(dmd_ip: str) -> dict:
                 out["same_subnet"] = ipaddress.ip_address(dmd_ip) in ipaddress.ip_network(f"{local}/{a.get('PrefixLength')}", strict=False)
             except Exception:
                 pass
-    out["adapters"] = [f"{a.get('Name')} ({a.get('InterfaceDescription')})" for a in lst(j.get("ad"))]
-    out["virtual"] = [x for x in out["adapters"] if _VIRT_ADAPTER.search(x)]
-    out["vpn"] = [x for x in out["adapters"] if _VPN_ADAPTER.search(x)]      # seuls les VRAIS VPN sont un constat (WSL / Hyper-V / VMware ne detournent pas le trafic LAN)
+    ads = [(a.get("Name") or "?", f"{a.get('Name')} {a.get('InterfaceDescription')}") for a in lst(j.get("ad"))]    # (nom court, nom + description pour la recherche)
+    out["adapters"] = [n for n, _f in ads]                                           # noms courts : le rapport texte ne defile pas a l'horizontale
+    out["virtual"] = [n for n, f in ads if _VIRT_ADAPTER.search(f)]
+    out["vpn"] = [n for n, f in ads if _VPN_ADAPTER.search(f)]                       # seuls les VRAIS VPN sont un constat (WSL / Hyper-V / VMware ne detournent pas le trafic LAN)
     out["firewall"] = {f.get("Name"): str(f.get("Enabled")).strip().lower() in ("1", "true") for f in lst(j.get("fw")) if f.get("Name")}
     out["antivirus"] = [a.get("displayName") for a in lst(j.get("av")) if a.get("displayName")]
     try:
