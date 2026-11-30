@@ -29,6 +29,17 @@ from tkinter import filedialog, messagebox, ttk
 
 import RecalBoxDMD_diag as dg
 
+
+def _scrolled_text(parent, bg, **kw):
+    """Zone de texte AVEC barre de defilement verticale : (cadre a placer avec pack/grid, widget Text)."""
+    f = tk.Frame(parent, bg=bg)
+    t = tk.Text(f, **kw)
+    sb = ttk.Scrollbar(f, orient="vertical", command=t.yview)
+    t.configure(yscrollcommand=sb.set)
+    sb.pack(side="right", fill="y")
+    t.pack(side="left", fill="both", expand=True)
+    return f, t
+
 try:                                   # v3 : un module absent ne doit jamais empecher l'onglet de s'ouvrir (le bloc Discord n'est alors pas construit)
     import RecalBoxDMD_discord as dcd
 except Exception:   # noqa: BLE001
@@ -403,7 +414,9 @@ class DiagTab:
         self.log = tk.Text(box, height=8, wrap="none", bg="#101418", fg="#D8DEE9", insertbackground="#D8DEE9",
                            font=("Consolas", 8), state="disabled")
         sb = ttk.Scrollbar(box, orient="vertical", command=self.log.yview)
-        self.log.configure(yscrollcommand=sb.set)
+        hsb = ttk.Scrollbar(box, orient="horizontal", command=self.log.xview)     # wrap="none" : les longues lignes du journal serie doivent rester lisibles
+        self.log.configure(yscrollcommand=sb.set, xscrollcommand=hsb.set)
+        hsb.pack(side="bottom", fill="x")
         sb.pack(side="right", fill="y")
         self.log.pack(side="left", fill="both", expand=True)
         self.log.tag_configure("crash", foreground="#FF6B6B")
@@ -911,6 +924,8 @@ class DiagTab:
         self._button(row, "dc_send_help", lambda: self.dc_start("support"), action=True).pack(side="left", padx=8)
         self.dc_status = tk.Label(row, text=self.t("dc_hint"), bg=self.bg, fg=self.fg, font=("TkDefaultFont", 8), anchor="w", justify="left")
         self.dc_status.pack(side="left", fill="x", expand=True)
+        # le message (indication du code, resultat d'un envoi) est plus long que la place restante a droite des boutons : il passe a la ligne au lieu d'etre coupe
+        self.dc_status.bind("<Configure>", lambda e: self.dc_status.config(wraplength=max(120, e.width - 6)))
 
     def _dc_msg(self, text, color=None):
         try:
@@ -1011,10 +1026,10 @@ class DiagTab:
             preview = dcd.build_message(kind, code if dcd.valid_code(code) else "XXXXXXXX", versions, extra)
         except Exception:   # noqa: BLE001
             preview = ""
-        box = tk.Text(win, width=70, height=10, font=("Consolas", 9))
+        box_f, box = _scrolled_text(win, self.bg, width=70, height=10, font=("Consolas", 9))
         box.insert("1.0", preview)
         box.config(state="disabled")
-        box.pack(fill="x", padx=10)
+        box_f.pack(fill="x", padx=10)
         if notes:
             tk.Label(win, text=self.t("dc_win_notes", x=", ".join(self.t("dc_n_" + n) for n in notes)), bg=self.bg, fg=WARN,
                      anchor="w", justify="left", wraplength=560).pack(fill="x", padx=10, pady=(2, 0))
@@ -1136,8 +1151,8 @@ class DiagTab:
         right = tk.Frame(body, bg=self.bg)
         body.add(left, minsize=360, width=560)
         body.add(right, minsize=380)
-        detail = tk.Text(right, height=11, wrap="word", font=("TkDefaultFont", 9))
-        detail.pack(fill="both", expand=True)
+        detail_f, detail = _scrolled_text(right, self.bg, height=11, wrap="word", font=("TkDefaultFont", 9))
+        detail_f.pack(fill="both", expand=True)
         row = tk.Frame(right, bg=self.bg)
         row.pack(fill="x", pady=(6, 0))
         tk.Label(row, text=tr["res"], bg=self.bg, fg=self.fg).pack(side="left")
@@ -1148,8 +1163,8 @@ class DiagTab:
         comment = tk.Text(right, height=3, font=("TkDefaultFont", 9))
         comment.pack(fill="x")
         tk.Label(right, text=tr["preview"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 9, "bold")).pack(fill="x", pady=(8, 0))
-        preview = tk.Text(right, height=9, wrap="word", font=("Consolas", 9), state="disabled")
-        preview.pack(fill="x")
+        preview_f, preview = _scrolled_text(right, self.bg, height=9, wrap="word", font=("Consolas", 9), state="disabled")
+        preview_f.pack(fill="x")
         notes_lbl = tk.Label(right, text="", bg=self.bg, fg=WARN, anchor="w", justify="left", wraplength=560)
         notes_lbl.pack(fill="x")
         tk.Label(right, text=tr["hint"], bg=self.bg, fg=self.fg, anchor="w", font=("TkDefaultFont", 8), wraplength=560, justify="left").pack(fill="x", pady=(2, 0))
