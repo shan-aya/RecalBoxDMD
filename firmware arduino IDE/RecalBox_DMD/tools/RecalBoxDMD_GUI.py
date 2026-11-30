@@ -14266,7 +14266,8 @@ class RetroBoxLEDGui:
             if roms_root is None:
                 return
             is_unc = str(roms_root).startswith("\\\\")
-            if mode == "1" and not no_rb:
+            if mode in ("1", "3", "18") and not no_rb:
+                # 2026-11-30 : meme controle pour les modes 3 et 18 de l'onglet Avance (extraction / cartes texte depuis le gamelist.xml, avec la meme « Version Recalbox »).
                 # v171 : controle « version Recalbox / medias scrapes » AU « Continuer » (la version vient d'etre choisie), avant toute autre question ; fenetre d'information pendant la mesure
                 _sel_chk = self._current_systems_selection(roms_root)
                 if _sel_chk and not self._check_profile_vs_media(roms_root, _sel_chk):
