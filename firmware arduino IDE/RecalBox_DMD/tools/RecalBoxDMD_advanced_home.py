@@ -504,20 +504,20 @@ class AdvancedHome:
         wrap.pack(fill="both", expand=True, padx=(14, 4), pady=(4, 8))
         cv = tk.Canvas(wrap, bg=c["bg"], highlightthickness=0, bd=0)
         sb = tk.Scrollbar(wrap, orient="vertical", command=cv.yview)
-        cv.configure(yscrollcommand=lambda a, b: (sb.set(a, b), self._sched_reslice()))      # le fond du theme reste fixe : redecoupe a chaque defilement
+        cv.configure(yscrollcommand=lambda a, b: (sb.set(a, b), self._fix_bg()))      # l'image du theme est un element FIXE du canvas : replacee dans le meme rafraichissement que le defilement
         sb.pack(side="right", fill="y")
         cv.pack(side="left", fill="both", expand=True)
-        inner = tk.Frame(cv, bg=c["bg"])
-        win = cv.create_window((0, 0), window=inner, anchor="nw")
-        self.cv, self.inner = cv, inner
-        inner.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
+        self.cv = self.inner = cv       # les cartes et titres sont des elements du canvas (create_window), poses directement : plus de cadre opaque derriere eux
+        self._spec = []
 
         def _on_cv(e):
-            cv.itemconfigure(win, width=e.width)
             cols = max(1, min(4, e.width // 250))
             if cols != self._cols:
                 self._cols = cols
                 self._render_cards()
+            else:
+                self._layout()
+            self._set_bg()
         cv.bind("<Configure>", _on_cv)
         def _wheel_any(e):
             """Molette sur TOUTE la surface de l'accueil (cases, pastilles, titres, espaces vides), pas seulement sur les widgets qui portent une liaison."""
@@ -552,89 +552,89 @@ class AdvancedHome:
         return p
 
     def _reslice(self):
-        """Variante « fond du theme apparent » : (re)decoupe l'image du theme derriere chaque cadre de l'accueil."""
+        """Variante « fond du theme apparent » : (re)decoupe l'image du theme derriere les cadres FIXES de l'accueil (recherche, filtres) et (re)pose l'image du canvas defilant."""
         if not getattr(self, "_theme_bg", False) or self.frame is None:
             return
         try:
             import RecalBoxDMD_themes as th
             self.gui.root.update_idletasks()
 
-            cv = getattr(self, "cv", None)
-            vp = None
-            if cv is not None and cv.winfo_exists():
-                vp = (cv.winfo_rootx(), cv.winfo_rooty(), cv.winfo_rootx() + cv.winfo_width(), cv.winfo_rooty() + cv.winfo_height())
-            inner = getattr(self, "inner", None)
-
-            def walk(w, in_cv):
+            def walk(w):
                 for ch in w.winfo_children():
                     if ch.winfo_class() == "Frame" and ch.cget("relief") == "solid":
                         continue                 # une carte reste pleine (lisibilite) : on ne decoupe pas l'image dans ses sous-cadres
-                    sub = in_cv or ch is inner
                     if ch.winfo_class() == "Frame" and ch.winfo_width() > 8 and ch.winfo_height() > 8:
-                        if sub and vp is not None:
-                            self._slice_clipped(ch, vp)      # contenu defilant : le fond reste FIXE, seules les cartes et les menus se deplacent
-                        else:
-                            th.slice_single_frame(self.gui, ch)
-                    walk(ch, sub)
+                        th.slice_single_frame(self.gui, ch)
+                    walk(ch)
             th.slice_single_frame(self.gui, self.frame)
-            walk(self.frame, False)
+            walk(self.frame)
+            self._set_bg()
         except Exception:   # noqa: BLE001
             pass
 
-    def _slice_clipped(self, frame, vp, fx=None, fy=None):
-        """Image du theme derriere un cadre du contenu DEFILANT : on ne decoupe que la partie visible (intersection du cadre et de la zone d'affichage), prise a la position ECRAN
-        du cadre -- le fond ne bouge donc pas quand on fait defiler, il est recalcule a chaque defilement (cf. _sched_reslice)."""
-        bg_img = getattr(self.gui, "_bg_pil_img", None)
-        if bg_img is None:
+    def _set_bg(self):
+        """Image du theme DERRIERE le contenu defilant : un element du canvas, decoupe a la position ecran du canvas, jamais recree au defilement (_fix_bg le garde immobile)."""
+        cv = getattr(self, "cv", None)
+        if cv is None:
             return
         try:
-            from RecalBoxDMD_themes import _destroy_slice_labels
-            from PIL import ImageTk
-            _destroy_slice_labels(frame)
-            if fx is None:
-                fx, fy = frame.winfo_rootx(), frame.winfo_rooty()
-            x0, y0 = max(fx, vp[0]), max(fy, vp[1])
-            x1, y1 = min(fx + frame.winfo_width(), vp[2]), min(fy + frame.winfo_height(), vp[3])
-            if x1 <= x0 or y1 <= y0:
+            bg_img = getattr(self.gui, "_bg_pil_img", None)
+            w, h = cv.winfo_width(), cv.winfo_height()
+            if not getattr(self, "_theme_bg", False) or bg_img is None or w < 10 or h < 10:
+                cv.delete("bgimg")
+                cv.configure(bg=self._colors()["bg"])
                 return
+            from PIL import ImageTk
             rx, ry = self.gui.root.winfo_rootx(), self.gui.root.winfo_rooty()
-            photo = ImageTk.PhotoImage(bg_img.crop((x0 - rx, y0 - ry, x1 - rx, y1 - ry)))
-            lbl = tk.Label(frame, image=photo, borderwidth=0, highlightthickness=0)
-            lbl.place(x=x0 - fx, y=y0 - fy, width=x1 - x0, height=y1 - y0)
-            lbl.lower()
-            frame._slice_labels = [lbl, photo]
+            x0, y0 = cv.winfo_rootx() - rx, cv.winfo_rooty() - ry
+            self._bg_photo = ImageTk.PhotoImage(bg_img.crop((x0, y0, x0 + w, y0 + h)))
+            if cv.find_withtag("bgimg"):
+                cv.itemconfigure("bgimg", image=self._bg_photo)
+            else:
+                cv.create_image(0, 0, anchor="nw", image=self._bg_photo, tags="bgimg")
+            cv.tag_lower("bgimg")
+            self._fix_bg()
         except Exception:   # noqa: BLE001
             pass
 
-    def _sched_reslice(self):
-        """Defilement : redecoupe le fond TOUT DE SUITE (appele par le canvas pendant le defilement, avant l'affichage) : le contenu et l'image se mettent a jour dans le meme
-        rafraichissement, le fond ne « saute » donc pas. Ne touche que le contenu defilant, sans forcer de mise en page."""
-        if not getattr(self, "_theme_bg", False) or getattr(self, "_in_rs", False):
-            return
-        cv, inner = getattr(self, "cv", None), getattr(self, "inner", None)
-        if cv is None or inner is None:
-            return
-        self._in_rs = True
+    def _fix_bg(self):
+        """Appele par le canvas a CHAQUE defilement : l'image reste collee a la zone visible (meme rafraichissement que les cartes -> aucun saut)."""
         try:
-            vp = (cv.winfo_rootx(), cv.winfo_rooty(), cv.winfo_rootx() + cv.winfo_width(), cv.winfo_rooty() + cv.winfo_height())
+            self.cv.coords("bgimg", 0, self.cv.canvasy(0))
+        except (tk.TclError, AttributeError):
+            pass
 
-            ox, oy = cv.winfo_rootx() - int(cv.canvasx(0)), cv.winfo_rooty() - int(cv.canvasy(0))      # position ECRAN du contenu APRES ce defilement (winfo_rooty n'est pas encore a jour)
-
-            def walk(w, wx, wy):
-                for ch in w.winfo_children():
-                    if ch.winfo_class() != "Frame" or ch.cget("relief") == "solid":
-                        continue
-                    cx, cy = wx + ch.winfo_x(), wy + ch.winfo_y()
-                    if ch.winfo_width() > 8 and ch.winfo_height() > 8:
-                        self._slice_clipped(ch, vp, cx, cy)
-                    walk(ch, cx, cy)
-            self._slice_clipped(inner, vp, ox, oy)
-            walk(inner, ox, oy)
+    def _layout(self):
+        """Pose les elements du canvas : titres, lignes de pastilles, cartes en colonnes egales (hauteur de ligne = carte la plus haute) ; calcule la zone defilable."""
+        cv = self.cv
+        try:
+            cv.update_idletasks()
+            W = max(200, cv.winfo_width())
+            cols = max(1, self._cols or 3)
+            colw = (W - 8 * (cols - 1)) // cols
+            y = 0
+            for kind, items, pt, pb in self._spec:
+                y += pt
+                if kind == "head":
+                    wid, wd = items[0]
+                    cv.coords(wid, 0, y)
+                    y += wd.winfo_reqheight()
+                elif kind == "line":
+                    x = 0
+                    for wid, wd in items:
+                        cv.coords(wid, x, y)
+                        x += wd.winfo_reqwidth() + 6
+                    y += max(wd.winfo_reqheight() for _w, wd in items)
+                else:      # cards
+                    rowh = max(wd.winfo_reqheight() for _w, wd in items)
+                    for i, (wid, wd) in enumerate(items):
+                        cv.coords(wid, i * (colw + 8), y)
+                        cv.itemconfigure(wid, width=colw, height=rowh)
+                    y += rowh
+                y += pb
+            cv.configure(scrollregion=(0, 0, W, max(y, 1)))
         except tk.TclError:
             pass
-        finally:
-            self._in_rs = False
-
     def _style_chips(self):
         c = self._colors()
         for k, b in self._chip_btns.items():
@@ -669,59 +669,54 @@ class AdvancedHome:
         if self.frame is None or getattr(self, "_silent", False):
             return
         try:
-            inner = self.inner
-            for w in inner.winfo_children():
+            cv = self.cv
+            cv.delete("all")
+            for w in cv.winfo_children():
                 w.destroy()
         except tk.TclError:
             return
+        self._spec = []
         c, t = self._colors(), self._t()
-        cols = max(1, self._cols or 3)
-        for i in range(cols):
-            inner.grid_columnconfigure(i, weight=1, uniform="advc")
-        row = 0
+        spec = self._spec
+
+        def put(wd):
+            return (cv.create_window(0, 0, window=wd, anchor="nw"), wd)
+
+        def title(text, small=True):
+            if self._theme_bg:       # variante fond du theme : le titre est une pastille pleine (pas de plaque grise sur l'image)
+                return self._plate(cv, text, c, ("TkDefaultFont", 8 if small else 10, "bold"))
+            return tk.Label(cv, text=text, bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 8 if small else 10, "bold"), anchor="w")
+
         searching = bool(self.filters) or bool(self.query.get().strip() and not getattr(self, "_ph", False))
         rec = [m for m in self.recent if self._match(m)]
         if rec and not searching:
-            tk.Label(inner, text=t["recent"], bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).grid(row=row, column=0, columnspan=cols, sticky="w", pady=(6, 3))
-            row += 1
-            bar = tk.Frame(inner, bg=c["bg"])
-            bar.grid(row=row, column=0, columnspan=cols, sticky="w")
+            spec.append(("head", [put(title(t["recent"]))], 6, 3))
+            btns = []
             for m in rec:
-                b = tk.Button(bar, text=self._title(m), bd=2, relief="solid", padx=8, pady=1, bg=c["panel"], fg=c["fg"], font=("TkDefaultFont", 9, "bold"), cursor="hand2",
-                              command=lambda mm=m: self.open_mode(mm))
-                b.pack(side="left", padx=(0, 6))
-            row += 1
+                btns.append(put(tk.Button(cv, text=self._title(m), bd=2, relief="solid", padx=8, pady=1, bg=c["panel"], fg=c["fg"], font=("TkDefaultFont", 9, "bold"), cursor="hand2",
+                                          command=lambda mm=m: self.open_mode(mm))))
+            spec.append(("line", btns, 0, 0))
         shown = 0
         lang = self.gui.lang_var.get()
+        cols = max(1, self._cols or 3)
         for key, modes in GROUPS:
             ms = [m for m in modes if self._match(m)]
             if not ms:
                 continue
-            title, sub = T.get(lang, T["fr"])["g"][key]
-            if self._theme_bg:       # variante fond du theme : le titre du groupe est une pastille pleine (pas de plaque grise sur l'image)
-                head = tk.Frame(inner, bg=c["bg"])
-                head.grid(row=row, column=0, columnspan=cols, sticky="w", pady=(12, 4))
-                self._plate(head, title + "  ·  " + sub, c, ("TkDefaultFont", 8, "bold")).pack(side="left")
-            else:
-                head = tk.Frame(inner, bg=c["bg"])
-                head.grid(row=row, column=0, columnspan=cols, sticky="we", pady=(12, 4))
-                tk.Label(head, text=title, bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).pack(side="left")
-                tk.Label(head, text="  " + sub, bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 8)).pack(side="left")
-            row += 1
-            for i, m in enumerate(ms):
-                self._card(inner, m, c, t).grid(row=row + i // cols, column=i % cols, sticky="nsew", padx=(0, 8), pady=(0, 8))
-            row += (len(ms) + cols - 1) // cols
+            gt, sub = T.get(lang, T["fr"])["g"][key]
+            spec.append(("head", [put(title(gt + "  ·  " + sub))], 12, 4))
+            for i in range(0, len(ms), cols):
+                spec.append(("cards", [put(self._card(cv, m, c, t)) for m in ms[i:i + cols]], 0, 8))
             shown += len(ms)
         if not shown:
-            tk.Label(inner, text=t["empty"], bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 10)).grid(row=row, column=0, columnspan=cols, pady=30)
-        for w in inner.winfo_children():
-            self._bind_wheel(w)
+            spec.append(("head", [put(title(t["empty"], small=False))], 30, 0))
+        self._layout()
+        self._set_bg()
         if getattr(self, "_theme_bg", False):
             self.gui.root.after(60, self._reslice)
 
     def _bind_wheel(self, w):
         return None      # la molette est geree globalement (_wheel_any dans _build) : plus de liaison widget par widget
-
     def _card(self, parent, m, c, t):
         only = getattr(self.gui, "_MODES_ONLY_FOR", {}).get(m)
         off = only is not None and not self.gui._mode_enabled_for_target(m)

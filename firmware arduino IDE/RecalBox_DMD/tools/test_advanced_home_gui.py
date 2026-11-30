@@ -43,7 +43,7 @@ def card_modes():
     """numeros des cartes affichees (pastille = 1er Label de chaque carte)."""
     out = []
     for w in app._adv_home.inner.winfo_children():
-        if isinstance(w, tk.Frame) and w.cget("relief") == "solid":
+        if isinstance(w, tk.Frame) and w.cget("relief") == "solid" and w.cget("cursor") == "hand2":      # cartes seules (pas les pastilles de titre)
             row1 = w.winfo_children()[0]
             out.append(row1.winfo_children()[0].cget("text"))
     return out
@@ -91,12 +91,20 @@ hh = app._adv_home
 check(hh.cv.yview()[1] < 1.0, "accueil : contenu plus haut que la fenetre (defilement possible)")
 hh.cv.yview_moveto(0)
 # molette au-dessus d'un widget SANS liaison propre (titre de groupe, espace vide entre les cartes) : l'accueil defile quand meme
-lbl = hh.inner      # coin haut-gauche du contenu : fond / espace entre cartes (aucune carte ne porte de liaison ici)
-w_ = app.root.winfo_containing(lbl.winfo_rootx() + 2, lbl.winfo_rooty() + 2)
-check(w_ is not None and w_.winfo_class() in ("Frame", "Label", "Canvas") and w_.cget("relief") != "solid", "point de test de la molette = espace libre (%s)" % w_)
+pt_ = None       # un point du canvas qui ne tombe sur aucune carte ni titre (fond / espace entre cartes)
+for yy in range(2, 120, 3):
+    for xx in range(2, hh.cv.winfo_width(), 5):
+        if app.root.winfo_containing(hh.cv.winfo_rootx() + xx, hh.cv.winfo_rooty() + yy) is hh.cv:
+            pt_ = (xx, yy)
+            break
+    if pt_:
+        break
+check(pt_ is not None, "point de test de la molette = espace libre du canvas (%s)" % (pt_,))
+lbl = hh.cv
+pt_ = pt_ or (2, 2)
 app.root.update_idletasks()
 before = hh.cv.yview()[0]
-app.root.event_generate("<MouseWheel>", delta=-360, rootx=lbl.winfo_rootx() + 3, rooty=lbl.winfo_rooty() + 3)
+app.root.event_generate("<MouseWheel>", delta=-360, rootx=lbl.winfo_rootx() + pt_[0], rooty=lbl.winfo_rooty() + pt_[1])
 pump(0.3)
 check(hh.cv.yview()[0] > before, "molette sur un titre / espace vide de l'accueil : defilement (%.2f -> %.2f)" % (before, hh.cv.yview()[0]))
 hh.cv.yview_moveto(0)
