@@ -3,6 +3,8 @@
 # (points d'attention en tete) et deux rendus : texte aligne (collable dans un message) et HTML autonome (couleurs, courbes, sections
 # repliables). Langue : fr / en (es -> en). Aucune dependance Tk.
 #
+# v2 - 2026-11-29 - safe-modify - ANALYSE PLUS FIABLE : section « Pages web du DMD » (pages testees en entier, paquet de pages, ping petits / gros paquets), constats associes
+#   (page coupee, gros paquets perdus, paquet de pages invalide, IP en DHCP) et lecture des lignes [WEB] du journal serie (blocages tcpSendAll, pages abandonnees, plus gros bloc libre). Scope: common
 # v1 - 2026-10-31 - safe-modify - Creation (refonte de la mise en forme de RecalBoxDMD_diag.build_report, qui delegue ici).
 from __future__ import annotations
 
@@ -45,6 +47,18 @@ R = {
         "f_http": "Réponses HTTP du DMD lentes : {a} ms en moyenne", "f_scripts": "Les scripts Recalbox ne sont pas annoncés au DMD (marquee.sh absent ou arrêté ?)",
         "f_crash": "{n} marqueur(s) de plantage dans le journal série", "f_reboots": "{n} redémarrage(s) vu(s) dans le journal série",
         "f_nodev": "Aucun appareil n'a répondu par Wi-Fi : adresse du DMD à vérifier", "f_ser_ok": "Journal série sans marqueur de plantage",
+        "sec_web": "Pages web du DMD (test depuis le PC)", "k_pack": "Paquet de pages", "k_ping_s": "Ping petits paquets", "k_ping_b": "Ping gros paquets ({n} o)",
+        "pk_ok": "valide (hash {h}, firmware {f})", "pk_bad": "ABSENT ou INVALIDE : {last} (essais {t}/2, hash {h})", "pg_ok": "OK", "pg_cut": "COUPÉE à {b}/{e} octets",
+        "pg_fail": "ÉCHEC ({err})", "pg_http": "HTTP {s}", "pg_nolen": "{b} octets", "k_webser": "Serveur web (série)", "k_maxalloc": "Plus gros bloc libre (série)",
+        "ws_val": "{p} page(s) servie(s) (moy. {a} ms, max {m} ms), {s} blocage(s) d'émission TCP, {x} page(s) abandonnée(s)", "ws_abort": "Pages abandonnées",
+        "f_page_bad": "Page {p} incomplète ou en échec ({d}) : c'est le symptôme « page bleue / vide » vu dans le navigateur",
+        "f_pages_ok": "Les pages web du DMD se chargent en entier ({n}/{n}, {ms} ms au plus)",
+        "f_big_bad": "Les gros paquets ({sz} o) sont perdus à {l} % alors que les petits passent : le Wi-Fi perd les grosses trames, ce qui coupe les pages web",
+        "f_big_warn": "Perte de {l} % sur les gros paquets ({sz} o) contre {s} % sur les petits : liaison fragile pour les pages web",
+        "f_pack_bad": "Paquet de pages du DMD absent ou invalide : {last} (essais {t}/2) : les pages web ne peuvent pas s'afficher",
+        "f_dhcp": "IP du DMD attribuée par DHCP ({ip}) : elle peut changer à chaque redémarrage (favoris et liens périmés) : réserver l'IP sur la box ou en fixer une",
+        "f_ser_stall": "{s} blocage(s) d'émission TCP et {a} page(s) abandonnée(s) en route dans le journal série ({l}) : le DMD n'arrive plus à envoyer ses pages",
+        "f_ser_pack": "Le journal série signale un paquet de pages absent ou invalide",
     },
     "en": {
         "title": "RecalBoxDMD diagnostic report", "generated": "Generated", "device": "Device", "firmware": "Firmware", "pidaemon": "Pi daemon",
@@ -76,6 +90,18 @@ R = {
         "f_http": "Slow HTTP answers from the DMD: {a} ms average", "f_scripts": "The Recalbox scripts are not announced to the DMD (marquee.sh missing or stopped?)",
         "f_crash": "{n} crash marker(s) in the serial log", "f_reboots": "{n} reboot(s) seen in the serial log",
         "f_nodev": "No device answered over Wi-Fi: check the DMD address", "f_ser_ok": "Serial log without crash marker",
+        "sec_web": "DMD web pages (tested from the PC)", "k_pack": "Page pack", "k_ping_s": "Ping, small packets", "k_ping_b": "Ping, big packets ({n} B)",
+        "pk_ok": "valid (hash {h}, firmware {f})", "pk_bad": "MISSING or INVALID: {last} (tries {t}/2, hash {h})", "pg_ok": "OK", "pg_cut": "CUT at {b}/{e} bytes",
+        "pg_fail": "FAILED ({err})", "pg_http": "HTTP {s}", "pg_nolen": "{b} bytes", "k_webser": "Web server (serial)", "k_maxalloc": "Largest free block (serial)",
+        "ws_val": "{p} page(s) served (avg {a} ms, max {m} ms), {s} TCP send stall(s), {x} page(s) given up", "ws_abort": "Pages given up",
+        "f_page_bad": "Page {p} incomplete or failed ({d}): this is the \"blue / empty page\" symptom seen in the browser",
+        "f_pages_ok": "The DMD web pages load completely ({n}/{n}, {ms} ms at most)",
+        "f_big_bad": "Big packets ({sz} B) are lost at {l} % while small ones get through: the Wi-Fi drops large frames, which cuts the web pages",
+        "f_big_warn": "{l} % loss on big packets ({sz} B) against {s} % on small ones: weak link for web pages",
+        "f_pack_bad": "The DMD page pack is missing or invalid: {last} (tries {t}/2): the web pages cannot be shown",
+        "f_dhcp": "The DMD IP comes from DHCP ({ip}): it can change at each reboot (stale bookmarks and links): reserve the IP on the router or set a fixed one",
+        "f_ser_stall": "{s} TCP send stall(s) and {a} page(s) given up midway in the serial log ({l}): the DMD can no longer send its pages",
+        "f_ser_pack": "The serial log reports a missing or invalid page pack",
     },
 }
 BAD_BOOT = re.compile(r"WDT|PANIC|BROWNOUT|ABORT", re.I)
@@ -85,6 +111,17 @@ RANK = {"bad": 3, "warn": 2, "info": 1, "ok": 0}
 
 def _t(lang):
     return R["fr"] if lang == "fr" else R["en"]
+
+
+def _page_state(t, p) -> str:
+    """Etat lisible d'une page testee : OK / COUPEE a N/M octets / ECHEC (cause) / HTTP n."""
+    if p.get("ok"):
+        return t["pg_ok"]
+    if p.get("err") == "coupee":
+        return t["pg_cut"].format(b=p.get("bytes", 0), e=p.get("expected") if p.get("expected") is not None else "?")
+    if p.get("status") not in (None, 200):
+        return t["pg_http"].format(s=p["status"])
+    return t["pg_fail"].format(err=p.get("err") or "?")
 
 
 def _stat(vals):
@@ -100,7 +137,7 @@ def serial_facts(lines) -> dict:
     heap = [tuple(int(x) for x in m.groups()) for m in (dg._HEAP.search(ln) for ln in L) if m]
     return {"lines": len(L), "heap": heap,
             "resets": [ln.strip()[:120] for ln in L if "rst:0x" in ln or ("[REBOOT]" in ln and ("détecté" in ln or "detecte" in ln or "detected" in ln))],   # serie (rst:0x) ou suivi Wi-Fi ([REBOOT])
-            "events": [ln.strip()[:140] for ln in L if "[EVENT]" in ln], "crash": dg.scan_crash(L),
+            "events": [ln.strip()[:140] for ln in L if "[EVENT]" in ln], "crash": dg.scan_crash(L), "web": dg.web_facts(L),
             "tail": [ln for ln in L if not ln.startswith(dg._NOISE)][-150:]}
 
 
@@ -187,6 +224,26 @@ def build_data(pc, ports, ip, wifi, serial_lines, port_name="", baud=0, hidden=0
                 add("warn", "f_reach_warn", name=name, ip=wifi.reach_ips.get(name, ""), a=len(ok), b=len(vals))
     if st_http and st_http["avg"] > 150:
         add("warn", "f_http", a=round(st_http["avg"]))
+    probe = getattr(wifi, "probe", None) if wifi else None
+    if probe:
+        pages = probe.get("pages") or []
+        bad = [p for p in pages if not p.get("ok") and p.get("status") != 404]    # 404 = page inexistante sur cette cible (ex. Pi) : pas une panne
+        for p in bad:
+            add("bad", "f_page_bad", p=p["path"].split("?")[0], d=_page_state(t, p))
+        good = [p for p in pages if p.get("ok")]
+        if pages and not bad and good:
+            add("ok", "f_pages_ok", n=len(good), ms=max(p.get("ms") or 0 for p in good))
+        wp = probe.get("webpack")
+        if wp and str(wp.get("ok")) == "0":
+            add("bad", "f_pack_bad", last=wp.get("last") or "?", t=wp.get("try", "?"))
+        ps, pb = probe.get("ping_small") or [], probe.get("ping_big") or []
+        if ps and pb:
+            ls = 100 * sum(1 for x in ps if x is None) / len(ps)
+            lb = 100 * sum(1 for x in pb if x is None) / len(pb)
+            if lb > ls:
+                add("bad" if lb >= 25 and ls < lb else "warn", "f_big_bad" if lb >= 25 and ls < lb else "f_big_warn", sz=probe.get("big_size", dg.BIG_PING), l=round(lb), s=round(ls))
+    if load and kind != "Raspberry Pi" and "wifi_static_enabled" in load and str(load["wifi_static_enabled"]).strip().lower() in ("0", "false") and load.get("wifi_cur_ip"):
+        add("info", "f_dhcp", ip=load.get("wifi_cur_ip"))
     if ser["lines"]:
         if ser["crash"]:
             add("bad", "f_crash", n=len(ser["crash"]))
@@ -194,9 +251,14 @@ def build_data(pc, ports, ip, wifi, serial_lines, port_name="", baud=0, hidden=0
             add("ok", "f_ser_ok")
         if ser["resets"]:
             add("warn", "f_reboots", n=len(ser["resets"]))
+        w = ser["web"]
+        if w["stalls"] or w["aborts"]:
+            add("bad", "f_ser_stall", s=w["stalls"], a=w["aborts"], l=", ".join(w["abort_list"][:4]) or "-")
+        if w["pack_bad"]:
+            add("bad", "f_ser_pack")
     worst = max((RANK[l] for l, _ in F), default=0)
     attn = sum(1 for l, _ in F if l in ("bad", "warn"))
-    return {"lang": lang, "t": t, "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "pc": pc, "ports": ports, "ip": ip, "wifi": wifi,
+    return {"lang": lang, "t": t, "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "pc": pc, "ports": ports, "ip": ip, "wifi": wifi, "probe": probe,
             "load": load, "d": d, "kind": kind, "fw": fw, "scripts": sc, "ser": ser, "port": port_name, "baud": baud, "hidden": hidden, "hide": hide or [],
             "http": st_http, "pings": pings, "findings": F, "worst": worst, "attn": attn}
 
@@ -255,6 +317,27 @@ def _rows(data):
         lost = sum(1 for x in pings if x is None)
         out.append(("sec_link", [(t["k_samples"], f"{len(s)} / {s[-1]['t'] - s[0]['t']:.0f} s, {w.errors} err."), (t["k_http"], _fmt_ms(data["http"])),
                                  (t["k_ping"], f"{_fmt_ms(_stat(pings))}, {lost}/{len(pings)} ✗"), (t["k_rssi"], _fmt_ms(_stat([x['rssi'] for x in s])).replace(" ms", " dBm"))]))
+    pr = data.get("probe")
+    if pr:
+        rows = []
+        wp = pr.get("webpack")
+        if wp:
+            rows.append((t["k_pack"], t["pk_ok"].format(h=wp.get("hash", "?"), f=wp.get("fw", "?")) if str(wp.get("ok")) == "1"
+                         else t["pk_bad"].format(last=wp.get("last") or "?", t=wp.get("try", "?"), h=wp.get("hash", "?"))))
+        for p in pr.get("pages", []):
+            size = f"{p.get('bytes', 0)}/{p['expected']} o" if p.get("expected") is not None else t["pg_nolen"].format(b=p.get("bytes", 0))
+            label = p["path"].split("?")[0] if "cfg.js" not in p["path"] else "/cfg.js"
+            rows.append((label, f"{_page_state(t, p)}, {p.get('ms')} ms" if p.get("err") == "coupee" else f"{_page_state(t, p)} - {size}, {p.get('ms')} ms"))
+
+        def _pg(vals):
+            ok = [v for v in vals if v is not None]
+            return t["answered"].format(a=len(ok), b=len(vals)) + (f", {min(ok):.0f}-{max(ok):.0f} ms" if ok else "")
+        if pr.get("ping_small"):
+            rows.append((t["k_ping_s"], _pg(pr["ping_small"])))
+        if pr.get("ping_big"):
+            rows.append((t["k_ping_b"].format(n=pr.get("big_size", dg.BIG_PING)), _pg(pr["ping_big"])))
+        if rows:
+            out.append(("sec_web", rows))
     pc = data["pc"]
     out.append(("sec_pc", [(t["k_os"], f"{pc.get('os')} ({pc.get('machine')})"), (t["k_cpu"], pc.get("cpu") or "-"), (t["k_ram"], pc.get("ram")),
                            (t["k_py"], f"{pc.get('python')} / {pc.get('pyserial')}")] + [(t["k_pcwifi"], x) for x in pc.get("wifi", [])]))
@@ -268,6 +351,14 @@ def _serial_rows(data):
     if ser["heap"]:
         free, mx, mn = zip(*ser["heap"])
         rows.append((t["k_heapser"], f"free {free[0]} → {free[-1]} (min {min(free)}), block max min {min(mx)}, minFreeHeap {min(mn)}"))
+    w = ser.get("web") or {}
+    if w.get("pages") or w.get("stalls") or w.get("aborts"):
+        rows.append((t["k_webser"], t["ws_val"].format(p=w["pages"], a=w["page_ms_avg"] if w["page_ms_avg"] is not None else "-", m=w["page_ms_max"] if w["page_ms_max"] is not None else "-",
+                                                      s=w["stalls"], x=w["aborts"])))
+        if w["abort_list"]:
+            rows.append((t["ws_abort"], ", ".join(w["abort_list"])))
+    if w.get("maxalloc_min") is not None:
+        rows.append((t["k_maxalloc"], f"{w['maxalloc_min']} o"))
     rows.append((t["k_reboots"], len(ser["resets"])))
     rows.append((t["k_events"], len(ser["events"])))
     rows.append((t["k_crash"], len(ser["crash"])))

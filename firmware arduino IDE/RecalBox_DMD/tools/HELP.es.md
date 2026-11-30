@@ -13,7 +13,7 @@
 3. [La ventana de un vistazo](#3-la-ventana-de-un-vistazo)
 4. [Primer uso — la forma fácil (Modo 1)](#4-primer-uso--la-forma-fácil-modo-1)
 5. [El Modo 1 en detalle](#5-el-modo-1-en-detalle)
-6. [La pestaña Avanzado — Modos 2 a 15](#6-la-pestaña-avanzado--modos-2-a-15)
+6. [La pestaña Avanzado — Modos 2 a 20](#6-la-pestaña-avanzado--modos-2-a-20)
 7. [La pestaña Playlist](#7-la-pestaña-playlist)
 8. [Las pestañas Configuración, Logs y Ayuda](#8-las-pestañas-configuración-logs-y-ayuda)
 9. [Scripts de Recalbox (Modo 9)](#9-scripts-de-recalbox-modo-9)
@@ -59,17 +59,22 @@ El botón **Limpiar carpetas antes del scrape** borra las imágenes ya obtenidas
 
 ## 3. La ventana de un vistazo
 
-La ventana tiene **siete pestañas**:
+La ventana tiene **ocho pestañas**:
 
 | Pestaña | Para qué sirve |
 |---|---|
-| **Main** | El **Modo 1** automático: elegir la carpeta de ROMs, los sistemas, la versión de Recalbox y pulsar **INICIAR**. |
+| **Instalación** | El **Modo 1** guiado: una página de inicio (con o sin Recalbox, DMD ESP32 o Raspberry Pi, lo que hay que tener a mano), y luego la **guía** paso a paso. El formulario original (carpeta de ROMs, sistemas, versión de Recalbox) queda debajo. |
 | **Playlist** | Construir tus propias playlists de reposo con los GIFs de la tarjeta SD o de carpetas de GIFs de tu PC. |
-| **Avanzado** | Los modos 2 a 15 por separado, agrupados por tema (descargas de GitHub, gamelist, herramientas de imágenes, cachés, scripts, temas de Recalbox). |
+| **Personalización** | La página **Temas**: los logos de los temas de tu Recalbox en el DMD (ver el capítulo 6). |
+| **Avanzado** | Los modos 2 a 20 por separado, agrupados por tema (descargas de GitHub, gamelist, herramientas de imágenes, cachés, scripts, temas de Recalbox). |
 | **Logs** | Toda la salida de texto de lo que hace la caja de herramientas, con un filtro de nivel. |
 | **Configuración** | Idioma (francés / inglés / español), tema de colores, perfil de versión de Recalbox, umbral flag L (sistemas lentos). |
 | **Ayuda** | Esta página. |
-| **Diagnóstico** | Mide la calidad del enlace Wi-Fi con el DMD (ESP32 o Raspberry Pi), monitor serie USB e informe para adjuntar cuando pides ayuda. |
+| **Diagnóstico** | Mide la calidad del enlace Wi-Fi con el DMD (ESP32 o Raspberry Pi), **prueba las páginas web reales del DMD**, monitor serie USB e informe para enviar al pedir ayuda (ver el capítulo 8). |
+
+<!--ALPHA-->
+> **Versión ALPHA**: la pestaña **Personalización** añade dos páginas, **Reemplazo de logo** y **Gestión de los GIFs de los juegos** (ver el capítulo 7), y la pestaña **Diagnóstico** añade los botones **Detección de versiones…** y **Pruebas alpha…** (ver el capítulo 8).
+<!--/ALPHA-->
 
 Abajo, el panel **Progreso** muestra el paso actual con cuatro botones: **Pausar / Reanudar**, **Saltar** (salta el paso actual) y **Parar**. El número de la barra de título es el **número de compilación** de tu caja de herramientas — indícalo al pedir ayuda.
 
@@ -88,22 +93,20 @@ Una **pastilla de color**, a la derecha de la fila de pestañas, indica el dispo
 
 ## 4. Primer uso — la forma fácil (Modo 1)
 
-1. Abre la pestaña **Main**.
-2. **Elegir carpeta ROMs** — la carpeta que contiene una subcarpeta por sistema (`snes`, `mame`, …). Si las ROMs están en un NAS que pide credenciales, aparece un cuadro **Credenciales del NAS**: escribe el usuario y la contraseña.
-3. Pulsa **Detectar sistemas (gamelist.xml)**. Se rellena la lista *Sistemas a procesar*. Haz clic para seleccionar los sistemas que quieras (o **Seleccionar todo**). *Si no seleccionas ninguno, la caja de herramientas te lo dice y se detiene.*
-4. Comprueba el perfil **Versión de Recalbox** (ver [Scraping](#scraping--obtener-las-imágenes-marquee)).
-5. Pulsa **INICIAR** y responde a las preguntas (se hacen todas de entrada, para que luego puedas dejar el PC trabajando).
-6. Cuando diga **¡Terminado!**, elige **Explorar la tarjeta SD** para ver el resultado, pon la tarjeta en el DMD y enciéndelo (ver [Primer arranque](#10-tras-la-copia--primer-arranque-del-dmd)).
+1. Abre la pestaña **Instalación**. La página de inicio hace dos preguntas:
+   - **Tu situación** — dos tarjetas: **Con una Recalbox** (el DMD muestra también los logos y la información de tu Recalbox) o **Sin Recalbox** (GIF, reloj y widgets, de forma autónoma);
+   - **Tu dispositivo** — **DMD ESP32** (una tarjeta microSD que pondrás en el DMD) o **Raspberry Pi** (una tarjeta preparada para la Pi). Es la única bifurcación: la pastilla de destino sigue tu elección.
+2. La página muestra lo que hace la instalación (pasos y duraciones, unos 10 minutos en total) y **comprueba sola, en segundo plano**, lo que hay que tener a mano: Recalbox encontrada en la red, tarjeta microSD del DMD o de la Pi detectada en este PC. **Comprobar de nuevo** repite las comprobaciones; nada es obligatorio (*Puedes empezar igualmente: la guía te ayudará*). **Detalles técnicos** da la versión detallada.
+3. **Empezar la instalación** abre la **guía**: una tarjeta hace las preguntas una a una (*Pregunta i de n*) y el mismo panel recorre después la instalación paso a paso (marcas, tiempo transcurrido y restante, tareas en paralelo). El registro técnico está tras **Ver el detalle técnico**. Si las ROMs están en un NAS que pide usuario, aparece un cuadro **Credenciales del NAS**: escribe el usuario y la contraseña.
+4. Al final, la pantalla **Terminado** resume lo hecho y responde a **¿Y ahora?**: con un DMD ESP32, **Copiar en la tarjeta microSD** (reemplazando o conservando los archivos ya presentes) se hace directamente en este panel; luego pon la tarjeta en el DMD y enciéndelo (ver [Primer arranque](#10-tras-la-copia--primer-arranque-del-dmd)); con una Raspberry Pi, la tarjeta ya está escrita: insértala en la Pi y enchúfala (termina de instalarse sola en 3 o 4 minutos).
 
 ---
 
 ## 5. El Modo 1 en detalle
 
-### Las preguntas al pulsar INICIAR
+### Las preguntas de la guía
 
-En este orden:
-
-**Antes de las preguntas**: una ventana de alerta te pide elegir el dispositivo — **DMD ESP32** (la tarjeta SD del DMD) o **Raspberry Pi** (una tarjeta nueva para la Pi, con su asistente). Tu elección la recoge la pastilla de destino.
+La guía hace primero las preguntas básicas: **Tus juegos** (la carpeta de ROMs), **Sistemas a procesar** (haz clic para elegir, o **Seleccionar todo**; sin selección, la guía te lo dice), **Versión de la Recalbox** (perfil de scraping, ver [Scraping](#scraping--obtener-las-imágenes-marquee)), **Tu dispositivo** e **Idioma de la descripción**. Con la opción **Sin Recalbox**, estas preguntas desaparecen. Después, en este orden:
 
 1. **WiFi del DMD (opcional)** — elige la red de **2,4 GHz**, escribe la contraseña y pulsa **Verificar**: el PC se conecta brevemente a esa red para comprobar que la contraseña es correcta. *Omitir (configurar más tarde)* es válido: el DMD ofrecerá entonces su propio punto de acceso en el primer arranque.
    - **Definir también una IP fija para el DMD (avanzado)** — solo si tu router *no* da ya una dirección fija al DMD. Usa **uno solo** de los dos métodos (una reserva en el router, **o** esta IP fija), nunca ambos. Los campos se rellenan según la red de tu PC, a modo orientativo: compruébalos.
@@ -111,11 +114,12 @@ En este orden:
    - **Varias Recalbox (opcional)** — una vez confirmada la Recalbox (o escrita a mano), una segunda ventana propone **añadir otras Recalbox**: escribe sus direcciones IP **separadas por comas** (4 como máximo en total), o déjalo vacío si no hay. El DMD **cambia solo** a la que esté encendida cuando la activa se apaga; los scripts se instalan en cada una y la lista se escribe en el `config.ini` del DMD (`recalbox_ips`). En la entrada manual también puedes escribir varias direcciones a la vez.
 3. **Imagen de respaldo** — la imagen que muestra el panel cuando un juego no tiene ninguna. Sí → elige una de las propuestas o importa la tuya (se redimensiona sola). No → se mantiene la actual.
 4. **Imágenes de sistemas** — nada que elegir: se instalan las versiones en inglés, francés y español, y el DMD muestra la del idioma de tu Recalbox (aunque lo cambies después).
-5. **Temas de Recalbox** — *¿Activar el seguimiento de los temas de Recalbox?* No: no se instala ningún tema y la opción queda desactivada en el DMD. Sí: la caja de herramientas lista los temas instalados en tu Recalbox, los compara con los de GitHub y los muestra con casillas para marcar (los de tu Recalbox vienen premarcados) — **solo se copian los marcados**. Un tema ya **actualizado en la tarjeta SD** no se marca. Si no se alcanza la Recalbox, obtienes la lista de todos los temas disponibles sin nada marcado; los temas de tu Recalbox que GitHub no ofrece se convierten después con el [Modo 12](#6-la-pestaña-avanzado--modos-2-a-15).
+5. **Temas de Recalbox** — *¿Activar el seguimiento de los temas de Recalbox?* No: no se instala ningún tema y la opción queda desactivada en el DMD. Sí: la caja de herramientas lista los temas instalados en tu Recalbox, los compara con los de GitHub y los muestra con casillas para marcar (los de tu Recalbox vienen premarcados) — **solo se copian los marcados**. Un tema ya **actualizado en la tarjeta SD** no se marca. Si no se alcanza la Recalbox, obtienes la lista de todos los temas disponibles sin nada marcado; los temas de tu Recalbox que GitHub no ofrece se convierten después con el [Modo 12](#6-la-pestaña-avanzado--modos-2-a-20).
 6. **Tarjeta SD** — elige la unidad (**Actualizar** si no aparece). FAT32 y 8 GB como mínimo.
 7. **Temas de citas** — *¿Instalar ahora los temas de citas del DMD?* Una ventana muestra una vista previa de cada tema (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz). Sí → se abre una ventana (temas oficiales **y** temas propuestos por la comunidad de Discord, con su número de entradas y su autor) sobre la tarjeta SD que acaba de elegir (véase abajo); No → no se instala nada y podrá lanzar el Modo 15 más tarde.
 8. **Pack de GIFs gratuito** — descarga los ~600 GIFs (arcade, consolas, ordenadores, pinball, Halloween, Navidad, …) desde GitHub para las playlists de reposo. La descarga empieza enseguida en segundo plano.
 9. **GIFs personalizados** — *Sí* te lleva a la pestaña **Playlist** en modo temporal: **Añadir una carpeta del PC…**, **Copiar selección**, opcionalmente **Construir playlist**, y luego pulsa el botón naranja parpadeante **Continuar** para reanudar.
+10. **Playlists** — la guía propone construir una playlist con tus carpetas de GIF; su nombre toma el de la carpeta marcada.
 
 ### Lo que hace después el proceso automático
 
@@ -130,7 +134,7 @@ Según el tamaño de tu colección, puede tardar desde unos minutos hasta un bue
 
 ---
 
-## 6. La pestaña Avanzado — Modos 2 a 18
+## 6. La pestaña Avanzado — Modos 2 a 20
 
 La columna izquierda agrupa los modos en seis categorías desplegables; el centro muestra las opciones del modo elegido; **Detalles del modo** lo explica. Úsala para rehacer solo una parte del trabajo.
 
@@ -139,6 +143,7 @@ La columna izquierda agrupa los modos en seis categorías desplegables; el centr
 | **DOWNLOAD FROM GITHUB** | **2 — `_defaults`** | Extrae los marquees *y* descarga las imágenes por defecto (`systems/_defaults`) desde GitHub. Pregunta si se sobrescriben los archivos existentes. |
 | | **15 — Temas de citas** | Descarga los temas de citas listos para usar (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming; francés, inglés, español) directamente en la tarjeta SD del DMD (véase abajo). Los temas **propuestos por la comunidad de Discord** (validados por el equipo, publicados en GitHub) están en la **misma ventana**, bajo los oficiales, con su **número de entradas** y su **autor**. Destino a elegir: la tarjeta SD, o el DMD **por Wi-Fi** (Raspberry Pi; ESP32 un tema cada vez, con verificación). El DMD lee 24 temas por idioma como máximo. |
 | | **11 — Pack de 600 GIFs** | Descarga el pack de GIFs gratuito en `gifs/`. |
+| | **20 — Logos reales (consolas)** | Descarga únicamente la carpeta de logos reales de las consolas desde GitHub a la carpeta de trabajo (copia a la tarjeta SD después). Con una Raspberry Pi accesible (demonio 3.74 o posterior), los logos se le envían por Wi-Fi: nada que copiar. |
 | **GAMELIST.XML** | **3 — Extracción** | Solo extrae las imágenes marquee de los `gamelist.xml` (eliges la carpeta de ROMs y los sistemas). |
 | | **8 — Imágenes faltantes** | Comprueba qué juegos **no** tienen imagen y escribe un informe (`mode8_report_*.txt`); un segundo botón compara ese informe con la carpeta de trabajo y la tarjeta SD (`mode8_final_report_*.csv/.txt`). |
 | | **18 — Solo tarjetas de texto** | Regenera **solo** las tarjetas de texto (nombre del juego) de los juegos sin imagen — la lista del Modo 8 más los juegos con la etiqueta logo vacía — directamente en `.raw565` en la carpeta de salida. Las tarjetas existentes se reemplazan, los no-juegos se excluyen, no se toca nada más. |
@@ -183,9 +188,14 @@ En la página web del DMD (página Playlist) se elige **cuál** playlist está a
 
 ---
 
+### Personalización
+
+La pestaña **Personalización** contiene la página **Temas** (los logos de los temas de tu Recalbox: ver *Temas de Recalbox* en el capítulo 6).
+
+<!--ALPHA-->
 ### Personalización — Gestión de los GIFs de los juegos
 
-La pestaña **Personalización** tiene dos páginas: **Reemplazo de logo** y **Gestión de los GIFs de los juegos**. La segunda elige los GIFs que el DMD reproduce durante una partida (y en reposo demo) para **el juego en curso**: elija la **fuente** (la tarjeta SD del DMD o una Raspberry Pi por Wi-Fi), un sistema (o **Todos**) y un juego. La zona de casillas muestra los GIFs del juego: los ya copiados en la carpeta **/gifs_jeux** (marcados), los de la tarjeta / de la Pi y los candidatos aproximados.
+La pestaña **Personalización** contiene, en esta versión ALPHA, dos páginas además de **Temas**: **Reemplazo de logo** y **Gestión de los GIFs de los juegos**. La segunda elige los GIFs que el DMD reproduce durante una partida (y en reposo demo) para **el juego en curso**: elija la **fuente** (la tarjeta SD del DMD o una Raspberry Pi por Wi-Fi), un sistema (o **Todos**) y un juego. La zona de casillas muestra los GIFs del juego: los ya copiados en la carpeta **/gifs_jeux** (marcados), los de la tarjeta / de la Pi y los candidatos aproximados.
 
 - **Reemplazo de logo** — la lista de juegos admite **selección múltiple** (Ctrl o Mayús + clic): **Tarjeta de texto** y **Cancelar (N)** se aplican entonces a todo el grupo. La pestaña se abre en **Todos los sistemas**. Menú **Herramientas**: **Restaurar mis logos** (reescribe tus personalizaciones en la tarjeta, o las reenvía a la Pi por Wi-Fi; si ni la tarjeta ni el PC tienen ninguna, ofrece tu última copia), **Guardar todas mis personalizaciones (zip)** y **Restaurar desde una copia (zip)**.
 
@@ -201,6 +211,7 @@ La pestaña **Personalización** tiene dos páginas: **Reemplazo de logo** y **G
 - **Mixto** — casilla **« Modo mixto »** marcada en la configuración web del DMD (página *Pantalla* > *GIFs del juego*, con su « ? »): un juego que tiene GIFs en la carpeta reproduce **solo esos**; un juego sin ninguno en la carpeta vuelve a la búsqueda automática en /gifs.
 
 El ajuste « mixto » está en el DMD (o la Pi), no en la caja de herramientas: la página solo muestra el contenido de la carpeta. El botón **? Ayuda** de la página recuerda estos tres modos.
+<!--/ALPHA-->
 
 ## 8. Las pestañas Configuración, Logs y Ayuda
 
@@ -208,6 +219,19 @@ El ajuste « mixto » está en el DMD (o la Pi), no en la caja de herramientas: 
 - **Logs** — todo lo que la caja de herramientas escribe mientras trabaja. El filtro **Nivel** muestra *Todo*, *Alertas+Errores* o solo *Errores*. Cuando algo va mal, es el primer sitio donde mirar y lo que hay que copiar al informar de un problema.
 - **Ayuda** — este manual. **Abrir en el navegador** lo muestra en tu navegador web.
 - **Diagnóstico** (última pestaña) — mide de forma continua el enlace con el DMD: **señal**, **latencia** y **pérdida de paquetes** (tres tarjetas coloreadas según la calidad), dos curvas con su historial en color, valores actuales y estadísticas. Incluye también un **monitor serie USB** (abrir el puerto no reinicia la placa) y un botón de **exportar .zip** (informe del PC, puertos USB, información del DMD sin contraseñas, registro serie, mediciones en CSV) para adjuntar a una petición de ayuda. La medición se detiene al salir de la pestaña.
+
+  El **informe** (copia, página HTML o exportación .zip) empieza por un **análisis** (puntos de atención) y no se limita a las mediciones Wi-Fi: al crearse **carga por completo las páginas web reales del DMD** (inicio, `cfg.js`, *basic*, *widgets*, ajustes) e indica de cada una si está completa o **cortada a mitad** — el síntoma de una página de configuración que se queda azul o vacía. Comprueba también el **paquete de páginas** del DMD, compara el **ping de paquetes pequeños y grandes** (un Wi-Fi que pierde las tramas grandes corta las páginas aunque el ping normal sea bueno), señala una IP asignada por **DHCP** (puede cambiar en cada reinicio) y, si el monitor serie está abierto, resume las líneas `[WEB]` del registro (bloqueos de envío, páginas abandonadas, mayor bloque de memoria libre). Durante esta prueba el DMD se pausa brevemente (*WEB DMD CONFIG*) y se reanuda solo. Un registro tomado por USB da una señal más fuerte que en el uso normal: el cable acerca el DMD al PC (a menudo al router).
+
+  El bloque **Discord** envía una **Petición de ayuda…**: tras una vista previa de lo que sale y un clic en *Enviar*, el informe y el registro serie (direcciones IP, direcciones MAC y nombre del Wi-Fi eliminados) llegan al canal de soporte del servidor de Discord del proyecto. El código de emparejamiento es el comando `/dmdlink` del servidor; no sale nada sin tu clic.
+
+<!--ALPHA-->
+### Lo que añade la versión ALPHA
+
+- **Identificación**: título de ventana `*** ALPHA ***`, barra de título roja, « ALPHA » en el número de compilación. La pre-release solo existe en versión **portable**.
+- **Canal alpha**: las alertas (firmware, demonio Pi, scripts de Recalbox, caja de herramientas) siguen el canal alpha. Si el DMD anuncia un canal distinto del de esta caja de herramientas, una alerta propone descargar la del canal del DMD, y el **Modo 14** (actualización Wi-Fi) solo se desactiva en ese caso. Los recursos del Modo 1 siguen el canal del DMD de destino, y el perfil de temas por defecto es el de la Recalbox 11.
+- **Personalización**: las páginas **Reemplazo de logo** y **Gestión de los GIFs de los juegos** (capítulo 7).
+- **Diagnóstico → Discord**: **Detección de versiones…** envía las versiones realmente detectadas (caja de herramientas, firmware o demonio Pi, scripts, Recalbox) para las pruebas alpha; **Pruebas alpha…** abre el plan de pruebas de Discord, para rellenar desde la caja de herramientas: el resultado sale con las versiones detectadas, y una prueba cuenta como « lista para estable » solo si se hizo con esas versiones reales.
+<!--/ALPHA-->
 
 ---
 
@@ -258,5 +282,6 @@ El campo de dirección acepta **varias Recalbox separadas por comas** (por ejemp
 | **El DMD no muestra nada al iniciar un juego** | Scripts ausentes o antiguos → vuelve a ejecutar el **Modo 9** y reinicia EmulationStation. Comprueba la IP de la Recalbox en la página web del DMD. |
 | **La ventana se corta / texto demasiado pequeño (pantalla de alta densidad)** | La interfaz sigue la escala de pantalla de Windows; cierra sesión y vuelve a entrar tras cambiar la escala. El número de compilación de la barra de título nos ayuda a reproducir un problema. |
 | **Una copia a la tarjeta SD se detuvo** | Vuelve a lanzar la copia del Modo 1: la caja de herramientas ofrece **reanudar** donde se detuvo. |
+| **La página de configuración del DMD se queda azul o vacía** | Escribe completo `http://` seguido de la IP **que muestra el DMD** (con DHCP puede cambiar de un reinicio a otro: no uses un favorito antiguo), con una sola pestaña, y pulsa F5. Si se repite, pestaña **Diagnóstico → Informe**: la sección *Páginas web del DMD* indica qué página se corta, el estado del paquete de páginas y si el Wi-Fi pierde los paquetes grandes. Reserva la IP del DMD en el router. |
 
 **¿Sigues atascado?** Copia el contenido de la pestaña **Logs** y el número de compilación de la barra de título, y abre una incidencia en la [página de GitHub](https://github.com/shan-aya/RecalBoxDMD) — o lee antes la [FAQ](https://github.com/shan-aya/RecalBoxDMD/blob/main/FAQ.es.md) (alimentación USB, calidad de la tarjeta SD, bucles de WiFi, IP fija…).

@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # RecalBoxDMD_diag.py -- logique du Mode 21 « Diagnostic » (USB + Wi-Fi) : aucune dependance Tk, testable seule.
 #
+# v2 - 2026-11-29 - safe-modify - ANALYSE PLUS FIABLE (cas d'un testeur dont les pages de configuration restaient bleues : le rapport affichait « tout est bon » parce que
+#   seules de PETITES reponses etaient testees). Ajoute : test de chargement COMPLET des vraies pages web du DMD (taille recue / annoncee, duree, coupure en cours de transfert),
+#   etat du paquet de pages (/webpack-status), ping de GROS paquets (1400 o) compare aux petits (le Wi-Fi qui perd les grosses trames coupe les pages), et lecture des lignes [WEB]
+#   du journal serie (blocages d'emission tcpSendAll, pages abandonnees, plus gros bloc libre). Scope: common
 # v1 - 2026-10-31 - safe-modify - Creation. Reprend le mode diagnostic de la page web du DMD (/config/diag : POST /diag-start,
 #   GET /diag-data toutes les 2 s, POST /diag-stop, POST /dmd-resume ; memes baremes de qualite / memes codes de deconnexion),
 #   ajoute un moniteur SERIE (pyserial, DTR/RTS maintenus bas : ouvrir le port NE redemarre PAS le DMD), un ping ICMP du PC,
@@ -123,14 +127,14 @@ def device_kind(load: dict | None, diag: dict | None) -> str:
     return "ESP32"
 
 
-def ping_ms(ip: str, timeout_ms: int = 1000):
-    """Ping ICMP du PC vers `ip` : ms (float) ou None. Sans fenetre console."""
+def ping_ms(ip: str, timeout_ms: int = 1000, size: int = 0):
+    """Ping ICMP du PC vers `ip` : ms (float) ou None. Sans fenetre console. `size` = octets de donnees (0 = valeur par defaut du systeme, 32 sous Windows)."""
     try:
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         if os.name == "nt":
-            cmd = ["ping", "-n", "1", "-w", str(timeout_ms), ip]
+            cmd = ["ping", "-n", "1", "-w", str(timeout_ms)] + (["-l", str(size)] if size else []) + [ip]
         else:
-            cmd = ["ping", "-c", "1", "-W", str(max(1, timeout_ms // 1000)), ip]
+            cmd = ["ping", "-c", "1", "-W", str(max(1, timeout_ms // 1000))] + (["-s", str(size)] if size else []) + [ip]
         out = subprocess.run(cmd, capture_output=True, timeout=timeout_ms / 1000.0 + 3, creationflags=flags).stdout
         txt = out.decode("mbcs" if os.name == "nt" else "utf-8", "replace")
         m = re.search(r"(?:temps|time|tiempo)\s*[=<]\s*([\d.,]+)\s*ms", txt, re.I)
@@ -141,6 +145,78 @@ def ping_ms(ip: str, timeout_ms: int = 1000):
     except Exception:
         pass
     return None
+
+
+# ---------------------------------------------------------------- test des VRAIES pages web du DMD (et pas seulement /diag-data)
+WEB_PAGES = ("/", "/config/basic", "/config/widgets", "/load")      # accueil, une page legere, la page la plus lourde, les reglages
+BIG_PING = 1400                                                      # octets : une trame Wi-Fi presque pleine (les pages tombent apres 5 a 7 Ko = plusieurs grosses trames)
+
+
+def fetch_page(ip: str, path: str, timeout: float = 6.0) -> dict:
+    """GET COMPLET d'une page, sans exception : {path, status, bytes, expected, ms, ok, err, body}. `ok` n'est vrai que si la reponse est 200 ET entiere
+    (taille recue = Content-Length). Une connexion coupee en cours de transfert (le DMD abandonne apres 2 s sans emission) donne ok=False et err='coupee'."""
+    import http.client
+    res = {"path": path, "status": None, "bytes": 0, "expected": None, "ms": None, "ok": False, "err": "", "body": b""}
+    with _HTTP_LOCK:
+        t0 = time.perf_counter()
+        c = None
+        try:
+            c = http.client.HTTPConnection(ip, 80, timeout=timeout)
+            c.request("GET", path, headers={"Connection": "close", "Cache-Control": "no-cache"})
+            r = c.getresponse()
+            res["status"] = r.status
+            cl = r.getheader("Content-Length")
+            res["expected"] = int(cl) if cl and cl.isdigit() else None
+            buf = bytearray()
+            try:
+                while True:
+                    ch = r.read(2048)
+                    if not ch:
+                        break
+                    buf += ch
+            except http.client.IncompleteRead as e:
+                buf += e.partial
+                res["err"] = "coupee"
+            res["body"] = bytes(buf)
+            res["bytes"] = len(buf)
+            if res["expected"] is not None and len(buf) < res["expected"]:
+                res["err"] = "coupee"
+            res["ok"] = (r.status == 200 and not res["err"])
+        except Exception as e:   # noqa: BLE001
+            res["err"] = (res["err"] or type(e).__name__)
+            res["detail"] = str(e)[:120]
+        finally:
+            res["ms"] = round((time.perf_counter() - t0) * 1000.0)
+            if c is not None:
+                try:
+                    c.close()
+                except Exception:   # noqa: BLE001
+                    pass
+    return res
+
+
+def web_probe(ip: str) -> dict:
+    """Releve de l'etat WEB du DMD pour le rapport : etat du paquet de pages (/webpack-status), chargement complet des pages (+ cfg.js trouve dans l'accueil)
+    et ping petits / gros paquets. Bloquant (a lancer dans un fil), sequentiel (serveur mono-connexion). Les pages /config/* mettent le DMD en pause : l'appelant
+    envoie ensuite /dmd-resume (cf. WifiDiag.collect_extra)."""
+    out = {"webpack": None, "pages": [], "ping_small": [], "ping_big": [], "big_size": BIG_PING}
+    wp, _r, _e = http_json(ip, "/webpack-status", "GET", 5)
+    out["webpack"] = wp or None
+    cfgjs = None
+    for p in WEB_PAGES:
+        r = fetch_page(ip, p)
+        if p == "/" and r["body"]:
+            m = re.search(rb'(/cfg\.js\?h=[0-9A-Za-z]+)', r["body"])
+            cfgjs = m.group(1).decode() if m else None
+        r.pop("body", None)
+        out["pages"].append(r)
+        if p == "/" and cfgjs:
+            r2 = fetch_page(ip, cfgjs)
+            r2.pop("body", None)
+            out["pages"].append(r2)
+    out["ping_small"] = [ping_ms(ip) for _ in range(8)]
+    out["ping_big"] = [ping_ms(ip, 1500, BIG_PING) for _ in range(8)]
+    return out
 
 
 # ---------------------------------------------------------------- mesure Wi-Fi (miroir de /config/diag)
@@ -156,6 +232,7 @@ class WifiDiag:
         self.errors = 0
         self.reach: dict = {}
         self.reach_ips: dict = {}
+        self.probe: dict | None = None    # releve web (web_probe) : pages, paquet de pages, ping petits / gros paquets
         self._stop = threading.Event()
         self._th: threading.Thread | None = None
 
@@ -199,6 +276,13 @@ class WifiDiag:
             targets["Recalbox"] = rb
         self.reach = {name: [ping_ms(ip) for _ in range(4)] for name, ip in targets.items()}
         self.reach_ips = targets
+        # Test des vraies pages + gros paquets. Les pages /config/* mettent le DMD en pause : on le remet en marche apres (sauf si la mesure Wi-Fi tourne,
+        # son arret s'en charge deja).
+        try:
+            self.probe = web_probe(self.ip)
+        finally:
+            if not self.running:
+                http_json(self.ip, "/dmd-resume", "POST", 4)
 
     def _run(self) -> None:
         d, _r, err = http_json(self.ip, "/load", "GET", 8)
@@ -406,6 +490,42 @@ def serial_summary(lines) -> list[str]:
     return out
 
 
+_WEB_STALL = re.compile(r"tcpSendAll (?:stall|erreur)")
+_WEB_ABORT = re.compile(r"sendWebPackEntry (\S+): abandon a (\d+)/(\d+)")
+_WEB_PAGE = re.compile(r"\[WEB\] page (\S+) \(SD\) (\d+) octets en (\d+)ms")
+_HEAP_GIF = re.compile(r"libre=(\d+) maxalloc=(\d+)")
+
+
+def web_facts(lines) -> dict:
+    """Ce que le journal serie dit du SERVEUR WEB du DMD : pages servies depuis la SD (nombre, duree), blocages d'emission TCP (tcpSendAll),
+    pages abandonnees en route (nom, octets envoyes / total), paquet de pages absent ou invalide, et plus gros bloc memoire libre (maxalloc) vu."""
+    stalls = aborts = pack_bad = 0
+    abort_list, pages, ms = [], 0, []
+    maxalloc = []
+    for ln in lines:
+        if _WEB_STALL.search(ln):
+            stalls += 1
+        m = _WEB_ABORT.search(ln)
+        if m:
+            aborts += 1
+            abort_list.append(f"{m.group(1)} {m.group(2)}/{m.group(3)}")
+        m = _WEB_PAGE.search(ln)
+        if m:
+            pages += 1
+            ms.append(int(m.group(3)))
+        if "paquet de pages absent ou invalide" in ln:
+            pack_bad += 1
+        m = _HEAP.search(ln)
+        if m:
+            maxalloc.append(int(m.group(2)))
+        else:
+            m = _HEAP_GIF.search(ln)
+            if m:
+                maxalloc.append(int(m.group(2)))
+    return {"stalls": stalls, "aborts": aborts, "abort_list": abort_list[:12], "pages": pages, "page_ms_avg": (round(sum(ms) / len(ms)) if ms else None),
+            "page_ms_max": (max(ms) if ms else None), "pack_bad": pack_bad, "maxalloc_min": (min(maxalloc) if maxalloc else None)}
+
+
 def config_lines(load: dict | None, limit: int = 110) -> list[str]:
     """Configuration complete du DMD (/load) : cles non vides, secrets masques, valeurs tronquees."""
     if not load:
@@ -585,4 +705,6 @@ def export_zip(path: str, report: str, wifi: WifiDiag | None, serial_lines, html
             z.writestr("device_load.json", json.dumps(redact(wifi.load), indent=1, ensure_ascii=False))
         if wifi and wifi.last:
             z.writestr("diag_data.json", json.dumps(wifi.last, indent=1, ensure_ascii=False))
+        if wifi and wifi.probe:
+            z.writestr("web_probe.json", json.dumps(wifi.probe, indent=1, ensure_ascii=False))
     return path

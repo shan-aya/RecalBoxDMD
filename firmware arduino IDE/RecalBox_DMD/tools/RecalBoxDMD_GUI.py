@@ -4,7 +4,8 @@
 # ============================================
 # Version actuelle : v200
 #
-# v238 - 2026-11-29 - safe-modify - Mode 1 : la COPIE vers la carte microSD (ESP32) se fait DANS le panneau guide (_guide_copy_to_sd, guide._start_copy / copy_done : copier en remplacant / en gardant / plus tard, progression, resultat, Terminer -> retour a l'accueil) au lieu de fermer le panneau et de renvoyer a l'ancien formulaire technique ; la carte choisie est toujours reconnue meme si elle a servi a un Raspberry Pi (panneau de copie, themes) ; Pi : la lecture du journal du processus eleve tolere un partage momentane (RecalBoxDMD_pi.read_progress).
+# v239 - 2026-11-29 - safe-modify - AIDE PAR CANAL : HELP.md / .fr.md / .es.md decrivent l'usage reel de la version (Installation guidee, onglet Personnalisation, Diagnostic) ; les passages propres a la pre-release sont encadres par des lignes <!--ALPHA--> ... <!--/ALPHA--> que _help_for_channel() retire dans un build STABLE (onglet Aide ET « Ouvrir dans le navigateur », qui ouvre alors une copie filtree). Scope: common
+# v238 -2026-11-29 - safe-modify - Mode 1 : la COPIE vers la carte microSD (ESP32) se fait DANS le panneau guide (_guide_copy_to_sd, guide._start_copy / copy_done : copier en remplacant / en gardant / plus tard, progression, resultat, Terminer -> retour a l'accueil) au lieu de fermer le panneau et de renvoyer a l'ancien formulaire technique ; la carte choisie est toujours reconnue meme si elle a servi a un Raspberry Pi (panneau de copie, themes) ; Pi : la lecture du journal du processus eleve tolere un partage momentane (RecalBoxDMD_pi.read_progress).
 # v237 - 2026-11-29 - safe-modify - Question des citations (panneau guide) : apercus a leur taille d'origine sur TOUS les chemins (le pied de carte est construit avant de mesurer la place libre ; apres un formulaire long comme les reglages du Pi la mesure etait faussee et les apercus reduits de moitie) ; marges verticales reduites.
 # v236 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : galerie de l'image de secours sans second titre ; question des citations : texte condense (mode1_quotes_q_short) et apercus a leur taille d'origine ; carte microSD (ESP32) : TOUTES les cartes amovibles sont proposees, y compris celle qui a servi a un Raspberry Pi (RBPIDMD, signalee comme reformatee), la plus grande d'abord et deja selectionnee, dialogue compact sans ascenseur ; formulaire Wi-Fi : boutons en pied de carte (tient sans ascenseur).
 # v235 - 2026-11-29 - safe-modify - Mode 1 (panneau guide) : boutons des listes (themes, systemes, GIF perso, playlists, citations) et Oui/Non avec apercus dans le PIED de la carte, listes ajustees a toute la place restante (_fit_inline_list : plus aucun ascenseur de carte) ; galerie d'apercus des citations reduite pour tenir sans ascenseur ; playlists : nom propose d'apres l'unique dossier coche (comme l'onglet Playlist) ; fenetre d'attente du controle version Recalbox dans la carte ; panneau de traitement : mise a jour des textes sur place (plus de demontage/remontage de la carte a chaque image).
@@ -7216,10 +7217,27 @@ class RetroBoxLEDGui:
 
         md_renderer.render_markdown_in_text(
             self.help_text,
-            readme_text,
+            self._help_for_channel(readme_text),
             on_external_link=lambda url: webbrowser.open_new_tab(url),
             on_anchor_link=self._help_scroll_to_anchor,
         )
+
+    def _help_for_channel(self, text: str) -> str:
+        """Aide propre au canal du build : les blocs encadres par des lignes <!--ALPHA--> / <!--/ALPHA--> (fonctions de la pre-release) sont retires dans un build STABLE ;
+        dans un build ALPHA seules les lignes de balise disparaissent. Les balises sont des commentaires HTML : invisibles aussi sur GitHub."""
+        alpha = getattr(getattr(self, "tkmod", None), "ACTIVE_CHANNEL", "stable") == "alpha"
+        out, skip = [], False
+        for ln in text.splitlines():
+            s = ln.strip()
+            if s == "<!--ALPHA-->":
+                skip = not alpha
+                continue
+            if s == "<!--/ALPHA-->":
+                skip = False
+                continue
+            if not skip:
+                out.append(ln)
+        return "\n".join(out) + "\n"
 
     def _help_scroll_to_anchor(self, anchor: str) -> None:
         """Scroll vers l'ancre donnee.
@@ -7310,6 +7328,13 @@ class RetroBoxLEDGui:
         base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
         readme_path = base_dir / readme_name
         try:
+            try:      # copie filtree par canal (sinon les balises <!--ALPHA--> et les passages de la pre-release apparaitraient dans une version stable)
+                import tempfile
+                cp = Path(tempfile.gettempdir()) / f"RecalBoxDMD_{readme_name}"
+                cp.write_text(self._help_for_channel(readme_path.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
+                readme_path = cp
+            except Exception:   # noqa: BLE001
+                pass
             webbrowser.open_new_tab(str(readme_path.resolve()))
         except Exception as e:
             messagebox.showerror(
