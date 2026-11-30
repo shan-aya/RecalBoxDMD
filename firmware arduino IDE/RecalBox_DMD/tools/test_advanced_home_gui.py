@@ -1,0 +1,125 @@
+# -*- coding: utf-8 -*-
+"""Test de l'application REELLE (vrai mainloop Tk) : l'ACCUEIL de l'onglet Avance (RecalBoxDMD_advanced_home). Verifie : AIDE est le dernier onglet, l'accueil recouvre l'onglet Avance,
+les modes de l'autre cible sont masques (14 en cible Pi, 16/17 en cible ESP32) puis reapparaissent avec « Voir aussi l'autre cible », la recherche et les filtres reduisent les cartes,
+un clic sur une carte selectionne le mode et masque l'accueil, le rail ne montre que le groupe du mode, « Tous les outils » rouvre l'accueil, les titres suivent la langue.
+Usage : python test_advanced_home_gui.py"""
+import os
+import sys
+import tempfile
+import tkinter as tk
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import RecalBoxDMD_prefs as P  # noqa: E402
+
+_tmp = Path(tempfile.mkdtemp())
+P.PREFS_FILE = _tmp / "prefs.json"
+os.environ["APPDATA"] = str(_tmp)
+os.environ["LOCALAPPDATA"] = str(_tmp)
+import RecalBoxDMD_GUI as g  # noqa: E402
+import RecalBoxDMD_tool as tkm  # noqa: E402
+
+fails = 0
+
+
+def check(cond, what):
+    global fails
+    print(("ok     " if cond else "ECHEC  ") + what, file=sys.__stdout__, flush=True)
+    if not cond:
+        fails += 1
+
+
+app = g.RetroBoxLEDGui(tkm, Path(tempfile.mkdtemp()))
+tkm.ensure_dependencies = lambda *a, **k: None
+
+
+def pump(sec=0.6):
+    app.root.after(int(sec * 1000), app.root.quit)
+    app.root.mainloop()
+
+
+def card_modes():
+    """numeros des cartes affichees (pastille = 1er Label de chaque carte)."""
+    out = []
+    for w in app._adv_home.inner.winfo_children():
+        if isinstance(w, tk.Frame) and w.cget("relief") == "solid":
+            row1 = w.winfo_children()[0]
+            out.append(row1.winfo_children()[0].cget("text"))
+    return out
+
+
+def home_shown():
+    h = app._adv_home
+    return h is not None and h.frame is not None and h.frame.winfo_exists() and bool(h.frame.winfo_manager())
+
+
+tabs = [app.nb_top.tab(t, "text") for t in app.nb_top.tabs()]
+check(app.nb_top.index(app.tab_help) == len(tabs) - 1, "AIDE est le dernier onglet (%s)" % tabs)
+check(app._adv_home is not None, "l'accueil Avance est instancie")
+
+pump(2.0)     # laisse finir les rappels de demarrage (suivi de la cible dans les onglets, etc.) avant de fixer la cible
+app.nb_top.select(app.tab_advanced)
+pump(0.5)
+app.target_var.set("esp")
+app._apply_target("esp", resync=False)    # sans le garde-fou « carte SD » du clic manuel (il peut rebasculer ou alerter)
+app.nb_top.select(app.tab_advanced)
+pump(1.0)
+check(home_shown(), "l'accueil recouvre l'onglet Avance")
+m = card_modes()
+check(len(m) >= 14, "cartes affichees : %s" % m)
+check("14" in m and "16" not in m and "17" not in m, "cible ESP32 : 14 visible, 16/17 masques")
+
+app._adv_home._toggle_other()
+pump(0.3)
+check({"14", "16", "17"} <= set(card_modes()), "« voir l'autre cible » montre 14, 16 et 17")
+app._adv_home._toggle_other()
+
+app._adv_home.query.set("cache")
+pump(0.3)
+check(set(card_modes()) == {"6", "7"}, "recherche « cache » -> 6 et 7 (%s)" % card_modes())
+app._adv_home.query.set("9")
+pump(0.3)
+check("9" in card_modes() and len(card_modes()) <= 3, "recherche par numero « 9 » (%s)" % card_modes())
+app._adv_home.query.set("")
+app._adv_home._toggle_filter("wifi")
+pump(0.3)
+check(set(card_modes()) >= {"15", "10", "14", "19"} and "6" not in card_modes(), "filtre Wi-Fi (%s)" % card_modes())
+app._adv_home._toggle_filter("wifi")
+
+app._adv_home.open_mode("6")
+pump(0.8)
+check(not home_shown() and app.mode_var.get() == "6", "clic carte 6 : mode selectionne, accueil masque")
+check(app._accordion_open_category == "caches" and app._rail_frames["caches"].winfo_manager() == "pack"
+      and all(f.winfo_manager() == "" for k, f in app._rail_frames.items() if k != "caches"), "rail = groupe « caches » seul")
+check(app._adv_home_btn.winfo_ismapped(), "bouton « Tous les outils » visible")
+app._on_accordion_toggle("pi")
+pump(0.2)
+check(app._rail_frames["pi"].winfo_manager() == "pack" and app._rail_frames["caches"].winfo_manager() == "", "changement de groupe du rail")
+app._on_accordion_toggle("caches")
+
+app._adv_home.show_home()
+pump(0.8)
+check(home_shown(), "« Tous les outils » rouvre l'accueil")
+
+app.lang_var.set("en")
+app._on_language_changed() if hasattr(app, "_on_language_changed") else None
+pump(1.0)
+tx = []
+
+
+def walk(w):
+    for c in w.winfo_children():
+        try:
+            tx.append(str(c.cget("text")))
+        except tk.TclError:
+            pass
+        walk(c)
+
+
+walk(app._adv_home.frame)
+check("GET CONTENT" in tx, "titres de groupe en anglais apres changement de langue")
+
+print("%d echec(s)" % fails, file=sys.__stdout__)
+app.root.destroy()
+sys.exit(1 if fails else 0)

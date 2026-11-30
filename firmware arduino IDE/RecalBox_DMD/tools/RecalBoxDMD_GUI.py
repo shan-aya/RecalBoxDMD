@@ -4235,6 +4235,13 @@ class RetroBoxLEDGui:
             self.root.after(_ms, self._color_alpha_title_bar)
         self._build_mode_area(self.tab_main)  # Mode 1 seulement
         self._build_mode_area_advanced(self.tab_advanced)  # Modes 2-7
+        self._adv_home = None
+        try:   # 2026-11-30 : accueil de l'onglet Avance (cartes par intention + recherche). Une panne ne doit pas empecher l'ouverture : le formulaire d'origine reste dessous.
+            import RecalBoxDMD_advanced_home as _ahm
+            self._adv_home = _ahm.AdvancedHome(self, self.tab_advanced)
+            self.root.after(250, self._adv_home.start)
+        except Exception:   # noqa: BLE001
+            self._adv_home = None
         self._build_progress_frame(self.root)
         self._build_footer_strip()
 
@@ -4397,8 +4404,8 @@ class RetroBoxLEDGui:
         self.nb_top.add(self.tab_advanced, text=ui["tab_advanced"])
         self.nb_top.add(self.tab_logs, text="Logs")
         self.nb_top.add(self.tab_params, text=ui["tab_params"])
-        self.nb_top.add(self.tab_help, text=ui["tab_help"])
         self.nb_top.add(self.tab_diag, text=ui["tab_diag"])
+        self.nb_top.add(self.tab_help, text=ui["tab_help"])   # 2026-11-30 : AIDE passe en DERNIERE position (apres Diagnostic)
 
         self._build_playlist_tab(self.tab_playlist)
         if CUSTOM_LOGOS_TAB:
@@ -7859,15 +7866,23 @@ class RetroBoxLEDGui:
         # deja employe partout dans ce fichier (panneaux de detail par
         # mode, voir _on_mode_changed) -- risque le plus faible vis-a-vis
         # du decoupage d'image de fond par theme.
+        # 2026-11-30 : refonte de l'onglet Avance. Les groupes sont ceux de l'accueil (RecalBoxDMD_advanced_home.GROUPS) ; la colonne de gauche n'affiche plus qu'un
+        # « rail » = le groupe du mode courant (aucun repli a manipuler), l'accueil (cartes + recherche) etant la porte d'entree. Titres de groupe : selon la langue.
         self._accordion_categories: list[tuple[str, str, list[str]]] = [
-            ("github", "accordion_cat_github", ["2", "15", "11", "20"]),
-            ("gamelist", "accordion_cat_gamelist", ["3", "8", "18"]),
-            ("images", "accordion_cat_images", ["4", "5", "10"]),
+            ("content", "accordion_cat_github", ["2", "15", "11", "20"]),
+            ("images", "accordion_cat_images", ["3", "8", "18", "4", "5", "10"]),
             ("caches", "accordion_cat_caches", ["6", "7"]),
-            ("scripts", "accordion_cat_scripts", ["9"]),
-            ("firmware", "accordion_cat_firmware", ["14", "19"]),
-            ("raspberrypi", "accordion_cat_pi", ["16", "17"]),
+            ("recalbox", "accordion_cat_scripts", ["9"]),
+            ("dmd", "accordion_cat_firmware", ["14", "19"]),
+            ("pi", "accordion_cat_pi", ["16", "17"]),
         ]
+        self._adv_home_btn = tk.Button(
+            left, text=ui.get("adv_all_tools", "‹ Tous les outils"), command=lambda: self._adv_home.show_home() if getattr(self, "_adv_home", None) else None,
+            bg="#FFFFFF", fg="black", bd=2, relief="solid", padx=8, pady=1, font=("TkDefaultFont", 10, "bold"), cursor="hand2",
+        )
+        self._adv_home_btn._fixed_theme_colors = ("#FFFFFF", "#000000")
+        self._adv_home_btn.pack(anchor="w", fill="x", pady=(0, 4), before=self.mode_title_lbl_adv)
+        self.mode_title_lbl_adv.pack_forget()   # le libelle « Mode » devient inutile : l'en-tete du rail porte le titre du groupe
         mode_short_titles = {
             "2": ui["mode2_short_title"],
             "3": ui["mode3_short_title"],
@@ -7889,6 +7904,7 @@ class RetroBoxLEDGui:
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
+        self._rail_frames: dict[str, tk.Frame] = {}
         self._accordion_open_category = (
             self._accordion_category_for_mode(self.mode_var.get())
             or self._accordion_categories[0][0]
@@ -7908,7 +7924,9 @@ class RetroBoxLEDGui:
             # toujours au-dessus, corps en dessous), jamais l'ordre parmi
             # les enfants de "left".
             category_frame = tk.Frame(left, bg="#F3F3F3")
-            category_frame.pack(anchor="w", fill="x")
+            self._rail_frames[cat_key] = category_frame
+            if cat_key == self._accordion_open_category:
+                category_frame.pack(anchor="w", fill="x")   # rail : seul le groupe courant est affiche
 
             header = tk.Label(
                 category_frame,
@@ -7917,12 +7935,10 @@ class RetroBoxLEDGui:
                 fg="black",
                 font=("TkDefaultFont", 11, "bold"),
                 anchor="w",
-                cursor="hand2",
                 padx=6,
                 pady=0,
             )
             header.pack(anchor="w", fill="x", pady=(1, 0))
-            header.bind("<Button-1>", lambda e, k=cat_key: self._on_accordion_toggle(k))
             self._accordion_headers[cat_key] = header
 
             body = tk.Frame(category_frame, bg="#F3F3F3")
@@ -7949,8 +7965,7 @@ class RetroBoxLEDGui:
                 # indente les radios sous leur en-tete de categorie.
                 rb.pack(anchor="w", fill="x", pady=0, padx=(14, 0))
                 self._mode_radios_adv[m] = rb
-            if cat_key == self._accordion_open_category:
-                body.pack(anchor="w", fill="x")
+            body.pack(anchor="w", fill="x")   # le corps est toujours deplie : c'est le cadre du groupe qui est affiche / masque
         self._install_mode_previews()   # v123 : infobulles d'apercu (Download from GitHub)
         self.root.after(0, self._refresh_mode_availability)   # P3 : grisage initial selon la cible
         self.root.after(900, self._refresh_playlist_target_ui)
@@ -7961,6 +7976,7 @@ class RetroBoxLEDGui:
         spacer.pack(fill="both", expand=True)
         path_box = tk.Frame(left, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=2)
         path_box.pack(fill="x", pady=(4, 0))
+        self._rail_spacer = spacer
         self.roms_path_var_adv = tk.StringVar(value=str(self.sd_dir / "systems"))
         self.btn_pick_roms_adv = tk.Button(
             path_box,
@@ -9744,9 +9760,12 @@ class RetroBoxLEDGui:
         return None
 
     def _accordion_header_text(self, cat_key: str, cat_ui_key: str, ui: dict) -> str:
-        is_open = getattr(self, "_accordion_open_category", None) == cat_key
-        prefix = "▾" if is_open else "▸"
-        return f"{prefix} {ui.get(cat_ui_key, cat_key)}"
+        """Titre du groupe (en-tete du rail), dans la langue courante -- RecalBoxDMD_advanced_home.T."""
+        try:
+            import RecalBoxDMD_advanced_home as _ah
+            return _ah.group_title(self.lang_var.get(), cat_key)
+        except Exception:   # noqa: BLE001
+            return ui.get(cat_ui_key, cat_key)
 
     # ------------------------------------------------------------------
     # v123 -- infobulles d'apercu des modes « Download from GitHub »
@@ -9880,20 +9899,12 @@ class RetroBoxLEDGui:
         visible plutot que tout replier."""
         if getattr(self, "_accordion_open_category", None) == cat_key:
             return
-        ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
         prev = self._accordion_open_category
         self._accordion_open_category = cat_key
-        for c_key, c_ui_key, _c_modes in self._accordion_categories:
-            if c_key == prev and prev in self._accordion_bodies:
-                self._accordion_bodies[prev].pack_forget()
-                self._accordion_headers[prev].config(
-                    text=self._accordion_header_text(prev, c_ui_key, ui)
-                )
-            elif c_key == cat_key:
-                self._accordion_bodies[cat_key].pack(anchor="w", fill="x")
-                self._accordion_headers[cat_key].config(
-                    text=self._accordion_header_text(cat_key, c_ui_key, ui)
-                )
+        if prev in self._rail_frames:
+            self._rail_frames[prev].pack_forget()
+        # before=spacer : un pack() tardif range le cadre en dernier parmi ses freres (sous Quitter) -- voir le commentaire de la construction
+        self._rail_frames[cat_key].pack(anchor="w", fill="x", before=self._rail_spacer)
         # Deplier/replier change la hauteur du contenu de "left" -- meme
         # traitement que tout changement de mode (voir _on_mode_changed),
         # sinon le decoupage de l'image de fond reste perime (bandes
