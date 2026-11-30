@@ -689,6 +689,48 @@
     "fr": "Sur la carte SD ou le Pi, la recréation ne réécrit que `custom/games.json` ; aucun autre fichier n'est touché.",
     "es": "En la tarjeta SD o la Pi, la recreación solo reescribe `custom/games.json`; no se toca ningún otro archivo."
    }
+  },
+  {
+   "id": "T21",
+   "area": "TOOL",
+   "title": {
+    "en": "Advanced tab (home, tools inside the page, tab lock)",
+    "fr": "Onglet Avancé (accueil, outils dans la page, verrou d'onglets)",
+    "es": "Pestaña Avanzado (inicio, herramientas en la página, bloqueo de pestañas)"
+   },
+   "steps": {
+    "en": [
+     "*Advanced* tab: home by purpose (6 groups). Try the search (*cache*, *14*), the filters, the ESP32 / Pi target and the mouse wheel: the theme image must not move.",
+     "Open a card: only the tools of the same group on the left, *‹ All tools* to go back. **Mode 10**: gallery opens straight away; pick an image, then *Import my image…*.",
+     "Start **Mode 11** (600 GIFs): you stay on the page (no jump to Logs); another tab is refused, only Logs opens; an alert or error makes Logs blink.",
+     "Tools **inside the page** (no window): 14, 15, 19, 16 / 17. Pi on **Ethernet** (and Wi-Fi): found, counted once.",
+     "Modes 3 / 18 with a wrong Recalbox version: a clear alert."
+    ],
+    "fr": [
+     "Onglet *Avancé* : accueil par intention (6 groupes). Essayer la recherche (*cache*, *14*), les filtres, la cible ESP32 / Pi et la molette : le fond ne doit pas bouger.",
+     "Ouvrir une carte : seuls les outils du même groupe à gauche, *‹ Tous les outils* pour revenir. **Mode 10** : la galerie s'ouvre tout de suite ; choisir une image, puis *Importer mon image…*.",
+     "Lancer le **Mode 11** (600 GIF) : on reste sur la page (pas de saut vers Logs) ; un autre onglet est refusé, seul Logs s'ouvre ; une alerte ou une erreur fait clignoter Logs.",
+     "Outils **dans la page** (sans fenêtre) : 14, 15, 19, 16 / 17. Pi en **Ethernet** (et Wi-Fi) : trouvé, compté une fois.",
+     "Modes 3 / 18 avec une mauvaise version Recalbox : une alerte claire."
+    ],
+    "es": [
+     "Pestaña *Avanzado*: inicio por intención (6 grupos). Probar la búsqueda (*cache*, *14*), los filtros, el destino ESP32 / Pi y la rueda: la imagen del tema no debe moverse.",
+     "Abrir una tarjeta: solo las herramientas del mismo grupo a la izquierda, *‹ Todas las herramientas* para volver. **Modo 10**: la galería se abre enseguida; elegir una imagen y luego *Importar mi imagen…*.",
+     "Lanzar el **Modo 11** (600 GIF): se queda en la página (sin salto a Logs); otra pestaña se rechaza, solo se abre Logs; una alerta o un error hace parpadear Logs.",
+     "Herramientas **dentro de la página** (sin ventana): 14, 15, 19, 16 / 17. Pi por **Ethernet** (y Wi-Fi): encontrada, contada una vez.",
+     "Modos 3 / 18 con una versión de Recalbox errónea: una alerta clara."
+    ]
+   },
+   "expect": {
+    "en": "Cards follow search, filters and target; background still; everything opens inside the page; never a switch to Logs; other tabs locked during a task; Logs blinks; Pi counted once.",
+    "fr": "Les cartes suivent recherche, filtres et cible ; fond immobile ; tout s'ouvre dans la page ; jamais de bascule sur Logs ; autres onglets verrouillés pendant un traitement ; Logs clignote ; Pi compté une fois.",
+    "es": "Las tarjetas siguen búsqueda, filtros y destino; fondo quieto; todo se abre dentro de la página; nunca salta a Logs; otras pestañas bloqueadas durante un proceso; Logs parpadea; Pi contada una vez."
+   },
+   "warn": {
+    "en": "Mode 11 sends 600 GIFs to the DMD / card.",
+    "fr": "Le Mode 11 envoie 600 GIF au DMD / à la carte.",
+    "es": "El Modo 11 envía 600 GIF al DMD / a la tarjeta."
+   }
   }
  ]
 }
