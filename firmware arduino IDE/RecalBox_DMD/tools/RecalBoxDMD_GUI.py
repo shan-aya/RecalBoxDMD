@@ -7993,6 +7993,7 @@ class RetroBoxLEDGui:
         self._adv_actions = actions
         path_box = tk.Frame(actions, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=2)
         path_box.pack(side="left", fill="y")
+        self._adv_path_box = path_box
         self._rail_spacer = spacer
         self.roms_path_var_adv = tk.StringVar(value=str(self.sd_dir / "systems"))
         self.btn_pick_roms_adv = tk.Button(
@@ -9972,6 +9973,16 @@ class RetroBoxLEDGui:
         if not getattr(self, "_adv_restyle_job", None):     # panneaux et boutons du mode : rehabilles apres chaque changement de mode (debounce)
             def _rs():
                 self._adv_restyle_job = None
+                try:    # le cadre « dossier ROMs » n'a de sens que pour les modes qui en lisent un (bouton actif) : sinon il est masque
+                    pb, pk, st = getattr(self, "_adv_path_box", None), getattr(self, "btn_pick_roms_adv", None), getattr(self, "btn_start_adv", None)
+                    if pb is not None and pk is not None and st is not None:
+                        need = str(pk.cget("state")) != "disabled"
+                        if need and not pb.winfo_manager():
+                            pb.pack(side="left", fill="y", before=st)
+                        elif not need and pb.winfo_manager():
+                            pb.pack_forget()
+                except tk.TclError:
+                    pass
                 try:
                     import RecalBoxDMD_advanced_home as _ah
                     _ah.restyle_detail(self)
