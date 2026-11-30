@@ -7526,6 +7526,9 @@ class RetroBoxLEDGui:
                                      bg=self._TARGET_COLORS["esp"][0], activebackground=self._TARGET_COLORS["esp"][0], activeforeground="#B00020", highlightthickness=0,
                                      command=self._show_compat_details)       # v189 : badge d'avis (masque tant qu'il n'y a rien a signaler) ; detail au clic
         self._recolor_target_banner()
+        for _w in (self.nb_top, self._target_banner):    # la pastille se re-ajuste si la fenetre ou son contenu change de taille
+            _w.bind("<Configure>", self._fit_target_banner_soon, add="+")
+        self.root.after(400, self._fit_target_banner_soon)
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
         for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "14", "15", "16", "17", "18", "19", "20"):
@@ -7925,20 +7928,19 @@ class RetroBoxLEDGui:
             # les enfants de "left".
             category_frame = tk.Frame(left, bg="#F3F3F3")
             self._rail_frames[cat_key] = category_frame
-            if cat_key == self._accordion_open_category:
-                category_frame.pack(anchor="w", fill="x")   # rail : seul le groupe courant est affiche
+            category_frame.pack(anchor="w", fill="x")   # rail : TOUS les groupes sont visibles (plus rien a deplier) ; les boutons d'action sont dans la barre du bas
 
             header = tk.Label(
                 category_frame,
                 text=self._accordion_header_text(cat_key, cat_ui_key, ui),
-                bg="#E7E7E7",
-                fg="black",
-                font=("TkDefaultFont", 11, "bold"),
+                bg="#F3F3F3",
+                fg="#5d5d69",
+                font=("TkDefaultFont", 8, "bold"),
                 anchor="w",
-                padx=6,
+                padx=4,
                 pady=0,
             )
-            header.pack(anchor="w", fill="x", pady=(1, 0))
+            header.pack(anchor="w", fill="x", pady=(3, 0))
             self._accordion_headers[cat_key] = header
 
             body = tk.Frame(category_frame, bg="#F3F3F3")
@@ -7951,19 +7953,23 @@ class RetroBoxLEDGui:
                     value=m,
                     bg="#F3F3F3",
                     fg="black",
-                    activebackground="#E7E7E7",
-                    font=("TkDefaultFont", 12, "bold"),
-                    wraplength=_dpi_px(280),
+                    activebackground="#FFF2A8",
+                    selectcolor="#FFF2A8",       # mode courant = ligne surlignee (comme la maquette), plus de pastille ronde
+                    indicatoron=False,
+                    relief="flat",
+                    overrelief="flat",
+                    bd=0,
+                    font=("TkDefaultFont", 9, "bold"),
+                    wraplength=_dpi_px(290),
                     justify="left",
                     anchor="w",
+                    padx=8,
+                    pady=0,
                     highlightthickness=0,
                     takefocus=0,
                     command=self._on_mode_changed,
                 )
-                # fill="x"/anchor="w" : meme raisonnement que l'ancienne
-                # liste plate (voir historique v-- ci-dessus) -- padx=(14,0)
-                # indente les radios sous leur en-tete de categorie.
-                rb.pack(anchor="w", fill="x", pady=0, padx=(14, 0))
+                rb.pack(anchor="w", fill="x", pady=0, padx=(2, 0))
                 self._mode_radios_adv[m] = rb
             body.pack(anchor="w", fill="x")   # le corps est toujours deplie : c'est le cadre du groupe qui est affiche / masque
         self._install_mode_previews()   # v123 : infobulles d'apercu (Download from GitHub)
@@ -7974,8 +7980,12 @@ class RetroBoxLEDGui:
         # Espaceur qui pousse les boutons en bas
         spacer = tk.Frame(left, bg="#F3F3F3")
         spacer.pack(fill="both", expand=True)
-        path_box = tk.Frame(left, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=2)
-        path_box.pack(fill="x", pady=(4, 0))
+        # 2026-11-30 : dossier ROMs / Demarrer / Quitter quittent la colonne de gauche (devenue le rail, pleine hauteur) pour une BARRE D'ACTION en bas de l'onglet.
+        actions = tk.Frame(outer, bg="#F3F3F3")
+        actions.grid(row=1, column=0, columnspan=3, sticky="we", pady=(8, 0))
+        self._adv_actions = actions
+        path_box = tk.Frame(actions, bg="#F3F3F3", bd=2, relief="solid", padx=8, pady=2)
+        path_box.pack(side="left", fill="y")
         self._rail_spacer = spacer
         self.roms_path_var_adv = tk.StringVar(value=str(self.sd_dir / "systems"))
         self.btn_pick_roms_adv = tk.Button(
@@ -7990,18 +8000,18 @@ class RetroBoxLEDGui:
             pady=2,
             font=("TkDefaultFont", 10, "bold"),
         )
-        self.btn_pick_roms_adv.pack(fill="x")
+        self.btn_pick_roms_adv.pack(side="left")
         tk.Label(
             path_box,
             textvariable=self.roms_path_var_adv,
             bg="#F3F3F3",
             fg="black",
             font=("TkDefaultFont", 9),
-            wraplength=_dpi_px(350),
+            wraplength=_dpi_px(330),
             justify="left",
-        ).pack(anchor="w", pady=(2, 0))
+        ).pack(side="left", padx=(8, 0))
         self.btn_start_adv = tk.Button(
-            left,
+            actions,
             text=ui["start_btn"],
             command=self._on_start_clicked,
             bg="#00D084",
@@ -8012,10 +8022,10 @@ class RetroBoxLEDGui:
             pady=3,
             font=("TkDefaultFont", 12, "bold"),
         )
-        self.btn_start_adv.pack(fill="x", pady=(5, 0))
+        self.btn_start_adv.pack(side="left", fill="y", padx=(10, 0))
         self.btn_start_adv._fixed_theme_colors = ("#00D084", "#000000")
         self.btn_quit_app_adv = tk.Button(
-            left,
+            actions,
             text=(
                 self.tkmod.tr("main_opt_quit") if hasattr(self.tkmod, "tr") else "Quit"
             ),
@@ -8028,7 +8038,7 @@ class RetroBoxLEDGui:
             pady=2,
             font=("TkDefaultFont", 10, "bold"),
         )
-        self.btn_quit_app_adv.pack(fill="x", pady=(4, 0))
+        self.btn_quit_app_adv.pack(side="right", fill="y")
         self.btn_quit_app_adv._fixed_theme_colors = ("#FF5C5C", "#000000")
         self.middle_adv = tk.Frame(outer, bg="#F3F3F3", bd=0)
         self.middle_adv.grid(row=0, column=1, sticky="nsew", padx=10)
@@ -9422,6 +9432,7 @@ class RetroBoxLEDGui:
             for _rb, _k in self._target_rbs.values():
                 _rb.config(text=_pig2.target_text(self, _k))
             self._refresh_target_badge()
+            self._fit_target_banner_soon()
         except Exception:
             pass
         # update titles for radios - Advanced tab (titres courts 1 ligne,
@@ -9577,7 +9588,7 @@ class RetroBoxLEDGui:
             self.systems_to_process_lbl_adv.config(text=ui["systems_to_process_lbl"])
 
         if getattr(self, "mode_detail_title_lbl_adv", None):
-            self.mode_detail_title_lbl_adv.config(text=ui["mode_detail_title"])
+            self._refresh_adv_detail_title()
 
         if getattr(self, "btn_quit_app_adv", None):
             try:
@@ -9899,12 +9910,7 @@ class RetroBoxLEDGui:
         visible plutot que tout replier."""
         if getattr(self, "_accordion_open_category", None) == cat_key:
             return
-        prev = self._accordion_open_category
-        self._accordion_open_category = cat_key
-        if prev in self._rail_frames:
-            self._rail_frames[prev].pack_forget()
-        # before=spacer : un pack() tardif range le cadre en dernier parmi ses freres (sous Quitter) -- voir le commentaire de la construction
-        self._rail_frames[cat_key].pack(anchor="w", fill="x", before=self._rail_spacer)
+        self._accordion_open_category = cat_key     # le rail affiche tous les groupes : on ne retient que le groupe courant
         # Deplier/replier change la hauteur du contenu de "left" -- meme
         # traitement que tout changement de mode (voir _on_mode_changed),
         # sinon le decoupage de l'image de fond reste perime (bandes
@@ -9912,9 +9918,26 @@ class RetroBoxLEDGui:
         self.root.update_idletasks()
         self.root.after(30, self._reslice_after_mode_change)
 
+    def _refresh_adv_detail_title(self) -> None:
+        """2026-11-30 : en-tete du detail (onglet Avance) = « <n°>  Titre du mode », grand, a la place de « Details du mode selectionne »."""
+        lbl = getattr(self, "mode_detail_title_lbl_adv", None)
+        if lbl is None:
+            return
+        ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
+        mode = self.mode_var.get()
+        t = ui.get("mode%s_short_title" % mode)
+        try:
+            if t:
+                lbl.config(text=re.sub(r"^\S+\s+(\d+)\s+[—-]\s+", r"\1 · ", t), font=("TkDefaultFont", 13, "bold"))
+            else:
+                lbl.config(text=ui["mode_detail_title"], font=("TkDefaultFont", 12, "bold"))
+        except tk.TclError:
+            pass
+
     def _on_mode_changed(self) -> None:
         mode = self.mode_var.get()
         ui = UI_TRANSLATIONS.get(self.lang_var.get(), UI_TRANSLATIONS["fr"])
+        self._refresh_adv_detail_title()
 
         # Auto-ouvre la categorie de l'accordeon contenant le mode
         # selectionne (changement depuis l'onglet Main, ou premier
@@ -13658,6 +13681,47 @@ class RetroBoxLEDGui:
         except Exception:
             pass
 
+    def _fit_target_banner(self) -> None:
+        """2026-11-30 : la pastille de cible (posee a droite, sur la ligne des onglets) ne doit JAMAIS recouvrir les onglets (espagnol : libelles plus longs, + badge d'avis « ⚠ n »).
+        Trop large pour la place libre -> 1) retire les parentheses des deux choix (« DMD ESP32 (tarjeta microSD) » -> « DMD ESP32 »), 2) puis le mot « Destino : »."""
+        try:
+            import re as _re
+            import RecalBoxDMD_pi_gui as _pig
+            nb, b = self.nb_top, self._target_banner
+            if not b.winfo_ismapped() or nb.winfo_width() < 200:
+                return
+            right = 0
+            for x in range(0, nb.winfo_width(), 3):      # bord droit de la derniere languette (identify() : '' hors des onglets)
+                if nb.identify(x, 12):
+                    right = x
+            sig = (nb.winfo_width(), right, getattr(self, "_compat_n", 0), self.lang_var.get())
+            if sig == getattr(self, "_fit_banner_sig", None):    # rien n'a change (evite la boucle : l'ajustement lui-meme declenche des <Configure>)
+                return
+            self._fit_banner_sig = sig
+            for _rb, _k in self._target_rbs.values():    # niveau 0 : textes complets
+                _rb.config(text=_pig.target_text(self, _k))
+            if not self._target_label.winfo_manager():
+                self._target_label.pack(side="left", before=next(iter(self._target_rbs.values()))[0])
+            self.root.update_idletasks()
+            free = nb.winfo_width() - 2 - right - 12
+            if b.winfo_reqwidth() > free:                # niveau 1 : sans parentheses
+                for _rb, _k in self._target_rbs.values():
+                    _rb.config(text=_re.sub(r"\s*\(.*?\)", "", _pig.target_text(self, _k)).strip())
+                self.root.update_idletasks()
+                if b.winfo_reqwidth() > free:            # niveau 2 : sans le libelle « Cible : »
+                    self._target_label.pack_forget()
+        except Exception:   # noqa: BLE001
+            pass
+
+    def _fit_target_banner_soon(self, _e=None) -> None:
+        if getattr(self, "_fit_banner_job", None):
+            return
+        self._fit_banner_job = self.root.after(60, self._fit_target_banner_now)
+
+    def _fit_target_banner_now(self) -> None:
+        self._fit_banner_job = None
+        self._fit_target_banner()
+
     def _compat_colors(self):
         """(fond, texte) du badge d'avis « ⚠ n » : couleurs normales, ou INVERSEES (rouge plein, texte blanc) pendant le clignotement."""
         if getattr(self, "_compat_blink_inv", False):
@@ -16865,6 +16929,7 @@ class RetroBoxLEDGui:
             else:
                 self._compat_blink_stop()
                 btn.pack_forget()
+            self._fit_target_banner_soon()
         except tk.TclError:
             pass
 

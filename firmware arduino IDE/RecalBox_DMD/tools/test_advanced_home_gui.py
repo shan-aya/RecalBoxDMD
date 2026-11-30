@@ -90,13 +90,17 @@ app._adv_home._toggle_filter("wifi")
 app._adv_home.open_mode("6")
 pump(0.8)
 check(not home_shown() and app.mode_var.get() == "6", "clic carte 6 : mode selectionne, accueil masque")
-check(app._accordion_open_category == "caches" and app._rail_frames["caches"].winfo_manager() == "pack"
-      and all(f.winfo_manager() == "" for k, f in app._rail_frames.items() if k != "caches"), "rail = groupe « caches » seul")
+check(app._accordion_open_category == "caches" and all(f.winfo_ismapped() for f in app._rail_frames.values()), "rail : tous les groupes visibles, groupe courant = caches")
+check(app._mode_radios_adv["6"].winfo_ismapped() and app._mode_radios_adv["20"].winfo_ismapped(), "rail : les 17 modes sont visibles d'un coup")
 check(app._adv_home_btn.winfo_ismapped(), "bouton « Tous les outils » visible")
-app._on_accordion_toggle("pi")
-pump(0.2)
-check(app._rail_frames["pi"].winfo_manager() == "pack" and app._rail_frames["caches"].winfo_manager() == "", "changement de groupe du rail")
-app._on_accordion_toggle("caches")
+rb = app._mode_radios_adv["17"]      # dernier mode du rail
+check(rb.winfo_rooty() + rb.winfo_height() <= app._adv_actions.winfo_rooty(), "le rail (jusqu'au mode 17) ne deborde pas sur la barre d'action")
+for w in (app.btn_start_adv, app.btn_pick_roms_adv, app.btn_quit_app_adv):
+    check(w.winfo_ismapped() and w.winfo_rooty() + w.winfo_height() <= app.root.winfo_rooty() + app.root.winfo_height(), "barre d'action visible : %s" % w.cget("text"))
+check(app.mode_detail_title_lbl_adv.cget("text").startswith("6 · "), "en-tete du detail : « %s »" % app.mode_detail_title_lbl_adv.cget("text"))
+app._mode_radios_adv["20"].invoke()
+pump(0.3)
+check(app.mode_var.get() == "20", "un clic dans le rail change de mode sans repasser par l'accueil")
 
 app._adv_home.show_home()
 pump(0.8)
