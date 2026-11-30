@@ -9781,13 +9781,14 @@ class RetroBoxLEDGui:
                     adv_text, steps = text[:idx], text[idx:].strip()
                     break
             self._adv_steps = steps
-            if steps and getattr(self, "_adv_steps_open", False):
+            _always = mode in ("2", "6", "7", "11", "14", "15", "16", "17", "19", "20")     # modes sans reglages : la « Marche a suivre » reste depliee (la page serait vide sinon)
+            if steps and (getattr(self, "_adv_steps_open", False) or _always):
                 adv_text = text
             self._insert_autolink_text(self.mode_desc_label_adv, adv_text.rstrip())
             btn = getattr(self, "_adv_steps_btn", None)
             if btn is not None:
                 try:
-                    if steps:
+                    if steps and not _always:
                         lbl = steps.split("\n", 1)[0].strip().rstrip(": ")
                         btn.config(text=("▾ " if self._adv_steps_open else "▸ ") + lbl)
                         if not btn.winfo_manager():
@@ -9978,14 +9979,20 @@ class RetroBoxLEDGui:
                     if pb is not None and pk is not None and st is not None:
                         need = str(pk.cget("state")) != "disabled"
                         if need and not pb.winfo_manager():
-                            pb.pack(side="left", fill="y", before=st)
+                            pb.pack(side="left", fill="y", **({"before": st} if st.winfo_manager() else {}))
                         elif not need and pb.winfo_manager():
                             pb.pack_forget()
                 except tk.TclError:
                     pass
                 try:
                     import RecalBoxDMD_advanced_home as _ah
+                    _ah.update_action_card(self)      # modes sans reglages : carte d'action (prerequis + gros bouton) a la place du DEMARRER du bas
                     _ah.restyle_detail(self)
+                    if getattr(self, "_adv_theme_bg", False):      # fond du theme : on recale l'image derriere les cadres dont la taille vient de changer (sinon raies blanches)
+                        self.root.update_idletasks()
+                        for _fr in (getattr(self, "_adv_actions", None), self._rail_frames.get(self._accordion_open_category), getattr(self, "_adv_outer", None)):
+                            if _fr is not None and _fr.winfo_exists():
+                                themes.slice_single_frame(self, _fr)
                 except Exception:   # noqa: BLE001
                     pass
             self._adv_restyle_job = self.root.after(80, _rs)

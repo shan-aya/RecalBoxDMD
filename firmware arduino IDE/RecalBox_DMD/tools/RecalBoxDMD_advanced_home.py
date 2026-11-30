@@ -86,6 +86,63 @@ T = {
 }
 
 
+# Modes sans panneau de reglages : la page detail porte une CARTE D'ACTION (prerequis + gros bouton) et la « Marche a suivre » reste depliee.
+ACTION = {
+    "fr": {"2": "Télécharger les images par défaut", "6": "Générer games_cache.bin", "7": "Générer systems_cache.dat", "11": "Télécharger le pack de 600 GIFs",
+           "14": "Mettre à jour le firmware du DMD", "15": "Installer les thèmes de citations", "16": "Préparer la carte du Raspberry Pi", "17": "Installer sur le Raspberry Pi",
+           "19": "Envoyer les animations de démarrage", "20": "Télécharger les logos réels", "need": "Il faut : ", "none": "Rien de particulier à préparer"},
+    "en": {"2": "Download the default images", "6": "Build games_cache.bin", "7": "Build systems_cache.dat", "11": "Download the 600-GIF pack",
+           "14": "Update the DMD firmware", "15": "Install the quote themes", "16": "Prepare the Raspberry Pi card", "17": "Install on the Raspberry Pi",
+           "19": "Send the boot animations", "20": "Download the real logos", "need": "You need: ", "none": "Nothing special to prepare"},
+    "es": {"2": "Descargar las imágenes por defecto", "6": "Generar games_cache.bin", "7": "Generar systems_cache.dat", "11": "Descargar el pack de 600 GIF",
+           "14": "Actualizar el firmware del DMD", "15": "Instalar los temas de citas", "16": "Preparar la tarjeta de la Raspberry Pi", "17": "Instalar en la Raspberry Pi",
+           "19": "Enviar las animaciones de arranque", "20": "Descargar los logos reales", "need": "Necesita: ", "none": "Nada especial que preparar"},
+}
+ACTION_MODES = ("2", "6", "7", "11", "14", "15", "16", "17", "19", "20")
+
+
+def update_action_card(gui):
+    """Carte d'action des modes sans reglages (cf. ACTION_MODES) : « Il faut : Internet · Wi-Fi » + gros bouton vert qui lance le mode (= « Demarrer »). Pour ces modes le
+    bouton DEMARRER de la barre du bas est masque (une seule action visible). Les autres modes : carte et bouton du bas comme avant."""
+    try:
+        mode = gui.mode_var.get()
+        lang = gui.lang_var.get()
+        A = ACTION.get(lang, ACTION["fr"])
+        t = T.get(lang, T["fr"])
+        c = palette(gui)
+        card = getattr(gui, "_adv_action_card", None)
+        if card is None:
+            card = tk.Frame(gui.right_adv, bd=2, relief="solid", padx=14, pady=12)
+            card._theme_exempt = True
+            card._no_bg_slice = True
+            card.need = tk.Label(card, anchor="w", justify="left", font=("TkDefaultFont", 9))
+            card.need.pack(anchor="w")
+            card.btn = tk.Button(card, bd=2, relief="solid", padx=18, pady=10, font=("TkDefaultFont", 12, "bold"), cursor="hand2", command=gui._on_start_clicked)
+            card.btn._fixed_theme_colors = ("#00D084", "#000000")
+            card.btn.pack(anchor="w", pady=(8, 0))
+            gui._adv_action_card = card
+        st = getattr(gui, "btn_start_adv", None)
+        if mode in ACTION_MODES:
+            card.configure(bg=c["panel"])
+            card.need.configure(bg=c["panel"], fg=c["muted"],
+                                text=(A["need"] + " · ".join(t["tag"][k] for k in NEEDS[mode])) if NEEDS.get(mode) else A["none"])
+            card.btn.configure(text="▶  " + A[mode], bg="#00D084", fg="#000000", activebackground="#00B070")
+            if not card.winfo_manager():
+                steps = getattr(gui, "_adv_steps_btn", None)
+                anchor = steps if steps is not None and steps.winfo_manager() else gui.mode_desc_label_adv
+                card.pack(anchor="w", fill="x", pady=(14, 0), after=anchor)
+            if st is not None and st.winfo_manager():
+                st.pack_forget()
+        else:
+            if card.winfo_manager():
+                card.pack_forget()
+            if st is not None and not st.winfo_manager():
+                kw = {"side": "left", "fill": "y", "padx": (10, 0)}
+                st.pack(**kw)
+    except Exception:   # noqa: BLE001
+        pass
+
+
 def group_title(lang: str, key: str) -> str:
     """Titre d'un groupe dans la langue courante (sert aussi a l'en-tete du rail de la GUI)."""
     return T.get(lang, T["fr"])["g"][key][0]

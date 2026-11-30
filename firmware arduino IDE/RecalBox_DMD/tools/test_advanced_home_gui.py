@@ -101,13 +101,22 @@ check(rb.winfo_ismapped() and rb.winfo_rooty() + rb.winfo_height() <= app._adv_a
 w = app._rail_frames["images"].winfo_width()
 check(w < 260, "rail etroit (%d px)" % w)
 app._on_accordion_toggle("caches")
-for w in (app.btn_start_adv, app.btn_pick_roms_adv, app.btn_quit_app_adv):
+for w in (app._adv_action_card.btn, app.btn_pick_roms_adv, app.btn_quit_app_adv):      # mode 6 : carte d'action (remplace DEMARRER), dossier ROMs, Quitter
     check(w.winfo_ismapped() and w.winfo_rooty() + w.winfo_height() <= app.root.winfo_rooty() + app.root.winfo_height(), "barre d'action visible : %s" % w.cget("text"))
 check(app.mode_detail_title_lbl_adv.cget("text").startswith("6 · "), "en-tete du detail : « %s »" % app.mode_detail_title_lbl_adv.cget("text"))
 app._mode_radios_adv["20"].invoke()
 pump(0.3)
 check(app.mode_var.get() == "20", "un clic dans le rail change de mode sans repasser par l'accueil")
 
+for m, card in (("2", True), ("11", True), ("3", False)):       # modes sans reglages : carte d'action + gros bouton, DEMARRER du bas masque
+    app._adv_home.open_mode(m)
+    pump(0.8)
+    c_ = getattr(app, "_adv_action_card", None)
+    shown = c_ is not None and bool(c_.winfo_manager())
+    check(shown == card, "mode %s : carte d'action %s" % (m, "affichee" if card else "absente"))
+    check(bool(app.btn_start_adv.winfo_manager()) != card, "mode %s : bouton DEMARRER du bas %s" % (m, "masque" if card else "visible"))
+    if card:
+        check("▶" in c_.btn.cget("text") and c_.need.cget("text").startswith("Il faut"), "mode %s : « %s » / « %s »" % (m, c_.btn.cget("text"), c_.need.cget("text")))
 app._adv_home.show_home()
 pump(0.8)
 check(home_shown(), "« Tous les outils » rouvre l'accueil")
