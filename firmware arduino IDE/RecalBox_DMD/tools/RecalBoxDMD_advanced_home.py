@@ -485,6 +485,12 @@ class AdvancedHome:
         ent = tk.Entry(top, textvariable=self.query, font=("TkDefaultFont", 11), bg=c["panel"], fg=c["fg"], insertbackground=c["fg"], bd=2, relief="solid")
         ent.pack(side="left", fill="x", expand=True, ipady=4)
         self.entry = ent
+        # loupe en fond de champ (dessinee : pas de dependance a une police d'emoji), a droite dans la zone de saisie
+        mag = tk.Canvas(ent, width=22, height=22, bg=c["panel"], highlightthickness=0, bd=0, cursor="xterm")
+        mag.create_oval(3, 3, 14, 14, outline=c["muted"], width=2)
+        mag.create_line(13, 13, 19, 19, fill=c["muted"], width=3, capstyle="round")
+        mag.place(relx=1.0, x=-6, rely=0.5, anchor="e")
+        mag.bind("<Button-1>", lambda e: ent.focus_set())
         chips = tk.Frame(f, bg=c["bg"])
         chips.pack(fill="x", padx=14, pady=(0, 2))
         self._chip_btns = {}

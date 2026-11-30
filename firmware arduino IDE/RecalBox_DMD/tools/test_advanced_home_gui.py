@@ -91,7 +91,9 @@ hh = app._adv_home
 check(hh.cv.yview()[1] < 1.0, "accueil : contenu plus haut que la fenetre (defilement possible)")
 hh.cv.yview_moveto(0)
 # molette au-dessus d'un widget SANS liaison propre (titre de groupe, espace vide entre les cartes) : l'accueil defile quand meme
-lbl = next(w for w in hh.inner.winfo_children() if isinstance(w, tk.Label) or (isinstance(w, tk.Frame) and w.cget("relief") != "solid"))
+lbl = hh.inner      # coin haut-gauche du contenu : fond / espace entre cartes (aucune carte ne porte de liaison ici)
+w_ = app.root.winfo_containing(lbl.winfo_rootx() + 2, lbl.winfo_rooty() + 2)
+check(w_ is not None and w_.winfo_class() in ("Frame", "Label", "Canvas") and w_.cget("relief") != "solid", "point de test de la molette = espace libre (%s)" % w_)
 app.root.update_idletasks()
 before = hh.cv.yview()[0]
 app.root.event_generate("<MouseWheel>", delta=-360, rootx=lbl.winfo_rootx() + 3, rooty=lbl.winfo_rooty() + 3)
