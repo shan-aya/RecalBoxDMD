@@ -166,7 +166,7 @@ def open_inline(gui, mode, fn):
     if card is not None and card.winfo_manager():
         card.pack_forget()
     steps = getattr(gui, "_adv_steps_btn", None)
-    host.pack(anchor="w", fill="x", pady=(14, 0), after=steps if steps is not None and steps.winfo_manager() else gui.mode_desc_label_adv)
+    host.pack(anchor="w", fill="both", expand=True, pady=(14, 0), after=steps if steps is not None and steps.winfo_manager() else gui.mode_desc_label_adv)
     fn(host)
 
 
@@ -513,8 +513,26 @@ class AdvancedHome:
                 self._cols = cols
                 self._render_cards()
         cv.bind("<Configure>", _on_cv)
-        for w in (cv, inner):
-            w.bind("<MouseWheel>", lambda e: cv.yview_scroll(-1 * (e.delta // 120), "units"))
+        def _wheel_any(e):
+            """Molette sur TOUTE la surface de l'accueil (cases, pastilles, titres, espaces vides), pas seulement sur les widgets qui portent une liaison."""
+            try:
+                if not (self.frame is not None and self.frame.winfo_exists() and self.frame.winfo_manager()):
+                    return None
+                w = self.gui.root.winfo_containing(e.x_root, e.y_root)
+                while w is not None and w is not self.frame:
+                    w = w.master
+                if w is self.frame:
+                    cv.yview_scroll(-1 * (e.delta // 120 or (1 if e.delta > 0 else -1)), "units")
+            except tk.TclError:
+                pass
+            return None
+        old = getattr(self.gui, "_adv_home_wheel_id", None)
+        if old:
+            try:
+                self.gui.root.unbind("<MouseWheel>", old)
+            except tk.TclError:
+                pass
+        self.gui._adv_home_wheel_id = self.gui.root.bind("<MouseWheel>", _wheel_any, add="+")
         self._cols = 0
         self._style_chips()
         self._render_cards()
@@ -632,9 +650,7 @@ class AdvancedHome:
             self.gui.root.after(60, self._reslice)
 
     def _bind_wheel(self, w):
-        w.bind("<MouseWheel>", lambda e: self.cv.yview_scroll(-1 * (e.delta // 120), "units"))
-        for ch in w.winfo_children():
-            self._bind_wheel(ch)
+        return None      # la molette est geree globalement (_wheel_any dans _build) : plus de liaison widget par widget
 
     def _card(self, parent, m, c, t):
         only = getattr(self.gui, "_MODES_ONLY_FOR", {}).get(m)

@@ -9784,6 +9784,8 @@ class RetroBoxLEDGui:
                 if idx != -1:
                     adv_text, steps = text[:idx], text[idx:].strip()
                     break
+            if mode == "15":      # « Marche a suivre » triviale (la liste a cocher se suffit) : supprimee, la place va a la liste
+                steps = None
             self._adv_steps = steps
             _always = mode in ("2", "6", "7", "11", "14", "15", "16", "17", "19", "20")     # modes sans reglages : la « Marche a suivre » reste depliee (la page serait vide sinon)
             if steps and (getattr(self, "_adv_steps_open", False) or _always):

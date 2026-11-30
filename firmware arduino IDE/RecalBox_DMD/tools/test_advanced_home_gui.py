@@ -87,6 +87,18 @@ pump(0.3)
 check(set(card_modes()) >= {"15", "10", "14", "19"} and "6" not in card_modes(), "filtre Wi-Fi (%s)" % card_modes())
 app._adv_home._toggle_filter("wifi")
 
+hh = app._adv_home
+check(hh.cv.yview()[1] < 1.0, "accueil : contenu plus haut que la fenetre (defilement possible)")
+hh.cv.yview_moveto(0)
+# molette au-dessus d'un widget SANS liaison propre (titre de groupe, espace vide entre les cartes) : l'accueil defile quand meme
+lbl = next(w for w in hh.inner.winfo_children() if isinstance(w, tk.Label) or (isinstance(w, tk.Frame) and w.cget("relief") != "solid"))
+app.root.update_idletasks()
+before = hh.cv.yview()[0]
+app.root.event_generate("<MouseWheel>", delta=-360, rootx=lbl.winfo_rootx() + 3, rooty=lbl.winfo_rooty() + 3)
+pump(0.3)
+check(hh.cv.yview()[0] > before, "molette sur un titre / espace vide de l'accueil : defilement (%.2f -> %.2f)" % (before, hh.cv.yview()[0]))
+hh.cv.yview_moveto(0)
+
 app._adv_home.open_mode("6")
 pump(0.8)
 check(not home_shown() and app.mode_var.get() == "6", "clic carte 6 : mode selectionne, accueil masque")
