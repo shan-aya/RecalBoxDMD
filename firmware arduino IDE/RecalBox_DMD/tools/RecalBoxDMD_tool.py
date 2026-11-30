@@ -6096,6 +6096,7 @@ def _dmd_probe(ip: str, timeout: float = 8.0):
                     "channel": "alpha" if fch == "alpha" else "stable",
                     "platform": plat or None,
                     "utf8_names": str(d.get("utf8_names") or "").strip() == "1",
+                    "wired": str(d.get("net_wired") or "").strip() == "1",      # demon Pi >= 4.02 : liaison Ethernet active (le toolkit joint le DMD par son adresse IP, quelle que soit l'interface)
                     "is_pi": plat == "rpi" if plat else str(d.get("boot_reason") or "").strip() == "raspberry-pi"}
     except Exception:
         pass
@@ -6179,6 +6180,12 @@ def find_dmd(known_ip=None, scan_timeout: float = 1.0):
         if r:
             LAST_FIND_DMD_REPORT = "; ".join(report)
             return r
+        pi_ip = _resolve_mdns("rbpidmd.local")      # DMD Raspberry Pi (Ethernet ou Wi-Fi) : son nom mDNS, avant le balayage du reseau
+        report.append(f"rbpidmd.local -> {pi_ip or 'non resolu'}")
+        r = _probe_known([pi_ip], tried, report)
+        if r:
+            LAST_FIND_DMD_REPORT = "; ".join(report)
+            return r
         prefixes = _local_ipv4_prefixes()
         report.append("reseaux balayes : " + (", ".join(p + ".0/24" for p in prefixes) or "aucun (pas d'interface IPv4 active)"))
         for timeout in (scan_timeout, scan_timeout * 2.5):
@@ -6205,7 +6212,7 @@ def find_dmds(known_ips=None, scan_timeout: float = 1.0, scan: bool = True) -> l
     from concurrent.futures import ThreadPoolExecutor
     found, tried = [], set()
     try:
-        cand = [i for i in (known_ips or []) if i] + ([_resolve_mdns(DMD_MDNS_NAME), "192.168.0.51", "192.168.0.52"] if scan else [])   # scan=False (tests) : uniquement les adresses donnees
+        cand = [i for i in (known_ips or []) if i] + ([_resolve_mdns(DMD_MDNS_NAME), _resolve_mdns("rbpidmd.local"), "192.168.0.51", "192.168.0.52"] if scan else [])   # scan=False (tests) : uniquement les adresses donnees
         for ip in cand:
             if ip and ip not in tried:
                 tried.add(ip)

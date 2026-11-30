@@ -1824,7 +1824,7 @@ UI_TRANSLATIONS = {
         "season_need_playlist": "Période {n} : choisissez une playlist.",
         "season_err_overlap": "Enregistrement refusé : deux périodes exclusives se recouvrent.",
         "season_max": "8 périodes au maximum.",
-        "season_no_sd": "Aucune carte microSD sélectionnée : choisissez un lecteur dans l'onglet Playlist (ou utilisez l'envoi Wi-Fi).",
+        "season_no_sd": "Aucune carte microSD sélectionnée : choisissez un lecteur dans l'onglet Playlist (ou utilisez l'envoi réseau).",
         "season_saved_sd": "Périodes enregistrées sur la carte microSD ({n} période(s)). Remettez la carte dans le DMD.",
         "season_sent_dmd": "Périodes envoyées au DMD {ip} ({n} période(s)). Prises en compte au changement de jour ou au redémarrage.",
         "season_read_dmd_done": "{n} période(s) lue(s) depuis le DMD {ip}.",
@@ -1833,7 +1833,7 @@ UI_TRANSLATIONS = {
         "season_dmd_error": "Le DMD a refusé ou n'a pas répondu : {detail}",
         "playlist_send_pi_dialog_title": "Envoyer des dossiers de GIF au Raspberry Pi",
         "playlist_send_pi_no_dmd": "Aucun DMD trouvé sur le réseau. Vérifiez que le Raspberry Pi est allumé et sur le même réseau que ce PC.",
-        "playlist_send_pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par Wi-Fi ne concerne que le Pi.\n\nPour un DMD ESP32, copiez les dossiers sur sa carte microSD avec « Ajouter un dossier PC... ».",
+        "playlist_send_pi_not_pi": "Le DMD trouvé ({ip}) n'est pas un Raspberry Pi : l'envoi par le réseau (Ethernet ou Wi-Fi) ne concerne que le Pi.\n\nPour un DMD ESP32, copiez les dossiers sur sa carte microSD avec « Ajouter un dossier PC... ».",
         "playlist_send_pi_confirm": "Envoyer {n} dossier(s) dans gifs/ du Raspberry Pi {ip} ?\n\n{names}\n\nLes fichiers de même nom seront remplacés. Les noms avec accents sont convertis (é devient e) : la carte du Pi n'accepte que l'ASCII.",
         "playlist_send_pi_done": "Envoi terminé vers le Raspberry Pi {ip} :\n\n{lines}",
         "playlist_send_pi_line": "• {name} : {sent}/{total} GIF{extra}",
@@ -3251,7 +3251,7 @@ UI_TRANSLATIONS = {
         "season_dmd_error": "El DMD rechazó o no respondió: {detail}",
         "playlist_send_pi_dialog_title": "Enviar carpetas de GIF a la Raspberry Pi",
         "playlist_send_pi_no_dmd": "No se encontró ningún DMD en la red. Comprueba que la Raspberry Pi está encendida y en la misma red que este PC.",
-        "playlist_send_pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por Wi-Fi solo vale para la Pi.\n\nPara un DMD ESP32, copia las carpetas a su tarjeta microSD con « Añadir una carpeta del PC... ».",
+        "playlist_send_pi_not_pi": "El DMD encontrado ({ip}) no es una Raspberry Pi: el envío por la red solo vale para la Pi.\n\nPara un DMD ESP32, copia las carpetas a su tarjeta microSD con « Añadir una carpeta del PC... ».",
         "playlist_send_pi_confirm": "¿Enviar {n} carpeta(s) a gifs/ de la Raspberry Pi {ip}?\n\n{names}\n\nLos archivos con el mismo nombre se reemplazarán. Los nombres con acentos se convierten (é pasa a e): la tarjeta de la Pi solo acepta ASCII.",
         "playlist_send_pi_done": "Envío terminado a la Raspberry Pi {ip}:\n\n{lines}",
         "playlist_send_pi_line": "• {name}: {sent}/{total} GIF{extra}",
@@ -15512,7 +15512,7 @@ class RetroBoxLEDGui:
             lang=getattr(self, "_systems_image_lang", None) or prefs.get("systems_image_lang") or "en",
         )
         self._apply_custom_default_fallback(sd_dir)
-        self._send_defaults_to_pi_if_any(toolkit, sd_dir)      # v160 : cible Raspberry Pi -> envoi Wi-Fi de systems/_defaults
+        self._send_defaults_to_pi_if_any(toolkit, sd_dir)      # v160 : cible Raspberry Pi -> envoi réseau de systems/_defaults
 
         print("[GUI] DONE mode 2 (extract + download _defaults)")
 
@@ -15541,14 +15541,14 @@ class RetroBoxLEDGui:
         Aucun Pi : simple message (la copie sur la carte SD reste la voie, et la seule pour un ESP32).
         P3 : n'envoie QUE si la cible globale est le Raspberry Pi (avant : envoi automatique des qu'un Pi repondait, quelle que soit la cible)."""
         if not self._target_is_pi():
-            print("[GUI] Cible DMD ESP32 : copiez le dossier sur la carte microSD du DMD (panneau « Copier sur la carte microSD »). Pour un envoi Wi-Fi au Raspberry Pi, choisissez la cible Raspberry Pi.")
+            print("[GUI] Cible DMD ESP32 : copiez le dossier sur la carte microSD du DMD (panneau « Copier sur la carte microSD »). Pour un envoi réseau au Raspberry Pi, choisissez la cible Raspberry Pi.")
             return
         try:
             pi = toolkit.find_pi_dmd(prefs.get("dmd_ip"))
         except Exception:
             pi = None
         if not pi:
-            print("[GUI] Aucun Raspberry Pi trouve sur le reseau : copiez le dossier sur la carte microSD du DMD (l'envoi Wi-Fi ne concerne que le Raspberry Pi).")
+            print("[GUI] Aucun Raspberry Pi trouve sur le reseau : copiez le dossier sur la carte microSD du DMD (l'envoi réseau ne concerne que le Raspberry Pi).")
             return
         src = sd_dir / "systems" / "_defaults" / "_themes" / toolkit.LOGOS_REELS_THEME
         print(f"[GUI] Raspberry Pi trouve : {pi['ip']} (demon {pi.get('version') or '?'}) : envoi des logos reels par Wi-Fi...")
@@ -15557,7 +15557,7 @@ class RetroBoxLEDGui:
             self._progress_cb("send_pi", i, n, f"{i}/{n} · {label}")
 
         r = toolkit.send_logos_reels_to_pi(pi["ip"], src, progress_cb=cb)
-        print(f"[GUI] Envoi Wi-Fi des logos reels au Raspberry Pi {pi['ip']} : {r['state']} ({r['sent']}/{r['total']}) {r['detail']}".rstrip())
+        print(f"[GUI] Envoi réseau des logos reels au Raspberry Pi {pi['ip']} : {r['state']} ({r['sent']}/{r['total']}) {r['detail']}".rstrip())
         for name, detail in r["failed"][:20]:
             print(f"[GUI]   echec {name} : {detail}")
         self._pi_send_note(pi["ip"], "logos-reels", r["sent"], r["total"], r["state"] in ("ok", "empty"))
@@ -15580,7 +15580,7 @@ class RetroBoxLEDGui:
         if need == "defaults":
             ok, why = toolkit.pi_defaults_supported(pi)
             if not ok:
-                print(f"[GUI] Raspberry Pi {pi['ip']} : envoi Wi-Fi impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte microSD »).")
+                print(f"[GUI] Raspberry Pi {pi['ip']} : envoi réseau impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte microSD »).")
                 return None
         try:
             prefs.set("dmd_ip", pi["ip"])
@@ -15590,14 +15590,14 @@ class RetroBoxLEDGui:
 
     _PI_SEND_MSG = {
         "fr": {"skipped": "\n\n{n} fichier(s) ignoré(s) : leur nom (espace ou caractère spécial) n'est pas accepté par le Pi ; le détail est dans le journal.",
-               "ok": "Envoi par Wi-Fi terminé vers le Raspberry Pi {ip} : {sent}/{total} fichier(s).\n\nRien à copier sur une carte microSD.",
-               "partial": "L'envoi par Wi-Fi vers le Raspberry Pi {ip} est INCOMPLET ({sent}/{total} fichier(s)).\n\nRelancez le mode, ou copiez le résultat sur la carte du Pi avec le panneau de copie (la carte du Pi doit être insérée dans le PC)."},
+               "ok": "Envoi par le réseau terminé vers le Raspberry Pi {ip} : {sent}/{total} fichier(s).\n\nRien à copier sur une carte microSD.",
+               "partial": "L'envoi par le réseau (Ethernet ou Wi-Fi) vers le Raspberry Pi {ip} est INCOMPLET ({sent}/{total} fichier(s)).\n\nRelancez le mode, ou copiez le résultat sur la carte du Pi avec le panneau de copie (la carte du Pi doit être insérée dans le PC)."},
         "en": {"skipped": "\n\n{n} file(s) skipped: their name (space or special character) is not accepted by the Pi; details are in the log.",
-               "ok": "Wi-Fi transfer finished to the Raspberry Pi {ip}: {sent}/{total} file(s).\n\nNothing to copy to a microSD card.",
-               "partial": "The Wi-Fi transfer to the Raspberry Pi {ip} is INCOMPLETE ({sent}/{total} file(s)).\n\nRun the mode again, or copy the result to the Pi's card with the copy panel (the Pi's card must be inserted in the PC)."},
+               "ok": "Network transfer finished to the Raspberry Pi {ip}: {sent}/{total} file(s).\n\nNothing to copy to a microSD card.",
+               "partial": "The network transfer to the Raspberry Pi {ip} is INCOMPLETE ({sent}/{total} file(s)).\n\nRun the mode again, or copy the result to the Pi's card with the copy panel (the Pi's card must be inserted in the PC)."},
         "es": {"skipped": "\n\n{n} archivo(s) omitido(s): su nombre (espacio o carácter especial) no lo acepta la Pi; el detalle está en el registro.",
-               "ok": "Envío por Wi-Fi terminado a la Raspberry Pi {ip}: {sent}/{total} archivo(s).\n\nNada que copiar a una tarjeta microSD.",
-               "partial": "El envío por Wi-Fi a la Raspberry Pi {ip} está INCOMPLETO ({sent}/{total} archivo(s)).\n\nVuelve a lanzar el modo, o copia el resultado a la tarjeta de la Pi con el panel de copia (la tarjeta de la Pi debe estar insertada en el PC)."},
+               "ok": "Envío por la red terminado a la Raspberry Pi {ip}: {sent}/{total} archivo(s).\n\nNada que copiar a una tarjeta microSD.",
+               "partial": "El envío por la red a la Raspberry Pi {ip} está INCOMPLETO ({sent}/{total} archivo(s)).\n\nVuelve a lanzar el modo, o copia el resultado a la tarjeta de la Pi con el panel de copia (la tarjeta de la Pi debe estar insertada en el PC)."},
     }
 
     def _pi_send_note(self, ip: str, label: str, sent: int, total: int, ok: bool, skipped: int = 0) -> None:
@@ -15618,7 +15618,7 @@ class RetroBoxLEDGui:
             self._progress_cb("send_pi", i, n, f"{label} · {i}/{n} · {lab}")
 
         r = toolkit.send_defaults_tree_to_pi(pi["ip"], src, dest_rel, progress_cb=cb, probe=pi, refresh=False, skip_top=skip_top)
-        print(f"[GUI] Envoi Wi-Fi « {label} » au Raspberry Pi {pi['ip']} : {r['state']} ({r['sent']}/{r['total']}) {r['detail']}".rstrip())
+        print(f"[GUI] Envoi réseau « {label} » au Raspberry Pi {pi['ip']} : {r['state']} ({r['sent']}/{r['total']}) {r['detail']}".rstrip())
         for name, detail in r["failed"][:20]:
             print(f"[GUI]   echec {name} : {detail}")
         for name in r.get("skipped", [])[:20]:
@@ -15651,10 +15651,10 @@ class RetroBoxLEDGui:
             pi = toolkit.find_pi_dmd(prefs.get("dmd_ip"))
             ok, why = pil.supported(pi)
         except Exception as e:
-            print(f"[GUI] Envoi Wi-Fi des cartes impossible ({type(e).__name__}: {e}) -> copiez le resultat sur la carte du Pi.")
+            print(f"[GUI] Envoi réseau des cartes impossible ({type(e).__name__}: {e}) -> copiez le resultat sur la carte du Pi.")
             return
         if not ok:
-            print(f"[GUI] Cible Raspberry Pi : envoi Wi-Fi des cartes impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte microSD »).")
+            print(f"[GUI] Cible Raspberry Pi : envoi réseau des cartes impossible ({why}) -> copiez le resultat sur sa carte (panneau « Copier sur la carte microSD »).")
             return
         made = {s: set(v) for s, v in (getattr(toolkit, "CARDS_MADE", None) or {}).items()}
         files = []
@@ -15669,7 +15669,7 @@ class RetroBoxLEDGui:
             prefs.set("dmd_ip", pi["ip"])
         except Exception:
             pass
-        print(f"[GUI] Raspberry Pi {pi['ip']} : envoi Wi-Fi de {len(files)} carte(s) texte...")
+        print(f"[GUI] Raspberry Pi {pi['ip']} : envoi réseau de {len(files)} carte(s) texte...")
         sent, failed, games = 0, [], []
         for i, (sysn, f) in enumerate(files, 1):
             self._progress_cb("send_pi", i, len(files), f"{i}/{len(files)} · {sysn}/{f.name}")
@@ -15684,7 +15684,7 @@ class RetroBoxLEDGui:
                     break
         if games:
             pil.refresh(pi["ip"], games)
-        print(f"[GUI] Envoi Wi-Fi des cartes texte au Raspberry Pi {pi['ip']} : {sent}/{len(files)} envoyee(s).")
+        print(f"[GUI] Envoi réseau des cartes texte au Raspberry Pi {pi['ip']} : {sent}/{len(files)} envoyee(s).")
         for name, detail in failed[:20]:
             print(f"[GUI]   echec {name} : {detail}")
         self._pi_send_note(pi["ip"], "cartes", sent, len(files), sent == len(files))
@@ -15699,14 +15699,14 @@ class RetroBoxLEDGui:
         if not pairs:
             print("[GUI] Aucun dossier de GIF dans le dossier de travail : rien a envoyer au Raspberry Pi.")
             return
-        print(f"[GUI] Raspberry Pi {pi['ip']} : envoi Wi-Fi de {len(pairs)} dossier(s) de GIF...")
+        print(f"[GUI] Raspberry Pi {pi['ip']} : envoi réseau de {len(pairs)} dossier(s) de GIF...")
 
         def cb(di, nd, fi, nf, fname):
             self._progress_cb("send_pi", (di - 1) * 1000 + int(1000 * (fi - 1) / max(nf, 1)), nd * 1000, f"{di}/{nd} · {fi}/{nf} · {fname}")
 
         results = toolkit.send_gif_folders_to_pi(pi["ip"], pairs, progress_cb=cb)
         ok = sum(1 for r in results if r["state"] == "ok")
-        print(f"[GUI] Envoi Wi-Fi des GIF au Raspberry Pi {pi['ip']} : {ok}/{len(results)} dossier(s) complet(s).")
+        print(f"[GUI] Envoi réseau des GIF au Raspberry Pi {pi['ip']} : {ok}/{len(results)} dossier(s) complet(s).")
         for r in results:
             if r["state"] != "ok":
                 print(f"[GUI]   {r['name']} : {r['state']} ({r['sent']}/{r['total']}) {r['detail']}".rstrip())
@@ -15722,7 +15722,7 @@ class RetroBoxLEDGui:
         sd_dir = self.sd_dir
         sd_dir.mkdir(parents=True, exist_ok=True)
         toolkit.download_gif_pack(sd_dir, progress_cb=self._progress_cb, listen_keyboard=False)
-        self._send_gifs_to_pi_if_any(toolkit, sd_dir)      # v160 : cible Raspberry Pi -> envoi Wi-Fi
+        self._send_gifs_to_pi_if_any(toolkit, sd_dir)      # v160 : cible Raspberry Pi -> envoi réseau
         print("[GUI] DONE mode 11 (download pack GIFs GitHub)")
 
     def _pipeline_mode_3(self, toolkit, cfg: GuiConfig) -> None:

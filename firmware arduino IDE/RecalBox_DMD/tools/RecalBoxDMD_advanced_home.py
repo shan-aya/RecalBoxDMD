@@ -357,7 +357,14 @@ class AdvancedHome:
             lang = self.gui.lang_var.get()
         except Exception:   # noqa: BLE001
             lang = "fr"
-        return T.get(lang, T["fr"])
+        t = T.get(lang, T["fr"])
+        try:
+            if self.gui._target_is_pi():      # un Raspberry Pi se joint par Ethernet OU par Wi-Fi (le toolkit passe par son adresse IP, automatiquement) : l'etiquette le dit
+                lab = {"fr": "Ethernet / Wi-Fi", "en": "Ethernet / Wi-Fi", "es": "Ethernet / Wi-Fi"}[lang if lang in ("fr", "en", "es") else "fr"]
+                t = dict(t, f=dict(t["f"], wifi=lab), tag=dict(t["tag"], wifi=lab))
+        except Exception:   # noqa: BLE001
+            pass
+        return t
 
     def _ui(self):
         try:
