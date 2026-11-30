@@ -581,7 +581,7 @@ class AdvancedHome:
         except Exception:   # noqa: BLE001
             pass
 
-    def _slice_clipped(self, frame, vp):
+    def _slice_clipped(self, frame, vp, fx=None, fy=None):
         """Image du theme derriere un cadre du contenu DEFILANT : on ne decoupe que la partie visible (intersection du cadre et de la zone d'affichage), prise a la position ECRAN
         du cadre -- le fond ne bouge donc pas quand on fait defiler, il est recalcule a chaque defilement (cf. _sched_reslice)."""
         bg_img = getattr(self.gui, "_bg_pil_img", None)
@@ -591,7 +591,8 @@ class AdvancedHome:
             from RecalBoxDMD_themes import _destroy_slice_labels
             from PIL import ImageTk
             _destroy_slice_labels(frame)
-            fx, fy = frame.winfo_rootx(), frame.winfo_rooty()
+            if fx is None:
+                fx, fy = frame.winfo_rootx(), frame.winfo_rooty()
             x0, y0 = max(fx, vp[0]), max(fy, vp[1])
             x1, y1 = min(fx + frame.winfo_width(), vp[2]), min(fy + frame.winfo_height(), vp[3])
             if x1 <= x0 or y1 <= y0:
@@ -606,17 +607,33 @@ class AdvancedHome:
             pass
 
     def _sched_reslice(self):
-        """Defilement : redecoupe le fond (court delai, regroupe les rafales de la molette)."""
-        if getattr(self, "_rs_job", None) is not None or not getattr(self, "_theme_bg", False):
+        """Defilement : redecoupe le fond TOUT DE SUITE (appele par le canvas pendant le defilement, avant l'affichage) : le contenu et l'image se mettent a jour dans le meme
+        rafraichissement, le fond ne « saute » donc pas. Ne touche que le contenu defilant, sans forcer de mise en page."""
+        if not getattr(self, "_theme_bg", False) or getattr(self, "_in_rs", False):
             return
+        cv, inner = getattr(self, "cv", None), getattr(self, "inner", None)
+        if cv is None or inner is None:
+            return
+        self._in_rs = True
         try:
-            self._rs_job = self.gui.root.after(25, self._do_sched_reslice)
-        except tk.TclError:
-            self._rs_job = None
+            vp = (cv.winfo_rootx(), cv.winfo_rooty(), cv.winfo_rootx() + cv.winfo_width(), cv.winfo_rooty() + cv.winfo_height())
 
-    def _do_sched_reslice(self):
-        self._rs_job = None
-        self._reslice()
+            ox, oy = cv.winfo_rootx() - int(cv.canvasx(0)), cv.winfo_rooty() - int(cv.canvasy(0))      # position ECRAN du contenu APRES ce defilement (winfo_rooty n'est pas encore a jour)
+
+            def walk(w, wx, wy):
+                for ch in w.winfo_children():
+                    if ch.winfo_class() != "Frame" or ch.cget("relief") == "solid":
+                        continue
+                    cx, cy = wx + ch.winfo_x(), wy + ch.winfo_y()
+                    if ch.winfo_width() > 8 and ch.winfo_height() > 8:
+                        self._slice_clipped(ch, vp, cx, cy)
+                    walk(ch, cx, cy)
+            self._slice_clipped(inner, vp, ox, oy)
+            walk(inner, ox, oy)
+        except tk.TclError:
+            pass
+        finally:
+            self._in_rs = False
 
     def _style_chips(self):
         c = self._colors()
