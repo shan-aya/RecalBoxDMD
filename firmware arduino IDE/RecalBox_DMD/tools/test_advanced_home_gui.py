@@ -241,6 +241,30 @@ _fc(h)
 gal_ = cvs_[0].winfo_children()[0]
 check(abs(cvs_[0].winfo_height() - gal_.winfo_reqheight()) <= 4, "mode 10 : le cadre defilant est ajuste aux apercus (%d px pour %d px de contenu)" % (cvs_[0].winfo_height(), gal_.winfo_reqheight()))
 check(len(gal_.winfo_children()) >= 4, "mode 10 : au moins 4 apercus (%d)" % len(gal_.winfo_children()))
+sizes_ = {(w_.winfo_width(), w_.winfo_height()) for w_ in gal_.winfo_children()}
+check(len(sizes_) == 1, "mode 10 : tous les cadres d'apercu ont la meme taille (%s)" % sorted(sizes_))
+sbs_ = [c_ for c_ in cvs_[0].master.winfo_children() if isinstance(c_, tk.Scrollbar)]
+check(bool(sbs_) and not sbs_[0].winfo_manager(), "mode 10 : 4 apercus tiennent : pas d'ascenseur")
+# beaucoup d'images : le cadre cesse de grandir et l'ascenseur revient
+from PIL import Image as _Im  # noqa: E402
+_ud = app._default_images_user_dir()
+_ud.mkdir(parents=True, exist_ok=True)
+for _i in range(10):
+    _Im.new("RGB", (128, 32), (20 * _i, 80, 160)).save(_ud / ("perso_%d.png" % _i))
+import RecalBoxDMD_advanced_home as _ahm  # noqa: E402
+_ahm.open_inline(app, "10", lambda h_: app._on_default_image_picker_clicked(host=h_))
+pump(1.2)
+h = app._adv_inline
+cvs_ = []
+_fc(h)
+gal_ = cvs_[0].winfo_children()[0]
+sbs_ = [c_ for c_ in cvs_[0].master.winfo_children() if isinstance(c_, tk.Scrollbar)]
+check(len(gal_.winfo_children()) >= 14 and bool(sbs_) and bool(sbs_[0].winfo_manager()), "mode 10 : beaucoup d'images (%d) : l'ascenseur revient" % len(gal_.winfo_children()))
+check(cvs_[0].winfo_height() < gal_.winfo_reqheight(), "mode 10 : le cadre ne depasse pas sa hauteur maximale (%d px pour %d px de contenu)" % (cvs_[0].winfo_height(), gal_.winfo_reqheight()))
+_vis = {(w_.winfo_width(), w_.winfo_height()) for w_ in gal_.winfo_children() if w_.winfo_ismapped() and w_.winfo_y() + w_.winfo_height() <= cvs_[0].winfo_height()}
+check(len({h_ for _w2, h_ in _vis}) == 1 and max(w_ for w_, _h2 in _vis) - min(w_ for w_, _h2 in _vis) <= 1, "mode 10 : tailles identiques aussi avec beaucoup d'images (apercus visibles : %s)" % sorted(_vis))
+for _p in _ud.glob("perso_*.png"):
+    _p.unlink()
 
 # onglet Installation : l'image du theme est decoupee entre les cadres (colonnes), les cadres restent pleins
 app.nb_top.select(app.tab_main)

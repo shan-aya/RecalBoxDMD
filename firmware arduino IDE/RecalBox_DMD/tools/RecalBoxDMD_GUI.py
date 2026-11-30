@@ -17829,7 +17829,8 @@ class RetroBoxLEDGui:
                 return
             gallery.grid_columnconfigure(0, weight=1, uniform="gal")
             gallery.grid_columnconfigure(1, weight=1, uniform="gal")
-            r_.grid(row=_tile_n[0] // 2, column=_tile_n[0] % 2, sticky="ew", padx=3, pady=3)
+            gallery.grid_rowconfigure(_tile_n[0] // 2, weight=1, uniform="galr")      # toutes les rangees (et colonnes) a la taille de la plus grande : cadres identiques
+            r_.grid(row=_tile_n[0] // 2, column=_tile_n[0] % 2, sticky="nsew", padx=3, pady=3)
             _tile_n[0] += 1
 
         # Tuile "visuel par defaut du projet"
@@ -17956,8 +17957,14 @@ class RetroBoxLEDGui:
                 messagebox.showerror(ui["msg_error_title"], str(e))
                 return
             _apply_choice(dst, dst.name)
+            if host is not None:      # panneau integre : la nouvelle image devient un apercu de la galerie (le panneau est reconstruit, ascenseur compris)
+                try:
+                    import RecalBoxDMD_advanced_home as _ah
+                    _ah.open_inline(self, "10", lambda h_: self._on_default_image_picker_clicked(host=h_))
+                except Exception:   # noqa: BLE001
+                    pass
 
-        _bar = getattr(dlg, "footer", None) or body      # dans le panneau guide : boutons dans le pied de la carte, hors de la zone qui defile
+        _bar =getattr(dlg, "footer", None) or body      # dans le panneau guide : boutons dans le pied de la carte, hors de la zone qui defile
         if host is not None:      # page detail : les boutons sur UNE ligne, AU-DESSUS de la galerie (toujours visibles)
             _bar = tk.Frame(body, bg=bg)
             _bar.pack(fill="x", pady=(0, 6), before=_gwrap)
