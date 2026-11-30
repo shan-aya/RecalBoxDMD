@@ -17757,12 +17757,12 @@ class RetroBoxLEDGui:
             _gal_cv = None
         else:      # panneau integre : la galerie defile dans une zone a hauteur limitee (les boutons restent visibles en dessous)
             _gwrap = tk.Frame(body, bg=bg)
-            _gwrap.pack(fill="x")
-            _gal_cv = tk.Canvas(_gwrap, bg=bg, highlightthickness=0, height=_dpi_px(190))
+            _gwrap.pack(fill="both", expand=True)      # la galerie prend TOUTE la hauteur disponible (plus d'apercus visibles a la fois)
+            _gal_cv = tk.Canvas(_gwrap, bg=bg, highlightthickness=0, height=_dpi_px(120))
             _gsb = tk.Scrollbar(_gwrap, orient="vertical", command=_gal_cv.yview)
             _gal_cv.configure(yscrollcommand=_gsb.set)
             _gsb.pack(side="right", fill="y")
-            _gal_cv.pack(side="left", fill="x", expand=True)
+            _gal_cv.pack(side="left", fill="both", expand=True)
             gallery = tk.Frame(_gal_cv, bg=bg)
             _gwin = _gal_cv.create_window((0, 0), window=gallery, anchor="nw")
             gallery.bind("<Configure>", lambda e: _gal_cv.configure(scrollregion=_gal_cv.bbox("all")))
@@ -17820,16 +17820,28 @@ class RetroBoxLEDGui:
         assets_dir = self._default_images_bundled_dir()
         user_dir = self._default_images_user_dir()
 
+        _tile_n = [0]
+
+        def _place_tile(r_) -> None:
+            """Liste a une colonne dans la fenetre d'origine ; DEUX colonnes dans la page detail (deux fois plus d'apercus visibles a la fois)."""
+            if host is None:
+                r_.pack(fill="x", pady=4)
+                return
+            gallery.grid_columnconfigure(0, weight=1, uniform="gal")
+            gallery.grid_columnconfigure(1, weight=1, uniform="gal")
+            r_.grid(row=_tile_n[0] // 2, column=_tile_n[0] % 2, sticky="ew", padx=3, pady=3)
+            _tile_n[0] += 1
+
         # Tuile "visuel par defaut du projet"
         row = tk.Frame(gallery, bg=bg, bd=1, relief="solid", padx=8, pady=8)
-        row.pack(fill="x", pady=4)
+        _place_tile(row)
         project_default_thumb = assets_dir / PROJECT_DEFAULT_IMAGE_FILENAME
         if project_default_thumb.exists():
             try:
                 from PIL import Image, ImageTk
 
                 img = Image.open(project_default_thumb)
-                thumb_w = 160
+                thumb_w = 160 if host is None else 130
                 ratio = thumb_w / img.width
                 thumb = img.resize(
                     (thumb_w, max(1, int(img.height * ratio))), Image.LANCZOS
@@ -17845,6 +17857,7 @@ class RetroBoxLEDGui:
             bg=bg,
             fg=fg,
             font=("TkDefaultFont", 10, "bold"),
+            wraplength=_dpi_px(120) if host is not None else 0,
         ).pack(side="left", padx=(8, 0) if project_default_thumb.exists() else (0, 0))
         tk.Button(
             row,
@@ -17870,12 +17883,12 @@ class RetroBoxLEDGui:
                     # normal de la galerie.
                     continue
                 row = tk.Frame(gallery, bg=bg, bd=1, relief="solid", padx=8, pady=8)
-                row.pack(fill="x", pady=4)
+                _place_tile(row)
                 try:
                     from PIL import Image, ImageTk
 
                     img = Image.open(png_path)
-                    thumb_w = 160
+                    thumb_w = 160 if host is None else 130
                     ratio = thumb_w / img.width
                     thumb = img.resize(
                         (thumb_w, max(1, int(img.height * ratio))), Image.LANCZOS
