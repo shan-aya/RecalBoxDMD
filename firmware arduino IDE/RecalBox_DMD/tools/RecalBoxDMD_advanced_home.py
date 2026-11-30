@@ -498,7 +498,7 @@ class AdvancedHome:
         wrap.pack(fill="both", expand=True, padx=(14, 4), pady=(4, 8))
         cv = tk.Canvas(wrap, bg=c["bg"], highlightthickness=0, bd=0)
         sb = tk.Scrollbar(wrap, orient="vertical", command=cv.yview)
-        cv.configure(yscrollcommand=sb.set)
+        cv.configure(yscrollcommand=lambda a, b: (sb.set(a, b), self._sched_reslice()))      # le fond du theme reste fixe : redecoupe a chaque defilement
         sb.pack(side="right", fill="y")
         cv.pack(side="left", fill="both", expand=True)
         inner = tk.Frame(cv, bg=c["bg"])
@@ -553,17 +553,64 @@ class AdvancedHome:
             import RecalBoxDMD_themes as th
             self.gui.root.update_idletasks()
 
-            def walk(w):
+            cv = getattr(self, "cv", None)
+            vp = None
+            if cv is not None and cv.winfo_exists():
+                vp = (cv.winfo_rootx(), cv.winfo_rooty(), cv.winfo_rootx() + cv.winfo_width(), cv.winfo_rooty() + cv.winfo_height())
+            inner = getattr(self, "inner", None)
+
+            def walk(w, in_cv):
                 for ch in w.winfo_children():
                     if ch.winfo_class() == "Frame" and ch.cget("relief") == "solid":
                         continue                 # une carte reste pleine (lisibilite) : on ne decoupe pas l'image dans ses sous-cadres
+                    sub = in_cv or ch is inner
                     if ch.winfo_class() == "Frame" and ch.winfo_width() > 8 and ch.winfo_height() > 8:
-                        th.slice_single_frame(self.gui, ch)
-                    walk(ch)
+                        if sub and vp is not None:
+                            self._slice_clipped(ch, vp)      # contenu defilant : le fond reste FIXE, seules les cartes et les menus se deplacent
+                        else:
+                            th.slice_single_frame(self.gui, ch)
+                    walk(ch, sub)
             th.slice_single_frame(self.gui, self.frame)
-            walk(self.frame)
+            walk(self.frame, False)
         except Exception:   # noqa: BLE001
             pass
+
+    def _slice_clipped(self, frame, vp):
+        """Image du theme derriere un cadre du contenu DEFILANT : on ne decoupe que la partie visible (intersection du cadre et de la zone d'affichage), prise a la position ECRAN
+        du cadre -- le fond ne bouge donc pas quand on fait defiler, il est recalcule a chaque defilement (cf. _sched_reslice)."""
+        bg_img = getattr(self.gui, "_bg_pil_img", None)
+        if bg_img is None:
+            return
+        try:
+            from RecalBoxDMD_themes import _destroy_slice_labels
+            from PIL import ImageTk
+            _destroy_slice_labels(frame)
+            fx, fy = frame.winfo_rootx(), frame.winfo_rooty()
+            x0, y0 = max(fx, vp[0]), max(fy, vp[1])
+            x1, y1 = min(fx + frame.winfo_width(), vp[2]), min(fy + frame.winfo_height(), vp[3])
+            if x1 <= x0 or y1 <= y0:
+                return
+            rx, ry = self.gui.root.winfo_rootx(), self.gui.root.winfo_rooty()
+            photo = ImageTk.PhotoImage(bg_img.crop((x0 - rx, y0 - ry, x1 - rx, y1 - ry)))
+            lbl = tk.Label(frame, image=photo, borderwidth=0, highlightthickness=0)
+            lbl.place(x=x0 - fx, y=y0 - fy, width=x1 - x0, height=y1 - y0)
+            lbl.lower()
+            frame._slice_labels = [lbl, photo]
+        except Exception:   # noqa: BLE001
+            pass
+
+    def _sched_reslice(self):
+        """Defilement : redecoupe le fond (court delai, regroupe les rafales de la molette)."""
+        if getattr(self, "_rs_job", None) is not None or not getattr(self, "_theme_bg", False):
+            return
+        try:
+            self._rs_job = self.gui.root.after(25, self._do_sched_reslice)
+        except tk.TclError:
+            self._rs_job = None
+
+    def _do_sched_reslice(self):
+        self._rs_job = None
+        self._reslice()
 
     def _style_chips(self):
         c = self._colors()
