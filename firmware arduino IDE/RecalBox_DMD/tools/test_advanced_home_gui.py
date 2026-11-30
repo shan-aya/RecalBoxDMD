@@ -115,10 +115,8 @@ for m, card in (("2", True), ("11", True), ("3", False)):       # modes sans reg
     shown = c_ is not None and bool(c_.winfo_manager())
     check(shown == card, "mode %s : carte d'action %s" % (m, "affichee" if card else "absente"))
     check(bool(app.btn_start_adv.winfo_manager()) != card, "mode %s : bouton DEMARRER du bas %s" % (m, "masque" if card else "visible"))
-    if card and m == "2":
-        check("▶" in c_.btn.cget("text") and not c_.need.winfo_manager() and c_.btn.pack_info()["anchor"] == "center", "mode 2 : pas de mention « Il faut », bouton centre")
-    elif card:
-        check("▶" in c_.btn.cget("text") and c_.need.cget("text").startswith("Il faut"), "mode %s : « %s » / « %s »" % (m, c_.btn.cget("text"), c_.need.cget("text")))
+    if card:
+        check("▶" in c_.btn.cget("text") and not c_.need.winfo_manager() and c_.btn.pack_info()["anchor"] == "center", "mode %s : pas de mention « Il faut », bouton centre" % m)
 app._adv_home.show_home()
 pump(0.8)
 check(home_shown(), "« Tous les outils » rouvre l'accueil")

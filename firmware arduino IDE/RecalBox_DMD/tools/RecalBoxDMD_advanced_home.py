@@ -126,13 +126,8 @@ def update_action_card(gui):
             card.configure(bg=c["panel"])
             card.need.configure(bg=c["panel"], fg=c["muted"],
                                 text=(A["need"] + " · ".join(t["tag"][k] for k in NEEDS[mode])) if NEEDS.get(mode) else A["none"])
-            if mode == "2":      # « Telecharger les images par defaut » : pas de mention de prerequis, bouton centre
-                card.need.pack_forget()
-                card.btn.pack_configure(anchor="center", pady=0)
-            else:
-                if not card.need.winfo_manager():
-                    card.need.pack(anchor="w", before=card.btn)
-                card.btn.pack_configure(anchor="w", pady=(8, 0))
+            card.need.pack_forget()      # plus de mention de prerequis (« Il faut : Internet ... ») : bouton seul, centre
+            card.btn.pack_configure(anchor="center", pady=0)
             card.btn.configure(text="▶  " + A[mode], bg="#00D084", fg="#000000", activebackground="#00B070")
             if not card.winfo_manager():
                 steps = getattr(gui, "_adv_steps_btn", None)
