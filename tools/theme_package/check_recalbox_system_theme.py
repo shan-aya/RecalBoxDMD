@@ -55,8 +55,9 @@ def pull(host, user, password, dest: Path):
         c.get_transport().set_keepalive(10)
         state["c"] = c
 
-    def run(cmd, binary=False, timeout=600, tries=3):
-        """Une commande de lecture ; la Recalbox coupe parfois la session (10054) apres un gros transfert : nouvelle connexion et nouvel essai (lecture seule, donc sans risque)."""
+    def run(cmd, binary=False, timeout=600, tries=7):
+        """Une commande de lecture ; la session peut tomber (10054) : gros transfert, ou MISE EN VEILLE du Steam Deck (SUSPEND ~1 min dans frontend.log, constate le 2026-11-30).
+        Nouvelle connexion et nouvel essai avec une attente croissante (5, 10, 15, 20, 25, 30 s = ~1,8 min au total) : lecture seule, donc sans risque."""
         last = None
         for k in range(tries):
             try:
@@ -68,9 +69,10 @@ def pull(host, user, password, dest: Path):
                 return data if binary else data.decode("utf-8", "replace").strip()
             except (paramiko.SSHException, OSError, EOFError) as e:
                 last = e
-                print(f"  connexion SSH coupee ({type(e).__name__}) : nouvel essai {k + 2}/{tries}…", flush=True)
                 state["c"] = None
-                time.sleep(2 + 2 * k)
+                if k + 1 < tries:
+                    print(f"  connexion SSH coupee ({type(e).__name__}) - la Recalbox est peut-etre en veille : nouvel essai {k + 2}/{tries} dans {5 * (k + 1)} s…", flush=True)
+                    time.sleep(5 * (k + 1))
         raise RuntimeError(f"commande SSH impossible apres {tries} essais : {last}")
     version = run("cat /recalbox/recalbox.version")
     raw = run(f"tar cf - -C {THEME_DIR} {THEME}", binary=True)
