@@ -128,7 +128,7 @@ def walk(w):
 
 
 walk(app._adv_home.frame)
-check("GET CONTENT" in tx, "titres de groupe en anglais apres changement de langue")
+check(any(s.startswith("GET CONTENT") for s in tx),"titres de groupe en anglais apres changement de langue")
 
 print("%d echec(s)" % fails, file=sys.__stdout__)
 app.root.destroy()

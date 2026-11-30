@@ -114,7 +114,7 @@ def restyle_detail(gui):
     derriere), cartes a bordure franche, textes secondaires attenues. Les widgets gardent leurs noms et leurs commandes : seules les COULEURS / bordures changent. Le theme
     n'y touche plus (outer._theme_exempt) : cette fonction est rappelee a chaque changement de theme (sondage de l'accueil) et de mode."""
     outer = getattr(gui, "_adv_outer", None)
-    if outer is None:
+    if outer is None or getattr(gui, "_adv_theme_bg", False):      # variante « fond du theme apparent » : le theme habille seul
         return
     c = palette(gui)
     try:
@@ -327,10 +327,15 @@ class AdvancedHome:
                 pass
         c, t = self._colors(), self._t()
         f = tk.Frame(self.parent, bg=c["bg"])
-        f._theme_exempt = True
-        f._no_bg_slice = True
+        self._theme_bg = bool(getattr(self.gui, "_adv_theme_bg", False))
+        if not self._theme_bg:           # variante « fond du theme apparent » : le cadre reste soumis au decoupage d'image du theme
+            f._theme_exempt = True
+            f._no_bg_slice = True
         self.frame = f
-        tk.Label(f, text=t["search"], bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w").pack(fill="x", padx=14, pady=(10, 0))
+        if self._theme_bg:
+            self._plate(f, t["search"], c, ("TkDefaultFont", 9)).pack(anchor="w", padx=14, pady=(10, 0))
+        else:
+            tk.Label(f, text=t["search"], bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w").pack(fill="x", padx=14, pady=(10, 0))
         top = tk.Frame(f, bg=c["bg"])
         top.pack(fill="x", padx=14, pady=(2, 6))
         ent = tk.Entry(top, textvariable=self.query, font=("TkDefaultFont", 11), bg=c["panel"], fg=c["fg"], insertbackground=c["fg"], bd=2, relief="solid")
@@ -369,6 +374,34 @@ class AdvancedHome:
         self._cols = 0
         self._style_chips()
         self._render_cards()
+
+    def _plate(self, parent, text, c, font):
+        """Pastille pleine (couleur de carte, fine bordure) portant un titre : lisible sur l'image du theme, a l'abri de la recoloration / du decoupage."""
+        p = tk.Frame(parent, bg=c["panel"], bd=1, relief="solid", padx=8, pady=2)
+        p._theme_exempt = True
+        p._no_bg_slice = True
+        tk.Label(p, text=text, bg=c["panel"], fg=c["fg"], font=font).pack()
+        return p
+
+    def _reslice(self):
+        """Variante « fond du theme apparent » : (re)decoupe l'image du theme derriere chaque cadre de l'accueil."""
+        if not getattr(self, "_theme_bg", False) or self.frame is None:
+            return
+        try:
+            import RecalBoxDMD_themes as th
+            self.gui.root.update_idletasks()
+
+            def walk(w):
+                for ch in w.winfo_children():
+                    if ch.winfo_class() == "Frame" and ch.cget("relief") == "solid":
+                        continue                 # une carte reste pleine (lisibilite) : on ne decoupe pas l'image dans ses sous-cadres
+                    if ch.winfo_class() == "Frame" and ch.winfo_width() > 8 and ch.winfo_height() > 8:
+                        th.slice_single_frame(self.gui, ch)
+                    walk(ch)
+            th.slice_single_frame(self.gui, self.frame)
+            walk(self.frame)
+        except Exception:   # noqa: BLE001
+            pass
 
     def _style_chips(self):
         c = self._colors()
@@ -433,10 +466,15 @@ class AdvancedHome:
             if not ms:
                 continue
             title, sub = T.get(lang, T["fr"])["g"][key]
-            head = tk.Frame(inner, bg=c["bg"])
-            head.grid(row=row, column=0, columnspan=cols, sticky="we", pady=(12, 4))
-            tk.Label(head, text=title, bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).pack(side="left")
-            tk.Label(head, text="  " + sub, bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 8)).pack(side="left")
+            if self._theme_bg:       # variante fond du theme : le titre du groupe est une pastille pleine (pas de plaque grise sur l'image)
+                head = tk.Frame(inner, bg=c["bg"])
+                head.grid(row=row, column=0, columnspan=cols, sticky="w", pady=(12, 4))
+                self._plate(head, title + "  ·  " + sub, c, ("TkDefaultFont", 8, "bold")).pack(side="left")
+            else:
+                head = tk.Frame(inner, bg=c["bg"])
+                head.grid(row=row, column=0, columnspan=cols, sticky="we", pady=(12, 4))
+                tk.Label(head, text=title, bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).pack(side="left")
+                tk.Label(head, text="  " + sub, bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 8)).pack(side="left")
             row += 1
             for i, m in enumerate(ms):
                 self._card(inner, m, c, t).grid(row=row + i // cols, column=i % cols, sticky="nsew", padx=(0, 8), pady=(0, 8))
@@ -446,6 +484,8 @@ class AdvancedHome:
             tk.Label(inner, text=t["empty"], bg=c["bg"], fg=c["muted"], font=("TkDefaultFont", 10)).grid(row=row, column=0, columnspan=cols, pady=30)
         for w in inner.winfo_children():
             self._bind_wheel(w)
+        if getattr(self, "_theme_bg", False):
+            self.gui.root.after(60, self._reslice)
 
     def _bind_wheel(self, w):
         w.bind("<MouseWheel>", lambda e: self.cv.yview_scroll(-1 * (e.delta // 120), "units"))
@@ -456,6 +496,8 @@ class AdvancedHome:
         only = getattr(self.gui, "_MODES_ONLY_FOR", {}).get(m)
         off = only is not None and not self.gui._mode_enabled_for_target(m)
         card = tk.Frame(parent, bg=c["panel"], bd=2, relief="solid", cursor="hand2", padx=10, pady=7)
+        card._theme_exempt = True      # la carte reste pleine, a ses couleurs (ni recoloration ni image du theme dans ses sous-cadres)
+        card._no_bg_slice = True
         row1 = tk.Frame(card, bg=c["panel"])
         row1.pack(fill="x")
         tk.Label(row1, text=m, bg=c["panel"], fg=c["fg"], bd=1, relief="solid", font=("TkDefaultFont", 8, "bold"), padx=3).pack(side="left")

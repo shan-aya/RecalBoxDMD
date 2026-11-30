@@ -7806,9 +7806,12 @@ class RetroBoxLEDGui:
         outer = tk.Frame(parent, bg="#F3F3F3", bd=2, relief="solid", padx=10, pady=10)
         outer.pack(fill="both", expand=True, padx=10, pady=(10, 8))
         # 2026-11-30 : page detail habillee comme l'accueil (RecalBoxDMD_advanced_home.restyle_detail) : fond uni, cartes, plus d'image de theme decoupee derriere.
-        outer._theme_exempt = True
-        outer._no_bg_slice = True
-        parent._no_bg_slice = True
+        # Fond du theme APPARENT (retenu le 2026-11-30) : cartes pleines, image du theme entre les cartes et derriere la page detail. RBLED_ADV_THEME_BG=0 = variante « fond uni ».
+        self._adv_theme_bg = os.environ.get("RBLED_ADV_THEME_BG") != "0"
+        if not self._adv_theme_bg:
+            outer._theme_exempt = True
+            outer._no_bg_slice = True
+            parent._no_bg_slice = True
         self._adv_outer = outer
         # 2026-11-30 : plus de decoupage d'image de fond ici -> plus besoin de reserver la colonne des systemes quand elle est masquee : la colonne de DROITE (la fonction)
         # prend toute la place restante. Rail etroit a gauche, liste des systemes (modes 3/4/5/8/18) au milieu.
