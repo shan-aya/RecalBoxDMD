@@ -128,6 +128,15 @@ class InlineWindow(tk.Frame):
 
     transient = resizable = geometry = wm_geometry = attributes = minsize = maxsize = iconbitmap = overrideredirect = protocol
 
+    busy_fn = None      # fonction sans argument -> True tant que le panneau a une operation en cours (posee par le code de la fenetre)
+
+    def is_busy(self) -> bool:
+        """Operation en cours dans ce panneau : le GUI verrouille alors les onglets (seul Logs reste accessible) et previent a la fermeture de l'application."""
+        try:
+            return bool(self.busy_fn()) if self.busy_fn else False
+        except Exception:   # noqa: BLE001
+            return False
+
     def grab_set(self):
         return None
 

@@ -128,6 +128,8 @@ class PiWindow:
     def __init__(self, gui, tr, lang, kind, host=None):
         self.gui, self.tr, self.lang, self.kind = gui, tr, lang, kind
         self.host = host
+        if host is not None:
+            host.busy_fn = lambda: self.busy and not self.closed      # ecriture de carte / installation en cours : onglets verrouilles (sauf Logs)
         self.q = queue.Queue()
         self.busy = False
         self.closed = False

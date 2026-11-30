@@ -8403,6 +8403,8 @@ class RetroBoxLEDGui:
         btn_update.pack(fill="x", pady=(0, 6))
         btn_close.pack(fill="x")
         state = {"closed": False, "busy": False, "dmd": None, "latest": None}
+        if host is not None:
+            host.busy_fn = lambda: state["busy"]      # mise a jour en cours : onglets verrouilles (sauf Logs)
 
         def _on_destroy(e=None) -> None:
             if e is None or e.widget is win:   # <Destroy> remonte aussi des widgets enfants
@@ -8558,6 +8560,8 @@ class RetroBoxLEDGui:
         btn_send.pack(fill="x", pady=(0, 6))
         btn_close.pack(fill="x")
         state = {"closed": False, "busy": False, "dmd": None}
+        if host is not None:
+            host.busy_fn = lambda: state["busy"]
 
         def _on_destroy(e=None) -> None:
             if e is None or e.widget is win:   # <Destroy> remonte aussi des widgets enfants
@@ -8720,6 +8724,8 @@ class RetroBoxLEDGui:
         _inline = type(win).__name__ == "InlineDialog"
         quiet = dest is not None      # lance par le Mode 1 : travail dans le dossier temporaire, aucune confirmation intermediaire
         st = {"n_done": 0, "closed": False, "busy": False, "dest": None, "manifest": None, "cman": None, "vars": {}, "target": "sd", "ip": "", "tgt": None, "cstates": None}
+        if host is not None:
+            host.busy_fn = lambda: st["busy"]
         target_var = tk.StringVar(value="sd")
         ip_var = tk.StringVar(value=str(prefs.get("dmd_ip") or ""))
 
@@ -11185,6 +11191,8 @@ class RetroBoxLEDGui:
         level = self._detect_log_level(s)
         self._log_lines.append({"text": s, "level": level})
         self._write_log_file(s)
+        if level in ("ERROR", "WARNING"):
+            self._logs_alert_start()      # l'onglet Logs clignote tant que l'utilisateur ne l'a pas ouvert
         _gd = getattr(self, "_guide", None)
         if _gd is not None and _gd.active:        # v219 : le detail technique du panneau guide recoit les memes lignes
             _gd.add_log(s)
@@ -16054,34 +16062,82 @@ class RetroBoxLEDGui:
             self._bg_workers.add(t)      # v215 : discret -- ni Logs, ni verrou d'onglet, ni retour d'onglet (l'utilisateur est sur l'onglet Playlist pendant ce temps)
         t.start()
 
-        if was_idle and not background and follow_logs:
+        if was_idle and not background:
+            # Plus de bascule forcee sur Logs : on reste sur la page ou le traitement a ete lance. On memorise cette page : tant que le traitement tourne, seule elle et
+            # l'onglet Logs sont accessibles (voir _on_tab_changed) ; le sondage libere le verrou a la fin (aucun retour force non plus).
             try:
                 sel = self.nb_top.select()
                 self._origin_tab_idx = self.nb_top.index(sel) if sel else None
             except Exception:
                 self._origin_tab_idx = None
-            self.nb_top.select(self._LOGS_TAB_INDEX)
             self.root.after(300, self._poll_processing_done)
 
         return t
 
     def _poll_processing_done(self) -> None:
-        """Tant qu'un traitement tourne, se rappelle toutes les 300ms.
-        Une fois termine, revient sur l'onglet actif au moment du
-        demarrage (_on_tab_changed restaure lui-meme le mode approprie
-        pour cet onglet, via _last_adv_mode ou le forcage a "1" sur
-        Main)."""
+        """Tant qu'un traitement tourne, se rappelle toutes les 300ms ; a la fin, libere le verrou d'onglets (l'utilisateur reste ou il est : plus de retour force)."""
         if self._is_processing(foreground_only=True):
             self.root.after(300, self._poll_processing_done)
             return
-
-        origin_tab = self._origin_tab_idx
         self._origin_tab_idx = None
-        if origin_tab is not None and origin_tab != self._LOGS_TAB_INDEX:
+
+    # ------------------------------------------------------------------ verrou d'onglets pendant un traitement + alerte de l'onglet Logs
+    def _tab_lock_allowed(self) -> Optional[set]:
+        """Index des onglets accessibles pendant un traitement : la page d'origine + Logs. None = aucun verrou (pas de traitement en cours)."""
+        if not self._is_processing(foreground_only=True):
+            return None
+        try:
+            logs = self.nb_top.index(self.tab_logs)
+        except Exception:   # noqa: BLE001
+            logs = self._LOGS_TAB_INDEX
+        origin = self._origin_tab_idx
+        if origin is None:      # traitement lance depuis un panneau integre (Mode 14, 15, 16, 17, 19) : sa page est l'onglet Avance
             try:
-                self.nb_top.select(origin_tab)
-            except Exception:
+                origin = self.nb_top.index(self.tab_advanced)
+            except Exception:   # noqa: BLE001
+                origin = logs
+        allowed = {logs, origin}
+        if self._guide_active():
+            try:
+                allowed.add(self.nb_top.index(self.tab_main))
+            except Exception:   # noqa: BLE001
                 pass
+        return allowed
+
+    def _logs_alert_start(self) -> None:
+        """Alerte / erreur recue pendant que l'utilisateur n'est pas sur Logs : l'onglet Logs clignote (« ⚠ Logs ») jusqu'a ce qu'il l'ouvre."""
+        if getattr(self, "_logs_alert_job", None) is not None:
+            return
+        try:
+            if self.nb_top.select() == str(self.tab_logs):
+                return
+            self._logs_alert_base = self.nb_top.tab(self.tab_logs, "text") or "Logs"
+        except Exception:   # noqa: BLE001
+            return
+        self._logs_alert_on = False
+        self._logs_alert_tick()
+
+    def _logs_alert_tick(self) -> None:
+        try:
+            self._logs_alert_on = not self._logs_alert_on
+            self.nb_top.tab(self.tab_logs, text=("⚠ " + self._logs_alert_base + " ⚠") if self._logs_alert_on else self._logs_alert_base)
+            self._logs_alert_job = self.root.after(450, self._logs_alert_tick)
+        except Exception:   # noqa: BLE001
+            self._logs_alert_job = None
+
+    def _logs_alert_stop(self) -> None:
+        job = getattr(self, "_logs_alert_job", None)
+        if job is None:
+            return
+        self._logs_alert_job = None
+        try:
+            self.root.after_cancel(job)
+        except Exception:   # noqa: BLE001
+            pass
+        try:
+            self.nb_top.tab(self.tab_logs, text=getattr(self, "_logs_alert_base", "Logs"))
+        except Exception:   # noqa: BLE001
+            pass
 
     def _is_processing(self, foreground_only: bool = False) -> bool:
         """Vrai si le pipeline principal, le flash SD (Mode 6), ou tout
@@ -16099,6 +16155,11 @@ class RetroBoxLEDGui:
         # pas l'abandonner dans un thread orphelin (voir entete de fichier).
         if self._mode9_thread and self._mode9_thread.is_alive():
             return True
+        try:      # panneau integre de l'onglet Avance (Mode 14, 15, 16, 17, 19) avec une operation en cours (mise a jour du DMD, envoi, ecriture de carte...)
+            if getattr(self, "_adv_inline", None) is not None and self._adv_inline.is_busy():
+                return True
+        except Exception:   # noqa: BLE001
+            pass
         bg = self._bg_workers if foreground_only else ()
         return any(t.is_alive() for t in list(self._active_workers) if t not in bg)
 
@@ -19185,22 +19246,27 @@ class RetroBoxLEDGui:
         # traitement pouvait geler l'appli (decoupage de fond + rendu du
         # nouvel onglet en meme temps qu'un worker ecrit intensivement
         # dans les logs). On revient de force sur Logs.
-        if self._is_processing(foreground_only=True):
-            # v219 : avec le panneau guide du Mode 1, l'onglet de reference est Installation (le guide porte son propre detail technique), plus Logs
-            lock_idx = self._LOGS_TAB_INDEX
-            if self._guide_active():
-                try:
-                    lock_idx = self.nb_top.index(self.tab_main)
-                except Exception:   # noqa: BLE001
-                    lock_idx = self._LOGS_TAB_INDEX
+        allowed = self._tab_lock_allowed()
+        if allowed is not None:
+            # Plus de bascule forcee sur Logs : pendant un traitement, seules la page d'ORIGINE et l'onglet Logs sont accessibles ; tout autre onglet est refuse (retour sur
+            # l'onglet precedent).
             try:
                 sel = self.nb_top.select()
-                tab_idx = self.nb_top.index(sel) if sel else lock_idx
-            except Exception:
-                tab_idx = lock_idx
-            if tab_idx != lock_idx:
-                self.nb_top.select(lock_idx)
+                tab_idx = self.nb_top.index(sel) if sel else None
+            except Exception:   # noqa: BLE001
+                tab_idx = None
+            if tab_idx is not None and tab_idx not in allowed:
+                back = self._prev_tab_idx if self._prev_tab_idx in allowed else (self._origin_tab_idx if self._origin_tab_idx in allowed else sorted(allowed)[0])
+                try:
+                    self.nb_top.select(back)
+                except Exception:   # noqa: BLE001
+                    pass
                 return
+        try:
+            if self.nb_top.select() == str(self.tab_logs):
+                self._logs_alert_stop()      # l'utilisateur ouvre Logs : le clignotement s'arrete
+        except Exception:   # noqa: BLE001
+            pass
 
         self._sync_target_with_tab()
         try:
