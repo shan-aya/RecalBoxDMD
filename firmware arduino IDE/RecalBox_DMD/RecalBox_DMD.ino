@@ -1,3 +1,4 @@
+// v437 - 2026-12-02 - safe-modify - COMPTEURS D ECHECS D ENVOI WEB DANS /diag-data (diagnostic, base alpha 436) : un utilisateur voit ses pages web bloquees (fond bleu / chargement sans fin) alors que la liaison Wi-Fi est saine ; les lignes « tcpSendAll stall » n existaient que sur la liaison serie, invisibles du toolkit. Maintenant : compteurs stall / erreur TCP / lecture SD + les 3 derniers abandons (age, page, octets envoyes / total, errno, RSSI, type, mode AP) exposes par /diag-data (cles wf et wfl) ; uniquement dans les chemins d echec (aucun cout dans l envoi normal), ~100 o de RAM statique. Aucun changement de comportement. Compile : voir DECISIONS.md ; NON valide sur dalle.
 // NETMEM - 2026-12-04 - BUILD DE DIAGNOSTIC sur base 4.28 STABLE (branche dev/fw-netmem-428, NE PAS PUBLIER) : netmemLog() (web_config.h) ecrit sur le port serie une ligne [NETMEM] toutes les 10 s et a chaque blocage / erreur d'envoi TCP (tcpSendAll) : memoire interne et DMA (tampons Wi-Fi), sockets ouverts, et chaque connexion TCP de lwIP (etat, place d'envoi, segments en attente, retransmissions). But : verifier l'hypothese du 14/10 (connexions abandonnees qui epuisent la pile lwIP -> tout envoi TCP en EAGAIN). Lecture seule, aucune variable globale (1 compteur de 1 octet), aucune allocation. FW_VERSION_NUM garde a 428 (l'OTA stable n'ecrase pas ce build).
 // v428 - 2026-11-24 - safe-modify - APERCU DE L ORDRE DES COULEURS (demande utilisateur) : choisir un ordre dans le menu de la page Reglages affiche sur le DMD les lettres R, G, B en gros, chacune dans sa couleur (R rouge, G vert, B bleu) telle que la donnerait l ordre choisi, pour voir si une couleur est inversee ; l ordre de la dalle etant fixe a l initialisation, l apercu simule l ordre en permutant les canaux (rgbOrderPreview) ; 30 s au plus, interrompu par le choix suivant ou la fermeture de la page ; le bouton Appliquer et redemarrer est inchange. Reutilise POST /clock-preview (theme=c<ORDRE>). Meme code que l alpha 436. Compile, NON valide sur dalle.
 // v427 - 2026-11-23 - safe-modify - meme changement que l alpha v435 : bandeau web (Recalbox active nommee dans l avis des scripts) ; notes d un lot de scripts = ligne(s) du lot seulement. Hash du paquet de pages modifie.
@@ -16805,7 +16806,7 @@ String diagJson()
 {
   const DiagCalc c = diagCalc();
   const bool up = (WiFi.status() == WL_CONNECTED);
-  String o; o.reserve(640);
+  String o; o.reserve(900);
   o += "{\"on\":"; o += g_diagActive ? 1 : 0;
   o += ",\"up\":"; o += up ? 1 : 0;
   o += ",\"ssid\":"; diagJsonStr(o, up ? WiFi.SSID() : String(""));
@@ -16841,7 +16842,9 @@ String diagJson()
   for (int i = 0; i < s_dN; i++) { if (i) o += ','; const uint16_t v = s_dLat[diagIdx(i)]; o += (v == DIAG_LOST) ? -1 : (v == DIAG_NONE) ? -2 : (int)v; }
   o += "],\"rs\":[";
   for (int i = 0; i < s_dN; i++) { if (i) o += ','; o += (int)s_dRssi[diagIdx(i)]; }
-  o += "]}";
+  o += "]";
+  webSendFailJson(o);   // v437 : compteurs d'echecs d'envoi des pages web (voir web_config.h)
+  o += "}";
   return o;
 }
 

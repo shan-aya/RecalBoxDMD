@@ -7879,10 +7879,44 @@ static void webCloseAfterResponse()
   c.stop();
 }
 
+// v437 -- COMPTEURS D'ECHECS D'ENVOI WEB (diagnostic, demande : un utilisateur dont les pages restent bleues / « chargement » alors que la liaison est saine -- le toolkit n'avait aucun moyen de voir ces echecs, les lignes
+// « tcpSendAll stall » n'existant que sur la liaison serie). Tout est dans les chemins d'ECHEC (jamais dans l'envoi normal) : 3 compteurs + les 3 derniers abandons (age, page, octets envoyes / total, errno, RSSI, type), ~100 o de RAM statique.
+// Type : 1 = stall (aucun progres en 2 s, errno 11 = tampon d'emission TCP plein, pas d'ACK du navigateur), 2 = erreur TCP (connexion perdue), 3 = lecture SD ; +4 = DMD en mode point d'acces. Exposes par /diag-data (cles "wf" et "wfl").
+struct WebSendFail { uint32_t atS; uint32_t sent; uint32_t total; int16_t err; int8_t rssi; uint8_t kind; char what[12]; };
+static const uint8_t WSF_N = 3;
+static WebSendFail g_wsf[WSF_N];
+static uint8_t  g_wsfHead = 0, g_wsfCount = 0;
+static uint16_t g_webFailStall = 0, g_webFailErr = 0, g_webFailSd = 0;
+static uint8_t  g_wsfKind = 0;    // pose par tcpSendAll() (ou la lecture SD) juste avant l'abandon, consommee par webSendFailNote()
+static int16_t  g_wsfErr  = 0;
+static void webSendFailNote(const char *what, size_t sent, size_t total)
+{
+  const uint8_t k = g_wsfKind ? g_wsfKind : 3;
+  if (k == 1) g_webFailStall++; else if (k == 2) g_webFailErr++; else g_webFailSd++;
+  WebSendFail &w = g_wsf[g_wsfHead];
+  w.atS = millis() / 1000UL; w.sent = (uint32_t)sent; w.total = (uint32_t)total; w.err = g_wsfErr;
+  w.rssi = (WiFi.status() == WL_CONNECTED) ? (int8_t)WiFi.RSSI() : (int8_t)0;
+  w.kind = k | ((WiFi.getMode() == WIFI_AP) ? 4 : 0);
+  strncpy(w.what, what ? what : "?", sizeof(w.what) - 1); w.what[sizeof(w.what) - 1] = 0;
+  g_wsfHead = (g_wsfHead + 1) % WSF_N; if (g_wsfCount < WSF_N) g_wsfCount++;
+  g_wsfKind = 0; g_wsfErr = 0;
+}
+// Ajoute ,"wf":[stalls,erreurs,sd],"wfl":[[age_s,"page",envoye,total,errno,rssi,type],...] (du plus recent au plus ancien) a la reponse /diag-data
+void webSendFailJson(String &o)
+{
+  o += ",\"wf\":["; o += (unsigned)g_webFailStall; o += ','; o += (unsigned)g_webFailErr; o += ','; o += (unsigned)g_webFailSd; o += "],\"wfl\":[";
+  const uint32_t nowS = millis() / 1000UL;
+  for (uint8_t i = 0; i < g_wsfCount; i++) {
+    const WebSendFail &w = g_wsf[(g_wsfHead + WSF_N - 1 - i) % WSF_N];
+    if (i) o += ',';
+    o += "[" + String((unsigned long)(nowS - w.atS)) + ",\"" + w.what + "\"," + String((unsigned long)w.sent) + "," + String((unsigned long)w.total) + "," + String((int)w.err) + "," + String((int)w.rssi) + "," + String((int)w.kind) + "]";
+  }
+  o += "]";
+}
 static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
 {
   const int fd = webServer->client().fd();
-  if (fd < 0) return false;
+  if (fd < 0) { g_wsfKind = 2; g_wsfErr = -1; return false; }
   size_t done = 0; unsigned long lastProgress = millis();
   // PISTE 2B (04/12 02h34, NETSTEP) : en playlist, chaque bloc de 1 Ko coute ~2,9 Ko de memoire 8 bits (copie lwIP + tampon d'emission
   // Wi-Fi) tant qu'il n'est pas acquitte ; apres 2 blocs, plus gros bloc libre ~1,1-1,4 Ko -> le Wi-Fi ne peut plus EMETTRE (ping perdu aussi),
@@ -7900,8 +7934,8 @@ static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
     }
     const int r = send(fd, p + done, n - done, MSG_DONTWAIT);
     if (r > 0) { done += (size_t)r; lastProgress = millis(); continue; }
-    if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOMEM && errno != ENOBUFS) { Serial.println("[WEB] tcpSendAll erreur: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n)); netmemLog("erreur"); return false; }   // vraie erreur : connexion perdue
-    if (millis() - lastProgress > stallMs) { Serial.println("[WEB] tcpSendAll stall: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n) + " fd=" + String(fd) + " connecte=" + String(webServer->client().connected() ? 1 : 0)); netmemLog("stall"); return false; }
+    if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOMEM && errno != ENOBUFS) { g_wsfKind = 2; g_wsfErr = (int16_t)errno; Serial.println("[WEB] tcpSendAll erreur: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n)); netmemLog("erreur"); return false; }   // vraie erreur : connexion perdue
+    if (millis() - lastProgress > stallMs) { g_wsfKind = 1; g_wsfErr = (int16_t)errno; Serial.println("[WEB] tcpSendAll stall: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n) + " fd=" + String(fd) + " connecte=" + String(webServer->client().connected() ? 1 : 0)); netmemLog("stall"); return false; }
     delay(3);
   }
   return true;
@@ -7922,7 +7956,7 @@ static void sendJsonBounded(const String &json)
   netStep("json en-tete envoye");
   const uint8_t *p = (const uint8_t *)json.c_str(); const size_t len = json.length(); size_t sent = 0;
   while (ok && sent < len) { size_t n = (len - sent < 1024) ? (len - sent) : 1024; ok = tcpSendAll(p + sent, n, 2000); if (ok) { sent += n; netStep("json bloc envoye"); } }
-  if (!ok) { Serial.println("[WEB] sendJsonBounded: abandon a " + String(sent) + "/" + String(len) + " octets apres " + String(millis() - t0) + "ms (RST)"); tcpAbortClient(); }
+  if (!ok) { Serial.println("[WEB] sendJsonBounded: abandon a " + String(sent) + "/" + String(len) + " octets apres " + String(millis() - t0) + "ms (RST)"); webSendFailNote("json", sent, len); tcpAbortClient(); }
 }
 // v336 -- generalise : type MIME + en-tete de cache (pages = no-store ; fichiers partages /cfg.css = cache longue duree, URL versionnee par hash)
 static void sendGzipAsset(const uint8_t *content, size_t len, const char *ctype, const char *cache)
@@ -8019,6 +8053,7 @@ static void sendGzipAsset(const uint8_t *content, size_t len, const char *ctype,
     header += "Connection: close\r\n\r\n";
     if (!tcpSendAll((const uint8_t *)header.c_str(), header.length(), 2000)) {
       Serial.println("[WEB] sendGzipHtml: en-tete non envoye (aucun progres en 2 s) -- connexion abandonnee en " + String(millis() - tSendStart) + "ms");
+      webSendFailNote("gz-header", 0, len);
       tcpAbortClient();
       return;
     }
@@ -8032,6 +8067,7 @@ static void sendGzipAsset(const uint8_t *content, size_t len, const char *ctype,
     if (!tcpSendAll(content + sentTotal, toSend, 2000))
     {
       Serial.println("[WEB] sendGzipHtml: bloc bloque a " + String(sentTotal) + "/" + String(len) + " octets -- connexion coupee (RST)");
+      webSendFailNote("gz-page", sentTotal, len);
       tcpAbortClient();
       stalled = true;
       break;
@@ -8094,11 +8130,11 @@ static void sendWebPackEntry(const char *name, const char *ctype, const char *ca
   size_t sent = 0;
   while (ok && sent < e->len) {
     const size_t n = (e->len - sent < 1024) ? (e->len - sent) : 1024;
-    if (f.read(buf, n) != n) { ok = false; break; }
+    if (f.read(buf, n) != n) { g_wsfKind = 3; ok = false; break; }
     ok = tcpSendAll(buf, n, 2000); if (ok) sent += n;
   }
   free(buf); f.close();
-  if (!ok) { Serial.println(String("[WEB] sendWebPackEntry ") + name + ": abandon a " + String(sent) + "/" + String(e->len) + " octets"); tcpAbortClient(); }
+  if (!ok) { Serial.println(String("[WEB] sendWebPackEntry ") + name + ": abandon a " + String(sent) + "/" + String(e->len) + " octets"); webSendFailNote(name, sent, e->len); tcpAbortClient(); }
   else Serial.println(String("[WEB] page ") + name + " (SD) " + String(e->len) + " octets en " + String(millis() - t0) + "ms");
 }
 static void sendWebPage(const char *name) { sendWebPackEntry(name, "text/html", "no-store"); }
