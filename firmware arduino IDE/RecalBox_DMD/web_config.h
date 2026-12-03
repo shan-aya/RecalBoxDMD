@@ -948,6 +948,12 @@
 extern int g_bootAnimTry;   // v433/v425 : defini dans le .ino ; la remise a zero du compteur sert aux enregistrements Wi-Fi plus haut dans ce fichier
 #include "web_config_html_gz.h"
 #include "fw_channel.h"   // v428 : FW_CHANNEL (stable | alpha), verrouille a la compilation
+// NETMEM (build de diagnostic sur base 4.28, branche dev/fw-netmem-428, NON publiable) : lecture des connexions TCP de lwIP et de la memoire interne / DMA
+#include "lwip/tcpip.h"
+#include "lwip/priv/tcp_priv.h"
+#include "lwip/udp.h"
+#include "lwip/sockets.h"
+#include "esp_heap_caps.h"
 
 extern int    screenBrightness;
 extern void   requestClockPreview(const String &arg); // v72, RecalBox_DMD.ino
@@ -7755,6 +7761,45 @@ static void handleWebConfigPrepareUpload()
 // v323 -- envoi TCP a delai d'absence de progres BORNE (2 s) : NetworkClient::write() reessaie 10 x select(1 s) PAR appel (10 a 19 s mesures le 14/10 : « bloc bloque a 0/16205 octets, abandon en 18554 ms »),
 // ce qui GELE loop() entiere (pongs UDP en retard de 19 s, alerte « hors ligne », apercus et pages web qui ne repondent plus, serie muet). send(MSG_DONTWAIT) + notre propre attente : pas de progres pendant
 // stallMs => abandon immediat de la connexion par RST (SO_LINGER 0 : le PCB et ses segments lwIP sont liberes tout de suite, au lieu de rester en retransmission et d'affamer la page suivante).
+// NETMEM -- releve lecture seule de la pile reseau : memoire interne / DMA (tampons Wi-Fi) + chaque connexion TCP active de lwIP.
+// Aucune variable globale (seuil de memoire statique ~90 Ko), aucune allocation, ~70 o de pile ; verrou lwIP tenu le temps de copier
+// au plus 8 PCB (quelques us), l'affichage se fait APRES le deverrouillage. Appele toutes les 10 s (LOOPDIAG) et a chaque blocage d'envoi.
+// Champs par PCB : etat lwIP (4=ESTABLISHED 5=FIN_WAIT_1 6=FIN_WAIT_2 7=CLOSE_WAIT 8=CLOSING 9=LAST_ACK) : port local > port distant,
+// snd_buf (place d'envoi libre), snd_queuelen (pbufs en file), unsent / unacked (segments en attente), nrtx (retransmissions), persist (fenetre nulle cote client).
+void netmemLog(const char *why)
+{
+  struct Pc { uint8_t st, nrtx, pers, us, ua; uint16_t lp, rp, buf, ql; };
+  Pc pc[8]; int na = 0, nshow = 0, ntw = 0, nlisten = 0, nudp = 0, unsentTot = 0, unackedTot = 0, qlTot = 0;
+  LOCK_TCPIP_CORE();
+  for (struct tcp_pcb *p = tcp_active_pcbs; p; p = p->next) {
+    na++; qlTot += p->snd_queuelen; if (p->unsent) unsentTot++; if (p->unacked) unackedTot++;
+    if (nshow < 8) { Pc &c = pc[nshow++]; c.st = (uint8_t)p->state; c.nrtx = p->nrtx; c.pers = p->persist_backoff; c.us = p->unsent ? 1 : 0; c.ua = p->unacked ? 1 : 0;
+                     c.lp = p->local_port; c.rp = p->remote_port; c.buf = (uint16_t)p->snd_buf; c.ql = p->snd_queuelen; }
+  }
+  for (struct tcp_pcb *p = tcp_tw_pcbs; p; p = p->next) ntw++;
+  for (struct tcp_pcb_listen *p = tcp_listen_pcbs.listen_pcbs; p; p = p->next) nlisten++;
+  for (struct udp_pcb *p = udp_pcbs; p; p = p->next) nudp++;
+  UNLOCK_TCPIP_CORE();
+  int socks = 0;
+  for (int fd = LWIP_SOCKET_OFFSET; fd < LWIP_SOCKET_OFFSET + CONFIG_LWIP_MAX_SOCKETS; fd++) if (lwip_fcntl(fd, F_GETFL, 0) >= 0) socks++;
+  Serial.print("[NETMEM] "); Serial.print(why);
+  Serial.print(" int="); Serial.print((unsigned long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  Serial.print(" intMax="); Serial.print((unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  Serial.print(" dma="); Serial.print((unsigned long)heap_caps_get_free_size(MALLOC_CAP_DMA));
+  Serial.print(" dmaMax="); Serial.print((unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_DMA));
+  Serial.print(" intMin="); Serial.print((unsigned long)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  Serial.print(" sock="); Serial.print(socks);
+  Serial.print(" tcp="); Serial.print(na); Serial.print(" tw="); Serial.print(ntw); Serial.print(" lst="); Serial.print(nlisten); Serial.print(" udp="); Serial.print(nudp);
+  Serial.print(" unsent="); Serial.print(unsentTot); Serial.print(" unacked="); Serial.print(unackedTot); Serial.print(" qlen="); Serial.print(qlTot);
+  Serial.print(" pcb:");
+  for (int i = 0; i < nshow; i++) {
+    Serial.print(' '); Serial.print(pc[i].st); Serial.print(':'); Serial.print(pc[i].lp); Serial.print('>'); Serial.print(pc[i].rp);
+    Serial.print('/'); Serial.print(pc[i].buf); Serial.print('/'); Serial.print(pc[i].ql); Serial.print('/'); Serial.print(pc[i].us); Serial.print(pc[i].ua);
+    Serial.print("/r"); Serial.print(pc[i].nrtx); if (pc[i].pers) { Serial.print("/p"); Serial.print(pc[i].pers); }
+  }
+  Serial.println();
+}
+
 static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
 {
   const int fd = webServer->client().fd();
@@ -7763,8 +7808,8 @@ static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
   while (done < n) {
     const int r = send(fd, p + done, n - done, MSG_DONTWAIT);
     if (r > 0) { done += (size_t)r; lastProgress = millis(); continue; }
-    if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOMEM && errno != ENOBUFS) { Serial.println("[WEB] tcpSendAll erreur: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n)); return false; }   // vraie erreur : connexion perdue
-    if (millis() - lastProgress > stallMs) { Serial.println("[WEB] tcpSendAll stall: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n) + " fd=" + String(fd) + " connecte=" + String(webServer->client().connected() ? 1 : 0)); return false; }
+    if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOMEM && errno != ENOBUFS) { Serial.println("[WEB] tcpSendAll erreur: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n)); netmemLog("erreur"); return false; }   // vraie erreur : connexion perdue
+    if (millis() - lastProgress > stallMs) { Serial.println("[WEB] tcpSendAll stall: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n) + " fd=" + String(fd) + " connecte=" + String(webServer->client().connected() ? 1 : 0)); netmemLog("stall"); return false; }
     delay(3);
   }
   return true;
