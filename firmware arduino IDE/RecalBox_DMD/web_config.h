@@ -5723,7 +5723,7 @@ static bool filterMasterIntoFile(const String &dirsCsv, File &outFile, int &line
     }
     pending = pending.substring(lineStart); // reliquat (ligne a cheval sur 2 blocs) pour le prochain tour
     if ((size_t)n < BUFSZ) break;
-    if (++chunkCount % 20 == 0) yield(); // watchdog-safe sur un tres gros fichier maitre (aucun autre point de cession dans cette boucle)
+    ++chunkCount; delay(1); // DELFIX : yield() ne laisse PAS tourner IDLE0 (priorite 0) -> chien de garde ; delay(1) a chaque bloc
   }
   pending.trim();
   if (pending.startsWith("/gifs/")) { // derniere ligne sans retour a la ligne final
@@ -5838,7 +5838,7 @@ static bool appendMatchingLines(const String &srcPath, const String &wantedCsv, 
     pending = pending.substring(lineStart);
     if (outBuf.length() > 1000) { if (!writeBufChecked(dest, outBuf)) hadWriteLoss = true; outBuf = ""; }
     if ((size_t)n < BUFSZ) break;
-    if (++chunkCount % 20 == 0) yield();
+    ++chunkCount; delay(1); // DELFIX : yield() ne laisse pas tourner IDLE0
   }
   pending.trim();
   if (pending.startsWith("/gifs/")) {
@@ -6058,6 +6058,7 @@ static void handleWebConfigPlaylistDirs()
     }
     pending = pending.substring(lineStart); // garde le reste incomplet (ligne a cheval sur 2 blocs) pour le prochain tour
     if ((size_t)n < BUFSZ) break;
+    delay(1); // DELFIX : rend la main (IDLE0) sur une grosse playlist
   }
   f.close();
   pending.trim();
@@ -6142,6 +6143,7 @@ static bool fileContainsNeedle(File &f, const String &needle)
     if (keep > 0) memmove(buf, buf + (total - keep), keep);
     carried = keep;
     if ((size_t)n < BUFSZ) break; // fin de fichier
+    delay(1); // DELFIX : rend la main (IDLE0) -- fichier maitre de plusieurs centaines de Ko
   }
   return false;
 }
@@ -6180,6 +6182,7 @@ static void fileFindExistingPaths(File &f, int nCandidates, const String candida
     if (keep > 0) memmove(buf, buf + (total - keep), keep);
     carried = keep;
     if ((size_t)n < BUFSZ) break;
+    delay(1); // DELFIX : rend la main (IDLE0)
   }
 }
 
@@ -7124,13 +7127,92 @@ static bool deleteFolderRecursive(const String &path)
 // reel). Fichier temporaire + echange atomique (forceDeleteFile() +
 // SD.rename(), jamais de rename par-dessus un fichier existant). Retourne
 // false si aucune ligne n'a ete retiree (rien a faire).
+// DELFIX -- vrai si la ligne [p, p+len) designe /gifs/<nom>/... avec <nom>
+// present dans csv (",nom1,nom2,"). Aucune allocation. Memes regles que
+// l'ancien test : espaces de tete ignores, "/gifs/<nom>" sans second '/'
+// jamais retire.
+static bool plLineInDeletedDir(const char *p, size_t len, const char *csv)
+{
+  while (len && (*p == ' ' || *p == '\t' || *p == '\r')) { p++; len--; }
+  if (len < 7 || memcmp(p, "/gifs/", 6) != 0) return false;
+  const char *name = p + 6;
+  const char *end = (const char *)memchr(name, '/', len - 6);
+  if (!end || end == name) return false;
+  size_t nlen = end - name;
+  for (const char *c = strchr(csv, ','); c && c[1]; c = strchr(c + 1, ',')) {
+    if (strncmp(c + 1, name, nlen) == 0 && c[1 + nlen] == ',') return true;
+  }
+  return false;
+}
+
+// DELFIX -- une passe de filtrage. out == nullptr : simple lecture, retourne
+// 1 des la premiere ligne a retirer (0 sinon). out != nullptr : recopie
+// dans out toutes les lignes gardees et retourne le nombre de lignes
+// retirees. failed = echec memoire/ecriture (resultat inutilisable).
+static int plFilterPass(File &f, File *out, const char *csv, bool &failed)
+{
+  const size_t BUFSZ = 512;
+  char buf[BUFSZ];
+  String pending; pending.reserve(BUFSZ + 300);
+  String outBuf; if (out) outBuf.reserve(1200);
+  int removed = 0;
+  failed = false;
+  while (true) {
+    int n = f.read((uint8_t *)buf, BUFSZ);
+    if (n <= 0) break;
+    if (!pending.concat(buf, n)) { failed = true; return 0; }
+    const char *base = pending.c_str();
+    size_t plen = pending.length(), ls = 0;
+    while (ls < plen) {
+      const char *nl = (const char *)memchr(base + ls, '\n', plen - ls);
+      if (!nl) break;
+      size_t ll = nl - (base + ls);
+      if (plLineInDeletedDir(base + ls, ll, csv)) { removed++; if (!out) return 1; }
+      else if (out && !outBuf.concat(base + ls, ll + 1)) { failed = true; return 0; } // ligne + '\n'
+      ls += ll + 1;
+    }
+    pending.remove(0, ls); // garde le reste incomplet pour le prochain tour
+    if (out && outBuf.length() > 1000) { if (!writeBufChecked(*out, outBuf)) { failed = true; return 0; } outBuf = ""; }
+    delay(1); // rend la main (IDLE0 / reseau)
+    if ((size_t)n < BUFSZ) break;
+  }
+  pending.trim();
+  if (pending.length() > 0) { // derniere ligne sans retour a la ligne final
+    if (plLineInDeletedDir(pending.c_str(), pending.length(), csv)) { removed++; if (!out) return 1; }
+    else if (out && !(outBuf.concat(pending) && outBuf.concat('\n'))) { failed = true; return 0; }
+  }
+  if (out && outBuf.length() > 0 && !writeBufChecked(*out, outBuf)) { failed = true; return 0; }
+  return removed;
+}
+
 static bool stripDeletedFoldersFromPlaylist(const String &plBaseName, const String &deletedNamesCsv, int &linesRemovedOut)
 {
   linesRemovedOut = 0;
   String path = "/playlists/" + plBaseName + ".txt";
+  const char *csv = deletedNamesCsv.c_str();
+  bool failed = false;
+
+  // DELFIX (2026-12-04) -- BUG REEL corrige : sur une grosse playlist (ALL.txt)
+  // l'ancienne boucle tournait plusieurs secondes sans rendre la main (4-5
+  // String alloues PAR LIGNE) -> chien de garde IDLE0 -> redemarrage 5 s
+  // apres "deleteFolder OK" (alpha), ou boucle bloquee ~18 s (stable), et
+  // CHAQUE playlist etait recopiee dans un .new meme sans ligne a retirer.
+  // Desormais : 1) lecture seule, arret a la premiere ligne concernee ;
+  // 2) recopie uniquement si besoin. Analyse sans allocation, delay(1) par
+  // bloc de 512 o, et tout echec memoire/ecriture ABANDONNE (avant : ligne
+  // perdue en silence = playlist tronquee, meme famille que le bug
+  // config.ini 15 octets).
+  {
+    File f = SD.open(path.c_str());
+    if (!f) return false;
+    int hit = plFilterPass(f, nullptr, csv, failed);
+    f.close();
+    if (failed) { Serial.println("[WEB] stripDeletedFoldersFromPlaylist: ABANDON (memoire) lecture " + path + " -- playlist inchangee"); return false; }
+    if (hit == 0) return false; // rien a retirer : aucune ecriture
+  }
+
   File f = SD.open(path.c_str());
   if (!f) return false;
-
   String tmpPath = path + ".new";
   int tries = 0;
   while (SD.exists(tmpPath.c_str()) && tries < 20) { tmpPath += "_"; tries++; }
@@ -7140,56 +7222,15 @@ static bool stripDeletedFoldersFromPlaylist(const String &plBaseName, const Stri
     Serial.println("[WEB] stripDeletedFoldersFromPlaylist: impossible de creer " + tmpPath);
     return false;
   }
-
-  const size_t BUFSZ = 512;
-  char buf[BUFSZ + 1];
-  String pending; pending.reserve(BUFSZ + 300);
-  String outBuf; outBuf.reserve(1200);
-  int removed = 0;
-
-  while (true) {
-    int n = f.read((uint8_t *)buf, BUFSZ);
-    if (n <= 0) break;
-    buf[n] = 0;
-    pending += buf;
-    int lineStart = 0;
-    while (true) {
-      int nl = pending.indexOf('\n', lineStart);
-      if (nl < 0) break;
-      String line = pending.substring(lineStart, nl);
-      String trimmed = line; trimmed.trim();
-      bool drop = false;
-      if (trimmed.startsWith("/gifs/")) {
-        int s2 = trimmed.indexOf('/', 6);
-        if (s2 > 6) {
-          String dirName = trimmed.substring(6, s2);
-          if (deletedNamesCsv.indexOf("," + dirName + ",") >= 0) drop = true;
-        }
-      }
-      if (drop) removed++;
-      else { outBuf += line; outBuf += "\n"; }
-      lineStart = nl + 1;
-    }
-    pending = pending.substring(lineStart); // garde le reste incomplet pour le prochain tour
-    if (outBuf.length() > 1000) { writeBufChecked(out, outBuf); outBuf = ""; }
-    if ((size_t)n < BUFSZ) break;
-  }
-  pending.trim();
-  if (pending.length() > 0) { // derniere ligne sans retour a la ligne final
-    bool drop = false;
-    if (pending.startsWith("/gifs/")) {
-      int s2 = pending.indexOf('/', 6);
-      if (s2 > 6) {
-        String dirName = pending.substring(6, s2);
-        if (deletedNamesCsv.indexOf("," + dirName + ",") >= 0) drop = true;
-      }
-    }
-    if (drop) removed++;
-    else { outBuf += pending; outBuf += "\n"; }
-  }
-  if (outBuf.length() > 0) writeBufChecked(out, outBuf);
+  int removed = plFilterPass(f, &out, csv, failed);
   f.close();
   out.close();
+
+  if (failed) {
+    forceDeleteFile(tmpPath); // playlist d'origine intacte
+    Serial.println("[WEB] stripDeletedFoldersFromPlaylist: ABANDON (memoire/ecriture) " + path + " -- playlist inchangee");
+    return false;
+  }
 
   if (removed == 0) {
     forceDeleteFile(tmpPath); // rien a faire, jeter le brouillon
