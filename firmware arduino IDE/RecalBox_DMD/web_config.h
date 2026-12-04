@@ -7679,6 +7679,7 @@ static void handleWebConfigPrepareUpload()
 // au plus 8 PCB (quelques us), l'affichage se fait APRES le deverrouillage. Appele toutes les 10 s (LOOPDIAG) et a chaque blocage d'envoi.
 // Champs par PCB : etat lwIP (4=ESTABLISHED 5=FIN_WAIT_1 6=FIN_WAIT_2 7=CLOSE_WAIT 8=CLOSING 9=LAST_ACK) : port local > port distant,
 // snd_buf (place d'envoi libre), snd_queuelen (pbufs en file), unsent / unacked (segments en attente), nrtx (retransmissions), persist (fenetre nulle cote client).
+static uint16_t s_webCloseByPeer = 0, s_webCloseGone = 0, s_webCloseRst = 0, s_webCloseLegacy = 0;   // piste 1 : modes de fermeture web (8 o)
 void netmemLog(const char *why)
 {
   struct Pc { uint8_t st, nrtx, pers, us, ua; uint16_t lp, rp, buf, ql; };
@@ -7704,6 +7705,7 @@ void netmemLog(const char *why)
   Serial.print(" sock="); Serial.print(socks);
   Serial.print(" tcp="); Serial.print(na); Serial.print(" tw="); Serial.print(ntw); Serial.print(" lst="); Serial.print(nlisten); Serial.print(" udp="); Serial.print(nudp);
   Serial.print(" unsent="); Serial.print(unsentTot); Serial.print(" unacked="); Serial.print(unackedTot); Serial.print(" qlen="); Serial.print(qlTot);
+  Serial.print(" fin="); Serial.print(s_webCloseByPeer); Serial.print('/'); Serial.print(s_webCloseGone); Serial.print('/'); Serial.print(s_webCloseRst); Serial.print('/'); Serial.print(s_webCloseLegacy);
   Serial.print(" pcb:");
   for (int i = 0; i < nshow; i++) {
     Serial.print(' '); Serial.print(pc[i].st); Serial.print(':'); Serial.print(pc[i].lp); Serial.print('>'); Serial.print(pc[i].rp);
@@ -7711,6 +7713,47 @@ void netmemLog(const char *why)
     Serial.print("/r"); Serial.print(pc[i].nrtx); if (pc[i].pers) { Serial.print("/p"); Serial.print(pc[i].pers); }
   }
   Serial.println();
+}
+
+// FERMETURE DES CONNEXIONS WEB (piste 1, build de diagnostic) -- mesure NETMEM du 04/12 : la bibliotheque WebServer detruit la connexion
+// juste apres la reponse, donc le DMD ferme EN PREMIER et garde chaque connexion 2 min en TIME_WAIT (14-16 en permanence avec Chrome), plus
+// des connexions « zombies » (CLOSING, donnees retransmises > 9 min) : ~3-6 Ko de la memoire 8 bits du reseau (18 Ko en tout au repos).
+// Ici (middleware, apres la reponse complete) : on attend que le NAVIGATEUR ferme (FIN recu = CLOSE_WAIT ; il le fait des la page recue
+// grace a « Connection: close »), au plus 1,5 s -> c'est lui qui garde le TIME_WAIT, aucune donnee perdue. A defaut : RST si tout est
+// acquitte, et RST aussi si des donnees restent en vol (voir plus bas). Pas d'allocation ; boucle de 5 ms au plus 1,5 s (en pratique quelques ms).
+static int webPcbState(uint32_t rip, uint16_t rport, bool *drained)
+{
+  int st = -1; *drained = true;
+  LOCK_TCPIP_CORE();
+  for (struct tcp_pcb *p = tcp_active_pcbs; p; p = p->next) {
+    if (p->local_port != 80 || p->remote_port != rport || ip4_addr_get_u32(ip_2_ip4(&p->remote_ip)) != rip) continue;
+    st = (int)p->state; *drained = (p->unsent == NULL && p->unacked == NULL); break;
+  }
+  UNLOCK_TCPIP_CORE();
+  return st;   // -1 = plus de PCB actif (deja ferme)
+}
+static void webCloseAfterResponse()
+{
+  NetworkClient &c = webServer->client();
+  const int fd = c.fd();
+  if (fd < 0) return;   // deja fermee (abandon par RST dans tcpSendAll, etc.)
+  const uint16_t rport = c.remotePort();
+  const uint32_t rip = (uint32_t)c.remoteIP();
+  const unsigned long t0 = millis();
+  bool drained = true;
+  for (;;) {
+    const int st = webPcbState(rip, rport, &drained);
+    if (st < 0) { s_webCloseGone++; c.stop(); return; }                            // PCB introuvable : fermeture habituelle
+    if (st == CLOSE_WAIT) { s_webCloseByPeer++; c.stop(); return; }   // le navigateur a ferme : fermeture normale, pas de TIME_WAIT cote DMD
+    if (millis() - t0 > 1500) break;
+    delay(5);
+  }
+  // RST aussi quand des donnees restent non acquittees apres 1,5 s : la surveillance du 04/12 montre qu'une telle connexion (client parti)
+  // devient un zombie qui retransmet ~23 min en gardant ~6 Ko (liberes d'un coup a 01:12:57, /load revenu aussitot). Risque accepte :
+  // fin de page tronquee sur un lien tres lent (rechargement), compte a part (4e compteur) pour le mesurer.
+  if (drained) s_webCloseRst++; else s_webCloseLegacy++;
+  struct linger lg; lg.l_onoff = 1; lg.l_linger = 0; setsockopt(fd, SOL_SOCKET, SO_LINGER, &lg, sizeof(lg));
+  c.stop();
 }
 
 static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
@@ -8265,6 +8308,8 @@ void setupWebConfig()
 {
   if (webServer) delete webServer;
   webServer = new WebServer(80);
+  // Piste 1 : fermeture apres la reponse COMPLETE (le middleware serveur englobe _handleRequest, terminaison chunked comprise).
+  webServer->addMiddleware([](WebServer &server, Middleware::Callback next) { (void)server; const bool r = next(); webCloseAfterResponse(); return r; });
   webServer->on("/", handleWebConfigRoot);
   webServer->on("/cfg.css", handleCfgCss);
   webServer->on("/cfg.js", handleCfgJs);
