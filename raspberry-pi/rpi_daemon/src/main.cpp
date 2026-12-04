@@ -204,6 +204,7 @@ int main(int argc, char **argv) {
   webcfg.registerRoutes();
   web.start(cfg.getInt("web_port", webPort));
   WifiManager wifi(engine, cfg, fs);
+  web.setApProbe([&wifi] { return wifi.apActive(); });   // v4.03 : compteurs d'echecs d'envoi (type +4 en point d'acces)
   if (manageWifi) {
     webcfg.setWifi(&wifi);
     engine.setWifiRecoveryHook([&wifi] { wifi.requestRecovery(); });
@@ -264,6 +265,7 @@ int main(int argc, char **argv) {
   button.stop();
   wifi.stop();
   web.stop();
+  web.setApProbe(nullptr);   // wifi est detruit avant web : plus de sonde apres l'arret du serveur
   udp.stop();
   engine.zedmd().stop();
   const bool relaunch = engine.restartRequested();

@@ -10,6 +10,13 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-04 — Pi daemon 4.03 (alpha): settings and playlists better protected, web page diagnostics
+
+- **Settings (config.ini)**: the file is now forced to the card before replacing the old one (a power cut right after a setting change could leave an empty config.ini). If writing fails, the setting is no longer applied in memory (before: the new setting was active while the file kept the old one).
+- **Deleting a folder or GIFs** (Media page, toolkit): the affected playlists are rewritten to a temporary file and then replaced; if writing fails, the playlist stays intact (before: it could be truncated).
+- **Diagnostics**: `/diag-data` counts abandoned page sends (stall, lost connection) with the last three cases, like ESP32 firmware 4.29 / 4.37; the toolkit's diagnostic report will show them in an upcoming version. Pages are still compressed (gzip / brotli).
+- Tested on a Raspberry Pi 3B: identical compressed pages, deliberately stalled send (counter + log, normal pages afterwards), deleting a test folder, writing config.ini. Not tested: a real power cut.
+
 ## 2026-12-04 — Firmware 4.37 (alpha): web pages that stopped responding, settings and playlists better protected
 
 - **Configuration pages stuck** (blue background, endless loading) while Wi-Fi was fine: the DMD kept the connections of already-sent pages open too long and ended up short of network memory. It now closes them cleanly, accepts fewer pending connections when memory runs low, and frees an 8 KB image buffer while the configuration page is open.

@@ -37,6 +37,9 @@ class WebServer {
   void post(const std::string &path, WebHandler h);
   void any(const std::string &path, WebHandler h) { get(path, h); post(path, h); }  // « on(path, handler) » du firmware : toute methode
   void setReplyFilter(std::function<void(WebReply &)> f);  // v3.75 : appele sur chaque reponse avant l'envoi (traduction des messages)
+  // v4.03 : compteurs d'echecs d'envoi des pages (meme format que le firmware ESP32 4.29 / 4.37, cles "wf" et "wfl" de /diag-data).
+  void setApProbe(std::function<bool()> f);  // DMD en point d'acces au moment de l'echec (bit 4 du type)
+  static std::string sendFailJson();         // ,"wf":[blocages,erreurs,sd],"wfl":[[age_s,"page",envoye,total,errno,rssi,type],...]
   bool start(int port);  // thread dedie ; false si le port est indisponible
   void stop();
 

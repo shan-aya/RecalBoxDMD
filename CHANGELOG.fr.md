@@ -10,6 +10,13 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-04 — Démon Pi 4.03 (alpha) : réglages et playlists mieux protégés, diagnostic des pages web
+
+- **Réglages (config.ini)** : le fichier est maintenant forcé sur la carte avant de remplacer l'ancien (une coupure de courant juste après un réglage pouvait laisser un config.ini vide). Si l'écriture échoue, le réglage n'est plus appliqué en mémoire (avant : le nouveau réglage était actif alors que le fichier gardait l'ancien).
+- **Supprimer un dossier ou des GIF** (page Médias, boîte à outils) : les playlists concernées sont réécrites dans un fichier temporaire puis remplacées ; si l'écriture échoue, la playlist reste intacte (avant : elle pouvait être tronquée).
+- **Diagnostic** : `/diag-data` compte les envois de pages abandonnés (blocage, connexion perdue) avec les trois derniers cas, comme le firmware ESP32 4.29 / 4.37 ; le rapport de diagnostic de la boîte à outils les affichera dans une prochaine version. Les pages restent compressées (gzip / brotli).
+- Testé sur un Raspberry Pi 3B : pages compressées identiques, envoi bloqué volontairement (compteur + journal, pages normales ensuite), suppression d'un dossier de test, écriture de config.ini. Non testé : une vraie coupure de courant.
+
 ## 2026-12-04 — Firmware 4.37 (alpha) : pages web qui ne répondaient plus, réglages et playlists mieux protégés
 
 - **Pages de configuration bloquées** (fond bleu, chargement sans fin) alors que le Wi-Fi était bon : le DMD gardait trop longtemps les connexions des pages déjà envoyées et finissait par manquer de mémoire réseau. Il les ferme maintenant proprement, accepte moins de connexions en attente quand la mémoire baisse, et libère un tampon d'image de 8 Ko quand la page de configuration est ouverte.

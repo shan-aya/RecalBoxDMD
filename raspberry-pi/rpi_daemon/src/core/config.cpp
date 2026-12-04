@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <sstream>
 
+#include <unistd.h>
+
 #include "log.h"
 
 void Config::load(const SdFs &fs) {
@@ -91,10 +93,6 @@ bool Config::writeKeys(const SdFs &fs, const std::map<std::string, std::string> 
       if (!all.empty() && all.back() != '\n') all += "\n";
       all += needle + p.second + "\n";
     }
-    {
-      std::lock_guard<std::mutex> lk(mu_);
-      kv_[toLower(p.first)] = p.second;  // le fichier garde la casse du firmware (CLOCK_*, WIDGET_*...), la table est en minuscules
-    }
   }
   std::string real = existed ? fs.resolve("/config.ini") : fs.root() + "/config.ini";
   std::string tmp = fs.root() + "/config.tmp";
@@ -103,13 +101,20 @@ bool Config::writeKeys(const SdFs &fs, const std::map<std::string, std::string> 
     logf("CFGWRITE", "ecriture de config.tmp impossible");
     return false;
   }
+  // v4.03 : fsync avant le renommage (une coupure de courant juste apres pouvait laisser un config.ini vide sur la FAT) ; la table en
+  // memoire n'est mise a jour qu'APRES une ecriture reussie (avant : nouvelle valeur active alors que le fichier gardait l'ancienne).
   bool ok = std::fwrite(all.data(), 1, all.size(), f) == all.size();
   ok = (std::fflush(f) == 0) && ok;
-  std::fclose(f);
+  ok = (fsync(fileno(f)) == 0) && ok;
+  ok = (std::fclose(f) == 0) && ok;
   if (!ok || std::rename(tmp.c_str(), real.c_str()) != 0) {
-    logf("CFGWRITE", "echec d'ecriture / de remplacement de config.ini");
+    logf("CFGWRITE", "echec d'ecriture / de remplacement de config.ini (fichier et reglages en memoire inchanges)");
     std::remove(tmp.c_str());
     return false;
+  }
+  {
+    std::lock_guard<std::mutex> lk(mu_);
+    for (const auto &p : kv) kv_[toLower(p.first)] = p.second;  // le fichier garde la casse du firmware (CLOCK_*, WIDGET_*...), la table est en minuscules
   }
   return true;
 }
