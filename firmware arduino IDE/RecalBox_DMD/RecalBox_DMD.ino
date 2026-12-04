@@ -7950,6 +7950,7 @@ void webDmdTouch() { g_webLastMs = millis(); g_webLeaveArmed = false; }
 // Annonce de depart ignoree si une pause vient d'avoir lieu (< 3 s) : au F5, le serveur a mono-connexion peut traiter la page rechargee AVANT l'annonce de l'ancienne (constate sur DMD1 : reprise a tort 10 s apres un F5).
 void webDmdLeaveSoon(unsigned long delayMs) { if (g_webPaused && (millis() - g_webPausedAtMs) >= 3000UL) { g_webLeaveAtMs = millis() + delayMs; g_webLeaveArmed = true; } }
 
+void frameBufRelease();   // defini apres g_qBg / g_skyBgImg (widgets)
 void webDmdPause(const String &msg, uint16_t color)
 {
   g_webPaused = true;
@@ -7978,6 +7979,7 @@ void webDmdPause(const String &msg, uint16_t color)
   nextGifPath = ""; freeBigramAll(); displayedMaskSysName = "";
   g_configDmdDirty = true;
   decoScratchRelease();   // v339 : mode config = tampons de widgets liberes (RAM pour le reseau)
+  frameBufRelease();      // 04/12 : tampon image 8 Ko + fichiers raw565pack (RAM 8 bits = memoire reseau)
 
   g_sdOpInProgress = true;
   currentMode = MODE_CONFIG;
@@ -15760,6 +15762,20 @@ static bool decoRbBgLoad(const char *name)
   if (!ok) return false;
   for (size_t i = 0; i < (size_t)RAW565_W * RAW565_H; i++) { const uint16_t v = raw565FullBuf[i]; const uint16_t r = ((v >> 11) & 31) * 55 / 100, g = ((v >> 5) & 63) * 55 / 100, b = (v & 31) * 55 / 100; raw565FullBuf[i] = (uint16_t)((r << 11) | (g << 5) | b); }
   g_skyBgImg = raw565FullBuf; return true;
+}
+// 04/12 (diag perte reseau 4.28) : raw565FullBuf (8 Ko, logos / GIF raw565pack / fonds de widgets) restait alloue a vie, en RAM 8 bits = la meme
+// memoire que le reseau (~16 Ko libres en mode config). Mode config : on le rend, ainsi que les fichiers raw565pack ouverts. Rien n'en garde le
+// contenu (toujours relu depuis la SD) ; reallocation au prochain dessin, repli ligne par ligne deja prevu si 8 Ko d'un bloc manquent.
+// Jamais pendant un emprunt du mode Pinball (raBorrowed : ses tampons pointent dedans).
+void frameBufRelease()
+{
+  closeGifRawPackIfAny();
+  if (raBorrowed) return;
+  if (gifRawFrameBuf && gifRawFrameBuf != raw565FullBuf) free(gifRawFrameBuf);
+  gifRawFrameBuf = nullptr;
+  if (g_qBg == raw565FullBuf) g_qBg = nullptr;
+  if (g_skyBgImg == raw565FullBuf) g_skyBgImg = nullptr;
+  if (raw565FullBuf) { free(raw565FullBuf); raw565FullBuf = nullptr; netStep("tampon image 8 Ko libere"); }
 }
 static int decoSkyRun(unsigned long durMs, bool preview, int cls, void (*fg)(Adafruit_GFX &, int, void *), void *ctx)
 {
