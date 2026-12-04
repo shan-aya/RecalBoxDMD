@@ -7763,9 +7763,12 @@ static void webLingerAdd(uint32_t ip, uint16_t port)
 static void webReapLingering()
 {
   const uint32_t now = millis();
+  // PISTE 1b (04/12 05h40) : stalls de fix2e = une reponse precedente fermee avec donnees en vol (FIN_WAIT_1, 4 pbufs, retransmission)
+  // garde ~4 Ko pendant que la reponse en cours attend de la memoire -> memoire basse : coupure a 2 s au lieu de 10 s.
+  const uint32_t lim = (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 6144) ? 2000 : 10000;
   for (int i = 0; i < 4; i++) {
     WebLinger &w = s_webLinger[i];
-    if (w.port == 0 || now - w.t < 10000) continue;
+    if (w.port == 0 || now - w.t < lim) continue;
     bool aborted = false;
     LOCK_TCPIP_CORE();
     for (struct tcp_pcb *p = tcp_active_pcbs; p; p = p->next) {
@@ -7828,6 +7831,7 @@ static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
       bool drained = true; uint32_t sb = 0;
       while (webPcbState(rip, rport, &drained, &sb) >= 0 && !drained) {
         if (millis() - lastProgress > stallMs) break;   // le controle de blocage ci-dessous tranchera
+        webReapLingering();   // piste 1b : libere une ancienne reponse qui retransmet encore (memoire basse => 2 s)
         delay(2);
       }
     }
