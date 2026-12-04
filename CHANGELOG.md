@@ -10,6 +10,16 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-04 — Toolkit 244123 (alpha): logos found again after a rewritten gamelist, more reliable Recalbox version check, network diagnostics
+
+Same code as stable build 244122.
+
+- **Logos found by name** in `media/wheels` when a gamelist has lost its `<logo>` tags (Modes 1 and 18; unique candidate only, otherwise text card).
+- **Recalbox version check**: no more “legacy” suggestion when `<image>` is not a logo; “rewritten gamelist” message; recommendation reliable only after a complete scrape.
+- **Scraping help**: SELECT LOGO TYPE from Recalbox 10.1; profile shown as “11.x-10.1”.
+- **Diagnostic report**: Recalbox version; abandoned web send counters (ESP32 4.29 / 4.37, Pi 3.91 / 4.03).
+- **Update alert**: a Pi daemon release no longer hides it.
+
 ## 2026-12-04 — Pi daemon 4.03 (alpha): settings and playlists better protected, web page diagnostics
 
 - **Settings (config.ini)**: the file is now forced to the card before replacing the old one (a power cut right after a setting change could leave an empty config.ini). If writing fails, the setting is no longer applied in memory (before: the new setting was active while the file kept the old one).

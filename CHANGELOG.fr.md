@@ -10,6 +10,16 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-04 — Toolkit 244123 (alpha) : logos retrouvés après un gamelist réécrit, contrôle de la version Recalbox plus fiable, diagnostic réseau
+
+Même code que le build stable 244122.
+
+- **Logos retrouvés par leur nom** dans `media/wheels` quand un gamelist a perdu ses `<logo>` (Modes 1 et 18 ; candidat unique seulement, sinon carte texte).
+- **Contrôle de la version Recalbox** : plus de proposition « legacy » quand `<image>` n'est pas un logo ; message « gamelist réécrit » ; recommandation fiable seulement après un scrape complet.
+- **Aide au scrape** : SELECT LOGO TYPE à partir de Recalbox 10.1 ; profil affiché « 11.x-10.1 ».
+- **Rapport de diagnostic** : version de la Recalbox ; compteurs d'envois web abandonnés (ESP32 4.29 / 4.37, Pi 3.91 / 4.03).
+- **Alerte de mise à jour** : une publication du démon Pi ne la masque plus.
+
 ## 2026-12-04 — Démon Pi 4.03 (alpha) : réglages et playlists mieux protégés, diagnostic des pages web
 
 - **Réglages (config.ini)** : le fichier est maintenant forcé sur la carte avant de remplacer l'ancien (une coupure de courant juste après un réglage pouvait laisser un config.ini vide). Si l'écriture échoue, le réglage n'est plus appliqué en mémoire (avant : le nouveau réglage était actif alors que le fichier gardait l'ancien).
