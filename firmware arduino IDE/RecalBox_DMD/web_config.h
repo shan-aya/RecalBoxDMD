@@ -8487,7 +8487,9 @@ static void webAdjustListenBacklog()
   if (now - s_last < 100) return;
   s_last = now;
   webReapLingering();
-  const uint8_t want = (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 8192) ? 1 : 4;
+  // PISTE 1 (04/12 04h) : file normale 4 -> 2. A 03:36 (fix2d), 3 connexions Chrome entrees en file quand la memoire semblait saine
+  // (>= 8 Ko) ont ensuite fait tomber le plus gros bloc a 1,2 Ko pendant l'envoi en cours (segment non emis faute de tampon Wi-Fi).
+  const uint8_t want = (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 8192) ? 1 : 2;
   if (want == s_cur) return;
   LOCK_TCPIP_CORE();
   for (struct tcp_pcb_listen *lp = tcp_listen_pcbs.listen_pcbs; lp; lp = lp->next) if (lp->local_port == 80) lp->backlog = want;
