@@ -6918,11 +6918,21 @@ void GIFDraw(GIFDRAW *pDraw)
   display->drawRGBBitmap(xOffset, y, usTemp, iWidth, 1);
 }
 
+// NETSTEP (build de diagnostic 04/12) : memoire reseau (interne 8 bits) avant/apres chaque etape du retour en playlist, pour attribuer
+// la chute 22 -> 8 Ko constatee a la reprise automatique (01:32:41). Une ligne courte, aucune allocation (Serial.print successifs).
+void netStep(const char *tag)
+{
+  Serial.print("[NETSTEP] "); Serial.print(tag);
+  Serial.print(" net="); Serial.print((unsigned long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  Serial.print(" netMax="); Serial.println((unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+}
+
 void *GIFOpenFile(const char *fname, int32_t *pSize)
 {
+  netStep("gifOpenFile avant");
   if (nextGifFile && String(fname) == nextGifPath)
-  { nextGifFile.seek(0); gifFile = nextGifFile; nextGifFile = File(); }
-  else gifFile = SD.open(fname);
+  { nextGifFile.seek(0); gifFile = nextGifFile; nextGifFile = File(); netStep("gifOpenFile reprend le fichier pre-ouvert"); }
+  else { gifFile = SD.open(fname); netStep("gifOpenFile apres SD.open"); }
   if (!gifFile) return nullptr;
   *pSize = gifFile.size();
   return (void *)&gifFile;
@@ -7308,6 +7318,7 @@ bool openGifImpl(const String &path, bool clearBefore, bool skipProbe, bool skip
     gifOpened = true;
     Serial.println("[GIF] open OK standard path=" + path + " rc=" + String(rc));
     Serial.println("[GIF] apres open (avant 1ere frame), heap libre=" + String(ESP.getFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()));
+    netStep("apres gif.open");
     return true;
   }
 
@@ -8042,6 +8053,7 @@ void webDmdResume()
   // toute commande tant que le mode config est actif, donc l'oublier ici
   // bloquerait ces commandes indefiniment apres un "Reprendre DMD".
   Serial.println("[WEB] DMD resume -> retour a l'affichage normal (sans reboot)");
+  netStep("webDmdResume debut");
   // v251 -- mode Recalbox natif : rien a reprendre (ni playlist, ni attente de resync, ni horloge) ; l'ecran reste au flux d'EmulationStation. On s'assure juste que le
   // mode « flux ZeDMD » est actif et qu'aucune operation SD n'est marquee en cours.
   if (recalboxNativeMode && !g_nativeReleased)   // v385 -- g_nativeReleased : Recalbox eteinte, on reprend VRAIMENT la playlist (sinon ceci rouvrait aussitot le flux d'ES)
@@ -17729,7 +17741,9 @@ void loop()
       // Pre-chargement opportuniste (deja optionnel avant : ne fait rien si
       // nextGifFile est deja pris). sdAccessMutex retire (2026-08-10).
       if(nextGifPath.length()>0&&!nextGifFile){
+        netStep("pre-ouverture GIF suivant avant");
         nextGifFile=SD.open(nextGifPath.c_str());
+        netStep("pre-ouverture GIF suivant apres");
       }
     }
     break;

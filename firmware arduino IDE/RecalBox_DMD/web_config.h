@@ -7732,6 +7732,25 @@ static int webPcbState(uint32_t rip, uint16_t rport, bool *drained)
   UNLOCK_TCPIP_CORE();
   return st;   // -1 = plus de PCB actif (deja ferme)
 }
+// VRAI RST (mesure du 04/12 01h33) : SO_LINGER 0 ne coupe en RST dans lwIP QUE s'il reste des donnees non acquittees ; sinon fermeture
+// normale -> TIME_WAIT 2 min cote DMD (tw 0 -> 15 pendant la panne, un par abandon). tcp_abort() sous verrou = meme chemin qu'un RST
+// recu : le rappel d'erreur de la couche netconn detache le PCB, la fermeture du socket qui suit ne fait plus que liberer le descripteur.
+static bool webAbortPcb(uint32_t rip, uint16_t rport)
+{
+  bool done = false;
+  LOCK_TCPIP_CORE();
+  for (struct tcp_pcb *p = tcp_active_pcbs; p; p = p->next) {
+    if (p->local_port != 80 || p->remote_port != rport || ip4_addr_get_u32(ip_2_ip4(&p->remote_ip)) != rip) continue;
+    tcp_abort(p); done = true; break;   // p n'est plus utilisable : sortie immediate
+  }
+  UNLOCK_TCPIP_CORE();
+  return done;
+}
+static void webRstClient(NetworkClient &c)
+{
+  if (c.fd() >= 0) webAbortPcb((uint32_t)c.remoteIP(), c.remotePort());
+  c.stop();
+}
 static void webCloseAfterResponse()
 {
   NetworkClient &c = webServer->client();
@@ -7752,8 +7771,7 @@ static void webCloseAfterResponse()
   // devient un zombie qui retransmet ~23 min en gardant ~6 Ko (liberes d'un coup a 01:12:57, /load revenu aussitot). Risque accepte :
   // fin de page tronquee sur un lien tres lent (rechargement), compte a part (4e compteur) pour le mesurer.
   if (drained) s_webCloseRst++; else s_webCloseLegacy++;
-  struct linger lg; lg.l_onoff = 1; lg.l_linger = 0; setsockopt(fd, SOL_SOCKET, SO_LINGER, &lg, sizeof(lg));
-  c.stop();
+  webRstClient(c);
 }
 
 static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
@@ -7772,9 +7790,7 @@ static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
 }
 static void tcpAbortClient()
 {
-  const int fd = webServer->client().fd();
-  if (fd >= 0) { struct linger lg; lg.l_onoff = 1; lg.l_linger = 0; setsockopt(fd, SOL_SOCKET, SO_LINGER, &lg, sizeof(lg)); }
-  webServer->client().stop();
+  webRstClient(webServer->client());   // 04/12 : vrai RST (tcp_abort), SO_LINGER 0 laissait un TIME_WAIT par abandon
 }
 // v334 -- les reponses JSON (/load, etc.) passaient par webServer->send() : write() de la lib = 10 x select(1 s) par appel, donc loop() GELEE ~19 s des qu'un segment est perdu (releve serie 14/10 12:40-12:41 :
 // « load: 17ms » puis 19 s sans aucune ligne LOOPDIAG, a chaque /load, sur DMD1 ET DMD2 -> « impossible de charger la config »). Meme envoi borne que les pages : blocs de 1 Ko, abandon par RST apres 2 s sans progres.
