@@ -10,6 +10,13 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-04 — Firmware 4.37 (alpha): web pages that stopped responding, settings and playlists better protected
+
+- **Configuration pages stuck** (blue background, endless loading) while Wi-Fi was fine: the DMD kept the connections of already-sent pages open too long and ended up short of network memory. It now closes them cleanly, accepts fewer pending connections when memory runs low, and frees an 8 KB image buffer while the configuration page is open.
+- **config.ini**: if memory ran short while saving a setting (theme, language, region…), the file could be rewritten almost empty. The 4.23 safeguard prevented losing the file, but the setting was not saved. The content is now rebuilt without intermediate copies; on failure nothing is written and the setting is retried on the next change.
+- **Deleting a GIF folder** (Media page) no longer restarts the DMD; its lines are removed from the playlists and from the internal GIF cache too (a folder recreated under the same name is read again), and a playlist is never truncated if writing fails. **Creating a playlist** from folders that are already known can no longer restart the DMD.
+- **Diagnostics**: `/diag-data` counts abandoned page sends (stall, lost connection, SD card read) with the last three cases; the toolkit's diagnostic report will show them in an upcoming version.
+
 ## 2026-11-30 — Toolkit 240120 (alpha): Advanced tab rebuilt, no more forced switch to Logs, Raspberry Pi on Ethernet
 
 Same code as stable build 240119.
