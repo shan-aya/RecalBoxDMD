@@ -8,6 +8,13 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-04 — Demonio Pi 3.91: ajustes y playlists mejor protegidos, diagnóstico de las páginas web
+
+- **Ajustes (config.ini)**: el archivo se fuerza ahora en la tarjeta antes de sustituir el anterior (un corte de corriente justo después de un ajuste podía dejar un config.ini vacío). Si la escritura falla, el ajuste ya no se aplica en memoria (antes: el nuevo ajuste estaba activo mientras el archivo conservaba el anterior).
+- **Borrar una carpeta de GIF** (página Medios): las playlists afectadas se reescriben en un archivo temporal y luego se sustituyen; si la escritura falla, la playlist queda intacta (antes: podía quedar truncada).
+- **Diagnóstico**: `/diag-data` cuenta los envíos de páginas abandonados (bloqueo, conexión perdida) con los tres últimos casos, como el firmware ESP32 4.29; el informe de diagnóstico del toolkit los mostrará en una próxima versión. Las páginas siguen comprimidas (gzip / brotli).
+- Probado en una Raspberry Pi 3B: páginas comprimidas idénticas, envío bloqueado a propósito (contador + registro, páginas normales después), borrado de una carpeta de prueba, escritura de config.ini. No probado: un corte de corriente real.
+
 ## 2026-12-04 — Firmware 4.29 (stable): páginas web que dejaban de responder, ajustes y playlists mejor protegidos
 
 - **Páginas de configuración bloqueadas** (fondo azul, carga sin fin) con un Wi-Fi correcto: el DMD mantenía demasiado tiempo las conexiones de páginas ya enviadas y se quedaba sin memoria de red. Ahora las cierra limpiamente, acepta menos conexiones en espera cuando la memoria baja y libera un búfer de imagen de 8 KB mientras la página de configuración está abierta.

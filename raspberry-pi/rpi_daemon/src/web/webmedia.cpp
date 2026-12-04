@@ -14,6 +14,8 @@
 #include <sstream>
 #include <thread>
 
+#include <unistd.h>
+
 #include "boot_seasons.h"
 #include "log.h"
 #include "seasons.h"
@@ -22,6 +24,26 @@
 namespace fs = std::filesystem;
 
 namespace {
+// v4.03 -- REECRITURE SURE D'UNE PLAYLIST (port de la lecon du firmware ESP32 4.29 / 4.37) : avant, /delete-folders et /delete-files
+// reecrivaient la playlist PAR-DESSUS l'original sans verifier l'ecriture (carte pleine, erreur = playlist tronquee ou vide). Desormais :
+// fichier temporaire, ecriture verifiee, fsync (une coupure de courant juste apres ne laisse pas un fichier vide sur la FAT), puis
+// renommage. Le moindre echec laisse l'original intact et renvoie false.
+bool writeFileAtomic(const std::string &realPath, const std::string &content) {
+  const std::string tmp = realPath + ".tmp";
+  FILE *f = std::fopen(tmp.c_str(), "wb");
+  if (!f) return false;
+  bool ok = std::fwrite(content.data(), 1, content.size(), f) == content.size();
+  ok = (std::fflush(f) == 0) && ok;
+  ok = (fsync(fileno(f)) == 0) && ok;
+  ok = (std::fclose(f) == 0) && ok;
+  if (!ok || std::rename(tmp.c_str(), realPath.c_str()) != 0) {
+    std::remove(tmp.c_str());
+    logf("WEB", "ABANDON reecriture %s (ecriture / remplacement impossible) : playlist inchangee", realPath.c_str());
+    return false;
+  }
+  return true;
+}
+
 std::string jsonEsc(const std::string &s) {
   std::string out;
   for (char c : s) {
@@ -767,10 +789,7 @@ void WebConfig::registerMediaRoutes() {
           else out += line + "\n";
         }
         if (!removed) continue;
-        {
-          std::ofstream f(real(sd), std::ios::binary | std::ios::trunc);
-          f << out;
-        }
+        if (!writeFileAtomic(real(sd), out)) { fail++; continue; }   // v4.03 : playlist d'origine intacte en cas d'echec
         const std::string stem = "/playlists/" + n.substr(0, n.size() - 4);
         for (const char *ext : {".cache", ".sig", ".idx"}) {
           std::error_code ec;

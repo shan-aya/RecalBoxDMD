@@ -939,6 +939,7 @@ void WebConfig::registerRoutes() {
     eng_.diagWebTouch();
     out.contentType = "application/json";
     out.body = eng_.diagJson();
+    if (!out.body.empty() && out.body.back() == '}') out.body.insert(out.body.size() - 1, WebServer::sendFailJson());   // v4.03 : "wf" / "wfl"
     return out;
   });
   web_.post("/diag-start", [this](const WebRequest &) {
