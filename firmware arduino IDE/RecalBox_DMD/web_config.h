@@ -954,6 +954,7 @@ extern int g_bootAnimTry;   // v433/v425 : defini dans le .ino ; la remise a zer
 #include "lwip/udp.h"
 #include "lwip/sockets.h"
 #include "esp_heap_caps.h"
+void netStep(const char *tag);   // RecalBox_DMD.ino (NETSTEP, build de diagnostic 04/12)
 
 extern int    screenBrightness;
 extern void   requestClockPreview(const String &arg); // v72, RecalBox_DMD.ino
@@ -5085,6 +5086,7 @@ static String jsonEscape(const String &s)
 static void handleWebConfigLoad()
 {
   unsigned long t0 = millis(); // DIAGNOSTIC TEMPORAIRE (2026-07-30) -- lenteur page rapportee hors generation
+  netStep("load debut");   // NETSTEP 04/12 : ou part la memoire pendant /load (15,8 -> 3,5 Ko libres, plus gros bloc 1,3 Ko)
   int b = (screenBrightness * 100 + 127) / 255;
   String json = "{";
   json += "\"brightness\":\"" + String(b) + "\"";
@@ -5183,7 +5185,9 @@ static void handleWebConfigLoad()
   for (int i = 0; i < DECO_ITEM_COUNT; i++) { json += ",\"deco_mode_" + String(i) + "\":\"" + String(decoMode[i]) + "\""; json += ",\"deco_dur_" + String(i) + "\":\"" + String(decoDur[i]) + "\""; }   // v85
   json += "}";
   Serial.println("[WEB] load: " + String(millis() - t0) + "ms"); // DIAGNOSTIC TEMPORAIRE
+  netStep("load JSON construit");
   sendJsonBounded(json);
+  netStep("load envoye");
 }
 
 // Lecture de l'etat "generation de playlist active ?" -- utilisee pour
@@ -7891,8 +7895,9 @@ static void sendJsonBounded(const String &json)
   String header = webServer->version() + " 200 " + WebServer::responseCodeToString(200) + "\r\n";
   header += "Content-Type: application/json\r\nContent-Length: " + String(json.length()) + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
   bool ok = tcpSendAll((const uint8_t *)header.c_str(), header.length(), 2000);
+  netStep("json en-tete envoye");
   const uint8_t *p = (const uint8_t *)json.c_str(); const size_t len = json.length(); size_t sent = 0;
-  while (ok && sent < len) { size_t n = (len - sent < 1024) ? (len - sent) : 1024; ok = tcpSendAll(p + sent, n, 2000); if (ok) sent += n; }
+  while (ok && sent < len) { size_t n = (len - sent < 1024) ? (len - sent) : 1024; ok = tcpSendAll(p + sent, n, 2000); if (ok) { sent += n; netStep("json bloc envoye"); } }
   if (!ok) { Serial.println("[WEB] sendJsonBounded: abandon a " + String(sent) + "/" + String(len) + " octets apres " + String(millis() - t0) + "ms (RST)"); tcpAbortClient(); }
 }
 // v336 -- generalise : type MIME + en-tete de cache (pages = no-store ; fichiers partages /cfg.css = cache longue duree, URL versionnee par hash)
