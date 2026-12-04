@@ -6933,6 +6933,11 @@ void GIFDraw(GIFDRAW *pDraw)
 
 // NETSTEP (build de diagnostic 04/12) : memoire reseau (interne 8 bits) avant/apres chaque etape du retour en playlist, pour attribuer
 // la chute 22 -> 8 Ko constatee a la reprise automatique (01:32:41). Une ligne courte, aucune allocation (Serial.print successifs).
+// PISTE 2A (04/12, mesure NETSTEP) : le core 3.3.11 donne a CHAQUE fichier SD un tampon stdio de 4096 o (vfs_api.cpp,
+// DEFAULT_FILE_BUFFER_SIZE) pris dans la memoire interne 8 bits, celle du reseau : ~4,7 Ko par GIF ouvert, ~9,4 Ko avec le GIF
+// courant + le suivant pre-ouvert (net 16 -> 7,7 Ko releve). FatFs garde son propre secteur de 512 o et AnimatedGIF lit par blocs :
+// 512 o suffisent. setvbuf() libere l'ancien tampon et alloue le nouveau.
+#define GIF_FILE_STDIO_BUF 512
 void netStep(const char *tag)
 {
   Serial.print("[NETSTEP] "); Serial.print(tag);
@@ -6945,7 +6950,7 @@ void *GIFOpenFile(const char *fname, int32_t *pSize)
   netStep("gifOpenFile avant");
   if (nextGifFile && String(fname) == nextGifPath)
   { nextGifFile.seek(0); gifFile = nextGifFile; nextGifFile = File(); netStep("gifOpenFile reprend le fichier pre-ouvert"); }
-  else { gifFile = SD.open(fname); netStep("gifOpenFile apres SD.open"); }
+  else { gifFile = SD.open(fname); if (gifFile) gifFile.setBufferSize(GIF_FILE_STDIO_BUF); netStep("gifOpenFile apres SD.open"); }
   if (!gifFile) return nullptr;
   *pSize = gifFile.size();
   return (void *)&gifFile;
@@ -18162,6 +18167,7 @@ void loop()
       if(nextGifPath.length()>0&&!nextGifFile){
         netStep("pre-ouverture GIF suivant avant");
         nextGifFile=SD.open(nextGifPath.c_str());
+        if(nextGifFile) nextGifFile.setBufferSize(GIF_FILE_STDIO_BUF);   // piste 2A
         netStep("pre-ouverture GIF suivant apres");
       }
     }
