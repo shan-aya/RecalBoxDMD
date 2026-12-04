@@ -1,9 +1,9 @@
 {
  "_doc": "Plan de tests alpha (source : bot Discord, alpha_tests.py). Lu par le toolkit alpha : fenetre « Tests alpha ».",
  "targets": {
-  "esp32": "4.36",
-  "pi": "4.02",
-  "toolkit": "240120",
+  "esp32": "4.37",
+  "pi": "4.03",
+  "toolkit": "244123",
   "channel": "alpha"
  },
  "tests": [
@@ -730,6 +730,84 @@
     "en": "Mode 11 sends 600 GIFs to the DMD / card.",
     "fr": "Le Mode 11 envoie 600 GIF au DMD / à la carte.",
     "es": "El Modo 11 envía 600 GIF al DMD / a la tarjeta."
+   }
+  },
+  {
+   "id": "T22",
+   "area": "TOOL",
+   "title": {
+    "en": "Mode 1: version check, logos by name",
+    "fr": "Mode 1 : contrôle de version, logos par nom",
+    "es": "Modo 1: control de versión, logos por nombre"
+   },
+   "steps": {
+    "en": [
+     "Installation tab → Mode 1 with your **real** Recalbox version in the selector: no alert (or only a « scrape first » advice if few games are scraped).",
+     "Run it again with a **wrong** version (for example 9.x on a 10.1 scrape): an alert proposes the right version; *Yes* switches it and continues.",
+     "If you have one: a gamelist rewritten by an older Recalbox (Recalbox 9.x sharing the ROMs folder) — `<logo>` tags gone but `media/wheels` still full. The toolkit explains that the gamelist was rewritten, keeps 11.x-10.1 and never proposes *legacy*.",
+     "After Mode 1, look in Logs for « logo found by its name » lines and check a few of those logos on the DMD."
+    ],
+    "fr": [
+     "Onglet Installation → Mode 1 avec votre **vraie** version de Recalbox dans le sélecteur : aucune alerte (ou seulement un conseil « scrapez d'abord » si peu de jeux sont scrapés).",
+     "Recommencer avec une **mauvaise** version (par exemple 9.x sur un scrape 10.1) : une alerte propose la bonne version ; *Oui* la change et continue.",
+     "Si vous en avez un : gamelist réécrit par une Recalbox plus ancienne (Recalbox 9.x qui partage le dossier ROMs) — balises `<logo>` disparues mais `media/wheels` toujours rempli. Le toolkit explique que le gamelist a été réécrit, garde 11.x-10.1 et ne propose jamais *legacy*.",
+     "Après le Mode 1, chercher dans Logs les lignes « logo retrouvé par son nom » et vérifier quelques-uns de ces logos sur le DMD."
+    ],
+    "es": [
+     "Pestaña Instalación → Modo 1 con su versión **real** de Recalbox en el selector: ninguna alerta (o solo un consejo «haga el scrape primero» si hay pocos juegos con scrape).",
+     "Repetir con una versión **errónea** (por ejemplo 9.x con un scrape 10.1): una alerta propone la versión correcta; *Sí* la cambia y continúa.",
+     "Si tiene uno: gamelist reescrito por una Recalbox más antigua (Recalbox 9.x que comparte la carpeta ROMs) — etiquetas `<logo>` desaparecidas pero `media/wheels` todavía lleno. El toolkit explica que el gamelist fue reescrito, mantiene 11.x-10.1 y nunca propone *legacy*.",
+     "Tras el Modo 1, buscar en Logs las líneas «logo encontrado por su nombre» y comprobar algunos de esos logos en el DMD."
+    ]
+   },
+   "expect": {
+    "en": "Right version: silent. Wrong version: the right one is proposed. Rewritten gamelist: logos taken from media/wheels by name (only when the name is unique, otherwise a text card), never a wrong game's logo.",
+    "fr": "Bonne version : silence. Mauvaise version : la bonne est proposée. Gamelist réécrit : logos pris dans media/wheels par leur nom (seulement si le nom est unique, sinon carte texte), jamais le logo d'un autre jeu.",
+    "es": "Versión correcta: silencio. Versión errónea: se propone la correcta. Gamelist reescrito: logos tomados de media/wheels por su nombre (solo si el nombre es único, si no tarjeta de texto), nunca el logo de otro juego."
+   },
+   "warn": {
+    "en": "Mode 1 rewrites the logos of the DMD card / Pi; the Recalbox gamelists are only read.",
+    "fr": "Le Mode 1 réécrit les logos de la carte du DMD / du Pi ; les gamelists de la Recalbox sont seulement lus.",
+    "es": "El Modo 1 reescribe los logos de la tarjeta del DMD / de la Pi; los gamelists de Recalbox solo se leen."
+   }
+  },
+  {
+   "id": "T23",
+   "area": "ALL",
+   "title": {
+    "en": "Responsive web pages, GIF folder deletion",
+    "fr": "Pages web réactives, suppression de dossier GIF",
+    "es": "Páginas web que responden, borrado de carpeta GIF"
+   },
+   "steps": {
+    "en": [
+     "Open the DMD web page and move quickly between pages for a few minutes (Settings, Media, Playlists, back, reload): no page stuck on a blue background or loading forever.",
+     "Change a few settings (theme, language, region), restart: every setting is kept.",
+     "Media page: create a test folder with a few GIFs, add it to a playlist, then **delete the folder**: no restart, the playlist loses only those lines and still plays.",
+     "Toolkit → *Diagnostic* report: the « abandoned page sends » section appears (zero or a few interruptions is normal)."
+    ],
+    "fr": [
+     "Ouvrir la page web du DMD et passer vite d'une page à l'autre pendant quelques minutes (Réglages, Médias, Playlists, retour, rechargement) : aucune page bloquée sur fond bleu ni chargement sans fin.",
+     "Changer quelques réglages (thème, langue, région), redémarrer : chaque réglage est conservé.",
+     "Page Médias : créer un dossier de test avec quelques GIF, l'ajouter à une playlist, puis **supprimer le dossier** : pas de redémarrage, la playlist perd seulement ces lignes et continue de jouer.",
+     "Toolkit → rapport de *Diagnostic* : la partie « envois de pages abandonnés » apparaît (zéro ou quelques interruptions, c'est normal)."
+    ],
+    "es": [
+     "Abrir la página web del DMD y pasar rápido de una página a otra durante unos minutos (Ajustes, Medios, Playlists, volver, recargar): ninguna página bloqueada con fondo azul ni carga sin fin.",
+     "Cambiar algunos ajustes (tema, idioma, región), reiniciar: cada ajuste se conserva.",
+     "Página Medios: crear una carpeta de prueba con algunos GIF, añadirla a una playlist y luego **borrar la carpeta**: sin reinicio, la playlist pierde solo esas líneas y sigue reproduciéndose.",
+     "Toolkit → informe de *Diagnóstico*: aparece la parte «envíos de páginas abandonados» (cero o algunas interrupciones es normal)."
+    ]
+   },
+   "expect": {
+    "en": "Pages always answer; settings survive restarts; deleting a folder never restarts the DMD nor empties a playlist; the diagnostic report shows the send counters.",
+    "fr": "Les pages répondent toujours ; les réglages survivent aux redémarrages ; supprimer un dossier ne redémarre jamais le DMD et ne vide jamais une playlist ; le rapport de diagnostic montre les compteurs d'envoi.",
+    "es": "Las páginas siempre responden; los ajustes sobreviven a los reinicios; borrar una carpeta nunca reinicia el DMD ni vacía una playlist; el informe de diagnóstico muestra los contadores de envío."
+   },
+   "warn": {
+    "en": "Delete only a test folder you created for this test.",
+    "fr": "Ne supprimez qu'un dossier de test créé pour ce test.",
+    "es": "Borre solo una carpeta de prueba creada para esta prueba."
    }
   }
  ]
