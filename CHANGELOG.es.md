@@ -8,6 +8,15 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-04 — Toolkit 244122: logos recuperados tras un gamelist reescrito, control de la versión de Recalbox más fiable, diagnóstico de red
+
+- **Logos encontrados por su nombre.** Cuando un gamelist ha perdido sus etiquetas `<logo>` (por ejemplo, reescrito por una Recalbox 9.x que comparte la misma carpeta de ROMs), el Modo 1 y el Modo 18 encuentran el logo del juego en `media/wheels` a partir de su nombre. Solo se usa un candidato único: en caso de duda no se copia nada al azar (tarjeta de texto en su lugar). Cada logo encontrado así se anota en los Logs.
+- **Control de la versión de Recalbox** (Modos 1, 3, 18): ya no propone «legacy» cuando las imágenes `<image>` no son logos (imágenes «mix» cuadradas); si los logos están en `media/wheels` pero faltan en el gamelist, un mensaje explica que el gamelist fue reescrito y mantiene el perfil 11.x-10.1. La recomendación solo se da como fiable tras un scrape completo.
+- **Ayuda para el scrape**: la opción SELECT LOGO TYPE existe a partir de Recalbox 10.1; una 10.0.x se configura como una 9.x. El perfil se muestra ahora como «11.x-10.1» (se conservan tus preferencias).
+- **Informe de diagnóstico**: versión de Recalbox (informe y zip); contadores de envíos de páginas web abandonados leídos en el ESP32 (firmware 4.29 / 4.37) y en la Raspberry Pi (demonio 3.91 / 4.03), con una alerta desde el primer bloqueo o tres abandonos.
+- **Alerta de actualización en estable**: una publicación del demonio Pi ya no oculta la alerta de una nueva versión del toolkit.
+- Probado: pruebas automáticas de la aplicación real (inicio Avanzado, bloqueo de pestañas, Modo 1, control de perfil, logos por nombre: 23/23); logos por nombre medidos en una colección real reescrita (48 208 juegos: 74,4 % encontrados correctamente, 0,32 % erróneos, el resto como tarjeta de texto).
+
 ## 2026-12-04 — Demonio Pi 3.91: ajustes y playlists mejor protegidos, diagnóstico de las páginas web
 
 - **Ajustes (config.ini)**: el archivo se fuerza ahora en la tarjeta antes de sustituir el anterior (un corte de corriente justo después de un ajuste podía dejar un config.ini vacío). Si la escritura falla, el ajuste ya no se aplica en memoria (antes: el nuevo ajuste estaba activo mientras el archivo conservaba el anterior).

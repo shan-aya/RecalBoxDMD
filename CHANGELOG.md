@@ -8,6 +8,15 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-04 — Toolkit 244122: logos found again after a rewritten gamelist, more reliable Recalbox version check, network diagnostics
+
+- **Logos found by name.** When a gamelist has lost its `<logo>` tags (for example rewritten by a Recalbox 9.x sharing the same ROMs folder), Mode 1 and Mode 18 find the game's logo in `media/wheels` from its name. Only a unique candidate is used: when in doubt nothing is copied at random (text card instead). Each logo found this way is noted in the Logs.
+- **Recalbox version check** (Modes 1, 3, 18): it no longer suggests “legacy” when the `<image>` pictures are not logos (square “mix” images); if logos are present in `media/wheels` but missing from the gamelist, a message explains that the gamelist was rewritten and keeps the 11.x-10.1 profile. The recommendation is only given as reliable after a complete scrape.
+- **Scraping help**: the SELECT LOGO TYPE option exists from Recalbox 10.1; a 10.0.x is set up like a 9.x. The profile is now shown as “11.x-10.1” (your preferences are kept).
+- **Diagnostic report**: Recalbox version (report and zip); counters of abandoned web page sends read on the ESP32 (firmware 4.29 / 4.37) and on the Raspberry Pi (daemon 3.91 / 4.03), with an alert from the first stall or three abandons.
+- **Update alert on stable**: a Pi daemon release no longer hides the alert for a new toolkit version.
+- Tested: automated tests of the real application (Advanced home, tab lock, Mode 1, profile check, logos by name: 23/23); logos by name measured on a real rewritten collection (48,208 games: 74.4% found correctly, 0.32% wrong, the rest as text cards).
+
 ## 2026-12-04 — Pi daemon 3.91: settings and playlists better protected, web page diagnostics
 
 - **Settings (config.ini)**: the file is now forced to the card before replacing the old one (a power cut right after a setting change could leave an empty config.ini). If writing fails, the setting is no longer applied in memory (before: the new setting was active while the file kept the old one).

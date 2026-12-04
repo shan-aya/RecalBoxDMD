@@ -8,6 +8,15 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-04 — Toolkit 244122 : logos retrouvés après un gamelist réécrit, contrôle de la version Recalbox plus fiable, diagnostic réseau
+
+- **Logos retrouvés par leur nom.** Quand un gamelist a perdu ses balises `<logo>` (par exemple réécrit par une Recalbox 9.x qui partage le même dossier de ROMs), le Mode 1 et le Mode 18 retrouvent le logo du jeu dans `media/wheels` à partir de son nom. Seul un candidat unique est retenu : en cas de doute, rien n'est copié au hasard (carte texte à la place). Chaque logo retrouvé ainsi est noté dans les Logs.
+- **Contrôle de la version Recalbox** (Modes 1, 3, 18) : il ne propose plus « legacy » quand les images `<image>` ne sont pas des logos (images « mix » carrées) ; si les logos sont présents dans `media/wheels` mais absents du gamelist, un message explique que le gamelist a été réécrit et garde le profil 11.x-10.1. La recommandation n'est donnée comme fiable qu'après un scrape complet.
+- **Aide au scrape** : l'option SELECT LOGO TYPE existe à partir de Recalbox 10.1 ; une 10.0.x se règle comme une 9.x. Le profil s'affiche désormais « 11.x-10.1 » (vos préférences sont conservées).
+- **Rapport de diagnostic** : version de la Recalbox (rapport et zip) ; compteurs d'envois de pages web abandonnés lus sur l'ESP32 (firmware 4.29 / 4.37) et sur le Raspberry Pi (démon 3.91 / 4.03), avec une alerte à partir du premier blocage ou de trois abandons.
+- **Alerte de mise à jour en stable** : une publication du démon Pi ne masque plus l'alerte d'une nouvelle version du toolkit.
+- Testé : tests automatiques de l'application réelle (accueil Avancé, verrou d'onglets, Mode 1, contrôle de profil, logos par nom : 23/23) ; logos par nom mesurés sur une vraie collection réécrite (48 208 jeux : 74,4 % retrouvés justes, 0,32 % faux, le reste en carte texte).
+
 ## 2026-12-04 — Démon Pi 3.91 : réglages et playlists mieux protégés, diagnostic des pages web
 
 - **Réglages (config.ini)** : le fichier est maintenant forcé sur la carte avant de remplacer l'ancien (une coupure de courant juste après un réglage pouvait laisser un config.ini vide). Si l'écriture échoue, le réglage n'est plus appliqué en mémoire (avant : le nouveau réglage était actif alors que le fichier gardait l'ancien).
