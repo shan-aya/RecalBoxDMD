@@ -8566,8 +8566,28 @@ void setupWebConfig()
 // l'appel suivant. Mais le pire cas resterait probablement moins grave
 // qu'un reboot complet (perte de la session de lecture en cours), donc
 // teste malgre l'incertitude.
+// PISTE 2C (04/12 02h53) : Chrome ouvre jusqu'a 6 connexions ; le serveur n'en traite qu'une, les autres attendent dans la file d'acceptation
+// avec leur requete deja recue (tampons de reception Wi-Fi dynamiques, memoire 8 bits) : 4-5 en attente = 18 -> 13 Ko libres, puis blocage
+// d'envoi (3 onglets : 12 vues sur 31 en defaut). Memoire basse => file reduite a 1 : les SYN en trop sont ignores par lwIP et le navigateur
+// les renvoie (~1 s plus tard) au lieu d'occuper la memoire. File normale (4) des que la memoire revient. Verrou lwIP au plus toutes les 100 ms.
+static void webAdjustListenBacklog()
+{
+  static unsigned long s_last = 0; static uint8_t s_cur = 0;
+  const unsigned long now = millis();
+  if (now - s_last < 100) return;
+  s_last = now;
+  const uint8_t want = (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 8192) ? 1 : 4;
+  if (want == s_cur) return;
+  LOCK_TCPIP_CORE();
+  for (struct tcp_pcb_listen *lp = tcp_listen_pcbs.listen_pcbs; lp; lp = lp->next) if (lp->local_port == 80) lp->backlog = want;
+  UNLOCK_TCPIP_CORE();
+  s_cur = want;
+  Serial.print("[NETMEM] file d'acceptation web = "); Serial.println(want);
+}
+
 void handleWebConfig() {
   if (!webServer) return;
+  webAdjustListenBacklog();
   try {
     webServer->handleClient();
   } catch (std::exception &e) {
