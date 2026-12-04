@@ -7786,7 +7786,19 @@ static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
   const int fd = webServer->client().fd();
   if (fd < 0) return false;
   size_t done = 0; unsigned long lastProgress = millis();
+  // PISTE 2B (04/12 02h34, NETSTEP) : en playlist, chaque bloc de 1 Ko coute ~2,9 Ko de memoire 8 bits (copie lwIP + tampon d'emission
+  // Wi-Fi) tant qu'il n'est pas acquitte ; apres 2 blocs, plus gros bloc libre ~1,1-1,4 Ko -> le Wi-Fi ne peut plus EMETTRE (ping perdu aussi),
+  // l'acquittement n'arrive jamais, interblocage jusqu'a l'abandon. Memoire basse => on attend que les donnees deja envoyees soient
+  // acquittees avant d'en ajouter (un bloc en vol au plus). Chemin rapide inchange quand la memoire est saine.
+  const uint32_t rip = (uint32_t)webServer->client().remoteIP(); const uint16_t rport = webServer->client().remotePort();
   while (done < n) {
+    if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 6144) {
+      bool drained = true; uint32_t sb = 0;
+      while (webPcbState(rip, rport, &drained, &sb) >= 0 && !drained) {
+        if (millis() - lastProgress > stallMs) break;   // le controle de blocage ci-dessous tranchera
+        delay(2);
+      }
+    }
     const int r = send(fd, p + done, n - done, MSG_DONTWAIT);
     if (r > 0) { done += (size_t)r; lastProgress = millis(); continue; }
     if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOMEM && errno != ENOBUFS) { Serial.println("[WEB] tcpSendAll erreur: errno=" + String(errno) + " envoye=" + String((unsigned)done) + "/" + String((unsigned)n)); netmemLog("erreur"); return false; }   // vraie erreur : connexion perdue
