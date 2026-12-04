@@ -16818,6 +16818,10 @@ String diagJson()
   o += ",\"pongs\":"; o += (unsigned long)g_pongCount;
   o += ",\"heap\":"; o += (unsigned long)ESP.getFreeHeap();
   o += ",\"minheap\":"; o += (unsigned long)ESP.getMinFreeHeap();
+  // Piste 3 (04/12) : memoire reseau reelle (interne adressable par octet) ; heap/minheap gardes pour la continuite.
+  o += ",\"nheap\":"; o += (unsigned long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  o += ",\"nmax\":"; o += (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  o += ",\"nmin\":"; o += (unsigned long)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
   o += ",\"up_s\":"; o += (unsigned long)(millis() / 1000UL);
   o += ",\"disc\":"; o += (unsigned long)g_wifiDiscCount; o += ",\"dr\":"; o += (int)g_wifiDiscReason; o += ",\"da\":"; o += (unsigned long)g_wifiDiscAtS;
   o += ",\"ev\":[";
@@ -17456,6 +17460,11 @@ void loop()
                      + " nextGifPathLen=" + String(nextGifPath.length())
                      + " free=" + String(ESP.getFreeHeap())
                      + " maxalloc=" + String(ESP.getMaxAllocHeap())
+                     // Piste 3 (04/12) : free/maxalloc/minFreeHeap incluent de l'IRAM 32 bits inutilisable par le reseau ;
+                     // net* = memoire interne adressable par octet (celle des tampons lwIP/Wi-Fi), la seule qui s'epuise en panne.
+                     + " net=" + String((unsigned long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))
+                     + " netMax=" + String((unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))
+                     + " netMin=" + String((unsigned long)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))
                      // v143 -- minFreeHeap= (ESP.getMinFreeHeap(), plancher
                      // historique jamais remis a zero) + connectAttempts=
                      // (g_totalConnectAttempts) : suivi continu (pas
