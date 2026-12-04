@@ -4203,8 +4203,8 @@ typedef uint8_t BitOrder; // Workaround: Adafruit_BusIO attend BitOrder (AVR) ma
 #define MQTT_PORT 1883
 bool parseIP(const String &s, IPAddress &ip);
 bool applyStaticIP();
-void writeConfigFlag(const String &key, const String &value);
-void writeConfigFlags(const String keys[], const String values[], int count);
+bool writeConfigFlag(const String &key, const String &value);
+bool writeConfigFlags(const String keys[], const String values[], int count);
 
 // v429 -- ORDRE DES COULEURS DE LA DALLE (reglage utilisateur : certaines dalles HUB75 ont les canaux R/G/B inverses). La dalle est creee AVANT le montage de la SD :
 // le reglage est donc lu en NVS (deja initialise) ; copie dans config.ini (rgb_order=) pour survivre a un effacement de la flash (rapprochee au demarrage).
@@ -7514,7 +7514,7 @@ static void themePersistIfChanged()
   if (g_themeWanted == g_themePersisted && g_themeLangWanted == g_langPersisted && g_themeRegionWanted == g_regionPersisted) return;
   String keys[3] = { "theme_last", "lang_last", "region_last" };
   String values[3] = { g_themeWanted, g_themeLangWanted, g_themeRegionWanted };
-  writeConfigFlags(keys, values, 3);
+  if (!writeConfigFlags(keys, values, 3)) { Serial.println("[THEME] selection NON memorisee (ecriture config.ini refusee) : nouvel essai au prochain theme / themeopt"); return; }   // v437 : plus marque « memorise » apres un echec
   g_themePersisted = g_themeWanted; g_langPersisted = g_themeLangWanted; g_regionPersisted = g_themeRegionWanted;
   Serial.println("[THEME] derniere selection memorisee (config.ini) : theme=" + g_themeWanted + " langue=" + g_themeLangWanted + " region=" + g_themeRegionWanted);
 }
@@ -8258,11 +8258,11 @@ void cfgRecoverAtBoot()
 // Ecrit une cle=valeur dans config.ini: remplace la ligne existante si presente,
 // sinon l'ajoute a la fin. Meme pattern que clearFirstBoot() ci-dessus, generalise
 // pour les flags ajoutes pour le mode secours WiFi (force_ap_recovery).
-void writeConfigFlag(const String &key, const String &value)
+bool writeConfigFlag(const String &key, const String &value)
 {
   String keys[1] = { key };
   String values[1] = { value };
-  writeConfigFlags(keys, values, 1);
+  return writeConfigFlags(keys, values, 1);
 }
 
 // Meme resultat que d'appeler writeConfigFlag() plusieurs fois de suite,
@@ -8285,7 +8285,7 @@ void writeConfigFlag(const String &key, const String &value)
 // coherente avec le pattern de crash deja connu -- fix a cout nul dans
 // tous les cas (moins d'ouvertures SD = moins d'exposition, quelle que
 // soit la cause exacte).
-void writeConfigFlags(const String keys[], const String values[], int count)
+bool writeConfigFlags(const String keys[], const String values[], int count)
 {
   // v2 (2026-09-13) -- instrumentation temporaire ajoutee pour localiser
   // precisement l'echec reel confirme par capture serie en direct (retour
@@ -8303,7 +8303,17 @@ void writeConfigFlags(const String keys[], const String values[], int count)
   File cfg = SD.open("/config.ini", FILE_READ);
   bool readOk = (bool)cfg;
   Serial.println("[CFGWRITE] read-open " + String(readOk ? "OK" : "ECHEC") + " (" + String(millis() - t0) + "ms)");
-  if (cfg) { while (cfg.available()) all += (char)cfg.read(); cfg.close(); }
+  // v437 (2026-12-04) -- LECTURE EN UNE PASSE : la lecture caractere par caractere (all += char) agrandissait la chaine 2 700 fois (70 ms, memoire fragmentee).
+  // Place reservee d'avance (taille du fichier) puis blocs de 256 o ; un ajout refuse faute de memoire = lecture ratee (traitee comme « illisible » : rien n'est ecrit).
+  if (cfg) {
+    cfg.setBufferSize(512);   // piste 2A : tampon stdio 512 o au lieu de 4 Ko de RAM 8 bits
+    const size_t fsz = cfg.size();
+    if (fsz > 0 && !all.reserve(fsz)) { readOk = false; Serial.println("[CFGWRITE] lecture : memoire insuffisante pour " + String((unsigned)fsz) + " o"); }
+    char rb[256];
+    while (readOk && cfg.available()) { const int n = cfg.read((uint8_t *)rb, sizeof(rb)); if (n <= 0) break; if (!all.concat(rb, (unsigned)n)) { readOk = false; Serial.println("[CFGWRITE] lecture : memoire insuffisante"); } }
+    cfg.close();
+    if (!readOk) { Serial.println("[CFGWRITE] ABANDON (lecture incomplete, config.ini conserve)"); return false; }
+  }
   Serial.println("[CFGWRITE] read-done len=" + String(all.length()) + " (" + String(millis() - t0) + "ms)");
   // v3 (2026-09-13) -- BUG REEL corrige, trouve en instrumentant cette
   // fonction pendant le diagnostic de la boucle AP : si la lecture ci-dessus
@@ -8326,27 +8336,49 @@ void writeConfigFlags(const String keys[], const String values[], int count)
   // v351 : config.ini ABSENT (installation neuve / fichier renomme) != illisible : on le cree. Abandon seulement si le fichier existe mais n'a pas pu etre lu.
   if (!readOk && SD.exists("/config.ini")) {
     Serial.println("[CFGWRITE] ABANDON (lecture impossible, ecriture aurait efface le contenu existant)");
-    return;
+    return false;
   }
   if (!readOk) Serial.println("[CFGWRITE] config.ini absent : il sera cree");
   const size_t oldLen = all.length();   // v427 : garde-fou (voir plus bas)
-  if (oldLen > 200 && !all.reserve(oldLen + 512)) { Serial.println("[CFGWRITE] ABANDON (memoire insuffisante, plus grand bloc " + String(ESP.getMaxAllocHeap()) + " o, config.ini conserve)"); return; }   // v423
-  for (int i = 0; i < count; i++) {
-    String needle = keys[i] + "=";
-    int pos = all.indexOf(needle);
-    if (pos >= 0) {
-      int eol = all.indexOf('\n', pos);
-      if (eol < 0) eol = all.length();
-      all = all.substring(0, pos) + needle + values[i] + "\n" + all.substring(eol + 1);
-    } else {
-      if (all.length() > 0 && all[all.length()-1] != '\n') all += "\n";
-      all += needle + values[i] + "\n";
+  // v437 (2026-12-04) -- CAUSE du « 2704 -> 15 octets » du 04/12 08:10:47 (garde-fou v427 declenche, config.ini intact) : le remplacement s'ecrivait
+  // all = all.substring(0, pos) + cle + valeur + "\n" + all.substring(eol + 1) ; dans le coeur ESP32 (WString.cpp operator+), un ajout qui n'obtient pas
+  // sa memoire VIDE la chaine en construction (invalidate) sans erreur, la suite s'ajoute a une chaine vide -> il ne restait que « region_last=us\n ».
+  // Desormais : nouveau contenu construit UNE fois dans une chaine a place reservee, ligne par ligne (cle reconnue en DEBUT de ligne, 1re occurrence
+  // remplacee comme avant), chaque ajout verifie ; un seul refus = ABANDON sans ecriture et retour false (l'appelant peut reessayer).
+  bool done[16] = { false };
+  if (count > 16) count = 16;
+  String out;
+  if (!out.reserve(oldLen + 512)) { Serial.println("[CFGWRITE] ABANDON (memoire insuffisante pour " + String((unsigned)(oldLen + 512)) + " o, config.ini conserve)"); return false; }
+  bool memOk = true;
+  const char *src = all.c_str();
+  size_t ls = 0;
+  while (memOk && ls < oldLen) {
+    const char *nl = (const char *)memchr(src + ls, '\n', oldLen - ls);
+    const size_t le = nl ? (size_t)(nl - src) + 1 : oldLen;   // fin de ligne (apres le \n)
+    int hit = -1;
+    for (int i = 0; i < count && hit < 0; i++) {
+      const size_t kl = keys[i].length();
+      if (!done[i] && kl > 0 && le - ls > kl && memcmp(src + ls, keys[i].c_str(), kl) == 0 && src[ls + kl] == '=') hit = i;
     }
+    if (hit >= 0) { done[hit] = true; memOk = out.concat(keys[hit]) && out.concat('=') && out.concat(values[hit]) && out.concat('\n'); }
+    else memOk = out.concat(src + ls, (unsigned)(le - ls));
+    ls = le;
   }
-  // v427 (porte au STABLE en v423) -- GARDE-FOU CONTRE LA PERTE DU config.ini : cette fonction ne fait que REMPLACER une valeur ou AJOUTER une cle ; le contenu ne peut pas retrecir de plus de quelques dizaines d'octets.
-  if (oldLen > 200 && all.length() + 128 < oldLen) {
-    Serial.println("[CFGWRITE] ABANDON (contenu reduit anormalement : " + String(oldLen) + " -> " + String(all.length()) + " octets, config.ini conserve)");
-    return;
+  for (int i = 0; memOk && i < count; i++) {
+    if (done[i]) continue;
+    if (out.length() > 0 && out[out.length() - 1] != '\n') memOk = out.concat('\n');
+    memOk = memOk && out.concat(keys[i]) && out.concat('=') && out.concat(values[i]) && out.concat('\n');
+  }
+  if (!memOk) { Serial.println("[CFGWRITE] ABANDON (memoire insuffisante pendant la construction, config.ini conserve)"); return false; }
+  all = String();   // ancien contenu libere avant l'ecriture
+  String &newAll = out;
+  // v427 -- GARDE-FOU CONTRE LA PERTE DU config.ini (16/11/2026, constate : un prepare-upload a relu 2846 octets puis REECRIT 20 octets (« force_config_boot=1 » seul) -> plus de Wi-Fi, DMD en mode AP,
+  // tous les reglages perdus ; cause exacte du contenu reduit non identifiee (les 2 prepare-upload precedents avaient conserve 2821 puis 2846 octets), l'ecriture atomique v318 ne protege que d'une coupure
+  // de courant). Cette fonction ne fait que REMPLACER une valeur ou AJOUTER une cle : le contenu ne peut pas retrecir de plus de quelques dizaines d'octets (une valeur longue remplacee par une courte).
+  // Si le nouveau contenu est nettement plus court que l'ancien, on n'ecrit RIEN : config.ini reste intact.
+  if (oldLen > 200 && newAll.length() + 128 < oldLen) {
+    Serial.println("[CFGWRITE] ABANDON (contenu reduit anormalement : " + String(oldLen) + " -> " + String(newAll.length()) + " octets, config.ini conserve)");
+    return false;
   }
   unsigned long t1 = millis();
   // v318 -- ECRITURE ATOMIQUE : le contenu complet est d'abord ecrit dans /config.tmp, puis seulement remplace config.ini (cfgCommitTmp). Une coupure d'alimentation pendant l'ecriture
@@ -8354,13 +8386,15 @@ void writeConfigFlags(const String keys[], const String values[], int count)
   cfg = SD.open("/config.tmp", FILE_WRITE);
   bool writeOk = (bool)cfg;
   Serial.println("[CFGWRITE] write-open " + String(writeOk ? "OK" : "ECHEC") + " (" + String(millis() - t1) + "ms)");
+  bool ok = false;
   if (cfg) {
-    size_t written = cfg.print(all); cfg.close();
-    Serial.println("[CFGWRITE] write-done bytes=" + String(written) + "/" + String(all.length()) + " (" + String(millis() - t1) + "ms)");
-    if (written != all.length()) { SD.remove("/config.tmp"); Serial.println("[CFGWRITE] ABANDON (ecriture incomplete, config.ini conserve)"); }
-    else if (cfgCommitTmp()) cfgBackupOnce(all);   // v423
+    size_t written = cfg.print(newAll); cfg.close();
+    Serial.println("[CFGWRITE] write-done bytes=" + String(written) + "/" + String(newAll.length()) + " (" + String(millis() - t1) + "ms)");
+    if (written != newAll.length()) { SD.remove("/config.tmp"); Serial.println("[CFGWRITE] ABANDON (ecriture incomplete, config.ini conserve)"); }
+    else if (cfgCommitTmp()) { cfgBackupOnce(newAll); ok = true; }   // v423
   }
   Serial.println("[CFGWRITE] total " + String(millis() - t0) + "ms");
+  return ok;
 }
 
 // --------------------------------------------------
