@@ -32,12 +32,15 @@
   - **Cambio de canal** alfa ↔ estable — T04, avisos de actualización limitados al canal alfa — T06
   - **GIF del juego durante la partida** (opción *Basic*, `/gifs_jeux`, exclusiones) — T10
   - Páginas web que vuelven solas tras una actualización — T07, **ajustes que sobreviven a los reinicios** (`config.ini` protegido) — T08, **cambio de Wi-Fi** — T09
+  - Páginas web que **siguen respondiendo**, borrado de una carpeta de GIF sin reinicio — T23
 - 🍓 **Demonio Raspberry Pi**
   - Orden de colores con vista previa en directo — T02, **nombres de archivo con acentos** (partición de medios en UTF-8) — T18, página Ajustes — T03, cambio de canal — T05, botón de actualización que se queda en alfa — T16
   - GIF del juego y **Playlist por Wi-Fi** — T10, T12
+  - Páginas web, borrado de una carpeta de GIF — T23
 - 🧰 **Caja de herramientas PC**
   - **Personalización de logos** — T11, **etiqueta de destino** y Playlist por Wi-Fi — T12
   - Pestaña **Instalación** — T13, pestaña **Avanzado** — T21, **Formatear en FAT32** — T14
+  - **Modo 1**: control de la versión de Recalbox y **logos encontrados por su nombre** tras un gamelist reescrito — T22
   - **Avisos de compatibilidad** (insignia ⚠) — T15, temas de Recalbox (Modos 12 / 13) — T17, **Modo 17 y Modo 1 en una tarjeta Pi** — T19
 
 ## 🙋 Participar en las pruebas alfa
@@ -80,6 +83,8 @@ Detalle de cada prueba (pasos y resultado esperado): [ALPHA-TESTS.es.md](ALPHA-T
 | **T19** | Toolkit | Modo 17 y Modo 1 en una tarjeta Raspberry Pi |
 | **T20** | Toolkit | GIFs de juego: botón «Recrear la instantánea» |
 | **T21** | Toolkit | Pestaña Avanzado (inicio, herramientas en la página, bloqueo de pestañas) |
+| **T22** | Toolkit | Modo 1: control de versión, logos por nombre |
+| **T23** | ESP32 / Pi / Toolkit | Páginas web que responden, borrado de carpeta GIF |
 
 ## ⚠️ Conviene saber
 

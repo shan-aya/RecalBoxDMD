@@ -232,3 +232,29 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 5. Modes 3 / 18 with a wrong Recalbox version: a clear alert.
 
 **Expected** : Cards follow search, filters and target; background still; everything opens inside the page; never a switch to Logs; other tabs locked during a task; Logs blinks; Pi counted once.
+
+## T22 · Mode 1: version check, logos by name  —  *Toolkit*
+
+**Mode 1 rewrites the logos of the DMD card / Pi; the Recalbox gamelists are only read.**
+
+**Steps**
+
+1. Installation tab → Mode 1 with your **real** Recalbox version in the selector: no alert (or only a « scrape first » advice if few games are scraped).
+2. Run it again with a **wrong** version (for example 9.x on a 10.1 scrape): an alert proposes the right version; *Yes* switches it and continues.
+3. If you have one: a gamelist rewritten by an older Recalbox (Recalbox 9.x sharing the ROMs folder) — `<logo>` tags gone but `media/wheels` still full. The toolkit explains that the gamelist was rewritten, keeps 11.x-10.1 and never proposes *legacy*.
+4. After Mode 1, look in Logs for « logo found by its name » lines and check a few of those logos on the DMD.
+
+**Expected** : Right version: silent. Wrong version: the right one is proposed. Rewritten gamelist: logos taken from media/wheels by name (only when the name is unique, otherwise a text card), never a wrong game's logo.
+
+## T23 · Responsive web pages, GIF folder deletion  —  *ESP32 / Pi / Toolkit*
+
+**Delete only a test folder you created for this test.**
+
+**Steps**
+
+1. Open the DMD web page and move quickly between pages for a few minutes (Settings, Media, Playlists, back, reload): no page stuck on a blue background or loading forever.
+2. Change a few settings (theme, language, region), restart: every setting is kept.
+3. Media page: create a test folder with a few GIFs, add it to a playlist, then **delete the folder**: no restart, the playlist loses only those lines and still plays.
+4. Toolkit → *Diagnostic* report: the « abandoned page sends » section appears (zero or a few interruptions is normal).
+
+**Expected** : Pages always answer; settings survive restarts; deleting a folder never restarts the DMD nor empties a playlist; the diagnostic report shows the send counters.

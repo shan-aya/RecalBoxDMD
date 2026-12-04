@@ -232,3 +232,29 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 5. Modos 3 / 18 con una versión de Recalbox errónea: una alerta clara.
 
 **Esperado** : Las tarjetas siguen búsqueda, filtros y destino; fondo quieto; todo se abre dentro de la página; nunca salta a Logs; otras pestañas bloqueadas durante un proceso; Logs parpadea; Pi contada una vez.
+
+## T22 · Modo 1: control de versión, logos por nombre  —  *Toolkit*
+
+**El Modo 1 reescribe los logos de la tarjeta del DMD / de la Pi; los gamelists de Recalbox solo se leen.**
+
+**Pasos**
+
+1. Pestaña Instalación → Modo 1 con su versión **real** de Recalbox en el selector: ninguna alerta (o solo un consejo «haga el scrape primero» si hay pocos juegos con scrape).
+2. Repetir con una versión **errónea** (por ejemplo 9.x con un scrape 10.1): una alerta propone la versión correcta; *Sí* la cambia y continúa.
+3. Si tiene uno: gamelist reescrito por una Recalbox más antigua (Recalbox 9.x que comparte la carpeta ROMs) — etiquetas `<logo>` desaparecidas pero `media/wheels` todavía lleno. El toolkit explica que el gamelist fue reescrito, mantiene 11.x-10.1 y nunca propone *legacy*.
+4. Tras el Modo 1, buscar en Logs las líneas «logo encontrado por su nombre» y comprobar algunos de esos logos en el DMD.
+
+**Esperado** : Versión correcta: silencio. Versión errónea: se propone la correcta. Gamelist reescrito: logos tomados de media/wheels por su nombre (solo si el nombre es único, si no tarjeta de texto), nunca el logo de otro juego.
+
+## T23 · Páginas web que responden, borrado de carpeta GIF  —  *ESP32 / Pi / Toolkit*
+
+**Borre solo una carpeta de prueba creada para esta prueba.**
+
+**Pasos**
+
+1. Abrir la página web del DMD y pasar rápido de una página a otra durante unos minutos (Ajustes, Medios, Playlists, volver, recargar): ninguna página bloqueada con fondo azul ni carga sin fin.
+2. Cambiar algunos ajustes (tema, idioma, región), reiniciar: cada ajuste se conserva.
+3. Página Medios: crear una carpeta de prueba con algunos GIF, añadirla a una playlist y luego **borrar la carpeta**: sin reinicio, la playlist pierde solo esas líneas y sigue reproduciéndose.
+4. Toolkit → informe de *Diagnóstico*: aparece la parte «envíos de páginas abandonados» (cero o algunas interrupciones es normal).
+
+**Esperado** : Las páginas siempre responden; los ajustes sobreviven a los reinicios; borrar una carpeta nunca reinicia el DMD ni vacía una playlist; el informe de diagnóstico muestra los contadores de envío.

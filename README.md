@@ -32,12 +32,15 @@
   - **Channel switch** alpha ↔ stable — T04, update notices limited to the alpha channel — T06
   - **Game GIFs while playing** (option *Basic*, `/gifs_jeux`, exclusions) — T10
   - Web pages that come back by themselves after an update — T07, **settings that survive restarts** (`config.ini` protected) — T08, **Wi-Fi change** — T09
+  - Web pages that **stay responsive**, deleting a GIF folder without restart — T23
 - 🍓 **Raspberry Pi daemon**
   - Colour order with live preview — T02, **accented file names** (UTF-8 media partition) — T18, Settings page — T03, channel switch — T05, update button staying on alpha — T16
   - Game GIFs and **Playlist over Wi-Fi** — T10, T12
+  - Web pages, deleting a GIF folder — T23
 - 🧰 **PC Toolkit**
   - **Logo customization** — T11, **target badge** and Playlist over Wi-Fi — T12
   - **Installation** tab — T13, **Advanced** tab — T21, **Format as FAT32** — T14
+  - **Mode 1**: Recalbox version check and **logos found by name** after a rewritten gamelist — T22
   - **Compatibility notices** (⚠ badge) — T15, Recalbox themes (Modes 12 / 13) — T17, **Mode 17 and Mode 1 on a Pi card** — T19
 
 ## 🙋 Take part in the alpha tests
@@ -80,6 +83,8 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T19** | Toolkit | Mode 17 and Mode 1 on a Raspberry Pi card |
 | **T20** | Toolkit | Game GIFs: « Rebuild snapshot » button |
 | **T21** | Toolkit | Advanced tab (home, tools inside the page, tab lock) |
+| **T22** | Toolkit | Mode 1: version check, logos by name |
+| **T23** | ESP32 / Pi / Toolkit | Responsive web pages, GIF folder deletion |
 
 ## ⚠️ Good to know
 

@@ -232,3 +232,29 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 5. Modes 3 / 18 avec une mauvaise version Recalbox : une alerte claire.
 
 **Attendu** : Les cartes suivent recherche, filtres et cible ; fond immobile ; tout s'ouvre dans la page ; jamais de bascule sur Logs ; autres onglets verrouillés pendant un traitement ; Logs clignote ; Pi compté une fois.
+
+## T22 · Mode 1 : contrôle de version, logos par nom  —  *Toolkit*
+
+**Le Mode 1 réécrit les logos de la carte du DMD / du Pi ; les gamelists de la Recalbox sont seulement lus.**
+
+**Étapes**
+
+1. Onglet Installation → Mode 1 avec votre **vraie** version de Recalbox dans le sélecteur : aucune alerte (ou seulement un conseil « scrapez d'abord » si peu de jeux sont scrapés).
+2. Recommencer avec une **mauvaise** version (par exemple 9.x sur un scrape 10.1) : une alerte propose la bonne version ; *Oui* la change et continue.
+3. Si vous en avez un : gamelist réécrit par une Recalbox plus ancienne (Recalbox 9.x qui partage le dossier ROMs) — balises `<logo>` disparues mais `media/wheels` toujours rempli. Le toolkit explique que le gamelist a été réécrit, garde 11.x-10.1 et ne propose jamais *legacy*.
+4. Après le Mode 1, chercher dans Logs les lignes « logo retrouvé par son nom » et vérifier quelques-uns de ces logos sur le DMD.
+
+**Attendu** : Bonne version : silence. Mauvaise version : la bonne est proposée. Gamelist réécrit : logos pris dans media/wheels par leur nom (seulement si le nom est unique, sinon carte texte), jamais le logo d'un autre jeu.
+
+## T23 · Pages web réactives, suppression de dossier GIF  —  *ESP32 / Pi / Toolkit*
+
+**Ne supprimez qu'un dossier de test créé pour ce test.**
+
+**Étapes**
+
+1. Ouvrir la page web du DMD et passer vite d'une page à l'autre pendant quelques minutes (Réglages, Médias, Playlists, retour, rechargement) : aucune page bloquée sur fond bleu ni chargement sans fin.
+2. Changer quelques réglages (thème, langue, région), redémarrer : chaque réglage est conservé.
+3. Page Médias : créer un dossier de test avec quelques GIF, l'ajouter à une playlist, puis **supprimer le dossier** : pas de redémarrage, la playlist perd seulement ces lignes et continue de jouer.
+4. Toolkit → rapport de *Diagnostic* : la partie « envois de pages abandonnés » apparaît (zéro ou quelques interruptions, c'est normal).
+
+**Attendu** : Les pages répondent toujours ; les réglages survivent aux redémarrages ; supprimer un dossier ne redémarre jamais le DMD et ne vide jamais une playlist ; le rapport de diagnostic montre les compteurs d'envoi.
