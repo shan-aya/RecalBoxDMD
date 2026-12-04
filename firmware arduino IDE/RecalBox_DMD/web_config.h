@@ -7721,13 +7721,13 @@ void netmemLog(const char *why)
 // Ici (middleware, apres la reponse complete) : on attend que le NAVIGATEUR ferme (FIN recu = CLOSE_WAIT ; il le fait des la page recue
 // grace a « Connection: close »), au plus 1,5 s -> c'est lui qui garde le TIME_WAIT, aucune donnee perdue. A defaut : RST si tout est
 // acquitte, et RST aussi si des donnees restent en vol (voir plus bas). Pas d'allocation ; boucle de 5 ms au plus 1,5 s (en pratique quelques ms).
-static int webPcbState(uint32_t rip, uint16_t rport, bool *drained)
+static int webPcbState(uint32_t rip, uint16_t rport, bool *drained, uint32_t *sndBuf)
 {
-  int st = -1; *drained = true;
+  int st = -1; *drained = true; *sndBuf = 0;
   LOCK_TCPIP_CORE();
   for (struct tcp_pcb *p = tcp_active_pcbs; p; p = p->next) {
     if (p->local_port != 80 || p->remote_port != rport || ip4_addr_get_u32(ip_2_ip4(&p->remote_ip)) != rip) continue;
-    st = (int)p->state; *drained = (p->unsent == NULL && p->unacked == NULL); break;
+    st = (int)p->state; *drained = (p->unsent == NULL && p->unacked == NULL); *sndBuf = p->snd_buf; break;
   }
   UNLOCK_TCPIP_CORE();
   return st;   // -1 = plus de PCB actif (deja ferme)
@@ -7759,12 +7759,15 @@ static void webCloseAfterResponse()
   const uint16_t rport = c.remotePort();
   const uint32_t rip = (uint32_t)c.remoteIP();
   const unsigned long t0 = millis();
-  bool drained = true;
+  unsigned long tProg = t0;
+  bool drained = true; uint32_t buf = 0, lastBuf = 0;
   for (;;) {
-    const int st = webPcbState(rip, rport, &drained);
+    const int st = webPcbState(rip, rport, &drained, &buf);
     if (st < 0) { s_webCloseGone++; c.stop(); return; }                            // PCB introuvable : fermeture habituelle
     if (st == CLOSE_WAIT) { s_webCloseByPeer++; c.stop(); return; }   // le navigateur a ferme : fermeture normale, pas de TIME_WAIT cote DMD
-    if (millis() - t0 > 1500) break;
+    const unsigned long now = millis();
+    if (buf > lastBuf) { lastBuf = buf; tProg = now; }   // 04/12 01h48 : 3 reponses coupees (ERR_CONNECTION_RESET) a 1,5 s fixe avec 3 onglets ;
+    if (now - tProg > 1500 || now - t0 > 3000) break;    // on attend tant que le navigateur acquitte encore (au plus 3 s : chien de garde 5 s), 1,5 s sans progres sinon
     delay(5);
   }
   // RST aussi quand des donnees restent non acquittees apres 1,5 s : la surveillance du 04/12 montre qu'une telle connexion (client parti)
