@@ -7272,10 +7272,13 @@ static int plFilterPass(File &f, File *out, const char *csv, bool &failed)
   return removed;
 }
 
-static bool stripDeletedFoldersFromPlaylist(const String &plBaseName, const String &deletedNamesCsv, int &linesRemovedOut)
+// DELFIX -- coeur commun : retire de path (playlist .txt OU fichier maitre
+// cache_master_gifs.dat, meme format "/gifs/<dossier>/<fichier>" par ligne)
+// les lignes des dossiers de deletedNamesCsv. Retourne true si au moins une
+// ligne a ete retiree et le fichier remplace.
+static bool stripDeletedFoldersFromFile(const String &path, const String &deletedNamesCsv, int &linesRemovedOut)
 {
   linesRemovedOut = 0;
-  String path = "/playlists/" + plBaseName + ".txt";
   const char *csv = deletedNamesCsv.c_str();
   bool failed = false;
 
@@ -7329,6 +7332,15 @@ static bool stripDeletedFoldersFromPlaylist(const String &plBaseName, const Stri
     forceDeleteFile(tmpPath);
     return false;
   }
+  linesRemovedOut = removed;
+  return true;
+}
+
+static bool stripDeletedFoldersFromPlaylist(const String &plBaseName, const String &deletedNamesCsv, int &linesRemovedOut)
+{
+  int removed = 0;
+  linesRemovedOut = 0;
+  if (!stripDeletedFoldersFromFile("/playlists/" + plBaseName + ".txt", deletedNamesCsv, removed)) return false;
 
   const char *companionExts[] = {".cache", ".sig", ".idx"};
   for (int i = 0; i < 3; i++) {
@@ -7372,10 +7384,11 @@ static void handleWebConfigDeleteFolders()
 
   // A.2 -- nettoie toutes les playlists existantes des lignes qui
   // referencaient un des dossiers effectivement supprimes ci-dessus.
-  // cache_master_gifs.dat (TOUS_MASTER_PATH) est intentionnellement exclu :
-  // il n'est jamais lu playlist par playlist pendant la lecture DMD, son
-  // eventuel contenu perime pour ce dossier sera simplement ignore/reecrit
-  // a la prochaine generation qui le concerne.
+  // cache_master_gifs.dat (TOUS_MASTER_PATH) est traite a part juste apres
+  // (DELFIX 2026-12-04, demande du developpeur) : avant, il gardait les
+  // lignes du dossier supprime -> la generation RAPIDE d'un dossier recree
+  // sous le meme nom reprenait les anciennes lignes (fichiers inexistants),
+  // et la recherche auto des GIFs de jeu (ggScanMaster) pouvait les choisir.
   int plModified = 0, totalLinesRemoved = 0;
   if (deletedNamesCsv.length() > 1) {
     String masterBase = String(TOUS_MASTER_PATH);
@@ -7402,6 +7415,15 @@ static void handleWebConfigDeleteFolders()
         delay(1);
       }
       plDir.close();
+    }
+    // DELFIX -- fichier maitre : memes lignes retirees (pas de compagnons
+    // .cache/.sig/.idx, pas compte comme playlist dans le message).
+    if (SD.exists(TOUS_MASTER_PATH)) {
+      int masterRemoved = 0;
+      if (stripDeletedFoldersFromFile(TOUS_MASTER_PATH, deletedNamesCsv, masterRemoved)) {
+        invalidatePlaylistRefCache();
+        Serial.println("[WEB] cache maitre mis a jour: " + String(masterRemoved) + " ligne(s) retiree(s)");
+      }
     }
   }
 
