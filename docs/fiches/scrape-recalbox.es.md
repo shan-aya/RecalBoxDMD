@@ -6,6 +6,8 @@
 
 ## 1. ¿Qué ajuste es el suyo?
 
+![1. ¿Qué ajuste es el suyo?](img/scraper-recalbox/es/00_acces.png)
+
 En Recalbox, abra el menú (**START**) y luego **SCRAPER**, y mire las opciones:  
   
 • Tiene **SELECT LOGO TYPE** (Recalbox 10.1 o posterior) → sección 2, perfil del toolkit **11.x-10.x**.  
@@ -40,6 +42,8 @@ Los logotipos van a `media/thumbnails/` (etiqueta `<thumbnail>`).
 Úselo solo si sus logotipos están realmente ahí; si no, prefiera el perfil **9.x**.
 
 ## 5. Lanzarlo y pasar al toolkit
+
+![5. Lanzarlo y pasar al toolkit](img/scraper-recalbox/es/05_lancer.png)
 
 **1.** En **SISTEMAS**, elija los sistemas.  
 **2.** Si esos juegos ya se procesaron con otro ajuste, revise el **FILTRO**: « solo sin scrape » los ignoraría.  

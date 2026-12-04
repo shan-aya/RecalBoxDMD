@@ -6,6 +6,8 @@
 
 ## 1. Quel réglage pour vous ?
 
+![1. Quel réglage pour vous ?](img/scraper-recalbox/fr/00_acces.png)
+
 Ouvrez dans Recalbox le menu (**START**) puis **SCRAPEUR**, et regardez les options :  
   
 • Vous avez **SELECT LOGO TYPE** (Recalbox 10.1 et plus) → section 2, profil toolkit **11.x-10.x**.  
@@ -39,6 +41,8 @@ Les logos vont dans `media/thumbnails/` (balise `<thumbnail>`).
 À n'utiliser que si c'est vraiment là que sont vos logos ; sinon préférez le profil **9.x**.
 
 ## 5. Lancer, puis passer au toolkit
+
+![5. Lancer, puis passer au toolkit](img/scraper-recalbox/fr/05_lancer.png)
 
 **1.** Dans **SYSTÈMES**, choisissez les systèmes à scraper.  
 **2.** Si ces jeux ont déjà été scrapés avec un autre réglage, vérifiez le **FILTRE** : « uniquement non scrapés » les ignorerait.  

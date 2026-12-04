@@ -6,6 +6,8 @@
 
 ## 1. Which setting is yours?
 
+![1. Which setting is yours?](img/scraper-recalbox/en/00_acces.png)
+
 In Recalbox, open the menu (**START**) then **SCRAPER**, and look at the options:  
   
 • You have **SELECT LOGO TYPE** (Recalbox 10.1 and later) → section 2, toolkit profile **11.x-10.x**.  
@@ -40,6 +42,8 @@ Logos go to `media/thumbnails/` (`<thumbnail>` tag).
 Use it only if that is really where your logos are; otherwise prefer the **9.x** profile.
 
 ## 5. Run it, then go to the toolkit
+
+![5. Run it, then go to the toolkit](img/scraper-recalbox/en/05_lancer.png)
 
 **1.** In **SYSTEMS**, pick the systems to scrape.  
 **2.** If those games were already scraped with another setting, check the **FILTER**: "only non scraped" would skip them.  
