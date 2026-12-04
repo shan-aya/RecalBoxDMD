@@ -7750,6 +7750,33 @@ static bool webAbortPcb(uint32_t rip, uint16_t rport)
   UNLOCK_TCPIP_CORE();
   return done;
 }
+// Connexions fermees normalement avec des donnees encore en vol : coupure forcee si elles existent encore apres 10 s (4 places, 48 o).
+struct WebLinger { uint32_t ip; uint16_t port; uint32_t t; };
+static WebLinger s_webLinger[4] = {};
+static uint16_t s_webLingerAborts = 0;
+static void webLingerAdd(uint32_t ip, uint16_t port)
+{
+  int slot = 0;
+  for (int i = 0; i < 4; i++) { if (s_webLinger[i].port == 0) { slot = i; break; } if (s_webLinger[i].t < s_webLinger[slot].t) slot = i; }
+  s_webLinger[slot].ip = ip; s_webLinger[slot].port = port; s_webLinger[slot].t = millis() | 1;
+}
+static void webReapLingering()
+{
+  const uint32_t now = millis();
+  for (int i = 0; i < 4; i++) {
+    WebLinger &w = s_webLinger[i];
+    if (w.port == 0 || now - w.t < 10000) continue;
+    bool aborted = false;
+    LOCK_TCPIP_CORE();
+    for (struct tcp_pcb *p = tcp_active_pcbs; p; p = p->next) {
+      if (p->local_port != 80 || p->remote_port != w.port || ip4_addr_get_u32(ip_2_ip4(&p->remote_ip)) != w.ip) continue;
+      tcp_abort(p); aborted = true; break;   // PCB deja detache du socket (fermeture faite) : aucun rappel a declencher
+    }
+    UNLOCK_TCPIP_CORE();
+    if (aborted) { s_webLingerAborts++; Serial.print("[NETMEM] coupure differee port="); Serial.print(w.port); Serial.print(" total="); Serial.println(s_webLingerAborts); }
+    w.port = 0;
+  }
+}
 static void webRstClient(NetworkClient &c)
 {
   if (c.fd() >= 0) webAbortPcb((uint32_t)c.remoteIP(), c.remotePort());
@@ -7777,8 +7804,13 @@ static void webCloseAfterResponse()
   // RST aussi quand des donnees restent non acquittees apres 1,5 s : la surveillance du 04/12 montre qu'une telle connexion (client parti)
   // devient un zombie qui retransmet ~23 min en gardant ~6 Ko (liberes d'un coup a 01:12:57, /load revenu aussitot). Risque accepte :
   // fin de page tronquee sur un lien tres lent (rechargement), compte a part (4e compteur) pour le mesurer.
-  if (drained) s_webCloseRst++; else s_webCloseLegacy++;
-  webRstClient(c);
+  if (drained) { s_webCloseRst++; webRstClient(c); return; }
+  // 04/12 03h12 : le RST immediat avec donnees en vol tronquait des reponses (ERR_CONNECTION_RESET, 5 par banc Chrome). Desormais :
+  // fermeture NORMALE (les donnees restantes partent, lwIP retransmet) + coupure differee si la connexion vit encore 10 s plus tard
+  // (anti-zombie : celle du 04/12 retransmettait 23 min). Surveillance dans webReapLingering(), sans bloquer la boucle.
+  s_webCloseLegacy++;
+  webLingerAdd(rip, rport);
+  c.stop();
 }
 
 static bool tcpSendAll(const uint8_t *p, size_t n, unsigned long stallMs)
@@ -8454,6 +8486,7 @@ static void webAdjustListenBacklog()
   const unsigned long now = millis();
   if (now - s_last < 100) return;
   s_last = now;
+  webReapLingering();
   const uint8_t want = (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 8192) ? 1 : 4;
   if (want == s_cur) return;
   LOCK_TCPIP_CORE();
