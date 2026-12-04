@@ -8,6 +8,13 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-04 — Firmware 4.29 (stable) : pages web qui ne répondaient plus, réglages et playlists mieux protégés
+
+- **Pages de configuration bloquées** (fond bleu, chargement sans fin) alors que le Wi-Fi était bon : le DMD gardait trop longtemps les connexions des pages déjà envoyées et finissait par manquer de mémoire réseau. Il les ferme maintenant proprement, accepte moins de connexions en attente quand la mémoire baisse, et libère un tampon d'image de 8 Ko quand la page de configuration est ouverte.
+- **config.ini** : si la mémoire manquait au moment d'enregistrer un réglage (thème, langue, région…), le fichier pouvait être réécrit presque vide. Le garde-fou de la 4.23 empêchait la perte du fichier, mais le réglage n'était pas enregistré. Le contenu est maintenant reconstruit sans copie intermédiaire ; en cas d'échec rien n'est écrit et le réglage est retenté au changement suivant.
+- **Supprimer un dossier de GIF** (page Médias) ne bloque plus le DMD pendant une quinzaine de secondes ; ses lignes sont retirées des playlists et aussi du cache interne des GIF (un dossier recréé sous le même nom est donc relu), et une playlist n'est jamais tronquée si l'écriture échoue. **Créer une playlist** avec des dossiers déjà connus ne peut plus faire redémarrer le DMD.
+- **Diagnostic** : `/diag-data` compte les envois de pages abandonnés (blocage, connexion perdue, lecture de la carte SD) avec les trois derniers cas ; le rapport de diagnostic du toolkit les affichera dans une prochaine version.
+
 ## 2026-11-30 — Toolkit 240119 : onglet Avancé refait, plus de basculement forcé sur Logs, Raspberry Pi en Ethernet
 
 - **Onglet Avancé refait.** Une page d'accueil montre tous les outils **par intention** (récupérer du contenu, préparer mes images, caches, Recalbox, mon DMD en Wi-Fi, Raspberry Pi), avec une **recherche** (mot ou numéro), des **filtres** (Internet, Wi-Fi, carte SD, dossier ROMs) et les outils récemment utilisés. Seuls les outils de votre appareil (ESP32 ou Raspberry Pi) sont affichés. L'image du thème reste fixe quand on fait défiler.

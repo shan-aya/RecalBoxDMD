@@ -8,6 +8,13 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-04 — Firmware 4.29 (stable): páginas web que dejaban de responder, ajustes y playlists mejor protegidos
+
+- **Páginas de configuración bloqueadas** (fondo azul, carga sin fin) con un Wi-Fi correcto: el DMD mantenía demasiado tiempo las conexiones de páginas ya enviadas y se quedaba sin memoria de red. Ahora las cierra limpiamente, acepta menos conexiones en espera cuando la memoria baja y libera un búfer de imagen de 8 KB mientras la página de configuración está abierta.
+- **config.ini**: si faltaba memoria al guardar un ajuste (tema, idioma, región…), el archivo podía reescribirse casi vacío. La protección de la 4.23 evitaba perder el archivo, pero el ajuste no se guardaba. El contenido se reconstruye ahora sin copias intermedias; si falla, no se escribe nada y el ajuste se reintenta en el siguiente cambio.
+- **Borrar una carpeta de GIF** (página Medios) ya no bloquea el DMD unos quince segundos; sus líneas se quitan de las playlists y también de la caché interna de GIF (una carpeta recreada con el mismo nombre se vuelve a leer), y una playlist nunca queda truncada si la escritura falla. **Crear una playlist** con carpetas ya conocidas ya no puede reiniciar el DMD.
+- **Diagnóstico**: `/diag-data` cuenta los envíos de páginas abandonados (bloqueo, conexión perdida, lectura de la tarjeta SD) con los tres últimos casos; el informe de diagnóstico del toolkit los mostrará en una próxima versión.
+
 ## 2026-11-30 — Toolkit 240119: pestaña Avanzado rehecha, sin salto forzado a Logs, Raspberry Pi por Ethernet
 
 - **Pestaña Avanzado rehecha.** Una página de inicio muestra todas las herramientas **por intención** (obtener contenido, preparar mis imágenes, cachés, Recalbox, mi DMD por Wi-Fi, Raspberry Pi), con **búsqueda** (palabra o número), **filtros** (Internet, Wi-Fi, tarjeta SD, carpeta de ROMs) y las herramientas usadas recientemente. Solo se muestran las herramientas de su dispositivo (ESP32 o Raspberry Pi). La imagen del tema se queda quieta al desplazar.
