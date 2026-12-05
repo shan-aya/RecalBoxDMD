@@ -8,6 +8,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-05 — Toolkit 253122: corrección de un error al abrir
+
+- **Corrección**: al abrir, sobre todo en el primer arranque de la versión instalada, la pestaña Logs podía mostrar «RuntimeError: main thread is not in main loop» y el destino (ESP32 o Raspberry Pi) no se preseleccionaba. Las tareas en segundo plano esperan ahora a que la ventana esté lista.
+
 ## 2026-12-05 — Toolkit 252122: solicitud de soporte más sencilla, privacidad reforzada, pestaña Diagnóstico reorganizada
 
 - **Privacidad (actualización recomendada).** El envío al equipo desde la pestaña Diagnóstico ya no incluye la ciudad, las coordenadas, los eventos, el nombre Bluetooth, los nombres de redes Wi-Fi ni las credenciales de proxy que el DMD podía devolver. La exportación `.zip` local, que usted comparte, no cambia: revísela antes de enviarla.

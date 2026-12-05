@@ -8,6 +8,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-05 — Toolkit 253122 : correctif d'une erreur à l'ouverture
+
+- **Correctif** : à l'ouverture, surtout au premier lancement de la version installée, l'onglet Logs pouvait afficher « RuntimeError: main thread is not in main loop » et la présélection de la cible (ESP32 ou Raspberry Pi) ne s'appliquait pas. Les tâches de fond attendent maintenant que la fenêtre soit prête.
+
 ## 2026-12-05 — Toolkit 252122 : demande de support plus simple, vie privée renforcée, onglet Diagnostic réorganisé
 
 - **Vie privée (mise à jour recommandée).** L'envoi à l'équipe depuis l'onglet Diagnostic ne transmet plus la ville, les coordonnées, les événements, le nom Bluetooth, les noms de réseaux Wi-Fi ni les identifiants de proxy que le DMD pouvait renvoyer. L'export `.zip` local, que vous partagez vous-même, n'est pas concerné : relisez-le avant de le transmettre.

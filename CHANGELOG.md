@@ -8,6 +8,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-05 — Toolkit 253122: fix for an error at startup
+
+- **Fix**: at startup, mostly on the first launch of the installed version, the Logs tab could show “RuntimeError: main thread is not in main loop” and the target (ESP32 or Raspberry Pi) was not preselected. Background tasks now wait until the window is ready.
+
 ## 2026-12-05 — Toolkit 252122: simpler support request, stronger privacy, reorganised Diagnostic tab
 
 - **Privacy (update recommended).** Sending to the team from the Diagnostic tab no longer includes the town, coordinates, events, Bluetooth name, Wi-Fi network names or proxy credentials the DMD could report. The local `.zip` export, which you share yourself, is not affected: check it before passing it on.
