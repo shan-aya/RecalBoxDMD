@@ -10,6 +10,16 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-05 — Toolkit 252123 (alpha): solicitud de soporte más sencilla, privacidad reforzada, pestaña Diagnóstico reorganizada
+
+- **Privacidad (actualización recomendada).** El envío al equipo desde la pestaña Diagnóstico ya no incluye la ciudad, las coordenadas, los eventos, el nombre Bluetooth, los nombres de redes Wi-Fi ni las credenciales de proxy que el DMD podía devolver. La exportación `.zip` local, que usted comparte, no cambia: revísela antes de enviarla.
+- **Solicitud de soporte** (antes «Solicitud de ayuda»): nueva ventana con título, descripción y vista previa de lo que se envía. Basta con pulsar *Enviar*: el bot crea su publicación **pública** en el Discord del proyecto (su mensaje y sus versiones) y le envía el enlace por mensaje privado. El informe detallado solo lo ve el equipo y se borra cuando la publicación se resuelve.
+- Se ha quitado el botón de detección de versiones: las versiones acompañan la solicitud.
+- **Pestaña Diagnóstico**: un solo botón para iniciar / detener la medición (al detenerla el DMD retoma su pantalla, «Reanudar DMD» desaparece), botón «Detectar» más claro, «Mostrar informe» con botones HTML / TXT, «Copiar (bloc de notas)» y botón de soporte en color.
+- **Corrección**: cerrar la caja de herramientas durante una medición Wi-Fi devuelve la pantalla al DMD.
+- Se han quitado los «...» de los botones en toda la caja de herramientas.
+- **Pruebas alfa**: el botón **Rellenar las pruebas ALFA** abre el plan de pruebas (ventana con los colores del tema).
+
 ## 2026-12-04 — Toolkit 244123 (alfa): logos recuperados tras un gamelist reescrito, control de la versión de Recalbox más fiable, diagnóstico de red
 
 Mismo código que la versión estable 244122.

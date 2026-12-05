@@ -10,6 +10,16 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-05 — Toolkit 252123 (alpha) : demande de support plus simple, vie privée renforcée, onglet Diagnostic réorganisé
+
+- **Vie privée (mise à jour recommandée).** L'envoi à l'équipe depuis l'onglet Diagnostic ne transmet plus la ville, les coordonnées, les événements, le nom Bluetooth, les noms de réseaux Wi-Fi ni les identifiants de proxy que le DMD pouvait renvoyer. L'export `.zip` local, que vous partagez vous-même, n'est pas concerné : relisez-le avant de le transmettre.
+- **Demande de support** (ex « Demande d'aide ») : nouvelle fenêtre avec un titre, une description et un aperçu de ce qui part. Cliquer sur *Envoyer* suffit : le bot crée votre post **public** sur le Discord du projet (votre message et vos versions) et vous envoie son lien en message privé. Le rapport détaillé reste réservé à l'équipe, et il est effacé quand le post est résolu.
+- Le bouton « Détection des versions » est retiré : les versions sont jointes à la demande.
+- **Onglet Diagnostic** : un seul bouton pour démarrer / arrêter la mesure (l'arrêt rend la main au DMD, « Reprendre DMD » disparaît), « Chercher » devient « Détecter », « Afficher rapport » avec deux boutons HTML / TXT, « Copier (bloc-notes) » et bouton de support en couleur.
+- **Correctif** : fermer la boîte à outils pendant une mesure Wi-Fi rend bien la main au DMD.
+- Les « ... » ont été retirés des boutons dans toute la boîte à outils.
+- **Tests alpha** : le bouton **Remplir les tests de l'ALPHA** ouvre le plan de tests (fenêtre aux couleurs du thème).
+
 ## 2026-12-04 — Toolkit 244123 (alpha) : logos retrouvés après un gamelist réécrit, contrôle de la version Recalbox plus fiable, diagnostic réseau
 
 Même code que le build stable 244122.

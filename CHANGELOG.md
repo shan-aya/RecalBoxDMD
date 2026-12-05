@@ -10,6 +10,16 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-05 — Toolkit 252123 (alpha): simpler support request, stronger privacy, reorganised Diagnostic tab
+
+- **Privacy (update recommended).** Sending to the team from the Diagnostic tab no longer includes the town, coordinates, events, Bluetooth name, Wi-Fi network names or proxy credentials the DMD could report. The local `.zip` export, which you share yourself, is not affected: check it before passing it on.
+- **Support request** (formerly “Help request”): new window with a title, a description and a preview of what is sent. Clicking *Send* is enough: the bot creates your **public** post on the project's Discord (your message and versions) and sends you its link in a private message. The detailed report stays staff-only and is deleted when the post is solved.
+- The “Detect versions” button is gone: versions are attached to the request.
+- **Diagnostic tab**: a single start / stop measurement button (stopping hands the display back to the DMD, “Resume DMD” is gone), clearer “Detect” button, “Show report” with HTML / TXT buttons, “Copy (notepad)” and a coloured support button.
+- **Fix**: closing the toolkit during a Wi-Fi measurement now hands the display back to the DMD.
+- The “...” were removed from buttons across the toolkit.
+- **Alpha tests**: the **Fill in the ALPHA tests** button opens the test plan (window follows the theme colours).
+
 ## 2026-12-04 — Toolkit 244123 (alpha): logos found again after a rewritten gamelist, more reliable Recalbox version check, network diagnostics
 
 Same code as stable build 244122.
