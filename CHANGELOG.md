@@ -8,6 +8,15 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-05 — Toolkit 252122: simpler support request, stronger privacy, reorganised Diagnostic tab
+
+- **Privacy (update recommended).** Sending to the team from the Diagnostic tab no longer includes the town, coordinates, events, Bluetooth name, Wi-Fi network names or proxy credentials the DMD could report. The local `.zip` export, which you share yourself, is not affected: check it before passing it on.
+- **Support request** (formerly “Help request”): new window with a title, a description and a preview of what is sent. Clicking *Send* is enough: the bot creates your **public** post on the project's Discord (your message and versions) and sends you its link in a private message. The detailed report stays staff-only and is deleted when the post is solved.
+- The “Detect versions” button is gone: versions are attached to the request.
+- **Diagnostic tab**: a single start / stop measurement button (stopping hands the display back to the DMD, “Resume DMD” is gone), clearer “Detect” button, “Show report” with HTML / TXT buttons, “Copy (notepad)” and a coloured support button.
+- **Fix**: closing the toolkit during a Wi-Fi measurement now hands the display back to the DMD.
+- The “...” were removed from buttons across the toolkit.
+
 ## 2026-12-04 — Toolkit 244122: logos found again after a rewritten gamelist, more reliable Recalbox version check, network diagnostics
 
 - **Logos found by name.** When a gamelist has lost its `<logo>` tags (for example rewritten by a Recalbox 9.x sharing the same ROMs folder), Mode 1 and Mode 18 find the game's logo in `media/wheels` from its name. Only a unique candidate is used: when in doubt nothing is copied at random (text card instead). Each logo found this way is noted in the Logs.

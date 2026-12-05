@@ -8,6 +8,15 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-05 — Toolkit 252122 : demande de support plus simple, vie privée renforcée, onglet Diagnostic réorganisé
+
+- **Vie privée (mise à jour recommandée).** L'envoi à l'équipe depuis l'onglet Diagnostic ne transmet plus la ville, les coordonnées, les événements, le nom Bluetooth, les noms de réseaux Wi-Fi ni les identifiants de proxy que le DMD pouvait renvoyer. L'export `.zip` local, que vous partagez vous-même, n'est pas concerné : relisez-le avant de le transmettre.
+- **Demande de support** (ex « Demande d'aide ») : nouvelle fenêtre avec un titre, une description et un aperçu de ce qui part. Cliquer sur *Envoyer* suffit : le bot crée votre post **public** sur le Discord du projet (votre message et vos versions) et vous envoie son lien en message privé. Le rapport détaillé reste réservé à l'équipe, et il est effacé quand le post est résolu.
+- Le bouton « Détection des versions » est retiré : les versions sont jointes à la demande.
+- **Onglet Diagnostic** : un seul bouton pour démarrer / arrêter la mesure (l'arrêt rend la main au DMD, « Reprendre DMD » disparaît), « Chercher » devient « Détecter », « Afficher rapport » avec deux boutons HTML / TXT, « Copier (bloc-notes) » et bouton de support en couleur.
+- **Correctif** : fermer la boîte à outils pendant une mesure Wi-Fi rend bien la main au DMD.
+- Les « ... » ont été retirés des boutons dans toute la boîte à outils.
+
 ## 2026-12-04 — Toolkit 244122 : logos retrouvés après un gamelist réécrit, contrôle de la version Recalbox plus fiable, diagnostic réseau
 
 - **Logos retrouvés par leur nom.** Quand un gamelist a perdu ses balises `<logo>` (par exemple réécrit par une Recalbox 9.x qui partage le même dossier de ROMs), le Mode 1 et le Mode 18 retrouvent le logo du jeu dans `media/wheels` à partir de son nom. Seul un candidat unique est retenu : en cas de doute, rien n'est copié au hasard (carte texte à la place). Chaque logo retrouvé ainsi est noté dans les Logs.
