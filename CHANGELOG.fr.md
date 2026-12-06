@@ -8,6 +8,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-06 — Démon Pi 3.92 (stable) : la page Réglages ne renvoie plus le DMD en playlist après l'enregistrement
+
+- **Page Réglages** : « Enregistrer » reprenait le DMD 3 secondes plus tard (il quittait le mode configuration et affichait la playlist ou « Recalbox connectée »). Il reste maintenant en mode configuration comme sur les autres pages ; reprise par « Reprendre DMD », fermeture de la page ou 3 minutes sans activité.
+
 ## 2026-12-06 — Firmware 4.30 (stable) : la page Réglages ne renvoie plus le DMD en playlist après l'enregistrement
 
 - **Page Réglages** : « Enregistrer » sur la page Réglages (accueil) reprenait le DMD 3 secondes plus tard : il quittait le mode configuration, affichait « Recalbox connectée » puis la playlist (même Recalbox en veille). Il reste maintenant en mode configuration comme sur les autres pages ; reprise par « Reprendre DMD », fermeture de la page ou 3 minutes sans activité.

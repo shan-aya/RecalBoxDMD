@@ -8,6 +8,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-06 — Demonio Pi 3.92 (stable): la página Ajustes ya no devuelve el DMD a la playlist tras guardar
+
+- **Página Ajustes**: «Guardar» reanudaba el DMD 3 segundos después (salía del modo configuración y mostraba la playlist o «Recalbox conectada»). Ahora se queda en modo configuración como las demás páginas; se reanuda con «Reanudar DMD», al cerrar la página o tras 3 minutos sin actividad.
+
 ## 2026-12-06 — Firmware 4.30 (stable): la página Ajustes ya no devuelve el DMD a la playlist tras guardar
 
 - **Página Ajustes**: «Guardar» en la página Ajustes (inicio) reanudaba el DMD 3 segundos después: salía del modo configuración, mostraba «Recalbox conectada» y luego la playlist (incluso con la Recalbox en reposo). Ahora se queda en modo configuración como las demás páginas; se reanuda con «Reanudar DMD», al cerrar la página o tras 3 minutos sin actividad.

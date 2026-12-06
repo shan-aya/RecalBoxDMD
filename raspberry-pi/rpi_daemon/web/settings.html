@@ -299,7 +299,7 @@ function saveDisplay(reboot){
     clearAllDrafts();
     window._nativeInit=nativeEl.checked;
     if(reboot){showMsg(tr('msg_rebooting'),true);setTimeout(function(){fetch('/reboot').catch(function(){});},400);}
-    else{showMsg(tr('msg_saved'),true);setTimeout(function(){fetch('/dmd-resume',{method:'POST'}).catch(function(){});},3000);}
+    else{showMsg(tr('msg_saved'),true);}
   }).catch(function(){showMsg(tr('msg_net_error'),false);});
 }
 ['brightness','silent_boot','feat_vpinball_dmd','recalbox_native_mode','feat_ra_window','bright_sched_on'].forEach(function(id){var el=document.getElementById(id);if(el){el.addEventListener(id==='brightness'?'input':'change',saveHomeDraft);}});

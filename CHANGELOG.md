@@ -8,6 +8,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-06 — Pi daemon 3.92 (stable): the Settings page no longer sends the DMD back to the playlist after saving
+
+- **Settings page**: clicking Save used to resume the DMD 3 seconds later (it left configuration mode and showed the playlist or "Recalbox connected"). It now stays in configuration mode like the other pages; use "Resume DMD", close the page, or wait 3 minutes without activity.
+
 ## 2026-12-06 — Firmware 4.30 (stable): the Settings page no longer sends the DMD back to the playlist after saving
 
 - **Settings page**: clicking Save on the Settings (home) page used to resume the DMD 3 seconds later: it left configuration mode, showed "Recalbox connected" then the playlist (even with the Recalbox asleep). It now stays in configuration mode like the other pages; use "Resume DMD", close the page, or wait 3 minutes without activity.
