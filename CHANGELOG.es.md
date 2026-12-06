@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-06 — Firmware 4.38 (alpha): la página Ajustes ya no devuelve el DMD a la playlist tras guardar
+
+- **Página Ajustes**: «Guardar» en la página Ajustes (inicio) reanudaba el DMD 3 segundos después: salía del modo configuración, mostraba «Recalbox conectada» y luego la playlist (incluso con la Recalbox en reposo). Ahora se queda en modo configuración como las demás páginas; se reanuda con «Reanudar DMD», al cerrar la página o tras 3 minutos sin actividad.
+
 ## 2026-12-05 — Toolkit 253123 (alpha): corrección de un error al abrir
 
 - **Corrección**: al abrir, sobre todo en el primer arranque de la versión instalada, la pestaña Logs podía mostrar «RuntimeError: main thread is not in main loop» y el destino (ESP32 o Raspberry Pi) no se preseleccionaba. Las tareas en segundo plano esperan ahora a que la ventana esté lista.

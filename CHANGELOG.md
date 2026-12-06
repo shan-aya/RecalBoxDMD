@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-06 — Firmware 4.38 (alpha): the Settings page no longer sends the DMD back to the playlist after saving
+
+- **Settings page**: clicking Save on the Settings (home) page used to resume the DMD 3 seconds later: it left configuration mode, showed "Recalbox connected" then the playlist (even with the Recalbox asleep). It now stays in configuration mode like the other pages; use "Resume DMD", close the page, or wait 3 minutes without activity.
+
 ## 2026-12-05 — Toolkit 253123 (alpha): fix for an error at startup
 
 - **Fix**: at startup, mostly on the first launch of the installed version, the Logs tab could show “RuntimeError: main thread is not in main loop” and the target (ESP32 or Raspberry Pi) was not preselected. Background tasks now wait until the window is ready.

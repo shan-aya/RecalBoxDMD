@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-06 — Firmware 4.38 (alpha) : la page Réglages ne renvoie plus le DMD en playlist après l'enregistrement
+
+- **Page Réglages** : « Enregistrer » sur la page Réglages (accueil) reprenait le DMD 3 secondes plus tard : il quittait le mode configuration, affichait « Recalbox connectée » puis la playlist (même Recalbox en veille). Il reste maintenant en mode configuration comme sur les autres pages ; reprise par « Reprendre DMD », fermeture de la page ou 3 minutes sans activité.
+
 ## 2026-12-05 — Toolkit 253123 (alpha) : correctif d'une erreur à l'ouverture
 
 - **Correctif** : à l'ouverture, surtout au premier lancement de la version installée, l'onglet Logs pouvait afficher « RuntimeError: main thread is not in main loop » et la présélection de la cible (ESP32 ou Raspberry Pi) ne s'appliquait pas. Les tâches de fond attendent maintenant que la fenêtre soit prête.
