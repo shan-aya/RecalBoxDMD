@@ -6,6 +6,7 @@ Une fiche par fonction, écrite pour l'utilisateur, avec captures. Le bot Discor
 - 🧪 Canal stable ou alpha : lequel utiliser ? — [FR](alpha-stable.fr.md) · [EN](alpha-stable.md) · [ES](alpha-stable.es.md)
 - 💾 Préparer la carte SD avec le Mode 1 du toolkit — [FR](sd-card-mode1.fr.md) · [EN](sd-card-mode1.md) · [ES](sd-card-mode1.es.md)
 - 💬 Citations, blagues et quiz : le widget et vos thèmes — [FR](quotes-widget.fr.md) · [EN](quotes-widget.md) · [ES](quotes-widget.es.md)
+- 🆘 Demande de support depuis le toolkit — [FR](support-request.fr.md) · [EN](support-request.md) · [ES](support-request.es.md)
 - 🩺 Utiliser /diag : faire analyser un log — [FR](using-diag.fr.md) · [EN](using-diag.md) · [ES](using-diag.es.md)
 - 🌑 Rien ne s'affiche : l'arbre de décision — [FR](black-screen.fr.md) · [EN](black-screen.md) · [ES](black-screen.es.md)
 - 🏆 Les écrans en jeu : hi-score, infos jeu, succès, Challenge RB — [FR](in-game-screens.fr.md) · [EN](in-game-screens.md) · [ES](in-game-screens.es.md)
