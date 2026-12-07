@@ -14,6 +14,7 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 - **Game-name cards** are written in the Recalbox colours of their system, with an invisible mark that firmware 4.40 / Pi daemon 4.06 uses to recolour them with the active theme. Older firmware shows them as they are.
 - **Theme colours**: installing or converting themes, and Mode 18, write a small `_colors.txt` per theme on the card. Existing text cards change only once regenerated (Mode 18).
+- **Themes already installed** on the DMD get their colours too: when copying to the card, on the card inserted in the PC at the end of Mode 18, or over Wi-Fi on a Raspberry Pi.
 
 ## 2026-12-07 — Pi daemon 4.06 (alpha): game-name cards take the colours of the active theme
 

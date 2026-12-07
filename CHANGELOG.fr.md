@@ -14,6 +14,7 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 - **Cartes « nom du jeu »** écrites aux couleurs Recalbox de leur système, avec un repère invisible que le firmware 4.40 / démon Pi 4.06 utilise pour les recolorer selon le thème actif. Un firmware plus ancien les affiche telles quelles.
 - **Couleurs des thèmes** : l'installation ou la conversion des thèmes, et le Mode 18, écrivent un petit `_colors.txt` par thème sur la carte. Les cartes existantes ne changent qu'après régénération (Mode 18).
+- **Les thèmes déjà installés** sur le DMD reçoivent aussi leurs couleurs : à la copie vers la carte, sur la carte insérée dans le PC en fin de Mode 18, ou par Wi-Fi sur un Raspberry Pi.
 
 ## 2026-12-07 — Démon Pi 4.06 (alpha) : les cartes « nom du jeu » prennent les couleurs du thème actif
 

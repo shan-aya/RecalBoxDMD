@@ -15912,7 +15912,22 @@ class RetroBoxLEDGui:
         except Exception as e:   # noqa: BLE001
             print(f"⚠ [GUI] Cartes texte non marquées ({e})")
         self._send_cards_to_pi_if_any(toolkit, systems_out)      # v160 : cible Raspberry Pi -> envoi Wi-Fi
+        self._theme_colors_for_installed(toolkit)
         print("[GUI] DONE mode 18 (cartes texte)")
+
+    def _theme_colors_for_installed(self, toolkit) -> None:
+        """Mode 18 : couleurs des themes DEJA installes sur le DMD (Pi : par Wi-Fi ; sinon carte inseree dans le PC), pour que les cartes regenerees suivent le theme."""
+        try:
+            if not toolkit.feature_visible("card_theme_colors"):
+                return
+            if self._target_is_pi():
+                pi = toolkit.find_pi_dmd(prefs.get("dmd_ip"))
+                if pi and toolkit.pi_defaults_supported(pi)[0]:
+                    toolkit.pi_refresh_theme_colors(pi["ip"], progress_cb=lambda i, n, name: self._progress_cb("send_pi", i, n, name))
+                    return
+            toolkit.refresh_theme_colors_on_card()      # carte absente : la copie vers la carte les ecrira
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Couleurs des themes non mises a jour ({type(e).__name__}: {e})")
 
     def _pipeline_mode_4(self, toolkit, cfg: GuiConfig) -> None:
         """

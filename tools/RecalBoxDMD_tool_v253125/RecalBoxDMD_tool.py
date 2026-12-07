@@ -4,6 +4,7 @@
 # Version actuelle : v106
 #
 # v125 - 2026-12-07 - safe-modify - CARTES TEXTE AUX COULEURS DU THEME (experimental, fw >= 4.40) : card_colors.py (couleurs Recalbox + repere), card_system(), refresh_theme_colors() (_themes/<theme>/_colors.txt) apres installation / conversion des themes et apres le Mode 18.
+#   complement avant publication (2026-12-07) : themes DEJA installes sur le DMD -- couleurs ecrites apres toute copie vers une carte, au Mode 18 sur la carte inseree (refresh_theme_colors_on_card) ou par Wi-Fi sur un Pi (pi_refresh_theme_colors) ; GUI : _theme_colors_for_installed(). Scope: common
 # v124 - 2026-12-07 - safe-modify - en-tete explicatif de config.ini (CONFIG_INI_HEADER + ensure_dmd_config_header(), appele par write_dmd_first_boot() donc a chaque preparation de carte du Mode 1) : lignes # ASCII sans signe egal, idempotent, les patchs write_dmd_*() ne touchent que les lignes cle=valeur. Meme texte que la page web du firmware 4.39 et le demon Pi.
 # v123 - 2026-12-04 - safe-modify - LOGOS RETROUVES PAR LEUR NOM (incident du 03/12 : une Recalbox 9.2.3 a reecrit des gamelists partages et supprime les <logo>, les fichiers de media/wheels intacts) : wheel_name_index / find_wheel_by_name (« <nom> <empreinte 32 hex>.png », candidat UNIQUE seulement : 74,4 % retrouves, 0,3 % faux sur 48 208 jeux reels) ; Mode 1 (extract_system) les copie au lieu d'une carte texte (LOGO_MEMORY reste prioritaire) ; Mode 18 ne leur fait plus de carte ; scan_profile_coverage ajoute wheels_by_name + legacy_sampled / legacy_logo_like (media_looks_like_logo : au moins 1,6 fois plus large que haut). Scope: common
 # v122 - 2026-12-03 - safe-modify - toute version de Recalbox lue est memorisee (preference rb_versions_seen) pour le rapport de diagnostic. Scope: common
@@ -5747,6 +5748,77 @@ def refresh_theme_colors(sd_dir) -> None:
         print(f"[THEMES] couleurs des cartes texte non ecrites ({type(e).__name__}: {e})")
 
 
+def refresh_theme_colors_on_card():
+    """Themes DEJA installes sur la carte du DMD inseree dans le PC (installes avant cette fonction : le dossier de travail ne les a pas). -> lettre de la carte, ou None."""
+    if not feature_visible("card_theme_colors"):
+        return None
+    try:
+        for d in _list_removable_drives_ex(any_target=True):
+            if str(d[1]).upper() != target_media_label():
+                continue
+            root = Path(d[0] + "\\")
+            if (root / "systems" / "_defaults" / "_themes").is_dir():
+                refresh_theme_colors(root)
+                return d[0]
+    except Exception as e:   # noqa: BLE001
+        print(f"[THEMES] carte du DMD non lue ({type(e).__name__}: {e})")
+    return None
+
+
+def pi_refresh_theme_colors(ip: str, progress_cb=None) -> int:
+    """Themes DEJA installes sur un Raspberry Pi : lit leurs logos par Wi-Fi, calcule _colors.txt et l'envoie. Un theme non officiel qui a deja son fichier est laisse
+    tel quel (il vient avec le theme). -> nombre de fichiers envoyes. Jamais d'exception."""
+    if not feature_visible("card_theme_colors"):
+        return 0
+    sent = 0
+    try:
+        import card_colors
+        top = pi_defaults_list(ip, "_themes")
+        names = [d for d in (top or {}).get("dirs", []) if d not in card_colors.NOT_A_THEME and not d.startswith("_")]
+        for k, name in enumerate(names, 1):
+            if progress_cb:
+                progress_cb(k, len(names), name)
+            rel = f"_themes/{name}"
+            listing = pi_defaults_list(ip, rel)
+            if listing is None:
+                print(f"[THEMES] {name} : liste illisible sur le Pi")
+                continue
+            have = {str(f.get("n")) for f in listing.get("files", [])}
+            official = name in card_colors.OFFICIAL_THEMES
+            if "_colors.txt" in have and not official:
+                continue
+            with tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp) / name
+                work.mkdir()
+                complete = True
+                for system in ([] if official else sorted(card_colors.RB_COLORS)):
+                    logo = f"{system}.raw565"
+                    if logo not in have:
+                        continue
+                    data = pi_defaults_get(ip, rel, logo)
+                    if data is None:
+                        complete = False
+                        break
+                    (work / logo).write_bytes(data)
+                if not complete:
+                    print(f"[THEMES] {name} : logos illisibles sur le Pi, couleurs non envoyees")
+                    continue
+                text = card_colors.theme_colors_text(work).encode("ascii")
+                if not text or ("_colors.txt" in have and pi_defaults_get(ip, rel, "_colors.txt") == text):
+                    continue
+                (work / "_colors.txt").write_bytes(text)
+                good, detail = pi_defaults_send_file(ip, rel, work / "_colors.txt")
+                if good:
+                    sent += 1
+                else:
+                    print(f"[THEMES] {name} : couleurs non envoyees ({detail})")
+        if sent:
+            print(f"[THEMES] couleurs des cartes texte envoyees au Pi pour {sent} theme(s)")
+    except Exception as e:   # noqa: BLE001
+        print(f"[THEMES] couleurs des cartes texte non envoyees au Pi ({type(e).__name__}: {e})")
+    return sent
+
+
 def target_channel(default=None, timeout: float = 3.0) -> str:
     """v107 -- CANAL DE LA CIBLE (point 1 de l'audit de compatibilite : les donnees suivent la cible, pas le canal du build du toolkit). Canal annonce par le DMD memorise
     (pref dmd_ip, GET /load -> fw_channel) ; DMD injoignable ou inconnu : `default`, sinon canal du build."""
@@ -9896,6 +9968,8 @@ def _copy_to_drive(
         print(tr("copy_done_with_failed")(copied, total_files, len(failed)))
     else:
         print(tr("copy_done_all")(copied, total_files))
+    if not interrupted:
+        refresh_theme_colors(dst)      # aussi les themes deja presents sur la carte, que le dossier copie n'a pas
     if progress_cb:
         progress_cb(
             "copy_sd",

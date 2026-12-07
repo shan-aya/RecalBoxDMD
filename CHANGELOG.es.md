@@ -14,6 +14,7 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 - **Tarjetas «nombre del juego»** escritas con los colores de Recalbox de su sistema, con una marca invisible que el firmware 4.40 / demonio Pi 4.06 usa para recolorearlas según el tema activo. Un firmware anterior las muestra tal cual.
 - **Colores de los temas**: la instalación o conversión de temas, y el Modo 18, escriben un pequeño `_colors.txt` por tema en la tarjeta. Las tarjetas existentes solo cambian al regenerarlas (Modo 18).
+- **Los temas ya instalados** en el DMD también reciben sus colores: al copiar a la tarjeta, en la tarjeta insertada en el PC al final del Modo 18, o por Wi-Fi en una Raspberry Pi.
 
 ## 2026-12-07 — Demonio Pi 4.06 (alpha): las tarjetas «nombre del juego» toman los colores del tema activo
 
