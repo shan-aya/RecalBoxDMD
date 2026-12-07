@@ -272,3 +272,16 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 5. Si vous le pouvez : **Mode 1** du toolkit sur une carte SD neuve → le `config.ini` qu'il prépare commence par le même en-tête.
 
 **Attendu** : config.ini est lisible et expliqué par des commentaires ; chaque valeur et le comportement du DMD sont inchangés ; une modification à la main est prise en compte après un redémarrage ; un enregistrement web conserve vos valeurs et la ligne `rgb_order=` ; le Mode 1 écrit l'en-tête.
+
+## T25 · Cartes texte aux couleurs du thème actif  —  *ESP32 / Pi / Toolkit*
+
+Il faut le firmware ESP32 4.40 (ou le démon Pi 4.06) et le toolkit 253125.
+
+**Étapes**
+
+1. Avec le toolkit 253125, installer au moins deux thèmes sur la carte, dont `recalbox-next`, puis lancer le **Mode 18** (cartes texte seules) et copier le dossier `systems` sur la carte.
+2. Dans Recalbox, choisir un jeu sans logo : le DMD affiche son nom.
+3. Changer de thème Recalbox et revenir sur ce jeu : la carte prend la couleur du nouveau thème, sans redémarrage ni régénération (elle peut rester identique si les deux thèmes donnent une couleur proche à ce système ; essayer un autre système).
+4. Choisir un jeu qui a un vrai logo : le logo est inchangé.
+
+**Attendu** : les cartes texte restent lisibles et suivent le thème ; les vrais logos et vos propres images ne sont jamais recolorés ; ni redémarrage ni écran noir.
