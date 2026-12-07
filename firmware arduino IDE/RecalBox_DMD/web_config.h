@@ -6971,12 +6971,6 @@ static void handleWebConfigSave()
   f.println("feat_repeat_cycles=" + String(featRepeatCycles));
   f.println("feat_repeat_browse_cycles=" + String(featRepeatBrowseCycles));
   f.println("feat_dwell_seconds=" + String(featDwellSeconds));
-  // v439 : bloc deplace ici depuis le milieu du groupe hi-score (lisibilite) ; l'ordre des cles n'a aucun effet sur la relecture
-  f.println(); f.println("# GIFs du jeu : pendant la partie, en veille demo, melanges aux autres, nombre de GIFs");
-  f.println("feat_game_gifs=" + String(featGameGifs ? "1" : "0"));          // v421 : sinon perdu a la prochaine sauvegarde (reecriture complete)
-  f.println("feat_demo_gifs=" + String(featDemoGifs ? "1" : "0"));          // v421 : GIFs du jeu en veille demo de jeux
-  f.println("feat_game_gifs_mixed=" + String(featGameGifsMixed ? "1" : "0"));   // v426 : DOIT figurer ici sinon perdu a la prochaine sauvegarde
-  f.println("game_gif_count=" + String(gameGifCount));                    // v421
   f.println(); f.println("# Suivre la Recalbox : veille demo, clips, theme, priorite de la langue");
   f.println("feat_demo_follow=" + String(featDemoFollow ? "1" : "0"));
   f.println("feat_clip_follow=" + String(featClipFollow ? "1" : "0"));
