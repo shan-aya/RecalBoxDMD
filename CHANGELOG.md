@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-07 — Pi daemon 4.06 (alpha): game-name cards take the colours of the active theme
+
+- Same behaviour as ESP32 firmware 4.40: text cards are coloured at display time with the active Recalbox theme.
+
 ## 2026-12-07 — Firmware 4.40 (alpha): game-name cards take the colours of the active theme
 
 - **Text cards** (the game name shown when a game has no logo): the DMD now colours them at display time with the active Recalbox theme, and follows a theme change without regenerating anything. `recalbox-next` uses Recalbox's own colour of each system; other themes use the dominant colour of their system logo (grey if that logo is monochrome). Needs cards and theme colours written by toolkit 253125 or later; existing cards and real logos are displayed as before.
