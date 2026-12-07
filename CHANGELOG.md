@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-07 — Firmware 4.31 (stable): config.ini readable by hand, and keys lost on save are kept
+
+- **Commented config.ini**: saving from the web page now writes comment lines (`#`) before each group of settings, with a header, the list of clock themes and the widget number table. No key or value changes; the file read at boot is identical. Note: a web save replaces comments added by hand, and `#` / `;` remain forbidden inside a value.
+- **Keys kept**: the web save used to erase `rgb_order` (panel colour order) and the boot animation state (`boot_anim_ver`, `boot_ver_<event>`, `boot_anim_try*`). They are now rewritten, so no needless rewrite at the next boot.
+
 ## 2026-12-06 — Pi daemon 3.92 (stable): the Settings page no longer sends the DMD back to the playlist after saving
 
 - **Settings page**: clicking Save used to resume the DMD 3 seconds later (it left configuration mode and showed the playlist or "Recalbox connected"). It now stays in configuration mode like the other pages; use "Resume DMD", close the page, or wait 3 minutes without activity.
