@@ -863,21 +863,21 @@
    "steps": {
     "en": [
      "You need ESP32 firmware 4.40 (or Pi daemon 4.06) and toolkit 253125.",
-     "With the toolkit, install at least two themes on the card, including `recalbox-next`, then run **Mode 18** (text cards only) and copy the `systems` folder to the card.",
+     "You need at least two themes on the DMD, including `recalbox-next` (already installed ones are fine). Run **Mode 18** (text cards only). ESP32: copy to the card, **overwriting** the files; Raspberry Pi: the toolkit sends everything over Wi-Fi.",
      "In Recalbox, select a game that has no logo: the DMD shows its name.",
      "Change the Recalbox theme and select that game again: the card takes the colour of the new theme, with no restart and no regeneration (it may stay the same if both themes give that system a close colour; try another system).",
      "Select a game that has a real logo: the logo is unchanged."
     ],
     "fr": [
      "Il faut le firmware ESP32 4.40 (ou le démon Pi 4.06) et le toolkit 253125.",
-     "Avec le toolkit, installer au moins deux thèmes sur la carte, dont `recalbox-next`, puis lancer le **Mode 18** (cartes texte seules) et copier le dossier `systems` sur la carte.",
+     "Il faut au moins deux thèmes sur le DMD, dont `recalbox-next` (des thèmes déjà installés conviennent). Lancer le **Mode 18** (cartes texte seules). ESP32 : copier sur la carte en **écrasant** les fichiers ; Raspberry Pi : le toolkit envoie tout par Wi-Fi.",
      "Dans Recalbox, choisir un jeu sans logo : le DMD affiche son nom.",
      "Changer de thème Recalbox et revenir sur ce jeu : la carte prend la couleur du nouveau thème, sans redémarrage ni régénération (elle peut rester identique si les deux thèmes donnent une couleur proche à ce système ; essayer un autre système).",
      "Choisir un jeu qui a un vrai logo : le logo est inchangé."
     ],
     "es": [
      "Hacen falta el firmware ESP32 4.40 (o el demonio Pi 4.06) y el toolkit 253125.",
-     "Con el toolkit, instalar al menos dos temas en la tarjeta, incluido `recalbox-next`, ejecutar el **Modo 18** (solo tarjetas de texto) y copiar la carpeta `systems` a la tarjeta.",
+     "Hacen falta al menos dos temas en el DMD, incluido `recalbox-next` (sirven los ya instalados). Ejecutar el **Modo 18** (solo tarjetas de texto). ESP32: copiar a la tarjeta **sobrescribiendo** los archivos; Raspberry Pi: el toolkit lo envía todo por Wi-Fi.",
      "En Recalbox, elegir un juego sin logo: el DMD muestra su nombre.",
      "Cambiar de tema en Recalbox y volver a ese juego: la tarjeta toma el color del nuevo tema, sin reiniciar ni regenerar (puede quedar igual si ambos temas dan a ese sistema un color parecido; probar otro sistema).",
      "Elegir un juego con un logo real: el logo no cambia."
