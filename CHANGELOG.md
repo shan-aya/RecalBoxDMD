@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-07 — Toolkit 253124 (alpha): config.ini written with an explanatory header in Mode 1
+
+- **Mode 1**: the `config.ini` prepared on the SD card now starts with a comment header (what the file is, `#` = comment, `1` enabled / `0` disabled, do not use `#` or `;` inside a value). No key or value changes. Same text as the web page of firmware 4.31 / 4.39 and the Pi seed file.
+
 ## 2026-12-07 — Firmware 4.39 (alpha): config.ini readable by hand, and keys lost on save are kept
 
 - **Commented config.ini**: saving from the web page now writes comment lines (`#`) before each group of settings, with a header, the list of clock themes and the widget number table. No key or value changes; the file read at boot is identical. Note: a web save replaces comments added by hand, and `#` / `;` remain forbidden inside a value.

@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-07 — Toolkit 253124 (alfa): config.ini escrito con una cabecera explicativa en el Modo 1
+
+- **Modo 1**: el `config.ini` preparado en la tarjeta SD empieza ahora con una cabecera de comentarios (qué es el archivo, `#` = comentario, `1` activado / `0` desactivado, no usar `#` ni `;` dentro de un valor). No cambia ninguna clave ni valor. Mismo texto que la página web del firmware 4.31 / 4.39 y que el archivo semilla del Pi.
+
 ## 2026-12-07 — Firmware 4.39 (alpha): config.ini legible a mano, y claves perdidas al guardar conservadas
 
 - **config.ini comentado**: al guardar desde la página web ahora se escriben líneas de comentario (`#`) delante de cada grupo de ajustes, con una cabecera, la lista de temas de reloj y la tabla de números de widgets. No cambia ninguna clave ni valor; el archivo leído al arrancar es idéntico. Atención: un guardado web sustituye los comentarios añadidos a mano, y `#` / `;` siguen prohibidos dentro de un valor.
