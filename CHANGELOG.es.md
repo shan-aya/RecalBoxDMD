@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-07 — Firmware 4.39 (alpha): config.ini legible a mano, y claves perdidas al guardar conservadas
+
+- **config.ini comentado**: al guardar desde la página web ahora se escriben líneas de comentario (`#`) delante de cada grupo de ajustes, con una cabecera, la lista de temas de reloj y la tabla de números de widgets. No cambia ninguna clave ni valor; el archivo leído al arrancar es idéntico. Atención: un guardado web sustituye los comentarios añadidos a mano, y `#` / `;` siguen prohibidos dentro de un valor.
+- **Claves conservadas**: el guardado web borraba `rgb_order` (orden de colores del panel) y el estado de las animaciones de arranque (`boot_anim_ver`, `boot_ver_<fiesta>`, `boot_anim_try*`). Ahora se reescriben, sin escrituras inútiles en el siguiente arranque.
+
 ## 2026-12-06 — Demonio Pi 4.04 (alpha): la página Ajustes ya no devuelve el DMD a la playlist tras guardar
 
 - **Página Ajustes**: «Guardar» reanudaba el DMD 3 segundos después (salía del modo configuración y mostraba la playlist o «Recalbox conectada»). Ahora se queda en modo configuración como las demás páginas; se reanuda con «Reanudar DMD», al cerrar la página o tras 3 minutos sin actividad.

@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-07 — Firmware 4.39 (alpha) : config.ini lisible à la main, et clés perdues à l'enregistrement retrouvées
+
+- **Fichier config.ini commenté** : l'enregistrement depuis la page web écrit maintenant des lignes de commentaire (`#`) devant chaque groupe de réglages, avec un en-tête, la liste des thèmes d'horloge et la table des numéros de widgets. Aucune clé ni valeur ne change ; le fichier lu au démarrage est identique. Attention : un enregistrement web remplace les commentaires ajoutés à la main, et `#` / `;` restent interdits dans une valeur.
+- **Clés conservées** : l'enregistrement web effaçait `rgb_order` (ordre des couleurs de la dalle) et l'état des animations de démarrage (`boot_anim_ver`, `boot_ver_<fête>`, `boot_anim_try*`). Elles sont maintenant réécrites, donc plus de nouvelle écriture inutile au démarrage suivant.
+
 ## 2026-12-06 — Démon Pi 4.04 (alpha) : la page Réglages ne renvoie plus le DMD en playlist après l'enregistrement
 
 - **Page Réglages** : « Enregistrer » reprenait le DMD 3 secondes plus tard (il quittait le mode configuration et affichait la playlist ou « Recalbox connectée »). Il reste maintenant en mode configuration comme sur les autres pages ; reprise par « Reprendre DMD », fermeture de la page ou 3 minutes sans activité.
