@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-07 — Demonio Pi 4.05 (alfa): config.ini creado con una cabecera explicativa
+
+- **config.ini**: cuando el demonio crea él mismo el archivo (tarjeta nueva), empieza con una cabecera de comentarios (qué es el archivo, `#` = comentario, `1` activado / `0` desactivado, no usar `#` ni `;` dentro de un valor). El archivo semilla del primer arranque lleva la misma cabecera. Un archivo existente no se modifica; no cambia ninguna clave ni valor.
+
 ## 2026-12-07 — Toolkit 253124 (alfa): config.ini escrito con una cabecera explicativa en el Modo 1
 
 - **Modo 1**: el `config.ini` preparado en la tarjeta SD empieza ahora con una cabecera de comentarios (qué es el archivo, `#` = comentario, `1` activado / `0` desactivado, no usar `#` ni `;` dentro de un valor). No cambia ninguna clave ni valor. Mismo texto que la página web del firmware 4.31 / 4.39 y que el archivo semilla del Pi.

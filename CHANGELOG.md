@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-07 — Pi daemon 4.05 (alpha): config.ini created with an explanatory header
+
+- **config.ini**: when the daemon creates the file itself (new card), it starts with a comment header (what the file is, `#` = comment, `1` enabled / `0` disabled, do not use `#` or `;` inside a value). The first-boot seed file carries the same header. An existing file is left untouched; no key or value changes.
+
 ## 2026-12-07 — Toolkit 253124 (alpha): config.ini written with an explanatory header in Mode 1
 
 - **Mode 1**: the `config.ini` prepared on the SD card now starts with a comment header (what the file is, `#` = comment, `1` enabled / `0` disabled, do not use `#` or `;` inside a value). No key or value changes. Same text as the web page of firmware 4.31 / 4.39 and the Pi seed file.

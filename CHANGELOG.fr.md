@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-07 — Démon Pi 4.05 (alpha) : config.ini créé avec un en-tête explicatif
+
+- **config.ini** : quand le démon crée lui-même le fichier (carte neuve), il commence par un en-tête de commentaires (rôle du fichier, `#` = commentaire, `1` activé / `0` désactivé, ne pas utiliser `#` ni `;` dans une valeur). Le fichier d'amorçage du premier démarrage porte le même en-tête. Un fichier existant n'est pas modifié ; aucune clé ni valeur ne change.
+
 ## 2026-12-07 — Toolkit 253124 (alpha) : config.ini écrit avec un en-tête explicatif au Mode 1
 
 - **Mode 1** : le fichier `config.ini` préparé sur la carte SD commence maintenant par un en-tête de commentaires (rôle du fichier, `#` = commentaire, `1` activé / `0` désactivé, ne pas utiliser `#` ni `;` dans une valeur). Aucune clé ni valeur ne change. Même texte que la page web du firmware 4.31 / 4.39 et que la graine du Pi.
