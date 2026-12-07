@@ -278,7 +278,7 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 **Pasos**
 
 1. Hacen falta el firmware ESP32 4.40 (o el demonio Pi 4.06) y el toolkit 253125.
-2. Con el toolkit, instalar al menos dos temas en la tarjeta, incluido `recalbox-next`, ejecutar el **Modo 18** (solo tarjetas de texto) y copiar la carpeta `systems` a la tarjeta.
+2. Hacen falta al menos dos temas en el DMD, incluido `recalbox-next` (sirven los ya instalados). Ejecutar el **Modo 18** (solo tarjetas de texto). ESP32: copiar a la tarjeta **sobrescribiendo** los archivos; Raspberry Pi: el toolkit lo envía todo por Wi-Fi.
 3. En Recalbox, elegir un juego sin logo: el DMD muestra su nombre.
 4. Cambiar de tema en Recalbox y volver a ese juego: la tarjeta toma el color del nuevo tema, sin reiniciar ni regenerar (puede quedar igual si ambos temas dan a ese sistema un color parecido; probar otro sistema).
 5. Elegir un juego con un logo real: el logo no cambia.
