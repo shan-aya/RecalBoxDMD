@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-07 — Toolkit 253125 (alpha): tarjetas de texto con los colores de Recalbox, listas para seguir el tema
+
+- **Tarjetas «nombre del juego»** escritas con los colores de Recalbox de su sistema, con una marca invisible que el firmware 4.40 / demonio Pi 4.06 usa para recolorearlas según el tema activo. Un firmware anterior las muestra tal cual.
+- **Colores de los temas**: la instalación o conversión de temas, y el Modo 18, escriben un pequeño `_colors.txt` por tema en la tarjeta. Las tarjetas existentes solo cambian al regenerarlas (Modo 18).
+
 ## 2026-12-07 — Demonio Pi 4.06 (alpha): las tarjetas «nombre del juego» toman los colores del tema activo
 
 - Mismo comportamiento que el firmware ESP32 4.40: las tarjetas de texto se colorean al mostrarlas según el tema activo de Recalbox.
