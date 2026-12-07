@@ -7156,7 +7156,7 @@ static void handleWebConfigSave()
     bool anyW = false; for (int i = 0; i < DECO_ITEM_COUNT; i++) if (i != 6 && decoMode[i] != 0) anyW = true;
     if (decoWidgetsOnly ? anyW : (playlistName.length() > 0)) g_firstBoot = false;
   }
-  f.println("# Premier demarrage : 1 tant que la configuration n'est pas complete (ecrit automatiquement). Ne rien ajouter apres cette ligne.");
+  f.println("# Premier demarrage : 1 tant que la configuration n'est pas complete (ecrit automatiquement). Le firmware peut ajouter d'autres lignes apres celle-ci.");
   f.println("first_boot=" + String(g_firstBoot ? "1" : "0"));   // v439 : DOIT rester la derniere ligne (verification de fin de fichier v328)
   f.close();
   if (!cfgCommitTmp()) { webServer->send(500, "text/plain", "ERR: SD write failed (config.ini conserve)"); return; }
