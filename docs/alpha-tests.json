@@ -1,9 +1,9 @@
 {
  "_doc": "Plan de tests alpha (source : bot Discord, alpha_tests.py). Lu par le toolkit alpha : fenetre « Tests alpha ».",
  "targets": {
-  "esp32": "4.39",
-  "pi": "4.05",
-  "toolkit": "253124",
+  "esp32": "4.40",
+  "pi": "4.06",
+  "toolkit": "253125",
   "channel": "alpha"
  },
  "tests": [
@@ -851,6 +851,44 @@
     "fr": "Copiez config.ini en lieu sûr avant de le modifier à la main.",
     "es": "Copie config.ini en un lugar seguro antes de editarlo a mano."
    }
+  },
+  {
+   "id": "T25",
+   "area": "ALL",
+   "title": {
+    "en": "Text cards in the colours of the active theme",
+    "fr": "Cartes texte aux couleurs du thème actif",
+    "es": "Tarjetas de texto con los colores del tema activo"
+   },
+   "steps": {
+    "en": [
+     "You need ESP32 firmware 4.40 (or Pi daemon 4.06) and toolkit 253125.",
+     "With the toolkit, install at least two themes on the card, including `recalbox-next`, then run **Mode 18** (text cards only) and copy the `systems` folder to the card.",
+     "In Recalbox, select a game that has no logo: the DMD shows its name.",
+     "Change the Recalbox theme and select that game again: the card takes the colour of the new theme, with no restart and no regeneration (it may stay the same if both themes give that system a close colour; try another system).",
+     "Select a game that has a real logo: the logo is unchanged."
+    ],
+    "fr": [
+     "Il faut le firmware ESP32 4.40 (ou le démon Pi 4.06) et le toolkit 253125.",
+     "Avec le toolkit, installer au moins deux thèmes sur la carte, dont `recalbox-next`, puis lancer le **Mode 18** (cartes texte seules) et copier le dossier `systems` sur la carte.",
+     "Dans Recalbox, choisir un jeu sans logo : le DMD affiche son nom.",
+     "Changer de thème Recalbox et revenir sur ce jeu : la carte prend la couleur du nouveau thème, sans redémarrage ni régénération (elle peut rester identique si les deux thèmes donnent une couleur proche à ce système ; essayer un autre système).",
+     "Choisir un jeu qui a un vrai logo : le logo est inchangé."
+    ],
+    "es": [
+     "Hacen falta el firmware ESP32 4.40 (o el demonio Pi 4.06) y el toolkit 253125.",
+     "Con el toolkit, instalar al menos dos temas en la tarjeta, incluido `recalbox-next`, ejecutar el **Modo 18** (solo tarjetas de texto) y copiar la carpeta `systems` a la tarjeta.",
+     "En Recalbox, elegir un juego sin logo: el DMD muestra su nombre.",
+     "Cambiar de tema en Recalbox y volver a ese juego: la tarjeta toma el color del nuevo tema, sin reiniciar ni regenerar (puede quedar igual si ambos temas dan a ese sistema un color parecido; probar otro sistema).",
+     "Elegir un juego con un logo real: el logo no cambia."
+    ]
+   },
+   "expect": {
+    "en": "Text cards stay readable and follow the theme; real logos and your own images are never recoloured; no restart, no black screen.",
+    "fr": "Les cartes texte restent lisibles et suivent le thème ; les vrais logos et vos propres images ne sont jamais recolorés ; ni redémarrage ni écran noir.",
+    "es": "Las tarjetas de texto siguen legibles y siguen el tema; los logos reales y sus propias imágenes nunca se recolorean; sin reinicios ni pantalla negra."
+   },
+   "warn": {}
   }
  ]
 }
