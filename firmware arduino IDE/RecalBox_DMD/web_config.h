@@ -6811,6 +6811,10 @@ static void handleGameGifsExcludePost()
   webServer->send(200, "application/json", "{\"ok\":1,\"bytes\":" + String(body.length()) + "}");
 }
 static String g_saveNote = "";   // v352 -- complement de la reponse /save (RESTORED / NOPLAYLIST)
+// v439 -- etat de l'animation de demarrage (defini dans RecalBox_DMD.ino) : DOIT etre re-ecrit par la sauvegarde web, sinon perdu a chaque sauvegarde (boot_anim_ver perdu = animation jugee absente, nouveau telechargement)
+extern int g_bootAnimVer, g_bootAnimTryFw;
+extern uint32_t g_bootAnimTryDay;
+extern int g_bootSeasonVer[];
 static void handleWebConfigSave()
 {
   // v317 -- GARDE-FOU « page non chargee » : une page dont le chargement (/load) a echoue renvoie TOUS ses champs vides ; l'enregistrer effacait le WiFi (wifi_enabled=0, SSID vide)
@@ -7085,11 +7089,19 @@ static void handleWebConfigSave()
   f.println("ota_last=" + g_otaLast);   // v71 -- DOIT figurer ici sinon perdu a chaque sauvegarde web
   f.println("feat_ra_window=" + String(featRaWindow ? "1" : "0")); // v72 -- DOIT figurer ici sinon remis a 0 a chaque sauvegarde web
   f.println("recalbox_native_mode=" + String(recalboxNativeMode ? "1" : "0")); // v66 -- DOIT figurer ici sinon remis a 0 a chaque sauvegarde web (voir commentaire ci-dessus)
+  // v439 -- cles ecrites ailleurs par writeConfigFlag() mais OUBLIEES par cette reecriture complete (donc perdues a chaque sauvegarde web depuis leur creation) : copie de l'ordre des couleurs (v429), versions des animations de demarrage (v363/v367), essais de telechargement du jour. Valeurs nulles non ecrites (absent vaut 0). Ces variables sont relues depuis config.ini a chaque demarrage (RecalBox_DMD.ino, setup) ; seule exception, boot_anim_try ecrit juste avant le redemarrage de telechargement (RAM perdue, relue ensuite).
+  f.println(); f.println("# Memoire automatique (ne pas modifier) : ordre des couleurs de la dalle, animations de demarrage deja installees, essais de telechargement du jour");
+  f.println("rgb_order=" + String(kRgbOrders[g_rgbOrder]));
+  if (g_bootAnimVer > 0) f.println("boot_anim_ver=" + String(g_bootAnimVer));
+  for (int si = 0; si < BOOT_SEASON_COUNT; si++) if (g_bootSeasonVer[si] > 0) f.println(String("boot_ver_") + kBootSeasons[si].name + "=" + String(g_bootSeasonVer[si]));
+  if (g_bootAnimTry > 0) f.println("boot_anim_try=" + String(g_bootAnimTry));
+  if (g_bootAnimTryFw > 0) f.println("boot_anim_tryfw=" + String(g_bootAnimTryFw));
+  if (g_bootAnimTryDay > 0) f.println("boot_anim_tryday=" + String((unsigned long)g_bootAnimTryDay));
   f.println(); f.println("# Playlist"); f.println("# Nom du fichier de playlist, derniere playlist utilisee, ordre aleatoire");
   f.println("playlist=" + playlistName); f.println("playlist_last=" + playlistLast); f.println("random=" + String(playlistRandom ? "1" : "0"));   // v352 : playlist_last
   f.println(); f.println("# Wi-Fi : activation, nom du reseau, mot de passe (sans # ni ;)");
   f.println("wifi_enabled=" + String(wifiEnabled ? "1" : "0")); f.println("wifi_ssid=" + wifiSSID); f.println("wifi_password=" + wifiPassword);
-  f.println("# Bluetooth : activation et nom");
+  f.println(); f.println("# Bluetooth : activation et nom");
   f.println("bluetooth_enabled=" + String(bluetoothEnabled ? "1" : "0")); f.println("bluetooth_name=" + bluetoothName);
   f.println(); f.println("# IP fixe : 1 pour l'activer, sinon DHCP. Adresse, passerelle, masque, DNS 1 et 2");
   f.println("wifi_static_enabled=" + String(wifiStaticEnabled ? "1" : "0")); f.println("wifi_static_ip=" + wifiStaticIP);
@@ -7108,7 +7120,13 @@ static void handleWebConfigSave()
   f.println("recalbox_ip=" + recalboxIP); f.println("recalbox_ips=" + rbListCsv()); f.println("recalbox_target=" + String(recalboxTarget));
   f.println("mqtt_event_topic=" + mqttEventTopic);
   f.println(); f.println("# Clock (horloge retro themes)");
-  f.println("# Theme, intervalle (en nombre de GIFs puis en minutes), duree en secondes, couleur au format hexadecimal, fuseau horaire");
+  f.println("# Activation : 1 pour l'horloge, 0 sans. Theme : -1 pour un theme au hasard, sinon 0 Tetris, 1 Pac-Man, 2 Space Invaders, 3 Pong, 4 Neon, 5 Plasma, 6 Life, 7 Stars, 8 Rain");
+  f.println("# Style du theme Neon : 0 Neon, 1 Matrix, 2 Fire, 3 Rainbow. Le numero de schema ne se modifie pas");
+  f.println("# Themes autorises au hasard : un bit par theme (0 a 8), 511 les autorise tous");
+  f.println("# Intervalle entre deux affichages de l'horloge : en nombre de GIFs, puis en minutes. Duree en secondes");
+  f.println("# Couleur du theme Neon : # suivi de 6 chiffres hexadecimaux, vide pour la couleur par defaut");
+  f.println("# Couleurs d'animation et de chiffres des themes ambiants : meme format, vide pour automatique");
+  f.println("# Fuseau horaire : format POSIX");
   f.println("[CLOCK]"); f.println("CLOCK_ENABLED=" + String(clockEnabled ? "1" : "0"));
   f.println("CLOCK_SCHEMA=2"); f.println("CLOCK_NEON_STYLE=" + String(clockNeonStyle)); f.println("CLOCK_THEME=" + String(clockTheme)); f.println("CLOCK_THEMES_MASK=" + String(clockThemeMask)); f.println("CLOCK_INTERVAL=" + String(clockIntervalGifs));
   f.println("CLOCK_INTERVAL_MIN=" + String(clockIntervalMin)); f.println("CLOCK_DURATION=" + String(clockDuration));
@@ -7129,15 +7147,23 @@ static void handleWebConfigSave()
   f.println("BTN_LONG_MS=" + String(btnLongMs)); f.println("BTN_VLONG_MS=" + String(btnVLongMs));
   f.println(); f.println("# Planificateur de luminosite (page /config/brightness) : activation et plages horaires, a regler depuis la page web");   // v357
   f.println("BRIGHT_SCHED_ON=" + String(brightSchedOn ? "1" : "0")); f.println("BRIGHT_SCHED=" + brightSchedStr);
-  f.println(); f.println("# Decor (page /config/widgets) : pour chaque element, MODE 0 desactive, 1 a la place de l'horloge, 2 en plus de l'horloge ; DUR en secondes");
+  f.println(); f.println("# Decor (page /config/widgets) : pour chaque numero, MODE 0 desactive, 1 a la place de l'horloge, 2 en plus de l'horloge ; DUR en secondes");
+  f.println("# Numeros : 0 horloge, 1 date, 2 ephemeride, 3 compte a rebours, 4 ambiance, 5 meteo, 6 reserve et inutilise, 7 citations (DUR : nombre de citations), 8 challenge Recalbox, 9 recompenses Recalbox, 10 sante Recalbox, 11 scores en direct");
+  f.println("# Les lignes qui suivent regroupent les reglages propres a chaque widget, puis la sequence, puis les MODE et DUR de chaque numero");
   f.println("[WIDGETS]");
+  f.println("# Citations (7) : themes choisis");
   f.println("WIDGET_QTHEME=" + decoQuoteTheme);   // v100
+  f.println("# Scores en direct (11) : competitions sport/ligue (3 au plus), equipes favorites (4 au plus, vide pour tous les matchs), prochains matchs : 1 oui");
   f.println("WIDGET_SPORTS_LEAGUES=" + sportsLeagues); f.println("WIDGET_SPORTS_TEAMS=" + sportsTeams); f.println("WIDGET_SPORTS_NEXT=" + String(sportsNext ? 1 : 0));   // v405
+  f.println("# Ambiance (4) : style de 0 a 8. Objets flottants du widget Liquide : 1 oui, 0 non");
   f.println("WIDGET_AMB=" + String(decoAmbStyle));   // v92
   f.println("WIDGET_LIQ_OBJ=" + String(decoLiqObj));   // v114 : relu comme DECO_LIQ_OBJ (les cles WIDGET_* sont normalisees en DECO_* au chargement)
+  f.println("# Compte a rebours (3) : une ligne par evenement, au format nom, date, annuel (1 oui), actif (1 oui), separes par le signe barre verticale ; a regler depuis la page web");
   for (int i = 0; i < DECO_EV_COUNT; i++) if (decoEvDate[i] && decoEvName[i].length()) f.println("WIDGET_EV_" + String(i + 1) + "=" + decoEvName[i] + "|" + String((unsigned long)decoEvDate[i]) + "|" + String(decoEvYearly[i] ? 1 : 0) + "|" + String(decoEvOn[i] ? 1 : 0));
+  f.println("# Lieu de la meteo (5) et de l'ephemeride (2) : latitude, longitude, nom ; a regler depuis la page Lieu");
   f.println("WIDGET_LAT=" + String(decoLat, 4)); f.println("WIDGET_LON=" + String(decoLon, 4)); f.println("WIDGET_PLACE=" + decoPlace);   // v91
   if (decoAmbCol[8][0] >= 0) f.println("WIDGET_LAVA_OIL=" + colorHex(decoAmbCol[8][0])); if (decoAmbCol[8][1] >= 0) f.println("WIDGET_LAVA_WAX=" + colorHex(decoAmbCol[8][1]));   for (int n = 1; n <= 7; n++) { if (decoAmbCol[n][0] >= 0) f.println("WIDGET_AMBC_" + String(n) + "_a=" + colorHex(decoAmbCol[n][0])); if (decoAmbCol[n][1] >= 0) f.println("WIDGET_AMBC_" + String(n) + "_b=" + colorHex(decoAmbCol[n][1])); }   // v311
+  f.println("# Sequence : fond (0 playlist de GIFs, 1 widgets seuls sans playlist), declencheur, ordre, widgets supplementaires ; a regler depuis la page web");
   f.println("WIDGET_BG=" + String(decoWidgetsOnly ? 1 : 0)); f.println("WIDGET_TRIGGER=" + String(decoTrigMode)); f.println("WIDGET_MAIN_ORDER=" + String(decoMainOrder)); f.println("WIDGET_ADD_MODE=" + String(decoAddMode)); f.println("WIDGET_ADD_COUNT=" + String(decoAddCount));   // v86 -- v328 : ces 5 lignes etaient AVALEES par le commentaire « // v311 » (jamais ecrites : widgets seuls, declencheur, ordre, nombre d'extras perdus au redemarrage)
   for (int i = 0; i < DECO_ITEM_COUNT; i++) { f.println("WIDGET_MODE_" + String(i) + "=" + String(decoMode[i])); f.println("WIDGET_DUR_" + String(i) + "=" + String(decoDur[i])); }
   f.println();
