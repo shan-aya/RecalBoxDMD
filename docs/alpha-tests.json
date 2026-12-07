@@ -809,6 +809,48 @@
     "fr": "Ne supprimez qu'un dossier de test créé pour ce test.",
     "es": "Borre solo una carpeta de prueba creada para esta prueba."
    }
+  },
+  {
+   "id": "T24",
+   "area": "ALL",
+   "title": {
+    "en": "Commented config.ini (readable by hand)",
+    "fr": "config.ini commenté (lisible à la main)",
+    "es": "config.ini comentado (legible a mano)"
+   },
+   "steps": {
+    "en": [
+     "DMD web page → change one setting (for example the brightness) and press **Save** on any page that has a Save button. Wait for the confirmation.",
+     "Take the SD card out and open `config.ini` in a text editor (Notepad): it starts with a header (lines beginning with `#`), then each group of settings has a short title; the clock themes and the widget numbers are listed. The `key=value` lines are still there.",
+     "Edit one value by hand (for example `brightness=30`), keep the `#` lines, put the card back and restart the DMD: the new value is used. Do not put `#` or `;` inside a value (a Wi-Fi password with one of them is cut).",
+     "Press **Save** again on the web page: your own comments are replaced by the firmware ones (expected), your values are kept. Check that the `rgb_order=` line (and `boot_anim_ver=` if you have a boot animation) is still in the file after the save.",
+     "If you can: toolkit **Mode 1** on a new SD card → the `config.ini` it prepares starts with the same header."
+    ],
+    "fr": [
+     "Page web du DMD → changer un réglage (par exemple la luminosité) et appuyer sur **Enregistrer** sur une page qui a un bouton Enregistrer. Attendre la confirmation.",
+     "Sortir la carte SD et ouvrir `config.ini` dans un éditeur de texte (Bloc-notes) : il commence par un en-tête (lignes qui débutent par `#`), puis chaque groupe de réglages a un court titre ; les thèmes d'horloge et les numéros de widgets sont listés. Les lignes `clé=valeur` sont toujours là.",
+     "Modifier une valeur à la main (par exemple `brightness=30`), garder les lignes `#`, remettre la carte et redémarrer le DMD : la nouvelle valeur est utilisée. Ne mettez ni `#` ni `;` dans une valeur (un mot de passe Wi-Fi qui en contient est coupé).",
+     "Appuyer de nouveau sur **Enregistrer** sur la page web : vos propres commentaires sont remplacés par ceux du firmware (normal), vos valeurs sont conservées. Vérifier que la ligne `rgb_order=` (et `boot_anim_ver=` si vous avez une animation de démarrage) est toujours dans le fichier après l'enregistrement.",
+     "Si vous le pouvez : **Mode 1** du toolkit sur une carte SD neuve → le `config.ini` qu'il prépare commence par le même en-tête."
+    ],
+    "es": [
+     "Página web del DMD → cambiar un ajuste (por ejemplo el brillo) y pulsar **Guardar** en una página que tenga botón Guardar. Esperar la confirmación.",
+     "Sacar la tarjeta SD y abrir `config.ini` en un editor de texto (Bloc de notas): empieza con una cabecera (líneas que comienzan por `#`), y cada grupo de ajustes tiene un título corto; se listan los temas de reloj y los números de widgets. Las líneas `clave=valor` siguen ahí.",
+     "Modificar un valor a mano (por ejemplo `brightness=30`), conservar las líneas `#`, volver a poner la tarjeta y reiniciar el DMD: se usa el nuevo valor. No ponga `#` ni `;` dentro de un valor (una contraseña Wi-Fi que los contenga se corta).",
+     "Pulsar **Guardar** otra vez en la página web: sus comentarios se sustituyen por los del firmware (normal), sus valores se conservan. Comprobar que la línea `rgb_order=` (y `boot_anim_ver=` si tiene una animación de arranque) sigue en el archivo tras guardar.",
+     "Si puede: **Modo 1** del toolkit en una tarjeta SD nueva → el `config.ini` que prepara empieza con la misma cabecera."
+    ]
+   },
+   "expect": {
+    "en": "config.ini is readable and explained by comments; every value and the behaviour of the DMD are unchanged; a hand edit is taken after a restart; a web save keeps your values and the `rgb_order=` line; Mode 1 writes the header.",
+    "fr": "config.ini est lisible et expliqué par des commentaires ; chaque valeur et le comportement du DMD sont inchangés ; une modification à la main est prise en compte après un redémarrage ; un enregistrement web conserve vos valeurs et la ligne `rgb_order=` ; le Mode 1 écrit l'en-tête.",
+    "es": "config.ini es legible y está explicado con comentarios; cada valor y el comportamiento del DMD no cambian; una edición a mano se aplica tras reiniciar; un guardado web conserva sus valores y la línea `rgb_order=`; el Modo 1 escribe la cabecera."
+   },
+   "warn": {
+    "en": "Copy config.ini somewhere safe before editing it by hand.",
+    "fr": "Copiez config.ini en lieu sûr avant de le modifier à la main.",
+    "es": "Copie config.ini en un lugar seguro antes de editarlo a mano."
+   }
   }
  ]
 }
