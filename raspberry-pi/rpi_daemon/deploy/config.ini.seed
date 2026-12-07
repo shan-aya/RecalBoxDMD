@@ -1,3 +1,15 @@
+# ------------------------------------------------------------
+# RecalBox DMD - fichier de configuration (config.ini)
+# Une ligne qui commence par # est un commentaire.
+# Ce fichier est reecrit a chaque sauvegarde depuis la page web : les
+# commentaires sont alors remplaces, et toute ligne que la page web
+# ne connait pas est supprimee. Les valeurs, elles, sont conservees.
+# Apres une modification a la main, redemarrer le DMD.
+# N'utilisez ni # ni ; dans une valeur (mot de passe Wi-Fi compris) :
+# tout ce qui suit serait ignore.
+# 1 signifie active, 0 signifie desactive.
+# ------------------------------------------------------------
+
 # config.ini initial (premier demarrage) -- le toolkit y ajoute le Wi-Fi, les adresses des Recalbox, la langue, etc.
 first_boot=1
 feat_vpinball_dmd=1

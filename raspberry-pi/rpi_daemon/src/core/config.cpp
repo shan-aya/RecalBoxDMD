@@ -80,6 +80,21 @@ bool Config::writeKeys(const SdFs &fs, const std::map<std::string, std::string> 
     return false;
   }
   std::string all(data.begin(), data.end());
+  if (!existed) {
+    // fichier cree par le demon : en-tete explicatif (lignes # sans signe egal, jamais prises pour une « cle= » par la recherche ci-dessous ; meme texte que le toolkit et la page web du firmware 4.39)
+    all =
+        "# ------------------------------------------------------------\n"
+        "# RecalBox DMD - fichier de configuration (config.ini)\n"
+        "# Une ligne qui commence par # est un commentaire.\n"
+        "# Ce fichier est reecrit a chaque sauvegarde depuis la page web : les\n"
+        "# commentaires sont alors remplaces, et toute ligne que la page web\n"
+        "# ne connait pas est supprimee. Les valeurs, elles, sont conservees.\n"
+        "# Apres une modification a la main, redemarrer le DMD.\n"
+        "# N'utilisez ni # ni ; dans une valeur (mot de passe Wi-Fi compris) :\n"
+        "# tout ce qui suit serait ignore.\n"
+        "# 1 signifie active, 0 signifie desactive.\n"
+        "# ------------------------------------------------------------\n\n";
+  }
   for (const auto &p : kv) {
     std::string needle = p.first + "=";
     // premiere occurrence de "cle=" EN DEBUT DE LIGNE (le firmware cherche la sous-chaine n'importe ou : « TZ= » pouvait tomber au milieu d'une autre cle)
