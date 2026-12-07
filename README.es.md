@@ -33,6 +33,7 @@
   - **GIF del juego durante la partida** (opción *Basic*, `/gifs_jeux`, exclusiones) — T10
   - Páginas web que vuelven solas tras una actualización — T07, **ajustes que sobreviven a los reinicios** (`config.ini` protegido) — T08, **cambio de Wi-Fi** — T09
   - Páginas web que **siguen respondiendo**, borrado de una carpeta de GIF sin reinicio — T23
+  - **Tarjetas «nombre del juego» con los colores del tema activo** (ESP32, Pi y toolkit) — T25
 - 🍓 **Demonio Raspberry Pi**
   - Orden de colores con vista previa en directo — T02, **nombres de archivo con acentos** (partición de medios en UTF-8) — T18, página Ajustes — T03, cambio de canal — T05, botón de actualización que se queda en alfa — T16
   - GIF del juego y **Playlist por Wi-Fi** — T10, T12
@@ -86,6 +87,7 @@ Detalle de cada prueba (pasos y resultado esperado): [ALPHA-TESTS.es.md](ALPHA-T
 | **T22** | Toolkit | Modo 1: control de versión, logos por nombre |
 | **T23** | ESP32 / Pi / Toolkit | Páginas web que responden, borrado de carpeta GIF |
 | **T24** | ESP32 / Pi / Toolkit | config.ini comentado (legible a mano) |
+| **T25** | ESP32 / Pi / Toolkit | Tarjetas de texto con los colores del tema activo |
 
 ## ⚠️ Conviene saber
 

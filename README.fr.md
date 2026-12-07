@@ -33,6 +33,7 @@
   - **GIF du jeu pendant la partie** (option *Basic*, `/gifs_jeux`, exclusions) — T10
   - Pages web qui reviennent toutes seules après une mise à jour — T07, **réglages qui survivent aux redémarrages** (`config.ini` protégé) — T08, **changement de Wi-Fi** — T09
   - Pages web qui **restent réactives**, suppression d'un dossier de GIF sans redémarrage — T23
+  - **Cartes « nom du jeu » aux couleurs du thème actif** (ESP32, Pi et toolkit) — T25
 - 🍓 **Démon Raspberry Pi**
   - Ordre des couleurs avec aperçu en direct — T02, **noms de fichiers accentués** (partition média en UTF-8) — T18, page Réglages — T03, changement de canal — T05, bouton de mise à jour qui reste en alpha — T16
   - GIF du jeu et **Playlist en Wi-Fi** — T10, T12
@@ -86,6 +87,7 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 | **T22** | Toolkit | Mode 1 : contrôle de version, logos par nom |
 | **T23** | ESP32 / Pi / Toolkit | Pages web réactives, suppression de dossier GIF |
 | **T24** | ESP32 / Pi / Toolkit | config.ini commenté (lisible à la main) |
+| **T25** | ESP32 / Pi / Toolkit | Cartes texte aux couleurs du thème actif |
 
 ## ⚠️ À savoir
 

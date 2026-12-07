@@ -275,13 +275,12 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 
 ## T25 · Text cards in the colours of the active theme  —  *ESP32 / Pi / Toolkit*
 
-Needs ESP32 firmware 4.40 (or Pi daemon 4.06) and toolkit 253125.
-
 **Steps**
 
-1. With toolkit 253125, install at least two themes on the card, including `recalbox-next`, then run **Mode 18** (text cards only) and copy the `systems` folder to the card.
-2. In Recalbox, select a game that has no logo: the DMD shows its name.
-3. Change the Recalbox theme and select that game again: the card takes the colour of the new theme, with no restart and no regeneration (it may stay the same if both themes give that system a close colour; try another system).
-4. Select a game that has a real logo: the logo is unchanged.
+1. You need ESP32 firmware 4.40 (or Pi daemon 4.06) and toolkit 253125.
+2. With the toolkit, install at least two themes on the card, including `recalbox-next`, then run **Mode 18** (text cards only) and copy the `systems` folder to the card.
+3. In Recalbox, select a game that has no logo: the DMD shows its name.
+4. Change the Recalbox theme and select that game again: the card takes the colour of the new theme, with no restart and no regeneration (it may stay the same if both themes give that system a close colour; try another system).
+5. Select a game that has a real logo: the logo is unchanged.
 
-**Expected**: Text cards stay readable and follow the theme; real logos and your own images are never recoloured; no restart, no black screen.
+**Expected** : Text cards stay readable and follow the theme; real logos and your own images are never recoloured; no restart, no black screen.

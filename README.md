@@ -33,6 +33,7 @@
   - **Game GIFs while playing** (option *Basic*, `/gifs_jeux`, exclusions) — T10
   - Web pages that come back by themselves after an update — T07, **settings that survive restarts** (`config.ini` protected) — T08, **Wi-Fi change** — T09
   - Web pages that **stay responsive**, deleting a GIF folder without restart — T23
+  - **Game-name cards in the colours of the active theme** (ESP32, Pi and toolkit) — T25
 - 🍓 **Raspberry Pi daemon**
   - Colour order with live preview — T02, **accented file names** (UTF-8 media partition) — T18, Settings page — T03, channel switch — T05, update button staying on alpha — T16
   - Game GIFs and **Playlist over Wi-Fi** — T10, T12
@@ -86,6 +87,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T22** | Toolkit | Mode 1: version check, logos by name |
 | **T23** | ESP32 / Pi / Toolkit | Responsive web pages, GIF folder deletion |
 | **T24** | ESP32 / Pi / Toolkit | Commented config.ini (readable by hand) |
+| **T25** | ESP32 / Pi / Toolkit | Text cards in the colours of the active theme |
 
 ## ⚠️ Good to know
 

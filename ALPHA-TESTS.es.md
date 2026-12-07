@@ -275,13 +275,12 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 
 ## T25 · Tarjetas de texto con los colores del tema activo  —  *ESP32 / Pi / Toolkit*
 
-Hacen falta el firmware ESP32 4.40 (o el demonio Pi 4.06) y el toolkit 253125.
-
 **Pasos**
 
-1. Con el toolkit 253125, instalar al menos dos temas en la tarjeta, incluido `recalbox-next`, ejecutar el **Modo 18** (solo tarjetas de texto) y copiar la carpeta `systems` a la tarjeta.
-2. En Recalbox, elegir un juego sin logo: el DMD muestra su nombre.
-3. Cambiar de tema en Recalbox y volver a ese juego: la tarjeta toma el color del nuevo tema, sin reiniciar ni regenerar (puede quedar igual si ambos temas dan a ese sistema un color parecido; probar otro sistema).
-4. Elegir un juego con un logo real: el logo no cambia.
+1. Hacen falta el firmware ESP32 4.40 (o el demonio Pi 4.06) y el toolkit 253125.
+2. Con el toolkit, instalar al menos dos temas en la tarjeta, incluido `recalbox-next`, ejecutar el **Modo 18** (solo tarjetas de texto) y copiar la carpeta `systems` a la tarjeta.
+3. En Recalbox, elegir un juego sin logo: el DMD muestra su nombre.
+4. Cambiar de tema en Recalbox y volver a ese juego: la tarjeta toma el color del nuevo tema, sin reiniciar ni regenerar (puede quedar igual si ambos temas dan a ese sistema un color parecido; probar otro sistema).
+5. Elegir un juego con un logo real: el logo no cambia.
 
-**Esperado**: las tarjetas de texto siguen legibles y siguen el tema; los logos reales y sus propias imágenes nunca se recolorean; sin reinicios ni pantalla negra.
+**Esperado** : Las tarjetas de texto siguen legibles y siguen el tema; los logos reales y sus propias imágenes nunca se recolorean; sin reinicios ni pantalla negra.
