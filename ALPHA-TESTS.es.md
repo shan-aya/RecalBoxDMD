@@ -258,3 +258,17 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 4. Toolkit → informe de *Diagnóstico*: aparece la parte «envíos de páginas abandonados» (cero o algunas interrupciones es normal).
 
 **Esperado** : Las páginas siempre responden; los ajustes sobreviven a los reinicios; borrar una carpeta nunca reinicia el DMD ni vacía una playlist; el informe de diagnóstico muestra los contadores de envío.
+
+## T24 · config.ini comentado (legible a mano)  —  *ESP32 / Pi / Toolkit*
+
+**Copie config.ini en un lugar seguro antes de editarlo a mano.**
+
+**Pasos**
+
+1. Página web del DMD → cambiar un ajuste (por ejemplo el brillo) y pulsar **Guardar** en una página que tenga botón Guardar. Esperar la confirmación.
+2. Sacar la tarjeta SD y abrir `config.ini` en un editor de texto (Bloc de notas): empieza con una cabecera (líneas que comienzan por `#`), y cada grupo de ajustes tiene un título corto; se listan los temas de reloj y los números de widgets. Las líneas `clave=valor` siguen ahí.
+3. Modificar un valor a mano (por ejemplo `brightness=30`), conservar las líneas `#`, volver a poner la tarjeta y reiniciar el DMD: se usa el nuevo valor. No ponga `#` ni `;` dentro de un valor (una contraseña Wi-Fi que los contenga se corta).
+4. Pulsar **Guardar** otra vez en la página web: sus comentarios se sustituyen por los del firmware (normal), sus valores se conservan. Comprobar que la línea `rgb_order=` (y `boot_anim_ver=` si tiene una animación de arranque) sigue en el archivo tras guardar.
+5. Si puede: **Modo 1** del toolkit en una tarjeta SD nueva → el `config.ini` que prepara empieza con la misma cabecera.
+
+**Esperado** : config.ini es legible y está explicado con comentarios; cada valor y el comportamiento del DMD no cambian; una edición a mano se aplica tras reiniciar; un guardado web conserva sus valores y la línea `rgb_order=`; el Modo 1 escribe la cabecera.

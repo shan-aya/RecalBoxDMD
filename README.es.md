@@ -85,6 +85,7 @@ Detalle de cada prueba (pasos y resultado esperado): [ALPHA-TESTS.es.md](ALPHA-T
 | **T21** | Toolkit | Pestaña Avanzado (inicio, herramientas en la página, bloqueo de pestañas) |
 | **T22** | Toolkit | Modo 1: control de versión, logos por nombre |
 | **T23** | ESP32 / Pi / Toolkit | Páginas web que responden, borrado de carpeta GIF |
+| **T24** | ESP32 / Pi / Toolkit | config.ini comentado (legible a mano) |
 
 ## ⚠️ Conviene saber
 

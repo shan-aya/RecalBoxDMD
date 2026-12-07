@@ -85,6 +85,7 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 | **T21** | Toolkit | Onglet Avancé (accueil, outils dans la page, verrou d'onglets) |
 | **T22** | Toolkit | Mode 1 : contrôle de version, logos par nom |
 | **T23** | ESP32 / Pi / Toolkit | Pages web réactives, suppression de dossier GIF |
+| **T24** | ESP32 / Pi / Toolkit | config.ini commenté (lisible à la main) |
 
 ## ⚠️ À savoir
 

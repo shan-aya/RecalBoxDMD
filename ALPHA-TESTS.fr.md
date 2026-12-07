@@ -258,3 +258,17 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 4. Toolkit → rapport de *Diagnostic* : la partie « envois de pages abandonnés » apparaît (zéro ou quelques interruptions, c'est normal).
 
 **Attendu** : Les pages répondent toujours ; les réglages survivent aux redémarrages ; supprimer un dossier ne redémarre jamais le DMD et ne vide jamais une playlist ; le rapport de diagnostic montre les compteurs d'envoi.
+
+## T24 · config.ini commenté (lisible à la main)  —  *ESP32 / Pi / Toolkit*
+
+**Copiez config.ini en lieu sûr avant de le modifier à la main.**
+
+**Étapes**
+
+1. Page web du DMD → changer un réglage (par exemple la luminosité) et appuyer sur **Enregistrer** sur une page qui a un bouton Enregistrer. Attendre la confirmation.
+2. Sortir la carte SD et ouvrir `config.ini` dans un éditeur de texte (Bloc-notes) : il commence par un en-tête (lignes qui débutent par `#`), puis chaque groupe de réglages a un court titre ; les thèmes d'horloge et les numéros de widgets sont listés. Les lignes `clé=valeur` sont toujours là.
+3. Modifier une valeur à la main (par exemple `brightness=30`), garder les lignes `#`, remettre la carte et redémarrer le DMD : la nouvelle valeur est utilisée. Ne mettez ni `#` ni `;` dans une valeur (un mot de passe Wi-Fi qui en contient est coupé).
+4. Appuyer de nouveau sur **Enregistrer** sur la page web : vos propres commentaires sont remplacés par ceux du firmware (normal), vos valeurs sont conservées. Vérifier que la ligne `rgb_order=` (et `boot_anim_ver=` si vous avez une animation de démarrage) est toujours dans le fichier après l'enregistrement.
+5. Si vous le pouvez : **Mode 1** du toolkit sur une carte SD neuve → le `config.ini` qu'il prépare commence par le même en-tête.
+
+**Attendu** : config.ini est lisible et expliqué par des commentaires ; chaque valeur et le comportement du DMD sont inchangés ; une modification à la main est prise en compte après un redémarrage ; un enregistrement web conserve vos valeurs et la ligne `rgb_order=` ; le Mode 1 écrit l'en-tête.

@@ -85,6 +85,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T21** | Toolkit | Advanced tab (home, tools inside the page, tab lock) |
 | **T22** | Toolkit | Mode 1: version check, logos by name |
 | **T23** | ESP32 / Pi / Toolkit | Responsive web pages, GIF folder deletion |
+| **T24** | ESP32 / Pi / Toolkit | Commented config.ini (readable by hand) |
 
 ## ⚠️ Good to know
 

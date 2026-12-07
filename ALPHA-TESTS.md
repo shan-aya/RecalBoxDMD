@@ -258,3 +258,17 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 4. Toolkit → *Diagnostic* report: the « abandoned page sends » section appears (zero or a few interruptions is normal).
 
 **Expected** : Pages always answer; settings survive restarts; deleting a folder never restarts the DMD nor empties a playlist; the diagnostic report shows the send counters.
+
+## T24 · Commented config.ini (readable by hand)  —  *ESP32 / Pi / Toolkit*
+
+**Copy config.ini somewhere safe before editing it by hand.**
+
+**Steps**
+
+1. DMD web page → change one setting (for example the brightness) and press **Save** on any page that has a Save button. Wait for the confirmation.
+2. Take the SD card out and open `config.ini` in a text editor (Notepad): it starts with a header (lines beginning with `#`), then each group of settings has a short title; the clock themes and the widget numbers are listed. The `key=value` lines are still there.
+3. Edit one value by hand (for example `brightness=30`), keep the `#` lines, put the card back and restart the DMD: the new value is used. Do not put `#` or `;` inside a value (a Wi-Fi password with one of them is cut).
+4. Press **Save** again on the web page: your own comments are replaced by the firmware ones (expected), your values are kept. Check that the `rgb_order=` line (and `boot_anim_ver=` if you have a boot animation) is still in the file after the save.
+5. If you can: toolkit **Mode 1** on a new SD card → the `config.ini` it prepares starts with the same header.
+
+**Expected** : config.ini is readable and explained by comments; every value and the behaviour of the DMD are unchanged; a hand edit is taken after a restart; a web save keeps your values and the `rgb_order=` line; Mode 1 writes the header.
