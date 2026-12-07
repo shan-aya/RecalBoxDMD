@@ -6925,7 +6925,19 @@ static void handleWebConfigSave()
 
   File f = SD.open("/config.tmp", FILE_WRITE);   // v319 : ecriture atomique (voir cfgCommitTmp)
   if (!f) { webServer->send(500, "text/plain", "ERR: SD write failed"); return; }
-  f.println("# Info"); f.println("info=" + String(showInfo ? "1" : "0"));
+  // v439 - 2026-12-07 - safe-modify - config.ini LISIBLE A LA MAIN (demande utilisateur) : lignes de commentaire (# en debut de ligne) ajoutees devant chaque groupe de reglages. REGLES (le fichier est relu par plusieurs lecteurs et patche par indexOf(cle + "=") NON ancre en debut de ligne) : (1) jamais de signe egal ni de nom de cle suivi d'un egal dans un commentaire, sinon writeConfigFlags()/cfgBackupOnce() le prendraient pour la vraie ligne ; (2) first_boot= reste la DERNIERE ligne (verification de fin de fichier v328 : 64 derniers octets) ; (3) commentaires sur ligne entiere uniquement, jamais en fin de ligne de valeur (loadConfig() coupe a # et ;). Aucun changement de cle, d'ordre ni de valeur.
+  f.println("# ------------------------------------------------------------");
+  f.println("# RecalBox DMD - fichier de configuration (config.ini)");
+  f.println("# Une ligne qui commence par # est un commentaire.");
+  f.println("# Ce fichier est reecrit a chaque sauvegarde depuis la page web : vos");
+  f.println("# commentaires sont remplaces par ceux-ci, et toute ligne que la page");
+  f.println("# web ne connait pas est supprimee. Les valeurs, elles, sont conservees.");
+  f.println("# Apres une modification a la main, redemarrer le DMD.");
+  f.println("# N'utilisez ni # ni ; dans une valeur (mot de passe Wi-Fi compris) :");
+  f.println("# tout ce qui suit serait ignore.");
+  f.println("# 1 signifie active, 0 signifie desactive.");
+  f.println("# ------------------------------------------------------------");
+  f.println(); f.println("# Info"); f.println("# Afficher les informations du jeu a l'ecran"); f.println("info=" + String(showInfo ? "1" : "0"));
   // language= re-ecrit ici avec la valeur RAM courante (uiLanguage, chargee
   // au boot depuis config.ini puis mise a jour immediatement par
   // handleWebConfigSaveLanguage() a chaque changement de langue) -- bug
@@ -6936,10 +6948,13 @@ static void handleWebConfigSave()
   // correctement ecrite par l'outil PC juste avant. handleWebConfigSaveAP()
   // (page AP) n'est PAS concernee : elle patche cle par cle via
   // writeConfigFlag(), qui preserve deja les cles non touchees.
+  f.println("# Langue de l'interface : fr, en ou es");
   f.println("language=" + uiLanguage);
-  f.println(); f.println("# Affichage"); f.println("brightness=" + String(b));
+  f.println(); f.println("# Affichage"); f.println("# Luminosite de 0 a 100 (pourcent)"); f.println("brightness=" + String(b));
   // v110 -- reglages hi-score/info/description/RA (voir declaration) --
   // remplace la reecriture SCORE_ENABLED/... retiree en v104.
+  f.println(); f.println("# Fonctions Recalbox : meilleurs scores, infos, descriptions, RetroAchievements");
+  f.println("# Suffixe ingame : pendant une partie. Suffixe browse : en parcourant la liste des jeux.");
   f.println("feat_hiscore_ingame=" + String(featHiscoreIngame ? "1" : "0"));
   f.println("feat_hiscore_browse=" + String(featHiscoreBrowse ? "1" : "0"));
   f.println("feat_info_ingame=" + String(featInfoIngame ? "1" : "0"));
@@ -6948,19 +6963,29 @@ static void handleWebConfigSave()
   f.println("feat_description_browse=" + String(featDescriptionBrowse ? "1" : "0"));
   f.println("feat_ra_ingame=" + String(featRaIngame ? "1" : "0"));
   f.println("feat_ra_browse=" + String(featRaBrowse ? "1" : "0"));
+  f.println(); f.println("# Repetitions (0 a 20) en partie et en navigation, duree d'affichage en secondes (3 a 30)");
   f.println("feat_repeat_cycles=" + String(featRepeatCycles));
   f.println("feat_repeat_browse_cycles=" + String(featRepeatBrowseCycles));
   f.println("feat_dwell_seconds=" + String(featDwellSeconds));
+  // v439 : bloc deplace ici depuis le milieu du groupe hi-score (lisibilite) ; l'ordre des cles n'a aucun effet sur la relecture
+  f.println(); f.println("# GIFs du jeu : pendant la partie, en veille demo, melanges aux autres, nombre de GIFs");
+  f.println("feat_game_gifs=" + String(featGameGifs ? "1" : "0"));          // v421 : sinon perdu a la prochaine sauvegarde (reecriture complete)
+  f.println("feat_demo_gifs=" + String(featDemoGifs ? "1" : "0"));          // v421 : GIFs du jeu en veille demo de jeux
+  f.println("feat_game_gifs_mixed=" + String(featGameGifsMixed ? "1" : "0"));   // v426 : DOIT figurer ici sinon perdu a la prochaine sauvegarde
+  f.println("game_gif_count=" + String(gameGifCount));                    // v421
+  f.println(); f.println("# Suivre la Recalbox : veille demo, clips, theme, priorite de la langue");
   f.println("feat_demo_follow=" + String(featDemoFollow ? "1" : "0"));
   f.println("feat_clip_follow=" + String(featClipFollow ? "1" : "0"));
   f.println("feat_theme_follow=" + String(featThemeFollow ? "1" : "0"));
   f.println("feat_lang_priority=" + String(featLangPriority ? "1" : "0"));
   // v398 -- logos reels : DOIVENT figurer ici, sinon perdus a chaque sauvegarde web (meme piege que theme_last).
+  f.println(); f.println("# Logos : mode, nouveaux themes automatiques, themes coches et themes deja vus");
   f.println("feat_reels_mode=" + String(g_reelsMode));
   f.println("reels_auto_new=" + String(g_reelsAutoNew ? "1" : "0"));
   f.println("reels_themes=" + g_reelsChecked);
   f.println("reels_seen=" + g_reelsSeen);
   // v239 -- dernier theme / langue / region recus de la Recalbox (reappliques au demarrage) : DOIVENT figurer ici, sinon perdus a chaque sauvegarde web.
+  f.println(); f.println("# Memoire ecrite automatiquement (ne pas modifier) : dernier theme, langue et region recus de la Recalbox, derniere date");
   f.println("theme_last=" + g_themeWanted);
   f.println("lang_last=" + g_themeLangWanted);
   f.println("region_last=" + g_themeRegionWanted);
@@ -6972,15 +6997,19 @@ static void handleWebConfigSave()
   // remis a false (defaut compile) au boot suivant TOUTE sauvegarde web,
   // meme totalement sans rapport avec vpinball. Cause racine du flag
   // "reinitialise tout seul" observe en Phase 3 (RB2/DMD2).
+  f.println(); f.println("# Divers : DMD du Pinball VPX, derniere mise a jour OTA (automatique), fenetre RetroAchievements, mode Recalbox natif");
   f.println("feat_vpinball_dmd=" + String(featVpinballDmd ? "1" : "0"));
   f.println("ota_last=" + g_otaLast);   // v71 -- DOIT figurer ici sinon perdu a chaque sauvegarde web
   f.println("feat_ra_window=" + String(featRaWindow ? "1" : "0")); // v72 -- DOIT figurer ici sinon remis a 0 a chaque sauvegarde web
   f.println("recalbox_native_mode=" + String(recalboxNativeMode ? "1" : "0")); // v66 -- DOIT figurer ici sinon remis a 0 a chaque sauvegarde web (voir commentaire ci-dessus)
-  f.println(); f.println("# Playlist"); f.println("playlist=" + playlistName); f.println("playlist_last=" + playlistLast); f.println("random=" + String(playlistRandom ? "1" : "0"));   // v352 : playlist_last
-  f.println(); f.println("# Wi-Fi");
+  f.println(); f.println("# Playlist"); f.println("# Nom du fichier de playlist, derniere playlist utilisee, ordre aleatoire");
+  f.println("playlist=" + playlistName); f.println("playlist_last=" + playlistLast); f.println("random=" + String(playlistRandom ? "1" : "0"));   // v352 : playlist_last
+  f.println(); f.println("# Wi-Fi : activation, nom du reseau, mot de passe (sans # ni ;)");
   f.println("wifi_enabled=" + String(wifiEnabled ? "1" : "0")); f.println("wifi_ssid=" + wifiSSID); f.println("wifi_password=" + wifiPassword);
+  f.println("# Bluetooth : activation et nom");
   f.println("bluetooth_enabled=" + String(bluetoothEnabled ? "1" : "0")); f.println("bluetooth_name=" + bluetoothName);
-  f.println(); f.println("wifi_static_enabled=" + String(wifiStaticEnabled ? "1" : "0")); f.println("wifi_static_ip=" + wifiStaticIP);
+  f.println(); f.println("# IP fixe : 1 pour l'activer, sinon DHCP. Adresse, passerelle, masque, DNS 1 et 2");
+  f.println("wifi_static_enabled=" + String(wifiStaticEnabled ? "1" : "0")); f.println("wifi_static_ip=" + wifiStaticIP);
   f.println("wifi_gateway=" + wifiGateway); f.println("wifi_subnet=" + wifiSubnet);
   f.println("wifi_dns1=" + wifiDNS1); f.println("wifi_dns2=" + wifiDNS2);
   // v2 - 2026-09-17 - safe-modify - meme classe de bug que feat_vpinball_dmd
@@ -6992,9 +7021,11 @@ static void handleWebConfigSave()
   // aucun champ de formulaire web, seulement modifiable en editant
   // config.ini a la main) mais meme risque de perte silencieuse au 1er
   // /save venu.
-  f.println(); f.println("# MQTT"); f.println("recalbox_ip=" + recalboxIP); f.println("recalbox_ips=" + rbListCsv()); f.println("recalbox_target=" + String(recalboxTarget));
+  f.println(); f.println("# MQTT"); f.println("# Adresse de la Recalbox, liste des Recalbox connues, numero de celle visee, sujet des evenements");
+  f.println("recalbox_ip=" + recalboxIP); f.println("recalbox_ips=" + rbListCsv()); f.println("recalbox_target=" + String(recalboxTarget));
   f.println("mqtt_event_topic=" + mqttEventTopic);
   f.println(); f.println("# Clock (horloge retro themes)");
+  f.println("# Theme, intervalle (en nombre de GIFs puis en minutes), duree en secondes, couleur au format hexadecimal, fuseau horaire");
   f.println("[CLOCK]"); f.println("CLOCK_ENABLED=" + String(clockEnabled ? "1" : "0"));
   f.println("CLOCK_SCHEMA=2"); f.println("CLOCK_NEON_STYLE=" + String(clockNeonStyle)); f.println("CLOCK_THEME=" + String(clockTheme)); f.println("CLOCK_THEMES_MASK=" + String(clockThemeMask)); f.println("CLOCK_INTERVAL=" + String(clockIntervalGifs));
   f.println("CLOCK_INTERVAL_MIN=" + String(clockIntervalMin)); f.println("CLOCK_DURATION=" + String(clockDuration));
@@ -7008,13 +7039,14 @@ static void handleWebConfigSave()
   for (int i = 0; i < 5; i++) { f.println("CLOCK_ANIM_" + String(i) + "=" + colorHex(clockAnimCol[i])); f.println("CLOCK_DIGIT_" + String(i) + "=" + colorHex(clockDigitCol[i])); }   // v103
   f.println("TZ=" + clockTimeZone);
   f.println(); f.println("# Bouton physique (page /config/button)");
+  f.println("# Broche, action de chaque geste (court, double, long, tres long), durees des appuis longs en millisecondes");
   f.println("[BUTTON]"); f.println("BTN_ENABLED=" + String(btnEnabled ? "1" : "0")); f.println("BTN_PIN=" + String(btnPin));
   f.println("BTN_ACT_SHORT=" + String(btnActShort)); f.println("BTN_ACT_DOUBLE=" + String(btnActDouble));
   f.println("BTN_ACT_LONG=" + String(btnActLong)); f.println("BTN_ACT_VLONG=" + String(btnActVLong));
   f.println("BTN_LONG_MS=" + String(btnLongMs)); f.println("BTN_VLONG_MS=" + String(btnVLongMs));
-  f.println(); f.println("# Planificateur de luminosite (page /config/brightness)");   // v357
+  f.println(); f.println("# Planificateur de luminosite (page /config/brightness) : activation et plages horaires, a regler depuis la page web");   // v357
   f.println("BRIGHT_SCHED_ON=" + String(brightSchedOn ? "1" : "0")); f.println("BRIGHT_SCHED=" + brightSchedStr);
-  f.println(); f.println("# Decor (page /config/widgets) : DECO_MODE_n 0=off 1=a la place de l'horloge 2=en plus ; DECO_DUR_n en secondes");
+  f.println(); f.println("# Decor (page /config/widgets) : pour chaque element, MODE 0 desactive, 1 a la place de l'horloge, 2 en plus de l'horloge ; DUR en secondes");
   f.println("[WIDGETS]");
   f.println("WIDGET_QTHEME=" + decoQuoteTheme);   // v100
   f.println("WIDGET_SPORTS_LEAGUES=" + sportsLeagues); f.println("WIDGET_SPORTS_TEAMS=" + sportsTeams); f.println("WIDGET_SPORTS_NEXT=" + String(sportsNext ? 1 : 0));   // v405
@@ -7041,7 +7073,8 @@ static void handleWebConfigSave()
     bool anyW = false; for (int i = 0; i < DECO_ITEM_COUNT; i++) if (i != 6 && decoMode[i] != 0) anyW = true;
     if (decoWidgetsOnly ? anyW : (playlistName.length() > 0)) g_firstBoot = false;
   }
-  f.println("first_boot=" + String(g_firstBoot ? "1" : "0"));
+  f.println("# Premier demarrage : 1 tant que la configuration n'est pas complete (ecrit automatiquement). Ne rien ajouter apres cette ligne.");
+  f.println("first_boot=" + String(g_firstBoot ? "1" : "0"));   // v439 : DOIT rester la derniere ligne (verification de fin de fichier v328)
   f.close();
   if (!cfgCommitTmp()) { webServer->send(500, "text/plain", "ERR: SD write failed (config.ini conserve)"); return; }
   {   // v328 -- verification : la fin du fichier relu doit contenir « first_boot= » (ecriture complete) ; sinon on ne repond PAS OK
