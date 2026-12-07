@@ -12942,3 +12942,10 @@ ohup setsid python3 ..., lance a l'origine par marquee.sh) sans redemarrer la Re
 - **En-tete du toolkit / Pi** : meme texte de 11 lignes (ASCII, sans signe egal) ; toolkit = branche dev/tool-config-header d43e4359 (outil v124, Scope: common, base dev/diag-privacy) ; Pi = branche dev/pub-pi405-alpha 6eef4465 (raspberry-pi/rpi_daemon, VRAIE source du demon : l'ancien dossier firmware arduino IDE/RecalBox_DMD/rpi_daemon des branches fw-netmem est une COPIE perimee, PI_VERSION 3.98).
 - **Erreur de methode** (rappel du developpeur) : regles de DEV_RULES.md lues apres coup ; voir la memoire feedback_read_project_rules_before_coding.
 - **Restes** : docs/alpha-tests.json (main) et TARGETS du bot Discord pointent encore le toolkit 253123 ; branches dev non poussees (dev/config-ini-readable, dev/config-ini-header, dev/tool-config-header, dev/fw-stable-431) ; stable du toolkit 253124 non publiee (decision : fonction DMD, pas de test RB10/RB11) ; restauration depuis config.bak non testee sur le stable.
+
+## 2026-12-07 - Cartes texte teintees selon le theme actif (etape 1 : ESP32, branche dev/text-card-tint)
+
+- Decisions utilisateur : cartes TEXTE seulement ; couleur appliquee A L'AFFICHAGE (le theme change a la volee, un fichier fige est refuse) ; AUCUNE case a cocher : automatique si le firmware le permet, sinon couleurs du theme par defaut de Recalbox (ou gris).
+- Format : repere de 4 pixels quasi noirs ligne 1, x 0..3 (0x0802, 0x1001, puis la luminance de la couleur de base en 2 quartets) ; non porteurs du filigrane DGC. Couleurs : _themes/<theme>/_colors.txt, une ligne systeme=RRGGBB.
+- fw 4.40 alpha : drawRaw565() reteinte le tampon existant (aucun tampon ajoute), 1 lecture SD par systeme, statique +64 o (89 264). Valide sur DMD2 (journal + rendu confirme par l'utilisateur) avec une compilation d'essai ; le build commite n'a plus les ajouts d'essai. NON publie.
+- Reste : etape 2 (toolkit : cartes colorees + repere ; paquet de themes : _colors.txt, verifier qu'il est bien copie ; cas des logos reels), etape 3 (demon Pi). DMD2 : dossier /systems/_cardtest et _colors.txt vides dans recalbox-next et bounitos-midnight.

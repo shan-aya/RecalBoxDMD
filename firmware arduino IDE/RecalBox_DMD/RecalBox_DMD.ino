@@ -1,3 +1,4 @@
+// v440 - 2026-12-07 - safe-modify - ALPHA 4.40 (base 4.39) : CARTES TEXTE TEINTEES SELON LE THEME (etape 1, ESP32 seul) : drawRaw565() reconnait le repere d'une carte et la reteinte avec la couleur du systeme lue dans _themes/<theme>/_colors.txt ; sans repere / theme / ligne : affichage inchange. Branche dev/text-card-tint, NON publie.
 // v439 - 2026-12-07 - safe-modify - ALPHA 4.39 (base 4.38) : config.ini LISIBLE A LA MAIN (demande utilisateur) : handleWebConfigSave() (web_config.h) ecrit des lignes de commentaire (# en debut de ligne, ASCII, sans signe egal) devant chaque groupe de reglages + un en-tete explicatif ; bloc « GIFs du jeu » regroupe (ordre des cles sans effet). Aucun changement de cle ni de valeur ; meme chemin d'ecriture atomique (config.tmp, cfgCommitTmp, config.bak) ; first_boot= reste la derniere ligne. Branche dev/config-ini-readable. Compile, NON valide sur dalle. COMPLEMENT du meme jour : (1) BUG PREEXISTANT corrige dans handleWebConfigSave() : cles ecrites ailleurs par writeConfigFlag() mais jamais re-emises par la reecriture complete, donc PERDUES a chaque sauvegarde web : rgb_order (copie de l'ordre des couleurs, v429), boot_anim_ver, boot_ver_<fete>, boot_anim_try / tryfw / tryday (v363/v367) ; (2) commentaires detailles des blocs [CLOCK] (themes 0 a 8, style Neon, masque) et [WIDGETS] (numeros 0 a 11, reglages par widget, sequence) ; ligne vide avant Bluetooth.
 // v438 - 2026-12-06 - safe-modify - ALPHA 4.38 (base 4.37) : page Reglages (accueil web) - « Enregistrer » ne reprend plus le DMD 3 s apres (le DMD quittait le mode config et affichait « Recalbox connectee » puis la playlist, contrairement aux autres pages) ; reprise = bouton, fermeture de la page ou 3 min sans activite. FW_VERSION_NUM 437 -> 438.
 // v437 - 2026-12-02 - safe-modify - COMPTEURS D ECHECS D ENVOI WEB DANS /diag-data (diagnostic, base alpha 436) : un utilisateur voit ses pages web bloquees (fond bleu / chargement sans fin) alors que la liaison Wi-Fi est saine ; les lignes « tcpSendAll stall » n existaient que sur la liaison serie, invisibles du toolkit. Maintenant : compteurs stall / erreur TCP / lecture SD + les 3 derniers abandons (age, page, octets envoyes / total, errno, RSSI, type, mode AP) exposes par /diag-data (cles wf et wfl) ; uniquement dans les chemins d echec (aucun cout dans l envoi normal), ~100 o de RAM statique. Aucun changement de comportement. Compile : voir DECISIONS.md ; NON valide sur dalle.
@@ -6561,6 +6562,76 @@ static String defaultsLangPath(const String &rawPath)
   return String(P) + g_defLang + "/" + name;
 }
 
+// v440 -- CARTES TEXTE TEINTEES SELON LE THEME. Une carte porte un repere de 4 pixels quasi noirs (ligne 1, x 0..3) : 2 pixels fixes + la luminance de sa couleur de base.
+// Couleur du theme actif : /systems/_defaults/_themes/<theme>/_colors.txt, une ligne « systeme=RRGGBB ». Pas de repere, pas de theme, pas de ligne ou tas bas = image affichee telle quelle.
+extern String g_logoTheme;
+static bool cardThemeColor(const String &rawPath, uint8_t *rgb)
+{
+  static char key[56] = "";            // « theme/systeme » de la derniere recherche (reussie ou non) : une seule lecture SD par systeme
+  static uint8_t cached[3];
+  static bool found = false;
+  if (g_logoTheme.length() == 0 || !rawPath.startsWith("/systems/")) return false;
+  const int end = rawPath.indexOf('/', 9);
+  if (end < 0) return false;
+  const String sys = rawPath.substring(9, end);
+  char want[sizeof(key)];
+  snprintf(want, sizeof(want), "%s/%s", g_logoTheme.c_str(), sys.c_str());
+  if (strcmp(want, key) != 0)
+  {
+    if (ESP.getMaxAllocHeap() < CMD_GAME_MIN_HEAP_FOR_FILE_OPEN) return false;   // pas memorise : nouvel essai a la prochaine carte
+    strcpy(key, want);
+    found = false;
+    File f = SD.open(("/systems/_defaults/_themes/" + g_logoTheme + "/_colors.txt").c_str(), FILE_READ);
+    if (f)
+    {
+      char line[48];
+      size_t n = 0;
+      while (!found)
+      {
+        const int c = f.read();
+        if (c >= 0 && c != '\n') { if (c != '\r' && n < sizeof(line) - 1) line[n++] = (char)c; continue; }
+        line[n] = 0;
+        char *eq = strchr(line, '=');
+        if (eq && strlen(eq + 1) == 6)
+        {
+          *eq = 0;
+          if (sys == line)
+          {
+            const uint32_t v = strtoul(eq + 1, nullptr, 16);
+            cached[0] = v >> 16; cached[1] = v >> 8; cached[2] = v;
+            found = true;
+          }
+        }
+        n = 0;
+        if (c < 0) break;
+      }
+      f.close();
+    }
+    Serial.println("[CARD] couleur " + String(key) + (found ? " lue" : " absente"));
+  }
+  if (found) memcpy(rgb, cached, 3);
+  return found;
+}
+
+static void cardTintBuffer(const String &rawPath, uint16_t *px)
+{
+  const uint16_t *m = px + RAW565_W;
+  if (m[0] != 0x0802 || m[1] != 0x1001 || (m[2] & ~0x1803) != 0x0020 || (m[3] & ~0x1803) != 0x0020) return;
+  int base = ((((m[2] >> 11) << 2) | (m[2] & 3)) << 4) | (((m[3] >> 11) << 2) | (m[3] & 3));
+  base = constrain(base, 16, 250);
+  uint8_t col[3];
+  if (!cardThemeColor(rawPath, col)) return;
+  for (size_t i = 0; i < (size_t)RAW565_W * RAW565_H; i++)
+  {
+    const uint16_t v = px[i];
+    const int y = (((v >> 11) << 3) * 77 + (((v >> 5) & 63) << 2) * 150 + ((v & 31) << 3) * 29) >> 8;
+    int c[3];
+    for (int k = 0; k < 3; k++)      // sous la luminance de base : noir -> couleur ; au-dessus : couleur -> blanc (reflets)
+      c[k] = (y <= base) ? col[k] * y / base : col[k] + (255 - col[k]) * (y - base) / (255 - base);
+    px[i] = (uint16_t)(((c[0] & 0xF8) << 8) | ((c[1] & 0xFC) << 3) | (c[2] >> 3));
+  }
+}
+
 static bool drawRaw565(const String &rawPath)
 {
   // Garde-fou heap bas (2026-08-09, v62) -- CENTRALISE ici plutot qu'au
@@ -6627,11 +6698,12 @@ static bool drawRaw565(const String &rawPath)
     f.close();
     return false;
   }
+  f.close();                                  // v440 : ferme avant la lecture eventuelle du fichier de couleurs
+  cardTintBuffer(rawPath, raw565FullBuf);
 
   for (int y = 0; y < RAW565_H; y++)
     display->drawRGBBitmap(0, y, raw565FullBuf + (size_t)y * RAW565_W, RAW565_W, 1);
 
-  f.close();
   return true;
 }
 
@@ -12314,7 +12386,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 439
+#define FW_VERSION_NUM 440
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
