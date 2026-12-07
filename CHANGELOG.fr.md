@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-07 — Firmware 4.40 (alpha) : les cartes « nom du jeu » prennent les couleurs du thème actif
+
+- **Cartes texte** (le nom du jeu affiché quand un jeu n'a pas de logo) : le DMD les colore maintenant à l'affichage selon le thème Recalbox actif, et suit un changement de thème sans rien régénérer. `recalbox-next` utilise la couleur Recalbox de chaque système ; les autres thèmes la couleur dominante de leur logo de système (gris si ce logo est monochrome). Il faut des cartes et des couleurs de thème écrites par le toolkit 253125 ou plus ; les cartes existantes et les vrais logos s'affichent comme avant.
+
 ## 2026-12-07 — Démon Pi 4.05 (alpha) : config.ini créé avec un en-tête explicatif
 
 - **config.ini** : quand le démon crée lui-même le fichier (carte neuve), il commence par un en-tête de commentaires (rôle du fichier, `#` = commentaire, `1` activé / `0` désactivé, ne pas utiliser `#` ni `;` dans une valeur). Le fichier d'amorçage du premier démarrage porte le même en-tête. Un fichier existant n'est pas modifié ; aucune clé ni valeur ne change.

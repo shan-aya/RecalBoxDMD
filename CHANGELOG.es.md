@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-07 — Firmware 4.40 (alpha): las tarjetas «nombre del juego» toman los colores del tema activo
+
+- **Tarjetas de texto** (el nombre del juego que se muestra cuando un juego no tiene logo): el DMD las colorea ahora al mostrarlas según el tema activo de Recalbox, y sigue un cambio de tema sin regenerar nada. `recalbox-next` usa el color de Recalbox de cada sistema; los demás temas, el color dominante de su logo de sistema (gris si ese logo es monocromo). Hacen falta tarjetas y colores de tema escritos por el toolkit 253125 o posterior; las tarjetas existentes y los logos reales se muestran como antes.
+
 ## 2026-12-07 — Demonio Pi 4.05 (alfa): config.ini creado con una cabecera explicativa
 
 - **config.ini**: cuando el demonio crea él mismo el archivo (tarjeta nueva), empieza con una cabecera de comentarios (qué es el archivo, `#` = comentario, `1` activado / `0` desactivado, no usar `#` ni `;` dentro de un valor). El archivo semilla del primer arranque lleva la misma cabecera. Un archivo existente no se modifica; no cambia ninguna clave ni valor.
