@@ -12,6 +12,7 @@
 
 #include "log.h"
 #include "brightsched.h"
+#include "cardtint.h"
 #include "netutil.h"
 #include "pngdecode.h"
 #include "score.h"
@@ -839,7 +840,17 @@ bool Engine::drawRaw565(const std::string &rawPath) {
   else return false;
   std::vector<uint8_t> buf;
   if (!fs_.readAll(use, buf, RAW565_FRAME_BYTES) || buf.size() != RAW565_FRAME_BYTES) return false;
-  d_.drawRGBBitmap(0, 0, reinterpret_cast<const uint16_t *>(buf.data()), DMD_W, DMD_H);
+  // 4.06 (firmware v440) : carte texte -> couleur du systeme dans le theme actif ; sans repere, theme ou ligne : image telle quelle
+  uint16_t *px = reinterpret_cast<uint16_t *>(buf.data());
+  const int base = cardMarkLuma(px, DMD_W);
+  if (base >= 0 && !themes_.logoTheme().empty()) {
+    std::vector<uint8_t> colors;
+    uint8_t rgb[3];
+    if (fs_.readAll("/systems/_defaults/_themes/" + themes_.logoTheme() + "/_colors.txt", colors, 65536) &&
+        cardColorLookup(std::string(colors.begin(), colors.end()), cardSystemOf(rawPath), rgb))
+      cardTint(px, (size_t)DMD_W * DMD_H, base, rgb);
+  }
+  d_.drawRGBBitmap(0, 0, px, DMD_W, DMD_H);
   return true;
 }
 

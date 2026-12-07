@@ -33,6 +33,7 @@ class ThemeLogos {
   // v3.74 -- des logos reels viennent d'etre envoyes (toolkit, Wi-Fi) : recharge les index / dossiers meme si la selection n'a pas change.
   bool refresh(const SdFs &fs) { requested_.clear(); return apply(fs); }
 
+  const std::string &logoTheme() const { return logoTheme_; }  // theme ACTIF ("" = logos par defaut)
   const std::string &wantedTheme() const { return wTheme_; }
   const std::string &wantedLang() const { return wLang_; }
   const std::string &wantedRegion() const { return wRegion_; }
