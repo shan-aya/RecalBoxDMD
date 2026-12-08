@@ -328,6 +328,7 @@ WebReply WebConfig::load() {
   // v3.93 : « utf8_fix » = 1 si la page web peut PROPOSER l'activation (script fat_utf8.sh installe ET partition en ascii) ; « utf8_last » = resultat de la derniere activation (en-cours / ok / ok:deja / echec:<raison>)
   add("utf8_fix", b01(!fs_.utf8Names() && !installPrefix().empty() && access((installPrefix() + "/bin/fat_utf8.sh").c_str(), X_OK) == 0));
   add("utf8_last", installPrefix().empty() ? "" : readSmall(installPrefix() + "/fat_utf8_last"));
+  add("census", fb("anon_stats", true));  // v4.07 : le demon envoie lui-meme son recensement anonyme (1) ; 0 = coupe par anon_stats=0 (capacite lue par le toolkit)
   add("platform", "rpi");  // materiel annonce au toolkit (l'ESP32 annonce "esp32") : compare la bonne version publiee (cle pi / version du manifeste)
   {
     std::lock_guard<std::mutex> lk(eng_.themeControl().m);

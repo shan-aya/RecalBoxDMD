@@ -40,6 +40,7 @@ add_library(dmd_core STATIC
   src/net/webserver.cpp
   src/net/netutil.cpp
   src/net/wifimanager.cpp
+  src/net/census.cpp
   src/hw/button.cpp
   src/web/webconfig.cpp
   src/web/webmedia.cpp)

@@ -24,6 +24,7 @@
 #include "udpserver.h"
 #include "wifimanager.h"
 #include "button.h"
+#include "census.h"
 #include "webconfig.h"
 #include "webserver.h"
 #ifdef WITH_HZELLER
@@ -217,6 +218,10 @@ int main(int argc, char **argv) {
   engine.setReloadHook([&button, &cfg] { button.configure(cfg); });
   webcfg.setButton(&button);
   button.start();
+
+  // v4.07 : recensement anonyme des DMD (nombre, version, branche) dans son propre fil ; config.ini anon_stats=0 : rien (voir census.h)
+  Census census(cfg);
+  census.start();
 
   logf("BOOT", "demon pret (carte = %s)", sd.c_str());
   uint64_t lastFallbackMs = 0;
