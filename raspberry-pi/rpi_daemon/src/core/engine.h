@@ -119,6 +119,12 @@ class Engine {
   void setConfigTitle(const std::string &t) { cfgMainMsg_ = t.empty() ? std::string("WEB DMD CONFIG") : t; }  // titre (ligne 1) de l'ecran de configuration, ex. « INSTALLATION »
   void webPage(const std::string &url);                   // une page est servie : « WEB DMD CONFIG » + adresse (triggerWebConfigModeSoft)
   void previewBrightness(int pct);                        // apercu live (RAM seulement)
+  // v4.08 -- APERCU DE LUMINOSITE (firmware 4.42) : animation de demarrage pendant le reglage. brightPreviewTouch() (thread web) note la valeur et l'heure ;
+  // renvoie true si le thread web doit poster brightPreview() (premier mouvement, aucun apercu en cours). Pendant l'apercu, la valeur est appliquee par sa boucle.
+  bool brightPreviewTouch(int pct);
+  bool brightPreviewOn() const { return brightPrevOn_.load(); }
+  void brightPreview();                                   // boucle principale (postMain) : jusqu'a page suivante / enregistrement / reprise / 30 s sans mouvement
+  void setBrightPreviewStop(std::function<bool()> fn) { brightStop_ = std::move(fn); }  // file UDP (emplacement generique) + service reseau, voir main.cpp
   void clockPreview(const std::string &theme);            // « -1 »..« 14 » ou « stop »
   bool takeHelloRequest() { return helloRequested_.exchange(false); }  // reprise apres un flux ZeDMD : annoncer le DMD a la Recalbox
   // --- mode diagnostic Wi-Fi / Recalbox (action 12 du bouton, page /config/diag) : voir diag.h ; non bloquant, avance dans tick()
@@ -244,6 +250,10 @@ class Engine {
   DiagHooks diagHooks_;
   DiagStats diag_;
   std::atomic<bool> diagActive_{false};
+  std::atomic<bool> brightPrevOn_{false};                  // v4.08 : apercu de luminosite demande ou en cours
+  std::atomic<int> brightPrevPct_{-1};
+  std::atomic<uint64_t> brightPrevLastMs_{0};
+  std::function<bool()> brightStop_;
   bool diagFromWeb_ = false, diagPingOut_ = false, diagHaveLink_ = false, diagPrevUp_ = false;
   std::atomic<uint64_t> diagWebSeenMs_{0};
   uint64_t diagUntilMs_ = 0;  // echeance du diagnostic lance par la Recalbox (CMD=diag) ; 0 = aucune (bouton / page web)

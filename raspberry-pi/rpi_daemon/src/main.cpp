@@ -185,6 +185,11 @@ int main(int argc, char **argv) {
     udp.tickPresence(nowMs());
     engine.pumpRbw();
   });
+  engine.setBrightPreviewStop([&queue, &udp, &engine] {   // v4.08 : apercu de luminosite (Engine::brightPreview)
+    udp.tickPresence(nowMs());
+    engine.pumpRbw();
+    return queue.pendingGeneric() || g_stop;
+  });
   engine.setDiagHooks({[&udp] { udp.sendPing(); }, [&udp] { return udp.pongCount(); }, [&udp] { return udp.lastPongMs(); }, [&udp] { return udp.lastPacketMs(); },
                        [&udp] { return udp.gapCount(); }, [&udp] { return udp.activeRecalbox(); }});  // mode diagnostic (action 12, page /config/diag)
   udp.setRxTrace(rxTrace);

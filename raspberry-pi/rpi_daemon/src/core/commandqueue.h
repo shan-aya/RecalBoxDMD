@@ -74,6 +74,11 @@ class CommandQueue {
     std::lock_guard<std::mutex> lk(m_);
     return !nav_.empty() || hasDefault_ || hasSystem_ || hasGame_ || hasGeneric_;
   }
+  // v4.08 -- emplacement generique seulement (stop, brightness, reboot...) : l'apercu de luminosite ne s'arrete pas pour default/system/game, ignores page ouverte (firmware 4.42)
+  bool pendingGeneric() {
+    std::lock_guard<std::mutex> lk(m_);
+    return hasGeneric_;
+  }
   uint64_t skipped() {
     std::lock_guard<std::mutex> lk(m_);
     return skipped_;

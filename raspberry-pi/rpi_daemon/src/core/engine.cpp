@@ -579,6 +579,75 @@ void Engine::previewBrightness(int pct) {  // RAM seulement : le reglage reel (c
   }
 }
 
+// v4.08 -- APERCU DE LUMINOSITE (meme principe que le firmware ESP32 4.42) : les 2 lignes de l'ecran de configuration ne permettent pas de juger la luminosite ; au 1er
+// mouvement du curseur (page ouverte), on joue l'animation de demarrage PAR DEFAUT (pas la saisonniere) en boucle, motif barres + degrade si elle manque.
+// Arret : une tache de la boucle principale (page suivante = webPage/webOpen, /save, « Reprendre DMD »), une commande generique de la Recalbox (pas default/system/game,
+// ignores page ouverte), arret du demon, ou 30 s sans mouvement. Pendant l'apercu, /set-brightness ne passe plus par runOnMain (il l'interromprait) : la boucle applique la valeur.
+bool Engine::brightPreviewTouch(int pct) {
+  brightPrevPct_ = pct;
+  brightPrevLastMs_ = nowMs();
+  bool expected = false;
+  return brightPrevOn_.compare_exchange_strong(expected, true);   // true = personne n'a encore demande l'apercu : a poster
+}
+
+void Engine::brightPreview() {
+  if (!configActive_ || mode_ != Mode::CONFIG) {   // page quittee entre-temps, ou ecran de premier demarrage / point d'acces : on ne prend pas l'ecran
+    logf("BRIGHT", "apercu ignore (mode config inactif)");
+    brightPrevOn_ = false;
+    return;
+  }
+  constexpr uint64_t T_IDLE = 30000, FRAME_MS = 40;
+  constexpr size_t FB = (size_t)DMD_W * DMD_H * 2;
+  abortDeco();
+  clock_.stop();
+  closeGifAll();
+  gifOpened_ = false;
+  currentPngPath_.clear();
+  pngDrawn_ = false;
+  mode_ = Mode::BLACK;
+  d_.clearScreen();
+  std::string path;
+  if (fs_.exists("/gifs/_boot/boot_anim.raw565pack")) path = "/gifs/_boot/boot_anim.raw565pack";
+  else if (fs_.exists("/boot_anim.raw565pack")) path = "/boot_anim.raw565pack";
+  std::vector<uint8_t> data;
+  if (!path.empty() && (!fs_.readAll(path, data) || data.size() < 2 * FB)) data.clear();
+  const uint32_t frames = (uint32_t)(data.size() / FB);
+  int appliedPct = -1;
+  auto stopNow = [&]() {
+    const int p = brightPrevPct_.load();
+    if (p != appliedPct && p >= 0 && p <= 100) { d_.setBrightness8((uint8_t)(p * 255 / 100)); appliedPct = p; }
+    if (nowMs() - brightPrevLastMs_.load() >= T_IDLE) return true;
+    if (mainTaskPending()) return true;
+    return brightStop_ && brightStop_();
+  };
+  if (!frames) {   // motif fixe
+    logf("BRIGHT", "apercu : animation de demarrage absente ou illisible -> motif");
+    static const uint8_t kBars[8][3] = {{255, 255, 255}, {255, 255, 0}, {0, 255, 255}, {0, 255, 0}, {255, 0, 255}, {255, 0, 0}, {0, 0, 255}, {128, 128, 128}};
+    for (int i = 0; i < 8; i++) d_.fillRect(i * 16, 0, 16, 16, Display::color565(kBars[i][0], kBars[i][1], kBars[i][2]));
+    for (int x = 0; x < 128; x++) { const uint8_t g = (uint8_t)(x * 2 + 1); d_.drawFastVLine(x, 16, 16, Display::color565(g, g, g)); }
+  } else {
+    logf("BRIGHT", "apercu : animation %s (%u images)", path.c_str(), (unsigned)frames);
+  }
+  uint32_t idx = 0, shown = 0;
+  uint64_t next = nowMs();
+  while (!stopNow()) {
+    if (nowMs() < next) { std::this_thread::sleep_for(std::chrono::milliseconds(2)); continue; }
+    next = nowMs() + FRAME_MS;
+    if (frames) {
+      d_.drawRGBBitmap(0, 0, reinterpret_cast<const uint16_t *>(data.data() + (size_t)idx * FB), DMD_W, DMD_H);
+      idx = (idx + 1) % frames;
+      shown++;
+    }
+    d_.show();   // presente l'image ET la luminosite du curseur
+  }
+  logf("BRIGHT", "apercu termine : %u images", (unsigned)shown);
+  brightPrevOn_ = false;
+  if (configActive_) {
+    mode_ = Mode::CONFIG;
+    drawConfigScreen();
+  }
+}
+
 // apercu d'un theme d'horloge : « -1 » (au hasard) .. « 14 », ou « stop » (on quitte la page : retour a l'ecran de configuration)
 void Engine::clockPreview(const std::string &theme) {
   if (theme == "stop") {

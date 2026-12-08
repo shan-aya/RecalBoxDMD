@@ -898,7 +898,10 @@ void WebConfig::registerRoutes() {
     if (!r.has("value")) { out.status = 400; out.body = "ERR: missing value"; return out; }
     const int b = std::atoi(r.arg("value").c_str());
     if (b < 0 || b > 100) { out.status = 400; out.body = "ERR: out of range"; return out; }
+    // v4.08 -- apercu de luminosite : pendant l'apercu, sa boucle applique la valeur (un runOnMain l'interromprait) ; au 1er mouvement, on le poste
+    if (eng_.brightPreviewOn()) { eng_.brightPreviewTouch(b); out.body = "OK"; return out; }
     eng_.runOnMain([&] { eng_.previewBrightness(b); });
+    if (eng_.brightPreviewTouch(b)) eng_.postMain([this] { eng_.brightPreview(); });
     out.body = "OK";
     return out;
   });
