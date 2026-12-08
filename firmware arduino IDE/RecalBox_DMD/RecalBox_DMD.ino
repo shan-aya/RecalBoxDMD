@@ -1,3 +1,4 @@
+// v433 - 2026-12-08 - safe-modify - STABLE 4.33 (base 4.32) : BUG ANCIEN CORRIGE (meme correctif que l'alpha 4.42, commit 9aa2c4ea, valide sur DMD2) : la luminosite de config.ini n'etait jamais appliquee au demarrage (display->begin() a 47 % par defaut avant la lecture de config.ini, aucun setBrightness8 ensuite : toute la session a 47 % jusqu'au 1er reglage / commande) ; bootApplyBrightness() avant l'animation de demarrage + reapplication apres loadConfig(). FW_VERSION_NUM 432 -> 433.
 // v432 - 2026-12-08 - safe-modify - STABLE 4.32 (base 4.31) : RECENSEMENT ANONYME DES DMD (meme code que l'alpha 4.41, valide sur DMD2) : censusCheck() envoie en HTTP simple a rbdmd-stats.retroboxled.workers.dev l'empreinte de la MAC d'usine (SHA-256 tronque, jamais la MAC), la version et la branche, SEULEMENT au changement de version/branche ou tous les 30 jours (marqueur NVS dmdcfg/cs_tag + cs_ts) ; premier essai des que l'heure NTP est connue, jamais en partie, echec = 24 h plus tard ; config.ini anon_stats=0 coupe tout (aucun bouton, pages web inchangees) ; /load annonce census. FW_VERSION_NUM 431 -> 432.
 // v431 - 2026-12-07 - safe-modify - STABLE 4.31 (base 4.30) : config.ini LISIBLE A LA MAIN (demande utilisateur) : handleWebConfigSave() (web_config.h) ecrit des lignes de commentaire (# en debut de ligne, ASCII, sans signe egal) devant chaque groupe de reglages + un en-tete explicatif ; BUG PREEXISTANT corrige : cles ecrites ailleurs par writeConfigFlag() mais jamais re-emises par la reecriture complete, donc PERDUES a chaque sauvegarde web (rgb_order, boot_anim_ver, boot_ver_<fete>, boot_anim_try / tryfw / tryday). Aucun changement de cle ni de valeur ; meme chemin d'ecriture atomique (config.tmp, cfgCommitTmp, config.bak) ; first_boot= reste la derniere ligne. Meme code que l'alpha 4.39 (valide sur DMD2 : 155 cles identiques apres flash / sauvegarde / redemarrage, cycle force_config_boot, restauration depuis config.bak, OTA). FW_VERSION_NUM 430 -> 431.
 // v430 - 2026-12-06 - safe-modify - STABLE 4.30 (base 4.29) : page Reglages (accueil web) - « Enregistrer » ne reprend plus le DMD 3 s apres (le DMD quittait le mode config et affichait « Recalbox connectee » puis la playlist, contrairement aux autres pages) ; reprise = bouton, fermeture de la page ou 3 min sans activite. FW_VERSION_NUM 429 -> 430.
@@ -12261,7 +12262,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 432
+#define FW_VERSION_NUM 433
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -12424,6 +12425,28 @@ static void censusCheck()
   if (ok && nvs_open("dmdcfg", NVS_READWRITE, &h) == ESP_OK) { nvs_set_str(h, "cs_tag", tag); nvs_set_u32(h, "cs_ts", (uint32_t)now); nvs_commit(h); nvs_close(h); }
   if (!ok) s_censusNextMs = millis() + 86400000UL;
   Serial.println(String("[CENSUS] ") + tag + (ok ? " envoye" : " echec, nouvel essai dans 24 h") + " (" + String(millis() - t0) + " ms)");
+}
+
+// v433 -- BUG CORRIGE (constate par l'utilisateur : luminosite 9 % enregistree, logo de demarrage et ecran nettement plus lumineux ; toucher le curseur faisait baisser l'ecran
+// sans que la valeur bouge). display->begin() appliquait screenBrightness PAR DEFAUT (120/255 = 47 %) avant toute lecture de config.ini, et AUCUN setBrightness8() ne suivait la
+// lecture de brightness= (setup) : toute la session tournait a 47 % jusqu'au 1er reglage / commande. Ici : brightness= lu des que la SD est montee (avant l'animation de
+// demarrage) ; setup() le reapplique aussi apres loadConfig().
+static void bootApplyBrightness()
+{
+  File c = SD.open("/config.ini", FILE_READ);
+  if (!c) return;
+  char b[48]; int n = 0;
+  while (c.available()) {
+    const int ch = c.read();
+    if (ch == '\n' || n >= (int)sizeof(b) - 1) {
+      b[n] = 0; n = 0;
+      if (strncmp(b, "brightness=", 11) == 0) { const int v = atoi(b + 11); if (v >= 0 && v <= 100) screenBrightness = map(v, 0, 100, 0, 255); }
+      if (ch != '\n') { while (c.available() && c.read() != '\n') {} }
+    } else if (ch != '\r') b[n++] = (char)ch;
+  }
+  c.close();
+  display->setBrightness8(screenBrightness);
+  Serial.printf("[BOOT] luminosite appliquee : %d/255\n", screenBrightness);
 }
 
 // 0-2 s animation seule, 2-4,5 s titre par-dessus (duree du splash d'origine), 4,5-6,5 s animation seule.
@@ -13334,6 +13357,7 @@ void setup()
     showMessage("SD ERROR","NO CARD",display->color565(255,0,0));
     while(1){delay(100);yield();}
   }
+  bootApplyBrightness();   // v433 -- luminosite de config.ini AVANT l'animation (avant : 47 % par defaut pendant toute la session)
   playBootAnimation();   // v361 -- des que la SD est montee (heap maximal) ; sans fichier, aucun effet
 
   // Partie C (plan cache_master_gifs) -- renomme l'etiquette de volume FAT
@@ -13617,6 +13641,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   }
 
   loadConfig();
+  display->setBrightness8(screenBrightness);   // v433 -- valeur definitive de config.ini (le planificateur, s'il est actif, prend la main a sa 1re plage)
   otaReconcileResult();   // v366 -- ota_last « ok:<version> » alors qu'une version plus ancienne tourne : retour arriere, plus d'affirmation trompeuse
   rbNormalizeList();   // v316 : liste de Recalbox + IP active coherentes
   decoMode[6] = 0;     // v321 : widget statistiques retire
