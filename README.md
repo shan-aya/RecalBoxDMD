@@ -94,6 +94,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 - Wait **60 seconds** of normal running between two channel switches or updates (an update that has not run 60 s is rolled back by the bootloader).
 - T14 **erases** the SD card: use a spare card.
 - Alpha builds can be replaced several times a day; the version numbers are in the badges above and in the [CHANGELOG](CHANGELOG.md).
+- **Anonymous count**: firmware 4.41 and Pi daemon 4.07 report themselves anonymously (board fingerprint, version, branch) after each update, then at most once every 30 days. To turn it off: `anon_stats=0` in `config.ini`. The figures help decide the future of the alpha.
 
 ## 📚 Documents of this branch
 

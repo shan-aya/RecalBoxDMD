@@ -10,6 +10,18 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-08 — Toolkit TOOLKIT_BUILD: anonymous count of older DMDs
+
+- When the toolkit finds a DMD on the network whose firmware does not report itself yet (firmware before 4.32 / 4.41, Pi daemon before 3.93 / 4.07), it anonymously sends that DMD's version and branch in its place. Nothing is sent if the DMD already does it. Details and how to turn it off: [README](README.md#-anonymous-dmd-count).
+
+## 2026-12-08 — Pi daemon 4.07 (alpha): anonymous DMD count
+
+- Same feature as ESP32 firmware 4.41: the Raspberry Pi reports itself anonymously (board fingerprint, version, branch) at the first start after an update, then at most once every 30 days. To turn it off: `anon_stats=0` in `config.ini`.
+
+## 2026-12-08 — Firmware 4.41 (alpha): anonymous DMD count
+
+- The DMD reports itself anonymously (board fingerprint, version, branch) at the first start after an update, then at most once every 30 days; never during a game, with no effect on the display. To turn it off: `anon_stats=0` in `config.ini` (kept by the web page).
+
 ## 2026-12-07 — Toolkit 253125 (alpha): text cards in Recalbox colours, ready to follow the theme
 
 - **Game-name cards** are written in the Recalbox colours of their system, with an invisible mark that firmware 4.40 / Pi daemon 4.06 uses to recolour them with the active theme. Older firmware shows them as they are.
