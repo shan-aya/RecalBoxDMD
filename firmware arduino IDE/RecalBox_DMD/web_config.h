@@ -3,8 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v114
+// Version actuelle : v115
 //
+// v115 — 2026-12-08 — safe-modify — RECENSEMENT ANONYME (firmware stable 4.32) : config.ini re-emet anon_stats (sinon perdu a la prochaine sauvegarde) ; /load annonce census (1 = le DMD envoie lui-meme, 0 = coupe par anon_stats=0). Aucune page HTML/JS modifiee.
 // v114 — 2026-11-09 — safe-modify — Page Widgets : case « Objet flottant » (widget Liquide, styles Liquide et Aleatoire ; FR/EN/ES), cle deco_liqobj dans GK / /load / /save, config.ini WIDGET_LIQ_OBJ ; l'apercu envoie « ~-1,<0|1> » (hasard + avec / sans objet, pour cet apercu seulement). Envoi /upload kind=webpack : paquet de pages /web/pack_<8 hex>.bin (nom strictement controle, 1 Ko a 256 Ko) pour les essais et pour l'installation Wi-Fi (firmware v418).
 //
 // v113 — 2026-11-09 — safe-modify — Objets flottants du widget Liquide (dev/liquid-floaters, firmware v418) : envoi /upload kind=lqspr (dir = nom du sprite, ecrit /widgets/liquid/<nom>.spr, 12 a 131072 octets, jamais le nom du client ; a faire apres /prepare-upload comme la page web : sinon la lecture des GIF peut tronquer l'ecriture SD). L'apercu des widgets (POST /clock-preview theme=w4:5:<duree>~<type>[,<objet>]) peut forcer le type de liquide (0..5) et avec / sans objet, le temps de l'apercu seulement (traite dans RecalBox_DMD.ino).
@@ -969,6 +970,7 @@ extern bool   showInfo;
 // v110 -- reglages hi-score/info/description/RA (voir declaration/changelog
 // complet dans RecalBox_DMD.ino, pres de showInfo).
 extern bool   featHiscoreIngame;
+extern bool   anonStats;           // stable 4.32 : recensement anonyme des DMD (config.ini anon_stats)
 extern bool   featHiscoreBrowse;
 extern bool   featInfoIngame;
 extern bool   featInfoBrowse;
@@ -5078,6 +5080,7 @@ static void handleWebConfigLoad()
   json += ",\"rgb_order\":\"" + String(kRgbOrders[g_rgbOrder]) + "\"";   // v429 : ordre des couleurs de la dalle (RGB | RBG | GRB | GBR | BRG | BGR)
   // v428 : canal du build (stable | alpha), verrouille a la compilation ; adresses du canal pour la page (manifeste, installateur USB, releases)
   json += ",\"fw_channel\":\"" FW_CHANNEL "\",\"fw_mu\":\"" FW_MANIFEST_URL "\",\"fw_iu\":\"" FW_INSTALL_URL "\",\"fw_ru\":\"" FW_RELEASES_URL "\"";
+  json += anonStats ? ",\"census\":\"1\"" : ",\"census\":\"0\"";   // stable 4.32 : capacite pour le toolkit (le DMD envoie lui-meme son recensement ; 0 = coupe)
   json += ",\"platform\":\"esp32\"";   // v3.97 : materiel annonce au toolkit (le Pi annonce "rpi") : compare la bonne version publiee (cle version / pi du manifeste)
   json += ",\"scripts_bundle\":\"" + g_scriptBundle + "\"";
   json += ",\"ota_last\":\"" + jsonEscape(g_otaLast) + "\"";
@@ -6971,6 +6974,8 @@ static void handleWebConfigSave()
   f.println("feat_repeat_cycles=" + String(featRepeatCycles));
   f.println("feat_repeat_browse_cycles=" + String(featRepeatBrowseCycles));
   f.println("feat_dwell_seconds=" + String(featDwellSeconds));
+  f.println(); f.println("# Recensement anonyme (nombre de DMD, version, branche ; aucune donnee personnelle) : 0 pour ne rien envoyer");
+  f.println("anon_stats=" + String(anonStats ? "1" : "0"));                // stable 4.32 : sinon perdu a la prochaine sauvegarde (reecriture complete)
   f.println(); f.println("# Suivre la Recalbox : veille demo, clips, theme, priorite de la langue");
   f.println("feat_demo_follow=" + String(featDemoFollow ? "1" : "0"));
   f.println("feat_clip_follow=" + String(featClipFollow ? "1" : "0"));

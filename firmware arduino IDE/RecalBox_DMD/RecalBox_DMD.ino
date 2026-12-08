@@ -1,3 +1,4 @@
+// v432 - 2026-12-08 - safe-modify - STABLE 4.32 (base 4.31) : RECENSEMENT ANONYME DES DMD (meme code que l'alpha 4.41, valide sur DMD2) : censusCheck() envoie en HTTP simple a rbdmd-stats.retroboxled.workers.dev l'empreinte de la MAC d'usine (SHA-256 tronque, jamais la MAC), la version et la branche, SEULEMENT au changement de version/branche ou tous les 30 jours (marqueur NVS dmdcfg/cs_tag + cs_ts) ; premier essai des que l'heure NTP est connue, jamais en partie, echec = 24 h plus tard ; config.ini anon_stats=0 coupe tout (aucun bouton, pages web inchangees) ; /load annonce census. FW_VERSION_NUM 431 -> 432.
 // v431 - 2026-12-07 - safe-modify - STABLE 4.31 (base 4.30) : config.ini LISIBLE A LA MAIN (demande utilisateur) : handleWebConfigSave() (web_config.h) ecrit des lignes de commentaire (# en debut de ligne, ASCII, sans signe egal) devant chaque groupe de reglages + un en-tete explicatif ; BUG PREEXISTANT corrige : cles ecrites ailleurs par writeConfigFlag() mais jamais re-emises par la reecriture complete, donc PERDUES a chaque sauvegarde web (rgb_order, boot_anim_ver, boot_ver_<fete>, boot_anim_try / tryfw / tryday). Aucun changement de cle ni de valeur ; meme chemin d'ecriture atomique (config.tmp, cfgCommitTmp, config.bak) ; first_boot= reste la derniere ligne. Meme code que l'alpha 4.39 (valide sur DMD2 : 155 cles identiques apres flash / sauvegarde / redemarrage, cycle force_config_boot, restauration depuis config.bak, OTA). FW_VERSION_NUM 430 -> 431.
 // v430 - 2026-12-06 - safe-modify - STABLE 4.30 (base 4.29) : page Reglages (accueil web) - « Enregistrer » ne reprend plus le DMD 3 s apres (le DMD quittait le mode config et affichait « Recalbox connectee » puis la playlist, contrairement aux autres pages) ; reprise = bouton, fermeture de la page ou 3 min sans activite. FW_VERSION_NUM 429 -> 430.
 // v429 - 2026-12-04 - safe-modify - STABLE 4.29 (base 4.28) : correctifs de la perte d'acces web (connexions TIME_WAIT / zombies fermees, memoire reseau, file d'acceptation, coupure differee, tampon image 8 Ko libere en mode config), ecriture de config.ini sans perte (operator+ du coeur vidait la chaine), suppression de dossier et generation rapide de playlist sans redemarrage (chien de garde IDLE0), lignes du dossier supprime retirees aussi du cache maitre, compteurs d'echecs d'envoi web dans /diag-data (wf / wfl). FW_VERSION_NUM 428 -> 429.
@@ -5352,6 +5353,7 @@ int    screenBrightness = 120;  // 0..255 (map depuis 0-100% dans config.ini: br
 // defaut (2026-08-20, demande utilisateur explicite) : en jeu -> hi-score +
 // RA ; en liste de jeux -> infos + description.
 bool featHiscoreIngame     = true;
+bool anonStats             = true;    // v432 : anon_stats (defaut 1) : recensement anonyme des DMD (censusCheck) ; 0 = aucun envoi
 bool featHiscoreBrowse     = false;
 bool featInfoIngame        = false;
 bool featInfoBrowse        = true;
@@ -12023,6 +12025,7 @@ void loadConfig()
     else if(key=="info")                                 showInfo         =(value!="0");
     // v110 -- reglages hi-score/info/description/RA (voir declaration).
     else if(key=="feat_hiscore_ingame")                  featHiscoreIngame    =(value!="0");
+    else if(key=="anon_stats")                           anonStats            =(value!="0");   // v432 : recensement anonyme (defaut : actif)
     else if(key=="feat_hiscore_browse")                  featHiscoreBrowse    =(value!="0");
     else if(key=="feat_info_ingame")                     featInfoIngame       =(value!="0");
     else if(key=="feat_info_browse")                      featInfoBrowse       =(value!="0");
@@ -12258,7 +12261,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 431
+#define FW_VERSION_NUM 432
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -12364,6 +12367,63 @@ static void bootDateTrack()
   g_lastDateYmd = ymd;
   writeConfigFlag("last_date", String(ymd));
   Serial.println("[BOOTANIM] date du jour memorisee : " + String(ymd));
+}
+
+// v432 -- RECENSEMENT ANONYME DES DMD (nombre, version, branche ; identique a l'alpha 4.41). Protocole : F:\RETROBOXLED_stats\README.md.
+// Envoi en HTTP simple (pas de TLS hors mode mise a jour) SEULEMENT si la version ou la branche a change depuis le dernier
+// envoi reussi, ou si celui-ci date de plus de 30 jours. Marqueur en NVS (dmdcfg/cs_tag, cs_ts), ecrit apres une reponse 204.
+// Identifiant = 16 premiers octets de SHA-256("rbdmd:" + MAC d'usine "AA:BB:..."), la MAC ne sort jamais. config.ini anon_stats=0 : rien.
+// Premier essai des que l'heure NTP et le Wi-Fi sont la (test toutes les 10 s apres le demarrage), puis verification toutes les heures.
+// Permis en playlist, sur un logo (navigation / economiseur Recalbox) ou ecran noir ; jamais en partie (g_recalboxInGame, scores),
+// ni en page de config / acces SD. Condition manquante = nouvel essai 30 s plus tard ; echec reseau = 24 h plus tard.
+// Aucun tampon statique (pile seulement) : la memoire statique est a ~90 Ko.
+#include "mbedtls/sha256.h"
+#include "esp_mac.h"
+#define CENSUS_HOST "rbdmd-stats.retroboxled.workers.dev"
+static uint32_t s_censusNextMs = 10000UL;
+
+static void censusId(char out[33])
+{
+  uint8_t mac[6] = {0}, h[32];
+  esp_efuse_mac_get_default(mac);
+  char in[32];
+  const int n = snprintf(in, sizeof(in), "rbdmd:%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  mbedtls_sha256((const unsigned char *)in, (size_t)n, h, 0);
+  for (int i = 0; i < 16; i++) snprintf(out + 2 * i, 3, "%02x", h[i]);
+}
+
+static void censusCheck()
+{
+  if (!anonStats || (int32_t)(millis() - s_censusNextMs) < 0) return;
+  const time_t now = time(nullptr);
+  const bool idle = (currentMode == MODE_PLAYLIST || currentMode == MODE_BLACK || currentMode == MODE_PNG) && !g_recalboxInGame;   // jamais pendant une partie
+  if (!idle || now < 1700000000L || g_sdOpInProgress || WiFi.status() != WL_CONNECTED) { s_censusNextMs = millis() + 30000UL; return; }
+  s_censusNextMs = millis() + 3600000UL;
+  char ver[5]; memcpy(ver, FW_VERSION_MARKER + 12, 4); ver[4] = 0;
+  char tag[16]; snprintf(tag, sizeof(tag), "%s/%s", ver, FW_CHANNEL);
+  char last[16] = ""; uint32_t lastTs = 0;
+  nvs_handle_t h;
+  if (nvs_open("dmdcfg", NVS_READONLY, &h) == ESP_OK) { size_t l = sizeof(last); if (nvs_get_str(h, "cs_tag", last, &l) != ESP_OK) last[0] = 0; nvs_get_u32(h, "cs_ts", &lastTs); nvs_close(h); }
+  if (!strcmp(last, tag) && (uint32_t)now - lastTs < 30UL * 86400UL) return;   // rien de neuf : aucune connexion
+  if (ESP.getMaxAllocHeap() < 12000) return;
+  char id[33]; censusId(id);
+  char body[80]; const int bl = snprintf(body, sizeof(body), "id=%s&p=esp32&fw=%s&ch=%s", id, ver, FW_CHANNEL);
+  const unsigned long t0 = millis();
+  WiFiClient c;
+  bool ok = false;
+  if (c.connect(CENSUS_HOST, 80, 2000)) {
+    char req[320];
+    snprintf(req, sizeof(req), "POST /dmd HTTP/1.1\r\nHost: " CENSUS_HOST "\r\nUser-Agent: RecalBoxDMD\r\nContent-Type: application/x-www-form-urlencoded\r\n"
+                               "Content-Length: %d\r\nConnection: close\r\n\r\n%s", bl, body);
+    c.print(req);
+    char st[13]; size_t n = 0;   // "HTTP/1.1 204"
+    while (millis() - t0 < 3000 && (c.connected() || c.available()) && n < 12) { const int b = c.read(); if (b >= 0) st[n++] = (char)b; else { delay(5); yield(); } }
+    st[n] = 0; c.stop();
+    ok = (n == 12 && !strcmp(st + 9, "204"));
+  }
+  if (ok && nvs_open("dmdcfg", NVS_READWRITE, &h) == ESP_OK) { nvs_set_str(h, "cs_tag", tag); nvs_set_u32(h, "cs_ts", (uint32_t)now); nvs_commit(h); nvs_close(h); }
+  if (!ok) s_censusNextMs = millis() + 86400000UL;
+  Serial.println(String("[CENSUS] ") + tag + (ok ? " envoye" : " echec, nouvel essai dans 24 h") + " (" + String(millis() - t0) + " ms)");
 }
 
 // 0-2 s animation seule, 2-4,5 s titre par-dessus (duree du splash d'origine), 4,5-6,5 s animation seule.
@@ -17069,6 +17129,7 @@ static void pollPhysicalButton()
 void loop()
 {
   { static unsigned long s_wdChk = 0; if ((unsigned long)(millis() - s_wdChk) >= 1000UL) { s_wdChk = millis(); webDmdWatchdog(); } }   // v388 : pages web fermees
+  censusCheck();   // v432 : recensement anonyme (retour immediat sauf a l'echeance, voir censusCheck)
   { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > (s_dateChk == 0 ? 60000UL : 600000UL)) { s_dateChk = millis(); if (!g_sdOpInProgress) { bootDateTrack(); seasonDayCheck(); } } }   // v367 -- au plus une ecriture de last_date par jour ; v401 -- puis changement de playlist saisonniere au changement de jour
   // v111 -- INSTRUMENTATION DIAGNOSTIC TEMPORAIRE (a retirer une fois la
   // cause confirmee) : detecteur GENERIQUE de changement de currentMode --
