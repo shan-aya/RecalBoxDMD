@@ -58,7 +58,7 @@
 | **Install** | [Get started in 5 minutes](#-get-started-in-5-minutes) · [ESP32 track](#-esp32-setup) · [Raspberry Pi track](#-raspberry-pi-setup) · [Recalbox scripts](#-the-recalbox-scripts-mode-9) |
 | **Control** | [PC Toolkit — every mode](#-the-pc-toolkit--the-heart-of-the-installation) · [Web configuration](#-web-configuration) |
 | **Explore** | [Screens in detail](#-screens-in-detail) · [In-game screens & Pinball](#-in-game-screens-native-recalbox--pinball) · [The 600-GIF pack](#-the-600-gif-pack) · [Diagnostic](#-wi-fi--recalbox-diagnostic) · [Tutorials](#-step-by-step-tutorials) |
-| **Reference** | [Technical reference](#-technical-reference) · [Troubleshooting](#-troubleshooting) · [Credits & license](#-credits--license) |
+| **Reference** | [Technical reference](#-technical-reference) · [Anonymous DMD count](#-anonymous-dmd-count) · [Troubleshooting](#-troubleshooting) · [Credits & license](#-credits--license) |
 
 ---
 
@@ -866,6 +866,18 @@ history/         ← archived versions
 ```
 
 </details>
+
+---
+
+## 🔒 Anonymous DMD count
+
+Since firmware **4.32** (stable) / **4.41** (alpha) and Raspberry Pi daemon **3.93** (stable) / **4.07** (alpha), each DMD reports itself anonymously. The goal: knowing how many DMDs are in use, on which version and which branch (stable or alpha), to decide where the project goes next, including the role of the alpha version.
+
+- **What is sent**: a fingerprint of the board (computed from its hardware address; the server only keeps a version scrambled with a secret key, never the address itself), the board type (ESP32 or Raspberry Pi), the version and the branch. Nothing else: no name, no setting, no game, no link to a Discord account. The IP address is not kept.
+- **When**: at the first start after a version or branch change, then at most once every 30 days. Never during a game, with no effect on the display. Without Internet, nothing is sent and the DMD works as before.
+- **Older firmware**: the PC toolkit sends the same information when it finds a DMD on the network that does not do it yet.
+- **Turn it off on the DMD**: add the line `anon_stats=0` to `config.ini` at the root of the SD card (`RBPIDMD` partition on a Raspberry Pi), then restart the DMD. Saving from the web page keeps the line.
+- **Turn it off in the toolkit**: add `"anon_stats": "0"` to `RecalBoxDMD_prefs.json` (next to the tool, or in `%APPDATA%\RecalBoxDMD`).
 
 ---
 

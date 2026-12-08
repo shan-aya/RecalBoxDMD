@@ -8,6 +8,18 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-08 — Toolkit TOOLKIT_BUILD : recensement anonyme des anciens DMD
+
+- Quand la boîte à outils trouve sur le réseau un DMD dont le firmware ne se signale pas encore lui-même (firmware antérieur à 4.32 / 4.41, démon Pi antérieur à 3.93 / 4.07), elle envoie à sa place sa version et sa branche, de façon anonyme. Rien n'est envoyé si le DMD le fait déjà. Détails et désactivation : [README](README.fr.md#-recensement-anonyme-des-dmd).
+
+## 2026-12-08 — Démon Pi 3.93 (stable) : recensement anonyme des DMD
+
+- Le Raspberry Pi se signale de façon anonyme (empreinte de la carte, version, branche) au démarrage qui suit une mise à jour, puis au plus une fois tous les 30 jours. Sans effet sur l'affichage. Désactivation : `anon_stats=0` dans `config.ini`. Détails : [README](README.fr.md#-recensement-anonyme-des-dmd).
+
+## 2026-12-08 — Firmware 4.32 (stable) : recensement anonyme des DMD
+
+- Le DMD se signale de façon anonyme (empreinte de la carte, version, branche) au démarrage qui suit une mise à jour, puis au plus une fois tous les 30 jours ; jamais pendant une partie, sans effet sur l'affichage. Désactivation : `anon_stats=0` dans `config.ini` (conservé par la page web). Détails : [README](README.fr.md#-recensement-anonyme-des-dmd).
+
 ## 2026-12-07 — Firmware 4.31 (stable) : config.ini lisible à la main, et clés perdues à l'enregistrement retrouvées
 
 - **Fichier config.ini commenté** : l'enregistrement depuis la page web écrit maintenant des lignes de commentaire (`#`) devant chaque groupe de réglages, avec un en-tête, la liste des thèmes d'horloge et la table des numéros de widgets. Aucune clé ni valeur ne change ; le fichier lu au démarrage est identique. Attention : un enregistrement web remplace les commentaires ajoutés à la main, et `#` / `;` restent interdits dans une valeur.

@@ -58,7 +58,7 @@
 | **Installer** | [Démarrer en 5 minutes](#-démarrer-en-5-minutes) · [Volet ESP32](#-installation-esp32) · [Volet Raspberry Pi](#-installation-raspberry-pi) · [Scripts Recalbox](#-les-scripts-recalbox-mode-9) |
 | **Piloter** | [Boîte à outils PC — tous les modes](#-la-boîte-à-outils-pc--le-centre-de-linstallation) · [Configuration web](#-la-configuration-web) |
 | **Explorer** | [Les écrans en détail](#-les-écrans-en-détail) · [Écrans en jeu & Pinball](#-écrans-en-jeu-recalbox-natif--pinball) · [Pack de 600 GIFs](#-le-pack-de-600-gifs) · [Diagnostic](#-diagnostic-wi-fi--recalbox) · [Tutoriels](#-tutoriels-pas-à-pas) |
-| **Référence** | [Référence technique](#-référence-technique) · [Dépannage](#-dépannage) · [Crédits & licence](#-crédits--licence) |
+| **Référence** | [Référence technique](#-référence-technique) · [Recensement anonyme](#-recensement-anonyme-des-dmd) · [Dépannage](#-dépannage) · [Crédits & licence](#-crédits--licence) |
 
 ---
 
@@ -866,6 +866,18 @@ history/         ← versions archivées
 ```
 
 </details>
+
+---
+
+## 🔒 Recensement anonyme des DMD
+
+Depuis le firmware **4.32** (stable) / **4.41** (alpha) et le démon Raspberry Pi **3.93** (stable) / **4.07** (alpha), chaque DMD se signale de façon anonyme. Le but : savoir combien de DMD sont en service, sur quelle version et sur quelle branche (stable ou alpha), pour décider de la suite du projet, notamment du rôle de la version alpha.
+
+- **Ce qui est envoyé** : une empreinte de la carte (calculée à partir de son adresse matérielle ; le serveur n'en conserve qu'une version rebrouillée par une clé secrète, jamais l'adresse elle-même), le type de carte (ESP32 ou Raspberry Pi), la version et la branche. Rien d'autre : ni nom, ni réglage, ni jeu, ni lien avec un compte Discord. L'adresse IP n'est pas conservée.
+- **Quand** : au démarrage qui suit un changement de version ou de branche, puis au plus une fois tous les 30 jours. Jamais pendant une partie, sans effet sur l'affichage. Sans Internet, rien n'est envoyé et le DMD fonctionne comme avant.
+- **Anciens firmwares** : la boîte à outils PC envoie la même information quand elle trouve sur le réseau un DMD qui ne le fait pas encore lui-même.
+- **Désactiver sur le DMD** : ajoutez la ligne `anon_stats=0` dans `config.ini`, à la racine de la carte SD (partition `RBPIDMD` sur un Raspberry Pi), puis redémarrez le DMD. La ligne est conservée par les enregistrements de la page web.
+- **Désactiver dans la boîte à outils** : ajoutez `"anon_stats": "0"` dans `RecalBoxDMD_prefs.json` (à côté de l'outil, ou dans `%APPDATA%\RecalBoxDMD`).
 
 ---
 

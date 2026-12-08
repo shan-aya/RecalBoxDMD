@@ -8,6 +8,18 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-08 — Toolkit TOOLKIT_BUILD: anonymous count of older DMDs
+
+- When the toolkit finds a DMD on the network whose firmware does not report itself yet (firmware before 4.32 / 4.41, Pi daemon before 3.93 / 4.07), it anonymously sends that DMD's version and branch in its place. Nothing is sent if the DMD already does it. Details and how to turn it off: [README](README.md#-anonymous-dmd-count).
+
+## 2026-12-08 — Pi daemon 3.93 (stable): anonymous DMD count
+
+- The Raspberry Pi reports itself anonymously (board fingerprint, version, branch) at the first start after an update, then at most once every 30 days. No effect on the display. To turn it off: `anon_stats=0` in `config.ini`. Details: [README](README.md#-anonymous-dmd-count).
+
+## 2026-12-08 — Firmware 4.32 (stable): anonymous DMD count
+
+- The DMD reports itself anonymously (board fingerprint, version, branch) at the first start after an update, then at most once every 30 days; never during a game, with no effect on the display. To turn it off: `anon_stats=0` in `config.ini` (kept by the web page). Details: [README](README.md#-anonymous-dmd-count).
+
 ## 2026-12-07 — Firmware 4.31 (stable): config.ini readable by hand, and keys lost on save are kept
 
 - **Commented config.ini**: saving from the web page now writes comment lines (`#`) before each group of settings, with a header, the list of clock themes and the widget number table. No key or value changes; the file read at boot is identical. Note: a web save replaces comments added by hand, and `#` / `;` remain forbidden inside a value.
