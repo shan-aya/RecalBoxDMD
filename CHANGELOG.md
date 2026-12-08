@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-09 — Toolkit 253129 (alpha): theme-coloured cards validated
+
+- "Game name" cards in the active theme's colours are now a validated feature (they are also in stable 253128). No other change; this number keeps the alpha above the stable.
+
 ## 2026-12-08 — Toolkit 253127 (alpha): anonymous count of older DMDs
 
 - When the toolkit finds a DMD on the network whose firmware does not report itself yet (firmware before 4.33 / 4.42, Pi daemon before 3.97 / 4.08), it anonymously sends that DMD's version and branch in its place. Nothing is sent if the DMD already does it. Details and how to turn it off: [README](https://github.com/shan-aya/RecalBoxDMD/blob/main/README.md#-anonymous-dmd-count).

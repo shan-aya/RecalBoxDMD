@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-09 — Toolkit 253129 (alpha) : cartes aux couleurs du thème validées
+
+- Les cartes « nom du jeu » aux couleurs du thème actif passent en version validée (elles sont aussi dans la stable 253128). Aucune autre modification ; ce numéro garde l'alpha au-dessus de la stable.
+
 ## 2026-12-08 — Toolkit 253127 (alpha) : recensement anonyme des anciens DMD
 
 - Quand la boîte à outils trouve sur le réseau un DMD dont le firmware ne se signale pas encore lui-même (firmware antérieur à 4.33 / 4.42, démon Pi antérieur à 3.97 / 4.08), elle envoie à sa place sa version et sa branche, de façon anonyme. Rien n'est envoyé si le DMD le fait déjà. Détails et désactivation : [README](https://github.com/shan-aya/RecalBoxDMD/blob/main/README.fr.md#-recensement-anonyme-des-dmd).
