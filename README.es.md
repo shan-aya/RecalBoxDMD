@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="Firmware: v4.34" src="https://img.shields.io/badge/firmware-v4.34-blueviolet.svg">
-  <img alt="Herramienta PC: v253126" src="https://img.shields.io/badge/herramienta%20PC-v253126-blueviolet.svg">
+  <img alt="Herramienta PC: v253128" src="https://img.shields.io/badge/herramienta%20PC-v253128-blueviolet.svg">
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green.svg"></a>
   <img alt="Plataformas: ESP32 y Raspberry Pi" src="https://img.shields.io/badge/plataformas-ESP32%20%7C%20Raspberry%20Pi-blue.svg">
   <img alt="Panel: HUB75 128x32" src="https://img.shields.io/badge/panel-HUB75%20128x32-blue.svg">
@@ -373,7 +373,7 @@ El software del Pi se **descarga de GitHub** (release `pi-v…`, SHA-256 verific
 
 ## 🧰 La caja de herramientas PC — el centro de la instalación
 
-La aplicación Windows (FR / EN / ES, 9 aspectos visuales) que **lo construye todo**: tarjeta SD, scripts, temas, GIF, actualizaciones — tanto para el ESP32 como para la Raspberry Pi. Manual completo: [`HELP.es.md`](tools/RecalBoxDMD_tool_v253126/HELP.es.md) (también en la pestaña *Ayuda*).
+La aplicación Windows (FR / EN / ES, 9 aspectos visuales) que **lo construye todo**: tarjeta SD, scripts, temas, GIF, actualizaciones — tanto para el ESP32 como para la Raspberry Pi. Manual completo: [`HELP.es.md`](tools/RecalBoxDMD_tool_v253128/HELP.es.md) (también en la pestaña *Ayuda*).
 
 | Main · SNES | Ajustes · Dreamcast |
 |---|---|
@@ -423,7 +423,7 @@ Luego el pipeline: preparación → **scripts de Recalbox** (Modo 9) → extracc
 | | **15 — Temas de citas** | 15 temas listos (citas, galleta china, chistes, adivinanzas, quiz retro) × 3 idiomas, directamente en la SD |
 | 🗂️ **Gamelist** | **3 — Extracción** | Extrae marquees/logos según tu perfil de versión de Recalbox |
 | | **8 — Imágenes que faltan** | Informe por sistema/juego de lo que realmente falta (ROMs / trabajo / SD) |
-| | **18 — Solo tarjetas de texto** | Regenera **solo** las tarjetas de texto (nombre del juego) de los juegos sin imagen, en `.raw565` |
+| | **18 — Solo tarjetas de texto** | Regenera **solo** las tarjetas de texto (nombre del juego) de los juegos sin imagen, en `.raw565`, con los colores del tema activo (firmware 4.34 o posterior) |
 | 🖼️ **Herramientas de imagen** | **4 — PNG/GIF → raw565** | PNG → `.raw565`, GIF → `.raw565pack` + `.meta` |
 | | **5 — 128×32** | Solo redimensiona, sin conversión |
 | | **10 — Imagen de reserva** | Elige/reinicia la imagen mostrada cuando nada coincide, y la **envía al DMD por Wi-Fi** (ESP32 y Pi) sin sacar la tarjeta SD |

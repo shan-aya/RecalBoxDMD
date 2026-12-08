@@ -8,6 +8,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-08 — Toolkit 253128 : cartes « nom du jeu » aux couleurs du thème
+
+- Les cartes texte (jeux sans logo) sont écrites aux couleurs Recalbox de leur système, avec un repère invisible que le firmware 4.34 utilise pour les recolorer selon le thème actif. Un firmware plus ancien, ou le démon Raspberry Pi stable, les affiche telles quelles.
+- **Couleurs des thèmes** : l'installation ou la conversion des thèmes, la copie vers la carte et le Mode 18 écrivent un petit `_colors.txt` par thème (sur la carte insérée dans le PC, ou par Wi-Fi sur un Raspberry Pi). Les cartes déjà présentes ne changent qu'après régénération (Mode 18).
+
 ## 2026-12-08 — Firmware 4.34 (stable) : les cartes « nom du jeu » prennent les couleurs du thème actif
 
 - Les cartes texte (nom du jeu, pour les jeux sans logo) écrites par la boîte à outils 253128 ou plus récente sont recolorées à l'affichage selon le thème Recalbox actif ; changer de thème change leur couleur. Les vrais logos ne sont pas touchés, et les cartes plus anciennes s'affichent telles quelles (régénérez-les avec le Mode 18).
