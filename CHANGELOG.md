@@ -8,7 +8,7 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
-## 2026-12-08 — Pi daemon 3.93 (stable): anonymous DMD count
+## 2026-12-08 — Pi daemon 3.97 (stable): anonymous DMD count
 
 - The Raspberry Pi reports itself anonymously (board fingerprint, version, branch) at the first start after an update, then at most once every 30 days. No effect on the display. To turn it off: `anon_stats=0` in `config.ini`. Details: [README](README.md#-anonymous-dmd-count).
 

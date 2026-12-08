@@ -8,7 +8,7 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
-## 2026-12-08 — Demonio de Pi 3.93 (estable): recuento anónimo de los DMD
+## 2026-12-08 — Demonio de Pi 3.97 (estable): recuento anónimo de los DMD
 
 - La Raspberry Pi se registra de forma anónima (huella de la placa, versión, rama) en el primer arranque tras una actualización, y después como máximo una vez cada 30 días. Sin efecto en la pantalla. Para desactivarlo: `anon_stats=0` en `config.ini`. Detalles: [README](README.es.md#-recuento-anónimo-de-los-dmd).
 

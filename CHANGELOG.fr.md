@@ -8,7 +8,7 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
-## 2026-12-08 — Démon Pi 3.93 (stable) : recensement anonyme des DMD
+## 2026-12-08 — Démon Pi 3.97 (stable) : recensement anonyme des DMD
 
 - Le Raspberry Pi se signale de façon anonyme (empreinte de la carte, version, branche) au démarrage qui suit une mise à jour, puis au plus une fois tous les 30 jours. Sans effet sur l'affichage. Désactivation : `anon_stats=0` dans `config.ini`. Détails : [README](README.fr.md#-recensement-anonyme-des-dmd).
 
