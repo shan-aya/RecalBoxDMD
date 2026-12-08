@@ -1,4 +1,4 @@
-// v442 - 2026-12-08 - safe-modify - ALPHA 4.42 (base 4.41) : APERCU DE LUMINOSITE (demande utilisateur : regler la luminosite sur les 2 lignes de texte du mode config ne permet pas de juger) : le 1er POST /set-brightness (curseur de la page Reglages) en mode config lance CMD_CLOCK_PREVIEW « b » -> brightPreview() joue l'animation de demarrage par defaut (lecture sequentielle par blocs de 512 o, AUCUN canevas de 8 Ko ; motif barres + degrade sans SD si le fichier manque) ; arret a l'enregistrement (/save), au changement de page (triggerWebConfigModeSoft), a « Reprendre DMD », ou 30 s apres le dernier mouvement du curseur. Aucune page HTML/JS modifiee (paquet de pages inchange).
+// v442 - 2026-12-08 - safe-modify - ALPHA 4.42 (base 4.41) : APERCU DE LUMINOSITE (demande utilisateur : regler la luminosite sur les 2 lignes de texte du mode config ne permet pas de juger) : le 1er POST /set-brightness (curseur de la page Reglages) en mode config lance CMD_CLOCK_PREVIEW « b » -> brightPreview() joue l'animation de demarrage par defaut (lecture sequentielle par blocs de 512 o, AUCUN canevas de 8 Ko ; motif barres + degrade sans SD si le fichier manque) ; arret a l'enregistrement (/save), au changement de page (triggerWebConfigModeSoft), a « Reprendre DMD », ou 30 s apres le dernier mouvement du curseur. Aucune page HTML/JS modifiee (paquet de pages inchange). + BUG ANCIEN CORRIGE : la luminosite de config.ini n'etait jamais appliquee au demarrage (display->begin() a 47 % par defaut avant la lecture de config.ini, aucun setBrightness8 ensuite) ; bootApplyBrightness() avant l'animation + reapplication apres loadConfig().
 // v441 - 2026-12-08 - safe-modify - ALPHA 4.41 (base 4.40) : RECENSEMENT ANONYME DES DMD (decision utilisateur : savoir combien de DMD, quelle version, quelle branche, pour decider du sort de l'alpha) : censusCheck() envoie en HTTP simple a rbdmd-stats.retroboxled.workers.dev l'empreinte de la MAC d'usine (SHA-256 tronque, jamais la MAC), la version et la branche, SEULEMENT au changement de version/branche ou tous les 30 jours (marqueur NVS dmdcfg/cs_tag + cs_ts) ; hors partie, aucun tampon statique ; config.ini anon_stats=0 coupe tout (aucun bouton, pages web inchangees) ; /load annonce census (capacite pour le toolkit). Correctif apres essai DMD2 : premier envoi des que l'heure NTP est connue (et non plus 3 min fixes en playlist seulement : l'economiseur Recalbox laisse le DMD sur un logo, MODE_PNG, et l'envoi etait repousse d'heure en heure) ; logo autorise, partie exclue par g_recalboxInGame.
 // v440 - 2026-12-07 - safe-modify - ALPHA 4.40 (base 4.39) : CARTES TEXTE TEINTEES SELON LE THEME (etape 1, ESP32 seul) : drawRaw565() reconnait le repere d'une carte et la reteinte avec la couleur du systeme lue dans _themes/<theme>/_colors.txt ; sans repere / theme / ligne : affichage inchange. Branche dev/text-card-tint, NON publie.
 // v439 - 2026-12-07 - safe-modify - ALPHA 4.39 (base 4.38) : config.ini LISIBLE A LA MAIN (demande utilisateur) : handleWebConfigSave() (web_config.h) ecrit des lignes de commentaire (# en debut de ligne, ASCII, sans signe egal) devant chaque groupe de reglages + un en-tete explicatif ; bloc « GIFs du jeu » regroupe (ordre des cles sans effet). Aucun changement de cle ni de valeur ; meme chemin d'ecriture atomique (config.tmp, cfgCommitTmp, config.bak) ; first_boot= reste la derniere ligne. Branche dev/config-ini-readable. Compile, NON valide sur dalle. COMPLEMENT du meme jour : (1) BUG PREEXISTANT corrige dans handleWebConfigSave() : cles ecrites ailleurs par writeConfigFlag() mais jamais re-emises par la reecriture complete, donc PERDUES a chaque sauvegarde web : rgb_order (copie de l'ordre des couleurs, v429), boot_anim_ver, boot_ver_<fete>, boot_anim_try / tryfw / tryday (v363/v367) ; (2) commentaires detailles des blocs [CLOCK] (themes 0 a 8, style Neon, masque) et [WIDGETS] (numeros 0 a 11, reglages par widget, sequence) ; ligne vide avant Bluetooth.
@@ -12583,6 +12583,28 @@ static void censusCheck()
   Serial.println(String("[CENSUS] ") + tag + (ok ? " envoye" : " echec, nouvel essai dans 24 h") + " (" + String(millis() - t0) + " ms)");
 }
 
+// v442 -- BUG CORRIGE (constate par l'utilisateur : luminosite 9 % enregistree, logo de demarrage et ecran nettement plus lumineux ; toucher le curseur faisait baisser l'ecran
+// sans que la valeur bouge). display->begin() appliquait screenBrightness PAR DEFAUT (120/255 = 47 %) avant toute lecture de config.ini, et AUCUN setBrightness8() ne suivait la
+// lecture de brightness= (setup) : toute la session tournait a 47 % jusqu'au 1er reglage / commande. Ici : brightness= lu des que la SD est montee (avant l'animation de
+// demarrage) ; setup() le reapplique aussi apres loadConfig().
+static void bootApplyBrightness()
+{
+  File c = SD.open("/config.ini", FILE_READ);
+  if (!c) return;
+  char b[48]; int n = 0;
+  while (c.available()) {
+    const int ch = c.read();
+    if (ch == '\n' || n >= (int)sizeof(b) - 1) {
+      b[n] = 0; n = 0;
+      if (strncmp(b, "brightness=", 11) == 0) { const int v = atoi(b + 11); if (v >= 0 && v <= 100) screenBrightness = map(v, 0, 100, 0, 255); }
+      if (ch != '\n') { while (c.available() && c.read() != '\n') {} }
+    } else if (ch != '\r') b[n++] = (char)ch;
+  }
+  c.close();
+  display->setBrightness8(screenBrightness);
+  Serial.printf("[BOOT] luminosite appliquee : %d/255\n", screenBrightness);
+}
+
 // 0-2 s animation seule, 2-4,5 s titre par-dessus (duree du splash d'origine), 4,5-6,5 s animation seule.
 // Une seule allocation (canvas 8 Ko, liberee en sortie) faite au heap maximal ; image composee en RAM puis blit
 // unique (pas de scintillement du titre). Echec d'allocation / fichier absent / lecture courte : on sort sans rien casser.
@@ -13491,6 +13513,7 @@ void setup()
     showMessage("SD ERROR","NO CARD",display->color565(255,0,0));
     while(1){delay(100);yield();}
   }
+  bootApplyBrightness();   // v442 -- luminosite de config.ini AVANT l'animation (avant : 47 % par defaut pendant toute la session)
   playBootAnimation();   // v361 -- des que la SD est montee (heap maximal) ; sans fichier, aucun effet
 
   // Partie C (plan cache_master_gifs) -- renomme l'etiquette de volume FAT
@@ -13774,6 +13797,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   }
 
   loadConfig();
+  display->setBrightness8(screenBrightness);   // v442 -- valeur definitive de config.ini (le planificateur, s'il est actif, prend la main a sa 1re plage)
   otaReconcileResult();   // v366 -- ota_last « ok:<version> » alors qu'une version plus ancienne tourne : retour arriere, plus d'affirmation trompeuse
   rbNormalizeList();   // v316 : liste de Recalbox + IP active coherentes
   decoMode[6] = 0;     // v321 : widget statistiques retire
