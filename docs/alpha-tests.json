@@ -1,8 +1,8 @@
 {
  "_doc": "Plan de tests alpha (source : bot Discord, alpha_tests.py). Lu par le toolkit alpha : fenetre « Tests alpha ».",
  "targets": {
-  "esp32": "4.40",
-  "pi": "4.06",
+  "esp32": "4.42",
+  "pi": "4.08",
   "toolkit": "253125",
   "channel": "alpha"
  },
@@ -887,6 +887,47 @@
     "en": "Text cards stay readable and follow the theme; real logos and your own images are never recoloured; no restart, no black screen.",
     "fr": "Les cartes texte restent lisibles et suivent le thème ; les vrais logos et vos propres images ne sont jamais recolorés ; ni redémarrage ni écran noir.",
     "es": "Las tarjetas de texto siguen legibles y siguen el tema; los logos reales y sus propias imágenes nunca se recolorean; sin reinicios ni pantalla negra."
+   },
+   "warn": {}
+  },
+  {
+   "id": "T26",
+   "area": "ALL",
+   "title": {
+    "en": "Brightness preview and brightness at start-up",
+    "fr": "Aperçu de la luminosité et luminosité au démarrage",
+    "es": "Vista previa del brillo y brillo al arrancar"
+   },
+   "steps": {
+    "en": [
+     "You need ESP32 firmware 4.42 (or Pi daemon 4.08).",
+     "Open the DMD web page, Settings page, and move the Brightness slider: the DMD plays the start-up animation at the chosen brightness.",
+     "Click Save: the DMD returns to the configuration screen and keeps the saved value.",
+     "Move the slider again, then open another page of the web configuration: the animation stops.",
+     "Move the slider again and leave it alone: the animation stops after about 30 seconds.",
+     "ESP32 only: set a low brightness (for example 10 %), save, then restart the DMD: the start-up logo and the screen use that brightness straight away."
+    ],
+    "fr": [
+     "Il faut le firmware ESP32 4.42 (ou le démon Pi 4.08).",
+     "Ouvrir la page web du DMD, page Réglages, et bouger le curseur Luminosité : le DMD joue l'animation de démarrage à la luminosité choisie.",
+     "Cliquer sur Enregistrer : le DMD revient à l'écran de configuration et garde la valeur enregistrée.",
+     "Bouger à nouveau le curseur, puis ouvrir une autre page de la configuration web : l'animation s'arrête.",
+     "Bouger à nouveau le curseur puis ne plus y toucher : l'animation s'arrête au bout d'environ 30 secondes.",
+     "ESP32 seulement : régler une luminosité basse (par exemple 10 %), enregistrer, puis redémarrer le DMD : le logo de démarrage et l'écran sont tout de suite à cette luminosité."
+    ],
+    "es": [
+     "Hace falta el firmware ESP32 4.42 (o el demonio Pi 4.08).",
+     "Abrir la página web del DMD, página Ajustes, y mover el control de Brillo: el DMD reproduce la animación de arranque con el brillo elegido.",
+     "Pulsar Guardar: el DMD vuelve a la pantalla de configuración y conserva el valor guardado.",
+     "Mover de nuevo el control y abrir otra página de la configuración web: la animación se detiene.",
+     "Mover de nuevo el control y no tocarlo más: la animación se detiene tras unos 30 segundos.",
+     "Solo ESP32: poner un brillo bajo (por ejemplo 10 %), guardar y reiniciar el DMD: el logo de arranque y la pantalla usan ese brillo desde el principio."
+    ]
+   },
+   "expect": {
+    "en": "The animation only appears while adjusting the brightness and always gives the screen back; the saved brightness is used from start-up; no restart, no black screen.",
+    "fr": "L'animation n'apparaît que pendant le réglage et rend toujours l'écran ; la luminosité enregistrée s'applique dès le démarrage ; ni redémarrage ni écran noir.",
+    "es": "La animación solo aparece mientras se ajusta el brillo y siempre devuelve la pantalla; el brillo guardado se aplica desde el arranque; sin reinicios ni pantalla negra."
    },
    "warn": {}
   }
