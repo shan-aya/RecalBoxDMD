@@ -3,7 +3,7 @@
  "targets": {
   "esp32": "4.42",
   "pi": "4.08",
-  "toolkit": "253127",
+  "toolkit": "253129",
   "channel": "alpha"
  },
  "tests": [
