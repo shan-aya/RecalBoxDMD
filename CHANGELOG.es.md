@@ -8,6 +8,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-08 — Toolkit 253126: recuento anónimo de los DMD antiguos
+
+- Cuando la caja de herramientas encuentra en la red un DMD cuyo firmware todavía no se registra por sí mismo (firmware anterior a 4.33 / 4.42, demonio de Pi anterior a 3.97 / 4.08), envía en su lugar su versión y su rama, de forma anónima. No se envía nada si el DMD ya lo hace. Detalles y desactivación: [README](README.es.md#-recuento-anónimo-de-los-dmd).
+
 ## 2026-12-08 — Demonio de Pi 3.97 (estable): recuento anónimo de los DMD
 
 - La Raspberry Pi se registra de forma anónima (huella de la placa, versión, rama) en el primer arranque tras una actualización, y después como máximo una vez cada 30 días. Sin efecto en la pantalla. Para desactivarlo: `anon_stats=0` en `config.ini`. Detalles: [README](README.es.md#-recuento-anónimo-de-los-dmd).

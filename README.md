@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="Firmware: v4.33" src="https://img.shields.io/badge/firmware-v4.33-blueviolet.svg">
-  <img alt="PC tool: v253122" src="https://img.shields.io/badge/PC%20tool-v253122-blueviolet.svg">
+  <img alt="PC tool: v253126" src="https://img.shields.io/badge/PC%20tool-v253126-blueviolet.svg">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
   <img alt="Platforms: ESP32 and Raspberry Pi" src="https://img.shields.io/badge/platforms-ESP32%20%7C%20Raspberry%20Pi-blue.svg">
   <img alt="Panel: HUB75 128x32" src="https://img.shields.io/badge/panel-HUB75%20128x32-blue.svg">
@@ -372,7 +372,7 @@ The Pi software is **downloaded from GitHub** (`pi-v…` release, SHA-256 checke
 
 ## 🧰 The PC Toolkit — the heart of the installation
 
-The Windows application (FR / EN / ES, 9 visual skins) that **builds everything**: SD card, scripts, themes, GIFs, updates — for the ESP32 and the Raspberry Pi alike. Full manual: [`HELP.md`](tools/RecalBoxDMD_tool_v253122/HELP.md) (also in the *Help* tab).
+The Windows application (FR / EN / ES, 9 visual skins) that **builds everything**: SD card, scripts, themes, GIFs, updates — for the ESP32 and the Raspberry Pi alike. Full manual: [`HELP.md`](tools/RecalBoxDMD_tool_v253126/HELP.md) (also in the *Help* tab).
 
 | Main · SNES | Settings · Dreamcast |
 |---|---|
@@ -875,7 +875,9 @@ Since firmware **4.33** (stable) / **4.42** (alpha) and Raspberry Pi daemon **3.
 
 - **What is sent**: a fingerprint of the board (computed from its hardware address; the server only keeps a version scrambled with a secret key, never the address itself), the board type (ESP32 or Raspberry Pi), the version and the branch. Nothing else: no name, no setting, no game, no link to a Discord account. The IP address is not kept.
 - **When**: at the first start after a version or branch change, then at most once every 30 days. Never during a game, with no effect on the display. Without Internet, nothing is sent and the DMD works as before.
+- **Older firmware**: the PC toolkit sends the same information when it finds a DMD on the network that does not do it yet.
 - **Turn it off on the DMD**: add the line `anon_stats=0` to `config.ini` at the root of the SD card (`RBPIDMD` partition on a Raspberry Pi), then restart the DMD. Saving from the web page keeps the line.
+- **Turn it off in the toolkit**: add `"anon_stats": "0"` to `RecalBoxDMD_prefs.json` (next to the tool, or in `%APPDATA%\RecalBoxDMD`).
 
 ---
 

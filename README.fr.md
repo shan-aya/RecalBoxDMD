@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="Firmware : v4.33" src="https://img.shields.io/badge/firmware-v4.33-blueviolet.svg">
-  <img alt="Outil PC : v253122" src="https://img.shields.io/badge/outil%20PC-v253122-blueviolet.svg">
+  <img alt="Outil PC : v253126" src="https://img.shields.io/badge/outil%20PC-v253126-blueviolet.svg">
   <a href="LICENSE"><img alt="Licence : MIT" src="https://img.shields.io/badge/licence-MIT-green.svg"></a>
   <img alt="Plateformes : ESP32 et Raspberry Pi" src="https://img.shields.io/badge/plateformes-ESP32%20%7C%20Raspberry%20Pi-blue.svg">
   <img alt="Panneau : HUB75 128x32" src="https://img.shields.io/badge/panneau-HUB75%20128x32-blue.svg">
@@ -372,7 +372,7 @@ Le logiciel du Pi est **téléchargé depuis GitHub** (release `pi-v…`, SHA-25
 
 ## 🧰 La boîte à outils PC — le centre de l'installation
 
-C'est l'application Windows (FR / EN / ES, 9 habillages visuels) qui **construit tout** : carte SD, scripts, thèmes, GIF, mises à jour — pour l'ESP32 comme pour le Raspberry Pi. Manuel complet : [`HELP.fr.md`](tools/RecalBoxDMD_tool_v253122/HELP.fr.md) (aussi dans l'onglet *Aide*).
+C'est l'application Windows (FR / EN / ES, 9 habillages visuels) qui **construit tout** : carte SD, scripts, thèmes, GIF, mises à jour — pour l'ESP32 comme pour le Raspberry Pi. Manuel complet : [`HELP.fr.md`](tools/RecalBoxDMD_tool_v253126/HELP.fr.md) (aussi dans l'onglet *Aide*).
 
 | Main · SNES | Paramètres · Dreamcast |
 |---|---|
@@ -875,7 +875,9 @@ Depuis le firmware **4.33** (stable) / **4.42** (alpha) et le démon Raspberry P
 
 - **Ce qui est envoyé** : une empreinte de la carte (calculée à partir de son adresse matérielle ; le serveur n'en conserve qu'une version rebrouillée par une clé secrète, jamais l'adresse elle-même), le type de carte (ESP32 ou Raspberry Pi), la version et la branche. Rien d'autre : ni nom, ni réglage, ni jeu, ni lien avec un compte Discord. L'adresse IP n'est pas conservée.
 - **Quand** : au démarrage qui suit un changement de version ou de branche, puis au plus une fois tous les 30 jours. Jamais pendant une partie, sans effet sur l'affichage. Sans Internet, rien n'est envoyé et le DMD fonctionne comme avant.
+- **Anciens firmwares** : la boîte à outils PC envoie la même information quand elle trouve sur le réseau un DMD qui ne le fait pas encore lui-même.
 - **Désactiver sur le DMD** : ajoutez la ligne `anon_stats=0` dans `config.ini`, à la racine de la carte SD (partition `RBPIDMD` sur un Raspberry Pi), puis redémarrez le DMD. La ligne est conservée par les enregistrements de la page web.
+- **Désactiver dans la boîte à outils** : ajoutez `"anon_stats": "0"` dans `RecalBoxDMD_prefs.json` (à côté de l'outil, ou dans `%APPDATA%\RecalBoxDMD`).
 
 ---
 
