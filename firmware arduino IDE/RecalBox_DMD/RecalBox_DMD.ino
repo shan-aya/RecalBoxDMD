@@ -9104,6 +9104,16 @@ bool hasPendingMqttCommand()
              || (pendingCmd.type!=MqttCommand::CMD_NONE);
   xSemaphoreGive(mqttCmdMutex); return has;
 }
+// v442 -- variante pour l'apercu de luminosite : seulement la file generale (pendingCmd), PAS les 3 slots default/system/game. En mode config ces 3 evenements sont
+// ignores (« ignored (web open) ») ; la Recalbox en navigation / demo en envoie un toutes les ~30 s, ce qui coupait l'apercu pour rien (essai DMD2 2026-12-08).
+// Ils restent dans leur slot et sont traites (donc ignores) a la sortie de l'apercu.
+bool hasPendingGeneralCommand()
+{
+  if(mqttCmdMutex==nullptr) return false;
+  if(xSemaphoreTake(mqttCmdMutex,0)!=pdTRUE) return false;
+  bool has = (pendingCmd.type!=MqttCommand::CMD_NONE);
+  xSemaphoreGive(mqttCmdMutex); return has;
+}
 
 void processPendingMqttCommand()
 {
@@ -15822,8 +15832,18 @@ static void rgbOrderPreview(int selIdx)
 // Joue l'animation de demarrage PAR DEFAUT (pas la saisonniere) en boucle, a la luminosite que le curseur vient de poser (setBrightness8 direct, voir handleWebConfigSetBrightness).
 // Memoire : PAS de canevas de 8 Ko comme playBootAnimation() (ici le tas est celui d'une page web ouverte) : un tampon de 512 o (2 lignes) lu puis dessine, 16 fois par image.
 // Lecture SEQUENTIELLE (un seek par image a deja fige loopTask -> TASK_WDT, voir playBootAnimation) : seek(0) seulement pour reboucler. Fichier absent / trop court / allocation
-// impossible / lecture courte : motif fixe sans SD (barres de couleur + degrade de gris). Sortie : decoStop(true) (« Reprendre DMD », /save, changement de page, commande en attente)
+// impossible / lecture courte : motif fixe sans SD (barres de couleur + degrade de gris). Sortie : brightStop() (« Reprendre DMD », /save, changement de page, commande en attente)
 // ou 30 s sans nouveau POST /set-brightness.
+// Condition d'arret = celle de decoStop(true), sauf les evenements default/system/game qui ne coupent l'apercu que si le mode config a ete quitte (voir hasPendingGeneralCommand).
+static bool brightStop()
+{
+  static unsigned long s_lastUdp = 0;
+  handleWebConfig();
+  yield();
+  { unsigned long n = millis(); if (n - s_lastUdp >= 75 && ESP.getFreeHeap() >= UDP_POLL_IN_WAIT_MIN_HEAP) { s_lastUdp = n; handleUdpCommand(); } }
+  if (g_clockPreviewAbort) { g_clockPreviewAbort = false; return true; }
+  return g_sdOpInProgress ? hasPendingGeneralCommand() : hasPendingMqttCommand();
+}
 static void brightPreview()
 {
   const unsigned long T_IDLE = 30000UL, FRAME_MS = 40;
@@ -15838,7 +15858,7 @@ static void brightPreview()
     Serial.printf("[BRIGHT] apercu : animation %s (%u images), heap %u\n", f.path(), (unsigned)frames, (unsigned)heap0);
     uint32_t idx = 0; unsigned long next = millis();
     while (millis() - g_brightPrevLastMs < T_IDLE) {
-      if (decoStop(true)) { stopped = true; break; }
+      if (brightStop()) { stopped = true; break; }
       if ((long)(millis() - next) < 0) { delay(2); continue; }
       next = millis() + FRAME_MS;
       if (idx == 0 && shown > 0 && !f.seek(0)) break;
@@ -15859,7 +15879,7 @@ static void brightPreview()
     display->clearScreen();
     for (int i = 0; i < 8; i++) display->fillRect(i * 16, 0, 16, 16, display->color565(kBars[i][0], kBars[i][1], kBars[i][2]));
     for (int x = 0; x < 128; x++) { const uint8_t g = (uint8_t)(x * 2 + 1); display->drawFastVLine(x, 16, 16, display->color565(g, g, g)); }
-    while (millis() - g_brightPrevLastMs < T_IDLE) { if (decoStop(true)) break; delay(20); }
+    while (millis() - g_brightPrevLastMs < T_IDLE) { if (brightStop()) break; delay(20); }
   }
   Serial.printf("[BRIGHT] apercu termine : %u images, heap %u -> %u\n", (unsigned)shown, (unsigned)heap0, (unsigned)ESP.getFreeHeap());
 }
