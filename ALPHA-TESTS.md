@@ -284,3 +284,16 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 5. Select a game that has a real logo: the logo is unchanged.
 
 **Expected** : Text cards stay readable and follow the theme; real logos and your own images are never recoloured; no restart, no black screen.
+
+## T26 · Brightness preview and brightness at start-up  —  *ESP32 / Pi*
+
+**Steps**
+
+1. You need ESP32 firmware 4.42 (or Pi daemon 4.08).
+2. Open the DMD web page, Settings page, and move the Brightness slider: the DMD plays the start-up animation at the chosen brightness.
+3. Click Save: the DMD returns to the configuration screen and keeps the saved value.
+4. Move the slider again, then open another page of the web configuration: the animation stops.
+5. Move the slider again and leave it alone: the animation stops after about 30 seconds.
+6. ESP32 only: set a low brightness (for example 10 %), save, then restart the DMD: the start-up logo and the screen use that brightness straight away.
+
+**Expected** : The animation only appears while adjusting the brightness and always gives the screen back; the saved brightness is used from start-up; no restart, no black screen.

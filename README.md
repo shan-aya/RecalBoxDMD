@@ -34,10 +34,12 @@
   - Web pages that come back by themselves after an update — T07, **settings that survive restarts** (`config.ini` protected) — T08, **Wi-Fi change** — T09
   - Web pages that **stay responsive**, deleting a GIF folder without restart — T23
   - **Game-name cards in the colours of the active theme** (ESP32, Pi and toolkit) — T25
+  - **Brightness preview** (start-up animation while adjusting) and brightness applied from start-up — T26
 - 🍓 **Raspberry Pi daemon**
   - Colour order with live preview — T02, **accented file names** (UTF-8 media partition) — T18, Settings page — T03, channel switch — T05, update button staying on alpha — T16
   - Game GIFs and **Playlist over Wi-Fi** — T10, T12
   - Web pages, deleting a GIF folder — T23
+  - Brightness preview — T26
 - 🧰 **PC Toolkit**
   - **Logo customization** — T11, **target badge** and Playlist over Wi-Fi — T12
   - **Installation** tab — T13, **Advanced** tab — T21, **Format as FAT32** — T14
@@ -88,6 +90,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T23** | ESP32 / Pi / Toolkit | Responsive web pages, GIF folder deletion |
 | **T24** | ESP32 / Pi / Toolkit | Commented config.ini (readable by hand) |
 | **T25** | ESP32 / Pi / Toolkit | Text cards in the colours of the active theme |
+| **T26** | ESP32 / Pi | Brightness preview and brightness at start-up |
 
 ## ⚠️ Good to know
 

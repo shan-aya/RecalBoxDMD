@@ -284,3 +284,16 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 5. Choisir un jeu qui a un vrai logo : le logo est inchangé.
 
 **Attendu** : Les cartes texte restent lisibles et suivent le thème ; les vrais logos et vos propres images ne sont jamais recolorés ; ni redémarrage ni écran noir.
+
+## T26 · Aperçu de la luminosité et luminosité au démarrage  —  *ESP32 / Pi*
+
+**Étapes**
+
+1. Il faut le firmware ESP32 4.42 (ou le démon Pi 4.08).
+2. Ouvrir la page web du DMD, page Réglages, et bouger le curseur Luminosité : le DMD joue l'animation de démarrage à la luminosité choisie.
+3. Cliquer sur Enregistrer : le DMD revient à l'écran de configuration et garde la valeur enregistrée.
+4. Bouger à nouveau le curseur, puis ouvrir une autre page de la configuration web : l'animation s'arrête.
+5. Bouger à nouveau le curseur puis ne plus y toucher : l'animation s'arrête au bout d'environ 30 secondes.
+6. ESP32 seulement : régler une luminosité basse (par exemple 10 %), enregistrer, puis redémarrer le DMD : le logo de démarrage et l'écran sont tout de suite à cette luminosité.
+
+**Attendu** : L'animation n'apparaît que pendant le réglage et rend toujours l'écran ; la luminosité enregistrée s'applique dès le démarrage ; ni redémarrage ni écran noir.

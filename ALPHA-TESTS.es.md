@@ -284,3 +284,16 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 5. Elegir un juego con un logo real: el logo no cambia.
 
 **Esperado** : Las tarjetas de texto siguen legibles y siguen el tema; los logos reales y sus propias imágenes nunca se recolorean; sin reinicios ni pantalla negra.
+
+## T26 · Vista previa del brillo y brillo al arrancar  —  *ESP32 / Pi*
+
+**Pasos**
+
+1. Hace falta el firmware ESP32 4.42 (o el demonio Pi 4.08).
+2. Abrir la página web del DMD, página Ajustes, y mover el control de Brillo: el DMD reproduce la animación de arranque con el brillo elegido.
+3. Pulsar Guardar: el DMD vuelve a la pantalla de configuración y conserva el valor guardado.
+4. Mover de nuevo el control y abrir otra página de la configuración web: la animación se detiene.
+5. Mover de nuevo el control y no tocarlo más: la animación se detiene tras unos 30 segundos.
+6. Solo ESP32: poner un brillo bajo (por ejemplo 10 %), guardar y reiniciar el DMD: el logo de arranque y la pantalla usan ese brillo desde el principio.
+
+**Esperado** : La animación solo aparece mientras se ajusta el brillo y siempre devuelve la pantalla; el brillo guardado se aplica desde el arranque; sin reinicios ni pantalla negra.
