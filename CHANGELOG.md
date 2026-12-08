@@ -10,10 +10,6 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
-## 2026-12-08 — Toolkit TOOLKIT_BUILD: anonymous count of older DMDs
-
-- When the toolkit finds a DMD on the network whose firmware does not report itself yet (firmware before 4.33 / 4.42, Pi daemon before 3.93 / 4.08), it anonymously sends that DMD's version and branch in its place. Nothing is sent if the DMD already does it. Details and how to turn it off: [README](README.md#-anonymous-dmd-count).
-
 ## 2026-12-08 — Pi daemon 4.08 (alpha): anonymous DMD count, brightness preview
 
 - Same feature as ESP32 firmware 4.42: the Raspberry Pi reports itself anonymously (board fingerprint, version, branch) at the first start after an update, then at most once every 30 days. To turn it off: `anon_stats=0` in `config.ini`.
