@@ -1,3 +1,4 @@
+// v442 - 2026-12-08 - safe-modify - ALPHA 4.42 (base 4.41) : APERCU DE LUMINOSITE (demande utilisateur : regler la luminosite sur les 2 lignes de texte du mode config ne permet pas de juger) : le 1er POST /set-brightness (curseur de la page Reglages) en mode config lance CMD_CLOCK_PREVIEW « b » -> brightPreview() joue l'animation de demarrage par defaut (lecture sequentielle par blocs de 512 o, AUCUN canevas de 8 Ko ; motif barres + degrade sans SD si le fichier manque) ; arret a l'enregistrement (/save), au changement de page (triggerWebConfigModeSoft), a « Reprendre DMD », ou 30 s apres le dernier mouvement du curseur. Aucune page HTML/JS modifiee (paquet de pages inchange).
 // v441 - 2026-12-08 - safe-modify - ALPHA 4.41 (base 4.40) : RECENSEMENT ANONYME DES DMD (decision utilisateur : savoir combien de DMD, quelle version, quelle branche, pour decider du sort de l'alpha) : censusCheck() envoie en HTTP simple a rbdmd-stats.retroboxled.workers.dev l'empreinte de la MAC d'usine (SHA-256 tronque, jamais la MAC), la version et la branche, SEULEMENT au changement de version/branche ou tous les 30 jours (marqueur NVS dmdcfg/cs_tag + cs_ts) ; hors partie, aucun tampon statique ; config.ini anon_stats=0 coupe tout (aucun bouton, pages web inchangees) ; /load annonce census (capacite pour le toolkit). Correctif apres essai DMD2 : premier envoi des que l'heure NTP est connue (et non plus 3 min fixes en playlist seulement : l'economiseur Recalbox laisse le DMD sur un logo, MODE_PNG, et l'envoi etait repousse d'heure en heure) ; logo autorise, partie exclue par g_recalboxInGame.
 // v440 - 2026-12-07 - safe-modify - ALPHA 4.40 (base 4.39) : CARTES TEXTE TEINTEES SELON LE THEME (etape 1, ESP32 seul) : drawRaw565() reconnait le repere d'une carte et la reteinte avec la couleur du systeme lue dans _themes/<theme>/_colors.txt ; sans repere / theme / ligne : affichage inchange. Branche dev/text-card-tint, NON publie.
 // v439 - 2026-12-07 - safe-modify - ALPHA 4.39 (base 4.38) : config.ini LISIBLE A LA MAIN (demande utilisateur) : handleWebConfigSave() (web_config.h) ecrit des lignes de commentaire (# en debut de ligne, ASCII, sans signe egal) devant chaque groupe de reglages + un en-tete explicatif ; bloc « GIFs du jeu » regroupe (ordre des cles sans effet). Aucun changement de cle ni de valeur ; meme chemin d'ecriture atomique (config.tmp, cfgCommitTmp, config.bak) ; first_boot= reste la derniere ligne. Branche dev/config-ini-readable. Compile, NON valide sur dalle. COMPLEMENT du meme jour : (1) BUG PREEXISTANT corrige dans handleWebConfigSave() : cles ecrites ailleurs par writeConfigFlag() mais jamais re-emises par la reecriture complete, donc PERDUES a chaque sauvegarde web : rgb_order (copie de l'ordre des couleurs, v429), boot_anim_ver, boot_ver_<fete>, boot_anim_try / tryfw / tryday (v363/v367) ; (2) commentaires detailles des blocs [CLOCK] (themes 0 a 8, style Neon, masque) et [WIDGETS] (numeros 0 a 11, reglages par widget, sequence) ; ligne vide avant Bluetooth.
@@ -5216,6 +5217,9 @@ volatile bool g_clockPreviewAbort = false;
 // v241 : vrai tant qu'un apercu de theme horloge (CMD_CLOCK_PREVIEW) est a l'ecran. Permet au « stop » de savoir s'il doit rendre l'ecran quand le mode config est DEJA quitte
 // (apercu lance apres « Reprendre DMD » : sans cela l'horloge restait figee a l'ecran).
 bool g_clockPreviewShown = false;
+// v442 : apercu de luminosite (animation de demarrage) a l'ecran ; heure du dernier POST /set-brightness (fin de l'apercu 30 s apres le dernier mouvement du curseur).
+bool g_brightPrevShown = false;
+unsigned long g_brightPrevLastMs = 0;
 // v242 : version des scripts Recalbox annoncee par dmd_udp_resync (« CMD=scriptver ») ; premiere reception UDP (age de la Recalbox pour la page web).
 String g_scriptBundle = "";
 unsigned long g_firstUdpSeenMs = 0;
@@ -6033,6 +6037,7 @@ void requestClockPreview(const String &arg)
 static bool showClock(int forceTheme = -2);
 static bool decoRunWidget(int id, bool preview);   // v267 -- definie avec runDecoSequence()
 static void rgbOrderPreview(int selIdx);   // v436 -- apercu de l'ordre des couleurs (R, G, B en gros), defini apres decoWait()
+static void brightPreview();   // v442 -- apercu de luminosite (animation de demarrage), defini apres rgbOrderPreview()
 static void decoScratchRelease();   // v339
 
 #define MQTT_LOG_SIZE 10
@@ -10105,6 +10110,20 @@ void processPendingMqttCommand()
       }
       break;
     }
+    // v442 : APERCU DE LUMINOSITE (arg « b », pose par handleWebConfigSetBrightness au 1er mouvement du curseur) : animation de demarrage tant que le curseur bouge (voir brightPreview).
+    // Seulement en mode config : si la page a ete quittee (« Reprendre DMD ») avant ce tour de loop(), on ne prend pas l'ecran. En sortie, l'ecran de config n'est rendu que si le
+    // mode config est toujours actif (sinon webDmdResume() a deja rendu l'ecran a la playlist / la Recalbox).
+    if (cmd.arg == "b") {
+      if (!g_sdOpInProgress) { Serial.println("[BRIGHT] apercu ignore (mode config quitte)"); break; }
+      gif.close(); gifOpened=false; currentPngPath=""; pngDrawn=false;
+      currentMode=MODE_BLACK; display->clearScreen();
+      g_clockPreviewAbort = false;   // on repart d'un drapeau propre (la requete suivante le levera pour interrompre CET apercu)
+      g_clockPreviewShown = true; g_brightPrevShown = true;
+      brightPreview();
+      g_brightPrevShown = false; g_clockPreviewShown = false;
+      if (g_sdOpInProgress) { currentMode = MODE_CONFIG; display->clearScreen(); webDmdForceRedraw(); }
+      break;
+    }
     // v436 : APERCU DE L'ORDRE DES COULEURS (page Reglages, menu « Ordre des couleurs ») : arg « c<ORDRE> » (RGB, RBG, GRB, GBR, BRG, BGR) = les lettres R, G, B en gros,
     // chacune dans SA couleur (R rouge, G vert, B bleu) telle que la donnerait l'ordre choisi ; 30 s au plus (voir rgbOrderPreview). Un « c... » ne retombe JAMAIS sur un theme d'horloge.
     if (cmd.arg.length() == 4 && cmd.arg[0] == 'c') {
@@ -12389,7 +12408,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 441
+#define FW_VERSION_NUM 442
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -15798,6 +15817,51 @@ static void rgbOrderPreview(int selIdx)
   }
   Serial.printf("[RGB] apercu : ordre choisi %s (actif %s)\n", sel, cur);
   decoWait(30000UL, true);
+}
+// v442 -- APERCU DE LUMINOSITE (demande utilisateur : « afficher un motif ou le logo de boot quand on regle la luminosite », les 2 lignes de texte du mode config ne suffisent pas pour juger).
+// Joue l'animation de demarrage PAR DEFAUT (pas la saisonniere) en boucle, a la luminosite que le curseur vient de poser (setBrightness8 direct, voir handleWebConfigSetBrightness).
+// Memoire : PAS de canevas de 8 Ko comme playBootAnimation() (ici le tas est celui d'une page web ouverte) : un tampon de 512 o (2 lignes) lu puis dessine, 16 fois par image.
+// Lecture SEQUENTIELLE (un seek par image a deja fige loopTask -> TASK_WDT, voir playBootAnimation) : seek(0) seulement pour reboucler. Fichier absent / trop court / allocation
+// impossible / lecture courte : motif fixe sans SD (barres de couleur + degrade de gris). Sortie : decoStop(true) (« Reprendre DMD », /save, changement de page, commande en attente)
+// ou 30 s sans nouveau POST /set-brightness.
+static void brightPreview()
+{
+  const unsigned long T_IDLE = 30000UL, FRAME_MS = 40;
+  const size_t FB = 128 * 32 * 2, CH = 128 * 2 * 2;
+  const uint32_t heap0 = ESP.getFreeHeap();
+  File f = SD.open(BOOT_ANIM_PATH_WEB, FILE_READ);
+  if (!f) f = SD.open(BOOT_ANIM_PATH, FILE_READ);
+  const uint32_t frames = f ? (uint32_t)(f.size() / FB) : 0;
+  uint16_t *buf = (frames >= 2) ? (uint16_t*)malloc(CH) : nullptr;
+  uint32_t shown = 0; bool stopped = false;
+  if (buf) {
+    Serial.printf("[BRIGHT] apercu : animation %s (%u images), heap %u\n", f.path(), (unsigned)frames, (unsigned)heap0);
+    uint32_t idx = 0; unsigned long next = millis();
+    while (millis() - g_brightPrevLastMs < T_IDLE) {
+      if (decoStop(true)) { stopped = true; break; }
+      if ((long)(millis() - next) < 0) { delay(2); continue; }
+      next = millis() + FRAME_MS;
+      if (idx == 0 && shown > 0 && !f.seek(0)) break;
+      bool ok = true;
+      for (int y = 0; y < 32; y += 2) {
+        if (f.read((uint8_t*)buf, CH) != CH) { ok = false; break; }
+        display->drawRGBBitmap(0, y, buf, 128, 2);
+      }
+      if (!ok) break;
+      idx = (idx + 1) % frames; shown++;
+    }
+    free(buf);
+  }
+  if (f) f.close();
+  if (!stopped && shown == 0 && millis() - g_brightPrevLastMs < T_IDLE) {   // repli : motif fixe, aucun acces SD
+    Serial.println("[BRIGHT] apercu : animation de demarrage absente ou illisible -> motif");
+    static const uint8_t kBars[8][3] = {{255,255,255},{255,255,0},{0,255,255},{0,255,0},{255,0,255},{255,0,0},{0,0,255},{128,128,128}};
+    display->clearScreen();
+    for (int i = 0; i < 8; i++) display->fillRect(i * 16, 0, 16, 16, display->color565(kBars[i][0], kBars[i][1], kBars[i][2]));
+    for (int x = 0; x < 128; x++) { const uint8_t g = (uint8_t)(x * 2 + 1); display->drawFastVLine(x, 16, 16, display->color565(g, g, g)); }
+    while (millis() - g_brightPrevLastMs < T_IDLE) { if (decoStop(true)) break; delay(20); }
+  }
+  Serial.printf("[BRIGHT] apercu termine : %u images, heap %u -> %u\n", (unsigned)shown, (unsigned)heap0, (unsigned)ESP.getFreeHeap());
 }
 // ==================================================================
 // v302 -- FOND « CIEL » COMMUN (meteo x moment de la journee), anime : sert de decor aux widgets Meteo et Date (puis aux autres).
