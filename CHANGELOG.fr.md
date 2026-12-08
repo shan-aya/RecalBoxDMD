@@ -8,6 +8,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-08 — Firmware 4.34 (stable) : les cartes « nom du jeu » prennent les couleurs du thème actif
+
+- Les cartes texte (nom du jeu, pour les jeux sans logo) écrites par la boîte à outils 253128 ou plus récente sont recolorées à l'affichage selon le thème Recalbox actif ; changer de thème change leur couleur. Les vrais logos ne sont pas touchés, et les cartes plus anciennes s'affichent telles quelles (régénérez-les avec le Mode 18).
+
 ## 2026-12-08 — Toolkit 253126 : recensement anonyme des anciens DMD
 
 - Quand la boîte à outils trouve sur le réseau un DMD dont le firmware ne se signale pas encore lui-même (firmware antérieur à 4.33 / 4.42, démon Pi antérieur à 3.97 / 4.08), elle envoie à sa place sa version et sa branche, de façon anonyme. Rien n'est envoyé si le DMD le fait déjà. Détails et désactivation : [README](README.fr.md#-recensement-anonyme-des-dmd).

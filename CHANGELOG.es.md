@@ -8,6 +8,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-08 — Firmware 4.34 (estable): las tarjetas «nombre del juego» toman los colores del tema activo
+
+- Las tarjetas de texto (nombre del juego, para juegos sin logo) escritas por la caja de herramientas 253128 o posterior se recolorean al mostrarse según el tema de Recalbox activo; cambiar de tema cambia su color. Los logos reales no se tocan, y las tarjetas anteriores se muestran tal cual (regenérelas con el Modo 18).
+
 ## 2026-12-08 — Toolkit 253126: recuento anónimo de los DMD antiguos
 
 - Cuando la caja de herramientas encuentra en la red un DMD cuyo firmware todavía no se registra por sí mismo (firmware anterior a 4.33 / 4.42, demonio de Pi anterior a 3.97 / 4.08), envía en su lugar su versión y su rama, de forma anónima. No se envía nada si el DMD ya lo hace. Detalles y desactivación: [README](README.es.md#-recuento-anónimo-de-los-dmd).

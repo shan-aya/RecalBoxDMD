@@ -8,6 +8,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-08 — Firmware 4.34 (stable): "game name" cards take the colours of the active theme
+
+- Text cards (game name, for games without a logo) written by toolkit 253128 or later are recoloured on display to match the active Recalbox theme; switching theme changes their colour. Real logos are left untouched, and older cards are shown as they are (regenerate them with Mode 18).
+
 ## 2026-12-08 — Toolkit 253126: anonymous count of older DMDs
 
 - When the toolkit finds a DMD on the network whose firmware does not report itself yet (firmware before 4.33 / 4.42, Pi daemon before 3.97 / 4.08), it anonymously sends that DMD's version and branch in its place. Nothing is sent if the DMD already does it. Details and how to turn it off: [README](README.md#-anonymous-dmd-count).
