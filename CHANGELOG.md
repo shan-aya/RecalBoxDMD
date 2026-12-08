@@ -8,9 +8,13 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-09 — Pi daemon 3.98 (stable): "game name" cards take the colours of the active theme
+
+- Same behaviour as ESP32 firmware 4.34: text cards written by toolkit 253128 or later are recoloured on display to match the active Recalbox theme. Real logos are left untouched.
+
 ## 2026-12-08 — Toolkit 253128: "game name" cards in the theme's colours
 
-- Text cards (games without a logo) are written in the Recalbox colours of their system, with an invisible marker that firmware 4.34 uses to recolour them to match the active theme. Older firmware, or the stable Raspberry Pi daemon, shows them as they are.
+- Text cards (games without a logo) are written in the Recalbox colours of their system, with an invisible marker that firmware 4.34 uses to recolour them to match the active theme. Raspberry Pi daemon 3.98 does the same; older firmware or daemons show them as they are.
 - **Theme colours**: installing or converting themes, copying to the card and Mode 18 write a small `_colors.txt` per theme (on the card inserted in the PC, or over Wi-Fi on a Raspberry Pi). Existing cards change only once regenerated (Mode 18).
 
 ## 2026-12-08 — Firmware 4.34 (stable): "game name" cards take the colours of the active theme

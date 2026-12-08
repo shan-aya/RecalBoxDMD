@@ -422,7 +422,7 @@ Then the pipeline: preparation → **Recalbox scripts** (Mode 9) → marquee ext
 | | **15 — Quote themes** | 15 ready-made themes (quotes, fortune cookie, jokes, riddles, retro quizzes) × 3 languages, straight onto the SD |
 | 🗂️ **Gamelist** | **3 — Extraction** | Extracts marquees/logos according to your Recalbox version profile |
 | | **8 — Missing images** | Per-system/game report of what is really missing (ROMs / work / SD) |
-| | **18 — Text cards only** | Regenerates **only** the text cards (game name) for games without an image, as `.raw565`, in the active theme's colours (firmware 4.34 or later) |
+| | **18 — Text cards only** | Regenerates **only** the text cards (game name) for games without an image, as `.raw565`, in the active theme's colours (firmware 4.34 / Pi daemon 3.98 or later) |
 | 🖼️ **Image tools** | **4 — PNG/GIF → raw565** | PNG → `.raw565`, GIF → `.raw565pack` + `.meta` |
 | | **5 — 128×32** | Only resizes, no conversion |
 | | **10 — Fallback image** | Picks/resets the image shown when nothing else matches, and **sends it to the DMD over Wi-Fi** (ESP32 and Pi) without taking the SD card out |

@@ -8,9 +8,13 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-09 — Démon Pi 3.98 (stable) : les cartes « nom du jeu » prennent les couleurs du thème actif
+
+- Même comportement que le firmware ESP32 4.34 : les cartes texte écrites par la boîte à outils 253128 ou plus récente sont recolorées à l'affichage selon le thème Recalbox actif. Les vrais logos ne sont pas touchés.
+
 ## 2026-12-08 — Toolkit 253128 : cartes « nom du jeu » aux couleurs du thème
 
-- Les cartes texte (jeux sans logo) sont écrites aux couleurs Recalbox de leur système, avec un repère invisible que le firmware 4.34 utilise pour les recolorer selon le thème actif. Un firmware plus ancien, ou le démon Raspberry Pi stable, les affiche telles quelles.
+- Les cartes texte (jeux sans logo) sont écrites aux couleurs Recalbox de leur système, avec un repère invisible que le firmware 4.34 utilise pour les recolorer selon le thème actif. Le démon Raspberry Pi 3.98 fait de même ; un firmware ou un démon plus ancien les affiche telles quelles.
 - **Couleurs des thèmes** : l'installation ou la conversion des thèmes, la copie vers la carte et le Mode 18 écrivent un petit `_colors.txt` par thème (sur la carte insérée dans le PC, ou par Wi-Fi sur un Raspberry Pi). Les cartes déjà présentes ne changent qu'après régénération (Mode 18).
 
 ## 2026-12-08 — Firmware 4.34 (stable) : les cartes « nom du jeu » prennent les couleurs du thème actif

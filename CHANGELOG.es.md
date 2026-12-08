@@ -8,9 +8,13 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-09 — Demonio Pi 3.98 (estable): las tarjetas «nombre del juego» toman los colores del tema activo
+
+- Mismo comportamiento que el firmware ESP32 4.34: las tarjetas de texto escritas por la caja de herramientas 253128 o posterior se recolorean al mostrarse según el tema de Recalbox activo. Los logos reales no se tocan.
+
 ## 2026-12-08 — Toolkit 253128: tarjetas «nombre del juego» con los colores del tema
 
-- Las tarjetas de texto (juegos sin logo) se escriben con los colores de Recalbox de su sistema, con una marca invisible que el firmware 4.34 usa para recolorearlas según el tema activo. Un firmware anterior, o el demonio estable de Raspberry Pi, las muestra tal cual.
+- Las tarjetas de texto (juegos sin logo) se escriben con los colores de Recalbox de su sistema, con una marca invisible que el firmware 4.34 usa para recolorearlas según el tema activo. El demonio de Raspberry Pi 3.98 hace lo mismo; un firmware o demonio anterior las muestra tal cual.
 - **Colores de los temas**: la instalación o conversión de temas, la copia a la tarjeta y el Modo 18 escriben un pequeño `_colors.txt` por tema (en la tarjeta insertada en el PC, o por Wi-Fi en una Raspberry Pi). Las tarjetas existentes solo cambian al regenerarlas (Modo 18).
 
 ## 2026-12-08 — Firmware 4.34 (estable): las tarjetas «nombre del juego» toman los colores del tema activo

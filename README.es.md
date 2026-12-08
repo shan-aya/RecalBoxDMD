@@ -423,7 +423,7 @@ Luego el pipeline: preparación → **scripts de Recalbox** (Modo 9) → extracc
 | | **15 — Temas de citas** | 15 temas listos (citas, galleta china, chistes, adivinanzas, quiz retro) × 3 idiomas, directamente en la SD |
 | 🗂️ **Gamelist** | **3 — Extracción** | Extrae marquees/logos según tu perfil de versión de Recalbox |
 | | **8 — Imágenes que faltan** | Informe por sistema/juego de lo que realmente falta (ROMs / trabajo / SD) |
-| | **18 — Solo tarjetas de texto** | Regenera **solo** las tarjetas de texto (nombre del juego) de los juegos sin imagen, en `.raw565`, con los colores del tema activo (firmware 4.34 o posterior) |
+| | **18 — Solo tarjetas de texto** | Regenera **solo** las tarjetas de texto (nombre del juego) de los juegos sin imagen, en `.raw565`, con los colores del tema activo (firmware 4.34 / demonio Pi 3.98 o posterior) |
 | 🖼️ **Herramientas de imagen** | **4 — PNG/GIF → raw565** | PNG → `.raw565`, GIF → `.raw565pack` + `.meta` |
 | | **5 — 128×32** | Solo redimensiona, sin conversión |
 | | **10 — Imagen de reserva** | Elige/reinicia la imagen mostrada cuando nada coincide, y la **envía al DMD por Wi-Fi** (ESP32 y Pi) sin sacar la tarjeta SD |
