@@ -90,7 +90,7 @@ Detalle de cada prueba (pasos y resultado esperado): [ALPHA-TESTS.es.md](ALPHA-T
 | **T23** | ESP32 / Pi / Toolkit | Páginas web que responden, borrado de carpeta GIF |
 | **T24** | ESP32 / Pi / Toolkit | config.ini comentado (legible a mano) |
 | **T25** | ESP32 / Pi / Toolkit | Tarjetas de texto con los colores del tema activo |
-| **T26** | ESP32 / Pi | Vista previa del brillo y brillo al arrancar |
+| **T26** | ESP32 / Pi / Toolkit | Vista previa del brillo y brillo al arrancar |
 
 ## ⚠️ Conviene saber
 

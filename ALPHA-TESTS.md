@@ -285,7 +285,7 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 
 **Expected** : Text cards stay readable and follow the theme; real logos and your own images are never recoloured; no restart, no black screen.
 
-## T26 · Brightness preview and brightness at start-up  —  *ESP32 / Pi*
+## T26 · Brightness preview and brightness at start-up  —  *ESP32 / Pi / Toolkit*
 
 **Steps**
 

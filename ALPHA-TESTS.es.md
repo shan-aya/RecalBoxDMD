@@ -285,7 +285,7 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 
 **Esperado** : Las tarjetas de texto siguen legibles y siguen el tema; los logos reales y sus propias imágenes nunca se recolorean; sin reinicios ni pantalla negra.
 
-## T26 · Vista previa del brillo y brillo al arrancar  —  *ESP32 / Pi*
+## T26 · Vista previa del brillo y brillo al arrancar  —  *ESP32 / Pi / Toolkit*
 
 **Pasos**
 

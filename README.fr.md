@@ -90,7 +90,7 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 | **T23** | ESP32 / Pi / Toolkit | Pages web réactives, suppression de dossier GIF |
 | **T24** | ESP32 / Pi / Toolkit | config.ini commenté (lisible à la main) |
 | **T25** | ESP32 / Pi / Toolkit | Cartes texte aux couleurs du thème actif |
-| **T26** | ESP32 / Pi | Aperçu de la luminosité et luminosité au démarrage |
+| **T26** | ESP32 / Pi / Toolkit | Aperçu de la luminosité et luminosité au démarrage |
 
 ## ⚠️ À savoir
 

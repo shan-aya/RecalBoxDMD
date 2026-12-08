@@ -285,7 +285,7 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 
 **Attendu** : Les cartes texte restent lisibles et suivent le thème ; les vrais logos et vos propres images ne sont jamais recolorés ; ni redémarrage ni écran noir.
 
-## T26 · Aperçu de la luminosité et luminosité au démarrage  —  *ESP32 / Pi*
+## T26 · Aperçu de la luminosité et luminosité au démarrage  —  *ESP32 / Pi / Toolkit*
 
 **Étapes**
 

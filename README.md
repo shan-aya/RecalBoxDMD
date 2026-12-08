@@ -90,7 +90,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T23** | ESP32 / Pi / Toolkit | Responsive web pages, GIF folder deletion |
 | **T24** | ESP32 / Pi / Toolkit | Commented config.ini (readable by hand) |
 | **T25** | ESP32 / Pi / Toolkit | Text cards in the colours of the active theme |
-| **T26** | ESP32 / Pi | Brightness preview and brightness at start-up |
+| **T26** | ESP32 / Pi / Toolkit | Brightness preview and brightness at start-up |
 
 ## ⚠️ Good to know
 
