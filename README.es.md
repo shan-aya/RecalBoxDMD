@@ -876,9 +876,7 @@ Desde el firmware **4.33** (estable) / **4.42** (alpha) y el demonio de Raspberr
 
 - **Qué se envía**: una huella de la placa (calculada a partir de su dirección de hardware; el servidor solo guarda una versión transformada con una clave secreta, nunca la dirección en sí), el tipo de placa (ESP32 o Raspberry Pi), la versión y la rama. Nada más: ni nombre, ni ajustes, ni juegos, ni vínculo con una cuenta de Discord. La dirección IP no se guarda.
 - **Cuándo**: en el primer arranque tras un cambio de versión o de rama, y después como máximo una vez cada 30 días. Nunca durante una partida y sin efecto en la pantalla. Sin Internet no se envía nada y el DMD funciona como antes.
-- **Firmwares antiguos**: la caja de herramientas del PC envía la misma información cuando encuentra en la red un DMD que todavía no lo hace por sí mismo.
 - **Desactivarlo en el DMD**: añada la línea `anon_stats=0` en `config.ini`, en la raíz de la tarjeta SD (partición `RBPIDMD` en una Raspberry Pi), y reinicie el DMD. Los guardados desde la página web conservan la línea.
-- **Desactivarlo en la caja de herramientas**: añada `"anon_stats": "0"` en `RecalBoxDMD_prefs.json` (junto a la herramienta o en `%APPDATA%\RecalBoxDMD`).
 
 ---
 

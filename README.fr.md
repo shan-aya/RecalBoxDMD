@@ -875,9 +875,7 @@ Depuis le firmware **4.33** (stable) / **4.42** (alpha) et le démon Raspberry P
 
 - **Ce qui est envoyé** : une empreinte de la carte (calculée à partir de son adresse matérielle ; le serveur n'en conserve qu'une version rebrouillée par une clé secrète, jamais l'adresse elle-même), le type de carte (ESP32 ou Raspberry Pi), la version et la branche. Rien d'autre : ni nom, ni réglage, ni jeu, ni lien avec un compte Discord. L'adresse IP n'est pas conservée.
 - **Quand** : au démarrage qui suit un changement de version ou de branche, puis au plus une fois tous les 30 jours. Jamais pendant une partie, sans effet sur l'affichage. Sans Internet, rien n'est envoyé et le DMD fonctionne comme avant.
-- **Anciens firmwares** : la boîte à outils PC envoie la même information quand elle trouve sur le réseau un DMD qui ne le fait pas encore lui-même.
 - **Désactiver sur le DMD** : ajoutez la ligne `anon_stats=0` dans `config.ini`, à la racine de la carte SD (partition `RBPIDMD` sur un Raspberry Pi), puis redémarrez le DMD. La ligne est conservée par les enregistrements de la page web.
-- **Désactiver dans la boîte à outils** : ajoutez `"anon_stats": "0"` dans `RecalBoxDMD_prefs.json` (à côté de l'outil, ou dans `%APPDATA%\RecalBoxDMD`).
 
 ---
 

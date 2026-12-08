@@ -875,9 +875,7 @@ Since firmware **4.33** (stable) / **4.42** (alpha) and Raspberry Pi daemon **3.
 
 - **What is sent**: a fingerprint of the board (computed from its hardware address; the server only keeps a version scrambled with a secret key, never the address itself), the board type (ESP32 or Raspberry Pi), the version and the branch. Nothing else: no name, no setting, no game, no link to a Discord account. The IP address is not kept.
 - **When**: at the first start after a version or branch change, then at most once every 30 days. Never during a game, with no effect on the display. Without Internet, nothing is sent and the DMD works as before.
-- **Older firmware**: the PC toolkit sends the same information when it finds a DMD on the network that does not do it yet.
 - **Turn it off on the DMD**: add the line `anon_stats=0` to `config.ini` at the root of the SD card (`RBPIDMD` partition on a Raspberry Pi), then restart the DMD. Saving from the web page keeps the line.
-- **Turn it off in the toolkit**: add `"anon_stats": "0"` to `RecalBoxDMD_prefs.json` (next to the tool, or in `%APPDATA%\RecalBoxDMD`).
 
 ---
 
