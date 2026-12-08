@@ -3,8 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v116
+// Version actuelle : v117
 //
+// v117 — 2026-12-08 — safe-modify — RECENSEMENT ANONYME (firmware v441) : config.ini re-emet anon_stats (sinon perdu a la prochaine sauvegarde) ; /load annonce census (1 = le DMD envoie lui-meme, 0 = coupe par anon_stats=0). Aucune page HTML/JS modifiee.
 // v116 — 2026-11-16 — safe-modify — PAGE DE SECOURS DU PAQUET DE PAGES (retour utilisateur : « réessayer » génère plusieurs redémarrages sans information, l'URL reste sur /webpack-retry (texte brut REBOOT), et on revient en boucle sur la page de secours) : page de secours réécrite (FR/EN/ES, bouton = POST /webpack-retry, plus de redémarrage par simple GET), GET /webpack-status (état + cause du dernier échec + essais) interrogé toutes les 3 s pendant les redémarrages, temps écoulé, redirection automatique vers / quand les pages sont là, message d'échec explicite (paquet non publié / Wi-Fi / heure / mémoire) avec le nom du fichier à copier à la main. Cause conservée en mémoire RTC par ota_update.h v10 (webPackLastErr).
 //
 // v115 — 2026-11-16 — safe-modify — GIFS DU JEU : MODE MIXTE (page Affichage > GIFs du jeu) : case feat_game_gifs_mixed + « ? » (info-bulle FR/EN/ES), /load, /save, config.ini (firmware v426). Coche : un jeu qui a des GIFs dans /gifs_jeux ne lit que ceux-la ; sans GIF dans le dossier -> recherche automatique dans /gifs. Decoche (defaut) : dossier non vide = exclusif, sinon auto.
@@ -977,6 +978,7 @@ extern bool   featGameGifs;        // v421 : GIFs du jeu intercales pendant la p
 extern bool   featGameGifsMixed;   // v426 : mode mixte (dossier /gifs_jeux + repli auto)
 extern int    gameGifCount;
 extern bool   featDemoGifs;        // v421 : GIFs du jeu pendant la veille « demo de jeux »
+extern bool   anonStats;           // v441 : recensement anonyme des DMD (config.ini anon_stats)
 extern bool   featHiscoreBrowse;
 extern bool   featInfoIngame;
 extern bool   featInfoBrowse;
@@ -5120,6 +5122,7 @@ static void handleWebConfigLoad()
   json += ",\"rgb_order\":\"" + String(kRgbOrders[g_rgbOrder]) + "\"";   // v429 : ordre des couleurs de la dalle (RGB | RBG | GRB | GBR | BRG | BGR)
   // v428 : canal du build (stable | alpha), verrouille a la compilation ; adresses du canal pour la page (manifeste, installateur USB, releases)
   json += ",\"fw_channel\":\"" FW_CHANNEL "\",\"fw_mu\":\"" FW_MANIFEST_URL "\",\"fw_iu\":\"" FW_INSTALL_URL "\",\"fw_ru\":\"" FW_RELEASES_URL "\"";
+  json += anonStats ? ",\"census\":\"1\"" : ",\"census\":\"0\"";   // v441 : capacite pour le toolkit (le DMD envoie lui-meme son recensement ; 0 = coupe)
   json += ",\"platform\":\"esp32\"";   // v3.97 : materiel annonce au toolkit (le Pi annonce "rpi") : compare la bonne version publiee (cle version / pi du manifeste)
   json += ",\"scripts_bundle\":\"" + g_scriptBundle + "\"";
   json += ",\"ota_last\":\"" + jsonEscape(g_otaLast) + "\"";
@@ -7060,6 +7063,8 @@ static void handleWebConfigSave()
   f.println("feat_demo_gifs=" + String(featDemoGifs ? "1" : "0"));          // v421 : GIFs du jeu en veille demo de jeux
   f.println("feat_game_gifs_mixed=" + String(featGameGifsMixed ? "1" : "0"));   // v426 : DOIT figurer ici sinon perdu a la prochaine sauvegarde
   f.println("game_gif_count=" + String(gameGifCount));                    // v421
+  f.println(); f.println("# Recensement anonyme (nombre de DMD, version, branche ; aucune donnee personnelle) : 0 pour ne rien envoyer");
+  f.println("anon_stats=" + String(anonStats ? "1" : "0"));                // v441 : sinon perdu a la prochaine sauvegarde (reecriture complete)
   f.println(); f.println("# Suivre la Recalbox : veille demo, clips, theme, priorite de la langue");
   f.println("feat_demo_follow=" + String(featDemoFollow ? "1" : "0"));
   f.println("feat_clip_follow=" + String(featClipFollow ? "1" : "0"));
