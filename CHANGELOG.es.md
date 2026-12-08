@@ -10,15 +10,16 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ## 2026-12-08 — Toolkit TOOLKIT_BUILD: recuento anónimo de los DMD antiguos
 
-- Cuando la caja de herramientas encuentra en la red un DMD cuyo firmware todavía no se registra por sí mismo (firmware anterior a 4.32 / 4.41, demonio de Pi anterior a 3.93 / 4.07), envía en su lugar su versión y su rama, de forma anónima. No se envía nada si el DMD ya lo hace. Detalles y desactivación: [README](README.es.md#-recuento-anónimo-de-los-dmd).
+- Cuando la caja de herramientas encuentra en la red un DMD cuyo firmware todavía no se registra por sí mismo (firmware anterior a 4.33 / 4.42, demonio de Pi anterior a 3.93 / 4.08), envía en su lugar su versión y su rama, de forma anónima. No se envía nada si el DMD ya lo hace. Detalles y desactivación: [README](README.es.md#-recuento-anónimo-de-los-dmd).
 
 ## 2026-12-08 — Demonio de Pi 3.93 (estable): recuento anónimo de los DMD
 
 - La Raspberry Pi se registra de forma anónima (huella de la placa, versión, rama) en el primer arranque tras una actualización, y después como máximo una vez cada 30 días. Sin efecto en la pantalla. Para desactivarlo: `anon_stats=0` en `config.ini`. Detalles: [README](README.es.md#-recuento-anónimo-de-los-dmd).
 
-## 2026-12-08 — Firmware 4.32 (estable): recuento anónimo de los DMD
+## 2026-12-08 — Firmware 4.33 (estable): recuento anónimo de los DMD, brillo al arrancar
 
 - El DMD se registra de forma anónima (huella de la placa, versión, rama) en el primer arranque tras una actualización, y después como máximo una vez cada 30 días; nunca durante una partida y sin efecto en la pantalla. Para desactivarlo: `anon_stats=0` en `config.ini` (la página web lo conserva). Detalles: [README](README.es.md#-recuento-anónimo-de-los-dmd).
+- Corrección: el brillo guardado se aplica desde el arranque (antes, el DMD se quedaba en torno al 47 % hasta el primer ajuste).
 
 ## 2026-12-07 — Firmware 4.31 (estable): config.ini legible a mano, y claves perdidas al guardar conservadas
 

@@ -871,7 +871,7 @@ history/         ← archived versions
 
 ## 🔒 Anonymous DMD count
 
-Since firmware **4.32** (stable) / **4.41** (alpha) and Raspberry Pi daemon **3.93** (stable) / **4.07** (alpha), each DMD reports itself anonymously. The goal: knowing how many DMDs are in use, on which version and which branch (stable or alpha), to decide where the project goes next, including the role of the alpha version.
+Since firmware **4.33** (stable) / **4.42** (alpha) and Raspberry Pi daemon **3.93** (stable) / **4.08** (alpha), each DMD reports itself anonymously. The goal: knowing how many DMDs are in use, on which version and which branch (stable or alpha), to decide where the project goes next, including the role of the alpha version.
 
 - **What is sent**: a fingerprint of the board (computed from its hardware address; the server only keeps a version scrambled with a secret key, never the address itself), the board type (ESP32 or Raspberry Pi), the version and the branch. Nothing else: no name, no setting, no game, no link to a Discord account. The IP address is not kept.
 - **When**: at the first start after a version or branch change, then at most once every 30 days. Never during a game, with no effect on the display. Without Internet, nothing is sent and the DMD works as before.

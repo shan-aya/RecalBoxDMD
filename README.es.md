@@ -872,7 +872,7 @@ history/         ← versiones archivadas
 
 ## 🔒 Recuento anónimo de los DMD
 
-Desde el firmware **4.32** (estable) / **4.41** (alpha) y el demonio de Raspberry Pi **3.93** (estable) / **4.07** (alpha), cada DMD se registra de forma anónima. El objetivo: saber cuántos DMD están en uso, con qué versión y en qué rama (estable o alpha), para decidir el futuro del proyecto, en particular el papel de la versión alpha.
+Desde el firmware **4.33** (estable) / **4.42** (alpha) y el demonio de Raspberry Pi **3.93** (estable) / **4.08** (alpha), cada DMD se registra de forma anónima. El objetivo: saber cuántos DMD están en uso, con qué versión y en qué rama (estable o alpha), para decidir el futuro del proyecto, en particular el papel de la versión alpha.
 
 - **Qué se envía**: una huella de la placa (calculada a partir de su dirección de hardware; el servidor solo guarda una versión transformada con una clave secreta, nunca la dirección en sí), el tipo de placa (ESP32 o Raspberry Pi), la versión y la rama. Nada más: ni nombre, ni ajustes, ni juegos, ni vínculo con una cuenta de Discord. La dirección IP no se guarda.
 - **Cuándo**: en el primer arranque tras un cambio de versión o de rama, y después como máximo una vez cada 30 días. Nunca durante una partida y sin efecto en la pantalla. Sin Internet no se envía nada y el DMD funciona como antes.

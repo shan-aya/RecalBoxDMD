@@ -871,7 +871,7 @@ history/         ← versions archivées
 
 ## 🔒 Recensement anonyme des DMD
 
-Depuis le firmware **4.32** (stable) / **4.41** (alpha) et le démon Raspberry Pi **3.93** (stable) / **4.07** (alpha), chaque DMD se signale de façon anonyme. Le but : savoir combien de DMD sont en service, sur quelle version et sur quelle branche (stable ou alpha), pour décider de la suite du projet, notamment du rôle de la version alpha.
+Depuis le firmware **4.33** (stable) / **4.42** (alpha) et le démon Raspberry Pi **3.93** (stable) / **4.08** (alpha), chaque DMD se signale de façon anonyme. Le but : savoir combien de DMD sont en service, sur quelle version et sur quelle branche (stable ou alpha), pour décider de la suite du projet, notamment du rôle de la version alpha.
 
 - **Ce qui est envoyé** : une empreinte de la carte (calculée à partir de son adresse matérielle ; le serveur n'en conserve qu'une version rebrouillée par une clé secrète, jamais l'adresse elle-même), le type de carte (ESP32 ou Raspberry Pi), la version et la branche. Rien d'autre : ni nom, ni réglage, ni jeu, ni lien avec un compte Discord. L'adresse IP n'est pas conservée.
 - **Quand** : au démarrage qui suit un changement de version ou de branche, puis au plus une fois tous les 30 jours. Jamais pendant une partie, sans effet sur l'affichage. Sans Internet, rien n'est envoyé et le DMD fonctionne comme avant.
