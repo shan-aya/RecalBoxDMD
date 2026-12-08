@@ -12,15 +12,18 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ## 2026-12-08 — Toolkit TOOLKIT_BUILD : recensement anonyme des anciens DMD
 
-- Quand la boîte à outils trouve sur le réseau un DMD dont le firmware ne se signale pas encore lui-même (firmware antérieur à 4.32 / 4.41, démon Pi antérieur à 3.93 / 4.07), elle envoie à sa place sa version et sa branche, de façon anonyme. Rien n'est envoyé si le DMD le fait déjà. Détails et désactivation : [README](README.fr.md#-recensement-anonyme-des-dmd).
+- Quand la boîte à outils trouve sur le réseau un DMD dont le firmware ne se signale pas encore lui-même (firmware antérieur à 4.33 / 4.42, démon Pi antérieur à 3.93 / 4.08), elle envoie à sa place sa version et sa branche, de façon anonyme. Rien n'est envoyé si le DMD le fait déjà. Détails et désactivation : [README](README.fr.md#-recensement-anonyme-des-dmd).
 
-## 2026-12-08 — Démon Pi 4.07 (alpha) : recensement anonyme des DMD
+## 2026-12-08 — Démon Pi 4.08 (alpha) : recensement anonyme des DMD, aperçu de la luminosité
 
-- Même fonction que le firmware ESP32 4.41 : le Raspberry Pi se signale de façon anonyme (empreinte de la carte, version, branche) au démarrage qui suit une mise à jour, puis au plus une fois tous les 30 jours. Désactivation : `anon_stats=0` dans `config.ini`.
+- Même fonction que le firmware ESP32 4.42 : le Raspberry Pi se signale de façon anonyme (empreinte de la carte, version, branche) au démarrage qui suit une mise à jour, puis au plus une fois tous les 30 jours. Désactivation : `anon_stats=0` dans `config.ini`.
+- Nouveau : pendant le réglage de la luminosité (page Réglages), le DMD joue l'animation de démarrage pour juger le rendu ; retour à l'écran de configuration à l'enregistrement, au changement de page ou après 30 s sans mouvement.
 
-## 2026-12-08 — Firmware 4.41 (alpha) : recensement anonyme des DMD
+## 2026-12-08 — Firmware 4.42 (alpha) : recensement anonyme des DMD, aperçu de la luminosité
 
 - Le DMD se signale de façon anonyme (empreinte de la carte, version, branche) au démarrage qui suit une mise à jour, puis au plus une fois tous les 30 jours ; jamais pendant une partie, sans effet sur l'affichage. Désactivation : `anon_stats=0` dans `config.ini` (conservé par la page web).
+- Nouveau : pendant le réglage de la luminosité (page Réglages), le DMD joue l'animation de démarrage pour juger le rendu ; retour à l'écran de configuration à l'enregistrement, au changement de page ou après 30 s sans mouvement.
+- Correctif : la luminosité enregistrée est appliquée dès le démarrage (avant, le DMD restait à environ 47 % jusqu'au premier réglage).
 
 ## 2026-12-07 — Toolkit 253125 (alpha) : cartes texte aux couleurs Recalbox, prêtes à suivre le thème
 

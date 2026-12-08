@@ -12,15 +12,18 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ## 2026-12-08 — Toolkit TOOLKIT_BUILD: recuento anónimo de los DMD antiguos
 
-- Cuando la caja de herramientas encuentra en la red un DMD cuyo firmware todavía no se registra por sí mismo (firmware anterior a 4.32 / 4.41, demonio de Pi anterior a 3.93 / 4.07), envía en su lugar su versión y su rama, de forma anónima. No se envía nada si el DMD ya lo hace. Detalles y desactivación: [README](README.es.md#-recuento-anónimo-de-los-dmd).
+- Cuando la caja de herramientas encuentra en la red un DMD cuyo firmware todavía no se registra por sí mismo (firmware anterior a 4.33 / 4.42, demonio de Pi anterior a 3.93 / 4.08), envía en su lugar su versión y su rama, de forma anónima. No se envía nada si el DMD ya lo hace. Detalles y desactivación: [README](README.es.md#-recuento-anónimo-de-los-dmd).
 
-## 2026-12-08 — Demonio de Pi 4.07 (alpha): recuento anónimo de los DMD
+## 2026-12-08 — Demonio de Pi 4.08 (alpha): recuento anónimo de los DMD, vista previa del brillo
 
-- La misma función que el firmware ESP32 4.41: la Raspberry Pi se registra de forma anónima (huella de la placa, versión, rama) en el primer arranque tras una actualización, y después como máximo una vez cada 30 días. Para desactivarlo: `anon_stats=0` en `config.ini`.
+- La misma función que el firmware ESP32 4.42: la Raspberry Pi se registra de forma anónima (huella de la placa, versión, rama) en el primer arranque tras una actualización, y después como máximo una vez cada 30 días. Para desactivarlo: `anon_stats=0` en `config.ini`.
+- Novedad: durante el ajuste del brillo (página Ajustes), el DMD reproduce la animación de arranque para juzgar el resultado; vuelve a la pantalla de configuración al guardar, al cambiar de página o tras 30 s sin movimiento.
 
-## 2026-12-08 — Firmware 4.41 (alpha): recuento anónimo de los DMD
+## 2026-12-08 — Firmware 4.42 (alpha): recuento anónimo de los DMD, vista previa del brillo
 
 - El DMD se registra de forma anónima (huella de la placa, versión, rama) en el primer arranque tras una actualización, y después como máximo una vez cada 30 días; nunca durante una partida y sin efecto en la pantalla. Para desactivarlo: `anon_stats=0` en `config.ini` (la página web lo conserva).
+- Novedad: durante el ajuste del brillo (página Ajustes), el DMD reproduce la animación de arranque para juzgar el resultado; vuelve a la pantalla de configuración al guardar, al cambiar de página o tras 30 s sin movimiento.
+- Corrección: el brillo guardado se aplica desde el arranque (antes, el DMD se quedaba en torno al 47 % hasta el primer ajuste).
 
 ## 2026-12-07 — Toolkit 253125 (alpha): tarjetas de texto con los colores de Recalbox, listas para seguir el tema
 

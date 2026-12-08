@@ -94,7 +94,7 @@ Detalle de cada prueba (pasos y resultado esperado): [ALPHA-TESTS.es.md](ALPHA-T
 - Espere **60 segundos** de funcionamiento normal entre dos cambios de canal o actualizaciones (una actualización que no ha funcionado 60 s es revertida por el gestor de arranque).
 - T14 **borra** la tarjeta SD: use una tarjeta de repuesto.
 - Las versiones alfa pueden cambiar varias veces al día; los números están en las insignias de arriba y en el [CHANGELOG](CHANGELOG.es.md).
-- **Recuento anónimo**: el firmware 4.41 y el demonio de Pi 4.07 se registran de forma anónima (huella de la placa, versión, rama) tras cada actualización, y después como máximo una vez cada 30 días. Para desactivarlo: `anon_stats=0` en `config.ini`. Las cifras sirven para decidir el futuro de la alpha.
+- **Recuento anónimo**: el firmware 4.42 y el demonio de Pi 4.08 se registran de forma anónima (huella de la placa, versión, rama) tras cada actualización, y después como máximo una vez cada 30 días. Para desactivarlo: `anon_stats=0` en `config.ini`. Las cifras sirven para decidir el futuro de la alpha.
 
 ## 📚 Documentos de esta rama
 

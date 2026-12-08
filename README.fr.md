@@ -94,7 +94,7 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 - Attendez **60 secondes** de fonctionnement normal entre deux changements de canal ou mises à jour (une mise à jour qui n'a pas tourné 60 s est annulée par le chargeur de démarrage).
 - T14 **efface** la carte SD : utilisez une carte de rechange.
 - Les versions alpha peuvent être remplacées plusieurs fois par jour ; les numéros sont dans les badges ci-dessus et dans le [CHANGELOG](CHANGELOG.fr.md).
-- **Recensement anonyme** : le firmware 4.41 et le démon Pi 4.07 se signalent de façon anonyme (empreinte de la carte, version, branche) après chaque mise à jour, puis au plus une fois tous les 30 jours. Désactivation : `anon_stats=0` dans `config.ini`. Les chiffres servent à décider de l'avenir de l'alpha.
+- **Recensement anonyme** : le firmware 4.42 et le démon Pi 4.08 se signalent de façon anonyme (empreinte de la carte, version, branche) après chaque mise à jour, puis au plus une fois tous les 30 jours. Désactivation : `anon_stats=0` dans `config.ini`. Les chiffres servent à décider de l'avenir de l'alpha.
 
 ## 📚 Documents de cette branche
 
