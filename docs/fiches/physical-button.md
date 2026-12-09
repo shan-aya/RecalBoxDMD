@@ -12,10 +12,11 @@ A **normally open** push button between pin **GPIO 21** and **GND**. Same wiring
 
 ## Gestures and actions
 
-DMD web page → **Button** (`/config/button`): one action per gesture.  
-• **Short** · **Double** · **Long** (~1.5 s) · **Very long** (~5 s).  
-• Actions: next GIF, pause/resume, clock now, brightness, screen off, info screen, configuration URL, **Wi-Fi diagnostic**, restart…  
-**Maintenance** actions (restart…) are only offered on the very long gesture.
+DMD web page → **Button** (`/config/button`): first tick **Enabled**, then one action per gesture.  
+• **Short** · **Double** · **Long** (1.5 s) · **Very long** (10 s). Both durations are set at the bottom of the page.  
+• **11 actions** for each gesture: no action, next GIF, pause/resume, widgets sequence now, brightness (cycle 25-100 %), screen off/on, info screen (IP, version, Wi-Fi), show config URL, resume DMD, clock only now, **Wi-Fi / Recalbox diagnostics**.  
+• The **very long** press adds **2 maintenance** actions: rescue Wi-Fi mode (AP) and reboot.  
+If a double press is set, the short press waits 0.35 s before firing.
 
 ## And the ESP32 BOOT button?
 

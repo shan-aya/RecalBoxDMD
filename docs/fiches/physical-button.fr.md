@@ -12,10 +12,11 @@ Un bouton poussoir **normalement ouvert** entre la broche **GPIO 21** et **GND**
 
 ## Les gestes et les actions
 
-Page web du DMD → **Bouton** (`/config/button`) : une action par geste.  
-• **Court** · **Double** · **Long** (~1,5 s) · **Très long** (~5 s).  
-• Actions : GIF suivant, pause/reprise, horloge tout de suite, luminosité, écran éteint, écran d'infos, URL de configuration, **diagnostic Wi-Fi**, redémarrer…  
-Les actions de **maintenance** (redémarrer…) ne sont proposées que sur le geste très long.
+Page web du DMD → **Bouton** (`/config/button`) : cochez d'abord **Activé**, puis une action par geste.  
+• **Court** · **Double** · **Long** (1,5 s) · **Très long** (10 s). Les deux durées se règlent en bas de la page.  
+• **11 actions** pour chaque geste : aucune action, GIF suivant, pause/reprise, séquence widgets maintenant, luminosité (cycle 25-100 %), écran éteint/allumé, écran d'information (IP, version, Wi-Fi), afficher l'URL de config, reprendre DMD, horloge seule maintenant, **diagnostic Wi-Fi / Recalbox**.  
+• Le **très long** en ajoute **2 de maintenance** : mode Wi-Fi de secours (AP) et redémarrer.  
+Si un double appui est réglé, l'appui court attend 0,35 s avant de partir.
 
 ## Et le bouton BOOT de l'ESP32 ?
 

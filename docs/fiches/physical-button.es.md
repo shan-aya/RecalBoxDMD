@@ -12,10 +12,11 @@ Un pulsador **normalmente abierto** entre el pin **GPIO 21** y **GND**. Mismo ca
 
 ## Los gestos y las acciones
 
-Página web del DMD → **Botón** (`/config/button`): una acción por gesto.  
-• **Corto** · **Doble** · **Largo** (~1,5 s) · **Muy largo** (~5 s).  
-• Acciones: siguiente GIF, pausa/reanudar, reloj al instante, brillo, pantalla apagada, pantalla de información, URL de configuración, **diagnóstico Wi-Fi**, reiniciar…  
-Las acciones de **mantenimiento** (reiniciar…) solo se ofrecen en el gesto muy largo.
+Página web del DMD → **Botón** (`/config/button`): marque primero **Activado**, luego una acción por gesto.  
+• **Corto** · **Doble** · **Largo** (1,5 s) · **Muy largo** (10 s). Las dos duraciones se ajustan al final de la página.  
+• **11 acciones** para cada gesto: ninguna acción, GIF siguiente, pausa/reanudar, secuencia de widgets ahora, brillo (ciclo 25-100 %), pantalla apagada/encendida, pantalla de información (IP, versión, Wi-Fi), mostrar URL de configuración, reanudar DMD, solo reloj ahora, **diagnóstico Wi-Fi / Recalbox**.  
+• La pulsación **muy larga** añade **2 de mantenimiento**: modo Wi-Fi de rescate (AP) y reiniciar.  
+Si hay una doble pulsación asignada, la pulsación corta espera 0,35 s antes de actuar.
 
 ## ¿Y el botón BOOT del ESP32?
 
