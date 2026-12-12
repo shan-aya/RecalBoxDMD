@@ -13,6 +13,20 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/check_python_syntax.py"],
+            "timeout": 30,
+            "statusMessage": "Verification syntaxe Python..."
+          }
+        ]
+      }
     ]
   }
 }
