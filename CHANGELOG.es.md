@@ -8,6 +8,14 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-12 — Demonio Pi 4.07 (estable): vista previa del brillo
+
+- Mientras se ajusta el brillo, el DMD reproduce la animación de arranque para juzgar el resultado, en lugar de las dos líneas de texto. La vista previa se detiene al guardar, al cambiar de página, con «Reanudar DMD» o 30 s después del último movimiento del control.
+
+## 2026-12-12 — Firmware 4.35 (estable): vista previa del brillo
+
+- La misma vista previa en el ESP32: la animación de arranque se muestra mientras se ajusta el brillo.
+
 ## 2026-12-09 — Demonio Pi 3.98 (estable): las tarjetas «nombre del juego» toman los colores del tema activo
 
 - Mismo comportamiento que el firmware ESP32 4.34: las tarjetas de texto escritas por la caja de herramientas 253128 o posterior se recolorean al mostrarse según el tema de Recalbox activo. Los logos reales no se tocan.

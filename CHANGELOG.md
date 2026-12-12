@@ -8,6 +8,14 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-12 — Pi daemon 4.07 (stable): brightness preview
+
+- While you adjust the brightness, the DMD plays the start-up animation so you can judge the result, instead of the two lines of text. The preview stops on save, on page change, on “Resume DMD”, or 30 s after the last slider move.
+
+## 2026-12-12 — Firmware 4.35 (stable): brightness preview
+
+- Same preview on the ESP32: the start-up animation is shown while you adjust the brightness.
+
 ## 2026-12-09 — Pi daemon 3.98 (stable): "game name" cards take the colours of the active theme
 
 - Same behaviour as ESP32 firmware 4.34: text cards written by toolkit 253128 or later are recoloured on display to match the active Recalbox theme. Real logos are left untouched.

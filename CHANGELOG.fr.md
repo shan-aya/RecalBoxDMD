@@ -8,6 +8,14 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-12 — Démon Pi 4.07 (stable) : aperçu de la luminosité
+
+- Pendant le réglage de la luminosité, le DMD joue l'animation de démarrage pour juger le rendu, au lieu des deux lignes de texte. L'aperçu s'arrête à l'enregistrement, au changement de page, sur « Reprendre DMD » ou 30 s après le dernier mouvement du curseur.
+
+## 2026-12-12 — Firmware 4.35 (stable) : aperçu de la luminosité
+
+- Même aperçu sur l'ESP32 : l'animation de démarrage s'affiche pendant le réglage de la luminosité.
+
 ## 2026-12-09 — Démon Pi 3.98 (stable) : les cartes « nom du jeu » prennent les couleurs du thème actif
 
 - Même comportement que le firmware ESP32 4.34 : les cartes texte écrites par la boîte à outils 253128 ou plus récente sont recolorées à l'affichage selon le thème Recalbox actif. Les vrais logos ne sont pas touchés.
