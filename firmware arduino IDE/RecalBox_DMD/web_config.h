@@ -3,7 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v115
+// Version actuelle : v116
+//
+// v116 — 2026-12-12 — safe-modify — APERCU DE LUMINOSITE (report du v118 alpha, firmware stable 4.35).
 //
 // v115 — 2026-12-08 — safe-modify — RECENSEMENT ANONYME (firmware stable 4.32) : config.ini re-emet anon_stats (sinon perdu a la prochaine sauvegarde) ; /load annonce census (1 = le DMD envoie lui-meme, 0 = coupe par anon_stats=0). Aucune page HTML/JS modifiee.
 // v114 — 2026-11-09 — safe-modify — Page Widgets : case « Objet flottant » (widget Liquide, styles Liquide et Aleatoire ; FR/EN/ES), cle deco_liqobj dans GK / /load / /save, config.ini WIDGET_LIQ_OBJ ; l'apercu envoie « ~-1,<0|1> » (hasard + avec / sans objet, pour cet apercu seulement). Envoi /upload kind=webpack : paquet de pages /web/pack_<8 hex>.bin (nom strictement controle, 1 Ko a 256 Ko) pour les essais et pour l'installation Wi-Fi (firmware v418).
@@ -1131,6 +1133,7 @@ extern void webDmdSetMainMsg(const String &msg);
 extern void clearFirstBoot();
 extern String g_sdOpSubMsg; extern String g_sdOpPersistentSubMsg; extern uint16_t g_sdOpPersistentSubMsgColor;   // v399 : message « de fond » (adresse de la page) vers lequel revient le message transitoire
 extern bool   g_sdOpInProgress;
+extern bool   g_brightPrevShown; extern unsigned long g_brightPrevLastMs; extern volatile bool g_clockPreviewAbort;   // v118 : apercu de luminosite (firmware v442)
 
 static WebServer *webServer = nullptr;
 static File uploadFile;
@@ -6741,6 +6744,7 @@ extern uint32_t g_bootAnimTryDay;
 extern int g_bootSeasonVer[];
 static void handleWebConfigSave()
 {
+  if (g_brightPrevShown) g_clockPreviewAbort = true;   // v118 -- « Enregistrer » arrete l'apercu de luminosite (retour a l'ecran de config)
   // v317 -- GARDE-FOU « page non chargee » : une page dont le chargement (/load) a echoue renvoie TOUS ses champs vides ; l'enregistrer effacait le WiFi (wifi_enabled=0, SSID vide)
   // et le DMD ne rejoignait plus le reseau ni ne montait l'AP (incident du 13/10). Un SSID ou une playlist VIDES envoyes alors qu'une valeur est configuree = signature d'une page vide : refus,
   // rien n'est modifie. Pour vraiment effacer le SSID, envoyer wifi_clear=1.
@@ -7533,6 +7537,11 @@ static void handleWebConfigSetBrightness()
   // v352 -- l'apercu ne modifie PLUS le reglage : seule la matrice est regleee (la valeur de screenBrightness, ecrite par toute sauvegarde, reste celle de config.ini) ;
   // webDmdResume() remet la luminosite reelle. L'enregistrement se fait par /save (brightness).
   if (display) display->setBrightness8(map(b, 0, 100, 0, 255));
+  // v118 -- apercu de luminosite : le 1er mouvement du curseur (mode config) lance l'animation de demarrage (CMD_CLOCK_PREVIEW « b », voir brightPreview() dans RecalBox_DMD.ino) ;
+  // les suivants ne font que repousser sa fin (30 s apres le dernier). Pas de nouvelle demande pendant 1 s : un drag envoie ~8 requetes/s, avant meme que loop() ait lance l'apercu.
+  g_brightPrevLastMs = millis();
+  static unsigned long s_lastReq = 0;
+  if (!g_brightPrevShown && g_sdOpInProgress && (s_lastReq == 0 || millis() - s_lastReq > 1000UL)) { s_lastReq = millis(); requestClockPreview("b"); }
   webServer->send(200, "text/plain", "OK");
 }
 
@@ -7744,6 +7753,7 @@ static bool isSpeculativeRequest()
 static void triggerWebConfigModeSoft(const String &msg)
 {
   if (isSpeculativeRequest()) { Serial.println("[WEB] requete speculative du navigateur (prefetch/prerender) : DMD laisse en l'etat"); return; }
+  if (g_brightPrevShown) g_clockPreviewAbort = true;   // v118 -- changement de page : fin de l'apercu de luminosite
   // "http://" explicite (2026-07-30, demande utilisateur) : certains
   // navigateurs (Firefox "HTTPS-First", Edge) tentent une connexion HTTPS
   // avant HTTP des qu'une adresse est tapee SANS schema, avec un delai
