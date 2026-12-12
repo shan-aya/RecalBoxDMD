@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/block_firmware_rewrite.py"],
+            "timeout": 15,
+            "statusMessage": "Verification anti-reecriture firmware..."
+          }
+        ]
+      }
+    ]
+  }
+}
