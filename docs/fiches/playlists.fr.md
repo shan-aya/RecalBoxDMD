@@ -18,8 +18,8 @@ Les playlists de **dossiers entiers** sont les plus faciles à tenir : les futur
 
 ![Choisir celle qui joue](img/playlists/fr/02_build.png)
 
-Page web du DMD → **Affichage & Playlists** : **playlist par défaut** + lecture **aléatoire**. Vous pouvez aussi y créer, modifier ou supprimer des playlists à partir des dossiers de la SD (pour de gros dossiers, préférez le toolkit).  
-Après un gros ajout ou retrait de GIF : bouton orange **Régénérer le cache des playlists** du toolkit (réécrit `cache_master_gifs.dat`).
+Page web du DMD → **Playlist** : **playlist par défaut** + lecture **aléatoire**. Vous pouvez aussi y créer, modifier ou supprimer des playlists à partir des dossiers de la SD (pour de gros dossiers, préférez le toolkit).  
+Après un gros ajout ou retrait de GIF : bouton orange **Régénérer le cache playlist** du toolkit (réécrit `cache_master_gifs.dat`).
 
 ## Playlists saisonnières
 

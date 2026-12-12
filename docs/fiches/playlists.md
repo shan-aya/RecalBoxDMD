@@ -18,7 +18,7 @@ Toolkit → **Playlist** tab, pick the SD card (ESP32) or the Pi.
 
 ![Choose the one that plays](img/playlists/en/02_build.png)
 
-DMD web page → **Display & Playlists**: **default playlist** + **random** play. You can also create, edit or delete playlists there from the SD folders (for big folders, prefer the toolkit).  
+DMD web page → **Playlist**: **default playlist** + **random** play. You can also create, edit or delete playlists there from the SD folders (for big folders, prefer the toolkit).  
 After a big add or removal of GIFs: the toolkit's orange **Regenerate playlist cache** button (rewrites `cache_master_gifs.dat`).
 
 ## Seasonal playlists

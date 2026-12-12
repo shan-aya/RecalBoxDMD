@@ -8,7 +8,7 @@
 
 ![The Recalbox theme, followed live](img/logos-systemes/en/01_themes.png)
 
-The DMD shows the **logos of your Recalbox's active theme**, in your Recalbox's **language and region**; if you change them it follows within seconds (firmware ≥ 2.38, up-to-date Mode 9 scripts). Setting: **Display & Playlists** web page → *Recalbox theme* (follow the active theme, or default logos). Sending and updating themes: see the **Themes** sheet.
+The DMD shows the **logos of your Recalbox's active theme**, in your Recalbox's **language and region**; if you change them it follows within seconds (firmware ≥ 2.38, up-to-date Mode 9 scripts). Setting: **Display** web page → **Recalbox theme** → *Follow the Recalbox theme* (unticked: default logos). Sending and updating themes: see the **Themes** sheet.
 
 ## The real console logos (Mode 20)
 

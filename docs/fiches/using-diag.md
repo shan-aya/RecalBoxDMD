@@ -6,8 +6,8 @@
 
 ## Run an analysis
 
-**1.** Capture a log: toolkit → **Diagnostic** tab → **Capture** (or a serial monitor at **115200 baud**). To see the version and the last reset cause, **start the capture before restarting** the DMD.  
-**2.** Reproduce the problem, stop the capture, save the `.txt` or `.log` (8 MB max).  
+**1.** Capture a log: toolkit → **Diagnostics** tab → **USB (serial)** → **Connect**, then **Restart the board** to see the version and the last reset cause (or a serial monitor at **115200 baud**).  
+**2.** Reproduce the problem, then the **TXT** button → **Copy** and save it as `.txt` (8 MB max).  
 **3.** On Discord: `/diag` + the file. Then attach the same file to your support post.
 
 ## What /diag looks at

@@ -28,7 +28,7 @@ It is possible but not advised: an alpha may have bugs. If you are not a tester,
 
 **The toolkit Wi-Fi update (Mode 14) is greyed out**
 
-Mode 14 is disabled when the toolkit's channel and the DMD's **differ**. Put them on the same channel (toolkit Settings) or change the DMD's channel from its web page.
+Mode 14 is disabled when the toolkit's channel and the DMD's **differ**. Use the toolkit of your DMD's channel, or change the DMD's channel from its web page.
 
 ---
 

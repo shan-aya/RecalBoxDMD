@@ -46,7 +46,7 @@ Compruebe que no esté **desactivado**, que su **duración** no sea 0, que el **
 
 **La hora es incorrecta**
 
-Ajuste la **zona horaria** en la página Reloj; la hora viene de la red (NTP), es decir del Wi-Fi.
+Ajuste la **zona horaria** en la página **Widgets y Reloj**; la hora viene de la red (NTP), es decir del Wi-Fi.
 
 ---
 

@@ -2,7 +2,7 @@
 
 [🇬🇧 English](sd-card-mode1.md) · [🇫🇷 Français](sd-card-mode1.fr.md) · **🇪🇸 Español**
 
-> El **Modo 1** (pestaña **Main**) lo hace todo: lee sus juegos de Recalbox, convierte los logotipos al formato del DMD, construye los índices, instala los scripts del lado Recalbox y lo copia todo en la **tarjeta SD del DMD**. Es lo primero que hay que hacer, incluso antes de encender el DMD.
+> El **Modo 1** (pestaña **Instalación**) lo hace todo: lee sus juegos de Recalbox, convierte los logotipos al formato del DMD, construye los índices, instala los scripts del lado Recalbox y lo copia todo en la **tarjeta SD del DMD**. Es lo primero que hay que hacer, incluso antes de encender el DMD.
 
 ## Instalar el toolkit
 
@@ -15,14 +15,13 @@ Luego abra « RecalBoxDMD Toolkit ».
 
 ![Lanzar el Modo 1](img/carte-sd-mode1/es/01_main.png)
 
-**1.** En Recalbox, haga el **scrapeo** de sus juegos (el botón « ¿Cómo scrapear? » del toolkit muestra capturas de su versión: logo, marquee o logo recortado).  
-**2.** Toolkit → pestaña **Main**.  
-**3.** Elija su **versión de Recalbox**.  
-**4.** Elija su **carpeta de ROMs** (p. ej. `D:\Recalbox\share\roms`).  
-**5.** Pulse **Iniciar**.  
-**6.** Inserte la tarjeta SD: el botón parpadeante se ofrece a copiarla por usted.  
+**1.** En Recalbox, haga el **scrapeo** de sus juegos (ficha « Scrapear sus juegos »).  
+**2.** Toolkit → pestaña **Instalación**: elija **Sin** o **Con una Recalbox** y después su aparato (**DMD ESP32** o **Raspberry Pi**).  
+**3.** Pulse **Comenzar la instalación**.  
+**4.** Responda a las preguntas en el panel: carpeta de juegos, sistemas, versión de Recalbox, Wi-Fi, tarjeta microSD…  
+**5.** Inserte la tarjeta SD: al final, la copia se hace en el mismo panel.  
   
-El Modo 1 encadena: detección de versión → extracción de gamelist → conversión raw565 → índices → imágenes de reserva → scripts de Recalbox → copia a la SD.
+El Modo 1 encadena: extracción de gamelist → conversión raw565 → índices → imágenes de reserva → scripts de Recalbox → copia a la SD.
 
 ## El Wi-Fi también se configura aquí
 
@@ -41,7 +40,7 @@ Tamaño: deje margen, un logo animado pesa ~8 KB por imagen.
 
 **No se detecta ninguna unidad extraíble**
 
-Compruebe que la tarjeta aparece en el Explorador de Windows. En la pestaña Main, el **Destino** (ESP32 o Raspberry Pi) debe coincidir con su tarjeta.
+Compruebe que la tarjeta aparece en el Explorador de Windows. El aparato elegido en el toolkit (ESP32 o Raspberry Pi) debe coincidir con su tarjeta.
 
 **El DMD muestra la imagen equivocada (carátula en lugar del logo)**
 

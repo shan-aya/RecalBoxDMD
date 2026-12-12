@@ -29,7 +29,7 @@ Examples: `CMD=game ARG=mame/kof98` (show that game's marquee), `CMD=system`, `C
 • **Same network**: Recalbox and DMD on the same subnet; a firewall or « Wi-Fi client isolation » on the box blocks UDP.  
 • **Scripts (5005)**: the **Settings** page shows the age of the Recalbox's last message; the **diagnostic** (short BOOT press, or the Diagnostic page) measures PING/PONG loss and latency.  
 • **ZeDMD (3333)**: `vpinball.log` must contain `ZeDMD WiFi enabled, connected to <IP>`; from a PC, `http://<DMD IP>/handshake` must answer.  
-• Console: `telnet <DMD IP>` then `help`.
+• Serial log (USB): toolkit → **Diagnostics** → **USB (serial)**.
 
 ## Frequently asked questions
 

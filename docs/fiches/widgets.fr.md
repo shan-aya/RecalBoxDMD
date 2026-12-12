@@ -2,7 +2,7 @@
 
 [🇬🇧 English](widgets.md) · **🇫🇷 Français** · [🇪🇸 Español](widgets.es.md)
 
-> Entre deux GIF, le DMD peut afficher des **widgets** : horloge, date, météo, scores en direct, citations, ambiances, widgets Recalbox. Tout se règle sur la page web **Widgets et Horloge** (`/config/widgets`), avec un bouton **Aperçu** pour jouer un widget tout de suite.
+> Entre deux GIF, le DMD peut afficher des **widgets** : horloge, date, météo, scores en direct, citations, ambiances, widgets Recalbox. Tout se règle sur la page web **Widgets & Horloge** (`/config/widgets`), avec un bouton **Aperçu** pour jouer un widget tout de suite.
 
 ## Comment ça marche
 
@@ -46,7 +46,7 @@ Vérifiez qu'il n'est pas **désactivé**, que sa **durée** n'est pas 0, que le
 
 **L'heure est fausse**
 
-Réglez le **fuseau horaire** sur la page Horloge ; l'heure vient du réseau (NTP), donc du Wi-Fi.
+Réglez le **fuseau horaire** sur la page **Widgets & Horloge** ; l'heure vient du réseau (NTP), donc du Wi-Fi.
 
 ---
 

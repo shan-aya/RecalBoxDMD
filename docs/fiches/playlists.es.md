@@ -18,8 +18,8 @@ Las playlists de **carpetas enteras** son las más fáciles de mantener: los GIF
 
 ![Elegir la que suena](img/playlists/es/02_build.png)
 
-Página web del DMD → **Pantalla y Playlists**: **playlist predeterminada** + reproducción **aleatoria**. También puede crear, editar o borrar playlists a partir de las carpetas de la SD (para carpetas grandes, prefiera el toolkit).  
-Tras añadir o quitar muchos GIF: botón naranja **Regenerar la caché de playlists** del toolkit (reescribe `cache_master_gifs.dat`).
+Página web del DMD → **Playlist**: **playlist predeterminada** + reproducción **aleatoria**. También puede crear, editar o borrar playlists a partir de las carpetas de la SD (para carpetas grandes, prefiera el toolkit).  
+Tras añadir o quitar muchos GIF: botón naranja **Regenerar caché de playlist** del toolkit (reescribe `cache_master_gifs.dat`).
 
 ## Playlists estacionales
 

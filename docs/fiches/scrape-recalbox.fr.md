@@ -47,7 +47,7 @@ Les logos vont dans `media/thumbnails/` (balise `<thumbnail>`).
 **1.** Dans **SYSTÈMES**, choisissez les systèmes à scraper.  
 **2.** Si ces jeux ont déjà été scrapés avec un autre réglage, vérifiez le **FILTRE** : « uniquement non scrapés » les ignorerait.  
 **3.** **SCRAPER MAINTENANT** → **LANCER**, et attendez la fin.  
-**4.** Toolkit → onglet **Main** : choisissez le **même profil** de version Recalbox et votre dossier ROMs, puis **Démarrer**.  
+**4.** Toolkit → onglet **Installation** → **Commencer l'installation** : choisissez le **même profil** de version Recalbox et votre dossier de jeux.  
   
 Le bouton **« Comment scraper ? »** du toolkit montre ces captures. **Nettoyer les dossiers avant scrape** efface les anciennes images du profil choisi (ni les ROMs, ni les `gamelist.xml`) : c'est irréversible.
 

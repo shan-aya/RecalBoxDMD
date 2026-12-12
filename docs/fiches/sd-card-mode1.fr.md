@@ -2,7 +2,7 @@
 
 [🇬🇧 English](sd-card-mode1.md) · **🇫🇷 Français** · [🇪🇸 Español](sd-card-mode1.es.md)
 
-> Le **Mode 1** (onglet **Main**) enchaîne tout : il lit vos jeux Recalbox, convertit les logos au format du DMD, construit les index, installe les scripts côté Recalbox et copie le tout sur la **carte SD du DMD**. C'est la première chose à faire, avant même d'allumer le DMD.
+> Le **Mode 1** (onglet **Installation**) enchaîne tout : il lit vos jeux Recalbox, convertit les logos au format du DMD, construit les index, installe les scripts côté Recalbox et copie le tout sur la **carte SD du DMD**. C'est la première chose à faire, avant même d'allumer le DMD.
 
 ## Installer le toolkit
 
@@ -15,14 +15,13 @@ Lancez ensuite « RecalBoxDMD Toolkit ».
 
 ![Lancer le Mode 1](img/carte-sd-mode1/fr/01_main.png)
 
-**1.** Dans Recalbox, **scrapez** vos jeux (le bouton « Comment scraper ? » du toolkit montre les captures de votre version : logo, marquee ou logo détouré).  
-**2.** Toolkit → onglet **Main**.  
-**3.** Choisissez votre **version Recalbox**.  
-**4.** Choisissez votre **dossier ROMs** (ex. `D:\Recalbox\share\roms`).  
-**5.** Cliquez **Démarrer**.  
-**6.** Insérez la carte SD : le bouton clignotant propose de la copier pour vous.  
+**1.** Dans Recalbox, **scrapez** vos jeux (fiche « Scraper ses jeux »).  
+**2.** Toolkit → onglet **Installation** : choisissez **Sans** ou **Avec une Recalbox**, puis votre appareil (**DMD ESP32** ou **Raspberry Pi**).  
+**3.** Cliquez **Commencer l'installation**.  
+**4.** Répondez aux questions dans le panneau : dossier des jeux, systèmes, version de la Recalbox, Wi-Fi, carte microSD…  
+**5.** Insérez la carte SD : à la fin, la copie se fait dans le même panneau.  
   
-Le Mode 1 enchaîne : détection de version → extraction gamelist → conversion raw565 → index → images de repli → scripts Recalbox → copie SD.
+Le Mode 1 enchaîne : extraction gamelist → conversion raw565 → index → images de repli → scripts Recalbox → copie SD.
 
 ## Le Wi-Fi se règle ici aussi
 
@@ -41,7 +40,7 @@ Taille : prévoyez de la marge, un logo animé pèse ~8 Ko par image.
 
 **Aucun lecteur amovible détecté**
 
-Vérifiez que la carte est visible dans l'Explorateur Windows. Dans l'onglet Main, la **Cible** (ESP32 ou Raspberry Pi) doit correspondre à votre carte.
+Vérifiez que la carte est visible dans l'Explorateur Windows. L'appareil choisi dans le toolkit (ESP32 ou Raspberry Pi) doit correspondre à votre carte.
 
 **Le DMD affiche la mauvaise image (jaquette au lieu du logo)**
 

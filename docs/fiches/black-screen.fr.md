@@ -30,7 +30,7 @@ Le DMD tire **tout** son courant du câble USB. Une image claire allume plus de 
 
 ## 4️⃣ Le firmware et le port COM
 
-Pas de port COM sur le PC ? Changez de câble (**données**, pas charge seule) et installez le pilote **CP2102** ou **CH340/CH341**. Pour (re)flasher : fiche « Flasher le firmware ». Vous pouvez aussi essayer la console `telnet <ip>` puis `help`.
+Pas de port COM sur le PC ? Changez de câble (**données**, pas charge seule) et installez le pilote **CP2102** ou **CH340/CH341**. Pour (re)flasher : fiche « Flasher le firmware ». Pour voir ce que fait la carte, capturez son journal série : toolkit → **Diagnostic** → **USB (série)**.
 
 ## Questions fréquentes
 

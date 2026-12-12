@@ -30,7 +30,7 @@ El DMD toma **toda** su corriente del cable USB. Una imagen clara enciende más 
 
 ## 4️⃣ El firmware y el puerto COM
 
-¿No hay puerto COM en el PC? Cambie el cable (de **datos**, no solo de carga) e instale el controlador **CP2102** o **CH340/CH341**. Para (re)flashear: vea la ficha « Flashear el firmware ». También puede probar la consola `telnet <ip>` y luego `help`.
+¿No hay puerto COM en el PC? Cambie el cable (de **datos**, no solo de carga) e instale el controlador **CP2102** o **CH340/CH341**. Para (re)flashear: vea la ficha « Flashear el firmware ». Para ver qué hace la placa, capture su registro serie: toolkit → **Diagnóstico** → **USB (serie)**.
 
 ## Preguntas frecuentes
 

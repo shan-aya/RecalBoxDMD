@@ -2,7 +2,12 @@
 
 **🇬🇧 English** · [🇫🇷 Français](in-game-screens.fr.md) · [🇪🇸 Español](in-game-screens.es.md)
 
-> While a game runs, the DMD alternates the marquee with up to **four screens**: **Hi-Score**, **Game info**, **RetroAchievements** and **RB Challenge**. They are **non-blocking** and return to the marquee by themselves. No setup on the DMD: install the scripts (Mode 9).
+> While a game runs, the DMD alternates the marquee with up to **four screens**: **Hi-Score**, **Game info**, **RetroAchievements** and **RB Challenge**. They are **non-blocking** and return to the marquee by themselves. Install the scripts (Mode 9), then pick the screens you want on the **Display** web page.
+
+## Choose what shows
+
+DMD web page → **Display** → **Hi-score / Info / RetroAchievements**: tick **Hi-score**, **Game info**, **Description** and **RetroAchievements**.  
+Hi-score and info can also show **while browsing** the lists (**Browsing** column), after a short pause. Sliders set how often they repeat.
 
 ## 🏆 Hi-Score (MAME / FBNeo)
 

@@ -6,9 +6,9 @@
 
 ## Hacer un análisis
 
-**1.** Capture un log: toolkit → pestaña **Diagnóstico** → **Capturar** (o un monitor serie a **115200 baudios**). Para ver la versión y la causa del último reset, **inicie la captura antes de reiniciar** el DMD.  
-**2.** Reproduzca el problema, detenga la captura y guarde el `.txt` o `.log` (8 MB máximo).  
-**3.** En Discord: `/diag` + el archivo. Luego adjunte el mismo archivo a su post de soporte.
+**1.** Capture un log: toolkit → pestaña **Diagnóstico** → **USB (serie)** → **Conectar** y después **Reiniciar la placa** para ver la versión y la causa del último reset (o un monitor serie a **115200 baudios**).  
+**2.** Reproduzca el problema, luego botón **TXT** → **Copiar** y guárdelo como `.txt` (8 MB máximo).  
+**3.** En Discord: `/diag` + el archivo. Después adjunte el mismo archivo a su post de soporte.
 
 ## Qué mira /diag
 

@@ -16,7 +16,7 @@ In the log, the `rst:0x… (CAUSE)` line gives the reason for the last boot:
 
 ## Capture the log from boot
 
-Toolkit → **Diagnostic** tab (or a serial monitor at **115200 baud**). **Opening the serial port restarts the DMD**: that is intended, the capture then shows the boot banner (firmware version and reset cause). Reproduce the problem, stop, save the `.txt`, then `/diag` (« Using /diag » sheet).
+Toolkit → **Diagnostics** tab → **USB (serial)** → **Connect** (115200 baud), then **Restart the board**: the capture then shows the boot banner (firmware version and reset cause). With another serial monitor, opening the port often restarts the DMD by itself. Reproduce the problem, stop, save the `.txt` (**TXT** button → **Copy**), then `/diag` (« Using /diag » sheet).
 
 ## The other culprits
 

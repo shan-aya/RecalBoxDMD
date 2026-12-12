@@ -2,7 +2,7 @@
 
 **🇬🇧 English** · [🇫🇷 Français](widgets.fr.md) · [🇪🇸 Español](widgets.es.md)
 
-> Between GIFs, the DMD can show **widgets**: clock, date, weather, live scores, quotes, moods, Recalbox widgets. Everything is set on the **Widgets and Clock** web page (`/config/widgets`), with a **Preview** button to play a widget right away.
+> Between GIFs, the DMD can show **widgets**: clock, date, weather, live scores, quotes, moods, Recalbox widgets. Everything is set on the **Widgets & Clock** web page (`/config/widgets`), with a **Preview** button to play a widget right away.
 
 ## How it works
 
@@ -46,7 +46,7 @@ Check it is not **off**, its **duration** is not 0, the **trigger** makes sense 
 
 **The time is wrong**
 
-Set the **time zone** on the Clock page; time comes from the network (NTP), so from Wi-Fi.
+Set the **time zone** on the **Widgets & Clock** page; time comes from the network (NTP), so from Wi-Fi.
 
 ---
 

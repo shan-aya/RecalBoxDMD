@@ -8,13 +8,13 @@
 
 **① Toolkit Mode 1 (recommended)**: the Wi-Fi step scans networks, tests the password and writes it to the SD card: the DMD connects on its very first boot.  
 **② The DMD's portal**: without a valid Wi-Fi it creates its own network **`RecalBox-DMD-Config`**; connect to it from a phone and enter your network.  
-**③ Web page**: type the DMD's IP (shown at boot) in a browser → **Wi-Fi & Bluetooth** page: scan, password, static IP, Recalbox IP.
+**③ Web page**: type the DMD's IP (shown at boot) in a browser → **Wi-Fi** page: scan, password, static IP, Recalbox IP.
 
-## The Wi-Fi & Bluetooth page
+## The Wi-Fi page
 
-![The Wi-Fi & Bluetooth page](img/wifi-dmd/en/01_wifi.png)
+![The Wi-Fi page](img/wifi-dmd/en/01_wifi.png)
 
-Network scan and choice, password, **static IP** (gateway, mask, DNS), Bluetooth switch (useful if your pad, like the 8BitDo Pro 3, conflicts) and the **Recalbox IP** for the UDP link.
+Network scan and choice, password, **static IP** (gateway, mask, DNS), then the **Recalbox IP** (one or several) and the **target Recalbox**.
 
 ## Fixed IP: ONE method, never both
 

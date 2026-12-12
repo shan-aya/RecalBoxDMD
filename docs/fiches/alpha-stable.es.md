@@ -28,7 +28,7 @@ Es posible pero no recomendable: una alfa puede tener errores. Si no es probador
 
 **La actualización Wi-Fi del toolkit (Modo 14) está en gris**
 
-El Modo 14 se desactiva cuando el canal del toolkit y el del DMD **difieren**. Póngalos en el mismo canal (Ajustes del toolkit) o cambie el canal del DMD desde su página web.
+El Modo 14 se desactiva cuando el canal del toolkit y el del DMD **difieren**. Use el toolkit del canal de su DMD, o cambie el canal del DMD desde su página web.
 
 ---
 

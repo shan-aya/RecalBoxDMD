@@ -48,7 +48,7 @@ Los logotipos van a `media/thumbnails/` (etiqueta `<thumbnail>`).
 **1.** En **SISTEMAS**, elija los sistemas.  
 **2.** Si esos juegos ya se procesaron con otro ajuste, revise el **FILTRO**: « solo sin scrape » los ignoraría.  
 **3.** **HACER SCRAPE AHORA** → **LANZAR**, y espere a que termine.  
-**4.** Toolkit → pestaña **Main**: elija el **mismo** perfil de versión de Recalbox y su carpeta de ROMs, y pulse **Iniciar**.  
+**4.** Toolkit → pestaña **Instalación** → **Comenzar la instalación**: elija el **mismo** perfil de versión de Recalbox y su carpeta de juegos.  
   
 El botón **« ¿Cómo hacer el scrape? »** del toolkit muestra estas capturas. **Limpiar carpetas antes del scrape** borra las imágenes antiguas del perfil elegido (ni ROMs ni `gamelist.xml`): no se puede deshacer.
 

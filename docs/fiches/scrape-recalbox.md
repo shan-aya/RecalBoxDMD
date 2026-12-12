@@ -48,7 +48,7 @@ Use it only if that is really where your logos are; otherwise prefer the **9.x**
 **1.** In **SYSTEMS**, pick the systems to scrape.  
 **2.** If those games were already scraped with another setting, check the **FILTER**: "only non scraped" would skip them.  
 **3.** **SCRAPE NOW** → **START**, and wait until it ends.  
-**4.** Toolkit → **Main** tab: pick the **same** Recalbox version profile and your ROMs folder, then **Start**.  
+**4.** Toolkit → **Installation** tab → **Start the installation**: pick the **same** Recalbox version profile and your games folder.  
   
 The toolkit's **« How to scrape? »** button shows these screenshots. **Clean folders before scraping** deletes the old images of the chosen profile (neither ROMs nor `gamelist.xml`): it cannot be undone.
 

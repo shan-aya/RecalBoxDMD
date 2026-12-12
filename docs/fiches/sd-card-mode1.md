@@ -2,7 +2,7 @@
 
 **🇬🇧 English** · [🇫🇷 Français](sd-card-mode1.fr.md) · [🇪🇸 Español](sd-card-mode1.es.md)
 
-> **Mode 1** (**Main** tab) does it all: it reads your Recalbox games, converts the logos to the DMD format, builds the indexes, installs the Recalbox-side scripts and copies everything to the **DMD's SD card**. It is the first thing to do, even before powering the DMD.
+> **Mode 1** (**Installation** tab) does it all: it reads your Recalbox games, converts the logos to the DMD format, builds the indexes, installs the Recalbox-side scripts and copies everything to the **DMD's SD card**. It is the first thing to do, even before powering the DMD.
 
 ## Install the toolkit
 
@@ -15,14 +15,13 @@ Then start « RecalBoxDMD Toolkit ».
 
 ![Run Mode 1](img/carte-sd-mode1/en/01_main.png)
 
-**1.** In Recalbox, **scrape** your games (the toolkit's « How to scrape? » button shows screenshots for your version: logo, marquee or cut-out logo).  
-**2.** Toolkit → **Main** tab.  
-**3.** Pick your **Recalbox version**.  
-**4.** Pick your **ROMs folder** (e.g. `D:\Recalbox\share\roms`).  
-**5.** Click **Start**.  
-**6.** Insert the SD card: the blinking button offers to copy it for you.  
+**1.** In Recalbox, **scrape** your games (see the « Scraping your games » sheet).  
+**2.** Toolkit → **Installation** tab: choose **Without** or **With a Recalbox**, then your device (**ESP32 DMD** or **Raspberry Pi**).  
+**3.** Click **Start the installation**.  
+**4.** Answer the questions in the panel: games folder, systems, Recalbox version, Wi-Fi, microSD card…  
+**5.** Insert the SD card: at the end, the copy happens in the same panel.  
   
-Mode 1 chains: version detection → gamelist extraction → raw565 conversion → indexes → fallback images → Recalbox scripts → SD copy.
+Mode 1 chains: gamelist extraction → raw565 conversion → indexes → fallback images → Recalbox scripts → SD copy.
 
 ## Wi-Fi is set here too
 
@@ -41,7 +40,7 @@ Size: leave headroom, an animated logo weighs ~8 KB per frame.
 
 **No removable drive detected**
 
-Check the card shows up in Windows Explorer. On the Main tab, the **Target** (ESP32 or Raspberry Pi) must match your card.
+Check the card shows up in Windows Explorer. The device chosen in the toolkit (ESP32 or Raspberry Pi) must match your card.
 
 **The DMD shows the wrong image (cover art instead of the logo)**
 

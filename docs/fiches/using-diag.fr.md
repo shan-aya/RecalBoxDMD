@@ -6,8 +6,8 @@
 
 ## Faire une analyse
 
-**1.** Capturez un log : toolkit → onglet **Diagnostic** → **Capturer** (ou un moniteur série à **115200 bauds**). Pour voir la version et la cause du dernier reset, **démarrez la capture avant de redémarrer** le DMD.  
-**2.** Reproduisez le problème, arrêtez la capture, enregistrez le `.txt` ou `.log` (8 Mo maximum).  
+**1.** Capturez un log : toolkit → onglet **Diagnostic** → **USB (série)** → **Connecter**, puis **Redémarrer la carte** pour voir la version et la cause du dernier reset (ou un moniteur série à **115200 bauds**).  
+**2.** Reproduisez le problème, puis bouton **TXT** → **Copier** et enregistrez en `.txt` (8 Mo maximum).  
 **3.** Sur Discord : `/diag` + le fichier. Puis joignez le même fichier à votre post de support.
 
 ## Ce que /diag regarde

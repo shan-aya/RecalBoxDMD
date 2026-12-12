@@ -28,7 +28,7 @@ C'est possible mais déconseillé : une alpha peut avoir des bugs. Si vous n'êt
 
 **La mise à jour Wi-Fi du toolkit (Mode 14) est grisée**
 
-Le Mode 14 est coupé quand le canal du toolkit et celui du DMD **diffèrent**. Mettez-les sur le même canal (Paramètres du toolkit) ou changez le canal du DMD depuis sa page web.
+Le Mode 14 est coupé quand le canal du toolkit et celui du DMD **diffèrent**. Utilisez le toolkit du canal de votre DMD, ou changez le canal du DMD depuis sa page web.
 
 ---
 

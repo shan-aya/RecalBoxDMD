@@ -16,7 +16,7 @@ Dans le log, la ligne `rst:0x… (CAUSE)` donne la raison du dernier démarrage 
 
 ## Capturer le log depuis le démarrage
 
-Toolkit → onglet **Diagnostic** (ou un moniteur série à **115200 bauds**). **Ouvrir le port série redémarre le DMD** : c'est voulu, la capture montre alors la bannière de démarrage (version du firmware et cause du reset). Reproduisez le problème, arrêtez, enregistrez le `.txt`, puis `/diag` (fiche « Utiliser /diag »).
+Toolkit → onglet **Diagnostic** → **USB (série)** → **Connecter** (115200 bauds), puis **Redémarrer la carte** : la capture montre alors la bannière de démarrage (version du firmware et cause du reset). Avec un autre moniteur série, l'ouverture du port redémarre souvent le DMD toute seule. Reproduisez le problème, arrêtez, enregistrez le `.txt` (bouton **TXT** → **Copier**), puis `/diag` (fiche « Utiliser /diag »).
 
 ## Les autres coupables
 

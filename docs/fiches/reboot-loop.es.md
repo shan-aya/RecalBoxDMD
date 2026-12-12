@@ -16,7 +16,7 @@ En el log, la línea `rst:0x… (CAUSA)` da el motivo del último arranque:
 
 ## Capturar el log desde el arranque
 
-Toolkit → pestaña **Diagnóstico** (o un monitor serie a **115200 baudios**). **Abrir el puerto serie reinicia el DMD**: es lo previsto, la captura muestra entonces el banner de arranque (versión del firmware y causa del reset). Reproduzca el problema, detenga, guarde el `.txt` y luego `/diag` (ficha « Usar /diag »).
+Toolkit → pestaña **Diagnóstico** → **USB (serie)** → **Conectar** (115200 baudios) y después **Reiniciar la placa**: la captura muestra entonces el banner de arranque (versión del firmware y causa del reset). Con otro monitor serie, abrir el puerto suele reiniciar el DMD solo. Reproduzca el problema, detenga, guarde el `.txt` (botón **TXT** → **Copiar**) y luego `/diag` (ficha « Usar /diag »).
 
 ## Los otros culpables
 

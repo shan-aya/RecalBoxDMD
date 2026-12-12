@@ -8,7 +8,7 @@
 
 ![Le thème Recalbox suivi à la volée](img/logos-systemes/fr/01_themes.png)
 
-Le DMD affiche les **logos du thème actif de votre Recalbox**, dans la **langue et la région** de votre Recalbox ; si vous les changez, il suit en quelques secondes (firmware ≥ 2.38, scripts du Mode 9 à jour). Réglage : page web **Affichage & Playlists** → *thème Recalbox* (suivre le thème actif, ou logos par défaut). Envoi et mise à jour des thèmes : voir la fiche **Thèmes**.
+Le DMD affiche les **logos du thème actif de votre Recalbox**, dans la **langue et la région** de votre Recalbox ; si vous les changez, il suit en quelques secondes (firmware ≥ 2.38, scripts du Mode 9 à jour). Réglage : page web **Affichage** → **Thème Recalbox** → *Suivre le thème Recalbox* (décoché : logos par défaut). Envoi et mise à jour des thèmes : voir la fiche **Thèmes**.
 
 ## Les vrais logos des consoles (Mode 20)
 

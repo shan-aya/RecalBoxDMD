@@ -30,7 +30,7 @@ The DMD draws **all** its current from the USB cable. A bright image lights more
 
 ## 4️⃣ Firmware and COM port
 
-No COM port on the PC? Change the cable (**data**, not charge-only) and install the **CP2102** or **CH340/CH341** driver. To (re)flash: see the « Flashing the firmware » sheet. You can also try the console `telnet <ip>` then `help`.
+No COM port on the PC? Change the cable (**data**, not charge-only) and install the **CP2102** or **CH340/CH341** driver. To (re)flash: see the « Flashing the firmware » sheet. To see what the board is doing, capture its serial log: toolkit → **Diagnostics** → **USB (serial)**.
 
 ## Frequently asked questions
 

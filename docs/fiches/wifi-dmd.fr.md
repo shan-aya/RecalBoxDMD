@@ -8,13 +8,13 @@
 
 **① Mode 1 du toolkit (recommandé)** : l'étape Wi-Fi scanne les réseaux, teste le mot de passe et l'écrit sur la carte SD : le DMD se connecte dès le premier démarrage.  
 **② Portail du DMD** : sans Wi-Fi valide, il crée son propre réseau **`RecalBox-DMD-Config`** ; connectez-vous-y depuis un téléphone et renseignez votre réseau.  
-**③ Page web** : tapez l'IP du DMD (affichée au démarrage) dans un navigateur → page **Wi-Fi & Bluetooth** : scan, mot de passe, IP statique, IP de la Recalbox.
+**③ Page web** : tapez l'IP du DMD (affichée au démarrage) dans un navigateur → page **Wi-Fi** : scan, mot de passe, IP statique, IP de la Recalbox.
 
-## La page Wi-Fi & Bluetooth
+## La page Wi-Fi
 
-![La page Wi-Fi & Bluetooth](img/wifi-dmd/fr/01_wifi.png)
+![La page Wi-Fi](img/wifi-dmd/fr/01_wifi.png)
 
-Scan et choix du réseau, mot de passe, **IP statique** (passerelle, masque, DNS), bascule Bluetooth (utile si votre manette, comme la 8BitDo Pro 3, entre en conflit) et **IP de la Recalbox** pour la liaison UDP.
+Scan et choix du réseau, mot de passe, **IP statique** (passerelle, masque, DNS), puis l'**IP de la Recalbox** (une ou plusieurs) et la **Recalbox cible**.
 
 ## IP fixe : UNE méthode, jamais les deux
 
