@@ -909,6 +909,22 @@ normalize_system() {
     esac
 }
 
+# v44 -- BUG REEL (retour utilisateur 2026-10-27, systeme daphne/Singe) : sur
+# ce systeme chaque JEU est un DOSSIER nomme "<jeu>.daphne" (contenant
+# <jeu>.singe, Script/, Video/...). Le test "-d" du case gamelistbrowsing le
+# prenait pour un sous-dossier de navigation et publiait "system daphne"
+# (log : "BROWSE subdir -> send system daphne" pour Asterix.daphne) ->
+# logo de jeu absent en navigation, present seulement au rungame (qui n'a pas
+# ce test). Vrai sous-dossier de navigation = dossier dont le nom ne se
+# termine pas par ".daphne" (Framework/, media/, bezels/... existent aussi).
+is_nav_folder() {
+    [ -d "$1" ] || return 1
+    case "$1" in
+        *.daphne|*.daphne/) return 1 ;;
+    esac
+    return 0
+}
+
 # v6 -- publie la position courante (system+rom silencieusement mis a jour
 # pendant un throttle) -- factorise car appelee a la fois par la fin de
 # rafale (timeout) et potentiellement reutilisable ailleurs.
@@ -1485,11 +1501,11 @@ while true; do
             system=$(normalize_system "$system_raw")
             game_path=$(extract_field "$_snap" "GamePath")
             _cand_rom=""
-            if [ -n "$game_path" ] && [ ! -d "$game_path" ]; then
+            if [ -n "$game_path" ] && ! is_nav_folder "$game_path"; then
                 _cand_rom=$(basename "$game_path" | sed 's/\.[^.]*$//; s/ //g')
             fi
             _position_unchanged=0
-            if [ -n "$game_path" ] && [ ! -d "$game_path" ]; then
+            if [ -n "$game_path" ] && ! is_nav_folder "$game_path"; then
                 [ "$_cand_rom" = "$LAST_ROM" ] && [ "$system" = "$LAST_SYSTEM" ] && _position_unchanged=1
             elif [ -n "$system" ]; then
                 [ "$system" = "$LAST_SYSTEM" ] && [ -z "$LAST_ROM" ] && _position_unchanged=1
@@ -1549,7 +1565,7 @@ while true; do
             fi
 
             if [ -n "$game_path" ]; then
-                if [ -d "$game_path" ]; then
+                if is_nav_folder "$game_path"; then
                     echo "$(date '+%H:%M:%S') BROWSE subdir -> send system $system" >> "$LOG"
                     if [ "$system" != "$LAST_SYSTEM" ] || [ -n "$LAST_ROM" ]; then
                         LAST_SYSTEM="$system"
