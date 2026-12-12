@@ -1,7 +1,13 @@
 // ============================================
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v157
+// Version actuelle : v158
+//
+// v158 - 2026-12-12 - safe-modify - BUG CORRIGE (report du correctif publie
+//   en stable 4.33) : la luminosite de config.ini n'etait jamais appliquee au
+//   demarrage (display->begin() pose la valeur par defaut 120/255, aucun
+//   setBrightness8() apres la lecture de brightness=). Ajout de l'appel avant
+//   le splash et apres loadConfig().
 //
 // v157 - 2026-09-05 - safe-modify - drawScoreScreen() : score du rang 1
 //   (ecran hi-score) desormais ALIGNE A DROITE, comme le rang 2 juste en
@@ -9117,6 +9123,7 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
       cfg.close();
     }
   }
+  display->setBrightness8(screenBrightness);   // v158 -- brightness= vient d'etre lu : l'appliquer AVANT le splash (display->begin() avait pose la valeur par defaut)
 
   showSplashScreen();  // Toujours affichÃ©, indÃ©pendamment de info=
   
@@ -9142,6 +9149,7 @@ else if(line.startsWith("CLOCK_THEME=")){int s=line.substring(line.indexOf('=')+
   }
 
   loadConfig();
+  display->setBrightness8(screenBrightness);   // v158 -- valeur definitive de config.ini
 
   // Pour les systÃ¨mes flags 'L' (lents), games_cache.bin est court-circuitÃ©
   // dans findInGamesCache(). Inutile de le charger pour ces systÃ¨mes.
