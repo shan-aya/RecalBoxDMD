@@ -472,6 +472,12 @@ WebReply WebConfig::load() {
     add("deco_mode_" + std::to_string(i), std::to_string(d.mode[i]));
     add("deco_dur_" + std::to_string(i), std::to_string(d.dur[i]));
   }
+  {  // periodes d'activation : « id@HH:MM-HH:MM/jours;... », widgets regles seulement
+    std::string wl;
+    for (int i = 0; i < 12; i++)
+      if (d.win[i]) wl += (wl.empty() ? "" : ";") + std::to_string(i) + "@" + decowin::format(d.win[i]);
+    add("deco_win", wl);
+  }
   j += "}";
   WebReply r;
   r.contentType = "application/json";
@@ -775,6 +781,21 @@ WebReply WebConfig::save(const WebRequest &r) {
     if (i == 0) mode0 = m;
     if (i != 6 && m != 0) anyW = true;
   }
+  if (has("deco_win")) {  // la liste remplace TOUTES les plages (vide = aucune)
+    const std::string s = arg("deco_win");
+    uint32_t win[12] = {0};
+    for (size_t pos = 0; pos < s.size();) {
+      size_t end = s.find(';', pos);
+      if (end == std::string::npos) end = s.size();
+      const std::string item = s.substr(pos, end - pos);
+      const size_t at = item.find('@');
+      const int id = toInt(item);
+      if (at != std::string::npos && at > 0 && id >= 0 && id < 12) win[id] = decowin::parse(item.substr(at + 1));
+      pos = end + 1;
+    }
+    for (int i = 0; i < 12; i++)
+      if (win[i] || d.win[i]) kv["WIDGET_WIN_" + std::to_string(i)] = decowin::format(win[i]);
+  }
   kv["CLOCK_ENABLED"] = mode0 != 0 ? "1" : "0";  // l'horloge est l'element 0 du decor
   kv["CLOCK_DURATION"] = std::to_string(dur0);
   kv["WIDGET_BG"] = widgetsOnly ? "1" : "0";
@@ -834,7 +855,7 @@ void WebConfig::registerRoutes() {
            {"/config/settings", "settings.html"}, {"/config/basic", "basic.html"},   {"/config/playlist", "playlist.html"}, {"/config/network", "network.html"},
            {"/config/clock", "clock.html"},       {"/config/button", "button.html"}, {"/config/brightness", "brightness.html"}, {"/config/widgets", "widgets.html"},   {"/config/deco", "widgets.html"},
            {"/config/sports", "sports.html"},   // v405 : widget Scores en direct
-    {"/config/place", "place.html"},       {"/config/events", "events.html"}, {"/config/clockcolors", "clockcolors.html"}, {"/config/diag", "diag.html"},
+    {"/config/place", "place.html"},       {"/config/events", "events.html"}, {"/config/schedule", "schedule.html"}, {"/config/clockcolors", "clockcolors.html"}, {"/config/diag", "diag.html"},
            {"/config/quotes", "quotes.html"},     {"/config/media", "media.html"}}) {
     const std::string file = p.second;
     web_.any(p.first, [this, file](const WebRequest &r) { return page(file, r); });

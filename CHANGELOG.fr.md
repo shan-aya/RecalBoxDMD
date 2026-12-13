@@ -10,6 +10,13 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-13 — Firmware 4.46 et démon Pi 4.09 (alpha) : planification des widgets
+
+- **Planification des widgets** (page Widgets) : chaque widget peut n'être joué qu'à certaines heures et certains jours de la semaine.
+- Page Widgets : bouton « Planification des widgets » au-dessus de « RAZ durées des widgets », avec une ligne d'explication pour chacun.
+- Firmware ESP32 : un réglage fait pendant la lecture des GIFs (luminosité au bouton, thème, langue…) n'est plus perdu au redémarrage.
+- Firmware ESP32 : quand la Recalbox ne répond plus, les widgets seuls et l'horloge ne restent plus bloqués.
+
 ## 2026-12-09 — Toolkit 253129 (alpha) : cartes aux couleurs du thème validées
 
 - Les cartes « nom du jeu » aux couleurs du thème actif passent en version validée (elles sont aussi dans la stable 253128). Aucune autre modification ; ce numéro garde l'alpha au-dessus de la stable.

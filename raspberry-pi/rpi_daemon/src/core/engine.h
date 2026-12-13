@@ -19,6 +19,7 @@
 #include "brightsched.h"
 #include "clock.h"
 #include "config.h"
+#include "decowin.h"
 #include "diag.h"
 #include "netutil.h"
 #include "display.h"
@@ -70,6 +71,7 @@ class Engine {
     int addCount = 1;
     int gifs = 10;
     int minutes = 0;
+    uint32_t win[12] = {0};  // periodes d'activation (0 = toujours), voir decowin.h
     bool widgetsOnly = false;  // WIDGET_BG = 1 : aucun GIF, les widgets s'enchainent en continu
   };
   const Deco &deco() const { return deco_; }
@@ -163,6 +165,7 @@ class Engine {
   // --- horloge et decor (sequence « horloge puis widgets ») ---
   void loadDecoConfig();
   bool decoAnyActive() const;
+  bool decoIgnoreWin_ = false;           // sequence lancee au bouton : les plages sont ignorees
   void startDecoSequence(uint64_t now);  // constitue la file (creneau principal + widgets « en plus ») et lance le 1er element
   void advanceDeco(uint64_t now);        // element suivant, ou fin de sequence (retour au mode d'avant)
   void abortDeco();                      // une commande arrive : la sequence s'arrete

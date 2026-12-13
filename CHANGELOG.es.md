@@ -10,6 +10,13 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-13 — Firmware 4.46 y demonio Pi 4.09 (alpha): planificación de los widgets
+
+- **Planificación de los widgets** (página Widgets): cada widget puede limitarse a ciertas horas y días de la semana.
+- Página Widgets: botón «Planificación de los widgets» encima de «Restablecer duraciones», con una línea de explicación para cada uno.
+- Firmware ESP32: un ajuste cambiado mientras se reproducen GIF (brillo con el botón, tema, idioma…) ya no se pierde al reiniciar.
+- Firmware ESP32: cuando Recalbox deja de responder, el modo solo widgets y el reloj ya no se quedan bloqueados.
+
 ## 2026-12-09 — Toolkit 253129 (alpha): tarjetas con los colores del tema validadas
 
 - Las tarjetas «nombre del juego» con los colores del tema activo pasan a ser una función validada (también están en la estable 253128). Ningún otro cambio; este número mantiene la alpha por encima de la estable.

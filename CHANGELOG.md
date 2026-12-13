@@ -10,6 +10,13 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-13 — Firmware 4.46 and Pi daemon 4.09 (alpha): widget scheduling
+
+- **Widget scheduling** (Widgets page): each widget can be limited to certain hours and days of the week.
+- Widgets page: a "Widget schedules" button above "Reset widget durations", each with a one-line explanation.
+- ESP32 firmware: a setting changed while GIFs are playing (brightness by button, theme, language…) is no longer lost after a restart.
+- ESP32 firmware: when the Recalbox stops answering, widgets-only mode and the clock no longer get stuck.
+
 ## 2026-12-09 — Toolkit 253129 (alpha): theme-coloured cards validated
 
 - "Game name" cards in the active theme's colours are now a validated feature (they are also in stable 253128). No other change; this number keeps the alpha above the stable.
