@@ -1,3 +1,4 @@
+// v436 - 2026-12-13 - safe-modify - ESSAI STABLE 4.36 (base 4.35), NON publie : PERIODES D'ACTIVATION DES WIDGETS (report du v443 alpha, commit 95e55c88) : une plage horaire + des jours par widget (decoWin[], 48 o), cles config.ini WIDGET_WIN_<n>=HH:MM-HH:MM/12345, page /config/schedule.
 // v435 - 2026-12-12 - safe-modify - ESSAI STABLE 4.35 (base 4.34), NON publie : APERCU DE LUMINOSITE (report des commits alpha 4.42 fc592bb9 + 68c611e3) : pendant le reglage en mode config, l'animation de demarrage s'affiche.
 // v434 - 2026-12-08 - safe-modify - STABLE 4.34 (base 4.33) : CARTES TEXTE TEINTEES SELON LE THEME (meme code que l'alpha 4.40, f43f4978, valide sur DMD2) : drawRaw565() reconnait le repere d'une carte et la reteinte avec la couleur du systeme lue dans _themes/<theme>/_colors.txt ; sans repere / theme / ligne : affichage inchange. FW_VERSION_NUM 433 -> 434. Branche dev/fw-stable-434-tint, ESSAI, NON publie.
 // v433 - 2026-12-08 - safe-modify - STABLE 4.33 (base 4.32) : BUG ANCIEN CORRIGE (meme correctif que l'alpha 4.42, commit 9aa2c4ea, valide sur DMD2) : la luminosite de config.ini n'etait jamais appliquee au demarrage (display->begin() a 47 % par defaut avant la lecture de config.ini, aucun setBrightness8 ensuite : toute la session a 47 % jusqu'au 1er reglage / commande) ; bootApplyBrightness() avant l'animation de demarrage + reapplication apres loadConfig(). FW_VERSION_NUM 432 -> 433.
@@ -5506,6 +5507,44 @@ unsigned long g_decoLastMs = 0;      // v269 -- dernier declenchement (mode temp
 bool   g_decoSeen0 = false, g_decoSeenTrig = false;   // v269 -- migration : DECO_MODE_0/DUR_0 et DECO_TRIGGER vus dans config.ini
 bool   g_clockForce = false;         // v269 -- horloge forcee (action 11 du bouton) : showClock() ignore l'etat « desactive »
 static bool decoAnyActive() { for (int i = 0; i < DECO_ITEM_COUNT; i++) if (i != 6 && decoMode[i]) return true; return false; }
+// v443 -- PERIODES D'ACTIVATION : une plage horaire + des jours par widget. 0 = toujours actif. Bits 0-10 : minute de debut, 11-21 : minute de fin,
+// 22-28 : jours (bit 0 = lundi). Fin avant debut = la plage passe minuit et appartient au jour ou elle COMMENCE ; debut = fin = journee entiere.
+uint32_t decoWin[DECO_MAX] = {0};
+static bool g_decoIgnoreWin = false;   // v443 : sequence lancee au bouton physique = les plages sont ignorees
+// « HH:MM-HH:MM/12345 » (1 = lundi ... 7 = dimanche) ; s'arrete au 1er caractere qui n'est pas un jour. Invalide ou aucun jour = 0 (toujours).
+uint32_t decoWinParse(const char *p)
+{
+  if (!p || strlen(p) < 13 || p[2] != ':' || p[5] != '-' || p[8] != ':' || p[11] != '/') return 0;
+  static const uint8_t POS[8] = {0, 1, 3, 4, 6, 7, 9, 10};
+  for (int i = 0; i < 8; i++) if (p[POS[i]] < '0' || p[POS[i]] > '9') return 0;
+  auto two = [p](int i) { return (p[i] - '0') * 10 + (p[i + 1] - '0'); };
+  if (two(0) > 23 || two(3) > 59 || two(6) > 23 || two(9) > 59) return 0;
+  uint32_t days = 0;
+  for (int i = 12; p[i] >= '1' && p[i] <= '7'; i++) days |= 1UL << (p[i] - '1');
+  const uint32_t s = two(0) * 60 + two(3), e = two(6) * 60 + two(9);
+  if (!days || (s == e && days == 127)) return 0;
+  return s | (e << 11) | (days << 22);
+}
+void decoWinFormat(uint32_t w, char *out, size_t n)   // inverse de decoWinParse(), n >= 20
+{
+  const unsigned s = w & 0x7FF, e = (w >> 11) & 0x7FF;
+  char d[8]; int k = 0;
+  for (int i = 0; i < 7; i++) if (w & (1UL << (22 + i))) d[k++] = (char)('1' + i);
+  d[k] = 0;
+  snprintf(out, n, "%02u:%02u-%02u:%02u/%s", s / 60, s % 60, e / 60, e % 60, d);
+}
+static bool decoActiveNow(int id)
+{
+  const uint32_t w = decoWin[id];
+  if (!w) return true;
+  time_t t; time(&t); struct tm lt; localtime_r(&t, &lt);
+  if (lt.tm_year <= 100) return true;                  // heure inconnue (NTP pas encore synchronise) : rien n'est filtre
+  const int cur = lt.tm_hour * 60 + lt.tm_min, s = w & 0x7FF, e = (w >> 11) & 0x7FF;
+  int day = (lt.tm_wday + 6) % 7;                      // 0 = lundi
+  if (s < e) { if (cur < s || cur >= e) return false; }
+  else if (s > e && cur < s) { if (cur >= e) return false; day = (day + 6) % 7; }   // apres minuit : jour de debut = la veille
+  return (w >> (22 + day)) & 1;
+}
 uint8_t decoMainOrder  = 0;   // v268 -- creneau principal : 0 = aleatoire, 1 = dans l'ordre (tourniquet)
 uint8_t decoAddMode    = 0;   // v268 -- widgets « en plus » : 0 = tous dans l'ordre, 1 = decoAddCount tires au hasard
 uint8_t decoAddCount   = 1;
@@ -12363,7 +12402,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 435
+#define FW_VERSION_NUM 436
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -13558,6 +13597,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
           if(eq>0&&id>=1&&id<=DECO_EV_COUNT){ String v=line.substring(eq+1); int a=v.indexOf('|'), b=v.indexOf('|',a+1);
             if(a>0&&b>a){ decoEvName[id-1]=v.substring(0,a); decoEvDate[id-1]=(uint32_t)v.substring(a+1,b).toInt(); decoEvYearly[id-1]=(v.substring(b+1).toInt()!=0)?1:0; int c4=v.indexOf('|',b+1); decoEvOn[id-1]=(c4>0&&v.substring(c4+1).toInt()==0)?0:1; } }   // v353 : 4e champ = actif (absent = actif)
         }
+        else if(line.startsWith("DECO_WIN_")){ const int id=line.substring(9).toInt(); const int eq=line.indexOf('='); if(eq>0&&id>=0&&id<DECO_ITEM_COUNT) decoWin[id]=decoWinParse(line.c_str()+eq+1); }   // v443 : periodes d'activation
         // v273 -- decor : position de l'ephemeride
         else if(line.startsWith("DECO_LAT=")){ decoLat=line.substring(line.indexOf('=')+1).toFloat(); }
         else if(line.startsWith("DECO_LON=")){ decoLon=line.substring(line.indexOf('=')+1).toFloat(); }
@@ -16906,8 +16946,11 @@ static bool runDecoSequence()
   // Constitution des listes : creneau principal (horloge si affichee + widgets « a la place ») et widgets « en plus ».
   int pool[DECO_MAX]; int n = 0;
   int addList[DECO_MAX]; int nAdd = 0;
-  for (int i = 0; i < DECO_ITEM_COUNT; i++) { if (i == 6) continue; if (decoMode[i] == 1) pool[n++] = i; else if (decoMode[i] == 2) addList[nAdd++] = i; }   // v321 : id 6 (statistiques) retire
-  if (n == 0 && nAdd == 0) { g_clockForce = true; bool ok0 = showClock(); g_clockForce = false; return ok0; }   // rien d'actif (appel manuel) : l'horloge, jamais de sequence vide
+  for (int i = 0; i < DECO_ITEM_COUNT; i++) { if (i == 6 || (!g_decoIgnoreWin && !decoActiveNow(i))) continue; if (decoMode[i] == 1) pool[n++] = i; else if (decoMode[i] == 2) addList[nAdd++] = i; }   // v321 : id 6 (statistiques) retire ; v443 : hors plage = ecarte
+  if (n == 0 && nAdd == 0) {
+    if (decoAnyActive() && !decoWidgetsOnly) return true;   // v443 : tous les widgets sont hors plage, les GIFs continuent
+    g_clockForce = true; bool ok0 = showClock(); g_clockForce = false; return ok0;   // rien d'actif (appel manuel), ou widgets seuls tous hors plage : l'horloge, jamais d'ecran fige
+  }
   if (n > 0) {
     int pick = pool[0];
     if (decoMainOrder == 1) {   // tourniquet : prochain identifiant apres le dernier joue (horloge = 0)
@@ -17941,7 +17984,7 @@ void loop()
     {
       bool okSeq;
       if(btnKind==2){ g_clockForce=true; okSeq=showClock(); g_clockForce=false; }   // horloge seule forcee
-      else okSeq=runDecoSequence();
+      else { g_decoIgnoreWin=true; okSeq=runDecoSequence(); g_decoIgnoreWin=false; }   // v443 : appui sur le bouton = plages ignorees
       if(!okSeq) currentMode=MODE_BLACK;
       else if(!g_sdOpInProgress){ if(nextGifFile){nextGifFile.close();nextGifFile=File();} requestNextGif=true; }
     }

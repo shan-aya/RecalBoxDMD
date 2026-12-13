@@ -6445,3 +6445,10 @@ PUBLIE sur ordre explicite (« publie »). main `87d365ae` + workflow (manifeste
 - Sources : dev/fw-stable-bright (base dev/fw-stable-434-tint) et dev/pi-stable-bright (base dev/pi-stable-398-tint). Valide par l'utilisateur sur DMD2 et DMD1 avant publication.
 - Publie sur ordre explicite : main 3dc19f1a (binaires app 395f3f87 / merged 845049ae, sources Pi, CHANGELOG x3), release pi-v4.07 --latest=false (zip e3915848, binaire 3600869a = charge utile 3.98 avec demon, PI_VERSION, VERSION remplaces). Manifeste main 4.35 / pi 4.07 / toolkit 253128 ; alpha inchange. OTA reelle DMD1 3.98 (essai) -> 4.07 : ok:4.07. OTA ESP32 4.34 -> 4.35 NON essayee (DMD2 flashe en USB avec le binaire publie). Pas d'annonce Discord ni de toolkit.
 - Build Pi : la bibliotheque est dans /home/pi/rpi-rgb-led-matrix sur DMD1 ; la cle id_dmdpi n'y est plus autorisee (plink).
+
+## 2026-12-13 - Periodes d'activation des widgets : report en stable (fw 4.36, NON publie)
+
+- Branche dev/widget-schedules-stable (base dev/fw-stable-bright 4.35) ; report cible du diff du v443 alpha (commit 95e55c88), sans copie de fichier.
+- Mesure : RAM statique 88 792 -> 88 840 o (+48) ; binaire 1 766 112 -> 1 767 968 o (+1 856) ; page Widgets 12 133 / 12 288 o gzip, page Horaires 4 680 o.
+- DMD2 (essai) : plage active = widget date joue ; hors plage = non joue ; reglage conserve apres redemarrage. Non teste : passage de minuit en direct, bouton physique, mode playlist avec tous les widgets hors plage.
+- Attention au retour arriere : un enregistrement web par un firmware sans la fonction efface les cles WIDGET_WIN_<n>.
