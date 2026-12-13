@@ -10,7 +10,7 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
-## 2026-12-13 — Firmware 4.46 y demonio Pi 4.09 (alpha): planificación de los widgets
+## 2026-12-13 — Firmware 4.46 y demonio Pi 4.11 (alpha): planificación de los widgets
 
 - **Planificación de los widgets** (página Widgets): cada widget puede limitarse a ciertas horas y días de la semana.
 - Página Widgets: botón «Planificación de los widgets» encima de «Restablecer duraciones», con una línea de explicación para cada uno.

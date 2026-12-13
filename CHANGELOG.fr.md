@@ -10,7 +10,7 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
-## 2026-12-13 — Firmware 4.46 et démon Pi 4.09 (alpha) : planification des widgets
+## 2026-12-13 — Firmware 4.46 et démon Pi 4.11 (alpha) : planification des widgets
 
 - **Planification des widgets** (page Widgets) : chaque widget peut n'être joué qu'à certaines heures et certains jours de la semaine.
 - Page Widgets : bouton « Planification des widgets » au-dessus de « RAZ durées des widgets », avec une ligne d'explication pour chacun.
