@@ -1,3 +1,4 @@
+// v439 - 2026-12-13 - safe-modify - ESSAI STABLE 4.39 (base 4.38), NON publie : writeConfigFlags() - (1) une ouverture de config.ini / config.tmp qui echoue est reessayee une fois (echec ponctuel constate sur DMD2) ; (2) config.ini n'est JAMAIS recree quand /config.bak existe (carte qui ne repond plus = fichier vu « absent », une seule ligne l'aurait remplace).
 // v438 - 2026-12-13 - safe-modify - ESSAI STABLE 4.38 (base 4.37), NON publie : BUG CORRIGE : les ecritures ciblees de config.ini (writeConfigFlags : luminosite au bouton, theme, last_date, recalbox_ip, rgb_order...) etaient toutes abandonnees en cours de lecture faute de memoire (2 copies d'un fichier de ~7 Ko, commentaires compris). Recopie en flux vers config.tmp, sans allocation ; commentaires recopies tels quels ; config.bak copie de fichier a fichier ; clearFirstBoot() passe par le meme chemin.
 // v437 - 2026-12-13 - safe-modify - ESSAI STABLE 4.37 (base 4.36), NON publie : BUG ANCIEN CORRIGE : le filet « [UDP] injoignable -> reprise playlist » se redeclenchait a chaque tour de loop() quand la reprise ne menait pas en MODE_PLAYLIST (widgets seuls actives a chaud, ou Recalbox eteinte en pleine partie) et bloquait widgets et horloge. Desormais UNE reprise par episode de silence, rearmee au paquet UDP suivant.
 // v436 - 2026-12-13 - safe-modify - ESSAI STABLE 4.36 (base 4.35), NON publie : PERIODES D'ACTIVATION DES WIDGETS (report du v443 alpha, commit 95e55c88) : une plage horaire + des jours par widget (decoWin[], 48 o), cles config.ini WIDGET_WIN_<n>=HH:MM-HH:MM/12345, page /config/schedule.
@@ -8405,11 +8406,14 @@ bool writeConfigFlags(const String keys[], const String values[], int count)
   // rien n'est ecrit (v427) ; ecriture dans config.tmp puis remplacement (v318) ; copie de secours config.bak (v423).
   const unsigned long t0 = millis();
   File in = SD.open("/config.ini", FILE_READ);
+  if (!in) { delay(50); in = SD.open("/config.ini", FILE_READ); }   // v439 : second essai
   const bool present = (bool)in;
   Serial.println("[CFGWRITE] read-open " + String(present ? "OK" : "ECHEC") + " (" + String(millis() - t0) + "ms)");
-  if (!present && SD.exists("/config.ini")) { Serial.println("[CFGWRITE] ABANDON (lecture impossible, ecriture aurait efface le contenu existant)"); return false; }
+  // v439 -- jamais de recreation quand une copie de secours existe : cfgRecoverAtBoot() la restaure au demarrage suivant.
+  if (!present && (g_cfgBakDone || SD.exists("/config.bak") || SD.exists("/config.ini"))) { Serial.println("[CFGWRITE] ABANDON (lecture impossible, ecriture aurait efface le contenu existant)"); return false; }
   if (!present) Serial.println("[CFGWRITE] config.ini absent : il sera cree");
   File out = SD.open("/config.tmp", FILE_WRITE);
+  if (!out) { delay(50); out = SD.open("/config.tmp", FILE_WRITE); }
   Serial.println("[CFGWRITE] write-open " + String(out ? "OK" : "ECHEC") + " (" + String(millis() - t0) + "ms)");
   if (!out) { if (in) in.close(); return false; }
   if (in) in.setBufferSize(512);
@@ -12367,7 +12371,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 438
+#define FW_VERSION_NUM 439
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
