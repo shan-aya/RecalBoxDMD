@@ -937,12 +937,12 @@
    "title": {
     "en": "Widget scheduling",
     "fr": "Planification des widgets",
-    "es": "Planificación de los widgets"
+    "es": "Programación de widgets"
    },
    "steps": {
     "en": [
      "Firmware 4.46 (or Pi daemon 4.11) is required.",
-     "DMD web page → **Widgets** → *Widget schedules*.",
+     "DMD web page → **Widgets** → *Widget scheduling*.",
      "Give one widget a time window that does **not** include the current time, then save.",
      "Watch a full round of widgets, then change the window so that it includes the current time."
     ],
@@ -954,7 +954,7 @@
     ],
     "es": [
      "Hace falta el firmware 4.46 (o el demonio Pi 4.11).",
-     "Página web del DMD → **Widgets** → *Planificación de los widgets*.",
+     "Página web del DMD → **Widgets** → *Programación de widgets*.",
      "Dar a un widget una franja que **no incluya** la hora actual y guardar.",
      "Observar una ronda completa de widgets y cambiar después la franja para que incluya la hora actual."
     ]
