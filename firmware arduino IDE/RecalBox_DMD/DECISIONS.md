@@ -6452,3 +6452,4 @@ PUBLIE sur ordre explicite (« publie »). main `87d365ae` + workflow (manifeste
 - Mesure : RAM statique 88 792 -> 88 840 o (+48) ; binaire 1 766 112 -> 1 767 968 o (+1 856) ; page Widgets 12 133 / 12 288 o gzip, page Horaires 4 680 o.
 - DMD2 (essai) : plage active = widget date joue ; hors plage = non joue ; reglage conserve apres redemarrage. Non teste : passage de minuit en direct, bouton physique, mode playlist avec tous les widgets hors plage.
 - Attention au retour arriere : un enregistrement web par un firmware sans la fonction efface les cles WIDGET_WIN_<n>.
+- Demon Pi : alpha 4.09 (branche dev/widget-schedules-pi) puis stable 4.10 (dev/widget-schedules-pi-stable, base 4.07 publie), compiles sur le Pi et testes sur DMD1 (plage active / hors plage avec horloge en repli). Rien de publie.
