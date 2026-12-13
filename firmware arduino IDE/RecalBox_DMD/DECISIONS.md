@@ -6470,3 +6470,11 @@ PUBLIE sur ordre explicite (« publie »). main `87d365ae` + workflow (manifeste
 - DMD2, stable : 26 controles apres redemarrage, 26 reussis (langue en lecture, en rafale, en mode config, avec logo de jeu, widgets seuls ; bouton apres enregistrement web), aucun redemarrage inattendu. Non verifie sur carte : memorisation du theme, contenu du fichier apres ecriture (commentaires : tests PC seulement).
 - Constate en 4.38, NON corrige : un SD.open peut echouer ponctuellement (meme logique qu'avant) ; si la lecture echoue mais que SD.exists echoue aussi, un fichier neuf d'une ligne peut remplacer config.ini.
 - DMD2 est alimente par le port USB du PC : a 100 % de luminosite, GIFs figes et HTTP muet (essais au bouton). Garder 35 % pendant les tests.
+
+## 2026-12-13 - config.ini : deux protections + essais materiels (stable 4.39, alpha 4.46, NON publie)
+
+- Protections : second essai quand SD.open echoue ; config.ini n'est jamais recree quand /config.bak existe. Test PC : 11 cas par branche, 0 echec.
+- DMD2 : alpha 4.46 13/13 et stable 4.39 13/13 (GIFs, pages Widgets et Horaires, ecritures langue et theme avec commentaires conserves, relecture apres redemarrage, plage fermee / ouverte). Aucun plantage dans le journal. Les pannes SD elles-memes ne sont pas reproduites sur carte.
+- Pendant ces essais, la carte SD de DMD2 a bloque : envoi du paquet de pages refuse (« ecriture SD incomplete » a 7 Ko) puis demarrage fige apres la ligne [RGB]. Retabli apres intervention de l'utilisateur (probleme de carte SD).
+- Filet « UDP injoignable » du demon Pi (DMD1, 4.10) : pas de defaut. 0 reprise en widgets seuls (2 x 200 s), 1 seule en playlist ; rien a porter.
+- DMD1 : pages widgets.html / schedule.html a jour (anciennes dans /home/pi/*.bak_410_avant_boutons).
