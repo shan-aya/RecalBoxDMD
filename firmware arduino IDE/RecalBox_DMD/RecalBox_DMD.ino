@@ -1,3 +1,4 @@
+// v438 - 2026-12-13 - safe-modify - ESSAI STABLE 4.38 (base 4.37), NON publie : BUG CORRIGE : les ecritures ciblees de config.ini (writeConfigFlags : luminosite au bouton, theme, last_date, recalbox_ip, rgb_order...) etaient toutes abandonnees en cours de lecture faute de memoire (2 copies d'un fichier de ~7 Ko, commentaires compris). Recopie en flux vers config.tmp, sans allocation ; commentaires recopies tels quels ; config.bak copie de fichier a fichier ; clearFirstBoot() passe par le meme chemin.
 // v437 - 2026-12-13 - safe-modify - ESSAI STABLE 4.37 (base 4.36), NON publie : BUG ANCIEN CORRIGE : le filet « [UDP] injoignable -> reprise playlist » se redeclenchait a chaque tour de loop() quand la reprise ne menait pas en MODE_PLAYLIST (widgets seuls actives a chaud, ou Recalbox eteinte en pleine partie) et bloquait widgets et horloge. Desormais UNE reprise par episode de silence, rearmee au paquet UDP suivant.
 // v436 - 2026-12-13 - safe-modify - ESSAI STABLE 4.36 (base 4.35), NON publie : PERIODES D'ACTIVATION DES WIDGETS (report du v443 alpha, commit 95e55c88) : une plage horaire + des jours par widget (decoWin[], 48 o), cles config.ini WIDGET_WIN_<n>=HH:MM-HH:MM/12345, page /config/schedule.
 // v435 - 2026-12-12 - safe-modify - ESSAI STABLE 4.35 (base 4.34), NON publie : APERCU DE LUMINOSITE (report des commits alpha 4.42 fc592bb9 + 68c611e3) : pendant le reglage en mode config, l'animation de demarrage s'affiche.
@@ -8309,26 +8310,7 @@ void clearFirstBoot()
 {
   if (!g_firstBoot) return;
   g_firstBoot = false;
-  String all;
-  File cfg = SD.open("/config.ini", FILE_READ);
-  if (cfg) {
-    while (cfg.available()) all += (char)cfg.read();
-    cfg.close();
-  }
-  // Chercher et remplacer first_boot=1 par first_boot=0, ou ajouter si absent
-  int pos = all.indexOf("first_boot=");
-  if (pos >= 0) {
-    int eol = all.indexOf('\n', pos);
-    if (eol < 0) eol = all.length();
-    String before = all.substring(0, pos);
-    String after = all.substring(eol + 1);
-    all = before + "first_boot=0\n" + after;
-  } else {
-    if (all.length() > 0 && all[all.length()-1] != '\n') all += "\n";
-    all += "first_boot=0\n";
-  }
-  cfg = SD.open("/config.ini", FILE_WRITE);
-  if (cfg) { cfg.print(all); cfg.close(); Serial.println("[BOOT] first_boot=0 written to config.ini"); }
+  if (writeConfigFlag("first_boot", "0")) Serial.println("[BOOT] first_boot=0 written to config.ini");
 }
 
 // v318 -- remplace config.ini par /config.tmp (complet) ; cfgRecoverAtBoot() termine l'operation si l'alimentation a saute entre le remove et le rename
@@ -8343,13 +8325,18 @@ bool cfgCommitTmp()
 // v423 -- COPIE DE SECOURS DE config.ini (constate 21/11/2026 sur le STABLE 4.21 : writeConfigFlags a relu 2857 octets puis ECRIT 0 octet -> Wi-Fi perdu, DMD en AP « No SSID » ; deja vu le 16/11).
 // /config.bak = dernier contenu valide (>= 200 octets et un wifi_ssid), ecrit UNE fois par demarrage apres une ecriture reussie ; cfgRecoverAtBoot() le restaure si config.ini est absent ou tronque (< 100 octets).
 static bool g_cfgBakDone = false;
-static void cfgBackupOnce(const String &content)
+static void cfgBackupOnce(size_t len, bool hasSsid)   // v438 : copie config.ini -> config.bak par blocs (plus de String)
 {
-  if (g_cfgBakDone || content.length() < 200 || content.indexOf("wifi_ssid=") < 0) return;
+  if (g_cfgBakDone || len < 200 || !hasSsid) return;
+  File src = SD.open("/config.ini", FILE_READ);
+  if (!src) return;
   File b = SD.open("/config.bak", FILE_WRITE);
-  if (!b) return;
-  const size_t w = b.print(content); b.close();
-  if (w == content.length()) { g_cfgBakDone = true; Serial.println("[CFGWRITE] copie de secours config.bak OK (" + String(w) + " octets)"); }
+  if (!b) { src.close(); return; }
+  uint8_t buf[256];
+  size_t total = 0;
+  while (total < len) { const int n = src.read(buf, sizeof(buf)); if (n <= 0 || b.write(buf, n) != (size_t)n) break; total += n; }
+  src.close(); b.close();
+  if (total == len) { g_cfgBakDone = true; Serial.println("[CFGWRITE] copie de secours config.bak OK (" + String((unsigned)total) + " octets)"); }
   else { SD.remove("/config.bak"); Serial.println("[CFGWRITE] copie de secours incomplete, supprimee"); }
 }
 static void cfgRestoreFromBackup()
@@ -8411,114 +8398,91 @@ bool writeConfigFlag(const String &key, const String &value)
 // soit la cause exacte).
 bool writeConfigFlags(const String keys[], const String values[], int count)
 {
-  // v2 (2026-09-13) -- instrumentation temporaire ajoutee pour localiser
-  // precisement l'echec reel confirme par capture serie en direct (retour
-  // utilisateur : sauvegarde WiFi depuis l'AP de 1er demarrage -> 2 essais
-  // "verification echouee" espaces d'environ 5s chacun -> config.ini
-  // toujours sans wifi_ssid apres reboot). Jusqu'ici aucune des 2
-  // SD.open() de cette fonction n'etait loguee -- impossible de savoir
-  // laquelle echoue (lecture ? ecriture ?) ni pourquoi chaque essai rate
-  // prend ~5s (BEAUCOUP plus qu'une simple ouverture SD normale, suggere
-  // un timeout/retry interne plutot qu'un echec immediat). Log minimal
-  // (quelques Serial.println, pas de travail lourd) : succes/echec de
-  // chaque open(), nombre d'octets lus/ecrits, duree de chaque etape.
-  unsigned long t0 = millis();
-  String all;
-  File cfg = SD.open("/config.ini", FILE_READ);
-  bool readOk = (bool)cfg;
-  Serial.println("[CFGWRITE] read-open " + String(readOk ? "OK" : "ECHEC") + " (" + String(millis() - t0) + "ms)");
-  // v437 (2026-12-04) -- LECTURE EN UNE PASSE : la lecture caractere par caractere (all += char) agrandissait la chaine 2 700 fois (70 ms, memoire fragmentee).
-  // Place reservee d'avance (taille du fichier) puis blocs de 256 o ; un ajout refuse faute de memoire = lecture ratee (traitee comme « illisible » : rien n'est ecrit).
-  if (cfg) {
-    cfg.setBufferSize(512);   // piste 2A : tampon stdio 512 o au lieu de 4 Ko de RAM 8 bits
-    const size_t fsz = cfg.size();
-    if (fsz > 0 && !all.reserve(fsz)) { readOk = false; Serial.println("[CFGWRITE] lecture : memoire insuffisante pour " + String((unsigned)fsz) + " o"); }
-    char rb[256];
-    while (readOk && cfg.available()) { const int n = cfg.read((uint8_t *)rb, sizeof(rb)); if (n <= 0) break; if (!all.concat(rb, (unsigned)n)) { readOk = false; Serial.println("[CFGWRITE] lecture : memoire insuffisante"); } }
-    cfg.close();
-    if (!readOk) { Serial.println("[CFGWRITE] ABANDON (lecture incomplete, config.ini conserve)"); return false; }
-  }
-  Serial.println("[CFGWRITE] read-done len=" + String(all.length()) + " (" + String(millis() - t0) + "ms)");
-  // v3 (2026-09-13) -- BUG REEL corrige, trouve en instrumentant cette
-  // fonction pendant le diagnostic de la boucle AP : si la lecture ci-dessus
-  // echoue (SD.open() en lecture rate -- observe reellement, carte SD
-  // suspectee defaillante par ailleurs), 'all' reste vide et le code
-  // continuait tout droit vers l'ECRITURE avec ce contenu vide : le fichier
-  // ecrit ne contenait plus QUE les cles patchees ici (5 cles WiFi dans le
-  // cas de handleWebConfigSaveAP()), toutes les autres cles deja presentes
-  // (playlist, recalbox_ip, language, brightness, clock_*...) etaient
-  // SILENCIEUSEMENT PERDUES -- exactement ce que l'utilisateur avait
-  // explicitement demande d'eviter ("bien preserver ce qui existe deja sur
-  // le .ini, ne pas l'effacer"). Mieux vaut ne PAS ecrire du tout dans ce
-  // cas (le mecanisme de verification/retry deja en place dans
-  // handleWebConfigSaveAP() rappellera cette fonction) que de detruire le
-  // fichier avec un contenu partiel. Ne bloque QUE si le fichier existant
-  // n'a pas pu etre lu ET n'etait pas simplement vide/absent (all.length()
-  // reste a 0 dans les 2 cas -- readOk distingue "SD.open() a echoue" de
-  // "fichier ouvert mais vide", seul le 1er cas est une vraie perte de
-  // donnees a eviter).
-  // v351 : config.ini ABSENT (installation neuve / fichier renomme) != illisible : on le cree. Abandon seulement si le fichier existe mais n'a pas pu etre lu.
-  if (!readOk && SD.exists("/config.ini")) {
-    Serial.println("[CFGWRITE] ABANDON (lecture impossible, ecriture aurait efface le contenu existant)");
-    return false;
-  }
-  if (!readOk) Serial.println("[CFGWRITE] config.ini absent : il sera cree");
-  const size_t oldLen = all.length();   // v427 : garde-fou (voir plus bas)
-  // v437 (2026-12-04) -- CAUSE du « 2704 -> 15 octets » du 04/12 08:10:47 (garde-fou v427 declenche, config.ini intact) : le remplacement s'ecrivait
-  // all = all.substring(0, pos) + cle + valeur + "\n" + all.substring(eol + 1) ; dans le coeur ESP32 (WString.cpp operator+), un ajout qui n'obtient pas
-  // sa memoire VIDE la chaine en construction (invalidate) sans erreur, la suite s'ajoute a une chaine vide -> il ne restait que « region_last=us\n ».
-  // Desormais : nouveau contenu construit UNE fois dans une chaine a place reservee, ligne par ligne (cle reconnue en DEBUT de ligne, 1re occurrence
-  // remplacee comme avant), chaque ajout verifie ; un seul refus = ABANDON sans ecriture et retour false (l'appelant peut reessayer).
+  // v438 -- AUCUNE COPIE DU FICHIER EN MEMOIRE. Avant : config.ini lu en entier PUIS reconstruit dans une seconde chaine (~2 x 7 Ko depuis que la page web y ecrit des commentaires) ; en cours de
+  // lecture il reste ~13 Ko (plus grand bloc ~9,7 Ko) : TOUTE ecriture etait abandonnee (constate sur DMD2 : 8 sur 8) et le reglage perdu au redemarrage. Maintenant : config.ini est recopie vers
+  // config.tmp au fil de l'eau (tampons de pile, aucune allocation), seules les lignes « cle= » demandees sont remplacees ; commentaires et autres lignes passent tels quels.
+  // Regles conservees : cle reconnue en DEBUT de ligne, 1re occurrence remplacee ; cle absente ajoutee en fin ; config.ini illisible = rien n'est ecrit (v3) ; contenu nettement plus court =
+  // rien n'est ecrit (v427) ; ecriture dans config.tmp puis remplacement (v318) ; copie de secours config.bak (v423).
+  const unsigned long t0 = millis();
+  File in = SD.open("/config.ini", FILE_READ);
+  const bool present = (bool)in;
+  Serial.println("[CFGWRITE] read-open " + String(present ? "OK" : "ECHEC") + " (" + String(millis() - t0) + "ms)");
+  if (!present && SD.exists("/config.ini")) { Serial.println("[CFGWRITE] ABANDON (lecture impossible, ecriture aurait efface le contenu existant)"); return false; }
+  if (!present) Serial.println("[CFGWRITE] config.ini absent : il sera cree");
+  File out = SD.open("/config.tmp", FILE_WRITE);
+  Serial.println("[CFGWRITE] write-open " + String(out ? "OK" : "ECHEC") + " (" + String(millis() - t0) + "ms)");
+  if (!out) { if (in) in.close(); return false; }
+  if (in) in.setBufferSize(512);
+  out.setBufferSize(512);
+  const size_t oldLen = present ? (size_t)in.size() : 0;
   bool done[16] = { false };
   if (count > 16) count = 16;
-  String out;
-  if (!out.reserve(oldLen + 512)) { Serial.println("[CFGWRITE] ABANDON (memoire insuffisante pour " + String((unsigned)(oldLen + 512)) + " o, config.ini conserve)"); return false; }
-  bool memOk = true;
-  const char *src = all.c_str();
-  size_t ls = 0;
-  while (memOk && ls < oldLen) {
-    const char *nl = (const char *)memchr(src + ls, '\n', oldLen - ls);
-    const size_t le = nl ? (size_t)(nl - src) + 1 : oldLen;   // fin de ligne (apres le \n)
-    int hit = -1;
-    for (int i = 0; i < count && hit < 0; i++) {
-      const size_t kl = keys[i].length();
-      if (!done[i] && kl > 0 && le - ls > kl && memcmp(src + ls, keys[i].c_str(), kl) == 0 && src[ls + kl] == '=') hit = i;
+  size_t nin = 0, nout = 0;
+  bool ok = true, hasSsid = false;
+  char last = '\n';
+  auto put = [&](const char *p, size_t n) {
+    if (!ok || n == 0) return;
+    if (out.write((const uint8_t *)p, n) != n) { ok = false; return; }
+    nout += n; last = p[n - 1];
+  };
+  auto putPair = [&](int i) {
+    if (keys[i] == "wifi_ssid") hasSsid = true;
+    put(keys[i].c_str(), keys[i].length()); put("=", 1); put(values[i].c_str(), values[i].length()); put("\n", 1);
+  };
+  char rb[256], head[48];   // head : debut de la ligne en cours, jusqu'au 1er « = » (aucune cle ne depasse 47 caracteres)
+  size_t hl = 0;
+  uint8_t state = 0;        // 0 = on lit la cle, 1 = ligne recopiee, 2 = ligne remplacee (sautee)
+  while (ok && in && nin < oldLen) {
+    const int n = in.read((uint8_t *)rb, sizeof(rb));
+    if (n <= 0) break;
+    nin += n;
+    for (int k = 0; ok && k < n; ) {
+      if (state == 0) {
+        const char c = rb[k++];
+        head[hl++] = c;
+        if (c == '=') {
+          if (hl >= 10 && memcmp(head + hl - 10, "wifi_ssid=", 10) == 0) hasSsid = true;   // meme indentee a la main (copie de secours)
+          int hit = -1;
+          for (int i = 0; i < count && hit < 0; i++) {
+            const size_t kl = keys[i].length();
+            if (!done[i] && kl > 0 && kl == hl - 1 && memcmp(head, keys[i].c_str(), kl) == 0) hit = i;
+          }
+          if (hit >= 0) { done[hit] = true; putPair(hit); state = 2; }
+          else { put(head, hl); state = 1; }
+          hl = 0;
+        }
+        else if (c == '\n') { put(head, hl); hl = 0; }
+        else if (hl == sizeof(head)) { put(head, hl); hl = 0; state = 1; }
+      } else {   // reste de la ligne, par bloc
+        const char *nl = (const char *)memchr(rb + k, '\n', n - k);
+        const int end = nl ? (int)(nl - rb) + 1 : n;
+        if (state == 1) put(rb + k, end - k);
+        k = end;
+        if (nl) state = 0;
+      }
     }
-    if (hit >= 0) { done[hit] = true; memOk = out.concat(keys[hit]) && out.concat('=') && out.concat(values[hit]) && out.concat('\n'); }
-    else memOk = out.concat(src + ls, (unsigned)(le - ls));
-    ls = le;
   }
-  for (int i = 0; memOk && i < count; i++) {
+  if (in) in.close();
+  put(head, hl);   // derniere ligne sans « = » ni fin de ligne
+  const bool readOk = (nin == oldLen);
+  Serial.println("[CFGWRITE] read-done len=" + String((unsigned)nin) + " (" + String(millis() - t0) + "ms)");
+  for (int i = 0; ok && i < count; i++) {
     if (done[i]) continue;
-    if (out.length() > 0 && out[out.length() - 1] != '\n') memOk = out.concat('\n');
-    memOk = memOk && out.concat(keys[i]) && out.concat('=') && out.concat(values[i]) && out.concat('\n');
+    if (nout > 0 && last != '\n') put("\n", 1);
+    putPair(i);
   }
-  if (!memOk) { Serial.println("[CFGWRITE] ABANDON (memoire insuffisante pendant la construction, config.ini conserve)"); return false; }
-  all = String();   // ancien contenu libere avant l'ecriture
-  String &newAll = out;
-  // v427 -- GARDE-FOU CONTRE LA PERTE DU config.ini (16/11/2026, constate : un prepare-upload a relu 2846 octets puis REECRIT 20 octets (« force_config_boot=1 » seul) -> plus de Wi-Fi, DMD en mode AP,
-  // tous les reglages perdus ; cause exacte du contenu reduit non identifiee (les 2 prepare-upload precedents avaient conserve 2821 puis 2846 octets), l'ecriture atomique v318 ne protege que d'une coupure
-  // de courant). Cette fonction ne fait que REMPLACER une valeur ou AJOUTER une cle : le contenu ne peut pas retrecir de plus de quelques dizaines d'octets (une valeur longue remplacee par une courte).
-  // Si le nouveau contenu est nettement plus court que l'ancien, on n'ecrit RIEN : config.ini reste intact.
-  if (oldLen > 200 && newAll.length() + 128 < oldLen) {
-    Serial.println("[CFGWRITE] ABANDON (contenu reduit anormalement : " + String(oldLen) + " -> " + String(newAll.length()) + " octets, config.ini conserve)");
+  out.close();
+  const char *why = !readOk ? "lecture incomplete" : !ok ? "ecriture incomplete" : (oldLen > 200 && nout + 128 < oldLen) ? "contenu reduit anormalement" : nullptr;
+  if (why) {
+    SD.remove("/config.tmp");
+    Serial.println("[CFGWRITE] ABANDON (" + String(why) + " : " + String((unsigned)oldLen) + " -> " + String((unsigned)nout) + " octets, config.ini conserve)");
     return false;
   }
-  unsigned long t1 = millis();
-  // v318 -- ECRITURE ATOMIQUE : le contenu complet est d'abord ecrit dans /config.tmp, puis seulement remplace config.ini (cfgCommitTmp). Une coupure d'alimentation pendant l'ecriture
-  // laissait un config.ini tronque (WiFi perdu, DMD en mode AP, 13/10) ; maintenant l'ancien fichier reste intact tant que le nouveau n'est pas complet.
-  cfg = SD.open("/config.tmp", FILE_WRITE);
-  bool writeOk = (bool)cfg;
-  Serial.println("[CFGWRITE] write-open " + String(writeOk ? "OK" : "ECHEC") + " (" + String(millis() - t1) + "ms)");
-  bool ok = false;
-  if (cfg) {
-    size_t written = cfg.print(newAll); cfg.close();
-    Serial.println("[CFGWRITE] write-done bytes=" + String(written) + "/" + String(newAll.length()) + " (" + String(millis() - t1) + "ms)");
-    if (written != newAll.length()) { SD.remove("/config.tmp"); Serial.println("[CFGWRITE] ABANDON (ecriture incomplete, config.ini conserve)"); }
-    else if (cfgCommitTmp()) { cfgBackupOnce(newAll); ok = true; }   // v423
-  }
+  Serial.println("[CFGWRITE] write-done bytes=" + String((unsigned)nout) + " (" + String(millis() - t0) + "ms)");
+  const bool committed = cfgCommitTmp();
+  if (committed) cfgBackupOnce(nout, hasSsid);   // v423
   Serial.println("[CFGWRITE] total " + String(millis() - t0) + "ms");
-  return ok;
+  return committed;
 }
 
 // --------------------------------------------------
@@ -12403,7 +12367,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 437
+#define FW_VERSION_NUM 438
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);

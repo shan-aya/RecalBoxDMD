@@ -6461,3 +6461,12 @@ PUBLIE sur ordre explicite (« publie »). main `87d365ae` + workflow (manifeste
 - Cause : la reprise ne menait pas toujours en MODE_PLAYLIST (widgets seuls a chaud, default ignore en partie) et la condition restait vraie a chaque loop().
 - Correctif : une reprise par episode de silence (valeur de g_lastUdpSeenMs deja traitee), rearmee au paquet suivant.
 - DMD2, stable : avant 17 407 lignes (widgets seuls) et 4 104 (en partie), apres 1 par silence ; logo de jeu puis silence = retour playlist ou widgets. Alpha 4.44 compile, NON essaye sur materiel.
+
+## 2026-12-13 - config.ini : ecritures ciblees refusees en lecture - corrige (stable 4.38, alpha 4.45, NON publie)
+
+- Cause : writeConfigFlags() chargeait config.ini (~7 Ko avec les commentaires de la page web) puis le reconstruisait en RAM ; en lecture il reste ~13 Ko (plus grand bloc ~9,7 Ko) : 8 ecritures sur 8 abandonnees sur DMD2 en 4.37, reglage perdu au redemarrage.
+- Correctif : copie au fil de l'eau config.ini -> config.tmp (tampons de pile), seules les lignes « cle= » demandees sont remplacees ; les commentaires ecrits par le firmware sont conserves. Meme chose pour config.bak et clearFirstBoot().
+- Tests PC (stable et alpha) : 175 189 verifications, 0 echec (equivalence avec l'ancien code, coupures d'ecriture et de lecture, coupure d'alimentation).
+- DMD2, stable : 26 controles apres redemarrage, 26 reussis (langue en lecture, en rafale, en mode config, avec logo de jeu, widgets seuls ; bouton apres enregistrement web), aucun redemarrage inattendu. Non verifie sur carte : memorisation du theme, contenu du fichier apres ecriture (commentaires : tests PC seulement).
+- Constate en 4.38, NON corrige : un SD.open peut echouer ponctuellement (meme logique qu'avant) ; si la lecture echoue mais que SD.exists echoue aussi, un fichier neuf d'une ligne peut remplacer config.ini.
+- DMD2 est alimente par le port USB du PC : a 100 % de luminosite, GIFs figes et HTTP muet (essais au bouton). Garder 35 % pendant les tests.
