@@ -7,4 +7,6 @@ if (window.CFG_I18N) {
   CFG_I18N.fr.bs_label = 'Planificateur de luminosité'; CFG_I18N.fr.bs_open = 'Configurer';
   CFG_I18N.en.bs_label = 'Brightness scheduler'; CFG_I18N.en.bs_open = 'Configure';
   CFG_I18N.es.bs_label = 'Programador de brillo'; CFG_I18N.es.bs_open = 'Configurar';
+  /* v443 : bouton vers la page des periodes d'activation (page Widgets) */
+  CFG_I18N.fr.sch = 'Horaires'; CFG_I18N.en.sch = 'Schedules'; CFG_I18N.es.sch = 'Horarios';
 }
