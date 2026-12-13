@@ -1,4 +1,4 @@
-# ⚙️ Toolkit : l'onglet Paramètres
+# 30. ⚙️ Toolkit : l'onglet Paramètres
 
 [🇬🇧 English](reglages-toolkit.md) · **🇫🇷 Français** · [🇪🇸 Español](reglages-toolkit.es.md)
 

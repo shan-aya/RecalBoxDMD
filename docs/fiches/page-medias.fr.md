@@ -1,4 +1,4 @@
-# 📤 Page Médias : envoyer et supprimer des GIF
+# 14. 📤 Page Médias : envoyer et supprimer des GIF
 
 [🇬🇧 English](page-medias.md) · **🇫🇷 Français** · [🇪🇸 Español](page-medias.es.md)
 

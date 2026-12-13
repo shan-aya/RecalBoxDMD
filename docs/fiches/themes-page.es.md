@@ -1,4 +1,4 @@
-# 🎨 Página «Temas» del toolkit — los logotipos de su tema de Recalbox en el DMD
+# 17. 🎨 Página «Temas» del toolkit — los logotipos de su tema de Recalbox en el DMD
 
 [🇬🇧 English](themes-page.md) · [🇫🇷 Français](themes-page.fr.md) · **🇪🇸 Español**
 

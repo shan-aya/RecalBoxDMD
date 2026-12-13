@@ -1,4 +1,4 @@
-# 🔎 Scraping your games on Recalbox for the DMD
+# 4. 🔎 Scraping your games on Recalbox for the DMD
 
 **🇬🇧 English** · [🇫🇷 Français](scrape-recalbox.fr.md) · [🇪🇸 Español](scrape-recalbox.es.md)
 

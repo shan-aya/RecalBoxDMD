@@ -1,4 +1,4 @@
-# 🧾 Capturar el registro (log) del DMD
+# 40. 🧾 Capturar el registro (log) del DMD
 
 [🇬🇧 English](capturer-log.md) · [🇫🇷 Français](capturer-log.fr.md) · **🇪🇸 Español**
 

@@ -1,4 +1,4 @@
-# ⚙️ Toolkit: the Settings tab
+# 30. ⚙️ Toolkit: the Settings tab
 
 **🇬🇧 English** · [🇫🇷 Français](reglages-toolkit.fr.md) · [🇪🇸 Español](reglages-toolkit.es.md)
 

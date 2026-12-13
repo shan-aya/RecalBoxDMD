@@ -1,4 +1,4 @@
-# 💬 Citations, blagues et quiz : le widget et vos thèmes
+# 21. 💬 Citations, blagues et quiz : le widget et vos thèmes
 
 [🇬🇧 English](quotes-widget.md) · **🇫🇷 Français** · [🇪🇸 Español](quotes-widget.es.md)
 

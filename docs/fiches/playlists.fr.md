@@ -1,4 +1,4 @@
-# ▶️ Les playlists : choisir, créer, planifier
+# 12. ▶️ Les playlists : choisir, créer, planifier
 
 [🇬🇧 English](playlists.md) · **🇫🇷 Français** · [🇪🇸 Español](playlists.es.md)
 

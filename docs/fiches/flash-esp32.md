@@ -1,4 +1,4 @@
-# ⚡ Flashing the firmware onto the ESP32 (web installer)
+# 2. ⚡ Flashing the firmware onto the ESP32 (web installer)
 
 **🇬🇧 English** · [🇫🇷 Français](flash-esp32.fr.md) · [🇪🇸 Español](flash-esp32.es.md)
 

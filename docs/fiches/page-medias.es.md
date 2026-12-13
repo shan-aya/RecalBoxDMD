@@ -1,4 +1,4 @@
-# 📤 Página Medios: enviar y borrar GIF
+# 14. 📤 Página Medios: enviar y borrar GIF
 
 [🇬🇧 English](page-medias.md) · [🇫🇷 Français](page-medias.fr.md) · **🇪🇸 Español**
 

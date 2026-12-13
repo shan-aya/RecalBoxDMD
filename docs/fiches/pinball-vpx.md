@@ -1,4 +1,4 @@
-# 🎯 Pinball mode: the DMD of Visual Pinball tables
+# 25. 🎯 Pinball mode: the DMD of Visual Pinball tables
 
 **🇬🇧 English** · [🇫🇷 Français](pinball-vpx.fr.md) · [🇪🇸 Español](pinball-vpx.es.md)
 

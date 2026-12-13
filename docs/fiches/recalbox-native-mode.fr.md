@@ -1,4 +1,4 @@
-# 🎮 Scripts ou mode natif Recalbox 11 : lequel choisir ?
+# 9. 🎮 Scripts ou mode natif Recalbox 11 : lequel choisir ?
 
 [🇬🇧 English](recalbox-native-mode.md) · **🇫🇷 Français** · [🇪🇸 Español](recalbox-native-mode.es.md)
 

@@ -1,4 +1,4 @@
-# 🔄 El DMD se reinicia en bucle o solo
+# 36. 🔄 El DMD se reinicia en bucle o solo
 
 [🇬🇧 English](reboot-loop.md) · [🇫🇷 Français](reboot-loop.fr.md) · **🇪🇸 Español**
 

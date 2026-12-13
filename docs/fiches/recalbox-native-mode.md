@@ -1,4 +1,4 @@
-# 🎮 Scripts or Recalbox 11 native mode: which to choose?
+# 9. 🎮 Scripts or Recalbox 11 native mode: which to choose?
 
 **🇬🇧 English** · [🇫🇷 Français](recalbox-native-mode.fr.md) · [🇪🇸 Español](recalbox-native-mode.es.md)
 

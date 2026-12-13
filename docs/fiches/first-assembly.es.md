@@ -1,4 +1,4 @@
-# 🔧 Primer montaje — paneles, placa DMDos, ESP32 y alimentación
+# 1. 🔧 Primer montaje — paneles, placa DMDos, ESP32 y alimentación
 
 [🇬🇧 English](first-assembly.md) · [🇫🇷 Français](first-assembly.fr.md) · **🇪🇸 Español**
 

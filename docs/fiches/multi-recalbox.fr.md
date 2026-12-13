@@ -1,4 +1,4 @@
-# 🔁 Plusieurs Recalbox, plusieurs DMD
+# 26. 🔁 Plusieurs Recalbox, plusieurs DMD
 
 [🇬🇧 English](multi-recalbox.md) · **🇫🇷 Français** · [🇪🇸 Español](multi-recalbox.es.md)
 

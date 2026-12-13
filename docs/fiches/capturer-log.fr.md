@@ -1,4 +1,4 @@
-# 🧾 Capturer le journal (log) du DMD
+# 40. 🧾 Capturer le journal (log) du DMD
 
 [🇬🇧 English](capturer-log.md) · **🇫🇷 Français** · [🇪🇸 Español](capturer-log.es.md)
 

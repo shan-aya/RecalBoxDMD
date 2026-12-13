@@ -1,4 +1,4 @@
-# 📤 Media page: uploading and deleting GIFs
+# 14. 📤 Media page: uploading and deleting GIFs
 
 **🇬🇧 English** · [🇫🇷 Français](page-medias.fr.md) · [🇪🇸 Español](page-medias.es.md)
 

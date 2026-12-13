@@ -1,4 +1,4 @@
-# 💾 Preparar la tarjeta SD con el Modo 1 del toolkit
+# 6. 💾 Preparar la tarjeta SD con el Modo 1 del toolkit
 
 [🇬🇧 English](sd-card-mode1.md) · [🇫🇷 Français](sd-card-mode1.fr.md) · **🇪🇸 Español**
 

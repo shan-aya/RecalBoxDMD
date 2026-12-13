@@ -1,4 +1,4 @@
-# 🖼️ Image de secours et animations de démarrage
+# 18. 🖼️ Image de secours et animations de démarrage
 
 [🇬🇧 English](fallback-boot.md) · **🇫🇷 Français** · [🇪🇸 Español](fallback-boot.es.md)
 

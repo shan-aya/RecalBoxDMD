@@ -1,4 +1,4 @@
-# 🥧 Le DMD sur Raspberry Pi — installation avec le toolkit
+# 3. 🥧 Le DMD sur Raspberry Pi — installation avec le toolkit
 
 [🇬🇧 English](raspberry-pi.md) · **🇫🇷 Français** · [🇪🇸 Español](raspberry-pi.es.md)
 

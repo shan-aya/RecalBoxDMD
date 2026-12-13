@@ -1,4 +1,4 @@
-# 🩺 Usar /diag: hacer analizar un log
+# 41. 🩺 Usar /diag: hacer analizar un log
 
 [🇬🇧 English](using-diag.md) · [🇫🇷 Français](using-diag.fr.md) · **🇪🇸 Español**
 

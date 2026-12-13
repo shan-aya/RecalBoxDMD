@@ -1,4 +1,4 @@
-# 🖼️ Fallback image and boot animations
+# 18. 🖼️ Fallback image and boot animations
 
 **🇬🇧 English** · [🇫🇷 Français](fallback-boot.fr.md) · [🇪🇸 Español](fallback-boot.es.md)
 

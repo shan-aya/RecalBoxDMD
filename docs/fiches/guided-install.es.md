@@ -1,4 +1,4 @@
-# 🧭 Instalación guiada del toolkit (Modo 1)
+# 5. 🧭 Instalación guiada del toolkit (Modo 1)
 
 [🇬🇧 English](guided-install.md) · [🇫🇷 Français](guided-install.fr.md) · **🇪🇸 Español**
 

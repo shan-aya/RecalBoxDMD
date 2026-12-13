@@ -1,4 +1,4 @@
-# 🖼️ Imagen de reserva y animaciones de arranque
+# 18. 🖼️ Imagen de reserva y animaciones de arranque
 
 [🇬🇧 English](fallback-boot.md) · [🇫🇷 Français](fallback-boot.fr.md) · **🇪🇸 Español**
 

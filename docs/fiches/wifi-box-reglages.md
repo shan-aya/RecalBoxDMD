@@ -1,4 +1,4 @@
-# 📡 Router Wi-Fi settings: what the DMD supports, options to turn off
+# 39. 📡 Router Wi-Fi settings: what the DMD supports, options to turn off
 
 **🇬🇧 English** · [🇫🇷 Français](wifi-box-reglages.fr.md) · [🇪🇸 Español](wifi-box-reglages.es.md)
 

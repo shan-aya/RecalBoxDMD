@@ -1,4 +1,4 @@
-# 📶 Connecting the DMD to Wi-Fi, finding and fixing its IP
+# 7. 📶 Connecting the DMD to Wi-Fi, finding and fixing its IP
 
 **🇬🇧 English** · [🇫🇷 Français](wifi-dmd.fr.md) · [🇪🇸 Español](wifi-dmd.es.md)
 

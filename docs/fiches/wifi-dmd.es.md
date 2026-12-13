@@ -1,4 +1,4 @@
-# 📶 Conectar el DMD al Wi-Fi, encontrar y fijar su IP
+# 7. 📶 Conectar el DMD al Wi-Fi, encontrar y fijar su IP
 
 [🇬🇧 English](wifi-dmd.md) · [🇫🇷 Français](wifi-dmd.fr.md) · **🇪🇸 Español**
 

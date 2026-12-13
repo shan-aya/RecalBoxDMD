@@ -1,4 +1,4 @@
-# 🏆 Las pantallas en juego: hi-score, info del juego, logros, Desafío RB
+# 23. 🏆 Las pantallas en juego: hi-score, info del juego, logros, Desafío RB
 
 [🇬🇧 English](in-game-screens.md) · [🇫🇷 Français](in-game-screens.fr.md) · **🇪🇸 Español**
 

@@ -1,4 +1,4 @@
-# 🧪 Stable or alpha channel: which to use?
+# 32. 🧪 Stable or alpha channel: which to use?
 
 **🇬🇧 English** · [🇫🇷 Français](alpha-stable.fr.md) · [🇪🇸 Español](alpha-stable.es.md)
 

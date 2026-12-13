@@ -1,4 +1,4 @@
-# ⚙️ Toolkit: la pestaña Configuración
+# 30. ⚙️ Toolkit: la pestaña Configuración
 
 [🇬🇧 English](reglages-toolkit.md) · [🇫🇷 Français](reglages-toolkit.fr.md) · **🇪🇸 Español**
 

@@ -1,4 +1,4 @@
-# 📡 Envoyer du contenu au DMD par Wi-Fi, sans sortir la carte SD
+# 28. 📡 Envoyer du contenu au DMD par Wi-Fi, sans sortir la carte SD
 
 [🇬🇧 English](send-over-wifi.md) · **🇫🇷 Français** · [🇪🇸 Español](send-over-wifi.es.md)
 

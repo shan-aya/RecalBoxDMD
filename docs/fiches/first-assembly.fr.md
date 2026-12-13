@@ -1,4 +1,4 @@
-# 🔧 Premier montage — panneaux, carte DMDos, ESP32 et alimentation
+# 1. 🔧 Premier montage — panneaux, carte DMDos, ESP32 et alimentation
 
 [🇬🇧 English](first-assembly.md) · **🇫🇷 Français** · [🇪🇸 Español](first-assembly.es.md)
 

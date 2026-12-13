@@ -1,4 +1,4 @@
-# 🏆 Les écrans en jeu : hi-score, infos jeu, succès, Challenge RB
+# 23. 🏆 Les écrans en jeu : hi-score, infos jeu, succès, Challenge RB
 
 [🇬🇧 English](in-game-screens.md) · **🇫🇷 Français** · [🇪🇸 Español](in-game-screens.es.md)
 

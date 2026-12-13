@@ -1,4 +1,4 @@
-# 📡 Réglages Wi-Fi de la box : ce que le DMD supporte, options à désactiver
+# 39. 📡 Réglages Wi-Fi de la box : ce que le DMD supporte, options à désactiver
 
 [🇬🇧 English](wifi-box-reglages.md) · **🇫🇷 Français** · [🇪🇸 Español](wifi-box-reglages.es.md)
 

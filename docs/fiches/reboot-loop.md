@@ -1,4 +1,4 @@
-# 🔄 The DMD restarts in a loop or by itself
+# 36. 🔄 The DMD restarts in a loop or by itself
 
 **🇬🇧 English** · [🇫🇷 Français](reboot-loop.fr.md) · [🇪🇸 Español](reboot-loop.es.md)
 

@@ -1,4 +1,4 @@
-# 🔘 The physical button (GPIO 21) and its gestures
+# 22. 🔘 The physical button (GPIO 21) and its gestures
 
 **🇬🇧 English** · [🇫🇷 Français](physical-button.fr.md) · [🇪🇸 Español](physical-button.es.md)
 

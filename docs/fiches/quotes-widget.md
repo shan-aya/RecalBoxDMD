@@ -1,4 +1,4 @@
-# 💬 Quotes, jokes and quizzes: the widget and your themes
+# 21. 💬 Quotes, jokes and quizzes: the widget and your themes
 
 **🇬🇧 English** · [🇫🇷 Français](quotes-widget.fr.md) · [🇪🇸 Español](quotes-widget.es.md)
 

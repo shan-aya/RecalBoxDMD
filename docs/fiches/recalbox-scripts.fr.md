@@ -1,4 +1,4 @@
-# 📜 Installer les scripts Recalbox (Mode 9)
+# 8. 📜 Installer les scripts Recalbox (Mode 9)
 
 [🇬🇧 English](recalbox-scripts.md) · **🇫🇷 Français** · [🇪🇸 Español](recalbox-scripts.es.md)
 

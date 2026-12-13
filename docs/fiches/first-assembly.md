@@ -1,4 +1,4 @@
-# 🔧 First assembly — panels, DMDos board, ESP32 and power
+# 1. 🔧 First assembly — panels, DMDos board, ESP32 and power
 
 **🇬🇧 English** · [🇫🇷 Français](first-assembly.fr.md) · [🇪🇸 Español](first-assembly.es.md)
 

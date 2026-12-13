@@ -1,4 +1,4 @@
-# ⬆️ Mettre à jour le firmware du DMD (sans câble)
+# 27. ⬆️ Mettre à jour le firmware du DMD (sans câble)
 
 [🇬🇧 English](mise-a-jour.md) · **🇫🇷 Français** · [🇪🇸 Español](mise-a-jour.es.md)
 
