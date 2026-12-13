@@ -6455,3 +6455,9 @@ PUBLIE sur ordre explicite (« publie »). main `87d365ae` + workflow (manifeste
 - Demon Pi : alpha 4.09 (branche dev/widget-schedules-pi) puis stable 4.10 (dev/widget-schedules-pi-stable, base 4.07 publie), compiles sur le Pi et testes sur DMD1 (plage active / hors plage avec horloge en repli). Rien de publie.
 - Essais complementaires (versions stables, DMD1 et DMD2) : passage de minuit en direct (fuseau decale, plage 23:00-00:02 un seul jour : active apres minuit, coupee a 00:02, horloge de repli) ; mode playlist avec tous les widgets hors plage (ni widget ni horloge, les GIFs continuent) ; bouton (Pi : GPIO21 tire a l'etat bas ; ESP32 : BTN_PIN=0 actionne par DTR) = widget joue malgre la plage fermee.
 - Defaut ANTERIEUR constate sur DMD2 (non corrige) : en widgets seuls active a chaud, si la Recalbox a ete vue puis se tait 60 s, le filet « [UDP] injoignable -> reprise playlist » se redeclenche a chaque tour de loop() (currentMode != MODE_PLAYLIST et gifCount > 0) et bloque widgets et horloge.
+
+## 2026-12-13 - Filet « UDP injoignable » en boucle : corrige (stable 4.37, alpha 4.44, NON publie)
+
+- Cause : la reprise ne menait pas toujours en MODE_PLAYLIST (widgets seuls a chaud, default ignore en partie) et la condition restait vraie a chaque loop().
+- Correctif : une reprise par episode de silence (valeur de g_lastUdpSeenMs deja traitee), rearmee au paquet suivant.
+- DMD2, stable : avant 17 407 lignes (widgets seuls) et 4 104 (en partie), apres 1 par silence ; logo de jeu puis silence = retour playlist ou widgets. Alpha 4.44 compile, NON essaye sur materiel.

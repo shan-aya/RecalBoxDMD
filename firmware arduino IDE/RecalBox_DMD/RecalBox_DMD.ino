@@ -1,3 +1,4 @@
+// v437 - 2026-12-13 - safe-modify - ESSAI STABLE 4.37 (base 4.36), NON publie : BUG ANCIEN CORRIGE : le filet « [UDP] injoignable -> reprise playlist » se redeclenchait a chaque tour de loop() quand la reprise ne menait pas en MODE_PLAYLIST (widgets seuls actives a chaud, ou Recalbox eteinte en pleine partie) et bloquait widgets et horloge. Desormais UNE reprise par episode de silence, rearmee au paquet UDP suivant.
 // v436 - 2026-12-13 - safe-modify - ESSAI STABLE 4.36 (base 4.35), NON publie : PERIODES D'ACTIVATION DES WIDGETS (report du v443 alpha, commit 95e55c88) : une plage horaire + des jours par widget (decoWin[], 48 o), cles config.ini WIDGET_WIN_<n>=HH:MM-HH:MM/12345, page /config/schedule.
 // v435 - 2026-12-12 - safe-modify - ESSAI STABLE 4.35 (base 4.34), NON publie : APERCU DE LUMINOSITE (report des commits alpha 4.42 fc592bb9 + 68c611e3) : pendant le reglage en mode config, l'animation de demarrage s'affiche.
 // v434 - 2026-12-08 - safe-modify - STABLE 4.34 (base 4.33) : CARTES TEXTE TEINTEES SELON LE THEME (meme code que l'alpha 4.40, f43f4978, valide sur DMD2) : drawRaw565() reconnait le repere d'une carte et la reteinte avec la couleur du systeme lue dans _themes/<theme>/_colors.txt ; sans repere / theme / ligne : affichage inchange. FW_VERSION_NUM 433 -> 434. Branche dev/fw-stable-434-tint, ESSAI, NON publie.
@@ -12402,7 +12403,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 436
+#define FW_VERSION_NUM 437
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -17607,7 +17608,8 @@ void loop()
   // episode de blocage (garde currentMode!=MODE_PLAYLIST, comme l'original).
   {
     unsigned long nowMs2 = millis();
-    if (g_lastUdpSeenMs > 0 && (nowMs2 - g_lastUdpSeenMs) >= MQTT_OFFLINE_FALLBACK_MS
+    static unsigned long s_udpFallbackFor = 0;   // v437 : valeur de g_lastUdpSeenMs deja traitee -> une seule reprise par episode de silence
+    if (g_lastUdpSeenMs > 0 && g_lastUdpSeenMs != s_udpFallbackFor && (nowMs2 - g_lastUdpSeenMs) >= MQTT_OFFLINE_FALLBACK_MS
         && currentMode != MODE_PLAYLIST && gifCount > 0 && !g_sdOpInProgress)
     {
       Serial.println("[UDP] injoignable (" + String(MQTT_OFFLINE_FALLBACK_MS / 1000)
@@ -17615,6 +17617,7 @@ void loop()
       if (mqttCmdMutex != nullptr && xSemaphoreTake(mqttCmdMutex, pdMS_TO_TICKS(100)) == pdTRUE)
       {
         g_pendingDefault = true;
+        s_udpFallbackFor = g_lastUdpSeenMs;
         xSemaphoreGive(mqttCmdMutex);
       }
     }
