@@ -12980,3 +12980,9 @@ ohup setsid python3 ..., lance a l'origine par marquee.sh) sans redemarrer la Re
 - PIEGE rencontre : retirer un commentaire `//` d'une ligne JS avec une expression trop courte avait laisse « (widget Liquide) » dans le code (compilation OK, page Widgets morte). Controler avec `node --check` apres toute retouche du JS des pages.
 - Portage Pi NON fait : un re-port des pages (rpi_daemon/tools/port_web_assets.py) amenerait le bouton « Horaires » sans la page ni le filtre.
 - Stable : un enregistrement web en stable efface les WIDGET_WIN_n (cles inconnues).
+
+## 2026-12-13 - Filet « UDP injoignable » en boucle : corrige (stable 4.37, alpha 4.44, NON publie)
+
+- Cause : la reprise ne menait pas toujours en MODE_PLAYLIST (widgets seuls a chaud, default ignore en partie) et la condition restait vraie a chaque loop().
+- Correctif : une reprise par episode de silence (valeur de g_lastUdpSeenMs deja traitee), rearmee au paquet suivant.
+- DMD2, stable : avant 17 407 lignes (widgets seuls) et 4 104 (en partie), apres 1 par silence ; logo de jeu puis silence = retour playlist ou widgets. Alpha 4.44 compile, NON essaye sur materiel.

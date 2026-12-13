@@ -1,3 +1,4 @@
+// v444 - 2026-12-13 - safe-modify - ALPHA 4.44 (base 4.43), NON publie : BUG ANCIEN CORRIGE : le filet « [UDP] injoignable -> reprise playlist » se redeclenchait a chaque tour de loop() quand la reprise ne menait pas en MODE_PLAYLIST (widgets seuls actives a chaud, ou Recalbox eteinte en pleine partie) et bloquait widgets et horloge. Desormais UNE reprise par episode de silence, rearmee au paquet UDP suivant.
 // v443 - 2026-12-13 - safe-modify - PERIODES D'ACTIVATION DES WIDGETS (branche dev/widget-schedules, demande utilisateur) : une plage horaire + des jours par widget (decoWin[], config.ini WIDGET_WIN_<n>=HH:MM-HH:MM/jours, page /config/schedule). Hors plage : le widget est ecarte de runDecoSequence() ; tous hors plage : les GIFs continuent (ou horloge en « widgets seuls ») ; bouton physique, apercu et heure non synchronisee ignorent les plages. NON publie.
 // v442 - 2026-12-08 - safe-modify - ALPHA 4.42 (base 4.41) : APERCU DE LUMINOSITE (demande utilisateur : regler la luminosite sur les 2 lignes de texte du mode config ne permet pas de juger) : le 1er POST /set-brightness (curseur de la page Reglages) en mode config lance CMD_CLOCK_PREVIEW « b » -> brightPreview() joue l'animation de demarrage par defaut (lecture sequentielle par blocs de 512 o, AUCUN canevas de 8 Ko ; motif barres + degrade sans SD si le fichier manque) ; arret a l'enregistrement (/save), au changement de page (triggerWebConfigModeSoft), a « Reprendre DMD », ou 30 s apres le dernier mouvement du curseur. Aucune page HTML/JS modifiee (paquet de pages inchange). + BUG ANCIEN CORRIGE : la luminosite de config.ini n'etait jamais appliquee au demarrage (display->begin() a 47 % par defaut avant la lecture de config.ini, aucun setBrightness8 ensuite) ; bootApplyBrightness() avant l'animation + reapplication apres loadConfig().
 // v441 - 2026-12-08 - safe-modify - ALPHA 4.41 (base 4.40) : RECENSEMENT ANONYME DES DMD (decision utilisateur : savoir combien de DMD, quelle version, quelle branche, pour decider du sort de l'alpha) : censusCheck() envoie en HTTP simple a rbdmd-stats.retroboxled.workers.dev l'empreinte de la MAC d'usine (SHA-256 tronque, jamais la MAC), la version et la branche, SEULEMENT au changement de version/branche ou tous les 30 jours (marqueur NVS dmdcfg/cs_tag + cs_ts) ; hors partie, aucun tampon statique ; config.ini anon_stats=0 coupe tout (aucun bouton, pages web inchangees) ; /load annonce census (capacite pour le toolkit). Correctif apres essai DMD2 : premier envoi des que l'heure NTP est connue (et non plus 3 min fixes en playlist seulement : l'economiseur Recalbox laisse le DMD sur un logo, MODE_PNG, et l'envoi etait repousse d'heure en heure) ; logo autorise, partie exclue par g_recalboxInGame.
@@ -12457,7 +12458,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 443
+#define FW_VERSION_NUM 444
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -17999,7 +18000,8 @@ void loop()
   // episode de blocage (garde currentMode!=MODE_PLAYLIST, comme l'original).
   {
     unsigned long nowMs2 = millis();
-    if (g_lastUdpSeenMs > 0 && (nowMs2 - g_lastUdpSeenMs) >= MQTT_OFFLINE_FALLBACK_MS
+    static unsigned long s_udpFallbackFor = 0;   // v444 : valeur de g_lastUdpSeenMs deja traitee -> une seule reprise par episode de silence
+    if (g_lastUdpSeenMs > 0 && g_lastUdpSeenMs != s_udpFallbackFor && (nowMs2 - g_lastUdpSeenMs) >= MQTT_OFFLINE_FALLBACK_MS
         && currentMode != MODE_PLAYLIST && gifCount > 0 && !g_sdOpInProgress)
     {
       Serial.println("[UDP] injoignable (" + String(MQTT_OFFLINE_FALLBACK_MS / 1000)
@@ -18007,6 +18009,7 @@ void loop()
       if (mqttCmdMutex != nullptr && xSemaphoreTake(mqttCmdMutex, pdMS_TO_TICKS(100)) == pdTRUE)
       {
         g_pendingDefault = true;
+        s_udpFallbackFor = g_lastUdpSeenMs;
         xSemaphoreGive(mqttCmdMutex);
       }
     }
