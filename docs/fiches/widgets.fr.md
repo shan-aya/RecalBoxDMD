@@ -32,6 +32,22 @@ Chaque widget est **désactivé**, **à la place de l'horloge** (il alterne avec
 • **Widgets Recalbox** : les scripts du Mode 9 ; sans données reçues, ils sont sautés sans bruit.  
 Le **ciel** derrière date/météo suit le vrai lever/coucher du soleil et la météo.
 
+## Planifier les widgets (heures et jours)
+
+Chaque widget, horloge comprise, peut n'être affiché qu'à certaines heures et certains jours. Il faut le **firmware 4.39** (alpha : 4.46) ou le **démon Pi 4.10** (alpha : 4.11).
+
+1. Sur la page **Widgets & Horloge**, cliquez sur **Planification des widgets**.
+2. Cochez **Limiter** pour le widget voulu.
+3. Choisissez l'heure de début (**de**), l'heure de fin (**à**) et les jours.
+4. Cliquez sur **Enregistrer**.
+
+• Sans la coche, le widget est toujours actif.  
+• Une fin avant le début passe minuit : de 22:00 à 06:00, le jour coché est celui du début.  
+• Début égal à fin : toute la journée.  
+• Si tous les widgets sont hors plage, les GIF continuent ; en **widgets seuls**, l'horloge reste affichée.  
+• Le bouton **Aperçu** et le bouton physique ignorent les plages, qui ne s'appliquent pas non plus tant que le DMD n'a pas reçu l'heure du réseau.  
+• Si vous revenez à une version plus ancienne et y enregistrez des réglages, les plages sont effacées.
+
 ## Scores en direct
 
 ![Scores en direct](img/widgets/fr/04_sports.png)
@@ -42,7 +58,7 @@ Matchs **en direct** (score, minute), **à venir** (le ballon tourne) et **termi
 
 **Un widget n'apparaît jamais**
 
-Vérifiez qu'il n'est pas **désactivé**, que sa **durée** n'est pas 0, que le **déclencheur** est cohérent, et que ses prérequis sont là (lieu, Internet, Mode 9). Le bouton **Aperçu** le joue tout de suite.
+Vérifiez qu'il n'est pas **désactivé**, que sa **durée** n'est pas 0, que le **déclencheur** est cohérent, que sa **plage horaire** (**Planification des widgets**) couvre le moment présent, et que ses prérequis sont là (lieu, Internet, Mode 9). Le bouton **Aperçu** le joue tout de suite.
 
 **L'heure est fausse**
 

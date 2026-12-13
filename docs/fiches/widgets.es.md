@@ -32,6 +32,22 @@ Cada widget está **desactivado**, **en lugar del reloj** (alterna con él) o **
 • **Widgets de Recalbox**: los scripts del Modo 9; sin datos recibidos se omiten en silencio.  
 El **cielo** tras fecha/tiempo sigue el amanecer/atardecer real y el tiempo.
 
+## Programar los widgets (horas y días)
+
+Cada widget, reloj incluido, puede mostrarse solo a ciertas horas y en ciertos días. Se necesita el **firmware 4.39** (alpha: 4.46) o el **demonio Pi 4.10** (alpha: 4.11).
+
+1. En la página **Widgets y Reloj**, pulse **Programación de widgets**.
+2. Marque **Limitar** en el widget deseado.
+3. Elija la hora de inicio (**de**), la de fin (**a**) y los días.
+4. Pulse **Guardar**.
+
+• Sin marcar, el widget está siempre activo.  
+• Un fin anterior al inicio pasa la medianoche: de 22:00 a 06:00, el día marcado es el de inicio.  
+• Inicio igual a fin: todo el día.  
+• Si todos los widgets están fuera de su franja, los GIF continúan; en **solo widgets**, queda el reloj.  
+• El botón **Vista previa** y el botón físico ignoran los horarios, que tampoco se aplican mientras el DMD no haya recibido la hora de la red.  
+• Si vuelve a una versión anterior y guarda ajustes en ella, los horarios se borran.
+
 ## Marcadores en directo
 
 ![Marcadores en directo](img/widgets/es/04_sports.png)
@@ -42,7 +58,7 @@ Partidos **en directo** (marcador, minuto), **próximos** (el balón gira) y **t
 
 **Un widget no aparece nunca**
 
-Compruebe que no esté **desactivado**, que su **duración** no sea 0, que el **disparador** sea coherente y que estén sus requisitos (lugar, Internet, Modo 9). El botón **Vista previa** lo reproduce al instante.
+Compruebe que no esté **desactivado**, que su **duración** no sea 0, que el **disparador** sea coherente, que su **franja horaria** (**Programación de widgets**) incluya el momento actual y que estén sus requisitos (lugar, Internet, Modo 9). El botón **Vista previa** lo reproduce al instante.
 
 **La hora es incorrecta**
 
