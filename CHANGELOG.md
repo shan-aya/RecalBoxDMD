@@ -13,7 +13,7 @@ This is a curated summary of the project's internal version history (185+ firmwa
 ## 2026-12-13 — Firmware 4.46 and Pi daemon 4.11 (alpha): widget scheduling
 
 - **Widget scheduling** (Widgets page): each widget can be limited to certain hours and days of the week.
-- Widgets page: a "Widget schedules" button above "Reset widget durations", each with a one-line explanation.
+- Widgets page: a "Widget scheduling" button above "Reset widget durations", each with a one-line explanation.
 - ESP32 firmware: a setting changed while GIFs are playing (brightness by button, theme, language…) is no longer lost after a restart.
 - ESP32 firmware: when the Recalbox stops answering, widgets-only mode and the clock no longer get stuck.
 

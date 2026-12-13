@@ -10,10 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
-## 2026-12-13 — Firmware 4.46 y demonio Pi 4.11 (alpha): planificación de los widgets
+## 2026-12-13 — Firmware 4.46 y demonio Pi 4.11 (alpha): programación de widgets
 
-- **Planificación de los widgets** (página Widgets): cada widget puede limitarse a ciertas horas y días de la semana.
-- Página Widgets: botón «Planificación de los widgets» encima de «Restablecer duraciones», con una línea de explicación para cada uno.
+- **Programación de widgets** (página Widgets): cada widget puede limitarse a ciertas horas y días de la semana.
+- Página Widgets: botón «Programación de widgets» encima de «Restablecer duraciones», con una línea de explicación para cada uno.
 - Firmware ESP32: un ajuste cambiado mientras se reproducen GIF (brillo con el botón, tema, idioma…) ya no se pierde al reiniciar.
 - Firmware ESP32: cuando Recalbox deja de responder, el modo solo widgets y el reloj ya no se quedan bloqueados.
 
