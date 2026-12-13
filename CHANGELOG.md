@@ -8,6 +8,13 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-13 — Firmware 4.39 and Pi daemon 4.10 (stable): widget scheduling
+
+- **Widget scheduling** (Widgets page): each widget can be limited to certain hours and days of the week.
+- Widgets page: a "Widget schedules" button above "Reset widget durations", each with a one-line explanation.
+- ESP32 firmware: a setting changed while GIFs are playing (brightness by button, theme, language…) is no longer lost after a restart.
+- ESP32 firmware: when the Recalbox stops answering, widgets-only mode and the clock no longer get stuck.
+
 ## 2026-12-12 — Pi daemon 4.07 (stable): brightness preview
 
 - While you adjust the brightness, the DMD plays the start-up animation so you can judge the result, instead of the two lines of text. The preview stops on save, on page change, on “Resume DMD”, or 30 s after the last slider move.

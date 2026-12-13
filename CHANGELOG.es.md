@@ -8,6 +8,13 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-13 — Firmware 4.39 y demonio Pi 4.10 (estables): planificación de los widgets
+
+- **Planificación de los widgets** (página Widgets): cada widget puede limitarse a ciertas horas y días de la semana.
+- Página Widgets: botón «Planificación de los widgets» encima de «Restablecer duraciones», con una línea de explicación para cada uno.
+- Firmware ESP32: un ajuste cambiado mientras se reproducen GIF (brillo con el botón, tema, idioma…) ya no se pierde al reiniciar.
+- Firmware ESP32: cuando Recalbox deja de responder, el modo solo widgets y el reloj ya no se quedan bloqueados.
+
 ## 2026-12-12 — Demonio Pi 4.07 (estable): vista previa del brillo
 
 - Mientras se ajusta el brillo, el DMD reproduce la animación de arranque para juzgar el resultado, en lugar de las dos líneas de texto. La vista previa se detiene al guardar, al cambiar de página, con «Reanudar DMD» o 30 s después del último movimiento del control.

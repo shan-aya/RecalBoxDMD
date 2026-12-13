@@ -1,8 +1,8 @@
 {
  "_doc": "Plan de tests alpha (source : bot Discord, alpha_tests.py). Lu par le toolkit alpha : fenetre « Tests alpha ».",
  "targets": {
-  "esp32": "4.42",
-  "pi": "4.08",
+  "esp32": "4.46",
+  "pi": "4.09",
   "toolkit": "253129",
   "channel": "alpha"
  },
@@ -928,6 +928,41 @@
     "en": "The animation only appears while adjusting the brightness and always gives the screen back; the saved brightness is used from start-up; no restart, no black screen.",
     "fr": "L'animation n'apparaît que pendant le réglage et rend toujours l'écran ; la luminosité enregistrée s'applique dès le démarrage ; ni redémarrage ni écran noir.",
     "es": "La animación solo aparece mientras se ajusta el brillo y siempre devuelve la pantalla; el brillo guardado se aplica desde el arranque; sin reinicios ni pantalla negra."
+   },
+   "warn": {}
+  },
+  {
+   "id": "T27",
+   "area": "ESP32",
+   "title": {
+    "en": "Widget scheduling",
+    "fr": "Planification des widgets",
+    "es": "Planificación de los widgets"
+   },
+   "steps": {
+    "en": [
+     "Firmware 4.46 (or Pi daemon 4.09) is required.",
+     "DMD web page → **Widgets** → *Widget schedules*.",
+     "Give one widget a time window that does **not** include the current time, then save.",
+     "Watch a full round of widgets, then change the window so that it includes the current time."
+    ],
+    "fr": [
+     "Il faut le firmware 4.46 (ou le démon Pi 4.09).",
+     "Page web du DMD → **Widgets** → *Planification des widgets*.",
+     "Donner à un widget une plage horaire qui **ne contient pas** l'heure actuelle, puis enregistrer.",
+     "Observer un tour complet des widgets, puis modifier la plage pour qu'elle contienne l'heure actuelle."
+    ],
+    "es": [
+     "Hace falta el firmware 4.46 (o el demonio Pi 4.09).",
+     "Página web del DMD → **Widgets** → *Planificación de los widgets*.",
+     "Dar a un widget una franja que **no incluya** la hora actual y guardar.",
+     "Observar una ronda completa de widgets y cambiar después la franja para que incluya la hora actual."
+    ]
+   },
+   "expect": {
+    "en": "Outside its window the widget is never shown; inside it, it is shown again. The setting survives a restart.",
+    "fr": "Hors de sa plage le widget n'est jamais affiché ; dans la plage, il revient. Le réglage survit à un redémarrage.",
+    "es": "Fuera de su franja el widget nunca se muestra; dentro, vuelve. El ajuste se conserva tras reiniciar."
    },
    "warn": {}
   }

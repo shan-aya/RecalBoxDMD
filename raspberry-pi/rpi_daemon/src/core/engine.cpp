@@ -107,6 +107,10 @@ void Engine::loadDecoConfig() {
     const int v = cfg_.getInt("clock_duration", 60);
     if (v >= 1 && v <= 120) deco_.dur[0] = (uint8_t)v;
   }
+  for (int id = 0; id < 12; id++) {  // periodes d'activation : cle absente ou vide = toujours
+    const std::string wk = key("win_", id);
+    deco_.win[id] = cfg_.has(wk) ? decowin::parse(cfg_.get(wk)) : 0;
+  }
   deco_.mode[6] = 0;  // widget « statistiques » retire du firmware
   deco_.gifs = cfg_.getInt("clock_interval", 10);
   deco_.minutes = cfg_.getInt("clock_interval_min", 0);
@@ -146,11 +150,12 @@ void Engine::startDecoSequence(uint64_t now) {
   int pool[12], addList[12];
   int n = 0, nAdd = 0;
   for (int i = 0; i < 12; i++) {
-    if (i == 6) continue;
+    if (i == 6 || (!decoIgnoreWin_ && !decowin::activeNow(deco_.win[i]))) continue;  // hors plage = ecarte
     if (deco_.mode[i] == 1) pool[n++] = i;
     else if (deco_.mode[i] == 2) addList[nAdd++] = i;
   }
   decoQueue_.clear();
+  if (n == 0 && nAdd == 0 && decoAnyActive() && !deco_.widgetsOnly) return;  // tous les widgets hors plage : les GIFs continuent
   if (n == 0 && nAdd == 0) {  // rien d'actif (appel manuel) : l'horloge, jamais de sequence vide
     decoQueue_.push_back(0);
   } else {
@@ -729,7 +734,9 @@ void Engine::buttonAction(int a) {
       if (configActive_ || mode_ == Mode::ZEDMD || mode_ == Mode::SCORE) break;
       if (mode_ != Mode::CLOCK) modeAfterDeco_ = mode_;
       if (a == 3) {
+        decoIgnoreWin_ = true;
         startDecoSequence(now);
+        decoIgnoreWin_ = false;
       } else {
         decoQueue_.clear();
         clock_.begin(now);

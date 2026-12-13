@@ -8,6 +8,13 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-13 — Firmware 4.39 et démon Pi 4.10 (stables) : planification des widgets
+
+- **Planification des widgets** (page Widgets) : chaque widget peut n'être joué qu'à certaines heures et certains jours de la semaine.
+- Page Widgets : bouton « Planification des widgets » au-dessus de « RAZ durées des widgets », avec une ligne d'explication pour chacun.
+- Firmware ESP32 : un réglage fait pendant la lecture des GIFs (luminosité au bouton, thème, langue…) n'est plus perdu au redémarrage.
+- Firmware ESP32 : quand la Recalbox ne répond plus, les widgets seuls et l'horloge ne restent plus bloqués.
+
 ## 2026-12-12 — Démon Pi 4.07 (stable) : aperçu de la luminosité
 
 - Pendant le réglage de la luminosité, le DMD joue l'animation de démarrage pour juger le rendu, au lieu des deux lignes de texte. L'aperçu s'arrête à l'enregistrement, au changement de page, sur « Reprendre DMD » ou 30 s après le dernier mouvement du curseur.
