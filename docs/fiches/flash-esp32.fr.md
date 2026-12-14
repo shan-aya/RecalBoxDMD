@@ -10,9 +10,10 @@
 
 **1.** Ouvrez https://shan-aya.github.io/RecalBoxDMD/ avec **Chrome ou Edge** (pas Firefox).  
 **2.** Branchez l'ESP32 au PC en USB (câble **données**, pas un câble de charge seul).  
-**3.** Cliquez le bouton bleu **« Installer le firmware pour ESP32 »** (le bouton Pi est pour le Raspberry Pi), choisissez le port COM.  
-**4.** Cochez **« Erase device »** pour une première installation, ou si l'ESP32 vient d'un autre firmware (par ex. DMDos).  
-**5.** Attendez la fin (~1 minute), puis débranchez.  
+**3.** Cliquez le bouton bleu **« Installer le firmware pour ESP32 »** (le bouton Pi est pour le Raspberry Pi) : la page de l'installateur web s'ouvre.  
+**4.** Cliquez **« ⚡ Installer RecalBoxDMD »**, puis choisissez le port COM.  
+**5.** Cochez **« Erase device »** pour une première installation, ou si l'ESP32 vient d'un autre firmware (par ex. DMDos).  
+**6.** Attendez la fin (~1 minute), puis débranchez.  
   
 Le dernier firmware précompilé est flashé tel quel depuis le dépôt.
 
