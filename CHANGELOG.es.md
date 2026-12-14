@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-14 — Toolkit 253131 (alpha): pantalla final de la instalación corregida
+
+- Final de la instalación guiada: el botón «Terminar (copiar más tarde)» salía cortado; ahora caben los tres botones (textos largos en dos líneas) y el resumen pasa a dos columnas cuando falta altura.
+- La mención «(omitido)» de los pasos saltados se muestra ahora también en inglés y en español, no solo en francés.
+
 ## 2026-12-13 — Firmware 4.46 y demonio Pi 4.11 (alpha): programación de widgets
 
 - **Programación de widgets** (página Widgets): cada widget puede limitarse a ciertas horas y días de la semana.

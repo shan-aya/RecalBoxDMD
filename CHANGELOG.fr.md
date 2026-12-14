@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-14 — Toolkit 253131 (alpha) : écran de fin d'installation corrigé
+
+- Fin de l'installation guidée : le bouton « Terminer (copier plus tard) » était coupé ; les trois boutons tiennent maintenant (libellés longs sur deux lignes), et le récapitulatif passe sur deux colonnes quand la hauteur manque.
+- La mention « (ignoré) » des étapes sautées s'affiche aussi en anglais et en espagnol.
+
 ## 2026-12-13 — Firmware 4.46 et démon Pi 4.11 (alpha) : planification des widgets
 
 - **Planification des widgets** (page Widgets) : chaque widget peut n'être joué qu'à certaines heures et certains jours de la semaine.

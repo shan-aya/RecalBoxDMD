@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-14 — Toolkit 253131 (alpha): install end screen fixed
+
+- End of the guided installation: the “Finish (copy later)” button was cut off; all three buttons now fit (long labels on two lines), and the step summary switches to two columns when height is short.
+- The “(skipped)” mark next to skipped steps is now shown in English and Spanish, not only in French.
+
 ## 2026-12-13 — Firmware 4.46 and Pi daemon 4.11 (alpha): widget scheduling
 
 - **Widget scheduling** (Widgets page): each widget can be limited to certain hours and days of the week.
