@@ -1,3 +1,6 @@
+// v447 - 2026-12-16 - safe-modify - ALPHA 4.47 (base precedente), NON publie : SUCCES RETROACHIEVEMENTS -- le DMD n'annonce ra_window=1 (alertes d'ES) que si la
+//   Recalbox active s'est connectee a /handshake (ZeDMD WiFi) depuis le demarrage ; sinon dmd_achievement envoie le succes en TEXTE (avant : rien ne s'affichait).
+//   Etat affiche sous la case de la page Reglages. NON TESTE SUR MATERIEL.
 // v446 - 2026-12-13 - safe-modify - ALPHA 4.46 (base 4.45), NON publie : writeConfigFlags() - (1) une ouverture de config.ini / config.tmp qui echoue est reessayee une fois (echec ponctuel constate sur DMD2) ; (2) config.ini n'est JAMAIS recree quand /config.bak existe (carte qui ne repond plus = fichier vu « absent », une seule ligne l'aurait remplace).
 // v445 - 2026-12-13 - safe-modify - ALPHA 4.45 (base 4.44), NON publie : BUG CORRIGE : les ecritures ciblees de config.ini (writeConfigFlags : luminosite au bouton, theme, last_date, recalbox_ip, rgb_order...) etaient toutes abandonnees en cours de lecture faute de memoire (2 copies d'un fichier de ~7 Ko, commentaires compris). Recopie en flux vers config.tmp, sans allocation ; commentaires recopies tels quels ; config.bak copie de fichier a fichier ; clearFirstBoot() passe par le meme chemin.
 // v444 - 2026-12-13 - safe-modify - ALPHA 4.44 (base 4.43), NON publie : BUG ANCIEN CORRIGE : le filet « [UDP] injoignable -> reprise playlist » se redeclenchait a chaque tour de loop() quand la reprise ne menait pas en MODE_PLAYLIST (widgets seuls actives a chaud, ou Recalbox eteinte en pleine partie) et bloquait widgets et horloge. Desormais UNE reprise par episode de silence, rearmee au paquet UDP suivant.
@@ -5395,6 +5398,9 @@ bool featVpinballDmd       = true;    // v358 -- ACTIF PAR DEFAUT (comme la vers
 bool recalboxNativeMode      = false;
 bool g_nativeReleased        = false;   // v385 -- mode natif : l'ecran a ete rendu a la playlist (Recalbox eteinte / hors ligne) ; retombe des que le flux d'ES revient
 bool featRaWindow            = true;    // v244 -- fenetre RA (prototype), config.ini feat_ra_window ; v358 : ACTIF PAR DEFAUT (comme la version Pi)
+// v447 -- client ZeDMD-WiFi (EmulationStation) vu sur /handshake ; 0 = jamais vu depuis le demarrage
+uint32_t g_esDmdIp = 0;
+bool g_esDmdAnnounced = false;  // valeur « ES vu » du dernier FEATURES envoye
 
 // v1 - 2026-09-17 - safe-modify - #include "vpinball_dmd.h" DEPLACE plus
 // loin dans ce fichier (voir pres de gifRawFrameBuf/gifRawDelayCache/
@@ -10795,7 +10801,7 @@ void handleUdpCommand()
       // joignable depuis la (re)connexion WiFi -- affiche desormais l'ecran
       // "RecalBox connectee" ICI (jamais avant), plutot qu'au simple envoi
       // (fire-and-forget, sans garantie) du hello.
-      if (g_resendFeaturesOnNextPong)
+      if (g_resendFeaturesOnNextPong || esDmdSeen() != g_esDmdAnnounced)
       {
         g_resendFeaturesOnNextPong = false;
         broadcastFeatureStatus();
@@ -12260,6 +12266,12 @@ void loadConfig()
 // reglage, il ne pilote jamais l'affichage lui-meme). Format cle=valeur
 // separe par ";", volontairement simple/parsable en shell POSIX (meme
 // esprit que le reste du protocole marquee/cmd/*).
+// Vrai si le client ZeDMD vu est bien la Recalbox active (pas un navigateur ou un autre PC)
+bool esDmdSeen()
+{
+  IPAddress ip;
+  return g_esDmdIp != 0 && recalboxIP.length() > 0 && parseIP(recalboxIP, ip) && (uint32_t)ip == g_esDmdIp;
+}
 void broadcastFeatureStatus()
 {
   // v13 -- BUG REEL trouve en revue (pas en usage reel cette fois -- retour
@@ -12296,6 +12308,8 @@ void broadcastFeatureStatus()
   // structurellement impossible qu'un echec de realloc EN COURS DE CHAINE
   // le corrompe. 256o : chaine complete ~178 caracteres au maximum
   // (repeat_cycles/repeat_browse_cycles a 2 chiffres, marge large).
+  const bool esSeen = esDmdSeen();
+  g_esDmdAnnounced = esSeen;
   char buf[320];   // v421 : 256 -> 320 (le message complet fait ~266 caracteres depuis game_gifs/game_gif_count : a 256 il etait ABANDONNE et plus AUCUN reglage n'atteignait la Recalbox)
   int n = snprintf(buf, sizeof(buf),
     "hiscore_ingame=%d;hiscore_browse=%d;info_ingame=%d;info_browse=%d;"
@@ -12307,7 +12321,7 @@ void broadcastFeatureStatus()
     featDescriptionIngame ? 1 : 0, featDescriptionBrowse ? 1 : 0,
     featRaIngame ? 1 : 0, featRaBrowse ? 1 : 0,
     featRepeatCycles, featRepeatBrowseCycles, featDwellSeconds,
-    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, (featVpinballDmd && !recalboxNativeMode) ? 1 : 0, (featRaWindow && !recalboxNativeMode) ? 1 : 0, featGameGifs ? 1 : 0, gameGifCount, featDemoGifs ? 1 : 0);   // v249 ; v421 : game_gifs / game_gif_count / demo_gifs -- mode natif : ces deux options n'ont aucun effet
+    featDemoFollow ? 1 : 0, featClipFollow ? 1 : 0, (featVpinballDmd && !recalboxNativeMode) ? 1 : 0, (featRaWindow && !recalboxNativeMode && esSeen) ? 1 : 0, featGameGifs ? 1 : 0, gameGifCount, featDemoGifs ? 1 : 0);   // v249 ; v421 : game_gifs / game_gif_count / demo_gifs -- mode natif : ces deux options n'ont aucun effet
   // v126 -- garde de sanite CONSERVEE en filet de securite complementaire
   // (defense en profondeur, cout negligeable) : n<0 = erreur snprintf,
   // n>=sizeof(buf) = aurait ete tronque par la taille du buffer (jamais
@@ -12426,7 +12440,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 446
+#define FW_VERSION_NUM 447
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
