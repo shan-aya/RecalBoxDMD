@@ -35,7 +35,7 @@ Une fiche par fonction, écrite pour l'utilisateur, avec captures. Le bot Discor
 - **19.** 🧩 Les widgets du DMD : horloge, météo, scores, citations… — [FR](widgets.fr.md) · [EN](widgets.md) · [ES](widgets.es.md)
 - **20.** 🕰️ Les horloges du DMD — [FR](horloges.fr.md) · [EN](horloges.md) · [ES](horloges.es.md)
 - **21.** 💬 Citations, blagues et quiz : le widget et vos thèmes — [FR](quotes-widget.fr.md) · [EN](quotes-widget.md) · [ES](quotes-widget.es.md)
-- **22.** 🔘 Le bouton physique (GPIO 21) et ses gestes — [FR](physical-button.fr.md) · [EN](physical-button.md) · [ES](physical-button.es.md)
+- **22.** 🔘 Le bouton physique — câblage, réglages et dépannage — [FR](physical-button.fr.md) · [EN](physical-button.md) · [ES](physical-button.es.md)
 
 ## 5 · Pendant le jeu et au-delà / In game and beyond / Durante el juego y más allá
 
