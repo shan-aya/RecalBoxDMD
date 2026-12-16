@@ -35,11 +35,13 @@
   - Pages web qui **restent réactives**, suppression d'un dossier de GIF sans redémarrage — T23
   - **Cartes « nom du jeu » aux couleurs du thème actif** (ESP32, Pi et toolkit) — T25
   - **Aperçu de la luminosité** (animation de démarrage pendant le réglage) et luminosité appliquée dès le démarrage — T26
+  - **RetroAchievements** avec les alertes d'EmulationStation, et leur **retard d'affichage** — T29
 - 🍓 **Démon Raspberry Pi**
   - Ordre des couleurs avec aperçu en direct — T02, **noms de fichiers accentués** (partition média en UTF-8) — T18, page Réglages — T03, changement de canal — T05, bouton de mise à jour qui reste en alpha — T16
   - GIF du jeu et **Playlist en Wi-Fi** — T10, T12
   - Pages web, suppression d'un dossier de GIF — T23
   - Aperçu de la luminosité — T26
+  - **RetroAchievements** et retard d'affichage — T28
 - 🧰 **Boîte à outils PC**
   - **Personnalisation des logos** — T11, **pastille de cible** et Playlist en Wi-Fi — T12
   - Onglet **Installation** — T13, onglet **Avancé** — T21, **Formater en FAT32** — T14
@@ -91,8 +93,9 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 | **T24** | ESP32 / Pi / Toolkit | config.ini commenté (lisible à la main) |
 | **T25** | ESP32 / Pi / Toolkit | Cartes texte aux couleurs du thème actif |
 | **T26** | ESP32 / Pi / Toolkit | Aperçu de la luminosité et luminosité au démarrage |
-| **T27** | Raspberry Pi | RetroAchievements et retard d'affichage (Raspberry Pi) |
-| **T28** | ESP32 | RetroAchievements et retard d'affichage (ESP32) |
+| **T27** | ESP32 | Planification des widgets |
+| **T28** | Raspberry Pi | RetroAchievements et retard d'affichage (Raspberry Pi) |
+| **T29** | ESP32 | RetroAchievements et retard d'affichage (ESP32) |
 
 ## ⚠️ À savoir
 

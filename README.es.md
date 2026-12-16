@@ -35,13 +35,13 @@
   - Páginas web que **siguen respondiendo**, borrado de una carpeta de GIF sin reinicio — T23
   - **Tarjetas «nombre del juego» con los colores del tema activo** (ESP32, Pi y toolkit) — T25
   - **Vista previa del brillo** (animación de arranque durante el ajuste) y brillo aplicado desde el arranque — T26
-  - **RetroAchievements** con alertas de EmulationStation y su **retraso de visualización** — T28
+  - **RetroAchievements** con alertas de EmulationStation y su **retraso de visualización** — T29
 - 🍓 **Demonio Raspberry Pi**
   - Orden de colores con vista previa en directo — T02, **nombres de archivo con acentos** (partición de medios en UTF-8) — T18, página Ajustes — T03, cambio de canal — T05, botón de actualización que se queda en alfa — T16
   - GIF del juego y **Playlist por Wi-Fi** — T10, T12
   - Páginas web, borrado de una carpeta de GIF — T23
   - Vista previa del brillo — T26
-  - **RetroAchievements** y retraso de visualización — T27
+  - **RetroAchievements** y retraso de visualización — T28
 - 🧰 **Caja de herramientas PC**
   - **Personalización de logos** — T11, **etiqueta de destino** y Playlist por Wi-Fi — T12
   - Pestaña **Instalación** — T13, pestaña **Avanzado** — T21, **Formatear en FAT32** — T14
@@ -93,8 +93,9 @@ Detalle de cada prueba (pasos y resultado esperado): [ALPHA-TESTS.es.md](ALPHA-T
 | **T24** | ESP32 / Pi / Toolkit | config.ini comentado (legible a mano) |
 | **T25** | ESP32 / Pi / Toolkit | Tarjetas de texto con los colores del tema activo |
 | **T26** | ESP32 / Pi / Toolkit | Vista previa del brillo y brillo al arrancar |
-| **T27** | Raspberry Pi | RetroAchievements y retraso de visualización (Raspberry Pi) |
-| **T28** | ESP32 | RetroAchievements y retraso de visualización (ESP32) |
+| **T27** | ESP32 | Programación de widgets |
+| **T28** | Raspberry Pi | RetroAchievements y retraso de visualización (Raspberry Pi) |
+| **T29** | ESP32 | RetroAchievements y retraso de visualización (ESP32) |
 
 ## ⚠️ Conviene saber
 

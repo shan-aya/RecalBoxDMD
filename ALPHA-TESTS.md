@@ -298,7 +298,18 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 
 **Expected** : The animation only appears while adjusting the brightness and always gives the screen back; the saved brightness is used from start-up; no restart, no black screen.
 
-## T27 · RetroAchievements and display delay (Raspberry Pi)  —  *Raspberry Pi*
+## T27 · Widget scheduling  —  *ESP32*
+
+**Steps**
+
+1. Firmware 4.46 (or Pi daemon 4.11) is required.
+2. DMD web page → **Widgets** → *Widget scheduling*.
+3. Give one widget a time window that does **not** include the current time, then save.
+4. Watch a full round of widgets, then change the window so that it includes the current time.
+
+**Expected** : Outside its window the widget is never shown; inside it, it is shown again. The setting survives a restart.
+
+## T28 · RetroAchievements and display delay (Raspberry Pi)  —  *Raspberry Pi*
 
 **Steps**
 
@@ -310,7 +321,7 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 
 **Expected** : Every achievement shows **complete** (badge and text, never empty or cut), within about **2 seconds** of the TV popup, then the screen goes back to the game. In the report give the delay in seconds; if it is over 3 seconds, say whether it went away after restarting the DMD and attach a `/diag` log.
 
-## T28 · RetroAchievements and display delay (ESP32)  —  *ESP32*
+## T29 · RetroAchievements and display delay (ESP32)  —  *ESP32*
 
 **Steps**
 

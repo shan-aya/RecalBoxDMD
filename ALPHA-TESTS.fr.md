@@ -298,7 +298,18 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 
 **Attendu** : L'animation n'apparaît que pendant le réglage et rend toujours l'écran ; la luminosité enregistrée s'applique dès le démarrage ; ni redémarrage ni écran noir.
 
-## T27 · RetroAchievements et retard d'affichage (Raspberry Pi)  —  *Raspberry Pi*
+## T27 · Planification des widgets  —  *ESP32*
+
+**Étapes**
+
+1. Il faut le firmware 4.46 (ou le démon Pi 4.11).
+2. Page web du DMD → **Widgets** → *Planification des widgets*.
+3. Donner à un widget une plage horaire qui **ne contient pas** l'heure actuelle, puis enregistrer.
+4. Observer un tour complet des widgets, puis modifier la plage pour qu'elle contienne l'heure actuelle.
+
+**Attendu** : Hors de sa plage le widget n'est jamais affiché ; dans la plage, il revient. Le réglage survit à un redémarrage.
+
+## T28 · RetroAchievements et retard d'affichage (Raspberry Pi)  —  *Raspberry Pi*
 
 **Étapes**
 
@@ -310,7 +321,7 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 
 **Attendu** : Chaque succès s'affiche **en entier** (badge et texte, jamais vide ni coupé), environ **2 secondes** au plus après le message sur la télé, puis l'écran revient au jeu. Dans le compte rendu, indiquez le retard en secondes ; au-delà de 3 secondes, précisez s'il disparaît après un redémarrage du DMD et joignez un journal `/diag`.
 
-## T28 · RetroAchievements et retard d'affichage (ESP32)  —  *ESP32*
+## T29 · RetroAchievements et retard d'affichage (ESP32)  —  *ESP32*
 
 **Étapes**
 

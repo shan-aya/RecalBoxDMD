@@ -298,7 +298,18 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 
 **Esperado** : La animación solo aparece mientras se ajusta el brillo y siempre devuelve la pantalla; el brillo guardado se aplica desde el arranque; sin reinicios ni pantalla negra.
 
-## T27 · RetroAchievements y retraso de visualización (Raspberry Pi)  —  *Raspberry Pi*
+## T27 · Programación de widgets  —  *ESP32*
+
+**Pasos**
+
+1. Hace falta el firmware 4.46 (o el demonio Pi 4.11).
+2. Página web del DMD → **Widgets** → *Programación de widgets*.
+3. Dar a un widget una franja que **no incluya** la hora actual y guardar.
+4. Observar una ronda completa de widgets y cambiar después la franja para que incluya la hora actual.
+
+**Esperado** : Fuera de su franja el widget nunca se muestra; dentro, vuelve. El ajuste se conserva tras reiniciar.
+
+## T28 · RetroAchievements y retraso de visualización (Raspberry Pi)  —  *Raspberry Pi*
 
 **Pasos**
 
@@ -310,7 +321,7 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 
 **Esperado** : Cada logro se muestra **completo** (insignia y texto, nunca vacío ni cortado), unos **2 segundos** como máximo después del mensaje en la tele, y luego la pantalla vuelve al juego. En el informe indique el retraso en segundos; si supera 3 segundos, diga si desaparece al reiniciar el DMD y adjunte un registro `/diag`.
 
-## T28 · RetroAchievements y retraso de visualización (ESP32)  —  *ESP32*
+## T29 · RetroAchievements y retraso de visualización (ESP32)  —  *ESP32*
 
 **Pasos**
 
