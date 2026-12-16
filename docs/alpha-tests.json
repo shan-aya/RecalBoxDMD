@@ -1,9 +1,9 @@
 {
  "_doc": "Plan de tests alpha (source : bot Discord, alpha_tests.py). Lu par le toolkit alpha : fenetre « Tests alpha ».",
  "targets": {
-  "esp32": "4.46",
-  "pi": "4.11",
-  "toolkit": "253131",
+  "esp32": "4.47",
+  "pi": "4.12",
+  "toolkit": "253132",
   "channel": "alpha"
  },
  "tests": [
@@ -963,6 +963,82 @@
     "en": "Outside its window the widget is never shown; inside it, it is shown again. The setting survives a restart.",
     "fr": "Hors de sa plage le widget n'est jamais affiché ; dans la plage, il revient. Le réglage survit à un redémarrage.",
     "es": "Fuera de su franja el widget nunca se muestra; dentro, vuelve. El ajuste se conserva tras reiniciar."
+   },
+   "warn": {}
+  },
+  {
+   "id": "T28",
+   "area": "PI",
+   "title": {
+    "en": "RetroAchievements and display delay (Raspberry Pi)",
+    "fr": "RetroAchievements et retard d'affichage (Raspberry Pi)",
+    "es": "RetroAchievements y retraso de visualización (Raspberry Pi)"
+   },
+   "steps": {
+    "en": [
+     "You need Pi daemon 4.12, the Recalbox scripts bundle **17** (toolkit **Mode 9**, then restart the Recalbox) and a RetroAchievements account set in Recalbox.",
+     "Recalbox: set the **ZeDMD WiFi** address to the DMD address, then restart the Recalbox (also after restarting the DMD alone). DMD web page → **Settings**: tick in-game achievements **with EmulationStation alerts**; under the box it must say that EmulationStation is connected.",
+     "Launch a game that has achievements and unlock one (the first level of a game you have not played yet is the easiest). Look at the DMD.",
+     "**Delay**: count the seconds between the achievement popup on the TV and the alert on the DMD. Do it for **2 or 3 achievements**, one of them after 10 minutes of play.",
+     "Untick the alerts option (keep in-game achievements), unlock another one: it must show as **text**."
+    ],
+    "fr": [
+     "Il faut le démon Pi 4.12, les scripts Recalbox du lot **17** (**Mode 9** du toolkit, puis redémarrer la Recalbox) et un compte RetroAchievements réglé dans Recalbox.",
+     "Recalbox : mettre l'adresse du DMD dans **ZeDMD WiFi**, puis redémarrer la Recalbox (aussi après un redémarrage du DMD seul). Page web du DMD → **Réglages** : cocher les succès en partie **avec alertes d'EmulationStation** ; sous la case il doit être écrit qu'EmulationStation est connecté.",
+     "Lancer un jeu qui a des succès et en débloquer un (le premier niveau d'un jeu jamais joué est le plus simple). Regarder le DMD.",
+     "**Retard** : compter les secondes entre le message du succès sur la télé et l'alerte sur le DMD. Le faire pour **2 ou 3 succès**, dont un après 10 minutes de jeu.",
+     "Décocher l'option des alertes (garder les succès en partie), débloquer un autre succès : il doit s'afficher en **texte**."
+    ],
+    "es": [
+     "Hace falta el demonio Pi 4.12, los scripts Recalbox del lote **17** (**Modo 9** de la caja de herramientas y reiniciar la Recalbox) y una cuenta RetroAchievements configurada en Recalbox.",
+     "Recalbox: poner la dirección del DMD en **ZeDMD WiFi** y reiniciar la Recalbox (también tras reiniciar solo el DMD). Página web del DMD → **Ajustes**: marcar los logros durante la partida **con alertas de EmulationStation**; debajo de la casilla debe indicar que EmulationStation está conectado.",
+     "Lanzar un juego con logros y desbloquear uno (el primer nivel de un juego que no haya jugado es lo más fácil). Mirar el DMD.",
+     "**Retraso**: contar los segundos entre el mensaje del logro en la tele y la alerta en el DMD. Hacerlo para **2 o 3 logros**, uno de ellos tras 10 minutos de juego.",
+     "Desmarcar la opción de las alertas (dejar los logros en partida) y desbloquear otro logro: debe mostrarse en **texto**."
+    ]
+   },
+   "expect": {
+    "en": "Every achievement shows **complete** (badge and text, never empty or cut), within about **2 seconds** of the TV popup, then the screen goes back to the game. In the report give the delay in seconds; if it is over 3 seconds, say whether it went away after restarting the DMD and attach a `/diag` log.",
+    "fr": "Chaque succès s'affiche **en entier** (badge et texte, jamais vide ni coupé), environ **2 secondes** au plus après le message sur la télé, puis l'écran revient au jeu. Dans le compte rendu, indiquez le retard en secondes ; au-delà de 3 secondes, précisez s'il disparaît après un redémarrage du DMD et joignez un journal `/diag`.",
+    "es": "Cada logro se muestra **completo** (insignia y texto, nunca vacío ni cortado), unos **2 segundos** como máximo después del mensaje en la tele, y luego la pantalla vuelve al juego. En el informe indique el retraso en segundos; si supera 3 segundos, diga si desaparece al reiniciar el DMD y adjunte un registro `/diag`."
+   },
+   "warn": {}
+  },
+  {
+   "id": "T29",
+   "area": "ESP32",
+   "title": {
+    "en": "RetroAchievements and display delay (ESP32)",
+    "fr": "RetroAchievements et retard d'affichage (ESP32)",
+    "es": "RetroAchievements y retraso de visualización (ESP32)"
+   },
+   "steps": {
+    "en": [
+     "You need ESP32 firmware 4.47, the Recalbox scripts bundle **17** (toolkit **Mode 9**, then restart the Recalbox) and a RetroAchievements account set in Recalbox.",
+     "Recalbox: set the **ZeDMD WiFi** address to the DMD address, then restart the Recalbox (also after restarting the DMD alone). DMD web page → **Settings**: tick in-game achievements **with EmulationStation alerts**; under the box it must say that EmulationStation is connected.",
+     "Launch a game that has achievements and unlock one (the first level of a game you have not played yet is the easiest). Look at the DMD.",
+     "**Delay**: count the seconds between the achievement popup on the TV and the alert on the DMD. Do it for **2 or 3 achievements**, one of them after 10 minutes of play.",
+     "Untick the alerts option (keep in-game achievements), unlock another one: it must show as **text**."
+    ],
+    "fr": [
+     "Il faut le firmware ESP32 4.47, les scripts Recalbox du lot **17** (**Mode 9** du toolkit, puis redémarrer la Recalbox) et un compte RetroAchievements réglé dans Recalbox.",
+     "Recalbox : mettre l'adresse du DMD dans **ZeDMD WiFi**, puis redémarrer la Recalbox (aussi après un redémarrage du DMD seul). Page web du DMD → **Réglages** : cocher les succès en partie **avec alertes d'EmulationStation** ; sous la case il doit être écrit qu'EmulationStation est connecté.",
+     "Lancer un jeu qui a des succès et en débloquer un (le premier niveau d'un jeu jamais joué est le plus simple). Regarder le DMD.",
+     "**Retard** : compter les secondes entre le message du succès sur la télé et l'alerte sur le DMD. Le faire pour **2 ou 3 succès**, dont un après 10 minutes de jeu.",
+     "Décocher l'option des alertes (garder les succès en partie), débloquer un autre succès : il doit s'afficher en **texte**."
+    ],
+    "es": [
+     "Hace falta el firmware ESP32 4.47, los scripts Recalbox del lote **17** (**Modo 9** de la caja de herramientas y reiniciar la Recalbox) y una cuenta RetroAchievements configurada en Recalbox.",
+     "Recalbox: poner la dirección del DMD en **ZeDMD WiFi** y reiniciar la Recalbox (también tras reiniciar solo el DMD). Página web del DMD → **Ajustes**: marcar los logros durante la partida **con alertas de EmulationStation**; debajo de la casilla debe indicar que EmulationStation está conectado.",
+     "Lanzar un juego con logros y desbloquear uno (el primer nivel de un juego que no haya jugado es lo más fácil). Mirar el DMD.",
+     "**Retraso**: contar los segundos entre el mensaje del logro en la tele y la alerta en el DMD. Hacerlo para **2 o 3 logros**, uno de ellos tras 10 minutos de juego.",
+     "Desmarcar la opción de las alertas (dejar los logros en partida) y desbloquear otro logro: debe mostrarse en **texto**."
+    ]
+   },
+   "expect": {
+    "en": "Every achievement shows **complete** (badge and text, never empty or cut), within about **2 seconds** of the TV popup, then the screen goes back to the game. In the report give the delay in seconds; if it is over 3 seconds, say whether it went away after restarting the DMD and attach a `/diag` log.",
+    "fr": "Chaque succès s'affiche **en entier** (badge et texte, jamais vide ni coupé), environ **2 secondes** au plus après le message sur la télé, puis l'écran revient au jeu. Dans le compte rendu, indiquez le retard en secondes ; au-delà de 3 secondes, précisez s'il disparaît après un redémarrage du DMD et joignez un journal `/diag`.",
+    "es": "Cada logro se muestra **completo** (insignia y texto, nunca vacío ni cortado), unos **2 segundos** como máximo después del mensaje en la tele, y luego la pantalla vuelve al juego. En el informe indique el retraso en segundos; si supera 3 segundos, diga si desaparece al reiniciar el DMD y adjunte un registro `/diag`."
    },
    "warn": {}
   }
