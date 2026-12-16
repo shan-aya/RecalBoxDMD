@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-17 — Scripts Recalbox lote 17 (alpha): alertas de logros completas en el ESP32
+
+- EmulationStation envía la imagen de su alerta justo antes de abrirse la ventana, y el ESP32 podía mostrar una alerta vacía o incompleta. La Recalbox guarda ahora una copia de esa imagen y la reenvía, completa, una vez abierta la ventana. No hay que ajustar nada.
+- Para actualizar: vuelve a ejecutar el **Modo 9** de la caja de herramientas y reinicia la Recalbox. Probado con imágenes de alerta simuladas, aún no con un logro real.
+
 ## 2026-12-17 — Firmware 4.47 y demonio Pi 4.12 (alpha): RetroAchievements con alertas de EmulationStation
 
 - Si la opción «logros con alertas de EmulationStation» está marcada pero EmulationStation nunca ha contactado con el DMD (ZeDMD WiFi sin configurar en la Recalbox), los logros se muestran ahora en texto en lugar de nada, y la página de Ajustes indica en qué caso estás. Tras reiniciar solo el DMD, reinicia también la Recalbox.

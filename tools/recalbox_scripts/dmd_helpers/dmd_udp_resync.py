@@ -2,7 +2,12 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v20
+# Version actuelle : v26
+#
+# v26 - 2026-12-16 - safe-modify - SUCCES RETROACHIEVEMENTS sur ESP32 : ES envoie l'image de son alerte avant que dmd_achievement n'ouvre la fenetre (« CMD=ra_window »), et l'ESP32 a sa
+#   socket fermee a ce moment-la (tas insuffisant pour garder une image) : l'alerte s'affichait vide ou partielle. Ce script ECOUTE (sans rien detourner) ce que la Recalbox envoie aux DMD
+#   sur UDP 3333, garde l'image en memoire, et la renvoie COMPLETE apres l'ordre d'ouverture. Aucun reglage d'ES ni du script shell a changer ; si l'ecoute est impossible, le reste du
+#   script fonctionne comme avant. SCRIPTS_BUNDLE 16 -> 17.
 #
 # v20 - 2026-11-09 - safe-modify - PLUSIEURS AFFICHEURS (ex. 1 ESP32 + 1 Raspberry Pi sur la meme Recalbox) : jusqu'ici /tmp/dmd_udp_ip ne gardait que le DERNIER afficheur qui avait ecrit, si bien que l'autre ne recevait plus rien (veille, navigation, jeux). Nouveau fichier /tmp/dmd_udp_ips (une adresse par ligne) = tous les afficheurs annonces a CETTE Recalbox ; les scripts d'envoi (marquee, dmd_score, dmd_achievement, dmd_rbwidgets) envoient a chacun. Le CHOIX se fait dans la page web de chaque DMD (liste d'adresses Recalbox + Recalbox cible) : un DMD ne contacte que les Recalbox de sa liste, donc 2 Recalbox + 2 DMD restent possibles (chacun a la sienne). Inscription sur tout paquet recu (HELLO, FEATURES, PING ; les sondes d'un DMD en mode auto n'ont lieu que si sa Recalbox active est muette) ; retrait apres 120 s de silence (ping toutes les 15 s). /tmp/dmd_udp_ip garde le dernier qui a parle (dmd_vpx_config, compatibilite). SCRIPTS_BUNDLE 9 -> 10.
 #
@@ -135,11 +140,15 @@
 # directement au DMD par socket UDP brut (memes port/IP que send_udp() cote
 # shell).
 
+import ctypes
 import os
 import re
 import socket
+import struct
 import sys
+import threading
 import time
+import zlib
 
 UDP_HELLO_PORT = 5006  # doit rester identique a UDP_HELLO_PORT, RecalBox_DMD.ino
 DMD_UDP_PORT = 5005  # doit rester identique a UDP_CMD_PORT, RecalBox_DMD.ino
@@ -266,7 +275,7 @@ def update_dmd_ip_cache(ip):
         log(f"ERREUR ecriture {DMD_IP_CACHE_PATH}: {e}")
 
 
-SCRIPTS_BUNDLE = 16   # v25 -- dmd_achievement v10 : active la journalisation RetroArch, sans laquelle aucun succes n'etait detecte (14 -> 16) ; v24 -- renumerotation : le lot 11 avait designe deux contenus (ancien alpha et stable) ; stable = 13, alpha = 14 (12 -> 14) ; v23 -- les 6 scripts manuels trouvent le DMD tout seuls, plus d'IP fixe (11 -> 12) ; v21 -- GIFs du jeu : dmd_score v55 (panneau « gifs » de la rotation, CMD=gamegif) (10 -> 11) ; v20 -- plusieurs afficheurs par Recalbox (/tmp/dmd_udp_ips) : dmd_udp_resync v20, marquee v57, dmd_score, dmd_achievement, dmd_rbwidgets v2 (9 -> 10) ; v19 -- marquee v56 : le pont survit au bouton d'alimentation du Pi 5 en jeu (Recalbox 11 : ES termine tout son arbre de processus) -- detache d'ES (setsid), reconnexion de mosquitto_sub, DMD remis en navigation (8 -> 9) ; v18 -- nouveau script manuel « DMD Diagnostic » (CMD=diag : mode diagnostic Wi-Fi / Recalbox du DMD ; firmware 4.00, demon Pi 3.76) (7 -> 8) ; v17 -- marquee v44 : logos de jeu daphne/Singe en navigation (6 -> 7) ; v16 -- nouveaux scripts dmd_rbwidgets (widgets Recalbox challenge / recompenses / sante, UDP CMD=rbw ; firmware 3.50) (5 -> 6) ; v15 -- dmd_vpx_config v3 : ecrit l'adresse ZeDMD WiFi de Recalbox (dmd.zedmd.wifi) dans la config Visual Pinball (4 -> 5) ; v14 -- fusion mode natif / fenetre RA : dmd_achievement v9 (3 -> 4) ; a incrementer a chaque modification d'un script publie
+SCRIPTS_BUNDLE = 17   # v26 -- image d'alerte RetroAchievements renvoyee a l'ouverture de la fenetre (16 -> 17) ; v25 -- dmd_achievement v10 : active la journalisation RetroArch, sans laquelle aucun succes n'etait detecte (14 -> 16) ; v24 -- renumerotation : le lot 11 avait designe deux contenus (ancien alpha et stable) ; stable = 13, alpha = 14 (12 -> 14) ; v23 -- les 6 scripts manuels trouvent le DMD tout seuls, plus d'IP fixe (11 -> 12) ; v21 -- GIFs du jeu : dmd_score v55 (panneau « gifs » de la rotation, CMD=gamegif) (10 -> 11) ; v20 -- plusieurs afficheurs par Recalbox (/tmp/dmd_udp_ips) : dmd_udp_resync v20, marquee v57, dmd_score, dmd_achievement, dmd_rbwidgets v2 (9 -> 10) ; v19 -- marquee v56 : le pont survit au bouton d'alimentation du Pi 5 en jeu (Recalbox 11 : ES termine tout son arbre de processus) -- detache d'ES (setsid), reconnexion de mosquitto_sub, DMD remis en navigation (8 -> 9) ; v18 -- nouveau script manuel « DMD Diagnostic » (CMD=diag : mode diagnostic Wi-Fi / Recalbox du DMD ; firmware 4.00, demon Pi 3.76) (7 -> 8) ; v17 -- marquee v44 : logos de jeu daphne/Singe en navigation (6 -> 7) ; v16 -- nouveaux scripts dmd_rbwidgets (widgets Recalbox challenge / recompenses / sante, UDP CMD=rbw ; firmware 3.50) (5 -> 6) ; v15 -- dmd_vpx_config v3 : ecrit l'adresse ZeDMD WiFi de Recalbox (dmd.zedmd.wifi) dans la config Visual Pinball (4 -> 5) ; v14 -- fusion mode natif / fenetre RA : dmd_achievement v9 (3 -> 4) ; a incrementer a chaque modification d'un script publie
 THEME_PACKET_GAP_S = 0.5   # v9 -- ecart entre CMD=themeopt et CMD=theme
 DEFAULT_THEME_FOLDER = "recalbox-next"   # valeur par defaut de emulationstation.theme.folder dans Recalbox 9/10/11
 
@@ -341,7 +350,132 @@ def send_udp(sock, dmd_ip, cmd, arg):
     sock.sendto(payload, (dmd_ip, DMD_UDP_PORT))
 
 
+# v26 -- copie de l'image qu'ES envoie aux DMD (voir l'en-tete). 128x32 = 128 zones de 8x4 pixels.
+ZEDMD_PORT = 3333
+ZEDMD_SYNC = b"ZeDMD"
+RA_RECENT_S = 3.0              # une image plus ancienne que l'ordre d'ouverture de plus de 3 s n'est pas renvoyee
+RA_RESEND_AT_S = (0.35, 1.2)   # le DMD ouvre sa socket a la reception de l'ordre ; 2e envoi au cas ou
+
+
+class RaMirror:
+    def __init__(self):
+        self.screens = {}   # ip -> {"zones": {n: 64 octets RGB565}, "t": derniere image, "rest": fin de datagramme en attente, "rt": sa date}
+        self.lock = threading.Lock()
+        self.out = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.out.bind(("0.0.0.0", 0))
+        self.out_port = self.out.getsockname()[1]   # nos propres renvois ne sont pas relus
+
+    def screen(self, ip):
+        return self.screens.setdefault(ip, {"zones": {}, "t": 0.0, "rest": b"", "rt": 0.0})
+
+    def feed(self, ip, data):
+        scr = self.screen(ip)
+        now = time.time()
+        if scr["rest"] and now - scr["rt"] < 0.3 and not data.startswith((b"FRAME", ZEDMD_SYNC)):
+            data = scr["rest"] + data
+        scr["rest"] = b""
+        pos = data.find(ZEDMD_SYNC)
+        while pos >= 0:
+            if pos + 9 > len(data):
+                break
+            cmd, size, comp = struct.unpack(">BHB", data[pos + 5:pos + 9])
+            end = pos + 9 + size
+            if end > len(data):   # message coupe : la suite arrive dans le datagramme suivant
+                scr["rest"], scr["rt"] = data[pos:], now
+                break
+            payload = data[pos + 9:end]
+            if cmd == 10:
+                with self.lock:
+                    scr["zones"].clear()
+                    scr["t"] = 0.0
+            elif cmd in (4, 5):
+                if comp:
+                    payload = zlib.decompressobj().decompress(payload, 65536)
+                self.store(scr, payload, cmd == 5, now)
+            pos = data.find(ZEDMD_SYNC, end)
+
+    def store(self, scr, payload, rgb565, now):
+        size = 64 if rgb565 else 96
+        pos = 0
+        with self.lock:
+            while pos < len(payload):
+                n = payload[pos]
+                pos += 1
+                if n >= 128:      # zone effacee
+                    scr["zones"].pop(n - 128, None)
+                else:
+                    if pos + size > len(payload):
+                        break
+                    z = payload[pos:pos + size]
+                    pos += size
+                    if not rgb565:
+                        z = b"".join(struct.pack("<H", ((z[i] >> 3) << 11) | ((z[i + 1] >> 2) << 5) | (z[i + 2] >> 3)) for i in range(0, 96, 3))
+                    scr["zones"][n] = z
+                scr["t"] = now
+
+    def message(self, cmd, payload=b""):
+        data = zlib.compress(payload) if payload else b""
+        return ZEDMD_SYNC + struct.pack(">BHB", cmd, len(data), 1 if payload else 0) + data
+
+    def resend(self, ip, asked):
+        scr = self.screen(ip)
+        with self.lock:
+            if scr["t"] == 0.0 or scr["t"] < asked - RA_RECENT_S:
+                return False
+            zones = [bytes([n]) + scr["zones"].get(n, bytes(64)) for n in range(128)]
+        for i in range(0, 128, 16):   # 1040 octets par message : sous le tampon de decompression de l'ESP32 (2048)
+            self.out.sendto(self.message(5, b"".join(zones[i:i + 16])), (ip, ZEDMD_PORT))
+            time.sleep(0.012)
+        self.out.sendto(self.message(6), (ip, ZEDMD_PORT))
+        return True
+
+    def replay(self, ip, asked):
+        sent = 0
+        try:
+            for delay in RA_RESEND_AT_S:
+                time.sleep(max(0.0, asked + delay - time.time()))
+                sent += 1 if self.resend(ip, asked) else 0
+            log(f"ra_window vers {ip} : " + (f"image complete renvoyee {sent} fois" if sent else "aucune image recente d'ES a renvoyer"))
+        except Exception as e:
+            log(f"ERREUR renvoi de l'image vers {ip}: {e}")
+
+    def open_sniffer(self):
+        s = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.htons(3))
+        # filtre noyau : seuls les paquets IPv4 / UDP vers 3333 (images) ou 5005 (commandes aux DMD) remontent au script
+        prog = [(0x30, 0, 0, 0), (0x54, 0, 0, 0xF0), (0x15, 0, 9, 0x40), (0x30, 0, 0, 9), (0x15, 0, 7, 17), (0x28, 0, 0, 6),
+                (0x45, 5, 0, 0x1FFF), (0xB1, 0, 0, 0), (0x48, 0, 0, 2), (0x15, 1, 0, ZEDMD_PORT), (0x15, 0, 1, DMD_UDP_PORT),
+                (0x06, 0, 0, 0xFFFF), (0x06, 0, 0, 0)]
+        buf = ctypes.create_string_buffer(b"".join(struct.pack("HBBI", *ins) for ins in prog))
+        s.setsockopt(socket.SOL_SOCKET, 26, struct.pack("HP", len(prog), ctypes.addressof(buf)))   # SO_ATTACH_FILTER
+        return s
+
+    def run(self):
+        try:
+            sniffer = self.open_sniffer()
+        except Exception as e:
+            log(f"image d'alerte RetroAchievements : ecoute reseau impossible ({e})")
+            return
+        log("image d'alerte RetroAchievements : ecoute des envois vers les DMD active")
+        while True:
+            try:
+                d, a = sniffer.recvfrom(65535)
+                if a[2] != 4 or len(d) < 28 or d[0] >> 4 != 4 or d[9] != 17:   # 4 = paquet SORTANT de la Recalbox
+                    continue
+                h = (d[0] & 15) * 4
+                sport, dport, ulen = struct.unpack("!HHH", d[h:h + 6])
+                ip = socket.inet_ntoa(d[16:20])
+                data = d[h + 8:h + ulen]
+                if dport == ZEDMD_PORT and sport != self.out_port:
+                    self.feed(ip, data)
+                elif dport == DMD_UDP_PORT and data.startswith(b"CMD=ra_window"):
+                    threading.Thread(target=self.replay, args=(ip, time.time()), daemon=True).start()
+            except Exception as e:
+                log(f"ERREUR ecoute des images: {e}")
+                time.sleep(1)
+
+
 def main():
+    threading.Thread(target=RaMirror().run, daemon=True).start()   # v26
     listen_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     listen_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     listen_sock.bind(("0.0.0.0", UDP_HELLO_PORT))

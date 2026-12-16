@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-17 — Scripts Recalbox lot 17 (alpha) : alertes de succès complètes sur l'ESP32
+
+- EmulationStation envoie l'image de son alerte juste avant l'ouverture de la fenêtre, et l'ESP32 pouvait afficher une alerte vide ou incomplète. La Recalbox garde maintenant une copie de cette image et la renvoie, complète, une fois la fenêtre ouverte. Rien à régler.
+- Pour mettre à jour : relance le **Mode 9** de la boîte à outils, puis redémarre la Recalbox. Testé avec des images d'alerte simulées, pas encore avec un vrai succès.
+
 ## 2026-12-17 — Firmware 4.47 et démon Pi 4.12 (alpha) : RetroAchievements avec alertes d'EmulationStation
 
 - Si l'option « succès avec alertes d'EmulationStation » est cochée mais qu'EmulationStation n'a jamais contacté le DMD (ZeDMD WiFi non réglé sur la Recalbox), les succès s'affichent désormais en texte au lieu de rien, et la page Réglages indique dans quel cas tu es. Après un redémarrage du DMD seul, redémarre aussi la Recalbox.
