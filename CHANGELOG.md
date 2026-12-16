@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-16 — Toolkit 253132 (alpha): import a folder of wheel logos
+
+- **Logo replacement, folder import**: wheel files named `Rom_name_<hash>.png` are now recognised, even without brackets or commas.
+- Files that cannot be assigned automatically are listed in a new window: preview, suggested games, and a search limited to the chosen system. Files without any suggestion are listed separately. Nothing is written before you click Import.
+
 ## 2026-12-14 — Toolkit 253131 (alpha): install end screen fixed
 
 - End of the guided installation: the “Finish (copy later)” button was cut off; all three buttons now fit (long labels on two lines), and the step summary switches to two columns when height is short.

@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-16 — Toolkit 253132 (alpha) : import d'un dossier de logos (wheels)
+
+- **Remplacement de logo, import d'un dossier** : les fichiers de wheels nommés `Nom_de_la_rom_<empreinte>.png` sont maintenant reconnus, même sans parenthèses ni virgules.
+- Les fichiers qui ne peuvent pas être attribués automatiquement sont listés dans une nouvelle fenêtre : aperçu, jeux proposés et recherche limitée au système choisi. Les fichiers sans aucune proposition sont listés à part. Rien n'est écrit avant le clic sur « Importer ».
+
 ## 2026-12-14 — Toolkit 253131 (alpha) : écran de fin d'installation corrigé
 
 - Fin de l'installation guidée : le bouton « Terminer (copier plus tard) » était coupé ; les trois boutons tiennent maintenant (libellés longs sur deux lignes), et le récapitulatif passe sur deux colonnes quand la hauteur manque.

@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-16 — Toolkit 253132 (alpha): importar una carpeta de logos (wheels)
+
+- **Reemplazo de logo, importación de una carpeta**: ahora se reconocen los archivos de wheels llamados `Nombre_de_la_rom_<huella>.png`, incluso sin paréntesis ni comas.
+- Los archivos que no se pueden asignar automáticamente aparecen en una ventana nueva: vista previa, juegos propuestos y búsqueda limitada al sistema elegido. Los archivos sin ninguna propuesta se listan aparte. No se escribe nada antes de pulsar «Importar».
+
 ## 2026-12-14 — Toolkit 253131 (alpha): pantalla final de la instalación corregida
 
 - Final de la instalación guiada: el botón «Terminar (copiar más tarde)» salía cortado; ahora caben los tres botones (textos largos en dos líneas) y el resumen pasa a dos columnas cuando falta altura.
