@@ -8,6 +8,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-16 — Scripts Recalbox lot 15 : les succès RetroAchievements reviennent sur le DMD
+
+- **Aucun succès ne s'affichait en jeu** (ni en texte, ni avec les alertes d'EmulationStation) quand RetroArch n'écrivait pas de journal, ce qui est le réglage d'origine de Recalbox. `dmd_achievement` active désormais lui-même cette journalisation, seulement si les succès en jeu sont cochés sur le DMD ; l'original est gardé dans `retroarchcustom.cfg.dmdbak`. Pris en compte au lancement de jeu suivant.
+- Mise à jour : relancez le **Mode 9** de la boîte à outils, puis redémarrez la Recalbox.
+
 ## 2026-12-14 — Toolkit 253130 : écran de fin d'installation corrigé
 
 - Fin de l'installation guidée : le bouton « Terminer (copier plus tard) » était coupé ; les trois boutons tiennent maintenant (libellés longs sur deux lignes), et le récapitulatif passe sur deux colonnes quand la hauteur manque.

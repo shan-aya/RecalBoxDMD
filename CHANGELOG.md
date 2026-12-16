@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-16 — Recalbox scripts bundle 15: RetroAchievements are back on the DMD
+
+- **No achievement showed during a game** (neither as text nor with EmulationStation alerts) when RetroArch wrote no log, which is Recalbox's default setting. `dmd_achievement` now turns that logging on itself, only if in-game achievements are ticked on the DMD; the original is kept as `retroarchcustom.cfg.dmdbak`. Applies from the next game launch.
+- To update: run **Mode 9** of the toolkit again, then restart the Recalbox.
+
 ## 2026-12-14 — Toolkit 253130: install end screen fixed
 
 - End of the guided installation: the “Finish (copy later)” button was cut off; all three buttons now fit (long labels on two lines), and the step summary switches to two columns when height is short.

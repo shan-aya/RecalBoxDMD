@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-16 — Scripts Recalbox lote 15: los logros RetroAchievements vuelven al DMD
+
+- **No aparecía ningún logro durante la partida** (ni como texto ni con las alertas de EmulationStation) cuando RetroArch no escribía ningún registro, que es el ajuste de origen de Recalbox. Ahora `dmd_achievement` activa él mismo ese registro, solo si los logros en partida están marcados en el DMD; el original se guarda en `retroarchcustom.cfg.dmdbak`. Se aplica a partir del siguiente lanzamiento de juego.
+- Para actualizar: vuelve a ejecutar el **Modo 9** de la caja de herramientas y reinicia la Recalbox.
+
 ## 2026-12-14 — Toolkit 253130: pantalla final de la instalación corregida
 
 - Final de la instalación guiada: el botón «Terminar (copiar más tarde)» salía cortado; ahora caben los tres botones (textos largos en dos líneas) y el resumen pasa a dos columnas cuando falta altura.
