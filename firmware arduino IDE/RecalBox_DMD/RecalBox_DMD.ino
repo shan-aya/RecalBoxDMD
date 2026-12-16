@@ -1,3 +1,5 @@
+// v441 - 2026-12-17 - safe-modify - STABLE 4.41 (base precedente), NON publie : BUG CORRIGE : apres « RecalBox connectee », l'image de secours restait a l'ecran jusqu'a la
+//   prochaine navigation (le 1er PONG arrive APRES la resynchronisation et la recouvre). A la fin des 5 s, le DMD redemande son etat a la Recalbox (HELLO).
 // v440 - 2026-12-16 - safe-modify - STABLE 4.40 (base precedente), NON publie : SUCCES RETROACHIEVEMENTS -- le DMD n'annonce ra_window=1 (alertes d'ES) que si la
 //   Recalbox active s'est connectee a /handshake (ZeDMD WiFi) depuis le demarrage ; sinon dmd_achievement envoie le succes en TEXTE (avant : rien ne s'affichait).
 //   Etat affiche sous la case de la page Reglages. NON TESTE SUR MATERIEL.
@@ -12385,7 +12387,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 440
+#define FW_VERSION_NUM 441
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -17854,6 +17856,8 @@ void loop()
       {
         drawRecalboxConnectedOverlay(false);            // fin des 5 s : restaure l'image de secours seule, quel que soit l'etat du clignotement
         g_connectedOverlayUntilMs = 0;
+        g_mqttConnectedScreenUntilMs = 0;
+        sendUdpHello();   // v441 -- la Recalbox renvoie l'etat reel (jeu, systeme ou playlist) : l'image ne reste plus affichee
       }
       else
       {
