@@ -12,7 +12,7 @@ Une fiche par fonction, écrite pour l'utilisateur, avec captures. Le bot Discor
 ## 2 · Préparer la carte SD / Preparing the SD card / Preparar la tarjeta SD
 
 - **4.** 🔎 Scraper ses jeux sur Recalbox pour le DMD — [FR](scrape-recalbox.fr.md) · [EN](scrape-recalbox.md) · [ES](scrape-recalbox.es.md)
-- **5.** 🧭 Installation guidée du toolkit (Mode 1) — [FR](guided-install.fr.md) · [EN](guided-install.md) · [ES](guided-install.es.md)
+- **5.** 🧭 Installation guidée — du montage au premier démarrage — [FR](guided-install.fr.md) · [EN](guided-install.md) · [ES](guided-install.es.md)
 - **6.** 💾 Préparer la carte SD avec le Mode 1 du toolkit — [FR](sd-card-mode1.fr.md) · [EN](sd-card-mode1.md) · [ES](sd-card-mode1.es.md)
 
 ## 3 · Premier démarrage et liaison avec Recalbox / First boot and link with Recalbox / Primer arranque y enlace con Recalbox
