@@ -23,6 +23,8 @@ constexpr uint64_t MODE_TIMEOUT_MS = 5000;        // VPINBALL_MODE_TIMEOUT_MS : 
 constexpr uint64_t CARRY_TIMEOUT_MS = 300;        // suite d'un message coupe
 constexpr int MAX_DRAIN_PER_POLL = 64;
 constexpr const char *SNAP_PATH = "/native_last.raw565";
+constexpr uint64_t RA_EARLY_MS = 3000;            // image d'ES arrivee avant l'ouverture de la fenetre RA : encore affichable
+constexpr const char *RA_LAST_PATH = "/tmp/recalboxdmd_ra_last.rgb565";  // derniere alerte affichee (diagnostic, en RAM)
 const uint8_t SYNC[5] = {'Z', 'e', 'D', 'M', 'D'};
 const uint8_t FRAME[5] = {'F', 'R', 'A', 'M', 'E'};  // prefixe de datagramme (libzedmd recent)
 }  // namespace
@@ -104,7 +106,7 @@ std::string ZeDmd::statusJson() const {
 // ------------------------------------------------------------------ rendu
 
 void ZeDmd::clearAll() {
-  if (!overlay_) d_.clearScreen();
+  if (!overlay_ && !shadowOnly_) d_.clearScreen();
   std::fill(shadow_.begin(), shadow_.end(), 0);
   shadowDirty_ = true;
   drawDirty_ = true;
@@ -152,7 +154,7 @@ void ZeDmd::renderZone(uint8_t zone, bool rgb565, const uint8_t *pix) {
         }
         c = Display::color565(r, g, b);
       }
-      if (!overlay_) d_.drawPixel(xo + x, yo + y, c);
+      if (!overlay_ && !shadowOnly_) d_.drawPixel(xo + x, yo + y, c);
       shadow_[(size_t)(yo + y) * W + xo + x] = c;
     }
   }
@@ -199,12 +201,13 @@ void ZeDmd::handleCommand(uint8_t command, const uint8_t *payload, uint16_t size
       break;
     case 10:  // Clear screen
       stClears_++;
+      earlyMs_ = 0;  // ecran efface par ES : rien a montrer
       clearAll();
       break;
     case 11:  // KeepAlive
       break;
     case 22:  // luminosite 0-15 (echelle ZeDMD) -> 0-255
-      if (size >= 1) d_.setBrightness8((uint8_t)((payload[0] > 15 ? 15 : payload[0]) * 255 / 15));
+      if (size >= 1 && !shadowOnly_) d_.setBrightness8((uint8_t)((payload[0] > 15 ? 15 : payload[0]) * 255 / 15));
       break;
     default: {
       static uint8_t seen[32] = {0};  // une ligne par commande inconnue (USB / menu de reglages ZeDMD sans objet ici)
@@ -231,13 +234,25 @@ bool ZeDmd::processPacket(const uint8_t *buf, int len, uint64_t now) {
         raWindowActive_ = false;
         logf("RAWIN", "partie vpinball annoncee -- affichage du flux de la table");
       } else {
+        // fenetre fermee : rien a l'ecran, mais l'image est gardee en memoire (ES n'envoie ensuite que les zones modifiees,
+        // et le script n'ouvre la fenetre qu'apres les premieres trames de l'alerte)
         raDropped_++;
+        const uint32_t zones = stZones_;
+        shadowOnly_ = true;
+        parseMessages(buf, len, now);
+        shadowOnly_ = false;
+        if (stZones_ != zones) earlyMs_ = now;
         return false;
       }
     }
     enter(now);
   }
   lastPacketMs_ = now;
+  parseMessages(buf, len, now);
+  return true;
+}
+
+void ZeDmd::parseMessages(const uint8_t *buf, int len, uint64_t now) {
   int pos = 0;
   if (carryActive_) {  // suite d'un message coupe par le datagramme precedent
     if ((len >= 5 && std::memcmp(buf, FRAME, 5) == 0) || now - carryMs_ > CARRY_TIMEOUT_MS) {
@@ -284,7 +299,6 @@ bool ZeDmd::processPacket(const uint8_t *buf, int len, uint64_t now) {
     handleCommand(command, &buf[pos], size, compressed);
     pos += size;
   }
-  return true;
 }
 
 // ------------------------------------------------------------------ etats
@@ -293,14 +307,43 @@ void ZeDmd::enter(uint64_t now) {
   active_ = true;
   entered_ = true;
   lastPacketMs_ = now;
-  carryActive_ = false;
   if (!overlay_) d_.clearScreen();  // plus de restes de l'affichage precedent sous le flux
   drawDirty_ = true;
-  std::fill(shadow_.begin(), shadow_.end(), 0);
+  if (raWindowActive_) {  // alerte RA : on repart de l'image deja recue (et d'un eventuel message coupe en attente)
+    if (!overlay_) repaintFromShadow();
+    earlyMs_ = 0;
+    raBestLit_ = 0;
+  } else {
+    carryActive_ = false;
+    std::fill(shadow_.begin(), shadow_.end(), 0);
+  }
   logf("ZEDMD", "mode actif (%s) -- playlist suspendue", native_ ? "natif" : "flux ZeDMD");
 }
 
+// image la plus remplie de la fenetre RA, ecrite a sa fermeture : permet de verifier a distance ce que le panneau a montre
+void ZeDmd::raKeep() {
+  const uint32_t lit = (uint32_t)(shadow_.size() - (size_t)std::count(shadow_.begin(), shadow_.end(), 0));
+  if (lit == 0 || lit < raBestLit_) return;
+  raBestLit_ = lit;
+  raBest_ = shadow_;
+}
+
+void ZeDmd::raSave() {
+  if (raBestLit_ == 0) {
+    logf("RAWIN", "fenetre refermee sans image affichee");
+    return;
+  }
+  FILE *f = std::fopen(RA_LAST_PATH, "wb");
+  if (f) {
+    std::fwrite(raBest_.data(), 2, raBest_.size(), f);
+    std::fclose(f);
+  }
+  logf("RAWIN", "alerte affichee : %u pixels allumes%s", raBestLit_, f ? ", copie gardee dans /tmp" : "");
+  raBestLit_ = 0;
+}
+
 void ZeDmd::leave() {
+  if (raWindowActive_) raSave();
   active_ = false;
   raWindowActive_ = false;
   carryActive_ = false;
@@ -426,6 +469,7 @@ ZeDmd::Event ZeDmd::poll(uint64_t now) {
       socklen_t fl = sizeof(from);
       const ssize_t r = recvfrom(fd_, rx_.data(), rx_.size(), MSG_DONTWAIT, (sockaddr *)&from, &fl);
       if (r < 0) break;
+      ctl_.esIp = from.sin_addr.s_addr;
       if (r == 0) {  // datagramme vide : consomme
         stEmpty_++;
         continue;
@@ -465,16 +509,26 @@ ZeDmd::Event ZeDmd::poll(uint64_t now) {
       const bool wasActive = active_;
       if (processPacket(buf, len, now) && !wasActive && active_) ev = Event::ENTERED;
     }
+    // toute l'alerte est arrivee avant l'ordre d'ouverture et ES n'envoie plus rien : on l'affiche quand meme
+    if (ra_ && !native_ && !active_ && earlyMs_ != 0 && now - earlyMs_ <= RA_EARLY_MS && now >= noEnterUntilMs_ &&
+        (int64_t)(ctl_.raWindowUntilMs.load() - now) > 0 && !ctl_.pinballContext.load()) {
+      raWindowActive_ = true;
+      logf("RAWIN", "fenetre ouverte -- affichage de l'image d'ES recue juste avant");
+      enter(now);
+    }
     if (drawDirty_) {
       drawDirty_ = false;
-      if (active_ && !overlay_) d_.show();  // une seule presentation par passage, quel que soit le nombre de datagrammes
+      if (active_ && !overlay_) {
+        d_.show();  // une seule presentation par passage, quel que soit le nombre de datagrammes
+        if (raWindowActive_) raKeep();
+      }
     }
   }
   if (entered_) ev = Event::ENTERED;
 
   if (ra_ && !native_ && raDropped_ > 0 && now - raDroppedLogMs_ >= 10000) {
     raDroppedLogMs_ = now;
-    logf("RAWIN", "%u trames d'ES ignorees (fenetre fermee)", raDropped_);
+    logf("RAWIN", "%u trames d'ES recues fenetre fermee (gardees en memoire, non affichees)", raDropped_);
     raDropped_ = 0;
   }
   snapService(now);

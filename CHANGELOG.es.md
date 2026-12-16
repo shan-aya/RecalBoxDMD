@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-17 — Firmware 4.47 y demonio Pi 4.12 (alpha): RetroAchievements con alertas de EmulationStation
+
+- Si la opción «logros con alertas de EmulationStation» está marcada pero EmulationStation nunca ha contactado con el DMD (ZeDMD WiFi sin configurar en la Recalbox), los logros se muestran ahora en texto en lugar de nada, y la página de Ajustes indica en qué caso estás. Tras reiniciar solo el DMD, reinicia también la Recalbox.
+- Demonio Pi: ya no se pierde la imagen de alerta que EmulationStation envía justo antes de abrirse la alerta (podía aparecer vacía o incompleta). El ESP32 aún no tiene esta corrección.
+
 ## 2026-12-16 — Scripts Recalbox lote 16: los logros RetroAchievements vuelven al DMD
 
 - **No aparecía ningún logro durante la partida** (ni como texto ni con las alertas de EmulationStation) cuando RetroArch no escribía ningún registro, que es el ajuste de origen de Recalbox. Ahora `dmd_achievement` activa él mismo ese registro, solo si los logros en partida están marcados en el DMD; el original se guarda en `retroarchcustom.cfg.dmdbak`. Se aplica a partir del siguiente lanzamiento de juego.

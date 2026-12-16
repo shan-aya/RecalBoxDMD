@@ -10,5 +10,6 @@ struct ZedControl {
   std::atomic<uint64_t> raWindowUntilMs{0};     // raWindowUntilMs : fin de la fenetre RetroAchievements (nowMs)
   std::atomic<uint32_t> endRequests{0};         // incremente a chaque CMD=vpinball_end
   std::atomic<uint32_t> releaseRequests{0};     // CMD=rb_shutdown (extinction de la Recalbox) ou Recalbox hors ligne : le mode natif rend l'ecran a la playlist
+  std::atomic<uint32_t> esIp{0};                // client ZeDMD (EmulationStation) vu : /handshake ou trame UDP 3333
   std::atomic<bool> nativeInGame{false};       // g_nativeInGame : « en jeu » (ingame 1) ; system / default = retour a la navigation
 };

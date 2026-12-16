@@ -1,5 +1,6 @@
 #include "webconfig.h"
 
+#include <arpa/inet.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -284,6 +285,7 @@ WebReply WebConfig::load() {
   add("feat_vpinball_dmd", fb("feat_vpinball_dmd", true));
   add("recalbox_native_mode", fb("recalbox_native_mode", false));
   add("feat_ra_window", fb("feat_ra_window", true));
+  add("es_dmd_seen", udp_.esSeen() ? "1" : "0");
   add("feat_hiscore_ingame", fb("feat_hiscore_ingame", true));
   add("feat_game_gifs", fb("feat_game_gifs", false));
   add("feat_game_gifs_mixed", fb("feat_game_gifs_mixed", false));                              // v3.90 : mode mixte (dossier + auto)                                          // GIFs du jeu (v3.83)
@@ -826,9 +828,11 @@ WebReply WebConfig::save(const WebRequest &r) {
 }
 
 // ------------------------------------------------------------------------------------------------------------------------ /handshake, /nstat
-WebReply WebConfig::handshake(const WebRequest &) {
+WebReply WebConfig::handshake(const WebRequest &req) {
   WebReply r;
   r.body = eng_.zedmd().handshake();
+  in_addr es{};
+  if (!r.body.empty() && inet_pton(AF_INET, req.remoteAddr.c_str(), &es) == 1) eng_.zedmd().noteEsClient(es.s_addr);
   if (r.body.empty()) {
     r.status = 404;
     r.body = "disabled";

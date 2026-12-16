@@ -23,7 +23,7 @@ constexpr uint64_t BOOT_HELLO_MIN_DELAY_MS = 5000;
 bool startsWithStr(const std::string &s, const char *p) { return s.compare(0, std::strlen(p), p) == 0; }
 }  // namespace
 
-std::string featuresPayload(const Config &c) {
+std::string featuresPayload(const Config &c, bool esSeen) {
   auto clampInt = [](int v, int lo, int hi) { return std::max(lo, std::min(hi, v)); };
   const bool native = c.getBool("recalbox_native_mode", false);
   char buf[320];  // v3.83 : le message complet fait ~266 caracteres avec game_gifs / game_gif_count (256 le tronquait)
@@ -40,7 +40,7 @@ std::string featuresPayload(const Config &c) {
                 clampInt(c.getInt("feat_repeat_browse_cycles", 3), 0, 20),
                 clampInt(c.getInt("feat_dwell_seconds", 5), 3, 30), c.getBool("feat_demo_follow", true),
                 c.getBool("feat_clip_follow", true), (c.getBool("feat_vpinball_dmd", true) && !native) ? 1 : 0,
-                (c.getBool("feat_ra_window", true) && !native) ? 1 : 0, c.getBool("feat_game_gifs", false) ? 1 : 0,
+                (c.getBool("feat_ra_window", true) && !native && esSeen) ? 1 : 0, c.getBool("feat_game_gifs", false) ? 1 : 0,
                 clampInt(c.getInt("game_gif_count", 1), 1, 5), c.getBool("feat_demo_gifs", true) ? 1 : 0);
   return buf;
 }
@@ -150,6 +150,8 @@ void UdpServer::drainOnce() {
         connectedEvent_ = true;
         sendFeatures();
         logf("UDPCHK", "pong apres demarrage/coupure -> reglages (FEATURES) renvoyes a la Recalbox");
+      } else if (esSeen() != esAnnounced_) {
+        sendFeatures();
       }
       continue;
     }
@@ -302,8 +304,16 @@ void UdpServer::sendPing() { sendToRecalbox("PING", "ping"); }
 
 void UdpServer::sendGameGifDone() { sendToRecalbox("GGDONE", "ggdone"); }
 
+bool UdpServer::esSeen() {
+  in_addr a{};
+  const uint32_t es = zed_.esIp.load();
+  return es != 0 && inet_pton(AF_INET, activeRecalbox().c_str(), &a) == 1 && a.s_addr == es;
+}
+
 void UdpServer::sendFeatures() {
-  const std::string f = featuresPayload(cfg_);
+  const bool seen = esSeen();
+  esAnnounced_ = seen;
+  const std::string f = featuresPayload(cfg_, seen);
   sendToRecalbox("FEATURES:" + f, "features");
   logf("UDP", "features envoye a %s:%d -> %s", activeRecalbox().c_str(), helloPort_, f.c_str());
 }

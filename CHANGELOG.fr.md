@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-17 — Firmware 4.47 et démon Pi 4.12 (alpha) : RetroAchievements avec alertes d'EmulationStation
+
+- Si l'option « succès avec alertes d'EmulationStation » est cochée mais qu'EmulationStation n'a jamais contacté le DMD (ZeDMD WiFi non réglé sur la Recalbox), les succès s'affichent désormais en texte au lieu de rien, et la page Réglages indique dans quel cas tu es. Après un redémarrage du DMD seul, redémarre aussi la Recalbox.
+- Démon Pi : l'image d'alerte qu'EmulationStation envoie juste avant l'ouverture de l'alerte n'est plus perdue (l'alerte pouvait apparaître vide ou incomplète). L'ESP32 n'a pas encore ce correctif.
+
 ## 2026-12-16 — Scripts Recalbox lot 16 : les succès RetroAchievements reviennent sur le DMD
 
 - **Aucun succès ne s'affichait en jeu** (ni en texte, ni avec les alertes d'EmulationStation) quand RetroArch n'écrivait pas de journal, ce qui est le réglage d'origine de Recalbox. `dmd_achievement` active désormais lui-même cette journalisation, seulement si les succès en jeu sont cochés sur le DMD ; l'original est gardé dans `retroarchcustom.cfg.dmdbak`. Pris en compte au lancement de jeu suivant.

@@ -12,7 +12,8 @@
 //  * Fenetre RetroAchievements (feat_ra_window) : le flux n'est accepte que pendant « CMD=ra_window ARG=<ms> » ou pendant une
 //    partie vpinball annoncee ; la fin de la fenetre rend l'ecran a la playlist.
 // Difference avec l'ESP32 : la socket reste ouverte en permanence (le firmware la fermait hors fenetre pour economiser le tas :
-// ES recevait un « port inaccessible ») ; les trames hors fenetre sont lues puis jetees.
+// ES recevait un « port inaccessible ») ; les trames hors fenetre sont decodees en memoire sans etre affichees, et
+// l'image est montree a l'ouverture de la fenetre.
 #pragma once
 #include <cstdint>
 #include <string>
@@ -51,6 +52,7 @@ class ZeDmd {
 
   // Reponse de GET /handshake (decouverte ZeDMD-WiFi) ; vide si le flux est desactive (-> 404).
   std::string handshake() const;
+  void noteEsClient(uint32_t ip) { ctl_.esIp = ip; }
 
   // GET /nstat : etat du flux (diagnostic sans redemarrer le DMD)
   std::string statusJson() const;
@@ -66,7 +68,10 @@ class ZeDmd {
   void handleCommand(uint8_t command, const uint8_t *payload, uint16_t size, bool compressed);
   void decodeZones(const uint8_t *buf, size_t len, bool rgb565);
   void renderZone(uint8_t zone, bool rgb565, const uint8_t *pix);
+  void parseMessages(const uint8_t *buf, int len, uint64_t now);
   void enter(uint64_t now);
+  void raKeep();
+  void raSave();
   void leave();
   void clearAll();
   void repaintFromShadow();
@@ -94,6 +99,10 @@ class ZeDmd {
   bool raWindowActive_ = false;  // le mode a ete ouvert PAR la fenetre RA (donc refermé avec elle)
   uint32_t raDropped_ = 0;
   uint64_t raDroppedLogMs_ = 0;
+  bool shadowOnly_ = false;    // fenetre RA fermee : decoder dans la copie sans dessiner
+  uint64_t earlyMs_ = 0;       // derniere image recue fenetre fermee (0 = aucune a montrer)
+  std::vector<uint16_t> raBest_;
+  uint32_t raBestLit_ = 0;
 
   // copie de l'image (RGB565) : derniere image du mode natif + messages web par-dessus
   std::vector<uint16_t> shadow_;
