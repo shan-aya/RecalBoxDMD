@@ -6,7 +6,11 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v9
+# Version actuelle : v10
+#
+# v10 - 2026-12-16 - safe-modify - BUG REEL corrige (retour utilisateur "les RA ne s'affichent plus", ni en texte ni en fenetre ES) : RetroArch n'ecrivait aucun journal (Recalbox livre log_verbosity = false
+#   et aucun log_to_file), donc retroarch.log n'existait pas. Le script pose desormais lui-meme les reglages dans retroarchcustom.cfg (enable_ra_log()), seulement quand les succes en jeu sont actifs sur le
+#   DMD (ra_ingame=1) ; copie de l'original en .dmdbak. Pris en compte au lancement de jeu SUIVANT.
 #
 # v9 - 2026-10-04 - safe-modify - FENETRE RA (prototype, branche dev/recalbox-native-mode ; SCRIPTS_BUNDLE 2) : si l'option « Alertes RetroAchievements d'ES » du DMD est cochee (FEATURES ra_window=1), le succes
 #   debloque n'est plus envoye en texte (CMD=score SUCCES|...) mais ouvre une FENETRE de 8 s (« CMD=ra_window ARG=8000 ») pendant laquelle le DMD affiche l'alerte rendue par EmulationStation (badge + titre +
@@ -78,9 +82,10 @@
 # (confirme en reel : apparait PENDANT que RetroArch tourne encore, pas
 # seulement a sa fermeture).
 #
-# PREREQUIS (config RetroArch, PAS ce script) :
+# PREREQUIS (config RetroArch, pose par ce script depuis v10, voir enable_ra_log) :
 # /recalbox/share/system/configs/retroarch/retroarchcustom.cfg :
 #   log_to_file = true
+#   log_to_file_timestamp = false
 #   log_dir = /recalbox/share/system/logs
 #   log_verbosity = true
 #   cheevos_verbose_enable = true
@@ -151,7 +156,33 @@ feat_enabled() {
     [ "$val" = "1" ]
 }
 
-echo "$(date) - DMD achievement bridge started (v8, UDP seul)" >> "$LOG"
+echo "$(date) - DMD achievement bridge started (v10, UDP seul)" >> "$LOG"
+
+# v10 -- journalisation RetroArch, sans laquelle retroarch.log n'existe pas.
+# N'ecrit que si au moins une ligne manque ; les autres reglages sont gardes.
+RA_CFG="/recalbox/share/system/configs/retroarch/retroarchcustom.cfg"
+enable_ra_log() {
+    [ -f "$RA_CFG" ] || return 1
+    missing=""
+    for kv in 'log_to_file = "true"' 'log_to_file_timestamp = "false"' "log_dir = \"${RA_LOG%/*}\"" \
+              'log_verbosity = "true"' 'cheevos_verbose_enable = "true"'; do
+        key="${kv%% =*}"
+        value="${kv#*= }"
+        bare="${value#\"}"; bare="${bare%\"}"
+        # valeur deja bonne, avec ou sans guillemets (Recalbox reecrit ce fichier)
+        grep -qxF "$key = $value" "$RA_CFG" || grep -qxF "$key = $bare" "$RA_CFG" && continue
+        missing="$missing$kv
+"
+    done
+    [ -z "$missing" ] && return 0
+    keys=$(printf '%s' "$missing" | sed 's/ =.*//' | tr '\n' '|')
+    [ -f "$RA_CFG.dmdbak" ] || cp "$RA_CFG" "$RA_CFG.dmdbak" || return 1
+    # fichier temporaire puis mv : jamais de retroarchcustom.cfg a moitie ecrit
+    { grep -vE "^(${keys%|}) *=" "$RA_CFG"; printf '%s' "$missing"; } > "$RA_CFG.dmdtmp" && mv "$RA_CFG.dmdtmp" "$RA_CFG" || return 1
+    echo "$(date '+%H:%M:%S') journal RetroArch active (${keys%|}), pris en compte au prochain lancement de jeu" >> "$LOG"
+}
+# Attend que le DMD annonce les succes en jeu actifs (cache absent au boot).
+( while ! feat_enabled "ra_ingame"; do sleep 15; done; enable_ra_log ) &
 
 # -n 0 : ne rejoue pas le contenu deja present au demarrage du script. -F
 # suit meme si le fichier est recree entre-temps.

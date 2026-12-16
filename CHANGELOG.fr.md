@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-16 — Scripts Recalbox lot 16 : les succès RetroAchievements reviennent sur le DMD
+
+- **Aucun succès ne s'affichait en jeu** (ni en texte, ni avec les alertes d'EmulationStation) quand RetroArch n'écrivait pas de journal, ce qui est le réglage d'origine de Recalbox. `dmd_achievement` active désormais lui-même cette journalisation, seulement si les succès en jeu sont cochés sur le DMD ; l'original est gardé dans `retroarchcustom.cfg.dmdbak`. Pris en compte au lancement de jeu suivant.
+- Mise à jour : relancez le **Mode 9** de la boîte à outils, puis redémarrez la Recalbox.
+
 ## 2026-12-16 — Toolkit 253132 (alpha) : import d'un dossier de logos (wheels)
 
 - **Remplacement de logo, import d'un dossier** : les fichiers de wheels nommés `Nom_de_la_rom_<empreinte>.png` sont maintenant reconnus, même sans parenthèses ni virgules.
