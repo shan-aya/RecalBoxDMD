@@ -4,7 +4,7 @@
 
 > The detailed, screen-by-screen guide to preparing your RecalboxDMD display on ESP32 or Raspberry Pi, with or without Recalbox: assembly, flashing, every question of the toolkit, first boot and troubleshooting. Each chapter says who it is for.
 
-▶️ **Watch the video**: https://youtu.be/kKSuOijbCMI
+▶️ **Watch the video**: <https://youtu.be/kKSuOijbCMI>
 
 <a name="ch0"></a>
 

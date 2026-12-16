@@ -4,7 +4,7 @@
 
 > Le guide détaillé, écran par écran, pour préparer son DMD RecalboxDMD sur ESP32 ou Raspberry Pi, avec ou sans Recalbox : montage, programmation, toutes les questions du toolkit, premier démarrage et dépannage. Chaque chapitre dit à qui il s'adresse.
 
-▶️ **Voir la vidéo** : https://youtu.be/j3GChRgzmEQ
+▶️ **Voir la vidéo** : <https://youtu.be/j3GChRgzmEQ>
 
 <a name="ch0"></a>
 
