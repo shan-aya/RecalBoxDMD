@@ -297,3 +297,27 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 6. Solo ESP32: poner un brillo bajo (por ejemplo 10 %), guardar y reiniciar el DMD: el logo de arranque y la pantalla usan ese brillo desde el principio.
 
 **Esperado** : La animación solo aparece mientras se ajusta el brillo y siempre devuelve la pantalla; el brillo guardado se aplica desde el arranque; sin reinicios ni pantalla negra.
+
+## T27 · RetroAchievements y retraso de visualización (Raspberry Pi)  —  *Raspberry Pi*
+
+**Pasos**
+
+1. Hace falta el demonio Pi 4.12, los scripts Recalbox del lote **17** (**Modo 9** de la caja de herramientas y reiniciar la Recalbox) y una cuenta RetroAchievements configurada en Recalbox.
+2. Recalbox: poner la dirección del DMD en **ZeDMD WiFi** y reiniciar la Recalbox (también tras reiniciar solo el DMD). Página web del DMD → **Ajustes**: marcar los logros durante la partida **con alertas de EmulationStation**; debajo de la casilla debe indicar que EmulationStation está conectado.
+3. Lanzar un juego con logros y desbloquear uno (el primer nivel de un juego que no haya jugado es lo más fácil). Mirar el DMD.
+4. **Retraso**: contar los segundos entre el mensaje del logro en la tele y la alerta en el DMD. Hacerlo para **2 o 3 logros**, uno de ellos tras 10 minutos de juego.
+5. Desmarcar la opción de las alertas (dejar los logros en partida) y desbloquear otro logro: debe mostrarse en **texto**.
+
+**Esperado** : Cada logro se muestra **completo** (insignia y texto, nunca vacío ni cortado), unos **2 segundos** como máximo después del mensaje en la tele, y luego la pantalla vuelve al juego. En el informe indique el retraso en segundos; si supera 3 segundos, diga si desaparece al reiniciar el DMD y adjunte un registro `/diag`.
+
+## T28 · RetroAchievements y retraso de visualización (ESP32)  —  *ESP32*
+
+**Pasos**
+
+1. Hace falta el firmware ESP32 4.47, los scripts Recalbox del lote **17** (**Modo 9** de la caja de herramientas y reiniciar la Recalbox) y una cuenta RetroAchievements configurada en Recalbox.
+2. Recalbox: poner la dirección del DMD en **ZeDMD WiFi** y reiniciar la Recalbox (también tras reiniciar solo el DMD). Página web del DMD → **Ajustes**: marcar los logros durante la partida **con alertas de EmulationStation**; debajo de la casilla debe indicar que EmulationStation está conectado.
+3. Lanzar un juego con logros y desbloquear uno (el primer nivel de un juego que no haya jugado es lo más fácil). Mirar el DMD.
+4. **Retraso**: contar los segundos entre el mensaje del logro en la tele y la alerta en el DMD. Hacerlo para **2 o 3 logros**, uno de ellos tras 10 minutos de juego.
+5. Desmarcar la opción de las alertas (dejar los logros en partida) y desbloquear otro logro: debe mostrarse en **texto**.
+
+**Esperado** : Cada logro se muestra **completo** (insignia y texto, nunca vacío ni cortado), unos **2 segundos** como máximo después del mensaje en la tele, y luego la pantalla vuelve al juego. En el informe indique el retraso en segundos; si supera 3 segundos, diga si desaparece al reiniciar el DMD y adjunte un registro `/diag`.

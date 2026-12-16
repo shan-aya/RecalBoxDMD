@@ -91,6 +91,8 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 | **T24** | ESP32 / Pi / Toolkit | config.ini commenté (lisible à la main) |
 | **T25** | ESP32 / Pi / Toolkit | Cartes texte aux couleurs du thème actif |
 | **T26** | ESP32 / Pi / Toolkit | Aperçu de la luminosité et luminosité au démarrage |
+| **T27** | Raspberry Pi | RetroAchievements et retard d'affichage (Raspberry Pi) |
+| **T28** | ESP32 | RetroAchievements et retard d'affichage (ESP32) |
 
 ## ⚠️ À savoir
 

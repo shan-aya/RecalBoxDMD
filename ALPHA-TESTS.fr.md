@@ -297,3 +297,27 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 6. ESP32 seulement : régler une luminosité basse (par exemple 10 %), enregistrer, puis redémarrer le DMD : le logo de démarrage et l'écran sont tout de suite à cette luminosité.
 
 **Attendu** : L'animation n'apparaît que pendant le réglage et rend toujours l'écran ; la luminosité enregistrée s'applique dès le démarrage ; ni redémarrage ni écran noir.
+
+## T27 · RetroAchievements et retard d'affichage (Raspberry Pi)  —  *Raspberry Pi*
+
+**Étapes**
+
+1. Il faut le démon Pi 4.12, les scripts Recalbox du lot **17** (**Mode 9** du toolkit, puis redémarrer la Recalbox) et un compte RetroAchievements réglé dans Recalbox.
+2. Recalbox : mettre l'adresse du DMD dans **ZeDMD WiFi**, puis redémarrer la Recalbox (aussi après un redémarrage du DMD seul). Page web du DMD → **Réglages** : cocher les succès en partie **avec alertes d'EmulationStation** ; sous la case il doit être écrit qu'EmulationStation est connecté.
+3. Lancer un jeu qui a des succès et en débloquer un (le premier niveau d'un jeu jamais joué est le plus simple). Regarder le DMD.
+4. **Retard** : compter les secondes entre le message du succès sur la télé et l'alerte sur le DMD. Le faire pour **2 ou 3 succès**, dont un après 10 minutes de jeu.
+5. Décocher l'option des alertes (garder les succès en partie), débloquer un autre succès : il doit s'afficher en **texte**.
+
+**Attendu** : Chaque succès s'affiche **en entier** (badge et texte, jamais vide ni coupé), environ **2 secondes** au plus après le message sur la télé, puis l'écran revient au jeu. Dans le compte rendu, indiquez le retard en secondes ; au-delà de 3 secondes, précisez s'il disparaît après un redémarrage du DMD et joignez un journal `/diag`.
+
+## T28 · RetroAchievements et retard d'affichage (ESP32)  —  *ESP32*
+
+**Étapes**
+
+1. Il faut le firmware ESP32 4.47, les scripts Recalbox du lot **17** (**Mode 9** du toolkit, puis redémarrer la Recalbox) et un compte RetroAchievements réglé dans Recalbox.
+2. Recalbox : mettre l'adresse du DMD dans **ZeDMD WiFi**, puis redémarrer la Recalbox (aussi après un redémarrage du DMD seul). Page web du DMD → **Réglages** : cocher les succès en partie **avec alertes d'EmulationStation** ; sous la case il doit être écrit qu'EmulationStation est connecté.
+3. Lancer un jeu qui a des succès et en débloquer un (le premier niveau d'un jeu jamais joué est le plus simple). Regarder le DMD.
+4. **Retard** : compter les secondes entre le message du succès sur la télé et l'alerte sur le DMD. Le faire pour **2 ou 3 succès**, dont un après 10 minutes de jeu.
+5. Décocher l'option des alertes (garder les succès en partie), débloquer un autre succès : il doit s'afficher en **texte**.
+
+**Attendu** : Chaque succès s'affiche **en entier** (badge et texte, jamais vide ni coupé), environ **2 secondes** au plus après le message sur la télé, puis l'écran revient au jeu. Dans le compte rendu, indiquez le retard en secondes ; au-delà de 3 secondes, précisez s'il disparaît après un redémarrage du DMD et joignez un journal `/diag`.

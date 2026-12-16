@@ -297,3 +297,27 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 6. ESP32 only: set a low brightness (for example 10 %), save, then restart the DMD: the start-up logo and the screen use that brightness straight away.
 
 **Expected** : The animation only appears while adjusting the brightness and always gives the screen back; the saved brightness is used from start-up; no restart, no black screen.
+
+## T27 · RetroAchievements and display delay (Raspberry Pi)  —  *Raspberry Pi*
+
+**Steps**
+
+1. You need Pi daemon 4.12, the Recalbox scripts bundle **17** (toolkit **Mode 9**, then restart the Recalbox) and a RetroAchievements account set in Recalbox.
+2. Recalbox: set the **ZeDMD WiFi** address to the DMD address, then restart the Recalbox (also after restarting the DMD alone). DMD web page → **Settings**: tick in-game achievements **with EmulationStation alerts**; under the box it must say that EmulationStation is connected.
+3. Launch a game that has achievements and unlock one (the first level of a game you have not played yet is the easiest). Look at the DMD.
+4. **Delay**: count the seconds between the achievement popup on the TV and the alert on the DMD. Do it for **2 or 3 achievements**, one of them after 10 minutes of play.
+5. Untick the alerts option (keep in-game achievements), unlock another one: it must show as **text**.
+
+**Expected** : Every achievement shows **complete** (badge and text, never empty or cut), within about **2 seconds** of the TV popup, then the screen goes back to the game. In the report give the delay in seconds; if it is over 3 seconds, say whether it went away after restarting the DMD and attach a `/diag` log.
+
+## T28 · RetroAchievements and display delay (ESP32)  —  *ESP32*
+
+**Steps**
+
+1. You need ESP32 firmware 4.47, the Recalbox scripts bundle **17** (toolkit **Mode 9**, then restart the Recalbox) and a RetroAchievements account set in Recalbox.
+2. Recalbox: set the **ZeDMD WiFi** address to the DMD address, then restart the Recalbox (also after restarting the DMD alone). DMD web page → **Settings**: tick in-game achievements **with EmulationStation alerts**; under the box it must say that EmulationStation is connected.
+3. Launch a game that has achievements and unlock one (the first level of a game you have not played yet is the easiest). Look at the DMD.
+4. **Delay**: count the seconds between the achievement popup on the TV and the alert on the DMD. Do it for **2 or 3 achievements**, one of them after 10 minutes of play.
+5. Untick the alerts option (keep in-game achievements), unlock another one: it must show as **text**.
+
+**Expected** : Every achievement shows **complete** (badge and text, never empty or cut), within about **2 seconds** of the TV popup, then the screen goes back to the game. In the report give the delay in seconds; if it is over 3 seconds, say whether it went away after restarting the DMD and attach a `/diag` log.
