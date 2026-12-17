@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img alt="Firmware: v4.39" src="https://img.shields.io/badge/firmware-v4.39-blueviolet.svg">
+  <img alt="Firmware: v4.41" src="https://img.shields.io/badge/firmware-v4.41-blueviolet.svg">
   <img alt="PC tool: v253130" src="https://img.shields.io/badge/PC%20tool-v253130-blueviolet.svg">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
   <img alt="Platforms: ESP32 and Raspberry Pi" src="https://img.shields.io/badge/platforms-ESP32%20%7C%20Raspberry%20Pi-blue.svg">
