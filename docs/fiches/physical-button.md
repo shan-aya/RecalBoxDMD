@@ -4,7 +4,7 @@
 
 > A plain push button lets you control the DMD without opening the web page: next GIF, pause, clock, brightness, info screen… It is **optional**, and **disabled** until you tick it. Works on the ESP32 DMD and on the Raspberry Pi.
 
-▶️ **Watch the video**: <https://youtu.be/GW1LhOkLrHg>
+▶️ **Watch the video**: <https://youtu.be/4Ncr-rF0rEI>
 
 <a name="ch1"></a>
 

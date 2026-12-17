@@ -4,7 +4,7 @@
 
 > Un simple bouton poussoir permet de piloter le DMD sans ouvrir la page web : GIF suivant, pause, horloge, luminosité, écran d'information… Il est **facultatif**, et **désactivé** tant que vous ne l'avez pas coché. Valable pour le DMD sur ESP32 et sur Raspberry Pi.
 
-▶️ **Voir la vidéo** : <https://youtu.be/lFdkVF1Sf_c>
+▶️ **Voir la vidéo** : <https://youtu.be/5Sc0ZWX8YEo>
 
 <a name="ch1"></a>
 
