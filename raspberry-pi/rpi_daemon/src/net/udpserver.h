@@ -50,6 +50,7 @@ class UdpServer {
   void sendHello();
   void sendPing();
   void sendFeatures();
+  bool esSeen();  // la Recalbox active s'est connectee en ZeDMD
 
  private:
   void run();
@@ -78,6 +79,7 @@ class UdpServer {
   std::atomic<uint64_t> lastPongMs_{0};
   std::atomic<uint64_t> pongCount_{0}, gapCount_{0};
   std::atomic<bool> resendFeaturesOnPong_{true};
+  std::atomic<bool> esAnnounced_{false};  // valeur « ES vu » du dernier FEATURES
   std::atomic<bool> connectedEvent_{false};
   std::atomic<bool> discEvent_{false}, pongEvent_{false};
   std::function<bool()> alertGate_;
@@ -96,4 +98,4 @@ class UdpServer {
 };
 
 // Charge utile « hiscore_ingame=1;...;ra_window=0 » construite depuis config.ini (broadcastFeatureStatus).
-std::string featuresPayload(const Config &cfg);
+std::string featuresPayload(const Config &cfg, bool esSeen);

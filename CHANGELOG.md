@@ -8,6 +8,12 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-17 — Firmware 4.41 and Pi daemon 4.13 (stable): RetroAchievements alerts, picture left after “RecalBox connected”
+
+- If the “achievements with EmulationStation alerts” option is ticked but EmulationStation has never contacted the DMD (ZeDMD WiFi not set on the Recalbox), achievements are now shown as text instead of nothing, and the Settings page says which case you are in. After restarting the DMD alone, restart the Recalbox too.
+- Pi daemon: the alert picture EmulationStation sends just before the alert opens is no longer lost (the alert could show up empty or partial). The ESP32 does not have this fix yet in the stable channel.
+- After the “RecalBox connected” screen, the fallback picture stayed until you browsed again. The DMD now asks the Recalbox for its current state and shows it.
+
 ## 2026-12-16 — Recalbox scripts bundle 15: RetroAchievements are back on the DMD
 
 - **No achievement showed during a game** (neither as text nor with EmulationStation alerts) when RetroArch wrote no log, which is Recalbox's default setting. `dmd_achievement` now turns that logging on itself, only if in-game achievements are ticked on the DMD; the original is kept as `retroarchcustom.cfg.dmdbak`. Applies from the next game launch.
