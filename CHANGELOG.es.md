@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-17 — Firmware 4.51 y demonio Pi 4.18 (alpha): aleatorio sin repeticiones, cielo del tiempo más visible
+
+- Lista en modo aleatorio: cada GIF se muestra una vez antes de que alguno vuelva, incluso después de apagar el DMD. Cambiar de lista empieza un ciclo nuevo. Un GIF interrumpido (navegación, juego lanzado) cuenta como visto.
+- Widgets con fondo de cielo: las nubes se ven mucho mejor, de día y de noche; la luna creciente es más grande y ahora también se ve con el cielo cubierto.
+
 ## 2026-12-17 — Firmware 4.49 y demonio Pi 4.16 (alpha): línea de estado de las alertas de logros en su sitio
 
 - Página de Ajustes: la línea que indica si se ha visto EmulationStation está ahora bajo la casilla de alertas RetroAchievements, en «Arranque y modos» (estaba en «Pantalla»).

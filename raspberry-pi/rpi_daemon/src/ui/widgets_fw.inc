@@ -2,7 +2,7 @@
 // GENERE par tools/port_widgets.py depuis RecalBox_DMD.ino (FW_VERSION_NUM 415).
 // NE PAS EDITER A LA MAIN : relancer le script. Widgets du decor (voir l'en-tete du script).
 // ============================================================================
-// ---- donnees des widgets Recalbox (CMD=rbw) et leur analyse (firmware, lignes 5426-5475) ----
+// ---- donnees des widgets Recalbox (CMD=rbw) et leur analyse (firmware, lignes 5475-5524) ----
 struct RbwData {
   bool ch, hl; uint8_t nTop, nRw;
   char chName[32]; int days, rank, ggs;
@@ -54,7 +54,7 @@ int decoLiqObj = 1;     // v418 -- widget Liquide : 1 = avec objet flottant (def
 char decoLiqObjName[16] = "";   // v418 -- apercu seulement : nom du sprite impose (vide = celui du liquide)
 int decoLiqForce = -1;  // v418 -- -1 = type de liquide tire au hasard ; 0..5 = type force, UNIQUEMENT pendant un apercu de la page Widgets (suffixe ~<type> de l'argument w4:..., jamais enregistre)
 
-// ---- date + ephemeride (firmware, lignes 13797-13946) ----
+// ---- date + ephemeride (firmware, lignes 14250-14399) ----
 static int decoIsoWeek(const struct tm &t)
 {
   const int y = t.tm_year + 1900;
@@ -206,7 +206,7 @@ static bool decoDrawEphemeris()
   return true;
 }
 
-// ---- compte a rebours : calcul de l'evenement (firmware, lignes 13966-13998) ----
+// ---- compte a rebours : calcul de l'evenement (firmware, lignes 14419-14451) ----
 static long decoJdn(int y, int m, int d)   // jours depuis 1970-01-01 (Howard Hinnant)
 {
   y -= (m <= 2);
@@ -241,7 +241,7 @@ static bool decoPickEvent(int &idx, long &days, int &ey, int &em, int &ed)
 }
 
 
-// ---- ambiances (firmware, lignes 14082-14824) ----
+// ---- ambiances (firmware, lignes 14535-15277) ----
 // -- Ambiances : plasma, pluie, etoiles, vie (aucune allocation dynamique : tampons statiques) --
 static bool decoAmbPlasma(unsigned long durMs, bool preview)
 {
@@ -986,7 +986,7 @@ static bool decoRunAmbiance(bool preview)
 }
 
 
-// ---- meteo : donnees, requete Open-Meteo, classes (firmware, lignes 14828-14891) ----
+// ---- meteo : donnees, requete Open-Meteo, classes (firmware, lignes 15281-15344) ----
 struct DecoWx { bool valid; float temp, tmax, tmin; int code; bool day; unsigned long fetchedMs; float lat, lon; };   // v353 : lat/lon = lieu des valeurs gardees
 static DecoWx s_wx = {false, 0, 0, 0, 0, true, 0, 0, 0};
 static unsigned long s_wxLastTry = 0; static bool s_wxTried = false;
@@ -1052,7 +1052,7 @@ static int decoWxClass(int code)
 }
 
 
-// ---- ciel anime : degrades, astres, nuages, pluie (firmware, lignes 15489-15590) ----
+// ---- ciel anime : degrades, astres, nuages, pluie (firmware, lignes 16018-16130) ----
 struct SkyKey { float h; uint8_t t[3], b[3]; };
 static const SkyKey SKYK[9] = {{0.0f, {5, 8, 30}, {14, 20, 50}}, {4.5f, {5, 8, 30}, {14, 20, 50}}, {6.5f, {40, 50, 110}, {230, 120, 70}}, {9.0f, {50, 120, 220}, {140, 200, 250}},
   {14.0f, {30, 110, 230}, {120, 190, 245}}, {18.0f, {30, 110, 230}, {120, 190, 245}}, {19.8f, {50, 40, 110}, {240, 110, 60}}, {21.5f, {5, 8, 30}, {14, 20, 50}}, {24.0f, {5, 8, 30}, {14, 20, 50}}};
@@ -1078,9 +1078,14 @@ static float skyEffHour(float h)
   float e = 21.0f + n / nl * 9.0f; if (e >= 24.0f) e -= 24.0f;
   return e;
 }
-static void skyCloud(Adafruit_GFX &g, int x, int y, uint16_t col)
+// Nuage en deux tons (liseré clair sur le dessus, base plus sombre) : la forme se detache du ciel sur les LED, de jour comme de nuit.
+static void skyCloud(Adafruit_GFX &g, int x, int y, uint16_t lit, uint16_t body, uint16_t shade)
 {
-  g.fillCircle(x + 4, y + 5, 4, col); g.fillCircle(x + 11, y + 3, 5, col); g.fillCircle(x + 19, y + 5, 4, col); g.fillRect(x + 4, y + 5, 16, 4, col);
+  for (int dy = 0; dy < 2; dy++) {
+    const uint16_t col = dy ? body : lit;
+    g.fillCircle(x + 5, y + 6 + dy, 4, col); g.fillCircle(x + 12, y + 4 + dy, 6, col); g.fillCircle(x + 21, y + 6 + dy, 4, col); g.fillRect(x + 5, y + 6 + dy, 17, 5 - dy, col);
+  }
+  g.drawFastHLine(x + 3, y + 9, 21, shade); g.drawFastHLine(x + 5, y + 10, 17, shade);
 }
 // cls : classe meteo 0..8 (voir decoWxClass) ; hour : heure locale decimale ; f : numero d'image
 static void skyDraw(Adafruit_GFX &g, float hour, int cls, int f)
@@ -1100,7 +1105,7 @@ static void skyDraw(Adafruit_GFX &g, float hour, int cls, int f)
   if ((cls == 0 || cls == 1) && night) {   // etoiles qui scintillent
     for (int i = 0; i < 16; i++) if (((f / 5) + i * 3) % 7 < 5) g.drawPixel((i * 53 + 7) % 126 + 1, (i * 29 + 3) % 18 + 1, (i & 1) ? display->color565(190, 190, 220) : display->color565(110, 110, 150));
   }
-  if (cls == 0 || cls == 1) {   // astre : soleil de 6 h a 21 h, lune la nuit
+  if (cls == 0 || cls == 1 || (night && cls == 2)) {   // astre : soleil de 6 h a 21 h, lune la nuit (aussi derriere les nuages d'un ciel couvert)
     if (!night) {
       float u = (hour - 6.0f) / 15.0f; if (u < 0) u = 0; if (u > 1) u = 1;
       const int x = (int)(8 + u * 112), y = (int)(24 - 20 * sinf((float)M_PI * u));
@@ -1111,16 +1116,22 @@ static void skyDraw(Adafruit_GFX &g, float hour, int cls, int f)
       g.fillCircle(x, y, 3, display->color565((uint8_t)(190 + 20 * sh), (uint8_t)(170 + 25 * sh), (uint8_t)(50 + 25 * sh)));
     } else {
       const float u = fmodf(hour + 3.0f, 24.0f) / 8.5f;
-      const int x = (int)(10 + u * 108), y = (int)(20 - 14 * sinf((float)M_PI * u));
-      g.drawCircle(x, y, 6 + (int)(1.5f * sinf(f * 0.09f) + 1.5f), display->color565(40, 40, 58));   // v307 : halo de lune qui respire
-      g.fillCircle(x, y, 4, display->color565(190, 186, 155)); g.fillCircle(x + 2, y - 2, 3, display->color565((uint8_t)(top[0] * 0.55f * 0.55f), (uint8_t)(top[1] * 0.55f * 0.55f), (uint8_t)(top[2] * 0.55f * 0.55f)));
+      // croissant entre la temperature et les mini / maxi (avant : souvent cache derriere les chiffres)
+      const int x = (int)(72 + u * 44), y = (int)(15 - 2 * sinf((float)M_PI * u));
+      const uint8_t sr = (uint8_t)(top[0] * 0.55f), sg = (uint8_t)(top[1] * 0.55f), sb = (uint8_t)(top[2] * 0.55f);
+      const uint16_t halo = display->color565(sr + 34, sg + 34, sb + 36);
+      g.fillCircle(x, y, 8 + (int)(1.0f * sinf(f * 0.09f) + 1.0f), display->color565(sr + 14, sg + 14, sb + 18));   // v307 : halo de lune qui respire
+      g.fillCircle(x, y, 7, halo);
+      g.fillCircle(x, y, 5, display->color565(255, 246, 200)); g.fillCircle(x + 3, y - 2, 4, halo);
+      g.drawPixel(x - 3, y + 1, display->color565(215, 205, 165)); g.drawPixel(x - 1, y + 3, display->color565(215, 205, 165));
     }
   }
   if (cls == 1 || (cls >= 2 && cls != 3)) {   // nuages qui derivent
-    const bool dark = (cls == 4 || cls == 5 || cls == 7 || cls == 8); const int n = (cls == 1) ? 2 : 5;
-    const float k = (night ? 0.75f : 0.75f) * (dark ? 0.6f : 1.0f);
-    const uint16_t col = night ? display->color565((uint8_t)(60 * k), (uint8_t)(65 * k), (uint8_t)(85 * k)) : display->color565((uint8_t)(170 * k), (uint8_t)(175 * k), (uint8_t)(190 * k));
-    for (int i = 0; i < n; i++) { const int x = (int)fmodf(i * 61 + f * (0.35f + 0.1f * i), 190.0f) - 30, y = 1 + (i * 7) % 9; skyCloud(g, x, y, col); }
+    const bool dark = (cls == 4 || cls == 5 || cls == 7 || cls == 8); const int n = (cls == 1) ? 3 : 5;
+    const float k = dark ? 0.68f : 1.0f;
+    auto tone = [k](int r, int gr, int b) { return display->color565((uint8_t)(r * k), (uint8_t)(gr * k), (uint8_t)(b * k)); };
+    const uint16_t lit = night ? tone(165, 175, 215) : tone(255, 255, 255), body = night ? tone(88, 98, 135) : tone(185, 192, 210), shade = night ? tone(58, 66, 98) : tone(135, 145, 170);
+    for (int i = 0; i < n; i++) { const int x = (int)fmodf(i * 61 + f * (0.35f + 0.1f * i), 190.0f) - 30, y = 4 + (i * 7) % 8; skyCloud(g, x, y, lit, body, shade); }
   }
   if (cls == 3) {   // brume : bandes qui ondulent
     for (int i = 0; i < 6; i++) {
@@ -1156,7 +1167,7 @@ static void skyTextWin(Adafruit_GFX &g, int x0, int x1, int off, int y, uint16_t
 // de 8 Ko d'avant echouait -> retour a l'ancien affichage sans ciel (constate par l'utilisateur). Une bande de 2 Ko suffit. L'avant-plan est redessine une fois par bande :
 // tout etat qui avance (particules...) ne doit evoluer que pendant la bande 0 (g_skyPass == 0).
 
-// ---- avant-plans : meteo, date, compte a rebours, ephemeride (firmware, lignes 15649-15818) ----
+// ---- avant-plans : meteo, date, compte a rebours, ephemeride (firmware, lignes 16203-16372) ----
 static int decoSkyClass() { return (s_wx.valid && (millis() - s_wx.fetchedMs) <= 3UL * 3600UL * 1000UL) ? decoWxClass(s_wx.code) : 0; }
 
 // ---- widget METEO sur le ciel ----
@@ -1328,7 +1339,7 @@ static void skyEphFg(Adafruit_GFX &g, int f, void *ctx)
   }
 }
 
-// ---- avant-plans des widgets Recalbox : challenge, recompenses, sante (firmware, lignes 15852-16409) ----
+// ---- avant-plans des widgets Recalbox : challenge, recompenses, sante (firmware, lignes 16406-16963) ----
 // ---- v315 : widgets RECALBOX (8 challenge, 9 recompenses, 10 sante) sur le ciel ----
 // decalage (px) d'un texte trop long dans une fenetre : pause, defilement, pause, retour
 static int rbwPing(int f, int over)
@@ -1889,7 +1900,7 @@ static bool decoNoData(int id, const char *m1, const char *m2, bool preview, uin
 }
 
 
-// ---- citations : themes d'origine embarques (firmware, lignes 15009-15072) ----
+// ---- citations : themes d'origine embarques (firmware, lignes 15462-15525) ----
 // Themes d'origine embarques (copies sur la SD par decoQuotesRestore()). Contenu d'ESSAI : le jeu complet suit apres relecture.
 static const char QT_FR_BISCUIT[] PROGMEM =
   "Un petit pas aujourd'hui vaut mieux qu'un grand projet demain.\n"
@@ -1955,7 +1966,7 @@ static const char QT_ES_CELEBRES[] PROGMEM =
   "La libertad, Sancho, es uno de los mas preciosos dones que a los hombres dieron los cielos; con ella no pueden igualarse los tesoros que encierra la tierra ni el mar encubre. | Miguel de Cervantes, Don Quijote\n"
   "Que toda la vida es sueno, y los suenos, suenos son. | Calderon de la Barca, La vida es sueno\n";
 
-// ---- citations : etat, table des themes (firmware, lignes 15073-15086) ----
+// ---- citations : etat, table des themes (firmware, lignes 15526-15539) ----
 char g_quoteThemeName[26] = "";   // v304 -- theme de citations tire (choix du fond d'image)
 const uint16_t *g_qBg = nullptr;   // fond de la citation en cours (nullptr = noir)
 uint16_t g_qCq = 0, g_qCa = 0xFFFF, g_qShCol = 0; bool g_qShadow = true, g_qOutline = false; uint8_t g_qDim = 55; int g_qX0 = 0, g_qX1 = 128, g_qY0 = 0, g_qY1 = 32;   // v312 : + fenetre verticale (evite les bordures claires du fond)   // v308 : fenetre de texte propre au fond (ex. devinettes : seulement la partie jaune)   // v306d : ombre (couleur) et luminosite du fond (% ; 55 par defaut : les fonds clairs nuisaient a la lisibilite)   // v305 -- couleurs du texte (question / reponse) et ombre portee, propres au fond (fichier <fond>.col)
@@ -1971,7 +1982,7 @@ static const DecoQuoteSet DECO_QUOTE_SETS[] = {
 static bool decoQuoteLangOk(const String &l) { return l == "fr" || l == "en" || l == "es"; }
 
 
-// ---- citations : UTF-8 -> ASCII (firmware, lignes 15136-15154) ----
+// ---- citations : UTF-8 -> ASCII (firmware, lignes 15589-15607) ----
 // UTF-8 -> ASCII (la police n'a pas d'accents) : sur place.
 static void decoAscii(char *s)
 {
@@ -1992,14 +2003,14 @@ static void decoAscii(char *s)
 }
 
 
-// ---- citations : vitesse de defilement (firmware, lignes 15196-15200) ----
+// ---- citations : vitesse de defilement (firmware, lignes 15649-15653) ----
 // Affichage : defilement vertical d'un texte (+ suite). POLICE ET STYLE DE L'ECRAN DESCRIPTION DES JEUX (drawScoreScreen) :
 // TomThumb 3x5, tout en MAJUSCULES, or (255,200,0), lignes CENTREES (avances reelles tomThumbCharAdvance()), pas de ligne de 8 px
 // (4 lignes dans 32 px). Le texte est dessine UNE fois dans un GFXcanvas1 (1 bit) puis une fenetre de 32 lignes est recopiee point a
 // point a chaque image (voir v282). La suite (auteur / reponse) est en blanc.
 #define QUOTE_STEP_MS 100   // 1 pixel toutes les 100 ms (~10 px/s, ~1 s par ligne) : a ajuster apres essai sur la dalle
 
-// ---- QCM : decoupe de texte TomThumb (firmware, lignes 15201-15229) ----
+// ---- QCM : decoupe de texte TomThumb (firmware, lignes 15654-15682) ----
 // ============ v287 -- QCM (quiz a choix multiples) ============
 // Decoupe un texte en <= maxLines lignes de <= maxPx pixels (avances TomThumb), retourne le nombre de lignes, ou -1 si ca ne tient pas.
 static int decoWrapTT(const char *t, char (*lines)[40], uint8_t *widths, int maxLines, int maxPx)
@@ -2030,7 +2041,7 @@ static int decoTTWidth(const char *s) { int w = 0; for (; *s; s++) w += tomThumb
 // Aucun fichier = fond noir comme avant. Le fond est lu UNE fois par citation dans le tampon raw565FullBuf (8 Ko, deja alloue par drawRaw565) ; texte avec ombre portee.
 // ==================================================================
 
-// ---- citations : fond, texte, QCM, defilement (firmware, lignes 15258-15471) ----
+// ---- citations : fond, texte, QCM, defilement (firmware, lignes 15711-15924) ----
 static void decoQuoteBgLoadImpl();
 static void decoQuoteBgLoad() { decoQuoteBgLoadImpl(); Serial.println(String("[DECO] fond citation : theme=") + g_quoteThemeName + (g_qBg ? " -> fond charge" : " -> aucun fond (noir)") + ", heap=" + String(ESP.getMaxAllocHeap())); }
 static void decoQuoteBgLoadImpl()

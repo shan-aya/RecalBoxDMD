@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-17 — Firmware 4.51 et démon Pi 4.18 (alpha) : lecture aléatoire sans répétition, ciel météo plus lisible
+
+- Playlist en lecture aléatoire : chaque GIF passe une fois avant qu'un GIF revienne, même après avoir éteint le DMD. Changer de playlist recommence un cycle. Un GIF interrompu (navigation, jeu lancé) compte comme joué.
+- Widgets sur fond de ciel : nuages bien plus visibles, de jour comme de nuit ; croissant de lune plus grand, désormais visible aussi par temps couvert.
+
 ## 2026-12-17 — Firmware 4.49 et démon Pi 4.16 (alpha) : ligne d'état des alertes de succès à sa place
 
 - Page Réglages : la ligne qui dit si EmulationStation a été vu est maintenant sous la case des alertes RetroAchievements, dans « Démarrage et modes » (elle était dans « Affichage »).

@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-17 — Firmware 4.51 and Pi daemon 4.18 (alpha): shuffle without repeats, clearer weather sky
+
+- Playlist in shuffle mode: every GIF plays once before any GIF comes back, even after the DMD has been switched off. Changing playlist starts a new cycle. A GIF cut short (browsing, game launch) counts as played.
+- Widgets drawn on the sky background: clouds are much easier to see, day and night; larger crescent moon, now also visible in overcast weather.
+
 ## 2026-12-17 — Firmware 4.49 and Pi daemon 4.16 (alpha): achievement alert status line in the right place
 
 - On the Settings page, the line telling whether EmulationStation has been seen is now under the RetroAchievements alerts box, in “Startup and modes” (it was in “Display”).
