@@ -1,3 +1,6 @@
+// v444 - 2026-12-17 - safe-modify - STABLE 4.44, NON publie : page meteo et fond « ciel » : nuages en deux tons plus visibles, croissant de lune plus grand entre temperature et mini / maxi, visible aussi par temps couvert. NON TESTE SUR MATERIEL.
+// v443 - 2026-12-17 - safe-modify - STABLE 4.43, NON publie : LECTURE ALEATOIRE SANS REPETITION (demande utilisateur) : chaque GIF de la playlist passe une fois avant qu'un GIF revienne,
+//   cycle memorise en NVS a chaque GIF (survit a la coupure). Voir le bloc shuf* avant getNextGifRandom(). NON TESTE SUR MATERIEL.
 // v442 - 2026-12-17 - safe-modify - STABLE 4.42 : page Reglages, la ligne « ES vu / non vu » suit la case des alertes RetroAchievements dans « Demarrage et modes » (web_shared/cfg.js).
 // v441 - 2026-12-17 - safe-modify - STABLE 4.41 (base precedente), NON publie : BUG CORRIGE : apres « RecalBox connectee », l'image de secours restait a l'ecran jusqu'a la
 //   prochaine navigation (le 1er PONG arrive APRES la resynchronisation et la recouvre). A la fin des 5 s, le DMD redemande son etat a la Recalbox (HELLO).
@@ -5332,7 +5335,6 @@ String imageFolder        = "";  // Vide : images directement dans systems/<sys>
 
 int gifCount        = 0;
 int playIndex       = 0;
-int lastRandomIndex = -1;
 
 File seqPlaylistFile;
 File idxFileHandle;
@@ -7923,15 +7925,88 @@ const size_t PREFETCH_NEXT_GIF_MIN_HEAP = 8000;
 // pendant la fenetre la plus suspecte du gel non resolu.
 const size_t UDP_POLL_IN_WAIT_MIN_HEAP = 7000;
 
+// LECTURE ALEATOIRE SANS REPETITION : chaque GIF passe une fois avant qu'un GIF revienne. L'ordre du cycle est une permutation de [0, gifCount) CALCULEE a la volee (reseau de Feistel
+// parametre par une graine) : aucune liste des GIF joues, aucun tampon. Etat = graine + position, en NVS (dmdcfg/sh_id = signature de playlist + nombre de GIF, sh_pos = graine + position),
+// ecrit a chaque GIF ouvert : le cycle reprend apres une coupure de courant. getNextGifRandom() ne fait que LIRE la position (le prechargement peut etre jete sans rien perdre) ;
+// seul openNextGif() avance, via shufAdvance(). Playlist differente (signature ou nombre) = nouveau cycle.
+// TAS (marge tres faible sur ce materiel) : aucune ouverture de fichier SD ajoutee (signature retenue en RAM par readSavedSignature()/writeSignature()), poignee NVS ouverte UNE fois et gardee
+// (pas d'allocation/liberation a chaque GIF). En cas de plantage ou de gel apparu avec cette version, c'est le premier suspect (ecriture flash a chaque GIF).
+static uint32_t     g_plSig   = 0;   // signature de la playlist en cours
+static nvs_handle_t g_shufNvs = 0;
+static int      g_shufN    = 0;   // nombre de GIF auquel l'etat en RAM correspond (0 = pas encore charge)
+static uint32_t g_shufSeed = 0;
+static uint32_t g_shufPos  = 0;
+
+static uint32_t shufPermute(uint32_t i, uint32_t n, uint32_t seed)
+{
+  uint8_t half = 2;
+  while ((1UL << (2 * half)) < n) half++;
+  const uint32_t mask = (1UL << half) - 1;
+  do   // le domaine (puissance de 4) depasse n : on reitere jusqu'a retomber dans [0, n)
+  {
+    uint32_t l = i >> half, r = i & mask;
+    for (uint8_t k = 0; k < 4; k++)
+    {
+      uint32_t x = r + seed + k * 0x9E3779B9UL;
+      x ^= x >> 16; x *= 0x85EBCA6BUL; x ^= x >> 13; x *= 0xC2B2AE35UL; x ^= x >> 16;
+      const uint32_t t = l ^ (x & mask);
+      l = r; r = t;
+    }
+    i = (l << half) | r;
+  } while (i >= n);
+  return i;
+}
+
+// avoidIdx : dernier GIF du cycle precedent, a ne pas rejouer en tete du suivant (-1 = aucun).
+static void shufNewCycle(int avoidIdx)
+{
+  uint8_t t = 0;
+  do { g_shufSeed = esp_random(); }
+  while (g_shufN > 1 && (int)shufPermute(0, g_shufN, g_shufSeed) == avoidIdx && ++t < 16);
+  g_shufPos = 0;
+}
+
+// id != 0 : ecrit aussi l'identite de la playlist (au debut d'un cycle pour une nouvelle playlist).
+static void shufSave(uint64_t id)
+{
+  if (!g_shufNvs) return;   // NVS indisponible : le cycle reste en RAM, perdu a la coupure
+  if (id) nvs_set_u64(g_shufNvs, "sh_id", id);
+  nvs_set_u64(g_shufNvs, "sh_pos", ((uint64_t)g_shufSeed << 32) | g_shufPos);
+  nvs_commit(g_shufNvs);
+}
+
+static void shufLoad()
+{
+  const uint64_t want = ((uint64_t)g_plSig << 32) | (uint32_t)gifCount;
+  uint64_t id = 0, st = 0;
+  if (!g_shufNvs && nvs_open("dmdcfg", NVS_READWRITE, &g_shufNvs) != ESP_OK) g_shufNvs = 0;
+  if (g_shufNvs) { nvs_get_u64(g_shufNvs, "sh_id", &id); nvs_get_u64(g_shufNvs, "sh_pos", &st); }
+  g_shufN = gifCount;
+  if (id == want && (uint32_t)st < (uint32_t)gifCount) { g_shufSeed = (uint32_t)(st >> 32); g_shufPos = (uint32_t)st; }
+  else { shufNewCycle(-1); shufSave(want); }
+  Serial.printf("[GIF] cycle aleatoire : %u/%d deja joues\n", (unsigned)g_shufPos, g_shufN);
+}
+
+// Le GIF a la position courante vient d'etre ouvert : passer au suivant.
+static void shufAdvance()
+{
+  if (!playlistRandom || g_shufN <= 0 || g_shufN != gifCount) return;
+  if (g_shufPos + 1 < (uint32_t)g_shufN) g_shufPos++;
+  else
+  {
+    shufNewCycle((int)shufPermute(g_shufPos, g_shufN, g_shufSeed));
+    Serial.println("[GIF] tous les GIF ont ete joues : nouveau cycle aleatoire");
+  }
+  shufSave(0);
+}
+
 String getNextGifRandom()
 {
   if(gifCount<=0) return "";
   try
   {
-    int idx=lastRandomIndex;
-    if(gifCount>1){int t=0;while(idx==lastRandomIndex&&t<10){idx=random(0,gifCount);t++;}}
-    else idx=0;
-    lastRandomIndex=idx;
+    if(g_shufN!=gifCount) shufLoad();
+    const int idx=(int)shufPermute(g_shufPos,gifCount,g_shufSeed);
     if(!idxFileHandle){idxFileHandle=SD.open(playlistIdxPath,FILE_READ);if(!idxFileHandle)return getNextGifSequential();}
     idxFileHandle.seek((uint32_t)idx*4);
     uint32_t offset=0; idxFileHandle.read((uint8_t*)&offset,4);
@@ -7978,6 +8053,7 @@ void openNextGif()
   }
   String next=(nextGifPath.length()>0)?nextGifPath:getNextGif(); nextGifPath="";
   bool ok = (next.length()>0) && openGif(next,false,true,true);
+  if (next.length()>0) shufAdvance();   // meme en cas d'echec d'ouverture, sinon un fichier abime bloquerait le cycle
   // v91 -- BUG REEL confirme sur materiel (abort() decode via addr2line, ELF
   // verifie) : ce prefetch (nextGifPath=getNextGif(), execute a CHAQUE
   // ouverture de GIF reussie) n'etait garde par AUCUN controle heap propre --
@@ -12329,11 +12405,12 @@ uint32_t readSavedSignature()
 {
   File f=SD.open(playlistSigPath,FILE_READ);if(!f)return 0;
   String s=f.readStringUntil('\n');f.close();s.trim();
-  return s.length()?(uint32_t)strtoul(s.c_str(),NULL,10):0;
+  return g_plSig=(s.length()?(uint32_t)strtoul(s.c_str(),NULL,10):0);
 }
 
 bool writeSignature(uint32_t sig)
 {
+  g_plSig=sig;
   if(SD.exists(playlistSigPath))SD.remove(playlistSigPath);
   File f=SD.open(playlistSigPath,FILE_WRITE);if(!f)return false;
   f.println(String(sig));f.close();return true;
@@ -12388,7 +12465,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 442
+#define FW_VERSION_NUM 444
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -14051,7 +14128,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
       goto start_mqtt_task;
     }
     g_playlistStartedThisBoot = true;
-    playIndex=0;lastRandomIndex=-1;currentMode=MODE_PLAYLIST;openNextGif();
+    playIndex=0;currentMode=MODE_PLAYLIST;openNextGif();
     Serial.println("[BOOT] apres 1er openNextGif, heap libre=" + String(ESP.getFreeHeap()) + " maxalloc=" + String(ESP.getMaxAllocHeap()));
   }
 
@@ -15909,9 +15986,14 @@ static float skyEffHour(float h)
   float e = 21.0f + n / nl * 9.0f; if (e >= 24.0f) e -= 24.0f;
   return e;
 }
-static void skyCloud(Adafruit_GFX &g, int x, int y, uint16_t col)
+// Nuage en deux tons (liseré clair sur le dessus, base plus sombre) : la forme se detache du ciel sur les LED, de jour comme de nuit.
+static void skyCloud(Adafruit_GFX &g, int x, int y, uint16_t lit, uint16_t body, uint16_t shade)
 {
-  g.fillCircle(x + 4, y + 5, 4, col); g.fillCircle(x + 11, y + 3, 5, col); g.fillCircle(x + 19, y + 5, 4, col); g.fillRect(x + 4, y + 5, 16, 4, col);
+  for (int dy = 0; dy < 2; dy++) {
+    const uint16_t col = dy ? body : lit;
+    g.fillCircle(x + 5, y + 6 + dy, 4, col); g.fillCircle(x + 12, y + 4 + dy, 6, col); g.fillCircle(x + 21, y + 6 + dy, 4, col); g.fillRect(x + 5, y + 6 + dy, 17, 5 - dy, col);
+  }
+  g.drawFastHLine(x + 3, y + 9, 21, shade); g.drawFastHLine(x + 5, y + 10, 17, shade);
 }
 // cls : classe meteo 0..8 (voir decoWxClass) ; hour : heure locale decimale ; f : numero d'image
 static void skyDraw(Adafruit_GFX &g, float hour, int cls, int f)
@@ -15931,7 +16013,7 @@ static void skyDraw(Adafruit_GFX &g, float hour, int cls, int f)
   if ((cls == 0 || cls == 1) && night) {   // etoiles qui scintillent
     for (int i = 0; i < 16; i++) if (((f / 5) + i * 3) % 7 < 5) g.drawPixel((i * 53 + 7) % 126 + 1, (i * 29 + 3) % 18 + 1, (i & 1) ? display->color565(190, 190, 220) : display->color565(110, 110, 150));
   }
-  if (cls == 0 || cls == 1) {   // astre : soleil de 6 h a 21 h, lune la nuit
+  if (cls == 0 || cls == 1 || (night && cls == 2)) {   // astre : soleil de 6 h a 21 h, lune la nuit (aussi derriere les nuages d'un ciel couvert)
     if (!night) {
       float u = (hour - 6.0f) / 15.0f; if (u < 0) u = 0; if (u > 1) u = 1;
       const int x = (int)(8 + u * 112), y = (int)(24 - 20 * sinf((float)M_PI * u));
@@ -15942,16 +16024,22 @@ static void skyDraw(Adafruit_GFX &g, float hour, int cls, int f)
       g.fillCircle(x, y, 3, display->color565((uint8_t)(190 + 20 * sh), (uint8_t)(170 + 25 * sh), (uint8_t)(50 + 25 * sh)));
     } else {
       const float u = fmodf(hour + 3.0f, 24.0f) / 8.5f;
-      const int x = (int)(10 + u * 108), y = (int)(20 - 14 * sinf((float)M_PI * u));
-      g.drawCircle(x, y, 6 + (int)(1.5f * sinf(f * 0.09f) + 1.5f), display->color565(40, 40, 58));   // v307 : halo de lune qui respire
-      g.fillCircle(x, y, 4, display->color565(190, 186, 155)); g.fillCircle(x + 2, y - 2, 3, display->color565((uint8_t)(top[0] * 0.55f * 0.55f), (uint8_t)(top[1] * 0.55f * 0.55f), (uint8_t)(top[2] * 0.55f * 0.55f)));
+      // croissant entre la temperature et les mini / maxi (avant : souvent cache derriere les chiffres)
+      const int x = (int)(72 + u * 44), y = (int)(15 - 2 * sinf((float)M_PI * u));
+      const uint8_t sr = (uint8_t)(top[0] * 0.55f), sg = (uint8_t)(top[1] * 0.55f), sb = (uint8_t)(top[2] * 0.55f);
+      const uint16_t halo = display->color565(sr + 34, sg + 34, sb + 36);
+      g.fillCircle(x, y, 8 + (int)(1.0f * sinf(f * 0.09f) + 1.0f), display->color565(sr + 14, sg + 14, sb + 18));   // v307 : halo de lune qui respire
+      g.fillCircle(x, y, 7, halo);
+      g.fillCircle(x, y, 5, display->color565(255, 246, 200)); g.fillCircle(x + 3, y - 2, 4, halo);
+      g.drawPixel(x - 3, y + 1, display->color565(215, 205, 165)); g.drawPixel(x - 1, y + 3, display->color565(215, 205, 165));
     }
   }
   if (cls == 1 || (cls >= 2 && cls != 3)) {   // nuages qui derivent
-    const bool dark = (cls == 4 || cls == 5 || cls == 7 || cls == 8); const int n = (cls == 1) ? 2 : 5;
-    const float k = (night ? 0.75f : 0.75f) * (dark ? 0.6f : 1.0f);
-    const uint16_t col = night ? display->color565((uint8_t)(60 * k), (uint8_t)(65 * k), (uint8_t)(85 * k)) : display->color565((uint8_t)(170 * k), (uint8_t)(175 * k), (uint8_t)(190 * k));
-    for (int i = 0; i < n; i++) { const int x = (int)fmodf(i * 61 + f * (0.35f + 0.1f * i), 190.0f) - 30, y = 1 + (i * 7) % 9; skyCloud(g, x, y, col); }
+    const bool dark = (cls == 4 || cls == 5 || cls == 7 || cls == 8); const int n = (cls == 1) ? 3 : 5;
+    const float k = dark ? 0.68f : 1.0f;
+    auto tone = [k](int r, int gr, int b) { return display->color565((uint8_t)(r * k), (uint8_t)(gr * k), (uint8_t)(b * k)); };
+    const uint16_t lit = night ? tone(165, 175, 215) : tone(255, 255, 255), body = night ? tone(88, 98, 135) : tone(185, 192, 210), shade = night ? tone(58, 66, 98) : tone(135, 145, 170);
+    for (int i = 0; i < n; i++) { const int x = (int)fmodf(i * 61 + f * (0.35f + 0.1f * i), 190.0f) - 30, y = 4 + (i * 7) % 8; skyCloud(g, x, y, lit, body, shade); }
   }
   if (cls == 3) {   // brume : bandes qui ondulent
     for (int i = 0; i < 6; i++) {
