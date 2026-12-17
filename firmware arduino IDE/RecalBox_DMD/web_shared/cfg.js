@@ -176,7 +176,7 @@ try { sessionStorage.removeItem('cfgR'); } catch (e) {}   // cfg.js bien arrive 
     var moved = ['silent_boot', 'feat_vpinball_dmd', 'feat_ra_window'].map(function (id) { var e = document.getElementById(id); return e && e.closest('.row'); }).filter(Boolean);
     if (moved.length) {
       var sb = mk('div', 'section'); sb.id = 'rbBoot'; sb.appendChild(txt(mk('h2'), 'bootH'));
-      moved.forEach(function (r) { sb.appendChild(r); });
+      moved.forEach(function (r) { sb.appendChild(r); if (r.querySelector('#feat_ra_window')) { var es = document.getElementById('es_dmd_status'); if (es) sb.appendChild(es); } });   /* la ligne « ES vu / non vu » suit sa case */
       disp.parentNode.insertBefore(sb, disp.nextSibling);
     }
     /* 2) ordre des couleurs : ligne de la section « Affichage », juste apres le planificateur */
