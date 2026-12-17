@@ -8,6 +8,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-17 — Firmware 4.42 and Pi daemon 4.15 (stable): achievement alert status line in the right place
+
+- On the Settings page, the line telling whether EmulationStation has been seen is now under the RetroAchievements alerts box, in “Startup and modes” (it was in “Display”).
+
 ## 2026-12-17 — Recalbox scripts bundle 18 (stable): complete achievement alerts on the ESP32
 
 - EmulationStation sends its alert picture just before the alert window opens, so the ESP32 could show an empty or partial alert. The Recalbox now keeps a copy of that picture and sends it again, complete, once the window is open. Nothing to set.

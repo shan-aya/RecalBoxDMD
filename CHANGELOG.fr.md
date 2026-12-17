@@ -8,6 +8,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-17 — Firmware 4.42 et démon Pi 4.15 (stable) : ligne d'état des alertes de succès à sa place
+
+- Page Réglages : la ligne qui dit si EmulationStation a été vu est maintenant sous la case des alertes RetroAchievements, dans « Démarrage et modes » (elle était dans « Affichage »).
+
 ## 2026-12-17 — Scripts Recalbox lot 18 (stable) : alertes de succès complètes sur l'ESP32
 
 - EmulationStation envoie l'image de son alerte juste avant l'ouverture de la fenêtre, et l'ESP32 pouvait afficher une alerte vide ou incomplète. La Recalbox garde maintenant une copie de cette image et la renvoie, complète, une fois la fenêtre ouverte. Rien à régler.

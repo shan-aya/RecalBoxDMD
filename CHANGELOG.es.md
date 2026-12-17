@@ -8,6 +8,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-17 — Firmware 4.42 y demonio Pi 4.15 (estable): línea de estado de las alertas de logros en su sitio
+
+- Página de Ajustes: la línea que indica si se ha visto EmulationStation está ahora bajo la casilla de alertas RetroAchievements, en «Arranque y modos» (estaba en «Pantalla»).
+
 ## 2026-12-17 — Scripts Recalbox lote 18 (estable): alertas de logros completas en el ESP32
 
 - EmulationStation envía la imagen de su alerta justo antes de abrirse la ventana, y el ESP32 podía mostrar una alerta vacía o incompleta. La Recalbox guarda ahora una copia de esa imagen y la reenvía, completa, una vez abierta la ventana. No hay que ajustar nada.
