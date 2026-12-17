@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-17 — Recalbox scripts bundle 18 (stable): complete achievement alerts on the ESP32
+
+- EmulationStation sends its alert picture just before the alert window opens, so the ESP32 could show an empty or partial alert. The Recalbox now keeps a copy of that picture and sends it again, complete, once the window is open. Nothing to set.
+- To update: run **Mode 9** of the toolkit again, then restart the Recalbox. Tested with simulated alert pictures, not yet with a real achievement.
+
 ## 2026-12-17 — Firmware 4.41 and Pi daemon 4.13 (stable): RetroAchievements alerts, picture left after “RecalBox connected”
 
 - If the “achievements with EmulationStation alerts” option is ticked but EmulationStation has never contacted the DMD (ZeDMD WiFi not set on the Recalbox), achievements are now shown as text instead of nothing, and the Settings page says which case you are in. After restarting the DMD alone, restart the Recalbox too.
