@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-17 — Firmware 4.48 and Pi daemon 4.14 (alpha): picture left on screen after “RecalBox connected”
+
+- After the “RecalBox connected” screen, the fallback picture stayed until you browsed again. The DMD now asks the Recalbox for its current state and shows it.
+
 ## 2026-12-17 — Recalbox scripts bundle 17 (alpha): complete achievement alerts on the ESP32
 
 - EmulationStation sends its alert picture just before the alert window opens, so the ESP32 could show an empty or partial alert. The Recalbox now keeps a copy of that picture and sends it again, complete, once the window is open. Nothing to set.

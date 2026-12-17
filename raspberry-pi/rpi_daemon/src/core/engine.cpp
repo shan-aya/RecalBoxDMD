@@ -1850,6 +1850,7 @@ void Engine::tick() {
       connectedOverlayUntilMs_ = 0;
       drawConnectedFrame(false);               // fin des 5 s : le logo reste SEUL, quel que soit l'etat du clignotement
       d_.show();
+      helloRequested_ = true;                  // la Recalbox renvoie l'etat reel (jeu, systeme ou playlist) : l'image ne reste plus affichee
     } else if (nowMs() - connectedBlinkMs_ >= 400) {  // le message clignote pendant les 5 s
       connectedBlinkMs_ = nowMs();
       connectedVisible_ = !connectedVisible_;

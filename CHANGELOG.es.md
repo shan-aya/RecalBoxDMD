@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-17 — Firmware 4.48 y demonio Pi 4.14 (alpha): imagen que se quedaba tras «RecalBox conectada»
+
+- Tras la pantalla «RecalBox conectada», la imagen de reserva se quedaba hasta volver a navegar. El DMD ahora vuelve a pedir su estado a la Recalbox y lo muestra.
+
 ## 2026-12-17 — Scripts Recalbox lote 17 (alpha): alertas de logros completas en el ESP32
 
 - EmulationStation envía la imagen de su alerta justo antes de abrirse la ventana, y el ESP32 podía mostrar una alerta vacía o incompleta. La Recalbox guarda ahora una copia de esa imagen y la reenvía, completa, una vez abierta la ventana. No hay que ajustar nada.

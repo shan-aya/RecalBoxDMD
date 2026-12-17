@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-17 — Firmware 4.48 et démon Pi 4.14 (alpha) : image qui restait après « RecalBox connectée »
+
+- Après l'écran « RecalBox connectée », l'image de secours restait affichée jusqu'à la navigation suivante. Le DMD redemande désormais son état à la Recalbox et l'affiche.
+
 ## 2026-12-17 — Scripts Recalbox lot 17 (alpha) : alertes de succès complètes sur l'ESP32
 
 - EmulationStation envoie l'image de son alerte juste avant l'ouverture de la fenêtre, et l'ESP32 pouvait afficher une alerte vide ou incomplète. La Recalbox garde maintenant une copie de cette image et la renvoie, complète, une fois la fenêtre ouverte. Rien à régler.
