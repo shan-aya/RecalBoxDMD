@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-17 — Firmware 4.49 and Pi daemon 4.16 (alpha): achievement alert status line in the right place
+
+- On the Settings page, the line telling whether EmulationStation has been seen is now under the RetroAchievements alerts box, in “Startup and modes” (it was in “Display”).
+
 ## 2026-12-17 — Firmware 4.48 and Pi daemon 4.14 (alpha): picture left on screen after “RecalBox connected”
 
 - After the “RecalBox connected” screen, the fallback picture stayed until you browsed again. The DMD now asks the Recalbox for its current state and shows it.

@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-17 — Firmware 4.49 y demonio Pi 4.16 (alpha): línea de estado de las alertas de logros en su sitio
+
+- Página de Ajustes: la línea que indica si se ha visto EmulationStation está ahora bajo la casilla de alertas RetroAchievements, en «Arranque y modos» (estaba en «Pantalla»).
+
 ## 2026-12-17 — Firmware 4.48 y demonio Pi 4.14 (alpha): imagen que se quedaba tras «RecalBox conectada»
 
 - Tras la pantalla «RecalBox conectada», la imagen de reserva se quedaba hasta volver a navegar. El DMD ahora vuelve a pedir su estado a la Recalbox y lo muestra.

@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-17 — Firmware 4.49 et démon Pi 4.16 (alpha) : ligne d'état des alertes de succès à sa place
+
+- Page Réglages : la ligne qui dit si EmulationStation a été vu est maintenant sous la case des alertes RetroAchievements, dans « Démarrage et modes » (elle était dans « Affichage »).
+
 ## 2026-12-17 — Firmware 4.48 et démon Pi 4.14 (alpha) : image qui restait après « RecalBox connectée »
 
 - Après l'écran « RecalBox connectée », l'image de secours restait affichée jusqu'à la navigation suivante. Le DMD redemande désormais son état à la Recalbox et l'affiche.
