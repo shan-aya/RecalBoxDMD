@@ -332,3 +332,15 @@ Informe de cada resultado con **`/alphatest`** en Discord (véase el [README](RE
 5. Desmarcar la opción de las alertas (dejar los logros en partida) y desbloquear otro logro: debe mostrarse en **texto**.
 
 **Esperado** : Cada logro se muestra **completo** (insignia y texto, nunca vacío ni cortado), unos **2 segundos** como máximo después del mensaje en la tele, y luego la pantalla vuelve al juego. En el informe indique el retraso en segundos; si supera 3 segundos, diga si desaparece al reiniciar el DMD y adjunte un registro `/diag`.
+
+## T30 · Varias franjas horarias por widget  —  *ESP32 / Pi / Toolkit*
+
+**Pasos**
+
+1. Hace falta el firmware ESP32 4.52 o el demonio Pi 4.20.
+2. Página web del DMD → **Widgets** → *Programación de widgets*. Marcar *Limitar* en un widget y pulsar **dos veces** **+ Añadir una franja**: el botón desaparece al llegar a 3 franjas (máximo).
+3. Dar a las 3 franjas horas y días distintos: una que **incluya la hora actual** y dos que no. Guardar.
+4. Observar una ronda completa de widgets: el widget debe mostrarse. Después cambiar la franja que coincidía para que **ninguna** incluya la hora actual: el widget ya no debe mostrarse.
+5. Quitar una franja con el botón ✕, guardar y recargar la página: las franjas restantes siguen ahí. Reiniciar el DMD: también siguen.
+
+**Esperado** : El widget se muestra en cuanto **una cualquiera** de sus franjas incluye la hora actual, y nunca en caso contrario. Máximo 3 franjas. Las franjas se conservan al guardar, al recargar la página y al reiniciar.

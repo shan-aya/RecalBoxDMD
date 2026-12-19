@@ -332,3 +332,15 @@ Report each result with **`/alphatest`** on Discord (see the [README](README.md)
 5. Untick the alerts option (keep in-game achievements), unlock another one: it must show as **text**.
 
 **Expected** : Every achievement shows **complete** (badge and text, never empty or cut), within about **2 seconds** of the TV popup, then the screen goes back to the game. In the report give the delay in seconds; if it is over 3 seconds, say whether it went away after restarting the DMD and attach a `/diag` log.
+
+## T30 · Several time windows per widget  —  *ESP32 / Pi / Toolkit*
+
+**Steps**
+
+1. You need ESP32 firmware 4.52 or Pi daemon 4.20.
+2. DMD web page → **Widgets** → *Widget scheduling*. Tick *Limit* on one widget, then press **+ Add a range** twice: the button disappears at 3 windows (maximum).
+3. Give the 3 windows different hours and days: one that **includes the current time**, two that do not. Save.
+4. Watch a full round of widgets: the widget must be shown. Then change the window that matched so that **none** includes the current time: the widget must no longer be shown.
+5. Remove a window with the ✕ button, save, reload the page: the remaining windows are still there. Restart the DMD: they are still there too.
+
+**Expected** : The widget is shown as soon as **any one** of its windows includes the current time, and never otherwise. 3 windows at most. The windows survive saving, reloading the page and a restart.

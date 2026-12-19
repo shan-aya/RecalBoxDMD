@@ -332,3 +332,15 @@ Signalez chaque résultat avec **`/alphatest`** sur Discord (voir le [README](RE
 5. Décocher l'option des alertes (garder les succès en partie), débloquer un autre succès : il doit s'afficher en **texte**.
 
 **Attendu** : Chaque succès s'affiche **en entier** (badge et texte, jamais vide ni coupé), environ **2 secondes** au plus après le message sur la télé, puis l'écran revient au jeu. Dans le compte rendu, indiquez le retard en secondes ; au-delà de 3 secondes, précisez s'il disparaît après un redémarrage du DMD et joignez un journal `/diag`.
+
+## T30 · Plusieurs plages horaires par widget  —  *ESP32 / Pi / Toolkit*
+
+**Étapes**
+
+1. Il faut le firmware ESP32 4.52 ou le démon Pi 4.20.
+2. Page web du DMD → **Widgets** → *Planification des widgets*. Cocher *Limiter* sur un widget, puis appuyer **deux fois** sur **+ Ajouter une plage** : le bouton disparaît à 3 plages (maximum).
+3. Donner aux 3 plages des heures et des jours différents : une qui **contient l'heure actuelle**, deux qui ne la contiennent pas. Enregistrer.
+4. Observer un tour complet des widgets : le widget doit s'afficher. Puis modifier la plage qui correspondait pour qu'**aucune** ne contienne l'heure actuelle : le widget ne doit plus s'afficher.
+5. Retirer une plage avec le bouton ✕, enregistrer, recharger la page : les plages restantes sont toujours là. Redémarrer le DMD : elles y sont encore.
+
+**Attendu** : Le widget s'affiche dès que **l'une** de ses plages contient l'heure actuelle, et jamais sinon. 3 plages au plus. Les plages survivent à l'enregistrement, au rechargement de la page et à un redémarrage.

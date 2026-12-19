@@ -96,6 +96,7 @@ Détail de chaque test (étapes et résultat attendu) : [ALPHA-TESTS.fr.md](ALPH
 | **T27** | ESP32 | Planification des widgets |
 | **T28** | Raspberry Pi | RetroAchievements et retard d'affichage (Raspberry Pi) |
 | **T29** | ESP32 | RetroAchievements et retard d'affichage (ESP32) |
+| **T30** | ESP32 / Pi / Toolkit | Plusieurs plages horaires par widget |
 
 ## ⚠️ À savoir
 

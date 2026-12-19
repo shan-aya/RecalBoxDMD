@@ -96,6 +96,7 @@ Details of each test (steps and expected result): [ALPHA-TESTS.md](ALPHA-TESTS.m
 | **T27** | ESP32 | Widget scheduling |
 | **T28** | Raspberry Pi | RetroAchievements and display delay (Raspberry Pi) |
 | **T29** | ESP32 | RetroAchievements and display delay (ESP32) |
+| **T30** | ESP32 / Pi / Toolkit | Several time windows per widget |
 
 ## ⚠️ Good to know
 
