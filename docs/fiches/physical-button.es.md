@@ -4,7 +4,7 @@
 
 > Un simple pulsador permite controlar el DMD sin abrir la página web: GIF siguiente, pausa, reloj, brillo, pantalla de información… Es **opcional** y está **desactivado** mientras no lo marque. Sirve para el DMD con ESP32 y con Raspberry Pi.
 
-▶️ **Ver el vídeo**: <https://youtu.be/xtrYzhm3B7A>
+▶️ **Ver el vídeo**: <https://youtu.be/AbojAKJiUP4>
 
 <a name="ch1"></a>
 
