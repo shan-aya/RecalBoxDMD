@@ -5,7 +5,7 @@
   "app_sha256": "9d0e0221be8ff96ca38abccf95152f131f323424e8230da66fae4d53d2c48b04",
   "app_size": 1788752,
   "toolkit": 253132,
-  "pi": "4.18",
+  "pi": "4.19",
   "boot_anim_ver": 1,
   "boot_anim_size": 819200,
   "boot_anim_sha256": "0297477442a0fc5edb52df31ec738f8631691b543f3d4a223d9de29a484801c1",
