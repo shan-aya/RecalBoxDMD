@@ -71,7 +71,7 @@ class Engine {
     int addCount = 1;
     int gifs = 10;
     int minutes = 0;
-    uint32_t win[12] = {0};  // periodes d'activation (0 = toujours), voir decowin.h
+    uint32_t win[12][decowin::kSlots] = {{0}};  // periodes d'activation (3 plages par widget, 0 = toujours), voir decowin.h
     bool widgetsOnly = false;  // WIDGET_BG = 1 : aucun GIF, les widgets s'enchainent en continu
   };
   const Deco &deco() const { return deco_; }

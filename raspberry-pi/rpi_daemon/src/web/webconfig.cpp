@@ -476,8 +476,8 @@ WebReply WebConfig::load() {
   }
   {  // periodes d'activation : « id@HH:MM-HH:MM/jours;... », widgets regles seulement
     std::string wl;
-    for (int i = 0; i < 12; i++)
-      if (d.win[i]) wl += (wl.empty() ? "" : ";") + std::to_string(i) + "@" + decowin::format(d.win[i]);
+    for (int i = 0; i < 12; i++)  // une entree par plage (id repete)
+      for (int k = 0; k < decowin::kSlots && d.win[i][k]; k++) wl += (wl.empty() ? "" : ";") + std::to_string(i) + "@" + decowin::format(d.win[i][k]);
     add("deco_win", wl);
   }
   j += "}";
@@ -785,18 +785,28 @@ WebReply WebConfig::save(const WebRequest &r) {
   }
   if (has("deco_win")) {  // la liste remplace TOUTES les plages (vide = aucune)
     const std::string s = arg("deco_win");
-    uint32_t win[12] = {0};
+    uint32_t win[12][decowin::kSlots] = {{0}};
+    unsigned always = 0;  // widgets avec un segment « toute la journee, 7 jours » = toujours actif
     for (size_t pos = 0; pos < s.size();) {
       size_t end = s.find(';', pos);
       if (end == std::string::npos) end = s.size();
       const std::string item = s.substr(pos, end - pos);
       const size_t at = item.find('@');
       const int id = toInt(item);
-      if (at != std::string::npos && at > 0 && id >= 0 && id < 12) win[id] = decowin::parse(item.substr(at + 1));
+      if (at != std::string::npos && at > 0 && id >= 0 && id < 12) {  // id repete = plages supplementaires (3 max)
+        const std::string seg = item.substr(at + 1);
+        const uint32_t w = decowin::parse(seg);
+        for (int k = 0; w && k < decowin::kSlots; k++)
+          if (!win[id][k]) { win[id][k] = w; break; }
+        if (!w && decowin::isAlwaysSegment(seg)) always |= 1u << id;
+      }
       pos = end + 1;
     }
-    for (int i = 0; i < 12; i++)
-      if (win[i] || d.win[i]) kv["WIDGET_WIN_" + std::to_string(i)] = decowin::format(win[i]);
+    for (int i = 0; i < 12; i++) {
+      if (always & (1u << i))
+        for (int k = 0; k < decowin::kSlots; k++) win[i][k] = 0;
+      if (win[i][0] || d.win[i][0]) kv["WIDGET_WIN_" + std::to_string(i)] = decowin::formatList(win[i]);
+    }
   }
   kv["CLOCK_ENABLED"] = mode0 != 0 ? "1" : "0";  // l'horloge est l'element 0 du decor
   kv["CLOCK_DURATION"] = std::to_string(dur0);

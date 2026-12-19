@@ -10,6 +10,12 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-19 — Firmware 4.52 y demonio Pi 4.19 (alpha): hasta 3 franjas horarias por widget
+
+- Página «Planificación de widgets»: cada widget puede tener ahora hasta 3 franjas horarias, con días propios en cada una (botón «+ Añadir una franja», ✕ para quitar una). El widget se muestra si coincide alguna de las franjas. Las franjas anteriores no cambian.
+- Una franja «todo el día» (inicio igual al fin, 7 días) sustituye a las demás franjas del widget.
+- En config.ini, las franjas de un widget se separan con comas: `WIDGET_WIN_1=08:00-12:00/12345,18:00-22:00/67`.
+
 ## 2026-12-17 — Firmware 4.51 y demonio Pi 4.18 (alpha): aleatorio sin repeticiones, cielo del tiempo más visible
 
 - Lista en modo aleatorio: cada GIF se muestra una vez antes de que alguno vuelva, incluso después de apagar el DMD. Cambiar de lista empieza un ciclo nuevo. Un GIF interrumpido (navegación, juego lanzado) cuenta como visto.
