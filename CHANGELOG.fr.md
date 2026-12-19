@@ -8,6 +8,12 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-19 — Firmware 4.45 et démon Pi 4.18 (stable) : jusqu'à 3 plages horaires par widget
+
+- Page « Planification des widgets » : chaque widget peut désormais avoir jusqu'à 3 plages horaires, avec des jours propres à chacune (bouton « + Ajouter une plage », ✕ pour en retirer une). Le widget s'affiche si l'une des plages correspond. Les plages d'avant ne changent pas.
+- Une plage « toute la journée » (début égal à fin, 7 jours) remplace les autres plages du widget.
+- Dans config.ini, les plages d'un widget sont séparées par des virgules : `WIDGET_WIN_1=08:00-12:00/12345,18:00-22:00/67`.
+
 ## 2026-12-17 — Firmware 4.44 et démon Pi 4.17 (stable) : lecture aléatoire sans répétition, ciel météo plus lisible
 
 - Playlist en lecture aléatoire : chaque GIF passe une fois avant qu'un GIF revienne, même après avoir éteint le DMD. Changer de playlist recommence un cycle. Un GIF interrompu (navigation, jeu lancé) compte comme joué.

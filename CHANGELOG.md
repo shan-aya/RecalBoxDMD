@@ -8,6 +8,12 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-19 — Firmware 4.45 and Pi daemon 4.18 (stable): up to 3 time windows per widget
+
+- “Widget scheduling” page: each widget can now have up to 3 time windows, each with its own days (“+ Add a window” button, ✕ to remove one). The widget shows if any of its windows matches. Existing windows are unchanged.
+- An “all day” window (start equal to end, 7 days) replaces the widget's other windows.
+- In config.ini, a widget's windows are separated by commas: `WIDGET_WIN_1=08:00-12:00/12345,18:00-22:00/67`.
+
 ## 2026-12-17 — Firmware 4.44 and Pi daemon 4.17 (stable): shuffle without repeats, clearer weather sky
 
 - Playlist in shuffle mode: every GIF plays once before any GIF comes back, even after the DMD has been switched off. Changing playlist starts a new cycle. A GIF cut short (browsing, game launch) counts as played.

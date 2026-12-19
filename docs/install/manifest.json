@@ -70,7 +70,7 @@
   "wspr_poke.spr_sha256": "1cf8faf2dd8deeed72b2019295859e91d8e29b2ebc605ec7d0bc4856f2324a3a",
   "wspr_shark.spr_size": 119824,
   "wspr_shark.spr_sha256": "a468e6bdd2d278bc8bdf723bbfeda01bba351a21d8ad2d6ba97094bb4fe88a3a",
-  "webpack_hash": "730f698f",
-  "webpack_size": 182389,
-  "webpack_sha256": "730f698ffb9f20485ecad8f0feb96f614be6889b2875f3fcd3b0e0177b9aa623"
+  "webpack_hash": "da46e893",
+  "webpack_size": 182787,
+  "webpack_sha256": "da46e89367f259131ab50a498a17d56355ffec5856eede5535bfd17e197a0b70"
 }

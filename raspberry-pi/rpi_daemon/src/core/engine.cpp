@@ -109,7 +109,7 @@ void Engine::loadDecoConfig() {
   }
   for (int id = 0; id < 12; id++) {  // periodes d'activation : cle absente ou vide = toujours
     const std::string wk = key("win_", id);
-    deco_.win[id] = cfg_.has(wk) ? decowin::parse(cfg_.get(wk)) : 0;
+    decowin::parseList(cfg_.has(wk) ? cfg_.get(wk) : std::string(), deco_.win[id]);
   }
   deco_.mode[6] = 0;  // widget « statistiques » retire du firmware
   deco_.gifs = cfg_.getInt("clock_interval", 10);
@@ -150,7 +150,7 @@ void Engine::startDecoSequence(uint64_t now) {
   int pool[12], addList[12];
   int n = 0, nAdd = 0;
   for (int i = 0; i < 12; i++) {
-    if (i == 6 || (!decoIgnoreWin_ && !decowin::activeNow(deco_.win[i]))) continue;  // hors plage = ecarte
+    if (i == 6 || (!decoIgnoreWin_ && !decowin::activeNowList(deco_.win[i]))) continue;  // hors plage = ecarte
     if (deco_.mode[i] == 1) pool[n++] = i;
     else if (deco_.mode[i] == 2) addList[nAdd++] = i;
   }

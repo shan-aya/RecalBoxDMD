@@ -57,4 +57,49 @@ inline bool activeNow(uint32_t w) {
   return activeAt(w, lt);
 }
 
+// ---- v4.19 : JUSQU'A 3 PLAGES par widget (meme regles que le firmware ESP32 4.52) ----
+// Un widget porte kSlots plages consecutives (0 = emplacement libre) ; il est actif si UNE plage correspond. Texte config.ini : « seg,seg,seg »
+// (separateur « , » : « ; » et « # » sont des commentaires en ligne). Un segment « toute la journee, 7 jours » = toujours actif : liste vidée.
+constexpr int kSlots = 3;
+
+inline bool isAlwaysSegment(const std::string &s) {  // HH:MM-HH:MM/1234567 avec debut == fin
+  return s.size() >= 19 && s.compare(0, 5, s, 6, 5) == 0 && s.compare(12, 7, "1234567") == 0;
+}
+
+// Remplit out[0..kSlots-1] ; segments invalides ignores ; au-dela de 3 : ignores.
+inline void parseList(const std::string &list, uint32_t out[kSlots]) {
+  for (int k = 0; k < kSlots; k++) out[k] = 0;
+  int n = 0;
+  size_t pos = 0;
+  while (pos < list.size() && n < kSlots) {
+    while (pos < list.size() && list[pos] == ' ') pos++;
+    size_t end = list.find(',', pos);
+    if (end == std::string::npos) end = list.size();
+    const std::string seg = list.substr(pos, end - pos);
+    const uint32_t w = parse(seg);
+    if (w) out[n++] = w;
+    else if (isAlwaysSegment(seg)) {
+      for (int k = 0; k < kSlots; k++) out[k] = 0;
+      return;
+    }
+    pos = end + 1;
+  }
+}
+
+inline std::string formatList(const uint32_t w[kSlots]) {  // "" si aucune plage
+  std::string out;
+  for (int k = 0; k < kSlots && w[k]; k++) out += (k ? "," : "") + format(w[k]);
+  return out;
+}
+
+inline bool activeNowList(const uint32_t w[kSlots]) {
+  if (!w[0]) return true;
+  const time_t t = std::time(nullptr);
+  struct tm lt;
+  localtime_r(&t, &lt);
+  for (int k = 0; k < kSlots && w[k]; k++)
+    if (activeAt(w[k], lt)) return true;
+  return false;
+}
+
 }  // namespace decowin
