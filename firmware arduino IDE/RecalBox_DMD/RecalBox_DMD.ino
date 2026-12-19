@@ -1,3 +1,4 @@
+// v452 - 2026-12-19 - safe-modify - ALPHA 4.52, NON publie : PLUSIEURS PLAGES PAR WIDGET (demande utilisateur, 3 max, jours propres a chacune) : decoWin[DECO_MAX][3] (+96 o de RAM statique, pas de heap), config.ini WIDGET_WIN_<n>=HH:MM-HH:MM/jours,HH:MM-HH:MM/jours (l'ancienne ligne a une plage reste valide), widget actif si UNE plage correspond. NON TESTE SUR MATERIEL.
 // v451 - 2026-12-17 - safe-modify - ALPHA 4.51, NON publie : page meteo et fond « ciel » : nuages en deux tons plus visibles, croissant de lune plus grand entre temperature et mini / maxi, visible aussi par temps couvert. NON TESTE SUR MATERIEL.
 // v450 - 2026-12-17 - safe-modify - ALPHA 4.50, NON publie : LECTURE ALEATOIRE SANS REPETITION (demande utilisateur) : chaque GIF de la playlist passe une fois avant qu'un GIF revienne,
 //   cycle memorise en NVS a chaque GIF (survit a la coupure). Voir le bloc shuf* avant getNextGifRandom(). NON TESTE SUR MATERIEL.
@@ -5534,7 +5535,9 @@ bool   g_clockForce = false;         // v269 -- horloge forcee (action 11 du bou
 static bool decoAnyActive() { for (int i = 0; i < DECO_ITEM_COUNT; i++) if (i != 6 && decoMode[i]) return true; return false; }
 // v443 -- PERIODES D'ACTIVATION : une plage horaire + des jours par widget. 0 = toujours actif. Bits 0-10 : minute de debut, 11-21 : minute de fin,
 // 22-28 : jours (bit 0 = lundi). Fin avant debut = la plage passe minuit et appartient au jour ou elle COMMENCE ; debut = fin = journee entiere.
-uint32_t decoWin[DECO_MAX] = {0};
+// v452 -- JUSQU'A 3 PLAGES par widget (DECO_WIN_SLOTS) : decoWin[id][0..2], 0 = emplacement libre (rangees consecutives, le 1er vide termine la liste). Le widget est actif si UNE plage correspond.
+// (DECO_WIN_SLOTS est defini dans web_config.h)
+uint32_t decoWin[DECO_MAX][DECO_WIN_SLOTS] = {{0}};
 static bool g_decoIgnoreWin = false;   // v443 : sequence lancee au bouton physique = les plages sont ignorees
 // « HH:MM-HH:MM/12345 » (1 = lundi ... 7 = dimanche) ; s'arrete au 1er caractere qui n'est pas un jour. Invalide ou aucun jour = 0 (toujours).
 uint32_t decoWinParse(const char *p)
@@ -5558,17 +5561,45 @@ void decoWinFormat(uint32_t w, char *out, size_t n)   // inverse de decoWinParse
   d[k] = 0;
   snprintf(out, n, "%02u:%02u-%02u:%02u/%s", s / 60, s % 60, e / 60, e % 60, d);
 }
-static bool decoActiveNow(int id)
+// v452 -- « seg1,seg2,seg3 » (separateur ',' : ';' et '#' sont des commentaires en ligne pour loadConfig()) : remplit decoWin[id][] avec les segments valides (3 max), vide les autres emplacements. Aucun segment valide = toujours actif.
+void decoWinParseList(int id, const char *p)
 {
-  const uint32_t w = decoWin[id];
-  if (!w) return true;
-  time_t t; time(&t); struct tm lt; localtime_r(&t, &lt);
-  if (lt.tm_year <= 100) return true;                  // heure inconnue (NTP pas encore synchronise) : rien n'est filtre
-  const int cur = lt.tm_hour * 60 + lt.tm_min, s = w & 0x7FF, e = (w >> 11) & 0x7FF;
-  int day = (lt.tm_wday + 6) % 7;                      // 0 = lundi
+  uint32_t v[DECO_WIN_SLOTS] = {0}; int n = 0;
+  while (p && *p && n < DECO_WIN_SLOTS) {
+    while (*p == ' ') p++;                                   // « seg1, seg2 » saisi a la main
+    const uint32_t w = decoWinParse(p);
+    if (w) v[n++] = w;
+    else if (strlen(p) >= 19 && !strncmp(p, p + 6, 5) && !strncmp(p + 12, "1234567", 7)) { memset(v, 0, sizeof(v)); n = 0; break; }   // « toute la journee, 7 jours » = toujours actif : la liste entiere devient « sans limite »
+    p = strchr(p, ','); if (p) p++;
+  }
+  for (int k = 0; k < DECO_WIN_SLOTS; k++) decoWin[id][k] = v[k];
+}
+// inverse : « seg1,seg2 » ; out >= DECO_WIN_SLOTS * 20 ; "" si aucune plage
+void decoWinFormatList(int id, char *out, size_t n)
+{
+  out[0] = 0; size_t len = 0;
+  for (int k = 0; k < DECO_WIN_SLOTS && decoWin[id][k]; k++) {
+    if (len + 21 >= n) break;
+    if (k) out[len++] = ',';
+    decoWinFormat(decoWin[id][k], out + len, n - len); len += strlen(out + len);
+  }
+}
+static bool decoWinMatch(uint32_t w, int cur, int wday)   // wday : 0 = lundi
+{
+  const int s = w & 0x7FF, e = (w >> 11) & 0x7FF;
+  int day = wday;
   if (s < e) { if (cur < s || cur >= e) return false; }
   else if (s > e && cur < s) { if (cur >= e) return false; day = (day + 6) % 7; }   // apres minuit : jour de debut = la veille
   return (w >> (22 + day)) & 1;
+}
+static bool decoActiveNow(int id)
+{
+  if (!decoWin[id][0]) return true;
+  time_t t; time(&t); struct tm lt; localtime_r(&t, &lt);
+  if (lt.tm_year <= 100) return true;                  // heure inconnue (NTP pas encore synchronise) : rien n'est filtre
+  const int cur = lt.tm_hour * 60 + lt.tm_min, wday = (lt.tm_wday + 6) % 7;
+  for (int k = 0; k < DECO_WIN_SLOTS && decoWin[id][k]; k++) if (decoWinMatch(decoWin[id][k], cur, wday)) return true;
+  return false;
 }
 uint8_t decoMainOrder  = 0;   // v268 -- creneau principal : 0 = aleatoire, 1 = dans l'ordre (tourniquet)
 uint8_t decoAddMode    = 0;   // v268 -- widgets « en plus » : 0 = tous dans l'ordre, 1 = decoAddCount tires au hasard
@@ -12520,7 +12551,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 451
+#define FW_VERSION_NUM 452
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -13715,7 +13746,7 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
           if(eq>0&&id>=1&&id<=DECO_EV_COUNT){ String v=line.substring(eq+1); int a=v.indexOf('|'), b=v.indexOf('|',a+1);
             if(a>0&&b>a){ decoEvName[id-1]=v.substring(0,a); decoEvDate[id-1]=(uint32_t)v.substring(a+1,b).toInt(); decoEvYearly[id-1]=(v.substring(b+1).toInt()!=0)?1:0; int c4=v.indexOf('|',b+1); decoEvOn[id-1]=(c4>0&&v.substring(c4+1).toInt()==0)?0:1; } }   // v353 : 4e champ = actif (absent = actif)
         }
-        else if(line.startsWith("DECO_WIN_")){ const int id=line.substring(9).toInt(); const int eq=line.indexOf('='); if(eq>0&&id>=0&&id<DECO_ITEM_COUNT) decoWin[id]=decoWinParse(line.c_str()+eq+1); }   // v443 : periodes d'activation
+        else if(line.startsWith("DECO_WIN_")){ const int id=line.substring(9).toInt(); const int eq=line.indexOf('='); if(eq>0&&id>=0&&id<DECO_ITEM_COUNT) decoWinParseList(id,line.c_str()+eq+1); }   // v443 : periodes d'activation ; v452 : jusqu'a 3 plages separees par ','
         // v273 -- decor : position de l'ephemeride
         else if(line.startsWith("DECO_LAT=")){ decoLat=line.substring(line.indexOf('=')+1).toFloat(); }
         else if(line.startsWith("DECO_LON=")){ decoLon=line.substring(line.indexOf('=')+1).toFloat(); }
