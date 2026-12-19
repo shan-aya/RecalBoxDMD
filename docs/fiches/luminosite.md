@@ -1,31 +1,78 @@
-# 11. 💡 Brightness, schedule and colour order
+# 11. ☀️ Brightness, schedule and colour order
 
 **🇬🇧 English** · [🇫🇷 Français](luminosite.fr.md) · [🇪🇸 Español](luminosite.es.md)
 
-> Set how bright the panel is, schedule time slots and fix swapped colours: it is all under **Settings** on the web page.
+> Set how strong the display is, turn the screen off at night and fix swapped colours. It all starts from the DMD's **⚙ Settings** page.
 
-## Brightness
+▶️ **Watch the video**: <https://youtu.be/jcElkeZlaO0?t=478>
 
-![Brightness](img/luminosite/en/01_reglages.png)
+<a name="ch1"></a>
 
-Web page → **Settings** → **Brightness (%)**: the preview applies live on the DMD.  
-From Recalbox, the manual scripts **DMD Luminosite +10%** and **-10%** (installed by Mode 9) do the same.
+## 1 · Set the brightness
 
-## The scheduler
+![The Settings page](img/luminosite/en/reglages.png)
 
-**Settings** → tick **Scheduler** → **Configure** → **+ Add a slot**.  
-Each slot lasts from its time until the next one; **0 %** turns the screen off; 24 slots at most. Time follows the clock's timezone. A manual change holds until the next slot.
+1. Web page → **⚙ Settings** → **Brightness (%)** slider: the effect shows right away on the DMD.
+2. Click **Save**.
 
-## Colour order
+Start around 35 to 50 %: it is readable, and the power supply works less hard.
 
-If red comes out green or blue, change the order under **Settings** (RGB, RBG, GRB, GBR, BRG, BGR). The DMD then shows a large **R, G, B** for 30 seconds: keep the order where R is red, G is green and B is blue, then **Apply and restart**.
+<a name="ch2"></a>
 
-## Frequently asked questions
+## 2 · Schedule time slots
 
-**The display freezes on bright images**
+![The Brightness scheduler page](img/luminosite/en/planning.png)
+
+1. **Settings** → tick **Brightness scheduler** → **Configure**.
+2. **+ Add a slot**: a time and a percentage.
+3. **Save**.
+
+- Each slot lasts until the next one; the last one runs until the first of the next day.
+- **0 %** turns the screen off.
+- 24 slots at most.
+- The time follows the timezone set for the clock.
+- A manual setting stays valid until the next slot.
+
+Example: 09:00 → 60 %, 20:00 → 30 %, 23:30 → 0 %.
+
+<a name="ch3"></a>
+
+## 3 · Change the brightness without the web page
+
+- **Physical button**: the “Brightness” action steps through 25, 50, 75 and 100 %.
+- **From the Recalbox**: the manual scripts “DMD Luminosite +10%” and “-10%”: they find the DMD by themselves.
+
+<a name="ch4"></a>
+
+## 4 · Swapped colours
+
+![The Colour order menu](img/luminosite/en/couleurs.png)
+
+If red comes out green or blue:
+
+1. **Settings** → **Colour order**.
+2. Choose an order: the DMD shows **R, G, B** in large letters for 30 seconds.
+3. Keep the order where **R is red, G green, B blue**.
+4. **Apply and restart**.
+
+<a name="ch5"></a>
+
+## 5 · 🥧 On a Raspberry Pi
+
+Have an ESP32? Skip to the next part.
+
+- The settings and the scheduler are the same.
+- Changing the colour order restarts the DMD software, not the whole Pi.
+- If the picture flickers, add `gpio_slowdown=` (from 1 to 4) to `config.ini`.
+
+<a name="ch6"></a>
+
+## 6 · It does not work?
+
+### The display freezes or the DMD restarts on bright images
 
 It is usually the power supply: lower the brightness, or use a stronger 5 V supply and a short cable.
 
----
+### The brightness changes by itself
 
-*This sheet is also available on the project's Discord server: type `/fiche`.*
+The scheduler is ticked: check its slots.

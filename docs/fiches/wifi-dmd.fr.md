@@ -1,46 +1,109 @@
-# 7. 📶 Connecter le DMD au Wi-Fi, trouver son IP, la fixer
+# 7. 📶 Connecter le DMD au Wi-Fi et trouver son adresse
 
 [🇬🇧 English](wifi-dmd.md) · **🇫🇷 Français** · [🇪🇸 Español](wifi-dmd.es.md)
 
-> Trois chemins pour le Wi-Fi : le **Mode 1** du toolkit (le plus fiable), le **portail du DMD** au premier démarrage, ou la **page web** du DMD. Ensuite, donnez-lui une **IP fixe** pour que les scripts Recalbox le retrouvent toujours.
+> Le Wi-Fi sert à ouvrir la page web du DMD, à recevoir ce que fait la Recalbox et à mettre à jour. L'ESP32 n'utilise que le **2,4 GHz**. Sur Raspberry Pi, le Wi-Fi se choisit quand le toolkit écrit la carte.
 
-## Régler le Wi-Fi
+▶️ **Voir la vidéo** : <https://youtu.be/wmyB_MD8Rkc?t=24>
 
-**① Mode 1 du toolkit (recommandé)** : l'étape Wi-Fi scanne les réseaux, teste le mot de passe et l'écrit sur la carte SD : le DMD se connecte dès le premier démarrage.  
-**② Portail du DMD** : sans Wi-Fi valide, il crée son propre réseau **`RecalBox-DMD-Config`** ; connectez-vous-y depuis un téléphone et renseignez votre réseau.  
-**③ Page web** : tapez l'IP du DMD (affichée au démarrage) dans un navigateur → page **Wi-Fi** : scan, mot de passe, IP statique, IP de la Recalbox.
+<a name="ch1"></a>
 
-## La page Wi-Fi
+## 1 · Régler le Wi-Fi avec le toolkit (le plus simple)
 
-![La page Wi-Fi](img/wifi-dmd/fr/01_wifi.png)
+![La question Wi-Fi de l'installation guidée](img/wifi-dmd/fr/wifi_toolkit.png)
 
-Scan et choix du réseau, mot de passe, **IP statique** (passerelle, masque, DNS), puis l'**IP de la Recalbox** (une ou plusieurs) et la **Recalbox cible**.
+Pendant l'installation guidée, à la question **WiFi du DMD** :
 
-## IP fixe : UNE méthode, jamais les deux
+1. Choisissez votre réseau **2,4 GHz** (**Actualiser** s'il n'apparaît pas).
+2. Saisissez le mot de passe.
+3. Cliquez **Vérifier**, puis **Continuer**.
 
-Les scripts Recalbox joignent le DMD par son IP : si elle change (DHCP), ils s'arrêtent sans bruit. Deux façons de la fixer :  
-• **Réservation DHCP** sur votre routeur/box (adresse MAC Wi-Fi du DMD → adresse fixe) : en général la plus simple ;  
-• **IP statique** dans le DMD (page web, ou `wifi_static_enabled` / `wifi_static_ip` dans `config.ini`).  
-⚠️ Ne cumulez pas les deux : adresses en conflit, panne difficile à diagnostiquer.
+Le réglage est écrit sur la carte : le DMD se connecte dès le premier démarrage.
 
-## Questions fréquentes
+<a name="ch2"></a>
 
-**Le DMD reboucle sur son point d'accès**
+## 2 · Ou par le réseau de secours du DMD
 
-Évitez le portail : utilisez l'étape Wi-Fi du **Mode 1**. Sinon vérifiez le mot de passe (une faute de frappe est la cause n°1) et la **carte microSD** : une carte défaillante empêche de sauvegarder le Wi-Fi.
+Le DMD crée son propre réseau **RecalBox-DMD-Config** (sans mot de passe) dans ces cas :
 
-**La page web est lente ou ne charge pas**
+- **aucun réseau n'est enregistré** : carte neuve, `config.ini` absent ou illisible, nom de réseau vide ;
+- un mauvais mot de passe (ou un réseau introuvable) **tant que la configuration n'a jamais été enregistrée** depuis la page web ;
+- vous demandez le **mode Wi-Fi de secours**, qui dure 3 minutes : script « DMD WiFi Recovery », bouton physique (appui très long) ou ligne `force_ap_recovery=1` dans `config.ini`.
 
-Le DMD n'accepte qu'une connexion à la fois : ne rechargez pas en rafale. Attendez l'erreur du navigateur, retentez **une fois**, puis redémarrez le DMD si besoin.
+1. Avec un téléphone, rejoignez **RecalBox-DMD-Config**.
+2. Ouvrez **http://192.168.4.1** (le DMD affiche en alternance le nom du réseau et cette adresse).
+3. Choisissez votre réseau (ou tapez son nom), le mot de passe, puis **Sauvegarder & Redémarrer**.
 
-**Comment vérifier le Wi-Fi et la liaison avec la Recalbox ?**
+![La page de configuration Wi-Fi du réseau de secours](img/wifi-dmd/fr/page_secours.png)
 
-Un **appui court sur le bouton BOOT** de l'ESP32 (ou la page web **Diagnostic**) lance le diagnostic Wi-Fi / Recalbox.
+Cette page propose le **Réseau WiFi** (liste, avec **Scanner les réseaux**, ou saisie du nom à la main), le **Mot de passe** (l'œil l'affiche) et une **IP statique** facultative : laissée vide, le DMD prend une adresse automatique (DHCP).
 
-**Une coupure Wi-Fi brève désynchronise l'affichage**
+⚠️ **Mauvais mot de passe : tout dépend du moment.**
 
-Rien à faire : le firmware se reconnecte et se resynchronise avec la Recalbox en quelques secondes.
+- **Première configuration** (carte tout juste préparée) : le DMD ouvre son réseau de secours, ressaisissez le mot de passe.
+- **DMD déjà configuré** (par exemple après un changement de mot de passe sur la box) : il n'ouvre pas ce réseau tout seul et continue d'essayer. Refaites le Wi-Fi avec le toolkit, ou lancez le mode de secours avec le bouton ou la ligne `force_ap_recovery=1` (le script de la Recalbox ne peut pas joindre un DMD hors réseau).
 
----
+<a name="ch3"></a>
 
-*Cette fiche est aussi disponible sur le serveur Discord du projet : tapez `/fiche`.*
+## 3 · Trouver l'adresse du DMD
+
+- Au démarrage, le DMD affiche **WIFI OK** suivi de son adresse (sauf si **Démarrage silencieux** est coché).
+- La liste des appareils de votre box la donne aussi.
+- Le toolkit cherche le DMD tout seul sur le réseau.
+
+Tapez cette adresse dans un navigateur : la page web du DMD s'ouvre.
+
+<a name="ch4"></a>
+
+## 4 · La page Wi-Fi
+
+![La page Wi-Fi de la page web](img/wifi-dmd/fr/wifi_page.png)
+
+- **Réseau** et **Mot de passe**.
+- **IP statique** : adresse, passerelle, masque, DNS.
+- **IP Recalbox** : une ou plusieurs adresses (4 au maximum), séparées par des virgules. Laissé vide, le champ se remplit tout seul si la Recalbox répond au nom « recalbox » sur votre réseau.
+- **Recalbox cible** : « Automatique », ou celle que ce DMD doit suivre.
+
+<a name="ch5"></a>
+
+## 5 · Garder la même adresse
+
+Les scripts Recalbox retrouvent le DMD tout seuls, mais une adresse stable reste utile pour la page web, le **mode natif** et les **scripts manuels**. **Une seule** des deux méthodes :
+
+- **réservation DHCP** sur la box (la plus simple) ;
+- **IP statique** dans le DMD.
+
+⚠️ N'utilisez pas les deux : les adresses entrent en conflit.
+
+<a name="ch6"></a>
+
+## 6 · Vérifier la liaison
+
+![La page Diagnostic](img/wifi-dmd/fr/diag.png)
+
+Un **appui court sur le bouton BOOT** de l'ESP32, ou la page **🩺 Diagnostic**, mesure le signal Wi-Fi, la latence et les pertes avec la Recalbox. Un signal au-dessus de −67 dBm est bon ; en dessous de −75 dBm, rapprochez le DMD de la box.
+
+<a name="ch7"></a>
+
+## 7 · 🥧 Sur un Raspberry Pi
+
+Vous avez un ESP32 ? Passez à la partie suivante.
+
+- Le Wi-Fi se saisit quand le toolkit prépare la carte (Mode 1). La page s'ouvre ensuite à l'adresse affichée par le DMD, ou sur `http://rbpidmd.local/`.
+- Le réseau de secours est le même (**RecalBox-DMD-Config**, `192.168.4.1`) : au premier démarrage sans connexion, ou à la demande pendant 3 minutes (bouton, script « DMD WiFi Recovery »).
+- Un Pi déjà configuré dont le Wi-Fi tombe n'ouvre pas ce réseau : il réessaie tout seul.
+- Le Pi n'a pas de bouton BOOT : pour le diagnostic, utilisez la page **Diagnostic** ou le bouton optionnel.
+
+<a name="ch8"></a>
+
+## 8 · Ça ne marche pas ?
+
+### Le DMD ne se connecte pas
+
+1. Réseau bien en **2,4 GHz** ?
+2. Mot de passe retapé : la faute de frappe est la cause la plus fréquente.
+3. Essayez une autre carte microSD : une carte abîmée n'enregistre pas le réglage.
+
+### La page web est lente ou ne charge pas
+
+Utilisez **un seul onglet**. Attendez l'erreur du navigateur, réessayez une fois, puis redémarrez le DMD.

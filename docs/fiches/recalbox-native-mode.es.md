@@ -1,34 +1,77 @@
-# 9. 🎮 ¿Scripts o modo nativo de Recalbox 11: cuál elegir?
+# 9. 🖥️ Scripts o modo nativo de Recalbox: ¿cuál elegir?
 
 [🇬🇧 English](recalbox-native-mode.md) · [🇫🇷 Français](recalbox-native-mode.fr.md) · **🇪🇸 Español**
 
-> Dos formas de unir Recalbox y el DMD. Con los **scripts** (Modo 9), nuestros scripts controlan la pantalla: logos, hi-scores, logros. Con el **modo nativo** (Recalbox 11), es **EmulationStation** quien controla el panel, que el DMD presenta como un **ZeDMD-WiFi**.
+> Hay dos formas de unir la Recalbox con el DMD. Con los **scripts**, el DMD conserva sus funciones y la Recalbox le dice lo que ocurre. Con el **modo nativo**, la Recalbox dibuja ella misma la pantalla y el DMD solo muestra. **En caso de duda, quédese con los scripts.**
 
-## Comparar
+> El modo nativo es una **opción**, ofrecida para seguir siendo compatible con la forma en que la propia Recalbox gestiona un DMD.
 
-![Comparar](img/recalbox-natif/es/01_natif.png)
+▶️ **Ver el vídeo**: <https://youtu.be/vPMAR-cS9hI?t=548>
 
-**Scripts (Modo 9)**: funciona con las versiones de Recalbox que admite el toolkit; el DMD reproduce logos, widgets y pantallas en juego (hi-score, info del juego, logros, Desafío RB).  
-**Modo nativo**: solo **Recalbox 11**; EmulationStation envía las imágenes directamente al DMD. Si Recalbox se apaga o deja de responder, el DMD **vuelve solo a su lista**.  
-  
-Si duda: quédese con los **scripts**, es el camino más completo.
+<a name="ch1"></a>
 
-## Activar el modo nativo
+## 1 · Comparar
 
-**1.** Página web del DMD → **Ajustes** → marque **modo Recalbox nativo** → **Guardar y reiniciar**.  
-**2.** En Recalbox 11, en el menú DMD de EmulationStation, active la pantalla DMD e indique la **IP del DMD** como dirección Wi-Fi (el DMD habla ZeDMD-WiFi, UDP puerto 3333). Dé al DMD una **IP fija** (ficha de Wi-Fi).  
-**3.** Sus ajustes (reloj, brillo, lista) se conservan si vuelve al modo scripts: desmarque y reinicie.
+| | Scripts (Modo 9) | Modo nativo |
+|---|---|---|
+| Quién dibuja la pantalla | el DMD | la Recalbox (EmulationStation) |
+| Recalbox | versiones admitidas por el toolkit | Recalbox 11 |
+| Playlist, reloj, widgets | sí | no |
+| Hi-scores | los del DMD | los que publica la Recalbox |
+| Info del juego y logros de RetroAchievements del DMD | sí | no |
+| Página web, Wi-Fi, actualización | sí | sí |
+| Qué instalar en la Recalbox | los scripts | nada, un ajuste |
 
-## Preguntas frecuentes
+<a name="ch2"></a>
 
-**La actualización del firmware falla en modo nativo (`echec:heure`)**
+## 2 · Activar el modo nativo
 
-Afecta a firmwares **3.84 y anteriores**: la hora no se sincroniza en este modo. Desmarque el modo nativo, **Guardar y reiniciar**, lance la actualización y vuelva a marcarlo. Desde la 3.85 no hay que hacer nada.
+![La sección Modo Recalbox nativo](img/recalbox-natif/es/natif.png)
 
-**¿Y con Recalbox 10?**
+1. Dé al DMD una **dirección fija** (ficha Wi-Fi).
+2. Página web del DMD → **⚙ Ajustes** → marque **Modo Recalbox nativo** y confirme.
+3. Pulse **Guardar y reiniciar**.
+4. En la Recalbox 11: **Menú principal** (Start) → **Opciones avanzadas** → **DMD SETTINGS**. Deje **DMD MARQUEE** en ON y escriba la dirección del DMD en **ZEDMD WIFI ADDRESS**.
 
-El modo nativo requiere una Recalbox cuyo EmulationStation sepa controlar un DMD (Recalbox 11). En Recalbox 10, use los **scripts** (Modo 9).
+![El menú DMD SETTINGS de Recalbox 11](img/recalbox-natif/es/rb_options_dmd.png)
 
----
+Las casillas de Pinball y de alertas RetroAchievements aparecen en gris: conservan su valor.
 
-*Esta ficha también está en el servidor de Discord del proyecto: escriba `/fiche`.*
+<a name="ch3"></a>
+
+## 3 · Qué cambia
+
+- Los **hi-scores** siguen mostrándose: son los que publica la Recalbox.
+- El botón físico solo conserva el brillo, la pantalla apagada, la pantalla de información, la URL de configuración, el diagnóstico y el mantenimiento.
+- Las órdenes de los scripts se ignoran.
+
+<a name="ch4"></a>
+
+## 4 · Volver a los scripts
+
+1. Página web → **Ajustes** → desmarque **Modo Recalbox nativo**.
+2. **Guardar y reiniciar**.
+
+Sus ajustes (reloj, brillo, playlist) se recuperan.
+
+<a name="ch5"></a>
+
+## 5 · 🥧 En una Raspberry Pi
+
+¿Tiene un ESP32? Pase a la siguiente parte.
+
+- El modo nativo también funciona: la misma casilla en **Ajustes**, el mismo menú en la Recalbox.
+- La Pi vuelve a mostrar la última imagen recibida al arrancar.
+
+<a name="ch6"></a>
+
+## 6 · ¿No funciona?
+
+### La pantalla se queda vacía
+
+1. ¿La dirección escrita en la Recalbox es la del DMD y no ha cambiado?
+2. ¿Se reinició el DMD después de marcar la casilla?
+
+### Actualización imposible (`echec:heure`)
+
+Solo con un firmware 3.84 o anterior: desmarque el modo nativo, reinicie, actualice y vuelva a marcarlo.

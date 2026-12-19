@@ -2,32 +2,83 @@
 
 [🇬🇧 English](recalbox-scripts.md) · **🇫🇷 Français** · [🇪🇸 Español](recalbox-scripts.es.md)
 
-> Les **scripts Recalbox** préviennent le DMD de ce qui se passe (jeu lancé, navigation, veille…). Ils s'installent avec le **Mode 9** du toolkit (ou le Mode 1, qui le fait aussi) et se **réinstallent après chaque mise à jour**.
+> Les scripts tournent sur la Recalbox et racontent au DMD ce qui s'y passe : jeu choisi, jeu lancé, veille… Sans eux, le DMD ne joue que sa playlist. L'installation guidée les pose déjà ; cette fiche sert à les installer à part ou à les **mettre à jour**.
 
-## À quoi ils servent
+▶️ **Voir la vidéo** : <https://youtu.be/wmyB_MD8Rkc?t=235>
 
-Quand vous lancez un jeu, un script Recalbox (`marquee[rungame,endgame,…].sh`) envoie l'événement en **UDP** au DMD, qui cherche et affiche le logo du jeu. D'autres scripts gèrent la récupération Wi-Fi, la config web, la luminosité, les hi-scores / infos jeu / succès RetroAchievements et le Challenge RB.
+<a name="ch1"></a>
 
-## Les installer
+## 1 · Avant de commencer
 
-![Les installer](img/scripts-recalbox/fr/01_advanced.png)
+- La Recalbox est **allumée**, sur le même réseau que le PC.
+- Le DMD est connecté au Wi-Fi (fiche Wi-Fi).
 
-**1.** Recalbox **allumée** et visible sur le réseau (partage réseau accessible depuis le PC).  
-**2.** Toolkit → onglet **Avancé** → **MODE 9 — Installer scripts Recalbox** → **Démarrer**.  
-Le mode copie les scripts dans `/recalbox/share/userscripts/` et **retire au passage les anciennes versions**.  
-**3.** Vérifiez que l'**IP de la Recalbox** est bien renseignée côté DMD (page Wi-Fi) et que l'IP du DMD est joignable depuis la Recalbox.  
-À la main : copiez les fichiers `marquee[...].sh` dans ce dossier.
+<a name="ch2"></a>
 
-## Questions fréquentes
+## 2 · Installer
 
-**Plus rien ne marche après une mise à jour**
+1. Toolkit → onglet **Avancé** → **Installer les scripts Recalbox** (Mode 9).
+2. Vérifiez l'**adresse ou le nom de la Recalbox**.
+3. Cliquez **Installer / Mettre à jour**.
 
-Les scripts installés sont peut-être trop anciens (certaines mises à jour changent le protocole). Relancez le **Mode 9** (ou le Mode 1), puis voyez UPGRADING.md si vous veniez d'une version très ancienne.
+![Le Mode 9 du toolkit : Installation des scripts Recalbox](img/scripts-recalbox/fr/m9_fenetre.png)
 
-**Recalbox ne pilote pas le DMD**
+4. **Redémarrez la Recalbox** : à la fin de la copie, le toolkit vous propose de le faire (**Oui**). Les scripts ne sont pris en compte qu'au démarrage.
 
-Vérifiez : scripts présents dans `userscripts`, IP de la Recalbox saisie dans le DMD, IP du DMD **stable** (voir la fiche Wi-Fi) et joignable. Sur Recalbox 11, essayez le **mode natif** (fiche dédiée).
+![La question de redémarrage de la Recalbox](img/scripts-recalbox/fr/m9_reboot.png)
 
----
+Les scripts sont copiés dans le partage de la Recalbox, dossier `userscripts`, et les anciennes versions sont retirées. Le toolkit copie aussi les fichiers de hi-score manquants, sans écraser les vôtres.
 
-*Cette fiche est aussi disponible sur le serveur Discord du projet : tapez `/fiche`.*
+<a name="ch3"></a>
+
+## 3 · Ce qui est installé
+
+**Automatiques** (rien à faire) :
+
+| Script | Rôle |
+|---|---|
+| marquee | logo du jeu et du système, veille, arrêt |
+| dmd_score | hi-score et infos du jeu |
+| dmd_achievement | succès RetroAchievements |
+| dmd_rbwidgets | Challenge en cours, récompenses, santé |
+| dmd_vpx_config | réglages Visual Pinball utiles au DMD |
+
+**Manuels** (dossier `userscripts/manual`) : page de configuration, diagnostic, luminosité +10 % et −10 %, redémarrage du DMD, récupération Wi-Fi. Pour les lancer : **Menu principal** (Start) → **Paramètres avancés** → **Scripts utilisateurs**.
+
+![Le menu Scripts utilisateurs](img/scripts-recalbox/fr/rb_scripts.png)
+
+<a name="ch4"></a>
+
+## 4 · Comment le DMD et la Recalbox se trouvent
+
+Le DMD contacte les adresses saisies dans **IP Recalbox** (page Wi-Fi). Les scripts automatiques retiennent alors son adresse : ils la retrouvent même si elle change. Plusieurs DMD peuvent suivre la même Recalbox.
+
+<a name="ch5"></a>
+
+## 5 · Mettre à jour
+
+Après une mise à jour du firmware, la page web du DMD peut signaler que les scripts sont à mettre à jour : relancez le Mode 9, puis redémarrez la Recalbox.
+
+<a name="ch6"></a>
+
+## 6 · 🥧 Sur un Raspberry Pi
+
+Vous avez un ESP32 ? Passez à la partie suivante.
+
+- Ce sont les **mêmes scripts** et le même Mode 9 : rien à installer en plus.
+- Saisissez l'adresse de la Recalbox dans la page **Wi-Fi** du Pi. Sans elle, le Pi ne s'annonce pas et aucun script ne l'atteint.
+
+<a name="ch7"></a>
+
+## 7 · Ça ne marche pas ?
+
+### Le DMD reste sur sa playlist
+
+1. Avez-vous **redémarré la Recalbox** après l'installation ?
+2. L'**IP Recalbox** est-elle juste (page Wi-Fi) ?
+3. La page **Diagnostic** obtient-elle une réponse de la Recalbox ?
+4. La case **Mode Recalbox natif** est-elle décochée ?
+
+### Un script manuel ne fait rien
+
+Les scripts manuels trouvent le DMD tout seuls. S'ils affichent « Aucun DMD trouve », vérifiez que le DMD est allumé et sur le même réseau, puis redémarrez la Recalbox. Si un script reste sans effet, relancez le Mode 9 du toolkit pour installer les scripts à jour.
