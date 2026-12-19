@@ -8,7 +8,7 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
-## 2026-12-19 — Firmware 4.45 and Pi daemon 4.18 (stable): up to 3 time windows per widget
+## 2026-12-19 — Firmware 4.45 and Pi daemon 4.19 (stable): up to 3 time windows per widget
 
 - “Widget scheduling” page: each widget can now have up to 3 time windows, each with its own days (“+ Add a window” button, ✕ to remove one). The widget shows if any of its windows matches. Existing windows are unchanged.
 - An “all day” window (start equal to end, 7 days) replaces the widget's other windows.
