@@ -1,8 +1,8 @@
 {
  "_doc": "Plan de tests alpha (source : bot Discord, alpha_tests.py). Lu par le toolkit alpha : fenetre « Tests alpha ».",
  "targets": {
-  "esp32": "4.51",
-  "pi": "4.18",
+  "esp32": "4.52",
+  "pi": "4.20",
   "toolkit": "253132",
   "channel": "alpha"
  },
@@ -1039,6 +1039,44 @@
     "en": "Every achievement shows **complete** (badge and text, never empty or cut), within about **2 seconds** of the TV popup, then the screen goes back to the game. In the report give the delay in seconds; if it is over 3 seconds, say whether it went away after restarting the DMD and attach a `/diag` log.",
     "fr": "Chaque succès s'affiche **en entier** (badge et texte, jamais vide ni coupé), environ **2 secondes** au plus après le message sur la télé, puis l'écran revient au jeu. Dans le compte rendu, indiquez le retard en secondes ; au-delà de 3 secondes, précisez s'il disparaît après un redémarrage du DMD et joignez un journal `/diag`.",
     "es": "Cada logro se muestra **completo** (insignia y texto, nunca vacío ni cortado), unos **2 segundos** como máximo después del mensaje en la tele, y luego la pantalla vuelve al juego. En el informe indique el retraso en segundos; si supera 3 segundos, diga si desaparece al reiniciar el DMD y adjunte un registro `/diag`."
+   },
+   "warn": {}
+  },
+  {
+   "id": "T30",
+   "area": "ALL",
+   "title": {
+    "en": "Several time windows per widget",
+    "fr": "Plusieurs plages horaires par widget",
+    "es": "Varias franjas horarias por widget"
+   },
+   "steps": {
+    "en": [
+     "You need ESP32 firmware 4.52 or Pi daemon 4.20.",
+     "DMD web page → **Widgets** → *Widget scheduling*. Tick *Limit* on one widget, then press **+ Add a range** twice: the button disappears at 3 windows (maximum).",
+     "Give the 3 windows different hours and days: one that **includes the current time**, two that do not. Save.",
+     "Watch a full round of widgets: the widget must be shown. Then change the window that matched so that **none** includes the current time: the widget must no longer be shown.",
+     "Remove a window with the ✕ button, save, reload the page: the remaining windows are still there. Restart the DMD: they are still there too."
+    ],
+    "fr": [
+     "Il faut le firmware ESP32 4.52 ou le démon Pi 4.20.",
+     "Page web du DMD → **Widgets** → *Planification des widgets*. Cocher *Limiter* sur un widget, puis appuyer **deux fois** sur **+ Ajouter une plage** : le bouton disparaît à 3 plages (maximum).",
+     "Donner aux 3 plages des heures et des jours différents : une qui **contient l'heure actuelle**, deux qui ne la contiennent pas. Enregistrer.",
+     "Observer un tour complet des widgets : le widget doit s'afficher. Puis modifier la plage qui correspondait pour qu'**aucune** ne contienne l'heure actuelle : le widget ne doit plus s'afficher.",
+     "Retirer une plage avec le bouton ✕, enregistrer, recharger la page : les plages restantes sont toujours là. Redémarrer le DMD : elles y sont encore."
+    ],
+    "es": [
+     "Hace falta el firmware ESP32 4.52 o el demonio Pi 4.20.",
+     "Página web del DMD → **Widgets** → *Programación de widgets*. Marcar *Limitar* en un widget y pulsar **dos veces** **+ Añadir una franja**: el botón desaparece al llegar a 3 franjas (máximo).",
+     "Dar a las 3 franjas horas y días distintos: una que **incluya la hora actual** y dos que no. Guardar.",
+     "Observar una ronda completa de widgets: el widget debe mostrarse. Después cambiar la franja que coincidía para que **ninguna** incluya la hora actual: el widget ya no debe mostrarse.",
+     "Quitar una franja con el botón ✕, guardar y recargar la página: las franjas restantes siguen ahí. Reiniciar el DMD: también siguen."
+    ]
+   },
+   "expect": {
+    "en": "The widget is shown as soon as **any one** of its windows includes the current time, and never otherwise. 3 windows at most. The windows survive saving, reloading the page and a restart.",
+    "fr": "Le widget s'affiche dès que **l'une** de ses plages contient l'heure actuelle, et jamais sinon. 3 plages au plus. Les plages survivent à l'enregistrement, au rechargement de la page et à un redémarrage.",
+    "es": "El widget se muestra en cuanto **una cualquiera** de sus franjas incluye la hora actual, y nunca en caso contrario. Máximo 3 franjas. Las franjas se conservan al guardar, al recargar la página y al reiniciar."
    },
    "warn": {}
   }
