@@ -3,8 +3,9 @@
 //
 // safe-modify — Historique des modifications
 // ============================================
-// Version actuelle : v119
+// Version actuelle : v120
 //
+// v120 — 2026-12-19 — safe-modify — PLUSIEURS PLAGES PAR WIDGET (firmware stable 4.45, 3 max, jours propres à chacune ; report de l'alpha v122) : /load et /save répètent l'id, config.ini WIDGET_WIN_<n>=seg,seg ; page /config/schedule : « + plage », suppression d'une plage.
 // v119 — 2026-12-16 — safe-modify — Page Réglages : état « EmulationStation connecté » sous la case des alertes RetroAchievements (firmware v440).
 // v118 — 2026-12-13 — safe-modify — Page Widgets (demande utilisateur) : « Planification des widgets » au-dessus de « RAZ durées des widgets », meme largeur, une ligne d'explication a cote de chaque bouton ; titre de la page de planification renomme pareil.
 //
@@ -1031,9 +1032,11 @@ extern bool   btnEnabled;
 #define DECO_EV_COUNT 10    // v92 -- evenements du compte a rebours (5 jusqu'en v352 ; 10 depuis v353)
 extern uint8_t decoMode[DECO_MAX];
 extern uint8_t decoDur[DECO_MAX];
-extern uint32_t decoWin[DECO_MAX];   // v119 -- periodes d'activation (0 = toujours), voir decoWinParse() dans RecalBox_DMD.ino
+#define DECO_WIN_SLOTS 3   // v122 -- plages par widget (meme valeur que dans RecalBox_DMD.ino)
+extern uint32_t decoWin[DECO_MAX][DECO_WIN_SLOTS];   // v119 -- periodes d'activation (0 = toujours), voir decoWinParse() dans RecalBox_DMD.ino ; v122 : 3 plages par widget
 uint32_t decoWinParse(const char *p);
 void decoWinFormat(uint32_t w, char *out, size_t n);
+void decoWinFormatList(int id, char *out, size_t n);   // v122
 extern String playlistLast;   // v352
 extern bool decoWidgetsOnly;   // v107 -- fond : false = playlist de GIFs, true = widgets seuls (sans playlist)
 extern uint8_t decoMainOrder, decoAddMode, decoAddCount, decoTrigMode;   // v86/v87
@@ -4136,13 +4139,15 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#eee;padd
 <div id="msg" class="msg"></div>
 <script>
 const PAGE_I18N={
-fr:{title:'RecalBox DMD - Planification',h1:'Planification des widgets',intro:'Cochez « Limiter » pour qu\'un widget ne s\'affiche que pendant une plage horaire et certains jours. Sans la coche, il est toujours actif. Une fin avant le début passe minuit (22:00 à 06:00, le jour coché est celui du début) ; début égal à fin : toute la journée. Si tous les widgets sont hors plage, les GIFs continuent (en « widgets seuls », l\'horloge reste affichée). Le bouton Aperçu et le bouton physique ignorent les plages.',lim:'Limiter',from:'de',to:'à',days:'Lu,Ma,Me,Je,Ve,Sa,Di',off:'(désactivé)',bad:'{w} : il faut une heure de début, une heure de fin et au moins un jour. Rien n\'a été enregistré.',names:'Horloge,Date,Éphéméride,Compte à rebours,Ambiance,Météo,,Citations,Challenge Recalbox,Récompenses Recalbox,Santé Recalbox,Scores en direct',back:'Retour',save:'Enregistrer',resume:'Reprendre DMD'},
-en:{title:'RecalBox DMD - Scheduling',h1:'Widget scheduling',intro:'Tick « Limit » to show a widget only during a time range on chosen days. Unticked, it is always active. An end earlier than the start goes past midnight (22:00 to 06:00, the ticked day is the starting one); start equal to end: all day. If every widget is out of its range, the GIFs keep playing (in « widgets only » mode, the clock stays on). The Preview button and the physical button ignore schedules.',lim:'Limit',from:'from',to:'to',days:'Mo,Tu,We,Th,Fr,Sa,Su',off:'(disabled)',bad:'{w}: a start time, an end time and at least one day are needed. Nothing was saved.',names:'Clock,Date,Sun times,Countdown,Ambience,Weather,,Quotes,Recalbox challenge,Recalbox rewards,Recalbox health,Live scores',back:'Back',save:'Save',resume:'Resume DMD'},
-es:{title:'RecalBox DMD - Programación',h1:'Programación de widgets',intro:'Marque « Limitar » para que un widget solo aparezca en una franja horaria y ciertos días. Sin marcar, está siempre activo. Un fin anterior al inicio pasa la medianoche (22:00 a 06:00, el día marcado es el de inicio); inicio igual a fin: todo el día. Si todos los widgets están fuera de su franja, los GIF continúan (en « solo widgets », queda el reloj). El botón Vista previa y el botón físico ignoran los horarios.',lim:'Limitar',from:'de',to:'a',days:'Lu,Ma,Mi,Ju,Vi,Sá,Do',off:'(desactivado)',bad:'{w}: se necesitan una hora de inicio, una de fin y al menos un día. No se guardó nada.',names:'Reloj,Fecha,Efemérides,Cuenta atrás,Ambiente,Tiempo,,Citas,Reto Recalbox,Logros Recalbox,Salud Recalbox,Marcadores',back:'Volver',save:'Guardar',resume:'Reanudar DMD'}
+fr:{title:'RecalBox DMD - Planification',h1:'Planification des widgets',intro:'Cochez « Limiter » pour qu\'un widget ne s\'affiche que pendant une ou plusieurs plages horaires (3 au maximum, jours propres à chacune). Sans la coche, il est toujours actif. Une fin avant le début passe minuit (22:00 à 06:00, le jour coché est celui du début) ; début égal à fin : toute la journée. Si tous les widgets sont hors plage, les GIFs continuent (en « widgets seuls », l\'horloge reste affichée). Le bouton Aperçu et le bouton physique ignorent les plages.',lim:'Limiter',addr:'+ Ajouter une plage',delr:'Supprimer cette plage',from:'de',to:'à',days:'Lu,Ma,Me,Je,Ve,Sa,Di',off:'(désactivé)',bad:'{w} : il faut une heure de début, une heure de fin et au moins un jour. Rien n\'a été enregistré.',names:'Horloge,Date,Éphéméride,Compte à rebours,Ambiance,Météo,,Citations,Challenge Recalbox,Récompenses Recalbox,Santé Recalbox,Scores en direct',back:'Retour',save:'Enregistrer',resume:'Reprendre DMD'},
+en:{title:'RecalBox DMD - Scheduling',h1:'Widget scheduling',intro:'Tick « Limit » to show a widget only during one or more time ranges (3 at most, each with its own days). Unticked, it is always active. An end earlier than the start goes past midnight (22:00 to 06:00, the ticked day is the starting one); start equal to end: all day. If every widget is out of its range, the GIFs keep playing (in « widgets only » mode, the clock stays on). The Preview button and the physical button ignore schedules.',lim:'Limit',addr:'+ Add a range',delr:'Delete this range',from:'from',to:'to',days:'Mo,Tu,We,Th,Fr,Sa,Su',off:'(disabled)',bad:'{w}: a start time, an end time and at least one day are needed. Nothing was saved.',names:'Clock,Date,Sun times,Countdown,Ambience,Weather,,Quotes,Recalbox challenge,Recalbox rewards,Recalbox health,Live scores',back:'Back',save:'Save',resume:'Resume DMD'},
+es:{title:'RecalBox DMD - Programación',h1:'Programación de widgets',intro:'Marque « Limitar » para que un widget solo aparezca en una o varias franjas horarias (3 como máximo, con días propios). Sin marcar, está siempre activo. Un fin anterior al inicio pasa la medianoche (22:00 a 06:00, el día marcado es el de inicio); inicio igual a fin: todo el día. Si todos los widgets están fuera de su franja, los GIF continúan (en « solo widgets », queda el reloj). El botón Vista previa y el botón físico ignoran los horarios.',lim:'Limitar',addr:'+ Añadir una franja',delr:'Eliminar esta franja',from:'de',to:'a',days:'Lu,Ma,Mi,Ju,Vi,Sá,Do',off:'(desactivado)',bad:'{w}: se necesitan una hora de inicio, una de fin y al menos un día. No se guardó nada.',names:'Reloj,Fecha,Efemérides,Cuenta atrás,Ambiente,Tiempo,,Citas,Reto Recalbox,Logros Recalbox,Salud Recalbox,Marcadores',back:'Volver',save:'Guardar',resume:'Reanudar DMD'}
 };
 const IDS=[0,1,2,3,5,11,4,7,8,9,10];
 let currentLang='fr',W={},M={};
-IDS.forEach(function(id){W[id]={on:false,f:'08:00',t:'18:00',d:'1234567'};M[id]='0';});
+const MAXR=3;
+function newR(){return {f:'08:00',t:'18:00',d:'1234567'};}
+IDS.forEach(function(id){W[id]={on:false,r:[newR()]};M[id]='0';});
 function showPageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='flex';}
 function hidePageLoadingOverlay(){var el=document.getElementById('pageLoadingOverlay');if(el)el.style.display='none';}
 function tr(k){return (PAGE_I18N[currentLang]&&PAGE_I18N[currentLang][k])||(window.CFG_I18N&&CFG_I18N[currentLang]&&CFG_I18N[currentLang][k])||PAGE_I18N.fr[k]||(window.CFG_I18N&&CFG_I18N.fr&&CFG_I18N.fr[k])||k;}
@@ -4160,12 +4165,17 @@ function build(){
     if(M[id]==='0'){const s=el('span',' '+tr('off'));s.className='st';n.appendChild(s);}
     h.appendChild(n);h.appendChild(box(tr('lim'),w.on,function(v){w.on=v;build();}));r.appendChild(h);
     if(w.on){
-      const t=el('div');
-      [['from','f'],['to','t']].forEach(function(p){t.appendChild(document.createTextNode(tr(p[0])));const i=el('input');i.type='time';i.value=w[p[1]];i.onchange=i.oninput=function(){w[p[1]]=i.value;};t.appendChild(i);});
-      r.appendChild(t);
-      const d=el('div');d.style.marginTop='8px';
-      days.forEach(function(name,k){const c=String(k+1);d.appendChild(box(name,w.d.indexOf(c)>=0,function(v){w.d=w.d.replace(c,'')+(v?c:'');w.d=w.d.split('').sort().join('');}));});
-      r.appendChild(d);
+      w.r.forEach(function(g,gi){
+        const blk=el('div');blk.style.cssText='margin-top:8px;padding:6px 8px;border-left:3px solid #2a3458';
+        const t=el('div');
+        [['from','f'],['to','t']].forEach(function(p){t.appendChild(document.createTextNode(tr(p[0])));const i=el('input');i.type='time';i.value=g[p[1]];i.onchange=i.oninput=function(){g[p[1]]=i.value;};t.appendChild(i);});
+        if(w.r.length>1){const x=el('button','\u2715');x.type='button';x.title=tr('delr');x.style.cssText='background:none;border:1px solid #555;color:#eee;border-radius:4px;padding:4px 8px;cursor:pointer';x.onclick=function(){w.r.splice(gi,1);build();};t.appendChild(x);}
+        blk.appendChild(t);
+        const d=el('div');d.style.marginTop='8px';
+        days.forEach(function(name,k){const c=String(k+1);d.appendChild(box(name,g.d.indexOf(c)>=0,function(v){g.d=g.d.replace(c,'')+(v?c:'');g.d=g.d.split('').sort().join('');}));});
+        blk.appendChild(d);r.appendChild(blk);
+      });
+      if(w.r.length<MAXR){const a=el('button',tr('addr'));a.type='button';a.style.cssText='margin-top:8px;background:#0f3460;border:1px solid #333;color:#eee;border-radius:4px;padding:6px 12px;cursor:pointer';a.onclick=function(){w.r.push(newR());build();};r.appendChild(a);}
     }
     root.appendChild(r);
   });
@@ -4179,7 +4189,7 @@ function applyLang(backend){
 function setLang(c){localStorage.setItem('dmd_lang',c);applyLang();fetch('/save-language',{method:'POST',body:'language='+c,headers:{'Content-Type':'application/x-www-form-urlencoded'}}).catch(function(){});}
 function save(){
   const out=[],names=tr('names').split(',');
-  for(const id of IDS){const w=W[id];if(!w.on)continue;if(!w.f||!w.t||!w.d){const t=tr('bad').replace('{w}',names[id]);msgLocal(t,false);alert(t);return;}out.push(id+'@'+w.f.substring(0,5)+'-'+w.t.substring(0,5)+'/'+w.d);}
+  for(const id of IDS){const w=W[id];if(!w.on)continue;for(const g of w.r){if(!g.f||!g.t||!g.d){const t=tr('bad').replace('{w}',names[id]);msgLocal(t,false);alert(t);return;}out.push(id+'@'+g.f.substring(0,5)+'-'+g.t.substring(0,5)+'/'+g.d);}}
   msg(tr('saving'),true);
   const p=new URLSearchParams({deco_win:out.join(';')});
   fetch('/save',{method:'POST',body:wdBodyAll(p),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.text()).then(x=>{const ok=x.includes('OK');msg(ok?tr('saving'):x,ok);if(ok)wdClearAll();}).catch(()=>msgLocal(tr('save_err'),false));
@@ -4188,7 +4198,7 @@ function resumeDmd(){fetch('/dmd-resume',{method:'POST'}).then(()=>msgLocal(tr('
 function fetchTimeout(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t));}
 function loadConfig(){return fetchTimeout('/load',{},45000).catch(()=>fetchTimeout('/load',{},45000)).then(r=>r.json()).then(d=>{
   const dr=wdGet();IDS.forEach(function(id){const k='deco_mode_'+id;M[id]=dr[k]!==undefined?dr[k]:(d[k]||'0');});
-  String(d.deco_win||'').split(';').forEach(function(s){const m=s.match(/^(\d+)@(\d\d:\d\d)-(\d\d:\d\d)\/([1-7]+)$/);if(m&&W[m[1]])W[m[1]]={on:true,f:m[2],t:m[3],d:m[4]};});
+  String(d.deco_win||'').split(';').forEach(function(s){const m=s.match(/^(\d+)@(\d\d:\d\d)-(\d\d:\d\d)\/([1-7]+)$/);if(m&&W[m[1]]){const w=W[m[1]];if(!w.on){w.on=true;w.r=[];}if(w.r.length<MAXR)w.r.push({f:m[2],t:m[3],d:m[4]});}});
   $('saveBt').disabled=false;build();
 }).catch(()=>msgLocal(tr('load_err'),false));}
 fetchTimeout('/lang',{},45000).then(r=>r.json()).then(d=>{applyLang(d.language);return loadConfig();}).catch(()=>{applyLang();return loadConfig();}).finally(hidePageLoadingOverlay);
@@ -5277,7 +5287,7 @@ static void handleWebConfigLoad()
   json += ",\"deco_bg\":\"" + String(decoWidgetsOnly ? 1 : 0) + "\""; json += ",\"deco_trigger\":\"" + String(decoTrigMode) + "\""; json += ",\"deco_main_order\":\"" + String(decoMainOrder) + "\""; json += ",\"deco_add_mode\":\"" + String(decoAddMode) + "\""; json += ",\"deco_add_count\":\"" + String(decoAddCount) + "\"";   // v86
   for (int i = 0; i < DECO_ITEM_COUNT; i++) { json += ",\"deco_mode_" + String(i) + "\":\"" + String(decoMode[i]) + "\""; json += ",\"deco_dur_" + String(i) + "\":\"" + String(decoDur[i]) + "\""; }   // v85
   json += ",\"deco_win\":\"";   // v119 : « id@HH:MM-HH:MM/jours;... », widgets regles seulement
-  { bool first = true; for (int i = 0; i < DECO_ITEM_COUNT; i++) if (decoWin[i]) { char b[24]; decoWinFormat(decoWin[i], b, sizeof(b)); if (!first) json += ';'; first = false; json += String(i) + "@" + b; } }
+  { bool first = true; for (int i = 0; i < DECO_ITEM_COUNT; i++) for (int k = 0; k < DECO_WIN_SLOTS && decoWin[i][k]; k++) { char b[24]; decoWinFormat(decoWin[i][k], b, sizeof(b)); if (!first) json += ';'; first = false; json += String(i) + "@" + b; } }   // v122 : une entree par plage (id repete)
   json += "\"";
   json += "}";
   Serial.println("[WEB] load: " + String(millis() - t0) + "ms"); // DIAGNOSTIC TEMPORAIRE
@@ -7059,13 +7069,20 @@ static void handleWebConfigSave()
   if (webServer->hasArg("deco_add_count"))   { int v = webServer->arg("deco_add_count").toInt();   if (v >= 1 && v <= 10) decoAddCount = (uint8_t)v; }
   if (webServer->hasArg("deco_win")) {   // v119 : la liste remplace TOUTES les plages (vide = aucune)
     const String s = webServer->arg("deco_win");
-    for (int i = 0; i < DECO_ITEM_COUNT; i++) decoWin[i] = 0;
+    uint16_t alwaysMask = 0;
+    for (int i = 0; i < DECO_ITEM_COUNT; i++) for (int k = 0; k < DECO_WIN_SLOTS; k++) decoWin[i][k] = 0;
     for (int pos = 0; pos < (int)s.length(); ) {
       const int semi = s.indexOf(';', pos), at = s.indexOf('@', pos), end = semi < 0 ? (int)s.length() : semi;
       const int id = s.substring(pos, end).toInt();
-      if (at > pos && at < end && id >= 0 && id < DECO_ITEM_COUNT) decoWin[id] = decoWinParse(s.c_str() + at + 1);
+      if (at > pos && at < end && id >= 0 && id < DECO_ITEM_COUNT) {   // v122 : id repete = plages supplementaires (3 max, les suivantes ignorees)
+        const char *seg = s.c_str() + at + 1;
+        const uint32_t w = decoWinParse(seg);
+        for (int k = 0; w && k < DECO_WIN_SLOTS; k++) if (!decoWin[id][k]) { decoWin[id][k] = w; break; }
+        if (!w && strlen(seg) >= 19 && !strncmp(seg, seg + 6, 5) && !strncmp(seg + 12, "1234567", 7)) alwaysMask |= (1u << id);   // « toute la journee, 7 jours » = toujours actif : efface les autres plages du widget
+      }
       pos = end + 1;
     }
+    for (int i = 0; i < DECO_ITEM_COUNT; i++) if (alwaysMask & (1u << i)) for (int k = 0; k < DECO_WIN_SLOTS; k++) decoWin[i][k] = 0;
   }
   for (int i = 0; i < DECO_ITEM_COUNT; i++) {
     String km = "deco_mode_" + String(i), kd = "deco_dur_" + String(i);
@@ -7228,9 +7245,9 @@ static void handleWebConfigSave()
   f.println("# Sequence : fond (0 playlist de GIFs, 1 widgets seuls sans playlist), declencheur, ordre, widgets supplementaires ; a regler depuis la page web");
   f.println("WIDGET_BG=" + String(decoWidgetsOnly ? 1 : 0)); f.println("WIDGET_TRIGGER=" + String(decoTrigMode)); f.println("WIDGET_MAIN_ORDER=" + String(decoMainOrder)); f.println("WIDGET_ADD_MODE=" + String(decoAddMode)); f.println("WIDGET_ADD_COUNT=" + String(decoAddCount));   // v86 -- v328 : ces 5 lignes etaient AVALEES par le commentaire « // v311 » (jamais ecrites : widgets seuls, declencheur, ordre, nombre d'extras perdus au redemarrage)
   for (int i = 0; i < DECO_ITEM_COUNT; i++) { f.println("WIDGET_MODE_" + String(i) + "=" + String(decoMode[i])); f.println("WIDGET_DUR_" + String(i) + "=" + String(decoDur[i])); }
-  { bool hdr = false; for (int i = 0; i < DECO_ITEM_COUNT; i++) if (decoWin[i]) {   // v119 : widgets regles seulement
-      if (!hdr) { hdr = true; f.println("# Periodes d'activation d'un widget : heure de debut, heure de fin, jours (1 lundi a 7 dimanche) ; a regler depuis la page Horaires"); }
-      char b[24]; decoWinFormat(decoWin[i], b, sizeof(b)); f.println("WIDGET_WIN_" + String(i) + "=" + b); } }
+  { bool hdr = false; for (int i = 0; i < DECO_ITEM_COUNT; i++) if (decoWin[i][0]) {   // v119 : widgets regles seulement
+      if (!hdr) { hdr = true; f.println("# Periodes d'activation d'un widget : heure de debut, heure de fin, jours (1 lundi a 7 dimanche) ; 3 plages max separees par des virgules ; a regler depuis la page Horaires"); }
+      char b[64]; decoWinFormatList(i, b, sizeof(b)); f.println("WIDGET_WIN_" + String(i) + "=" + b); } }
   f.println();
   // first_boot ne passe a 0 QUE si la config est reellement complete
   // (playlist par defaut ET IP Recalbox renseignees) -- bug corrige
