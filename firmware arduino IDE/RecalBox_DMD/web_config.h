@@ -7150,16 +7150,20 @@ static void handleWebConfigSave()
   if (webServer->hasArg("deco_add_count"))   { int v = webServer->arg("deco_add_count").toInt();   if (v >= 1 && v <= 10) decoAddCount = (uint8_t)v; }
   if (webServer->hasArg("deco_win")) {   // v119 : la liste remplace TOUTES les plages (vide = aucune)
     const String s = webServer->arg("deco_win");
+    uint16_t alwaysMask = 0;
     for (int i = 0; i < DECO_ITEM_COUNT; i++) for (int k = 0; k < DECO_WIN_SLOTS; k++) decoWin[i][k] = 0;
     for (int pos = 0; pos < (int)s.length(); ) {
       const int semi = s.indexOf(';', pos), at = s.indexOf('@', pos), end = semi < 0 ? (int)s.length() : semi;
       const int id = s.substring(pos, end).toInt();
       if (at > pos && at < end && id >= 0 && id < DECO_ITEM_COUNT) {   // v122 : id repete = plages supplementaires (3 max, les suivantes ignorees)
-        const uint32_t w = decoWinParse(s.c_str() + at + 1);
+        const char *seg = s.c_str() + at + 1;
+        const uint32_t w = decoWinParse(seg);
         for (int k = 0; w && k < DECO_WIN_SLOTS; k++) if (!decoWin[id][k]) { decoWin[id][k] = w; break; }
+        if (!w && strlen(seg) >= 19 && !strncmp(seg, seg + 6, 5) && !strncmp(seg + 12, "1234567", 7)) alwaysMask |= (1u << id);   // « toute la journee, 7 jours » = toujours actif : efface les autres plages du widget
       }
       pos = end + 1;
     }
+    for (int i = 0; i < DECO_ITEM_COUNT; i++) if (alwaysMask & (1u << i)) for (int k = 0; k < DECO_WIN_SLOTS; k++) decoWin[i][k] = 0;
   }
   for (int i = 0; i < DECO_ITEM_COUNT; i++) {
     String km = "deco_mode_" + String(i), kd = "deco_dur_" + String(i);
