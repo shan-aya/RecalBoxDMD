@@ -39,11 +39,13 @@ Each widget, clock included, can be shown only at certain hours and on certain d
 1. On the **Widgets & Clock** page, click **Widget scheduling**.
 2. Tick **Limit** for the widget you want.
 3. Choose the start time (**from**), the end time (**to**) and the days.
-4. Click **Save**.
+4. For another range with its own days, click **+ Add a range** (3 at most); the ✕ button removes one.
+5. Click **Save**.
 
 • Unticked, the widget is always active.  
+• Several ranges (firmware **4.45**, alpha: 4.52, or Pi daemon **4.19**, alpha: 4.20): the widget is shown as soon as any one of them matches.  
 • An end earlier than the start goes past midnight: from 22:00 to 06:00, the ticked day is the starting one.  
-• Start equal to end: all day.  
+• Start equal to end: all day; with all 7 days ticked, this range replaces the widget's other ranges.  
 • If every widget is out of its range, the GIFs keep playing; in **widgets only** mode, the clock stays on.  
 • The **Preview** button and the physical button ignore schedules, and schedules do not apply until the DMD has received the time from the network.  
 • If you go back to an older version and save settings there, the schedules are erased.

@@ -39,11 +39,13 @@ Chaque widget, horloge comprise, peut n'être affiché qu'à certaines heures et
 1. Sur la page **Widgets & Horloge**, cliquez sur **Planification des widgets**.
 2. Cochez **Limiter** pour le widget voulu.
 3. Choisissez l'heure de début (**de**), l'heure de fin (**à**) et les jours.
-4. Cliquez sur **Enregistrer**.
+4. Pour une autre plage, avec ses propres jours, cliquez sur **+ Ajouter une plage** (3 au maximum) ; le bouton ✕ retire une plage.
+5. Cliquez sur **Enregistrer**.
 
 • Sans la coche, le widget est toujours actif.  
+• Plusieurs plages (firmware **4.45**, alpha : 4.52, ou démon Pi **4.19**, alpha : 4.20) : le widget s'affiche dès que l'une d'elles correspond.  
 • Une fin avant le début passe minuit : de 22:00 à 06:00, le jour coché est celui du début.  
-• Début égal à fin : toute la journée.  
+• Début égal à fin : toute la journée ; avec les 7 jours cochés, cette plage remplace les autres plages du widget.  
 • Si tous les widgets sont hors plage, les GIF continuent ; en **widgets seuls**, l'horloge reste affichée.  
 • Le bouton **Aperçu** et le bouton physique ignorent les plages, qui ne s'appliquent pas non plus tant que le DMD n'a pas reçu l'heure du réseau.  
 • Si vous revenez à une version plus ancienne et y enregistrez des réglages, les plages sont effacées.

@@ -39,11 +39,13 @@ Cada widget, reloj incluido, puede mostrarse solo a ciertas horas y en ciertos d
 1. En la página **Widgets y Reloj**, pulse **Programación de widgets**.
 2. Marque **Limitar** en el widget deseado.
 3. Elija la hora de inicio (**de**), la de fin (**a**) y los días.
-4. Pulse **Guardar**.
+4. Para otra franja, con sus propios días, pulse **+ Añadir una franja** (3 como máximo); el botón ✕ quita una franja.
+5. Pulse **Guardar**.
 
 • Sin marcar, el widget está siempre activo.  
+• Varias franjas (firmware **4.45**, alpha: 4.52, o demonio Pi **4.19**, alpha: 4.20): el widget se muestra en cuanto coincide una cualquiera.  
 • Un fin anterior al inicio pasa la medianoche: de 22:00 a 06:00, el día marcado es el de inicio.  
-• Inicio igual a fin: todo el día.  
+• Inicio igual a fin: todo el día; con los 7 días marcados, esa franja sustituye a las demás franjas del widget.  
 • Si todos los widgets están fuera de su franja, los GIF continúan; en **solo widgets**, queda el reloj.  
 • El botón **Vista previa** y el botón físico ignoran los horarios, que tampoco se aplican mientras el DMD no haya recibido la hora de la red.  
 • Si vuelve a una versión anterior y guarda ajustes en ella, los horarios se borran.
