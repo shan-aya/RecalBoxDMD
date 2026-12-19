@@ -10,7 +10,7 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
-## 2026-12-19 — Firmware 4.52 y demonio Pi 4.19 (alpha): hasta 3 franjas horarias por widget
+## 2026-12-19 — Firmware 4.52 y demonio Pi 4.20 (alpha): hasta 3 franjas horarias por widget
 
 - Página «Planificación de widgets»: cada widget puede tener ahora hasta 3 franjas horarias, con días propios en cada una (botón «+ Añadir una franja», ✕ para quitar una). El widget se muestra si coincide alguna de las franjas. Las franjas anteriores no cambian.
 - Una franja «todo el día» (inicio igual al fin, 7 días) sustituye a las demás franjas del widget.

@@ -10,7 +10,7 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
-## 2026-12-19 — Firmware 4.52 et démon Pi 4.19 (alpha) : jusqu'à 3 plages horaires par widget
+## 2026-12-19 — Firmware 4.52 et démon Pi 4.20 (alpha) : jusqu'à 3 plages horaires par widget
 
 - Page « Planification des widgets » : chaque widget peut désormais avoir jusqu'à 3 plages horaires, avec des jours propres à chacune (bouton « + Ajouter une plage », ✕ pour en retirer une). Le widget s'affiche si l'une des plages correspond. Les plages d'avant ne changent pas.
 - Une plage « toute la journée » (début égal à fin, 7 jours) remplace les autres plages du widget.
