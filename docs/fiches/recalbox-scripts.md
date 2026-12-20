@@ -4,7 +4,7 @@
 
 > The scripts run on the Recalbox and tell the DMD what is going on: game selected, game launched, sleep… Without them, the DMD only plays its playlist. The guided installation already puts them in place; this sheet is for installing them on their own or **updating** them.
 
-▶️ **Watch the video**: <https://youtu.be/jcElkeZlaO0?t=241>
+▶️ **Watch the video**: <https://youtu.be/vLLwTVWQPJs?t=241>
 
 <a name="ch1"></a>
 

@@ -4,7 +4,7 @@
 
 > Le DMD se règle depuis un navigateur, sur téléphone ou PC, sans rien installer. Tapez son **adresse IP** (affichée au démarrage). La page existe en français, anglais et espagnol (liste en haut à droite). Ce guide fait le tour des huit pages, une par une.
 
-▶️ **Voir la vidéo** : <https://youtu.be/wmyB_MD8Rkc?t=360>
+▶️ **Voir la vidéo** : <https://youtu.be/UekQZk1Md3M?t=360>
 
 <a name="ch1"></a>
 

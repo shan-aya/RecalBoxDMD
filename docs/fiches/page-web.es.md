@@ -4,7 +4,7 @@
 
 > El DMD se configura desde un navegador, en un teléfono o un PC, sin instalar nada. Escriba su **dirección IP** (se muestra al arrancar). La página existe en francés, inglés y español (lista arriba a la derecha). Esta guía recorre las ocho páginas, una por una.
 
-▶️ **Ver el vídeo**: <https://youtu.be/vPMAR-cS9hI?t=353>
+▶️ **Ver el vídeo**: <https://youtu.be/loG5fLdHedw?t=353>
 
 <a name="ch1"></a>
 

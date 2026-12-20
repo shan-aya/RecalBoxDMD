@@ -4,7 +4,7 @@
 
 > Los scripts se ejecutan en la Recalbox y cuentan al DMD lo que ocurre: juego elegido, juego lanzado, reposo… Sin ellos, el DMD solo reproduce su playlist. La instalación guiada ya los coloca; esta ficha sirve para instalarlos por separado o para **actualizarlos**.
 
-▶️ **Ver el vídeo**: <https://youtu.be/vPMAR-cS9hI?t=227>
+▶️ **Ver el vídeo**: <https://youtu.be/loG5fLdHedw?t=227>
 
 <a name="ch1"></a>
 

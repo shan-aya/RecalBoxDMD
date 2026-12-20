@@ -4,7 +4,7 @@
 
 > Ajuste la fuerza de la pantalla, apáguela por la noche y corrija los colores invertidos. Todo parte de la página **⚙ Ajustes** del DMD.
 
-▶️ **Ver el vídeo**: <https://youtu.be/vPMAR-cS9hI?t=457>
+▶️ **Ver el vídeo**: <https://youtu.be/loG5fLdHedw?t=457>
 
 <a name="ch1"></a>
 

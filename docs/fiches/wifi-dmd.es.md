@@ -4,7 +4,7 @@
 
 > El Wi-Fi sirve para abrir la página web del DMD, para recibir lo que hace la Recalbox y para actualizar. El ESP32 solo usa los **2,4 GHz**. En una Raspberry Pi, el Wi-Fi se elige cuando el toolkit escribe la tarjeta.
 
-▶️ **Ver el vídeo**: <https://youtu.be/vPMAR-cS9hI?t=23>
+▶️ **Ver el vídeo**: <https://youtu.be/loG5fLdHedw?t=23>
 
 <a name="ch1"></a>
 

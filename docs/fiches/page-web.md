@@ -4,7 +4,7 @@
 
 > The DMD is set up from a browser, on a phone or a PC, with nothing to install. Type its **IP address** (shown at startup). The page exists in French, English and Spanish (list at the top right). This guide goes through the eight pages, one by one.
 
-▶️ **Watch the video**: <https://youtu.be/jcElkeZlaO0?t=370>
+▶️ **Watch the video**: <https://youtu.be/vLLwTVWQPJs?t=370>
 
 <a name="ch1"></a>
 

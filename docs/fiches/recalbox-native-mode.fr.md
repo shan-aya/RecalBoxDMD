@@ -6,7 +6,7 @@
 
 > Le mode natif est une **option**, proposée pour rester compatible avec la façon dont Recalbox gère elle-même un DMD.
 
-▶️ **Voir la vidéo** : <https://youtu.be/wmyB_MD8Rkc?t=564>
+▶️ **Voir la vidéo** : <https://youtu.be/UekQZk1Md3M?t=564>
 
 <a name="ch1"></a>
 

@@ -4,7 +4,7 @@
 
 > Réglez la force de l'affichage, éteignez l'écran la nuit et corrigez des couleurs inversées. Tout part de la page **⚙ Réglages** du DMD.
 
-▶️ **Voir la vidéo** : <https://youtu.be/wmyB_MD8Rkc?t=468>
+▶️ **Voir la vidéo** : <https://youtu.be/UekQZk1Md3M?t=468>
 
 <a name="ch1"></a>
 

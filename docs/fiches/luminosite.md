@@ -4,7 +4,7 @@
 
 > Set how strong the display is, turn the screen off at night and fix swapped colours. It all starts from the DMD's **⚙ Settings** page.
 
-▶️ **Watch the video**: <https://youtu.be/jcElkeZlaO0?t=478>
+▶️ **Watch the video**: <https://youtu.be/vLLwTVWQPJs?t=478>
 
 <a name="ch1"></a>
 
