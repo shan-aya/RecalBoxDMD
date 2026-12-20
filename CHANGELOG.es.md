@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-20 — Scripts Recalbox lote 19 (alpha): fin de la falsa alerta «lote 18 disponible»
+
+- Una Recalbox 11 recibe sus scripts con el Modo 9 desde la rama alpha, mientras que la página web de un DMD estable espera el lote estable: el aviso «lote 18 disponible (lote 17 instalado)» no podía desaparecer nunca. El número de lote alpha vuelve a estar por encima del estable (regla alpha > estable): 19. Ningún script cambia.
+- Para actualizar: vuelve a ejecutar el **Modo 9** del kit de herramientas.
+
 ## 2026-12-19 — Firmware 4.52 y demonio Pi 4.20 (alpha): hasta 3 franjas horarias por widget
 
 - Página «Planificación de widgets»: cada widget puede tener ahora hasta 3 franjas horarias, con días propios en cada una (botón «+ Añadir una franja», ✕ para quitar una). El widget se muestra si coincide alguna de las franjas. Las franjas anteriores no cambian.

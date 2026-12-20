@@ -289,6 +289,38 @@ jobs:
               with open(summary, "a", encoding="utf-8") as f:
                   f.write("### Numerotation alpha / stable\n" + "\n".join(lines) + "\n")
 
+      - name: Warn if the alpha scripts bundle is not above the stable one (SCRIPTS_BUNDLE of dmd_udp_resync.py)
+        shell: python
+        run: |
+          # GARDE-FOU DE NUMEROTATION DES LOTS DE SCRIPTS (jamais bloquant ; ajoute apres l'incident du 2026-12-20 : stable 18 / alpha 17). Regle alpha > stable (CHANNELS.md) :
+          # une Recalbox 11 recoit ses scripts de la branche alpha (Mode 9) ; si le lot alpha est <= au lot stable, la page web d'un DMD stable affiche « lot N disponible » sans fin.
+          # Les deux numeros sont lus par l'API sur main ET alpha (le workflow ne voit que sa propre branche en checkout).
+          import os, re, urllib.request
+          P = "tools/recalbox_scripts/dmd_helpers/dmd_udp_resync.py"
+          def bundle(br):
+              req = urllib.request.Request("https://api.github.com/repos/${{ github.repository }}/contents/" + P + "?ref=" + br,
+                                           headers={"Accept": "application/vnd.github.raw", "Authorization": "Bearer ${{ secrets.GITHUB_TOKEN }}", "User-Agent": "sync-installer-version"})
+              m = re.search(rb"^SCRIPTS_BUNDLE\s*=\s*(\d+)", urllib.request.urlopen(req, timeout=30).read(), re.M)
+              return int(m.group(1)) if m else None
+          try:
+              st, al = bundle("main"), bundle("alpha")
+          except Exception as e:
+              print(f"::warning::lot de scripts illisible sur main / alpha ({e}) - garde-fou saute")
+              raise SystemExit(0)
+          if st is None or al is None:
+              print(f"::warning::SCRIPTS_BUNDLE introuvable (stable {st}, alpha {al}) - garde-fou saute")
+              raise SystemExit(0)
+          if al <= st:
+              msg = (f"Lot de scripts Recalbox : alpha ({al}) n'est pas au-dessus de stable ({st}). Une Recalbox 11 (scripts pris sur alpha par le Mode 9) "
+                     f"affichera « lot {st} disponible » sur un DMD stable sans pouvoir le faire disparaitre. Regle alpha > stable (CHANNELS.md) : passer SCRIPTS_BUNDLE alpha au-dessus de {st}.")
+              print("::warning::" + msg)
+              summary = os.environ.get("GITHUB_STEP_SUMMARY")
+              if summary:
+                  with open(summary, "a", encoding="utf-8") as f:
+                      f.write("### Numerotation des lots de scripts alpha / stable\n- " + msg + "\n")
+          else:
+              print(f"Lot de scripts : alpha {al} > stable {st} - ok")
+
       - name: Normalize the title of the PC toolkit releases (rule - tool vN using with recalboxDMD v4.xx)
         shell: python
         run: |

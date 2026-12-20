@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-20 — Recalbox scripts bundle 19 (alpha): no more false undle 18 available notice
+
+- A Recalbox 11 gets its scripts from the alpha branch through Mode 9, while the web page of a stable DMD expects the stable bundle, so the undle 18 available (bundle 17 installed) notice could never go away. The alpha bundle number is back above the stable one (alpha > stable rule): 19. No script changes.
+- To update: run the toolkit **Mode 9** again.
+
 ## 2026-12-19 — Firmware 4.52 and Pi daemon 4.20 (alpha): up to 3 time windows per widget
 
 - “Widget scheduling” page: each widget can now have up to 3 time windows, each with its own days (“+ Add a window” button, ✕ to remove one). The widget shows if any of its windows matches. Existing windows are unchanged.

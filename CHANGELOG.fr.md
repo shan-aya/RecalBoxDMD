@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-20 — Scripts Recalbox lot 19 (alpha) : fin de la fausse alerte « lot 18 disponible »
+
+- Une Recalbox 11 reçoit ses scripts par le Mode 9 depuis la branche alpha, alors que la page web d'un DMD stable attend le lot stable : l'alerte « lot 18 disponible (lot 17 installé) » ne pouvait donc jamais disparaître. Le numéro de lot alpha repasse au-dessus du stable (règle alpha > stable) : 19. Aucun script ne change.
+- Pour mettre à jour : relance le **Mode 9** de la boîte à outils.
+
 ## 2026-12-19 — Firmware 4.52 et démon Pi 4.20 (alpha) : jusqu'à 3 plages horaires par widget
 
 - Page « Planification des widgets » : chaque widget peut désormais avoir jusqu'à 3 plages horaires, avec des jours propres à chacune (bouton « + Ajouter une plage », ✕ pour en retirer une). Le widget s'affiche si l'une des plages correspond. Les plages d'avant ne changent pas.
