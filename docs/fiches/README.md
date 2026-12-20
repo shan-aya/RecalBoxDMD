@@ -17,6 +17,7 @@ Une fiche par fonction, écrite pour l'utilisateur, avec captures. Le bot Discor
 
 ## 3 · Premier démarrage et liaison avec Recalbox / First boot and link with Recalbox / Primer arranque y enlace con Recalbox
 
+- **•** 🗺️ Parcours : relier et régler son DMD — [FR](parcours-etape3.fr.md) · [EN](parcours-etape3.md) · [ES](parcours-etape3.es.md)
 - **7.** 📶 Connecter le DMD au Wi-Fi, trouver son IP, la fixer — [FR](wifi-dmd.fr.md) · [EN](wifi-dmd.md) · [ES](wifi-dmd.es.md)
 - **8.** 📜 Installer les scripts Recalbox (Mode 9) — [FR](recalbox-scripts.fr.md) · [EN](recalbox-scripts.md) · [ES](recalbox-scripts.es.md)
 - **9.** 🎮 Scripts ou mode natif Recalbox 11 : lequel choisir ? — [FR](recalbox-native-mode.fr.md) · [EN](recalbox-native-mode.md) · [ES](recalbox-native-mode.es.md)
