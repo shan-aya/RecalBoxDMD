@@ -18,7 +18,8 @@
 | Recalbox | versiones admitidas por el toolkit | Recalbox 11 |
 | Playlist, reloj, widgets | sí | no |
 | Hi-scores | los del DMD | los que publica la Recalbox |
-| Info del juego y logros de RetroAchievements del DMD | sí | no |
+| Logros de RetroAchievements | los del DMD | los que gestiona la Recalbox |
+| Info del juego del DMD | sí | no |
 | Página web, Wi-Fi, actualización | sí | sí |
 | Qué instalar en la Recalbox | los scripts | nada, un ajuste |
 
@@ -41,7 +42,7 @@ Las casillas de Pinball y de alertas RetroAchievements aparecen en gris: conserv
 
 ## 3 · Qué cambia
 
-- Los **hi-scores** siguen mostrándose: son los que publica la Recalbox.
+- Los **hi-scores** y los **logros** siguen mostrándose: la Recalbox los publica y los gestiona.
 - El botón físico solo conserva el brillo, la pantalla apagada, la pantalla de información, la URL de configuración, el diagnóstico y el mantenimiento.
 - Las órdenes de los scripts se ignoran.
 

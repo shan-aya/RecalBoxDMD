@@ -18,7 +18,8 @@
 | Recalbox | versions supported by the toolkit | Recalbox 11 |
 | Playlist, clock, widgets | yes | no |
 | Hi-scores | the DMD's own | the ones the Recalbox publishes |
-| The DMD's game info and RetroAchievements | yes | no |
+| RetroAchievements | the DMD's | handled by the Recalbox |
+| The DMD's game info | yes | no |
 | Web page, Wi-Fi, update | yes | yes |
 | To install on the Recalbox | the scripts | nothing, one setting |
 
@@ -41,7 +42,7 @@ The Pinball and RetroAchievements alerts boxes are greyed out: they keep their v
 
 ## 3 · What changes
 
-- The **hi-scores** stay displayed: they are the ones the Recalbox publishes.
+- The **hi-scores** and the **achievements** stay displayed: the Recalbox publishes and handles them.
 - The physical button only keeps brightness, screen off, the info screen, the config URL, the diagnostic and maintenance.
 - The scripts' commands are ignored.
 
