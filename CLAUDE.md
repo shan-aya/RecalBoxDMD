@@ -35,6 +35,11 @@ Le `RecalBox_DMD.ino` et le `web_config.h` à la racine du dépôt ne sont pas l
 - **Heap** : la marge en jeu est d'environ 4 à 6 Ko. Signaler tout ajout qui consomme du heap ; une boucle longue doit rendre la main (`yield`).
 - **Scripts Recalbox** : lancer `python3`/sous-processus sur un événement EmulationStation rapide (`gamelistbrowsing`) peut bloquer la navigation.
 
+## Releases GitHub
+
+- Le badge « Latest » appartient au toolkit (`RecalBoxDMD_tool_v...`). Une release Pi (`pi-v...`) se publie toujours avec `--latest=false`, jamais sans.
+- `gh release list` avant toute création/édition, et contrôle juste après. Le hook `.claude/hooks/guard_gh_release.py` bloque les cas connus.
+
 ## Git
 
 - Worktrees dans `F:\RETROBOXLED.worktrees\<nom>` (avec des tirets), jamais dans `.claude/worktrees` ; déplacer avec `git worktree move`.
