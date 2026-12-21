@@ -2,6 +2,18 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "PowerShell|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_gh_release.py"],
+            "timeout": 15,
+            "statusMessage": "Garde-fou releases GitHub..."
+          }
+        ]
+      },
+      {
         "matcher": "Write",
         "hooks": [
           {
