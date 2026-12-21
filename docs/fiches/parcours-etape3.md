@@ -1,4 +1,4 @@
-# 🗺️ Route: connect and set up your DMD
+# 🗺️ Path B: connect and set up your DMD
 
 **🇬🇧 English** · [🇫🇷 Français](parcours-etape3.fr.md) · [🇪🇸 Español](parcours-etape3.es.md)
 
@@ -13,13 +13,13 @@
 [Sheet 8](https://discord.com/channels/1566550819065561199/1575399676256198683) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/recalbox-scripts.html) · [video 4:01](https://youtu.be/vLLwTVWQPJs?t=241)  
   
 **3. The DMD web page** (everyone) : set up the DMD from a browser, page by page.  
-[Sheet 10](https://discord.com/channels/1566550819065561199/1581387391585878100) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/page-web.html) · [video 6:10](https://youtu.be/vLLwTVWQPJs?t=370)  
+[Sheet 9](https://discord.com/channels/1566550819065561199/1581387391585878100) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/page-web.html) · [video 6:10](https://youtu.be/vLLwTVWQPJs?t=370)  
   
 **4. Brightness and colours** (everyone) : display strength, screen off at night, colour order.  
-[Sheet 11](https://discord.com/channels/1566550819065561199/1581387361328037955) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/luminosite.html) · [video 7:58](https://youtu.be/vLLwTVWQPJs?t=478)  
+[Sheet 10](https://discord.com/channels/1566550819065561199/1581387361328037955) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/luminosite.html) · [video 7:58](https://youtu.be/vLLwTVWQPJs?t=478)  
   
 **5. Native mode** (with Recalbox, optional) : let the Recalbox draw the screen. If in doubt, keep the scripts.  
-[Sheet 9](https://discord.com/channels/1566550819065561199/1575399655989182468) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/recalbox-native-mode.html) · [video 9:33](https://youtu.be/vLLwTVWQPJs?t=573)
+[Sheet 11](https://discord.com/channels/1566550819065561199/1575399655989182468) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/recalbox-native-mode.html) · [video 9:33](https://youtu.be/vLLwTVWQPJs?t=573)
 
 ## Who does what
 

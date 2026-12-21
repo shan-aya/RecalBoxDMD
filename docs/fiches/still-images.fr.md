@@ -1,4 +1,4 @@
-# 37. 🖼️ Le DMD affiche des images fixes alors que j'ai des animations
+# 42. 🖼️ Le DMD affiche des images fixes alors que j'ai des animations
 
 [🇬🇧 English](still-images.md) · **🇫🇷 Français** · [🇪🇸 Español](still-images.es.md)
 

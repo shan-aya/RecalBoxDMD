@@ -1,4 +1,4 @@
-# 11. ☀️ Luminosité, planning et ordre des couleurs
+# 10. ☀️ Luminosité, planning et ordre des couleurs
 
 [🇬🇧 English](luminosite.md) · **🇫🇷 Français** · [🇪🇸 Español](luminosite.es.md)
 

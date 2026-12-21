@@ -18,16 +18,22 @@
 ## 2 · Instalar
 
 1. Toolkit → pestaña **Avanzado** → **Instalar scripts de Recalbox** (Modo 9).
-2. Compruebe la **dirección o el nombre de la Recalbox**.
+2. Compruebe la **dirección o el nombre de la Recalbox**. El toolkit la detecta solo (casilla «Recalbox detectada automáticamente»). Puede escribir **varias direcciones separadas por una coma** para equipar varias Recalbox de una vez.
 3. Pulse **Instalar / Actualizar**.
+
+![El Modo 9 con su guía paso a paso](img/scripts-recalbox/es/m9_marche_a_suivre.png)
+
+Antes de copiar nada, el toolkit hace una **comprobación de solo lectura** en cada Recalbox (por SSH): lee su **versión** y su **canal** (stable o alpha), toma los scripts de **la rama que corresponde a esa Recalbox** y compara el **lote de scripts instalado** con el propuesto. Si el lote instalado es **más reciente** que el propuesto (instalar haría retroceder los scripts), pide una **confirmación explícita**; si la rechaza, esa Recalbox se omite.
 
 ![El Modo 9 del toolkit: instalación de los scripts de Recalbox](img/scripts-recalbox/es/m9_fenetre.png)
 
-4. **Reinicie la Recalbox**: al terminar la copia, el toolkit se lo propone (**Oui**; el cuadro de Windows puede aparecer en el idioma de su sistema). Los scripts solo se tienen en cuenta al arrancar.
+4. **Reinicie la Recalbox**: cuando **todos** los archivos están copiados (mensaje «✅ n/n archivo(s) instalado(s)»), el toolkit pregunta si puede reiniciar la Recalbox ahora. La respuesta por defecto es **No**, y **se interrumpiría una partida en curso**: responda **Sí** solo si nadie está jugando. La reinicia por SSH; vuelve a estar disponible aproximadamente un minuto después. Si el reinicio falla, hágalo desde su menú. Los scripts solo se tienen en cuenta al arrancar.
+
+Si el mensaje es «⚠️ n/m archivo(s) instalado(s)», la copia está **incompleta**: vuelva a lanzar el Modo 9. Si la Recalbox no responde, el toolkit lo indica en lugar de copiar.
 
 ![La pregunta de reinicio de la Recalbox](img/scripts-recalbox/es/m9_reboot.png)
 
-Los scripts se copian en el recurso compartido de la Recalbox, en la carpeta `userscripts`, y se retiran las versiones antiguas. El toolkit también copia los archivos de hi-score que faltan, sin sobrescribir los suyos.
+Los scripts se copian en la carpeta `userscripts` de la Recalbox (por el **recurso compartido de red** en primer lugar, si no por **SSH**) y se retiran las versiones antiguas. El toolkit también copia los archivos de hi-score (`.hi`) que faltan, **sin sobrescribir nunca** los suyos, y da el balance en el cuadro Progreso.
 
 <a name="ch3"></a>
 
@@ -43,7 +49,9 @@ Los scripts se copian en el recurso compartido de la Recalbox, en la carpeta `us
 | dmd_rbwidgets | Desafío en curso, recompensas, salud |
 | dmd_vpx_config | ajustes de Visual Pinball útiles para el DMD |
 
-**Manuales** (carpeta `userscripts/manual`): página de configuración, diagnóstico, brillo +10 % y −10 %, reinicio del DMD, recuperación Wi-Fi. Para lanzarlos: **Menú principal** (Start) → **Opciones avanzadas** → **Scripts de usuario**.
+Estos scripts se apoyan en una carpeta de **archivos de apoyo**, `userscripts/dmd_helpers` (cálculo de puntuaciones, widgets de Recalbox, resincronización tras un corte…): no la borre.
+
+**Manuales** (carpeta `userscripts/manual`): seis scripts, todos llamados «DMD …» para que queden agrupados en la lista: **DMD Config Web** (página de configuración), **DMD Diagnostic** (diagnóstico del Wi-Fi y del enlace con la Recalbox en el DMD), **DMD Luminosite +10%** y **DMD Luminosite -10%**, **DMD Reboot** (reinicio del DMD), **DMD WiFi Recovery** (recuperación Wi-Fi). Para lanzarlos: **Menú principal** (Start) → **Opciones avanzadas** → **Scripts de usuario**.
 
 ![El menú Scripts de usuario](img/scripts-recalbox/es/rb_scripts.png)
 

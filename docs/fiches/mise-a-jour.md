@@ -1,4 +1,4 @@
-# 27. ⬆️ Updating the DMD firmware (no cable)
+# 29. ⬆️ Updating the DMD firmware (no cable)
 
 **🇬🇧 English** · [🇫🇷 Français](mise-a-jour.fr.md) · [🇪🇸 Español](mise-a-jour.es.md)
 

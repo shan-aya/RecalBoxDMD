@@ -1,4 +1,4 @@
-# 31. 📄 config.ini : les réglages sur la carte SD
+# 33. 📄 config.ini : les réglages sur la carte SD
 
 [🇬🇧 English](config-ini.md) · **🇫🇷 Français** · [🇪🇸 Español](config-ini.es.md)
 

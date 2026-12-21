@@ -1,4 +1,4 @@
-# 11. ☀️ Brillo, programación y orden de colores
+# 10. ☀️ Brillo, programación y orden de colores
 
 [🇬🇧 English](luminosite.md) · [🇫🇷 Français](luminosite.fr.md) · **🇪🇸 Español**
 

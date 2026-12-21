@@ -1,4 +1,4 @@
-# 35. 🌑 No se muestra nada: el árbol de decisión
+# 36. 🌑 No se muestra nada: el árbol de decisión
 
 [🇬🇧 English](black-screen.md) · [🇫🇷 Français](black-screen.fr.md) · **🇪🇸 Español**
 

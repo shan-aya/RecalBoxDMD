@@ -1,4 +1,4 @@
-# 🗺️ Recorrido: conectar y ajustar su DMD
+# 🗺️ Recorrido B: conectar y ajustar su DMD
 
 [🇬🇧 English](parcours-etape3.md) · [🇫🇷 Français](parcours-etape3.fr.md) · **🇪🇸 Español**
 
@@ -13,13 +13,13 @@
 [Ficha 8](https://discord.com/channels/1566550819065561199/1575399676256198683) · [guía](https://shan-aya.github.io/RecalBoxDMD/fiches/recalbox-scripts.es.html) · [vídeo 3:47](https://youtu.be/loG5fLdHedw?t=227)  
   
 **3. La página web del DMD** (todos) : configurar el DMD desde un navegador, página por página.  
-[Ficha 10](https://discord.com/channels/1566550819065561199/1581387391585878100) · [guía](https://shan-aya.github.io/RecalBoxDMD/fiches/page-web.es.html) · [vídeo 5:53](https://youtu.be/loG5fLdHedw?t=353)  
+[Ficha 9](https://discord.com/channels/1566550819065561199/1581387391585878100) · [guía](https://shan-aya.github.io/RecalBoxDMD/fiches/page-web.es.html) · [vídeo 5:53](https://youtu.be/loG5fLdHedw?t=353)  
   
 **4. Brillo y colores** (todos) : fuerza de la pantalla, apagado nocturno, orden de los colores.  
-[Ficha 11](https://discord.com/channels/1566550819065561199/1581387361328037955) · [guía](https://shan-aya.github.io/RecalBoxDMD/fiches/luminosite.es.html) · [vídeo 7:37](https://youtu.be/loG5fLdHedw?t=457)  
+[Ficha 10](https://discord.com/channels/1566550819065561199/1581387361328037955) · [guía](https://shan-aya.github.io/RecalBoxDMD/fiches/luminosite.es.html) · [vídeo 7:37](https://youtu.be/loG5fLdHedw?t=457)  
   
 **5. El modo nativo** (con Recalbox, opcional) : dejar que la Recalbox dibuje la pantalla. En caso de duda, quédese con los scripts.  
-[Ficha 9](https://discord.com/channels/1566550819065561199/1575399655989182468) · [guía](https://shan-aya.github.io/RecalBoxDMD/fiches/recalbox-native-mode.es.html) · [vídeo 9:08](https://youtu.be/loG5fLdHedw?t=548)
+[Ficha 11](https://discord.com/channels/1566550819065561199/1575399655989182468) · [guía](https://shan-aya.github.io/RecalBoxDMD/fiches/recalbox-native-mode.es.html) · [vídeo 9:08](https://youtu.be/loG5fLdHedw?t=548)
 
 ## Quién hace qué
 

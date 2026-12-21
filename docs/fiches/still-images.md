@@ -1,4 +1,4 @@
-# 37. 🖼️ The DMD shows still images although I have animations
+# 42. 🖼️ The DMD shows still images although I have animations
 
 **🇬🇧 English** · [🇫🇷 Français](still-images.fr.md) · [🇪🇸 Español](still-images.es.md)
 

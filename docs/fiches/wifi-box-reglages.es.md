@@ -1,4 +1,4 @@
-# 39. 📡 Ajustes Wi-Fi del router: qué admite el DMD, opciones a desactivar
+# 38. 📡 Ajustes Wi-Fi del router: qué admite el DMD, opciones a desactivar
 
 [🇬🇧 English](wifi-box-reglages.md) · [🇫🇷 Français](wifi-box-reglages.fr.md) · **🇪🇸 Español**
 

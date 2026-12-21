@@ -1,12 +1,12 @@
-# 9. 🖥️ Scripts or Recalbox native mode: which one to choose?
+# 11. 🖥️ Scripts or Recalbox native mode: which one to choose?
 
 **🇬🇧 English** · [🇫🇷 Français](recalbox-native-mode.fr.md) · [🇪🇸 Español](recalbox-native-mode.es.md)
 
 > There are two ways to link the Recalbox to the DMD. With the **scripts**, the DMD keeps its features and the Recalbox tells it what is going on. With the **native mode**, the Recalbox draws the screen itself and the DMD only displays. **If in doubt, keep the scripts.**
 
-> The native mode is an **option**, offered to stay compatible with the way Recalbox itself handles a DMD.
-
 ▶️ **Watch the video**: <https://youtu.be/vLLwTVWQPJs?t=573>
+
+> The native mode is an **option**, offered to stay compatible with the way Recalbox itself handles a DMD.
 
 <a name="ch1"></a>
 
@@ -18,8 +18,7 @@
 | Recalbox | versions supported by the toolkit | Recalbox 11 |
 | Playlist, clock, widgets | yes | no |
 | Hi-scores | the DMD's own | the ones the Recalbox publishes |
-| RetroAchievements | the DMD's | handled by the Recalbox |
-| The DMD's game info | yes | no |
+| The DMD's game info and RetroAchievements | yes | no |
 | Web page, Wi-Fi, update | yes | yes |
 | To install on the Recalbox | the scripts | nothing, one setting |
 
@@ -42,7 +41,7 @@ The Pinball and RetroAchievements alerts boxes are greyed out: they keep their v
 
 ## 3 · What changes
 
-- The **hi-scores** and the **achievements** stay displayed: the Recalbox publishes and handles them.
+- The **hi-scores** stay displayed: they are the ones the Recalbox publishes.
 - The physical button only keeps brightness, screen off, the info screen, the config URL, the diagnostic and maintenance.
 - The scripts' commands are ignored.
 

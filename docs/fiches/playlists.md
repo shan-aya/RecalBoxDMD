@@ -1,4 +1,4 @@
-# 12. ▶️ Playlists: choose, build, schedule
+# 15. ▶️ Playlists: choose, build, schedule
 
 **🇬🇧 English** · [🇫🇷 Français](playlists.fr.md) · [🇪🇸 Español](playlists.es.md)
 

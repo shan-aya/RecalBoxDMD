@@ -1,4 +1,4 @@
-# 34. 🔌 Sous le capot : les liaisons UDP et ZeDMD-WiFi
+# 35. 🔌 Sous le capot : les liaisons UDP et ZeDMD-WiFi
 
 [🇬🇧 English](udp-zedmd.md) · **🇫🇷 Français** · [🇪🇸 Español](udp-zedmd.es.md)
 

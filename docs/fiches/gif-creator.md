@@ -1,4 +1,4 @@
-# 13. 🎞️ Making a GIF for the DMD with DMD GIF Creator
+# 12. 🎞️ Making a GIF for the DMD with DMD GIF Creator
 
 **🇬🇧 English** · [🇫🇷 Français](gif-creator.fr.md) · [🇪🇸 Español](gif-creator.es.md)
 

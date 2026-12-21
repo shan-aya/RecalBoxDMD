@@ -1,4 +1,4 @@
-# 38. 🐢 La page web du DMD est lente ou ne charge pas
+# 37. 🐢 La page web du DMD est lente ou ne charge pas
 
 [🇬🇧 English](slow-web-config.md) · **🇫🇷 Français** · [🇪🇸 Español](slow-web-config.es.md)
 

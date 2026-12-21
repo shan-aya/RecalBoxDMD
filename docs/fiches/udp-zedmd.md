@@ -1,4 +1,4 @@
-# 34. 🔌 Under the hood: the UDP and ZeDMD-WiFi links
+# 35. 🔌 Under the hood: the UDP and ZeDMD-WiFi links
 
 **🇬🇧 English** · [🇫🇷 Français](udp-zedmd.fr.md) · [🇪🇸 Español](udp-zedmd.es.md)
 

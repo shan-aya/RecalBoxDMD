@@ -1,12 +1,12 @@
-# 9. 🖥️ Scripts o modo nativo de Recalbox: ¿cuál elegir?
+# 11. 🖥️ Scripts o modo nativo de Recalbox: ¿cuál elegir?
 
 [🇬🇧 English](recalbox-native-mode.md) · [🇫🇷 Français](recalbox-native-mode.fr.md) · **🇪🇸 Español**
 
 > Hay dos formas de unir la Recalbox con el DMD. Con los **scripts**, el DMD conserva sus funciones y la Recalbox le dice lo que ocurre. Con el **modo nativo**, la Recalbox dibuja ella misma la pantalla y el DMD solo muestra. **En caso de duda, quédese con los scripts.**
 
-> El modo nativo es una **opción**, ofrecida para seguir siendo compatible con la forma en que la propia Recalbox gestiona un DMD.
-
 ▶️ **Ver el vídeo**: <https://youtu.be/loG5fLdHedw?t=548>
+
+> El modo nativo es una **opción**, ofrecida para seguir siendo compatible con la forma en que la propia Recalbox gestiona un DMD.
 
 <a name="ch1"></a>
 
@@ -18,8 +18,7 @@
 | Recalbox | versiones admitidas por el toolkit | Recalbox 11 |
 | Playlist, reloj, widgets | sí | no |
 | Hi-scores | los del DMD | los que publica la Recalbox |
-| Logros de RetroAchievements | los del DMD | los que gestiona la Recalbox |
-| Info del juego del DMD | sí | no |
+| Info del juego y logros de RetroAchievements del DMD | sí | no |
 | Página web, Wi-Fi, actualización | sí | sí |
 | Qué instalar en la Recalbox | los scripts | nada, un ajuste |
 
@@ -42,7 +41,7 @@ Las casillas de Pinball y de alertas RetroAchievements aparecen en gris: conserv
 
 ## 3 · Qué cambia
 
-- Los **hi-scores** y los **logros** siguen mostrándose: la Recalbox los publica y los gestiona.
+- Los **hi-scores** siguen mostrándose: son los que publica la Recalbox.
 - El botón físico solo conserva el brillo, la pantalla apagada, la pantalla de información, la URL de configuración, el diagnóstico y el mantenimiento.
 - Las órdenes de los scripts se ignoran.
 

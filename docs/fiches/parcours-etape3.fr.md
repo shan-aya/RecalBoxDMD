@@ -1,4 +1,4 @@
-# 🗺️ Parcours : relier et régler son DMD
+# 🗺️ Parcours B : relier et régler son DMD
 
 [🇬🇧 English](parcours-etape3.md) · **🇫🇷 Français** · [🇪🇸 Español](parcours-etape3.es.md)
 
@@ -13,13 +13,13 @@
 [Fiche 8](https://discord.com/channels/1566550819065561199/1575399676256198683) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/recalbox-scripts.fr.html) · [vidéo 3:55](https://youtu.be/UekQZk1Md3M?t=235)  
   
 **3. La page web du DMD** (tout le monde) : régler le DMD depuis un navigateur, page par page.  
-[Fiche 10](https://discord.com/channels/1566550819065561199/1581387391585878100) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/page-web.fr.html) · [vidéo 6:00](https://youtu.be/UekQZk1Md3M?t=360)  
+[Fiche 9](https://discord.com/channels/1566550819065561199/1581387391585878100) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/page-web.fr.html) · [vidéo 6:00](https://youtu.be/UekQZk1Md3M?t=360)  
   
 **4. Luminosité et couleurs** (tout le monde) : force de l'affichage, extinction la nuit, ordre des couleurs.  
-[Fiche 11](https://discord.com/channels/1566550819065561199/1581387361328037955) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/luminosite.fr.html) · [vidéo 7:48](https://youtu.be/UekQZk1Md3M?t=468)  
+[Fiche 10](https://discord.com/channels/1566550819065561199/1581387361328037955) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/luminosite.fr.html) · [vidéo 7:48](https://youtu.be/UekQZk1Md3M?t=468)  
   
 **5. Le mode natif** (avec Recalbox, en option) : laisser la Recalbox dessiner l'écran. En cas de doute, gardez les scripts.  
-[Fiche 9](https://discord.com/channels/1566550819065561199/1575399655989182468) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/recalbox-native-mode.fr.html) · [vidéo 9:24](https://youtu.be/UekQZk1Md3M?t=564)
+[Fiche 11](https://discord.com/channels/1566550819065561199/1575399655989182468) · [guide](https://shan-aya.github.io/RecalBoxDMD/fiches/recalbox-native-mode.fr.html) · [vidéo 9:24](https://youtu.be/UekQZk1Md3M?t=564)
 
 ## Qui fait quoi
 

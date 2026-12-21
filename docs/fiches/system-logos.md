@@ -1,4 +1,4 @@
-# 16. 🕹️ System logos: Recalbox theme, real logos, text cards
+# 17. 🕹️ System logos: Recalbox theme, real logos, text cards
 
 **🇬🇧 English** · [🇫🇷 Français](system-logos.fr.md) · [🇪🇸 Español](system-logos.es.md)
 

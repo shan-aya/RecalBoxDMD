@@ -1,4 +1,4 @@
-# 16. 🕹️ Les logos de systèmes : thème Recalbox, vrais logos, cartes texte
+# 17. 🕹️ Les logos de systèmes : thème Recalbox, vrais logos, cartes texte
 
 [🇬🇧 English](system-logos.md) · **🇫🇷 Français** · [🇪🇸 Español](system-logos.es.md)
 

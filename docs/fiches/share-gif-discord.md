@@ -1,4 +1,4 @@
-# 15. 📤 Sharing a GIF on the Discord (/gif)
+# 13. 📤 Sharing a GIF on the Discord (/gif)
 
 **🇬🇧 English** · [🇫🇷 Français](share-gif-discord.fr.md) · [🇪🇸 Español](share-gif-discord.es.md)
 

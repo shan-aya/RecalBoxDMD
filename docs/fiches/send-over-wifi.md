@@ -1,4 +1,4 @@
-# 28. 📡 Sending content to the DMD over Wi-Fi, without removing the SD card
+# 30. 📡 Sending content to the DMD over Wi-Fi, without removing the SD card
 
 **🇬🇧 English** · [🇫🇷 Français](send-over-wifi.fr.md) · [🇪🇸 Español](send-over-wifi.es.md)
 

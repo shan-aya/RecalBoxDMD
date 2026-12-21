@@ -1,4 +1,4 @@
-# 16. 🕹️ Los logos de sistemas: tema de Recalbox, logos reales, tarjetas de texto
+# 17. 🕹️ Los logos de sistemas: tema de Recalbox, logos reales, tarjetas de texto
 
 [🇬🇧 English](system-logos.md) · [🇫🇷 Français](system-logos.fr.md) · **🇪🇸 Español**
 

@@ -1,4 +1,4 @@
-# 11. ☀️ Brightness, schedule and colour order
+# 10. ☀️ Brightness, schedule and colour order
 
 **🇬🇧 English** · [🇫🇷 Français](luminosite.fr.md) · [🇪🇸 Español](luminosite.es.md)
 
