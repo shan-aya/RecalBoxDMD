@@ -15,7 +15,13 @@
 En la Recalbox, con su mando (o el mando virtual de la interfaz web de la Recalbox):
 
 1. Pulse **START** para abrir el **Menú principal**.
-2. Elija las opciones de la **interfaz de usuario**.
+
+   ![El menú principal de la Recalbox](img/veille-recalbox/es/rb_menu_principal.png)
+
+2. Elija **Configuración de la interface**.
+
+   ![El menú Configuración de la interface](img/veille-recalbox/es/rb_menu_interface.png)
+
 3. Elija **Protector de pantalla**. Aparecen tres ajustes:
 
    ![La pantalla Protector de pantalla](img/veille-recalbox/es/rb_menu_economiseur.png)

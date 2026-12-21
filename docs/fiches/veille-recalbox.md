@@ -15,7 +15,13 @@
 On the Recalbox, with your controller (or the virtual controller of the Recalbox's web interface):
 
 1. Press **START** to open the **Main menu**.
+
+   ![The Recalbox main menu](img/veille-recalbox/en/rb_menu_principal.png)
+
 2. Choose **User interface settings**.
+
+   ![The User interface settings menu](img/veille-recalbox/en/rb_menu_interface.png)
+
 3. Choose **Screensaver**. Three settings appear:
 
    ![The Screensaver screen](img/veille-recalbox/en/rb_menu_economiseur.png)
