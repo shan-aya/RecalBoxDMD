@@ -1,48 +1,62 @@
-# 21. 💬 Citations, blagues et quiz : le widget et vos thèmes
+# 21. 💬 Citations, blagues et quiz
 
 [🇬🇧 English](quotes-widget.md) · **🇫🇷 Français** · [🇪🇸 Español](quotes-widget.es.md)
 
-> Le widget **Citations et quiz** affiche une ligne d'un **thème** (un simple fichier texte). 15 thèmes prêts à l'emploi existent en FR/EN/ES, et vous pouvez créer ou importer les vôtres.
+> Le widget **Citations** affiche une citation, une blague, une devinette ou une question de quiz, en défilement vertical, tirée d'un **thème**. Un thème est un simple fichier texte : une entrée par ligne. Vous pouvez modifier les thèmes fournis, en créer, en importer, ou les restaurer.
 
-## Un thème = un fichier texte
+*Captures en version **stable**.*
 
-![Un thème = un fichier texte](img/citations/fr/01_quote.png)
+## 1 · Activer le widget
 
-**Une citation par ligne**, quatre formats :  
-• `Texte du biscuit` → le texte centré et à la ligne.  
-• `Texte | Auteur` → la citation puis l'auteur.  
-• `Question ? | Réponse` → devinette/blague, réponse révélée après une pause.  
-• `Question ? | A / B / C | 3` → **quiz à 3 choix** (rouge/blanc/vert), barre de décompte, puis la bonne réponse clignote et **reste affichée**.  
-La **durée du widget** est un nombre de citations jouées d'affilée.
+Page **Widgets & Horloge** → ligne **Citations**. Le mode (*Désactivé / À la place de / En plus de*) se règle comme pour les autres widgets. La « durée » est ici un **nombre de citations** par passage (1 à 10, 1 par défaut). Le petit menu « N thèmes » sous la ligne liste les thèmes à cocher : seuls les thèmes cochés sont tirés. Le bouton **Citations** ouvre la page de gestion.
 
-## Le quiz à 3 choix
+## 2 · La page Citations
 
-![Le quiz à 3 choix](img/citations/fr/02_quiz.png)
+![La page Citations](img/citations/fr/page_quotes.png)
 
-Trois réponses colorées, une barre de décompte, puis la bonne réponse clignote.
+Le texte d'en-tête de la page résume les règles. La liste « **Thèmes de la langue** » montre chaque thème avec son nombre d'entrées et sa taille. Six thèmes sont fournis : **biscuit-chinois**, **blagues**, **citations-celebres**, **devinettes**, **quiz-jeux-video**, **quiz-retrogaming**.
 
-## La réponse
+| Bouton | Ce qu'il fait |
+|---|---|
+| **Modifier** | Charge le thème dans l'éditeur en dessous (nom + texte). |
+| **Supprimer** | Supprime le thème. |
+| **Restaurer les thèmes d'origine** | Remet les thèmes fournis (utile après une suppression). |
 
-![La réponse](img/citations/fr/03_answer.png)
+### L'éditeur
 
-La bonne réponse **reste affichée** quelques instants.
+- **Nom du thème** : par exemple « blagues ».
+- **Citations (une par ligne)** : le texte. Le compteur « N citation(s) » se met à jour.
+- **Importer un fichier .txt** : charge un fichier texte (64 Ko au plus).
+- **Enregistrer** (à droite de l'éditeur) : enregistre ce thème.
+- Les boutons du bas : **Enregistrer**, **Retour aux widgets**, **Reprendre DMD**.
 
-## Installer ou créer des thèmes
+Vous pouvez aussi déposer vous-même des fichiers `.txt` dans le dossier `/widgets/quotes/` de la carte SD du DMD (un sous-dossier par langue, par exemple /widgets/quotes/fr/).
 
-• **Prêts à l'emploi** : toolkit → **Mode 15** installe 15 thèmes de 50 entrées (FR/EN/ES). Un fichier que vous avez modifié est sauvegardé avant tout remplacement ; vos propres thèmes ne sont jamais touchés.  
-• **Les vôtres** : page web du DMD → **Widgets → Citations** : créer, modifier, **importer un `.txt`** (64 Ko max), supprimer. Ou déposez un `.txt` dans `/widgets/quotes/<langue>/` de la SD.  
-• **Les partager** : forum **#quotes-citations** du Discord (bouton de soumission, validation par le staff).
+## 3 · Écrire une entrée : les trois formats
 
-## Questions fréquentes
+| Format | Exemple | Résultat sur le DMD |
+|---|---|---|
+| Citation | `Le savoir est une arme. \| Un auteur` | La citation, puis l'auteur. |
+| Devinette | `Que dit un pixel qui a froid ? \| Brrr-ightness` | La question, une **pause**, puis la réponse. Le texte doit finir par « ? ». |
+| Quiz | `Quel héros porte un chapeau vert ? \| Mario / Link / Sonic \| 2` | La question, **2 ou 3 choix** séparés par ` / ` (avec des espaces), puis ` \| ` et le **numéro de la bonne réponse, en comptant à partir de 1** (ici 2 = Link). Une barre de décompte bleue défile, puis la bonne réponse passe en **vert** et reste soulignée. Un quiz est reconnu au mot « quiz » dans le **nom du thème**. |
 
-**Mes accents s'affichent mal**
+Les **accents sont convertis** (la police du DMD n'en a pas) : « é » s'affichera « e ».
 
-L'import `.txt` convertit les accents pour la police du panneau ; vérifiez que le fichier est bien en texte brut (UTF-8) et pas trop long (64 Ko max).
+![Une citation sur le DMD](img/citations/fr/dmd_citation.png)
+![Un quiz sur le DMD](img/citations/fr/dmd_quiz.png)
 
-**Ma citation est coupée**
+## 4 · Ça ne marche pas ?
 
-Le panneau affiche peu de lignes : une citation doit tenir en **3 lignes** environ. Raccourcissez-la.
+### Rien ne s'affiche
+Le widget est désactivé, ou aucun thème n'est coché dans le menu « N thèmes » de la page Widgets.
 
----
+### Mon fichier importé est refusé
+Il dépasse 64 Ko : coupez-le en plusieurs thèmes.
 
-*Cette fiche est aussi disponible sur le serveur Discord du projet : tapez `/fiche`.*
+### J'ai supprimé un thème fourni
+**Restaurer les thèmes d'origine**.
+
+### Une ligne s'affiche mal
+Vérifiez le séparateur `|` et que les devinettes finissent par « ? ».
+
+→ Pour aller plus loin : guide « Widgets ».

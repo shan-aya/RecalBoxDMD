@@ -1,48 +1,62 @@
-# 21. 💬 Quotes, jokes and quizzes: the widget and your themes
+# 21. 💬 Quotes, jokes and quizzes
 
 **🇬🇧 English** · [🇫🇷 Français](quotes-widget.fr.md) · [🇪🇸 Español](quotes-widget.es.md)
 
-> The **Quotes and quiz** widget shows a line from a **theme** (a plain text file). 15 ready-made themes exist in FR/EN/ES, and you can create or import your own.
+> The **Quotes** widget shows a quote, a joke, a riddle or a quiz question, scrolling vertically, drawn from a **theme**. A theme is a simple text file: one entry per line. You can edit the supplied themes, create your own, import some, or restore them.
 
-## A theme = a text file
+*Screenshots use the **stable** version.*
 
-![A theme = a text file](img/citations/en/01_quote.png)
+## 1 · Turn the widget on
 
-**One quote per line**, four formats:  
-• `Fortune-cookie text` → centred, wrapped text.  
-• `Text | Author` → the quote then the author.  
-• `Question? | Answer` → riddle/joke, answer revealed after a pause.  
-• `Question? | A / B / C | 3` → **3-choice quiz** (red/white/green), countdown bar, then the right answer blinks and **stays on**.  
-The **widget duration** is a number of quotes played in a row.
+**Widgets & Clock** page → **Quotes** row. The mode (*Disabled / Instead of / In addition to*) is set like for the other widgets. The "duration" here is a **number of quotes** per run (1 to 10, 1 by default). The small "All themes" menu under the row lists the themes to tick: only ticked themes are drawn (none ticked = all themes). The **Quotes** button opens the management page.
 
-## The 3-choice quiz
+## 2 · The Quotes page
 
-![The 3-choice quiz](img/citations/en/02_quiz.png)
+![The Quotes page](img/citations/en/page_quotes.png)
 
-Three coloured answers, a countdown bar, then the right answer blinks.
+The header text sums up the rules. The "**Themes for this language**" list shows each theme with its number of entries and its size. Six themes are supplied: **biscuit-chinois** (fortune cookie), **blagues** (jokes), **citations-celebres** (famous quotes), **devinettes** (riddles), **quiz-jeux-video** (video game quiz) and **quiz-retrogaming** (retro gaming quiz). Their content follows the language of the DMD.
 
-## The answer
+| Button | What it does |
+|---|---|
+| **Edit** | Loads the theme into the editor below (name + text). |
+| **Delete** | Deletes the theme. |
+| **Restore the original themes** | Puts the supplied themes back (useful after a deletion). Files with the same name are replaced. |
 
-![The answer](img/citations/en/03_answer.png)
+### The editor
 
-The right answer **stays on** for a moment.
+- **Theme name**: for example "jokes".
+- **Quotes (one per line)**: the text. The "N quote(s)" counter updates as you type.
+- **Import a .txt file**: loads a text file (64 KB at most).
+- **Save** (right of the editor): saves this theme.
+- The buttons at the bottom: **Save**, **Back to widgets**, **Resume DMD**.
 
-## Install or create themes
+You can also drop `.txt` files yourself in the `/widgets/quotes/` folder of the DMD's SD card (one sub-folder per language, for example /widgets/quotes/en/).
 
-• **Ready-made**: toolkit → **Mode 15** installs 15 themes of 50 entries (FR/EN/ES). A file you edited is backed up before any replacement; your own themes are never touched.  
-• **Your own**: DMD web page → **Widgets → Quotes**: create, edit, **import a `.txt`** (64 KB max), delete. Or drop a `.txt` in `/widgets/quotes/<language>/` on the SD.  
-• **Share them**: the Discord **#quotes-citations** forum (submit button, staff validation).
+## 3 · Writing an entry: the three formats
 
-## Frequently asked questions
+| Format | Example | Result on the DMD |
+|---|---|---|
+| Quote | `Knowledge is a weapon. \| An author` | The quote, then the author. |
+| Riddle | `What does a cold pixel say? \| Brrr-ightness` | The question, a **pause**, then the answer. The text must end with "?". |
+| Quiz | `Which hero wears a green hat? \| Mario / Link / Sonic \| 2` | The question, **2 or 3 choices** separated by ` / ` (with spaces), then ` \| ` and the **number of the right answer, counting from 1** (here 2 = Link). A blue countdown bar scrolls, then the right answer turns **green** and stays underlined. A quiz is recognized by the word "quiz" in the **theme name**. |
 
-**My accents look wrong**
+**Accents are converted** (the DMD font has none): "é" will show as "e".
 
-`.txt` import converts accents for the panel font; make sure the file is plain text (UTF-8) and not too long (64 KB max).
+![A quote on the DMD](img/citations/en/dmd_citation.png)
+![A quiz on the DMD](img/citations/en/dmd_quiz.png)
 
-**My quote is cut off**
+## 4 · It doesn't work?
 
-The panel shows few lines: a quote should fit in about **3 lines**. Shorten it.
+### Nothing shows up
+The widget is disabled, or no theme is ticked in the "N themes" menu of the Widgets page.
 
----
+### My imported file is refused
+It is over 64 KB: split it into several themes.
 
-*This sheet is also available on the project's Discord server: type `/fiche`.*
+### I deleted a supplied theme
+**Restore the original themes**.
+
+### A line displays badly
+Check the `|` separator and that riddles end with "?".
+
+→ To go further: the "Widgets" guide.

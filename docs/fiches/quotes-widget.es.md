@@ -1,48 +1,62 @@
-# 21. 💬 Citas, chistes y quiz: el widget y sus temas
+# 21. 💬 Citas, chistes y quizzes
 
 [🇬🇧 English](quotes-widget.md) · [🇫🇷 Français](quotes-widget.fr.md) · **🇪🇸 Español**
 
-> El widget **Citas y quiz** muestra una línea de un **tema** (un simple archivo de texto). Hay 15 temas listos en FR/EN/ES, y puede crear o importar los suyos.
+> El widget **Citas** muestra una cita, un chiste, una adivinanza o una pregunta de quiz, con desplazamiento vertical, sacada de un **tema**. Un tema es un simple archivo de texto: una entrada por línea. Puede modificar los temas incluidos, crear otros, importarlos o restaurarlos.
 
-## Un tema = un archivo de texto
+*Las capturas son de la versión **estable**.*
 
-![Un tema = un archivo de texto](img/citations/es/01_quote.png)
+## 1 · Activar el widget
 
-**Una cita por línea**, cuatro formatos:  
-• `Texto de la galleta` → texto centrado y con saltos de línea.  
-• `Texto | Autor` → la cita y luego el autor.  
-• `¿Pregunta? | Respuesta` → adivinanza/chiste, respuesta revelada tras una pausa.  
-• `¿Pregunta? | A / B / C | 3` → **quiz de 3 opciones** (rojo/blanco/verde), barra de cuenta atrás y luego la respuesta correcta parpadea y **se queda**.  
-La **duración del widget** es un número de citas seguidas.
+Página **Widgets y Reloj** → fila **Citas**. El modo (*Desactivado / En lugar de / Además de*) se ajusta como en los demás widgets. La « duración » aquí es un **número de citas** por pasada (de 1 a 10, 1 por defecto). El pequeño menú « Todos los temas » bajo la fila lista los temas que se pueden marcar: solo se sortean los temas marcados (ninguno marcado = todos). El botón **Citas** abre la página de gestión.
 
-## El quiz de 3 opciones
+## 2 · La página Citas
 
-![El quiz de 3 opciones](img/citations/es/02_quiz.png)
+![La página Citas](img/citations/es/page_quotes.png)
 
-Tres respuestas de colores, una barra de cuenta atrás y luego parpadea la correcta.
+El texto de cabecera resume las reglas. La lista « **Temas del idioma** » muestra cada tema con su número de entradas y su tamaño. Se incluyen seis temas: **biscuit-chinois** (galleta de la fortuna), **blagues** (chistes), **citations-celebres** (citas célebres), **devinettes** (adivinanzas), **quiz-jeux-video** (quiz de videojuegos) y **quiz-retrogaming** (quiz de retrogaming). Su contenido sigue el idioma del DMD.
 
-## La respuesta
+| Botón | Lo que hace |
+|---|---|
+| **Editar** | Carga el tema en el editor de abajo (nombre + texto). |
+| **Borrar** | Borra el tema. |
+| **Restaurar los temas de origen** | Vuelve a poner los temas incluidos (útil tras un borrado). Los archivos del mismo nombre se reemplazan. |
 
-![La respuesta](img/citations/es/03_answer.png)
+### El editor
 
-La respuesta correcta **se queda** un momento.
+- **Nombre del tema**: por ejemplo « chistes ».
+- **Citas (una por línea)**: el texto. El contador « N cita(s) » se actualiza mientras escribe.
+- **Importar un archivo .txt**: carga un archivo de texto (64 KB como máximo).
+- **Guardar** (a la derecha del editor): guarda este tema.
+- Los botones de abajo: **Guardar**, **Volver a los widgets**, **Reanudar DMD**.
 
-## Instalar o crear temas
+También puede copiar usted mismo archivos `.txt` en la carpeta `/widgets/quotes/` de la tarjeta SD del DMD (una subcarpeta por idioma, por ejemplo /widgets/quotes/es/).
 
-• **Listos para usar**: toolkit → **Modo 15** instala 15 temas de 50 entradas (FR/EN/ES). Un archivo que usted modificó se guarda antes de cualquier reemplazo; sus propios temas nunca se tocan.  
-• **Los suyos**: página web del DMD → **Widgets → Citas**: crear, editar, **importar un `.txt`** (64 KB máx.), borrar. O deje un `.txt` en `/widgets/quotes/<idioma>/` de la SD.  
-• **Compartirlos**: foro **#quotes-citations** del Discord (botón de envío, validación del staff).
+## 3 · Escribir una entrada: los tres formatos
 
-## Preguntas frecuentes
+| Formato | Ejemplo | Resultado en el DMD |
+|---|---|---|
+| Cita | `El saber es un arma. \| Un autor` | La cita y luego el autor. |
+| Adivinanza | `¿Qué dice un píxel con frío? \| Brrr-illo` | La pregunta, una **pausa** y luego la respuesta. El texto debe terminar en « ? ». |
+| Quiz | `¿Qué héroe lleva un gorro verde? \| Mario / Link / Sonic \| 2` | La pregunta, **2 o 3 opciones** separadas por ` / ` (con espacios), luego ` \| ` y el **número de la respuesta correcta, contando desde 1** (aquí 2 = Link). Una barra azul de cuenta atrás se desplaza, luego la respuesta correcta se pone en **verde** y queda subrayada. Un quiz se reconoce por la palabra « quiz » en el **nombre del tema**. |
 
-**Mis acentos se ven mal**
+Los **acentos se convierten** (la fuente del DMD no los tiene): « é » se mostrará « e ».
 
-La importación `.txt` convierte los acentos para la fuente del panel; compruebe que el archivo sea texto plano (UTF-8) y no demasiado largo (64 KB máx.).
+![Una cita en el DMD](img/citations/es/dmd_citation.png)
+![Un quiz en el DMD](img/citations/es/dmd_quiz.png)
 
-**Mi cita se corta**
+## 4 · ¿No funciona?
 
-El panel muestra pocas líneas: una cita debe caber en unas **3 líneas**. Acórtela.
+### No se muestra nada
+El widget está desactivado, o no hay ningún tema marcado en el menú « N temas » de la página Widgets.
 
----
+### Mi archivo importado se rechaza
+Supera los 64 KB: divídalo en varios temas.
 
-*Esta ficha también está en el servidor de Discord del proyecto: escriba `/fiche`.*
+### He borrado un tema incluido
+**Restaurar los temas de origen**.
+
+### Una línea se ve mal
+Compruebe el separador `|` y que las adivinanzas terminen en « ? ».
+
+→ Para ir más lejos: la guía « Widgets ».
