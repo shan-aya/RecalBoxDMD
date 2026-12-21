@@ -2,56 +2,54 @@
 
 **🇬🇧 English** · [🇫🇷 Français](wifi-box-reglages.fr.md) · [🇪🇸 Español](wifi-box-reglages.es.md)
 
-> The DMD (ESP32) is a small device: **a single antenna, 2.4 GHz Wi-Fi only, 802.11 b/g/n**. In most cases the router's default settings are fine. Use this sheet if the **DMD web page loads badly although signal and ping are good**. The advanced options below are **leads to try one at a time**, not confirmed causes.
+> The DMD (ESP32) is a small device: **a single antenna, 2.4 GHz Wi-Fi only, 802.11 b/g/n**. In the vast majority of cases, the router's default settings are fine. This guide is for when the **web page loads badly although the signal and ping are good**. The advanced options are **leads to try one by one**, not confirmed causes.
 
-## What the DMD accepts
+## 1 · What the DMD accepts
 
-• **2.4 GHz band only** (no 5 GHz, no Wi-Fi 6).  
-• **Accepted security: WPA2-PSK (AES)**. A **mixed WPA2/WPA3** network works (the DMD connects in WPA2). **WPA3 only**: not tested.  
-• **Refused**: open network, WEP, WPA (TKIP) only, WPA2-Enterprise, captive portal.  
-• The DMD picks the access point with the **best signal** among those carrying its network name.
+![The DMD Wi-Fi page (example values)](img/wifi-dmd/en/wifi_page.png)
 
-## Basic router settings (2.4 GHz band)
+- **2.4 GHz band only** (no 5 GHz, no Wi-Fi 6).
+- **WPA2-PSK (AES)**. A **mixed WPA2/WPA3** network is fine (the DMD connects in WPA2). **WPA3 only**: not tested.
+- **Refused**: open network, WEP, WPA (TKIP) only, WPA2-Enterprise, captive portal.
+- The DMD chooses the access point with the **best signal** among those carrying its network name.
 
-• **Separate 2.4 GHz and 5 GHz** (two network names) and connect the DMD to the 2.4 GHz one.  
-• **Channel width: 20 MHz** (not 40 MHz).  
-• **A fixed, uncrowded channel** (1, 6 and 11 are the non-overlapping ones; another clean channel is fine too). Avoid a secondary channel.  
-• **802.11n enabled**; turn off Wi-Fi 6 on 2.4 GHz if the router offers it.  
-• If in doubt about security: **WPA2 (AES) only**.  
-• No **client isolation**; if you filter by MAC address, allow the DMD.  
-• Give it a **fixed IP** (see the Wi-Fi sheet).
+## 2 · Basic router settings (2.4 GHz)
 
-## Advanced options to turn off, one at a time
+- **Separate 2.4 GHz and 5 GHz** (two network names) and connect the DMD to the 2.4 GHz.
+- **Channel width: 20 MHz** (not 40 MHz).
+- **Fixed, uncrowded channel** (1, 6 or 11 do not overlap; another clean channel is fine too). Avoid a secondary channel.
+- **802.11n mode on**; turn Wi-Fi 6 off on the 2.4 GHz if the router offers it.
+- If in doubt: **WPA2 (AES) only**.
+- No **client isolation**; if you filter by MAC address, allow the DMD.
+- Give it a **fixed IP** (guide “Wi-Fi”).
 
-Where to find them on a **Freebox**: *Freebox settings → Wi-Fi → 2.4 GHz card → Edit → advanced settings*. On another router, look for these names in the advanced Wi-Fi configuration.  
-**Only try this if the web page loads badly**: the DMD works fine with default values in most setups.  
-① **shortgi20 / shortgi40** (short guard interval): **uncheck**. It is the main lead, still being verified.  
-② **tx_stbc / rx_stbc** (multi-antenna coding): uncheck or set to 0 if ① changed nothing.  
-③ **greenfield, ldpc**: keep them **unchecked**.  
-④ **smps, delayed_ba, psmp, lsig_txop_prot, max_amsdu_7935**: no need to touch (no effect expected on a single-antenna device).
+## 3 · Advanced options to turn off, one by one
 
-## How to test without getting lost
+On a **Freebox**: *Freebox settings → Wi-Fi → 2.4 GHz card → Edit → advanced settings*. On another router, look for these names in the Wi-Fi advanced configuration. Try them **only if the web page loads badly**.
 
-1. **One setting at a time**, then **restart the DMD** so it reconnects.  
-2. **A single tab**: type `http://` + the DMD IP + `/config/widgets`.  
-3. **Load 20 times** (waiting each time) and note **how many display on the first try**. Compare before/after.  
-4. If nothing changes, **put the original value back** and move to the next.  
-5. **Tell us the result** in the support channel: that is how these leads get confirmed or not.
+1. **shortgi20 / shortgi40** (short guard interval): **untick**. This is the main lead, still being verified.
+2. **tx_stbc / rx_stbc**: untick or set to 0 if the first lead changed nothing.
+3. **greenfield, ldpc**: leave them **unticked**.
+4. **smps, delayed_ba, psmp, lsig_txop_prot, max_amsdu_7935**: no need to touch them.
 
-## Frequently asked questions
+## 4 · How to test without getting lost
 
-**Ping and signal are good but the web page stays blue or spins forever**
+1. **One setting at a time**, then **restart the DMD**.
+2. **One tab only**: type `http://` + the DMD's IP + `/config/widgets`.
+3. **Load it 20 times** (waiting each time) and note **how many display at the first try**. Compare before and after.
+4. If nothing changes, **put the original value back** and go on to the next one.
+5. **Give the result** in the support channel: this is what confirms or not these leads.
 
-Ping only uses tiny packets; a web page needs many more. Use one tab, do not refresh in bursts (see the slow web page sheet), then try this sheet's options one by one, starting with **shortgi**. To find out whether the DMD or the router is the cause, try the DMD's **recovery access point** (next question).
+## 5 · Testing without the router: the rescue access point
 
-**How to test without the router (recovery access point)?**
+The DMD can create its own Wi-Fi **`RecalBox-DMD-Config`** for **3 minutes** (duration read in firmware 4.45). Under **Recalbox 10**, run the manual script **DMD WiFi Recovery** (Main menu → Advanced settings → User scripts). Connect a phone to that Wi-Fi, then open `http://192.168.4.1/config/widgets`. The DMD returns to your Wi-Fi by itself after 3 minutes. If pages load fine here but not through the router, the problem is the router.
 
-The DMD can create its own Wi-Fi **`RecalBox-DMD-Config`** for 3 minutes. On **Recalbox 10**, run the manual script **WiFi Recovery DMD**. On Recalbox 9 (no scripts menu), send the command from the PC: in PowerShell, `$u = New-Object System.Net.Sockets.UdpClient; $b=[Text.Encoding]::ASCII.GetBytes("CMD=wifi_recovery"); $u.Send($b,$b.Length,"DMD_IP",5005)`. Connect a phone to that Wi-Fi and open `http://192.168.4.1/config/widgets`. The DMD returns to your Wi-Fi by itself after 3 minutes. If pages load fine here but not through the router, the problem is the router's settings or Wi-Fi.
+## 6 · Frequently asked questions
 
-**Which Wi-Fi channel should I pick?**
+### Which Wi-Fi channel should I choose?
 
-A **fixed, uncrowded** channel: 1, 6 or 11 are the standards, but another clean channel is fine too (for example 9 if it is the least crowded at your place). In the tests done so far, **changing channel did not fix** a page that loaded badly.
+A **fixed, uncrowded** channel. In the tests done so far, **changing channel did not fix** a page that loaded badly.
 
----
+### Ping is good but the page stays blue
 
-*This sheet is also available on the project's Discord server: type `/fiche`.*
+Ping uses only very small packets; a web page asks for much more. One tab only, no reload bursts (guide “The web page is slow”), then the leads above one by one.

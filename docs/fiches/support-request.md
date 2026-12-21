@@ -2,51 +2,56 @@
 
 **🇬🇧 English** · [🇫🇷 Français](support-request.fr.md) · [🇪🇸 Español](support-request.es.md)
 
-> A problem? In the toolkit's **Diagnostic** tab, click **Support request**: the bot **creates your support post** on this server with your versions (firmware, toolkit, Recalbox) already attached, then sends you the link in a private message. **The post is public**; the full report (logs) stays visible to the team only.
+> From the toolkit's **Diagnostics** tab, **Support request** has the bot create your support post, with your versions (firmware, toolkit, Recalbox) already attached. It sends you the link in a private message. **The post is public**; the full report (logs) stays reserved for the team.
 
-## 1. Pair the toolkit (once)
+## 1 · Pairing the toolkit (once)
 
-**1.** On Discord, type `/dmdlink`: the bot gives you a **pairing code** (only you can see it).  
-**2.** Toolkit → **Diagnostic** tab → **Discord** block → paste the code.  
-Keep it private: `/dmdlink reset:True` generates a new one if needed.
+![The Discord block and the Support request button, at the bottom of the Diagnostics tab](img/demande-support/en/diag_toolkit.png)
 
-## 2. Send the request
+1. On Discord, type `/dmdlink`: the bot gives you a **pairing code** (visible only to you).
+2. Toolkit → **Diagnostics** tab → **Discord** block (bottom bar) → paste the code in **Pairing code**. Nothing is sent without your click.
 
-**1.** Toolkit → **Diagnostic** → **Support request**.  
-**2.** Give a short **title** (e.g. “Black screen after update”) and describe the problem: what you were doing, what you expected, what happens.  
-**3.** Click **Send**: this counts as your consent, the bot creates the post **without asking again** and notifies you by private message. The toolkit attaches your versions by itself and, if you captured one, your serial log.  
-IP/MAC addresses and any passwords are **removed** from the text before publishing.
+Keep it to yourself: `/dmdlink reset:True` generates a new one if needed.
 
-## 3. Your support post
+## 2 · Sending the request
 
-• It is created in **#support-en** or **#support-fr** according to your language, with automatic **tags** (ESP32 / Raspberry Pi hardware, topics mentioned).  
-• The **pinned 📌** message recalls your detected versions (firmware, toolkit, Recalbox): the team finds them in one click.  
-• The title carries a dot: **🔴** = we are waiting for your reply, **🟢** = the team answered. It changes by itself.  
-• A new send on **the same subject** completes this post instead of creating another (and refreshes the pin).  
-• You can reply, add a photo or a file.
+1. Toolkit → **Diagnostics** → **Support request**.
+2. In the window that opens, give a **title** (**8 to 90 characters**, a counter is shown; the button stays blocked below 8) and a **description** of **900 characters at most**: what you were doing, what happened, what you expected, since when. Do not write any password.
+3. The window reminds you that the post will be **public** (title, description and versions) and shows live **what will be sent**, with IP addresses, MAC addresses and the Wi-Fi name **removed**. The attachment is **diagnostic.zip** (report + serial log) with its size.
+4. **Send** (or **Cancel**): the bot creates the post and notifies you by private message. If sending fails, your text is **kept** in the window.
 
-## 4. Once fixed
+Two sendings must be at least **30 seconds** apart.
 
-Type **`/solved`** in the post: it becomes **Solved** and is archived. The attached team-only report is then **deleted**. The problem is back? Reply in the archived post or ask the team to reopen it.
+> The **“Not detected: …”** line tells you what the toolkit could not read (empty DMD address, DMD unreachable, **Recalbox unreachable: its version is not read**). Turn the Recalbox on before sending: the team needs its version.
 
-## Frequently asked questions
+Any IP addresses, MAC addresses and passwords are **removed** from the text before publication.
 
-**Is my post public?**
+## 3 · Your support post
 
-Yes: everyone can read it and help. Only the **full report** and attached logs are team-only, kept for **90 days** at most (deleted as soon as it is marked Solved).
+- Created in **#support-fr** or **#support-en** depending on your language, with automatic **tags** (hardware, topics mentioned).
+- The **pinned 📌** message recalls your detected versions.
+- The title carries a dot: **🔴** = your answer is awaited, **🟢** = the team has answered. It changes by itself.
+- A new sending on **the same subject** completes this post instead of creating another.
+- You can reply to it, add a photo or a file.
 
-**The button says “team only” and no post appears**
+## 4 · Once solved
 
-Your toolkit is too old: versions **245123 and earlier** only send a private report. Update it, then send the request again.
+Type **`/solved`** in the post: it becomes **Solved** and is archived. The attached team-only report is then **deleted**. The problem is back? Reply in the archived post or ask for it to be reopened.
 
-**“Invalid pairing code” or nothing happens**
+## 5 · Something not working?
 
-Type `/dmdlink` again to see your code (or `reset:True` for a new one), paste it into the **Discord** block of the Diagnostic tab, with no spaces around it.
+### Is my post public?
 
-**I'd rather write it by hand, without the toolkit**
+Yes: everyone can read it and help you. Only the **full report** and the attached logs are team-only, and kept for **90 days** at most (deleted as soon as it is Solved).
 
-Possible: create a post in #support-en / #support-fr with your versions (firmware, toolkit, Recalbox) and attach a log (see the “Using /diag” sheet). But the toolkit request is faster for the team: everything is already attached.
+### The toolkit says it is “too old for sending”
 
----
+Update the toolkit (guide “Stable or alpha channel” for the right channel), then send the request again.
 
-*This sheet is also available on the project's Discord server: type `/fiche`.*
+### “Invalid pairing code”
+
+The message is “Invalid pairing code”. Type `/dmdlink` again to see your code (or `reset:True` to create a new one), paste it in the **Discord** block of the Diagnostics tab, with no space around it.
+
+### I prefer to write by hand
+
+Create a post in #support-fr or #support-en with your versions and a log (guide “Using /diag”). The request from the toolkit remains quicker for the team.

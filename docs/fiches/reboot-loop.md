@@ -2,34 +2,36 @@
 
 **🇬🇧 English** · [🇫🇷 Français](reboot-loop.fr.md) · [🇪🇸 Español](reboot-loop.es.md)
 
-> A restart has a **cause**, and the log says which: brownout (power), firmware freeze, or a normal software restart. Capture a log **from boot**, then read the cause with the table below or with `/diag`.
+> A restart has a **cause**, and the log tells it: voltage drop (brownout), firmware freeze, or a normal software restart. Capture a log **from startup**, then read the cause with the table below or with `/diag`.
 
-## Read the cause
+## 1 · Reading the cause
 
-![Read the cause](img/reboots-boucle/en/01_causes.png)
+![The restart causes](img/reboots-boucle/en/01_causes.png)
 
-In the log, the `rst:0x… (CAUSE)` line gives the reason for the last boot:  
-🔴 **BROWNOUT**: the voltage dropped → power, see the « Nothing displays » sheet.  
-🔴 **TASK_WDT / INT_WDT / PANIC**: the firmware froze or crashed → attach the **whole log** to a post (it contains an **ELF SHA** the developer uses to find the faulty line).  
-🟠 **SW_CPU_RESET ×4 or more**: something keeps restarting it.  
-🟢 **POWERON_RESET** and a **single SW_CPU_RESET** (settings save, OTA update, button) are **normal**.
+In the log, the `rst:0x… (CAUSE)` line gives the reason for the last startup. The causes `/diag` recognises:
 
-## Capture the log from boot
+- 🔴 **BROWNOUT_RESET** (and **RTCWDT_BROWN_OUT_RESET**): the supply voltage dropped. Solid 5 V power supply (enough amps), short thick cables: see the guide “Nothing displays”.
+- 🔴 **TASK_WDT**, **INT_WDT**, **TG0WDT_SYS_RESET**, **TG1WDT_SYS_RESET**, **RTCWDT_RTC_RESET**, **RTCWDT_SYS_RESET**: the firmware **froze** (watchdog). Attach the **full** log to a post: it contains an **ELF SHA** the developer uses to find the faulty line.
+- 🔴 **PANIC_RESET**: crash (panic), then automatic restart. Same advice.
+- 🟠 **SW_CPU_RESET ×4 or more** in the same log: something keeps restarting the DMD in a loop. And a **SW_CPU_RESET right after a crash** is rated 🔴.
+- 🟢 **POWERON_RESET** (power-on, normal after unplugging), **DEEPSLEEP_RESET**, and an **isolated SW_CPU_RESET** or **SW_RESET** (saving settings, OTA update, button) are **normal**.
 
-Toolkit → **Diagnostics** tab → **USB (serial)** → **Connect** (115200 baud), then **Restart the board**: the capture then shows the boot banner (firmware version and reset cause). With another serial monitor, opening the port often restarts the DMD by itself. Reproduce the problem, stop, save the `.txt` (**TXT** button → **Copy**), then `/diag` (« Using /diag » sheet).
+## 2 · Capturing the log from startup
 
-## The other culprits
+1. Toolkit → **Diagnostics** tab → **Source: USB (serial)** → choose the **port** → **Connect** (115200 baud). Connecting does **not** restart the board.
+2. Click **Reboot the board**: the capture shows the startup banner (firmware version and reset cause). With another serial monitor, opening the port often restarts the DMD by itself.
+3. Reproduce the problem (let it run until the next restart), then **Export (.zip)**.
+4. In the zip, **`serial_log.txt`** is the full log: send it with `/diag` (guide “Using /diag”).
 
-• **Low memory** (big playlist, many active widgets): `/diag` flags « Low margin » or « Critical ». Reduce the number of widgets or very heavy GIFs.  
-• **GPIO 21 button**: actions set without a wired button can cause **phantom presses** (see the Button sheet).  
-• A failing **microSD card**: reseat it, try another.
+> For a DMD that **restarts in a loop**, let the capture run long enough to contain several restarts: `/diag` counts the causes.
 
-## Frequently asked questions
+## 3 · The other culprits
 
-**A single restart after a setting, is that bad?**
+- **Low memory** (big playlist, many active widgets): `/diag` flags “Low margin” or “Critical”. Reduce the number of widgets or very heavy GIFs, or restart the DMD.
+- **GPIO 21 button**: actions set with no button connected can cause **phantom presses** (guide “Physical button”).
+- **Faulty microSD card**: reinsert it, try another (guide “Nothing displays”).
+- **PC USB power**: on some ports, the DMD at **full brightness** freezes or loses its Wi-Fi although it works fine at reduced brightness.
 
-No: saving some settings, an OTA update or the button restart the DMD on purpose.
+## 4 · A single restart after a setting?
 
----
-
-*This sheet is also available on the project's Discord server: type `/fiche`.*
+It is not serious: saving some settings, an OTA update or the button restart the DMD on purpose (isolated **SW_CPU_RESET**).

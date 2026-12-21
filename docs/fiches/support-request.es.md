@@ -2,51 +2,56 @@
 
 [🇬🇧 English](support-request.md) · [🇫🇷 Français](support-request.fr.md) · **🇪🇸 Español**
 
-> ¿Un problema? En la pestaña **Diagnóstico** del toolkit, pulse **Solicitud de soporte**: el bot **crea su post de soporte** en este servidor con sus versiones (firmware, toolkit, Recalbox) ya adjuntas y le envía el enlace por mensaje privado. **El post es público**; el informe completo (registros) solo lo ve el equipo.
+> Desde la pestaña **Diagnóstico** del toolkit, **Solicitud de soporte** hace que el bot cree su publicación de soporte, con sus versiones (firmware, toolkit, Recalbox) ya adjuntas. Le envía el enlace por mensaje privado. **La publicación es pública**; el informe completo (registros) queda reservado al equipo.
 
-## 1. Emparejar el toolkit (una vez)
+## 1 · Emparejar el toolkit (una sola vez)
 
-**1.** En Discord, escriba `/dmdlink`: el bot le da un **código de emparejamiento** (solo usted lo ve).  
-**2.** Toolkit → pestaña **Diagnóstico** → bloque **Discord** → pegue el código.  
-Mantenga el código en privado: `/dmdlink reset:True` genera uno nuevo si hace falta.
+![El bloque Discord y el botón Solicitud de soporte, en la parte inferior de la pestaña Diagnóstico](img/demande-support/es/diag_toolkit.png)
 
-## 2. Enviar la solicitud
+1. En Discord, escriba `/dmdlink`: el bot le da un **código de emparejamiento** (visible solo para usted).
+2. Toolkit → pestaña **Diagnóstico** → bloque **Discord** (barra inferior) → pegue el código en **Código de emparejamiento**. No se envía nada sin su clic.
 
-**1.** Toolkit → **Diagnóstico** → **Solicitud de soporte**.  
-**2.** Ponga un **título** corto (p. ej. « Pantalla negra tras actualizar ») y describa el problema: qué hacía, qué esperaba, qué ocurre.  
-**3.** Pulse **Enviar**: equivale a su consentimiento, el bot crea el post **sin volver a preguntar** y le avisa por mensaje privado. El toolkit adjunta solo sus versiones y, si la capturó, su traza serie.  
-Las direcciones IP/MAC y las contraseñas se **eliminan** del texto antes de publicar.
+Guárdelo para usted: `/dmdlink reset:True` genera uno nuevo si hace falta.
 
-## 3. Su post de soporte
+## 2 · Enviar la solicitud
 
-• Se crea en **#support-fr** o **#support-en** según su idioma, con **etiquetas** automáticas (hardware ESP32 / Raspberry Pi, temas citados).  
-• El mensaje **fijado 📌** recuerda sus versiones detectadas (firmware, toolkit, Recalbox): el equipo las encuentra con un clic.  
-• El título lleva un punto: **🔴** = esperamos su respuesta, **🟢** = el equipo respondió. Cambia solo.  
-• Un nuevo envío sobre **el mismo asunto** completa este post en lugar de crear otro (y actualiza lo fijado).  
-• Puede responder, añadir una foto o un archivo.
+1. Toolkit → **Diagnóstico** → **Solicitud de soporte**.
+2. En la ventana que se abre, ponga un **título** (de **8 a 90 caracteres**, se muestra un contador; el botón sigue bloqueado por debajo de 8) y una **descripción** de **900 caracteres como máximo**: qué hacía, qué ocurrió, qué esperaba, desde cuándo. No escriba ninguna contraseña.
+3. La ventana recuerda que la publicación será **pública** (título, descripción y versiones) y muestra en directo **lo que se enviará**, con las direcciones IP, las direcciones MAC y el nombre del Wi-Fi **retirados**. El adjunto es **diagnostic.zip** (informe + registro serie) con su tamaño.
+4. **Enviar** (o **Cancelar**): el bot crea la publicación y le avisa por mensaje privado. Si el envío falla, su texto se **conserva** en la ventana.
 
-## 4. Una vez resuelto
+Dos envíos deben estar separados por al menos **30 segundos**.
 
-Escriba **`/solved`** en el post: pasa a **Solved** y se archiva. El informe adjunto, reservado al equipo, se **borra**. ¿Vuelve el problema? Responda en el post archivado o pida al equipo que lo reabra.
+> La línea **«No detectado: …»** le dice lo que el toolkit no pudo leer (dirección del DMD vacía, DMD inaccesible, **Recalbox inaccesible: no se lee su versión**). Encienda la Recalbox antes de enviar: el equipo necesita su versión.
 
-## Preguntas frecuentes
+Las direcciones IP, MAC y las posibles contraseñas se **retiran** del texto antes de publicar.
 
-**¿Mi post es público?**
+## 3 · Su publicación de soporte
 
-Sí: todos pueden leerlo y ayudar. Solo el **informe completo** y los registros adjuntos son del equipo, se guardan **90 días** como máximo (se borran al marcar « Solved »).
+- Creada en **#support-fr** o **#support-en** según su idioma, con **etiquetas** automáticas (hardware, temas mencionados).
+- El mensaje **fijado 📌** recuerda sus versiones detectadas.
+- El título lleva un punto: **🔴** = se espera su respuesta, **🟢** = el equipo ha respondido. Cambia solo.
+- Un nuevo envío sobre **el mismo asunto** completa esta publicación en lugar de crear otra.
+- Puede responder en ella, añadir una foto o un archivo.
 
-**El botón dice « solo para el equipo » y no aparece ningún post**
+## 4 · Una vez resuelto
 
-Su toolkit es demasiado antiguo: las versiones **245123 y anteriores** solo envían un informe privado. Actualícelo y vuelva a enviar la solicitud.
+Escriba **`/solved`** en la publicación: pasa a **Solved** y se archiva. El informe adjunto, reservado al equipo, se **borra** entonces. ¿Vuelve el problema? Responda en la publicación archivada o pida que se reabra.
 
-**« Código de emparejamiento no válido » o no pasa nada**
+## 5 · ¿No funciona?
 
-Vuelva a escribir `/dmdlink` para ver su código (o `reset:True` para uno nuevo) y péguelo en el bloque **Discord** de la pestaña Diagnóstico, sin espacios alrededor.
+### ¿Es pública mi publicación?
 
-**Prefiero escribirlo a mano, sin el toolkit**
+Sí: todos pueden leerla y ayudarle. Solo el **informe completo** y los registros adjuntos son del equipo, y se conservan **90 días** como máximo (se borran en cuanto se marca como Solved).
 
-Es posible: cree un post en #support-fr / #support-en indicando sus versiones (firmware, toolkit, Recalbox) y adjunte un log (ficha « Usar /diag »). Pero la solicitud desde el toolkit es más rápida para el equipo: todo va ya adjunto.
+### El toolkit dice que es «demasiado antiguo para el envío»
 
----
+Actualice el toolkit (guía «Canal estable o alfa» para el canal correcto) y vuelva a enviar la solicitud.
 
-*Esta ficha también está en el servidor de Discord del proyecto: escriba `/fiche`.*
+### «Código de emparejamiento no válido»
+
+El mensaje es «Código de emparejamiento no válido». Vuelva a escribir `/dmdlink` para ver su código (o `reset:True` para crear uno nuevo), péguelo en el bloque **Discord** de la pestaña Diagnóstico, sin espacios alrededor.
+
+### Prefiero escribir a mano
+
+Cree una publicación en #support-fr o #support-en con sus versiones y un registro (guía «Usar /diag»). La solicitud desde el toolkit sigue siendo más rápida para el equipo.
