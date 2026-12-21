@@ -2,34 +2,36 @@
 
 [🇬🇧 English](reboot-loop.md) · **🇫🇷 Français** · [🇪🇸 Español](reboot-loop.es.md)
 
-> Un redémarrage a une **cause**, et le log la dit : brownout (alimentation), gel du firmware, ou redémarrage logiciel normal. Capturez un log **depuis le démarrage**, puis lisez la cause avec le tableau ci-dessous ou avec `/diag`.
+> Un redémarrage a une **cause**, et le journal la dit : chute de tension (brownout), gel du firmware, ou redémarrage logiciel normal. Capturez un journal **depuis le démarrage**, puis lisez la cause avec le tableau ci-dessous ou avec `/diag`.
 
-## Lire la cause
+## 1 · Lire la cause
 
-![Lire la cause](img/reboots-boucle/fr/01_causes.png)
+![Les causes de redémarrage](img/reboots-boucle/fr/01_causes.png)
 
-Dans le log, la ligne `rst:0x… (CAUSE)` donne la raison du dernier démarrage :  
-🔴 **BROWNOUT** : la tension a chuté → alimentation, voir la fiche « Rien ne s'affiche ».  
-🔴 **TASK_WDT / INT_WDT / PANIC** : le firmware s'est figé ou a planté → joignez le **log complet** à un post (il contient un **SHA ELF** que le développeur utilise pour retrouver la ligne fautive).  
-🟠 **SW_CPU_RESET ×4 ou plus** : quelque chose le relance en boucle.  
-🟢 **POWERON_RESET** et un **SW_CPU_RESET isolé** (enregistrement de réglages, mise à jour OTA, bouton) sont **normaux**.
+Dans le journal, la ligne `rst:0x… (CAUSE)` donne la raison du dernier démarrage. Les causes que `/diag` reconnaît :
 
-## Capturer le log depuis le démarrage
+- 🔴 **BROWNOUT_RESET** (et **RTCWDT_BROWN_OUT_RESET**) : la tension d'alimentation a chuté. Alimentation 5 V solide (assez d'ampères), câbles courts et épais : voir le guide « Rien ne s'affiche ».
+- 🔴 **TASK_WDT**, **INT_WDT**, **TG0WDT_SYS_RESET**, **TG1WDT_SYS_RESET**, **RTCWDT_RTC_RESET**, **RTCWDT_SYS_RESET** : le firmware s'est **figé** (watchdog). Joignez le journal **complet** à un post : il contient un **SHA ELF** que le développeur utilise pour retrouver la ligne fautive.
+- 🔴 **PANIC_RESET** : crash (panic), puis redémarrage automatique. Même consigne.
+- 🟠 **SW_CPU_RESET ×4 ou plus** dans le même journal : quelque chose relance le DMD en boucle. Et un **SW_CPU_RESET juste après un crash** est classé 🔴.
+- 🟢 **POWERON_RESET** (mise sous tension, normal après un débranchement), **DEEPSLEEP_RESET**, et un **SW_CPU_RESET** ou **SW_RESET isolé** (enregistrement de réglages, mise à jour OTA, bouton) sont **normaux**.
 
-Toolkit → onglet **Diagnostic** → **USB (série)** → **Connecter** (115200 bauds), puis **Redémarrer la carte** : la capture montre alors la bannière de démarrage (version du firmware et cause du reset). Avec un autre moniteur série, l'ouverture du port redémarre souvent le DMD toute seule. Reproduisez le problème, arrêtez, enregistrez le `.txt` (bouton **TXT** → **Copier**), puis `/diag` (fiche « Utiliser /diag »).
+## 2 · Capturer le journal depuis le démarrage
 
-## Les autres coupables
+1. Toolkit → onglet **Diagnostic** → **Source : USB (série)** → choisissez le **port** → **Connecter** (115200 bauds). La carte n'est **pas** redémarrée par la connexion.
+2. Cliquez **Redémarrer la carte** : la capture montre la bannière de démarrage (version du firmware et cause du reset). Avec un autre moniteur série, l'ouverture du port redémarre souvent le DMD toute seule.
+3. Reproduisez le problème (laissez tourner jusqu'au prochain redémarrage), puis **Exporter (.zip)**.
+4. Dans le zip, **`serial_log.txt`** est le journal complet : envoyez-le avec `/diag` (guide « Utiliser /diag »).
 
-• **Mémoire basse** (grosse playlist, beaucoup de widgets actifs) : `/diag` signale « Marge faible » ou « Critique ». Réduisez le nombre de widgets ou de GIF très lourds.  
-• **Bouton GPIO 21** : des actions réglées sans bouton branché peuvent donner des **appuis fantômes** (voir la fiche Bouton).  
-• **Carte microSD** défaillante : réinsérez-la, essayez une autre.
+> Pour un DMD qui **redémarre en boucle**, laissez la capture tourner assez longtemps pour contenir plusieurs redémarrages : `/diag` compte les causes.
 
-## Questions fréquentes
+## 3 · Les autres coupables
 
-**Un seul redémarrage après un réglage, est-ce grave ?**
+- **Mémoire basse** (grosse playlist, beaucoup de widgets actifs) : `/diag` signale « Marge faible » ou « Critique ». Réduisez le nombre de widgets ou de GIF très lourds, ou relancez le DMD.
+- **Bouton GPIO 21** : des actions réglées sans bouton branché peuvent donner des **appuis fantômes** (guide « Bouton physique »).
+- **Carte microSD** défaillante : réinsérez-la, essayez une autre (guide « Rien ne s'affiche »).
+- **Alimentation USB d'un PC** : sur certains ports, le DMD à **pleine luminosité** gèle ou perd son Wi-Fi alors qu'il fonctionne bien à luminosité réduite.
 
-Non : enregistrer certains réglages, une mise à jour OTA ou le bouton redémarrent le DMD volontairement.
+## 4 · Un seul redémarrage après un réglage ?
 
----
-
-*Cette fiche est aussi disponible sur le serveur Discord du projet : tapez `/fiche`.*
+Ce n'est pas grave : enregistrer certains réglages, une mise à jour OTA ou le bouton redémarrent le DMD volontairement (**SW_CPU_RESET** isolé).
