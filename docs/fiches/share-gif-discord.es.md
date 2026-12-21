@@ -1,35 +1,75 @@
-# 13. 📤 Compartir un GIF en el Discord (/gif)
+# 13. 💬 Compartir un GIF con la comunidad
 
 [🇬🇧 English](share-gif-discord.md) · [🇫🇷 Français](share-gif-discord.fr.md) · **🇪🇸 Español**
 
-> Envíe su GIF al bot: lo **convierte a 128×32**, el staff lo revisa y el bot lo publica en el foro de GIF. También entra en la **colección comunitaria** de GitHub (se cita su nombre de Discord).
+> Envíe su GIF al bot de Discord: lo convierte a 128×32, usted elige la versión que prefiere, el equipo lo revisa y luego el bot lo publica en el foro y lo añade a la **colección comunitaria**. Nadie más ve su GIF antes de la aprobación del staff.
 
-## Cómo hacerlo
+<a name="ch1"></a>
 
-![Cómo hacerlo](img/gifs-discord/es/01_discord.png)
+## 1 · Enviar un GIF, paso a paso
 
-**1.** Escriba `/gif` (o el botón **Enviar un GIF** del post fijado de #gifs-and-logos).  
-**2.** Elija su archivo (**cualquier tamaño**: el bot se encarga), un título y **temas**.  
-**3.** El bot lo convierte: elija la versión **automática** o con **barras negras**.  
-**4.** El staff revisa y el bot publica.  
-Para un resultado cuidado, créelo antes con **DMD GIF Creator** (vea su ficha): los GIF hechos con él se reconocen automáticamente.
+![El circuito Discord hacia DMD](img/gifs-discord/es/discord_schema.png)
 
-## Reglas a conocer
+1. Abra la ventana de envío: escriba **`/gif`**, o pulse el gran botón verde **ENVIAR UN GIF** (canal #soumettre-submit o mensaje fijado del foro). El botón **GIF 18+ SOFT** abre la misma ventana con el foro para adultos preseleccionado.
+2. Rellene la ventana:
+   - **GIF (.gif)**: su archivo, **8 MB como máximo**, de **cualquier tamaño** (el bot lo convierte);
+   - **Título**: opcional, por defecto el nombre del archivo;
+   - **Temas**: de **1 a 5** entre Arcade, Consoles, Computers / PC, Pinball / Flipper, Movies / Cinéma, Anime, Halloween, Christmas / Noël, Birthday / Anniv., Logos, Text / Texte, Clocks / Horloges, Other / Autre;
+   - **Foro**: *normal* o *18+ soft* (adultos).
+3. **Enviar**. Una ventana de **consentimiento** recuerda lo que acepta (vea § 3). Un solo envío por **minuto**.
+4. El bot convierte el GIF y le responde **en privado** (mensaje visible solo para usted, el bot y el staff) con sus propuestas:
+   - ✅ **Versión automática** (la que describe el bot);
+   - ⬛ **Versión con bandas negras** (la imagen entera, sin recorte), cuando existe;
+   - 🎯 **Encuadre sobre el sujeto**, cuando existe;
+   - 🖥️ **Retoque manual**: abre DMD GIF Creator si prefiere pulir (vea la guía «Crear un GIF para el DMD con DMD GIF Creator»), y luego repetir `/gif` con el archivo exportado;
+   - ✖️ **Cancelar**.
+   Compare los archivos adjuntos y pulse la versión que quiere enviar. Un GIF **ya en 128×32** se conserva tal cual («Enviar tal cual»).
+5. El **staff** recibe la solicitud con el original y la versión elegida. Si **publica**, el bot crea el mensaje (GIF convertido como primer mensaje, título, temas, su nombre mencionado). Si **rechaza**, usted recibe un **mensaje privado** con el motivo.
 
-• **Sin enlaces de GIF** (Tenor, Giphy…) en los foros de GIF: envíe el **archivo**.  
-• Contenido adulto *suave*: **solo** en #gifs-mature-18, tras validación del staff. Nada de contenido pornográfico, violento u odioso.  
-• La **colección** publicada se consulta con `/collection` (foro #collection-gifs).
+Para un resultado cuidado, créelo primero con **DMD GIF Creator**: el mismo motor está en su pestaña **GIF**.
 
-## Preguntas frecuentes
+<a name="ch2"></a>
 
-**Mi GIF no es 128×32, ¿es un problema?**
+## 2 · Qué pasa con su GIF
 
-No: el bot lo convierte. Aun así recibirá un consejo de tamaño con un enlace a DMD GIF Creator para un mejor resultado.
+Publicado en el foro, se une también a la **colección comunitaria** en GitHub (carpeta `SHARED_GIF`), citando su apodo de Discord. Se explora con **`/collection`** (un tema, un GIF por página; foro #collection-gifs).
 
-**¿Dónde veo mi GIF publicado?**
+También puede proponer un **tema de citas** para el widget Citas con el botón **TEMA DE CITAS** del canal #soumettre-submit.
 
-En el foro #gifs-and-logos, en el tema elegido, una vez aprobado por el staff.
+<a name="ch3"></a>
 
----
+## 3 · Lo que acepta al enviar
 
-*Esta ficha también está en el servidor de Discord del proyecto: escriba `/fiche`.*
+Enviar = aceptar que el GIF se **publique**, que el **original** se vuelva a publicar bajo el mensaje y que el GIF se **añada a la colección de GitHub** citando su apodo de Discord.
+
+<a name="ch4"></a>
+
+## 4 · Reglas que conviene conocer
+
+- **Sin enlaces de GIF** (Tenor, Giphy, Klipy…): envíe el **archivo**.
+- Contenido adulto *soft*: **solo** en el foro 18+ (#gifs-mature-18), tras la validación del staff. Nada pornográfico, violento o de odio.
+- Los miembros no pueden publicar directamente en los foros de GIF: todo pasa por `/gif`.
+
+<a name="ch5"></a>
+
+## 5 · ¿No funciona?
+
+### «Archivo demasiado grande»
+8 MB como máximo. Acorte el GIF, o créelo con DMD GIF Creator (lo hace ligero).
+
+### «No pude procesar este GIF»
+Demasiado largo (más de ~150 fotogramas), demasiado grande o ilegible. Pruebe con uno más corto, o use DMD GIF Creator.
+
+### «Un envío por minuto»
+Espere un minuto antes de volver a enviar.
+
+### Mi GIF no es de 128×32
+No pasa nada: el bot lo convierte y le propone las versiones.
+
+### ¿Dónde veo mi GIF publicado?
+En el foro #gifs-and-logos, en el tema elegido, una vez validado por el staff; luego en `/collection`.
+
+### Mi GIF fue rechazado
+El mensaje privado da el motivo. Si sus mensajes privados de Discord están cerrados, no lo recibirá: ábralos para la próxima vez.
+
+→ Para ir más lejos: guías «Crear un GIF para el DMD con DMD GIF Creator» y «Enviar sus GIF: la página Medios y el toolkit» (en su propio DMD).

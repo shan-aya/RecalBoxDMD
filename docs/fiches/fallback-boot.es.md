@@ -1,36 +1,71 @@
-# 18. 🖼️ Imagen de reserva y animaciones de arranque
+# 18. 🌟 Imagen de reserva y animación de arranque
 
 [🇬🇧 English](fallback-boot.md) · [🇫🇷 Français](fallback-boot.fr.md) · **🇪🇸 Español**
 
-> Dos pequeños toques de personalización: la **imagen de reserva** que se muestra cuando ninguna imagen corresponde al juego, y la **animación de arranque** (con versiones festivas).
+> Dos gustos de personalización, ambos enviados por el **toolkit**: la **imagen de reserva** (Modo 10), que se muestra cuando nada corresponde al juego, y la **animación de arranque** (Modo 19), con versiones festivas.
 
-## La imagen de reserva (Modo 10)
+<a name="ch1"></a>
 
-![La imagen de reserva (Modo 10)](img/secours-boot/es/01_default.png)
+## 1 · La imagen de reserva (Modo 10)
 
-Cuando nada corresponde a un juego (ni imagen ni tarjeta de texto), el DMD muestra la imagen de reserva. **Se suministran 4** (Recalbox, JAMMA, RGB Dual, RGB Dual 2), o **importe la suya** (se redimensiona sola a 128×32).  
-Toolkit → **Avanzado** → **Modo 10**: elija o restablezca la imagen; se **envía al DMD por Wi-Fi** (ESP32 y Pi), sin sacar la tarjeta SD. También se puede elegir en el Modo 1.
+![La imagen de reserva por defecto](img/secours-boot/es/secours_defaut.png)
 
-## Las otras imágenes suministradas
+### ¿Cuándo se muestra?
 
-![Las otras imágenes suministradas](img/secours-boot/es/02_jamma.png)
+Cuando el DMD **no tiene nada** que mostrar para un juego: ni imagen del juego, ni tarjeta de texto. Es el último recurso de la cadena de visualización (vea la guía «Los logos de sistemas: tema de Recalbox, logos reales, tarjetas de texto»). Se guarda en el DMD en `systems/_defaults/default.raw565` (8 192 bytes, imagen de 128×32).
 
-Ejemplo: el tema **JAMMA**.
+**Se proporcionan cuatro imágenes**: Recalbox, JAMMA, RGB Dual, RGB Dual 2. También puede **importar la suya** (PNG u otra): se **redimensiona automáticamente a 128×32**.
 
-## La animación de arranque (Modo 19)
+![El Modo 10](img/secours-boot/es/mode10.png)
 
-Al arrancar, el DMD reproduce la animación **Shan_ayA** y su **versión festiva** en torno a **Halloween, Navidad, Año Nuevo, San Valentín y Pascua**. En la Pi, los seis archivos (`gifs/_boot/`) llegan con la actualización del demonio. En ESP32, o para reenviarlos: toolkit → **Modo 19** los envía por Wi-Fi, verificados (tamaño y huella).
+### Modo 10, paso a paso
 
-## Preguntas frecuentes
+1. Toolkit → **Avanzado** → **Modo 10 · Imagen de reserva**.
+2. **Elija** una de las cuatro imágenes, o **Importar mi imagen**. Es posible restablecer.
+3. Dos formas de aplicarla:
+   - **Enviar la imagen elegida al DMD (Wi-Fi)**: se envía **sin sacar la tarjeta SD**, en ESP32 (firmware 3.95 o superior) y en Raspberry Pi (3.69 o superior). Con un firmware más antiguo, el toolkit responde «no compatible» sin enviar nada. El DMD escribe un archivo temporal, comprueba que mide exactamente 8 192 bytes y sustituye `default.raw565`;
+   - o **escribir en la tarjeta SD** del DMD (tarjeta en el PC).
 
-**Quiero un arranque silencioso**
+También se elige durante la **instalación** (Modo 1, pregunta «Imagen de reserva»: *No* conserva la actual). Siempre se sustituye por su última elección, incluso cuando el resto de imágenes por defecto no se vuelve a descargar.
 
-Página web del DMD → **Ajustes** → arranque **silencioso** o normal.
+![Ejemplo: la imagen JAMMA](img/secours-boot/es/secours_jamma.png)
 
-**La imagen de reserva aparece en todos mis juegos**
+<a name="ch2"></a>
 
-Las imágenes de los juegos no están en la tarjeta: repita el **Modo 1** (o compruebe con el **Modo 8**) y vea la ficha **Logos de sistemas**.
+## 2 · La animación de arranque (Modo 19)
 
----
+Al arrancar, el DMD reproduce la animación **Shan_ayA**, y su **versión festiva** durante una ventana alrededor de cada fiesta:
 
-*Esta ficha también está en el servidor de Discord del proyecto: escriba `/fiche`.*
+| Fiesta | Ventana |
+|---|---|
+| Halloween | 15/10 → 02/11 |
+| Navidad | 10/12 → 26/12 |
+| Año Nuevo | 27/12 → 03/01 |
+| San Valentín | 07/02 → 14/02 |
+| Semana Santa | la semana anterior al Domingo de Pascua → el día siguiente (calculado cada año) |
+
+Fuera de la ventana, o si el archivo de la fiesta falta o no es válido, se reproduce la animación **por defecto**. Los archivos son `boot_<nombre>.raw565pack` en `gifs/_boot/` (la animación normal se llama `boot_anim.raw565pack`).
+
+### Instalarlas
+
+- **Raspberry Pi**: los seis archivos llegan con la actualización del demonio.
+- **ESP32**, o para reenviarlos: toolkit → **Avanzado** → **Modo 19** → **Enviar las animaciones de arranque** (el DMD debe estar encendido, en la misma red). Cada archivo se **verifica** (tamaño y huella) tras el envío; los que el DMD ya tiene no se reenvían.
+- El DMD también puede recuperar por sí mismo un archivo de fiesta que falte durante una **actualización**, como pronto **21 días antes** de la ventana de la fiesta.
+
+<a name="ch3"></a>
+
+## 3 · ¿No funciona?
+
+### Quiero un arranque silencioso
+Página web del DMD → **Ajustes** → **Arranque silencioso** (guía «La página Ajustes del DMD»).
+
+### La imagen de reserva aparece en todos mis juegos
+Las imágenes de los juegos no están en la tarjeta: repita el **Modo 1**, o compruebe con el **Modo 8** (vea la guía «Los logos de sistemas: tema de Recalbox, logos reales, tarjetas de texto»).
+
+### Mi imagen de reserva personalizada ha desaparecido
+Un Modo 1 o Modo 2 pudo volver a poner una imagen por defecto: elíjala de nuevo en el Modo 10.
+
+### La versión festiva no se reproduce
+Compruebe la fecha (ventanas de arriba) y que el **Modo 19** haya enviado el archivo; sin él, se reproduce la animación por defecto.
+
+→ Para ir más lejos: guías «Los logos de sistemas: tema de Recalbox, logos reales, tarjetas de texto», «La página Ajustes del DMD».
