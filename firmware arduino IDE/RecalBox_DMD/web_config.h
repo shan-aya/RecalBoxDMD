@@ -5219,6 +5219,7 @@ static void handleWebConfigLoad()
   json += ",\"reels_themes\":\"" + g_reelsChecked + "\"";   // noms assainis [A-Za-z0-9._-] : pas d'echappement JSON necessaire
   json += ",\"reels_seen\":\"" + g_reelsSeen + "\"";
   json += ",\"fw_version\":\"" + String(FW_VERSION_MARKER).substring(12, 16) + "\"";
+  json += ",\"panel\":\"" + panelProfileName() + "\"";   // v446 : profil de dalle en cours
   json += ",\"rgb_order\":\"" + String(kRgbOrders[g_rgbOrder]) + "\"";   // v429 : ordre des couleurs de la dalle (RGB | RBG | GRB | GBR | BRG | BGR)
   // v428 : canal du build (stable | alpha), verrouille a la compilation ; adresses du canal pour la page (manifeste, installateur USB, releases)
   json += ",\"fw_channel\":\"" FW_CHANNEL "\",\"fw_mu\":\"" FW_MANIFEST_URL "\",\"fw_iu\":\"" FW_INSTALL_URL "\",\"fw_ru\":\"" FW_RELEASES_URL "\"";
@@ -7171,6 +7172,7 @@ static void handleWebConfigSave()
   // v439 -- cles ecrites ailleurs par writeConfigFlag() mais OUBLIEES par cette reecriture complete (donc perdues a chaque sauvegarde web depuis leur creation) : copie de l'ordre des couleurs (v429), versions des animations de demarrage (v363/v367), essais de telechargement du jour. Valeurs nulles non ecrites (absent vaut 0). Ces variables sont relues depuis config.ini a chaque demarrage (RecalBox_DMD.ino, setup) ; seule exception, boot_anim_try ecrit juste avant le redemarrage de telechargement (RAM perdue, relue ensuite).
   f.println(); f.println("# Memoire automatique (ne pas modifier) : ordre des couleurs de la dalle, animations de demarrage deja installees, essais de telechargement du jour");
   f.println("rgb_order=" + String(kRgbOrders[g_rgbOrder]));
+  { const String pl = panelIniLines(); if (pl.length()) f.println(pl); }   // v446 -- profil de dalle non standard : DOIT figurer ici sinon perdu a chaque sauvegarde web (rien d'ecrit pour le profil standard)
   if (g_bootAnimVer > 0) f.println("boot_anim_ver=" + String(g_bootAnimVer));
   for (int si = 0; si < BOOT_SEASON_COUNT; si++) if (g_bootSeasonVer[si] > 0) f.println(String("boot_ver_") + kBootSeasons[si].name + "=" + String(g_bootSeasonVer[si]));
   if (g_bootAnimTry > 0) f.println("boot_anim_try=" + String(g_bootAnimTry));
@@ -7607,6 +7609,19 @@ static void handleRgbOrder()
   webServer->send(200, "text/plain", "OK");
   delay(250);
   rbRestart("rgb_order:web");
+}
+// v446 -- POST /panel?scan=1_16|1_8|1_8_alt&driver=shiftreg|fm6124|fm6126a|icn2038s|mbi5124|dp3246&dec=138|595|sm5266p&clk=0|1&mhz=10|8|16|20[&test=1] : profil de dalle (NVS + copie config.ini), puis redemarrage
+// (la dalle est creee au demarrage). Parametre absent = valeur par defaut (le profil est toujours complet). test=1 : motif de test de 12 s au demarrage suivant. Valeur inconnue = 400, rien n'est ecrit.
+// GET /panel : profil en cours (texte), sans rien modifier.
+static void handlePanel()
+{
+  if (webServer->method() == HTTP_GET) { webServer->send(200, "text/plain", panelProfileName()); return; }
+  const int rc = panelProfileApply(webServer->arg("scan"), webServer->arg("driver"), webServer->arg("dec"), webServer->arg("clk"), webServer->arg("mhz"), webServer->arg("test") == "1");
+  if (rc == 1) { webServer->send(400, "text/plain", "ERR: valeur invalide"); return; }
+  if (rc == 2) { webServer->send(500, "text/plain", "ERR: NVS"); return; }
+  webServer->send(200, "text/plain", "OK");
+  delay(250);
+  rbRestart("panel:web");
 }
 static void handleOtaStart()
 {
@@ -8782,6 +8797,7 @@ void setupWebConfig()
   webServer->on("/diag-start", HTTP_POST, handleDiagStart);
   webServer->on("/diag-stop", HTTP_POST, handleDiagStop);
   webServer->on("/ota/start", HTTP_POST, handleOtaStart);   // v71
+  webServer->on("/panel", HTTP_ANY, handlePanel);   // v446 : profil de dalle (scan 1/8, puce, decodeur, phase d'horloge)
   webServer->on("/rgb-order", HTTP_POST, handleRgbOrder);   // v429 : ordre des couleurs de la dalle
   webServer->on("/dmd-open", HTTP_POST, handleDmdOpen);
   webServer->on("/set-brightness", HTTP_POST, handleWebConfigSetBrightness);

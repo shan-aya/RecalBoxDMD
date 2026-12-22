@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v157
+# Version actuelle : v160
 #
+# v160 - 2026-12-22 - safe-modify - TYPE DE DALLE LED (firmware >= 4.46, retour utilisateur : dalles P2.5 64x32 a balayage 1/8, image etalee) : (1) Mode 1 (ESP32 seulement) : nouvelle question « Type de dalle LED » au lancement (_prompt_panel_profile_dialog, defaut Standard = rien d'ecrit) -> write_dmd_panel_profile() dans config.ini ; (2) nouveau MODE 21 « Test de dalle (Wi-Fi) » (onglet Avance, categorie Firmware) : _open_panel_test_window() -- on essaie les profils un par un par POST /panel (le DMD enregistre, redemarre, affiche un motif de test 12 s), « Revenir au profil standard ». Textes FR/EN/ES. NON TESTE SUR MATERIEL.
 # v159 - 2026-11-14 - safe-modify - ONGLET PERSONNALISATION : un GIF de plus de 600 images n'est PLUS COUPE (retour utilisateur : « la conversion ne respecte pas la longueur et coupe les gifs ») : le selecteur garde TOUT le GIF par defaut (la v158 le tronquait silencieusement a 600 images) et, au-dela de 600, echantillonne 1 image sur k en SOMMANT les delais : la DUREE TOTALE est conservee (4 958 images / 192 s -> 551 images / 192 s). Un extrait choisi a la main n'est jamais echantillonne s'il tient dans 600 images. Non publie.
 # v158 - 2026-11-11 - safe-modify - ONGLET PERSONNALISATION (retours utilisateur) : (1) selecteur d'image avec NAVIGATION DANS LES SOUS-DOSSIERS (tuiles de dossiers, dossier parent, recherche par mots dans tout un pack, bouton « Nom du jeu », miniatures par lots de 150 ; teste sur le pack Ultimate GIFs de 11 004 GIF) ; (2) EXTRAIT d'un GIF (debut / fin) et CAPTURE d'une image fixe depuis un GIF ; (3) limite d'animation 150 -> 600 images (le firmware lit le pack image par image : pas de plafond cote ESP32 ; lecture en navigation NON validee sur dalle) ; (4) les ANIMATIONS partent aussi vers le Pi (demon >= 3.82 : <jeu>.raw565pack + <jeu>.meta, logo fixe retire, original garde dans le store) ; un demon plus ancien les ignore comme avant ; (5) CORRECTIF : le logo Recalbox n'est plus montre comme remplacant au survol d'un jeu qui n'est pas « Logo dispo ».
 # v157 - 2026-11-10 - safe-modify - FOND DES ONGLETS PERSONNALISATION ET DIAGNOSTIC : le fond SUIT LE THEME (l'image est decoupee autour comme sur les autres onglets), MAIS les cadres de DONNEES restent pleins (couleur du theme), l'image ne passe jamais derriere les valeurs : Diagnostic = les deux LabelFrame « Wi-Fi » et « Journal » en _no_bg_slice (leurs sous-cadres etaient decoupes : morceaux d'image et carres blancs) ; Personnalisation = la colonne d'apercus / legendes / boutons (_data_col, recoloree au theme dans apply_theme). Non publie.
@@ -2107,6 +2108,26 @@ UI_TRANSLATIONS = {
         "mode14_timeout": "Le DMD ne répond plus après 6 minutes. Vérifiez son alimentation et son Wi-Fi, puis relancez ce mode.",
         "mode19_short_title": "MODE 19 — Animations de démarrage (Wi-Fi)",
         "mode20_short_title": "MODE 20 — Logos réels (consoles)",
+        "panelmode_short_title": "MODE 21 — Test de dalle (Wi-Fi)",
+        "panelmode_win_title": "Test de la dalle LED du DMD",
+        "panelmode_checking": "Recherche du DMD sur le réseau…",
+        "panelmode_ready": "DMD {ip} trouvé (firmware {cur}).\nProfil de dalle actuel : {prof}\n\nChoisissez un profil puis « Tester ce profil » : le DMD l'enregistre, redémarre (environ 10 secondes) et affiche pendant 12 secondes un motif de test. Le motif est correct s'il montre un cadre complet, quatre coins colorés (rouge en haut à gauche, vert en haut à droite, bleu en bas à gauche, blanc en bas à droite), deux diagonales continues et un trait au milieu. Si c'est le cas, c'est terminé : le profil est conservé. Sinon, essayez un autre profil.",
+        "panelmode_too_old": "DMD {ip} : firmware {cur}. Le test de dalle demande un firmware ESP32 4.46 ou plus (non disponible sur Raspberry Pi) : utilisez le Mode 14 pour le mettre à jour.",
+        "panelmode_btn_test": "Tester ce profil",
+        "panelmode_btn_std": "Revenir au profil standard",
+        "panelmode_sent": "Profil « {name} » envoyé. Le DMD redémarre : patientez environ 10 secondes, puis regardez la dalle.",
+        "panelmode_failed": "Le DMD n'a pas accepté la demande ({detail}).",
+        "panelmode_std_sent": "Retour au profil standard demandé. Le DMD redémarre.",
+        "mode1_panel_title": "Type de dalle LED",
+        "mode1_panel_msg": "Votre dalle LED est-elle une 64x32 standard ?\n\nLa plupart le sont : laissez « Standard ». Si, après le premier démarrage, l'image est étirée, mélangée ou rayée, vous pourrez essayer les autres profils avec le Mode 21 (onglet Avancé), sans rien reflasher.\n\nProfil de dalle :",
+        "panel_prof_std": "Standard — 64x32 1/16 (le plus courant)",
+        "panel_prof_scan8": "Balayage 1/8 (dalles « 8S » : image étirée ou mélangée)",
+        "panel_prof_scan8alt": "Balayage 1/8, variante (blocs de lignes inversés)",
+        "panel_prof_dec595": "Décodeur de lignes SM5368 / DP32020A (595)",
+        "panel_prof_dec595dp": "Décodeur 595 + puce de colonnes DP3246",
+        "panel_prof_scan8dec595": "Balayage 1/8 + décodeur 595",
+        "panel_prof_fm6126a": "Puce de colonnes FM6126A",
+        "panel_prof_clk1": "Phase d'horloge inversée",
         "mode19_win_title": "Animations de démarrage du DMD",
         "mode19_checking": "Recherche du DMD sur le réseau…",
         "mode19_ready": "DMD {ip} trouvé (firmware {cur}).\n\nLe bouton envoie l'animation par défaut Shan_ayA et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub et vérifiées. Celles que le DMD possède déjà ne sont pas renvoyées.",
@@ -2786,6 +2807,26 @@ UI_TRANSLATIONS = {
         "mode14_timeout": "The DMD has not answered for 6 minutes. Check its power and Wi-Fi, then run this mode again.",
         "mode19_short_title": "MODE 19 — Boot animations (Wi-Fi)",
         "mode20_short_title": "MODE 20 — Real console logos",
+        "panelmode_short_title": "MODE 21 — Panel test (Wi-Fi)",
+        "panelmode_win_title": "DMD LED panel test",
+        "panelmode_checking": "Looking for the DMD on the network…",
+        "panelmode_ready": "DMD {ip} found (firmware {cur}).\nCurrent panel profile: {prof}\n\nPick a profile then « Test this profile »: the DMD saves it, restarts (about 10 seconds) and shows a test pattern for 12 seconds. The pattern is correct if it shows a complete frame, four coloured corners (red top-left, green top-right, blue bottom-left, white bottom-right), two continuous diagonals and a line in the middle. If so, you are done: the profile is kept. Otherwise, try another profile.",
+        "panelmode_too_old": "DMD {ip}: firmware {cur}. The panel test needs ESP32 firmware 4.46 or later (not available on Raspberry Pi): use Mode 14 to update it.",
+        "panelmode_btn_test": "Test this profile",
+        "panelmode_btn_std": "Back to the standard profile",
+        "panelmode_sent": "Profile « {name} » sent. The DMD is restarting: wait about 10 seconds, then look at the panel.",
+        "panelmode_failed": "The DMD did not accept the request ({detail}).",
+        "panelmode_std_sent": "Back to the standard profile requested. The DMD is restarting.",
+        "mode1_panel_title": "LED panel type",
+        "mode1_panel_msg": "Is your LED panel a standard 64x32?\n\nMost are: leave « Standard ». If, after the first start-up, the image is stretched, scrambled or streaked, you can try the other profiles with Mode 21 (Advanced tab), without reflashing anything.\n\nPanel profile:",
+        "panel_prof_std": "Standard — 64x32 1/16 (most common)",
+        "panel_prof_scan8": "1/8 scan (« 8S » panels: stretched or scrambled image)",
+        "panel_prof_scan8alt": "1/8 scan, variant (row blocks swapped)",
+        "panel_prof_dec595": "SM5368 / DP32020A row decoder (595)",
+        "panel_prof_dec595dp": "595 decoder + DP3246 column chip",
+        "panel_prof_scan8dec595": "1/8 scan + 595 decoder",
+        "panel_prof_fm6126a": "FM6126A column chip",
+        "panel_prof_clk1": "Inverted clock phase",
         "mode19_win_title": "DMD boot animations",
         "mode19_checking": "Looking for the DMD on the network…",
         "mode19_ready": "DMD {ip} found (firmware {cur}).\n\nThe button sends the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub and verified. Those the DMD already has are not sent again.",
@@ -3476,6 +3517,26 @@ UI_TRANSLATIONS = {
         "mode14_timeout": "El DMD no responde desde hace 6 minutos. Compruebe su alimentación y su Wi-Fi, y vuelva a lanzar este modo.",
         "mode19_short_title": "MODO 19 — Animaciones de arranque (Wi-Fi)",
         "mode20_short_title": "MODO 20 — Logos reales de consolas",
+        "panelmode_short_title": "MODO 21 — Prueba del panel (Wi-Fi)",
+        "panelmode_win_title": "Prueba del panel LED del DMD",
+        "panelmode_checking": "Buscando el DMD en la red…",
+        "panelmode_ready": "DMD {ip} encontrado (firmware {cur}).\nPerfil de panel actual: {prof}\n\nElija un perfil y pulse « Probar este perfil »: el DMD lo guarda, se reinicia (unos 10 segundos) y muestra durante 12 segundos un patrón de prueba. El patrón es correcto si muestra un marco completo, cuatro esquinas de color (rojo arriba a la izquierda, verde arriba a la derecha, azul abajo a la izquierda, blanco abajo a la derecha), dos diagonales continuas y una línea en el centro. En ese caso ha terminado: el perfil se conserva. Si no, pruebe otro perfil.",
+        "panelmode_too_old": "DMD {ip}: firmware {cur}. La prueba del panel requiere el firmware ESP32 4.46 o posterior (no disponible en Raspberry Pi): use el Modo 14 para actualizarlo.",
+        "panelmode_btn_test": "Probar este perfil",
+        "panelmode_btn_std": "Volver al perfil estándar",
+        "panelmode_sent": "Perfil « {name} » enviado. El DMD se reinicia: espere unos 10 segundos y mire el panel.",
+        "panelmode_failed": "El DMD no aceptó la solicitud ({detail}).",
+        "panelmode_std_sent": "Se solicitó volver al perfil estándar. El DMD se reinicia.",
+        "mode1_panel_title": "Tipo de panel LED",
+        "mode1_panel_msg": "¿Su panel LED es un 64x32 estándar?\n\nLa mayoría lo son: deje « Estándar ». Si tras el primer arranque la imagen sale estirada, mezclada o rayada, podrá probar los otros perfiles con el Modo 21 (pestaña Avanzado), sin reflashear nada.\n\nPerfil del panel:",
+        "panel_prof_std": "Estándar — 64x32 1/16 (el más común)",
+        "panel_prof_scan8": "Barrido 1/8 (paneles « 8S »: imagen estirada o mezclada)",
+        "panel_prof_scan8alt": "Barrido 1/8, variante (bloques de filas invertidos)",
+        "panel_prof_dec595": "Decodificador de filas SM5368 / DP32020A (595)",
+        "panel_prof_dec595dp": "Decodificador 595 + chip de columnas DP3246",
+        "panel_prof_scan8dec595": "Barrido 1/8 + decodificador 595",
+        "panel_prof_fm6126a": "Chip de columnas FM6126A",
+        "panel_prof_clk1": "Fase de reloj invertida",
         "mode19_win_title": "Animaciones de arranque del DMD",
         "mode19_checking": "Buscando el DMD en la red…",
         "mode19_ready": "DMD {ip} encontrado (firmware {cur}).\n\nEl botón envía la animación predeterminada Shan_ayA y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub y verificadas. Las que el DMD ya tiene no se vuelven a enviar.",
@@ -6869,6 +6930,7 @@ class RetroBoxLEDGui:
                 "16": "Prépare une carte SD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD, et une partition MÉDIA (étiquette RECALBOXDMD) lisible sous Windows pour le contenu du DMD.\n\nMarche à suivre :\n1. Insérez la carte (16 Go minimum, 32 Go conseillés) et choisissez-la dans la fenêtre.\n2. Saisissez nom, utilisateur, mot de passe et Wi-Fi.\n3. « Démarrer », puis acceptez l'autorisation administrateur de Windows.\n4. Copiez le contenu du DMD sur la partition média avec le MODE 1 (cible Raspberry Pi).\n5. Mettez la carte dans le Pi et alimentez-le : il s'installe tout seul (environ 3 à 4 minutes).",
                 "17": "Installe ou met à jour le logiciel du DMD sur un Raspberry Pi déjà démarré (SSH) et copie le contenu de la carte SD du DMD vers le Pi (copie incrémentale ; la configuration du Pi n'est jamais écrasée).\n\nMarche à suivre :\n1. Le Pi doit être allumé et sur le même réseau que ce PC.\n2. « Démarrer », saisissez le mot de passe du Pi.\n3. Ouvrez ensuite la page de configuration indiquée.",
                 "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »",
+                "21": "Teste et règle par Wi-Fi le type de dalle LED du DMD (ESP32, firmware 4.46 ou plus) : utile si l'image est étirée, mélangée, rayée ou décalée alors que les couleurs et l'animation sont bonnes (dalles à balayage 1/8, décodeur de lignes ou puce de colonnes différents). Le DMD ne peut pas détecter sa dalle : vous essayez les profils un par un et vous gardez celui dont le motif de test est propre.\n\nÉtapes :\n1. Le DMD doit être allumé et sur le même réseau que ce PC\n2. « Démarrer »\n3. Choisir un profil, « Tester ce profil » (le DMD redémarre et affiche le motif 12 secondes)\n4. Si le motif est propre, c'est terminé ; sinon, profil suivant. « Revenir au profil standard » annule tout.",
                 "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
                 "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte SD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte SD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte SD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte SD du DMD",
                 "15": "Installe sur la carte SD du DMD les thèmes du widget Citations (citations célèbres, biscuit chinois, blagues, devinettes, quiz rétrogaming, en français, anglais et espagnol), publiés sur GitHub. La fenêtre indique pour chaque thème s'il est à installer, à jour, à mettre à jour ou modifié par vous ; vos propres fichiers ne sont jamais supprimés, et un fichier modifié est sauvegardé avant d'être remplacé. Action autonome, sans dossier ROMs ni pipeline.\n\nMarche à suivre :\n1. Insérez la carte SD du DMD dans ce PC.\n2. Cliquez sur « Démarrer ».\n3. Cochez les thèmes voulus puis « Installer la sélection ». Le DMD les utilise tout de suite. Les thèmes proposés par la communauté du Discord (validés par l'équipe) figurent dans la même fenêtre, sous les officiels, avec leur nombre d'entrées et leur auteur. Destination au choix : la carte SD, ou le DMD par Wi-Fi (Raspberry Pi ; ESP32 un thème à la fois, avec vérification) ; le DMD lit 24 thèmes par langue au plus.",
@@ -6891,6 +6953,7 @@ class RetroBoxLEDGui:
                 "16": "Prepares a complete SD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software, and a MEDIA partition (label RECALBOXDMD) readable from Windows for the DMD content.\n\nSteps:\n1. Insert the card (16 GB minimum, 32 GB recommended) and choose it in the window.\n2. Enter name, user, password and Wi-Fi.\n3. « Start », then accept the Windows administrator prompt.\n4. Copy the DMD content to the media partition with MODE 1 (Raspberry Pi target).\n5. Put the card in the Pi and power it: it installs itself (about 3 to 4 minutes).",
                 "17": "Installs or updates the DMD software on a Raspberry Pi that is already running (SSH) and copies the DMD SD card content to the Pi (incremental copy; the Pi configuration is never overwritten).\n\nSteps:\n1. The Pi must be on and on the same network as this PC.\n2. « Start », enter the Pi password.\n3. Then open the configuration page shown.",
                 "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »",
+                "21": "Tests and sets the DMD's LED panel type over Wi-Fi (ESP32, firmware 4.46 or later): useful when the image is stretched, scrambled, streaked or shifted while colours and animation are fine (1/8-scan panels, different row decoder or column chip). The DMD cannot detect its panel: you try the profiles one by one and keep the one whose test pattern is clean.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. Pick a profile, « Test this profile » (the DMD restarts and shows the pattern for 12 seconds)\n4. If the pattern is clean you are done; otherwise try the next profile. « Back to the standard profile » undoes everything.",
                 "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
                 "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the SD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the SD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its SD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD SD card",
                 "15": "Installs on the DMD SD card the Quotes widget themes (famous quotes, fortune cookie, jokes, riddles, retro gaming quiz, in French, English and Spanish) published on GitHub. The window shows for each theme whether it is to install, up to date, to update or modified by you; your own files are never deleted, and a modified file is backed up before being replaced. Standalone action, no ROMs folder or pipeline.\n\nSteps:\n1. Insert the DMD SD card in this PC.\n2. Click « Start ».\n3. Tick the themes you want, then « Install the selection ». The DMD uses them right away. The themes proposed by the Discord community (validated by the team) are in the same window, under the official ones, with their entry count and author. Destination of your choice: the SD card, or the DMD over Wi-Fi (Raspberry Pi; ESP32 one theme at a time, with verification); the DMD reads 24 themes per language at most.",
@@ -6913,6 +6976,7 @@ class RetroBoxLEDGui:
                 "16": "Prepara una tarjeta SD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS (etiqueta RECALBOXDMD) legible desde Windows para el contenido del DMD.\n\nPasos:\n1. Inserte la tarjeta (16 GB como mínimo, 32 GB recomendados) y elíjala en la ventana.\n2. Escriba nombre, usuario, contraseña y Wi-Fi.\n3. « Iniciar », y acepte el permiso de administrador de Windows.\n4. Copie el contenido del DMD en la partición de medios con el MODO 1 (destino Raspberry Pi).\n5. Ponga la tarjeta en la Pi y conéctela: se instala sola (unos 3 a 4 minutos).",
                 "17": "Instala o actualiza el software del DMD en una Raspberry Pi ya arrancada (SSH) y copia el contenido de la tarjeta SD del DMD a la Pi (copia incremental; la configuración de la Pi nunca se sobrescribe).\n\nPasos:\n1. La Pi debe estar encendida y en la misma red que este PC.\n2. « Iniciar », escriba la contraseña de la Pi.\n3. Abra después la página de configuración indicada.",
                 "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »",
+                "21": "Prueba y ajusta por Wi-Fi el tipo de panel LED del DMD (ESP32, firmware 4.46 o posterior): útil si la imagen sale estirada, mezclada, rayada o desplazada aunque los colores y la animación sean correctos (paneles de barrido 1/8, decodificador de filas o chip de columnas distintos). El DMD no puede detectar su panel: pruebe los perfiles uno a uno y conserve el que muestre el patrón de prueba limpio.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. Elegir un perfil, « Probar este perfil » (el DMD se reinicia y muestra el patrón 12 segundos)\n4. Si el patrón es limpio, ha terminado; si no, el perfil siguiente. « Volver al perfil estándar » lo deshace todo.",
                 "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
                 "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta SD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta SD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta SD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta SD del DMD",
                 "15": "Instala en la tarjeta SD del DMD los temas del widget Citas (citas célebres, galleta de la fortuna, chistes, adivinanzas, quiz de retrogaming, en francés, inglés y español) publicados en GitHub. La ventana indica para cada tema si está por instalar, al día, por actualizar o modificado por usted; sus propios archivos nunca se borran, y un archivo modificado se guarda antes de ser reemplazado. Acción autónoma, sin carpeta ROMs ni pipeline.\n\nPasos:\n1. Inserte la tarjeta SD del DMD en este PC.\n2. Haga clic en «Iniciar».\n3. Marque los temas que quiera y pulse «Instalar la selección». El DMD los usa enseguida. Los temas propuestos por la comunidad de Discord (validados por el equipo) están en la misma ventana, bajo los oficiales, con su número de entradas y su autor. Destino a elegir: la tarjeta SD, o el DMD por Wi-Fi (Raspberry Pi; ESP32 un tema cada vez, con verificación); el DMD lee 24 temas por idioma como máximo.",
@@ -6964,7 +7028,7 @@ class RetroBoxLEDGui:
             self._target_rbs[_v] = (_rb, _k)
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -7233,7 +7297,7 @@ class RetroBoxLEDGui:
             ("caches", "accordion_cat_caches", ["6", "7"]),
             ("scripts", "accordion_cat_scripts", ["9"]),
             ("themes", "accordion_cat_themes", ["12"]),
-            ("firmware", "accordion_cat_firmware", ["14", "19"]),
+            ("firmware", "accordion_cat_firmware", ["14", "19", "21"]),
             ("raspberrypi", "accordion_cat_pi", ["16", "17"]),
         ]
         mode_short_titles = {
@@ -7256,6 +7320,7 @@ class RetroBoxLEDGui:
             "18": ui["mode18_short_title"],
             "19": ui["mode19_short_title"],
             "20": ui["mode20_short_title"],
+            "21": ui["panelmode_short_title"],
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -7974,6 +8039,146 @@ class RetroBoxLEDGui:
         self._center_toplevel(win)
         self._boot_anim_win = win
         threading.Thread(target=_check_worker, daemon=True).start()
+
+    def _open_panel_test_window(self) -> None:
+        """Mode 21 : choix/test du profil de dalle LED du DMD par Wi-Fi (firmware ESP32 >= 4.46, POST /panel). Le DMD enregistre le profil, redemarre
+        et affiche un motif de test de 12 s : on essaie les profils un par un et on garde celui dont le motif est propre (aucune detection possible)."""
+        ui = self._get_ui_t()
+        c = self._theme_colors()
+        bg = c.get("bg_main", "#F3F3F3")
+        fg = c.get("fg_text", "#000000")
+        bg_action = c.get("bg_button_action", "#FFD400")
+        bg_normal = c.get("bg_button_normal", "#FFFFFF")
+        tkmod = self.tkmod
+        keys = list(tkmod.PANEL_PROFILES.keys())
+        labels = [ui.get("panel_prof_" + k, k) for k in keys]
+        win = tk.Toplevel(self.root)
+        win.title(ui["panelmode_win_title"])
+        win.configure(bg=bg)
+        win.transient(self.root)
+        win.resizable(False, False)
+        body = tk.Frame(win, bg=bg, padx=16, pady=16)
+        body.pack(fill="both", expand=True)
+        status = tk.Label(body, text=ui["panelmode_checking"], bg=bg, fg=fg, font=("TkDefaultFont", 10),
+                          wraplength=_dpi_px(520), justify="left", anchor="w")
+        status.pack(anchor="w", fill="x", pady=(0, 12))
+        combo = ttk.Combobox(body, values=labels, state="disabled", font=("TkDefaultFont", 10), width=58)
+        combo.current(0)
+        combo.pack(fill="x", pady=(0, 10))
+        btn_test = tk.Button(body, text=ui["panelmode_btn_test"], bg=bg_action, fg="#000000", bd=2, relief="solid",
+                             padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), state="disabled")
+        btn_std = tk.Button(body, text=ui["panelmode_btn_std"], bg=bg_normal, fg=fg, bd=2, relief="solid",
+                            padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), state="disabled")
+        btn_close = tk.Button(body, text=ui["btn_close"], bg=bg_normal, fg=fg, bd=2, relief="solid",
+                              padx=10, pady=6, font=("TkDefaultFont", 10, "bold"), command=win.destroy)
+        btn_test.pack(fill="x", pady=(0, 6))
+        btn_std.pack(fill="x", pady=(0, 6))
+        btn_close.pack(fill="x")
+        state = {"closed": False, "busy": False, "dmd": None}
+
+        def _on_destroy(e=None) -> None:
+            if e is None or e.widget is win:   # <Destroy> remonte aussi des widgets enfants
+                state["closed"] = True
+        win.bind("<Destroy>", _on_destroy, add="+")
+
+        def _post(fn, *args) -> None:
+            if state["closed"] or self._app_closing:
+                return
+            try:
+                self.root.after(0, lambda: None if state["closed"] else fn(*args))
+            except (RuntimeError, tk.TclError):
+                pass
+
+        def _set(text: str, enable: Optional[bool] = None) -> None:
+            try:
+                status.config(text=text)
+                if enable is not None:
+                    st = "normal" if enable else "disabled"
+                    btn_test.config(state=st)
+                    btn_std.config(state=st)
+                    combo.config(state="readonly" if enable else "disabled")
+            except tk.TclError:
+                pass
+
+        def _check_worker() -> None:
+            try:
+                dmd = tkmod.find_dmd(prefs.get("dmd_ip"))
+            except Exception:
+                dmd = None
+            if not dmd:
+                _post(_set, ui["mode14_not_found"], False)
+                return
+            prefs.set("dmd_ip", dmd["ip"])
+            state["dmd"] = dmd
+            cur = f"v{dmd['version']}" if dmd.get("version") else "< v2.37"
+            prof = tkmod.dmd_panel_get(dmd["ip"]) if tkmod.fw_version_num(dmd.get("version")) >= tkmod.PANEL_MIN_FW_NUM else None
+            if prof is None:
+                _post(_set, ui["panelmode_too_old"].format(ip=dmd["ip"], cur=cur), False)
+            else:
+                _post(_set, ui["panelmode_ready"].format(ip=dmd["ip"], cur=cur, prof=prof), True)
+
+        def _send_worker(key: str, test: bool, ok_msg: str) -> None:
+            ok, detail = tkmod.dmd_panel_apply(state["dmd"]["ip"], key, test)
+            state["busy"] = False
+            _post(_set, ok_msg if ok else ui["panelmode_failed"].format(detail=detail), True)
+
+        def _test_clicked() -> None:
+            if state["busy"] or not state["dmd"]:
+                return
+            idx = max(0, combo.current())
+            state["busy"] = True
+            _set(ui["panelmode_checking"], False)
+            threading.Thread(target=_send_worker, args=(keys[idx], True, ui["panelmode_sent"].format(name=labels[idx])), daemon=True).start()
+        btn_test.config(command=_test_clicked)
+
+        def _std_clicked() -> None:
+            if state["busy"] or not state["dmd"]:
+                return
+            state["busy"] = True
+            _set(ui["panelmode_checking"], False)
+            threading.Thread(target=_send_worker, args=("std", False, ui["panelmode_std_sent"]), daemon=True).start()
+        btn_std.config(command=_std_clicked)
+
+        win.update_idletasks()
+        self._center_toplevel(win)
+        self._panel_test_win = win
+        threading.Thread(target=_check_worker, daemon=True).start()
+
+    def _prompt_panel_profile_dialog(self) -> str:
+        """Mode 1 (installation) : choix du type de dalle LED, ecrit ensuite dans config.ini (cles panel_*). Defaut « std » (dalle 64x32 1/16 standard) ;
+        fermer la fenetre = profil standard. Le DMD ne tourne pas encore a ce stade : le test en direct se fait ensuite avec le Mode 21."""
+        ui = self._get_ui_t()
+        c = self._theme_colors()
+        bg = c.get("bg_main", "#F3F3F3")
+        fg = c.get("fg_text", "#000000")
+        bg_action = c.get("bg_button_action", "#FFD400")
+        keys = list(self.tkmod.PANEL_PROFILES.keys())
+        labels = [ui.get("panel_prof_" + k, k) for k in keys]
+        result = {"value": "std"}
+        dlg = tk.Toplevel(self.root)
+        dlg.title(ui["mode1_panel_title"])
+        dlg.configure(bg=bg)
+        dlg.transient(self.root)
+        dlg.resizable(False, False)
+        body = tk.Frame(dlg, bg=bg, padx=16, pady=16)
+        body.pack(fill="both", expand=True)
+        tk.Label(body, text=ui["mode1_panel_msg"], bg=bg, fg=fg, font=("TkDefaultFont", 9),
+                 wraplength=_dpi_px(420), justify="left").pack(anchor="w", pady=(0, 10))
+        combo = ttk.Combobox(body, values=labels, state="readonly", font=("TkDefaultFont", 10), width=58)
+        combo.current(0)
+        combo.pack(fill="x", pady=(0, 12))
+
+        def _ok() -> None:
+            result["value"] = keys[max(0, combo.current())]
+            dlg.destroy()
+        tk.Button(body, text=ui["mode1_wifi_continue_btn"], command=_ok, bg=bg_action, fg="#000000", bd=2, relief="solid",
+                  padx=10, pady=6, font=("TkDefaultFont", 10, "bold")).pack(fill="x")
+        dlg.protocol("WM_DELETE_WINDOW", dlg.destroy)   # fermer = profil standard
+        dlg.update_idletasks()
+        self._center_toplevel(dlg)
+        dlg.grab_set()
+        self.root.wait_window(dlg)
+        return result["value"]
 
     def _open_quotes_window(self, modal: bool = False, dest: Optional[str] = None, community: str = "") -> None:
         """Mode 15 : themes du widget Citations (paquet officiel GitHub carte SD/widgets/quotes/, FR/EN/ES) -> carte SD du DMD.
@@ -8726,6 +8931,7 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["18"].config(text=ui["mode18_short_title"])
             self._mode_radios_adv["19"].config(text=ui["mode19_short_title"])
             self._mode_radios_adv["20"].config(text=ui["mode20_short_title"])
+            self._mode_radios_adv["21"].config(text=ui["panelmode_short_title"])
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -9257,7 +9463,7 @@ class RetroBoxLEDGui:
         # Mode 1 : visible, label normal
         if hasattr(self, "btn_pick_roms_adv"):
             # Modes 2/9/10/11 : bouton désactivé (mais gardé visible pour la stabilité du fond)
-            if mode in ("2", "9", "10", "11", "12", "13", "14", "15", "16", "17", "20"):
+            if mode in ("2", "9", "10", "11", "12", "13", "14", "15", "16", "17", "20", "21"):
                 try:
                     self.btn_pick_roms_adv.config(state="disabled")
                 except Exception:
@@ -11730,6 +11936,11 @@ class RetroBoxLEDGui:
             self._open_boot_anim_window()
             return
 
+        # v160 -- Mode 21 « Test de dalle (Wi-Fi) » : action autonome, lancee par « Demarrer » -> fenetre de choix/test du profil de dalle.
+        if mode == "21":
+            self._open_panel_test_window()
+            return
+
         # v122 -- Modes 16 / 17 (Raspberry Pi) : actions autonomes lancees par « Demarrer » -> fenetres (module RecalBoxDMD_pi_gui).
         if mode in ("16", "17"):
             try:
@@ -12105,6 +12316,15 @@ class RetroBoxLEDGui:
                 print(f"[GUI] Themes Recalbox : {type(e).__name__}: {e}")
                 self._mode1_theme_follow, self._mode1_theme_selection = True, None   # repli : comportement v82 (tout le paquet)
 
+            # v160 -- type de dalle LED (firmware >= 4.46) : « Standard » par defaut ; ecrit dans config.ini (panel_*) par le pipeline. Pas de question pour une carte Raspberry Pi.
+            self._mode1_panel_profile = "std"
+            if not self._target_is_pi():
+                try:
+                    self._mode1_panel_profile = self._prompt_panel_profile_dialog()
+                except Exception as e:
+                    print(f"[GUI] Type de dalle : {type(e).__name__}: {e}")
+                    self._mode1_panel_profile = "std"
+
             # Banque de GIFs (pack GitHub + GIFs perso via l'onglet
             # Playlist) : question posee ICI (thread principal, avant
             # tout worker), pendant que l'utilisateur est encore devant
@@ -12347,6 +12567,12 @@ class RetroBoxLEDGui:
 
         # v83 -- option firmware « suivi des themes Recalbox » (choix de l'utilisateur au lancement du Mode 1)
         toolkit.write_dmd_theme_follow(sd_dir, bool(getattr(self, "_mode1_theme_follow", True)))
+
+        # v160 -- type de dalle LED : rien d'ecrit pour « Standard » (on ne touche jamais a un profil deja present dans config.ini ; retour au standard = Mode 21)
+        _panel_key = getattr(self, "_mode1_panel_profile", "std")
+        if _panel_key != "std" and not self._target_is_pi():
+            if toolkit.write_dmd_panel_profile(sd_dir, _panel_key):
+                print(f"[GUI] Profil de dalle ecrit dans config.ini : {_panel_key} {toolkit.PANEL_PROFILES[_panel_key]}")
         for _line in getattr(self, "_mode1_theme_trace", None) or ["themes Recalbox : choix non demande (repli : tout le paquet)"]:
             print(f"[GUI] Themes Recalbox : {_line}")
 

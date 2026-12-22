@@ -1,3 +1,4 @@
+// v446 - 2026-12-22 - safe-modify - ESSAI STABLE 4.46 (base 4.45), NON publie, NON TESTE SUR DALLE 1/8 : COMPATIBILITE DE DALLES (retour utilisateur : 2 dalles P2.5 64x32 + DMDos Board v3, image etiree/etalee, sans doute balayage 1/8) : profil de dalle reglable SANS recompiler (NVS « panel_cfg » lue AVANT la creation de l'ecran, copie config.ini, meme mecanisme que rgb_order) : panel_scan = 1_16 (defaut, inchange) | 1_8 | 1_8_alt (sous-classe DmdPanel : remappage des pixels, DMA 128x16 au lieu de 64x32 par dalle) ; panel_driver = shiftreg | fm6124 | fm6126a | icn2038s | mbi5124 | dp3246 ; panel_line_decoder = 138 | 595 | sm5266p ; panel_clkphase = 0|1 ; panel_i2s_mhz = 10|8|16|20 ; panel_test=1 (motif de test 12 s au demarrage, consomme). POST /panel (web_config.h) pour la boite a outils. Garde-fou : 3 demarrages d'affilee sans atteindre 30 s de fonctionnement (hors redemarrage voulu) = retour au profil standard. Profil standard = comportement STRICTEMENT identique a la 4.45 (aucune surcharge de dessin active).
 // v445 - 2026-12-19 - safe-modify - STABLE 4.45, NON publie : PLUSIEURS PLAGES PAR WIDGET (demande utilisateur, 3 max, jours propres a chacune ; report de l'alpha 4.52) : decoWin[DECO_MAX][3] (+96 o de RAM statique, pas de heap), config.ini WIDGET_WIN_<n>=HH:MM-HH:MM/jours,HH:MM-HH:MM/jours (l'ancienne ligne a une plage reste valide), widget actif si UNE plage correspond. NON TESTE SUR MATERIEL.
 // v444 - 2026-12-17 - safe-modify - STABLE 4.44, NON publie : page meteo et fond « ciel » : nuages en deux tons plus visibles, croissant de lune plus grand entre temperature et mini / maxi, visible aussi par temps couvert. NON TESTE SUR MATERIEL.
 // v443 - 2026-12-17 - safe-modify - STABLE 4.43, NON publie : LECTURE ALEATOIRE SANS REPETITION (demande utilisateur) : chaque GIF de la playlist passe une fois avant qu'un GIF revienne,
@@ -4240,6 +4241,13 @@ int rgbOrderIndex(const String &s);
 uint8_t rgbOrderNvsRead();
 bool rgbOrderNvsWrite(uint8_t v);
 
+// v446 -- PROFIL DE DALLE (balayage 1/16 ou 1/8, puce de colonnes, decodeur de lignes, phase d'horloge, vitesse I2S) : meme principe que l'ordre des couleurs (NVS lue avant la creation de la dalle + copie config.ini panel_*).
+// DECLARATIONS SEULES (types simples) pour la meme raison que ci-dessus. Definitions apres rgbOrderNvsWrite().
+extern uint32_t g_panelCfg;                   // profil en cours d'utilisation (0 = standard 1/16, comportement d'origine)
+int panelProfileApply(const String &scan, const String &drv, const String &dec, const String &clk, const String &mhz, bool test);   // 0 = ok, 1 = valeur invalide, 2 = NVS
+String panelProfileName();                    // « scan=1_16 driver=shiftreg decoder=138 clkphase=0 mhz=10 »
+String panelIniLines();                       // lignes panel_*= pour la reecriture complete de config.ini (vide si profil standard)
+
 // Generation de playlist -- machine a etats a pas bornes (playlistGenStep(),
 // definie dans web_config.h), appelee depuis loop() a chaque iteration
 // (2026-08-10, RETOUR a cette architecture -- voir changelog v67 complet en
@@ -5182,6 +5190,49 @@ char findInGamesCache(const String &sysName, const String &gameName)
 // --------------------------------------------------
 // Globaux
 // --------------------------------------------------
+// v446 -- DALLES A BALAYAGE 1/8 (64x32 « 8S ») : le DMA est configure comme un ecran 2x plus large et 2x moins haut (128x16 par dalle) et chaque pixel logique (x 0..127, y 0..31)
+// est remappe avec la meme formule que FOUR_SCAN_32PX_HIGH de la bibliotheque (ESP32-VirtualMatrixPanel-I2S-DMA.h, getCoords). Mode 1/16 (_scan == 0) : AUCUNE surcharge active,
+// chaque methode appelle directement la version de la bibliotheque = chemin identique a la 4.45. _scan == 2 (« 1_8_alt ») : meme remappage, blocs de 8 lignes permutes (variante de cablage).
+// Seules les methodes virtuelles qui ecrivent dans le tampon DMA sont surchargees ; drawRGBBitmap/drawLine/drawChar/print/... d'Adafruit_GFX passent par elles.
+class DmdPanel : public MatrixPanel_I2S_DMA {
+public:
+  DmdPanel(const HUB75_I2S_CFG &c, uint8_t scan) : MatrixPanel_I2S_DMA(c), _scan(scan) {
+    if (_scan) { WIDTH = _width = PANEL_RES_X * PANEL_CHAIN; HEIGHT = _height = PANEL_RES_Y; }   // dimensions LOGIQUES (la bibliotheque annonce 256x16)
+  }
+  void drawPixel(int16_t x, int16_t y, uint16_t c) override {
+    if (!_scan) { MatrixPanel_I2S_DMA::drawPixel(x, y, c); return; }
+    if (mapXY(x, y)) MatrixPanel_I2S_DMA::drawPixel(x, y, c);
+  }
+#ifndef NO_FAST_FUNCTIONS
+  void drawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c) override {
+    if (!_scan) { MatrixPanel_I2S_DMA::drawFastHLine(x, y, w, c); return; }
+    fillRect(x, y, w, 1, c);
+  }
+  void drawFastVLine(int16_t x, int16_t y, int16_t h, uint16_t c) override {
+    if (!_scan) { MatrixPanel_I2S_DMA::drawFastVLine(x, y, h, c); return; }
+    fillRect(x, y, 1, h, c);
+  }
+  void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) override {
+    if (!_scan) { MatrixPanel_I2S_DMA::fillRect(x, y, w, h, c); return; }
+    if (c == 0 && x <= 0 && y <= 0 && w >= PANEL_RES_X * PANEL_CHAIN && h >= PANEL_RES_Y) { clearScreen(); return; }   // plein ecran noir : pas 4096 drawPixel
+    int32_t x1 = (int32_t)x + w, y1 = (int32_t)y + h;   // bornes AVANT les boucles (un rectangle demesure ne doit jamais bloquer la boucle principale)
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x1 > PANEL_RES_X * PANEL_CHAIN) x1 = PANEL_RES_X * PANEL_CHAIN;
+    if (y1 > PANEL_RES_Y) y1 = PANEL_RES_Y;
+    for (int16_t j = y; j < y1; j++) for (int16_t i = x; i < x1; i++) drawPixel(i, j, c);
+  }
+#endif
+private:
+  uint8_t _scan;
+  bool mapXY(int16_t &x, int16_t &y) const {   // coordonnees logiques -> coordonnees du tampon DMA 256x16 ; faux si hors ecran
+    if ((uint16_t)x >= (uint16_t)(PANEL_RES_X * PANEL_CHAIN) || (uint16_t)y >= (uint16_t)PANEL_RES_Y) return false;
+    const bool upper = (((y & 8) == 0) != (_scan == 2));
+    x = x + ((x >> 6) + (upper ? 1 : 0)) * PANEL_RES_X;   // PANEL_RES_X == 64 (decalage >> 6)
+    y = ((y >> 4) << 3) + (y & 7);
+    return true;
+  }
+};
 MatrixPanel_I2S_DMA *display = nullptr;
 AnimatedGIF gif;
 SPIClass spiSD(VSPI);
@@ -5729,6 +5780,96 @@ uint8_t rgbOrderNvsRead() {
 bool rgbOrderNvsWrite(uint8_t v) {
   nvs_handle_t h; if (v > 5 || nvs_open("dmdcfg", NVS_READWRITE, &h) != ESP_OK) return false;
   const bool ok = (nvs_set_u8(h, "rgb_order", v) == ESP_OK) && (nvs_commit(h) == ESP_OK); nvs_close(h); return ok;
+}
+// v446 -- PROFIL DE DALLE : 5 champs empaquetes dans un u32 (NVS « panel_cfg », espace « dmdcfg »). 0 = tout par defaut = dalle 64x32 1/16 standard (comportement de la 4.45).
+// bits 0-1 : scan (0 = 1_16, 1 = 1_8, 2 = 1_8_alt) ; 2-4 : puce de colonnes ; 5-6 : decodeur de lignes ; 7 : phase d'horloge ; 8-9 : vitesse I2S.
+const char *const kPanelScans[3]    = {"1_16", "1_8", "1_8_alt"};
+const char *const kPanelDrivers[6]  = {"shiftreg", "fm6124", "fm6126a", "icn2038s", "mbi5124", "dp3246"};
+const char *const kPanelDecoders[3] = {"138", "595", "sm5266p"};
+const char *const kPanelMhz[4]      = {"10", "8", "16", "20"};
+uint32_t g_panelCfg = 0;                       // profil effectivement utilise depuis ce demarrage
+bool     g_panelRevertPending = false;         // garde-fou declenche : config.ini doit etre remis au profil standard apres le montage de la SD
+bool     g_panelTryDirty = false;              // compteur d'essais a remettre a zero quand le DMD aura tenu 30 s
+bool     g_cfgPanelSeen = false;               // au moins une cle panel_* lue dans config.ini
+bool     g_cfgPanelTest = false;               // panel_test=1 lu dans config.ini
+uint8_t  g_cfgPanelF[5] = {0, 0, 0, 0, 0};     // champs lus dans config.ini
+static int panelIdx(const char *const *tab, int n, const String &s) { String t = s; t.trim(); t.toLowerCase(); for (int i = 0; i < n; i++) if (t == tab[i]) return i; return -1; }
+static uint32_t panelPack(const uint8_t f[5]) { return (uint32_t)f[0] | ((uint32_t)f[1] << 2) | ((uint32_t)f[2] << 5) | ((uint32_t)f[3] << 7) | ((uint32_t)f[4] << 8); }
+static void panelUnpack(uint32_t v, uint8_t f[5]) { f[0] = v & 3; f[1] = (v >> 2) & 7; f[2] = (v >> 5) & 3; f[3] = (v >> 7) & 1; f[4] = (v >> 8) & 3; }
+static uint32_t panelCfgNvsRead() {
+  nvs_handle_t h; uint32_t v = 0;
+  if (nvs_open("dmdcfg", NVS_READONLY, &h) == ESP_OK) { if (nvs_get_u32(h, "panel_cfg", &v) != ESP_OK) v = 0; nvs_close(h); }
+  uint8_t f[5]; panelUnpack(v, f);
+  if (f[0] > 2 || f[1] > 5 || f[2] > 2) v = 0;   // valeur corrompue : profil standard
+  return v;
+}
+static bool panelCfgNvsWrite(uint32_t v) {
+  nvs_handle_t h; if (nvs_open("dmdcfg", NVS_READWRITE, &h) != ESP_OK) return false;
+  const bool ok = (nvs_set_u32(h, "panel_cfg", v) == ESP_OK) && (nvs_commit(h) == ESP_OK); nvs_close(h); return ok;
+}
+static uint8_t panelTryRead() {
+  nvs_handle_t h; uint8_t v = 0;
+  if (nvs_open("dmdcfg", NVS_READONLY, &h) == ESP_OK) { if (nvs_get_u8(h, "panel_try", &v) != ESP_OK) v = 0; nvs_close(h); }
+  return v;
+}
+static void panelTryWrite(uint8_t v) {
+  nvs_handle_t h; if (nvs_open("dmdcfg", NVS_READWRITE, &h) != ESP_OK) return;
+  nvs_set_u8(h, "panel_try", v); nvs_commit(h); nvs_close(h);
+}
+// « panel_hold » : le garde-fou a abandonne un profil mais n'a pas pu reecrire config.ini -> config.ini ne doit PAS etre re-adopte (sinon boucle de redemarrages). Remis a 0 par panelProfileApply().
+static bool panelHoldRead() {
+  nvs_handle_t h; uint8_t v = 0;
+  if (nvs_open("dmdcfg", NVS_READONLY, &h) == ESP_OK) { if (nvs_get_u8(h, "panel_hold", &v) != ESP_OK) v = 0; nvs_close(h); }
+  return v != 0;
+}
+static void panelHoldWrite(uint8_t v) {
+  nvs_handle_t h; if (nvs_open("dmdcfg", NVS_READWRITE, &h) != ESP_OK) return;
+  nvs_set_u8(h, "panel_hold", v); nvs_commit(h); nvs_close(h);
+}
+String panelProfileName() {
+  uint8_t f[5]; panelUnpack(g_panelCfg, f);
+  return String("scan=") + kPanelScans[f[0]] + " driver=" + kPanelDrivers[f[1]] + " decoder=" + kPanelDecoders[f[2]] + " clkphase=" + String(f[3]) + " mhz=" + kPanelMhz[f[4]];
+}
+String panelIniLines() {
+  if (g_panelCfg == 0) return "";
+  uint8_t f[5]; panelUnpack(g_panelCfg, f);
+  return String("panel_scan=") + kPanelScans[f[0]] + "\npanel_driver=" + kPanelDrivers[f[1]] + "\npanel_line_decoder=" + kPanelDecoders[f[2]] + "\npanel_clkphase=" + String(f[3]) + "\npanel_i2s_mhz=" + kPanelMhz[f[4]];
+}
+// Enregistre un profil complet (NVS + copie config.ini) ; le CALLER redemarre (la dalle est creee au demarrage). Champ vide = valeur par defaut. test = affiche le motif de test au prochain demarrage.
+int panelProfileApply(const String &scan, const String &drv, const String &dec, const String &clk, const String &mhz, bool test) {
+  uint8_t f[5] = {0, 0, 0, 0, 0};
+  int i;
+  if (scan.length()) { i = panelIdx(kPanelScans, 3, scan);    if (i < 0) return 1; f[0] = i; }
+  if (drv.length())  { i = panelIdx(kPanelDrivers, 6, drv);   if (i < 0) return 1; f[1] = i; }
+  if (dec.length())  { i = panelIdx(kPanelDecoders, 3, dec);  if (i < 0) return 1; f[2] = i; }
+  if (clk.length())  { if (clk != "0" && clk != "1") return 1; f[3] = (clk == "1") ? 1 : 0; }
+  if (mhz.length())  { i = panelIdx(kPanelMhz, 4, mhz);       if (i < 0) return 1; f[4] = i; }
+  const uint32_t oldCfg = panelCfgNvsRead();
+  if (!panelCfgNvsWrite(panelPack(f))) return 2;
+  // UNE seule reecriture de config.ini (6 cles, panel_test comprise) ; si elle echoue, la NVS reprend l'ancien profil : sinon, au demarrage suivant, les anciennes lignes panel_* de config.ini seraient « adoptees » et annuleraient le nouveau profil sans que l'appelant le sache.
+  const String keys[6] = {"panel_scan", "panel_driver", "panel_line_decoder", "panel_clkphase", "panel_i2s_mhz", "panel_test"};
+  const String vals[6] = {kPanelScans[f[0]], kPanelDrivers[f[1]], kPanelDecoders[f[2]], String(f[3]), kPanelMhz[f[4]], test ? "1" : "0"};
+  if (!writeConfigFlags(keys, vals, 6)) { panelCfgNvsWrite(oldCfg); return 2; }
+  panelTryWrite(0);     // nouveau profil = nouveau compte d'essais
+  panelHoldWrite(0);    // config.ini a de nouveau le droit d'etre adopte
+  return 0;
+}
+// Motif de test (panel_test=1) : cadre de la zone 128x32, diagonales, 4 coins colores (rouge HG, vert HD, bleu BG, blanc BD), trait de separation des 2 dalles, profil en clair. 12 s, puis ecran noir.
+static void panelTestPattern() {
+  if (!display) return;
+  uint8_t f[5]; panelUnpack(g_panelCfg, f);
+  const uint16_t W = display->color565(255, 255, 255), R = display->color565(255, 0, 0), G = display->color565(0, 255, 0), B = display->color565(0, 0, 255), Y = display->color565(255, 200, 0);
+  display->clearScreen();
+  display->drawRect(0, 0, 128, 32, W);
+  display->drawLine(0, 0, 127, 31, Y); display->drawLine(127, 0, 0, 31, Y);
+  display->drawFastVLine(64, 0, 32, W);
+  display->fillRect(1, 1, 6, 6, R); display->fillRect(121, 1, 6, 6, G); display->fillRect(1, 25, 6, 6, B); display->fillRect(121, 25, 6, 6, W);
+  display->setFont(); display->setTextSize(1); display->setTextWrap(false); display->setTextColor(W, 0);
+  display->setCursor(12, 9);  display->print(String(kPanelScans[f[0]]) + " " + kPanelDecoders[f[2]]);
+  display->setCursor(12, 18); display->print(String(kPanelDrivers[f[1]]) + " c" + String(f[3]));
+  const unsigned long t0 = millis();
+  while (millis() - t0 < 12000UL) { delay(50); yield(); }
+  display->clearScreen();
 }
 void rbRestart(const char *tag) { otaValidateOnDeliberateRestart(); strlcpy(g_rtcRestartTag, tag, sizeof(g_rtcRestartTag)); g_rtcRestartMagic = 0xB007CAFEUL; delay(30); ESP.restart(); }   // v331 -- cause du dernier reset (esp_reset_reason), exposee par GET /load (boot_reason) : diagnostic SANS liaison serie
 String recalboxIP     = "";   // IP ACTIVE de la Recalbox (v316 : choisie dans recalboxIPs[])
@@ -12496,7 +12637,7 @@ int buildOffsetIndex()
 #ifdef WBG_TEST_OLDVER   // compilation d'ESSAI seulement (jamais publiee) : simule un firmware plus ancien pour valider l'OTA vers la version 416 depuis une pre-release
 #define FW_VERSION_NUM 415
 #else
-#define FW_VERSION_NUM 445
+#define FW_VERSION_NUM 446
 #endif
 // v341 -- pile de loopTask 8 Ko -> 16 Ko (macro du core ; 8 Ko de tas en moins). Plantage « Stack canary watchpoint triggered (loopTask) » au 1er widget (date) depuis la v339 : chaine decoRunWidgetImpl -> decoStop (cadre ~3 Ko) -> handleUdpCommand -> NetworkUDP::parsePacket (cadre ~3,5 Ko) = 8 Ko ; la marge reelle n'a jamais depasse ~4,7 Ko et tombait a 0,5-1,4 Ko avec les widgets
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
@@ -13578,11 +13719,24 @@ void setup()
   const int iR = (int)(strchr(rgbSeq, 'R') - rgbSeq), iG = (int)(strchr(rgbSeq, 'G') - rgbSeq), iB = (int)(strchr(rgbSeq, 'B') - rgbSeq);
   Serial.printf("[RGB] ordre des couleurs de la dalle : %s\n", rgbSeq);
   HUB75_I2S_CFG::i2s_pins pins={wireTop[iR],wireTop[iG],wireTop[iB],wireBot[iR],wireBot[iG],wireBot[iB],A_PIN,B_PIN,C_PIN,D_PIN,E_PIN,LAT_PIN,OE_PIN,CLK_PIN};
+  // v446 -- profil de dalle (NVS, lu AVANT la creation de l'ecran comme l'ordre des couleurs). Garde-fou : un profil non standard qui n'a pas tenu 30 s trois demarrages d'affilee (hors redemarrage voulu : le tag « via ... » de g_bootReason) est abandonne.
+  g_panelCfg = panelCfgNvsRead();
+  if (g_panelCfg != 0) {
+    uint8_t tries = panelTryRead();
+    if (g_bootReason.indexOf(" via ") < 0) { tries++; panelTryWrite(tries); }
+    if (tries >= 3) { Serial.println("[PANEL] 3 demarrages sans tenir 30 s : retour au profil standard"); g_panelCfg = 0; panelCfgNvsWrite(0); panelTryWrite(0); g_panelRevertPending = true; }
+    else g_panelTryDirty = true;
+  }
+  uint8_t pf[5]; panelUnpack(g_panelCfg, pf);
+  Serial.println("[PANEL] profil : " + panelProfileName());
   HUB75_I2S_CFG mxconfig(PANEL_RES_X,PANEL_RES_Y,PANEL_CHAIN,pins);
-  mxconfig.latch_blanking=4; mxconfig.i2sspeed=HUB75_I2S_CFG::HZ_10M;
-  mxconfig.min_refresh_rate=60; mxconfig.clkphase=false; mxconfig.double_buff=false;
+  if (pf[0] != 0) { mxconfig.mx_width = PANEL_RES_X * 2; mxconfig.mx_height = PANEL_RES_Y / 2; }   // balayage 1/8 : tampon DMA 128x16 par dalle (le remappage est dans DmdPanel)
+  mxconfig.driver = (HUB75_I2S_CFG::shift_driver)pf[1];
+  mxconfig.line_decoder = (HUB75_I2S_CFG::line_driver)(pf[2] == 0 ? HUB75_I2S_CFG::TYPE138 : pf[2] == 1 ? HUB75_I2S_CFG::TYPE595 : HUB75_I2S_CFG::SM5266P);
+  mxconfig.latch_blanking=4; mxconfig.i2sspeed = (pf[4] == 1) ? HUB75_I2S_CFG::HZ_8M : (pf[4] == 2) ? HUB75_I2S_CFG::HZ_16M : (pf[4] == 3) ? HUB75_I2S_CFG::HZ_20M : HUB75_I2S_CFG::HZ_10M;
+  mxconfig.min_refresh_rate=60; mxconfig.clkphase = (pf[3] != 0); mxconfig.double_buff=false;
 
-  display=new MatrixPanel_I2S_DMA(mxconfig);
+  display=new DmdPanel(mxconfig, pf[0]);
   display->begin(); display->setBrightness8(screenBrightness); display->clearScreen();
   otaShowPendingResult();   // v244 -- resultat de la mise a jour OTA qui vient de redemarrer le DMD (memoire RTC)
 
@@ -13762,6 +13916,13 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
         else if(line.startsWith("wifi_ssid="))     g_cfgHasWifi = (line.length() > 10);                              // v363
         else if(line.startsWith("language=")) { String lv = line.substring(9); lv.trim(); if (lv == "fr" || lv == "en" || lv == "es") uiLanguage = lv; }   // v399 -- lue tot : les messages de boot (avant loadConfig()) s'affichent dans la langue choisie
         else if(line.startsWith("rgb_order=")){ g_cfgRgbOrder = line.substring(10); g_cfgRgbOrder.trim(); }   // v429 : copie de l'ordre des couleurs (rapprochee de la NVS apres la lecture)
+        // v446 -- profil de dalle : valeur inconnue = cle ignoree (le profil NVS reste en place) ; rapproche de la NVS apres la lecture
+        else if(line.startsWith("panel_scan="))         { int pi = panelIdx(kPanelScans, 3, line.substring(11));    if (pi >= 0) { g_cfgPanelF[0] = pi; g_cfgPanelSeen = true; } }
+        else if(line.startsWith("panel_driver="))       { int pi = panelIdx(kPanelDrivers, 6, line.substring(13));  if (pi >= 0) { g_cfgPanelF[1] = pi; g_cfgPanelSeen = true; } }
+        else if(line.startsWith("panel_line_decoder=")) { int pi = panelIdx(kPanelDecoders, 3, line.substring(19)); if (pi >= 0) { g_cfgPanelF[2] = pi; g_cfgPanelSeen = true; } }
+        else if(line.startsWith("panel_clkphase="))     { String pv = line.substring(15); pv.trim(); if (pv == "0" || pv == "1") { g_cfgPanelF[3] = (pv == "1") ? 1 : 0; g_cfgPanelSeen = true; } }
+        else if(line.startsWith("panel_i2s_mhz="))      { int pi = panelIdx(kPanelMhz, 4, line.substring(14));      if (pi >= 0) { g_cfgPanelF[4] = pi; g_cfgPanelSeen = true; } }
+        else if(line.startsWith("panel_test="))         { g_cfgPanelTest = (line.substring(11).toInt() != 0); }
         else if(line.startsWith("ota_chan=")){ String ov = line.substring(9); ov.trim(); if (ov == "alpha" || ov == "stable") { g_otaChanAlpha = (ov == "alpha"); g_otaChanSet = true; } }   // v428 : canal CIBLE de CETTE mise a jour (changement de canal depuis la web config)
         else if(line.startsWith("force_ota_boot=")){g_otaForce=line.substring(line.indexOf('=')+1).toInt();g_bootForOta=(g_otaForce!=0);if(g_bootForOta)g_skipPlaylistForConfig=true;}
         // v233 -- mode Recalbox natif : meme chemin de boot que le boot cible vpinball (saut caches/playlist, heap maximal), mais PERMANENT (le flag n'est jamais consomme).
@@ -13792,6 +13953,18 @@ else if(line.startsWith("CLOCK_THEMES_MASK=")){int s=line.substring(line.indexOf
   {  // v429 -- config.ini porte un ordre de couleurs different de la NVS (flash effacee par une reinstallation USB, carte SD deplacee) : on l'adopte et on redemarre UNE fois (la dalle est deja creee avec l'ancien ordre). Jamais de boucle : sans ecriture NVS reussie, rien ne bouge.
     const int ci = rgbOrderIndex(g_cfgRgbOrder);
     if (ci >= 0 && ci != (int)g_rgbOrder && !g_bootForOta && rgbOrderNvsWrite((uint8_t)ci)) { Serial.printf("[RGB] config.ini (%s) != NVS (%s) : adopte, redemarrage\n", kRgbOrders[ci], kRgbOrders[g_rgbOrder]); delay(200); rbRestart("rgb_order:ini"); }
+  }
+  {  // v446 -- profil de dalle : meme logique que l'ordre des couleurs. config.ini porte un profil different de la NVS (SD preparee par la boite a outils, flash effacee) : on l'adopte et on redemarre UNE fois. Garde-fou declenche : config.ini est remis au profil standard (sinon il serait re-adopte aussitot).
+    if (g_panelRevertPending) {
+      const String pk[5] = {"panel_scan", "panel_driver", "panel_line_decoder", "panel_clkphase", "panel_i2s_mhz"}, pv[5] = {"1_16", "shiftreg", "138", "0", "10"};
+      const String pk6[6] = {pk[0], pk[1], pk[2], pk[3], pk[4], "panel_test"}, pv6[6] = {pv[0], pv[1], pv[2], pv[3], pv[4], "0"};
+      if (writeConfigFlags(pk6, pv6, 6)) panelHoldWrite(0);
+      else { panelHoldWrite(1); Serial.println("[PANEL] reecriture de config.ini impossible : config.ini ne sera plus adopte (panel_hold)"); }   // sans cela : boucle de redemarrages
+    } else if (g_cfgPanelSeen && !g_bootForOta && !panelHoldRead()) {
+      const uint32_t cv = panelPack(g_cfgPanelF);
+      if (cv != g_panelCfg && panelCfgNvsWrite(cv)) { Serial.println("[PANEL] config.ini != NVS : adopte, redemarrage"); panelTryWrite(0); delay(200); rbRestart("panel:ini"); }
+    }
+    if (g_cfgPanelTest && !g_bootForOta) { writeConfigFlag("panel_test", "0"); Serial.println("[PANEL] motif de test (12 s)"); panelTestPattern(); }   // consomme AVANT l'affichage : un plantage ne doit jamais reboucler
   }
   if (g_otaChanSet) writeConfigFlag("ota_chan", "");   // v428 -- le canal cible ne vaut que pour CETTE mise a jour (consomme comme force_ota_boot) ; sans mise a jour en cours il est simplement ignore
   if (g_bootForOta) writeConfigFlag("force_ota_boot", "0");   // v244 -- consomme AVANT toute branche : une mise a jour qui echoue ne doit jamais boucler
@@ -17459,6 +17632,7 @@ void loop()
 {
   { static unsigned long s_wdChk = 0; if ((unsigned long)(millis() - s_wdChk) >= 1000UL) { s_wdChk = millis(); webDmdWatchdog(); } }   // v388 : pages web fermees
   censusCheck();   // v432 : recensement anonyme (retour immediat sauf a l'echeance, voir censusCheck)
+  if (g_panelTryDirty && millis() > 30000UL) { g_panelTryDirty = false; panelTryWrite(0); }   // v446 -- le profil de dalle non standard a tenu 30 s : compteur d'essais remis a zero (une seule ecriture NVS)
   { static unsigned long s_dateChk = 0; if ((unsigned long)(millis() - s_dateChk) > (s_dateChk == 0 ? 60000UL : 600000UL)) { s_dateChk = millis(); if (!g_sdOpInProgress) { bootDateTrack(); seasonDayCheck(); } } }   // v367 -- au plus une ecriture de last_date par jour ; v401 -- puis changement de playlist saisonniere au changement de jour
   // v111 -- INSTRUMENTATION DIAGNOSTIC TEMPORAIRE (a retirer une fois la
   // cause confirmee) : detecteur GENERIQUE de changement de currentMode --

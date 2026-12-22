@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v94
+# Version actuelle : v95
+#
+# v95 - 2026-12-22 - safe-modify - PROFILS DE DALLE (firmware >= 4.46, retour utilisateur : dalles P2.5 64x32 a balayage 1/8 -> image etalee) : PANEL_PROFILES (scan 1/8, decodeur 595, puce fm6126a / dp3246, phase d'horloge), write_dmd_panel_profile(sd_dir, cle) (ecrit les 5 cles panel_* dans config.ini, meme logique que write_dmd_language), dmd_panel_get(ip) / dmd_panel_apply(ip, cle, test) (GET/POST /panel du firmware, qui enregistre le profil et redemarre). Utilises par le Mode 1 (choix du type de dalle, GUI) et le Mode 21 (test de dalle par Wi-Fi). CLI Mode 1 : inchange (profil standard, rien d'ecrit).
 #
 # v94 - 2026-11-09 - safe-modify - MODE 1 : SPRITES DES OBJETS FLOTTANTS du widget Liquide (firmware >= 4.18, branche dev/liquid-floaters) -- widget_assets_plan() lit les cles wspr_<nom>.spr_size / _sha256 du manifeste (nom [a-z0-9]+.spr, 12 o a 400 Ko) et copie widget_assets/liq/<nom>.spr vers widgets/liquid/<nom>.spr (taille + sha256 verifies, un sprite de taille differente est reecrit, un sprite identique ignore).
 #
@@ -2069,6 +2071,71 @@ def write_dmd_language(sd_dir: Path, lang: str) -> None:
     if not found:
         lines.append(f"language={lang}")
     cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+# Profils de dalle (firmware >= 4.46) : cle -> (panel_scan, panel_driver, panel_line_decoder, panel_clkphase, panel_i2s_mhz).
+# L'ordre est celui de la liste proposee a l'utilisateur ; « std » = dalle 64x32 1/16 standard (comportement d'origine du firmware).
+# Les libelles (FR/EN/ES) sont dans la GUI (cles panel_prof_<cle>). Les valeurs sont celles que le firmware reconnait (POST /panel).
+PANEL_MIN_FW_NUM = 446
+PANEL_PROFILES = {
+    "std":          ("1_16",    "shiftreg", "138", "0", "10"),
+    "scan8":        ("1_8",     "shiftreg", "138", "0", "10"),
+    "scan8alt":     ("1_8_alt", "shiftreg", "138", "0", "10"),
+    "dec595":       ("1_16",    "shiftreg", "595", "0", "10"),
+    "dec595dp":     ("1_16",    "dp3246",   "595", "0", "10"),
+    "scan8dec595":  ("1_8",     "shiftreg", "595", "0", "10"),
+    "fm6126a":      ("1_16",    "fm6126a",  "138", "0", "10"),
+    "clk1":         ("1_16",    "shiftreg", "138", "1", "10"),
+}
+_PANEL_INI_KEYS = ("panel_scan", "panel_driver", "panel_line_decoder", "panel_clkphase", "panel_i2s_mhz")
+
+
+def write_dmd_panel_profile(sd_dir: Path, key: str) -> bool:
+    """
+    Ecrit/patch les 5 cles panel_* dans sd_dir/config.ini (lecture-modification-ecriture, meme logique que write_dmd_language()).
+    Le firmware >= 4.46 les adopte au demarrage (NVS) et redemarre une fois si elles different du profil en cours ; un firmware plus
+    ancien les ignore. Retourne False (rien d'ecrit) si la cle de profil est inconnue.
+    """
+    prof = PANEL_PROFILES.get(key)
+    if not prof:
+        return False
+    cfg_path = sd_dir / "config.ini"
+    lines: list[str] = []
+    if cfg_path.exists():
+        lines = cfg_path.read_text(encoding="utf-8").splitlines()
+    for k, v in zip(_PANEL_INI_KEYS, prof):
+        for i, line in enumerate(lines):
+            if line.startswith(k + "="):
+                lines[i] = f"{k}={v}"
+                break
+        else:
+            lines.append(f"{k}={v}")
+    cfg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return True
+
+
+def dmd_panel_get(ip: str):
+    """Profil de dalle en cours (GET /panel : « scan=1_16 driver=shiftreg ... »), ou None si le DMD ne repond pas / firmware < 4.46."""
+    try:
+        txt = _dmd_http(ip, "/panel", "GET", 8.0).strip()
+        return txt if txt.startswith("scan=") else None
+    except Exception:
+        return None
+
+
+def dmd_panel_apply(ip: str, key: str, test: bool = True):
+    """Envoie un profil de dalle au DMD (POST /panel). Le DMD l'enregistre PUIS REDEMARRE (la dalle est creee au demarrage) ; test=True : motif de test de 12 s apres le redemarrage.
+    Retourne (ok, detail)."""
+    prof = PANEL_PROFILES.get(key)
+    if not prof:
+        return False, "profil inconnu"
+    import urllib.parse
+    q = urllib.parse.urlencode({"scan": prof[0], "driver": prof[1], "dec": prof[2], "clk": prof[3], "mhz": prof[4], "test": "1" if test else "0"})
+    try:
+        resp = _dmd_http(ip, "/panel?" + q, "POST", 10.0)
+        return ("OK" in resp), resp.strip()[:80]
+    except Exception as e:
+        return False, f"{type(e).__name__}: {e}"
 
 
 def split_recalbox_ips(value) -> list:
