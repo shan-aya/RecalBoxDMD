@@ -8,6 +8,13 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-23 — Firmware 4.46 (stable): LED panel settings
+
+- For panels whose image is stretched, scrambled or streaked while colours are correct: new `panel_*` lines in config.ini (`panel_clkphase`, `panel_scan`, `panel_driver`, `panel_line_decoder`, `panel_i2s_mhz`) and `panel_test=1` to show a 12-second test pattern at boot.
+- Confirmed case: older P2.5 64x32 panels with a stretched image, fixed by `panel_clkphase=1` alone. Try it first; change one setting at a time.
+- If the DMD restarts 3 times in a row without lasting 30 seconds with a non-standard setting, it goes back to the original setting by itself. Without these lines nothing changes.
+- The toolkit offers these profiles: Mode 21 (Advanced tab) and the Mode 1 question.
+
 ## 2026-12-19 — Firmware 4.45 and Pi daemon 4.19 (stable): up to 3 time windows per widget
 
 - “Widget scheduling” page: each widget can now have up to 3 time windows, each with its own days (“+ Add a window” button, ✕ to remove one). The widget shows if any of its windows matches. Existing windows are unchanged.

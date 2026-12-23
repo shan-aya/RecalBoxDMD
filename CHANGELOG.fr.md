@@ -8,6 +8,13 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-23 — Firmware 4.46 (stable) : réglages de dalle LED
+
+- Pour les dalles dont l'image est étirée, mélangée ou rayée alors que les couleurs sont bonnes : nouvelles lignes panel_* dans config.ini (panel_clkphase, panel_scan, panel_driver, panel_line_decoder, panel_i2s_mhz) et panel_test=1 pour afficher un motif de test 12 secondes au démarrage.
+- Cas confirmé : des dalles P2.5 64x32 anciennes, image étirée, corrigées par panel_clkphase=1 seul. À essayer en premier ; changer un seul réglage à la fois.
+- Si le DMD redémarre 3 fois d'affilée sans tenir 30 secondes avec un réglage non standard, il revient seul au réglage d'origine. Sans ces lignes, rien ne change.
+- Le toolkit propose ces profils : Mode 21 (onglet Avancé) et question du Mode 1.
+
 ## 2026-12-19 — Firmware 4.45 et démon Pi 4.19 (stable) : jusqu'à 3 plages horaires par widget
 
 - Page « Planification des widgets » : chaque widget peut désormais avoir jusqu'à 3 plages horaires, avec des jours propres à chacune (bouton « + Ajouter une plage », ✕ pour en retirer une). Le widget s'affiche si l'une des plages correspond. Les plages d'avant ne changent pas.

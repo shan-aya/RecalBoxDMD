@@ -8,6 +8,13 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-23 — Firmware 4.46 (estable): ajustes del panel LED
+
+- Para paneles cuya imagen sale estirada, mezclada o rayada aunque los colores sean correctos: nuevas líneas `panel_*` en config.ini (`panel_clkphase`, `panel_scan`, `panel_driver`, `panel_line_decoder`, `panel_i2s_mhz`) y `panel_test=1` para mostrar un patrón de prueba de 12 segundos al arrancar.
+- Caso confirmado: paneles P2.5 64x32 antiguos con imagen estirada, corregidos solo con `panel_clkphase=1`. Pruébelo primero; cambie un solo ajuste cada vez.
+- Si el DMD se reinicia 3 veces seguidas sin aguantar 30 segundos con un ajuste no estándar, vuelve solo al ajuste original. Sin estas líneas no cambia nada.
+- El toolkit ofrece estos perfiles: Modo 21 (pestaña Avanzado) y la pregunta del Modo 1.
+
 ## 2026-12-19 — Firmware 4.45 y demonio Pi 4.19 (estable): hasta 3 franjas horarias por widget
 
 - Página «Planificación de widgets»: cada widget puede tener ahora hasta 3 franjas horarias, con días propios en cada una (botón «+ Añadir una franja», ✕ para quitar una). El widget se muestra si coincide alguna de las franjas. Las franjas anteriores no cambian.
