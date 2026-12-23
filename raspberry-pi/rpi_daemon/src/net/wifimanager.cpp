@@ -18,6 +18,11 @@ const char *AP_IP = "192.168.4.1";             // meme adresse que le point d'ac
 
 void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
+// nombre de telephones connectes au point d'acces (NetworkManager, mode « ap ») : « iw dev <iface> station dump » liste une ligne « Station <mac> ... » par client ; 0 si « iw » est absent
+int apStationCount(const std::string &iface) {
+  return std::atoi(runShell("iw dev " + iface + " station dump 2>/dev/null | grep -c '^Station'").c_str());
+}
+
 // textes des ecrans (trWifiRecoveryCountdown, trConnectWifiMsg, trOpenUrl, trConfigPageMsg, trJoinWifi, trOpenInBrowser du firmware)
 std::string trCountdown(const std::string &l, long s) {
   return std::string(l == "en" ? "WiFi Recovery " : l == "es" ? "Recuperacion WiFi " : "Secours WiFi ") + std::to_string(s) + "s";
@@ -236,23 +241,56 @@ void WifiManager::apLoop(bool recovery, int seconds) {
   if (!startAp()) return;
   const uint64_t t0 = nowMs();
   // ecran de depart du point d'acces (recommence apres un echec de connexion : le compte a rebours du secours reste affiche)
-  auto showStart = [&] {
-    if (recovery) {
-      const long remaining = std::max<long>(0, seconds - (long)((nowMs() - t0) / 1000));
-      const std::string m = trCountdown(lang, remaining), sub = trJoin(lang, AP_SSID);
-      const int white = (int)sub.size() - (int)std::string(AP_SSID).size();
-      eng_.postMain([this, m, sub, white] { eng_.configScreen(m, sub, 0xFFE0, white); });
-      apLastSecMs_ = apLastToggleMs_ = nowMs();  // prochaine mise a jour du compte a rebours dans 1 s, alternance SSID / adresse dans 6 s
-      apShowSsid_ = true;                        // le SSID est deja affiche
-    } else {
-      const std::string m = trConnect(lang), sub = trOpenUrl(lang, AP_IP);
-      eng_.postMain([this, m, sub] { eng_.configScreen(m, sub, 0xFFE0, -1); });
+  // QR code (report du firmware ESP32 alpha 4.54 / stable 4.46) : 2 ecrans FIXES, sans alternance de QR ; ecran 0 = QR Wi-Fi tant qu'aucun telephone n'est connecte, ecran 1 = QR de la page de reglage
+  // des qu'un telephone est connecte (retour a l'ecran 0 si plus aucun telephone pendant 5 s) ; seul le texte de droite alterne (Engine::tickQr). Telephone connecte : « iw dev <iface> station dump ».
+  int scr = -1;
+  bool phoneOn = false;
+  uint64_t noPhoneSince = 0, lastChk = 0;
+  auto qrUpdate = [&] {
+    const uint64_t now = nowMs();
+    if (lastChk == 0 || now - lastChk >= 2000) {
+      lastChk = now;
+      phoneOn = apStationCount(iface_) > 0;
     }
+    if (phoneOn) noPhoneSince = 0;
+    else if (noPhoneSince == 0) noPhoneSince = now;
+    int want = scr;
+    if (scr < 0) want = phoneOn ? 1 : 0;
+    else if (scr == 0 && phoneOn) want = 1;
+    else if (scr == 1 && !phoneOn && noPhoneSince != 0 && now - noPhoneSince >= 5000) want = 0;
+    if (want == scr) return;
+    scr = want;
+    const long remaining = recovery ? std::max<long>(0, seconds - (long)((now - t0) / 1000)) : -1L;
+    const std::string payload = (want == 0) ? std::string("WIFI:T:nopass;S:") + AP_SSID + ";;" : std::string("http://") + AP_IP;
+    const std::string ssid = AP_SSID, ip = AP_IP;
+    // texte de repli (si le QR ne tient pas) : memes ecrans qu'avant
+    const std::string m = recovery ? trCountdown(lang, remaining) : trConnect(lang);
+    const std::string sub = recovery ? trJoin(lang, AP_SSID) : trOpenUrl(lang, AP_IP);
+    const int white = recovery ? (int)sub.size() - (int)std::string(AP_SSID).size() : -1;
+    eng_.postMain([this, want, payload, ssid, ip, remaining, m, sub, white] {
+      if (!eng_.qrScreen(want, payload, ssid, ip, remaining, want == 1)) {   // want == 1 : bandeau « MAINTENANT ! » (le QR vient de changer)
+        qrFailed_ = true;
+        eng_.configScreen(m, sub, 0xFFE0, white);
+      }
+    });
+  };
+  auto showStart = [&] {   // (re)demarrage de l'ecran du point d'acces
+    qrFailed_ = false;
+    scr = -1;
+    phoneOn = false;
+    noPhoneSince = lastChk = 0;
+    apLastSecMs_ = apLastToggleMs_ = nowMs();  // si le QR echoue : texte du secours (compte a rebours dans 1 s, alternance SSID / adresse dans 6 s)
+    apShowSsid_ = true;
+    qrUpdate();
   };
   showStart();
   while (!stop_) {
     sleepMs(500);
-    if (recovery) showApScreens(t0, seconds, true);
+    if (qrFailed_.load()) {
+      if (recovery) showApScreens(t0, seconds, true);
+    } else {
+      qrUpdate();
+    }
     if (applyReq_.exchange(false)) {  // la page du point d'acces vient d'ecrire le reseau choisi
       logf("WIFI", "reseau saisi dans la page : application");
       sleepMs(1500);  // laisse la reponse « OK » parvenir au telephone avant de couper le point d'acces

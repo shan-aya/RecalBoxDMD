@@ -50,6 +50,7 @@ class WifiManager {
   SdFs &fs_;
   std::thread th_;
   std::atomic<bool> stop_{false}, apActive_{false}, recoveryReq_{false}, applyReq_{false};
+  std::atomic<bool> qrFailed_{false};  // le QR du point d'acces ne tient pas : ecrans de texte (rempli par la boucle principale, lu par apLoop)
   std::mutex mu_;
   std::vector<std::string> scan_;
   std::string iface_ = "wlan0";

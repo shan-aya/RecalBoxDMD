@@ -8,6 +8,14 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-23 — Firmware 4.47 et démon Pi 4.21 (stable) : QR codes de première configuration et réglages de dalle LED
+
+- Première configuration par QR code : en mode point d'accès (`RecalBox-DMD-Config`), le DMD affiche un QR code Wi-Fi (à scanner pour s'y connecter), puis, dès qu'un téléphone est connecté, un QR code de la page de réglage (`http://192.168.4.1`) avec un bandeau « MAINTENANT ! » clignotant. Wi-Fi rejoint et `first_boot=1` : il affiche le QR code de l'adresse de sa propre page. La luminosité monte à 70 % au moins pendant un QR code, puis revient. Pas de portail captif.
+- Enregistrer un Wi-Fi depuis la page du point d'accès met fin au mode de secours forcé (le DMD ne revient plus sur le point d'accès).
+- Les commentaires de config.ini sont désormais écrits en français, anglais et espagnol à chaque enregistrement depuis la page web (ESP32).
+- Réglages de dalle LED (ESP32) : pour les dalles dont l'image est étirée, mélangée ou rayée alors que les couleurs sont bonnes, nouvelles lignes `panel_*` dans config.ini (`panel_clkphase`, `panel_scan`, `panel_driver`, `panel_line_decoder`, `panel_i2s_mhz`) et `panel_test=1` pour un motif de test de 12 secondes au démarrage. Cas confirmé : des dalles P2.5 64x32 anciennes corrigées par `panel_clkphase=1` seul ; changer un seul réglage à la fois. Après 3 démarrages ratés d'affilée, le DMD revient au réglage standard.
+- Raspberry Pi : les mêmes écrans de QR code (détection du téléphone par `iw`).
+
 ## 2026-12-23 — Firmware 4.46 (stable) : réglages de dalle LED
 
 - Pour les dalles dont l'image est étirée, mélangée ou rayée alors que les couleurs sont bonnes : nouvelles lignes panel_* dans config.ini (panel_clkphase, panel_scan, panel_driver, panel_line_decoder, panel_i2s_mhz) et panel_test=1 pour afficher un motif de test 12 secondes au démarrage.

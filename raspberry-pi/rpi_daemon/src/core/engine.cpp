@@ -18,6 +18,7 @@
 #include "score.h"
 #include "seasons.h"
 #include "i18n.h"
+#include "qrscreen.h"
 
 namespace {
 constexpr long SCORE_DISPLAY_DURATION_MS = 6000;         // duree par defaut de l'ecran de score
@@ -360,6 +361,7 @@ void Engine::drawSubAt(int x) {
 }
 
 void Engine::drawConfigScreen() {
+  if (qrActive_) return;  // un QR est a l'ecran : rien ne doit etre dessine par-dessus (le texte « http://... » s'ecrivait sur le bas du QR)
   scroll1_ = scroll2_ = 0;
   subPauseUntilMs_ = 0;
   d_.clearScreen();
@@ -377,6 +379,10 @@ void Engine::drawConfigScreen() {
 // Defilement horizontal : pas de 4 px toutes les 100 ms ; ligne 2 : pause de 1,8 s quand la fin de la chaine (la valeur en blanc) devient
 // entierement visible (loop() du firmware, MODE_CONFIG)
 void Engine::tickConfigScroll(uint64_t now) {
+  if (qrActive_) {  // QR a l'ecran : seul le texte de droite alterne, pas de defilement
+    tickQr(now);
+    return;
+  }
   bool changed = false;
   const int w1 = (int)cfgMainMsg_.size() * 6;
   if (w1 > 128 && now - lastScroll1Ms_ > 100) {
@@ -413,6 +419,8 @@ void Engine::tickConfigScroll(uint64_t now) {
 // ecran « configuration » persistant (premier demarrage, point d'acces) : titre, message de la ligne 2 et sa mise en forme
 void Engine::configScreen(const std::string &main, const std::string &sub, uint16_t subColor, int whiteFrom) {
   logf("CONFIG", "ecran « %s » / « %s »", main.c_str(), sub.c_str());
+  qrActive_ = false;  // un ecran de texte remplace le QR eventuel
+  qrBrightness(false);
   cfgMainMsg_ = main;
   cfgSubMsg_ = sub;
   cfgSubColor_ = subColor;
@@ -437,6 +445,7 @@ void Engine::configScreen(const std::string &main, const std::string &sub, uint1
 }
 
 void Engine::configMainLine(const std::string &main) {
+  if (qrActive_) return;  // QR a l'ecran : le compte a rebours est dessine par tickQr()
   cfgMainMsg_ = main;
   scroll1_ = 0;
   lastScroll1Ms_ = nowMs();
@@ -450,6 +459,7 @@ void Engine::configMainLine(const std::string &main) {
 }
 
 void Engine::configSubLine(const std::string &sub, uint16_t subColor, int whiteFrom) {
+  if (qrActive_) return;  // QR a l'ecran : rien par-dessus
   cfgSubMsg_ = sub;
   cfgSubColor_ = subColor;
   cfgSubWhiteFrom_ = whiteFrom;
@@ -464,6 +474,95 @@ void Engine::configSubLine(const std::string &sub, uint16_t subColor, int whiteF
   d_.show();
 }
 // Ecran de configuration : le titre en haut, le message (page ouverte, « Enregistrement »...) en bas.
+// QR code a gauche (point d'acces : scr 0 = QR Wi-Fi, scr 1 = QR de la page ; premier demarrage : scr 1) + texte de droite qui alterne toutes les 5 s (consigne / nom du reseau ou adresse / compte a rebours).
+// Report de qr_dmd.h du firmware ESP32 (alpha 4.54, stable 4.46). Boucle principale seulement.
+bool Engine::qrScreen(int scr, const std::string &payload, const std::string &ssid, const std::string &ip, long countdownSec, bool banner) {
+  qrActive_ = false;  // pour que le dessin ci-dessous ne soit pas bloque, puis reactive si le QR tient
+  // meme preambule que configScreen() : l'ecran appartient maintenant a la configuration
+  configActive_ = true;
+  webPaused_ = false;  // ecran de premier demarrage / point d'acces : jamais de reprise automatique
+  cfgSubSetMs_ = 0;
+  if (zed_.native()) zed_.setOverlay(true);
+  else {
+    abortDeco();
+    clock_.stop();
+    closeGifAll();
+    gifOpened_ = false;
+    currentPngPath_.clear();
+    pngDrawn_ = false;
+    mode_ = Mode::CONFIG;
+  }
+  const int tx = qrscreen::draw(d_, payload.c_str());
+  if (tx < 0) {
+    logf("CONFIG", "QR impossible (« %s ») : ecran de texte", payload.c_str());
+    return false;
+  }
+  qrActive_ = true;
+  qrBrightness(true);
+  qrScr_ = scr;
+  qrPage_ = 0;
+  qrTx_ = tx;
+  qrSsid_ = ssid;
+  qrIp_ = ip;
+  const uint64_t now = nowMs();
+  qrNextMs_ = now + 5000;
+  qrEndMs_ = countdownSec >= 0 ? now + (uint64_t)countdownSec * 1000 : 0;
+  qrLastDrawMs_ = now;
+  logf("CONFIG", "QR %s : %s", scr == 0 ? "Wi-Fi" : "page de reglage", payload.c_str());
+  qrBanner_ = banner;
+  qrBlinkOn_ = true;
+  qrBlinkMs_ = now;
+  const std::string lang = i18nLang(cfg_.uiLanguage);
+  qrscreen::right(d_, lang, qrScr_, qrPage_, qrTx_, countdownSec, qrSsid_.c_str(), qrIp_.c_str(), qrBanner_ && qrScr_ == 1);
+  if (qrBanner_ && qrScr_ == 1) qrscreen::now(d_, lang, qrTx_, true);
+  d_.show();
+  return true;
+}
+
+// Report du firmware ESP32 (alpha 4.54, stable 4.46) : 178/255 = 70 %. Ne baisse jamais un reglage plus haut.
+void Engine::qrBrightness(bool on) {
+  const int base = cfg_.brightness8();
+  if (on) {
+    qrBoosted_ = true;
+    d_.setBrightness8((uint8_t)(base < 178 ? 178 : base));
+  } else if (qrBoosted_) {
+    qrBoosted_ = false;
+    d_.setBrightness8((uint8_t)base);
+  }
+}
+
+void Engine::tickQr(uint64_t now) {
+  if (d_.getBrightness8() < 178 && cfg_.brightness8() < 178) qrBrightness(true);  // un reglage (planificateur, page) a rebaisse : on remonte
+  const bool cd = qrEndMs_ != 0;
+  bool redraw = false;
+  if (now >= qrNextMs_) {
+    qrPage_ = (qrPage_ + 1) % (cd ? 3 : 2);
+    qrNextMs_ = now + 5000;
+    redraw = true;
+  }
+  if (cd && qrPage_ == 2 && now - qrLastDrawMs_ >= 1000) redraw = true;  // le compte a rebours se met a jour chaque seconde
+  const bool banner = qrBanner_ && qrScr_ == 1 && qrPage_ == 0;          // « MAINTENANT ! » clignote tant que la consigne du QR de la page est affichee
+  const std::string lang = i18nLang(cfg_.uiLanguage);
+  if (!redraw) {
+    if (banner && now - qrBlinkMs_ >= 500) {
+      qrBlinkMs_ = now;
+      qrBlinkOn_ = !qrBlinkOn_;
+      qrscreen::now(d_, lang, qrTx_, qrBlinkOn_);
+      d_.show();
+    }
+    return;
+  }
+  qrLastDrawMs_ = now;
+  const long rem = cd ? (long)((qrEndMs_ > now ? qrEndMs_ - now : 0) / 1000) : -1L;
+  qrscreen::right(d_, lang, qrScr_, qrPage_, qrTx_, rem, qrSsid_.c_str(), qrIp_.c_str(), qrBanner_ && qrScr_ == 1);
+  if (banner) {
+    qrBlinkOn_ = true;
+    qrBlinkMs_ = now;
+    qrscreen::now(d_, lang, qrTx_, true);
+  }
+  d_.show();
+}
+
 void Engine::webTouch() {
   webLastMs_ = nowMs();
   webLeaveAtMs_ = 0;  // une page est (re)ouverte ou vivante : le depart annonce est annule
@@ -546,6 +645,8 @@ void Engine::showFirstBootScreen() {
     sub = pre + ni.ip;
     white = (int)pre.size();
   }
+  // Wi-Fi rejoint et premier demarrage : QR de http://<adresse de CE DMD> (calcule a la volee) ; texte si l'adresse est inconnue ou si le QR ne tient pas
+  if (!ni.ip.empty() && qrScreen(1, std::string("http://") + ni.ip, "", ni.ip, -1)) return;
   configScreen(main, sub, 0x07E0, white);
 }
 
@@ -560,6 +661,8 @@ void Engine::webResume() {
     return;
   }
   logf("WEB", "DMD reprise -> retour a l'affichage normal");
+  qrActive_ = false;
+  qrBoosted_ = false;  // la ligne de luminosite ci-dessous remet la base
   configActive_ = false;
   clock_.stop();
   clock_.setDuration(deco_.dur[0]);
