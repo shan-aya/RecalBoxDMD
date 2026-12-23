@@ -2,7 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v164
+# Version actuelle : v165
+#
+# v165 - 2026-12-23 - safe-modify - TYPE DE DALLE : le profil « Phase d'horloge inversee » est propose en 2e position (apres Standard), libelle precise en FR/EN/ES (cas reel : image etalee, couleurs correctes, corrigee par panel_clkphase=1 seul).
 #
 # v164 - 2026-12-22 - safe-modify - TYPE DE DALLE LED (firmware >= 4.46, retour utilisateur : dalles P2.5 64x32 a balayage 1/8, image etalee) : (1) Mode 1 (ESP32 seulement) : nouvelle question « Type de dalle LED » au lancement (_prompt_panel_profile_dialog, defaut Standard = rien d'ecrit) -> write_dmd_panel_profile() dans config.ini ; (2) nouveau MODE 21 « Test de dalle (Wi-Fi) » (onglet Avance, categorie Firmware) : _open_panel_test_window() -- on essaie les profils un par un par POST /panel (le DMD enregistre, redemarre, affiche un motif de test 12 s), « Revenir au profil standard ». Textes FR/EN/ES. NON TESTE SUR MATERIEL. Report sur l'alpha (firmware 4.53).
 #
@@ -2140,7 +2142,7 @@ UI_TRANSLATIONS = {
         "panel_prof_dec595dp": "Décodeur 595 + puce de colonnes DP3246",
         "panel_prof_scan8dec595": "Balayage 1/8 + décodeur 595",
         "panel_prof_fm6126a": "Puce de colonnes FM6126A",
-        "panel_prof_clk1": "Phase d'horloge inversée",
+        "panel_prof_clk1": "Phase d'horloge inversée (dalles anciennes : image étirée, couleurs correctes)",
         "mode19_win_title": "Animations de démarrage du DMD",
         "mode19_checking": "Recherche du DMD sur le réseau…",
         "mode19_ready": "DMD {ip} trouvé (firmware {cur}).\n\nLe bouton envoie l'animation par défaut Shan_ayA et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub et vérifiées. Celles que le DMD possède déjà ne sont pas renvoyées.",
@@ -2842,7 +2844,7 @@ UI_TRANSLATIONS = {
         "panel_prof_dec595dp": "595 decoder + DP3246 column chip",
         "panel_prof_scan8dec595": "1/8 scan + 595 decoder",
         "panel_prof_fm6126a": "FM6126A column chip",
-        "panel_prof_clk1": "Inverted clock phase",
+        "panel_prof_clk1": "Inverted clock phase (older panels: stretched image, correct colours)",
         "mode19_win_title": "DMD boot animations",
         "mode19_checking": "Looking for the DMD on the network…",
         "mode19_ready": "DMD {ip} found (firmware {cur}).\n\nThe button sends the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub and verified. Those the DMD already has are not sent again.",
@@ -3555,7 +3557,7 @@ UI_TRANSLATIONS = {
         "panel_prof_dec595dp": "Decodificador 595 + chip de columnas DP3246",
         "panel_prof_scan8dec595": "Barrido 1/8 + decodificador 595",
         "panel_prof_fm6126a": "Chip de columnas FM6126A",
-        "panel_prof_clk1": "Fase de reloj invertida",
+        "panel_prof_clk1": "Fase de reloj invertida (paneles antiguos: imagen estirada, colores correctos)",
         "mode19_win_title": "Animaciones de arranque del DMD",
         "mode19_checking": "Buscando el DMD en la red…",
         "mode19_ready": "DMD {ip} encontrado (firmware {cur}).\n\nEl botón envía la animación predeterminada Shan_ayA y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub y verificadas. Las que el DMD ya tiene no se vuelven a enviar.",

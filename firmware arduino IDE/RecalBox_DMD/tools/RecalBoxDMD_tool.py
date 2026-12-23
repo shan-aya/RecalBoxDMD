@@ -1,7 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v100
+# Version actuelle : v101
+#
+# v101 - 2026-12-23 - safe-modify - PROFILS DE DALLE : « clk1 » (phase d'horloge inversee) passe en 2e position, juste apres « std ». Cas reel (forum) : dalles P2.5 64x32 achetees il y a 8 ans, image etalee corrigee par panel_clkphase=1 SEUL (panel_driver=fm6126a seul degrade l'image).
 #
 # v100 - 2026-12-22 - safe-modify - PROFILS DE DALLE (firmware >= 4.46, retour utilisateur : dalles P2.5 64x32 a balayage 1/8 -> image etalee) : PANEL_PROFILES (scan 1/8, decodeur 595, puce fm6126a / dp3246, phase d'horloge), write_dmd_panel_profile(sd_dir, cle) (ecrit les 5 cles panel_* dans config.ini, meme logique que write_dmd_language), dmd_panel_get(ip) / dmd_panel_apply(ip, cle, test) (GET/POST /panel du firmware, qui enregistre le profil et redemarre). Utilises par le Mode 1 (choix du type de dalle, GUI) et le Mode 21 (test de dalle par Wi-Fi). CLI Mode 1 : inchange (profil standard, rien d'ecrit). Report sur l'alpha.
 #
@@ -2085,13 +2087,13 @@ def write_dmd_language(sd_dir: Path, lang: str) -> None:
 PANEL_MIN_FW_NUM = 446
 PANEL_PROFILES = {
     "std":          ("1_16",    "shiftreg", "138", "0", "10"),
+    "clk1":         ("1_16",    "shiftreg", "138", "1", "10"),
     "scan8":        ("1_8",     "shiftreg", "138", "0", "10"),
     "scan8alt":     ("1_8_alt", "shiftreg", "138", "0", "10"),
     "dec595":       ("1_16",    "shiftreg", "595", "0", "10"),
     "dec595dp":     ("1_16",    "dp3246",   "595", "0", "10"),
     "scan8dec595":  ("1_8",     "shiftreg", "595", "0", "10"),
     "fm6126a":      ("1_16",    "fm6126a",  "138", "0", "10"),
-    "clk1":         ("1_16",    "shiftreg", "138", "1", "10"),
 }
 _PANEL_INI_KEYS = ("panel_scan", "panel_driver", "panel_line_decoder", "panel_clkphase", "panel_i2s_mhz")
 
