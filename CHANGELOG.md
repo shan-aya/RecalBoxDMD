@@ -10,6 +10,14 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-23 — Firmware 4.55 and Pi daemon 4.22 (alpha): setup QR codes and LED panel settings
+
+- First setup by QR code: in access-point mode (`RecalBox-DMD-Config`) the DMD shows a Wi-Fi QR code (scan it to join), then, once a phone is connected, a QR code of the setup page (`http://192.168.4.1`) with a blinking “NOW!” banner. With Wi-Fi joined and `first_boot=1`, it shows the QR code of its own page address. Brightness is raised to at least 70 % while a QR code is shown, then restored. No captive portal.
+- Saving a Wi-Fi network from the access-point page now ends forced recovery mode (the DMD no longer comes back to the access point).
+- config.ini comments are now written in French, English and Spanish when the file is saved from the web page (ESP32).
+- LED panel settings (ESP32): for panels whose image is stretched, scrambled or streaked while colours are correct, new `panel_*` lines in config.ini (`panel_clkphase`, `panel_scan`, `panel_driver`, `panel_line_decoder`, `panel_i2s_mhz`) and `panel_test=1` for a 12-second test pattern at boot. Confirmed case: older P2.5 64x32 panels fixed by `panel_clkphase=1` alone; change one setting at a time. After 3 failed boots in a row the DMD goes back to the standard setting.
+- Raspberry Pi: the same QR code screens (phone detection by `iw`).
+
 ## 2026-12-20 — Recalbox scripts bundle 19 (alpha): no more false undle 18 available notice
 
 - A Recalbox 11 gets its scripts from the alpha branch through Mode 9, while the web page of a stable DMD expects the stable bundle, so the undle 18 available (bundle 17 installed) notice could never go away. The alpha bundle number is back above the stable one (alpha > stable rule): 19. No script changes.

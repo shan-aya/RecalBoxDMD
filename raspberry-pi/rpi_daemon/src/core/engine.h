@@ -111,6 +111,10 @@ class Engine {
   void configScreen(const std::string &main, const std::string &sub, uint16_t subColor, int whiteFrom = -1);
   void configMainLine(const std::string &main);           // ligne 1 seule (compte a rebours) : ne remet pas le defilement de la ligne 2 a zero
   void configSubLine(const std::string &sub, uint16_t subColor, int whiteFrom);
+  // QR code (point d'acces : QR Wi-Fi puis QR de la page ; premier demarrage : QR de la page) a gauche, texte alterne toutes les 5 s a droite. scr : 0 = QR Wi-Fi, 1 = QR de la page ;
+  // countdownSec >= 0 : compte a rebours du secours (page 3 du texte). Retourne false si le QR ne tient pas (l'appelant affiche alors l'ecran de texte). Boucle principale seulement.
+  // banner : bandeau « MAINTENANT ! » clignotant sur l'ecran 1 du point d'acces (signale le changement de QR)
+  bool qrScreen(int scr, const std::string &payload, const std::string &ssid, const std::string &ip, long countdownSec, bool banner = false);
   void buttonAction(int a);                               // bouton physique (action 1..11), appelee dans la boucle principale (jalon 7)
   void setReloadHook(std::function<void()> fn) { reloadHook_ = std::move(fn); }  // appelee apres chaque reloadConfig() (le bouton relit BTN_*)
   void onRecalboxConnected();                             // 1re reponse de la Recalbox : image de secours + « RecalBox connectee » 5 s, puis le logo seul jusqu'a une instruction
@@ -271,6 +275,15 @@ class Engine {
   std::mutex mainMu_;
   std::deque<std::pair<std::function<void()>, std::shared_ptr<std::promise<void>>>> mainTasks_;
   bool configActive_ = false;
+  bool qrActive_ = false;                                  // un QR est a l'ecran : drawConfigScreen / configMainLine / configSubLine ne dessinent rien par-dessus
+  int qrScr_ = 0, qrPage_ = 0, qrTx_ = 0;
+  bool qrBanner_ = false, qrBlinkOn_ = true;               // bandeau clignotant actif / etat visible
+  uint64_t qrBlinkMs_ = 0;                                 // dernier basculement du bandeau
+  uint64_t qrNextMs_ = 0, qrEndMs_ = 0, qrLastDrawMs_ = 0;  // prochaine alternance du texte ; fin du compte a rebours (0 = aucun) ; dernier dessin du texte
+  std::string qrSsid_, qrIp_;
+  bool qrBoosted_ = false;                                 // luminosite 70 % minimum en vigueur pendant un QR
+  void qrBrightness(bool on);                              // on : max(base, 70 %) ; off : retour a la base (planificateur sinon config.ini)
+  void tickQr(uint64_t now);                              // alternance du texte de droite (toutes les 5 s) et compte a rebours
   bool webPaused_ = false;                                 // la pause vient d'une page web / du toolkit (pas du premier demarrage ni du point d'acces)
   std::atomic<uint64_t> webLastMs_{0}, webLeaveAtMs_{0}, webPausedAtMs_{0};   // dernier signe de vie des pages ; depart annonce (0 = aucun)
   std::function<bool()> webBusy_;                              // ecran de configuration affiche (page web)

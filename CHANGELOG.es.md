@@ -10,6 +10,14 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-23 — Firmware 4.55 y demonio Pi 4.22 (alpha): códigos QR de primera configuración y ajustes del panel LED
+
+- Primera configuración con código QR: en modo punto de acceso (`RecalBox-DMD-Config`), el DMD muestra un código QR Wi-Fi (escanéelo para conectarse) y, cuando un teléfono se conecta, un código QR de la página de ajustes (`http://192.168.4.1`) con un cartel «¡AHORA!» parpadeante. Con el Wi-Fi conectado y `first_boot=1`, muestra el QR de la dirección de su propia página. El brillo sube al menos al 70 % mientras se muestra un QR y luego se restablece. Sin portal cautivo.
+- Guardar una red Wi-Fi desde la página del punto de acceso pone fin al modo de recuperación forzado (el DMD ya no vuelve al punto de acceso).
+- Los comentarios de config.ini se escriben ahora en francés, inglés y español al guardar desde la página web (ESP32).
+- Ajustes del panel LED (ESP32): para paneles cuya imagen sale estirada, mezclada o rayada aunque los colores sean correctos, nuevas líneas `panel_*` en config.ini (`panel_clkphase`, `panel_scan`, `panel_driver`, `panel_line_decoder`, `panel_i2s_mhz`) y `panel_test=1` para un patrón de prueba de 12 segundos al arrancar. Caso confirmado: paneles P2.5 64x32 antiguos corregidos solo con `panel_clkphase=1`; cambie un ajuste cada vez. Tras 3 arranques fallidos seguidos, el DMD vuelve al ajuste estándar.
+- Raspberry Pi: las mismas pantallas de código QR (detección del teléfono con `iw`).
+
 ## 2026-12-20 — Scripts Recalbox lote 19 (alpha): fin de la falsa alerta «lote 18 disponible»
 
 - Una Recalbox 11 recibe sus scripts con el Modo 9 desde la rama alpha, mientras que la página web de un DMD estable espera el lote estable: el aviso «lote 18 disponible (lote 17 instalado)» no podía desaparecer nunca. El número de lote alpha vuelve a estar por encima del estable (regla alpha > estable): 19. Ningún script cambia.

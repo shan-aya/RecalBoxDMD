@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.13)
-project(dmd_rpi CXX)
+project(dmd_rpi C CXX)   # C : bibliotheque QRCode (src/ui/rbx_qrcode.c, MIT) pour le QR du point d'acces
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -35,6 +35,7 @@ add_library(dmd_core STATIC
   src/ui/bootanim.cpp
   src/ui/clock.cpp
   src/ui/widgets.cpp
+  src/ui/rbx_qrcode.c
   src/net/udpserver.cpp
   src/net/zedmd.cpp
   src/net/webserver.cpp
