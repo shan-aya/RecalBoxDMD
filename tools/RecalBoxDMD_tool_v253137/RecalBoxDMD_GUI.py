@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v208
+# Version actuelle : v209
 #
+# v209 - 2026-12-25 - safe-modify - build 253137 : moteur theme_logos v23 (Myst-next-pixel, alekfull, midnight 3.3 : logos perdus dans les themes aux nombreux XML). Aucun autre changement.
 # v208 - 2026-12-24 - safe-modify - THEME PAR DEFAUT, RASPBERRY PI : meme regle que l'ESP32 (outil v136, demon >= 4.24 alpha / 4.23 stable) : les deux versions sont installees ; la question
 #   « Recalbox 10.x ou 11 ? » du 2026-11-25 disparait. Scope: common
 # v207 - 2026-12-24 - safe-modify - THEME PAR DEFAUT : la carte SD du DMD ESP32 fait foi pour la liste de ses Recalbox (page Themes, avis de demarrage), voir outil v135. Scope: common
@@ -1583,7 +1584,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "253135"      # build du 2026-12-24 (canal STABLE ; Modes 22/23 : caches incrementaux + « Mettre a jour mon installation » + plusieurs sources de ROMs)
+TOOLKIT_RELEASE_VERSION = "253137"      # build du 2026-12-25 (canal STABLE ; conversion des themes aux nombreux fichiers XML corrigee)
 def _feature_visible(name: str) -> bool:
     """v193 -- visibilite d'une fonction selon son ETIQUETTE DE MATURITE (RecalBoxDMD_tool.FEATURE_MATURITY) ; en cas d'erreur d'import : masquee (jamais une fonction non validee par accident)."""
     try:
