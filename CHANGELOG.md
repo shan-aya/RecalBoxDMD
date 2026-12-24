@@ -8,6 +8,15 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-24 — Firmware 4.51, Pi daemon 4.23, toolkit 253135 and scripts bundle 20 (stable): one DMD for a Recalbox 10 and a Recalbox 11
+
+- Firmware and Pi daemon: Recalbox's default theme does not use the same logos in version 10 and version 11 ("Favorites", for example). The DMD now shows those of the active Recalbox, and switches by itself when you go from one to the other. With a single Recalbox, nothing changes.
+- To use it: update the DMD, run **Mode 9** again (scripts bundle 20), then update the default theme from the toolkit's Themes page.
+- Firmware: indexing at start-up (when `systems_cache.dat` is missing) is no longer limited to 1.5 s per console. That limit, added in 4.49, could mark consoles as "slow" when they are not. The protection against the reboot loop stays.
+- Toolkit: **Update my installation** completes an existing SD card, folder or Raspberry Pi without erasing anything. You can give several ROM folders; the first one in the list has priority.
+- Toolkit: **Mode 22** (add, update or remove a console) and **Mode 23** (cache clean-up), without redoing the whole card.
+- Toolkit: fix, a theme download stopped halfway is no longer marked "up to date". It is resumed at the next launch.
+
 ## 2026-12-24 — Firmware 4.49 (stable): fix for the restart loop at "Indexation…"
 
 - Fix: without `systems_cache.dat` on the SD card, the DMD rebuilds the console index at boot. On large folders (mame, fbneo, dos…), that scan never yielded often enough and the watchdog kept rebooting the DMD on "Indexation…" (then "SD ERROR"). The scan now yields on every file and is capped at 1.5 s per console (beyond that, the console is flagged "slow"). The DMD now finishes indexing and writes `systems_cache.dat`. This defect was already present in earlier versions.
