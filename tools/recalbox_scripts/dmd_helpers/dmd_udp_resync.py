@@ -2,7 +2,11 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v26
+# Version actuelle : v27
+#
+# v27 - 2026-12-24 - safe-modify - VERSION MAJEURE DE LA RECALBOX annoncee au DMD (« CMD=rbinfo ARG=11 », lue dans /recalbox/recalbox.version), avant themeopt / theme : un DMD
+#   partage entre une Recalbox 10 et une 11 affiche alors le theme par defaut de CELLE qui est allumee (meme nom recalbox-next, logos differents : dossier recalbox-next__rb10
+#   de la carte SD). Le NUMERO seulement, jamais « stable / alpha » : rien a changer quand la 11 devient stable. Un firmware plus ancien ignore cette commande.
 #
 # v26 - 2026-12-16 - safe-modify - SUCCES RETROACHIEVEMENTS sur ESP32 : ES envoie l'image de son alerte avant que dmd_achievement n'ouvre la fenetre (« CMD=ra_window »), et l'ESP32 a sa
 #   socket fermee a ce moment-la (tas insuffisant pour garder une image) : l'alerte s'affichait vide ou partielle. Ce script ECOUTE (sans rien detourner) ce que la Recalbox envoie aux DMD
@@ -168,6 +172,7 @@ DMD_TARGET_TTL_S = 120              # v20 -- retrait d'un afficheur muet depuis 
 _dmd_targets = {}                   # v20 -- ip -> derniere reception (time.time())
 # v6 -- theme Recalbox (voir changelog v6).
 RECALBOX_CONF_PATH = "/recalbox/share/system/recalbox.conf"
+RECALBOX_VERSION_PATH = "/recalbox/recalbox.version"   # ex. « 10.1.1 », « 11.0-patron-3.2 »
 _last_theme_sent = {}  # ip du DMD -> dernier (options, theme) envoye (changement detecte sur les PING)
 _scriptver_announced = set()  # v13 -- IP des DMD a qui le numero d'ensemble a deja ete annonce depuis le demarrage de ce script (1er PING)
 
@@ -274,7 +279,7 @@ def update_dmd_ip_cache(ip):
         log(f"ERREUR ecriture {DMD_IP_CACHE_PATH}: {e}")
 
 
-SCRIPTS_BUNDLE = 18   # v26 (report en stable) -- image d'alerte RetroAchievements renvoyee a l'ouverture de la fenetre (15 -> 18 ; 16 et 17 pris par l'alpha) ;v25 -- dmd_achievement v10 : active la journalisation RetroArch, sans laquelle aucun succes n'etait detecte (13 -> 15) ; v24 -- renumerotation : le lot 11 avait designe deux contenus (ancien alpha et stable) ; stable = 13, alpha = 14 (11 -> 13) ; v23 -- les 6 scripts manuels trouvent le DMD tout seuls, plus d'IP fixe (10 -> 11) ; v20 -- plusieurs afficheurs par Recalbox (/tmp/dmd_udp_ips) : dmd_udp_resync v20, marquee v57, dmd_score, dmd_achievement, dmd_rbwidgets v2 (9 -> 10) ; v19 -- marquee v56 : le pont survit au bouton d'alimentation du Pi 5 en jeu (Recalbox 11 : ES termine tout son arbre de processus) -- detache d'ES (setsid), reconnexion de mosquitto_sub, DMD remis en navigation (8 -> 9) ; v18 -- nouveau script manuel « DMD Diagnostic » (CMD=diag : mode diagnostic Wi-Fi / Recalbox du DMD ; firmware 4.00, demon Pi 3.76) (7 -> 8) ; v17 -- marquee v44 : logos de jeu daphne/Singe en navigation (6 -> 7) ; v16 -- nouveaux scripts dmd_rbwidgets (widgets Recalbox challenge / recompenses / sante, UDP CMD=rbw ; firmware 3.50) (5 -> 6) ; v15 -- dmd_vpx_config v3 : ecrit l'adresse ZeDMD WiFi de Recalbox (dmd.zedmd.wifi) dans la config Visual Pinball (4 -> 5) ; v14 -- fusion mode natif / fenetre RA : dmd_achievement v9 (3 -> 4) ; a incrementer a chaque modification d'un script publie
+SCRIPTS_BUNDLE = 20   # v27 -- version majeure de la Recalbox annoncee au DMD, CMD=rbinfo (18 -> 20) ; v26 (report en stable) -- image d'alerte RetroAchievements renvoyee a l'ouverture de la fenetre (15 -> 18 ; 16 et 17 pris par l'alpha) ;v25 -- dmd_achievement v10 : active la journalisation RetroArch, sans laquelle aucun succes n'etait detecte (13 -> 15) ; v24 -- renumerotation : le lot 11 avait designe deux contenus (ancien alpha et stable) ; stable = 13, alpha = 14 (11 -> 13) ; v23 -- les 6 scripts manuels trouvent le DMD tout seuls, plus d'IP fixe (10 -> 11) ; v20 -- plusieurs afficheurs par Recalbox (/tmp/dmd_udp_ips) : dmd_udp_resync v20, marquee v57, dmd_score, dmd_achievement, dmd_rbwidgets v2 (9 -> 10) ; v19 -- marquee v56 : le pont survit au bouton d'alimentation du Pi 5 en jeu (Recalbox 11 : ES termine tout son arbre de processus) -- detache d'ES (setsid), reconnexion de mosquitto_sub, DMD remis en navigation (8 -> 9) ; v18 -- nouveau script manuel « DMD Diagnostic » (CMD=diag : mode diagnostic Wi-Fi / Recalbox du DMD ; firmware 4.00, demon Pi 3.76) (7 -> 8) ; v17 -- marquee v44 : logos de jeu daphne/Singe en navigation (6 -> 7) ; v16 -- nouveaux scripts dmd_rbwidgets (widgets Recalbox challenge / recompenses / sante, UDP CMD=rbw ; firmware 3.50) (5 -> 6) ; v15 -- dmd_vpx_config v3 : ecrit l'adresse ZeDMD WiFi de Recalbox (dmd.zedmd.wifi) dans la config Visual Pinball (4 -> 5) ; v14 -- fusion mode natif / fenetre RA : dmd_achievement v9 (3 -> 4) ; a incrementer a chaque modification d'un script publie
 THEME_PACKET_GAP_S = 0.5   # v9 -- ecart entre CMD=themeopt et CMD=theme
 DEFAULT_THEME_FOLDER = "recalbox-next"   # valeur par defaut de emulationstation.theme.folder dans Recalbox 9/10/11
 
@@ -328,19 +333,34 @@ def compute_theme_options():
     return f"{lang},{region if region in ('us', 'eu', 'jp') else 'us'}"
 
 
+def compute_rb_major():
+    """Version majeure de la Recalbox (« 11 »), chaine vide si illisible (le DMD garde alors le dossier de base du theme)."""
+    try:
+        with open(RECALBOX_VERSION_PATH, "r", errors="replace") as f:
+            m = re.match(r"\s*(\d{1,2})\b", f.read(80))
+        return m.group(1) if m else ""
+    except Exception as e:
+        log(f"ERREUR lecture {RECALBOX_VERSION_PATH}: {e}")
+        return ""
+
+
 def send_theme(sock, dmd_ip, force=False):
-    """Envoie CMD=themeopt (langue, region) puis CMD=theme si force ou si l'un des deux a change depuis le dernier envoi a ce DMD."""
+    """Envoie CMD=rbinfo (version majeure), CMD=themeopt (langue, region) puis CMD=theme si force ou si l'un d'eux a change depuis le dernier envoi a ce DMD."""
     opts = compute_theme_options()
     theme = compute_theme()
-    state = (opts, theme)
+    major = compute_rb_major()
+    state = (opts, theme, major)
     changed = _last_theme_sent.get(dmd_ip) != state
     if force or changed:
+        if major:
+            send_udp(sock, dmd_ip, "rbinfo", major)       # AVANT themeopt / theme : le DMD la memorise, la selection se fait a leur reception
+            time.sleep(THEME_PACKET_GAP_S)                # un firmware ancien prend rbinfo pour « le » paquet du passage : meme ecart que v9
         if opts:
             send_udp(sock, dmd_ip, "themeopt", opts)      # AVANT le theme : une seule selection cote DMD
             time.sleep(THEME_PACKET_GAP_S)                # v9 : jamais 2 paquets dans le meme passage de la boucle de reception du DMD (un seul est retenu)
         send_udp(sock, dmd_ip, "theme", theme)
         if changed:
-            log(f"theme pour {dmd_ip}: {theme or '(defaut)'} ; langue/region: {opts or '(inconnues)'}")
+            log(f"theme pour {dmd_ip}: {theme or '(defaut)'} ; langue/region: {opts or '(inconnues)'} ; Recalbox {major or '?'}")
         _last_theme_sent[dmd_ip] = state
 
 
