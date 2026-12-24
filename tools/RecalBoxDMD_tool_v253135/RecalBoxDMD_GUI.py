@@ -2,7 +2,21 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v201
+# Version actuelle : v208
+#
+# v208 - 2026-12-24 - safe-modify - THEME PAR DEFAUT, RASPBERRY PI : meme regle que l'ESP32 (outil v136, demon >= 4.24 alpha / 4.23 stable) : les deux versions sont installees ; la question
+#   « Recalbox 10.x ou 11 ? » du 2026-11-25 disparait. Scope: common
+# v207 - 2026-12-24 - safe-modify - THEME PAR DEFAUT : la carte SD du DMD ESP32 fait foi pour la liste de ses Recalbox (page Themes, avis de demarrage), voir outil v135. Scope: common
+# v206 - 2026-12-24 - safe-modify - THEME PAR DEFAUT, CIBLE RASPBERRY PI : aucun dossier <theme>__rb<N> herite d'une operation ESP32 (outil v134, drop_theme_variants) ; la question
+#   « Recalbox 10.x ou 11 ? » du 2026-11-25 et son choix memorise ne servent plus qu'au Pi. Scope: common
+# v205 - 2026-12-24 - safe-modify - THEME PAR DEFAUT SELON LA VERSION DE CHAQUE RECALBOX : plus de question « Recalbox 10.x ou 11 ? » pour un DMD ESP32 (les deux paquets sont installes,
+#   outil v133) ; question conservee pour un Raspberry Pi (son demon ne connait pas encore les dossiers <theme>__rb<N>). Avis de demarrage : memes profils. Scope: common
+#
+# v204 - 2026-12-24 - safe-modify - Mode 1 : la question « autres sources de ROMs » est toujours posee (avant : seulement si d'autres IP de Recalbox etaient declarees) ; Non = comportement d'origine.
+#
+# v203 - 2026-12-24 - safe-modify - « METTRE A JOUR MON INSTALLATION » (onglet Installation, cadre sous le bouton vert de l'accueil : RecalBoxDMD_update_gui / RecalBoxDMD_update) : complete une carte / un dossier / un Pi existants sans rien effacer (consoles nouvelles ou deja presentes, « uniquement les manquants » ou « tout remplacer », plusieurs sources de ROMs avec leur version de Recalbox, priorite = ordre, simulation) ; caches mis a jour par cachesync. MODE 1 : si plusieurs Recalbox sont declarees, question facultative « autres sources de ROMs » (chemin d'origine strictement inchange avec une seule source). Mode 22 (avance) reduit a « Retirer une console ». Banc 12/12 + equivalence une source.
+#
+# v202 - 2026-12-24 - safe-modify - MODES 22 « Ajouter / mettre a jour / retirer une console » et 23 « Nettoyage des caches » (groupe CACHES) : caches systems_cache.dat / games_cache.bin MIS A JOUR a partir de ceux de la carte ou du Pi (jamais remplaces), verification que les autres consoles restent identiques, anciens caches en .bak ; plusieurs dossiers ROMs, « Cocher les nouveautes », simulation. Panneaux et logique dans RecalBoxDMD_cachesync_gui.py / RecalBoxDMD_cachesync.py (banc de test 13/13 dont Pi reel). Fin des Modes 6 et 7 : controle d'INFORMATION des caches (aucune action automatique). TOOLKIT_RELEASE_VERSION 253136. Panneaux testes en fenetre sur carte factice ; clics reels non verifies.
 #
 # v201 - 2026-12-23 - safe-modify - TYPE DE DALLE LED (firmware >= 4.46, cas reel : dalles P2.5 anciennes, image etalee, corrigee par panel_clkphase=1 SEUL) : (1) Mode 1 (ESP32 seulement) : question « Type de dalle LED » (defaut Standard = rien d'ecrit) -> write_dmd_panel_profile() dans config.ini ; (2) nouveau MODE 21 « Test de dalle (Wi-Fi) » (onglet Avance, carte d'action + panneau integre, groupe MON DMD EN WI-FI) : profils essayes un par un par POST /panel, « Revenir au profil standard ». Le profil « Phase d'horloge inversee » est en 2e position. Textes FR/EN/ES. Report des GUI v160-v161 de la ligne dev/panel-compat. NON TESTE SUR MATERIEL.
 #
@@ -1547,6 +1561,8 @@ import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 import RecalBoxDMD_prefs as prefs
+import RecalBoxDMD_cachesync_gui as _csg      # Modes 22 / 23 (caches incrementaux, nettoyage)
+import RecalBoxDMD_update_gui as _ugui        # « Mettre a jour mon installation » + autres sources de ROMs du Mode 1
 import RecalBoxDMD_themes as themes
 import RecalBoxDMD_md_renderer as md_renderer
 from typing import Callable, Optional, Sequence, cast
@@ -1567,7 +1583,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "253133"      # build du 2026-11-22 : canal ALPHA (GUI v177 + outil v102) = base v176 + canaux par pre-release / release (annonces et charge utile Pi)
+TOOLKIT_RELEASE_VERSION = "253135"      # build du 2026-12-24 (canal STABLE ; Modes 22/23 : caches incrementaux + « Mettre a jour mon installation » + plusieurs sources de ROMs)
 def _feature_visible(name: str) -> bool:
     """v193 -- visibilite d'une fonction selon son ETIQUETTE DE MATURITE (RecalBoxDMD_tool.FEATURE_MATURITY) ; en cas d'erreur d'import : masquee (jamais une fonction non validee par accident)."""
     try:
@@ -7586,6 +7602,7 @@ class RetroBoxLEDGui:
                 "16": "Prépare une carte microSD complète pour un Raspberry Pi, à la place de Raspberry Pi Imager : système (Raspberry Pi OS Lite téléchargé et vérifié), Wi-Fi, utilisateur, SSH, logiciel du DMD, et une partition MÉDIA (étiquette RECALBOXDMD) lisible sous Windows pour le contenu du DMD.\n\nMarche à suivre :\n1. Insérez la carte (16 Go minimum, 32 Go conseillés) et choisissez-la dans la fenêtre.\n2. Saisissez nom, utilisateur, mot de passe et Wi-Fi.\n3. « Démarrer », puis acceptez l'autorisation administrateur de Windows.\n4. Copiez le contenu du DMD sur la partition média avec le MODE 1 (cible Raspberry Pi).\n5. Mettez la carte dans le Pi et alimentez-le : il s'installe tout seul (environ 3 à 4 minutes).",
                 "17": "Installe ou met à jour le logiciel du DMD sur un Raspberry Pi déjà démarré (SSH) et copie le contenu de la carte microSD du DMD vers le Pi (copie incrémentale ; la configuration du Pi n'est jamais écrasée).\n\nMarche à suivre :\n1. Le Pi doit être allumé et sur le même réseau que ce PC.\n2. « Démarrer », saisissez le mot de passe du Pi.\n3. Ouvrez ensuite la page de configuration indiquée.",
                 "18": "Mode 18 : régénère UNIQUEMENT les cartes texte (nom du jeu) des jeux dont l'image est manquante, avec la liste du Mode 8 (gamelist.xml), puis les écrit directement en .raw565 dans le dossier de sortie. Les cartes déjà présentes sont remplacées ; les non-jeux sont exclus ; rien d'autre n'est touché.\n\nMarche à suivre :\n1. « Choisir dossier ROMs »\n2. Choisissez la « Version Recalbox »\n3. Sélectionnez les systèmes\n4. « Démarrer »\n\nCible « Raspberry Pi » (à choisir dans la pastille colorée en haut à droite) : les cartes texte régénérées sont envoyées par Wi-Fi au Pi (démon 3.75 ou plus), sans sortir sa carte microSD.",
+                "22": _csg.DETAIL["fr"]["22"], "23": _csg.DETAIL["fr"]["23"],
                 "21": "Teste et règle par Wi-Fi le type de dalle LED du DMD (ESP32, firmware 4.46 ou plus) : utile si l'image est étirée, mélangée, rayée ou décalée alors que les couleurs et l'animation sont bonnes (dalles à balayage 1/8, décodeur de lignes ou puce de colonnes différents). Le DMD ne peut pas détecter sa dalle : vous essayez les profils un par un et vous gardez celui dont le motif de test est propre.\n\nÉtapes :\n1. Le DMD doit être allumé et sur le même réseau que ce PC\n2. « Démarrer »\n3. Choisir un profil, « Tester ce profil » (le DMD redémarre et affiche le motif 12 secondes)\n4. Si le motif est propre, c'est terminé ; sinon, profil suivant. « Revenir au profil standard » annule tout.",
                 "19": "Envoie par Wi-Fi les animations de démarrage au DMD (ESP32 ou Raspberry Pi) : l'animation Shan_ayA par défaut et les cinq animations de fête (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques), téléchargées depuis GitHub. Chaque fichier est vérifié (taille + empreinte) après l'envoi et ceux que le DMD possède déjà ne sont pas renvoyés. Le DMD les joue à son démarrage.\n\nMarche à suivre :\n1. Le DMD doit être allumé sur le même réseau que ce PC\n2. « Démarrer »\n3. « Envoyer les animations »",
                 "20": "Télécharge depuis GitHub UNIQUEMENT le dossier des logos réels des consoles (logos-reels : logos officiels « monde » + variantes USA / Europe / Japon), pour le mettre à jour sans toucher au reste de la carte microSD. Les fichiers arrivent dans le dossier de travail (systems/_defaults/_themes/logos-reels), puis se copient sur la carte microSD avec le panneau habituel — ou, si un Raspberry Pi (démon 3.74 ou plus) répond sur le réseau, lui sont envoyés directement par Wi-Fi, sans sortir sa carte microSD. Le firmware 3.98 ou plus les utilise quand l'option « Logos réels des consoles » est activée dans la page Affichage du DMD.\n\nMarche à suivre :\n1. « Démarrer » directement (pas de dossier ROMs ni de systèmes à choisir)\n2. Copiez le dossier obtenu sur la carte microSD du DMD",
@@ -7607,6 +7624,7 @@ class RetroBoxLEDGui:
                 "16": "Prepares a complete microSD card for a Raspberry Pi, replacing Raspberry Pi Imager: system (Raspberry Pi OS Lite, downloaded and verified), Wi-Fi, user, SSH, the DMD software, and a MEDIA partition (label RECALBOXDMD) readable from Windows for the DMD content.\n\nSteps:\n1. Insert the card (16 GB minimum, 32 GB recommended) and choose it in the window.\n2. Enter name, user, password and Wi-Fi.\n3. « Start », then accept the Windows administrator prompt.\n4. Copy the DMD content to the media partition with MODE 1 (Raspberry Pi target).\n5. Put the card in the Pi and power it: it installs itself (about 3 to 4 minutes).",
                 "17": "Installs or updates the DMD software on a Raspberry Pi that is already running (SSH) and copies the DMD microSD card content to the Pi (incremental copy; the Pi configuration is never overwritten).\n\nSteps:\n1. The Pi must be on and on the same network as this PC.\n2. « Start », enter the Pi password.\n3. Then open the configuration page shown.",
                 "18": "Mode 18: regenerates ONLY the text cards (game name) for games whose image is missing, using the Mode 8 list (gamelist.xml), and writes them straight to .raw565 in the output folder. Existing cards are replaced; non-games are excluded; nothing else is touched.\n\nSteps:\n1. « Choose ROMs folder »\n2. Pick the « Recalbox version »\n3. Select the systems\n4. « Start »\n\n“Raspberry Pi” target (choose it in the coloured badge at the top right): the regenerated text cards are sent over Wi-Fi to the Pi (daemon 3.75 or later), without taking its microSD card out.",
+                "22": _csg.DETAIL["en"]["22"], "23": _csg.DETAIL["en"]["23"],
                 "21": "Tests and sets the DMD's LED panel type over Wi-Fi (ESP32, firmware 4.46 or later): useful when the image is stretched, scrambled, streaked or shifted while colours and animation are fine (1/8-scan panels, different row decoder or column chip). The DMD cannot detect its panel: you try the profiles one by one and keep the one whose test pattern is clean.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. Pick a profile, « Test this profile » (the DMD restarts and shows the pattern for 12 seconds)\n4. If the pattern is clean you are done; otherwise try the next profile. « Back to the standard profile » undoes everything.",
                 "19": "Sends the boot animations to the DMD over Wi-Fi (ESP32 or Raspberry Pi): the default Shan_ayA animation and the five holiday ones (Halloween, Christmas, New Year, Valentine's Day, Easter), downloaded from GitHub. Each file is verified (size + fingerprint) after sending, and those the DMD already has are not sent again. The DMD plays them at start-up.\n\nSteps:\n1. The DMD must be on and on the same network as this PC\n2. « Start »\n3. « Send the animations »",
                 "20": "Downloads from GitHub ONLY the real console logos folder (logos-reels: official “world” logos + USA / Europe / Japan variants), so it can be updated without touching the rest of the microSD card. The files land in the working folder (systems/_defaults/_themes/logos-reels), then are copied to the microSD card with the usual panel — or, if a Raspberry Pi (daemon 3.74 or later) answers on the network, are sent to it directly over Wi-Fi, without taking its microSD card out. Firmware 3.98 or later uses them when the “Real console logos” option is enabled on the DMD Display page.\n\nSteps:\n1. Click « Start » directly (no ROMs folder or systems to choose)\n2. Copy the resulting folder to the DMD microSD card",
@@ -7628,6 +7646,7 @@ class RetroBoxLEDGui:
                 "16": "Prepara una tarjeta microSD completa para una Raspberry Pi, en lugar de Raspberry Pi Imager: sistema (Raspberry Pi OS Lite descargado y verificado), Wi-Fi, usuario, SSH, software del DMD y una partición de MEDIOS (etiqueta RECALBOXDMD) legible desde Windows para el contenido del DMD.\n\nPasos:\n1. Inserte la tarjeta (16 GB como mínimo, 32 GB recomendados) y elíjala en la ventana.\n2. Escriba nombre, usuario, contraseña y Wi-Fi.\n3. « Iniciar », y acepte el permiso de administrador de Windows.\n4. Copie el contenido del DMD en la partición de medios con el MODO 1 (destino Raspberry Pi).\n5. Ponga la tarjeta en la Pi y conéctela: se instala sola (unos 3 a 4 minutos).",
                 "17": "Instala o actualiza el software del DMD en una Raspberry Pi ya arrancada (SSH) y copia el contenido de la tarjeta microSD del DMD a la Pi (copia incremental; la configuración de la Pi nunca se sobrescribe).\n\nPasos:\n1. La Pi debe estar encendida y en la misma red que este PC.\n2. « Iniciar », escriba la contraseña de la Pi.\n3. Abra después la página de configuración indicada.",
                 "18": "Modo 18: regenera SOLO las tarjetas de texto (nombre del juego) de los juegos cuya imagen falta, con la lista del Modo 8 (gamelist.xml), y las escribe directamente en .raw565 en la carpeta de salida. Las tarjetas existentes se reemplazan; los no-juegos se excluyen; no se toca nada más.\n\nPasos:\n1. « Elegir carpeta ROMs »\n2. Elija la « Versión de Recalbox »\n3. Seleccione los sistemas\n4. « Iniciar »\n\nDestino «Raspberry Pi» (se elige en la pastilla de color de arriba a la derecha): las tarjetas de texto regeneradas se envían por Wi-Fi a la Pi (demonio 3.75 o posterior), sin sacar su tarjeta microSD.",
+                "22": _csg.DETAIL["es"]["22"], "23": _csg.DETAIL["es"]["23"],
                 "21": "Prueba y ajusta por Wi-Fi el tipo de panel LED del DMD (ESP32, firmware 4.46 o posterior): útil si la imagen sale estirada, mezclada, rayada o desplazada aunque los colores y la animación sean correctos (paneles de barrido 1/8, decodificador de filas o chip de columnas distintos). El DMD no puede detectar su panel: pruebe los perfiles uno a uno y conserve el que muestre el patrón de prueba limpio.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. Elegir un perfil, « Probar este perfil » (el DMD se reinicia y muestra el patrón 12 segundos)\n4. Si el patrón es limpio, ha terminado; si no, el perfil siguiente. « Volver al perfil estándar » lo deshace todo.",
                 "19": "Envía por Wi-Fi las animaciones de arranque al DMD (ESP32 o Raspberry Pi): la animación Shan_ayA predeterminada y las cinco festivas (Halloween, Navidad, Año Nuevo, San Valentín, Pascua), descargadas de GitHub. Cada archivo se verifica (tamaño + huella) tras el envío y los que el DMD ya tiene no se vuelven a enviar. El DMD las reproduce al arrancar.\n\nPasos:\n1. El DMD debe estar encendido y en la misma red que este PC\n2. « Iniciar »\n3. « Enviar las animaciones »",
                 "20": "Descarga desde GitHub SOLO la carpeta de logos reales de las consolas (logos-reels: logos oficiales «mundo» + variantes EE.UU. / Europa / Japón), para actualizarla sin tocar el resto de la tarjeta microSD. Los archivos llegan a la carpeta de trabajo (systems/_defaults/_themes/logos-reels) y se copian a la tarjeta microSD con el panel habitual — o, si una Raspberry Pi (demonio 3.74 o superior) responde en la red, se le envían directamente por Wi-Fi, sin sacar su tarjeta microSD. El firmware 3.98 o superior los usa cuando la opción «Logos reales de consolas» está activada en la página Pantalla del DMD.\n\nPasos:\n1. Pulse « Iniciar » directamente (sin carpeta de ROMs ni sistemas que elegir)\n2. Copie la carpeta obtenida a la tarjeta microSD del DMD",
@@ -7703,7 +7722,7 @@ class RetroBoxLEDGui:
         self.root.after(400, self._fit_target_banner_soon)
 
         # Radios invisibles pour modes 2-11 (garder mode_var stable entre onglets)
-        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "14", "15", "16", "17", "18", "19", "20", "21"):
+        for hidden_m in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"):
             rb_hidden = tk.Radiobutton(
                 left, variable=self.mode_var, value=hidden_m,
                 state="disabled", takefocus=0,
@@ -8052,7 +8071,7 @@ class RetroBoxLEDGui:
         self._accordion_categories: list[tuple[str, str, list[str]]] = [
             ("content", "accordion_cat_github", ["2", "15", "11", "20"]),
             ("images", "accordion_cat_images", ["3", "8", "18", "4", "5", "10"]),
-            ("caches", "accordion_cat_caches", ["6", "7"]),
+            ("caches", "accordion_cat_caches", ["6", "7", "22", "23"]),
             ("recalbox", "accordion_cat_scripts", ["9"]),
             ("dmd", "accordion_cat_firmware", ["14", "19", "21"]),
             ("pi", "accordion_cat_pi", ["16", "17"]),
@@ -8082,6 +8101,8 @@ class RetroBoxLEDGui:
             "19": ui["mode19_short_title"],
             "20": ui["mode20_short_title"],
             "21": ui["panelmode_short_title"],
+            "22": _csg.title(self.lang_var.get(), "22"),
+            "23": _csg.title(self.lang_var.get(), "23"),
         }
         self._accordion_headers: dict[str, tk.Label] = {}
         self._accordion_bodies: dict[str, tk.Frame] = {}
@@ -9866,6 +9887,9 @@ class RetroBoxLEDGui:
             self._mode_radios_adv["19"].config(text=ui["mode19_short_title"])
             self._mode_radios_adv["20"].config(text=ui["mode20_short_title"])
             self._mode_radios_adv["21"].config(text=ui["panelmode_short_title"])
+            for _m in ("22", "23"):
+                if _m in self._mode_radios_adv:
+                    self._mode_radios_adv[_m].config(text=_csg.title(self.lang_var.get(), _m))
         # En-tetes de categorie de l'accordeon (2026-08-11, v43)
         if hasattr(self, "_accordion_categories"):
             for cat_key, cat_ui_key, _cat_modes in self._accordion_categories:
@@ -10180,7 +10204,7 @@ class RetroBoxLEDGui:
             if mode in ("10", "15"):      # « Marche a suivre » triviale (la liste / la galerie se suffit) : supprimee, la place va au contenu
                 steps = None
             self._adv_steps = steps
-            _always = mode in ("2", "6", "7", "10", "11", "14", "15", "16", "17", "19", "20", "21")     # modes sans reglages : la « Marche a suivre » reste depliee (la page serait vide sinon)
+            _always = mode in ("2", "6", "7", "10", "11", "14", "15", "16", "17", "19", "20", "21", "22", "23")     # modes sans reglages : la « Marche a suivre » reste depliee (la page serait vide sinon)
             if steps and (getattr(self, "_adv_steps_open", False) or _always):
                 adv_text = text
             self._insert_autolink_text(self.mode_desc_label_adv, adv_text.rstrip())
@@ -10470,7 +10494,7 @@ class RetroBoxLEDGui:
         # Mode 1 : visible, label normal
         if hasattr(self, "btn_pick_roms_adv"):
             # Modes 2/9/10/11 : bouton désactivé (mais gardé visible pour la stabilité du fond)
-            if mode in ("2", "9", "10", "11", "14", "15", "16", "17", "20", "21"):
+            if mode in ("2", "9", "10", "11", "14", "15", "16", "17", "20", "21", "22", "23"):
                 try:
                     self.btn_pick_roms_adv.config(state="disabled")
                 except Exception:
@@ -12715,49 +12739,36 @@ class RetroBoxLEDGui:
                 return root
         return None
 
-    _PROFILE_ASK = {
-        "fr": ("Thème par défaut du DMD", "Les Recalbox de ce DMD n'ont pas la même version :\n{lines}\n\nLe DMD ne peut garder qu'un seul thème par défaut (recalbox-next). Lequel installer ?\n(Le choix est mémorisé pour ces Recalbox.)", "Recalbox 10.x", "Recalbox 11"),
-        "en": ("DMD default theme", "The Recalbox units of this DMD run different versions:\n{lines}\n\nThe DMD can only keep one default theme (recalbox-next). Which one should be installed?\n(The choice is remembered for these Recalbox units.)", "Recalbox 10.x", "Recalbox 11"),
-        "es": ("Tema por defecto del DMD", "Las Recalbox de este DMD no tienen la misma versión:\n{lines}\n\nEl DMD solo puede conservar un tema por defecto (recalbox-next). ¿Cuál instalar?\n(La elección se recuerda para estas Recalbox.)", "Recalbox 10.x", "Recalbox 11"),
-    }
+    def _sd_dmd_hosts(self) -> list:
+        """v207 : Recalbox inscrites sur la carte SD d'un DMD ESP32 presente dans le PC ; [] sans carte."""
+        try:
+            sd = None if self._target_is_pi() else self._find_dmd_sd_root()
+            return self.tkmod.sd_recalbox_hosts(sd) if sd else []
+        except Exception:   # noqa: BLE001
+            return []
 
-    def _follow_theme_profile(self, hosts) -> str:
+    def _follow_theme_profile(self, hosts, sd_root=None) -> str:
         """Le paquet du THEME PAR DEFAUT (recalbox-next : rb10 ou rb11) suit les Recalbox VISEES par l'operation, plus le reglage lu au demarrage (qui visait une autre Recalbox : bug du 2026-11-25,
-        SD d'une Recalbox 10.x ecrite avec le theme de la 11). Versions lues sur chaque Recalbox ; profils differents -> question (choix memorise par groupe de Recalbox, pref theme_profile_choice).
-        Appelable depuis un thread de travail (la question s'affiche alors dans le thread de l'interface). Retourne le profil applique (« » = inchange)."""
+        SD d'une Recalbox 10.x ecrite avec le theme de la 11). Versions lues sur chaque Recalbox ; versions differentes -> un dossier par version, le DMD choisit (v205 ESP32, v208 Pi).
+        Retourne le profil applique (« » = inchange)."""
         hosts = [h for h in dict.fromkeys(str(x).strip() for x in (hosts or [])) if h]
-        if not hosts:
+        self.tkmod.drop_theme_variants()      # v206 / v208 : rien d'herite d'une operation precedente
+        if not hosts and not sd_root:
             return ""
         if threading.current_thread() is not threading.main_thread():
             box, done = {}, threading.Event()
 
             def _run():
                 try:
-                    box["v"] = self._follow_theme_profile(hosts)
+                    box["v"] = self._follow_theme_profile(hosts, sd_root)
                 finally:
                     done.set()
             self.root.after(0, _run)
             done.wait(900)
             return box.get("v", "")
-        versions = self.tkmod.read_recalbox_versions(hosts)
-        key = ",".join(sorted(hosts))
-        remembered = (prefs.get("theme_profile_choice") or {}).get(key) if isinstance(prefs.get("theme_profile_choice"), dict) else None
-        profile, conflict = self.tkmod.theme_profile_conflict(hosts, versions, remembered)
-        if conflict:
-            lang = self.lang_var.get() if self.lang_var.get() in self._PROFILE_ASK else "en"
-            title, msg, lab10, lab11 = self._PROFILE_ASK[lang]
-            lines = "\n".join(f"  {h} : {v}" for h, (v, _p) in conflict["by_host"].items())
-            first = conflict["profiles"][0]                   # la 1re Recalbox de la liste = bouton par defaut (« Oui »)
-            yes_p = first
-            other = [p for p in conflict["profiles"] if p != first][0]
-            labels = {"rb10": lab10, "rb11": lab11}
-            profile = yes_p if self._themed_choice(title, msg.format(lines=lines), labels[yes_p], labels[other]) else other
-            choice = dict(prefs.get("theme_profile_choice") or {}) if isinstance(prefs.get("theme_profile_choice"), dict) else {}
-            choice[key] = profile
-            prefs.set("theme_profile_choice", choice)
+        profile, versions = self.tkmod.follow_recalbox_profiles(hosts, sd_root)
         if profile:
-            self.tkmod.set_theme_profile(profile)
-            print(f"[GUI] Thème par défaut : profil {profile} (Recalbox {', '.join(f'{h} {v}' for h, v in versions.items())})")
+            print(f"[GUI] Thème par défaut : profil {profile}" + "".join(f" + {p}" for p in self.tkmod._THEME_OLDER) + f" (Recalbox {', '.join(f'{h} {v}' for h, v in versions.items())})")
         return profile
 
     def _choose_repo_themes(self, trace: list, target: Optional[str] = None, ignore_sd: bool = False) -> Optional[list]:
@@ -12822,6 +12833,7 @@ class RetroBoxLEDGui:
         depot et pas deja a jour sur la SD pre-coches) ; repli = liste du depot, rien de pre-coche. Retourne la liste des themes coches
         ([] = aucun), ou None si le depot est injoignable (message deja affiche). `trace` recoit les lignes de journal."""
         ui = self._get_ui_t()
+        self.tkmod.drop_theme_variants()      # v206 / v208 : meme sans Recalbox indiquee
         if target:      # le paquet du theme par defaut (rb10 / rb11) suit la Recalbox VISEE, pas le reglage lu au demarrage
             try:
                 self._follow_theme_profile(list(self.tkmod.split_recalbox_ips(target)))
@@ -14642,6 +14654,12 @@ class RetroBoxLEDGui:
             _ah.open_inline(self, "21", self._open_panel_test_window)      # panneau DANS la page detail
             return
 
+        # v- Modes 22 / 23 (mise a jour incrementale des caches / nettoyage) : panneau dans la page detail (module RecalBoxDMD_cachesync_gui).
+        if mode in ("22", "23"):
+            import RecalBoxDMD_advanced_home as _ah
+            _ah.open_inline(self, mode, lambda host, m=mode: _csg.open_panel(self, m, host))
+            return
+
         # v122 -- Modes 16 / 17 (Raspberry Pi) : actions autonomes lancees par « Demarrer » -> fenetres (module RecalBoxDMD_pi_gui).
         if mode in ("16", "17"):
             try:
@@ -14872,6 +14890,7 @@ class RetroBoxLEDGui:
                 return
 
         if mode == "1":
+            self._mode1_extra_sources = None      # v202 : plusieurs sources de ROMs (voir _ugui.ask_extra_sources) ; rien par defaut
             # Demande utilisateur (2026-09-13) : "rajouter au debut du mode 1
             # avant la question sur l'ip recalbox, une question pour choisir
             # son wifi 2.4ghz ... + mot de passe avec verification auto".
@@ -15019,6 +15038,14 @@ class RetroBoxLEDGui:
                     ]
                     prefs.set("recalbox_ip", ",".join(
                         [self._mode1_scripts_target_ip or self._mode1_scripts_target] + self._mode1_extra_ips))
+
+                # v202 -- plusieurs Recalbox declarees : proposition de lire AUSSI leurs ROMs / scrapes (plusieurs sources, la principale prioritaire). Sans autre Recalbox : aucune question.
+                if True:      # v204 : toujours proposee (Non = une seule source, comportement d'origine) ; sans autre IP declaree, on peut quand meme ajouter une source
+                    try:
+                        self._mode1_extra_sources = _ugui.ask_extra_sources(self, self._mode1_profile_var.get())
+                    except Exception as e:   # noqa: BLE001
+                        print(f"[GUI] Autres sources de ROMs : {type(e).__name__}: {e}")
+                        self._mode1_extra_sources = None
 
                 # v61, safe-modify -- retour utilisateur : ce prompt ne se
                 # posait plus une fois une image de secours personnalisee deja
@@ -15656,17 +15683,44 @@ class RetroBoxLEDGui:
 
         log_path = sd_dir / "images_manquantes.txt"
         self._mode1_step("Extraction des images depuis les gamelist (plusieurs minutes selon le NAS et le nombre de jeux)", "read")
-        with open(log_path, "w", encoding="utf-8") as log_file:
-            grand, _ = toolkit.run_extraction(
-                cfg.roms_root,
-                systems_out,
-                tag_configs,
-                log_file,
-                selected_systems=selected_systems,
-                progress_cb=self._progress_cb,
-                listen_keyboard=False,
-            )
-            toolkit._write_log(log_file, cfg.roms_root, grand)
+        _extra = getattr(self, "_mode1_extra_sources", None)
+        _extra_srcs = list((_extra or {}).get("sources") or [])
+        if not _extra_srcs:
+            # UNE seule source (cas general) : chemin d'origine, strictement inchange
+            with open(log_path, "w", encoding="utf-8") as log_file:
+                grand, _ = toolkit.run_extraction(
+                    cfg.roms_root,
+                    systems_out,
+                    tag_configs,
+                    log_file,
+                    selected_systems=selected_systems,
+                    progress_cb=self._progress_cb,
+                    listen_keyboard=False,
+                )
+                toolkit._write_log(log_file, cfg.roms_root, grand)
+        else:
+            # v202 -- PLUSIEURS sources (plusieurs Recalbox) : la source principale d'abord (priorite), puis les autres ; chacune avec sa version de Recalbox
+            import RecalBoxDMD_update as _up
+            _srcs = [(Path(cfg.roms_root), profile_name)] + [(Path(p), v) for p, v in _extra_srcs]
+            _names = [Path(p).name for p in (selected_systems or [])] if selected_systems else list(_up.list_consoles(cfg.roms_root))
+            if _extra.get("extra_only"):
+                _prim = {x.lower() for x in _up.list_consoles(cfg.roms_root)}      # consoles que SEULES les autres sources fournissent (une console de la 1re source non cochee reste ecartee)
+                for _n in _up.detect_systems(_srcs):
+                    if _n.lower() not in {x.lower() for x in _names} and _n.lower() not in _prim:
+                        _names.append(_n)
+            print(f"[GUI] Plusieurs sources de ROMs : {len(_srcs)} source(s), {len(_names)} console(s) ; la 1re source est prioritaire")
+            with open(log_path, "w", encoding="utf-8") as log_file:
+                _res = _up.extract_sources(_srcs, _names, systems_out, log=print, progress_cb=self._progress_cb,
+                                           cancelled=toolkit.PAUSE.should_stop, convert=False, reset_state=False, log_file=log_file)
+                toolkit._write_log(log_file, cfg.roms_root, _res.get("grand") or {"games": 0, "copied": 0, "skipped": 0, "missing": 0, "done": 0})
+            _dirs = []      # le snapshot ci-dessous couvre aussi les consoles venues des autres sources : dossier de la 1re source qui fournit chaque console
+            for _n in _names:
+                for _root, _p in _srcs:
+                    _d = _up._console_dir(Path(_root), _n)
+                    if _d is not None:
+                        _dirs.append(_d)
+                        break
+            selected_systems = _dirs
         toolkit.LOGO_MEMORY.clear()
         if not toolkit.PAUSE.should_stop():
             shutil.rmtree(_stash, ignore_errors=True)      # extraction complete : la sortie precedente n'a plus d'utilite (arret demande : on la garde pour le prochain Mode 1)
@@ -16382,6 +16436,7 @@ class RetroBoxLEDGui:
 
         toolkit.build_cache(systems_out, self.sd_dir, progress_cb=self._progress_cb)
         print("[GUI] DONE mode 6 (build games_cache only)")
+        self._cachesync_info(systems_out)
 
     def _pipeline_mode_7(self, toolkit, cfg: GuiConfig) -> None:
         # Entrée : dossier "systems" contenant "_defaults"
@@ -16401,6 +16456,16 @@ class RetroBoxLEDGui:
 
         toolkit.build_systems_cache(systems_in, sysc_out, progress_cb=self._progress_cb)
         print("[GUI] DONE mode 7 (build systems_cache.dat only)")
+        self._cachesync_info(systems_in)
+
+    def _cachesync_info(self, systems_dir) -> None:
+        """Fin des modes isoles 6 / 7 : INFORME seulement (jamais d'action) si les deux caches sont en accord avec le dossier systems/. Une erreur ici ne fait jamais echouer le mode."""
+        try:
+            sd = Path(systems_dir)
+            root = sd.parent if sd.name.lower() == "systems" else sd
+            _csg.info_after_mode(root, self.lang_var.get(), log=print)
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] controle des caches impossible : {e}")
 
     # ──────────────────────────────────────────────────────────────────────────
     # Fin de traitement pipeline modes 1 / modes 7 : popup 3 choix
@@ -17206,10 +17271,9 @@ class RetroBoxLEDGui:
                 res["rb_versions"] = {}
             try:     # paquet de logos de themes : celui du PROFIL des Recalbox du DMD (rb10 / rb11 ; choix memorise si profils differents, sinon la 1re) ; inconnu -> reglage recalbox_ip, puis canal du build
                 _pref_ip = (prefs.get("recalbox_ip") or "").strip()
-                _hosts = [h for d in res["dmds"][:1] for h in d.get("rb_ips", [])] or list(self.tkmod.split_recalbox_ips(_pref_ip))
-                _ch = prefs.get("theme_profile_choice")
-                _rem = _ch.get(",".join(sorted(_hosts))) if isinstance(_ch, dict) else None
-                self.tkmod.set_theme_profile(self.tkmod.startup_theme_profile(_hosts, res["rb_versions"], _rem, _pref_ip) or None)
+                _hosts = [h for d in res["dmds"][:1] for h in d.get("rb_ips", [])] or self._sd_dmd_hosts() or list(self.tkmod.split_recalbox_ips(_pref_ip))
+                if not self.tkmod.follow_recalbox_profiles(_hosts)[0]:      # v205 / v208 : tous les profils des Recalbox du DMD
+                    self.tkmod.set_theme_profile(self.tkmod.startup_theme_profile(_hosts, res["rb_versions"], None, _pref_ip) or None)
                 res["themes_pkg"] = self.tkmod.theme_pkg_revs() or res.get("themes_pkg")      # check_for_updates a lu le manifeste AVANT que ce profil soit pose
             except Exception:
                 pass

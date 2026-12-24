@@ -24,11 +24,11 @@ except Exception:   # noqa: BLE001
             return False
 
 # groupe -> modes (ordre d'affichage). Les cles de groupe sont celles de gui._accordion_categories.
-GROUPS = [("content", ["2", "15", "11", "20"]), ("images", ["3", "8", "18", "4", "5", "10"]), ("caches", ["6", "7"]),
+GROUPS = [("content", ["2", "15", "11", "20"]), ("images", ["3", "8", "18", "4", "5", "10"]), ("caches", ["6", "7", "22", "23"]),
           ("recalbox", ["9"]), ("dmd", ["14", "19", "21"]), ("pi", ["16", "17"])]
 # besoins de chaque mode (filtres) : net / wifi / sd / roms
 NEEDS = {"2": ("net",), "15": ("net", "wifi"), "11": ("net",), "20": ("net",), "3": ("roms",), "8": ("sd",), "18": ("roms",), "4": (), "5": (), "10": ("wifi",),
-         "6": ("roms",), "7": ("roms",), "9": ("lan",), "14": ("wifi",), "19": ("wifi",), "21": ("wifi",), "16": ("sd",), "17": ("lan",)}
+         "6": ("roms",), "7": ("roms",), "22": ("sd",), "23": ("sd",), "9": ("lan",), "14": ("wifi",), "19": ("wifi",), "21": ("wifi",), "16": ("sd",), "17": ("lan",)}
 FILTERS = ("net", "wifi", "sd", "roms")
 
 T = {
@@ -45,6 +45,7 @@ T = {
               "3": "Lit les gamelist.xml du dossier ROMs et prépare les images.", "8": "Rapport des jeux sans image, selon la version de Recalbox.",
               "18": "Régénère seulement les cartes texte des jeux sans image.", "4": "PNG en raw565, GIF en raw565pack.", "5": "Adapte des images au format 128x32 du DMD.",
               "10": "Choisit l'image de secours, avec envoi Wi-Fi possible.", "6": "Génère games_cache.bin.", "7": "Génère systems_cache.dat.",
+              "22": "Retire une console des caches (et, au choix, ses images) sans rien refaire.", "23": "Remet les caches en accord avec le contenu réel de la carte ou du Pi.",
               "9": "Installe les scripts et hi-scores, sans jamais écraser vos fichiers.", "14": "Mise à jour par Wi-Fi depuis GitHub, retour arrière automatique.",
               "19": "Shan_ayA et 5 animations festives, avec vérification.", "21": "Teste le type de dalle LED (image étirée ou mélangée), un profil à la fois.", "16": "Prépare une carte microSD complète (remplace Raspberry Pi Imager).",
               "17": "Installe ou met à jour le logiciel du DMD sur un Pi déjà démarré."},
@@ -62,6 +63,7 @@ T = {
               "3": "Reads the gamelist.xml files of the ROMs folder and prepares the images.", "8": "Report of games without an image, by Recalbox version.",
               "18": "Regenerates only the text cards of games without an image.", "4": "PNG to raw565, GIF to raw565pack.", "5": "Fits images to the DMD's 128x32 format.",
               "10": "Chooses the fallback image, with optional Wi-Fi sending.", "6": "Builds games_cache.bin.", "7": "Builds systems_cache.dat.",
+              "22": "Removes a system from the caches (and, optionally, its images) without redoing anything.", "23": "Puts the caches back in line with what is really on the card or Pi.",
               "9": "Installs scripts and hi-scores, never overwriting your files.", "14": "Wi-Fi update from GitHub, automatic rollback.",
               "19": "Shan_ayA and 5 festive animations, with verification.", "21": "Tests the LED panel type (stretched or scrambled image), one profile at a time.", "16": "Prepares a complete microSD card (replaces Raspberry Pi Imager).",
               "17": "Installs or updates the DMD software on a Pi that is already running."},
@@ -79,6 +81,7 @@ T = {
               "3": "Lee los gamelist.xml de la carpeta de ROMs y prepara las imágenes.", "8": "Informe de juegos sin imagen, según la versión de Recalbox.",
               "18": "Regenera solo las tarjetas de texto de los juegos sin imagen.", "4": "PNG a raw565, GIF a raw565pack.", "5": "Adapta imágenes al formato 128x32 del DMD.",
               "10": "Elige la imagen de reserva, con envío por Wi-Fi opcional.", "6": "Genera games_cache.bin.", "7": "Genera systems_cache.dat.",
+              "22": "Quita una consola de las cachés (y, si se desea, sus imágenes) sin rehacer nada.", "23": "Pone las cachés de acuerdo con lo que hay realmente en la tarjeta o en la Pi.",
               "9": "Instala scripts y hi-scores, sin sobrescribir nunca sus archivos.", "14": "Actualización por Wi-Fi desde GitHub, vuelta atrás automática.",
               "19": "Shan_ayA y 5 animaciones festivas, con verificación.", "21": "Prueba el tipo de panel LED (imagen estirada o mezclada), un perfil cada vez.", "16": "Prepara una tarjeta microSD completa (sustituye a Raspberry Pi Imager).",
               "17": "Instala o actualiza el software del DMD en una Pi ya encendida."},
@@ -98,7 +101,7 @@ ACTION = {
            "10": "Elegir la imagen de reserva", "14": "Actualizar el firmware del DMD", "15": "Instalar los temas de citas", "16": "Preparar la tarjeta de la Raspberry Pi", "17": "Instalar en la Raspberry Pi",
            "19": "Enviar las animaciones de arranque", "21": "Probar el tipo de panel LED", "20": "Descargar los logos reales", "need": "Necesita: ", "none": "Nada especial que preparar"},
 }
-AUTO_MODES = ("10",)      # modes dont le panneau s'ouvre DIRECTEMENT (pas de carte d'action ni de bouton intermediaire)
+AUTO_MODES = ("10", "22", "23")    # modes dont le panneau s'ouvre DIRECTEMENT (pas de carte d'action ni de bouton intermediaire)
 ACTION_MODES = ("2", "6", "7", "11", "14", "15", "16", "17", "19", "20", "21")
 
 
@@ -218,7 +221,11 @@ def update_action_card(gui):
                 card.pack_forget()
             if st is not None and st.winfo_manager():
                 st.pack_forget()
-            open_inline(gui, mode, lambda h, m=mode: gui._on_default_image_picker_clicked(host=h) if m == "10" else None)
+            if mode in ("22", "23"):
+                import RecalBoxDMD_cachesync_gui as _csg
+                open_inline(gui, mode, lambda h, m=mode: _csg.open_panel(gui, m, h))
+            else:
+                open_inline(gui, mode, lambda h, m=mode: gui._on_default_image_picker_clicked(host=h) if m == "10" else None)
             return
         if mode in ACTION_MODES:
             card.configure(bg=c["panel"])

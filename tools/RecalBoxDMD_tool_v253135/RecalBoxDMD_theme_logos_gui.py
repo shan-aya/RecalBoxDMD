@@ -1,4 +1,5 @@
 """Fenetre "Logos de theme Recalbox" du toolkit RecalBoxDMD (v17, 2026-10-03).
+Historique : v33 (2026-12-24) : Raspberry Pi : dossiers <theme>__rb<N> installes, mis a jour et supprimes avec leur theme, comme sur une carte SD. v32 (2026-12-24) : les logos du theme par defaut suivent TOUTES les Recalbox inscrites sur la carte SD du DMD, meme eteintes ou non selectionnees. v31 (2026-12-24) : cible Raspberry Pi : jamais de dossier <theme>__rb<N>, meme quand aucune Recalbox ne repond. v30 (2026-12-24) : un theme est installe / mis a jour / supprime AVEC ses dossiers <theme>__rb<N> (Recalbox plus anciennes du meme DMD) ; ils ne sont pas listes a part.
 Historique : v28 (2026-10-09) : colonnes centrees sauf Theme et Detail ; (1) colonne « Langues | zones » : toutes les langues et zones presentes, base EN / US comprise ; (2) tout theme est PREPARE dans le dossier de travail (conversion ou telechargement) puis copie sur la carte SD avec REPRISE (journal _pending, marqueurs de version copies EN DERNIER, ancien marqueur retire avant la copie : une carte debranchee en cours de route laisse un theme « a mettre a jour », jamais un theme a moitie ecrit declare a jour) ; bouton « Copier vers la SD (n) » = themes en attente de copie, grise s'il n'y en a pas. v27 (2026-10-08) : le tableau est mis a jour theme par theme pendant la conversion / le telechargement (statut « A JOUR » des qu'un theme est termine et copie), plus seulement a la fin. v26 (2026-10-08) : mise a jour / installation par TELECHARGEMENT du paquet GitHub quand la version du theme installe sur la Recalbox (ou du hub) est celle du paquet et que son rendu est au moins celui du toolkit (secondes au lieu de minutes de conversion). v25 (2026-10-08) : barre de progression (animation pendant les attentes, pourcentage pendant la conversion d'un ou plusieurs themes). v24 (2026-10-08) : message de verification de la carte SD clarifie (les themes installes sur la Recalbox sont compares a la Recalbox, pas au paquet : l'ancien « 0 theme du paquet present » faisait croire que la carte etait vide). v23 (2026-10-07) : themes SYSTEME de Recalbox (recalbox-next, recalbox-240p) convertis avec embedded=True : ajoute les logos embarques de la Recalbox (voir theme_logos EMBEDDED_LOGOS) ; ET proposes a la conversion quand ils ne sont pas sur la SD (jusqu'ici seuls les themes installes sur share/themes l'etaient : recalbox-next / recalbox-240p manquaient sur la SD). v22 (2026-10-06) : la verification a l'ouverture (jusqu'a ~40 s : lecture des themes sur le partage reseau de la Recalbox) ressemblait a un plantage : themes analyses en parallele (theme_logos v5, liste de fichiers memorisee) et avancement « Verification en cours… n/N — theme » dans la barre d'etat. v21 (2026-10-06) : les propositions de mise a jour (carte SD / themes nouveaux / MAJ depuis la Recalbox) s'ouvraient EN MEME TEMPS (boite modale = boucle Tk active, les rappels after() des autres propositions se declenchaient) : une seule boite a la fois (_ask_exclusive, _dlg_open), ordre SD puis nouveaux puis MAJ Recalbox. v20 (2026-10-06) : la proposition « mettre la carte SD a jour depuis la Recalbox » n etait faite que sur le papier : SANS carte SD detectee la fenetre compare la Recalbox au DOSSIER DE TRAVAIL du toolkit (%LOCALAPPDATA%\\Temp\\RecalBoxDMD, copies du paquet GitHub du 04/10) et parlait de « carte SD » (constate par l utilisateur : « comment il peut savoir ce qu il y a sur la SD vu qu elle est dans le DMD ? »). Elle n est plus proposee que si la carte SD du DMD est detectee ; sinon un message du journal l explique. v19 (2026-10-06) : le JOURNAL du bas etait ecrase (2 lignes visibles sur 8 a la taille d ouverture 940x640, constate par l utilisateur) : il est maintenant empile EN BAS AVANT le tableau (il garde sa hauteur, c est le tableau qui se reduit), 10 lignes + barre de defilement, fenetre ouverte en 940x760 avec taille minimale 820x620. v18 (2026-10-05) : LA RECALBOX EST LA REFERENCE (le hub et le paquet GitHub peuvent etre en retard : Dashboard-X 1.4 publie, 1.5 installee, avec des logos francais renommes en @fr) : un theme installe sur la Recalbox est converti DEPUIS SA COPIE (le hub ne sert que de repli, theme absent de la Recalbox) ; son etat vient de la Recalbox (empreinte des logos), jamais du paquet GitHub ; la comparaison SD <-> paquet GitHub ne s applique plus qu aux themes non installes sur la Recalbox ; a l ouverture, proposition de mettre a jour depuis la Recalbox les themes dont la copie de la SD differe. v17 : PLUS DE CHOIX DE LANGUE NI DE REGION (variantes installees en bloc, choisies par le DMD selon la Recalbox -- firmware v238 / script v8) : les deux listes et le bouton ? disparaissent, conversions locales avec variantes (theme_logos v3). v16 : colonne « SD » a cote de « Recalbox » (le theme est-il present sur la carte SD du DMD ? ✓ / — ; « ? » si la carte n'est pas detectee). v15 : themes SYSTEME de Recalbox (recalbox-next, le theme par defaut, absent du hub) proposes dans la liste comme les themes du hub, convertis en local depuis l'archive GitLab (licence CC BY-NC-ND : rappel dans le journal, jamais dans le paquet GitHub). v2 langue des variantes = langue de l'interface (liste deroulante, en direct) ; v3 region associee (en_US->us, fr_FR/es_ES->eu), ni langue ni region de la Recalbox detectee ne remplacent plus ce choix ; v4 mise en page (langue/region/hub sur des lignes separees, explications), case hub respectee aussi a la conversion ; v5 region renommee 'Region d origine des consoles' + bouton ? d aide (langue = textes, region = consoles) ; v6 colonne 'Variantes (langues | consoles)' (conversion locale, sinon manifeste du paquet GitHub, sinon calcul sur la copie Recalbox) ; v7 case hub : coche invisible en theme sombre (fond de case blanc + coche de la couleur du texte) -> fond de case = fond du theme. v8 : a l'ouverture la fenetre interroge le hub et la Recalbox toute seule (plus de case hub) ; bouton Actualiser ; colonnes Hub / Recalbox ; bouton 'Mettre a jour les perimes' (themes plus anciens que le hub ou langue/region modifiee) ; proposition de convertir les themes installes sur la Recalbox jamais convertis. v9 : a l'ouverture, d'abord comparaison de la carte SD du DMD avec le paquet GitHub (revision par theme stockee dans <theme>/_source.json) et proposition de mise a jour de la SD. v10 : la reference des etats est la CARTE SD du DMD (le dossier de travail du toolkit est vide par Windows : transit seulement) ; conversions recopiees sur la SD ; cible affichee. v11 : les ecarts carte SD / paquet GitHub (revision par theme) remontent aussi dans le tableau (etat MAJ). v12 : 'Mettre a jour les perimes' telecharge le paquet GitHub pour les themes en retard sur le paquet (SD), convertit les autres. v13 : theme sans logo de systeme exploitable (ex. helmicretro-haigenco : illustrations 640x480) = SANS LOGOS (liste 'skipped' du manifeste + echecs de la session) au lieu de rester 'jamais converti'. v14 : titre de la fenetre aligne sur le Mode 12 « Gestion des themes Recalbox ». safe-modify, sauvegardes dans _backups/.
 
 
@@ -535,7 +536,7 @@ class ThemeLogosWindow:
 
     def _rb_dmd_hosts(self):
         """Recalbox rattachees au DMD CIBLE : celles qu'il annonce lui-meme (rb_ips), puis le reglage recalbox_ip (Mode 1 / Mode 9). Toutes sont traitees en UNE operation."""
-        hosts = []
+        hosts = self.tkmod.sd_recalbox_hosts(self.sd_root) if (self.sd_root and not self.pi) else []      # v32 : carte dans le PC = DMD eteint : sa liste est dans config.ini
         probe = self._target_dmd_probe()
         if probe:
             hosts += list(probe.get("rb_ips", []) or [])
@@ -682,6 +683,8 @@ class ThemeLogosWindow:
             for n in sorted(os.listdir(str(self.out_root))):
                 if n.startswith("_") or n.startswith(".") or n == "logos-reels" or not os.path.isdir(os.path.join(str(self.out_root), n)):
                     continue
+                if self.tkmod.theme_variant_split(n)[1] and not self.tkmod.theme_variant_obsolete(n):
+                    continue             # v30 : logos du meme theme pour une Recalbox plus ancienne ; devenu inutile (toutes les versions connues) : liste comme « sur le DMD seulement »
                 if self.tl._has_converted_logos(str(self.out_root), n):
                     out.append(n)
         except OSError:
@@ -797,12 +800,18 @@ class ThemeLogosWindow:
         target = (base / d).resolve()
         if target.parent != base or not target.is_dir():
             raise RuntimeError("dossier du thème introuvable sur la carte")
+        for v in [p for p in base.iterdir() if p.is_dir() and self.tkmod.theme_variant_split(p.name)[0] == d and p.name != d]:      # v30 : ses dossiers __rb<N>
+            shutil.rmtree(str(v))
         shutil.rmtree(str(target))
 
     def _delete_pi(self, d):
         """Raspberry Pi (Wi-Fi) : le demon ne supprime que des FICHIERS : marqueurs d'abord (un theme a moitie supprime n'est jamais declare a jour), puis l'index, puis les logos ; l'image
         legere du Pi est mise a jour."""
-        tk_, ip, base = self.tkmod, self.pi["ip"], f"_themes/{d}"
+        tk_, ip = self.tkmod, self.pi["ip"]
+        for v in (tk_.pi_defaults_list(ip, "_themes") or {}).get("dirs", []):      # v33 : d'abord ses dossiers __rb<N>
+            if v != d and tk_.theme_variant_split(v)[0] == d:
+                self._delete_pi(v)
+        base = f"_themes/{d}"
         top = tk_.pi_defaults_list(ip, base)
         if top is None:
             raise RuntimeError("le Raspberry Pi ne répond pas")
@@ -1305,14 +1314,18 @@ class ThemeLogosWindow:
                 n = 0
                 for i, name in enumerate(names):
                     self._post("status", self.tr["sd_updating"].format(drive=drive) + f" — {name} ({i + 1}/{len(names)})")
-                    shutil.rmtree(self.work_root / name, ignore_errors=True)
+                    dirs = self._package_dirs(name)      # v33 : + ses dossiers __rb<N>, envoyes avant lui
+                    for d in dirs:
+                        shutil.rmtree(self.work_root / d, ignore_errors=True)
                     got = self.tkmod.download_theme_logos(Path(self.sd_dir), progress_cb=None, listen_keyboard=False, lang=lang, themes=[name], force=True)
-                    if got <= 0 or not (self.work_root / name / "_package.json").exists():
+                    if got <= 0 or not all((self.work_root / d / "_package.json").exists() for d in dirs):
                         self._log(f"ÉCHEC mise à jour de {name} depuis le paquet : téléchargement incomplet")
                         continue
-                    self._stage_done(name)
+                    for d in dirs:
+                        self._stage_done(d)
                     try:
-                        self._publish_to_sd(name, root, self._publish_progress("copy", i, len(names)))
+                        for d in dirs:
+                            self._publish_to_sd(d, root, self._publish_progress("copy", i, len(names)))
                         n += got
                     except Exception as e:
                         self._log(f"ÉCHEC envoi de {name} : {e}")
@@ -1537,6 +1550,11 @@ class ThemeLogosWindow:
         self._post("busy", True)
         threading.Thread(target=self._update_worker, args=(pkg, conv, self.rb_var.get().strip(), self._prefer(), self._pkg_lang()), daemon=True).start()
 
+    def _package_dirs(self, name):
+        """v30 : dossiers a installer pour ce theme : d'abord ses <theme>__rb<N> (Recalbox plus anciennes du DMD), le theme lui-meme en dernier (une coupure laisse l'ancien theme valide)."""
+        themes = (getattr(self, "pkg_manifest", None) or {}).get("themes", {})
+        return sorted(n for n, e in themes.items() if e.get("variant_of") == name) + [name]
+
     def _update_worker(self, pkg, conv, rb, prefer, lang):
         """1) themes en retard sur le paquet GitHub : telechargement du paquet directement sur la SD ; 2) les autres : conversion."""
         if pkg:
@@ -1546,13 +1564,16 @@ class ThemeLogosWindow:
                 self._post("status", self.tr["sd_updating"].format(drive=self._drive_label()) + f" — {f} ({i + 1}/{total_n})")
                 self._post("pct", 100.0 * i / total_n)
                 try:
-                    shutil.rmtree(self.work_root / name, ignore_errors=True)      # v28 : telechargement d'abord dans le dossier de travail (jamais directement sur la carte)
+                    dirs = self._package_dirs(name)
+                    for d in dirs:
+                        shutil.rmtree(self.work_root / d, ignore_errors=True)      # v28 : telechargement d'abord dans le dossier de travail (jamais directement sur la carte)
                     n = self.tkmod.download_theme_logos(Path(self.sd_dir), progress_cb=None, listen_keyboard=False, lang=lang, themes=[name], force=True)
-                    if n <= 0 or not (self.work_root / name / "_package.json").exists():
+                    if n <= 0 or not all((self.work_root / d / "_package.json").exists() for d in dirs):
                         raise RuntimeError("téléchargement incomplet (relancez la mise à jour)")
                     self._log(f"{f} : {self.tr['sd_updated'].format(n=n)}")
-                    self._stage_done(name)
-                    copied = self._publish_to_sd(name, self.sd_root, self._publish_progress("copy", i, total_n))
+                    for d in dirs:
+                        self._stage_done(d)
+                    copied = sum(self._publish_to_sd(d, self.sd_root, self._publish_progress("copy", i, total_n)) for d in dirs)
                     self._log(f"→ {self._drive_label()} : {copied} fichier(s) copié(s)" if self.pi else f"→ carte SD {self._drive_label()} : {copied} fichier(s) copié(s)")
                     self._post("rowdone", f, "téléchargé depuis le paquet GitHub et copié sur la carte SD")
                 except Exception as e:
@@ -1610,9 +1631,10 @@ class ThemeLogosWindow:
             # v22 : avancement visible (la lecture des themes sur le partage reseau dure plusieurs secondes : sans retour, la fenetre semblait plantee)
             self._post("status", self.tr["checking"])
             manifest = None
-            if use_hub and ok_roots and hasattr(self.gui, "_follow_theme_profile"):       # le paquet du theme par defaut (rb10 / rb11) suit les Recalbox TRAITEES
+            if use_hub and (ok_roots or self.sd_root) and hasattr(self.gui, "_follow_theme_profile"):       # le paquet du theme par defaut (rb10 / rb11) suit les Recalbox TRAITEES
                 try:
-                    self.gui._follow_theme_profile([self._rb_host_of(r) for r in ok_roots])
+                    self.gui._follow_theme_profile(list(dict.fromkeys([self._rb_host_of(r) for r in roots] + self._rb_dmd_hosts())),
+                                                   self.sd_root)      # v32 / v33 : toutes les Recalbox du DMD, pas seulement celles selectionnees (Pi : sd_root = son image legere)
                 except Exception as e:
                     self._log(f"Profil du thème par défaut non déterminé ({type(e).__name__}) : profil courant conservé.")
             if use_hub:                       # paquet GitHub : un theme a la version du paquet n'est pas analyse logo par logo (verification rapide)
