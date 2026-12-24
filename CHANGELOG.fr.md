@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-25 — Boîte à outils 253138 (alpha) : logos retrouvés dans certains thèmes
+
+- La conversion d'un thème Recalbox ne perd plus de logos quand le thème est fait de très nombreux fichiers (Myst-next-pixel, alekfull, Midnight 3.3, par exemple).
+- Les logos de Myst-next-pixel et d'alekfull sont complétés, et le thème Arcade de Nuno Costa est ajouté. Ces logos sont déjà disponibles dans la page Thèmes, même avec la version précédente.
+
 ## 2026-12-24 — Firmware 4.59, démon Pi 4.24, boîte à outils 253136 et scripts lot 21 (alpha) : un DMD pour une Recalbox 10 et une Recalbox 11
 
 - Firmware et démon Pi : le thème par défaut de Recalbox n'a pas les mêmes logos en version 10 et en version 11 (« Favoris », par exemple). Le DMD affiche maintenant ceux de la Recalbox active, et change tout seul quand vous passez de l'une à l'autre. Avec une seule Recalbox, rien ne change.
