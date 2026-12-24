@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-24 — Firmware 4.57 (alpha): fix for the restart loop at "Indexation…"
+
+- Fix: without `systems_cache.dat` on the SD card, the DMD rebuilds the console index at boot. On large folders (mame, fbneo, dos…), that scan never yielded often enough and the watchdog kept rebooting the DMD on "Indexation…" (then "SD ERROR"). The scan now yields on every file and is capped at 1.5 s per console (beyond that, the console is flagged "slow"). The DMD now finishes indexing and writes `systems_cache.dat`. This defect was already present in earlier versions.
+- Fix: the safety counter of the panel settings (`panel_*`) is now reset as soon as the display has drawn its first screen. A restart caused by something else no longer deletes the `panel_*` lines from `config.ini`.
+
 ## 2026-12-23 — Firmware 4.55 and Pi daemon 4.22 (alpha): setup QR codes and LED panel settings
 
 - First setup by QR code: in access-point mode (`RecalBox-DMD-Config`) the DMD shows a Wi-Fi QR code (scan it to join), then, once a phone is connected, a QR code of the setup page (`http://192.168.4.1`) with a blinking “NOW!” banner. With Wi-Fi joined and `first_boot=1`, it shows the QR code of its own page address. Brightness is raised to at least 70 % while a QR code is shown, then restored. No captive portal.

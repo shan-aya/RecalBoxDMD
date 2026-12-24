@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-24 — Firmware 4.57 (alpha) : correctif de la boucle de redémarrages à « Indexation… »
+
+- Correction : sans `systems_cache.dat` sur la SD, le DMD recalcule l'index des consoles au démarrage. Sur de gros dossiers (mame, fbneo, dos…), ce parcours ne rendait jamais la main assez souvent et le chien de garde redémarrait le DMD en boucle sur « Indexation… » (puis « SD ERROR »). Le parcours rend maintenant la main à chaque fichier et est limité à 1,5 s par console (au-delà, la console est marquée « lente »). Le DMD finit son indexation puis crée `systems_cache.dat`. Ce défaut existait déjà dans les versions précédentes.
+- Correction : le compteur de sécurité des réglages de dalle (`panel_*`) est remis à zéro dès que l'écran a dessiné son premier écran. Un redémarrage dû à autre chose ne supprime plus les lignes `panel_*` de `config.ini`.
+
 ## 2026-12-23 — Firmware 4.55 et démon Pi 4.22 (alpha) : QR codes de première configuration et réglages de dalle LED
 
 - Première configuration par QR code : en mode point d'accès (`RecalBox-DMD-Config`), le DMD affiche un QR code Wi-Fi (à scanner pour s'y connecter), puis, dès qu'un téléphone est connecté, un QR code de la page de réglage (`http://192.168.4.1`) avec un bandeau « MAINTENANT ! » clignotant. Wi-Fi rejoint et `first_boot=1` : il affiche le QR code de l'adresse de sa propre page. La luminosité monte à 70 % au moins pendant un QR code, puis revient. Pas de portail captif.
