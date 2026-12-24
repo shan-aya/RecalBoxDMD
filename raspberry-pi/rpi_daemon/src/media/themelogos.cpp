@@ -1,5 +1,6 @@
 #include "themelogos.h"
 
+#include <cstdlib>
 #include <cstring>
 
 #include "log.h"
@@ -140,9 +141,20 @@ void ThemeLogos::defaultsLangSelect(const SdFs &fs, const std::string &lang) {
        defLangIdx_.loaded ? (" (index " + std::to_string(defLangIdx_.v.size()) + ")").c_str() : " (sans index)");
 }
 
+// v4.24 : dossier de la SD pour ce theme : premier <theme>__rb<N> present, N = version annoncee .. +3 (meme regle que le firmware ESP32), sinon <theme>
+std::string ThemeLogos::folderFor(const SdFs &fs, const std::string &theme) const {
+  if (theme.empty() || rbMajor_.empty()) return theme;
+  const int v = std::atoi(rbMajor_.c_str());
+  for (int n = v; n <= v + 3; n++) {
+    const std::string c = theme + "__rb" + std::to_string(n);
+    if (fs.isDir(std::string(THEMES_DIR) + c)) return c;
+  }
+  return theme;
+}
+
 // Applique le theme voulu selon l'option : suivi actif -> theme de la Recalbox (+ langue / region annoncees), sinon logos par defaut
 bool ThemeLogos::apply(const SdFs &fs) {
-  const std::string clean = follow_ ? wTheme_ : std::string();
+  const std::string clean = folderFor(fs, follow_ ? wTheme_ : std::string());  // v4.24 : la cle porte le DOSSIER, pas la version : rien n'est recharge s'il ne change pas
   const bool reels = reelsWanted();
   const std::string key = clean + "|" + wLang_ + "|" + wRegion_ + (reels ? "|R" : "");
   if (key == requested_) return false;  // HELLO / PING repetes : rien a refaire

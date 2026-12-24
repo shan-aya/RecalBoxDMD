@@ -20,6 +20,9 @@ class ThemeLogos {
 
   // Memorise ce que la Recalbox veut et applique. Retourne true si la selection EFFECTIVE (theme|langue|region) a change.
   bool setWanted(const SdFs &fs, const std::string &theme, const std::string &lang, const std::string &region);
+  // v4.24 -- version majeure de la Recalbox (CMD=rbinfo) : a poser AVANT setWanted(). Le theme par defaut differe entre Recalbox 10 et 11 sous le meme nom :
+  // le dossier <theme>__rb<N> de la SD (« pour les Recalbox jusqu'a la version N ») est alors utilise s'il existe, sinon <theme>.
+  void setRbMajor(const std::string &major) { rbMajor_ = major; }
   void setLangPriority(bool on) { langPriority_ = on; }
   // v398 -- LOGOS REELS (dossier _themes/logos-reels : base monde + r_us / r_eu / r_jp), passent avant la region et la base du theme.
   // mode : 0 = desactive, 1 = tous les themes, 2 = seulement les themes coches (checked = « ,a,b, »). Retourne true si la selection EFFECTIVE a change.
@@ -33,7 +36,7 @@ class ThemeLogos {
   // v3.74 -- des logos reels viennent d'etre envoyes (toolkit, Wi-Fi) : recharge les index / dossiers meme si la selection n'a pas change.
   bool refresh(const SdFs &fs) { requested_.clear(); return apply(fs); }
 
-  const std::string &logoTheme() const { return logoTheme_; }  // theme ACTIF ("" = logos par defaut)
+  const std::string &logoTheme() const { return logoTheme_; }  // DOSSIER du theme ACTIF ("" = logos par defaut)
   const std::string &wantedTheme() const { return wTheme_; }
   const std::string &wantedLang() const { return wLang_; }
   const std::string &wantedRegion() const { return wRegion_; }
@@ -53,13 +56,14 @@ class ThemeLogos {
   static uint32_t hash(const std::string &s);
   static bool loadIdx(const SdFs &fs, const std::string &path, Idx &out);
   bool apply(const SdFs &fs);
+  std::string folderFor(const SdFs &fs, const std::string &theme) const;
   void defaultsLangSelect(const SdFs &fs, const std::string &lang);
   bool anyLogo(const std::string &n) const;
   static bool listHas(const std::string &list, const std::string &name);
   bool reelsWanted() const;  // le theme annonce doit-il utiliser les logos reels ?
 
   bool follow_ = true, langPriority_ = false;
-  std::string wTheme_, wLang_, wRegion_;
+  std::string wTheme_, wLang_, wRegion_, rbMajor_;
   std::string pTheme_, pLang_, pRegion_;  // derniere selection ecrite dans config.ini
   std::string requested_;                 // theme|langue|region deja applique (evite de recharger a chaque HELLO)
 

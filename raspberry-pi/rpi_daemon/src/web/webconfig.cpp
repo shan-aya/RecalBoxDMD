@@ -883,7 +883,7 @@ void WebConfig::registerRoutes() {
     std::string j = "[";
     bool first = true;
     for (const std::string &n : fs_.list("/systems/_defaults/_themes")) {
-      bool ok = !n.empty() && n.size() <= 31 && n != "logos-reels" && n[0] != '_' && fs_.isDir("/systems/_defaults/_themes/" + n);
+      bool ok = !n.empty() && n.size() <= 31 && n != "logos-reels" && n[0] != '_' && n.find("__rb") == std::string::npos /* meme theme, Recalbox plus ancienne */ && fs_.isDir("/systems/_defaults/_themes/" + n);
       for (size_t i = 0; ok && i < n.size(); i++) {
         const char ch = n[i];
         ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '_' || ch == '-';
