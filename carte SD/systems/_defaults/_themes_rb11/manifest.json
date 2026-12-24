@@ -1,7 +1,7 @@
 {
  "format": 2,
  "pipeline": 21,
- "generated": "2026-11-24 14:29",
+ "generated": "2026-12-24 20:53",
  "themes": {
   "recalbox-next": {
    "version": "1.0",
@@ -12,10 +12,7 @@
      "es",
      "fr"
     ],
-    "region": [
-     "eu",
-     "jp"
-    ]
+    "region": []
    },
    "files": [
     "240ptestsuite.raw565",
@@ -348,6 +345,8 @@
     "n-gage.raw565",
     "n64.raw565",
     "namco.raw565",
+    "namco2x6.raw565",
+    "namcoes3.raw565",
     "namcos10.raw565",
     "namcos11.raw565",
     "namcos12.raw565",
@@ -360,6 +359,7 @@
     "neogeo.raw565",
     "neogeocd.raw565",
     "nes.raw565",
+    "nesica.raw565",
     "ngp.raw565",
     "ngpc.raw565",
     "o2em-eu.raw565",
@@ -432,6 +432,7 @@
     "tic80.raw565",
     "to8.raw565",
     "trackball.raw565",
+    "triforce.raw565",
     "trs80coco.raw565",
     "uzebox.raw565",
     "vc4000.raw565",
@@ -515,8 +516,8 @@
      "snes.raw565"
     ]
    },
-   "bytes": 3948544,
-   "rev": "f1166a9f294c"
+   "bytes": 3981312,
+   "rev": "2fe46370c638"
   }
  }
 }
