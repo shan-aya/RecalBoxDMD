@@ -8,6 +8,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-25 — Boîte à outils 253139 (stable) : Modes 6 et 7 lancés seuls
+
+- Les Modes 6 (index des jeux) et 7 (index des systèmes) ne s'arrêtent plus sur l'erreur « FileNotFoundError » quand on les lance directement, par exemple sur une carte SD déjà préparée.
+- Installateur : Windows affiche maintenant le vrai numéro de la version installée, au lieu de 1.0.0.
+
 ## 2026-12-25 — Boîte à outils 253137 (stable) : logos retrouvés dans certains thèmes
 
 - La conversion d'un thème Recalbox ne perd plus de logos quand le thème est fait de très nombreux fichiers (Myst-next-pixel, alekfull, Midnight 3.3, par exemple).

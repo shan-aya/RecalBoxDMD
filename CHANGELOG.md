@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-25 — Toolkit 253139 (stable): Modes 6 and 7 run on their own
+
+- Modes 6 (games index) and 7 (systems index) no longer stop with a "FileNotFoundError" when you run them directly, for example on an SD card that is already prepared.
+- Installer: Windows now shows the real number of the installed version instead of 1.0.0.
+
 ## 2026-12-25 — Toolkit 253137 (stable): missing logos recovered in some themes
 
 - Converting a Recalbox theme no longer loses logos when the theme is made of a very large number of files (Myst-next-pixel, alekfull and Midnight 3.3, for example).
