@@ -8,6 +8,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-24 — Firmware 4.49 (estable): corrección del bucle de reinicios en «Indexation…»
+
+- Corrección: sin `systems_cache.dat` en la SD, el DMD recalcula el índice de consolas al arrancar. En carpetas grandes (mame, fbneo, dos…), ese recorrido no cedía el control con suficiente frecuencia y el perro guardián reiniciaba el DMD en bucle en «Indexation…» (después «SD ERROR»). Ahora cede el control en cada archivo y se limita a 1,5 s por consola (pasado ese tiempo, la consola se marca como «lenta»). El DMD termina de indexar y crea `systems_cache.dat`. Este defecto ya existía en versiones anteriores.
+- Corrección: el contador de seguridad de los ajustes del panel (`panel_*`) se pone a cero en cuanto la pantalla ha dibujado su primera imagen. Un reinicio por otra causa ya no borra las líneas `panel_*` de `config.ini`.
+
 ## 2026-12-23 — Firmware 4.47 y demonio Pi 4.21 (estable): códigos QR de primera configuración y ajustes del panel LED
 
 - Primera configuración con código QR: en modo punto de acceso (`RecalBox-DMD-Config`), el DMD muestra un código QR Wi-Fi (escanéelo para conectarse) y, cuando un teléfono se conecta, un código QR de la página de ajustes (`http://192.168.4.1`) con un cartel «¡AHORA!» parpadeante. Con el Wi-Fi conectado y `first_boot=1`, muestra el QR de la dirección de su propia página. El brillo sube al menos al 70 % mientras se muestra un QR y luego se restablece. Sin portal cautivo.
