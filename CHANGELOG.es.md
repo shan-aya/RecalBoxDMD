@@ -10,6 +10,15 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-24 — Firmware 4.59, demonio Pi 4.24, caja de herramientas 253136 y scripts lote 21 (alpha): un DMD para una Recalbox 10 y una Recalbox 11
+
+- Firmware y demonio Pi: el tema predeterminado de Recalbox no usa los mismos logotipos en la versión 10 y en la 11 («Favoritos», por ejemplo). El DMD muestra ahora los de la Recalbox activa y cambia solo al pasar de una a otra. Con una sola Recalbox, nada cambia.
+- Para aprovecharlo: actualiza el DMD, vuelve a ejecutar el **Modo 9** (scripts lote 21) y después actualiza el tema predeterminado en la página Temas de la caja de herramientas.
+- Firmware: la indexación al arrancar (cuando falta `systems_cache.dat`) ya no se limita a 1,5 s por consola. Ese límite, añadido en la 4.57, podía marcar como «lentas» consolas que no lo son. La protección contra los reinicios en bucle se mantiene.
+- Caja de herramientas: **Actualizar mi instalación** completa una tarjeta SD, una carpeta o una Raspberry Pi existente sin borrar nada. Se pueden indicar varias carpetas de ROMs; la primera de la lista tiene prioridad.
+- Caja de herramientas: **Modo 22** (añadir, actualizar o quitar una consola) y **Modo 23** (limpieza de las cachés), sin rehacer toda la tarjeta.
+- Caja de herramientas: corrección, una descarga de tema detenida a medias ya no se marca como «al día». Se reanuda en el siguiente inicio.
+
 ## 2026-12-24 — Firmware 4.57 (alpha): corrección del bucle de reinicios en «Indexation…»
 
 - Corrección: sin `systems_cache.dat` en la SD, el DMD recalcula el índice de consolas al arrancar. En carpetas grandes (mame, fbneo, dos…), ese recorrido no cedía el control con suficiente frecuencia y el perro guardián reiniciaba el DMD en bucle en «Indexation…» (después «SD ERROR»). Ahora cede el control en cada archivo y se limita a 1,5 s por consola (pasado ese tiempo, la consola se marca como «lenta»). El DMD termina de indexar y crea `systems_cache.dat`. Este defecto ya existía en versiones anteriores.

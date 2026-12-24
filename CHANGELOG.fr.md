@@ -10,6 +10,15 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-24 — Firmware 4.59, démon Pi 4.24, boîte à outils 253136 et scripts lot 21 (alpha) : un DMD pour une Recalbox 10 et une Recalbox 11
+
+- Firmware et démon Pi : le thème par défaut de Recalbox n'a pas les mêmes logos en version 10 et en version 11 (« Favoris », par exemple). Le DMD affiche maintenant ceux de la Recalbox active, et change tout seul quand vous passez de l'une à l'autre. Avec une seule Recalbox, rien ne change.
+- Pour en profiter : mettez à jour le DMD, relancez le **Mode 9** (scripts lot 21), puis mettez à jour le thème par défaut dans la page Thèmes de la boîte à outils.
+- Firmware : l'indexation au démarrage (quand `systems_cache.dat` est absent) n'est plus limitée à 1,5 s par console. Cette limite, ajoutée en 4.57, pouvait classer « lentes » des consoles qui ne le sont pas. La protection contre les redémarrages en boucle reste.
+- Boîte à outils : **Mettre à jour mon installation** complète une carte SD, un dossier ou un Raspberry Pi existant sans rien effacer. On peut donner plusieurs dossiers de ROMs, le premier de la liste étant prioritaire.
+- Boîte à outils : **Mode 22** (ajouter, mettre à jour ou retirer une console) et **Mode 23** (nettoyage des caches), sans refaire toute la carte.
+- Boîte à outils : correction, un téléchargement de thème arrêté en cours de route n'est plus noté « à jour ». Il est repris au lancement suivant.
+
 ## 2026-12-24 — Firmware 4.57 (alpha) : correctif de la boucle de redémarrages à « Indexation… »
 
 - Correction : sans `systems_cache.dat` sur la SD, le DMD recalcule l'index des consoles au démarrage. Sur de gros dossiers (mame, fbneo, dos…), ce parcours ne rendait jamais la main assez souvent et le chien de garde redémarrait le DMD en boucle sur « Indexation… » (puis « SD ERROR »). Le parcours rend maintenant la main à chaque fichier et est limité à 1,5 s par console (au-delà, la console est marquée « lente »). Le DMD finit son indexation puis crée `systems_cache.dat`. Ce défaut existait déjà dans les versions précédentes.
