@@ -8,6 +8,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-25 — Toolkit 253137 (stable): missing logos recovered in some themes
+
+- Converting a Recalbox theme no longer loses logos when the theme is made of a very large number of files (Myst-next-pixel, alekfull and Midnight 3.3, for example).
+- The logos of Myst-next-pixel and alekfull are now complete, and Nuno Costa's Arcade theme is added. These logos are already available in the Themes page, even with the previous version.
+
 ## 2026-12-24 — Firmware 4.51, Pi daemon 4.23, toolkit 253135 and scripts bundle 20 (stable): one DMD for a Recalbox 10 and a Recalbox 11
 
 - Firmware and Pi daemon: Recalbox's default theme does not use the same logos in version 10 and version 11 ("Favorites", for example). The DMD now shows those of the active Recalbox, and switches by itself when you go from one to the other. With a single Recalbox, nothing changes.
