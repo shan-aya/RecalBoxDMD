@@ -40,6 +40,11 @@ OFFICIAL_THEMES = ("recalbox-next",)      # theme par defaut : couleurs Recalbox
 NOT_A_THEME = ("logos-reels",)
 
 
+def is_official(name: str) -> bool:
+    """Theme par defaut, y compris son dossier pour une Recalbox plus ancienne (« recalbox-next__rb10 », 2026-12-24)."""
+    return str(name).split("__rb")[0] in OFFICIAL_THEMES
+
+
 def _rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
@@ -115,7 +120,7 @@ def theme_colors_text(theme_dir: Path) -> str:
     theme_dir = Path(theme_dir)
     lines = []
     for system in sorted(RB_COLORS):
-        if theme_dir.name in OFFICIAL_THEMES:
+        if is_official(theme_dir.name):
             color = readable(_rgb(RB_COLORS[system][0]))
         else:
             logo = theme_dir / f"{system}.raw565"

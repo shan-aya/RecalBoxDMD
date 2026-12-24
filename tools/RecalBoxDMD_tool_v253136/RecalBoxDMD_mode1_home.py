@@ -32,6 +32,8 @@ T = {
         "s2": "ÉTAPE 3 · À AVOIR SOUS LA MAIN", "s2d": "ÉTAPE 2 · VOTRE APPAREIL", "dev_ask": "Sur quel appareil installez-vous ?", "esp": "DMD ESP32", "esp_d": "Une carte microSD que vous glisserez dans le DMD.", "pi": "Raspberry Pi", "pi_d": "Une carte microSD préparée pour le Pi.", "esp_need": "Carte microSD de 8 Go ou plus", "esp_need_d": "Au format FAT32 (le toolkit peut la reformater). Le guide vous la fera insérer dans ce PC au bon moment.", "pi_need": "Carte microSD de 16 Go ou plus", "pi_need_d": "Pour le système du Pi et le contenu du DMD. Le guide vous la fera insérer au bon moment ; elle sera effacée puis préparée.", "auto": "Ces vérifications se font toutes seules à l'ouverture.", "recheck": "Vérifier à nouveau", "checking": "Vérification…",
         "s3": "ÉTAPE 4", "go": "Commencer l'installation  ▶", "quit": "Quitter", "still": "Vous pouvez commencer quand même : le guide vous aidera.",
         "tech": "Détails techniques", "tech_hide": "Masquer les détails techniques",
+        "upd_title": "Déjà installé ?", "upd_desc": "Ajoutez une console ou un nouveau scrape, sans rien effacer : caches complétés, pas refaits.",
+        "upd_go": "Mettre à jour mon installation  ▶",
         "rb_found": "Recalbox trouvée", "rb_found_n": "Recalbox trouvées", "rb_none": "Recalbox introuvable", "rb_none_d": "Allumez-la sur le même réseau que ce PC, ou saisissez son adresse au moment de commencer.",
         "pi_found": "Raspberry Pi trouvé sur le réseau", "pi_card": "Carte du Raspberry Pi détectée", "pi_none": "Aucun Raspberry Pi ni carte détectés",
         "pi_none_d": "Insérez une carte de 16 Go ou plus : elle sera effacée et préparée pour vous.",
@@ -53,6 +55,8 @@ T = {
         "s2": "STEP 3 · WHAT YOU NEED", "s2d": "STEP 2 · YOUR DEVICE", "dev_ask": "Which device are you installing for?", "esp": "ESP32 DMD", "esp_d": "A microSD card you will slide into the DMD.", "pi": "Raspberry Pi", "pi_d": "A microSD card prepared for the Pi.", "esp_need": "A microSD card of 8 GB or more", "esp_need_d": "FAT32 format (the toolkit can reformat it). The guide will have you insert it in this PC at the right time.", "pi_need": "A microSD card of 16 GB or more", "pi_need_d": "For the Pi system and the DMD content. The guide will have you insert it at the right time; it will be erased, then prepared.", "auto": "These checks run by themselves when this page opens.", "recheck": "Check again", "checking": "Checking…",
         "s3": "STEP 4", "go": "Start the installation  ▶", "quit": "Quit", "still": "You can start anyway: the guide will help.",
         "tech": "Technical details", "tech_hide": "Hide technical details",
+        "upd_title": "Already installed?", "upd_desc": "Add a system or a new scrape, erasing nothing: caches completed, not rebuilt.",
+        "upd_go": "Update my installation  ▶",
         "rb_found": "Recalbox found", "rb_found_n": "Recalbox found (several)", "rb_none": "Recalbox not found", "rb_none_d": "Turn it on, on the same network as this PC, or type its address when you start.",
         "pi_found": "Raspberry Pi found on the network", "pi_card": "Raspberry Pi card detected", "pi_none": "No Raspberry Pi or card detected",
         "pi_none_d": "Insert a 16 GB or larger card: it will be erased and prepared for you.",
@@ -74,6 +78,8 @@ T = {
         "s2": "PASO 3 · LO QUE NECESITA", "s2d": "PASO 2 · SU DISPOSITIVO", "dev_ask": "¿En qué dispositivo instala?", "esp": "DMD ESP32", "esp_d": "Una tarjeta microSD que pondrá en el DMD.", "pi": "Raspberry Pi", "pi_d": "Una tarjeta microSD preparada para la Pi.", "esp_need": "Tarjeta microSD de 8 GB o más", "esp_need_d": "Formato FAT32 (el toolkit puede reformatearla). La guía le hará insertarla en este PC en el momento oportuno.", "pi_need": "Tarjeta microSD de 16 GB o más", "pi_need_d": "Para el sistema de la Pi y el contenido del DMD. La guía le hará insertarla en el momento oportuno; se borrará y se preparará.", "auto": "Estas comprobaciones se hacen solas al abrir la página.", "recheck": "Comprobar de nuevo", "checking": "Comprobando…",
         "s3": "PASO 4", "go": "Empezar la instalación  ▶", "quit": "Salir", "still": "Puede empezar igualmente: la guía le ayudará.",
         "tech": "Detalles técnicos", "tech_hide": "Ocultar los detalles técnicos",
+        "upd_title": "¿Ya instalado?", "upd_desc": "Añada una consola o un scrape nuevo, sin borrar nada: cachés completadas, no rehechas.",
+        "upd_go": "Actualizar mi instalación  ▶",
         "rb_found": "Recalbox encontrada", "rb_found_n": "Recalbox encontradas", "rb_none": "Recalbox no encontrada", "rb_none_d": "Enciéndala en la misma red que este PC, o escriba su dirección al empezar.",
         "pi_found": "Raspberry Pi encontrada en la red", "pi_card": "Tarjeta de la Raspberry Pi detectada", "pi_none": "Ninguna Raspberry Pi ni tarjeta detectadas",
         "pi_none_d": "Inserte una tarjeta de 16 GB o más: se borrará y se preparará por usted.",
@@ -193,6 +199,8 @@ class Mode1Home:
         g = self.gui
         try:
             if g.mode_var.get() != "1" or getattr(g, "_rb_step", 0) != 0 or getattr(g, "_playlist_temp_mode", False):
+                return False
+            if getattr(g, "_update_open", False):      # panneau « Mettre a jour mon installation » ouvert par-dessus l'onglet
                 return False
             if getattr(g, "_guide", None) is not None and g._guide.active:
                 return False
@@ -386,6 +394,20 @@ class Mode1Home:
         self._card(row, "norb", t["norb"], t["norb_d"], c, norb).grid(row=0, column=0, sticky="nsew", padx=(0, 5))
         self._card(row, "rb", t["rb"], t["rb_d"], c, not norb).grid(row=0, column=1, sticky="nsew", padx=(5, 0))
 
+        # --- installation existante : mise a jour (cadre compact, juste sous les deux cartes de situation : sa position ne depend pas de la longueur du plan, qui change selon « avec / sans Recalbox » ; le parcours neuf n'est pas modifie)
+        # (uniquement « Avec une Recalbox » : sans Recalbox il n'y a pas de systemes de jeux, donc rien a mettre a jour)
+        if not self._norb():
+            bu = self._box(left, c)
+            bu.pack(fill="x", pady=(8, 0))
+            urow = tk.Frame(bu, bg=c["panel"])
+            urow.pack(fill="x")
+            ub = tk.Button(urow, text=t["upd_go"], command=self._open_update, bg=c["action"], fg="#000000", activebackground=c["action"], bd=2, relief="solid", padx=12, pady=4,
+                           font=("TkDefaultFont", 10, "bold"), cursor="hand2")
+            ub._fixed_theme_colors = (c["action"], "#000000")
+            ub.pack(side="right")
+            tk.Label(urow, text=t["upd_title"], bg=c["panel"], fg=fg, font=("TkDefaultFont", 11, "bold"), anchor="w").pack(side="left", fill="x", expand=True)
+            tk.Label(bu, text=t["upd_desc"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=420).pack(anchor="w", pady=(4, 0))
+
         # --- ce que fait l'installation
         b2 = self._box(left, c)
         b2.pack(fill="x", pady=(8, 0))
@@ -435,11 +457,11 @@ class Mode1Home:
 
         # --- demarrer
         b4 = self._box(right, c)
-        b4.pack(fill="x", pady=(8, 0))
-        tk.Label(b4, text=t["s3"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
-        row4 = tk.Frame(b4, bg=c["panel"])
-        row4.pack(fill="x", pady=(6, 0))
-        go = tk.Button(row4, text=t["go"], command=self._go, bg="#00D084", fg="#000000", activebackground="#33E0A3", bd=2, relief="solid", padx=18, pady=10,
+        b4.pack(fill="x", pady=(4, 0))
+        row4 = tk.Frame(b4, bg=c["panel"])      # libelle de l'etape et bouton vert sur la MEME ligne (gagne une ligne pour les details techniques)
+        row4.pack(fill="x")
+        tk.Label(row4, text=t["s3"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 8, "bold")).pack(side="left", anchor="n", padx=(0, 12))
+        go = tk.Button(row4, text=t["go"], command=self._go, bg="#00D084", fg="#000000", activebackground="#33E0A3", bd=2, relief="solid", padx=18, pady=6,
                        font=("TkDefaultFont", 12, "bold"), cursor="hand2")
         go._fixed_theme_colors = ("#00D084", "#000000")
         go.pack(side="left")
@@ -448,24 +470,33 @@ class Mode1Home:
         q.bind("<Button-1>", lambda e: self._quit())
         if missing:
             tk.Label(b4, text=t["still"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=480).pack(anchor="w", pady=(4, 0))
+
         self.gui.root.after(80, self._reslice)
 
         # --- details techniques
-        b5 = tk.Frame(left, bg=c["panel"], bd=2, relief="groove", padx=10, pady=6)
+        b5 = tk.Frame(right, bg=c["panel"], bd=2, relief="groove", padx=10, pady=3)      # colonne de droite, sous « Commencer l'installation » (a gauche, le texte ouvert etait illisible)
         b5._theme_exempt = True
         b5._no_bg_slice = True
-        b5.pack(fill="x", pady=(8, 0))
+        b5.pack(fill="x", pady=(4, 0))
         tg = tk.Label(b5, text=("▾ " if self._tech_open else "▸ ") + (t["tech_hide"] if self._tech_open else t["tech"]), bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 10, "bold"), cursor="hand2", anchor="w")
-        tg.pack(anchor="w")
+        tg.pack(side="left", anchor="n")
         tg.bind("<Button-1>", lambda e: (setattr(self, "_tech_open", not self._tech_open), setattr(self, "sig", None)))
-        if self._tech_open:
-            tk.Label(b5, text=t["tech_norb"] if norb else t["tech_rb"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=480).pack(anchor="w", pady=(4, 0))
+        if self._tech_open:      # texte a droite du titre (et non dessous) : le cadre reste bas et lisible dans la zone visible
+            tk.Label(b5, text=t["tech_norb"] if norb else t["tech_rb"], bg=c["panel"], fg=c["muted"], font=("TkDefaultFont", 9), anchor="w", justify="left", wraplength=350).pack(side="left", anchor="n", padx=(12, 0), fill="x", expand=True)
 
     # ------------------------------------------------------------------ actions
     def _go(self):
         self.gui._home_target_chosen = True          # l'appareil est choisi ici : le guide ne le redemande pas
         self._hide()      # le formulaire d'origine / le panneau guide prend le relais ; le sondage rouvre l'accueil si rien ne demarre
         self.gui._on_start_clicked()
+
+    def _open_update(self):
+        try:
+            import RecalBoxDMD_update_gui as ug
+            self._hide()
+            ug.open_overlay(self.gui)
+        except Exception as e:   # noqa: BLE001
+            print(f"[GUI] Mise a jour de l'installation : {type(e).__name__}: {e}")
 
     def _quit(self):
         self.gui._on_quit_app_clicked()

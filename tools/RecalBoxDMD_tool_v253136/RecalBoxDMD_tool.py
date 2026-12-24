@@ -1,8 +1,24 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v107
+# Version actuelle : v137
 #
+# v137 - 2026-12-24 - safe-modify - TELECHARGEMENT INTERROMPU : les fichiers annules ou inacheves comptent comme manquants (_parallel_download_batch), donc plus de marqueur « a jour »
+#   sur un theme incomplet (logos manquants / anciens gardes au lancement suivant). Ancien marqueur retire avant le telechargement ; chaque fichier est ecrit a cote puis renomme
+#   (jamais de fichier tronque) ; une seule ligne au journal apres un arret. Scope: common
+# v136 - 2026-12-24 - safe-modify - THEME PAR VERSION DE RECALBOX SUR RASPBERRY PI (demon >= 4.24 alpha / 4.23 stable) : meme regle que l'ESP32, les deux dossiers sont installes ; un demon
+#   plus ancien ignore <theme>__rb<N> et affiche le theme de base. follow_recalbox_profiles() repart de zero a chaque operation (rien d'herite d'un autre DMD) et, tant qu'une version de
+#   Recalbox est inconnue, garde les dossiers __rb<N> deja presents sur le DMD (nom des dossiers : sd_names pour un Pi). Scope: common
+# v135 - 2026-12-24 - safe-modify - THEME PAR VERSION : LA CARTE SD FAIT FOI (retour utilisateur, capture page Themes : RB2 eteinte, RB1 seule selectionnee -> recalbox-next « a mettre a
+#   jour » en version 10 et recalbox-next__rb10 « a supprimer »). Carte dans le PC = DMD eteint, donc liste des Recalbox lue dans son config.ini (sd_recalbox_hosts) ; version d'une
+#   Recalbox inconnue + dossier __rb<N> deja sur la carte = une plus recente existe (jamais de retour en arriere du theme de base). theme_pkg_changes : plus de faux avis quand le profil
+#   change d'un demarrage a l'autre. Scope: common
+# v134 - 2026-12-24 - safe-modify - drop_theme_variants() : une operation vers un Raspberry Pi n'herite jamais des dossiers <theme>__rb<N> poses par une operation ESP32 precedente
+#   (cas reproduit : Pi dont la Recalbox est eteinte, profil non relu). Scope: common
+# v133 - 2026-12-24 - safe-modify - THEME PAR DEFAUT SELON LA VERSION DE CHAQUE RECALBOX (1 DMD pour une Recalbox 10 et une 11) : le manifeste du paquet porte, en plus du
+#   theme du profil le plus recent, une entree « <theme>__rb<N> » (paquet complet) pour chaque profil plus ancien present parmi les Recalbox du DMD ; installee avec son
+#   theme, jamais listee comme un theme a part (theme_variant_split). Liste ordonnee des profils = cles de PROFILE_OK_CHANNELS (theme_profiles) : plus de « rb10 / rb11 » en
+#   dur ; repli de theme_profile() lie a cette table (bascule seul a la promotion). recalbox_versions_known() : Recalbox eteinte = derniere version memorisee. Scope: common
 # v107 - 2026-12-23 - safe-modify - PROFILS DE DALLE (firmware >= 4.46) : PANEL_PROFILES (« clk1 » phase d'horloge inversee en 2e position), write_dmd_panel_profile(), dmd_panel_get(), dmd_panel_apply() (GET/POST /panel). Report de la ligne dev/panel-compat. Utilise par le Mode 1 (GUI) et le Mode 21.
 #
 # v132 - 2026-12-16 - safe-modify - PISTE ALPHA (pre-release 253132) : import d'un DOSSIER d'images (custom_logos.py + sa fenetre) : wheels « Nom_de_la_rom_<empreinte>.png » reconnus ; fichiers ambigus, proches ou inconnus associes a la main (propositions, recherche limitee au systeme vise).
@@ -1045,6 +1061,7 @@ TRANSLATIONS = {
         "dl_starting": "⬇️  Téléchargement des fichiers depuis GitHub...",
         "dl_file_ok": lambda n, i, t: f"   {i:4d}/{t} ✅ {n}",
         "dl_file_err": lambda n, e: f"   ⚠️  {n} — {e}",
+        "dl_interrupted": lambda n: f"   ⏹️  Téléchargement interrompu : {n} fichier(s) manquant(s), repris au prochain lancement",
         "dl_file_skip": lambda n, i, t: f"   {i:4d}/{t} ⏭️  {n} (deja present, conserve)",
         "dl_done": lambda n: f"✅ {n} fichiers téléchargés dans _defaults/",
         "dl_lang_title": lambda lang: f"🌐  Téléchargement des images systèmes traduites ({lang})",
@@ -1307,6 +1324,7 @@ TRANSLATIONS = {
         "dl_starting": "⬇️  Downloading files from GitHub...",
         "dl_file_ok": lambda n, i, t: f"   {i:4d}/{t} ✅ {n}",
         "dl_file_err": lambda n, e: f"   ⚠️  {n} — {e}",
+        "dl_interrupted": lambda n: f"   ⏹️  Download interrupted: {n} file(s) missing, retried next time",
         "dl_file_skip": lambda n, i, t: f"   {i:4d}/{t} ⏭️  {n} (already present, kept)",
         "dl_done": lambda n: f"✅ {n} files downloaded into _defaults/",
         "dl_lang_title": lambda lang: f"🌐  Downloading translated system images ({lang})",
@@ -1569,6 +1587,7 @@ TRANSLATIONS = {
         "dl_starting": "⬇️  Descargando archivos desde GitHub...",
         "dl_file_ok": lambda n, i, t: f"   {i:4d}/{t} ✅ {n}",
         "dl_file_err": lambda n, e: f"   ⚠️  {n} — {e}",
+        "dl_interrupted": lambda n: f"   ⏹️  Descarga interrumpida: faltan {n} archivo(s), se reintentará la próxima vez",
         "dl_file_skip": lambda n, i, t: f"   {i:4d}/{t} ⏭️  {n} (ya presente, conservado)",
         "dl_done": lambda n: f"✅ {n} archivos descargados en _defaults/",
         "dl_lang_title": lambda lang: f"🌐  Descargando imágenes de sistemas traducidas ({lang})",
@@ -4534,12 +4553,13 @@ def _parallel_download_batch(
 
     PAUSE.wait_if_paused()
     if PAUSE.should_stop() or (skip_aborts and PAUSE.should_skip()):
-        return 0, []
+        return 0, [label for _u, _d, label in tasks]      # v137 : rien telecharge = tout manque
     if PAUSE.should_skip():
         PAUSE.request_resume()
 
     def _dl_one(item):
         raw_url, dst, label = item
+        part = f"{dst}.{threading.get_ident()}.part"      # v137 : ecrit a cote puis renomme (arret / coupure = jamais de fichier tronque)
         try:
             # urlretrieve() n'a pas de parametre timeout direct -- il herite
             # du timeout socket par defaut du thread (None = bloque
@@ -4552,13 +4572,18 @@ def _parallel_download_batch(
             # PROCESSUS (pas par-thread) mais chaque thread du pool
             # l'applique des sa premiere connexion -- fixe une fois avant de
             # lancer le lot (voir plus bas) plutot que dans _dl_one().
-            urllib.request.urlretrieve(raw_url, dst)
+            urllib.request.urlretrieve(raw_url, part)
+            os.replace(part, dst)
             return True, label, None
         except Exception as e:
+            try:
+                os.unlink(part)
+            except OSError:
+                pass
             return False, label, str(e)
 
     done = 0
-    failed: list = []
+    pending = {}
     stopped = False
     # Timeout socket global au processus (par-thread, herite a la premiere
     # connexion) -- borne les connexions qui trainent au lieu de bloquer
@@ -4572,12 +4597,12 @@ def _parallel_download_batch(
     ex = cf.ThreadPoolExecutor(max_workers=max_workers)
     try:
         futures = {ex.submit(_dl_one, item): item for item in tasks}
+        pending = {fut: item[2] for fut, item in futures.items()}      # v137 : tout ce qui n'est pas CONFIRME reussi (echec, annule, inacheve) est manquant
         for i, fut in enumerate(cf.as_completed(futures), 1):
             ok, label, _err = fut.result()
             if ok:
                 done += 1
-            else:
-                failed.append(label)
+                del pending[fut]
             if progress_cb:
                 progress_cb(stage, i, total, label)
             if PAUSE.should_stop():
@@ -4587,7 +4612,16 @@ def _parallel_download_batch(
         ex.shutdown(wait=not stopped, cancel_futures=stopped)
         socket.setdefaulttimeout(_prev_timeout)
 
-    return done, failed
+    return done, list(pending.values())
+
+
+def _report_missing(failed: list, key: str) -> None:
+    """v137 : journal des fichiers manquants d'un lot ; apres un arret demande, une seule ligne (pas une par fichier jamais tente)."""
+    if failed and (PAUSE.should_stop() or PAUSE.should_skip()):
+        print(tr("dl_interrupted")(len(failed)))
+        return
+    for label in failed:
+        print(tr(key)(label, "échec téléchargement"))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -4727,8 +4761,7 @@ def download_defaults(
         done, failed = _parallel_download_batch(
             tasks, progress_cb, "download_defaults", skip_aborts=True
         )
-        for label in failed:
-            print(tr("dl_file_err")(label, "échec téléchargement"))
+        _report_missing(failed, "dl_file_err")
     finally:
         PAUSE.stop()
 
@@ -4792,8 +4825,7 @@ def _download_defaults_lang_overlay(
         done, failed = _parallel_download_batch(
             tasks, progress_cb, "download_defaults_lang", skip_aborts=True
         )
-        for label in failed:
-            print(tr("dl_file_err")(label, "échec téléchargement"))
+        _report_missing(failed, "dl_file_err")
     finally:
         PAUSE.stop()
 
@@ -4816,31 +4848,97 @@ _THEME_LANG_FOLDERS = ("fr", "es")
 # la Recalbox 11) ; les autres themes restent ceux de `_themes`. Les deux dossiers sont sur `main` : aucun changement de branche ni de workflow.
 GITHUB_THEMES_RB11_RAW_BASE = GITHUB_RAW_BASE + "/_themes_rb11"
 _THEME_PROFILE = [None]
+# v133 : PLUSIEURS versions de Recalbox pour un DMD. Le dossier <theme> de la carte = profil le plus RECENT ; <theme>__rb<N> = paquet complet « pour les Recalbox jusqu'a la version N ».
+_THEME_OLDER: list = []              # autres profils presents parmi les Recalbox du DMD, du plus recent au plus ancien
+_THEME_SURE = [False]                # True : la version de TOUTES les Recalbox du DMD est connue (un dossier __rb<N> inutile peut alors etre signale)
+_THEME_VARIANT_RE = re.compile(r"^(.+)__(rb\d+)$")
+
+
+def _profile_major(profile) -> int:
+    return int(str(profile)[2:])
+
+
+def theme_profiles() -> list:
+    """Profils connus, du plus ancien au plus recent = cles de PROFILE_OK_CHANNELS. Une Recalbox 12 au theme different : une ligne dans les deux tables + le dossier `_themes_rb12` du depot."""
+    return sorted(PROFILE_OK_CHANNELS, key=_profile_major)
+
+
+def _themes_overlay_base(profile) -> str:
+    return f"{GITHUB_RAW_BASE}/_themes_{profile}"
+
+
+def theme_variant_split(name):
+    """« recalbox-next__rb10 » -> ("recalbox-next", "rb10") ; un theme ordinaire -> (nom, "")."""
+    m = _THEME_VARIANT_RE.match(str(name or ""))
+    return (m.group(1), m.group(2)) if m else (str(name or ""), "")
 
 
 def set_theme_profile(profile=None) -> None:
     """Profil de la Recalbox VISEE (« rb10 » / « rb11 », voir recalbox_profile_of) pour choisir le paquet de logos de themes ; None = pas d'avis (voir theme_profile())."""
-    _THEME_PROFILE[0] = profile if profile in ("rb10", "rb11") else None
+    _THEME_PROFILE[0] = profile if profile in theme_profiles() else None
+    _THEME_OLDER.clear()
+    _THEME_SURE[0] = False
+
+
+def drop_theme_variants() -> None:
+    """v134 / v136 : debut d'une operation : aucun profil ancien herite d'une operation precedente (autre DMD) ; le profil principal est conserve."""
+    _THEME_OLDER.clear()
+    _THEME_SURE[0] = False
+
+
+def set_theme_profiles(profiles, sure: bool = False) -> str:
+    """v133 : profils de TOUTES les Recalbox du DMD. Le plus recent devient le theme de base, les autres des dossiers <theme>__rb<N>. Retourne le plus recent (« » = aucun connu : inchange)."""
+    ps = sorted({p for p in profiles or [] if p in theme_profiles()}, key=_profile_major, reverse=True)
+    if not ps:
+        return ""
+    set_theme_profile(ps[0])
+    _THEME_OLDER.extend(ps[1:])
+    _THEME_SURE[0] = bool(sure)
+    return ps[0]
+
+
+def theme_variant_obsolete(name) -> bool:
+    """Dossier <theme>__rb<N> dont plus aucune Recalbox du DMD n'a besoin (certain seulement si la version de toutes est connue)."""
+    prof = theme_variant_split(name)[1]
+    return bool(prof and _THEME_SURE[0] and prof not in _THEME_OLDER)
 
 
 def theme_profile() -> str:
-    """Profil effectif du paquet de themes : celui de la cible si connu, sinon repli sur le canal du build (build alpha -> rb11, build stable -> rb10)."""
-    return _THEME_PROFILE[0] or ("rb11" if ACTIVE_CHANNEL == "alpha" else "rb10")
+    """Profil effectif du paquet de themes : celui de la cible si connu, sinon le plus recent accepte par le canal du build (PROFILE_OK_CHANNELS : suit la promotion sans autre changement)."""
+    ok = [p for p in theme_profiles() if ACTIVE_CHANNEL in PROFILE_OK_CHANNELS[p]]
+    return _THEME_PROFILE[0] or (ok[-1] if ok else theme_profiles()[0])
 
 
-def merge_theme_manifests(base: dict, overlay) -> dict:
-    """Manifeste du paquet de themes pour le profil rb11 : les themes de `overlay` (`_themes_rb11`) remplacent ceux de `base` (`_themes`) ; chaque theme porte `_base` = adresse de son
-    dossier. Fonction pure (testable sans reseau). Surcharge absente / illisible : `base` seul."""
+def merge_theme_manifests(base: dict, overlay, overlay_base: str = "") -> dict:
+    """Manifeste du paquet de themes pour un profil recent : les themes de `overlay` (`_themes_rb11`, puis `_themes_rb12`...) remplacent ceux de `base` ; chaque theme porte `_base` = adresse
+    de son dossier. Fonction pure (testable sans reseau). Surcharge absente / illisible : `base` seul."""
     out = dict(base or {})
     themes = {}
     for name, entry in (out.get("themes") or {}).items():
         e = dict(entry)
-        e["_base"] = GITHUB_THEMES_RAW_BASE
+        e.setdefault("_base", GITHUB_THEMES_RAW_BASE)
         themes[name] = e
     for name, entry in ((overlay or {}).get("themes") or {}).items():
         e = dict(entry)
-        e["_base"] = GITHUB_THEMES_RB11_RAW_BASE
+        e["_base"] = overlay_base or GITHUB_THEMES_RB11_RAW_BASE
         themes[name] = e
+    out["themes"] = themes
+    return out
+
+
+def add_theme_variants(man: dict, older) -> dict:
+    """Ajoute a `man` (profil le plus recent) une entree « <theme>__rb<N> » par theme dont le paquet DIFFERE dans un profil plus ancien. older = [(profil, manifeste)], du plus recent au plus
+    ancien ; compare a l'entree deja retenue (le DMD prend le plus petit N >= sa version : inutile de dupliquer un paquet identique). Fonction pure."""
+    out = dict(man or {})
+    themes = dict(out.get("themes") or {})
+    for name, entry in list(themes.items()):
+        ref = theme_entry_base(entry)
+        for profile, m in older or []:
+            e = (m.get("themes") or {}).get(name)
+            if not e or theme_entry_base(e) == ref:
+                continue
+            themes[f"{name}__{profile}"] = dict(e, _src=name, variant_of=name, profile=profile)
+            ref = theme_entry_base(e)
     out["themes"] = themes
     return out
 
@@ -4878,6 +4976,63 @@ def theme_pkg_revs(timeout: int = 20):
     """{theme: rev} du manifeste du paquet pour le profil COURANT (set_theme_profile), ou None si injoignable."""
     tm = fetch_theme_package_manifest(timeout=timeout)
     return ({str(k): str((v or {}).get("rev") or "") for k, v in ((tm or {}).get("themes") or {}).items()} or None) if tm else None
+
+
+def recalbox_versions_known(hosts) -> dict:
+    """v133 : {adresse: version} : lue maintenant, sinon la derniere memorisee (rb_versions_seen) -- les Recalbox d'un meme DMD sont rarement allumees ensemble."""
+    out = read_recalbox_versions(hosts)
+    seen = prefs.get("rb_versions_seen")
+    for h in hosts or []:
+        v = (seen.get(h) or {}).get("v") if isinstance(seen, dict) and isinstance(seen.get(h), dict) else None
+        if h and h not in out and v:
+            out[h] = v
+    return out
+
+
+def config_recalbox_hosts(text: str) -> list:
+    """v136 : Recalbox du DMD inscrites dans le texte de son config.ini (recalbox_ips, sinon recalbox_ip)."""
+    vals = {}
+    for line in str(text or "").splitlines():
+        k, eq, v = line.strip().partition("=")
+        if eq and k in ("recalbox_ips", "recalbox_ip"):
+            vals[k] = v
+    return split_recalbox_ips(vals.get("recalbox_ips") or vals.get("recalbox_ip") or "")
+
+
+def sd_recalbox_hosts(root) -> list:
+    """v135 : Recalbox du DMD inscrites dans le config.ini de sa carte SD ; [] si illisible."""
+    try:
+        return config_recalbox_hosts((Path(root) / "config.ini").read_text(encoding="utf-8", errors="replace"))
+    except (OSError, TypeError):
+        return []
+
+
+def _card_theme_names(root) -> list:
+    try:
+        return [p.name for p in (Path(root) / "systems" / "_defaults" / "_themes").iterdir() if p.is_dir()]
+    except (OSError, TypeError):
+        return []
+
+
+def _card_profiles(names) -> list:
+    """v136 : profils prouves par les dossiers <theme>__rb<N> du DMD : les leurs, et celui juste au-dessus (une Recalbox plus recente partage ce DMD). [] sans dossier de ce genre."""
+    found = [p for p in (theme_variant_split(n)[1] for n in names or []) if p]
+    top = max((_profile_major(p) for p in found), default=None)
+    return found + [p for p in theme_profiles() if found and _profile_major(p) > top][:1]
+
+
+def follow_recalbox_profiles(hosts, sd_root=None, sd_names=None) -> tuple:
+    """v133 : pose les profils de toutes les Recalbox `hosts` (set_theme_profiles). Retourne (profil le plus recent ou "", versions connues).
+    v135 : `sd_root` = carte SD du DMD : ses propres Recalbox (config.ini) s'ajoutent a `hosts`. v136 : `sd_names` = noms des themes du DMD (Raspberry Pi : pas de carte a lire)."""
+    drop_theme_variants()
+    hosts = [h for h in dict.fromkeys(list(hosts or []) + (sd_recalbox_hosts(sd_root) if sd_root else [])) if h]
+    versions = recalbox_versions_known(hosts)
+    known = {h: recalbox_profile_of(versions.get(h)) for h in hosts}
+    sure = bool(hosts) and all(known.values())
+    profiles = [p for p in known.values() if p]
+    if not sure:
+        profiles += _card_profiles(sd_names if sd_names is not None else _card_theme_names(sd_root))
+    return set_theme_profiles(profiles, sure=sure), versions
 
 
 def theme_profile_conflict(hosts, versions, remembered=None):
@@ -4942,8 +5097,9 @@ def download_theme_logos(
     tasks: list = []
     planned: list = []
     uptodate_names: list = []
-    for name, entry in sorted(manifest.get("themes", {}).items()):
-        if themes and name not in themes:
+    # v133 : un theme demande amene ses dossiers __rb<N> ; ils passent AVANT lui (coupure pendant l'ecriture : le dossier de base reste valide)
+    for name, entry in sorted(manifest.get("themes", {}).items(), key=lambda kv: (0 if kv[1].get("variant_of") else 1, kv[0])):
+        if themes and name not in themes and entry.get("variant_of") not in themes:
             continue
         tdir = themes_dir / name
         marker = tdir / "_package.json"
@@ -4956,14 +5112,14 @@ def download_theme_logos(
                     continue            # deja a jour, meme langue (v97 : et fichiers vraiment ceux du paquet, pas une reconversion depuis le hub)
             except Exception:
                 pass
-        _tbase = theme_entry_base(entry)
-        plan = {f: f"{_tbase}/{q(name)}/{q(f)}" for f in entry.get("files", []) + ["_index.bin"]}
+        _tbase, _src = theme_entry_base(entry), q(entry.get("_src") or name)
+        plan = {f: f"{_tbase}/{_src}/{q(f)}" for f in entry.get("files", []) + ["_index.bin"]}
         # v64 : toutes les variantes (l_<langue>/ et r_<region>/), chacune avec son index -- le DMD choisit selon la Recalbox
         for code, files in (entry.get("overlays") or {}).items():
             if not re.fullmatch(r"[lr]_[a-z]{2}", code):
                 continue            # ancien format (fr / es a plat) : ignore, la base US suffit
             for f in list(files) + ["_index.bin"]:
-                plan[f"{code}/{f}"] = f"{_tbase}/{q(name)}/{code}/{q(f)}"
+                plan[f"{code}/{f}"] = f"{_tbase}/{_src}/{code}/{q(f)}"
         tdir.mkdir(parents=True, exist_ok=True)
         for fname, url in plan.items():
             (tdir / fname).parent.mkdir(parents=True, exist_ok=True)
@@ -4980,11 +5136,15 @@ def download_theme_logos(
     for _name, _tdir, _key, _entry in planned:
         _n = sum(1 for _t in tasks if _t[2].startswith(_name + "/"))
         print(f"   • {_name} — {_n} fichier(s) vers {_tdir}")
+    for _name, _tdir, _key, _entry in planned:      # v137 : le marqueur n'existe que pour un theme COMPLET ; il est reecrit apres le dernier fichier
+        try:
+            (_tdir / "_package.json").unlink(missing_ok=True)
+        except OSError:
+            pass
     PAUSE.start(listen_keyboard=listen_keyboard)
     try:
         done, failed = _parallel_download_batch(tasks, progress_cb, "download_theme_logos", skip_aborts=True)
-        for label in failed[:20]:
-            print(tr("dl_file_err")(label, "échec téléchargement"))
+        _report_missing(failed[:20] if not (PAUSE.should_stop() or PAUSE.should_skip()) else failed, "dl_file_err")
     finally:
         PAUSE.stop()
 
@@ -5025,7 +5185,8 @@ def download_logos_reels(sd_dir: Path, progress_cb=None, listen_keyboard: bool =
 
 
 def fetch_theme_package_manifest(timeout: int = 20):
-    """Manifeste du paquet de logos de themes publie sur GitHub (dict) ou None si injoignable. Profil rb11 : le paquet rb10 (`_themes`) surcharge par `_themes_rb11` (chaque theme porte `_base`)."""
+    """Manifeste du paquet de logos de themes publie sur GitHub (dict) ou None si injoignable. Profil rb11 : le paquet rb10 (`_themes`) surcharge par `_themes_rb11` (chaque theme porte `_base`).
+    v133 : + une entree « <theme>__rb<N> » par profil plus ancien present parmi les Recalbox du DMD (set_theme_profiles)."""
     import json
     import urllib.request
 
@@ -5037,13 +5198,22 @@ def fetch_theme_package_manifest(timeout: int = 20):
         base = _get(GITHUB_THEMES_RAW_BASE)
     except Exception:
         return None
-    if theme_profile() != "rb11":
-        return base
-    try:
-        overlay = _get(GITHUB_THEMES_RB11_RAW_BASE)
-    except Exception:
-        overlay = None          # surcharge illisible : paquet rb10 seul (best-effort, jamais d'erreur)
-    return merge_theme_manifests(base, overlay)
+    overlays: dict = {}
+
+    def _for(profile):
+        man = base
+        for p in theme_profiles()[1:]:
+            if _profile_major(p) > _profile_major(profile):
+                break
+            if p not in overlays:
+                try:
+                    overlays[p] = _get(_themes_overlay_base(p))
+                except Exception:
+                    overlays[p] = None          # surcharge illisible : paquet du profil precedent (best-effort, jamais d'erreur)
+            man = merge_theme_manifests(man, overlays[p], _themes_overlay_base(p))
+        return man
+    man = _for(theme_profile())
+    return add_theme_variants(man, [(p, _for(p)) for p in _THEME_OLDER]) if _THEME_OLDER else man
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -5737,6 +5907,8 @@ def build_download_previews(kind: str) -> list:
         man = fetch_theme_package_manifest() or {}
         jobs = []
         for name, entry in sorted((man.get("themes") or {}).items()):
+            if entry.get("variant_of"):
+                continue
             files = set(entry.get("files", []))
             sysn = next((s for s in PREVIEW_THEME_SYSTEMS if s + ".raw565" in files), None)
             if sysn:
@@ -5855,7 +6027,7 @@ def pi_refresh_theme_colors(ip: str, progress_cb=None) -> int:
                 print(f"[THEMES] {name} : liste illisible sur le Pi")
                 continue
             have = {str(f.get("n")) for f in listing.get("files", [])}
-            official = name in card_colors.OFFICIAL_THEMES
+            official = card_colors.is_official(name)
             if "_colors.txt" in have and not official:
                 continue
             with tempfile.TemporaryDirectory() as tmp:
@@ -6214,7 +6386,8 @@ def recalbox_profile_of(version) -> str:
     m = re.match(r"\s*(\d+)", str(version or ""))
     if not m:
         return ""
-    return "rb11" if int(m.group(1)) >= 11 else "rb10"
+    ps = theme_profiles()
+    return ([p for p in ps if _profile_major(p) <= int(m.group(1))] or ps[:1])[-1]      # v133 : le plus recent profil connu qui ne depasse pas cette version
 
 
 def recalbox_is_prerelease(version) -> bool:
@@ -7498,7 +7671,10 @@ def theme_pkg_changes(current, seen) -> list:
     memorisee en silence par l'appelant) et pour un theme nouveau : seule une MISE A JOUR d'un theme deja connu est signalee."""
     if not current or not seen:
         return []
-    return sorted(n for n, rev in current.items() if n in seen and str(seen[n]) != str(rev))
+    def fam(d, n):            # v135 : revisions du theme et de ses dossiers __rb<N> : un simple changement de profil (10 <-> 10 + 11) n'est pas une mise a jour
+        return {str(r) for k, r in d.items() if theme_variant_split(k)[0] == theme_variant_split(n)[0]}
+    return sorted({theme_variant_split(n)[0] for n, rev in current.items()
+                   if n in seen and str(rev) not in fam(seen, n) and str(seen[n]) not in fam(current, n)})
 
 
 def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> list:
@@ -7513,7 +7689,11 @@ def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> lis
     import json
     themes_dir = Path(root) / "systems" / "_defaults" / "_themes"
     out = []
+    variants = []           # v133 : dossiers <theme>__rb<N> : juges avec leur theme, jamais une ligne a part
     for name, entry in sorted((manifest or {}).get("themes", {}).items()):
+        if entry.get("variant_of"):
+            variants.append((name, entry))
+            continue
         tdir = themes_dir / name
         if not tdir.is_dir():
             continue
@@ -7544,6 +7724,17 @@ def compare_sd_with_theme_package(root, manifest: dict, lang: str = "en") -> lis
         else:
             row.update(state="A JOUR", detail=f"v{sd_v}")
         out.append(row)
+    by_name = {r["theme"]: r for r in out}
+    for name, entry in variants:
+        row = by_name.get(entry["variant_of"])
+        if not row or row["state"] != "A JOUR":
+            continue            # theme absent de la carte, converti localement, ou deja a mettre a jour (ses dossiers __rb<N> suivent)
+        try:
+            rev = json.loads((themes_dir / name / "_source.json").read_text(encoding="utf-8")).get("package_rev")
+        except Exception:
+            rev = None
+        if not rev or rev != entry.get("rev"):
+            row.update(state="MAJ", detail=("thème par défaut : " if row["default"] else "") + f"logos pour Recalbox {_profile_major(entry['profile'])} à {'mettre à jour' if rev else 'ajouter'}")
     return out
 
 
@@ -7664,6 +7855,8 @@ def list_package_themes(manifest: Optional[dict] = None) -> list:
         manifest = fetch_theme_package_manifest()
     out = []
     for name, e in sorted((manifest or {}).get("themes", {}).items(), key=lambda kv: kv[0].lower()):
+        if e.get("variant_of"):
+            continue
         out.append({"name": name, "version": e.get("version"), "size_mb": (e.get("bytes") or 0) / 1e6, "variants": e.get("variants") or {}})
     return out
 
@@ -7887,8 +8080,7 @@ def download_gif_pack(sd_dir: Path, progress_cb=None, listen_keyboard: bool = Tr
         done, failed = _parallel_download_batch(
             tasks, progress_cb, "download_gif_pack", skip_aborts=False
         )
-        for label in failed:
-            print(tr("gifpack_file_err")(label, "échec téléchargement"))
+        _report_missing(failed, "gifpack_file_err")
     finally:
         PAUSE.stop()
 
