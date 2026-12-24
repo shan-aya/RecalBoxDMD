@@ -1,4 +1,4 @@
-// themecontrol.h -- theme / langue / region annonces par la Recalbox (CMD=theme, CMD=themeopt, CMD=scriptver).
+// themecontrol.h -- theme / langue / region / version annonces par la Recalbox (CMD=theme, CMD=themeopt, CMD=scriptver, CMD=rbinfo).
 // Le firmware les traite « a la reception » (jamais soumis a la regle du paquet unique) ; ici le thread reseau les depose et la
 // boucle principale les applique au tour suivant (les index et le dessin ne sont pas thread-safe). Les deux commandes envoyees
 // coup sur coup (themeopt puis theme) sont appliquees ENSEMBLE : un seul changement de selection, un seul redessin.
@@ -35,6 +35,7 @@ struct ThemeControl {
   std::mutex m;
   std::string theme, lang, region;  // derniere valeur recue (deja assainie)
   bool haveTheme = false, haveOpt = false;
+  std::string rbMajor;              // v4.23 : CMD=rbinfo : version majeure de la Recalbox active (« 10 », « 11 »), "" = inconnue (scripts anciens, ou bascule en cours)
   std::vector<std::string> rbw;      // CMD=rbw : donnees des widgets Recalbox, analysees par la boucle principale (dans l'ordre d'arrivee)
   std::string scriptVer;            // CMD=scriptver : version des scripts Recalbox (chiffres, 6 max), pour la page web
   std::atomic<uint32_t> version{0};
@@ -56,6 +57,20 @@ struct ThemeControl {
     region = themeTwoLetters(comma == std::string::npos ? std::string() : a.substr(comma + 1));
     haveOpt = true;
     version++;
+  }
+  // v4.23 : « <version majeure>[,champs futurs ignores] ». Seulement memorise (« version » inchangee) : themeopt puis theme suivent toujours et font LA selection.
+  void setRbInfo(const std::string &arg) {
+    std::string v;
+    for (char c : arg) {
+      if (c == ',' || v.size() >= 2) break;
+      if (c >= '0' && c <= '9') v += c;
+    }
+    std::lock_guard<std::mutex> lk(m);
+    rbMajor = v;
+  }
+  void clearRbInfo() {  // autre Recalbox active : version inconnue tant qu'elle ne l'a pas annoncee
+    std::lock_guard<std::mutex> lk(m);
+    rbMajor.clear();
   }
   void pushRbw(const std::string &arg) {
     std::lock_guard<std::mutex> lk(m);

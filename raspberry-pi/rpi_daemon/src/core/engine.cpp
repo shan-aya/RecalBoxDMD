@@ -233,6 +233,7 @@ void Engine::applyThemeControl() {
     theme = tctl_.haveTheme ? tctl_.theme : themes_.wantedTheme();
     lang = tctl_.haveOpt ? tctl_.lang : themes_.wantedLang();
     region = tctl_.haveOpt ? tctl_.region : themes_.wantedRegion();
+    themes_.setRbMajor(tctl_.rbMajor);  // v4.23
   }
   const bool seenChanged = themes_.noteSeen(theme);  // v398 : theme annonce -> liste « vus » (+ coche d'office si reels_auto_new), AVANT setWanted
   const bool changed = themes_.setWanted(fs_, theme, lang, region);

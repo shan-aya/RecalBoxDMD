@@ -156,11 +156,12 @@ void UdpServer::drainOnce() {
     }
     noteOnReceipt(m);  // jamais soumis a la regle « un seul paquet retenu » ni au retard de la file cadencee
     // theme / themeopt / scriptver : deposes pour la boucle principale (appliques ensemble au tour suivant)
-    if (startsWithStr(m, "CMD=theme") || startsWithStr(m, "CMD=scriptver")) {
+    if (startsWithStr(m, "CMD=theme") || startsWithStr(m, "CMD=scriptver") || startsWithStr(m, "CMD=rbinfo")) {
       const ParsedCmd pc = parseCommand(m);
       if (pc.cmd == "theme") theme_.setTheme(pc.arg);
       else if (pc.cmd == "themeopt") theme_.setOpt(pc.arg);
       else if (pc.cmd == "scriptver") theme_.setScriptVer(pc.arg);
+      else if (pc.cmd == "rbinfo") theme_.setRbInfo(pc.arg);  // v4.23
       logf("UDP", "-> %s", trim(m).c_str());
       continue;
     }
@@ -336,6 +337,7 @@ void UdpServer::rbInit() {
     else if (active.empty()) active = tmp[0];
   }
   std::lock_guard<std::mutex> lk(rbMu_);
+  if (rbActive_ != active) theme_.clearRbInfo();  // v4.23
   rbIps_ = tmp;
   rbActive_ = active;
   rbTarget_ = target;
@@ -357,6 +359,7 @@ void UdpServer::rbSwitchTo(const std::string &ip) {
     rbActive_ = ip;
     rbProbing_ = false;
   }
+  theme_.clearRbInfo();  // v4.23
   logf("RBSW", "bascule de la Recalbox %s vers %s", old.c_str(), ip.c_str());
   lastPongMs_ = nowMs();
   resendFeaturesOnPong_ = true;
