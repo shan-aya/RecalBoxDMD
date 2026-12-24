@@ -1,8 +1,9 @@
 # ============================================
 # safe-modify - Historique des modifications
 # ============================================
-# Version actuelle : v137
+# Version actuelle : v138
 #
+# v138 - 2026-12-25 - safe-modify - MODES 6 ET 7 LANCES SEULS (retour utilisateur) : le dossier de sortie est cree avant l'ecriture de games_cache.bin / systems_cache.dat (FileNotFoundError si %TEMP%\RecalBoxDMD n'existait pas encore). Scope: common
 # v137 - 2026-12-24 - safe-modify - TELECHARGEMENT INTERROMPU : les fichiers annules ou inacheves comptent comme manquants (_parallel_download_batch), donc plus de marqueur « a jour »
 #   sur un theme incomplet (logos manquants / anciens gardes au lancement suivant). Ancien marqueur retire avant le telechargement ; chaque fichier est ecrit a cote puis renomme
 #   (jamais de fichier tronque) ; une seule ligne au journal apres un arret. Scope: common
@@ -4084,6 +4085,7 @@ def _write_cache_binary(data: dict, output_path: Path):
             pos = letter_table_pos + li * 4
             data_buf[pos : pos + 4] = struct.pack("<I", idx_offsets[li])
 
+    output_path.parent.mkdir(parents=True, exist_ok=True)   # mode 6 / 7 lance seul : le dossier de travail peut ne pas exister
     with open(output_path, "wb") as f:
         f.write(struct.pack("<I", total_systems))
         for sysname in data.keys():
@@ -9766,6 +9768,7 @@ def build_systems_cache(
 
     stems = sorted(entries.keys())
     total = len(stems)
+    output_path.parent.mkdir(parents=True, exist_ok=True)   # mode 6 / 7 lance seul : le dossier de travail peut ne pas exister
     with open(output_path, "w", encoding="utf-8", newline="\n") as out:
         for idx, stem in enumerate(stems, 1):
             PAUSE.wait_if_paused()
