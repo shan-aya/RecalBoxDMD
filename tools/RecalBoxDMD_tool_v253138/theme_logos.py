@@ -15,6 +15,10 @@ Usage (ligne de commande) :
 Sortie : <out>/<nom du theme, 31 car. max>/<systeme>.raw565 (8192 o) + _index.bin + _source.json.
 Sur la SD : systems/_defaults/_themes/<nom>/ (le firmware v233 lit ce chemin, voir DECISIONS.md).
 
+safe-modify -- v23 - 2026-12-25 - LOGOS PERDUS DANS LES THEMES AUX NOMBREUX XML (Myst-next-pixel : 97 logos sur 235, alekfull : 117 sur 183, serviettzy-dmd : aucun, midnight 3.3 : 156
+sur 285) : la limite de 40 XML etait remplie par les petits fichiers « un par systeme », la vue qui porte le modele de logo n'etait jamais lue. included_xml_files() suit les <include>
+depuis theme.xml. Aussi : chemins relatifs au fichier XML (« ./../ »), plusieurs <path> dans une image, « snes-eu » n'est plus pris pour un systeme, un logo entierement noir n'est pas
+ecrit. PIPELINE_VERSION inchangee : les autres themes du hub donnent exactement le meme resultat (verifie un par un).
 safe-modify -- v1 - 2026-10-03 - creation (prototype valide sur midnight : logos RB1 identiques au prototype).
 safe-modify -- v4 - 2026-10-04 - BUG REEL corrige (retour utilisateur : « sur midnight la Super Nintendo reste en version JP sur le DMD, meme en US ou EU ») : en mode variantes, les logos de BASE
 etaient convertis avec prefer=() = le chemin NEUTRE du theme, qui n'est pas la variante US (midnight : « snes - whlogo.svg » = la version japonaise), alors que les surcharges etaient calculees contre la base
@@ -31,6 +35,7 @@ import hashlib
 import io
 import json
 import os
+import posixpath
 import re
 import shutil
 import struct
@@ -1156,6 +1161,50 @@ XML_BUDGET = 4 * 1024 * 1024   # octets de XML lus au plus par theme (les gros Z
 XML_MAX_FILES = 40             # et 40 fichiers au plus : des centaines de petits XML disperses dans un ZIP distant = trop de requetes
 
 
+XML_MAX_INCLUDED = 200         # en plus : fichiers COMMUNS atteints en suivant les <include> depuis theme.xml
+
+
+def included_xml_files(src):
+    """XML communs a tous les systemes atteints depuis theme.xml par les <include>, vues de la liste des systemes en premier.
+    Une variable d'option (${...}) vaut « n'importe quel nom » ; un include qui depend du systeme ou de la langue est ignore
+    (des centaines de petits fichiers sans modele de logo : ce sont eux qui remplissaient la limite XML_MAX_FILES)."""
+    files = {f.lower(): f for f in src.files() if f.lower().endswith(".xml")}
+    todo, seen = [files["theme.xml"]] if "theme.xml" in files else [], []
+    while todo and len(seen) < XML_MAX_INCLUDED:
+        f = todo.pop(0)
+        if f in seen:
+            continue
+        seen.append(f)
+        if src.size(f) > XML_BUDGET:
+            continue
+        try:
+            xml = src.read(f).decode("utf-8", errors="replace")
+        except Exception:
+            continue
+        for inc in re.findall(r"<include\b[^>]*?(?:\bpath=\"([^\"]+)\"[^>]*/?>|>\s*([^<]+?)\s*</include>)", xml, re.I):
+            for rel in _resolve_theme_path(inc[0] or inc[1], f):
+                if re.search(r"\$\{?(system|language|country|region)", rel, re.I):
+                    continue
+                rx = re.compile("[^/]+".join(re.escape(x) for x in re.split(r"\$\{[^}]*\}|\$\w+", rel)) + "$", re.I)
+                todo += [g for g in files.values() if rx.match(g) and g not in seen]
+    return sorted(seen, key=lambda f: (f.lower() != "theme.xml", "system" not in f.lower().rsplit("/", 1)[0]))
+
+
+def _resolve_theme_path(p, xml_file):
+    """Chemins possibles (relatifs a la racine du theme) d'un chemin ecrit dans `xml_file` : depuis la racine (comportement historique), puis,
+    comme EmulationStation, depuis le dossier du fichier XML (theme Myst-next-pixel). Un chemin qui remonte au-dessus du theme est ramene a sa racine."""
+    p = p.strip()
+    rooted = re.match(r"^\$\{root\}/", p)
+    rel = p[rooted.end():] if rooted else p
+    cands = [rel] if rooted or "/" not in xml_file else [rel, xml_file.rsplit("/", 1)[0] + "/" + rel]
+    out = []
+    for c in cands:
+        c = re.sub(r"^(\.\./)+", "", posixpath.normpath(c))   # « ${root}/../_inc/... » (alekfull) : faute de l'auteur, le fichier est dans le theme
+        if c not in out:
+            out.append(c)
+    return out
+
+
 def _xml_logo_templates(src):
     """Modeles de chemin des images `name="logo"` contenant $system, dans theme.xml PUIS les autres XML du theme (budget
     XML_BUDGET). Trois syntaxes de variantes sont reconnues : attributs `path.EU` / `path.fr` dans la balise, balises
@@ -1166,10 +1215,12 @@ def _xml_logo_templates(src):
         return [], {}
     xml_files.sort(key=lambda f: (f.lower() != "theme.xml", f.count("/") > 0, src.size(f), f))
     xml_files = xml_files[:XML_MAX_FILES]   # theme.xml, puis les XML de la racine (theme-crt.xml...), puis les plus petits
+    # vues communes d'abord, dans l'ordre des <include> : le premier choix d'une option est celui que Recalbox affiche par defaut
+    shared = included_xml_files(src)
+    xml_files = shared + [f for f in xml_files if f not in shared]
 
     def compile_tpl(p):
-        rel = re.sub(r"^\$\{root\}/|^\./", "", p.strip())
-        rx = re.escape(rel).replace(re.escape("$system"), r"(?P<sid>[^/]+?)")
+        rx = re.escape(p).replace(re.escape("$system"), r"(?P<sid>[^/]+?)")
         try:
             return re.compile("^" + rx + "$", re.I)
         except re.error:
@@ -1195,9 +1246,7 @@ def _xml_logo_templates(src):
             paths = [(None, v) for k, v in pairs if k == "path"]                       # attribut path (peut etre duplique)
             paths += [(k[5:].lower(), v) for k, v in pairs if k.lower().startswith("path.")]   # path.EU / path.fr
             body = m.group("body") or ""
-            child = re.search(r"<path>\s*([^<]*?)\s*</path>", body, re.I)
-            if child:
-                paths.append((None, child.group(1)))
+            paths += [(None, c) for c in re.findall(r"<path>\s*([^<]*?)\s*</path>", body, re.I)]   # plusieurs <path> possibles (alekfull : .svg puis .png)
             # v5 : variantes en ELEMENTS ENFANTS, forme que ecrit le Theme Studio (theme-studio.recalbox.com) : <path.fr>...</path.fr>, <path.EU>...</path.EU>
             # (le suffixe est la langue ou la region ; un « if="..." » eventuel est ignore)
             for cm in re.finditer(r"<path\.(?P<v>\w+)(?:\s[^>]*)?>\s*(?P<p>[^<]*?)\s*</path\.\w+>", body, re.I):
@@ -1205,14 +1254,12 @@ def _xml_logo_templates(src):
             for vkey, p in paths:
                 if not has_system.search(p):
                     continue
-                rx = compile_tpl(p)
-                if not rx:
-                    continue
                 k2 = vkey or key
-                if k2:
-                    variants.setdefault(k2, []).append(rx)
-                else:
-                    base.append(rx)
+                dest = variants.setdefault(k2, []) if k2 else base
+                for rel in _resolve_theme_path(p, f):
+                    rx = compile_tpl(rel)
+                    if rx and rx not in dest:
+                        dest.append(rx)
     return base, variants
 
 def prefer_keys(language, region="us"):
@@ -1244,7 +1291,11 @@ def find_logos(src, known=None, prefer=()):
                 sid = m.group("sid").lower()
                 if sid not in found or (f.lower().endswith(".svg") and not found[sid].lower().endswith(".svg")):
                     found[sid] = f
-    found = {k: v for k, v in found.items() if not _NOISE.search(k)}
+    found = {k: v for k, v in found.items() if not _NOISE.search(k) and k != "default"}
+    # « $system-wheels.png » reconnait aussi « snes-eu-wheels.png » : c'est la variante eu de snes, pas un systeme « snes-eu »
+    for sid, f in list(found.items()):
+        if any(m and m.group("sid").lower() != sid for rxs in var_tpl.values() for m in (rx.match(f) for rx in rxs)):
+            del found[sid]
     if len(found) >= 20:
         chosen = {}   # systeme -> (rang de preference, fichier) ; rang le plus bas = prefere
         for rank, key in enumerate(prefer):
@@ -1451,6 +1502,8 @@ def _convert_theme(src, out_dir, known, log, hub_info, source_label, prefer, var
             _prog_emit((k + 1) / max(1, len(items)))
     _prog_phase(0.10, 0.45, "conversion")
     for sid, res in zip([s for s, _ in items if s in raws], _convert_many([(raws[s], logos[s].lower().endswith(".svg"), _widen_for(s), _cut_for(s), _lighten_for(s)) for s, _ in items if s in raws])):
+        if not isinstance(res, Exception) and not any(res):
+            res = ValueError("logo entierement noir : non livre, le DMD garde son logo par defaut")
         if isinstance(res, Exception):      # un logo defectueux ne bloque pas le theme
             errors.append((sid, str(res)[:80]))
             continue

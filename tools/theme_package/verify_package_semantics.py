@@ -9,6 +9,9 @@ neutre est ignore une fois la propriete localisee). Le resultat attendu est rend
 Usage : python verify_package_semantics.py <dossier _themes du paquet> --known <dossier _defaults> [--only theme1,theme2] [--report fichier.txt]
 Code de sortie : 0 = aucun ecart, 1 = au moins un ecart.
 
+safe-modify -- v4 - 2026-12-25 - themes aux nombreux XML (Myst-next-pixel, alekfull, serviettzy-dmd, midnight 3.3) : memes fichiers que le moteur (vues communes atteintes par les
+<include>, puis les plus petits), chemins relatifs au fichier XML. Les vues sont lues UNE PAR UNE dans cet ordre (la vue par defaut de la liste des systemes d'abord) au lieu d'etre
+fusionnees : un theme peut dessiner un autre logo dans la liste des jeux. Dossiers de theme au nom tronque reconnus ; un logo entierement noir n'est pas attendu.
 safe-modify -- v3 - 2026-11-02 - ECHEC TOUS LES LUNDIS depuis le 12/10 (4 716 ecarts identiques) : faux positifs, pas un probleme de reseau. (1) l'attendu est converti avec les MEMES
 reglages que le constructeur (elargissement / coupe / eclaircissement par systeme, retouches du rendu 5 du 07/10) ; (2) les themes SYSTEME (manifeste packaged_from != "hub" :
 recalbox-next, recalbox-240p, construits depuis la copie installee sur la Recalbox) sont ignores : leurs sources ne sont pas celles du hub.
@@ -23,6 +26,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np         # noqa: E402
 import theme_logos as tl   # noqa: E402
 import dgc_mark            # noqa: E402  (le paquet est filigrane DGC : l'attendu doit l'etre aussi pour rester comparable octet pour octet)
 
@@ -35,7 +39,8 @@ def logo_elements(src):
     xml_files = [f for f in src.files() if f.lower().endswith(".xml")]
     xml_files.sort(key=lambda f: (f.lower() != "theme.xml", f.count("/") > 0, src.size(f), f))
     out, budget = [], tl.XML_BUDGET
-    for f in xml_files[:tl.XML_MAX_FILES]:
+    shared = tl.included_xml_files(src)
+    for f in shared + [x for x in xml_files[:tl.XML_MAX_FILES] if x not in shared]:
         sz = src.size(f)
         if sz > budget:
             continue
@@ -62,11 +67,20 @@ def logo_elements(src):
                 paths.append((None if tag == "path" else tag[5:], node.group(2)))
             paths = [(s, v) for s, v in paths if re.search(r"\$system(?!\w)", v)]
             if paths:
-                out.append({"key": ekey, "paths": paths})
+                out.append({"key": ekey, "paths": paths, "xml": f})
     return out
 
 
 def es_pick(elems, sid, lang, country, region, exists):
+    """Premiere vue (dans l'ordre de logo_elements) qui donne un logo a ce systeme."""
+    for xml in dict.fromkeys(el["xml"] for el in elems):
+        pick = _es_pick_view([el for el in elems if el["xml"] == xml], sid, lang, country, region, exists)
+        if pick:
+            return pick
+    return None
+
+
+def _es_pick_view(elems, sid, lang, country, region, exists):
     """Fichier retenu par ES pour (langue, pays, region) : elements fusionnes dans l'ordre du XML, attributs lus dans l'ordre, localise = prioritaire,
     un chemin n'est retenu que si le fichier existe."""
     chosen, localized = None, False
@@ -78,10 +92,8 @@ def es_pick(elems, sid, lang, country, region, exists):
                 continue
             if suffix is None and localized:
                 continue
-            rel = re.sub(r"^\$\{root\}/|^\./", "", tpl.strip()).replace("$system", sid)
-            if "$" in rel:
-                continue
-            if exists(rel):
+            rel = next((r for r in (c.replace("$system", sid) for c in tl._resolve_theme_path(tpl, el["xml"])) if "$" not in r and exists(r)), None)
+            if rel and not (suffix is None and chosen and chosen.lower().endswith(".svg")):      # .svg puis .png du meme logo (alekfull) : le moteur garde le SVG
                 chosen = rel
             if suffix is not None and chosen is not None:
                 localized = True
@@ -106,19 +118,20 @@ def check_theme(name, src, theme_dir, log):
     names = set(src.files())
     exists = names.__contains__
     elems = logo_elements(src)
-    sids = set()
+    sids, localized = {}, set()      # systeme -> images ; images reservees a une langue / region
     for el in elems:
-        for _s, tpl in el["paths"]:
-            rx = re.escape(re.sub(r"^\$\{root\}/|^\./", "", tpl.strip())).replace(re.escape("$system"), r"(?P<sid>[^/]+?)")
-            try:
-                cre = re.compile("^" + rx + "$", re.I)
-            except re.error:
-                continue
-            for f in names:
-                m = cre.match(f)
-                if m:
-                    sids.add(m.group("sid").lower())
-    sids = {s for s in sids if not tl._NOISE.search(s)}
+        for suffix, tpl in el["paths"]:
+            for rel in tl._resolve_theme_path(tpl, el["xml"]):
+                cre = re.compile("^" + re.escape(rel).replace(re.escape("$system"), r"(?P<sid>[^/]+?)") + "$", re.I)
+                for f in names:
+                    m = cre.match(f)
+                    if m:
+                        sids.setdefault(m.group("sid").lower(), set()).add(f)
+                        if suffix or el["key"]:
+                            localized.add((m.group("sid").lower(), f))
+    owner = {f: s for s, f in localized}
+    # « snes-eu » n'est pas un systeme quand son image est la variante eu de snes
+    sids = {s for s, fs in sids.items() if not tl._NOISE.search(s) and s != "default" and any(owner.get(f, s) == s for f in fs)}
     cache = {}
 
     def rendered(rel, sid):
@@ -140,11 +153,19 @@ def check_theme(name, src, theme_dir, log):
             for region in REGIONS:
                 pick = es_pick(elems, sid, lang, country, region, exists)
                 expected = {pick} if pick else set()
+                # une autre vue du theme a une image propre a cette langue / region : accepte aussi (Myst-next-pixel : atari2600 « Atari 2800 » au Japon)
+                for el in elems:
+                    for suffix, tpl in el["paths"]:
+                        if (suffix or el["key"]) in (lang, f"{lang}_{country}".lower(), region):
+                            expected |= {r for r in (c.replace("$system", sid) for c in tl._resolve_theme_path(tpl, el["xml"])) if exists(r)}
                 if not expected:
                     continue
                 got = dmd_pick(theme_dir, sid, lang, region)
                 checked += 1
                 if got is None:
+                    r = rendered(sorted(expected)[0], sid)
+                    if r is not None and not np.asarray(tl.raw565_to_image(r)).max() > 24:
+                        continue      # logo qui sort noir : volontairement non livre (logo par defaut du DMD)
                     bad += 1
                     problems.append((sid, lang, region, sorted(expected)[0].split("/")[-1], "AUCUN fichier sur la SD"))
                     continue
@@ -178,7 +199,7 @@ def main():
             packaged_from = {k: v.get("packaged_from", "hub") for k, v in json.load(f).get("themes", {}).items()}
     except (OSError, ValueError):
         packaged_from = {}
-    cat = {h["folder"]: h for h in tl.hub_catalog(lambda *x: None) if h.get("active", True)}
+    cat = {tl.theme_dir_name(h["folder"]): h for h in tl.hub_catalog(lambda *x: None) if h.get("active", True)}
     total_c = total_b = 0
     allp = []
     for folder in sorted(os.listdir(a.published)):
