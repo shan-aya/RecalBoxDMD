@@ -10,6 +10,10 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-25 — Caja de herramientas 253140 (alpha): Modos 6 y 7 ejecutados solos
+
+- Los Modos 6 (índice de juegos) y 7 (índice de sistemas) ya no se detienen con el error «FileNotFoundError» cuando se ejecutan directamente, por ejemplo con una tarjeta SD ya preparada.
+
 ## 2026-12-25 — Caja de herramientas 253138 (alpha): logotipos recuperados en algunos temas
 
 - La conversión de un tema de Recalbox ya no pierde logotipos cuando el tema tiene muchísimos archivos (Myst-next-pixel, alekfull y Midnight 3.3, por ejemplo).

@@ -10,6 +10,10 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-25 — Toolkit 253140 (alpha): Modes 6 and 7 run on their own
+
+- Modes 6 (games index) and 7 (systems index) no longer stop with a "FileNotFoundError" when you run them directly, for example on an SD card that is already prepared.
+
 ## 2026-12-25 — Toolkit 253138 (alpha): missing logos recovered in some themes
 
 - Converting a Recalbox theme no longer loses logos when the theme is made of a very large number of files (Myst-next-pixel, alekfull and Midnight 3.3, for example).

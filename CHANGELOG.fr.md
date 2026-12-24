@@ -10,6 +10,10 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-25 — Boîte à outils 253140 (alpha) : Modes 6 et 7 lancés seuls
+
+- Les Modes 6 (index des jeux) et 7 (index des systèmes) ne s'arrêtent plus sur l'erreur « FileNotFoundError » quand on les lance directement, par exemple sur une carte SD déjà préparée.
+
 ## 2026-12-25 — Boîte à outils 253138 (alpha) : logos retrouvés dans certains thèmes
 
 - La conversion d'un thème Recalbox ne perd plus de logos quand le thème est fait de très nombreux fichiers (Myst-next-pixel, alekfull, Midnight 3.3, par exemple).
