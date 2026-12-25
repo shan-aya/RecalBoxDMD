@@ -2,8 +2,9 @@
 # ============================================
 # safe-modify — Historique des modifications
 # ============================================
-# Version actuelle : v210
+# Version actuelle : v211
 #
+# v211 - 2026-12-25 - safe-modify - build 253142 : remplacement de logo corrige et etat « pas sur le Pi » (voir RecalBoxDMD_custom_logos_gui.py et pi_logos.py). Scope: toolkit
 # v210 - 2026-12-25 - safe-modify - build 253140 : modes 6 et 7 lances seuls (voir RecalBoxDMD_tool.py). Aucun autre changement.
 # v209 - 2026-12-25 - safe-modify - build 253138 : moteur theme_logos v23 (Myst-next-pixel, alekfull, midnight 3.3 : logos perdus dans les themes aux nombreux XML). Aucun autre changement.
 # v208 - 2026-12-24 - safe-modify - THEME PAR DEFAUT, RASPBERRY PI : meme regle que l'ESP32 (outil v136, demon >= 4.24 alpha / 4.23 stable) : les deux versions sont installees ; la question
@@ -1585,7 +1586,7 @@ from tkinter import ttk, messagebox, filedialog, font as tkfont
 # mais CETTE constante reste a mettre a jour a la main ici (pas d'ecriture
 # automatique dans le .py au moment du build, pour garder le pipeline
 # simple) -- build_release.ps1 avertit si elle diverge du calcul.
-TOOLKIT_RELEASE_VERSION = "253140"      # build du 2026-12-25 (canal ALPHA ; modes 6 et 7 lances seuls corriges)
+TOOLKIT_RELEASE_VERSION = "253142"      # build du 2026-12-25 (canal ALPHA ; remplacement de logo corrige)
 def _feature_visible(name: str) -> bool:
     """v193 -- visibilite d'une fonction selon son ETIQUETTE DE MATURITE (RecalBoxDMD_tool.FEATURE_MATURITY) ; en cas d'erreur d'import : masquee (jamais une fonction non validee par accident)."""
     try:

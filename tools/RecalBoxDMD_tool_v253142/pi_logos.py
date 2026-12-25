@@ -285,6 +285,37 @@ def _drop_mirror_static(mirror, key) -> bool:
         return False
 
 
+def missing_on_pi(ip: str, items, workers: int = 4) -> set:
+    """Cles (minuscules) des entrees du store que le Pi n'a PAS a l'identique : jamais envoyees, envoi rate, ou ecrasees depuis (2026-12-25). Meme regle que push_store (« deja a jour »),
+    en lecture seule. Une reponse illisible (reseau) n'est pas comptee comme absente. ConnectionError si le Pi ne repond pas. A appeler hors thread d'interface."""
+    from concurrent.futures import ThreadPoolExecutor
+    cl = _cl()
+    info = probe(ip) if items else None
+    if items and not info:
+        raise ConnectionError(ip)
+    anim_ok = bool(items) and anim_supported(info)
+
+    def one(it):
+        key = it.get("key", "")
+        try:
+            system, stem = cl.split_key(key)
+            if not (system_ok(system) and name_ok(stem, ip)):
+                return key                                   # nom que le Pi ne sait pas enregistrer : il ne l'a donc pas
+            anim = cl.is_anim(it)
+            if anim and not anim_ok:
+                return key
+            st, an = logo_info(ip, system, stem), (anim_info(ip, system, stem) if anim_ok else {})
+            if st is None or an is None:
+                return None
+            data = cl.item_files(it)[0][1] if anim else cl.item_raw(it)
+        except (ValueError, KeyError, OSError):
+            return None
+        good, other = (an, st) if anim else (st, an)
+        return None if (good.get("exists") and not other.get("exists") and good.get("fnv") == fnv32(data)) else key
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        return {k.lower() for k in ex.map(one, items) if k}
+
+
 def push_store(ip: str, store: dict, keys=None, log=print, progress_cb=None, mirror=None) -> dict:
     """Envoie les entrees du store (images FIXES) vers le Pi. keys : limiter a ces cles.
     Modifie les entrees (orig_b64, pi_orig_done, pi_sent) : l'appelant enregistre le store ensuite.
