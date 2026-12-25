@@ -10,6 +10,11 @@ Este es un resumen seleccionado del historial interno de versiones del proyecto 
 
 ---
 
+## 2026-12-25 — Caja de herramientas 253142 (alpha): cambio de logo corregido
+
+- Pestaña Personalización: el logo de sustitución que eliges sigue en pantalla y el botón de validar sigue disponible. Antes, una actualización de la lista podía borrarlo.
+- Raspberry Pi: un cambio guardado en el PC pero ausente en la Pi se señala ahora, con un botón para enviar los que faltan.
+
 ## 2026-12-25 — Caja de herramientas 253140 (alpha): Modos 6 y 7 ejecutados solos
 
 - Los Modos 6 (índice de juegos) y 7 (índice de sistemas) ya no se detienen con el error «FileNotFoundError» cuando se ejecutan directamente, por ejemplo con una tarjeta SD ya preparada.

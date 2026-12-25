@@ -10,6 +10,11 @@ Ceci est un résumé sélectionné de l'historique interne des versions du proje
 
 ---
 
+## 2026-12-25 — Boîte à outils 253142 (alpha) : remplacement de logo corrigé
+
+- Onglet Personnalisation : le logo remplaçant que vous choisissez reste affiché, et le bouton « Valider » reste disponible. Avant, un rafraîchissement de la liste pouvait l'effacer.
+- Raspberry Pi : un remplacement enregistré sur le PC mais absent du Pi est signalé « ⚠ pas sur le Pi ». Un bouton « Envoyer au Pi » envoie ceux qui manquent.
+
 ## 2026-12-25 — Boîte à outils 253140 (alpha) : Modes 6 et 7 lancés seuls
 
 - Les Modes 6 (index des jeux) et 7 (index des systèmes) ne s'arrêtent plus sur l'erreur « FileNotFoundError » quand on les lance directement, par exemple sur une carte SD déjà préparée.

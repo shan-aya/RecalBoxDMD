@@ -10,6 +10,11 @@ This is a curated summary of the project's internal version history (185+ firmwa
 
 ---
 
+## 2026-12-25 — Toolkit 253142 (alpha): logo replacement fixed
+
+- Customize tab: the replacement logo you choose stays on screen, and the confirm button stays available. Before, a refresh of the list could clear it.
+- Raspberry Pi: a replacement saved on the PC but missing from the Pi is now flagged as not on the Pi, with a button to send the missing ones.
+
 ## 2026-12-25 — Toolkit 253140 (alpha): Modes 6 and 7 run on their own
 
 - Modes 6 (games index) and 7 (systems index) no longer stop with a "FileNotFoundError" when you run them directly, for example on an SD card that is already prepared.
